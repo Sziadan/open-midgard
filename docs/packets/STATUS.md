@@ -1,5 +1,7 @@
 # Packet implementation status
 
+**Vending**. PK37.02 binds Buy to the quote shown on screen and rejects stale actions after a replacement arrives. The discovery ledger links the selected board, quote and sale packets to the source trace. Live multi-client outcomes remain open. [Vending evidence](evidence/PK37.02-vending-snapshots.md#pk3702-vending-transactions)
+
 **Cart transfers**. PK37.01 verifies all four selected transfer requests and their reply sequences in packet replay. Native storage stack and single-item drags to the Qt cart and the reverse Qt drag emit the expected requests. Live service outcomes remain open. [Cart transfer evidence](evidence/PK37.01-cart-transfer-results.md)
 
 **Crafting**. PK35.05 verifies the selected refine, production, repair and cooking flows together in replay and native and Qt UI checks. Live crafting, installed skin comparison and independent review remain open. [Aggregate evidence](evidence/PK35.05-crafting-verification.md)

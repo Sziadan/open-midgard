@@ -1,5 +1,7 @@
 # Packet contract index
 
+[PK37.02-VENDING-TRANSACTIONS](../evidence/PK37.02-vending-snapshots.md#pk3702-vending-transactions) records selected vending board and quote ownership, purchase replies, seller reports and stale Qt action rejection.
+
 [PK36.STORAGE-PASSWORD](../evidence/PK36.01-storage-password-applicability.md) records the selected map packet layouts and the inactive server challenge flow. Historical variants and independent review remain open.
 
 [PK09 room extension](../evidence/PK09.21-room.md) records reviewed reception, manager5, room controls/geometry and server-echo bubble ownership. [Visible title/join/password](../evidence/PK09.21-entry.md) now has managed/native/Qt evidence. Management and whisper flows remain open under PK09.21.

@@ -263,6 +263,14 @@ void CheckCommerceItemDetails(QGuiApplication& app,QQuickView& view,QtUiState* u
         "board stock did not display the listed quantity");
     Require(view.grabWindow().save(output+"/vending-board-stock.png"),"save board stock frame failed");
     ++frames;
+    Require(PlayerAction(8,boardSeller,"Board vendor"),"vending refresh request failed");
+    expectRequest({0x30,1,0x78,0x56,0x34,0x12});
+    Dispatch(mode,offerPacket(0x133,1201,91,3,true));
+    // The server has replaced the quote but Qt still displays the previous row.
+    Click(app,view,item("commerceBuy_91"));
+    Require(state.shop.visible && state.shopItems.front().item.GetItemId()==1201,
+        "stale Qt purchase changed the replacement quote");
+    sync();
     Click(app,view,item("commerceBuy_91"));
     expectRequest({0x34,1,12,0,0x78,0x56,0x34,0x12,1,0,91,0});
     sync();

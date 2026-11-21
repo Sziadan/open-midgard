@@ -2,7 +2,9 @@
 
 PK35.05 verifies aggregate selected crafting. Live crafting, installed skin comparison and independent review remain open. [Crafting verification](evidence/PK35.05-crafting-verification.md)
 
-PK37.01 traces and replays all four cart transfer requests and verifies the native storage and Qt cart input paths through loopback. Continue PK37.01 by reconciling the selected NPC shop, vending, trade and cart discovery rows against the existing evidence. Start with vending ownership across `0131`–`0137`, including seller closure, purchase result ordering and replacement quote handling. The full commerce script's standalone fixture needs its session, connection and source text APIs updated before it can run against current production code. [Cart transfers](evidence/PK37.01-cart-transfer-results.md) [Vending](evidence/PK37.02-vending-snapshots.md) [Trade](evidence/PK37.03-trade-cancellation.md) [NPC transactions](evidence/PK37.09-npc-transactions.md)
+PK37.02 links `0131`–`0137` to the selected vending contract and verifies that an old rendered Buy action cannot affect a replacement quote. Live buyer, seller and autotrade traffic and multiple in-flight replies for one account remain open. Continue PK37.01 with NPC shop, cart and trade discovery reconciliation. The full commerce script's standalone fixture needs its session, connection and source text APIs updated before it can run against current production code. [Vending](evidence/PK37.02-vending-snapshots.md) [Cart transfers](evidence/PK37.01-cart-transfer-results.md) [Trade](evidence/PK37.03-trade-cancellation.md) [NPC transactions](evidence/PK37.09-npc-transactions.md)
+
+For PK37.03, verify the selected framing and reachability of `00F1` before retaining its current unconditional local-offer mutation. Compare the server emitter and reference handler, and cover unsolicited and active trade cases in production replay. [Trade evidence](evidence/PK37.03-trade-cancellation.md)
 
 PK35.03 verifies repair selection, cancellation and result ownership. Failed sends preserve the offer and its selection. [Repair evidence](evidence/PK35.03-repair-verification.md)
 

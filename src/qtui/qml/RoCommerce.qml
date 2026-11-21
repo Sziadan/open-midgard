@@ -288,7 +288,7 @@ Item {
                         Text { x:45; y:7; width:parent.width-50; text:modelData.name; elide:Text.ElideRight; color:theme.ink; font.pixelSize:12 }
                         Text { x:45; y:26; text:modelData.price+" Zeny each · "+modelData.count+" available"; color:theme.muted; font.pixelSize:10 }
                         Field { id:buyAmount; x:45; y:41; width:70; height:25; text:"1"; input.validator:IntValidator { bottom:1; top:32767 } }
-                        Button { objectName:"commerceBuy_"+modelData.index; x:125; y:41; height:25; label:"Buy"; onClicked:hub.send("buy",{index:modelData.index,amount:Number(buyAmount.text)}) }
+                        Button { objectName:"commerceBuy_"+modelData.index; x:125; y:41; height:25; label:"Buy"; onClicked:hub.send("buy",{index:modelData.index,amount:Number(buyAmount.text),shopQuoteId:modelData.shopQuoteId}) }
                     }
                 }
                 Status { width:parent.width; height:35 }

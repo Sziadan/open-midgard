@@ -16,6 +16,7 @@
 namespace ro::commerce {
 State state;
 namespace {
+u32 lastShopQuoteId = 0;
 constexpr u32 kMailClaimWaitMs = 15000;
 constexpr u32 kMailReadWaitMs = 15000;
 constexpr u32 kMailRemovalWaitMs = 15000;
@@ -187,6 +188,7 @@ void closeShopQuote()
     state.shopItems.clear();
     state.sellerId=0;
     state.requestedSellerId=0;
+    state.shopQuoteId=0;
 }
 
 bool requestTradeCancellation(const char* message)
@@ -365,6 +367,8 @@ bool Receive(CGameMode&,const PacketView& v){
             state.requestedSellerId=0;
             state.shopItems=std::move(offers);
             state.sellerId=owner;
+            if (++lastShopQuoteId == 0) ++lastShopQuoteId;
+            state.shopQuoteId=lastShopQuoteId;
             state.shop.visible=true;
             state.status="Select an item and quantity to purchase.";
         }
@@ -759,7 +763,8 @@ bool Action(const Command& c){
     if(c.action=="lockTrade"){if(tradeCancelPending()||!state.tradeActive||state.localLocked||state.lockPending||state.tradeAddPending)return false;if(!simple(0xeb))return false;state.lockPending=true;return true;}
     if(c.action=="commitTrade"){if(tradeCancelPending()||!state.tradeActive||!state.localLocked||!state.remoteLocked||state.commitPending)return false;if(!simple(0xef))return false;state.commitPending=true;state.status="Final confirmation sent; waiting for the server.";return true;}
     if(c.action=="buy"){
-        if(!state.shop.visible || !state.sellerId || busy())return false;
+        if(!state.shop.visible || !state.sellerId || !c.shopQuoteId
+            || c.shopQuoteId != state.shopQuoteId || busy())return false;
         const auto found=std::find_if(state.shopItems.begin(),state.shopItems.end(),[&](const auto& row){
             return row.item.m_itemIndex==c.index;
         });

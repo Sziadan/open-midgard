@@ -65,6 +65,7 @@ struct Command {
     int x=0,y=0,tab=0;
     u32 promptAid=0,promptCid=0;
     u32 itemId=0;
+    u32 shopQuoteId=0;
 };
 struct State {
     Window cart,vending,trade,shop,mail,equipment,mailInbox;
@@ -74,6 +75,7 @@ struct State {
     TradeCancellation tradeCancellation=TradeCancellation::None;
     u32 cartCount=0,cartCapacity=100,cartWeight=0,cartMaxWeight=0,vendingSlots=0,partnerId=0,sellerId=0;
     u32 requestedSellerId=0;
+    u32 shopQuoteId=0;
     u32 localZeny=0,remoteZeny=0;
     u32 clock=0,tradeRequestTick=0;
     std::map<u32,TradePeer> tradePeers;

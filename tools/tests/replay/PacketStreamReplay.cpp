@@ -9510,6 +9510,7 @@ void VendingPurchaseProductionSendReplay()
         && ro::commerce::state.shopItems.front().price==0, "invalid vending snapshot replaced the valid quote");
     ro::commerce::Command buy{};
     buy.action = "buy";
+    buy.shopQuoteId = ro::commerce::state.shopQuoteId;
     buy.index = 101;
     buy.amount = 2;
     CRagConnection* const connection = CRagConnection::instance();
@@ -9555,6 +9556,15 @@ void VendingPurchaseProductionSendReplay()
         dispatch({0x35,1,101,0,2,0,0});
         Require(ro::commerce::state.shop.visible && ro::commerce::state.sellerId==0x11223355
             && ro::commerce::state.shopItems.front().amount==7, "buyer result changed a replacement quote");
+        Require(!ro::commerce::Action(buy), "old buyer action targeted a different seller at the same slot");
+        buy.shopQuoteId = shop.shopQuoteId;
+        Require(ro::commerce::PlayerAction(8,replacementSeller,"Second vendor")
+            && peer.ReceiveExact(6)==std::vector<u8>({0x30,1,0x55,0x33,0x22,0x11}),
+            "second browse of the same seller did not send");
+        dispatch(replacement);
+        Require(shop.shop.visible && !ro::commerce::Action(buy)
+            && SelectSocket(peer.peer.value, true, false, std::chrono::milliseconds(25)) == 0,
+            "old buyer action sent from a refreshed quote with the same seller and slot");
         dispatch({0x32,1,0x55,0x33,0x22,0x11});
         dispatch(replacement);
         Require(!shop.shop.visible && shop.shopItems.empty() && !ro::commerce::Action(buy),

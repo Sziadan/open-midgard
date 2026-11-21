@@ -4387,3 +4387,7 @@ Traced all four cart transfers through the selected server and extended producti
 ## 2026-11-21 — PK37.01 native storage and Qt cart input
 
 Verified stack and single-item drags from native storage to the Qt cart and a reverse drag from the cart, using the application window procedure and exact loopback capture. The focused storage transfer test passed with deployment disabled. The default commerce script still needs its standalone fixture updated. Continue with commerce source reconciliation. Commit subject `packet(PK37.01): verify storage and cart drag input`.
+
+## 2026-11-21 — PK37.02 vending quote ownership
+
+Linked the selected vending board and transaction rows to their source evidence. Buy now requires the quote ID on the rendered row. Replay rejects stale actions for both a different seller and the same seller after refresh, and the Qt test clicks an old row before projection refresh. The three focused checks passed with deployment disabled. Continue with the trade and NPC commerce rows. Commit subject `packet(PK37.02): bind purchases to rendered vending quotes`.
