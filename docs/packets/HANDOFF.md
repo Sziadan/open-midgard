@@ -1,6 +1,6 @@
 # Packet continuation handoff
 
-PK32.04 verifies delete, return, staging and send replies. Reading a different mail ID during a pending removal preserves the removal and the newer read selection. Continue PK32.05 with the selected legacy mail end-to-end audit, including the rendered inbox input replay and the physical composer staging check. Live character-service delivery and independent review remain open. [Removal and compose verification](evidence/PK32.04-mail-removal-compose-verification.md) [Aggregate work item](work-items/PK32.05.md)
+PK32.05 verifies the complete selected legacy mail inventory through production replay, rendered inbox input and local composer input. Live character-service delivery and independent review remain open. Continue with PK33.01 packet contracts for rental, binding and damaged equipment. [Aggregate mail verification](evidence/PK32.05-mail-verification.md)
 
 PK31.04 records the selected room packet review and verifies fragmented and coalesced room traffic, room lifecycle and rendered room controls. Live join, speech and leave remain open under PK47, with independent review under PK48. [Room verification](evidence/PK31.04-room-verification.md)
 
@@ -130,7 +130,7 @@ PK46.02 classifies legacy vending `012F` as a registered C2S request. The select
 
 PK46.02 verifies player emotion `00BF`, local `00C0`, and the matching skill-failure reply. A failed socket send leaves the cooldown available, and player input recovers after an unanswered request. Check visible sprite effects and server skill, dice and rate-limit policy live. [Player emotion evidence](evidence/PK46.02-map-emotion-request.md)
 
-PK32.05 maps the six selected legacy mail requests to production replay and adds a focused Vulkan/Qt composer check for item drag, quantity entry and removal. Continue deployed inbox interaction and character-server verification, including capacity and refunds. [Mail verification](work-items/PK32.05.md)
+PK32.05 maps the eight selected legacy mail requests to production replay and adds a focused Vulkan/Qt composer check for item drag, quantity entry and removal. Continue deployed inbox interaction and character-server verification, including capacity and refunds. [Mail verification](work-items/PK32.05.md)
 
 PK32.04 adds confirmed delete and return to the legacy Qt inbox and item staging to the composer. The selected server silently rejects outgoing Zeny staging before its index-zero handler. Verify live mail, inventory consumption and refunds, physical attachment drag, and system-mail refusal. [Mail delete, return and staging](work-items/PK32.04.md)
 

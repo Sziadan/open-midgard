@@ -1,6 +1,6 @@
 # Packet implementation status
 
-**Legacy mail**. PK32.04 verifies delete, return and compose responses. A pending removal permits reading other messages and preserves its own reply ownership. Live mail service verification remains open. [Removal and compose evidence](evidence/PK32.04-mail-removal-compose-verification.md)
+**Legacy mail**. PK32.05 verifies the selected request and receipt inventory through packet replay, rendered inbox input and local application composer input. Live character-service delivery and independent review remain open. [Aggregate evidence](evidence/PK32.05-mail-verification.md)
 
 **Player chat rooms**. PK31.04 reviews the selected request and receipt layouts and verifies room entry, settings, member actions and window lifetime in production replay and rendered chat checks. Selected live-server acceptance and independent review remain open. [Evidence](evidence/PK31.04-room-verification.md)
 

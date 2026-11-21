@@ -4323,3 +4323,7 @@ Verified both selected refusals and production inventory and Zeny receipts in cl
 ## 2026-11-21 — PK32.04 legacy mail removal and compose verification
 
 A pending removal allows reading a different message. Replayed equal-opcode responses for distinct IDs, a return refusal and retry, and the rendered mailbox path with a pending return. All 12 focused checks passed with deployment disabled. Continue PK32.05 aggregate mail and composer verification. Commit subject `packet(PK32.04): correlate overlapping mail reads and returns`.
+
+## 2026-11-21 — PK32.05 selected legacy mail aggregate verification
+
+Verified the eight selected outbound requests and nine inbound routes through existing implementation checkpoints and fresh packet and UI checks. All 12 focused checks and the local Windows/Vulkan composer check passed with deployment disabled. Live character-service delivery and independent review remain open. Commit subject `packet(PK32.05): verify selected legacy mail end to end`.
