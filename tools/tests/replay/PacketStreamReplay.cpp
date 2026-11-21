@@ -10798,6 +10798,91 @@ void ServerTimeNotificationReplay()
 #include "RecoveryDeltaReplay.inc"
 #include "PetLifecycleReplay.inc"
 #include "CorpsePacketReplay.inc"
+
+void SelectedActorWalkingAndRemovalReplay()
+{
+    SetCase("selected_actor_walking_and_removal", "PK45.03", "selected-02ec-0080",
+        "CRagConnection -> map router -> actor path and removal");
+    C3dAttr attr;
+    attr.m_width = 10;
+    attr.m_height = 10;
+    attr.m_zoom = 10;
+    attr.m_cells.resize(100);
+    CWorld world;
+    world.m_attr = &attr;
+    CGameMode mode;
+    mode.m_world = &world;
+    CGameModePacketRouter router;
+    RegisterDefaultGameModePacketHandlers(router);
+    TestConnection connection;
+    LoopbackPeer peer(connection);
+    const auto receive = [&](const std::vector<u8>& bytes) {
+        peer.Send(bytes);
+        WaitKernelPending(connection, static_cast<int>(bytes.size()));
+        Require(mode.ProcessNetworkUpdate(connection, router, 8, GetTickCount()),
+            "actor movement or removal interrupted the map connection");
+    };
+
+    constexpr u32 gid = 0x23456789u;
+    constexpr u32 moveTick = 0x34567890u;
+    const auto oldTime = g_session.GetServerTime();
+    g_session.SetServerTime(moveTick);
+    const std::vector<u8> walk{
+        0xec, 0x02, 0, 0x89, 0x67, 0x45, 0x23, 150, 0,   // PC type, GID, speed
+        0, 0, 0, 0, 0, 0, 0, 0, 7, 0, 12, 0,            // States, job, hair
+        0x34, 0x12, 0x01, 0, 0, 0,                       // 32-bit weapon, bottom accessory
+        0x90, 0x78, 0x56, 0x34,                          // Movement tick
+        0, 0, 0, 0, 0, 0, 0, 0, 0, 0,                    // Accessories, palettes, head direction
+        0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,       // Guild, emblem, honor, virtue, PK, sex
+        0, 0x80, 0x30, 0x14, 3, 0x6c, 5, 5, 90, 0, 0x34, 0x12,
+    };
+    Require(walk.size() == 67, "selected walking test frame is not 67 bytes");
+    receive({walk.begin(), walk.begin() + 46});
+    Require(!mode.m_runtimeActors.count(gid), "partial walking frame created an actor");
+    receive({walk.begin() + 46, walk.end()});
+    auto* actor = dynamic_cast<CPc*>(mode.m_runtimeActors.at(gid));
+    Require(actor && actor->m_weapon == 0x11234 && actor->m_shield == 0 && actor->m_charfont == 0x1234,
+        "walking entry lost weapon width or font, or invented a shield");
+    const auto& path = actor->m_path.m_cells;
+    Require(actor->m_isMoving && path.size() >= 2 && actor->m_moveStartTime == moveTick
+            && actor->m_moveEndTime > moveTick && path.front().x == 2 && path.front().y == 3
+            && path.back().x == 5 && path.back().y == 3 && mode.m_actorPosList.at(gid).x == 2
+            && mode.m_actorPosList.at(gid).y == 3 && actor->m_pos.x < actor->m_moveEndPos.x,
+        "walking entry did not place the actor at its source and initialize its timed path");
+    actor->m_shield = 2101;
+    actor->m_roty = 207.0f;
+    receive(walk);
+    Require(mode.m_runtimeActors.at(gid) == actor && actor->m_shield == 2101 && actor->m_roty == 207.0f,
+        "walking re-entry replaced identity or mistook weapon bytes or subcells for appearance fields");
+
+    for (u8 reason : std::array<u8, 4>{0, 2, 3, 4}) {
+        mode.m_selectedPcTargetGid = gid;
+        mode.m_lastPcGid = gid;
+        mode.m_lastMonGid = gid;
+        mode.m_lastLockOnMonGid = gid;
+        mode.m_attackChaseTargetGid = gid;
+        mode.m_actorNameReqTimer[gid] = 1;
+        const std::vector<u8> vanish{0x80, 0, 0x89, 0x67, 0x45, 0x23, reason};
+        auto duplicate = vanish;
+        duplicate.insert(duplicate.end(), vanish.begin(), vanish.end());
+        receive(duplicate);
+        Require(!mode.m_runtimeActors.count(gid) && !world.GetGameActorByAID(gid)
+                && !mode.m_actorPosList.count(gid) && !mode.m_aidList.count(gid)
+                && !mode.m_actorNameReqTimer.count(gid) && !mode.m_selectedPcTargetGid
+                && !mode.m_lastPcGid && !mode.m_lastMonGid && !mode.m_lastLockOnMonGid
+                && !mode.m_attackChaseTargetGid,
+            "nondeath removal left a walking actor or a target reference behind");
+        if (reason != 4) {
+            receive(walk);
+            Require(mode.m_runtimeActors.count(gid) != 0, "a fresh walking entry did not restore visibility after removal");
+        }
+    }
+    connection.Disconnect();
+    g_pathFinder.SetMap(nullptr);
+    world.m_attr = nullptr;
+    g_session.SetServerTime(oldTime + 72);
+    std::cout << "{\"case_id\":\"selected_actor_walking_and_removal\",\"outcome\":\"PASS\"}\n";
+}
 #include "ChatWindowStateReplay.inc"
 #include "ChatNoticeRoutingReplay.inc"
 #include "ui/UIAuctionWnd.h"
@@ -11142,6 +11227,7 @@ int main(int argc,char** argv){try{
     CharacterNameRequestReplyReplay();
     RentalItemPacketReplay();
     CorpsePacketReplay();
+    SelectedActorWalkingAndRemovalReplay();
     ChatWindowStateReplay();
     ChatNoticeRoutingReplay();
     ChatNoticeProducerReplay();

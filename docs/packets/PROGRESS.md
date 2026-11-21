@@ -4555,3 +4555,7 @@ Captured the full `02EB` character font on initial entry and map reconnect. Lega
 ## 2026-11-21 — PK45.03 server time synchronization
 
 Verified the selected `0089` request and `007F` reply through production loopback. Clock rollover, delayed replies, ping sampling, and both request intervals have regression coverage. Continue with actor movement and visibility receipts. [Server time evidence](evidence/PK45.03-server-time-notification.md#selected-production-exchange)
+
+## 2026-11-22 — PK45.03 selected walking and removal
+
+`02EC` now applies the selected full weapon look and preserves the existing shield and facing. Production replay verifies source-cell placement, timed path, duplicate removal, target cleanup, and re-entry. `007B` is inactive for the selected server. Continue with the original logout and teleport effects on `0080`. [Walking replay](evidence/PK45.02-server-walking-20080910.md#production-verification) [Removal evidence](evidence/PK45.02-actor-vanish.md#production-removal-checks)

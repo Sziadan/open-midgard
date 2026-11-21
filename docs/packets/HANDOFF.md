@@ -1,8 +1,8 @@
 # Packet continuation handoff
 
-PK45.03 verifies the selected `007F` server-time path locally. Continue with actor movement and visibility receipts, starting with the selected movement variant and the `0080` removal lifecycle. Visual font behavior for `02EB` and `02EF` still needs a supported reference capture, and PK44's paged list and rename paths still need profile-specific client evidence. [Time synchronization](evidence/PK45.03-server-time-notification.md#selected-production-exchange) [Accept-enter evidence](evidence/PK45.03-accept-enter-variants.md)
+PK45.03 verifies selected `02EC` walking and the removal lifecycle of `0080` locally. Continue with `0080` logout and teleport effects using the original actor position and the teleport visibility guard. Compare the related selected `02ED` and `02EE` weapon fields after the removal effects. Visual font behavior for `02EB` and `02EF` still needs a supported reference capture. PK44's paged list and rename paths still need profile-specific client evidence. [Walking replay](evidence/PK45.02-server-walking-20080910.md#production-verification) [Removal evidence](evidence/PK45.02-actor-vanish.md#production-removal-checks)
 
-For walking and visibility, start from the retained PK45 source evidence and compare the current external checkout. `src/map/clif.cpp` and `src/map/packets_struct.hpp` currently differ from the PK01.02 hashes. Keep source snapshots identified when verifying the `02EC` field layout and the `007B` guard. [Walking source audit](evidence/PK45.02-server-walking-20080910.md) [Pinned source](evidence/PK01.02.md)
+For actor visibility, start from the retained PK45 source evidence and compare the current external checkout. `src/map/clif.cpp` and `src/map/packets_struct.hpp` currently differ from the PK01.02 hashes. [Pinned source](evidence/PK01.02.md)
 
 PK43.04 verifies the selected `0803` result locally. Live acceptance and independent review remain open. [Booking evidence](evidence/PK43.04-booking-self-review.md#selected-registry-and-result-ownership)
 

@@ -6480,6 +6480,7 @@ struct RuntimeActorState {
     int hairStyle = 0;
     int weapon = 0;
     int shield = 0;
+    bool hasShield = true;
     int headBottom = 0;
     int headTop = 0;
     int headMid = 0;
@@ -6502,6 +6503,7 @@ struct RuntimeActorState {
     int guildId = 0;
     int emblemVersion = 0;
     int charfont = 0;
+    bool hasBodyDirection = true;
     int tileX = 0;
     int tileY = 0;
     int srcX = -1;
@@ -6926,7 +6928,9 @@ void ApplyRuntimeActorState(CGameMode& mode, const RuntimeActorState& state)
     actor->m_objectType = state.objectType;
     actor->m_actorType = state.objectType;
     actor->m_isPc = isPc ? 1 : 0;
-    actor->m_roty = PacketDirToRotationDegrees(state.dir);
+    if (state.hasBodyDirection) {
+        actor->m_roty = PacketDirToRotationDegrees(state.dir);
+    }
 
     if (state.hasPosition) {
         // A walking entry's current cell is the path start. The destination is where it is going.
@@ -6985,7 +6989,9 @@ void ApplyRuntimeActorState(CGameMode& mode, const RuntimeActorState& state)
         pcActor->m_head = isPc ? state.hairStyle : 0;
         pcActor->m_headPalette = isPc ? state.hairColor : 0;
         pcActor->m_weapon = isPc ? state.weapon : 0;
-        pcActor->m_shield = isPc ? state.shield : 0;
+        if (!isPc || state.hasShield) {
+            pcActor->m_shield = isPc ? state.shield : 0;
+        }
         pcActor->m_accessory = isPc ? state.headBottom : 0;
         pcActor->m_accessory2 = isPc ? state.headTop : 0;
         pcActor->m_accessory3 = isPc ? state.headMid : 0;
@@ -7505,8 +7511,16 @@ bool DecodeActorWalkingPacket(const PacketView& packet, RuntimeActorState& outSt
     outState.showEfst = opt3;
     outState.job = ReadLE16(packet.data + 17);
     outState.hairStyle = ReadLE16(packet.data + 19);
-    outState.weapon = ReadLE16(packet.data + 21);
-    outState.shield = ReadLE16(packet.data + 23);
+    if (hasFont && receiveProfile.id == ro::net::PacketVersionId::PacketVer23) {
+        // The selected 02EC wire form carries a single 32-bit weapon look.
+        const u32 weapon = ReadLE32(packet.data + 21);
+        outState.weapon = weapon <= static_cast<u32>((std::numeric_limits<int>::max)())
+            ? static_cast<int>(weapon) : 0;
+        outState.hasShield = false;
+    } else {
+        outState.weapon = ReadLE16(packet.data + 21);
+        outState.shield = ReadLE16(packet.data + 23);
+    }
     outState.headBottom = ReadLE16(packet.data + 25);
     outState.headTop = ReadLE16(packet.data + 31);
     outState.headMid = ReadLE16(packet.data + 33);
@@ -7524,6 +7538,7 @@ bool DecodeActorWalkingPacket(const PacketView& packet, RuntimeActorState& outSt
     outState.ySize = packet.data[62];
     outState.clevel = ReadLE16(packet.data + 63);
     outState.charfont = hasFont ? ReadLE16(packet.data + 65) : 0;
+    outState.hasBodyDirection = !hasFont;
 
     int srcX = 0;
     int srcY = 0;

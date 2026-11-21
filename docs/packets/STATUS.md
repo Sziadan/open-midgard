@@ -1,5 +1,7 @@
 # Packet implementation status
 
+**Actor walking and removal**. Selected `02EC` walking now applies the complete weapon look and preserves the shield and facing. Production replay verifies the timed path, the four nondeath `0080` reasons, and re-entry with the same GID. Logout and teleport effects remain open. [Walking replay](evidence/PK45.02-server-walking-20080910.md#production-verification) [Removal evidence](evidence/PK45.02-actor-vanish.md#production-removal-checks)
+
 **Server time synchronization**. PK45.03 verifies the selected `0089` request and `007F` reply locally. Clock and request cadence comparisons survive rollover. A delayed reply cannot use a newer request's timestamp as its ping sample. [Server time evidence](evidence/PK45.03-server-time-notification.md#selected-production-exchange)
 
 **Local character font**. PK45.03 captures the full font value from selected map acceptance and local font notifications. New character selection resets it, and a legacy map reply preserves the current character's value. Speech styling remains open. [Accept-enter evidence](evidence/PK45.03-accept-enter-variants.md#selected-02eb-font)
