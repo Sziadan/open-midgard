@@ -1,5 +1,7 @@
 # Packet implementation status
 
+**Commerce checks**. The full commerce runner passes standalone protocol checks, nine Vulkan scenes and eight application input scenes with loopback packet verification. Live commerce remains open. [Verification](evidence/PK37.01-cart-transfer-results.md#build-and-verification)
+
 **Vending browse**. PK37.02 permits one unanswered browse per seller and keeps other vendors available. Delayed or malformed stock cannot replace the current quote. Live vending remains open. [Browse evidence](evidence/PK37.02-vending-snapshots.md#overlapping-browse-requests)
 
 **NPC choice recovery**. PK37.02 makes Escape release an unanswered shop choice and its interaction lock. Native and Qt key routing use the existing local shop cancellation. [NPC choice recovery](evidence/PK37.02-npc-choice-recovery.md)

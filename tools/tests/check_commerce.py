@@ -57,7 +57,7 @@ for case in render_cases:
     frame=Image.open(target/'frame.bmp').convert('RGB');frame.save(target/'frame.png')
     if case!='shopboard':assert max(ImageStat.Stat(frame.crop((10,60,370,360))).stddev)>10,'Blank inventory'
     if case=='inventory':
-        assert sum(max(c)-min(c)>45 for c in frame.crop((29,141,61,173)).getdata())>15,'Item icon missing'
+        assert sum(max(c)-min(c)>45 for c in frame.crop((48,78,78,109)).getdata())>15,'Item icon missing'
 if render_cases:
     print('PASS Vulkan: mail renders without QML errors' if mail_only else 'PASS Vulkan: commerce windows render without QML errors')
 

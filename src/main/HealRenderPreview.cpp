@@ -825,6 +825,7 @@ void RunHealRenderPreview()
                 ITEM_INFO potion;potion.SetItemId(501);potion.m_itemIndex=2;potion.m_itemType=0;potion.m_isIdentified=1;potion.m_num=8;g_session.SetInventoryItem(potion);
                 ITEM_INFO armor;armor.SetItemId(2301);armor.m_itemIndex=3;armor.m_itemType=5;armor.m_isIdentified=1;armor.m_num=1;armor.m_location=16;g_session.SetInventoryItem(armor);
                 auto* inventory=static_cast<UIItemWnd*>(g_windowMgr.MakeWindow(UIWindowMgr::WID_ITEMWND));inventory->Move(10,60);inventory->SetShow(1);
+                inventory->SetCurrentTab(0);
                 state.hasCart=true;state.cart.visible=true;state.cart.x=385;state.cart.y=60;
                 potion.SetItemId(502);potion.m_num=20;state.cartCount=1;state.cartMaxWeight=80000;
                 std::array<u8,26> cartPacket{};cartPacket[0]=0xe9;cartPacket[1]=2;cartPacket[2]=26;cartPacket[4]=2;cartPacket[6]=0xf6;cartPacket[7]=1;cartPacket[9]=1;cartPacket[10]=20;
@@ -835,6 +836,7 @@ void RunHealRenderPreview()
                 const u8 removed[]={0x25,1,3,0,1,0,0,0};router.Dispatch(mode,{0x125,8,removed});
                 std::array<u8,34> friendRequest{};friendRequest[0]=7;friendRequest[1]=2;friendRequest[2]=77;friendRequest[6]=88;std::memcpy(friendRequest.data()+10,"Test Friend",11);
                 router.Dispatch(mode,{0x207,34,friendRequest.data()});const bool friendRoute=state.promptKind=="friend";state.promptKind.clear();
+                mode.CloseFriendInvitation();
                 DbgLog("[CommercePreview] timedCartRoute=%d equipmentCartRoute=%d friendPromptRoute=%d\n",cartRoute,equipRoute,friendRoute);
                 std::string type=commerce;
                 if(type=="shopboard"){
@@ -983,7 +985,8 @@ void RunHealRenderPreview()
                 if(type=="inventory"){
                     const bool toggled=click("commerceCartButton")&&!commerceState.cart.visible&&click("commerceCartButton")&&commerceState.cart.visible;
                     const bool there=drag("commerceTile_inventory_2",QPoint(550,260))&&quantity();
-                    const bool back=drag("commerceTile_cart_2",QPoint(200,220))&&quantity();
+                    auto* inventoryTile = item("commerceTile_inventory_2");
+                    const bool back=inventoryTile&&drag("commerceTile_cart_2",point(inventoryTile))&&quantity();
                     DbgLog("[CommerceInputPreview] toggle=%d inventoryToCart=%d cartToInventory=%d\n",toggled,there,back);
                     result=toggled&&there&&back;
                 }else if(type=="storage-transfer"){
@@ -1006,9 +1009,6 @@ void RunHealRenderPreview()
                         previewMode->m_world = mode.m_world;
                         previewMode->m_view = mode.m_view;
                         previewMode->exercise = [&] {
-                            // The shared preview can leave a message box open.
-                            if (g_windowMgr.m_modalWindow && g_windowMgr.m_modalWindow->m_show)
-                                SendMessageW(g_hMainWnd, WM_KEYDOWN, VK_ESCAPE, 0);
                             g_session.ClearStorageItems();
                             const u8 status[] = {0xf2, 0, 2, 0, 100, 0};
                             router.Dispatch(mode, {0xf2, 6, status});

@@ -1,10 +1,18 @@
 #include "gamemode/Commerce.h"
 #include "gamemode/ItemSnapshot.h"
+#include "core/SourceTextCodec.h"
 #include <cassert>
 #include <algorithm>
 #include <cstring>
 #include <iostream>
 #include <limits>
+#include <map>
+#include <vector>
+namespace ro {
+int SelectedSourceTextCodePage(){return 0;}
+// The isolated fixture uses ASCII packet text.
+std::optional<std::string> DecodeSourceText(std::string_view bytes,int){return std::string(bytes);}
+}
 void ITEM_INFO::SetItemId(unsigned int id){m_itemName=std::to_string(id);}
 unsigned int ITEM_INFO::GetItemId()const{return m_itemName.empty()?0:unsigned(std::stoul(m_itemName));}
 std::string ITEM_INFO::GetDisplayName(bool) const{return m_itemName;}
@@ -21,17 +29,20 @@ struct {Window* m_itemWnd=nullptr;Window* m_chatWnd=nullptr;Window* m_playerCont
 struct Session {
     struct {u32 guildId=1;bool isMaster=true;int permissions=0;}m_localGuild;
     struct {int money=100000;} character;
-    u32 m_aid=101,m_gid=202;std::map<u32,ITEM_INFO> inventory;
+    u32 m_aid=101,m_gid=202;std::map<u32,ITEM_INFO> inventory,storage;bool storageOpen=false;
     std::vector<std::string> m_exNameList;
     std::vector<u32> m_exAidList;
-    void ClearInventoryItems(){inventory.clear();}void CloseStorage(){}
+    void ClearInventoryItems(){inventory.clear();}void CloseStorage(){storageOpen=false;}
+    bool IsStorageOpen()const{return storageOpen;}
     const ITEM_INFO* GetInventoryItemByIndex(u32 id){auto it=inventory.find(id);return it==inventory.end()?nullptr:&it->second;}
+    const ITEM_INFO* GetStorageItemByIndex(u32 id){auto it=storage.find(id);return it==storage.end()?nullptr:&it->second;}
     const auto* GetSelectedCharacterInfo(){return &character;}
 } g_session;
 struct CRagConnection {
     std::vector<std::vector<u8>> sent;bool success=true;
     static CRagConnection* instance(){static CRagConnection s;return &s;}
     bool SendPacket(const char* p,int size){if(!success)return false;sent.emplace_back(p,p+size);return true;}
+    bool IsOpen()const{return true;}
 };
 #include "Commerce.inc"
 int main(){
@@ -42,9 +53,9 @@ int main(){
     ITEM_INFO potion;potion.SetItemId(501);potion.m_itemIndex=2;potion.m_num=100;potion.m_isIdentified=1;g_session.inventory[2]=potion;
     std::vector<u8> cart={0x23,1,14,0,2,0,0xf5,1,0,1,20,0,0,0};assert(receive(cart)&&state.cartItems.at(2).m_num==20);
     cart.pop_back();assert(!receive(cart)&&state.cartItems.at(2).m_num==20);
-    Command c;c.action="transfer";c.from="inventory";c.index=2;c.amount=3;assert(Action(c));
+    Command c;c.action="transfer";c.from="inventory";c.to="cart";c.index=2;c.amount=3;assert(Action(c));
     assert(socket->sent.back()==std::vector<u8>({0x26,1,2,0,3,0,0,0}));assert(g_session.inventory.at(2).m_num==100);
-    c.amount=101;assert(!Action(c));c.amount=3;c.from="cart";assert(Action(c));assert(socket->sent.back()[0]==0x27);
+    c.amount=101;assert(!Action(c));c.amount=3;c.from="cart";c.to="inventory";assert(Action(c));assert(socket->sent.back()[0]==0x27);
     assert(receive({0x2c,1,0})&&state.status.find("failed")!=std::string::npos);
     assert(receive({0x2d,1,4,0}));c.action="offerVend";assert(Action(c));
     c.action="editVend";c.amount=3;c.price=250;assert(Action(c));c.action="openVend";c.text="Test shop";assert(Action(c));
@@ -70,7 +81,7 @@ int main(){
     assert(receive({0x69,1,1})&&state.status.find("declined")!=std::string::npos);assert(receive({0x69,1,2})&&state.status.find("accepted")!=std::string::npos);
     assert(PlayerAction(CGameMode::PlayerContext_RejectWhispering,999,"Friend"));assert(socket->sent.back().size()==27&&socket->sent.back()[0]==0xcf);
     state.promptKind="guild";state.promptId=77;c={};c.action="prompt";c.amount=1;assert(Action(c)&&socket->sent.back()==std::vector<u8>({0x6b,1,77,0,0,0,1,0,0,0}));
-    c={};c.action="mail";c.text="Recipient";c.subject="Test";c.body="Hello";assert(Action(c));assert(socket->sent.back().size()==75&&socket->sent.back()[68]==6);assert(receive({0x49,2,0})&&!state.mailPending);
+    state.mail.visible=true;c={};c.action="mail";c.text="Recipient";c.subject="Test";c.body="Hello";assert(Action(c));assert(socket->sent.back().size()==75&&socket->sent.back()[68]==6);assert(receive({0x49,2,0})&&!state.mailPending);
     c.body=std::string(255,'x');assert(!Action(c));
     UpdateTradeContext(200,{{999,{"Trader",5}}});
     const auto before=socket->sent.size();assert(!PlayerAction(CGameMode::PlayerContext_RequestDeal,999,"Trader")&&!state.tradeWaiting&&socket->sent.size()==before&&g_windowMgr.lastChat.find("too far")!=std::string::npos);

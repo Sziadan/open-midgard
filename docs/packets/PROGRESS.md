@@ -4407,3 +4407,7 @@ The selected server can decline `00C5` silently. Escape now reaches local cancel
 ## 2026-11-21 — PK37.02 overlapping vendor browse
 
 The client keeps one outstanding browse per seller, even after switching to another seller. Replay rejects duplicate requests and malformed stock, retires a delayed reply without switching the current quote, and verifies a new browse after board removal and reappearance. A silent request can wait for valid stock, board removal or map reset while other sellers remain browsable. Commit subject `packet(PK37.02): serialize vending browses per seller`.
+
+## 2026-11-21 — PK37.02 full commerce verification runner
+
+Restored the standalone fixture against the current commerce interfaces and corrected the shared preview's modal and inventory geometry setup. The full runner passed protocol checks, nine Vulkan scenes and eight application input scenes with exact loopback output. Continue with live service acceptance and aggregate review. Commit subject `packet(PK37.02): restore full commerce checks`.
