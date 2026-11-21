@@ -4697,7 +4697,9 @@ CAbleToMakeEffect::~CAbleToMakeEffect()
 
 CRagEffect* CAbleToMakeEffect::LaunchEffect(int effectId, vector3d deltaPos, float fRot)
 {
-    if (!g_session.m_isEffectOn || effectId < 0) {
+    // The selected launcher keeps the ordinary crafting success and failure effects visible.
+    const bool craftingFeedback = effectId == 154 || effectId == 155;
+    if (effectId < 0 || (!g_session.m_isEffectOn && !craftingFeedback)) {
         return nullptr;
     }
 

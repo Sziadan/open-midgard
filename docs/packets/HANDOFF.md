@@ -1,5 +1,7 @@
 # Packet continuation handoff
 
+PK35.02 verifies production result effects with the effects option both ways. In a live session, check ordinary success and failure with `/effect` off, then check potion result replacement and its removal on a new result while effects are off. [Production result evidence](evidence/PK35.01-crafting-wire.md#pk3502-production-results)
+
 PK35.04 verifies the selected `025A` cooking list at the server's 300-product limit, including split delivery and rejection of invalid replacements. In a live session, check the script's empty-list chooser, type-preserving cancellation and one successful recipe with its inventory and result notice. [Cooking evidence](evidence/PK35.01-crafting-wire.md#pk3504-cooking)
 
 PK40.05 verifies reply ownership for auction cancellation and early stop. Live acceptance still needs the seller's own-sales refresh, mail proceeds and returned item behavior. Check the Stop control on an own sale with a bidder and Cancel on an own sale without a bidder. [Auction verification](evidence/PK40.05-selected-verification.md#auction-stop-and-cancel-reply-ownership)

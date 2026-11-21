@@ -327,18 +327,30 @@ void ProductionResultReplay()
     };
     const auto inventorySize = g_session.GetInventoryItems().size();
     const auto noticeCount = g_windowMgr.GetChatEvents().size();
-    for (u8 result = 0; result < 8; ++result) receive(result);
-    receive(2);
+    const std::array<int, 8> expectedEffects{154, 155, 305, 306, 306, 306, 306, 306};
+    for (u8 result = 0; result < expectedEffects.size(); ++result) {
+        const int expected = expectedEffects[result];
+        receive(result);
+        Require(player.m_effectList.size() == 1 && effectCount(expected) == 1,
+            "production result used the wrong effect for code " + std::to_string(result));
+        player.RemoveEffectById(expected);
+    }
     receive(8);
+    Require(player.m_effectList.empty(), "unsupported production result launched an effect");
+
+    for (const u8 result : {0, 1, 2, 3, 2, 3}) receive(result);
     Require(player.m_effectList.size() == 4 && effectCount(154) == 1 && effectCount(155) == 1
         && effectCount(305) == 1 && effectCount(306) == 1,
         "production result effects did not match reference selection and replacement");
     g_session.m_isEffectOn = false;
     receive(0);
+    receive(1);
     receive(2);
-    Require(player.m_effectList.size() == 4 && effectCount(305) == 1
+    receive(3);
+    Require(player.m_effectList.size() == 4 && effectCount(154) == 2 && effectCount(155) == 2
+        && effectCount(305) == 0 && effectCount(306) == 0
         && g_session.GetInventoryItems().size() == inventorySize && g_windowMgr.GetChatEvents().size() == noticeCount,
-        "production result altered effects while disabled, inventory, or chat");
+        "effects-off production result lost ordinary feedback, retained potion effects, or altered inventory or chat");
     g_session.m_isEffectOn = oldEffects;
     SkillPacketReplayAccess::Restore(oldMode, oldModeType);
     mode.m_world = nullptr;

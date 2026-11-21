@@ -4207,3 +4207,7 @@ From clean `main` at `bcefdb88`, confirmed the direction-specific auction stop l
 ## 2026-11-21 — PK35.04
 
 From clean `main` at `7abc2d9f`, verified the selected `025A` 300-product limit, split delivery and preservation of the selected recipe after invalid replies. The deployment-disabled MinGW build, three CTest checks and plan validator passed. Live recipe and inventory checks remain open. Commit subject `packet(PK35.04): replay the selected cooking list limit`. [Commands and replay evidence](evidence/PK35.01-crafting-wire.md#pk3504-cooking)
+
+## 2026-11-21 — PK35.02
+
+From clean `main` at `22611e01`, verified each selected `018F` result and restored the selected client behavior for ordinary crafting cues and potion cleanup with effects off. The deployment-disabled MinGW build, three CTest checks and plan validator passed. Live presentation remains open. Commit subject `packet(PK35.02): match production result effect lifecycle`. [Commands and replay evidence](evidence/PK35.01-crafting-wire.md#pk3502-production-results)

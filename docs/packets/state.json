@@ -1278,7 +1278,7 @@
     "PK35.02": {
       "status": "IN_PROGRESS",
       "evidence": ["docs/packets/evidence/PK35.01-crafting-wire.md"],
-      "commit_subject": "packet(PK35.02): wire weapon refine selection and results"
+      "commit_subject": "packet(PK35.02): match production result effect lifecycle"
     },
     "PK35.03": {
       "status": "IN_PROGRESS",

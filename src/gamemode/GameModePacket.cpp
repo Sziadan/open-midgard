@@ -1442,10 +1442,8 @@ void HandleProductionResult(CGameMode& mode, const PacketView& packet)
     constexpr std::array<int, 8> effects{154, 155, 305, 306, 306, 306, 306, 306};
     const int effect = effects[result];
     auto* player = mode.m_world->m_player;
-    if (g_session.m_isEffectOn) {
-        if (effect == 305 || effect == 306) player->RemoveEffectById(effect);
-        player->LaunchEffect(effect);
-    }
+    if (effect == 305 || effect == 306) player->RemoveEffectById(effect);
+    player->LaunchEffect(effect);
 }
 
 void HandleRecovery(CGameMode& mode, const PacketView& packet)
