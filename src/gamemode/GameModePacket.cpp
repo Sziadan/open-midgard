@@ -8020,22 +8020,6 @@ ChatEntry BuildChatEntry(const std::string& text, u32 color, u8 channel)
     return entry;
 }
 
-std::string ExtractChatTextWithAid(const PacketView& packet)
-{
-    if (!packet.data || packet.packetLength < 8) {
-        return {};
-    }
-
-    std::string text = ExtractPacketString(packet, 8);
-    if (!text.empty()) {
-        return text;
-    }
-
-    // Some older traces suggest chat payloads may occasionally arrive without
-    // the actor-id field populated as expected, so keep a legacy fallback.
-    return ExtractPacketString(packet, 4);
-}
-
 std::string ExtractActorSpeechBubbleText(const std::string& chatText)
 {
     if (chatText.empty()) {
@@ -8351,24 +8335,28 @@ void HandleNotifyChat(CGameMode& mode, const PacketView& packet)
 
     const u32 aid = ReadLE32(packet.data + 4);
     mode.m_aidList[aid] = GetTickCount();
-    const std::string text = ExtractChatTextWithAid(packet);
     if (std::find(g_session.m_exAidList.begin(), g_session.m_exAidList.end(), aid) != g_session.m_exAidList.end()) return;
-    if(g_windowMgr.m_chatRoomWnd){
-        mode.m_lastChat=text;g_windowMgr.SendMsg(5,reinterpret_cast<msgparam_t>(text.c_str()),2236962);return;
+    const auto text = ExtractPacketString(packet, 8);
+    if (text.empty()) return;
+    if (g_windowMgr.m_chatRoomWnd) {
+        mode.m_lastChat = text;
+        g_windowMgr.SendMsg(5, reinterpret_cast<msgparam_t>(text.c_str()), 2236962);
+    } else {
+        if (IsNameYellow(aid)) {
+            const u32 colorRef = g_serviceType == ServiceThai ? 16776960u
+                : g_serviceType == ServiceGermany ? 1936895u : 0x0000ffffu;
+            RecordChat(mode, text, ro::chat::ColorRefToUiRgb(colorRef), kChatChannelNormal,
+                {ro::chat::NoticeRoute::Normal, ro::chat::NoticeType::Chat, {}});
+        } else if (const u32 colorRef = GetSpecificNameColorRef(aid)) {
+            RecordChat(mode, text, ro::chat::ColorRefToUiRgb(colorRef), kChatChannelNormal,
+                {ro::chat::NoticeRoute::Normal, ro::chat::NoticeType::None, {}});
+        } else if (g_session.m_isNoTalkMsg != 1 && g_session.m_isNoTalkMsg2 != 1) {
+            RecordChat(mode, text, 0x00ffffffu, kChatChannelNormal,
+                {ro::chat::NoticeRoute::Normal, ro::chat::NoticeType::Chat, {}});
+        }
+        ApplyActorChatBubble(mode, aid, text);
     }
-    if (IsNameYellow(aid)) {
-        const u32 colorRef = g_serviceType == ServiceThai ? 16776960u
-            : g_serviceType == ServiceGermany ? 1936895u : 0x0000ffffu;
-        RecordChat(mode, text, ro::chat::ColorRefToUiRgb(colorRef), kChatChannelNormal,
-            {ro::chat::NoticeRoute::Normal, ro::chat::NoticeType::Chat, {}});
-    } else if (const u32 colorRef = GetSpecificNameColorRef(aid)) {
-        RecordChat(mode, text, ro::chat::ColorRefToUiRgb(colorRef), kChatChannelNormal,
-            {ro::chat::NoticeRoute::Normal, ro::chat::NoticeType::None, {}});
-    } else if (g_session.m_isNoTalkMsg != 1 && g_session.m_isNoTalkMsg2 != 1) {
-        RecordChat(mode, text, 0x00ffffffu, kChatChannelNormal,
-            {ro::chat::NoticeRoute::Normal, ro::chat::NoticeType::Chat, {}});
-    }
-    ApplyActorChatBubble(mode, aid, text);
+    mode.WriteSourceChat(text);
 }
 
 void HandleNotifyPlayerChat(CGameMode& mode, const PacketView& packet)
@@ -8379,12 +8367,16 @@ void HandleNotifyPlayerChat(CGameMode& mode, const PacketView& packet)
     }
 
     const auto text = ExtractPacketString(packet, 4);
-    if(g_windowMgr.m_chatRoomWnd){
-        mode.m_lastChat=text;g_windowMgr.SendMsg(5,reinterpret_cast<msgparam_t>(text.c_str()),30720);return;
+    if (text.empty()) return;
+    if (g_windowMgr.m_chatRoomWnd) {
+        mode.m_lastChat = text;
+        g_windowMgr.SendMsg(5, reinterpret_cast<msgparam_t>(text.c_str()), 30720);
+    } else {
+        RecordChat(mode, text, 0x0000ff00u, kChatChannelPlayer,
+            {ro::chat::NoticeRoute::Normal, ro::chat::NoticeType::Chat, {}});
+        ApplyActorChatBubble(mode, g_session.m_aid, text);
     }
-    RecordChat(mode, text, 0x0000ff00u, kChatChannelPlayer,
-        {ro::chat::NoticeRoute::Normal, ro::chat::NoticeType::Chat, {}});
-    ApplyActorChatBubble(mode, g_session.m_aid, text);
+    mode.WriteSourceChat(text);
 }
 
 void HandleWhisper(CGameMode& mode, const PacketView& packet)

@@ -40,8 +40,8 @@ AUDIT-0x0089,0x0089,map,C2S,PK47,PK01;PK02;PK48;PK46,Selected eight-byte time re
 AUDIT-0x008A,0x008A,map,S2C,PK45,PK01;PK02;PK47;PK48,PK45.02-actor-action-notify traces legacy 29-byte 0x008A branch below PACKETVER 20071113; pinned 20080910 uses 0x02E1; legacy replay remains open,UNREVIEWED,
 AUDIT-0x008B,0x008B,map,S2C,PK47,PK01;PK02;PK48,Historical action position has no selected sender; exact historical layout remains open,INACTIVE_FOR_SELECTED_SOURCE_CONFIG,PK47.04-LEGACY-ACTION-POSITION
 AUDIT-0x008C,0x008C,map,C2S,PK50,PK01;PK02;PK47;PK48;PK46,Selected actor name request captured from hover and replayed through both reply forms,C2S_ONLY,PK46.02-map-actor-name-request
-AUDIT-0x008D,0x008D,map,S2C,PK24,PK01;PK02;PK47;PK48;PK45,Provisional source-symbol family routing; manually confirm canonical identity,UNREVIEWED,
-AUDIT-0x008E,0x008E,map,S2C,PK24,PK01;PK02;PK47;PK48;PK45,Provisional source-symbol family routing; manually confirm canonical identity,UNREVIEWED,
+AUDIT-0x008D,0x008D,map,S2C,PK24,PK01;PK02;PK47;PK48;PK45;PK09,Nearby speech layout and autosave verified in PK09.21 replay. Live speech and actor presentation remain open.,UNREVIEWED,PK09.21-PRIMARY-SPEECH
+AUDIT-0x008E,0x008E,map,S2C,PK24,PK01;PK02;PK47;PK48;PK45;PK09,Self-echo layout and autosave verified in PK09.21 replay. Live speech and actor presentation remain open.,UNREVIEWED,PK09.21-PRIMARY-SPEECH
 AUDIT-0x0090,0x0090,map,C2S,PK25,PK01;PK02;PK47;PK48;PK46,Selected seven-byte contact request captured; live NPC subtype outcomes remain open,C2S_ONLY,PK46.02-map-npc-contact-request
 AUDIT-0x0091,0x0091,map,S2C,PK25,PK01;PK02;PK47;PK48;PK45,Provisional source-symbol family routing; manually confirm canonical identity,UNREVIEWED,
 AUDIT-0x0092,0x0092,map,S2C,PK25,PK01;PK02;PK47;PK48;PK45,Provisional source-symbol family routing; manually confirm canonical identity,UNREVIEWED,

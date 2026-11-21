@@ -4279,3 +4279,7 @@ The Qt fixture verifies independent Party and Guild filters and combined history
 ## 2026-11-21 — PK48.03 Windows settings replacement
 
 Reproduced the transient Windows replacement error seen in packet replay and added bounded retries to the atomic writer. The settings worker covers a reader which releases during the save and a reader which keeps replacement blocked. Eight regression checks passed, and both the standalone settings check and the full packet replay passed three consecutive runs each. Commit subject `packet(PK48.03): tolerate transient Windows settings locks`. [Replacement and regression evidence](evidence/PK48.03-local-regression.md#windows-settings-file-replacement-follow-up)
+
+## 2026-11-21 — PK09.21 nearby and player speech autosave
+
+Restored the `008D` and `008E` log calls for main and room speech. The replay checks that muted nearby lines can still be logged, excluded speakers stay out of the log and an empty nearby frame cannot display its sender ID as text. The deployment-disabled client build and all eight CTest checks passed. Commit subject `packet(PK09.21): restore nearby and player chat autosave`. [Speech replay evidence](evidence/PK09.21-notices.md#nearby-and-player-speech-autosave)

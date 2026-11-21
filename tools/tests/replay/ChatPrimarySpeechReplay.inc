@@ -1,3 +1,4 @@
+#include "ui/UIChatRoomWnd.h"
 #include <optional>
 
 void ChatPrimarySpeechReplay()
@@ -283,11 +284,31 @@ void ChatPrimarySpeechReplay()
     Require(g_windowMgr.GetChatEvents().size() == beforeExcluded,
         "excluded AID speech reached the chat event stream");
 
-    // The original party handler autosaves the full line even if the remote actor is off-map.
+    // The source log includes eligible lines independently of the display owner.
     s_dwAdminAID = {g_session.m_aid};
     Require(mode.ToggleSourceChatAutoSave(), "could not enable speech autosave");
     const auto log = std::filesystem::u8path(mode.GetSourceAutoSaveChatPath());
     Require(!log.empty(), "speech fixture could not reserve a log path");
+    dispatch(variableFrame(0x008D, 8, std::string("MapPeer : nearby") + '\0', 0x11000001), "save nearby speech");
+    const auto beforeSilent = g_windowMgr.GetChatEvents().size();
+    g_session.m_isNoTalkMsg = 1;
+    dispatch(variableFrame(0x008D, 8, std::string("MapPeer : muted") + '\0', 0x11000001), "save muted nearby speech");
+    g_session.m_isNoTalkMsg = 0;
+    dispatch(variableFrame(0x008D, 8, std::string("Excluded : no log") + '\0', 0x33000001), "excluded nearby speech");
+    dispatch(variableFrame(0x008D, 8, std::string(1, '\0'), 0x41414141), "empty nearby speech");
+    dispatch(variableFrame(0x008E, 4, std::string(1, '\0')), "empty player speech");
+    Require(g_windowMgr.GetChatEvents().size() == beforeSilent, "muted, excluded or empty speech reached the main history");
+    dispatch(variableFrame(0x008E, 4, std::string("Self : own line") + '\0'), "save player speech");
+    auto* room = static_cast<UIChatRoomWnd*>(g_windowMgr.MakeWindow(UIWindowMgr::WID_CHATROOMWND));
+    Require(room, "could not open the chat room speech owner");
+    const auto beforeRoomSpeech = g_windowMgr.GetChatEvents().size();
+    const auto roomRows = room->GetRows().size();
+    dispatch(variableFrame(0x008D, 8, std::string("MapPeer : room nearby") + '\0', 0x11000001), "save nearby room speech");
+    dispatch(variableFrame(0x008E, 4, std::string("Self : room echo") + '\0'), "save room self-echo");
+    Require(g_windowMgr.GetChatEvents().size() == beforeRoomSpeech && room->GetRows().size() == roomRows + 2
+        && room->GetRows()[roomRows].text == "MapPeer : room nearby" && room->GetRows().back().text == "Self : room echo",
+        "room speech did not stay in the room history");
+    g_windowMgr.DeleteWindow(room);
     dispatch(variableFrame(0x0109, 8, std::string("Self : Rally") + '\0', g_session.m_aid), "save self party speech");
     dispatch(variableFrame(0x0109, 8, std::string("Peer : Heading back") + '\0', 0x22000001), "save off-map party speech");
     dispatch(variableFrame(0x017F, 4, std::string(u8"Guildmate : åter") + '\0'), "save guild speech");
@@ -297,6 +318,8 @@ void ChatPrimarySpeechReplay()
     dispatch(variableFrame(0x017F, 4, std::string("Guildmate : Muted") + '\0'), "muted guild speech with autosave enabled");
     g_session.m_isNoTalkMsg2 = 0;
     Require(mode.ToggleSourceChatAutoSave(), "could not disable speech autosave");
+    dispatch(variableFrame(0x008D, 8, std::string("MapPeer : Not logged") + '\0', 0x11000001), "nearby speech with autosave disabled");
+    dispatch(variableFrame(0x008E, 4, std::string("Self : Not logged") + '\0'), "player speech with autosave disabled");
     dispatch(variableFrame(0x0109, 8, std::string("Peer : Not logged") + '\0', 0x22000001), "party speech with autosave disabled");
     dispatch(variableFrame(0x017F, 4, std::string("Guildmate : Not logged") + '\0'), "guild speech with autosave disabled");
     std::ifstream logFile(log, std::ios::binary);
@@ -304,12 +327,12 @@ void ChatPrimarySpeechReplay()
     logFile.close();
     std::filesystem::remove(log);
     std::string expectedLog;
-    expectedLog.append("Self : Rally").append("\0\r\n", 3);
-    expectedLog.append("Peer : Heading back").append("\0\r\n", 3);
-    expectedLog.append(u8"Guildmate : åter").append("\0\r\n", 3);
-    expectedLog.append("Guild").append("\0\r\n", 3);
-    Require(savedLog == expectedLog && mode.m_sourceAutoSaveChatCount == 4,
-        "speech autosave did not preserve eligible party and guild messages");
+    for (const char* line : {"MapPeer : nearby", "MapPeer : muted", "Self : own line", "MapPeer : room nearby",
+            "Self : room echo", "Self : Rally", "Peer : Heading back", u8"Guildmate : åter", "Guild"}) {
+        expectedLog.append(line).append("\0\r\n", 3);
+    }
+    Require(savedLog == expectedLog && mode.m_sourceAutoSaveChatCount == 9,
+        "speech autosave did not preserve eligible nearby, player, room and group messages");
 
     std::cout << "{\"case_id\":\"chat_primary_speech_source_metadata\",\"contract_id\":\"PK09.21\",\"fixture_id\":\"PK09.21-selected-no-room-speech-producers\",\"production_entry\":\"ProcessGameModePacketLoop -> production router -> 008D/008E/0109/017F chat handlers\",\"specific_aids_tested\":10,\"specific_wrong_service_checked\":true,\"yellow_precedence_checked\":true,\"normal_mute_boundaries_checked\":true,\"remote_party_expansion_checked\":true,\"guild_termination_and_mute_checked\":true,\"bubble_actor_setup\":\"omitted: no bounded actor fixture\",\"outcome\":\"PASS\"}\n";
 }
