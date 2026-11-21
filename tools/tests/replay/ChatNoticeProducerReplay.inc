@@ -3,8 +3,14 @@ void MannerAndColoredNoticeReplay()
     SetCase("manner_and_colored_notice", "PK39.03", "selected-014a-014b-01ab-02c1", "map packet loop -> actor and chat");
     CGameMode mode;
     CWorld world;
+    CPlayer player;
     CPc actor;
     actor.m_gid = 0x11223344;
+    const auto oldAid = g_session.m_aid;
+    const auto oldGid = g_session.m_gid;
+    g_session.m_aid = player.m_gid = 0x55;
+    g_session.m_gid = actor.m_gid;
+    world.m_player = &player;
     world.RegisterActor(&actor);
     mode.m_runtimeActors.emplace(actor.m_gid, &actor);
     mode.m_world = &world;
@@ -20,7 +26,7 @@ void MannerAndColoredNoticeReplay()
     dispatch({0x4a,1,0,0,0,0, 0x4a,1,3,0,0,0, 0x4a,1,4,0,0,0, 0x4a,1,5,0,0,0,
         0xab,1,0x44,0x33,0x22,0x11,4,0,0xf9,0xff,0xff,0xff,
         0xab,1,0x44,0x33,0x22,0x11,3,0,99,0,0,0}, 6);
-    Require(actor.m_honor == -7 && g_windowMgr.GetChatEvents().size() == 3,
+    Require(actor.m_honor == -7 && player.m_honor == 0 && g_windowMgr.GetChatEvents().size() == 3,
         "manner result branches or signed actor state differ");
     std::vector<u8> giver(27, 'X');
     giver[0] = 0x4b; giver[1] = 1; giver[2] = 1;
@@ -40,7 +46,8 @@ void MannerAndColoredNoticeReplay()
     g_session.m_exAidList = previousExclusions;
     Require(chat.size() == 5 && chat.back().text == "hi", "colored chat text differs");
     Require(chat.back().color == 0x00123456, "colored chat RGB differs: " + std::to_string(chat.back().color));
-    Require(actor.GetChatBubbleText() == "hi", "colored chat actor bubble differs");
+    Require(actor.GetChatBubbleText() == "hi" && player.GetChatBubbleText().empty(),
+        "colored chat did not resolve the speaker by its exact account ID");
     const std::vector<u8> script{0xb3,8,18,0,0x44,0x33,0x22,0x11,'T','i','p',' ',':',' ','g','o','!',0};
     auto unterminated = script;
     unterminated.back() = '!';
@@ -61,7 +68,10 @@ void MannerAndColoredNoticeReplay()
         "script text recreated its missing actor or wrote chat");
     g_windowMgr.ClearChatEvents();
     mode.m_runtimeActors.clear();
+    world.m_player = nullptr;
     mode.m_world = nullptr;
+    g_session.m_aid = oldAid;
+    g_session.m_gid = oldGid;
 }
 
 void BattlegroundStateReplay()

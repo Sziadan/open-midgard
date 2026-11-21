@@ -4483,3 +4483,7 @@ Verified the identify and composition choosers, corrected result ownership and t
 ## 2026-11-21 — PK39.04 MVP and legacy ranking
 
 Verified ten selected MVP and ranking receipts with production stream replay and Qt transcript checks. Fixed MVP winner AID ownership, normal transcript delivery and fame notice colors. Classified the `010D` emitter as inactive for the selected server and kept its compatibility fixture. Six local receipts remain. [Verification evidence](evidence/PK39.04-selected-verification.md#mvp-rewards-and-legacy-ranking)
+
+## 2026-11-21 — PK39.04 PvP and manner receipts
+
+Verified the remaining six selected receive rows in production replay and Qt. Corrected PvP and manner transcript routing and preserved exact account ID ownership for honor and colored speech. All 16 selected receives have local verification. Live and independent checks remain open. Continue local review at PK40.05. [Verification evidence](evidence/PK39.04-selected-verification.md#pvp-and-manner-receipts)

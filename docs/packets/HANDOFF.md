@@ -1,6 +1,6 @@
 # Packet continuation handoff
 
-PK39.04 verifies ten selected MVP and ranking receipts locally. The `010D` overweight compatibility receipt has no selected server producer. Continue by checking selected source layouts and actor or chat ownership for `014A`, `014B`, `019A`, `01AB`, `0210` and `02C1`. Verify player-visible results in Qt alongside the existing stream fixtures. Live acceptance and independent review remain open. [MVP and ranking evidence](evidence/PK39.04-selected-verification.md#mvp-rewards-and-legacy-ranking)
+PK39.04 verifies all 16 selected MVP, ranking, PvP and manner receipts locally. Live acceptance and independent review remain open. Continue at PK40.05. Reconcile the seven remaining active auction and cash-shop rows against the existing production replay and visible window checks before changing coverage. [PvP and manner evidence](evidence/PK39.04-selected-verification.md#pvp-and-manner-receipts) [PK40 review](evidence/PK40.05-selected-verification.md)
 
 PK35.05 verifies aggregate selected crafting. Live crafting, installed skin comparison and independent review remain open. [Crafting verification](evidence/PK35.05-crafting-verification.md)
 
@@ -10,7 +10,7 @@ PK37.03 links the selected exchange replies and classifies `00F1` as inactive in
 
 PK37.04 completes the local selected commerce review with all 24 receipt rows verified. Qt covers both vending roles, including seller setup, partial sales, sold-out feedback and the exact close request. Live commerce and independent PK48 review remain open. Continue the local source and replay review at PK38.04. [Commerce review](evidence/PK37.04-commerce-review.md#vending-owner-and-buyer-lifecycle) [Item action review](evidence/PK38.04-item-action-verification.md)
 
-PK38.04 verifies all 17 selected item-action receipts locally. Deployed and live item-action checks remain open on the item-action step. Continue local source, replay and UI review at PK39.04, starting with MVP and ranking receipts. Check whether the selected server has callers for the 010D overweight notice before classifying that row. [Item-action evidence](evidence/PK38.04-item-action-verification.md#identification-composition-and-special-announcements) [PK39 review](evidence/PK39.04-selected-verification.md)
+PK38.04 verifies all 17 selected item-action receipts locally. Deployed and live item-action checks remain open on the item-action step. [Item-action evidence](evidence/PK38.04-item-action-verification.md#identification-composition-and-special-announcements)
 
 PK35.03 verifies repair selection, cancellation and result ownership. Failed sends preserve the offer and its selection. [Repair evidence](evidence/PK35.03-repair-verification.md)
 

@@ -8123,9 +8123,8 @@ CGameActor* ResolveChatSpeakerActor(CGameMode& mode, u32 actorId)
     return nullptr;
 }
 
-void ApplyActorChatBubble(CGameMode& mode, u32 actorId, const std::string& chatText)
+void ApplyActorChatBubble(CGameActor* actor, const std::string& chatText)
 {
-    CGameActor* const actor = ResolveChatSpeakerActor(mode, actorId);
     if (!actor) {
         return;
     }
@@ -8138,6 +8137,11 @@ void ApplyActorChatBubble(CGameMode& mode, u32 actorId, const std::string& chatT
 
     const u32 now = GetTickCount();
     actor->SetChatBubbleText(bubbleText, ComputeActorChatBubbleUntilTick(bubbleText, now));
+}
+
+void ApplyActorChatBubble(CGameMode& mode, u32 actorId, const std::string& chatText)
+{
+    ApplyActorChatBubble(ResolveChatSpeakerActor(mode, actorId), chatText);
 }
 
 void HandlePetAction(CGameMode& mode, const PacketView& packet)
@@ -8279,10 +8283,11 @@ void HandleGmAccountNameReply(CGameMode& mode, const PacketView& packet)
 void HandleMannerNotice(CGameMode& mode, const PacketView& packet)
 {
     if (!packet.data) return;
+    const ro::chat::NoticeSource transcript{ro::chat::NoticeRoute::Normal, ro::chat::NoticeType::None, {}};
     if (packet.packetId == 0x014B) {
         if (packet.packetLength != 27 || packet.data[2] != 0) return;
         const auto name = ExtractFixedPacketString(packet, 3, 24);
-        if (!name.empty()) RecordChat(mode, "You got a good point from " + name + ".", 0x0000ffff, kChatChannelSystem);
+        if (!name.empty()) RecordChat(mode, "You got a good point from " + name + ".", 0x0000ffff, kChatChannelSystem, transcript);
         return;
     }
 
@@ -8291,14 +8296,14 @@ void HandleMannerNotice(CGameMode& mode, const PacketView& packet)
     case 0: {
         ro::UiMessageStrings strings;
         strings.Load();
-        RecordChat(mode, strings.Get(854, "A manner point has been successfully aligned."), 0x0000ffff, kChatChannelSystem);
+        RecordChat(mode, strings.Get(854, "A manner point has been successfully aligned."), 0x0000ffff, kChatChannelSystem, transcript);
         break;
     }
     case 3:
-        RecordChat(mode, "Chat Block has been applied by GM due to your ill-mannerous action.", 0x00ffff00, kChatChannelSystem);
+        RecordChat(mode, "Chat Block has been applied by GM due to your ill-mannerous action.", 0x00ffff00, kChatChannelSystem, transcript);
         break;
     case 4:
-        RecordChat(mode, "Automated Chat Block has been applied due to Anti-Spam System.", 0x00ffff00, kChatChannelSystem);
+        RecordChat(mode, "Automated Chat Block has been applied due to Anti-Spam System.", 0x00ffff00, kChatChannelSystem, transcript);
         break;
     }
 }
@@ -8306,11 +8311,11 @@ void HandleMannerNotice(CGameMode& mode, const PacketView& packet)
 void HandleUserParameterChange(CGameMode& mode, const PacketView& packet)
 {
     constexpr u16 mannerParameter = 4;
-    if (!packet.data || packet.packetLength != 12 || ReadLE16(packet.data + 6) != mannerParameter) return;
+    if (!mode.m_world || !packet.data || packet.packetLength != 12 || ReadLE16(packet.data + 6) != mannerParameter) return;
     const auto aid = ReadLE32(packet.data + 2);
     if (!aid) return;
     const auto honor = static_cast<s32>(ReadLE32(packet.data + 8));
-    auto* actor = ResolveSkillPacketActor(mode, aid);
+    auto* actor = aid == g_session.m_aid ? mode.m_world->m_player : mode.m_world->GetGameActorByAID(aid);
     if (auto* pc = dynamic_cast<CPc*>(actor)) pc->m_honor = honor;
     else if (auto* granny = dynamic_cast<CGrannyPc*>(actor)) granny->m_honor = honor;
 }
@@ -8338,7 +8343,10 @@ void HandleNpcChat(CGameMode& mode, const PacketView& packet)
     // Match Ref UIWindowMgr::SendMsg(..., 1, chatMsg, color, 0, 0).
     RecordChat(mode, text, ro::chat::ColorRefToUiRgb(colorRef), kChatChannelSystem,
         {ro::chat::NoticeRoute::Normal, ro::chat::NoticeType::None, {}});
-    ApplyActorChatBubble(mode, actorId, text);
+    if (mode.m_world && actorId) {
+        auto* speaker = actorId == g_session.m_aid ? mode.m_world->m_player : mode.m_world->GetGameActorByAID(actorId);
+        ApplyActorChatBubble(speaker, text);
+    }
     if (g_session.m_isSaveChat) {
         mode.WriteSourceChat(text);
     }
@@ -9349,9 +9357,11 @@ void HandlePvpRank(CGameMode& mode, const PacketView& packet)
                 strings.Load();
                 auto notice = FormatLocalizedNotice(strings.Get(entered ? 582 : 583, fallback), args);
                 if (!notice) notice = FormatLocalizedNotice(fallback, args);
-                if (notice) RecordChat(mode, *notice, 0x00ffff00u, kChatChannelSystem);
+                if (notice) RecordChat(mode, *notice, 0x00ffff00u, kChatChannelSystem,
+                    {ro::chat::NoticeRoute::Normal, ro::chat::NoticeType::None, {}});
             }
-            PlayWave("effect\\number_change.wav", 0.0f, 0.0f, 0.0f, 250, 40, 1.0f);
+            const auto& position = world.m_player->m_pos;
+            PlayWave("effect\\number_change.wav", position.x, 0.0f, position.z, 250, 40, 1.0f);
         }
     }
 
@@ -9388,7 +9398,8 @@ void HandlePvpPoints(CGameMode& mode, const PacketView& packet)
     if (!notice) return;
 
     g_windowMgr.SendMsg(3, 0, 0);
-    RecordChat(mode, *notice, 0x0000ffffu, kChatChannelSystem);
+    RecordChat(mode, *notice, 0x0000ffffu, kChatChannelSystem,
+        {ro::chat::NoticeRoute::Normal, ro::chat::NoticeType::None, {}});
 }
 
 void HandleLegacyRanking(CGameMode& mode, const PacketView& packet)

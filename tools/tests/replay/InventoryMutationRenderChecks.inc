@@ -511,6 +511,72 @@ void CheckInventoryMutationUi(QGuiApplication& app,QQuickView& view,QtUiState* u
     }
     cases.push_back(QJsonObject{{"case","selected legacy rankings and fame-point notices appear in the rendered transcript"},{"outcome","PASS"}});
 
+    std::vector<u8> pvpPoints(22,0);
+    put16(pvpPoints,0,0x0210);
+    put32(pvpPoints,2,g_session.m_gid);
+    put32(pvpPoints,6,g_session.m_aid);
+    put32(pvpPoints,10,23);
+    put32(pvpPoints,14,47);
+    put32(pvpPoints,18,static_cast<u32>(-7));
+    Dispatch(mode,pvpPoints);
+    const auto pvpText=QString::fromStdString(g_windowMgr.GetChatEvents().back().text);
+    Require(pvpText.contains("23") && pvpText.contains("47") && pvpText.contains("-7"),
+        "PvP points transcript lost a signed value");
+    checkNotice(pvpText,ro::chat::NoticeType::None,false,0x0000ffffu,"pvp-points");
+
+    Require(mode.m_world && !mode.m_world->m_player,"unexpected player in the inventory render fixture");
+    auto& world=*mode.m_world;
+    CPlayer rankedPlayer;
+    rankedPlayer.m_gid=g_session.m_aid;
+    rankedPlayer.m_pk_rank=11;
+    const auto oldPkZone=world.m_isPKZone;
+    world.m_isPKZone=1;
+    world.m_player=&rankedPlayer;
+    std::vector<u8> pvpRank(14,0);
+    put16(pvpRank,0,0x019a);
+    put32(pvpRank,2,g_session.m_aid);
+    put32(pvpRank,6,10);
+    put32(pvpRank,10,12);
+    const auto rankNoticeStart=g_windowMgr.GetChatEvents().size();
+    Dispatch(mode,pvpRank);
+    put32(pvpRank,6,11);
+    Dispatch(mode,pvpRank);
+    world.m_player=nullptr;
+    world.m_isPKZone=oldPkZone;
+    const auto& rankNotices=g_windowMgr.GetChatEvents();
+    Require(rankNotices.size()==rankNoticeStart+2,"PvP top ten transitions lost a notice");
+    const auto entered=QString::fromStdString(rankNotices[rankNoticeStart].text);
+    const auto left=QString::fromStdString(rankNotices[rankNoticeStart+1].text);
+    Require(entered.contains("10") && left.contains("11"),"PvP top ten notices lost their ranks");
+    checkNotice(entered,ro::chat::NoticeType::None,false,0x00ffff00u);
+    checkNotice(left,ro::chat::NoticeType::None,false,0x00ffff00u);
+    cases.push_back(QJsonObject{{"case","PvP points and top ten transitions appear in the rendered transcript"},{"outcome","PASS"}});
+
+    const auto beforeManner=g_windowMgr.GetChatEvents().size();
+    Dispatch(mode,{0x4a,1,0,0,0,0});
+    Dispatch(mode,{0x4a,1,5,0,0,0});
+    std::vector<u8> giver(27,0);
+    put16(giver,0,0x014b);
+    std::memcpy(giver.data()+3,"GameMaster",10);
+    giver[2]=1;
+    Dispatch(mode,giver);
+    giver[2]=0;
+    Dispatch(mode,giver);
+    Require(g_windowMgr.GetChatEvents().size()==beforeManner+2,"manner notice visible branches differ");
+    const auto aligned=QString::fromStdString(g_windowMgr.GetChatEvents()[beforeManner].text);
+    checkNotice(aligned,ro::chat::NoticeType::None,false,0x0000ffffu);
+    checkNotice(QStringLiteral("GameMaster"),ro::chat::NoticeType::None,false,0x0000ffffu);
+
+    std::vector<u8> coloredNotice{0xc1,2,0,0,0,0,0,0,0x12,0x34,0x56,0};
+    const std::string announcement="Keep the city gate clear.";
+    coloredNotice.insert(coloredNotice.end(),announcement.begin(),announcement.end());
+    coloredNotice.push_back(0);
+    put16(coloredNotice,2,static_cast<u16>(coloredNotice.size()));
+    put32(coloredNotice,4,0x40404040u);
+    Dispatch(mode,coloredNotice);
+    checkNotice(QString::fromStdString(announcement),ro::chat::NoticeType::None,false,0x00123456u,"colored-notice");
+    cases.push_back(QJsonObject{{"case","selected manner and colored notices appear in the rendered transcript"},{"outcome","PASS"}});
+
     QFile result(output+"/inventory-mutation-render-results.json");Require(result.open(QIODevice::WriteOnly),"open inventory mutation render result failed");
     result.write(QJsonDocument(QJsonObject{{"cases",cases},{"generated_frames",frames},{"qml_checks","PASS"},{"errors",0},{"outcome","PASS"}}).toJson(QJsonDocument::Indented));
 }
