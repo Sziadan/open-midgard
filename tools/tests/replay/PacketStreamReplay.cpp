@@ -4543,6 +4543,21 @@ void PendingCompanionActorSkillReplay()
             "companion skill dispatch emitted an extra request");
     };
     requireCompanionSkill(homunculus, 8004, 0x44, 0x1f, true);
+    mode.m_skillUseInfo = {8201, 3, 1, 2};
+    Require(ReplayTrySourceSkillOnActor(mode, &target, true, false, false)
+        && mercenary.m_merMsg.command == companion_ai::NONE_CMD
+        && mercenary.m_merResMsg.command == companion_ai::NONE_CMD,
+        "Shift bypassed the offensive mercenary monster target gate");
+    player.m_gdid = target.m_gdid = 77;
+    world.m_isSiegeMode = true;
+    Require(ReplayTrySourceSkillOnActor(mode, &target, false, false, false)
+        && mercenary.m_merMsg.command == companion_ai::NONE_CMD,
+        "an allied siege monster accepted an offensive mercenary skill");
+    world.m_isSiegeMode = false;
+    player.m_gdid = target.m_gdid = 0;
+    g_session.m_isNoShift = 1;
+    requireCompanionSkill(mercenary, 8201, 0x09, 0x20, true);
+    g_session.m_isNoShift = 0;
     requireCompanionSkill(mercenary, 8201, 0x09, 0x20, false);
 
     g_session.m_aid = 0x11223344;

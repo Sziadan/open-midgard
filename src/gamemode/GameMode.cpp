@@ -3367,13 +3367,8 @@ PetCaptureActorKind ClassifyPetCaptureActor(const CGameActor* actor)
     return PetCaptureActorKind::None;
 }
 
-bool IsMercenarySupportRecipient(int skillId, PetCaptureActorKind kind,
-    const CGameActor& target, const CPlayer* owner)
-{
-    if (skillId == SKILL_INFO::kMercenaryDevotionSkill) return &target == owner;
-    return kind == PetCaptureActorKind::Pc || kind == PetCaptureActorKind::Homun
-        || kind == PetCaptureActorKind::Companion;
-}
+bool CanTargetMercenaryActorSkill(const CGameMode& mode, const CGameActor& target,
+    PetCaptureActorKind kind, int skillId, bool shift);
 
 void SetModeCursorAction(CGameMode& mode, CursorAction cursorActNum)
 {
@@ -3646,19 +3641,14 @@ void UpdateGameplayCursor(CGameMode& mode)
         case ShortcutSkillUseMode::ActorTarget:
             if(mode.m_skillUseInfo.useType==2 || mode.m_skillUseInfo.useType==4){
                 const auto kind=ClassifyPetCaptureActor(hoveredActor);
-                const bool shift=(GetKeyState(VK_SHIFT)&0x8000)!=0;
+                const bool shift = IsSourceModifierDown(VK_SHIFT);
                 const int skillId = mode.m_skillUseInfo.id;
-                const bool good=SKILL_INFO::IsGoodSkillForActor(skillId);
-                if (good && SKILL_INFO::IsMercenarySkill(skillId)) {
-                    if (hoveredActor && IsMercenarySupportRecipient(skillId, kind, *hoveredActor, mode.m_world->m_player)) {
-                        SetModeCursorAction(mode, CursorAction::SkillTargetAlt);
-                        return;
-                    }
-                    if (skillId == SKILL_INFO::kMercenaryDevotionSkill) {
-                        SetModeCursorAction(mode, CursorAction::Forbidden);
-                        return;
-                    }
+                if (SKILL_INFO::IsMercenarySkill(skillId)) {
+                    const bool eligible = hoveredActor && CanTargetMercenaryActorSkill(mode, *hoveredActor, kind, skillId, shift);
+                    SetModeCursorAction(mode, eligible ? CursorAction::SkillTargetAlt : CursorAction::Forbidden);
+                    return;
                 }
+                const bool good=SKILL_INFO::IsGoodSkillForActor(skillId);
                 const bool pcTarget=(good?!shift:shift) || g_session.m_isNoShift==1
                     || (hoveredActor && hoveredActor->m_pkState) || (mode.m_world && mode.m_world->m_isPKZone);
                 const bool monsterTarget=(good?shift:!shift) || g_session.m_isNoShift==1;
@@ -5101,6 +5091,21 @@ bool IsMonsterAttackEligibleForMap(const CGameMode& mode, const CGameActor& targ
         ro::SourceMapTypeTable::AllyGuild);
     const bool siege = mode.m_world && mode.m_world->m_isSiegeMode;
     return (baseEligible && !(sameGuild && (guildAllies || siege))) || g_session.m_isNoShift == 1;
+}
+
+bool CanTargetMercenaryActorSkill(const CGameMode& mode, const CGameActor& target,
+    PetCaptureActorKind kind, int skillId, bool shift)
+{
+    if (skillId == SKILL_INFO::kMercenaryDevotionSkill) return &target == mode.m_world->m_player;
+    const bool support = SKILL_INFO::IsGoodSkillForActor(skillId);
+    if (kind == PetCaptureActorKind::Monster) {
+        return IsMonsterAttackEligibleForMap(mode, target, support ? shift : !shift);
+    }
+    if (kind == PetCaptureActorKind::Pc) {
+        return support || IsPcAttackEligibleForMap(mode, target, shift)
+            || g_session.m_isNoShift == 1 || mode.m_world->m_isSiegeMode;
+    }
+    return support && (kind == PetCaptureActorKind::Homun || kind == PetCaptureActorKind::Companion);
 }
 
 bool TryHandleCompanionActorClick(CGameMode& mode, companion_ai::Kind kind, int screenX, int screenY)
@@ -7507,25 +7512,10 @@ bool TryRequestSourceSkillOnActor(CGameMode& mode,CGameActor* target,bool shift,
     const int skillId = mode.m_skillUseInfo.id;
     const bool homunculusSkill = skillId >= 8000 && skillId < 8017;
     const bool mercenarySkill = SKILL_INFO::IsMercenarySkill(skillId);
-    const bool good = SKILL_INFO::IsGoodSkillForActor(skillId);
-    const bool supportRecipient = mercenarySkill && good && IsMercenarySupportRecipient(skillId, kind, *target, player);
-    if (skillId == SKILL_INFO::kMercenaryDevotionSkill && !supportRecipient) return true;
-    if ((homunculusSkill || mercenarySkill)
-        && kind != PetCaptureActorKind::Monster && kind != PetCaptureActorKind::Pc && !supportRecipient) {
-        return true;
-    }
-    if(kind==PetCaptureActorKind::Npc){
-        if(player->m_stateId!=0 && player->m_stateId!=6)return false;
-        TurnPlayerTowardCaptureNpc(mode,*target);RequestNpcContact(target->m_gid);return true;
-    }
-    const bool all=mode.m_skillUseInfo.useType==4;
-    if (kind == PetCaptureActorKind::Monster || kind == PetCaptureActorKind::Pc || supportRecipient) {
-        const bool attackEligible = supportRecipient || (kind == PetCaptureActorKind::Monster
-            ? IsMonsterAttackEligibleForMap(mode, *target, good ? shift : !shift)
-            : IsPcAttackEligibleForMap(mode, *target, good ? !shift : shift)
-                || g_session.m_isNoShift == 1 || mode.m_world->m_isSiegeMode);
-        if (homunculusSkill || mercenarySkill) {
-            if (mercenarySkill && !attackEligible) return true;
+    if (homunculusSkill || mercenarySkill) {
+        const bool eligible = mercenarySkill ? CanTargetMercenaryActorSkill(mode, *target, kind, skillId, shift)
+            : kind == PetCaptureActorKind::Monster || kind == PetCaptureActorKind::Pc;
+        if (eligible) {
             companion_ai::Msg2Ai command;
             command.command = companion_ai::SKILL_OBJECT_CMD;
             command.skillId = skillId;
@@ -7533,9 +7523,15 @@ bool TryRequestSourceSkillOnActor(CGameMode& mode,CGameActor* target,bool shift,
             command.targetId = target == player ? ResolveSelfSkillTargetId() : target->m_gid;
             companion_ai::Runtime::QueueCommand(homunculusSkill ? companion_ai::Kind::Homunculus
                 : companion_ai::Kind::Mercenary, command, shift);
-            return true;
         }
+        return true;
     }
+    if(kind==PetCaptureActorKind::Npc){
+        if(player->m_stateId!=0 && player->m_stateId!=6)return false;
+        TurnPlayerTowardCaptureNpc(mode,*target);RequestNpcContact(target->m_gid);return true;
+    }
+    const bool good = SKILL_INFO::IsGoodSkillForActor(skillId);
+    const bool all=mode.m_skillUseInfo.useType==4;
     bool eligible=false;
     switch(kind){
     case PetCaptureActorKind::Monster:eligible=IsMonsterAttackEligibleForMap(mode,*target,good?shift:!shift) && !alt;break;

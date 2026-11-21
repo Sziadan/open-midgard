@@ -1,6 +1,6 @@
 # Pending companion actor skills
 
-With the C++ controller introduced by `a40a4c01`, the pending actor input queues `SKILL_OBJECT_CMD` on the owned companion. Shift uses the reserved command queue. The command carries the selected level and actor GID independently of the player's pending cursor state. If the companion actor is unavailable, the click is still consumed.
+With the C++ controller introduced by `a40a4c01`, the pending actor input queues `SKILL_OBJECT_CMD` on the owned companion. An eligible Shift click uses the reserved command queue. The command carries the selected level and actor GID independently of the player's pending cursor state. If the companion actor is unavailable, the click is still consumed.
 
 `PendingCompanionActorSkillReplay` verifies an immediate mercenary command and a reserved homunculus command through the production controller, each producing one 10-byte `0438` request. It also checks the no-actor and ordinary player paths. The selected rAthena packet registration is `clif_packetdb.hpp:1146-1152`. [Ground command evidence](PK28-companion-ground-targets.md)
 
@@ -23,3 +23,11 @@ The selected pre-renewal skill database defines `ML_DEVOTION` (`8221`) as a supp
 The click and hover paths now recognize those support recipients. Shift reserves the same valid target. Replay learns the skills through `029D`, sends Blessing to a homunculus and Increase Agility to the casting mercenary, and verifies that reserved Sacrifice on the owner sends `0438` while another player is refused locally. Live cursor behavior and effects remain open.
 
 Verification from `079b71c5` used `cmake --preset mingw-qt-x64 -DRO_ENABLE_DEV_DEPLOY=OFF` and `cmake --build build-mingw-preset --target packet_stream_replay_checks -j 6`. The rebuilt executable had UTC timestamp `2026-11-21 14:58:42` and SHA-256 `5f9e5e3269788a91e7198d8d8b4b335291cbaefcb80d561773c89e958cf25030`. Full packet replay, skill-choice lifecycle, chat submission and world-entry handoff passed in CTest (4/4, 17.10 seconds). The packet plan validator passed.
+
+## Offensive mercenary skill targeting
+
+The selected client starts its offensive monster gate with the inverse of Shift and applies the map and NoShift overrides (`HighPriest.exe.c:336979–337018`). The PC gate starts with Shift and applies its own map overrides (`336510–336549`). Both mercenary skill branches require the actor gate before writing command 7 to the immediate AI mailbox (`336739–336764,337170–337193`). The separate Alt+Shift basic attack uses the reserved mailbox. The native client retains its reservation behavior for eligible Shift skill clicks.
+
+The mercenary actor-skill cursor now consults the same target predicate as the click and reads Shift through the platform-aware input helper. Replay verifies that Shift alone cannot reserve an offensive skill on an ordinary monster, that a siege ally is rejected, and that enabling NoShift permits the reserved cast. Live cursor and input checks remain open.
+
+Verification from `1cceda7c` used `cmake --preset mingw-qt-x64 -DRO_ENABLE_DEV_DEPLOY=OFF` and `cmake --build build-mingw-preset --target packet_stream_replay_checks -j 6`. The rebuilt executable had UTC timestamp `2026-11-21 15:02:45` and SHA-256 `6579d27c9f6eb50aab2f3a81751c72383f8b2ca44732028e73a7755399add472`. Full packet replay, skill-choice lifecycle, chat submission and world-entry handoff passed in CTest (4/4, 17.08 seconds). The packet plan validator passed.

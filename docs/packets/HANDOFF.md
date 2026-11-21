@@ -1,5 +1,7 @@
 # Packet continuation handoff
 
+PK29.04 uses the same target rules for the mercenary actor-skill cursor and click. Verify the cursor and cast together with an offensive skill on a monster, then try an allied siege actor. Check Shift in both cases and repeat with `/noshift` enabled. Verify modifier handling on Linux Qt. [Mercenary target evidence](evidence/PK28-pending-companion-actor-skills.md#offensive-mercenary-skill-targeting)
+
 PK29.04 lets Shift reserve mercenary support casts on valid recipients. Check Sacrifice on an eligible owner using Nathan, then try another player and confirm the cursor rejects that target. With a mercenary whose list includes Blessing or Increase Agility, check both the owner's homunculus and the mercenary as recipients. Verify the resulting effects in the live client. [Mercenary support evidence](evidence/PK28-pending-companion-actor-skills.md#mercenary-support-targeting)
 
 PK28.04 and PK29.04 route self-target skills from the companion list and shortcuts through the native controller. Use Filir's Fleeting Move and Thierry's Parry in a live session. Verify the cast begins when the companion can act, uses the selected rank, and produces no movement order. [Companion AI evidence](evidence/PK28-PK29-native-companion-ai.md#companion-self-target-skills)
