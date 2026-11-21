@@ -4531,3 +4531,7 @@ Verified selected `006F` and `0070` locally. Refusal shows its reason and preser
 ## 2026-11-21 — PK44.04 scheduled character deletion
 
 Verified selected `0828`, `082A` and `082C` locally. Reservations appear in the chooser, refusals show their reasons and preserve the pending reservation when applicable, and a successful cancellation removes the queued marker. Continue with `0081`. [Scheduled deletion evidence](evidence/PK46.03-scheduled-deletion-controls.md#pk4404-selected-reply-verification)
+
+## 2026-11-21 — PK44.04 login and character disconnects
+
+Verified `0081` outcomes locally on both server stages. Character-server result 2 now reports a duplicate sign-in. Replay verifies the Windows dialog, the return to sign-in, and connection close. [Disconnect contract](contracts/PK44.LOGIN-REPLIES.md#0x0081-sc_notify_ban-s2c-login-and-character-stages)

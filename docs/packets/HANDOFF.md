@@ -1,6 +1,6 @@
 # Packet continuation handoff
 
-PK44.04 verifies immediate and scheduled deletion replies locally. Continue with `0081`, including result 2 from the character server's duplicate-session disconnect. Rename `028D–0290` still needs source-backed eligibility for the selected legacy character list, which omits that field. [Scheduled deletion](evidence/PK46.03-scheduled-deletion-controls.md#pk4404-selected-reply-verification) [Rename contract](contracts/PK44.CHAR-RENAME.md)
+PK44.04 verifies login and character `0081` disconnects locally. Continue with the selected character-list guards for `082D`, `0840`, `0841`, and `09A0`. The unguarded `09A1` request and `099D` reply need their own client reachability check. Rename `028D–0290` still needs source-backed eligibility for the selected legacy character list, which omits that field. [Disconnect contract](contracts/PK44.LOGIN-REPLIES.md#0x0081-sc_notify_ban-s2c-login-and-character-stages) [Character list](contracts/PK44.CHAR-LIST-ENTRY.md#later-and-paged-variants) [Rename contract](contracts/PK44.CHAR-RENAME.md)
 
 PK43.04 verifies the selected `0803` result locally. Live acceptance and independent review remain open. [Booking evidence](evidence/PK43.04-booking-self-review.md#selected-registry-and-result-ownership)
 

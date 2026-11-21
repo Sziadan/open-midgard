@@ -1656,7 +1656,7 @@
         "docs/packets/evidence/PK44.04-character-request-directions.md",
         "docs/packets/evidence/PK44.04-focused-replay-rerun.md"
       ],
-      "commit_subject": "packet(PK44.04): verify scheduled deletion outcomes"
+      "commit_subject": "packet(PK44.04): verify login and character disconnects"
     },
     "PK45.01": {
       "status": "COMPLETED",

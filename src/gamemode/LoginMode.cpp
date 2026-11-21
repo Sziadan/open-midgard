@@ -3366,6 +3366,7 @@ std::string CLoginMode::FormatLoginDisconnectMessage(const std::vector<u8>& pack
     const u8 code = (packet.size() > 2) ? packet[2] : 0;
     switch (code) {
     case 1: return "Disconnected by server: login service unavailable or access restricted.";
+    case 2: return "Disconnected by server: someone else signed in with this account.";
     case 8: return "Disconnected by server: the previous login session is still online.";
     default: return "Disconnected by server (code " + std::to_string(static_cast<unsigned int>(code)) + ").";
     }

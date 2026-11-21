@@ -28,7 +28,7 @@ AUDIT-0x007D,0x007D,map,C2S,PK47,PK01;PK02;PK48;PK46,Selected two-byte load ackn
 AUDIT-0x007E,0x007E,map,C2S,PK08,PK01;PK02;PK47;PK48;PK46,Selected 102-byte ground skill request captured with coordinates and reserved text field,C2S_ONLY,PK08.GROUND-SKILL-TEXT
 AUDIT-0x007F,0x007F,map,S2C,PK45,PK01;PK02;PK47;PK48,PK45.03-server-time-notification traces request-driven u32 tick reply and SELF route; client interval/retry traced; build-specific clock units and replay remain open,UNREVIEWED,
 AUDIT-0x0080,0x0080,map,S2C,PK45,PK01;PK02;PK47;PK48,PK45.02-actor-vanish traces fixed 7-byte S2C GID/reason layout and selected emitters; replay and canonical link remain open,UNREVIEWED,
-AUDIT-0x0081,0x0081,login/char,S2C,PK44,PK01;PK02;PK47;PK48;PK45,Login-server sender/layout traced in PK44.LOGIN-REPLIES.md; stage and result branches documented; runtime/client parity unresolved.,UNREVIEWED,PK44.LOGIN.0081-S2C-NOTIFY-BAN
+AUDIT-0x0081,0x0081,login/char,S2C,PK44,PK01;PK02;PK47;PK48;PK45,Selected login and character sender outcomes and native disconnect notice verified through loopback replay in PK44.LOGIN-REPLIES.md.,APPLICABLE_AND_FULLY_IMPLEMENTED_VERIFIED,PK44.LOGIN.0081-S2C-NOTIFY-BAN
 AUDIT-0x0082,0x0082,map,C2S,PK47,PK01;PK02;PK48,Historical quit request has no selected parser; selected request uses 018A,INACTIVE_FOR_SELECTED_SOURCE_CONFIG,PK47.04-LEGACY-QUIT
 AUDIT-0x0083,0x0083,map,S2C,PK47,PK01;PK02;PK48,Historical quit acceptance has no selected sender; selected reply uses 018B,INACTIVE_FOR_SELECTED_SOURCE_CONFIG,PK47.04-LEGACY-QUIT
 AUDIT-0x0084,0x0084,map,S2C,PK47,PK01;PK02;PK48,Historical quit refusal has no selected sender; selected reply uses 018B,INACTIVE_FOR_SELECTED_SOURCE_CONFIG,PK47.04-LEGACY-QUIT

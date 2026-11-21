@@ -1267,25 +1267,33 @@ void LoginRefusalResultMappingReplay()
 void LoginDisconnectResultReplay()
 {
     SetCase("login_disconnect_result_mapping", "PK44.LOGIN-REPLIES", "PK44-0081-auth-result-selected-source", "CRagConnection::RecvPacket -> CLoginMode::PollNetwork -> OnDisconnectMsg");
-    struct Sample { u8 code; const char* expected; };
+    struct Sample { u8 code; bool characterStage; const char* expected; };
     const Sample samples[] = {
-        {1, "Disconnected by server: login service unavailable or access restricted."},
-        {8, "Disconnected by server: the previous login session is still online."},
+        {1, false, "Disconnected by server: login service unavailable or access restricted."},
+        {8, false, "Disconnected by server: the previous login session is still online."},
+        {1, true, "Disconnected by server: login service unavailable or access restricted."},
+        {2, true, "Disconnected by server: someone else signed in with this account."},
+        {8, true, "Disconnected by server: the previous login session is still online."},
     };
     constexpr size_t kNotifyBanPacketLength = sizeof(u16) + sizeof(u8);
     Require(kNotifyBanPacketLength == 3, "selected 0x0081 fixed packet layout is not three bytes");
     CRagConnection* connection = CRagConnection::instance();
-    LoginModeReplayAccess mode;
     std::vector<std::string> frames;
     std::vector<std::string> messages;
     for (const Sample& sample : samples) {
         connection->Disconnect();
         LoopbackPeer peer(*connection);
+        LoginModeReplayAccess mode;
+        if (sample.characterStage)
+            mode.EnterCharacterSelectionForReplay();
         std::vector<u8> packet(kNotifyBanPacketLength, 0);
         packet[0] = 0x81;
         packet[2] = sample.code;
         LoginModeReplayAccess::PrepareDisconnectState(mode);
         LoginModeReplayAccess::SetStatus(mode, "Login: awaiting replay packet.");
+#if RO_PLATFORM_WINDOWS
+        RefusalDialogProbe dialogProbe(sample.expected);
+#endif
         peer.Send(packet);
         const auto receiveDeadline = Clock::now() + kTimeout;
         while (g_windowMgr.GetLoginStatus() != sample.expected && Clock::now() < receiveDeadline) {
@@ -1300,13 +1308,20 @@ void LoginDisconnectResultReplay()
         Require(mode.NextSubMode() == CLoginMode::LoginSubMode_Login,
             "0x0081 handler did not return to stable Login");
         Require(!connection->IsOpen(), "0x0081 handler did not close the connection");
+#if RO_PLATFORM_WINDOWS
+        Require(g_refusalDialogMatched, "native 0x0081 dialog did not show the disconnect reason");
+#endif
+        mode.EnterPendingSubModeForReplay();
+        Require(g_windowMgr.m_loginWnd && g_windowMgr.m_loginWnd->m_show
+                && g_windowMgr.GetLoginStatus() == sample.expected,
+            "0x0081 did not preserve the reason when sign-in reopened");
         frames.push_back(Hex(packet));
         messages.push_back(message);
     }
     std::vector<u8> unassigned(kNotifyBanPacketLength, 0);
     unassigned[0] = 0x81;
-    unassigned[2] = 2;
-    Require(LoginModeReplayAccess::FormatDisconnect(unassigned) == "Disconnected by server (code 2).",
+    unassigned[2] = 255;
+    Require(LoginModeReplayAccess::FormatDisconnect(unassigned) == "Disconnected by server (code 255).",
         "0x0081 result without an active selected-source sender lost its numeric fallback");
 
     std::cout << "{\"case_id\":\"login_disconnect_result_mapping\",\"contract_id\":\"PK44.LOGIN-REPLIES\",\"fixture_id\":\"PK44-0081-auth-result-selected-source\",\"production_entry\":\"CRagConnection::RecvPacket -> CLoginMode::PollNetwork -> OnDisconnectMsg -> FormatLoginDisconnectMessage\",\"assertion_scope\":\"Windows WinMain.cpp ErrorMsg -> MessageBoxA path; visible modal not captured\",\"frame_length\":3,\"opcode\":\"0x0081\",\"result_byte_offset\":2,\"input_frames_hex\":[\"" << frames[0] << "\",\"" << frames[1] << "\"],\"result_codes\":[1,8],\"actual_messages\":[\"" << JsonEscape(messages[0]) << "\",\"" << JsonEscape(messages[1]) << "\"],\"login_status_matches_expected\":true,\"account_hash_handshake_cleared\":true,\"returns_to_login\":true,\"connection_closed\":true,\"numeric_fallback_code2_preserved\":true,\"production_framing_dispatch\":true,\"outcome\":\"PASS\"}\n";
