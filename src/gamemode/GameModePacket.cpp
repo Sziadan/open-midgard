@@ -8438,6 +8438,7 @@ void HandleNotifyChatParty(CGameMode& mode, const PacketView& packet)
         RecordChat(mode, msg, ro::chat::ColorRefToUiRgb(self ? 51455u : 13158655u), kChatChannelParty,
             {ro::chat::NoticeRoute::Normal, ro::chat::NoticeType::Party, {}});
         ApplyActorChatBubble(mode, aid, msg);
+        mode.WriteSourceChat(msg);
     }
 }
 

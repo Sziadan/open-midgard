@@ -4255,3 +4255,7 @@ Verified that an accepted return uses the cached character endpoint, sends `0065
 ## 2026-11-21 — PK10.04 local client build
 
 Built the production client with deployment disabled, resolved all 17 direct imports and reran the three handoff and packet checks. The local login, character and map services were listening. Live entry and cross-server transfer still require a test-account session and confirmed destination map server. Commit subject `packet(PK10.04): verify the local handoff client build`. [Build and live prerequisites](evidence/PK10.04-login-mode-handoff.md#local-client-build-and-live-prerequisites)
+
+## 2026-11-21 — PK09.21 party chat autosave
+
+Restored the original `0109` autosave call after party message display and bubble dispatch. The fixture fails before the fix and compares exact log bytes for self chat, off-map party chat and disabled autosave after the fix. The deployment-disabled application build and six CTest checks passed. Commit subject `packet(PK09.21): restore party chat autosave`. [Source and replay evidence](evidence/PK09.21-notices.md#party-chat-autosave)
