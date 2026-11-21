@@ -51,8 +51,8 @@ public:
     void Attack(u32 id, u32 enemyId, u32 now);
     bool StopAttack(u32 id);
     void RetainAttackSelectionFor(u32 enemyId) const;
-    SkillSendResult SkillObject(u32 id, int level, int skillId, u32 targetId) const;
-    SkillSendResult SkillGround(u32 id, int level, int skillId, int x, int y) const;
+    SkillSendResult SkillObject(u32 id, int level, int skillId, u32 targetId);
+    SkillSendResult SkillGround(u32 id, int level, int skillId, int x, int y);
 
     int GetDistance(int x1, int y1, int x2, int y2) const;
     int GetDistance2(u32 id1, u32 id2) const;
@@ -68,6 +68,7 @@ private:
     bool IsOwnedCompanion(u32 id) const;
     bool IsHiddenFromAi(const CGameActor& actor, u32 id) const;
     int AttackIntervalMs() const;
+    SkillSendResult SendSkillPacket(const u8* packet, int length);
 
     Kind m_kind;
     u32 m_lastAttackTarget = 0;

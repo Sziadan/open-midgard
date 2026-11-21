@@ -5038,6 +5038,7 @@ void PendingCompanionActorSkillReplay()
     Require(stopRetryPeer.ReceiveExact(11) == mercenaryAttack,
         "successful cancellation retry left a stale stop or attack cooldown");
 
+    g_session.m_merStatus.combat.attackSpeed = 2000;
     mode.m_skillUseInfo = {8201, 3, 1, 2};
     Require(ReplayTrySourceSkillOnActor(mode, &target, false, true, false),
         "could not queue an offensive skill on the current attack target");
@@ -5047,6 +5048,17 @@ void PendingCompanionActorSkillReplay()
     Require(stopRetryPeer.ReceiveExact(10) == std::vector<u8>{0x38,4,3,0,0x09,0x20,0x78,0x56,0x34,0x12}
         && g_session.m_merTarget.attacking && g_session.m_merTarget.gid == target.m_gid,
         "offensive skill on the same target lost the continuing attack selection");
+    mercenary.m_stateId = kGameActorCastingStateId;
+    tickCompanion(mercenary);
+    Require(SelectSocket(stopRetryPeer.peer.value, true, false, std::chrono::milliseconds(30)) == 0,
+        "offensive skill restarted the basic attack while the companion was casting");
+    mercenary.m_stateId = companion_ai::MOTION_STAND;
+    tickCompanion(mercenary);
+    Require(stopRetryPeer.ReceiveExact(11) == mercenaryAttack,
+        "offensive cast left the old basic attack interval active");
+    tickCompanion(mercenary);
+    Require(SelectSocket(stopRetryPeer.peer.value, true, false, std::chrono::milliseconds(30)) == 0,
+        "resumed attack did not restore normal pacing");
 
     mode.m_skillUseInfo = {8238, 3, 9, 4};
     Require(ReplayTrySourceSkillOnActor(mode, &player, false, false, false),
@@ -5060,7 +5072,7 @@ void PendingCompanionActorSkillReplay()
     clickMercenaryTarget();
     Require(mercenary.m_merMsg.command == companion_ai::ATTACK_OBJECT_CMD,
         "manual attack after a support skill queued a stop");
-    tickCompanion(mercenary, 3000);
+    tickCompanion(mercenary);
     tickCompanion(mercenary);
     Require(stopRetryPeer.ReceiveExact(11) == mercenaryAttack, "manual attack after support did not send");
 
@@ -5075,6 +5087,10 @@ void PendingCompanionActorSkillReplay()
     clickMercenaryTarget();
     Require(mercenary.m_merMsg.command == companion_ai::ATTACK_OBJECT_CMD,
         "manual attack after a ground skill queued a stop");
+    tickCompanion(mercenary);
+    tickCompanion(mercenary);
+    Require(stopRetryPeer.ReceiveExact(11) == mercenaryAttack,
+        "ground cast left the old basic attack interval active");
     world.m_attr = nullptr;
 
     world.UnregisterActor(&target);

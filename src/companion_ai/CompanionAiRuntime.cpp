@@ -413,7 +413,11 @@ bool Runtime::CanTargetForAttack(u32 id) const
 
 void Runtime::Attack(u32 id, u32 enemyId, u32 now)
 {
-    if (!IsOwnedCompanion(id) || !FindActor(id) || !CanTargetForAttack(enemyId)) {
+    if (!IsOwnedCompanion(id) || !CanTargetForAttack(enemyId)) {
+        return;
+    }
+    const auto* actor = FindActor(id);
+    if (!actor || actor->m_stateId == kGameActorCastingStateId) {
         return;
     }
 
@@ -454,7 +458,17 @@ void Runtime::RetainAttackSelectionFor(u32 enemyId) const
     }
 }
 
-SkillSendResult Runtime::SkillObject(u32 id, int level, int skillId, u32 targetId) const
+SkillSendResult Runtime::SendSkillPacket(const u8* packet, int length)
+{
+    if (!CRagConnection::instance()->SendPacket(reinterpret_cast<const char*>(packet), length)) {
+        return SkillSendResult::Invalid;
+    }
+    // Accepted non-combo casts can stop the server's current basic attack.
+    m_lastAttackTarget = 0;
+    return SkillSendResult::Sent;
+}
+
+SkillSendResult Runtime::SkillObject(u32 id, int level, int skillId, u32 targetId)
 {
     if (!IsOwnedCompanion(id) || level <= 0 || skillId <= 0 || targetId == 0) {
         return SkillSendResult::Invalid;
@@ -485,11 +499,10 @@ SkillSendResult Runtime::SkillObject(u32 id, int level, int skillId, u32 targetI
             &packetLength)) {
         return SkillSendResult::Invalid;
     }
-    return CRagConnection::instance()->SendPacket(reinterpret_cast<const char*>(packetBuffer.data()), packetLength)
-        ? SkillSendResult::Sent : SkillSendResult::Invalid;
+    return SendSkillPacket(packetBuffer.data(), packetLength);
 }
 
-SkillSendResult Runtime::SkillGround(u32 id, int level, int skillId, int x, int y) const
+SkillSendResult Runtime::SkillGround(u32 id, int level, int skillId, int x, int y)
 {
     if (!IsOwnedCompanion(id) || level <= 0 || skillId <= 0) {
         return SkillSendResult::Invalid;
@@ -520,8 +533,7 @@ SkillSendResult Runtime::SkillGround(u32 id, int level, int skillId, int x, int 
             &packetLength)) {
         return SkillSendResult::Invalid;
     }
-    return CRagConnection::instance()->SendPacket(reinterpret_cast<const char*>(packetBuffer.data()), packetLength)
-        ? SkillSendResult::Sent : SkillSendResult::Invalid;
+    return SendSkillPacket(packetBuffer.data(), packetLength);
 }
 
 int Runtime::GetDistance(int x1, int y1, int x2, int y2) const
