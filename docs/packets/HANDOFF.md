@@ -1,6 +1,8 @@
 # Packet continuation handoff
 
-PK35.04 verifies selected cooking variants, list bounds and recipe identity. Continue PK35.05 by reviewing the complete selected crafting flows, including native and Qt chooser and production material input. Live and independent review remain open. [Cooking evidence](evidence/PK35.04-cooking-verification.md)
+PK35.05 verifies aggregate selected crafting. Live crafting, installed skin comparison and independent review remain open. [Crafting verification](evidence/PK35.05-crafting-verification.md)
+
+Continue PK37.01 with the selected commerce contract. Reconcile NPC shop, vending, trade and cart rows against their existing evidence. For cart transfers, `CartTransferProductionSendReplay` already covers the four `0126`–`0129` request bytes in `Commerce.cpp`. Trace the matching selected rAthena parsers through `pc_putitemtocart`, `pc_getitemfromcart` and the storage functions to cover authoritative deltas and the failure sequences that correct the client list. Verify real Qt drag input in `RoCommerce.qml` and storage-to-cart release and quantity confirmation in `UIWindowMgr.cpp` before claiming input parity. Update the older request evidence that predates the current senders. [Cart lifecycle](evidence/PK37.05-cart-lifecycle.md) [Vending](evidence/PK37.02-vending-snapshots.md) [Trade](evidence/PK37.03-trade-cancellation.md) [NPC transactions](evidence/PK37.09-npc-transactions.md)
 
 PK35.03 verifies repair selection, cancellation and result ownership. Failed sends preserve the offer and its selection. [Repair evidence](evidence/PK35.03-repair-verification.md)
 

@@ -499,15 +499,20 @@ void ProductionSelectionReplay()
     g_session.RemoveInventoryItem(99, 1);
     g_session.RemoveInventoryItem(98, 1);
     g_session.RemoveInventoryItem(97, 1);
-    receive({0x8d, 1, 12, 0, 0xe6, 3, 0, 0, 0, 0, 0, 0});
-    window = g_windowMgr.m_skillSelectWnd;
-    window->HandleKeyDown(VK_DOWN);
-    window->HandleKeyDown(VK_RETURN);
-    Require(window->GetDisplayDataForQt(&display) && display.productionConfirmation && display.materialSlots.empty(),
-        "ore processing displayed optional weapon materials");
-    window->HandleKeyDown(VK_ESCAPE);
-    Require(peer.ReceiveExact(10) == std::vector<u8>{0x8e, 1, 0, 0, 0, 0, 0, 0, 0, 0},
-        "production confirmation cancellation did not send a zero recipe");
+    for (const u16 productId : {994, 998, 1000}) {
+        receive({0x8d, 1, 12, 0, static_cast<u8>(productId), static_cast<u8>(productId >> 8),
+            0, 0, 0, 0, 0, 0});
+        window = g_windowMgr.m_skillSelectWnd;
+        Require(window != nullptr, "ore processing offer did not open");
+        window->HandleKeyDown(VK_DOWN);
+        window->HandleKeyDown(VK_RETURN);
+        Require(window->GetDisplayDataForQt(&display) && display.productionConfirmation
+            && display.materialSlots.empty(), "ore processing displayed optional weapon materials");
+        window->HandleKeyDown(VK_ESCAPE);
+        Require(!g_windowMgr.m_skillSelectWnd
+            && peer.ReceiveExact(10) == std::vector<u8>{0x8e, 1, 0, 0, 0, 0, 0, 0, 0, 0},
+            "production confirmation cancellation did not send a zero recipe and close");
+    }
     receive(list);
     g_windowMgr.m_skillSelectWnd->HandleKeyDown(VK_ESCAPE);
     Require(!g_windowMgr.m_skillSelectWnd

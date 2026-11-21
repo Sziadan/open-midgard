@@ -1292,9 +1292,9 @@
       "commit_subject": "packet(PK35.04): verify the selected cooking variants"
     },
     "PK35.05": {
-      "status": "IN_PROGRESS",
-      "evidence": ["docs/packets/evidence/PK35.01-crafting-wire.md"],
-      "commit_subject": "packet(PK35.05): verify rendered crafting choices"
+      "status": "COMPLETED",
+      "evidence": ["docs/packets/evidence/PK35.05-crafting-verification.md", "docs/packets/evidence/PK35.01-crafting-wire.md"],
+      "commit_subject": "packet(PK35.05): verify selected crafting as a whole"
     },
     "PK36.01": {
       "status": "COMPLETED",

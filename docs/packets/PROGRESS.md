@@ -4375,3 +4375,7 @@ Verified selected repair row echo, cancellation, closed-transport recovery and r
 ## 2026-11-21 — PK35.04 selected cooking verification
 
 Verified selected make types, product encoding and result pairs. The inspected recipe and item databases contain no aliases that change the offered product IDs. The fresh focused run verifies the cooking replay and rendered chooser. Continue PK35.05 crafting lifecycle verification. Commit subject `packet(PK35.04): verify the selected cooking variants`.
+
+## 2026-11-21 — PK35.05 selected crafting verification
+
+Reviewed the four selected crafting flows together and added replay for the inclusive 994–1000 optional material exception. Twelve checks passed on the deployment-disabled build. Live crafting, installed skin comparison and independent review remain open. Continue PK37.01 with the commerce contract and cart transfer acknowledgements. Commit subject `packet(PK35.05): verify selected crafting as a whole`.
