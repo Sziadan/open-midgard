@@ -1656,7 +1656,7 @@
         "docs/packets/evidence/PK44.04-character-request-directions.md",
         "docs/packets/evidence/PK44.04-focused-replay-rerun.md"
       ],
-      "commit_subject": "packet(PK44.04): select accepted character server"
+      "commit_subject": "packet(PK44.04): verify refusal and character list UI"
     },
     "PK45.01": {
       "status": "COMPLETED",

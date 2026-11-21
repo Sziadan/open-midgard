@@ -4511,3 +4511,7 @@ Verified the selected registration result in production replay and the Qt transc
 ## 2026-11-21 — PK44.04 character-server choice
 
 Verified the selected login acceptance. Multiple endpoints open the server picker, and the selected endpoint receives the character entry request. Three focused tests passed. Visible login refusal and the character-list handoff remain under review. [Login acceptance evidence](evidence/PK44.04-login-accept-reply.md#character-server-choice)
+
+## 2026-11-21 — PK44.04 refusal and character-list handoff
+
+Verified the selected `006A` refusal and `006B` character list locally. The native dialog exposes the refusal text and preserves the reason on return to sign-in. Qt covers occupied and empty character slots. Three focused checks passed. Continue with the character-server refusal and map endpoint replies. [Refusal evidence](evidence/PK44.04-login-refusal-mapping.md#native-dialog-and-retry-screen) [Character selection evidence](evidence/PK44.04-character-record-conversion.md#character-selection-handoff)

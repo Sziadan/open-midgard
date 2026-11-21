@@ -10,6 +10,7 @@
 #include "ui/UIMinimapWnd.h"
 #include "ui/UIInstanceWnd.h"
 #include "ui/UISelectServerWnd.h"
+#include "ui/UISelectCharWnd.h"
 #include "ui/UIWindowMgr.h"
 #include "world/World.h"
 #include <QGuiApplication>
@@ -39,6 +40,21 @@ struct SkillPacketReplayAccess {
     static void SetCurrent(CGameMode* mode) {
         g_modeMgr.m_curMode = mode;
         g_modeMgr.m_curModeType = mode ? 1 : 0;
+    }
+    static void SetLogin(CLoginMode* mode) {
+        g_modeMgr.m_curMode = mode;
+        g_modeMgr.m_curModeType = 0;
+    }
+};
+
+struct LoginModeReplayAccess : CLoginMode {
+    void ApplyCharacterList(const std::vector<u8>& packet) {
+        OnAcceptChar(packet);
+        if (m_nextSubMode == LoginSubMode_CharSelect) {
+            m_subMode = m_nextSubMode;
+            m_nextSubMode = -1;
+            OnChangeState(m_subMode);
+        }
     }
 };
 
@@ -469,6 +485,55 @@ int main(int argc, char** argv) {
         SaveImage(serverImage, output + "/accepted-character-servers.qt.png");
         g_windowMgr.DeleteWindow(picker);
         cases.push_back(QJsonObject{{"case","accepted character server picker labels and population"},{"outcome","PASS"}});
+
+        LoginModeReplayAccess characterMode;
+        SkillPacketReplayAccess::SetLogin(&characterMode);
+        constexpr size_t listHeader = 24;
+        constexpr size_t recordBytes = 108;
+        std::vector<u8> characterList(listHeader + 2 * recordBytes, 0);
+        characterList[0] = 0x6b;
+        characterList[2] = static_cast<u8>(characterList.size());
+        characterList[3] = static_cast<u8>(characterList.size() >> 8);
+        characterList[listHeader] = 1;
+        characterList[listHeader + 70] = 17;
+        std::memcpy(characterList.data() + listHeader + 74, "AzureScout", 10);
+        const size_t second = listHeader + recordBytes;
+        characterList[second] = 2;
+        characterList[second + 70] = 19;
+        characterList[second + 104] = 2;
+        std::memcpy(characterList.data() + second + 74, "SilverGuard", 11);
+        characterMode.ApplyCharacterList(characterList);
+        Require(g_windowMgr.m_selectCharWnd != nullptr, "character list did not open the selector");
+        g_windowMgr.m_selectCharWnd->OnCreate(1024,768);
+        view.resize(1024,768);
+        Require(adapter.syncMenu(RenderBackendType::LegacyDirect3D7, RenderBackendType::LegacyDirect3D7),
+            "Qt character list did not sync");
+        const auto characterImage = QtImage(app, view);
+        const auto displayedSlots = state->charSelectSlots();
+        Require(displayedSlots.size() == 3 && displayedSlots[0].toMap().value("name").toString() == "AzureScout"
+            && displayedSlots[0].toMap().value("selected").toBool()
+            && !displayedSlots[1].toMap().value("occupied").toBool()
+            && displayedSlots[2].toMap().value("name").toString() == "SilverGuard",
+            "selected character list did not project both character slots and the intervening vacancy");
+        Require(visibleText(visibleText, view.rootObject(), QStringLiteral("AzureScout")),
+            "actual character selector omitted the selected character name");
+        SaveImage(characterImage, output + "/accepted-character-list.qt.png");
+
+        characterList.resize(listHeader);
+        characterList[2] = listHeader;
+        characterList[3] = 0;
+        characterMode.ApplyCharacterList(characterList);
+        Require(g_windowMgr.m_selectCharWnd != nullptr, "empty account did not open the character selector");
+        g_windowMgr.m_selectCharWnd->OnCreate(1024,768);
+        Require(adapter.syncMenu(RenderBackendType::LegacyDirect3D7, RenderBackendType::LegacyDirect3D7),
+            "Qt empty character list did not sync");
+        const auto emptySlots = state->charSelectSlots();
+        Require(emptySlots.size() == 3 && std::none_of(emptySlots.begin(), emptySlots.end(), [](const QVariant& item) {
+            return item.toMap().value("occupied").toBool();
+        }), "empty account retained occupied character slots");
+        g_windowMgr.DeleteWindow(g_windowMgr.m_selectCharWnd);
+        SkillPacketReplayAccess::SetCurrent(&mode);
+        cases.push_back(QJsonObject{{"case","character list opens populated and empty selection screens"},{"outcome","PASS"}});
         Require(qmlErrors==0,"production QML emitted errors/warnings during minimap render");
         QFile result(output+"/render-results.json");
         Require(result.open(QIODevice::WriteOnly),"render result JSON open failed");

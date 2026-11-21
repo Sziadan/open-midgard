@@ -2775,6 +2775,7 @@ void CLoginMode::OnRefuseLogin(const std::vector<u8>& raw)
     const std::string message = FormatLoginRefusalMessage(raw);
     DbgLog("[Login] AC_REFUSE_LOGIN: code=%d\n", (int)code);
     SetLoginStatus(message.c_str());
+    m_deferredLoginStatus = message;
     ShowLoginErrorDialog(message.c_str());
     CRagConnection::instance()->Disconnect();
     m_isConnected = 0;

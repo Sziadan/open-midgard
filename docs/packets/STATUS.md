@@ -1,6 +1,6 @@
 # Packet implementation status
 
-**Login acceptance**. PK44.04 verifies `0069` locally. When the login server advertises multiple character servers, the player chooses which endpoint to use. The visible refusal dialog and further character replies remain in review. [Login acceptance evidence](evidence/PK44.04-login-accept-reply.md#character-server-choice)
+**Login and character handoff**. PK44.04 verifies `0069`, `006A` and `006B` locally. The player can choose an advertised character server, the refusal reason survives the retry transition, and the character selector handles populated and empty accounts. Continue with the remaining character-server replies. [Refusal evidence](evidence/PK44.04-login-refusal-mapping.md#native-dialog-and-retry-screen) [Character selection evidence](evidence/PK44.04-character-record-conversion.md#character-selection-handoff)
 
 **Party-booking review**. PK43.04 verifies the selected registration result through production command replay and Qt transcript checks. The selected delete sends no reply. Live acceptance and independent review remain open. Continue local review at PK44.04. [Booking verification](evidence/PK43.04-booking-self-review.md#selected-registry-and-result-ownership)
 

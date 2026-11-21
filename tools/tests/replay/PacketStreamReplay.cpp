@@ -1102,6 +1102,29 @@ void ProductionAcceptedExitAckReplay(){
     ClearPendingDisconnectAction();
     std::cout<<"{\"case_id\":\"disconnect_ack_accepted_exit\",\"contract_id\":\"PK03.04.DISCONNECT-ACK\",\"orphan_ignored\":true,\"0x00b3_isolated\":true,\"accepted_exit_dispatched\":true,\"outcome\":\"PASS\"}\n";
 }
+#if RO_PLATFORM_WINDOWS
+bool g_refusalDialogMatched = false;
+
+LRESULT CALLBACK CaptureLoginRefusalDialog(int code, WPARAM window, LPARAM data)
+{
+    if (code == HCBT_ACTIVATE) {
+        const HWND dialog = reinterpret_cast<HWND>(window);
+        char windowClass[16]{};
+        char title[16]{};
+        GetClassNameA(dialog, windowClass, sizeof(windowClass));
+        GetWindowTextA(dialog, title, sizeof(title));
+        if (std::string_view(windowClass) == "#32770" && std::string_view(title) == "Error") {
+            g_refusalDialogMatched = FindWindowExA(dialog, nullptr, "Static",
+                "Login refused: incorrect password.") != nullptr && GetDlgItem(dialog, IDOK) != nullptr;
+            SetWindowPos(dialog, nullptr, GetSystemMetrics(SM_XVIRTUALSCREEN) - 2048, 0, 0, 0,
+                SWP_NOSIZE | SWP_NOZORDER | SWP_NOACTIVATE);
+            PostMessageW(dialog, WM_COMMAND, IDOK, 0);
+        }
+    }
+    return CallNextHookEx(nullptr, code, window, data);
+}
+#endif
+
 void LoginRefusalResultMappingReplay()
 {
     SetCase("login_refusal_result_mapping", "PK44.LOGIN-REPLIES", "PK44-006a-auth-result-map-selected-source", "CLoginMode::OnRefuseLogin -> FormatLoginRefusalMessage");
@@ -1162,6 +1185,14 @@ void LoginRefusalResultMappingReplay()
     refusalPacket[0] = 0x6a;
     refusalPacket[2] = 1;
     LoginModeReplayAccess::SetStatus(mode, "Login: awaiting replay packet.");
+#if RO_PLATFORM_WINDOWS
+    g_refusalDialogMatched = false;
+    struct RefusalDialogHook {
+        HHOOK handle = SetWindowsHookExW(WH_CBT, CaptureLoginRefusalDialog, nullptr, GetCurrentThreadId());
+        ~RefusalDialogHook() { if (handle) UnhookWindowsHookEx(handle); }
+    } dialogHook;
+    Require(dialogHook.handle != nullptr, "could not observe the native login refusal dialog");
+#endif
     peer.Send(refusalPacket);
     const auto receiveDeadline = Clock::now() + kTimeout;
     while (g_windowMgr.GetLoginStatus() != "Login refused: incorrect password."
@@ -1178,6 +1209,14 @@ void LoginRefusalResultMappingReplay()
     Require(mode.NextSubMode() == CLoginMode::LoginSubMode_Login,
         "0x006A handler did not return to stable Login");
     Require(!connection->IsOpen(), "0x006A handler did not close the connection");
+#if RO_PLATFORM_WINDOWS
+    Require(g_refusalDialogMatched, "the native 0x006A dialog did not display the refusal text and acknowledgement");
+#endif
+    mode.EnterPendingSubModeForReplay();
+    Require(g_windowMgr.m_loginWnd && g_windowMgr.m_loginWnd->m_show
+            && g_windowMgr.GetLoginStatus() == "Login refused: incorrect password.",
+        "0x006A retry screen lost the refusal reason");
+    g_windowMgr.RemoveAllWindows();
 
     std::cout << "{\"case_id\":\"login_refusal_result_mapping\",\"contract_id\":\"PK44.LOGIN-REPLIES\",\"fixture_id\":\"PK44-006a-auth-result-map-selected-source\",\"production_entry\":\"CRagConnection::RecvPacket -> CLoginMode::PollNetwork -> OnRefuseLogin -> FormatLoginRefusalMessage\",\"assertion_scope\":\"Windows WinMain.cpp ErrorMsg -> MessageBoxA path; visible modal not captured\",\"frame_length\":23,\"opcode\":\"0x006A\",\"result_byte_offset\":2,\"block_date_bytes_zero\":true,\"input_frames_hex\":[";
     for (size_t i = 0; i < inputFrames.size(); ++i) {
