@@ -4492,6 +4492,14 @@ void PendingCompanionActorSkillReplay()
         "missing companion changed selection despite having no order mailbox");
     world.RegisterActor(&homunculus);
     world.RegisterActor(&mercenary);
+    mode.m_skillUseInfo = {5, 1, 10, 2};
+    Require(!ReplayTrySourceSkillOnActor(mode, &target, false, true, false)
+        && player.commands.empty() && !g_session.m_homunTarget.selected
+        && g_session.m_merTarget.gid == 17 && !g_session.m_merTarget.selected
+        && homunculus.m_homunMsg.command == companion_ai::NONE_CMD
+        && mercenary.m_merMsg.command == companion_ai::NONE_CMD,
+        "Alt with a pending player skill selected a companion attack without queuing an order");
+    mode.m_skillUseInfo = {};
     for (const auto kind : {companion_ai::Kind::Homunculus, companion_ai::Kind::Mercenary}) {
         Require(g_session.ApplyCompanionActorClick(kind, target.m_gid, false),
             "visible companion did not handle its first manual order");

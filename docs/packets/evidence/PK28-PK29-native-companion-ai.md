@@ -57,3 +57,7 @@ Full packet replay, corpse lifecycle, skill choice lifecycle, world entry handof
 The Linux `GetKeyState` compatibility stub returns zero. Companion actor and ground clicks and pending skill targeting now use `IsSourceModifierDown`, which queries Qt keyboard modifiers on Linux and the native state on Windows. Linux desktop input and resulting server movement remain live verification items.
 
 The Linux Qt Release build linked successfully. The MinGW packet replay, chat submission, world entry handoff and skill choice lifecycle checks passed with deployment disabled. The packet plan validator passed.
+
+An Alt-modified click while a player skill was armed could toggle both companion attack selections despite queuing no companion order. The player skill path now preserves both selections. Replay checks the same mouse modifier at the skill targeting entry point and then confirms that each companion's first manual click queues an attack. The deployment-disabled MinGW build passed the full replay, skill choice and world entry checks. The standalone skill route and cursor checks and plan validator also passed.
+
+Both reference Lua controllers read the immediate and reserved mailboxes each tick. If the immediate mailbox has an order, they clear the reservations and process that order (`Ref/dhxj/AI/AI.lua:686–702`, `AI_M.lua:686–702`). The C++ controller keeps that precedence.

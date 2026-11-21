@@ -7493,10 +7493,6 @@ bool TryRequestSourceSkillOnActor(CGameMode& mode,CGameActor* target,bool shift,
                 : companion_ai::Kind::Mercenary, command, shift);
             return true;
         }
-        if (kind == PetCaptureActorKind::Monster && alt) {
-            if (g_session.m_homunStatus.alive) g_session.m_homunTarget.SelectActor(target->m_gid, shift);
-            if (g_session.m_merStatus.alive) g_session.m_merTarget.SelectActor(target->m_gid, shift);
-        }
     }
     bool eligible=false;
     switch(kind){
