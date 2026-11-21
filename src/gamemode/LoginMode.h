@@ -154,6 +154,7 @@ private:
     void UpdateCharacterListTimeout(u32 now);
     void UpdateCharacterRequestTimeout(u32 now);
     void ReturnToSignIn(const char* message);
+    void FailZoneEntry(const char* message);
     void UpdateZoneEntryTimeout(u32 now);
     std::optional<u32> m_zoneEntrySentAt;
     std::optional<u32> m_characterListRequestedAt;

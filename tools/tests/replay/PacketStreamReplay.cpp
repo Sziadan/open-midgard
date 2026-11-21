@@ -2640,9 +2640,21 @@ void LoginZoneServerNotificationReplay(bool packetVer22 = false)
         "selected zone acceptance did not schedule GameMode with the accepted position");
     connection->Disconnect();
     g_modeMgr = oldModeManager;
-    enum class EntryFailure { Ban, Refusal, EchoMismatch, Eof, Timeout };
-    for (const auto failure : {EntryFailure::Ban, EntryFailure::Refusal, EntryFailure::EchoMismatch,
-             EntryFailure::Eof, EntryFailure::Timeout}) {
+    enum class EntryFailure { Unavailable, DuplicateSession, UnknownBan, Refusal, EchoMismatch, Eof, Timeout };
+    struct ZoneFailureSample { EntryFailure failure; u8 opcode; u8 result; const char* expected; };
+    const ZoneFailureSample failures[] = {
+        {EntryFailure::Unavailable, 0x81, 1, "Map server is unavailable. Sign in again to retry."},
+        {EntryFailure::DuplicateSession, 0x81, 8, "Map server still recognizes the previous session. Sign in again to retry."},
+        {EntryFailure::UnknownBan, 0x81, 3, "Map server denied world authentication (code 3). Sign in again to retry."},
+        {EntryFailure::Refusal, 0x6a, 3, "Map server rejected the world-entry request (code 3). Sign in again to retry."},
+        {EntryFailure::EchoMismatch, 0, 0, "Map server replied with a different account ID. Sign in again to retry."},
+        {EntryFailure::Eof, 0, 0, "Map server closed the connection before world entry. Sign in again to retry."},
+        {EntryFailure::Timeout, 0, 0, "Map server did not confirm world entry. Sign in again to retry."},
+    };
+    for (const auto& sample : failures) {
+#if RO_PLATFORM_WINDOWS
+        RefusalDialogProbe dialogProbe(sample.expected);
+#endif
         LoginModeReplayAccess attempt;
         attempt.ConnectToZoneForReplay(zonePort);
         Require(attempt.WaitingForZoneEntry() && connection->IsOpen(), "zone failure fixture did not start entry");
@@ -2651,18 +2663,17 @@ void LoginZoneServerNotificationReplay(bool packetVer22 = false)
         SocketOwner failedPeer(accept(zoneListener.value, nullptr, nullptr));
         Require(failedPeer.value != INVALID_SOCKET, "zone failure fixture could not accept connection");
         ReceiveExactSocket(failedPeer.value, request.size());
-        if (failure == EntryFailure::EchoMismatch) {
+        if (sample.failure == EntryFailure::EchoMismatch) {
             std::vector<u8> badEcho(aidEcho.begin(), aidEcho.end());
             badEcho[2] ^= 0xff;
             badEcho.insert(badEcho.end(), acceptEnter.begin(), acceptEnter.end());
             sendZoneBytes(failedPeer.value, badEcho.data(), static_cast<int>(badEcho.size()));
             WaitKernelPending(PacketStreamReplayAccess::Native(*connection), static_cast<int>(badEcho.size()));
             LoginModeReplayAccess::RunPollNetwork(attempt);
-        } else if (failure == EntryFailure::Ban || failure == EntryFailure::Refusal) {
-            const u8 refusalOpcode = failure == EntryFailure::Ban ? 0x81 : 0x6a;
-            std::vector<u8> refusal(refusalOpcode == 0x6a ? 23 : 3, 0);
-            refusal[0] = refusalOpcode;
-            refusal[2] = 3;
+        } else if (sample.opcode != 0) {
+            std::vector<u8> refusal(sample.opcode == 0x6a ? 23 : 3, 0);
+            refusal[0] = sample.opcode;
+            refusal[2] = sample.result;
             std::vector<u8> replies(aidEcho.begin(), aidEcho.end());
             replies.insert(replies.end(), refusal.begin(), refusal.end());
             sendZoneBytes(failedPeer.value, replies.data(), static_cast<int>(replies.size()));
@@ -2671,7 +2682,7 @@ void LoginZoneServerNotificationReplay(bool packetVer22 = false)
                 LoginModeReplayAccess::RunPollNetwork(attempt);
                 if (attempt.WaitingForZoneEntry()) std::this_thread::sleep_for(std::chrono::milliseconds(1));
             }
-        } else if (failure == EntryFailure::Eof) {
+        } else if (sample.failure == EntryFailure::Eof) {
             sendZoneBytes(failedPeer.value, aidEcho.data(), static_cast<int>(aidEcho.size()));
             WaitKernelPending(PacketStreamReplayAccess::Native(*connection), static_cast<int>(aidEcho.size()));
             LoginModeReplayAccess::RunPollNetwork(attempt);
@@ -2686,21 +2697,16 @@ void LoginZoneServerNotificationReplay(bool packetVer22 = false)
             Require(attempt.WaitingForZoneEntry() && connection->IsOpen(), "zone timeout fired early");
             attempt.AdvanceZoneEntryTimeout(15000);
         }
-        std::string_view expected;
-        switch (failure) {
-        case EntryFailure::Ban: expected = "denied world authentication (code 3)"; break;
-        case EntryFailure::Refusal: expected = "rejected the world-entry request (code 3)"; break;
-        case EntryFailure::EchoMismatch: expected = "different account ID"; break;
-        case EntryFailure::Eof: expected = "closed the connection before world entry"; break;
-        case EntryFailure::Timeout: expected = "did not confirm world entry"; break;
-        }
         Require(!connection->IsOpen() && !attempt.WaitingForZoneEntry()
             && attempt.NextSubMode() == CLoginMode::LoginSubMode_Login
-            && g_windowMgr.GetLoginStatus().find(expected) != std::string::npos
+            && g_windowMgr.GetLoginStatus() == sample.expected
             && g_modeMgr.GetOperationGeneration() == oldModeManager.GetOperationGeneration(),
             "unsuccessful zone entry did not return to sign-in with a map-specific status");
+#if RO_PLATFORM_WINDOWS
+        Require(g_refusalDialogMatched, "native world-entry dialog did not display its failure reason");
+#endif
         attempt.EnterPendingSubModeForReplay();
-        Require(g_windowMgr.GetLoginStatus().find(expected) != std::string::npos,
+        Require(g_windowMgr.GetLoginStatus() == sample.expected,
             "entering sign-in discarded the world-entry failure status");
     }
     g_session.m_aid = oldAid;

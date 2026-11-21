@@ -1457,7 +1457,7 @@ void CLoginMode::OnUpdate() {
                         ? "Map server sent a malformed packet before world entry. Sign in again to retry."
                         : "Map server closed the connection before world entry. Sign in again to retry.";
                 ResetAccountLoginHandshake();
-                ReturnToSignIn(message);
+                FailZoneEntry(message);
                 return;
             }
             const char* message = receiveError == CRagConnection::ReceiveError::UnknownOpcode
@@ -2286,7 +2286,7 @@ void CLoginMode::PollNetwork()
             if (m_zoneEntrySentAt && pkt.size() == 6) {
                 const u32 aid = u32(pkt[2]) | (u32(pkt[3]) << 8) | (u32(pkt[4]) << 16) | (u32(pkt[5]) << 24);
                 if (aid != g_session.m_aid) {
-                    ReturnToSignIn("Map server replied with a different account ID. Sign in again to retry.");
+                    FailZoneEntry("Map server replied with a different account ID. Sign in again to retry.");
                     return;
                 }
             }
@@ -2306,11 +2306,18 @@ void CLoginMode::PollNetwork()
             continue;
         }
         if (m_zoneEntrySentAt && (id == 0x006A || id == 0x0081)) {
+            const unsigned code = pkt[2];
             char message[128]{};
-            const char* reason = id == 0x006A ? "rejected the world-entry request" : "denied world authentication";
-            std::snprintf(message, sizeof(message), "Map server %s (code %u). Sign in again to retry.",
-                reason, static_cast<unsigned>(pkt[2]));
-            ReturnToSignIn(message);
+            if (id == 0x0081 && code == 1) {
+                FailZoneEntry("Map server is unavailable. Sign in again to retry.");
+            } else if (id == 0x0081 && code == 8) {
+                FailZoneEntry("Map server still recognizes the previous session. Sign in again to retry.");
+            } else {
+                const char* reason = id == 0x006A ? "rejected the world-entry request" : "denied world authentication";
+                std::snprintf(message, sizeof(message), "Map server %s (code %u). Sign in again to retry.",
+                    reason, code);
+                FailZoneEntry(message);
+            }
             return;
         }
         if (id == loginProfile.notifyError) {
@@ -2395,6 +2402,12 @@ void CLoginMode::ReturnToSignIn(const char* message)
     SetLoginStatus(message);
 }
 
+void CLoginMode::FailZoneEntry(const char* message)
+{
+    ReturnToSignIn(message);
+    ShowLoginErrorDialog(message);
+}
+
 void CLoginMode::UpdateCharacterListTimeout(u32 now)
 {
     if (m_characterListRequestedAt && now - *m_characterListRequestedAt >= kCharacterRequestTimeoutMs) {
@@ -2429,7 +2442,7 @@ void CLoginMode::UpdateZoneEntryTimeout(u32 now)
         return;
     }
 
-    ReturnToSignIn("Map server did not confirm world entry. Sign in again to retry.");
+    FailZoneEntry("Map server did not confirm world entry. Sign in again to retry.");
 }
 
 void CLoginMode::SendExeHashCheck()

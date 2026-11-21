@@ -4539,3 +4539,7 @@ Verified `0081` outcomes locally on both server stages. Character-server result 
 ## 2026-11-21 — PK44.04 guarded character-list variants
 
 Classified `082D`, `0840`, `0841`, and `09A0` as inactive under the pinned `20080910` source. The guard excludes the behavior of registered `0841`. The unguarded `09A1` and `099D` stay open pending a verified client request trigger. [Character-list contract](contracts/PK44.CHAR-LIST-ENTRY.md#later-and-paged-variants)
+
+## 2026-11-21 — PK44.04 visible world-entry failures
+
+Map-authentication refusals, a bad account echo, connection failure while awaiting reply, and timeout now show a dialog before sign-in reopens. The selected map-server `0081` results identify service availability and previous-session failures. The paged-list follow-up confirmed the server exchange but found no supported client trigger. [World-entry evidence](evidence/PK05.05-world-entry.md#visible-map-authentication-failures) [Character-list contract](contracts/PK44.CHAR-LIST-ENTRY.md#current-client-and-ref-evidence)

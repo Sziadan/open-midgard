@@ -1,5 +1,7 @@
 # Packet implementation status
 
+**World-entry failures**. During map authentication, the client shows a dialog for refusals, a bad account echo, a broken connection, and a timeout. `0081` distinguishes an unavailable map service from a previous session still online. [World-entry evidence](evidence/PK05.05-world-entry.md#visible-map-authentication-failures)
+
 **Character-list variants**. The selected `20080910` server leaves `082D`, `0840`, `0841`, and `09A0` inactive. `0841` is registered with a disabled handler body. The unguarded `09A1` and `099D` still need a verified client path. [Character-list contract](contracts/PK44.CHAR-LIST-ENTRY.md#later-and-paged-variants)
 
 **Login and character disconnects**. PK44.04 verifies that `0081` closes the connection, displays the reason, and returns to sign-in. The character-server duplicate-session kick now has a specific message. [Disconnect contract](contracts/PK44.LOGIN-REPLIES.md#0x0081-sc_notify_ban-s2c-login-and-character-stages)

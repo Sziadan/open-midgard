@@ -1,6 +1,6 @@
 # Packet continuation handoff
 
-PK44.04 has classified the four guarded character-list variants. Continue with `09A1` and `099D` by establishing what prompts a compatible client to request a page. The selected server registers `09A1` but sends the normal list as `006B`. Preserve the normal sign-in flow until there is evidence for a page trigger. If a supported profile provides one, replay legacy record decoding and the empty terminator after exactly three records. Rename `028D–0290` still needs source-backed eligibility for the selected legacy list. [Character-list contract](contracts/PK44.CHAR-LIST-ENTRY.md#later-and-paged-variants) [Rename contract](contracts/PK44.CHAR-RENAME.md)
+Continue with PK45.03 map acceptance. The selected `02EB` world handoff already replays time, position and direction. Review the remaining font field and its local actor and rendering consumers before closing the discovery row. PK44's `09A1` and `099D` stay open until a supported profile or transcript establishes a page trigger. Rename `028D–0290` still needs source-backed eligibility for the selected legacy list. [Accept-enter evidence](evidence/PK45.03-accept-enter-variants.md) [Character-list contract](contracts/PK44.CHAR-LIST-ENTRY.md#later-and-paged-variants) [Rename contract](contracts/PK44.CHAR-RENAME.md)
 
 PK43.04 verifies the selected `0803` result locally. Live acceptance and independent review remain open. [Booking evidence](evidence/PK43.04-booking-self-review.md#selected-registry-and-result-ownership)
 
