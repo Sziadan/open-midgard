@@ -1,12 +1,19 @@
+#include "core/SettingsIni.h"
 #include <QKeyEvent>
+#include <QTemporaryDir>
+#include <fstream>
 
-void CheckQtGroupChatSend(QGuiApplication& app, QQuickView& view, QtUiState* state, QtUiStateAdapter& adapter)
+void CheckQtGroupChatSend(QGuiApplication& app, QQuickView& view, QtUiState* state, CGameMode& mode,
+    QtUiStateAdapter& adapter)
 {
     struct Restore {
         std::list<FRIEND_INFO> party = g_session.GetPartyList();
         u32 guild = g_session.m_guildWindow.id;
         int talk = g_session.m_talkType;
         bool battle = g_session.m_isBattleChat;
+        std::array<bool, 13> battleFilters = g_session.m_battleMsgOnOffSet;
+        int guildMute = g_session.m_isNoTalkMsg2;
+        bool saveChat = g_session.m_isSaveChat;
         std::string name = g_session.GetPlayerName();
         SOCKET listener = INVALID_SOCKET;
         SOCKET peer = INVALID_SOCKET;
@@ -22,6 +29,9 @@ void CheckQtGroupChatSend(QGuiApplication& app, QQuickView& view, QtUiState* sta
             g_session.m_guildWindow.id = guild;
             g_session.m_talkType = talk;
             g_session.m_isBattleChat = battle;
+            g_session.m_battleMsgOnOffSet = battleFilters;
+            g_session.m_isNoTalkMsg2 = guildMute;
+            g_session.m_isSaveChat = saveChat;
             std::snprintf(g_session.m_playerName, sizeof(g_session.m_playerName), "%s", name.c_str());
         }
     } restore;
@@ -59,21 +69,24 @@ void CheckQtGroupChatSend(QGuiApplication& app, QQuickView& view, QtUiState* sta
         QKeyEvent event(QEvent::KeyPress, key, Qt::NoModifier, text);
         QCoreApplication::sendEvent(&view, &event);
     };
-    const auto submit = [&](const QString& input) {
+    const auto enter = [&](const QString& input) {
         state->focusChat(UINewChatWnd::InputField_Message);
         adapter.syncChat();
         Frames(app, view);
         auto* editor = Find(view.rootObject(), "chatMessageEditor");
         Require(editor, "QML message editor missing");
         editor->forceActiveFocus();
-        const size_t receipts = g_windowMgr.GetChatEvents().size();
         for (const auto character : input) sendKey(character.toUpper().unicode(), QString(character));
         Require(chat->GetInputText() == input.toUtf8().toStdString(), "QML edits did not reach the common chat controller");
         sendKey(Qt::Key_Return);
         Require(chat->GetInputText().empty() && !chat->GetInputHistory().empty()
-            && chat->GetInputHistory().front() == input.toUtf8().toStdString()
-            && g_windowMgr.GetChatEvents().size() == receipts,
-            "QML Enter did not clear and record the draft without optimistic echo");
+            && chat->GetInputHistory().front() == input.toUtf8().toStdString(),
+            "QML Enter did not clear and record the draft");
+    };
+    const auto submit = [&](const QString& input) {
+        const size_t receipts = g_windowMgr.GetChatEvents().size();
+        enter(input);
+        Require(g_windowMgr.GetChatEvents().size() == receipts, "group send added an optimistic chat receipt");
     };
     const auto readable = [&](long timeoutMicros) {
         fd_set readers;
@@ -101,6 +114,89 @@ void CheckQtGroupChatSend(QGuiApplication& app, QQuickView& view, QtUiState* sta
     requireFrame(0x08, "QtGroup : party patrol");
     submit("$guild ready");
     requireFrame(0x7e, "QtGroup : guild ready");
+
+    const auto click = [](int x, int y) {
+        WindowProc(g_hMainWnd, WM_LBUTTONDOWN, MK_LBUTTON, MAKELPARAM(x, y));
+        WindowProc(g_hMainWnd, WM_LBUTTONUP, 0, MAKELPARAM(x, y));
+    };
+    const auto tab = chat->GetLayoutDisplay().tabs[1];
+    click(chat->m_x + (tab.left + tab.right) / 2, chat->m_y + (tab.top + tab.bottom) / 2);
+    Require(chat->GetSourceTab() == 1, "could not select BT through the shared chat input");
+    auto* options = g_windowMgr.MakeWindow(UIWindowMgr::WID_BATTLEMSGOPTION);
+    Require(options, "could not open the source history filters");
+    g_session.m_battleMsgOnOffSet.fill(false);
+    g_session.m_isNoTalkMsg2 = 0;
+    g_session.m_isSaveChat = false;
+    const auto toggle = [&](int row) { click(options->m_x + 50, options->m_y + 17 + 20 * row); };
+    const auto receive = [&](bool party, const std::string& text) {
+        const size_t header = party ? 8 : 4;
+        std::vector<u8> frame(header + text.size() + 1);
+        frame[0] = party ? 0x09 : 0x7f;
+        frame[1] = 1;
+        frame[2] = static_cast<u8>(frame.size());
+        frame[3] = static_cast<u8>(frame.size() >> 8);
+        if (party) {
+            for (int i = 0; i < 4; ++i) frame[4 + i] = static_cast<u8>(g_session.m_aid >> (8 * i));
+        }
+        std::copy(text.begin(), text.end(), frame.begin() + header);
+        Require(send(restore.peer, reinterpret_cast<const char*>(frame.data()), static_cast<int>(frame.size()), 0)
+            == static_cast<int>(frame.size()), "mock map did not send a group speech frame");
+        auto& connection = *CRagConnection::instance();
+        auto& router = GetProductionGameModePacketRouter();
+        const auto started = GetTickCount();
+        do {
+            const auto result = ProcessGameModePacketLoop(mode, connection, router, 1);
+            if (result.packetsDispatched == 1) return;
+            Sleep(1);
+        } while (GetTickCount() - started < 2000 && connection.IsOpen());
+        Require(false, "production map router did not dispatch group speech");
+    };
+    const auto requireBattleRows = [&](const QStringList& expected) {
+        adapter.syncChat();
+        QStringList rows;
+        for (const auto& line : state->chatWindowLines()) rows.push_back(line.toMap().value("text").toString());
+        Require(rows == expected, "Qt BT projection did not match the selected group filters");
+    };
+    toggle(2);
+    Require(g_session.m_battleMsgOnOffSet[2] && !g_session.m_battleMsgOnOffSet[3], "Party filter did not toggle alone");
+    receive(true, "QtGroup : party patrol");
+    receive(false, "QtGroup : guild ready");
+    requireBattleRows({"QtGroup : party patrol"});
+    toggle(2);
+    toggle(3);
+    Require(!g_session.m_battleMsgOnOffSet[2] && g_session.m_battleMsgOnOffSet[3], "Guild filter did not toggle alone");
+    receive(true, "Peer : party hidden");
+    receive(false, "Mate : guild only");
+    requireBattleRows({"QtGroup : party patrol", "Mate : guild only"});
+    toggle(2);
+    receive(true, "Peer : party combined");
+    receive(false, "Mate : guild combined");
+    requireBattleRows({"QtGroup : party patrol", "Mate : guild only", "Peer : party combined", "Mate : guild combined"});
+    g_windowMgr.DeleteWindow(options);
+
+    QTemporaryDir exportDirectory;
+    Require(exportDirectory.isValid(), "could not isolate group chat export");
+    {
+        const auto previous = std::getenv("OPEN_MIDGARD_DATA_DIR");
+        struct RestoreSettingsRoot {
+            std::string previous;
+            ~RestoreSettingsRoot() { _putenv_s("OPEN_MIDGARD_DATA_DIR", previous.c_str()); }
+        } settingsRoot{previous ? previous : ""};
+        Require(_putenv_s("OPEN_MIDGARD_DATA_DIR", exportDirectory.path().toStdString().c_str()) == 0,
+            "could not set group export directory");
+        enter("/savechat");
+        const auto base = GetOpenMidgardIniPath().parent_path();
+        const auto bytes = [](const std::filesystem::path& file) {
+            std::ifstream input(file, std::ios::binary);
+            return std::string(std::istreambuf_iterator<char>(input), {});
+        };
+        Require(bytes(base / "Chat" / "Chat.txt") == "QtGroup : party patrol\r\nQtGroup : guild ready\r\n"
+            "Peer : party hidden\r\nMate : guild only\r\nPeer : party combined\r\nMate : guild combined\r\n"
+            && bytes(base / "Chat_BM" / "Chat_BM.txt") == "QtGroup : party patrol\r\nMate : guild only\r\n"
+            "Peer : party combined\r\nMate : guild combined\r\n",
+            "Qt /savechat did not copy the complete ST and filtered BT histories in order");
+        Require(readable(40000) == 0, "Qt /savechat emitted a map packet");
+    }
 
     g_session.ClearParty();
     g_session.m_guildWindow.id = 0;

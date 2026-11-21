@@ -575,8 +575,8 @@
       "commit_subject": "packet(PK17.01): document selected group chat contracts"
     },
     "PK17.02": {
-      "status": "IN_PROGRESS",
-      "evidence": ["docs/packets/evidence/PK17.02-guild-chat-receive.md"],
+      "status": "COMPLETED",
+      "evidence": ["docs/packets/evidence/PK17.02-guild-chat-receive.md", "docs/packets/evidence/PK17.04-group-chat-history.md"],
       "commit_subject": "packet(PK17.02): separate guild chat receipts and restore autosave"
     },
     "PK17.03": {
@@ -585,9 +585,9 @@
       "commit_subject": "packet(PK17.03): keep Qt group chat on the requested channel"
     },
     "PK17.04": {
-      "status": "NOT_STARTED",
-      "evidence": [],
-      "commit_subject": null
+      "status": "IN_PROGRESS",
+      "evidence": ["docs/packets/evidence/PK17.04-group-chat-history.md"],
+      "commit_subject": "packet(PK17.04): verify group history filtering and export"
     },
     "PK18.01": {
       "status": "COMPLETED",

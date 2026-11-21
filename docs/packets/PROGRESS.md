@@ -4271,3 +4271,7 @@ Kept explicit party and guild messages on the chosen channel and stopped stale g
 ## 2026-11-21 — PK17.01 group chat contract
 
 Recorded both requests and both receipts against the current selected map server. The contract covers field offsets, the body limit, party and guild delivery guards, and the server's battleground branch for guild requests. Commit subject `packet(PK17.01): document selected group chat contracts`. [Group chat contract](evidence/PK17.01-group-chat-contract.md)
+
+## 2026-11-21 — PK17.04 group history and export
+
+The Qt fixture verifies independent Party and Guild filters and combined history through the actual map router, shared UI input and `/savechat` action. It compares both exported streams byte for byte. The deployment-disabled build and all eight CTest checks passed on rerun after an intermittent skill settings save failure. Live delivery and server permission checks remain open. Commit subject `packet(PK17.04): verify group history filtering and export`. [Group history evidence](evidence/PK17.04-group-chat-history.md)
