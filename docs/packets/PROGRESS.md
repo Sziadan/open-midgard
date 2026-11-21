@@ -4267,3 +4267,7 @@ Separated `017F` guild receipts from party receipts and restored their autosave 
 ## 2026-11-21 — PK17.03 Qt group chat send
 
 Kept explicit party and guild messages on the chosen channel and stopped stale group modes from falling through to public chat. Enforced the selected server's 254-byte body limit on both senders. The rendered chat replay types in the QML editor, presses Enter and checks the complete `0108` and `017E` socket frames, along with failed submissions and history. Commit subject `packet(PK17.03): keep Qt group chat on the requested channel`. [Qt send evidence](evidence/PK17.03-qt-group-chat-send.md)
+
+## 2026-11-21 — PK17.01 group chat contract
+
+Recorded both requests and both receipts against the current selected map server. The contract covers field offsets, the body limit, party and guild delivery guards, and the server's battleground branch for guild requests. Commit subject `packet(PK17.01): document selected group chat contracts`. [Group chat contract](evidence/PK17.01-group-chat-contract.md)

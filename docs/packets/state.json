@@ -570,9 +570,9 @@
       "commit_subject": "packet(PK16.04): verify equipment controls after privacy layout change"
     },
     "PK17.01": {
-      "status": "NOT_STARTED",
-      "evidence": [],
-      "commit_subject": null
+      "status": "COMPLETED",
+      "evidence": ["docs/packets/evidence/PK17.01-group-chat-contract.md"],
+      "commit_subject": "packet(PK17.01): document selected group chat contracts"
     },
     "PK17.02": {
       "status": "IN_PROGRESS",
