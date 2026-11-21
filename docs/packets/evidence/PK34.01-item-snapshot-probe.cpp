@@ -13,8 +13,14 @@ static_assert(offsetof(ZC_STORE_ITEMLIST_EQUIP, list) == 4);
 static_assert(sizeof(NORMALITEM_INFO) == 22 && sizeof(EQUIPITEM_INFO) == 26);
 static_assert(MAX_INVENTORY == 100 && MAX_CART == 100);
 static_assert(MAX_STORAGE == 600 && MAX_GUILD_STORAGE == 600);
+static_assert(HEADER_ZC_FRIENDS_LIST == 0x0201);
+static_assert(offsetof(PACKET_ZC_FRIENDS_LIST, friends) == 4);
+static_assert(sizeof(PACKET_ZC_FRIENDS_LIST_sub) == 32);
+static_assert(offsetof(PACKET_ZC_FRIENDS_LIST_sub, AID) == 0);
+static_assert(offsetof(PACKET_ZC_FRIENDS_LIST_sub, CID) == 4);
+static_assert(offsetof(PACKET_ZC_FRIENDS_LIST_sub, name) == 8);
 
 int main()
 {
-    std::puts("PASS PACKETVER 20080910 inventory/cart/storage opcodes, four-byte headers, row strides, and capacities");
+    std::puts("PASS PACKETVER 20080910 inventory, cart, storage and friend snapshot layouts");
 }

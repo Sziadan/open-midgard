@@ -4339,3 +4339,7 @@ Rechecked the existing PK33.05 handlers against the selected source. The fresh p
 ## 2026-11-21 — PK33.03 bind and damaged equipment notices
 
 Implemented `02D3` and `02BB` through production framing and routing. Replayed current and missing inventory rows, local and party damage notices, legacy slot precedence and unchanged equipment state. All 11 focused checks passed with deployment disabled. Continue PK33.04 aggregate lifecycle review. Commit subject `packet(PK33.03): deliver bind and damaged equipment notices`.
+
+## 2026-11-21 — PK34.01 selected full snapshot contract
+
+Completed the selected inventory, cart, storage and friend snapshot contract. Recorded the older opcode reuse and later header guards and compiled the selected friend layout with the existing independent item probe. Compile and run passed. Continue PK34.02 array validation review. Commit subject `packet(PK34.01): complete selected snapshot contract coverage`.

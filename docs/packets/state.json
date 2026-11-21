@@ -1252,9 +1252,9 @@
       "commit_subject": null
     },
     "PK34.01": {
-      "status": "IN_PROGRESS",
-      "evidence": ["docs/packets/evidence/PK34.01-item-snapshot-contract.md"],
-      "commit_subject": "packet(PK34.01): trace selected item snapshot contracts"
+      "status": "COMPLETED",
+      "evidence": ["docs/packets/evidence/PK34.01-item-snapshot-contract.md", "docs/packets/evidence/PK34.01-item-snapshot-probe.cpp", "docs/packets/evidence/PK34.02-friend-snapshot.md"],
+      "commit_subject": "packet(PK34.01): complete selected snapshot contract coverage"
     },
     "PK34.02": {
       "status": "IN_PROGRESS",
