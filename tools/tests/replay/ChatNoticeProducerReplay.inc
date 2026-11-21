@@ -692,6 +692,30 @@ void AuctionSearchSnapshotReplay()
             "registration refusal duplicated the replacement or restored the staged item");
         dispatch(page);
     }
+    // Both result-4 producers send one pickup: the immediate refusal after
+    // 024B releases staging, or the asynchronous refusal as an item refund.
+    for (bool immediateRefusal : {true, false}) {
+        dispatch(inventorySnapshot);
+        requestStage();
+        dispatch({0x56,2,42,0,0});
+        Require(mode.RequestAuctionRegistration(100, 200, 1), "could not stage registration result 4 fixture");
+        server.ReceiveExact(12);
+        if (immediateRefusal) {
+            dispatch({0x50,2,4});
+        } else {
+            std::vector<u8> refund{0x50,2,4};
+            refund.insert(refund.end(), returnedItem.begin(), returnedItem.end());
+            dispatch(refund, 2);
+        }
+        Require(server.ReceiveExact(4) == std::vector<u8>{0x4b,2,1,0}
+            && server.ReceiveExact(4) == std::vector<u8>{0x5c,2,0,0}
+            && !mode.m_auctionStaging.stagedIndex, "registration result 4 did not release staging");
+        if (immediateRefusal) dispatch(returnedItem);
+        const auto* restored = g_session.GetInventoryItemByIndex(42);
+        Require(restored && restored->GetItemId() == 1201 && restored->m_num == 1,
+            "registration result 4 duplicated or lost the returned item");
+        dispatch(page);
+    }
     const auto bidQuote = state.rows.front();
     auto staleQuote = bidQuote;
     ++staleQuote.price;
