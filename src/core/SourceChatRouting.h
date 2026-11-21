@@ -14,11 +14,18 @@ inline int SourceChatRoute(int kind,std::string& text,int talkMode,bool battle,b
     const bool partyRequested=keys.control || partyPrefix;
     const bool guildRequested=keys.alt || guildPrefix;
     if(kind!=50){
+        // An explicit main-editor prefix fixes the recipient even when a default mode is active.
+        if (partyPrefix) return party ? 72 : 0;
+        if (guildPrefix) return guild ? 142 : 0;
         if(battle)return 271;
         if(talkMode==2 && guild)return guildRequested?6:142;
-        if(talkMode==1)return !partyRequested && party?72:6;
+        if(talkMode==1){
+            if(partyRequested)return 6;
+            return party?72:0;
+        }
         if(partyRequested && party)return 72;
-        return guildRequested?142:6;
+        if(guildRequested)return 142;
+        return talkMode==2 || partyRequested ? 0 : 6;
     }
     if(talkMode==2 && guild)return 142;
     return partyRequested && party?72:6;

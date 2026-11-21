@@ -1,5 +1,7 @@
 # Packet continuation handoff
 
+PK17.03 routes explicit main-editor party and guild prefixes to their requested group and checks the selected server's body limit. The Qt replay presses Enter in the QML editor and captures the actual group frames. Live delivery and combined history copy remain open. [Qt send evidence](evidence/PK17.03-qt-group-chat-send.md)
+
 PK17.02 gives `017F` guild speech a distinct receipt channel and retains its independent source BT filter. Unmuted guild speech reaches the existing autosave writer. Verify live delivery and the combined party and guild input, filtering and copy lifecycle. [Guild receive evidence](evidence/PK17.02-guild-chat-receive.md)
 
 PK10.04 replays a successful return through the mode manager, cached character endpoint, raw account echo and native character selection window. A reconnect refusal reaches the native sign-in window with the server's reason. Check visible Qt and native presentation, world entry and transfer on the selected server. [Login lifecycle evidence](evidence/PK10.04-login-mode-handoff.md)

@@ -4263,3 +4263,7 @@ Restored the original `0109` autosave call after party message display and bubbl
 ## 2026-11-21 — PK17.02 guild speech
 
 Separated `017F` guild receipts from party receipts and restored their autosave branch. The speech replay covers the independent Guild battle-history filter, both mute flags, empty and multibyte messages, final-byte termination and exact log bytes. The deployment-disabled application build and seven CTest checks passed, including the rendered chat-state checks. Commit subject `packet(PK17.02): separate guild chat receipts and restore autosave`. [Source and replay evidence](evidence/PK17.02-guild-chat-receive.md)
+
+## 2026-11-21 — PK17.03 Qt group chat send
+
+Kept explicit party and guild messages on the chosen channel and stopped stale group modes from falling through to public chat. Enforced the selected server's 254-byte body limit on both senders. The rendered chat replay types in the QML editor, presses Enter and checks the complete `0108` and `017E` socket frames, along with failed submissions and history. Commit subject `packet(PK17.03): keep Qt group chat on the requested channel`. [Qt send evidence](evidence/PK17.03-qt-group-chat-send.md)

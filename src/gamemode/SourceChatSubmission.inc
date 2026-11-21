@@ -245,7 +245,8 @@ bool CGameMode::SendBufferedSourceChat(int operation,const std::string& target)
 {
     const bool whisper=operation==11;
     std::string text(g_windowMgr.GetChatMsg());
-    if(text.empty() || g_session.IsStatusIconActive(107) || (operation==142 && !g_session.m_guildWindow.id))return false;
+    if(text.empty() || g_session.IsStatusIconActive(107) || (operation==72 && !g_session.GetNumParty())
+        || (operation==142 && !g_session.m_guildWindow.id))return false;
     if(whisper && text.size()>222)text.resize(222);
     auto& filter=ro::GetMannerFilter();filter.EnsureLoaded();
     const auto reject=[&](int id,const char* fallback){
@@ -273,7 +274,8 @@ bool CGameMode::SendBufferedSourceChat(int operation,const std::string& target)
     const auto payload=std::string(g_session.GetPlayerName())+" : "+text;
     // Source clears before the length guard and network attempt.
     g_windowMgr.ClearChatMsg();
-    if(operation==142 && payload.size()>=0x3fcu)return false;
+    // The selected server checks the body plus its NUL against CHAT_SIZE_MAX - 1.
+    if ((operation == 72 || operation == 142) && text.size() > 254) return false;
     if (operation == 6) {
         if (CRagConnection::instance()->IsOpen()) {
             CheckSuperNovicePrayer(text, GetSourceChatTick());

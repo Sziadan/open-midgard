@@ -224,6 +224,17 @@ void ChatSubmissionReplay()
     FRIEND_INFO member{};member.AID=99;member.isValid=true;member.characterName="Member";g_session.m_partyList.push_back(member);
     Require(submit("%party"),"percent party route failed");named(profile.partyMessage,"party");
     g_session.m_guildWindow.id=42;Require(submit("$guild"),"dollar guild route failed");named(profile.guildMessage,"guild");
+    const std::string maxGroupBody(254, 'g');
+    const std::string oversizedGroupBody(255, 'x');
+    for (const auto& [operation, opcode] : {std::pair{72, profile.partyMessage}, std::pair{142, profile.guildMessage}}) {
+        g_windowMgr.SetChatMsg(maxGroupBody);
+        Require(mode.SendMsg(operation, 0, 0, 0) != 0, "group send rejected the selected server's longest body");
+        named(opcode, maxGroupBody);
+        g_windowMgr.SetChatMsg(oversizedGroupBody);
+        Require(mode.SendMsg(operation, 0, 0, 0) == 0 && std::string(g_windowMgr.GetChatMsg()).empty()
+            && SelectSocket(peer.peer.value, true, false, std::chrono::milliseconds(25)) == 0,
+            "oversized group text reached the socket or left the source buffer pending");
+    }
     g_session.m_talkType=2;submissionKeys={true,false};Require(submit("guild priority"),"guild mode priority failed");named(profile.guildMessage,"guild priority");
     submissionKeys={false,true};Require(submit("alt public"),"guild Alt override failed");named(profile.globalMessage,"alt public");
     submissionKeys={};g_session.m_talkType=0;

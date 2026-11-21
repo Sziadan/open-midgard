@@ -13,6 +13,7 @@
 #include "CommandWindowRenderChecks.inc"
 #include "PetWindowRenderChecks.inc"
 #include "ChatBattleOptionsRenderChecks.inc"
+#include "QtGroupChatSendChecks.inc"
 #include "ui/UINewChatWnd.h"
 
 void CheckChatWindowStateUi(QGuiApplication& app, QQuickView& view, QtUiState* state,
@@ -403,6 +404,7 @@ void CheckChatWindowStateUi(QGuiApplication& app, QQuickView& view, QtUiState* s
     CheckFriendOptionsUi(app,view,state,mode,adapter,output);
     CheckAdoptionParentMenu(app,view,state,mode,output);
     CheckCraftingChoices(app,view,state,mode,adapter,output);
+    CheckQtGroupChatSend(app, view, state, adapter);
 
     g_windowMgr.RemoveAllWindows();
     auto savedJournal = std::move(g_session.m_questJournal);

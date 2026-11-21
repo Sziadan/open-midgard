@@ -580,9 +580,9 @@
       "commit_subject": "packet(PK17.02): separate guild chat receipts and restore autosave"
     },
     "PK17.03": {
-      "status": "NOT_STARTED",
-      "evidence": [],
-      "commit_subject": null
+      "status": "COMPLETED",
+      "evidence": ["docs/packets/evidence/PK17.03-qt-group-chat-send.md"],
+      "commit_subject": "packet(PK17.03): keep Qt group chat on the requested channel"
     },
     "PK17.04": {
       "status": "NOT_STARTED",
