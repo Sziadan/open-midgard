@@ -4343,3 +4343,7 @@ Implemented `02D3` and `02BB` through production framing and routing. Replayed c
 ## 2026-11-21 — PK34.01 selected full snapshot contract
 
 Completed the selected inventory, cart, storage and friend snapshot contract. Recorded the older opcode reuse and later header guards and compiled the selected friend layout with the existing independent item probe. Compile and run passed. Continue PK34.02 array validation review. Commit subject `packet(PK34.01): complete selected snapshot contract coverage`.
+
+## 2026-11-21 — PK33.04 selected equipment lifecycle verification
+
+Verified rental expiry plus native and Qt chat presentation for binding and damage notices. The rendered item remained equipped until the authoritative unequip and equipment snapshot records. The 12 focused checks and updated production stream with ammo-slot coverage passed. Live equipment and independent verification remain open. Commit subject `packet(PK33.04): verify equipment notices and authoritative lifecycle`.

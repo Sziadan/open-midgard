@@ -71,12 +71,13 @@ void CheckInventoryMutationUi(QGuiApplication& app,QQuickView& view,QtUiState* u
         Hover(inventory);const QImage native=Native(inventory,0xffffffffu,view.width(),view.height());
         Require(native.save(output+"/inventory-mutation-"+stem+".native.png"),"save inventory mutation native frame failed");++frames;
     };
-    const auto checkNotice=[&](const QString& expected,ro::chat::NoticeType type,bool command) {
+    const auto checkNotice=[&](const QString& expected,ro::chat::NoticeType type,bool command,
+        u32 color=0x00ff0000u,const QString& captureName={}) {
         const auto& events=g_windowMgr.GetChatEvents();bool sourceFound=false;
         for(const auto& event:events)if(QString::fromUtf8(event.text.c_str()).contains(expected)
             &&event.source.route==ro::chat::NoticeRoute::Normal&&event.source.type==type
-            &&(event.color&0x00ffffffu)==0x00ff0000u)sourceFound=true;
-        Require(sourceFound,"inventory acknowledgement failure notice missing or not red in chat source");
+            &&(event.color&0x00ffffffu)==color)sourceFound=true;
+        Require(sourceFound,"inventory notice missing from the source route or had a wrong color");
         Require(g_windowMgr.m_chatWnd!=nullptr,"inventory acknowledgement chat window was not created");
         auto* chat=g_windowMgr.m_chatWnd;
         chat->SetState(7);chat->Resize(600,200);chat->Move(320,510);chat->SetWindowFocused(true);
@@ -94,14 +95,15 @@ void CheckInventoryMutationUi(QGuiApplication& app,QQuickView& view,QtUiState* u
         const auto& sourceRows=chat->GetSourceHistory(command);
         bool nativeRow=false;
         for(const auto& row:sourceRows)if(QString::fromUtf8(row.text.c_str()).contains(expected)
-            &&row.color==0x00ff0000u)nativeRow=true;
-        Require(nativeRow,"selected native source history omitted red inventory failure notice");
+            &&row.color==color)nativeRow=true;
+        Require(nativeRow,"selected native source history omitted the colored inventory notice");
         const auto projected=uiState->chatWindowLines();bool qmlRow=false;
         for(int i=0;i<projected.size();++i) {
             const auto item=projected[i].toMap();
             if(item.value("text").toString().contains(expected)) {
                 auto* row=Find(view.rootObject(),QString("sourceChatRow%1").arg(i));
-                qmlRow=row&&row->isVisible()&&row->property("text").toString().contains(expected);
+                qmlRow=row&&row->isVisible()&&row->property("text").toString().contains(expected)
+                    &&(row->property("color").value<QColor>().rgb()&0x00ffffffu)==color;
                 if(qmlRow) {
                     const auto pos=row->mapToScene(QPointF(0,0));
                     qmlRow=qRound(pos.y())==chat->m_y+layout.history.top+3+i*14;
@@ -122,8 +124,9 @@ void CheckInventoryMutationUi(QGuiApplication& app,QQuickView& view,QtUiState* u
             const auto c=image.pixelColor(x,y);
             if(c.red()>150&&c.green()<90&&c.blue()<90)++red;
         }
-        Require(red>20,"actual Qt notice did not paint red inside the visible chat viewport");
-        Require(image.save(output+QString("/inventory-mutation-notice-%1.qml.png").arg(tabIndex)),
+        if(color==0x00ff0000u) Require(red>20,"actual Qt notice did not paint red inside the visible chat viewport");
+        const QString stem=captureName.isEmpty()?QString("notice-%1").arg(tabIndex):captureName;
+        Require(image.save(output+"/inventory-mutation-"+stem+".qml.png"),
             "save visible acknowledgement notice failed");++frames;
     };
     Require(hasQuantity(detailData.detailLines,5),"initial bound detail quantity is not five");
@@ -215,6 +218,18 @@ void CheckInventoryMutationUi(QGuiApplication& app,QQuickView& view,QtUiState* u
     }
     Require(equippedName,"actual equipment pane did not show the acknowledged Knife");
     Require(view.grabWindow().save(output+"/inventory-mutation-equipped.qml.png"),"save equipped frame failed");++frames;
+    const auto noticeCount=g_windowMgr.GetChatEvents().size();
+    Dispatch(mode,{0xd3,2,3,0});
+    Require(g_windowMgr.GetChatEvents().size()==noticeCount+1,"bind packet did not announce the worn item");
+    checkNotice(QString::fromStdString(g_windowMgr.GetChatEvents().back().text),
+        ro::chat::NoticeType::None,false,0xffff6eu,"equipment-bind");
+    Dispatch(mode,{0xbb,2,2,0,0x10,0x10,0x10,0x10});
+    Require(g_windowMgr.GetChatEvents().size()==noticeCount+2,"damage packet did not announce the worn item");
+    checkNotice(QString::fromStdString(g_windowMgr.GetChatEvents().back().text),
+        ro::chat::NoticeType::DamagedEquipment,false,0xff0000u,"equipment-damaged");
+    knife=g_session.GetInventoryItemByIndex(3);
+    Require(knife&&knife->m_wearLocation==2&&!knife->m_isDamaged&&!knife->m_isYours,
+        "a notice changed the equipped row before the authoritative updates");
     auto off=std::vector<u8>{0xac,0,3,0,2,0,0};Dispatch(mode,off);sync();
     Require(g_session.GetInventoryItemByIndex(3)->m_wearLocation==2,"failed unequip ack cleared wear state");
     off[6]=1;Dispatch(mode,off);sync();Require(g_session.GetInventoryItemByIndex(3)->m_wearLocation==0,"successful unequip ack retained wear state");
@@ -226,6 +241,14 @@ void CheckInventoryMutationUi(QGuiApplication& app,QQuickView& view,QtUiState* u
             "unequipped Knife remained in equipment slots");
     Require(view.grabWindow().save(output+"/inventory-mutation-equipment.qml.png"),"save equipment mutation frame failed");++frames;
     cases.push_back(QJsonObject{{"case","00AA/00AC acknowledgements keep native inventory and Qt equipped projection synchronized"},{"outcome","PASS"}});
+    auto damagedSnapshot=Equipment(0xd0,true,2);
+    damagedSnapshot[14]=1;
+    Dispatch(mode,damagedSnapshot);sync();
+    knife=g_session.GetInventoryItemByIndex(3);
+    Require(knife&&knife->m_wearLocation==0&&knife->m_isDamaged==1&&knife->m_isYours==2
+        && Find(view.rootObject(),"commerceTile_inventory_3"),
+        "authoritative snapshot did not update damage and ownership on the unequipped item");
+    cases.push_back(QJsonObject{{"case","equipment notices paint without changing authoritative item state"},{"outcome","PASS"}});
     QFile result(output+"/inventory-mutation-render-results.json");Require(result.open(QIODevice::WriteOnly),"open inventory mutation render result failed");
     result.write(QJsonDocument(QJsonObject{{"cases",cases},{"generated_frames",frames},{"qml_checks","PASS"},{"errors",0},{"outcome","PASS"}}).toJson(QJsonDocument::Indented));
 }

@@ -1247,9 +1247,9 @@
       "commit_subject": "packet(PK33.03): deliver bind and damaged equipment notices"
     },
     "PK33.04": {
-      "status": "NOT_STARTED",
-      "evidence": [],
-      "commit_subject": null
+      "status": "COMPLETED",
+      "evidence": ["docs/packets/evidence/PK33.04-equipment-lifecycle-verification.md", "docs/packets/evidence/PK33.03-equipment-notices.md", "docs/packets/evidence/PK33.02-rental-verification.md"],
+      "commit_subject": "packet(PK33.04): verify equipment notices and authoritative lifecycle"
     },
     "PK34.01": {
       "status": "COMPLETED",

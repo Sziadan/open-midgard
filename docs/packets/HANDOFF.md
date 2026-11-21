@@ -1,6 +1,8 @@
 # Packet continuation handoff
 
-PK33.03 frames and routes bind-on-equip and damage notices with local inventory and party ownership. Continue PK33.04 by reviewing notification presentation with the rental and authoritative equipment update lifecycles. The current selected server break path updates equipment without calling the damage notice emitter. [Notice evidence](evidence/PK33.03-equipment-notices.md) [Rental verification](evidence/PK33.02-rental-verification.md)
+PK34.01 verifies the selected item and friend snapshot layouts. Continue PK34.02 by auditing the existing validation for all normal, equipment, cart, storage and friend rows before any published state changes. Keep historical profile claims behind their separate source guards. [Snapshot contract](evidence/PK34.01-item-snapshot-contract.md)
+
+PK33.04 verifies the rental and notice lifecycles, including actual Qt chat rows and authoritative equipment state updates. Live bind and break verification remain open. [Equipment lifecycle verification](evidence/PK33.04-equipment-lifecycle-verification.md)
 
 PK32.05 verifies the complete selected legacy mail inventory through production replay, rendered inbox input and local composer input. Live character-service delivery and independent review remain open. [Aggregate mail verification](evidence/PK32.05-mail-verification.md)
 

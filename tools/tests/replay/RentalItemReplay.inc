@@ -96,8 +96,23 @@ void RentalItemPacketReplay()
     Require(g_windowMgr.GetChatEvents().size() == 4
         && g_windowMgr.GetChatEvents()[2].text.find(member.characterName) != std::string::npos
         && g_windowMgr.GetChatEvents()[3].text.find(member.characterName) != std::string::npos
-        && g_windowMgr.GetChatEvents()[2].text != g_windowMgr.GetChatEvents()[3].text,
+        && g_windowMgr.GetChatEvents()[2].text != g_windowMgr.GetChatEvents()[3].text
+        && g_windowMgr.GetChatEvents()[2].color == 0xff0000u
+        && g_windowMgr.GetChatEvents()[3].source.type == ro::chat::NoticeType::DamagedEquipment,
         "damage did not distinguish party weapon/body or ignored identities");
     g_session.DeleteMemberFromParty(member.characterName.c_str());
-    std::cout << "{\"case_id\":\"equipment_lifecycle_notices\",\"contract_id\":\"PK33.03\",\"outcome\":\"PASS\"}" << std::endl;
+
+    ITEM_INFO ammo = item;
+    ammo.SetItemId(1750);
+    ammo.m_itemIndex = 37;
+    ammo.m_itemType = 10;
+    ammo.m_wearLocation = 0x8000;
+    g_session.SetInventoryItem(ammo);
+    dispatch({0xbb, 2, 0, 0x80, 4, 3, 2, 1});
+    Require(g_windowMgr.GetChatEvents().size() == 5
+        && g_windowMgr.GetChatEvents().back().text.find(ammo.GetItemName()) != std::string::npos
+        && g_session.GetInventoryItemByIndex(37)->m_wearLocation == 0x8000,
+        "damage notice did not resolve the reference ammo slot");
+    std::cout << "{\"case_id\":\"equipment_lifecycle_notices\",\"contract_id\":\"PK33.03\","
+        "\"ammo_slot\":true,\"outcome\":\"PASS\"}" << std::endl;
 }

@@ -2,7 +2,7 @@
 
 **Full snapshots**. PK34.01 verifies the selected inventory, cart, storage and friend layouts. Later wrappers and older opcode reuse are documented with their source guards. [Selected snapshot contract](evidence/PK34.01-item-snapshot-contract.md)
 
-**Equipment lifecycle**. PK33.03 delivers bind-on-equip and damaged-equipment notices through the production router. Binding and damage state remain owned by the server. [Equipment notice evidence](evidence/PK33.03-equipment-notices.md)
+**Equipment lifecycle**. PK33.04 verifies rental, binding and damage notices in replay and rendered chat, followed by authoritative unequip and equipment snapshot updates. Live and independent review remain open. [Lifecycle evidence](evidence/PK33.04-equipment-lifecycle-verification.md)
 
 **Legacy mail**. PK32.05 verifies the selected request and receipt inventory through packet replay, rendered inbox input and local application composer input. Live character-service delivery and independent review remain open. [Aggregate evidence](evidence/PK32.05-mail-verification.md)
 
