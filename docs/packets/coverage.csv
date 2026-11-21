@@ -795,9 +795,9 @@ AUDIT-0x0438,0x0438,map,C2S,PK23,PK01;PK02;PK47;PK48;PK46,Selected ten-byte acto
 AUDIT-0x0439,0x0439,map,C2S,PK38,PK01;PK02;PK47;PK48;PK46,PacketVer23 item use and result ownership captured,C2S_ONLY,PK46.02-ITEM-ACTION-REQUESTS;PK38.01-ITEM-ACTION-INVENTORY
 AUDIT-0x043F,0x043F,map,unresolved,PK22,PK01;PK02;PK47;PK48;PK45,Selected 20080910 emits 0196; timed 043f emitter gated at 20090121; alternate type is declaration only; selected registry absent,INACTIVE_FOR_SELECTED_SOURCE_CONFIG,PK22.TIMED-STATUS-043F
 AUDIT-0x0440,0x0440,map,S2C,PK47,PK01;PK02;PK48,Millennium Shield senders require PACKETVER 20081126,INACTIVE_FOR_SELECTED_SOURCE_CONFIG,PK47.04-LATER-MAP-NOTICES
-AUDIT-0x0441,0x0441,map,S2C,PK23,PK01;PK02;PK47;PK48,Provisional source-symbol family routing; manually confirm canonical identity,UNREVIEWED,
-AUDIT-0x0442,0x0442,map,S2C,PK50,PK01;PK02;PK47;PK48,Provisional source-symbol family routing; manually confirm canonical identity,UNREVIEWED,
-AUDIT-0x0443,0x0443,map,C2S,PK23,PK01;PK02;PK47;PK48;PK46,Provisional source-symbol family routing; manually confirm canonical identity,UNREVIEWED,
+AUDIT-0x0441,0x0441,map,S2C,PK23,PK01;PK02;PK47;PK48,Skill deletion emitter requires PACKETVER 20081126,INACTIVE_FOR_SELECTED_SOURCE_CONFIG,PK47.04-LATER-SKILL-CHOICE
+AUDIT-0x0442,0x0442,map,S2C,PK23,PK01;PK02;PK47;PK48;PK50,Auto Shadow Spell choice list emitter requires PACKETVER 20081210,INACTIVE_FOR_SELECTED_SOURCE_CONFIG,PK47.04-LATER-SKILL-CHOICE
+AUDIT-0x0443,0x0443,map,C2S,PK23,PK01;PK02;PK47;PK48;PK46,Skill menu response parser requires PACKETVER 20081210,INACTIVE_FOR_SELECTED_SOURCE_CONFIG,PK47.04-LATER-SKILL-CHOICE
 AUDIT-0x0459,0x0459,map,unresolved,PK47,PK01;PK02;PK48,Unresolved direction/version/family: authoritative source adjudication required,UNREVIEWED,
 AUDIT-0x045A,0x045A,map,unresolved,PK47,PK01;PK02;PK48,Unresolved direction/version/family: authoritative source adjudication required,UNREVIEWED,
 AUDIT-0x045B,0x045B,map,unresolved,PK47,PK01;PK02;PK48,Unresolved direction/version/family: authoritative source adjudication required,UNREVIEWED,
