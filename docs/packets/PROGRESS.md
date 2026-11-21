@@ -4183,3 +4183,7 @@ PK46.02 restores `/guild` creation and connects typed guild dissolution confirma
 ## 2026-11-21 — PK28.04 and PK29.04
 
 From clean `main` at `674ff4cc`, replayed a same-map `0092` server move and verified both companions' cleanup during game-mode teardown. The deployment-disabled MinGW build, three CTest checks and plan validator passed. Live transfer and order acceptance remain open. Commit subject `packet(PK28.04/PK29.04): verify companion cleanup on server transfer`. [Commands and replay evidence](evidence/PK28-PK29-native-companion-ai.md)
+
+## 2026-11-21 — PK29.04
+
+From clean `main` at `e198c897`, routed mercenary Remove Trap through the native controller and verified its selected packet, busy-state deferral, Shift reservation and cancellation when the target disappears. The deployment-disabled MinGW build, three CTest checks and plan validator passed. Live targeting and trap removal remain open. Commit subject `packet(PK29.04): route Remove Trap through mercenary AI`. [Commands and replay evidence](evidence/PK28-PK29-native-companion-ai.md#pk2904-mercenary-remove-trap)

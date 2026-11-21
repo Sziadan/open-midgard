@@ -4406,6 +4406,7 @@ void LockedAttackStopProductionReplay(bool packetVer22 = false)
     g_session.m_isNoShift = savedNoShift;
 }
 bool ReplayRequestPendingGroundSkill(CGameMode& mode, int x, int y, bool shift);
+bool ReplayRequestPendingMercenaryTrap(CGameMode& mode, const CSkill& unit, bool shift);
 
 void PendingCompanionActorSkillReplay()
 {
@@ -4586,6 +4587,45 @@ void PendingCompanionActorSkillReplay()
         Require(peer.ReceiveExact(10) == std::vector<u8>{0x38, 0x04, 3, 0, static_cast<u8>(skill), 0x20,
             0x44, 0x33, 0x22, 0x11}, "mercenary support skill sent the wrong owner target");
     }
+
+    std::array<u8, 41> trapSkillList{0x9d, 0x02, 41, 0, 0x15, 0x20, 32};
+    trapSkillList[10] = 1;
+    trapSkillList[14] = 2;
+    Require(TryReadPacket(trapSkillList.data(), trapSkillList.size(), view, consumed)
+        && consumed == trapSkillList.size() && router.Dispatch(mode, view),
+        "Remove Trap skill list did not frame or dispatch");
+    const auto* removeTrap = g_session.GetMercSkillItemBySkillId(8213);
+    Require(removeTrap && removeTrap->level == 1 && removeTrap->attackRange == 2,
+        "selected Remove Trap skill row was dropped or decoded incorrectly");
+    mode.SendMsg(126, reinterpret_cast<msgparam_t>(removeTrap), 1, 0);
+    Require(mode.m_skillUseInfo.id == 8213 && mode.m_skillUseInfo.useType == 5,
+        "Remove Trap did not arm skill-unit targeting from its skill row");
+    CSkill trap;
+    trap.m_aid = 0x67452301;
+    trap.m_isVisible = 1;
+    Require(!ReplayRequestPendingMercenaryTrap(mode, trap, false),
+        "Remove Trap accepted a local-only skill effect");
+    trap.m_serverOwnedUnit = true;
+    world.m_skillList.push_back(&trap);
+    Require(ReplayRequestPendingMercenaryTrap(mode, trap, false) && player.commands.empty()
+        && mercenary.m_merMsg.command == companion_ai::SKILL_OBJECT_CMD,
+        "Remove Trap did not route to the mercenary");
+    mercenary.m_stateId = kGameActorCastingStateId;
+    tickCompanion(mercenary);
+    Require(SelectSocket(peer.peer.value, true, false, std::chrono::milliseconds(30)) == 0,
+        "busy mercenary sent Remove Trap before it could act");
+    mercenary.m_stateId = companion_ai::MOTION_STAND;
+    tickCompanion(mercenary);
+    Require(peer.ReceiveExact(10) == std::vector<u8>{0x38, 0x04, 1, 0, 0x15, 0x20, 0x01, 0x23, 0x45, 0x67},
+        "Remove Trap used the wrong wire request or skill-unit ID");
+    Require(ReplayRequestPendingMercenaryTrap(mode, trap, true)
+        && mercenary.m_merResMsg.command == companion_ai::SKILL_OBJECT_CMD,
+        "Shift did not reserve Remove Trap");
+    world.m_skillList.pop_back();
+    tickCompanion(mercenary);
+    tickCompanion(mercenary);
+    Require(SelectSocket(peer.peer.value, true, false, std::chrono::milliseconds(30)) == 0,
+        "a removed trap triggered a stale request or a movement order");
 
     C3dAttr attr;
     attr.m_width = attr.m_height = 20;

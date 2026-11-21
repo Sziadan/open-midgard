@@ -476,8 +476,16 @@ SkillSendResult Runtime::SkillObject(u32 id, int level, int skillId, u32 targetI
     }
 
     CGameActor* self = FindActor(id);
-    CGameActor* target = FindActor(targetId);
-    if (!self || !target || self->m_stateId == MOTION_DEAD) {
+    if (!self || self->m_stateId == MOTION_DEAD) {
+        return SkillSendResult::Invalid;
+    }
+    if (skillId == SKILL_INFO::kMercenaryRemoveTrapSkill) {
+        auto* world = CurrentWorld();
+        const auto* unit = world ? world->GetSkillByAID(targetId) : nullptr;
+        if (!unit || !unit->m_serverOwnedUnit || !unit->m_isVisible) {
+            return SkillSendResult::Invalid;
+        }
+    } else if (!FindActor(targetId)) {
         return SkillSendResult::Invalid;
     }
     if (!CanSendSkill(*self)) {

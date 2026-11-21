@@ -203,11 +203,12 @@ void Brain::OnHOLD_CMD()
 void Brain::OnSKILL_OBJECT_CMD(int level, int skill, u32 id)
 {
     m_runtime.Trace("OnSKILL_OBJECT_CMD");
-    m_runtime.RetainAttackSelectionFor(SKILL_INFO::IsGoodSkillForActor(skill) ? 0 : id);
+    const bool removeTrap = skill == SKILL_INFO::kMercenaryRemoveTrapSkill;
+    m_runtime.RetainAttackSelectionFor(removeTrap || SKILL_INFO::IsGoodSkillForActor(skill) ? 0 : id);
     m_skillLevel = level;
     m_skill = skill;
     m_enemy = id;
-    m_state = CHASE_ST;
+    m_state = removeTrap ? SKILL_OBJECT_CMD_ST : CHASE_ST;
 }
 
 void Brain::OnSKILL_AREA_CMD(int level, int skill, int x, int y)
@@ -373,7 +374,14 @@ void Brain::OnSTOP_CMD_ST()
     }
 }
 void Brain::OnATTACK_OBJECT_CMD_ST() {}
-void Brain::OnSKILL_OBJECT_CMD_ST() {}
+
+void Brain::OnSKILL_OBJECT_CMD_ST()
+{
+    // The server measures Remove Trap range from the master. Moving the mercenary cannot close that gap.
+    if (m_runtime.SkillObject(m_myId, m_skillLevel, m_skill, m_enemy) != SkillSendResult::Retry) {
+        AbandonChase();
+    }
+}
 
 void Brain::OnATTACK_AREA_CMD_ST()
 {

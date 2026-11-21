@@ -6370,6 +6370,22 @@ bool RequestPendingGroundSkill(CGameMode& mode, int x, int y, bool shift)
     return true;
 }
 
+bool RequestPendingMercenaryTrap(CGameMode& mode, const CSkill& unit, bool shift)
+{
+    const auto& pending = mode.m_skillUseInfo;
+    if (pending.id != SKILL_INFO::kMercenaryRemoveTrapSkill || pending.useType != 5
+        || !unit.m_aid || !unit.m_serverOwnedUnit || !unit.m_isVisible) {
+        return false;
+    }
+
+    companion_ai::Msg2Ai command;
+    command.command = companion_ai::SKILL_OBJECT_CMD;
+    command.skillId = pending.id;
+    command.skillLevel = pending.level;
+    command.targetId = unit.m_aid;
+    return companion_ai::Runtime::QueueCommand(companion_ai::Kind::Mercenary, command, shift);
+}
+
 bool TryRequestPendingSkillFromScreenPoint(CGameMode& mode, int screenX, int screenY)
 {
     if (!HasPendingSkillUse(mode) || !mode.m_world || !mode.m_world->m_player || !mode.m_view || mode.m_canRotateView) {
@@ -6379,13 +6395,18 @@ bool TryRequestPendingSkillFromScreenPoint(CGameMode& mode, int screenX, int scr
     if(mode.m_skillUseInfo.useType!=0 && mode.m_skillUseInfo.useType!=1){
         CSkill* unit=nullptr;
         if(mode.m_world->FindHoveredSkillScreen(mode.m_view->GetViewMatrix(),screenX,screenY,&unit) && unit){
-            const bool special=unit->m_job==141 || unit->m_job==143 || unit->m_job==152;
             const int id=mode.m_skillUseInfo.id;
-            if((special && !(id>=215 && id<=218)) || (!special && mode.m_skillUseInfo.useType==5)){
-                mode.m_world->m_player->SendMsg(nullptr,103,unit->m_aid,reinterpret_cast<msgparam_t>(&mode.m_skillUseInfo),0);
-                return true;
+            if (id == SKILL_INFO::kMercenaryRemoveTrapSkill) {
+                return RequestPendingMercenaryTrap(mode, *unit, IsSourceModifierDown(VK_SHIFT));
             }
-            return false;
+            if (!(id >= 8000 && id < 8017) && !SKILL_INFO::IsMercenarySkill(id)) {
+                const bool special=unit->m_job==141 || unit->m_job==143 || unit->m_job==152;
+                if((special && !(id>=215 && id<=218)) || (!special && mode.m_skillUseInfo.useType==5)){
+                    mode.m_world->m_player->SendMsg(nullptr,103,unit->m_aid,reinterpret_cast<msgparam_t>(&mode.m_skillUseInfo),0);
+                    return true;
+                }
+                return false;
+            }
         }
         if(mode.m_skillUseInfo.useType==2 || mode.m_skillUseInfo.useType==4){
             CGameActor* actor=nullptr;
@@ -10889,6 +10910,10 @@ bool ReplayTrySourceSkillOnActor(CGameMode& mode,CGameActor* target,bool shift,b
 bool ReplayRequestPendingGroundSkill(CGameMode& mode, int x, int y, bool shift)
 {
     return RequestPendingGroundSkill(mode, x, y, shift);
+}
+bool ReplayRequestPendingMercenaryTrap(CGameMode& mode, const CSkill& unit, bool shift)
+{
+    return RequestPendingMercenaryTrap(mode, unit, shift);
 }
 void ReplayPumpSkillChase(CGameMode& mode){PumpSkillChaseRequest(mode);}
 void ReplayClearSkillChase(CGameMode& mode){ClearSkillChase(mode);}

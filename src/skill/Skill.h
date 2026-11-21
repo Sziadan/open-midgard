@@ -8,6 +8,7 @@
 namespace SKILL_INFO {
 constexpr int kMercenarySkillFirst = 8200;
 constexpr int kMercenarySkillEnd = 8241;
+constexpr int kMercenaryRemoveTrapSkill = 8213;
 constexpr bool IsMercenarySkill(int id)
 {
     return id >= kMercenarySkillFirst && id < kMercenarySkillEnd;
