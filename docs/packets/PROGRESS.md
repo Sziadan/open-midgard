@@ -4523,3 +4523,7 @@ Verified `006C` and `0071` locally. Character refusal presents access denial, an
 ## 2026-11-21 — PK44.04 character creation outcomes
 
 Verified selected `006D` and `006E` locally. The server-confirmed character becomes the selected slot, and duplicate-name refusal allows a revised request for the same slot. Three focused tests passed. Continue with immediate deletion replies. [Creation success](evidence/PK44.04-character-record-conversion.md#character-creation-success) [Creation refusal](evidence/PK44.04-character-create-refusal.md#native-refusal-and-same-slot-retry)
+
+## 2026-11-21 — PK44.04 immediate character deletion
+
+Verified selected `006F` and `0070` locally. Refusal shows its reason and preserves the attempted slot. Success focuses the empty slot and leaves other characters intact. Five focused tests passed, including both profile-specific deletion checks. Continue with scheduled deletion replies. [Deletion evidence](evidence/PK46.03-character-delete-selected-replay.md#pk4404-deletion-outcome-presentation)

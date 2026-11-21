@@ -60,6 +60,14 @@ struct LoginModeReplayAccess : CLoginMode {
         ShowCharacterSelection();
     }
 
+    void ApplyCharacterDeletionReply(u32 gid, int slot) {
+        m_subMode = LoginSubMode_DeleteChar;
+        m_pendingDeleteCharGid = gid;
+        m_pendingDeleteCharSlot = slot;
+        OnAcceptDeleteChar({0x6f, 0});
+        ShowCharacterSelection();
+    }
+
 private:
     void ShowCharacterSelection() {
         if (m_nextSubMode == LoginSubMode_CharSelect) {
@@ -531,6 +539,7 @@ int main(int argc, char** argv) {
             "actual character selector omitted the selected character name");
         SaveImage(characterImage, output + "/accepted-character-list.qt.png");
 
+        const auto populatedList = characterList;
         characterList.resize(listHeader);
         characterList[2] = listHeader;
         characterList[3] = 0;
@@ -564,6 +573,22 @@ int main(int argc, char** argv) {
             "new character was not selected on its visible page");
         SaveImage(createdImage, output + "/created-character-selection.qt.png");
         cases.push_back(QJsonObject{{"case","created character is selected on its page"},{"outcome","PASS"}});
+        characterMode.ApplyCharacterList(populatedList);
+        characterMode.ApplyCharacterDeletionReply(1, 0);
+        auto* afterDeletion = g_windowMgr.m_selectCharWnd;
+        Require(afterDeletion != nullptr, "delete acknowledgement did not reopen character selection");
+        afterDeletion->OnCreate(1024,768);
+        Require(adapter.syncMenu(RenderBackendType::LegacyDirect3D7, RenderBackendType::LegacyDirect3D7),
+            "Qt character deletion selection did not sync");
+        const auto deletionImage = QtImage(app, view);
+        const auto remainingSlots = state->charSelectSlots();
+        Require(remainingSlots.size() == 3 && remainingSlots[0].toMap().value("selected").toBool()
+            && !remainingSlots[0].toMap().value("occupied").toBool()
+            && remainingSlots[2].toMap().value("name").toString() == "SilverGuard"
+            && visibleText(visibleText, view.rootObject(), QStringLiteral("Make")),
+            "Qt selector did not show the vacated slot with creation available and the other character intact");
+        SaveImage(deletionImage, output + "/deleted-character-slot.qt.png");
+        cases.push_back(QJsonObject{{"case","deleted character slot is selected and available in Qt"},{"outcome","PASS"}});
         g_windowMgr.DeleteWindow(g_windowMgr.m_selectCharWnd);
         SkillPacketReplayAccess::SetCurrent(&mode);
         cases.push_back(QJsonObject{{"case","character list opens populated and empty selection screens"},{"outcome","PASS"}});

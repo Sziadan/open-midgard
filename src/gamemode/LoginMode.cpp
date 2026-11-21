@@ -1403,7 +1403,7 @@ void CLoginMode::OnInit(const char* worldName) {
     }
     m_selectedCharIndex = 0;
     m_selectedCharSlot = 0;
-    m_characterCreationSlotToShow.reset();
+    m_characterSlotToShow.reset();
     if (GetClientInfoConnectionCount() <= 1) {
         SetLoginStatus("Login: ready.");
     }
@@ -1902,7 +1902,7 @@ void CLoginMode::OnChangeState(int newState) {
 
     switch (newState) {
     case LoginSubMode_Login: {
-        m_characterCreationSlotToShow.reset();
+        m_characterSlotToShow.reset();
         UIWindow* loginWnd = g_windowMgr.MakeWindow(UIWindowMgr::WID_LOGINWND);
         if (loginWnd) {
             loginWnd->SetShow(1);
@@ -2034,13 +2034,13 @@ void CLoginMode::OnChangeState(int newState) {
         auto* charSelectWnd = static_cast<UISelectCharWnd*>(g_windowMgr.MakeWindow(UIWindowMgr::WID_SELECTCHARWND));
         DbgLog("[Login] MakeWindow(WID_SELECTCHARWND) returned=%p\n", charSelectWnd);
         if (charSelectWnd) {
-            if (m_characterCreationSlotToShow) {
-                charSelectWnd->SetInitialSelection(*m_characterCreationSlotToShow);
+            if (m_characterSlotToShow) {
+                charSelectWnd->SetInitialSelection(*m_characterSlotToShow);
             }
             charSelectWnd->SetShow(1);
             DbgLog("[Login] Select char window show enabled\n");
         }
-        m_characterCreationSlotToShow.reset();
+        m_characterSlotToShow.reset();
         SetLoginStatus("");
         const std::string stableStatus = ConsumeDeferredLoginStatus(m_deferredLoginStatus, "");
         SetLoginStatus(stableStatus.c_str());
@@ -3012,7 +3012,7 @@ void CLoginMode::OnAcceptMakeChar(const std::vector<u8>& raw)
 
     m_selectedCharIndex = m_numChar;
     m_charInfo[m_numChar++] = created;
-    m_characterCreationSlotToShow = slot;
+    m_characterSlotToShow = slot;
 
     DbgLog("[Login] HC_ACCEPT_MAKECHAR: name='%.24s' gid=%u slot=%d totalChars=%d\n",
            reinterpret_cast<const char*>(created.name), created.GID, (int)created.CharNum, m_numChar);
@@ -3052,7 +3052,7 @@ void CLoginMode::OnRefuseMakeChar(const std::vector<u8>& raw)
     DbgLog("[Login] HC_REFUSE_MAKECHAR: code=%d (%s)\n", (int)code, reason);
     SetLoginStatus(msg);
     m_deferredLoginStatus = msg;
-    m_characterCreationSlotToShow = m_selectedCharSlot;
+    m_characterSlotToShow = m_selectedCharSlot;
     ShowLoginErrorDialog(msg);
     m_nextSubMode = LoginSubMode_CharSelect;
 }
@@ -3195,6 +3195,7 @@ void CLoginMode::ApplyCharacterDeletion(u32 deletedGid, int deletedSlot)
     }
     m_numChar = writeIndex;
     m_selectedCharSlot = deletedSlot >= 0 ? deletedSlot : 0;
+    m_characterSlotToShow = m_selectedCharSlot;
     m_selectedCharIndex = -1;
     m_scheduledDeletions.erase(deletedGid);
     ClearSelectedCharacterIfMatches(deletedGid);
@@ -3218,23 +3219,19 @@ void CLoginMode::OnRefuseDeleteChar(const std::vector<u8>& raw)
         return;
     }
     const u8 code = raw[2];
-    char msg[128];
+    std::string message;
     switch (code) {
     case 0:
-        std::snprintf(msg,
-                      sizeof(msg),
-                      m_emaiAddress[0] != '\0'
-                          ? "Login: character deletion failed because the delete key/email was rejected."
-                          : "Login: character deletion failed because no delete key/email is set in this rebuild.");
+        message = "Character deletion failed. The server reported a delete-key, eligibility, or database failure.";
         break;
     case 1:
-        std::snprintf(msg, sizeof(msg), "Login: character deletion failed because the slot is no longer valid.");
+        message = "Character deletion failed because the slot is no longer valid.";
         break;
     case 2:
-        std::snprintf(msg, sizeof(msg), "Login: character deletion is restricted by party or guild membership.");
+        message = "Character deletion is restricted by party or guild membership.";
         break;
     default:
-        std::snprintf(msg, sizeof(msg), "Login: character deletion failed (code %u).", static_cast<unsigned int>(code));
+        message = "Character deletion failed (code " + std::to_string(code) + ").";
         break;
     }
 
@@ -3243,11 +3240,13 @@ void CLoginMode::OnRefuseDeleteChar(const std::vector<u8>& raw)
            m_pendingDeleteCharSlot,
            static_cast<unsigned int>(code));
     m_characterRequest = CharacterRequest::None;
+    if (m_pendingDeleteCharSlot >= 0) m_characterSlotToShow = m_pendingDeleteCharSlot;
     m_pendingDeleteCharGid = 0;
     m_pendingDeleteCharSlot = -1;
-    m_deferredLoginStatus = msg;
+    m_deferredLoginStatus = message;
     SetLoginStatus(m_deferredLoginStatus.c_str());
     m_nextSubMode = LoginSubMode_CharSelect;
+    ShowLoginErrorDialog(message.c_str());
 }
 
 // ---------------------------------------------------------------------------

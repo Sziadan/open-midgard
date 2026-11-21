@@ -1107,40 +1107,59 @@ void ProductionAcceptedExitAckReplay(){
 thread_local const char* g_expectedErrorDialogText = nullptr;
 thread_local bool g_refusalDialogMatched = false;
 
-LRESULT CALLBACK CaptureLoginRefusalDialog(int code, WPARAM window, LPARAM data)
+BOOL CALLBACK CaptureLoginRefusalDialog(HWND dialog, LPARAM allowMismatch)
 {
-    if (code == HCBT_ACTIVATE) {
-        const HWND dialog = reinterpret_cast<HWND>(window);
-        char windowClass[16]{};
-        char title[16]{};
-        GetClassNameA(dialog, windowClass, sizeof(windowClass));
-        GetWindowTextA(dialog, title, sizeof(title));
-        if (g_expectedErrorDialogText && std::string_view(windowClass) == "#32770" && std::string_view(title) == "Error") {
-            g_refusalDialogMatched = FindWindowExA(dialog, nullptr, "Static",
-                g_expectedErrorDialogText) != nullptr && GetDlgItem(dialog, IDOK) != nullptr;
-            SetWindowPos(dialog, nullptr, GetSystemMetrics(SM_XVIRTUALSCREEN) - 2048, 0, 0, 0,
-                SWP_NOSIZE | SWP_NOZORDER | SWP_NOACTIVATE);
-            PostMessageW(dialog, WM_COMMAND, IDOK, 0);
-        }
+    char windowClass[16]{};
+    char title[16]{};
+    GetClassNameA(dialog, windowClass, sizeof(windowClass));
+    GetWindowTextA(dialog, title, sizeof(title));
+    if (std::string_view(windowClass) != "#32770" || std::string_view(title) != "Error") return TRUE;
+    const HWND acknowledge = FindWindowExA(dialog, nullptr, "Button", nullptr);
+    if (!acknowledge || FindWindowExA(dialog, acknowledge, "Button", nullptr)) return TRUE;
+
+    const bool matched = FindWindowExA(dialog, nullptr, "Static", g_expectedErrorDialogText) != nullptr;
+    if (!matched && !allowMismatch) return TRUE;
+    g_refusalDialogMatched |= matched;
+    SetWindowPos(dialog, nullptr, GetSystemMetrics(SM_XVIRTUALSCREEN) - 2048, 0, 0, 0,
+        SWP_NOSIZE | SWP_NOZORDER | SWP_NOACTIVATE);
+    PostMessageW(dialog, WM_COMMAND, MAKEWPARAM(GetDlgCtrlID(acknowledge), BN_CLICKED),
+        reinterpret_cast<LPARAM>(acknowledge));
+    return FALSE;
+}
+
+LRESULT CALLBACK CaptureLoginRefusalActivation(int code, WPARAM window, LPARAM data)
+{
+    if (code == HCBT_ACTIVATE && g_expectedErrorDialogText) {
+        CaptureLoginRefusalDialog(reinterpret_cast<HWND>(window), FALSE);
     }
     return CallNextHookEx(nullptr, code, window, data);
 }
 
-struct RefusalDialogHook {
-    explicit RefusalDialogHook(const char* expected)
-        : handle(SetWindowsHookExW(WH_CBT, CaptureLoginRefusalDialog, nullptr, GetCurrentThreadId()))
+void CALLBACK InspectLoginRefusalDialog(HWND, UINT, UINT_PTR, DWORD)
+{
+    if (g_expectedErrorDialogText) {
+        EnumThreadWindows(GetCurrentThreadId(), CaptureLoginRefusalDialog, TRUE);
+    }
+}
+
+struct RefusalDialogProbe {
+    explicit RefusalDialogProbe(const char* expected)
+        : timer(SetTimer(nullptr, 0, 10, InspectLoginRefusalDialog))
     {
-        Require(handle != nullptr, "could not observe the native login refusal dialog");
+        Require(timer != 0, "could not observe the native login refusal dialog");
         g_expectedErrorDialogText = expected;
         g_refusalDialogMatched = false;
+        activation = SetWindowsHookExW(WH_CBT, CaptureLoginRefusalActivation, nullptr, GetCurrentThreadId());
     }
 
-    ~RefusalDialogHook() {
+    ~RefusalDialogProbe() {
+        KillTimer(nullptr, timer);
+        if (activation) UnhookWindowsHookEx(activation);
         g_expectedErrorDialogText = nullptr;
-        UnhookWindowsHookEx(handle);
     }
 
-    HHOOK handle;
+    UINT_PTR timer;
+    HHOOK activation = nullptr;
 };
 #endif
 
@@ -1205,7 +1224,7 @@ void LoginRefusalResultMappingReplay()
     refusalPacket[2] = 1;
     LoginModeReplayAccess::SetStatus(mode, "Login: awaiting replay packet.");
 #if RO_PLATFORM_WINDOWS
-    RefusalDialogHook dialogHook("Login refused: incorrect password.");
+    RefusalDialogProbe dialogProbe("Login refused: incorrect password.");
 #endif
     peer.Send(refusalPacket);
     const auto receiveDeadline = Clock::now() + kTimeout;
@@ -2432,7 +2451,7 @@ void LoginCharacterRefusalReplay()
     LoginModeReplayAccess::SetConnected(mode, true);
     constexpr auto refusalReason = "Character server denied entry. Sign in again to retry.";
 #if RO_PLATFORM_WINDOWS
-    RefusalDialogHook dialogHook(refusalReason);
+    RefusalDialogProbe dialogProbe(refusalReason);
 #endif
     const std::vector<u8> packet{0x6c, 0x00, 0x00};
     peer.Send(packet);
@@ -2768,18 +2787,33 @@ void LoginCharacterDeletionReplay()
     std::vector<u8> expected = {u8(selected ? 0xfb : 0x68), u8(selected ? 1 : 0), 0x78, 0x56, 0x34, 0x12};
     expected.insert(expected.end(), key.begin(), key.end());
     expected.resize(selected ? 56 : 46, 0);
-    Require(request() && !request(), "duplicate deletion was not suppressed");
-    mode.EnterPendingSubModeForReplay();
-    Require(peer.ReceiveExact(expected.size()) == expected, "character deletion opcode, CID, or fixed key bytes differ");
-    deliver({0x70, 0, 2}, CLoginMode::LoginSubMode_CharSelect);
-    Require(!mode.m_pendingDeleteCharGid && mode.GetCharCount() == 2
-        && mode.NextSubMode() == CLoginMode::LoginSubMode_CharSelect
-        && g_windowMgr.GetLoginStatus().find("party or guild") != std::string::npos,
-        "deletion refusal did not preserve characters and report the restriction");
-    mode.OnChangeState(CLoginMode::LoginSubMode_CharSelect);
-    Require(g_windowMgr.GetLoginStatus().find("party or guild") != std::string::npos,
-        "character selection discarded the deletion outcome");
-    mode.EnterCharacterSelectionForReplay();
+    struct Refusal { u8 code; const char* message; };
+    const Refusal refusals[] = {
+        {0, "Character deletion failed. The server reported a delete-key, eligibility, or database failure."},
+        {1, "Character deletion failed because the slot is no longer valid."},
+        {2, "Character deletion is restricted by party or guild membership."},
+        {255, "Character deletion failed (code 255)."}
+    };
+    for (const auto& refusal : refusals) {
+        Require(request() && !request(), "duplicate deletion was not suppressed");
+        mode.EnterPendingSubModeForReplay();
+        Require(peer.ReceiveExact(expected.size()) == expected, "deletion refusal retry sent a different character or key");
+#if RO_PLATFORM_WINDOWS
+        RefusalDialogProbe dialogProbe(refusal.message);
+#endif
+        deliver({0x70, 0, refusal.code}, CLoginMode::LoginSubMode_CharSelect);
+        Require(!mode.m_pendingDeleteCharGid && mode.GetCharCount() == 2
+                && mode.NextSubMode() == CLoginMode::LoginSubMode_CharSelect
+                && g_windowMgr.GetLoginStatus() == refusal.message,
+            "deletion refusal changed the roster or reported the wrong reason");
+#if RO_PLATFORM_WINDOWS
+        Require(g_refusalDialogMatched, "native 0x0070 dialogue omitted the denial and acknowledgement");
+#endif
+        mode.EnterPendingSubModeForReplay();
+        Require(g_windowMgr.m_selectCharWnd && g_windowMgr.m_selectCharWnd->GetSelectedSlotNumber() == 2
+                && g_windowMgr.GetLoginStatus() == refusal.message && connection->IsOpen(),
+            "character selection lost the attempted slot or failed to keep the refusal reason");
+    }
     Require(request(), "refusal prevented a subsequent confirmed request");
     mode.EnterPendingSubModeForReplay();
     Require(peer.ReceiveExact(expected.size()) == expected, "retry changed the pending character");
@@ -2787,7 +2821,9 @@ void LoginCharacterDeletionReplay()
     Require(!mode.m_pendingDeleteCharGid && mode.GetCharCount() == 1 && mode.GetCharInfo()[0].GID == 0x87654321
         && mode.NextSubMode() == CLoginMode::LoginSubMode_CharSelect,
         "deletion success did not remove exactly the confirmed character");
-    mode.EnterCharacterSelectionForReplay();
+    mode.EnterPendingSubModeForReplay();
+    Require(g_windowMgr.m_selectCharWnd && g_windowMgr.m_selectCharWnd->GetSelectedSlotNumber() == 2,
+        "deletion success did not focus the vacated slot");
     const auto deleteRemaining = [&] {
         return mode.SendMsg(CLoginMode::LoginMsg_RequestDeleteCharacter, 7, 0, 0);
     };
@@ -2909,7 +2945,7 @@ void LoginCharacterCreationRefusalReplay()
         LoginModeReplayAccess::SetConnected(mode, true);
         LoginModeReplayAccess::SetStatus(mode, "Login: awaiting replay packet.");
 #if RO_PLATFORM_WINDOWS
-        RefusalDialogHook dialogHook(sample.expected);
+        RefusalDialogProbe dialogProbe(sample.expected);
 #endif
         peer.Send(packet);
         const auto receiveDeadline = Clock::now() + kTimeout;

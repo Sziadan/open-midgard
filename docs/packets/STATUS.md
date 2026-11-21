@@ -1,5 +1,7 @@
 # Packet implementation status
 
+**Character deletion**. PK44.04 verifies immediate deletion replies `006F` and `0070` locally. Success focuses the vacated slot, and refusal shows the mapped reason while preserving the character. Continue with scheduled deletion. [Deletion verification](evidence/PK46.03-character-delete-selected-replay.md#pk4404-deletion-outcome-presentation)
+
 **Character creation**. PK44.04 verifies selected `006D` and `006E` locally. Creation success focuses the new character, and refusal keeps the attempted slot available for retry. Continue with the immediate deletion replies. [Creation success](evidence/PK44.04-character-record-conversion.md#character-creation-success) [Creation refusal](evidence/PK44.04-character-create-refusal.md#native-refusal-and-same-slot-retry)
 
 **Login and character handoff**. PK44.04 verifies `0069`, `006A`, `006B`, `006C` and `0071` locally. Character-server denial returns to sign-in with its reason, and map entry uses the advertised endpoint after validating the reply. Continue with character-creation replies. [Character refusal](evidence/PK44.04-character-refusal.md#native-refusal-and-retry) [Map handoff](evidence/PK44.04-zone-notification.md#map-connection-and-wait-state)

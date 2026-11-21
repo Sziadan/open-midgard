@@ -1,6 +1,6 @@
 # Packet continuation handoff
 
-PK44.04 verifies selected login, character selection and creation replies through `0071` for the reviewed branches. Creation success focuses the new character, and refusal returns to the attempted slot. Continue with the selected immediate deletion replies `006F` and `0070`. Keep the scheduled deletion variants on their separate contracts. [Creation success](evidence/PK44.04-character-record-conversion.md#character-creation-success) [Creation refusal](evidence/PK44.04-character-create-refusal.md#native-refusal-and-same-slot-retry)
+PK44.04 verifies the selected immediate deletion replies locally. A refusal preserves the attempted slot and shows the reason. Success focuses the vacated slot. Continue with the scheduled deletion replies `0828`, `082A` and `082C` under their own contracts. [Immediate deletion](evidence/PK46.03-character-delete-selected-replay.md#pk4404-deletion-outcome-presentation) [Scheduled deletion](evidence/PK46.03-scheduled-deletion-wire.md)
 
 PK43.04 verifies the selected `0803` result locally. Live acceptance and independent review remain open. [Booking evidence](evidence/PK43.04-booking-self-review.md#selected-registry-and-result-ownership)
 
