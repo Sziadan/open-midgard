@@ -9924,10 +9924,18 @@ bool IsReturnToCharSelectAck(PendingDisconnectAction action, u8 result)
 
 namespace {
 
-void HandleBanDisconnect(CGameMode&, const PacketView& packet)
+void HandleBanDisconnect(CGameMode& mode, const PacketView& packet)
 {
     // Ref: Sc_Notify_Ban (0x0081)
     if (!packet.data || packet.packetLength < 3) {
+        return;
+    }
+    if (mode.IsAwaitingMapReconnect()) {
+        char status[128]{};
+        std::snprintf(status, sizeof(status), "Map server denied world authentication (code %u). Sign in again to retry.",
+            static_cast<unsigned>(packet.data[2]));
+        g_session.m_pendingReturnToCharSelect = 0;
+        ReturnToLoginModeWithStatus(status);
         return;
     }
     ReturnToLoginMode();
@@ -10096,16 +10104,20 @@ void HandleMapChange(CGameMode& mode, const PacketView& packet)
             : ReconnectForServerMove(info));
     if (!reconnected) {
         g_session.m_pendingReturnToCharSelect = 0;
+        SetPendingLoginStatus("Could not reconnect to the map server. Sign in again to retry.");
         ReturnToLoginMode(services);
+        return;
+    }
+    if (info.hasServerMove) {
+        mode.m_mapLoadingStartTick = GetTickCount();
+        mode.m_mapLoadingStage = CGameMode::MapLoading_AwaitReconnect;
         return;
     }
 
     char worldName[40] = {};
     std::snprintf(worldName, sizeof(worldName), "%s.rsw", g_session.m_curMap);
-    if (!info.hasServerMove) {
-        mode.CloseAuctionSearch();
-        mode.m_preserveCommerceRepliesOnMapReload = true;
-    }
+    mode.CloseAuctionSearch();
+    mode.m_preserveCommerceRepliesOnMapReload = true;
     RequestTransitionMode(services, 1, worldName);
 }
 
@@ -10120,9 +10132,9 @@ void HandleMapAccountEcho(CGameMode&, const PacketView& packet)
     }
 }
 
-void HandleAcceptEnter(CGameMode&, const PacketView& packet)
+void HandleAcceptEnter(CGameMode& mode, const PacketView& packet)
 {
-    // Ref: Zc_Accept_Enter (packet type 0x0073)
+    // ZC_ACCEPT_ENTER and ZC_ACCEPT_ENTER2 share the position fields.
     // [2..5] server time, [6..8] packed x/y/dir
     if (!packet.data || packet.packetLength < 9) {
         return;
@@ -10137,27 +10149,7 @@ void HandleAcceptEnter(CGameMode&, const PacketView& packet)
 
     char worldName[40] = {};
     std::snprintf(worldName, sizeof(worldName), "%s.rsw", g_session.m_curMap);
-    g_modeMgr.Switch(1, worldName);
-}
-
-void HandleAcceptEnter2(CGameMode&, const PacketView& packet)
-{
-    // Ref: Zc_Accept_Enter2 (packet type 0x02EB)
-    // Same core layout as 0x0073 (+ additional fields).
-    if (!packet.data || packet.packetLength < 9) {
-        return;
-    }
-
-    g_session.SetServerTime(ReadLE32(packet.data + 2));
-
-    const int posX = (packet.data[7] >> 6) | (4 * packet.data[6]);
-    const int posY = (packet.data[8] >> 4) | (16 * (packet.data[7] & 0x3F));
-    const int dir  = packet.data[8] & 0x0F;
-    g_session.SetPlayerPosDir(posX, posY, dir);
-
-    char worldName[40] = {};
-    std::snprintf(worldName, sizeof(worldName), "%s.rsw", g_session.m_curMap);
-    g_modeMgr.Switch(1, worldName);
+    RequestTransitionMode(mode.IsAwaitingMapReconnect() ? mode.GetMapTransitionServices() : nullptr, 1, worldName);
 }
 
 void HandleActorSpawnSkeleton(CGameMode& mode, const PacketView& packet)
@@ -10835,7 +10827,7 @@ void RegisterDefaultGameModePacketHandlers(CGameModePacketRouter& router)
     // Character enter/map-ready chain.
     RegisterHandlerIfValid(router, receiveProfile.acceptEnterLegacy, HandleAcceptEnter);
     RegisterHandlerIfValid(router, receiveProfile.notifyTime, HandleNotifyTime);
-    RegisterHandlerIfValid(router, receiveProfile.acceptEnterModern, HandleAcceptEnter2);
+    RegisterHandlerIfValid(router, receiveProfile.acceptEnterModern, HandleAcceptEnter);
 
     // Login/session bootstrap.
     router.Register(0x0069, HandleLoginAccept);

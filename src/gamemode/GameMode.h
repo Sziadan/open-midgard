@@ -144,6 +144,7 @@ public:
         MapLoading_CreateView,
         MapLoading_SendLoadAck,
         MapLoading_AwaitActors,
+        MapLoading_AwaitReconnect,
     };
 
     enum GameInputMessage {
@@ -227,6 +228,7 @@ public:
     // Production frame gate, kept independent of world/audio initialization.
     bool ProcessNetworkUpdate(CRagConnection& connection, CGameModePacketRouter& router,
         int packetBudget, u32 nowTick, GameModePacketLoopResult* outResult = nullptr);
+    bool IsAwaitingMapReconnect() const { return m_mapLoadingStage == MapLoading_AwaitReconnect; }
     void StartNpcProgress(u32 seconds, u32 now);
     void FinishNpcProgress(CRagConnection& connection);
     void UpdateNpcProgress(CRagConnection& connection, u32 now);

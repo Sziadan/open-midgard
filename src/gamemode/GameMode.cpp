@@ -225,6 +225,7 @@ constexpr u32 kLoadingScreenMinShowMs = 700;
 constexpr u32 kLoadingActorQuietMs = 250;
 constexpr u32 kLoadingPostAckWaitMs = 450;
 constexpr u32 kLoadingAckRetryDelayMs = 900;
+constexpr u32 kMapReconnectTimeoutMs = 15000;
 constexpr u32 kLoadingActorFallbackMs = 3000;
 constexpr u32 kPacketTraceWindowMs = 8000;
 constexpr u32 kBootstrapLoadBudgetMs = 6;
@@ -12117,6 +12118,13 @@ GameModePacketLoopResult ProcessGameModePacketLoop(
         }
         TraceGamePacketFirstSeen(packet);
         ++result.packetsProcessed;
+        if (mode.IsAwaitingMapReconnect()) {
+            const auto& profile = ro::net::GetActiveMapReceiveProfile();
+            if (packet.packetId != 0x0283 && packet.packetId != 0x0081
+                && packet.packetId != profile.acceptEnterLegacy && packet.packetId != profile.acceptEnterModern) {
+                continue;
+            }
+        }
         const u64 operationBefore = g_modeMgr.GetOperationGeneration();
         if (router.Dispatch(mode, packet)) {
             ++result.packetsDispatched;
@@ -12144,6 +12152,7 @@ bool CGameMode::ProcessNetworkUpdate(CRagConnection& connection, CGameModePacket
         return false;
     }
 
+    const bool reconnectPendingAtStart = IsAwaitingMapReconnect();
     const GameModePacketLoopResult packetLoop = ProcessGameModePacketLoop(
         *this, connection, router, packetBudget);
     if (outResult) *outResult = packetLoop;
@@ -12162,8 +12171,18 @@ bool CGameMode::ProcessNetworkUpdate(CRagConnection& connection, CGameModePacket
             ? "Login error: server sent an unknown packet; connection closed."
             : error == CRagConnection::ReceiveError::InvalidVariableLength
                 ? "Login error: server sent a malformed variable-length packet; connection closed."
-                : "Login: connection to map server lost.";
+                : IsAwaitingMapReconnect()
+                    ? "Lost the map connection before authentication. Sign in again to retry."
+                    : "Login: connection to map server lost.";
         ReturnToLoginModeWithStatus(status);
+        return false;
+    }
+    // A reconnect started while draining packets can postdate this update's tick.
+    if (reconnectPendingAtStart && nowTick - m_mapLoadingStartTick >= kMapReconnectTimeoutMs) {
+        ClearNpcProgress();
+        m_terminalNetworkHandled = true;
+        g_session.m_pendingReturnToCharSelect = 0;
+        ReturnToLoginModeWithStatus("Map server did not confirm the reconnect. Sign in again to retry.");
         return false;
     }
     if (ApplyDisconnectTimeoutAfterPacketLoop(packetLoop, nowTick)) {
@@ -12226,7 +12245,7 @@ void CGameMode::OnUpdate() {
     const DWORD packetStart = GetTickCount();
     GameModePacketLoopResult packetLoop{};
     if (!ProcessNetworkUpdate(*conn, GetProductionGameModePacketRouter(),
-            packetBudget, packetStart, &packetLoop)) return;
+            packetBudget, packetStart, &packetLoop) || IsAwaitingMapReconnect()) return;
     const DWORD packetEnd = GetTickCount();
     const int packetsProcessed = packetLoop.packetsProcessed;
 
@@ -12745,6 +12764,7 @@ bool CGameMode::WriteSourceChat(const std::string& text)
 
 msgresult_t CGameMode::SendMsg(int msg, msgparam_t wparam, msgparam_t lparam, msgparam_t extra)
 {
+    if (IsAwaitingMapReconnect()) return 0;
     switch (msg) {
     case 47: {
         const std::array<std::string,3> empty{};

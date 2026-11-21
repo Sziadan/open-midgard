@@ -4235,3 +4235,7 @@ From clean `main` at `d1aae79c`, validated the preliminary map account echo duri
 ## 2026-11-21 — PK10.02 map reconnect
 
 Validated the destination account echo through a production `0092` reconnect over loopback. The matching echo leaves transfer coordinates intact until `02EB`. A mismatch stops the drain before a coalesced `02EB` and returns to sign-in with a deferred status. The deployment-disabled MinGW build and all three CTest checks passed on rerun after an intermittent settings write failure. Live verification and the remaining reconnect failure paths stay open. Commit subject `packet(PK10.02): validate the map account echo after reconnect`. [Replay evidence](evidence/PK10.02-0283-transition-boundary.md)
+
+## 2026-11-21 — PK10.02 reconnect authentication wait
+
+Kept the outgoing game mode in loading until accept-enter schedules the destination. The loopback replay covers account mismatch, `0081` refusal, bare close and a silent map server. It verifies the 15-second deadline and that a queued acceptance wins at the deadline. The deployment-disabled MinGW build and three CTest checks passed. Live loading, world entry and transfer stay open. Commit subject `packet(PK10.02): await map authentication before reconnect handoff`. [Replay evidence](evidence/PK10.02-0283-transition-boundary.md)

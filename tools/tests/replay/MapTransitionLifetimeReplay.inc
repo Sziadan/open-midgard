@@ -128,6 +128,9 @@ void RequirePartyInvalidated(const u64 beforeRevision, const u64 beforeToken, co
         std::string(caseId) + " did not advance the position revision and minimap token");
 }
 
+const std::vector<u8> kSelectedMapAcceptance{0xeb, 0x02, 0x78, 0x56, 0x34, 0x12,
+    0x27, 0x0b, 0x86, 5, 5, 0, 0};
+
 std::vector<u8> MapChangeFrame(u16 opcode, const char* map, u16 x, u16 y,
     u32 ip = 0, u16 port = 0)
 {
@@ -461,7 +464,7 @@ void StandingResurrectionReplay()
 void MapReconnectAccountEchoReplay()
 {
     SetCase("map_reconnect_account_echo", "PK10.02", "PK10.02-map-reconnect-0092-0283-02eb",
-        "map transfer -> production reconnect -> destination router");
+        "map transfer -> production reconnect -> authentication wait");
     MapTransitionLifetimeSnapshot saved;
     std::string previousStatus;
     AdoptPendingLoginStatus(previousStatus);
@@ -470,15 +473,14 @@ void MapReconnectAccountEchoReplay()
     router.Clear();
     RegisterDefaultGameModePacketHandlers(router);
 
-    const std::vector<u8> acceptance{0xeb, 0x02, 0x78, 0x56, 0x34, 0x12,
-        0x27, 0x0b, 0x86, 5, 5, 0, 0};
     const auto sendReply = [&](SOCKET peer, const std::vector<u8>& frame) {
         Require(::send(peer, reinterpret_cast<const char*>(frame.data()), static_cast<int>(frame.size()), 0)
             == static_cast<int>(frame.size()), "destination server could not send reply");
         WaitKernelPending(PacketStreamReplayAccess::Native(connection), static_cast<int>(frame.size()));
     };
 
-    for (const bool validEcho : {true, false}) {
+    enum class Reply { Accept, WrongId, Refuse, Close, Silence };
+    for (const Reply reply : {Reply::Accept, Reply::WrongId, Reply::Refuse, Reply::Close, Reply::Silence}) {
         connection.Disconnect();
         LoopbackPeer previousPeer(connection);
         SocketOwner listener(socket(AF_INET, SOCK_STREAM, IPPROTO_TCP));
@@ -495,17 +497,18 @@ void MapReconnectAccountEchoReplay()
         SeedMapTransitionMarker("prontera");
         g_session.m_authCode = 0x30405060u;
         g_session.m_sex = 1;
-        CGameMode previousMode;
+        CGameMode mode;
         MapTransitionServices services;
         services.presentLoading = [](const char*, float) {};
-        previousMode.SetMapTransitionServices(&services);
+        mode.SetMapTransitionServices(&services);
         const auto transfer = MapChangeFrame(0x0092, "geffen", 61, 72, 0x0100007fu, ntohs(address.sin_port));
         previousPeer.Send(transfer);
         WaitKernelPending(PacketStreamReplayAccess::Native(connection), static_cast<int>(transfer.size()));
-        const auto handoff = ProcessGameModePacketLoop(previousMode, connection, router, 8);
-        Require(handoff.packetsDispatched == 1 && handoff.modeOperationRequested
-            && g_modeMgr.GetRequestedModeType() == 1 && connection.IsOpen(),
-            "0x0092 did not hand off to a connected destination map");
+        GameModePacketLoopResult loop{};
+        const auto update = [&](u32 tick) { return mode.ProcessNetworkUpdate(connection, router, 8, tick, &loop); };
+        Require(update(GetTickCount()) && loop.packetsDispatched == 1 && !loop.modeOperationRequested
+            && mode.IsAwaitingMapReconnect() && connection.IsOpen(),
+            "0x0092 did not wait for authentication on the destination socket");
         Require(SelectSocket(listener.value, true, false, std::chrono::milliseconds(2000)) > 0,
             "destination did not receive the production reconnect");
         SocketOwner destination(accept(listener.value, nullptr, nullptr));
@@ -516,34 +519,59 @@ void MapReconnectAccountEchoReplay()
         Require(std::equal(expectedPrefix.begin(), expectedPrefix.end(), request.begin()) && request[18] == 1,
             "reconnect did not send the selected zone-entry request with the session credentials");
 
-        CGameMode destinationMode;
+        const u32 startedAt = mode.m_mapLoadingStartTick;
         std::vector<u8> echo{0x83, 0x02, 0x10, 0x10, 0x10, 0x10};
-        if (validEcho) {
+        if (reply != Reply::WrongId) {
             sendReply(destination.value, echo);
-            const auto preliminary = ProcessGameModePacketLoop(destinationMode, connection, router, 8);
-            Require(preliminary.packetsDispatched == 1 && !preliminary.modeOperationRequested
-                && connection.IsOpen() && g_session.m_playerPosX == 61 && g_session.m_playerPosY == 72,
-                "matching 0x0283 changed the destination before acceptance");
-            sendReply(destination.value, acceptance);
-            const auto accepted = ProcessGameModePacketLoop(destinationMode, connection, router, 8);
-            Require(accepted.packetsDispatched == 1 && accepted.modeOperationRequested
+            Require(update(startedAt + 1) && loop.packetsDispatched == 1 && !loop.modeOperationRequested
+                && mode.IsAwaitingMapReconnect() && g_session.m_playerPosX == 61 && g_session.m_playerPosY == 72,
+                "matching 0x0283 advanced the transfer before acceptance");
+        }
+        if (reply == Reply::Accept) {
+            sendReply(destination.value, MapChangeFrame(0x0091, "prontera", 1, 2));
+            Require(update(startedAt + 2) && loop.packetsDispatched == 0 && g_session.m_curMap == std::string("geffen")
+                && mode.SendMsg(105, reinterpret_cast<msgparam_t>("prontera"), 1, 2) == 0,
+                "ordinary map traffic ran while destination authentication was pending");
+            Require(SelectSocket(destination.value, true, false, std::chrono::milliseconds(30)) == 0,
+                "client sent a gameplay or load packet before authentication");
+            sendReply(destination.value, kSelectedMapAcceptance);
+            Require(!update(startedAt + 15000) && loop.packetsDispatched == 1 && loop.modeOperationRequested
                 && g_modeMgr.GetRequestedModeType() == 1 && connection.IsOpen()
                 && g_session.m_playerPosX == 156 && g_session.m_playerPosY == 184,
-                "0x02EB did not apply the authenticated destination position");
-        } else {
-            g_session.m_pendingReturnToCharSelect = 1;
-            echo[2] = 0x11;
-            echo.insert(echo.end(), acceptance.begin(), acceptance.end());
-            sendReply(destination.value, echo);
-            const auto rejected = ProcessGameModePacketLoop(destinationMode, connection, router, 8);
-            std::string status;
-            AdoptPendingLoginStatus(status);
-            Require(rejected.packetsDispatched == 1 && rejected.modeOperationRequested && !connection.IsOpen()
-                && g_modeMgr.GetRequestedModeType() == 0 && g_session.m_pendingReturnToCharSelect == 0
-                && g_session.m_playerPosX == 61 && g_session.m_playerPosY == 72
-                && status == "Map server replied with a different account ID. Sign in again to retry.",
-                "mismatched reconnect echo did not reject the destination before its queued acceptance");
+                "queued 0x02EB did not apply the authenticated position before the timeout");
+            continue;
         }
+
+        g_session.m_pendingReturnToCharSelect = 1;
+        const char* expectedStatus = nullptr;
+        u32 updateTick = startedAt + 2;
+        if (reply == Reply::WrongId) {
+            echo[2] = 0x11;
+            echo.insert(echo.end(), kSelectedMapAcceptance.begin(), kSelectedMapAcceptance.end());
+            sendReply(destination.value, echo);
+            expectedStatus = "Map server replied with a different account ID. Sign in again to retry.";
+        } else if (reply == Reply::Refuse) {
+            sendReply(destination.value, {0x81, 0x00, 0x00});
+            CloseSocket(destination.release());
+            expectedStatus = "Map server denied world authentication (code 0). Sign in again to retry.";
+        } else if (reply == Reply::Close) {
+            CloseSocket(destination.release());
+            Require(SelectSocket(PacketStreamReplayAccess::Native(connection), true, false,
+                std::chrono::milliseconds(2000)) > 0, "destination EOF did not reach the client");
+            expectedStatus = "Lost the map connection before authentication. Sign in again to retry.";
+        } else {
+            Require(update(startedAt + 14999) && connection.IsOpen(), "reconnect expired before its deadline");
+            updateTick = startedAt + 15000;
+            expectedStatus = "Map server did not confirm the reconnect. Sign in again to retry.";
+        }
+        Require(!update(updateTick) && !connection.IsOpen() && g_modeMgr.GetRequestedModeType() == 0
+            && g_session.m_pendingReturnToCharSelect == 0 && g_session.m_playerPosX == 61 && g_session.m_playerPosY == 72,
+            "failed reconnect did not stop before applying authenticated game state");
+        const int expectedDispatches = reply == Reply::WrongId || reply == Reply::Refuse ? 1 : 0;
+        Require(loop.packetsDispatched == expectedDispatches, "failed reconnect dispatched unexpected traffic");
+        std::string status;
+        AdoptPendingLoginStatus(status);
+        Require(status == expectedStatus, "failed reconnect did not preserve its sign-in status");
     }
 
     saved.Restore();
@@ -1003,9 +1031,13 @@ void MapTransitionLifetimeReplay()
         const auto transfer = MapChangeFrame(0x0092, "prontera", 91, 92, kMoveIp, kMovePort);
         GameModePacketLoopResult transferLoop{};
         FeedProductionMapFrame(transferMode, router, transfer, transferLoop);
-        Require(transferLoop.modeOperationRequested && sameMapReconnects == 1 && presentations == 2 && handoffs == 2,
+        Require(!transferLoop.modeOperationRequested && transferMode.IsAwaitingMapReconnect()
+            && sameMapReconnects == 1 && presentations == 2 && handoffs == 1,
             "loaded same-map server move incorrectly selected local warp reuse");
         RequirePartyInvalidated(transferRevision, transferBefore.imageRevision, "loaded same-map server move");
+        FeedProductionMapFrame(transferMode, router, kSelectedMapAcceptance, transferLoop);
+        Require(transferLoop.modeOperationRequested && handoffs == 2,
+            "same-map server transfer did not hand off after authentication");
         // Run the outgoing mode's real teardown after the requested handoff.
         transferMode.m_view = nullptr; // The replay owns the shared view on the stack.
         transferMode.OnExit();
@@ -1086,8 +1118,8 @@ void MapTransitionLifetimeReplay()
         mode.SetMapTransitionServices(&services);
         GameModePacketLoopResult loop{};
         FeedProductionMapFrame(mode, router, serverMove, loop);
-        Require(loop.packetsDispatched == 1 && loop.modeOperationRequested,
-            "production 0x0092 server move did not dispatch and request a handoff");
+        Require(loop.packetsDispatched == 1 && loop.modeOperationRequested == !reconnectSucceeds,
+            "production 0x0092 did not wait for acceptance after a successful reconnect");
         Require(observedIp == kMoveIp && observedPort == kMovePort && reconnects == 1 && presentations == 1,
             "0x0092 did not pass the literal server endpoint to reconnect service");
         Require(GetPendingDisconnectAction() == PendingDisconnectAction::None,
@@ -1095,11 +1127,19 @@ void MapTransitionLifetimeReplay()
         Require(g_session.m_curMap == std::string("geffen") && g_session.m_playerPosX == 61 && g_session.m_playerPosY == 72,
             "0x0092 did not apply map state before reconnect result");
         if (reconnectSucceeds) {
+            Require(handoffs == 0 && mode.IsAwaitingMapReconnect(),
+                "0x0092 scheduled the destination before authentication");
+            FeedProductionMapFrame(mode, router, kSelectedMapAcceptance, loop);
+            Require(loop.modeOperationRequested, "accept-enter did not request a handoff");
             Require(handoffs == 1 && handoffType == 1 && handoffWorld == "geffen.rsw",
-                "successful 0x0092 reconnect did not schedule the target map");
+                "successful reconnect did not schedule the authenticated target map");
             Require(g_modeMgr.GetLastOperation() == ModeOperationKind::Switch && g_modeMgr.GetRequestedModeType() == 1,
                 "successful 0x0092 did not preserve the game-mode handoff");
         } else {
+            std::string status;
+            AdoptPendingLoginStatus(status);
+            Require(status == "Could not reconnect to the map server. Sign in again to retry.",
+                "failed 0x0092 did not retain its sign-in status");
             Require(handoffs == 1 && handoffType == 0 && handoffWorld.empty(),
                 "failed 0x0092 reconnect did not return to Login");
             Require(g_session.m_pendingReturnToCharSelect == 0,
