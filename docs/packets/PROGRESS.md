@@ -4579,3 +4579,7 @@ Confirmed selected nearby movement uses `02EC` and classified historical `0086` 
 ## 2026-11-22 — PK45.03 movement acknowledgement and correction
 
 Verified `0087` actor ownership and `0088` stop behavior on production loopback. Corrections clear pending local movement and use the established actor. The slide and correction sequence ends at the authoritative cell. Continue with path rollover and standalone slide presentation. [Movement replay](evidence/PK45.03-actor-position-correction.md#production-movement-replay)
+
+## 2026-11-22 — PK45.03 movement path rollover
+
+Packet paths retain tick zero and use modular ordering for cell arrival, catch-up, interpolation, retiming, and chase and effect sampling. Replay verifies a local path through rollover, a zero-tick correction, and expired remote movement recovery. [Path rollover evidence](evidence/PK45.03-actor-position-correction.md#path-rollover-verification)

@@ -121,7 +121,7 @@ assert impl_positions == sorted(impl_positions), "implementation operation order
 for index in (1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 14, 15, 16, 17, 21, 24, 25, 26, 27):
     assert f"moveArgs[{index}]" in impl_branch, f"source payload index {index} missing"
 assert "originalJob == 4047 && (effectState & star2Mask) != 0" in impl_branch
-assert "lastCellTime <= serverTime" in impl_branch
+assert "ro::timer::TickDelta(serverTime, lastCellTime) >= 0" in impl_branch
 assert "10 * static_cast<int>(m_speed) / 13" in impl_branch
 assert re.search(r"if\s*\(msg\s*==\s*123\s*&&\s*\(dynamic_cast<CPc\*>\(this\)\s*!=\s*nullptr\s*\|\|\s*dynamic_cast<CGrannyPc\*>\(this\)\s*!=\s*nullptr\)\)\s*\{\s*MakePartyEffect\(moveArgs\[0\]\);", impl_branch), "party effect must be limited to PC/GrannyPC spawn message 123, not the shared message-5 or base actor routes"
 assert "if (foundPath)" in impl_branch and "else {\n            SetState" not in impl_branch

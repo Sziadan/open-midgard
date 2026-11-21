@@ -319,7 +319,7 @@ bool FindActivePathSegmentForMsgEffect(const CPathInfo& path, u32 now, size_t* o
     }
 
     for (size_t index = 1; index < path.m_cells.size(); ++index) {
-        if (now < path.m_cells[index].arrivalTime) {
+        if (ro::timer::TickDelta(now, path.m_cells[index].arrivalTime) < 0) {
             *outStartIndex = index - 1;
             return true;
         }
@@ -1280,7 +1280,7 @@ bool ResolveActorInterpolatedPositionForMsgEffect(const CGameActor& actor, u32 n
             const u32 startTime = startCell.arrivalTime;
             const u32 endTime = endCell.arrivalTime;
             const float duration = static_cast<float>((std::max)(1u, endTime - startTime));
-            const float ratio = static_cast<float>(now - startTime) / duration;
+            const float ratio = static_cast<float>(ro::timer::TickDelta(now, startTime)) / duration;
             const float clamped = (std::max)(0.0f, (std::min)(1.0f, ratio));
             const float startX = startIndex == 0
                 ? actor.m_moveStartPos.x
@@ -1297,9 +1297,10 @@ bool ResolveActorInterpolatedPositionForMsgEffect(const CGameActor& actor, u32 n
         }
     }
 
-    if (actor.m_moveEndTime > actor.m_moveStartTime && now < actor.m_moveEndTime) {
+    if (ro::timer::TickDelta(actor.m_moveEndTime, actor.m_moveStartTime) > 0
+        && ro::timer::TickDelta(now, actor.m_moveEndTime) < 0) {
         const float duration = static_cast<float>(actor.m_moveEndTime - actor.m_moveStartTime);
-        const float ratio = static_cast<float>(now - actor.m_moveStartTime) / duration;
+        const float ratio = static_cast<float>(ro::timer::TickDelta(now, actor.m_moveStartTime)) / duration;
         const float clamped = (std::max)(0.0f, (std::min)(1.0f, ratio));
         outPos->x = actor.m_moveStartPos.x + (actor.m_moveEndPos.x - actor.m_moveStartPos.x) * clamped;
         outPos->y = actor.m_moveStartPos.y + (actor.m_moveEndPos.y - actor.m_moveStartPos.y) * clamped;
@@ -1336,7 +1337,8 @@ float ResolveActorPlanarSpeedForMsgEffect(const CGameActor& actor, u32 now)
         return durationMs > 0.0f ? distance * 1000.0f / durationMs : 0.0f;
     }
 
-    if (actor.m_moveEndTime > actor.m_moveStartTime && now < actor.m_moveEndTime) {
+    if (ro::timer::TickDelta(actor.m_moveEndTime, actor.m_moveStartTime) > 0
+        && ro::timer::TickDelta(now, actor.m_moveEndTime) < 0) {
         const float distance = std::hypot(actor.m_moveEndPos.x - actor.m_moveStartPos.x,
             actor.m_moveEndPos.z - actor.m_moveStartPos.z);
         const float durationMs = static_cast<float>(actor.m_moveEndTime - actor.m_moveStartTime);
@@ -1403,7 +1405,8 @@ float ResolveActorFacingRotationForMsgEffect(const CGameActor& actor, u32 now)
         }
     }
 
-    if (actor.m_moveEndTime > actor.m_moveStartTime && now < actor.m_moveEndTime) {
+    if (ro::timer::TickDelta(actor.m_moveEndTime, actor.m_moveStartTime) > 0
+        && ro::timer::TickDelta(now, actor.m_moveEndTime) < 0) {
         const float deltaX = actor.m_moveEndPos.x - actor.m_moveStartPos.x;
         const float deltaZ = actor.m_moveEndPos.z - actor.m_moveStartPos.z;
         if (std::fabs(deltaX) > 0.0001f || std::fabs(deltaZ) > 0.0001f) {

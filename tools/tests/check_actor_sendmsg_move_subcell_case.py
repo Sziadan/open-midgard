@@ -115,6 +115,6 @@ for index in (0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 14, 15, 16, 17, 21, 24, 25, 
     assert f"moveArgs[{index}]" in impl_branch, f"source payload index {index} missing"
 assert "originalJob == 4047 && (effectState & star2Mask) != 0" in impl_branch
 assert "static_cast<double>(gameMode->m_world->m_attr->m_zoom) * 0.0625" in impl_branch
-assert "lastCellTime <= serverTime" in impl_branch
+assert "ro::timer::TickDelta(serverTime, lastCellTime) >= 0" in impl_branch
 assert "10 * static_cast<int>(m_speed) / 13" in impl_branch
 print("PASS messages 6/122 shared Ref/EXE branch, subcell offsets, actor state, helper replan, and success/failure transitions")

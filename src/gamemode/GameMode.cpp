@@ -5189,7 +5189,7 @@ bool FindActivePathSegmentForChase(const CPathInfo& path, u32 now, size_t* outSt
     }
 
     for (size_t index = 0; index + 1 < path.m_cells.size(); ++index) {
-        if (now < path.m_cells[index + 1].arrivalTime) {
+        if (ro::timer::TickDelta(now, path.m_cells[index + 1].arrivalTime) < 0) {
             *outStartIndex = index;
             return true;
         }
@@ -7698,7 +7698,7 @@ bool ShouldPreserveCurrentHeldMove(const CGameMode& mode)
     }
 
     const u32 now = g_session.GetServerTime();
-    if (player->m_moveEndTime > now
+    if (ro::timer::TickDelta(player->m_moveEndTime, now) > 0
         && player->m_moveEndTime - now <= GetHeldMoveDirectionalRetargetNearEndMs(*player)) {
         return false;
     }
@@ -8687,9 +8687,9 @@ void SyncBootstrapRuntimeActorWorldPos(CGameMode& mode)
         actor->m_moveStartPos = resolvedSrcPos;
         actor->m_moveEndPos = resolvedDstPos;
 
-        if (actor->m_isMoving && actor->m_moveEndTime > actor->m_moveStartTime) {
+        if (actor->m_isMoving && ro::timer::TickDelta(actor->m_moveEndTime, actor->m_moveStartTime) > 0) {
             const float duration = static_cast<float>(actor->m_moveEndTime - actor->m_moveStartTime);
-            const float elapsed = static_cast<float>(serverNow - actor->m_moveStartTime);
+            const float elapsed = static_cast<float>(ro::timer::TickDelta(serverNow, actor->m_moveStartTime));
             const float ratio = duration > 0.0f
                 ? (std::max)(0.0f, (std::min)(1.0f, elapsed / duration))
                 : 1.0f;

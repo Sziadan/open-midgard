@@ -10809,6 +10809,34 @@ void SelectedLocalMovementReplay()
             && mode.m_lastMoveRequestCellY == -1 && !mode.m_lastMoveRequestTick,
         "same-cell stop retained movement, sitting, or stale request state");
 
+    constexpr u32 wrapStart = 0xffffff80u;
+    auto wrappedWalk = walk;
+    wrappedWalk[2] = 0x80;
+    wrappedWalk[3] = wrappedWalk[4] = wrappedWalk[5] = 0xff;
+    receive(wrappedWalk);
+    Require(player.m_isMoving && player.m_moveStartTime == wrapStart && player.m_moveEndTime < wrapStart,
+        "self movement did not retain a path with a wrapped arrival");
+    g_session.SetServerTime(wrapStart + 100u + 72u);
+    const float startX = player.m_pos.x;
+    player.ProcessState();
+    Require(player.m_isMoving && player.m_pos.x > startX, "self path did not move before the clock wrapped");
+    const float preWrapX = player.m_pos.x;
+    g_session.SetServerTime(wrapStart + 200u + 72u);
+    player.ProcessState();
+    Require(player.m_isMoving && player.m_pos.x > preWrapX && player.m_pos.x < player.m_moveEndPos.x,
+        "self path stopped or snapped when the clock wrapped");
+    g_session.SetServerTime(player.m_moveEndTime + 72u + 10u);
+    player.ProcessState();
+    Require(!player.m_isMoving && player.m_pos.x == player.m_moveEndPos.x,
+        "self path did not finish at its wrapped deadline");
+
+    auto zeroTickWalk = walk;
+    std::fill_n(zeroTickWalk.begin() + 2, 4, 0);
+    receive(zeroTickWalk);
+    Require(player.m_isMoving && player.m_moveStartTime == 0, "wire tick zero was replaced by the local estimate");
+    receive(stop);
+    Require(!player.m_isMoving, "position correction did not cancel a path started at tick zero");
+
     receive({0xff, 1, 1, 0, 0x10, 0, 7, 0, 4, 0,
         0x88, 0, 1, 0, 0x10, 0, 8, 0, 4, 0});
     Require(g_session.m_playerPosX == 8 && g_session.m_playerPosY == 4
@@ -10965,6 +10993,14 @@ void SelectedActorWalkingAndRemovalReplay()
     receive(walk);
     Require(mode.m_runtimeActors.at(gid) == actor && actor->m_shield == 2101 && actor->m_roty == 207.0f,
         "walking re-entry replaced identity or mistook weapon bytes or subcells for appearance fields");
+
+    auto staleWalk = walk;
+    staleWalk[27] = 0x80;
+    staleWalk[28] = staleWalk[29] = staleWalk[30] = 0xff;
+    g_session.SetServerTime(1072u);
+    receive(staleWalk);
+    Require(actor->m_isMoving && actor->m_moveStartTime >= 1000u && actor->m_moveStartTime < 1250u,
+        "expired remote walk was not rebuilt after rollover");
 
     struct Removal { u8 reason; bool hidden; int effect; };
     const Removal removals[]{{0, false, -1}, {2, false, 314}, {3, false, 304},

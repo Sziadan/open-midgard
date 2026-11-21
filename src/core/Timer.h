@@ -1,4 +1,18 @@
 #pragma once
+
+#include <cstdint>
+
+namespace ro::timer {
+
+// Order nearby timestamps on a wrapping clock, less than half a cycle apart.
+constexpr std::int32_t TickDelta(std::uint32_t tick, std::uint32_t origin)
+{
+    const std::uint32_t delta = tick - origin;
+    return delta < 0x80000000u ? static_cast<std::int32_t>(delta)
+        : static_cast<std::int32_t>(static_cast<std::int64_t>(delta) - 0x100000000LL);
+}
+
+}
 //===========================================================================
 // Timer.h  –  Frame-timing utilities
 // Clean C++17 rewrite.

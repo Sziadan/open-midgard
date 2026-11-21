@@ -1,4 +1,5 @@
 #include "GameModePacket.h"
+#include "core/Timer.h"
 #include "ItemSnapshot.h"
 #include "world/Corpse.h"
 #include "world/GrannyCorpse.h"
@@ -3260,7 +3261,7 @@ void RetimeMovePath(CGameActor& actor, u32 oldSpeed, u32 newSpeed)
 
     const u32 now = g_session.GetServerTime();
     for (PathCell& cell : actor.m_path.m_cells) {
-        if (cell.arrivalTime <= now) {
+        if (ro::timer::TickDelta(now, cell.arrivalTime) >= 0) {
             continue;
         }
         const u32 remain = cell.arrivalTime - now;
@@ -6511,7 +6512,7 @@ struct RuntimeActorState {
     int srcY = -1;
     int subCellX = 0;
     int subCellY = 0;
-    u32 moveStartTime = 0;
+    std::optional<u32> moveStartTime;
     bool hasMovePath = false;
     int dir = 0;
     u8 objectType = 0;
@@ -6571,7 +6572,7 @@ int ScoreLegacyActorState(const RuntimeActorState& state, bool hasObjectType)
     return score;
 }
 
-void UpdateRuntimeActorPosition(CGameMode& mode, u32 gid, int tileX, int tileY, int srcX = -1, int srcY = -1, u32 moveStartTime = 0, int subCellX = 0, int subCellY = 0);
+void UpdateRuntimeActorPosition(CGameMode& mode, u32 gid, int tileX, int tileY, int srcX = -1, int srcY = -1, std::optional<u32> moveStartTime = std::nullopt, int subCellX = 0, int subCellY = 0);
 void ApplyRuntimeActorFixPosition(CGameMode& mode, u32 gid, int tileX, int tileY);
 
     bool FindActivePathSegmentForPacketView(const CPathInfo& path, u32 now, size_t* outStartIndex)
@@ -6581,7 +6582,7 @@ void ApplyRuntimeActorFixPosition(CGameMode& mode, u32 gid, int tileX, int tileY
         }
 
         for (size_t index = 0; index + 1 < path.m_cells.size(); ++index) {
-            if (now < path.m_cells[index + 1].arrivalTime) {
+            if (ro::timer::TickDelta(now, path.m_cells[index + 1].arrivalTime) < 0) {
                 *outStartIndex = index;
                 return true;
             }
@@ -6604,7 +6605,7 @@ void ApplyRuntimeActorFixPosition(CGameMode& mode, u32 gid, int tileX, int tileY
             return true;
         }
 
-        if (now >= actor.m_path.m_cells.back().arrivalTime) {
+        if (ro::timer::TickDelta(now, actor.m_path.m_cells.back().arrivalTime) >= 0) {
             const PathCell& cell = actor.m_path.m_cells.back();
             outPos->x = TileToWorldCoordX(world, cell.x);
             outPos->z = TileToWorldCoordZ(world, cell.y);
@@ -6622,7 +6623,7 @@ void ApplyRuntimeActorFixPosition(CGameMode& mode, u32 gid, int tileX, int tileY
         const u32 startTime = startCell.arrivalTime;
         const u32 endTime = endCell.arrivalTime;
         const float duration = static_cast<float>((std::max)(1u, endTime - startTime));
-        const float ratio = static_cast<float>(now - startTime) / duration;
+        const float ratio = static_cast<float>(ro::timer::TickDelta(now, startTime)) / duration;
         const float clamped = (std::max)(0.0f, (std::min)(1.0f, ratio));
 
         const float startX = startIndex == 0 ? actor.m_moveStartPos.x : TileToWorldCoordX(world, startCell.x);
@@ -6944,8 +6945,8 @@ void ApplyRuntimeActorState(CGameMode& mode, const RuntimeActorState& state)
         if (state.positionIsFixed) {
             ApplyRuntimeActorFixPosition(mode, state.gid, state.tileX, state.tileY);
         } else {
-            if (state.moveStartTime != 0) {
-                g_session.UpdateServerTime(state.moveStartTime);
+            if (state.moveStartTime) {
+                g_session.UpdateServerTime(*state.moveStartTime);
             }
             UpdateRuntimeActorPosition(mode,
                 state.gid,
@@ -7826,7 +7827,7 @@ CGameActor* EnsureRuntimeActor(CGameMode& mode, u32 gid, bool preferPc)
     return actor;
 }
 
-void UpdateRuntimeActorPosition(CGameMode& mode, u32 gid, int tileX, int tileY, int srcX, int srcY, u32 moveStartTime, int subCellX, int subCellY)
+void UpdateRuntimeActorPosition(CGameMode& mode, u32 gid, int tileX, int tileY, int srcX, int srcY, std::optional<u32> moveStartTime, int subCellX, int subCellY)
 {
     CGameActor* actor = EnsureRuntimeActor(mode, gid);
     if (!actor) {
@@ -7879,7 +7880,7 @@ void UpdateRuntimeActorPosition(CGameMode& mode, u32 gid, int tileX, int tileY, 
     }
     // Ref Zc_Notify_Move uses the packet tick as the path start. Falling back
     // to "now" makes a late packet replay the whole walk from the first cell.
-    actor->m_moveStartTime = moveStartTime != 0 ? moveStartTime : g_session.GetServerTime();
+    actor->m_moveStartTime = moveStartTime.value_or(g_session.GetServerTime());
     actor->m_moveEndTime = actor->m_moveStartTime;
 
     if (mode.m_world && mode.m_world->m_attr && actor->m_moveSrcX >= 0 && actor->m_moveSrcY >= 0) {
@@ -7906,7 +7907,7 @@ void UpdateRuntimeActorPosition(CGameMode& mode, u32 gid, int tileX, int tileY, 
             // Ref CGameActor::FindPath: a path whose last cell is already due
             // is rebuilt from now at 10/13 of the step time, so the actor
             // still walks it instead of being dropped on the destination.
-            if (actor->m_moveEndTime <= g_session.GetServerTime()) {
+            if (ro::timer::TickDelta(g_session.GetServerTime(), actor->m_moveEndTime) >= 0) {
                 actor->m_moveStartTime = g_session.GetServerTime();
                 const int catchupSpeed = 10 * speed / 13;
                 if (buildPath(actor->m_moveStartTime, catchupSpeed > 0 ? catchupSpeed : speed)) {
@@ -7916,7 +7917,8 @@ void UpdateRuntimeActorPosition(CGameMode& mode, u32 gid, int tileX, int tileY, 
         }
     }
 
-    actor->m_isMoving = actor->m_moveEndTime > actor->m_moveStartTime && actor->m_path.m_cells.size() >= 2;
+    actor->m_isMoving = ro::timer::TickDelta(actor->m_moveEndTime, actor->m_moveStartTime) > 0
+        && actor->m_path.m_cells.size() >= 2;
     if (!alreadyPlaced) {
         // Ref move-entry (SendMsg 6) places a brand new actor on the start
         // sub-cell, which the server filled with the cell it is on right now.
@@ -10401,11 +10403,10 @@ void HandleActorMoveUpdate(CGameMode& mode, const PacketView& packet)
     int sx = 0, sy = 0, dx = 0, dy = 0, cellX = 0, cellY = 0;
     DecodePos2MoveData(packet.data + 6, sx, sy, dx, dy, cellX, cellY);
     // Ref Zc_Notify_Move: the walk tick is the dword after the 6-byte pos.
-    const u32 moveStartTime = packet.packetLength >= 16
-        ? ReadLE32(packet.data + 12)
-        : g_session.GetServerTime();
-    if (moveStartTime != 0) {
-        g_session.UpdateServerTime(moveStartTime);
+    const auto moveStartTime = packet.packetLength >= 16
+        ? std::optional<u32>{ReadLE32(packet.data + 12)} : std::nullopt;
+    if (moveStartTime) {
+        g_session.UpdateServerTime(*moveStartTime);
     }
 
     // eAthena uses 0x0086 for any visible walking object. Keep a billboard-capable

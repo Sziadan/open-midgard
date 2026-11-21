@@ -75,7 +75,7 @@ for path_index in range(1, 7):
     assert f"pathArgs[{path_index}]" in impl_case, f"path payload index {path_index} missing"
 assert "m_moveStartTime = timeGetTime();" in impl_case
 assert re.search(r"findPath\(m_moveStartTime, static_cast<int>\(m_speed\)\)", impl_case)
-assert re.search(r"lastCellTime\s*<=\s*serverTime", impl_case)
+assert "ro::timer::TickDelta(serverTime, lastCellTime) >= 0" in impl_case
 assert re.search(r"m_moveStartTime = serverTime;\s*foundPath = findPath\(serverTime, 10 \* static_cast<int>\(m_speed\) / 13\);", impl_case)
 assert re.search(r"if \(foundPath\)\s*\{\s*m_moveDestX = pathArgs\[5\];\s*m_moveDestY = pathArgs\[6\];\s*SetState\(1\);\s*m_pathStartCell = 0;\s*\} else \{\s*SetState\(0\);", impl_case)
 assert "m_isNeverAnimation" not in impl_case and "m_isMotionFreezed" not in impl_case

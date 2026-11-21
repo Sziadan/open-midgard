@@ -1040,7 +1040,7 @@ bool FindActivePathSegment(const CPathInfo& path, u32 now, size_t* outStartIndex
     }
 
     for (size_t index = 1; index < path.m_cells.size(); ++index) {
-        if (now < path.m_cells[index].arrivalTime) {
+        if (ro::timer::TickDelta(now, path.m_cells[index].arrivalTime) < 0) {
             *outStartIndex = index - 1;
             return true;
         }
@@ -1065,7 +1065,7 @@ bool InterpolatePathPosition(const CGameActor& actor, u32 now, vector3d* outPos)
         return true;
     }
 
-    if (now >= actor.m_path.m_cells.back().arrivalTime) {
+    if (ro::timer::TickDelta(now, actor.m_path.m_cells.back().arrivalTime) >= 0) {
         const PathCell& cell = actor.m_path.m_cells.back();
         outPos->x = TileToWorldCoordX(world, cell.x);
         outPos->z = TileToWorldCoordZ(world, cell.y);
@@ -1083,7 +1083,7 @@ bool InterpolatePathPosition(const CGameActor& actor, u32 now, vector3d* outPos)
     const u32 startTime = startCell.arrivalTime;
     const u32 endTime = endCell.arrivalTime;
     const float duration = static_cast<float>((std::max)(1u, endTime - startTime));
-    const float ratio = static_cast<float>(now - startTime) / duration;
+    const float ratio = static_cast<float>(ro::timer::TickDelta(now, startTime)) / duration;
     const float clamped = (std::max)(0.0f, (std::min)(1.0f, ratio));
 
     const float startX = startIndex == 0 ? actor.m_moveStartPos.x : TileToWorldCoordX(world, startCell.x);
@@ -5239,15 +5239,15 @@ u8 CGameActor::ProcessState() {
         const bool hasActiveSegment = FindActivePathSegment(m_path, now, &activeSegment);
         const u32 lastServerTime = m_lastServerTime;
         if (m_path.m_cells.size() >= 2) {
-            if (now >= m_path.m_cells.back().arrivalTime) {
+            if (ro::timer::TickDelta(now, m_path.m_cells.back().arrivalTime) >= 0) {
                 m_pos = m_moveEndPos;
                 m_isMoving = 0;
                 m_pathStartCell = -1;
             } else if (hasActiveSegment) {
                 m_pathStartCell = static_cast<int>(activeSegment);
                 const u32 nextCellTime = m_path.m_cells[activeSegment + 1].arrivalTime;
-                int blockDeltaTime = static_cast<int>(nextCellTime - lastServerTime);
-                int deltaTime = static_cast<int>(now - lastServerTime);
+                int blockDeltaTime = ro::timer::TickDelta(nextCellTime, lastServerTime);
+                int deltaTime = ro::timer::TickDelta(now, lastServerTime);
                 if (blockDeltaTime < 0) blockDeltaTime = 0;
                 if (deltaTime < 0) deltaTime = 0;
                 if (blockDeltaTime > 0 && deltaTime > 0) {
@@ -5260,13 +5260,14 @@ u8 CGameActor::ProcessState() {
                     }
                 }
             }
-        } else if (m_moveEndTime <= m_moveStartTime || now >= m_moveEndTime) {
+        } else if (ro::timer::TickDelta(m_moveEndTime, m_moveStartTime) <= 0
+            || ro::timer::TickDelta(now, m_moveEndTime) >= 0) {
             m_pos = m_moveEndPos;
             m_isMoving = 0;
             m_pathStartCell = -1;
         } else {
             const float duration = static_cast<float>(m_moveEndTime - m_moveStartTime);
-            const float ratio = static_cast<float>(now - m_moveStartTime) / duration;
+            const float ratio = static_cast<float>(ro::timer::TickDelta(now, m_moveStartTime)) / duration;
             const float clamped = (std::max)(0.0f, (std::min)(1.0f, ratio));
             m_pos.x = m_moveStartPos.x + (m_moveEndPos.x - m_moveStartPos.x) * clamped;
             m_pos.y = m_moveStartPos.y + (m_moveEndPos.y - m_moveStartPos.y) * clamped;
@@ -5356,7 +5357,8 @@ u8 CGameActor::ProcessState() {
     case kMoveStateId:
         ProcessMovementState();
         if (m_pathStartCell == -1
-            && serverTime >= (m_path.m_cells.empty() ? m_moveEndTime : m_path.m_cells.back().arrivalTime)) {
+            && ro::timer::TickDelta(serverTime,
+                m_path.m_cells.empty() ? m_moveEndTime : m_path.m_cells.back().arrivalTime) >= 0) {
             // The old stance/screen-specific GID 3 route depends on legacy UI state not represented by the Qt client.
             SetState(0);
             m_isNeverAnimation = 0;
@@ -6276,7 +6278,7 @@ void CGameActor::SendMsg(CGameObject* src, int msg, msgparam_t par1, msgparam_t 
                 ? 0xFFFFFFFCu
                 : m_path.m_cells.back().arrivalTime;
             const u32 serverTime = g_session.GetServerTime();
-            if (lastCellTime <= serverTime) {
+            if (ro::timer::TickDelta(serverTime, lastCellTime) >= 0) {
                 m_moveStartTime = serverTime;
                 foundPath = findPath(serverTime, 10 * static_cast<int>(m_speed) / 13);
             }
@@ -6365,7 +6367,7 @@ void CGameActor::SendMsg(CGameObject* src, int msg, msgparam_t par1, msgparam_t 
                 ? 0xFFFFFFFCu
                 : m_path.m_cells.back().arrivalTime;
             const u32 serverTime = g_session.GetServerTime();
-            if (lastCellTime <= serverTime) {
+            if (ro::timer::TickDelta(serverTime, lastCellTime) >= 0) {
                 m_moveStartTime = serverTime;
                 foundPath = findPath(serverTime, 10 * static_cast<int>(m_speed) / 13);
             }
@@ -6401,7 +6403,7 @@ void CGameActor::SendMsg(CGameObject* src, int msg, msgparam_t par1, msgparam_t 
                 ? 0xFFFFFFFCu
                 : m_path.m_cells.back().arrivalTime;
             const u32 serverTime = g_session.GetServerTime();
-            if (lastCellTime <= serverTime) {
+            if (ro::timer::TickDelta(serverTime, lastCellTime) >= 0) {
                 m_moveStartTime = serverTime;
                 foundPath = findPath(serverTime, 10 * static_cast<int>(m_speed) / 13);
             }
@@ -7762,7 +7764,7 @@ void CGameActor::StartMoveToCell(int cellX, int cellY, int pathFlag)
     if (g_pathFinder.FindPath(m_moveStartTime, srcX, srcY, 0, 0, cellX, cellY, speed, &m_path)
         && m_path.m_cells.size() >= 2) {
         m_moveEndTime = m_path.m_cells.back().arrivalTime;
-        m_isMoving = m_moveEndTime > m_moveStartTime;
+        m_isMoving = ro::timer::TickDelta(m_moveEndTime, m_moveStartTime) > 0;
         m_pathStartCell = 0;
         SetState(1);
         if (forcedSlide) {
