@@ -8480,6 +8480,64 @@ std::optional<std::string> FormatLocalizedNotice(std::string_view format, Notice
     return message;
 }
 
+void ShowEquipmentNotice(const ro::UiMessageStrings& strings, unsigned id, const char* fallback,
+    NoticeArguments arguments, u32 color, ro::chat::NoticeType type)
+{
+    const auto message = FormatLocalizedNotice(strings.Get(id, fallback), arguments);
+    if (!message) return;
+    if (type == ro::chat::NoticeType::DamagedEquipment) g_windowMgr.SendMsg(3, 0, 0);
+    g_windowMgr.SendMsg(1, reinterpret_cast<msgparam_t>(message->c_str()), color, static_cast<msgparam_t>(type));
+}
+
+void HandleBindOnEquip(CGameMode&, const PacketView& packet)
+{
+    if (!packet.data || packet.packetLength != 4) return;
+    const u16 index = ReadLE16(packet.data + 2);
+    const auto* item = index ? g_session.GetInventoryItemByIndex(index) : nullptr;
+    if (!item || !item->GetItemId()) return;
+
+    ro::UiMessageStrings strings;
+    strings.Load();
+    const auto name = item->GetItemName();
+    ShowEquipmentNotice(strings, 1328, "%s has been bound to you.", {{'s', name}},
+        0x006effffu, ro::chat::NoticeType::None);
+}
+
+void HandleDamagedEquipment(CGameMode&, const PacketView& packet)
+{
+    if (!packet.data || packet.packetLength != 8) return;
+    const u16 location = ReadLE16(packet.data + 2);
+    const u32 aid = ReadLE32(packet.data + 4);
+    if (!location || !aid) return;
+
+    ro::UiMessageStrings strings;
+    if (aid == g_session.m_aid) {
+        // The reference uses the first set legacy equipment slot, or the ammo slot.
+        const u32 legacySlots = location & 0x03ffu;
+        const u32 slot = location == 0x8000u ? location : legacySlots & (0u - legacySlots);
+        if (!slot) return;
+        const auto& inventory = g_session.GetInventoryItems();
+        const auto item = std::find_if(inventory.begin(), inventory.end(), [&](const ITEM_INFO& row) {
+            return row.GetItemId() && (static_cast<u32>(row.m_wearLocation) & slot);
+        });
+        if (item == inventory.end()) return;
+        strings.Load();
+        const auto name = item->GetItemName();
+        ShowEquipmentNotice(strings, 1300, "Your %s was damaged.", {{'s', name}},
+            0x000000ffu, ro::chat::NoticeType::DamagedEquipment);
+        return;
+    }
+
+    const auto* member = g_session.FindPartyMemberByAid(aid);
+    if (!member || !member->isValid || member->characterName.empty()) return;
+    const bool weapon = location == 2 || location == 32;
+    if (!weapon && location != 16) return;
+    strings.Load();
+    const auto part = weapon ? strings.Get(1302, "weapon") : strings.Get(1303, "armor");
+    ShowEquipmentNotice(strings, 1301, "%s's %s was damaged.", {{'s', member->characterName}, {'s', part}},
+        0x000000ffu, ro::chat::NoticeType::DamagedEquipment);
+}
+
 void HandleLocalizedValueNotice(CGameMode&, const PacketView& packet)
 {
     if (!packet.data || packet.packetLength != 8) return;
@@ -11110,7 +11168,8 @@ void RegisterDefaultGameModePacketHandlers(CGameModePacketRouter& router)
     router.Register(0x02B5, HandleQuestProgress);
     router.Register(0x02B7, HandleQuestStatus);
     router.Register(0x02B9, HandleShortcutKeyList);
-    router.Register(0x02D3, HandleIgnorePacket);
+    router.Register(0x02BB, HandleDamagedEquipment);
+    router.Register(0x02D3, HandleBindOnEquip);
     router.Register(0x02D5, HandleIgnorePacket);
     router.Register(0x02DA, HandleEquipmentVisibility);
     RegisterHandlerIfValid(router, receiveProfile.actorActionNotifyExtended, HandleActorActionNotify);

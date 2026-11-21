@@ -437,6 +437,7 @@ void FillPacketSizeTable(PacketSizeTable& packetSizeTable)
     SetPacketSize(0x02DA, 3);
     SetPacketSize(0x02B9, 191);
     SetPacketSize(0x02BA, 11);
+    SetPacketSize(0x02BB, 8);                // damaged equipment: location + account ID
     SetPacketSize(0x06B3, 14);
     SetPacketSize(0x06B4, 14);
     SetPacketSize(0x0477, 8);

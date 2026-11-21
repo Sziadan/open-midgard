@@ -1,6 +1,6 @@
 # Packet continuation handoff
 
-PK33.02 verifies the existing rental notices and expiry implementation through the selected stream replay and rendered detail test. Continue PK33.03 by implementing bind-on-equip and damage notices. The selected current break path uses authoritative equip and snapshot updates. [Rental verification](evidence/PK33.02-rental-verification.md) [Item lifecycle contract](evidence/PK33.01-item-lifecycle-contract.md)
+PK33.03 frames and routes bind-on-equip and damage notices with local inventory and party ownership. Continue PK33.04 by reviewing notification presentation with the rental and authoritative equipment update lifecycles. The current selected server break path updates equipment without calling the damage notice emitter. [Notice evidence](evidence/PK33.03-equipment-notices.md) [Rental verification](evidence/PK33.02-rental-verification.md)
 
 PK32.05 verifies the complete selected legacy mail inventory through production replay, rendered inbox input and local composer input. Live character-service delivery and independent review remain open. [Aggregate mail verification](evidence/PK32.05-mail-verification.md)
 

@@ -4335,3 +4335,7 @@ Recorded the rental counter, expiry, bind-on-equip and damaged equipment contrac
 ## 2026-11-21 — PK33.02 selected rental verification
 
 Rechecked the existing PK33.05 handlers against the selected source. The fresh production stream run verifies the rental counters and expiry removal, and the isolated rental detail rendering check passed in 7.10 seconds. Continue PK33.03 bind and damage notices. Commit subject `packet(PK33.02): verify selected rental notices and expiry`.
+
+## 2026-11-21 — PK33.03 bind and damaged equipment notices
+
+Implemented `02D3` and `02BB` through production framing and routing. Replayed current and missing inventory rows, local and party damage notices, legacy slot precedence and unchanged equipment state. All 11 focused checks passed with deployment disabled. Continue PK33.04 aggregate lifecycle review. Commit subject `packet(PK33.03): deliver bind and damaged equipment notices`.

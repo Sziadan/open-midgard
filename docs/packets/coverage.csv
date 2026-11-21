@@ -584,7 +584,7 @@ AUDIT-0x02B7,0x02B7,map,S2C,PK50,PK01;PK02;PK47;PK48,"Explicit finding, ignored-
 AUDIT-0x02B8,0x02B8,map,S2C,PK15,PK01;PK02;PK47;PK48,Provisional source-symbol family routing; manually confirm canonical identity,UNREVIEWED,
 AUDIT-0x02B9,0x02B9,map,S2C,PK45,PK01;PK02;PK47;PK48,PK45.03-shortcut-key-list.md: selected 191-byte 2008 SAK snapshot with 27 seven-byte hotkey records matches client decoder and full session replacement. UI slot mapping persistence semantics and replay remain open.,UNREVIEWED,
 AUDIT-0x02BA,0x02BA,map,C2S,PK47,PK01;PK02;PK48;PK46,Selected shortcut update captured from native drag with destination-before-clear ordering and offline state preservation,C2S_ONLY,PK46.02-map-shortcut-slot-update-request
-AUDIT-0x02BB,0x02BB,map,S2C,PK33,PK01;PK02;PK47;PK48,"Explicit finding, ignored-registration or family seed owner; source verification still required",UNREVIEWED,
+AUDIT-0x02BB,0x02BB,map,S2C,PK33,PK01;PK02;PK47;PK48,Fixed-length self and party damage notices pass replay. Selected server break state uses separate equipment updates.,UNREVIEWED,PK33.03-EQUIPMENT-NOTICES
 AUDIT-0x02BC,0x02BC,map,S2C,PK47,PK01;PK02;PK48,Historical PC cafe playing time notice has no selected sender,INACTIVE_FOR_SELECTED_SOURCE_CONFIG,PK47.04-LEGACY-PC-CAFE-TIME
 AUDIT-0x02BF,0x02BF,map,S2C,PK47,PK01;PK02;PK48,Historical SRPACKETR2 initialization has no selected sender,INACTIVE_FOR_SELECTED_SOURCE_CONFIG,PK47.04-LEGACY-SRPACKETR2
 AUDIT-0x02C0,0x02C0,map,C2S,PK47,PK01;PK02;PK48,Historical SRPACKETR2 start has no selected parser,INACTIVE_FOR_SELECTED_SOURCE_CONFIG,PK47.04-LEGACY-SRPACKETR2
@@ -605,7 +605,7 @@ AUDIT-0x02CF,0x02CF,map,C2S,PK47,PK01;PK02;PK48;PK46,Registered six-byte instanc
 AUDIT-0x02D0,0x02D0,map,S2C,PK34,PK01;PK02;PK47;PK48;PK45,"Explicit finding, ignored-registration or family seed owner; source verification still required",UNREVIEWED,
 AUDIT-0x02D1,0x02D1,map,S2C,PK34,PK01;PK02;PK47;PK48;PK45,"Explicit finding, ignored-registration or family seed owner; source verification still required",UNREVIEWED,
 AUDIT-0x02D2,0x02D2,map,S2C,PK37,PK01;PK02;PK47;PK48;PK45,Provisional source-symbol family routing; manually confirm canonical identity,UNREVIEWED,
-AUDIT-0x02D3,0x02D3,map,S2C,PK33,PK01;PK02;PK47;PK48;PK45,"Explicit finding, ignored-registration or family seed owner; source verification still required",UNREVIEWED,
+AUDIT-0x02D3,0x02D3,map,S2C,PK33,PK01;PK02;PK47;PK48;PK45,Bind-on-equip resolves the current item and posts its notice in replay. Live verification remains open.,UNREVIEWED,PK33.03-EQUIPMENT-NOTICES
 AUDIT-0x02D4,0x02D4,map,S2C,PK38,PK01;PK02;PK47;PK48;PK45,Provisional source-symbol family routing; manually confirm canonical identity,UNREVIEWED,
 AUDIT-0x02D5,0x02D5,map,S2C,PK10,PK01;PK02;PK47;PK48;PK45,Historical Memorial Dungeon disconnect. Current selected source registers its length with a null parser and has no emitter. Client framing verified in loopback.,INACTIVE_FOR_SELECTED_SOURCE_CONFIG,PK10.03-MEMORIAL-DUNGEON-DISCONNECT
 AUDIT-0x02D6,0x02D6,map,C2S,PK16,PK01;PK02;PK47;PK48;PK46;PK38,Selected equipment lookup with target AID captured from player context and privacy refusal replay verified,C2S_ONLY,PK16.04-verification-boundary

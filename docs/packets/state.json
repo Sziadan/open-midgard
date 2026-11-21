@@ -1242,9 +1242,9 @@
       "commit_subject": "packet(PK33.02): verify selected rental notices and expiry"
     },
     "PK33.03": {
-      "status": "NOT_STARTED",
-      "evidence": [],
-      "commit_subject": null
+      "status": "COMPLETED",
+      "evidence": ["docs/packets/evidence/PK33.03-equipment-notices.md", "docs/packets/evidence/PK33.01-item-lifecycle-contract.md"],
+      "commit_subject": "packet(PK33.03): deliver bind and damaged equipment notices"
     },
     "PK33.04": {
       "status": "NOT_STARTED",

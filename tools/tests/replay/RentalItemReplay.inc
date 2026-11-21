@@ -8,7 +8,9 @@ void RentalItemPacketReplay()
         std::vector<ITEM_INFO> inventory{g_session.GetInventoryItems().begin(),g_session.GetInventoryItems().end()};
         std::vector<UIChatEvent> chat=g_windowMgr.GetChatEvents();
         UINewChatWnd* previousChat=g_windowMgr.m_chatWnd;
+        u32 aid = g_session.m_aid;
         ~Restore(){g_session.ClearInventoryItems();for(const auto& item:inventory)g_session.SetInventoryItem(item);
+            g_session.m_aid = aid;
             if(!previousChat && g_windowMgr.m_chatWnd)g_windowMgr.DeleteWindow(g_windowMgr.m_chatWnd);
             g_windowMgr.ClearChatEvents();for(const auto& e:chat)g_windowMgr.PushChatEvent(e.text.c_str(),e.color,e.channel,e.tick);}
     } restore;
@@ -49,4 +51,53 @@ void RentalItemPacketReplay()
     dispatch({0x99,2,0x23,0,0xb1,4});dispatch({0xaf,0,0x23,0,3,0});
     Require(g_session.GetInventoryItems().empty(),"repeated removal resurrected an expired item");
     std::cout<<"{\"case_id\":\"rental_item_counter_and_delete\",\"contract_id\":\"PK33.05\",\"routes\":[\"0298\",\"0299\",\"00AF\"],\"outcome\":\"PASS\"}"<<std::endl;
+
+    SetCase("equipment_lifecycle_notices", "PK33.03", "selected-20080910-02d3-02bb",
+        "production packet framing, inventory lookup and source chat notices");
+    g_windowMgr.ClearChatEvents();
+    g_session.m_aid = 0x01020304u;
+    ITEM_INFO body = item;
+    body.SetItemId(2301);
+    body.m_itemIndex = 36;
+    body.m_wearLocation = 16;
+    g_session.SetInventoryItem(body);
+    item.m_wearLocation = 2;
+    g_session.SetInventoryItem(item);
+    dispatch({0xd3, 2, 35, 0});
+    Require(g_windowMgr.GetChatEvents().size() == 1
+        && g_windowMgr.GetChatEvents().back().text.find(item.GetItemName()) != std::string::npos
+        && g_windowMgr.GetChatEvents().back().color == 0xffff6eu,
+        "bind notice lost its inventory item name or source color");
+    dispatch({0xd3, 2, 99, 0});
+    dispatch({0xbb, 2, 0, 0, 4, 3, 2, 1});
+    dispatch({0xbb, 2, 0, 4, 4, 3, 2, 1});
+    dispatch({0xbb, 2, 32, 0, 4, 3, 2, 1});
+    Require(g_windowMgr.GetChatEvents().size() == 1, "missing rows or invalid damage slots announced equipment");
+    dispatch({0xbb, 2, 18, 0, 4, 3, 2, 1});
+    Require(g_windowMgr.GetChatEvents().size() == 2
+        && g_windowMgr.GetChatEvents().back().text.find(item.GetItemName()) != std::string::npos
+        && g_windowMgr.GetChatEvents().back().color == 0xff0000u
+        && g_windowMgr.GetChatEvents().back().source.type == ro::chat::NoticeType::DamagedEquipment,
+        "damage did not use the first legacy equip slot and source chat category");
+    Require(g_session.GetInventoryItemByIndex(35)->m_wearLocation == 2
+        && g_session.GetInventoryItemByIndex(35)->m_isDamaged == item.m_isDamaged
+        && g_session.GetInventoryItemByIndex(35)->m_isYours == item.m_isYours,
+        "equipment notice changed authoritative equipment state");
+
+    FRIEND_INFO member{};
+    member.AID = 0x11223344u;
+    member.isValid = 1;
+    member.characterName = "EquipmentReplayPartyPeer";
+    g_session.AddMemberToParty(member);
+    dispatch({0xbb, 2, 2, 0, 0x44, 0x33, 0x22, 0x11});
+    dispatch({0xbb, 2, 16, 0, 0x44, 0x33, 0x22, 0x11});
+    dispatch({0xbb, 2, 1, 0, 0x44, 0x33, 0x22, 0x11});
+    dispatch({0xbb, 2, 2, 0, 0x55, 0x33, 0x22, 0x11});
+    Require(g_windowMgr.GetChatEvents().size() == 4
+        && g_windowMgr.GetChatEvents()[2].text.find(member.characterName) != std::string::npos
+        && g_windowMgr.GetChatEvents()[3].text.find(member.characterName) != std::string::npos
+        && g_windowMgr.GetChatEvents()[2].text != g_windowMgr.GetChatEvents()[3].text,
+        "damage did not distinguish party weapon/body or ignored identities");
+    g_session.DeleteMemberFromParty(member.characterName.c_str());
+    std::cout << "{\"case_id\":\"equipment_lifecycle_notices\",\"contract_id\":\"PK33.03\",\"outcome\":\"PASS\"}" << std::endl;
 }
