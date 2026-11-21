@@ -2042,9 +2042,9 @@
       "commit_subject": null
     },
     "PK48.03": {
-      "status": "NOT_STARTED",
-      "evidence": [],
-      "commit_subject": null
+      "status": "IN_PROGRESS",
+      "evidence": ["docs/packets/evidence/PK48.03-local-regression.md"],
+      "commit_subject": "packet(PK48.03): verify the accumulated MinGW packet changes"
     },
     "PK48.04": {
       "status": "NOT_STARTED",

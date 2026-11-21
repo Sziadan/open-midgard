@@ -79,6 +79,7 @@ struct CGameMode {
     void SendMsg(int msg,msgparam_t,msgparam_t,msgparam_t){
         if(msg==GameMsg_LButtonUp)releasedInput=true;
     }
+    void UseSkillListRow(const PLAYER_SKILL_INFO&, int) {}
     void SynchronizePlayerSkillProceed(CPlayer*,bool retire){retiredProceed=retire;}
 } mode;
 struct {CGameMode* GetCurrentGameMode(){return &mode;}} g_modeMgr;

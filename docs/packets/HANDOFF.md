@@ -28,7 +28,7 @@ PK28.04 and PK29.04 preserve companion attack selections when an armed player sk
 
 PK44 traced the original character rename button to the record's `bIsChangedCharName == 0` gate. The selected 108-byte legacy record omits that field, and the client conversion leaves the gate closed. Keep the registered `028D`–`0290` exchange open for profiles with a verified rename entry point. [Rename contract](contracts/PK44.CHAR-RENAME.md)
 
-The current MinGW build passed all 197 application checks and 484 standalone checks. The standalone replay fixtures now match production pickup state, companion click signatures, pending skill ownership, and map-loading entry. The application build ran with deployment disabled. Live and independent PK48 review gates remain open.
+PK48.03 rebuilt `9d42bbb1` with deployment disabled and passed all 197 application checks. The full standalone rerun passed all 484 checks after the ammo-cursor fixture update. An initial INI-write failure did not recur in ten diagnosis runs or the rerun. Independent review and live acceptance remain open. [MinGW regression evidence](evidence/PK48.03-local-regression.md)
 
 PK47 classified the remaining named later gameplay registrations through `0BF3` and moved `0ACF`/`0AE3` to PK44. The login server registers that stub exchange independently of the map profile. Original client support and deployed login intent remain open. [Later gameplay evidence](evidence/PK47.04-later-gameplay-profiles.md) · [Login exchange evidence](evidence/PK44-otp-boundary.md)
 

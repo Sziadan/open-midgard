@@ -4223,3 +4223,7 @@ From clean `main` at `f78b4936`, restored the reference empty repair notice and 
 ## 2026-11-21 — PK35.02
 
 From clean `main` at `5b744d9a`, preserved the recipe confirmation and staged materials across an empty `018D`. Replay verifies the notice, material revalidation and eventual `018E` submission. The deployment-disabled MinGW build, three CTest checks and plan validator passed. Live production remains open. Commit subject `packet(PK35.02): preserve production confirmation on empty lists`. [Commands and replay evidence](evidence/PK35.01-crafting-wire.md#pk3502-production-selection)
+
+## 2026-11-21 — PK48.03
+
+From clean `main` at `9d42bbb1`, rebuilt the client with deployment disabled and passed 197 application checks. Updated the standalone ammo-cursor fixture for the current shortcut method and passed 484 standalone checks on rerun. One initial INI save failure did not recur in ten diagnostic runs or the full rerun. Independent and live acceptance remain open. Commit subject `packet(PK48.03): verify the accumulated MinGW packet changes`. [Commands and build evidence](evidence/PK48.03-local-regression.md)
