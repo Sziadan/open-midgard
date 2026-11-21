@@ -26,6 +26,7 @@
 #include "core/SourceTextCodec.h"
 #include "ui/UIChatRoomWnd.h"
 #include "ui/UIChatRoomSettingsWnd.h"
+#include "ui/UIChatRoomEntry.h"
 #include "ui/UINpcInputWnd.h"
 #include "ui/UIItemPurchaseWnd.h"
 #include "ui/UICompanionStatusWnd.h"
@@ -8275,6 +8276,7 @@ void DestroyDeferredRuntimeActors(CGameMode& mode);
 
 void ClearRuntimeActors(CGameMode& mode)
 {
+    mode.ClearChatRoomState();
     mode.m_bossMapPosition = {-1, -1};
     mode.m_pvpRankStartTick = 0;
     mode.m_auctionSearch = {};
@@ -12615,6 +12617,22 @@ void UpdateShowImageInfo(CGameMode& mode, const char* imageName, int type)
         && mode.m_showImageInfo.name.find(".BMP") == std::string::npos) {
         mode.m_showImageInfo.name += ".bmp";
     }
+}
+
+void CGameMode::ClearChatRoomState()
+{
+    if (m_world && m_world->m_player && m_world->m_player->m_chatTitle)
+        m_world->m_player->SendMsg(nullptr, 33, 0, 0, 0);
+
+    m_chatRoomListings.clear();
+    m_lastChatroomInfo = {};
+    m_isWaitingEnterRoom = 0;
+    m_reqTickChatRoom = 0;
+    g_windowMgr.DeleteWindow(g_windowMgr.m_chatRoomMenuWnd);
+    g_windowMgr.DeleteWindow(g_windowMgr.m_chatRoomPasswordWnd);
+    g_windowMgr.DeleteWindow(g_windowMgr.m_chatRoomChangeWnd);
+    g_windowMgr.DeleteWindow(g_windowMgr.m_chatRoomMakeWnd);
+    g_windowMgr.DeleteWindow(g_windowMgr.m_chatRoomWnd);
 }
 
 bool CGameMode::RequestEnterChatRoom(u32 roomId,const char* password,u32 now)

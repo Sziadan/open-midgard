@@ -84,7 +84,10 @@ void HandleRoomDestroy(CGameMode& mode,const PacketView& packet)
 {
     if(!packet.data || packet.packetLength!=6)return;const auto roomId=ReadLE32(packet.data+2);
     auto& listing = mode.m_chatRoomListings[roomId];
-    if(auto* actor=ResolveRoomActor(mode,listing.owner))actor->SendMsg(nullptr,33,0,0,0);
+    if (auto* actor = ResolveRoomActor(mode, listing.owner);
+        actor && actor->m_chatTitle && actor->m_chatTitle->m_roomInfo.roomId == roomId) {
+        actor->SendMsg(nullptr, 33, 0, 0, 0);
+    }
     listing.info = {};
     if(g_windowMgr.m_chatRoomWnd && g_windowMgr.m_chatRoomWnd->GetInfo().roomId==roomId){
         g_windowMgr.DeleteWindow(g_windowMgr.m_chatRoomWnd);

@@ -362,6 +362,7 @@ public:
     u32 m_reqEmotionTick;
     bool SendChatRoomSettings(const ro::chat::RoomInfo& info,bool change);
     bool RequestEnterChatRoom(u32 roomId,const char* password,u32 now);
+    void ClearChatRoomState();
     u32 m_reqTickChatRoom;
     u32 m_reqTickMerchantShop;
     int m_isReqEmotion;

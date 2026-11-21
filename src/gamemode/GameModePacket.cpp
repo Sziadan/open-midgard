@@ -4319,6 +4319,7 @@ bool IsSameMapAlreadyLoaded(const CGameMode& mode, const MapChangeInfo& info)
 
 void PrepareSameMapWarpReuse(CGameMode& mode)
 {
+    mode.ClearChatRoomState();
     mode.m_pvpRankStartTick = 0;
     mode.CloseAuctionSearch();
     g_windowMgr.DeleteWindow(g_windowMgr.m_auctionWnd);
@@ -4367,8 +4368,6 @@ void PrepareSameMapWarpReuse(CGameMode& mode)
 
     mode.m_actorPosList.clear();
     mode.m_aidList.clear();
-    mode.m_chatRoomListings.clear();
-    if(g_windowMgr.m_chatRoomWnd)g_windowMgr.DeleteWindow(g_windowMgr.m_chatRoomWnd);
     mode.m_actorNameList.clear();
     mode.m_actorNameReqTimer.clear();
     mode.m_actorNameListByGID.clear();

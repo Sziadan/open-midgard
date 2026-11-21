@@ -1,4 +1,6 @@
 #include "gamemode/View.h"
+#include "ui/UIChatRoomEntry.h"
+#include "ui/UIChatRoomWnd.h"
 #include "ui/UIStorageWnd.h"
 #include "ui/UIRechargeGage.h"
 #include "ui/UIPetInfoWnd.h"
@@ -616,6 +618,17 @@ void MapDisconnectTerminalOrderReplay()
             peer.Send(frame);
             WaitKernelPending(PacketStreamReplayAccess::Native(connection), static_cast<int>(frame.size()));
         };
+        if (exiting) {
+            // Create a room through its real acknowledgement before the forced disconnect.
+            mode.m_lastChatroomInfo.title = "Room before disconnect";
+            mode.m_lastChatroomInfo.maxNumPeople = 5;
+            send({0xd6, 0x00, 0x00});
+            Require(mode.ProcessNetworkUpdate(connection, router, 8, GetTickCount(), &loop)
+                && loop.packetsDispatched == 1 && g_windowMgr.m_chatRoomWnd,
+                "could not open the acknowledged room before disconnect");
+            mode.m_chatRoomListings[0x11223344].info = mode.m_lastChatroomInfo;
+            g_windowMgr.MakeWindow(UIWindowMgr::WID_CHATROOMCHANGE);
+        }
         if (acceptedReturn) {
             // The selected server has no 02D5 emitter. Exercise only the client's inert framing boundary.
             send({0xd5, 0x02});
@@ -641,6 +654,12 @@ void MapDisconnectTerminalOrderReplay()
         const auto handoff = g_modeMgr.GetOperationGeneration();
         Require(!mode.ProcessNetworkUpdate(connection, router, 8, GetTickCount() + 15000)
             && g_modeMgr.GetOperationGeneration() == handoff, "old game mode scheduled a second handoff");
+        if (exiting) {
+            mode.OnExit();
+            Require(!g_windowMgr.m_chatRoomWnd && !g_windowMgr.m_chatRoomChangeWnd
+                && mode.m_chatRoomListings.empty() && mode.m_lastChatroomInfo.title.empty(),
+                "disconnect teardown retained the old room or room settings");
+        }
     }
 
     saved.Restore();
@@ -758,6 +777,14 @@ void MapTransitionLifetimeReplay()
         mode.m_world = &world;
         mode.m_view = &view;
         mode.m_mapLoadingStage = CGameMode::MapLoading_None;
+        constexpr u32 previousRoomId = 0x11223344u;
+        mode.m_chatRoomListings[previousRoomId].info.roomId = previousRoomId;
+        mode.m_lastChatroomInfo.title = "Room before warp";
+        auto* roomPassword = static_cast<UIChatRoomPasswordWnd*>(
+            g_windowMgr.MakeWindow(UIWindowMgr::WID_CHATROOMPASSWORD));
+        roomPassword->SetRoomId(previousRoomId);
+        mode.m_isWaitingEnterRoom = 1;
+        mode.m_reqTickChatRoom = GetTickCount();
         player.m_pk_rank = 1;
         player.m_pk_total = 12;
         mode.m_pvpRankStartTick = 100;
@@ -891,6 +918,9 @@ void MapTransitionLifetimeReplay()
         const GameModePacketLoopResult loop = ProcessGameModePacketLoop(mode, mapInput, router, 8);
         Require(loop.packetsDispatched == 5 && !loop.modeOperationRequested,
             "same-map warp did not stay on the loaded map");
+        Require(!g_windowMgr.m_chatRoomPasswordWnd && mode.m_chatRoomListings.empty()
+            && mode.m_lastChatroomInfo.title.empty() && !mode.m_isWaitingEnterRoom && !mode.m_reqTickChatRoom,
+            "same-map warp retained the old room password, listing, or pending join");
         Require(ro::commerce::state.mailPending && !ro::commerce::state.mail.visible,
             "same-map warp discarded ownership of the unkeyed mail reply");
         Require(ro::commerce::state.inbox.claim && ro::commerce::state.inbox.claim->id == 7,

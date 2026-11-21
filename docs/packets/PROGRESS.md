@@ -4299,3 +4299,7 @@ Documented the selected `00D5`–`00E3` field layouts, server permissions and th
 ## 2026-11-21 — PK31.02 confirmed room join and refused retry
 
 Completed the room request and membership implementation checkpoint using the selected room contract and the earlier entry, settings and owner-action replays. A late refusal no longer adds a notice after a successful join. The focused suite passed 9/9 with deployment disabled. Continue PK31.03 for room bubbles, capacity and disconnect cleanup. Commit subject `packet(PK31.02): preserve confirmed room joins when retries fail`.
+
+## 2026-11-21 — PK31.03 room title withdrawal and teardown
+
+A withdrawal removes only the actor title for its room ID. Same-map warp and world-mode exit discard room windows, listings and pending actions. The isolated room replay and nine focused checks passed with deployment disabled, including production map-transition and disconnect-order replay and Qt chat state. Continue PK31.04 source and lifecycle review. Commit subject `packet(PK31.03): clear room state on map teardown`.

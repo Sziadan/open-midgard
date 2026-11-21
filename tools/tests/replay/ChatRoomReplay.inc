@@ -498,6 +498,15 @@ void ChatRoomReplay()
         && mode.m_lastChatroomInfo.title == lastMatchedInfo.title,
         "D8 erased retained room-owner or last-room metadata");
 
+    dispatch(RoomListingFrame(0x00d7, ownerAid, mismatchRoomId, 5, 2, 1, "Replacement room"),
+        "replacement D7 for the same owner");
+    dispatch(RoomDestroyFrame(ownerRoomId), "repeated D8 for the previous room");
+    Require(owner.m_chatTitle && owner.m_chatTitle->m_roomInfo.roomId == mismatchRoomId
+        && owner.m_chatTitle->m_roomInfo.numPeople == 2 && owner.m_chatTitle->m_roomInfo.maxNumPeople == 5,
+        "D8 for an old room removed or changed the replacement title");
+    dispatch(RoomDestroyFrame(mismatchRoomId), "D8 for the replacement room");
+    Require(!owner.m_chatTitle, "D8 did not remove the replacement room's matching title");
+
     constexpr u32 offMapRoomId = 0x31234567u;
     mode.m_runtimeActors.erase(ownerAid);
     world.UnregisterActor(&owner);

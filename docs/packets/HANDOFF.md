@@ -1,6 +1,6 @@
 # Packet continuation handoff
 
-PK31.02 preserves a confirmed room join when the server refuses a retry. Replay covers two requests followed by a join confirmation and a late refusal, plus the normal refusal notices while unjoined. Continue with PK31.03 room bubble click, removal, capacity and disconnect cleanup. Live join, speech and leave remain open. [Retry and refusal evidence](evidence/PK09.21-entry.md#refused-retry-after-successful-join)
+PK31.03 clears room state when a same-map warp or world-mode exit invalidates it. An old withdrawal preserves a replacement room title. Continue with PK31.04 source and branch review across all room packets. Include the rendered title/password, settings, action menu and confirmed-room checks under the chat-state replay. Live join, speech and leave remain open. [Room teardown evidence](evidence/PK09.21-entry.md#room-withdrawal-and-map-teardown)
 
 PK09.21 keeps room member and settings updates bound to confirmed membership. The first status after creation can supply the room ID. Replay covers stale updates after exit and verifies world speech stays in the main history. [Room update evidence](evidence/PK09.21-room.md#room-updates-and-membership-ownership)
 
