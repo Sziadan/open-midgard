@@ -4507,3 +4507,7 @@ Verified all four selected instance receives locally. Qt covers the waiting, rea
 ## 2026-11-21 — PK43.04 party-booking transcript
 
 Verified the selected registration result in production replay and the Qt transcript. Success and duplicate registration are visible, and unsolicited replies remain quiet. Confirmed the selected delete sends no reply. Four focused checks passed. Continue at PK44.04. [Booking verification](evidence/PK43.04-booking-self-review.md#selected-registry-and-result-ownership)
+
+## 2026-11-21 — PK44.04 character-server choice
+
+Verified the selected login acceptance. Multiple endpoints open the server picker, and the selected endpoint receives the character entry request. Three focused tests passed. Visible login refusal and the character-list handoff remain under review. [Login acceptance evidence](evidence/PK44.04-login-accept-reply.md#character-server-choice)

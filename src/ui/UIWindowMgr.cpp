@@ -3495,6 +3495,7 @@ void UIWindowMgr::OnChar(char c)
 bool UIWindowMgr::HasFrontMenuUiVisible() const
 {
     return (m_loginWnd && m_loginWnd->m_show != 0)
+        || (m_selectServerWnd && m_selectServerWnd->m_show != 0)
         || (m_selectCharWnd && m_selectCharWnd->m_show != 0)
         || (m_makeCharWnd && m_makeCharWnd->m_show != 0);
 }
@@ -3798,7 +3799,8 @@ void UIWindowMgr::OnKeyDown(int virtualKey)
     }
 
     if (m_selectServerWnd && m_selectServerWnd->m_show != 0
-        && (virtualKey == VK_UP || virtualKey == VK_DOWN)) {
+        && (virtualKey == VK_UP || virtualKey == VK_DOWN
+            || (virtualKey == VK_RETURN && m_selectServerWnd->IsCharacterServerPicker()))) {
         m_selectServerWnd->OnKeyDown(virtualKey);
         return;
     }

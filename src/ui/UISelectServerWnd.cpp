@@ -19,9 +19,11 @@
 #endif
 
 #include <algorithm>
+#include <utility>
 
 namespace {
 
+constexpr int kCharacterServersPerPage = 8;
 constexpr int kWindowWidth = 280;
 constexpr int kTitleHeight = 20;
 constexpr int kRowHeight = 24;
@@ -101,6 +103,73 @@ UISelectServerWnd::UISelectServerWnd()
 
 UISelectServerWnd::~UISelectServerWnd() = default;
 
+void UISelectServerWnd::SetCharacterServers(const SERVER_ADDR* servers, int count)
+{
+    m_characterServers.clear();
+    for (int i = 0; i < count; ++i) {
+        const auto& server = servers[i];
+        const auto* name = reinterpret_cast<const char*>(server.name);
+        std::string title(name, std::find(name, name + sizeof(server.name), '\0'));
+        if (title.empty()) title = "Character server " + std::to_string(i + 1);
+        if (server.property == 1) title += " (New)";
+        switch (server.state) {
+        case 2: title += " (Adult)"; break;
+        case 3: title += " (Paid)"; break;
+        case 4: title += " (Free)"; break;
+        }
+        m_characterServers.push_back({std::move(title),
+            server.state == 1 ? "Maintenance" : std::to_string(server.usercount)});
+    }
+    m_firstServer = 0;
+    m_selectedRow = 0;
+    m_hoverIndex = -1;
+    SyncGeometry();
+}
+
+int UISelectServerWnd::CharacterRows() const
+{
+    return (std::min)(kCharacterServersPerPage, static_cast<int>(m_characterServers.size()) - m_firstServer);
+}
+
+int UISelectServerWnd::GetEntryCount() const
+{
+    if (!IsCharacterServerPicker()) return GetClientInfoConnectionCount();
+    const int end = m_firstServer + CharacterRows();
+    return CharacterRows() + int(m_firstServer > 0) + int(end < static_cast<int>(m_characterServers.size()));
+}
+
+int UISelectServerWnd::GetSelectedIndex() const
+{
+    return IsCharacterServerPicker() ? m_selectedRow : GetSelectedClientInfoIndex();
+}
+
+UISelectServerWnd::Entry UISelectServerWnd::GetEntry(int row) const
+{
+    if (!IsCharacterServerPicker()) {
+        const auto& info = GetClientInfoConnections()[row];
+        return {info.display.empty() ? info.address : info.display, info.desc.empty() ? info.port : info.desc};
+    }
+    if (row < CharacterRows()) return m_characterServers[m_firstServer + row];
+    if (m_firstServer > 0 && row == CharacterRows()) return {"Previous servers", {}};
+    return {"More servers", {}};
+}
+
+void UISelectServerWnd::ChooseEntry(int row)
+{
+    if (!IsCharacterServerPicker()) {
+        g_modeMgr.SendMsg(CLoginMode::LoginMsg_SelectClientInfo, row, 0, 0);
+    } else if (row < CharacterRows()) {
+        g_modeMgr.SendMsg(CLoginMode::LoginMsg_SelectCharacterServer, m_firstServer + row, 0, 0);
+    } else {
+        const bool previous = m_firstServer > 0 && row == CharacterRows();
+        m_firstServer += previous ? -kCharacterServersPerPage : kCharacterServersPerPage;
+        m_selectedRow = 0;
+        m_hoverIndex = -1;
+        SyncGeometry();
+        Invalidate();
+    }
+}
+
 void UISelectServerWnd::SetShow(int show)
 {
     UIWindow::SetShow(show);
@@ -127,7 +196,7 @@ void UISelectServerWnd::EnsureCreated()
 
 int UISelectServerWnd::ComputeWindowHeight() const
 {
-    const int rows = (std::max)(0, GetClientInfoConnectionCount());
+    const int rows = (std::max)(0, GetEntryCount());
     return kWindowPadding * 2 + kTitleHeight + rows * kRowHeight + kBottomListPadding;
 }
 
@@ -186,7 +255,7 @@ int UISelectServerWnd::HitTestEntry(int x, int y) const
 
 bool UISelectServerWnd::HandleQtMouseDown(int x, int y)
 {
-    if (!g_hMainWnd || m_show == 0 || GetClientInfoConnectionCount() <= 1) {
+    if (!g_hMainWnd || m_show == 0 || GetEntryCount() <= 1) {
         return false;
     }
 
@@ -200,7 +269,7 @@ bool UISelectServerWnd::HandleQtMouseDown(int x, int y)
     const int index = HitTestEntry(x, y);
     if (index >= 0) {
         PlayUiButtonSound();
-        g_modeMgr.SendMsg(CLoginMode::LoginMsg_SelectClientInfo, index, 0, 0);
+        ChooseEntry(index);
     }
     return true;
 }
@@ -209,12 +278,11 @@ void UISelectServerWnd::RebuildEntryRects()
 {
     m_entryRects.clear();
 
-    const std::vector<ClientInfoConnection>& connections = GetClientInfoConnections();
     const int listLeft = m_x + kWindowPadding;
     const int listTop = m_y + kWindowPadding + kTitleHeight;
     const int listWidth = m_w - kWindowPadding * 2;
 
-    for (size_t index = 0; index < connections.size(); ++index) {
+    for (int index = 0; index < GetEntryCount(); ++index) {
         RECT rowRect = {
             listLeft,
             listTop + static_cast<int>(index) * kRowHeight,
@@ -227,7 +295,7 @@ void UISelectServerWnd::RebuildEntryRects()
 
 void UISelectServerWnd::OnDraw()
 {
-    if (!g_hMainWnd || m_show == 0 || GetClientInfoConnectionCount() <= 1) {
+    if (!g_hMainWnd || m_show == 0 || GetEntryCount() <= 1) {
         return;
     }
 
@@ -258,20 +326,19 @@ void UISelectServerWnd::OnDraw()
     DrawDC drawDc(hdc);
     drawDc.SetFont(FONT_DEFAULT, 14, 1);
     SetBkMode(hdc, TRANSPARENT);
-    const char* title = "Select Server";
+    const char* title = IsCharacterServerPicker() ? "Select Character Server" : "Select Server";
 #if RO_ENABLE_QT6_UI
     DrawSelectServerText(hdc, m_x + kWindowPadding, m_y + kWindowPadding - 1, title, RGB(48, 48, 48));
 #else
     drawDc.SetTextColor(RGB(48, 48, 48));
-    drawDc.TextOutA(m_x + kWindowPadding, m_y + kWindowPadding - 1, title, 13);
+    drawDc.TextOutA(m_x + kWindowPadding, m_y + kWindowPadding - 1, title, static_cast<int>(std::char_traits<char>::length(title)));
 #endif
 
-    const std::vector<ClientInfoConnection>& connections = GetClientInfoConnections();
-    const int selectedIndex = GetSelectedClientInfoIndex();
+    const int selectedIndex = GetSelectedIndex();
     const int listLeft = m_x + kWindowPadding;
     const int listTop = m_y + kWindowPadding + kTitleHeight;
 
-    for (size_t index = 0; index < connections.size(); ++index) {
+    for (int index = 0; index < GetEntryCount(); ++index) {
         const RECT& rowRect = m_entryRects[index];
 
         COLORREF fill = RGB(250, 248, 242);
@@ -286,9 +353,7 @@ void UISelectServerWnd::OnDraw()
         DeleteObject(fillBrush);
         FrameRect(hdc, &rowRect, reinterpret_cast<HBRUSH>(GetStockObject(GRAY_BRUSH)));
 
-        const ClientInfoConnection& info = connections[index];
-        const std::string label = !info.display.empty() ? info.display : info.address;
-        const std::string detail = !info.desc.empty() ? info.desc : info.port;
+        const auto [label, detail] = GetEntry(index);
 #if RO_ENABLE_QT6_UI
         DrawSelectServerText(hdc, rowRect.left + 6, rowRect.top + 4, label, RGB(24, 24, 24));
 #else
@@ -316,7 +381,7 @@ void UISelectServerWnd::OnLBtnDown(int x, int y)
     const int index = HitTestEntry(x, y);
     if (index >= 0) {
         PlayUiButtonSound();
-        g_modeMgr.SendMsg(CLoginMode::LoginMsg_SelectClientInfo, index, 0, 0);
+        ChooseEntry(index);
         return;
     }
 
@@ -337,18 +402,25 @@ void UISelectServerWnd::OnMouseMove(int x, int y)
 
 void UISelectServerWnd::OnKeyDown(int virtualKey)
 {
-    const int count = GetClientInfoConnectionCount();
+    const int count = GetEntryCount();
     if (count <= 1) {
         return;
     }
 
     if (virtualKey == VK_UP || virtualKey == VK_DOWN) {
-        int index = GetSelectedClientInfoIndex();
+        int index = GetSelectedIndex();
         if (virtualKey == VK_UP) {
             index = (index <= 0) ? (count - 1) : (index - 1);
         } else {
             index = (index + 1) % count;
         }
-        g_modeMgr.SendMsg(CLoginMode::LoginMsg_SelectClientInfo, index, 0, 0);
+        if (IsCharacterServerPicker()) {
+            m_selectedRow = index;
+            Invalidate();
+        } else {
+            ChooseEntry(index);
+        }
+    } else if (virtualKey == VK_RETURN && IsCharacterServerPicker()) {
+        ChooseEntry(m_selectedRow);
     }
 }

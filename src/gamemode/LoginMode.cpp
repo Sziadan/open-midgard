@@ -907,6 +907,8 @@ std::uint64_t ComputeLoginUiStateToken(int clientWidth, int clientHeight)
     HashTokenValue(&hash, static_cast<std::uint64_t>(GetSelectedClientInfoIndex()));
     if (g_windowMgr.m_selectServerWnd && g_windowMgr.m_selectServerWnd->m_show != 0) {
         HashTokenValue(&hash, static_cast<std::uint64_t>(g_windowMgr.m_selectServerWnd->GetHoverIndex()));
+        HashTokenValue(&hash, static_cast<std::uint64_t>(g_windowMgr.m_selectServerWnd->GetSelectedIndex()));
+        HashTokenValue(&hash, static_cast<std::uint64_t>(g_windowMgr.m_selectServerWnd->GetFirstServerIndex()));
     }
     if (g_windowMgr.m_loginWnd && g_windowMgr.m_loginWnd->m_show != 0) {
         HashTokenString(&hash, g_windowMgr.m_loginWnd->GetLoginText());
@@ -1557,6 +1559,15 @@ msgresult_t CLoginMode::SendMsg(int msg, msgparam_t wparam, msgparam_t lparam, m
         }
         return 0;
 
+    case LoginMsg_SelectCharacterServer:
+        if (m_subMode == LoginSubMode_ServerSelect && m_nextSubMode == -1
+            && wparam >= 0 && wparam < m_numServer) {
+            m_serverSelected = static_cast<int>(wparam);
+            m_nextSubMode = LoginSubMode_ConnectChar;
+            return 1;
+        }
+        return 0;
+
     case LoginMsg_SetPassword:
         CopyCString(m_userPassword, sizeof(m_userPassword), reinterpret_cast<const char*>(wparam));
         return 1;
@@ -2178,7 +2189,12 @@ void CLoginMode::OnChangeState(int newState) {
         break;
     }
 
-    case LoginSubMode_ServerSelect:
+    case LoginSubMode_ServerSelect: {
+        auto* serverWnd = static_cast<UISelectServerWnd*>(g_windowMgr.MakeWindow(UIWindowMgr::WID_SELECTSERVERWND));
+        serverWnd->SetCharacterServers(m_serverInfo, m_numServer);
+        SetLoginStatus("Login: select a character server.");
+        break;
+    }
     case LoginSubMode_Notice:
     case LoginSubMode_Licence:
     case LoginSubMode_AccountList:
@@ -2738,9 +2754,15 @@ void CLoginMode::OnAcceptLogin(const std::vector<u8>& raw)
         return;
     }
 
-    // Auto-select first char server.
-    m_serverSelected = 0;
-    m_nextSubMode = LoginSubMode_ConnectChar;
+    if (m_numServer > 1) {
+        CRagConnection::instance()->Disconnect();
+        m_isConnected = 0;
+        m_serverSelected = -1;
+        m_nextSubMode = LoginSubMode_ServerSelect;
+    } else {
+        m_serverSelected = 0;
+        m_nextSubMode = LoginSubMode_ConnectChar;
+    }
 }
 
 // ---------------------------------------------------------------------------

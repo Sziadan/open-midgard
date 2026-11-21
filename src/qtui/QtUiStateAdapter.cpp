@@ -842,7 +842,7 @@ void PopulateServerSelectState(QtUiState* state)
     }
 
     const UISelectServerWnd* const serverWnd = g_windowMgr.m_selectServerWnd;
-    const bool visible = serverWnd && serverWnd->m_show != 0 && GetClientInfoConnectionCount() > 1;
+    const bool visible = serverWnd && serverWnd->m_show != 0 && serverWnd->GetEntryCount() > 1;
     state->setServerSelectVisible(visible);
     if (!visible) {
         state->setServerPanelGeometry(0, 0, 0, 0);
@@ -860,22 +860,22 @@ void PopulateServerSelectState(QtUiState* state)
     g_windowMgr.m_selectServerWnd->SetShow(1);
 
     state->setServerPanelGeometry(serverWnd->m_x, serverWnd->m_y, serverWnd->m_w, serverWnd->m_h);
-    state->setServerSelectedIndex(GetSelectedClientInfoIndex());
+    state->setServerSelectedIndex(serverWnd->GetSelectedIndex());
     state->setServerHoverIndex(serverWnd->GetHoverIndex());
     QVariantMap serverPanelData;
-    serverPanelData.insert(QStringLiteral("title"), QStringLiteral("Select Server"));
+    const bool characterServers = serverWnd->IsCharacterServerPicker();
+    serverPanelData.insert(QStringLiteral("title"), characterServers
+        ? QStringLiteral("Select Character Server") : QStringLiteral("Select Server"));
+    serverPanelData.insert(QStringLiteral("characterServers"), characterServers);
     state->setServerPanelData(serverPanelData);
 
     QVariantList entries;
     QStringList labels;
     QStringList details;
-    const std::vector<ClientInfoConnection>& connections = GetClientInfoConnections();
-    entries.reserve(static_cast<qsizetype>(connections.size()));
-    labels.reserve(static_cast<qsizetype>(connections.size()));
-    details.reserve(static_cast<qsizetype>(connections.size()));
-    for (const ClientInfoConnection& info : connections) {
-        const QString label = ToQString((!info.display.empty() ? info.display : info.address).c_str());
-        const QString detail = ToQString((!info.desc.empty() ? info.desc : info.port).c_str());
+    for (int row = 0; row < serverWnd->GetEntryCount(); ++row) {
+        const auto info = serverWnd->GetEntry(row);
+        const QString label = ToQString(info.label.c_str());
+        const QString detail = ToQString(info.detail.c_str());
         QVariantMap entry;
         entry.insert(QStringLiteral("label"), label);
         entry.insert(QStringLiteral("detail"), detail);

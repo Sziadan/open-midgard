@@ -14,6 +14,7 @@
 #include "gamemode/GameMode.h"
 #include "gamemode/GameModePacket.h"
 #include "gamemode/LoginMode.h"
+#include "ui/UISelectServerWnd.h"
 #include "gamemode/Mode.h"
 #include "item/Item.h"
 #include "pathfinder/PathFinder.h"
@@ -260,7 +261,7 @@ struct LoginModeReplayAccess : CLoginMode {
         return mode.m_selectedCharIndex == 0;
     }
     static bool AcceptLoginFieldsMatch(const LoginModeReplayAccess& mode) {
-        if (mode.m_numServer != 2 || mode.m_serverSelected != 0
+        if (mode.m_numServer != 2 || mode.m_serverSelected != -1
             || mode.m_serverInfo[0].ip != 0x0a01a8c0u
             || static_cast<u16>(mode.m_serverInfo[0].port) != 6121u
             || std::string(reinterpret_cast<const char*>(mode.m_serverInfo[0].name)) != "char-main"
@@ -1312,8 +1313,8 @@ void LoginAcceptReplyReplay()
         "0x0069 fixed-prefix fields or regional-sex normalization differ from the selected wire fixture");
     Require(LoginModeReplayAccess::AcceptLoginFieldsMatch(mode),
         "0x0069 server record fields were not preserved from the source-derived byte fixture");
-    Require(mode.NextSubMode() == CLoginMode::LoginSubMode_ConnectChar,
-        "0x0069 with multiple char servers did not transition to ConnectChar");
+    Require(mode.NextSubMode() == CLoginMode::LoginSubMode_ServerSelect && !connection->IsOpen(),
+        "0x0069 with multiple character servers skipped the picker or retained the account connection");
     Require(g_windowMgr.GetLoginStatus() == "Login: account accepted by server.",
         "0x0069 acceptance status was not written");
     Require(LoginModeReplayAccess::HandshakeCleared(mode), "0x0069 acceptance did not clear login handshake state");
@@ -1332,14 +1333,18 @@ void LoginAcceptReplyReplay()
     Require(listen(charListener.value, 1) == 0,
         "0x0069 transition mock char-server listen failed");
     std::vector<u8> transitionPacket = packet;
-    const size_t firstServerOffset = kAcceptLoginPrefixLength;
-    transitionPacket[firstServerOffset] = 127;
-    transitionPacket[firstServerOffset + 1] = 0;
-    transitionPacket[firstServerOffset + 2] = 0;
-    transitionPacket[firstServerOffset + 3] = 1;
+    transitionPacket.resize(kAcceptLoginPrefixLength + 9 * kServerRecordLength);
+    transitionPacket[2] = static_cast<u8>(transitionPacket.size());
+    transitionPacket[3] = static_cast<u8>(transitionPacket.size() >> 8);
+    const size_t chosenServerOffset = kAcceptLoginPrefixLength + 8 * kServerRecordLength;
+    std::copy(backupServerRecord.begin(), backupServerRecord.end(), transitionPacket.begin() + chosenServerOffset);
+    transitionPacket[chosenServerOffset] = 127;
+    transitionPacket[chosenServerOffset + 1] = 0;
+    transitionPacket[chosenServerOffset + 2] = 0;
+    transitionPacket[chosenServerOffset + 3] = 1;
     const u16 charPort = ntohs(charAddress.sin_port);
-    transitionPacket[firstServerOffset + 4] = static_cast<u8>(charPort & 0xff);
-    transitionPacket[firstServerOffset + 5] = static_cast<u8>(charPort >> 8);
+    transitionPacket[chosenServerOffset + 4] = static_cast<u8>(charPort & 0xff);
+    transitionPacket[chosenServerOffset + 5] = static_cast<u8>(charPort >> 8);
     connection->Disconnect();
     LoopbackPeer transitionPeer(*connection);
     LoginModeReplayAccess transitionMode;
@@ -1355,9 +1360,26 @@ void LoginAcceptReplyReplay()
         }
     }
     Require(g_windowMgr.GetLoginStatus() == "Login: account accepted by server."
-            && transitionMode.NextSubMode() == CLoginMode::LoginSubMode_ConnectChar,
-        "production 0x0069 acceptance did not schedule the character-server transition");
-    transitionMode.OnChangeState(CLoginMode::LoginSubMode_ConnectChar);
+            && transitionMode.NextSubMode() == CLoginMode::LoginSubMode_ServerSelect,
+        "production 0x0069 acceptance did not schedule the character-server picker");
+    auto* oldMode = SkillPacketReplayAccess::Current();
+    const auto oldType = SkillPacketReplayAccess::CurrentType();
+    SkillPacketReplayAccess::Restore(&transitionMode, 0);
+    transitionMode.EnterPendingSubModeForReplay();
+    auto* picker = g_windowMgr.m_selectServerWnd;
+    Require(picker && picker->m_show && picker->IsCharacterServerPicker()
+        && picker->GetEntry(0).label == "char-main" && picker->GetEntry(8).label == "More servers",
+        "the character-server picker did not show the accepted endpoints");
+    picker->OnKeyDown(VK_UP);
+    picker->OnKeyDown(VK_RETURN);
+    Require(picker->GetEntry(0).label == "char-backup (New)" && picker->GetEntry(0).detail == "9"
+        && picker->GetEntry(1).label == "Previous servers",
+        "the character-server picker did not reveal the next page");
+    picker->OnLBtnDown(picker->m_x + 20, picker->m_y + 36);
+    Require(transitionMode.NextSubMode() == CLoginMode::LoginSubMode_ConnectChar,
+        "the character-server picker did not confirm the selected endpoint");
+    transitionMode.EnterPendingSubModeForReplay();
+    SkillPacketReplayAccess::Restore(oldMode, oldType);
     Require(connection->IsOpen() && LoginModeReplayAccess::IsConnected(transitionMode),
         "accepted 0x0069 character-server endpoint did not establish the production connection");
     Require(SelectSocket(charListener.value, true, false,

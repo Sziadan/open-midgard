@@ -5,9 +5,11 @@
 #include "qtui/QtUiStateAdapter.h"
 #include "qtui/QtUiState.h"
 #include "render/DC.h"
+#include "render3d/RenderBackend.h"
 #include "session/Session.h"
 #include "ui/UIMinimapWnd.h"
 #include "ui/UIInstanceWnd.h"
+#include "ui/UISelectServerWnd.h"
 #include "ui/UIWindowMgr.h"
 #include "world/World.h"
 #include <QGuiApplication>
@@ -442,6 +444,31 @@ int main(int argc, char** argv) {
             painter.end();
             SaveImage(contact,output+QString("/contact-%1.png").arg(first/6));
         }
+        auto* picker = static_cast<UISelectServerWnd*>(g_windowMgr.MakeWindow(UIWindowMgr::WID_SELECTSERVERWND));
+        SERVER_ADDR acceptedServers[2]{};
+        std::memcpy(acceptedServers[0].name, "Main realm", 10);
+        std::memcpy(acceptedServers[1].name, "Second realm", 12);
+        acceptedServers[0].usercount = 70;
+        acceptedServers[1].usercount = 35;
+        acceptedServers[1].state = 4;
+        acceptedServers[1].property = 1;
+        picker->SetCharacterServers(acceptedServers, 2);
+        view.resize(340,200);
+        Require(adapter.syncMenu(RenderBackendType::LegacyDirect3D7, RenderBackendType::LegacyDirect3D7),
+            "Qt character server picker did not sync");
+        const auto serverImage = QtImage(app, view);
+        const auto visibleText = [&](const auto& self, QQuickItem* item, const QString& expected) -> bool {
+            if (item->isVisible() && item->property("text").toString() == expected) return true;
+            for (auto* child : item->childItems()) if (self(self, child, expected)) return true;
+            return false;
+        };
+        for (const auto& text : {"Select Character Server", "Main realm", "Second realm (New) (Free)", "70", "35"}) {
+            Require(visibleText(visibleText, view.rootObject(), QString::fromLatin1(text)),
+                "native picker data did not reach the actual Qt character server panel");
+        }
+        SaveImage(serverImage, output + "/accepted-character-servers.qt.png");
+        g_windowMgr.DeleteWindow(picker);
+        cases.push_back(QJsonObject{{"case","accepted character server picker labels and population"},{"outcome","PASS"}});
         Require(qmlErrors==0,"production QML emitted errors/warnings during minimap render");
         QFile result(output+"/render-results.json");
         Require(result.open(QIODevice::WriteOnly),"render result JSON open failed");

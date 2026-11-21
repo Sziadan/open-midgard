@@ -54,7 +54,8 @@ public:
         LoginMsg_RequestDeleteCharacter = 10036,
         LoginMsg_CreateCharacter = 10037,
         LoginMsg_ReturnToCharSelect = 10038,
-        LoginMsg_SelectClientInfo = 10039
+        LoginMsg_SelectClientInfo = 10039,
+        LoginMsg_SelectCharacterServer = 10040
     };
 
     enum LoginSubMode {

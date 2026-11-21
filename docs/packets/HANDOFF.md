@@ -1,6 +1,8 @@
 # Packet continuation handoff
 
-PK43.04 verifies the selected `0803` result locally. Live acceptance and independent review remain open. Continue at PK44.04 with `0069` and `006A`. Reconcile the selected login and character replies against the focused replay checkpoints and verify the actual sign-in and character selection handoff. [Booking evidence](evidence/PK43.04-booking-self-review.md#selected-registry-and-result-ownership) [Login and character review](evidence/PK44.04-focused-replay-rerun.md)
+PK44.04 verifies selected `0069` locally. The login acceptance picker exposes multiple character-server endpoints and the loopback replay verifies the chosen connection. Continue with the selected `006A` refusal dialog and the `006B` character-list handoff. [Acceptance evidence](evidence/PK44.04-login-accept-reply.md#character-server-choice) [Refusal evidence](evidence/PK44.04-login-refusal-mapping.md)
+
+PK43.04 verifies the selected `0803` result locally. Live acceptance and independent review remain open. [Booking evidence](evidence/PK43.04-booking-self-review.md#selected-registry-and-result-ownership)
 
 PK42.04 verifies all four selected instance replies locally. Live acceptance remains open. Preserve the `02CF` target guard because the server selects the instance independently of the displayed snapshot. [Instance verification](evidence/PK42.04-instance-target-ownership.md#selected-receive-and-window-verification)
 

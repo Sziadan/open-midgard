@@ -4011,10 +4011,11 @@ Item {
         Column {
             anchors.fill: parent
             anchors.margins: 10
-            spacing: 4
+            spacing: uiState.serverPanelData.characterServers ? 2 : 4
 
             Text {
                 text: uiState.serverPanelData.title || ""
+                height: uiState.serverPanelData.characterServers ? 18 : implicitHeight
                 color: theme.ink
                 font.family: theme.fontFamily
                 font.pixelSize: 14
@@ -4027,17 +4028,17 @@ Item {
                 delegate: Rectangle {
                     readonly property bool isSelected: index === uiState.serverSelectedIndex
                     readonly property bool isHovered: index === uiState.serverHoverIndex
-                    readonly property int statusWidth: 64
+                    readonly property int statusWidth: uiState.serverPanelData.characterServers ? 88 : 64
                     readonly property int labelLeft: isSelected ? 14 : 8
                     readonly property string labelText: {
                         var base = String(uiState.serverEntryLabels[index] || "")
                         if (base.length === 0) {
                             base = "Server " + (index + 1)
                         }
-                        return "#" + (index + 1) + " " + base
+                        return uiState.serverPanelData.characterServers ? base : "#" + (index + 1) + " " + base
                     }
                     readonly property string detailText: {
-                        if (isSelected) {
+                        if (isSelected && !uiState.serverPanelData.characterServers) {
                             return "Selected"
                         }
                         var value = String(uiState.serverEntryDetails[index] || "")
@@ -4048,7 +4049,7 @@ Item {
                     }
 
                     width: parent ? parent.width : 0
-                    height: 24
+                    height: uiState.serverPanelData.characterServers ? 22 : 24
                     radius: 2
                     color: isSelected
                         ? theme.rowSelected
