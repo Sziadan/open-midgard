@@ -4275,3 +4275,7 @@ Recorded both requests and both receipts against the current selected map server
 ## 2026-11-21 — PK17.04 group history and export
 
 The Qt fixture verifies independent Party and Guild filters and combined history through the actual map router, shared UI input and `/savechat` action. It compares both exported streams byte for byte. The deployment-disabled build and all eight CTest checks passed on rerun after an intermittent skill settings save failure. Live delivery and server permission checks remain open. Commit subject `packet(PK17.04): verify group history filtering and export`. [Group history evidence](evidence/PK17.04-group-chat-history.md)
+
+## 2026-11-21 — PK48.03 Windows settings replacement
+
+Reproduced the transient Windows replacement error seen in packet replay and added bounded retries to the atomic writer. The settings worker covers a reader which releases during the save and a reader which keeps replacement blocked. Eight regression checks passed, and both the standalone settings check and the full packet replay passed three consecutive runs each. Commit subject `packet(PK48.03): tolerate transient Windows settings locks`. [Replacement and regression evidence](evidence/PK48.03-local-regression.md#windows-settings-file-replacement-follow-up)

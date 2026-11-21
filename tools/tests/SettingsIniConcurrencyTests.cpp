@@ -39,6 +39,21 @@ int main(int argc, char** argv)
         const std::string after{std::istreambuf_iterator<char>(afterFile), std::istreambuf_iterator<char>()};
         afterFile.close();
         if (saved || before != after) return 4;
+
+        file = CreateFileW(path.c_str(), GENERIC_READ, FILE_SHARE_READ | FILE_SHARE_WRITE,
+            nullptr, OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL, nullptr);
+        if (file == INVALID_HANDLE_VALUE) return 3;
+        std::thread releaseReader([file] {
+            std::this_thread::sleep_for(std::chrono::milliseconds(40));
+            CloseHandle(file);
+        });
+        const bool savedAfterRelease = SaveSettingsIniInt("Concurrent", "releasedReader", 1);
+        releaseReader.join();
+        if (!savedAfterRelease) return 10;
+
+        std::ifstream currentFile(path, std::ios::binary);
+        const std::string current{std::istreambuf_iterator<char>(currentFile), std::istreambuf_iterator<char>()};
+        currentFile.close();
         file = CreateFileW(path.c_str(), GENERIC_READ, 0,
             nullptr, OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL, nullptr);
         if (file == INVALID_HANDLE_VALUE) return 3;
@@ -49,7 +64,7 @@ int main(int argc, char** argv)
         std::ifstream finalFile(path, std::ios::binary);
         const std::string final{std::istreambuf_iterator<char>(finalFile), std::istreambuf_iterator<char>()};
         finalFile.close();
-        if (read || wrote || before != final || !SaveSettingsIniInt("Concurrent", "afterBlocked", 1)) return 4;
+        if (read || wrote || current != final || !SaveSettingsIniInt("Concurrent", "afterBlocked", 1)) return 4;
 #endif
         return 0;
     }

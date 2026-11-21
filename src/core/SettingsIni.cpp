@@ -346,8 +346,19 @@ bool SaveIniDocument(const std::filesystem::path& path, const IniDocument& docum
         DbgError("[Settings] cannot write temporary file for '%s'\n", path.string().c_str());
     } else {
 #if RO_PLATFORM_WINDOWS
-        success = MoveFileExW(temporary.c_str(), path.c_str(), MOVEFILE_REPLACE_EXISTING) != 0;
-        if (!success) DbgError("[Settings] cannot replace '%s' (error %lu)\n", path.string().c_str(), GetLastError());
+        // A reader without delete sharing can briefly prevent atomic replacement.
+        constexpr int maxRetries = 10;
+        DWORD moveError = ERROR_SUCCESS;
+        for (int attempt = 0; attempt <= maxRetries; ++attempt) {
+            success = MoveFileExW(temporary.c_str(), path.c_str(), MOVEFILE_REPLACE_EXISTING) != 0;
+            if (success) break;
+            moveError = GetLastError();
+            const bool retryable = moveError == ERROR_ACCESS_DENIED || moveError == ERROR_SHARING_VIOLATION
+                || moveError == ERROR_LOCK_VIOLATION;
+            if (!retryable || attempt == maxRetries) break;
+            Sleep(10);
+        }
+        if (!success) DbgError("[Settings] cannot replace '%s' (error %lu)\n", path.string().c_str(), moveError);
 #else
         std::error_code error;
         std::filesystem::rename(temporary, path, error);

@@ -62,6 +62,7 @@ def main():
             subprocess.run([str(executable), "blocked", str(directory)], cwd=directory, check=True, timeout=30)
             config.read(ini, encoding="ascii")
             assert config.getint("Concurrent", "afterBlocked") == 1
+            assert config.getint("Concurrent", "releasedReader") == 1
             assert not config.has_option("Concurrent", "blocked")
             assert not config.has_option("Concurrent", "readBlocked")
             assert not list(directory.glob("omi*.tmp"))
