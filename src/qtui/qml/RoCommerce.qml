@@ -330,7 +330,7 @@ Item {
                     required property var modelData
                     width: ListView.view.width
                     primary: modelData.id === hub.view.mailSelected
-                    enabled: !hub.view.mailReadPending && !hub.view.mailRemovalPending
+                    enabled: !hub.view.mailReadPending && modelData.id !== hub.view.mailRemovalId
                         && !mail.visible && !hub.view.mailPending
                     onClicked: hub.send("readMail", {id: modelData.id})
                     Text {

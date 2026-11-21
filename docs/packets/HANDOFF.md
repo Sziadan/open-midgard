@@ -1,6 +1,6 @@
 # Packet continuation handoff
 
-PK32.03 verifies the selected claim request, authoritative item and Zeny receipts and both claim refusals. Continue PK32.04 by reviewing existing delete, return, draft staging and send result paths. Check overlapping removal IDs, missing-read `0274`, and staged attachment ownership across a refresh or mode transition. [Claim verification](evidence/PK32.03-mail-claim-verification.md) [Removal and compose work item](work-items/PK32.04.md)
+PK32.04 verifies delete, return, staging and send replies. Reading a different mail ID during a pending removal preserves the removal and the newer read selection. Continue PK32.05 with the selected legacy mail end-to-end audit, including the rendered inbox input replay and the physical composer staging check. Live character-service delivery and independent review remain open. [Removal and compose verification](evidence/PK32.04-mail-removal-compose-verification.md) [Aggregate work item](work-items/PK32.05.md)
 
 PK31.04 records the selected room packet review and verifies fragmented and coalesced room traffic, room lifecycle and rendered room controls. Live join, speech and leave remain open under PK47, with independent review under PK48. [Room verification](evidence/PK31.04-room-verification.md)
 

@@ -794,7 +794,7 @@ bool Action(const Command& c){
             return false;
         }
         if (c.action == "refreshMail") return requestMailRefresh();
-        if (inbox.removal) return false;
+        if (inbox.removal && (c.action != "readMail" || inbox.removal->id == c.target)) return false;
         if (c.action == "checkMailClaim") {
             return MailClaimCanCheck(GetTickCount()) && requestMailRead(inbox.claim->id);
         }

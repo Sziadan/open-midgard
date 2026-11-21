@@ -1,6 +1,6 @@
 # Packet implementation status
 
-**Legacy mail**. PK32.03 verifies item and Zeny delivery in production replay, distinguishes the selected refusal results and releases a terminal claim if its message disappears. Live mail service verification remains open. [Claim evidence](evidence/PK32.03-mail-claim-verification.md)
+**Legacy mail**. PK32.04 verifies delete, return and compose responses. A pending removal permits reading other messages and preserves its own reply ownership. Live mail service verification remains open. [Removal and compose evidence](evidence/PK32.04-mail-removal-compose-verification.md)
 
 **Player chat rooms**. PK31.04 reviews the selected request and receipt layouts and verifies room entry, settings, member actions and window lifetime in production replay and rendered chat checks. Selected live-server acceptance and independent review remain open. [Evidence](evidence/PK31.04-room-verification.md)
 

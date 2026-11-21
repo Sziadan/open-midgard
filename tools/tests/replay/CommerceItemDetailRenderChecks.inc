@@ -284,22 +284,32 @@ void CheckCommerceItemDetails(QGuiApplication& app,QQuickView& view,QtUiState* u
 
     Dispatch(mode, {0x60, 0x02, 0, 0, 0, 0});
     expectRequest({0x3f, 0x02});
-    std::vector<u8> mailboxList(81);
+    std::vector<u8> mailboxList(154);
     write16(mailboxList, 0, 0x0240);
-    write16(mailboxList, 2, 81);
-    write32(mailboxList, 4, 1);
+    write16(mailboxList, 2, 154);
+    write32(mailboxList, 4, 2);
     write32(mailboxList, 8, 7);
+    write32(mailboxList, 81, 8);
     std::memcpy(mailboxList.data() + 12, "Unread letter", 13);
     std::memcpy(mailboxList.data() + 53, "Sender", 6);
+    std::memcpy(mailboxList.data() + 85, "Another letter", 14);
     Dispatch(mode, mailboxList);
     sync();
+    auto* mailbox = item("commerce_mailInbox");
+    const auto findMailRow = [](auto&& find, QQuickItem* root, u32 id) -> QQuickItem* {
+        if (root->property("modelData").toMap().value("id").toUInt() == id) return root;
+        for (auto* child : root->childItems()) {
+            if (auto* row = find(find, child, id)) return row;
+        }
+        return nullptr;
+    };
+    auto* originalMail = findMailRow(findMailRow, mailbox, 7);
+    Require(originalMail, "rendered inbox did not display the first message");
     auto* refreshMail = item("mailInboxRefresh");
     Require(refreshMail->isEnabled(), "open inbox did not enable refresh");
-    Command readMail;
-    readMail.action = "readMail";
-    readMail.target = 7;
-    Require(Action(readMail), "could not request the displayed mail");
-    expectRequest({0x41, 0x02, 7, 0, 0, 0});
+    const std::vector<u8> readOriginal{0x41, 0x02, 7, 0, 0, 0};
+    Click(app, view, originalMail);
+    expectRequest(readOriginal);
     sync();
     Require(!refreshMail->isEnabled(), "inbox accepted refresh while reading a message");
     UpdateMailInbox(state.inbox.pendingReadSentAt + 15000);
@@ -309,6 +319,38 @@ void CheckCommerceItemDetails(QGuiApplication& app,QQuickView& view,QtUiState* u
     ++frames;
     Click(app, view, refreshMail);
     expectRequest({0x3f, 0x02});
+
+    Click(app, view, findMailRow(findMailRow, mailbox, 7));
+    expectRequest(readOriginal);
+    std::vector<u8> mailDetail(101);
+    write16(mailDetail, 0, 0x0242);
+    write16(mailDetail, 2, 101);
+    write32(mailDetail, 4, 7);
+    std::memcpy(mailDetail.data() + 48, "Sender", 6);
+    Dispatch(mode, mailDetail);
+    Command returnMail;
+    returnMail.action = "returnMail";
+    returnMail.target = 7;
+    Require(Action(returnMail), "could not stage a return from the rendered inbox detail");
+    std::vector<u8> returnRequest(30);
+    write16(returnRequest, 0, 0x0273);
+    write32(returnRequest, 2, 7);
+    std::memcpy(returnRequest.data() + 6, "Sender", 6);
+    expectRequest(returnRequest);
+    sync();
+    originalMail = findMailRow(findMailRow, mailbox, 7);
+    auto* otherMail = findMailRow(findMailRow, mailbox, 8);
+    Require(originalMail && !originalMail->isEnabled() && otherMail && otherMail->isEnabled(),
+        "rendered return did not disable only its own row");
+    Click(app, view, otherMail);
+    expectRequest({0x41, 0x02, 8, 0, 0, 0});
+    Dispatch(mode, {0x74, 0x02, 8, 0, 0, 0, 1, 0});
+    Dispatch(mode, {0x74, 0x02, 7, 0, 0, 0, 1, 0});
+    sync();
+    Require(findMailRow(findMailRow, mailbox, 7)->isEnabled() && state.inbox.selectedId == 8,
+        "return refusal did not reenable its row and preserve the newer read selection");
+    cases.push_back(QJsonObject{{"case","mail-return-read-other-id"},{"outcome","PASS"}});
+
     Dispatch(mode, {0x60, 0x02, 1, 0, 0, 0});
     sync();
     Require(!Find(view.rootObject(), "commerce_mailInbox")->isVisible(), "server close left rendered inbox open");

@@ -7996,6 +7996,22 @@ void MailInboxProductionReplay()
     Require(Action(returnMail) && peer.ReceiveExact(30) == returnRequest,
         "return did not send the selected message ID and sender");
     Require(!Action(readMail) && !Action(deleteMail), "return allowed an overlapping read or delete");
+    readMail.target = 2;
+    Require(Action(readMail) && peer.ReceiveExact(6) == std::vector<u8>{0x41, 0x02, 2, 0, 0, 0},
+        "return blocked reading a different message ID");
+    dispatch({0x74, 0x02, 2, 0, 0, 0, 1, 0});
+    Require(state.inbox.removal && state.inbox.removal->id == 1 && !state.inbox.pendingReadId
+        && !state.inbox.details.count(2), "missing read settled an unrelated return");
+    dispatch({0x74, 0x02, 1, 0, 0, 0, 1, 0});
+    Require(!state.inbox.removal && state.inbox.headers.count(1) && state.inbox.details.count(1)
+        && state.inbox.selectedId == 2 && state.status == "The server refused to return the message.",
+        "return refusal did not preserve messages and the newer selection");
+    readMail.target = 1;
+    Require(Action(readMail) && peer.ReceiveExact(6) == detailRequest,
+        "could not reselect the refused return");
+    dispatch(emptyDetail);
+    Require(Action(returnMail) && peer.ReceiveExact(30) == returnRequest,
+        "matching return refusal did not allow retry");
     dispatch({0x74, 0x02, 1, 0, 0, 0, 0, 0});
     Require(!state.inbox.removal && !state.inbox.headers.count(1) && !state.inbox.details.count(1)
         && state.inbox.selectedId == 0, "return success did not clear the matching message and selection");

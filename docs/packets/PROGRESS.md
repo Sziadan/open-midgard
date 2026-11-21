@@ -4319,3 +4319,7 @@ A silent read now times out without dropping unresolved claim ownership. A new-m
 ## 2026-11-21 — PK32.03 mail attachment claim verification
 
 Verified both selected refusals and production inventory and Zeny receipts in claim delivery order. A missing-ID readback now releases a terminal claim. All 12 focused checks passed with deployment disabled. Continue PK32.04 removal and draft result verification. Commit subject `packet(PK32.03): verify authoritative mail attachment delivery`.
+
+## 2026-11-21 — PK32.04 legacy mail removal and compose verification
+
+A pending removal allows reading a different message. Replayed equal-opcode responses for distinct IDs, a return refusal and retry, and the rendered mailbox path with a pending return. All 12 focused checks passed with deployment disabled. Continue PK32.05 aggregate mail and composer verification. Commit subject `packet(PK32.04): correlate overlapping mail reads and returns`.

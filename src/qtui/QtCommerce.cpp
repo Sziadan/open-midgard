@@ -102,6 +102,7 @@ void PopulateCommerceUi(QtUiState* ui,CGameMode& gameMode,bool suppressed){
     data["mailClaimPending"] = s.inbox.claim.has_value();
     data["mailClaimCanCheck"] = MailClaimCanCheck(GetTickCount());
     data["mailRemovalPending"] = s.inbox.removal.has_value();
+    data["mailRemovalId"] = s.inbox.removal ? s.inbox.removal->id : 0;
     data["mailRemovalTimedOut"] = MailRemovalTimedOut(GetTickCount());
     if (s.mailInbox.visible) {
         QVariantList messages;
