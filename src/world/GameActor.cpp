@@ -6462,12 +6462,18 @@ void CGameActor::SendMsg(CGameObject* src, int msg, msgparam_t par1, msgparam_t 
             g_session.m_homunTarget = {};
             g_session.m_homunStatus.alive = false;
             ResetCompanionOrders(companion_ai::Kind::Homunculus);
+            if (auto* mode = g_modeMgr.GetCurrentGameMode()) {
+                mode->CancelPendingCompanionSkill(companion_ai::Kind::Homunculus);
+            }
         }
         if (m_gid != 0 && m_gid == g_session.m_merGID) {
             g_windowMgr.CloseCompanionWindows(false);
             g_session.m_merTarget = {};
             g_session.m_merStatus.alive = false;
             ResetCompanionOrders(companion_ai::Kind::Mercenary);
+            if (auto* mode = g_modeMgr.GetCurrentGameMode()) {
+                mode->CancelPendingCompanionSkill(companion_ai::Kind::Mercenary);
+            }
         }
         // An in-progress flinch with an empty queue does not hold the death
         // pose; holding it there is what pushes the death cry past the fall.

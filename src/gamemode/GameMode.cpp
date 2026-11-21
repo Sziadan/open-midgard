@@ -10813,6 +10813,7 @@ void CGameMode::DeactivateHomunculus()
     g_session.m_homunTarget = {};
     g_session.m_homunStatus.alive = false;
     g_windowMgr.CloseCompanionWindows(true);
+    CancelPendingCompanionSkill(companion_ai::Kind::Homunculus);
 }
 
 void CGameMode::RetireMercenaryContract()
@@ -10823,7 +10824,16 @@ void CGameMode::RetireMercenaryContract()
     g_session.m_merTarget = {};
     g_session.ClearMercSkillItems();
     g_windowMgr.CloseCompanionWindows(false);
-    if (SKILL_INFO::IsMercenarySkill(m_skillUseInfo.id)) {
+    CancelPendingCompanionSkill(companion_ai::Kind::Mercenary);
+}
+
+void CGameMode::CancelPendingCompanionSkill(companion_ai::Kind kind)
+{
+    const int skillId = m_skillUseInfo.id;
+    const bool ownedSkill = kind == companion_ai::Kind::Homunculus
+        ? skillId >= 8000 && skillId < 8017
+        : SKILL_INFO::IsMercenarySkill(skillId);
+    if (ownedSkill) {
         SendMsg(78, 0, 0, 0);
     }
 }

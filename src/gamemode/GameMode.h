@@ -27,6 +27,7 @@ struct GroundSkillTextRequest { std::array<int,4> values{}; const char* text=nul
 struct SourceChatInputServices { ro::chat::SourceChatModifiers (*readModifiers)()=nullptr; u32 (*ticks)()=nullptr; u16 (*languageId)()=nullptr; };
 struct GameModePacketLoopResult;
 struct MapTransitionServices;
+namespace companion_ai { enum class Kind; }
 
 struct NamePair {
     std::string name;
@@ -121,6 +122,7 @@ public:
     void ResetCompanionMapState();
     void DeactivateHomunculus();
     void RetireMercenaryContract();
+    void CancelPendingCompanionSkill(companion_ai::Kind kind);
     void UpdateFriendInvitation();
     void CloseFriendInvitation();
     void ReceiveAdoptionInvitation(u32 parent, u32 partner, std::string name);

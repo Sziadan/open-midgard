@@ -81,3 +81,7 @@ The deployment-disabled MinGW build, full packet replay, skill-choice lifecycle,
 Follow replay now moves the owner while the mercenary is walking. It checks that three cells of displacement retain the previous request, four cells send a redirect, and a second redirect respects the shared interval. The six-byte `0234` carries only the companion GID. The selected server resolves the owner's current position when it receives the request. A separate replay uses the homunculus Follow menu during combat, verifies its GID on the wire, and confirms the mercenary keeps its own attack selection.
 
 The deployment-disabled MinGW build and all three selected replay checks passed, including packet replay, skill-choice lifecycle, and world-entry handoff. The plan validator passed.
+
+Companion death and deactivation now clear an armed skill belonging to that family. The client uses the existing skill selector cancel path. Replay arms a homunculus skill before actor death and before a vaporized status snapshot, then verifies that both clear the cursor. A homunculus deletion snapshot preserves an armed mercenary skill. Existing visibility removal preserves the active contract and follows its own actor cleanup path.
+
+The deployment-disabled MinGW build, full packet replay, skill-choice lifecycle, world-entry handoff, and plan validator passed.

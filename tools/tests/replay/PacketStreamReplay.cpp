@@ -4869,11 +4869,14 @@ void PendingCompanionActorSkillReplay()
 
     orderFollow(companion_ai::Kind::Homunculus, false);
     orderFollow(companion_ai::Kind::Homunculus, true);
+    mode.m_skillUseInfo = {8004, 1, 5, 2};
     homunculus.SendMsg(nullptr, 28, 0, 0, 0);
     Require(!g_session.m_homunStatus.alive && !homunculus.m_homunAI
         && homunculus.m_homunMsg.command == companion_ai::NONE_CMD
         && homunculus.m_homunResMsg.command == companion_ai::NONE_CMD,
         "owned homunculus death retained a pending controller order");
+    Require(!mode.m_skillUseInfo.id && !mode.m_skillUseInfo.useType,
+        "owned homunculus death retained its pending skill cursor");
     const std::array<u8, 12> homunIdentity{0x30, 0x02, 0, 0, 0x41, 0, 0, 0xf1};
     homunculus.m_stateId = companion_ai::MOTION_STAND;
     dispatch(homunIdentity);
@@ -4887,10 +4890,13 @@ void PendingCompanionActorSkillReplay()
     orderFollow(companion_ai::Kind::Homunculus, false);
     std::array<u8, 71> resting{0x2e, 0x02};
     resting[26] = 0x06;
+    mode.m_skillUseInfo = {8004, 1, 5, 2};
     dispatch(resting);
     Require(!g_session.m_homunStatus.alive && !homunculus.m_homunAI
         && homunculus.m_homunMsg.command == companion_ai::NONE_CMD,
         "vaporize snapshot retained the homunculus controller or order");
+    Require(!mode.m_skillUseInfo.id && !mode.m_skillUseInfo.useType,
+        "vaporize snapshot retained the homunculus skill cursor");
     companion_ai::Msg2Ai follow;
     follow.command = companion_ai::FOLLOW_CMD;
     Require(!companion_ai::Runtime::QueueCommand(companion_ai::Kind::Homunculus, follow, false),
@@ -4902,10 +4908,14 @@ void PendingCompanionActorSkillReplay()
         "homunculus reactivation ran a stale order");
     orderFollow(companion_ai::Kind::Homunculus, false);
     resting[26] = 0;
+    mode.m_skillUseInfo = {8210, 2, 5, 1};
     dispatch(resting);
     Require(!g_session.m_homunStatus.alive && !homunculus.m_homunAI
         && homunculus.m_homunMsg.command == companion_ai::NONE_CMD,
         "homunculus deletion snapshot retained its queued order");
+    Require(mode.m_skillUseInfo.id == 8210 && mode.m_skillUseInfo.useType == 1,
+        "homunculus deletion canceled a mercenary skill cursor");
+    mode.m_skillUseInfo = {};
 
     orderFollow(companion_ai::Kind::Mercenary, false);
     orderFollow(companion_ai::Kind::Mercenary, true);
