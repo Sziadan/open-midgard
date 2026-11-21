@@ -6,6 +6,8 @@ PK37.02 verifies an unanswered NPC choice can be canceled with Escape and keeps 
 
 PK37.03 links the selected exchange replies and classifies `00F1` as inactive in the selected server source. The receiver preserves a pending commit when the frame appears in the stream. Historical undo profiles and live two-client trade remain open. [Trade results](evidence/PK37.03-trade-cancellation.md#pk3703-trade-results)
 
+PK37.04 verifies cart add and removal bounds while preserving partial changes and rollback. Continue with atomic `00C6` quote validation and vending/trade teardown before closing evidence-backed rows. Check the zero-ID case independently of valid zero prices, empty lists and repeated catalog IDs. [Commerce review](evidence/PK37.04-commerce-review.md)
+
 PK35.03 verifies repair selection, cancellation and result ownership. Failed sends preserve the offer and its selection. [Repair evidence](evidence/PK35.03-repair-verification.md)
 
 PK34.04 verifies selected snapshot publication, storage lifecycle and native inventory input. The replay rejects stale clicks and drags across slot reuse and preserves a drag for an unchanged row. [Snapshot UI evidence](evidence/PK34.04-snapshot-ui-verification.md)

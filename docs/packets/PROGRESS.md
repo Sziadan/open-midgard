@@ -4411,3 +4411,7 @@ The client keeps one outstanding browse per seller, even after switching to anot
 ## 2026-11-21 — PK37.02 full commerce verification runner
 
 Restored the standalone fixture against the current commerce interfaces and corrected the shared preview's modal and inventory geometry setup. The full runner passed protocol checks, nine Vulkan scenes and eight application input scenes with exact loopback output. Continue with live service acceptance and aggregate review. Commit subject `packet(PK37.02): restore full commerce checks`.
+
+## 2026-11-21 — PK37.04 cart delta bounds
+
+Started aggregate commerce verification. Added cart add and removal validation for wire indices and quantity bounds, preserving metadata on legitimate same-slot changes. Replay covers malformed updates, slot 101, the maximum stack size and existing rollback. Continue with the NPC quote and vending/trade checks. Commit subject `packet(PK37.04): validate selected cart delta bounds`.

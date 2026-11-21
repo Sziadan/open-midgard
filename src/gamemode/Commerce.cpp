@@ -222,7 +222,6 @@ ITEM_INFO item(const u8* p,bool equip,int size){
     else{i.m_num=int(read(p+6));i.m_location=read(p+8);if(size>=18)for(int n=0;n<4;++n)i.m_slot[n]=read(p+10+n*2);if(size>=22)i.m_deleteTime=int(read(p+18,4));}
     return i;
 }
-void remove(std::map<u32,ITEM_INFO>& list,u32 index,u32 amount){auto it=list.find(index);if(it==list.end())return;if(amount>=u32(it->second.m_num))list.erase(it);else it->second.m_num-=int(amount);}
 Window* window(const std::string& name){if(name=="cart")return &state.cart;if(name=="vending")return &state.vending;if(name=="trade")return &state.trade;if(name=="shop")return &state.shop;if(name=="mail")return &state.mail;if(name=="equipment")return &state.equipment;if(name=="mailInbox")return &state.mailInbox;return nullptr;}
 }
 void Reset(){state=State{};state.vending.x=800;state.trade.x=360;state.trade.width=380;state.trade.height=170;state.shop.x=420;state.mail.x=480;state.equipment.x=480;}
@@ -307,19 +306,41 @@ bool Receive(CGameMode&,const PacketView& v){
     case 0x12b:state.cartItems.clear();state.cart.visible=state.vending.visible=false;state.draft.clear();state.vendingActive=state.vendingPending=false;return true;
     case 0x124:case 0x1c5:{
         const bool typed=op==0x1c5;const int shift=typed?1:0;
-        if(n<21+shift)return false;
-        ITEM_INFO i;i.m_itemIndex=read(p+2);i.m_num=int(read(p+4,4));
-        i.SetItemId(read(p+8));i.m_itemType=typed?p[10]:0;
+        if(n!=21+shift)return false;
+        const auto index=read(p+2), amount=read(p+4,4), itemId=read(p+8);
+        if(index-item_snapshot::kFirstInventoryIndex>=item_snapshot::kInventorySlots
+            || !amount || amount>item_snapshot::kMaxStackAmount || !itemId)return false;
+        auto existing=state.cartItems.find(index);
+        const int count=static_cast<int>(amount);
+        if(existing!=state.cartItems.end()){
+            // An add to an occupied slot only changes quantity.
+            auto& item=existing->second;
+            if(item.GetItemId()!=itemId || item.m_num<=0
+                || item.m_num>static_cast<int>(item_snapshot::kMaxStackAmount)-count)return false;
+            item.m_num+=count;
+            state.hasCart=true;
+            return true;
+        }
+        ITEM_INFO i;i.m_itemIndex=index;i.m_num=count;
+        i.SetItemId(itemId);i.m_itemType=typed?p[10]:0;
         i.m_isIdentified=p[10+shift];i.m_isDamaged=p[11+shift];i.m_refiningLevel=p[12+shift];
         for(int k=0;k<4;++k)i.m_slot[k]=read(p+13+shift+k*2);
-        auto old=state.cartItems.find(i.m_itemIndex);
-        // Primary CSession::AddMerchantItem changes only quantity for an existing index.
-        // In particular, this delta has no allowed-location, expiry or bind fields.
-        if(old!=state.cartItems.end())old->second.m_num+=i.m_num;
-        else state.cartItems[i.m_itemIndex]=i;
+        state.cartItems.emplace(index,std::move(i));
         state.hasCart=true;return true;
     }
-    case 0x125:if(n<8)return false;remove(state.cartItems,read(p+2),read(p+4,4));return true;
+    case 0x125:{
+        if(n!=8)return false;
+        const auto index=read(p+2), amount=read(p+4,4);
+        if(index-item_snapshot::kFirstInventoryIndex>=item_snapshot::kInventorySlots
+            || amount>item_snapshot::kMaxStackAmount)return false;
+        const auto existing=state.cartItems.find(index);
+        if(!amount || existing==state.cartItems.end())return true;
+        const int count=static_cast<int>(amount);
+        if(count>existing->second.m_num)return false;
+        if(count==existing->second.m_num)state.cartItems.erase(existing);
+        else existing->second.m_num-=count;
+        return true;
+    }
     case 0x12c:if(n<3||p[2]>1)return false;note(p[2]==0?"Cart transfer failed: cart weight limit.":"Cart transfer failed: cart item capacity limit.");return true;
     case 0x12d:if(n!=4)return false;state.vendingSlots=std::min<u32>(12,read(p+2));state.vending.visible=state.cart.visible=true;state.draft.clear();state.vendingActive=state.vendingPending=state.vendingOpenCanceled=false;state.status="Drag cart items here, then set quantities and prices.";return true;
     case 0x136:case 0x133:{

@@ -51,6 +51,28 @@ void CartStackDeltaReplay()
     Require(ro::commerce::state.cartCount == 1 && ro::commerce::state.cartWeight == 800,
         "cart delta changed 0121 counters before a new status packet");
 
+    const auto addArrow = [&](u8 index, u32 amount, u16 id, const char* label) {
+        dispatch({0xc5,1,index,0,u8(amount),u8(amount>>8),u8(amount>>16),u8(amount>>24),
+            u8(id),u8(id>>8),10,1,0,0,0,0,0,0,0,0,0,0},label);
+    };
+    addArrow(4, 0xffffffffu, 1750, "negative cart increment");
+    addArrow(4, 30000, 1750, "cart stack overflow");
+    addArrow(4, 1, 1751, "cart item identity mismatch");
+    addArrow(6, 0, 1750, "zero cart increment");
+    addArrow(6, 1, 0, "empty cart item identity");
+    addArrow(1, 1, 1750, "cart index below range");
+    addArrow(102, 1, 1750, "cart index above range");
+    dispatch({0x25,1,4,0,13,0,0,0}, "oversized cart removal");
+    dispatch({0x25,1,4,0,0,0,0,0}, "zero cart removal");
+    Require(ro::commerce::state.cartItems.size()==1 && ro::commerce::state.cartItems.at(4).m_num==12
+        && ro::commerce::state.cartItems.at(4).m_location==0x8000
+        && ro::commerce::state.cartCount==1 && ro::commerce::state.cartWeight==800,
+        "invalid cart delta changed rows or counters");
+    addArrow(101, 30000, 1750, "maximum cart stack and slot");
+    Require(ro::commerce::state.cartItems.at(101).m_num==30000, "cart maximum stack or slot was rejected");
+    dispatch({0x25,1,101,0,0x30,0x75,0,0}, "remove maximum cart stack");
+    Require(ro::commerce::state.cartItems.count(101)==0, "maximum cart stack was not removed");
+
     dispatch({0x25,0x01, 4,0, 5,0,0,0}, "partial cart removal");
     Require(ro::commerce::state.cartItems.at(4).m_num == 7
         && ro::commerce::state.cartCount == 1 && ro::commerce::state.cartWeight == 800,

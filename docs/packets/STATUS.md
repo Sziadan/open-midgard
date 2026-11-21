@@ -1,5 +1,7 @@
 # Packet implementation status
 
+**Aggregate commerce review**. PK37.04 validates cart slot and quantity bounds in add and removal frames. Replay checks malformed deltas alongside valid maximum stacks and rollback. [Review evidence](evidence/PK37.04-commerce-review.md)
+
 **Commerce checks**. The full commerce runner passes standalone protocol checks, nine Vulkan scenes and eight application input scenes with loopback packet verification. Live commerce remains open. [Verification](evidence/PK37.01-cart-transfer-results.md#build-and-verification)
 
 **Vending browse**. PK37.02 permits one unanswered browse per seller and keeps other vendors available. Delayed or malformed stock cannot replace the current quote. Live vending remains open. [Browse evidence](evidence/PK37.02-vending-snapshots.md#overlapping-browse-requests)
