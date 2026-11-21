@@ -397,6 +397,49 @@ void CheckCommerceItemDetails(QGuiApplication& app,QQuickView& view,QtUiState* u
     mode.m_world->UnregisterActor(&vendor);
     cases.push_back(QJsonObject{{"case","vending-board-browse-purchase-remove"},{"outcome","PASS"}});
 
+    Dispatch(mode,{0xe9,2,26,0,91,0,0xf5,1,0,1,5,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0});
+    Dispatch(mode,{0x2d,1,4,0});
+    sync();
+    auto* sellerPanel = item("commerce_vending");
+    Require(!state.vendingActive && item("commerceVendingSlots")->property("text").toString()=="0 / 4 listings",
+        "vending setup did not show the selected capacity");
+    Require(view.grabWindow().save(output+"/vending-seller-setup.png"),"save vending setup frame failed");
+    ++frames;
+
+    auto ownerList = offerPacket(0x136,501,91,3,true);
+    ownerList[16]=0;
+    ownerList[21]=0;
+    Dispatch(mode,ownerList);
+    sync();
+    Require(state.vendingActive && item("commerceVendingSlots")->property("text").toString()=="1 / 4 listings"
+        && item("commerceTile_vending_91")->property("item").toMap().value("count").toUInt()==3,
+        "owner list did not open the shop with the selected stock");
+    const auto itemName = item("commerceTile_vending_91")->property("item").toMap().value("name").toString();
+    hideNormalTranscript();
+    Dispatch(mode,{0x25,1,91,0,1,0,0,0});
+    Dispatch(mode,{0x37,1,91,0,1,0});
+    sync();
+    Require(item("commerceTile_vending_91")->property("item").toMap().value("count").toUInt()==2
+        && state.vendingActive && state.cartItems.at(91).m_num==4,
+        "seller pane did not show the remaining listing after a partial sale");
+    requireVisibleNotice(QStringLiteral("Sold 1 × %1.").arg(itemName),0x0064ffffu);
+    Require(view.grabWindow().save(output+"/vending-seller-partial.png"),"save partial sale frame failed");
+    ++frames;
+
+    Dispatch(mode,{0x25,1,91,0,2,0,0,0});
+    Dispatch(mode,{0x37,1,91,0,2,0});
+    expectRequest({0x2e,1});
+    Dispatch(mode,ownerList);
+    sync();
+    Require(!sellerPanel->isVisible() && !state.vendingActive && state.draft.empty() && state.cartItems.at(91).m_num==2,
+        "sold-out shop reopened or changed unlisted cart stock");
+    requireVisibleNotice(QStringLiteral("Sold 2 × %1.").arg(itemName),0x0064ffffu);
+    requireVisibleNotice(QStringLiteral("Your shop is sold out."),0x0000ff00u);
+    Require(view.grabWindow().save(output+"/vending-seller-sold-out.png"),"save sold-out frame failed");
+    ++frames;
+    cases.push_back(QJsonObject{{"case","vending-seller-setup-stock-and-sold-out"},{"outcome","PASS"}});
+    state.cart.visible=false;
+
     Dispatch(mode, {0x60, 0x02, 0, 0, 0, 0});
     expectRequest({0x3f, 0x02});
     std::vector<u8> mailboxList(154);

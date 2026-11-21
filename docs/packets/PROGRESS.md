@@ -4463,3 +4463,7 @@ Matching `00EA` success now moves the offered quantity out of inventory. Replay 
 ## 2026-11-21 — PK37.04 trade offers and NPC shop panels
 
 Verified the remote trade item detail, remote Zeny replacement and both lock indicators in rendered Qt. Verified the actorless NPC chooser, zero-ID preservation and its replacement by the selected buy and sell quotes. Five selected receipt rows now record local verification. Continue with the six remaining vending receipts. Commit subject `packet(PK37.04): verify trade offers and NPC shop panels`.
+
+## 2026-11-21 — PK37.04 selected commerce review
+
+Restored the seller sale and sold-out notices and verified setup, seller stock, partial sale, cart accounting and automatic close in Qt. Adjudicated the remaining buyer board and quote rows against selected source, replay and Qt. All 24 selected commerce receipts now record local verification. Live commerce and independent PK48 review remain open. Commit subject `packet(PK37.04): complete selected commerce review`.

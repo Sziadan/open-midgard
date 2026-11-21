@@ -6,7 +6,7 @@ PK37.02 verifies an unanswered NPC choice can be canceled with Escape and keeps 
 
 PK37.03 links the selected exchange replies and classifies `00F1` as inactive in the selected server source. The receiver preserves a pending commit when the frame appears in the stream. Historical undo profiles and live two-client trade remain open. [Trade results](evidence/PK37.03-trade-cancellation.md#pk3703-trade-results)
 
-PK37.04 verifies the cart receipts, NPC shops, trade and the `0135` vending failure receipt. Continue with `012D` vending setup, `0131/0132` board lifecycle, `0133` buyer stock and `0136/0137` owner stock and sales. Start with the owner lifecycle. Drive setup, the owner list and partial and final sales through the Qt commerce fixture, then verify slot count, remaining stock, visible sale notices and the exact close packet. Compare the seller handler with the reference before changing notice routing. Live commerce and independent PK48 review remain open. [Trade and NPC evidence](evidence/PK37.04-commerce-review.md#remote-trade-offers-and-locks)
+PK37.04 completes the local selected commerce review with all 24 receipt rows verified. Qt covers both vending roles, including seller setup, partial sales, sold-out feedback and the exact close request. Live commerce and independent PK48 review remain open. Continue the local source and replay review at PK38.04. [Commerce review](evidence/PK37.04-commerce-review.md#vending-owner-and-buyer-lifecycle) [Item action review](evidence/PK38.04-item-action-verification.md)
 
 PK35.03 verifies repair selection, cancellation and result ownership. Failed sends preserve the offer and its selection. [Repair evidence](evidence/PK35.03-repair-verification.md)
 

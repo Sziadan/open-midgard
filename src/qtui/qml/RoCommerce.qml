@@ -228,7 +228,7 @@ Item {
                 DropArea { anchors.fill: parent; keys:["commerce-item"]; onDropped: function(drop){hub.drop("vending");drop.acceptProposedAction()} }
             }
             Column { id:vendFooter; width:parent.width; anchors.bottom:parent.bottom; spacing:6
-                Text { text:(hub.view.draft||[]).length+" / "+(hub.view.vendingSlots||0)+" listings"; color:theme.muted; font.pixelSize:11 }
+                Text { objectName:"commerceVendingSlots"; text:(hub.view.draft||[]).length+" / "+(hub.view.vendingSlots||0)+" listings"; color:theme.muted; font.pixelSize:11 }
                 Button { label:hub.view.vendingActive ? "Close shop" : hub.view.vendingPending ? "Opening…" : "Open shop"; enabled:!hub.view.vendingPending; primary:true
                     onClicked: if(hub.view.vendingActive)hub.send("close",{to:"vending"});else{vend.forceActiveFocus();Qt.callLater(function(){hub.send("openVend",{text:shopTitle.text})})}
                 }

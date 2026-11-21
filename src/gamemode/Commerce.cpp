@@ -425,12 +425,14 @@ bool Receive(CGameMode&,const PacketView& v){
             return row.item.m_itemIndex==index;
         });
         if(sold==state.draft.end() || !amount || amount>sold->amount)return true;
-        note("Sold " + std::to_string(amount) + " × " + sold->item.GetDisplayName() + ".");
+        state.status = "Sold " + std::to_string(amount) + " × " + sold->item.GetDisplayName() + ".";
+        showTransactionNotice(state.status.c_str(), 0x00FFFF64u);
         sold->amount-=amount;
         sold->item.m_num=static_cast<int>(sold->amount);
         if(!sold->amount)state.draft.erase(sold);
         if(state.draft.empty()){
-            note("Your shop is sold out.");
+            state.status = "Your shop is sold out.";
+            showTransactionNotice(state.status.c_str(), 0x0000FF00u);
             if(simple(0x12e)){
                 state.vendingActive=false;
                 state.vending.visible=false;

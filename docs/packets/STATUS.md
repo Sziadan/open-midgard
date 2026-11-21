@@ -1,6 +1,6 @@
 # Packet implementation status
 
-**Aggregate commerce review**. PK37.04 verifies 18 selected receipt rows, including trade offers and lock indicators and the NPC chooser and catalogs. Six selected vending receipt rows remain under review. Live commerce and independent review remain open. [Review evidence](evidence/PK37.04-commerce-review.md#remote-trade-offers-and-locks)
+**Aggregate commerce review**. PK37.04 verifies all 24 selected receipt rows across cart, NPC shops, trade and vending. Live commerce and independent review remain open. [Review evidence](evidence/PK37.04-commerce-review.md#vending-owner-and-buyer-lifecycle)
 
 **Commerce checks**. The full commerce runner passes standalone protocol checks, nine Vulkan scenes and eight application input scenes with loopback packet verification. Live commerce remains open. [Verification](evidence/PK37.01-cart-transfer-results.md#build-and-verification)
 
