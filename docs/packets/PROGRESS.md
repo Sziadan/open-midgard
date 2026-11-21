@@ -4363,3 +4363,7 @@ Verified selected state publication and storage refresh. Native click and drag r
 ## 2026-11-21 — PK35.01 selected crafting profile boundaries
 
 Rebuilt the independent selected crafting layout probe and checked result-3 refine emission. Both emitters sit inside the 20161012 refine UI handler, while selected NPC scripts emit results 0 through 2. Continue PK35.02 implementation review. Commit subject `packet(PK35.01): verify selected crafting profile boundaries`.
+
+## 2026-11-21 — PK35.02 refine and production verification
+
+Verified the selected refine and production paths. An empty weapon-refine reply displays the reference notice while preserving the current chooser and selection. Wire and rendered replay verify the original offer remains available after dismissal. All 12 focused checks passed with deployment disabled. Continue PK35.03 repair ownership. Commit subject `packet(PK35.02): preserve the chooser on empty weapon refine replies`.

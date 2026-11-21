@@ -123,6 +123,14 @@ void CheckCraftingChoices(QGuiApplication& app, QQuickView& view, QtUiState* sta
     Dispatch(mode, {0x21, 2, 17, 0, 2, 0, 0xb1, 4, 3, 0, 0, 0, 0, 0, 0, 0, 0});
     capture("craft-weapon-refine", 1201);
     Require(!recipe->isVisible(), "recipe text leaked into the weapon refine chooser");
+    auto* refineWindow = g_windowMgr.m_skillSelectWnd;
+    Dispatch(mode, {0x21, 2, 4, 0});
+    sync();
+    Require(g_windowMgr.m_skillSelectWnd == refineWindow && g_windowMgr.m_roomMessageBox
+        && g_windowMgr.m_roomMessageBox->GetMessageId() == 424,
+        "rendered empty weapon refine list did not retain the current choice");
+    g_windowMgr.m_roomMessageBox->Dismiss();
+    capture("craft-weapon-refine-after-empty", 1201);
     Dispatch(mode, {0xfc, 1, 17, 0, 0, 0, 0xb1, 4, 3, 0, 0, 0, 0, 0, 0, 0, 0});
     capture("craft-repair", 1201);
     Dispatch(mode, {0x5a, 2, 8, 0, 1, 0, 0xad, 0x2e});

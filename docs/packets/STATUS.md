@@ -1,6 +1,6 @@
 # Packet implementation status
 
-**Crafting**. PK35.01 verifies selected refine, production, repair and cooking wire layouts. The result-3 refine failure is guarded behind the later crafting UI. [Crafting contract](evidence/PK35.01-crafting-wire.md)
+**Crafting**. PK35.02 verifies the selected NPC refine and production paths and preserves the weapon-refine chooser on an empty reply. Live and independent review remain open. [Refine and production evidence](evidence/PK35.02-refine-production-verification.md)
 
 **Full snapshots**. PK34.04 verifies inventory input and rendered state after category replacement. A reused slot releases stale click and drag references. Live and independent verification remain open. [Snapshot UI evidence](evidence/PK34.04-snapshot-ui-verification.md)
 

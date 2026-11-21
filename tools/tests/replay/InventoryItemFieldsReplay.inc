@@ -553,6 +553,11 @@ void WeaponRefineSelectionReplay()
     receive(malformed);
     Require(g_windowMgr.m_skillSelectWnd == menu, "invalid refine index replaced the chooser");
     menu->HandleKeyDown(VK_DOWN);
+    receive({0x21, 2, 4, 0});
+    Require(g_windowMgr.m_skillSelectWnd == menu && g_windowMgr.m_roomMessageBox
+        && g_windowMgr.m_roomMessageBox->GetMessageId() == 424,
+        "empty weapon refine reply discarded the existing chooser");
+    g_windowMgr.m_roomMessageBox->Dismiss();
     auto replacement = weapon;
     replacement.m_refiningLevel = 5;
     g_session.SetInventoryItem(replacement);

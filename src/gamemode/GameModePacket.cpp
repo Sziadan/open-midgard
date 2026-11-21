@@ -5883,11 +5883,11 @@ void HandleWeaponRefineList(CGameMode& mode, const PacketView& packet)
         choices.push_back({index, id, packet.data[at + 4], {ReadLE16(packet.data + at + 5),
             ReadLE16(packet.data + at + 7), ReadLE16(packet.data + at + 9), ReadLE16(packet.data + at + 11)}});
     }
-    mode.ClearCraftingSelection();
     if (choices.empty()) {
         ShowEmptyCraftingList();
         return;
     }
+    mode.ClearCraftingSelection();
     mode.m_warpSkillId = 0;
     mode.m_warpMapDestinations.clear();
     ro::UiMessageStrings strings;

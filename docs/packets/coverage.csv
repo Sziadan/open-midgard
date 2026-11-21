@@ -288,7 +288,7 @@ AUDIT-0x0183,0x0183,map,C2S,PK12,PK01;PK02;PK47;PK48;PK46,Selected guild-window 
 AUDIT-0x0184,0x0184,map,S2C,PK12,PK01;PK02;PK47;PK48;PK45,Provisional source-symbol family routing; manually confirm canonical identity,UNREVIEWED,
 AUDIT-0x0185,0x0185,map,unresolved,PK12,PK01;PK02;PK47;PK48;PK45,Provisional source-symbol family routing; manually confirm canonical identity,UNREVIEWED,
 AUDIT-0x0187,0x0187,map,unresolved,PK47,PK01;PK02;PK48,Unresolved direction/version/family: authoritative source adjudication required,UNREVIEWED,
-AUDIT-0x0188,0x0188,map,S2C,PK35,PK01;PK02;PK47;PK48,"Explicit finding, ignored-registration or family seed owner; source verification still required",UNREVIEWED,
+AUDIT-0x0188,0x0188,map,S2C,PK35,PK01;PK02;PK47;PK48,Selected refine results update the existing row and preserve later-profile guards in replay. Live verification remains open.,UNREVIEWED,PK35.02-REFINE-PRODUCTION
 AUDIT-0x0189,0x0189,map,S2C,PK25,PK01;PK02;PK47;PK48,"Explicit finding, ignored-registration or family seed owner; source verification still required",UNREVIEWED,
 AUDIT-0x018A,0x018A,map,C2S,PK47,PK01;PK02;PK48;PK46,Selected quit request captured through the production chooser with refusal and timeout coverage,C2S_ONLY,PK03.04.DISCONNECT-ACK
 AUDIT-0x018B,0x018B,map,S2C,PK47,PK01;PK02;PK48,Selected disconnect acknowledgement ownership and fallback covered in production replay,UNREVIEWED,PK03.04.DISCONNECT-ACK
@@ -438,7 +438,7 @@ AUDIT-0x021D,0x021D,map,C2S,PK47,PK01;PK02;PK48;PK46,Selected six-byte effects t
 AUDIT-0x021E,0x021E,map,S2C,PK47,PK01;PK02;PK48,Historical reduced-effects reply has no selected sender; 021D stores the flag,INACTIVE_FOR_SELECTED_SOURCE_CONFIG,PK47.04-LEGACY-EFFECTS-AND-PK
 AUDIT-0x021F,0x021F,map,S2C,PK47,PK01;PK02;PK48,Historical PK information has no selected sender,INACTIVE_FOR_SELECTED_SOURCE_CONFIG,PK47.04-LEGACY-EFFECTS-AND-PK
 AUDIT-0x0220,0x0220,map,S2C,PK47,PK01;PK02;PK48,Historical killer flag has no selected sender,INACTIVE_FOR_SELECTED_SOURCE_CONFIG,PK47.04-LEGACY-EFFECTS-AND-PK
-AUDIT-0x0221,0x0221,map,S2C,PK35,PK01;PK02;PK47;PK48;PK38,Selected weapon-refine row and stale-slot replay linked. Live acceptance remains open.,UNREVIEWED,PK35.02-WEAPON-REFINE;PK38.04-ITEM-ACTION-VERIFICATION
+AUDIT-0x0221,0x0221,map,S2C,PK35,PK01;PK02;PK47;PK48;PK38,Selected weapon-refine row checks and empty reply preserve original selection in wire and rendered replay. Live acceptance remains open.,UNREVIEWED,PK35.02-WEAPON-REFINE;PK38.04-ITEM-ACTION-VERIFICATION
 AUDIT-0x0222,0x0222,map,C2S,PK47,PK01;PK02;PK48;PK46,Selected weapon-refine index and cancel sentinel captured,C2S_ONLY,PK46.02-CRAFTING-REQUESTS
 AUDIT-0x0223,0x0223,map,S2C,PK35,PK01;PK02;PK47;PK48,Selected weapon-refine result routes four localized notices without changing inventory; live verification remains open,UNREVIEWED,PK35.02-WEAPON-REFINE
 AUDIT-0x0224,0x0224,map,S2C,PK39,PK01;PK02;PK47;PK48,"Explicit finding, ignored-registration or family seed owner; source verification still required",UNREVIEWED,
