@@ -1,5 +1,7 @@
 # Packet contract index
 
+[PK37.04-COMMERCE-REVIEW](../evidence/PK37.04-commerce-review.md#coverage-checkpoint) links the selected commerce self-review and the verified cart delta and counter rows.
+
 [PK37.01-COMMERCE-CONTRACT](../evidence/PK37.01-commerce-contract.md) covers the selected NPC shop, cart, vending and trade families and their bounded verification checks.
 
 [PK37.03-TRADE-RESULTS](../evidence/PK37.03-trade-cancellation.md#pk3703-trade-results) records selected offer, lock, cancellation and commit ownership and the inactive undo frame.

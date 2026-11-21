@@ -4431,3 +4431,7 @@ Verified the selected server's active-shop refresh and transfer rules. Preserve 
 ## 2026-11-21 — PK37.04 trade acceptance and map teardown
 
 Verified the selected server's trade cancellation order before a map change. The client checks the partner on a selected acceptance, keeps the known name and preserves an active offer if acceptance repeats. Replay exercises the result and warp paths. Continue with aggregate coverage and live service review. Commit subject `packet(PK37.04): verify trade acceptance and map teardown`.
+
+## 2026-11-21 — PK37.04 selected cart receipt coverage
+
+Verified the selected cart counters, add and removal deltas, contents clear and transfer failure receipts against source, replay and the applicable rendered state. Five PK37 ledger rows now record selected client verification. Keep the remaining 19 receipt rows open and continue with selected vending failure replies. Commit subject `packet(PK37.04): verify selected cart receipt coverage`.

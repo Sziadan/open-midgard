@@ -1,6 +1,6 @@
 # Packet implementation status
 
-**Aggregate commerce review**. PK37.04 verifies cart delta bounds, NPC quote replacement, vending closure across map changes and trade acceptance ownership. Live commerce and independent review remain open. [Review evidence](evidence/PK37.04-commerce-review.md)
+**Aggregate commerce review**. PK37.04 verifies five selected cart receipt rows and records the remaining NPC, vending, trade and cart snapshot checks. Live commerce and independent review remain open. [Review evidence](evidence/PK37.04-commerce-review.md#coverage-checkpoint)
 
 **Commerce checks**. The full commerce runner passes standalone protocol checks, nine Vulkan scenes and eight application input scenes with loopback packet verification. Live commerce remains open. [Verification](evidence/PK37.01-cart-transfer-results.md#build-and-verification)
 
