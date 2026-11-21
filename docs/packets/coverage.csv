@@ -559,20 +559,20 @@ AUDIT-0x029C,0x029C,map,S2C,PK47,PK01;PK02;PK29;PK48,Historical mercenary proper
 AUDIT-0x029D,0x029D,map,S2C,PK29,PK01;PK02;PK47;PK48;PK45,Provisional source-symbol family routing; manually confirm canonical identity,UNREVIEWED,
 AUDIT-0x029E,0x029E,map,S2C,PK29,PK01;PK02;PK23;PK47;PK48;PK45,Selected server registers the 11-byte mercenary update but uses full 029D lists at its refresh sites,INACTIVE_FOR_SELECTED_SOURCE_CONFIG,PK29.04-MERCENARY-REFRESH
 AUDIT-0x029F,0x029F,map,C2S,PK29,PK01;PK02;PK47;PK48;PK46,Selected three-byte mercenary dismissal captured through the confirmed status action,C2S_ONLY,PK46.02-COMPANION-STATUS-REQUESTS
-AUDIT-0x02A0,0x02A0,map,unresolved,PK47,PK01;PK02;PK48,Unresolved direction/version/family: authoritative source adjudication required,UNREVIEWED,
-AUDIT-0x02A1,0x02A1,map,unresolved,PK47,PK01;PK02;PK48,Unresolved direction/version/family: authoritative source adjudication required,UNREVIEWED,
+AUDIT-0x02A0,0x02A0,map,C2S,PK47,PK01;PK02;PK48,Unused historical mercenary use-skill request has no selected parser,INACTIVE_FOR_SELECTED_SOURCE_CONFIG,PK47.04-LEGACY-MERCE-COMMANDS
+AUDIT-0x02A1,0x02A1,map,C2S,PK47,PK01;PK02;PK48,Unused historical mercenary upgrade request has no selected parser,INACTIVE_FOR_SELECTED_SOURCE_CONFIG,PK47.04-LEGACY-MERCE-COMMANDS
 AUDIT-0x02A2,0x02A2,map,S2C,PK29,PK01;PK02;PK47;PK48,"Explicit finding, ignored-registration or family seed owner; source verification still required",UNREVIEWED,
 AUDIT-0x02A3,0x02A3,map,unresolved,PK47,PK01;PK02;PK48,Unresolved direction/version/family: authoritative source adjudication required,UNREVIEWED,
 AUDIT-0x02A4,0x02A4,map,unresolved,PK47,PK01;PK02;PK48,Unresolved direction/version/family: authoritative source adjudication required,UNREVIEWED,
-AUDIT-0x02A5,0x02A5,map,unresolved,PK47,PK01;PK02;PK48,Unresolved direction/version/family: authoritative source adjudication required,UNREVIEWED,
+AUDIT-0x02A5,0x02A5,map,C2S,PK47,PK01;PK02;PK48,Historical KSY event request has no selected parser,INACTIVE_FOR_SELECTED_SOURCE_CONFIG,PK47.04-LEGACY-KSY
 AUDIT-0x02A6,0x02A6,map,unresolved,PK47,PK01;PK02;PK48,Unresolved direction/version/family: authoritative source adjudication required,UNREVIEWED,
 AUDIT-0x02A7,0x02A7,map,unresolved,PK47,PK01;PK02;PK48,Unresolved direction/version/family: authoritative source adjudication required,UNREVIEWED,
 AUDIT-0x02A8,0x02A8,map,unresolved,PK47,PK01;PK02;PK48,Unresolved direction/version/family: authoritative source adjudication required,UNREVIEWED,
 AUDIT-0x02A9,0x02A9,map,unresolved,PK47,PK01;PK02;PK48,Unresolved direction/version/family: authoritative source adjudication required,UNREVIEWED,
-AUDIT-0x02AA,0x02AA,map,unresolved,PK47,PK01;PK02;PK48,Unresolved direction/version/family: authoritative source adjudication required,UNREVIEWED,
-AUDIT-0x02AB,0x02AB,map,unresolved,PK47,PK01;PK02;PK48,Unresolved direction/version/family: authoritative source adjudication required,UNREVIEWED,
-AUDIT-0x02AC,0x02AC,map,unresolved,PK47,PK01;PK02;PK48,Unresolved direction/version/family: authoritative source adjudication required,UNREVIEWED,
-AUDIT-0x02AD,0x02AD,map,unresolved,PK47,PK01;PK02;PK48,Unresolved direction/version/family: authoritative source adjudication required,UNREVIEWED,
+AUDIT-0x02AA,0x02AA,map,S2C,PK47,PK01;PK02;PK48,Historical cash password challenge has no selected sender,INACTIVE_FOR_SELECTED_SOURCE_CONFIG,PK47.04-LEGACY-CASH-PASSWORD
+AUDIT-0x02AB,0x02AB,map,C2S,PK47,PK01;PK02;PK48,Historical cash password response has no selected parser,INACTIVE_FOR_SELECTED_SOURCE_CONFIG,PK47.04-LEGACY-CASH-PASSWORD
+AUDIT-0x02AC,0x02AC,map,S2C,PK47,PK01;PK02;PK48,Historical cash password result has no selected sender,INACTIVE_FOR_SELECTED_SOURCE_CONFIG,PK47.04-LEGACY-CASH-PASSWORD
+AUDIT-0x02AD,0x02AD,login,S2C,PK47,PK01;PK02;PK48,Historical second-password prompt has no selected sender,INACTIVE_FOR_SELECTED_SOURCE_CONFIG,PK47.04-LEGACY-SECOND-PASSWORD
 AUDIT-0x02B0,0x02B0,login/char,C2S,PK44,PK01;PK02;PK47;PK48;PK46,LoginPacketDatabase C2S parser and explicitly configured current-client sender are source/replay-confirmed; deployed profile intent remains open,C2S_ONLY,PK44.LOGIN.02B0-C2S-CHANNEL-RAW
 AUDIT-0x02B1,0x02B1,map,S2C,PK50,PK01;PK02;PK47;PK48;PK45,"Explicit finding, ignored-registration or family seed owner; source verification still required",UNREVIEWED,
 AUDIT-0x02B2,0x02B2,map,S2C,PK50,PK01;PK02;PK47;PK48;PK45,"Explicit finding, ignored-registration or family seed owner; source verification still required",UNREVIEWED,
