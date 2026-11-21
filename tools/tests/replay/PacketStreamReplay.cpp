@@ -10401,6 +10401,7 @@ int main(int argc,char** argv){try{
     SelectedInventoryCartRouteIsolationReplay();
     MapReceivePreambleReplay();
     MapTransitionLifetimeReplay();
+    MapReconnectAccountEchoReplay();
     StandingResurrectionReplay();
     SiegeActorEmblemReplay();
     ModeLoopHandoffReplay();

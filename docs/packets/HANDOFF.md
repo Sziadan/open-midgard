@@ -1,6 +1,6 @@
 # Packet continuation handoff
 
-PK10.02 validates the six-byte map account echo during login's world-entry wait. A mismatched ID returns to sign-in. Matching echoes keep the client waiting for authentication. Live selected-profile world entry and the visible error UI remain open. [Map echo evidence](evidence/PK10.02-0283-transition-boundary.md)
+PK10.02 validates the six-byte map account echo during first entry and after a map-server reconnect. A mismatched ID returns to sign-in before a queued acceptance can run. Continue with reconnect refusal, socket close and timeout handling, then check both entry paths and visible failure status on the selected server. [Map echo evidence](evidence/PK10.02-0283-transition-boundary.md)
 
 PK35.02 preserves an open production confirmation and its staged materials when `018D` carries an empty list. The empty-list notice still appears. Live acceptance remains open for optional material selection, consumption and the production result. [Production selection evidence](evidence/PK35.01-crafting-wire.md#pk3502-production-selection)
 

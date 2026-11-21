@@ -533,7 +533,7 @@ AUDIT-0x027F,0x027F,login,C2S,PK47,PK01;PK02;PK48,Historical client-type registr
 AUDIT-0x0280,0x0280,map,S2C,PK47,PK01;PK02;PK48,Historical Gangsi points have no selected sender,INACTIVE_FOR_SELECTED_SOURCE_CONFIG,PK47.04-LEGACY-RANK-AND-DEATH
 AUDIT-0x0281,0x0281,map,C2S,PK47,PK01;PK02;PK48,Historical Gangsi rank request has no selected parser; later opcode reuse is separate,INACTIVE_FOR_SELECTED_SOURCE_CONFIG,PK47.04-LEGACY-RANK-AND-DEATH
 AUDIT-0x0282,0x0282,map,S2C,PK47,PK01;PK02;PK48,Historical Gangsi ranking list has no selected sender,INACTIVE_FOR_SELECTED_SOURCE_CONFIG,PK47.04-LEGACY-RANK-AND-DEATH
-AUDIT-0x0283,0x0283,map,S2C,PK10,PK01;PK02;PK47;PK48;PK45,Preliminary map account echo and login-stage validation linked. Live and reconnect acceptance remain open.,UNREVIEWED,PK10.02-MAP-ACCOUNT-ECHO
+AUDIT-0x0283,0x0283,map,S2C,PK10,PK01;PK02;PK47;PK48;PK45,Preliminary account echo validated at first entry and reconnect in loopback. Live acceptance remains open.,UNREVIEWED,PK10.02-MAP-ACCOUNT-ECHO
 AUDIT-0x0284,0x0284,map,S2C,PK24,PK01;PK02;PK47;PK48;PK45,Provisional source-symbol family routing; manually confirm canonical identity,UNREVIEWED,
 AUDIT-0x0285,0x0285,map,S2C,PK47,PK01;PK02;PK48,Historical death question has no selected sender,INACTIVE_FOR_SELECTED_SOURCE_CONFIG,PK47.04-LEGACY-RANK-AND-DEATH
 AUDIT-0x0286,0x0286,map,C2S,PK47,PK01;PK02;PK48,Historical death answer has no selected parser,INACTIVE_FOR_SELECTED_SOURCE_CONFIG,PK47.04-LEGACY-RANK-AND-DEATH

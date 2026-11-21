@@ -458,6 +458,98 @@ void StandingResurrectionReplay()
     std::cout << "{\"case_id\":\"standing_resurrection\",\"contract_id\":\"PK19.03\",\"outcome\":\"PASS\"}" << std::endl;
 }
 
+void MapReconnectAccountEchoReplay()
+{
+    SetCase("map_reconnect_account_echo", "PK10.02", "PK10.02-map-reconnect-0092-0283-02eb",
+        "map transfer -> production reconnect -> destination router");
+    MapTransitionLifetimeSnapshot saved;
+    std::string previousStatus;
+    AdoptPendingLoginStatus(previousStatus);
+    CRagConnection& connection = *CRagConnection::instance();
+    CGameModePacketRouter& router = GetProductionGameModePacketRouter();
+    router.Clear();
+    RegisterDefaultGameModePacketHandlers(router);
+
+    const std::vector<u8> acceptance{0xeb, 0x02, 0x78, 0x56, 0x34, 0x12,
+        0x27, 0x0b, 0x86, 5, 5, 0, 0};
+    const auto sendReply = [&](SOCKET peer, const std::vector<u8>& frame) {
+        Require(::send(peer, reinterpret_cast<const char*>(frame.data()), static_cast<int>(frame.size()), 0)
+            == static_cast<int>(frame.size()), "destination server could not send reply");
+        WaitKernelPending(PacketStreamReplayAccess::Native(connection), static_cast<int>(frame.size()));
+    };
+
+    for (const bool validEcho : {true, false}) {
+        connection.Disconnect();
+        LoopbackPeer previousPeer(connection);
+        SocketOwner listener(socket(AF_INET, SOCK_STREAM, IPPROTO_TCP));
+        Require(listener.value != INVALID_SOCKET, "destination listener socket creation failed");
+        sockaddr_in address{};
+        address.sin_family = AF_INET;
+        address.sin_addr.s_addr = htonl(INADDR_LOOPBACK);
+        Require(bind(listener.value, reinterpret_cast<sockaddr*>(&address), sizeof(address)) == 0
+            && listen(listener.value, 1) == 0, "destination listener setup failed");
+        socklen_t length = sizeof(address);
+        Require(getsockname(listener.value, reinterpret_cast<sockaddr*>(&address), &length) == 0,
+            "destination listener port query failed");
+
+        SeedMapTransitionMarker("prontera");
+        g_session.m_authCode = 0x30405060u;
+        g_session.m_sex = 1;
+        CGameMode previousMode;
+        MapTransitionServices services;
+        services.presentLoading = [](const char*, float) {};
+        previousMode.SetMapTransitionServices(&services);
+        const auto transfer = MapChangeFrame(0x0092, "geffen", 61, 72, 0x0100007fu, ntohs(address.sin_port));
+        previousPeer.Send(transfer);
+        WaitKernelPending(PacketStreamReplayAccess::Native(connection), static_cast<int>(transfer.size()));
+        const auto handoff = ProcessGameModePacketLoop(previousMode, connection, router, 8);
+        Require(handoff.packetsDispatched == 1 && handoff.modeOperationRequested
+            && g_modeMgr.GetRequestedModeType() == 1 && connection.IsOpen(),
+            "0x0092 did not hand off to a connected destination map");
+        Require(SelectSocket(listener.value, true, false, std::chrono::milliseconds(2000)) > 0,
+            "destination did not receive the production reconnect");
+        SocketOwner destination(accept(listener.value, nullptr, nullptr));
+        Require(destination.value != INVALID_SOCKET, "destination could not accept the reconnect");
+        const auto request = ReceiveExactSocket(destination.value, 19);
+        const std::vector<u8> expectedPrefix{0x36, 0x04, 0x10, 0x10, 0x10, 0x10,
+            0x20, 0x20, 0x20, 0x20, 0x60, 0x50, 0x40, 0x30};
+        Require(std::equal(expectedPrefix.begin(), expectedPrefix.end(), request.begin()) && request[18] == 1,
+            "reconnect did not send the selected zone-entry request with the session credentials");
+
+        CGameMode destinationMode;
+        std::vector<u8> echo{0x83, 0x02, 0x10, 0x10, 0x10, 0x10};
+        if (validEcho) {
+            sendReply(destination.value, echo);
+            const auto preliminary = ProcessGameModePacketLoop(destinationMode, connection, router, 8);
+            Require(preliminary.packetsDispatched == 1 && !preliminary.modeOperationRequested
+                && connection.IsOpen() && g_session.m_playerPosX == 61 && g_session.m_playerPosY == 72,
+                "matching 0x0283 changed the destination before acceptance");
+            sendReply(destination.value, acceptance);
+            const auto accepted = ProcessGameModePacketLoop(destinationMode, connection, router, 8);
+            Require(accepted.packetsDispatched == 1 && accepted.modeOperationRequested
+                && g_modeMgr.GetRequestedModeType() == 1 && connection.IsOpen()
+                && g_session.m_playerPosX == 156 && g_session.m_playerPosY == 184,
+                "0x02EB did not apply the authenticated destination position");
+        } else {
+            g_session.m_pendingReturnToCharSelect = 1;
+            echo[2] = 0x11;
+            echo.insert(echo.end(), acceptance.begin(), acceptance.end());
+            sendReply(destination.value, echo);
+            const auto rejected = ProcessGameModePacketLoop(destinationMode, connection, router, 8);
+            std::string status;
+            AdoptPendingLoginStatus(status);
+            Require(rejected.packetsDispatched == 1 && rejected.modeOperationRequested && !connection.IsOpen()
+                && g_modeMgr.GetRequestedModeType() == 0 && g_session.m_pendingReturnToCharSelect == 0
+                && g_session.m_playerPosX == 61 && g_session.m_playerPosY == 72
+                && status == "Map server replied with a different account ID. Sign in again to retry.",
+                "mismatched reconnect echo did not reject the destination before its queued acceptance");
+        }
+    }
+
+    saved.Restore();
+    SetPendingLoginStatus(previousStatus.c_str());
+}
+
 void MapTransitionLifetimeReplay()
 {
     SetCase("map_transition_lifetime", "PK14.06", "PK14.06-map-transition-selected-0091-0092-0071",

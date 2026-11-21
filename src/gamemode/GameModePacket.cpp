@@ -10109,6 +10109,17 @@ void HandleMapChange(CGameMode& mode, const PacketView& packet)
     RequestTransitionMode(services, 1, worldName);
 }
 
+void HandleMapAccountEcho(CGameMode&, const PacketView& packet)
+{
+    if (!packet.data || packet.packetLength != 6 || g_session.m_aid == 0) {
+        return;
+    }
+    if (ReadLE32(packet.data + 2) != g_session.m_aid) {
+        g_session.m_pendingReturnToCharSelect = 0;
+        ReturnToLoginModeWithStatus("Map server replied with a different account ID. Sign in again to retry.");
+    }
+}
+
 void HandleAcceptEnter(CGameMode&, const PacketView& packet)
 {
     // Ref: Zc_Accept_Enter (packet type 0x0073)
@@ -11087,7 +11098,7 @@ void RegisterDefaultGameModePacketHandlers(CGameModePacketRouter& router)
     RegisterHandlerIfValid(router, receiveProfile.partyInviteAckExtended, HandlePartyInviteAck);
     router.Register(0x02D9, HandlePrivacyConfiguration);
     RegisterHandlerIfValid(router, receiveProfile.partyHpUpdateExtended, HandlePartyHpUpdate);
-    router.Register(0x0283, HandleIgnorePacket);
+    router.Register(0x0283, HandleMapAccountEcho);
     RegisterHandlerIfValid(router, receiveProfile.partyInviteRequestExtended, HandlePartyInviteRequest);
     router.Register(0x02C9, HandlePartyInvitePrivacy);
     router.Register(0x02CB, HandleInstanceReservation);
