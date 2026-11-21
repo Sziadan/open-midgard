@@ -654,25 +654,27 @@ void AuctionSearchSnapshotReplay()
         && !g_session.GetInventoryItemByIndex(42) && !mode.m_auctionStaging.stagedIndex,
         "registration cancellation restored a slot that the server had removed");
     dispatch(page);
-    dispatch(inventorySnapshot);
-    requestStage();
-    dispatch({0x56,2,42,0,0});
-    Require(mode.RequestAuctionRegistration(100, 200, 1), "could not stage reused auction slot fixture");
-    server.ReceiveExact(12);
     auto replacementSnapshot = inventorySnapshot;
     replacementSnapshot[6] = 0xb2;
-    dispatch(replacementSnapshot);
-    dispatch({0x50,2,2});
-    Require(server.ReceiveExact(4) == std::vector<u8>{0x4b,2,1,0}
-        && server.ReceiveExact(4) == std::vector<u8>{0x5c,2,0,0}
-        && !g_session.GetInventoryItemByIndex(42), "reused auction slot retained a duplicate snapshot credit");
     auto replacementReturn = returnedItem;
     replacementReturn[6] = 0xb2;
-    dispatch(replacementReturn);
-    const auto* replacement = g_session.GetInventoryItemByIndex(42);
-    Require(replacement && replacement->GetItemId() == 1202 && replacement->m_num == 1,
-        "cancellation of a reused slot duplicated the replacement or restored the staged item");
-    dispatch(page);
+    for (u8 result : {2, 5}) {
+        dispatch(inventorySnapshot);
+        requestStage();
+        dispatch({0x56,2,42,0,0});
+        Require(mode.RequestAuctionRegistration(100, 200, 1), "could not stage reused auction slot fixture");
+        server.ReceiveExact(12);
+        dispatch(replacementSnapshot);
+        dispatch({0x50,2,result});
+        Require(server.ReceiveExact(4) == std::vector<u8>{0x4b,2,1,0}
+            && server.ReceiveExact(4) == std::vector<u8>{0x5c,2,0,0}
+            && !g_session.GetInventoryItemByIndex(42), "reused auction slot retained a duplicate snapshot credit");
+        dispatch(replacementReturn);
+        const auto* replacement = g_session.GetInventoryItemByIndex(42);
+        Require(replacement && replacement->GetItemId() == 1202 && replacement->m_num == 1,
+            "registration refusal duplicated the replacement or restored the staged item");
+        dispatch(page);
+    }
     const auto bidQuote = state.rows.front();
     auto staleQuote = bidQuote;
     ++staleQuote.price;

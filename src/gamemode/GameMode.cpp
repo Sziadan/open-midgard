@@ -10760,7 +10760,7 @@ bool CGameMode::ApplyAuctionTransactionResult(u16 opcode, u16 result)
             // These refusals occur before registration consumes the staged unit.
             auto& staged = m_auctionStaging;
             const u32 snapshotItemId = staged.registrationSnapshotItemId;
-            if (snapshotItemId && (result == 2 || (result == 5 && snapshotItemId == staged.stagedItemId))) {
+            if (snapshotItemId && (result == 2 || result == 5)) {
                 const auto* item = g_session.GetInventoryItemByIndex(staged.stagedIndex);
                 if (item && item->GetItemId() == snapshotItemId && item->m_num > 0) {
                     g_session.RemoveInventoryItem(staged.stagedIndex, 1);
