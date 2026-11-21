@@ -4451,3 +4451,7 @@ Restored NPC buy and sell result notices to the visible chat transcript. Product
 ## 2026-11-21 — PK37.04 vending failure transcript
 
 Restored the selected vending failure notice to the normal chat transcript. Replay checks the four selected failure routes and Qt verifies the rendered line while the replacement quote remains usable. The `0135` row again records local verification. Continue with the corresponding trade termination notices. Commit subject `packet(PK37.04): restore the vending failure notice`.
+
+## 2026-11-21 — PK37.04 trade termination notices
+
+Restored the selected trade completion and cancellation notices. Replay checks ownership and duplicate suppression. The Qt fixture checks the visible notices and trade teardown. The source review found that the matching `00EA` must also account for offered inventory before either terminal result. Commit subject `packet(PK37.04): restore trade termination notices`.

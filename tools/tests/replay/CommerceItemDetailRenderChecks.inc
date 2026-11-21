@@ -15,6 +15,26 @@ void CheckCommerceItemDetails(QGuiApplication& app,QQuickView& view,QtUiState* u
             RenderBackendType::LegacyDirect3D7,Width-1,Height-1),"commerce detail gameplay sync failed");
         Frames(app,view);
     };
+    const auto hideNormalTranscript = [&] {
+        g_windowMgr.EnsureChatWindowVisible();
+        auto* chat = g_windowMgr.m_chatWnd;
+        Require(chat, "commerce fixture could not open chat");
+        chat->SetState(7);
+        chat->Resize(620,180);
+        chat->Move(20,Height-188);
+        chat->SelectSourceTab(0);
+        chat->SetShow(0);
+    };
+    const auto requireVisibleNotice = [&](const QString& expected, u32 rgb) {
+        const auto transcript = uiState->chatWindowLines();
+        for (qsizetype i=0;i<transcript.size();++i) {
+            if (transcript[i].toMap().value("text").toString()!=expected) continue;
+            const auto* row = Find(view.rootObject(), QStringLiteral("sourceChatRow%1").arg(i));
+            if (row && row->isVisible() && row->property("text").toString()==expected
+                && (row->property("color").value<QColor>().rgb()&0x00ffffffu)==rgb) return;
+        }
+        Require(false, "commerce result did not reach the visible normal transcript");
+    };
     const auto hideDetail=[&] {
         if(g_windowMgr.m_itemInfoWnd)g_windowMgr.m_itemInfoWnd->SetShow(0);
         sync();
@@ -187,7 +207,7 @@ void CheckCommerceItemDetails(QGuiApplication& app,QQuickView& view,QtUiState* u
     noOpen(QVariantMap{{"from","trade-remote"},{"index",0},{"id",1202}},"omitted-remote-row");
 
     hidePanels();
-    Dispatch(mode,{0xee,0});
+    Reset();
     Dispatch(mode,{0xf5,1,3,77,0,0,0,10,0});
     state.partner = "DetailPeer";
     const std::vector<u8> repeatOffer{0xe9,0,2,0,0,0,0xb2,4,1,0,2,0,0,0,0,0,0,0,0};
@@ -229,12 +249,26 @@ void CheckCommerceItemDetails(QGuiApplication& app,QQuickView& view,QtUiState* u
     state.commitPending = true;
     sync();
     Require(!item("commerceCommitTrade")->isEnabled(), "pending trade confirmation remained enabled");
+    hideNormalTranscript();
     Dispatch(mode,{0xf0,0,0});
     sync();
     auto* tradePanel = Find(view.rootObject(),"commerce_trade");
     Require(tradePanel && !tradePanel->isVisible() && state.remoteOffer.empty(), "owned result left the trade window visible");
+    requireVisibleNotice(QStringLiteral("Trade completed."),0x0000ffffu);
     captureTrade("completed");
     cases.push_back(QJsonObject{{"case","trade-offer-lock-commit"},{"outcome","PASS"}});
+
+    Dispatch(mode,{0xf5,1,3,77,0,0,0,10,0});
+    Dispatch(mode,repeatOffer);
+    sync();
+    Require(tradePanel->isVisible() && state.remoteOffer.size()==1, "cancel fixture did not open a new trade");
+    hideNormalTranscript();
+    Dispatch(mode,{0xee,0});
+    sync();
+    Require(!tradePanel->isVisible() && state.remoteOffer.empty(), "cancellation left the trade window active");
+    requireVisibleNotice(QStringLiteral("Trade canceled. No exchange was completed."),0x00ff0000u);
+    captureTrade("canceled");
+    cases.push_back(QJsonObject{{"case","trade-cancel-transcript"},{"outcome","PASS"}});
 
     Reset();
     hideDetail();
@@ -307,26 +341,9 @@ void CheckCommerceItemDetails(QGuiApplication& app,QQuickView& view,QtUiState* u
     sync();
     Require(item("commerceDetail_shop_91")->property("item").toMap().value("count").toUInt()==2,
         "board stock did not display the listed quantity");
-    g_windowMgr.EnsureChatWindowVisible();
-    auto* chat=g_windowMgr.m_chatWnd;
-    Require(chat,"vending result fixture could not open chat");
-    chat->SetState(7);
-    chat->Resize(620,180);
-    chat->Move(20,Height-188);
-    chat->SelectSourceTab(0);
-    chat->SetShow(0);
+    hideNormalTranscript();
     Dispatch(mode,{0x35,1,2,0,0,0,6});sync();
-    const QString failure=QStringLiteral("Purchase failed: the shop listing is no longer available.");
-    const auto transcript=uiState->chatWindowLines();
-    bool shown=false;
-    for (qsizetype i=0;i<transcript.size();++i) {
-        if (transcript[i].toMap().value("text").toString()!=failure) continue;
-        const auto* row=Find(view.rootObject(),QStringLiteral("sourceChatRow%1").arg(i));
-        shown=row && row->isVisible() && row->property("text").toString()==failure
-            && (row->property("color").value<QColor>().rgb()&0x00ffffffu)==0x00ff6464u;
-        if (shown) break;
-    }
-    Require(shown,"vending failure did not reach the visible normal transcript");
+    requireVisibleNotice(QStringLiteral("Purchase failed: the shop listing is no longer available."),0x00ff6464u);
     Require(item("commerceDetail_shop_91")->property("item").toMap().value("count").toUInt()==2
         && state.shop.visible,"failed purchase hid the rendered replacement quote");
     Require(view.grabWindow().save(output+"/vending-board-stock.png"),"save board stock frame failed");

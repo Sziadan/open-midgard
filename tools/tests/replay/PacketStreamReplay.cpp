@@ -9232,8 +9232,10 @@ void TradeCommitProductionSendReplay()
         localItem.m_num = 2;
         trade.localOffer.push_back({localItem, 2, 0});
         trade.localZeny = 19;
+        const auto oldNoticeCount = g_windowMgr.GetChatEvents().size();
         dispatch({0xf0, 0, 0});
-        Require(trade.tradeActive, "unowned completion closed the current trade");
+        Require(trade.tradeActive && g_windowMgr.GetChatEvents().size() == oldNoticeCount,
+            "unowned completion closed the current trade or emitted a notice");
         const std::vector<u8> remote{0xe9, 0, 2, 0, 0, 0, 0xf5, 1, 1, 0, 3, 4, 0, 5, 0, 6, 0, 7, 0};
         auto invalid = remote;
         invalid[5] = 0x80;
@@ -9264,10 +9266,18 @@ void TradeCommitProductionSendReplay()
             && trade.localZeny == 19 && trade.remoteOffer.size() == 10 && trade.remoteZeny == 43,
             "inactive trade undo changed the pending trade");
         dispatch({0xf0, 0, 2});
-        Require(trade.commitPending && trade.tradeActive, "unknown result consumed the pending commit");
+        Require(trade.commitPending && trade.tradeActive && g_windowMgr.GetChatEvents().size() == oldNoticeCount,
+            "unknown result consumed the pending commit or emitted a notice");
         dispatch({0xf0, 0, 0});
         Require(!trade.commitPending && !trade.tradeActive && trade.remoteOffer.empty(),
             "successful result did not retire its trade");
+        const auto& notices = g_windowMgr.GetChatEvents();
+        Require(notices.size() == oldNoticeCount + 1 && notices.back().text == "Trade completed."
+            && notices.back().color == 0x0000ffffu && notices.back().channel == 6
+            && notices.back().source.route == ro::chat::NoticeRoute::Normal,
+            "successful trade did not emit its normal transcript notice");
+        dispatch({0xf0, 0, 0});
+        Require(notices.size() == oldNoticeCount + 1, "duplicate completion emitted another notice");
     }
 
     connection->Disconnect();
@@ -9309,10 +9319,18 @@ void TradeCancelProductionSendReplay()
         Require(!ro::commerce::state.trade.visible
             && ro::commerce::state.tradeCancellation == ro::commerce::TradeCancellation::Cancel,
             "crossed acceptance reopened a canceled trade");
+        const auto& notices = g_windowMgr.GetChatEvents();
+        const auto oldNoticeCount = notices.size();
         Require(input.QueueBytes({0xee, 0}) && ProcessGameModePacketLoop(mode, input, router, 1).packetsDispatched == 1
             && !ro::commerce::state.tradeWaiting
             && ro::commerce::state.tradeCancellation == ro::commerce::TradeCancellation::None,
             "cancel acknowledgment did not release the pending trade");
+        Require(notices.size() == oldNoticeCount + 1 && notices.back().text == "Trade canceled. No exchange was completed."
+            && notices.back().color == 0x00ff0000u && notices.back().channel == 6
+            && notices.back().source.route == ro::chat::NoticeRoute::Normal,
+            "canceled trade did not emit its normal transcript notice");
+        Require(input.QueueBytes({0xee, 0}) && ProcessGameModePacketLoop(mode, input, router, 1).packetsDispatched == 1
+            && notices.size() == oldNoticeCount + 1, "duplicate cancel emitted another notice");
     }
     connection->Disconnect();
     ro::commerce::state = savedState;

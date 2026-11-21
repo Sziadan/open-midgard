@@ -177,6 +177,11 @@ void receiveMailClaimResult(u8 result)
     }
 }
 void note(const std::string& message){state.status=message;g_windowMgr.PushChatEvent(message.c_str(),0x0080C0FFu,6);}
+void showTransactionNotice(const char* message, u32 colorRef)
+{
+    g_windowMgr.SendMsg(3, 0, 0);
+    g_windowMgr.SendMsg(1, reinterpret_cast<msgparam_t>(message), colorRef);
+}
 bool named(u16 op,const std::string& name,int size=26){if(name.empty()||name.size()>23)return false;auto p=packet(op,size);std::copy(name.begin(),name.end(),p.begin()+2);return send(p);}
 void tradeReset(){state.trade.width=380;state.trade.height=170;state.tradeIncoming=state.tradeActive=state.tradeWaiting=state.localLocked=state.remoteLocked=state.lockPending=state.commitPending=state.tradeAddPending=false;state.tradeCancellation=TradeCancellation::None;state.localOffer.clear();state.remoteOffer.clear();state.localZeny=state.remoteZeny=0;}
 bool tradeCancelPending(){return state.tradeCancellation != TradeCancellation::None;}
@@ -446,10 +451,7 @@ bool Receive(CGameMode&,const PacketView& v){
         case 5:message="Purchase failed: another trade is in progress.";break;
         case 6:case 7:message="Purchase failed: the shop listing is no longer available.";break;
         }
-        if (message) {
-            g_windowMgr.SendMsg(3, 0, 0);
-            g_windowMgr.SendMsg(1, reinterpret_cast<msgparam_t>(message), 0x006464FFu);
-        }
+        if (message) showTransactionNotice(message, 0x006464FFu);
         return true;
     }
     case 0x138:return n==3; // Framed for compatibility. The selected server uses 0136 or skill failure.
@@ -552,7 +554,10 @@ bool Receive(CGameMode&,const PacketView& v){
         if(!hadTrade && !tradeCancelPending())return true;
         tradeReset();
         state.trade.visible=false;
-        if(hadTrade)note("Trade canceled. No exchange was completed.");
+        if (hadTrade) {
+            state.status = "Trade canceled. No exchange was completed.";
+            showTransactionNotice(state.status.c_str(), 0x000000FFu);
+        }
         return true;
     }
     case 0xf0:
@@ -565,7 +570,8 @@ bool Receive(CGameMode&,const PacketView& v){
             tradeReset();
             state.trade.visible=false;
         }
-        note(p[2]?"Trade failed.":"Trade completed.");
+        state.status = p[2] ? "Trade failed." : "Trade completed.";
+        showTransactionNotice(state.status.c_str(), p[2] ? 0x000000FFu : 0x00FFFF00u);
         return true;
     // The selected server defines the undo frame without any emitter callers.
     case 0xf1:return n==2;
