@@ -1,5 +1,7 @@
 # Packet implementation status
 
+**Crafting**. PK35.01 verifies selected refine, production, repair and cooking wire layouts. The result-3 refine failure is guarded behind the later crafting UI. [Crafting contract](evidence/PK35.01-crafting-wire.md)
+
 **Full snapshots**. PK34.04 verifies inventory input and rendered state after category replacement. A reused slot releases stale click and drag references. Live and independent verification remain open. [Snapshot UI evidence](evidence/PK34.04-snapshot-ui-verification.md)
 
 **Equipment lifecycle**. PK33.04 verifies rental, binding and damage notices in replay and rendered chat, followed by authoritative unequip and equipment snapshot updates. Live and independent review remain open. [Lifecycle evidence](evidence/PK33.04-equipment-lifecycle-verification.md)

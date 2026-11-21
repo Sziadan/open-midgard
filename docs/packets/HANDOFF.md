@@ -1,6 +1,8 @@
 # Packet continuation handoff
 
-PK34.04 verifies selected snapshot publication, storage lifecycle and native inventory input. The replay rejects stale clicks and drags across slot reuse and preserves a drag for an unchanged row. Continue PK35.01 crafting contract review. [Snapshot UI evidence](evidence/PK34.04-snapshot-ui-verification.md)
+PK35.01 verifies the selected crafting profile boundaries. Continue PK35.02 by reviewing the existing NPC refine results, production chooser and weapon-refine paths against the selected layouts and replay. The guarded later UI owns result 3. [Crafting contract](evidence/PK35.01-crafting-wire.md)
+
+PK34.04 verifies selected snapshot publication, storage lifecycle and native inventory input. The replay rejects stale clicks and drags across slot reuse and preserves a drag for an unchanged row. [Snapshot UI evidence](evidence/PK34.04-snapshot-ui-verification.md)
 
 PK33.04 verifies the rental and notice lifecycles, including actual Qt chat rows and authoritative equipment state updates. Live bind and break verification remain open. [Equipment lifecycle verification](evidence/PK33.04-equipment-lifecycle-verification.md)
 

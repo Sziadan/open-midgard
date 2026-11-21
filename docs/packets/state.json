@@ -1272,9 +1272,9 @@
       "commit_subject": "packet(PK34.04): preserve inventory gesture ownership across snapshots"
     },
     "PK35.01": {
-      "status": "IN_PROGRESS",
-      "evidence": ["docs/packets/evidence/PK35.01-crafting-wire.md"],
-      "commit_subject": "packet(PK35.01): trace selected crafting wire contracts"
+      "status": "COMPLETED",
+      "evidence": ["docs/packets/evidence/PK35.01-crafting-wire.md", "docs/packets/evidence/PK35.01-crafting-probe.cpp"],
+      "commit_subject": "packet(PK35.01): verify selected crafting profile boundaries"
     },
     "PK35.02": {
       "status": "IN_PROGRESS",

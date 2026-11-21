@@ -4359,3 +4359,7 @@ Verified category and friend snapshot publication. Inventory replacement retains
 ## 2026-11-21 — PK34.04 snapshot UI and native inventory input
 
 Verified selected state publication and storage refresh. Native click and drag references remain bound to the original inventory row across replacement. The production gesture case and all 13 focused checks passed with deployment disabled. Continue PK35.01 crafting source review. Commit subject `packet(PK34.04): preserve inventory gesture ownership across snapshots`.
+
+## 2026-11-21 — PK35.01 selected crafting profile boundaries
+
+Rebuilt the independent selected crafting layout probe and checked result-3 refine emission. Both emitters sit inside the 20161012 refine UI handler, while selected NPC scripts emit results 0 through 2. Continue PK35.02 implementation review. Commit subject `packet(PK35.01): verify selected crafting profile boundaries`.
