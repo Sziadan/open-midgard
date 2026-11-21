@@ -4291,3 +4291,7 @@ The client opens a room from `00DB` when the confirmed roster contains the local
 ## 2026-11-21 — PK09.21 room update ownership
 
 Bound member, role and status updates to confirmed room membership. The replay covers a foreign room ID, the first status after creation, and stale updates after self-exit followed by world speech. Updated the rendered room fixture to use a real join receipt. The deployment-disabled build and all nine CTest checks passed. Commit subject `packet(PK09.21): restrict room updates to confirmed membership`. [Room update evidence](evidence/PK09.21-room.md#room-updates-and-membership-ownership)
+
+## 2026-11-21 — PK31.01 room packet contract
+
+Documented the selected `00D5`–`00E3` field layouts, server permissions and the separate area and current-room receipt routes. The room source matches the earlier provenance hash. Commit subject `packet(PK31.01): document the selected room packet contract`. [Room packet contract](evidence/PK31.01-room-contract.md)
