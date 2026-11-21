@@ -522,10 +522,10 @@ AUDIT-0x0272,0x0272,login,S2C,PK47,PK01;PK02;PK48,Historical login identity has 
 AUDIT-0x0273,0x0273,map,C2S,PK32,PK01;PK02;PK47;PK48;PK46,Selected legacy mail return captured with message ID and sender bytes,C2S_ONLY,PK32.04-LEGACY-MAIL-REMOVAL
 AUDIT-0x0274,0x0274,map,S2C,PK32,PK01;PK02;PK47;PK48,"Explicit finding, ignored-registration or family seed owner; source verification still required",UNREVIEWED,
 AUDIT-0x0277,0x0277,login/char,C2S,PK44,PK01;PK02;PK47;PK48;PK46,LoginPacketDatabase C2S parser and explicitly configured current-client sender are source/replay-confirmed; deployed profile intent remains open,C2S_ONLY,PK44.LOGIN.0277-C2S-PCBANG-RAW
-AUDIT-0x0278,0x0278,map,unresolved,PK47,PK01;PK02;PK48,Unresolved direction/version/family: authoritative source adjudication required,UNREVIEWED,
+AUDIT-0x0278,0x0278,map,S2C,PK47,PK01;PK02;PK48,Historical PC cafe notification has no selected sender,INACTIVE_FOR_SELECTED_SOURCE_CONFIG,PK47.04-LEGACY-PCBANG
 AUDIT-0x0279,0x0279,map,C2S,PK47,PK01;PK02;PK48,Historical hunting list request has no selected parser; client suppresses the send,INACTIVE_FOR_SELECTED_SOURCE_CONFIG,PK47.04-LEGACY-HUNTING
 AUDIT-0x027A,0x027A,map,S2C,PK47,PK01;PK02;PK48,Historical hunting list reply has no selected sender,INACTIVE_FOR_SELECTED_SOURCE_CONFIG,PK47.04-LEGACY-HUNTING
-AUDIT-0x027B,0x027B,map,unresolved,PK47,PK01;PK02;PK48,Unresolved direction/version/family: authoritative source adjudication required,UNREVIEWED,
+AUDIT-0x027B,0x027B,map,S2C,PK47,PK01;PK02;PK48,Historical PC cafe effect notice has no selected sender,INACTIVE_FOR_SELECTED_SOURCE_CONFIG,PK47.04-LEGACY-PCBANG
 AUDIT-0x027C,0x027C,login/char,C2S,PK44,PK01;PK02;PK47;PK48;PK46,Login-server C2S parser and explicitly configured current-client sender are source/replay-confirmed; Ref MAC behavior and deployed profile intent remain open,C2S_ONLY,PK44.LOGIN.027C-C2S-MD5-MAC
 AUDIT-0x027D,0x027D,map,unresolved,PK47,PK01;PK02;PK48,Unresolved direction/version/family: authoritative source adjudication required,UNREVIEWED,
 AUDIT-0x027E,0x027E,map,unresolved,PK47,PK01;PK02;PK48,Unresolved direction/version/family: authoritative source adjudication required,UNREVIEWED,

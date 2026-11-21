@@ -2,7 +2,7 @@
 
 PK28.04 and PK29.04 route companion mouse orders and pending skill clicks through the platform modifier reader. On Linux Qt, verify Alt+right for homunculus, Alt+left for mercenary, and Alt+Shift to reserve each order. With a companion skill armed, verify Shift reservation on actor and ground targets. After replacing an attack with Follow, click the same target again and confirm that it sends a targeted `0233`. [Native AI evidence](evidence/PK28-PK29-native-companion-ai.md)
 
-PK47 reconciles the legacy PT account prompts, billing, event result, character-password request and map authentication exchange with their original stages. The selected server keeps placeholder sizes in the map table. Continue with `0258` and `0259`, whose historical identities remain open, then the `0278` onward family. [Cross-stage evidence](evidence/PK47.04-cross-stage-legacy.md)
+PK47 reconciles the legacy PT account prompts, billing, event result, character-password request and map authentication exchange with their original stages. The selected server keeps placeholder sizes in the map table. The historical PC café notices `0278` and `027B` have no selected sender. Continue with `0258` and `0259`, whose historical identities remain open, and the `027D` onward family. [Cross-stage evidence](evidence/PK47.04-cross-stage-legacy.md)
 
 PK47 now handles the selected server's `07E2` item cooldown notice and consumes `0294` book notices without opening a viewer, matching the selected receive branch. Verify cooldown wording and stream continuity live. [Map notice evidence](evidence/PK47.04-map-notice-continuation.md)
 
