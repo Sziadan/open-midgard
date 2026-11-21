@@ -10812,6 +10812,9 @@ void SelectedActorWalkingAndRemovalReplay()
     world.m_attr = &attr;
     CGameMode mode;
     mode.m_world = &world;
+    CMode* const oldMode = SkillPacketReplayAccess::Current();
+    const int oldModeType = SkillPacketReplayAccess::CurrentType();
+    SkillPacketReplayAccess::SetCurrent(&mode);
     CGameModePacketRouter router;
     RegisterDefaultGameModePacketHandlers(router);
     TestConnection connection;
@@ -10826,6 +10829,8 @@ void SelectedActorWalkingAndRemovalReplay()
     constexpr u32 gid = 0x23456789u;
     constexpr u32 moveTick = 0x34567890u;
     const auto oldTime = g_session.GetServerTime();
+    const bool oldEffects = g_session.m_isEffectOn;
+    g_session.m_isEffectOn = true;
     g_session.SetServerTime(moveTick);
     const std::vector<u8> walk{
         0xec, 0x02, 0, 0x89, 0x67, 0x45, 0x23, 150, 0,   // PC type, GID, speed
@@ -10855,14 +10860,25 @@ void SelectedActorWalkingAndRemovalReplay()
     Require(mode.m_runtimeActors.at(gid) == actor && actor->m_shield == 2101 && actor->m_roty == 207.0f,
         "walking re-entry replaced identity or mistook weapon bytes or subcells for appearance fields");
 
-    for (u8 reason : std::array<u8, 4>{0, 2, 3, 4}) {
+    struct Removal { u8 reason; bool hidden; int effect; };
+    const Removal removals[]{{0, false, -1}, {2, false, 314}, {3, false, 304},
+        {3, true, -1}, {4, false, -1}};
+    for (const auto& removal : removals) {
+        if (!mode.m_runtimeActors.count(gid)) {
+            receive(walk);
+            Require(mode.m_runtimeActors.count(gid) != 0, "a fresh walking entry did not restore visibility after removal");
+        }
+        auto* departing = mode.m_runtimeActors.at(gid);
+        const vector3d departurePosition = departing->m_pos;
+        if (removal.hidden) departing->m_effectState |= 0x0040;
+        const size_t objectsBefore = world.m_gameObjectList.size();
         mode.m_selectedPcTargetGid = gid;
         mode.m_lastPcGid = gid;
         mode.m_lastMonGid = gid;
         mode.m_lastLockOnMonGid = gid;
         mode.m_attackChaseTargetGid = gid;
         mode.m_actorNameReqTimer[gid] = 1;
-        const std::vector<u8> vanish{0x80, 0, 0x89, 0x67, 0x45, 0x23, reason};
+        const std::vector<u8> vanish{0x80, 0, 0x89, 0x67, 0x45, 0x23, removal.reason};
         auto duplicate = vanish;
         duplicate.insert(duplicate.end(), vanish.begin(), vanish.end());
         receive(duplicate);
@@ -10872,14 +10888,26 @@ void SelectedActorWalkingAndRemovalReplay()
                 && !mode.m_lastPcGid && !mode.m_lastMonGid && !mode.m_lastLockOnMonGid
                 && !mode.m_attackChaseTargetGid,
             "nondeath removal left a walking actor or a target reference behind");
-        if (reason != 4) {
-            receive(walk);
-            Require(mode.m_runtimeActors.count(gid) != 0, "a fresh walking entry did not restore visibility after removal");
+        if (removal.effect >= 0) {
+            Require(world.m_gameObjectList.size() == objectsBefore + 2,
+                "departure did not create exactly one effect and launcher");
+            auto* launcher = dynamic_cast<CDummyEffectLauncher*>(world.m_gameObjectList.back());
+            Require(launcher && launcher->m_effectList.size() == 1
+                    && launcher->m_effectList.front()->GetEffectType() == removal.effect
+                    && launcher->m_pos.x == departurePosition.x && launcher->m_pos.y == departurePosition.y
+                    && launcher->m_pos.z == departurePosition.z,
+                "departure effect used the wrong ID or position");
+        } else {
+            Require(world.m_gameObjectList.size() == objectsBefore,
+                "out-of-sight, hidden teleport, or refresh emitted a departure effect");
         }
     }
     connection.Disconnect();
     g_pathFinder.SetMap(nullptr);
     world.m_attr = nullptr;
+    world.ClearFixedObjects();
+    SkillPacketReplayAccess::Restore(oldMode, oldModeType);
+    g_session.m_isEffectOn = oldEffects;
     g_session.SetServerTime(oldTime + 72);
     std::cout << "{\"case_id\":\"selected_actor_walking_and_removal\",\"outcome\":\"PASS\"}\n";
 }

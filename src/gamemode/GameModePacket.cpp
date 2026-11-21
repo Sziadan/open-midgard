@@ -10554,6 +10554,15 @@ void HandleActorVanish(CGameMode& mode, const PacketView& packet)
             RemoveRuntimeActor(mode, gid);
         }
     } else {
+        if (reason == 2 || reason == 3) {
+            if (const CGameActor* actor = FindRuntimeActorForVanish(mode, gid)) {
+                if (reason == 2) {
+                    mode.PlaceEffect(actor->m_pos, 314, 600, 0);
+                } else if (!HasEffectStateFlag(actor->m_effectState, kEffectStateSpecialHidingMask)) {
+                    mode.PlaceEffect(actor->m_pos, 304, 300, 0);
+                }
+            }
+        }
         RemoveRuntimeActor(mode, gid);
     }
 

@@ -1,6 +1,6 @@
 # Packet continuation handoff
 
-PK45.03 verifies selected `02EC` walking and the removal lifecycle of `0080` locally. Continue with `0080` logout and teleport effects using the original actor position and the teleport visibility guard. Compare the related selected `02ED` and `02EE` weapon fields after the removal effects. Visual font behavior for `02EB` and `02EF` still needs a supported reference capture. PK44's paged list and rename paths still need profile-specific client evidence. [Walking replay](evidence/PK45.02-server-walking-20080910.md#production-verification) [Removal evidence](evidence/PK45.02-actor-vanish.md#production-removal-checks)
+PK45.03 verifies selected `02EC` walking and `0080` removal locally, including the logout and teleport effects. Continue with the selected `02ED` and `02EE` appearance fields. Check their weapon width against the retained source before applying the walking decoder fix to those forms. Visual font behavior for `02EB` and `02EF` still needs a supported reference capture. PK44's paged list and rename paths still need profile-specific client evidence. [Walking replay](evidence/PK45.02-server-walking-20080910.md#production-verification) [Removal evidence](evidence/PK45.02-actor-vanish.md#production-removal-checks)
 
 For actor visibility, start from the retained PK45 source evidence and compare the current external checkout. `src/map/clif.cpp` and `src/map/packets_struct.hpp` currently differ from the PK01.02 hashes. [Pinned source](evidence/PK01.02.md)
 
