@@ -4415,3 +4415,7 @@ Restored the standalone fixture against the current commerce interfaces and corr
 ## 2026-11-21 — PK37.04 cart delta bounds
 
 Started aggregate commerce verification. Added cart add and removal validation for wire indices and quantity bounds, preserving metadata on legitimate same-slot changes. Replay covers malformed updates, slot 101, the maximum stack size and existing rollback. Continue with the NPC quote and vending/trade checks. Commit subject `packet(PK37.04): validate selected cart delta bounds`.
+
+## 2026-11-21 — PK37.04 NPC buy quote replacement
+
+Validated `00C6` before replacing any shop state. Mixed valid and invalid rows preserve the edited deal, and a zero-ID catalog entry preserves the visible quantity prompt. Valid empty catalogs, repeated IDs and zero quoted prices remain accepted. Continue with vending/trade teardown and the display of conflicting repeated prices. Commit subject `packet(PK37.04): stage NPC buy quotes before replacement`.

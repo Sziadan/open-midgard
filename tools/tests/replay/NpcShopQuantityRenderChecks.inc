@@ -42,10 +42,15 @@ void CheckNpcShopQuantityUi(QGuiApplication& app,QQuickView& view,QtUiState* sta
     cases.push_back(QJsonObject{{"case","delay-consume native double-click, visible Qt count prompt and typed quantity"},{"outcome","PASS"}});
 
     doubleClick();Require(state->npcInputVisible(),"replacement fixture count prompt did not reopen");
+    Dispatch(mode,{0xc6,0,15,0,100,0,0,0,77,0,0,0,0,0,0});sync();
+    Require(state->npcInputVisible()&&input->IsGameNumberPromptFor(CGameMode::GameMsg_RequestShopAdjustDeal)
+        &&g_session.m_shopRows.size()==1&&g_session.m_shopRows.front().itemInfo.GetItemId()==501
+        &&g_session.m_shopDealRows.size()==1&&g_session.m_shopDealRows.front().quantity==3,
+        "malformed replacement changed the visible count prompt or edited quote");
     Dispatch(mode,{0xc6,0,15,0,100,0,0,0,77,0,0,0,0,0xf5,1});sync();
     Require(!state->npcInputVisible()&&!input->IsGameNumberPromptFor(CGameMode::GameMsg_RequestShopAdjustDeal)
         &&!input->HandleKeyDown(VK_RETURN)&&g_session.m_shopDealRows.empty(),"replaced quote retained a stale count callback");
-    cases.push_back(QJsonObject{{"case","new C6 list invalidates prior quantity prompt and callback"},{"outcome","PASS"}});
+    cases.push_back(QJsonObject{{"case","malformed C6 retains prompt; valid C6 invalidates prior callback"},{"outcome","PASS"}});
 
     for(u8 type:{u8(4),u8(5),u8(7),u8(8),u8(12)}) {
         quote(type);doubleClick();

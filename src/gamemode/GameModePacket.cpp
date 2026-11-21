@@ -3951,29 +3951,29 @@ void HandleNpcShopDealType(CGameMode& mode, const PacketView& packet)
 
 void HandleNpcShopBuyList(CGameMode& mode, const PacketView& packet)
 {
-    if (!packet.data || packet.packetLength < 4) {
+    constexpr size_t headerSize = 4;
+    constexpr size_t rowSize = 11;
+    if (!packet.data || packet.packetLength < headerSize
+        || ReadLE16(packet.data + 2) != packet.packetLength
+        || (packet.packetLength - headerSize) % rowSize != 0) {
         return;
     }
-
-    const size_t payloadLength = static_cast<size_t>(packet.packetLength - 4);
-    if (payloadLength % 11 != 0) {
-        return;
-    }
-
-    mode.m_isOnQuest = 1;
 
     std::vector<NPC_SHOP_ROW> rows;
-    rows.reserve(payloadLength / 11);
-    for (size_t offset = 4; offset + 11 <= static_cast<size_t>(packet.packetLength); offset += 11) {
+    rows.reserve((packet.packetLength - headerSize) / rowSize);
+    for (size_t offset = headerSize; offset < packet.packetLength; offset += rowSize) {
+        const u16 itemId = ReadLE16(packet.data + offset + 9);
+        if (!itemId) return;
         NPC_SHOP_ROW row{};
         row.price = ReadLE32(packet.data + offset + 0);
         row.secondaryPrice = ReadLE32(packet.data + offset + 4);
         row.itemInfo.m_itemType = packet.data[offset + 8];
-        row.itemInfo.SetItemId(ReadLE16(packet.data + offset + 9));
+        row.itemInfo.SetItemId(itemId);
         row.itemInfo.m_isIdentified = 1;
         rows.push_back(std::move(row));
     }
 
+    mode.m_isOnQuest = 1;
     g_windowMgr.CloseNpcShopQuantityPrompt();
     g_session.SetNpcShopRows(g_session.m_shopNpcId, NpcShopMode::Buy, rows);
     if (g_windowMgr.m_chooseSellBuyWnd) {

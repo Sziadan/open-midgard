@@ -84,6 +84,17 @@ void NpcShopTransactionReplay()
             "C7 did not establish the quoted sell row");
     };
 
+    choose(0x11223344u);
+    dispatch({0xc6,0,4,0});
+    Require(g_session.m_shopMode == NpcShopMode::Buy && g_session.m_shopRows.empty(),
+        "valid empty C6 did not open an empty catalog");
+    dispatch({0xc6,0,26,0,
+        100,0,0,0,0,0,0,0,0,0xf5,1,
+        120,0,0,0,77,0,0,0,0,0xf5,1});
+    Require(g_session.m_shopRows.size()==2 && g_session.GetNpcShopUnitPrice(g_session.m_shopRows[0])==0
+        && g_session.m_shopRows[0].itemInfo.GetItemId()==501 && g_session.m_shopRows[1].itemInfo.GetItemId()==501,
+        "valid zero price or repeated catalog item ID was lost");
+
     const auto requireSilentChoice = [&] {
         choose(0x11223344u);
         Require(sendMsg(CGameMode::GameMsg_RequestShopDealType, 0), "silent choice fixture did not send C5");
@@ -145,6 +156,13 @@ void NpcShopTransactionReplay()
     Require(buyWindow && g_windowMgr.m_itemPurchaseWnd == buyWindow
         && g_session.m_shopMode == NpcShopMode::Buy && g_session.m_shopDealRows.size() == 1
         && g_session.m_shopDealRows.front().quantity == 2, "zero NPC ID discarded an edited quote");
+    dispatch({0xc6,0,26,0,
+        21,0,0,0,21,0,0,0,0,0xf6,1,
+        55,0,0,0,55,0,0,0,0,0,0});
+    Require(g_windowMgr.m_itemPurchaseWnd == buyWindow && g_session.m_shopRows.size() == 1
+        && g_session.m_shopRows.front().itemInfo.GetItemId() == 501
+        && g_session.m_shopDealRows.size() == 1 && g_session.m_shopDealRows.front().quantity == 2,
+        "invalid C6 row displaced or partially replaced an edited quote");
 
     const std::vector<NPC_SHOP_DEAL_ROW> goodBuyDeal = g_session.m_shopDealRows;
     const unsigned int goodBuyId = goodBuyDeal[0].itemInfo.GetItemId();
