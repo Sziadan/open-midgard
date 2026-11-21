@@ -367,7 +367,7 @@ AUDIT-0x01D3,0x01D3,map,S2C,PK45,PK01;PK02;PK47;PK48,PK45.03-sound-loop.md: fixe
 AUDIT-0x01D4,0x01D4,map,S2C,PK25,PK01;PK02;PK47;PK48;PK45,Provisional source-symbol family routing; manually confirm canonical identity,UNREVIEWED,
 AUDIT-0x01D5,0x01D5,map,C2S,PK25,PK01;PK02;PK47;PK48;PK46,Selected string response captured from production dialogue UI with retry and encoded byte limits,C2S_ONLY,PK46.02-map-npc-string-input-request
 AUDIT-0x01D6,0x01D6,map,S2C,PK19,PK01;PK02;PK47;PK48;PK45,"Selected four-byte map type and battleground emitter verified with production replay of map state and rule consumers; independent PK48 remains pending",APPLICABLE_AND_FULLY_IMPLEMENTED_VERIFIED,PK19.MAP-PROPERTIES
-AUDIT-0x01D7,0x01D7,map,S2C,PK24,PK01;PK02;PK47;PK48;PK45,Provisional source-symbol family routing; manually confirm canonical identity,UNREVIEWED,
+AUDIT-0x01D7,0x01D7,map,S2C,PK24,PK01;PK02;PK47;PK48;PK45,Selected actor look framing and weapon shield and shoe state verified in PK45.03-actor-appearance-font.md. Visual shoes and scripted reset evidence remain open.,UNREVIEWED,PK45.03-ACTOR-APPEARANCE-FONT
 AUDIT-0x01D8,0x01D8,map,unresolved,PK24,PK01;PK02;PK47;PK48;PK45,Provisional source-symbol family routing; manually confirm canonical identity,UNREVIEWED,
 AUDIT-0x01D9,0x01D9,map,unresolved,PK24,PK01;PK02;PK47;PK48;PK45,Provisional source-symbol family routing; manually confirm canonical identity,UNREVIEWED,
 AUDIT-0x01DA,0x01DA,map,S2C,PK45,PK01;PK02;PK47;PK48,PK45.03-actor-walking-decoder.md: registered as a 60-byte base and mapped to the client shifted legacy walking receive route. Selected server 20080910 uses 0x02EC; historical identity layout and capture remain unresolved.,UNREVIEWED,

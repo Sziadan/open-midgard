@@ -6384,6 +6384,7 @@ enum LookType {
     kLookHairColor = 6,
     kLookClothesColor = 7,
     kLookShield = 8,
+    kLookShoes = 9,
     kLookRobe = 12,
 };
 
@@ -10697,10 +10698,11 @@ void HandleActorSpriteChange(CGameMode& mode, const PacketView& packet)
 
     const u32 gid = ReadLE32(packet.data + 2);
     const u8 type = packet.data[6];
-    const u32 value = type == kLookWeapon ? ReadLE32(packet.data + 7) : ReadLE16(packet.data + 7);
-    if (gid == 0) {
+    if (gid == 0 || (type > kLookShoes && type != kLookRobe)) {
         return;
     }
+    const u16 value = ReadLE16(packet.data + 7);
+    const u16 secondaryValue = ReadLE16(packet.data + 9);
 
     mode.m_aidList[gid] = GetTickCount();
 
@@ -10735,8 +10737,8 @@ void HandleActorSpriteChange(CGameMode& mode, const PacketView& packet)
         break;
     case kLookWeapon:
         if (CPc* pcActor = dynamic_cast<CPc*>(actor)) {
-            pcActor->m_weapon = static_cast<int>(value & 0xFFFFu);
-            pcActor->m_shield = static_cast<int>((value >> 16) & 0xFFFFu);
+            pcActor->m_weapon = value;
+            pcActor->m_shield = secondaryValue;
         }
         billboardDirty = true;
         break;
@@ -10774,6 +10776,14 @@ void HandleActorSpriteChange(CGameMode& mode, const PacketView& packet)
         }
         billboardDirty = true;
         break;
+    case kLookShoes:
+        if (CPc* pcActor = dynamic_cast<CPc*>(actor)) {
+            pcActor->m_shoe = value;
+        }
+        if (gid == g_session.m_aid || gid == g_session.m_gid) {
+            g_session.m_playerShoe = value;
+        }
+        break;
     case kLookRobe:
         billboardDirty = true;
         break;
@@ -10802,11 +10812,11 @@ void HandleActorSpriteChange(CGameMode& mode, const PacketView& packet)
                 }
                 break;
             case kLookWeapon:
-                g_session.m_playerWeapon = static_cast<int>(value & 0xFFFFu);
-                g_session.m_playerShield = static_cast<int>((value >> 16) & 0xFFFFu);
+                g_session.m_playerWeapon = value;
+                g_session.m_playerShield = secondaryValue;
                 if (info) {
-                    info->weapon = static_cast<s16>(g_session.m_playerWeapon & 0xFFFF);
-                    info->shield = static_cast<s16>(g_session.m_playerShield & 0xFFFF);
+                    info->weapon = static_cast<s16>(value);
+                    info->shield = static_cast<s16>(secondaryValue);
                 }
                 break;
             case kLookHeadBottom:

@@ -2541,7 +2541,9 @@ void LoginZoneServerNotificationReplay(bool packetVer22 = false)
     const LocalGuildInfo oldLocalGuild = g_session.m_localGuild;
     const ro::guild::WindowState oldGuildWindow = g_session.m_guildWindow;
     const u16 oldPlayerFont = g_session.m_playerFont;
+    const int oldPlayerShoe = g_session.m_playerShoe;
     g_session.m_playerFont = 0xabcd;
+    g_session.m_playerShoe = 2301;
     g_session.m_localGuild.guildId = 99;
     g_session.m_localGuild.name = "stale-guild";
     g_session.m_guildWindow.id = 99;
@@ -2559,6 +2561,7 @@ void LoginZoneServerNotificationReplay(bool packetVer22 = false)
     Require(g_session.m_gid == 0x10203040u && std::string(g_session.m_curMap) == "prontera",
         "0x0071 character ID or map extension parsing differs from the selected-source fixture");
     Require(g_session.m_playerFont == 0, "new character inherited the previous character's font");
+    Require(g_session.m_playerShoe == 0, "new character inherited the previous character's shoes");
     Require(LoginModeReplayAccess::ZoneEndpointMatches(mode, zonePort),
         "0x0071 zone IP or port conversion differs from selected-source wire bytes");
     Require(g_session.m_localGuild.guildId == 0 && g_session.m_localGuild.name.empty()
@@ -2718,6 +2721,7 @@ void LoginZoneServerNotificationReplay(bool packetVer22 = false)
     g_session.SetPlayerPosDir(oldX, oldY, oldDir);
     g_session.SetServerTime(oldServerTime + 72); // GetServerTime includes the production interpolation lead.
     g_session.m_playerFont = oldPlayerFont;
+    g_session.m_playerShoe = oldPlayerShoe;
 
     {
         LoopbackPeer wrongCharacter(*connection);

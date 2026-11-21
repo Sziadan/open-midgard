@@ -4567,3 +4567,7 @@ Verified the selected `0089` request and `007F` reply through production loopbac
 ## 2026-11-22 — PK45.03 selected spawn and idle appearance
 
 `02ED` and `02EE` now share the selected walking packet's weapon decoder. Selected `0078` uses its fixed shifted layout, and `007C` applies its size bytes. The actor-ordering replay verifies weapon and shield state, posture, position, font, guild flag emblem, and stable actor ownership. `0079` is inactive for the selected server. Continue with `01D7` appearance updates. [Spawn and idle evidence](evidence/PK45.02-server-spawn-20080910-font-pair.md#production-verification)
+
+## 2026-11-22 — PK45.03 selected actor look updates
+
+Replay verifies the separate `01D7` weapon and shield words across actor update and refresh. Shoe updates now reach local and remote actor state. Unsupported types leave actor presence unchanged. Continue with ongoing movement and position correction. [Look update evidence](evidence/PK45.03-actor-appearance-font.md#selected-01d7-look-update)

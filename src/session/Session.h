@@ -283,6 +283,7 @@ public:
     int m_playerHeadPalette;
     int m_playerWeapon;
     int m_playerShield;
+    int m_playerShoe = 0;
     int m_playerAccessory;
     int m_playerAccessory2;
     int m_playerAccessory3;
