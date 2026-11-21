@@ -117,12 +117,12 @@ AUDIT-0x00D8,0x00D8,map,S2C,PK31,PK01;PK02;PK47;PK48,Legacy chat-room seed range
 AUDIT-0x00D9,0x00D9,map,C2S,PK31,PK01;PK02;PK47;PK48;PK46,Selected public and private room joins captured,C2S_ONLY,PK46.02-CHAT-ROOM-REQUESTS
 AUDIT-0x00DA,0x00DA,map,S2C,PK31,PK01;PK02;PK47;PK48,Legacy chat-room seed range; confirm active contract,UNREVIEWED,
 AUDIT-0x00DB,0x00DB,map,S2C,PK31,PK01;PK02;PK47;PK48;PK09,Selected join confirmation carries the local roster and opens without the owner actor in PK09.21 replay. Live verification remains open.,UNREVIEWED,PK09.21-ROOM-LIFECYCLE
-AUDIT-0x00DC,0x00DC,map,S2C,PK31,PK01;PK02;PK47;PK48,Legacy chat-room seed range; confirm active contract,UNREVIEWED,
-AUDIT-0x00DD,0x00DD,map,S2C,PK31,PK01;PK02;PK47;PK48,Legacy chat-room seed range; confirm active contract,UNREVIEWED,
+AUDIT-0x00DC,0x00DC,map,S2C,PK31,PK01;PK02;PK47;PK48;PK09,Member arrival updates a confirmed room in PK09.21 replay. Live verification remains open.,UNREVIEWED,PK09.21-ROOM-LIFECYCLE
+AUDIT-0x00DD,0x00DD,map,S2C,PK31,PK01;PK02;PK47;PK48;PK09,Peer departure and self-exit replayed with confirmed room ownership. Live verification remains open.,UNREVIEWED,PK09.21-ROOM-LIFECYCLE
 AUDIT-0x00DE,0x00DE,map,C2S,PK24,PK01;PK02;PK47;PK48;PK46,Selected room settings change captured,C2S_ONLY,PK46.02-CHAT-ROOM-REQUESTS
-AUDIT-0x00DF,0x00DF,map,S2C,PK24,PK01;PK02;PK47;PK48,Provisional source-symbol family routing; manually confirm canonical identity,UNREVIEWED,
+AUDIT-0x00DF,0x00DF,map,S2C,PK24,PK01;PK02;PK47;PK48;PK09,Room status can supply the first ID after creation and subsequent updates match that ID. Live verification remains open.,UNREVIEWED,PK09.21-ROOM-LIFECYCLE
 AUDIT-0x00E0,0x00E0,map,C2S,PK31,PK01;PK02;PK47;PK48;PK46,Selected room owner transfer captured,C2S_ONLY,PK46.02-CHAT-ROOM-REQUESTS
-AUDIT-0x00E1,0x00E1,map,S2C,PK31,PK01;PK02;PK47;PK48,Legacy chat-room seed range; confirm active contract,UNREVIEWED,
+AUDIT-0x00E1,0x00E1,map,S2C,PK31,PK01;PK02;PK47;PK48;PK09,Role changes update a confirmed room in PK09.21 replay. Live verification remains open.,UNREVIEWED,PK09.21-ROOM-LIFECYCLE
 AUDIT-0x00E2,0x00E2,map,C2S,PK31,PK01;PK02;PK47;PK48;PK46,Selected room member kick captured,C2S_ONLY,PK46.02-CHAT-ROOM-REQUESTS
 AUDIT-0x00E3,0x00E3,map,C2S,PK31,PK01;PK02;PK47;PK48;PK46,Selected room leave captured,C2S_ONLY,PK46.02-CHAT-ROOM-REQUESTS
 AUDIT-0x00E4,0x00E4,map,C2S,PK50,PK01;PK02;PK47;PK48;PK46,Six-byte trade invitation and peer AID captured,C2S_ONLY,PK46.02-TRADE-REQUESTS

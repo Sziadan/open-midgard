@@ -1,5 +1,7 @@
 # Packet continuation handoff
 
+PK09.21 keeps room member and settings updates bound to confirmed membership. The first status after creation can supply the room ID. Replay covers stale updates after exit and verifies world speech stays in the main history. [Room update evidence](evidence/PK09.21-room.md#room-updates-and-membership-ownership)
+
 PK09.21 opens a confirmed chat room even if its owner actor or title is unavailable. Replay covers cached and missing listings, later metadata updates, and self-exit. Live join, room speech and leave remain open. [Room join evidence](evidence/PK09.21-room.md#join-confirmation-when-the-owner-is-unavailable)
 
 PK17.04 replays group sends, replies, independent Party and Guild BT filtering, and the reference client's `/savechat` copy of both source histories. Live group delivery and server permission checks remain open. [Group history evidence](evidence/PK17.04-group-chat-history.md)

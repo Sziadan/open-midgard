@@ -42,10 +42,19 @@ void HandleRoomListing(CGameMode& mode,const PacketView& packet)
 {
     ro::chat::RoomListing listing;
     if(!ro::chat::ParseRoomListing(packet.data,packet.packetLength,listing))return;
-    mode.m_chatRoomListings[listing.info.roomId] = listing;
-    if(packet.packetId==0x00df){EnsureRoomWindow()->SetInfo(listing.info);return;}
-    if(auto* actor=ResolveRoomActor(mode,listing.owner))
+    const u32 roomId = listing.info.roomId;
+    if (packet.packetId == 0x00df) {
+        auto* room = g_windowMgr.m_chatRoomWnd;
+        if (!room || !roomId || roomId == 0xffffffffu) return;
+        const u32 activeRoomId = room->GetInfo().roomId;
+        // The create acknowledgement carries no room ID. Its first status can supply it.
+        if (activeRoomId && activeRoomId != 0xffffffffu && activeRoomId != roomId) return;
+        room->SetInfo(listing.info);
+        room->SetShow(1);
+    } else if (auto* actor = ResolveRoomActor(mode, listing.owner)) {
         actor->SendMsg(nullptr,32,reinterpret_cast<msgparam_t>(&listing.info),0,0);
+    }
+    mode.m_chatRoomListings[roomId] = std::move(listing);
 }
 void HandleRoomEntry(CGameMode& mode,const PacketView& packet)
 {
@@ -86,8 +95,10 @@ void HandleRoomDestroy(CGameMode& mode,const PacketView& packet)
 }
 void HandleRoomMemberEnter(CGameMode&,const PacketView& packet)
 {
-    if(!packet.data || packet.packetLength!=28)return;
-    const auto name=ro::chat::detail::ReadBoundedRoomName(packet.data+4,24);auto* room=EnsureRoomWindow();
+    auto* room = g_windowMgr.m_chatRoomWnd;
+    if(!room || !packet.data || packet.packetLength!=28)return;
+    const auto name=ro::chat::detail::ReadBoundedRoomName(packet.data+4,24);
+    room->SetShow(1);
     auto info=room->GetInfo();info.numPeople=ro::chat::detail::ReadRoomI16(packet.data+2);room->SetInfo(info);room->AddMember(name,1);
     const auto text=RoomMemberMessage(179,"(%s) entered the room.",name);
     g_windowMgr.SendMsg(5,reinterpret_cast<msgparam_t>(text.c_str()),8421376);
@@ -101,7 +112,10 @@ void HandleRoomMemberExit(CGameMode&,const PacketView& packet)
         if(g_windowMgr.m_chatRoomChangeWnd)g_windowMgr.DeleteWindow(g_windowMgr.m_chatRoomChangeWnd);
         return;
     }
-    auto* room=EnsureRoomWindow();auto info=room->GetInfo();info.numPeople=ro::chat::detail::ReadRoomI16(packet.data+2);room->SetInfo(info);room->RemoveMember(name);
+    auto* room = g_windowMgr.m_chatRoomWnd;
+    if (!room) return;
+    room->SetShow(1);
+    auto info=room->GetInfo();info.numPeople=ro::chat::detail::ReadRoomI16(packet.data+2);room->SetInfo(info);room->RemoveMember(name);
     if(packet.data[28]>1)return;
     const auto text=packet.data[28]==0?RoomMemberMessage(180,"(%s) left the room.",name)
         :RoomMemberMessage(181,"(%s) was removed from the room.",name);
@@ -109,9 +123,11 @@ void HandleRoomMemberExit(CGameMode&,const PacketView& packet)
 }
 void HandleRoomRole(CGameMode&,const PacketView& packet)
 {
-    if(!packet.data || packet.packetLength!=30)return;
+    auto* room = g_windowMgr.m_chatRoomWnd;
+    if(!room || !packet.data || packet.packetLength!=30)return;
     const auto name=ro::chat::detail::ReadBoundedRoomName(packet.data+6,24);
-    EnsureRoomWindow()->ChangeRole(name,ReadLE32(packet.data+2));
+    room->SetShow(1);
+    room->ChangeRole(name,ReadLE32(packet.data+2));
 }
 void HandleRoomEnterRefused(CGameMode& mode,const PacketView& packet)
 {

@@ -519,23 +519,30 @@ void ChatRoomReplay()
     Require(room && room->GetInfo().roomId == unlistedRoomId && room->GetInfo().title.empty()
         && room->GetInfo().numPeople == 2 && room->GetInfo().maxNumPeople == 0
         && room->GetTitle() == "Chat room (2)", "unlisted DB fabricated metadata or did not open the confirmed room");
-    dispatch(RoomListingFrame(0x00df, ownerAid, unlistedRoomId, 10, 2, 1, "Late room title"), "DF fills confirmed room metadata");
+    constexpr u32 otherRoomId = 0x55667788u;
+    const auto foreignStatus = RoomListingFrame(0x00df, 0x76543210u, otherRoomId, 15, 7, 1, "Foreign room");
+    dispatch(foreignStatus, "DF for a different room");
+    Require(g_windowMgr.m_chatRoomWnd == room && room->GetInfo().roomId == unlistedRoomId
+        && room->GetInfo().title.empty() && mode.m_chatRoomListings.count(otherRoomId) == 0,
+        "foreign DF changed the active room or cached its status");
+    dispatch(RoomListingFrame(0x00df, 0x76543210u, unlistedRoomId, 10, 2, 1, "Late room title"), "DF fills confirmed room metadata");
     Require(g_windowMgr.m_chatRoomWnd == room && room->GetInfo().title == "Late room title"
         && room->GetInfo().maxNumPeople == 10 && room->GetMemberRows().size() == 2 && !owner.m_chatTitle,
         "late listing did not update the active room in place or recreated its title bubble");
     dispatch(RoomMemberChangeFrame(0x00dd, 0, "Local", 0), "leave room opened before its listing");
     Require(!g_windowMgr.m_chatRoomWnd, "leave did not close the room opened before its listing");
 
-    // A DF status update opens the room window from packet metadata even when
-    // its owner does not resolve to a local actor.
-    const auto changeWithoutActor = RoomListingFrame(0x00df, 0x76543210u,
-        0x55667788u, 15, 7, 1, "DF without actor");
-    dispatch(changeWithoutActor, "DF listing without local owner actor");
-    Require(g_windowMgr.m_chatRoomWnd != nullptr
-        && g_windowMgr.m_chatRoomWnd->GetInfo().title == "DF without actor"
-        && g_windowMgr.m_chatRoomWnd->GetInfo().roomId == 0x55667788u
-        && mode.m_chatRoomListings.at(0x55667788u).owner == 0x76543210u,
-        "DF did not open a room from listing metadata without a local owner actor");
+    dispatch(RoomMemberChangeFrame(0x00dc, 3, "Late joiner"), "DC after leaving");
+    dispatch(RoomMemberChangeFrame(0x00dd, 2, "Late leaver", 0), "DD after leaving");
+    dispatch(RoomRoleChangeFrame(0, "Late owner"), "E1 after leaving");
+    dispatch(RoomListingFrame(0x00df, ownerAid, unlistedRoomId, 10, 1, 1, "Stale room title"), "DF after leaving");
+    Require(!g_windowMgr.m_chatRoomWnd && mode.m_chatRoomListings.at(unlistedRoomId).info.title == "Late room title",
+        "unowned room update reopened the room or replaced its cached listing");
+    const auto beforeEcho = g_windowMgr.GetChatEvents().size();
+    dispatch(RoomChatFrame(0x008e, "Local : outside the room"), "main self-echo after stale room updates");
+    Require(g_windowMgr.GetChatEvents().size() == beforeEcho + 1
+        && g_windowMgr.GetChatEvents().back().text == "Local : outside the room",
+        "stale room updates diverted world chat after leaving");
 
     std::cout << "{\"case_id\":\"chat_room_packet_lifecycle\",\"contract_id\":\"PK09.21\",\"outcome\":\"PASS\"}" << std::endl;
 }

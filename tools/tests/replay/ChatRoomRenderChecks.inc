@@ -6,26 +6,41 @@ void CheckChatRoomUi(QGuiApplication& app,QQuickView& view,QtUiState* state,
     struct Restore {
         SubChatWindowInfo geometry=g_windowMgr.m_chatRoomWindowInfo;
         std::map<u32,ro::chat::RoomListing> listings;
+        ro::chat::RoomInfo lastRoom;
+        std::string playerName=g_session.GetPlayerName();
         CGameMode& mode;
-        explicit Restore(CGameMode& value):listings(value.m_chatRoomListings),mode(value){}
+        explicit Restore(CGameMode& value):listings(value.m_chatRoomListings),lastRoom(value.m_lastChatroomInfo),mode(value){}
         ~Restore(){if(g_windowMgr.m_chatRoomWnd)g_windowMgr.DeleteWindow(g_windowMgr.m_chatRoomWnd);
-            g_windowMgr.m_chatRoomWindowInfo=geometry;mode.m_chatRoomListings=listings;}
+            g_windowMgr.m_chatRoomWindowInfo=geometry;mode.m_chatRoomListings=listings;mode.m_lastChatroomInfo=lastRoom;
+            std::snprintf(g_session.m_playerName,sizeof(g_session.m_playerName),"%s",playerName.c_str());}
     } restore(mode);
     if(g_windowMgr.m_chatRoomWnd)g_windowMgr.DeleteWindow(g_windowMgr.m_chatRoomWnd);
     g_windowMgr.m_chatRoomWindowInfo={40,300,280,120};
     const auto put16=[](std::vector<u8>& p,int at,u16 n){p[at]=u8(n);p[at+1]=u8(n>>8);};
     const auto put32=[](std::vector<u8>& p,int at,u32 n){for(int i=0;i<4;++i)p[at+i]=u8(n>>(8*i));};
-    const auto listing=[&](u32 id,const std::string& title){
+    std::snprintf(g_session.m_playerName,sizeof(g_session.m_playerName),"%s","Local");
+    const auto openRoom=[&](u32 id,const std::string& title){
+        std::vector<u8> roster(8+2*28);
+        put16(roster,0,0xdb);put16(roster,2,u16(roster.size()));put32(roster,4,id);
+        const std::string owner="Owner",local="Local";
+        std::copy(owner.begin(),owner.end(),roster.begin()+12);
+        put32(roster,36,1);std::copy(local.begin(),local.end(),roster.begin()+40);
+        Dispatch(mode,roster);
         std::vector<u8> bytes(17+title.size());put16(bytes,0,0xdf);put16(bytes,2,u16(bytes.size()));
         put32(bytes,4,0x12345678);put32(bytes,8,id);put16(bytes,12,8);put16(bytes,14,2);bytes[16]=1;
         std::copy(title.begin(),title.end(),bytes.begin()+17);Dispatch(mode,bytes);
     };
-    listing(0xf0123456,"Room <literal>");auto* room=g_windowMgr.m_chatRoomWnd;
+    openRoom(0xf0123456,"Room <literal>");auto* room=g_windowMgr.m_chatRoomWnd;
     Require(room && room->m_x==40 && room->m_y==300 && room->m_w==280 && room->m_h==120,
-        "actual DF receipt did not create source room geometry");
+        "confirmed room did not use source room geometry");
     std::vector<u8> member(28);put16(member,0,0xdc);put16(member,2,3);
     const std::string name="Guest";std::copy(name.begin(),name.end(),member.begin()+4);Dispatch(mode,member);
-    Require(room->GetSelectedMember()==0,"fresh source member constructor lost selected0 before any clear");
+    Require(room->GetSelectedMember()==-1,"confirmed roster retained an old member selection");
+    const auto memberBounds=room->GetLayout().members;
+    const auto firstMember=MAKELPARAM(room->m_x+memberBounds.left+2,room->m_y+memberBounds.top+2);
+    WindowProc(g_hMainWnd,WM_LBUTTONDOWN,MK_LBUTTON,firstMember);
+    WindowProc(g_hMainWnd,WM_LBUTTONUP,0,firstMember);
+    Require(room->GetSelectedMember()==0,"native room input did not select the first member");
     const auto mainCount=g_windowMgr.m_chatWnd?g_windowMgr.m_chatWnd->GetSourceHistory(false).size():0;
     const auto events=g_windowMgr.GetChatEvents().size();
     const auto speech=[&](u16 opcode,int header,const std::string& words){
@@ -91,7 +106,7 @@ void CheckChatRoomUi(QGuiApplication& app,QQuickView& view,QtUiState* state,
     g_windowMgr.DeleteWindow(g_windowMgr.m_chatWnd);capture("chat-room-without-main");
     std::vector<u8> destroy(6);put16(destroy,0,0xd8);put32(destroy,2,0xf0123456);Dispatch(mode,destroy);
     Require(!g_windowMgr.m_chatRoomWnd && !g_windowMgr.m_editWindow,"D8 retained deleted room input owner");
-    g_windowMgr.m_chatRoomWindowInfo={40,300,280,120};listing(0x81234567,"Scroll room");room=g_windowMgr.m_chatRoomWnd;
+    g_windowMgr.m_chatRoomWindowInfo={40,300,280,120};openRoom(0x81234567,"Scroll room");room=g_windowMgr.m_chatRoomWnd;
     for(int i=0;i<240;++i){const auto row="room row "+std::to_string(i);g_windowMgr.SendMsg(5,reinterpret_cast<msgparam_t>(row.c_str()),0);}
     Require(room->GetRows().size()==240 && room->GetRows().back().color==0,"source room manager5 changed black to white");
     room->ScrollHistory(-135);Require(room->GetFirst()==100,"room history last-first/page count differs");

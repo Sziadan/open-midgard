@@ -4287,3 +4287,7 @@ Restored the `008D` and `008E` log calls for main and room speech. The replay ch
 ## 2026-11-21 — PK09.21 confirmed room joins
 
 The client opens a room from `00DB` when the confirmed roster contains the local character even if the owner actor or title is unavailable. The replay covers cached and missing listings, later status updates, self-exit and the existing title and settings lifecycles. The deployment-disabled build and all nine CTest checks passed. Commit subject `packet(PK09.21): honor confirmed room joins without owner actors`. [Room join evidence](evidence/PK09.21-room.md#join-confirmation-when-the-owner-is-unavailable)
+
+## 2026-11-21 — PK09.21 room update ownership
+
+Bound member, role and status updates to confirmed room membership. The replay covers a foreign room ID, the first status after creation, and stale updates after self-exit followed by world speech. Updated the rendered room fixture to use a real join receipt. The deployment-disabled build and all nine CTest checks passed. Commit subject `packet(PK09.21): restrict room updates to confirmed membership`. [Room update evidence](evidence/PK09.21-room.md#room-updates-and-membership-ownership)

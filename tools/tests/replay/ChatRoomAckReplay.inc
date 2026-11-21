@@ -40,17 +40,22 @@ void ChatRoomAckReplay()
         const auto result=ProcessGameModePacketLoop(mode,receive,router,1);
         Require(result.packetsDispatched==1 && receive.BufferedBytes()==0,"room acknowledgement did not use production framing/handler");
     };
-    mode.m_lastChatroomInfo={"Pending source room","secret",0,0,4,0xfedc1234};
+    mode.m_lastChatroomInfo={"Pending source room","secret",0,0,4,0xffffffffu};
     mode.m_isWaitingEnterRoom=1;
     Require(!g_windowMgr.m_chatRoomWnd,"pending room metadata invented an owner before acknowledgement");
     dispatch({0xd6,0,0});auto* room=g_windowMgr.m_chatRoomWnd;
     Require(room && !mode.m_isWaitingEnterRoom && main->GetExpansionState()==1 && main->GetSourceHistory(false).empty(),
         "known-empty create notice lost explicit expansion or acknowledged owner");
     Require(room->GetInfo().title=="Pending source room" && room->GetInfo().pass=="secret"
-        && room->GetInfo().roomId==0xfedc1234 && room->GetInfo().numPeople==1 && room->GetInfo().maxNumPeople==4
+        && room->GetInfo().roomId==0xffffffffu && room->GetInfo().numPeople==1 && room->GetInfo().maxNumPeople==4
         && room->GetMembers().at("Creator")==0 && room->GetSelectedMember()==-1,
         "D6 success did not retain pending metadata and rebuild the local owner roster");
     const auto preserved=mode.m_lastChatroomInfo;
+    dispatch(RoomListingFrame(0xdf, 0x12345678, 0xfedc1234, 5, 1, 1, "First server status"));
+    Require(g_windowMgr.m_chatRoomWnd == room && room->GetInfo().roomId == 0xfedc1234
+        && room->GetInfo().title == "First server status" && room->GetMembers().at("Creator") == 0
+        && mode.m_lastChatroomInfo.roomId == preserved.roomId && mode.m_lastChatroomInfo.pass == preserved.pass,
+        "the first DF did not establish the created room ID or overwrote its roster or pending settings");
     for(u8 result:{u8(1),u8(2),u8(255)}){
         const auto before=g_windowMgr.GetChatEvents().size();mode.m_isWaitingEnterRoom=1;
         dispatch({0xd6,0,result});
