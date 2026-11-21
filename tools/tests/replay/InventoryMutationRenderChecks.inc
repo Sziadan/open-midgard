@@ -578,6 +578,20 @@ void CheckInventoryMutationUi(QGuiApplication& app,QQuickView& view,QtUiState* u
     checkNotice(QString::fromStdString(announcement),ro::chat::NoticeType::None,false,0x00123456u,"colored-notice");
     cases.push_back(QJsonObject{{"case","selected manner and colored notices appear in the rendered transcript"},{"outcome","PASS"}});
 
+    Dispatch(mode,{0xde,2,0xfe,0xff,0x2c,1});
+    checkNotice(QStringLiteral("[ Camp A = -2 , Camp B = 300 ]"),ro::chat::NoticeType::None,false,
+        0x00c8c8c8u,"battleground-score");
+    std::vector<u8> teamChat(32,0);
+    put16(teamChat,0,0x02dc);
+    put32(teamChat,4,0x40404040u);
+    const std::string teamMessage="Scout : Defend the north gate.";
+    teamChat.insert(teamChat.end(),teamMessage.begin(),teamMessage.end());
+    teamChat.push_back(0);
+    put16(teamChat,2,static_cast<u16>(teamChat.size()));
+    Dispatch(mode,teamChat);
+    checkNotice(QString::fromStdString(teamMessage),ro::chat::NoticeType::Chat,false,0x00ff009bu);
+    cases.push_back(QJsonObject{{"case","battleground scores and team messages appear in the rendered transcript"},{"outcome","PASS"}});
+
     const auto auctionNoticeStart=g_windowMgr.GetChatEvents().size();
     Dispatch(mode,{0x50,2,1});
     mode.m_auctionTransaction=CGameMode::AuctionTransaction::Bid;

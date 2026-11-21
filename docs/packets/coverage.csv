@@ -614,11 +614,11 @@ AUDIT-0x02D8,0x02D8,map,C2S,PK16,PK01;PK02;PK47;PK48;PK46,Equipment visibility a
 AUDIT-0x02D9,0x02D9,map,S2C,PK16,PK01;PK02;PK47;PK48;PK45,"Explicit finding, ignored-registration or family seed owner; source verification still required",UNREVIEWED,
 AUDIT-0x02DA,0x02DA,map,S2C,PK16,PK01;PK02;PK47;PK48;PK45,"Explicit finding, ignored-registration or family seed owner; source verification still required",UNREVIEWED,
 AUDIT-0x02DB,0x02DB,map,C2S,PK41,PK01;PK02;PK47;PK48;PK46,Selected variable team chat request captured through the battlechat command,C2S_ONLY,PK41.04-SELECTED-BATTLEGROUND-VERIFICATION
-AUDIT-0x02DC,0x02DC,map,S2C,PK41,PK01;PK02;PK47;PK48;PK45,Provisional source-symbol family routing; manually confirm canonical identity,UNREVIEWED,
-AUDIT-0x02DD,0x02DD,map,S2C,PK41,PK01;PK02;PK47;PK48;PK45,"Explicit finding, ignored-registration or family seed owner; source verification still required",UNREVIEWED,
-AUDIT-0x02DE,0x02DE,map,S2C,PK41,PK01;PK02;PK47;PK48,"Explicit finding, ignored-registration or family seed owner; source verification still required",UNREVIEWED,
-AUDIT-0x02DF,0x02DF,map,S2C,PK41,PK01;PK02;PK47;PK48,"Explicit finding, ignored-registration or family seed owner; source verification still required",UNREVIEWED,
-AUDIT-0x02E0,0x02E0,map,S2C,PK41,PK01;PK02;PK47;PK48,"Explicit finding, ignored-registration or family seed owner; source verification still required",UNREVIEWED,
+AUDIT-0x02DC,0x02DC,map,S2C,PK41,PK01;PK02;PK47;PK48;PK45,Selected team chat renders the formatted body and resolves the speech bubble by account ID,APPLICABLE_AND_FULLY_IMPLEMENTED_VERIFIED,PK41.04
+AUDIT-0x02DD,0x02DD,map,S2C,PK41,PK01;PK02;PK47;PK48;PK45,Selected camp preserves the 16-bit team ID and renders the opposing camp marker,APPLICABLE_AND_FULLY_IMPLEMENTED_VERIFIED,PK41.04
+AUDIT-0x02DE,0x02DE,map,S2C,PK41,PK01;PK02;PK47;PK48,Selected signed score pair appears in the normal transcript,APPLICABLE_AND_FULLY_IMPLEMENTED_VERIFIED,PK41.04
+AUDIT-0x02DF,0x02DF,map,S2C,PK41,PK01;PK02;PK47;PK48,Selected teammate positions and paired removal sentinel update the native and Qt minimaps,APPLICABLE_AND_FULLY_IMPLEMENTED_VERIFIED,PK41.04
+AUDIT-0x02E0,0x02E0,map,S2C,PK41,PK01;PK02;PK47;PK48,Selected teammate HP reaches the actor gauge with scaled and unscaled maximum values,APPLICABLE_AND_FULLY_IMPLEMENTED_VERIFIED,PK41.04
 AUDIT-0x02E1,0x02E1,map,S2C,PK45,PK01;PK02;PK47;PK48;PK38,Source identity traced in PK38.04; retain PK38 for item-action integration,UNREVIEWED,PK38.04-ITEM-ACTION-VERIFICATION
 AUDIT-0x02E2,0x02E2,map,unresolved,PK47,PK01;PK02;PK48,Unresolved direction/version/family: authoritative source adjudication required,UNREVIEWED,
 AUDIT-0x02E3,0x02E3,map,unresolved,PK47,PK01;PK02;PK48,Unresolved direction/version/family: authoritative source adjudication required,UNREVIEWED,

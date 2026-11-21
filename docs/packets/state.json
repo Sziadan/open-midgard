@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "active_step": "PK41.04",
+  "active_step": "PK42.04",
   "baseline": "PK01.02: client at origin/main af41f6484cb7ff31825296babe4b913aa36c4c67; effective 20080910 server config and registry reproduced from hash-pinned unversioned source snapshot.",
   "steps": {
     "PK00.01": {
@@ -1419,7 +1419,7 @@
     "PK41.04": {
       "status": "IN_PROGRESS",
       "evidence": ["docs/packets/evidence/PK41.04-selected-battleground-verification.md"],
-      "commit_subject": "packet(PK41.04): verify selected battleground identities"
+      "commit_subject": "packet(PK41.04): verify battleground chat and state presentation"
     },
     "PK42.01": {
       "status": "COMPLETED",

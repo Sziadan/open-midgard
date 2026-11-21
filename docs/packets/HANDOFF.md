@@ -1,6 +1,8 @@
 # Packet continuation handoff
 
-PK40.05 verifies all seven selected auction and cash-shop rows locally. Live auction acceptance needs a server with auction enabled. Continue at PK41.04 with the battleground replies. The reference sends the score update to normal chat. Check the visible transcript for that receipt along with the existing camp, minimap and HP coverage. [Auction verification](evidence/PK40.05-selected-verification.md#native-auction-window-and-staging) [Battleground evidence](evidence/PK41.04-selected-battleground-verification.md)
+PK41.04 verifies all five selected battleground receives locally. Live entry, scripted leave without warp and independent review remain open. The selected leave path sends a teammate marker removal and server notice. It supplies no local camp or score reset. Continue with the four selected instance replies at PK42.04. Preserve the instance command target guard while reviewing the window lifecycle. [Battleground evidence](evidence/PK41.04-selected-battleground-verification.md#selected-receive-sources-and-presentation) [Instance target evidence](evidence/PK42.04-instance-target-ownership.md)
+
+PK40.05 verifies all seven selected auction and cash-shop rows locally. Live auction acceptance needs a server with auction enabled. [Auction verification](evidence/PK40.05-selected-verification.md#native-auction-window-and-staging)
 
 PK39.04 verifies all 16 selected MVP, ranking, PvP and manner receipts locally. Live acceptance and independent review remain open. [PvP and manner evidence](evidence/PK39.04-selected-verification.md#pvp-and-manner-receipts)
 

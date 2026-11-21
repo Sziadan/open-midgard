@@ -4495,3 +4495,7 @@ Verified four selected auction and cash-shop receipts. The auction transcript di
 ## 2026-11-21 — PK40.05 native auction window
 
 Verified the three remaining auction receipts and made the native auction edit controls visible in the Qt client. The rendered test covers list rows, staged item status, independent query and price fields, and focus cleanup on close. All seven selected rows now have local verification. Continue at PK41.04 while live acceptance and independent review remain open. [Native auction evidence](evidence/PK40.05-selected-verification.md#native-auction-window-and-staging)
+
+## 2026-11-21 — PK41.04 battleground state and chat
+
+Verified all five selected battleground receipts locally. Moved score notices into visible chat and bound team speech to the exact account ID. Five focused tests passed. Scripted leave without warp remains open for live acceptance, and the selected source has no direct self reset. Continue with PK42.04. [Battleground evidence](evidence/PK41.04-selected-battleground-verification.md#selected-receive-sources-and-presentation)

@@ -9743,7 +9743,10 @@ void HandleBattlefieldChat(CGameMode& mode, const PacketView& packet)
         RecordChat(mode, message, ro::chat::ColorRefToUiRgb(10158335u), kChatChannelBattlefield,
             {ro::chat::NoticeRoute::Normal, ro::chat::NoticeType::Chat, {}});
     }
-    ApplyActorChatBubble(mode, aid, message);
+    if (mode.m_world && aid) {
+        auto* speaker = aid == g_session.m_aid ? mode.m_world->m_player : mode.m_world->GetGameActorByAID(aid);
+        ApplyActorChatBubble(speaker, message);
+    }
     if (g_session.m_isSaveChat) {
         mode.WriteSourceChat(message);
     }
@@ -9780,7 +9783,8 @@ void HandleBattlegroundScore(CGameMode& mode, const PacketView& packet)
     char message[64];
     std::snprintf(message, sizeof(message), "[ Camp A = %d , Camp B = %d ]",
         mode.m_battlegroundScoreA, mode.m_battlegroundScoreB);
-    RecordChat(mode, message, ro::chat::ColorRefToUiRgb(13158600u), kChatChannelSystem);
+    RecordChat(mode, message, ro::chat::ColorRefToUiRgb(13158600u), kChatChannelSystem,
+        {ro::chat::NoticeRoute::Normal, ro::chat::NoticeType::None, {}});
 }
 
 void HandleBattlegroundPosition(CGameMode& mode, const PacketView& packet)

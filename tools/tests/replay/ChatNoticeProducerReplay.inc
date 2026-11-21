@@ -210,8 +210,14 @@ void BattlegroundChatReplay()
     SetCase("battleground_chat", "PK41.03", "selected-02dc", "map packet -> notice, bubble and chat log");
     CGameMode mode;
     CWorld world;
+    CPlayer local;
     CPc speaker;
     speaker.m_gid = 100001;
+    const auto oldAid = g_session.m_aid;
+    const auto oldGid = g_session.m_gid;
+    local.m_gid = g_session.m_aid = 100002;
+    g_session.m_gid = speaker.m_gid;
+    world.m_player = &local;
     world.RegisterActor(&speaker);
     mode.m_runtimeActors.emplace(speaker.m_gid, &speaker);
     mode.m_world = &world;
@@ -245,7 +251,8 @@ void BattlegroundChatReplay()
     incoming(speaker.m_gid, "Peer : Rally");
     Require(chat.size() == 1 && chat.back().text == "Peer : Rally" && chat.back().color == 0xff009b
         && chat.back().channel == 5 && chat.back().source.route == ro::chat::NoticeRoute::Normal
-        && chat.back().source.type == ro::chat::NoticeType::Chat && speaker.GetChatBubbleText() == "Rally",
+        && chat.back().source.type == ro::chat::NoticeType::Chat && speaker.GetChatBubbleText() == "Rally"
+        && local.GetChatBubbleText().empty(),
         "ordinary team chat lost source routing or actor speech");
     g_session.m_exAidList = {speaker.m_gid};
     incoming(speaker.m_gid, "Peer : Ignore");
@@ -283,7 +290,10 @@ void BattlegroundChatReplay()
     std::filesystem::remove(log);
     mode.m_runtimeActors.clear();
     world.UnregisterActor(&speaker);
+    world.m_player = nullptr;
     mode.m_world = nullptr;
+    g_session.m_aid = oldAid;
+    g_session.m_gid = oldGid;
     g_serviceType = oldService;
     g_session.m_exAidList = oldExclusions;
     s_dwAdminAID = oldAdmins;
