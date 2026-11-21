@@ -547,7 +547,7 @@ AUDIT-0x028D,0x028D,login/char,C2S,PK44,PK01;PK02;PK47;PK48;PK46,"Selected serve
 AUDIT-0x028E,0x028E,login/char,S2C,PK44,PK01;PK02;PK47;PK48,"Selected server legacy rename forms, two-step state and result branches traced in PK44.CHAR-RENAME.md; client path unconfirmed.",UNREVIEWED,PK44.CHAR-RENAME
 AUDIT-0x028F,0x028F,login/char,C2S,PK44,PK01;PK02;PK47;PK48;PK46,"Selected server legacy rename forms, two-step state and result branches traced in PK44.CHAR-RENAME.md; client path unconfirmed.",UNREVIEWED,PK44.CHAR-RENAME
 AUDIT-0x0290,0x0290,login/char,S2C,PK44,PK01;PK02;PK47;PK48,"Selected server legacy rename forms, two-step state and result branches traced in PK44.CHAR-RENAME.md; client path unconfirmed.",UNREVIEWED,PK44.CHAR-RENAME
-AUDIT-0x0291,0x0291,map,S2C,PK47,PK01;PK02;PK48,Unresolved direction/version/family: authoritative source adjudication required,UNREVIEWED,
+AUDIT-0x0291,0x0291,map,S2C,PK47,PK01;PK02;PK29;PK48,Selected four-byte localized message and mercenary contract-end replay documented in PK29; live review remains open,UNREVIEWED,
 AUDIT-0x0292,0x0292,map,C2S,PK47,PK01;PK02;PK48;PK46;PK19,Selected 20080910 two-byte standing resurrection request with source-backed recovery action and loopback wire verification,C2S_ONLY,PK19.STANDING-RESURRECTION
 AUDIT-0x0293,0x0293,map,S2C,PK47,PK01;PK02;PK48,Selected boss-map feed and reference chat routes replayed; native and Qt marker rendering checked; live verification pending,UNREVIEWED,PK47.04-BOSS-MAP-INFO
 AUDIT-0x0294,0x0294,map,S2C,PK47,PK01;PK02;PK48,Selected consume-only routing preserves the following packet; live verification remains open,UNREVIEWED,PK47.04-READ-BOOK
@@ -555,7 +555,7 @@ AUDIT-0x0297,0x0297,map,S2C,PK45,PK01;PK02;PK47;PK48,PK45.03-commerce-cart-item-
 AUDIT-0x0298,0x0298,map,S2C,PK33,PK01;PK02;PK47;PK48,"Explicit finding, ignored-registration or family seed owner; source verification still required",UNREVIEWED,
 AUDIT-0x0299,0x0299,map,S2C,PK33,PK01;PK02;PK47;PK48,"Explicit finding, ignored-registration or family seed owner; source verification still required",UNREVIEWED,
 AUDIT-0x029B,0x029B,map,S2C,PK29,PK01;PK02;PK47;PK48,"Explicit finding, ignored-registration or family seed owner; source verification still required",UNREVIEWED,
-AUDIT-0x029C,0x029C,map,unresolved,PK47,PK01;PK02;PK48,Unresolved direction/version/family: authoritative source adjudication required,UNREVIEWED,
+AUDIT-0x029C,0x029C,map,S2C,PK47,PK01;PK02;PK29;PK48,Historical mercenary property reply matches the 66-byte registration and has no selected sender,INACTIVE_FOR_SELECTED_SOURCE_CONFIG,PK47.04-LEGACY-MERCE-PROPERTY
 AUDIT-0x029D,0x029D,map,S2C,PK29,PK01;PK02;PK47;PK48;PK45,Provisional source-symbol family routing; manually confirm canonical identity,UNREVIEWED,
 AUDIT-0x029E,0x029E,map,S2C,PK29,PK01;PK02;PK23;PK47;PK48;PK45,Selected server registers the 11-byte mercenary update but uses full 029D lists at its refresh sites,INACTIVE_FOR_SELECTED_SOURCE_CONFIG,PK29.04-MERCENARY-REFRESH
 AUDIT-0x029F,0x029F,map,C2S,PK29,PK01;PK02;PK47;PK48;PK46,Selected three-byte mercenary dismissal captured through the confirmed status action,C2S_ONLY,PK46.02-COMPANION-STATUS-REQUESTS
