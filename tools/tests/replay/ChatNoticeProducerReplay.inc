@@ -629,6 +629,32 @@ void AuctionSearchSnapshotReplay()
     Require(g_session.GetInventoryItemByIndex(42) && g_session.GetInventoryItemByIndex(42)->m_num == 1,
         "fee refusal and ordinary return counted the reserved item twice");
     dispatch(page);
+    requestStage();
+    dispatch({0x56,2,42,0,0});
+    Require(mode.RequestAuctionRegistration(100, 200, 1), "could not stage cancellation result fixture");
+    server.ReceiveExact(12);
+    dispatch(inventorySnapshot);
+    dispatch({0x50,2,2});
+    Require(server.ReceiveExact(4) == std::vector<u8>{0x4b,2,1,0}
+        && server.ReceiveExact(4) == std::vector<u8>{0x5c,2,0,0}
+        && !g_session.GetInventoryItemByIndex(42), "registration cancellation kept a duplicate snapshot credit");
+    dispatch(returnedItem);
+    Require(g_session.GetInventoryItemByIndex(42) && g_session.GetInventoryItemByIndex(42)->m_num == 1,
+        "registration cancellation counted the returned item twice");
+    dispatch(page);
+    requestStage();
+    dispatch({0x56,2,42,0,0});
+    Require(mode.RequestAuctionRegistration(100, 200, 1), "could not stage missing slot fixture");
+    server.ReceiveExact(12);
+    dispatch(inventorySnapshot);
+    dispatch({0xd0,2,4,0});
+    dispatch({0x50,2,2});
+    Require(server.ReceiveExact(4) == std::vector<u8>{0x4b,2,1,0}
+        && server.ReceiveExact(4) == std::vector<u8>{0x5c,2,0,0}
+        && !g_session.GetInventoryItemByIndex(42) && !mode.m_auctionStaging.stagedIndex,
+        "registration cancellation restored a slot that the server had removed");
+    dispatch(page);
+    dispatch(inventorySnapshot);
     const auto bidQuote = state.rows.front();
     auto staleQuote = bidQuote;
     ++staleQuote.price;

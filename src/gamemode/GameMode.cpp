@@ -10757,9 +10757,9 @@ bool CGameMode::ApplyAuctionTransactionResult(u16 opcode, u16 result)
     if (action == Transaction::Register) {
         if (result == 1) m_auctionStaging = {};
         else {
-            // The fee refusal keeps the server's staged unit in inventory.
+            // These refusals occur before registration consumes the staged unit.
             auto& staged = m_auctionStaging;
-            if (staged.registrationSnapshotIncludesSlot && result == 5) {
+            if (staged.registrationSnapshotIncludesSlot && (result == 2 || result == 5)) {
                 const auto* item = g_session.GetInventoryItemByIndex(staged.stagedIndex);
                 if (item && item->GetItemId() == staged.stagedItemId && item->m_num > 0) {
                     g_session.RemoveInventoryItem(staged.stagedIndex, 1);
