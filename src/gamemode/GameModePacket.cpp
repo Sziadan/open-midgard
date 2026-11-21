@@ -5852,14 +5852,15 @@ void HandleWeaponRefineList(CGameMode& mode, const PacketView& packet)
     constexpr unsigned firstIndex = ro::item_snapshot::kFirstInventoryIndex;
     if (!packet.data || packet.packetLength < 4 || ReadLE16(packet.data + 2) != packet.packetLength
         || (packet.packetLength - 4) % 13 != 0 || (packet.packetLength - 4) / 13 > inventorySlots) return;
-    std::vector<std::pair<u16, u16>> choices;
+    std::vector<UISkillSelectWnd::WeaponRefineRow> choices;
     std::array<bool, inventorySlots + firstIndex> seen{};
     for (int at = 4; at < packet.packetLength; at += 13) {
         const auto index = ReadLE16(packet.data + at);
         const auto id = ReadLE16(packet.data + at + 2);
         if (index < firstIndex || index >= seen.size() || seen[index] || !id) return;
         seen[index] = true;
-        choices.emplace_back(index, id);
+        choices.push_back({index, id, packet.data[at + 4], {ReadLE16(packet.data + at + 5),
+            ReadLE16(packet.data + at + 7), ReadLE16(packet.data + at + 9), ReadLE16(packet.data + at + 11)}});
     }
     mode.ClearCraftingSelection();
     if (choices.empty()) {

@@ -1,5 +1,7 @@
 # Packet continuation handoff
 
+PK35.02 now revalidates the weapon-refine offer against the current slot, item ID, refine level and card fields before submission. Live verification still needs an ordinary refine attempt, cancellation and the result notice with authoritative inventory updates. [Weapon-refine evidence](evidence/PK35.01-crafting-wire.md#pk3502-weapon-refine)
+
 PK35.02 verifies production result effects with the effects option both ways. In a live session, check ordinary success and failure with `/effect` off, then check potion result replacement and its removal on a new result while effects are off. [Production result evidence](evidence/PK35.01-crafting-wire.md#pk3502-production-results)
 
 PK35.04 verifies the selected `025A` cooking list at the server's 300-product limit, including split delivery and rejection of invalid replacements. In a live session, check the script's empty-list chooser, type-preserving cancellation and one successful recipe with its inventory and result notice. [Cooking evidence](evidence/PK35.01-crafting-wire.md#pk3504-cooking)

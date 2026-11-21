@@ -494,17 +494,18 @@ void UISkillSelectWnd::CancelMaterialDrag()
     }
 }
 
-void UISkillSelectWnd::SetWeaponRefineItems(const std::vector<std::pair<u16, u16>>& items, std::string title)
+void UISkillSelectWnd::SetWeaponRefineItems(const std::vector<WeaponRefineRow>& items, std::string title)
 {
     m_kind = Kind::WeaponRefine;
     m_skillId = 0;
     m_title = std::move(title);
     m_emptyText.clear();
+    m_weaponRefineRows = items;
     m_entries.clear();
-    for (const auto& [index, id] : items) {
-        auto label = g_ttemmgr.GetDisplayName(id, true);
-        if (label.empty()) label = std::to_string(id);
-        m_entries.push_back({std::move(label), {}, id, 0, true, index});
+    for (const auto& row : items) {
+        auto label = g_ttemmgr.GetDisplayName(row.itemId, true);
+        if (label.empty()) label = std::to_string(row.itemId);
+        m_entries.push_back({std::move(label), {}, row.itemId, 0, true});
     }
     ResetInteraction();
     Invalidate();
@@ -657,9 +658,12 @@ void UISkillSelectWnd::SubmitSelection()
     } else if (m_kind == Kind::Repair) {
         sent = gameMode->SendItemRepairSelection(m_repairRows[static_cast<size_t>(m_selectedIndex)]);
     } else if (m_kind == Kind::WeaponRefine) {
-        const auto* item = g_session.GetInventoryItemByIndex(entry.inventoryIndex);
-        if (item && item->GetItemId() == entry.itemId && item->m_wearLocation == 0) {
-            sent = gameMode->SendWeaponRefineSelection(entry.inventoryIndex);
+        const auto& row = m_weaponRefineRows[static_cast<size_t>(m_selectedIndex)];
+        const auto* item = g_session.GetInventoryItemByIndex(row.inventoryIndex);
+        if (item && item->GetItemId() == row.itemId && item->m_wearLocation == 0
+            && item->m_refiningLevel == row.refineLevel
+            && std::equal(row.cards.begin(), row.cards.end(), item->m_slot)) {
+            sent = gameMode->SendWeaponRefineSelection(row.inventoryIndex);
         }
     } else if (m_kind == Kind::Production) {
         m_productionItem = static_cast<u16>(entry.itemId);

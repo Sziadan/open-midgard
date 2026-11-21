@@ -87,7 +87,13 @@ public:
     void SetCookingItems(u16 makeType, const std::vector<unsigned int>& itemIds, std::string title);
     bool IsProductionSelection() const { return m_kind == Kind::Production || m_kind == Kind::ProductionMaterials; }
     bool IsProductionConfirmation() const { return m_kind == Kind::ProductionMaterials; }
-    void SetWeaponRefineItems(const std::vector<std::pair<u16, u16>>& items, std::string title);
+    struct WeaponRefineRow {
+        u16 inventoryIndex;
+        u16 itemId;
+        u8 refineLevel;
+        std::array<u16, 4> cards;
+    };
+    void SetWeaponRefineItems(const std::vector<WeaponRefineRow>& items, std::string title);
     void SetRepairItems(const std::vector<std::array<u8, 13>>& rows, std::string title);
     bool IsCraftingSelection() const { return IsProductionSelection() || m_kind == Kind::Cooking || m_kind == Kind::WeaponRefine || m_kind == Kind::Repair; }
     void SetAutoSpellSkills(const std::vector<unsigned int>& skillIds);
@@ -118,7 +124,6 @@ private:
         unsigned int itemId = 0;
         int count = 0;
         bool showIcon = false;
-        u16 inventoryIndex = 0;
     };
 
     RECT GetCloseButtonRect() const;
@@ -150,6 +155,7 @@ private:
     std::array<u16, 3> m_productionMaterials{};
     std::string m_recipeDescription;
     std::vector<std::array<u8, 13>> m_repairRows;
+    std::vector<WeaponRefineRow> m_weaponRefineRows;
     unsigned short m_skillId;
     std::string m_title;
     std::string m_emptyText;

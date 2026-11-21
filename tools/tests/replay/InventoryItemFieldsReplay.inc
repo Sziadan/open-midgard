@@ -483,9 +483,10 @@ void WeaponRefineSelectionReplay()
     weapon.SetItemId(1201);
     weapon.m_itemIndex = 101;
     weapon.m_refiningLevel = 4;
+    weapon.m_slot[0] = 0x1001;
     weapon.m_num = 1;
     g_session.SetInventoryItem(weapon);
-    const std::vector<u8> list{0x21, 2, 17, 0, 101, 0, 0xb1, 4, 4, 0, 0, 0, 0, 0, 0, 0, 0};
+    const std::vector<u8> list{0x21, 2, 17, 0, 101, 0, 0xb1, 4, 4, 1, 0x10, 0, 0, 0, 0, 0, 0};
     receive(list);
     auto* menu = g_windowMgr.m_skillSelectWnd;
     Require(menu && menu->IsCraftingSelection(), "weapon refine list did not open a chooser");
@@ -494,6 +495,21 @@ void WeaponRefineSelectionReplay()
     receive(malformed);
     Require(g_windowMgr.m_skillSelectWnd == menu, "invalid refine index replaced the chooser");
     menu->HandleKeyDown(VK_DOWN);
+    auto replacement = weapon;
+    replacement.m_refiningLevel = 5;
+    g_session.SetInventoryItem(replacement);
+    menu->HandleKeyDown(VK_RETURN);
+    Require(g_windowMgr.m_skillSelectWnd == menu
+        && SelectSocket(peer.peer.value, true, false, std::chrono::milliseconds(30)) == 0,
+        "weapon refine selected a stale refine level");
+    replacement = weapon;
+    replacement.m_slot[0] = 0x1002;
+    g_session.SetInventoryItem(replacement);
+    menu->HandleKeyDown(VK_RETURN);
+    Require(g_windowMgr.m_skillSelectWnd == menu
+        && SelectSocket(peer.peer.value, true, false, std::chrono::milliseconds(30)) == 0,
+        "weapon refine selected a replacement with different cards");
+    g_session.SetInventoryItem(weapon);
     menu->HandleKeyDown(VK_RETURN);
     Require(!g_windowMgr.m_skillSelectWnd
         && peer.ReceiveExact(6) == std::vector<u8>{0x22, 2, 101, 0, 0, 0},

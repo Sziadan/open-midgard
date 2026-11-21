@@ -4211,3 +4211,7 @@ From clean `main` at `7abc2d9f`, verified the selected `025A` 300-product limit,
 ## 2026-11-21 — PK35.02
 
 From clean `main` at `22611e01`, verified each selected `018F` result and restored the selected client behavior for ordinary crafting cues and potion cleanup with effects off. The deployment-disabled MinGW build, three CTest checks and plan validator passed. Live presentation remains open. Commit subject `packet(PK35.02): match production result effect lifecycle`. [Commands and replay evidence](evidence/PK35.01-crafting-wire.md#pk3502-production-results)
+
+## 2026-11-21 — PK35.02
+
+From clean `main` at `faff06f3`, added refine and card checks to the weapon-refine chooser's slot revalidation. Replay verifies that changed metadata blocks submission and the matching offer still sends `0222`. The deployment-disabled MinGW build, three CTest checks and plan validator passed. Live weapon refinement remains open. Commit subject `packet(PK35.02): reject stale weapon-refine offers`. [Commands and replay evidence](evidence/PK35.01-crafting-wire.md#pk3502-weapon-refine)
