@@ -1,5 +1,7 @@
 # Packet continuation handoff
 
+PK47 traced later-profile guards for `07E1`, `07E6`, `07FC`, and `07FD`. The 11 client framing entries between `0477` and `0700` remain historically unresolved. [Map notice evidence](evidence/PK47.04-later-map-notices.md#pk4704-later-07xx-notices)
+
 PK47 verified the version guards for the `0441` skill deletion and `0442`/`0443` skill selection packets. These later paths are inactive for selected 20080910. The adjacent unnamed client framing entries through `0477` remain open. [Skill choice evidence](evidence/PK47.04-later-skill-choice.md)
 
 PK47 matched nine later C2S IDs to parser guards after the selected 20080910 profile. The historical audit traces the length-only blocks through `0435`, including later reuse of `035F` and `0360`. The selected `0436`–`0439` calls are already traced. Continue with the later registrations and prioritize active client or selected server call sites. [Later request guards](evidence/PK47.04-later-c2s-profiles.md) · [Historical registrations](evidence/PK47.04-legacy-02e2-02f8.md)
