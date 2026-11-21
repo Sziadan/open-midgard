@@ -1403,6 +1403,7 @@ void CLoginMode::OnInit(const char* worldName) {
     }
     m_selectedCharIndex = 0;
     m_selectedCharSlot = 0;
+    m_characterCreationSlotToShow.reset();
     if (GetClientInfoConnectionCount() <= 1) {
         SetLoginStatus("Login: ready.");
     }
@@ -1901,6 +1902,7 @@ void CLoginMode::OnChangeState(int newState) {
 
     switch (newState) {
     case LoginSubMode_Login: {
+        m_characterCreationSlotToShow.reset();
         UIWindow* loginWnd = g_windowMgr.MakeWindow(UIWindowMgr::WID_LOGINWND);
         if (loginWnd) {
             loginWnd->SetShow(1);
@@ -2029,12 +2031,16 @@ void CLoginMode::OnChangeState(int newState) {
 
     case LoginSubMode_CharSelect: {
         DbgLog("[Login] Entering LoginSubMode_CharSelect\n");
-        UIWindow* charSelectWnd = g_windowMgr.MakeWindow(UIWindowMgr::WID_SELECTCHARWND);
+        auto* charSelectWnd = static_cast<UISelectCharWnd*>(g_windowMgr.MakeWindow(UIWindowMgr::WID_SELECTCHARWND));
         DbgLog("[Login] MakeWindow(WID_SELECTCHARWND) returned=%p\n", charSelectWnd);
         if (charSelectWnd) {
+            if (m_characterCreationSlotToShow) {
+                charSelectWnd->SetInitialSelection(*m_characterCreationSlotToShow);
+            }
             charSelectWnd->SetShow(1);
             DbgLog("[Login] Select char window show enabled\n");
         }
+        m_characterCreationSlotToShow.reset();
         SetLoginStatus("");
         const std::string stableStatus = ConsumeDeferredLoginStatus(m_deferredLoginStatus, "");
         SetLoginStatus(stableStatus.c_str());
@@ -3004,7 +3010,9 @@ void CLoginMode::OnAcceptMakeChar(const std::vector<u8>& raw)
     }
     m_characterRequest = CharacterRequest::None;
 
+    m_selectedCharIndex = m_numChar;
     m_charInfo[m_numChar++] = created;
+    m_characterCreationSlotToShow = slot;
 
     DbgLog("[Login] HC_ACCEPT_MAKECHAR: name='%.24s' gid=%u slot=%d totalChars=%d\n",
            reinterpret_cast<const char*>(created.name), created.GID, (int)created.CharNum, m_numChar);
@@ -3044,6 +3052,7 @@ void CLoginMode::OnRefuseMakeChar(const std::vector<u8>& raw)
     DbgLog("[Login] HC_REFUSE_MAKECHAR: code=%d (%s)\n", (int)code, reason);
     SetLoginStatus(msg);
     m_deferredLoginStatus = msg;
+    m_characterCreationSlotToShow = m_selectedCharSlot;
     ShowLoginErrorDialog(msg);
     m_nextSubMode = LoginSubMode_CharSelect;
 }

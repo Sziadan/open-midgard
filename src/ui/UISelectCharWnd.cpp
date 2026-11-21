@@ -1247,7 +1247,7 @@ void UISelectCharWnd::OnCreate(int cx, int cy)
     LOG_SELECT_CHAR("[SelectChar] OnCreate this=%p cx=%d cy=%d controlsCreated=%d\n", this, cx, cy, m_controlsCreated ? 1 : 0);
     if (!m_controlsCreated) {
         Create(kWindowWidth, kWindowHeight);
-        LoadSelectionFromSettings();
+        if (!m_hasInitialSelection) LoadSelectionFromSettings();
         m_controlsCreated = true;
         LOG_SELECT_CHAR("[SelectChar] OnCreate initialized controls selectedSlot=%d page=%d\n", m_selectedSlot, m_page);
     }
@@ -1361,6 +1361,19 @@ void UISelectCharWnd::SetSelectedSlot(int slotNumber)
     UpdateActionButtons();
     RebuildVisiblePreviews();
     Invalidate();
+}
+
+void UISelectCharWnd::SetInitialSelection(int slotNumber)
+{
+    m_hasInitialSelection = true;
+    m_selectedSlot = slotNumber;
+    m_page = slotNumber / kVisibleSlotsPerPage;
+    if (m_controlsCreated) {
+        ClampSelection();
+        UpdateActionButtons();
+        RebuildVisiblePreviews();
+        Invalidate();
+    }
 }
 
 void UISelectCharWnd::MoveSelection(int delta)

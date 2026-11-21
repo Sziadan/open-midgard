@@ -101,6 +101,7 @@ public:
     bool HandleQtDoubleClick(int x, int y);
     bool HandleQtMouseUp(int x, int y);
     int GetSelectedSlotNumber() const { return m_selectedSlot; }
+    void SetInitialSelection(int slotNumber);
     int GetCurrentPage() const { return m_page; }
     int GetCurrentPageCount() const;
     bool GetVisibleSlotDisplay(int visibleIndex, VisibleSlotDisplay* out) const;
@@ -114,6 +115,7 @@ public:
     bool GetQtSelectedDetailFieldDisplayForQt(int index, QtDetailFieldDisplay* out) const;
 
 private:
+    bool m_hasInitialSelection = false;
     int GetCharacterCount() const;
     CHARACTER_INFO* GetCharacters() const;
     int GetPageCount() const;

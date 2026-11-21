@@ -1,5 +1,7 @@
 # Packet implementation status
 
+**Character creation**. PK44.04 verifies selected `006D` and `006E` locally. Creation success focuses the new character, and refusal keeps the attempted slot available for retry. Continue with the immediate deletion replies. [Creation success](evidence/PK44.04-character-record-conversion.md#character-creation-success) [Creation refusal](evidence/PK44.04-character-create-refusal.md#native-refusal-and-same-slot-retry)
+
 **Login and character handoff**. PK44.04 verifies `0069`, `006A`, `006B`, `006C` and `0071` locally. Character-server denial returns to sign-in with its reason, and map entry uses the advertised endpoint after validating the reply. Continue with character-creation replies. [Character refusal](evidence/PK44.04-character-refusal.md#native-refusal-and-retry) [Map handoff](evidence/PK44.04-zone-notification.md#map-connection-and-wait-state)
 
 **Party-booking review**. PK43.04 verifies the selected registration result through production command replay and Qt transcript checks. The selected delete sends no reply. Live acceptance and independent review remain open. Continue local review at PK44.04. [Booking verification](evidence/PK43.04-booking-self-review.md#selected-registry-and-result-ownership)

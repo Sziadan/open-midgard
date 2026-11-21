@@ -141,6 +141,7 @@ private:
     static std::string FormatLoginDisconnectMessage(const std::vector<u8>& packet);
     static std::string FormatLoginRefusalMessage(const std::vector<u8>& packet);
     std::string m_deferredLoginStatus;
+    std::optional<int> m_characterCreationSlotToShow;
     bool LoadClientInfoCandidates();
 
     // Network polling — called each frame while connected

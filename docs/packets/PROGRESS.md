@@ -4519,3 +4519,7 @@ Verified the selected `006A` refusal and `006B` character list locally. The nati
 ## 2026-11-21 — PK44.04 character refusal and map endpoint
 
 Verified `006C` and `0071` locally. Character refusal presents access denial, and incomplete map endpoints return to sign-in before committing character state. Loopback replay verifies the advertised map connection, and Qt renders the wait message. Three focused tests passed. Continue with `006D` and `006E`. [Map handoff](evidence/PK44.04-zone-notification.md#map-connection-and-wait-state)
+
+## 2026-11-21 — PK44.04 character creation outcomes
+
+Verified selected `006D` and `006E` locally. The server-confirmed character becomes the selected slot, and duplicate-name refusal allows a revised request for the same slot. Three focused tests passed. Continue with immediate deletion replies. [Creation success](evidence/PK44.04-character-record-conversion.md#character-creation-success) [Creation refusal](evidence/PK44.04-character-create-refusal.md#native-refusal-and-same-slot-retry)

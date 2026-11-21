@@ -1,6 +1,6 @@
 # Packet continuation handoff
 
-PK44.04 verifies selected `0069`, `006A`, `006B`, `006C` and `0071` locally. Continue with the selected character-creation replies `006D` and `006E`. Check selection after creation and the visible retry path after refusal. [Character refusal](evidence/PK44.04-character-refusal.md#native-refusal-and-retry) [Map handoff](evidence/PK44.04-zone-notification.md#map-connection-and-wait-state)
+PK44.04 verifies selected login, character selection and creation replies through `0071` for the reviewed branches. Creation success focuses the new character, and refusal returns to the attempted slot. Continue with the selected immediate deletion replies `006F` and `0070`. Keep the scheduled deletion variants on their separate contracts. [Creation success](evidence/PK44.04-character-record-conversion.md#character-creation-success) [Creation refusal](evidence/PK44.04-character-create-refusal.md#native-refusal-and-same-slot-retry)
 
 PK43.04 verifies the selected `0803` result locally. Live acceptance and independent review remain open. [Booking evidence](evidence/PK43.04-booking-self-review.md#selected-registry-and-result-ownership)
 

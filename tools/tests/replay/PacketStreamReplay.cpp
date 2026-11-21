@@ -1652,6 +1652,11 @@ void LoginAcceptCharacterListReplay()
         "0x006D character creation response did not transition to CharSelect");
     Require(g_windowMgr.GetLoginStatus() == "Login: character created successfully.",
         "0x006D character creation status differs from expected");
+    createMode.EnterPendingSubModeForReplay();
+    Require(g_windowMgr.m_selectCharWnd && g_windowMgr.m_selectCharWnd->m_show
+            && g_windowMgr.m_selectCharWnd->GetSelectedSlotNumber() == 7,
+        "0x006D did not focus the server-confirmed character slot");
+    g_windowMgr.RemoveAllWindows();
 
     auto aliasedResult = makePacket;
     aliasedResult[sizeof(u16) + 105] = 1;
@@ -2901,7 +2906,11 @@ void LoginCharacterCreationRefusalReplay()
         const std::vector<u8> packet{0x6e, 0x00, sample.code};
         LoginModeReplayAccess mode;
         mode.ExpectCreationReplyForReplay(7);
+        LoginModeReplayAccess::SetConnected(mode, true);
         LoginModeReplayAccess::SetStatus(mode, "Login: awaiting replay packet.");
+#if RO_PLATFORM_WINDOWS
+        RefusalDialogHook dialogHook(sample.expected);
+#endif
         peer.Send(packet);
         const auto receiveDeadline = Clock::now() + kTimeout;
         while (g_windowMgr.GetLoginStatus() != sample.expected && Clock::now() < receiveDeadline) {
@@ -2914,6 +2923,27 @@ void LoginCharacterCreationRefusalReplay()
         Require(message == sample.expected, "0x006E result message differs from selected source meanings or unknown fallback");
         Require(mode.NextSubMode() == CLoginMode::LoginSubMode_CharSelect,
             "0x006E refusal did not return to character selection");
+#if RO_PLATFORM_WINDOWS
+        Require(g_refusalDialogMatched, "the native 0x006E dialog omitted the reason or acknowledgement");
+#endif
+        mode.EnterPendingSubModeForReplay();
+        Require(g_windowMgr.m_selectCharWnd && g_windowMgr.m_selectCharWnd->GetSelectedSlotNumber() == 7
+                && g_windowMgr.GetLoginStatus() == sample.expected && connection->IsOpen() && mode.GetCharCount() == 0,
+            "0x006E changed the character list or lost the failed slot and refusal reason");
+        if (sample.code == 0) {
+            Require(mode.SendMsg(CLoginMode::LoginMsg_RequestMakeCharacter, 7, 0, 0),
+                "duplicate-name refusal blocked retry of the same slot");
+            mode.EnterPendingSubModeForReplay();
+            const char retryName[] = "RuneRetry";
+            Require(mode.SendMsg(CLoginMode::LoginMsg_SetMakingCharName,
+                    reinterpret_cast<msgparam_t>(retryName), 0, 0)
+                    && mode.SendMsg(CLoginMode::LoginMsg_CreateCharacter, 0, 0, 0),
+                "duplicate-name refusal blocked sending a new name");
+            const auto retry = peer.ReceiveExact(37);
+            Require(retry[0] == 0x67 && retry[1] == 0 && retry[32] == 7
+                    && std::memcmp(retry.data() + 2, retryName, sizeof(retryName) - 1) == 0,
+                "creation retry did not send the revised name for the same slot");
+        }
         frameHex.push_back(Hex(packet));
         messages.push_back(message);
     }
@@ -2928,7 +2958,8 @@ void LoginCharacterCreationRefusalReplay()
         if (index != 0) std::cout << ",";
         std::cout << "\"" << JsonEscape(messages[index]) << "\"";
     }
-    std::cout << "],\"production_framing_dispatch\":true,\"all_results_return_to_char_select\":true,\"visible_modal_not_verified\":true,\"outcome\":\"PASS\"}\n";
+    std::cout << "],\"production_framing_dispatch\":true,\"all_results_return_to_char_select\":true,\"native_dialog_controls_verified\":"
+        << (RO_PLATFORM_WINDOWS ? "true" : "false") << ",\"outcome\":\"PASS\"}\n";
 }
 
 void LoginPasswordHashChallengeReplay()

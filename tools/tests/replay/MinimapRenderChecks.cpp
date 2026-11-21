@@ -51,6 +51,17 @@ struct SkillPacketReplayAccess {
 struct LoginModeReplayAccess : CLoginMode {
     void ApplyCharacterList(const std::vector<u8>& packet) {
         OnAcceptChar(packet);
+        ShowCharacterSelection();
+    }
+
+    void ApplyCharacterCreation(const std::vector<u8>& packet, int slot) {
+        m_selectedCharSlot = slot;
+        OnAcceptMakeChar(packet);
+        ShowCharacterSelection();
+    }
+
+private:
+    void ShowCharacterSelection() {
         if (m_nextSubMode == LoginSubMode_CharSelect) {
             m_subMode = m_nextSubMode;
             m_nextSubMode = -1;
@@ -532,6 +543,27 @@ int main(int argc, char** argv) {
         Require(emptySlots.size() == 3 && std::none_of(emptySlots.begin(), emptySlots.end(), [](const QVariant& item) {
             return item.toMap().value("occupied").toBool();
         }), "empty account retained occupied character slots");
+        std::vector<u8> createdCharacter(2 + recordBytes, 0);
+        createdCharacter[0] = 0x6d;
+        createdCharacter[2] = 3;
+        std::memcpy(createdCharacter.data() + 2 + 74, "NewTrail", 8);
+        createdCharacter[2 + 104] = 7;
+        characterMode.ApplyCharacterCreation(createdCharacter, 7);
+        auto* createdSelection = g_windowMgr.m_selectCharWnd;
+        Require(createdSelection != nullptr, "creation result did not return to character selection");
+        createdSelection->OnCreate(1024,768);
+        Require(adapter.syncMenu(RenderBackendType::LegacyDirect3D7, RenderBackendType::LegacyDirect3D7),
+            "Qt created character selection did not sync");
+        const auto createdImage = QtImage(app, view);
+        const auto createdSlots = state->charSelectSlots();
+        Require(createdSelection->GetCurrentPage() == 2 && createdSlots.size() == 3
+            && createdSlots[1].toMap().value("slotNumber").toInt() == 7
+            && createdSlots[1].toMap().value("selected").toBool()
+            && createdSlots[1].toMap().value("name").toString() == "NewTrail"
+            && visibleText(visibleText, view.rootObject(), QStringLiteral("NewTrail")),
+            "new character was not selected on its visible page");
+        SaveImage(createdImage, output + "/created-character-selection.qt.png");
+        cases.push_back(QJsonObject{{"case","created character is selected on its page"},{"outcome","PASS"}});
         g_windowMgr.DeleteWindow(g_windowMgr.m_selectCharWnd);
         SkillPacketReplayAccess::SetCurrent(&mode);
         cases.push_back(QJsonObject{{"case","character list opens populated and empty selection screens"},{"outcome","PASS"}});
