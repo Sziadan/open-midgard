@@ -4251,3 +4251,7 @@ Identified `02D5` as a historical Memorial Dungeon disconnect and verified the c
 ## 2026-11-21 — PK10.04 map-to-login lifecycle
 
 Verified that an accepted return uses the cached character endpoint, sends `0065`, consumes the raw AID and character list, and opens the native character selection window in replay. Fixed the cached-endpoint path's overlapping copy. A map reconnect refusal opens sign-in with the server reason and clears the deferred status. The deployment-disabled MinGW build and all three CTest checks passed after isolating the Windows quit messages between replay runs. Live and rendered verification remain open. Commit subject `packet(PK10.04): verify map handoffs through login mode`. [Lifecycle evidence](evidence/PK10.04-login-mode-handoff.md)
+
+## 2026-11-21 — PK10.04 local client build
+
+Built the production client with deployment disabled, resolved all 17 direct imports and reran the three handoff and packet checks. The local login, character and map services were listening. Live entry and cross-server transfer still require a test-account session and confirmed destination map server. Commit subject `packet(PK10.04): verify the local handoff client build`. [Build and live prerequisites](evidence/PK10.04-login-mode-handoff.md#local-client-build-and-live-prerequisites)
