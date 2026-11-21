@@ -3445,6 +3445,12 @@ void FriendRemovalReplay()
     receive(invalidRow);
     Require(g_session.GetFriendList().front().characterName == "DeleteReplay",
         "duplicate character identity replaced the current roster");
+    auto duplicateName = invalidRow;
+    duplicateName[36] ^= 1;
+    duplicateName[40] ^= 1;
+    receive(duplicateName);
+    Require(g_session.GetNumFriend() == 1 && g_session.GetFriendList().front().characterName == "DeleteReplay",
+        "duplicate name with distinct identities replaced the current roster");
     receive(snapshot);
     display = {};
     Require(g_session.GetNumFriend() == 1 && g_session.GetFriendList().front().characterName == "N"

@@ -89,7 +89,17 @@ void CartItemWireFieldsReplay()
     dispatchFrame(invalidFinal, "duplicate final cart index");
     invalidFinal[26] = 102;
     dispatchFrame(invalidFinal, "out-of-range final cart index");
+    invalidFinal[26] = 101;
+    invalidFinal[31] = 2;
+    dispatchFrame(invalidFinal, "invalid final cart identification flag");
+    auto invalidDamage = equip;
+    invalidDamage[4] = 99;
+    invalidDamage.insert(invalidDamage.end(), equip.begin() + 4, equip.end());
+    invalidDamage[2] = static_cast<u8>(invalidDamage.size());
+    invalidDamage[40] = 2;
+    dispatchFrame(invalidDamage, "invalid final cart equipment damage flag");
     Require(ro::commerce::state.cartItems.size() == 2 && !ro::commerce::state.cartItems.count(100)
+        && !ro::commerce::state.cartItems.count(99)
         && ro::commerce::state.cartItems.count(101) && ro::commerce::state.cartItems.count(2),
         "invalid final cart rows replaced an existing snapshot");
     dispatchFrame(emptyEquip, "empty 0x02D2 cart fixture");
@@ -144,9 +154,22 @@ void StorageSnapshotReplay()
     bad[2] = static_cast<u8>(bad.size());
     bad[32] = 0;
     dispatch(bad);
+    auto invalidNormalFlag = replacement;
+    invalidNormalFlag.insert(invalidNormalFlag.end(), normal.begin() + 4, normal.end());
+    invalidNormalFlag[2] = static_cast<u8>(invalidNormalFlag.size());
+    invalidNormalFlag[31] = 2;
+    dispatch(invalidNormalFlag);
+    auto invalidEquipType = equip;
+    invalidEquipType[4] = 3;
+    invalidEquipType[5] = 0;
+    invalidEquipType.insert(invalidEquipType.end(), equip.begin() + 4, equip.end());
+    invalidEquipType[2] = static_cast<u8>(invalidEquipType.size());
+    invalidEquipType[34] = 0;
+    dispatch(invalidEquipType);
     Require(g_session.IsStorageOpen() && g_session.GetStorageItems().size() == 2
-        && g_session.GetStorageItemByIndex(1) && !g_session.GetStorageItemByIndex(2),
-        "invalid final storage quantity replaced the current list");
+        && g_session.GetStorageItemByIndex(1) && !g_session.GetStorageItemByIndex(2)
+        && g_session.GetStorageItemByIndex(600) && !g_session.GetStorageItemByIndex(3),
+        "invalid final storage row replaced the current list");
     dispatch(replacement);
     dispatch({0xf2, 0, 2, 0, 0x58, 2});
     Require(g_session.GetStorageItems().size() == 2 && !g_session.GetStorageItemByIndex(1)

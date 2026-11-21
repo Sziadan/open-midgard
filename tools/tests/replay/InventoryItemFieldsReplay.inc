@@ -110,6 +110,12 @@ void InventoryItemFieldsReplay()
     badQuantity[10] = 0xff;
     badQuantity[11] = 0xff;
     dispatch(pair(replacement, badQuantity), "negative final inventory quantity");
+    auto badNormalFlag = normal;
+    badNormalFlag[9] = 2;
+    dispatch(pair(replacement, badNormalFlag), "invalid final normal identification flag");
+    auto wrongNormalType = normal;
+    wrongNormalType[8] = 5;
+    dispatch(pair(replacement, wrongNormalType), "equipment type in final normal row");
     auto badEquipment = equip;
     badEquipment[6] = badEquipment[7] = 0;
     auto egg = equip;
@@ -118,6 +124,9 @@ void InventoryItemFieldsReplay()
     egg[7] = 0x23;
     const int priorEggIndex = g_session.m_petStatus.eggIndex;
     dispatch(pair(egg, badEquipment), "invalid final equipment ID");
+    auto badDamageFlag = equip;
+    badDamageFlag[14] = 2;
+    dispatch(pair(egg, badDamageFlag), "invalid final equipment damage flag");
     Require(has(101)==g_session.GetInventoryItems().end() && has(100)==g_session.GetInventoryItems().end()
         && has(0x31)!=g_session.GetInventoryItems().end() && has(0x32)!=g_session.GetInventoryItems().end()
         && g_session.m_petStatus.eggIndex==priorEggIndex,

@@ -1,6 +1,6 @@
 # Packet continuation handoff
 
-PK34.01 verifies the selected item and friend snapshot layouts. Continue PK34.02 by auditing the existing validation for all normal, equipment, cart, storage and friend rows before any published state changes. Keep historical profile claims behind their separate source guards. [Snapshot contract](evidence/PK34.01-item-snapshot-contract.md)
+PK34.02 verifies selected item-array validation, including flags and category, and friend duplicate-name rejection. Continue PK34.03 by reviewing atomic publication and the ordering of category replacement, side effects and UI refresh. [Validation evidence](evidence/PK34.02-snapshot-validation.md) [Snapshot contract](evidence/PK34.01-item-snapshot-contract.md)
 
 PK33.04 verifies the rental and notice lifecycles, including actual Qt chat rows and authoritative equipment state updates. Live bind and break verification remain open. [Equipment lifecycle verification](evidence/PK33.04-equipment-lifecycle-verification.md)
 

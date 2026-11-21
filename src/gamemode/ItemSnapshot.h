@@ -30,7 +30,7 @@ bool Stage(const PacketView& packet, int stride, bool equipment, StageRow stageR
         return false;
     }
     const size_t payload = packet.packetLength - 4;
-    if (stride <= 0 || payload % stride != 0 || payload / stride > Slots) {
+    if (stride < (equipment ? 20 : 10) || payload % stride != 0 || payload / stride > Slots) {
         return false;
     }
 
@@ -40,7 +40,8 @@ bool Stage(const PacketView& packet, int stride, bool equipment, StageRow stageR
         const unsigned index = ReadWord(row);
         const unsigned quantity = equipment ? 1 : ReadWord(row + 6);
         if (index < FirstIndex || index >= seen.size() || seen[index]
-            || ReadWord(row + 2) == 0 || quantity == 0 || quantity > kMaxStackAmount) {
+            || ReadWord(row + 2) == 0 || quantity == 0 || quantity > kMaxStackAmount
+            || IsEquipmentType(row[4]) != equipment || row[5] > 1 || (equipment && row[10] > 1)) {
             return false;
         }
         seen[index] = true;

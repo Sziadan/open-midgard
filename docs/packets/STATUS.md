@@ -1,6 +1,6 @@
 # Packet implementation status
 
-**Full snapshots**. PK34.01 verifies the selected inventory, cart, storage and friend layouts. Later wrappers and older opcode reuse are documented with their source guards. [Selected snapshot contract](evidence/PK34.01-item-snapshot-contract.md)
+**Full snapshots**. PK34.02 verifies row validation for the selected inventory, cart, storage and friend lists. Invalid flags and category mismatches abort the item list before publication. [Validation evidence](evidence/PK34.02-snapshot-validation.md)
 
 **Equipment lifecycle**. PK33.04 verifies rental, binding and damage notices in replay and rendered chat, followed by authoritative unequip and equipment snapshot updates. Live and independent review remain open. [Lifecycle evidence](evidence/PK33.04-equipment-lifecycle-verification.md)
 

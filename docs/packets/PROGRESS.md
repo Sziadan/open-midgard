@@ -4347,3 +4347,7 @@ Completed the selected inventory, cart, storage and friend snapshot contract. Re
 ## 2026-11-21 — PK33.04 selected equipment lifecycle verification
 
 Verified rental expiry plus native and Qt chat presentation for binding and damage notices. The rendered item remained equipped until the authoritative unequip and equipment snapshot records. The 12 focused checks and updated production stream with ammo-slot coverage passed. Live equipment and independent verification remain open. Commit subject `packet(PK33.04): verify equipment notices and authoritative lifecycle`.
+
+## 2026-11-21 — PK34.02 selected snapshot validation
+
+Added category and binary flag validation to the shared item snapshot boundary. Production fixtures reject malformed final item rows and duplicate friend names with distinct identities while retaining the previous data. All 13 focused checks and isolated item category rendering passed. Continue PK34.03 atomic publication review. Commit subject `packet(PK34.02): reject inconsistent snapshot row fields`.
