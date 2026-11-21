@@ -331,7 +331,7 @@ bool Receive(CGameMode&,const PacketView& v){
         if(!owner)return false;
         const bool ownShop = op==0x136;
         if (ownShop && owner != g_session.m_aid) return true;
-        if(!ownShop && owner!=state.requestedSellerId)return true;
+        if(!ownShop && owner!=state.requestedSellerId && !state.pendingShopBrowses.count(owner))return true;
         std::array<bool,item_snapshot::kInventorySlots> seen{};
         std::vector<Offer> offers;
         offers.reserve((n-headerSize)/rowSize);
@@ -364,6 +364,8 @@ bool Receive(CGameMode&,const PacketView& v){
             state.vending.visible=true;
             state.status="Shop is open.";
         }else{
+            state.pendingShopBrowses.erase(owner);
+            if(owner!=state.requestedSellerId)return true;
             state.requestedSellerId=0;
             state.shopItems=std::move(offers);
             state.sellerId=owner;
@@ -423,6 +425,7 @@ bool Receive(CGameMode&,const PacketView& v){
         const auto seller=read(p+2,4);
         if(!seller)return false;
         state.shopBoards.erase(seller);
+        state.pendingShopBrowses.erase(seller);
         if(seller==state.sellerId || seller==state.requestedSellerId)closeShopQuote();
         if(seller==g_session.m_aid){state.vendingActive=false;state.vendingPending=false;}
         return true;
@@ -995,10 +998,14 @@ bool PlayerAction(int action,u32 target,const std::string& name){
         return true;
     case 8:{
         if(!target || !state.shopBoards.count(target) || busy())return false;
+        // Stock replies identify only the seller. Keep a superseded browse
+        // outstanding until its reply arrives or that seller's board closes.
+        if(state.pendingShopBrowses.count(target))return false;
         auto p=packet(0x130,6);
         put(p,2,target,4);
         if(!send(p))return false;
         closeShopQuote();
+        state.pendingShopBrowses.insert(target);
         state.requestedSellerId=target;
         return true;
     }

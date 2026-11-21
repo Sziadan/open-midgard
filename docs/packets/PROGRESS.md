@@ -4403,3 +4403,7 @@ Linked the remaining NPC shop and cart rows, bringing all 41 PK37 primary discov
 ## 2026-11-21 — PK37.02 unanswered NPC shop choice
 
 The selected server can decline `00C5` silently. Escape now reaches local cancellation while the choice is pending and the chooser is hidden. Native and Qt key replay release the interaction lock without sending a packet, then the fixture opens a fresh chooser and receives a normal shop list. Continue with overlapping vending requests. Commit subject `packet(PK37.02): release unanswered NPC shop choices`.
+
+## 2026-11-21 — PK37.02 overlapping vendor browse
+
+The client keeps one outstanding browse per seller, even after switching to another seller. Replay rejects duplicate requests and malformed stock, retires a delayed reply without switching the current quote, and verifies a new browse after board removal and reappearance. A silent request can wait for valid stock, board removal or map reset while other sellers remain browsable. Commit subject `packet(PK37.02): serialize vending browses per seller`.

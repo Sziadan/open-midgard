@@ -1324,7 +1324,7 @@
     "PK37.02": {
       "status": "IN_PROGRESS",
       "evidence": ["docs/packets/evidence/PK37.02-vending-snapshots.md", "docs/packets/evidence/PK37.02-npc-choice-recovery.md"],
-      "commit_subject": "packet(PK37.02): release unanswered NPC shop choices"
+      "commit_subject": "packet(PK37.02): serialize vending browses per seller"
     },
     "PK37.03": {
       "status": "IN_PROGRESS",

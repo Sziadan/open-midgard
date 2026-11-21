@@ -9563,8 +9563,15 @@ void VendingPurchaseProductionSendReplay()
         dispatch(board);
         Require(ro::commerce::PlayerAction(8,seller,"First vendor")
             && peer.ReceiveExact(6)==std::vector<u8>({0x30,1,0x44,0x33,0x22,0x11}), "first board request did not send");
+        Require(!ro::commerce::PlayerAction(8,seller,"First vendor"),
+            "duplicate board request sent while its reply was pending");
         Require(ro::commerce::PlayerAction(8,replacementSeller,"Second vendor")
             && peer.ReceiveExact(6)==std::vector<u8>({0x30,1,0x55,0x33,0x22,0x11}), "second board request did not send");
+        Require(!ro::commerce::PlayerAction(8,seller,"First vendor"),
+            "switching sellers made the first seller's outstanding reply ambiguous");
+        dispatch(duplicate);
+        Require(!ro::commerce::PlayerAction(8,seller,"First vendor"),
+            "malformed stock cleared the first seller's outstanding browse");
         dispatch(listing);
         Require(!shop.shop.visible && shop.requestedSellerId==replacementSeller, "older listing displaced the latest board request");
         dispatch(replacement);
@@ -9585,6 +9592,18 @@ void VendingPurchaseProductionSendReplay()
         dispatch(replacement);
         Require(!shop.shop.visible && shop.shopItems.empty() && !ro::commerce::Action(buy),
             "removed board retained a purchasable quote or accepted a late listing");
+        const std::vector<u8> firstBrowse{0x30,1,0x44,0x33,0x22,0x11};
+        Require(ro::commerce::PlayerAction(8,seller,"First vendor")
+            && peer.ReceiveExact(6)==firstBrowse, "late first reply did not release its own browse");
+        dispatch({0x32,1,0x44,0x33,0x22,0x11});
+        dispatch(listing);
+        Require(!shop.shop.visible, "late reply reopened a removed board");
+        board[2]=0x44;
+        dispatch(board);
+        Require(ro::commerce::PlayerAction(8,seller,"First vendor")
+            && peer.ReceiveExact(6)==firstBrowse, "reopened board could not be browsed after removal");
+        dispatch(listing);
+        Require(shop.shop.visible && shop.sellerId==seller, "reopened board did not accept fresh stock");
 
         auto ownerListing = listing;
         ownerListing[0] = 0x36;
