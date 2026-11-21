@@ -6,7 +6,7 @@ Created 2026-11-03. This is an execution specification, not a claim that any run
 
 ## Start here
 
-**Latest checkpoint (2026-11-06):** [PK09.21 visible room titles and joining](packets/evidence/PK09.21-entry.md) adds managed actor titles, source bitmap composition/anchors, real D9 requests, strict wait ownership and focused password WID29 with native input/capture and Qt projection. Actor/UI teardown works in both orders. Create/change and owner controls, dedicated whisper, remaining producers and full editor/art/locale/active Qt/broad scale acceptance remain open.
+**Latest checkpoint (2026-11-21).** Companion mouse orders and pending skill clicks use the platform modifier reader on Linux Qt. The PK47 cross-stage review records the legacy login and character exchanges that the selected server leaves inactive. See the [handoff](packets/HANDOFF.md) for the live companion verification and remaining packet identities.
 
 **Current continuation priority.** Use the C++ controller in `src/companion_ai` for homunculus and mercenary behavior. Use the reference Lua scripts and native input call sites as behavior evidence. For PK28.04 and PK29.04, use the live companion checklist in the [handoff](packets/HANDOFF.md). Verify visibility re-entry, who owns a modified click when both companions are present, and what the server does after follow or attack cancellation. Preserve the player skill tree window. Verify the PK47 GM account-name flow and prohibition history using the handoff and continue reviewing unresolved PK47 packet identities. Preserve corpse, effect and recovery regressions. PK45.06 is complete. Broad actor/model review, PK47, and independent PK48/49 and deployment verification remain open.
 

@@ -53,3 +53,7 @@ The deployment-disabled MinGW build passed the full packet replay and the corpse
 Repeat-click cancellation now holds the controller in its stop state until the local connection accepts the zero-target `0233`. Idle acquisition and reserved commands wait while it is pending. New immediate orders can replace the stop, and the existing companion lifecycle resets discard it. Production replay sends a mercenary attack, drops the local connection before cancellation, captures the zero-target frame on the next successful send, and checks that a fresh attack can proceed. Existing replay covers successful cancellation for both families. The selected server still owns the resulting movement and attack state.
 
 Full packet replay, corpse lifecycle, skill choice lifecycle, world entry handoff, both standalone effect lifecycle checks, and the packet plan validator passed. Companion live verification remains open.
+
+The Linux `GetKeyState` compatibility stub returns zero. Companion actor and ground clicks and pending skill targeting now use `IsSourceModifierDown`, which queries Qt keyboard modifiers on Linux and the native state on Windows. Linux desktop input and resulting server movement remain live verification items.
+
+The Linux Qt Release build linked successfully. The MinGW packet replay, chat submission, world entry handoff and skill choice lifecycle checks passed with deployment disabled. The packet plan validator passed.

@@ -5045,8 +5045,8 @@ bool TryHandleCompanionGroundClick(CGameMode& mode, companion_ai::Kind kind, int
 
     int x = 0, y = 0;
     if (!mode.m_view->ScreenToHoveredAttrCell(screenX, screenY, &x, &y)) return false;
-    const bool alt = (GetKeyState(VK_MENU) & 0x8000) != 0;
-    const bool shift = (GetKeyState(VK_SHIFT) & 0x8000) != 0;
+    const bool alt = IsSourceModifierDown(VK_MENU);
+    const bool shift = IsSourceModifierDown(VK_SHIFT);
     return g_session.ApplyCompanionGroundClick(kind, x, y, alt, shift);
 }
 
@@ -5086,7 +5086,7 @@ bool IsMonsterAttackEligibleForMap(const CGameMode& mode, const CGameActor& targ
 
 bool TryHandleCompanionActorClick(CGameMode& mode, companion_ai::Kind kind, int screenX, int screenY)
 {
-    if (!(GetKeyState(VK_MENU) & 0x8000)
+    if (!IsSourceModifierDown(VK_MENU)
         || (!g_session.m_homunStatus.alive && !g_session.m_merStatus.alive)
         || !mode.m_world || !mode.m_view || mode.m_canRotateView || mode.m_isPlayerDead) return false;
 
@@ -5096,7 +5096,7 @@ bool TryHandleCompanionActorClick(CGameMode& mode, companion_ai::Kind kind, int 
         || !actor || !actor->m_gid || actor == mode.m_world->m_player || actor->m_stateId == 3
         || actor->m_gid == g_session.m_homunGID || actor->m_gid == g_session.m_merGID) return false;
 
-    const bool shift = (GetKeyState(VK_SHIFT) & 0x8000) != 0;
+    const bool shift = IsSourceModifierDown(VK_SHIFT);
     if (IsPcLikeHoverActor(actor)) {
         if (!IsPcAttackEligibleForMap(mode, *actor, shift)
             && g_session.m_isNoShift != 1 && !mode.m_world->m_isSiegeMode) return false;
@@ -6391,15 +6391,15 @@ bool TryRequestPendingSkillFromScreenPoint(CGameMode& mode, int screenX, int scr
             CGameActor* actor=nullptr;
             if(mode.m_world->FindHoveredActorScreen(mode.m_view->GetViewMatrix(),mode.m_view->GetCameraLongitude(),
                 screenX,screenY,&actor,nullptr,nullptr,true))
-                return TryRequestSourceSkillOnActor(mode,actor,(GetKeyState(VK_SHIFT)&0x8000)!=0,
-                    (GetKeyState(VK_MENU)&0x8000)!=0,(GetKeyState(VK_CONTROL)&0x8000)!=0);
+                return TryRequestSourceSkillOnActor(mode, actor, IsSourceModifierDown(VK_SHIFT),
+                    IsSourceModifierDown(VK_MENU), IsSourceModifierDown(VK_CONTROL));
         }
         return false;
     }
 
     if(mode.m_skillUseInfo.useType==1){
         int x=-1,y=-1;if(!mode.m_view->ScreenToHoveredAttrCell(screenX,screenY,&x,&y))return false;
-        return RequestPendingGroundSkill(mode, x, y, (GetKeyState(VK_SHIFT) & 0x8000) != 0);
+        return RequestPendingGroundSkill(mode, x, y, IsSourceModifierDown(VK_SHIFT));
     }
 
     return false;
