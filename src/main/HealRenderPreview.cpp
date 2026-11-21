@@ -23,6 +23,8 @@
 #include "ui/UINewChatWnd.h"
 #include "ui/UIGuildWnd.h"
 #include "ui/UIItemWnd.h"
+#include "ui/UINpcInputWnd.h"
+#include "ui/UIStorageWnd.h"
 #include "ui/UIPlayerContextMenuWnd.h"
 #include "ui/UiScale.h"
 #include "main/WinMain.h"
@@ -984,6 +986,105 @@ void RunHealRenderPreview()
                     const bool back=drag("commerceTile_cart_2",QPoint(200,220))&&quantity();
                     DbgLog("[CommerceInputPreview] toggle=%d inventoryToCart=%d cartToInventory=%d\n",toggled,there,back);
                     result=toggled&&there&&back;
+                }else if(type=="storage-transfer"){
+                    // Use the application's WindowProc with an active game mode so
+                    // a native storage drag can hand off to the Qt cart.
+                    struct StoragePreviewMode final : CGameMode {
+                        std::function<void()> exercise;
+                        void OnInit(const char*) override {}
+                        void OnExit() override {}
+                        int OnRun() override {
+                            exercise();
+                            g_modeMgr.Quit();
+                            return 1;
+                        }
+                    };
+                    ModeRunServices services;
+                    services.presentLoading = [](const char*, float) {};
+                    services.createMode = [&](int) -> CMode* {
+                        auto* previewMode = new StoragePreviewMode();
+                        previewMode->m_world = mode.m_world;
+                        previewMode->m_view = mode.m_view;
+                        previewMode->exercise = [&] {
+                            // The shared preview can leave a message box open.
+                            if (g_windowMgr.m_modalWindow && g_windowMgr.m_modalWindow->m_show)
+                                SendMessageW(g_hMainWnd, WM_KEYDOWN, VK_ESCAPE, 0);
+                            g_session.ClearStorageItems();
+                            const u8 status[] = {0xf2, 0, 2, 0, 100, 0};
+                            router.Dispatch(mode, {0xf2, 6, status});
+                            auto* storage = g_windowMgr.m_storageWnd;
+                            if (!storage) return;
+                            storage->Move(755, 100);
+                            storage->Resize(360, 318);
+                            storage->SetShow(1);
+                            const u8 stack[] = {0xc4, 1, 7, 0, 8, 0, 0, 0, 0xf5, 1, 0, 1, 0, 0,
+                                0, 0, 0, 0, 0, 0, 0, 0};
+                            const u8 single[] = {0xc4, 1, 8, 0, 1, 0, 0, 0, 0xf6, 1, 0, 1, 0, 0,
+                                0, 0, 0, 0, 0, 0, 0, 0};
+                            router.Dispatch(mode, {0x1c4, 22, stack});
+                            router.Dispatch(mode, {0x1c4, 22, single});
+                            render();
+
+                            auto* cartItem = item("commerceTile_cart_2");
+                            UIStorageWnd::DisplayData storageData;
+                            if (!cartItem || !storage->GetDisplayDataForQt(&storageData)) return;
+                            const QPoint cartPosition = point(cartItem);
+                            const auto storagePosition = [&](unsigned int itemId) {
+                                for (const auto& slot : storageData.displaySlots) {
+                                    if (slot.occupied && slot.itemId == itemId)
+                                        return QPoint(slot.x + 10, slot.y + slot.height / 2);
+                                }
+                                return QPoint{};
+                            };
+                            const QPoint stackPosition = storagePosition(501);
+                            const QPoint singlePosition = storagePosition(502);
+                            if (stackPosition.isNull() || singlePosition.isNull()) return;
+                            const auto mouse = [&](UINT message, WPARAM buttons, QPoint position) {
+                                SendMessageW(g_hMainWnd, message, buttons,
+                                    MAKELPARAM(UiScaleLogicalToRawCoordinate(position.x()),
+                                        UiScaleLogicalToRawCoordinate(position.y())));
+                            };
+                            const auto windowDrag = [&](QPoint from, QPoint to) {
+                                mouse(WM_MOUSEMOVE, 0, from);
+                                mouse(WM_LBUTTONDOWN, MK_LBUTTON, from);
+                                mouse(WM_MOUSEMOVE, MK_LBUTTON, from + QPoint(6, 0));
+                                for (int step = 1; step <= 5; ++step)
+                                    mouse(WM_MOUSEMOVE, MK_LBUTTON, from + (to - from) * step / 5);
+                                mouse(WM_LBUTTONUP, 0, to);
+                                render();
+                            };
+                            const auto hasNativePrompt = [] {
+                                const auto* prompt = g_windowMgr.m_npcInputWnd;
+                                return prompt && prompt->m_show
+                                    && prompt->IsGameNumberPromptFor(CGameMode::GameMsg_RequestStorageToCart);
+                            };
+
+                            windowDrag(stackPosition, cartPosition);
+                            const bool nativePrompt = hasNativePrompt();
+                            if (nativePrompt) {
+                                SendMessageW(g_hMainWnd, WM_KEYDOWN, VK_BACK, 0);
+                                SendMessageW(g_hMainWnd, WM_CHAR, '4', 0);
+                                SendMessageW(g_hMainWnd, WM_KEYDOWN, VK_RETURN, 0);
+                                render();
+                            }
+                            const bool stackConfirmed = nativePrompt && !hasNativePrompt();
+                            windowDrag(singlePosition, cartPosition);
+                            const bool singleImmediate = !hasNativePrompt();
+                            windowDrag(cartPosition, stackPosition);
+                            const bool reverseConfirmed = quantity();
+                            const auto* stackItem = g_session.GetStorageItemByIndex(7);
+                            const auto* singleItem = g_session.GetStorageItemByIndex(8);
+                            const auto cartEntry = commerceState.cartItems.find(2);
+                            const bool unchanged = stackItem && stackItem->m_num == 8
+                                && singleItem && singleItem->m_num == 1
+                                && cartEntry != commerceState.cartItems.end() && cartEntry->second.m_num == 20;
+                            result = stackConfirmed && singleImmediate && reverseConfirmed && unchanged;
+                            DbgLog("[CommerceInputPreview] storageStack=%d storageSingle=%d cartToStorage=%d unchanged=%d\n",
+                                stackConfirmed, singleImmediate, reverseConfirmed, unchanged);
+                        };
+                        return previewMode;
+                    };
+                    g_modeMgr.Run(1, "storage-transfer-preview", &services);
                 }else if(type=="vending"){
                     commerceState.draft.clear();render();const bool added=drag("commerceTile_cart_2",QPoint(1000,270))&&commerceState.draft.size()==1;
                     const bool removed=drag("commerceTile_vending_2",QPoint(1250,650))&&commerceState.draft.empty();result=added&&removed;

@@ -9,7 +9,8 @@ build.mkdir(exist_ok=True)
 compiler=Path('C:/Qt/Tools/mingw1310_64/bin/g++.exe')
 env=dict(os.environ);env['PATH']=str(compiler.parent)+os.pathsep+env.get('PATH','')
 mail_only = sys.argv[1:] == ['--mail-only']
-if not mail_only:
+storage_transfer_only = sys.argv[1:] == ['--storage-transfer-only']
+if not (mail_only or storage_transfer_only):
     source=(root/'src/gamemode/Commerce.cpp').read_text(encoding='utf-8')
     (build/'Commerce.inc').write_text(source[source.index('namespace ro::commerce {'):])
     exe=build/'protocol.exe'
@@ -25,7 +26,12 @@ def client_log(pid):
     log='\n'.join(p.read_text(errors='replace') for p in files)
     marker=log.rfind('[Build] marker=')
     return log[marker:] if marker>=0 else log
-for case in (('mail',) if mail_only else ('inventory','vending','trade','incoming','mail','equipment','context','prompt','shopboard')):
+render_cases = ('inventory','vending','trade','incoming','mail','equipment','context','prompt','shopboard')
+if mail_only:
+    render_cases = ('mail',)
+elif storage_transfer_only:
+    render_cases = ()
+for case in render_cases:
     target=build/case;target.mkdir(exist_ok=True)
     (target/'open-midgard.ini').write_text('[Graphics]\nWidth=1280\nHeight=800\nSSAO=0\nRenderScale=100\nTextureUpscale=1\nWindowMode=0\n[Renderer]\nBackend=3\n')
     runenv={k:v for k,v in os.environ.items() if not k.startswith('RO_HEAL_PREVIEW_')}
@@ -52,12 +58,14 @@ for case in (('mail',) if mail_only else ('inventory','vending','trade','incomin
     if case!='shopboard':assert max(ImageStat.Stat(frame.crop((10,60,370,360))).stddev)>10,'Blank inventory'
     if case=='inventory':
         assert sum(max(c)-min(c)>45 for c in frame.crop((29,141,61,173)).getdata())>15,'Item icon missing'
-print('PASS Vulkan: mail renders without QML errors' if mail_only else 'PASS Vulkan: commerce windows render without QML errors')
+if render_cases:
+    print('PASS Vulkan: mail renders without QML errors' if mail_only else 'PASS Vulkan: commerce windows render without QML errors')
 
 import socket
 import threading
 expected={
     'inventory':bytes.fromhex('26010200030000002701020003000000'),
+    'storage-transfer':bytes.fromhex('280107000400000028010800010000002901020003000000'),
     'vending':b'',
     'trade':bytes.fromhex('e800020003000000eb00ef00'),
     'context':bytes.fromhex('e400e7030000'),
@@ -67,6 +75,8 @@ expected={
 }
 if mail_only:
     expected = {'mail': expected['mail']}
+elif storage_transfer_only:
+    expected = {'storage-transfer': expected['storage-transfer']}
 for case,wire in expected.items():
     target=build/(case+'-input');target.mkdir(exist_ok=True)
     (target/'open-midgard.ini').write_text('[Graphics]\nWidth=1280\nHeight=800\nSSAO=0\nRenderScale=100\nTextureUpscale=1\nWindowMode=0\n[Renderer]\nBackend=3\n')
@@ -91,10 +101,10 @@ for case,wire in expected.items():
     log=client_log(process.pid)
     (target/'client.log').write_text(log)
     input_log = '\n'.join(line for line in log.splitlines() if '[CommerceInputPreview]' in line)
-    assert f'[CommerceInputPreview] case={case} passed=1' in input_log, input_log
+    assert f'[CommerceInputPreview] case={case} passed=1' in input_log, (input_log, captured.hex())
     # The hover fixture can also request its actor name using packetver23's
     # padded 11-byte 008c. Inspect every frame; exclude only that known request.
-    at=0;commerce_wire=bytearray();sizes={0x8c:11,0x126:8,0x127:8,0xe8:8,0xeb:2,0xef:2,0xe4:6,0x130:6,0x134:12,0x16b:10,0x247:8}
+    at=0;commerce_wire=bytearray();sizes={0x8c:11,0x126:8,0x127:8,0x128:8,0x129:8,0xe8:8,0xeb:2,0xef:2,0xe4:6,0x130:6,0x134:12,0x16b:10,0x247:8}
     while at<len(captured):
         op=int.from_bytes(captured[at:at+2],'little');assert op in sizes,(case,captured.hex(),hex(op))
         size=sizes[op];assert at+size<=len(captured)

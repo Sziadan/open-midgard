@@ -4383,3 +4383,7 @@ Reviewed the four selected crafting flows together and added replay for the incl
 ## 2026-11-21 — PK37.01 cart transfer results
 
 Traced all four cart transfers through the selected server and extended production replay for success and failure item updates. The replay verifies the temporary cart removal and restoration on a rejected withdrawal and the two index bases on storage-full corrections. Replaced the stale no-sender conclusion with links to current request and result evidence. Continue with physical storage drag and commerce reconciliation. Commit subject `packet(PK37.01): verify selected cart transfer results`.
+
+## 2026-11-21 — PK37.01 native storage and Qt cart input
+
+Verified stack and single-item drags from native storage to the Qt cart and a reverse drag from the cart, using the application window procedure and exact loopback capture. The focused storage transfer test passed with deployment disabled. The default commerce script still needs its standalone fixture updated. Continue with commerce source reconciliation. Commit subject `packet(PK37.01): verify storage and cart drag input`.
