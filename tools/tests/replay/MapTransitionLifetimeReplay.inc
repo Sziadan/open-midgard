@@ -623,38 +623,41 @@ void MapTransitionLifetimeReplay()
         const auto savedMerTarget = g_session.m_merTarget;
         const auto savedHomunSkills = g_session.GetHomunSkillItems();
         const auto savedMerSkills = g_session.GetMercSkillItems();
-        g_session.m_homunGID = 0x66550010;
-        g_session.m_merGID = 0x66550011;
-        g_session.m_homunStatus.alive = true;
-        g_session.m_homunStatus.job = 6001;
-        g_session.m_homunStatus.hunger = 45;
-        g_session.m_merStatus.alive = true;
-        g_session.m_merStatus.job = 6017;
-        g_session.m_merStatus.calls = 12;
         CGameActor homunActor;
         CGameActor merActor;
-        homunActor.m_gid = g_session.m_homunGID;
-        merActor.m_gid = g_session.m_merGID;
-        world.RegisterActor(&homunActor);
-        world.RegisterActor(&merActor);
-        homunActor.m_homunMsg.command = companion_ai::FOLLOW_CMD;
-        homunActor.m_homunResMsg.command = companion_ai::MOVE_CMD;
-        merActor.m_merMsg.command = companion_ai::FOLLOW_CMD;
-        merActor.m_merResMsg.command = companion_ai::MOVE_CMD;
-        g_session.m_homunTarget = {0x66550012, 9, 10, true, true};
-        g_session.m_merTarget = {0x66550013, 11, 12, true, true};
-        PLAYER_SKILL_INFO companionSkill{};
-        companionSkill.SKID = 8004;
-        g_session.SetHomunSkillItem(companionSkill);
-        companionSkill.SKID = 8201;
-        g_session.SetMercSkillItem(companionSkill);
-        Require(g_windowMgr.MakeWindow(UIWindowMgr::WID_HOMUNINFOWND)
-            && g_windowMgr.MakeWindow(UIWindowMgr::WID_HOMUNSKILLLISTWND)
-            && g_windowMgr.MakeWindow(UIWindowMgr::WID_MERINFOWND)
-            && g_windowMgr.MakeWindow(UIWindowMgr::WID_MERSKILLLISTWND),
-            "could not open companion controls before same-map warp");
-        mode.m_dragType = static_cast<int>(DragType::ShortcutSkill);
-        mode.m_dragInfo.skillId = 8201;
+        const auto stageCompanions = [&](CGameMode& activeMode) {
+            g_session.m_homunGID = 0x66550010;
+            g_session.m_merGID = 0x66550011;
+            g_session.m_homunStatus.alive = true;
+            g_session.m_homunStatus.job = 6001;
+            g_session.m_homunStatus.hunger = 45;
+            g_session.m_merStatus.alive = true;
+            g_session.m_merStatus.job = 6017;
+            g_session.m_merStatus.calls = 12;
+            homunActor.m_gid = g_session.m_homunGID;
+            merActor.m_gid = g_session.m_merGID;
+            world.RegisterActor(&homunActor);
+            world.RegisterActor(&merActor);
+            homunActor.m_homunMsg.command = companion_ai::FOLLOW_CMD;
+            homunActor.m_homunResMsg.command = companion_ai::MOVE_CMD;
+            merActor.m_merMsg.command = companion_ai::FOLLOW_CMD;
+            merActor.m_merResMsg.command = companion_ai::MOVE_CMD;
+            g_session.m_homunTarget = {0x66550012, 9, 10, true, true};
+            g_session.m_merTarget = {0x66550013, 11, 12, true, true};
+            PLAYER_SKILL_INFO companionSkill{};
+            companionSkill.SKID = 8004;
+            g_session.SetHomunSkillItem(companionSkill);
+            companionSkill.SKID = 8201;
+            g_session.SetMercSkillItem(companionSkill);
+            Require(g_windowMgr.MakeWindow(UIWindowMgr::WID_HOMUNINFOWND)
+                && g_windowMgr.MakeWindow(UIWindowMgr::WID_HOMUNSKILLLISTWND)
+                && g_windowMgr.MakeWindow(UIWindowMgr::WID_MERINFOWND)
+                && g_windowMgr.MakeWindow(UIWindowMgr::WID_MERSKILLLISTWND),
+                "could not open companion controls before map transition");
+            activeMode.m_dragType = static_cast<int>(DragType::ShortcutSkill);
+            activeMode.m_dragInfo.skillId = 8201;
+        };
+        stageCompanions(mode);
         g_session.m_petStatus.valid = true;
         g_session.m_petStatus.actorId = 0x66550002;
         g_session.m_petStatus.job = 1002;
@@ -755,43 +758,39 @@ void MapTransitionLifetimeReplay()
             && g_session.m_petStatus.job == -1 && g_session.m_petStatus.eggIndex == 123,
             "same-map warp retained the previous pet actor or lost its inventory egg link");
         Require(!g_windowMgr.m_roomMessageBox, "same-map warp retained the previous pet feed confirmation");
-        const auto emptyCompanionTarget = [](const CompanionTargetState& target) {
-            return target.gid == 0 && target.cellX == 0 && target.cellY == 0
-                && !target.moving && !target.attacking;
+        const auto requireCompanionCleanup = [&] {
+            const auto emptyCompanionTarget = [](const CompanionTargetState& target) {
+                return target.gid == 0 && target.cellX == 0 && target.cellY == 0
+                    && !target.moving && !target.attacking;
+            };
+            Require(g_session.m_homunGID == 0 && g_session.m_merGID == 0
+                && !g_session.m_homunStatus.alive && !g_session.m_merStatus.alive
+                && emptyCompanionTarget(g_session.m_homunTarget) && emptyCompanionTarget(g_session.m_merTarget),
+                "map transition retained an outgoing companion identity or target order");
+            Require(homunActor.m_homunMsg.command == companion_ai::NONE_CMD
+                && homunActor.m_homunResMsg.command == companion_ai::NONE_CMD
+                && merActor.m_merMsg.command == companion_ai::NONE_CMD
+                && merActor.m_merResMsg.command == companion_ai::NONE_CMD,
+                "map transition retained outgoing companion mailboxes");
+            world.UnregisterActor(&homunActor);
+            world.UnregisterActor(&merActor);
+            Require(g_session.m_homunStatus.hunger == 45 && g_session.m_merStatus.calls == 12,
+                "map transition discarded companion properties unrelated to actor identity");
+            Require(!g_windowMgr.m_homunInfoWnd && !g_windowMgr.m_homunSkillListWnd
+                && !g_windowMgr.m_merInfoWnd && !g_windowMgr.m_merSkillListWnd
+                && !g_windowMgr.MakeWindow(UIWindowMgr::WID_HOMUNINFOWND)
+                && !g_windowMgr.MakeWindow(UIWindowMgr::WID_MERINFOWND)
+                && g_session.GetHomunSkillItems().empty() && g_session.GetMercSkillItems().empty(),
+                "map transition retained outgoing companion controls or skill rows");
         };
-        Require(g_session.m_homunGID == 0 && g_session.m_merGID == 0
-            && !g_session.m_homunStatus.alive && !g_session.m_merStatus.alive
-            && emptyCompanionTarget(g_session.m_homunTarget) && emptyCompanionTarget(g_session.m_merTarget),
-            "same-map warp retained an outgoing companion identity or target order");
-        Require(homunActor.m_homunMsg.command == companion_ai::NONE_CMD
-            && homunActor.m_homunResMsg.command == companion_ai::NONE_CMD
-            && merActor.m_merMsg.command == companion_ai::NONE_CMD
-            && merActor.m_merResMsg.command == companion_ai::NONE_CMD,
-            "same-map warp retained outgoing companion mailboxes");
-        world.UnregisterActor(&homunActor);
-        world.UnregisterActor(&merActor);
-        Require(g_session.m_homunStatus.hunger == 45 && g_session.m_merStatus.calls == 12,
-            "same-map warp discarded companion properties unrelated to actor identity");
-        Require(!g_windowMgr.m_homunInfoWnd && !g_windowMgr.m_homunSkillListWnd
-            && !g_windowMgr.m_merInfoWnd && !g_windowMgr.m_merSkillListWnd
-            && !g_windowMgr.MakeWindow(UIWindowMgr::WID_HOMUNINFOWND)
-            && !g_windowMgr.MakeWindow(UIWindowMgr::WID_MERINFOWND)
-            && g_session.GetHomunSkillItems().empty() && g_session.GetMercSkillItems().empty()
-            && mode.m_dragType == 0 && mode.m_dragInfo.skillId == 0,
-            "same-map warp retained outgoing companion controls, skill rows, or drag");
+        requireCompanionCleanup();
+        Require(mode.m_dragType == 0 && mode.m_dragInfo.skillId == 0,
+            "same-map warp retained an outgoing companion skill drag");
         Require(player.m_proceedType.type == 0 && player.m_proceedTargetGid == 0
             && !mode.m_hasSkillChase && mode.m_skillChaseTargetGid == 0
             && mode.m_skillUseInfo.id == 0 && mode.m_skillUseInfo.useType == 0,
             "same-map warp retained the capture chase for the outgoing scene");
         g_session.m_petStatus = savedPet;
-        g_session.m_homunGID = savedHomunGid;
-        g_session.m_merGID = savedMerGid;
-        g_session.m_homunStatus = savedHomun;
-        g_session.m_merStatus = savedMer;
-        g_session.m_homunTarget = savedHomunTarget;
-        g_session.m_merTarget = savedMerTarget;
-        for (const auto& row : savedHomunSkills) g_session.SetHomunSkillItem(row);
-        for (const auto& row : savedMerSkills) g_session.SetMercSkillItem(row);
         Require(world.GetMapCellType(1, 1) == 5 && attr.GetCell(1, 1)->flag == 0,
             "same-map reuse lost the active map cell update");
         Require(world.m_isPKZone && world.m_isSiegeMode && world.m_isBattleFieldMode
@@ -908,19 +907,32 @@ void MapTransitionLifetimeReplay()
         transferMode.m_mapLoadingStage = CGameMode::MapLoading_None;
         std::snprintf(transferMode.m_rswName, sizeof(transferMode.m_rswName), "%s", "prontera.rsw");
         transferMode.SetMapTransitionServices(&services);
+        stageCompanions(transferMode);
         const auto transfer = MapChangeFrame(0x0092, "prontera", 91, 92, kMoveIp, kMovePort);
         GameModePacketLoopResult transferLoop{};
         FeedProductionMapFrame(transferMode, router, transfer, transferLoop);
         Require(transferLoop.modeOperationRequested && sameMapReconnects == 1 && presentations == 2 && handoffs == 2,
             "loaded same-map server move incorrectly selected local warp reuse");
         RequirePartyInvalidated(transferRevision, transferBefore.imageRevision, "loaded same-map server move");
-        transferMode.m_world = nullptr;
-        transferMode.m_view = nullptr;
+        // Run the outgoing mode's real teardown after the requested handoff.
+        transferMode.m_view = nullptr; // The replay owns the shared view on the stack.
+        transferMode.OnExit();
+        requireCompanionCleanup();
+        g_session.m_homunGID = savedHomunGid;
+        g_session.m_merGID = savedMerGid;
+        g_session.m_homunStatus = savedHomun;
+        g_session.m_merStatus = savedMer;
+        g_session.m_homunTarget = savedHomunTarget;
+        g_session.m_merTarget = savedMerTarget;
+        for (const auto& row : savedHomunSkills) g_session.SetHomunSkillItem(row);
+        for (const auto& row : savedMerSkills) g_session.SetMercSkillItem(row);
         mode.m_world = nullptr;
         mode.m_view = nullptr;
         mode.m_runtimeActors.clear();
         world.m_player = nullptr;
         singleton->Disconnect();
+        // OnExit clears the production routes. Later fixtures start a new mode.
+        RegisterDefaultGameModePacketHandlers(router);
     }
 
     // Server-move reconnect success and failure both exercise production parser/state mutation;

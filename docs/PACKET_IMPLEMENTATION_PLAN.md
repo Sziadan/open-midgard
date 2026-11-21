@@ -6,7 +6,7 @@ Created 2026-11-03. This is an execution specification, not a claim that any run
 
 ## Start here
 
-**Latest checkpoint (2026-11-21).** Companion mouse orders and pending skill clicks use the platform modifier reader on Linux Qt. The PK47 cross-stage review records the legacy login and character exchanges that the selected server leaves inactive. See the [handoff](packets/HANDOFF.md) for the live companion verification and remaining packet identities.
+**Latest checkpoint (2026-11-21).** The native companion replay covers modified input, Follow redirects, attack pacing after movement and casts, skill cursor cancellation on deactivation, and cleanup after same-map server transfer. The PK47 cross-stage review records the legacy login and character exchanges that the selected server leaves inactive. See the [handoff](packets/HANDOFF.md) for live companion verification and the remaining packet identities.
 
 **Current continuation priority.** Use the C++ controller in `src/companion_ai` for homunculus and mercenary behavior. Use the reference Lua scripts and native input call sites as behavior evidence. For PK28.04 and PK29.04, use the live companion checklist in the [handoff](packets/HANDOFF.md). Verify visibility re-entry, who owns a modified click when both companions are present, and what the server does after follow or attack cancellation. Preserve the player skill tree window. Verify the PK47 GM account-name flow and prohibition history using the handoff and continue reviewing unresolved PK47 packet identities. Preserve corpse, effect and recovery regressions. PK45.06 is complete. Broad actor/model review, PK47, and independent PK48/49 and deployment verification remain open.
 

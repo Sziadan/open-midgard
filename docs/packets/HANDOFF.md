@@ -1,6 +1,6 @@
 # Packet continuation handoff
 
-PK28.04 and PK29.04 clear a companion skill cursor when its owning companion dies or deactivates. Replay covers homunculus death, vaporize, and preservation of a mercenary skill during homunculus deletion. Same-map reuse already verifies both companions' mailbox cleanup. Add a loopback server-transfer replay with both mailboxes populated to cover the reconnect branch. [Companion AI evidence](evidence/PK28-PK29-native-companion-ai.md)
+PK28.04 and PK29.04 clear a companion skill cursor when its owning companion dies or deactivates. Replay covers homunculus death, vaporize, and preservation of a mercenary skill during homunculus deletion. The `0092` same-map server move replay checks the reconnect endpoint and verifies cleanup in the outgoing mode's real teardown. In a live session, verify fresh companion activation after a map-server transfer and confirm that orders queued before the transfer do not resume. [Companion AI evidence](evidence/PK28-PK29-native-companion-ai.md)
 
 PK28.04 and PK29.04 reconcile manual attack selection and pacing across companion casts, movement and Follow. Replay covers both Follow menus, independent attack selection, and paced redirects after the owner moves. Verify the resulting walks and attack acceptance live for both companion families. [Companion AI evidence](evidence/PK28-PK29-native-companion-ai.md)
 

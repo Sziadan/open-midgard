@@ -4179,3 +4179,7 @@ PK46.02 connects guild alliance and opposition through the player context menu a
 PK46.02 connects confirmed guild expulsion from the Qt member list through the selected request and roster update. [Guild expulsion evidence](evidence/PK46.02-guild-admin-crosswalk.md#pk4602-guild-expulsion-request)
 
 PK46.02 restores `/guild` creation and connects typed guild dissolution confirmation. [Guild creation and dissolution evidence](evidence/PK46.02-guild-admin-crosswalk.md#pk4602-guild-creation-dissolution)
+
+## 2026-11-21 — PK28.04 and PK29.04
+
+From clean `main` at `674ff4cc`, replayed a same-map `0092` server move and verified both companions' cleanup during game-mode teardown. The deployment-disabled MinGW build, three CTest checks and plan validator passed. Live transfer and order acceptance remain open. Commit subject `packet(PK28.04/PK29.04): verify companion cleanup on server transfer`. [Commands and replay evidence](evidence/PK28-PK29-native-companion-ai.md)
