@@ -130,6 +130,7 @@ void UIPetEggListWnd::SubmitSelection()
     if(m_current<0 || static_cast<std::size_t>(m_current)>=m_items.size())return;
     ITEM_INFO item=m_items[static_cast<std::size_t>(m_current)];item.m_isDamaged=1;
     g_session.SetInventoryItem(item);g_session.m_petStatus.eggIndex=static_cast<int>(item.m_itemIndex);
+    g_session.m_petStatus.eggItemId = item.GetItemId();
     if(g_windowMgr.m_itemWnd)g_windowMgr.m_itemWnd->Invalidate();
     g_modeMgr.SendMsg(159,item.m_itemIndex,0,0);g_windowMgr.DeleteWindow(this);
 }

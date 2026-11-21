@@ -4351,3 +4351,7 @@ Verified rental expiry plus native and Qt chat presentation for binding and dama
 ## 2026-11-21 — PK34.02 selected snapshot validation
 
 Added category and binary flag validation to the shared item snapshot boundary. Production fixtures reject malformed final item rows and duplicate friend names with distinct identities while retaining the previous data. All 13 focused checks and isolated item category rendering passed. Continue PK34.03 atomic publication review. Commit subject `packet(PK34.02): reject inconsistent snapshot row fields`.
+
+## 2026-11-21 — PK34.03 atomic publication
+
+Verified category and friend snapshot publication. Inventory replacement retains the remembered pet egg across empty snapshots and releases its ownership when another item reuses the slot. Pet return also checks identity. All 13 focused tests and two isolated pet checks passed with deployment disabled during the build. Continue PK34.04 inventory input and aggregate lifecycle review. Commit subject `packet(PK34.03): reconcile pet egg ownership after snapshots`.

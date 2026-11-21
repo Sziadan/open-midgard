@@ -1,6 +1,6 @@
 # Packet continuation handoff
 
-PK34.02 verifies selected item-array validation, including flags and category, and friend duplicate-name rejection. Continue PK34.03 by reviewing atomic publication and the ordering of category replacement, side effects and UI refresh. [Validation evidence](evidence/PK34.02-snapshot-validation.md) [Snapshot contract](evidence/PK34.01-item-snapshot-contract.md)
+PK34.03 verifies atomic snapshot publication and pet-egg ownership after replacement. Continue PK34.04 with aggregate UI and lifecycle review. Check native inventory double-click and armed drag when a valid snapshot reuses the pending slot. Inspect `UIItemWnd::OnLBtnDown`, `OnLBtnDblClk` and `OnMouseMove` and verify that stale input cannot act on the replacement item. [Publication evidence](evidence/PK34.03-snapshot-publication.md)
 
 PK33.04 verifies the rental and notice lifecycles, including actual Qt chat rows and authoritative equipment state updates. Live bind and break verification remain open. [Equipment lifecycle verification](evidence/PK33.04-equipment-lifecycle-verification.md)
 

@@ -10,6 +10,7 @@ void InventoryItemFieldsReplay()
         int weapon=g_session.m_playerWeapon,shield=g_session.m_playerShield;
         int bottom=g_session.m_playerAccessory,top=g_session.m_playerAccessory2,mid=g_session.m_playerAccessory3;
         int eggIndex=g_session.m_petStatus.eggIndex;
+        u32 eggItemId=g_session.m_petStatus.eggItemId;
         CHARACTER_INFO* character=g_session.GetMutableSelectedCharacterInfo();
         CHARACTER_INFO characterValue=character?*character:CHARACTER_INFO{};
         ~StateRestore() {
@@ -19,6 +20,7 @@ void InventoryItemFieldsReplay()
             g_session.m_playerWeapon=weapon;g_session.m_playerShield=shield;
             g_session.m_playerAccessory=bottom;g_session.m_playerAccessory2=top;g_session.m_playerAccessory3=mid;
             g_session.m_petStatus.eggIndex=eggIndex;
+            g_session.m_petStatus.eggItemId=eggItemId;
             if(character)*character=characterValue;
             GetProductionGameModePacketRouter().Clear();
             RegisterDefaultGameModePacketHandlers(GetProductionGameModePacketRouter());
@@ -168,6 +170,44 @@ void InventoryItemFieldsReplay()
     dispatch(reusedIndex, "normal snapshot reuses a prior equipment slot");
     Require(g_session.GetInventoryItems().size()==1 && has(0x32)!=g_session.GetInventoryItems().end()
         && has(0x32)->GetItemId()==0x1357, "authoritative slot reuse kept stale equipment");
+
+    egg[8] = 4; // The selected server maps pet eggs to armor on the wire.
+    egg[14] = 1;
+    dispatch(egg, "active pet egg in a complete equipment snapshot");
+    Require(g_session.m_petStatus.eggIndex == 100, "accepted equipment list did not publish the active egg");
+    dispatch(normal, "normal snapshot preserving the equipment egg");
+    Require(g_session.m_petStatus.eggIndex == 100 && has(100) != g_session.GetInventoryItems().end(),
+        "opposite-category replacement cleared the retained egg");
+    auto wrongEgg = egg;
+    wrongEgg[4] = 99;
+    dispatch(pair(wrongEgg, badEquipment), "malformed replacement with an active egg in the valid first row");
+    Require(g_session.m_petStatus.eggIndex == 100 && has(99) == g_session.GetInventoryItems().end(),
+        "malformed equipment snapshot retargeted the active pet egg");
+    auto normalReusingEgg = normal;
+    normalReusingEgg[4] = 100;
+    dispatch(normalReusingEgg, "normal snapshot replacing the former egg's slot");
+    Require(g_session.m_petStatus.eggIndex == -1 && has(100) != g_session.GetInventoryItems().end()
+        && has(100)->GetItemId() == 0x1357, "slot reuse retained a reference to the removed egg");
+    dispatch(egg, "restore the active egg");
+    dispatch(emptyEquip, "empty equipment snapshot preserves the remembered egg identity");
+    Require(g_session.m_petStatus.eggIndex == 100 && g_session.m_petStatus.eggItemId == 9001
+        && has(100) == g_session.GetInventoryItems().end(),
+        "empty equipment snapshot discarded the remembered egg identity");
+    auto chosenEgg = egg;
+    chosenEgg[6] = 0x5b; // Item 9051, outside the legacy discovery range.
+    dispatch(chosenEgg, "egg from the server's explicit pet selection");
+    g_session.m_petStatus.eggIndex = 100;
+    g_session.m_petStatus.eggItemId = 9051;
+    dispatch(normal, "preserve a known chosen egg during normal replacement");
+    Require(g_session.m_petStatus.eggIndex == 100, "snapshot lost a chosen egg outside the discovery range");
+    dispatch(equip, "equipment snapshot omits the known chosen egg");
+    Require(g_session.m_petStatus.eggIndex == 100 && g_session.m_petStatus.eggItemId == 9051,
+        "equipment replacement discarded an absent chosen egg identity");
+    auto brokenReplacement = equip;
+    brokenReplacement[4] = 100;
+    dispatch(brokenReplacement, "different damaged equipment occupies the remembered egg slot");
+    Require(g_session.m_petStatus.eggIndex == -1 && !g_session.m_petStatus.eggItemId,
+        "equipment replacement transferred the remembered egg to a different damaged item");
 
     std::cout << "{\"case_id\":\"inventory_item_wire_fields_20080910\",\"contract_id\":\"PK09.04\",\"routes\":[\"02E8\",\"02D0\",\"013C\",\"00AC\"],\"normal_and_equip_fields\":true,\"category_replacement_both_orders\":true,\"malformed_atomicity\":true,\"empty_categories\":true,\"ammo_wear_refresh\":true,\"outcome\":\"PASS\"}" << std::endl;
 }

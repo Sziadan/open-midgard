@@ -21,12 +21,15 @@ struct Status {
     std::int32_t job = -1;
     std::uint32_t actorId = 0;
     std::int32_t eggIndex = -1;
+    std::uint32_t eggItemId = 0;
 
     void ResetMapState()
     {
         const auto inventoryEgg = eggIndex;
+        const auto inventoryEggItem = eggItemId;
         *this = {};
         eggIndex = inventoryEgg;
+        eggItemId = inventoryEggItem;
     }
 };
 

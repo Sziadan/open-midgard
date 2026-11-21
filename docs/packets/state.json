@@ -1262,9 +1262,9 @@
       "commit_subject": "packet(PK34.02): reject inconsistent snapshot row fields"
     },
     "PK34.03": {
-      "status": "IN_PROGRESS",
-      "evidence": ["docs/packets/evidence/PK34.02-friend-snapshot.md", "docs/packets/evidence/PK34.01-item-snapshot-contract.md"],
-      "commit_subject": "packet(PK34.02/PK34.03): replace cart and storage snapshots atomically"
+      "status": "COMPLETED",
+      "evidence": ["docs/packets/evidence/PK34.03-snapshot-publication.md", "docs/packets/evidence/PK34.02-snapshot-validation.md", "docs/packets/evidence/PK34.02-friend-snapshot.md"],
+      "commit_subject": "packet(PK34.03): reconcile pet egg ownership after snapshots"
     },
     "PK34.04": {
       "status": "IN_PROGRESS",

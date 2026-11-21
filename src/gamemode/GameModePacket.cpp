@@ -2628,15 +2628,24 @@ void ApplyInventoryList(CGameMode& mode, const PacketView& packet, bool equipmen
             }
         }
     }
+    const auto isActivePetEgg = [](const ITEM_INFO& item) {
+        return item.GetItemId() >= 9001 && item.GetItemId() < 9050 && item.m_isDamaged;
+    };
     unsigned int eggIndex = 0;
+    u32 eggItemId = 0;
     if (equipment) {
         for (const auto& item : items) {
-            if (item.GetItemId() >= 9001 && item.GetItemId() < 9050 && item.m_isDamaged) {
+            if (isActivePetEgg(item)) {
                 eggIndex = item.m_itemIndex;
+                eggItemId = item.GetItemId();
             }
         }
     }
 
+    auto& pet = g_session.m_petStatus;
+    const auto* previousEgg = pet.eggIndex > 0
+        ? g_session.GetInventoryItemByIndex(static_cast<unsigned int>(pet.eggIndex)) : nullptr;
+    const u32 previousEggId = pet.eggItemId ? pet.eggItemId : previousEgg ? previousEgg->GetItemId() : 0;
     const bool replacedWornEquipment = g_session.ReplaceInventoryCategory(equipment, std::move(items));
     if (staged.registrationSnapshotItemId) {
         const auto* item = g_session.GetInventoryItemByIndex(staged.stagedIndex);
@@ -2644,7 +2653,18 @@ void ApplyInventoryList(CGameMode& mode, const PacketView& packet, bool equipmen
             staged.registrationSnapshotItemId = 0;
         }
     }
-    if (eggIndex) g_session.m_petStatus.eggIndex = eggIndex;
+    if (eggIndex) {
+        pet.eggIndex = eggIndex;
+        pet.eggItemId = eggItemId;
+    } else if (pet.eggIndex > 0) {
+        const auto* item = g_session.GetInventoryItemByIndex(static_cast<unsigned int>(pet.eggIndex));
+        if (item && (!item->m_isDamaged || (previousEggId && item->GetItemId() != previousEggId))) {
+            pet.eggIndex = -1;
+            pet.eggItemId = 0;
+        } else {
+            pet.eggItemId = previousEggId;
+        }
+    }
     if (equipment || replacedWornEquipment) {
         g_session.RebuildPlayerEquipmentAppearanceFromInventory();
         SyncSessionAppearanceToLocalPlayer(mode);

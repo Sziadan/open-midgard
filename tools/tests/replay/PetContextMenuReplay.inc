@@ -42,6 +42,13 @@
         g_windowMgr.MakeWindow(UIWindowMgr::WID_PETINFOWND);select(4);ExpectFrame(peer.peer.value,{0xa1,0x01,3});
         Require(pet.job==-1 && pet.eggIndex==-1 && !g_windowMgr.m_petInfoWnd && !g_session.GetInventoryItemByIndex(1234)->m_isDamaged,
             "actor return egg did not apply exact local state and owner cleanup");
+        egg.SetItemId(1201);
+        g_session.SetInventoryItem(egg);
+        pet.eggIndex = 1234;
+        pet.eggItemId = 9001;
+        UIPetInfoWnd::ReturnEggLocally();
+        Require(g_session.GetInventoryItemByIndex(1234)->m_isDamaged,
+            "returning a pet changed an unrelated damaged item in the old egg slot");
         Require(!mode.OpenPetContextMenu(&actor,123,234),
             "actor awaiting server disappearance still opened the owned pet menu after return");
         mode.m_menuIdList={33};mode.SendMsg(26,0,0,0);ExpectFrame(peer.peer.value,{0xa1,0x01,0});

@@ -3451,6 +3451,15 @@ void FriendRemovalReplay()
     receive(duplicateName);
     Require(g_session.GetNumFriend() == 1 && g_session.GetFriendList().front().characterName == "DeleteReplay",
         "duplicate name with distinct identities replaced the current roster");
+    auto independentInvalidRow = duplicateName;
+    independentInvalidRow[44] = 'R';
+    for (const int field : {36, 40, 44}) {
+        auto invalidField = independentInvalidRow;
+        std::fill_n(invalidField.begin() + field, 4, 0);
+        receive(invalidField);
+        Require(g_session.GetNumFriend() == 1 && g_session.GetFriendList().front().characterName == "DeleteReplay",
+            "an invalid trailing friend identity or name changed the roster");
+    }
     receive(snapshot);
     display = {};
     Require(g_session.GetNumFriend() == 1 && g_session.GetFriendList().front().characterName == "N"
