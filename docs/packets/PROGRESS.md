@@ -4315,3 +4315,7 @@ Reconciled the old discovery scope with the current 20080910 registrations, the 
 ## 2026-11-21 — PK32.02 inbox and unread refresh verification
 
 A silent read now times out without dropping unresolved claim ownership. A new-mail notice queues a refresh until the composer and staged attachment are clear. The production reader and Qt inbox checks passed in the 11-test deployment-disabled run. Continue PK32.03 attachment evidence. Commit subject `packet(PK32.02): recover silent mail reads and refresh safely`.
+
+## 2026-11-21 — PK32.03 mail attachment claim verification
+
+Verified both selected refusals and production inventory and Zeny receipts in claim delivery order. A missing-ID readback now releases a terminal claim. All 12 focused checks passed with deployment disabled. Continue PK32.04 removal and draft result verification. Commit subject `packet(PK32.03): verify authoritative mail attachment delivery`.

@@ -1,6 +1,6 @@
 # Packet continuation handoff
 
-PK32.02 verifies the legacy inbox, read timeout, missing-ID refusal and deferred new-mail refresh. Continue PK32.03 with `0244` and the unkeyed `0245`. Add coverage for result 1 when Zeny exceeds the maximum. On the success path check the authoritative item and Zeny updates before their individual acknowledgements. The capacity refusal can follow Zeny reservation in the server cache, with no currency grant. Preserve claim ownership if its readback times out. [Inbox evidence](evidence/PK32.02-mail-inbox-verification.md) [Claim work item](work-items/PK32.03.md)
+PK32.03 verifies the selected claim request, authoritative item and Zeny receipts and both claim refusals. Continue PK32.04 by reviewing existing delete, return, draft staging and send result paths. Check overlapping removal IDs, missing-read `0274`, and staged attachment ownership across a refresh or mode transition. [Claim verification](evidence/PK32.03-mail-claim-verification.md) [Removal and compose work item](work-items/PK32.04.md)
 
 PK31.04 records the selected room packet review and verifies fragmented and coalesced room traffic, room lifecycle and rendered room controls. Live join, speech and leave remain open under PK47, with independent review under PK48. [Room verification](evidence/PK31.04-room-verification.md)
 

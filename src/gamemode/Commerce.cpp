@@ -57,6 +57,16 @@ bool receiveMailList(const u8* p, int length)
     return true;
 }
 
+void finishMailClaim(u8 refusal)
+{
+    state.inbox.claim.reset();
+    switch (refusal) {
+    case 0: state.status = "Mail attachments received."; break;
+    case 1: state.status = "Attachment claim refused. The Zeny limit would be exceeded."; break;
+    case 2: state.status = "Attachment claim refused. Check inventory capacity."; break;
+    }
+}
+
 bool receiveMailDetail(const u8* p, int length)
 {
     if (length < 101 || read(p + 2) != static_cast<u32>(length)) return false;
@@ -91,9 +101,7 @@ bool receiveMailDetail(const u8* p, int length)
         auto& claim = *inbox.claim;
         claim.terminalReadRequested = false;
         if (claim.refusal || (!detail.itemAmount && !detail.zeny)) {
-            state.status = claim.refusal == 2 ? "Attachment claim refused. Check inventory capacity."
-                : claim.refusal ? "Attachment claim refused." : "Mail attachments received.";
-            inbox.claim.reset();
+            finishMailClaim(claim.refusal);
         }
     }
     inbox.details.insert_or_assign(id, std::move(detail));
@@ -568,19 +576,22 @@ bool Receive(CGameMode&,const PacketView& v){
         if (n != 8) return false;
         receiveMailRemoval(MailRemovalKind::Delete, read(p + 2, 4), read(p + 6));
         return true;
-    case 0x274:
+    case 0x274: {
         if (n != 8) return false;
         if (receiveMailRemoval(MailRemovalKind::Return, read(p + 2, 4), read(p + 6))) return true;
-        if (state.inbox.pendingReadId && state.inbox.pendingReadId == read(p + 2, 4) && read(p + 6)) {
-            state.inbox.details.erase(state.inbox.pendingReadId);
-            if (auto& claim = state.inbox.claim; claim && claim->id == state.inbox.pendingReadId) {
-                claim->terminalReadRequested = false;
-            }
-            state.inbox.pendingReadId = 0;
-            state.inbox.pendingReadSentAt = 0;
+        auto& inbox = state.inbox;
+        const u32 id = inbox.pendingReadId;
+        if (id && id == read(p + 2, 4) && read(p + 6)) {
+            inbox.details.erase(id);
+            inbox.pendingReadId = 0;
+            inbox.pendingReadSentAt = 0;
             state.status = "This message is no longer available. Refresh the inbox.";
+            if (inbox.claim && inbox.claim->id == id && inbox.claim->terminalReadRequested) {
+                finishMailClaim(inbox.claim->refusal);
+            }
         }
         return true;
+    }
     case 0x249:
         if (n < 3) return false;
         if (!state.mailPending) return true;

@@ -7866,7 +7866,37 @@ void MailInboxProductionReplay()
         Require(Action(claimMail) && peer.ReceiveExact(6) == claimRequest && state.inbox.claim,
             "claim did not capture the selected mail ID");
     };
+
+    if (!g_session.GetSelectedCharacterInfo()) g_session.SetSelectedCharacterAppearance({});
+    auto* character = g_session.GetMutableSelectedCharacterInfo();
+    const int originalMoney = character->money;
+    character->money = 1000;
+    constexpr u16 attachmentSlot = 43;
+    std::optional<ITEM_INFO> previousItem;
+    if (const auto* item = g_session.GetInventoryItemByIndex(attachmentSlot)) {
+        previousItem = *item;
+        g_session.RemoveInventoryItem(attachmentSlot, item->m_num);
+    }
     beginClaim();
+    dispatch({0x45, 0x02, 1});
+    Require(peer.ReceiveExact(6) == detailRequest && state.inbox.claim,
+        "Zeny-limit refusal did not request claim readback");
+    dispatch(detail);
+    Require(!state.inbox.claim && state.status.find("Zeny limit") != std::string::npos
+        && character->money == 1000 && !g_session.GetInventoryItemByIndex(attachmentSlot),
+        "Zeny-limit refusal granted an attachment or reported the wrong cause");
+
+    beginClaim();
+    const std::vector<u8> itemDelivery{
+        0xd4, 0x02, 43, 0, 2, 0, 0xf5, 1, 1, 0, 0, 7, 0, 0, 0,
+        0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+    };
+    dispatch(itemDelivery);
+    const auto* deliveredItem = g_session.GetInventoryItemByIndex(attachmentSlot);
+    Require(deliveredItem && deliveredItem->GetItemId() == 501 && deliveredItem->m_num == 2
+        && deliveredItem->m_slot[0] == 7 && character->money == 1000
+        && state.inbox.claim->successesRemaining == 2,
+        "item delivery failed to update inventory independently of the claim acknowledgement");
     dispatch(claimSuccess);
     Require(state.inbox.claim && state.inbox.claim->successesRemaining == 1
         && state.inbox.details.at(1).zeny == 25 && !Action(claimMail),
@@ -7877,6 +7907,9 @@ void MailInboxProductionReplay()
     auto secondDetail = emptyDetail;
     secondDetail[4] = 2;
     dispatch(secondDetail);
+    dispatch({0xb1, 0x00, 20, 0, 0x01, 0x04, 0, 0});
+    Require(character->money == 1025 && state.inbox.claim->successesRemaining == 1,
+        "Zeny delivery failed to update the character independently of the claim acknowledgement");
     dispatch(claimSuccess);
     Require(peer.ReceiveExact(6) == detailRequest && state.inbox.selectedId == 2,
         "claim readback used the UI selection instead of its original message ID");
@@ -7884,6 +7917,12 @@ void MailInboxProductionReplay()
     Require(!state.inbox.claim && !state.inbox.details.at(1).zeny
         && !state.inbox.details.at(1).itemAmount && state.inbox.selectedId == 2,
         "both successes and readback did not settle the original claim");
+    dispatch(claimSuccess);
+    Require(character->money == 1025 && g_session.GetInventoryItemByIndex(attachmentSlot)->m_num == 2
+        && !state.inbox.claim, "late claim acknowledgement changed delivered assets");
+    character->money = originalMoney;
+    g_session.RemoveInventoryItem(attachmentSlot, 2);
+    if (previousItem) g_session.SetInventoryItem(*previousItem);
 
     readMail.target = 1;
     Require(Action(readMail) && peer.ReceiveExact(6) == detailRequest, "could not stage claim denial");
@@ -8037,6 +8076,22 @@ void MailInboxProductionReplay()
     dispatch(emptyMessage);
     Require(!state.inbox.pendingReadId && state.inbox.details.at(2).body == emptyBodyFallback,
         "selected server's empty-message body was not preserved");
+
+    const std::vector<u8> secondRead{0x41, 0x02, 2, 0, 0, 0};
+    Require(Action(readMail) && peer.ReceiveExact(6) == secondRead,
+        "could not read the mail before terminal missing-ID reconciliation");
+    auto zenyOnly = secondDetail;
+    zenyOnly[76] = 25;
+    dispatch(zenyOnly);
+    claimMail.target = 2;
+    Require(Action(claimMail) && peer.ReceiveExact(6) == std::vector<u8>{0x44, 0x02, 2, 0, 0, 0},
+        "could not claim the Zeny-only mail");
+    dispatch(claimSuccess);
+    Require(peer.ReceiveExact(6) == secondRead, "terminal claim did not request its message");
+    dispatch({0x74, 0x02, 2, 0, 0, 0, 1, 0});
+    Require(!state.inbox.claim && !state.inbox.pendingReadId && !state.inbox.details.count(2)
+        && state.status == "Mail attachments received.",
+        "missing message after terminal acknowledgement left delivery pending");
     dispatch({0x60, 0x02, 1, 0, 0, 0});
     Require(!state.mailInbox.visible, "server close left the inbox visible");
     connection->Disconnect();

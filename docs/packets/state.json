@@ -1208,12 +1208,12 @@
       "commit_subject": "packet(PK32.02): recover silent mail reads and refresh safely"
     },
     "PK32.03": {
-      "status": "IN_PROGRESS",
+      "status": "COMPLETED",
       "evidence": [
-        "docs/packets/evidence/STRONG-UNBLOCK-2026-11-05.md",
+        "docs/packets/evidence/PK32.03-mail-claim-verification.md",
         "docs/packets/work-items/PK32.03.md"
       ],
-      "commit_subject": null
+      "commit_subject": "packet(PK32.03): verify authoritative mail attachment delivery"
     },
     "PK32.04": {
       "status": "IN_PROGRESS",

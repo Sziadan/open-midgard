@@ -1,6 +1,6 @@
 # Packet implementation status
 
-**Legacy mail**. PK32.02 verifies server-opened inbox and read details. Silent reads release the pending request. New-mail refresh waits for the composer and staged draft to clear. Live mail service verification remains open. [Inbox evidence](evidence/PK32.02-mail-inbox-verification.md)
+**Legacy mail**. PK32.03 verifies item and Zeny delivery in production replay, distinguishes the selected refusal results and releases a terminal claim if its message disappears. Live mail service verification remains open. [Claim evidence](evidence/PK32.03-mail-claim-verification.md)
 
 **Player chat rooms**. PK31.04 reviews the selected request and receipt layouts and verifies room entry, settings, member actions and window lifetime in production replay and rendered chat checks. Selected live-server acceptance and independent review remain open. [Evidence](evidence/PK31.04-room-verification.md)
 
