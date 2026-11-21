@@ -1,6 +1,6 @@
 # Packet continuation handoff
 
-PK44.04 verifies selected `0069`, `006A` and `006B` locally. Continue with the selected character-server refusal `006C` and map endpoint reply `0071`. Use the existing character request replay and verify the transition that follows each reply. [Acceptance evidence](evidence/PK44.04-login-accept-reply.md#character-server-choice) [Refusal evidence](evidence/PK44.04-login-refusal-mapping.md#native-dialog-and-retry-screen) [Character selection evidence](evidence/PK44.04-character-record-conversion.md#character-selection-handoff)
+PK44.04 verifies selected `0069`, `006A`, `006B`, `006C` and `0071` locally. Continue with the selected character-creation replies `006D` and `006E`. Check selection after creation and the visible retry path after refusal. [Character refusal](evidence/PK44.04-character-refusal.md#native-refusal-and-retry) [Map handoff](evidence/PK44.04-zone-notification.md#map-connection-and-wait-state)
 
 PK43.04 verifies the selected `0803` result locally. Live acceptance and independent review remain open. [Booking evidence](evidence/PK43.04-booking-self-review.md#selected-registry-and-result-ownership)
 

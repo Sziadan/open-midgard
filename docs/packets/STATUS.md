@@ -1,6 +1,6 @@
 # Packet implementation status
 
-**Login and character handoff**. PK44.04 verifies `0069`, `006A` and `006B` locally. The player can choose an advertised character server, the refusal reason survives the retry transition, and the character selector handles populated and empty accounts. Continue with the remaining character-server replies. [Refusal evidence](evidence/PK44.04-login-refusal-mapping.md#native-dialog-and-retry-screen) [Character selection evidence](evidence/PK44.04-character-record-conversion.md#character-selection-handoff)
+**Login and character handoff**. PK44.04 verifies `0069`, `006A`, `006B`, `006C` and `0071` locally. Character-server denial returns to sign-in with its reason, and map entry uses the advertised endpoint after validating the reply. Continue with character-creation replies. [Character refusal](evidence/PK44.04-character-refusal.md#native-refusal-and-retry) [Map handoff](evidence/PK44.04-zone-notification.md#map-connection-and-wait-state)
 
 **Party-booking review**. PK43.04 verifies the selected registration result through production command replay and Qt transcript checks. The selected delete sends no reply. Live acceptance and independent review remain open. Continue local review at PK44.04. [Booking verification](evidence/PK43.04-booking-self-review.md#selected-registry-and-result-ownership)
 

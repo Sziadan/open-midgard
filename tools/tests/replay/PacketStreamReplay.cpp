@@ -15,6 +15,7 @@
 #include "gamemode/GameModePacket.h"
 #include "gamemode/LoginMode.h"
 #include "ui/UISelectServerWnd.h"
+#include "ui/UIWaitWnd.h"
 #include "gamemode/Mode.h"
 #include "item/Item.h"
 #include "pathfinder/PathFinder.h"
@@ -1103,7 +1104,8 @@ void ProductionAcceptedExitAckReplay(){
     std::cout<<"{\"case_id\":\"disconnect_ack_accepted_exit\",\"contract_id\":\"PK03.04.DISCONNECT-ACK\",\"orphan_ignored\":true,\"0x00b3_isolated\":true,\"accepted_exit_dispatched\":true,\"outcome\":\"PASS\"}\n";
 }
 #if RO_PLATFORM_WINDOWS
-bool g_refusalDialogMatched = false;
+thread_local const char* g_expectedErrorDialogText = nullptr;
+thread_local bool g_refusalDialogMatched = false;
 
 LRESULT CALLBACK CaptureLoginRefusalDialog(int code, WPARAM window, LPARAM data)
 {
@@ -1113,9 +1115,9 @@ LRESULT CALLBACK CaptureLoginRefusalDialog(int code, WPARAM window, LPARAM data)
         char title[16]{};
         GetClassNameA(dialog, windowClass, sizeof(windowClass));
         GetWindowTextA(dialog, title, sizeof(title));
-        if (std::string_view(windowClass) == "#32770" && std::string_view(title) == "Error") {
+        if (g_expectedErrorDialogText && std::string_view(windowClass) == "#32770" && std::string_view(title) == "Error") {
             g_refusalDialogMatched = FindWindowExA(dialog, nullptr, "Static",
-                "Login refused: incorrect password.") != nullptr && GetDlgItem(dialog, IDOK) != nullptr;
+                g_expectedErrorDialogText) != nullptr && GetDlgItem(dialog, IDOK) != nullptr;
             SetWindowPos(dialog, nullptr, GetSystemMetrics(SM_XVIRTUALSCREEN) - 2048, 0, 0, 0,
                 SWP_NOSIZE | SWP_NOZORDER | SWP_NOACTIVATE);
             PostMessageW(dialog, WM_COMMAND, IDOK, 0);
@@ -1123,6 +1125,23 @@ LRESULT CALLBACK CaptureLoginRefusalDialog(int code, WPARAM window, LPARAM data)
     }
     return CallNextHookEx(nullptr, code, window, data);
 }
+
+struct RefusalDialogHook {
+    explicit RefusalDialogHook(const char* expected)
+        : handle(SetWindowsHookExW(WH_CBT, CaptureLoginRefusalDialog, nullptr, GetCurrentThreadId()))
+    {
+        Require(handle != nullptr, "could not observe the native login refusal dialog");
+        g_expectedErrorDialogText = expected;
+        g_refusalDialogMatched = false;
+    }
+
+    ~RefusalDialogHook() {
+        g_expectedErrorDialogText = nullptr;
+        UnhookWindowsHookEx(handle);
+    }
+
+    HHOOK handle;
+};
 #endif
 
 void LoginRefusalResultMappingReplay()
@@ -1186,12 +1205,7 @@ void LoginRefusalResultMappingReplay()
     refusalPacket[2] = 1;
     LoginModeReplayAccess::SetStatus(mode, "Login: awaiting replay packet.");
 #if RO_PLATFORM_WINDOWS
-    g_refusalDialogMatched = false;
-    struct RefusalDialogHook {
-        HHOOK handle = SetWindowsHookExW(WH_CBT, CaptureLoginRefusalDialog, nullptr, GetCurrentThreadId());
-        ~RefusalDialogHook() { if (handle) UnhookWindowsHookEx(handle); }
-    } dialogHook;
-    Require(dialogHook.handle != nullptr, "could not observe the native login refusal dialog");
+    RefusalDialogHook dialogHook("Login refused: incorrect password.");
 #endif
     peer.Send(refusalPacket);
     const auto receiveDeadline = Clock::now() + kTimeout;
@@ -2411,24 +2425,35 @@ void LoginCharacterRefusalReplay()
     LoopbackPeer peer(*connection);
     LoginModeReplayAccess mode;
     LoginModeReplayAccess::SetConnected(mode, true);
+    constexpr auto refusalReason = "Character server denied entry. Sign in again to retry.";
+#if RO_PLATFORM_WINDOWS
+    RefusalDialogHook dialogHook(refusalReason);
+#endif
     const std::vector<u8> packet{0x6c, 0x00, 0x00};
     peer.Send(packet);
     const auto receiveDeadline = Clock::now() + kTimeout;
-    while (g_windowMgr.GetLoginStatus() != "Char server refused entry (code 0)."
+    while (g_windowMgr.GetLoginStatus() != refusalReason
            && Clock::now() < receiveDeadline) {
         LoginModeReplayAccess::RunPollNetwork(mode);
-        if (g_windowMgr.GetLoginStatus() != "Char server refused entry (code 0).") {
+        if (g_windowMgr.GetLoginStatus() != refusalReason) {
             std::this_thread::sleep_for(std::chrono::milliseconds(1));
         }
     }
-    Require(g_windowMgr.GetLoginStatus() == "Char server refused entry (code 0).",
+    Require(g_windowMgr.GetLoginStatus() == refusalReason,
         "production PollNetwork did not frame and dispatch selected-source 0x006C");
     Require(mode.NextSubMode() == CLoginMode::LoginSubMode_Login,
         "0x006C refusal did not schedule return to Login");
     Require(!LoginModeReplayAccess::IsConnected(mode), "0x006C refusal did not clear char-server connected state");
     Require(!connection->IsOpen(), "0x006C refusal did not close the active char-server connection");
+#if RO_PLATFORM_WINDOWS
+    Require(g_refusalDialogMatched, "the native 0x006C dialog omitted the denial and acknowledgement");
+#endif
+    mode.EnterPendingSubModeForReplay();
+    Require(g_windowMgr.m_loginWnd && g_windowMgr.m_loginWnd->m_show
+            && g_windowMgr.GetLoginStatus() == refusalReason,
+        "0x006C retry did not open sign-in with the refusal reason");
     g_windowMgr.RemoveAllWindows();
-    std::cout << "{\"case_id\":\"login_character_refusal\",\"contract_id\":\"PK44.CHAR-LIST-ENTRY\",\"fixture_id\":\"PK44-006c-refuse-enter-selected-source\",\"production_entry\":\"CRagConnection::RecvPacket -> CLoginMode::PollNetwork -> OnRefuseChar -> ShowLoginErrorDialog -> Disconnect -> Login\",\"input_frame_hex\":\"" << Hex(packet) << "\",\"frame_length\":3,\"result\":0,\"status\":\"Char server refused entry (code 0).\",\"connected_state_cleared\":true,\"returns_to_login\":true,\"connection_closed\":true,\"visible_modal_not_verified\":true,\"outcome\":\"PASS\"}\n";
+    std::cout << "{\"case_id\":\"login_character_refusal\",\"contract_id\":\"PK44.CHAR-LIST-ENTRY\",\"fixture_id\":\"PK44-006c-refuse-enter-selected-source\",\"production_entry\":\"CRagConnection::RecvPacket -> CLoginMode::PollNetwork -> OnRefuseChar -> ShowLoginErrorDialog -> Disconnect -> Login\",\"input_frame_hex\":\"" << Hex(packet) << "\",\"frame_length\":3,\"result\":0,\"status\":\"Character server denied entry. Sign in again to retry.\",\"connected_state_cleared\":true,\"returns_to_login\":true,\"connection_closed\":true,\"native_dialog_controls_verified\":" << (RO_PLATFORM_WINDOWS ? "true" : "false") << ",\"outcome\":\"PASS\"}\n";
 }
 
 void LoginZoneServerNotificationReplay(bool packetVer22 = false)
@@ -2517,6 +2542,9 @@ void LoginZoneServerNotificationReplay(bool packetVer22 = false)
     mode.EnterPendingSubModeForReplay();
     Require(connection->IsOpen() && LoginModeReplayAccess::IsConnected(mode),
         "ZoneConnect did not open the endpoint from 0x0071");
+    Require(g_windowMgr.m_waitWnd && g_windowMgr.m_waitWnd->m_show
+            && g_windowMgr.m_waitWnd->m_waitMsg == "Connecting to zone server...",
+        "world-entry handoff omitted the wait window before map authentication");
     Require(SelectSocket(zoneListener.value, true, false, std::chrono::milliseconds(2000)) > 0,
         "zone listener did not receive the production connection");
     SocketOwner zonePeer(accept(zoneListener.value, nullptr, nullptr));
@@ -2660,6 +2688,32 @@ void LoginZoneServerNotificationReplay(bool packetVer22 = false)
         Require(!connection->IsOpen() && retry.NextSubMode() == CLoginMode::LoginSubMode_Login
                 && LoginModeReplayAccess::DeferredStatus(retry).find("different character") != std::string::npos,
             "mismatched zone reply opened a map connection");
+    }
+
+    {
+        LoopbackPeer missingPort(*connection);
+        LoginModeReplayAccess retry;
+        retry.EnterCharacterSelectionForReplay();
+        LoginModeReplayAccess::SeedCharacterForSelection(retry, 7);
+        retry.GetCharInfo()[0].GID = 0x10203040u;
+        Require(retry.SendMsg(CLoginMode::LoginMsg_SelectCharacter, 0, 0, 0),
+            "incomplete zone reply fixture could not select its character");
+        retry.EnterPendingSubModeForReplay();
+        missingPort.ReceiveExact(3);
+        g_session.m_gid = 0x33;
+        g_session.m_localGuild.guildId = 99;
+        auto incompleteEndpoint = packet;
+        incompleteEndpoint[26] = incompleteEndpoint[27] = 0;
+        missingPort.Send(incompleteEndpoint);
+        const auto deadline = Clock::now() + kTimeout;
+        while (connection->IsOpen() && Clock::now() < deadline) {
+            LoginModeReplayAccess::RunPollNetwork(retry);
+            if (connection->IsOpen()) std::this_thread::sleep_for(std::chrono::milliseconds(1));
+        }
+        Require(!connection->IsOpen() && retry.NextSubMode() == CLoginMode::LoginSubMode_Login
+                && LoginModeReplayAccess::DeferredStatus(retry).find("incomplete map endpoint") != std::string::npos
+                && g_session.m_gid == 0x33 && g_session.m_localGuild.guildId == 99,
+            "incomplete zone endpoint committed character state or initiated a map connection");
     }
 
     g_session.m_gid = oldGid;

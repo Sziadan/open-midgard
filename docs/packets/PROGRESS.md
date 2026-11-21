@@ -4515,3 +4515,7 @@ Verified the selected login acceptance. Multiple endpoints open the server picke
 ## 2026-11-21 — PK44.04 refusal and character-list handoff
 
 Verified the selected `006A` refusal and `006B` character list locally. The native dialog exposes the refusal text and preserves the reason on return to sign-in. Qt covers occupied and empty character slots. Three focused checks passed. Continue with the character-server refusal and map endpoint replies. [Refusal evidence](evidence/PK44.04-login-refusal-mapping.md#native-dialog-and-retry-screen) [Character selection evidence](evidence/PK44.04-character-record-conversion.md#character-selection-handoff)
+
+## 2026-11-21 — PK44.04 character refusal and map endpoint
+
+Verified `006C` and `0071` locally. Character refusal presents access denial, and incomplete map endpoints return to sign-in before committing character state. Loopback replay verifies the advertised map connection, and Qt renders the wait message. Three focused tests passed. Continue with `006D` and `006E`. [Map handoff](evidence/PK44.04-zone-notification.md#map-connection-and-wait-state)

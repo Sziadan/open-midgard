@@ -11,6 +11,7 @@
 #include "ui/UIInstanceWnd.h"
 #include "ui/UISelectServerWnd.h"
 #include "ui/UISelectCharWnd.h"
+#include "ui/UIWaitWnd.h"
 #include "ui/UIWindowMgr.h"
 #include "world/World.h"
 #include <QGuiApplication>
@@ -534,6 +535,16 @@ int main(int argc, char** argv) {
         g_windowMgr.DeleteWindow(g_windowMgr.m_selectCharWnd);
         SkillPacketReplayAccess::SetCurrent(&mode);
         cases.push_back(QJsonObject{{"case","character list opens populated and empty selection screens"},{"outcome","PASS"}});
+        auto* wait = static_cast<UIWaitWnd*>(g_windowMgr.MakeWindow(UIWindowMgr::WID_WAITWND));
+        wait->SetMsg("Connecting to zone server...", 16, 1);
+        Require(adapter.syncMenu(RenderBackendType::LegacyDirect3D7, RenderBackendType::LegacyDirect3D7),
+            "Qt world-entry wait state did not sync");
+        const auto waitImage = QtImage(app, view);
+        Require(visibleText(visibleText, view.rootObject(), QStringLiteral("Connecting to zone server...")),
+            "the Qt world-entry wait panel omitted its connection message");
+        SaveImage(waitImage, output + "/map-endpoint-wait.qt.png");
+        g_windowMgr.DeleteWindow(wait);
+        cases.push_back(QJsonObject{{"case","map endpoint wait message appears in the Qt panel"},{"outcome","PASS"}});
         Require(qmlErrors==0,"production QML emitted errors/warnings during minimap render");
         QFile result(output+"/render-results.json");
         Require(result.open(QIODevice::WriteOnly),"render result JSON open failed");

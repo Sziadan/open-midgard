@@ -2964,11 +2964,12 @@ void CLoginMode::OnAcceptChar(const std::vector<u8>& raw)
 void CLoginMode::OnRefuseChar(const std::vector<u8>& raw)
 {
     const u8 code = (raw.size() > 2) ? raw[2] : 0;
-    char msg[64];
-    std::snprintf(msg, sizeof(msg), "Char server refused entry (code %d).", (int)code);
+    std::string message = "Character server refused entry (code " + std::to_string(code) + ").";
+    if (code == 0) message = "Character server denied entry. Sign in again to retry.";
+    if (code == 1) message = "Character server account ID mismatch. Sign in again to retry.";
     DbgLog("[Login] HC_REFUSE_ENTER: code=%d\n", (int)code);
-    ReturnToSignIn(msg);
-    ShowLoginErrorDialog(msg);
+    ReturnToSignIn(message.c_str());
+    ShowLoginErrorDialog(message.c_str());
 }
 
 // ---------------------------------------------------------------------------
@@ -3254,16 +3255,6 @@ void CLoginMode::OnNotifyZonesvr(const std::vector<u8>& raw)
         ReturnToSignIn("Login: the map server reply names a different character. Sign in again to retry.");
         return;
     }
-    m_characterRequest = CharacterRequest::None;
-    g_session.SetSelectedCharacterAppearance(m_charInfo[m_selectedCharIndex]);
-    g_session.LoadSkillUseLevels(m_charInfo[m_selectedCharIndex].CharNum);
-
-    // Character/map identity changes here, before zone traffic or mode exit.
-    g_session.InvalidatePartyPositions();
-    g_session.m_gid = gid;
-    g_session.m_localGuild={}; // A character login starts a fresh membership session.
-    g_session.m_guildWindow={};
-
     // Map name: 16 bytes starting at offset 6, may include .gat extension.
     char mapName[17] = {};
     std::memcpy(mapName, p + 6, 16);
@@ -3272,17 +3263,27 @@ void CLoginMode::OnNotifyZonesvr(const std::vector<u8>& raw)
     // Strip extension (.gat or .rsw) to get the bare map name.
     char* dot = std::strrchr(mapName, '.');
     if (dot) *dot = '\0';
-    std::strncpy(g_session.m_curMap, mapName, sizeof(g_session.m_curMap) - 1);
-    g_session.m_curMap[sizeof(g_session.m_curMap) - 1] = '\0';
-
     // Zone server IP (network byte order in packet; inet_ntoa handles it).
-    u32 zoneIpRaw = u32(p[22])|(u32(p[23])<<8)|(u32(p[24])<<16)|(u32(p[25])<<24);
+    const u32 zoneIpRaw = u32(p[22])|(u32(p[23])<<8)|(u32(p[24])<<16)|(u32(p[25])<<24);
+    // The port field on the wire is little-endian.
+    const u16 portRaw = static_cast<u16>(p[26]) | (static_cast<u16>(p[27]) << 8);
+    if (mapName[0] == '\0' || zoneIpRaw == 0 || portRaw == 0) {
+        ReturnToSignIn("Login: the character server supplied an incomplete map endpoint. Sign in again to retry.");
+        return;
+    }
+
+    m_characterRequest = CharacterRequest::None;
+    g_session.SetSelectedCharacterAppearance(m_charInfo[m_selectedCharIndex]);
+    g_session.LoadSkillUseLevels(m_charInfo[m_selectedCharIndex].CharNum);
+    g_session.InvalidatePartyPositions();
+    g_session.m_gid = gid;
+    g_session.m_localGuild = {};
+    g_session.m_guildWindow = {};
+    CopyCString(g_session.m_curMap, sizeof(g_session.m_curMap), mapName);
+
     in_addr za{};
     za.s_addr = zoneIpRaw;
-    std::strncpy(m_zoneAddr, inet_ntoa(za), sizeof(m_zoneAddr) - 1);
-
-    // RO packets store this field little-endian on the wire, which lands in host order here.
-    const u16 portRaw = static_cast<u16>(p[26]) | (static_cast<u16>(p[27]) << 8);
+    CopyCString(m_zoneAddr, sizeof(m_zoneAddr), inet_ntoa(za));
     m_zonePort = static_cast<int>(portRaw);
 
     DbgLog("[Login] HC_NOTIFY_ZONESVR: gid=%u map='%s' zone=%s:%d\n",
