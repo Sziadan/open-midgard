@@ -1,5 +1,7 @@
 # Packet implementation status
 
+**Server time synchronization**. PK45.03 verifies the selected `0089` request and `007F` reply locally. Clock and request cadence comparisons survive rollover. A delayed reply cannot use a newer request's timestamp as its ping sample. [Server time evidence](evidence/PK45.03-server-time-notification.md#selected-production-exchange)
+
 **Local character font**. PK45.03 captures the full font value from selected map acceptance and local font notifications. New character selection resets it, and a legacy map reply preserves the current character's value. Speech styling remains open. [Accept-enter evidence](evidence/PK45.03-accept-enter-variants.md#selected-02eb-font)
 
 **World-entry failures**. During map authentication, the client shows a dialog for refusals, a bad account echo, a broken connection, and a timeout. `0081` distinguishes an unavailable map service from a previous session still online. [World-entry evidence](evidence/PK05.05-world-entry.md#visible-map-authentication-failures)

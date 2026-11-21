@@ -1394,22 +1394,23 @@ void CSession::SetServerTime(u32 time)
 void CSession::UpdateServerTime(u32 time)
 {
     const u32 now = timeGetTime();
-    const u32 serverTime = GetServerTime();
-    const u32 predictedStartTime = serverTime + kServerTimeLeadMs;
+    const u32 predictedStartTime = now - m_serverTime;
+    const u32 lag = predictedStartTime - time;
 
-    if (predictedStartTime < time) {
+    // Server ticks are truncated to 32 bits on the wire. Order nearby values across rollover.
+    if (lag > 0x80000000u) {
         m_serverTime = now - time;
         m_numLatePacket = 0;
         return;
     }
 
-    if (predictedStartTime > time + kServerTimeLateToleranceMs) {
+    if (lag > kServerTimeLateToleranceMs) {
         ++m_numLatePacket;
         if (m_numLatePacket < 4) {
             return;
         }
 
-        m_serverTime = now - (serverTime - kServerTimeLeadMs);
+        m_serverTime += 2 * kServerTimeLeadMs;
     }
 
     m_numLatePacket = 0;

@@ -4551,3 +4551,7 @@ Classified `0073` as inactive against the hash-pinned map packet definition. `02
 ## 2026-11-21 — PK45.03 local character font
 
 Captured the full `02EB` character font on initial entry and map reconnect. Legacy acceptance retains the current character's value, new character selection resets it, and local `02EF` updates it before an actor exists. Font ID styling still needs reference evidence. [Accept-enter evidence](evidence/PK45.03-accept-enter-variants.md#selected-02eb-font)
+
+## 2026-11-21 — PK45.03 server time synchronization
+
+Verified the selected `0089` request and `007F` reply through production loopback. Clock rollover, delayed replies, ping sampling, and both request intervals have regression coverage. Continue with actor movement and visibility receipts. [Server time evidence](evidence/PK45.03-server-time-notification.md#selected-production-exchange)

@@ -4862,11 +4862,12 @@ bool SendTimeSyncRequest(CGameMode& mode, bool syncNow)
     // Before load-end the selected map server can silently drop time requests.
     if (mode.m_mapLoadingStage != CGameMode::MapLoading_None && !mode.m_sentLoadEndAck) return false;
     const u32 now = timeGetTime();
-    const bool waitingForReply = mode.m_syncRequestTime != 0 && mode.m_receiveSyneRequestTime == 0;
+    const bool waitingForReply = mode.m_syncRequestId != 0 && mode.m_receiveSyneRequestTime == 0;
     const u32 intervalMs = waitingForReply ? kTimeSyncReplyRetryMs : kTimeSyncIntervalMs;
     const bool needsCompositionSync = mode.m_pendingItemComposition.cardIndex
         && !mode.m_pendingItemComposition.completionSync;
-    if (!syncNow && !needsCompositionSync && mode.m_syncRequestTime != 0 && now <= mode.m_syncRequestTime + intervalMs) {
+    if (!syncNow && !needsCompositionSync && mode.m_syncRequestId != 0
+        && now - mode.m_syncRequestTime <= intervalMs) {
         return false;
     }
 
@@ -4888,8 +4889,8 @@ bool SendTimeSyncRequest(CGameMode& mode, bool syncNow)
     if (sent) {
         mode.m_receiveSyneRequestTime = 0;
         mode.m_syncRequestTime = now;
-        const auto request = CRagConnection::instance()->RecordTimeSyncRequest();
-        if (needsCompositionSync) mode.m_pendingItemComposition.completionSync = request;
+        mode.m_syncRequestId = CRagConnection::instance()->RecordTimeSyncRequest();
+        if (needsCompositionSync) mode.m_pendingItemComposition.completionSync = mode.m_syncRequestId;
     }
     DbgLog("[GameMode] time sync request opcode=0x%04X tick=%u sent=%d\n",
         profile.tickSend,

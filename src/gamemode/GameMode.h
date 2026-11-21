@@ -358,6 +358,7 @@ public:
     
     int m_receiveSyneRequestTime;
     u32 m_syncRequestTime;
+    u64 m_syncRequestId = 0;
     u32 m_usedCachesUnloadTick;
     u32 m_reqEmotionTick;
     bool SendChatRoomSettings(const ro::chat::RoomInfo& info,bool change);

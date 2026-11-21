@@ -10721,6 +10721,78 @@ void GlobalChatProductionSendReplay()
 #include "ModeLoopHandoffReplay.inc"
 #include "CartItemWireFieldsReplay.inc"
 #include "InventoryMapEntryReplay.inc"
+
+void ServerTimeNotificationReplay()
+{
+    SetCase("server_time_notification", "PK45.03", "selected-0089-007f",
+        "SendTimeSyncRequest -> CRagConnection -> production map router and clock");
+    CSession clock;
+    clock.SetServerTime(0xffff0000u);
+    clock.UpdateServerTime(0x00008000u);
+    Require(clock.GetServerTime() + 72u - 0x8000u < 1000u,
+        "server tick rollover prevented the clock from moving forward");
+    for (int sample = 0; sample < 3; ++sample) {
+        clock.UpdateServerTime(0xffffc000u);
+        Require(clock.GetServerTime() + 72u - 0x8000u < 1000u,
+            "a late pre-rollover server tick reset the clock before the fourth sample");
+    }
+    const u32 beforeOffset = timeGetTime() - clock.GetServerTime();
+    clock.UpdateServerTime(0xffffc000u);
+    const u32 afterOffset = timeGetTime() - clock.GetServerTime();
+    Require(afterOffset - beforeOffset >= 120 && afterOffset - beforeOffset < 170,
+        "the fourth late sample did not apply the interpolation correction");
+
+    CRagConnection& connection = *CRagConnection::instance();
+    connection.Disconnect();
+    LoopbackPeer peer(connection);
+    CGameMode mode;
+    CGameModePacketRouter router;
+    RegisterDefaultGameModePacketHandlers(router);
+    for (int sample = 0; sample < 3; ++sample) g_session.RecalcAveragePingTime(6);
+
+    const std::vector<u8> reply{0x7f, 0, 0x78, 0x56, 0x34, 0x12};
+    const auto receive = [&](const std::vector<u8>& bytes) {
+        peer.Send(bytes);
+        WaitKernelPending(PacketStreamReplayAccess::Native(connection), static_cast<int>(bytes.size()));
+        Require(mode.ProcessNetworkUpdate(connection, router, 8, GetTickCount()),
+            "time notification interrupted the map connection");
+    };
+    receive({reply.begin(), reply.begin() + 4});
+    Require(mode.m_numNotifyTime == 0, "partial time notification advanced the clock");
+    receive({reply.begin() + 4, reply.end()});
+    Require(mode.m_numNotifyTime == 1 && g_session.GetServerTime() + 72u - 0x12345678u < 1000u
+            && !mode.m_receiveSyneRequestTime && g_session.GetAveragePingTime() == 6,
+        "unpaired time notification did not initialize the clock without affecting ping");
+
+    Require(mode.SendTimeSyncRequest(true), "could not send selected time request");
+    const auto sent = peer.ReceiveExact(8);
+    const u32 tick = mode.m_syncRequestTime;
+    Require(sent[0] == 0x89 && sent[1] == 0 && sent[4] == static_cast<u8>(tick)
+            && sent[5] == static_cast<u8>(tick >> 8) && sent[6] == static_cast<u8>(tick >> 16)
+            && sent[7] == static_cast<u8>(tick >> 24),
+        "selected time request differs from the server registry's opcode, length, or tick offset");
+    const u64 first = mode.m_syncRequestId;
+    mode.m_syncRequestTime = timeGetTime() - 1500;
+    Require(!mode.SendTimeSyncRequest(false), "time sync retried before the outstanding request expired");
+    mode.m_syncRequestTime = timeGetTime() - 4000;
+    Require(mode.SendTimeSyncRequest(false) && mode.m_syncRequestId > first, "time sync did not retry a pending request");
+    peer.ReceiveExact(8);
+    mode.m_syncRequestTime = timeGetTime() - 300;
+    receive(reply);
+    Require(!mode.m_receiveSyneRequestTime && g_session.GetAveragePingTime() == 6,
+        "delayed reply completed the newer request or sampled its timestamp");
+    receive(reply);
+    Require(mode.m_receiveSyneRequestTime && g_session.GetAveragePingTime() >= 104,
+        "current reply did not complete the request and feed its round trip to the rolling average");
+    mode.m_syncRequestTime = timeGetTime() - 4000;
+    Require(!mode.SendTimeSyncRequest(false), "answered time sync used the three-second retry interval");
+    mode.m_syncRequestTime = timeGetTime() - 13000;
+    Require(mode.SendTimeSyncRequest(false), "regular time sync did not resume after twelve seconds");
+    peer.ReceiveExact(8);
+    connection.Disconnect();
+    Require(connection.ConsumeTimeSyncReply() == 0, "socket close retained pending time-sync replies");
+    std::cout << "{\"case_id\":\"server_time_notification\",\"outcome\":\"PASS\"}\n";
+}
 #include "InventoryMutationAckReplay.inc"
 #include "ItemUseFeedbackReplay.inc"
 #include "RecoveryDeltaReplay.inc"
@@ -11104,5 +11176,6 @@ int main(int argc,char** argv){try{
     ChatSubmissionReplay();
     MapCellLoadLifecycleReplay();
     SkillUpgradeProductionSendReplay();
+    ServerTimeNotificationReplay();
     CConnection::Cleanup();std::cout<<"PASS packet stream replay: framing, production router/update loop, disconnect acknowledgement, request bytes, timeout boundaries, EOF drain and reconnect\n";return 0;
 }catch(const std::exception& e){CConnection::Cleanup();std::cerr<<"{\"case_id\":\""<<JsonEscape(g_currentCase)<<"\",\"stage\":\""<<JsonEscape(g_currentStage)<<"\",\"fixture_id\":\""<<JsonEscape(g_currentFixture)<<"\",\"production_entry\":\""<<JsonEscape(g_currentProductionEntry)<<"\","<<ConfiguredSourceProvenanceJson()<<",\"invocation_count\":"<<g_recvInvocations<<",\"expected_packet_hex\":null,\"actual_packet_hex\":null,\"expected_queue_remainder\":null,\"actual_queue_remainder\":null,\"outcome\":\"FAIL\",\"error\":\""<<JsonEscape(e.what())<<"\"}\n";return 1;}}

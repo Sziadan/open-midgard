@@ -26,7 +26,7 @@ AUDIT-0x007B,0x007B,map,S2C,PK45,PK01;PK02;PK47;PK48,PK45.03 actor-move-update e
 AUDIT-0x007C,0x007C,map,S2C,PK24,PK01;PK02;PK47;PK48;PK45,Provisional source-symbol family routing; manually confirm canonical identity,UNREVIEWED,
 AUDIT-0x007D,0x007D,map,C2S,PK47,PK01;PK02;PK48;PK46,Selected two-byte load acknowledgment captured with initial-send recovery and same-map retry,C2S_ONLY,PK46.02-map-load-end-ack
 AUDIT-0x007E,0x007E,map,C2S,PK08,PK01;PK02;PK47;PK48;PK46,Selected 102-byte ground skill request captured with coordinates and reserved text field,C2S_ONLY,PK08.GROUND-SKILL-TEXT
-AUDIT-0x007F,0x007F,map,S2C,PK45,PK01;PK02;PK47;PK48,PK45.03-server-time-notification traces request-driven u32 tick reply and SELF route; client interval/retry traced; build-specific clock units and replay remain open,UNREVIEWED,
+AUDIT-0x007F,0x007F,map,S2C,PK45,PK01;PK02;PK47;PK48,Selected request reply framing and server-clock rollover are verified through production replay in PK45.03-server-time-notification.md.,APPLICABLE_AND_FULLY_IMPLEMENTED_VERIFIED,PK45.03-SERVER-TIME-NOTIFICATION
 AUDIT-0x0080,0x0080,map,S2C,PK45,PK01;PK02;PK47;PK48,PK45.02-actor-vanish traces fixed 7-byte S2C GID/reason layout and selected emitters; replay and canonical link remain open,UNREVIEWED,
 AUDIT-0x0081,0x0081,login/char,S2C,PK44,PK01;PK02;PK47;PK48;PK45,Selected login and character sender outcomes and native disconnect notice verified through loopback replay in PK44.LOGIN-REPLIES.md.,APPLICABLE_AND_FULLY_IMPLEMENTED_VERIFIED,PK44.LOGIN.0081-S2C-NOTIFY-BAN
 AUDIT-0x0082,0x0082,map,C2S,PK47,PK01;PK02;PK48,Historical quit request has no selected parser; selected request uses 018A,INACTIVE_FOR_SELECTED_SOURCE_CONFIG,PK47.04-LEGACY-QUIT

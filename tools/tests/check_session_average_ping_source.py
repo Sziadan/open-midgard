@@ -93,8 +93,10 @@ current_notify = normalize(extract_definition(
 ordered = (
     "if (mode.m_numNotifyTime != 0)",
     "g_session.UpdateServerTime(serverTick)",
-    "mode.m_receiveSyneRequestTime = 1",
+    "const auto reply = CRagConnection::instance()->ConsumeTimeSyncReply()",
     "++mode.m_numNotifyTime",
+    "if (reply && reply == mode.m_syncRequestId)",
+    "mode.m_receiveSyneRequestTime = 1",
     "const u32 receiveTick = timeGetTime()",
     "g_session.RecalcAveragePingTime(receiveTick - mode.m_syncRequestTime)",
 )
@@ -104,4 +106,4 @@ assert positions == sorted(positions), "modern time-sync/ping route order change
 assert "m_averagePingTime(0)" in (ROOT / "src/session/Session.cpp").read_text(encoding="utf-8")
 assert "u32 GetAveragePingTime() const" in (ROOT / "src/session/Session.h").read_text(encoding="utf-8")
 
-print("The modern notifier feeds an exact newest-three integer average in source order.")
+print("The modern notifier feeds the newest-three integer average for the current request.")
