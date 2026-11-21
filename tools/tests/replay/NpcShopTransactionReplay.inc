@@ -84,6 +84,28 @@ void NpcShopTransactionReplay()
             "C7 did not establish the quoted sell row");
     };
 
+    const auto requireSilentChoice = [&] {
+        choose(0x11223344u);
+        Require(sendMsg(CGameMode::GameMsg_RequestShopDealType, 0), "silent choice fixture did not send C5");
+        Require(peer.ReceiveExact(7) == std::vector<u8>({0xc5, 0, 0x44, 0x33, 0x22, 0x11, 0}),
+            "silent choice fixture did not send the selected buy request");
+        Require(g_session.m_shopChoicePending && mode.m_isOnQuest,
+            "silent choice fixture did not leave an active wait");
+    };
+    const auto requireChoiceCanceled = [&] {
+        Require(!g_session.m_shopChoicePending && !g_session.m_shopNpcId && !mode.m_isOnQuest
+            && (!g_windowMgr.m_chooseSellBuyWnd || !g_windowMgr.m_chooseSellBuyWnd->m_show),
+            "Escape did not release an unanswered NPC choice");
+        noOutbound();
+    };
+    requireSilentChoice();
+    g_windowMgr.OnKeyDown(VK_ESCAPE);
+    requireChoiceCanceled();
+    requireSilentChoice();
+    Require(g_windowMgr.OnQtKeyDown(VK_ESCAPE, false, false, false),
+        "Qt key route did not handle Escape for an unanswered choice");
+    requireChoiceCanceled();
+
     choose(0x11223344u);
     mode.m_isPlayerDead=1;Require(!sendMsg(CGameMode::GameMsg_RequestShopDealType,0),"dead player selected a shop type");mode.m_isPlayerDead=0;
     Require(!sendMsg(CGameMode::GameMsg_RequestShopDealType,2)&&!sendMsg(CGameMode::GameMsg_RequestShopDealType,255),"invalid choice type was accepted");

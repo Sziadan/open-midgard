@@ -4399,3 +4399,7 @@ Linked selected exchange reply frames to their source and replay evidence. The s
 ## 2026-11-21 — PK37.01 selected commerce contract
 
 Linked the remaining NPC shop and cart rows, bringing all 41 PK37 primary discovery rows to a selected contract. Verified that zero-ID `00C4` preserves both a pending choice and an edited purchase. Valid script-opened shops still use the server's NPC ID independently of actor visibility. PK37.02 continues commerce implementation and live verification. Commit subject `packet(PK37.01): reconcile selected commerce contracts`.
+
+## 2026-11-21 — PK37.02 unanswered NPC shop choice
+
+The selected server can decline `00C5` silently. Escape now reaches local cancellation while the choice is pending and the chooser is hidden. Native and Qt key replay release the interaction lock without sending a packet, then the fixture opens a fresh chooser and receives a normal shop list. Continue with overlapping vending requests. Commit subject `packet(PK37.02): release unanswered NPC shop choices`.

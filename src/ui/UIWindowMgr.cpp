@@ -3598,6 +3598,11 @@ bool UIWindowMgr::HandleHotkeyAfterFocusedUi(int virtualKey, bool isAltDown, boo
     }
 
     if (virtualKey == VK_ESCAPE && !hasFrontMenuUi && !(m_autoMessageWnd && m_autoMessageWnd->m_show)) {
+        // The server can refuse C5 without returning a list or an error.
+        if (g_session.m_shopChoicePending && !isAltDown && !isCtrlDown && !isShiftDown
+            && g_modeMgr.SendMsg(CGameMode::GameMsg_RequestShopCancel, 0, 0, 0)) {
+            return true;
+        }
         UIWindow* chooseWnd = MakeWindow(WID_CHOOSEWND);
         if (chooseWnd) {
             chooseWnd->SetShow(1);

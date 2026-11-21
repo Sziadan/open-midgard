@@ -1,5 +1,7 @@
 # Packet implementation status
 
+**NPC choice recovery**. PK37.02 makes Escape release an unanswered shop choice and its interaction lock. Native and Qt key routing use the existing local shop cancellation. [NPC choice recovery](evidence/PK37.02-npc-choice-recovery.md)
+
 **Commerce contract**. PK37.01 links all 41 primary discovery rows to the selected NPC shop, cart, vending and trade contracts. An invalid zero-ID shop choice now preserves the pending or active shop. Service outcomes and independent review remain open. [Commerce contract](evidence/PK37.01-commerce-contract.md)
 
 **Trade**. PK37.03 classifies the selected `00F1` undo emitter as inactive and verifies that the client drains the frame without changing a pending trade. The selected offer, lock, cancellation and completion packets are linked to their source evidence. [Trade results](evidence/PK37.03-trade-cancellation.md#pk3703-trade-results)
