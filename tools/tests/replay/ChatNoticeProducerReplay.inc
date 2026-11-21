@@ -939,21 +939,23 @@ void LegacyRankingReplay()
 void MvpRewardReplay()
 {
     SetCase("mvp_reward", "PK39.02", "selected-010a-010d-mvp", "map packet loop -> chat and actor message 36");
-    struct Winner : CPlayer {
-        int effects = 0;
-        void SendMsg(CGameObject*, int message, msgparam_t, msgparam_t, msgparam_t) override
-        {
-            if (message == 36) ++effects;
-        }
-    } local, remote;
+    CPlayer local;
+    CGameActor remote;
     CWorld world;
     CGameMode mode;
+    auto* const oldMode = SkillPacketReplayAccess::Current();
+    const auto oldModeType = SkillPacketReplayAccess::CurrentType();
+    const auto oldEffects = g_session.m_isEffectOn;
     const auto oldAid = g_session.m_aid;
+    const auto oldGid = g_session.m_gid;
     g_session.m_aid = local.m_gid = 0x11223344;
     remote.m_gid = 0x55667788;
+    g_session.m_gid = remote.m_gid;
     world.m_player = &local;
     world.RegisterActor(&remote);
     mode.m_world = &world;
+    SkillPacketReplayAccess::SetCurrent(&mode);
+    g_session.m_isEffectOn = true;
     TestConnection connection;
     CGameModePacketRouter router;
     RegisterDefaultGameModePacketHandlers(router);
@@ -969,13 +971,26 @@ void MvpRewardReplay()
         && chat[0].color == 0x0000ffff && chat[1].text.find("2147483647") != std::string::npos
         && chat[1].color == 0x0000ffff && chat[2].color == 0x00ff0000 && chat[3].text == "next",
         "MVP reward notices differ");
-    Require(local.effects == 1 && remote.effects == 1 && g_session.GetInventoryItems().size() == inventorySize,
-        "MVP notices changed inventory or routed the effect incorrectly");
+    const auto mvpEffects = [](const CGameActor& actor) {
+        return std::count_if(actor.m_effectList.begin(), actor.m_effectList.end(),
+            [](const CRagEffect* effect) { return effect && effect->GetEffectType()==68; });
+    };
+    Require(g_session.GetInventoryItems().size() == inventorySize, "MVP notices changed inventory");
+    Require(mvpEffects(local) == 1 && mvpEffects(remote) == 1,
+        "MVP effects local=" + std::to_string(mvpEffects(local)) + " remote=" + std::to_string(mvpEffects(remote))
+        + " world=" + std::to_string(world.m_gameObjectList.size()) + " effects enabled=" + std::to_string(g_session.m_isEffectOn));
+    Require(chat[0].source.route==ro::chat::NoticeRoute::Normal
+        && chat[1].source.route==ro::chat::NoticeRoute::Normal
+        && chat[2].source.route==ro::chat::NoticeRoute::Normal, "MVP notices did not reach the normal transcript");
     g_windowMgr.ClearChatEvents();
+    world.ClearFixedObjects();
+    SkillPacketReplayAccess::Restore(oldMode, oldModeType);
     mode.m_world = nullptr;
     world.UnregisterActor(&remote);
     world.m_player = nullptr;
     g_session.m_aid = oldAid;
+    g_session.m_gid = oldGid;
+    g_session.m_isEffectOn = oldEffects;
 }
 
 void SpecialItemObtainReplay()

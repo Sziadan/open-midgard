@@ -1,5 +1,7 @@
 # Packet continuation handoff
 
+PK39.04 verifies ten selected MVP and ranking receipts locally. The `010D` overweight compatibility receipt has no selected server producer. Continue by checking selected source layouts and actor or chat ownership for `014A`, `014B`, `019A`, `01AB`, `0210` and `02C1`. Verify player-visible results in Qt alongside the existing stream fixtures. Live acceptance and independent review remain open. [MVP and ranking evidence](evidence/PK39.04-selected-verification.md#mvp-rewards-and-legacy-ranking)
+
 PK35.05 verifies aggregate selected crafting. Live crafting, installed skin comparison and independent review remain open. [Crafting verification](evidence/PK35.05-crafting-verification.md)
 
 PK37.02 verifies an unanswered NPC choice can be canceled with Escape and keeps one outstanding browse per seller. The full commerce script passes standalone protocol, Vulkan render and exact loopback input checks. Continue with live vending and cart outcomes and aggregate PK37 review. A silent vendor browse can wait until that seller replies, its board closes or the map resets. [Commerce contract](evidence/PK37.01-commerce-contract.md) [NPC choice recovery](evidence/PK37.02-npc-choice-recovery.md) [Vending](evidence/PK37.02-vending-snapshots.md) [Cart transfers and full suite](evidence/PK37.01-cart-transfer-results.md#build-and-verification)

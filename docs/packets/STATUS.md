@@ -1,5 +1,7 @@
 # Packet implementation status
 
+**MVP and ranking review**. PK39.04 verifies 10 selected receives locally, including visible MVP rewards, account-keyed MVP effects and legacy ranking notices. The selected server's MVP overweight emitter has no callers. Live checks and six local receives remain open. [MVP and ranking evidence](evidence/PK39.04-selected-verification.md#mvp-rewards-and-legacy-ranking)
+
 **Item-action review**. PK38.04 verifies all 17 selected receipts locally. Qt covers identification and composition results and both special-item announcements. Deployed and live item-action checks remain open. [Item-action evidence](evidence/PK38.04-item-action-verification.md#identification-composition-and-special-announcements)
 
 **Aggregate commerce review**. PK37.04 verifies all 24 selected receipt rows across cart, NPC shops, trade and vending. Live commerce and independent review remain open. [Review evidence](evidence/PK37.04-commerce-review.md#vending-owner-and-buyer-lifecycle)

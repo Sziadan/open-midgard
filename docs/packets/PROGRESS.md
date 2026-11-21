@@ -4479,3 +4479,7 @@ Bound the selected use acknowledgement and its effects to the account ID. Reject
 ## 2026-11-21 — PK38.04 item selection and reward notices
 
 Verified the identify and composition choosers, corrected result ownership and transcript routing, and rendered both selected special-item announcements. All 17 selected receives now record local verification. PK38.04 retains deployed and live checks. Continue local review at PK39.04. Commit subject `packet(PK38.04): verify item selection and reward notices`.
+
+## 2026-11-21 — PK39.04 MVP and legacy ranking
+
+Verified ten selected MVP and ranking receipts with production stream replay and Qt transcript checks. Fixed MVP winner AID ownership, normal transcript delivery and fame notice colors. Classified the `010D` emitter as inactive for the selected server and kept its compatibility fixture. Six local receipts remain. [Verification evidence](evidence/PK39.04-selected-verification.md#mvp-rewards-and-legacy-ranking)

@@ -163,10 +163,10 @@ AUDIT-0x0106,0x0106,map,S2C,PK15,PK01;PK02;PK47;PK48;PK45,Provisional source-sym
 AUDIT-0x0107,0x0107,map,S2C,PK14,PK01;PK02;PK47;PK48;PK45,Selected 20080910 packed 10-byte AID/cell/sentinel notification; source/caller/state and real native/QML pixels verified in PK14.04; independent PK48 remains pending,APPLICABLE_AND_FULLY_IMPLEMENTED_VERIFIED,PK14.PARTY-POSITION
 AUDIT-0x0108,0x0108,map,C2S,PK17,PK01;PK02;PK47;PK48;PK46,Selected party chat captured through the Qt editor in PK17.03,C2S_ONLY,PK46.02-CHAT-REQUESTS
 AUDIT-0x0109,0x0109,map,S2C,PK17,PK01;PK02;PK47;PK48;PK45;PK09,Selected party display and autosave replayed. PK17.04 verifies filtered history and export. Live verification remains open.,UNREVIEWED,PK09.21-PARTY-CHAT
-AUDIT-0x010A,0x010A,map,S2C,PK39,PK01;PK02;PK47;PK48,"Explicit finding, ignored-registration or family seed owner; source verification still required",UNREVIEWED,
-AUDIT-0x010B,0x010B,map,S2C,PK39,PK01;PK02;PK47;PK48,"Explicit finding, ignored-registration or family seed owner; source verification still required",UNREVIEWED,
-AUDIT-0x010C,0x010C,map,S2C,PK39,PK01;PK02;PK47;PK48,"Explicit finding, ignored-registration or family seed owner; source verification still required",UNREVIEWED,
-AUDIT-0x010D,0x010D,map,S2C,PK39,PK01;PK02;PK47;PK48,"Explicit finding, ignored-registration or family seed owner; source verification still required",UNREVIEWED,
+AUDIT-0x010A,0x010A,map,S2C,PK39,PK01;PK02;PK47;PK48,Selected MVP item notice renders the reward name in the normal transcript,APPLICABLE_AND_FULLY_IMPLEMENTED_VERIFIED,PK39.04
+AUDIT-0x010B,0x010B,map,S2C,PK39,PK01;PK02;PK47;PK48,Selected MVP EXP notice renders the packet amount in the normal transcript,APPLICABLE_AND_FULLY_IMPLEMENTED_VERIFIED,PK39.04
+AUDIT-0x010C,0x010C,map,S2C,PK39,PK01;PK02;PK47;PK48,Selected MVP area notice attaches effect 68 to the received account ID,APPLICABLE_AND_FULLY_IMPLEMENTED_VERIFIED,PK39.04
+AUDIT-0x010D,0x010D,map,S2C,PK39,PK01;PK02;PK47;PK48,Selected dropped MVP reward emitter has no callers,INACTIVE_FOR_SELECTED_SOURCE_CONFIG,PK39.04
 AUDIT-0x010E,0x010E,map,S2C,PK23,PK01;PK02;PK47;PK48;PK45,Provisional source-symbol family routing; manually confirm canonical identity,UNREVIEWED,
 AUDIT-0x010F,0x010F,map,S2C,PK23,PK01;PK02;PK47;PK48;PK45,Provisional source-symbol family routing; manually confirm canonical identity,UNREVIEWED,
 AUDIT-0x0110,0x0110,map,S2C,PK23,PK01;PK02;PK47;PK48;PK45,Provisional source-symbol family routing; manually confirm canonical identity,UNREVIEWED,
@@ -430,10 +430,10 @@ AUDIT-0x0215,0x0215,map,S2C,PK23,PK01;PK02;PK47;PK48;PK45,Provisional source-sym
 AUDIT-0x0216,0x0216,map,S2C,PK30,PK01;PK02;PK47;PK48,"Explicit finding, ignored-registration or family seed owner; source verification still required",UNREVIEWED,
 AUDIT-0x0217,0x0217,map,C2S,PK39,PK01;PK02;PK47;PK48;PK46,Selected two-byte Blacksmith rank request verified through slash submission,C2S_ONLY,PK39.04-SELECTED-VERIFICATION
 AUDIT-0x0218,0x0218,map,C2S,PK39,PK01;PK02;PK47;PK48;PK46,Selected two-byte Alchemist rank request verified through slash submission,C2S_ONLY,PK39.04-SELECTED-VERIFICATION
-AUDIT-0x0219,0x0219,map,S2C,PK39,PK01;PK02;PK47;PK48,"Explicit finding, ignored-registration or family seed owner; source verification still required",UNREVIEWED,
-AUDIT-0x021A,0x021A,map,S2C,PK39,PK01;PK02;PK47;PK48,"Explicit finding, ignored-registration or family seed owner; source verification still required",UNREVIEWED,
-AUDIT-0x021B,0x021B,map,S2C,PK39,PK01;PK02;PK47;PK48,"Explicit finding, ignored-registration or family seed owner; source verification still required",UNREVIEWED,
-AUDIT-0x021C,0x021C,map,S2C,PK39,PK01;PK02;PK47;PK48,"Explicit finding, ignored-registration or family seed owner; source verification still required",UNREVIEWED,
+AUDIT-0x0219,0x0219,map,S2C,PK39,PK01;PK02;PK47;PK48,Selected Blacksmith ranking list renders in the normal transcript,APPLICABLE_AND_FULLY_IMPLEMENTED_VERIFIED,PK39.04
+AUDIT-0x021A,0x021A,map,S2C,PK39,PK01;PK02;PK47;PK48,Selected Alchemist ranking list renders in the normal transcript,APPLICABLE_AND_FULLY_IMPLEMENTED_VERIFIED,PK39.04
+AUDIT-0x021B,0x021B,map,S2C,PK39,PK01;PK02;PK47;PK48,Selected Blacksmith point update displays signed delta and total,APPLICABLE_AND_FULLY_IMPLEMENTED_VERIFIED,PK39.04
+AUDIT-0x021C,0x021C,map,S2C,PK39,PK01;PK02;PK47;PK48,Selected Alchemist point update displays signed delta and total with the reference color,APPLICABLE_AND_FULLY_IMPLEMENTED_VERIFIED,PK39.04
 AUDIT-0x021D,0x021D,map,C2S,PK47,PK01;PK02;PK48;PK46,Selected six-byte effects toggle captured. Minimum effects is a separate local preference.,C2S_ONLY,PK46.02-MINIMUM-EFFECTS
 AUDIT-0x021E,0x021E,map,S2C,PK47,PK01;PK02;PK48,Historical reduced-effects reply has no selected sender; 021D stores the flag,INACTIVE_FOR_SELECTED_SOURCE_CONFIG,PK47.04-LEGACY-EFFECTS-AND-PK
 AUDIT-0x021F,0x021F,map,S2C,PK47,PK01;PK02;PK48,Historical PK information has no selected sender,INACTIVE_FOR_SELECTED_SOURCE_CONFIG,PK47.04-LEGACY-EFFECTS-AND-PK
@@ -441,9 +441,9 @@ AUDIT-0x0220,0x0220,map,S2C,PK47,PK01;PK02;PK48,Historical killer flag has no se
 AUDIT-0x0221,0x0221,map,S2C,PK35,PK01;PK02;PK47;PK48;PK38,Selected weapon-refine row checks and empty reply preserve original selection in wire and rendered replay. Live acceptance remains open.,UNREVIEWED,PK35.02-WEAPON-REFINE;PK38.04-ITEM-ACTION-VERIFICATION
 AUDIT-0x0222,0x0222,map,C2S,PK47,PK01;PK02;PK48;PK46,Selected weapon-refine index and cancel sentinel captured,C2S_ONLY,PK46.02-CRAFTING-REQUESTS
 AUDIT-0x0223,0x0223,map,S2C,PK35,PK01;PK02;PK47;PK48,Selected weapon-refine result routes four localized notices without changing inventory; live verification remains open,UNREVIEWED,PK35.02-WEAPON-REFINE
-AUDIT-0x0224,0x0224,map,S2C,PK39,PK01;PK02;PK47;PK48,"Explicit finding, ignored-registration or family seed owner; source verification still required",UNREVIEWED,
+AUDIT-0x0224,0x0224,map,S2C,PK39,PK01;PK02;PK47;PK48,Selected Taekwon point update displays signed delta and total with the reference color,APPLICABLE_AND_FULLY_IMPLEMENTED_VERIFIED,PK39.04
 AUDIT-0x0225,0x0225,map,C2S,PK39,PK01;PK02;PK47;PK48;PK46,Selected two-byte Taekwon rank request verified through slash submission,C2S_ONLY,PK39.04-SELECTED-VERIFICATION
-AUDIT-0x0226,0x0226,map,S2C,PK39,PK01;PK02;PK47;PK48,"Explicit finding, ignored-registration or family seed owner; source verification still required",UNREVIEWED,
+AUDIT-0x0226,0x0226,map,S2C,PK39,PK01;PK02;PK47;PK48,Selected Taekwon ranking list renders in the normal transcript,APPLICABLE_AND_FULLY_IMPLEMENTED_VERIFIED,PK39.04
 AUDIT-0x0227,0x0227,map,S2C,PK47,PK01;PK02;PK48,Historical map identity has no selected emitter,INACTIVE_FOR_SELECTED_SOURCE_CONFIG,PK47.04-LEGACY-AUTH-EXCHANGE
 AUDIT-0x0228,0x0228,map,C2S,PK47,PK01;PK02;PK48,Historical map identity has no selected parser,INACTIVE_FOR_SELECTED_SOURCE_CONFIG,PK47.04-LEGACY-AUTH-EXCHANGE
 AUDIT-0x0229,0x0229,map,S2C,PK45,PK01;PK02;PK47;PK48,PK45.03-actor-state-change.md: selected 15-byte ZC_STATE_CHANGE variant at PACKETVER 7+ with 32-bit effect state; client handler updates actor status and local cart state. Status/cart lifecycle and replay remain open.,UNREVIEWED,
@@ -461,7 +461,7 @@ AUDIT-0x0234,0x0234,map,C2S,PK45,PK01;PK02;PK47;PK48;PK46,Selected six-byte foll
 AUDIT-0x0235,0x0235,map,S2C,PK28,PK01;PK02;PK47;PK48;PK45,"Explicit finding, ignored-registration or family seed owner; source verification still required",UNREVIEWED,
 AUDIT-0x0236,0x0236,map,S2C,PK39,PK01;PK02;PK47;PK48,Selected Killer point emitter branch has no reachable rank type from its only caller pc_addfame,INACTIVE_FOR_SELECTED_SOURCE_CONFIG,PK39.04-SELECTED-VERIFICATION
 AUDIT-0x0237,0x0237,map,C2S,PK39,PK01;PK02;PK47;PK48;PK46,Selected two-byte Killer rank request verified through slash submission,C2S_ONLY,PK39.04-SELECTED-VERIFICATION
-AUDIT-0x0238,0x0238,map,S2C,PK39,PK01;PK02;PK47;PK48,"Explicit finding, ignored-registration or family seed owner; source verification still required",UNREVIEWED,
+AUDIT-0x0238,0x0238,map,S2C,PK39,PK01;PK02;PK47;PK48,Selected Killer ranking placeholder renders in the normal transcript,APPLICABLE_AND_FULLY_IMPLEMENTED_VERIFIED,PK39.04
 AUDIT-0x0239,0x0239,map,S2C,PK28,PK01;PK02;PK47;PK48;PK45,"Explicit finding, ignored-registration or family seed owner; source verification still required",UNREVIEWED,
 AUDIT-0x023A,0x023A,map,S2C,PK36,PK01;PK02;PK47;PK48;PK45,Challenge emitter has no caller in the selected source. See PK36.01-storage-password-applicability.md.,INACTIVE_FOR_SELECTED_SOURCE_CONFIG,PK36.STORAGE-PASSWORD
 AUDIT-0x023B,0x023B,map,C2S,PK36,PK01;PK02;PK47;PK48;PK46,Registered clif_parse_StoragePassword parser has an empty body. See PK36.01-storage-password-applicability.md.,INACTIVE_FOR_SELECTED_SOURCE_CONFIG,PK36.STORAGE-PASSWORD

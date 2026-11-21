@@ -9157,9 +9157,11 @@ void HandleMvpReward(CGameMode& mode, const PacketView& packet)
 {
     if (!packet.data) return;
     if (packet.packetId == 0x010C) {
-        if (packet.packetLength != 6) return;
+        if (packet.packetLength != 6 || !mode.m_world) return;
         const u32 aid = ReadLE32(packet.data + 2);
-        if (auto* actor = aid ? ResolveSkillPacketActor(mode, aid) : nullptr) {
+        if (!aid) return;
+        auto* actor = aid == g_session.m_aid ? mode.m_world->m_player : mode.m_world->GetGameActorByAID(aid);
+        if (actor) {
             actor->SendMsg(actor, 36, 0, 0, 0);
         }
         return;
@@ -9186,7 +9188,8 @@ void HandleMvpReward(CGameMode& mode, const PacketView& packet)
     }
 
     g_windowMgr.SendMsg(3, 0, 0);
-    RecordChat(mode, message, dropped ? 0x00FF0000u : 0x0000FFFFu, kChatChannelSystem);
+    RecordChat(mode, message, dropped ? 0x00FF0000u : 0x0000FFFFu, kChatChannelSystem,
+        {ro::chat::NoticeRoute::Normal, ro::chat::NoticeType::None, {}});
 }
 
 void HandleAuctionWindow(CGameMode& mode, const PacketView& packet)
@@ -9401,12 +9404,13 @@ void HandleLegacyRanking(CGameMode& mode, const PacketView& packet)
     case 0x0226: name = "Taekwon"; headingColor = 0x009b9bcd; rowColor = 0x00cdcdff; break;
     case 0x0238: name = "Killer"; break;
     case 0x021B: name = "Blacksmith"; messageId = 901; break;
-    case 0x021C: name = "Alchemist"; messageId = 902; break;
-    case 0x0224: name = "Taekwon"; messageId = 926; break;
+    case 0x021C: name = "Alchemist"; rowColor = 0x00cdffcd; messageId = 902; break;
+    case 0x0224: name = "Taekwon"; rowColor = 0x00cdcdff; messageId = 926; break;
     case 0x0236: name = "Slayer"; messageId = 953; break;
     default: return;
     }
 
+    const ro::chat::NoticeSource transcript{ro::chat::NoticeRoute::Normal, ro::chat::NoticeType::None, {}};
     if (messageId) {
         if (packet.packetLength != 10) return;
         const auto gained = std::to_string(static_cast<s32>(ReadLE32(packet.data + 2)));
@@ -9423,7 +9427,7 @@ void HandleLegacyRanking(CGameMode& mode, const PacketView& packet)
             message = "[Point] You have been rewarded with " + gained + " " + name
                 + " rank points. Your point total is " + total + ".";
         }
-        RecordChat(mode, message, rowColor, kChatChannelSystem);
+        RecordChat(mode, message, rowColor, kChatChannelSystem, transcript);
         return;
     }
 
@@ -9431,16 +9435,16 @@ void HandleLegacyRanking(CGameMode& mode, const PacketView& packet)
     constexpr size_t nameWidth = 24;
     constexpr size_t pointsOffset = 2 + rowCount * nameWidth;
     if (packet.packetLength != pointsOffset + rowCount * sizeof(u32)) return;
-    RecordChat(mode, std::string("--- ") + name + " Rank ---", headingColor, kChatChannelSystem);
+    RecordChat(mode, std::string("--- ") + name + " Rank ---", headingColor, kChatChannelSystem, transcript);
     for (size_t row = 0; row < rowCount; ++row) {
         const auto character = ExtractFixedPacketString(packet, 2 + row * nameWidth, nameWidth);
         const auto points = ReadLE32(packet.data + pointsOffset + row * sizeof(u32));
         char line[96];
         std::snprintf(line, sizeof(line), "%s[ %u ] %16s  :  %4u POINT", row == 9 ? "" : " ",
             static_cast<unsigned>(row + 1), character.c_str(), static_cast<unsigned>(points));
-        RecordChat(mode, line, rowColor, kChatChannelSystem);
+        RecordChat(mode, line, rowColor, kChatChannelSystem, transcript);
     }
-    RecordChat(mode, "--------------------", headingColor, kChatChannelSystem);
+    RecordChat(mode, "--------------------", headingColor, kChatChannelSystem, transcript);
 }
 
 void HandleDivorceNotice(CGameMode& mode, const PacketView& packet)

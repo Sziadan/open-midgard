@@ -450,6 +450,67 @@ void CheckInventoryMutationUi(QGuiApplication& app,QQuickView& view,QtUiState* u
     checkNotice(QStringLiteral("Collector obtained Red Potion from an NPC."),ro::chat::NoticeType::None,false,0x0000ffffu,"special-item-reward");
     cases.push_back(QJsonObject{{"case","selected 07FD monster and NPC broadcasts appear in the normal transcript"},{"outcome","PASS"}});
 
+    const auto rewardEvents=g_windowMgr.GetChatEvents().size();
+    Dispatch(mode,{0x0a,1,0xf5,1});
+    Require(g_windowMgr.GetChatEvents().size()==rewardEvents+1,"MVP item reward did not append a notice");
+    const QString mvpItem=QString::fromStdString(g_windowMgr.GetChatEvents().back().text);
+    Require(mvpItem.contains(QString::fromStdString(g_ttemmgr.GetDisplayName(501,false))),
+        "MVP reward did not include its item name");
+    checkNotice(mvpItem,ro::chat::NoticeType::None,false,0x0000ffffu,"mvp-item");
+    Dispatch(mode,{0x0b,1,0xff,0xff,0xff,0x7f});
+    Require(g_windowMgr.GetChatEvents().size()==rewardEvents+2,"MVP EXP reward did not append a notice");
+    const QString mvpExp=QString::fromStdString(g_windowMgr.GetChatEvents().back().text);
+    Require(mvpExp.contains(QStringLiteral("2147483647")),"MVP reward truncated the EXP amount");
+    checkNotice(mvpExp,ro::chat::NoticeType::None,false,0x0000ffffu,"mvp-exp");
+    cases.push_back(QJsonObject{{"case","selected MVP item and EXP rewards appear in the rendered transcript"},{"outcome","PASS"}});
+
+    struct RankingFixture {
+        u8 opcode;
+        const char* family;
+        const char* lastName;
+        u32 points;
+        u32 rowColor;
+    };
+    const RankingFixture rankings[]={
+        {0x19,"Blacksmith","Smith",31,0x00cdcdcdu},
+        {0x1a,"Alchemist","Chemist",32,0x00cdffcdu},
+        {0x26,"Taekwon","Runner",33,0x00cdcdffu},
+        {0x38,"Killer","Unavailable",0,0x00cdcdcdu}
+    };
+    for (const auto& rank : rankings) {
+        std::vector<u8> list(282,0);
+        list[0]=rank.opcode;
+        list[1]=2;
+        std::memcpy(list.data()+218,rank.lastName,std::strlen(rank.lastName));
+        put32(list,278,rank.points);
+        const auto before=g_windowMgr.GetChatEvents().size();
+        Dispatch(mode,list);
+        const auto& events=g_windowMgr.GetChatEvents();
+        Require(events.size()==before+12 && events[before].text.find(rank.family)!=std::string::npos,
+            "ranking list did not publish its heading and ten rows");
+        const auto& last=events[before+10].text;
+        Require(last.find(rank.lastName)!=std::string::npos
+            && last.find(std::to_string(rank.points)+" POINT")!=std::string::npos,
+            "ranking list lost the last row name or points");
+        checkNotice(QString::fromStdString(last),ro::chat::NoticeType::None,false,rank.rowColor);
+    }
+    const std::array<u8,3> gainPackets{0x1b,0x1c,0x24};
+    for (size_t i=0;i<gainPackets.size();++i) {
+        const auto delta=-7-static_cast<int>(i);
+        std::vector<u8> gain(10,0);
+        gain[0]=gainPackets[i];
+        gain[1]=2;
+        put32(gain,2,static_cast<u32>(delta));
+        put32(gain,6,19);
+        const auto before=g_windowMgr.GetChatEvents().size();
+        Dispatch(mode,gain);
+        const auto& events=g_windowMgr.GetChatEvents();
+        Require(events.size()==before+1 && events.back().text.find("19")!=std::string::npos,
+            "ranking point update lost the total");
+        checkNotice(QString::number(delta),ro::chat::NoticeType::None,false,rankings[i].rowColor);
+    }
+    cases.push_back(QJsonObject{{"case","selected legacy rankings and fame-point notices appear in the rendered transcript"},{"outcome","PASS"}});
+
     QFile result(output+"/inventory-mutation-render-results.json");Require(result.open(QIODevice::WriteOnly),"open inventory mutation render result failed");
     result.write(QJsonDocument(QJsonObject{{"cases",cases},{"generated_frames",frames},{"qml_checks","PASS"},{"errors",0},{"outcome","PASS"}}).toJson(QJsonDocument::Indented));
 }
