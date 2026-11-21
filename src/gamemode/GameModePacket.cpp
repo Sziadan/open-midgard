@@ -6919,7 +6919,8 @@ void ApplyRuntimeActorState(CGameMode& mode, const RuntimeActorState& state)
         actor->m_emblemVersion=state.packetId==ro::net::GetActiveMapReceiveProfile().actorSpawnLegacyNpc?state.shield:state.headBottom;
         DbgLog("[GuildFlag] actor=%u guild=%d emblemVersion=%d\n",state.gid,actor->m_gdid,actor->m_emblemVersion);
     }
-    actor->m_charfont = static_cast<u16>(state.charfont);
+    const bool localPlayer = IsLocalPlayerActor(mode, state.gid);
+    actor->m_charfont = localPlayer ? g_session.m_playerFont : static_cast<u16>(state.charfont);
     actor->m_objectType = state.objectType;
     actor->m_actorType = state.objectType;
     actor->m_isPc = isPc ? 1 : 0;
@@ -6947,8 +6948,6 @@ void ApplyRuntimeActorState(CGameMode& mode, const RuntimeActorState& state)
                 state.subCellY);
         }
     }
-
-    const bool localPlayer = IsLocalPlayerActor(mode, state.gid);
 
     if (localPlayer && IsEffectStatePushCart(state.effectState)) {
         UpdateKnownLocalCartState(true, state.effectState);
@@ -10261,18 +10260,14 @@ void HandleMapAccountEcho(CGameMode&, const PacketView& packet)
 
 void HandleAcceptEnter(CGameMode& mode, const PacketView& packet)
 {
-    // ZC_ACCEPT_ENTER and ZC_ACCEPT_ENTER2 share the position fields.
-    // [2..5] server time, [6..8] packed x/y/dir
-    if (!packet.data || packet.packetLength < 9) {
+    const auto entry = ro::net::DecodeActiveMapAcceptEnter(packet.packetId, packet.data, packet.packetLength);
+    if (!entry) {
         return;
     }
 
-    g_session.SetServerTime(ReadLE32(packet.data + 2));
-
-    const int posX = (packet.data[7] >> 6) | (4 * packet.data[6]);
-    const int posY = (packet.data[8] >> 4) | (16 * (packet.data[7] & 0x3F));
-    const int dir  = packet.data[8] & 0x0F;
-    g_session.SetPlayerPosDir(posX, posY, dir);
+    g_session.SetServerTime(entry->tick);
+    g_session.SetPlayerPosDir(entry->x, entry->y, entry->direction);
+    if (entry->font) g_session.m_playerFont = *entry->font;
 
     char worldName[40] = {};
     std::snprintf(worldName, sizeof(worldName), "%s.rsw", g_session.m_curMap);
@@ -10613,6 +10608,13 @@ void HandleActorFont(CGameMode& mode, const PacketView& packet)
     const u32 gid = ReadLE32(packet.data + 2);
     const u16 fontId = ReadLE16(packet.data + 6);
 
+    if (gid != 0 && gid == g_session.m_aid) {
+        g_session.m_playerFont = fontId;
+        if (mode.m_world && mode.m_world->m_player) {
+            mode.m_world->m_player->m_charfont = fontId;
+        }
+        return;
+    }
     mode.m_aidList[gid] = GetTickCount();
     if (CGameActor* actor = EnsureRuntimeActor(mode, gid)) {
         actor->m_charfont = fontId;

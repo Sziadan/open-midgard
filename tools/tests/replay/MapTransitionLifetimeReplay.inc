@@ -23,6 +23,7 @@ struct MapTransitionLifetimeSnapshot {
     int playerX = g_session.m_playerPosX;
     int playerY = g_session.m_playerPosY;
     int playerDir = g_session.m_playerDir;
+    u16 playerFont = g_session.m_playerFont;
     int pendingReturn = g_session.m_pendingReturnToCharSelect;
     int mapType = g_session.m_curMapType;
     bool minEffect = g_session.m_isMinEffect;
@@ -56,6 +57,7 @@ struct MapTransitionLifetimeSnapshot {
         g_session.m_playerPosX = playerX;
         g_session.m_playerPosY = playerY;
         g_session.m_playerDir = playerDir;
+        g_session.m_playerFont = playerFont;
         g_session.m_pendingReturnToCharSelect = pendingReturn;
         g_session.m_curMapType = mapType;
         g_session.m_isMinEffect = minEffect;
@@ -481,8 +483,8 @@ void MapReconnectAccountEchoReplay()
         WaitKernelPending(PacketStreamReplayAccess::Native(connection), static_cast<int>(frame.size()));
     };
 
-    enum class Reply { Accept, WrongId, Refuse, RejectRequest, Close, Silence };
-    for (const Reply reply : {Reply::Accept, Reply::WrongId, Reply::Refuse, Reply::RejectRequest,
+    enum class Reply { Accept, AcceptLegacy, WrongId, Refuse, RejectRequest, Close, Silence };
+    for (const Reply reply : {Reply::Accept, Reply::AcceptLegacy, Reply::WrongId, Reply::Refuse, Reply::RejectRequest,
             Reply::Close, Reply::Silence}) {
         connection.Disconnect();
         LoopbackPeer previousPeer(connection);
@@ -504,6 +506,11 @@ void MapReconnectAccountEchoReplay()
         MapTransitionServices services;
         services.presentLoading = [](const char*, float) {};
         mode.SetMapTransitionServices(&services);
+        g_session.m_playerFont = 0;
+        const std::array<u8, 8> playerFont{0xef, 0x02, 0x10, 0x10, 0x10, 0x10, 0x02, 0x01};
+        Require(router.Dispatch(mode, PacketView{0x02ef, 8, playerFont.data()})
+                && g_session.m_playerFont == 0x0102 && mode.m_runtimeActors.empty(),
+            "local font update did not preserve the complete ID without spawning an actor");
         const auto transfer = MapChangeFrame(0x0092, "geffen", 61, 72, 0x0100007fu, ntohs(address.sin_port));
         previousPeer.Send(transfer);
         WaitKernelPending(PacketStreamReplayAccess::Native(connection), static_cast<int>(transfer.size()));
@@ -530,18 +537,28 @@ void MapReconnectAccountEchoReplay()
                 && mode.IsAwaitingMapReconnect() && g_session.m_playerPosX == 61 && g_session.m_playerPosY == 72,
                 "matching 0x0283 advanced the transfer before acceptance");
         }
-        if (reply == Reply::Accept) {
+        if (reply == Reply::Accept || reply == Reply::AcceptLegacy) {
             sendReply(destination.value, MapChangeFrame(0x0091, "prontera", 1, 2));
             Require(update(startedAt + 2) && loop.packetsDispatched == 0 && g_session.m_curMap == std::string("geffen")
                 && mode.SendMsg(105, reinterpret_cast<msgparam_t>("prontera"), 1, 2) == 0,
                 "ordinary map traffic ran while destination authentication was pending");
             Require(SelectSocket(destination.value, true, false, std::chrono::milliseconds(30)) == 0,
                 "client sent a gameplay or load packet before authentication");
-            sendReply(destination.value, kSelectedMapAcceptance);
+            auto acceptance = kSelectedMapAcceptance;
+            if (reply == Reply::AcceptLegacy) {
+                acceptance[0] = 0x73;
+                acceptance[1] = 0;
+                acceptance.resize(11);
+            } else {
+                acceptance[11] = 0x78;
+                acceptance[12] = 0x56;
+            }
+            sendReply(destination.value, acceptance);
             Require(!update(startedAt + 15000) && loop.packetsDispatched == 1 && loop.modeOperationRequested
                 && g_modeMgr.GetRequestedModeType() == 1 && connection.IsOpen()
-                && g_session.m_playerPosX == 156 && g_session.m_playerPosY == 184,
-                "queued 0x02EB did not apply the authenticated position before the timeout");
+                && g_session.m_playerPosX == 156 && g_session.m_playerPosY == 184
+                && g_session.m_playerFont == (reply == Reply::AcceptLegacy ? 0x0102 : 0x5678),
+                "queued map acceptance did not apply position and retain or update font before the timeout");
             continue;
         }
 

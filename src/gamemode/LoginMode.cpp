@@ -3339,24 +3339,20 @@ void CLoginMode::OnNotifyZonesvr(const std::vector<u8>& raw)
 // ---------------------------------------------------------------------------
 void CLoginMode::OnZcAcceptEnter(const std::vector<u8>& raw)
 {
-    if (raw.size() < 9) return;
-    const u8* p = raw.data();
-    const u16 packetId = static_cast<u16>(p[0]) | (static_cast<u16>(p[1]) << 8);
+    if (raw.size() < 2) return;
+    const u16 packetId = static_cast<u16>(raw[0] | (raw[1] << 8));
+    const auto entry = ro::net::DecodeActiveMapAcceptEnter(packetId, raw.data(), static_cast<int>(raw.size()));
+    if (!entry) return;
 
-    const u32 serverTick = u32(p[2])|(u32(p[3])<<8)|(u32(p[4])<<16)|(u32(p[5])<<24);
-    g_session.SetServerTime(serverTick);
-
-    // Position is packed into 3 bytes (10-bit X, 10-bit Y, 4-bit Dir).
-    const int startX   = (int(p[6]) << 2)          | (p[7] >> 6);
-    const int startY   = ((p[7] & 0x3F) << 4)      | (p[8] >> 4);
-    const int startDir = p[8] & 0x0F;
-    g_session.SetPlayerPosDir(startX, startY, startDir);
+    g_session.SetServerTime(entry->tick);
+    g_session.SetPlayerPosDir(entry->x, entry->y, entry->direction);
+    if (entry->font) g_session.m_playerFont = *entry->font;
 
     char curMap[40];
     std::snprintf(curMap, sizeof(curMap), "%s.rsw", g_session.m_curMap);
 
         DbgLog("[Login] ZC_ACCEPT_ENTER: opcode=0x%04X map=%s x=%d y=%d dir=%d tick=%u -> switching to GameMode\n",
-            packetId, curMap, startX, startY, startDir, serverTick);
+            packetId, curMap, entry->x, entry->y, entry->direction, entry->tick);
 
     g_modeMgr.Switch(1, curMap);
 }

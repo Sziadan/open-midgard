@@ -2540,6 +2540,8 @@ void LoginZoneServerNotificationReplay(bool packetVer22 = false)
     std::memcpy(oldMap, g_session.m_curMap, sizeof(oldMap));
     const LocalGuildInfo oldLocalGuild = g_session.m_localGuild;
     const ro::guild::WindowState oldGuildWindow = g_session.m_guildWindow;
+    const u16 oldPlayerFont = g_session.m_playerFont;
+    g_session.m_playerFont = 0xabcd;
     g_session.m_localGuild.guildId = 99;
     g_session.m_localGuild.name = "stale-guild";
     g_session.m_guildWindow.id = 99;
@@ -2556,6 +2558,7 @@ void LoginZoneServerNotificationReplay(bool packetVer22 = false)
     }
     Require(g_session.m_gid == 0x10203040u && std::string(g_session.m_curMap) == "prontera",
         "0x0071 character ID or map extension parsing differs from the selected-source fixture");
+    Require(g_session.m_playerFont == 0, "new character inherited the previous character's font");
     Require(LoginModeReplayAccess::ZoneEndpointMatches(mode, zonePort),
         "0x0071 zone IP or port conversion differs from selected-source wire bytes");
     Require(g_session.m_localGuild.guildId == 0 && g_session.m_localGuild.name.empty()
@@ -2622,7 +2625,7 @@ void LoginZoneServerNotificationReplay(bool packetVer22 = false)
     Require(mode.WaitingForZoneEntry() && !PacketStreamReplayAccess::BufferedBytes(*connection)
         && g_modeMgr.GetOperationGeneration() == oldModeManager.GetOperationGeneration(),
         "duplicate matching account echoes opened the world before authentication");
-    const std::array<u8, 13> acceptEnter{0xeb, 0x02, 0x78, 0x56, 0x34, 0x12, 0x27, 0x0b, 0x86, 5, 5, 0, 0};
+    const std::array<u8, 13> acceptEnter{0xeb, 0x02, 0x78, 0x56, 0x34, 0x12, 0x27, 0x0b, 0x86, 5, 5, 0x34, 0x12};
     Require(::send(zonePeer.value, reinterpret_cast<const char*>(acceptEnter.data()),
         static_cast<int>(acceptEnter.size()), 0) == static_cast<int>(acceptEnter.size()),
         "mock zone peer could not send acceptance");
@@ -2636,8 +2639,8 @@ void LoginZoneServerNotificationReplay(bool packetVer22 = false)
     Require(g_modeMgr.GetOperationGeneration() != oldModeManager.GetOperationGeneration()
         && g_modeMgr.GetRequestedModeType() == 1 && g_session.m_playerPosX == 156
         && g_session.m_playerPosY == 184 && g_session.m_playerDir == 6 && connection->IsOpen()
-        && !mode.WaitingForZoneEntry(),
-        "selected zone acceptance did not schedule GameMode with the accepted position");
+        && !mode.WaitingForZoneEntry() && g_session.m_playerFont == 0x1234,
+        "selected zone acceptance did not schedule GameMode with the accepted position and font");
     connection->Disconnect();
     g_modeMgr = oldModeManager;
     enum class EntryFailure { Unavailable, DuplicateSession, UnknownBan, Refusal, EchoMismatch, Eof, Timeout };
@@ -2714,6 +2717,7 @@ void LoginZoneServerNotificationReplay(bool packetVer22 = false)
     g_session.m_sex = oldSex;
     g_session.SetPlayerPosDir(oldX, oldY, oldDir);
     g_session.SetServerTime(oldServerTime + 72); // GetServerTime includes the production interpolation lead.
+    g_session.m_playerFont = oldPlayerFont;
 
     {
         LoopbackPeer wrongCharacter(*connection);

@@ -8446,6 +8446,7 @@ void EnsureBootstrapSelfActor(CGameMode& mode)
     if (mode.m_world) {
         mode.m_world->m_player = static_cast<CPlayer*>(actor);
     }
+    actor->m_charfont = g_session.m_playerFont;
 
     if(g_session.m_localGuild.characterId==g_session.m_gid) {
         actor->m_gdid=static_cast<int>(g_session.m_localGuild.guildId);

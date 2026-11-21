@@ -1,5 +1,7 @@
 # Packet implementation status
 
+**Local character font**. PK45.03 captures the full font value from selected map acceptance and local font notifications. New character selection resets it, and a legacy map reply preserves the current character's value. Speech styling remains open. [Accept-enter evidence](evidence/PK45.03-accept-enter-variants.md#selected-02eb-font)
+
 **World-entry failures**. During map authentication, the client shows a dialog for refusals, a bad account echo, a broken connection, and a timeout. `0081` distinguishes an unavailable map service from a previous session still online. [World-entry evidence](evidence/PK05.05-world-entry.md#visible-map-authentication-failures)
 
 **Character-list variants**. The selected `20080910` server leaves `082D`, `0840`, `0841`, and `09A0` inactive. `0841` is registered with a disabled handler body. The unguarded `09A1` and `099D` still need a verified client path. [Character-list contract](contracts/PK44.CHAR-LIST-ENTRY.md#later-and-paged-variants)

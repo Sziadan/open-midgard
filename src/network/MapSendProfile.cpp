@@ -482,6 +482,29 @@ bool IsActiveAcceptEnterPacket(u16 packetId)
     return MatchesPacketId(packetId, {profile.acceptEnterLegacy, profile.acceptEnterModern});
 }
 
+std::optional<MapAcceptEnter> DecodeActiveMapAcceptEnter(u16 packetId, const u8* data, int length)
+{
+    if (!data || !IsActiveAcceptEnterPacket(packetId)) {
+        return std::nullopt;
+    }
+    const bool hasFont = packetId == GetActiveMapReceiveProfile().acceptEnterModern;
+    if (length != (hasFont ? 13 : 11)) {
+        return std::nullopt;
+    }
+
+    MapAcceptEnter entry{
+        u32(data[2]) | (u32(data[3]) << 8) | (u32(data[4]) << 16) | (u32(data[5]) << 24),
+        (int(data[6]) << 2) | (data[7] >> 6),
+        ((data[7] & 0x3f) << 4) | (data[8] >> 4),
+        data[8] & 0x0f,
+        std::nullopt,
+    };
+    if (hasFont) {
+        entry.font = static_cast<u16>(data[11] | (data[12] << 8));
+    }
+    return entry;
+}
+
 bool IsActiveMapChangePacket(u16 packetId)
 {
     const MapReceiveProfile& profile = GetActiveMapReceiveProfile();

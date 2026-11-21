@@ -1,6 +1,6 @@
 # Packet continuation handoff
 
-Continue with PK45.03 map acceptance. The selected `02EB` world handoff already replays time, position and direction. Review the remaining font field and its local actor and rendering consumers before closing the discovery row. PK44's `09A1` and `099D` stay open until a supported profile or transcript establishes a page trigger. Rename `028D–0290` still needs source-backed eligibility for the selected legacy list. [Accept-enter evidence](evidence/PK45.03-accept-enter-variants.md) [Character-list contract](contracts/PK44.CHAR-LIST-ENTRY.md#later-and-paged-variants) [Rename contract](contracts/PK44.CHAR-RENAME.md)
+PK45.03 now preserves the local character font from `02EB` and `02EF` across map entry and transfer. Verify the visual effect of server font IDs against a supported client or capture before closing either row. Continue independent selected map receives while that evidence is open, starting with `007F` server-time synchronization and its lifecycle checks. PK44's paged list and rename paths still need profile-specific client evidence. [Accept-enter evidence](evidence/PK45.03-accept-enter-variants.md) [Character-list contract](contracts/PK44.CHAR-LIST-ENTRY.md#later-and-paged-variants) [Rename contract](contracts/PK44.CHAR-RENAME.md)
 
 PK43.04 verifies the selected `0803` result locally. Live acceptance and independent review remain open. [Booking evidence](evidence/PK43.04-booking-self-review.md#selected-registry-and-result-ownership)
 

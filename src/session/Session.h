@@ -274,6 +274,7 @@ public:
     int m_playerPosX;
     int m_playerPosY;
     int m_playerDir;
+    u16 m_playerFont = 0;
     // Walk delay in ms per cell. Zc_Par_Change type 0 (SP_SPEED). Lower is faster.
     u32 m_speed = 150;
     int m_playerJob;

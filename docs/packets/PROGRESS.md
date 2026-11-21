@@ -4547,3 +4547,7 @@ Map-authentication refusals, a bad account echo, connection failure while awaiti
 ## 2026-11-21 — PK45.03 map acceptance variants
 
 Classified `0073` as inactive against the hash-pinned map packet definition. `02EB` is selected and has a verified world-mode handoff. Both client receive paths skip its font at bytes 11–12, so the row remains open while the local-player speech path is traced. [Accept-enter evidence](evidence/PK45.03-accept-enter-variants.md)
+
+## 2026-11-21 — PK45.03 local character font
+
+Captured the full `02EB` character font on initial entry and map reconnect. Legacy acceptance retains the current character's value, new character selection resets it, and local `02EF` updates it before an actor exists. Font ID styling still needs reference evidence. [Accept-enter evidence](evidence/PK45.03-accept-enter-variants.md#selected-02eb-font)

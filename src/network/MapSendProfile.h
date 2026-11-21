@@ -2,6 +2,7 @@
 
 #include "Types.h"
 
+#include <optional>
 #include <string_view>
 
 namespace ro::net {
@@ -195,6 +196,14 @@ bool IsPacketVer22MapGameplaySendProfile();
 bool IsLegacyMapGameplaySendProfile();
 bool IsPacketVer22PacketProfile();
 bool IsActiveAcceptEnterPacket(u16 packetId);
+struct MapAcceptEnter {
+    u32 tick;
+    int x;
+    int y;
+    int direction;
+    std::optional<u16> font;
+};
+std::optional<MapAcceptEnter> DecodeActiveMapAcceptEnter(u16 packetId, const u8* data, int length);
 bool IsActiveMapChangePacket(u16 packetId);
 bool IsActiveServerMoveMapChangePacket(u16 packetId);
 bool IsActiveActorActionNotifyExtendedPacket(u16 packetId);
