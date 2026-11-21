@@ -14,9 +14,11 @@
 
 #include "RagEffectDurationTable.generated.inc"
 
+#include <algorithm>
 #include <cmath>
 #include <cstdlib>
 #include <cstring>
+#include <limits>
 #include <string>
 
 namespace {
@@ -377,7 +379,9 @@ void CGameActor::Am_Action(const int* arg1)
         if (count == 1) {
             target->SendMsg(this, 27, reinterpret_cast<msgparam_t>(&hit), 0, 0);
         } else {
-            target->SendMsg(this, 27, reinterpret_cast<msgparam_t>(&hit), leftDamage + running, 0);
+            const auto total = std::clamp<s64>(static_cast<s64>(leftDamage) + running,
+                (std::numeric_limits<int>::min)(), (std::numeric_limits<int>::max)());
+            target->SendMsg(this, 27, reinterpret_cast<msgparam_t>(&hit), static_cast<int>(total), 0);
         }
     } else if (count > 1) {
         int running = perHit;

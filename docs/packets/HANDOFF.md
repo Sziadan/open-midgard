@@ -1,6 +1,6 @@
 # Packet continuation handoff
 
-PK45.03 verifies selected movement and `009C` actor direction, including disguised local IDs. Continue with the actor action notification family. Establish the selected action opcode and its damage and motion widths before changing the compatibility `008A` receiver. `01D7` shoe rendering and scripted reset, and `02EB` and `02EF` font styling, still need reference evidence. PK44's paged list and rename paths still need profile-specific client evidence. [Direction verification](evidence/PK45.03-actor-direction.md#production-direction-verification) [Action notification audit](evidence/PK45.02-actor-action-notify.md)
+PK45.03 verifies the selected `02E1` hit fields and disguised target routing. Continue with disguised attacker SELF copies and remaining selected action outcomes. Establish whether the attacker already receives the ordinary area notification before routing a disguise copy, so the same damage is applied once. `01D7` shoe rendering and scripted reset, and `02EB` and `02EF` font styling, still need reference evidence. PK44's paged list and rename paths still need profile-specific client evidence. [Action notification verification](evidence/PK45.02-actor-action-notify.md#production-action-verification)
 
 For actor visibility, start from the retained PK45 source evidence and compare the current external checkout. `src/map/clif.cpp` and `src/map/packets_struct.hpp` currently differ from the PK01.02 hashes. [Pinned source](evidence/PK01.02.md)
 

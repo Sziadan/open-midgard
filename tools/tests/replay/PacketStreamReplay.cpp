@@ -77,6 +77,7 @@
 #include <fstream>
 #include <iostream>
 #include <iterator>
+#include <limits>
 #include <type_traits>
 #include <sstream>
 #if !RO_PLATFORM_WINDOWS
@@ -10726,6 +10727,127 @@ void GlobalChatProductionSendReplay()
 #include "CartItemWireFieldsReplay.inc"
 #include "InventoryMapEntryReplay.inc"
 
+void SelectedActorActionReplay()
+{
+    SetCase("selected_actor_action", "PK45.03", "selected-02e1-legacy-008a",
+        "CRagConnection -> actor action dispatcher -> damage receiver");
+    class ActionPlayer final : public CPlayer {
+    public:
+        std::vector<std::array<int, 10>> actions;
+        std::vector<WBA> hits;
+        std::vector<msgparam_t> presentedTotals;
+        bool applyActions = false;
+
+        void SendMsg(CGameObject* sender, int message, msgparam_t a, msgparam_t b, msgparam_t c) override
+        {
+            if (message == 11) {
+                std::array<int, 10> fields{};
+                std::copy_n(reinterpret_cast<const int*>(a), fields.size(), fields.begin());
+                actions.push_back(fields);
+                if (!applyActions) return;
+            } else if (message == 27) {
+                hits.push_back(*reinterpret_cast<const WBA*>(a));
+                presentedTotals.push_back(b);
+                return;
+            }
+            CPlayer::SendMsg(sender, message, a, b, c);
+        }
+    } local, remote;
+    local.m_gid = 0x100001u;
+    remote.m_gid = 0x100002u;
+    remote.m_job = 1;
+    remote.m_attackMotion = 0.0f;
+    CGameMode mode;
+    CWorld world;
+    world.m_player = &local;
+    world.RegisterActor(&local);
+    world.RegisterActor(&remote);
+    mode.m_world = &world;
+    const u32 oldAid = g_session.m_aid;
+    CMode* const oldMode = SkillPacketReplayAccess::Current();
+    const int oldModeType = SkillPacketReplayAccess::CurrentType();
+    g_session.m_aid = local.m_gid;
+    SkillPacketReplayAccess::SetCurrent(&mode);
+    CGameModePacketRouter router;
+    RegisterDefaultGameModePacketHandlers(router);
+    TestConnection connection;
+    LoopbackPeer peer(connection);
+    const auto receive = [&](const std::vector<u8>& bytes) {
+        peer.Send(bytes);
+        WaitKernelPending(connection, static_cast<int>(bytes.size()));
+        Require(mode.ProcessNetworkUpdate(connection, router, 8, GetTickCount()),
+            "action notification interrupted the map connection");
+    };
+    const auto put = [](std::vector<u8>& bytes, size_t offset, u32 value, int width) {
+        for (int i = 0; i < width; ++i) bytes[offset + i] = static_cast<u8>(value >> (8 * i));
+    };
+    const auto action = [&](u32 source, u32 target, u8 type, int damage, int left, u16 count) {
+        std::vector<u8> bytes(33);
+        bytes[0] = 0xe1;
+        bytes[1] = 2;
+        put(bytes, 2, source, 4);
+        put(bytes, 6, target, 4);
+        put(bytes, 10, 0xf1e2d3c4u, 4);
+        put(bytes, 22, static_cast<u32>(damage), 4);
+        put(bytes, 26, count, 2);
+        bytes[28] = type;
+        put(bytes, 29, static_cast<u32>(left), 4);
+        return bytes;
+    };
+    const auto hit = action(local.m_gid, remote.m_gid, 0, 0x12345678, -1, 0xfedc);
+    receive({hit.begin(), hit.begin() + 27});
+    Require(local.actions.empty(), "partial selected action reached the actor");
+    receive({hit.begin() + 27, hit.end()});
+    Require(local.actions.size() == 1, "selected action was not delivered to its source");
+    const auto& fields = local.actions.back();
+    Require(fields[0] == 0x12345678 && fields[1] == -1 && fields[2] == 0
+            && static_cast<u32>(fields[3]) == remote.m_gid && static_cast<u32>(fields[4]) == 0xf1e2d3c4u
+            && fields[5] == 0xfedc && fields[8] == 1440 && fields[9] == 0,
+        "selected action lost damage sign, unsigned count, tick, or attack defaults");
+
+    receive(action(local.m_gid, remote.m_gid, 0, -30000, 0, 1));
+    receive(action(0, remote.m_gid, 0, 10, 0, 1));
+    receive(action(0x100009u, remote.m_gid, 0, 10, 0, 1));
+    Require(local.actions.size() == 1 && remote.actions.empty() && mode.m_runtimeActors.empty(),
+        "suppressed damage or an absent source dispatched an action or created an actor");
+    auto sit = action(local.m_gid, 0, 2, 0, 0, 0);
+    auto stand = action(local.m_gid, 0, 3, 0, 0, 0);
+    sit.insert(sit.end(), stand.begin(), stand.end());
+    receive(sit);
+    Require(local.actions.size() == 3 && local.actions[1][2] == 2 && local.actions[2][2] == 3
+            && local.actions[1][9] == 1440 && local.actions[2][9] == 1440,
+        "coalesced posture notifications lost order or nonattack delay defaults");
+
+    remote.applyActions = true;
+    constexpr int maximumDamage = (std::numeric_limits<int>::max)();
+    auto disguisedHit = action(remote.m_gid, u32{0} - local.m_gid, 8, maximumDamage - 1, maximumDamage, 2);
+    put(disguisedHit, 14, 240, 4);
+    put(disguisedHit, 18, 360, 4);
+    receive(disguisedHit);
+    Require(remote.actions.size() == 1 && static_cast<u32>(remote.actions.back()[3]) == local.m_gid
+            && remote.actions.back()[8] == 240 && remote.actions.back()[9] == 360 && local.hits.size() == 3
+            && local.hits[0].damage == (maximumDamage - 1) / 2 && local.hits[2].damage == maximumDamage
+            && local.presentedTotals.back() == maximumDamage,
+        "disguised target lost its hits or combined damage exceeded the presentation range");
+
+    std::vector<u8> legacy(29);
+    legacy[0] = 0x8a;
+    put(legacy, 2, local.m_gid, 4);
+    put(legacy, 6, remote.m_gid, 4);
+    put(legacy, 22, 0x8001, 2);
+    put(legacy, 24, 0x8002, 2);
+    put(legacy, 27, 0xffff, 2);
+    receive(legacy);
+    Require(local.actions.size() == 4 && local.actions.back()[0] == -32767
+            && local.actions.back()[1] == -1 && local.actions.back()[5] == 0x8002,
+        "legacy action lost the signed damage or unsigned count words");
+
+    connection.Disconnect();
+    SkillPacketReplayAccess::Restore(oldMode, oldModeType);
+    g_session.m_aid = oldAid;
+    std::cout << "{\"case_id\":\"selected_actor_action\",\"outcome\":\"PASS\"}\n";
+}
+
 void SelectedLocalMovementReplay()
 {
     SetCase("selected_local_movement", "PK45.03", "selected-0087-0088-01ff",
@@ -11510,6 +11632,7 @@ int main(int argc,char** argv){try{
     MapCellLoadLifecycleReplay();
     SkillUpgradeProductionSendReplay();
     SelectedLocalMovementReplay();
+    SelectedActorActionReplay();
     ServerTimeNotificationReplay();
     CConnection::Cleanup();std::cout<<"PASS packet stream replay: framing, production router/update loop, disconnect acknowledgement, request bytes, timeout boundaries, EOF drain and reconnect\n";return 0;
 }catch(const std::exception& e){CConnection::Cleanup();std::cerr<<"{\"case_id\":\""<<JsonEscape(g_currentCase)<<"\",\"stage\":\""<<JsonEscape(g_currentStage)<<"\",\"fixture_id\":\""<<JsonEscape(g_currentFixture)<<"\",\"production_entry\":\""<<JsonEscape(g_currentProductionEntry)<<"\","<<ConfiguredSourceProvenanceJson()<<",\"invocation_count\":"<<g_recvInvocations<<",\"expected_packet_hex\":null,\"actual_packet_hex\":null,\"expected_queue_remainder\":null,\"actual_queue_remainder\":null,\"outcome\":\"FAIL\",\"error\":\""<<JsonEscape(e.what())<<"\"}\n";return 1;}}

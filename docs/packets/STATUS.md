@@ -1,5 +1,7 @@
 # Packet implementation status
 
+**Actor action notifications**. `02E1` preserves the unsigned hit count and delivers a disguised target's hits to the player. Combined damage presentation stays in range. Disguised attacker and remaining action presentation are open. [Action notification evidence](evidence/PK45.02-actor-action-notify.md#production-action-verification)
+
 **Actor direction**. Selected `009C` updates body and head facing for established actors, including a disguised self copy. Direction replies for unknown actors leave presence unchanged. [Direction verification](evidence/PK45.03-actor-direction.md#production-direction-verification)
 
 **Self movement and correction**. `0087` uses the current world actor's ID, and `0088` stops a path even at its source cell. `01FF` relocates the actor while preserving the path, pose, and pending acknowledgement. Replay covers tick rollover, standalone slide, disguised self copies, and slide followed by correction. [Movement replay](evidence/PK45.03-actor-position-correction.md#production-movement-replay)

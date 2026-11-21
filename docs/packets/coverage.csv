@@ -37,7 +37,7 @@ AUDIT-0x0086,0x0086,map,S2C,PK45,PK01;PK02;PK47;PK48,Selected move emitter uses 
 AUDIT-0x0087,0x0087,map,S2C,PK45,PK01;PK02;PK47;PK48,Selected self move framing ownership acknowledgement and path rollover verified in PK45.03-actor-position-correction.md.,APPLICABLE_AND_FULLY_IMPLEMENTED_VERIFIED,PK45.03-ACTOR-MOVEMENT-CORRECTION
 AUDIT-0x0088,0x0088,map,S2C,PK45,PK01;PK02;PK47;PK48,Selected correction and ordered slide replay verified in PK45.03-actor-position-correction.md.,APPLICABLE_AND_FULLY_IMPLEMENTED_VERIFIED,PK45.03-ACTOR-MOVEMENT-CORRECTION
 AUDIT-0x0089,0x0089,map,C2S,PK47,PK01;PK02;PK48;PK46,Selected eight-byte time request and ordered reply continuation verified in card composition recovery replay,C2S_ONLY,PK46.02-map-time-sync-request
-AUDIT-0x008A,0x008A,map,S2C,PK45,PK01;PK02;PK47;PK48,PK45.02-actor-action-notify traces legacy 29-byte 0x008A branch below PACKETVER 20071113; pinned 20080910 uses 0x02E1; legacy replay remains open,UNREVIEWED,
+AUDIT-0x008A,0x008A,map,S2C,PK45,PK01;PK02;PK47;PK48,Selected packet declaration emits 02E1 and excludes the older 008A form. Compatibility decoding is verified in PK45.02-actor-action-notify.md.,INACTIVE_FOR_SELECTED_SOURCE_CONFIG,PK45.02-ACTOR-ACTION-NOTIFY
 AUDIT-0x008B,0x008B,map,S2C,PK47,PK01;PK02;PK48,Historical action position has no selected sender; exact historical layout remains open,INACTIVE_FOR_SELECTED_SOURCE_CONFIG,PK47.04-LEGACY-ACTION-POSITION
 AUDIT-0x008C,0x008C,map,C2S,PK50,PK01;PK02;PK47;PK48;PK46,Selected actor name request captured from hover and replayed through both reply forms,C2S_ONLY,PK46.02-map-actor-name-request
 AUDIT-0x008D,0x008D,map,S2C,PK24,PK01;PK02;PK47;PK48;PK45;PK09,Nearby speech layout and autosave verified in PK09.21 replay. Live speech and actor presentation remain open.,UNREVIEWED,PK09.21-PRIMARY-SPEECH
@@ -619,7 +619,7 @@ AUDIT-0x02DD,0x02DD,map,S2C,PK41,PK01;PK02;PK47;PK48;PK45,Selected camp preserve
 AUDIT-0x02DE,0x02DE,map,S2C,PK41,PK01;PK02;PK47;PK48,Selected signed score pair appears in the normal transcript,APPLICABLE_AND_FULLY_IMPLEMENTED_VERIFIED,PK41.04
 AUDIT-0x02DF,0x02DF,map,S2C,PK41,PK01;PK02;PK47;PK48,Selected teammate positions and paired removal sentinel update the native and Qt minimaps,APPLICABLE_AND_FULLY_IMPLEMENTED_VERIFIED,PK41.04
 AUDIT-0x02E0,0x02E0,map,S2C,PK41,PK01;PK02;PK47;PK48,Selected teammate HP reaches the actor gauge with scaled and unscaled maximum values,APPLICABLE_AND_FULLY_IMPLEMENTED_VERIFIED,PK41.04
-AUDIT-0x02E1,0x02E1,map,S2C,PK45,PK01;PK02;PK47;PK48;PK38,Source identity traced in PK38.04; retain PK38 for item-action integration,UNREVIEWED,PK38.04-ITEM-ACTION-VERIFICATION
+AUDIT-0x02E1,0x02E1,map,S2C,PK45,PK01;PK02;PK47;PK48;PK38,Selected hit words and disguised target replay verified in PK45.02-actor-action-notify.md. Disguised attacker and remaining presentation stay open.,UNREVIEWED,PK38.04-ITEM-ACTION-VERIFICATION;PK45.02-ACTOR-ACTION-NOTIFY
 AUDIT-0x02E2,0x02E2,map,unresolved,PK47,PK01;PK02;PK48,Unresolved direction/version/family: authoritative source adjudication required,UNREVIEWED,
 AUDIT-0x02E3,0x02E3,map,unresolved,PK47,PK01;PK02;PK48,Unresolved direction/version/family: authoritative source adjudication required,UNREVIEWED,
 AUDIT-0x02E4,0x02E4,map,unresolved,PK47,PK01;PK02;PK48,Unresolved direction/version/family: authoritative source adjudication required,UNREVIEWED,

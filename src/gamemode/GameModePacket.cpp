@@ -4842,22 +4842,20 @@ void HandleActorActionNotify(CGameMode& mode, const PacketView& packet)
     }
 
     const u32 srcGid = ReadLE32(packet.data + 2);
-    const u32 targetGid = ReadLE32(packet.data + 6);
+    u32 targetGid = ReadLE32(packet.data + 6);
     const u32 startTime = ReadLE32(packet.data + 10);
     int attackMT = static_cast<int>(ReadLE32(packet.data + 14));
     int attackedMT = static_cast<int>(ReadLE32(packet.data + 18));
     const int damage = isNotifyAct2
         ? static_cast<int>(ReadLE32(packet.data + 22))
         : static_cast<int>(static_cast<int16_t>(ReadLE16(packet.data + 22)));
-    const int count = isNotifyAct2
-        ? static_cast<int>(static_cast<int16_t>(ReadLE16(packet.data + 26)))
-        : static_cast<int>(static_cast<int16_t>(ReadLE16(packet.data + 24)));
+    const u16 count = ReadLE16(packet.data + (isNotifyAct2 ? 26 : 24));
     const int action = packet.data[isNotifyAct2 ? 28 : 26];
     const int leftDamage = isNotifyAct2
         ? static_cast<int>(ReadLE32(packet.data + 29))
         : static_cast<int>(static_cast<int16_t>(ReadLE16(packet.data + 27)));
 
-    if (damage == -30000) {
+    if (srcGid == 0 || damage == -30000) {
         return;
     }
     if (attackMT == 0) {
@@ -4865,6 +4863,11 @@ void HandleActorActionNotify(CGameMode& mode, const PacketView& packet)
     }
     if (attackedMT == 0 && !SessionIsAttack(action)) {
         attackedMT = 1440;
+    }
+    if (action != 1 && mode.m_world->m_player && g_session.m_aid != 0
+        && targetGid == (u32{0} - g_session.m_aid)) {
+        // The target's SELF copy uses its disguise ID. Damage belongs to the player actor.
+        targetGid = g_session.m_aid;
     }
 
     int actionBlock[10] = {};
