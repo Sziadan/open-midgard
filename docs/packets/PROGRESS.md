@@ -4455,3 +4455,7 @@ Restored the selected vending failure notice to the normal chat transcript. Repl
 ## 2026-11-21 — PK37.04 trade termination notices
 
 Restored the selected trade completion and cancellation notices. Replay checks ownership and duplicate suppression. The Qt fixture checks the visible notices and trade teardown. The source review found that the matching `00EA` must also account for offered inventory before either terminal result. Commit subject `packet(PK37.04): restore trade termination notices`.
+
+## 2026-11-21 — PK37.04 accepted trade inventory
+
+Matching `00EA` success now moves the offered quantity out of inventory. Replay verifies repeated offers, return before cancellation and the completed quantity. The selected offer acknowledgement and both terminal packets now record local verification. Commit subject `packet(PK37.04): account for accepted trade inventory`.

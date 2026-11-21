@@ -24,7 +24,9 @@ struct {bool SendMsg(int,unsigned int,int,int){return true;}} g_modeMgr;
 struct Window {int m_show=0,tab=0;void Move(int,int){}void SetShow(int n){m_show=n;}void SetQtInputText(int,const std::string&){}void FocusQtInput(int){}
     int GetCurrentTab() const{return tab;}void SetCurrentTab(int n){tab=n;}void ResizeInventory(int,int){}void StoreInfo(){}int SendMsg(void*,int,int,int,int){return 1;}};
 struct {Window* m_itemWnd=nullptr;Window* m_chatWnd=nullptr;Window* m_playerContextMenuWnd=nullptr;std::string lastChat;int tab=0;
-    void PushChatEvent(const char* text,u32,int){lastChat=text;}void CloseStorageWindows(){}void CloseInventoryWindow(){m_itemWnd->SetShow(0);}
+    void PushChatEvent(const char* text,u32,int){lastChat=text;}
+    void SendMsg(int message,msgparam_t text,msgparam_t){if(message==1)lastChat=reinterpret_cast<const char*>(text);}
+    void CloseStorageWindows(){}void CloseInventoryWindow(){m_itemWnd->SetShow(0);}
     int GetInventoryTabSelection()const{return tab;}void SetInventoryTabSelection(int n){tab=n;}} g_windowMgr;
 struct Session {
     struct {u32 guildId=1;bool isMaster=true;int permissions=0;}m_localGuild;
@@ -35,6 +37,12 @@ struct Session {
     void ClearInventoryItems(){inventory.clear();}void CloseStorage(){storageOpen=false;}
     bool IsStorageOpen()const{return storageOpen;}
     const ITEM_INFO* GetInventoryItemByIndex(u32 id){auto it=inventory.find(id);return it==inventory.end()?nullptr:&it->second;}
+    void RemoveInventoryItem(u32 id,int amount){
+        const auto it=inventory.find(id);
+        if(it==inventory.end())return;
+        if(amount<=0||it->second.m_num<=amount)inventory.erase(it);
+        else it->second.m_num-=amount;
+    }
     const ITEM_INFO* GetStorageItemByIndex(u32 id){auto it=storage.find(id);return it==storage.end()?nullptr:&it->second;}
     const auto* GetSelectedCharacterInfo(){return &character;}
 } g_session;
@@ -70,11 +78,13 @@ int main(){
     assert(receive({0xf5,1,3,0xe7,3,0,0,99,0})&&state.tradeActive);
     c={};c.action="offerTrade";c.index=2;c.amount=5;assert(Action(c));assert(state.localOffer.empty());assert(g_session.inventory.at(2).m_num==100);
     assert(receive({0xea,0,3,0,0})&&state.localOffer.empty()&&state.tradeAddPending);assert(receive({0xea,0,2,0,0})&&state.localOffer.size()==1);
+    assert(g_session.inventory.at(2).m_num==95);
     c.action="tradeZeny";c.amount=500;assert(Action(c)&&state.localZeny==500&&!state.tradeAddPending);assert(g_session.character.money==100000);
     c.action="commitTrade";assert(!Action(c));c.action="lockTrade";assert(Action(c)&&state.lockPending);assert(!Action(c));
     assert(receive({0xec,0,0})&&state.localLocked);c.action="offerTrade";assert(!Action(c));c.action="commitTrade";assert(!Action(c));
     assert(receive({0xec,0,1})&&state.remoteLocked);assert(Action(c)&&socket->sent.back()==std::vector<u8>({0xef,0}));assert(!Action(c));
     assert(receive({0xf0,0,0})&&!state.tradeActive&&!state.trade.visible);assert(!receive({0xec,0,0}));
+    assert(g_session.inventory.at(2).m_num==95);
     assert(PlayerAction(CGameMode::PlayerContext_RegisterFriend,999,"Friend"));assert(socket->sent.back().size()==26&&socket->sent.back()[0]==2&&socket->sent.back()[1]==2);
     assert(PlayerAction(CGameMode::PlayerContext_InviteJoinGuild,999,"Friend"));assert(socket->sent.back().size()==14&&socket->sent.back()[0]==0x68);
     g_session.m_localGuild.isMaster=false;assert(!PlayerAction(CGameMode::PlayerContext_InviteJoinGuild,999,"Friend"));

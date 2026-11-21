@@ -531,13 +531,29 @@ bool Receive(CGameMode&,const PacketView& v){
     case 0xea:{
         if(n!=5 || p[4]>2)return false;
         if(!state.tradeActive || !state.tradeAddPending || read(p+2)!=state.pendingTrade.item.m_itemIndex)return true;
-        if(p[4]==0){
-            auto old=std::find_if(state.localOffer.begin(),state.localOffer.end(),[&](const auto& offer){
-                return offer.item.m_itemIndex==state.pendingTrade.item.m_itemIndex;
-            });
-            if(old==state.localOffer.end())state.localOffer.push_back(state.pendingTrade);
-            else old->amount+=state.pendingTrade.amount;
-        }else state.status="Server rejected the offered item or amount.";
+        const auto& pending = state.pendingTrade;
+        const auto index = pending.item.m_itemIndex;
+        if (p[4] == 0) {
+            const auto* inventoryItem = g_session.GetInventoryItemByIndex(index);
+            if (inventoryItem && inventoryItem->GetItemId()==pending.item.GetItemId()
+                && inventoryItem->m_num>0 && pending.amount<=static_cast<u32>(inventoryItem->m_num)) {
+                auto offered = std::find_if(state.localOffer.begin(), state.localOffer.end(), [&](const auto& row) {
+                    return row.item.m_itemIndex == index;
+                });
+                if (offered==state.localOffer.end()) state.localOffer.push_back(pending);
+                else offered->amount += pending.amount;
+                // Cancellation returns this amount through inventory-add. The
+                // selected commit path suppresses a second outgoing deletion.
+                g_session.RemoveInventoryItem(index, static_cast<int>(pending.amount));
+            } else {
+                state.status = "Trade offer no longer matches the inventory.";
+            }
+        } else if (p[4] == 1) {
+            state.status = "The other player cannot carry the offered items.";
+            showTransactionNotice(state.status.c_str(), 0x000000FFu);
+        } else {
+            state.status = "Server rejected the offered item or amount.";
+        }
         state.tradeAddPending=false;
         state.pendingTrade={};
         return true;
@@ -806,13 +822,14 @@ bool Action(const Command& c){
         if(c.action=="tradeZeny"){const auto* player=g_session.GetSelectedCharacterInfo();if(!player||c.amount>u32(std::max(0,player->money)))return false;o.amount=c.amount;}
         else{
             const auto* i=g_session.GetInventoryItemByIndex(c.index);
-            if(!i || !i->GetItemId() || i->m_num<=0 || i->m_wearLocation || i->m_deleteTime || c.amount>32767)return false;
+            if(!i || !i->GetItemId() || i->m_num<=0 || i->m_wearLocation || i->m_deleteTime
+                || c.amount>32767 || c.amount>u32(i->m_num))return false;
             const auto existing=std::find_if(state.localOffer.begin(),state.localOffer.end(),[&](const auto& row){
                 return row.item.m_itemIndex==c.index;
             });
             if(existing==state.localOffer.end()){
-                if(state.localOffer.size()>=10 || c.amount>u32(i->m_num))return false;
-            }else if(existing->item.GetItemId()!=i->GetItemId() || u64(existing->amount)+c.amount>u32(i->m_num))return false;
+                if(state.localOffer.size()>=10)return false;
+            }else if(existing->item.GetItemId()!=i->GetItemId())return false;
             o={*i,c.amount,0};
         }
         auto p=packet(0xe8,8);put(p,2,o.item.m_itemIndex);put(p,4,c.amount,4);if(!send(p))return false;

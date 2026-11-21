@@ -9342,7 +9342,7 @@ void TradeAddItemProductionSendReplay()
     SetCase("trade_add_item_production_send", "PK46.02", "PK01.02-final-00e8-trade-item",
         "Commerce::Action(offerTrade) -> production CRagConnection::SendPacket");
     const ro::commerce::State savedState = ro::commerce::state;
-    constexpr unsigned int itemIndex = 65000;
+    constexpr unsigned int itemIndex = 97;
     Require(g_session.GetInventoryItemByIndex(itemIndex) == nullptr,
         "trade replay fixture item index is already present");
     ITEM_INFO item{};
@@ -9367,7 +9367,7 @@ void TradeAddItemProductionSendReplay()
             && ro::commerce::state.pendingTrade.item.m_itemIndex == itemIndex
             && ro::commerce::state.pendingTrade.amount == 2,
             "successful trade-item offer did not retain the pending item and amount");
-        const std::vector<u8> expected{0xe8, 0x00, 0xe8, 0xfd, 0x02, 0x00, 0x00, 0x00};
+        const std::vector<u8> expected{0xe8, 0x00, 97, 0, 0x02, 0x00, 0x00, 0x00};
         Require(peer.ReceiveExact(expected.size()) == expected,
             "trade-item offer did not emit the selected eight-byte frame");
         Require(!ro::commerce::Action(offer) && ro::commerce::state.tradeAddPending,
@@ -9382,23 +9382,59 @@ void TradeAddItemProductionSendReplay()
                 "trade offer reply did not dispatch");
         };
         dispatch({0xea, 0, 0, 0, 0});
-        dispatch({0xea, 0, 0xe8, 0xfd, 9});
+        dispatch({0xea, 0, 97, 0, 9});
         dispatch({0xec, 0, 2});
         Require(ro::commerce::state.tradeAddPending && ro::commerce::state.localOffer.empty()
-            && !ro::commerce::state.remoteLocked, "unrelated trade reply changed the pending offer or lock");
-        dispatch({0xea, 0, 0xe8, 0xfd, 0});
+            && !ro::commerce::state.remoteLocked && g_session.GetInventoryItemByIndex(itemIndex)->m_num == 5,
+            "unrelated trade reply changed the pending offer, lock or inventory");
+        const auto& notices = g_windowMgr.GetChatEvents();
+        const auto beforeRefusal = notices.size();
+        dispatch({0xea, 0, 97, 0, 1});
+        Require(!ro::commerce::state.tradeAddPending && ro::commerce::state.localOffer.empty()
+            && g_session.GetInventoryItemByIndex(itemIndex)->m_num == 5 && notices.size() == beforeRefusal + 1
+            && notices.back().color == 0x00ff0000u && notices.back().source.route == ro::chat::NoticeRoute::Normal,
+            "matching refusal did not preserve inventory and report the capacity failure");
+        Require(ro::commerce::Action(offer) && peer.ReceiveExact(expected.size()) == expected,
+            "refused offer could not be sent again");
+        dispatch({0xea, 0, 97, 0, 0});
         auto& trade = ro::commerce::state;
-        Require(!trade.tradeAddPending && trade.localOffer.size() == 1 && trade.localOffer.front().amount == 2,
-            "matching acknowledgement did not apply the offered amount");
+        Require(!trade.tradeAddPending && trade.localOffer.size() == 1 && trade.localOffer.front().amount == 2
+            && g_session.GetInventoryItemByIndex(itemIndex)->m_num == 3,
+            "accepted offer did not move the staged quantity out of inventory");
         trade.localOffer.resize(10);
         Require(ro::commerce::Action(offer) && peer.ReceiveExact(expected.size()) == expected,
             "existing stack could not be increased with ten occupied slots");
-        dispatch({0xea, 0, 0xe8, 0xfd, 0});
+        dispatch({0xea, 0, 97, 0, 0});
         Require(trade.localOffer.size() == 10 && trade.localOffer.front().amount == 4
+            && g_session.GetInventoryItemByIndex(itemIndex)->m_num == 1,
+            "repeated acceptance did not merge and remove the additional quantity");
+        Require(!ro::commerce::Action(offer), "offer exceeded the remaining inventory quantity");
+        // Selected cancellation returns the virtual offer through an item add before 00EE.
+        std::vector<u8> returned(29, 0);
+        returned[0]=0xd4;returned[1]=2;returned[2]=97;returned[4]=4;
+        returned[6]=0xf5;returned[7]=1;returned[8]=1;
+        dispatch(returned);
+        dispatch({0xee, 0});
+        Require(!trade.tradeActive && trade.localOffer.empty()
             && g_session.GetInventoryItemByIndex(itemIndex)->m_num == 5,
-            "repeated add did not merge without changing inventory");
+            "server cancellation return did not restore exactly the staged inventory");
+
+        dispatch({0xf5, 1, 3, 77, 0, 0, 0, 10, 0});
+        Require(ro::commerce::Action(offer) && peer.ReceiveExact(expected.size()) == expected,
+            "new trade could not offer the returned items");
+        dispatch({0xea, 0, 97, 0, 0});
+        Require(ro::commerce::Action(ro::commerce::Command{"lockTrade"})
+            && peer.ReceiveExact(2) == std::vector<u8>({0xeb, 0}), "trade lock request did not dispatch");
+        dispatch({0xea, 0, 0, 0, 0});
         dispatch({0xec, 0, 1});
         Require(trade.remoteLocked && !trade.localLocked, "remote lock was applied to the wrong side");
+        dispatch({0xec, 0, 0});
+        Require(ro::commerce::Action(ro::commerce::Command{"commitTrade"})
+            && peer.ReceiveExact(2) == std::vector<u8>({0xef, 0}), "trade commit request did not dispatch");
+        dispatch({0xf0, 0, 0});
+        Require(!trade.tradeActive && trade.localOffer.empty()
+            && g_session.GetInventoryItemByIndex(itemIndex)->m_num == 3,
+            "successful commit counted the inventory debit more than once or retained the staged quantity");
     }
 
     connection->Disconnect();

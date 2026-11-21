@@ -1,6 +1,6 @@
 # Packet implementation status
 
-**Aggregate commerce review**. PK37.04 verifies ten selected receipt rows, including NPC buy and sell and vending failure notices in the visible chat transcript. Live commerce and independent review remain open. [Review evidence](evidence/PK37.04-commerce-review.md#vending-transcript-retest)
+**Aggregate commerce review**. PK37.04 verifies 13 selected receipt rows, including trade offer acknowledgement, cancellation and completion. Replay checks the outgoing item debit and canceled return. Qt verifies the termination notices. Live commerce and independent review remain open. [Review evidence](evidence/PK37.04-commerce-review.md#trade-offer-inventory-accounting)
 
 **Commerce checks**. The full commerce runner passes standalone protocol checks, nine Vulkan scenes and eight application input scenes with loopback packet verification. Live commerce remains open. [Verification](evidence/PK37.01-cart-transfer-results.md#build-and-verification)
 
