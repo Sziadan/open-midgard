@@ -1,6 +1,8 @@
 # Packet continuation handoff
 
-PK47 resolves the historical `02E6` bot-check report as inactive for the selected server and links active `02F0` and `02F2` to the passing NPC progress replay and render checks. Keep `02E2`–`02E5` and `02F3`–`02F8` open. Continue with `02F9` onward. [Late 02xx evidence](evidence/PK47.04-legacy-02e2-02f8.md) · [NPC progress evidence](evidence/PK21.04-npc-progress-verification.md)
+PK47 confirms the active `0223` weapon-refine result and assigns it to PK35. The full packet replay passes. The historical `02F9`–`0310` registrations remain unresolved. For `0311` onward, trace contiguous length-only blocks together and prioritize entries with a selected sender, parser, or client call site. [Weapon-refine evidence](evidence/PK35.01-crafting-wire.md#pk3502-weapon-refine) · [Late 02xx registrations](evidence/PK47.04-legacy-02e2-02f8.md)
+
+PK47 resolves the historical `02E6` bot-check report as inactive for the selected server and links active `02F0` and `02F2` to the passing NPC progress replay and render checks. Keep `02E2`–`02E5` and `02F3`–`02F8` open. [Late 02xx evidence](evidence/PK47.04-legacy-02e2-02f8.md) · [NPC progress evidence](evidence/PK21.04-npc-progress-verification.md)
 
 PK47 records the historical PC café timer, regional packet handshake, formatted-string notice, and character-selection refusal. Their selected registrations have no active counterpart. Continue through `02E2` onward and keep the six unnamed `02A*` rows open unless stronger evidence appears. [Registration evidence](evidence/PK47.04-legacy-regional-02bc.md)
 

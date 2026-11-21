@@ -440,7 +440,7 @@ AUDIT-0x021F,0x021F,map,S2C,PK47,PK01;PK02;PK48,Historical PK information has no
 AUDIT-0x0220,0x0220,map,S2C,PK47,PK01;PK02;PK48,Historical killer flag has no selected sender,INACTIVE_FOR_SELECTED_SOURCE_CONFIG,PK47.04-LEGACY-EFFECTS-AND-PK
 AUDIT-0x0221,0x0221,map,S2C,PK35,PK01;PK02;PK47;PK48;PK38,Source identity traced in PK38.04; retain PK38 for item-action integration,UNREVIEWED,PK38.04-ITEM-ACTION-VERIFICATION
 AUDIT-0x0222,0x0222,map,C2S,PK47,PK01;PK02;PK48;PK46,Selected weapon-refine index and cancel sentinel captured,C2S_ONLY,PK46.02-CRAFTING-REQUESTS
-AUDIT-0x0223,0x0223,map,S2C,PK47,PK01;PK02;PK48,Unresolved direction/version/family: authoritative source adjudication required,UNREVIEWED,
+AUDIT-0x0223,0x0223,map,S2C,PK35,PK01;PK02;PK47;PK48,Selected weapon-refine result routes four localized notices without changing inventory; live verification remains open,UNREVIEWED,PK35.02-WEAPON-REFINE
 AUDIT-0x0224,0x0224,map,S2C,PK39,PK01;PK02;PK47;PK48,"Explicit finding, ignored-registration or family seed owner; source verification still required",UNREVIEWED,
 AUDIT-0x0225,0x0225,map,C2S,PK39,PK01;PK02;PK47;PK48;PK46,Selected two-byte Taekwon rank request verified through slash submission,C2S_ONLY,PK39.04-SELECTED-VERIFICATION
 AUDIT-0x0226,0x0226,map,S2C,PK39,PK01;PK02;PK47;PK48,"Explicit finding, ignored-registration or family seed owner; source verification still required",UNREVIEWED,
