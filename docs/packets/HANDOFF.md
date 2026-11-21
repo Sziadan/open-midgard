@@ -1,6 +1,6 @@
 # Packet continuation handoff
 
-PK32.01 records the selected legacy map mail contract and the inactive RODEX list. Continue PK32.02 by reviewing the existing inbox/read replay and rendered mailbox against `0260`, `0240`, `0242` and `024A`. Check unread refresh with ID zero and missing-message read refusal before closing any receipt row. [Scope and implementation boundaries](evidence/PK32.01-legacy-mail-scope.md)
+PK32.02 verifies the legacy inbox, read timeout, missing-ID refusal and deferred new-mail refresh. Continue PK32.03 with `0244` and the unkeyed `0245`. Add coverage for result 1 when Zeny exceeds the maximum. On the success path check the authoritative item and Zeny updates before their individual acknowledgements. The capacity refusal can follow Zeny reservation in the server cache, with no currency grant. Preserve claim ownership if its readback times out. [Inbox evidence](evidence/PK32.02-mail-inbox-verification.md) [Claim work item](work-items/PK32.03.md)
 
 PK31.04 records the selected room packet review and verifies fragmented and coalesced room traffic, room lifecycle and rendered room controls. Live join, speech and leave remain open under PK47, with independent review under PK48. [Room verification](evidence/PK31.04-room-verification.md)
 

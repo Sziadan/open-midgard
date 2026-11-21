@@ -282,6 +282,38 @@ void CheckCommerceItemDetails(QGuiApplication& app,QQuickView& view,QtUiState* u
     mode.m_world->UnregisterActor(&vendor);
     cases.push_back(QJsonObject{{"case","vending-board-browse-purchase-remove"},{"outcome","PASS"}});
 
+    Dispatch(mode, {0x60, 0x02, 0, 0, 0, 0});
+    expectRequest({0x3f, 0x02});
+    std::vector<u8> mailboxList(81);
+    write16(mailboxList, 0, 0x0240);
+    write16(mailboxList, 2, 81);
+    write32(mailboxList, 4, 1);
+    write32(mailboxList, 8, 7);
+    std::memcpy(mailboxList.data() + 12, "Unread letter", 13);
+    std::memcpy(mailboxList.data() + 53, "Sender", 6);
+    Dispatch(mode, mailboxList);
+    sync();
+    auto* refreshMail = item("mailInboxRefresh");
+    Require(refreshMail->isEnabled(), "open inbox did not enable refresh");
+    Command readMail;
+    readMail.action = "readMail";
+    readMail.target = 7;
+    Require(Action(readMail), "could not request the displayed mail");
+    expectRequest({0x41, 0x02, 7, 0, 0, 0});
+    sync();
+    Require(!refreshMail->isEnabled(), "inbox accepted refresh while reading a message");
+    UpdateMailInbox(state.inbox.pendingReadSentAt + 15000);
+    sync();
+    Require(refreshMail->isEnabled(), "mail read timeout did not reenable rendered refresh");
+    Require(view.grabWindow().save(output+"/mail-inbox-read-timeout.png"), "save mail timeout frame failed");
+    ++frames;
+    Click(app, view, refreshMail);
+    expectRequest({0x3f, 0x02});
+    Dispatch(mode, {0x60, 0x02, 1, 0, 0, 0});
+    sync();
+    Require(!Find(view.rootObject(), "commerce_mailInbox")->isVisible(), "server close left rendered inbox open");
+    cases.push_back(QJsonObject{{"case","mail-inbox-read-timeout-refresh"},{"outcome","PASS"}});
+
     QFile results(output+"/commerce-detail-results.json");Require(results.open(QIODevice::WriteOnly),"open commerce detail results failed");
     results.write(QJsonDocument(QJsonObject{{"cases",cases},{"frames",frames},{"wire_shop_snapshot",true},
         {"wire_vending_snapshot",true},{"wire_trade_accept_and_remote_rows",true},{"wire_equipment_routed",true}}).toJson(QJsonDocument::Indented));

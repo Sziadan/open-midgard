@@ -12251,6 +12251,7 @@ void CGameMode::OnUpdate() {
     const DWORD packetEnd = GetTickCount();
     const int packetsProcessed = packetLoop.packetsProcessed;
 
+    ro::commerce::UpdateMailInbox(packetEnd);
     UpdateStarSkillNotice(timeGetTime());
     UpdateFriendInvitation();
     UpdateAdoptionInvitation();

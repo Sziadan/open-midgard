@@ -17,6 +17,7 @@ namespace ro::commerce {
 State state;
 namespace {
 constexpr u32 kMailClaimWaitMs = 15000;
+constexpr u32 kMailReadWaitMs = 15000;
 constexpr u32 kMailRemovalWaitMs = 15000;
 constexpr u32 kMailStageWaitMs = 15000;
 u32 read(const u8* p,int bytes=2){u32 v=0;for(int i=0;i<bytes;++i)v|=u32(p[i])<<(8*i);return v;}
@@ -47,6 +48,7 @@ bool receiveMailList(const u8* p, int length)
 
     auto& inbox = state.inbox;
     inbox.headers = std::move(headers);
+    if (inbox.headers.count(inbox.notificationRefreshId)) inbox.notificationRefreshId = 0;
     for (auto it = inbox.details.begin(); it != inbox.details.end();) {
         if (inbox.headers.count(it->first)) ++it;
         else it = inbox.details.erase(it);
@@ -81,6 +83,7 @@ bool receiveMailDetail(const u8* p, int length)
     for (int i = 0; i < 4; ++i) detail.item.m_slot[i] = static_cast<int>(read(p + 91 + 2 * i));
 
     inbox.pendingReadId = 0;
+    inbox.pendingReadSentAt = 0;
     if (auto header = inbox.headers.find(id); header != inbox.headers.end()) {
         header->second.read = true;
     }
@@ -107,6 +110,19 @@ bool resetMailDraft()
     return true;
 }
 bool busy();
+bool canRefreshMail()
+{
+    return !busy() && !state.mail.visible && !state.mailPending && !state.inbox.pendingReadId
+        && !state.mailAttachment.pending && !state.mailAttachment.staged;
+}
+
+bool requestMailRefresh()
+{
+    if (!simple(0x23f)) return false;
+    state.inbox.notificationRefreshId = 0;
+    return true;
+}
+
 bool requestMailRead(u32 id)
 {
     auto p = packet(0x241, 6);
@@ -114,6 +130,7 @@ bool requestMailRead(u32 id)
     if (!send(p)) return false;
     auto& inbox = state.inbox;
     inbox.pendingReadId = id;
+    inbox.pendingReadSentAt = GetTickCount();
     if (inbox.claim && inbox.claim->id == id && inbox.claim->needsReadback) {
         inbox.claim->terminalReadRequested = true;
     }
@@ -507,13 +524,16 @@ bool Receive(CGameMode&,const PacketView& v){
         if (n != 3 || p[2] > 2) return false;
         receiveMailClaimResult(p[2]);
         return true;
-    case 0x24a:
+    case 0x24a: {
         if (n != 70) return false;
-        if (read(p + 2, 4) && (!state.inbox.notification || state.inbox.notification->id != read(p + 2, 4))) {
+        const u32 id = read(p + 2, 4);
+        if (id && (!state.inbox.notification || state.inbox.notification->id != id)) {
             g_windowMgr.PushChatEvent("New mail has arrived.", 0x0080C0FFu, 6);
+            if (!state.inbox.headers.count(id)) state.inbox.notificationRefreshId = id;
         }
-        state.inbox.notification = MailNotification{read(p + 2, 4), mailText(p + 6, 40), mailText(p + 46, 24)};
+        state.inbox.notification = MailNotification{id, mailText(p + 6, 40), mailText(p + 46, 24)};
         return true;
+    }
     case 0x255: {
         if (n != 5) return false;
         auto& attachment = state.mailAttachment;
@@ -541,11 +561,7 @@ bool Receive(CGameMode&,const PacketView& v){
         const u32 type = read(p + 2, 4);
         if (type > 1) return false;
         state.mailInbox.visible = type == 0;
-        if (state.mailInbox.visible && !busy() && !state.mail.visible
-            && !state.mailPending && !state.inbox.pendingReadId
-            && !state.mailAttachment.pending && !state.mailAttachment.staged) {
-            simple(0x23f);
-        }
+        if (state.mailInbox.visible && canRefreshMail()) requestMailRefresh();
         return true;
     }
     case 0x257:
@@ -561,6 +577,7 @@ bool Receive(CGameMode&,const PacketView& v){
                 claim->terminalReadRequested = false;
             }
             state.inbox.pendingReadId = 0;
+            state.inbox.pendingReadSentAt = 0;
             state.status = "This message is no longer available. Refresh the inbox.";
         }
         return true;
@@ -765,7 +782,7 @@ bool Action(const Command& c){
             state.status = "Reopen the mail composer to reset its attachment.";
             return false;
         }
-        if (c.action == "refreshMail") return simple(0x23f);
+        if (c.action == "refreshMail") return requestMailRefresh();
         if (inbox.removal) return false;
         if (c.action == "checkMailClaim") {
             return MailClaimCanCheck(GetTickCount()) && requestMailRead(inbox.claim->id);
@@ -875,6 +892,20 @@ bool Action(const Command& c){
         return true;
     }
     state.status="That action is unavailable in the current state.";return false;
+}
+
+void UpdateMailInbox(u32 now)
+{
+    auto& inbox = state.inbox;
+    if (inbox.pendingReadId && now - inbox.pendingReadSentAt >= kMailReadWaitMs) {
+        if (inbox.claim && inbox.claim->id == inbox.pendingReadId) {
+            inbox.claim->terminalReadRequested = false;
+        }
+        inbox.pendingReadId = 0;
+        inbox.pendingReadSentAt = 0;
+        state.status = "Message response timed out. Try opening it again.";
+    }
+    if (inbox.notificationRefreshId && canRefreshMail()) requestMailRefresh();
 }
 
 bool MailClaimCanCheck(u32 now)

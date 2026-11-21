@@ -469,9 +469,9 @@ AUDIT-0x023C,0x023C,map,S2C,PK36,PK01;PK02;PK47;PK48;PK45,Result emitter has no 
 AUDIT-0x023D,0x023D,login,S2C,PK47,PK01;PK02;PK48,Historical login identity has no selected emitter,INACTIVE_FOR_SELECTED_SOURCE_CONFIG,PK47.04-LEGACY-EVENT-LOGIN
 AUDIT-0x023E,0x023E,char,S2C,PK47,PK01;PK02;PK48,Historical char identity has no selected emitter,INACTIVE_FOR_SELECTED_SOURCE_CONFIG,PK47.04-LEGACY-CHARACTER-PASSWORD
 AUDIT-0x023F,0x023F,map,C2S,PK32,PK01;PK02;PK47;PK48;PK46,Selected legacy inbox refresh captured from the server-opened inbox,C2S_ONLY,PK32.02-LEGACY-MAIL-INBOX
-AUDIT-0x0240,0x0240,map,S2C,PK32,PK01;PK02;PK47;PK48,"Explicit finding, ignored-registration or family seed owner; source verification still required",UNREVIEWED,
+AUDIT-0x0240,0x0240,map,S2C,PK32,PK01;PK02;PK47;PK48,Selected inbox snapshot replay covers full-width fields and malformed row rejection. Live verification remains open.,UNREVIEWED,PK32.02-LEGACY-MAIL-INBOX
 AUDIT-0x0241,0x0241,map,C2S,PK32,PK01;PK02;PK47;PK48;PK46,Selected legacy mail read captured with the requested message ID,C2S_ONLY,PK32.02-LEGACY-MAIL-INBOX
-AUDIT-0x0242,0x0242,map,S2C,PK32,PK01;PK02;PK47;PK48,"Explicit finding, ignored-registration or family seed owner; source verification still required",UNREVIEWED,
+AUDIT-0x0242,0x0242,map,S2C,PK32,PK01;PK02;PK47;PK48,Selected mail detail replay covers message ownership and timeout recovery. Live verification remains open.,UNREVIEWED,PK32.02-LEGACY-MAIL-INBOX
 AUDIT-0x0243,0x0243,map,C2S,PK32,PK01;PK02;PK47;PK48;PK46,Selected legacy mail delete captured by message ID,C2S_ONLY,PK32.04-LEGACY-MAIL-REMOVAL
 AUDIT-0x0244,0x0244,map,C2S,PK32,PK01;PK02;PK47;PK48;PK46,Selected legacy attachment claim captured with the requested mail ID,C2S_ONLY,PK32.03-LEGACY-MAIL-CLAIM
 AUDIT-0x0245,0x0245,map,S2C,PK32,PK01;PK02;PK47;PK48,"Explicit finding, ignored-registration or family seed owner; source verification still required",UNREVIEWED,
@@ -479,7 +479,7 @@ AUDIT-0x0246,0x0246,map,C2S,PK32,PK01;PK02;PK47;PK48;PK46,Selected legacy combin
 AUDIT-0x0247,0x0247,map,C2S,PK32,PK01;PK02;PK47;PK48;PK46,Selected item staging captured. The server rejects the index-zero Zeny variant.,C2S_ONLY,PK32.04-LEGACY-MAIL-STAGING
 AUDIT-0x0248,0x0248,map,C2S,PK32,PK01;PK02;PK47;PK48;PK46,Selected legacy mail send. Production replay covers exact frame and selected body limit plus pending ownership through the result.,C2S_ONLY,PK46.02-MAIL-SEND
 AUDIT-0x0249,0x0249,map,S2C,PK32,PK01;PK02;PK47;PK48;PK45,"Explicit finding, ignored-registration or family seed owner; source verification still required",UNREVIEWED,
-AUDIT-0x024A,0x024A,map,S2C,PK32,PK01;PK02;PK47;PK48,"Explicit finding, ignored-registration or family seed owner; source verification still required",UNREVIEWED,
+AUDIT-0x024A,0x024A,map,S2C,PK32,PK01;PK02;PK47;PK48,Replay distinguishes an ID-zero unread update from a new-mail refresh deferred across draft activity. Live verification remains open.,UNREVIEWED,PK32.02-LEGACY-MAIL-INBOX
 AUDIT-0x024B,0x024B,map,C2S,PK40,PK01;PK02;PK47;PK48;PK46,Selected four-byte staging cancellation captured through the auction lifecycle,C2S_ONLY,PK40.05-SELECTED-VERIFICATION
 AUDIT-0x024C,0x024C,map,C2S,PK40,PK01;PK02;PK47;PK48;PK46,Selected eight-byte single-item staging request captured in production replay,C2S_ONLY,PK40.05-SELECTED-VERIFICATION
 AUDIT-0x024D,0x024D,map,C2S,PK40,PK01;PK02;PK47;PK48;PK46,Selected twelve-byte registration request captured after staging,C2S_ONLY,PK40.05-SELECTED-VERIFICATION
@@ -501,7 +501,7 @@ AUDIT-0x025C,0x025C,map,C2S,PK40,PK01;PK02;PK47;PK48;PK46,Selected own-list requ
 AUDIT-0x025D,0x025D,map,both/reused,PK40,PK01;PK02;PK47;PK48;PK46,Six-byte stop request and four-byte result captured with transaction ownership checks. Live acceptance remains open.,UNREVIEWED,PK40.05-SELECTED-VERIFICATION
 AUDIT-0x025E,0x025E,map,S2C,PK40,PK01;PK02;PK47;PK48,Registered length key for the emitted 025D close result with no independent wire sender,INACTIVE_FOR_SELECTED_SOURCE_CONFIG,PK40.05-SELECTED-VERIFICATION
 AUDIT-0x025F,0x025F,map,S2C,PK40,PK01;PK02;PK47;PK48,"Explicit finding, ignored-registration or family seed owner; source verification still required",UNREVIEWED,
-AUDIT-0x0260,0x0260,map,S2C,PK32,PK01;PK02;PK47;PK48,Provisional source-symbol family routing; manually confirm canonical identity,UNREVIEWED,
+AUDIT-0x0260,0x0260,map,S2C,PK32,PK01;PK02;PK47;PK48,Selected mailbox open and close replayed through the rendered inbox. Live verification remains open.,UNREVIEWED,PK32.02-LEGACY-MAIL-INBOX
 AUDIT-0x0261,0x0261,login,S2C,PK47,PK01;PK02;PK48,Historical login identity has no selected emitter,INACTIVE_FOR_SELECTED_SOURCE_CONFIG,PK47.04-PT-ACCOUNT-LOGIN
 AUDIT-0x0262,0x0262,login,S2C,PK47,PK01;PK02;PK48,Historical login identity has no selected emitter,INACTIVE_FOR_SELECTED_SOURCE_CONFIG,PK47.04-PT-ACCOUNT-LOGIN
 AUDIT-0x0263,0x0263,login,S2C,PK47,PK01;PK02;PK48,Historical login identity has no selected emitter,INACTIVE_FOR_SELECTED_SOURCE_CONFIG,PK47.04-PT-ACCOUNT-LOGIN
@@ -520,7 +520,7 @@ AUDIT-0x0270,0x0270,login,S2C,PK47,PK01;PK02;PK48,Historical login identity has 
 AUDIT-0x0271,0x0271,login,C2S,PK47,PK01;PK02;PK48,Historical login identity has no selected parser,INACTIVE_FOR_SELECTED_SOURCE_CONFIG,PK47.04-PT-ACCOUNT-LOGIN
 AUDIT-0x0272,0x0272,login,S2C,PK47,PK01;PK02;PK48,Historical login identity has no selected emitter,INACTIVE_FOR_SELECTED_SOURCE_CONFIG,PK47.04-PT-ACCOUNT-LOGIN
 AUDIT-0x0273,0x0273,map,C2S,PK32,PK01;PK02;PK47;PK48;PK46,Selected legacy mail return captured with message ID and sender bytes,C2S_ONLY,PK32.04-LEGACY-MAIL-REMOVAL
-AUDIT-0x0274,0x0274,map,S2C,PK32,PK01;PK02;PK47;PK48,"Explicit finding, ignored-registration or family seed owner; source verification still required",UNREVIEWED,
+AUDIT-0x0274,0x0274,map,S2C,PK32,PK01;PK02;PK47;PK48,Replay correlates missing-read refusal by ID and distinguishes the return result. Live verification remains open.,UNREVIEWED,PK32.02-LEGACY-MAIL-INBOX
 AUDIT-0x0277,0x0277,login/char,C2S,PK44,PK01;PK02;PK47;PK48;PK46,LoginPacketDatabase C2S parser and explicitly configured current-client sender are source/replay-confirmed; deployed profile intent remains open,C2S_ONLY,PK44.LOGIN.0277-C2S-PCBANG-RAW
 AUDIT-0x0278,0x0278,map,S2C,PK47,PK01;PK02;PK48,Historical PC cafe notification has no selected sender,INACTIVE_FOR_SELECTED_SOURCE_CONFIG,PK47.04-LEGACY-PCBANG
 AUDIT-0x0279,0x0279,map,C2S,PK47,PK01;PK02;PK48,Historical hunting list request has no selected parser; client suppresses the send,INACTIVE_FOR_SELECTED_SOURCE_CONFIG,PK47.04-LEGACY-HUNTING

@@ -4311,3 +4311,7 @@ Reviewed all selected room requests and receipts against the server. Added fragm
 ## 2026-11-21 — PK32.01 selected legacy mail contract
 
 Reconciled the old discovery scope with the current 20080910 registrations, the selected wire contract and existing mail work items. Confirmed legacy notification, staging, claims, mailbox reset and the later RODEX list gate. Continue PK32.02 inbox/read verification. Commit subject `packet(PK32.01): reconcile the selected legacy mail contract`.
+
+## 2026-11-21 — PK32.02 inbox and unread refresh verification
+
+A silent read now times out without dropping unresolved claim ownership. A new-mail notice queues a refresh until the composer and staged attachment are clear. The production reader and Qt inbox checks passed in the 11-test deployment-disabled run. Continue PK32.03 attachment evidence. Commit subject `packet(PK32.02): recover silent mail reads and refresh safely`.

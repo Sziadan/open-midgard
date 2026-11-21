@@ -54,6 +54,8 @@ struct MailInbox {
     std::optional<MailNotification> notification;
     u32 selectedId = 0;
     u32 pendingReadId = 0;
+    u32 pendingReadSentAt = 0;
+    u32 notificationRefreshId = 0;
     std::optional<MailClaim> claim;
     std::optional<MailRemoval> removal;
 };
@@ -94,6 +96,7 @@ void ResetForMapEntry();
 void CloseTransactions();
 bool Receive(CGameMode&,const PacketView&);
 bool Action(const Command&);
+void UpdateMailInbox(u32 now);
 bool MailClaimCanCheck(u32 now);
 bool MailRemovalTimedOut(u32 now);
 bool MailStageTimedOut(u32 now);

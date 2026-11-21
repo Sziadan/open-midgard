@@ -7901,6 +7901,12 @@ void MailInboxProductionReplay()
     checkClaim.action = "checkMailClaim";
     Require(Action(checkClaim) && peer.ReceiveExact(6) == detailRequest,
         "capacity refusal could not check current attachments");
+    UpdateMailInbox(state.inbox.pendingReadSentAt + 15000);
+    Require(state.inbox.claim && state.inbox.claim->needsReadback
+        && !state.inbox.claim->terminalReadRequested && !state.inbox.pendingReadId
+        && !Action(claimMail), "timed-out readback released an unresolved claim");
+    Require(Action(checkClaim) && peer.ReceiveExact(6) == detailRequest,
+        "timed-out readback could not be retried");
     dispatch(detail);
     Require(!state.inbox.claim && state.inbox.details.at(1).itemAmount == 2,
         "capacity refusal removed the still-attached item");
@@ -7974,16 +7980,63 @@ void MailInboxProductionReplay()
     Require(state.inbox.notification && state.inbox.notification->id == 0
         && state.inbox.notification->title == "N" && !state.inbox.headers.count(0),
         "zero-ID unread update corrupted inbox rows");
+    UpdateMailInbox(GetTickCount());
+    Require(SelectSocket(peer.peer.value, true, false, std::chrono::milliseconds(30)) == 0,
+        "zero-ID notification sent a second refresh");
     notice[2] = 7;
+    state.mail.visible = true;
     dispatch(notice);
     Require(state.inbox.notification->id == 7 && !state.inbox.headers.count(7),
         "new-mail notification fabricated an inbox row");
+    UpdateMailInbox(GetTickCount());
+    Require(SelectSocket(peer.peer.value, true, false, std::chrono::milliseconds(30)) == 0,
+        "new-mail refresh could have cleared the active draft");
+    state.mail.visible = false;
+    state.mailAttachment.staged.emplace();
+    UpdateMailInbox(GetTickCount());
+    Require(SelectSocket(peer.peer.value, true, false, std::chrono::milliseconds(30)) == 0,
+        "new-mail refresh could have cleared a staged attachment after closing the draft");
+    state.mailAttachment.staged.reset();
+    UpdateMailInbox(GetTickCount());
+    Require(peer.ReceiveExact(2) == std::vector<u8>{0x3f, 0x02},
+        "new-mail notification did not refresh after the draft closed");
+    dispatch(notice);
+    UpdateMailInbox(GetTickCount());
+    Require(SelectSocket(peer.peer.value, true, false, std::chrono::milliseconds(30)) == 0,
+        "duplicate notification sent another refresh");
     readMail.target = 1;
     Require(Action(readMail) && peer.ReceiveExact(6) == std::vector<u8>{0x41, 0x02, 1, 0, 0, 0},
         "could not request a read before missing-ID result");
     dispatch({0x74, 0x02, 1, 0, 0, 0, 1, 0});
     Require(!state.inbox.pendingReadId && state.inbox.details.empty(),
         "missing-ID response retained pending or stale mail detail");
+
+    dispatch(makeList(2));
+    Require(Action(readMail) && peer.ReceiveExact(6) == std::vector<u8>{0x41, 0x02, 1, 0, 0, 0},
+        "could not request a read before server silence");
+    const auto sentAt = state.inbox.pendingReadSentAt;
+    UpdateMailInbox(sentAt + 14999);
+    Require(state.inbox.pendingReadId == 1, "mail read timed out before the deadline");
+    UpdateMailInbox(sentAt + 15000);
+    Require(!state.inbox.pendingReadId && state.status.find("timed out") != std::string::npos,
+        "silent read left the inbox busy");
+    readMail.target = 2;
+    Require(Action(readMail) && peer.ReceiveExact(6) == std::vector<u8>{0x41, 0x02, 2, 0, 0, 0},
+        "mail read could not resume after the timeout");
+    dispatch(detail);
+    Require(state.inbox.pendingReadId == 2 && !state.inbox.details.count(1),
+        "late read response retargeted a newer read");
+
+    // The selected server substitutes this body when the stored message is empty.
+    const std::string emptyBodyFallback = "(no message)";
+    std::vector<u8> emptyMessage(secondDetail.begin(), secondDetail.begin() + 100);
+    emptyMessage.insert(emptyMessage.end(), emptyBodyFallback.begin(), emptyBodyFallback.end());
+    emptyMessage.push_back(0);
+    emptyMessage[2] = static_cast<u8>(emptyMessage.size());
+    emptyMessage[99] = static_cast<u8>(emptyBodyFallback.size());
+    dispatch(emptyMessage);
+    Require(!state.inbox.pendingReadId && state.inbox.details.at(2).body == emptyBodyFallback,
+        "selected server's empty-message body was not preserved");
     dispatch({0x60, 0x02, 1, 0, 0, 0});
     Require(!state.mailInbox.visible, "server close left the inbox visible");
     connection->Disconnect();
