@@ -162,6 +162,7 @@ public:
     void SetText(const char* text);
     const char* GetText() const;
     void OnDraw() override;
+    void DrawNativeToHdc(HDC hdc);
     void OnLBtnDown(int x, int y) override;
     void OnChar(char c) override;
     void OnKeyDown(int virtualKey) override;

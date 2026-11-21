@@ -28,6 +28,7 @@ private:
 
     UIEditCtrl* m_query = nullptr;
     UIEditCtrl* m_price = nullptr;
+    UIEditCtrl* m_startPrice = nullptr;
     UIEditCtrl* m_buyNow = nullptr;
     UIEditCtrl* m_hours = nullptr;
     bool m_sell = false;

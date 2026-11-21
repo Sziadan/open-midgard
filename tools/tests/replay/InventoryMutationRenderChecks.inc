@@ -2,6 +2,7 @@
 // Qt commerce projection, bound item-detail window, and native inventory.
 // Included by ItemColourRenderChecks.cpp.
 #include <functional>
+#include "ui/UIAuctionWnd.h"
 #include "ui/UIEquipWnd.h"
 #include "ui/UIItemCompositionWnd.h"
 #include "ui/UIItemIdentifyWnd.h"
@@ -647,6 +648,104 @@ void CheckInventoryMutationUi(QGuiApplication& app,QQuickView& view,QtUiState* u
     g_windowMgr.CloseNpcShopWindows();
     g_session.ClearNpcShopState();
     cases.push_back(QJsonObject{{"case","cash catalog balances and purchase results appear in Qt"},{"outcome","PASS"}});
+
+    Require(!g_windowMgr.m_auctionWnd && !mode.m_auctionSearch.open,"auction render fixture was already open");
+    Dispatch(mode,{0x5f,2,0,0,0,0});
+    auto* auction=g_windowMgr.m_auctionWnd;
+    Require(auction && auction->m_show && mode.m_auctionSearch.open,"selected auction open did not show the native window");
+    auction->Move(20,100);
+    Dispatch(mode,{0x5f,2,0,0,0,0});
+    Require(g_windowMgr.m_auctionWnd==auction,"duplicate auction open replaced its window");
+    const auto drawAuction=[&] {
+        ArgbDibSurface surface;
+        Require(surface.EnsureSize(auction->m_w,auction->m_h),"auction DIB creation failed");
+        std::fill_n(surface.GetPixels(),auction->m_w*auction->m_h,0xff181b20u);
+        SetViewportOrgEx(surface.GetDC(),-auction->m_x,-auction->m_y,nullptr);
+        auction->DrawToHdc(surface.GetDC());
+        GdiFlush();
+        return QImage(reinterpret_cast<uchar*>(surface.GetPixels()),auction->m_w,auction->m_h,
+            auction->m_w*4,QImage::Format_RGB32).copy();
+    };
+    const auto blankAuction=drawAuction();
+    const auto focusAuctionEdit=[&](int x) {
+        g_windowMgr.OnLBtnDown(auction->m_x+x,auction->m_y+60);
+        g_windowMgr.OnLBtnUp(auction->m_x+x,auction->m_y+60);
+        auto* edit=dynamic_cast<UIEditCtrl*>(g_windowMgr.m_editWindow);
+        Require(edit && edit->m_parent==auction,"auction field did not receive native input focus");
+        return edit;
+    };
+    auto* queryEdit=focusAuctionEdit(65);
+    g_windowMgr.OnChar('K');
+    Require(std::string_view(queryEdit->GetText())=="K","auction query lost typed input");
+    const auto typedAuction=drawAuction();
+    Require(Pixels(typedAuction,{58,54,30,16},qRgb(0,0,0),&blankAuction)>4,
+        "auction query did not paint its typed text through the native overlay");
+    std::vector<u8> auctionPage(95,0);
+    put16(auctionPage,0,0x0252);
+    put16(auctionPage,2,static_cast<u16>(auctionPage.size()));
+    put32(auctionPage,4,3);
+    put32(auctionPage,8,1);
+    put32(auctionPage,12,42);
+    std::memcpy(auctionPage.data()+16,"Gatekeeper",10);
+    put16(auctionPage,40,1201);
+    put16(auctionPage,46,1);
+    auctionPage[48]=1;
+    put32(auctionPage,59,123456);
+    put32(auctionPage,63,256789);
+    mode.m_auctionSearch.awaitingReply=true;
+    Dispatch(mode,auctionPage);
+    Require(mode.m_auctionSearch.rows.size()==1,"auction window did not receive its search page");
+    const auto filledAuction=drawAuction();
+    constexpr auto auctionText=qRgb(25,39,61);
+    Require(Pixels(filledAuction,{198,101,114,20},auctionText,&blankAuction)>8
+        && Pixels(filledAuction,{314,101,152,20},auctionText,&blankAuction)>8,
+        "native auction row did not paint the seller and prices");
+    Require(filledAuction.save(output+"/inventory-mutation-auction-list.native.png"),"native auction list save failed");
+    ++frames;
+
+    g_session.ClearInventoryItems();
+    ITEM_INFO auctionItem{};
+    auctionItem.m_itemIndex=42;
+    auctionItem.SetItemId(1201);
+    auctionItem.m_num=2;
+    auctionItem.m_isIdentified=1;
+    g_session.SetInventoryItem(auctionItem);
+    auction->OnLBtnDown(auction->m_x+260,auction->m_y+35);
+    auction->OnLBtnUp(auction->m_x+260,auction->m_y+35);
+    auto* startingPrice=focusAuctionEdit(72);
+    for (const char digit : std::string_view("15000000")) g_windowMgr.OnChar(digit);
+    auto* buyNow=focusAuctionEdit(248);
+    for (const char digit : std::string_view("26000000")) g_windowMgr.OnChar(digit);
+    Require(startingPrice!=queryEdit && startingPrice!=buyNow && std::string_view(queryEdit->GetText())=="K"
+        && std::string_view(startingPrice->GetText())=="15000000" && std::string_view(buyNow->GetText())=="26000000",
+        "auction registration edited the browse query or failed to keep separate prices");
+    const auto readyToStage=drawAuction();
+    mode.m_auctionStaging.pendingIndex=42;
+    mode.m_auctionStaging.pendingItemId=1201;
+    Dispatch(mode,{0x56,2,40,0,1});
+    const auto* refused=g_session.GetInventoryItemByIndex(42);
+    Require(!mode.m_auctionStaging.pendingIndex && refused && refused->m_num==2,
+        "auction stage refusal changed inventory or left the request active");
+    mode.m_auctionStaging.pendingIndex=42;
+    mode.m_auctionStaging.pendingItemId=1201;
+    Dispatch(mode,{0x56,2,42,0,0});
+    const auto* reserved=g_session.GetInventoryItemByIndex(42);
+    Require(reserved && reserved->m_num==1 && mode.m_auctionStaging.stagedIndex==42,
+        "auction stage success did not reserve exactly one unit");
+    const auto stagedAuction=drawAuction();
+    Require(Pixels(stagedAuction,{8,232,464,23},auctionText,&readyToStage)>8,
+        "native auction window did not paint the staged item status");
+    Require(Pixels(stagedAuction,{392,54,25,16},qRgb(0,0,0))>5,
+        "auction registration did not paint its default hours");
+    Require(stagedAuction.save(output+"/inventory-mutation-auction-staged.native.png"),"native auction stage save failed");
+    ++frames;
+    Require(std::string_view(focusAuctionEdit(396)->GetText())=="24","auction hours lost their default");
+    Dispatch(mode,{0x5f,2,1,0,0,0});
+    Dispatch(mode,auctionPage);
+    Require(!g_windowMgr.m_auctionWnd && !g_windowMgr.m_editWindow && !mode.m_auctionSearch.open
+        && mode.m_auctionSearch.rows.empty(),"auction close retained input focus or accepted a late page");
+    mode.m_auctionStaging={};
+    cases.push_back(QJsonObject{{"case","auction window paints received list and stage state and closes cleanly"},{"outcome","PASS"}});
 
     QFile result(output+"/inventory-mutation-render-results.json");Require(result.open(QIODevice::WriteOnly),"open inventory mutation render result failed");
     result.write(QJsonDocument(QJsonObject{{"cases",cases},{"generated_frames",frames},{"qml_checks","PASS"},{"errors",0},{"outcome","PASS"}}).toJson(QJsonDocument::Indented));

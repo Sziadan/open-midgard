@@ -1,6 +1,6 @@
 # Packet implementation status
 
-**Auction and cash-shop review**. PK40.05 verifies four selected receipts locally. Auction notices distinguish registration, an accepted bid and a win. The cash shop displays both balances and purchase results in Qt. Three auction window and staging receipts remain under local review. [Verification evidence](evidence/PK40.05-selected-verification.md#auction-and-cash-shop-transcript-presentation)
+**Auction and cash-shop review**. PK40.05 verifies all seven selected rows locally. Auction notices, cash-shop balances, the native auction list, staging and editable fields have rendered checks. Live acceptance remains open. Continue local review at PK41.04. [Verification evidence](evidence/PK40.05-selected-verification.md#native-auction-window-and-staging)
 
 **MVP, ranking, PvP and manner review**. PK39.04 verifies all 16 selected receives locally. Qt covers the chat notices, and replay covers the account-keyed MVP effect, PvP badge, actor honor and colored speech routing. Live checks and independent review remain open. Continue local review at PK40.05. [Verification evidence](evidence/PK39.04-selected-verification.md#pvp-and-manner-receipts)
 

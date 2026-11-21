@@ -487,11 +487,11 @@ AUDIT-0x024E,0x024E,map,C2S,PK40,PK01;PK02;PK47;PK48;PK46,Selected six-byte canc
 AUDIT-0x024F,0x024F,map,C2S,PK40,PK01;PK02;PK47;PK48;PK46,Selected ten-byte bid request captured against the current quote,C2S_ONLY,PK40.05-SELECTED-VERIFICATION
 AUDIT-0x0250,0x0250,map,S2C,PK40,PK01;PK02;PK47;PK48,Selected result uses transaction context for registration or bid and publishes the visible auction outcome,APPLICABLE_AND_FULLY_IMPLEMENTED_VERIFIED,PK40.05
 AUDIT-0x0251,0x0251,map,C2S,PK40,PK01;PK02;PK47;PK48;PK46,Selected 34-byte browse and price requests captured in production replay,C2S_ONLY,PK40.05-SELECTED-VERIFICATION
-AUDIT-0x0252,0x0252,map,S2C,PK40,PK01;PK02;PK47;PK48,"Explicit finding, ignored-registration or family seed owner; source verification still required",UNREVIEWED,
+AUDIT-0x0252,0x0252,map,S2C,PK40,PK01;PK02;PK47;PK48,Selected search snapshot validates row layout and renders seller and prices in the native window,APPLICABLE_AND_FULLY_IMPLEMENTED_VERIFIED,PK40.05
 AUDIT-0x0253,0x0253,map,S2C,PK26,PK01;PK02;PK47;PK48,"Explicit finding, ignored-registration or family seed owner; source verification still required",UNREVIEWED,
 AUDIT-0x0254,0x0254,map,C2S,PK47,PK01;PK02;PK48;PK46,Three-byte Star Place acceptance from the active offer verified on the production socket,C2S_ONLY,PK26.SPECIAL-SKILL-CHOICES
 AUDIT-0x0255,0x0255,map,S2C,PK32,PK01;PK02;PK47;PK48,Selected draft staging result replay checks slot ownership and late replies. Live verification remains open.,UNREVIEWED,PK32.04-LEGACY-MAIL-STAGING
-AUDIT-0x0256,0x0256,map,S2C,PK40,PK01;PK02;PK47;PK48,"Explicit finding, ignored-registration or family seed owner; source verification still required",UNREVIEWED,
+AUDIT-0x0256,0x0256,map,S2C,PK40,PK01;PK02;PK47;PK48,Selected staging settles the correct inventory index and reflects the reservation in the native window,APPLICABLE_AND_FULLY_IMPLEMENTED_VERIFIED,PK40.05
 AUDIT-0x0257,0x0257,map,S2C,PK32,PK01;PK02;PK47;PK48,Delete success and refusal replay correlate by operation and mail ID. Live verification remains open.,UNREVIEWED,PK32.04-LEGACY-MAIL-REMOVAL
 AUDIT-0x0258,0x0258,map,unresolved,PK47,PK01;PK02;PK48,Unresolved direction/version/family: authoritative source adjudication required,UNREVIEWED,
 AUDIT-0x0259,0x0259,map,unresolved,PK47,PK01;PK02;PK48,Unresolved direction/version/family: authoritative source adjudication required,UNREVIEWED,
@@ -500,7 +500,7 @@ AUDIT-0x025B,0x025B,map,C2S,PK35,PK01;PK02;PK47;PK48;PK46;PK38,Selected cooking 
 AUDIT-0x025C,0x025C,map,C2S,PK40,PK01;PK02;PK47;PK48;PK46,Selected own-list request captured through native auction input and refresh,C2S_ONLY,PK40.05-SELECTED-VERIFICATION
 AUDIT-0x025D,0x025D,map,both/reused,PK40,PK01;PK02;PK47;PK48;PK46,Selected six-byte stop request and four-byte reply verified with transaction ownership and visible stop feedback,APPLICABLE_AND_FULLY_IMPLEMENTED_VERIFIED,PK40.05-SELECTED-VERIFICATION
 AUDIT-0x025E,0x025E,map,S2C,PK40,PK01;PK02;PK47;PK48,Registered length key for the emitted 025D close result with no independent wire sender,INACTIVE_FOR_SELECTED_SOURCE_CONFIG,PK40.05-SELECTED-VERIFICATION
-AUDIT-0x025F,0x025F,map,S2C,PK40,PK01;PK02;PK47;PK48,"Explicit finding, ignored-registration or family seed owner; source verification still required",UNREVIEWED,
+AUDIT-0x025F,0x025F,map,S2C,PK40,PK01;PK02;PK47;PK48,Selected command opens the native window and starts a browse with compatibility close and late-page handling,APPLICABLE_AND_FULLY_IMPLEMENTED_VERIFIED,PK40.05
 AUDIT-0x0260,0x0260,map,S2C,PK32,PK01;PK02;PK47;PK48,Selected mailbox open and close replayed through the rendered inbox. Live verification remains open.,UNREVIEWED,PK32.02-LEGACY-MAIL-INBOX
 AUDIT-0x0261,0x0261,login,S2C,PK47,PK01;PK02;PK48,Historical login identity has no selected emitter,INACTIVE_FOR_SELECTED_SOURCE_CONFIG,PK47.04-PT-ACCOUNT-LOGIN
 AUDIT-0x0262,0x0262,login,S2C,PK47,PK01;PK02;PK48,Historical login identity has no selected emitter,INACTIVE_FOR_SELECTED_SOURCE_CONFIG,PK47.04-PT-ACCOUNT-LOGIN

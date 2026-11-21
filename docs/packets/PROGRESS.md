@@ -4491,3 +4491,7 @@ Verified the remaining six selected receive rows in production replay and Qt. Co
 ## 2026-11-21 — PK40.05 auction and cash-shop notices
 
 Verified four selected auction and cash-shop receipts. The auction transcript distinguishes registration from bid acceptance and reports a win separately. Qt verifies both cash-shop balances and the success and rejection notices. Six focused tests passed. Continue with the auction list, staging and window receipts. [Verification evidence](evidence/PK40.05-selected-verification.md#auction-and-cash-shop-transcript-presentation)
+
+## 2026-11-21 — PK40.05 native auction window
+
+Verified the three remaining auction receipts and made the native auction edit controls visible in the Qt client. The rendered test covers list rows, staged item status, independent query and price fields, and focus cleanup on close. All seven selected rows now have local verification. Continue at PK41.04 while live acceptance and independent review remain open. [Native auction evidence](evidence/PK40.05-selected-verification.md#native-auction-window-and-staging)

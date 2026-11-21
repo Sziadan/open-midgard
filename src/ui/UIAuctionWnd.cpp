@@ -67,9 +67,12 @@ UIAuctionWnd::UIAuctionWnd(int windowId)
     };
     m_query = addEdit(54, 52, 164, 23);
     m_price = addEdit(112, 205, 119, 10);
-    m_buyNow = addEdit(178, 52, 103, 10);
-    m_hours = addEdit(344, 52, 40, 2);
+    m_startPrice = addEdit(66, 52, 100, 10);
+    m_buyNow = addEdit(237, 52, 100, 10);
+    m_hours = addEdit(388, 52, 40, 2);
+    for (auto* edit : {m_price, m_startPrice, m_buyNow, m_hours}) edit->m_type = 1;
     m_hours->SetText("24");
+    m_startPrice->SetShow(0);
     m_buyNow->SetShow(0);
     m_hours->SetShow(0);
 }
@@ -144,9 +147,9 @@ void UIAuctionWnd::OnDraw()
     }
     const auto& search = mode->m_auctionSearch;
     if (m_sell) {
-        label({8,52,51,72}, "Start");
-        label({112,52,175,72}, "Buy now");
-        label({300,52,340,72}, "Hours");
+        label({8,52,64,72}, "Start");
+        label({176,52,235,72}, "Buy now");
+        label({346,52,386,72}, "Hours");
         label({8,80,472,100}, "Select an inventory item");
         const auto page = InventoryPage();
         for (std::size_t i = 0; i < page.size(); ++i) {
@@ -183,7 +186,10 @@ void UIAuctionWnd::OnDraw()
         status = "Page " + std::to_string(search.query.page) + " / " + std::to_string(search.pages);
     }
     label({8,232,472,255}, status);
-    DrawChildrenToHdc(dc);
+    // This window stays in the native overlay when the Qt runtime is active.
+    for (auto* edit : {m_query, m_price, m_startPrice, m_buyNow, m_hours}) {
+        edit->DrawNativeToHdc(dc);
+    }
     ReleaseDrawTarget(dc);
 }
 
@@ -339,7 +345,7 @@ void UIAuctionWnd::RunAction(Action action)
         break;
     case Action::Register: {
         const u32 hours = ReadNumber(*m_hours);
-        const u32 start = ReadNumber(*m_query);
+        const u32 start = ReadNumber(*m_startPrice);
         const u32 buyNow = ReadNumber(*m_buyNow);
         if (hours < 1 || hours > 48 || !start || start >= buyNow || buyNow > 0x7fffffffu
             || !mode->m_auctionStaging.stagedIndex) {
@@ -383,11 +389,16 @@ void UIAuctionWnd::RunAction(Action action)
         if (mode->RequestAuctionSearch(query)) m_quote = {};
         else m_status = "Could not send the search. Check the query and try again.";
     }
-    if (m_sell && g_windowMgr.m_editWindow == m_price) g_windowMgr.m_editWindow = nullptr;
-    if (!m_sell && (g_windowMgr.m_editWindow == m_buyNow || g_windowMgr.m_editWindow == m_hours)) {
+    if (m_sell && (g_windowMgr.m_editWindow == m_query || g_windowMgr.m_editWindow == m_price)) {
         g_windowMgr.m_editWindow = nullptr;
     }
+    if (!m_sell && (g_windowMgr.m_editWindow == m_startPrice
+        || g_windowMgr.m_editWindow == m_buyNow || g_windowMgr.m_editWindow == m_hours)) {
+        g_windowMgr.m_editWindow = nullptr;
+    }
+    m_query->SetShow(!m_sell);
     m_price->SetShow(!m_sell);
+    m_startPrice->SetShow(m_sell);
     m_buyNow->SetShow(m_sell);
     m_hours->SetShow(m_sell);
     Invalidate();

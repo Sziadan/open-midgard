@@ -1,6 +1,6 @@
 # Packet continuation handoff
 
-PK40.05 verifies `0250`, `025D`, `0287` and `0289` through selected source, replay and Qt. Continue with `0252`, `0256` and `025F`. Verify the rendered native auction list and stage transitions against the existing source-backed replay. The selected `0256` failure returns the internal index while success returns the wire index. The `025F` selected producer opens the window. Preserve close as a compatibility branch. Live tests need a server with auction enabled. [Verification evidence](evidence/PK40.05-selected-verification.md#auction-and-cash-shop-transcript-presentation)
+PK40.05 verifies all seven selected auction and cash-shop rows locally. Live auction acceptance needs a server with auction enabled. Continue at PK41.04 with the battleground replies. The reference sends the score update to normal chat. Check the visible transcript for that receipt along with the existing camp, minimap and HP coverage. [Auction verification](evidence/PK40.05-selected-verification.md#native-auction-window-and-staging) [Battleground evidence](evidence/PK41.04-selected-battleground-verification.md)
 
 PK39.04 verifies all 16 selected MVP, ranking, PvP and manner receipts locally. Live acceptance and independent review remain open. [PvP and manner evidence](evidence/PK39.04-selected-verification.md#pvp-and-manner-receipts)
 

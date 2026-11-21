@@ -847,6 +847,15 @@ void UIEditCtrl::OnDraw()
         return;
     }
 
+    DrawNativeToHdc(hdc);
+    ReleaseDrawTarget(hdc);
+}
+
+void UIEditCtrl::DrawNativeToHdc(HDC hdc)
+{
+    if (!hdc || m_show == 0) {
+        return;
+    }
     RECT rc = { m_x, m_y, m_x + m_w, m_y + m_h };
     const COLORREF bgCol = m_hasFocus ? RGB(255, 255, 200) : RGB(m_r, m_g, m_b);
     HBRUSH bg = CreateSolidBrush(bgCol);
@@ -870,7 +879,6 @@ void UIEditCtrl::OnDraw()
 #endif
 
     DrawChildrenToHdc(hdc);
-    ReleaseDrawTarget(hdc);
 }
 
 UICheckBox::UICheckBox()
