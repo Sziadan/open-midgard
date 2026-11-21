@@ -9601,8 +9601,52 @@ void VendingPurchaseProductionSendReplay()
         dispatch(listing);
         Require(!shop.shop.visible && shop.requestedSellerId==replacementSeller, "older listing displaced the latest board request");
         dispatch(replacement);
-        dispatch({0x35,1,101,0,2,0,4});
-        dispatch({0x35,1,101,0,2,0,0});
+        const auto savedChat = g_windowMgr.GetChatEvents();
+        g_windowMgr.ClearChatEvents();
+        std::optional<ITEM_INFO> previousInventoryRow;
+        if(const auto* existing = g_session.GetInventoryItemByIndex(101)) previousInventoryRow = *existing;
+        ITEM_INFO localRow{};
+        localRow.m_itemIndex=101;
+        localRow.SetItemId(502);
+        localRow.m_num=9;
+        g_session.SetInventoryItem(localRow);
+        const u32 quoteBeforeFailure = shop.shopQuoteId;
+        struct FailureResult {
+            u8 code;
+            u8 index;
+            u8 count;
+            const char* message;
+        };
+        const FailureResult selectedFailures[] = {
+            {1,101,2,"Purchase failed: not enough Zeny."},
+            {2,101,2,"Purchase failed: the items are too heavy."},
+            {4,101,1,"Purchase failed: the shop has insufficient stock."},
+            {6,2,0,"Purchase failed: the shop listing is no longer available."}
+        };
+        for(const auto& failure : selectedFailures){
+            const size_t before = g_windowMgr.GetChatEvents().size();
+            dispatch({0x35,1,failure.index,0,failure.count,0,failure.code});
+            const auto& notices = g_windowMgr.GetChatEvents();
+            Require(notices.size()==before+1 && notices.back().text==failure.message
+                && notices.back().channel==6 && notices.back().color==0x006464FFu,
+                "selected vending failure notice mismatch");
+            const auto* inventoryRow = g_session.GetInventoryItemByIndex(101);
+            Require(inventoryRow && inventoryRow->GetItemId()==502 && inventoryRow->m_num==9
+                && shop.shopQuoteId==quoteBeforeFailure && shop.sellerId==replacementSeller
+                && shop.shop.visible && shop.shopItems.size()==1 && shop.shopItems.front().amount==7,
+                "vending failure changed a replacement quote or an unrelated inventory row");
+        }
+        const auto noticeCount = g_windowMgr.GetChatEvents().size();
+        for(const u8 result : {u8{0},u8{3},u8{255}})
+            dispatch({0x35,1,101,0,2,0,result});
+        Require(g_windowMgr.GetChatEvents().size()==noticeCount,
+            "success or unknown vending result invented a failure notice");
+        if(previousInventoryRow) g_session.SetInventoryItem(*previousInventoryRow);
+        else if(const auto* row = g_session.GetInventoryItemByIndex(101))
+            g_session.RemoveInventoryItem(101,row->m_num);
+        g_windowMgr.ClearChatEvents();
+        for(const auto& event : savedChat)
+            g_windowMgr.PushChatEvent(event.text.c_str(),event.color,event.channel,event.tick);
         Require(ro::commerce::state.shop.visible && ro::commerce::state.sellerId==0x11223355
             && ro::commerce::state.shopItems.front().amount==7, "buyer result changed a replacement quote");
         Require(!ro::commerce::Action(buy), "old buyer action targeted a different seller at the same slot");

@@ -262,6 +262,9 @@ void CheckCommerceItemDetails(QGuiApplication& app,QQuickView& view,QtUiState* u
     sync();
     Require(item("commerceDetail_shop_91")->property("item").toMap().value("count").toUInt()==2,
         "board stock did not display the listed quantity");
+    Dispatch(mode,{0x35,1,2,0,0,0,6});sync();
+    Require(item("commerceDetail_shop_91")->property("item").toMap().value("count").toUInt()==2
+        && state.shop.visible,"failed purchase hid the rendered replacement quote");
     Require(view.grabWindow().save(output+"/vending-board-stock.png"),"save board stock frame failed");
     ++frames;
     Require(PlayerAction(8,boardSeller,"Board vendor"),"vending refresh request failed");

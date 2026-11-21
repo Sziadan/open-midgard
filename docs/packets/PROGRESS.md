@@ -4435,3 +4435,7 @@ Verified the selected server's trade cancellation order before a map change. The
 ## 2026-11-21 — PK37.04 selected cart receipt coverage
 
 Verified the selected cart counters, add and removal deltas, contents clear and transfer failure receipts against source, replay and the applicable rendered state. Five PK37 ledger rows now record selected client verification. Keep the remaining 19 receipt rows open and continue with selected vending failure replies. Commit subject `packet(PK37.04): verify selected cart receipt coverage`.
+
+## 2026-11-21 — PK37.04 vending purchase failure replies
+
+Verified the four emitted `0135` values in production replay and kept the newer quote visible and usable in the Qt case. The selected receipt row now records local verification. Eighteen receipt rows remain under review. Continue with the cart snapshot metadata in actual Qt rows. Commit subject `packet(PK37.04): verify selected vending failure replies`.
