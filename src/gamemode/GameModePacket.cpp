@@ -10499,8 +10499,25 @@ void HandleActorSetPosition(CGameMode& mode, const PacketView& packet)
         return;
     }
 
-    CGameActor* actor = FindRuntimeActorForVanish(mode, gid);
+    CPlayer* const player = mode.m_world ? mode.m_world->m_player : nullptr;
+    // The server sends a second copy with the negated account ID to a disguised player.
+    const bool disguisedSelf = player && g_session.m_aid != 0 && gid == (u32{0} - g_session.m_aid);
+    CGameActor* actor = disguisedSelf ? player : FindRuntimeActorForVanish(mode, gid);
     if (!actor) {
+        return;
+    }
+
+    if (packet.packetId == ro::net::GetActiveMapReceiveProfile().actorSetPositionHighJump) {
+        // A slide relocates the rendered actor while leaving its action and walk ownership intact.
+        if (mode.m_world) {
+            mode.m_world->m_rootNode.RemoveActor(actor);
+        }
+        actor->m_pos.x = TileToWorldCoordX(mode.m_world, x);
+        actor->m_pos.z = TileToWorldCoordZ(mode.m_world, y);
+        actor->m_pos.y = ResolveActorHeight(mode.m_world, actor->m_pos.x, actor->m_pos.z);
+        if (mode.m_world) {
+            mode.m_world->RegisterActor(actor);
+        }
         return;
     }
 
@@ -10510,18 +10527,16 @@ void HandleActorSetPosition(CGameMode& mode, const PacketView& packet)
     mode.m_lastPcGid = actorGid;
     mode.m_aidList[actorGid] = GetTickCount();
     mode.m_actorPosList[actorGid] = CellPos{x, y};
-    if (packet.packetId == ro::net::GetActiveMapReceiveProfile().actorSetPositionBasic) {
-        actor->m_isSitting = 0;
-    }
-    if (IsLocalPlayerActor(mode, gid)) {
+    actor->m_isSitting = 0;
+    if (disguisedSelf || IsLocalPlayerActor(mode, gid)) {
         g_session.SetPlayerPosDir(x, y, g_session.m_playerDir);
         mode.m_attackChaseSourceCellX = x;
         mode.m_attackChaseSourceCellY = y;
         mode.m_lastMoveRequestCellX = -1;
         mode.m_lastMoveRequestCellY = -1;
         mode.m_lastMoveRequestTick = 0;
-        if (mode.m_world && mode.m_world->m_player) {
-            mode.m_world->m_player->m_isWaitingMoveAck = 0;
+        if (player) {
+            player->m_isWaitingMoveAck = 0;
         }
     }
     ApplyRuntimeActorFixPosition(mode, actorGid, x, y);

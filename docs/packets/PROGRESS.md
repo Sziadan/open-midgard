@@ -4583,3 +4583,7 @@ Verified `0087` actor ownership and `0088` stop behavior on production loopback.
 ## 2026-11-22 — PK45.03 movement path rollover
 
 Packet paths retain tick zero and use modular ordering for cell arrival, catch-up, interpolation, retiming, and chase and effect sampling. Replay verifies a local path through rollover, a zero-tick correction, and expired remote movement recovery. [Path rollover evidence](evidence/PK45.03-actor-position-correction.md#path-rollover-verification)
+
+## 2026-11-22 — PK45.03 standalone slide
+
+`01FF` now relocates a displayed actor while preserving the current pose, path, and acknowledgement. Replay checks normal and disguised self, remote actors, a blocked tile, and the distinct `0088` correction. Continue with `009C` actor direction. [Slide verification](evidence/PK45.03-actor-position-correction.md#standalone-slide-verification)

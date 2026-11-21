@@ -10837,11 +10837,56 @@ void SelectedLocalMovementReplay()
     receive(stop);
     Require(!player.m_isMoving, "position correction did not cancel a path started at tick zero");
 
+    attr.m_cells[4 * attr.m_width + 7] = {8.0f, 8.0f, 8.0f, 8.0f, 1};
+    Require(!g_world.IsMapCellWalkable(7, 4), "slide fixture destination must block ordinary walking");
+    const auto slide = [](u32 gid) {
+        return std::vector<u8>{0xff, 1, static_cast<u8>(gid), static_cast<u8>(gid >> 8),
+            static_cast<u8>(gid >> 16), static_cast<u8>(gid >> 24), 7, 0, 4, 0};
+    };
+    receive(walk);
+    player.m_isWaitingMoveAck = 1;
+    const auto walkCells = player.m_path.m_cells.size();
+    const auto walkEnd = player.m_moveEndTime;
+    const auto expectedSlideHeight = attr.GetHeight(15.0f, -15.0f);
+    receive(slide(player.m_gid));
+    Require(player.m_pos.x == 15.0f && player.m_pos.z == -15.0f && player.m_pos.y == expectedSlideHeight
+            && player.m_isWaitingMoveAck && player.m_isMoving && player.m_moveEndTime == walkEnd
+            && player.m_path.m_cells.size() == walkCells && g_session.m_playerPosX == 5,
+        "standalone local slide did not preserve the current path and acknowledgement");
+    player.m_pos.x = 0.0f;
+    receive(slide(u32{0} - player.m_gid));
+    Require(player.m_pos.x == 15.0f && player.m_isWaitingMoveAck && mode.m_runtimeActors.empty(),
+        "disguised self slide did not resolve to the local actor");
+
+    CPc nearby;
+    nearby.m_gid = 0x100010u;
+    nearby.m_isSitting = 1;
+    nearby.m_baseAction = 16;
+    mode.m_runtimeActors.emplace(nearby.m_gid, &nearby);
+    g_world.RegisterActor(&nearby);
+    receive(slide(nearby.m_gid));
+    Require(nearby.m_pos.x == 15.0f && nearby.m_pos.z == -15.0f && nearby.m_pos.y == expectedSlideHeight
+            && nearby.m_isSitting && nearby.m_baseAction == 16 && player.m_isWaitingMoveAck,
+        "standalone remote slide did not preserve the sitting pose or affected the player");
+    receive(slide(0x100020u));
+    Require(mode.m_runtimeActors.size() == 1, "slide for a missing actor created a placeholder");
+    g_world.UnregisterActor(&nearby);
+    mode.m_runtimeActors.erase(nearby.m_gid);
+
     receive({0xff, 1, 1, 0, 0x10, 0, 7, 0, 4, 0,
         0x88, 0, 1, 0, 0x10, 0, 8, 0, 4, 0});
     Require(g_session.m_playerPosX == 8 && g_session.m_playerPosY == 4
-            && player.m_moveDestX == 8 && player.m_moveDestY == 4 && player.m_path.m_cells.empty(),
+            && player.m_moveDestX == 8 && player.m_moveDestY == 4 && player.m_path.m_cells.empty()
+            && !player.m_isWaitingMoveAck,
         "slide followed by position correction did not end at the authoritative cell");
+    auto disguisedStop = slide(u32{0} - player.m_gid);
+    disguisedStop[0] = 0x88;
+    disguisedStop[1] = 0;
+    disguisedStop[6] = 3;
+    player.m_isWaitingMoveAck = 1;
+    receive(disguisedStop);
+    Require(g_session.m_playerPosX == 3 && player.m_moveDestX == 3 && !player.m_isWaitingMoveAck
+            && mode.m_runtimeActors.empty(), "disguised stop did not reconcile the local actor");
 
     connection.Disconnect();
     g_pathFinder.SetMap(nullptr);

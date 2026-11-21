@@ -1,6 +1,6 @@
 # Packet implementation status
 
-**Self movement and correction**. `0087` uses the current world actor's ID, and `0088` stops a path even at its source cell. Replay covers pending moves, path rollover, and `01FF` followed by correction. Standalone slide presentation remains open. [Movement replay](evidence/PK45.03-actor-position-correction.md#production-movement-replay)
+**Self movement and correction**. `0087` uses the current world actor's ID, and `0088` stops a path even at its source cell. `01FF` relocates the actor while preserving the path, pose, and pending acknowledgement. Replay covers tick rollover, standalone slide, disguised self copies, and slide followed by correction. [Movement replay](evidence/PK45.03-actor-position-correction.md#production-movement-replay)
 
 **Actor look updates**. `01D7` keeps the two weapon and shield words independent and preserves shoe state for the current character. Unsupported look types leave actor presence unchanged. Shoe rendering and scripted reset remain open. [Look update evidence](evidence/PK45.03-actor-appearance-font.md#selected-01d7-look-update)
 
