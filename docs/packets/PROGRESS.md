@@ -4215,3 +4215,7 @@ From clean `main` at `22611e01`, verified each selected `018F` result and restor
 ## 2026-11-21 — PK35.02
 
 From clean `main` at `faff06f3`, added refine and card checks to the weapon-refine chooser's slot revalidation. Replay verifies that changed metadata blocks submission and the matching offer still sends `0222`. The deployment-disabled MinGW build, three CTest checks and plan validator passed. Live weapon refinement remains open. Commit subject `packet(PK35.02): reject stale weapon-refine offers`. [Commands and replay evidence](evidence/PK35.01-crafting-wire.md#pk3502-weapon-refine)
+
+## 2026-11-21 — PK35.03
+
+From clean `main` at `f78b4936`, restored the reference empty repair notice and replayed split replacement delivery, selection reset and the selected `01FD` row echo. The deployment-disabled MinGW build, three CTest checks and plan validator passed. Live repair of another character's equipment remains open. Commit subject `packet(PK35.03): preserve repair chooser across empty replies`. [Commands and replay evidence](evidence/PK35.01-crafting-wire.md#pk3503-item-repair)

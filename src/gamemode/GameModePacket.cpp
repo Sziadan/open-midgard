@@ -5820,11 +5820,11 @@ void HandleItemRepairList(CGameMode& mode, const PacketView& packet)
         auto& row = choices.emplace_back();
         std::copy_n(packet.data + at, stride, row.begin());
     }
-    mode.ClearCraftingSelection();
     if (choices.empty()) {
         ShowEmptyCraftingList();
         return;
     }
+    mode.ClearCraftingSelection();
     mode.m_warpSkillId = 0;
     mode.m_warpMapDestinations.clear();
     ro::UiMessageStrings strings;

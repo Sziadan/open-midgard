@@ -1,5 +1,7 @@
 # Packet continuation handoff
 
+PK35.03 verifies repair-list replacement, selection reset, and the full `01FD` row echo. The original client's empty-list notice preserves the prior chooser. On the selected server, verify a live repair on another character and check the owner's equipment refresh, the caster's material use, and the results on both clients. [Item-repair evidence](evidence/PK35.01-crafting-wire.md#pk3503-item-repair)
+
 PK35.02 now revalidates the weapon-refine offer against the current slot, item ID, refine level and card fields before submission. Live verification still needs an ordinary refine attempt, cancellation and the result notice with authoritative inventory updates. [Weapon-refine evidence](evidence/PK35.01-crafting-wire.md#pk3502-weapon-refine)
 
 PK35.02 verifies production result effects with the effects option both ways. In a live session, check ordinary success and failure with `/effect` off, then check potion result replacement and its removal on a new result while effects are off. [Production result evidence](evidence/PK35.01-crafting-wire.md#pk3502-production-results)

@@ -571,6 +571,35 @@ void ItemRepairSelectionReplay()
         0xfd, 1, 0xff, 0xff, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0},
         "repair cancel did not send the selected sentinel");
 
+    receive(list);
+    menu = g_windowMgr.m_skillSelectWnd;
+    menu->HandleKeyDown(VK_DOWN);
+    // The selected server sends a skill failure for an empty target inventory.
+    // The original client's header-only branch presents a notice over the current chooser.
+    receive({0xfc, 1, 4, 0});
+    Require(g_windowMgr.m_skillSelectWnd == menu && g_windowMgr.m_roomMessageBox
+        && g_windowMgr.m_roomMessageBox->GetMessageId() == 424,
+        "header-only repair list replaced the chooser or lost the reference notice");
+    g_windowMgr.DeleteWindow(g_windowMgr.m_roomMessageBox);
+    const std::vector<u8> replacement{0xfc, 1, 30, 0,
+        0, 0, 0xb2, 4, 2, 0, 0, 0, 0, 0, 0, 0, 0,
+        99, 0, 0xb3, 4, 7, 0x12, 0x34, 0x56, 0x78, 0, 0, 0xab, 0xcd};
+    const std::vector<u8> prefix(replacement.begin(), replacement.end() - 1);
+    Require(input.QueueBytes(prefix) && ProcessGameModePacketLoop(mode, input, router, 1).packetsDispatched == 0
+        && g_windowMgr.m_skillSelectWnd == menu, "fragmented repair list changed the active offer");
+    receive({replacement.back()});
+    menu = g_windowMgr.m_skillSelectWnd;
+    Require(menu && menu->IsCraftingSelection(), "complete repair list did not replace the offer");
+    menu->HandleKeyDown(VK_RETURN);
+    Require(SelectSocket(peer.peer.value, true, false, std::chrono::milliseconds(30)) == 0,
+        "the replacement repair list preserved the old selection");
+    menu->HandleKeyDown(VK_DOWN);
+    menu->HandleKeyDown(VK_DOWN);
+    menu->HandleKeyDown(VK_RETURN);
+    Require(!g_windowMgr.m_skillSelectWnd && peer.ReceiveExact(15) == std::vector<u8>{
+        0xfd, 1, 99, 0, 0xb3, 4, 7, 0x12, 0x34, 0x56, 0x78, 0, 0, 0xab, 0xcd},
+        "repair slot 99 did not echo the latest offer");
+
     g_session.ClearInventoryItems();
     const std::vector<u8> equipment{0xd0, 2, 30, 0, 2, 0, 0xb1, 4, 5, 1, 2, 0, 0, 0,
         1, 4, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0};
