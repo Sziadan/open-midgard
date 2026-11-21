@@ -1,5 +1,7 @@
 # Packet continuation handoff
 
+PK25 now handles `08D6` for the selected script `clear` command. Verify text replacement within a live dialog and check that the next message arrives without user input. PK47 traced five later-only RODEX notices to their guarded send branches. [Dialog clear evidence](evidence/PK25-clear-dialog.md) · [RODEX evidence](evidence/PK47.04-later-rodex.md)
+
 PK25 now routes selected `08B3` script text to the addressed actor's overhead text. Verify a live script for a player and NPC, including actor visibility and the absence of chat output. PK47 also traced later-only actor and charm notices `0856`–`0858` and `08CF`. [Script text](evidence/PK25-showscript-overhead.md) · [Later notices](evidence/PK47.04-later-08xx.md)
 
 PK47 reconciled the active `0803` booking reply and `081D` elemental snapshot with their source and replay evidence. The later wide party HP packet `080E` is inactive for the selected profile, which sends `0106`. [Packet evidence](evidence/PK47.04-early-08xx.md)

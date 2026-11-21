@@ -3780,6 +3780,17 @@ void HandleNpcDialogText(CGameMode& mode, const PacketView& packet)
     sayWnd->AppendText(npcId, ExtractPacketString(packet, 8));
 }
 
+void HandleNpcDialogClear(CGameMode& mode, const PacketView& packet)
+{
+    if (!packet.data || packet.packetLength != 6) return;
+
+    const u32 npcId = ReadLE32(packet.data + 2);
+    auto* dialog = g_windowMgr.m_sayDialogWnd;
+    if (npcId && mode.m_lastNaid == npcId && dialog && dialog->m_show && dialog->GetNpcId() == npcId) {
+        dialog->ClearText();
+    }
+}
+
 void HandleNpcDialogNext(CGameMode& mode, const PacketView& packet)
 {
     if (!packet.data || packet.packetLength < 6) {
@@ -10910,6 +10921,7 @@ void RegisterDefaultGameModePacketHandlers(CGameModePacketRouter& router)
     RegisterHandlerIfValid(router, receiveProfile.broadcastBasic, HandleBroadcast);
     router.Register(0x07FD, HandleSpecialItemObtain);
     router.Register(0x00B4, HandleNpcDialogText);
+    router.Register(0x08D6, HandleNpcDialogClear);
     router.Register(0x00B5, HandleNpcDialogNext);
     router.Register(0x00B6, HandleNpcDialogClose);
     router.Register(0x00B7, HandleNpcDialogMenu);

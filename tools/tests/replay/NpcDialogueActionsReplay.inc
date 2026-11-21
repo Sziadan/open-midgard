@@ -237,6 +237,19 @@ void NpcDialogueActionsReplay()
         Require(say && say->m_show && say->GetDisplayText().find("Keep this") != std::string::npos,
             "NPC say text fixture did not reach the real say window");
 
+        FeedNpcDialoguePacket(mode, peer, NpcIdFrame(0x00b5, 2, kDialogueNpcId, 6));
+        FeedNpcDialoguePacket(mode, peer, NpcIdFrame(0x08d6, 2, kDialogueNpcId + 1, 6));
+        Require(say->GetDisplayText() == "Keep this" && say->IsNextAction(),
+            "clear for a different NPC changed the active dialog");
+        FeedNpcDialoguePacket(mode, peer, NpcIdFrame(0x08d6, 2, kDialogueNpcId, 6));
+        Require(g_windowMgr.m_sayDialogWnd == say && say->m_show && say->GetDisplayText().empty()
+            && !say->HasActionButton() && mode.m_isOnQuest && mode.m_lastNaid == kDialogueNpcId,
+            "script clear changed dialog ownership or left text or an action visible");
+        Require(SelectSocket(peer.peer.value, true, false, std::chrono::milliseconds(20)) == 0,
+            "script clear emitted a dialogue action reply");
+        FeedNpcDialoguePacket(mode, peer, textFrame);
+        Require(say->GetDisplayText() == "Keep this", "following script text appended to the cleared page");
+
         auto* oldShop = static_cast<UIItemShopWnd*>(g_windowMgr.MakeWindow(UIWindowMgr::WID_ITEMSHOPWND));
         Require(oldShop && oldShop->m_show, "could not stage the prior NPC shop control");
         FeedNpcDialoguePacket(mode, peer, NpcIdFrame(0x00c4, 2, kDialogueNpcId, 6));

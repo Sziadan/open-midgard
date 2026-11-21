@@ -362,6 +362,14 @@ void UISayDialogWnd::ClearAction()
     Invalidate();
 }
 
+void UISayDialogWnd::ClearText()
+{
+    m_textLines.clear();
+    m_clearOnNextText = false;
+    ClearAction();
+    Invalidate();
+}
+
 void UISayDialogWnd::HideConversation()
 {
     m_npcId = 0;

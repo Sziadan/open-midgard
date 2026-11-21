@@ -479,6 +479,7 @@ void FillPacketSizeTable(PacketSizeTable& packetSizeTable)
     SetPacketSize(0x07FA, 8);
     SetPacketSize(0x07FD, kVariablePacketSize); // Special item obtain announcement
     SetPacketSize(0x08B3, kVariablePacketSize); // ZC_SHOWSCRIPT
+    SetPacketSize(0x08D6, 6); // ZC_CLEAR_DIALOG
     SetPacketSize(0x02DC, kVariablePacketSize);
 
     g_buildPacketSizeTable = nullptr;

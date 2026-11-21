@@ -22,6 +22,7 @@ public:
     void ShowNext(u32 npcId);
     void ShowClose(u32 npcId);
     void ClearAction();
+    void ClearText();
     void HideConversation();
     bool HandleKeyDown(int virtualKey);
     u32 GetNpcId() const;
