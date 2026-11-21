@@ -1,5 +1,7 @@
 # Packet continuation handoff
 
+PK47 resolves the historical `02E6` bot-check report as inactive for the selected server and links active `02F0` and `02F2` to the passing NPC progress replay and render checks. Keep `02E2`–`02E5` and `02F3`–`02F8` open. Continue with `02F9` onward. [Late 02xx evidence](evidence/PK47.04-legacy-02e2-02f8.md) · [NPC progress evidence](evidence/PK21.04-npc-progress-verification.md)
+
 PK47 records the historical PC café timer, regional packet handshake, formatted-string notice, and character-selection refusal. Their selected registrations have no active counterpart. Continue through `02E2` onward and keep the six unnamed `02A*` rows open unless stronger evidence appears. [Registration evidence](evidence/PK47.04-legacy-regional-02bc.md)
 
 PK47 identifies the unused mercenary skill commands, the KSY event request, the cash password exchange and the login second-password prompt. The selected server has no active path for these historical registrations. Continue tracing the adjacent unidentified `02A3`, `02A4`, and `02A6`–`02A9` entries. [Registration evidence](evidence/PK47.04-legacy-mercenary-and-password.md)

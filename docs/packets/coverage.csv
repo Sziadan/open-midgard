@@ -624,7 +624,7 @@ AUDIT-0x02E2,0x02E2,map,unresolved,PK47,PK01;PK02;PK48,Unresolved direction/vers
 AUDIT-0x02E3,0x02E3,map,unresolved,PK47,PK01;PK02;PK48,Unresolved direction/version/family: authoritative source adjudication required,UNREVIEWED,
 AUDIT-0x02E4,0x02E4,map,unresolved,PK47,PK01;PK02;PK48,Unresolved direction/version/family: authoritative source adjudication required,UNREVIEWED,
 AUDIT-0x02E5,0x02E5,map,unresolved,PK47,PK01;PK02;PK48,Unresolved direction/version/family: authoritative source adjudication required,UNREVIEWED,
-AUDIT-0x02E6,0x02E6,map,unresolved,PK47,PK01;PK02;PK48,Unresolved direction/version/family: authoritative source adjudication required,UNREVIEWED,
+AUDIT-0x02E6,0x02E6,map,C2S,PK47,PK01;PK02;PK48,Historical client bot-check report has no selected parser,INACTIVE_FOR_SELECTED_SOURCE_CONFIG,PK47.04-LEGACY-BOT-CHECK
 AUDIT-0x02E7,0x02E7,map,S2C,PK19,PK01;PK02;PK47;PK48;PK45,"Selected source has a variable registry placeholder and no emitter; selected client compatibility receiver has synthetic replay",INACTIVE_FOR_SELECTED_SOURCE_CONFIG,PK19.MAP-PROPERTIES
 AUDIT-0x02E8,0x02E8,map,S2C,PK34,PK01;PK02;PK47;PK48;PK45,"Explicit finding, ignored-registration or family seed owner; source verification still required",UNREVIEWED,
 AUDIT-0x02E9,0x02E9,map,S2C,PK37,PK01;PK02;PK47;PK48;PK45,Provisional source-symbol family routing; manually confirm canonical identity,UNREVIEWED,
@@ -634,9 +634,9 @@ AUDIT-0x02EC,0x02EC,map,S2C,PK45,PK01;PK02;PK47;PK48,PK45.02-server-walking-2008
 AUDIT-0x02ED,0x02ED,map,S2C,PK24,PK01;PK02;PK47;PK48;PK45,Provisional source-symbol family routing; manually confirm canonical identity,UNREVIEWED,
 AUDIT-0x02EE,0x02EE,map,S2C,PK24,PK01;PK02;PK47;PK48;PK45,Provisional source-symbol family routing; manually confirm canonical identity,UNREVIEWED,
 AUDIT-0x02EF,0x02EF,map,S2C,PK45,PK01;PK02;PK47;PK48,PK45.03-actor-appearance-font.md: selected 8-byte clif_font emitter sends account ID and font ID to AREA; client stores font state for the actor. Resource lookup and visible refresh parity remain open.,UNREVIEWED,
-AUDIT-0x02F0,0x02F0,map,S2C,PK21,PK01;PK02;PK47;PK48,"Explicit finding, ignored-registration or family seed owner; source verification still required",UNREVIEWED,
+AUDIT-0x02F0,0x02F0,map,S2C,PK21,PK01;PK02;PK47;PK48,Selected NPC progress start verified through production replay and native and Qt rendering; live validation and independent PK48 remain open,APPLICABLE_AND_FULLY_IMPLEMENTED_VERIFIED,PK21.04
 AUDIT-0x02F1,0x02F1,map,C2S,PK21,PK01;PK02;PK47;PK48;PK46,Completion and abort capture the two-byte NPC progress acknowledgement,C2S_ONLY,PK21.04
-AUDIT-0x02F2,0x02F2,map,S2C,PK21,PK01;PK02;PK47;PK48,"Explicit finding, ignored-registration or family seed owner; source verification still required",UNREVIEWED,
+AUDIT-0x02F2,0x02F2,map,S2C,PK21,PK01;PK02;PK47;PK48,Selected NPC progress abort verified through one-shot reply replay and native and Qt gauge removal; live validation and independent PK48 remain open,APPLICABLE_AND_FULLY_IMPLEMENTED_VERIFIED,PK21.04
 AUDIT-0x02F3,0x02F3,map,unresolved,PK47,PK01;PK02;PK48,Unresolved direction/version/family: authoritative source adjudication required,UNREVIEWED,
 AUDIT-0x02F4,0x02F4,map,unresolved,PK47,PK01;PK02;PK48,Unresolved direction/version/family: authoritative source adjudication required,UNREVIEWED,
 AUDIT-0x02F5,0x02F5,map,unresolved,PK47,PK01;PK02;PK48,Unresolved direction/version/family: authoritative source adjudication required,UNREVIEWED,
