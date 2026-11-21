@@ -836,7 +836,7 @@ AUDIT-0x07FC,0x07FC,map,S2C,PK15,PK01;PK02;PK47;PK48,Party leadership sender use
 AUDIT-0x07FD,0x07FD,map,S2C,PK38,PK01;PK02;PK47;PK48,Selected monster and NPC special item announcements use explicit lengths and are replayed; live verification remains open,UNREVIEWED,PK38.01-ITEM-ACTION-INVENTORY
 AUDIT-0x0801,0x0801,map,C2S,PK38,PK01;PK02;PK47;PK48;PK46,Later vending purchase registration starts at 20100105,INACTIVE_FOR_SELECTED_SOURCE_CONFIG,PK38.01-ITEM-ACTION-INVENTORY
 AUDIT-0x0802,0x0802,map,C2S,PK43,PK01;PK02;PK47;PK48;PK46,Selected 18-byte registration request captured through chat command,C2S_ONLY,PK43.03-SELECTED-PARTY-BOOKING
-AUDIT-0x0803,0x0803,map,S2C,PK43,PK01;PK02;PK47;PK48,Provisional source-symbol family routing; manually confirm canonical identity,UNREVIEWED,
+AUDIT-0x0803,0x0803,map,S2C,PK43,PK01;PK02;PK47;PK48,Selected four-byte booking result is registered and replayed; live acceptance remains open,UNREVIEWED,PK43.04
 AUDIT-0x0804,0x0804,map,C2S,PK43,PK01;PK02;PK47;PK48;PK46,Eight-byte entry has no selected search parser,INACTIVE_FOR_SELECTED_SOURCE_CONFIG,PK43.03-SELECTED-PARTY-BOOKING
 AUDIT-0x0805,0x0805,map,S2C,PK43,PK01;PK02;PK47;PK48,Selected length entry has no reachable search caller,INACTIVE_FOR_SELECTED_SOURCE_CONFIG,PK43.03-SELECTED-PARTY-BOOKING
 AUDIT-0x0806,0x0806,map,C2S,PK43,PK01;PK02;PK47;PK48;PK46,Selected four-byte deletion request captured through chat command,C2S_ONLY,PK43.03-SELECTED-PARTY-BOOKING
@@ -845,7 +845,7 @@ AUDIT-0x0808,0x0808,map,C2S,PK43,PK01;PK02;PK47;PK48;PK46,Four-byte entry has no
 AUDIT-0x0809,0x0809,map,S2C,PK43,PK01;PK02;PK47;PK48,Insert notification has zero selected packet length,INACTIVE_FOR_SELECTED_SOURCE_CONFIG,PK43.03-SELECTED-PARTY-BOOKING
 AUDIT-0x080A,0x080A,map,S2C,PK43,PK01;PK02;PK47;PK48,Update parser and broadcast are absent in the selected registry,INACTIVE_FOR_SELECTED_SOURCE_CONFIG,PK43.03-SELECTED-PARTY-BOOKING
 AUDIT-0x080B,0x080B,map,S2C,PK43,PK01;PK02;PK47;PK48,Delete notification has zero selected packet length,INACTIVE_FOR_SELECTED_SOURCE_CONFIG,PK43.03-SELECTED-PARTY-BOOKING
-AUDIT-0x080E,0x080E,map,unresolved,PK15,PK01;PK02;PK47;PK48;PK45,Provisional source-symbol family routing; manually confirm canonical identity,UNREVIEWED,
+AUDIT-0x080E,0x080E,map,S2C,PK15,PK01;PK02;PK47;PK48;PK45,Party HP wide-field layout begins at PACKETVER 20100119; selected emitter uses 0106,INACTIVE_FOR_SELECTED_SOURCE_CONFIG,PK47.04-PARTY-HP-VARIANTS
 AUDIT-0x0810,0x0810,map,S2C,PK43,PK01;PK02;PK47;PK48,Buying-store notification unavailable under selected registry and feature gates,INACTIVE_FOR_SELECTED_SOURCE_CONFIG,PK43.01-SELECTED-STORE-BOOKING-INVENTORY
 AUDIT-0x0812,0x0812,map,S2C,PK43,PK01;PK02;PK47;PK48,Buying-store notification unavailable under selected registry and feature gates,INACTIVE_FOR_SELECTED_SOURCE_CONFIG,PK43.01-SELECTED-STORE-BOOKING-INVENTORY
 AUDIT-0x0813,0x0813,map,S2C,PK43,PK01;PK02;PK47;PK48,Buying-store notification unavailable under selected registry and feature gates,INACTIVE_FOR_SELECTED_SOURCE_CONFIG,PK43.01-SELECTED-STORE-BOOKING-INVENTORY
@@ -855,7 +855,7 @@ AUDIT-0x0818,0x0818,map,S2C,PK43,PK01;PK02;PK47;PK48,Buying-store notification u
 AUDIT-0x081A,0x081A,map,S2C,PK43,PK01;PK02;PK47;PK48,Buying-store notification unavailable under selected registry and feature gates,INACTIVE_FOR_SELECTED_SOURCE_CONFIG,PK43.01-SELECTED-STORE-BOOKING-INVENTORY
 AUDIT-0x081B,0x081B,map,S2C,PK43,PK01;PK02;PK47;PK48,Buying-store notification unavailable under selected registry and feature gates,INACTIVE_FOR_SELECTED_SOURCE_CONFIG,PK43.01-SELECTED-STORE-BOOKING-INVENTORY
 AUDIT-0x081C,0x081C,map,S2C,PK43,PK01;PK02;PK47;PK48,Buying-store notification unavailable under selected registry and feature gates,INACTIVE_FOR_SELECTED_SOURCE_CONFIG,PK43.01-SELECTED-STORE-BOOKING-INVENTORY
-AUDIT-0x081D,0x081D,map,S2C,PK29,PK01;PK02;PK47;PK48,Provisional source-symbol family routing; manually confirm canonical identity,UNREVIEWED,
+AUDIT-0x081D,0x081D,map,S2C,PK29,PK01;PK02;PK47;PK48,Selected elemental info can send a direct 22-byte frame despite later registry guard; production replay covers the snapshot,UNREVIEWED,PK29.03
 AUDIT-0x081E,0x081E,map,S2C,PK29,PK01;PK02;PK47;PK48,Elemental status delta sender requires PACKETVER 20100309,INACTIVE_FOR_SELECTED_SOURCE_CONFIG,PK29.03-ELEMENTAL-SNAPSHOT
 AUDIT-0x0824,0x0824,map,S2C,PK43,PK01;PK02;PK47;PK48,Buying-store notification unavailable under selected registry and feature gates,INACTIVE_FOR_SELECTED_SOURCE_CONFIG,PK43.01-SELECTED-STORE-BOOKING-INVENTORY
 AUDIT-0x0825,0x0825,login/char,C2S,PK44,PK01;PK02;PK47;PK48;PK46,LoginPacketDatabase source-confirmed C2S schema/parser is registered without PACKETVER guard; client send/negotiation evidence is partial and recorded in PK44.LOGIN-REQUESTS.md,UNREVIEWED,PK44.LOGIN.0825-C2S-SSO-VARIABLE
