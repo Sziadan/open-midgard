@@ -1399,7 +1399,7 @@
     "PK40.05": {
       "status": "IN_PROGRESS",
       "evidence": ["docs/packets/evidence/PK40.05-selected-verification.md"],
-      "commit_subject": "packet(PK40.05): correlate auction stop and cancel replies"
+      "commit_subject": "packet(PK40.05): verify auction and cash-shop presentation"
     },
     "PK41.01": {
       "status": "COMPLETED",

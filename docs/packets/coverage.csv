@@ -485,7 +485,7 @@ AUDIT-0x024C,0x024C,map,C2S,PK40,PK01;PK02;PK47;PK48;PK46,Selected eight-byte si
 AUDIT-0x024D,0x024D,map,C2S,PK40,PK01;PK02;PK47;PK48;PK46,Selected twelve-byte registration request captured after staging,C2S_ONLY,PK40.05-SELECTED-VERIFICATION
 AUDIT-0x024E,0x024E,map,C2S,PK40,PK01;PK02;PK47;PK48;PK46,Selected six-byte cancel request captured against the current own listing,C2S_ONLY,PK40.05-SELECTED-VERIFICATION
 AUDIT-0x024F,0x024F,map,C2S,PK40,PK01;PK02;PK47;PK48;PK46,Selected ten-byte bid request captured against the current quote,C2S_ONLY,PK40.05-SELECTED-VERIFICATION
-AUDIT-0x0250,0x0250,map,S2C,PK40,PK01;PK02;PK47;PK48,"Explicit finding, ignored-registration or family seed owner; source verification still required",UNREVIEWED,
+AUDIT-0x0250,0x0250,map,S2C,PK40,PK01;PK02;PK47;PK48,Selected result uses transaction context for registration or bid and publishes the visible auction outcome,APPLICABLE_AND_FULLY_IMPLEMENTED_VERIFIED,PK40.05
 AUDIT-0x0251,0x0251,map,C2S,PK40,PK01;PK02;PK47;PK48;PK46,Selected 34-byte browse and price requests captured in production replay,C2S_ONLY,PK40.05-SELECTED-VERIFICATION
 AUDIT-0x0252,0x0252,map,S2C,PK40,PK01;PK02;PK47;PK48,"Explicit finding, ignored-registration or family seed owner; source verification still required",UNREVIEWED,
 AUDIT-0x0253,0x0253,map,S2C,PK26,PK01;PK02;PK47;PK48,"Explicit finding, ignored-registration or family seed owner; source verification still required",UNREVIEWED,
@@ -498,7 +498,7 @@ AUDIT-0x0259,0x0259,map,unresolved,PK47,PK01;PK02;PK48,Unresolved direction/vers
 AUDIT-0x025A,0x025A,map,S2C,PK35,PK01;PK02;PK47;PK48,Selected cooking list and server-bound replay linked. Live acceptance remains open.,UNREVIEWED,PK35.04-COOKING
 AUDIT-0x025B,0x025B,map,C2S,PK35,PK01;PK02;PK47;PK48;PK46;PK38,Selected cooking type and product captured,C2S_ONLY,PK46.02-CRAFTING-REQUESTS;PK38.04-ITEM-ACTION-VERIFICATION
 AUDIT-0x025C,0x025C,map,C2S,PK40,PK01;PK02;PK47;PK48;PK46,Selected own-list request captured through native auction input and refresh,C2S_ONLY,PK40.05-SELECTED-VERIFICATION
-AUDIT-0x025D,0x025D,map,both/reused,PK40,PK01;PK02;PK47;PK48;PK46,Six-byte stop request and four-byte result captured with transaction ownership checks. Live acceptance remains open.,UNREVIEWED,PK40.05-SELECTED-VERIFICATION
+AUDIT-0x025D,0x025D,map,both/reused,PK40,PK01;PK02;PK47;PK48;PK46,Selected six-byte stop request and four-byte reply verified with transaction ownership and visible stop feedback,APPLICABLE_AND_FULLY_IMPLEMENTED_VERIFIED,PK40.05-SELECTED-VERIFICATION
 AUDIT-0x025E,0x025E,map,S2C,PK40,PK01;PK02;PK47;PK48,Registered length key for the emitted 025D close result with no independent wire sender,INACTIVE_FOR_SELECTED_SOURCE_CONFIG,PK40.05-SELECTED-VERIFICATION
 AUDIT-0x025F,0x025F,map,S2C,PK40,PK01;PK02;PK47;PK48,"Explicit finding, ignored-registration or family seed owner; source verification still required",UNREVIEWED,
 AUDIT-0x0260,0x0260,map,S2C,PK32,PK01;PK02;PK47;PK48,Selected mailbox open and close replayed through the rendered inbox. Live verification remains open.,UNREVIEWED,PK32.02-LEGACY-MAIL-INBOX
@@ -537,9 +537,9 @@ AUDIT-0x0283,0x0283,map,S2C,PK10,PK01;PK02;PK47;PK48;PK45,Preliminary echo valid
 AUDIT-0x0284,0x0284,map,S2C,PK24,PK01;PK02;PK47;PK48;PK45,Provisional source-symbol family routing; manually confirm canonical identity,UNREVIEWED,
 AUDIT-0x0285,0x0285,map,S2C,PK47,PK01;PK02;PK48,Historical death question has no selected sender,INACTIVE_FOR_SELECTED_SOURCE_CONFIG,PK47.04-LEGACY-RANK-AND-DEATH
 AUDIT-0x0286,0x0286,map,C2S,PK47,PK01;PK02;PK48,Historical death answer has no selected parser,INACTIVE_FOR_SELECTED_SOURCE_CONFIG,PK47.04-LEGACY-RANK-AND-DEATH
-AUDIT-0x0287,0x0287,map,S2C,PK40,PK01;PK02;PK47;PK48,"Explicit finding, ignored-registration or family seed owner; source verification still required",UNREVIEWED,
+AUDIT-0x0287,0x0287,map,S2C,PK40,PK01;PK02;PK47;PK48,Selected cash catalog publishes the validated item quote and both visible balances,APPLICABLE_AND_FULLY_IMPLEMENTED_VERIFIED,PK40.05
 AUDIT-0x0288,0x0288,map,C2S,PK40,PK01;PK02;PK47;PK48;PK46,Selected ten-byte purchase captured after explicit split confirmation,C2S_ONLY,PK40.05-SELECTED-VERIFICATION
-AUDIT-0x0289,0x0289,map,S2C,PK40,PK01;PK02;PK47;PK48,"Explicit finding, ignored-registration or family seed owner; source verification still required",UNREVIEWED,
+AUDIT-0x0289,0x0289,map,S2C,PK40,PK01;PK02;PK47;PK48,Selected purchase reply settles its quote and shows both balances and the cash result,APPLICABLE_AND_FULLY_IMPLEMENTED_VERIFIED,PK40.05
 AUDIT-0x028A,0x028A,map,S2C,PK22,PK01;PK02;PK47;PK48;PK45,"Explicit finding, ignored-registration or family seed owner; source verification still required",UNREVIEWED,
 AUDIT-0x028B,0x028B,char,S2C,PK47,PK01;PK02;PK48,Historical character selection notice has no selected sender,INACTIVE_FOR_SELECTED_SOURCE_CONFIG,PK47.04-LEGACY-CHARACTER-SELECTION
 AUDIT-0x028C,0x028C,char,C2S,PK47,PK01;PK02;PK48,Historical character selection list has no selected parser,INACTIVE_FOR_SELECTED_SOURCE_CONFIG,PK47.04-LEGACY-CHARACTER-SELECTION

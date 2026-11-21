@@ -3766,14 +3766,6 @@ void CloseNpcShopWindows()
     g_windowMgr.CloseNpcShopWindows();
 }
 
-void PushShopResultMessage(const char* text, u32 color)
-{
-    if (!text || *text == '\0') {
-        return;
-    }
-    g_windowMgr.PushChatEvent(text, color, 6);
-}
-
 void RememberNpcConversation(CGameMode& mode, u32 npcId)
 {
     if (npcId == 0) {
@@ -4030,7 +4022,7 @@ void HandleNpcCashShopList(CGameMode& mode, const PacketView& packet)
     g_windowMgr.MakeWindow(UIWindowMgr::WID_ITEMPURCHASEWND);
 }
 
-void HandleNpcCashShopResult(CGameMode&, const PacketView& packet)
+void HandleNpcCashShopResult(CGameMode& mode, const PacketView& packet)
 {
     if (!packet.data || packet.packetLength != 12 || !g_session.m_cashShopPending) return;
     g_session.m_cashShopPending = false;
@@ -4052,7 +4044,8 @@ void HandleNpcCashShopResult(CGameMode&, const PacketView& packet)
     strings.Load();
     const auto text = messageIds[result] ? strings.Get(messageIds[result], fallback[result]) : fallback[result];
     if (result != 5) g_windowMgr.SendMsg(3, 0, 0);
-    PushShopResultMessage(text.c_str(), result == 0 ? 0x0000ffffu : 0x00ff0000u);
+    RecordChat(mode, text, result == 0 ? 0x0000ffffu : 0x00ff0000u, 6,
+        {ro::chat::NoticeRoute::Normal, ro::chat::NoticeType::None, {}});
 }
 
 void HandleNpcShopSellList(CGameMode& mode, const PacketView& packet)
@@ -9284,17 +9277,19 @@ void HandleAuctionResultNotice(CGameMode& mode, const PacketView& packet)
     constexpr u32 white = 0x00ffffffu;
     constexpr u32 red = 0x00ff0000u;
     constexpr Notice results[] = {
-        {1034, "You have failed to bid in the auction.", red},
-        {1035, "You have successfully bid in the auction.", white},
+        {0, "You have failed to bid in the auction.", red},
+        {1035, "You have successfully started a new auction.", white},
         {1036, "The auction has been canceled.", red},
         {1037, "An auction with at least one bidder cannot be canceled.", red},
         {1103, "You cannot register more than five items at a time.", red},
         {1111, "You do not have enough Zeny to pay the auction fee.", red},
-        {1088, "You have won the auction.", white},
-        {1089, "You have failed to win the auction.", red},
+        {0, "You have won the auction.", white},
+        {0, "You have failed to win the auction.", red},
         {1090, "You do not have enough Zeny.", red},
         {1104, "You cannot place more than five bids at a time.", red},
     };
+    // The selected character server shares result 1 between registration and a bid.
+    constexpr Notice bidAccepted{1088, "You have placed a bid.", white};
     constexpr Notice closeResults[] = {
         {1096, "You have ended the auction.", white},
         {1097, "You cannot end the auction.", red},
@@ -9305,6 +9300,9 @@ void HandleAuctionResultNotice(CGameMode& mode, const PacketView& packet)
     if (packet.packetId == 0x0250 && packet.packetLength == 3) {
         const auto result = packet.data[2];
         if (result < std::size(results)) notice = &results[result];
+        if (result == 1 && mode.m_auctionTransaction == CGameMode::AuctionTransaction::Bid) {
+            notice = &bidAccepted;
+        }
     } else if (packet.packetId == 0x025D && packet.packetLength == 4) {
         const auto result = ReadLE16(packet.data + 2);
         if (result < std::size(closeResults)) notice = &closeResults[result];
@@ -9315,9 +9313,14 @@ void HandleAuctionResultNotice(CGameMode& mode, const PacketView& packet)
         packet.packetId == 0x0250 ? packet.data[2] : ReadLE16(packet.data + 2))) {
         RefreshInventoryDependentWindows();
     }
-    ro::UiMessageStrings strings;
-    strings.Load();
-    RecordChat(mode, strings.Get(notice->messageId, notice->fallback), notice->color, kChatChannelSystem);
+    std::string text = notice->fallback;
+    if (notice->messageId) {
+        ro::UiMessageStrings strings;
+        strings.Load();
+        text = strings.Get(notice->messageId, notice->fallback);
+    }
+    RecordChat(mode, text, notice->color, kChatChannelSystem,
+        {ro::chat::NoticeRoute::Normal, ro::chat::NoticeType::None, {}});
     if (packet.packetId == 0x0250 && packet.data[2] == 6) {
         const auto query = mode.m_auctionSearch.query;
         mode.RequestAuctionSearch(query);

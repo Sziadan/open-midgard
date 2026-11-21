@@ -4487,3 +4487,7 @@ Verified ten selected MVP and ranking receipts with production stream replay and
 ## 2026-11-21 — PK39.04 PvP and manner receipts
 
 Verified the remaining six selected receive rows in production replay and Qt. Corrected PvP and manner transcript routing and preserved exact account ID ownership for honor and colored speech. All 16 selected receives have local verification. Live and independent checks remain open. Continue local review at PK40.05. [Verification evidence](evidence/PK39.04-selected-verification.md#pvp-and-manner-receipts)
+
+## 2026-11-21 — PK40.05 auction and cash-shop notices
+
+Verified four selected auction and cash-shop receipts. The auction transcript distinguishes registration from bid acceptance and reports a win separately. Qt verifies both cash-shop balances and the success and rejection notices. Six focused tests passed. Continue with the auction list, staging and window receipts. [Verification evidence](evidence/PK40.05-selected-verification.md#auction-and-cash-shop-transcript-presentation)

@@ -1,6 +1,8 @@
 # Packet continuation handoff
 
-PK39.04 verifies all 16 selected MVP, ranking, PvP and manner receipts locally. Live acceptance and independent review remain open. Continue at PK40.05. Reconcile the seven remaining active auction and cash-shop rows against the existing production replay and visible window checks before changing coverage. [PvP and manner evidence](evidence/PK39.04-selected-verification.md#pvp-and-manner-receipts) [PK40 review](evidence/PK40.05-selected-verification.md)
+PK40.05 verifies `0250`, `025D`, `0287` and `0289` through selected source, replay and Qt. Continue with `0252`, `0256` and `025F`. Verify the rendered native auction list and stage transitions against the existing source-backed replay. The selected `0256` failure returns the internal index while success returns the wire index. The `025F` selected producer opens the window. Preserve close as a compatibility branch. Live tests need a server with auction enabled. [Verification evidence](evidence/PK40.05-selected-verification.md#auction-and-cash-shop-transcript-presentation)
+
+PK39.04 verifies all 16 selected MVP, ranking, PvP and manner receipts locally. Live acceptance and independent review remain open. [PvP and manner evidence](evidence/PK39.04-selected-verification.md#pvp-and-manner-receipts)
 
 PK35.05 verifies aggregate selected crafting. Live crafting, installed skin comparison and independent review remain open. [Crafting verification](evidence/PK35.05-crafting-verification.md)
 

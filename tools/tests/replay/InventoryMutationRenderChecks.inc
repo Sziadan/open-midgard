@@ -577,6 +577,77 @@ void CheckInventoryMutationUi(QGuiApplication& app,QQuickView& view,QtUiState* u
     checkNotice(QString::fromStdString(announcement),ro::chat::NoticeType::None,false,0x00123456u,"colored-notice");
     cases.push_back(QJsonObject{{"case","selected manner and colored notices appear in the rendered transcript"},{"outcome","PASS"}});
 
+    const auto auctionNoticeStart=g_windowMgr.GetChatEvents().size();
+    Dispatch(mode,{0x50,2,1});
+    mode.m_auctionTransaction=CGameMode::AuctionTransaction::Bid;
+    Dispatch(mode,{0x50,2,1});
+    Require(mode.m_auctionSearch.awaitingReply,"accepted bid did not expect the server's own-bids page");
+    mode.m_auctionSearch={};
+    Dispatch(mode,{0x50,2,6});
+    Dispatch(mode,{0x5d,2,2,0});
+    Dispatch(mode,{0x5d,2,2,1});
+    const auto& auctionNotices=g_windowMgr.GetChatEvents();
+    Require(auctionNotices.size()==auctionNoticeStart+4,"auction result branches lost a notice");
+    const auto registered=QString::fromStdString(auctionNotices[auctionNoticeStart].text);
+    const auto bid=QString::fromStdString(auctionNotices[auctionNoticeStart+1].text);
+    const auto won=QString::fromStdString(auctionNotices[auctionNoticeStart+2].text);
+    const auto rejected=QString::fromStdString(auctionNotices[auctionNoticeStart+3].text);
+    Require(registered!=bid && bid!=won && won.contains(QStringLiteral("won the auction")),
+        "registration bid acknowledgement and auction win were indistinguishable");
+    checkNotice(registered,ro::chat::NoticeType::None,false,0x00ffffffu);
+    checkNotice(bid,ro::chat::NoticeType::None,false,0x00ffffffu);
+    checkNotice(won,ro::chat::NoticeType::None,false,0x00ffffffu);
+    checkNotice(rejected,ro::chat::NoticeType::None,false,0x00ff0000u,"auction-result");
+    cases.push_back(QJsonObject{{"case","auction registration bid and stop notices appear in the rendered transcript"},{"outcome","PASS"}});
+
+    std::vector<u8> cashList(23,0);
+    put16(cashList,0,0x0287);
+    put16(cashList,2,static_cast<u16>(cashList.size()));
+    put32(cashList,4,120);
+    put32(cashList,8,150);
+    put32(cashList,12,100);
+    put32(cashList,16,100);
+    put16(cashList,21,501);
+    Dispatch(mode,cashList);
+    Require(g_windowMgr.m_itemPurchaseWnd && g_windowMgr.m_itemShopWnd,"cash catalog did not open both shop windows");
+    g_windowMgr.m_itemShopWnd->Move(20,100);
+    g_windowMgr.m_itemPurchaseWnd->Move(420,100);
+    const auto cashBalance=[&](const QString& expected){
+        sync();
+        bool found=false;
+        std::function<void(QQuickItem*)> visit=[&](QQuickItem* item){
+            if (item->isVisible() && item->property("text").toString()==expected) found=true;
+            for (auto* child : item->childItems()) visit(child);
+        };
+        visit(view.rootObject());
+        Require(found,"cash and Kafra balances were missing from the visible Qt purchase panel");
+    };
+    cashBalance(QStringLiteral("Cash 120  Kafra 150"));
+    Require(g_session.AdjustNpcShopDealBySourceRow(0,2),"cash quote could not select the visible item");
+    const auto cashReply=[&](u32 cash,u32 kafra,u16 result){
+        g_session.m_cashShopPending=true;
+        g_session.m_cashShopPendingQuote=g_session.m_cashShopQuote;
+        std::vector<u8> packet(12,0);
+        put16(packet,0,0x0289);
+        put32(packet,2,cash);
+        put32(packet,6,kafra);
+        put16(packet,10,result);
+        const auto before=g_windowMgr.GetChatEvents().size();
+        Dispatch(mode,packet);
+        Require(!g_session.m_cashShopPending && g_windowMgr.GetChatEvents().size()==before+1,
+            "cash result did not settle its request and publish the notice");
+        return QString::fromStdString(g_windowMgr.GetChatEvents().back().text);
+    };
+    const auto cashRefusal=cashReply(110,130,6);
+    cashBalance(QStringLiteral("Cash 110  Kafra 130"));
+    checkNotice(cashRefusal,ro::chat::NoticeType::None,false,0x00ff0000u);
+    const auto cashSuccess=cashReply(10,30,0);
+    cashBalance(QStringLiteral("Cash 10  Kafra 30"));
+    checkNotice(cashSuccess,ro::chat::NoticeType::None,false,0x0000ffffu,"cash-shop-result");
+    g_windowMgr.CloseNpcShopWindows();
+    g_session.ClearNpcShopState();
+    cases.push_back(QJsonObject{{"case","cash catalog balances and purchase results appear in Qt"},{"outcome","PASS"}});
+
     QFile result(output+"/inventory-mutation-render-results.json");Require(result.open(QIODevice::WriteOnly),"open inventory mutation render result failed");
     result.write(QJsonDocument(QJsonObject{{"cases",cases},{"generated_frames",frames},{"qml_checks","PASS"},{"errors",0},{"outcome","PASS"}}).toJson(QJsonDocument::Indented));
 }
