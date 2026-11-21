@@ -498,7 +498,7 @@ AUDIT-0x0259,0x0259,map,unresolved,PK47,PK01;PK02;PK48,Unresolved direction/vers
 AUDIT-0x025A,0x025A,map,S2C,PK35,PK01;PK02;PK47;PK48,"Explicit finding, ignored-registration or family seed owner; source verification still required",UNREVIEWED,
 AUDIT-0x025B,0x025B,map,C2S,PK35,PK01;PK02;PK47;PK48;PK46;PK38,Selected cooking type and product captured,C2S_ONLY,PK46.02-CRAFTING-REQUESTS;PK38.04-ITEM-ACTION-VERIFICATION
 AUDIT-0x025C,0x025C,map,C2S,PK40,PK01;PK02;PK47;PK48;PK46,Selected own-list request captured through native auction input and refresh,C2S_ONLY,PK40.05-SELECTED-VERIFICATION
-AUDIT-0x025D,0x025D,map,both/reused,PK40,PK01;PK02;PK47;PK48;PK46,"Explicit finding, ignored-registration or family seed owner; source verification still required",UNREVIEWED,
+AUDIT-0x025D,0x025D,map,both/reused,PK40,PK01;PK02;PK47;PK48;PK46,Six-byte stop request and four-byte result captured with transaction ownership checks. Live acceptance remains open.,UNREVIEWED,PK40.05-SELECTED-VERIFICATION
 AUDIT-0x025E,0x025E,map,S2C,PK40,PK01;PK02;PK47;PK48,Registered length key for the emitted 025D close result with no independent wire sender,INACTIVE_FOR_SELECTED_SOURCE_CONFIG,PK40.05-SELECTED-VERIFICATION
 AUDIT-0x025F,0x025F,map,S2C,PK40,PK01;PK02;PK47;PK48,"Explicit finding, ignored-registration or family seed owner; source verification still required",UNREVIEWED,
 AUDIT-0x0260,0x0260,map,S2C,PK32,PK01;PK02;PK47;PK48,Provisional source-symbol family routing; manually confirm canonical identity,UNREVIEWED,

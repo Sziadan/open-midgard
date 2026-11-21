@@ -737,6 +737,9 @@ void AuctionSearchSnapshotReplay()
     Require(mode.RequestAuctionTransaction(Transaction::Stop, state.rows.front())
         && server.ReceiveExact(6) == std::vector<u8>{0x5d,2,0x42,0,0,0},
         "stop request did not preserve the six-byte outbound opcode");
+    dispatch({0x50,2,2});
+    Require(mode.m_auctionTransaction == Transaction::Stop && !state.awaitingReply,
+        "a cancel success released a pending stop");
     dispatch({0x5d,2,0,0});
     Require(state.awaitingReply && state.query.kind == Kind::OwnSales,
         "successful stop did not own the server-pushed sales page");
@@ -745,6 +748,9 @@ void AuctionSearchSnapshotReplay()
     dispatch(noBidder);
     Require(mode.RequestAuctionTransaction(Transaction::Cancel, state.rows.front())
         && server.ReceiveExact(6) == std::vector<u8>{0x4e,2,0x42,0,0,0}, "cancel did not send the selected sale ID");
+    dispatch({0x5d,2,0,0});
+    Require(mode.m_auctionTransaction == Transaction::Cancel && !state.awaitingReply,
+        "a stop success released a pending cancel");
     dispatch({0x5d,2,2,0});
     Require(mode.m_auctionTransaction == Transaction::None && !state.awaitingReply,
         "cancel failure through the close reply did not release its transaction");

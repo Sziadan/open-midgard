@@ -4199,3 +4199,7 @@ From clean `main` at `079b71c5`, enabled mercenary support targeting of companio
 ## 2026-11-21 — PK29.04
 
 From clean `main` at `1cceda7c`, made the mercenary cast cursor share click eligibility and verified offensive monster targeting, siege ally rejection and NoShift reservation. The deployment-disabled MinGW build, four CTest checks and plan validator passed. Live cursor and Linux modifier checks remain open. Commit subject `packet(PK29.04): align mercenary skill cursor and click targets`. [Commands and replay evidence](evidence/PK28-pending-companion-actor-skills.md#offensive-mercenary-skill-targeting)
+
+## 2026-11-21 — PK40.05
+
+From clean `main` at `bcefdb88`, confirmed the direction-specific auction stop layout and fixed cancellation reply ownership. The deployment-disabled MinGW build, three CTest checks and plan validator passed. Live auction acceptance remains open. Commit subject `packet(PK40.05): correlate auction stop and cancel replies`. [Commands and replay evidence](evidence/PK40.05-selected-verification.md#auction-stop-and-cancel-reply-ownership)

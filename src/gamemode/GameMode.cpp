@@ -10776,14 +10776,18 @@ bool CGameMode::ApplyAuctionTransactionResult(u16 opcode, u16 result)
     const auto action = m_auctionTransaction;
     const bool closeReply = opcode == 0x025D;
     if (closeReply) {
-        if (action != Transaction::Cancel && action != Transaction::Stop) return false;
-    } else {
+        const bool stopResult = action == Transaction::Stop && result <= 2;
+        const bool cancelFailure = action == Transaction::Cancel && (result == 1 || result == 2);
+        if (!stopResult && !cancelFailure) return false;
+    } else if (opcode == 0x0250) {
         switch (action) {
         case Transaction::Register: if (result != 1 && result != 2 && result != 4 && result != 5) return false; break;
         case Transaction::Bid: if (result != 0 && result != 1 && result != 8 && result != 9) return false; break;
         case Transaction::Cancel: if (result != 2 && result != 3) return false; break;
         default: return false;
         }
+    } else {
+        return false;
     }
 
     m_auctionTransaction = Transaction::None;

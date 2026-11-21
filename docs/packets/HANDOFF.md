@@ -1,5 +1,7 @@
 # Packet continuation handoff
 
+PK40.05 verifies reply ownership for auction cancellation and early stop. Live acceptance still needs the seller's own-sales refresh, mail proceeds and returned item behavior. Check the Stop control on an own sale with a bidder and Cancel on an own sale without a bidder. [Auction verification](evidence/PK40.05-selected-verification.md#auction-stop-and-cancel-reply-ownership)
+
 PK29.04 uses the same target rules for the mercenary actor-skill cursor and click. Verify the cursor and cast together with an offensive skill on a monster, then try an allied siege actor. Check Shift in both cases and repeat with `/noshift` enabled. Verify modifier handling on Linux Qt. [Mercenary target evidence](evidence/PK28-pending-companion-actor-skills.md#offensive-mercenary-skill-targeting)
 
 PK29.04 lets Shift reserve mercenary support casts on valid recipients. Check Sacrifice on an eligible owner using Nathan, then try another player and confirm the cursor rejects that target. With a mercenary whose list includes Blessing or Increase Agility, check both the owner's homunculus and the mercenary as recipients. Verify the resulting effects in the live client. [Mercenary support evidence](evidence/PK28-pending-companion-actor-skills.md#mercenary-support-targeting)
