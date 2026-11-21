@@ -4239,3 +4239,7 @@ Validated the destination account echo through a production `0092` reconnect ove
 ## 2026-11-21 — PK10.02 reconnect authentication wait
 
 Kept the outgoing game mode in loading until accept-enter schedules the destination. The loopback replay covers account mismatch, `0081` refusal, bare close and a silent map server. It verifies the 15-second deadline and that a queued acceptance wins at the deadline. The deployment-disabled MinGW build and three CTest checks passed. Live loading, world entry and transfer stay open. Commit subject `packet(PK10.02): await map authentication before reconnect handoff`. [Replay evidence](evidence/PK10.02-0283-transition-boundary.md)
+
+## 2026-11-21 — PK10.02 early map request rejection
+
+Traced the selected map server's 23-byte `006A` rejection before the account echo. The reconnect wait now handles that frame and preserves its reason in the sign-in status. Loopback covers the rejection followed by close. The deployment-disabled MinGW build and all three CTest checks passed. Commit subject `packet(PK10.02): handle early map reconnect rejection`. [Source and replay evidence](evidence/PK10.02-0283-transition-boundary.md)

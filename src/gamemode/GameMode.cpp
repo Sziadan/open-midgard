@@ -12120,7 +12120,7 @@ GameModePacketLoopResult ProcessGameModePacketLoop(
         ++result.packetsProcessed;
         if (mode.IsAwaitingMapReconnect()) {
             const auto& profile = ro::net::GetActiveMapReceiveProfile();
-            if (packet.packetId != 0x0283 && packet.packetId != 0x0081
+            if (packet.packetId != 0x0283 && packet.packetId != 0x0081 && packet.packetId != 0x006A
                 && packet.packetId != profile.acceptEnterLegacy && packet.packetId != profile.acceptEnterModern) {
                 continue;
             }

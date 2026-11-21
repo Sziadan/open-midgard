@@ -9924,6 +9924,15 @@ bool IsReturnToCharSelectAck(PendingDisconnectAction action, u8 result)
 
 namespace {
 
+void ReturnToLoginAfterMapRefusal(const PacketView& packet, const char* reason)
+{
+    char status[128]{};
+    std::snprintf(status, sizeof(status), "Map server %s (code %u). Sign in again to retry.",
+        reason, static_cast<unsigned>(packet.data[2]));
+    g_session.m_pendingReturnToCharSelect = 0;
+    ReturnToLoginModeWithStatus(status);
+}
+
 void HandleBanDisconnect(CGameMode& mode, const PacketView& packet)
 {
     // Ref: Sc_Notify_Ban (0x0081)
@@ -9931,11 +9940,7 @@ void HandleBanDisconnect(CGameMode& mode, const PacketView& packet)
         return;
     }
     if (mode.IsAwaitingMapReconnect()) {
-        char status[128]{};
-        std::snprintf(status, sizeof(status), "Map server denied world authentication (code %u). Sign in again to retry.",
-            static_cast<unsigned>(packet.data[2]));
-        g_session.m_pendingReturnToCharSelect = 0;
-        ReturnToLoginModeWithStatus(status);
+        ReturnToLoginAfterMapRefusal(packet, "denied world authentication");
         return;
     }
     ReturnToLoginMode();
@@ -10014,9 +10019,15 @@ void HandleLoginAccept(CGameMode&, const PacketView& packet)
     g_session.m_sex      = packet.data[38];
 }
 
-void HandleLoginRefuse(CGameMode&, const PacketView&)
+void HandleLoginRefuse(CGameMode& mode, const PacketView& packet)
 {
-    // AC_REFUSE_LOGIN (0x006A)
+    // Map connection validation can also send AC_REFUSE_LOGIN.
+    if (mode.IsAwaitingMapReconnect()) {
+        if (packet.data && packet.packetLength >= 3) {
+            ReturnToLoginAfterMapRefusal(packet, "rejected the world-entry request");
+        }
+        return;
+    }
     g_session.m_authCode = 0;
     g_session.m_aid = 0;
 }

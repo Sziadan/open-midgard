@@ -479,8 +479,9 @@ void MapReconnectAccountEchoReplay()
         WaitKernelPending(PacketStreamReplayAccess::Native(connection), static_cast<int>(frame.size()));
     };
 
-    enum class Reply { Accept, WrongId, Refuse, Close, Silence };
-    for (const Reply reply : {Reply::Accept, Reply::WrongId, Reply::Refuse, Reply::Close, Reply::Silence}) {
+    enum class Reply { Accept, WrongId, Refuse, RejectRequest, Close, Silence };
+    for (const Reply reply : {Reply::Accept, Reply::WrongId, Reply::Refuse, Reply::RejectRequest,
+            Reply::Close, Reply::Silence}) {
         connection.Disconnect();
         LoopbackPeer previousPeer(connection);
         SocketOwner listener(socket(AF_INET, SOCK_STREAM, IPPROTO_TCP));
@@ -521,7 +522,7 @@ void MapReconnectAccountEchoReplay()
 
         const u32 startedAt = mode.m_mapLoadingStartTick;
         std::vector<u8> echo{0x83, 0x02, 0x10, 0x10, 0x10, 0x10};
-        if (reply != Reply::WrongId) {
+        if (reply != Reply::WrongId && reply != Reply::RejectRequest) {
             sendReply(destination.value, echo);
             Require(update(startedAt + 1) && loop.packetsDispatched == 1 && !loop.modeOperationRequested
                 && mode.IsAwaitingMapReconnect() && g_session.m_playerPosX == 61 && g_session.m_playerPosY == 72,
@@ -554,6 +555,13 @@ void MapReconnectAccountEchoReplay()
             sendReply(destination.value, {0x81, 0x00, 0x00});
             CloseSocket(destination.release());
             expectedStatus = "Map server denied world authentication (code 0). Sign in again to retry.";
+        } else if (reply == Reply::RejectRequest) {
+            std::vector<u8> refusal(23);
+            refusal[0] = 0x6a;
+            refusal[2] = 6;
+            sendReply(destination.value, refusal);
+            CloseSocket(destination.release());
+            expectedStatus = "Map server rejected the world-entry request (code 6). Sign in again to retry.";
         } else if (reply == Reply::Close) {
             CloseSocket(destination.release());
             Require(SelectSocket(PacketStreamReplayAccess::Native(connection), true, false,
@@ -567,7 +575,7 @@ void MapReconnectAccountEchoReplay()
         Require(!update(updateTick) && !connection.IsOpen() && g_modeMgr.GetRequestedModeType() == 0
             && g_session.m_pendingReturnToCharSelect == 0 && g_session.m_playerPosX == 61 && g_session.m_playerPosY == 72,
             "failed reconnect did not stop before applying authenticated game state");
-        const int expectedDispatches = reply == Reply::WrongId || reply == Reply::Refuse ? 1 : 0;
+        const int expectedDispatches = reply == Reply::Close || reply == Reply::Silence ? 0 : 1;
         Require(loop.packetsDispatched == expectedDispatches, "failed reconnect dispatched unexpected traffic");
         std::string status;
         AdoptPendingLoginStatus(status);
