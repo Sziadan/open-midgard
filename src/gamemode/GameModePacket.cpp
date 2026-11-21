@@ -4120,6 +4120,7 @@ enum : u8 {
     kChatChannelBroadcast = 4,
     kChatChannelBattlefield = 5,
     kChatChannelSystem = 6,
+    kChatChannelGuild = 7,
 };
 
 void HandleNpcProgress(CGameMode& mode, const PacketView& packet)
@@ -8209,8 +8210,9 @@ void HandleGuildNotification(CGameMode& mode,const PacketView& packet){
             auto text = ExtractPacketString(packet, 4);
             // Original forces the final payload byte to NUL, including unterminated input.
             if (text.size() == n - 4 && !text.empty()) text.pop_back();
-            RecordChat(mode, text, ro::chat::ColorRefToUiRgb(11861940u), kChatChannelParty,
+            RecordChat(mode, text, ro::chat::ColorRefToUiRgb(11861940u), kChatChannelGuild,
                 {ro::chat::NoticeRoute::Normal, ro::chat::NoticeType::Guild, {}});
+            if (!text.empty()) mode.WriteSourceChat(text);
         }
         return;
     }

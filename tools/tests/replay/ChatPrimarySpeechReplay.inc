@@ -236,6 +236,7 @@ void ChatPrimarySpeechReplay()
     ++stRows;
     ++btRows;
     requireEvent(eventCount - 1, ro::chat::NoticeType::Party, 0x00FFC8C8u);
+    Require(g_windowMgr.GetChatEvents().back().channel == 3, "party speech lost its channel identity");
     requireRows(stRows, btRows);
     Require(chatWnd->GetExpansionState() == 1, "remote party message did not expand collapsed chat");
 
@@ -247,6 +248,7 @@ void ChatPrimarySpeechReplay()
     ++stRows;
     ++btRows;
     requireEvent(eventCount - 1, ro::chat::NoticeType::Guild, 0x00B4FFB4u);
+    Require(g_windowMgr.GetChatEvents().back().channel == 7, "guild speech was not classified separately from party speech");
     requireRows(stRows, btRows);
     Require(g_windowMgr.GetChatEvents().back().text == "Guild",
         "guild chat did not force the final payload byte to NUL");
@@ -265,6 +267,14 @@ void ChatPrimarySpeechReplay()
     ++btRows;
     requireEvent(eventCount - 1, ro::chat::NoticeType::Guild, 0x00B4FFB4u);
 
+    g_session.m_battleMsgOnOffSet[3] = false;
+    dispatch(variableFrame(0x017F, 4, std::string("Guildmate : ST only") + '\0'), "guild battle filter");
+    ++eventCount;
+    ++stRows;
+    requireEvent(eventCount - 1, ro::chat::NoticeType::Guild, 0x00B4FFB4u);
+    requireRows(stRows, btRows);
+    g_session.m_battleMsgOnOffSet[3] = true;
+
     // Exclusion takes precedence over all speaker color/mute rules.
     const size_t beforeExcluded = g_windowMgr.GetChatEvents().size();
     g_session.m_isNoTalkMsg = 0;
@@ -275,13 +285,20 @@ void ChatPrimarySpeechReplay()
 
     // The original party handler autosaves the full line even if the remote actor is off-map.
     s_dwAdminAID = {g_session.m_aid};
-    Require(mode.ToggleSourceChatAutoSave(), "could not enable party chat autosave");
+    Require(mode.ToggleSourceChatAutoSave(), "could not enable speech autosave");
     const auto log = std::filesystem::u8path(mode.GetSourceAutoSaveChatPath());
-    Require(!log.empty(), "party chat fixture could not reserve a log path");
+    Require(!log.empty(), "speech fixture could not reserve a log path");
     dispatch(variableFrame(0x0109, 8, std::string("Self : Rally") + '\0', g_session.m_aid), "save self party speech");
     dispatch(variableFrame(0x0109, 8, std::string("Peer : Heading back") + '\0', 0x22000001), "save off-map party speech");
-    Require(mode.ToggleSourceChatAutoSave(), "could not disable party chat autosave");
+    dispatch(variableFrame(0x017F, 4, std::string(u8"Guildmate : åter") + '\0'), "save guild speech");
+    dispatch(variableFrame(0x017F, 4, "Guild!"), "save guild speech with legacy termination");
+    dispatch(variableFrame(0x017F, 4, std::string(1, '\0')), "empty guild speech");
+    g_session.m_isNoTalkMsg2 = 1;
+    dispatch(variableFrame(0x017F, 4, std::string("Guildmate : Muted") + '\0'), "muted guild speech with autosave enabled");
+    g_session.m_isNoTalkMsg2 = 0;
+    Require(mode.ToggleSourceChatAutoSave(), "could not disable speech autosave");
     dispatch(variableFrame(0x0109, 8, std::string("Peer : Not logged") + '\0', 0x22000001), "party speech with autosave disabled");
+    dispatch(variableFrame(0x017F, 4, std::string("Guildmate : Not logged") + '\0'), "guild speech with autosave disabled");
     std::ifstream logFile(log, std::ios::binary);
     const std::string savedLog((std::istreambuf_iterator<char>(logFile)), {});
     logFile.close();
@@ -289,8 +306,10 @@ void ChatPrimarySpeechReplay()
     std::string expectedLog;
     expectedLog.append("Self : Rally").append("\0\r\n", 3);
     expectedLog.append("Peer : Heading back").append("\0\r\n", 3);
-    Require(savedLog == expectedLog && mode.m_sourceAutoSaveChatCount == 2,
-        "party chat autosave did not preserve self and off-map messages or respect the disabled state");
+    expectedLog.append(u8"Guildmate : åter").append("\0\r\n", 3);
+    expectedLog.append("Guild").append("\0\r\n", 3);
+    Require(savedLog == expectedLog && mode.m_sourceAutoSaveChatCount == 4,
+        "speech autosave did not preserve eligible party and guild messages");
 
     std::cout << "{\"case_id\":\"chat_primary_speech_source_metadata\",\"contract_id\":\"PK09.21\",\"fixture_id\":\"PK09.21-selected-no-room-speech-producers\",\"production_entry\":\"ProcessGameModePacketLoop -> production router -> 008D/008E/0109/017F chat handlers\",\"specific_aids_tested\":10,\"specific_wrong_service_checked\":true,\"yellow_precedence_checked\":true,\"normal_mute_boundaries_checked\":true,\"remote_party_expansion_checked\":true,\"guild_termination_and_mute_checked\":true,\"bubble_actor_setup\":\"omitted: no bounded actor fixture\",\"outcome\":\"PASS\"}\n";
 }

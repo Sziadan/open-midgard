@@ -4259,3 +4259,7 @@ Built the production client with deployment disabled, resolved all 17 direct imp
 ## 2026-11-21 — PK09.21 party chat autosave
 
 Restored the original `0109` autosave call after party message display and bubble dispatch. The fixture fails before the fix and compares exact log bytes for self chat, off-map party chat and disabled autosave after the fix. The deployment-disabled application build and six CTest checks passed. Commit subject `packet(PK09.21): restore party chat autosave`. [Source and replay evidence](evidence/PK09.21-notices.md#party-chat-autosave)
+
+## 2026-11-21 — PK17.02 guild speech
+
+Separated `017F` guild receipts from party receipts and restored their autosave branch. The speech replay covers the independent Guild battle-history filter, both mute flags, empty and multibyte messages, final-byte termination and exact log bytes. The deployment-disabled application build and seven CTest checks passed, including the rendered chat-state checks. Commit subject `packet(PK17.02): separate guild chat receipts and restore autosave`. [Source and replay evidence](evidence/PK17.02-guild-chat-receive.md)

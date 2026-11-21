@@ -575,9 +575,9 @@
       "commit_subject": null
     },
     "PK17.02": {
-      "status": "NOT_STARTED",
-      "evidence": [],
-      "commit_subject": null
+      "status": "IN_PROGRESS",
+      "evidence": ["docs/packets/evidence/PK17.02-guild-chat-receive.md"],
+      "commit_subject": "packet(PK17.02): separate guild chat receipts and restore autosave"
     },
     "PK17.03": {
       "status": "NOT_STARTED",

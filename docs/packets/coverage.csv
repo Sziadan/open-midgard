@@ -280,7 +280,7 @@ AUDIT-0x017B,0x017B,map,S2C,PK38,PK01;PK02;PK47;PK48;PK45,Provisional source-sym
 AUDIT-0x017C,0x017C,map,C2S,PK38,PK01;PK02;PK47;PK48;PK46,Selected card composition selection,C2S_ONLY,PK38.01-ITEM-ACTION-INVENTORY
 AUDIT-0x017D,0x017D,map,S2C,PK38,PK01;PK02;PK47;PK48;PK45,Provisional source-symbol family routing; manually confirm canonical identity,UNREVIEWED,
 AUDIT-0x017E,0x017E,map,C2S,PK12,PK01;PK02;PK47;PK48;PK46,Selected guild chat captured,C2S_ONLY,PK46.02-CHAT-REQUESTS
-AUDIT-0x017F,0x017F,map,S2C,PK17,PK01;PK02;PK47;PK48;PK45,"Explicit finding, ignored-registration or family seed owner; source verification still required",UNREVIEWED,
+AUDIT-0x017F,0x017F,map,S2C,PK17,PK01;PK02;PK47;PK48;PK45;PK09,Guild text has its own receipt channel and battle-history option. Selected layout and autosave verified in replay. Live use and combined chat lifecycle remain open.,UNREVIEWED,PK17.02-GUILD-CHAT
 AUDIT-0x0180,0x0180,map,C2S,PK12,PK01;PK02;PK47;PK48;PK46,Selected player-context opposition request captured,C2S_ONLY,PK46.02-GUILD-RELATION-REQUESTS
 AUDIT-0x0181,0x0181,map,S2C,PK12,PK01;PK02;PK47;PK48;PK45,Provisional source-symbol family routing; manually confirm canonical identity,UNREVIEWED,
 AUDIT-0x0182,0x0182,map,unresolved,PK12,PK01;PK02;PK47;PK48;PK45,Provisional source-symbol family routing; manually confirm canonical identity,UNREVIEWED,
