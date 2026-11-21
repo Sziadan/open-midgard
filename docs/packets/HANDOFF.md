@@ -1,6 +1,8 @@
 # Packet continuation handoff
 
-PK35.03 verifies repair selection, cancellation and result ownership. Failed sends preserve the offer and its selection. Continue PK35.04 with the selected cooking and remaining crafting variants. [Repair evidence](evidence/PK35.03-repair-verification.md)
+PK35.04 verifies selected cooking variants, list bounds and recipe identity. Continue PK35.05 by reviewing the complete selected crafting flows, including native and Qt chooser and production material input. Live and independent review remain open. [Cooking evidence](evidence/PK35.04-cooking-verification.md)
+
+PK35.03 verifies repair selection, cancellation and result ownership. Failed sends preserve the offer and its selection. [Repair evidence](evidence/PK35.03-repair-verification.md)
 
 PK34.04 verifies selected snapshot publication, storage lifecycle and native inventory input. The replay rejects stale clicks and drags across slot reuse and preserves a drag for an unchanged row. [Snapshot UI evidence](evidence/PK34.04-snapshot-ui-verification.md)
 

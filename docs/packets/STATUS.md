@@ -1,6 +1,6 @@
 # Packet implementation status
 
-**Crafting**. PK35.03 verifies repair offer selection, cancellation, failed-send recovery and result ownership. Live and independent review remain open. [Repair evidence](evidence/PK35.03-repair-verification.md)
+**Crafting**. PK35.04 verifies the selected cooking variants, literal recipe IDs and the list limit. PK35.05 continues aggregate crafting verification. Live and independent review remain open. [Cooking evidence](evidence/PK35.04-cooking-verification.md)
 
 **Full snapshots**. PK34.04 verifies inventory input and rendered state after category replacement. A reused slot releases stale click and drag references. Live and independent verification remain open. [Snapshot UI evidence](evidence/PK34.04-snapshot-ui-verification.md)
 

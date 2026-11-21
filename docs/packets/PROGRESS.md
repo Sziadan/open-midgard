@@ -4371,3 +4371,7 @@ Verified the selected refine and production paths. An empty weapon-refine reply 
 ## 2026-11-21 — PK35.03 repair verification
 
 Verified selected repair row echo, cancellation, closed-transport recovery and result ownership. The retry preserved the original row and the native and Qt case retained the selected offer after failed sends. All 12 focused checks passed with deployment disabled. Commit subject `packet(PK35.03): verify repair chooser recovery and result ownership`.
+
+## 2026-11-21 — PK35.04 selected cooking verification
+
+Verified selected make types, product encoding and result pairs. The inspected recipe and item databases contain no aliases that change the offered product IDs. The fresh focused run verifies the cooking replay and rendered chooser. Continue PK35.05 crafting lifecycle verification. Commit subject `packet(PK35.04): verify the selected cooking variants`.
