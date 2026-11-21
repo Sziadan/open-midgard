@@ -4379,3 +4379,7 @@ Verified selected make types, product encoding and result pairs. The inspected r
 ## 2026-11-21 — PK35.05 selected crafting verification
 
 Reviewed the four selected crafting flows together and added replay for the inclusive 994–1000 optional material exception. Twelve checks passed on the deployment-disabled build. Live crafting, installed skin comparison and independent review remain open. Continue PK37.01 with the commerce contract and cart transfer acknowledgements. Commit subject `packet(PK35.05): verify selected crafting as a whole`.
+
+## 2026-11-21 — PK37.01 cart transfer results
+
+Traced all four cart transfers through the selected server and extended production replay for success and failure item updates. The replay verifies the temporary cart removal and restoration on a rejected withdrawal and the two index bases on storage-full corrections. Replaced the stale no-sender conclusion with links to current request and result evidence. Continue with physical storage drag and commerce reconciliation. Commit subject `packet(PK37.01): verify selected cart transfer results`.

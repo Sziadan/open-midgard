@@ -9620,6 +9620,7 @@ void CartTransferProductionSendReplay()
     shop.hasCart = true;
     ITEM_INFO inventoryItem{};
     inventoryItem.m_itemIndex = 61;
+    inventoryItem.SetItemId(501);
     inventoryItem.m_num = 8;
     const auto inventory = g_session.GetInventoryItems();
     const auto storage = g_session.GetStorageItems();
@@ -9629,6 +9630,9 @@ void CartTransferProductionSendReplay()
     g_session.SetInventoryItem(inventoryItem);
     ITEM_INFO cartItem{};
     cartItem.m_itemIndex = 37;
+    cartItem.SetItemId(501);
+    cartItem.m_itemType = 0;
+    cartItem.m_isIdentified = 1;
     cartItem.m_num = 5;
     shop.cartItems.emplace(cartItem.m_itemIndex, cartItem);
     auto* connection = CRagConnection::instance();
@@ -9685,12 +9689,82 @@ void CartTransferProductionSendReplay()
                 && ProcessGameModePacketLoop(mode, input, router, 1).packetsDispatched == 1,
                 "cart or storage delta did not reach the production router");
         };
-        dispatch({0xf6, 0, 37, 0, 0, 0, 0, 0});
-        Require(g_session.GetStorageItemByIndex(37)->m_num == 8, "failed transfer correction altered storage");
+        const auto cartAdd = [&](u8 amount) {
+            dispatch({0xc5, 1, 37, 0, amount, 0, 0, 0, 0xf5, 1, 0, 1, 0, 0,
+                0, 0, 0, 0, 0, 0, 0, 0});
+        };
+        const auto inventoryAdd = [&](u8 amount) {
+            dispatch({0xd4, 2, 61, 0, amount, 0, 0xf5, 1, 1, 0, 0,
+                0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0});
+        };
+        const auto requireCounts = [&](int inventoryAmount, int cartAmount, int storageAmount, const char* message) {
+            const auto* inventoryRow = g_session.GetInventoryItemByIndex(61);
+            const auto* storageRow = g_session.GetStorageItemByIndex(37);
+            Require(inventoryRow && storageRow && inventoryRow->m_num == inventoryAmount
+                && shop.cartItems.at(37).m_num == cartAmount && storageRow->m_num == storageAmount, message);
+        };
+
+        // Inventory to cart adds to the destination before removing from the source.
+        cartAdd(3);
+        dispatch({0xaf, 0, 61, 0, 3, 0});
+        requireCounts(5, 8, 8, "inventory to cart did not apply the authoritative deltas");
+
+        const auto savedChat = g_windowMgr.GetChatEvents();
+        // A failed cart withdrawal temporarily removes the amount, sends a failed
+        // 02D4, then restores the cart stack. The failure index is from the cart.
         dispatch({0x25, 1, 37, 0, 2, 0, 0, 0});
+        std::vector<u8> failedAdd(29);
+        failedAdd[0] = 0xd4;
+        failedAdd[1] = 2;
+        failedAdd[2] = 37;
+        failedAdd[4] = 2;
+        failedAdd[22] = 2; // ADDITEM_OVERWEIGHT
+        dispatch(failedAdd);
+        requireCounts(5, 6, 8, "failed cart withdrawal changed another container");
+        cartAdd(2);
+        requireCounts(5, 8, 8, "failed cart withdrawal did not restore the cart");
+
+        // Cart to storage adds to storage first, even when both indices are 37.
+        dispatch({0xc4, 1, 37, 0, 2, 0, 0, 0, 0xf5, 1, 0, 1, 0, 0,
+            0, 0, 0, 0, 0, 0, 0, 0});
+        dispatch({0x25, 1, 37, 0, 2, 0, 0, 0});
+        requireCounts(5, 6, 10, "cart to storage applied deltas to the wrong containers");
+
+        cartAdd(3);
         dispatch({0xf6, 0, 37, 0, 3, 0, 0, 0});
-        Require(g_session.GetStorageItemByIndex(37)->m_num == 5 && shop.cartItems.at(37).m_num == 3,
-            "authoritative cart and storage deltas did not update their own slots");
+        requireCounts(5, 9, 7, "storage to cart applied deltas to the wrong containers");
+
+        // The storage-full correction encodes the same raw cart slot with
+        // both index bases, so 00F6 names 36 while 00AF names 37.
+        auto adjacentStorageRow = stored;
+        adjacentStorageRow.m_itemIndex = 36;
+        g_session.SetStorageItem(adjacentStorageRow);
+        auto overlappingInventoryRow = inventoryItem;
+        overlappingInventoryRow.m_itemIndex = 37;
+        g_session.SetInventoryItem(overlappingInventoryRow);
+        dispatch({0xf6, 0, 36, 0, 0, 0, 0, 0});
+        dispatch({0xaf, 0, 37, 0, 0, 0});
+        requireCounts(5, 9, 7, "failed cart to storage correction changed item counts");
+        Require(g_session.GetStorageItemByIndex(36) && g_session.GetStorageItemByIndex(36)->m_num == 8
+            && g_session.GetInventoryItemByIndex(37) && g_session.GetInventoryItemByIndex(37)->m_num == 8,
+            "zero-count correction removed an unrelated row at a matching index");
+
+        // A successful cart withdrawal carries the destination inventory index.
+        inventoryAdd(2);
+        dispatch({0x25, 1, 37, 0, 2, 0, 0, 0});
+        requireCounts(7, 7, 7, "successful cart withdrawal did not add to the destination inventory slot");
+
+        dispatch({0x2c, 1, 1});
+        inventoryAdd(3);
+        dispatch({0xaf, 0, 61, 0, 3, 0});
+        requireCounts(7, 7, 7, "failed inventory to cart transfer did not restore the inventory count");
+
+        dispatch({0xf6, 0, 37, 0, 0, 0, 0, 0});
+        dispatch({0x2c, 1, 0});
+        requireCounts(7, 7, 7, "failed storage to cart transfer changed item counts");
+        g_windowMgr.ClearChatEvents();
+        for (const auto& event : savedChat)
+            g_windowMgr.PushChatEvent(event.text.c_str(), event.color, event.channel, event.tick);
         Require(SelectSocket(peer.peer.value, true, false, std::chrono::milliseconds(25)) == 0,
             "cart transfer emitted extra bytes");
     }

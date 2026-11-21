@@ -1,5 +1,7 @@
 # Packet implementation status
 
+**Cart transfers**. PK37.01 traces all four selected transfer requests through server item updates and verifies the success and rejection sequences in packet replay. Physical storage drag and live service outcomes remain open. [Cart transfer evidence](evidence/PK37.01-cart-transfer-results.md)
+
 **Crafting**. PK35.05 verifies the selected refine, production, repair and cooking flows together in replay and native and Qt UI checks. Live crafting, installed skin comparison and independent review remain open. [Aggregate evidence](evidence/PK35.05-crafting-verification.md)
 
 **Full snapshots**. PK34.04 verifies inventory input and rendered state after category replacement. A reused slot releases stale click and drag references. Live and independent verification remain open. [Snapshot UI evidence](evidence/PK34.04-snapshot-ui-verification.md)
