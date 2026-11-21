@@ -1,6 +1,8 @@
 # Packet continuation handoff
 
-PK47 confirms the active `0223` weapon-refine result and assigns it to PK35. The full packet replay passes. The historical `02F9`–`0310` registrations remain unresolved. For `0311` onward, trace contiguous length-only blocks together and prioritize entries with a selected sender, parser, or client call site. [Weapon-refine evidence](evidence/PK35.01-crafting-wire.md#pk3502-weapon-refine) · [Late 02xx registrations](evidence/PK47.04-legacy-02e2-02f8.md)
+PK47 matched nine later C2S IDs to parser guards after the selected 20080910 profile. The historical audit also traced the length-only blocks through `040B`, including later reuse of `035F` and `0360`. Continue from the `040C` block and prioritize active client or selected server call sites. [Later request guards](evidence/PK47.04-later-c2s-profiles.md) · [Historical registrations](evidence/PK47.04-legacy-02e2-02f8.md)
+
+PK47 confirms the active `0223` weapon-refine result and assigns it to PK35. The full packet replay passes. The historical `02F9`–`0310` registrations remain unresolved. [Weapon-refine evidence](evidence/PK35.01-crafting-wire.md#pk3502-weapon-refine) · [Late 02xx registrations](evidence/PK47.04-legacy-02e2-02f8.md)
 
 PK47 resolves the historical `02E6` bot-check report as inactive for the selected server and links active `02F0` and `02F2` to the passing NPC progress replay and render checks. Keep `02E2`–`02E5` and `02F3`–`02F8` open. [Late 02xx evidence](evidence/PK47.04-legacy-02e2-02f8.md) · [NPC progress evidence](evidence/PK21.04-npc-progress-verification.md)
 
