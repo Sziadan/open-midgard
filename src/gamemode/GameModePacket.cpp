@@ -2620,12 +2620,12 @@ void ApplyInventoryList(CGameMode& mode, const PacketView& packet, bool equipmen
     auto& staged = mode.m_auctionStaging;
     if (staged.stagedIndex) {
         const auto row = std::find_if(items.begin(), items.end(), [&](const ITEM_INFO& item) {
-            return item.m_itemIndex == staged.stagedIndex && item.GetItemId() == staged.stagedItemId;
+            return item.m_itemIndex == staged.stagedIndex;
         });
         if (row != items.end() && row->m_num > 0) {
             if (mode.m_auctionTransaction == CGameMode::AuctionTransaction::Register) {
-                staged.registrationSnapshotIncludesSlot = true;
-            } else if (--row->m_num == 0) {
+                staged.registrationSnapshotItemId = row->GetItemId();
+            } else if (row->GetItemId() == staged.stagedItemId && --row->m_num == 0) {
                 items.erase(row);
             }
         }
@@ -2640,9 +2640,11 @@ void ApplyInventoryList(CGameMode& mode, const PacketView& packet, bool equipmen
     }
 
     const bool replacedWornEquipment = g_session.ReplaceInventoryCategory(equipment, std::move(items));
-    if (staged.registrationSnapshotIncludesSlot) {
+    if (staged.registrationSnapshotItemId) {
         const auto* item = g_session.GetInventoryItemByIndex(staged.stagedIndex);
-        staged.registrationSnapshotIncludesSlot = item && item->GetItemId() == staged.stagedItemId;
+        if (!item || item->GetItemId() != staged.registrationSnapshotItemId) {
+            staged.registrationSnapshotItemId = 0;
+        }
     }
     if (eggIndex) g_session.m_petStatus.eggIndex = eggIndex;
     if (equipment || replacedWornEquipment) {

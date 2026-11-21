@@ -10689,7 +10689,7 @@ bool CGameMode::RequestAuctionRegistration(u32 startingPrice, u32 buyNow, u16 ho
     packet[10] = static_cast<u8>(hours);
     if (!CRagConnection::instance()->SendPacket(reinterpret_cast<const char*>(packet.data()), packet.size())) return false;
     m_auctionTransaction = AuctionTransaction::Register;
-    m_auctionStaging.registrationSnapshotIncludesSlot = false;
+    m_auctionStaging.registrationSnapshotItemId = 0;
     m_auctionTransactionSentAt = GetTickCount();
     return true;
 }
@@ -10759,14 +10759,15 @@ bool CGameMode::ApplyAuctionTransactionResult(u16 opcode, u16 result)
         else {
             // These refusals occur before registration consumes the staged unit.
             auto& staged = m_auctionStaging;
-            if (staged.registrationSnapshotIncludesSlot && (result == 2 || result == 5)) {
+            const u32 snapshotItemId = staged.registrationSnapshotItemId;
+            if (snapshotItemId && (result == 2 || (result == 5 && snapshotItemId == staged.stagedItemId))) {
                 const auto* item = g_session.GetInventoryItemByIndex(staged.stagedIndex);
-                if (item && item->GetItemId() == staged.stagedItemId && item->m_num > 0) {
+                if (item && item->GetItemId() == snapshotItemId && item->m_num > 0) {
                     g_session.RemoveInventoryItem(staged.stagedIndex, 1);
                     inventoryChanged = true;
                 }
             }
-            staged.registrationSnapshotIncludesSlot = false;
+            staged.registrationSnapshotItemId = 0;
             CancelAuctionStaging();
         }
     }
