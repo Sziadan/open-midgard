@@ -607,7 +607,7 @@ AUDIT-0x02D1,0x02D1,map,S2C,PK34,PK01;PK02;PK47;PK48;PK45,"Explicit finding, ign
 AUDIT-0x02D2,0x02D2,map,S2C,PK37,PK01;PK02;PK47;PK48;PK45,Provisional source-symbol family routing; manually confirm canonical identity,UNREVIEWED,
 AUDIT-0x02D3,0x02D3,map,S2C,PK33,PK01;PK02;PK47;PK48;PK45,"Explicit finding, ignored-registration or family seed owner; source verification still required",UNREVIEWED,
 AUDIT-0x02D4,0x02D4,map,S2C,PK38,PK01;PK02;PK47;PK48;PK45,Provisional source-symbol family routing; manually confirm canonical identity,UNREVIEWED,
-AUDIT-0x02D5,0x02D5,map,unresolved,PK10,PK01;PK02;PK47;PK48;PK45,"Explicit finding, ignored-registration or family seed owner; source verification still required",UNREVIEWED,
+AUDIT-0x02D5,0x02D5,map,S2C,PK10,PK01;PK02;PK47;PK48;PK45,Historical Memorial Dungeon disconnect. Current selected source registers its length with a null parser and has no emitter. Client framing verified in loopback.,INACTIVE_FOR_SELECTED_SOURCE_CONFIG,PK10.03-MEMORIAL-DUNGEON-DISCONNECT
 AUDIT-0x02D6,0x02D6,map,C2S,PK16,PK01;PK02;PK47;PK48;PK46;PK38,Selected equipment lookup with target AID captured from player context and privacy refusal replay verified,C2S_ONLY,PK16.04-verification-boundary
 AUDIT-0x02D7,0x02D7,map,S2C,PK16,PK01;PK02;PK47;PK48;PK45;PK38,Source identity traced in PK38.04; retain PK38 for item-action integration,UNREVIEWED,PK38.04-ITEM-ACTION-VERIFICATION
 AUDIT-0x02D8,0x02D8,map,C2S,PK16,PK01;PK02;PK47;PK48;PK46,Equipment visibility and recall preference request fields captured,C2S_ONLY,PK16.02

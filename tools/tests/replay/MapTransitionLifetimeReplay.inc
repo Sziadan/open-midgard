@@ -586,6 +586,66 @@ void MapReconnectAccountEchoReplay()
     SetPendingLoginStatus(previousStatus.c_str());
 }
 
+void MapDisconnectTerminalOrderReplay()
+{
+    SetCase("map_disconnect_terminal_order", "PK10.03", "PK10.03-terminal-order",
+        "GameMode::SendMsg -> production socket -> GameMode::ProcessNetworkUpdate");
+    MapTransitionLifetimeSnapshot saved;
+    CRagConnection& connection = *CRagConnection::instance();
+    connection.Disconnect();
+    ClearPendingDisconnectAction();
+    CGameModePacketRouter& router = GetProductionGameModePacketRouter();
+    router.Clear();
+    RegisterDefaultGameModePacketHandlers(router);
+
+    enum class Outcome { ReturnToCharacters, ForcedDuringReturn, ForcedDuringExit };
+    for (const Outcome outcome : {Outcome::ReturnToCharacters, Outcome::ForcedDuringReturn, Outcome::ForcedDuringExit}) {
+        LoopbackPeer peer(connection);
+        CGameMode mode;
+        g_session.m_pendingReturnToCharSelect = 0;
+        const bool exiting = outcome == Outcome::ForcedDuringExit;
+        const bool acceptedReturn = outcome == Outcome::ReturnToCharacters;
+        const auto action = exiting ? PendingDisconnectAction::ExitToWindows : PendingDisconnectAction::ReturnToCharSelect;
+        const auto request = exiting ? CGameMode::GameMsg_RequestExitToWindows : CGameMode::GameMsg_RequestReturnToCharSelect;
+        const std::vector<u8> expectedRequest = exiting ? std::vector<u8>{0x8a, 0x01, 0x00, 0x00}
+            : std::vector<u8>{0xb2, 0x00, 0x01};
+        Require(mode.SendMsg(request, 0, 0, 0) != 0 && peer.ReceiveExact(expectedRequest.size()) == expectedRequest
+            && GetPendingDisconnectAction() == action, "could not stage the real map disconnect request");
+        GameModePacketLoopResult loop{};
+        const auto send = [&](const std::vector<u8>& frame) {
+            peer.Send(frame);
+            WaitKernelPending(PacketStreamReplayAccess::Native(connection), static_cast<int>(frame.size()));
+        };
+        if (acceptedReturn) {
+            // The selected server has no 02D5 emitter. Exercise only the client's inert framing boundary.
+            send({0xd5, 0x02});
+            Require(mode.ProcessNetworkUpdate(connection, router, 8, GetTickCount(), &loop)
+                && loop.packetsDispatched == 1 && !loop.modeOperationRequested && connection.IsOpen()
+                && GetPendingDisconnectAction() == action && g_session.m_pendingReturnToCharSelect == 0,
+                "unused Memorial Dungeon packet altered a pending return request");
+        }
+
+        const std::vector<u8> returnAck{0xb3, 0x00, 0x01};
+        const std::vector<u8> exitAck{0x8b, 0x01, 0x00, 0x00};
+        const std::vector<u8> forcedDisconnect{0x81, 0x00, 0x0f};
+        auto frames = acceptedReturn ? returnAck : forcedDisconnect;
+        const auto& trailing = acceptedReturn ? forcedDisconnect : exiting ? exitAck : returnAck;
+        frames.insert(frames.end(), trailing.begin(), trailing.end());
+        send(frames);
+        Require(!mode.ProcessNetworkUpdate(connection, router, 8, GetTickCount(), &loop)
+            && loop.packetsDispatched == 1 && loop.modeOperationRequested && !connection.IsOpen()
+            && GetPendingDisconnectAction() == PendingDisconnectAction::None
+            && g_modeMgr.GetLastOperation() == ModeOperationKind::Switch && g_modeMgr.GetRequestedModeType() == 0
+            && g_session.m_pendingReturnToCharSelect == (acceptedReturn ? 1 : 0),
+            "terminal reply did not own the handoff ahead of the queued competing reply");
+        const auto handoff = g_modeMgr.GetOperationGeneration();
+        Require(!mode.ProcessNetworkUpdate(connection, router, 8, GetTickCount() + 15000)
+            && g_modeMgr.GetOperationGeneration() == handoff, "old game mode scheduled a second handoff");
+    }
+
+    saved.Restore();
+}
+
 void MapTransitionLifetimeReplay()
 {
     SetCase("map_transition_lifetime", "PK14.06", "PK14.06-map-transition-selected-0091-0092-0071",

@@ -1,5 +1,7 @@
 # Packet continuation handoff
 
+PK10.03 identifies `02D5` as a historical Memorial Dungeon disconnect with no emitter in the current selected server source. The client retains inert framing. Production loopback verifies that a real return acknowledgement and a forced disconnect each own the handoff when a competing reply is queued. Check the visible sign-in and character-select transitions in PK10.04. [Packet identity and replay evidence](evidence/PK10.03-02d5-disconnect.md)
+
 PK10.02 validates the six-byte map account echo during first entry and after a map-server reconnect. A reconnect keeps the loading screen pending until accept-enter. Refusal, socket close and timeout have distinct sign-in statuses in replay. Check both entry paths, loading presentation and the visible failure status on the selected server. [Map authentication evidence](evidence/PK10.02-0283-transition-boundary.md)
 
 PK35.02 preserves an open production confirmation and its staged materials when `018D` carries an empty list. The empty-list notice still appears. Live acceptance remains open for optional material selection, consumption and the production result. [Production selection evidence](evidence/PK35.01-crafting-wire.md#pk3502-production-selection)

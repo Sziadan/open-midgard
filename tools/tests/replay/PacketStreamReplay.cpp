@@ -10402,6 +10402,7 @@ int main(int argc,char** argv){try{
     MapReceivePreambleReplay();
     MapTransitionLifetimeReplay();
     MapReconnectAccountEchoReplay();
+    MapDisconnectTerminalOrderReplay();
     StandingResurrectionReplay();
     SiegeActorEmblemReplay();
     ModeLoopHandoffReplay();

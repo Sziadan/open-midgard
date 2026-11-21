@@ -4243,3 +4243,7 @@ Kept the outgoing game mode in loading until accept-enter schedules the destinat
 ## 2026-11-21 — PK10.02 early map request rejection
 
 Traced the selected map server's 23-byte `006A` rejection before the account echo. The reconnect wait now handles that frame and preserves its reason in the sign-in status. Loopback covers the rejection followed by close. The deployment-disabled MinGW build and all three CTest checks passed. Commit subject `packet(PK10.02): handle early map reconnect rejection`. [Source and replay evidence](evidence/PK10.02-0283-transition-boundary.md)
+
+## 2026-11-21 — PK10.03 disconnect ownership
+
+Identified `02D5` as a historical Memorial Dungeon disconnect and verified the current selected server has no emitter. The client retains its inert route. The new replay covers the successful `00B3` return and forced `0081` during both return and quit requests, with a competing terminal reply queued after each winning packet. The deployment-disabled MinGW build and all three CTest checks passed. Commit subject `packet(PK10.03): verify disconnect ownership and inactive dungeon notice`. [Source and replay evidence](evidence/PK10.03-02d5-disconnect.md)
