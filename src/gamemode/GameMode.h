@@ -453,7 +453,7 @@ public:
     int m_dragType;
     DRAG_INFO m_dragInfo;
     ChatRoomInfo m_lastChatroomInfo;
-    std::map<u32,u32> m_chatRoomOwners;
+    std::map<u32,ro::chat::RoomListing> m_chatRoomListings;
     SKILL_USE_INFO m_skillUseInfo;
     SHOW_IMAGE_INFO m_showImageInfo;
     std::string m_lastChat;

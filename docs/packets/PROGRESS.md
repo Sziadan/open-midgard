@@ -4283,3 +4283,7 @@ Reproduced the transient Windows replacement error seen in packet replay and add
 ## 2026-11-21 — PK09.21 nearby and player speech autosave
 
 Restored the `008D` and `008E` log calls for main and room speech. The replay checks that muted nearby lines can still be logged, excluded speakers stay out of the log and an empty nearby frame cannot display its sender ID as text. The deployment-disabled client build and all eight CTest checks passed. Commit subject `packet(PK09.21): restore nearby and player chat autosave`. [Speech replay evidence](evidence/PK09.21-notices.md#nearby-and-player-speech-autosave)
+
+## 2026-11-21 — PK09.21 confirmed room joins
+
+The client opens a room from `00DB` when the confirmed roster contains the local character even if the owner actor or title is unavailable. The replay covers cached and missing listings, later status updates, self-exit and the existing title and settings lifecycles. The deployment-disabled build and all nine CTest checks passed. Commit subject `packet(PK09.21): honor confirmed room joins without owner actors`. [Room join evidence](evidence/PK09.21-room.md#join-confirmation-when-the-owner-is-unavailable)

@@ -4367,7 +4367,7 @@ void PrepareSameMapWarpReuse(CGameMode& mode)
 
     mode.m_actorPosList.clear();
     mode.m_aidList.clear();
-    mode.m_chatRoomOwners.clear();
+    mode.m_chatRoomListings.clear();
     if(g_windowMgr.m_chatRoomWnd)g_windowMgr.DeleteWindow(g_windowMgr.m_chatRoomWnd);
     mode.m_actorNameList.clear();
     mode.m_actorNameReqTimer.clear();

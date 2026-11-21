@@ -52,6 +52,9 @@ UIChatRoomWnd::UIChatRoomWnd()
 }
 void UIChatRoomWnd::SetInfo(const ro::chat::RoomInfo& info){m_info=info;Invalidate();}
 std::string UIChatRoomWnd::GetTitle() const {
+    if (m_info.roomId && !m_info.maxNumPeople && m_info.title.empty()) {
+        return "Chat room (" + std::to_string(m_info.numPeople) + ")";
+    }
     return (m_info.roomType?m_publicLabel:m_privateLabel)+m_info.title+" ("+std::to_string(m_info.numPeople)+"/"+std::to_string(m_info.maxNumPeople)+")";
 }
 void UIChatRoomWnd::ClearMembers(){m_members.clear();m_memberRows.clear();m_memberView={};m_memberView.Resize((m_childHeight-38)/14,0);Invalidate();}

@@ -5,11 +5,11 @@ void CheckChatRoomUi(QGuiApplication& app,QQuickView& view,QtUiState* state,
 {
     struct Restore {
         SubChatWindowInfo geometry=g_windowMgr.m_chatRoomWindowInfo;
-        std::map<u32,u32> owners;
+        std::map<u32,ro::chat::RoomListing> listings;
         CGameMode& mode;
-        explicit Restore(CGameMode& value):owners(value.m_chatRoomOwners),mode(value){}
+        explicit Restore(CGameMode& value):listings(value.m_chatRoomListings),mode(value){}
         ~Restore(){if(g_windowMgr.m_chatRoomWnd)g_windowMgr.DeleteWindow(g_windowMgr.m_chatRoomWnd);
-            g_windowMgr.m_chatRoomWindowInfo=geometry;mode.m_chatRoomOwners=owners;}
+            g_windowMgr.m_chatRoomWindowInfo=geometry;mode.m_chatRoomListings=listings;}
     } restore(mode);
     if(g_windowMgr.m_chatRoomWnd)g_windowMgr.DeleteWindow(g_windowMgr.m_chatRoomWnd);
     g_windowMgr.m_chatRoomWindowInfo={40,300,280,120};

@@ -271,8 +271,8 @@ void ChatRoomReplay()
     mode.m_isWaitingEnterRoom = 1;
     dispatch(RoomEntryFrame(noOwnerRoomId, {}), "DB entry without owner metadata");
     Require(mode.m_isWaitingEnterRoom == 0, "DB did not clear the pending room wait");
-    Require(mode.m_chatRoomOwners.count(noOwnerRoomId) == 1
-        && mode.m_chatRoomOwners.at(noOwnerRoomId) == 0,
+    Require(mode.m_chatRoomListings.count(noOwnerRoomId) == 1
+        && mode.m_chatRoomListings.at(noOwnerRoomId).owner == 0,
         "ownerless DB did not retain its zero room-owner mapping");
     Require(g_windowMgr.m_chatRoomWnd == nullptr
         && mode.m_lastChatroomInfo.title == "prior room metadata"
@@ -281,7 +281,7 @@ void ChatRoomReplay()
 
     const auto listing = RoomListingFrame(0x00d7, ownerAid, ownerRoomId, 8, 1, 1, "Public sample room");
     dispatch(listing, "D7 room listing");
-    Require(mode.m_chatRoomOwners.at(ownerRoomId) == ownerAid,
+    Require(mode.m_chatRoomListings.at(ownerRoomId).owner == ownerAid,
         "D7 did not record roomId to owner AID");
     Require(owner.m_chatTitle != nullptr && owner.m_chatTitle->m_roomInfo.title == "Public sample room"
         && owner.m_chatTitle->m_roomInfo.roomId == ownerRoomId
@@ -294,10 +294,10 @@ void ChatRoomReplay()
 
     // A DB room ID mapped to the same owner but different from its title removes
     // the stale owner title and does not infer metadata from the packet roster.
-    mode.m_chatRoomOwners[mismatchRoomId] = ownerAid;
+    mode.m_chatRoomListings[mismatchRoomId].owner = ownerAid;
     mode.m_isWaitingEnterRoom = 1;
     dispatch(RoomEntryFrame(mismatchRoomId, {}), "DB room ID mismatches owner title");
-    Require(mode.m_isWaitingEnterRoom == 0 && mode.m_chatRoomOwners.at(mismatchRoomId) == ownerAid,
+    Require(mode.m_isWaitingEnterRoom == 0 && mode.m_chatRoomListings.at(mismatchRoomId).owner == ownerAid,
         "mismatched DB did not clear wait while retaining the pre-existing owner map");
     Require(owner.m_chatTitle == nullptr && g_windowMgr.m_chatRoomWnd == nullptr,
         "mismatched DB did not remove the owner title or opened a room window");
@@ -473,10 +473,10 @@ void ChatRoomReplay()
         "E1 created a missing member or skipped its sorted roster rebuild");
 
     const ro::chat::RoomInfo lastMatchedInfo = mode.m_lastChatroomInfo;
-    const u32 retainedOwner = mode.m_chatRoomOwners.at(ownerRoomId);
+    const u32 retainedOwner = mode.m_chatRoomListings.at(ownerRoomId).owner;
     dispatch(RoomMemberChangeFrame(0x00dd, 0, g_session.GetPlayerName(), 0), "DD local member exit");
     Require(g_windowMgr.m_chatRoomWnd == nullptr
-        && mode.m_chatRoomOwners.at(ownerRoomId) == retainedOwner
+        && mode.m_chatRoomListings.at(ownerRoomId).owner == retainedOwner
         && mode.m_lastChatroomInfo.roomId == lastMatchedInfo.roomId
         && mode.m_lastChatroomInfo.title == lastMatchedInfo.title,
         "DD local exit failed to close the active room or cleared retained metadata");
@@ -492,10 +492,39 @@ void ChatRoomReplay()
     dispatch(RoomDestroyFrame(ownerRoomId), "D8 destroy matching active room");
     Require(g_windowMgr.m_chatRoomWnd == nullptr && owner.m_chatTitle == nullptr,
         "D8 did not remove owner title and close matching active room");
-    Require(mode.m_chatRoomOwners.at(ownerRoomId) == retainedOwner
+    Require(mode.m_chatRoomListings.at(ownerRoomId).owner == retainedOwner
+        && mode.m_chatRoomListings.at(ownerRoomId).info.roomId == 0
         && mode.m_lastChatroomInfo.roomId == lastMatchedInfo.roomId
         && mode.m_lastChatroomInfo.title == lastMatchedInfo.title,
         "D8 erased retained room-owner or last-room metadata");
+
+    constexpr u32 offMapRoomId = 0x31234567u;
+    mode.m_runtimeActors.erase(ownerAid);
+    world.UnregisterActor(&owner);
+    dispatch(RoomListingFrame(0x00d7, ownerAid, offMapRoomId, 7, 1, 1, "Off-map owner room"), "D7 without available owner");
+    dispatch(RoomEntryFrame(offMapRoomId, {{0, "Zed"}, {1, "Local"}}), "DB while owner is unavailable");
+    room = g_windowMgr.m_chatRoomWnd;
+    Require(room && room->GetInfo().roomId == offMapRoomId && room->GetInfo().title == "Off-map owner room"
+        && room->GetInfo().maxNumPeople == 7 && room->GetMemberRows().size() == 2
+        && room->GetMemberRows().back().name == "Local",
+        "confirmed DB lost advertised metadata or roster when the owner could not resolve");
+    dispatch(RoomMemberChangeFrame(0x00dd, 0, "Local", 0), "leave confirmed off-map room");
+    Require(!g_windowMgr.m_chatRoomWnd, "leaving confirmed off-map room did not close its UI");
+    world.RegisterActor(&owner);
+    mode.m_runtimeActors[ownerAid] = &owner;
+
+    constexpr u32 unlistedRoomId = 0x41234567u;
+    dispatch(RoomEntryFrame(unlistedRoomId, {{0, "Zed"}, {1, "Local"}}), "DB before any room listing");
+    room = g_windowMgr.m_chatRoomWnd;
+    Require(room && room->GetInfo().roomId == unlistedRoomId && room->GetInfo().title.empty()
+        && room->GetInfo().numPeople == 2 && room->GetInfo().maxNumPeople == 0
+        && room->GetTitle() == "Chat room (2)", "unlisted DB fabricated metadata or did not open the confirmed room");
+    dispatch(RoomListingFrame(0x00df, ownerAid, unlistedRoomId, 10, 2, 1, "Late room title"), "DF fills confirmed room metadata");
+    Require(g_windowMgr.m_chatRoomWnd == room && room->GetInfo().title == "Late room title"
+        && room->GetInfo().maxNumPeople == 10 && room->GetMemberRows().size() == 2 && !owner.m_chatTitle,
+        "late listing did not update the active room in place or recreated its title bubble");
+    dispatch(RoomMemberChangeFrame(0x00dd, 0, "Local", 0), "leave room opened before its listing");
+    Require(!g_windowMgr.m_chatRoomWnd, "leave did not close the room opened before its listing");
 
     // A DF status update opens the room window from packet metadata even when
     // its owner does not resolve to a local actor.
@@ -505,7 +534,7 @@ void ChatRoomReplay()
     Require(g_windowMgr.m_chatRoomWnd != nullptr
         && g_windowMgr.m_chatRoomWnd->GetInfo().title == "DF without actor"
         && g_windowMgr.m_chatRoomWnd->GetInfo().roomId == 0x55667788u
-        && mode.m_chatRoomOwners.at(0x55667788u) == 0x76543210u,
+        && mode.m_chatRoomListings.at(0x55667788u).owner == 0x76543210u,
         "DF did not open a room from listing metadata without a local owner actor");
 
     std::cout << "{\"case_id\":\"chat_room_packet_lifecycle\",\"contract_id\":\"PK09.21\",\"outcome\":\"PASS\"}" << std::endl;

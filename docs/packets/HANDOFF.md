@@ -1,5 +1,7 @@
 # Packet continuation handoff
 
+PK09.21 opens a confirmed chat room even if its owner actor or title is unavailable. Replay covers cached and missing listings, later metadata updates, and self-exit. Live join, room speech and leave remain open. [Room join evidence](evidence/PK09.21-room.md#join-confirmation-when-the-owner-is-unavailable)
+
 PK17.04 replays group sends, replies, independent Party and Guild BT filtering, and the reference client's `/savechat` copy of both source histories. Live group delivery and server permission checks remain open. [Group history evidence](evidence/PK17.04-group-chat-history.md)
 
 PK17.03 routes explicit main-editor party and guild prefixes to their requested group and checks the selected server's body limit. The Qt replay presses Enter in the QML editor and captures the actual group frames. [Qt send evidence](evidence/PK17.03-qt-group-chat-send.md)

@@ -112,11 +112,11 @@ AUDIT-0x00D3,0x00D3,map,C2S,PK16,PK01;PK02;PK47;PK48;PK46,Selected two-byte excl
 AUDIT-0x00D4,0x00D4,map,S2C,PK16,PK01;PK02;PK47;PK48,Provisional source-symbol family routing; manually confirm canonical identity,UNREVIEWED,
 AUDIT-0x00D5,0x00D5,map,C2S,PK31,PK01;PK02;PK47;PK48;PK46,Selected room creation captured,C2S_ONLY,PK46.02-CHAT-ROOM-REQUESTS
 AUDIT-0x00D6,0x00D6,map,S2C,PK31,PK01;PK02;PK47;PK48,Provisional source-symbol family routing; manually confirm canonical identity,UNREVIEWED,
-AUDIT-0x00D7,0x00D7,map,S2C,PK24,PK01;PK02;PK47;PK48,Provisional source-symbol family routing; manually confirm canonical identity,UNREVIEWED,
+AUDIT-0x00D7,0x00D7,map,S2C,PK24,PK01;PK02;PK47;PK48;PK09,Room listing metadata retained independently of the owner actor in PK09.21 replay. Live verification remains open.,UNREVIEWED,PK09.21-ROOM-LIFECYCLE
 AUDIT-0x00D8,0x00D8,map,S2C,PK31,PK01;PK02;PK47;PK48,Legacy chat-room seed range; confirm active contract,UNREVIEWED,
 AUDIT-0x00D9,0x00D9,map,C2S,PK31,PK01;PK02;PK47;PK48;PK46,Selected public and private room joins captured,C2S_ONLY,PK46.02-CHAT-ROOM-REQUESTS
 AUDIT-0x00DA,0x00DA,map,S2C,PK31,PK01;PK02;PK47;PK48,Legacy chat-room seed range; confirm active contract,UNREVIEWED,
-AUDIT-0x00DB,0x00DB,map,S2C,PK31,PK01;PK02;PK47;PK48,Legacy chat-room seed range; confirm active contract,UNREVIEWED,
+AUDIT-0x00DB,0x00DB,map,S2C,PK31,PK01;PK02;PK47;PK48;PK09,Selected join confirmation carries the local roster and opens without the owner actor in PK09.21 replay. Live verification remains open.,UNREVIEWED,PK09.21-ROOM-LIFECYCLE
 AUDIT-0x00DC,0x00DC,map,S2C,PK31,PK01;PK02;PK47;PK48,Legacy chat-room seed range; confirm active contract,UNREVIEWED,
 AUDIT-0x00DD,0x00DD,map,S2C,PK31,PK01;PK02;PK47;PK48,Legacy chat-room seed range; confirm active contract,UNREVIEWED,
 AUDIT-0x00DE,0x00DE,map,C2S,PK24,PK01;PK02;PK47;PK48;PK46,Selected room settings change captured,C2S_ONLY,PK46.02-CHAT-ROOM-REQUESTS

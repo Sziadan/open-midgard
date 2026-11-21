@@ -42,7 +42,7 @@ void HandleRoomListing(CGameMode& mode,const PacketView& packet)
 {
     ro::chat::RoomListing listing;
     if(!ro::chat::ParseRoomListing(packet.data,packet.packetLength,listing))return;
-    mode.m_chatRoomOwners[listing.info.roomId]=listing.owner;
+    mode.m_chatRoomListings[listing.info.roomId] = listing;
     if(packet.packetId==0x00df){EnsureRoomWindow()->SetInfo(listing.info);return;}
     if(auto* actor=ResolveRoomActor(mode,listing.owner))
         actor->SendMsg(nullptr,32,reinterpret_cast<msgparam_t>(&listing.info),0,0);
@@ -54,12 +54,19 @@ void HandleRoomEntry(CGameMode& mode,const PacketView& packet)
     mode.m_isWaitingEnterRoom=0;
     // Source insert preserves a previous D7 room-to-owner mapping. It is not
     // the port's unrelated actor timestamp cache.
-    const auto owner=mode.m_chatRoomOwners.emplace(entry.roomId,0).first->second;
-    auto* actor=ResolveRoomActor(mode,owner);if(!actor)return;
-    const bool matches=actor->m_chatTitle && actor->m_chatTitle->m_roomInfo.roomId==entry.roomId;
-    ro::chat::RoomInfo info;if(matches)info=actor->m_chatTitle->m_roomInfo;
-    actor->SendMsg(nullptr,33,0,0,0);
-    if(!matches)return;
+    const auto& listing = mode.m_chatRoomListings[entry.roomId];
+    auto* actor = ResolveRoomActor(mode, listing.owner);
+    const bool matches = actor && actor->m_chatTitle && actor->m_chatTitle->m_roomInfo.roomId == entry.roomId;
+    const std::string localName = g_session.GetPlayerName();
+    const bool hasLocalMember = !localName.empty() && std::any_of(entry.members.begin(), entry.members.end(),
+        [&](const auto& member) { return member.name == localName; });
+    // The selected server sends DB to the joiner after adding them to the roster.
+    // The world actor and its title can disappear independently of that confirmation.
+    ro::chat::RoomInfo info = listing.info;
+    if (matches) info = actor->m_chatTitle->m_roomInfo;
+    if (actor && (matches || !hasLocalMember)) actor->SendMsg(nullptr,33,0,0,0);
+    if (!matches && !hasLocalMember) return;
+    info.roomId = entry.roomId;
     info.numPeople=static_cast<int>(entry.members.size());auto* room=EnsureRoomWindow();room->ClearMembers();room->SetInfo(info);
     for(const auto& member:entry.members)room->AddMember(member.name,member.role);
     mode.m_lastChatroomInfo=info;
@@ -67,13 +74,15 @@ void HandleRoomEntry(CGameMode& mode,const PacketView& packet)
 void HandleRoomDestroy(CGameMode& mode,const PacketView& packet)
 {
     if(!packet.data || packet.packetLength!=6)return;const auto roomId=ReadLE32(packet.data+2);
-    const auto owner=mode.m_chatRoomOwners.emplace(roomId,0).first->second;
-    if(auto* actor=ResolveRoomActor(mode,owner))actor->SendMsg(nullptr,33,0,0,0);
+    auto& listing = mode.m_chatRoomListings[roomId];
+    if(auto* actor=ResolveRoomActor(mode,listing.owner))actor->SendMsg(nullptr,33,0,0,0);
+    listing.info = {};
     if(g_windowMgr.m_chatRoomWnd && g_windowMgr.m_chatRoomWnd->GetInfo().roomId==roomId){
         g_windowMgr.DeleteWindow(g_windowMgr.m_chatRoomWnd);
         if(g_windowMgr.m_chatRoomChangeWnd)g_windowMgr.DeleteWindow(g_windowMgr.m_chatRoomChangeWnd);
     }
-    // Original keeps the mapping and last room metadata; map/session reset owns their lifetime.
+    // Keep the owner and last joined room for their existing lifetimes.
+    // A fresh listing must supply metadata if this room ID is reused.
 }
 void HandleRoomMemberEnter(CGameMode&,const PacketView& packet)
 {

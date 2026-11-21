@@ -73,7 +73,9 @@ void ChatRoomEntryReplay()
     Require(!owner.m_chatTitle && g_windowMgr.m_chatRoomWnd && !g_windowMgr.m_captureWindow && !g_windowMgr.m_lastHitWindow,
         "DB title-to-room lifetime retained a deleted actor title/capture");
     Require(!mode.RequestEnterChatRoom(0xfedc1234,nullptr,5000),"active room allowed a second join");
-    listing(0,"Pending other private join");title=owner.m_chatTitle;title->OnLBtnDblClk(0,0);
+    listing(0,"Pending other private join");title=owner.m_chatTitle;
+    Require(title, "room listing did not create the private title while the active room was open");
+    title->OnLBtnDblClk(0,0);
     password=g_windowMgr.m_chatRoomPasswordWnd;Require(password,"could not create a retained password owner");
     auto* room=g_windowMgr.m_chatRoomWnd;room->Move(0,0);const auto edit=room->GetLayout().edit;
     g_windowMgr.OnLBtnDown(edit.left+5,edit.top+5);g_windowMgr.OnLBtnUp(0,0);g_windowMgr.OnChar('r');
