@@ -1,5 +1,7 @@
 # Packet continuation handoff
 
+PK35.02 preserves an open production confirmation and its staged materials when `018D` carries an empty list. The empty-list notice still appears. Live acceptance remains open for optional material selection, consumption and the production result. [Production selection evidence](evidence/PK35.01-crafting-wire.md#pk3502-production-selection)
+
 PK35.03 verifies repair-list replacement, selection reset, and the full `01FD` row echo. The original client's empty-list notice preserves the prior chooser. On the selected server, verify a live repair on another character and check the owner's equipment refresh, the caster's material use, and the results on both clients. [Item-repair evidence](evidence/PK35.01-crafting-wire.md#pk3503-item-repair)
 
 PK35.02 now revalidates the weapon-refine offer against the current slot, item ID, refine level and card fields before submission. Live verification still needs an ordinary refine attempt, cancellation and the result notice with authoritative inventory updates. [Weapon-refine evidence](evidence/PK35.01-crafting-wire.md#pk3502-weapon-refine)

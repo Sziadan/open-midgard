@@ -4219,3 +4219,7 @@ From clean `main` at `faff06f3`, added refine and card checks to the weapon-refi
 ## 2026-11-21 — PK35.03
 
 From clean `main` at `f78b4936`, restored the reference empty repair notice and replayed split replacement delivery, selection reset and the selected `01FD` row echo. The deployment-disabled MinGW build, three CTest checks and plan validator passed. Live repair of another character's equipment remains open. Commit subject `packet(PK35.03): preserve repair chooser across empty replies`. [Commands and replay evidence](evidence/PK35.01-crafting-wire.md#pk3503-item-repair)
+
+## 2026-11-21 — PK35.02
+
+From clean `main` at `5b744d9a`, preserved the recipe confirmation and staged materials across an empty `018D`. Replay verifies the notice, material revalidation and eventual `018E` submission. The deployment-disabled MinGW build, three CTest checks and plan validator passed. Live production remains open. Commit subject `packet(PK35.02): preserve production confirmation on empty lists`. [Commands and replay evidence](evidence/PK35.01-crafting-wire.md#pk3502-production-selection)

@@ -5887,16 +5887,15 @@ void HandleProductionList(CGameMode& mode, const PacketView& packet)
         if (!id) return;
         products.push_back(id);
     }
-    ro::UiMessageStrings strings;
-    strings.Load();
     if (products.empty()) {
-        mode.ClearCraftingSelection();
         ShowEmptyCraftingList();
         return;
     }
     mode.ClearCraftingSelection();
     mode.m_warpSkillId = 0;
     mode.m_warpMapDestinations.clear();
+    ro::UiMessageStrings strings;
+    strings.Load();
     auto* window = static_cast<UISkillSelectWnd*>(g_windowMgr.MakeWindow(UIWindowMgr::WID_SKILLSELECTWND));
     if (window) window->SetProductionItems(products, strings.Get(425, "Item List you can craft"));
 }

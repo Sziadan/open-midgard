@@ -423,6 +423,15 @@ void ProductionSelectionReplay()
     Require(window->GetDisplayDataForQt(&display) && display.materialSlots[0].itemId == 994
         && display.materialSlots[1].itemId == 1000 && display.materialSlots[2].itemId == 1000,
         "optional slots did not reject the second element and stale item while accepting duplicate crumbs");
+    receive({0x8d, 1, 4, 0});
+    Require(g_windowMgr.m_skillSelectWnd == window && g_windowMgr.m_roomMessageBox
+        && g_windowMgr.m_roomMessageBox->GetMessageId() == 424
+        && window->GetDisplayDataForQt(&display) && display.productionConfirmation
+        && display.materialSlots.size() == 3 && display.materialSlots[0].itemId == 994
+        && display.materialSlots[1].itemId == 1000 && display.materialSlots[2].itemId == 1000
+        && SelectSocket(peer.peer.value, true, false, std::chrono::milliseconds(30)) == 0,
+        "empty production list discarded the confirmation or its staged materials");
+    g_windowMgr.m_roomMessageBox->Close();
     g_session.RemoveInventoryItem(99, 1);
     window->HandleKeyDown(VK_RETURN);
     Require(g_windowMgr.m_skillSelectWnd == window && window->GetDisplayDataForQt(&display)

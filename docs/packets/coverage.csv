@@ -293,7 +293,7 @@ AUDIT-0x0189,0x0189,map,S2C,PK25,PK01;PK02;PK47;PK48,"Explicit finding, ignored-
 AUDIT-0x018A,0x018A,map,C2S,PK47,PK01;PK02;PK48;PK46,Selected quit request captured through the production chooser with refusal and timeout coverage,C2S_ONLY,PK03.04.DISCONNECT-ACK
 AUDIT-0x018B,0x018B,map,S2C,PK47,PK01;PK02;PK48,Selected disconnect acknowledgement ownership and fallback covered in production replay,UNREVIEWED,PK03.04.DISCONNECT-ACK
 AUDIT-0x018C,0x018C,map,S2C,PK26,PK01;PK02;PK47;PK48,"Explicit finding, ignored-registration or family seed owner; source verification still required",UNREVIEWED,
-AUDIT-0x018D,0x018D,map,S2C,PK35,PK01;PK02;PK47;PK48,"Explicit finding, ignored-registration or family seed owner; source verification still required",UNREVIEWED,
+AUDIT-0x018D,0x018D,map,S2C,PK35,PK01;PK02;PK47;PK48,Selected production list and confirmation-preservation replay linked. Live acceptance remains open.,UNREVIEWED,PK35.02-PRODUCTION-SELECTION
 AUDIT-0x018E,0x018E,map,C2S,PK35,PK01;PK02;PK47;PK48;PK46;PK38,Selected production recipe and material fields captured,C2S_ONLY,PK46.02-CRAFTING-REQUESTS;PK38.04-ITEM-ACTION-VERIFICATION
 AUDIT-0x018F,0x018F,map,S2C,PK35,PK01;PK02;PK47;PK48,Selected production result and effect lifecycle replay linked. Live acceptance remains open.,UNREVIEWED,PK35.02-PRODUCTION-RESULTS
 AUDIT-0x0190,0x0190,map,C2S,PK08,PK01;PK02;PK47;PK48;PK46,PacketVer22 continuous attack captured at selected offsets 5 and 18 with stop-before-repeat ordering,C2S_ONLY,PK46.02-map-action-request
