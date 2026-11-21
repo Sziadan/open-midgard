@@ -4447,3 +4447,7 @@ Verified equipment and normal cart snapshots from literal packets through actual
 ## 2026-11-21 — PK37.04 NPC transaction notices
 
 Restored NPC buy and sell result notices to the visible chat transcript. Production replay checks the result mappings, colors and normal transcript route. Qt verifies delayed failure notices while a newer quote and quantity prompt remain active. Reopened the vending failure row for the corresponding visible transcript gap. Commit subject `packet(PK37.04): restore NPC transaction notices`.
+
+## 2026-11-21 — PK37.04 vending failure transcript
+
+Restored the selected vending failure notice to the normal chat transcript. Replay checks the four selected failure routes and Qt verifies the rendered line while the replacement quote remains usable. The `0135` row again records local verification. Continue with the corresponding trade termination notices. Commit subject `packet(PK37.04): restore the vending failure notice`.

@@ -206,7 +206,7 @@ AUDIT-0x0131,0x0131,map,S2C,PK37,PK01;PK02;PK47;PK48;PK45,Selected vendor board 
 AUDIT-0x0132,0x0132,map,S2C,PK37,PK01;PK02;PK47;PK48;PK45,Selected board and matching quote removal,UNREVIEWED,PK37.02-VENDING-TRANSACTIONS
 AUDIT-0x0133,0x0133,map,S2C,PK37,PK01;PK02;PK47;PK48;PK45,Selected buyer snapshot and quote ownership,UNREVIEWED,PK37.02-VENDING-TRANSACTIONS
 AUDIT-0x0134,0x0134,map,C2S,PK37,PK01;PK02;PK47;PK48;PK46;PK38,Selected single-row vendor purchase captured,C2S_ONLY,PK46.02-VENDING-REQUESTS;PK38.04-ITEM-ACTION-VERIFICATION;PK37.02-VENDING-TRANSACTIONS
-AUDIT-0x0135,0x0135,map,S2C,PK37,PK01;PK02;PK47;PK48;PK45,Selected failure reason and quote lifetime verified locally. Visible transcript route requires correction,UNREVIEWED,PK37.02-VENDING-TRANSACTIONS;PK37.04-COMMERCE-REVIEW
+AUDIT-0x0135,0x0135,map,S2C,PK37,PK01;PK02;PK47;PK48;PK45,Selected failure notices verified in the visible normal transcript with replacement stock preserved,APPLICABLE_AND_FULLY_IMPLEMENTED_VERIFIED,PK37.02-VENDING-TRANSACTIONS;PK37.04-COMMERCE-REVIEW
 AUDIT-0x0136,0x0136,map,S2C,PK37,PK01;PK02;PK47;PK48;PK45,Selected owner snapshot confirms shop opening,UNREVIEWED,PK37.02-VENDING-TRANSACTIONS
 AUDIT-0x0137,0x0137,map,S2C,PK37,PK01;PK02;PK47;PK48;PK45,Selected seller offer delta follows authoritative cart removal,UNREVIEWED,PK37.02-VENDING-TRANSACTIONS
 AUDIT-0x0138,0x0138,map,S2C,PK45,PK01;PK02;PK47;PK48,PK45.03-commerce-vending-shop-lifecycle traces client 3-byte 0x0138 result; pinned server sources show 0x012D/0x0A28 instead; historical identity unresolved,UNREVIEWED,

@@ -9628,7 +9628,9 @@ void VendingPurchaseProductionSendReplay()
             dispatch({0x35,1,failure.index,0,failure.count,0,failure.code});
             const auto& notices = g_windowMgr.GetChatEvents();
             Require(notices.size()==before+1 && notices.back().text==failure.message
-                && notices.back().channel==6 && notices.back().color==0x006464FFu,
+                && notices.back().channel==6 && notices.back().color==0x00FF6464u
+                && notices.back().source.route==ro::chat::NoticeRoute::Normal
+                && notices.back().source.type==ro::chat::NoticeType::None,
                 "selected vending failure notice mismatch");
             const auto* inventoryRow = g_session.GetInventoryItemByIndex(101);
             Require(inventoryRow && inventoryRow->GetItemId()==502 && inventoryRow->m_num==9

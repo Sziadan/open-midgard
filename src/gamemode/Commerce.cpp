@@ -446,7 +446,10 @@ bool Receive(CGameMode&,const PacketView& v){
         case 5:message="Purchase failed: another trade is in progress.";break;
         case 6:case 7:message="Purchase failed: the shop listing is no longer available.";break;
         }
-        if(message)g_windowMgr.PushChatEvent(message,0x006464FFu,6);
+        if (message) {
+            g_windowMgr.SendMsg(3, 0, 0);
+            g_windowMgr.SendMsg(1, reinterpret_cast<msgparam_t>(message), 0x006464FFu);
+        }
         return true;
     }
     case 0x138:return n==3; // Framed for compatibility. The selected server uses 0136 or skill failure.

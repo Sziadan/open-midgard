@@ -307,7 +307,26 @@ void CheckCommerceItemDetails(QGuiApplication& app,QQuickView& view,QtUiState* u
     sync();
     Require(item("commerceDetail_shop_91")->property("item").toMap().value("count").toUInt()==2,
         "board stock did not display the listed quantity");
+    g_windowMgr.EnsureChatWindowVisible();
+    auto* chat=g_windowMgr.m_chatWnd;
+    Require(chat,"vending result fixture could not open chat");
+    chat->SetState(7);
+    chat->Resize(620,180);
+    chat->Move(20,Height-188);
+    chat->SelectSourceTab(0);
+    chat->SetShow(0);
     Dispatch(mode,{0x35,1,2,0,0,0,6});sync();
+    const QString failure=QStringLiteral("Purchase failed: the shop listing is no longer available.");
+    const auto transcript=uiState->chatWindowLines();
+    bool shown=false;
+    for (qsizetype i=0;i<transcript.size();++i) {
+        if (transcript[i].toMap().value("text").toString()!=failure) continue;
+        const auto* row=Find(view.rootObject(),QStringLiteral("sourceChatRow%1").arg(i));
+        shown=row && row->isVisible() && row->property("text").toString()==failure
+            && (row->property("color").value<QColor>().rgb()&0x00ffffffu)==0x00ff6464u;
+        if (shown) break;
+    }
+    Require(shown,"vending failure did not reach the visible normal transcript");
     Require(item("commerceDetail_shop_91")->property("item").toMap().value("count").toUInt()==2
         && state.shop.visible,"failed purchase hid the rendered replacement quote");
     Require(view.grabWindow().save(output+"/vending-board-stock.png"),"save board stock frame failed");
