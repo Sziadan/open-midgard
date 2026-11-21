@@ -210,30 +210,52 @@ void CheckCommerceItemDetails(QGuiApplication& app,QQuickView& view,QtUiState* u
     Reset();
     Dispatch(mode,{0xf5,1,3,77,0,0,0,10,0});
     state.partner = "DetailPeer";
-    const std::vector<u8> repeatOffer{0xe9,0,2,0,0,0,0xb2,4,1,0,2,0,0,0,0,0,0,0,0};
-    for(int i=0;i<11;++i)Dispatch(mode,repeatOffer);
+    Dispatch(mode,{0xe9,0,1,0,0,0,0xb2,4,1,1,7,0xa1,0x0f,0,0,0,0,0,0});
+    const std::vector<u8> repeatOffer{0xe9,0,2,0,0,0,0xf5,1,1,0,0,0,0,0,0,0,0,0,0};
+    for(int i=0;i<10;++i)Dispatch(mode,repeatOffer);
     Dispatch(mode,{0xe9,0,42,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0});
-    Dispatch(mode,{0xec,0,1});
     sync();
     const auto item = [&](const QString& name) {
         auto* target = Find(view.rootObject(),name);
         Require(target && target->isVisible(), ("expected visible trade item: " + name.toStdString()).c_str());
         return target;
     };
-    auto* firstOffer = item("commerceTradeItem_remote_0");
-    Require(firstOffer->property("text").toString().startsWith(QStringLiteral("2 × "))
-        && item("commerceTradeItem_remote_1")->property("text") == firstOffer->property("text")
+    auto* stackOffer = item("commerceTradeItem_remote_1");
+    Require(stackOffer->property("text").toString().startsWith(QStringLiteral("2 × "))
+        && item("commerceTradeItem_remote_2")->property("text") == stackOffer->property("text")
         && Find(view.rootObject(),"commerceTradeItem_remote_9")
         && !Find(view.rootObject(),"commerceTradeItem_remote_10"), "Qt lost separate remote offer rows");
-    Require(item("commerceTradeZeny_remote")->property("text").toString()=="42 Zeny"
-        && item("commerceTradeHeading_remote")->property("text").toString().startsWith("DetailPeer")
+    rightClick("commerceDetail_trade-remote_0",1202,true,"trade-remote-packet-detail");
+    ITEM_INFO expectedRemote{};
+    expectedRemote.SetItemId(1202);
+    expectedRemote.m_refiningLevel=7;
+    expectedRemote.m_slot[0]=4001;
+    UIItemInfoWnd::DisplayData remoteDetail;
+    Require(g_windowMgr.m_itemInfoWnd->MatchesSelection(expectedRemote)
+        && g_windowMgr.m_itemInfoWnd->GetDisplayDataForQt(&remoteDetail)
+        && std::find(remoteDetail.detailLines.begin(),remoteDetail.detailLines.end(),"Condition: Damaged")!=remoteDetail.detailLines.end(),
+        "remote offer detail lost refine, card or damage");
+    hideDetail();
+    Require(item("commerceTradeZeny_remote")->property("text").toString()=="42 Zeny",
+        "remote Zeny did not reach the trade panel");
+    Dispatch(mode,{0xe9,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0});
+    sync();
+    Require(item("commerceTradeZeny_remote")->property("text").toString()=="0 Zeny"
+        && item("commerceTradeItem_remote_9")->isVisible(), "zero Zeny changed the remote items");
+    Dispatch(mode,{0xe9,0,42,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0});
+    Dispatch(mode,{0xec,0,1});
+    sync();
+    Require(item("commerceTradeHeading_remote")->property("text").toString().startsWith("DetailPeer")
         && item("commerceTradeHeading_remote")->property("text").toString().endsWith("Locked")
         && !item("commerceTradeHeading_local")->property("text").toString().endsWith("Locked")
         && !item("commerceCommitTrade")->isEnabled(), "remote lock did not update the correct trade controls");
     Dispatch(mode,{0xec,0,0});
     Dispatch(mode,{0xf0,0,0});
     sync();
-    Require(item("commerceCommitTrade")->isEnabled(), "unowned result hid a ready trade");
+    Require(item("commerceTradeHeading_local")->property("text").toString().endsWith("Locked")
+        && item("commerceTradeHeading_remote")->property("text").toString().endsWith("Locked")
+        && !item("commerceLockTrade")->isEnabled() && item("commerceCommitTrade")->isEnabled(),
+        "local lock did not update its heading and enable confirmation");
     const auto captureTrade = [&](const QString& suffix) {
         const auto image = view.grabWindow().convertToFormat(QImage::Format_RGB32);
         Require(!image.isNull() && image.save(output+"/trade-"+suffix+".png"), "save trade frame failed");

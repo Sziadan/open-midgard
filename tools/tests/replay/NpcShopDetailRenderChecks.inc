@@ -87,12 +87,39 @@ void CheckNpcShopDetails(QGuiApplication& app,QQuickView& view,QtUiState* uiStat
     Dispatch(mode,Equipment(0xd0,true,0));
     ITEM_INFO bagItem=*g_session.GetInventoryItemByIndex(3);ITEM_INFO cartItem=bagItem;cartItem.SetItemId(1202);
     ro::commerce::state.cartItems[3]=cartItem;ro::commerce::state.hasCart=true;ro::commerce::state.cart.visible=false;
-    openShop(0x12345678);Dispatch(mode,buyList({{0,501}}));
+    constexpr u32 npcId = 0x12345678;
+    openShop(npcId);
+    sync();
+    auto* const chooser = g_windowMgr.m_chooseSellBuyWnd;
+    Require(chooser && uiState->shopChoiceVisible() && g_session.m_shopNpcId==npcId
+        && !uiState->itemShopVisible() && !uiState->itemPurchaseVisible(),
+        "actorless NPC choice did not open only the rendered chooser");
+    const auto buttons = uiState->shopChoiceButtons();
+    Require(buttons.size()==3, "shop chooser did not expose all three buttons");
+    const auto image = view.grabWindow().convertToFormat(QImage::Format_RGB32);
+    const QStringList labels{QStringLiteral("Buy"), QStringLiteral("Sell"), QStringLiteral("Cancel")};
+    for (qsizetype i=0;i<labels.size();++i) {
+        const auto button = buttons[i].toMap();
+        const QRect rect(button.value("x").toInt(),button.value("y").toInt(),
+            button.value("width").toInt(),button.value("height").toInt());
+        Require(button.value("label").toString()==labels[i] && image.rect().contains(rect)
+            && PixelsNear(image,rect,0xff25313cu)>5, "an NPC choice button did not paint");
+    }
+    Require(image.save(output+"/npc-shop-choice-qt.png"), "save NPC shop chooser failed");
+    ++frameCount;
+    openShop(0);
+    sync();
+    Require(g_windowMgr.m_chooseSellBuyWnd==chooser && uiState->shopChoiceVisible()
+        && uiState->shopChoiceButtons()==buttons && g_session.m_shopNpcId==npcId,
+        "zero NPC ID changed the visible chooser or selected handle");
+    cases.push_back(QJsonObject{{"case","actorless NPC chooser and zero-ID preservation"},{"outcome","PASS"}});
+    Dispatch(mode,buyList({{0,501}}));
     Require(g_windowMgr.m_itemShopWnd&&g_windowMgr.m_itemPurchaseWnd,"production 00C6 did not open NPC buy shop windows");
     g_windowMgr.m_itemShopWnd->Move(20,100);g_windowMgr.m_itemPurchaseWnd->Move(450,100);
     // Synthetic source-index collision for the catalog row only; 00C6 wire rows
     // contain prices/type/item ID and no inventory index.
     g_session.m_shopRows[0].sourceItemIndex=3;sync();
+    Require(!uiState->shopChoiceVisible(),"buy quote left the NPC chooser visible");
     QQuickItem* catalog=rowTarget("npcShopSourceRow_0");Require(catalog&&catalog->isVisible(),"NPC catalog row missing from Qt projection");
     const int selectedSourceBefore=g_session.m_shopSelectedSourceRow;const size_t buyDealsBefore=g_session.m_shopDealRows.size();
     const int totalBefore=g_session.m_shopDealTotal;UIItemPurchaseWnd* purchaseBefore=g_windowMgr.m_itemPurchaseWnd;
@@ -142,9 +169,12 @@ void CheckNpcShopDetails(QGuiApplication& app,QQuickView& view,QtUiState* uiStat
     // Sell catalog rows come from literal 00C7 and resolve the 00C7 index against
     // inventory once. Subsequent detail actions are detached snapshots.
     auto unidentified=Equipment(0xd0,false,0);unidentified[15]=7;write16(unidentified,16,4001);
-    Dispatch(mode,unidentified);openShop(0x12345680);Dispatch(mode,sellList(3,44,55));
+    Dispatch(mode,unidentified);openShop(0x12345680);sync();
+    Require(uiState->shopChoiceVisible(),"fresh NPC choice did not reopen the chooser before the sell quote");
+    Dispatch(mode,sellList(3,44,55));
     Require(g_windowMgr.m_itemShopWnd&&g_windowMgr.m_itemSellWnd,"production 00C7 did not open NPC sell windows");
     g_windowMgr.m_itemShopWnd->Move(20,100);g_windowMgr.m_itemSellWnd->Move(450,100);sync();
+    Require(!uiState->shopChoiceVisible(),"sell quote left the NPC chooser visible");
     const int sellSourceBefore=g_session.m_shopSelectedSourceRow;const size_t sellDealsBefore=g_session.m_shopDealRows.size();
     clickSource(0,1201,false);capture("npc-sell-catalog-snapshot",1201,false);
     Require(g_session.m_shopSelectedSourceRow==sellSourceBefore&&g_session.m_shopDealRows.size()==sellDealsBefore,

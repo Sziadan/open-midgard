@@ -4459,3 +4459,7 @@ Restored the selected trade completion and cancellation notices. Replay checks o
 ## 2026-11-21 — PK37.04 accepted trade inventory
 
 Matching `00EA` success now moves the offered quantity out of inventory. Replay verifies repeated offers, return before cancellation and the completed quantity. The selected offer acknowledgement and both terminal packets now record local verification. Commit subject `packet(PK37.04): account for accepted trade inventory`.
+
+## 2026-11-21 — PK37.04 trade offers and NPC shop panels
+
+Verified the remote trade item detail, remote Zeny replacement and both lock indicators in rendered Qt. Verified the actorless NPC chooser, zero-ID preservation and its replacement by the selected buy and sell quotes. Five selected receipt rows now record local verification. Continue with the six remaining vending receipts. Commit subject `packet(PK37.04): verify trade offers and NPC shop panels`.
