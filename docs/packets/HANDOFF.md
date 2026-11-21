@@ -1,6 +1,6 @@
 # Packet continuation handoff
 
-PK35.02 verifies selected NPC refine results, production and weapon-refine offer ownership. Empty weapon-refine replies preserve the chooser. Continue PK35.03 with repair selection, cancellation and result ownership. Add replay coverage showing that a failed send leaves the chooser and its selected offer available. [Refine and production evidence](evidence/PK35.02-refine-production-verification.md)
+PK35.03 verifies repair selection, cancellation and result ownership. Failed sends preserve the offer and its selection. Continue PK35.04 with the selected cooking and remaining crafting variants. [Repair evidence](evidence/PK35.03-repair-verification.md)
 
 PK34.04 verifies selected snapshot publication, storage lifecycle and native inventory input. The replay rejects stale clicks and drags across slot reuse and preserves a drag for an unchanged row. [Snapshot UI evidence](evidence/PK34.04-snapshot-ui-verification.md)
 

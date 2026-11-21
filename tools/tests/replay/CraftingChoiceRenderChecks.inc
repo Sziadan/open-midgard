@@ -133,6 +133,16 @@ void CheckCraftingChoices(QGuiApplication& app, QQuickView& view, QtUiState* sta
     capture("craft-weapon-refine-after-empty", 1201);
     Dispatch(mode, {0xfc, 1, 17, 0, 0, 0, 0xb1, 4, 3, 0, 0, 0, 0, 0, 0, 0, 0});
     capture("craft-repair", 1201);
+    auto* repairWindow = g_windowMgr.m_skillSelectWnd;
+    CRagConnection::instance()->Disconnect();
+    repairWindow->HandleKeyDown(VK_DOWN);
+    repairWindow->HandleKeyDown(VK_RETURN);
+    repairWindow->HandleKeyDown(VK_ESCAPE);
+    UISkillSelectWnd::DisplayData repairDisplay{};
+    Require(g_windowMgr.m_skillSelectWnd == repairWindow
+        && repairWindow->GetDisplayDataForQt(&repairDisplay) && repairDisplay.rows.size() == 1
+        && repairDisplay.rows.front().selected, "failed repair input cleared the rendered selection");
+    capture("craft-repair-after-failed-send", 1201);
     Dispatch(mode, {0x5a, 2, 8, 0, 1, 0, 0xad, 0x2e});
     capture("craft-cooking", 11949);
     mode.ClearCraftingSelection();

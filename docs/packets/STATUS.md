@@ -1,6 +1,6 @@
 # Packet implementation status
 
-**Crafting**. PK35.02 verifies the selected NPC refine and production paths and preserves the weapon-refine chooser on an empty reply. Live and independent review remain open. [Refine and production evidence](evidence/PK35.02-refine-production-verification.md)
+**Crafting**. PK35.03 verifies repair offer selection, cancellation, failed-send recovery and result ownership. Live and independent review remain open. [Repair evidence](evidence/PK35.03-repair-verification.md)
 
 **Full snapshots**. PK34.04 verifies inventory input and rendered state after category replacement. A reused slot releases stale click and drag references. Live and independent verification remain open. [Snapshot UI evidence](evidence/PK34.04-snapshot-ui-verification.md)
 

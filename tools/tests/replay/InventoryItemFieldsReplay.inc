@@ -601,6 +601,8 @@ void WeaponRefineSelectionReplay()
 
 void ItemRepairSelectionReplay()
 {
+    SetCase("item_repair_selection_lifecycle", "PK35.03", "selected-01fc-01fd-01fe",
+        "production repair offer, chooser submission and result routing");
     CGameMode mode;
     auto* oldMode = SkillPacketReplayAccess::Current();
     const auto oldModeType = SkillPacketReplayAccess::CurrentType();
@@ -683,7 +685,24 @@ void ItemRepairSelectionReplay()
     g_session.RemoveInventoryItem(2, 1);
     g_windowMgr.ClearChatEvents();
     connection->Disconnect();
+
+    receive(list);
+    menu = g_windowMgr.m_skillSelectWnd;
+    Require(menu && menu->IsCraftingSelection(), "offline repair offer did not open a chooser");
+    menu->HandleKeyDown(VK_DOWN);
+    menu->HandleKeyDown(VK_RETURN);
+    Require(g_windowMgr.m_skillSelectWnd == menu, "failed repair selection discarded its offer");
+    menu->HandleKeyDown(VK_ESCAPE);
+    Require(g_windowMgr.m_skillSelectWnd == menu, "failed repair cancellation discarded its offer");
+    LoopbackPeer retry(*connection);
+    menu->HandleKeyDown(VK_RETURN);
+    Require(!g_windowMgr.m_skillSelectWnd && retry.ReceiveExact(15) == std::vector<u8>{
+        0xfd, 1, 0, 0, 0xb1, 4, 4, 0x11, 0x22, 0x33, 0x44, 0, 0, 0, 0},
+        "repair selection retry did not echo the retained row");
+    connection->Disconnect();
     SkillPacketReplayAccess::Restore(oldMode, oldModeType);
+    std::cout << "{\"case_id\":\"item_repair_selection_lifecycle\",\"contract_id\":\"PK35.03\","
+        "\"failed_send_retry\":true,\"outcome\":\"PASS\"}" << std::endl;
 }
 
 void InactiveStoragePasswordReplay()

@@ -4367,3 +4367,7 @@ Rebuilt the independent selected crafting layout probe and checked result-3 refi
 ## 2026-11-21 — PK35.02 refine and production verification
 
 Verified the selected refine and production paths. An empty weapon-refine reply displays the reference notice while preserving the current chooser and selection. Wire and rendered replay verify the original offer remains available after dismissal. All 12 focused checks passed with deployment disabled. Continue PK35.03 repair ownership. Commit subject `packet(PK35.02): preserve the chooser on empty weapon refine replies`.
+
+## 2026-11-21 — PK35.03 repair verification
+
+Verified selected repair row echo, cancellation, closed-transport recovery and result ownership. The retry preserved the original row and the native and Qt case retained the selected offer after failed sends. All 12 focused checks passed with deployment disabled. Commit subject `packet(PK35.03): verify repair chooser recovery and result ownership`.
