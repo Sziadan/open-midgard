@@ -3728,7 +3728,7 @@ void CompanionIdentityReplay()
     npcEntry[22] = 0x17;
     dispatchActor(npcEntry);
     Require(!hs.alive, "dedicated NPC entry set the companion alive flag");
-    g_session.m_merTarget = {homunActor.m_gid, 0, 0, false, true, true};
+    g_session.m_merTarget = {homunActor.m_gid, 0, 0, false, true};
     vanish(homunActor.m_gid, 0);
     spawn(homunActor.m_gid, 6001);
     spawn(otherActor.m_gid, 6017);
@@ -3749,20 +3749,19 @@ void CompanionIdentityReplay()
         && std::any_of(mercDisplay.text.begin(), mercDisplay.text.end(), [](const auto& row) {
             return row.value == "Archer Mercenary";
         }), "companion snapshots did not reach their respective status windows");
-    g_session.m_homunTarget = {otherActor.m_gid, 0, 0, false, true, true};
+    g_session.m_homunTarget = {otherActor.m_gid, 0, 0, false, true};
     vanish(homunActor.m_gid, 0);
     Require(hs.alive && g_session.m_homunGID == homunActor.m_gid
         && g_windowMgr.m_homunInfoWnd == homunWindow,
         "ordinary companion removal reset homunculus identity or the status window");
-    Require(!g_session.m_homunTarget.gid && !g_session.m_homunTarget.selected
-        && !g_session.m_homunTarget.attacking,
+    Require(!g_session.m_homunTarget.gid && !g_session.m_homunTarget.attacking,
         "ordinary companion removal retained the retired controller's attack selection");
     Require(g_session.m_merTarget.gid == homunActor.m_gid && g_session.m_merTarget.attacking,
         "ordinary actor removal cleared the mercenary's target");
     spawn(homunActor.m_gid, 6001);
     vanish(homunActor.m_gid, 1);
-    Require(!g_session.m_merTarget.gid && !g_session.m_merTarget.attacking
-        && !g_session.m_merTarget.selected, "actor death did not clear the mercenary's matching target");
+    Require(!g_session.m_merTarget.gid && !g_session.m_merTarget.attacking,
+        "actor death did not clear the mercenary's matching target");
     Require(!hs.alive && ms.alive && g_session.m_homunGID == homunActor.m_gid
         && !g_windowMgr.m_homunInfoWnd && g_windowMgr.m_merInfoWnd == mercWindow,
         "homunculus death did not clear only the owned alive flag");
@@ -3824,15 +3823,15 @@ void CompanionIdentityReplay()
     Require(hs.alive && hs.job == 6001 && g_session.m_homunGID == reentryHomun
         && ms.alive && ms.job == 6017 && g_session.m_merGID == reentryMerc,
         "selected companion spawn-before-identity sequence did not restore local ownership");
-    g_session.m_merTarget = {reentryHomun, 0, 0, false, true, true};
+    g_session.m_merTarget = {reentryHomun, 0, 0, false, true};
     vanish(reentryMerc, 0);
     Require(ms.alive && g_session.m_merGID == reentryMerc,
         "out-of-sight removal retired the active mercenary contract");
-    Require(!g_session.m_merTarget.gid && !g_session.m_merTarget.selected && !g_session.m_merTarget.attacking,
+    Require(!g_session.m_merTarget.gid && !g_session.m_merTarget.attacking,
         "out-of-sight removal retained the retired mercenary controller's attack selection");
 
     g_session.SetMercSkillItem(skill);
-    g_session.m_merTarget = {reentryHomun, 8, 9, false, true, true};
+    g_session.m_merTarget = {reentryHomun, 8, 9, false, true};
     mode.m_skillUseInfo = {8201, 1, 5, 2};
     Require(g_windowMgr.MakeWindow(UIWindowMgr::WID_MERINFOWND), "could not open mercenary status before refresh");
     auto* refreshedWindow = g_windowMgr.m_merInfoWnd;
@@ -3865,7 +3864,7 @@ void CompanionIdentityReplay()
         dispatchActor(npcEntry);
         dispatchActor(reentryMercIdentity);
         g_session.SetMercSkillItem(skill);
-        g_session.m_merTarget = {reentryHomun, 8, 9, true, true, true};
+        g_session.m_merTarget = {reentryHomun, 8, 9, true, true};
         const int pendingSkill = messageId == 1266 ? 8201 : 28;
         mode.m_skillUseInfo = {pendingSkill, 1, 5, 2};
         Require(g_windowMgr.MakeWindow(UIWindowMgr::WID_MERINFOWND)
@@ -3887,7 +3886,7 @@ void CompanionIdentityReplay()
     dispatchActor(npcEntry);
     dispatchActor(reentryMercIdentity);
     g_session.SetMercSkillItem(skill);
-    g_session.m_merTarget = {reentryHomun, 8, 9, true, true, true};
+    g_session.m_merTarget = {reentryHomun, 8, 9, true, true};
     mode.m_skillUseInfo = {8201, 1, 5, 2};
     Require(g_windowMgr.MakeWindow(UIWindowMgr::WID_MERINFOWND)
         && g_windowMgr.MakeWindow(UIWindowMgr::WID_MERSKILLLISTWND),
@@ -4049,7 +4048,7 @@ void CompanionCommandReplay()
     auto* merc = static_cast<UICompanionStatusWnd*>(g_windowMgr.MakeWindow(UIWindowMgr::WID_MERINFOWND));
     Require(merc, "mercenary status did not open for dismissal");
     g_session.m_merGID = 0xf1000034;
-    g_session.m_merTarget = {0xf1000035, 8, 9, true, true, true};
+    g_session.m_merTarget = {0xf1000035, 8, 9, true, true};
     PLAYER_SKILL_INFO mercSkill{};
     mercSkill.SKID = 8201;
     g_session.SetMercSkillItem(mercSkill);
@@ -4069,7 +4068,7 @@ void CompanionCommandReplay()
     g_session.m_merStatus.job = 6017;
     g_session.m_merStatus.alive = true;
     g_session.m_merGID = 0xf1000034;
-    g_session.m_merTarget = {0xf1000035, 8, 9, true, true, true};
+    g_session.m_merTarget = {0xf1000035, 8, 9, true, true};
     g_session.SetMercSkillItem(mercSkill);
     mode.m_skillUseInfo = {8201, 1, 5, 2};
     merc = static_cast<UICompanionStatusWnd*>(g_windowMgr.MakeWindow(UIWindowMgr::WID_MERINFOWND));
@@ -4437,7 +4436,7 @@ void PendingCompanionActorSkillReplay()
     g_session.m_homunStatus.alive = true;
     g_session.m_merStatus.alive = true;
     g_session.m_homunTarget = {};
-    g_session.m_merTarget = {17, 1, 2, false, false, false};
+    g_session.m_merTarget = {17, 1, 2, false, false};
     auto* connection = CRagConnection::instance();
     connection->Disconnect();
     LoopbackPeer peer(*connection);
@@ -4447,12 +4446,12 @@ void PendingCompanionActorSkillReplay()
         && player.commands.empty(), "inactive homunculus skill fell through to the player");
     Require(ReplayTrySourceSkillOnActor(mode, &target, false, true, false)
         && !g_session.m_homunTarget.gid && !g_session.m_homunTarget.attacking
-        && g_session.m_merTarget.gid == 17 && !g_session.m_merTarget.selected,
+        && g_session.m_merTarget.gid == 17 && !g_session.m_merTarget.attacking,
         "pending homunculus skill changed a basic attack selection");
     mode.m_skillUseInfo = {8201, 1, 10, 2};
     Require(ReplayTrySourceSkillOnActor(mode, &target, false, true, false)
-        && player.commands.empty() && !g_session.m_homunTarget.selected
-        && g_session.m_merTarget.gid == 17 && !g_session.m_merTarget.selected,
+        && player.commands.empty() && !g_session.m_homunTarget.gid
+        && g_session.m_merTarget.gid == 17 && !g_session.m_merTarget.attacking,
         "inactive mercenary skill fell through or changed a basic attack selection");
     target.m_isPc = 1;
     target.m_job = 0;
@@ -4486,16 +4485,16 @@ void PendingCompanionActorSkillReplay()
             && g_session.ApplyCompanionGroundClick(kind, 16, 10, true, false),
             "missing companion let a manual order fall through to player input");
     }
-    Require(!g_session.m_homunTarget.selected && !g_session.m_homunTarget.attacking
+    Require(!g_session.m_homunTarget.gid && !g_session.m_homunTarget.attacking
         && !g_session.m_homunTarget.moving && g_session.m_merTarget.gid == 17
-        && !g_session.m_merTarget.selected && !g_session.m_merTarget.moving,
+        && !g_session.m_merTarget.attacking && !g_session.m_merTarget.moving,
         "missing companion changed selection despite having no order mailbox");
     world.RegisterActor(&homunculus);
     world.RegisterActor(&mercenary);
     mode.m_skillUseInfo = {5, 1, 10, 2};
     Require(!ReplayTrySourceSkillOnActor(mode, &target, false, true, false)
-        && player.commands.empty() && !g_session.m_homunTarget.selected
-        && g_session.m_merTarget.gid == 17 && !g_session.m_merTarget.selected
+        && player.commands.empty() && !g_session.m_homunTarget.gid
+        && g_session.m_merTarget.gid == 17 && !g_session.m_merTarget.attacking
         && homunculus.m_homunMsg.command == companion_ai::NONE_CMD
         && mercenary.m_merMsg.command == companion_ai::NONE_CMD,
         "Alt with a pending player skill selected a companion attack without queuing an order");
@@ -4510,7 +4509,7 @@ void PendingCompanionActorSkillReplay()
     homunculus.m_homunMsg.Clear();
     mercenary.m_merMsg.Clear();
     g_session.m_homunTarget = {};
-    g_session.m_merTarget = {17, 1, 2, false, false, false};
+    g_session.m_merTarget = {17, 1, 2, false, false};
 
     u32 companionTime = 100;
     const auto tickCompanion = [&](CGameActor& caster, u32 elapsed = 16) {
@@ -4526,7 +4525,7 @@ void PendingCompanionActorSkillReplay()
         const auto& other = homunculusCast ? mercenary : homunculus;
         const auto& otherImmediate = homunculusCast ? other.m_merMsg : other.m_homunMsg;
         const auto& otherReserved = homunculusCast ? other.m_merResMsg : other.m_homunResMsg;
-        Require(!g_session.m_homunTarget.selected && !g_session.m_merTarget.selected
+        Require(!g_session.m_homunTarget.attacking && !g_session.m_merTarget.attacking
             && otherImmediate.command == companion_ai::NONE_CMD
             && otherReserved.command == companion_ai::NONE_CMD,
             "Alt with a companion skill changed basic attack selection or queued an order for the other family");
@@ -4831,7 +4830,7 @@ void PendingCompanionActorSkillReplay()
     tickCompanion(mercenary, 1200);
     tickCompanion(mercenary);
     tickCompanion(mercenary);
-    Require(!g_session.m_merTarget.attacking && !g_session.m_merTarget.selected && g_session.m_merTarget.gid == 0,
+    Require(!g_session.m_merTarget.attacking && g_session.m_merTarget.gid == 0,
         "stalled manual attack left a stale mercenary selection");
     Require(SelectSocket(peer.peer.value, true, false, std::chrono::milliseconds(30)) == 0,
         "mercenary immediately reacquired the stalled attack target");
@@ -5355,21 +5354,23 @@ void CompanionTargetReplay()
     Require(!session.ApplyCompanionGroundClick(Kind::Mercenary, 5, 8, true, false),
         "Alt ground click without a companion was consumed");
     session.m_merStatus.alive = true;
-    session.m_merTarget = {17, 1, 2, false, false, true};
+    Require(session.ApplyCompanionActorClick(Kind::Mercenary, 17, false)
+        && mercenary.m_merMsg.command == companion_ai::ATTACK_OBJECT_CMD,
+        "mercenary actor click did not queue an attack");
     Require(!session.ApplyCompanionGroundClick(Kind::Homunculus, 5, 8, true, false)
         && session.m_merTarget.gid == 17, "homunculus ground click fell back to the mercenary");
     Require(session.ApplyCompanionGroundClick(Kind::Mercenary, 5, 8, true, false)
         && session.m_merTarget.moving && !session.m_merTarget.attacking
-        && session.m_merTarget.gid == 0 && session.m_merTarget.cellX == 5 && session.m_merTarget.cellY == 8,
+        && session.m_merTarget.gid == 0 && session.m_merTarget.cellX == 5 && session.m_merTarget.cellY == 8
+        && mercenary.m_merMsg.command == companion_ai::MOVE_CMD,
         "mercenary Alt ground click did not replace its target with a cell");
     session.m_homunStatus.alive = true;
-    session.m_homunTarget = {18, 2, 3, false, true, true};
-    Require(session.ApplyCompanionGroundClick(Kind::Homunculus, 9, 11, true, true)
-        && !session.m_homunTarget.selected && session.m_homunTarget.attacking && session.m_homunTarget.gid == 18,
-        "Alt+Shift ground click did not clear an existing selection first");
-    Require(session.ApplyCompanionGroundClick(Kind::Homunculus, 9, 11, true, true)
-        && session.m_homunTarget.gid == 18 && !session.m_homunTarget.moving,
-        "reserved Alt+Shift move replaced the current target");
+    Require(session.ApplyCompanionActorClick(Kind::Homunculus, 18, false)
+        && session.ApplyCompanionGroundClick(Kind::Homunculus, 9, 11, true, true)
+        && homunculus.m_homunResMsg.command == companion_ai::MOVE_CMD
+        && homunculus.m_homunResMsg.x == 9 && homunculus.m_homunResMsg.y == 11
+        && session.m_homunTarget.gid == 18 && session.m_homunTarget.attacking,
+        "first reserved ground click after an attack did not queue movement without replacing the target");
     Require(session.ApplyCompanionGroundClick(Kind::Homunculus, 9, 11, true, false)
         && session.m_homunTarget.moving && session.m_homunTarget.cellX == 9 && session.m_homunTarget.cellY == 11
         && session.m_merTarget.moving && session.m_merTarget.cellX == 5 && session.m_merTarget.cellY == 8,
@@ -5386,22 +5387,21 @@ void CompanionTargetReplay()
         "ordinary ground click did not reset companion targets and continue");
 
     session.ApplyCompanionActorClick(Kind::Homunculus, 23, false);
-    Require(!session.m_merTarget.selected && !session.m_merTarget.attacking,
+    Require(!session.m_merTarget.gid && !session.m_merTarget.attacking,
         "homunculus actor click selected an attack for the mercenary");
     session.ApplyCompanionActorClick(Kind::Mercenary, 23, false);
     Require(session.m_homunTarget.gid == 23 && session.m_merTarget.gid == 23
-        && session.m_homunTarget.selected && session.m_merTarget.selected
         && session.m_homunTarget.attacking && session.m_merTarget.attacking,
         "each companion did not acquire its own attack target");
     session.ApplyCompanionActorClick(Kind::Homunculus, 23, false);
     Require(session.m_merTarget.attacking, "homunculus cancellation stopped the mercenary");
     session.ApplyCompanionActorClick(Kind::Mercenary, 23, false);
     Require(!session.m_homunTarget.attacking && !session.m_merTarget.attacking
-        && session.m_homunTarget.selected && session.m_merTarget.selected,
+        && session.m_homunTarget.gid == 23 && session.m_merTarget.gid == 23,
         "same-actor click did not toggle attack while keeping selection");
-    session.m_homunTarget.selected = false;
     session.ApplyCompanionActorClick(Kind::Homunculus, 24, true);
-    Require(session.m_homunTarget.selected && session.m_homunTarget.gid == 23
+    Require(homunculus.m_homunResMsg.command == companion_ai::ATTACK_OBJECT_CMD
+        && homunculus.m_homunResMsg.targetId == 24 && session.m_homunTarget.gid == 23
         && session.m_merTarget.gid == 23 && !session.m_merTarget.attacking,
         "reserved Alt+Shift actor click replaced the current target");
     session.m_merStatus.alive = false;
@@ -5411,7 +5411,7 @@ void CompanionTargetReplay()
     Require(session.m_homunTarget.gid == 25 && session.m_merTarget.gid == 23,
         "actor click selected a target for a dismissed mercenary");
     session.ClearDefeatedCompanionTarget(25);
-    Require(!session.m_homunTarget.gid && !session.m_homunTarget.selected
+    Require(!session.m_homunTarget.gid
         && !session.m_homunTarget.attacking && session.m_merTarget.gid == 23,
         "actor death cleared an unrelated companion target");
     session.m_homunStatus = savedHomun;

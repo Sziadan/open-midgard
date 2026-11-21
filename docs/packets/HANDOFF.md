@@ -1,6 +1,6 @@
 # Packet continuation handoff
 
-PK28.04 and PK29.04 preserve companion attack selections when an armed player skill receives an Alt-modified actor click. Both reference Lua controllers give an immediate order precedence over reserved orders read on the same tick. Include the player-skill click followed by a manual companion attack in live input verification. [Companion evidence](evidence/PK28-PK29-native-companion-ai.md)
+PK28.04 and PK29.04 preserve companion attack selections when an armed player skill receives an Alt-modified actor click. The first distinct Alt ground click after an actor order now queues movement. Verify ordinary and Shift-reserved ground orders after a manual attack for both families. Both reference Lua controllers give an immediate order precedence over reserved orders read on the same tick. [Companion evidence](evidence/PK28-PK29-native-companion-ai.md)
 
 PK44 traced the original character rename button to the record's `bIsChangedCharName == 0` gate. The selected 108-byte legacy record omits that field, and the client conversion leaves the gate closed. Keep the registered `028D`–`0290` exchange open for profiles with a verified rename entry point. [Rename contract](contracts/PK44.CHAR-RENAME.md)
 

@@ -641,8 +641,8 @@ void MapTransitionLifetimeReplay()
         homunActor.m_homunResMsg.command = companion_ai::MOVE_CMD;
         merActor.m_merMsg.command = companion_ai::FOLLOW_CMD;
         merActor.m_merResMsg.command = companion_ai::MOVE_CMD;
-        g_session.m_homunTarget = {0x66550012, 9, 10, true, true, true};
-        g_session.m_merTarget = {0x66550013, 11, 12, true, true, true};
+        g_session.m_homunTarget = {0x66550012, 9, 10, true, true};
+        g_session.m_merTarget = {0x66550013, 11, 12, true, true};
         PLAYER_SKILL_INFO companionSkill{};
         companionSkill.SKID = 8004;
         g_session.SetHomunSkillItem(companionSkill);
@@ -757,7 +757,7 @@ void MapTransitionLifetimeReplay()
         Require(!g_windowMgr.m_roomMessageBox, "same-map warp retained the previous pet feed confirmation");
         const auto emptyCompanionTarget = [](const CompanionTargetState& target) {
             return target.gid == 0 && target.cellX == 0 && target.cellY == 0
-                && !target.moving && !target.selected && !target.attacking;
+                && !target.moving && !target.attacking;
         };
         Require(g_session.m_homunGID == 0 && g_session.m_merGID == 0
             && !g_session.m_homunStatus.alive && !g_session.m_merStatus.alive

@@ -1717,32 +1717,14 @@ bool CSession::ApplyCompanionGroundClick(companion_ai::Kind kind, int cellX, int
         return false;
     }
 
-    if (target.selected) {
-        target.selected = false;
-        return true;
-    }
-
     companion_ai::Msg2Ai msg;
     msg.command = companion_ai::MOVE_CMD;
     msg.x = cellX;
     msg.y = cellY;
     if (companion_ai::Runtime::QueueCommand(kind, msg, shift) && !shift) {
-        target = {0, cellX, cellY, true, false, false};
+        target = {0, cellX, cellY, true, false};
     }
     return true;
-}
-
-void CompanionTargetState::SelectActor(u32 actorGid, bool shift)
-{
-    if (!actorGid) return;
-    if (!shift) {
-        if (attacking && gid == actorGid) {
-            attacking = false;
-        } else {
-            *this = {actorGid, 0, 0, false, true, true};
-        }
-    }
-    selected = true;
 }
 
 bool CSession::ApplyCompanionActorClick(companion_ai::Kind kind, u32 gid, bool shift)
@@ -1750,17 +1732,14 @@ bool CSession::ApplyCompanionActorClick(companion_ai::Kind kind, u32 gid, bool s
     const bool homunculus = kind == companion_ai::Kind::Homunculus;
     if (!gid || !(homunculus ? m_homunStatus.alive : m_merStatus.alive)) return false;
     auto& target = homunculus ? m_homunTarget : m_merTarget;
-    auto nextTarget = target;
-    nextTarget.SelectActor(gid, shift);
+    const bool stop = !shift && target.attacking && target.gid == gid;
     companion_ai::Msg2Ai msg;
-    if (shift || nextTarget.attacking) {
-        msg.command = companion_ai::ATTACK_OBJECT_CMD;
+    msg.command = stop ? companion_ai::STOP_CMD : companion_ai::ATTACK_OBJECT_CMD;
+    if (!stop) {
         msg.targetId = gid;
-    } else {
-        msg.command = companion_ai::STOP_CMD;
     }
-    if (companion_ai::Runtime::QueueCommand(kind, msg, shift)) {
-        target = nextTarget;
+    if (companion_ai::Runtime::QueueCommand(kind, msg, shift) && !shift) {
+        target = {gid, 0, 0, false, !stop};
     }
     return true;
 }
@@ -1771,7 +1750,6 @@ void CSession::ClearDefeatedCompanionTarget(u32 gid)
     for (auto* target : {&m_homunTarget, &m_merTarget}) {
         if (target->gid == gid) {
             target->gid = 0;
-            target->selected = false;
             target->attacking = false;
         }
     }
