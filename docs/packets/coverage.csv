@@ -833,7 +833,7 @@ AUDIT-0x07F8,0x07F8,map,unresolved,PK24,PK01;PK02;PK47;PK48;PK45,Provisional sou
 AUDIT-0x07F9,0x07F9,map,unresolved,PK24,PK01;PK02;PK47;PK48;PK45,Provisional source-symbol family routing; manually confirm canonical identity,UNREVIEWED,
 AUDIT-0x07FA,0x07FA,map,S2C,PK38,PK01;PK02;PK47;PK48;PK45,Reason-bearing removal starts at 20091117,INACTIVE_FOR_SELECTED_SOURCE_CONFIG,PK38.01-ITEM-ACTION-INVENTORY
 AUDIT-0x07FC,0x07FC,map,S2C,PK15,PK01;PK02;PK47;PK48,Party leadership sender uses a packet length registered from 20091201,INACTIVE_FOR_SELECTED_SOURCE_CONFIG,PK47.04-LATER-07XX-NOTICES
-AUDIT-0x07FD,0x07FD,map,S2C,PK38,PK01;PK02;PK47;PK48,Special item broadcast emitters require later profile guards,INACTIVE_FOR_SELECTED_SOURCE_CONFIG,PK47.04-LATER-07XX-NOTICES
+AUDIT-0x07FD,0x07FD,map,S2C,PK38,PK01;PK02;PK47;PK48,Selected monster and NPC special item announcements use explicit lengths and are replayed; live verification remains open,UNREVIEWED,PK38.01-ITEM-ACTION-INVENTORY
 AUDIT-0x0801,0x0801,map,C2S,PK38,PK01;PK02;PK47;PK48;PK46,Later vending purchase registration starts at 20100105,INACTIVE_FOR_SELECTED_SOURCE_CONFIG,PK38.01-ITEM-ACTION-INVENTORY
 AUDIT-0x0802,0x0802,map,C2S,PK43,PK01;PK02;PK47;PK48;PK46,Selected 18-byte registration request captured through chat command,C2S_ONLY,PK43.03-SELECTED-PARTY-BOOKING
 AUDIT-0x0803,0x0803,map,S2C,PK43,PK01;PK02;PK47;PK48,Provisional source-symbol family routing; manually confirm canonical identity,UNREVIEWED,
