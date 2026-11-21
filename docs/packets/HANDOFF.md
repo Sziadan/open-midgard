@@ -1,5 +1,7 @@
 # Packet continuation handoff
 
+PK47 records the historical PC café timer, regional packet handshake, formatted-string notice, and character-selection refusal. Their selected registrations have no active counterpart. Continue through `02E2` onward and keep the six unnamed `02A*` rows open unless stronger evidence appears. [Registration evidence](evidence/PK47.04-legacy-regional-02bc.md)
+
 PK47 identifies the unused mercenary skill commands, the KSY event request, the cash password exchange and the login second-password prompt. The selected server has no active path for these historical registrations. Continue tracing the adjacent unidentified `02A3`, `02A4`, and `02A6`–`02A9` entries. [Registration evidence](evidence/PK47.04-legacy-mercenary-and-password.md)
 
 PK28.04 and PK29.04 route companion mouse orders and pending skill clicks through the platform modifier reader. On Linux Qt, verify Alt+right for homunculus, Alt+left for mercenary, and Alt+Shift to reserve each order. With a companion skill armed, verify Shift reservation on actor and ground targets. After replacing an attack with Follow, click the same target again and confirm that it sends a targeted `0233`. [Native AI evidence](evidence/PK28-PK29-native-companion-ai.md)
