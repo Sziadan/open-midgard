@@ -1,5 +1,7 @@
 # Packet implementation status
 
+**Commerce contract**. PK37.01 links all 41 primary discovery rows to the selected NPC shop, cart, vending and trade contracts. An invalid zero-ID shop choice now preserves the pending or active shop. Service outcomes and independent review remain open. [Commerce contract](evidence/PK37.01-commerce-contract.md)
+
 **Trade**. PK37.03 classifies the selected `00F1` undo emitter as inactive and verifies that the client drains the frame without changing a pending trade. The selected offer, lock, cancellation and completion packets are linked to their source evidence. [Trade results](evidence/PK37.03-trade-cancellation.md#pk3703-trade-results)
 
 **Vending**. PK37.02 binds Buy to the quote shown on screen and rejects stale actions after a replacement arrives. The discovery ledger links the selected board, quote and sale packets to the source trace. Live multi-client outcomes remain open. [Vending evidence](evidence/PK37.02-vending-snapshots.md#pk3702-vending-transactions)

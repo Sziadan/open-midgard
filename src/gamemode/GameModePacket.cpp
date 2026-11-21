@@ -3935,11 +3935,14 @@ void HandleNpcDialogStringInput(CGameMode& mode, const PacketView& packet)
 
 void HandleNpcShopDealType(CGameMode& mode, const PacketView& packet)
 {
-    if (!packet.data || packet.packetLength < 6) {
+    if (!packet.data || packet.packetLength != 6) {
         return;
     }
 
     const u32 npcId = ReadLE32(packet.data + 2);
+    if (!npcId) {
+        return;
+    }
     mode.m_isOnQuest = 1;
     g_session.SetNpcShopChoice(npcId);
     CloseNpcShopWindows();

@@ -4395,3 +4395,7 @@ Linked the selected vending board and transaction rows to their source evidence.
 ## 2026-11-21 — PK37.03 selected trade results
 
 Linked selected exchange reply frames to their source and replay evidence. The selected rAthena and legacy eAthena snapshots define the `00F1` trade undo emitter without callers, so the client now drains the frame while preserving the pending trade. The full stream and world-entry checks passed with deployment disabled. Continue with NPC shop and cart discovery reconciliation. Commit subject `packet(PK37.03): preserve trades on inactive undo frames`.
+
+## 2026-11-21 — PK37.01 selected commerce contract
+
+Linked the remaining NPC shop and cart rows, bringing all 41 PK37 primary discovery rows to a selected contract. Verified that zero-ID `00C4` preserves both a pending choice and an edited purchase. Valid script-opened shops still use the server's NPC ID independently of actor visibility. PK37.02 continues commerce implementation and live verification. Commit subject `packet(PK37.01): reconcile selected commerce contracts`.

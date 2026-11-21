@@ -93,14 +93,14 @@ AUDIT-0x00C0,0x00C0,map,S2C,PK45,PK01;PK02;PK47;PK48,PK45.03-emotion-request-ack
 AUDIT-0x00C1,0x00C1,map,C2S,PK47,PK01;PK02;PK48;PK46,"WHO command and recipient 34 capture the two-byte request, including service gates",C2S_ONLY,PK16.03-who
 AUDIT-0x00C2,0x00C2,map,S2C,PK47,PK01;PK02;PK48,Selected WHO reply is routed and replayed; live verification remains open,UNREVIEWED,PK16.03-who
 AUDIT-0x00C3,0x00C3,map,S2C,PK47,PK01;PK02;PK48,Historical eight-byte sprite change is replaced by 01D7 on selected profile,INACTIVE_FOR_SELECTED_SOURCE_CONFIG,PK47.04-LEGACY-SPRITE-CHANGE
-AUDIT-0x00C4,0x00C4,map,S2C,PK37,PK01;PK02;PK47;PK48;PK45,Provisional source-symbol family routing; manually confirm canonical identity,UNREVIEWED,
+AUDIT-0x00C4,0x00C4,map,S2C,PK37,PK01;PK02;PK47;PK48;PK45,Selected NPC choice handle from regular or scripted shop,UNREVIEWED,PK37.01-COMMERCE-CONTRACT
 AUDIT-0x00C5,0x00C5,map,C2S,PK25,PK01;PK02;PK47;PK48;PK46,Selected NPC and buy or sell choice captured,C2S_ONLY,PK46.02-NPC-SHOP-REQUESTS
-AUDIT-0x00C6,0x00C6,map,S2C,PK37,PK01;PK02;PK47;PK48;PK45,Provisional source-symbol family routing; manually confirm canonical identity,UNREVIEWED,
-AUDIT-0x00C7,0x00C7,map,S2C,PK37,PK01;PK02;PK47;PK48;PK45,Provisional source-symbol family routing; manually confirm canonical identity,UNREVIEWED,
+AUDIT-0x00C6,0x00C6,map,S2C,PK37,PK01;PK02;PK47;PK48;PK45,Selected buy quote and discounted price rows,UNREVIEWED,PK37.NPC-AMOUNTS;PK37.NPC-TRANSACTIONS
+AUDIT-0x00C7,0x00C7,map,S2C,PK37,PK01;PK02;PK47;PK48;PK45,Selected sell quote by inventory index,UNREVIEWED,PK37.NPC-AMOUNTS;PK37.NPC-TRANSACTIONS
 AUDIT-0x00C8,0x00C8,map,C2S,PK25,PK01;PK02;PK47;PK48;PK46,Selected NPC purchase rows and result ownership captured,C2S_ONLY,PK46.02-NPC-SHOP-REQUESTS
 AUDIT-0x00C9,0x00C9,map,C2S,PK37,PK01;PK02;PK47;PK48;PK46;PK38,Selected NPC sale rows and result ownership captured,C2S_ONLY,PK46.02-NPC-SHOP-REQUESTS;PK38.04-ITEM-ACTION-VERIFICATION
-AUDIT-0x00CA,0x00CA,map,S2C,PK37,PK01;PK02;PK47;PK48;PK45,Provisional source-symbol family routing; manually confirm canonical identity,UNREVIEWED,
-AUDIT-0x00CB,0x00CB,map,S2C,PK37,PK01;PK02;PK47;PK48;PK45,Provisional source-symbol family routing; manually confirm canonical identity,UNREVIEWED,
+AUDIT-0x00CA,0x00CA,map,S2C,PK37,PK01;PK02;PK47;PK48;PK45,Selected buy result and ordered receipt,UNREVIEWED,PK37.NPC-TRANSACTIONS
+AUDIT-0x00CB,0x00CB,map,S2C,PK37,PK01;PK02;PK47;PK48;PK45,Selected sell result and ordered receipt,UNREVIEWED,PK37.NPC-TRANSACTIONS
 AUDIT-0x00CC,0x00CC,map,C2S,PK47,PK01;PK02;PK48;PK46,Selected GM context kick carries the picked actor ID,C2S_ONLY,PK46.02-GM-PLAYER-CONTEXT
 AUDIT-0x00CD,0x00CD,map,S2C,PK47,PK01;PK02;PK48,Selected GM kick acknowledgement implemented and replayed; live server branches pending,UNREVIEWED,PK46.02-GM-PLAYER-CONTEXT
 AUDIT-0x00CE,0x00CE,map,C2S,PK47,PK01;PK02;PK48;PK46,Selected GM disconnect-all request captured from source chat,C2S_ONLY,PK46.02-GM-DISCONNECT-ALL
@@ -186,19 +186,19 @@ AUDIT-0x011D,0x011D,map,C2S,PK50,PK01;PK02;PK47;PK48;PK46,Memo chat command and 
 AUDIT-0x011E,0x011E,map,S2C,PK26,PK01;PK02;PK47;PK48,"Explicit finding, ignored-registration or family seed owner; source verification still required",UNREVIEWED,
 AUDIT-0x011F,0x011F,map,unresolved,PK23,PK01;PK02;PK47;PK48;PK45,Provisional source-symbol family routing; manually confirm canonical identity,UNREVIEWED,
 AUDIT-0x0120,0x0120,map,S2C,PK23,PK01;PK02;PK47;PK48;PK45,Provisional source-symbol family routing; manually confirm canonical identity,UNREVIEWED,
-AUDIT-0x0121,0x0121,map,S2C,PK37,PK01;PK02;PK47;PK48;PK45,Provisional source-symbol family routing; manually confirm canonical identity,UNREVIEWED,
+AUDIT-0x0121,0x0121,map,S2C,PK37,PK01;PK02;PK47;PK48;PK45,Selected authoritative cart counters,UNREVIEWED,PK37.CART-LIFETIME
 AUDIT-0x0122,0x0122,map,S2C,PK45,PK01;PK02;PK47;PK48,PK45.03-commerce-cart-item-lists identifies legacy cart equipment-list 0x0122; pinned 20080910 uses 0x02D2; field schema remains provisional,UNREVIEWED,
 AUDIT-0x0123,0x0123,map,S2C,PK45,PK01;PK02;PK47;PK48,PK45.03-commerce-cart-item-lists identifies legacy normal-cart 0x0123; pinned 20080910 uses 0x02E9; historical row schema remains provisional,UNREVIEWED,
 AUDIT-0x0124,0x0124,map,S2C,PK45,PK01;PK02;PK47;PK48,PK45.03-commerce-cart-deltas traces legacy 21-byte S2C 0x0124 add-item form; pinned 20080910 uses typed 0x01C5; historical replay remains open,UNREVIEWED,
-AUDIT-0x0125,0x0125,map,S2C,PK37,PK01;PK02;PK47;PK48;PK45,Provisional source-symbol family routing; manually confirm canonical identity,UNREVIEWED,
+AUDIT-0x0125,0x0125,map,S2C,PK37,PK01;PK02;PK47;PK48;PK45,Selected cart quantity removal or rollback step,UNREVIEWED,PK37.CART-LIFETIME;PK37.01-COMMERCE-CONTRACT
 AUDIT-0x0126,0x0126,map,C2S,PK37,PK01;PK02;PK47;PK48;PK46,Selected inventory-to-cart request captured,C2S_ONLY,PK46.02-CART-REQUESTS
 AUDIT-0x0127,0x0127,map,C2S,PK37,PK01;PK02;PK47;PK48;PK46,Selected cart-to-inventory request captured,C2S_ONLY,PK46.02-CART-REQUESTS
 AUDIT-0x0128,0x0128,map,C2S,PK37,PK01;PK02;PK47;PK48;PK46,Selected storage-to-cart request captured with the storage source index,C2S_ONLY,PK46.02-CART-REQUESTS
 AUDIT-0x0129,0x0129,map,C2S,PK37,PK01;PK02;PK47;PK48;PK46,Selected cart-to-storage request captured with the cart source index,C2S_ONLY,PK46.02-CART-REQUESTS
 AUDIT-0x012A,0x012A,map,C2S,PK45,PK01;PK02;PK47;PK48;PK46,Selected remove-option request captured through Cart Off,C2S_ONLY,PK46.02-CART-REQUESTS
-AUDIT-0x012B,0x012B,map,S2C,PK37,PK01;PK02;PK47;PK48;PK45,Provisional source-symbol family routing; manually confirm canonical identity,UNREVIEWED,
-AUDIT-0x012C,0x012C,map,S2C,PK37,PK01;PK02;PK47;PK48;PK45,Provisional source-symbol family routing; manually confirm canonical identity,UNREVIEWED,
-AUDIT-0x012D,0x012D,map,S2C,PK37,PK01;PK02;PK47;PK48;PK45,Provisional source-symbol family routing; manually confirm canonical identity,UNREVIEWED,
+AUDIT-0x012B,0x012B,map,S2C,PK37,PK01;PK02;PK47;PK48;PK45,Selected contents clear with cart entitlement retained,UNREVIEWED,PK37.CART-LIFETIME
+AUDIT-0x012C,0x012C,map,S2C,PK37,PK01;PK02;PK47;PK48;PK45,Selected cart count or weight rejection,UNREVIEWED,PK37.CART-LIFETIME
+AUDIT-0x012D,0x012D,map,S2C,PK37,PK01;PK02;PK47;PK48;PK45,Selected vending setup slot count,UNREVIEWED,PK37.01-COMMERCE-CONTRACT;PK37.02-VENDING-TRANSACTIONS
 AUDIT-0x012E,0x012E,map,C2S,PK37,PK01;PK02;PK47;PK48;PK46,Active and sold-out vending closure captured,C2S_ONLY,PK46.02-VENDING-REQUESTS
 AUDIT-0x012F,0x012F,map,C2S,PK37,PK01;PK02;PK47;PK48;PK46,Registered legacy 84-byte vending header. The selected client uses 01B2.,C2S_ONLY,PK46.02-LEGACY-VENDING-OPEN
 AUDIT-0x0130,0x0130,map,C2S,PK37,PK01;PK02;PK47;PK48;PK46,Vendor board browse and seller ownership captured,C2S_ONLY,PK46.02-VENDING-REQUESTS
@@ -349,7 +349,7 @@ AUDIT-0x01C1,0x01C1,map,S2C,PK47,PK01;PK02;PK48,Historical remaining-time reply 
 AUDIT-0x01C2,0x01C2,map,S2C,PK47,PK01;PK02;PK48,Historical remaining-time notice has no selected sender,INACTIVE_FOR_SELECTED_SOURCE_CONFIG,PK47.04-REMAIN-TIME
 AUDIT-0x01C3,0x01C3,map,S2C,PK23,PK01;PK02;PK47;PK48;PK45,Provisional source-symbol family routing; manually confirm canonical identity,UNREVIEWED,
 AUDIT-0x01C4,0x01C4,map,S2C,PK38,PK01;PK02;PK47;PK48;PK45,Provisional source-symbol family routing; manually confirm canonical identity,UNREVIEWED,
-AUDIT-0x01C5,0x01C5,map,S2C,PK37,PK01;PK02;PK47;PK48;PK45,Provisional source-symbol family routing; manually confirm canonical identity,UNREVIEWED,
+AUDIT-0x01C5,0x01C5,map,S2C,PK37,PK01;PK02;PK47;PK48;PK45,Selected typed cart quantity add,UNREVIEWED,PK37.CART-LIFETIME;PK37.01-COMMERCE-CONTRACT
 AUDIT-0x01C6,0x01C6,map,C2S,PK47,PK01;PK02;PK48,Historical encryption request has no selected parser,INACTIVE_FOR_SELECTED_SOURCE_CONFIG,PK47.04-LEGACY-ENCRYPTION
 AUDIT-0x01C7,0x01C7,map,S2C,PK47,PK01;PK02;PK48,Historical encryption acknowledgement has no selected emitter,INACTIVE_FOR_SELECTED_SOURCE_CONFIG,PK47.04-LEGACY-ENCRYPTION
 AUDIT-0x01C8,0x01C8,map,S2C,PK38,PK01;PK02;PK47;PK48;PK45,Provisional source-symbol family routing; manually confirm canonical identity,UNREVIEWED,

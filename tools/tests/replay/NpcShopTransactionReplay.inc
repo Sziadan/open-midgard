@@ -98,6 +98,10 @@ void NpcShopTransactionReplay()
         "successful C5 left chooser visible");
     Require(g_session.m_shopChoicePending && g_session.GetNpcShopPendingResult() == NpcShopMode::None,
         "successful C5 established incorrect pending result state");
+    dispatch({0xc4, 0, 0, 0, 0, 0});
+    Require(g_session.m_shopChoicePending && g_session.m_shopNpcId == 0x11223344u
+        && (!g_windowMgr.m_chooseSellBuyWnd || !g_windowMgr.m_chooseSellBuyWnd->m_show),
+        "zero NPC ID displaced the pending shop choice");
     Require(!sendMsg(CGameMode::GameMsg_RequestShopDealType,1),"pending C5 was sent twice");noOutbound();
     dispatch({ 0xc7, 0x00, 0x04, 0x00 });
     Require(!g_session.m_shopChoicePending, "C7 did not clear the pending choice");
@@ -105,7 +109,8 @@ void NpcShopTransactionReplay()
         << ConfiguredSourceProvenanceJson()
         << ",\"production_entry\":\"CGameMode::SendMsg -> RequestNpcShopDealType; ProcessGameModePacketLoop -> C4/C7\""
         << ",\"wide_wparam_rejected_without_bytes\":true,\"valid_c5_hex\":\"" << Hex(c5)
-        << "\",\"c7_cleared_choice_pending\":true,\"outcome\":\"PASS\"}\n";
+        << "\",\"zero_npc_preserved_pending_choice\":true"
+        << ",\"c7_cleared_choice_pending\":true,\"outcome\":\"PASS\"}\n";
     // Start over with a fresh chooser; C4 invalidates a prior unresolved choice/result.
     choose(0x11223344u);
     Require(sendMsg(CGameMode::GameMsg_RequestShopDealType, 0), "valid buy choice was rejected");
@@ -113,6 +118,11 @@ void NpcShopTransactionReplay()
     Require(c5Buy==std::vector<u8>({0xc5,0,0x44,0x33,0x22,0x11,0}),"buy C5 type bytes differ");
     addBuyQuote();
     Require(g_session.AdjustNpcShopDealBySourceRow(0, 2), "could not add a quoted buy row");
+    const auto* buyWindow = g_windowMgr.m_itemPurchaseWnd;
+    dispatch({0xc4, 0, 0, 0, 0, 0});
+    Require(buyWindow && g_windowMgr.m_itemPurchaseWnd == buyWindow
+        && g_session.m_shopMode == NpcShopMode::Buy && g_session.m_shopDealRows.size() == 1
+        && g_session.m_shopDealRows.front().quantity == 2, "zero NPC ID discarded an edited quote");
 
     const std::vector<NPC_SHOP_DEAL_ROW> goodBuyDeal = g_session.m_shopDealRows;
     const unsigned int goodBuyId = goodBuyDeal[0].itemInfo.GetItemId();
