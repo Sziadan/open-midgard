@@ -82,11 +82,56 @@ void CheckCommerceItemDetails(QGuiApplication& app,QQuickView& view,QtUiState* u
     hidePanels();
     // Deliberate same-index collision: inventory is Knife; cart is Dagger.
     Dispatch(mode,Equipment(0xd0,true,0));
-    ITEM_INFO cartItem;cartItem.m_itemIndex=3;cartItem.SetItemId(1202);cartItem.m_itemType=5;cartItem.m_isIdentified=0;cartItem.m_num=1;
-    state.cartItems[3]=cartItem;state.hasCart=true;state.cart.visible=true;
+    auto cartEquipment=Equipment(0xd2,false,0);
+    cartEquipment[6]=0xb2;
+    Dispatch(mode,cartEquipment);
+    const ITEM_INFO cartItem=state.cartItems.at(3);
+    state.cart.visible=true;
     sync();
     rightClick("commerceTile_inventory_3",1201,true,"inventory");
     rightClick("commerceTile_cart_3",1202,false,"cart-collision");
+
+    // Literal selected equipment/normal snapshot fields, followed by both empty categories.
+    cartEquipment[9]=1;
+    write16(cartEquipment,12,2);
+    cartEquipment[14]=1;
+    cartEquipment[15]=7;
+    write16(cartEquipment,16,4001);
+    write32(cartEquipment,24,1893456000);
+    write16(cartEquipment,28,2);
+    Dispatch(mode,cartEquipment);
+    std::vector<u8> cartNormal{0xe9,2,26,0, 101,0,0xf5,1,0,1,3,0,0,0,
+        0,0,0,0,0,0,0,0,0,0,0,0};
+    write32(cartNormal,22,1893456000);
+    Dispatch(mode,cartNormal);
+    sync();
+    const auto* equippedTile=Find(view.rootObject(),"commerceTile_cart_3");
+    Require(equippedTile && equippedTile->property("item").toMap().value("equipped").toBool()
+        && equippedTile->property("item").toMap().value("nameColor").toString()=="#ffffff00",
+        "Qt cart did not project the equipment wear and bind fields");
+    rightClick("commerceTile_cart_3",1202,true,"cart-equip-snapshot");
+    ITEM_INFO expectedEquipment{};
+    expectedEquipment.SetItemId(1202);
+    expectedEquipment.m_refiningLevel=7;
+    expectedEquipment.m_slot[0]=4001;
+    UIItemInfoWnd::DisplayData equipDetail;
+    Require(g_windowMgr.m_itemInfoWnd->MatchesSelection(expectedEquipment)
+        && g_windowMgr.m_itemInfoWnd->GetDisplayDataForQt(&equipDetail)
+        && std::find(equipDetail.detailLines.begin(),equipDetail.detailLines.end(),"Condition: Damaged")!=equipDetail.detailLines.end(),
+        "cart snapshot detail lost refine, card or damage");
+    rightClick("commerceTile_cart_101",501,true,"cart-normal-snapshot");
+    const auto* stackLabel=Find(view.rootObject(),"commerceStackLabel_cart_101");
+    const auto* expiryLabel=Find(view.rootObject(),"itemInfoDescription");
+    Require(stackLabel && stackLabel->isVisible() && stackLabel->property("text").toString()=="3"
+        && expiryLabel && expiryLabel->isVisible() && expiryLabel->property("text").toString().contains("Expiration Date:"),
+        "rendered normal cart snapshot lost its stack count or expiry");
+    Dispatch(mode,{0xd2,2,4,0});sync();
+    Require(!Find(view.rootObject(),"commerceTile_cart_3") && Find(view.rootObject(),"commerceTile_cart_101")
+        && uiState->itemInfoVisible(),"empty equipment category removed normal cart detail");
+    Dispatch(mode,{0xe9,2,4,0});sync();
+    const auto* inventoryItem=g_session.GetInventoryItemByIndex(3);
+    Require(!Find(view.rootObject(),"commerceTile_cart_101") && !uiState->itemInfoVisible()
+        && inventoryItem && inventoryItem->GetItemId()==1201,"empty normal category retained cart detail or changed inventory");
 
     // Literal server snapshots exercise both offer layouts and their itemIndex identity.
     hidePanels();Dispatch(mode,offerPacket(0x136,1202,91,2,true));

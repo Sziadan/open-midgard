@@ -6,7 +6,7 @@ PK37.02 verifies an unanswered NPC choice can be canceled with Escape and keeps 
 
 PK37.03 links the selected exchange replies and classifies `00F1` as inactive in the selected server source. The receiver preserves a pending commit when the frame appears in the stream. Historical undo profiles and live two-client trade remain open. [Trade results](evidence/PK37.03-trade-cancellation.md#pk3703-trade-results)
 
-PK37.04 verifies five cart receipts and the selected `0135` failure receipt. Continue with the remaining NPC, trade, vending and cart snapshot rows. Drive both selected cart category packets `02D2` and `02E9` through the production router into the Qt cart detail fixture and verify their rendered metadata and category lifetime. Live commerce and PK48 independent review remain open. [Coverage checkpoint](evidence/PK37.04-commerce-review.md#coverage-checkpoint)
+PK37.04 verifies the cart receipts, both selected cart snapshot categories and the `0135` failure receipt. Continue with the remaining NPC, trade and vending rows. Check the selected NPC buy and sell results against the ordered receipt replay and actual notice presentation. Live commerce and PK48 independent review remain open. [Coverage checkpoint](evidence/PK37.04-commerce-review.md#coverage-checkpoint)
 
 PK35.03 verifies repair selection, cancellation and result ownership. Failed sends preserve the offer and its selection. [Repair evidence](evidence/PK35.03-repair-verification.md)
 

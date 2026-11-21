@@ -4439,3 +4439,7 @@ Verified the selected cart counters, add and removal deltas, contents clear and 
 ## 2026-11-21 — PK37.04 vending purchase failure replies
 
 Verified the four emitted `0135` values in production replay and kept the newer quote visible and usable in the Qt case. The selected receipt row now records local verification. Eighteen receipt rows remain under review. Continue with the cart snapshot metadata in actual Qt rows. Commit subject `packet(PK37.04): verify selected vending failure replies`.
+
+## 2026-11-21 — PK37.04 rendered cart category snapshots
+
+Verified equipment and normal cart snapshots from literal packets through actual Qt right-click and native and Qt captures. Empty categories remove only their own rows and close details bound to removed items. Both selected rows now record local verification. Continue with NPC transaction result presentation. Commit subject `packet(PK37.04): verify rendered cart category snapshots`.
