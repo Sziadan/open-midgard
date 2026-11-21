@@ -3961,9 +3961,16 @@ void HandleNpcShopBuyList(CGameMode& mode, const PacketView& packet)
 
     std::vector<NPC_SHOP_ROW> rows;
     rows.reserve((packet.packetLength - headerSize) / rowSize);
+    std::map<u16, size_t> firstRowByItemId;
     for (size_t offset = headerSize; offset < packet.packetLength; offset += rowSize) {
         const u16 itemId = ReadLE16(packet.data + offset + 9);
         if (!itemId) return;
+        const auto [first, inserted] = firstRowByItemId.try_emplace(itemId, rows.size());
+        if (!inserted) {
+            // The server resolves a purchase by the first matching catalog ID.
+            rows.push_back(rows[first->second]);
+            continue;
+        }
         NPC_SHOP_ROW row{};
         row.price = ReadLE32(packet.data + offset + 0);
         row.secondaryPrice = ReadLE32(packet.data + offset + 4);

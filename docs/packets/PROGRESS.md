@@ -4419,3 +4419,7 @@ Started aggregate commerce verification. Added cart add and removal validation f
 ## 2026-11-21 — PK37.04 NPC buy quote replacement
 
 Validated `00C6` before replacing any shop state. Mixed valid and invalid rows preserve the edited deal, and a zero-ID catalog entry preserves the visible quantity prompt. Valid empty catalogs, repeated IDs and zero quoted prices remain accepted. Continue with vending/trade teardown and the display of conflicting repeated prices. Commit subject `packet(PK37.04): stage NPC buy quotes before replacement`.
+
+## 2026-11-21 — PK37.04 repeated NPC catalog IDs
+
+The selected server resolves a purchase to the first matching catalog entry. The client preserves repeated rows and uses that first quote for their display and purchase. Replay sends from the later row and the price fixture checks both labels and the staged deal. Continue with the selected owner-list refresh and commerce teardown paths. Commit subject `packet(PK37.04): use the first quote for repeated NPC items`.

@@ -40,6 +40,16 @@ void CheckNpcShopAmounts(QGuiApplication& app,QQuickView& view,QtUiState* uiStat
     const auto mark=[&](const char* name){cases.push_back(QJsonObject{{"case",name},{"outcome","PASS"}});};
 
     g_windowMgr.RemoveAllWindows();g_session.ClearNpcShopState();g_session.ClearInventoryItems();ro::commerce::Reset();
+    auto repeated = buyList({{0,501},{0,501}},100,77);
+    write32(repeated,15,200);
+    write32(repeated,19,150);
+    open(0x12345a01);Dispatch(mode,repeated);sync();
+    label("npcShopSourcePrice_0",QStringLiteral("77"));
+    label("npcShopSourcePrice_1",QStringLiteral("77"));
+    Require(g_session.AdjustNpcShopDealBySourceRow(1,2)
+        && g_session.m_shopDealRows.front().unitPrice==77,"duplicate catalog deal used the later price");
+    capture("npc-buy-repeated-id",g_windowMgr.m_itemPurchaseWnd);
+    mark("repeated catalog rows use the first price");
     // Literal C6 carries 32-bit price words. Exercise both high-bit and maximum values.
     open(0x12345a01);Dispatch(mode,buyList({{0,501}},0x80000000u,0xffffffffu));sync();
     Require(g_session.m_shopRows.size()==1,"literal C6 source row missing");

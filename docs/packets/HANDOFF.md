@@ -6,7 +6,7 @@ PK37.02 verifies an unanswered NPC choice can be canceled with Escape and keeps 
 
 PK37.03 links the selected exchange replies and classifies `00F1` as inactive in the selected server source. The receiver preserves a pending commit when the frame appears in the stream. Historical undo profiles and live two-client trade remain open. [Trade results](evidence/PK37.03-trade-cancellation.md#pk3703-trade-results)
 
-PK37.04 verifies cart delta bounds and atomic `00C6` quote replacement. The selected server resolves the first matching catalog ID or alias on submit. Continue with vending/trade teardown and verify how the shop displays later rows that quote a conflicting price for the same ID. [Commerce review](evidence/PK37.04-commerce-review.md)
+PK37.04 verifies cart delta bounds and atomic `00C6` quote replacement. Repeated item IDs retain their row positions and use the first quote, matching selected purchase resolution. Continue with vending and trade teardown. The selected server resends `0136` for an active shop in both `clif_refresh` and `clif_parse_LoadEndAck`. Trace those paths and the `pc_setpos` vending restrictions before changing owner-list acceptance after local teardown. [Commerce review](evidence/PK37.04-commerce-review.md)
 
 PK35.03 verifies repair selection, cancellation and result ownership. Failed sends preserve the offer and its selection. [Repair evidence](evidence/PK35.03-repair-verification.md)
 

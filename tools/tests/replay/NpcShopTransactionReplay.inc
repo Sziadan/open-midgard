@@ -94,6 +94,14 @@ void NpcShopTransactionReplay()
     Require(g_session.m_shopRows.size()==2 && g_session.GetNpcShopUnitPrice(g_session.m_shopRows[0])==0
         && g_session.m_shopRows[0].itemInfo.GetItemId()==501 && g_session.m_shopRows[1].itemInfo.GetItemId()==501,
         "valid zero price or repeated catalog item ID was lost");
+    Require(g_session.GetNpcShopUnitPrice(g_session.m_shopRows[1])==0
+        && g_session.AdjustNpcShopDealBySourceRow(1, 2)
+        && g_session.m_shopDealRows.front().unitPrice==0,
+        "later catalog row did not use the first matching quote");
+    Require(sendMsg(CGameMode::GameMsg_RequestShopBuyList)
+        && peer.ReceiveExact(8)==std::vector<u8>({0xc8,0,8,0,2,0,0xf5,1}),
+        "purchase from a duplicate row did not send the selected item and quantity");
+    dispatch({0xca,0,0});
 
     const auto requireSilentChoice = [&] {
         choose(0x11223344u);

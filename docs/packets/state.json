@@ -1334,7 +1334,7 @@
     "PK37.04": {
       "status": "IN_PROGRESS",
       "evidence": ["docs/packets/evidence/PK37.04-commerce-review.md"],
-      "commit_subject": "packet(PK37.04): stage NPC buy quotes before replacement"
+      "commit_subject": "packet(PK37.04): use the first quote for repeated NPC items"
     },
     "PK38.01": {
       "status": "IN_PROGRESS",
