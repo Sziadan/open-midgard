@@ -203,12 +203,12 @@ void Brain::OnHOLD_CMD()
 void Brain::OnSKILL_OBJECT_CMD(int level, int skill, u32 id)
 {
     m_runtime.Trace("OnSKILL_OBJECT_CMD");
-    const bool removeTrap = skill == SKILL_INFO::kMercenaryRemoveTrapSkill;
-    m_runtime.RetainAttackSelectionFor(removeTrap || SKILL_INFO::IsGoodSkillForActor(skill) ? 0 : id);
+    const bool castWithoutApproach = id == m_myId || skill == SKILL_INFO::kMercenaryRemoveTrapSkill;
+    m_runtime.RetainAttackSelectionFor(castWithoutApproach || SKILL_INFO::IsGoodSkillForActor(skill) ? 0 : id);
     m_skillLevel = level;
     m_skill = skill;
     m_enemy = id;
-    m_state = removeTrap ? SKILL_OBJECT_CMD_ST : CHASE_ST;
+    m_state = castWithoutApproach ? SKILL_OBJECT_CMD_ST : CHASE_ST;
 }
 
 void Brain::OnSKILL_AREA_CMD(int level, int skill, int x, int y)

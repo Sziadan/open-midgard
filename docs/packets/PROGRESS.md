@@ -4187,3 +4187,7 @@ From clean `main` at `674ff4cc`, replayed a same-map `0092` server move and veri
 ## 2026-11-21 — PK29.04
 
 From clean `main` at `e198c897`, routed mercenary Remove Trap through the native controller and verified its selected packet, busy-state deferral, Shift reservation and cancellation when the target disappears. The deployment-disabled MinGW build, three CTest checks and plan validator passed. Live targeting and trap removal remain open. Commit subject `packet(PK29.04): route Remove Trap through mercenary AI`. [Commands and replay evidence](evidence/PK28-PK29-native-companion-ai.md#pk2904-mercenary-remove-trap)
+
+## 2026-11-21 — PK28.04 and PK29.04
+
+From clean `main` at `af22b301`, queued companion self-target skills from the skill list and hotbar, preserving their requested ranks and the legacy skill-dispatch contract. The deployment-disabled MinGW build, four CTest checks and plan validator passed. Live cast timing and effects remain open. Commit subject `packet(PK28.04/PK29.04): queue companion self-target skills`. [Commands and replay evidence](evidence/PK28-PK29-native-companion-ai.md#companion-self-target-skills)

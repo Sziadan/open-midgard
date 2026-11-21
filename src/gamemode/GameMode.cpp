@@ -6686,7 +6686,7 @@ bool RequestShortcutSlotUse(int absoluteSlot)
     const PLAYER_SKILL_INFO snapshot=*skill;
     // Selected UIShortCutWnd4A2E33 sign-extends the packed slot word. The
     // source caller ignores126's result; activating does not cancel a proceed.
-    mode->SendMsg(126,reinterpret_cast<msgparam_t>(&snapshot),static_cast<s16>(slot->count),0);
+    mode->UseSkillListRow(snapshot, static_cast<s16>(slot->count));
     return true;
 }
 
@@ -10997,6 +10997,29 @@ bool ReplaySendGlobalChatMessage(const char* playerName, const std::string& mess
 }
 #endif
 
+void CGameMode::UseSkillListRow(const PLAYER_SKILL_INFO& row, int requestedLevel)
+{
+    const bool homunculus = row.SKID >= 8000 && row.SKID < 8017;
+    if (row.type != 4 || (!homunculus && !SKILL_INFO::IsMercenarySkill(row.SKID))) {
+        SendMsg(126, reinterpret_cast<msgparam_t>(&row), requestedLevel, 0);
+        return;
+    }
+
+    const int level = requestedLevel != 0 ? requestedLevel : row.level;
+    const u32 target = homunculus ? g_session.m_homunGID : g_session.m_merGID;
+    if (level > 0 && target != 0 && m_world && m_world->m_player
+        && !ro::commerce::state.vendingActive && !g_windowMgr.m_chatRoomWnd) {
+        companion_ai::Msg2Ai command;
+        command.command = companion_ai::SKILL_OBJECT_CMD;
+        command.skillId = row.SKID;
+        command.skillLevel = level;
+        command.targetId = target;
+        companion_ai::Runtime::QueueCommand(homunculus ? companion_ai::Kind::Homunculus
+            : companion_ai::Kind::Mercenary, command, false);
+    }
+    SendMsg(79, 0, 0, 0);
+}
+
 bool ArmPendingSkillUseFromSkillList(int skillId,int family)
 {
     const auto* skill=family==0?g_session.GetSkillItemBySkillId(skillId)
@@ -11006,7 +11029,7 @@ bool ArmPendingSkillUseFromSkillList(int skillId,int family)
     const int level=family==0?g_session.GetSkillUseLevel(skillId)
         :family==1?g_session.GetHomunSkillUseLevel(skillId):g_session.GetMerSkillUseLevel(skillId);
     const PLAYER_SKILL_INFO snapshot=*skill;
-    mode->SendMsg(126,reinterpret_cast<msgparam_t>(&snapshot),level,0);
+    mode->UseSkillListRow(snapshot, level);
     return true;
 }
 

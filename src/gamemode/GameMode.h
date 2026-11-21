@@ -23,6 +23,7 @@ class UIRechargeGage;
 class CRagConnection;
 class CGameModePacketRouter;
 class UIWindow;
+struct PLAYER_SKILL_INFO;
 struct GroundSkillTextRequest { std::array<int,4> values{}; const char* text=nullptr; };
 struct SourceChatInputServices { ro::chat::SourceChatModifiers (*readModifiers)()=nullptr; u32 (*ticks)()=nullptr; u16 (*languageId)()=nullptr; };
 struct GameModePacketLoopResult;
@@ -123,6 +124,7 @@ public:
     void DeactivateHomunculus();
     void RetireMercenaryContract();
     void CancelPendingCompanionSkill(companion_ai::Kind kind);
+    void UseSkillListRow(const PLAYER_SKILL_INFO& row, int requestedLevel);
     void UpdateFriendInvitation();
     void CloseFriendInvitation();
     void ReceiveAdoptionInvitation(u32 parent, u32 partner, std::string name);

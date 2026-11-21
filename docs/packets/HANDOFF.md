@@ -1,5 +1,7 @@
 # Packet continuation handoff
 
+PK28.04 and PK29.04 route self-target skills from the companion list and shortcuts through the native controller. Use Filir's Fleeting Move and Thierry's Parry in a live session. Verify the cast begins when the companion can act, uses the selected rank, and produces no movement order. [Companion AI evidence](evidence/PK28-PK29-native-companion-ai.md#companion-self-target-skills)
+
 PK29.04 routes `MA_REMOVETRAP` through the native mercenary controller. On the selected server, Clara (`MER_ARCHER05`) learns it at level 1. In the live check, target a visible trap within the owner's range while the mercenary stands farther away. Confirm trap removal, test Shift to reserve the cast, and check for unintended movement orders during the cast. [Companion AI evidence](evidence/PK28-PK29-native-companion-ai.md#pk2904-mercenary-remove-trap)
 
 PK28.04 and PK29.04 clear a companion skill cursor when its owning companion dies or deactivates. Replay covers homunculus death, vaporize, and preservation of a mercenary skill during homunculus deletion. The `0092` same-map server move replay checks the reconnect endpoint and verifies cleanup in the outgoing mode's real teardown. In a live session, verify fresh companion activation after a map-server transfer and confirm that orders queued before the transfer do not resume. [Companion AI evidence](evidence/PK28-PK29-native-companion-ai.md)

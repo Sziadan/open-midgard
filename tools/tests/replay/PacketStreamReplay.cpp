@@ -4470,6 +4470,7 @@ void PendingCompanionActorSkillReplay()
     const auto oldHomunGid = g_session.m_homunGID;
     const auto oldMercGid = g_session.m_merGID;
     const auto oldAid = g_session.m_aid;
+    const auto oldHomunSkills = g_session.GetHomunSkillItems();
     const auto oldMercSkills = g_session.GetMercSkillItems();
     SkillPacketReplayAccess::SetCurrent(&mode);
     CGameActor homunculus;
@@ -4550,6 +4551,50 @@ void PendingCompanionActorSkillReplay()
     const std::array<const char*, 3> supportNames{"MER_KYRIE", "MER_BLESSING", "MER_INCAGI"};
     CGameModePacketRouter router;
     RegisterDefaultGameModePacketHandlers(router);
+    PacketView view{};
+    int consumed = 0;
+    std::array<u8, 41> fleetSkillList{0x35, 0x02, 41, 0, 0x4a, 0x1f, 4};
+    fleetSkillList[10] = 3;
+    Require(TryReadPacket(fleetSkillList.data(), fleetSkillList.size(), view, consumed)
+        && consumed == fleetSkillList.size() && router.Dispatch(mode, view),
+        "Fleeting Move skill list did not dispatch");
+    const auto* fleet = g_session.GetHomunSkillItemBySkillId(8010);
+    Require(fleet && fleet->type == 4 && fleet->level == 3, "Fleeting Move skill row was not learned");
+    mode.UseSkillListRow(*fleet, 2);
+    Require(homunculus.m_homunMsg.targetId == homunculus.m_gid && player.commands.empty()
+        && SelectSocket(peer.peer.value, true, false, std::chrono::milliseconds(30)) == 0,
+        "Fleeting Move bypassed its homunculus mailbox");
+    homunculus.m_stateId = kGameActorCastingStateId;
+    tickCompanion(homunculus);
+    Require(SelectSocket(peer.peer.value, true, false, std::chrono::milliseconds(30)) == 0,
+        "busy homunculus sent a self skill before it could act");
+    homunculus.m_stateId = companion_ai::MOTION_STAND;
+    tickCompanion(homunculus);
+    Require(peer.ReceiveExact(10) == std::vector<u8>{0x38, 0x04, 2, 0, 0x4a, 0x1f, 0x41, 0, 0, 0xf1},
+        "Fleeting Move lost its requested rank or homunculus target");
+
+    std::array<u8, 41> parrySkillList{0x9d, 0x02, 41, 0, 0x0c, 0x20, 4};
+    parrySkillList[10] = 3;
+    Require(TryReadPacket(parrySkillList.data(), parrySkillList.size(), view, consumed)
+        && consumed == parrySkillList.size() && router.Dispatch(mode, view), "Parry skill list did not dispatch");
+    constexpr int companionShortcut = 5;
+    const auto oldSlot = *g_session.GetShortcutSlotByAbsoluteIndex(companionShortcut);
+    g_session.SetShortcutSlotByAbsoluteIndex(companionShortcut, 1, 8204, 0);
+    g_session.m_merStatus.alive = false;
+    mode.SendMsg(CGameMode::GameMsg_RequestShortcutUse, companionShortcut, 0, 0);
+    Require(mercenary.m_merMsg.command == companion_ai::NONE_CMD
+        && SelectSocket(peer.peer.value, true, false, std::chrono::milliseconds(30)) == 0,
+        "inactive mercenary sent or queued Parry from its shortcut");
+    g_session.m_merStatus.alive = true;
+    Require(mode.SendMsg(CGameMode::GameMsg_RequestShortcutUse, companionShortcut, 0, 0)
+        && mercenary.m_merMsg.targetId == mercenary.m_gid && player.commands.empty()
+        && SelectSocket(peer.peer.value, true, false, std::chrono::milliseconds(30)) == 0,
+        "Parry shortcut bypassed its mercenary mailbox");
+    tickCompanion(mercenary);
+    Require(peer.ReceiveExact(10) == std::vector<u8>{0x38, 0x04, 3, 0, 0x0c, 0x20, 0x42, 0, 0, 0xf1},
+        "Parry shortcut lost the learned rank or mercenary target");
+    g_session.SetShortcutSlotByAbsoluteIndex(companionShortcut, oldSlot.isSkill, oldSlot.id, oldSlot.count);
+
     std::array<u8, 4 + 37 * 4> supportList{0x9d, 0x02, 152, 0};
     for (int index = 0; index < 4; ++index) {
         auto* row = supportList.data() + 4 + 37 * index;
@@ -4559,8 +4604,6 @@ void PendingCompanionActorSkillReplay()
         row[6] = 3;
         row[10] = 9;
     }
-    PacketView view{};
-    int consumed = 0;
     Require(TryReadPacket(supportList.data(), supportList.size(), view, consumed)
         && consumed == supportList.size() && router.Dispatch(mode, view)
         && !g_session.GetMercSkillItemBySkillId(8241),
@@ -5209,6 +5252,8 @@ void PendingCompanionActorSkillReplay()
     g_session.m_homunGID = oldHomunGid;
     g_session.m_merGID = oldMercGid;
     g_session.m_aid = oldAid;
+    g_session.ClearHomunSkillItems();
+    for (const auto& row : oldHomunSkills) g_session.SetHomunSkillItem(row);
     g_session.ClearMercSkillItems();
     for (const auto& row : oldMercSkills) g_session.SetMercSkillItem(row);
     mode.m_skillUseInfo = {5, 1, 10, 2};

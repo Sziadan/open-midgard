@@ -391,7 +391,7 @@ void UICompanionSkillListWnd::OnLBtnDblClk(int x, int y)
         if (row->m_isValid && row->level > 0 && row->spcost && g_skillMgr.IsLevelUseSkill(row->SKID)) {
             if (auto* mode = g_modeMgr.GetCurrentGameMode()) {
                 const PLAYER_SKILL_INFO snapshot = *row;
-                mode->SendMsg(126, reinterpret_cast<msgparam_t>(&snapshot), EffectiveUseLevel(snapshot), 0);
+                mode->UseSkillListRow(snapshot, EffectiveUseLevel(snapshot));
             }
         } else {
             ArmPendingSkillUseFromSkillList(row->SKID, m_family);
