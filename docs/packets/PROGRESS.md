@@ -4503,3 +4503,7 @@ Verified all five selected battleground receipts locally. Moved score notices in
 ## 2026-11-21 — PK42.04 instance window lifecycle
 
 Verified all four selected instance receives locally. Qt covers the waiting, ready and active phases, Alt+B and expiry with a late timer. The destruction command remains gated by target ownership. Four focused checks passed. Continue at PK43.04. [Instance verification](evidence/PK42.04-instance-target-ownership.md#selected-receive-and-window-verification)
+
+## 2026-11-21 — PK43.04 party-booking transcript
+
+Verified the selected registration result in production replay and the Qt transcript. Success and duplicate registration are visible, and unsolicited replies remain quiet. Confirmed the selected delete sends no reply. Four focused checks passed. Continue at PK44.04. [Booking verification](evidence/PK43.04-booking-self-review.md#selected-registry-and-result-ownership)

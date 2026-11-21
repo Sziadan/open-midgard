@@ -592,6 +592,20 @@ void CheckInventoryMutationUi(QGuiApplication& app,QQuickView& view,QtUiState* u
     checkNotice(QString::fromStdString(teamMessage),ro::chat::NoticeType::Chat,false,0x00ff009bu);
     cases.push_back(QJsonObject{{"case","battleground scores and team messages appear in the rendered transcript"},{"outcome","PASS"}});
 
+    const bool oldBookingPending=g_session.m_partyBookingRegistrationPending;
+    const auto bookingStart=g_windowMgr.GetChatEvents().size();
+    for (u8 result : {u8{0},u8{2}}) {
+        g_session.m_partyBookingRegistrationPending=true;
+        Dispatch(mode,{3,8,result,0});
+        Require(!g_session.m_partyBookingRegistrationPending,"booking result did not settle its request");
+    }
+    Dispatch(mode,{3,8,0,0});
+    Require(g_windowMgr.GetChatEvents().size()==bookingStart+2,"unsolicited booking reply reached the transcript");
+    checkNotice(QStringLiteral("Party booking registered."),ro::chat::NoticeType::None,false,0x00ffff64u,"party-booking");
+    checkNotice(QStringLiteral("A party booking is already registered."),ro::chat::NoticeType::None,false,0x00ffff64u);
+    g_session.m_partyBookingRegistrationPending=oldBookingPending;
+    cases.push_back(QJsonObject{{"case","selected booking success and duplicate notices appear in the rendered transcript"},{"outcome","PASS"}});
+
     const auto auctionNoticeStart=g_windowMgr.GetChatEvents().size();
     Dispatch(mode,{0x50,2,1});
     mode.m_auctionTransaction=CGameMode::AuctionTransaction::Bid;

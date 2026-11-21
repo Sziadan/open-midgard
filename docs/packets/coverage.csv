@@ -836,7 +836,7 @@ AUDIT-0x07FC,0x07FC,map,S2C,PK15,PK01;PK02;PK47;PK48,Party leadership sender use
 AUDIT-0x07FD,0x07FD,map,S2C,PK38,PK01;PK02;PK47;PK48,Selected monster and NPC announcements frame their distinct lengths and reach the visible broadcast transcript,APPLICABLE_AND_FULLY_IMPLEMENTED_VERIFIED,PK38.01-ITEM-ACTION-INVENTORY;PK38.04-ITEM-ACTION-VERIFICATION
 AUDIT-0x0801,0x0801,map,C2S,PK38,PK01;PK02;PK47;PK48;PK46,Later vending purchase registration starts at 20100105,INACTIVE_FOR_SELECTED_SOURCE_CONFIG,PK38.01-ITEM-ACTION-INVENTORY
 AUDIT-0x0802,0x0802,map,C2S,PK43,PK01;PK02;PK47;PK48;PK46,Selected 18-byte registration request captured through chat command,C2S_ONLY,PK43.03-SELECTED-PARTY-BOOKING
-AUDIT-0x0803,0x0803,map,S2C,PK43,PK01;PK02;PK47;PK48,Selected four-byte booking result is registered and replayed; live acceptance remains open,UNREVIEWED,PK43.04
+AUDIT-0x0803,0x0803,map,S2C,PK43,PK01;PK02;PK47;PK48,Selected four-byte registration result settles its request and renders success or duplicate feedback,APPLICABLE_AND_FULLY_IMPLEMENTED_VERIFIED,PK43.04
 AUDIT-0x0804,0x0804,map,C2S,PK43,PK01;PK02;PK47;PK48;PK46,Eight-byte entry has no selected search parser,INACTIVE_FOR_SELECTED_SOURCE_CONFIG,PK43.03-SELECTED-PARTY-BOOKING
 AUDIT-0x0805,0x0805,map,S2C,PK43,PK01;PK02;PK47;PK48,Selected length entry has no reachable search caller,INACTIVE_FOR_SELECTED_SOURCE_CONFIG,PK43.03-SELECTED-PARTY-BOOKING
 AUDIT-0x0806,0x0806,map,C2S,PK43,PK01;PK02;PK47;PK48;PK46,Selected four-byte deletion request captured through chat command,C2S_ONLY,PK43.03-SELECTED-PARTY-BOOKING

@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "active_step": "PK43.04",
+  "active_step": "PK44.04",
   "baseline": "PK01.02: client at origin/main af41f6484cb7ff31825296babe4b913aa36c4c67; effective 20080910 server config and registry reproduced from hash-pinned unversioned source snapshot.",
   "steps": {
     "PK00.01": {
@@ -1459,7 +1459,7 @@
     "PK43.04": {
       "status": "IN_PROGRESS",
       "evidence": ["docs/packets/evidence/PK43.04-booking-self-review.md"],
-      "commit_subject": "packet(PK43.04): verify selected booking result branches"
+      "commit_subject": "packet(PK43.04): verify selected booking transcript"
     },
     "PK44.01": {
       "status": "COMPLETED",

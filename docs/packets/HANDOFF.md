@@ -1,6 +1,8 @@
 # Packet continuation handoff
 
-PK42.04 verifies all four selected instance replies locally. Live acceptance remains open. Preserve the `02CF` target guard because the server selects the instance independently of the displayed snapshot. Continue at PK43.04 with the selected party-booking result `0803` and its two outbound owners. [Instance verification](evidence/PK42.04-instance-target-ownership.md#selected-receive-and-window-verification) [Booking review](evidence/PK43.04-booking-self-review.md)
+PK43.04 verifies the selected `0803` result locally. Live acceptance and independent review remain open. Continue at PK44.04 with `0069` and `006A`. Reconcile the selected login and character replies against the focused replay checkpoints and verify the actual sign-in and character selection handoff. [Booking evidence](evidence/PK43.04-booking-self-review.md#selected-registry-and-result-ownership) [Login and character review](evidence/PK44.04-focused-replay-rerun.md)
+
+PK42.04 verifies all four selected instance replies locally. Live acceptance remains open. Preserve the `02CF` target guard because the server selects the instance independently of the displayed snapshot. [Instance verification](evidence/PK42.04-instance-target-ownership.md#selected-receive-and-window-verification)
 
 PK41.04 verifies all five selected battleground receives locally. Live entry, scripted leave without warp and independent review remain open. The selected leave path sends a teammate marker removal and server notice. It supplies no local camp or score reset. [Battleground evidence](evidence/PK41.04-selected-battleground-verification.md#selected-receive-sources-and-presentation)
 
