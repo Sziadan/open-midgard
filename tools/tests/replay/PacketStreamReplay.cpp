@@ -403,13 +403,14 @@ void WaitReadable(const TestConnection& c,Clock::time_point deadline){while(Cloc
 void PumpUntilBuffered(TestConnection& c,int bytes){auto deadline=Clock::now()+kTimeout;std::vector<u8> out;while(c.BufferedBytes()<bytes){WaitReadable(c,deadline);Require(!Receive(c,out),"unexpected complete packet while accumulating prefix");}Require(c.BufferedBytes()==bytes,"production queue exceeded expected prefix length");}
 std::vector<u8> PumpUntilPacket(TestConnection& c){auto deadline=Clock::now()+kTimeout;std::vector<u8> out;while(!Receive(c,out))WaitReadable(c,deadline);return out;}
 const char* ReceiveErrorName(CRagConnection::ReceiveError error){switch(error){case CRagConnection::ReceiveError::None:return "None";case CRagConnection::ReceiveError::UnknownOpcode:return "UnknownOpcode";case CRagConnection::ReceiveError::InvalidVariableLength:return "InvalidVariableLength";}return "InvalidEnumValue";}
-void WaitKernelPending(const TestConnection& c,int bytes){auto deadline=Clock::now()+kTimeout;while(Clock::now()<deadline){int pending=0;
+void WaitKernelPending(SOCKET socket,int bytes){auto deadline=Clock::now()+kTimeout;while(Clock::now()<deadline){int pending=0;
 #if RO_PLATFORM_WINDOWS
-    Require(ioctlsocket(c.Native(),FIONREAD,reinterpret_cast<u_long*>(&pending))==0,"FIONREAD failed");
+    Require(ioctlsocket(socket,FIONREAD,reinterpret_cast<u_long*>(&pending))==0,"FIONREAD failed");
 #else
-    Require(ioctl(c.Native(),FIONREAD,&pending)==0,"FIONREAD failed");
+    Require(ioctl(socket,FIONREAD,&pending)==0,"FIONREAD failed");
 #endif
     if(pending>=bytes)return;std::this_thread::sleep_for(std::chrono::milliseconds(1));}throw std::runtime_error("coalesced bytes did not reach receive socket before deadline");}
+void WaitKernelPending(const TestConnection& c,int bytes){WaitKernelPending(c.Native(),bytes);}
 std::string Hex(const std::vector<u8>& bytes){static const char* d="0123456789abcdef";std::string out;for(u8 b:bytes){out.push_back(d[b>>4]);out.push_back(d[b&15]);}return out;}
 std::vector<u8> Unhex(std::string_view value){Require(value.size()%2==0,"fixture hex has odd digit count");std::vector<u8> bytes;bytes.reserve(value.size()/2);auto digit=[](char c)->u8{if(c>='0'&&c<='9')return static_cast<u8>(c-'0');if(c>='a'&&c<='f')return static_cast<u8>(c-'a'+10);if(c>='A'&&c<='F')return static_cast<u8>(c-'A'+10);throw std::runtime_error("fixture hex contains a non-hex digit");};for(size_t i=0;i<value.size();i+=2)bytes.push_back(static_cast<u8>((digit(value[i])<<4)|digit(value[i+1])));return bytes;}
 std::string ChunkJson(const std::vector<std::vector<u8>>& chunks){std::string out="[";for(size_t i=0;i<chunks.size();++i){if(i)out+=",";out+="\""+Hex(chunks[i])+"\"";}return out+"]";}
@@ -2469,6 +2470,24 @@ void LoginZoneServerNotificationReplay(bool packetVer22 = false)
     }
     Require(SelectSocket(zonePeer.value, true, false, std::chrono::milliseconds(30)) == 0,
         "selected zone request exceeded its registered frame length");
+    const std::array<u8, 6> aidEcho{0x83, 0x02, 0x44, 0x33, 0x22, 0x11};
+    const auto sendZoneBytes = [](SOCKET peer, const u8* data, int length) {
+        Require(::send(peer, reinterpret_cast<const char*>(data), length, 0) == length,
+            "mock zone peer could not send its reply");
+    };
+    sendZoneBytes(zonePeer.value, aidEcho.data(), 3);
+    WaitKernelPending(PacketStreamReplayAccess::Native(*connection), 3);
+    LoginModeReplayAccess::RunPollNetwork(mode);
+    Require(mode.WaitingForZoneEntry() && PacketStreamReplayAccess::BufferedBytes(*connection) == 3,
+        "fragmented map account echo changed world-entry state");
+    std::vector<u8> echoRemainder(aidEcho.begin() + 3, aidEcho.end());
+    echoRemainder.insert(echoRemainder.end(), aidEcho.begin(), aidEcho.end());
+    sendZoneBytes(zonePeer.value, echoRemainder.data(), static_cast<int>(echoRemainder.size()));
+    WaitKernelPending(PacketStreamReplayAccess::Native(*connection), static_cast<int>(echoRemainder.size()));
+    LoginModeReplayAccess::RunPollNetwork(mode);
+    Require(mode.WaitingForZoneEntry() && !PacketStreamReplayAccess::BufferedBytes(*connection)
+        && g_modeMgr.GetOperationGeneration() == oldModeManager.GetOperationGeneration(),
+        "duplicate matching account echoes opened the world before authentication");
     const std::array<u8, 13> acceptEnter{0xeb, 0x02, 0x78, 0x56, 0x34, 0x12, 0x27, 0x0b, 0x86, 5, 5, 0, 0};
     Require(::send(zonePeer.value, reinterpret_cast<const char*>(acceptEnter.data()),
         static_cast<int>(acceptEnter.size()), 0) == static_cast<int>(acceptEnter.size()),
@@ -2487,7 +2506,9 @@ void LoginZoneServerNotificationReplay(bool packetVer22 = false)
         "selected zone acceptance did not schedule GameMode with the accepted position");
     connection->Disconnect();
     g_modeMgr = oldModeManager;
-    for (const u8 refusalOpcode : {0x81, 0x6a, 0}) {
+    enum class EntryFailure { Ban, Refusal, EchoMismatch, Eof, Timeout };
+    for (const auto failure : {EntryFailure::Ban, EntryFailure::Refusal, EntryFailure::EchoMismatch,
+             EntryFailure::Eof, EntryFailure::Timeout}) {
         LoginModeReplayAccess attempt;
         attempt.ConnectToZoneForReplay(zonePort);
         Require(attempt.WaitingForZoneEntry() && connection->IsOpen(), "zone failure fixture did not start entry");
@@ -2496,25 +2517,49 @@ void LoginZoneServerNotificationReplay(bool packetVer22 = false)
         SocketOwner failedPeer(accept(zoneListener.value, nullptr, nullptr));
         Require(failedPeer.value != INVALID_SOCKET, "zone failure fixture could not accept connection");
         ReceiveExactSocket(failedPeer.value, request.size());
-        if (refusalOpcode != 0) {
+        if (failure == EntryFailure::EchoMismatch) {
+            std::vector<u8> badEcho(aidEcho.begin(), aidEcho.end());
+            badEcho[2] ^= 0xff;
+            badEcho.insert(badEcho.end(), acceptEnter.begin(), acceptEnter.end());
+            sendZoneBytes(failedPeer.value, badEcho.data(), static_cast<int>(badEcho.size()));
+            WaitKernelPending(PacketStreamReplayAccess::Native(*connection), static_cast<int>(badEcho.size()));
+            LoginModeReplayAccess::RunPollNetwork(attempt);
+        } else if (failure == EntryFailure::Ban || failure == EntryFailure::Refusal) {
+            const u8 refusalOpcode = failure == EntryFailure::Ban ? 0x81 : 0x6a;
             std::vector<u8> refusal(refusalOpcode == 0x6a ? 23 : 3, 0);
             refusal[0] = refusalOpcode;
             refusal[2] = 3;
-            Require(::send(failedPeer.value, reinterpret_cast<const char*>(refusal.data()),
-                static_cast<int>(refusal.size()), 0) == static_cast<int>(refusal.size()),
-                "mock zone peer could not send refusal");
+            std::vector<u8> replies(aidEcho.begin(), aidEcho.end());
+            replies.insert(replies.end(), refusal.begin(), refusal.end());
+            sendZoneBytes(failedPeer.value, replies.data(), static_cast<int>(replies.size()));
             const auto deadline = Clock::now() + kTimeout;
             while (attempt.WaitingForZoneEntry() && Clock::now() < deadline) {
                 LoginModeReplayAccess::RunPollNetwork(attempt);
                 if (attempt.WaitingForZoneEntry()) std::this_thread::sleep_for(std::chrono::milliseconds(1));
             }
+        } else if (failure == EntryFailure::Eof) {
+            sendZoneBytes(failedPeer.value, aidEcho.data(), static_cast<int>(aidEcho.size()));
+            WaitKernelPending(PacketStreamReplayAccess::Native(*connection), static_cast<int>(aidEcho.size()));
+            LoginModeReplayAccess::RunPollNetwork(attempt);
+            Require(attempt.WaitingForZoneEntry(), "account echo ended the wait before EOF");
+            CloseSocket(failedPeer.value);
+            failedPeer.value = INVALID_SOCKET;
+            Require(SelectSocket(PacketStreamReplayAccess::Native(*connection), true, false,
+                std::chrono::milliseconds(2000)) > 0, "zone EOF did not reach the receive socket");
+            attempt.OnUpdate();
         } else {
             attempt.AdvanceZoneEntryTimeout(14999);
             Require(attempt.WaitingForZoneEntry() && connection->IsOpen(), "zone timeout fired early");
             attempt.AdvanceZoneEntryTimeout(15000);
         }
-        const std::string_view expected = refusalOpcode == 0x81 ? "denied world authentication (code 3)"
-            : refusalOpcode == 0x6a ? "rejected the world-entry request (code 3)" : "did not confirm world entry";
+        std::string_view expected;
+        switch (failure) {
+        case EntryFailure::Ban: expected = "denied world authentication (code 3)"; break;
+        case EntryFailure::Refusal: expected = "rejected the world-entry request (code 3)"; break;
+        case EntryFailure::EchoMismatch: expected = "different account ID"; break;
+        case EntryFailure::Eof: expected = "closed the connection before world entry"; break;
+        case EntryFailure::Timeout: expected = "did not confirm world entry"; break;
+        }
         Require(!connection->IsOpen() && !attempt.WaitingForZoneEntry()
             && attempt.NextSubMode() == CLoginMode::LoginSubMode_Login
             && g_windowMgr.GetLoginStatus().find(expected) != std::string::npos

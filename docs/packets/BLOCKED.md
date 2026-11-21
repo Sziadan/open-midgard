@@ -64,4 +64,4 @@ For new blocker: permanent step/contract IDs; exact source symbols/guards/values
 
 - PK09.02 `0x01EF` ownership: client profile registers equipment inventory, then Commerce registration replaces it with an 18-byte cart-list parser. Effective rAthena emitter/registration identity and active 22/23 profile binding must be established before either state route can safely own the opcode. PK09.03 depends on this result. No row closed. Evidence: `evidence/PK09.02-01ef-ownership-conflict.md`.
 
-- PK10.02 `0x0283` map confirmation: selected server emits six bytes containing `sd->id` before `chrif_authreq`; client LoginMode has an ignore branch and existing synthetic replay covers framing only. Need trace client transition/auth reply and failure UI branches without conflating raw AID handshake. S-complexity cross-stage lifecycle; no runtime change or row closure. Evidence: `evidence/PK10.02-0283-transition-boundary.md`.
+- PK10.02 `0x0283` now has login-stage account validation and loopback evidence. Live world entry, visible failure UI and map-server reconnect coverage remain open. [Map echo evidence](evidence/PK10.02-0283-transition-boundary.md)

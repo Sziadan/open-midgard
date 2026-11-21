@@ -399,9 +399,9 @@
       "commit_subject": "packet(PK10.01): bound connection transition review"
     },
     "PK10.02": {
-      "status": "NOT_STARTED",
-      "evidence": [],
-      "commit_subject": null
+      "status": "IN_PROGRESS",
+      "evidence": ["docs/packets/evidence/PK10.02-0283-transition-boundary.md"],
+      "commit_subject": "packet(PK10.02): validate the map account echo during login"
     },
     "PK10.03": {
       "status": "NOT_STARTED",

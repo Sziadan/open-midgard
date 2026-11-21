@@ -1447,6 +1447,16 @@ void CLoginMode::OnUpdate() {
         PollNetwork();
         if (m_isConnected && !CRagConnection::instance()->IsOpen()) {
             const CRagConnection::ReceiveError receiveError = CRagConnection::instance()->GetLastReceiveError();
+            if (m_zoneEntrySentAt) {
+                const char* message = receiveError == CRagConnection::ReceiveError::UnknownOpcode
+                    ? "Map server sent an unknown packet before world entry. Sign in again to retry."
+                    : receiveError == CRagConnection::ReceiveError::InvalidVariableLength
+                        ? "Map server sent a malformed packet before world entry. Sign in again to retry."
+                        : "Map server closed the connection before world entry. Sign in again to retry.";
+                ResetAccountLoginHandshake();
+                ReturnToSignIn(message);
+                return;
+            }
             const char* message = receiveError == CRagConnection::ReceiveError::UnknownOpcode
                 ? "Login error: server sent an unknown packet; connection closed."
                 : receiveError == CRagConnection::ReceiveError::InvalidVariableLength
@@ -1465,9 +1475,7 @@ void CLoginMode::OnUpdate() {
                     ? "Login: char server disconnected during deletion. Sign in again to check the character list."
                 : (m_subMode == LoginSubMode_ConnectChar)
                     ? "Char server closed the connection before returning the character list."
-                : m_zoneEntrySentAt
-                    ? "Map server closed the connection before world entry. Sign in again to retry."
-                    : "Server closed the connection.";
+                : "Server closed the connection.";
             DbgLog("[Login] connection dropped in submode %d\n", m_subMode);
             SetLoginStatus(message);
             ShowLoginErrorDialog(message);
@@ -2250,6 +2258,17 @@ void CLoginMode::PollNetwork()
         char status[96];
         std::snprintf(status, sizeof(status), "Login: received packet 0x%04X (%d bytes)", id, static_cast<int>(pkt.size()));
         SetLoginStatus(status);
+        if (id == 0x0283) {
+            if (m_zoneEntrySentAt && pkt.size() == 6) {
+                const u32 aid = u32(pkt[2]) | (u32(pkt[3]) << 8) | (u32(pkt[4]) << 16) | (u32(pkt[5]) << 24);
+                if (aid != g_session.m_aid) {
+                    ReturnToSignIn("Map server replied with a different account ID. Sign in again to retry.");
+                    return;
+                }
+            }
+            // The map server echoes the account ID before its authentication result.
+            continue;
+        }
         if (id == loginProfile.passwordHashChallenge) {
             OnAckHash(pkt);
             continue;
@@ -2285,7 +2304,6 @@ void CLoginMode::PollNetwork()
         case 0x0070: OnRefuseDeleteChar(pkt); break;
         case 0x0071: OnNotifyZonesvr(pkt);  break;
         case 0x0081: OnDisconnectMsg(pkt);  break;
-        case 0x0283: break;
         default:
             DbgError("[Login] Unknown packet 0x%04X (%d bytes)\n", id, (int)pkt.size());
             break;
