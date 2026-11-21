@@ -225,7 +225,7 @@ ITEM_INFO item(const u8* p,bool equip,int size){
 Window* window(const std::string& name){if(name=="cart")return &state.cart;if(name=="vending")return &state.vending;if(name=="trade")return &state.trade;if(name=="shop")return &state.shop;if(name=="mail")return &state.mail;if(name=="equipment")return &state.equipment;if(name=="mailInbox")return &state.mailInbox;return nullptr;}
 }
 void Reset(){state=State{};state.vending.x=800;state.trade.x=360;state.trade.width=380;state.trade.height=170;state.shop.x=420;state.mail.x=480;state.equipment.x=480;}
-void ResetForMapEntry()
+void ResetForMapEntry(bool preserveVendingCancellation)
 {
     // Server snapshots omit empty categories. Ref Initialize clears item and
     // merchant/transaction lists before the load-end acknowledgement.
@@ -236,6 +236,7 @@ void ResetForMapEntry()
         state.shop, state.mail, state.equipment, state.mailInbox};
     // A same-connection warp can be followed by the outstanding unkeyed mail result.
     const bool mailPending = state.mailPending && CRagConnection::instance()->IsOpen();
+    const bool vendingOpenCanceled = preserveVendingCancellation && state.vendingOpenCanceled;
     MailInbox inbox;
     MailDraftAttachment attachment;
     std::string mailRecipient;
@@ -251,6 +252,7 @@ void ResetForMapEntry()
     const int inventoryTab = g_windowMgr.m_itemWnd
         ? g_windowMgr.m_itemWnd->GetCurrentTab() : g_windowMgr.GetInventoryTabSelection();
     Reset();
+    state.vendingOpenCanceled = vendingOpenCanceled;
     Window* windows[] = {&state.cart, &state.vending, &state.trade,
         &state.shop, &state.mail, &state.equipment, &state.mailInbox};
     for (size_t i = 0; i < std::size(windows); ++i) {
@@ -263,7 +265,20 @@ void ResetForMapEntry()
     state.mailAttachment = std::move(attachment);
     state.mailTo = std::move(mailRecipient);
 }
-void CloseTransactions(){closeShopQuote();state.cart.visible=state.vending.visible=state.trade.visible=state.mail.visible=state.equipment.visible=state.mailInbox.visible=false;state.promptKind.clear();state.promptName.clear();state.promptId=state.promptChar=0;tradeReset();state.draft.clear();state.vendingActive=state.vendingPending=state.vendingOpenCanceled=false;state.shopBoards.clear();state.cartItems.clear();}
+void CloseTransactions(bool preserveVendingCancellation)
+{
+    closeShopQuote();
+    state.cart.visible=state.vending.visible=state.trade.visible=state.mail.visible=state.equipment.visible=state.mailInbox.visible=false;
+    state.promptKind.clear();
+    state.promptName.clear();
+    state.promptId=state.promptChar=0;
+    tradeReset();
+    state.draft.clear();
+    state.vendingActive=state.vendingPending=false;
+    if (!preserveVendingCancellation) state.vendingOpenCanceled=false;
+    state.shopBoards.clear();
+    state.cartItems.clear();
+}
 void UpdateTradeContext(u32 now,std::map<u32,TradePeer> peers){
     state.clock=now;state.tradePeers=std::move(peers);
     if(tradeCancelPending() || (!state.tradeWaiting&&!state.tradeIncoming))return;
@@ -414,6 +429,7 @@ bool Receive(CGameMode&,const PacketView& v){
             if(simple(0x12e)){
                 state.vendingActive=false;
                 state.vending.visible=false;
+                state.vendingOpenCanceled=true;
             }
         }
         return true;

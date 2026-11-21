@@ -11382,7 +11382,7 @@ void CGameMode::OnInit(const char* worldName) {
     ClearPendingDisconnectAction();
     RegisterDefaultGameModePacketHandlers(GetProductionGameModePacketRouter());
     ClearRuntimeActors(*this);
-    ro::commerce::ResetForMapEntry();
+    ro::commerce::ResetForMapEntry(m_preserveCommerceRepliesOnMapReload);
     m_groundItemList.clear();
     m_playWaveList.clear();
     m_ambientWaveList.clear();
@@ -11697,7 +11697,7 @@ void CGameMode::OnExit() {
     ClearCraftingSelection();
     ClearItemComposition();
     ClearItemIdentification();
-    ro::commerce::CloseTransactions();
+    ro::commerce::CloseTransactions(m_preserveCommerceRepliesOnMapReload);
     g_session.m_showEquipmentToOthers = false;
     g_session.m_refuseRecall = false;
     g_session.m_refusePartyInvites = false;

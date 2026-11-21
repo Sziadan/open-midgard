@@ -96,8 +96,8 @@ extern State state;
 void Reset();
 // Fresh map snapshot: clear session items/storage and commerce server state,
 // retaining local panel positions and the selected inventory tab.
-void ResetForMapEntry();
-void CloseTransactions();
+void ResetForMapEntry(bool preserveVendingCancellation = false);
+void CloseTransactions(bool preserveVendingCancellation = false);
 bool Receive(CGameMode&,const PacketView&);
 bool Action(const Command&);
 void UpdateMailInbox(u32 now);

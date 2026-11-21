@@ -10128,7 +10128,7 @@ void HandleMapChange(CGameMode& mode, const PacketView& packet)
     mode.ResetBattlegroundMapState();
     mode.ClearGmAccountNameRequests();
     const bool sameMapAlreadyLoaded = !info.hasServerMove && IsSameMapAlreadyLoaded(mode, info);
-    ro::commerce::CloseTransactions();
+    ro::commerce::CloseTransactions(!info.hasServerMove);
     g_session.ClearNpcShopState(info.hasServerMove);
     g_windowMgr.CloseNpcShopWindows();
     mode.CloseFriendInvitation();
@@ -10155,7 +10155,7 @@ void HandleMapChange(CGameMode& mode, const PacketView& packet)
         info.hasServerMove ? 1 : 0);
 
     if (sameMapAlreadyLoaded) {
-        ro::commerce::ResetForMapEntry();
+        ro::commerce::ResetForMapEntry(true);
         PrepareSameMapWarpReuse(mode);
         const bool sentLoadAck = SendLoadEndAckPacket();
         mode.m_sentLoadEndAck = sentLoadAck ? 1 : 0;

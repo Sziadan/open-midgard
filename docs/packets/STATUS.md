@@ -1,6 +1,6 @@
 # Packet implementation status
 
-**Aggregate commerce review**. PK37.04 validates cart delta bounds and stages NPC buy catalogs before replacing the quote. Repeated item IDs use the first price for display and purchase. Live commerce and teardown review remain open. [Review evidence](evidence/PK37.04-commerce-review.md)
+**Aggregate commerce review**. PK37.04 verifies cart delta bounds, NPC quote replacement and vending closure across same-connection map changes. Trade teardown and live commerce remain open. [Review evidence](evidence/PK37.04-commerce-review.md)
 
 **Commerce checks**. The full commerce runner passes standalone protocol checks, nine Vulkan scenes and eight application input scenes with loopback packet verification. Live commerce remains open. [Verification](evidence/PK37.01-cart-transfer-results.md#build-and-verification)
 

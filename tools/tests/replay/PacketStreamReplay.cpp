@@ -9485,6 +9485,10 @@ void CloseVendingProductionSendReplay()
         dispatch(listing);
         dispatch({0x38,1,1});
         Require(shop.vendingActive && shop.vending.visible, "legacy ack changed the newly active shop");
+        ro::commerce::CloseTransactions(true);
+        dispatch(listing);
+        Require(shop.vendingActive && shop.vending.visible && shop.draft.size()==1,
+            "the refresh for a server-active shop required a new local open");
     }
     connection->Disconnect();
     ro::commerce::state = savedState;
@@ -9619,6 +9623,9 @@ void VendingPurchaseProductionSendReplay()
         dispatch({0x37,1,101,0,5,0});
         Require(ro::commerce::state.draft.empty() && !ro::commerce::state.vendingActive
             && peer.ReceiveExact(2)==std::vector<u8>({0x2e,1}), "sold-out report did not close the seller shop");
+        dispatch(ownerListing);
+        Require(!shop.vendingActive && !shop.vending.visible && shop.draft.empty(),
+            "late owner refresh reopened the sold-out shop");
     }
     connection->Disconnect();
     ro::commerce::state = savedState;

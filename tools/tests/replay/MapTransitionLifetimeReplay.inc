@@ -891,6 +891,12 @@ void MapTransitionLifetimeReplay()
         ro::commerce::state.promptKind = "friend";
         ro::commerce::state.promptId = 9;
         ro::commerce::state.promptChar = 10;
+        ro::commerce::state.vendingActive = true;
+        ro::commerce::Command closeVending{"close"};
+        closeVending.to = "vending";
+        Require(ro::commerce::Action(closeVending)
+            && ackPeer.ReceiveExact(2) == std::vector<u8>{0x2e, 1},
+            "could not queue a vending close before the same-map warp");
         mode.ReceiveAdoptionInvitation(9, 10, "Parent");
         const std::vector<u8> productionList{0x8d, 1, 12, 0, 0xb1, 4, 0, 0, 0, 0, 0, 0};
         inputPeer.Send(productionList);
@@ -952,6 +958,16 @@ void MapTransitionLifetimeReplay()
         const u16 expectedAck = ro::net::GetActiveMapGameplaySendProfile().notifyActorInit;
         Require(ack == std::vector<u8>{static_cast<u8>(expectedAck & 0xffu), static_cast<u8>(expectedAck >> 8)},
             "same-map warp did not send the production load-end acknowledgement");
+        const u32 vendingOwner = g_session.m_aid;
+        const std::vector<u8> ownerList{0x36,1,30,0,u8(vendingOwner),u8(vendingOwner>>8),
+            u8(vendingOwner>>16),u8(vendingOwner>>24),
+            1,0,0,0,2,0,1,0,0,0xf5,1,1,0,0,0,0,0,0,0,0,0,0};
+        inputPeer.Send(ownerList);
+        WaitKernelPending(mapInput, static_cast<int>(ownerList.size()));
+        Require(ProcessGameModePacketLoop(mode,mapInput,router,1).packetsDispatched == 1
+            && ro::commerce::state.vendingOpenCanceled && !ro::commerce::state.vendingActive
+            && !ro::commerce::state.vending.visible && ro::commerce::state.draft.empty(),
+            "an owner list in flight before close reopened vending after the same-map warp");
         Require(mode.GetNpcProgressGauge() == nullptr && !g_windowMgr.ContainsWindow(progressGauge),
             "same-map warp retained the NPC progress gauge/window");
         Require(SelectSocket(ackPeer.peer.value, true, false, std::chrono::milliseconds(50)) == 0,
@@ -1132,6 +1148,8 @@ void MapTransitionLifetimeReplay()
         Require(!transferLoop.modeOperationRequested && transferMode.IsAwaitingMapReconnect()
             && sameMapReconnects == 1 && presentations == 2 && handoffs == 1,
             "loaded same-map server move incorrectly selected local warp reuse");
+        Require(!ro::commerce::state.vendingOpenCanceled,
+            "server transfer retained a cancellation from the previous connection");
         RequirePartyInvalidated(transferRevision, transferBefore.imageRevision, "loaded same-map server move");
         FeedProductionMapFrame(transferMode, router, kSelectedMapAcceptance, transferLoop);
         Require(transferLoop.modeOperationRequested && handoffs == 2,

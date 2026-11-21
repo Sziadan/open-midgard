@@ -4423,3 +4423,7 @@ Validated `00C6` before replacing any shop state. Mixed valid and invalid rows p
 ## 2026-11-21 — PK37.04 repeated NPC catalog IDs
 
 The selected server resolves a purchase to the first matching catalog entry. The client preserves repeated rows and uses that first quote for their display and purchase. Replay sends from the later row and the price fixture checks both labels and the staged deal. Continue with the selected owner-list refresh and commerce teardown paths. Commit subject `packet(PK37.04): use the first quote for repeated NPC items`.
+
+## 2026-11-21 — PK37.04 vending closure and owner refresh
+
+Verified the selected server's active-shop refresh and transfer rules. Preserve successful local closure across same-connection map cleanup and suppress late owner stock after sold-out close. Replay checks the late list after same-map warp, an uncanceled shop refresh and cancellation cleanup on server transfer. Continue with trade teardown. Commit subject `packet(PK37.04): preserve vending closure across map cleanup`.
