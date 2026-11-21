@@ -1354,7 +1354,7 @@
     "PK38.04": {
       "status": "IN_PROGRESS",
       "evidence": ["docs/packets/evidence/PK38.04-item-action-verification.md"],
-      "commit_subject": "packet(PK38.04): verify floor items through world update"
+      "commit_subject": "packet(PK38.04): verify selected item use and storage"
     },
     "PK39.01": {
       "status": "COMPLETED",

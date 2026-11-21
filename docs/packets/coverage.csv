@@ -139,11 +139,11 @@ AUDIT-0x00EE,0x00EE,map,S2C,PK37,PK01;PK02;PK47;PK48;PK45,Selected cancellation 
 AUDIT-0x00EF,0x00EF,map,C2S,PK37,PK01;PK02;PK47;PK48;PK46,Opcode-only trade commit captured,C2S_ONLY,PK46.02-TRADE-REQUESTS
 AUDIT-0x00F0,0x00F0,map,S2C,PK37,PK01;PK02;PK47;PK48;PK45,Selected completion retires the commit and shows its notice while preserving the inventory debit,APPLICABLE_AND_FULLY_IMPLEMENTED_VERIFIED,PK37.03-TRADE-RESULTS;PK37.04-COMMERCE-REVIEW
 AUDIT-0x00F1,0x00F1,map,S2C,PK37,PK01;PK02;PK47;PK48;PK45,Selected two-byte undo emitter has no callers,INACTIVE_FOR_SELECTED_SOURCE_CONFIG,PK37.03-TRADE-RESULTS
-AUDIT-0x00F2,0x00F2,map,S2C,PK38,PK01;PK02;PK47;PK48;PK45,Provisional source-symbol family routing; manually confirm canonical identity,UNREVIEWED,
+AUDIT-0x00F2,0x00F2,map,S2C,PK38,PK01;PK02;PK47;PK48;PK45,Selected storage count owns the rendered capacity and clears stale rows on an empty refresh,APPLICABLE_AND_FULLY_IMPLEMENTED_VERIFIED,PK38.04-ITEM-ACTION-VERIFICATION
 AUDIT-0x00F3,0x00F3,map,C2S,PK47,PK01;PK02;PK48;PK46,Selected global and room chat captured,C2S_ONLY,PK46.02-CHAT-REQUESTS
 AUDIT-0x00F4,0x00F4,map,unresolved,PK38,PK01;PK02;PK47;PK48;PK45,Selected storage delta emitter uses 01C4,INACTIVE_FOR_SELECTED_SOURCE_CONFIG,PK38.04-ITEM-ACTION-VERIFICATION
 AUDIT-0x00F5,0x00F5,map,C2S,PK38,PK01;PK02;PK47;PK48;PK46,Selected floor pickup and item lifecycle captured,C2S_ONLY,PK46.02-ITEM-ACTION-REQUESTS;PK38.01-ITEM-ACTION-INVENTORY
-AUDIT-0x00F6,0x00F6,map,S2C,PK38,PK01;PK02;PK47;PK48;PK45,Provisional source-symbol family routing; manually confirm canonical identity,UNREVIEWED,
+AUDIT-0x00F6,0x00F6,map,S2C,PK38,PK01;PK02;PK47;PK48;PK45,Selected storage decrement updates the rendered stack and preserves it on zero or oversized amounts,APPLICABLE_AND_FULLY_IMPLEMENTED_VERIFIED,PK38.04-ITEM-ACTION-VERIFICATION
 AUDIT-0x00F7,0x00F7,map,C2S,PK46,PK01;PK02;PK47;PK48;PK45,Storage withdrawal and rejection recovery captured,C2S_ONLY,PK46.02-PERSONAL-STORAGE-REQUESTS
 AUDIT-0x00F8,0x00F8,map,S2C,PK45,PK01;PK02;PK47;PK48,PK45.03-storage-lifecycle traces two-byte S2C ZC_CLOSE_STORE to SELF and client window closure; empty/reopen ordering remains open,UNREVIEWED,
 AUDIT-0x00F9,0x00F9,map,C2S,PK15,PK01;PK02;PK47;PK48;PK46,Legacy party creation parser with default loot rules,C2S_ONLY,PK46.02-PARTY-MEMBERSHIP-REQUESTS
@@ -348,11 +348,11 @@ AUDIT-0x01C0,0x01C0,map,C2S,PK47,PK01;PK02;PK48;PK46,Historical remaining-time r
 AUDIT-0x01C1,0x01C1,map,S2C,PK47,PK01;PK02;PK48,Historical remaining-time reply has no selected sender,INACTIVE_FOR_SELECTED_SOURCE_CONFIG,PK47.04-REMAIN-TIME
 AUDIT-0x01C2,0x01C2,map,S2C,PK47,PK01;PK02;PK48,Historical remaining-time notice has no selected sender,INACTIVE_FOR_SELECTED_SOURCE_CONFIG,PK47.04-REMAIN-TIME
 AUDIT-0x01C3,0x01C3,map,S2C,PK23,PK01;PK02;PK47;PK48;PK45,Provisional source-symbol family routing; manually confirm canonical identity,UNREVIEWED,
-AUDIT-0x01C4,0x01C4,map,S2C,PK38,PK01;PK02;PK47;PK48;PK45,Provisional source-symbol family routing; manually confirm canonical identity,UNREVIEWED,
+AUDIT-0x01C4,0x01C4,map,S2C,PK38,PK01;PK02;PK47;PK48;PK45,Selected typed storage addition updates the rendered row independently of occupied-slot count,APPLICABLE_AND_FULLY_IMPLEMENTED_VERIFIED,PK38.04-ITEM-ACTION-VERIFICATION
 AUDIT-0x01C5,0x01C5,map,S2C,PK37,PK01;PK02;PK47;PK48;PK45,Selected add bounds and field preservation verified through production replay and cart rendering,APPLICABLE_AND_FULLY_IMPLEMENTED_VERIFIED,PK37.CART-LIFETIME;PK37.01-COMMERCE-CONTRACT;PK37.04-COMMERCE-REVIEW
 AUDIT-0x01C6,0x01C6,map,C2S,PK47,PK01;PK02;PK48,Historical encryption request has no selected parser,INACTIVE_FOR_SELECTED_SOURCE_CONFIG,PK47.04-LEGACY-ENCRYPTION
 AUDIT-0x01C7,0x01C7,map,S2C,PK47,PK01;PK02;PK48,Historical encryption acknowledgement has no selected emitter,INACTIVE_FOR_SELECTED_SOURCE_CONFIG,PK47.04-LEGACY-ENCRYPTION
-AUDIT-0x01C8,0x01C8,map,S2C,PK38,PK01;PK02;PK47;PK48;PK45,Provisional source-symbol family routing; manually confirm canonical identity,UNREVIEWED,
+AUDIT-0x01C8,0x01C8,map,S2C,PK38,PK01;PK02;PK47;PK48;PK45,Selected use remainder and feedback follow the packet account ID,APPLICABLE_AND_FULLY_IMPLEMENTED_VERIFIED,PK38.04-ITEM-ACTION-VERIFICATION
 AUDIT-0x01C9,0x01C9,map,S2C,PK23,PK01;PK02;PK47;PK48;PK45,Provisional source-symbol family routing; manually confirm canonical identity,UNREVIEWED,
 AUDIT-0x01CA,0x01CA,map,C2S,PK47,PK01;PK02;PK48,Historical homunculus creation decision has no selected parser,INACTIVE_FOR_SELECTED_SOURCE_CONFIG,PK47.04-LEGACY-HOMUNCULUS-CREATION
 AUDIT-0x01CB,0x01CB,map,C2S,PK47,PK01;PK02;PK48,Historical monster talk request has no selected parser,INACTIVE_FOR_SELECTED_SOURCE_CONFIG,PK47.04-LEGACY-MONSTER-TALK

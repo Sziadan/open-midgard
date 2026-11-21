@@ -267,7 +267,11 @@ void InventoryMutationAckReplay()
     Require(preserved(find(useIndex),8) && mode.m_waitingUseItemAck==useIndex && otherMode.m_waitingUseItemAck==77,
         "remote extended use ack mutated local item or either pending state");
     g_session.m_gid=oldGid;
-    put16(use2,10,3); put32(use2,6,g_session.m_gid); mode.m_waitingUseItemAck=useIndex;
+    put32(use2,6,g_session.m_gid);
+    dispatch(use2,"extended remote use matching the local character ID");
+    Require(preserved(find(useIndex),8) && mode.m_waitingUseItemAck==useIndex,
+        "character ID collision treated a remote item use as local");
+    put16(use2,10,3); put32(use2,6,g_session.m_aid); mode.m_waitingUseItemAck=useIndex;
     dispatch(use2,"extended local use decrease");
     Require(find(useIndex) && find(useIndex)->m_num==3 && mode.m_waitingUseItemAck==0
         && otherMode.m_waitingUseItemAck==77,"extended local success did not apply smaller remainder to passed mode");

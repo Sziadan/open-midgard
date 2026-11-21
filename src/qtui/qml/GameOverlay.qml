@@ -1942,6 +1942,7 @@ Item {
 
                 delegate: Rectangle {
                     required property var modelData
+                    required property int index
                     x: modelData.x - uiState.storageX
                     y: modelData.y - uiState.storageY - 17
                     width: modelData.width
@@ -2003,6 +2004,7 @@ Item {
                     }
 
                     Text {
+                        objectName: "storageQuantity" + index
                         anchors.right: parent.right
                         anchors.rightMargin: 6
                         anchors.verticalCenter: parent.verticalCenter
@@ -2037,6 +2039,7 @@ Item {
                 border.color: theme.buttonBorder
 
                 Text {
+                    objectName: "storageCapacity"
                     anchors.right: parent.right
                     anchors.rightMargin: 8
                     anchors.verticalCenter: parent.verticalCenter

@@ -4471,3 +4471,7 @@ Restored the seller sale and sold-out notices and verified setup, seller stock, 
 ## 2026-11-21 — PK38.04 floor items and equipment
 
 Verified floor entry, drop animation, pickup inventory and disappearance through the actual network and game update. Verified throw, wear, takeoff and the rendered ammunition slot. Fixed the zero-index ammunition receipt so it preserves the equipped stack. Eight selected rows now record local verification. Commit subject `packet(PK38.04): verify floor items through world update`.
+
+## 2026-11-21 — PK38.04 item use and storage
+
+Bound the selected use acknowledgement and its effects to the account ID. Rejected oversized storage decrements and verified the visible storage counters and quantities through the selected receipt sequence. Four additional selected rows now record local verification. Continue with item identification, composition and special announcements. Commit subject `packet(PK38.04): verify selected item use and storage`.

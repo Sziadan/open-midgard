@@ -7501,7 +7501,9 @@ void StorageTransferProductionReplay()
         && peer.ReceiveExact(22) == std::vector<u8>{0xf7,0,0,0,0,0,0,0,0,0,0,0,0,0,70,0,0,0,2,0,0,0},
         "withdraw frame differs");
     dispatch({0xf6,0,70,0,0,0,0,0});
-    Require(g_session.GetStorageItemByIndex(storageSlot)->m_num == 2, "failed withdrawal erased storage");
+    dispatch({0xf6,0,70,0,3,0,0,0});
+    const auto* retained = g_session.GetStorageItemByIndex(storageSlot);
+    Require(retained && retained->m_num == 2, "failed or oversized withdrawal changed storage");
     Require(mode.SendMsg(CGameMode::GameMsg_RequestStorageWithdrawItem, storageSlot, 2, 501)
         && peer.ReceiveExact(22) == std::vector<u8>{0xf7,0,0,0,0,0,0,0,0,0,0,0,0,0,70,0,0,0,2,0,0,0},
         "withdrawal could not retry after rejection");

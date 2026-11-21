@@ -1126,11 +1126,13 @@ void HandlePacket043F(CGameMode& mode, const PacketView& packet)
 
 void MakePotionEffect(CGameMode& mode, unsigned int itemId, u32 actorId)
 {
-    CGameActor* actor=ResolveSkillPacketActor(mode,actorId);
+    if (!mode.m_world) return;
+    const bool local = actorId == g_session.m_aid;
+    CGameActor* actor = local ? mode.m_world->m_player : mode.m_world->GetGameActorByAID(actorId);
     if(!actor)return;
     const auto feedback=ro::item::GetUseFeedback(itemId);
     // Primary only announces EXP-item notices to the exact local AID with a player.
-    if(actorId==g_session.m_aid&&mode.m_world&&mode.m_world->m_player) {
+    if (local) {
         const auto notice=g_ttemmgr.GetItemUseNotice(itemId);
         if(!notice.empty())g_windowMgr.PushSourceChatEvent(notice.c_str(),0x0000ffffu,6, ro::chat::NoticeRoute::Normal, ro::chat::NoticeType::Status);
     }
@@ -1179,8 +1181,9 @@ void HandleUseItemAck2(CGameMode& mode, const PacketView& packet)
         return;
     }
     const bool ok = packet.data[12] != 0;
+    const bool local = actorId == g_session.m_aid;
 
-    if (IsLocalActorId(actorId)) {
+    if (local) {
         const auto* item = g_session.GetInventoryItemByIndex(itemIndex);
         if (item && item->GetItemId() == itemId) {
             if (mode.m_waitingUseItemAck == itemIndex) mode.m_waitingUseItemAck = 0;
@@ -1201,7 +1204,7 @@ void HandleUseItemAck2(CGameMode& mode, const PacketView& packet)
         actorId,
         remainingAmount,
         ok ? 1 : 0,
-        IsLocalActorId(actorId) ? 1 : 0);
+        local ? 1 : 0);
 }
 
 void HandleUseItemAck(CGameMode& mode, const PacketView& packet)
@@ -2795,6 +2798,8 @@ void HandleStorageItemRemoved(CGameMode&, const PacketView& packet)
         || itemIndex - ro::item_snapshot::kFirstStorageIndex >= ro::item_snapshot::kStorageSlots) {
         return;
     }
+    const auto* item = g_session.GetStorageItemByIndex(itemIndex);
+    if (!item || item->m_num <= 0 || amount > static_cast<u32>(item->m_num)) return;
 
     g_session.RemoveStorageItem(itemIndex, static_cast<int>(amount));
     if (g_windowMgr.m_storageWnd) g_windowMgr.m_storageWnd->Invalidate();

@@ -143,9 +143,12 @@ void ItemUseFeedbackReplay()
         "duplicate replacement removed unrelated effect or retained duplicate");
 
     putItem(40,607,5);
+    const u32 characterId = g_session.m_gid;
+    g_session.m_gid = remoteAid;
     dispatch(extended(40,607,remoteAid,true,0),"foreign actor success");
+    g_session.m_gid = characterId;
     Require(itemAt(40)&&itemAt(40)->m_num==5&&effectCount(remote,211)==1,
-        "foreign success must target remote actor without mutating local inventory");
+        "foreign success matching the local character ID must target only the remote actor");
     const size_t playerBeforeFailure=player.m_effectList.size(), remoteBeforeFailure=remote.m_effectList.size();
     dispatch(extended(40,607,localAid,false,0),"local item use failure");
     Require(itemAt(40)&&itemAt(40)->m_num==5&&player.m_effectList.size()==playerBeforeFailure,

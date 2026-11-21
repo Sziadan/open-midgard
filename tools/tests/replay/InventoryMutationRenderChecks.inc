@@ -3,6 +3,7 @@
 // Included by ItemColourRenderChecks.cpp.
 #include <functional>
 #include "ui/UIEquipWnd.h"
+#include "ui/UIStorageWnd.h"
 void CheckInventoryMutationUi(QGuiApplication& app,QQuickView& view,QtUiState* uiState,
     CGameMode& mode,UIItemWnd& inventory,QtUiStateAdapter& adapter,const QString& output)
 {
@@ -168,9 +169,9 @@ void CheckInventoryMutationUi(QGuiApplication& app,QQuickView& view,QtUiState* u
     put32(extended,6,g_session.m_aid);put16(extended,10,3);extended[12]=1;Dispatch(mode,extended);sync();
     Require(g_session.GetInventoryItemByIndex(2)->m_num==3&&rowCount(2,3)&&tileCount(2,3),"local 01C8 count three failed");
     checkDetail(3);capture("extended-use-three");
-    put16(extended,10,0);put32(extended,6,g_session.m_aid^0x01010101u);Dispatch(mode,extended);sync();
+    put16(extended,10,0);put32(extended,6,g_session.m_gid);Dispatch(mode,extended);sync();
     Require(g_session.GetInventoryItemByIndex(2)->m_num==3&&rowCount(2,3),"remote 01C8 changed local inventory count");
-    cases.push_back(QJsonObject{{"case","01C8 local count three applies and remote actor count zero is isolated"},{"outcome","PASS"}});
+    cases.push_back(QJsonObject{{"case","01C8 local count applies and a remote AID matching the character ID leaves it intact"},{"outcome","PASS"}});
 
     use[4]=1;use[5]=0;use[6]=0;Dispatch(mode,use);sync();
     Require(g_session.GetInventoryItemByIndex(2)->m_num==3&&rowCount(2,3),"failed 00A8 changed authoritative inventory count");
@@ -292,6 +293,72 @@ void CheckInventoryMutationUi(QGuiApplication& app,QQuickView& view,QtUiState* u
     Dispatch(mode,{0x3c,1,1,0});sync();
     requireAmmo(0);
     cases.push_back(QJsonObject{{"case","013C equips and replaces visible ammunition and clears only on its sentinel"},{"outcome","PASS"}});
+
+    // The opening receipt registers both windows with the manager, which
+    // deletes its children. Use manager-owned windows for this phase.
+    g_windowMgr.m_itemWnd=nullptr;
+    g_windowMgr.m_storageWnd=nullptr;
+    Dispatch(mode,{0xf2,0,0,0,0x58,2});
+    auto* storage = g_windowMgr.m_storageWnd;
+    Require(storage,"storage status did not create the window");
+    storage->Move(350,90);
+    UIStorageWnd::QtButtonDisplay consumables{};
+    Require(storage->GetQtTabDisplayForQt(0,&consumables) && consumables.visible,
+        "storage consumables tab did not open");
+    const int tabX=consumables.x+consumables.width/2;
+    const int tabY=consumables.y+consumables.height/2;
+    storage->OnLBtnDown(tabX,tabY);
+    storage->OnLBtnUp(tabX,tabY);
+    sync();
+    const auto requireCapacity=[&](const QString& expected) {
+        const auto* text=Find(view.rootObject(),"storageCapacity");
+        Require(uiState->storageVisible() && text && text->isVisible() && text->property("text").toString()==expected,
+            "storage status did not reach the visible capacity label");
+    };
+    requireCapacity(QStringLiteral("0 / 600"));
+
+    std::vector<u8> addition(22,0);
+    put16(addition,0,0x01c4);
+    put16(addition,2,70);
+    put32(addition,4,5);
+    put16(addition,8,501);
+    addition[11]=1;
+    Dispatch(mode,addition);
+    Dispatch(mode,{0xf2,0,1,0,0x58,2});
+    sync();
+    requireCapacity(QStringLiteral("1 / 600"));
+    const auto* stored=g_session.GetStorageItemByIndex(70);
+    Require(stored && stored->GetItemId()==501 && stored->m_num==5,
+        "selected storage addition did not update the session");
+    const auto storageSlots=uiState->storageData().value("slots").toList();
+    qsizetype ordinal=-1;
+    for (qsizetype i=0;i<storageSlots.size();++i) {
+        if (storageSlots[i].toMap().value("itemId").toUInt()==501) ordinal=i;
+    }
+    Require(ordinal>=0,"storage addition did not populate a rendered row");
+    const auto requireQuantity=[&](const QString& expected) {
+        const auto* count=Find(view.rootObject(),QStringLiteral("storageQuantity%1").arg(ordinal));
+        Require(count && count->isVisible() && count->property("text").toString()==expected,
+            "storage delta did not reach the visible row quantity");
+    };
+    requireQuantity(QStringLiteral("5"));
+    Dispatch(mode,{0xf6,0,70,0,0,0,0,0});
+    Dispatch(mode,{0xf6,0,70,0,6,0,0,0});
+    sync();
+    requireQuantity(QStringLiteral("5"));
+    Dispatch(mode,{0xf6,0,70,0,2,0,0,0});
+    sync();
+    requireQuantity(QStringLiteral("3"));
+    requireCapacity(QStringLiteral("1 / 600"));
+    Require(view.grabWindow().save(output+"/inventory-mutation-storage.qml.png"),"save storage delta frame failed");
+    ++frames;
+    Dispatch(mode,{0xf2,0,0,0,0x58,2});
+    Dispatch(mode,{0xf6,0,70,0,3,0,0,0});
+    sync();
+    requireCapacity(QStringLiteral("0 / 600"));
+    requireQuantity(QString());
+    Require(!g_session.GetStorageItemByIndex(70),"empty storage retained a stale row");
+    cases.push_back(QJsonObject{{"case","selected storage status, addition, and removal update the visible count and quantity"},{"outcome","PASS"}});
 
     QFile result(output+"/inventory-mutation-render-results.json");Require(result.open(QIODevice::WriteOnly),"open inventory mutation render result failed");
     result.write(QJsonDocument(QJsonObject{{"cases",cases},{"generated_frames",frames},{"qml_checks","PASS"},{"errors",0},{"outcome","PASS"}}).toJson(QJsonDocument::Indented));
