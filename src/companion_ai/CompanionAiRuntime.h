@@ -50,7 +50,7 @@ public:
     bool MoveToOwner(u32 id) const;
     void Attack(u32 id, u32 enemyId, u32 now);
     bool StopAttack(u32 id);
-    void ClearAttackSelection(u32 enemyId) const;
+    void RetainAttackSelectionFor(u32 enemyId) const;
     SkillSendResult SkillObject(u32 id, int level, int skillId, u32 targetId) const;
     SkillSendResult SkillGround(u32 id, int level, int skillId, int x, int y) const;
 

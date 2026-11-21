@@ -131,9 +131,7 @@ void Brain::CancelApproach()
 
 void Brain::AbandonChase()
 {
-    if (m_skill == 0) {
-        m_runtime.ClearAttackSelection(m_enemy);
-    }
+    m_runtime.RetainAttackSelectionFor(0);
     CancelApproach();
 }
 
@@ -205,6 +203,7 @@ void Brain::OnHOLD_CMD()
 void Brain::OnSKILL_OBJECT_CMD(int level, int skill, u32 id)
 {
     m_runtime.Trace("OnSKILL_OBJECT_CMD");
+    m_runtime.RetainAttackSelectionFor(SKILL_INFO::IsGoodSkillForActor(skill) ? 0 : id);
     m_skillLevel = level;
     m_skill = skill;
     m_enemy = id;
@@ -214,6 +213,7 @@ void Brain::OnSKILL_OBJECT_CMD(int level, int skill, u32 id)
 void Brain::OnSKILL_AREA_CMD(int level, int skill, int x, int y)
 {
     m_runtime.Trace("OnSKILL_AREA_CMD");
+    m_runtime.RetainAttackSelectionFor(0);
     m_destX = x;
     m_destY = y;
     m_skillLevel = level;
@@ -337,8 +337,7 @@ void Brain::OnATTACK_ST()
             return;
         }
         if (result == SkillSendResult::Invalid || SKILL_INFO::IsGoodSkillForActor(m_skill)) {
-            m_enemy = 0;
-            m_state = IDLE_ST;
+            AbandonChase();
         }
         m_skill = 0;
     }

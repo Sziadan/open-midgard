@@ -5037,6 +5037,44 @@ void PendingCompanionActorSkillReplay()
     tickCompanion(mercenary);
     Require(stopRetryPeer.ReceiveExact(11) == mercenaryAttack,
         "successful cancellation retry left a stale stop or attack cooldown");
+
+    mode.m_skillUseInfo = {8201, 3, 1, 2};
+    Require(ReplayTrySourceSkillOnActor(mode, &target, false, true, false),
+        "could not queue an offensive skill on the current attack target");
+    mode.m_skillUseInfo = {};
+    tickCompanion(mercenary);
+    tickCompanion(mercenary);
+    Require(stopRetryPeer.ReceiveExact(10) == std::vector<u8>{0x38,4,3,0,0x09,0x20,0x78,0x56,0x34,0x12}
+        && g_session.m_merTarget.attacking && g_session.m_merTarget.gid == target.m_gid,
+        "offensive skill on the same target lost the continuing attack selection");
+
+    mode.m_skillUseInfo = {8238, 3, 9, 4};
+    Require(ReplayTrySourceSkillOnActor(mode, &player, false, false, false),
+        "could not queue a support skill while attacking");
+    mode.m_skillUseInfo = {};
+    tickCompanion(mercenary);
+    tickCompanion(mercenary);
+    Require(stopRetryPeer.ReceiveExact(10) == std::vector<u8>{0x38,4,3,0,0x2e,0x20,0x44,0x33,0x22,0x11}
+        && !g_session.m_merTarget.attacking && !g_session.m_merTarget.gid,
+        "support skill retained the old basic attack selection");
+    clickMercenaryTarget();
+    Require(mercenary.m_merMsg.command == companion_ai::ATTACK_OBJECT_CMD,
+        "manual attack after a support skill queued a stop");
+    tickCompanion(mercenary, 3000);
+    tickCompanion(mercenary);
+    Require(stopRetryPeer.ReceiveExact(11) == mercenaryAttack, "manual attack after support did not send");
+
+    mode.m_skillUseInfo = {8210, 2, 1, 1};
+    Require(ReplayRequestPendingGroundSkill(mode, 16, 16, false),
+        "could not queue a ground skill while attacking");
+    mode.m_skillUseInfo = {};
+    tickCompanion(mercenary);
+    Require(stopRetryPeer.ReceiveExact(groundRequest.size()) == groundRequest
+        && !g_session.m_merTarget.attacking && !g_session.m_merTarget.gid,
+        "ground skill retained the old basic attack selection");
+    clickMercenaryTarget();
+    Require(mercenary.m_merMsg.command == companion_ai::ATTACK_OBJECT_CMD,
+        "manual attack after a ground skill queued a stop");
     world.m_attr = nullptr;
 
     world.UnregisterActor(&target);

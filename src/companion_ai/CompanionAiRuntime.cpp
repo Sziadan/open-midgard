@@ -446,10 +446,10 @@ bool Runtime::StopAttack(u32 id)
     return true;
 }
 
-void Runtime::ClearAttackSelection(u32 enemyId) const
+void Runtime::RetainAttackSelectionFor(u32 enemyId) const
 {
     auto& selection = m_kind == Kind::Homunculus ? g_session.m_homunTarget : g_session.m_merTarget;
-    if (selection.attacking && selection.gid == enemyId) {
+    if (selection.attacking && selection.gid != enemyId) {
         selection = {};
     }
 }
