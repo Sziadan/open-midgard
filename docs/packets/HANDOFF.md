@@ -1,6 +1,6 @@
 # Packet continuation handoff
 
-PK34.03 verifies atomic snapshot publication and pet-egg ownership after replacement. Continue PK34.04 with aggregate UI and lifecycle review. Check native inventory double-click and armed drag when a valid snapshot reuses the pending slot. Inspect `UIItemWnd::OnLBtnDown`, `OnLBtnDblClk` and `OnMouseMove` and verify that stale input cannot act on the replacement item. [Publication evidence](evidence/PK34.03-snapshot-publication.md)
+PK34.04 verifies selected snapshot publication, storage lifecycle and native inventory input. The replay rejects stale clicks and drags across slot reuse and preserves a drag for an unchanged row. Continue PK35.01 crafting contract review. [Snapshot UI evidence](evidence/PK34.04-snapshot-ui-verification.md)
 
 PK33.04 verifies the rental and notice lifecycles, including actual Qt chat rows and authoritative equipment state updates. Live bind and break verification remain open. [Equipment lifecycle verification](evidence/PK33.04-equipment-lifecycle-verification.md)
 

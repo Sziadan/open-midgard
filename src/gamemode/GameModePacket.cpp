@@ -2647,6 +2647,7 @@ void ApplyInventoryList(CGameMode& mode, const PacketView& packet, bool equipmen
         ? g_session.GetInventoryItemByIndex(static_cast<unsigned int>(pet.eggIndex)) : nullptr;
     const u32 previousEggId = pet.eggItemId ? pet.eggItemId : previousEgg ? previousEgg->GetItemId() : 0;
     const bool replacedWornEquipment = g_session.ReplaceInventoryCategory(equipment, std::move(items));
+    if (g_windowMgr.m_itemWnd) g_windowMgr.m_itemWnd->OnInventorySnapshotPublished(mode);
     if (staged.registrationSnapshotItemId) {
         const auto* item = g_session.GetInventoryItemByIndex(staged.stagedIndex);
         if (!item || item->GetItemId() != staged.registrationSnapshotItemId) {

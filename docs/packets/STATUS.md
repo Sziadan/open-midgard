@@ -1,6 +1,6 @@
 # Packet implementation status
 
-**Full snapshots**. PK34.03 verifies atomic replacement and reconciles the pet egg reference after a successful inventory snapshot. Rejected item and friend snapshots preserve their previous data. [Publication evidence](evidence/PK34.03-snapshot-publication.md)
+**Full snapshots**. PK34.04 verifies inventory input and rendered state after category replacement. A reused slot releases stale click and drag references. Live and independent verification remain open. [Snapshot UI evidence](evidence/PK34.04-snapshot-ui-verification.md)
 
 **Equipment lifecycle**. PK33.04 verifies rental, binding and damage notices in replay and rendered chat, followed by authoritative unequip and equipment snapshot updates. Live and independent review remain open. [Lifecycle evidence](evidence/PK33.04-equipment-lifecycle-verification.md)
 

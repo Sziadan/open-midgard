@@ -4355,3 +4355,7 @@ Added category and binary flag validation to the shared item snapshot boundary. 
 ## 2026-11-21 — PK34.03 atomic publication
 
 Verified category and friend snapshot publication. Inventory replacement retains the remembered pet egg across empty snapshots and releases its ownership when another item reuses the slot. Pet return also checks identity. All 13 focused tests and two isolated pet checks passed with deployment disabled during the build. Continue PK34.04 inventory input and aggregate lifecycle review. Commit subject `packet(PK34.03): reconcile pet egg ownership after snapshots`.
+
+## 2026-11-21 — PK34.04 snapshot UI and native inventory input
+
+Verified selected state publication and storage refresh. Native click and drag references remain bound to the original inventory row across replacement. The production gesture case and all 13 focused checks passed with deployment disabled. Continue PK35.01 crafting source review. Commit subject `packet(PK34.04): preserve inventory gesture ownership across snapshots`.

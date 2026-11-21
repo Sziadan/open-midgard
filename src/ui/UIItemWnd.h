@@ -9,6 +9,7 @@
 #include <vector>
 
 class UIBitmapButton;
+class CGameMode;
 struct ITEM_INFO;
 
 class UIItemWnd : public UIFrameWnd {
@@ -88,6 +89,7 @@ public:
     int GetCurrentTab() const { return m_currentTab; }
     int GetRestoreHeight() const { return m_fullHeight; }
     void ResizeInventory(int width, int height);
+    void OnInventorySnapshotPublished(CGameMode& mode);
 
 private:
     struct VisibleItem {
@@ -99,7 +101,7 @@ private:
     void LayoutChildren();
     void LoadAssets();
     void ReleaseAssets();
-    void TryActivateItemAtPoint(int x, int y);
+    bool TryActivateItem(const ITEM_INFO& item);
     void SetMiniMode(bool miniMode);
     void RefreshVisibleItemsForInteractionState();
     void UpdateHoveredItem(int globalX, int globalY);
@@ -142,6 +144,7 @@ private:
     int m_dragItemEquipLocation;
     DWORD m_lastClickTick;
     unsigned int m_lastClickItemIndex;
+    unsigned int m_lastClickItemId = 0;
     unsigned long long m_lastVisualStateToken;
     bool m_hasVisualStateToken;
 };

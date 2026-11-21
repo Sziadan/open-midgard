@@ -409,7 +409,7 @@ AUDIT-0x01FD,0x01FD,map,C2S,PK35,PK01;PK02;PK47;PK48;PK46;PK38,Selected repair r
 AUDIT-0x01FE,0x01FE,map,S2C,PK35,PK01;PK02;PK47;PK48,Selected repair result and inventory-isolation replay linked. Live acceptance remains open.,UNREVIEWED,PK35.03-ITEM-REPAIR
 AUDIT-0x01FF,0x01FF,map,S2C,PK45,PK01;PK02;PK47;PK48,PK45.03-actor-position-correction.md: selected 10-byte ZC_HIGHJUMP source ID and x/y fields with AREA route; clif_blown emits it before 0x0088 fix-position. Movement interpolation and paired-event replay remain open.,UNREVIEWED,
 AUDIT-0x0200,0x0200,login/char,C2S,PK44,PK01;PK02;PK47;PK48;PK46,LoginPacketDatabase source-confirmed C2S schema/parser is registered without PACKETVER guard; client send/negotiation evidence is partial and recorded in PK44.LOGIN-REQUESTS.md,C2S_ONLY,PK44.LOGIN.0200-C2S-CONNECT-INFO
-AUDIT-0x0201,0x0201,map,S2C,PK34,PK01;PK02;PK47;PK48;PK45,"Explicit finding, ignored-registration or family seed owner; source verification still required",UNREVIEWED,
+AUDIT-0x0201,0x0201,map,S2C,PK34,PK01;PK02;PK47;PK48;PK45,Selected friend snapshot validates the full roster and publishes its replacement in replay. Live verification remains open.,UNREVIEWED,PK34.04-SNAPSHOT-UI
 AUDIT-0x0202,0x0202,map,C2S,PK16,PK01;PK02;PK47;PK48;PK46,Selected friend invite from player and room actions captured,C2S_ONLY,PK46.02-FRIEND-REQUESTS
 AUDIT-0x0203,0x0203,map,C2S,PK16,PK01;PK02;PK47;PK48;PK46,Selected confirmed friend removal captured,C2S_ONLY,PK46.02-FRIEND-REQUESTS
 AUDIT-0x0204,0x0204,login/char,C2S,PK44,PK01;PK02;PK47;PK48;PK46,LoginPacketDatabase C2S parser and current-client gated sender are source/replay-confirmed; deployed hash policy and profile intent remain open,C2S_ONLY,PK44.LOGIN.0204-C2S-EXE-HASH
@@ -602,9 +602,9 @@ AUDIT-0x02CC,0x02CC,map,S2C,PK42,PK01;PK02;PK47;PK48,"Explicit finding, ignored-
 AUDIT-0x02CD,0x02CD,map,S2C,PK42,PK01;PK02;PK47;PK48,"Explicit finding, ignored-registration or family seed owner; source verification still required",UNREVIEWED,
 AUDIT-0x02CE,0x02CE,map,S2C,PK42,PK01;PK02;PK47;PK48,"Explicit finding, ignored-registration or family seed owner; source verification still required",UNREVIEWED,
 AUDIT-0x02CF,0x02CF,map,C2S,PK47,PK01;PK02;PK48;PK46,Registered six-byte instance command. The visible instance does not establish the server target.,C2S_ONLY,PK42.04-INSTANCE-COMMAND
-AUDIT-0x02D0,0x02D0,map,S2C,PK34,PK01;PK02;PK47;PK48;PK45,"Explicit finding, ignored-registration or family seed owner; source verification still required",UNREVIEWED,
-AUDIT-0x02D1,0x02D1,map,S2C,PK34,PK01;PK02;PK47;PK48;PK45,"Explicit finding, ignored-registration or family seed owner; source verification still required",UNREVIEWED,
-AUDIT-0x02D2,0x02D2,map,S2C,PK37,PK01;PK02;PK47;PK48;PK45,Provisional source-symbol family routing; manually confirm canonical identity,UNREVIEWED,
+AUDIT-0x02D0,0x02D0,map,S2C,PK34,PK01;PK02;PK47;PK48;PK45,Selected equipment snapshot publication and appearance side effects pass replay. Live verification remains open.,UNREVIEWED,PK34.04-SNAPSHOT-UI
+AUDIT-0x02D1,0x02D1,map,S2C,PK34,PK01;PK02;PK47;PK48;PK45,Selected storage equipment snapshot and category replacement pass replay. Live verification remains open.,UNREVIEWED,PK34.04-SNAPSHOT-UI
+AUDIT-0x02D2,0x02D2,map,S2C,PK37,PK01;PK02;PK34;PK47;PK48;PK45,Selected cart equipment snapshot and category replacement pass replay. Live verification remains open.,UNREVIEWED,PK34.04-SNAPSHOT-UI
 AUDIT-0x02D3,0x02D3,map,S2C,PK33,PK01;PK02;PK47;PK48;PK45,Bind-on-equip resolves the current item and posts its notice in replay. Live verification remains open.,UNREVIEWED,PK33.03-EQUIPMENT-NOTICES
 AUDIT-0x02D4,0x02D4,map,S2C,PK38,PK01;PK02;PK47;PK48;PK45,Provisional source-symbol family routing; manually confirm canonical identity,UNREVIEWED,
 AUDIT-0x02D5,0x02D5,map,S2C,PK10,PK01;PK02;PK47;PK48;PK45,Historical Memorial Dungeon disconnect. Current selected source registers its length with a null parser and has no emitter. Client framing verified in loopback.,INACTIVE_FOR_SELECTED_SOURCE_CONFIG,PK10.03-MEMORIAL-DUNGEON-DISCONNECT
@@ -626,9 +626,9 @@ AUDIT-0x02E4,0x02E4,map,unresolved,PK47,PK01;PK02;PK48,Unresolved direction/vers
 AUDIT-0x02E5,0x02E5,map,unresolved,PK47,PK01;PK02;PK48,Unresolved direction/version/family: authoritative source adjudication required,UNREVIEWED,
 AUDIT-0x02E6,0x02E6,map,C2S,PK47,PK01;PK02;PK48,Historical client bot-check report has no selected parser,INACTIVE_FOR_SELECTED_SOURCE_CONFIG,PK47.04-LEGACY-BOT-CHECK
 AUDIT-0x02E7,0x02E7,map,S2C,PK19,PK01;PK02;PK47;PK48;PK45,"Selected source has a variable registry placeholder and no emitter; selected client compatibility receiver has synthetic replay",INACTIVE_FOR_SELECTED_SOURCE_CONFIG,PK19.MAP-PROPERTIES
-AUDIT-0x02E8,0x02E8,map,S2C,PK34,PK01;PK02;PK47;PK48;PK45,"Explicit finding, ignored-registration or family seed owner; source verification still required",UNREVIEWED,
-AUDIT-0x02E9,0x02E9,map,S2C,PK37,PK01;PK02;PK47;PK48;PK45,Provisional source-symbol family routing; manually confirm canonical identity,UNREVIEWED,
-AUDIT-0x02EA,0x02EA,map,S2C,PK34,PK01;PK02;PK47;PK48;PK45,"Explicit finding, ignored-registration or family seed owner; source verification still required",UNREVIEWED,
+AUDIT-0x02E8,0x02E8,map,S2C,PK34,PK01;PK02;PK47;PK48;PK45,Selected normal inventory publication and reused-slot input handling pass replay. Live verification remains open.,UNREVIEWED,PK34.04-SNAPSHOT-UI
+AUDIT-0x02E9,0x02E9,map,S2C,PK37,PK01;PK02;PK34;PK47;PK48;PK45,Selected normal cart snapshot and category replacement pass replay. Live verification remains open.,UNREVIEWED,PK34.04-SNAPSHOT-UI
+AUDIT-0x02EA,0x02EA,map,S2C,PK34,PK01;PK02;PK47;PK48;PK45,Selected normal storage snapshot and reopen order pass replay. Live verification remains open.,UNREVIEWED,PK34.04-SNAPSHOT-UI
 AUDIT-0x02EB,0x02EB,map,S2C,PK45,PK01;PK02;PK47;PK48,PK45.03-accept-enter-variants.md: selected PACKETVER 20080910 13-byte ZC_ACCEPT_ENTER2 with start tick and packed position/direction; client session/world-entry handler traced. Map-load lifecycle and replay remain open.,UNREVIEWED,
 AUDIT-0x02EC,0x02EC,map,S2C,PK45,PK01;PK02;PK47;PK48,PK45.02-server-walking-20080910.md: selected unit_walkingType and clif_set_unit_walking emit the 67-byte 20080910 form; client profile routes it to shared walking decoder. Movement interpolation and replay remain open.,UNREVIEWED,
 AUDIT-0x02ED,0x02ED,map,S2C,PK24,PK01;PK02;PK47;PK48;PK45,Provisional source-symbol family routing; manually confirm canonical identity,UNREVIEWED,

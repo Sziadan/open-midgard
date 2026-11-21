@@ -1,5 +1,101 @@
 #include "ui/UIItemWnd.h"
 
+void InventorySnapshotGestureReplay()
+{
+    SetCase("inventory_snapshot_gesture_owner", "PK34.04", "selected-02e8-reused-slot",
+        "UIWindowMgr native input -> UIItemWnd -> production item use and drag");
+    const int previousTab = ro::commerce::state.inventoryTab;
+    UIItemWnd inventory;
+    struct Restore {
+        UIItemWnd& inventory;
+        int tab;
+        UIItemWnd* window = g_windowMgr.m_itemWnd;
+        UIWindow* capture = g_windowMgr.m_captureWindow;
+        CMode* mode = SkillPacketReplayAccess::Current();
+        int modeType = SkillPacketReplayAccess::CurrentType();
+        u32 aid = g_session.m_aid;
+        std::vector<ITEM_INFO> items{g_session.GetInventoryItems().begin(), g_session.GetInventoryItems().end()};
+        ~Restore() {
+            g_windowMgr.m_children.remove(&inventory);
+            g_windowMgr.m_itemWnd = window;
+            g_windowMgr.m_captureWindow = capture;
+            g_session.ClearInventoryItems();
+            for (const auto& item : items) g_session.SetInventoryItem(item);
+            ro::commerce::state.inventoryTab = tab;
+            g_windowMgr.SetInventoryTabSelection(tab);
+            g_session.m_aid = aid;
+            SkillPacketReplayAccess::Restore(mode, modeType);
+            CRagConnection::instance()->Disconnect();
+        }
+    } restore{inventory, previousTab};
+    g_session.ClearInventoryItems();
+    g_session.m_aid = 0x11223344u;
+    inventory.Move(30, 100);
+    inventory.ResizeInventory(280, 166);
+    inventory.SetCurrentTab(0);
+    inventory.SetShow(1);
+    g_windowMgr.m_itemWnd = &inventory;
+    g_windowMgr.m_children.push_back(&inventory);
+    CGameMode mode;
+    SkillPacketReplayAccess::SetCurrent(&mode);
+    auto* connection = CRagConnection::instance();
+    connection->Disconnect();
+    LoopbackPeer peer(*connection);
+    CGameModePacketRouter router;
+    RegisterDefaultGameModePacketHandlers(router);
+    TestConnection input;
+    const auto publish = [&](u8 itemLow, u8 identified = 1) {
+        const std::vector<u8> snapshot{0xe8,2,26,0, 101,0,itemLow,1,0,identified,1,0,0,0,
+            0,0,0,0,0,0,0,0,0,0,0,0};
+        Require(input.QueueBytes(snapshot)
+            && ProcessGameModePacketLoop(mode,input,router,1).packetsDispatched==1,
+            "inventory gesture snapshot did not reach production");
+    };
+    const auto expectNoRequest = [&] {
+        Require(SelectSocket(peer.peer.value,true,false,std::chrono::milliseconds(30))==0,
+            "a stale inventory gesture sent a request for the replacement slot");
+    };
+    publish(0xf5);
+    UIItemWnd::DisplayData display;
+    Require(inventory.GetDisplayDataForQt(&display) && !display.displaySlots.empty()
+        && display.displaySlots.front().itemId==501, "inventory gesture cell was unavailable");
+    const int x=display.displaySlots.front().x+8, y=display.displaySlots.front().y+8;
+    const auto click = [&] {g_windowMgr.OnLBtnDown(x,y);g_windowMgr.OnLBtnUp(x,y);};
+    const auto doubleClick = [&] {g_windowMgr.OnLBtnDblClk(x,y);g_windowMgr.OnLBtnUp(x,y);};
+    click();
+    publish(0xf6);
+    click();
+    expectNoRequest();
+    publish(0xf5);
+    click();
+    publish(0xf6);
+    doubleClick();
+    expectNoRequest();
+    doubleClick();
+    Require(peer.ReceiveExact(8)==std::vector<u8>{0x39,4,101,0,0x44,0x33,0x22,0x11},
+        "a fresh double-click no longer sent the selected item-use frame");
+
+    publish(0xf5);
+    g_windowMgr.OnLBtnDown(x,y);
+    publish(0xf6);
+    g_windowMgr.OnMouseMove(x+10,y);
+    Require(!mode.m_dragType,"a replaced slot armed a stale inventory drag");
+    g_windowMgr.OnLBtnUp(x,y);
+    g_windowMgr.OnLBtnDown(x,y);
+    g_windowMgr.OnMouseMove(x+10,y);
+    Require(mode.m_dragInfo.itemId==502 && mode.m_dragType,"valid inventory drag did not begin");
+    publish(0xf5,2);
+    Require(mode.m_dragInfo.itemId==502 && mode.m_dragType,"malformed snapshot canceled an active drag");
+    publish(0xf6);
+    Require(mode.m_dragInfo.itemId==502 && mode.m_dragType,"unchanged row canceled an active drag");
+    publish(0xf5);
+    Require(!mode.m_dragType && !mode.m_dragInfo.itemIndex,"reused slot retained an active inventory drag");
+    g_windowMgr.OnLBtnUp(30000,30000);
+    expectNoRequest();
+    std::cout << "{\"case_id\":\"inventory_snapshot_gesture_owner\",\"contract_id\":\"PK34.04\","
+        "\"outcome\":\"PASS\"}" << std::endl;
+}
+
 void InventoryMapEntryReplay()
 {
     SetCase("inventory_map_entry_reset", "PK09.05",

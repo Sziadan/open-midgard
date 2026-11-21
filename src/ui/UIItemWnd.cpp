@@ -858,40 +858,13 @@ void UIItemWnd::OnLBtnDblClk(int x, int y)
         const std::vector<const ITEM_INFO*> filteredItems = GetFilteredItems();
         if (m_hoveredItemIndex < static_cast<int>(filteredItems.size())) {
             const ITEM_INFO* item = filteredItems[m_hoveredItemIndex];
-            if (g_session.IsStorageOpen() && item) {
-                if (g_modeMgr.SendMsg(
-                        CGameMode::GameMsg_RequestStorageStoreItem,
-                        static_cast<int>(item->m_itemIndex),
-                        (std::max)(1, item->m_num),
-                        item->GetItemId()) != 0) {
+            if (item) {
+                if (item->m_itemIndex != m_lastClickItemIndex || item->GetItemId() != m_lastClickItemId) {
+                    // Windows can report the same screen cell as a double-click after that cell changed.
+                    OnLBtnDown(x, y);
                     return;
                 }
-            } else if (item && CanUseInventoryItemOnDoubleClick(*item)) {
-                if (g_modeMgr.SendMsg(
-                        CGameMode::GameMsg_RequestUseInventoryItem,
-                        static_cast<int>(item->m_itemIndex),
-                        0,
-                        0) != 0) {
-                    return;
-                }
-            } else if (item && (ro::item::ItemTypeBelongsToTab(item->m_itemType, 1) || item->m_itemType == 10)) {
-                if (item->m_wearLocation != 0) {
-                    if (g_modeMgr.SendMsg(
-                            CGameMode::GameMsg_RequestUnequipInventoryItem,
-                            static_cast<int>(item->m_itemIndex),
-                            0,
-                            0) != 0) {
-                        return;
-                    }
-                } else if (item->m_location != 0) {
-                    if (g_modeMgr.SendMsg(
-                            CGameMode::GameMsg_RequestEquipInventoryItem,
-                            static_cast<int>(item->m_itemIndex),
-                            item->m_location,
-                            0) != 0) {
-                        return;
-                    }
-                }
+                if (TryActivateItem(*item)) return;
             }
         }
     }
@@ -899,56 +872,37 @@ void UIItemWnd::OnLBtnDblClk(int x, int y)
     UIFrameWnd::OnLBtnDblClk(x, y);
 }
 
-void UIItemWnd::TryActivateItemAtPoint(int x, int y)
+bool UIItemWnd::TryActivateItem(const ITEM_INFO& item)
 {
-    UpdateHoveredItem(x, y);
-    if (m_hoveredItemIndex < 0) {
-        return;
-    }
-
-    const std::vector<const ITEM_INFO*> filteredItems = GetFilteredItems();
-    if (m_hoveredItemIndex >= static_cast<int>(filteredItems.size())) {
-        return;
-    }
-
-    const ITEM_INFO* item = filteredItems[m_hoveredItemIndex];
-    if (!item) {
-        return;
-    }
-
     if (g_session.IsStorageOpen()) {
-        g_modeMgr.SendMsg(
+        return g_modeMgr.SendMsg(
             CGameMode::GameMsg_RequestStorageStoreItem,
-            static_cast<int>(item->m_itemIndex),
-            (std::max)(1, item->m_num),
-            item->GetItemId());
-        return;
+            static_cast<int>(item.m_itemIndex),
+            (std::max)(1, item.m_num),
+            item.GetItemId()) != 0;
     }
 
-    if (CanUseInventoryItemOnDoubleClick(*item)) {
-        g_modeMgr.SendMsg(
+    if (CanUseInventoryItemOnDoubleClick(item)) {
+        return g_modeMgr.SendMsg(
             CGameMode::GameMsg_RequestUseInventoryItem,
-            static_cast<int>(item->m_itemIndex),
+            static_cast<int>(item.m_itemIndex),
             0,
-            0);
-        return;
+            0) != 0;
     }
 
-    if (ro::item::ItemTypeBelongsToTab(item->m_itemType, 1) || item->m_itemType == 10) {
-        if (item->m_wearLocation != 0) {
-            g_modeMgr.SendMsg(
+    if (ro::item::ItemTypeBelongsToTab(item.m_itemType, 1) || item.m_itemType == 10) {
+        if (item.m_wearLocation != 0) {
+            return g_modeMgr.SendMsg(
                 CGameMode::GameMsg_RequestUnequipInventoryItem,
-                static_cast<int>(item->m_itemIndex),
-                0,
-                0);
-        } else if (item->m_location != 0) {
-            g_modeMgr.SendMsg(
+                static_cast<int>(item.m_itemIndex), 0, 0) != 0;
+        }
+        if (item.m_location != 0) {
+            return g_modeMgr.SendMsg(
                 CGameMode::GameMsg_RequestEquipInventoryItem,
-                static_cast<int>(item->m_itemIndex),
-                item->m_location,
-                0);
+                static_cast<int>(item.m_itemIndex), item.m_location, 0) != 0;
         }
     }
+    return false;
 }
 
 void UIItemWnd::OnLBtnDown(int x, int y)
@@ -1010,13 +964,15 @@ void UIItemWnd::OnLBtnDown(int x, int y)
             const ITEM_INFO* item = filteredItems[m_hoveredItemIndex];
             if (item) {
                 const DWORD now = GetTickCount();
-                const bool sameItem = m_lastClickItemIndex == item->m_itemIndex;
+                const bool sameItem = m_lastClickItemIndex == item->m_itemIndex
+                    && m_lastClickItemId == item->GetItemId();
                 const bool withinDoubleClickTime = m_lastClickTick != 0
                     && (now - m_lastClickTick) <= GetDoubleClickTime();
                 m_lastClickTick = now;
                 m_lastClickItemIndex = item->m_itemIndex;
+                m_lastClickItemId = item->GetItemId();
                 if (sameItem && withinDoubleClickTime) {
-                    TryActivateItemAtPoint(x, y);
+                    TryActivateItem(*item);
                     m_dragArmed = false;
                     m_dragItemId = 0;
                     m_dragItemIndex = 0;
@@ -1035,6 +991,7 @@ void UIItemWnd::OnLBtnDown(int x, int y)
         }
     } else {
         m_lastClickItemIndex = 0;
+        m_lastClickItemId = 0;
     }
 }
 
@@ -1504,6 +1461,34 @@ void UIItemWnd::SetCurrentTab(int tabIndex)
     }
     ro::commerce::state.inventoryTab = clamped;
     g_windowMgr.SetInventoryTabSelection(clamped);
+}
+
+void UIItemWnd::OnInventorySnapshotPublished(CGameMode& mode)
+{
+    const auto matchesDrag = [](u32 index, u32 itemId, int count, int location) {
+        const auto* item = g_session.GetInventoryItemByIndex(index);
+        return item && item->GetItemId() == itemId && item->m_num == count
+            && item->m_location == location && !item->m_wearLocation;
+    };
+    const auto* clicked = g_session.GetInventoryItemByIndex(m_lastClickItemIndex);
+    if (m_lastClickItemIndex && (!clicked || clicked->GetItemId() != m_lastClickItemId || clicked->m_wearLocation)) {
+        m_lastClickItemIndex = 0;
+        m_lastClickItemId = 0;
+        m_lastClickTick = 0;
+    }
+    if (m_dragArmed && !matchesDrag(m_dragItemIndex, m_dragItemId, m_dragItemCount, m_dragItemEquipLocation)) {
+        m_dragArmed = false;
+    }
+    const auto& drag = mode.m_dragInfo;
+    if (mode.m_dragType == static_cast<int>(DragType::ShortcutItem)
+        && drag.source == static_cast<int>(DragSource::InventoryWindow)
+        && !matchesDrag(drag.itemIndex, drag.itemId, drag.itemCount, drag.itemEquipLocation)) {
+        mode.m_dragType = 0;
+        mode.m_dragInfo = {};
+        if (g_windowMgr.m_shortCutWnd) g_windowMgr.m_shortCutWnd->Invalidate();
+    }
+    RefreshVisibleItemsForInteractionState();
+    Invalidate();
 }
 
 void UIItemWnd::RefreshVisibleItemsForInteractionState()
