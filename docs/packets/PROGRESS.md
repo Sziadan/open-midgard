@@ -4543,3 +4543,7 @@ Classified `082D`, `0840`, `0841`, and `09A0` as inactive under the pinned `2008
 ## 2026-11-21 — PK44.04 visible world-entry failures
 
 Map-authentication refusals, a bad account echo, connection failure while awaiting reply, and timeout now show a dialog before sign-in reopens. The selected map-server `0081` results identify service availability and previous-session failures. The paged-list follow-up confirmed the server exchange but found no supported client trigger. [World-entry evidence](evidence/PK05.05-world-entry.md#visible-map-authentication-failures) [Character-list contract](contracts/PK44.CHAR-LIST-ENTRY.md#current-client-and-ref-evidence)
+
+## 2026-11-21 — PK45.03 map acceptance variants
+
+Classified `0073` as inactive against the hash-pinned map packet definition. `02EB` is selected and has a verified world-mode handoff. Both client receive paths skip its font at bytes 11–12, so the row remains open while the local-player speech path is traced. [Accept-enter evidence](evidence/PK45.03-accept-enter-variants.md)

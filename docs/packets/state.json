@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "active_step": "PK44.04",
+  "active_step": "PK45.03",
   "baseline": "PK01.02: client at origin/main af41f6484cb7ff31825296babe4b913aa36c4c67; effective 20080910 server config and registry reproduced from hash-pinned unversioned source snapshot.",
   "steps": {
     "PK00.01": {
@@ -1806,7 +1806,7 @@
         "docs/packets/evidence/PK45.03-map-change-receive.md",
         "docs/packets/evidence/PK45.03-map-handler-index-crosswalk.md"
       ],
-      "commit_subject": "packet(PK45.03): trace NPC number input"
+      "commit_subject": "packet(PK45.03): reconcile map acceptance variants"
     },
     "PK45.04": {
       "status": "IN_PROGRESS",
