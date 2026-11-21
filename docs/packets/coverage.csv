@@ -89,7 +89,7 @@ AUDIT-0x00BC,0x00BC,map,S2C,PK24,PK01;PK02;PK47;PK48;PK45,Provisional source-sym
 AUDIT-0x00BD,0x00BD,map,S2C,PK24,PK01;PK02;PK47;PK48;PK45,Provisional source-symbol family routing; manually confirm canonical identity,UNREVIEWED,
 AUDIT-0x00BE,0x00BE,map,S2C,PK24,PK01;PK02;PK47;PK48;PK45,Provisional source-symbol family routing; manually confirm canonical identity,UNREVIEWED,
 AUDIT-0x00BF,0x00BF,map,C2S,PK47,PK01;PK02;PK48;PK46,Selected three-byte player emotion request with production sender and reply replay,C2S_ONLY,PK46.02-PLAYER-EMOTION
-AUDIT-0x00C0,0x00C0,map,S2C,PK45,PK01;PK02;PK47;PK48,PK45.03-emotion-request-ack traces selected 0x00BF validation and 7-byte S2C 0x00C0 AREA broadcast; rendering/replay remain open,UNREVIEWED,
+AUDIT-0x00C0,0x00C0,map,S2C,PK45,PK01;PK02;PK47;PK48,PK45.03-emotion-request-ack records local acknowledgment and retry replay. Server IDs 81 through 87 and live presentation remain open.,UNREVIEWED,
 AUDIT-0x00C1,0x00C1,map,C2S,PK47,PK01;PK02;PK48;PK46,"WHO command and recipient 34 capture the two-byte request, including service gates",C2S_ONLY,PK16.03-who
 AUDIT-0x00C2,0x00C2,map,S2C,PK47,PK01;PK02;PK48,Selected WHO reply is routed and replayed; live verification remains open,UNREVIEWED,PK16.03-who
 AUDIT-0x00C3,0x00C3,map,S2C,PK47,PK01;PK02;PK48,Historical eight-byte sprite change is replaced by 01D7 on selected profile,INACTIVE_FOR_SELECTED_SOURCE_CONFIG,PK47.04-LEGACY-SPRITE-CHANGE
@@ -619,7 +619,7 @@ AUDIT-0x02DD,0x02DD,map,S2C,PK41,PK01;PK02;PK47;PK48;PK45,Selected camp preserve
 AUDIT-0x02DE,0x02DE,map,S2C,PK41,PK01;PK02;PK47;PK48,Selected signed score pair appears in the normal transcript,APPLICABLE_AND_FULLY_IMPLEMENTED_VERIFIED,PK41.04
 AUDIT-0x02DF,0x02DF,map,S2C,PK41,PK01;PK02;PK47;PK48,Selected teammate positions and paired removal sentinel update the native and Qt minimaps,APPLICABLE_AND_FULLY_IMPLEMENTED_VERIFIED,PK41.04
 AUDIT-0x02E0,0x02E0,map,S2C,PK41,PK01;PK02;PK47;PK48,Selected teammate HP reaches the actor gauge with scaled and unscaled maximum values,APPLICABLE_AND_FULLY_IMPLEMENTED_VERIFIED,PK41.04
-AUDIT-0x02E1,0x02E1,map,S2C,PK45,PK01;PK02;PK47;PK48;PK38,Selected hit words and both disguise routes replayed in PK45.02-actor-action-notify.md. Remaining action outcomes and presentation stay open.,UNREVIEWED,PK38.04-ITEM-ACTION-VERIFICATION;PK45.02-ACTOR-ACTION-NOTIFY
+AUDIT-0x02E1,0x02E1,map,S2C,PK45,PK01;PK02;PK47;PK48;PK38,Selected hit words and disguise routes and hit outcome commands replayed in PK45.02-actor-action-notify.md. Cumulative hit reaction remains open.,UNREVIEWED,PK38.04-ITEM-ACTION-VERIFICATION;PK45.02-ACTOR-ACTION-NOTIFY
 AUDIT-0x02E2,0x02E2,map,unresolved,PK47,PK01;PK02;PK48,Unresolved direction/version/family: authoritative source adjudication required,UNREVIEWED,
 AUDIT-0x02E3,0x02E3,map,unresolved,PK47,PK01;PK02;PK48,Unresolved direction/version/family: authoritative source adjudication required,UNREVIEWED,
 AUDIT-0x02E4,0x02E4,map,unresolved,PK47,PK01;PK02;PK48,Unresolved direction/version/family: authoritative source adjudication required,UNREVIEWED,

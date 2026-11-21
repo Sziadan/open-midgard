@@ -36,6 +36,7 @@
 
 #include <array>
 #include <algorithm>
+#include <limits>
 #include <cmath>
 #include <cstdint>
 #include <cstdio>
@@ -140,6 +141,8 @@ constexpr int kAttackStateId = kGameActorAttackStateId;
 constexpr int kDeathStateId = kGameActorDeathStateId;
 constexpr int kSecondAttackStateId = 9;
 constexpr int kHitReactionStateId = 4;
+constexpr int kStatusKyrie = 19;
+constexpr int kStatusParrying = 104;
 constexpr int kDeathAction = 64;
 constexpr int kDeathMotion = 4;
 constexpr int kHitReactionAction = 48;
@@ -7571,7 +7574,9 @@ void CGameActor::HandleAttacked(const WBA& hit)
     }
     bool negative = false;
     if (shownDamage < 0 && shownDamage != -29999) {
-        shownDamage = -shownDamage;
+        // Damage number rendering caps the magnitude well below INT_MAX.
+        shownDamage = static_cast<int>(std::min(-static_cast<s64>(shownDamage),
+            static_cast<s64>((std::numeric_limits<int>::max)())));
         negative = true;
     }
 
@@ -7613,6 +7618,9 @@ void CGameActor::HandleAttacked(const WBA& hit)
             const int attackerJob = attacker->m_job;
             if (attackerJob < 45 || attackerJob >= 4000) {
                 attacker->SendMsg(this, 89, static_cast<int>(0xFFFF0000u), 0, 0);
+            } else if (g_session.m_aid == m_gid
+                && (g_session.IsStatusIconActive(kStatusKyrie) || g_session.IsStatusIconActive(kStatusParrying))) {
+                SendMsg(this, 127, 0, 0, 0);
             } else {
                 attacker->SendMsg(this, 89, -1, 0, 0);
             }

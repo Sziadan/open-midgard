@@ -4599,3 +4599,7 @@ Verified selected `02E1` damage widths, unsigned hit count, disguised target rou
 ## 2026-11-22 — PK45.03 disguised attacker actions
 
 `02E1` now applies standalone disguised attacker SELF notifications and suppresses matching ordered copies of actions already received. Replay covers separate receives, coalesced posture, and nonmatching actions. Continue with selected reachability and presentation for remaining action values. [Disguise verification](evidence/PK45.02-actor-action-notify.md#disguised-attacker-verification)
+
+## 2026-11-22 — PK45.03 actor hit outcomes
+
+Selected `02E1` replay now checks queued endure, critical, lucky dodge, status-dependent misses, and cumulative damage presentation. Minimum signed damage reaches the damage-number path without overflow. The reference's cumulative hit reaction remains open. [Hit outcome verification](evidence/PK45.02-actor-action-notify.md#hit-outcome-verification)

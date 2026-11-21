@@ -10736,7 +10736,9 @@ void SelectedActorActionReplay()
         std::vector<std::array<int, 10>> actions;
         std::vector<WBA> hits;
         std::vector<msgparam_t> presentedTotals;
+        std::vector<std::array<msgparam_t, 4>> presentation;
         bool applyActions = false;
+        bool applyHits = false;
 
         void SendMsg(CGameObject* sender, int message, msgparam_t a, msgparam_t b, msgparam_t c) override
         {
@@ -10748,6 +10750,9 @@ void SelectedActorActionReplay()
             } else if (message == 27) {
                 hits.push_back(*reinterpret_cast<const WBA*>(a));
                 presentedTotals.push_back(b);
+                if (!applyHits) return;
+            } else if (message == 88 || message == 89 || message == 92 || message == 95 || message == 127) {
+                presentation.push_back({message, a, b, c});
                 return;
             }
             CPlayer::SendMsg(sender, message, a, b, c);
@@ -10868,6 +10873,103 @@ void SelectedActorActionReplay()
     receive(ordinarySit);
     Require(local.actions.size() == 10 && local.actions.back()[2] == 2,
         "coalesced disguised posture copies dispatched twice");
+
+    using Presentation = std::vector<std::array<msgparam_t, 4>>;
+    const auto queueOutcome = [&](u8 type, int damage, u16 count) {
+        local.hits.clear();
+        local.presentedTotals.clear();
+        local.presentation.clear();
+        remote.presentation.clear();
+        local.SetState(0);
+        local.applyHits = true;
+        auto packet = action(remote.m_gid, local.m_gid, type, damage, 0, count);
+        put(packet, 18, 360, 4);
+        receive(packet);
+    };
+    const auto deliverOutcome = [&] {
+        for (WBA& hit : local.m_willBeAttackedList) hit.time = 0;
+        local.ProcessWillBeAttacked();
+        Require(local.m_willBeAttackedList.empty(), "action outcome remained queued after delivery");
+    };
+    const auto effectsEnabled = g_session.m_isEffectOn;
+    g_session.m_isEffectOn = 0;
+    local.m_isPc = 1;
+    g_world.m_actorList.push_back(&remote);
+
+    queueOutcome(4, 60, 3);
+    Require(local.hits.size() == 1 && local.hits.front().message == 39 && local.hits.front().damage == 60,
+        "single endure attack lost its action type or damage");
+    deliverOutcome();
+    Require(local.m_baseAction == 0 && local.presentation == Presentation{{88, 60, -1, 14}},
+        "single endure attack suppressed its damage number or interrupted the target");
+
+    for (const u8 type : {8, 9}) {
+        queueOutcome(type, 120, 3);
+        const int hitMessage = type == 9 ? 39 : 26;
+        Require(local.hits.size() == 3 && local.presentedTotals == std::vector<msgparam_t>{40, 80, 120},
+            "multi-hit attack lost its divisions or cumulative total");
+        Require(local.hits.front().message == hitMessage && local.m_willBeAttackedList.size() == 3,
+            "multi-hit attack lost its initial action type or queued divisions");
+        size_t i = 0;
+        for (const WBA& hit : local.m_willBeAttackedList) {
+            Require(hit.message == 111 && hit.damage == 40
+                    && hit.time - local.hits.front().time == i * 200u,
+                "queued cumulative hits lost their damage, format or spacing");
+            ++i;
+        }
+        deliverOutcome();
+        Require(local.presentation == Presentation{{88, 40, -1, 21}, {88, 40, -171, 22},
+                    {88, 40, -1, 21}, {88, 80, -171, 22}, {88, 40, -1, 21}, {88, 120, -171, 22}},
+            "multi-hit attack lost its individual and cumulative number formats");
+        if (type == 9) Require(local.m_baseAction == 0, "multi-hit endure interrupted the target");
+    }
+
+    queueOutcome(10, 70, 2);
+    Require(local.hits.size() == 1 && local.hits.front().message == 93 && local.hits.front().effectId1 == 1,
+        "critical hit lost its dedicated impact effect");
+    deliverOutcome();
+    Require(local.m_baseAction == 48, "critical hit lost its player reaction pose");
+    Require(local.presentation == Presentation{{88, 70, -256, 16}, {92, 0, 0, 0}},
+        "critical hit lost its critical number and sprite commands");
+
+    queueOutcome(11, 0, 1);
+    Require(local.hits.size() == 1 && local.hits.front().message == 94,
+        "lucky dodge lost its dedicated hit route");
+    deliverOutcome();
+    Require(local.m_baseAction == 0 && local.presentation == Presentation{{95, 0, 0, 0}},
+        "lucky dodge failed to show its own sprite without a hit reaction");
+
+    queueOutcome(0, 0, 1);
+    deliverOutcome();
+    Require(local.m_baseAction == 0 && local.presentation.empty()
+            && remote.presentation == Presentation{{89, static_cast<msgparam_t>(static_cast<int>(0xFFFF0000u)), 0, 0}},
+        "ordinary miss failed to reach the attacker with its distinct sprite command");
+
+    queueOutcome(0, (std::numeric_limits<int>::min)(), 1);
+    deliverOutcome();
+    Require(local.presentation == Presentation{{88, maximumDamage, 114, 0}},
+        "minimum signed damage overflowed while preparing the damage number");
+
+    remote.m_job = 1002;
+    for (const u16 status : {19, 104}) {
+        std::vector<u8> statusPacket{0x96, 0x01, 0, 0, 0, 0, 0, 0, 1};
+        put(statusPacket, 2, status, 2);
+        put(statusPacket, 4, local.m_gid, 4);
+        receive(statusPacket);
+        queueOutcome(0, 0, 1);
+        deliverOutcome();
+        Require(local.m_baseAction == 0 && local.presentation == Presentation{{127, 0, 0, 0}}
+                && remote.presentation.empty(), "active defense status lost the local blocked-hit effect");
+
+        statusPacket.back() = 0;
+        receive(statusPacket);
+        queueOutcome(0, 0, 1);
+        deliverOutcome();
+        Require(local.presentation.empty() && remote.presentation == Presentation{{89, -1, 0, 0}},
+            "removed defense status continued replacing the ordinary miss command");
+    }
+    g_world.m_actorList.pop_back();
+    g_session.m_isEffectOn = effectsEnabled;
 
     connection.Disconnect();
     SkillPacketReplayAccess::Restore(oldMode, oldModeType);
