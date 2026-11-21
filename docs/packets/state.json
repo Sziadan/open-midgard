@@ -1288,7 +1288,7 @@
     "PK35.04": {
       "status": "IN_PROGRESS",
       "evidence": ["docs/packets/evidence/PK35.01-crafting-wire.md"],
-      "commit_subject": "packet(PK35.04): wire selected cooking recipe selection"
+      "commit_subject": "packet(PK35.04): replay the selected cooking list limit"
     },
     "PK35.05": {
       "status": "IN_PROGRESS",

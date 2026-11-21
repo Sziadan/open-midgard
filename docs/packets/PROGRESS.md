@@ -4203,3 +4203,7 @@ From clean `main` at `1cceda7c`, made the mercenary cast cursor share click elig
 ## 2026-11-21 — PK40.05
 
 From clean `main` at `bcefdb88`, confirmed the direction-specific auction stop layout and fixed cancellation reply ownership. The deployment-disabled MinGW build, three CTest checks and plan validator passed. Live auction acceptance remains open. Commit subject `packet(PK40.05): correlate auction stop and cancel replies`. [Commands and replay evidence](evidence/PK40.05-selected-verification.md#auction-stop-and-cancel-reply-ownership)
+
+## 2026-11-21 — PK35.04
+
+From clean `main` at `7abc2d9f`, verified the selected `025A` 300-product limit, split delivery and preservation of the selected recipe after invalid replies. The deployment-disabled MinGW build, three CTest checks and plan validator passed. Live recipe and inventory checks remain open. Commit subject `packet(PK35.04): replay the selected cooking list limit`. [Commands and replay evidence](evidence/PK35.01-crafting-wire.md#pk3504-cooking)

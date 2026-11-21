@@ -648,6 +648,36 @@ void CookingSelectionReplay()
         Require(!g_windowMgr.m_skillSelectWnd && peer.ReceiveExact(6) == std::vector<u8>{0x5b, 2, type, 0, 0xff, 0xff},
             "cooking variant cancel did not preserve its make type");
     }
+
+    // The selected server walks a 300-entry production database.
+    receive(list);
+    menu = g_windowMgr.m_skillSelectWnd;
+    std::vector<u8> fullList{0x5a, 2, 0x5e, 2, 6, 0};
+    for (u16 product = 0x2ead; product <= 0x2fd8; ++product) {
+        fullList.push_back(static_cast<u8>(product));
+        fullList.push_back(static_cast<u8>(product >> 8));
+    }
+    const std::vector<u8> prefix(fullList.begin(), fullList.end() - 1);
+    Require(input.QueueBytes(prefix) && ProcessGameModePacketLoop(mode, input, router, 1).packetsDispatched == 0
+        && g_windowMgr.m_skillSelectWnd == menu, "partial server-limit list replaced the active chooser");
+    receive({fullList.back()});
+    menu = g_windowMgr.m_skillSelectWnd;
+    Require(menu && menu->IsCraftingSelection(), "server-limit cooking list did not open its chooser");
+    for (int row = 0; row < 300; ++row) menu->HandleKeyDown(VK_DOWN);
+
+    auto oversized = fullList;
+    oversized[2] = 0x60;
+    oversized.insert(oversized.end(), {0xd9, 0x2f});
+    receive(oversized);
+    auto invalidProduct = fullList;
+    invalidProduct[invalidProduct.size() - 2] = 0xff;
+    invalidProduct.back() = 0xff;
+    receive(invalidProduct);
+    Require(g_windowMgr.m_skillSelectWnd == menu, "invalid replacement closed the full cooking chooser");
+    menu->HandleKeyDown(VK_RETURN);
+    Require(!g_windowMgr.m_skillSelectWnd && peer.ReceiveExact(6) == std::vector<u8>{0x5b, 2, 6, 0, 0xd8, 0x2f},
+        "the last valid recipe was lost after a rejected replacement");
+
     connection->Disconnect();
     SkillPacketReplayAccess::Restore(oldMode, oldModeType);
 }
