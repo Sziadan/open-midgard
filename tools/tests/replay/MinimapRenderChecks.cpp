@@ -195,6 +195,7 @@ int main(int argc, char** argv) {
         });
         view.setSource(QUrl::fromLocalFile(QString::fromUtf8(RO_PACKET_SOURCE_DIR)+"/src/qtui/qml/GameOverlay.qml"));
         Require(view.status()!=QQuickView::Error,"production GameOverlay QML did not load");
+        view.resize(240,180);
         view.show();
         std::vector<u8> reservation(65, 0);
         reservation[0] = 0xcb; reservation[1] = 2; reservation[63] = 7;
@@ -211,6 +212,20 @@ int main(int argc, char** argv) {
         Require(model.value("status").toString() == "Fixture Dungeon in Standby"
             && model.value("details").toList().front().toString().contains('7'),
             "Qt instance model omitted the reservation");
+        const auto hasVisibleText = [&](const QString& text) {
+            const auto visit = [&](const auto& self, QQuickItem* item) -> bool {
+                if (item->isVisible() && item->property("text").toString().contains(text)) return true;
+                for (auto* child : item->childItems()) if (self(self, child)) return true;
+                return false;
+            };
+            return visit(visit, instanceItem);
+        };
+        Dispatch(mode, {0xcc, 2, 3, 0});
+        adapter.syncChat();
+        auto waitingImage = QtImage(app, view);
+        Require(hasVisibleText("Fixture Dungeon in Standby") && hasVisibleText("Priority: 3"),
+            "Qt instance labels did not display the updated queue position");
+        SaveImage(waitingImage, output + "/instance-waiting.qt.png");
         ArgbDibSurface instanceSurface;
         Require(instanceSurface.EnsureSize(200, 150), "instance DIB allocation failed");
         instance->DrawToHdc(instanceSurface.GetDC());
@@ -220,8 +235,47 @@ int main(int argc, char** argv) {
         adapter.syncChat();
         Require(!instanceItem->isVisible() && !g_windowMgr.m_instanceWnd,
             "queue cancellation did not remove the native and Qt windows");
+
+        std::vector<u8> timed(71, 0);
+        timed[0] = 0xcd; timed[1] = 2;
+        std::memcpy(timed.data() + 2, "Fixture Dungeon", 15);
+        timed[63] = timed[67] = 1; // An elapsed absolute deadline still displays zero until the server changes state.
+        Dispatch(mode, timed);
+        instance = g_windowMgr.m_instanceWnd;
+        Require(instance != nullptr, "ready status left the instance window closed");
+        instance->Move(0, 0);
+        adapter.syncChat();
+        auto readyImage = QtImage(app, view);
+        Require(hasVisibleText("Fixture Dungeon Available") && hasVisibleText("0:00:00"),
+            "Qt instance labels omitted the ready phase or elapsed entry countdown");
+        SaveImage(readyImage, output + "/instance-ready.qt.png");
+
+        Dispatch(mode, {0xce, 2, 0, 0, 0, 0, 0, 0, 0, 0});
+        adapter.syncChat();
+        auto activeImage = QtImage(app, view);
+        Require(hasVisibleText("Fixture Dungeon in Progress") && hasVisibleText("0:00:00"),
+            "Qt instance labels omitted the active phase or elapsed lifetime countdown");
+        SaveImage(activeImage, output + "/instance-active.qt.png");
+        instance->OnLBtnDown(instance->m_x + 190, instance->m_y + 5);
+        instance->OnLBtnUp(instance->m_x + 190, instance->m_y + 5);
+        Dispatch(mode, {0xce, 2, 0, 0, 0, 0, 0, 0, 0, 0});
+        adapter.syncChat();
+        Require(!instanceItem->isVisible(), "an active refresh reopened a hidden Qt instance window");
+        Require(g_windowMgr.OnQtKeyDown('B', true, false, false), "Alt+B did not toggle the instance window");
+        adapter.syncChat();
+        Require(instanceItem->isVisible(), "Qt instance window stayed hidden after Alt+B");
+        const auto noticeCount = g_windowMgr.GetChatEvents().size();
+        Dispatch(mode, {0xce, 2, 1, 0, 0, 0, 0, 0, 0, 0});
+        Dispatch(mode, {0xce, 2, 0, 0, 0, 0, 1, 0, 0, 0});
+        adapter.syncChat();
+        const auto& events = g_windowMgr.GetChatEvents();
+        Require(!g_windowMgr.m_instanceWnd && !instanceItem->isVisible() && events.size() == noticeCount + 1
+            && events.back().color == 0x00ffff64u && events.back().source.route == ro::chat::NoticeRoute::Normal,
+            "instance expiry did not publish the notice or a late timer reopened the window");
+        view.resize(map.m_w, map.m_h);
         std::cerr << "minimap-render: QML ready\n";
         QJsonArray cases;
+        cases.push_back(QJsonObject{{"case","instance queue ready active and terminal presentation"},{"outcome","PASS"}});
         std::vector<QImage> nativeContacts, qtContacts;
         std::vector<QString> caseNames;
         QImage lastNative, lastQt;

@@ -4499,3 +4499,7 @@ Verified the three remaining auction receipts and made the native auction edit c
 ## 2026-11-21 — PK41.04 battleground state and chat
 
 Verified all five selected battleground receipts locally. Moved score notices into visible chat and bound team speech to the exact account ID. Five focused tests passed. Scripted leave without warp remains open for live acceptance, and the selected source has no direct self reset. Continue with PK42.04. [Battleground evidence](evidence/PK41.04-selected-battleground-verification.md#selected-receive-sources-and-presentation)
+
+## 2026-11-21 — PK42.04 instance window lifecycle
+
+Verified all four selected instance receives locally. Qt covers the waiting, ready and active phases, Alt+B and expiry with a late timer. The destruction command remains gated by target ownership. Four focused checks passed. Continue at PK43.04. [Instance verification](evidence/PK42.04-instance-target-ownership.md#selected-receive-and-window-verification)

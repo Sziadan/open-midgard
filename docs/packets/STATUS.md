@@ -1,5 +1,7 @@
 # Packet implementation status
 
+**Instance review**. PK42.04 verifies all four selected instance receives locally. Qt covers queue updates, both countdown phases and expiry, and replay covers map and reconnect lifetimes. The instance destruction command remains gated by target ownership. Continue local review at PK43.04. [Instance verification](evidence/PK42.04-instance-target-ownership.md#selected-receive-and-window-verification)
+
 **Battleground review**. PK41.04 verifies all five selected receives locally, including visible team chat and scores, camp rendering, minimap markers and teammate HP. Live acceptance and independent review remain open. Continue local review at PK42.04. [Battleground evidence](evidence/PK41.04-selected-battleground-verification.md#selected-receive-sources-and-presentation)
 
 **Auction and cash-shop review**. PK40.05 verifies all seven selected rows locally. Auction notices, cash-shop balances, the native auction list, staging and editable fields have rendered checks. Live acceptance remains open. Continue local review at PK41.04. [Verification evidence](evidence/PK40.05-selected-verification.md#native-auction-window-and-staging)

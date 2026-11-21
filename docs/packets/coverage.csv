@@ -597,10 +597,10 @@ AUDIT-0x02C7,0x02C7,map,C2S,PK15,PK01;PK02;PK47;PK48;PK46,Selected party invitat
 AUDIT-0x02C8,0x02C8,map,C2S,PK16,PK01;PK02;PK47;PK48;PK46,Selected party invitation preference request captured,C2S_ONLY,PK46.02-PARTY-MEMBERSHIP-REQUESTS
 AUDIT-0x02C9,0x02C9,map,S2C,PK15,PK01;PK02;PK47;PK48;PK45,"Explicit finding, ignored-registration or family seed owner; source verification still required",UNREVIEWED,
 AUDIT-0x02CA,0x02CA,char,S2C,PK47,PK01;PK02;PK48,Historical character selection refusal has no selected sender,INACTIVE_FOR_SELECTED_SOURCE_CONFIG,PK47.04-LEGACY-SELECTCHAR-REFUSAL
-AUDIT-0x02CB,0x02CB,map,S2C,PK42,PK01;PK02;PK47;PK48,"Explicit finding, ignored-registration or family seed owner; source verification still required",UNREVIEWED,
-AUDIT-0x02CC,0x02CC,map,S2C,PK42,PK01;PK02;PK47;PK48,"Explicit finding, ignored-registration or family seed owner; source verification still required",UNREVIEWED,
-AUDIT-0x02CD,0x02CD,map,S2C,PK42,PK01;PK02;PK47;PK48,"Explicit finding, ignored-registration or family seed owner; source verification still required",UNREVIEWED,
-AUDIT-0x02CE,0x02CE,map,S2C,PK42,PK01;PK02;PK47;PK48,"Explicit finding, ignored-registration or family seed owner; source verification still required",UNREVIEWED,
+AUDIT-0x02CB,0x02CB,map,S2C,PK42,PK01;PK02;PK47;PK48,Selected named reservation opens the waiting window from the 65-byte snapshot,APPLICABLE_AND_FULLY_IMPLEMENTED_VERIFIED,PK42.04
+AUDIT-0x02CC,0x02CC,map,S2C,PK42,PK01;PK02;PK47;PK48,Selected signed queue updates and cancellation refresh or remove the status window,APPLICABLE_AND_FULLY_IMPLEMENTED_VERIFIED,PK42.04
+AUDIT-0x02CD,0x02CD,map,S2C,PK42,PK01;PK02;PK47;PK48,Selected named status supplies unsigned idle and lifetime deadlines for the countdown,APPLICABLE_AND_FULLY_IMPLEMENTED_VERIFIED,PK42.04
+AUDIT-0x02CE,0x02CE,map,S2C,PK42,PK01;PK02;PK47;PK48,Selected timer updates and terminal types drive window lifecycle and notices,APPLICABLE_AND_FULLY_IMPLEMENTED_VERIFIED,PK42.04
 AUDIT-0x02CF,0x02CF,map,C2S,PK47,PK01;PK02;PK48;PK46,Registered six-byte instance command. The visible instance does not establish the server target.,C2S_ONLY,PK42.04-INSTANCE-COMMAND
 AUDIT-0x02D0,0x02D0,map,S2C,PK34,PK01;PK02;PK47;PK48;PK45,Selected equipment snapshot publication and appearance side effects pass replay. Live verification remains open.,UNREVIEWED,PK34.04-SNAPSHOT-UI
 AUDIT-0x02D1,0x02D1,map,S2C,PK34,PK01;PK02;PK47;PK48;PK45,Selected storage equipment snapshot and category replacement pass replay. Live verification remains open.,UNREVIEWED,PK34.04-SNAPSHOT-UI
