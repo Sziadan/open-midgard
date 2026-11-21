@@ -4303,3 +4303,7 @@ Completed the room request and membership implementation checkpoint using the se
 ## 2026-11-21 — PK31.03 room title withdrawal and teardown
 
 A withdrawal removes only the actor title for its room ID. Same-map warp and world-mode exit discard room windows, listings and pending actions. The isolated room replay and nine focused checks passed with deployment disabled, including production map-transition and disconnect-order replay and Qt chat state. Continue PK31.04 source and lifecycle review. Commit subject `packet(PK31.03): clear room state on map teardown`.
+
+## 2026-11-21 — PK31.04 selected room lifecycle verification
+
+Reviewed all selected room requests and receipts against the server. Added fragmented listing and coalesced join/arrival replay. The deployment-disabled client build, isolated room replay and 10 focused checks passed. Live room acceptance and independent review remain open. Commit subject `packet(PK31.04): verify the selected room lifecycle`.

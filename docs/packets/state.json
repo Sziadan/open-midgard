@@ -1190,9 +1190,9 @@
       "commit_subject": "packet(PK31.03): clear room state on map teardown"
     },
     "PK31.04": {
-      "status": "NOT_STARTED",
-      "evidence": [],
-      "commit_subject": null
+      "status": "COMPLETED",
+      "evidence": ["docs/packets/evidence/PK31.04-room-verification.md", "docs/packets/evidence/PK31.01-room-contract.md"],
+      "commit_subject": "packet(PK31.04): verify the selected room lifecycle"
     },
     "PK32.01": {
       "status": "NOT_STARTED",

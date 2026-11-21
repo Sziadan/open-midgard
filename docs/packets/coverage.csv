@@ -111,7 +111,7 @@ AUDIT-0x00D2,0x00D2,map,S2C,PK16,PK01;PK02;PK47;PK48,Provisional source-symbol f
 AUDIT-0x00D3,0x00D3,map,C2S,PK16,PK01;PK02;PK47;PK48;PK46,Selected two-byte exclusion list query captured from source chat and reply displayed,C2S_ONLY,PK46.02-map-private-message-ignore-requests
 AUDIT-0x00D4,0x00D4,map,S2C,PK16,PK01;PK02;PK47;PK48,Provisional source-symbol family routing; manually confirm canonical identity,UNREVIEWED,
 AUDIT-0x00D5,0x00D5,map,C2S,PK31,PK01;PK02;PK47;PK48;PK46,Selected room creation captured,C2S_ONLY,PK46.02-CHAT-ROOM-REQUESTS
-AUDIT-0x00D6,0x00D6,map,S2C,PK31,PK01;PK02;PK47;PK48,Provisional source-symbol family routing; manually confirm canonical identity,UNREVIEWED,
+AUDIT-0x00D6,0x00D6,map,S2C,PK31,PK01;PK02;PK47;PK48,Three-byte create acknowledgement. Replay verifies pending draft ownership on success and the refusal notice branches. Live verification remains open.,UNREVIEWED,PK31.04-ROOM-VERIFICATION
 AUDIT-0x00D7,0x00D7,map,S2C,PK24,PK01;PK02;PK47;PK48;PK09,Room listing metadata retained independently of the owner actor in PK09.21 replay. Live verification remains open.,UNREVIEWED,PK09.21-ROOM-LIFECYCLE
 AUDIT-0x00D8,0x00D8,map,S2C,PK31,PK01;PK02;PK47;PK48,Replay withdraws a matching room and preserves a replacement title when the old room is withdrawn again. Live verification remains open.,UNREVIEWED,PK09.21-ROOM-LIFECYCLE
 AUDIT-0x00D9,0x00D9,map,C2S,PK31,PK01;PK02;PK47;PK48;PK46,Selected public and private room joins captured,C2S_ONLY,PK46.02-CHAT-ROOM-REQUESTS

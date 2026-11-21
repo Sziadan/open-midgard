@@ -1,5 +1,7 @@
 # Packet implementation status
 
+**Player chat rooms**. PK31.04 reviews the selected request and receipt layouts and verifies room entry, settings, member actions and window lifetime in production replay and rendered chat checks. Selected live-server acceptance and independent review remain open. [Evidence](evidence/PK31.04-room-verification.md)
+
 **Selected map request inventory**. PK46.02 classifies all 177 rows as 176 C2S requests and one inactive registration. The last requests traced were GM player kick and manner adjustment. Live outcomes, additional profiles, and PK46 self-review remain open. [Evidence](evidence/PK46.02-gm-player-context.md)
 
 **Quest journal**. PK50.02 receives character quest membership and mission details with atomic validation. PK50.03 applies incremental updates and opens the journal with Q or the Quest button in Basic Info in native and Qt gameplay. Installed-skin and live verification remain open. [Quest updates and UI evidence](evidence/PK50.03-quest-incremental.md)

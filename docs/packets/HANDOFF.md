@@ -1,6 +1,6 @@
 # Packet continuation handoff
 
-PK31.03 clears room state when a same-map warp or world-mode exit invalidates it. An old withdrawal preserves a replacement room title. Continue with PK31.04 source and branch review across all room packets. Include the rendered title/password, settings, action menu and confirmed-room checks under the chat-state replay. Live join, speech and leave remain open. [Room teardown evidence](evidence/PK09.21-entry.md#room-withdrawal-and-map-teardown)
+PK31.04 records the selected room packet review and verifies fragmented and coalesced room traffic, room lifecycle and rendered room controls. Live join, speech and leave remain open under PK47, with independent review under PK48. Continue the selected legacy mail contract in PK32.01. [Room verification](evidence/PK31.04-room-verification.md)
 
 PK09.21 keeps room member and settings updates bound to confirmed membership. The first status after creation can supply the room ID. Replay covers stale updates after exit and verifies world speech stays in the main history. [Room update evidence](evidence/PK09.21-room.md#room-updates-and-membership-ownership)
 

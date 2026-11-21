@@ -553,5 +553,32 @@ void ChatRoomReplay()
         && g_windowMgr.GetChatEvents().back().text == "Local : outside the room",
         "stale room updates diverted world chat after leaving");
 
+    constexpr u32 streamedRoomId = 0x51234567u;
+    const auto streamedListing = RoomListingFrame(0x00d7, ownerAid, streamedRoomId, 5, 1, 1, "Streamed room");
+    Require(connection.QueueBytes({streamedListing.begin(), streamedListing.begin() + 3}),
+        "could not queue partial room listing header");
+    Require(ProcessGameModePacketLoop(mode, connection, router, 3).packetsProcessed == 0
+        && !owner.m_chatTitle && mode.m_chatRoomListings.count(streamedRoomId) == 0,
+        "partial listing header changed room state");
+    Require(connection.QueueBytes({streamedListing.begin() + 3, streamedListing.begin() + 17}),
+        "could not queue partial room listing body");
+    Require(ProcessGameModePacketLoop(mode, connection, router, 3).packetsProcessed == 0
+        && !owner.m_chatTitle && mode.m_chatRoomListings.count(streamedRoomId) == 0,
+        "partial listing body changed room state");
+    std::vector<u8> roomStream(streamedListing.begin() + 17, streamedListing.end());
+    const auto streamedEntry = RoomEntryFrame(streamedRoomId, {{0, "Zed"}, {1, "Local"}});
+    const auto streamedArrival = RoomMemberChangeFrame(0x00dc, 3, "New arrival");
+    roomStream.insert(roomStream.end(), streamedEntry.begin(), streamedEntry.end());
+    roomStream.insert(roomStream.end(), streamedArrival.begin(), streamedArrival.end());
+    Require(connection.QueueBytes(roomStream)
+        && ProcessGameModePacketLoop(mode, connection, router, 3).packetsDispatched == 3
+        && connection.BufferedBytes() == 0, "coalesced room packets did not drain in order");
+    room = g_windowMgr.m_chatRoomWnd;
+    Require(room && !owner.m_chatTitle && room->GetInfo().roomId == streamedRoomId
+        && room->GetInfo().title == "Streamed room" && room->GetInfo().numPeople == 3
+        && room->GetMembers().count("New arrival") == 1,
+        "coalesced listing, confirmation, and arrival skipped room state");
+    dispatch(RoomMemberChangeFrame(0x00dd, 2, "Local", 0), "leave streamed room");
+
     std::cout << "{\"case_id\":\"chat_room_packet_lifecycle\",\"contract_id\":\"PK09.21\",\"outcome\":\"PASS\"}" << std::endl;
 }
