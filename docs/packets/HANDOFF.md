@@ -6,7 +6,7 @@ PK37.02 verifies an unanswered NPC choice can be canceled with Escape and keeps 
 
 PK37.03 links the selected exchange replies and classifies `00F1` as inactive in the selected server source. The receiver preserves a pending commit when the frame appears in the stream. Historical undo profiles and live two-client trade remain open. [Trade results](evidence/PK37.03-trade-cancellation.md#pk3703-trade-results)
 
-PK37.04 verifies cart delta bounds, atomic NPC quote replacement and vending owner-list refreshes after map cleanup. A successfully closed shop stays closed when an earlier owner list arrives. Continue with trade teardown and the aggregate coverage audit. [Commerce review](evidence/PK37.04-commerce-review.md)
+PK37.04 verifies cart delta bounds, atomic NPC quote replacement, vending closure across map changes and trade acceptance ownership. The selected server cancels trade before map removal. Continue with the aggregate coverage audit and retain live commerce and PK48 independent review as separate gates. [Commerce review](evidence/PK37.04-commerce-review.md)
 
 PK35.03 verifies repair selection, cancellation and result ownership. Failed sends preserve the offer and its selection. [Repair evidence](evidence/PK35.03-repair-verification.md)
 

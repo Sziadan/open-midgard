@@ -4427,3 +4427,7 @@ The selected server resolves a purchase to the first matching catalog entry. The
 ## 2026-11-21 — PK37.04 vending closure and owner refresh
 
 Verified the selected server's active-shop refresh and transfer rules. Preserve successful local closure across same-connection map cleanup and suppress late owner stock after sold-out close. Replay checks the late list after same-map warp, an uncanceled shop refresh and cancellation cleanup on server transfer. Continue with trade teardown. Commit subject `packet(PK37.04): preserve vending closure across map cleanup`.
+
+## 2026-11-21 — PK37.04 trade acceptance and map teardown
+
+Verified the selected server's trade cancellation order before a map change. The client checks the partner on a selected acceptance, keeps the known name and preserves an active offer if acceptance repeats. Replay exercises the result and warp paths. Continue with aggregate coverage and live service review. Commit subject `packet(PK37.04): verify trade acceptance and map teardown`.

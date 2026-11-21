@@ -142,6 +142,7 @@ void CheckCommerceItemDetails(QGuiApplication& app,QQuickView& view,QtUiState* u
     noOpen(QVariantMap{{"from","trade-remote"},{"index",0},{"id",1202}},"omitted-remote-row");
 
     hidePanels();
+    Dispatch(mode,{0xee,0});
     Dispatch(mode,{0xf5,1,3,77,0,0,0,10,0});
     state.partner = "DetailPeer";
     const std::vector<u8> repeatOffer{0xe9,0,2,0,0,0,0xb2,4,1,0,2,0,0,0,0,0,0,0,0};

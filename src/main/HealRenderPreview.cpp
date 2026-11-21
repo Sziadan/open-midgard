@@ -856,6 +856,7 @@ void RunHealRenderPreview()
                     const auto act=ro::net::GetActiveMapReceiveProfile().actorActionNotifyExtended;
                     stream[10]=u8(act);stream[11]=u8(act>>8);stream[12]=0xe7;stream[13]=3;stream[38]=2;
                     stream[43]=0xf5;stream[44]=1;stream[45]=3;
+                    stream[46]=0xe7;stream[47]=3;
                     PacketView pending{};int bytes=0;const bool partial=!TryReadPacket(stream.data(),9,pending,bytes);
                     int at=0,packets=0;
                     while(at<int(stream.size())&&TryReadPacket(stream.data()+at,int(stream.size())-at,pending,bytes)){router.Dispatch(mode,pending);at+=bytes;++packets;}

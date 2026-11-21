@@ -9140,6 +9140,7 @@ void TradeAcceptDeclineProductionSendReplay()
     ro::commerce::Reset();
     ro::commerce::state.tradeIncoming = true;
     ro::commerce::state.partnerId = 77;
+    ro::commerce::state.partner = "Peer";
     ro::commerce::state.tradePeers.emplace(77, ro::commerce::TradePeer{"Peer", 1});
     ro::commerce::Command reply{};
     reply.action = "tradeReply";
@@ -9155,6 +9156,27 @@ void TradeAcceptDeclineProductionSendReplay()
             "successful trade acceptance did not enter pending state");
         Require(peer.ReceiveExact(3) == std::vector<u8>({0xe6, 0x00, 0x03}),
             "trade acceptance did not emit the selected three-byte 0x00E6 frame");
+        CGameMode mode;
+        CGameModePacketRouter router;
+        RegisterDefaultGameModePacketHandlers(router);
+        TestConnection input;
+        const auto dispatch = [&](u8 partner) {
+            Require(input.QueueBytes({0xf5,1,3,partner,0,0,0,10,0})
+                && ProcessGameModePacketLoop(mode,input,router,1).packetsDispatched==1,
+                "trade acceptance result did not dispatch");
+        };
+        auto& trade = ro::commerce::state;
+        dispatch(0);
+        dispatch(78);
+        Require(trade.tradeWaiting && !trade.tradeActive && trade.partnerId==77,
+            "unowned acceptance displaced the pending partner");
+        dispatch(77);
+        Require(trade.tradeActive && trade.trade.visible && trade.partner=="Peer",
+            "matching acceptance lost the partner's display name");
+        trade.remoteZeny=9;
+        dispatch(77);
+        Require(trade.tradeActive && trade.remoteZeny==9,
+            "duplicate acceptance reset an active exchange");
     }
 
     connection->Disconnect();

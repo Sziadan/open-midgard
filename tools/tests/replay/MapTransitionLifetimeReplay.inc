@@ -915,15 +915,22 @@ void MapTransitionLifetimeReplay()
         ro::commerce::state.inbox.removal = ro::commerce::MailRemoval{
             ro::commerce::MailRemovalKind::Return, 8, 0};
         auto cellThenWarp = MapCellUpdateFrame(1, 1, 5, "prontera.gat");
+        auto& trade = ro::commerce::state;
+        trade.tradeActive = trade.trade.visible = true;
+        trade.partnerId = 77;
+        trade.remoteZeny = 9;
         g_session.m_mapTypeInfo.Clear();
         g_session.m_isMinEffectOld = false;
         cellThenWarp.insert(cellThenWarp.end(), kLegacyMapRuleFrames.begin(), kLegacyMapRuleFrames.end());
+        cellThenWarp.insert(cellThenWarp.end(),{0xee,0});
         cellThenWarp.insert(cellThenWarp.end(), frame.begin(), frame.end());
         inputPeer.Send(cellThenWarp);
         WaitKernelPending(mapInput, static_cast<int>(cellThenWarp.size()));
         const GameModePacketLoopResult loop = ProcessGameModePacketLoop(mode, mapInput, router, 8);
-        Require(loop.packetsDispatched == 5 && !loop.modeOperationRequested,
+        Require(loop.packetsDispatched == 6 && !loop.modeOperationRequested,
             "same-map warp did not stay on the loaded map");
+        Require(!trade.tradeActive && !trade.trade.visible && !trade.partnerId && !trade.remoteZeny,
+            "server trade cancellation before the warp left an actionable trade");
         Require(!g_windowMgr.m_chatRoomPasswordWnd && mode.m_chatRoomListings.empty()
             && mode.m_lastChatroomInfo.title.empty() && !mode.m_isWaitingEnterRoom && !mode.m_reqTickChatRoom,
             "same-map warp retained the old room password, listing, or pending join");

@@ -471,18 +471,29 @@ bool Receive(CGameMode&,const PacketView& v){
     case 0xe7:case 0x1f5:{
         if(n!=(op==0xe7?3:9))return false;
         const auto result = p[2];
+        const u32 acceptedPartner = op==0x1f5 ? read(p+3,4) : state.partnerId;
+        if(result==3 && op==0x1f5
+            && (!acceptedPartner || (state.partnerId && acceptedPartner!=state.partnerId)))return true;
         if(state.tradeCancellation==TradeCancellation::Cancel){
             if(result==3){state.tradeActive=true;state.tradeWaiting=false;}
             return true;
         }
         if(state.tradeCancellation==TradeCancellation::Decline && result==3)return true;
+        if(result==3 && state.tradeActive)return true;
+        std::string partnerName;
+        if(result==3){
+            partnerName=std::move(state.partner);
+            const auto peer=state.tradePeers.find(acceptedPartner);
+            if(partnerName.empty() && peer!=state.tradePeers.end())partnerName=peer->second.name;
+        }
         tradeReset();
         state.trade.visible = result==3;
         if(result==3){
             state.tradeActive=true;
             state.trade.width=660;
             state.trade.height=420;
-            if(op==0x1f5)state.partnerId=read(p+3,4);
+            state.partnerId=acceptedPartner;
+            state.partner=std::move(partnerName);
             state.status="Drag inventory items into your offer. Lock, then confirm after both players lock.";
         }else{
             const char* reasons[]={"Trade failed: the other player is too far away.","Trade failed: the other player is unavailable.","Trade request failed.","", "Trade request declined or canceled.","Trade failed: the other player is busy."};
