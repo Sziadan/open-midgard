@@ -249,6 +249,50 @@ void CheckInventoryMutationUi(QGuiApplication& app,QQuickView& view,QtUiState* u
         && Find(view.rootObject(),"commerceTile_inventory_3"),
         "authoritative snapshot did not update damage and ownership on the unequipped item");
     cases.push_back(QJsonObject{{"case","equipment notices paint without changing authoritative item state"},{"outcome","PASS"}});
+
+    std::vector<u8> ammo(48,0);
+    put16(ammo,0,0x02e8);
+    put16(ammo,2,48);
+    for (int row=0;row<2;++row) {
+        const size_t at=4+22*row;
+        put16(ammo,at,static_cast<u16>(4+row));
+        put16(ammo,at+2,static_cast<u16>(1750+row));
+        ammo[at+4]=10;
+        ammo[at+5]=1;
+        put16(ammo,at+6,20);
+    }
+    Dispatch(mode,ammo);
+    Dispatch(mode,{0x3c,1,4,0});
+    sync();
+    const auto firstAmmoSlots=uiState->equipData().value("slots").toList();
+    qsizetype ammoSlot=-1;
+    for (qsizetype i=0;i<firstAmmoSlots.size();++i) {
+        const auto slot=firstAmmoSlots[i].toMap();
+        if (slot.value("occupied").toBool() && slot.value("itemId").toUInt()==1750) ammoSlot=i;
+    }
+    Require(ammoSlot>=0,"013C did not put the first quiver into the Qt equipment panel");
+    const auto requireAmmo=[&](u32 id) {
+        const auto displayedSlots=uiState->equipData().value("slots").toList();
+        Require(ammoSlot<displayedSlots.size(),"ammo slot disappeared from the equipment panel");
+        const auto slot=displayedSlots[ammoSlot].toMap();
+        const auto* label=Find(view.rootObject(),QStringLiteral("equipmentName%1").arg(ammoSlot));
+        Require(slot.value("occupied").toBool()==(id!=0) && slot.value("itemId").toUInt()==id
+            && label && label->isVisible()
+            && label->property("text").toString()==(id?slot.value("label").toString():QStringLiteral("Empty")),
+            "013C did not update the visible ammunition slot");
+    };
+    requireAmmo(1750);
+    Dispatch(mode,{0x3c,1,0,0});sync();
+    requireAmmo(1750);
+    Dispatch(mode,{0x3c,1,5,0});sync();
+    requireAmmo(1751);
+    Require(g_session.GetInventoryItemByIndex(4)->m_wearLocation==0,"ammo replacement left the old stack equipped");
+    Require(view.grabWindow().save(output+"/inventory-mutation-ammunition.qml.png"),"save ammunition frame failed");
+    ++frames;
+    Dispatch(mode,{0x3c,1,1,0});sync();
+    requireAmmo(0);
+    cases.push_back(QJsonObject{{"case","013C equips and replaces visible ammunition and clears only on its sentinel"},{"outcome","PASS"}});
+
     QFile result(output+"/inventory-mutation-render-results.json");Require(result.open(QIODevice::WriteOnly),"open inventory mutation render result failed");
     result.write(QJsonDocument(QJsonObject{{"cases",cases},{"generated_frames",frames},{"qml_checks","PASS"},{"errors",0},{"outcome","PASS"}}).toJson(QJsonDocument::Indented));
 }

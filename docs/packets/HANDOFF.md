@@ -8,6 +8,8 @@ PK37.03 links the selected exchange replies and classifies `00F1` as inactive in
 
 PK37.04 completes the local selected commerce review with all 24 receipt rows verified. Qt covers both vending roles, including seller setup, partial sales, sold-out feedback and the exact close request. Live commerce and independent PK48 review remain open. Continue the local source and replay review at PK38.04. [Commerce review](evidence/PK37.04-commerce-review.md#vending-owner-and-buyer-lifecycle) [Item action review](evidence/PK38.04-item-action-verification.md)
 
+PK38.04 locally verifies floor entry, animated drop, disappearance and pickup through the game update, along with inventory throw, wear, takeoff and ammunition receipts. Continue with selected use `01C8` and storage `00F2/00F6/01C4` before identification, composition and special announcements. Keep deployed and live action checks open. [Item-action evidence](evidence/PK38.04-item-action-verification.md#floor-items-and-pickup)
+
 PK35.03 verifies repair selection, cancellation and result ownership. Failed sends preserve the offer and its selection. [Repair evidence](evidence/PK35.03-repair-verification.md)
 
 PK34.04 verifies selected snapshot publication, storage lifecycle and native inventory input. The replay rejects stale clicks and drags across slot reuse and preserves a drag for an unchanged row. [Snapshot UI evidence](evidence/PK34.04-snapshot-ui-verification.md)

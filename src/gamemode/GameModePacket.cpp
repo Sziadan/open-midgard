@@ -3136,6 +3136,7 @@ void HandleEquipAmmo(CGameMode& mode, const PacketView& packet)
     if (!packet.data || packet.packetLength != 4) return;
     const unsigned int itemIndex = ReadLE16(packet.data + 2);
     // The selected server converts its empty index (-1) to wire index 1.
+    if (itemIndex == 0) return;
     if (itemIndex >= ro::item_snapshot::kFirstInventoryIndex) {
         const auto* item = g_session.GetInventoryItemByIndex(itemIndex);
         if (itemIndex - ro::item_snapshot::kFirstInventoryIndex >= ro::item_snapshot::kInventorySlots

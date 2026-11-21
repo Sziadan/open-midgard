@@ -55,11 +55,11 @@ AUDIT-0x0099,0x0099,map,C2S,PK23,PK01;PK02;PK47;PK48;PK46,Selected GM broadcast 
 AUDIT-0x009A,0x009A,map,S2C,PK23,PK01;PK02;PK47;PK48;PK45,Provisional source-symbol family routing; manually confirm canonical identity,UNREVIEWED,
 AUDIT-0x009B,0x009B,map,C2S,PK47,PK01;PK02;PK48;PK46,PacketVer22 padded zone entry captured from login with selected acceptance and GameMode handoff,C2S_ONLY,PK46.02-map-zone-entry-request
 AUDIT-0x009C,0x009C,map,S2C,PK45,PK01;PK02;PK47;PK48,PK45.03-actor-direction traces fixed 9-byte S2C GID/head/body fields and pinned 20080910 emitter; replay remains open,UNREVIEWED,
-AUDIT-0x009D,0x009D,map,S2C,PK38,PK01;PK02;PK47;PK48;PK45,Provisional source-symbol family routing; manually confirm canonical identity,UNREVIEWED,
-AUDIT-0x009E,0x009E,map,S2C,PK38,PK01;PK02;PK47;PK48;PK45,Provisional source-symbol family routing; manually confirm canonical identity,UNREVIEWED,
+AUDIT-0x009D,0x009D,map,S2C,PK38,PK01;PK02;PK47;PK48;PK45,Selected settled floor entry materializes the world item with its distinct field order,APPLICABLE_AND_FULLY_IMPLEMENTED_VERIFIED,PK38.04-ITEM-ACTION-VERIFICATION
+AUDIT-0x009E,0x009E,map,S2C,PK38,PK01;PK02;PK47;PK48;PK45,Selected floor drop updates the world item and starts the drop animation,APPLICABLE_AND_FULLY_IMPLEMENTED_VERIFIED,PK38.04-ITEM-ACTION-VERIFICATION
 AUDIT-0x009F,0x009F,map,C2S,PK38,PK01;PK02;PK47;PK48;PK46,PacketVer22 item-use frame and reply lifecycle captured,C2S_ONLY,PK46.02-ITEM-ACTION-REQUESTS;PK38.01-ITEM-ACTION-INVENTORY
 AUDIT-0x00A0,0x00A0,map,unresolved,PK38,PK01;PK02;PK47;PK48;PK45,Selected clif_additem uses 02D4,INACTIVE_FOR_SELECTED_SOURCE_CONFIG,PK38.04-ITEM-ACTION-VERIFICATION
-AUDIT-0x00A1,0x00A1,map,S2C,PK38,PK01;PK02;PK47;PK48;PK45,Provisional source-symbol family routing; manually confirm canonical identity,UNREVIEWED,
+AUDIT-0x00A1,0x00A1,map,S2C,PK38,PK01;PK02;PK47;PK48;PK45,Selected floor disappearance removes only the matching world item and pending pickup,APPLICABLE_AND_FULLY_IMPLEMENTED_VERIFIED,PK38.04-ITEM-ACTION-VERIFICATION
 AUDIT-0x00A2,0x00A2,map,C2S,PK47,PK01;PK02;PK48;PK46,Selected character name request captured with CID at offset 11 and isolated reply cache,C2S_ONLY,PK45.CHARACTER-NAME
 AUDIT-0x00A3,0x00A3,map,unresolved,PK34,PK01;PK02;PK47;PK48;PK45,"Explicit finding, ignored-registration or family seed owner; source verification still required",UNREVIEWED,
 AUDIT-0x00A4,0x00A4,map,unresolved,PK34,PK01;PK02;PK47;PK48;PK45,"Explicit finding, ignored-registration or family seed owner; source verification still required",UNREVIEWED,
@@ -68,11 +68,11 @@ AUDIT-0x00A6,0x00A6,map,unresolved,PK34,PK01;PK02;PK47;PK48;PK45,"Explicit findi
 AUDIT-0x00A7,0x00A7,map,C2S,PK46,PK01;PK02;PK47;PK48;PK45,Selected eight-byte movement frame captured with packed destination at offset 5,C2S_ONLY,PK46.02-map-movement
 AUDIT-0x00A8,0x00A8,map,unresolved,PK38,PK01;PK02;PK47;PK48;PK45,Selected clif_useitemack uses 01C8,INACTIVE_FOR_SELECTED_SOURCE_CONFIG,PK38.04-ITEM-ACTION-VERIFICATION
 AUDIT-0x00A9,0x00A9,map,C2S,PK38,PK01;PK02;PK47;PK48;PK46,Selected equip request and result captured,C2S_ONLY,PK46.02-ITEM-ACTION-REQUESTS;PK38.01-ITEM-ACTION-INVENTORY
-AUDIT-0x00AA,0x00AA,map,S2C,PK38,PK01;PK02;PK47;PK48;PK45,Provisional source-symbol family routing; manually confirm canonical identity,UNREVIEWED,
+AUDIT-0x00AA,0x00AA,map,S2C,PK38,PK01;PK02;PK47;PK48;PK45,Selected wear receipt controls the equipped slot and renders success and refusal effects,APPLICABLE_AND_FULLY_IMPLEMENTED_VERIFIED,PK38.04-ITEM-ACTION-VERIFICATION
 AUDIT-0x00AB,0x00AB,map,C2S,PK38,PK01;PK02;PK47;PK48;PK46,Selected unequip request and result captured,C2S_ONLY,PK46.02-ITEM-ACTION-REQUESTS;PK38.01-ITEM-ACTION-INVENTORY
-AUDIT-0x00AC,0x00AC,map,S2C,PK38,PK01;PK02;PK47;PK48;PK45,Provisional source-symbol family routing; manually confirm canonical identity,UNREVIEWED,
+AUDIT-0x00AC,0x00AC,map,S2C,PK38,PK01;PK02;PK47;PK48;PK45,Selected takeoff receipt preserves wear on failure and moves the rendered item on success,APPLICABLE_AND_FULLY_IMPLEMENTED_VERIFIED,PK38.04-ITEM-ACTION-VERIFICATION
 AUDIT-0x00AE,0x00AE,map,S2C,PK47,PK01;PK02;PK48,Historical item explanation reply has no selected sender; historical payload remains open,INACTIVE_FOR_SELECTED_SOURCE_CONFIG,PK47.04-LEGACY-ITEM-EXPLANATION
-AUDIT-0x00AF,0x00AF,map,S2C,PK38,PK01;PK02;PK47;PK48;PK45,Provisional source-symbol family routing; manually confirm canonical identity,UNREVIEWED,
+AUDIT-0x00AF,0x00AF,map,S2C,PK38,PK01;PK02;PK47;PK48;PK45,Selected throw receipt preserves a rejected stack and applies partial or full inventory removal,APPLICABLE_AND_FULLY_IMPLEMENTED_VERIFIED,PK38.04-ITEM-ACTION-VERIFICATION
 AUDIT-0x00B0,0x00B0,map,S2C,PK24,PK01;PK02;PK47;PK48;PK45,Provisional source-symbol family routing; manually confirm canonical identity,UNREVIEWED,
 AUDIT-0x00B1,0x00B1,map,S2C,PK24,PK01;PK02;PK47;PK48;PK45,Provisional source-symbol family routing; manually confirm canonical identity,UNREVIEWED,
 AUDIT-0x00B2,0x00B2,map,C2S,PK47,PK01;PK02;PK48;PK46,Selected save-point and character-select requests captured through the production chooser,C2S_ONLY,PK03.04.DISCONNECT-ACK;PK46.02-map-return-save-point-request
@@ -213,7 +213,7 @@ AUDIT-0x0138,0x0138,map,S2C,PK45,PK01;PK02;PK47;PK48,PK45.03-commerce-vending-sh
 AUDIT-0x0139,0x0139,map,S2C,PK45,PK01;PK02;PK47;PK48,PK45.03-attack-distance-hint traces 16-byte S2C field order and pinned emitter; trigger caller is unpinned and chase replay remains open,UNREVIEWED,
 AUDIT-0x013A,0x013A,map,S2C,PK45,PK01;PK02;PK47;PK48,PK45.03-attack-chase-range traces 4-byte S2C u16 field and pinned SELF emitter; zero/extreme-value behavior and chase replay remain open,UNREVIEWED,
 AUDIT-0x013B,0x013B,map,S2C,PK45,PK01;PK02;PK47;PK48,PK45.03-action-failure traces fixed 4-byte S2C emitter; result meanings; retry-state effects; call-site reachability and replay remain open,UNREVIEWED,
-AUDIT-0x013C,0x013C,map,S2C,PK38,PK01;PK02;PK47;PK48;PK45,Provisional source-symbol family routing; manually confirm canonical identity,UNREVIEWED,
+AUDIT-0x013C,0x013C,map,S2C,PK38,PK01;PK02;PK47;PK48;PK45,Selected ammunition receipt changes the rendered ammo slot and clears it on the index-one sentinel,APPLICABLE_AND_FULLY_IMPLEMENTED_VERIFIED,PK38.04-ITEM-ACTION-VERIFICATION
 AUDIT-0x013D,0x013D,map,S2C,PK45,PK01;PK02;PK47;PK48,PK45.03-recovery-notification traces 6-byte S2C HP/SP wire contract and pinned emitter; AP caller is unpinned and runtime behavior remains open,UNREVIEWED,
 AUDIT-0x013E,0x013E,map,S2C,PK23,PK01;PK02;PK47;PK48;PK45,Provisional source-symbol family routing; manually confirm canonical identity,UNREVIEWED,
 AUDIT-0x013F,0x013F,map,C2S,PK47,PK01;PK02;PK48;PK46;PK38,Selected GM item and monster request captured from source chat,C2S_ONLY,PK46.02-GM-ITEM-MONSTER
@@ -606,7 +606,7 @@ AUDIT-0x02D0,0x02D0,map,S2C,PK34,PK01;PK02;PK47;PK48;PK45,Selected equipment sna
 AUDIT-0x02D1,0x02D1,map,S2C,PK34,PK01;PK02;PK47;PK48;PK45,Selected storage equipment snapshot and category replacement pass replay. Live verification remains open.,UNREVIEWED,PK34.04-SNAPSHOT-UI
 AUDIT-0x02D2,0x02D2,map,S2C,PK37,PK01;PK02;PK34;PK47;PK48;PK45,Selected cart equipment snapshot and bound-detail lifetime verified in production replay and Qt,APPLICABLE_AND_FULLY_IMPLEMENTED_VERIFIED,PK34.04-SNAPSHOT-UI;PK37.CART-LIFETIME;PK37.04-COMMERCE-REVIEW
 AUDIT-0x02D3,0x02D3,map,S2C,PK33,PK01;PK02;PK47;PK48;PK45,Bind-on-equip resolves the current item and posts its notice in replay. Live verification remains open.,UNREVIEWED,PK33.03-EQUIPMENT-NOTICES
-AUDIT-0x02D4,0x02D4,map,S2C,PK38,PK01;PK02;PK47;PK48;PK45,Provisional source-symbol family routing; manually confirm canonical identity,UNREVIEWED,
+AUDIT-0x02D4,0x02D4,map,S2C,PK38,PK01;PK02;PK47;PK48;PK45,Selected pickup adds inventory independently from floor disappearance and renders receipt feedback,APPLICABLE_AND_FULLY_IMPLEMENTED_VERIFIED,PK38.04-ITEM-ACTION-VERIFICATION
 AUDIT-0x02D5,0x02D5,map,S2C,PK10,PK01;PK02;PK47;PK48;PK45,Historical Memorial Dungeon disconnect. Current selected source registers its length with a null parser and has no emitter. Client framing verified in loopback.,INACTIVE_FOR_SELECTED_SOURCE_CONFIG,PK10.03-MEMORIAL-DUNGEON-DISCONNECT
 AUDIT-0x02D6,0x02D6,map,C2S,PK16,PK01;PK02;PK47;PK48;PK46;PK38,Selected equipment lookup with target AID captured from player context and privacy refusal replay verified,C2S_ONLY,PK16.04-verification-boundary
 AUDIT-0x02D7,0x02D7,map,S2C,PK16,PK01;PK02;PK47;PK48;PK45;PK38,Source identity traced in PK38.04; retain PK38 for item-action integration,UNREVIEWED,PK38.04-ITEM-ACTION-VERIFICATION

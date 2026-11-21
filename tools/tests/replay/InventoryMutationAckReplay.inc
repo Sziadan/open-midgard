@@ -76,26 +76,67 @@ void InventoryMutationAckReplay()
     };
 
     const std::vector<u8> floorEntry{0x9d,0,0x44,0x33,0x22,0x11,0xf5,1,1,12,0,14,0,3,0,5,6};
-    dispatch(floorEntry, "existing floor item");
     constexpr u32 floorGid = 0x11223344;
-    auto ground = mode.m_groundItemList.find(floorGid);
-    Require(ground != mode.m_groundItemList.end() && ground->second.itemId == 501
-        && ground->second.amount == 3 && ground->second.tileX == 12 && ground->second.tileY == 14
-        && ground->second.subX == 5 && ground->second.subY == 6 && !ground->second.pendingDropAnimation,
-        "existing floor item fields differ");
     const std::vector<u8> floorDrop{0x9e,0,0x44,0x33,0x22,0x11,0xf5,1,1,12,0,14,0,7,8,4,0};
-    dispatch(floorDrop, "dropped floor item");
-    Require(ground->second.amount == 4 && ground->second.subX == 7 && ground->second.subY == 8
-        && ground->second.pendingDropAnimation, "dropped floor item fields differ");
-    auto invalidDrop = floorDrop;
-    invalidDrop[15] = 0;
-    dispatch(invalidDrop, "zero-quantity floor item");
-    Require(ground->second.amount == 4, "invalid drop overwrote a valid floor item");
-    mode.m_pickupReqItemNaidList = {floorGid};
-    mode.m_lastPickupRequestTick = 123;
-    dispatch({0xa1,0,0x44,0x33,0x22,0x11}, "floor item disappearance");
-    Require(mode.m_groundItemList.empty() && mode.m_pickupReqItemNaidList.empty() && !mode.m_lastPickupRequestTick,
-        "floor disappearance retained the item or its pending pickup");
+    {
+        CWorld world;
+        mode.m_world = &world;
+        const auto floorAid = g_session.m_aid;
+        const auto floorGidBefore = g_session.m_gid;
+        g_session.m_aid = g_session.m_gid = 0;
+        auto* socket = CRagConnection::instance();
+        socket->Disconnect();
+        LoopbackPeer peer(*socket);
+        const auto update = [&](const std::vector<u8>& bytes) {
+            peer.Send(bytes);
+            WaitKernelPending(PacketStreamReplayAccess::Native(*socket), static_cast<int>(bytes.size()));
+            mode.OnUpdate();
+        };
+        update(floorEntry);
+        Require(world.m_itemList.size()==1 && mode.m_groundItemList.count(floorGid)==1,
+            "floor entry did not materialize one world item");
+        const auto* item = world.m_itemList.front();
+        Require(item->m_aid==floorGid && item->m_itemId==501 && item->m_amount==3 && item->m_identified==1
+            && item->m_tileX==12 && item->m_tileY==14 && item->m_subX==5 && item->m_subY==6
+            && item->m_isVisible && !item->m_isJumping, "existing floor item fields differ");
+        update(floorDrop);
+        Require(world.m_itemList.size()==1 && world.m_itemList.front()==item && item->m_amount==4
+            && item->m_subX==7 && item->m_subY==8 && item->m_isJumping,
+            "dropped floor item did not update the sprite and start its animation");
+        auto invalidDrop = floorDrop;
+        invalidDrop[15] = 0;
+        update(invalidDrop);
+        Require(item->m_amount==4, "invalid drop overwrote a valid floor item");
+
+        constexpr u16 floorPickupSlot = 67;
+        auto pickup = frame(0x02d4,29);
+        put16(pickup,2,floorPickupSlot);
+        put16(pickup,4,4);
+        put16(pickup,6,501);
+        pickup[8]=1;
+        mode.m_pickupReqItemNaidList = {floorGid};
+        mode.m_lastPickupRequestTick = 123;
+        update(pickup);
+        const auto* added = find(floorPickupSlot);
+        Require(added && added->GetItemId()==501 && added->m_num==4 && world.m_itemList.size()==1
+            && mode.m_pickupReqItemNaidList.size()==1, "pickup receipt changed the floor before disappearance");
+        update({0xa1,0,0x45,0x33,0x22,0x11});
+        Require(world.m_itemList.size()==1 && mode.m_pickupReqItemNaidList.size()==1,
+            "unrelated disappearance removed the active floor pickup");
+        update({0xa1,0,0x44,0x33,0x22,0x11});
+        Require(world.m_itemList.empty() && mode.m_groundItemList.empty() && mode.m_pickupReqItemNaidList.empty()
+            && !mode.m_lastPickupRequestTick && find(floorPickupSlot) && find(floorPickupSlot)->m_num==4,
+            "floor disappearance did not retire only the floor object and its pending pickup");
+        g_session.RemoveInventoryItem(floorPickupSlot,4);
+        socket->Disconnect();
+        mode.m_world = nullptr;
+        g_session.m_aid = floorAid;
+        g_session.m_gid = floorGidBefore;
+        std::cout << "{\"case_id\":\"floor_item_world_lifecycle\",\"contract_id\":\"PK38.04\","
+            << "\"production_entry\":\"CRagConnection -> CGameMode::OnUpdate\","
+            << "\"frames\":[\"009D\",\"009E\",\"02D4\",\"00A1\"],"
+            << "\"drop_animated\":true,\"pickup_added\":4,\"disappearance_retired_pending\":true,\"outcome\":\"PASS\"}\n";
+    }
 
     // Additive pickup stack preserves the existing item's raw metadata; valid failures clean pending state.
     constexpr u16 pickupSlot = 66;

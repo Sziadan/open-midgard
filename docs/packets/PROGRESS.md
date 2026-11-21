@@ -4467,3 +4467,7 @@ Verified the remote trade item detail, remote Zeny replacement and both lock ind
 ## 2026-11-21 — PK37.04 selected commerce review
 
 Restored the seller sale and sold-out notices and verified setup, seller stock, partial sale, cart accounting and automatic close in Qt. Adjudicated the remaining buyer board and quote rows against selected source, replay and Qt. All 24 selected commerce receipts now record local verification. Live commerce and independent PK48 review remain open. Commit subject `packet(PK37.04): complete selected commerce review`.
+
+## 2026-11-21 — PK38.04 floor items and equipment
+
+Verified floor entry, drop animation, pickup inventory and disappearance through the actual network and game update. Verified throw, wear, takeoff and the rendered ammunition slot. Fixed the zero-index ammunition receipt so it preserves the equipped stack. Eight selected rows now record local verification. Commit subject `packet(PK38.04): verify floor items through world update`.
