@@ -364,7 +364,7 @@ bool Runtime::QueueCommand(Kind kind, const Msg2Ai& msg, bool reserved)
     return true;
 }
 
-bool Runtime::Move(u32 id, int x, int y) const
+bool Runtime::Move(u32 id, int x, int y)
 {
     if (!IsOwnedCompanion(id)) {
         return false;
@@ -388,10 +388,10 @@ bool Runtime::Move(u32 id, int x, int y) const
     if (!EncodeDest(x, y, packet.dest)) {
         return false;
     }
-    return CRagConnection::instance()->SendPacket(reinterpret_cast<const char*>(&packet), sizeof(packet));
+    return SendAttackInterruptingPacket(&packet, sizeof(packet));
 }
 
-bool Runtime::MoveToOwner(u32 id) const
+bool Runtime::MoveToOwner(u32 id)
 {
     if (!IsOwnedCompanion(id)) {
         return false;
@@ -399,7 +399,7 @@ bool Runtime::MoveToOwner(u32 id) const
     PACKET_CZ_REQUEST_MOVETOOWNER packet{};
     packet.PacketType = kPacketRequestMoveToOwner;
     packet.GID = id;
-    return CRagConnection::instance()->SendPacket(reinterpret_cast<const char*>(&packet), sizeof(packet));
+    return SendAttackInterruptingPacket(&packet, sizeof(packet));
 }
 
 bool Runtime::CanTargetForAttack(u32 id) const
@@ -443,11 +443,7 @@ bool Runtime::StopAttack(u32 id)
     }
     // The selected server clears the attack target when it resolves GID zero.
     const PACKET_CZ_REQUEST_ACTNPC packet{kPacketRequestActNpc, id, 0, kActionAttack};
-    if (!CRagConnection::instance()->SendPacket(reinterpret_cast<const char*>(&packet), sizeof(packet))) {
-        return false;
-    }
-    m_lastAttackTarget = 0;
-    return true;
+    return SendAttackInterruptingPacket(&packet, sizeof(packet));
 }
 
 void Runtime::RetainAttackSelectionFor(u32 enemyId) const
@@ -458,14 +454,14 @@ void Runtime::RetainAttackSelectionFor(u32 enemyId) const
     }
 }
 
-SkillSendResult Runtime::SendSkillPacket(const u8* packet, int length)
+bool Runtime::SendAttackInterruptingPacket(const void* packet, int length)
 {
-    if (!CRagConnection::instance()->SendPacket(reinterpret_cast<const char*>(packet), length)) {
-        return SkillSendResult::Invalid;
+    if (!CRagConnection::instance()->SendPacket(static_cast<const char*>(packet), length)) {
+        return false;
     }
-    // Accepted non-combo casts can stop the server's current basic attack.
+    // Movement, stopping, and skills can invalidate the server's current attack.
     m_lastAttackTarget = 0;
-    return SkillSendResult::Sent;
+    return true;
 }
 
 SkillSendResult Runtime::SkillObject(u32 id, int level, int skillId, u32 targetId)
@@ -499,7 +495,8 @@ SkillSendResult Runtime::SkillObject(u32 id, int level, int skillId, u32 targetI
             &packetLength)) {
         return SkillSendResult::Invalid;
     }
-    return SendSkillPacket(packetBuffer.data(), packetLength);
+    return SendAttackInterruptingPacket(packetBuffer.data(), packetLength)
+        ? SkillSendResult::Sent : SkillSendResult::Invalid;
 }
 
 SkillSendResult Runtime::SkillGround(u32 id, int level, int skillId, int x, int y)
@@ -533,7 +530,8 @@ SkillSendResult Runtime::SkillGround(u32 id, int level, int skillId, int x, int 
             &packetLength)) {
         return SkillSendResult::Invalid;
     }
-    return SendSkillPacket(packetBuffer.data(), packetLength);
+    return SendAttackInterruptingPacket(packetBuffer.data(), packetLength)
+        ? SkillSendResult::Sent : SkillSendResult::Invalid;
 }
 
 int Runtime::GetDistance(int x1, int y1, int x2, int y2) const

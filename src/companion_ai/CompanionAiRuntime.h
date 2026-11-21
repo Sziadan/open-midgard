@@ -46,8 +46,8 @@ public:
     Msg2Ai ConsumeMsg(u32 myId);
     Msg2Ai ConsumeResMsg(u32 myId);
 
-    bool Move(u32 id, int x, int y) const;
-    bool MoveToOwner(u32 id) const;
+    bool Move(u32 id, int x, int y);
+    bool MoveToOwner(u32 id);
     void Attack(u32 id, u32 enemyId, u32 now);
     bool StopAttack(u32 id);
     void RetainAttackSelectionFor(u32 enemyId) const;
@@ -68,7 +68,7 @@ private:
     bool IsOwnedCompanion(u32 id) const;
     bool IsHiddenFromAi(const CGameActor& actor, u32 id) const;
     int AttackIntervalMs() const;
-    SkillSendResult SendSkillPacket(const u8* packet, int length);
+    bool SendAttackInterruptingPacket(const void* packet, int length);
 
     Kind m_kind;
     u32 m_lastAttackTarget = 0;

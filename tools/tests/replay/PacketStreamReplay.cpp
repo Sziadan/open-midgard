@@ -5091,6 +5091,28 @@ void PendingCompanionActorSkillReplay()
     tickCompanion(mercenary);
     Require(stopRetryPeer.ReceiveExact(11) == mercenaryAttack,
         "ground cast left the old basic attack interval active");
+
+    Require(g_session.ApplyCompanionGroundClick(companion_ai::Kind::Mercenary, 15, 17, true, false),
+        "could not queue movement while attacking");
+    tickCompanion(mercenary);
+    Require(stopRetryPeer.ReceiveExact(9) == std::vector<u8>{0x32,2,0x42,0,0,0xf1,3,0xc1,0x10},
+        "manual movement did not emit the selected request");
+    mode.GetClientCoor(15, 17, mercenary.m_pos.x, mercenary.m_pos.z);
+    clickMercenaryTarget();
+    tickCompanion(mercenary);
+    tickCompanion(mercenary);
+    Require(stopRetryPeer.ReceiveExact(11) == mercenaryAttack,
+        "manual movement left the old basic attack interval active");
+
+    mode.m_menuIdList = {41}; // Mercenary Follow.
+    mode.SendMsg(26, 0, 0, 0);
+    tickCompanion(mercenary);
+    Require(stopRetryPeer.ReceiveExact(6) == followRequest, "Follow did not emit the selected owner request");
+    clickMercenaryTarget();
+    tickCompanion(mercenary);
+    tickCompanion(mercenary);
+    Require(stopRetryPeer.ReceiveExact(11) == mercenaryAttack,
+        "Follow left the old basic attack interval active");
     world.m_attr = nullptr;
 
     world.UnregisterActor(&target);
