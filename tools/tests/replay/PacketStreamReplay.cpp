@@ -29,6 +29,8 @@
 #include "world/Gr2Monster.h"
 #endif
 #include "ui/UIChooseWnd.h"
+#include "ui/UILoginWnd.h"
+#include "ui/UISelectCharWnd.h"
 #include "ui/UIPlayerContextMenuWnd.h"
 #include "ui/UIProhibitionHistoryWnd.h"
 #include "ui/UIPartyOptionWnd.h"
@@ -10160,7 +10162,7 @@ int main(int argc,char** argv){try{
         return 0;
     }
     if(argc>1 && std::string(argv[1])=="--pet-lifecycle-only") {PetLifecycleReplay();CConnection::Cleanup();return 0;}
-    if(argc>1 && std::string(argv[1])=="--world-entry-handoff-only") {ModeLoopHandoffReplay();CConnection::Cleanup();return 0;}
+    if(argc>1 && std::string(argv[1])=="--world-entry-handoff-only") {ModeLoopHandoffReplay();MapToLoginModeHandoffReplay();CConnection::Cleanup();return 0;}
     if(argc>1 && std::string(argv[1])=="--zone-entry-22") {LoginZoneServerNotificationReplay(true);CConnection::Cleanup();return 0;}
     if (argc > 1 && std::string_view(argv[1]) == "--combat-send-22") {
         LockedAttackStopProductionReplay(true);
@@ -10406,6 +10408,7 @@ int main(int argc,char** argv){try{
     StandingResurrectionReplay();
     SiegeActorEmblemReplay();
     ModeLoopHandoffReplay();
+    MapToLoginModeHandoffReplay();
     CartItemWireFieldsReplay();
     StorageSnapshotReplay();
     InactiveStoragePasswordReplay();

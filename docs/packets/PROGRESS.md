@@ -4247,3 +4247,7 @@ Traced the selected map server's 23-byte `006A` rejection before the account ech
 ## 2026-11-21 — PK10.03 disconnect ownership
 
 Identified `02D5` as a historical Memorial Dungeon disconnect and verified the current selected server has no emitter. The client retains its inert route. The new replay covers the successful `00B3` return and forced `0081` during both return and quit requests, with a competing terminal reply queued after each winning packet. The deployment-disabled MinGW build and all three CTest checks passed. Commit subject `packet(PK10.03): verify disconnect ownership and inactive dungeon notice`. [Source and replay evidence](evidence/PK10.03-02d5-disconnect.md)
+
+## 2026-11-21 — PK10.04 map-to-login lifecycle
+
+Verified that an accepted return uses the cached character endpoint, sends `0065`, consumes the raw AID and character list, and opens the native character selection window in replay. Fixed the cached-endpoint path's overlapping copy. A map reconnect refusal opens sign-in with the server reason and clears the deferred status. The deployment-disabled MinGW build and all three CTest checks passed after isolating the Windows quit messages between replay runs. Live and rendered verification remain open. Commit subject `packet(PK10.04): verify map handoffs through login mode`. [Lifecycle evidence](evidence/PK10.04-login-mode-handoff.md)

@@ -409,9 +409,9 @@
       "commit_subject": "packet(PK10.03): verify disconnect ownership and inactive dungeon notice"
     },
     "PK10.04": {
-      "status": "NOT_STARTED",
-      "evidence": [],
-      "commit_subject": null
+      "status": "IN_PROGRESS",
+      "evidence": ["docs/packets/evidence/PK10.04-login-mode-handoff.md"],
+      "commit_subject": "packet(PK10.04): verify map handoffs through login mode"
     },
     "PK11.01": {
       "status": "COMPLETED",

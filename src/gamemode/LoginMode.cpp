@@ -1967,7 +1967,9 @@ void CLoginMode::OnChangeState(int newState) {
                    ? reinterpret_cast<const char*>(m_serverInfo[m_serverSelected].name)
                    : "return");
 
-        CopyCString(g_session.m_charServerAddr, sizeof(g_session.m_charServerAddr), charIp);
+        if (charIp != g_session.m_charServerAddr) {
+            CopyCString(g_session.m_charServerAddr, sizeof(g_session.m_charServerAddr), charIp);
+        }
         g_session.m_charServerPort = charPort;
 
         // Disconnect from account server before connecting to char server.

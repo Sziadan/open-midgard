@@ -1,16 +1,207 @@
+namespace {
+
+struct ReplayModeQuitQueue {
+#if RO_PLATFORM_WINDOWS
+    bool hadQuit = false;
+    int quitCode = 0;
+
+    ReplayModeQuitQueue()
+    {
+        MSG message{};
+        while (PeekMessageW(&message, nullptr, WM_QUIT, WM_QUIT, PM_REMOVE)) {
+            hadQuit = true;
+            quitCode = static_cast<int>(message.wParam);
+        }
+    }
+
+    ~ReplayModeQuitQueue()
+    {
+        MSG message{};
+        while (PeekMessageW(&message, nullptr, WM_QUIT, WM_QUIT, PM_REMOVE)) {}
+        if (hadQuit) {
+            PostQuitMessage(quitCode);
+        }
+    }
+#endif
+};
+
+void ConsumeReplayModeQuit()
+{
+#if RO_PLATFORM_WINDOWS
+    // Quit stops Run immediately and leaves its message in this test thread's queue.
+    MSG message{};
+    Require(PeekMessageW(&message, nullptr, WM_QUIT, WM_QUIT, PM_REMOVE) && message.message == WM_QUIT,
+        "mode replay did not post its expected quit message");
+#endif
+}
+
+} // namespace
+
+void MapToLoginModeHandoffReplay()
+{
+    SetCase("map_to_login_mode_handoff", "PK10.04", "PK10.04-return-and-reconnect-refusal",
+        "production map router -> CModeMgr::Run -> CLoginMode::OnInit -> login or character UI");
+    MapTransitionLifetimeSnapshot saved;
+    const CModeMgr manager = g_modeMgr;
+    [[maybe_unused]] ReplayModeQuitQueue quitQueue;
+    g_windowMgr.RemoveAllWindows();
+    SkillPacketReplayAccess::SetCurrent(nullptr);
+    const std::string charServerAddr = g_session.m_charServerAddr;
+    const int charServerPort = g_session.m_charServerPort;
+    const u32 userLevel = g_session.m_userLevel;
+    const auto petStatus = g_session.m_petStatus;
+    const auto digitClock = g_session.m_digitClock;
+    const std::string accountAddr = g_accountAddr;
+    const std::string accountPort = g_accountPort;
+    const bool multiLang = g_multiLang;
+    const std::string loginStatus = g_windowMgr.GetLoginStatus();
+    std::string pendingStatus;
+    AdoptPendingLoginStatus(pendingStatus);
+    CRagConnection& connection = *CRagConnection::instance();
+    connection.Disconnect();
+    ClearPendingDisconnectAction();
+    CGameModePacketRouter& router = GetProductionGameModePacketRouter();
+    router.Clear();
+    RegisterDefaultGameModePacketHandlers(router);
+
+    struct OutgoingMode final : CGameMode {
+        std::function<void(CGameMode&)> run;
+        bool& retired;
+        OutgoingMode(std::function<void(CGameMode&)> runFrame, bool& retiredFlag)
+            : run(std::move(runFrame)), retired(retiredFlag) {}
+        void OnInit(const char*) override {}
+        void OnExit() override { retired = true; }
+        int OnRun() override { run(*this); return 1; }
+    };
+    struct IncomingMode final : LoginModeReplayAccess {
+        std::function<void(LoginModeReplayAccess&)> verify;
+        explicit IncomingMode(std::function<void(LoginModeReplayAccess&)> verifyFrame)
+            : verify(std::move(verifyFrame)) {}
+        int OnRun() override
+        {
+            verify(*this);
+            g_modeMgr.Quit();
+            return 1;
+        }
+    };
+
+    SocketOwner listener(socket(AF_INET, SOCK_STREAM, IPPROTO_TCP));
+    Require(listener.value != INVALID_SOCKET, "character server listener creation failed");
+    sockaddr_in address{};
+    address.sin_family = AF_INET;
+    address.sin_addr.s_addr = htonl(INADDR_LOOPBACK);
+    Require(bind(listener.value, reinterpret_cast<sockaddr*>(&address), sizeof(address)) == 0
+        && listen(listener.value, 1) == 0, "character server listener setup failed");
+    socklen_t addressLength = sizeof(address);
+    Require(getsockname(listener.value, reinterpret_cast<sockaddr*>(&address), &addressLength) == 0,
+        "character server listener port query failed");
+
+    for (const bool returning : {true, false}) {
+        g_session.m_pendingReturnToCharSelect = 0;
+        g_session.m_aid = 0x11223344u;
+        g_session.m_authCode = 0x55667788u;
+        g_session.m_userLevel = 0x99aabbccu;
+        g_session.m_sex = 1;
+        std::snprintf(g_session.m_charServerAddr, sizeof(g_session.m_charServerAddr), "%s", "127.0.0.1");
+        g_session.m_charServerPort = ntohs(address.sin_port);
+        LoopbackPeer mapPeer(connection);
+        bool retired = false;
+        bool verified = false;
+        int outgoingFrames = 0;
+        const auto driveMap = [&](CGameMode& mode) {
+            Require(++outgoingFrames == 1, "the terminal game mode ran again before login");
+            if (returning) {
+                Require(mode.SendMsg(CGameMode::GameMsg_RequestReturnToCharSelect, 0, 0, 0) != 0
+                    && mapPeer.ReceiveExact(3) == std::vector<u8>{0xb2, 0x00, 0x01},
+                    "could not issue the production return-to-character request");
+            } else {
+                mode.m_mapLoadingStage = CGameMode::MapLoading_AwaitReconnect;
+                mode.m_mapLoadingStartTick = GetTickCount();
+            }
+            const std::vector<u8> reply = returning ? std::vector<u8>{0xb3, 0x00, 0x01}
+                : std::vector<u8>{0x81, 0x00, 0x08};
+            mapPeer.Send(reply);
+            WaitKernelPending(PacketStreamReplayAccess::Native(connection), static_cast<int>(reply.size()));
+            GameModePacketLoopResult result{};
+            Require(!mode.ProcessNetworkUpdate(connection, router, 8, GetTickCount(), &result)
+                && result.packetsDispatched == 1 && result.modeOperationRequested && !connection.IsOpen(),
+                "map reply failed to schedule the production login handoff");
+        };
+        const auto verifyLogin = [&](LoginModeReplayAccess& mode) {
+            Require(retired && g_session.m_pendingReturnToCharSelect == 0,
+                "login ran before game teardown or retained consumed return intent");
+            if (returning) {
+                Require(g_windowMgr.GetLoginStatus() == "Login: waiting for character list..."
+                    && mode.WaitingForCharacterList() && !g_windowMgr.m_loginWnd,
+                    "return acknowledgement opened sign-in instead of reconnecting to characters");
+                Require(SelectSocket(listener.value, true, false, std::chrono::milliseconds(2000)) > 0,
+                    "return path did not connect to the cached character endpoint");
+                SocketOwner charPeer(accept(listener.value, nullptr, nullptr));
+                Require(charPeer.value != INVALID_SOCKET, "could not accept the character reconnect");
+                const std::vector<u8> expected{0x65, 0x00, 0x44, 0x33, 0x22, 0x11, 0x88, 0x77, 0x66, 0x55,
+                    0xcc, 0xbb, 0xaa, 0x99, 0x00, 0x00, 0x01};
+                Require(ReceiveExactSocket(charPeer.value, expected.size()) == expected,
+                    "return path did not send the selected CA_ENTER credentials");
+                std::vector<u8> charReply{0x44, 0x33, 0x22, 0x11, 0x6b, 0x00, 0x18, 0x00};
+                charReply.resize(28);
+                Require(::send(charPeer.value, reinterpret_cast<const char*>(charReply.data()),
+                    static_cast<int>(charReply.size()), 0) == static_cast<int>(charReply.size()),
+                    "character server could not send the raw echo and selected empty list");
+                WaitKernelPending(PacketStreamReplayAccess::Native(connection), static_cast<int>(charReply.size()));
+                mode.CLoginMode::OnRun();
+                Require(!mode.WaitingForCharacterList() && mode.NextSubMode() == CLoginMode::LoginSubMode_CharSelect,
+                    "login did not consume the raw account echo and framed character list");
+                mode.CLoginMode::OnRun();
+                Require(g_windowMgr.m_selectCharWnd && g_windowMgr.m_selectCharWnd->m_show && !g_windowMgr.m_loginWnd,
+                    "character selection window did not open after the character reply");
+            } else {
+                Require(!connection.IsOpen() && g_windowMgr.m_loginWnd && g_windowMgr.m_loginWnd->m_show
+                    && !g_windowMgr.m_selectCharWnd
+                    && g_windowMgr.GetLoginStatus() == "Map server denied world authentication (code 8). Sign in again to retry."
+                    && LoginModeReplayAccess::DeferredStatus(mode).empty(),
+                    "sign-in window did not consume and display the map authentication failure");
+            }
+            verified = true;
+        };
+        ModeRunServices services;
+        services.presentLoading = [](const char*, float) {};
+        services.createMode = [&](int type) -> CMode* {
+            if (type == 1) {
+                return new OutgoingMode(driveMap, retired);
+            }
+            Require(type == 0 && retired && !verified, "unexpected mode constructed during login handoff");
+            return new IncomingMode(verifyLogin);
+        };
+        g_modeMgr.Run(1, "prontera.rsw", &services);
+        Require(verified && outgoingFrames == 1, "map to login handoff did not complete exactly once");
+        ConsumeReplayModeQuit();
+        connection.Disconnect();
+        g_windowMgr.RemoveAllWindows();
+    }
+
+    saved.Restore();
+    g_modeMgr = manager;
+    std::snprintf(g_session.m_charServerAddr, sizeof(g_session.m_charServerAddr), "%s", charServerAddr.c_str());
+    g_session.m_charServerPort = charServerPort;
+    g_session.m_userLevel = userLevel;
+    g_session.m_petStatus = petStatus;
+    g_session.m_digitClock = digitClock;
+    g_accountAddr = accountAddr;
+    g_accountPort = accountPort;
+    g_multiLang = multiLang;
+    g_windowMgr.SetLoginStatus(loginStatus);
+    SetPendingLoginStatus(pendingStatus.c_str());
+}
+
 void ModeLoopHandoffReplay()
 {
     SetCase("same_world_mode_handoff","PK05.05","deployed-world-entry-regression","actual0091 -> terminal receive guard -> real CModeMgr::Run -> replacement mode drains tail");
     MapTransitionLifetimeSnapshot session;
     const CModeMgr manager=g_modeMgr;
+    [[maybe_unused]] ReplayModeQuitQueue quitQueue;
     struct Restore {
         MapTransitionLifetimeSnapshot& session;const CModeMgr& manager;
-        bool hadQuit=false;int quitCode=0;
-        Restore(MapTransitionLifetimeSnapshot& s,const CModeMgr& m):session(s),manager(m){
-            MSG message{};while(PeekMessageW(&message,nullptr,WM_QUIT,WM_QUIT,PM_REMOVE)){hadQuit=true;quitCode=static_cast<int>(message.wParam);}
-        }
-        ~Restore(){g_windowMgr.RemoveAllWindows();session.Restore();g_modeMgr=manager;
-            MSG message{};while(PeekMessageW(&message,nullptr,WM_QUIT,WM_QUIT,PM_REMOVE)){}if(hadQuit)PostQuitMessage(quitCode); }
+        ~Restore(){g_windowMgr.RemoveAllWindows();session.Restore();g_modeMgr=manager;}
     } restore{session,manager};
     g_windowMgr.RemoveAllWindows();SkillPacketReplayAccess::SetCurrent(nullptr);
     ClearPendingDisconnectAction();g_session.m_pendingReturnToCharSelect=0;
