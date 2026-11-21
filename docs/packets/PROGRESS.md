@@ -4527,3 +4527,7 @@ Verified selected `006D` and `006E` locally. The server-confirmed character beco
 ## 2026-11-21 — PK44.04 immediate character deletion
 
 Verified selected `006F` and `0070` locally. Refusal shows its reason and preserves the attempted slot. Success focuses the empty slot and leaves other characters intact. Five focused tests passed, including both profile-specific deletion checks. Continue with scheduled deletion replies. [Deletion evidence](evidence/PK46.03-character-delete-selected-replay.md#pk4404-deletion-outcome-presentation)
+
+## 2026-11-21 — PK44.04 scheduled character deletion
+
+Verified selected `0828`, `082A` and `082C` locally. Reservations appear in the chooser, refusals show their reasons and preserve the pending reservation when applicable, and a successful cancellation removes the queued marker. Continue with `0081`. [Scheduled deletion evidence](evidence/PK46.03-scheduled-deletion-controls.md#pk4404-selected-reply-verification)

@@ -927,7 +927,13 @@ bool UISelectCharWnd::GetQtPageButtonBitmap(int index, const unsigned int** pixe
 
 int UISelectCharWnd::GetQtSelectedDetailFieldCount() const
 {
-    return 12;
+    return 13;
+}
+
+const char* UISelectCharWnd::GetScheduledDeletionText(u32 gid) const
+{
+    const auto* login = g_modeMgr.GetCurrentLoginMode();
+    return login && login->GetScheduledDeletions().count(gid) ? "Deletion queued" : "";
 }
 
 bool UISelectCharWnd::GetQtSelectedDetailFieldDisplayForQt(int index, QtDetailFieldDisplay* out) const
@@ -1017,6 +1023,17 @@ bool UISelectCharWnd::GetQtSelectedDetailFieldDisplayForQt(int index, QtDetailFi
         std::snprintf(value, sizeof(value), "%d", selected.luk);
         out->text = value;
         return true;
+    case 12: {
+        const int slotIndex = FindCharacterIndexForSlot(m_selectedSlot);
+        const auto* characters = GetCharacters();
+        if (slotIndex < 0 || !characters) return false;
+        const char* message = GetScheduledDeletionText(characters[slotIndex].GID);
+        if (!*message) return false;
+        out->x = m_x + 69;
+        out->y = m_y + 302;
+        out->text = message;
+        return true;
+    }
     default:
         return false;
     }
@@ -1875,6 +1892,9 @@ void UISelectCharWnd::OnDraw()
         std::snprintf(line, sizeof(line), "%d", info.Int); drawLabel(213, 254, line);
         std::snprintf(line, sizeof(line), "%d", info.Dex); drawLabel(213, 270, line);
         std::snprintf(line, sizeof(line), "%d", info.Luk); drawLabel(213, 286, line);
+        if (const char* message = GetScheduledDeletionText(info.GID); *message) {
+            drawLabel(69, 302, message);
+        }
     }
 
     DrawChildrenToHdc(hdc);

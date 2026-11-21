@@ -2877,6 +2877,31 @@ void LoginScheduledDeletionReplay()
         } while (Clock::now() < deadline);
         throw std::runtime_error("scheduled deletion reply did not apply its result");
     };
+    const auto refusal = [&](u8 opcode, u8 result, const char* expected) {
+        std::vector<u8> bytes{opcode, 8, 0x78, 0x56, 0x34, 0x12, result, 0, 0, 0};
+        if (opcode == 0x28) bytes.resize(14, 0);
+#if RO_PLATFORM_WINDOWS
+        RefusalDialogProbe dialog(expected);
+#endif
+        reply(bytes, expected);
+#if RO_PLATFORM_WINDOWS
+        Require(g_refusalDialogMatched, "scheduled deletion refusal did not appear in the native dialog");
+#endif
+        Require(mode.GetCharCount() == 1 && connection->IsOpen(),
+            "scheduled deletion denial changed the roster or closed the connection");
+    };
+    struct Failure { u8 result; const char* message; };
+    const Failure reservationFailures[] = {
+        {3, "Login: the character is unavailable or the server could not save the deletion reservation."},
+        {4, "Login: guild membership prevents scheduling deletion."},
+        {5, "Login: party membership prevents scheduling deletion."}
+    };
+    for (const auto& failure : reservationFailures) {
+        Require(request(Action::Reserve), "could not request scheduled deletion");
+        peer.ReceiveExact(6);
+        refusal(0x28, failure.result, failure.message);
+        Require(mode.GetScheduledDeletions().empty(), "denied reservation created a deletion deadline");
+    }
     Require(!request(Action::Close) && request(Action::Reserve) && !request(Action::Cancel),
         "closing the dialog sent a request or reservation did not own the request");
     Require(peer.ReceiveExact(6) == std::vector<u8>({0x27, 8, 0x78, 0x56, 0x34, 0x12}), "reservation request bytes differ");
@@ -2887,6 +2912,10 @@ void LoginScheduledDeletionReplay()
         && !mode.SendMsg(CLoginMode::LoginMsg_SelectCharacter, 0, 0, 0), "reservation lost CID, absolute deadline, or select gate");
     Require(request(Action::Cancel), "queued cancellation could not be sent");
     Require(peer.ReceiveExact(6) == std::vector<u8>({0x2b, 8, 0x78, 0x56, 0x34, 0x12}), "cancel request bytes differ");
+    refusal(0x2c, 2, "Login: the character is unavailable or the server could not cancel the deletion reservation.");
+    Require(mode.GetScheduledDeletions().at(gid) == 0xf1020304 && request(Action::Cancel),
+        "cancel refusal lost the known deadline or blocked retry");
+    peer.ReceiveExact(6);
     reply({0x2c, 8, 0x78, 0x56, 0x34, 0x12, 1, 0, 0, 0}, "Login: scheduled character deletion canceled.");
     Require(mode.GetScheduledDeletions().empty() && mode.GetCharCount() == 1, "cancel removed the character or retained its date");
     Require(request(Action::Reserve), "could not query existing reservation through reserve");
@@ -2899,10 +2928,18 @@ void LoginScheduledDeletionReplay()
     Require(!request(Action::Confirm, "99-01-02") && request(Action::Confirm, "990102"), "birth date validation differs");
     const std::vector<u8> confirmation{0x29, 8, 0x78, 0x56, 0x34, 0x12, '9', '9', '0', '1', '0', '2'};
     Require(peer.ReceiveExact(12) == confirmation, "confirmation did not use six raw birth date bytes");
-    reply({0x2a, 8, 0x78, 0x56, 0x34, 0x12, 4, 0, 0, 0},
-        "Login: character deletion is not queued or its delay has not elapsed.");
-    Require(mode.GetCharCount() == 1 && request(Action::Confirm, "990102"), "rejection removed character or prevented retry");
-    Require(peer.ReceiveExact(12) == confirmation, "confirmation retry changed bytes");
+    const Failure confirmationFailures[] = {
+        {2, "Login: character level, party or guild membership prevents deletion."},
+        {3, "Login: the character is unavailable or the server could not complete deletion."},
+        {4, "Login: character deletion is not queued or its delay has not elapsed."},
+        {5, "Login: the birth date did not match."}
+    };
+    for (const auto& failure : confirmationFailures) {
+        refusal(0x2a, failure.result, failure.message);
+        Require(mode.GetScheduledDeletions().count(gid) && request(Action::Confirm, "990102"),
+            "confirmation refusal removed the reservation or prevented retry");
+        Require(peer.ReceiveExact(12) == confirmation, "confirmation retry changed bytes");
+    }
     reply({0x2a, 8, 0x78, 0x56, 0x34, 0x12, 1, 0, 0, 0}, "Login: character deleted successfully.");
     Require(!mode.GetCharCount() && mode.GetScheduledDeletions().empty(), "scheduled success did not retire both character and deadline");
     mode.EnterPendingSubModeForReplay();

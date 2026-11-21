@@ -115,6 +115,7 @@ public:
     bool GetQtSelectedDetailFieldDisplayForQt(int index, QtDetailFieldDisplay* out) const;
 
 private:
+    const char* GetScheduledDeletionText(u32 gid) const;
     bool m_hasInitialSelection = false;
     int GetCharacterCount() const;
     CHARACTER_INFO* GetCharacters() const;

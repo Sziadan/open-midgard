@@ -3126,6 +3126,13 @@ void CLoginMode::HandleScheduledDeletionReply(u16 opcode, const std::vector<u8>&
     if (character == m_charInfo + m_numChar) return;
 
     const u32 result = readWord(6);
+    const auto refuse = [&](const std::string& message) {
+        SetLoginStatus(message.c_str());
+        ShowLoginErrorDialog(message.c_str());
+    };
+    const auto unexpected = [&] {
+        refuse("Login: scheduled deletion failed (code " + std::to_string(static_cast<s32>(result)) + ").");
+    };
     if (opcode == 0x0828) {
         if (result == 1) {
             m_scheduledDeletions[gid] = readWord(10);
@@ -3133,28 +3140,39 @@ void CLoginMode::HandleScheduledDeletionReply(u16 opcode, const std::vector<u8>&
         } else if (result == 0) {
             m_scheduledDeletions.try_emplace(gid, 0);
             SetLoginStatus("Login: character was already queued for deletion.");
-        } else if (result == 4 || result == 5) {
-            SetLoginStatus("Login: party or guild membership prevents scheduling deletion.");
+        } else if (result == 3) {
+            refuse("Login: the character is unavailable or the server could not save the deletion reservation.");
+        } else if (result == 4) {
+            refuse("Login: guild membership prevents scheduling deletion.");
+        } else if (result == 5) {
+            refuse("Login: party membership prevents scheduling deletion.");
         } else {
-            SetLoginStatus("Login: could not schedule character deletion.");
+            unexpected();
         }
     } else if (opcode == 0x082C) {
         if (result == 1) {
             m_scheduledDeletions.erase(gid);
             SetLoginStatus("Login: scheduled character deletion canceled.");
+        } else if (result == 2) {
+            refuse("Login: the character is unavailable or the server could not cancel the deletion reservation.");
         } else {
-            SetLoginStatus("Login: could not cancel scheduled character deletion.");
+            unexpected();
         }
     } else if (result == 1) {
         ApplyCharacterDeletion(gid, character->CharNum);
         m_nextSubMode = LoginSubMode_CharSelect;
+    } else if (result == 2) {
+        refuse("Login: character level, party or guild membership prevents deletion.");
+    } else if (result == 3) {
+        refuse("Login: the character is unavailable or the server could not complete deletion.");
     } else if (result == 4) {
-        SetLoginStatus("Login: character deletion is not queued or its delay has not elapsed.");
+        refuse("Login: character deletion is not queued or its delay has not elapsed.");
     } else if (result == 5) {
-        SetLoginStatus("Login: the birth date did not match.");
+        refuse("Login: the birth date did not match.");
     } else {
-        SetLoginStatus("Login: scheduled character deletion failed.");
+        unexpected();
     }
+    if (g_windowMgr.m_selectCharWnd) g_windowMgr.m_selectCharWnd->Invalidate();
 }
 
 // 0x006F HC_ACCEPT_DELETECHAR

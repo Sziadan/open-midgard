@@ -1,6 +1,6 @@
 # Packet continuation handoff
 
-PK44.04 verifies the selected immediate deletion replies locally. A refusal preserves the attempted slot and shows the reason. Success focuses the vacated slot. Continue with the scheduled deletion replies `0828`, `082A` and `082C` under their own contracts. [Immediate deletion](evidence/PK46.03-character-delete-selected-replay.md#pk4404-deletion-outcome-presentation) [Scheduled deletion](evidence/PK46.03-scheduled-deletion-wire.md)
+PK44.04 verifies immediate and scheduled deletion replies locally. Continue with `0081`, including result 2 from the character server's duplicate-session disconnect. Rename `028D–0290` still needs source-backed eligibility for the selected legacy character list, which omits that field. [Scheduled deletion](evidence/PK46.03-scheduled-deletion-controls.md#pk4404-selected-reply-verification) [Rename contract](contracts/PK44.CHAR-RENAME.md)
 
 PK43.04 verifies the selected `0803` result locally. Live acceptance and independent review remain open. [Booking evidence](evidence/PK43.04-booking-self-review.md#selected-registry-and-result-ownership)
 

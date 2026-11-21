@@ -68,6 +68,13 @@ struct LoginModeReplayAccess : CLoginMode {
         ShowCharacterSelection();
     }
 
+    void ApplyScheduledDeletionReply(u16 opcode, u32 gid, const std::vector<u8>& packet) {
+        m_characterRequest = CharacterRequest::ScheduledDelete;
+        m_pendingScheduledDeleteGid = gid;
+        m_pendingScheduledDeleteReply = opcode;
+        HandleScheduledDeletionReply(opcode, packet);
+    }
+
 private:
     void ShowCharacterSelection() {
         if (m_nextSubMode == LoginSubMode_CharSelect) {
@@ -538,6 +545,22 @@ int main(int argc, char** argv) {
         Require(visibleText(visibleText, view.rootObject(), QStringLiteral("AzureScout")),
             "actual character selector omitted the selected character name");
         SaveImage(characterImage, output + "/accepted-character-list.qt.png");
+        characterMode.ApplyScheduledDeletionReply(0x0828, 1,
+            {0x28, 8, 1, 0, 0, 0, 1, 0, 0, 0, 4, 3, 2, 0xf1});
+        Require(adapter.syncMenu(RenderBackendType::LegacyDirect3D7, RenderBackendType::LegacyDirect3D7),
+            "Qt scheduled deletion reservation did not sync");
+        const auto queuedCharacter = QtImage(app, view);
+        Require(visibleText(visibleText, view.rootObject(), QStringLiteral("Deletion queued")),
+            "Qt selector did not show the selected character's deletion reservation");
+        SaveImage(queuedCharacter, output + "/scheduled-deletion-queued.qt.png");
+        characterMode.ApplyScheduledDeletionReply(0x082c, 1, {0x2c, 8, 1, 0, 0, 0, 1, 0, 0, 0});
+        Require(adapter.syncMenu(RenderBackendType::LegacyDirect3D7, RenderBackendType::LegacyDirect3D7),
+            "Qt scheduled deletion cancellation did not sync");
+        QtImage(app, view);
+        Require(!visibleText(visibleText, view.rootObject(), QStringLiteral("Deletion queued"))
+            && visibleText(visibleText, view.rootObject(), QStringLiteral("AzureScout")),
+            "Qt selector retained the canceled reservation or lost the character");
+        cases.push_back(QJsonObject{{"case","scheduled deletion reservation and cancellation update Qt"},{"outcome","PASS"}});
 
         const auto populatedList = characterList;
         characterList.resize(listHeader);

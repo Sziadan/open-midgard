@@ -1,6 +1,6 @@
 # Packet implementation status
 
-**Character deletion**. PK44.04 verifies immediate deletion replies `006F` and `0070` locally. Success focuses the vacated slot, and refusal shows the mapped reason while preserving the character. Continue with scheduled deletion. [Deletion verification](evidence/PK46.03-character-delete-selected-replay.md#pk4404-deletion-outcome-presentation)
+**Character deletion**. PK44.04 verifies immediate deletion `006F` and `0070` and scheduled deletion `0828`, `082A` and `082C` locally. The chooser marks a queued character, and server refusals preserve the character and display their reasons. Live deletion remains open. [Immediate deletion](evidence/PK46.03-character-delete-selected-replay.md#pk4404-deletion-outcome-presentation) [Scheduled deletion](evidence/PK46.03-scheduled-deletion-controls.md#pk4404-selected-reply-verification)
 
 **Character creation**. PK44.04 verifies selected `006D` and `006E` locally. Creation success focuses the new character, and refusal keeps the attempted slot available for retry. Continue with the immediate deletion replies. [Creation success](evidence/PK44.04-character-record-conversion.md#character-creation-success) [Creation refusal](evidence/PK44.04-character-create-refusal.md#native-refusal-and-same-slot-retry)
 
