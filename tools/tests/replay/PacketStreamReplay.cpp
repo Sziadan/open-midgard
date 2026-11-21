@@ -10726,6 +10726,108 @@ void GlobalChatProductionSendReplay()
 #include "CartItemWireFieldsReplay.inc"
 #include "InventoryMapEntryReplay.inc"
 
+void SelectedLocalMovementReplay()
+{
+    SetCase("selected_local_movement", "PK45.03", "selected-0087-0088-01ff",
+        "CRagConnection -> movement acknowledgement and position correction handlers");
+    const u32 oldAid = g_session.m_aid;
+    const u32 oldGid = g_session.m_gid;
+    const auto oldTime = g_session.GetServerTime();
+    const int oldX = g_session.m_playerPosX;
+    const int oldY = g_session.m_playerPosY;
+    const int oldDir = g_session.m_playerDir;
+    auto* const oldAttr = g_world.m_attr;
+    auto* const oldPlayer = g_world.m_player;
+    CMode* const oldMode = SkillPacketReplayAccess::Current();
+    const int oldModeType = SkillPacketReplayAccess::CurrentType();
+
+    C3dAttr attr;
+    attr.m_width = 12;
+    attr.m_height = 12;
+    attr.m_zoom = 10;
+    attr.m_cells.resize(144);
+    CPlayer player;
+    player.m_gid = 0x100001u;
+    player.m_speed = 150;
+    player.m_isPc = 1;
+    CGameMode mode;
+    mode.m_world = &g_world;
+    g_world.m_attr = &attr;
+    g_world.m_player = nullptr;
+    SkillPacketReplayAccess::SetCurrent(&mode);
+    g_session.m_aid = player.m_gid;
+    g_session.m_gid = 0x700001u;
+    g_session.SetPlayerPosDir(2, 3, 3);
+    CGameModePacketRouter router;
+    RegisterDefaultGameModePacketHandlers(router);
+    TestConnection connection;
+    LoopbackPeer peer(connection);
+    const auto receive = [&](const std::vector<u8>& bytes) {
+        peer.Send(bytes);
+        WaitKernelPending(connection, static_cast<int>(bytes.size()));
+        Require(mode.ProcessNetworkUpdate(connection, router, 8, GetTickCount()),
+            "movement packet interrupted the map connection");
+    };
+
+    constexpr u32 walkTick = 0x76543210u;
+    const std::vector<u8> walk{0x87, 0, 0x10, 0x32, 0x54, 0x76, 0, 0x80, 0x30, 0x14, 3, 0x6c};
+    receive(walk);
+    Require(mode.m_runtimeActors.empty() && g_session.m_playerPosX == 2 && g_session.m_playerPosY == 3,
+        "self move acknowledgement before actor creation changed position or spawned a placeholder");
+    g_world.m_player = &player;
+    // The character record ID is separate from the world actor ID.
+    player.m_isWaitingMoveAck = 1;
+    receive({walk.begin(), walk.begin() + 8});
+    Require(player.m_isWaitingMoveAck && !player.m_isMoving, "partial self move frame applied early");
+    receive({walk.begin() + 8, walk.end()});
+    Require(!player.m_isWaitingMoveAck && player.m_isMoving && player.m_moveStartTime == walkTick
+            && player.m_moveSrcX == 2 && player.m_moveSrcY == 3 && player.m_moveDestX == 5
+            && player.m_moveDestY == 3 && g_session.m_playerPosX == 5 && g_session.m_playerDir == 3
+            && mode.m_aidList.count(player.m_gid) && !mode.m_aidList.count(g_session.m_gid),
+        "self move did not start the path on the canonical player actor");
+
+    player.m_isWaitingMoveAck = 1;
+    player.m_isSitting = 1;
+    mode.m_lastMoveRequestCellX = 5;
+    mode.m_lastMoveRequestCellY = 3;
+    mode.m_lastMoveRequestTick = GetTickCount();
+    const std::vector<u8> stop{0x88, 0, 1, 0, 0x10, 0, 2, 0, 3, 0};
+    auto invalidStop = stop;
+    invalidStop[6] = invalidStop[7] = 0xff;
+    receive(invalidStop);
+    Require(player.m_isWaitingMoveAck && player.m_isMoving,
+        "out-of-map correction changed the pending move");
+    auto unknownStop = stop;
+    unknownStop[2] = 2;
+    receive(unknownStop);
+    Require(mode.m_runtimeActors.empty() && player.m_isMoving,
+        "correction for an absent actor created a placeholder or stopped the player");
+    receive(stop);
+    Require(!player.m_isWaitingMoveAck && !player.m_isMoving && !player.m_isSitting
+            && player.m_path.m_cells.empty() && player.m_moveDestX == 2 && player.m_moveDestY == 3
+            && g_session.m_playerPosX == 2 && mode.m_lastMoveRequestCellX == -1
+            && mode.m_lastMoveRequestCellY == -1 && !mode.m_lastMoveRequestTick,
+        "same-cell stop retained movement, sitting, or stale request state");
+
+    receive({0xff, 1, 1, 0, 0x10, 0, 7, 0, 4, 0,
+        0x88, 0, 1, 0, 0x10, 0, 8, 0, 4, 0});
+    Require(g_session.m_playerPosX == 8 && g_session.m_playerPosY == 4
+            && player.m_moveDestX == 8 && player.m_moveDestY == 4 && player.m_path.m_cells.empty(),
+        "slide followed by position correction did not end at the authoritative cell");
+
+    connection.Disconnect();
+    g_pathFinder.SetMap(nullptr);
+    g_world.UnregisterActor(&player);
+    g_world.m_attr = oldAttr;
+    g_world.m_player = oldPlayer;
+    SkillPacketReplayAccess::Restore(oldMode, oldModeType);
+    g_session.m_aid = oldAid;
+    g_session.m_gid = oldGid;
+    g_session.SetServerTime(oldTime + 72);
+    g_session.SetPlayerPosDir(oldX, oldY, oldDir);
+    std::cout << "{\"case_id\":\"selected_local_movement\",\"outcome\":\"PASS\"}\n";
+}
+
 void ServerTimeNotificationReplay()
 {
     SetCase("server_time_notification", "PK45.03", "selected-0089-007f",
@@ -11294,6 +11396,7 @@ int main(int argc,char** argv){try{
     ChatSubmissionReplay();
     MapCellLoadLifecycleReplay();
     SkillUpgradeProductionSendReplay();
+    SelectedLocalMovementReplay();
     ServerTimeNotificationReplay();
     CConnection::Cleanup();std::cout<<"PASS packet stream replay: framing, production router/update loop, disconnect acknowledgement, request bytes, timeout boundaries, EOF drain and reconnect\n";return 0;
 }catch(const std::exception& e){CConnection::Cleanup();std::cerr<<"{\"case_id\":\""<<JsonEscape(g_currentCase)<<"\",\"stage\":\""<<JsonEscape(g_currentStage)<<"\",\"fixture_id\":\""<<JsonEscape(g_currentFixture)<<"\",\"production_entry\":\""<<JsonEscape(g_currentProductionEntry)<<"\","<<ConfiguredSourceProvenanceJson()<<",\"invocation_count\":"<<g_recvInvocations<<",\"expected_packet_hex\":null,\"actual_packet_hex\":null,\"expected_queue_remainder\":null,\"actual_queue_remainder\":null,\"outcome\":\"FAIL\",\"error\":\""<<JsonEscape(e.what())<<"\"}\n";return 1;}}

@@ -1,6 +1,6 @@
 # Packet continuation handoff
 
-PK45.03 verifies selected `01D7` weapon and shield updates and shoe state. The selected ongoing nearby movement sender uses `02EC`, and `0086` is inactive for the selected profile. Continue with `0087` self movement and `0088` position correction, including pending move acknowledgement, tick rollover, and slide followed by correction. `01D7` shoe rendering and scripted reset, and `02EB` and `02EF` font styling, still need reference evidence. PK44's paged list and rename paths still need profile-specific client evidence. [Look update](evidence/PK45.03-actor-appearance-font.md#selected-01d7-look-update) [Movement update audit](evidence/PK45.03-actor-move-update.md#selected-source-disposition)
+PK45.03 verifies selected `0087` acknowledgement ownership and `0088` correction, including the ordered `01FF` slide and stop. Continue with paths that cross a 32-bit tick rollover and standalone `01FF` presentation. `01D7` shoe rendering and scripted reset, and `02EB` and `02EF` font styling, still need reference evidence. PK44's paged list and rename paths still need profile-specific client evidence. [Movement replay](evidence/PK45.03-actor-position-correction.md#production-movement-replay) [Look update](evidence/PK45.03-actor-appearance-font.md#selected-01d7-look-update)
 
 For actor visibility, start from the retained PK45 source evidence and compare the current external checkout. `src/map/clif.cpp` and `src/map/packets_struct.hpp` currently differ from the PK01.02 hashes. [Pinned source](evidence/PK01.02.md)
 

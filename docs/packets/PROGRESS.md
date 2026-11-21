@@ -4575,3 +4575,7 @@ Replay verifies the separate `01D7` weapon and shield words across actor update 
 ## 2026-11-22 — PK45.03 selected ongoing movement source
 
 Confirmed selected nearby movement uses `02EC` and classified historical `0086` as inactive for `20080910`. Continue with the selected `0087` local movement and `0088` correction routes. [Movement source evidence](evidence/PK45.03-actor-move-update.md#selected-source-disposition)
+
+## 2026-11-22 — PK45.03 movement acknowledgement and correction
+
+Verified `0087` actor ownership and `0088` stop behavior on production loopback. Corrections clear pending local movement and use the established actor. The slide and correction sequence ends at the authoritative cell. Continue with path rollover and standalone slide presentation. [Movement replay](evidence/PK45.03-actor-position-correction.md#production-movement-replay)

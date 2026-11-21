@@ -10452,9 +10452,11 @@ void HandleActorMoveUpdate(CGameMode& mode, const PacketView& packet)
 void HandleSelfMoveAck(CGameMode& mode, const PacketView& packet)
 {
     // Classic eAthena self walk acknowledgment (0x0087): start tick + packed src/dst.
-    if (!packet.data || packet.packetLength < 12 || g_session.m_gid == 0) {
+    CPlayer* const player = mode.m_world ? mode.m_world->m_player : nullptr;
+    if (!packet.data || packet.packetLength < 12 || !player || player->m_gid == 0) {
         return;
     }
+    const u32 gid = player->m_gid;
 
     const u32 moveStartTime = ReadLE32(packet.data + 2);
     g_session.SetServerTime(moveStartTime);
@@ -10462,16 +10464,14 @@ void HandleSelfMoveAck(CGameMode& mode, const PacketView& packet)
     int sx = 0, sy = 0, dx = 0, dy = 0, cellX = 0, cellY = 0;
     DecodePos2MoveData(packet.data + 6, sx, sy, dx, dy, cellX, cellY);
 
-    mode.m_lastPcGid = g_session.m_gid;
-    mode.m_aidList[g_session.m_gid] = GetTickCount();
-    mode.m_actorPosList[g_session.m_gid] = CellPos{dx, dy};
+    mode.m_lastPcGid = gid;
+    mode.m_aidList[gid] = GetTickCount();
+    mode.m_actorPosList[gid] = CellPos{dx, dy};
     g_session.SetPlayerPosDir(dx, dy, g_session.m_playerDir);
     mode.m_attackChaseSourceCellX = dx;
     mode.m_attackChaseSourceCellY = dy;
-    if (mode.m_world && mode.m_world->m_player) {
-        mode.m_world->m_player->m_isWaitingMoveAck = 0;
-    }
-    UpdateRuntimeActorPosition(mode, g_session.m_gid, dx, dy, sx, sy, moveStartTime, cellX, cellY);
+    player->m_isWaitingMoveAck = 0;
+    UpdateRuntimeActorPosition(mode, gid, dx, dy, sx, sy, moveStartTime, cellX, cellY);
 }
 
 void HandleActorSetPosition(CGameMode& mode, const PacketView& packet)
@@ -10491,28 +10491,39 @@ void HandleActorSetPosition(CGameMode& mode, const PacketView& packet)
     }
 
     const u32 gid = ReadLE32(packet.data + 2);
-    const int x = static_cast<s16>(ReadLE16(packet.data + 6));
-    const int y = static_cast<s16>(ReadLE16(packet.data + 8));
+    const int x = ReadLE16(packet.data + 6);
+    const int y = ReadLE16(packet.data + 8);
+    const C3dAttr* attr = mode.m_world ? mode.m_world->m_attr : nullptr;
+    if (gid == 0 || (attr && (x >= attr->m_width || y >= attr->m_height))) {
+        return;
+    }
 
-    CGameActor* actor = EnsureRuntimeActor(mode, gid);
+    CGameActor* actor = FindRuntimeActorForVanish(mode, gid);
     if (!actor) {
         return;
     }
 
     // ZC_STOPMOVE is authoritative even on the current/previous path cell.
     // rAthena sends it before casting; dropping it leaves the old walk alive.
-    mode.m_lastPcGid = gid;
-    mode.m_aidList[gid] = GetTickCount();
-    mode.m_actorPosList[gid] = CellPos{x, y};
+    const u32 actorGid = actor->m_gid;
+    mode.m_lastPcGid = actorGid;
+    mode.m_aidList[actorGid] = GetTickCount();
+    mode.m_actorPosList[actorGid] = CellPos{x, y};
+    if (packet.packetId == ro::net::GetActiveMapReceiveProfile().actorSetPositionBasic) {
+        actor->m_isSitting = 0;
+    }
     if (IsLocalPlayerActor(mode, gid)) {
         g_session.SetPlayerPosDir(x, y, g_session.m_playerDir);
         mode.m_attackChaseSourceCellX = x;
         mode.m_attackChaseSourceCellY = y;
+        mode.m_lastMoveRequestCellX = -1;
+        mode.m_lastMoveRequestCellY = -1;
+        mode.m_lastMoveRequestTick = 0;
         if (mode.m_world && mode.m_world->m_player) {
             mode.m_world->m_player->m_isWaitingMoveAck = 0;
         }
     }
-    ApplyRuntimeActorFixPosition(mode, gid, x, y);
+    ApplyRuntimeActorFixPosition(mode, actorGid, x, y);
 }
 
 void HandleActorVanish(CGameMode& mode, const PacketView& packet)
