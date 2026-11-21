@@ -617,6 +617,10 @@ void AuctionSearchSnapshotReplay()
     dispatch(inventorySnapshot);
     Require(g_session.GetInventoryItemByIndex(42) && g_session.GetInventoryItemByIndex(42)->m_num == 1,
         "snapshot hid an item before registration settled");
+    dispatch({0xd0, 2, 4, 0});
+    Require(!g_session.GetInventoryItemByIndex(42) && !mode.m_auctionStaging.registrationSnapshotIncludesSlot,
+        "replacement inventory snapshot retained the old auction slot credit");
+    dispatch(inventorySnapshot);
     dispatch({0x50,2,5});
     Require(server.ReceiveExact(4) == std::vector<u8>{0x4b,2,1,0}
         && server.ReceiveExact(4) == std::vector<u8>{0x5c,2,0,0}

@@ -2640,6 +2640,10 @@ void ApplyInventoryList(CGameMode& mode, const PacketView& packet, bool equipmen
     }
 
     const bool replacedWornEquipment = g_session.ReplaceInventoryCategory(equipment, std::move(items));
+    if (staged.registrationSnapshotIncludesSlot) {
+        const auto* item = g_session.GetInventoryItemByIndex(staged.stagedIndex);
+        staged.registrationSnapshotIncludesSlot = item && item->GetItemId() == staged.stagedItemId;
+    }
     if (eggIndex) g_session.m_petStatus.eggIndex = eggIndex;
     if (equipment || replacedWornEquipment) {
         g_session.RebuildPlayerEquipmentAppearanceFromInventory();
