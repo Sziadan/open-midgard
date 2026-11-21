@@ -7583,6 +7583,19 @@ bool DecodeActorWalkingPacket(const PacketView& packet, RuntimeActorState& outSt
     return true;
 }
 
+CGameActor* FindActorByServerId(CGameMode& mode, u32 gid)
+{
+    if (gid == 0) {
+        return nullptr;
+    }
+    CPlayer* const player = mode.m_world ? mode.m_world->m_player : nullptr;
+    // The selected server uses the negated account ID in disguise self copies.
+    if (player && g_session.m_aid != 0 && gid == (u32{0} - g_session.m_aid)) {
+        return player;
+    }
+    return FindRuntimeActorForVanish(mode, gid);
+}
+
 void HandleActorDirection(CGameMode& mode, const PacketView& packet)
 {
     if (!packet.data || packet.packetLength < 9) {
@@ -7593,12 +7606,11 @@ void HandleActorDirection(CGameMode& mode, const PacketView& packet)
     const u16 headDir = ReadLE16(packet.data + 6);
     const u8 dir = packet.data[8] & 7;
 
-    mode.m_aidList[gid] = GetTickCount();
-
-    CGameActor* actor = EnsureRuntimeActor(mode, gid);
+    CGameActor* actor = FindActorByServerId(mode, gid);
     if (!actor) {
         return;
     }
+    mode.m_aidList[actor->m_gid] = GetTickCount();
 
     actor->m_roty = PacketDirToRotationDegrees(dir);
     if (actor->m_isSitting != 0) {
@@ -7619,7 +7631,7 @@ void HandleActorDirection(CGameMode& mode, const PacketView& packet)
         pc->InvalidateBillboard();
     }
 
-    if (IsLocalPlayerActor(mode, gid)) {
+    if (mode.m_world && actor == mode.m_world->m_player) {
         g_session.SetPlayerPosDir(g_session.m_playerPosX, g_session.m_playerPosY, dir);
     }
 }
@@ -10500,9 +10512,7 @@ void HandleActorSetPosition(CGameMode& mode, const PacketView& packet)
     }
 
     CPlayer* const player = mode.m_world ? mode.m_world->m_player : nullptr;
-    // The server sends a second copy with the negated account ID to a disguised player.
-    const bool disguisedSelf = player && g_session.m_aid != 0 && gid == (u32{0} - g_session.m_aid);
-    CGameActor* actor = disguisedSelf ? player : FindRuntimeActorForVanish(mode, gid);
+    CGameActor* actor = FindActorByServerId(mode, gid);
     if (!actor) {
         return;
     }
@@ -10528,16 +10538,14 @@ void HandleActorSetPosition(CGameMode& mode, const PacketView& packet)
     mode.m_aidList[actorGid] = GetTickCount();
     mode.m_actorPosList[actorGid] = CellPos{x, y};
     actor->m_isSitting = 0;
-    if (disguisedSelf || IsLocalPlayerActor(mode, gid)) {
+    if (actor == player) {
         g_session.SetPlayerPosDir(x, y, g_session.m_playerDir);
         mode.m_attackChaseSourceCellX = x;
         mode.m_attackChaseSourceCellY = y;
         mode.m_lastMoveRequestCellX = -1;
         mode.m_lastMoveRequestCellY = -1;
         mode.m_lastMoveRequestTick = 0;
-        if (player) {
-            player->m_isWaitingMoveAck = 0;
-        }
+        player->m_isWaitingMoveAck = 0;
     }
     ApplyRuntimeActorFixPosition(mode, actorGid, x, y);
 }

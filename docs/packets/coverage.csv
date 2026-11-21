@@ -54,7 +54,7 @@ AUDIT-0x0098,0x0098,map,S2C,PK16,PK01;PK02;PK47;PK48;PK45,Provisional source-sym
 AUDIT-0x0099,0x0099,map,C2S,PK23,PK01;PK02;PK47;PK48;PK46,Selected GM broadcast request captured with original scope and text framing,C2S_ONLY,PK46.02-GM-BROADCAST
 AUDIT-0x009A,0x009A,map,S2C,PK23,PK01;PK02;PK47;PK48;PK45,Provisional source-symbol family routing; manually confirm canonical identity,UNREVIEWED,
 AUDIT-0x009B,0x009B,map,C2S,PK47,PK01;PK02;PK48;PK46,PacketVer22 padded zone entry captured from login with selected acceptance and GameMode handoff,C2S_ONLY,PK46.02-map-zone-entry-request
-AUDIT-0x009C,0x009C,map,S2C,PK45,PK01;PK02;PK47;PK48,PK45.03-actor-direction traces fixed 9-byte S2C GID/head/body fields and pinned 20080910 emitter; replay remains open,UNREVIEWED,
+AUDIT-0x009C,0x009C,map,S2C,PK45,PK01;PK02;PK47;PK48,Selected standing seated and disguised local direction routes verified in PK45.03-actor-direction.md.,APPLICABLE_AND_FULLY_IMPLEMENTED_VERIFIED,PK45.03-ACTOR-DIRECTION
 AUDIT-0x009D,0x009D,map,S2C,PK38,PK01;PK02;PK47;PK48;PK45,Selected settled floor entry materializes the world item with its distinct field order,APPLICABLE_AND_FULLY_IMPLEMENTED_VERIFIED,PK38.04-ITEM-ACTION-VERIFICATION
 AUDIT-0x009E,0x009E,map,S2C,PK38,PK01;PK02;PK47;PK48;PK45,Selected floor drop updates the world item and starts the drop animation,APPLICABLE_AND_FULLY_IMPLEMENTED_VERIFIED,PK38.04-ITEM-ACTION-VERIFICATION
 AUDIT-0x009F,0x009F,map,C2S,PK38,PK01;PK02;PK47;PK48;PK46,PacketVer22 item-use frame and reply lifecycle captured,C2S_ONLY,PK46.02-ITEM-ACTION-REQUESTS;PK38.01-ITEM-ACTION-INVENTORY

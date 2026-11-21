@@ -10843,6 +10843,11 @@ void SelectedLocalMovementReplay()
         return std::vector<u8>{0xff, 1, static_cast<u8>(gid), static_cast<u8>(gid >> 8),
             static_cast<u8>(gid >> 16), static_cast<u8>(gid >> 24), 7, 0, 4, 0};
     };
+    const auto direction = [](u32 gid, u16 head, u8 body) {
+        return std::vector<u8>{0x9c, 0, static_cast<u8>(gid), static_cast<u8>(gid >> 8),
+            static_cast<u8>(gid >> 16), static_cast<u8>(gid >> 24), static_cast<u8>(head),
+            static_cast<u8>(head >> 8), body};
+    };
     receive(walk);
     player.m_isWaitingMoveAck = 1;
     const auto walkCells = player.m_path.m_cells.size();
@@ -10860,6 +10865,7 @@ void SelectedLocalMovementReplay()
 
     CPc nearby;
     nearby.m_gid = 0x100010u;
+    nearby.m_isPc = 1;
     nearby.m_isSitting = 1;
     nearby.m_baseAction = 16;
     mode.m_runtimeActors.emplace(nearby.m_gid, &nearby);
@@ -10870,6 +10876,20 @@ void SelectedLocalMovementReplay()
         "standalone remote slide did not preserve the sitting pose or affected the player");
     receive(slide(0x100020u));
     Require(mode.m_runtimeActors.size() == 1, "slide for a missing actor created a placeholder");
+    receive(direction(nearby.m_gid, 2, 6));
+    Require(nearby.m_roty == 450.0f && nearby.m_headDir == 2 && nearby.m_isSitting
+            && nearby.m_baseAction == 16 && nearby.m_curAction == 18 && nearby.m_curMotion == 2
+            && g_session.m_playerDir == 3 && nearby.m_pos.x == 15.0f,
+        "remote direction did not update seated facing and head motion independently of position and the player");
+    nearby.m_isSitting = 0;
+    nearby.m_baseAction = 0;
+    receive(direction(nearby.m_gid, 1, 2));
+    Require(nearby.m_roty == 270.0f && nearby.m_headDir == 1 && nearby.m_curMotion == 1,
+        "remote standing direction did not update its head and body");
+    receive(direction(0, 0, 0));
+    receive(direction(0x100020u, 1, 7));
+    Require(mode.m_runtimeActors.size() == 1 && !mode.m_aidList.count(0) && !mode.m_aidList.count(0x100020u),
+        "direction update created presence or actor state for an absent actor ID");
     g_world.UnregisterActor(&nearby);
     mode.m_runtimeActors.erase(nearby.m_gid);
 
@@ -10887,6 +10907,18 @@ void SelectedLocalMovementReplay()
     receive(disguisedStop);
     Require(g_session.m_playerPosX == 3 && player.m_moveDestX == 3 && !player.m_isWaitingMoveAck
             && mode.m_runtimeActors.empty(), "disguised stop did not reconcile the local actor");
+
+    receive(direction(player.m_gid, 2, 7));
+    Require(player.m_roty == 495.0f && player.m_headDir == 2 && g_session.m_playerDir == 7
+            && g_session.m_playerPosX == 3 && g_session.m_playerPosY == 4,
+        "normal self direction lost body or head values or changed the local cell");
+    receive(direction(u32{0} - player.m_gid, 0, 4));
+    Require(player.m_roty == 360.0f && player.m_headDir == 0 && g_session.m_playerDir == 4
+            && !mode.m_aidList.count(u32{0} - player.m_gid) && mode.m_runtimeActors.empty(),
+        "disguised self direction did not update the canonical player actor");
+    receive(direction(player.m_gid, 0x1234, 0xff));
+    Require(player.m_headDir == 2 && g_session.m_playerDir == 7,
+        "out-of-domain direction did not stay within the defensive head and body ranges");
 
     connection.Disconnect();
     g_pathFinder.SetMap(nullptr);

@@ -4587,3 +4587,7 @@ Packet paths retain tick zero and use modular ordering for cell arrival, catch-u
 ## 2026-11-22 — PK45.03 standalone slide
 
 `01FF` now relocates a displayed actor while preserving the current pose, path, and acknowledgement. Replay checks normal and disguised self, remote actors, a blocked tile, and the distinct `0088` correction. Continue with `009C` actor direction. [Slide verification](evidence/PK45.03-actor-position-correction.md#standalone-slide-verification)
+
+## 2026-11-22 — PK45.03 actor direction
+
+Verified `009C` head and body facing for normal and disguised self and standing and seated remote actors. Unknown IDs no longer create an actor. Continue with action notification variants. [Direction verification](evidence/PK45.03-actor-direction.md#production-direction-verification)
