@@ -1,5 +1,7 @@
 # Packet continuation handoff
 
+PK33.01 records the selected rental and equipment lifecycle contract. Continue PK33.02 by verifying the existing rental counters, expiry removal and owner-bound display, then implement bind-on-equip and damage presentation in PK33.03. The selected current break path uses authoritative equip and snapshot updates. [Item lifecycle contract](evidence/PK33.01-item-lifecycle-contract.md)
+
 PK32.05 verifies the complete selected legacy mail inventory through production replay, rendered inbox input and local composer input. Live character-service delivery and independent review remain open. Continue with PK33.01 packet contracts for rental, binding and damaged equipment. [Aggregate mail verification](evidence/PK32.05-mail-verification.md)
 
 PK31.04 records the selected room packet review and verifies fragmented and coalesced room traffic, room lifecycle and rendered room controls. Live join, speech and leave remain open under PK47, with independent review under PK48. [Room verification](evidence/PK31.04-room-verification.md)

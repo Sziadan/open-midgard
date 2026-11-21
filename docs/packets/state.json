@@ -1232,9 +1232,9 @@
       "commit_subject": "packet(PK32.05): verify selected legacy mail end to end"
     },
     "PK33.01": {
-      "status": "NOT_STARTED",
-      "evidence": [],
-      "commit_subject": null
+      "status": "COMPLETED",
+      "evidence": ["docs/packets/evidence/PK33.01-item-lifecycle-contract.md", "docs/packets/contracts/PK33.RENTAL-EXPIRY.md"],
+      "commit_subject": "packet(PK33.01): trace the selected equipment lifecycle contract"
     },
     "PK33.02": {
       "status": "NOT_STARTED",

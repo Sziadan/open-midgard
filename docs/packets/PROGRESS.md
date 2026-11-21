@@ -4327,3 +4327,7 @@ A pending removal allows reading a different message. Replayed equal-opcode resp
 ## 2026-11-21 — PK32.05 selected legacy mail aggregate verification
 
 Verified the eight selected outbound requests and nine inbound routes through existing implementation checkpoints and fresh packet and UI checks. All 12 focused checks and the local Windows/Vulkan composer check passed with deployment disabled. Live character-service delivery and independent review remain open. Commit subject `packet(PK32.05): verify selected legacy mail end to end`.
+
+## 2026-11-21 — PK33.01 selected equipment lifecycle scope
+
+Recorded the rental counter, expiry, bind-on-equip and damaged equipment contracts. The selected server's damage notice emitter has no call in the current source tree. The authoritative break path updates equipment through existing state packets. Continue PK33.02 rental verification and PK33.03 notice implementation. Commit subject `packet(PK33.01): trace the selected equipment lifecycle contract`.
