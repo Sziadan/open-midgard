@@ -1237,9 +1237,9 @@
       "commit_subject": "packet(PK33.01): trace the selected equipment lifecycle contract"
     },
     "PK33.02": {
-      "status": "NOT_STARTED",
-      "evidence": [],
-      "commit_subject": null
+      "status": "COMPLETED",
+      "evidence": ["docs/packets/evidence/PK33.02-rental-verification.md", "docs/packets/evidence/PK33.05-rental-expiry.md"],
+      "commit_subject": "packet(PK33.02): verify selected rental notices and expiry"
     },
     "PK33.03": {
       "status": "NOT_STARTED",

@@ -1,5 +1,7 @@
 # Packet implementation status
 
+**Rental equipment**. PK33.02 verifies the selected countdown, expiry removal and owner-bound detail lifetime. PK33.03 continues with bind-on-equip and damage notices. [Rental evidence](evidence/PK33.02-rental-verification.md)
+
 **Legacy mail**. PK32.05 verifies the selected request and receipt inventory through packet replay, rendered inbox input and local application composer input. Live character-service delivery and independent review remain open. [Aggregate evidence](evidence/PK32.05-mail-verification.md)
 
 **Player chat rooms**. PK31.04 reviews the selected request and receipt layouts and verifies room entry, settings, member actions and window lifetime in production replay and rendered chat checks. Selected live-server acceptance and independent review remain open. [Evidence](evidence/PK31.04-room-verification.md)

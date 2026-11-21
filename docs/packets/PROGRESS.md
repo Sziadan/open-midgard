@@ -4331,3 +4331,7 @@ Verified the eight selected outbound requests and nine inbound routes through ex
 ## 2026-11-21 — PK33.01 selected equipment lifecycle scope
 
 Recorded the rental counter, expiry, bind-on-equip and damaged equipment contracts. The selected server's damage notice emitter has no call in the current source tree. The authoritative break path updates equipment through existing state packets. Continue PK33.02 rental verification and PK33.03 notice implementation. Commit subject `packet(PK33.01): trace the selected equipment lifecycle contract`.
+
+## 2026-11-21 — PK33.02 selected rental verification
+
+Rechecked the existing PK33.05 handlers against the selected source. The fresh production stream run verifies the rental counters and expiry removal, and the isolated rental detail rendering check passed in 7.10 seconds. Continue PK33.03 bind and damage notices. Commit subject `packet(PK33.02): verify selected rental notices and expiry`.

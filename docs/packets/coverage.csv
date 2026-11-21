@@ -552,8 +552,8 @@ AUDIT-0x0292,0x0292,map,C2S,PK47,PK01;PK02;PK48;PK46;PK19,Selected 20080910 two-
 AUDIT-0x0293,0x0293,map,S2C,PK47,PK01;PK02;PK48,Selected boss-map feed and reference chat routes replayed; native and Qt marker rendering checked; live verification pending,UNREVIEWED,PK47.04-BOSS-MAP-INFO
 AUDIT-0x0294,0x0294,map,S2C,PK47,PK01;PK02;PK48,Selected consume-only routing preserves the following packet; live verification remains open,UNREVIEWED,PK47.04-READ-BOOK
 AUDIT-0x0297,0x0297,map,S2C,PK45,PK01;PK02;PK47;PK48,PK45.03-commerce-cart-item-lists.md: variable-length client cart-list route and replacement behavior traced; selected 20080910 uses 0x02E9 normal and 0x02D2 equipment lists while 0x0297 is another profile branch. Server field schema and replay remain open.,UNREVIEWED,
-AUDIT-0x0298,0x0298,map,S2C,PK33,PK01;PK02;PK47;PK48,"Explicit finding, ignored-registration or family seed owner; source verification still required",UNREVIEWED,
-AUDIT-0x0299,0x0299,map,S2C,PK33,PK01;PK02;PK47;PK48,"Explicit finding, ignored-registration or family seed owner; source verification still required",UNREVIEWED,
+AUDIT-0x0298,0x0298,map,S2C,PK33,PK01;PK02;PK47;PK48,Selected countdown and last-minute notice pass production replay. Live verification remains open.,UNREVIEWED,PK33.RENTAL-EXPIRY
+AUDIT-0x0299,0x0299,map,S2C,PK33,PK01;PK02;PK47;PK48,Selected expiry and follow-up removal pass production replay and rendered detail lifetime checks. Live verification remains open.,UNREVIEWED,PK33.RENTAL-EXPIRY
 AUDIT-0x029B,0x029B,map,S2C,PK29,PK01;PK02;PK47;PK48,"Explicit finding, ignored-registration or family seed owner; source verification still required",UNREVIEWED,
 AUDIT-0x029C,0x029C,map,S2C,PK47,PK01;PK02;PK29;PK48,Historical mercenary property reply matches the 66-byte registration and has no selected sender,INACTIVE_FOR_SELECTED_SOURCE_CONFIG,PK47.04-LEGACY-MERCE-PROPERTY
 AUDIT-0x029D,0x029D,map,S2C,PK29,PK01;PK02;PK47;PK48;PK45,Provisional source-symbol family routing; manually confirm canonical identity,UNREVIEWED,
