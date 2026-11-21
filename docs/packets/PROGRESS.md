@@ -4295,3 +4295,7 @@ Bound member, role and status updates to confirmed room membership. The replay c
 ## 2026-11-21 — PK31.01 room packet contract
 
 Documented the selected `00D5`–`00E3` field layouts, server permissions and the separate area and current-room receipt routes. The room source matches the earlier provenance hash. Commit subject `packet(PK31.01): document the selected room packet contract`. [Room packet contract](evidence/PK31.01-room-contract.md)
+
+## 2026-11-21 — PK31.02 confirmed room join and refused retry
+
+Completed the room request and membership implementation checkpoint using the selected room contract and the earlier entry, settings and owner-action replays. A late refusal no longer adds a notice after a successful join. The focused suite passed 9/9 with deployment disabled. Continue PK31.03 for room bubbles, capacity and disconnect cleanup. Commit subject `packet(PK31.02): preserve confirmed room joins when retries fail`.

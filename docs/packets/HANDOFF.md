@@ -1,5 +1,7 @@
 # Packet continuation handoff
 
+PK31.02 preserves a confirmed room join when the server refuses a retry. Replay covers two requests followed by a join confirmation and a late refusal, plus the normal refusal notices while unjoined. Continue with PK31.03 room bubble click, removal, capacity and disconnect cleanup. Live join, speech and leave remain open. [Retry and refusal evidence](evidence/PK09.21-entry.md#refused-retry-after-successful-join)
+
 PK09.21 keeps room member and settings updates bound to confirmed membership. The first status after creation can supply the room ID. Replay covers stale updates after exit and verifies world speech stays in the main history. [Room update evidence](evidence/PK09.21-room.md#room-updates-and-membership-ownership)
 
 PK09.21 opens a confirmed chat room even if its owner actor or title is unavailable. Replay covers cached and missing listings, later metadata updates, and self-exit. Live join, room speech and leave remain open. [Room join evidence](evidence/PK09.21-room.md#join-confirmation-when-the-owner-is-unavailable)

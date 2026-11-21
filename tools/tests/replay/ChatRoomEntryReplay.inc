@@ -12,15 +12,18 @@ void ChatRoomEntryReplay()
         CWorld& world;CGameActor& owner;CGameMode& mode;
         SubChatWindowInfo geometry=g_windowMgr.m_chatRoomWindowInfo;
         CMode* current=SkillPacketReplayAccess::Current();int type=SkillPacketReplayAccess::CurrentType();
+        std::string playerName=g_session.GetPlayerName();
         int scale=GetConfiguredUiScalePercent(),width=g_renderer.m_width,height=g_renderer.m_height;
         float hpc=g_renderer.m_hpc,vpc=g_renderer.m_vpc,x=g_renderer.m_xoffset,y=g_renderer.m_yoffset;
         Restore(CWorld& w,CGameActor& a,CGameMode& m):world(w),owner(a),mode(m){}
         ~Restore(){g_windowMgr.RemoveAllWindows();world.UnregisterActor(&owner);mode.m_runtimeActors.clear();mode.m_world=nullptr;
             CRagConnection::instance()->Disconnect();SkillPacketReplayAccess::Restore(current,type);SetRuntimeUiScalePercent(scale);
             g_windowMgr.m_chatRoomWindowInfo=geometry;g_windowMgr.ClearChatEvents();
+            std::snprintf(g_session.m_playerName,sizeof(g_session.m_playerName),"%s",playerName.c_str());
             g_renderer.m_width=width;g_renderer.m_height=height;g_renderer.m_hpc=hpc;g_renderer.m_vpc=vpc;g_renderer.m_xoffset=x;g_renderer.m_yoffset=y;}
     } restore(world,owner,mode);
     SetRuntimeUiScalePercent(100);SkillPacketReplayAccess::SetCurrent(&mode);mode.m_world=&world;
+    std::snprintf(g_session.m_playerName,sizeof(g_session.m_playerName),"%s","Guest");
     owner.m_gid=0x12345678;owner.m_isVisible=1;owner.m_lastTlvertX=400;owner.m_lastTlvertY=300;
     world.RegisterActor(&owner);mode.m_runtimeActors[owner.m_gid]=&owner;
     auto& router=GetProductionGameModePacketRouter();router.Clear();RegisterDefaultGameModePacketHandlers(router);
@@ -68,10 +71,19 @@ void ChatRoomEntryReplay()
     for(int i=0;i<8;++i)privateJoin[6+i]=static_cast<u8>('1'+i);
     Require(!g_windowMgr.m_chatRoomPasswordWnd && !g_windowMgr.m_editWindow && peer.ReceiveExact(14)==privateJoin,
         "password Enter did not close on dispatch or preserve fixed8 bytes");
+    Require(mode.RequestEnterChatRoom(0xfedc1234, nullptr, mode.m_reqTickChatRoom + 1001)
+        && peer.ReceiveExact(14) == publicJoin, "pending private room join could not reach the retry boundary");
     g_windowMgr.m_captureWindow=title;g_windowMgr.m_lastHitWindow=title;
     dispatch(RoomEntryFrame(0xfedc1234,{{0,"Owner"},{1,"Guest"}}));
     Require(!owner.m_chatTitle && g_windowMgr.m_chatRoomWnd && !g_windowMgr.m_captureWindow && !g_windowMgr.m_lastHitWindow,
         "DB title-to-room lifetime retained a deleted actor title/capture");
+    auto* joined = g_windowMgr.m_chatRoomWnd;
+    const auto beforeLateRefusal = g_windowMgr.GetChatEvents().size();
+    auto* mainBeforeRefusal = g_windowMgr.m_chatWnd;
+    dispatch({0xda, 0, 0});
+    Require(g_windowMgr.m_chatRoomWnd == joined && !mode.m_isWaitingEnterRoom
+        && g_windowMgr.GetChatEvents().size() == beforeLateRefusal && g_windowMgr.m_chatWnd == mainBeforeRefusal,
+        "refused retry produced a join failure after the earlier request succeeded");
     Require(!mode.RequestEnterChatRoom(0xfedc1234,nullptr,5000),"active room allowed a second join");
     listing(0,"Pending other private join");title=owner.m_chatTitle;
     Require(title, "room listing did not create the private title while the active room was open");

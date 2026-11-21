@@ -1180,9 +1180,9 @@
       "commit_subject": "packet(PK31.01): document the selected room packet contract"
     },
     "PK31.02": {
-      "status": "NOT_STARTED",
-      "evidence": [],
-      "commit_subject": null
+      "status": "COMPLETED",
+      "evidence": ["docs/packets/evidence/PK31.01-room-contract.md", "docs/packets/evidence/PK09.21-room.md", "docs/packets/evidence/PK09.21-entry.md", "docs/packets/evidence/PK09.21-settings.md", "docs/packets/evidence/PK09.21-actions.md"],
+      "commit_subject": "packet(PK31.02): preserve confirmed room joins when retries fail"
     },
     "PK31.03": {
       "status": "NOT_STARTED",

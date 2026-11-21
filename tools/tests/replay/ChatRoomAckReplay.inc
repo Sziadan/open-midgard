@@ -65,15 +65,6 @@ void ChatRoomAckReplay()
         if(result!=255)Require(g_windowMgr.GetChatEvents().back().text=="ROOM LABEL "+std::to_string(result==1?65:66)
             && g_windowMgr.GetChatEvents().back().color==0xff0000,"D6 refusal selected wrong source label/color");
     }
-    const std::array<int,8> ids={67,7,68,-1,55,432,433,434};
-    for(int result=0;result<9;++result){
-        const u8 wire=result==8?255:static_cast<u8>(result);const int id=result==8?-1:ids[result];
-        const auto before=g_windowMgr.GetChatEvents().size();mode.m_isWaitingEnterRoom=1;main->SetState(0);
-        dispatch({0xda,0,wire});Require(!mode.m_isWaitingEnterRoom && g_windowMgr.m_chatRoomWnd==room,"DA changed active ownership or retained wait");
-        Require(g_windowMgr.GetChatEvents().size()==before+(id<0?0:1),"DA notice domain includes unsupported result");
-        if(id>=0)Require(main->GetExpansionState()==1 && g_windowMgr.GetChatEvents().back().text=="ROOM LABEL "+std::to_string(id)
-            && g_windowMgr.GetChatEvents().back().color==0xff0000,"DA label/color/explicit expansion differs");
-    }
     const std::string sourceJoin="(Alice"+std::string("\x29\xb4\xd4\xc0\xcc\x20\xc0\xd4\xc0\xe5\x20\xc7\xcf\xbf\xb4\xbd\xc0\xb4\xcf\xb4\xd9\x2e");
     room->Append(sourceJoin.c_str(),0);
     Require(!room->GetRows().empty() && room->GetRows().back().talker=="Alice",
@@ -115,6 +106,15 @@ void ChatRoomAckReplay()
         "legacy room dispatch clear/failure lifetime behavior changed");
     dispatch(RoomMemberChangeFrame(0xdd,0,"Creator",0));
     Require(!g_windowMgr.m_chatRoomWnd && mode.SendMsg(53,0,0,0)==0,"self exit or missing-owner leave guard failed");
+    const std::array<int,8> ids={67,7,68,-1,55,432,433,434};
+    for(int result=0;result<9;++result){
+        const u8 wire=result==8?255:static_cast<u8>(result);const int id=result==8?-1:ids[result];
+        const auto before=g_windowMgr.GetChatEvents().size();mode.m_isWaitingEnterRoom=1;main->SetState(0);
+        dispatch({0xda,0,wire});Require(!mode.m_isWaitingEnterRoom && !g_windowMgr.m_chatRoomWnd,"DA opened a room or retained wait");
+        Require(g_windowMgr.GetChatEvents().size()==before+(id<0?0:1),"DA notice domain includes unsupported result");
+        if(id>=0)Require(main->GetExpansionState()==1 && g_windowMgr.GetChatEvents().back().text=="ROOM LABEL "+std::to_string(id)
+            && g_windowMgr.GetChatEvents().back().color==0xff0000,"DA label/color/explicit expansion differs");
+    }
     LoopbackPeer worldPeer(*connection);
     const std::string worldText="world echo";
     Require(mode.SendMsg(CGameMode::GameMsg_SubmitChat,reinterpret_cast<msgparam_t>(worldText.c_str()),0,0)!=0,"world normal submit failed");

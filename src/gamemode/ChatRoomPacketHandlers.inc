@@ -131,7 +131,10 @@ void HandleRoomRole(CGameMode&,const PacketView& packet)
 }
 void HandleRoomEnterRefused(CGameMode& mode,const PacketView& packet)
 {
-    if(!packet.data || packet.packetLength!=3)return;mode.m_isWaitingEnterRoom=0;
+    if (!packet.data || packet.packetLength != 3) return;
+    mode.m_isWaitingEnterRoom = 0;
+    // A retry can be refused after the server has accepted an earlier request.
+    if (g_windowMgr.m_chatRoomWnd) return;
     switch(packet.data[2]){
     case 0:RoomMainNotice(67,"The room is full.",255);return;
     case 1:RoomMainNotice(7,"Incorrect password.",255);return;
