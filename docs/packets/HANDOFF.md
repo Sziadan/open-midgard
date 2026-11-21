@@ -1,6 +1,8 @@
 # Packet continuation handoff
 
-PK31.04 records the selected room packet review and verifies fragmented and coalesced room traffic, room lifecycle and rendered room controls. Live join, speech and leave remain open under PK47, with independent review under PK48. Continue the selected legacy mail contract in PK32.01. [Room verification](evidence/PK31.04-room-verification.md)
+PK32.01 records the selected legacy map mail contract and the inactive RODEX list. Continue PK32.02 by reviewing the existing inbox/read replay and rendered mailbox against `0260`, `0240`, `0242` and `024A`. Check unread refresh with ID zero and missing-message read refusal before closing any receipt row. [Scope and implementation boundaries](evidence/PK32.01-legacy-mail-scope.md)
+
+PK31.04 records the selected room packet review and verifies fragmented and coalesced room traffic, room lifecycle and rendered room controls. Live join, speech and leave remain open under PK47, with independent review under PK48. [Room verification](evidence/PK31.04-room-verification.md)
 
 PK09.21 keeps room member and settings updates bound to confirmed membership. The first status after creation can supply the room ID. Replay covers stale updates after exit and verifies world speech stays in the main history. [Room update evidence](evidence/PK09.21-room.md#room-updates-and-membership-ownership)
 

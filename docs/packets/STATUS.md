@@ -1,5 +1,7 @@
 # Packet implementation status
 
+**Legacy mail**. PK32.01 reconciles the selected request and receipt scope with the existing inbox and composer. PK32.02 continues with production verification of server-opened inbox, read details and unread refresh. [Scope](evidence/PK32.01-legacy-mail-scope.md)
+
 **Player chat rooms**. PK31.04 reviews the selected request and receipt layouts and verifies room entry, settings, member actions and window lifetime in production replay and rendered chat checks. Selected live-server acceptance and independent review remain open. [Evidence](evidence/PK31.04-room-verification.md)
 
 **Selected map request inventory**. PK46.02 classifies all 177 rows as 176 C2S requests and one inactive registration. The last requests traced were GM player kick and manner adjustment. Live outcomes, additional profiles, and PK46 self-review remain open. [Evidence](evidence/PK46.02-gm-player-context.md)

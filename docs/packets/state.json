@@ -1195,9 +1195,9 @@
       "commit_subject": "packet(PK31.04): verify the selected room lifecycle"
     },
     "PK32.01": {
-      "status": "NOT_STARTED",
-      "evidence": [],
-      "commit_subject": null
+      "status": "COMPLETED",
+      "evidence": ["docs/packets/evidence/PK32.01-legacy-mail-scope.md", "docs/packets/contracts/PK32.LEGACY-MAIL-STATE.md", "docs/packets/contracts/PK32.LEGACY-MAIL-fixtures.json"],
+      "commit_subject": "packet(PK32.01): reconcile the selected legacy mail contract"
     },
     "PK32.02": {
       "status": "IN_PROGRESS",

@@ -4307,3 +4307,7 @@ A withdrawal removes only the actor title for its room ID. Same-map warp and wor
 ## 2026-11-21 — PK31.04 selected room lifecycle verification
 
 Reviewed all selected room requests and receipts against the server. Added fragmented listing and coalesced join/arrival replay. The deployment-disabled client build, isolated room replay and 10 focused checks passed. Live room acceptance and independent review remain open. Commit subject `packet(PK31.04): verify the selected room lifecycle`.
+
+## 2026-11-21 — PK32.01 selected legacy mail contract
+
+Reconciled the old discovery scope with the current 20080910 registrations, the selected wire contract and existing mail work items. Confirmed legacy notification, staging, claims, mailbox reset and the later RODEX list gate. Continue PK32.02 inbox/read verification. Commit subject `packet(PK32.01): reconcile the selected legacy mail contract`.
