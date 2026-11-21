@@ -4571,3 +4571,7 @@ Verified the selected `0089` request and `007F` reply through production loopbac
 ## 2026-11-22 — PK45.03 selected actor look updates
 
 Replay verifies the separate `01D7` weapon and shield words across actor update and refresh. Shoe updates now reach local and remote actor state. Unsupported types leave actor presence unchanged. Continue with ongoing movement and position correction. [Look update evidence](evidence/PK45.03-actor-appearance-font.md#selected-01d7-look-update)
+
+## 2026-11-22 — PK45.03 selected ongoing movement source
+
+Confirmed selected nearby movement uses `02EC` and classified historical `0086` as inactive for `20080910`. Continue with the selected `0087` local movement and `0088` correction routes. [Movement source evidence](evidence/PK45.03-actor-move-update.md#selected-source-disposition)

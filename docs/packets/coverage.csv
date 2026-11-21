@@ -33,7 +33,7 @@ AUDIT-0x0082,0x0082,map,C2S,PK47,PK01;PK02;PK48,Historical quit request has no s
 AUDIT-0x0083,0x0083,map,S2C,PK47,PK01;PK02;PK48,Historical quit acceptance has no selected sender; selected reply uses 018B,INACTIVE_FOR_SELECTED_SOURCE_CONFIG,PK47.04-LEGACY-QUIT
 AUDIT-0x0084,0x0084,map,S2C,PK47,PK01;PK02;PK48,Historical quit refusal has no selected sender; selected reply uses 018B,INACTIVE_FOR_SELECTED_SOURCE_CONFIG,PK47.04-LEGACY-QUIT
 AUDIT-0x0085,0x0085,map,C2S,PK47,PK01;PK02;PK48;PK46,Selected eleven-byte direction frame captured with head and body direction at offsets 7 and 10,C2S_ONLY,PK46.02-map-change-direction
-AUDIT-0x0086,0x0086,map,S2C,PK45,PK01;PK02;PK47;PK48,PK45.03-actor-move-update traces 16-byte S2C client compatibility path; pinned 20080910 server emits 0x02EC instead; historical server mapping open,UNREVIEWED,
+AUDIT-0x0086,0x0086,map,S2C,PK45,PK01;PK02;PK47;PK48,Selected move emitter uses 02EC and the 0086 declaration is commented out in the pinned source as verified in PK45.03-actor-move-update.md.,INACTIVE_FOR_SELECTED_SOURCE_CONFIG,PK45.03-ACTOR-MOVE-UPDATE
 AUDIT-0x0087,0x0087,map,S2C,PK45,PK01;PK02;PK47;PK48,Pinned clif_walkok emits packed 12-byte 0x0087 to SELF; distinct from 0x02EC area movement; replay remains open,UNREVIEWED,
 AUDIT-0x0088,0x0088,map,S2C,PK45,PK01;PK02;PK47;PK48,PK45.03-actor-position-correction traces 10-byte S2C 0x0088 stop-move emitter and AREA route; paired 0x01FF/0x0088 sequence replay remains open,UNREVIEWED,
 AUDIT-0x0089,0x0089,map,C2S,PK47,PK01;PK02;PK48;PK46,Selected eight-byte time request and ordered reply continuation verified in card composition recovery replay,C2S_ONLY,PK46.02-map-time-sync-request
