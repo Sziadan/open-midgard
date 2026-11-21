@@ -2,10 +2,12 @@
 #include "network/GronPacket.h"
 
 #include <cstdint>
+#include <array>
 #include <fstream>
 #include <iomanip>
 #include <iostream>
 #include <list>
+#include <optional>
 #include <sstream>
 #include <stdexcept>
 #include <string>
@@ -54,6 +56,7 @@ public:
     CWorld* m_world = nullptr;
     std::list<u32> m_pickupReqItemNaidList;
     u32 m_lastPickupRequestTick = 0;
+    std::optional<std::array<int, 10>> m_expectedDisguiseActionCopy;
 };
 
 struct ReplaySession {

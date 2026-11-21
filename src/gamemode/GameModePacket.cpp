@@ -4363,6 +4363,7 @@ void PrepareSameMapWarpReuse(CGameMode& mode)
     mode.m_recallPartnerName.clear();
     mode.SendMsg(78, 0, 0, 0);
     g_session.m_petStatus.ResetMapState();
+    mode.m_expectedDisguiseActionCopy.reset();
     mode.ResetCompanionMapState();
     g_windowMgr.CloseCompanionWindows(true);
     g_windowMgr.CloseCompanionWindows(false);
@@ -4840,6 +4841,8 @@ void HandleActorActionNotify(CGameMode& mode, const PacketView& packet)
     if (packet.packetLength < minLength) {
         return;
     }
+    const auto expectedDisguiseCopy = mode.m_expectedDisguiseActionCopy;
+    mode.m_expectedDisguiseActionCopy.reset();
 
     const u32 srcGid = ReadLE32(packet.data + 2);
     u32 targetGid = ReadLE32(packet.data + 6);
@@ -4864,13 +4867,14 @@ void HandleActorActionNotify(CGameMode& mode, const PacketView& packet)
     if (attackedMT == 0 && !SessionIsAttack(action)) {
         attackedMT = 1440;
     }
-    if (action != 1 && mode.m_world->m_player && g_session.m_aid != 0
-        && targetGid == (u32{0} - g_session.m_aid)) {
+    CGameActor* const player = mode.m_world->m_player;
+    const u32 disguiseId = player && g_session.m_aid != 0 ? u32{0} - g_session.m_aid : 0;
+    if (action != 1 && disguiseId != 0 && targetGid == disguiseId) {
         // The target's SELF copy uses its disguise ID. Damage belongs to the player actor.
         targetGid = g_session.m_aid;
     }
 
-    int actionBlock[10] = {};
+    std::array<int, 10> actionBlock{};
     actionBlock[0] = damage;
     actionBlock[1] = leftDamage;
     actionBlock[2] = action;
@@ -4882,8 +4886,9 @@ void HandleActorActionNotify(CGameMode& mode, const PacketView& packet)
     actionBlock[8] = attackMT;
     actionBlock[9] = attackedMT;
 
-    CGameActor* actor = srcGid == g_session.m_aid
-        ? static_cast<CGameActor*>(mode.m_world->m_player)
+    const bool disguiseCopy = isNotifyAct2 && srcGid == disguiseId;
+    CGameActor* actor = srcGid == g_session.m_aid || disguiseCopy
+        ? player
         : FindActorByPacketGid(*mode.m_world, srcGid);
     if (action == 1) { // DMG_PICKUP_ITEM carries the floor object's GID.
         if (actor && actor == mode.m_world->m_player) {
@@ -4894,7 +4899,17 @@ void HandleActorActionNotify(CGameMode& mode, const PacketView& packet)
         return;
     }
     if (actor != nullptr) {
-        actor->SendMsg(actor, 11, reinterpret_cast<msgparam_t>(actionBlock), 0, 0);
+        if (disguiseCopy && expectedDisguiseCopy == actionBlock) {
+            return;
+        }
+        if (isNotifyAct2 && !disguiseCopy && actor == player) {
+            // The ordered SELF copy changes only the source ID and positive damage words.
+            auto expected = actionBlock;
+            if (expected[0] > 0) expected[0] = -1;
+            if (expected[1] > 0) expected[1] = -1;
+            mode.m_expectedDisguiseActionCopy = expected;
+        }
+        actor->SendMsg(actor, 11, reinterpret_cast<msgparam_t>(actionBlock.data()), 0, 0);
     }
 }
 

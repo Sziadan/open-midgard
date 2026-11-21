@@ -10842,6 +10842,33 @@ void SelectedActorActionReplay()
             && local.actions.back()[1] == -1 && local.actions.back()[5] == 0x8002,
         "legacy action lost the signed damage or unsigned count words");
 
+    const auto ordinary = action(local.m_gid, remote.m_gid, 0, 321, 44, 1);
+    const auto disguiseCopy = action(u32{0} - local.m_gid, remote.m_gid, 0, -1, -1, 1);
+    receive(disguiseCopy);
+    Require(local.actions.size() == 5 && local.actions.back()[0] == -1 && local.actions.back()[1] == -1,
+        "standalone disguised attacker notification lost the hidden damage words");
+    receive(disguiseCopy);
+    Require(local.actions.size() == 6, "a second standalone disguise notification was mistaken for a duplicate");
+    receive(ordinary);
+    receive(disguiseCopy);
+    Require(local.actions.size() == 7 && local.actions.back()[0] == 321 && local.actions.back()[1] == 44,
+        "the ordered area and SELF copies replayed one action twice");
+    auto anotherCopy = disguiseCopy;
+    put(anotherCopy, 10, 0xf1e2d3c5u, 4);
+    receive(ordinary);
+    receive(anotherCopy);
+    Require(local.actions.size() == 9 && local.actions.back()[0] == -1,
+        "a different action was suppressed as a disguise copy");
+
+    auto disguisedSit = action(u32{0} - local.m_gid, 0, 2, 0, 0, 0);
+    put(disguisedSit, 10, 0, 4);
+    auto ordinarySit = action(local.m_gid, 0, 2, 0, 0, 0);
+    put(ordinarySit, 10, 0, 4);
+    ordinarySit.insert(ordinarySit.end(), disguisedSit.begin(), disguisedSit.end());
+    receive(ordinarySit);
+    Require(local.actions.size() == 10 && local.actions.back()[2] == 2,
+        "coalesced disguised posture copies dispatched twice");
+
     connection.Disconnect();
     SkillPacketReplayAccess::Restore(oldMode, oldModeType);
     g_session.m_aid = oldAid;

@@ -21,9 +21,11 @@ cpp=build/"check.cpp"
 cpp.write_text(r'''
 #include "render3d/ScreenEffects.h"
 #include <algorithm>
+#include <array>
 #include <cassert>
 #include <cstdint>
 #include <iostream>
+#include <optional>
 #include <vector>
 using u32=uint32_t;using u16=uint16_t;using u8=uint8_t;
 struct ACTIVE_STATUS_ICON { int statusType=0; bool hasTimer=false; u32 expireServerTime=0; };
@@ -35,7 +37,12 @@ struct CSession {
     bool IsStatusIconActive(int) const;
 } g_session;
 '''+session+r'''
-struct CGameMode { void* m_world=reinterpret_cast<void*>(1); } mode;
+struct CGameActor;
+struct CWorld { CGameActor* m_player=nullptr; } world;
+struct CGameMode {
+    CWorld* m_world=&world;
+    std::optional<std::array<int, 10>> m_expectedDisguiseActionCopy;
+} mode;
 struct PacketView { const unsigned char* data; int packetLength; int packetId=0; };
 u32 ReadLE32(const unsigned char* p) {return u32(p[0])|u32(p[1])<<8|u32(p[2])<<16|u32(p[3])<<24;}
 unsigned ReadLE16(const unsigned char* p) {return p[0]|unsigned(p[1])<<8;}
@@ -72,6 +79,7 @@ int main() {
         const int value=wide?60042:fake;
         for (int offset : {22,24}) {
             std::fill(std::begin(hit),std::end(hit),0);
+            hit[2]=2;
             for (int byte=0;byte<(wide?4:2);++byte) hit[offset+byte]=(value>>(8*byte))&255;
             const int decoded=offset==22 ? DecodeNormalDamage(mode,{hit,33,wide?0x2e1:0x8a})
                 : DecodeSkillDamage(mode,{hit,33,wide?0x1de:0x114});

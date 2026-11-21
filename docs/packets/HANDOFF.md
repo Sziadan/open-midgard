@@ -1,6 +1,6 @@
 # Packet continuation handoff
 
-PK45.03 verifies the selected `02E1` hit fields and disguised target routing. Continue with disguised attacker SELF copies and remaining selected action outcomes. Establish whether the attacker already receives the ordinary area notification before routing a disguise copy, so the same damage is applied once. `01D7` shoe rendering and scripted reset, and `02EB` and `02EF` font styling, still need reference evidence. PK44's paged list and rename paths still need profile-specific client evidence. [Action notification verification](evidence/PK45.02-actor-action-notify.md#production-action-verification)
+PK45.03 verifies selected `02E1` hit fields and both disguised actor routes. Continue with the supported endure, critical, and lucky dodge outcomes and their hit presentation. The retained source does not establish selected `02E1` use of action values 5, 6, 7, 12, and 13. `01D7` shoe rendering and scripted reset, and `02EB` and `02EF` font styling, still need reference evidence. PK44's paged list and rename paths still need profile-specific client evidence. [Disguise verification](evidence/PK45.02-actor-action-notify.md#disguised-attacker-verification)
 
 For actor visibility, start from the retained PK45 source evidence and compare the current external checkout. `src/map/clif.cpp` and `src/map/packets_struct.hpp` currently differ from the PK01.02 hashes. [Pinned source](evidence/PK01.02.md)
 

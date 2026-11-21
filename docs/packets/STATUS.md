@@ -1,6 +1,6 @@
 # Packet implementation status
 
-**Actor action notifications**. `02E1` preserves the unsigned hit count and delivers a disguised target's hits to the player. Combined damage presentation stays in range. Disguised attacker and remaining action presentation are open. [Action notification evidence](evidence/PK45.02-actor-action-notify.md#production-action-verification)
+**Actor action notifications**. `02E1` verifies hit widths and both disguise routes. A disguised attacker copy reaches the local player if the ordinary area copy was absent. A matching ordered copy is suppressed. Remaining action outcomes and live presentation are open. [Action notification evidence](evidence/PK45.02-actor-action-notify.md#disguised-attacker-verification)
 
 **Actor direction**. Selected `009C` updates body and head facing for established actors, including a disguised self copy. Direction replies for unknown actors leave presence unchanged. [Direction verification](evidence/PK45.03-actor-direction.md#production-direction-verification)
 

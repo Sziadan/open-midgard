@@ -4595,3 +4595,7 @@ Verified `009C` head and body facing for normal and disguised self and standing 
 ## 2026-11-22 — PK45.03 actor action damage fields
 
 Verified selected `02E1` damage widths, unsigned hit count, disguised target routing, and bounded combined totals. The older `008A` form is inactive for the selected profile and its compatibility words are replayed separately. Continue with disguised attacker delivery and remaining action outcomes. [Action notification evidence](evidence/PK45.02-actor-action-notify.md#production-action-verification)
+
+## 2026-11-22 — PK45.03 disguised attacker actions
+
+`02E1` now applies standalone disguised attacker SELF notifications and suppresses matching ordered copies of actions already received. Replay covers separate receives, coalesced posture, and nonmatching actions. Continue with selected reachability and presentation for remaining action values. [Disguise verification](evidence/PK45.02-actor-action-notify.md#disguised-attacker-verification)

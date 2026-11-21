@@ -8,6 +8,7 @@
 #include <map>
 #include <list>
 #include <memory>
+#include <optional>
 #include <string>
 #include <vector>
 
@@ -489,6 +490,7 @@ public:
     int m_hasHeldMoveTarget;
     u32 m_lastMoveRequestTick;
     u32 m_lastAttackRequestTick;
+    std::optional<std::array<int, 10>> m_expectedDisguiseActionCopy;
     u32 m_lastPickupRequestTick;
     u32 m_lastAttackChaseHintTick;
     u32 m_attackChaseTargetGid;
