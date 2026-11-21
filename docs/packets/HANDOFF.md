@@ -1,6 +1,6 @@
 # Packet continuation handoff
 
-PK47 matched nine later C2S IDs to parser guards after the selected 20080910 profile. The historical audit also traced the length-only blocks through `040B`, including later reuse of `035F` and `0360`. Continue from the `040C` block and prioritize active client or selected server call sites. [Later request guards](evidence/PK47.04-later-c2s-profiles.md) · [Historical registrations](evidence/PK47.04-legacy-02e2-02f8.md)
+PK47 matched nine later C2S IDs to parser guards after the selected 20080910 profile. The historical audit traces the length-only blocks through `0435`, including later reuse of `035F` and `0360`. The selected `0436`–`0439` calls are already traced. Continue with the later registrations and prioritize active client or selected server call sites. [Later request guards](evidence/PK47.04-later-c2s-profiles.md) · [Historical registrations](evidence/PK47.04-legacy-02e2-02f8.md)
 
 PK47 confirms the active `0223` weapon-refine result and assigns it to PK35. The full packet replay passes. The historical `02F9`–`0310` registrations remain unresolved. [Weapon-refine evidence](evidence/PK35.01-crafting-wire.md#pk3502-weapon-refine) · [Late 02xx registrations](evidence/PK47.04-legacy-02e2-02f8.md)
 
