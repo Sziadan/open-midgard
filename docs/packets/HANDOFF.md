@@ -1,5 +1,7 @@
 # Packet continuation handoff
 
+The current MinGW build passed all 197 application checks and 484 standalone checks. The standalone replay fixtures now match production pickup state, companion click signatures, pending skill ownership, and map-loading entry. The application build ran with deployment disabled. Live and independent PK48 review gates remain open.
+
 PK47 classified the remaining named later gameplay registrations through `0BF3` and moved `0ACF`/`0AE3` to PK44. The login server registers that stub exchange independently of the map profile. Original client support and deployed login intent remain open. [Later gameplay evidence](evidence/PK47.04-later-gameplay-profiles.md) · [Login exchange evidence](evidence/PK44-otp-boundary.md)
 
 PK25 now handles `08D6` for the selected script `clear` command. Verify text replacement within a live dialog and check that the next message arrives without user input. PK47 traced five later-only RODEX notices to their guarded send branches. [Dialog clear evidence](evidence/PK25-clear-dialog.md) · [RODEX evidence](evidence/PK47.04-later-rodex.md)

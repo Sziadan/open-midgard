@@ -7,7 +7,7 @@ start = source.index('int  CGameMode::OnRun()')
 end = source.index('\nvoid CGameMode::OnUpdate()', start)
 assert 'SyncBootstrapSelfActorWorldPos(' not in source[start:end], (
     'Gameplay frames must not replace a stopped/casting pose with the session walk destination')
-start = source.index('void AdvanceMapLoading(CGameMode& mode)\n{')
+start = source.index('void AdvanceMapLoading(CGameMode& mode,')
 end = source.index('case CGameMode::MapLoading_CreateView:', start)
 assert 'SyncBootstrapSelfActorWorldPos(mode);' in source[start:end]
 print('Initial placement remains in map loading; gameplay retains the actor position after skill interruption')

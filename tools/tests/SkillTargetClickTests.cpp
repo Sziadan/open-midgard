@@ -34,8 +34,19 @@ bool TryRequestGroundItemFromScreenPoint(CGameMode&,int,int){++pickups;return fa
 bool TryRequestAttackFromScreenPoint(CGameMode&,int,int){++attacks;return false;}
 bool TryRequestNpcTalkFromScreenPoint(CGameMode&,int,int){++talks;return false;}
 bool TrySelectPcTargetFromScreenPoint(CGameMode&,int,int){++selections;return false;}
-bool TryHandleCompanionGroundClick(CGameMode&,int,int){return companionGround;}
-bool TryHandleCompanionActorClick(CGameMode&,int,int){return companionActor;}
+namespace companion_ai {
+enum class Kind { Homunculus, Mercenary };
+}
+bool TryHandleCompanionGroundClick(CGameMode&,companion_ai::Kind kind,int,int)
+{
+    assert(kind == companion_ai::Kind::Mercenary);
+    return companionGround;
+}
+bool TryHandleCompanionActorClick(CGameMode&,companion_ai::Kind kind,int,int)
+{
+    assert(kind == companion_ai::Kind::Mercenary);
+    return companionActor;
+}
 void UpdateHeldMoveTargetFromScreenPoint(CGameMode&,int,int){}
 void PumpHeldMoveRequest(CGameMode&){++moves;}
 #include "SkillTargetClickBodies.inc"
@@ -79,7 +90,8 @@ int main(){
     g_windowMgr.m_chatRoomWnd=nullptr;
     companionGround=true;
     mode.m_skillUseInfo={89,1,5,1};casts=turns=moves=0;
-    assert(mode.Click(100,200)==1&&casts==0&&turns==0&&moves==0&&!mode.m_skillUseInfo.useType);
+    assert(mode.Click(100,200)==1&&casts==1&&turns==0&&moves==0&&!mode.m_skillUseInfo.useType);
+    casts=0;
     mode.m_skillUseInfo={28,1,5,2};validTarget=true;
     assert(mode.Click(100,200)==1&&casts==1);
     casts=turns=moves=0;

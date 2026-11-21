@@ -11,6 +11,7 @@
 using s16=std::int16_t; using u8=std::uint8_t; using u16=std::uint16_t; using u32=std::uint32_t;
 using msgparam_t=std::intptr_t;
 void DbgLog(const char*,...) {}
+void DbgError(const char*,...) {}
 struct ITEM_INFO {
     unsigned m_itemIndex=0,id=0;
     int m_itemType=0,m_isIdentified=0,m_num=0,m_location=0,m_wearLocation=0,m_deleteTime=0;

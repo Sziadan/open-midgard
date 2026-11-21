@@ -5,6 +5,7 @@
 #include <fstream>
 #include <iomanip>
 #include <iostream>
+#include <list>
 #include <sstream>
 #include <stdexcept>
 #include <string>
@@ -51,6 +52,8 @@ public:
 class CGameMode {
 public:
     CWorld* m_world = nullptr;
+    std::list<u32> m_pickupReqItemNaidList;
+    u32 m_lastPickupRequestTick = 0;
 };
 
 struct ReplaySession {
@@ -76,6 +79,11 @@ bool SessionIsAttack(int)
 CGameActor* FindActorByPacketGid(CWorld& world, u32 gid)
 {
     return world.GetGameActorByAID(gid);
+}
+
+void StartPickupAnimation(CGameMode&, CGameActor*, u32)
+{
+    // The full packet replay covers pickup rendering state.
 }
 
 namespace ro::net {

@@ -106,7 +106,7 @@ targeted_pump_route = pump_route[pump_route.index("if (!mode.m_hasSkillChase || 
 begin_chase = extract_definition(ROOT / "src/gamemode/GameMode.cpp", "void BeginSkillChase(")
 mode_sendmsg = extract_definition(ROOT / "src/gamemode/GameMode.cpp", "msgresult_t CGameMode::SendMsg(")
 assert "if(mode.m_skillUseInfo.useType==2 || mode.m_skillUseInfo.useType==4)" in input_route
-assert "return TryRequestSourceSkillOnActor(mode,actor," in input_route, \
+assert re.search(r"return\s+TryRequestSourceSkillOnActor\(\s*mode\s*,\s*actor\s*,", input_route), \
     "actor-target selectors 2/4 must route through the source skill actor helper"
 assert "BeginSkillChase" not in input_route, "pending actor targeting must not bypass the source actor helper"
 source_actor_route = extract_definition(ROOT / "src/gamemode/GameMode.cpp", "bool TryRequestSourceSkillOnActor(")
