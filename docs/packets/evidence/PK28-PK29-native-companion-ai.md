@@ -77,3 +77,7 @@ The deployment-disabled MinGW build passed the full replay, skill-choice lifecyc
 The selected `0232` and `0234` handlers call `unit_walktoxy` for the matching owned companion (`clif.cpp:15697–15736`). The eligible movement path stops the current attack (`unit.cpp:881–888`). The native runtime now invalidates that companion's previous attack interval after locally queuing either movement packet, sharing the reset with stop and skill sends. Replay issues both a ground move and the Follow menu action during a two-second attack interval, then verifies that a fresh attack on the prior target can send immediately. Live server path availability and attack acceptance remain open.
 
 The deployment-disabled MinGW build, full packet replay, skill-choice lifecycle, world-entry handoff, and plan validator passed.
+
+Follow replay now moves the owner while the mercenary is walking. It checks that three cells of displacement retain the previous request, four cells send a redirect, and a second redirect respects the shared interval. The six-byte `0234` carries only the companion GID. The selected server resolves the owner's current position when it receives the request. A separate replay uses the homunculus Follow menu during combat, verifies its GID on the wire, and confirms the mercenary keeps its own attack selection.
+
+The deployment-disabled MinGW build and all three selected replay checks passed, including packet replay, skill-choice lifecycle, and world-entry handoff. The plan validator passed.

@@ -4949,6 +4949,19 @@ void PendingCompanionActorSkillReplay()
     tickCompanion(mercenary, 1200);
     Require(SelectSocket(peer.peer.value, true, false, std::chrono::milliseconds(30)) == 0,
         "forced follow resent while walking toward the unchanged owner position");
+    mode.GetClientCoor(8, 7, player.m_pos.x, player.m_pos.z);
+    tickCompanion(mercenary);
+    Require(SelectSocket(peer.peer.value, true, false, std::chrono::milliseconds(30)) == 0,
+        "forced follow redirected at the three-cell owner displacement boundary");
+    mode.GetClientCoor(8, 6, player.m_pos.x, player.m_pos.z);
+    tickCompanion(mercenary);
+    Require(peer.ReceiveExact(6) == followRequest, "forced follow did not redirect after the owner moved four cells");
+    mode.GetClientCoor(8, 10, player.m_pos.x, player.m_pos.z);
+    tickCompanion(mercenary);
+    Require(SelectSocket(peer.peer.value, true, false, std::chrono::milliseconds(30)) == 0,
+        "second forced follow redirect bypassed pacing");
+    tickCompanion(mercenary, 1200);
+    Require(peer.ReceiveExact(6) == followRequest, "forced follow did not remember the redirected owner position");
     mercenary.m_stateId = companion_ai::MOTION_STAND;
 
     world.m_player = nullptr;
@@ -5113,6 +5126,30 @@ void PendingCompanionActorSkillReplay()
     tickCompanion(mercenary);
     Require(stopRetryPeer.ReceiveExact(11) == mercenaryAttack,
         "Follow left the old basic attack interval active");
+
+    dispatch(homunIdentity);
+    mode.GetClientCoor(15, 16, homunculus.m_pos.x, homunculus.m_pos.z);
+    Require(g_session.ApplyCompanionActorClick(companion_ai::Kind::Homunculus, target.m_gid, false),
+        "could not queue the homunculus attack before opening Follow");
+    tickCompanion(homunculus);
+    tickCompanion(homunculus);
+    const std::vector<u8> homunculusAttack{0x33,2,0x41,0,0,0xf1,0x78,0x56,0x34,0x12,0};
+    Require(stopRetryPeer.ReceiveExact(11) == homunculusAttack, "homunculus did not attack before Follow");
+    mode.m_menuIdList = {39, 41}; // Homunculus Follow and Mercenary Follow.
+    mode.SendMsg(26, 0, 0, 0);
+    Require(!g_session.m_homunTarget.attacking
+        && g_session.m_merTarget.attacking && g_session.m_merTarget.gid == target.m_gid
+        && mercenary.m_merMsg.command == companion_ai::NONE_CMD,
+        "homunculus Follow menu changed the mercenary's active target or queued an order for it");
+    tickCompanion(homunculus);
+    Require(stopRetryPeer.ReceiveExact(6) == std::vector<u8>{0x34,2,0x41,0,0,0xf1},
+        "homunculus Follow menu sent the wrong owner request");
+    Require(g_session.ApplyCompanionActorClick(companion_ai::Kind::Homunculus, target.m_gid, false),
+        "could not queue a homunculus attack after Follow");
+    tickCompanion(homunculus);
+    tickCompanion(homunculus);
+    Require(stopRetryPeer.ReceiveExact(11) == homunculusAttack,
+        "homunculus Follow left the old basic attack interval active");
     world.m_attr = nullptr;
 
     world.UnregisterActor(&target);

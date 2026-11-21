@@ -1,6 +1,6 @@
 # Packet continuation handoff
 
-PK28.04 and PK29.04 reconcile manual attack selection and pacing across companion casts, movement and Follow. Verify fresh attacks after a support cast, a ground cast, and each movement order. Verify continued attacks and repeat-click cancellation after a same-target offensive cast. The replay exercises the mercenary selected packet path. [Companion AI evidence](evidence/PK28-PK29-native-companion-ai.md)
+PK28.04 and PK29.04 reconcile manual attack selection and pacing across companion casts, movement and Follow. Replay covers both Follow menus, independent attack selection, and paced redirects after the owner moves. Verify the resulting walks and attack acceptance live for both companion families. [Companion AI evidence](evidence/PK28-PK29-native-companion-ai.md)
 
 PK28.04 and PK29.04 preserve companion attack selections when an armed player skill receives an Alt-modified actor click. The first distinct Alt ground click after an actor order now queues movement. Verify ordinary and Shift-reserved ground orders after a manual attack for both families. Both reference Lua controllers give an immediate order precedence over reserved orders read on the same tick. [Companion evidence](evidence/PK28-PK29-native-companion-ai.md)
 
