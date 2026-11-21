@@ -1,5 +1,7 @@
 # Packet continuation handoff
 
+PK29.04 lets Shift reserve mercenary support casts on valid recipients. Check Sacrifice on an eligible owner using Nathan, then try another player and confirm the cursor rejects that target. With a mercenary whose list includes Blessing or Increase Agility, check both the owner's homunculus and the mercenary as recipients. Verify the resulting effects in the live client. [Mercenary support evidence](evidence/PK28-pending-companion-actor-skills.md#mercenary-support-targeting)
+
 PK28.04 and PK29.04 route self-target skills from the companion list and shortcuts through the native controller. Use Filir's Fleeting Move and Thierry's Parry in a live session. Verify the cast begins when the companion can act, uses the selected rank, and produces no movement order. [Companion AI evidence](evidence/PK28-PK29-native-companion-ai.md#companion-self-target-skills)
 
 PK29.04 routes `MA_REMOVETRAP` through the native mercenary controller. On the selected server, Clara (`MER_ARCHER05`) learns it at level 1. In the live check, target a visible trap within the owner's range while the mercenary stands farther away. Confirm trap removal, test Shift to reserve the cast, and check for unintended movement orders during the cast. [Companion AI evidence](evidence/PK28-PK29-native-companion-ai.md#pk2904-mercenary-remove-trap)

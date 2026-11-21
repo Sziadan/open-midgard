@@ -12,6 +12,14 @@ The selected `Ref/GameMode.cpp` actor pick handlers intercept homunculus skill I
 
 The previous port let these ordinary actor targets reach `BeginSkillChase` and player messages 41 and 90. The source interception now runs before that player route. Monster Alt target writes follow the source family ordering. A pending homunculus skill stops before the mercenary target branch. PC pending skill targeting keeps its separate modifier behavior.
 
-The ground branch differs. The mercenary command 8 path around `Ref/GameMode.cpp:5596` returns early only after successful AI dispatch. With the VM unavailable it reaches the generic ground-skill path at `:5619`. That fallback remains in place.
+The reference mercenary command 8 path around `Ref/GameMode.cpp:5596` uses the generic ground-skill path at `:5619` when AI dispatch is unavailable. The current native ground-skill route keeps the cast in the companion family. [Native controller evidence](PK28-PK29-native-companion-ai.md)
 
 Replay uses the production actor skill handler with no companion AI actor and a recording player. It checks homunculus and mercenary skill consumption, homunculus family precedence on Alt, PC targets, no player commands or outgoing socket bytes for the intercepted cases, and retention of ordinary player skill commands. All 164 application checks and 473 standalone checks passed. The player skill tree and OldRO executable matched baseline. Map-type ally gates and live input verification remain open.
+
+## Mercenary support targeting
+
+The selected pre-renewal skill database defines `ML_DEVOTION` (`8221`) as a support skill (`db/pre-re/skill_db.yml:32548–32567`). Its result handler accepts a player target whose mercenary is the caster and applies the server's level, class and status checks (`src/map/skills/mercenary/mercenary_sacrifice.cpp:15–43`). Nathan learns the skill (`db/mercenary_db.yml:873–900`). The Kyrie Eleison, Blessing and Increase Agility handlers apply their effect to the selected actor. The battle target code recognizes homunculus and mercenary actors (`src/map/battle.cpp:8282–8288,8391–8400`). The reference siblings do not establish how the original client picked companion recipients for these later support IDs.
+
+The click and hover paths now recognize those support recipients. Shift reserves the same valid target. Replay learns the skills through `029D`, sends Blessing to a homunculus and Increase Agility to the casting mercenary, and verifies that reserved Sacrifice on the owner sends `0438` while another player is refused locally. Live cursor behavior and effects remain open.
+
+Verification from `079b71c5` used `cmake --preset mingw-qt-x64 -DRO_ENABLE_DEV_DEPLOY=OFF` and `cmake --build build-mingw-preset --target packet_stream_replay_checks -j 6`. The rebuilt executable had UTC timestamp `2026-11-21 14:58:42` and SHA-256 `5f9e5e3269788a91e7198d8d8b4b335291cbaefcb80d561773c89e958cf25030`. Full packet replay, skill-choice lifecycle, chat submission and world-entry handoff passed in CTest (4/4, 17.10 seconds). The packet plan validator passed.

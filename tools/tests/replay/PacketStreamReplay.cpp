@@ -4595,7 +4595,7 @@ void PendingCompanionActorSkillReplay()
         "Parry shortcut lost the learned rank or mercenary target");
     g_session.SetShortcutSlotByAbsoluteIndex(companionShortcut, oldSlot.isSkill, oldSlot.id, oldSlot.count);
 
-    std::array<u8, 4 + 37 * 4> supportList{0x9d, 0x02, 152, 0};
+    std::array<u8, 4 + 37 * 5> supportList{0x9d, 0x02, 189, 0};
     for (int index = 0; index < 4; ++index) {
         auto* row = supportList.data() + 4 + 37 * index;
         row[0] = static_cast<u8>(8238 + index);
@@ -4604,6 +4604,12 @@ void PendingCompanionActorSkillReplay()
         row[6] = 3;
         row[10] = 9;
     }
+    auto* devotionRow = supportList.data() + 4 + 37 * 4;
+    devotionRow[0] = 0x1d;
+    devotionRow[1] = 0x20;
+    devotionRow[2] = 16;
+    devotionRow[6] = 3;
+    devotionRow[10] = 9;
     Require(TryReadPacket(supportList.data(), supportList.size(), view, consumed)
         && consumed == supportList.size() && router.Dispatch(mode, view)
         && !g_session.GetMercSkillItemBySkillId(8241),
@@ -4630,6 +4636,47 @@ void PendingCompanionActorSkillReplay()
         Require(peer.ReceiveExact(10) == std::vector<u8>{0x38, 0x04, 3, 0, static_cast<u8>(skill), 0x20,
             0x44, 0x33, 0x22, 0x11}, "mercenary support skill sent the wrong owner target");
     }
+
+    const int oldHomunJob = homunculus.m_job;
+    const int oldMercenaryJob = mercenary.m_job;
+    homunculus.m_job = 6001;
+    mercenary.m_job = 6017;
+    mode.m_skillUseInfo = {8239, 3, 9, 4};
+    Require(ReplayTrySourceSkillOnActor(mode, &homunculus, true, false, false)
+        && mercenary.m_merResMsg.targetId == homunculus.m_gid && player.commands.empty(),
+        "Shift did not reserve mercenary Blessing on the owned homunculus");
+    tickCompanion(mercenary);
+    tickCompanion(mercenary);
+    tickCompanion(mercenary);
+    Require(peer.ReceiveExact(10) == std::vector<u8>{0x38, 4, 3, 0, 0x2f, 0x20, 0x41, 0, 0, 0xf1},
+        "mercenary Blessing lost the homunculus target");
+
+    mode.m_skillUseInfo = {8240, 3, 9, 4};
+    Require(ReplayTrySourceSkillOnActor(mode, &mercenary, false, false, false)
+        && mercenary.m_merMsg.targetId == mercenary.m_gid,
+        "mercenary could not target itself with Increase Agility");
+    tickCompanion(mercenary);
+    Require(peer.ReceiveExact(10) == std::vector<u8>{0x38, 4, 3, 0, 0x30, 0x20, 0x42, 0, 0, 0xf1},
+        "mercenary Increase Agility lost its self target");
+    homunculus.m_job = oldHomunJob;
+    mercenary.m_job = oldMercenaryJob;
+
+    const auto* devotion = g_session.GetMercSkillItemBySkillId(8221);
+    Require(devotion && devotion->level == 3, "Sacrifice was missing from the mercenary list");
+    mode.SendMsg(126, reinterpret_cast<msgparam_t>(devotion), 3, 0);
+    target.m_isPc = 1;
+    Require(ReplayTrySourceSkillOnActor(mode, &target, true, false, false)
+        && mercenary.m_merResMsg.command == companion_ai::NONE_CMD,
+        "mercenary Sacrifice queued on a non-owner player");
+    target.m_isPc = 0;
+    Require(ReplayTrySourceSkillOnActor(mode, &player, true, false, false)
+        && mercenary.m_merResMsg.targetId == player.m_gid && player.commands.empty(),
+        "Shift did not reserve Sacrifice on the mercenary's owner");
+    tickCompanion(mercenary);
+    tickCompanion(mercenary);
+    tickCompanion(mercenary);
+    Require(peer.ReceiveExact(10) == std::vector<u8>{0x38, 4, 3, 0, 0x1d, 0x20, 0x44, 0x33, 0x22, 0x11},
+        "mercenary Sacrifice lost the owner target");
 
     std::array<u8, 41> trapSkillList{0x9d, 0x02, 41, 0, 0x15, 0x20, 32};
     trapSkillList[10] = 1;

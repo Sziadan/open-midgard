@@ -364,7 +364,7 @@ bool IsSkillNotDelayed(int skillId)
 
 bool IsGoodSkillForActor(int skillId)
 {
-    if (skillId == 8238 || skillId == 8239 || skillId == 8240) {
+    if (skillId == kMercenaryDevotionSkill || skillId == 8238 || skillId == 8239 || skillId == 8240) {
         return true;
     }
     if (skillId <= 465) {

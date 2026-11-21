@@ -4191,3 +4191,7 @@ From clean `main` at `e198c897`, routed mercenary Remove Trap through the native
 ## 2026-11-21 — PK28.04 and PK29.04
 
 From clean `main` at `af22b301`, queued companion self-target skills from the skill list and hotbar, preserving their requested ranks and the legacy skill-dispatch contract. The deployment-disabled MinGW build, four CTest checks and plan validator passed. Live cast timing and effects remain open. Commit subject `packet(PK28.04/PK29.04): queue companion self-target skills`. [Commands and replay evidence](evidence/PK28-PK29-native-companion-ai.md#companion-self-target-skills)
+
+## 2026-11-21 — PK29.04
+
+From clean `main` at `079b71c5`, enabled mercenary support targeting of companion actors and reserved support casts, and restricted Sacrifice to the owner. The deployment-disabled MinGW build, four CTest checks and plan validator passed. Live cursor and effects remain open. Commit subject `packet(PK29.04): route mercenary support to valid actors`. [Commands and replay evidence](evidence/PK28-pending-companion-actor-skills.md#mercenary-support-targeting)
