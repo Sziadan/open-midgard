@@ -6916,11 +6916,14 @@ void ApplyRuntimeActorState(CGameMode& mode, const RuntimeActorState& state)
     actor->m_gdid = state.guildId;
     actor->m_emblemVersion = state.emblemVersion;
     // Flag NPCs carry the owner in the two head accessory words and the
-    // emblem version in the bottom accessory (shield on old 007c spawns).
+    // emblem version in the bottom accessory (shield on fallback spawn/idle).
     // Their legacy NPC packet has no ordinary guild fields.
     if(state.job==722) {
         actor->m_gdid=static_cast<int>((static_cast<u32>(state.headTop)<<16)|static_cast<u32>(state.headMid));
-        actor->m_emblemVersion=state.packetId==ro::net::GetActiveMapReceiveProfile().actorSpawnLegacyNpc?state.shield:state.headBottom;
+        const bool usesShield = state.packetId == receiveProfile.actorSpawnLegacyNpc
+            || (state.packetId == receiveProfile.actorSpawnLegacyIdle
+                && receiveProfile.id == ro::net::PacketVersionId::PacketVer23);
+        actor->m_emblemVersion = usesShield ? state.shield : state.headBottom;
         DbgLog("[GuildFlag] actor=%u guild=%d emblemVersion=%d\n",state.gid,actor->m_gdid,actor->m_emblemVersion);
     }
     const bool localPlayer = IsLocalPlayerActor(mode, state.gid);
@@ -7053,6 +7056,20 @@ void SeedMoveOnlyRemotePcAppearance(CGameActor* actor)
     pcActor->m_accessory3 = 0;
 }
 
+void DecodeFixedActorWeaponLook(RuntimeActorState& state, const u8* data, bool usesWideWeapon)
+{
+    if (usesWideWeapon) {
+        const u32 weapon = ReadLE32(data);
+        state.weapon = weapon <= static_cast<u32>((std::numeric_limits<int>::max)())
+            ? static_cast<int>(weapon) : 0;
+        state.hasShield = false;
+        return;
+    }
+
+    state.weapon = ReadLE16(data);
+    state.shield = ReadLE16(data + 2);
+}
+
 bool DecodeActorIdleOrSpawnPacket(const PacketView& packet, RuntimeActorState& outState)
 {
     if (!packet.data) {
@@ -7089,6 +7106,8 @@ bool DecodeActorIdleOrSpawnPacket(const PacketView& packet, RuntimeActorState& o
         outState.karma = packet.data[35];
         outState.pkState = packet.data[35];
         outState.sex = packet.data[36];
+        outState.xSize = packet.data[40];
+        outState.ySize = packet.data[41];
         DecodePosDir(packet.data + 37, outState.tileX, outState.tileY, outState.dir);
         outState.hasPosition = true;
         outState.positionIsFixed = true;
@@ -7147,6 +7166,15 @@ bool DecodeActorIdleOrSpawnPacket(const PacketView& packet, RuntimeActorState& o
             state.hasPosition = true;
             state.positionIsFixed = true;
         };
+
+        if (packet.packetId == receiveProfile.actorSpawnLegacyIdle
+            && receiveProfile.id == ro::net::PacketVersionId::PacketVer23) {
+            if (packet.packetLength != 55u) {
+                return false;
+            }
+            decodeLegacyCandidate(1, true, outState);
+            return true;
+        }
 
         RuntimeActorState classicState;
         decodeLegacyCandidate(0, false, classicState);
@@ -7256,7 +7284,6 @@ bool DecodeActorIdleOrSpawnPacket(const PacketView& packet, RuntimeActorState& o
     const size_t jobOffset = 16;
     const size_t hairStyleOffset = 18;
     const size_t weaponOffset = 20;
-    const size_t shieldOffset = 22;
     const size_t headBottomOffset = 24;
     const size_t headTopOffset = 26;
     const size_t headMidOffset = 28;
@@ -7297,8 +7324,8 @@ bool DecodeActorIdleOrSpawnPacket(const PacketView& packet, RuntimeActorState& o
     outState.pkState = packet.data[karmaOffset];
     outState.job = ReadLE16(packet.data + jobOffset);
     outState.hairStyle = ReadLE16(packet.data + hairStyleOffset);
-    outState.weapon = ReadLE16(packet.data + weaponOffset);
-    outState.shield = ReadLE16(packet.data + shieldOffset);
+    DecodeFixedActorWeaponLook(outState, packet.data + weaponOffset,
+        hasFont && receiveProfile.id == ro::net::PacketVersionId::PacketVer23);
     outState.headBottom = ReadLE16(packet.data + headBottomOffset);
     outState.headTop = ReadLE16(packet.data + headTopOffset);
     outState.headMid = ReadLE16(packet.data + headMidOffset);
@@ -7511,16 +7538,8 @@ bool DecodeActorWalkingPacket(const PacketView& packet, RuntimeActorState& outSt
     outState.showEfst = opt3;
     outState.job = ReadLE16(packet.data + 17);
     outState.hairStyle = ReadLE16(packet.data + 19);
-    if (hasFont && receiveProfile.id == ro::net::PacketVersionId::PacketVer23) {
-        // The selected 02EC wire form carries a single 32-bit weapon look.
-        const u32 weapon = ReadLE32(packet.data + 21);
-        outState.weapon = weapon <= static_cast<u32>((std::numeric_limits<int>::max)())
-            ? static_cast<int>(weapon) : 0;
-        outState.hasShield = false;
-    } else {
-        outState.weapon = ReadLE16(packet.data + 21);
-        outState.shield = ReadLE16(packet.data + 23);
-    }
+    DecodeFixedActorWeaponLook(outState, packet.data + 21,
+        hasFont && receiveProfile.id == ro::net::PacketVersionId::PacketVer23);
     outState.headBottom = ReadLE16(packet.data + 25);
     outState.headTop = ReadLE16(packet.data + 31);
     outState.headMid = ReadLE16(packet.data + 33);

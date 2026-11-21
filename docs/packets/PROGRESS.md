@@ -4563,3 +4563,7 @@ Verified the selected `0089` request and `007F` reply through production loopbac
 ## 2026-11-22 — PK45.03 actor departure effects
 
 `0080` logout and teleport now launch effects from the departing actor's position. Replay verifies both IDs, no effect on special-hidden teleport or silent removal, and no duplicate effect on repeated frames. Continue with selected spawn and idle appearance fields. [Removal evidence](evidence/PK45.02-actor-vanish.md#production-removal-checks)
+
+## 2026-11-22 — PK45.03 selected spawn and idle appearance
+
+`02ED` and `02EE` now share the selected walking packet's weapon decoder. Selected `0078` uses its fixed shifted layout, and `007C` applies its size bytes. The actor-ordering replay verifies weapon and shield state, posture, position, font, guild flag emblem, and stable actor ownership. `0079` is inactive for the selected server. Continue with `01D7` appearance updates. [Spawn and idle evidence](evidence/PK45.02-server-spawn-20080910-font-pair.md#production-verification)

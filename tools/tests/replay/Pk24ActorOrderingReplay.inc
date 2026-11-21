@@ -60,6 +60,9 @@ void Pk24ActorOrderingReplay()
     std::array<u8, 59> spawn{0xed, 0x02, 0xcd, 0xab, 0x34, 0x12, 100};
     spawn[16] = 0xa1;
     spawn[17] = 0x0f;
+    spawn[20] = 0x34;
+    spawn[21] = 0x12;
+    spawn[22] = 0x01;
     spawn[49] = 1;
     spawn[50] = 0x20;
     spawn[51] = 0x20;
@@ -67,13 +70,39 @@ void Pk24ActorOrderingReplay()
     spawn[55] = 50;
     spawn[57] = 2;
     dispatch(spawn, 0x02ed);
-    CGameActor* const spawned = actorFor();
-    Require(dynamic_cast<CPc*>(spawned) && spawned->m_job == 4001 && spawned->m_clevel == 50
+    auto* const spawned = dynamic_cast<CPc*>(actorFor());
+    Require(spawned && spawned->m_job == 4001 && spawned->m_clevel == 50
+        && spawned->m_weapon == 0x11234 && spawned->m_shield == 0 && spawned->m_charfont == 2
         && spawned->m_effectState == 0 && g_world.GetGameActorByAID(gid) == spawned && worldCount() == 1,
-        "selected spawn did not reconcile the placeholder to one correctly classified world actor");
+        "selected spawn lost appearance fields or did not reconcile the placeholder to one world actor");
+    spawned->m_shield = 2101;
     dispatch(spawn, 0x02ed);
-    Require(actorFor() == spawned && worldCount() == 1,
-        "duplicate selected spawn replaced the resolved actor or duplicated its world entry");
+    Require(actorFor() == spawned && worldCount() == 1 && spawned->m_shield == 2101,
+        "duplicate selected spawn replaced the actor or discarded its shield");
+
+    std::array<u8, 60> idle{};
+    std::copy_n(spawn.begin(), 55, idle.begin());
+    idle[0] = 0xee;
+    idle[20] = 0x78;
+    idle[21] = 0x56;
+    idle[22] = 0x02;
+    idle[50] = 3;
+    idle[51] = 0;
+    idle[52] = 0xd5;
+    idle[55] = 2;
+    idle[56] = 90;
+    idle[58] = 0x45;
+    idle[59] = 0x23;
+    dispatch(idle, 0x02ee);
+    Require(actorFor() == spawned && worldCount() == 1, "selected idle entry duplicated the actor");
+    Require(spawned->m_weapon == 0x25678 && spawned->m_shield == 2101,
+        "selected idle entry lost weapon or shield (" + std::to_string(spawned->m_weapon)
+            + ", " + std::to_string(spawned->m_shield) + ")");
+    Require(spawned->m_isSitting && spawned->m_clevel == 90 && spawned->m_charfont == 0x2345,
+        "selected idle entry lost posture, level, or font (" + std::to_string(spawned->m_isSitting)
+            + ", " + std::to_string(spawned->m_clevel) + ", " + std::to_string(spawned->m_charfont) + ")");
+    Require(spawned->m_moveDestX == 12 && spawned->m_moveDestY == 13,
+        "selected idle entry lost its decoded position");
 
     dispatch(std::array<u8, 18>{0x8a, 0x02, 0xcd, 0xab, 0x34, 0x12, 0, 0, 0, 0,
         50, 0, 0, 0, 0x10}, 0x028a);
@@ -86,6 +115,57 @@ void Pk24ActorOrderingReplay()
     dispatch(spawn, 0x02ed);
     Require(actorFor() && actorFor() != spawned && worldCount() == 1 && actorFor()->m_effectList.empty(),
         "reappearance did not create one fresh actor without stale effects");
+
+    constexpr u32 flagGid = 0x04332211u;
+    const auto flagActor = [&] { return g_world.GetGameActorByAID(flagGid); };
+    const std::array<u8, 42> flagSpawn{
+        0x7c, 0, 6, 0x11, 0x22, 0x33, 0x04, 150, 0,
+        0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 99, 0, 0xd2, 2, 17, 0,
+        1, 0, 2, 0, 0, 0, 0, 0, 0, 0, 0, 0, 3, 0, 0xd5, 0, 0,
+    };
+    dispatch(flagSpawn, 0x007c);
+    CGameActor* const flag = flagActor();
+    Require(flag && flag->m_objectType == 6 && !flag->m_isPc && flag->m_job == 722
+            && flag->m_gdid == 0x10002 && flag->m_emblemVersion == 17
+            && flag->m_moveDestX == 12 && flag->m_moveDestY == 13,
+        "selected fallback spawn lost guild flag identity, emblem, or position");
+
+    std::array<u8, 55> flagIdle{0x78, 0, 6, 0x11, 0x22, 0x33, 0x04, 150, 0};
+    flagIdle[15] = 0xd2;
+    flagIdle[16] = 2;
+    flagIdle[21] = 98;
+    flagIdle[23] = 18;
+    flagIdle[25] = 1;
+    flagIdle[27] = 2;
+    flagIdle[35] = 2;
+    flagIdle[37] = 1;
+    flagIdle[39] = 18;
+    flagIdle[47] = 4;
+    flagIdle[49] = 0xe1;
+    dispatch(flagIdle, 0x0078);
+    Require(flagActor() == flag && flag->m_gdid == 0x10002 && flag->m_emblemVersion == 18
+            && flag->m_moveDestX == 16 && flag->m_moveDestY == 14,
+        "selected fallback idle misread the shifted identity, emblem, or position");
+    flagIdle[52] = 2;
+    dispatch(flagIdle, 0x0078);
+    Require(flag->m_isSitting, "selected fallback idle did not apply sitting state");
+    flagIdle[52] = 0;
+    dispatch(flagIdle, 0x0078);
+    Require(!flag->m_isSitting, "selected fallback idle did not clear sitting state");
+    dispatch(std::array<u8, 7>{0x80, 0, 0x11, 0x22, 0x33, 0x04, 0}, 0x0080);
+    Require(!flagActor(), "selected fallback actor did not leave the world");
+
+    auto disguisedSpawn = flagSpawn;
+    disguisedSpawn[2] = 0;
+    disguisedSpawn[21] = 0xea;
+    disguisedSpawn[22] = 3;
+    disguisedSpawn[40] = 5;
+    disguisedSpawn[41] = 5;
+    dispatch(disguisedSpawn, 0x007c);
+    Require(flagActor() && flagActor()->m_job == 1002 && flagActor()->m_xSize == 5
+            && flagActor()->m_ySize == 5,
+        "selected fallback spawn lost the size fields of a disguised player");
+    dispatch(std::array<u8, 7>{0x80, 0, 0x11, 0x22, 0x33, 0x04, 0}, 0x0080);
     Require(player.m_Hp == 0x80000001u && player.m_Sp == 0x80000002u
         && g_session.GetCharacterVitals().hp == player.m_Hp && g_session.GetCharacterVitals().sp == player.m_Sp,
         "remote lifecycle changed local high-bit resources");

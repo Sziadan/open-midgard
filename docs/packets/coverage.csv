@@ -19,11 +19,11 @@ AUDIT-0x0074,0x0074,map,S2C,PK47,PK01;PK02;PK48,Selected source has an unused ZC
 AUDIT-0x0075,0x0075,map,S2C,PK47,PK01;PK02;PK48,Historical initial character look notification has no selected sender,INACTIVE_FOR_SELECTED_SOURCE_CONFIG,PK47.04-LEGACY-CHARACTER-LOOK
 AUDIT-0x0076,0x0076,map,S2C,PK47,PK01;PK02;PK48,Historical remote character look update has no selected sender,INACTIVE_FOR_SELECTED_SOURCE_CONFIG,PK47.04-LEGACY-CHARACTER-LOOK
 AUDIT-0x0077,0x0077,map,S2C,PK47,PK01;PK02;PK48,Historical local player look update has no selected sender,INACTIVE_FOR_SELECTED_SOURCE_CONFIG,PK47.04-LEGACY-CHARACTER-LOOK
-AUDIT-0x0078,0x0078,map,S2C,PK24,PK01;PK02;PK47;PK48;PK45,Provisional source-symbol family routing; manually confirm canonical identity,UNREVIEWED,
-AUDIT-0x0079,0x0079,map,unresolved,PK24,PK01;PK02;PK47;PK48;PK45,Provisional source-symbol family routing; manually confirm canonical identity,UNREVIEWED,
+AUDIT-0x0078,0x0078,map,S2C,PK24,PK01;PK02;PK47;PK48;PK45,Selected fallback idle fixed layout posture and guild flag appearance verified in PK45.02-server-spawn-20080910-font-pair.md.,APPLICABLE_AND_FULLY_IMPLEMENTED_VERIFIED,PK45.02-ACTOR-FALLBACK-ENTRY
+AUDIT-0x0079,0x0079,map,S2C,PK24,PK01;PK02;PK47;PK48;PK45,Selected server emits 02ED or fallback 007C; 0079 S2C is guarded to packet versions below 4 in PK45.02-server-spawn-20080910-font-pair.md.,INACTIVE_FOR_SELECTED_SOURCE_CONFIG,PK45.02-ACTOR-FALLBACK-ENTRY
 AUDIT-0x007A,0x007A,map,unresolved,PK24,PK01;PK02;PK47;PK48;PK45,Provisional source-symbol family routing; manually confirm canonical identity,UNREVIEWED,
 AUDIT-0x007B,0x007B,map,S2C,PK45,PK01;PK02;PK47;PK48,Retained packet declaration selects 007B only before version 4 and selected 20080910 emits 02EC as documented in PK45.02-server-walking-20080910.md.,INACTIVE_FOR_SELECTED_SOURCE_CONFIG,PK45.03-ACTOR-WALKING
-AUDIT-0x007C,0x007C,map,S2C,PK24,PK01;PK02;PK47;PK48;PK45,Provisional source-symbol family routing; manually confirm canonical identity,UNREVIEWED,
+AUDIT-0x007C,0x007C,map,S2C,PK24,PK01;PK02;PK47;PK48;PK45,Selected fallback spawn and size fields plus pet and guild flag actor paths verified in PK45.02-server-spawn-20080910-font-pair.md.,APPLICABLE_AND_FULLY_IMPLEMENTED_VERIFIED,PK45.02-ACTOR-FALLBACK-ENTRY
 AUDIT-0x007D,0x007D,map,C2S,PK47,PK01;PK02;PK48;PK46,Selected two-byte load acknowledgment captured with initial-send recovery and same-map retry,C2S_ONLY,PK46.02-map-load-end-ack
 AUDIT-0x007E,0x007E,map,C2S,PK08,PK01;PK02;PK47;PK48;PK46,Selected 102-byte ground skill request captured with coordinates and reserved text field,C2S_ONLY,PK08.GROUND-SKILL-TEXT
 AUDIT-0x007F,0x007F,map,S2C,PK45,PK01;PK02;PK47;PK48,Selected request reply framing and server-clock rollover are verified through production replay in PK45.03-server-time-notification.md.,APPLICABLE_AND_FULLY_IMPLEMENTED_VERIFIED,PK45.03-SERVER-TIME-NOTIFICATION
@@ -631,8 +631,8 @@ AUDIT-0x02E9,0x02E9,map,S2C,PK37,PK01;PK02;PK34;PK47;PK48;PK45,Selected normal c
 AUDIT-0x02EA,0x02EA,map,S2C,PK34,PK01;PK02;PK47;PK48;PK45,Selected normal storage snapshot and reopen order pass replay. Live verification remains open.,UNREVIEWED,PK34.04-SNAPSHOT-UI
 AUDIT-0x02EB,0x02EB,map,S2C,PK45,PK01;PK02;PK47;PK48,Selected acceptance verifies world handoff and full font state on initial entry and map reconnect; the font visual effect remains open in PK45.03-accept-enter-variants.md.,UNREVIEWED,PK45.03-ACCEPT-ENTER-VARIANTS
 AUDIT-0x02EC,0x02EC,map,S2C,PK45,PK01;PK02;PK47;PK48,Selected walking replay verifies framed entry and timed path with full weapon and font values in PK45.02-server-walking-20080910.md.,APPLICABLE_AND_FULLY_IMPLEMENTED_VERIFIED,PK45.03-ACTOR-WALKING
-AUDIT-0x02ED,0x02ED,map,S2C,PK24,PK01;PK02;PK47;PK48;PK45,Provisional source-symbol family routing; manually confirm canonical identity,UNREVIEWED,
-AUDIT-0x02EE,0x02EE,map,S2C,PK24,PK01;PK02;PK47;PK48;PK45,Provisional source-symbol family routing; manually confirm canonical identity,UNREVIEWED,
+AUDIT-0x02ED,0x02ED,map,S2C,PK24,PK01;PK02;PK47;PK48;PK45,Selected spawn layout and appearance ownership verified in PK45.02-server-spawn-20080910-font-pair.md.,APPLICABLE_AND_FULLY_IMPLEMENTED_VERIFIED,PK45.02-ACTOR-SPAWN-IDLE-FONT
+AUDIT-0x02EE,0x02EE,map,S2C,PK24,PK01;PK02;PK47;PK48;PK45,Selected idle layout and posture refresh verified in PK45.02-server-spawn-20080910-font-pair.md.,APPLICABLE_AND_FULLY_IMPLEMENTED_VERIFIED,PK45.02-ACTOR-SPAWN-IDLE-FONT
 AUDIT-0x02EF,0x02EF,map,S2C,PK45,PK01;PK02;PK47;PK48,Selected AREA font notification updates local session state and retains per-actor handling in PK45.03-actor-appearance-font.md. Resource lookup and visible refresh remain open.,UNREVIEWED,PK45.03-ACTOR-APPEARANCE-FONT
 AUDIT-0x02F0,0x02F0,map,S2C,PK21,PK01;PK02;PK47;PK48,Selected NPC progress start verified through production replay and native and Qt rendering; live validation and independent PK48 remain open,APPLICABLE_AND_FULLY_IMPLEMENTED_VERIFIED,PK21.04
 AUDIT-0x02F1,0x02F1,map,C2S,PK21,PK01;PK02;PK47;PK48;PK46,Completion and abort capture the two-byte NPC progress acknowledgement,C2S_ONLY,PK21.04

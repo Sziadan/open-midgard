@@ -1,5 +1,7 @@
 # Packet implementation status
 
+**Actor spawn and idle appearance**. `02ED` and `02EE` now apply the complete weapon look and preserve an existing shield. Selected `0078` reads its fixed idle layout and guild flag emblem. Selected `007C` applies the spawn size bytes. Replay verifies appearance, posture, position, actor identity, removal and re-entry. [Spawn and idle evidence](evidence/PK45.02-server-spawn-20080910-font-pair.md#production-verification)
+
 **Actor walking and removal**. Selected `02EC` walking now applies the complete weapon look and preserves the shield and facing. Production replay verifies the timed path, all selected `0080` reasons, and re-entry with the same GID. Logout and teleport launch distinct effects at the departing actor's position. [Walking replay](evidence/PK45.02-server-walking-20080910.md#production-verification) [Removal evidence](evidence/PK45.02-actor-vanish.md#production-removal-checks)
 
 **Server time synchronization**. PK45.03 verifies the selected `0089` request and `007F` reply locally. Clock and request cadence comparisons survive rollover. A delayed reply cannot use a newer request's timestamp as its ping sample. [Server time evidence](evidence/PK45.03-server-time-notification.md#selected-production-exchange)
