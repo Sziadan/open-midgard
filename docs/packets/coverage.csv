@@ -527,9 +527,9 @@ AUDIT-0x0279,0x0279,map,C2S,PK47,PK01;PK02;PK48,Historical hunting list request 
 AUDIT-0x027A,0x027A,map,S2C,PK47,PK01;PK02;PK48,Historical hunting list reply has no selected sender,INACTIVE_FOR_SELECTED_SOURCE_CONFIG,PK47.04-LEGACY-HUNTING
 AUDIT-0x027B,0x027B,map,S2C,PK47,PK01;PK02;PK48,Historical PC cafe effect notice has no selected sender,INACTIVE_FOR_SELECTED_SOURCE_CONFIG,PK47.04-LEGACY-PCBANG
 AUDIT-0x027C,0x027C,login/char,C2S,PK44,PK01;PK02;PK47;PK48;PK46,Login-server C2S parser and explicitly configured current-client sender are source/replay-confirmed; Ref MAC behavior and deployed profile intent remain open,C2S_ONLY,PK44.LOGIN.027C-C2S-MD5-MAC
-AUDIT-0x027D,0x027D,map,unresolved,PK47,PK01;PK02;PK48,Unresolved direction/version/family: authoritative source adjudication required,UNREVIEWED,
-AUDIT-0x027E,0x027E,map,unresolved,PK47,PK01;PK02;PK48,Unresolved direction/version/family: authoritative source adjudication required,UNREVIEWED,
-AUDIT-0x027F,0x027F,map,unresolved,PK47,PK01;PK02;PK48,Unresolved direction/version/family: authoritative source adjudication required,UNREVIEWED,
+AUDIT-0x027D,0x027D,map,S2C,PK47,PK01;PK02;PK48,Historical mercenary property packet has no selected sender; selected mercenary initialization uses 029B,INACTIVE_FOR_SELECTED_SOURCE_CONFIG,PK47.04-LEGACY-MERCE-PROPERTY
+AUDIT-0x027E,0x027E,map,S2C,PK47,PK01;PK02;PK48,Historical Shanda protection registration has no selected sender; full historical layout remains open,INACTIVE_FOR_SELECTED_SOURCE_CONFIG,PK47.04-LEGACY-REGIONAL-CLIENT
+AUDIT-0x027F,0x027F,login,C2S,PK47,PK01;PK02;PK48,Historical client-type registration has no selected parser; original send sequence remains open,INACTIVE_FOR_SELECTED_SOURCE_CONFIG,PK47.04-LEGACY-REGIONAL-CLIENT
 AUDIT-0x0280,0x0280,map,S2C,PK47,PK01;PK02;PK48,Historical Gangsi points have no selected sender,INACTIVE_FOR_SELECTED_SOURCE_CONFIG,PK47.04-LEGACY-RANK-AND-DEATH
 AUDIT-0x0281,0x0281,map,C2S,PK47,PK01;PK02;PK48,Historical Gangsi rank request has no selected parser; later opcode reuse is separate,INACTIVE_FOR_SELECTED_SOURCE_CONFIG,PK47.04-LEGACY-RANK-AND-DEATH
 AUDIT-0x0282,0x0282,map,S2C,PK47,PK01;PK02;PK48,Historical Gangsi ranking list has no selected sender,INACTIVE_FOR_SELECTED_SOURCE_CONFIG,PK47.04-LEGACY-RANK-AND-DEATH
