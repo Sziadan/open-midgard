@@ -3,6 +3,8 @@
 // Included by ItemColourRenderChecks.cpp.
 #include <functional>
 #include "ui/UIEquipWnd.h"
+#include "ui/UIItemCompositionWnd.h"
+#include "ui/UIItemIdentifyWnd.h"
 #include "ui/UIStorageWnd.h"
 void CheckInventoryMutationUi(QGuiApplication& app,QQuickView& view,QtUiState* uiState,
     CGameMode& mode,UIItemWnd& inventory,QtUiStateAdapter& adapter,const QString& output)
@@ -359,6 +361,94 @@ void CheckInventoryMutationUi(QGuiApplication& app,QQuickView& view,QtUiState* u
     requireQuantity(QString());
     Require(!g_session.GetStorageItemByIndex(70),"empty storage retained a stale row");
     cases.push_back(QJsonObject{{"case","selected storage status, addition, and removal update the visible count and quantity"},{"outcome","PASS"}});
+
+    storage->SetShow(0);
+    equipment->SetShow(0);
+    Dispatch(mode,Equipment(0xd0,false,0));
+    Dispatch(mode,{0x77,1,6,0,3,0});
+    auto* const identify = g_windowMgr.m_itemIdentifyWnd;
+    Require(identify,"identify list did not create its chooser");
+    identify->Move(24,90);
+    sync();
+    const auto* identifyLabel=Find(view.rootObject(),"itemIdentifyItemLabel");
+    Require(uiState->itemIdentifyVisible() && identifyLabel && identifyLabel->isVisible()
+        && !identifyLabel->property("text").toString().isEmpty(),"identify choice did not reach the visible row");
+    const QString originalLabel=identifyLabel->property("text").toString();
+    Dispatch(mode,{0x77,1,6,0,102,0});
+    Dispatch(mode,{0x77,1,7,0,3,0,0});
+    sync();
+    identifyLabel=Find(view.rootObject(),"itemIdentifyItemLabel");
+    Require(g_windowMgr.m_itemIdentifyWnd==identify && identifyLabel && identifyLabel->isVisible()
+        && identifyLabel->property("text").toString()==originalLabel,"invalid identify lists replaced the chooser");
+    Require(view.grabWindow().save(output+"/inventory-mutation-identify.qml.png"),"save identify chooser failed");
+    ++frames;
+    identify->SetShow(0);
+    Dispatch(mode,{0x79,1,3,0,1});
+    Require(!g_session.GetInventoryItemByIndex(3)->m_isIdentified,"identify refusal changed the item");
+    checkNotice(QStringLiteral("Item identification failed."),ro::chat::NoticeType::None,false);
+    Dispatch(mode,{0x79,1,3,0,0});
+    Require(g_session.GetInventoryItemByIndex(3)->m_isIdentified,"identify success did not identify the item");
+    checkNotice(QStringLiteral("Item has been identified."),ro::chat::NoticeType::None,false,0x0000ffffu,"identified");
+    cases.push_back(QJsonObject{{"case","selected identify chooser preserves malformed lists and renders both result notices"},{"outcome","PASS"}});
+
+    ITEM_INFO card{};
+    card.m_itemIndex=8;
+    card.SetItemId(4001);
+    card.m_itemType=6;
+    card.m_num=2;
+    g_session.SetInventoryItem(card);
+    mode.m_lastCardItemIndex=8;
+    Dispatch(mode,{0x7b,1,6,0,3,0});
+    auto* const composition=g_windowMgr.m_itemCompositionWnd;
+    Require(composition,"composition list did not create its chooser");
+    composition->Move(24,90);
+    sync();
+    const auto* compositionLabel=Find(view.rootObject(),"itemCompositionItemLabel");
+    Require(uiState->itemCompositionVisible() && compositionLabel && compositionLabel->isVisible()
+        && compositionLabel->property("text").toString().contains("Knife"),"composition choice did not paint the equipment");
+    composition->SetShow(0);
+    const auto prepareComposition=[&] {mode.m_pendingItemComposition={8,3,4001,1201,{},0};};
+    prepareComposition();
+    Dispatch(mode,{0x7d,1,3,0,8,0,1});
+    Require(g_session.GetInventoryItemByIndex(8)->m_num==2,"composition refusal consumed a card");
+    checkNotice(QStringLiteral("Item compounding failed."),ro::chat::NoticeType::None,false);
+    prepareComposition();
+    mode.m_pendingItemComposition.equipmentId=1202;
+    const auto noticesBefore=g_windowMgr.GetChatEvents().size();
+    Dispatch(mode,{0x7d,1,3,0,8,0,0});
+    Require(g_windowMgr.GetChatEvents().size()==noticesBefore,"stale composition emitted a success notice");
+    prepareComposition();
+    Dispatch(mode,{0x7d,1,3,0,8,0,0});
+    Require(g_session.GetInventoryItemByIndex(8)->m_num==1 && g_session.GetInventoryItemByIndex(3)->m_slot[0]==4001,
+        "composition success did not move a card into the equipped item's slot");
+    checkNotice(QStringLiteral("Item compounding succeeded."),ro::chat::NoticeType::None,false,0x0000ffffu,"compounded");
+    cases.push_back(QJsonObject{{"case","selected composition rows and owned result notices appear in Qt"},{"outcome","PASS"}});
+
+    std::vector<u8> npcReward(32,0);
+    put16(npcReward,0,0x07fd);
+    put16(npcReward,2,32);
+    npcReward[4]=2;
+    put16(npcReward,5,501);
+    npcReward[7]=24;
+    std::memcpy(npcReward.data()+8,"Collector",9);
+    auto monsterReward=npcReward;
+    monsterReward.resize(56);
+    put16(monsterReward,2,56);
+    monsterReward[4]=1;
+    monsterReward[32]=24;
+    std::memcpy(monsterReward.data()+33,"Poring",6);
+    auto invalidReward=monsterReward;
+    invalidReward[32]=25;
+    const auto beforeInvalidReward=g_windowMgr.GetChatEvents().size();
+    Dispatch(mode,invalidReward);
+    Require(g_windowMgr.GetChatEvents().size()==beforeInvalidReward,"invalid special item notice reached chat");
+    Dispatch(mode,monsterReward);
+    Require(g_windowMgr.GetChatEvents().back().channel==4,"monster reward lost the broadcast channel");
+    checkNotice(QStringLiteral("Collector obtained Red Potion from Poring."),ro::chat::NoticeType::None,false,0x0000ffffu);
+    Dispatch(mode,npcReward);
+    Require(g_windowMgr.GetChatEvents().back().channel==4,"NPC reward lost the broadcast channel");
+    checkNotice(QStringLiteral("Collector obtained Red Potion from an NPC."),ro::chat::NoticeType::None,false,0x0000ffffu,"special-item-reward");
+    cases.push_back(QJsonObject{{"case","selected 07FD monster and NPC broadcasts appear in the normal transcript"},{"outcome","PASS"}});
 
     QFile result(output+"/inventory-mutation-render-results.json");Require(result.open(QIODevice::WriteOnly),"open inventory mutation render result failed");
     result.write(QJsonDocument(QJsonObject{{"cases",cases},{"generated_frames",frames},{"qml_checks","PASS"},{"errors",0},{"outcome","PASS"}}).toJson(QJsonDocument::Indented));

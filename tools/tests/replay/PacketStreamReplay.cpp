@@ -94,6 +94,10 @@
 #include <fcntl.h>
 #endif
 
+struct GroundItemReplayAccess {
+    static void Update(CGameMode& mode) { mode.UpdateGroundItems(); }
+};
+
 struct SkillPacketReplayAccess {
     static CMode* Current() { return g_modeMgr.m_curMode; }
     static int CurrentType() { return g_modeMgr.m_curModeType; }

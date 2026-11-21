@@ -77,7 +77,8 @@ void InventoryMutationAckReplay()
 
     const std::vector<u8> floorEntry{0x9d,0,0x44,0x33,0x22,0x11,0xf5,1,1,12,0,14,0,3,0,5,6};
     constexpr u32 floorGid = 0x11223344;
-    const std::vector<u8> floorDrop{0x9e,0,0x44,0x33,0x22,0x11,0xf5,1,1,12,0,14,0,7,8,4,0};
+    constexpr u32 dropGid = 0x11223345;
+    const std::vector<u8> floorDrop{0x9e,0,0x45,0x33,0x22,0x11,0xf5,1,1,12,0,14,0,7,8,4,0};
     {
         CWorld world;
         mode.m_world = &world;
@@ -87,26 +88,40 @@ void InventoryMutationAckReplay()
         auto* socket = CRagConnection::instance();
         socket->Disconnect();
         LoopbackPeer peer(*socket);
-        const auto update = [&](const std::vector<u8>& bytes) {
+        const auto receive = [&](const std::vector<u8>& bytes) {
             peer.Send(bytes);
             WaitKernelPending(PacketStreamReplayAccess::Native(*socket), static_cast<int>(bytes.size()));
-            mode.OnUpdate();
+            const auto result=ProcessGameModePacketLoop(mode,*socket,router,1);
+            Require(result.packetsDispatched==1, "floor packet did not dispatch through the map receive loop");
         };
-        update(floorEntry);
+        const auto update = [&] {GroundItemReplayAccess::Update(mode);};
+        receive(floorEntry);
+        update();
         Require(world.m_itemList.size()==1 && mode.m_groundItemList.count(floorGid)==1,
             "floor entry did not materialize one world item");
         const auto* item = world.m_itemList.front();
         Require(item->m_aid==floorGid && item->m_itemId==501 && item->m_amount==3 && item->m_identified==1
             && item->m_tileX==12 && item->m_tileY==14 && item->m_subX==5 && item->m_subY==6
             && item->m_isVisible && !item->m_isJumping, "existing floor item fields differ");
-        update(floorDrop);
-        Require(world.m_itemList.size()==1 && world.m_itemList.front()==item && item->m_amount==4
-            && item->m_subX==7 && item->m_subY==8 && item->m_isJumping,
-            "dropped floor item did not update the sprite and start its animation");
+        receive(floorDrop);
+        const auto stagedDrop=mode.m_groundItemList.find(dropGid);
+        Require(stagedDrop!=mode.m_groundItemList.end() && stagedDrop->second.pendingDropAnimation,
+            "floor drop did not queue an animation");
+        update();
+        const auto liveDrop=std::find_if(world.m_itemList.begin(),world.m_itemList.end(),
+            [](const CItem* item) {return item && item->m_aid==dropGid;});
+        Require(world.m_itemList.size()==2 && liveDrop!=world.m_itemList.end(),
+            "floor drop did not materialize beside the existing item");
+        const auto* dropped=*liveDrop;
+        Require(dropped->m_amount==4 && dropped->m_subX==7 && dropped->m_subY==8,
+            "dropped floor item rendered with the wrong fields");
+        Require(dropped->m_isJumping && !stagedDrop->second.pendingDropAnimation,
+            "world update did not start the queued drop animation");
         auto invalidDrop = floorDrop;
         invalidDrop[15] = 0;
-        update(invalidDrop);
-        Require(item->m_amount==4, "invalid drop overwrote a valid floor item");
+        receive(invalidDrop);
+        update();
+        Require(dropped->m_amount==4, "invalid drop overwrote a valid floor item");
 
         constexpr u16 floorPickupSlot = 67;
         auto pickup = frame(0x02d4,29);
@@ -114,26 +129,34 @@ void InventoryMutationAckReplay()
         put16(pickup,4,4);
         put16(pickup,6,501);
         pickup[8]=1;
-        mode.m_pickupReqItemNaidList = {floorGid};
+        mode.m_pickupReqItemNaidList = {dropGid};
         mode.m_lastPickupRequestTick = 123;
-        update(pickup);
+        receive(pickup);
+        update();
         const auto* added = find(floorPickupSlot);
-        Require(added && added->GetItemId()==501 && added->m_num==4 && world.m_itemList.size()==1
+        Require(added && added->GetItemId()==501 && added->m_num==4 && world.m_itemList.size()==2
             && mode.m_pickupReqItemNaidList.size()==1, "pickup receipt changed the floor before disappearance");
-        update({0xa1,0,0x45,0x33,0x22,0x11});
-        Require(world.m_itemList.size()==1 && mode.m_pickupReqItemNaidList.size()==1,
+        receive({0xa1,0,0x46,0x33,0x22,0x11});
+        update();
+        Require(world.m_itemList.size()==2 && mode.m_pickupReqItemNaidList.size()==1,
             "unrelated disappearance removed the active floor pickup");
-        update({0xa1,0,0x44,0x33,0x22,0x11});
-        Require(world.m_itemList.empty() && mode.m_groundItemList.empty() && mode.m_pickupReqItemNaidList.empty()
-            && !mode.m_lastPickupRequestTick && find(floorPickupSlot) && find(floorPickupSlot)->m_num==4,
+        receive({0xa1,0,0x45,0x33,0x22,0x11});
+        Require(mode.m_groundItemList.count(dropGid)==0 && mode.m_pickupReqItemNaidList.empty()
+            && !mode.m_lastPickupRequestTick, "floor disappearance kept the pending pickup or packet state");
+        update();
+        Require(world.m_itemList.size()==1 && world.m_itemList.front()==item
+            && find(floorPickupSlot) && find(floorPickupSlot)->m_num==4,
             "floor disappearance did not retire only the floor object and its pending pickup");
+        receive({0xa1,0,0x44,0x33,0x22,0x11});
+        update();
+        Require(world.m_itemList.empty() && mode.m_groundItemList.empty(),"settled floor item did not retire");
         g_session.RemoveInventoryItem(floorPickupSlot,4);
         socket->Disconnect();
         mode.m_world = nullptr;
         g_session.m_aid = floorAid;
         g_session.m_gid = floorGidBefore;
         std::cout << "{\"case_id\":\"floor_item_world_lifecycle\",\"contract_id\":\"PK38.04\","
-            << "\"production_entry\":\"CRagConnection -> CGameMode::OnUpdate\","
+            << "\"production_entry\":\"CRagConnection -> ProcessGameModePacketLoop -> CGameMode::UpdateGroundItems\","
             << "\"frames\":[\"009D\",\"009E\",\"02D4\",\"00A1\"],"
             << "\"drop_animated\":true,\"pickup_added\":4,\"disappearance_retired_pending\":true,\"outcome\":\"PASS\"}\n";
     }

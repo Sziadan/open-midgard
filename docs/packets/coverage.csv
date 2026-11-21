@@ -272,13 +272,13 @@ AUDIT-0x0173,0x0173,map,S2C,PK12,PK01;PK02;PK47;PK48;PK45,Provisional source-sym
 AUDIT-0x0174,0x0174,map,S2C,PK11,PK01;PK02;PK47;PK48;PK45,"Explicit finding, ignored-registration or family seed owner; source verification still required",UNREVIEWED,
 AUDIT-0x0175,0x0175,map,C2S,PK47,PK01;PK02;PK48,Historical guild member info request has no selected parser,INACTIVE_FOR_SELECTED_SOURCE_CONFIG,PK47.04-LEGACY-GUILD-MEMBER
 AUDIT-0x0176,0x0176,map,unresolved,PK12,PK01;PK02;PK47;PK48;PK45,Provisional source-symbol family routing; manually confirm canonical identity,UNREVIEWED,
-AUDIT-0x0177,0x0177,map,S2C,PK38,PK01;PK02;PK47;PK48;PK45,Provisional source-symbol family routing; manually confirm canonical identity,UNREVIEWED,
+AUDIT-0x0177,0x0177,map,S2C,PK38,PK01;PK02;PK47;PK48;PK45,Selected identify list paints the chooser and invalid lists preserve it,APPLICABLE_AND_FULLY_IMPLEMENTED_VERIFIED,PK38.04-ITEM-ACTION-VERIFICATION
 AUDIT-0x0178,0x0178,map,C2S,PK38,PK01;PK02;PK47;PK48;PK46,Selected identification request,C2S_ONLY,PK38.01-ITEM-ACTION-INVENTORY
-AUDIT-0x0179,0x0179,map,S2C,PK38,PK01;PK02;PK47;PK48;PK45,Provisional source-symbol family routing; manually confirm canonical identity,UNREVIEWED,
+AUDIT-0x0179,0x0179,map,S2C,PK38,PK01;PK02;PK47;PK48;PK45,Selected identify receipt updates the item and renders both result notices,APPLICABLE_AND_FULLY_IMPLEMENTED_VERIFIED,PK38.04-ITEM-ACTION-VERIFICATION
 AUDIT-0x017A,0x017A,map,C2S,PK38,PK01;PK02;PK47;PK48;PK46,Selected card composition list request,C2S_ONLY,PK38.01-ITEM-ACTION-INVENTORY
-AUDIT-0x017B,0x017B,map,S2C,PK38,PK01;PK02;PK47;PK48;PK45,Provisional source-symbol family routing; manually confirm canonical identity,UNREVIEWED,
+AUDIT-0x017B,0x017B,map,S2C,PK38,PK01;PK02;PK47;PK48;PK45,Selected composition list renders the equipment candidates for the current card,APPLICABLE_AND_FULLY_IMPLEMENTED_VERIFIED,PK38.04-ITEM-ACTION-VERIFICATION
 AUDIT-0x017C,0x017C,map,C2S,PK38,PK01;PK02;PK47;PK48;PK46,Selected card composition selection,C2S_ONLY,PK38.01-ITEM-ACTION-INVENTORY
-AUDIT-0x017D,0x017D,map,S2C,PK38,PK01;PK02;PK47;PK48;PK45,Provisional source-symbol family routing; manually confirm canonical identity,UNREVIEWED,
+AUDIT-0x017D,0x017D,map,S2C,PK38,PK01;PK02;PK47;PK48;PK45,Owned composition receipts apply the card transition and render the result notice,APPLICABLE_AND_FULLY_IMPLEMENTED_VERIFIED,PK38.04-ITEM-ACTION-VERIFICATION
 AUDIT-0x017E,0x017E,map,C2S,PK12,PK01;PK02;PK47;PK48;PK46;PK17,Selected guild chat captured through the Qt editor in PK17.03,C2S_ONLY,PK46.02-CHAT-REQUESTS
 AUDIT-0x017F,0x017F,map,S2C,PK17,PK01;PK02;PK47;PK48;PK45;PK09,Selected guild layout and autosave verified. Independent filter and history export replayed in PK17.04. Live verification remains open.,UNREVIEWED,PK17.02-GUILD-CHAT
 AUDIT-0x0180,0x0180,map,C2S,PK12,PK01;PK02;PK47;PK48;PK46,Selected player-context opposition request captured,C2S_ONLY,PK46.02-GUILD-RELATION-REQUESTS
@@ -833,7 +833,7 @@ AUDIT-0x07F8,0x07F8,map,unresolved,PK24,PK01;PK02;PK47;PK48;PK45,Provisional sou
 AUDIT-0x07F9,0x07F9,map,unresolved,PK24,PK01;PK02;PK47;PK48;PK45,Provisional source-symbol family routing; manually confirm canonical identity,UNREVIEWED,
 AUDIT-0x07FA,0x07FA,map,S2C,PK38,PK01;PK02;PK47;PK48;PK45,Reason-bearing removal starts at 20091117,INACTIVE_FOR_SELECTED_SOURCE_CONFIG,PK38.01-ITEM-ACTION-INVENTORY
 AUDIT-0x07FC,0x07FC,map,S2C,PK15,PK01;PK02;PK47;PK48,Party leadership sender uses a packet length registered from 20091201,INACTIVE_FOR_SELECTED_SOURCE_CONFIG,PK47.04-LATER-07XX-NOTICES
-AUDIT-0x07FD,0x07FD,map,S2C,PK38,PK01;PK02;PK47;PK48,Selected monster and NPC special item announcements use explicit lengths and are replayed; live verification remains open,UNREVIEWED,PK38.01-ITEM-ACTION-INVENTORY
+AUDIT-0x07FD,0x07FD,map,S2C,PK38,PK01;PK02;PK47;PK48,Selected monster and NPC announcements frame their distinct lengths and reach the visible broadcast transcript,APPLICABLE_AND_FULLY_IMPLEMENTED_VERIFIED,PK38.01-ITEM-ACTION-INVENTORY;PK38.04-ITEM-ACTION-VERIFICATION
 AUDIT-0x0801,0x0801,map,C2S,PK38,PK01;PK02;PK47;PK48;PK46,Later vending purchase registration starts at 20100105,INACTIVE_FOR_SELECTED_SOURCE_CONFIG,PK38.01-ITEM-ACTION-INVENTORY
 AUDIT-0x0802,0x0802,map,C2S,PK43,PK01;PK02;PK47;PK48;PK46,Selected 18-byte registration request captured through chat command,C2S_ONLY,PK43.03-SELECTED-PARTY-BOOKING
 AUDIT-0x0803,0x0803,map,S2C,PK43,PK01;PK02;PK47;PK48,Selected four-byte booking result is registered and replayed; live acceptance remains open,UNREVIEWED,PK43.04

@@ -1325,9 +1325,9 @@ void HandleItemIdentifyAck(CGameMode& mode, const PacketView& packet)
         updated.m_isIdentified = 1;
         g_session.SetInventoryItem(updated);
         RefreshInventoryDependentWindows();
-        g_windowMgr.PushChatEvent("Item has been identified.", kSystemNoticeColor, 6);
+        g_windowMgr.SendMsg(1, reinterpret_cast<msgparam_t>("Item has been identified."), 0x00FFFF00u);
     } else {
-        g_windowMgr.PushChatEvent("Item identification failed.", 0x00FF4040u, 6);
+        g_windowMgr.SendMsg(1, reinterpret_cast<msgparam_t>("Item identification failed."), 0x000000FFu);
     }
 
     DbgLog("[GameMode] item identify ack index=%u result=%u\n", itemIndex, result);
@@ -1380,24 +1380,22 @@ void HandleItemCompositionAck(CGameMode& mode, const PacketView& packet)
     if (result == 0) {
         const ITEM_INFO* cardItem = g_session.GetInventoryItemByIndex(cardItemIndex);
         const ITEM_INFO* equipItem = g_session.GetInventoryItemByIndex(equipItemIndex);
-        if (cardItem && equipItem && cardItem->GetItemId() == pending.cardId && cardItem->m_num > 0
-            && equipItem->GetItemId() == pending.equipmentId
-            && std::equal(pending.equipmentCards.begin(),pending.equipmentCards.end(),equipItem->m_slot)) {
-            ITEM_INFO updatedEquipItem = *equipItem;
-            const int slotCount = std::clamp(equipItem->GetSlotCount(), 0, 4);
-            for (int slotIndex = 0; slotIndex < (slotCount > 0 ? slotCount : 4); ++slotIndex) {
-                if (updatedEquipItem.m_slot[slotIndex] == 0) {
-                    updatedEquipItem.m_slot[slotIndex] = static_cast<int>(cardItem->GetItemId());
-                    g_session.RemoveInventoryItem(cardItemIndex, 1);
-                    g_session.SetInventoryItem(updatedEquipItem);
-                    break;
-                }
-            }
-        }
+        if (!cardItem || !equipItem || cardItem->GetItemId() != pending.cardId || cardItem->m_num <= 0
+            || equipItem->GetItemId() != pending.equipmentId
+            || !std::equal(pending.equipmentCards.begin(), pending.equipmentCards.end(), equipItem->m_slot)) return;
+
+        ITEM_INFO updatedEquipItem = *equipItem;
+        const int slotCount = std::clamp(equipItem->GetSlotCount(), 0, 4);
+        auto* const end = updatedEquipItem.m_slot + (slotCount > 0 ? slotCount : 4);
+        auto* const emptySlot = std::find(updatedEquipItem.m_slot, end, 0);
+        if (emptySlot == end) return;
+        *emptySlot = static_cast<int>(cardItem->GetItemId());
+        g_session.RemoveInventoryItem(cardItemIndex, 1);
+        g_session.SetInventoryItem(updatedEquipItem);
         RefreshInventoryDependentWindows();
-        g_windowMgr.PushChatEvent("Item compounding succeeded.", kSystemNoticeColor, 6);
+        g_windowMgr.SendMsg(1, reinterpret_cast<msgparam_t>("Item compounding succeeded."), 0x00FFFF00u);
     } else if (result == 1) {
-        g_windowMgr.PushChatEvent("Item compounding failed.", 0x00FF4040u, 6);
+        g_windowMgr.SendMsg(1, reinterpret_cast<msgparam_t>("Item compounding failed."), 0x000000FFu);
     }
 
     DbgLog("[GameMode] item composition ack equipIndex=%u cardIndex=%u result=%u\n",
@@ -9881,7 +9879,8 @@ void HandleSpecialItemObtain(CGameMode& mode, const PacketView& packet)
     else message += " from an NPC";
     message += '.';
     mode.m_broadCastTick = GetTickCount();
-    RecordChat(mode, message, 0x0000FFFF, kChatChannelBroadcast);
+    RecordChat(mode, message, 0x0000FFFF, kChatChannelBroadcast,
+        {ro::chat::NoticeRoute::Normal, ro::chat::NoticeType::None, {}});
 }
 
 void RequestTransitionMode(const MapTransitionServices* services, int modeType, const char* worldName)

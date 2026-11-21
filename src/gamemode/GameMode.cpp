@@ -12240,6 +12240,11 @@ const std::string* CGameMode::FindGmAccountName(u32 aid) const
     return name == m_receivedGmAccountNames.end() ? nullptr : &name->second;
 }
 
+void CGameMode::UpdateGroundItems()
+{
+    SyncGroundItemsToWorld(*this);
+}
+
 void CGameMode::OnUpdate() {
     // Receive and decide handoffs before any actor, world or audio processing.
     CRagConnection* conn = CRagConnection::instance();
@@ -12311,7 +12316,7 @@ void CGameMode::OnUpdate() {
     // The session cell can be the destination of an unfinished walk. Initial
     // placement belongs to AdvanceMapLoading; gameplay positions come from
     // actor movement and authoritative position packets, including skill stops.
-    SyncGroundItemsToWorld(*this);
+    UpdateGroundItems();
     const DWORD bootstrapEnd = GetTickCount();
 
     DWORD actorUpdateEnd = bootstrapEnd;

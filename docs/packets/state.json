@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "active_step": "PK38.04",
+  "active_step": "PK39.04",
   "baseline": "PK01.02: client at origin/main af41f6484cb7ff31825296babe4b913aa36c4c67; effective 20080910 server config and registry reproduced from hash-pinned unversioned source snapshot.",
   "steps": {
     "PK00.01": {
@@ -1354,7 +1354,7 @@
     "PK38.04": {
       "status": "IN_PROGRESS",
       "evidence": ["docs/packets/evidence/PK38.04-item-action-verification.md"],
-      "commit_subject": "packet(PK38.04): verify selected item use and storage"
+      "commit_subject": "packet(PK38.04): verify item selection and reward notices"
     },
     "PK39.01": {
       "status": "COMPLETED",

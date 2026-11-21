@@ -4475,3 +4475,7 @@ Verified floor entry, drop animation, pickup inventory and disappearance through
 ## 2026-11-21 — PK38.04 item use and storage
 
 Bound the selected use acknowledgement and its effects to the account ID. Rejected oversized storage decrements and verified the visible storage counters and quantities through the selected receipt sequence. Four additional selected rows now record local verification. Continue with item identification, composition and special announcements. Commit subject `packet(PK38.04): verify selected item use and storage`.
+
+## 2026-11-21 — PK38.04 item selection and reward notices
+
+Verified the identify and composition choosers, corrected result ownership and transcript routing, and rendered both selected special-item announcements. All 17 selected receives now record local verification. PK38.04 retains deployed and live checks. Continue local review at PK39.04. Commit subject `packet(PK38.04): verify item selection and reward notices`.

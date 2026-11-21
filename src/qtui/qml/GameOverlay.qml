@@ -3205,6 +3205,7 @@ Item {
                     }
 
                     Text {
+                        objectName: "itemIdentifyItemLabel"
                         x: 34
                         y: 5
                         width: parent.width - 70

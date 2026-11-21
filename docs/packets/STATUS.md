@@ -1,6 +1,6 @@
 # Packet implementation status
 
-**Item-action review**. PK38.04 verifies 12 selected receipts, including item use and storage. Replay and Qt confirm that an item-use reply follows the account ID and that oversized storage decrements preserve the current stack. Five selected receipts and live item-action checks remain open. [Item-action evidence](evidence/PK38.04-item-action-verification.md#item-use-and-storage)
+**Item-action review**. PK38.04 verifies all 17 selected receipts locally. Qt covers identification and composition results and both special-item announcements. Deployed and live item-action checks remain open. [Item-action evidence](evidence/PK38.04-item-action-verification.md#identification-composition-and-special-announcements)
 
 **Aggregate commerce review**. PK37.04 verifies all 24 selected receipt rows across cart, NPC shops, trade and vending. Live commerce and independent review remain open. [Review evidence](evidence/PK37.04-commerce-review.md#vending-owner-and-buyer-lifecycle)
 

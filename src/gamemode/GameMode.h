@@ -529,6 +529,8 @@ public:
     std::vector<CGameActor*> m_deferredActorDeletes;
 
 private:
+    friend struct GroundItemReplayAccess;
+    void UpdateGroundItems();
     bool SendGmAccountNameRequest(u32 aid);
     std::map<u32, u32> m_pendingGmAccountNames;
     std::map<u32, std::string> m_receivedGmAccountNames;
