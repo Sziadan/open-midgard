@@ -1,6 +1,6 @@
 # Packet implementation status
 
-**Aggregate commerce review**. PK37.04 verifies eight selected receipt rows, including both cart snapshot categories and the vending failure reply. Live commerce and independent review remain open. [Review evidence](evidence/PK37.04-commerce-review.md#selected-cart-category-snapshots)
+**Aggregate commerce review**. PK37.04 verifies nine selected receipt rows, including the NPC buy and sell notices in the visible chat transcript. The vending failure notice needs the same transcript check. Live commerce and independent review remain open. [Review evidence](evidence/PK37.04-commerce-review.md#npc-transaction-result-notices)
 
 **Commerce checks**. The full commerce runner passes standalone protocol checks, nine Vulkan scenes and eight application input scenes with loopback packet verification. Live commerce remains open. [Verification](evidence/PK37.01-cart-transfer-results.md#build-and-verification)
 

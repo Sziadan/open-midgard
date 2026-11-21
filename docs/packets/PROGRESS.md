@@ -4443,3 +4443,7 @@ Verified the four emitted `0135` values in production replay and kept the newer 
 ## 2026-11-21 — PK37.04 rendered cart category snapshots
 
 Verified equipment and normal cart snapshots from literal packets through actual Qt right-click and native and Qt captures. Empty categories remove only their own rows and close details bound to removed items. Both selected rows now record local verification. Continue with NPC transaction result presentation. Commit subject `packet(PK37.04): verify rendered cart category snapshots`.
+
+## 2026-11-21 — PK37.04 NPC transaction notices
+
+Restored NPC buy and sell result notices to the visible chat transcript. Production replay checks the result mappings, colors and normal transcript route. Qt verifies delayed failure notices while a newer quote and quantity prompt remain active. Reopened the vending failure row for the corresponding visible transcript gap. Commit subject `packet(PK37.04): restore NPC transaction notices`.

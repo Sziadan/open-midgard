@@ -70,6 +70,49 @@ void CheckNpcShopQuantityUi(QGuiApplication& app,QQuickView& view,QtUiState* sta
         &&!input->IsGameNumberPromptFor(CGameMode::GameMsg_RequestShopAdjustDeal)&&g_session.m_shopDealRows.empty(),"shop cancellation retained count prompt or shop panes");
     save("npc-shop-cancelled");
     cases.push_back(QJsonObject{{"case","local shop cancellation closes Qt panes and quantity callback"},{"outcome","PASS"}});
+
+    g_windowMgr.EnsureChatWindowVisible();
+    auto* chat=g_windowMgr.m_chatWnd;
+    Require(chat,"NPC result fixture could not open the chat window");
+    chat->SetShow(1);
+    chat->SetState(7);
+    chat->Resize(620,180);
+    chat->Move(20,Height-188);
+    chat->SetWindowFocused(true);
+    chat->SelectSourceTab(0);
+    g_windowMgr.ClearChatEvents();
+    g_session.QueueNpcShopResult(NpcShopMode::Buy);
+    g_session.QueueNpcShopResult(NpcShopMode::Sell);
+    quote(11);
+    Require(g_session.AdjustNpcShopDealBySourceRow(0,2),"NPC result fixture could not edit the new quote");
+    doubleClick();
+    Require(state->npcInputVisible(),"NPC result fixture could not open the new quantity prompt");
+    Dispatch(mode,{0xcb,0,1});sync();
+    Require(g_windowMgr.GetChatEvents().empty() && g_session.GetNpcShopPendingResult()==NpcShopMode::Buy,
+        "wrong-family result produced a notice or consumed the pending buy");
+    Dispatch(mode,{0xca,0,2});
+    Dispatch(mode,{0xcb,0,1});
+    sync();
+    const auto requireVisibleNotice=[&](const QString& expected, u32 expectedRgb) {
+        const auto lines=state->chatWindowLines();
+        for(qsizetype i=0;i<lines.size();++i){
+            if(lines[i].toMap().value("text").toString()!=expected)continue;
+            const auto* row=Find(view.rootObject(),QStringLiteral("sourceChatRow%1").arg(i));
+            Require(row && row->isVisible() && row->property("text").toString()==expected
+                && (row->property("color").value<QColor>().rgb()&0x00ffffffu)==expectedRgb,
+                "NPC transaction notice did not reach the visible Qt transcript");
+            return;
+        }
+        Require(false,"NPC transaction notice is missing from the chat transcript");
+    };
+    requireVisibleNotice(QStringLiteral("You cannot carry more items because you are overweight."),0x00ff0000u);
+    requireVisibleNotice(QStringLiteral("The deal has failed."),0x00ff0000u);
+    Require(g_session.GetNpcShopPendingResult()==NpcShopMode::None && state->itemShopVisible()
+        && state->itemPurchaseVisible() && state->npcInputVisible() && g_session.m_shopDealRows.size()==1
+        && g_session.m_shopDealRows.front().quantity==2,
+        "older NPC receipts changed the rendered current quote, deal or prompt");
+    save("npc-shop-delayed-results");
+    cases.push_back(QJsonObject{{"case","ordered buy and sell notices preserve the newer Qt shop and count prompt"},{"outcome","PASS"}});
     QFile result(output+"/npc-shop-quantity-results.json");Require(result.open(QIODevice::WriteOnly),"NPC quantity result open failed");
     result.write(QJsonDocument(QJsonObject{{"cases",cases},{"type_probes",16},{"generated_frames",frames},{"outcome","PASS"}}).toJson());
 }

@@ -4091,6 +4091,12 @@ void HandleNpcShopSellList(CGameMode& mode, const PacketView& packet)
     g_windowMgr.MakeWindow(UIWindowMgr::WID_ITEMSELLWND);
 }
 
+void ShowNpcShopResultNotice(const char* text, u32 colorRef)
+{
+    g_windowMgr.SendMsg(3, 0, 0);
+    g_windowMgr.SendMsg(1, reinterpret_cast<msgparam_t>(text), colorRef);
+}
+
 void HandleNpcShopBuyResult(CGameMode& mode, const PacketView& packet)
 {
     if (!packet.data || packet.packetLength < 3) {
@@ -4101,16 +4107,16 @@ void HandleNpcShopBuyResult(CGameMode& mode, const PacketView& packet)
 
     switch (packet.data[2]) {
     case 0:
-        PushShopResultMessage("The deal has successfully completed.", 0x00FFFF00u);
+        ShowNpcShopResultNotice("The deal has successfully completed.", 0x00FFFF00u);
         break;
     case 1:
-        PushShopResultMessage("You do not have enough zeny.", 0x000000FFu);
+        ShowNpcShopResultNotice("You do not have enough zeny.", 0x000000FFu);
         break;
     case 2:
-        PushShopResultMessage("You cannot carry more items because you are overweight.", 0x000000FFu);
+        ShowNpcShopResultNotice("You cannot carry more items because you are overweight.", 0x000000FFu);
         break;
     case 3:
-        PushShopResultMessage("You cannot carry any more items.", 0x000000FFu);
+        ShowNpcShopResultNotice("You cannot carry any more items.", 0x000000FFu);
         break;
     default:
         break;
@@ -4127,9 +4133,9 @@ void HandleNpcShopSellResult(CGameMode& mode, const PacketView& packet)
     if (!g_session.ConsumeNpcShopResult(NpcShopMode::Sell)) return;
 
     if (packet.data[2] == 0) {
-        PushShopResultMessage("The deal has successfully completed.", 0x00FFFF00u);
+        ShowNpcShopResultNotice("The deal has successfully completed.", 0x00FFFF00u);
     } else if (packet.data[2] == 1) {
-        PushShopResultMessage("The deal has failed.", 0x000000FFu);
+        ShowNpcShopResultNotice("The deal has failed.", 0x000000FFu);
     }
 
 }

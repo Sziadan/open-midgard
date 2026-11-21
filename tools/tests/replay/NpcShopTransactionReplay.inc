@@ -278,8 +278,10 @@ void NpcShopTransactionReplay()
         Require(g_windowMgr.GetChatEvents().size()==before+(result<4?1u:0u),"CA result message count differs");
         if(result<4) {
             const auto& event=g_windowMgr.GetChatEvents().back();
-            Require(event.text==buyMessages[result]&&event.channel==6&&event.color==(result==0?0x00ffff00u:0x000000ffu),
-                "CA result text/color/channel differs");
+            Require(event.text==buyMessages[result] && event.channel==6
+                && event.color==(result==0 ? 0x0000ffffu : 0x00ff0000u)
+                && event.source.route==ro::chat::NoticeRoute::Normal && event.source.type==ro::chat::NoticeType::None,
+                "CA result text, color or source route differs");
         }
     }
     for(u8 result:{u8(0),u8(1),u8(255)}) {
@@ -290,8 +292,10 @@ void NpcShopTransactionReplay()
         Require(g_windowMgr.GetChatEvents().size()==before+(result<2?1u:0u),"CB result message count differs");
         if(result<2) {
             const auto& event=g_windowMgr.GetChatEvents().back();
-            Require(event.text==(result==0?buyMessages[0]:"The deal has failed.")&&event.channel==6
-                &&event.color==(result==0?0x00ffff00u:0x000000ffu),"CB result text/color/channel differs");
+            Require(event.text==(result==0 ? buyMessages[0] : "The deal has failed.") && event.channel==6
+                && event.color==(result==0 ? 0x0000ffffu : 0x00ff0000u)
+                && event.source.route==ro::chat::NoticeRoute::Normal && event.source.type==ro::chat::NoticeType::None,
+                "CB result text, color or source route differs");
         }
         Require(g_session.GetInventoryItemByIndex(2)->m_num==5,"CB optimistically changed inventory");
     }
