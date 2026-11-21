@@ -41,10 +41,27 @@ void MannerAndColoredNoticeReplay()
     Require(chat.size() == 5 && chat.back().text == "hi", "colored chat text differs");
     Require(chat.back().color == 0x00123456, "colored chat RGB differs: " + std::to_string(chat.back().color));
     Require(actor.GetChatBubbleText() == "hi", "colored chat actor bubble differs");
+    const std::vector<u8> script{0xb3,8,18,0,0x44,0x33,0x22,0x11,'T','i','p',' ',':',' ','g','o','!',0};
+    auto unterminated = script;
+    unterminated.back() = '!';
+    dispatch(unterminated, 1);
+    Require(actor.GetChatBubbleText() == "hi", "unterminated script text replaced the actor bubble");
+    Require(connection.QueueBytes({script.begin(), script.begin() + 10}), "could not queue script fragment");
+    Require(ProcessGameModePacketLoop(mode, connection, router, 1).packetsDispatched == 0,
+        "incomplete script text reached the actor");
+    std::vector<u8> scriptTail(script.begin() + 10, script.end());
+    scriptTail.insert(scriptTail.end(), {0x4a,1,99,0,0,0});
+    dispatch(scriptTail, 2);
+    Require(actor.GetChatBubbleText() == "Tip : go!" && chat.size() == 5,
+        "script text did not stay literal and overhead-only");
+    world.UnregisterActor(&actor);
+    actor.ClearChatBubbleText();
+    dispatch(script, 1);
+    Require(actor.GetChatBubbleText().empty() && !world.GetGameActorByAID(actor.m_gid) && chat.size() == 5,
+        "script text recreated its missing actor or wrote chat");
     g_windowMgr.ClearChatEvents();
     mode.m_runtimeActors.clear();
     mode.m_world = nullptr;
-    world.UnregisterActor(&actor);
 }
 
 void BattlegroundStateReplay()

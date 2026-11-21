@@ -8309,6 +8309,28 @@ void HandleNpcChat(CGameMode& mode, const PacketView& packet)
     }
 }
 
+void HandleShowScript(CGameMode& mode, const PacketView& packet)
+{
+    constexpr size_t textOffset = 8;
+    constexpr size_t maxFrameBytes = 256; // Selected clif_showscript buffer.
+    if (!mode.m_world || !packet.data || packet.packetLength <= textOffset
+        || packet.packetLength > maxFrameBytes || ReadLE16(packet.data + 2) != packet.packetLength
+        || packet.data[packet.packetLength - 1] != 0) {
+        return;
+    }
+
+    const u32 actorId = ReadLE32(packet.data + 4);
+    if (!actorId) return;
+    auto* actor = mode.m_world->GetGameActorByAID(actorId);
+    if (!actor && actorId == g_session.m_aid) actor = mode.m_world->m_player;
+    if (!actor) return;
+
+    const std::string text = ExtractPacketString(packet, textOffset);
+    if (!text.empty()) {
+        actor->SetChatBubbleText(text, ComputeActorChatBubbleUntilTick(text, GetTickCount()));
+    }
+}
+
 void HandleNotifyChat(CGameMode& mode, const PacketView& packet)
 {
     // Ref: Zc_Notify_Chat (0x008D)
@@ -10880,6 +10902,7 @@ void RegisterDefaultGameModePacketHandlers(CGameModePacketRouter& router)
     router.Register(0x00D2, HandleWhisperSettingState);
     router.Register(0x00D4, HandleWhisperExclusionList);
     router.Register(0x02C1, HandleNpcChat);
+    router.Register(0x08B3, HandleShowScript);
     router.Register(0x014A, HandleMannerNotice);
     router.Register(0x014B, HandleMannerNotice);
     router.Register(0x01E0, HandleGmAccountNameReply);

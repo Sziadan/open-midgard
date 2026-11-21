@@ -1,5 +1,7 @@
 # Packet continuation handoff
 
+PK25 now routes selected `08B3` script text to the addressed actor's overhead text. Verify a live script for a player and NPC, including actor visibility and the absence of chat output. PK47 also traced later-only actor and charm notices `0856`–`0858` and `08CF`. [Script text](evidence/PK25-showscript-overhead.md) · [Later notices](evidence/PK47.04-later-08xx.md)
+
 PK47 reconciled the active `0803` booking reply and `081D` elemental snapshot with their source and replay evidence. The later wide party HP packet `080E` is inactive for the selected profile, which sends `0106`. [Packet evidence](evidence/PK47.04-early-08xx.md)
 
 PK47 traced later-profile guards for `07E1`, `07E6`, and `07FC`. The selected server emits the monster and NPC forms of `07FD` using explicit lengths. The 11 client framing entries between `0477` and `0700` remain historically unresolved. [Map notice evidence](evidence/PK47.04-later-map-notices.md#pk4704-later-07xx-notices)
