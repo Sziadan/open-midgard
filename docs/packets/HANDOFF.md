@@ -4,7 +4,7 @@ PK35.05 verifies aggregate selected crafting. Live crafting, installed skin comp
 
 PK37.02 links `0131`–`0137` to the selected vending contract and verifies that an old rendered Buy action cannot affect a replacement quote. Live buyer, seller and autotrade traffic and multiple in-flight replies for one account remain open. Continue PK37.01 with NPC shop, cart and trade discovery reconciliation. The full commerce script's standalone fixture needs its session, connection and source text APIs updated before it can run against current production code. [Vending](evidence/PK37.02-vending-snapshots.md) [Cart transfers](evidence/PK37.01-cart-transfer-results.md) [Trade](evidence/PK37.03-trade-cancellation.md) [NPC transactions](evidence/PK37.09-npc-transactions.md)
 
-For PK37.03, verify the selected framing and reachability of `00F1` before retaining its current unconditional local-offer mutation. Compare the server emitter and reference handler, and cover unsolicited and active trade cases in production replay. [Trade evidence](evidence/PK37.03-trade-cancellation.md)
+PK37.03 links the selected exchange replies and classifies `00F1` as inactive in the selected server source. The receiver preserves a pending commit when the frame appears in the stream. Continue PK37.01 by linking NPC shop and cart discovery rows to their selected source and replay evidence. Historical undo profiles and live two-client trade remain open. [Trade results](evidence/PK37.03-trade-cancellation.md#pk3703-trade-results)
 
 PK35.03 verifies repair selection, cancellation and result ownership. Failed sends preserve the offer and its selection. [Repair evidence](evidence/PK35.03-repair-verification.md)
 

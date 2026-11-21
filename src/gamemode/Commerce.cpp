@@ -513,7 +513,8 @@ bool Receive(CGameMode&,const PacketView& v){
         }
         note(p[2]?"Trade failed.":"Trade completed.");
         return true;
-    case 0xf1:state.localOffer.clear();state.localZeny=0;state.localLocked=state.lockPending=false;return true;
+    // The selected server defines the undo frame without any emitter callers.
+    case 0xf1:return n==2;
     case 0x16a:if(n<30)return false;state.promptKind="guild";state.promptId=read(p+2,4);state.promptName=text(p+6,24);return true;
     case 0x207: {
         if (n != 34) return false;

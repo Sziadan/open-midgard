@@ -9204,6 +9204,12 @@ void TradeCommitProductionSendReplay()
                 "trade result fixture did not dispatch");
         };
         auto& trade = ro::commerce::state;
+        ITEM_INFO localItem{};
+        localItem.SetItemId(501);
+        localItem.m_itemIndex = 4;
+        localItem.m_num = 2;
+        trade.localOffer.push_back({localItem, 2, 0});
+        trade.localZeny = 19;
         dispatch({0xf0, 0, 0});
         Require(trade.tradeActive, "unowned completion closed the current trade");
         const std::vector<u8> remote{0xe9, 0, 2, 0, 0, 0, 0xf5, 1, 1, 0, 3, 4, 0, 5, 0, 6, 0, 7, 0};
@@ -9225,6 +9231,16 @@ void TradeCommitProductionSendReplay()
             "trade commit did not emit the selected two-byte frame");
         Require(!ro::commerce::Action(commit) && ro::commerce::state.commitPending,
             "duplicate trade commit was not suppressed while pending");
+        std::vector<u8> undoThenZeny{0xf1, 0};
+        zeny[2] = 43;
+        undoThenZeny.insert(undoThenZeny.end(), zeny.begin(), zeny.end());
+        Require(input.QueueBytes(undoThenZeny)
+            && ProcessGameModePacketLoop(mode, input, router, 2).packetsDispatched == 2
+            && input.BufferedBytes() == 0, "inactive trade undo did not preserve stream framing");
+        Require(trade.tradeActive && trade.commitPending && trade.localLocked && trade.remoteLocked
+            && trade.localOffer.size() == 1 && trade.localOffer.front().amount == 2
+            && trade.localZeny == 19 && trade.remoteOffer.size() == 10 && trade.remoteZeny == 43,
+            "inactive trade undo changed the pending trade");
         dispatch({0xf0, 0, 2});
         Require(trade.commitPending && trade.tradeActive, "unknown result consumed the pending commit");
         dispatch({0xf0, 0, 0});

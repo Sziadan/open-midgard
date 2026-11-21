@@ -1,5 +1,7 @@
 # Packet implementation status
 
+**Trade**. PK37.03 classifies the selected `00F1` undo emitter as inactive and verifies that the client drains the frame without changing a pending trade. The selected offer, lock, cancellation and completion packets are linked to their source evidence. [Trade results](evidence/PK37.03-trade-cancellation.md#pk3703-trade-results)
+
 **Vending**. PK37.02 binds Buy to the quote shown on screen and rejects stale actions after a replacement arrives. The discovery ledger links the selected board, quote and sale packets to the source trace. Live multi-client outcomes remain open. [Vending evidence](evidence/PK37.02-vending-snapshots.md#pk3702-vending-transactions)
 
 **Cart transfers**. PK37.01 verifies all four selected transfer requests and their reply sequences in packet replay. Native storage stack and single-item drags to the Qt cart and the reverse Qt drag emit the expected requests. Live service outcomes remain open. [Cart transfer evidence](evidence/PK37.01-cart-transfer-results.md)

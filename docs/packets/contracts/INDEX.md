@@ -1,5 +1,7 @@
 # Packet contract index
 
+[PK37.03-TRADE-RESULTS](../evidence/PK37.03-trade-cancellation.md#pk3703-trade-results) records selected offer, lock, cancellation and commit ownership and the inactive undo frame.
+
 [PK37.02-VENDING-TRANSACTIONS](../evidence/PK37.02-vending-snapshots.md#pk3702-vending-transactions) records selected vending board and quote ownership, purchase replies, seller reports and stale Qt action rejection.
 
 [PK36.STORAGE-PASSWORD](../evidence/PK36.01-storage-password-applicability.md) records the selected map packet layouts and the inactive server challenge flow. Historical variants and independent review remain open.

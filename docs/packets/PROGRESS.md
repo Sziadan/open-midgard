@@ -4391,3 +4391,7 @@ Verified stack and single-item drags from native storage to the Qt cart and a re
 ## 2026-11-21 — PK37.02 vending quote ownership
 
 Linked the selected vending board and transaction rows to their source evidence. Buy now requires the quote ID on the rendered row. Replay rejects stale actions for both a different seller and the same seller after refresh, and the Qt test clicks an old row before projection refresh. The three focused checks passed with deployment disabled. Continue with the trade and NPC commerce rows. Commit subject `packet(PK37.02): bind purchases to rendered vending quotes`.
+
+## 2026-11-21 — PK37.03 selected trade results
+
+Linked selected exchange reply frames to their source and replay evidence. The selected rAthena and legacy eAthena snapshots define the `00F1` trade undo emitter without callers, so the client now drains the frame while preserving the pending trade. The full stream and world-entry checks passed with deployment disabled. Continue with NPC shop and cart discovery reconciliation. Commit subject `packet(PK37.03): preserve trades on inactive undo frames`.
