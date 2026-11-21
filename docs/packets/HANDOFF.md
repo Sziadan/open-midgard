@@ -1,6 +1,6 @@
 # Packet continuation handoff
 
-PK44.04 verifies login and character `0081` disconnects locally. Continue with the selected character-list guards for `082D`, `0840`, `0841`, and `09A0`. The unguarded `09A1` request and `099D` reply need their own client reachability check. Rename `028D–0290` still needs source-backed eligibility for the selected legacy character list, which omits that field. [Disconnect contract](contracts/PK44.LOGIN-REPLIES.md#0x0081-sc_notify_ban-s2c-login-and-character-stages) [Character list](contracts/PK44.CHAR-LIST-ENTRY.md#later-and-paged-variants) [Rename contract](contracts/PK44.CHAR-RENAME.md)
+PK44.04 has classified the four guarded character-list variants. Continue with `09A1` and `099D` by establishing what prompts a compatible client to request a page. The selected server registers `09A1` but sends the normal list as `006B`. Preserve the normal sign-in flow until there is evidence for a page trigger. If a supported profile provides one, replay legacy record decoding and the empty terminator after exactly three records. Rename `028D–0290` still needs source-backed eligibility for the selected legacy list. [Character-list contract](contracts/PK44.CHAR-LIST-ENTRY.md#later-and-paged-variants) [Rename contract](contracts/PK44.CHAR-RENAME.md)
 
 PK43.04 verifies the selected `0803` result locally. Live acceptance and independent review remain open. [Booking evidence](evidence/PK43.04-booking-self-review.md#selected-registry-and-result-ownership)
 

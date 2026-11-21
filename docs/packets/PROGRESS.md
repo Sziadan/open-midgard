@@ -4535,3 +4535,7 @@ Verified selected `0828`, `082A` and `082C` locally. Reservations appear in the 
 ## 2026-11-21 — PK44.04 login and character disconnects
 
 Verified `0081` outcomes locally on both server stages. Character-server result 2 now reports a duplicate sign-in. Replay verifies the Windows dialog, the return to sign-in, and connection close. [Disconnect contract](contracts/PK44.LOGIN-REPLIES.md#0x0081-sc_notify_ban-s2c-login-and-character-stages)
+
+## 2026-11-21 — PK44.04 guarded character-list variants
+
+Classified `082D`, `0840`, `0841`, and `09A0` as inactive under the pinned `20080910` source. The guard excludes the behavior of registered `0841`. The unguarded `09A1` and `099D` stay open pending a verified client request trigger. [Character-list contract](contracts/PK44.CHAR-LIST-ENTRY.md#later-and-paged-variants)
