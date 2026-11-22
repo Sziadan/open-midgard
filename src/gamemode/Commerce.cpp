@@ -65,6 +65,13 @@ bool receiveMailList(const u8* p, int length)
         else it = inbox.details.erase(it);
     }
     if (!inbox.headers.count(inbox.selectedId)) inbox.selectedId = 0;
+    const u32 pendingId = inbox.pendingReadId;
+    if (pendingId && !inbox.headers.count(pendingId)
+        && !(inbox.claim && inbox.claim->id == pendingId)) {
+        inbox.pendingReadId = 0;
+        inbox.pendingReadSentAt = 0;
+        state.status = "This message is no longer available.";
+    }
     return true;
 }
 

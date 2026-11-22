@@ -1,5 +1,7 @@
 # Packet implementation status
 
+**Mail inbox and detail**. Selected `0240` and `0242` verify the inbox and read flow. An inbox refresh now releases an ordinary pending read when it removes that message. [Mail inbox contract](contracts/PK32.02-LEGACY-MAIL-INBOX.md)
+
 **Homunculus skill upgrades**. The matching `0239` result updates the companion row. The client waits for `022E` before allowing another upgrade and keeps the player's upgrade request separate. [Homunculus skill contract](contracts/PK28.HOMUNCULUS-SKILLS.md)
 
 **Homunculus status and feeding**. Selected `022E`, `022F`, and `0230` match the source layouts. The client scopes status deltas to the active homunculus, and TCP replay verifies the feeding sequence. [Homunculus status contract](contracts/PK28.HOMUNCULUS-STATUS.md)

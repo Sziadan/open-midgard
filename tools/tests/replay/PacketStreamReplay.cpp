@@ -8766,6 +8766,20 @@ void MailInboxProductionReplay()
 
     const std::vector<u8> secondRead{0x41, 0x02, 2, 0, 0, 0};
     Require(Action(readMail) && peer.ReceiveExact(6) == secondRead,
+        "could not open a message immediately before an inbox refresh");
+    dispatch(makeList(1));
+    Require(!state.inbox.pendingReadId && !state.inbox.selectedId && !state.inbox.details.count(2),
+        "inbox replacement did not retire the removed message's pending read");
+    readMail.target = 1;
+    Require(Action(readMail) && peer.ReceiveExact(6) == detailRequest,
+        "removed pending read blocked another message");
+    dispatch(secondDetail);
+    Require(state.inbox.pendingReadId == 1 && !state.inbox.details.count(2),
+        "delayed detail recreated a message removed by the inbox refresh");
+    dispatch(detail);
+    dispatch(makeList(2));
+    readMail.target = 2;
+    Require(Action(readMail) && peer.ReceiveExact(6) == secondRead,
         "could not read the mail before terminal missing-ID reconciliation");
     auto zenyOnly = secondDetail;
     zenyOnly[76] = 25;
