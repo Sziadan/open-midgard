@@ -11000,6 +11000,14 @@ void HandleActorSpriteChange(CGameMode& mode, const PacketView& packet)
     if (gid == 0 || (type > kLookShoes && type != kLookRobe)) {
         return;
     }
+    if (type == kLookShoes) {
+        // The selected client stores the full shoe word only for a resolved remote PC.
+        auto* actor = dynamic_cast<CPc*>(ResolveSkillPacketActor(mode, gid));
+        if (actor && actor != mode.m_world->m_player) {
+            actor->m_shoe = static_cast<s32>(ReadLE32(packet.data + 7));
+        }
+        return;
+    }
     const u16 value = ReadLE16(packet.data + 7);
     const u16 secondaryValue = ReadLE16(packet.data + 9);
 
@@ -11074,14 +11082,6 @@ void HandleActorSpriteChange(CGameMode& mode, const PacketView& packet)
             pcActor->m_shield = static_cast<int>(value);
         }
         billboardDirty = true;
-        break;
-    case kLookShoes:
-        if (CPc* pcActor = dynamic_cast<CPc*>(actor)) {
-            pcActor->m_shoe = value;
-        }
-        if (gid == g_session.m_aid || gid == g_session.m_gid) {
-            g_session.m_playerShoe = value;
-        }
         break;
     case kLookRobe:
         billboardDirty = true;

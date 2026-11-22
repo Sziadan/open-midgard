@@ -4715,3 +4715,7 @@ Selected `01D3` has an emitter probe, production loop replay and deterministic s
 ## 2026-11-22 — selected NPC string prompt
 
 Selected `01D4` verifies actor validation and the selected hidden NPC announcement. The production replay covers window ownership, offline retry, exact `01D5` response and cleanup when the NPC vanishes. [NPC string prompt contract](contracts/PK25.NPC-STRING-PROMPT.md)
+
+## 2026-11-22 — selected actor look
+
+The `01D7` emitter probe verifies the server's shoe lookup and reset fields. Actor-ordering replay confirms the remote shoe word, local appearance, and unchanged headgear after costume reset. The selected server emits `02EE`, `02ED`, and `02EC` in place of the three legacy entries. [Actor look contract](contracts/PK24.ACTOR-LOOK.md) [Legacy entry contract](contracts/PK24.LEGACY-ACTOR-ENTRY.md)

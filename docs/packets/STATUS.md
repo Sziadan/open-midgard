@@ -1,5 +1,7 @@
 # Packet implementation status
 
+**Actor appearance**. Selected `01D7` preserves the weapon and shield pair and applies shoe look to known remote PCs only. The primary renderer does not draw equipment shoes. Scripted costume reset leaves this client's headgear intact. [Actor look contract](contracts/PK24.ACTOR-LOOK.md)
+
 **NPC string prompt**. Selected `01D4` checks that a nonzero NPC is registered before changing dialogue state. Replay verifies hidden NPC announcement, retry and reply bytes, and prompt retirement when its NPC vanishes. Live script acceptance remains open. [NPC string prompt contract](contracts/PK25.NPC-STRING-PROMPT.md)
 
 **Server sound**. Selected `01D3` framing, repeat cadence and stop are verified. Repeats resolve local aliases and wait correctly across clock rollover. Map exit clears the schedule. Live sound playback remains open. [Server sound contract](contracts/PK45.03-SERVER-SOUND.md)
@@ -51,8 +53,6 @@
 **Actor direction**. Selected `009C` updates body and head facing for established actors, including a disguised self copy. Direction replies for unknown actors leave presence unchanged. [Direction verification](evidence/PK45.03-actor-direction.md#production-direction-verification)
 
 **Self movement and correction**. `0087` uses the current world actor's ID, and `0088` stops a path even at its source cell. `01FF` relocates the actor while preserving the path, pose, and pending acknowledgement. Replay covers tick rollover, standalone slide, disguised self copies, and slide followed by correction. [Movement replay](evidence/PK45.03-actor-position-correction.md#production-movement-replay)
-
-**Actor look updates**. `01D7` keeps the two weapon and shield words independent and preserves shoe state for the current character. Unsupported look types leave actor presence unchanged. Shoe rendering and scripted reset remain open. [Look update evidence](evidence/PK45.03-actor-appearance-font.md#selected-01d7-look-update)
 
 **Actor spawn and idle appearance**. `02ED` and `02EE` now apply the complete weapon look and preserve an existing shield. Selected `0078` reads its fixed idle layout and guild flag emblem. Selected `007C` applies the spawn size bytes. Replay verifies appearance, posture, position, actor identity, removal and re-entry. [Spawn and idle evidence](evidence/PK45.02-server-spawn-20080910-font-pair.md#production-verification)
 

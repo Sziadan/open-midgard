@@ -1,5 +1,9 @@
 # Packet contract index
 
+[PK24.LEGACY-ACTOR-ENTRY](PK24.LEGACY-ACTOR-ENTRY.md) records the server gates for legacy `01D8` through `01DA`.
+
+[PK24.ACTOR-LOOK](PK24.ACTOR-LOOK.md) covers selected `01D7` hand equipment, remote shoe state, and costume reset dispatch.
+
 [PK25.NPC-STRING-PROMPT](PK25.NPC-STRING-PROMPT.md) covers selected `01D4` and the hidden NPC that owns its reply.
 
 [PK45.03-SERVER-SOUND](PK45.03-SERVER-SOUND.md) covers sound framing and the `01D3` repeat schedule.

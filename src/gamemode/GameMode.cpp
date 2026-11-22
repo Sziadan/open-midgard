@@ -8467,7 +8467,6 @@ void EnsureBootstrapSelfActor(CGameMode& mode)
         pc->m_bodyPalette = g_session.m_playerBodyPalette;
         pc->m_weapon = g_session.m_playerWeapon;
         pc->m_shield = g_session.m_playerShield;
-        pc->m_shoe = g_session.m_playerShoe;
         pc->m_accessory = g_session.m_playerAccessory;
         pc->m_accessory2 = g_session.m_playerAccessory2;
         pc->m_accessory3 = g_session.m_playerAccessory3;

@@ -58,8 +58,11 @@ void Pk24ActorOrderingReplay()
             && g_session.m_playerWeapon == 0x4321 && g_session.m_playerShield == 0x8765,
         "local look did not apply distinct weapon and shield words");
     dispatch(look(1, 9, 0x1234, 0), 0x01d7);
-    Require(player.m_shoe == 0x1234 && g_session.m_playerShoe == 0x1234,
-        "local shoe look did not update both actor and session");
+    Require(player.m_shoe == 0, "local shoe look changed the local actor");
+    dispatch(look(0x2b010203u, 9, 2301, 0), 0x01d7);
+    dispatch(look(0x2b010203u, 11, 1, 0), 0x01d7);
+    Require(!mode.m_runtimeActors.count(0x2b010203u) && !mode.m_aidList.count(0x2b010203u),
+        "shoe or costume reset created an actor or presence entry");
 
     dispatch(std::array<u8, 8>{0xb0, 0, 5, 0, 1, 0, 0, 0x80}, 0x00b0);
     dispatch(std::array<u8, 8>{0xb0, 0, 7, 0, 2, 0, 0, 0x80}, 0x00b0);
@@ -98,10 +101,20 @@ void Pk24ActorOrderingReplay()
     Require(spawned->m_weapon == 0x3355 && spawned->m_shield == 0, "shield removal changed the weapon look");
     dispatch(look(gid, 2, 0, 2101), 0x01d7);
     Require(spawned->m_weapon == 0 && spawned->m_shield == 2101, "weapon removal changed the shield look");
-    dispatch(look(gid, 9, 0x2345, 0xffff), 0x01d7);
-    Require(spawned->m_shoe == 0x2345 && g_session.m_playerShoe == 0x1234
+    dispatch(look(gid, 9, 0x2345, 0), 0x01d7);
+    Require(spawned->m_shoe == 0x2345 && player.m_shoe == 0
             && g_session.m_playerWeapon == 0x4321 && g_session.m_playerShield == 0x8765,
-        "remote look used the reserved shoe word or overwrote local appearance");
+        "remote shoe look failed to update the resolved actor or overwrote local appearance");
+    dispatch(look(gid, 9, 0x2345, 0xffff), 0x01d7);
+    Require(static_cast<u32>(spawned->m_shoe) == 0xffff2345u,
+        "remote shoe setter discarded the high bits of the primary client's shoe word");
+    dispatch(look(gid, 9, 0x2345, 0), 0x01d7);
+    dispatch(look(gid, 3, 100, 0), 0x01d7);
+    dispatch(look(1, 3, 101, 0), 0x01d7);
+    dispatch(look(gid, 11, 1, 0), 0x01d7);
+    dispatch(look(1, 11, 1, 0), 0x01d7);
+    Require(spawned->m_accessory == 100 && player.m_accessory == 101,
+        "the selected client's unsupported costume reset changed headgear");
     dispatch(spawn, 0x02ed);
     Require(actorFor() == spawned && worldCount() == 1 && spawned->m_shield == 2101 && spawned->m_shoe == 0x2345,
         "duplicate selected spawn replaced the actor or discarded its shield or shoes");
@@ -156,7 +169,7 @@ void Pk24ActorOrderingReplay()
     Require(spawned->m_moveDestX == 12 && spawned->m_moveDestY == 13,
         "selected idle entry lost its decoded position");
     dispatch(look(gid, 9, 0, 0), 0x01d7);
-    Require(!spawned->m_shoe && g_session.m_playerShoe == 0x1234, "remote shoe removal changed local shoe state");
+    Require(!spawned->m_shoe && player.m_shoe == 0, "remote shoe removal changed local shoe state");
 
     dispatch(std::array<u8, 18>{0x8a, 0x02, 0xcd, 0xab, 0x34, 0x12, 0, 0, 0, 0,
         50, 0, 0, 0, 0x10}, 0x028a);
