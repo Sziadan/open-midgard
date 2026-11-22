@@ -4849,3 +4849,7 @@ The selected source probe verifies the six-byte mailbox open and compatible clos
 ## 2026-11-22 — mail return and missing-read results
 
 The selected source probe verifies `0274` return replies and missing reads. Production replay checks invalid results and requires fresh detail after an ordinary timeout before a return. The selected server still deletes the original before saving the returned mail. [Return evidence](evidence/PK32.04-mail-removal-compose-verification.md#selected-0274-return-and-missing-read-results)
+
+## 2026-11-22 — map account echo and acceptance
+
+The selected source probe verifies the `0283` echo before the authentication request and the separate `02EB` success frame. Production reconnect replay preserves the first destination packet following an echo and acceptance delivered together. Live entry and cross-server reconnect remain open. [World-entry evidence](evidence/PK10.02-0283-transition-boundary.md#selected-producer-and-coalesced-reconnect-verification)

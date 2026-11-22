@@ -533,7 +533,7 @@ AUDIT-0x027F,0x027F,login,C2S,PK47,PK01;PK02;PK48,Historical client-type registr
 AUDIT-0x0280,0x0280,map,S2C,PK47,PK01;PK02;PK48,Historical Gangsi points have no selected sender,INACTIVE_FOR_SELECTED_SOURCE_CONFIG,PK47.04-LEGACY-RANK-AND-DEATH
 AUDIT-0x0281,0x0281,map,C2S,PK47,PK01;PK02;PK48,Historical Gangsi rank request has no selected parser; later opcode reuse is separate,INACTIVE_FOR_SELECTED_SOURCE_CONFIG,PK47.04-LEGACY-RANK-AND-DEATH
 AUDIT-0x0282,0x0282,map,S2C,PK47,PK01;PK02;PK48,Historical Gangsi ranking list has no selected sender,INACTIVE_FOR_SELECTED_SOURCE_CONFIG,PK47.04-LEGACY-RANK-AND-DEATH
-AUDIT-0x0283,0x0283,map,S2C,PK10,PK01;PK02;PK47;PK48;PK45,Preliminary echo validated at first entry and reconnect. Loopback covers acceptance and reconnect failures. Live acceptance remains open.,UNREVIEWED,PK10.02-MAP-ACCOUNT-ECHO
+AUDIT-0x0283,0x0283,map,S2C,PK10,PK01;PK02;PK47;PK48;PK45,Selected echo precedes authentication and reconnect replay verifies fragmented echo and coalesced acceptance. Live acceptance remains open.,APPLICABLE_AND_FULLY_IMPLEMENTED_VERIFIED,PK10.02-MAP-ACCOUNT-ECHO
 AUDIT-0x0284,0x0284,map,S2C,PK24,PK01;PK02;PK47;PK48;PK45,Selected numeric heal tuples and separate legacy self recovery verified through the production router,APPLICABLE_AND_FULLY_IMPLEMENTED_VERIFIED,PK24.DIRECT-EFFECTS
 AUDIT-0x0285,0x0285,map,S2C,PK47,PK01;PK02;PK48,Historical death question has no selected sender,INACTIVE_FOR_SELECTED_SOURCE_CONFIG,PK47.04-LEGACY-RANK-AND-DEATH
 AUDIT-0x0286,0x0286,map,C2S,PK47,PK01;PK02;PK48,Historical death answer has no selected parser,INACTIVE_FOR_SELECTED_SOURCE_CONFIG,PK47.04-LEGACY-RANK-AND-DEATH

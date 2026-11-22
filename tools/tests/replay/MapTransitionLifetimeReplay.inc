@@ -509,9 +509,9 @@ void MapReconnectAccountEchoReplay()
         WaitKernelPending(PacketStreamReplayAccess::Native(connection), static_cast<int>(frame.size()));
     };
 
-    enum class Reply { Accept, AcceptLegacy, WrongId, Refuse, RejectRequest, Close, Silence };
-    for (const Reply reply : {Reply::Accept, Reply::AcceptLegacy, Reply::WrongId, Reply::Refuse, Reply::RejectRequest,
-            Reply::Close, Reply::Silence}) {
+    enum class Reply { Accept, AcceptLegacy, AcceptCoalesced, WrongId, Refuse, RejectRequest, Close, Silence };
+    for (const Reply reply : {Reply::Accept, Reply::AcceptLegacy, Reply::AcceptCoalesced, Reply::WrongId,
+            Reply::Refuse, Reply::RejectRequest, Reply::Close, Reply::Silence}) {
         connection.Disconnect();
         LoopbackPeer previousPeer(connection);
         SocketOwner listener(socket(AF_INET, SOCK_STREAM, IPPROTO_TCP));
@@ -557,6 +557,25 @@ void MapReconnectAccountEchoReplay()
 
         const u32 startedAt = mode.m_mapLoadingStartTick;
         std::vector<u8> echo{0x83, 0x02, 0x10, 0x10, 0x10, 0x10};
+        if (reply == Reply::AcceptCoalesced) {
+            sendReply(destination.value, std::vector<u8>(echo.begin(), echo.begin() + 3));
+            Require(update(startedAt + 1) && loop.packetsDispatched == 0 && !loop.modeOperationRequested
+                && mode.IsAwaitingMapReconnect() && PacketStreamReplayAccess::BufferedBytes(connection) == 3,
+                "partial map account echo advanced reconnect or lost its prefix");
+            const auto nextMapPacket = MapChangeFrame(0x0091, "prontera", 1, 2);
+            std::vector<u8> remaining(echo.begin() + 3, echo.end());
+            remaining.insert(remaining.end(), kSelectedMapAcceptance.begin(), kSelectedMapAcceptance.end());
+            remaining.insert(remaining.end(), nextMapPacket.begin(), nextMapPacket.end());
+            sendReply(destination.value, remaining);
+            Require(!update(startedAt + 15000) && loop.packetsDispatched == 2 && loop.modeOperationRequested
+                && g_modeMgr.GetRequestedModeType() == 1 && connection.IsOpen()
+                && g_session.m_curMap == std::string("geffen") && g_session.m_playerPosX == 156
+                && g_session.m_playerPosY == 184,
+                "coalesced account echo and acceptance did not complete reconnect");
+            Require(PacketStreamReplayAccess::BufferedBytes(connection) == static_cast<int>(nextMapPacket.size()),
+                "reconnect consumed destination traffic belonging to the incoming mode");
+            continue;
+        }
         if (reply != Reply::WrongId && reply != Reply::RejectRequest) {
             sendReply(destination.value, echo);
             Require(update(startedAt + 1) && loop.packetsDispatched == 1 && !loop.modeOperationRequested

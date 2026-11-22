@@ -1,5 +1,7 @@
 # Packet implementation status
 
+**Map account echo and acceptance**. Selected `0283` precedes character authentication and `02EB` accepts the client. Production reconnect replay verifies a partial echo followed by coalesced acceptance and preserves the incoming mode's first packet. [World-entry evidence](evidence/PK10.02-0283-transition-boundary.md#selected-producer-and-coalesced-reconnect-verification)
+
 **Mail return and missing-read replies**. Selected `0274` settles the matching return or missing read. Invalid result values preserve pending ownership. The character service still deletes the original before saving the returned mail. [Return evidence](evidence/PK32.04-mail-removal-compose-verification.md#selected-0274-return-and-missing-read-results)
 
 **Mailbox open and close**. Selected `0260` opens the inbox and queues a refresh if a draft or staged attachment is active. The compatible close cancels the queued refresh. [Inbox window evidence](evidence/PK32.02-mail-inbox-verification.md#selected-0260-inbox-window-review)
