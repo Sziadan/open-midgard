@@ -99,7 +99,24 @@ void SkillChoiceLifecycleProductionReplay()
         "random-only teleport did not send automatically");
 
     std::vector<u8> arrows = {0xAD, 0x01, 0x0A, 0x00, 0x34, 0x12, 0, 0, 0x78, 0x56};
+    const std::vector<u8> emptyArrows{0xad, 1, 4, 0};
+    DispatchSkillChoiceFrame(router, mode, emptyArrows, 0x01AD);
+    Require(g_windowMgr.m_skillSelectWnd == nullptr, "empty arrow offer opened a chooser without materials");
     DispatchSkillChoiceFrame(router, mode, warp, 0x011C);
+    auto* warpWindow = g_windowMgr.m_skillSelectWnd;
+    DispatchSkillChoiceFrame(router, mode, emptyArrows, 0x01AD);
+    Require(warpWindow && g_windowMgr.m_skillSelectWnd == warpWindow
+        && !mode.m_warpMapDestinations.empty(), "empty arrow offer changed a pending warp selection");
+    auto malformedArrows = arrows;
+    malformedArrows[2] = 4;
+    Require(router.Dispatch(mode, {0x01ad, static_cast<u16>(malformedArrows.size()), malformedArrows.data()})
+        && g_windowMgr.m_skillSelectWnd == warpWindow && !mode.m_warpMapDestinations.empty(),
+        "arrow list with a mismatched length replaced the warp selection");
+    DispatchSkillChoiceFrame(router, mode, arrows, 0x01AD);
+    DispatchSkillChoiceFrame(router, mode, emptyArrows, 0x01AD);
+    Require(g_windowMgr.m_skillSelectWnd == nullptr
+        && SelectSocket(peer.peer.value, true, false, std::chrono::milliseconds(25)) == 0,
+        "empty arrow offer kept stale materials or sent a cancellation");
     DispatchSkillChoiceFrame(router, mode, arrows, 0x01AD);
     Require(g_windowMgr.m_skillSelectWnd != nullptr, "making-arrow offer did not open selection window");
     window = g_windowMgr.m_skillSelectWnd;

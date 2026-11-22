@@ -2052,6 +2052,14 @@ void ReplayTrapRevealLifecycle(const std::string& path)
     RegisterDefaultGameModePacketHandlers(router);
     const bool expectedVisibility[] = { true, false, true, false };
     for (std::size_t index = 0; index < packets.size(); ++index) {
+        if (index == 2) {
+            auto oversized = packets[index].bytes;
+            oversized.push_back(0);
+            Require(router.Dispatch(fixture.mode, {0x01ac, static_cast<u16>(oversized.size()), oversized.data()}),
+                "oversized trap update did not reach the validation path");
+            const auto* hidden = fixture.world.GetSkillByAID(100);
+            Require(hidden && !hidden->m_isVisibleBody, "oversized trap update revealed the hidden unit");
+        }
         PacketView packet{};
         int consumed = 0;
         Require(TryReadPacket(packets[index].bytes.data(), static_cast<int>(packets[index].bytes.size()), packet, consumed),
@@ -2071,6 +2079,8 @@ void ReplayTrapRevealLifecycle(const std::string& path)
             Require(trap == nullptr, "trap removal did not erase unit AID100");
         }
     }
+    Require(router.Dispatch(fixture.mode, {0x01ac, 6, packets[2].bytes.data()})
+        && fixture.world.GetSkillByAID(100) == nullptr, "late trap update restored a removed unit");
     std::cout << "Trap job=143 aid=100 hidden=1 revealed=1 removed=1 model_resource=not-loaded\n";
 }
 

@@ -6197,7 +6197,8 @@ void HandleCookingList(CGameMode& mode, const PacketView& packet)
 
 void HandleMakingArrowList(CGameMode& mode, const PacketView& packet)
 {
-    if (!packet.data || packet.packetId != 0x01AD || packet.packetLength < 4 || ((packet.packetLength - 4) % 2) != 0) {
+    if (!packet.data || packet.packetId != 0x01AD || packet.packetLength < 4
+        || ReadLE16(packet.data + 2) != packet.packetLength || (packet.packetLength - 4) % 2 != 0) {
         return;
     }
 
@@ -6243,7 +6244,7 @@ void HandleSkillDisappear(CGameMode& mode, const PacketView& packet)
 
 void HandleSkillUpdate(CGameMode& mode, const PacketView& packet)
 {
-    if (!packet.data || packet.packetLength < 6 || mode.m_world == nullptr) {
+    if (!packet.data || packet.packetLength != 6 || mode.m_world == nullptr) {
         return;
     }
     CSkill* skill = ResolveSkillPacketUnit(mode, ReadLE32(packet.data + 2));
