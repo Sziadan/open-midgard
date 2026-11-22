@@ -4639,3 +4639,7 @@ Selected `01F5` now checks pending peer ownership before applying a result. The 
 ## 2026-11-22 — PK45.03 selected storage close
 
 An empty `00F2` clears stale rows and their withdrawal prompts while retaining the open storage session. Production replay checks selected `00F8` framing, window and input cleanup, stale deltas, and reopening without old rows. [Storage close verification](evidence/PK45.03-storage-lifecycle.md#selected-storage-close-verification)
+
+## 2026-11-22 — PK45.03 cart list compatibility
+
+Legacy `0123` snapshots now place the wear word in the reference field. Production replay verifies the selected equip mask and legacy wear state and checks how malformed or empty category snapshots affect the cart. The legacy `0122` and `0123` forms are inactive for the selected server. [Cart field verification](evidence/PK45.03-commerce-cart-item-lists.md#cart-field-and-compatibility-verification)

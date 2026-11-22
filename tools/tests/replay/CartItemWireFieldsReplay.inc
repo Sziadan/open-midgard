@@ -122,7 +122,45 @@ void CartItemWireFieldsReplay()
         && ro::commerce::state.cartItems.at(2).m_wearLocation == 0x2000,
         "empty normal cart list did not preserve equipment category");
 
-    std::cout << "{\"case_id\":\"cart_item_wire_fields_20080910\",\"contract_id\":\"PK09.04\",\"routes\":[\"02D2\",\"02E9\"],\"equip_tail\":[\"WearState\",\"cards\",\"HireExpireDate\",\"bindOnEquipType\"],\"empty_and_malformed_lists_checked\":true,\"outcome\":\"PASS\"}\n";
+    const std::vector<u8> legacyNormal{
+        0x23, 0x01, 14, 0,
+        95, 0, 0xf5, 1, 3, 1, 12, 0, 0x34, 0x12,
+    };
+    dispatchFrame(legacyNormal, "legacy 0x0123 normal cart fixture");
+    const auto& items = ro::commerce::state.cartItems;
+    const auto& legacyStack = items.at(95);
+    Require(items.count(2) == 1 && legacyStack.GetItemId() == 501 && legacyStack.m_itemType == 3
+        && legacyStack.m_isIdentified == 1 && legacyStack.m_num == 12 && legacyStack.m_location == 0
+        && legacyStack.m_wearLocation == 0x1234 && legacyStack.m_deleteTime == 0
+        && legacyStack.m_slot[0] == 0 && legacyStack.m_slot[3] == 0,
+        "legacy 0x0123 lost its fixed fields or changed the equipment category");
+
+    const std::vector<u8> legacyEquip{
+        0x22, 0x01, 24, 0,
+        3, 0, 0xb1, 4, 5, 1, 0xa0, 0, 0, 0x20, 1, 7,
+        0x11, 0x11, 0x22, 0x22, 0x33, 0x33, 0x44, 0x44,
+    };
+    dispatchFrame(legacyEquip, "legacy 0x0122 equipment cart fixture");
+    const auto& legacyGear = items.at(3);
+    Require(items.count(2) == 0 && items.count(95) == 1 && legacyGear.GetItemId() == 1201
+        && legacyGear.m_itemType == 5 && legacyGear.m_isIdentified == 1 && legacyGear.m_num == 1
+        && legacyGear.m_location == 0xa0 && legacyGear.m_wearLocation == 0x2000
+        && legacyGear.m_isDamaged == 1 && legacyGear.m_refiningLevel == 7
+        && legacyGear.m_slot[0] == 0x1111 && legacyGear.m_slot[1] == 0x2222
+        && legacyGear.m_slot[2] == 0x3333 && legacyGear.m_slot[3] == 0x4444
+        && legacyGear.m_deleteTime == 0 && legacyGear.m_isYours == 0,
+        "legacy 0x0122 lost equipment fields or replaced the normal category");
+    auto shortLegacy = legacyNormal;
+    shortLegacy.pop_back();
+    shortLegacy[2] = static_cast<u8>(shortLegacy.size());
+    dispatchFrame(shortLegacy, "malformed legacy 0x0123 cart fixture");
+    Require(items.size() == 2 && items.at(95).m_wearLocation == 0x1234,
+        "malformed legacy normal list changed the cart snapshot");
+    dispatchFrame({0x22, 1, 4, 0}, "empty legacy 0x0122 cart fixture");
+    Require(items.count(3) == 0 && items.count(95) == 1,
+        "empty legacy equipment list changed normal cart rows");
+
+    std::cout << "{\"case_id\":\"cart_item_wire_fields_20080910\",\"contract_id\":\"PK09.04\",\"routes\":[\"02D2\",\"02E9\",\"0122\",\"0123\"],\"equip_tail\":[\"WearState\",\"cards\",\"HireExpireDate\",\"bindOnEquipType\"],\"empty_and_malformed_lists_checked\":true,\"outcome\":\"PASS\"}\n";
 }
 
 void StorageSnapshotReplay()

@@ -187,8 +187,8 @@ AUDIT-0x011E,0x011E,map,S2C,PK26,PK01;PK02;PK47;PK48,"Explicit finding, ignored-
 AUDIT-0x011F,0x011F,map,unresolved,PK23,PK01;PK02;PK47;PK48;PK45,Provisional source-symbol family routing; manually confirm canonical identity,UNREVIEWED,
 AUDIT-0x0120,0x0120,map,S2C,PK23,PK01;PK02;PK47;PK48;PK45,Provisional source-symbol family routing; manually confirm canonical identity,UNREVIEWED,
 AUDIT-0x0121,0x0121,map,S2C,PK37,PK01;PK02;PK47;PK48;PK45,Selected cart counts and weights verified through production replay and Qt cart rendering,APPLICABLE_AND_FULLY_IMPLEMENTED_VERIFIED,PK37.CART-LIFETIME;PK37.04-COMMERCE-REVIEW
-AUDIT-0x0122,0x0122,map,S2C,PK45,PK01;PK02;PK47;PK48,PK45.03-commerce-cart-item-lists identifies legacy cart equipment-list 0x0122; pinned 20080910 uses 0x02D2; field schema remains provisional,UNREVIEWED,
-AUDIT-0x0123,0x0123,map,S2C,PK45,PK01;PK02;PK47;PK48,PK45.03-commerce-cart-item-lists identifies legacy normal-cart 0x0123; pinned 20080910 uses 0x02E9; historical row schema remains provisional,UNREVIEWED,
+AUDIT-0x0122,0x0122,map,S2C,PK45,PK01;PK02;PK47;PK48,Legacy equipment cart rows replayed. Pinned 20080910 uses 02D2. See PK45.03-commerce-cart-item-lists.md.,INACTIVE_FOR_SELECTED_SOURCE_CONFIG,PK45.03-CART-ITEM-LISTS
+AUDIT-0x0123,0x0123,map,S2C,PK45,PK01;PK02;PK47;PK48,Legacy normal cart rows replayed. Pinned 20080910 uses 02E9. See PK45.03-commerce-cart-item-lists.md.,INACTIVE_FOR_SELECTED_SOURCE_CONFIG,PK45.03-CART-ITEM-LISTS
 AUDIT-0x0124,0x0124,map,S2C,PK45,PK01;PK02;PK47;PK48,PK45.03-commerce-cart-deltas traces legacy 21-byte S2C 0x0124 add-item form; pinned 20080910 uses typed 0x01C5; historical replay remains open,UNREVIEWED,
 AUDIT-0x0125,0x0125,map,S2C,PK37,PK01;PK02;PK47;PK48;PK45,Selected partial and full removal and withdrawal rollback verified in production replay,APPLICABLE_AND_FULLY_IMPLEMENTED_VERIFIED,PK37.CART-LIFETIME;PK37.01-COMMERCE-CONTRACT;PK37.04-COMMERCE-REVIEW
 AUDIT-0x0126,0x0126,map,C2S,PK37,PK01;PK02;PK47;PK48;PK46,Selected inventory-to-cart request captured,C2S_ONLY,PK46.02-CART-REQUESTS

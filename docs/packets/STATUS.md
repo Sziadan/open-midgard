@@ -1,5 +1,7 @@
 # Packet implementation status
 
+**Cart lists**. Legacy `0123` now stores its wear word as the reference client did. Selected `02E9` keeps the server's allowed equip mask. Replay covers both normal and equipment formats in each profile. [Cart list evidence](evidence/PK45.03-commerce-cart-item-lists.md#cart-field-and-compatibility-verification)
+
 **Storage close**. An empty `00F2` refresh clears the old rows and dismisses prompts that need those rows. Selected `00F8` closes storage and clears its state. Replay covers fragmented close and empty reopen. [Storage evidence](evidence/PK45.03-storage-lifecycle.md#selected-storage-close-verification)
 
 **Trade results**. Selected `01F5` checks pending trade ownership for acceptance and failure, including the server's zero-ID failures before assigning a partner. Delayed results leave active exchanges intact. The two-client acceptance-distance gap remains open. [Trade result evidence](evidence/PK45.03-commerce-trade-lifecycle.md#selected-trade-result-ownership)

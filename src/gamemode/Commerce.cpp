@@ -234,7 +234,20 @@ ITEM_INFO item(const u8* p,bool equip,int size){
         if(size>=24)i.m_deleteTime=int(read(p+20,4));
         if(size>=26)i.m_isYours=read(p+24);
     }
-    else{i.m_num=int(read(p+6));i.m_location=read(p+8);if(size>=18)for(int n=0;n<4;++n)i.m_slot[n]=read(p+10+n*2);if(size>=22)i.m_deleteTime=int(read(p+18,4));}
+    else {
+        i.m_num = static_cast<int>(read(p + 6));
+        if (size == 10) {
+            // Ref's legacy 0123 decoder stores this word as wear state.
+            i.m_wearLocation = read(p + 8);
+        } else {
+            // The selected clif_item_normal writes the item database's equip mask.
+            i.m_location = read(p + 8);
+        }
+        if (size >= 18) {
+            for (int n = 0; n < 4; ++n) i.m_slot[n] = read(p + 10 + n * 2);
+        }
+        if (size >= 22) i.m_deleteTime = static_cast<int>(read(p + 18, 4));
+    }
     return i;
 }
 Window* window(const std::string& name){if(name=="cart")return &state.cart;if(name=="vending")return &state.vending;if(name=="trade")return &state.trade;if(name=="shop")return &state.shop;if(name=="mail")return &state.mail;if(name=="equipment")return &state.equipment;if(name=="mailInbox")return &state.mailInbox;return nullptr;}
