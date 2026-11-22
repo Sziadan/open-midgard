@@ -1,5 +1,7 @@
 # Packet implementation status
 
+**Incoming party invitations**. Selected `02C6` reaches the invitation window with the server party name and ID. The replay verifies fragmented delivery, offline retry, and the seven-byte `02C7` responses. Live acceptance remains open. [Invitation contract](contracts/PK15.PARTY-ROSTER.md#pk15party-invitation)
+
 **Party invitation results**. Selected `02C5` now reports an active-instance denial in system chat and requires the complete four-byte result. Live acceptance remains open. [Party invitation result contract](contracts/PK15.PARTY-ROSTER.md#pk15party-invite-result)
 
 **Equipment break**. The selected source has no caller for the `02BB` notice. It sends an unequip acknowledgement and equipment snapshot when breaking an item. The retained notice and inventory mutation checks pass. [Equipment evidence](evidence/PK33.03-equipment-notices.md)

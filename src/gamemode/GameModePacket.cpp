@@ -9340,7 +9340,7 @@ void HandlePartyInviteAck(CGameMode& mode, const PacketView& packet)
 
 void HandlePartyInviteRequest(CGameMode&, const PacketView& packet)
 {
-    if (!packet.data || packet.packetLength < 30) {
+    if (!packet.data || packet.packetLength != 30) {
         return;
     }
 

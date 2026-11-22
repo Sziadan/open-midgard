@@ -9483,14 +9483,39 @@ void PartyInviteReplyProductionSendReplay()
     SkillPacketReplayAccess::SetCurrent(&mode);
     CGameModePacketRouter router;
     RegisterDefaultGameModePacketHandlers(router);
-    const std::array<u8, 30> invitation{0xC6, 0x02, 0x44, 0x33, 0x22, 0x11, 'P'};
+    std::vector<u8> invitation{0xC6, 0x02, 0x44, 0x33, 0x22, 0x11};
+    const std::string partyName = "Northern Expedition";
+    invitation.insert(invitation.end(), partyName.begin(), partyName.end());
+    invitation.resize(30);
+    TestConnection incoming;
+    LoopbackPeer incomingPeer(incoming);
+    constexpr int split = 12;
+    incomingPeer.Send(std::vector<u8>(invitation.begin(), invitation.begin() + split));
+    PumpUntilBuffered(incoming, split);
+    Require(!g_windowMgr.m_joinPartyAcceptWnd || !g_windowMgr.m_joinPartyAcceptWnd->m_show,
+        "partial invitation opened a prompt");
+    incomingPeer.Send(std::vector<u8>(invitation.begin() + split, invitation.end()));
+    const auto received = PumpUntilPacket(incoming);
+    Require(received == invitation, "selected party invitation did not survive fragmented delivery");
     PacketView view{};
     int consumed = 0;
-    Require(TryReadPacket(invitation.data(), invitation.size(), view, consumed)
-            && consumed == invitation.size() && router.Dispatch(mode, view),
+    Require(TryReadPacket(received.data(), received.size(), view, consumed)
+            && consumed == static_cast<int>(received.size()) && router.Dispatch(mode, view),
         "selected party invitation did not frame and dispatch");
     auto* prompt = g_windowMgr.m_joinPartyAcceptWnd;
     Require(prompt && prompt->m_show, "selected party invitation did not open a prompt");
+    auto invalidInvitation = invitation;
+    invalidInvitation[2] = 0xff;
+    invalidInvitation[6] = 'X';
+    invalidInvitation.push_back(0);
+    auto invalidView = view;
+    invalidView.data = invalidInvitation.data();
+    invalidView.packetLength = 31;
+    Require(router.Dispatch(mode, invalidView), "invitation handler was not registered");
+    UIJoinPartyAcceptWnd::DisplayData display;
+    Require(prompt->GetDisplayDataForQt(&display) && !display.messageLines.empty()
+            && display.messageLines.front() == partyName,
+        "invitation prompt did not retain the server party name");
     prompt->HandleKeyDown(VK_RETURN);
     Require(prompt->m_show, "failed party invitation reply closed the prompt");
     LoopbackPeer retry(*connection);

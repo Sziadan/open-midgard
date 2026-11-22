@@ -4913,3 +4913,7 @@ The selected source has an uncalled `02BB` serializer. The equipment break path 
 ## 2026-11-22 — selected party invitation results
 
 The selected serializer probe verifies the 30-byte result frame for acceptance and active-instance denial. The client reports the denial and validates both retained frame lengths before reading the result. The production replay exercises split delivery, truncated direct dispatch and a result with nonzero high bytes. [Party invitation result evidence](evidence/PK46.02-map-party-invite-request.md#selected-party-invitation-result-2026-11-22)
+
+## 2026-11-22 — selected incoming party invitations
+
+The selected server probe and production replay verify the `02C6` party name and ID, failed-send retry, and `02C7` accept and decline. The receive handler requires the exact 30-byte frame. The coverage owner is PK15. [Invitation evidence](evidence/PK46.02-map-party-invite-reply-request.md#selected-incoming-invitation-2026-11-22)
