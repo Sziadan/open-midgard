@@ -5604,7 +5604,7 @@ void HandleSkillDamagePositionNotify(CGameMode& mode, const PacketView& packet)
 
 void HandleGroundSkillNotify(CGameMode& mode, const PacketView& packet)
 {
-    if (!packet.data || packet.packetLength < 18 || !mode.m_world) {
+    if (!packet.data || packet.packetLength != 18 || !mode.m_world) {
         return;
     }
 
@@ -5791,7 +5791,7 @@ void DeliverUseSkill(CGameMode& mode, u32 sourceGid, u32 targetGid, int skillId,
 
 void HandleSkillNoDamageNotify(CGameMode& mode, const PacketView& packet)
 {
-    if (!packet.data || packet.packetLength < 15) {
+    if (!packet.data || packet.packetLength != 15) {
         return;
     }
 
@@ -5804,8 +5804,11 @@ void HandleSkillNoDamageNotify(CGameMode& mode, const PacketView& packet)
     const u32 dstGid = ReadLE32(packet.data + 6);
     const u32 srcGid = ReadLE32(packet.data + 10);
     const u8 result = packet.data[14];
+    if (result > 1) {
+        return;
+    }
 
-    if (skillId == 244 && srcGid == g_session.m_aid) {
+    if (skillId == 244 && result == 1 && srcGid != 0 && srcGid == g_session.m_aid) {
         mode.DeactivateHomunculus();
     }
 

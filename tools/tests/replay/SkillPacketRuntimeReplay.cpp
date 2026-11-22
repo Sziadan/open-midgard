@@ -1356,17 +1356,22 @@ void ReplayGroundSkillWave(const std::string& path)
     int consumed = 0;
     Require(TryReadPacket(packets[0].bytes.data(), static_cast<int>(packets[0].bytes.size()), packet, consumed),
         "production packet reader rejected ground-skill wave packet");
+    auto oversized = packets[0].bytes;
+    oversized.push_back(0);
+    Require(router.Dispatch(fixture.mode, {0x0117, 19, oversized.data()}), "oversized ground-skill route missing");
     Require(router.Dispatch(fixture.mode, packet), "default client router did not dispatch ground-skill wave packet");
 
     std::ifstream runtimeLog("debug_hp_" + std::to_string(GetCurrentProcessId()) + ".log");
     Require(static_cast<bool>(runtimeLog), "production runtime log was not created for ground-skill wave");
     const std::string expectedTrace = "[REPLAY] PlayWave name='" + expectedWave + "' relative=(0.000,0.000,0.000)";
     std::string logLine;
-    bool wavePlayed = false;
+    int waveCount = 0;
     while (std::getline(runtimeLog, logLine)) {
-        wavePlayed = wavePlayed || logLine.find(expectedTrace) != std::string::npos;
+        if (logLine.find(expectedTrace) != std::string::npos) {
+            ++waveCount;
+        }
     }
-    Require(wavePlayed, "ground-skill Ref branch did not play its exact wave at player origin");
+    Require(waveCount == 1, "ground skill did not play its exact wave once for the valid frame");
     std::cout << "GroundSkillWave skill=" << skillId << " wave=" << expectedWave << " relative=(0,0,0)\n";
 }
 

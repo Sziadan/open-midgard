@@ -4343,18 +4343,30 @@ void CompanionIdentityReplay()
     homunWindow = g_windowMgr.MakeWindow(UIWindowMgr::WID_HOMUNINFOWND);
     Require(homunWindow && g_windowMgr.MakeWindow(UIWindowMgr::WID_HOMUNSKILLLISTWND),
         "could not reopen homunculus windows before skill 244");
-    std::array<u8, 15> reset{0x1a, 0x01, 244};
-    putGid(reset.data() + 6, g_session.m_aid);
+    std::array<u8, 15> reset{0x1a, 0x01, 244, 0, 1};
+    putGid(reset.data() + 6, otherActor.m_gid);
     putGid(reset.data() + 10, otherActor.m_gid);
     reset[14] = 1;
     dispatchActor(reset);
     Require(hs.alive && g_windowMgr.m_homunInfoWnd == homunWindow && g_windowMgr.m_homunSkillListWnd,
         "another player's skill 244 cleared the local homunculus");
-    putGid(reset.data() + 6, otherActor.m_gid);
+    putGid(reset.data() + 6, g_session.m_aid);
     putGid(reset.data() + 10, g_session.m_aid);
+    g_session.m_homunTarget.gid = otherActor.m_gid;
+    std::vector<u8> oversizedRest(reset.begin(), reset.end());
+    oversizedRest.push_back(0);
+    Require(router.Dispatch(mode, {0x011A, 16, oversizedRest.data()}), "oversized AM_REST route missing");
     reset[14] = 0;
     dispatchActor(reset);
+    reset[14] = 2;
+    dispatchActor(reset);
+    Require(hs.alive && g_session.m_homunTarget.gid == otherActor.m_gid
+        && g_windowMgr.m_homunInfoWnd == homunWindow && g_windowMgr.m_homunSkillListWnd,
+        "failed or malformed local AM_REST changed the active homunculus");
+    reset[14] = 1;
+    dispatchActor(reset);
     Require(!hs.alive && ms.alive && g_session.m_homunGID == homunActor.m_gid && hs.stateId == 29
+        && !g_session.m_homunTarget.gid
         && !g_windowMgr.m_homunInfoWnd && !g_windowMgr.m_homunSkillListWnd
         && g_windowMgr.m_merInfoWnd == mercWindow,
         "local skill 244 did not reset the homunculus status window and alive flag");

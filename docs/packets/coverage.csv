@@ -176,10 +176,10 @@ AUDIT-0x0113,0x0113,map,C2S,PK23,PK01;PK02;PK47;PK48;PK46,Selected 22-byte groun
 AUDIT-0x0114,0x0114,map,S2C,PK23,PK01;PK02;PK47;PK48;PK45,Legacy narrow damage gate is PACKETVER less than 3; selected producer emits 01DE and compatibility replay remains,INACTIVE_FOR_SELECTED_SOURCE_CONFIG,PK23.SKILL-RECEIVE
 AUDIT-0x0115,0x0115,map,S2C,PK23,PK01;PK02;PK47;PK48;PK45,Legacy position damage writer is commented out in pinned source; retained registry size and client replay,INACTIVE_FOR_SELECTED_SOURCE_CONFIG,PK23.SKILL-RECEIVE
 AUDIT-0x0116,0x0116,map,C2S,PK38,PK01;PK02;PK47;PK48;PK46,Selected inventory drop and item lifecycle captured,C2S_ONLY,PK46.02-ITEM-ACTION-REQUESTS;PK38.01-ITEM-ACTION-INVENTORY
-AUDIT-0x0117,0x0117,map,S2C,PK23,PK01;PK02;PK47;PK48;PK45,Provisional source-symbol family routing; manually confirm canonical identity,UNREVIEWED,
+AUDIT-0x0117,0x0117,map,S2C,PK23,PK01;PK02;PK47;PK48;PK45,Selected ground writer and framing and actor effect delivery verified by source probe and production replay,APPLICABLE_AND_FULLY_IMPLEMENTED_VERIFIED,PK23.SKILL-RECEIVE
 AUDIT-0x0118,0x0118,map,C2S,PK47,PK01;PK02;PK48;PK46,Selected stop request before locked monster attack captured,C2S_ONLY,PK46.02-stop-attack-0118
 AUDIT-0x0119,0x0119,map,S2C,PK45,PK01;PK02;PK47;PK48,Legacy signed state words replayed. The pinned 20080910 server selects 0229. See PK45.03-actor-state-change.md.,INACTIVE_FOR_SELECTED_SOURCE_CONFIG,PK45.03-ACTOR-STATE-CHANGE
-AUDIT-0x011A,0x011A,map,S2C,PK23,PK01;PK02;PK47;PK48;PK45,Provisional source-symbol family routing; manually confirm canonical identity,UNREVIEWED,
+AUDIT-0x011A,0x011A,map,S2C,PK23,PK01;PK02;PK47;PK48;PK45,Selected no-damage writer and result and actor delivery and local companion rest verified by probe and production replay,APPLICABLE_AND_FULLY_IMPLEMENTED_VERIFIED,PK23.SKILL-RECEIVE
 AUDIT-0x011B,0x011B,map,C2S,PK23,PK01;PK02;PK47;PK48;PK46,Selected twenty-byte Warp or Teleport choice and cancellation captured on the production socket,C2S_ONLY,PK26.SPECIAL-SKILL-CHOICES
 AUDIT-0x011C,0x011C,map,S2C,PK23,PK01;PK02;PK47;PK48;PK45,Provisional source-symbol family routing; manually confirm canonical identity,UNREVIEWED,
 AUDIT-0x011D,0x011D,map,C2S,PK50,PK01;PK02;PK47;PK48;PK46,Memo chat command and two-byte request captured; 011E result replay is separate,C2S_ONLY,PK26.04
