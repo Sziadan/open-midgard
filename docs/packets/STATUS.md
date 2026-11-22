@@ -1,5 +1,7 @@
 # Packet implementation status
 
+**Room membership and ownership**. The selected writers and production replay verify join confirmation, arrival, departure, metadata, and role changes. The replay covers a kicked member and a truncated departure. [Room evidence](evidence/PK09.21-room.md#selected-membership-and-metadata-writers)
+
 **Whisper preferences and room listings**. Selected preference and list writers match the replay. A withdrawal for an unknown room leaves the room cache alone. The selected room listing and result writers pass. [Preference evidence](evidence/PK16.04-verification-boundary.md#selected-whisper-preference-responses) · [Room evidence](evidence/PK09.21-room.md#selected-room-writers-and-withdrawal)
 
 **Stat allocation and command responses**. The client validates the `00BC`–`00BE` lengths and the allocation result byte. Selected source probes and replay also verify the `00C2` and `00CD` responses. [Stat evidence](evidence/PK24.04-resource-and-state-verification.md#selected-allocation-and-summary-writers) · [Command evidence](evidence/PK46.02-gm-player-context.md)

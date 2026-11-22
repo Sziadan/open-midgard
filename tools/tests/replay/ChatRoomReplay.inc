@@ -433,6 +433,18 @@ void ChatRoomReplay()
     Require(room->GetMembers().at("Zed") == 0 && room->GetMembers().at("Mira") == 1,
         "DB owner/normal roles were not retained in the member model");
 
+    dispatch(RoomMemberChangeFrame(0x00dc, 12, "Temp"), "DC member join before kick");
+    const auto beforeKick = room->GetRows().size();
+    const auto peerKick = RoomMemberChangeFrame(0x00dd, 11, "Temp", 1);
+    Require(router.Dispatch(mode, {0x00dd, 28, peerKick.data()})
+        && room->GetMembers().count("Temp") == 1 && room->GetRows().size() == beforeKick,
+        "truncated DD removed a member or posted a notice");
+    dispatch(peerKick, "DD kicked peer");
+    Require(room->GetInfo().numPeople == 11 && room->GetMembers().count("Temp") == 0
+        && room->GetRows().size() == beforeKick + 1
+        && room->GetRows().back().text.find("Temp") != std::string::npos,
+        "DD kicked peer did not update the roster and post its notice");
+
     dispatch(RoomMemberChangeFrame(0x00dc, 25, "Bob"), "DC member join before Remove45 cases");
     Require(room->GetInfo().numPeople == 25 && room->GetMemberRows().back().name == "Bob",
         "DC did not append the member used to expose Remove45 rebuild behavior");

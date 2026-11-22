@@ -4973,3 +4973,7 @@ Selected source probes verify `00BC` allocation, `00BD` initial summary, and `00
 ## 2026-11-22 — selected whisper preferences and room listing
 
 The selected preference writers and list replay pass, including empty and full list source probes. The selected room writers also pass and an unknown `00D8` withdrawal leaves the room cache alone. The production room replay verifies the known room lifetime and replacement title. [Preference evidence](evidence/PK16.04-verification-boundary.md#selected-whisper-preference-responses) · [Room evidence](evidence/PK09.21-room.md#selected-room-writers-and-withdrawal)
+
+## 2026-11-22 — selected room membership and metadata
+
+The selected writer probes verify the join roster, arrival and departure, metadata and role frames. The production room replay covers a kicked member and rejects a truncated departure before mutation. Live acceptance remains open. [Room membership evidence](evidence/PK09.21-room.md#selected-membership-and-metadata-writers)

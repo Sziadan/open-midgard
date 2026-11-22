@@ -116,13 +116,13 @@ AUDIT-0x00D7,0x00D7,map,S2C,PK31,PK01;PK02;PK47;PK48;PK09;PK24,Selected room lis
 AUDIT-0x00D8,0x00D8,map,S2C,PK31,PK01;PK02;PK47;PK48,Selected withdrawal writer and known and unknown room replay pass. Live verification remains open.,APPLICABLE_AND_FULLY_IMPLEMENTED_VERIFIED,PK09.21-ROOM-LIFECYCLE
 AUDIT-0x00D9,0x00D9,map,C2S,PK31,PK01;PK02;PK47;PK48;PK46,Selected public and private room joins captured,C2S_ONLY,PK46.02-CHAT-ROOM-REQUESTS
 AUDIT-0x00DA,0x00DA,map,S2C,PK31,PK01;PK02;PK47;PK48,Selected room refusal writer and pending and joined replay pass. Live verification remains open.,APPLICABLE_AND_FULLY_IMPLEMENTED_VERIFIED,PK09.21-ROOM-LIFECYCLE
-AUDIT-0x00DB,0x00DB,map,S2C,PK31,PK01;PK02;PK47;PK48;PK09,Selected join confirmation carries the local roster and opens without the owner actor in PK09.21 replay. Live verification remains open.,UNREVIEWED,PK09.21-ROOM-LIFECYCLE
-AUDIT-0x00DC,0x00DC,map,S2C,PK31,PK01;PK02;PK47;PK48;PK09,Member arrival updates a confirmed room in PK09.21 replay. Live verification remains open.,UNREVIEWED,PK09.21-ROOM-LIFECYCLE
-AUDIT-0x00DD,0x00DD,map,S2C,PK31,PK01;PK02;PK47;PK48;PK09,Peer departure and self-exit replayed with confirmed room ownership. Live verification remains open.,UNREVIEWED,PK09.21-ROOM-LIFECYCLE
+AUDIT-0x00DB,0x00DB,map,S2C,PK31,PK01;PK02;PK47;PK48;PK09,Selected roster writer and join-before-owner replay pass. Live verification remains open.,APPLICABLE_AND_FULLY_IMPLEMENTED_VERIFIED,PK09.21-ROOM-LIFECYCLE
+AUDIT-0x00DC,0x00DC,map,S2C,PK31,PK01;PK02;PK47;PK48;PK09,Selected arrival writer and member update replay pass. Live verification remains open.,APPLICABLE_AND_FULLY_IMPLEMENTED_VERIFIED,PK09.21-ROOM-LIFECYCLE
+AUDIT-0x00DD,0x00DD,map,S2C,PK31,PK01;PK02;PK47;PK48;PK09,Selected departure writer and peer and self and kick replay pass. Live verification remains open.,APPLICABLE_AND_FULLY_IMPLEMENTED_VERIFIED,PK09.21-ROOM-LIFECYCLE
 AUDIT-0x00DE,0x00DE,map,C2S,PK24,PK01;PK02;PK47;PK48;PK46,Selected room settings change captured,C2S_ONLY,PK46.02-CHAT-ROOM-REQUESTS
-AUDIT-0x00DF,0x00DF,map,S2C,PK24,PK01;PK02;PK47;PK48;PK09,Room status can supply the first ID after creation and subsequent updates match that ID. Live verification remains open.,UNREVIEWED,PK09.21-ROOM-LIFECYCLE
+AUDIT-0x00DF,0x00DF,map,S2C,PK31,PK01;PK02;PK47;PK48;PK09;PK24,Selected member-only metadata writer and room identity replay pass. Live verification remains open.,APPLICABLE_AND_FULLY_IMPLEMENTED_VERIFIED,PK09.21-ROOM-LIFECYCLE
 AUDIT-0x00E0,0x00E0,map,C2S,PK31,PK01;PK02;PK47;PK48;PK46,Selected room owner transfer captured,C2S_ONLY,PK46.02-CHAT-ROOM-REQUESTS
-AUDIT-0x00E1,0x00E1,map,S2C,PK31,PK01;PK02;PK47;PK48;PK09,Role changes update a confirmed room in PK09.21 replay. Live verification remains open.,UNREVIEWED,PK09.21-ROOM-LIFECYCLE
+AUDIT-0x00E1,0x00E1,map,S2C,PK31,PK01;PK02;PK47;PK48;PK09,Selected role writer and confirmed member update replay pass. Live verification remains open.,APPLICABLE_AND_FULLY_IMPLEMENTED_VERIFIED,PK09.21-ROOM-LIFECYCLE
 AUDIT-0x00E2,0x00E2,map,C2S,PK31,PK01;PK02;PK47;PK48;PK46,Selected room member kick captured,C2S_ONLY,PK46.02-CHAT-ROOM-REQUESTS
 AUDIT-0x00E3,0x00E3,map,C2S,PK31,PK01;PK02;PK47;PK48;PK46,Selected room leave captured,C2S_ONLY,PK46.02-CHAT-ROOM-REQUESTS
 AUDIT-0x00E4,0x00E4,map,C2S,PK50,PK01;PK02;PK47;PK48;PK46,Six-byte trade invitation and peer AID captured,C2S_ONLY,PK46.02-TRADE-REQUESTS
@@ -150,8 +150,8 @@ AUDIT-0x00F9,0x00F9,map,C2S,PK15,PK01;PK02;PK47;PK48;PK46,Legacy party creation 
 AUDIT-0x00FA,0x00FA,map,S2C,PK15,PK01;PK02;PK47;PK48;PK45,Provisional source-symbol family routing; manually confirm canonical identity,UNREVIEWED,
 AUDIT-0x00FB,0x00FB,map,S2C,PK15,PK01;PK02;PK47;PK48;PK45,Selected full party roster emitter and atomic membership replacement verified through probe and production replay,APPLICABLE_AND_FULLY_IMPLEMENTED_VERIFIED,PK15.PARTY-ROSTER
 AUDIT-0x00FC,0x00FC,map,C2S,PK15,PK01;PK02;PK47;PK48;PK46,Selected party invitation target captured,C2S_ONLY,PK46.02-PARTY-MEMBERSHIP-REQUESTS
-AUDIT-0x00FD,0x00FD,map,unresolved,PK15,PK01;PK02;PK47;PK48;PK45,Provisional source-symbol family routing; manually confirm canonical identity,UNREVIEWED,
-AUDIT-0x00FE,0x00FE,map,unresolved,PK50,PK01;PK02;PK47;PK48;PK45,Provisional source-symbol family routing; manually confirm canonical identity,UNREVIEWED,
+AUDIT-0x00FD,0x00FD,map,S2C,PK15,PK01;PK02;PK47;PK48;PK45,Legacy invitation result writer is gated before 20070821. Selected result uses 02C5.,INACTIVE_FOR_SELECTED_SOURCE_CONFIG,PK15.PARTY-INVITE-RESULT
+AUDIT-0x00FE,0x00FE,map,S2C,PK15,PK01;PK02;PK47;PK48;PK45,Legacy invitation prompt writer is gated before 20070821. Selected invitation uses 02C6.,INACTIVE_FOR_SELECTED_SOURCE_CONFIG,PK15.PARTY-INVITATION
 AUDIT-0x00FF,0x00FF,map,C2S,PK15,PK01;PK02;PK47;PK48;PK46,Selected party invitation accept and decline captured,C2S_ONLY,PK46.02-PARTY-MEMBERSHIP-REQUESTS
 AUDIT-0x0100,0x0100,map,C2S,PK15,PK01;PK02;PK47;PK48;PK46;PK45,Selected party leave captured,C2S_ONLY,PK46.02-PARTY-MEMBERSHIP-REQUESTS
 AUDIT-0x0101,0x0101,map,S2C,PK15,PK01;PK02;PK47;PK48;PK45,Provisional source-symbol family routing; manually confirm canonical identity,UNREVIEWED,
