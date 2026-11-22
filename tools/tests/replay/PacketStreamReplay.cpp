@@ -7,6 +7,7 @@
 #include "core/File.h"
 #include "core/Globals.h"
 #include "core/SettingsIni.h"
+#include "core/SourceTextCodec.h"
 #include "core/UiMessageStrings.h"
 #include "core/Timer.h"
 #include "gamemode/ActionRequestSender.h"
@@ -10728,6 +10729,122 @@ void GlobalChatProductionSendReplay()
 #include "CartItemWireFieldsReplay.inc"
 #include "InventoryMapEntryReplay.inc"
 
+void MonsterAttackSpeechReplay()
+{
+    SetCase("monster_attack_speech", "PK45.03", "selected-02e1-monster-speech",
+        "packet loop -> monster speech table -> actor bubble and chat event");
+    struct Restore {
+        std::filesystem::path cwd = std::filesystem::current_path();
+        std::filesystem::path temporary = std::filesystem::temp_directory_path()
+            / ("ro-monster-speech-" + std::to_string(GetCurrentProcessId()) + "-" + std::to_string(GetTickCount()));
+        decltype(g_serviceType) service = g_serviceType;
+        int noTalk = g_session.m_isNoTalkMsg;
+        int noTalk2 = g_session.m_isNoTalkMsg2;
+        bool created = false;
+
+        ~Restore()
+        {
+            g_serviceType = service;
+            g_session.m_isNoTalkMsg = noTalk;
+            g_session.m_isNoTalkMsg2 = noTalk2;
+            g_windowMgr.ClearChatEvents();
+            if (!created) return;
+            std::error_code error;
+            std::filesystem::current_path(cwd, error);
+            std::filesystem::remove(temporary / "MonsterTalkTable.xml", error);
+            std::filesystem::remove(temporary, error);
+        }
+    } restore;
+
+    restore.created = std::filesystem::create_directory(restore.temporary);
+    Require(restore.created, "could not create the monster speech fixture directory");
+    std::filesystem::current_path(restore.temporary);
+    g_serviceType = ServiceKorea;
+    const auto encode = [](std::string text) {
+        ro::DecodeSourceResourceText(text.data());
+        return text;
+    };
+    const std::array<std::string, 2> choices{"Stay back!", "I am 100% ready."};
+    {
+        const auto root = encode("enemy_monster_talk_table");
+        const auto job = encode("poring");
+        const auto attack = encode("attack");
+        std::ofstream table("MonsterTalkTable.xml", std::ios::binary);
+        table << '<' << root << "><" << job << '>';
+        for (const auto& text : choices) {
+            table << '<' << attack << ">\t" << encode(text) << "\t</" << attack << '>';
+        }
+        table << "</" << job << "></" << root << '>';
+        Require(static_cast<bool>(table), "could not write the monster speech fixture");
+    }
+
+    class Monster final : public CGameActor {
+    public:
+        int actions = 0;
+        void SendMsg(CGameObject*, int message, msgparam_t, msgparam_t, msgparam_t) override
+        {
+            if (message == 11) ++actions;
+        }
+    } monster;
+    monster.m_gid = 0x100003;
+    monster.m_job = 1002;
+    CWorld world;
+    world.RegisterActor(&monster);
+    CGameMode mode;
+    mode.m_world = &world;
+    mode.m_actorNameList[monster.m_gid].name = "Mossling";
+    g_session.m_isNoTalkMsg = 0;
+    g_session.m_isNoTalkMsg2 = 0;
+    g_windowMgr.ClearChatEvents();
+    TestConnection input;
+    CGameModePacketRouter router;
+    RegisterDefaultGameModePacketHandlers(router);
+    const auto receive = [&](u8 actionType) {
+        std::vector<u8> packet(33);
+        packet[0] = 0xe1;
+        packet[1] = 2;
+        packet[2] = 3;
+        packet[4] = 0x10;
+        packet[6] = 4;
+        packet[8] = 0x10;
+        packet[22] = 12;
+        packet[26] = 1;
+        packet[28] = actionType;
+        Require(input.QueueBytes(packet) && ProcessGameModePacketLoop(mode, input, router, 1).packetsDispatched == 1,
+            "monster action did not reach the production packet handler");
+    };
+
+    std::srand(17);
+    const std::string text = "Mossling : " + choices[static_cast<size_t>(std::rand()) % choices.size()];
+    for (int expectedCount : {1, 2}) {
+        std::srand(17);
+        receive(0);
+        const auto& events = g_windowMgr.GetChatEvents();
+        Require(monster.actions == expectedCount && monster.GetChatBubbleText() == text
+                && events.size() == static_cast<size_t>(expectedCount) && events.back().text == text
+                && events.back().color == 0x00fafafa,
+            "monster attack lost its decoded speech, hit, or repeated chat notice");
+    }
+
+    g_session.m_isNoTalkMsg2 = 1;
+    monster.ClearChatBubbleText();
+    receive(0);
+    Require(!monster.GetChatBubbleText().empty() && g_windowMgr.GetChatEvents().size() == 2 && monster.actions == 3,
+        "no-talk setting hid the actor bubble or posted a monster chat notice");
+
+    monster.ClearChatBubbleText();
+    monster.m_targetGid = 0x100004;
+    receive(0);
+    monster.m_targetGid = 0;
+    receive(2);
+    monster.m_job = 1113;
+    receive(0);
+    Require(monster.GetChatBubbleText().empty() && g_windowMgr.GetChatEvents().size() == 2 && monster.actions == 6,
+        "ineligible or missing-table monster speech interrupted normal action dispatch");
+    world.UnregisterActor(&monster);
+    std::cout << "{\"case_id\":\"monster_attack_speech\",\"outcome\":\"PASS\"}\n";
+}
+
 void SelectedActorActionReplay()
 {
     SetCase("selected_actor_action", "PK45.03", "selected-02e1-legacy-008a",
@@ -11630,6 +11747,7 @@ int main(int argc,char** argv){try{
     if(argc>1 && std::string(argv[1])=="--skill-choice-lifecycle-only") { SkillChoiceLifecycleProductionReplay();CConnection::Cleanup();return 0; }
     if(argc>1 && std::string(argv[1])=="--star-skill-only") { StarSkillProductionReplay();CConnection::Cleanup();return 0; }
     if(argc>1 && std::string(argv[1])=="--pet-feed-action-only") { PetFeedActionReplay();CConnection::Cleanup();return 0; }
+    if(argc>1 && std::string(argv[1])=="--monster-attack-speech-only") { MonsterAttackSpeechReplay();CConnection::Cleanup();return 0; }
     if(argc>1 && std::string(argv[1])=="--pet-follow-wire-only") { PetFollowWireReplay();CConnection::Cleanup();return 0; }
     if (argc > 1 && std::string(argv[1]) == "--npc-show-efst-map-exit") {
         // OnExit clears process-wide windows and session state.

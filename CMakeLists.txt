@@ -360,6 +360,7 @@ if(RO_BUILD_PACKET_REPLAY_TESTS)
     add_test(NAME packet_skill_choice_lifecycle_checks COMMAND packet_stream_replay_checks --skill-choice-lifecycle-only)
     add_test(NAME packet_star_skill_checks COMMAND packet_stream_replay_checks --star-skill-only)
     add_test(NAME packet_pet_feed_action_checks COMMAND packet_stream_replay_checks --pet-feed-action-only)
+    add_test(NAME packet_monster_attack_speech_checks COMMAND packet_stream_replay_checks --monster-attack-speech-only)
     add_test(NAME packet_pet_follow_wire_checks COMMAND packet_stream_replay_checks --pet-follow-wire-only)
     set_tests_properties(packet_npc_show_efst_checks PROPERTIES TIMEOUT 30
         ENVIRONMENT "OPEN_MIDGARD_DATA_DIR=${CMAKE_CURRENT_BINARY_DIR}/packet-npc-show-efst-settings")

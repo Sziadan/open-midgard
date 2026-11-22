@@ -2830,6 +2830,11 @@ const char* CSession::GetJobName(int job) const
     if (job == JT_G_MASTER) {
         return "JT_G_MASTER";
     }
+    return GetJobTableName(job);
+}
+
+const char* CSession::GetJobTableName(int job) const
+{
     return LookupGeneratedJobName(job);
 }
 

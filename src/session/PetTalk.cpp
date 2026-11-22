@@ -9,6 +9,17 @@
 
 namespace {
 
+void LoadTalkTable(XMLDocument& table, const char* filename, const char* dataPath)
+{
+    int size = 0;
+    std::unique_ptr<unsigned char[]> bytes(g_fileMgr.GetData(filename, &size));
+    if (!bytes) bytes.reset(g_fileMgr.GetData(dataPath, &size));
+    if (bytes && size > 0) {
+        const auto* data = reinterpret_cast<const char*>(bytes.get());
+        table.ReadDocument(data, data + size);
+    }
+}
+
 const char* PetTalkKey(int job)
 {
     // Ref CSession::GetPetName uses explicit table keys and defaults to Poring.
@@ -36,13 +47,7 @@ std::string CSession::GetPetSpeech(int job, int hunger, int action)
 {
     if (!m_petTalkLoaded) {
         m_petTalkLoaded = true;
-        int size = 0;
-        std::unique_ptr<unsigned char[]> bytes(g_fileMgr.GetData("PetTalkTable.xml", &size));
-        if (!bytes) bytes.reset(g_fileMgr.GetData("data\\pettalktable.xml", &size));
-        if (bytes && size > 0) {
-            const auto* data = reinterpret_cast<const char*>(bytes.get());
-            m_petTalk.ReadDocument(data, data + size);
-        }
+        LoadTalkTable(m_petTalk, "PetTalkTable.xml", "data\\pettalktable.xml");
     }
 
     std::string rootKey = "monster_talk_table";
@@ -71,6 +76,47 @@ std::string CSession::GetPetSpeech(int job, int hunger, int action)
     for (auto* line = speech; line; line = line->FindNext(actionKey.c_str())) {
         lines.push_back(line);
     }
+    std::string text = lines[static_cast<size_t>(std::rand()) % lines.size()]->GetContents();
+    if (encoded) ro::DecodeSourceResourceText(text.data());
+    if (!text.empty() && text.front() == '\t') text.erase(0, 1);
+    if (!text.empty() && text.back() == '\t') text.pop_back();
+    return text;
+}
+
+std::string CSession::GetMonsterAttackSpeech(int job)
+{
+    if (!m_monsterTalkLoaded) {
+        m_monsterTalkLoaded = true;
+        LoadTalkTable(m_monsterTalk, "MonsterTalkTable.xml", "data\\monstertalktable.xml");
+    }
+
+    constexpr char rootName[] = "enemy_monster_talk_table";
+    std::string rootKey = rootName;
+    ro::DecodeSourceResourceText(rootKey.data());
+    auto* root = m_monsterTalk.m_root.FindChild(rootKey.c_str());
+    const bool encoded = root && rootKey != rootName;
+    if (!root) root = m_monsterTalk.m_root.FindChild(rootName);
+    const char* jobName = GetJobTableName(job);
+    if (!root || !jobName) return {};
+
+    std::string jobKey = jobName;
+    for (char& letter : jobKey) {
+        if (letter >= 'A' && letter <= 'Z') letter += 'a' - 'A';
+    }
+    std::string attackKey = "attack";
+    if (encoded) {
+        ro::DecodeSourceResourceText(jobKey.data());
+        ro::DecodeSourceResourceText(attackKey.data());
+    }
+    auto* monster = root->FindChild(jobKey.c_str());
+    if (!monster) return {};
+
+    std::vector<XMLElement*> lines;
+    for (auto* line = monster->FindChild(attackKey.c_str()); line; line = line->FindNext(attackKey.c_str())) {
+        lines.push_back(line);
+    }
+    if (lines.empty()) return {};
+
     std::string text = lines[static_cast<size_t>(std::rand()) % lines.size()]->GetContents();
     if (encoded) ro::DecodeSourceResourceText(text.data());
     if (!text.empty() && text.front() == '\t') text.erase(0, 1);

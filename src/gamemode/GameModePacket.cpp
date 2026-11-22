@@ -4832,6 +4832,8 @@ CGameActor* FindActorByPacketGid(CWorld& world, u32 gid)
 
 void TryPetAttackReaction(CGameMode& mode, const CGameActor& player, u32 targetGid, int action);
 
+void TryMonsterAttackSpeech(CGameMode& mode, CGameActor& actor, u32 targetGid, int action);
+
 void HandleActorActionNotify(CGameMode& mode, const PacketView& packet)
 {
     if (!packet.data || mode.m_world == nullptr) {
@@ -4913,6 +4915,8 @@ void HandleActorActionNotify(CGameMode& mode, const PacketView& packet)
         }
         if (actor == player && !disguiseCopy) {
             TryPetAttackReaction(mode, *player, targetGid, action);
+        } else if (actor != player) {
+            TryMonsterAttackSpeech(mode, *actor, targetGid, action);
         }
         actor->SendMsg(actor, 11, reinterpret_cast<msgparam_t>(actionBlock.data()), 0, 0);
     }
@@ -8235,6 +8239,28 @@ void ApplyActorChatBubble(CGameActor* actor, const std::string& chatText)
 void ApplyActorChatBubble(CGameMode& mode, u32 actorId, const std::string& chatText)
 {
     ApplyActorChatBubble(ResolveChatSpeakerActor(mode, actorId), chatText);
+}
+
+void TryMonsterAttackSpeech(CGameMode& mode, CGameActor& actor, u32 targetGid, int action)
+{
+    if (actor.m_stateId != 0 || actor.m_targetGid == targetGid || action == 2 || action == 3) return;
+
+    const std::string speech = g_session.GetMonsterAttackSpeech(actor.m_job);
+    if (speech.empty()) return;
+
+    const auto name = mode.m_actorNameList.find(actor.m_gid);
+    if (name == mode.m_actorNameList.end()) {
+        SendActorNameRequestIfNeeded(mode, actor.m_gid);
+        return;
+    }
+    if (name->second.name.empty()) return;
+
+    const std::string text = name->second.name + " : " + speech;
+    actor.SetChatBubbleText(text, ComputeActorChatBubbleUntilTick(text, GetTickCount()));
+    if (g_session.m_isNoTalkMsg != 1 && g_session.m_isNoTalkMsg2 != 1) {
+        RecordChat(mode, text, 0x00fafafau, kChatChannelNormal,
+            {ro::chat::NoticeRoute::Normal, ro::chat::NoticeType::Chat, {}});
+    }
 }
 
 void HandlePetAction(CGameMode& mode, const PacketView& packet)

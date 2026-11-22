@@ -4615,3 +4615,7 @@ Selected `00C0` accepts all 88 server-supported receive IDs. The production repl
 ## 2026-11-22 — PK45.03 local pet attack reaction
 
 Local attack notifications now request the pet's voice and emotion through the existing `01A9` sender. Production replay verifies eligibility, the single roll and request order, duplicate handling, and hit delivery on transport failure. Remote monster speech remains open. [Pet reaction verification](evidence/PK45.02-actor-action-notify.md#local-pet-attack-reaction)
+
+## 2026-11-22 — PK45.03 remote monster attack speech
+
+Selected `02E1` now reads monster attack lines, displays the named actor bubble, and conditionally posts the associated chat entry. The production replay passes with an authored encoded table. The local deployment's three archive indexes have no monster table at the supported paths. [Monster speech verification](evidence/PK45.02-actor-action-notify.md#remote-monster-attack-speech)
