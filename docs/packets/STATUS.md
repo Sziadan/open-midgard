@@ -1,5 +1,7 @@
 # Packet implementation status
 
+**Font and legacy packet review**. Selected `02EB` and `02EF` keep the full font word, and the retained reference uses default typography. Preprocessing confirms 152 inactive selected map registrations. [Font evidence](evidence/PK45.03-accept-enter-variants.md#retained-font-presentation-2026-11-22) · [Registry evidence](evidence/PK47.04-legacy-02e2-02f8.md#pk4704-legacy-02f3-0389)
+
 **Normal inventory and storage snapshots**. Selected `02E8` and `02EA` produce the expected frames at full capacity. Production replay and render verify category replacement, inventory slot reuse, and storage lifecycle. Live acceptance remains open. [Snapshot evidence](evidence/PK34.04-snapshot-ui-verification.md#selected-normal-item-writers-2026-11-22)
 
 **Actor actions**. Selected `02E1` resolves both disguise IDs on the attacker's private copy. The installed monster speech table was verified in the archive. The selected `02E2` through `02E5` registrations are inactive. [Action evidence](evidence/PK45.02-actor-action-notify.md#both-actors-disguised-2026-11-22) · [Legacy evidence](evidence/PK47.04-legacy-02e2-02f8.md#pk4704-legacy-02e2-02e5)

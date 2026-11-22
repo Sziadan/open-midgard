@@ -4937,3 +4937,7 @@ The selected `02E1` attacker copy can retain the target's disguise ID. The clien
 ## 2026-11-22 — selected normal item snapshots
 
 Selected-source probes verify the full normal inventory and storage lists and the following ammunition selection. The five client checks pass. The `02EB` and `02EF` source writers also pass exact-byte probes, and their font presentation remains open. [Snapshot evidence](evidence/PK34.04-snapshot-ui-verification.md#selected-normal-item-writers-2026-11-22) · [World handoff evidence](evidence/PK45.03-accept-enter-variants.md#selected-02eb-font)
+
+## 2026-11-22 — retained font presentation and length-only registrations
+
+The selected reference uses default typography for speech balloons and titles while storing the complete font word. Production world entry and font replay pass, alongside the chat and talkbox checks. The selected packet and shuffle tables confirm 152 inactive registrations across `02F3` through `035F`, `0389`, and `040C` through `0435`. [Font evidence](evidence/PK45.03-accept-enter-variants.md#retained-font-presentation-2026-11-22) · [Registry evidence](evidence/PK47.04-legacy-02e2-02f8.md#pk4704-legacy-02f3-0389)

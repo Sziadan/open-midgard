@@ -629,166 +629,166 @@ AUDIT-0x02E7,0x02E7,map,S2C,PK19,PK01;PK02;PK47;PK48;PK45,"Selected source has a
 AUDIT-0x02E8,0x02E8,map,S2C,PK34,PK01;PK02;PK47;PK48;PK45,Selected writer verified at 100 normal inventory rows and following ammo selection. Reused-slot input and render checks pass. Live verification remains open.,APPLICABLE_AND_FULLY_IMPLEMENTED_VERIFIED,PK34.04-SNAPSHOT-UI
 AUDIT-0x02E9,0x02E9,map,S2C,PK37,PK01;PK02;PK34;PK47;PK48;PK45,Selected normal cart snapshot and bound-detail lifetime verified in production replay and Qt,APPLICABLE_AND_FULLY_IMPLEMENTED_VERIFIED,PK34.04-SNAPSHOT-UI;PK37.CART-LIFETIME;PK37.04-COMMERCE-REVIEW
 AUDIT-0x02EA,0x02EA,map,S2C,PK34,PK01;PK02;PK47;PK48;PK45,Selected writer verified at 600 normal storage rows. Production open and replacement replay passes. Live verification remains open.,APPLICABLE_AND_FULLY_IMPLEMENTED_VERIFIED,PK34.04-SNAPSHOT-UI
-AUDIT-0x02EB,0x02EB,map,S2C,PK45,PK01;PK02;PK47;PK48,Selected acceptance verifies world handoff and full font state on initial entry and map reconnect; the font visual effect remains open in PK45.03-accept-enter-variants.md.,UNREVIEWED,PK45.03-ACCEPT-ENTER-VARIANTS
+AUDIT-0x02EB,0x02EB,map,S2C,PK45,PK01;PK02;PK47;PK48,Selected writer and world entry replay verify the complete font word. Reference draw keeps default typography.,APPLICABLE_AND_FULLY_IMPLEMENTED_VERIFIED,PK45.03-ACCEPT-ENTER-VARIANTS
 AUDIT-0x02EC,0x02EC,map,S2C,PK45,PK01;PK02;PK47;PK48,Selected walking replay verifies framed entry and timed path with full weapon and font values in PK45.02-server-walking-20080910.md.,APPLICABLE_AND_FULLY_IMPLEMENTED_VERIFIED,PK45.03-ACTOR-WALKING
 AUDIT-0x02ED,0x02ED,map,S2C,PK24,PK01;PK02;PK47;PK48;PK45,Selected spawn layout and appearance ownership verified in PK45.02-server-spawn-20080910-font-pair.md.,APPLICABLE_AND_FULLY_IMPLEMENTED_VERIFIED,PK45.02-ACTOR-SPAWN-IDLE-FONT
 AUDIT-0x02EE,0x02EE,map,S2C,PK24,PK01;PK02;PK47;PK48;PK45,Selected idle layout and posture refresh verified in PK45.02-server-spawn-20080910-font-pair.md.,APPLICABLE_AND_FULLY_IMPLEMENTED_VERIFIED,PK45.02-ACTOR-SPAWN-IDLE-FONT
-AUDIT-0x02EF,0x02EF,map,S2C,PK45,PK01;PK02;PK47;PK48,Selected AREA font notification updates local session state and retains per-actor handling in PK45.03-actor-appearance-font.md. Resource lookup and visible refresh remain open.,UNREVIEWED,PK45.03-ACTOR-APPEARANCE-FONT
+AUDIT-0x02EF,0x02EF,map,S2C,PK45,PK01;PK02;PK47;PK48,Selected AREA writer and replay verify full session and actor font state. Reference draw keeps default typography.,APPLICABLE_AND_FULLY_IMPLEMENTED_VERIFIED,PK45.03-ACTOR-APPEARANCE-FONT
 AUDIT-0x02F0,0x02F0,map,S2C,PK21,PK01;PK02;PK47;PK48,Selected NPC progress start verified through production replay and native and Qt rendering; live validation and independent PK48 remain open,APPLICABLE_AND_FULLY_IMPLEMENTED_VERIFIED,PK21.04
 AUDIT-0x02F1,0x02F1,map,C2S,PK21,PK01;PK02;PK47;PK48;PK46,Completion and abort capture the two-byte NPC progress acknowledgement,C2S_ONLY,PK21.04
 AUDIT-0x02F2,0x02F2,map,S2C,PK21,PK01;PK02;PK47;PK48,Selected NPC progress abort verified through one-shot reply replay and native and Qt gauge removal; live validation and independent PK48 remain open,APPLICABLE_AND_FULLY_IMPLEMENTED_VERIFIED,PK21.04
-AUDIT-0x02F3,0x02F3,map,unresolved,PK47,PK01;PK02;PK48,Unresolved direction/version/family: authoritative source adjudication required,UNREVIEWED,
-AUDIT-0x02F4,0x02F4,map,unresolved,PK47,PK01;PK02;PK48,Unresolved direction/version/family: authoritative source adjudication required,UNREVIEWED,
-AUDIT-0x02F5,0x02F5,map,unresolved,PK47,PK01;PK02;PK48,Unresolved direction/version/family: authoritative source adjudication required,UNREVIEWED,
-AUDIT-0x02F6,0x02F6,map,unresolved,PK47,PK01;PK02;PK48,Unresolved direction/version/family: authoritative source adjudication required,UNREVIEWED,
-AUDIT-0x02F7,0x02F7,map,unresolved,PK47,PK01;PK02;PK48,Unresolved direction/version/family: authoritative source adjudication required,UNREVIEWED,
-AUDIT-0x02F8,0x02F8,map,unresolved,PK47,PK01;PK02;PK48,Unresolved direction/version/family: authoritative source adjudication required,UNREVIEWED,
-AUDIT-0x02F9,0x02F9,map,unresolved,PK47,PK01;PK02;PK48,Unresolved direction/version/family: authoritative source adjudication required,UNREVIEWED,
-AUDIT-0x02FA,0x02FA,map,unresolved,PK47,PK01;PK02;PK48,Unresolved direction/version/family: authoritative source adjudication required,UNREVIEWED,
-AUDIT-0x02FB,0x02FB,map,unresolved,PK47,PK01;PK02;PK48,Unresolved direction/version/family: authoritative source adjudication required,UNREVIEWED,
-AUDIT-0x02FC,0x02FC,map,unresolved,PK47,PK01;PK02;PK48,Unresolved direction/version/family: authoritative source adjudication required,UNREVIEWED,
-AUDIT-0x02FD,0x02FD,map,unresolved,PK47,PK01;PK02;PK48,Unresolved direction/version/family: authoritative source adjudication required,UNREVIEWED,
-AUDIT-0x02FE,0x02FE,map,unresolved,PK47,PK01;PK02;PK48,Unresolved direction/version/family: authoritative source adjudication required,UNREVIEWED,
-AUDIT-0x02FF,0x02FF,map,unresolved,PK47,PK01;PK02;PK48,Unresolved direction/version/family: authoritative source adjudication required,UNREVIEWED,
-AUDIT-0x0300,0x0300,map,unresolved,PK47,PK01;PK02;PK48,Unresolved direction/version/family: authoritative source adjudication required,UNREVIEWED,
-AUDIT-0x0301,0x0301,map,unresolved,PK47,PK01;PK02;PK48,Unresolved direction/version/family: authoritative source adjudication required,UNREVIEWED,
-AUDIT-0x0302,0x0302,map,unresolved,PK47,PK01;PK02;PK48,Unresolved direction/version/family: authoritative source adjudication required,UNREVIEWED,
-AUDIT-0x0303,0x0303,map,unresolved,PK47,PK01;PK02;PK48,Unresolved direction/version/family: authoritative source adjudication required,UNREVIEWED,
-AUDIT-0x0304,0x0304,map,unresolved,PK47,PK01;PK02;PK48,Unresolved direction/version/family: authoritative source adjudication required,UNREVIEWED,
-AUDIT-0x0305,0x0305,map,unresolved,PK47,PK01;PK02;PK48,Unresolved direction/version/family: authoritative source adjudication required,UNREVIEWED,
-AUDIT-0x0306,0x0306,map,unresolved,PK47,PK01;PK02;PK48,Unresolved direction/version/family: authoritative source adjudication required,UNREVIEWED,
-AUDIT-0x0307,0x0307,map,unresolved,PK47,PK01;PK02;PK48,Unresolved direction/version/family: authoritative source adjudication required,UNREVIEWED,
-AUDIT-0x0308,0x0308,map,unresolved,PK47,PK01;PK02;PK48,Unresolved direction/version/family: authoritative source adjudication required,UNREVIEWED,
-AUDIT-0x0309,0x0309,map,unresolved,PK47,PK01;PK02;PK48,Unresolved direction/version/family: authoritative source adjudication required,UNREVIEWED,
-AUDIT-0x030A,0x030A,map,unresolved,PK47,PK01;PK02;PK48,Unresolved direction/version/family: authoritative source adjudication required,UNREVIEWED,
-AUDIT-0x030B,0x030B,map,unresolved,PK47,PK01;PK02;PK48,Unresolved direction/version/family: authoritative source adjudication required,UNREVIEWED,
-AUDIT-0x030C,0x030C,map,unresolved,PK47,PK01;PK02;PK48,Unresolved direction/version/family: authoritative source adjudication required,UNREVIEWED,
-AUDIT-0x030D,0x030D,map,unresolved,PK47,PK01;PK02;PK48,Unresolved direction/version/family: authoritative source adjudication required,UNREVIEWED,
-AUDIT-0x030E,0x030E,map,unresolved,PK47,PK01;PK02;PK48,Unresolved direction/version/family: authoritative source adjudication required,UNREVIEWED,
-AUDIT-0x030F,0x030F,map,unresolved,PK47,PK01;PK02;PK48,Unresolved direction/version/family: authoritative source adjudication required,UNREVIEWED,
-AUDIT-0x0310,0x0310,map,unresolved,PK47,PK01;PK02;PK48,Unresolved direction/version/family: authoritative source adjudication required,UNREVIEWED,
-AUDIT-0x0311,0x0311,map,unresolved,PK47,PK01;PK02;PK48,Unresolved direction/version/family: authoritative source adjudication required,UNREVIEWED,
-AUDIT-0x0312,0x0312,map,unresolved,PK47,PK01;PK02;PK48,Unresolved direction/version/family: authoritative source adjudication required,UNREVIEWED,
-AUDIT-0x0313,0x0313,map,unresolved,PK47,PK01;PK02;PK48,Unresolved direction/version/family: authoritative source adjudication required,UNREVIEWED,
-AUDIT-0x0314,0x0314,map,unresolved,PK47,PK01;PK02;PK48,Unresolved direction/version/family: authoritative source adjudication required,UNREVIEWED,
-AUDIT-0x0315,0x0315,map,unresolved,PK47,PK01;PK02;PK48,Unresolved direction/version/family: authoritative source adjudication required,UNREVIEWED,
-AUDIT-0x0316,0x0316,map,unresolved,PK47,PK01;PK02;PK48,Unresolved direction/version/family: authoritative source adjudication required,UNREVIEWED,
-AUDIT-0x0317,0x0317,map,unresolved,PK47,PK01;PK02;PK48,Unresolved direction/version/family: authoritative source adjudication required,UNREVIEWED,
-AUDIT-0x0318,0x0318,map,unresolved,PK47,PK01;PK02;PK48,Unresolved direction/version/family: authoritative source adjudication required,UNREVIEWED,
-AUDIT-0x0319,0x0319,map,unresolved,PK47,PK01;PK02;PK48,Unresolved direction/version/family: authoritative source adjudication required,UNREVIEWED,
-AUDIT-0x031A,0x031A,map,unresolved,PK47,PK01;PK02;PK48,Unresolved direction/version/family: authoritative source adjudication required,UNREVIEWED,
-AUDIT-0x031B,0x031B,map,unresolved,PK47,PK01;PK02;PK48,Unresolved direction/version/family: authoritative source adjudication required,UNREVIEWED,
-AUDIT-0x031C,0x031C,map,unresolved,PK47,PK01;PK02;PK48,Unresolved direction/version/family: authoritative source adjudication required,UNREVIEWED,
-AUDIT-0x031D,0x031D,map,unresolved,PK47,PK01;PK02;PK48,Unresolved direction/version/family: authoritative source adjudication required,UNREVIEWED,
-AUDIT-0x031E,0x031E,map,unresolved,PK47,PK01;PK02;PK48,Unresolved direction/version/family: authoritative source adjudication required,UNREVIEWED,
-AUDIT-0x031F,0x031F,map,unresolved,PK47,PK01;PK02;PK48,Unresolved direction/version/family: authoritative source adjudication required,UNREVIEWED,
-AUDIT-0x0320,0x0320,map,unresolved,PK47,PK01;PK02;PK48,Unresolved direction/version/family: authoritative source adjudication required,UNREVIEWED,
-AUDIT-0x0321,0x0321,map,unresolved,PK47,PK01;PK02;PK48,Unresolved direction/version/family: authoritative source adjudication required,UNREVIEWED,
-AUDIT-0x0322,0x0322,map,unresolved,PK47,PK01;PK02;PK48,Unresolved direction/version/family: authoritative source adjudication required,UNREVIEWED,
-AUDIT-0x0323,0x0323,map,unresolved,PK47,PK01;PK02;PK48,Unresolved direction/version/family: authoritative source adjudication required,UNREVIEWED,
-AUDIT-0x0324,0x0324,map,unresolved,PK47,PK01;PK02;PK48,Unresolved direction/version/family: authoritative source adjudication required,UNREVIEWED,
-AUDIT-0x0325,0x0325,map,unresolved,PK47,PK01;PK02;PK48,Unresolved direction/version/family: authoritative source adjudication required,UNREVIEWED,
-AUDIT-0x0326,0x0326,map,unresolved,PK47,PK01;PK02;PK48,Unresolved direction/version/family: authoritative source adjudication required,UNREVIEWED,
-AUDIT-0x0327,0x0327,map,unresolved,PK47,PK01;PK02;PK48,Unresolved direction/version/family: authoritative source adjudication required,UNREVIEWED,
-AUDIT-0x0328,0x0328,map,unresolved,PK47,PK01;PK02;PK48,Unresolved direction/version/family: authoritative source adjudication required,UNREVIEWED,
-AUDIT-0x0329,0x0329,map,unresolved,PK47,PK01;PK02;PK48,Unresolved direction/version/family: authoritative source adjudication required,UNREVIEWED,
-AUDIT-0x032A,0x032A,map,unresolved,PK47,PK01;PK02;PK48,Unresolved direction/version/family: authoritative source adjudication required,UNREVIEWED,
-AUDIT-0x032B,0x032B,map,unresolved,PK47,PK01;PK02;PK48,Unresolved direction/version/family: authoritative source adjudication required,UNREVIEWED,
-AUDIT-0x032C,0x032C,map,unresolved,PK47,PK01;PK02;PK48,Unresolved direction/version/family: authoritative source adjudication required,UNREVIEWED,
-AUDIT-0x032D,0x032D,map,unresolved,PK47,PK01;PK02;PK48,Unresolved direction/version/family: authoritative source adjudication required,UNREVIEWED,
-AUDIT-0x032E,0x032E,map,unresolved,PK47,PK01;PK02;PK48,Unresolved direction/version/family: authoritative source adjudication required,UNREVIEWED,
-AUDIT-0x032F,0x032F,map,unresolved,PK47,PK01;PK02;PK48,Unresolved direction/version/family: authoritative source adjudication required,UNREVIEWED,
-AUDIT-0x0330,0x0330,map,unresolved,PK47,PK01;PK02;PK48,Unresolved direction/version/family: authoritative source adjudication required,UNREVIEWED,
-AUDIT-0x0331,0x0331,map,unresolved,PK47,PK01;PK02;PK48,Unresolved direction/version/family: authoritative source adjudication required,UNREVIEWED,
-AUDIT-0x0332,0x0332,map,unresolved,PK47,PK01;PK02;PK48,Unresolved direction/version/family: authoritative source adjudication required,UNREVIEWED,
-AUDIT-0x0333,0x0333,map,unresolved,PK47,PK01;PK02;PK48,Unresolved direction/version/family: authoritative source adjudication required,UNREVIEWED,
-AUDIT-0x0334,0x0334,map,unresolved,PK47,PK01;PK02;PK48,Unresolved direction/version/family: authoritative source adjudication required,UNREVIEWED,
-AUDIT-0x0335,0x0335,map,unresolved,PK47,PK01;PK02;PK48,Unresolved direction/version/family: authoritative source adjudication required,UNREVIEWED,
-AUDIT-0x0336,0x0336,map,unresolved,PK47,PK01;PK02;PK48,Unresolved direction/version/family: authoritative source adjudication required,UNREVIEWED,
-AUDIT-0x0337,0x0337,map,unresolved,PK47,PK01;PK02;PK48,Unresolved direction/version/family: authoritative source adjudication required,UNREVIEWED,
-AUDIT-0x0338,0x0338,map,unresolved,PK47,PK01;PK02;PK48,Unresolved direction/version/family: authoritative source adjudication required,UNREVIEWED,
-AUDIT-0x0339,0x0339,map,unresolved,PK47,PK01;PK02;PK48,Unresolved direction/version/family: authoritative source adjudication required,UNREVIEWED,
-AUDIT-0x033A,0x033A,map,unresolved,PK47,PK01;PK02;PK48,Unresolved direction/version/family: authoritative source adjudication required,UNREVIEWED,
-AUDIT-0x033B,0x033B,map,unresolved,PK47,PK01;PK02;PK48,Unresolved direction/version/family: authoritative source adjudication required,UNREVIEWED,
-AUDIT-0x033C,0x033C,map,unresolved,PK47,PK01;PK02;PK48,Unresolved direction/version/family: authoritative source adjudication required,UNREVIEWED,
-AUDIT-0x033D,0x033D,map,unresolved,PK47,PK01;PK02;PK48,Unresolved direction/version/family: authoritative source adjudication required,UNREVIEWED,
-AUDIT-0x033E,0x033E,map,unresolved,PK47,PK01;PK02;PK48,Unresolved direction/version/family: authoritative source adjudication required,UNREVIEWED,
-AUDIT-0x033F,0x033F,map,unresolved,PK47,PK01;PK02;PK48,Unresolved direction/version/family: authoritative source adjudication required,UNREVIEWED,
-AUDIT-0x0340,0x0340,map,unresolved,PK47,PK01;PK02;PK48,Unresolved direction/version/family: authoritative source adjudication required,UNREVIEWED,
-AUDIT-0x0341,0x0341,map,unresolved,PK47,PK01;PK02;PK48,Unresolved direction/version/family: authoritative source adjudication required,UNREVIEWED,
-AUDIT-0x0342,0x0342,map,unresolved,PK47,PK01;PK02;PK48,Unresolved direction/version/family: authoritative source adjudication required,UNREVIEWED,
-AUDIT-0x0343,0x0343,map,unresolved,PK47,PK01;PK02;PK48,Unresolved direction/version/family: authoritative source adjudication required,UNREVIEWED,
-AUDIT-0x0344,0x0344,map,unresolved,PK47,PK01;PK02;PK48,Unresolved direction/version/family: authoritative source adjudication required,UNREVIEWED,
-AUDIT-0x0345,0x0345,map,unresolved,PK47,PK01;PK02;PK48,Unresolved direction/version/family: authoritative source adjudication required,UNREVIEWED,
-AUDIT-0x0346,0x0346,map,unresolved,PK47,PK01;PK02;PK48,Unresolved direction/version/family: authoritative source adjudication required,UNREVIEWED,
-AUDIT-0x0347,0x0347,map,unresolved,PK47,PK01;PK02;PK48,Unresolved direction/version/family: authoritative source adjudication required,UNREVIEWED,
-AUDIT-0x0348,0x0348,map,unresolved,PK47,PK01;PK02;PK48,Unresolved direction/version/family: authoritative source adjudication required,UNREVIEWED,
-AUDIT-0x0349,0x0349,map,unresolved,PK47,PK01;PK02;PK48,Unresolved direction/version/family: authoritative source adjudication required,UNREVIEWED,
-AUDIT-0x034A,0x034A,map,unresolved,PK47,PK01;PK02;PK48,Unresolved direction/version/family: authoritative source adjudication required,UNREVIEWED,
-AUDIT-0x034B,0x034B,map,unresolved,PK47,PK01;PK02;PK48,Unresolved direction/version/family: authoritative source adjudication required,UNREVIEWED,
-AUDIT-0x034C,0x034C,map,unresolved,PK47,PK01;PK02;PK48,Unresolved direction/version/family: authoritative source adjudication required,UNREVIEWED,
-AUDIT-0x034D,0x034D,map,unresolved,PK47,PK01;PK02;PK48,Unresolved direction/version/family: authoritative source adjudication required,UNREVIEWED,
-AUDIT-0x034E,0x034E,map,unresolved,PK47,PK01;PK02;PK48,Unresolved direction/version/family: authoritative source adjudication required,UNREVIEWED,
-AUDIT-0x034F,0x034F,map,unresolved,PK47,PK01;PK02;PK48,Unresolved direction/version/family: authoritative source adjudication required,UNREVIEWED,
-AUDIT-0x0350,0x0350,map,unresolved,PK47,PK01;PK02;PK48,Unresolved direction/version/family: authoritative source adjudication required,UNREVIEWED,
-AUDIT-0x0351,0x0351,map,unresolved,PK47,PK01;PK02;PK48,Unresolved direction/version/family: authoritative source adjudication required,UNREVIEWED,
-AUDIT-0x0352,0x0352,map,unresolved,PK47,PK01;PK02;PK48,Unresolved direction/version/family: authoritative source adjudication required,UNREVIEWED,
-AUDIT-0x0353,0x0353,map,unresolved,PK47,PK01;PK02;PK48,Unresolved direction/version/family: authoritative source adjudication required,UNREVIEWED,
-AUDIT-0x0354,0x0354,map,unresolved,PK47,PK01;PK02;PK48,Unresolved direction/version/family: authoritative source adjudication required,UNREVIEWED,
-AUDIT-0x0355,0x0355,map,unresolved,PK47,PK01;PK02;PK48,Unresolved direction/version/family: authoritative source adjudication required,UNREVIEWED,
-AUDIT-0x0356,0x0356,map,unresolved,PK47,PK01;PK02;PK48,Unresolved direction/version/family: authoritative source adjudication required,UNREVIEWED,
-AUDIT-0x0357,0x0357,map,unresolved,PK47,PK01;PK02;PK48,Unresolved direction/version/family: authoritative source adjudication required,UNREVIEWED,
-AUDIT-0x0358,0x0358,map,unresolved,PK47,PK01;PK02;PK48,Unresolved direction/version/family: authoritative source adjudication required,UNREVIEWED,
-AUDIT-0x0359,0x0359,map,unresolved,PK47,PK01;PK02;PK48,Unresolved direction/version/family: authoritative source adjudication required,UNREVIEWED,
-AUDIT-0x035A,0x035A,map,unresolved,PK47,PK01;PK02;PK48,Unresolved direction/version/family: authoritative source adjudication required,UNREVIEWED,
-AUDIT-0x035B,0x035B,map,unresolved,PK47,PK01;PK02;PK48,Unresolved direction/version/family: authoritative source adjudication required,UNREVIEWED,
-AUDIT-0x035C,0x035C,map,unresolved,PK47,PK01;PK02;PK48,Unresolved direction/version/family: authoritative source adjudication required,UNREVIEWED,
-AUDIT-0x035D,0x035D,map,unresolved,PK47,PK01;PK02;PK48,Unresolved direction/version/family: authoritative source adjudication required,UNREVIEWED,
-AUDIT-0x035E,0x035E,map,unresolved,PK47,PK01;PK02;PK48,Unresolved direction/version/family: authoritative source adjudication required,UNREVIEWED,
-AUDIT-0x035F,0x035F,map,unresolved,PK47,PK01;PK02;PK48,Unresolved direction/version/family: authoritative source adjudication required,UNREVIEWED,
-AUDIT-0x0389,0x0389,map,unresolved,PK47,PK01;PK02;PK48,Unresolved direction/version/family: authoritative source adjudication required,UNREVIEWED,
-AUDIT-0x040C,0x040C,map,unresolved,PK47,PK01;PK02;PK48,Unresolved direction/version/family: authoritative source adjudication required,UNREVIEWED,
-AUDIT-0x040D,0x040D,map,unresolved,PK47,PK01;PK02;PK48,Unresolved direction/version/family: authoritative source adjudication required,UNREVIEWED,
-AUDIT-0x040E,0x040E,map,unresolved,PK47,PK01;PK02;PK48,Unresolved direction/version/family: authoritative source adjudication required,UNREVIEWED,
-AUDIT-0x040F,0x040F,map,unresolved,PK47,PK01;PK02;PK48,Unresolved direction/version/family: authoritative source adjudication required,UNREVIEWED,
-AUDIT-0x0410,0x0410,map,unresolved,PK47,PK01;PK02;PK48,Unresolved direction/version/family: authoritative source adjudication required,UNREVIEWED,
-AUDIT-0x0411,0x0411,map,unresolved,PK47,PK01;PK02;PK48,Unresolved direction/version/family: authoritative source adjudication required,UNREVIEWED,
-AUDIT-0x0412,0x0412,map,unresolved,PK47,PK01;PK02;PK48,Unresolved direction/version/family: authoritative source adjudication required,UNREVIEWED,
-AUDIT-0x0413,0x0413,map,unresolved,PK47,PK01;PK02;PK48,Unresolved direction/version/family: authoritative source adjudication required,UNREVIEWED,
-AUDIT-0x0414,0x0414,map,unresolved,PK47,PK01;PK02;PK48,Unresolved direction/version/family: authoritative source adjudication required,UNREVIEWED,
-AUDIT-0x0415,0x0415,map,unresolved,PK47,PK01;PK02;PK48,Unresolved direction/version/family: authoritative source adjudication required,UNREVIEWED,
-AUDIT-0x0416,0x0416,map,unresolved,PK47,PK01;PK02;PK48,Unresolved direction/version/family: authoritative source adjudication required,UNREVIEWED,
-AUDIT-0x0417,0x0417,map,unresolved,PK47,PK01;PK02;PK48,Unresolved direction/version/family: authoritative source adjudication required,UNREVIEWED,
-AUDIT-0x0418,0x0418,map,unresolved,PK47,PK01;PK02;PK48,Unresolved direction/version/family: authoritative source adjudication required,UNREVIEWED,
-AUDIT-0x0419,0x0419,map,unresolved,PK47,PK01;PK02;PK48,Unresolved direction/version/family: authoritative source adjudication required,UNREVIEWED,
-AUDIT-0x041A,0x041A,map,unresolved,PK47,PK01;PK02;PK48,Unresolved direction/version/family: authoritative source adjudication required,UNREVIEWED,
-AUDIT-0x041B,0x041B,map,unresolved,PK47,PK01;PK02;PK48,Unresolved direction/version/family: authoritative source adjudication required,UNREVIEWED,
-AUDIT-0x041C,0x041C,map,unresolved,PK47,PK01;PK02;PK48,Unresolved direction/version/family: authoritative source adjudication required,UNREVIEWED,
-AUDIT-0x041D,0x041D,map,unresolved,PK47,PK01;PK02;PK48,Unresolved direction/version/family: authoritative source adjudication required,UNREVIEWED,
-AUDIT-0x041E,0x041E,map,unresolved,PK47,PK01;PK02;PK48,Unresolved direction/version/family: authoritative source adjudication required,UNREVIEWED,
-AUDIT-0x041F,0x041F,map,unresolved,PK47,PK01;PK02;PK48,Unresolved direction/version/family: authoritative source adjudication required,UNREVIEWED,
-AUDIT-0x0420,0x0420,map,unresolved,PK47,PK01;PK02;PK48,Unresolved direction/version/family: authoritative source adjudication required,UNREVIEWED,
-AUDIT-0x0421,0x0421,map,unresolved,PK47,PK01;PK02;PK48,Unresolved direction/version/family: authoritative source adjudication required,UNREVIEWED,
-AUDIT-0x0422,0x0422,map,unresolved,PK47,PK01;PK02;PK48,Unresolved direction/version/family: authoritative source adjudication required,UNREVIEWED,
-AUDIT-0x0423,0x0423,map,unresolved,PK47,PK01;PK02;PK48,Unresolved direction/version/family: authoritative source adjudication required,UNREVIEWED,
-AUDIT-0x0424,0x0424,map,unresolved,PK47,PK01;PK02;PK48,Unresolved direction/version/family: authoritative source adjudication required,UNREVIEWED,
-AUDIT-0x0425,0x0425,map,unresolved,PK47,PK01;PK02;PK48,Unresolved direction/version/family: authoritative source adjudication required,UNREVIEWED,
-AUDIT-0x0426,0x0426,map,unresolved,PK47,PK01;PK02;PK48,Unresolved direction/version/family: authoritative source adjudication required,UNREVIEWED,
-AUDIT-0x0427,0x0427,map,unresolved,PK47,PK01;PK02;PK48,Unresolved direction/version/family: authoritative source adjudication required,UNREVIEWED,
-AUDIT-0x0428,0x0428,map,unresolved,PK47,PK01;PK02;PK48,Unresolved direction/version/family: authoritative source adjudication required,UNREVIEWED,
-AUDIT-0x0429,0x0429,map,unresolved,PK47,PK01;PK02;PK48,Unresolved direction/version/family: authoritative source adjudication required,UNREVIEWED,
-AUDIT-0x042A,0x042A,map,unresolved,PK47,PK01;PK02;PK48,Unresolved direction/version/family: authoritative source adjudication required,UNREVIEWED,
-AUDIT-0x042B,0x042B,map,unresolved,PK47,PK01;PK02;PK48,Unresolved direction/version/family: authoritative source adjudication required,UNREVIEWED,
-AUDIT-0x042C,0x042C,map,unresolved,PK47,PK01;PK02;PK48,Unresolved direction/version/family: authoritative source adjudication required,UNREVIEWED,
-AUDIT-0x042D,0x042D,map,unresolved,PK47,PK01;PK02;PK48,Unresolved direction/version/family: authoritative source adjudication required,UNREVIEWED,
-AUDIT-0x042E,0x042E,map,unresolved,PK47,PK01;PK02;PK48,Unresolved direction/version/family: authoritative source adjudication required,UNREVIEWED,
-AUDIT-0x042F,0x042F,map,unresolved,PK47,PK01;PK02;PK48,Unresolved direction/version/family: authoritative source adjudication required,UNREVIEWED,
-AUDIT-0x0430,0x0430,map,unresolved,PK47,PK01;PK02;PK48,Unresolved direction/version/family: authoritative source adjudication required,UNREVIEWED,
-AUDIT-0x0431,0x0431,map,unresolved,PK47,PK01;PK02;PK48,Unresolved direction/version/family: authoritative source adjudication required,UNREVIEWED,
-AUDIT-0x0432,0x0432,map,unresolved,PK47,PK01;PK02;PK48,Unresolved direction/version/family: authoritative source adjudication required,UNREVIEWED,
-AUDIT-0x0433,0x0433,map,unresolved,PK47,PK01;PK02;PK48,Unresolved direction/version/family: authoritative source adjudication required,UNREVIEWED,
-AUDIT-0x0434,0x0434,map,unresolved,PK47,PK01;PK02;PK48,Unresolved direction/version/family: authoritative source adjudication required,UNREVIEWED,
-AUDIT-0x0435,0x0435,map,unresolved,PK47,PK01;PK02;PK48,Unresolved direction/version/family: authoritative source adjudication required,UNREVIEWED,
+AUDIT-0x02F3,0x02F3,map,unresolved,PK47,PK01;PK02;PK48,Selected variable-length registration has a null parser and no sender. Historical identity remains unresolved.,INACTIVE_FOR_SELECTED_SOURCE_CONFIG,PK47.04-LEGACY-02F3-0389
+AUDIT-0x02F4,0x02F4,map,unresolved,PK47,PK01;PK02;PK48,Selected variable-length registration has a null parser and no sender. Historical identity remains unresolved.,INACTIVE_FOR_SELECTED_SOURCE_CONFIG,PK47.04-LEGACY-02F3-0389
+AUDIT-0x02F5,0x02F5,map,unresolved,PK47,PK01;PK02;PK48,Selected variable-length registration has a null parser and no sender. Historical identity remains unresolved.,INACTIVE_FOR_SELECTED_SOURCE_CONFIG,PK47.04-LEGACY-02F3-0389
+AUDIT-0x02F6,0x02F6,map,unresolved,PK47,PK01;PK02;PK48,Selected variable-length registration has a null parser and no sender. Historical identity remains unresolved.,INACTIVE_FOR_SELECTED_SOURCE_CONFIG,PK47.04-LEGACY-02F3-0389
+AUDIT-0x02F7,0x02F7,map,unresolved,PK47,PK01;PK02;PK48,Selected variable-length registration has a null parser and no sender. Historical identity remains unresolved.,INACTIVE_FOR_SELECTED_SOURCE_CONFIG,PK47.04-LEGACY-02F3-0389
+AUDIT-0x02F8,0x02F8,map,unresolved,PK47,PK01;PK02;PK48,Selected variable-length registration has a null parser and no sender. Historical identity remains unresolved.,INACTIVE_FOR_SELECTED_SOURCE_CONFIG,PK47.04-LEGACY-02F3-0389
+AUDIT-0x02F9,0x02F9,map,unresolved,PK47,PK01;PK02;PK48,Selected variable-length registration has a null parser and no sender. Historical identity remains unresolved.,INACTIVE_FOR_SELECTED_SOURCE_CONFIG,PK47.04-LEGACY-02F3-0389
+AUDIT-0x02FA,0x02FA,map,unresolved,PK47,PK01;PK02;PK48,Selected variable-length registration has a null parser and no sender. Historical identity remains unresolved.,INACTIVE_FOR_SELECTED_SOURCE_CONFIG,PK47.04-LEGACY-02F3-0389
+AUDIT-0x02FB,0x02FB,map,unresolved,PK47,PK01;PK02;PK48,Selected variable-length registration has a null parser and no sender. Historical identity remains unresolved.,INACTIVE_FOR_SELECTED_SOURCE_CONFIG,PK47.04-LEGACY-02F3-0389
+AUDIT-0x02FC,0x02FC,map,unresolved,PK47,PK01;PK02;PK48,Selected variable-length registration has a null parser and no sender. Historical identity remains unresolved.,INACTIVE_FOR_SELECTED_SOURCE_CONFIG,PK47.04-LEGACY-02F3-0389
+AUDIT-0x02FD,0x02FD,map,unresolved,PK47,PK01;PK02;PK48,Selected variable-length registration has a null parser and no sender. Historical identity remains unresolved.,INACTIVE_FOR_SELECTED_SOURCE_CONFIG,PK47.04-LEGACY-02F3-0389
+AUDIT-0x02FE,0x02FE,map,unresolved,PK47,PK01;PK02;PK48,Selected variable-length registration has a null parser and no sender. Historical identity remains unresolved.,INACTIVE_FOR_SELECTED_SOURCE_CONFIG,PK47.04-LEGACY-02F3-0389
+AUDIT-0x02FF,0x02FF,map,unresolved,PK47,PK01;PK02;PK48,Selected variable-length registration has a null parser and no sender. Historical identity remains unresolved.,INACTIVE_FOR_SELECTED_SOURCE_CONFIG,PK47.04-LEGACY-02F3-0389
+AUDIT-0x0300,0x0300,map,unresolved,PK47,PK01;PK02;PK48,Selected variable-length registration has a null parser and no sender. Historical identity remains unresolved.,INACTIVE_FOR_SELECTED_SOURCE_CONFIG,PK47.04-LEGACY-02F3-0389
+AUDIT-0x0301,0x0301,map,unresolved,PK47,PK01;PK02;PK48,Selected variable-length registration has a null parser and no sender. Historical identity remains unresolved.,INACTIVE_FOR_SELECTED_SOURCE_CONFIG,PK47.04-LEGACY-02F3-0389
+AUDIT-0x0302,0x0302,map,unresolved,PK47,PK01;PK02;PK48,Selected variable-length registration has a null parser and no sender. Historical identity remains unresolved.,INACTIVE_FOR_SELECTED_SOURCE_CONFIG,PK47.04-LEGACY-02F3-0389
+AUDIT-0x0303,0x0303,map,unresolved,PK47,PK01;PK02;PK48,Selected variable-length registration has a null parser and no sender. Historical identity remains unresolved.,INACTIVE_FOR_SELECTED_SOURCE_CONFIG,PK47.04-LEGACY-02F3-0389
+AUDIT-0x0304,0x0304,map,unresolved,PK47,PK01;PK02;PK48,Selected variable-length registration has a null parser and no sender. Historical identity remains unresolved.,INACTIVE_FOR_SELECTED_SOURCE_CONFIG,PK47.04-LEGACY-02F3-0389
+AUDIT-0x0305,0x0305,map,unresolved,PK47,PK01;PK02;PK48,Selected variable-length registration has a null parser and no sender. Historical identity remains unresolved.,INACTIVE_FOR_SELECTED_SOURCE_CONFIG,PK47.04-LEGACY-02F3-0389
+AUDIT-0x0306,0x0306,map,unresolved,PK47,PK01;PK02;PK48,Selected variable-length registration has a null parser and no sender. Historical identity remains unresolved.,INACTIVE_FOR_SELECTED_SOURCE_CONFIG,PK47.04-LEGACY-02F3-0389
+AUDIT-0x0307,0x0307,map,unresolved,PK47,PK01;PK02;PK48,Selected variable-length registration has a null parser and no sender. Historical identity remains unresolved.,INACTIVE_FOR_SELECTED_SOURCE_CONFIG,PK47.04-LEGACY-02F3-0389
+AUDIT-0x0308,0x0308,map,unresolved,PK47,PK01;PK02;PK48,Selected variable-length registration has a null parser and no sender. Historical identity remains unresolved.,INACTIVE_FOR_SELECTED_SOURCE_CONFIG,PK47.04-LEGACY-02F3-0389
+AUDIT-0x0309,0x0309,map,unresolved,PK47,PK01;PK02;PK48,Selected variable-length registration has a null parser and no sender. Historical identity remains unresolved.,INACTIVE_FOR_SELECTED_SOURCE_CONFIG,PK47.04-LEGACY-02F3-0389
+AUDIT-0x030A,0x030A,map,unresolved,PK47,PK01;PK02;PK48,Selected variable-length registration has a null parser and no sender. Historical identity remains unresolved.,INACTIVE_FOR_SELECTED_SOURCE_CONFIG,PK47.04-LEGACY-02F3-0389
+AUDIT-0x030B,0x030B,map,unresolved,PK47,PK01;PK02;PK48,Selected variable-length registration has a null parser and no sender. Historical identity remains unresolved.,INACTIVE_FOR_SELECTED_SOURCE_CONFIG,PK47.04-LEGACY-02F3-0389
+AUDIT-0x030C,0x030C,map,unresolved,PK47,PK01;PK02;PK48,Selected variable-length registration has a null parser and no sender. Historical identity remains unresolved.,INACTIVE_FOR_SELECTED_SOURCE_CONFIG,PK47.04-LEGACY-02F3-0389
+AUDIT-0x030D,0x030D,map,unresolved,PK47,PK01;PK02;PK48,Selected variable-length registration has a null parser and no sender. Historical identity remains unresolved.,INACTIVE_FOR_SELECTED_SOURCE_CONFIG,PK47.04-LEGACY-02F3-0389
+AUDIT-0x030E,0x030E,map,unresolved,PK47,PK01;PK02;PK48,Selected variable-length registration has a null parser and no sender. Historical identity remains unresolved.,INACTIVE_FOR_SELECTED_SOURCE_CONFIG,PK47.04-LEGACY-02F3-0389
+AUDIT-0x030F,0x030F,map,unresolved,PK47,PK01;PK02;PK48,Selected variable-length registration has a null parser and no sender. Historical identity remains unresolved.,INACTIVE_FOR_SELECTED_SOURCE_CONFIG,PK47.04-LEGACY-02F3-0389
+AUDIT-0x0310,0x0310,map,unresolved,PK47,PK01;PK02;PK48,Selected variable-length registration has a null parser and no sender. Historical identity remains unresolved.,INACTIVE_FOR_SELECTED_SOURCE_CONFIG,PK47.04-LEGACY-02F3-0389
+AUDIT-0x0311,0x0311,map,unresolved,PK47,PK01;PK02;PK48,Selected variable-length registration has a null parser and no sender. Historical identity remains unresolved.,INACTIVE_FOR_SELECTED_SOURCE_CONFIG,PK47.04-LEGACY-02F3-0389
+AUDIT-0x0312,0x0312,map,unresolved,PK47,PK01;PK02;PK48,Selected variable-length registration has a null parser and no sender. Historical identity remains unresolved.,INACTIVE_FOR_SELECTED_SOURCE_CONFIG,PK47.04-LEGACY-02F3-0389
+AUDIT-0x0313,0x0313,map,unresolved,PK47,PK01;PK02;PK48,Selected variable-length registration has a null parser and no sender. Historical identity remains unresolved.,INACTIVE_FOR_SELECTED_SOURCE_CONFIG,PK47.04-LEGACY-02F3-0389
+AUDIT-0x0314,0x0314,map,unresolved,PK47,PK01;PK02;PK48,Selected variable-length registration has a null parser and no sender. Historical identity remains unresolved.,INACTIVE_FOR_SELECTED_SOURCE_CONFIG,PK47.04-LEGACY-02F3-0389
+AUDIT-0x0315,0x0315,map,unresolved,PK47,PK01;PK02;PK48,Selected variable-length registration has a null parser and no sender. Historical identity remains unresolved.,INACTIVE_FOR_SELECTED_SOURCE_CONFIG,PK47.04-LEGACY-02F3-0389
+AUDIT-0x0316,0x0316,map,unresolved,PK47,PK01;PK02;PK48,Selected variable-length registration has a null parser and no sender. Historical identity remains unresolved.,INACTIVE_FOR_SELECTED_SOURCE_CONFIG,PK47.04-LEGACY-02F3-0389
+AUDIT-0x0317,0x0317,map,unresolved,PK47,PK01;PK02;PK48,Selected variable-length registration has a null parser and no sender. Historical identity remains unresolved.,INACTIVE_FOR_SELECTED_SOURCE_CONFIG,PK47.04-LEGACY-02F3-0389
+AUDIT-0x0318,0x0318,map,unresolved,PK47,PK01;PK02;PK48,Selected variable-length registration has a null parser and no sender. Historical identity remains unresolved.,INACTIVE_FOR_SELECTED_SOURCE_CONFIG,PK47.04-LEGACY-02F3-0389
+AUDIT-0x0319,0x0319,map,unresolved,PK47,PK01;PK02;PK48,Selected variable-length registration has a null parser and no sender. Historical identity remains unresolved.,INACTIVE_FOR_SELECTED_SOURCE_CONFIG,PK47.04-LEGACY-02F3-0389
+AUDIT-0x031A,0x031A,map,unresolved,PK47,PK01;PK02;PK48,Selected variable-length registration has a null parser and no sender. Historical identity remains unresolved.,INACTIVE_FOR_SELECTED_SOURCE_CONFIG,PK47.04-LEGACY-02F3-0389
+AUDIT-0x031B,0x031B,map,unresolved,PK47,PK01;PK02;PK48,Selected variable-length registration has a null parser and no sender. Historical identity remains unresolved.,INACTIVE_FOR_SELECTED_SOURCE_CONFIG,PK47.04-LEGACY-02F3-0389
+AUDIT-0x031C,0x031C,map,unresolved,PK47,PK01;PK02;PK48,Selected variable-length registration has a null parser and no sender. Historical identity remains unresolved.,INACTIVE_FOR_SELECTED_SOURCE_CONFIG,PK47.04-LEGACY-02F3-0389
+AUDIT-0x031D,0x031D,map,unresolved,PK47,PK01;PK02;PK48,Selected variable-length registration has a null parser and no sender. Historical identity remains unresolved.,INACTIVE_FOR_SELECTED_SOURCE_CONFIG,PK47.04-LEGACY-02F3-0389
+AUDIT-0x031E,0x031E,map,unresolved,PK47,PK01;PK02;PK48,Selected variable-length registration has a null parser and no sender. Historical identity remains unresolved.,INACTIVE_FOR_SELECTED_SOURCE_CONFIG,PK47.04-LEGACY-02F3-0389
+AUDIT-0x031F,0x031F,map,unresolved,PK47,PK01;PK02;PK48,Selected variable-length registration has a null parser and no sender. Historical identity remains unresolved.,INACTIVE_FOR_SELECTED_SOURCE_CONFIG,PK47.04-LEGACY-02F3-0389
+AUDIT-0x0320,0x0320,map,unresolved,PK47,PK01;PK02;PK48,Selected variable-length registration has a null parser and no sender. Historical identity remains unresolved.,INACTIVE_FOR_SELECTED_SOURCE_CONFIG,PK47.04-LEGACY-02F3-0389
+AUDIT-0x0321,0x0321,map,unresolved,PK47,PK01;PK02;PK48,Selected variable-length registration has a null parser and no sender. Historical identity remains unresolved.,INACTIVE_FOR_SELECTED_SOURCE_CONFIG,PK47.04-LEGACY-02F3-0389
+AUDIT-0x0322,0x0322,map,unresolved,PK47,PK01;PK02;PK48,Selected variable-length registration has a null parser and no sender. Historical identity remains unresolved.,INACTIVE_FOR_SELECTED_SOURCE_CONFIG,PK47.04-LEGACY-02F3-0389
+AUDIT-0x0323,0x0323,map,unresolved,PK47,PK01;PK02;PK48,Selected variable-length registration has a null parser and no sender. Historical identity remains unresolved.,INACTIVE_FOR_SELECTED_SOURCE_CONFIG,PK47.04-LEGACY-02F3-0389
+AUDIT-0x0324,0x0324,map,unresolved,PK47,PK01;PK02;PK48,Selected variable-length registration has a null parser and no sender. Historical identity remains unresolved.,INACTIVE_FOR_SELECTED_SOURCE_CONFIG,PK47.04-LEGACY-02F3-0389
+AUDIT-0x0325,0x0325,map,unresolved,PK47,PK01;PK02;PK48,Selected variable-length registration has a null parser and no sender. Historical identity remains unresolved.,INACTIVE_FOR_SELECTED_SOURCE_CONFIG,PK47.04-LEGACY-02F3-0389
+AUDIT-0x0326,0x0326,map,unresolved,PK47,PK01;PK02;PK48,Selected variable-length registration has a null parser and no sender. Historical identity remains unresolved.,INACTIVE_FOR_SELECTED_SOURCE_CONFIG,PK47.04-LEGACY-02F3-0389
+AUDIT-0x0327,0x0327,map,unresolved,PK47,PK01;PK02;PK48,Selected variable-length registration has a null parser and no sender. Historical identity remains unresolved.,INACTIVE_FOR_SELECTED_SOURCE_CONFIG,PK47.04-LEGACY-02F3-0389
+AUDIT-0x0328,0x0328,map,unresolved,PK47,PK01;PK02;PK48,Selected variable-length registration has a null parser and no sender. Historical identity remains unresolved.,INACTIVE_FOR_SELECTED_SOURCE_CONFIG,PK47.04-LEGACY-02F3-0389
+AUDIT-0x0329,0x0329,map,unresolved,PK47,PK01;PK02;PK48,Selected variable-length registration has a null parser and no sender. Historical identity remains unresolved.,INACTIVE_FOR_SELECTED_SOURCE_CONFIG,PK47.04-LEGACY-02F3-0389
+AUDIT-0x032A,0x032A,map,unresolved,PK47,PK01;PK02;PK48,Selected variable-length registration has a null parser and no sender. Historical identity remains unresolved.,INACTIVE_FOR_SELECTED_SOURCE_CONFIG,PK47.04-LEGACY-02F3-0389
+AUDIT-0x032B,0x032B,map,unresolved,PK47,PK01;PK02;PK48,Selected variable-length registration has a null parser and no sender. Historical identity remains unresolved.,INACTIVE_FOR_SELECTED_SOURCE_CONFIG,PK47.04-LEGACY-02F3-0389
+AUDIT-0x032C,0x032C,map,unresolved,PK47,PK01;PK02;PK48,Selected variable-length registration has a null parser and no sender. Historical identity remains unresolved.,INACTIVE_FOR_SELECTED_SOURCE_CONFIG,PK47.04-LEGACY-02F3-0389
+AUDIT-0x032D,0x032D,map,unresolved,PK47,PK01;PK02;PK48,Selected variable-length registration has a null parser and no sender. Historical identity remains unresolved.,INACTIVE_FOR_SELECTED_SOURCE_CONFIG,PK47.04-LEGACY-02F3-0389
+AUDIT-0x032E,0x032E,map,unresolved,PK47,PK01;PK02;PK48,Selected variable-length registration has a null parser and no sender. Historical identity remains unresolved.,INACTIVE_FOR_SELECTED_SOURCE_CONFIG,PK47.04-LEGACY-02F3-0389
+AUDIT-0x032F,0x032F,map,unresolved,PK47,PK01;PK02;PK48,Selected variable-length registration has a null parser and no sender. Historical identity remains unresolved.,INACTIVE_FOR_SELECTED_SOURCE_CONFIG,PK47.04-LEGACY-02F3-0389
+AUDIT-0x0330,0x0330,map,unresolved,PK47,PK01;PK02;PK48,Selected variable-length registration has a null parser and no sender. Historical identity remains unresolved.,INACTIVE_FOR_SELECTED_SOURCE_CONFIG,PK47.04-LEGACY-02F3-0389
+AUDIT-0x0331,0x0331,map,unresolved,PK47,PK01;PK02;PK48,Selected variable-length registration has a null parser and no sender. Historical identity remains unresolved.,INACTIVE_FOR_SELECTED_SOURCE_CONFIG,PK47.04-LEGACY-02F3-0389
+AUDIT-0x0332,0x0332,map,unresolved,PK47,PK01;PK02;PK48,Selected variable-length registration has a null parser and no sender. Historical identity remains unresolved.,INACTIVE_FOR_SELECTED_SOURCE_CONFIG,PK47.04-LEGACY-02F3-0389
+AUDIT-0x0333,0x0333,map,unresolved,PK47,PK01;PK02;PK48,Selected variable-length registration has a null parser and no sender. Historical identity remains unresolved.,INACTIVE_FOR_SELECTED_SOURCE_CONFIG,PK47.04-LEGACY-02F3-0389
+AUDIT-0x0334,0x0334,map,unresolved,PK47,PK01;PK02;PK48,Selected variable-length registration has a null parser and no sender. Historical identity remains unresolved.,INACTIVE_FOR_SELECTED_SOURCE_CONFIG,PK47.04-LEGACY-02F3-0389
+AUDIT-0x0335,0x0335,map,unresolved,PK47,PK01;PK02;PK48,Selected variable-length registration has a null parser and no sender. Historical identity remains unresolved.,INACTIVE_FOR_SELECTED_SOURCE_CONFIG,PK47.04-LEGACY-02F3-0389
+AUDIT-0x0336,0x0336,map,unresolved,PK47,PK01;PK02;PK48,Selected variable-length registration has a null parser and no sender. Historical identity remains unresolved.,INACTIVE_FOR_SELECTED_SOURCE_CONFIG,PK47.04-LEGACY-02F3-0389
+AUDIT-0x0337,0x0337,map,unresolved,PK47,PK01;PK02;PK48,Selected variable-length registration has a null parser and no sender. Historical identity remains unresolved.,INACTIVE_FOR_SELECTED_SOURCE_CONFIG,PK47.04-LEGACY-02F3-0389
+AUDIT-0x0338,0x0338,map,unresolved,PK47,PK01;PK02;PK48,Selected variable-length registration has a null parser and no sender. Historical identity remains unresolved.,INACTIVE_FOR_SELECTED_SOURCE_CONFIG,PK47.04-LEGACY-02F3-0389
+AUDIT-0x0339,0x0339,map,unresolved,PK47,PK01;PK02;PK48,Selected variable-length registration has a null parser and no sender. Historical identity remains unresolved.,INACTIVE_FOR_SELECTED_SOURCE_CONFIG,PK47.04-LEGACY-02F3-0389
+AUDIT-0x033A,0x033A,map,unresolved,PK47,PK01;PK02;PK48,Selected variable-length registration has a null parser and no sender. Historical identity remains unresolved.,INACTIVE_FOR_SELECTED_SOURCE_CONFIG,PK47.04-LEGACY-02F3-0389
+AUDIT-0x033B,0x033B,map,unresolved,PK47,PK01;PK02;PK48,Selected variable-length registration has a null parser and no sender. Historical identity remains unresolved.,INACTIVE_FOR_SELECTED_SOURCE_CONFIG,PK47.04-LEGACY-02F3-0389
+AUDIT-0x033C,0x033C,map,unresolved,PK47,PK01;PK02;PK48,Selected variable-length registration has a null parser and no sender. Historical identity remains unresolved.,INACTIVE_FOR_SELECTED_SOURCE_CONFIG,PK47.04-LEGACY-02F3-0389
+AUDIT-0x033D,0x033D,map,unresolved,PK47,PK01;PK02;PK48,Selected variable-length registration has a null parser and no sender. Historical identity remains unresolved.,INACTIVE_FOR_SELECTED_SOURCE_CONFIG,PK47.04-LEGACY-02F3-0389
+AUDIT-0x033E,0x033E,map,unresolved,PK47,PK01;PK02;PK48,Selected variable-length registration has a null parser and no sender. Historical identity remains unresolved.,INACTIVE_FOR_SELECTED_SOURCE_CONFIG,PK47.04-LEGACY-02F3-0389
+AUDIT-0x033F,0x033F,map,unresolved,PK47,PK01;PK02;PK48,Selected variable-length registration has a null parser and no sender. Historical identity remains unresolved.,INACTIVE_FOR_SELECTED_SOURCE_CONFIG,PK47.04-LEGACY-02F3-0389
+AUDIT-0x0340,0x0340,map,unresolved,PK47,PK01;PK02;PK48,Selected variable-length registration has a null parser and no sender. Historical identity remains unresolved.,INACTIVE_FOR_SELECTED_SOURCE_CONFIG,PK47.04-LEGACY-02F3-0389
+AUDIT-0x0341,0x0341,map,unresolved,PK47,PK01;PK02;PK48,Selected variable-length registration has a null parser and no sender. Historical identity remains unresolved.,INACTIVE_FOR_SELECTED_SOURCE_CONFIG,PK47.04-LEGACY-02F3-0389
+AUDIT-0x0342,0x0342,map,unresolved,PK47,PK01;PK02;PK48,Selected variable-length registration has a null parser and no sender. Historical identity remains unresolved.,INACTIVE_FOR_SELECTED_SOURCE_CONFIG,PK47.04-LEGACY-02F3-0389
+AUDIT-0x0343,0x0343,map,unresolved,PK47,PK01;PK02;PK48,Selected variable-length registration has a null parser and no sender. Historical identity remains unresolved.,INACTIVE_FOR_SELECTED_SOURCE_CONFIG,PK47.04-LEGACY-02F3-0389
+AUDIT-0x0344,0x0344,map,unresolved,PK47,PK01;PK02;PK48,Selected variable-length registration has a null parser and no sender. Historical identity remains unresolved.,INACTIVE_FOR_SELECTED_SOURCE_CONFIG,PK47.04-LEGACY-02F3-0389
+AUDIT-0x0345,0x0345,map,unresolved,PK47,PK01;PK02;PK48,Selected variable-length registration has a null parser and no sender. Historical identity remains unresolved.,INACTIVE_FOR_SELECTED_SOURCE_CONFIG,PK47.04-LEGACY-02F3-0389
+AUDIT-0x0346,0x0346,map,unresolved,PK47,PK01;PK02;PK48,Selected variable-length registration has a null parser and no sender. Historical identity remains unresolved.,INACTIVE_FOR_SELECTED_SOURCE_CONFIG,PK47.04-LEGACY-02F3-0389
+AUDIT-0x0347,0x0347,map,unresolved,PK47,PK01;PK02;PK48,Selected variable-length registration has a null parser and no sender. Historical identity remains unresolved.,INACTIVE_FOR_SELECTED_SOURCE_CONFIG,PK47.04-LEGACY-02F3-0389
+AUDIT-0x0348,0x0348,map,unresolved,PK47,PK01;PK02;PK48,Selected variable-length registration has a null parser and no sender. Historical identity remains unresolved.,INACTIVE_FOR_SELECTED_SOURCE_CONFIG,PK47.04-LEGACY-02F3-0389
+AUDIT-0x0349,0x0349,map,unresolved,PK47,PK01;PK02;PK48,Selected variable-length registration has a null parser and no sender. Historical identity remains unresolved.,INACTIVE_FOR_SELECTED_SOURCE_CONFIG,PK47.04-LEGACY-02F3-0389
+AUDIT-0x034A,0x034A,map,unresolved,PK47,PK01;PK02;PK48,Selected variable-length registration has a null parser and no sender. Historical identity remains unresolved.,INACTIVE_FOR_SELECTED_SOURCE_CONFIG,PK47.04-LEGACY-02F3-0389
+AUDIT-0x034B,0x034B,map,unresolved,PK47,PK01;PK02;PK48,Selected variable-length registration has a null parser and no sender. Historical identity remains unresolved.,INACTIVE_FOR_SELECTED_SOURCE_CONFIG,PK47.04-LEGACY-02F3-0389
+AUDIT-0x034C,0x034C,map,unresolved,PK47,PK01;PK02;PK48,Selected variable-length registration has a null parser and no sender. Historical identity remains unresolved.,INACTIVE_FOR_SELECTED_SOURCE_CONFIG,PK47.04-LEGACY-02F3-0389
+AUDIT-0x034D,0x034D,map,unresolved,PK47,PK01;PK02;PK48,Selected variable-length registration has a null parser and no sender. Historical identity remains unresolved.,INACTIVE_FOR_SELECTED_SOURCE_CONFIG,PK47.04-LEGACY-02F3-0389
+AUDIT-0x034E,0x034E,map,unresolved,PK47,PK01;PK02;PK48,Selected variable-length registration has a null parser and no sender. Historical identity remains unresolved.,INACTIVE_FOR_SELECTED_SOURCE_CONFIG,PK47.04-LEGACY-02F3-0389
+AUDIT-0x034F,0x034F,map,unresolved,PK47,PK01;PK02;PK48,Selected variable-length registration has a null parser and no sender. Historical identity remains unresolved.,INACTIVE_FOR_SELECTED_SOURCE_CONFIG,PK47.04-LEGACY-02F3-0389
+AUDIT-0x0350,0x0350,map,unresolved,PK47,PK01;PK02;PK48,Selected variable-length registration has a null parser and no sender. Historical identity remains unresolved.,INACTIVE_FOR_SELECTED_SOURCE_CONFIG,PK47.04-LEGACY-02F3-0389
+AUDIT-0x0351,0x0351,map,unresolved,PK47,PK01;PK02;PK48,Selected variable-length registration has a null parser and no sender. Historical identity remains unresolved.,INACTIVE_FOR_SELECTED_SOURCE_CONFIG,PK47.04-LEGACY-02F3-0389
+AUDIT-0x0352,0x0352,map,unresolved,PK47,PK01;PK02;PK48,Selected variable-length registration has a null parser and no sender. Historical identity remains unresolved.,INACTIVE_FOR_SELECTED_SOURCE_CONFIG,PK47.04-LEGACY-02F3-0389
+AUDIT-0x0353,0x0353,map,unresolved,PK47,PK01;PK02;PK48,Selected variable-length registration has a null parser and no sender. Historical identity remains unresolved.,INACTIVE_FOR_SELECTED_SOURCE_CONFIG,PK47.04-LEGACY-02F3-0389
+AUDIT-0x0354,0x0354,map,unresolved,PK47,PK01;PK02;PK48,Selected variable-length registration has a null parser and no sender. Historical identity remains unresolved.,INACTIVE_FOR_SELECTED_SOURCE_CONFIG,PK47.04-LEGACY-02F3-0389
+AUDIT-0x0355,0x0355,map,unresolved,PK47,PK01;PK02;PK48,Selected variable-length registration has a null parser and no sender. Historical identity remains unresolved.,INACTIVE_FOR_SELECTED_SOURCE_CONFIG,PK47.04-LEGACY-02F3-0389
+AUDIT-0x0356,0x0356,map,unresolved,PK47,PK01;PK02;PK48,Selected variable-length registration has a null parser and no sender. Historical identity remains unresolved.,INACTIVE_FOR_SELECTED_SOURCE_CONFIG,PK47.04-LEGACY-02F3-0389
+AUDIT-0x0357,0x0357,map,unresolved,PK47,PK01;PK02;PK48,Selected variable-length registration has a null parser and no sender. Historical identity remains unresolved.,INACTIVE_FOR_SELECTED_SOURCE_CONFIG,PK47.04-LEGACY-02F3-0389
+AUDIT-0x0358,0x0358,map,unresolved,PK47,PK01;PK02;PK48,Selected variable-length registration has a null parser and no sender. Historical identity remains unresolved.,INACTIVE_FOR_SELECTED_SOURCE_CONFIG,PK47.04-LEGACY-02F3-0389
+AUDIT-0x0359,0x0359,map,unresolved,PK47,PK01;PK02;PK48,Selected variable-length registration has a null parser and no sender. Historical identity remains unresolved.,INACTIVE_FOR_SELECTED_SOURCE_CONFIG,PK47.04-LEGACY-02F3-0389
+AUDIT-0x035A,0x035A,map,unresolved,PK47,PK01;PK02;PK48,Selected variable-length registration has a null parser and no sender. Historical identity remains unresolved.,INACTIVE_FOR_SELECTED_SOURCE_CONFIG,PK47.04-LEGACY-02F3-0389
+AUDIT-0x035B,0x035B,map,unresolved,PK47,PK01;PK02;PK48,Selected variable-length registration has a null parser and no sender. Historical identity remains unresolved.,INACTIVE_FOR_SELECTED_SOURCE_CONFIG,PK47.04-LEGACY-02F3-0389
+AUDIT-0x035C,0x035C,map,unresolved,PK47,PK01;PK02;PK48,Selected two-byte registration has a null parser and no sender. Historical identity remains unresolved.,INACTIVE_FOR_SELECTED_SOURCE_CONFIG,PK47.04-LEGACY-02F3-0389
+AUDIT-0x035D,0x035D,map,unresolved,PK47,PK01;PK02;PK48,Selected variable-length registration has a null parser and no sender. Historical identity remains unresolved.,INACTIVE_FOR_SELECTED_SOURCE_CONFIG,PK47.04-LEGACY-02F3-0389
+AUDIT-0x035E,0x035E,map,unresolved,PK47,PK01;PK02;PK48,Selected two-byte registration has a null parser and no sender. Historical identity remains unresolved.,INACTIVE_FOR_SELECTED_SOURCE_CONFIG,PK47.04-LEGACY-02F3-0389
+AUDIT-0x035F,0x035F,map,unresolved,PK47,PK01;PK02;PK48,Selected variable-length registration has a null parser and no sender. Historical identity remains unresolved.,INACTIVE_FOR_SELECTED_SOURCE_CONFIG,PK47.04-LEGACY-02F3-0389
+AUDIT-0x0389,0x0389,map,unresolved,PK47,PK01;PK02;PK48,Selected variable-length registration has a null parser and no sender. Historical identity remains unresolved.,INACTIVE_FOR_SELECTED_SOURCE_CONFIG,PK47.04-LEGACY-02F3-0389
+AUDIT-0x040C,0x040C,map,unresolved,PK47,PK01;PK02;PK48,Selected variable-length registration has a null parser and no sender. Historical identity remains unresolved.,INACTIVE_FOR_SELECTED_SOURCE_CONFIG,PK47.04-LEGACY-040C-0435
+AUDIT-0x040D,0x040D,map,unresolved,PK47,PK01;PK02;PK48,Selected variable-length registration has a null parser and no sender. Historical identity remains unresolved.,INACTIVE_FOR_SELECTED_SOURCE_CONFIG,PK47.04-LEGACY-040C-0435
+AUDIT-0x040E,0x040E,map,unresolved,PK47,PK01;PK02;PK48,Selected variable-length registration has a null parser and no sender. Historical identity remains unresolved.,INACTIVE_FOR_SELECTED_SOURCE_CONFIG,PK47.04-LEGACY-040C-0435
+AUDIT-0x040F,0x040F,map,unresolved,PK47,PK01;PK02;PK48,Selected variable-length registration has a null parser and no sender. Historical identity remains unresolved.,INACTIVE_FOR_SELECTED_SOURCE_CONFIG,PK47.04-LEGACY-040C-0435
+AUDIT-0x0410,0x0410,map,unresolved,PK47,PK01;PK02;PK48,Selected variable-length registration has a null parser and no sender. Historical identity remains unresolved.,INACTIVE_FOR_SELECTED_SOURCE_CONFIG,PK47.04-LEGACY-040C-0435
+AUDIT-0x0411,0x0411,map,unresolved,PK47,PK01;PK02;PK48,Selected variable-length registration has a null parser and no sender. Historical identity remains unresolved.,INACTIVE_FOR_SELECTED_SOURCE_CONFIG,PK47.04-LEGACY-040C-0435
+AUDIT-0x0412,0x0412,map,unresolved,PK47,PK01;PK02;PK48,Selected variable-length registration has a null parser and no sender. Historical identity remains unresolved.,INACTIVE_FOR_SELECTED_SOURCE_CONFIG,PK47.04-LEGACY-040C-0435
+AUDIT-0x0413,0x0413,map,unresolved,PK47,PK01;PK02;PK48,Selected variable-length registration has a null parser and no sender. Historical identity remains unresolved.,INACTIVE_FOR_SELECTED_SOURCE_CONFIG,PK47.04-LEGACY-040C-0435
+AUDIT-0x0414,0x0414,map,unresolved,PK47,PK01;PK02;PK48,Selected variable-length registration has a null parser and no sender. Historical identity remains unresolved.,INACTIVE_FOR_SELECTED_SOURCE_CONFIG,PK47.04-LEGACY-040C-0435
+AUDIT-0x0415,0x0415,map,unresolved,PK47,PK01;PK02;PK48,Selected variable-length registration has a null parser and no sender. Historical identity remains unresolved.,INACTIVE_FOR_SELECTED_SOURCE_CONFIG,PK47.04-LEGACY-040C-0435
+AUDIT-0x0416,0x0416,map,unresolved,PK47,PK01;PK02;PK48,Selected variable-length registration has a null parser and no sender. Historical identity remains unresolved.,INACTIVE_FOR_SELECTED_SOURCE_CONFIG,PK47.04-LEGACY-040C-0435
+AUDIT-0x0417,0x0417,map,unresolved,PK47,PK01;PK02;PK48,Selected variable-length registration has a null parser and no sender. Historical identity remains unresolved.,INACTIVE_FOR_SELECTED_SOURCE_CONFIG,PK47.04-LEGACY-040C-0435
+AUDIT-0x0418,0x0418,map,unresolved,PK47,PK01;PK02;PK48,Selected variable-length registration has a null parser and no sender. Historical identity remains unresolved.,INACTIVE_FOR_SELECTED_SOURCE_CONFIG,PK47.04-LEGACY-040C-0435
+AUDIT-0x0419,0x0419,map,unresolved,PK47,PK01;PK02;PK48,Selected variable-length registration has a null parser and no sender. Historical identity remains unresolved.,INACTIVE_FOR_SELECTED_SOURCE_CONFIG,PK47.04-LEGACY-040C-0435
+AUDIT-0x041A,0x041A,map,unresolved,PK47,PK01;PK02;PK48,Selected variable-length registration has a null parser and no sender. Historical identity remains unresolved.,INACTIVE_FOR_SELECTED_SOURCE_CONFIG,PK47.04-LEGACY-040C-0435
+AUDIT-0x041B,0x041B,map,unresolved,PK47,PK01;PK02;PK48,Selected variable-length registration has a null parser and no sender. Historical identity remains unresolved.,INACTIVE_FOR_SELECTED_SOURCE_CONFIG,PK47.04-LEGACY-040C-0435
+AUDIT-0x041C,0x041C,map,unresolved,PK47,PK01;PK02;PK48,Selected variable-length registration has a null parser and no sender. Historical identity remains unresolved.,INACTIVE_FOR_SELECTED_SOURCE_CONFIG,PK47.04-LEGACY-040C-0435
+AUDIT-0x041D,0x041D,map,unresolved,PK47,PK01;PK02;PK48,Selected variable-length registration has a null parser and no sender. Historical identity remains unresolved.,INACTIVE_FOR_SELECTED_SOURCE_CONFIG,PK47.04-LEGACY-040C-0435
+AUDIT-0x041E,0x041E,map,unresolved,PK47,PK01;PK02;PK48,Selected variable-length registration has a null parser and no sender. Historical identity remains unresolved.,INACTIVE_FOR_SELECTED_SOURCE_CONFIG,PK47.04-LEGACY-040C-0435
+AUDIT-0x041F,0x041F,map,unresolved,PK47,PK01;PK02;PK48,Selected variable-length registration has a null parser and no sender. Historical identity remains unresolved.,INACTIVE_FOR_SELECTED_SOURCE_CONFIG,PK47.04-LEGACY-040C-0435
+AUDIT-0x0420,0x0420,map,unresolved,PK47,PK01;PK02;PK48,Selected variable-length registration has a null parser and no sender. Historical identity remains unresolved.,INACTIVE_FOR_SELECTED_SOURCE_CONFIG,PK47.04-LEGACY-040C-0435
+AUDIT-0x0421,0x0421,map,unresolved,PK47,PK01;PK02;PK48,Selected variable-length registration has a null parser and no sender. Historical identity remains unresolved.,INACTIVE_FOR_SELECTED_SOURCE_CONFIG,PK47.04-LEGACY-040C-0435
+AUDIT-0x0422,0x0422,map,unresolved,PK47,PK01;PK02;PK48,Selected variable-length registration has a null parser and no sender. Historical identity remains unresolved.,INACTIVE_FOR_SELECTED_SOURCE_CONFIG,PK47.04-LEGACY-040C-0435
+AUDIT-0x0423,0x0423,map,unresolved,PK47,PK01;PK02;PK48,Selected variable-length registration has a null parser and no sender. Historical identity remains unresolved.,INACTIVE_FOR_SELECTED_SOURCE_CONFIG,PK47.04-LEGACY-040C-0435
+AUDIT-0x0424,0x0424,map,unresolved,PK47,PK01;PK02;PK48,Selected variable-length registration has a null parser and no sender. Historical identity remains unresolved.,INACTIVE_FOR_SELECTED_SOURCE_CONFIG,PK47.04-LEGACY-040C-0435
+AUDIT-0x0425,0x0425,map,unresolved,PK47,PK01;PK02;PK48,Selected variable-length registration has a null parser and no sender. Historical identity remains unresolved.,INACTIVE_FOR_SELECTED_SOURCE_CONFIG,PK47.04-LEGACY-040C-0435
+AUDIT-0x0426,0x0426,map,unresolved,PK47,PK01;PK02;PK48,Selected variable-length registration has a null parser and no sender. Historical identity remains unresolved.,INACTIVE_FOR_SELECTED_SOURCE_CONFIG,PK47.04-LEGACY-040C-0435
+AUDIT-0x0427,0x0427,map,unresolved,PK47,PK01;PK02;PK48,Selected variable-length registration has a null parser and no sender. Historical identity remains unresolved.,INACTIVE_FOR_SELECTED_SOURCE_CONFIG,PK47.04-LEGACY-040C-0435
+AUDIT-0x0428,0x0428,map,unresolved,PK47,PK01;PK02;PK48,Selected variable-length registration has a null parser and no sender. Historical identity remains unresolved.,INACTIVE_FOR_SELECTED_SOURCE_CONFIG,PK47.04-LEGACY-040C-0435
+AUDIT-0x0429,0x0429,map,unresolved,PK47,PK01;PK02;PK48,Selected variable-length registration has a null parser and no sender. Historical identity remains unresolved.,INACTIVE_FOR_SELECTED_SOURCE_CONFIG,PK47.04-LEGACY-040C-0435
+AUDIT-0x042A,0x042A,map,unresolved,PK47,PK01;PK02;PK48,Selected variable-length registration has a null parser and no sender. Historical identity remains unresolved.,INACTIVE_FOR_SELECTED_SOURCE_CONFIG,PK47.04-LEGACY-040C-0435
+AUDIT-0x042B,0x042B,map,unresolved,PK47,PK01;PK02;PK48,Selected variable-length registration has a null parser and no sender. Historical identity remains unresolved.,INACTIVE_FOR_SELECTED_SOURCE_CONFIG,PK47.04-LEGACY-040C-0435
+AUDIT-0x042C,0x042C,map,unresolved,PK47,PK01;PK02;PK48,Selected variable-length registration has a null parser and no sender. Historical identity remains unresolved.,INACTIVE_FOR_SELECTED_SOURCE_CONFIG,PK47.04-LEGACY-040C-0435
+AUDIT-0x042D,0x042D,map,unresolved,PK47,PK01;PK02;PK48,Selected variable-length registration has a null parser and no sender. Historical identity remains unresolved.,INACTIVE_FOR_SELECTED_SOURCE_CONFIG,PK47.04-LEGACY-040C-0435
+AUDIT-0x042E,0x042E,map,unresolved,PK47,PK01;PK02;PK48,Selected variable-length registration has a null parser and no sender. Historical identity remains unresolved.,INACTIVE_FOR_SELECTED_SOURCE_CONFIG,PK47.04-LEGACY-040C-0435
+AUDIT-0x042F,0x042F,map,unresolved,PK47,PK01;PK02;PK48,Selected variable-length registration has a null parser and no sender. Historical identity remains unresolved.,INACTIVE_FOR_SELECTED_SOURCE_CONFIG,PK47.04-LEGACY-040C-0435
+AUDIT-0x0430,0x0430,map,unresolved,PK47,PK01;PK02;PK48,Selected variable-length registration has a null parser and no sender. Historical identity remains unresolved.,INACTIVE_FOR_SELECTED_SOURCE_CONFIG,PK47.04-LEGACY-040C-0435
+AUDIT-0x0431,0x0431,map,unresolved,PK47,PK01;PK02;PK48,Selected variable-length registration has a null parser and no sender. Historical identity remains unresolved.,INACTIVE_FOR_SELECTED_SOURCE_CONFIG,PK47.04-LEGACY-040C-0435
+AUDIT-0x0432,0x0432,map,unresolved,PK47,PK01;PK02;PK48,Selected variable-length registration has a null parser and no sender. Historical identity remains unresolved.,INACTIVE_FOR_SELECTED_SOURCE_CONFIG,PK47.04-LEGACY-040C-0435
+AUDIT-0x0433,0x0433,map,unresolved,PK47,PK01;PK02;PK48,Selected variable-length registration has a null parser and no sender. Historical identity remains unresolved.,INACTIVE_FOR_SELECTED_SOURCE_CONFIG,PK47.04-LEGACY-040C-0435
+AUDIT-0x0434,0x0434,map,unresolved,PK47,PK01;PK02;PK48,Selected variable-length registration has a null parser and no sender. Historical identity remains unresolved.,INACTIVE_FOR_SELECTED_SOURCE_CONFIG,PK47.04-LEGACY-040C-0435
+AUDIT-0x0435,0x0435,map,unresolved,PK47,PK01;PK02;PK48,Selected variable-length registration has a null parser and no sender. Historical identity remains unresolved.,INACTIVE_FOR_SELECTED_SOURCE_CONFIG,PK47.04-LEGACY-040C-0435
 AUDIT-0x0436,0x0436,map,C2S,PK47,PK01;PK02;PK48;PK46,PacketVer23 compact zone entry captured from login with selected acceptance and GameMode handoff,C2S_ONLY,PK46.02-map-zone-entry-request
 AUDIT-0x0437,0x0437,map,C2S,PK50,PK01;PK02;PK47;PK48;PK46,Selected seven-byte attack frame captured from gameplay actor click; sit and stand use the same layout,C2S_ONLY,PK46.02-map-action-request
 AUDIT-0x0438,0x0438,map,C2S,PK23,PK01;PK02;PK47;PK48;PK46,Selected ten-byte actor skill frame captured with level skill ID and target,C2S_ONLY,PK46.02-map-skill-target-request-0438
