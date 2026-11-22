@@ -4933,3 +4933,7 @@ The selected `02D7` probe verifies privacy, empty inspection and repeated multi-
 ## 2026-11-22 — actor action and legacy registrations
 
 The selected `02E1` attacker copy can retain the target's disguise ID. The client resolves it and the replay verifies both ordered duplicate suppression and standalone delivery. The installed speech table was verified at its archive path. The selected `02E2` through `02E5` registrations have null parsers and no senders. [Action evidence](evidence/PK45.02-actor-action-notify.md#both-actors-disguised-2026-11-22) · [Legacy evidence](evidence/PK47.04-legacy-02e2-02f8.md#pk4704-legacy-02e2-02e5)
+
+## 2026-11-22 — selected normal item snapshots
+
+Selected-source probes verify the full normal inventory and storage lists and the following ammunition selection. The five client checks pass. The `02EB` and `02EF` source writers also pass exact-byte probes, and their font presentation remains open. [Snapshot evidence](evidence/PK34.04-snapshot-ui-verification.md#selected-normal-item-writers-2026-11-22) · [World handoff evidence](evidence/PK45.03-accept-enter-variants.md#selected-02eb-font)

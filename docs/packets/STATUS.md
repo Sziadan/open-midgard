@@ -1,5 +1,7 @@
 # Packet implementation status
 
+**Normal inventory and storage snapshots**. Selected `02E8` and `02EA` produce the expected frames at full capacity. Production replay and render verify category replacement, inventory slot reuse, and storage lifecycle. Live acceptance remains open. [Snapshot evidence](evidence/PK34.04-snapshot-ui-verification.md#selected-normal-item-writers-2026-11-22)
+
 **Actor actions**. Selected `02E1` resolves both disguise IDs on the attacker's private copy. The installed monster speech table was verified in the archive. The selected `02E2` through `02E5` registrations are inactive. [Action evidence](evidence/PK45.02-actor-action-notify.md#both-actors-disguised-2026-11-22) · [Legacy evidence](evidence/PK47.04-legacy-02e2-02f8.md#pk4704-legacy-02e2-02e5)
 
 **Equipment inspection and privacy**. Selected `02D7` preserves the trade partner and displays each worn item once. The selected `02D9` and `02DA` responses confirm and restore the relevant privacy settings. Live acceptance remains open. [Inspection evidence](evidence/PK45.03-commerce-viewed-equipment.md#selected-equipment-inspection-2026-11-22) · [Privacy evidence](evidence/PK16.04-verification-boundary.md#selected-equipment-and-recall-preferences-2026-11-22)
