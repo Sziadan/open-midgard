@@ -85,13 +85,13 @@ AUDIT-0x00B8,0x00B8,map,C2S,PK25,PK01;PK02;PK47;PK48;PK46,Selected menu response
 AUDIT-0x00B9,0x00B9,map,C2S,PK25,PK01;PK02;PK47;PK48;PK46,Selected next action captured after offline retry from production dialogue UI,C2S_ONLY,PK46.02-map-npc-next-request
 AUDIT-0x00BA,0x00BA,map,C2S,PK47,PK01;PK02;PK48,Historical status request has no selected parser,INACTIVE_FOR_SELECTED_SOURCE_CONFIG,PK47.04-LEGACY-STATUS-REQUEST
 AUDIT-0x00BB,0x00BB,map,C2S,PK24,PK01;PK02;PK47;PK48;PK46,Selected stat request captured with success refusal point cost and full-width continuation replay,C2S_ONLY,PK46.02-map-status-increase-request
-AUDIT-0x00BC,0x00BC,map,S2C,PK24,PK01;PK02;PK47;PK48;PK45,Provisional source-symbol family routing; manually confirm canonical identity,UNREVIEWED,
-AUDIT-0x00BD,0x00BD,map,S2C,PK24,PK01;PK02;PK47;PK48;PK45,Provisional source-symbol family routing; manually confirm canonical identity,UNREVIEWED,
-AUDIT-0x00BE,0x00BE,map,S2C,PK24,PK01;PK02;PK47;PK48;PK45,Provisional source-symbol family routing; manually confirm canonical identity,UNREVIEWED,
+AUDIT-0x00BC,0x00BC,map,S2C,PK24,PK01;PK02;PK47;PK48;PK45,Selected allocation result writer and success and failure replay pass. Live allocation remains open.,APPLICABLE_AND_FULLY_IMPLEMENTED_VERIFIED,PK24.04-RESOURCE-AND-STATE-VERIFICATION
+AUDIT-0x00BD,0x00BD,map,S2C,PK24,PK01;PK02;PK47;PK48;PK45,Selected initial status summary writer and signed stat replay pass. Live display remains open.,APPLICABLE_AND_FULLY_IMPLEMENTED_VERIFIED,PK24.04-RESOURCE-AND-STATE-VERIFICATION
+AUDIT-0x00BE,0x00BE,map,S2C,PK24,PK01;PK02;PK47;PK48;PK45,Selected stat-cost writer and ownership and width replay pass. Live display remains open.,APPLICABLE_AND_FULLY_IMPLEMENTED_VERIFIED,PK24.04-RESOURCE-AND-STATE-VERIFICATION
 AUDIT-0x00BF,0x00BF,map,C2S,PK47,PK01;PK02;PK48;PK46,Selected three-byte player emotion request with production sender and reply replay,C2S_ONLY,PK46.02-PLAYER-EMOTION
 AUDIT-0x00C0,0x00C0,map,S2C,PK45,PK01;PK02;PK47;PK48,Selected emotion range and acknowledgment ownership and reference fallback verified in PK45.03-emotion-request-ack.md.,APPLICABLE_AND_FULLY_IMPLEMENTED_VERIFIED,PK45.03-EMOTION-REQUEST-ACK
 AUDIT-0x00C1,0x00C1,map,C2S,PK47,PK01;PK02;PK48;PK46,"WHO command and recipient 34 capture the two-byte request, including service gates",C2S_ONLY,PK16.03-who
-AUDIT-0x00C2,0x00C2,map,S2C,PK47,PK01;PK02;PK48,Selected WHO reply is routed and replayed; live verification remains open,UNREVIEWED,PK16.03-who
+AUDIT-0x00C2,0x00C2,map,S2C,PK47,PK01;PK02;PK48,Selected direct WHO writer and command reply replay pass. Live count remains open.,APPLICABLE_AND_FULLY_IMPLEMENTED_VERIFIED,PK16.03-who
 AUDIT-0x00C3,0x00C3,map,S2C,PK47,PK01;PK02;PK48,Historical eight-byte sprite change is replaced by 01D7 on selected profile,INACTIVE_FOR_SELECTED_SOURCE_CONFIG,PK47.04-LEGACY-SPRITE-CHANGE
 AUDIT-0x00C4,0x00C4,map,S2C,PK37,PK01;PK02;PK47;PK48;PK45,Selected actorless shop choice renders all buttons and preserves its handle on zero ID,APPLICABLE_AND_FULLY_IMPLEMENTED_VERIFIED,PK37.01-COMMERCE-CONTRACT;PK37.04-COMMERCE-REVIEW
 AUDIT-0x00C5,0x00C5,map,C2S,PK25,PK01;PK02;PK47;PK48;PK46,Selected NPC and buy or sell choice captured,C2S_ONLY,PK46.02-NPC-SHOP-REQUESTS
@@ -102,7 +102,7 @@ AUDIT-0x00C9,0x00C9,map,C2S,PK37,PK01;PK02;PK47;PK48;PK46;PK38,Selected NPC sale
 AUDIT-0x00CA,0x00CA,map,S2C,PK37,PK01;PK02;PK47;PK48;PK45,Selected buy result and normal transcript verified with ordered receipts,APPLICABLE_AND_FULLY_IMPLEMENTED_VERIFIED,PK37.NPC-TRANSACTIONS;PK37.04-COMMERCE-REVIEW
 AUDIT-0x00CB,0x00CB,map,S2C,PK37,PK01;PK02;PK47;PK48;PK45,Selected sell result and normal transcript verified with ordered receipts,APPLICABLE_AND_FULLY_IMPLEMENTED_VERIFIED,PK37.NPC-TRANSACTIONS;PK37.04-COMMERCE-REVIEW
 AUDIT-0x00CC,0x00CC,map,C2S,PK47,PK01;PK02;PK48;PK46,Selected GM context kick carries the picked actor ID,C2S_ONLY,PK46.02-GM-PLAYER-CONTEXT
-AUDIT-0x00CD,0x00CD,map,S2C,PK47,PK01;PK02;PK48,Selected GM kick acknowledgement implemented and replayed; live server branches pending,UNREVIEWED,PK46.02-GM-PLAYER-CONTEXT
+AUDIT-0x00CD,0x00CD,map,S2C,PK47,PK01;PK02;PK48,Selected low-byte acknowledgement and notices pass source and replay. Live server branches remain open.,APPLICABLE_AND_FULLY_IMPLEMENTED_VERIFIED,PK46.02-GM-PLAYER-CONTEXT
 AUDIT-0x00CE,0x00CE,map,C2S,PK47,PK01;PK02;PK48;PK46,Selected GM disconnect-all request captured from source chat,C2S_ONLY,PK46.02-GM-DISCONNECT-ALL
 AUDIT-0x00CF,0x00CF,map,C2S,PK16,PK01;PK02;PK47;PK48;PK46,Selected per-name deny and allow captured from context and chat commands with reply notices,C2S_ONLY,PK46.02-map-reject-whisper-request
 AUDIT-0x00D0,0x00D0,map,C2S,PK16,PK01;PK02;PK47;PK48;PK46,Selected three-byte global deny and allow captured from source chat commands with reply notices,C2S_ONLY,PK46.02-map-private-message-ignore-requests

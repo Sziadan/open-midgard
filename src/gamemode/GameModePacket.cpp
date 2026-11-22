@@ -3571,7 +3571,7 @@ void HandleGmStatusSummary(CGameMode&, const PacketView& packet)
 
 void UpdateStatusSummaryFromPacket00BD(CGameMode& mode, const PacketView& packet)
 {
-    if (!packet.data || packet.packetLength < 44) {
+    if (!packet.data || packet.packetLength != 44) {
         return;
     }
 
@@ -3743,16 +3743,12 @@ void HandleInitialStatusSummary(CGameMode& mode, const PacketView& packet)
 
 void HandleStatusChangeAck(CGameMode& mode, const PacketView& packet)
 {
-    if (!packet.data || packet.packetLength < 6) {
+    if (!packet.data || packet.packetLength != 6 || packet.data[4] != 1) {
         return;
     }
 
     const u32 statusType = ReadLE16(packet.data + 2);
-    const bool ok = packet.data[4] != 0;
     const u32 value = static_cast<u32>(packet.data[5]);
-    if (!ok) {
-        return;
-    }
 
     if (ApplyCombatStatusParamToSession(statusType, static_cast<int>(value), true)) {
         InvalidateStatusWindows();
@@ -3768,7 +3764,7 @@ void HandleStatusChangeAck(CGameMode& mode, const PacketView& packet)
 void HandleStatusPointCostUpdate(CGameMode& mode, const PacketView& packet)
 {
     (void)mode;
-    if (!packet.data || packet.packetLength < 5) {
+    if (!packet.data || packet.packetLength != 5) {
         return;
     }
 

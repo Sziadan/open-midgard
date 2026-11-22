@@ -61,6 +61,18 @@ void StatusResourceWidthsReplay()
         && g_session.m_itemDefPower == -10 && g_session.m_plusDefPower == -20
         && g_session.m_mdefPower == -6 && g_session.m_plusMdefPower == -16 && g_session.m_aspd == 150,
         "00BD summary lost signed combat values, points/cost widths, or the active stat bonus");
+    std::array<u8, 45> oversizedSummary{};
+    std::copy(summary.begin(), summary.end(), oversizedSummary.begin());
+    write(oversizedSummary, 2, u16{123});
+    const std::array<u8, 7> oversizedAck{0xbc, 0, 13, 0, 1, 99};
+    const std::array<u8, 6> invalidAck{0xbc, 0, 13, 0, 2, 99};
+    const std::array<u8, 6> oversizedCost{0xbe, 0, 32, 0, 99};
+    Require(router.Dispatch(mode, {0x00bd, 45, oversizedSummary.data()})
+        && router.Dispatch(mode, {0x00bc, 7, oversizedAck.data()})
+        && router.Dispatch(mode, {0x00bc, 6, invalidAck.data()})
+        && router.Dispatch(mode, {0x00be, 6, oversizedCost.data()})
+        && selected->sppoint == 321 && player.m_Str == 35 && g_session.m_standardStr == 250,
+        "invalid status summary, allocation result or cost changed state");
     stat(1000, 2, 14);
     param(0x00b0, 9, 70000);
     dispatch(std::array<u8, 6>{0xbc, 0, 13, 0, 0, 255}, 0x00bc);

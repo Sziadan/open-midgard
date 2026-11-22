@@ -4965,3 +4965,7 @@ The selected source probe verifies the whisper delivery frame and four acknowled
 ## 2026-11-22 — selected status and dialogue packets
 
 The selected `00B0` and `00B1` writers and authoritative-state replay pass. Both handlers require eight bytes. The matching `00B4` through `00B7` dialogue sender probes and production actions pass. Live acceptance remains open. [Status evidence](evidence/PK24.04-resource-and-state-verification.md#selected-parameter-writers) · [Dialogue evidence](evidence/PK25.04-verification-boundary.md#selected-text-and-control-writers)
+
+## 2026-11-22 — selected allocation and summary
+
+Selected source probes verify `00BC` allocation, `00BD` initial summary, and `00BE` costs. The client validates their exact sizes and the allocation result. Selected `00C2` and `00CD` also pass exact writer and production replay checks. [Stat evidence](evidence/PK24.04-resource-and-state-verification.md#selected-allocation-and-summary-writers) · [Command evidence](evidence/PK46.02-gm-player-context.md)
