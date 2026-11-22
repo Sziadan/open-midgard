@@ -343,7 +343,20 @@ bool Receive(CGameMode&,const PacketView& v){
         return true;
     }
     switch(op){
-    case 0x110:if(n<10)return false;if(state.vendingPending && read(p+2)==41 && p[8]==0){state.vendingPending=false;state.status="Vending was rejected by the server. Check the skill, cart and selected items.";}return true;
+    case 0x110: {
+        if (n != 10) return false;
+        constexpr u32 vendingSkillId = 41;
+        // vending_openvending sends the default MC_VENDING failure and clears prevend.
+        if (state.vendingPending && !state.vendingActive && read(p + 2) == vendingSkillId
+            && read(p + 4) == 0 && read(p + 6) == 0 && p[8] == 0 && p[9] == 0) {
+            state.vendingPending = false;
+            state.vending.visible = false;
+            state.vendingOpenCanceled = true;
+            state.draft.clear();
+            note("The server rejected the shop. Use Vending again to reopen setup.");
+        }
+        return true;
+    }
     case 0x121:if(n<14)return false;state.hasCart=true;state.cartCount=read(p+2);state.cartCapacity=read(p+4);state.cartWeight=read(p+6,4);state.cartMaxWeight=read(p+10,4);return true;
     // ZC_CARTOFF clears the contents/window, not cart entitlement or status counters.
     case 0x12b:ClearCartContents();return true;

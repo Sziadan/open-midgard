@@ -9928,13 +9928,16 @@ void CloseVendingProductionSendReplay()
         item.m_num = 3;
         shop.cartItems.emplace(item.m_itemIndex, item);
         ro::commerce::Command offer{};
-        offer.action = "offerVend";
         offer.index = item.m_itemIndex;
-        Require(ro::commerce::Action(offer), "vending setup rejected a cart item");
-        offer.action = "editVend";
         offer.amount = 3;
         offer.price = 300;
-        Require(ro::commerce::Action(offer), "vending setup rejected a valid quantity and price");
+        const auto stageOffer = [&] {
+            offer.action = "offerVend";
+            Require(ro::commerce::Action(offer), "vending setup rejected a cart item");
+            offer.action = "editVend";
+            Require(ro::commerce::Action(offer), "vending setup rejected a valid quantity and price");
+        };
+        stageOffer();
         ro::commerce::Command open{};
         open.action = "openVend";
         open.text = std::string("Shop\0Other", 10);
@@ -9967,6 +9970,32 @@ void CloseVendingProductionSendReplay()
         dispatch(otherOwner);
         Require(!shop.vendingActive && shop.draft.empty(),
             "another actor's owner list activated the local shop");
+        stageOffer();
+        Require(ro::commerce::Action(open) && peer.ReceiveExact(openFrame.size()) == openFrame,
+            "second vending setup did not send the selected open request");
+        dispatch({0x10, 1, 40, 0, 0, 0, 0, 0, 0, 0});
+        dispatch({0x10, 1, 41, 0, 0, 0, 0, 0, 1, 0});
+        dispatch({0x10, 1, 41, 0, 0, 0, 0, 0, 0, 4});
+        Require(shop.vendingPending && shop.vending.visible && shop.draft.size() == 1,
+            "a different skill, success, or cooldown retired the pending shop open");
+        const auto chatBeforeRejection = g_windowMgr.GetChatEvents().size();
+        dispatch({0x10, 1, 41, 0, 0, 0, 0, 0, 0, 0});
+        Require(!shop.vendingPending && !shop.vendingActive && !shop.vending.visible && shop.draft.empty(),
+            "selected vending failure did not retire the pending setup");
+        Require(shop.cartItems.at(2).m_num == 3, "selected vending failure changed cart stock");
+        const auto& rejectionNotices = g_windowMgr.GetChatEvents();
+        const std::string_view rejection = "The server rejected the shop. Use Vending again to reopen setup.";
+        Require(shop.status == rejection
+                && rejectionNotices.size() > chatBeforeRejection
+                && rejectionNotices[chatBeforeRejection].text == rejection,
+            "selected vending failure did not explain how to reopen setup");
+        Require(!ro::commerce::Action(open), "selected vending failure allowed another open without setup");
+        dispatch(listing);
+        Require(!shop.vendingActive && !shop.vending.visible, "late owner list reopened the rejected shop");
+        dispatch({0x2d, 1, 4, 0});
+        stageOffer();
+        Require(ro::commerce::Action(open) && peer.ReceiveExact(openFrame.size()) == openFrame,
+            "fresh vending setup after failure did not permit a new request");
         dispatch(listing);
         dispatch({0x38,1,1});
         Require(shop.vendingActive && shop.vending.visible, "legacy ack changed the newly active shop");

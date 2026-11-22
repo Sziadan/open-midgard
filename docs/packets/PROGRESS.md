@@ -4647,3 +4647,7 @@ Legacy `0123` snapshots now place the wear word in the reference field. Producti
 ## 2026-11-22 — PK45.03 legacy cart additions
 
 Production replay covers the legacy `0124` fields, fragmented framing, and quantity-only updates to an existing row. The selected server sends typed `01C5`. [Cart-add verification](evidence/PK45.03-commerce-cart-deltas.md#legacy-cart-add-verification)
+
+## 2026-11-22 — PK45.03 selected vending failure
+
+The selected `0110` vending failure now retires setup when the server clears its setup permission. Replay covers unrelated failures, a delayed owner list, and a new `01B2` request after fresh `012D` setup. The selected server does not emit `0138`. [Vending failure verification](evidence/PK45.03-commerce-vending-shop-lifecycle.md#selected-vending-failure-verification)
