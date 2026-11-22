@@ -1,5 +1,7 @@
 # Packet implementation status
 
+**NPC images**. The `01B3` cutin is verified through the real packet router and Qt image provider. The renderer covers the five placements, moving and closing the centered windows, fallback and missing BMPs, filename replacement, and explicit clear. [Cutin contract](contracts/PK45.03-CUTIN.md)
+
 **Recovery**. Selected `013D` HP/SP recovery is verified under the signed-delta contract. The replay includes a synthetic AP-type frame and checks that it leaves legacy vitals and feedback untouched. The selected cutin emitter uses `01B3`, and historical `0145` is inactive. [Recovery evidence](evidence/PK45.03-recovery-notification.md) [Cutin profile evidence](evidence/PK45.03-show-image.md)
 
 **Ammunition results**. `013B` now uses the localized normal chat route and opens chat for failures. Production replay verifies the class-specific notices, Ninja silence, and the `013C` inventory update before the success notice. [Ammunition result contract](contracts/PK45.03-ACTION-FAILURE.md)

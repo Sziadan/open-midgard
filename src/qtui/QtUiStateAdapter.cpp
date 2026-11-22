@@ -4619,7 +4619,9 @@ bool QtUiStateAdapter::syncGameplay(CGameMode& mode,
     m_state->setBackendName(backendName);
     m_state->setModeName(modeName);
     m_state->setWallpaperRevision(wallpaperRevision);
-    m_state->setCutinInfo(QString::fromLocal8Bit(mode.m_showImageInfo.name.c_str()), mode.m_showImageInfo.type);
+    // The image provider uses the original filename bytes. Keep their identity
+    // for revision tracking even when the local text codec cannot decode them.
+    m_state->setCutinInfo(QString::fromLatin1(mode.m_showImageInfo.name.c_str()), mode.m_showImageInfo.type);
     m_state->setRenderPath(renderPath);
     m_state->setArchitectureNote(BuildArchitectureNote(nativeOverlayBackend));
     m_state->setLoginStatus(loginStatus);

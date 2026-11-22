@@ -12621,7 +12621,12 @@ void ShowSkillHeadBubble(CGameMode& mode, int skillId, CGameActor* actor, int ex
 
 void UpdateShowImageInfo(CGameMode& mode, const char* imageName, int type)
 {
-    if (imageName == nullptr) {
+    if (type == -1) {
+        mode.m_showImageInfo.name.clear();
+        mode.m_showImageInfo.type = -1;
+        return;
+    }
+    if (!imageName || !*imageName || type < 0 || type > 4) {
         return;
     }
     mode.m_showImageInfo.type = type;

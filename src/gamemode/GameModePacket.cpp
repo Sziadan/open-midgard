@@ -6440,7 +6440,7 @@ void HandleShowImage(CGameMode& mode, const PacketView& packet)
 
 void HandleShowImage2(CGameMode& mode, const PacketView& packet)
 {
-    if (!packet.data || packet.packetLength < 67) {
+    if (!packet.data || packet.packetLength != 67) {
         return;
     }
 

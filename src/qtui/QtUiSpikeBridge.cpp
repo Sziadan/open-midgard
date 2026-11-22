@@ -605,26 +605,17 @@ bool TryBuildCutinImage(const std::string& imageName, QImage* outImage)
     // Ref/GameMode.cpp: DrawIllustImage uses UIIllustWnd::SendMsg(78),
     // which checks texture/<locale>/Illust first, then texture/<locale>/cardbmp.
     const std::string localeTexture = "data\\texture\\\xC0\xAF\xC0\xFA\xC0\xCE\xC5\xCD\xC6\xE4\xC0\xCC\xBD\xBA\\";
-    std::string path = localeTexture + "Illust\\" + imageName;
-    if (!g_fileMgr.IsDataExist(path.c_str())) {
-        path = localeTexture + "cardbmp\\" + imageName;
-        if (!g_fileMgr.IsDataExist(path.c_str())) {
-            DbgError("[QtUiCutin] image asset missing name='%s' paths='%s' and '%s'\n",
-                imageName.c_str(),
-                (localeTexture + "Illust\\" + imageName).c_str(),
-                path.c_str());
-            return false;
+    for (const char* directory : {"Illust\\", "cardbmp\\"}) {
+        const std::string path = localeTexture + directory + imageName;
+        if (TryBuildGameImageWithBitmapRes(path, true, outImage)) {
+            DbgLog("[QtUiCutin] image loaded name='%s' path='%s' size=%dx%d\n",
+                imageName.c_str(), path.c_str(), outImage->width(), outImage->height());
+            cache.emplace(imageName, *outImage);
+            return true;
         }
     }
-
-    if (!TryBuildGameImageWithBitmapRes(path, true, outImage)) {
-        DbgError("[QtUiCutin] image decode failed name='%s' path='%s'\n", imageName.c_str(), path.c_str());
-        return false;
-    }
-    DbgLog("[QtUiCutin] image loaded name='%s' path='%s' size=%dx%d\n",
-        imageName.c_str(), path.c_str(), outImage->width(), outImage->height());
-    cache.emplace(imageName, *outImage);
-    return true;
+    DbgError("[QtUiCutin] no decodable Illust or cardbmp asset for '%s'\n", imageName.c_str());
+    return false;
 }
 
 void AddUniqueStatusPathCandidate(std::vector<std::string>* out, const std::string& raw)
@@ -1739,7 +1730,7 @@ private:
         m_quickWindow->setTitle(QStringLiteral("open-midgard-qt-ui"));
 
         m_engine = new QQmlEngine();
-        m_engine->addImageProvider(QStringLiteral("openmidgard"), new QtUiImageProvider());
+        m_engine->addImageProvider(QStringLiteral("openmidgard"), CreateQtUiImageProvider());
         m_engine->rootContext()->setContextProperty(QStringLiteral("uiState"), m_stateAdapter->stateObject());
 
         QQmlComponent component(m_engine, QUrl(QStringLiteral("qrc:/qtui/qml/GameOverlay.qml")));
@@ -2070,6 +2061,11 @@ QtUiRuntimeHost& Runtime()
 }
 
 } // namespace
+
+QQuickImageProvider* CreateQtUiImageProvider()
+{
+    return new QtUiImageProvider();
+}
 
 #endif
 

@@ -24,9 +24,11 @@
 #include "ui/UIShopCommon.h"
 #include "ui/UIWindowMgr.h"
 #include "ui/UIRechargeGage.h"
+#include "qtui/QtUiRuntime.h"
 #include "world/GameActor.h"
 #include "world/World.h"
 #include <QGuiApplication>
+#include <QBuffer>
 #include <QQuickView>
 #include <QQuickItem>
 #include <QQuickImageProvider>
@@ -42,6 +44,7 @@
 #include <QJsonArray>
 #include <QJsonObject>
 #include <QFile>
+#include <QFileInfo>
 #include <set>
 #include <type_traits>
 #include <QDir>
@@ -50,7 +53,11 @@
 #include <cstdlib>
 #include <ctime>
 #include <iostream>
+#include <filesystem>
+#include <fstream>
+#include <memory>
 #include <stdexcept>
+#include <string_view>
 
 struct SkillPacketReplayAccess {
     static void SetCurrent(CGameMode* mode) {
@@ -63,8 +70,12 @@ void Require(bool ok,const char* text) {if(!ok)throw std::runtime_error(text);}
 class FixtureImages final : public QQuickImageProvider {
 public:
     bool obtainIcons=false;
-    FixtureImages(bool obtain=false):QQuickImageProvider(Image),obtainIcons(obtain){}
-    QImage requestImage(const QString& id,QSize* size,const QSize&) override {
+    FixtureImages(bool obtain=false, QQuickImageProvider* cutin=nullptr)
+        :QQuickImageProvider(Image),obtainIcons(obtain),m_cutin(cutin){}
+    QImage requestImage(const QString& id,QSize* size,const QSize& requestedSize) override {
+        if (m_cutin && (id == "cutin" || id.startsWith("cutin?"))) {
+            return m_cutin->requestImage(id, size, requestedSize);
+        }
         if(obtainIcons&&id.startsWith("item/")) {
             QImage image(24,24,QImage::Format_ARGB32);image.fill(Qt::transparent);
             QPainter painter(&image);painter.fillRect(3,3,18,18,id.contains("identified=0")?QColor("#a050c0"):QColor("#dc781e"));painter.end();
@@ -73,6 +84,8 @@ public:
         QImage image(1,1,QImage::Format_ARGB32); image.fill(Qt::transparent);
         if(size)*size=image.size(); return image;
     }
+private:
+    std::unique_ptr<QQuickImageProvider> m_cutin;
 };
 void Frames(QGuiApplication& app,QQuickView& view) {
     view.requestUpdate(); for(int i=0;i<6;++i){app.processEvents();QThread::msleep(20);}
@@ -185,6 +198,7 @@ template<class Window> QImage Native(Window& window,QRgb expected,int width=Widt
 #include "StandingResurrectionRenderChecks.inc"
 #include "ChatWindowStateRenderChecks.inc"
 #include "NpcProgressRenderChecks.inc"
+#include "CutinRenderChecks.inc"
 
 int main(int argc,char** argv) {
     qputenv("QT_QUICK_BACKEND","software");qputenv("QT_QPA_PLATFORM","offscreen");
@@ -194,6 +208,10 @@ int main(int argc,char** argv) {
         const QString output=QDir::cleanPath(argc>1?QString::fromLocal8Bit(argv[1]):QDir::currentPath()+"/item-renders");
         Require(QDir().mkpath(output),"item render directory failed");
         Require(QDir().mkpath(output+"/data"),"item metadata fixture directory failed");
+        if (argc > 2 && QString::fromLocal8Bit(argv[2]) == "cutin") {
+            CheckCutinRender(app, QDir(output).absolutePath());
+            return 0;
+        }
         const bool specialOnly=argc>2 && QString::fromLocal8Bit(argv[2])=="special-names";
         const bool tipOnly=argc>2 && QString::fromLocal8Bit(argv[2])=="tip-window";
         const bool commandOnly=argc>2 && QString::fromLocal8Bit(argv[2])=="command-window";

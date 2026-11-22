@@ -19,6 +19,8 @@ class CGameMode;
 class CTexture;
 
 #if RO_ENABLE_QT6_UI
+class QQuickImageProvider;
+QQuickImageProvider* CreateQtUiImageProvider();
 bool IsQtUiRuntimeCompiled();
 bool IsQtUiRuntimeEnabled();
 bool QtUiRuntimeNeedsRender();

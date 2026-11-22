@@ -4300,6 +4300,7 @@ Item {
 
     Item {
         id: cutinWindow
+        objectName: "cutinWindow"
         z: 10000
         visible: uiState.cutinType >= 0 && cutinImage.status === Image.Ready
         width: cutinImage.implicitWidth
@@ -4342,7 +4343,8 @@ Item {
         }
 
         Rectangle {
-            visible: uiState.cutinType === 4
+            objectName: "cutinCloseButton"
+            visible: uiState.cutinType === 3 || uiState.cutinType === 4
             x: parent.width - 21
             y: 3
             width: 18

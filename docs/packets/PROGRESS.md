@@ -4663,3 +4663,7 @@ The selected `0110` vending failure now retires setup when the server clears its
 ## 2026-11-22 — PK45.03 recovery coverage
 
 Selected `013D` now points to the existing signed HP/SP contract. The current server probe separates AP status updates from the hypothetical display-flag packet, and the production replay verifies that the legacy client ignores that AP type. The historical `0145` cutin row is inactive because the selected server uses `01B3`. [Recovery evidence](evidence/PK45.03-recovery-notification.md) [Cutin profile evidence](evidence/PK45.03-show-image.md)
+
+## 2026-11-22 — PK45.03 selected cutin rendering
+
+Selected `01B3` now has a canonical contract and production Qt rendering checks. The replay verifies all five types, BMP priority and fallback, legacy filename replacement, both centered close controls, and clear. [Cutin contract](contracts/PK45.03-CUTIN.md)
