@@ -4781,3 +4781,7 @@ The selected source probe verifies requester permission and group checks plus th
 ## 2026-11-22 — selected skill messages
 
 The selected `0215` probe checks the version gate and exact payload bytes. Runtime replay checks all eleven notices and the frame boundary after ignored signed and positive IDs. [Skill message evidence](evidence/PK45.03-skill-message.md)
+
+## 2026-11-22 — adoption rejection
+
+The selected source probe verifies the three `0216` rejection outcomes and their receipt by the first parent. The production replay checks exact notices, ignored full-width results and isolation from separate consent. [Adoption rejection evidence](evidence/PK45.03-adoption-result-0216.md)

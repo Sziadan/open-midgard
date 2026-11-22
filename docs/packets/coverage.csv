@@ -427,7 +427,7 @@ AUDIT-0x0212,0x0212,map,C2S,PK47,PK01;PK02;PK48;PK46,Selected GM name request ca
 AUDIT-0x0213,0x0213,map,C2S,PK47,PK01;PK02;PK48;PK46,Selected GM name request captured from source chat,C2S_ONLY,PK46.02-GM-CHECK-RC
 AUDIT-0x0214,0x0214,map,S2C,PK24,PK01;PK02;PK47;PK48;PK45,Selected requester authorization and exact bytes probed. Display-only fragmented frame replayed.,APPLICABLE_AND_FULLY_IMPLEMENTED_VERIFIED,PK24.GM-STATUS-SUMMARY
 AUDIT-0x0215,0x0215,map,S2C,PK23,PK01;PK02;PK47;PK48;PK45,Selected gated producer and signed bytes probed. Eleven notices and coalesced ignored values replayed.,APPLICABLE_AND_FULLY_IMPLEMENTED_VERIFIED,PK23.SKILL-RECEIVE
-AUDIT-0x0216,0x0216,map,S2C,PK30,PK01;PK02;PK47;PK48,"Explicit finding, ignored-registration or family seed owner; source verification still required",UNREVIEWED,
+AUDIT-0x0216,0x0216,map,S2C,PK30,PK01;PK02;PK47;PK48,Selected first-parent rejection bytes probed. Exact notices and pending prompt isolation replayed.,APPLICABLE_AND_FULLY_IMPLEMENTED_VERIFIED,PK30.ADOPTION-INVITE
 AUDIT-0x0217,0x0217,map,C2S,PK39,PK01;PK02;PK47;PK48;PK46,Selected two-byte Blacksmith rank request verified through slash submission,C2S_ONLY,PK39.04-SELECTED-VERIFICATION
 AUDIT-0x0218,0x0218,map,C2S,PK39,PK01;PK02;PK47;PK48;PK46,Selected two-byte Alchemist rank request verified through slash submission,C2S_ONLY,PK39.04-SELECTED-VERIFICATION
 AUDIT-0x0219,0x0219,map,S2C,PK39,PK01;PK02;PK47;PK48,Selected Blacksmith ranking list renders in the normal transcript,APPLICABLE_AND_FULLY_IMPLEMENTED_VERIFIED,PK39.04

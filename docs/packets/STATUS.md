@@ -1,5 +1,7 @@
 # Packet implementation status
 
+**Adoption rejection**. Selected `0216` reports three eligibility failures to the first parent. Replay verifies the messages, full-width unknown codes, and isolation from a separate consent prompt. [Adoption rejection evidence](evidence/PK45.03-adoption-result-0216.md)
+
 **Skill messages**. Selected `0215` displays eleven Gospel and Full Strip notices. Replay verifies their text and confirms that ignored IDs preserve the next packet boundary. [Skill message evidence](evidence/PK45.03-skill-message.md)
 
 **GM status summary**. Selected `0214` sends the inspected stats to the authorized requester. Production replay verifies the five chat lines and unchanged local stats. [GM status summary contract](contracts/PK24.GM-STATUS-SUMMARY.md)

@@ -3498,18 +3498,22 @@ void RelationshipNoticeReplay()
     PumpUntilBuffered(input, 13);
     Require(g_windowMgr.GetChatEvents().empty(), "partial divorce emitted a notice");
     std::vector<u8> tail(divorce.begin() + 13, divorce.end());
-    for (u8 result : {0, 1, 2, 0xff}) {
-        tail.insert(tail.end(), {0x16, 2, result, 0, 0, 0});
+    for (const auto& result : {Unhex("160200000000"), Unhex("160201000000"), Unhex("160202000000"),
+            Unhex("160200010000"), Unhex("1602ffffffff")}) {
+        tail.insert(tail.end(), result.begin(), result.end());
     }
     server.Send(tail);
     WaitKernelPending(input, static_cast<int>(tail.size()));
-    Require(ProcessGameModePacketLoop(mode, input, router, 5).packetsDispatched == 5,
+    Require(ProcessGameModePacketLoop(mode, input, router, 6).packetsDispatched == 6,
         "relationship notices did not frame across fragmentation and coalescing");
     const auto& notices = g_windowMgr.GetChatEvents();
     Require(notices.size() == 4 && notices.front().text.find("Local%s") != std::string::npos
-        && notices.front().text.find(std::string(24, '%')) != std::string::npos
-        && notices[1].text != notices[2].text && notices[2].text != notices[3].text
-        && notices[1].text != notices[3].text, "relationship notices lost a name or result branch");
+        && notices.front().text.find(std::string(24, '%')) != std::string::npos,
+        "relationship notices lost a name or surfaced an unknown 0216 result");
+    Require(notices[1].text == "You cannot adopt more than 1 child."
+        && notices[2].text == "You must be at least character level 70 in order to adopt someone."
+        && notices[3].text == "You cannot adopt a married person.",
+        "0216 did not present the expected three rejection notices");
 
     std::vector<u8> recall(26, '%');
     recall[0] = 0xe6;
@@ -3590,6 +3594,14 @@ void AdoptionConsentReplay()
     deliver();
     Require(g_windowMgr.m_roomMessageBox && g_windowMgr.m_roomMessageBox->GetMessageId() == 794,
         "adoption invitation did not open consent");
+    auto* consent = g_windowMgr.m_roomMessageBox;
+    const auto rejection = Unhex("160201000000");
+    server.Send(rejection);
+    WaitKernelPending(input, static_cast<int>(rejection.size()));
+    Require(ProcessGameModePacketLoop(mode, input, router, 1).packetsDispatched == 1
+        && g_windowMgr.m_roomMessageBox == consent
+        && SelectSocket(peer.peer.value, true, false, std::chrono::milliseconds(30)) == 0,
+        "0216 rejection interfered with a separate pending adoption invitation");
     g_windowMgr.m_roomMessageBox->Dismiss(true);
     Require(g_windowMgr.m_roomMessageBox && g_windowMgr.m_roomMessageBox->GetMessageId() == 888
         && SelectSocket(peer.peer.value, true, false, std::chrono::milliseconds(30)) == 0,
