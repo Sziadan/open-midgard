@@ -574,8 +574,8 @@ AUDIT-0x02AB,0x02AB,map,C2S,PK47,PK01;PK02;PK48,Historical cash password respons
 AUDIT-0x02AC,0x02AC,map,S2C,PK47,PK01;PK02;PK48,Historical cash password result has no selected sender,INACTIVE_FOR_SELECTED_SOURCE_CONFIG,PK47.04-LEGACY-CASH-PASSWORD
 AUDIT-0x02AD,0x02AD,login,S2C,PK47,PK01;PK02;PK48,Historical second-password prompt has no selected sender,INACTIVE_FOR_SELECTED_SOURCE_CONFIG,PK47.04-LEGACY-SECOND-PASSWORD
 AUDIT-0x02B0,0x02B0,login/char,C2S,PK44,PK01;PK02;PK47;PK48;PK46,LoginPacketDatabase C2S parser and explicitly configured current-client sender are source/replay-confirmed; deployed profile intent remains open,C2S_ONLY,PK44.LOGIN.02B0-C2S-CHANNEL-RAW
-AUDIT-0x02B1,0x02B1,map,S2C,PK50,PK01;PK02;PK47;PK48;PK45,"Explicit finding, ignored-registration or family seed owner; source verification still required",UNREVIEWED,
-AUDIT-0x02B2,0x02B2,map,S2C,PK50,PK01;PK02;PK47;PK48;PK45,"Explicit finding, ignored-registration or family seed owner; source verification still required",UNREVIEWED,
+AUDIT-0x02B1,0x02B1,map,S2C,PK50,PK01;PK02;PK47;PK48;PK45,Selected state snapshot writer and 65533-byte socket replay verified. Live acceptance remains open.,APPLICABLE_AND_FULLY_IMPLEMENTED_VERIFIED,PK50.02-SNAPSHOT-MODEL
+AUDIT-0x02B2,0x02B2,map,S2C,PK50,PK01;PK02;PK47;PK48;PK45,Selected mission snapshot writer and 65528-byte socket replay verified. Live acceptance remains open.,APPLICABLE_AND_FULLY_IMPLEMENTED_VERIFIED,PK50.02-SNAPSHOT-MODEL
 AUDIT-0x02B3,0x02B3,map,S2C,PK50,PK01;PK02;PK47;PK48,"Explicit finding, ignored-registration or family seed owner; source verification still required",UNREVIEWED,
 AUDIT-0x02B4,0x02B4,map,S2C,PK50,PK01;PK02;PK47;PK48,"Explicit finding, ignored-registration or family seed owner; source verification still required",UNREVIEWED,
 AUDIT-0x02B5,0x02B5,map,S2C,PK50,PK01;PK02;PK47;PK48,"Explicit finding, ignored-registration or family seed owner; source verification still required",UNREVIEWED,

@@ -4889,3 +4889,7 @@ The selected source probe and replay verify all 14 `02A2` selectors. Deltas requ
 ## 2026-11-22 — legacy map registry entries 02A6 through 02A9
 
 Selected preprocessing confirms four fixed map entries with null parsers and no matching emitters. The later profile changes only the first two lengths. [Registry evidence](evidence/PK47.04-cross-stage-legacy.md#pk4704-legacy-02a6-02a9)
+
+## 2026-11-22 — full-width quest snapshots
+
+The selected source probe verifies both quest snapshot row formats and their unsigned length caps. TCP replay verifies that the client accepts the maximum `02B1` and `02B2` snapshots without disconnecting. [Quest snapshot evidence](evidence/PK50.02-snapshot-model-boundary.md)

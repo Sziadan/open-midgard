@@ -9492,8 +9492,11 @@ void QuestSnapshotProductionReplay()
     Require(journal.states.empty() && journal.missions.count(questId) == 1,
         "empty quest list erased independently supplied mission details");
 
+    auto* connection = CRagConnection::instance();
+    connection->Disconnect();
+    LoopbackPeer peer(*connection);
     const auto maximumSnapshot = [&](u8 opcode, int stride) {
-        const int count = (0x7FFF - 8) / stride;
+        const int count = (0xFFFF - 8) / stride;
         const int size = 8 + count * stride;
         std::vector<u8> bytes(size, 0);
         bytes[0] = opcode;
@@ -9507,7 +9510,15 @@ void QuestSnapshotProductionReplay()
             bytes[offset] = static_cast<u8>(id);
             bytes[offset + 1] = static_cast<u8>(id >> 8);
         }
-        dispatch(bytes);
+        for (int offset = 0; offset < size;) {
+            const int chunkEnd = (std::min)(offset + 4096, size);
+            peer.Send(std::vector<u8>(bytes.begin() + offset, bytes.begin() + chunkEnd));
+            WaitKernelPending(PacketStreamReplayAccess::Native(*connection), chunkEnd - offset);
+            const auto result = ProcessGameModePacketLoop(mode, *connection, router, 1);
+            Require(result.packetsDispatched == (chunkEnd == size ? 1 : 0) && connection->IsOpen(),
+                "full-width quest snapshot failed production socket framing");
+            offset = chunkEnd;
+        }
         return static_cast<size_t>(count);
     };
     const auto maximumStates = maximumSnapshot(0xB1, 5);
@@ -9515,6 +9526,7 @@ void QuestSnapshotProductionReplay()
     Require(journal.states.size() == maximumStates && journal.missions.size() == maximumMissions
             && journal.states.count(questId) == 0 && journal.missions.count(questId) == 0,
         "maximum legal snapshots did not replace the previous state");
+    connection->Disconnect();
     journal = std::move(saved);
 }
 

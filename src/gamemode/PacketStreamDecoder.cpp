@@ -21,7 +21,7 @@ bool TryReadPacket(const u8* stream, int availableBytes, PacketView& outPacket, 
     if (knownSize == ro::net::kVariablePacketSize) {
         if (availableBytes < 4) return false;
         packetSize = ReadStreamLE16(stream + 2);
-        if (packetSize < 4 || packetSize > 0x7FFF) return false;
+        if (!ro::net::IsValidVariablePacketLength(packetId, packetSize)) return false;
     }
     if (availableBytes < packetSize) return false;
 

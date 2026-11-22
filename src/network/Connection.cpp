@@ -608,7 +608,7 @@ bool CRagConnection::RecvPacket(std::vector<u8>& outPacket)
                 packetSize = static_cast<int>(
                     static_cast<unsigned char>(hdr[2]) |
                     (static_cast<u16>(static_cast<unsigned char>(hdr[3])) << 8));
-                if (packetSize < 4 || packetSize > 0x7FFF) {
+                if (!ro::net::IsValidVariablePacketLength(packetId, packetSize)) {
                     LogFirstSeenInvalidVariablePacket(packetId, packetSize, m_recvQueue);
                     m_lastReceiveError = ReceiveError::InvalidVariableLength;
                     Disconnect();
