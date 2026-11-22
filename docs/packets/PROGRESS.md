@@ -4897,3 +4897,7 @@ The selected source probe verifies both quest snapshot row formats and their uns
 ## 2026-11-22 — incremental quest ownership
 
 The selected source probe verifies add, completion, ordered objective updates and server-confirmed activation. Production replay verifies the generic objective sentinel and preserves journal state on unrelated monster IDs. [Quest evidence](evidence/PK50.03-quest-incremental.md)
+
+## 2026-11-22 — party loot notices
+
+The selected party loot writer sends a 22-byte `02B8`. The client now frames it and shows a party-item chat notice for a known picker. Production TCP replay verifies split delivery and the next frame. [Party loot contract](contracts/PK15.PARTY-ROSTER.md#pk15party-item-pickup)

@@ -8880,6 +8880,41 @@ void HandleBindOnEquip(CGameMode&, const PacketView& packet)
         0x006effffu, ro::chat::NoticeType::None);
 }
 
+void HandlePartyItemPickup(CGameMode&, const PacketView& packet)
+{
+    if (!packet.data || packet.packetLength != 22) return;
+    const u32 aid = ReadLE32(packet.data + 2);
+    const u16 itemId = ReadLE16(packet.data + 6);
+    if (!aid || aid == g_session.m_aid || !itemId) return;
+
+    const auto& party = g_session.GetPartyList();
+    const auto picker = std::find_if(party.begin(), party.end(), [aid](const FRIEND_INFO& member) {
+        return member.isValid && member.AID == aid;
+    });
+    if (picker == party.end()) return;
+
+    ITEM_INFO item{};
+    item.SetItemId(itemId);
+    item.m_isIdentified = packet.data[8];
+    item.m_isDamaged = packet.data[9];
+    item.m_refiningLevel = packet.data[10];
+    for (int i = 0; i < 4; ++i) item.m_slot[i] = ReadLE16(packet.data + 11 + i * 2);
+    item.m_location = ReadLE16(packet.data + 19);
+    item.m_itemType = packet.data[21];
+
+    constexpr const char* fallback = "%s picked up %s.";
+    const auto itemName = item.GetItemName();
+    const NoticeArguments arguments{{'s', picker->characterName}, {'s', itemName}};
+    ro::UiMessageStrings strings;
+    strings.Load();
+    auto text = FormatLocalizedNotice(strings.Get(1276, fallback), arguments);
+    if (!text) text = FormatLocalizedNotice(fallback, arguments);
+    if (text) {
+        g_windowMgr.SendMsg(1, reinterpret_cast<msgparam_t>(text->c_str()), 0x00ffff00u,
+            static_cast<msgparam_t>(ro::chat::NoticeType::PartyItem));
+    }
+}
+
 void HandleDamagedEquipment(CGameMode&, const PacketView& packet)
 {
     if (!packet.data || packet.packetLength != 8) return;
@@ -11698,6 +11733,7 @@ void RegisterDefaultGameModePacketHandlers(CGameModePacketRouter& router)
     router.Register(0x02B4, HandleQuestRemove);
     router.Register(0x02B5, HandleQuestProgress);
     router.Register(0x02B7, HandleQuestStatus);
+    router.Register(0x02B8, HandlePartyItemPickup);
     router.Register(0x02B9, HandleShortcutKeyList);
     router.Register(0x02BB, HandleDamagedEquipment);
     router.Register(0x02D3, HandleBindOnEquip);

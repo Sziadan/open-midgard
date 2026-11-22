@@ -176,6 +176,7 @@ void FillPacketSizeTable(PacketSizeTable& packetSizeTable)
     SetPacketSize(0x02B4, 6);
     SetPacketSize(0x02B5, kVariablePacketSize);
     SetPacketSize(0x02B7, 7);
+    SetPacketSize(0x02B8, 22);
     SetPacketSize(0x02C5, 30);
     SetPacketSize(0x02C6, 30);
     SetPacketSize(0x0100, 2);

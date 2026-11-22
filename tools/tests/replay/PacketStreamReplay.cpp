@@ -9746,6 +9746,68 @@ void QuestReconnectProductionReplay()
     g_modeMgr.Switch(requestedMode, "");
 }
 
+void PartyItemPickupProductionReplay()
+{
+    SetCase("party_item_pickup", "PK15", "selected-20080910-02b8",
+        "production socket -> party item notice");
+    auto* connection = CRagConnection::instance();
+    connection->Disconnect();
+    LoopbackPeer peer(*connection);
+    CGameMode mode;
+    CGameModePacketRouter router;
+    RegisterDefaultGameModePacketHandlers(router);
+    const auto oldParty = g_session.m_partyList;
+    const auto oldAid = g_session.m_aid;
+    g_session.m_partyList.clear();
+    g_session.m_aid = 0x12345679;
+    auto& member = g_session.m_partyList.emplace_back();
+    member.AID = 0x12345678;
+    member.characterName = "Bob %s";
+    member.isValid = 1;
+    g_windowMgr.ClearChatEvents();
+    const auto inventoryCount = g_session.GetInventoryItems().size();
+
+    const std::vector<u8> pickup{0xb8, 2, 0x78, 0x56, 0x34, 0x12, 0xb1, 4, 1, 0, 7,
+        0, 0, 0, 0, 0, 0, 0, 0, 2, 0, 4};
+    peer.Send(std::vector<u8>(pickup.begin(), pickup.begin() + 9));
+    WaitKernelPending(PacketStreamReplayAccess::Native(*connection), 9);
+    Require(ProcessGameModePacketLoop(mode, *connection, router, 2).packetsDispatched == 0
+        && connection->IsOpen() && g_windowMgr.GetChatEvents().empty(),
+        "partial party item notice disconnected or dispatched");
+    std::vector<u8> tail(pickup.begin() + 9, pickup.end());
+    tail.insert(tail.end(), {0x94, 2, 1, 0, 0, 0, 0, 0, 0, 0});
+    peer.Send(tail);
+    WaitKernelPending(PacketStreamReplayAccess::Native(*connection), tail.size());
+    Require(ProcessGameModePacketLoop(mode, *connection, router, 2).packetsDispatched == 2
+        && connection->IsOpen(), "party item notice misaligned the following packet");
+    const auto& events = g_windowMgr.GetChatEvents();
+    ITEM_INFO item{};
+    item.SetItemId(1201);
+    item.m_location = 2;
+    item.m_itemType = 4;
+    item.m_isIdentified = 1;
+    item.m_refiningLevel = 7;
+    Require(events.size() == 1 && events.front().text.find(member.characterName) != std::string::npos
+        && events.front().text.find(item.GetItemName()) != std::string::npos && events.front().color == 0x00ffffu
+        && events.front().source.route == ro::chat::NoticeRoute::Normal
+        && events.front().source.type == ro::chat::NoticeType::PartyItem,
+        "party item notice lost its picker, item or source chat routing");
+
+    auto ignored = pickup;
+    ignored[2] = 0x79;
+    peer.Send(ignored);
+    ignored[2] = 0x7a;
+    peer.Send(ignored);
+    WaitKernelPending(PacketStreamReplayAccess::Native(*connection), pickup.size() * 2);
+    Require(ProcessGameModePacketLoop(mode, *connection, router, 2).packetsDispatched == 2
+        && events.size() == 1 && g_session.GetInventoryItems().size() == inventoryCount,
+        "self or unknown party picker announced loot or changed inventory");
+    connection->Disconnect();
+    g_session.m_partyList = oldParty;
+    g_session.m_aid = oldAid;
+    g_windowMgr.ClearChatEvents();
+}
+
 void PartyInviteChatProductionReplay()
 {
     SetCase("party_invite_chat_production", "PK46.02", "PK46.02-party-invite-chat",
@@ -12824,6 +12886,7 @@ int main(int argc,char** argv){try{
     ActionFailureProductionReceiveReplay();
     PartyInviteProductionSendReplay();
     PartyInviteReplyProductionSendReplay();
+    PartyItemPickupProductionReplay();
     PartyInviteChatProductionReplay();
     QuestSnapshotProductionReplay();
     QuestIncrementalProductionReplay();
