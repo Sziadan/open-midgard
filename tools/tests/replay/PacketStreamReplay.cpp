@@ -12164,6 +12164,16 @@ void SelectedActorActionReplay()
     Require(local.actions.size() == 10 && local.actions.back()[2] == 2,
         "coalesced disguised posture copies dispatched twice");
 
+    const auto bothDisguised = action(u32{0} - local.m_gid, u32{0} - remote.m_gid, 0, -1, -1, 1);
+    receive(ordinary);
+    receive(bothDisguised);
+    Require(local.actions.size() == 11 && local.actions.back()[0] == 321,
+        "a disguised target prevented suppression of the ordered attacker copy");
+    receive(bothDisguised);
+    Require(local.actions.size() == 12 && local.actions.back()[0] == -1
+            && static_cast<u32>(local.actions.back()[3]) == remote.m_gid,
+        "standalone attacker copy did not resolve the other disguised actor");
+
     using Presentation = std::vector<std::array<msgparam_t, 4>>;
     const auto queueOutcome = [&](u8 type, int damage, u16 count, u32 reactionDelay = 360) {
         local.hits.clear();

@@ -5058,9 +5058,13 @@ void HandleActorActionNotify(CGameMode& mode, const PacketView& packet)
     }
     CGameActor* const player = mode.m_world->m_player;
     const u32 disguiseId = player && g_session.m_aid != 0 ? u32{0} - g_session.m_aid : 0;
+    const bool disguiseCopy = isNotifyAct2 && srcGid == disguiseId;
     if (action != 1 && disguiseId != 0 && targetGid == disguiseId) {
         // The target's SELF copy uses its disguise ID. Damage belongs to the player actor.
         targetGid = g_session.m_aid;
+    } else if (action != 1 && disguiseCopy && (targetGid & 0x80000000u)) {
+        // The server keeps the target's negated ID when it reuses the packet for a disguised attacker.
+        targetGid = u32{0} - targetGid;
     }
 
     std::array<int, 10> actionBlock{};
@@ -5075,7 +5079,6 @@ void HandleActorActionNotify(CGameMode& mode, const PacketView& packet)
     actionBlock[8] = attackMT;
     actionBlock[9] = attackedMT;
 
-    const bool disguiseCopy = isNotifyAct2 && srcGid == disguiseId;
     CGameActor* actor = srcGid == g_session.m_aid || disguiseCopy
         ? player
         : FindActorByPacketGid(*mode.m_world, srcGid);
@@ -5092,7 +5095,7 @@ void HandleActorActionNotify(CGameMode& mode, const PacketView& packet)
             return;
         }
         if (isNotifyAct2 && !disguiseCopy && actor == player) {
-            // The ordered SELF copy changes only the source ID and positive damage words.
+            // The ordered SELF copy hides positive damage and uses canonical IDs above.
             auto expected = actionBlock;
             if (expected[0] > 0) expected[0] = -1;
             if (expected[1] > 0) expected[1] = -1;

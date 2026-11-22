@@ -619,11 +619,11 @@ AUDIT-0x02DD,0x02DD,map,S2C,PK41,PK01;PK02;PK47;PK48;PK45,Selected camp preserve
 AUDIT-0x02DE,0x02DE,map,S2C,PK41,PK01;PK02;PK47;PK48,Selected signed score pair appears in the normal transcript,APPLICABLE_AND_FULLY_IMPLEMENTED_VERIFIED,PK41.04
 AUDIT-0x02DF,0x02DF,map,S2C,PK41,PK01;PK02;PK47;PK48,Selected teammate positions and paired removal sentinel update the native and Qt minimaps,APPLICABLE_AND_FULLY_IMPLEMENTED_VERIFIED,PK41.04
 AUDIT-0x02E0,0x02E0,map,S2C,PK41,PK01;PK02;PK47;PK48,Selected teammate HP reaches the actor gauge with scaled and unscaled maximum values,APPLICABLE_AND_FULLY_IMPLEMENTED_VERIFIED,PK41.04
-AUDIT-0x02E1,0x02E1,map,S2C,PK45,PK01;PK02;PK47;PK48;PK38,Selected damage and disguise routes and attack speech replayed in PK45.02-actor-action-notify.md. Installed monster speech data and live presentation remain open.,UNREVIEWED,PK38.04-ITEM-ACTION-VERIFICATION;PK45.02-ACTOR-ACTION-NOTIFY
-AUDIT-0x02E2,0x02E2,map,unresolved,PK47,PK01;PK02;PK48,Unresolved direction/version/family: authoritative source adjudication required,UNREVIEWED,
-AUDIT-0x02E3,0x02E3,map,unresolved,PK47,PK01;PK02;PK48,Unresolved direction/version/family: authoritative source adjudication required,UNREVIEWED,
-AUDIT-0x02E4,0x02E4,map,unresolved,PK47,PK01;PK02;PK48,Unresolved direction/version/family: authoritative source adjudication required,UNREVIEWED,
-AUDIT-0x02E5,0x02E5,map,unresolved,PK47,PK01;PK02;PK48,Unresolved direction/version/family: authoritative source adjudication required,UNREVIEWED,
+AUDIT-0x02E1,0x02E1,map,S2C,PK45,PK01;PK02;PK47;PK48;PK38,Selected disguise copies and attack speech verified in source and production replay. Installed speech table found. Live presentation remains open.,APPLICABLE_AND_FULLY_IMPLEMENTED_VERIFIED,PK38.04-ITEM-ACTION-VERIFICATION;PK45.02-ACTOR-ACTION-NOTIFY
+AUDIT-0x02E2,0x02E2,map,unresolved,PK47,PK01;PK02;PK48,Selected 14-byte entry has null parser and no sender. Historical identity remains unresolved.,INACTIVE_FOR_SELECTED_SOURCE_CONFIG,PK47.04-LEGACY-02E2-02E5
+AUDIT-0x02E3,0x02E3,map,unresolved,PK47,PK01;PK02;PK48,Selected 25-byte entry has null parser and no sender. Historical identity remains unresolved.,INACTIVE_FOR_SELECTED_SOURCE_CONFIG,PK47.04-LEGACY-02E2-02E5
+AUDIT-0x02E4,0x02E4,map,unresolved,PK47,PK01;PK02;PK48,Selected 8-byte entry has null parser and no sender. Historical identity remains unresolved.,INACTIVE_FOR_SELECTED_SOURCE_CONFIG,PK47.04-LEGACY-02E2-02E5
+AUDIT-0x02E5,0x02E5,map,unresolved,PK47,PK01;PK02;PK48,Selected 8-byte entry has null parser and no sender. Historical identity remains unresolved.,INACTIVE_FOR_SELECTED_SOURCE_CONFIG,PK47.04-LEGACY-02E2-02E5
 AUDIT-0x02E6,0x02E6,map,C2S,PK47,PK01;PK02;PK48,Historical client bot-check report has no selected parser,INACTIVE_FOR_SELECTED_SOURCE_CONFIG,PK47.04-LEGACY-BOT-CHECK
 AUDIT-0x02E7,0x02E7,map,S2C,PK19,PK01;PK02;PK47;PK48;PK45,"Selected source has a variable registry placeholder and no emitter; selected client compatibility receiver has synthetic replay",INACTIVE_FOR_SELECTED_SOURCE_CONFIG,PK19.MAP-PROPERTIES
 AUDIT-0x02E8,0x02E8,map,S2C,PK34,PK01;PK02;PK47;PK48;PK45,Selected normal inventory publication and reused-slot input handling pass replay. Live verification remains open.,UNREVIEWED,PK34.04-SNAPSHOT-UI

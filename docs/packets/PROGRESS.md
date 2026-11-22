@@ -4929,3 +4929,7 @@ The selected inventory and storage writers pass full-capacity probes for `02D0` 
 ## 2026-11-22 — selected equipment inspection and privacy
 
 The selected `02D7` probe verifies privacy, empty inspection and repeated multi-slot records. The client isolates the inspected player from trade state and shows repeated rows once. The selected `02D9` and `02DA` probes verify both preference flags and restoration. Live verification remains open. [Inspection evidence](evidence/PK45.03-commerce-viewed-equipment.md#selected-equipment-inspection-2026-11-22) · [Privacy evidence](evidence/PK16.04-verification-boundary.md#selected-equipment-and-recall-preferences-2026-11-22)
+
+## 2026-11-22 — actor action and legacy registrations
+
+The selected `02E1` attacker copy can retain the target's disguise ID. The client resolves it and the replay verifies both ordered duplicate suppression and standalone delivery. The installed speech table was verified at its archive path. The selected `02E2` through `02E5` registrations have null parsers and no senders. [Action evidence](evidence/PK45.02-actor-action-notify.md#both-actors-disguised-2026-11-22) · [Legacy evidence](evidence/PK47.04-legacy-02e2-02f8.md#pk4704-legacy-02e2-02e5)
