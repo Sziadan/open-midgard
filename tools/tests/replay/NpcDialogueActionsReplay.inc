@@ -55,6 +55,7 @@ void NpcDialogueActionsReplay()
     CMode* const oldMode = SkillPacketReplayAccess::Current();
     const int oldModeType = SkillPacketReplayAccess::CurrentType();
     CGameMode mode;
+    mode.m_world = &g_world;
     SkillPacketReplayAccess::SetCurrent(&mode);
     CGameModePacketRouter& router = GetProductionGameModePacketRouter();
     router.Clear();
@@ -180,6 +181,40 @@ void NpcDialogueActionsReplay()
         Require(!numericInput->m_show && mode.m_isOnQuest != 0 && mode.m_lastNaid == kDialogueNpcId,
             "successful numeric input did not hide the prompt while retaining the NPC interaction");
 
+        constexpr u32 unknownNpcId = kDialogueNpcId + 1;
+        FeedNpcDialoguePacket(mode, peer, NpcIdFrame(0x00b5, 2, kDialogueNpcId, 6));
+        auto* say = g_windowMgr.m_sayDialogWnd;
+        FeedNpcDialoguePacket(mode, peer, NpcIdFrame(0x01d4, 2, unknownNpcId, 6));
+        Require(say && say->HasActionButton() && say->IsNextAction()
+                && !numericInput->m_show && mode.m_lastNaid == kDialogueNpcId,
+            "unknown string-prompt NPC cleared the active next action or changed its owner");
+        FeedNpcDialoguePacket(mode, peer, menuFrame);
+        auto* menu = g_windowMgr.m_npcMenuWnd;
+        FeedNpcDialoguePacket(mode, peer, NpcIdFrame(0x01d4, 2, unknownNpcId, 6));
+        Require(menu && menu->m_show && menu->GetNpcId() == kDialogueNpcId
+                && !numericInput->m_show && mode.m_lastNaid == kDialogueNpcId,
+            "unknown string-prompt NPC hid the active menu");
+
+        FeedNpcDialoguePacket(mode, peer, NpcIdFrame(0x01d4, 2, 0, 6));
+        Require(numericInput->m_show && numericInput->GetNpcId() == 0
+                && numericInput->GetInputMode() == UINpcInputWnd::InputMode::String
+                && !menu->m_show && mode.m_lastNaid == kDialogueNpcId,
+            "legacy zero-ID prompt failed to open or replaced the tracked NPC");
+        numericInput->GetEditCtrl()->SetText("Hi");
+        Require(numericInput->HandleKeyDown(VK_RETURN) && numericInput->HandleKeyDown(VK_ESCAPE)
+                && !numericInput->m_show
+                && SelectSocket(peer.peer.value, true, false, std::chrono::milliseconds(50)) == 0,
+            "zero-ID prompt sent a reply or failed to close locally");
+
+        auto fakeNpc = NpcIdFrame(0x02ee, 2, kDialogueNpcId, 60);
+        fakeNpc[16] = 111; // JT_HIDDEN_NPC.
+        fakeNpc[50] = 1;
+        fakeNpc[51] = 0;
+        fakeNpc[52] = 0x40;
+        fakeNpc[53] = fakeNpc[54] = 5;
+        FeedNpcDialoguePacket(mode, peer, fakeNpc);
+        const auto* actor = g_world.GetGameActorByAID(kDialogueNpcId);
+        Require(actor && actor->m_job == 111, "server-shaped hidden NPC idle did not register the prompt actor");
         FeedNpcDialoguePacket(mode, peer, NpcIdFrame(0x01d4, 2, kDialogueNpcId, 6));
         UINpcInputWnd* const input = g_windowMgr.m_npcInputWnd;
         Require(input && input->m_show && input->GetNpcId() == kDialogueNpcId
@@ -222,6 +257,19 @@ void NpcDialogueActionsReplay()
             "70-byte NPC string did not emit the exact selected variable frame");
         Require(!input->m_show && mode.m_isOnQuest != 0 && mode.m_lastNaid == kDialogueNpcId,
             "accepted 70-byte NPC string closed the interaction incorrectly");
+
+        FeedNpcDialoguePacket(mode, peer, NpcIdFrame(0x01d4, 2, kDialogueNpcId, 6));
+        input->GetEditCtrl()->SetText("Stale");
+        FeedNpcDialoguePacket(mode, peer, NpcIdFrame(0x0080, 2, kDialogueNpcId, 7));
+        Require(!input->m_show && !g_world.GetGameActorByAID(kDialogueNpcId)
+                && mode.m_isOnQuest == 0 && mode.m_lastNaid == 0,
+            "NPC vanish retained its string prompt or interaction lock");
+        FeedNpcDialoguePacket(mode, peer, NpcIdFrame(0x01d4, 2, kDialogueNpcId, 6));
+        Require(!input->m_show && mode.m_lastNaid == 0
+                && !mode.SendMsg(CGameMode::GameMsg_RequestNpcInputString, kDialogueNpcId,
+                    reinterpret_cast<msgparam_t>("Stale"), 0)
+                && SelectSocket(peer.peer.value, true, false, std::chrono::milliseconds(50)) == 0,
+            "retired NPC accepted a late prompt or string submission");
 
         std::vector<u8> textFrame(8 + 12, 0);
         textFrame[0] = 0xb4;
@@ -268,6 +316,7 @@ void NpcDialogueActionsReplay()
 
     connection->Disconnect();
     g_windowMgr.CloseNpcDialogWindows();
+    mode.OnExit();
     router.Clear();
     RegisterDefaultGameModePacketHandlers(router);
     SkillPacketReplayAccess::Restore(oldMode, oldModeType);

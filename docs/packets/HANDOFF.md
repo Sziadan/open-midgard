@@ -8,7 +8,7 @@ Selected `01D0` is verified through the emitter probe and CHOOKGI replay. Live a
 
 The `01D1` replay covers reverse release and staged Cursed Circle expiry through `0196`. Live acceptance includes overlapping target expiry with player and NPC casters. Selected `01D3` verifies repeat cadence, first-match stops and map teardown. Its live sound playback remains open. [Blade Stop contract](contracts/PK45.03-BLADE-STOP.md) [Server sound contract](contracts/PK45.03-SERVER-SOUND.md)
 
-Continue with the `01D4` NPC string prompt. Verify the selected server's fake-NPC sequence, then compare the client's handling of zero, known and unknown NPC IDs. The retained client opens only for zero or a resolved actor. Extend the existing `01D5` send replay through the prompt and window state transitions.
+Selected `01D4` verifies the hidden NPC announcement and the full prompt-to-reply window path. Live acceptance includes an item script and a distant NPC. Continue with `01D7` and check whether the selected server emits a meaningful shoe value or only a reset. Compare that with the primary client's look dispatch and the current renderer before classifying type 9. [NPC prompt contract](contracts/PK25.NPC-STRING-PROMPT.md) [Look evidence](evidence/PK45.03-actor-appearance-font.md)
 
 For actor visibility, start from the retained PK45 source evidence and compare the current external checkout. `src/map/clif.cpp` and `src/map/packets_struct.hpp` currently differ from the PK01.02 hashes. [Pinned source](evidence/PK01.02.md)
 

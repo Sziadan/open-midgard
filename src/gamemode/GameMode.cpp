@@ -13400,8 +13400,11 @@ msgresult_t CGameMode::SendMsg(int msg, msgparam_t wparam, msgparam_t lparam, ms
     case GameMsg_RequestNpcInputNumber:
         return RequestNpcInputNumber(static_cast<u32>(wparam), static_cast<u32>(lparam)) ? 1 : 0;
 
-    case GameMsg_RequestNpcInputString:
-        return RequestNpcInputString(static_cast<u32>(wparam), reinterpret_cast<const char*>(lparam)) ? 1 : 0;
+    case GameMsg_RequestNpcInputString: {
+        const u32 npcId = static_cast<u32>(wparam);
+        if (!m_world || !m_world->GetGameActorByAID(npcId)) return 0;
+        return RequestNpcInputString(npcId, reinterpret_cast<const char*>(lparam)) ? 1 : 0;
+    }
 
     case GameMsg_RequestNpcCloseDialog:
         return RequestNpcCloseDialog(static_cast<u32>(wparam)) ? 1 : 0;

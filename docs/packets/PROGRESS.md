@@ -4711,3 +4711,7 @@ Selected `0196` marks the next Cursed Circle pair and releases it when the targe
 ## 2026-11-22 — selected server sound
 
 Selected `01D3` has an emitter probe, production loop replay and deterministic scheduler checks. Repeats resolve the local account alias and wait across clock rollover. [Server sound contract](contracts/PK45.03-SERVER-SOUND.md)
+
+## 2026-11-22 — selected NPC string prompt
+
+Selected `01D4` verifies actor validation and the selected hidden NPC announcement. The production replay covers window ownership, offline retry, exact `01D5` response and cleanup when the NPC vanishes. [NPC string prompt contract](contracts/PK25.NPC-STRING-PROMPT.md)

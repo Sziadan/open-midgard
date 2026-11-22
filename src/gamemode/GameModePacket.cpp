@@ -4078,6 +4078,10 @@ void HandleNpcDialogStringInput(CGameMode& mode, const PacketView& packet)
     }
 
     const u32 npcId = ReadLE32(packet.data + 2);
+    // The selected server announces out-of-range and item-script NPCs before the prompt.
+    if (npcId != 0 && (!mode.m_world || !mode.m_world->GetGameActorByAID(npcId))) {
+        return;
+    }
     RememberNpcConversation(mode, npcId);
     if (g_windowMgr.m_sayDialogWnd) {
         g_windowMgr.m_sayDialogWnd->ClearAction();
@@ -8274,6 +8278,14 @@ void SnapRuntimeActorPosition(CGameMode& mode, CGameActor& actor, int tileX, int
 
 void RemoveRuntimeActor(CGameMode& mode, u32 gid)
 {
+    if (auto* input = g_windowMgr.m_npcInputWnd; gid != 0 && input && input->m_show
+        && input->GetInputMode() == UINpcInputWnd::InputMode::String && input->GetNpcId() == gid) {
+        input->HideInput();
+        if (mode.m_lastNaid == gid) {
+            ReleaseNpcConversationLock(mode);
+            mode.m_lastNaid = 0;
+        }
+    }
     RetirePacketBladeStopActor(mode, gid);
     g_session.RemoveForceAnimEndTick(gid);
     mode.m_actorPosList.erase(gid);

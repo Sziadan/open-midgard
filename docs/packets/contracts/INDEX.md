@@ -1,5 +1,7 @@
 # Packet contract index
 
+[PK25.NPC-STRING-PROMPT](PK25.NPC-STRING-PROMPT.md) covers selected `01D4` and the hidden NPC that owns its reply.
+
 [PK45.03-SERVER-SOUND](PK45.03-SERVER-SOUND.md) covers sound framing and the `01D3` repeat schedule.
 
 [PK45.03-BLADE-STOP](PK45.03-BLADE-STOP.md) covers selected `01D1` pair roles and Cursed Circle release through `0196`.

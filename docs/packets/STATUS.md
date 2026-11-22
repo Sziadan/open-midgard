@@ -1,5 +1,7 @@
 # Packet implementation status
 
+**NPC string prompt**. Selected `01D4` checks that a nonzero NPC is registered before changing dialogue state. Replay verifies hidden NPC announcement, retry and reply bytes, and prompt retirement when its NPC vanishes. Live script acceptance remains open. [NPC string prompt contract](contracts/PK25.NPC-STRING-PROMPT.md)
+
 **Server sound**. Selected `01D3` framing, repeat cadence and stop are verified. Repeats resolve local aliases and wait correctly across clock rollover. Map exit clears the schedule. Live sound playback remains open. [Server sound contract](contracts/PK45.03-SERVER-SOUND.md)
 
 **Blade Stop pairs**. Selected `01D1` releases the original pose and freeze when the server reverses the IDs. Cursed Circle target expiry through `0196` releases only the tagged pair. Replay covers overlapping holds, player and NPC casters, death, vanish, and independent ShowEFST state. Live playback remains open. [Blade Stop contract](contracts/PK45.03-BLADE-STOP.md)
