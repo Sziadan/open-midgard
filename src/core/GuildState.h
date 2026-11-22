@@ -7,6 +7,7 @@
 #include <algorithm>
 
 namespace ro::guild {
+inline constexpr std::uint32_t kMaxPositions = 20;
 struct Member {std::uint32_t account=0,character=0,exp=0,position=0;int job=0,level=0;bool online=false;std::string name;std::uint16_t gender=0,hairStyle=0,hairColor=0;};
 struct Position {std::uint32_t id=0,mode=0,tax=0;std::string name;};
 struct Relation {std::uint32_t id=0;bool hostile=false;std::string name;};
@@ -108,13 +109,12 @@ inline bool ReadWindowPacket(WindowState& state,unsigned short op,const unsigned
     if (op == 0x0156) {
         constexpr std::size_t headerSize = 4;
         constexpr std::size_t rowSize = 12;
-        constexpr std::uint32_t maxPositions = 20;
         if (size < headerSize || ReadShort(p + 2) != size || (size - headerSize) % rowSize != 0) {
             return false;
         }
         for (std::size_t offset = headerSize; offset < size; offset += rowSize) {
             const auto* row = p + offset;
-            if (Read(row) == 0 || Read(row + 4) == 0 || Read(row + 8) >= maxPositions) {
+            if (Read(row) == 0 || Read(row + 4) == 0 || Read(row + 8) >= kMaxPositions) {
                 return false;
             }
         }
@@ -127,6 +127,38 @@ inline bool ReadWindowPacket(WindowState& state,unsigned short op,const unsigned
             });
             if (member != state.members.end()) member->position = Read(row + 8);
         }
+        return true;
+    }
+    if (op == 0x0160) {
+        constexpr std::size_t headerSize = 4;
+        constexpr std::size_t rowSize = 16;
+        if (size != headerSize + kMaxPositions * rowSize || ReadShort(p + 2) != size) {
+            return false;
+        }
+        std::map<std::uint32_t, Position> positions;
+        for (std::size_t offset = headerSize; offset < size; offset += rowSize) {
+            const auto* row = p + offset;
+            const auto id = Read(row);
+            if (id >= kMaxPositions || positions.count(id)) return false;
+            const auto old = state.positions.find(id);
+            positions.emplace(id, Position{id, Read(row + 4), Read(row + 12),
+                old == state.positions.end() ? std::string{} : old->second.name});
+        }
+        state.positions.swap(positions);
+        return true;
+    }
+    if (op == 0x0163) {
+        constexpr std::size_t headerSize = 4;
+        constexpr std::size_t rowSize = 88;
+        if (size < headerSize || ReadShort(p + 2) != size || (size - headerSize) % rowSize != 0) {
+            return false;
+        }
+        std::vector<Ban> bans;
+        bans.reserve((size - headerSize) / rowSize);
+        for (std::size_t offset = headerSize; offset < size; offset += rowSize) {
+            bans.push_back({Text(p + offset, 24), Text(p + offset + 48, 40)});
+        }
+        state.bans.swap(bans);
         return true;
     }
     if(op==0x16f){if(size<182)return false;state.noticeTitle=Text(p+2,60);state.notice=Text(p+62,120);return true;}
@@ -148,15 +180,12 @@ inline bool ReadWindowPacket(WindowState& state,unsigned short op,const unsigned
         return true;
     }
     std::size_t stride=0;
-    switch(op){case 0x166:stride=28;break;case 0x160:stride=16;break;
-    case 0x174:stride=40;break;case 0x163:stride=88;break;default:return false;}
+    switch(op){case 0x166:stride=28;break;case 0x174:stride=40;break;default:return false;}
     if(size<4 || (size-4)%stride)return false;
-    if(op==0x163)state.bans.clear();
     for(std::size_t offset=4;offset<size;offset+=stride) {
         const auto* row=p+offset;
         if(op==0x166){auto& pos=state.positions[Read(row)];pos.id=Read(row);pos.name=Text(row+4,24);}
-        else if(op==0x160 || op==0x174){auto& pos=state.positions[Read(row)];pos.id=Read(row);pos.mode=Read(row+4);pos.tax=Read(row+12);if(op==0x174)pos.name=Text(row+16,24);}
-        else if(op==0x163)state.bans.push_back({Text(row,24),Text(row+48,40)});
+        else if(op==0x174){auto& pos=state.positions[Read(row)];pos.id=Read(row);pos.mode=Read(row+4);pos.tax=Read(row+12);pos.name=Text(row+16,24);}
     }
     return true;
 }

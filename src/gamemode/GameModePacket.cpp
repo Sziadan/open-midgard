@@ -6372,7 +6372,7 @@ void HandleGuildWindowPacket(CGameMode& mode,const PacketView& packet)
     }
     if (packet.packetId == 0x0156 && guildId == 0) return;
     if(!ro::guild::ReadWindowPacket(g_session.m_guildWindow,packet.packetId,packet.data,packet.packetLength))return;
-    if(packet.packetId==0x014c || packet.packetId==0x014e)return;
+    if(packet.packetId==0x014c || packet.packetId==0x014e || packet.packetId==0x0163)return;
     if (packet.packetId == 0x0156) {
         const auto& members = g_session.m_guildWindow.members;
         const auto local = std::find_if(members.begin(), members.end(), [](const ro::guild::Member& member) {
@@ -6603,23 +6603,24 @@ const char* GetGuildSkillIdName(int skillId)
 
 void HandleGuildSkillInfo(CGameMode& mode, const PacketView& packet)
 {
-    if (!packet.data || packet.packetLength < 6) {
+    constexpr std::size_t headerSize = 6;
+    constexpr std::size_t rowSize = 37;
+    if (!packet.data || packet.packetLength < headerSize || ReadLE16(packet.data + 2) != packet.packetLength
+        || (packet.packetLength - headerSize) % rowSize != 0) {
         return;
     }
 
     mode.m_isReqUpgradeSkillLevel = 0;
     g_session.ClearGuildSkillItems();
 
-    const int sourceLength = static_cast<int>(static_cast<s16>(packet.packetLength));
-    const int recordCount = (sourceLength - 6) / 37;
-    size_t offset = 6;
-    for (int index = 0; index < recordCount; ++index, offset += 37) {
+    for (std::size_t offset = headerSize; offset < packet.packetLength; offset += rowSize) {
         PLAYER_SKILL_INFO skillInfo{};
         skillInfo.m_isValid = 1;
         skillInfo.SKID = static_cast<int>(ReadLE16(packet.data + offset));
         skillInfo.type = static_cast<int>(ReadLE32(packet.data + offset + 2));
         skillInfo.level = static_cast<int>(static_cast<s16>(ReadLE16(packet.data + offset + 6)));
         skillInfo.spcost = static_cast<int>(static_cast<s16>(ReadLE16(packet.data + offset + 8)));
+        skillInfo.attackRange = static_cast<s16>(ReadLE16(packet.data + offset + 10));
         skillInfo.upgradable = packet.data[offset + 36];
 
         if (skillInfo.SKID >= 10000 && skillInfo.SKID < 10016) {

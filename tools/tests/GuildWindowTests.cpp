@@ -14,7 +14,7 @@ int main(){
     assert(ReadWindowPacket(state,0x1b6,basic.data(),114)&&state.id==77&&state.averageLevel==94&&state.exp==0xf0000000&&state.name=="Guild With Spaces"&&state.master=="Leader");
     assert(ReadWindowPacket(state,0x150,basic.data(),110));
     auto names=Packet(32);Put(names,4,2);Str(names,8,"Officer");assert(ReadWindowPacket(state,0x166,names.data(),names.size()));
-    auto positions=Packet(20);Put(positions,4,2);Put(positions,8,17);Put(positions,16,25);
+    auto positions=Packet(324);positions[2]=68;positions[3]=1;for(int i=0;i<20;++i)Put(positions,4+16*i,i);Put(positions,40,17);Put(positions,48,25);
     assert(ReadWindowPacket(state,0x160,positions.data(),positions.size())&&state.positions[2].name=="Officer"&&state.positions[2].tax==25&&state.positions[2].mode==17);
     auto changed=Packet(44);Put(changed,4,2);Put(changed,8,1);Put(changed,16,30);Str(changed,20,"Recruiter");
     assert(ReadWindowPacket(state,0x174,changed.data(),changed.size())&&state.positions[2].name=="Recruiter"&&state.positions[2].tax==30);
@@ -36,7 +36,7 @@ int main(){
     auto rank=Packet(16);rank[2]=16;Put(rank,4,100);Put(rank,8,200);Put(rank,12,3);assert(ReadWindowPacket(state,0x156,rank.data(),16)&&state.members[0].position==3);
     auto notice=Packet(182);Str(notice,2,"Subject");Str(notice,62,"Notice text");assert(ReadWindowPacket(state,0x16f,notice.data(),182)&&state.notice=="Notice text");
     auto relations=Packet(36);relations[2]=36;Put(relations,4,1);Put(relations,8,88);Str(relations,12,"Rival Guild");assert(ReadWindowPacket(state,0x14c,relations.data(),36)&&state.relations[0].hostile&&state.relations[0].id==88);
-    auto bans=Packet(92);Str(bans,4,"Former Member");Str(bans,52,"Reason");assert(ReadWindowPacket(state,0x163,bans.data(),92)&&state.bans[0].reason=="Reason");
+    auto bans=Packet(92);bans[2]=92;Str(bans,4,"Former Member");Str(bans,52,"Reason");assert(ReadWindowPacket(state,0x163,bans.data(),92)&&state.bans[0].reason=="Reason");
     auto added=Packet(106);std::copy(members.begin()+4,members.end(),added.begin()+2);Put(added,2,101);Put(added,6,201);Str(added,82,"New Member");
     assert(ReadWindowPacket(state,0x182,added.data(),106)&&state.members.size()==2);
     assert(ReadWindowPacket(state,0x176,added.data(),106)&&state.members.size()==2);

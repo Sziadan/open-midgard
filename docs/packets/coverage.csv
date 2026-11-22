@@ -249,10 +249,10 @@ AUDIT-0x015C,0x015C,map,S2C,PK12,PK01;PK02;PK47;PK48;PK45,Selected guild expulsi
 AUDIT-0x015D,0x015D,map,C2S,PK12,PK01;PK02;PK47;PK48;PK46,Selected typed guild dissolution captured through the Qt guild window action,C2S_ONLY,PK46.02-GUILD-CREATION-DISSOLUTION
 AUDIT-0x015E,0x015E,map,S2C,PK12,PK01;PK02;PK47;PK48;PK45,Selected disband result writer and guild-owned cleanup and refusal verified by probe and production replay,APPLICABLE_AND_FULLY_IMPLEMENTED_VERIFIED,PK12.GUILD-DISBAND
 AUDIT-0x015F,0x015F,map,S2C,PK12,PK01;PK02;PK47;PK48;PK45,Historical reason notice retained by client; no writer in selected server source,INACTIVE_FOR_SELECTED_SOURCE_CONFIG,PK12.GUILD-DISBAND
-AUDIT-0x0160,0x0160,map,S2C,PK11,PK01;PK02;PK47;PK48;PK45,"Explicit finding, ignored-registration or family seed owner; source verification still required",UNREVIEWED,
+AUDIT-0x0160,0x0160,map,S2C,PK11,PK01;PK02;PK47;PK48;PK45,Selected 20-slot position writer and atomic mode and tax snapshot verified by probe and replay,APPLICABLE_AND_FULLY_IMPLEMENTED_VERIFIED,PK11.GUILD-POSITIONS
 AUDIT-0x0161,0x0161,map,C2S,PK12,PK01;PK02;PK47;PK48;PK46,Selected Qt guild rank metadata captured,C2S_ONLY,PK46.02-GUILD-ADMIN-REQUESTS
-AUDIT-0x0162,0x0162,map,S2C,PK12,PK01;PK02;PK47;PK48;PK45,Provisional source-symbol family routing; manually confirm canonical identity,UNREVIEWED,
-AUDIT-0x0163,0x0163,map,S2C,PK12,PK01;PK02;PK47;PK48;PK45,Provisional source-symbol family routing; manually confirm canonical identity,UNREVIEWED,
+AUDIT-0x0162,0x0162,map,S2C,PK12,PK01;PK02;PK47;PK48;PK45,Selected skill writer and complete or empty snapshot and pending upgrade protection verified by probe and replay,APPLICABLE_AND_FULLY_IMPLEMENTED_VERIFIED,PK12.GUILD-SKILL-LIST
+AUDIT-0x0163,0x0163,map,S2C,PK12,PK01;PK02;PK47;PK48;PK45,Selected legacy ban writer and atomic snapshot and empty replacement verified by probe and replay,APPLICABLE_AND_FULLY_IMPLEMENTED_VERIFIED,PK12.GUILD-BAN-LIST
 AUDIT-0x0164,0x0164,map,S2C,PK47,PK01;PK02;PK48,Historical other guild list has no selected sender,INACTIVE_FOR_SELECTED_SOURCE_CONFIG,PK47.04-LEGACY-GUILD-MEMBER
 AUDIT-0x0165,0x0165,map,C2S,PK12,PK01;PK02;PK47;PK48;PK46,Selected guild creation captured through chat submission,C2S_ONLY,PK46.02-GUILD-CREATION-DISSOLUTION
 AUDIT-0x0166,0x0166,map,S2C,PK11,PK01;PK02;PK47;PK48;PK45,"Explicit finding, ignored-registration or family seed owner; source verification still required",UNREVIEWED,

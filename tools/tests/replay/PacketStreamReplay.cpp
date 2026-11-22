@@ -8499,6 +8499,83 @@ void GuildRankAndDisbandReplay()
     g_windowMgr.ClearChatEvents();
 }
 
+void GuildWindowSnapshotsReplay()
+{
+    SetCase("guild_window_snapshots", "PK45.03", "0160-0162-0163-selected",
+        "ProcessGameModePacketLoop -> production guild snapshot handlers");
+    auto& window = g_session.m_guildWindow;
+    const auto savedWindow = window;
+    const auto savedSkills = g_session.GetGuildSkillItems();
+    const auto savedPoints = g_session.GetGuildSkillPoint();
+    window = {};
+    window.positions[2] = {2, 1, 0, "Officer"};
+    window.positions[99] = {99, 1, 0, "Stale"};
+    CGameMode mode;
+    TestConnection input;
+    CGameModePacketRouter router;
+    RegisterDefaultGameModePacketHandlers(router);
+    auto receive = [&](const std::vector<u8>& bytes) {
+        Require(input.QueueBytes(bytes)
+            && ProcessGameModePacketLoop(mode, input, router, 1).packetsDispatched == 1,
+            "guild window snapshot did not reach the production handler");
+    };
+
+    auto positions = Unhex("60014401");
+    positions.resize(324);
+    for (u8 slot = 0; slot < 20; ++slot) {
+        const size_t offset = 4 + 16 * slot;
+        positions[offset] = slot;
+        positions[offset + 8] = slot;
+    }
+    positions[40] = 17;
+    positions[48] = 25;
+    receive(positions);
+    Require(window.positions.size() == 20 && !window.positions.count(99)
+        && window.positions.at(2).name == "Officer" && window.positions.at(2).mode == 17
+        && window.positions.at(2).tax == 25, "position snapshot replaced names or lost its rights and tax");
+    positions[4] = 1;
+    positions[40] = 7;
+    receive(positions);
+    receive(Unhex("60010400"));
+    Require(window.positions.size() == 20 && window.positions.at(2).mode == 17,
+        "duplicate or empty position snapshot replaced accepted positions");
+
+    auto skills = Unhex("62012b000500102701000000030008000900");
+    skills.resize(43);
+    skills.back() = 1;
+    receive(skills);
+    const auto& guildSkills = g_session.GetGuildSkillItems();
+    Require(guildSkills.size() == 1 && guildSkills.front().SKID == 10000 && guildSkills.front().attackRange == 9
+        && guildSkills.front().spcost == 8 && guildSkills.front().upgradable == 1
+        && g_session.GetGuildSkillPoint() == 5, "guild skill snapshot lost its row or points");
+    mode.m_isReqUpgradeSkillLevel = 1;
+    skills[2] = 44;
+    skills[4] = 8;
+    skills.push_back(0);
+    receive(skills);
+    Require(guildSkills.size() == 1 && g_session.GetGuildSkillPoint() == 5 && mode.m_isReqUpgradeSkillLevel,
+        "partial guild skill row changed learned state or completed the pending upgrade");
+    receive(Unhex("620106000300"));
+    Require(guildSkills.empty() && g_session.GetGuildSkillPoint() == 3 && !mode.m_isReqUpgradeSkillLevel,
+        "valid empty guild skill snapshot failed to replace its state");
+
+    auto bans = Unhex("63015c00");
+    bans.resize(92);
+    std::memcpy(bans.data() + 4, "Former Member", 13);
+    std::memcpy(bans.data() + 52, "Inactive", 8);
+    receive(bans);
+    Require(window.bans.size() == 1 && window.bans.front().name == "Former Member"
+        && window.bans.front().reason == "Inactive", "legacy guild ban fields were decoded at the wrong offsets");
+    bans[2] = 4;
+    Require(router.Dispatch(mode, {0x0163, 92, bans.data()}) && window.bans.size() == 1,
+        "inconsistent ban-list size discarded the accepted row");
+    receive(Unhex("63010400"));
+    Require(window.bans.empty() && window.positions.size() == 20, "empty ban list touched unrelated guild state");
+    window = savedWindow;
+    g_session.SetGuildSkillPoint(savedPoints);
+    for (const auto& skill : savedSkills) g_session.SetGuildSkillItem(skill);
+}
+
 void GuildInfoRefreshProductionSendReplay()
 {
     SetCase("guild_info_refresh_production_send", "PK46.02", "PK01.02-final-014f-guild-request-info",
@@ -13536,6 +13613,7 @@ int main(int argc,char** argv){try{
         GuildRelationsAndMenuReplay();
         GuildSummaryAndRosterReplay();
         GuildRankAndDisbandReplay();
+        GuildWindowSnapshotsReplay();
         GuildInfoRefreshProductionSendReplay();
     GuildInviteProductionSendReplay();
     RejectWhisperProductionSendReplay();
