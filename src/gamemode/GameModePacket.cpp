@@ -9490,23 +9490,18 @@ void HandlePartyMemberRemoved(CGameMode& mode, const PacketView& packet)
 
 void HandlePartyHpUpdate(CGameMode& mode, const PacketView& packet)
 {
-    if (!packet.data) {
+    const bool extended = ro::net::IsActivePartyHpUpdateExtendedPacket(packet.packetId);
+    if (!packet.data || packet.packetLength != (extended ? 14 : 10)) {
         return;
     }
 
     const u32 aid = ReadLE32(packet.data + 2);
     long long hp = 0;
     long long maxHp = 0;
-    if (ro::net::IsActivePartyHpUpdateExtendedPacket(packet.packetId)) {
-        if (packet.packetLength < 14) {
-            return;
-        }
+    if (extended) {
         hp = static_cast<long long>(ReadLE32(packet.data + 6));
         maxHp = static_cast<long long>(ReadLE32(packet.data + 10));
     } else {
-        if (packet.packetLength < 10) {
-            return;
-        }
         hp = static_cast<int>(ReadLE16(packet.data + 6));
         maxHp = static_cast<int>(ReadLE16(packet.data + 8));
     }

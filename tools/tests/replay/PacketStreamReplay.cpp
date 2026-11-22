@@ -6663,6 +6663,21 @@ void PartyRosterReplacementReplay()
     Require(retained && retained->partyPositionValid && retained->partyX == 50 && retained->partyY == 70,
         "same-map online stationary member lost the production 0x0107 marker during 0x00FB replacement");
     Require(retained->partyHp == 88 && retained->partyMaxHp == 100, "roster replacement lost cached HP by AID");
+    const auto hp = Unhex("06012a00000024005000");
+    const auto shortHp = Unhex("0601");
+    auto oversizedHp = hp;
+    oversizedHp.push_back(0);
+    Require(router.Dispatch(mode, {0x0106, static_cast<u16>(shortHp.size()), shortHp.data()})
+            && router.Dispatch(mode, {0x0106, static_cast<u16>(oversizedHp.size()), oversizedHp.data()})
+            && retained->partyHp == 88 && retained->partyMaxHp == 100,
+        "invalid 0106 sizes changed the party HP cache");
+    dispatch(Unhex("06016300000024005000"), 1);
+    Require(!g_session.FindPartyMemberByAid(99) && retained->partyHp == 88 && retained->partyMaxHp == 100,
+        "0106 for an unknown account changed the roster or an existing HP cache");
+    dispatch(hp, 1);
+    Require(retained->partyHp == 36 && retained->partyMaxHp == 80,
+        "selected 0106 did not update the existing party member's HP cache");
+    dispatch(Unhex("06012a00000058006400"), 1);
     Require(g_session.IsPartyMarkerEligible(*retained, "prontera"), "shared minimap policy rejected a same-map online marker");
     Require(!g_session.IsPartyMarkerEligible(*retained, "payon"), "shared minimap policy exposed a wrong-map marker");
     Require(g_session.m_amIPartyMaster && g_session.m_partyName == "Test", "roster replacement lost local leader or party-name state");
