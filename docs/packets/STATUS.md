@@ -1,6 +1,6 @@
 # Packet implementation status
 
-**Blade Stop pairs**. Selected `01D1` now releases the original pose and freeze when the server reverses the IDs. Replay covers overlapping pairs, death, vanish, and independent ShowEFST state. Staged Cursed Circle expiry through `0196` remains open. [Blade Stop evidence](evidence/PK45.03-blade-stop.md)
+**Blade Stop pairs**. Selected `01D1` releases the original pose and freeze when the server reverses the IDs. Cursed Circle target expiry through `0196` releases only the tagged pair. Replay covers overlapping holds, player and NPC casters, death, vanish, and independent ShowEFST state. Live playback remains open. [Blade Stop contract](contracts/PK45.03-BLADE-STOP.md)
 
 **Combo delay**. Selected `01D2` sets a relative deadline for the actor and supplies the duration to skill 272. Replay covers account aliases, actor removal and map exit. Live playback and the shared animation expiration check at system-clock rollover remain open. [Combo-delay contract](contracts/PK45.03-COMBO-DELAY.md)
 

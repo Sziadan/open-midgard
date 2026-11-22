@@ -2,7 +2,7 @@
 #include <array>
 #include <cstdint>
 #include <cstdio>
-#include <utility>
+#include <set>
 #include <vector>
 
 using u8 = std::uint8_t;
@@ -43,7 +43,9 @@ struct CWorld {
 };
 struct CGameMode {
     CWorld* m_world = nullptr;
-    std::vector<std::pair<u32, u32>> m_bladeStopPairs;
+    struct BladeStopPair { u32 source; u32 target; bool cursedCircle; };
+    std::vector<BladeStopPair> m_bladeStopPairs;
+    std::set<u32> m_pendingCursedCircleTargets;
 };
 struct PacketView { const u8* data = nullptr; unsigned int packetLength = 0; };
 u32 ReadLE32(const u8* data) {

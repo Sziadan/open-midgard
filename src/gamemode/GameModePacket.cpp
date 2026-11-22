@@ -1059,22 +1059,29 @@ void RefreshPacketBladeStop(CGameMode& mode, u32 gid)
     bool source = false;
     bool target = false;
     for (const auto& pair : mode.m_bladeStopPairs) {
-        source |= pair.first == gid;
-        target |= pair.second == gid;
+        source |= pair.source == gid;
+        target |= pair.target == gid;
     }
     actor->SetPacketBladeStop(source, target);
 }
 
-void RetirePacketBladeStopActor(CGameMode& mode, u32 gid)
+enum class BladeStopRetirement { Actor, CursedCircleCaster, CursedCircleTarget };
+
+void RetirePacketBladeStopActor(CGameMode& mode, u32 gid, BladeStopRetirement reason = BladeStopRetirement::Actor)
 {
+    if (reason != BladeStopRetirement::CursedCircleCaster) {
+        mode.m_pendingCursedCircleTargets.erase(gid);
+    }
     auto& pairs = mode.m_bladeStopPairs;
     bool changed = false;
     for (auto it = pairs.begin(); it != pairs.end();) {
-        if (it->first != gid && it->second != gid) {
+        const bool source = it->source == gid && reason != BladeStopRetirement::CursedCircleTarget;
+        const bool target = it->target == gid && reason != BladeStopRetirement::CursedCircleCaster;
+        if ((!source && !target) || (reason != BladeStopRetirement::Actor && !it->cursedCircle)) {
             ++it;
             continue;
         }
-        const u32 partner = it->first == gid ? it->second : it->first;
+        const u32 partner = source ? it->target : it->source;
         it = pairs.erase(it);
         changed = true;
         RefreshPacketBladeStop(mode, partner);
@@ -1094,22 +1101,33 @@ void HandleBladeStop(CGameMode& mode, const PacketView& packet)
     const u32 targetAid = ReadLE32(packet.data + 6);
     const CGameActor* source = ResolveSkillPacketActor(mode, sourceAid);
     const CGameActor* target = ResolveSkillPacketActor(mode, targetAid);
-    const std::pair<u32, u32> ids{source ? source->m_gid : sourceAid, target ? target->m_gid : targetAid};
+    const u32 sourceGid = source ? source->m_gid : sourceAid;
+    const u32 targetGid = target ? target->m_gid : targetAid;
     auto& pairs = mode.m_bladeStopPairs;
-    auto pair = std::find(pairs.begin(), pairs.end(), ids);
+    auto pair = std::find_if(pairs.begin(), pairs.end(), [&](const auto& entry) {
+        return entry.source == sourceGid && entry.target == targetGid;
+    });
     if (ReadLE32(packet.data + 10)) {
-        if (!source || !target || source == target || pair != pairs.end()) return;
-        pairs.push_back(ids);
+        if (!source || !target || source == target) return;
+        // The server announces the Cursed Circle target status before activating the pair.
+        const bool cursedCircle = mode.m_pendingCursedCircleTargets.erase(targetGid) != 0;
+        if (pair != pairs.end()) {
+            pair->cursedCircle |= cursedCircle;
+            return;
+        }
+        pairs.push_back({sourceGid, targetGid, cursedCircle});
     } else {
         // The status that ends first can emit the active pair in reverse order.
         if (pair == pairs.end()) {
-            pair = std::find(pairs.begin(), pairs.end(), std::make_pair(ids.second, ids.first));
+            pair = std::find_if(pairs.begin(), pairs.end(), [&](const auto& entry) {
+                return entry.source == targetGid && entry.target == sourceGid;
+            });
         }
         if (pair == pairs.end()) return;
         pairs.erase(pair);
     }
-    RefreshPacketBladeStop(mode, ids.first);
-    RefreshPacketBladeStop(mode, ids.second);
+    RefreshPacketBladeStop(mode, sourceGid);
+    RefreshPacketBladeStop(mode, targetGid);
 }
 
 // TEST_BODY_END server_sound_packet_family
@@ -1134,6 +1152,18 @@ void ApplyActorStatusVisual(CGameMode& mode, int statusType, u32 actorId, int fl
     }
     if (!actor) {
         return;
+    }
+
+    constexpr int cursedCircleCasterStatus = 416;
+    constexpr int cursedCircleTargetStatus = 417;
+    if (statusType == cursedCircleTargetStatus) {
+        if (flag) {
+            mode.m_pendingCursedCircleTargets.insert(actor->m_gid);
+        } else {
+            RetirePacketBladeStopActor(mode, actor->m_gid, BladeStopRetirement::CursedCircleTarget);
+        }
+    } else if (statusType == cursedCircleCasterStatus && !flag) {
+        RetirePacketBladeStopActor(mode, actor->m_gid, BladeStopRetirement::CursedCircleCaster);
     }
 
     actor->SendMsg(actor, 110, statusType, flag, 0);

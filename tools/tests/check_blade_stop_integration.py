@@ -53,9 +53,9 @@ ref_handler = definition(ref_packet, "void __thiscall CGameMode::Zc_BladeStop(")
 pe_handler = definition(pe, "void __thiscall CGameMode::Zc_BladeStop(")
 for token in (
     "packet.packetLength < 14", "ResolveSkillPacketActor(mode, sourceAid)",
-    "ResolveSkillPacketActor(mode, targetAid)", "pairs.push_back(ids)",
-    "std::make_pair(ids.second, ids.first)", "pairs.erase(pair)",
-    "RefreshPacketBladeStop(mode, ids.first)", "RefreshPacketBladeStop(mode, ids.second)",
+    "ResolveSkillPacketActor(mode, targetAid)", "pairs.push_back({sourceGid, targetGid, cursedCircle})",
+    "entry.source == targetGid && entry.target == sourceGid", "pairs.erase(pair)",
+    "RefreshPacketBladeStop(mode, sourceGid)", "RefreshPacketBladeStop(mode, targetGid)",
 ):
     if token not in local_handler:
         raise AssertionError(f"local Blade Stop handler missing {token}")

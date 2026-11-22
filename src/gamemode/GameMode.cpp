@@ -8278,6 +8278,7 @@ void ClearRuntimeActors(CGameMode& mode)
 {
     g_session.ClearForceAnimEndTicks();
     mode.m_bladeStopPairs.clear();
+    mode.m_pendingCursedCircleTargets.clear();
     mode.ClearChatRoomState();
     mode.m_bossMapPosition = {-1, -1};
     mode.m_pvpRankStartTick = 0;

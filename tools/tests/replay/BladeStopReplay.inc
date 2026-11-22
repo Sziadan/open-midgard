@@ -50,6 +50,16 @@ void BladeStopReplay()
         writeLE(bytes.data() + 2, aid);
         dispatch(bytes);
     };
+    const auto status = [&](u32 aid, u16 icon, bool active) {
+        std::vector<u8> bytes{0x96, 0x01, static_cast<u8>(icon), static_cast<u8>(icon >> 8),
+            0, 0, 0, 0, static_cast<u8>(active)};
+        writeLE(bytes.data() + 4, aid);
+        dispatch(bytes);
+    };
+    const auto cursedCircle = [&](u32 source, u32 target) {
+        status(target, 417, true);
+        dispatch(frame(source, target, 1));
+    };
     const auto start = frame(firstAid, accountAid, 1); // Blade Stop sends victim first.
     Require(input.QueueBytes({start.begin(), start.end() - 1})
             && ProcessGameModePacketLoop(mode, input, router, 1).packetsDispatched == 0
@@ -72,15 +82,18 @@ void BladeStopReplay()
     second->SetArgb(180, 90, 110, 130);
     const u32 priorTint = second->GetRenderTint();
     second->m_isSprArgbFixed = 1;
-    dispatch(frame(accountAid, firstAid, 1)); // Cursed Circle sends caster first.
-    dispatch(frame(accountAid, secondAid, 1));
+    cursedCircle(accountAid, firstAid);
+    cursedCircle(accountAid, secondAid);
+    status(accountAid, 416, true);
     const u32 playerDeadline = player.m_forceStateEndTick;
-    dispatch(frame(firstAid, accountAid, 0));
+    status(firstAid, 417, false); // The caster still has another target. No 01D1 release is sent.
     Require(!first->IsMotionFrozen() && second->IsMotionFrozen()
             && player.GetRenderTint() == gray && player.m_forceStateEndTick == playerDeadline,
-        "Cursed Circle release ended the caster pose or released another target");
+        "Cursed Circle status expiry failed to release only the expiring target");
     second->SetShowEfst(0x20);
     dispatch(frame(secondAid, accountAid, 0));
+    status(accountAid, 416, false);
+    status(secondAid, 417, false);
     Require(player.GetRenderTint() == 0xffffffffu && second->IsMotionFrozen()
             && second->GetRenderTint() == ((priorTint & 0xff000000u) | 0x00404040u),
         "Blade Stop release cleared an independent ShowEFST freeze or tint");
@@ -89,10 +102,33 @@ void BladeStopReplay()
         "Blade Stop overwrote the actor's underlying sprite color");
 
     dispatch(frame(firstAid, secondAid, 1));
+    cursedCircle(accountAid, secondAid);
+    cursedCircle(accountAid, firstAid);
+    status(accountAid, 416, true);
+    status(accountAid, 416, false);
+    Require(!first->IsMotionFrozen() && second->IsMotionFrozen()
+            && player.GetRenderTint() == 0xffffffffu && mode.m_bladeStopPairs.size() == 1,
+        "Cursed Circle caster status cancellation cleared an independent Blade Stop pair");
+    status(firstAid, 417, false);
+    status(secondAid, 417, false);
+    dispatch(frame(firstAid, secondAid, 0));
+
+    cursedCircle(firstAid, accountAid); // NPC casters do not get the caster icon.
+    cursedCircle(firstAid, secondAid);
+    status(secondAid, 417, false);
+    Require(!second->IsMotionFrozen() && player.IsMotionFrozen() && first->GetRenderTint() == gray,
+        "Cursed Circle target expiry required a caster icon for an NPC");
+    dispatch(frame(accountAid, firstAid, 0));
+    status(accountAid, 417, false);
+    Require(!player.IsMotionFrozen() && first->GetRenderTint() == 0xffffffffu,
+        "Cursed Circle NPC's final target did not release");
+
+    dispatch(frame(firstAid, secondAid, 1));
     vanish(firstAid, 1);
     Require(!second->IsMotionFrozen() && mode.m_bladeStopPairs.empty(),
         "death of one endpoint left its partner frozen");
     dispatch(frame(secondAid, firstAid, 1));
+    status(secondAid, 417, true);
     vanish(secondAid, 0);
     Require(!first->IsMotionFrozen() && mode.m_bladeStopPairs.empty(),
         "removal of one endpoint left its partner frozen");
@@ -100,10 +136,14 @@ void BladeStopReplay()
     dispatch(frame(secondAid, firstAid, 0));
     Require(!second->IsMotionFrozen() && !second->m_isForceState,
         "late release applied a pose to a replacement actor with the same ID");
+    dispatch(frame(firstAid, secondAid, 1));
+    status(secondAid, 417, false);
+    Require(second->IsMotionFrozen(), "reused actor ID inherited an old Cursed Circle marker");
     dispatch(frame(accountAid, firstAid, 1));
     g_world.NotifyActorDeleted(&player);
     mode.OnExit();
-    Require(mode.m_bladeStopPairs.empty() && player.GetRenderTint() == 0xffffffffu,
+    Require(mode.m_bladeStopPairs.empty() && mode.m_pendingCursedCircleTargets.empty()
+            && player.GetRenderTint() == 0xffffffffu,
         "map exit retained an active Blade Stop presentation");
     SkillPacketReplayAccess::SetCurrent(nullptr);
     std::cout << "{\"case_id\":\"blade_stop_01d1\",\"outcome\":\"PASS\"}\n";
