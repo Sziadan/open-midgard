@@ -1,5 +1,7 @@
 # Packet implementation status
 
+**Effect notifications**. Selected `019B` now plays refining and pharmacy feedback through the actor effect launcher. Replay verifies all nine visual mappings and limits local duplicate suppression to level-ups. [Effect notification contract](contracts/PK45.03-NOTIFY-EFFECT.md)
+
 **Name replies**. Selected `0194` resolves character IDs for item producer names. Selected `0195` resolves actor names and affiliations, including the pending self-disguise lookup. Replay verifies that removal clears cached actor identity and that a late reply leaves it cleared. [Character-name contract](contracts/PK45.CHARACTER-NAME.md) [Actor-name contract](contracts/PK45.02-ACTOR-NAME.md)
 
 **Talkie Box**. Selected `0191` frames are verified through the production router and Qt renderer. The label survives the trap appearance change and disappears at expiry or removal. The selected frame requires a nonzero skill-unit ID and accepts up to 80 bounded text bytes. [Talkbox contract](contracts/PK45.03-TALKBOX.md)

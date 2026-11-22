@@ -4679,3 +4679,7 @@ Selected `0191` is verified from its current server emitter, retained reference 
 ## 2026-11-22 — PK45.02 selected name replies
 
 The selected server layout probe and production verification resolve `0194` as the character-ID reply and `0195` as the full actor reply. A pending self-disguise query now resolves under the echoed actor alias. Replay exercises full-width affiliations, vanish and reappearance, and late reply rejection. [Actor name contract](contracts/PK45.02-ACTOR-NAME.md) [Character name contract](contracts/PK45.CHARACTER-NAME.md)
+
+## 2026-11-22 — PK45.03 crafting effect notifications
+
+Selected `019B` launches the reference refining and pharmacy effects. The server probe checks all enum bytes, and the production replay checks actual actor effect ownership and IDs, self level-up deduplication, and repeated crafting feedback. [Effect notification contract](contracts/PK45.03-NOTIFY-EFFECT.md)

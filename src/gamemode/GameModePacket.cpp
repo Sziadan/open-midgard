@@ -645,7 +645,7 @@ CSkill* ResolveSkillPacketUnit(CGameMode& mode, u32 aid)
 
 void HandleNotifyEffect(CGameMode& mode, const PacketView& packet)
 {
-    if (!packet.data || packet.packetLength < 10) {
+    if (!packet.data || packet.packetLength != 10) {
         return;
     }
 
@@ -654,6 +654,9 @@ void HandleNotifyEffect(CGameMode& mode, const PacketView& packet)
     }
 
     const u32 actorId = ReadLE32(packet.data + 2);
+    if (actorId == 0) {
+        return;
+    }
     const u32 effectType = ReadLE32(packet.data + 6);
     CGameActor* actor = ResolveSkillPacketActor(mode, actorId);
     if (!actor) {
@@ -680,6 +683,20 @@ void HandleNotifyEffect(CGameMode& mode, const PacketView& packet)
     case kNotifyEffectJobLevelUpSuperNovice:
         effectId = kEffectIdJobLevelUpSuperNovice;
         break;
+    case 2: // Refine failure.
+        effectId = 155;
+        break;
+    case 3: // Refine success.
+        effectId = 154;
+        break;
+    case 4: // The reference sets a game-over flag without visible feedback here.
+        return;
+    case 5: // Pharmacy success.
+        effectId = 305;
+        break;
+    case 6: // Pharmacy failure.
+        effectId = 306;
+        break;
     default:
         DbgError("[GameMode] unhandled notify effect type=%u actor=%u\n",
             static_cast<unsigned int>(effectType),
@@ -687,7 +704,9 @@ void HandleNotifyEffect(CGameMode& mode, const PacketView& packet)
         return;
     }
 
-    if (ShouldSuppressSelfNotifyEffect(actorId, effectId)) {
+    const bool levelUp = effectType == kNotifyEffectBaseLevelUp || effectType == kNotifyEffectJobLevelUp
+        || effectType >= kNotifyEffectBaseLevelUpSuperNovice;
+    if (levelUp && ShouldSuppressSelfNotifyEffect(actorId, effectId)) {
         DbgLog("[GameMode] notify effect suppressed actor=%u type=%u effect=%u\n",
             static_cast<unsigned int>(actorId),
             static_cast<unsigned int>(effectType),
@@ -700,11 +719,13 @@ void HandleNotifyEffect(CGameMode& mode, const PacketView& packet)
         static_cast<unsigned int>(effectType),
         static_cast<unsigned int>(effectId),
         actor == (mode.m_world ? static_cast<CGameActor*>(mode.m_world->m_player) : nullptr));
-    if (!actor->LaunchEffect(static_cast<int>(effectId), vector3d{ 0.0f, 0.0f, 0.0f }, 0.0f)) {
+    if (levelUp) {
         LaunchLevelUpEffect(actor, effectId);
-    }
-    if (actorId == g_session.m_aid || actorId == g_session.m_gid) {
-        RecordLocalLevelUpEffect(effectId);
+        if (actorId == g_session.m_aid || actorId == g_session.m_gid) {
+            RecordLocalLevelUpEffect(effectId);
+        }
+    } else {
+        actor->LaunchEffect(static_cast<int>(effectId), vector3d{}, 0.0f);
     }
 }
 

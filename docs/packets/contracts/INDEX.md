@@ -1,5 +1,7 @@
 # Packet contract index
 
+[PK45.03-NOTIFY-EFFECT](PK45.03-NOTIFY-EFFECT.md) covers the selected `019B` actor notification enum and effects.
+
 [PK45.02-ACTOR-NAME](PK45.02-ACTOR-NAME.md) covers the selected `008C` actor request, `0195` full reply, self-disguise alias, and cache lifetime.
 
 [PK45.03-TALKBOX](PK45.03-TALKBOX.md) covers selected `0191` framing, bounded text decoding, and skill-unit label presentation and lifetime.
