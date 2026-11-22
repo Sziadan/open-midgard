@@ -20,6 +20,8 @@
 
 #include <chrono>
 #include <algorithm>
+#include <array>
+#include <string_view>
 #include <cmath>
 #include <cstddef>
 #include <cstdio>
@@ -1066,7 +1068,7 @@ void ReplaySkillDamagePosition(const std::string& path)
 void ReplaySkillMessagePacket(const std::string& path)
 {
     const std::vector<ScenarioPacket> packets = LoadPacketSequence(path);
-    Require(packets.size() == 3, "0215 replay requires mapped, unmapped, and coalesced mapped messages");
+    Require(packets.size() == 14, "0215 replay requires all selected messages and the three unmapped IDs");
     std::vector<u8> stream;
     for (const ScenarioPacket& item : packets) {
         Require(item.opcode == 0x0215 && item.bytes.size() == 6,
@@ -1078,6 +1080,10 @@ void ReplaySkillMessagePacket(const std::string& path)
     g_windowMgr.ClearChatEvents();
     CGameModePacketRouter router;
     RegisterDefaultGameModePacketHandlers(router);
+    PacketView incomplete{};
+    int incompleteLength = 0;
+    Require(!TryReadPacket(stream.data(), 5, incomplete, incompleteLength),
+        "0215 framing accepted an incomplete message ID");
     size_t offset = 0;
     int dispatched = 0;
     while (offset < stream.size()) {
@@ -1092,12 +1098,26 @@ void ReplaySkillMessagePacket(const std::string& path)
         ++dispatched;
     }
     const auto& events = g_windowMgr.GetChatEvents();
-    Require(dispatched == 3 && offset == stream.size(), "coalesced 0215 stream boundary was not preserved");
-    Require(events.size() == 2
-        && events[0].text == "All abnormal status effects have been removed."
-        && events[1].text == "You will be immune to abnormal status effects for the next minute.",
-        "mapped/unmapped 0215 notices or following frame dispatch differs");
-    std::cout << "SkillMessage opcode=0x0215 frames=3 mappedNotices=2 coalescedBoundary=preserved\n";
+    Require(dispatched == static_cast<int>(packets.size()) && offset == stream.size(),
+        "coalesced 0215 stream boundary was not preserved");
+    constexpr std::array<std::string_view, 11> expected{
+        "All abnormal status effects have been removed.",
+        "You will be immune to abnormal status effects for the next minute.",
+        "Your Max HP will stay increased for the next minute.",
+        "Your Max SP will stay increased for the next minute.",
+        "All of your Stats will stay increased for the next minute.",
+        "Your weapon will remain blessed with Holy power for the next minute.",
+        "Your armor will remain blessed with Holy power for the next minute.",
+        "Your Defense will stay increased for the next 10 seconds.",
+        "Your Attack strength will be increased for the next minute.",
+        "Your Accuracy and Flee Rate will be increased for the next minute.",
+        "This target is fully coated, so Full Strip will not work."
+    };
+    Require(events.size() == expected.size(), "unknown 0215 ID changed the transcript");
+    for (size_t i = 0; i < expected.size(); ++i) {
+        Require(events[i].text == expected[i], "0215 notice text or dispatch order differs");
+    }
+    std::cout << "SkillMessage opcode=0x0215 frames=14 mappedNotices=11 coalescedBoundary=preserved\n";
 }
 
 void ReplaySkillDamageExtendedExtra(const std::string& path)

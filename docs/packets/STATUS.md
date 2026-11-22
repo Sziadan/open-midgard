@@ -1,5 +1,7 @@
 # Packet implementation status
 
+**Skill messages**. Selected `0215` displays eleven Gospel and Full Strip notices. Replay verifies their text and confirms that ignored IDs preserve the next packet boundary. [Skill message evidence](evidence/PK45.03-skill-message.md)
+
 **GM status summary**. Selected `0214` sends the inspected stats to the authorized requester. Production replay verifies the five chat lines and unchanged local stats. [GM status summary contract](contracts/PK24.GM-STATUS-SUMMARY.md)
 
 **Star skill results**. The selected `020E` producer emits six result values in the 32-byte frame. The client waits past the historical 24-byte boundary and processes the following Feeling confirmation separately. [Star skill evidence](evidence/PK45.03-star-skill-020e.md)

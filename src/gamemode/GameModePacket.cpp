@@ -4933,40 +4933,51 @@ void HandleSkillFailAck(CGameMode& mode, const PacketView& packet)
 
 void HandleSkillMessage(CGameMode&, const PacketView& packet)
 {
-    if (!packet.data || packet.packetLength < 6) {
+    if (!packet.data || packet.packetLength != 6) {
         return;
     }
 
     const char* message = nullptr;
-    switch (ReadLE32(packet.data + 2)) {
+    unsigned messageId = 0;
+    switch (static_cast<s32>(ReadLE32(packet.data + 2))) {
     case 0x15:
+        messageId = 889;
         message = "All abnormal status effects have been removed.";
         break;
     case 0x16:
+        messageId = 890;
         message = "You will be immune to abnormal status effects for the next minute.";
         break;
     case 0x17:
+        messageId = 891;
         message = "Your Max HP will stay increased for the next minute.";
         break;
     case 0x18:
+        messageId = 892;
         message = "Your Max SP will stay increased for the next minute.";
         break;
     case 0x19:
+        messageId = 893;
         message = "All of your Stats will stay increased for the next minute.";
         break;
     case 0x1C:
+        messageId = 894;
         message = "Your weapon will remain blessed with Holy power for the next minute.";
         break;
     case 0x1D:
+        messageId = 895;
         message = "Your armor will remain blessed with Holy power for the next minute.";
         break;
     case 0x1E:
+        messageId = 896;
         message = "Your Defense will stay increased for the next 10 seconds.";
         break;
     case 0x1F:
+        messageId = 897;
         message = "Your Attack strength will be increased for the next minute.";
         break;
     case 0x20:
+        messageId = 898;
         message = "Your Accuracy and Flee Rate will be increased for the next minute.";
         break;
     case 0x28:
@@ -4978,7 +4989,10 @@ void HandleSkillMessage(CGameMode&, const PacketView& packet)
         return;
     }
 
-    g_windowMgr.PushChatEvent(message, 10198015u, 7);
+    ro::UiMessageStrings strings;
+    if (messageId) strings.Load();
+    const std::string text = messageId ? strings.Get(messageId, message) : message;
+    g_windowMgr.PushChatEvent(text.c_str(), 10198015u, 7);
 }
 
 bool SessionIsAttack(int action)

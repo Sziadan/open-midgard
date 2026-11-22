@@ -2,3 +2,14 @@
 0x0215	150215000000	Mapped Gospel status-cleared notice (code 0x15)
 0x0215	1502FFFFFFFF	Unmapped notice code is ignored
 0x0215	150216000000	Following coalesced frame emits the Gospel immunity notice
+0x0215	150217000000	Maximum HP
+0x0215	150218000000	Maximum SP
+0x0215	150219000000	All stats
+0x0215	15021A000000	Blessing has a separate notification path
+0x0215	15021B000000	Increase AGI has a separate notification path
+0x0215	15021C000000	Holy weapon
+0x0215	15021D000000	Holy armor
+0x0215	15021E000000	Defense
+0x0215	15021F000000	Attack
+0x0215	150220000000	Accuracy and flee
+0x0215	150228000000	Full Strip blocked by coating

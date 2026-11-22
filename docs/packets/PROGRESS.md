@@ -4777,3 +4777,7 @@ The selected source probe verifies the length override and all six emitted `020E
 ## 2026-11-22 — GM status summary
 
 The selected source probe verifies requester permission and group checks plus the exact `0214` bytes. Production TCP replay verifies the complete five-line transcript and local stat isolation. [GM status summary evidence](evidence/PK45.03-gm-status-summary-0214.md)
+
+## 2026-11-22 — selected skill messages
+
+The selected `0215` probe checks the version gate and exact payload bytes. Runtime replay checks all eleven notices and the frame boundary after ignored signed and positive IDs. [Skill message evidence](evidence/PK45.03-skill-message.md)
