@@ -1,5 +1,7 @@
 # Packet implementation status
 
+**Homunculus status and feeding**. Selected `022E`, `022F`, and `0230` match the source layouts. The client scopes status deltas to the active homunculus, and TCP replay verifies the feeding sequence. [Homunculus status contract](contracts/PK28.HOMUNCULUS-STATUS.md)
+
 **Actor walking compatibility**. The selected server emits `02EC`. The retained 65-byte `022C` route keeps the full weapon value and current facing. [Walking source probe and TCP replay](evidence/PK45.03-actor-walking-decoder.md)
 
 **Actor spawn without font**. The selected server uses `02EE` and `02ED`. The retained `022A` and `022B` decoders now preserve 32-bit weapon values, and TCP replay verifies both boundaries. [Source layout and replay evidence](evidence/PK45.03-actor-nofont-022a-022b.md)

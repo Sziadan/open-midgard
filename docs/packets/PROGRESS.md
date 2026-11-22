@@ -4797,3 +4797,7 @@ The selected source gate uses the font-bearing pair. The retained `022A` and `02
 ## 2026-11-22 — actor walking compatibility
 
 The selected source probe distinguishes 64- and 65-byte historical `022C` layouts from selected `02EC`. TCP replay verifies the retained weapon, facing, timed path, and boundary before `02EC`. [Walking source and replay evidence](evidence/PK45.03-actor-walking-decoder.md)
+
+## 2026-11-22 — homunculus status and feeding
+
+The selected source probe verifies property offsets and owner-only status and feed packets. Production replay checks the old-GID guard and success ordering after hunger and intimacy. [Homunculus status evidence](evidence/PK45.03-homunculus-022e-0230.md)

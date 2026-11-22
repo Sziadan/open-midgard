@@ -451,9 +451,9 @@ AUDIT-0x022A,0x022A,map,S2C,PK24,PK01;PK02;PK47;PK48;PK45,Selected idle gate use
 AUDIT-0x022B,0x022B,map,S2C,PK24,PK01;PK02;PK47;PK48;PK45,Selected spawn gate uses the font variant. Retained client width and appearance replayed.,INACTIVE_FOR_SELECTED_SOURCE_CONFIG,PK24.LEGACY-ACTOR-ENTRY
 AUDIT-0x022C,0x022C,map,S2C,PK45,PK01;PK02;PK47;PK48,Selected walking gate emits 02EC. Historical lengths probed and retained 65-byte route replayed.,INACTIVE_FOR_SELECTED_SOURCE_CONFIG,PK45.03-ACTOR-WALKING
 AUDIT-0x022D,0x022D,map,C2S,PK47,PK01;PK02;PK48;PK46,Selected five-byte homunculus menu command captured through confirmed status actions,C2S_ONLY,PK46.02-COMPANION-STATUS-REQUESTS
-AUDIT-0x022E,0x022E,map,unresolved,PK28,PK01;PK02;PK47;PK48,"Explicit finding, ignored-registration or family seed owner; source verification still required",UNREVIEWED,
-AUDIT-0x022F,0x022F,map,S2C,PK28,PK01;PK02;PK47;PK48,"Explicit finding, ignored-registration or family seed owner; source verification still required",UNREVIEWED,
-AUDIT-0x0230,0x0230,map,S2C,PK28,PK01;PK02;PK47;PK48,"Explicit finding, ignored-registration or family seed owner; source verification still required",UNREVIEWED,
+AUDIT-0x022E,0x022E,map,S2C,PK28,PK01;PK02;PK47;PK48,Selected property layout and lifecycle replay verified,APPLICABLE_AND_FULLY_IMPLEMENTED_VERIFIED,PK28.HOMUNCULUS-STATUS
+AUDIT-0x022F,0x022F,map,S2C,PK28,PK01;PK02;PK47;PK48,Selected feed bytes and preceding status deltas replayed,APPLICABLE_AND_FULLY_IMPLEMENTED_VERIFIED,PK28.HOMUNCULUS-STATUS
+AUDIT-0x0230,0x0230,map,S2C,PK28,PK01;PK02;PK47;PK48,Selected owner and delta bytes probed. Current-GID guard replayed,APPLICABLE_AND_FULLY_IMPLEMENTED_VERIFIED,PK28.HOMUNCULUS-STATUS
 AUDIT-0x0231,0x0231,map,C2S,PK28,PK01;PK02;PK47;PK48;PK46,Selected 26-byte homunculus rename captured from the mode and confirmed status action,C2S_ONLY,PK46.02-COMPANION-STATUS-REQUESTS
 AUDIT-0x0232,0x0232,map,C2S,PK50,PK01;PK02;PK47;PK48;PK46,Selected nine-byte companion movement captured through the C++ controller,C2S_ONLY,PK46.02-COMPANION-MOVEMENT-REQUESTS
 AUDIT-0x0233,0x0233,map,C2S,PK47,PK01;PK02;PK48;PK46,Selected 11-byte companion attack and stop captured through the C++ controller,C2S_ONLY,PK46.02-COMPANION-MOVEMENT-REQUESTS

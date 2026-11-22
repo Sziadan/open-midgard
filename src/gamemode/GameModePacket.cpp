@@ -2215,11 +2215,13 @@ void HandleHomunFeedResult(CGameMode& mode, const PacketView& packet)
 
 void HandleHomunStatus(CGameMode& mode, const PacketView& packet)
 {
-    if (!packet.data || packet.packetLength != 12) return;
+    if (!packet.data || packet.packetLength != 12 || packet.data[2] != 0) return;
     const auto gid = ReadLE32(packet.data + 4);
-    const auto* actor = mode.m_world && gid ? mode.m_world->GetGameActorByAID(gid) : nullptr;
+    const u8 state = packet.data[3];
+    if (!gid || (state != 0 && gid != g_session.m_homunGID)) return;
+    const auto* actor = mode.m_world ? mode.m_world->GetGameActorByAID(gid) : nullptr;
     auto& status = g_session.m_homunStatus;
-    switch (packet.data[3]) {
+    switch (state) {
     case 0:
         if (gid != g_session.m_homunGID) {
             mode.DeactivateHomunculus();
@@ -2232,11 +2234,13 @@ void HandleHomunStatus(CGameMode& mode, const PacketView& packet)
     case 1: status.intimacy = ReadCompanionI32(packet.data + 8); break;
     case 2: status.hunger = ReadCompanionI32(packet.data + 8); break;
     case 3:
-        if (actor) status.accessory = ReadLE32(packet.data + 8);
-        return;
+        if (!actor) return;
+        status.accessory = ReadLE32(packet.data + 8);
+        break;
     default: return;
     }
     if (actor) status.job = actor->m_job;
+    if (g_windowMgr.m_homunInfoWnd) g_windowMgr.m_homunInfoWnd->Invalidate();
 }
 
 void HandleNotifyMapProperty(CGameMode& mode, const PacketView& packet)

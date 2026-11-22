@@ -4088,10 +4088,18 @@ void CompanionIdentityReplay()
     Require(router.Dispatch(mode, packet) && g_session.m_homunGID == 0xf1000011u,
         "homunculus identity did not retain the unsigned GID");
     bytes[3] = 1;
-    bytes[4] = 0x33;
     bytes[10] = 1;
     Require(router.Dispatch(mode, packet) && g_session.m_homunGID == 0xf1000011u
         && g_session.m_homunStatus.intimacy == 65536, "homunculus status lost the 32-bit update or replaced the GID");
+    bytes[4] = 0x33;
+    bytes[10] = 2;
+    Require(router.Dispatch(mode, packet) && g_session.m_homunStatus.intimacy == 65536,
+        "a delta for an old homunculus changed the current companion");
+    bytes[4] = 0x11;
+    bytes[2] = 1;
+    Require(router.Dispatch(mode, packet) && g_session.m_homunStatus.intimacy == 65536,
+        "an unsupported 0230 companion type changed homunculus status");
+    bytes[2] = 0;
 
     std::array<u8, 71> homun{};
     homun[0] = 0x2e;
@@ -4186,6 +4194,15 @@ void CompanionIdentityReplay()
     Require(TryReadPacket(feed.data(), 5, packet, consumed) && consumed == 5 && router.Dispatch(mode, packet)
         && hs.stateId == 29 && homunActor.emotions == 0 && g_windowMgr.GetChatEvents().empty(),
         "homunculus feed success did not set state 29 without failure effects");
+    const auto feedBatch = Unhex("30020002110000f11500000030020001110000f1640000002f0201f501");
+    TestConnection input;
+    LoopbackPeer server(input);
+    server.Send(feedBatch);
+    WaitKernelPending(input, static_cast<int>(feedBatch.size()));
+    Require(ProcessGameModePacketLoop(mode, input, router, 3).packetsDispatched == 3
+        && input.BufferedBytes() == 0 && hs.hunger == 21 && hs.intimacy == 100
+        && hs.stateId == 29 && homunActor.emotions == 0,
+        "selected feeding updates did not frame and apply before their success result");
     feed[2] = 0;
     Require(router.Dispatch(mode, packet), "homunculus feed failure did not dispatch");
     const auto& feedEvents = g_windowMgr.GetChatEvents();
