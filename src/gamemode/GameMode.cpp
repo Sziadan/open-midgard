@@ -97,6 +97,7 @@
 #include <map>
 #include <cstdio>
 #include <cstring>
+#include <limits>
 #include <vector>
 
 #if RO_ENABLE_QT6_UI
@@ -6858,7 +6859,7 @@ bool RequestNpcNext(u32 npcId)
     return sent;
 }
 
-bool RequestNpcInputNumber(u32 npcId, u32 value)
+bool RequestNpcInputNumber(u32 npcId, s32 value)
 {
     if (npcId == 0) {
         return false;
@@ -6872,9 +6873,9 @@ bool RequestNpcInputNumber(u32 npcId, u32 value)
     const bool sent = CRagConnection::instance()->SendPacket(
         reinterpret_cast<const char*>(&packet),
         static_cast<int>(sizeof(packet)));
-    DbgLog("[GameMode] npc input number npc=%u value=%u sent=%d\n",
+    DbgLog("[GameMode] npc input number npc=%u value=%d sent=%d\n",
         static_cast<unsigned int>(npcId),
-        static_cast<unsigned int>(value),
+        static_cast<int>(value),
         sent ? 1 : 0);
     return sent;
 }
@@ -10999,7 +11000,7 @@ bool ReplayRequestNpcNext(u32 npcId)
 {
     return RequestNpcNext(npcId);
 }
-bool ReplayRequestNpcInputNumber(u32 npcId, u32 value)
+bool ReplayRequestNpcInputNumber(u32 npcId, s32 value)
 {
     return RequestNpcInputNumber(npcId, value);
 }
@@ -13411,8 +13412,14 @@ msgresult_t CGameMode::SendMsg(int msg, msgparam_t wparam, msgparam_t lparam, ms
     case GameMsg_RequestNpcNext:
         return RequestNpcNext(static_cast<u32>(wparam)) ? 1 : 0;
 
-    case GameMsg_RequestNpcInputNumber:
-        return RequestNpcInputNumber(static_cast<u32>(wparam), static_cast<u32>(lparam)) ? 1 : 0;
+    case GameMsg_RequestNpcInputNumber: {
+        const u32 npcId = static_cast<u32>(wparam);
+        if (!m_world || !m_world->GetGameActorByAID(npcId)
+            || lparam < (std::numeric_limits<s32>::min)() || lparam > (std::numeric_limits<s32>::max)()) {
+            return 0;
+        }
+        return RequestNpcInputNumber(npcId, static_cast<s32>(lparam)) ? 1 : 0;
+    }
 
     case GameMsg_RequestNpcInputString: {
         const u32 npcId = static_cast<u32>(wparam);

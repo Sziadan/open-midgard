@@ -3709,7 +3709,7 @@ void HandleSelfStatusParam(CGameMode& mode, const PacketView& packet)
 
 void HandleSelfStatInfo(CGameMode& mode, const PacketView& packet)
 {
-    if (!packet.data || packet.packetLength < 14) {
+    if (!packet.data || packet.packetLength != 14) {
         return;
     }
 
@@ -4050,11 +4050,14 @@ void HandleNpcDialogMenu(CGameMode& mode, const PacketView& packet)
 
 void HandleNpcDialogNumberInput(CGameMode& mode, const PacketView& packet)
 {
-    if (!packet.data || packet.packetLength < 6) {
+    if (!packet.data || packet.packetLength != 6) {
         return;
     }
 
     const u32 npcId = ReadLE32(packet.data + 2);
+    if (npcId == 0 || !mode.m_world || !mode.m_world->GetGameActorByAID(npcId)) {
+        return;
+    }
     RememberNpcConversation(mode, npcId);
     if (g_windowMgr.m_sayDialogWnd) {
         g_windowMgr.m_sayDialogWnd->ClearAction();
@@ -4071,7 +4074,7 @@ void HandleNpcDialogNumberInput(CGameMode& mode, const PacketView& packet)
 
 void HandleNpcDialogStringInput(CGameMode& mode, const PacketView& packet)
 {
-    if (!packet.data || packet.packetLength < 6) {
+    if (!packet.data || packet.packetLength != 6) {
         return;
     }
 

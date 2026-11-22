@@ -608,7 +608,7 @@ struct PACKET_CZ_NPC_NEXT_CLICK {
 struct PACKET_CZ_NPC_INPUT_NUMBER {
     u16 PacketType;    // 0x0143
     u32 NpcId;
-    u32 Value;
+    s32 Value;
 };
 
 struct PACKET_CZ_NPC_INPUT_STRING {

@@ -218,10 +218,10 @@ AUDIT-0x013D,0x013D,map,S2C,PK45,PK01;PK02;PK47;PK48,Selected signed HP/SP recov
 AUDIT-0x013E,0x013E,map,S2C,PK23,PK01;PK02;PK47;PK48;PK45,Selected cast writer and targeted ground and actor delivery verified by source probe and production replay,APPLICABLE_AND_FULLY_IMPLEMENTED_VERIFIED,PK23.SKILL-RECEIVE
 AUDIT-0x013F,0x013F,map,C2S,PK47,PK01;PK02;PK48;PK46;PK38,Selected GM item and monster request captured from source chat,C2S_ONLY,PK46.02-GM-ITEM-MONSTER
 AUDIT-0x0140,0x0140,map,C2S,PK45,PK01;PK02;PK47;PK48;PK46,Selected GM map-move command captured through source chat and map handoff,C2S_ONLY,PK46.02-GM-MAP-MOVE
-AUDIT-0x0141,0x0141,map,S2C,PK24,PK01;PK02;PK47;PK48;PK45,Provisional source-symbol family routing; manually confirm canonical identity,UNREVIEWED,
-AUDIT-0x0142,0x0142,map,S2C,PK25,PK01;PK02;PK47;PK48;PK45,Provisional source-symbol family routing; manually confirm canonical identity,UNREVIEWED,
-AUDIT-0x0143,0x0143,map,C2S,PK25,PK01;PK02;PK47;PK48;PK46,Selected numeric response captured with zero UI retry and signed-boundary bit patterns,C2S_ONLY,PK46.02-map-npc-number-input-request
-AUDIT-0x0144,0x0144,map,S2C,PK25,PK01;PK02;PK47;PK48,"Explicit finding, ignored-registration or family seed owner; source verification still required",UNREVIEWED,
+AUDIT-0x0141,0x0141,map,S2C,PK24,PK01;PK02;PK47;PK48;PK45,Selected signed base and bonus status verified by source probe and state ownership replay,APPLICABLE_AND_FULLY_IMPLEMENTED_VERIFIED,PK24.04-RESOURCE-AND-STATE-VERIFICATION
+AUDIT-0x0142,0x0142,map,S2C,PK25,PK01;PK02;PK47;PK48;PK45,Selected numeric prompt and NPC ownership verified through source probe and production window-to-wire replay,APPLICABLE_AND_FULLY_IMPLEMENTED_VERIFIED,PK25.NPC-NUMBER-PROMPT
+AUDIT-0x0143,0x0143,map,C2S,PK25,PK01;PK02;PK47;PK48;PK46,Selected signed response parser and zero and maximum and retry verified; UI overflow preserves prompt,C2S_ONLY,PK46.02-map-npc-number-input-request
+AUDIT-0x0144,0x0144,map,S2C,PK25,PK01;PK02;PK47;PK48,Selected direct compass emitter verified by probe and marker lifecycle and render replays,APPLICABLE_AND_FULLY_IMPLEMENTED_VERIFIED,PK25.03-COMPASS
 AUDIT-0x0145,0x0145,map,S2C,PK45,PK01;PK02;PK47;PK48,Selected registry retains a legacy length-only row and the selected emitter uses 01B3; no client stream frame for 0145,INACTIVE_FOR_SELECTED_SOURCE_CONFIG,PK45.03-SHOW-IMAGE
 AUDIT-0x0146,0x0146,map,C2S,PK25,PK01;PK02;PK47;PK48;PK46,Selected close action captured after offline retry from production dialogue UI,C2S_ONLY,PK46.02-map-npc-dialog-close-request
 AUDIT-0x0147,0x0147,map,S2C,PK45,PK01;PK02;PK47;PK48;PK38,Source identity traced in PK38.04; retain PK38 for item-action integration,UNREVIEWED,PK38.04-ITEM-ACTION-VERIFICATION

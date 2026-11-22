@@ -18,6 +18,7 @@
 #include <QString>
 #endif
 
+#include <charconv>
 #include <cstdlib>
 
 namespace {
@@ -446,7 +447,13 @@ bool UINpcInputWnd::SubmitCurrentText()
 
     bool sent = false;
     if (submitAction == SubmitAction::NpcNumber) {
-        sent = g_modeMgr.SendMsg(CGameMode::GameMsg_RequestNpcInputNumber, npcId, std::strtoul(textCopy.c_str(), nullptr, 10), 0) != 0;
+        s32 value = 0;
+        const char* end = textCopy.data() + textCopy.size();
+        const auto parsed = std::from_chars(textCopy.data(), end, value);
+        if (parsed.ec != std::errc{} || parsed.ptr != end || value < 0) {
+            return false;
+        }
+        sent = g_modeMgr.SendMsg(CGameMode::GameMsg_RequestNpcInputNumber, npcId, value, 0) != 0;
     } else if (submitAction == SubmitAction::NpcString) {
         sent = g_modeMgr.SendMsg(CGameMode::GameMsg_RequestNpcInputString, npcId, reinterpret_cast<msgparam_t>(textCopy.c_str()), 0) != 0;
     } else if (submitAction == SubmitAction::GameMessage) {

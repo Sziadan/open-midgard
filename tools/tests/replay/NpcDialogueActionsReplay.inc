@@ -157,6 +157,15 @@ void NpcDialogueActionsReplay()
         Require(!sparseMenu->m_show && mode.m_isOnQuest != 0 && mode.m_lastNaid == kDialogueNpcId,
             "successful sparse-menu choice did not close only the menu while retaining the interaction");
 
+        auto fakeNpc = NpcIdFrame(0x02ee, 2, kDialogueNpcId, 60);
+        fakeNpc[16] = 111; // JT_HIDDEN_NPC.
+        fakeNpc[50] = 1;
+        fakeNpc[51] = 0;
+        fakeNpc[52] = 0x40;
+        fakeNpc[53] = fakeNpc[54] = 5;
+        FeedNpcDialoguePacket(mode, peer, fakeNpc);
+        const auto* actor = g_world.GetGameActorByAID(kDialogueNpcId);
+        Require(actor && actor->m_job == 111, "server-shaped hidden NPC idle did not register the prompt actor");
         FeedNpcDialoguePacket(mode, peer, NpcIdFrame(0x0142, 2, kDialogueNpcId, 6));
         UINpcInputWnd* const numericInput = g_windowMgr.m_npcInputWnd;
         Require(numericInput && numericInput->m_show && numericInput->GetNpcId() == kDialogueNpcId
@@ -206,15 +215,6 @@ void NpcDialogueActionsReplay()
                 && SelectSocket(peer.peer.value, true, false, std::chrono::milliseconds(50)) == 0,
             "zero-ID prompt sent a reply or failed to close locally");
 
-        auto fakeNpc = NpcIdFrame(0x02ee, 2, kDialogueNpcId, 60);
-        fakeNpc[16] = 111; // JT_HIDDEN_NPC.
-        fakeNpc[50] = 1;
-        fakeNpc[51] = 0;
-        fakeNpc[52] = 0x40;
-        fakeNpc[53] = fakeNpc[54] = 5;
-        FeedNpcDialoguePacket(mode, peer, fakeNpc);
-        const auto* actor = g_world.GetGameActorByAID(kDialogueNpcId);
-        Require(actor && actor->m_job == 111, "server-shaped hidden NPC idle did not register the prompt actor");
         FeedNpcDialoguePacket(mode, peer, NpcIdFrame(0x01d4, 2, kDialogueNpcId, 6));
         UINpcInputWnd* const input = g_windowMgr.m_npcInputWnd;
         Require(input && input->m_show && input->GetNpcId() == kDialogueNpcId

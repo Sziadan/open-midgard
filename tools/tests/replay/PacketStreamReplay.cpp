@@ -7406,6 +7406,15 @@ void StatusIncreaseProductionSendReplay()
     reply({0xbc, 0, 13, 0, 1, 255});
     reply({0x41, 0x01, 13, 0, 0, 0, 0x04, 0x01, 0, 0, 3, 0, 0, 0});
     Require(player.m_Str == 263, "full-width stat update did not replace the capped acknowledgment");
+    reply(Unhex("41010d00000064000000f9ffffff"));
+    Require(player.m_Str == 93 && g_session.m_plusStr == -7 && (!character || character->Str == 100),
+        "signed 0141 bonus did not reach the selected character and actor");
+    const auto oversized = Unhex("41010d000000010000000000000000");
+    Require(router.Dispatch(mode, {0x0141, 15, oversized.data()}), "0141 stat route missing");
+    reply(Unhex("41017f0000000100000000000000"));
+    Require(player.m_Str == 93 && g_session.m_plusStr == -7 && (!character || character->Str == 100)
+        && g_session.GetStatusPoints() == 7 && g_session.m_standardStr == 6,
+        "malformed or unknown 0141 changed the strength, points or cost");
     g_session.SetStatusPoints(oldPoints);
     g_session.m_standardStr = oldCost;
     g_session.m_plusStr = oldBonus;
@@ -7438,7 +7447,7 @@ void NpcNextProductionSendReplay()
     std::cout << "{\"case_id\":\"npc_next_production_send\",\"contract_id\":\"PK46.02\",\"fixture_id\":\"PK01.02-final-00b9-npc-next-clicked\",\"captured_packet_hex\":\"" << Hex(captured) << "\",\"zero_id_rejected\":true,\"outcome\":\"PASS\"}" << std::endl;
 }
 
-bool ReplayRequestNpcInputNumber(u32 npcId, u32 value);
+bool ReplayRequestNpcInputNumber(u32 npcId, s32 value);
 
 void NpcInputNumberProductionSendReplay()
 {
@@ -7452,8 +7461,8 @@ void NpcInputNumberProductionSendReplay()
     Require(!ReplayRequestNpcInputNumber(0, 12345), "NPC number sender accepted a zero NPC ID");
     Require(SelectSocket(peer.peer.value, true, false, std::chrono::milliseconds(50)) == 0,
         "zero-ID NPC number request unexpectedly emitted bytes");
-    Require(ReplayRequestNpcInputNumber(0x11223344, 0x7FFFFFFF)
-        && ReplayRequestNpcInputNumber(0x11223344, 0x80000000),
+    Require(ReplayRequestNpcInputNumber(0x11223344, (std::numeric_limits<s32>::max)())
+        && ReplayRequestNpcInputNumber(0x11223344, (std::numeric_limits<s32>::min)()),
         "production NPC number sender rejected an open loopback connection");
     const std::vector<u8> captured = peer.ReceiveExact(20);
     const std::vector<u8> expected{
@@ -7461,6 +7470,58 @@ void NpcInputNumberProductionSendReplay()
         0x43,0x01,0x44,0x33,0x22,0x11,0x00,0x00,0x00,0x80};
     Require(captured == expected,
         "production NPC number sender bytes differ from the independent signed-boundary fixtures");
+
+    CGameMode mode;
+    CWorld world;
+    CGameActor npc;
+    npc.m_gid = 0x11223344;
+    world.RegisterActor(&npc);
+    mode.m_world = &world;
+    auto* oldMode = SkillPacketReplayAccess::Current();
+    const int oldModeType = SkillPacketReplayAccess::CurrentType();
+    SkillPacketReplayAccess::SetCurrent(&mode);
+    CGameModePacketRouter router;
+    RegisterDefaultGameModePacketHandlers(router);
+    TestConnection input;
+    auto receive = [&](const std::vector<u8>& frame) {
+        Require(input.QueueBytes(frame) && ProcessGameModePacketLoop(mode, input, router, 1).packetsDispatched == 1,
+            "NPC number prompt did not reach the production router");
+    };
+    const auto prompt = Unhex("420144332211");
+    receive(prompt);
+    auto* wnd = g_windowMgr.m_npcInputWnd;
+    Require(wnd && wnd->GetNpcId() == npc.m_gid && wnd->GetInputMode() == UINpcInputWnd::InputMode::Number
+        && mode.m_lastNaid == npc.m_gid, "valid number prompt did not select the announced NPC");
+    wnd->GetEditCtrl()->SetText("2147483648");
+    receive(Unhex("420155332211"));
+    auto oversized = prompt;
+    oversized.push_back(0);
+    Require(router.Dispatch(mode, {0x0142, 7, oversized.data()})
+        && g_windowMgr.m_npcInputWnd == wnd && wnd->GetNpcId() == npc.m_gid
+        && std::string(wnd->GetInputText()) == "2147483648" && mode.m_lastNaid == npc.m_gid,
+        "invalid or unresolved prompt replaced the active NPC input");
+    wnd->HandleKeyDown(VK_RETURN);
+    Require(wnd->GetNpcId() == npc.m_gid && std::string(wnd->GetInputText()) == "2147483648"
+        && SelectSocket(peer.peer.value, true, false, std::chrono::milliseconds(50)) == 0,
+        "numeric overflow sent a wrapped reply or discarded the prompt");
+    wnd->GetEditCtrl()->SetText("2147483647");
+    wnd->HandleKeyDown(VK_RETURN);
+    Require(peer.ReceiveExact(10) == Unhex("430144332211ffffff7f") && wnd->GetNpcId() == 0,
+        "valid maximum input did not send its NPC reply and close the prompt");
+    receive(prompt);
+    wnd->GetEditCtrl()->SetText("0");
+    world.UnregisterActor(&npc);
+    wnd->HandleKeyDown(VK_RETURN);
+    Require(wnd->GetNpcId() == npc.m_gid && SelectSocket(peer.peer.value, true, false, std::chrono::milliseconds(50)) == 0,
+        "number reply was sent after the prompt's NPC disappeared");
+    world.RegisterActor(&npc);
+    wnd->HandleKeyDown(VK_RETURN);
+    Require(peer.ReceiveExact(10) == Unhex("43014433221100000000") && wnd->GetNpcId() == 0,
+        "valid zero input could not be retried after the NPC was announced again");
+    g_windowMgr.DeleteWindow(wnd);
+    world.UnregisterActor(&npc);
+    mode.m_world = nullptr;
+    SkillPacketReplayAccess::Restore(oldMode, oldModeType);
     connection->Disconnect();
     std::cout << "{\"case_id\":\"npc_input_number_production_send\",\"contract_id\":\"PK46.02\",\"fixture_id\":\"PK01.02-final-0143-npc-amount-input\",\"captured_packet_hex\":\"" << Hex(captured) << "\",\"zero_id_rejected\":true,\"outcome\":\"PASS\"}" << std::endl;
 }
