@@ -9233,7 +9233,7 @@ void HandleGuildCreateAck(CGameMode& mode,const PacketView& packet)
 
 void HandlePartyCreateAck(CGameMode& mode, const PacketView& packet)
 {
-    if (!packet.data || packet.packetLength < 3) {
+    if (!packet.data || packet.packetLength != 3 || packet.data[2] > 3) {
         return;
     }
 
@@ -9440,11 +9440,14 @@ void HandlePartyMemberAdded(CGameMode& mode, const PacketView& packet)
 
 void HandlePartyOptionChanged(CGameMode& mode, const PacketView& packet)
 {
-    if (!packet.data || packet.packetLength < 6) {
+    if (!packet.data || packet.packetLength != 6) {
         return;
     }
 
     const u32 expOption = ReadLE32(packet.data + 2);
+    if (expOption > 2) {
+        return;
+    }
     if (expOption == 2) {
         RecordChat(mode, "Cannot change EXP sharing right now.", 0x00FF4040, kChatChannelSystem);
     } else {

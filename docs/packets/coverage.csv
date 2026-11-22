@@ -147,14 +147,14 @@ AUDIT-0x00F6,0x00F6,map,S2C,PK38,PK01;PK02;PK47;PK48;PK45,Selected storage decre
 AUDIT-0x00F7,0x00F7,map,C2S,PK46,PK01;PK02;PK47;PK48;PK45,Storage withdrawal and rejection recovery captured,C2S_ONLY,PK46.02-PERSONAL-STORAGE-REQUESTS
 AUDIT-0x00F8,0x00F8,map,S2C,PK45,PK01;PK02;PK47;PK48,Selected close and empty refresh and stale delta and reopen replayed in PK45.03-storage-lifecycle.md.,APPLICABLE_AND_FULLY_IMPLEMENTED_VERIFIED,PK45.03-STORAGE-CLOSE
 AUDIT-0x00F9,0x00F9,map,C2S,PK15,PK01;PK02;PK47;PK48;PK46,Legacy party creation parser with default loot rules,C2S_ONLY,PK46.02-PARTY-MEMBERSHIP-REQUESTS
-AUDIT-0x00FA,0x00FA,map,S2C,PK15,PK01;PK02;PK47;PK48;PK45,Provisional source-symbol family routing; manually confirm canonical identity,UNREVIEWED,
+AUDIT-0x00FA,0x00FA,map,S2C,PK15,PK01;PK02;PK47;PK48;PK45,Selected creation result writer and pending request transitions verified through probe and production replay,APPLICABLE_AND_FULLY_IMPLEMENTED_VERIFIED,PK15.PARTY-CREATE-RESULT
 AUDIT-0x00FB,0x00FB,map,S2C,PK15,PK01;PK02;PK47;PK48;PK45,Selected full party roster emitter and atomic membership replacement verified through probe and production replay,APPLICABLE_AND_FULLY_IMPLEMENTED_VERIFIED,PK15.PARTY-ROSTER
 AUDIT-0x00FC,0x00FC,map,C2S,PK15,PK01;PK02;PK47;PK48;PK46,Selected party invitation target captured,C2S_ONLY,PK46.02-PARTY-MEMBERSHIP-REQUESTS
 AUDIT-0x00FD,0x00FD,map,S2C,PK15,PK01;PK02;PK47;PK48;PK45,Legacy invitation result writer is gated before 20070821. Selected result uses 02C5.,INACTIVE_FOR_SELECTED_SOURCE_CONFIG,PK15.PARTY-INVITE-RESULT
 AUDIT-0x00FE,0x00FE,map,S2C,PK15,PK01;PK02;PK47;PK48;PK45,Legacy invitation prompt writer is gated before 20070821. Selected invitation uses 02C6.,INACTIVE_FOR_SELECTED_SOURCE_CONFIG,PK15.PARTY-INVITATION
 AUDIT-0x00FF,0x00FF,map,C2S,PK15,PK01;PK02;PK47;PK48;PK46,Selected party invitation accept and decline captured,C2S_ONLY,PK46.02-PARTY-MEMBERSHIP-REQUESTS
 AUDIT-0x0100,0x0100,map,C2S,PK15,PK01;PK02;PK47;PK48;PK46;PK45,Selected party leave captured,C2S_ONLY,PK46.02-PARTY-MEMBERSHIP-REQUESTS
-AUDIT-0x0101,0x0101,map,S2C,PK15,PK01;PK02;PK47;PK48;PK45,Provisional source-symbol family routing; manually confirm canonical identity,UNREVIEWED,
+AUDIT-0x0101,0x0101,map,S2C,PK15,PK01;PK02;PK47;PK48;PK45,Selected EXP option writer and authoritative state transitions verified through probe and production replay,APPLICABLE_AND_FULLY_IMPLEMENTED_VERIFIED,PK15.PARTY-EXP-OPTIONS
 AUDIT-0x0102,0x0102,map,C2S,PK15,PK01;PK02;PK47;PK48;PK46,Selected leader EXP sharing request captured,C2S_ONLY,PK46.02-PARTY-MEMBERSHIP-REQUESTS
 AUDIT-0x0103,0x0103,map,C2S,PK15,PK01;PK02;PK47;PK48;PK46,Selected party member removal captured,C2S_ONLY,PK46.02-PARTY-MEMBERSHIP-REQUESTS
 AUDIT-0x0104,0x0104,map,S2C,PK15,PK01;PK02;PK47;PK48;PK45,Selected server emits 01E9 for member updates; legacy 79-byte framing remains covered for compatibility,INACTIVE_FOR_SELECTED_SOURCE_CONFIG,PK15.PARTY-ROSTER

@@ -10026,6 +10026,14 @@ void PartyCreateProductionSendReplay()
                 && consumed == bytes.size() && router.Dispatch(mode, view),
             "party-create response did not frame and dispatch");
     };
+    const auto pendingName = mode.m_pendingPartyCreateName;
+    const std::array<u8, 4> oversizedCreate{0xfa, 0, 0, 0};
+    Require(router.Dispatch(mode, {0x00fa, 4, oversizedCreate.data()}),
+        "party creation result handler is missing");
+    dispatch({0xfa, 0, 4});
+    Require(mode.m_pendingPartyCreateName == pendingName && mode.m_pendingPartyCreateExpShare
+            && g_session.GetNumParty() == 0,
+        "invalid party-create response consumed the pending request or published a party");
     dispatch({0xFA, 0x00, 1});
     Require(mode.m_pendingPartyCreateName.empty() && !mode.m_pendingPartyCreateExpShare
             && g_session.GetNumParty() == 0
@@ -10319,6 +10327,14 @@ void PartyOptionChangeResultProductionReceiveReplay()
     Require(disabledResult.packetsProcessed == 1 && !g_session.m_partyExpShare
         && !g_session.m_itemCollectType && g_session.m_itemDivType,
         "six-byte party-option success did not update EXP while retaining item cache");
+
+    const std::array<u8, 7> oversizedOption{1, 1, 1, 0, 0, 0};
+    Require(router.Dispatch(mode, {0x0101, 7, oversizedOption.data()}),
+        "party option result handler is missing");
+    Require(connection.QueueBytes({1, 1, 3, 0, 0, 0})
+        && ProcessGameModePacketLoop(mode, connection, router, 1).packetsDispatched == 1
+        && !g_session.m_partyExpShare && !g_session.m_itemCollectType && g_session.m_itemDivType,
+        "invalid party option response changed server-confirmed options");
 
     const std::vector<u8> enabled{0x01,0x01,0x01,0x00,0x00,0x00};
     Require(connection.QueueBytes(enabled), "could not queue successful party-option result");
