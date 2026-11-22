@@ -708,7 +708,7 @@ bool Receive(CGameMode&,const PacketView& v){
         return true;
     }
     case 0x255: {
-        if (n != 5) return false;
+        if (n != 5 || p[4] > 1) return false;
         auto& attachment = state.mailAttachment;
         const u32 slot = read(p + 2);
         if (!attachment.pending || attachment.pending->item.m_itemIndex != slot) return true;

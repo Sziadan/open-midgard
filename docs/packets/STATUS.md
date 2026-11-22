@@ -1,5 +1,7 @@
 # Packet implementation status
 
+**Mail attachment staging**. Selected `0255` accepts success and refusal for the pending slot. Replay verifies that an out-of-range result preserves the request. The selected server sends an inventory increment when clearing an unconsumed reservation. [Staging evidence](evidence/PK32.04-mail-removal-compose-verification.md)
+
 **Star Gladiator Feeling confirmation**. Selected `0253` prompts for an unregistered sun, moon or star slot. `0254` confirms the pending slot. The source probe and focused client replay passed. [Special skill evidence](evidence/PK26.04-verification.md)
 
 **Mail arrival notifications**. Selected `024A` distinguishes positive-ID arrivals from zero-ID unread updates. Replay verifies alert and refresh deduplication across an unread update. Live delivery and the selected server unread-delete null-string edge remain open. [Mail inbox evidence](evidence/PK32.02-mail-inbox-verification.md)

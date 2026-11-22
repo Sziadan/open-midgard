@@ -8392,6 +8392,11 @@ void MailDraftAttachmentProductionReplay()
     };
     dispatch({0x55, 0x02, 8, 0, 0});
     Require(state.mailAttachment.pending && !state.mailAttachment.staged, "wrong slot settled the attachment");
+    const auto statusBeforeInvalidStage = state.status;
+    dispatch({0x55, 0x02, 7, 0, 2});
+    Require(state.mailAttachment.pending && state.mailAttachment.pending->amount == 2
+        && !state.mailAttachment.staged && state.status == statusBeforeInvalidStage,
+        "invalid staging result settled the pending attachment");
     dispatch({0x55, 0x02, 7, 0, 1});
     Require(!state.mailAttachment.pending && !state.mailAttachment.staged, "refusal displayed a staged item");
     Require(Action(stage) && peer.ReceiveExact(8) == request, "retry after refusal failed");

@@ -4825,3 +4825,7 @@ The selected source probe verifies the 70-byte arrival and zero-ID unread notice
 ## 2026-11-22 — Star Gladiator Feeling confirmation
 
 The selected source probe verifies each of the three `0253` selectors with the pending `0254` acceptance gate. Focused confirmation and lifecycle replays passed. [Special skill evidence](evidence/PK26.04-verification.md)
+
+## 2026-11-22 — mail attachment staging results
+
+The selected source probe verifies the five-byte staging acknowledgement and its stage, refusal, clear and silence paths. Production replay verifies that an invalid result preserves the pending slot. The server still emits a pickup increment when clearing a reservation that left its inventory count unchanged. [Staging evidence](evidence/PK32.04-mail-removal-compose-verification.md)
