@@ -4707,3 +4707,7 @@ The selected `01D1` probe and production replay verify reversed release, overlap
 ## 2026-11-22 — staged Cursed Circle expiry
 
 Selected `0196` marks the next Cursed Circle pair and releases it when the target's status ends. The replay covers nonfinal expiry, final reversed release, caster status removal, NPC casters and overlapping Blade Stop holds. [Blade Stop contract](contracts/PK45.03-BLADE-STOP.md)
+
+## 2026-11-22 — selected server sound
+
+Selected `01D3` has an emitter probe, production loop replay and deterministic scheduler checks. Repeats resolve the local account alias and wait across clock rollover. [Server sound contract](contracts/PK45.03-SERVER-SOUND.md)

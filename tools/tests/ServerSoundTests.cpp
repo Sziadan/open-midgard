@@ -138,6 +138,31 @@ int main()
     mode.ProcessPlayWave();
     check(calls.size() == 1 && calls.back().x == 0 && calls.back().z == 0,
         "aid-zero repeat is listener-relative");
+    mode.m_playWaveList.clear();
+    calls.clear();
+    player.m_gid = 78; // The world lookup does not contain the account alias.
+    write(31, g_session.m_aid);
+    write(27, 0);
+    HandleSound(mode, { packet.data(), 35 });
+    mode.ProcessPlayWave();
+    mode.ProcessPlayWave();
+    check(calls.size() == 3 && calls.back().x == 0 && calls.back().z == 0,
+        "zero-term repeat at the account alias plays once per update");
+    mode.m_playWaveList.clear();
+    calls.clear();
+    now = 0xfffffff0u;
+    write(27, 32);
+    HandleSound(mode, { packet.data(), 35 });
+    mode.ProcessPlayWave();
+    now = 15;
+    mode.ProcessPlayWave();
+    check(calls.size() == 1 && mode.m_playWaveList[0].endTick == 16,
+        "repeat waits across 32-bit clock rollover");
+    now = 16;
+    mode.ProcessPlayWave();
+    check(calls.size() == 2 && mode.m_playWaveList[0].endTick == 48,
+        "repeat reschedules after the wrapped deadline");
+    player.m_gid = 77;
     packet[26] = 0;
     std::memset(packet.data() + 2, 'x', 24);
     HandleSound(mode, { packet.data(), 35 });
@@ -186,6 +211,6 @@ int main()
     blade[10] = 1;
     HandleBladeStop(mode, { blade.data(), 14 });
     check(!actor.bladeTarget, "Blade Stop start requires both actors");
-    if (!failures) std::puts("24 sound/combo/Blade Stop checks passed; no media played.");
+    if (!failures) std::puts("Sound/combo/Blade Stop checks passed; no media played.");
     return failures ? 1 : 0;
 }

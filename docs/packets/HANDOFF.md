@@ -6,7 +6,9 @@ The `0139` replay captures movement and attack requests after position correctio
 
 Selected `01D0` is verified through the emitter probe and CHOOKGI replay. Live acceptance can exercise Summon Spirit Sphere, last-sphere consumption, and a homunculus count update. The selected server has no `01E1` producer. Selected `01D2` has a producer probe and skill 272 replay with actor-cache retirement. The related forced-animation expiration check at clock rollover and live playback remain open. [Spirit-count contract](contracts/PK24.SPIRIT-COUNT.md) [Combo-delay contract](contracts/PK45.03-COMBO-DELAY.md)
 
-The `01D1` replay covers reverse release and staged Cursed Circle expiry through `0196`. For live acceptance, exercise overlapping target expiry with a player and an NPC caster. Continue with `01D3`. The selected emitter writes a zero repeat interval. Replay the resulting loop cadence, duplicate filename stops, filename bounds and map teardown through production routing. [Blade Stop contract](contracts/PK45.03-BLADE-STOP.md) [Sound evidence](evidence/PK45.03-sound-loop.md)
+The `01D1` replay covers reverse release and staged Cursed Circle expiry through `0196`. Live acceptance includes overlapping target expiry with player and NPC casters. Selected `01D3` verifies repeat cadence, first-match stops and map teardown. Its live sound playback remains open. [Blade Stop contract](contracts/PK45.03-BLADE-STOP.md) [Server sound contract](contracts/PK45.03-SERVER-SOUND.md)
+
+Continue with the `01D4` NPC string prompt. Verify the selected server's fake-NPC sequence, then compare the client's handling of zero, known and unknown NPC IDs. The retained client opens only for zero or a resolved actor. Extend the existing `01D5` send replay through the prompt and window state transitions.
 
 For actor visibility, start from the retained PK45 source evidence and compare the current external checkout. `src/map/clif.cpp` and `src/map/packets_struct.hpp` currently differ from the PK01.02 hashes. [Pinned source](evidence/PK01.02.md)
 

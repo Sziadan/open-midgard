@@ -12071,18 +12071,22 @@ int  CGameMode::OnRun() {
 void CGameMode::ProcessPlayWave()
 {
     for (PLAY_WAVE_INFO& info : m_playWaveList) {
-        if (timeGetTime() < info.endTick) {
+        const u32 now = timeGetTime();
+        // Compare elapsed time so a deadline that wraps is still in the future.
+        const u32 startedAt = info.endTick - info.term;
+        if (now - startedAt < info.term) {
             continue;
         }
-        if (info.nAID != 0) {
-            CGameActor* actor = m_world ? m_world->GetGameActorByAID(info.nAID) : nullptr;
-            if (actor && m_world->m_player) {
-                const vector3d& player = m_world->m_player->m_pos;
-                PlayWave(info.wavName.c_str(), player.x - actor->m_pos.x, 0.0f,
-                    player.z - actor->m_pos.z);
-            }
-        } else {
+        if (info.nAID == 0) {
             PlayWave(info.wavName.c_str(), 0.0f, 0.0f, 0.0f);
+        } else if (const CGameActor* player = m_world ? m_world->m_player : nullptr) {
+            const bool self = info.nAID == g_session.m_aid || info.nAID == g_session.m_gid
+                || info.nAID == player->m_gid;
+            const CGameActor* actor = self ? player : m_world->GetGameActorByAID(info.nAID);
+            if (actor) {
+                PlayWave(info.wavName.c_str(), player->m_pos.x - actor->m_pos.x, 0.0f,
+                    player->m_pos.z - actor->m_pos.z);
+            }
         }
         info.endTick = timeGetTime() + info.term;
     }

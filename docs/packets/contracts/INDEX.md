@@ -1,5 +1,7 @@
 # Packet contract index
 
+[PK45.03-SERVER-SOUND](PK45.03-SERVER-SOUND.md) covers sound framing and the `01D3` repeat schedule.
+
 [PK45.03-BLADE-STOP](PK45.03-BLADE-STOP.md) covers selected `01D1` pair roles and Cursed Circle release through `0196`.
 
 [PK45.03-COMBO-DELAY](PK45.03-COMBO-DELAY.md) covers selected `01D2` and the skill 272 deadline.
