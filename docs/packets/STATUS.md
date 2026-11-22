@@ -1,5 +1,7 @@
 # Packet implementation status
 
+**Item repair**. The selected `01FC` offer and `01FE` result agree with the client replay. A result leaves the repairer's inventory alone when the same slot belongs to the owner. The owner receives the equipment refresh before the success notice. [Item repair contract](contracts/PK35.03-ITEM-REPAIR.md)
+
 **Guild snapshots and adoption routing**. The selected source leaves legacy `016D` unused and the client replays coalesced snapshots. Selected `01F6` uses the implemented consent flow. Historical `01F8` has only a size registration in the selected source. [Guild snapshot contract](contracts/PK12.GUILD-PRESENCE-SNAPSHOT.md) · [Adoption contract](contracts/PK30.ADOPTION-INVITE.md)
 
 **Guild member presence**. Selected `01F2` updates the roster and clears the member's marker on logout. The client now shows known-name notices when `/loginout` is enabled. [Guild member presence contract](contracts/PK06.GUILD-MEMBER-LOGIN.md)

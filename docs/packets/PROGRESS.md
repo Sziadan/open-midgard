@@ -4749,3 +4749,7 @@ The selected `01F2` replay covers both roster transitions, marker removal, and k
 ## 2026-11-22 — guild snapshots and adoption routing
 
 The `016D` replay verifies a coalesced legacy snapshot and the notice for a known character. Selected adoption invitation `01F6` matches the existing consent replay. Source searches classify the dormant `016D` snapshot helper and the size-only `01F8` registry as inactive for selected output. [Guild snapshot evidence](evidence/PK45.03-guild-member-online.md) and [adoption contract](contracts/PK30.ADOPTION-INVITE.md).
+
+## 2026-11-22 — item repair offer and result
+
+The selected producer probe verifies offer filtering and result delivery for range failure, remote success, and self-repair. The production replay verifies repairer inventory isolation and the owner equipment refresh before success. [Item repair evidence](evidence/PK35.03-repair-verification.md)

@@ -684,9 +684,14 @@ void ItemRepairSelectionReplay()
         "repair result changed a potentially unrelated local item or produced incorrect notices");
     auto repaired = equipment;
     repaired[14] = 0;
+    // The selected server publishes the owner's equipment list before their repair result.
+    g_windowMgr.ClearChatEvents();
     receive(repaired);
+    receive({0xfe, 1, 2, 0, 0});
     Require(g_session.GetInventoryItemByIndex(2) && !g_session.GetInventoryItemByIndex(2)->m_isDamaged,
-        "authoritative equipment refresh did not clear the broken flag");
+        "owner's success result did not preserve the authoritative repaired state");
+    Require(g_windowMgr.GetChatEvents().size() == 1 && g_windowMgr.GetChatEvents()[0].color == 0x00ffff00,
+        "item owner did not see success after the authoritative equipment refresh");
     g_session.RemoveInventoryItem(2, 1);
     g_windowMgr.ClearChatEvents();
     connection->Disconnect();
