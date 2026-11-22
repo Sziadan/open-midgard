@@ -133,9 +133,12 @@ void RecoveryDeltaReplay()
     while(effectCount(player,331)>0)player.SendMsg(&player,109,331,0,0);
     const size_t beforeUnknown=player.messages.size();
     dispatch(recovery(4,9),"unknown recovery status");
+    // SP_AP (232) is a modern status and has no legacy recovery presentation.
+    dispatch({0x3d,0x01,0xe8,0x00,0x09,0x00},"AP recovery status");
     Require(player.messages.size()==beforeUnknown&&effectCount(player,331)==0&&effectCount(player,332)==0
-        &&g_session.GetCharacterVitals().hp==4&&g_session.GetCharacterVitals().sp==8,
-        "unsupported recovery status was not quiet");
+        &&g_session.GetCharacterVitals().hp==4&&g_session.GetCharacterVitals().sp==8
+        &&(!g_windowMgr.m_basicInfoWnd || g_windowMgr.m_basicInfoWnd->m_isDirty==0),
+        "unsupported recovery status produced feedback or changed vitals");
 
     // Without a world player, the session remains the state authority and no visual feedback is emitted.
     world.UnregisterActor(&player);world.m_player=nullptr;setVitals(7,0,9,0);
@@ -158,5 +161,5 @@ void RecoveryDeltaReplay()
     Require(g_session.GetCharacterVitals().hp==42&&player.m_Hp==42&&player.messages.size()==messages+1
         &&player.m_effectList.size()<=beforeDisabled,"effects-disabled recovery suppressed number or changed state incorrectly");
 
-    std::cout<<"{\"case_id\":\"recovery_delta_packet_replay\",\"contract_id\":\"PK09.20\",\"routes\":[\"013D\",\"00B0\"],\"signed16_literals\":[32767,-32768,-1],\"modulo_wrap\":true,\"session_authority\":true,\"zero_feedback\":true,\"unknown_quiet\":true,\"status_order\":true,\"effects_disabled_number\":true,\"outcome\":\"PASS\"}"<<std::endl;
+    std::cout<<"{\"case_id\":\"recovery_delta_packet_replay\",\"contract_id\":\"PK09.20\",\"routes\":[\"013D\",\"00B0\"],\"signed16_literals\":[32767,-32768,-1],\"modulo_wrap\":true,\"session_authority\":true,\"zero_feedback\":true,\"unknown_quiet\":true,\"ap_ignored\":true,\"status_order\":true,\"effects_disabled_number\":true,\"outcome\":\"PASS\"}"<<std::endl;
 }

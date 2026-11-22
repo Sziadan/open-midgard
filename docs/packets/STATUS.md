@@ -1,5 +1,7 @@
 # Packet implementation status
 
+**Recovery**. Selected `013D` HP/SP recovery is verified under the signed-delta contract. The replay includes a synthetic AP-type frame and checks that it leaves legacy vitals and feedback untouched. The selected cutin emitter uses `01B3`, and historical `0145` is inactive. [Recovery evidence](evidence/PK45.03-recovery-notification.md) [Cutin profile evidence](evidence/PK45.03-show-image.md)
+
 **Ammunition results**. `013B` now uses the localized normal chat route and opens chat for failures. Production replay verifies the class-specific notices, Ninja silence, and the `013C` inventory update before the success notice. [Ammunition result contract](contracts/PK45.03-ACTION-FAILURE.md)
 
 **Attack chase**. `0139` corrects both positions for an active chase, and `013A` preserves the weapon range across target changes. Production replay captures the resulting movement and attack sends. Live diagonal and moving-target behavior remains open. [Distance hint evidence](evidence/PK45.03-attack-distance-hint.md) [Attack range evidence](evidence/PK45.03-attack-chase-range.md)
