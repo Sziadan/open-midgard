@@ -8417,6 +8417,88 @@ void GuildSummaryAndRosterReplay()
     window = savedWindow;
 }
 
+void GuildRankAndDisbandReplay()
+{
+    SetCase("guild_rank_and_disband", "PK45.03", "0156-015e-selected",
+        "ProcessGameModePacketLoop -> production guild notification handlers");
+    auto& local = g_session.m_localGuild;
+    auto& window = g_session.m_guildWindow;
+    const auto savedLocal = local;
+    const auto savedWindow = window;
+    const auto savedAid = g_session.m_aid;
+    const auto savedGid = g_session.m_gid;
+    const auto savedSkills = g_session.GetGuildSkillItems();
+    const auto savedPoints = g_session.GetGuildSkillPoint();
+    g_session.m_aid = 100;
+    g_session.m_gid = 200;
+    g_session.SetGuildSkillPoint(7);
+    g_windowMgr.ClearChatEvents();
+    window = {};
+    window.members = {{100, 200, 0, 2}, {300, 400, 0, 2}};
+    window.positions[2] = {2, 99, 0, "Cached rank"};
+    window.positions[3] = {3, 17, 0, "Officer"};
+    local.guildId = 77;
+    local.permissions = 5;
+    local.title = "Current rank";
+    CGameMode mode;
+    TestConnection input;
+    CGameModePacketRouter router;
+    RegisterDefaultGameModePacketHandlers(router);
+    auto receive = [&](const std::vector<u8>& bytes) {
+        Require(input.QueueBytes(bytes)
+            && ProcessGameModePacketLoop(mode, input, router, 1).packetsDispatched == 1,
+            "guild rank or disband frame did not reach the production router");
+    };
+    receive(Unhex("560110002c0100009001000003000000"));
+    receive(Unhex("5601100065000000c800000003000000"));
+    Require(window.members.size() == 2 && window.members[0].position == 2 && window.members[1].position == 3
+        && local.permissions == 5 && local.title == "Current rank",
+        "remote rank delta changed local rank or reacted to a mismatched member identity");
+    receive(Unhex("56011c0064000000c8000000030000002c0100009001000014000000"));
+    const auto wrongLength = Unhex("5601040064000000c800000003000000");
+    Require(router.Dispatch(mode, {0x0156, 16, wrongLength.data()})
+        && window.members[0].position == 2 && window.members[1].position == 3
+        && local.permissions == 5 && local.title == "Current rank",
+        "invalid rank batch partially updated a member or their permissions");
+    receive(Unhex("5601100064000000c800000003000000"));
+    Require(window.members[0].position == 3 && local.permissions == 17 && local.title == "Officer",
+        "matched local rank delta did not publish the new position permissions");
+
+    mode.m_pendingEmblemGuild = 77;
+    mode.m_pendingEmblemData = {1};
+    const auto oversized = Unhex("5e010000000000");
+    Require(router.Dispatch(mode, {0x015E, 7, oversized.data()}), "guild disband route missing");
+    receive(Unhex("5e0103000000"));
+    Require(g_windowMgr.GetChatEvents().empty() && mode.m_pendingEmblemGuild == 77 && local.guildId == 77
+        && g_session.GetGuildSkillPoint() == 7, "invalid disband result changed guild state or chat");
+    receive(Unhex("5e0102000000"));
+    Require(g_windowMgr.GetChatEvents().size() == 1 && local.guildId == 77 && window.members.size() == 2
+        && local.permissions == 17 && mode.m_pendingEmblemGuild == 77,
+        "disband refusal cleared the guild, rank or pending upload");
+    auto legacy = Unhex("5f014f6c64204775696c64");
+    legacy.resize(42);
+    receive(legacy);
+    Require(g_windowMgr.GetChatEvents().size() == 2
+        && g_windowMgr.GetChatEvents().back().text == "Guild disbanded: Old Guild"
+        && local.guildId == 77 && window.members.size() == 2,
+        "legacy disband notice changed the active guild");
+    receive(Unhex("5e0100000000"));
+    Require(local.guildId == 0 && window.members.empty() && g_session.GetGuildSkillPoint() == 0
+        && !mode.m_pendingEmblemGuild, "successful disband retained guild-owned state");
+    mode.m_pendingGuildWindow.id = 88;
+    receive(Unhex("5e0100000000"));
+    Require(mode.m_pendingGuildWindow.id == 88 && g_windowMgr.GetChatEvents().size() == 3,
+        "duplicate disband acknowledgement cleared provisional data or repeated its notice");
+
+    local = savedLocal;
+    window = savedWindow;
+    g_session.m_aid = savedAid;
+    g_session.m_gid = savedGid;
+    g_session.SetGuildSkillPoint(savedPoints);
+    for (const auto& skill : savedSkills) g_session.SetGuildSkillItem(skill);
+    g_windowMgr.ClearChatEvents();
+}
+
 void GuildInfoRefreshProductionSendReplay()
 {
     SetCase("guild_info_refresh_production_send", "PK46.02", "PK01.02-final-014f-guild-request-info",
@@ -13453,6 +13535,7 @@ int main(int argc,char** argv){try{
     AddFriendRequestProductionSendReplay();
         GuildRelationsAndMenuReplay();
         GuildSummaryAndRosterReplay();
+        GuildRankAndDisbandReplay();
         GuildInfoRefreshProductionSendReplay();
     GuildInviteProductionSendReplay();
     RejectWhisperProductionSendReplay();

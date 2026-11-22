@@ -6370,8 +6370,26 @@ void HandleGuildWindowPacket(CGameMode& mode,const PacketView& packet)
         }
         return;
     }
+    if (packet.packetId == 0x0156 && guildId == 0) return;
     if(!ro::guild::ReadWindowPacket(g_session.m_guildWindow,packet.packetId,packet.data,packet.packetLength))return;
     if(packet.packetId==0x014c || packet.packetId==0x014e)return;
+    if (packet.packetId == 0x0156) {
+        const auto& members = g_session.m_guildWindow.members;
+        const auto local = std::find_if(members.begin(), members.end(), [](const ro::guild::Member& member) {
+            return member.account == g_session.m_aid && member.character == g_session.m_gid;
+        });
+        if (local == members.end()) return;
+
+        bool updatesLocal = false;
+        for (std::size_t offset = 4; offset < packet.packetLength; offset += 12) {
+            const auto* row = packet.data + offset;
+            if (ReadLE32(row) == local->account && ReadLE32(row + 4) == local->character) {
+                updatesLocal = true;
+                break;
+            }
+        }
+        if (!updatesLocal) return;
+    }
     if (summary) {
         auto& guild = g_session.m_localGuild;
         guild.name = g_session.m_guildWindow.name;
@@ -8657,11 +8675,15 @@ void HandleGuildNotification(CGameMode& mode,const PacketView& packet){
     std::string message;
     if(op==0x173){if(n<3)return;const char* messages[]={"Guilds are already allied.","Guild alliance invitation declined.","Guild alliance invitation accepted.","The other guild has too many alliances.","Your guild has too many alliances.","Guild alliances are disabled."};message=p[2]<6?messages[p[2]]:"Guild alliance request failed.";}
     else if(op==0x181){if(n<3)return;const char* messages[]={"Guild opposition registered.","Your guild has too many opposing guilds.","Guild opposition is already registered.","Guild opposition is disabled."};message=p[2]<4?messages[p[2]]:"Guild opposition request failed.";}
-    else if(op==0x15f){if(n<42)return;message="Guild disbanded: "+ExtractFixedPacketString(packet,2,40);}
+    else if(op==0x15f){if(n!=42)return;message="Guild disbanded: "+ExtractFixedPacketString(packet,2,40);}
     else if(op==0x15e){
-        if(n<6)return;const u32 result=ReadLE32(p+2);
+        if (n != 6) return;
+        const u32 result = ReadLE32(p + 2);
+        if (result > 2) return;
         if(!result){
+            if (g_session.m_localGuild.guildId == 0) return;
             g_session.m_localGuild={};g_session.m_guildWindow={};g_session.ClearGuildSkillItems();mode.m_guildPosList.clear();
+            g_session.SetGuildSkillPoint(0);
             mode.m_pendingGuildWindow = {};
             CancelPendingGuildEmblemUpload(mode);
             for(auto& entry:mode.m_actorNameListByGID){if(entry.first==g_session.m_gid||entry.first==g_session.m_aid){entry.second.guildName.clear();entry.second.guildTitle.clear();}}

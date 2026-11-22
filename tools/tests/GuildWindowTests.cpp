@@ -24,7 +24,7 @@ int main(){
     state.positions[2]={2,0x11,30,"Officer"};
     std::uint32_t localPermissions=0;std::string localTitle;
     assert(FindLocalPosition(state,200,localPermissions,localTitle)&&localPermissions==0x11&&localTitle=="Officer");
-    auto memberPosition=Packet(16);Put(memberPosition,4,100);Put(memberPosition,8,200);Put(memberPosition,12,3);
+    auto memberPosition=Packet(16);memberPosition[2]=16;Put(memberPosition,4,100);Put(memberPosition,8,200);Put(memberPosition,12,3);
     assert(ReadWindowPacket(state,0x156,memberPosition.data(),memberPosition.size()));
     state.positions[3]={3,0x01,0,"Recruiter"};
     assert(FindLocalPosition(state,200,localPermissions,localTitle)&&localPermissions==0x01&&localTitle=="Recruiter");
@@ -33,7 +33,7 @@ int main(){
     assert(FindLocalPosition(state,200,localPermissions,localTitle)&&localPermissions==0x10&&localTitle=="Expel Officer");
     assert(!ReadWindowPacket(state,0x154,members.data(),107)&&state.members.size()==1);
     auto online=Packet(14);Put(online,2,100);Put(online,6,200);assert(ReadWindowPacket(state,0x16d,online.data(),14)&&!state.members[0].online);
-    auto rank=Packet(16);Put(rank,4,100);Put(rank,8,200);Put(rank,12,3);assert(ReadWindowPacket(state,0x156,rank.data(),16)&&state.members[0].position==3);
+    auto rank=Packet(16);rank[2]=16;Put(rank,4,100);Put(rank,8,200);Put(rank,12,3);assert(ReadWindowPacket(state,0x156,rank.data(),16)&&state.members[0].position==3);
     auto notice=Packet(182);Str(notice,2,"Subject");Str(notice,62,"Notice text");assert(ReadWindowPacket(state,0x16f,notice.data(),182)&&state.notice=="Notice text");
     auto relations=Packet(36);relations[2]=36;Put(relations,4,1);Put(relations,8,88);Str(relations,12,"Rival Guild");assert(ReadWindowPacket(state,0x14c,relations.data(),36)&&state.relations[0].hostile&&state.relations[0].id==88);
     auto bans=Packet(92);Str(bans,4,"Former Member");Str(bans,52,"Reason");assert(ReadWindowPacket(state,0x163,bans.data(),92)&&state.bans[0].reason=="Reason");

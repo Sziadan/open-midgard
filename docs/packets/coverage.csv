@@ -239,7 +239,7 @@ AUDIT-0x0152,0x0152,map,S2C,PK12,PK01;PK02;PK47;PK48;PK45,Selected emblem writer
 AUDIT-0x0153,0x0153,map,C2S,PK12,PK01;PK02;PK47;PK48;PK46,Emblem upload frame and matching version confirmation captured,C2S_ONLY,PK46.02-GUILD-EMBLEM-REQUESTS
 AUDIT-0x0154,0x0154,map,S2C,PK12,PK01;PK02;PK47;PK48;PK45,Selected roster writer and validated atomic membership and affiliation replay pass,APPLICABLE_AND_FULLY_IMPLEMENTED_VERIFIED,PK12.GUILD-ROSTER
 AUDIT-0x0155,0x0155,map,C2S,PK12,PK01;PK02;PK47;PK48;PK46,Selected Qt guild member rank request captured,C2S_ONLY,PK46.02-GUILD-ADMIN-REQUESTS
-AUDIT-0x0156,0x0156,map,S2C,PK11,PK01;PK02;PK47;PK48;PK45,"Explicit finding, ignored-registration or family seed owner; source verification still required",UNREVIEWED,
+AUDIT-0x0156,0x0156,map,S2C,PK11,PK01;PK02;PK47;PK48;PK45,Selected guild rank delta and local permission ownership verified by probe and production replay,APPLICABLE_AND_FULLY_IMPLEMENTED_VERIFIED,PK11.GUILD-MEMBER-POSITION
 AUDIT-0x0157,0x0157,map,C2S,PK47,PK01;PK02;PK48,Historical guild member open request has no selected parser,INACTIVE_FOR_SELECTED_SOURCE_CONFIG,PK47.04-LEGACY-GUILD-MEMBER
 AUDIT-0x0158,0x0158,map,S2C,PK47,PK01;PK02;PK48,Historical guild member open reply has no selected sender,INACTIVE_FOR_SELECTED_SOURCE_CONFIG,PK47.04-LEGACY-GUILD-MEMBER
 AUDIT-0x0159,0x0159,map,C2S,PK12,PK01;PK02;PK47;PK48;PK46,Selected confirmed Qt guild leave captured,C2S_ONLY,PK46.02-GUILD-ADMIN-REQUESTS
@@ -247,8 +247,8 @@ AUDIT-0x015A,0x015A,map,S2C,PK12,PK01;PK02;PK47;PK48;PK45,Selected guild leave r
 AUDIT-0x015B,0x015B,map,C2S,PK12,PK01;PK02;PK47;PK48;PK46,Selected confirmed guild expulsion captured through the Qt member action,C2S_ONLY,PK46.02-GUILD-EXPULSION-REQUEST
 AUDIT-0x015C,0x015C,map,S2C,PK12,PK01;PK02;PK47;PK48;PK45,Selected guild expulsion reason and local cleanup verified through producer probe and production replay,APPLICABLE_AND_FULLY_IMPLEMENTED_VERIFIED,PK12.GUILD-DEPARTURE
 AUDIT-0x015D,0x015D,map,C2S,PK12,PK01;PK02;PK47;PK48;PK46,Selected typed guild dissolution captured through the Qt guild window action,C2S_ONLY,PK46.02-GUILD-CREATION-DISSOLUTION
-AUDIT-0x015E,0x015E,map,S2C,PK12,PK01;PK02;PK47;PK48;PK45,Provisional source-symbol family routing; manually confirm canonical identity,UNREVIEWED,
-AUDIT-0x015F,0x015F,map,unresolved,PK12,PK01;PK02;PK47;PK48;PK45,Provisional source-symbol family routing; manually confirm canonical identity,UNREVIEWED,
+AUDIT-0x015E,0x015E,map,S2C,PK12,PK01;PK02;PK47;PK48;PK45,Selected disband result writer and guild-owned cleanup and refusal verified by probe and production replay,APPLICABLE_AND_FULLY_IMPLEMENTED_VERIFIED,PK12.GUILD-DISBAND
+AUDIT-0x015F,0x015F,map,S2C,PK12,PK01;PK02;PK47;PK48;PK45,Historical reason notice retained by client; no writer in selected server source,INACTIVE_FOR_SELECTED_SOURCE_CONFIG,PK12.GUILD-DISBAND
 AUDIT-0x0160,0x0160,map,S2C,PK11,PK01;PK02;PK47;PK48;PK45,"Explicit finding, ignored-registration or family seed owner; source verification still required",UNREVIEWED,
 AUDIT-0x0161,0x0161,map,C2S,PK12,PK01;PK02;PK47;PK48;PK46,Selected Qt guild rank metadata captured,C2S_ONLY,PK46.02-GUILD-ADMIN-REQUESTS
 AUDIT-0x0162,0x0162,map,S2C,PK12,PK01;PK02;PK47;PK48;PK45,Provisional source-symbol family routing; manually confirm canonical identity,UNREVIEWED,
