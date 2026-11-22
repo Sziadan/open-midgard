@@ -7697,7 +7697,7 @@ void TradeRequestProductionSendReplay()
     connection->Disconnect();
     Require(!ro::commerce::PlayerAction(CGameMode::PlayerContext_RequestDeal, targetAid, "Target"),
         "trade request reported success without an open connection");
-    Require(!ro::commerce::state.tradeWaiting,
+    Require(!ro::commerce::state.tradeWaiting && ro::commerce::state.tradeRequestTick == 0,
         "failed trade request entered the pending/waiting state");
     LoopbackPeer peer(*connection);
     Require(ro::commerce::PlayerAction(CGameMode::PlayerContext_RequestDeal, targetAid, "Target"),
@@ -7709,6 +7709,25 @@ void TradeRequestProductionSendReplay()
     Require(ro::commerce::state.tradeWaiting && ro::commerce::state.partnerId == targetAid
         && ro::commerce::state.partner == "Target",
         "successful trade request did not enter the expected pending state");
+    CGameMode mode;
+    CGameModePacketRouter router;
+    RegisterDefaultGameModePacketHandlers(router);
+    TestConnection input;
+    const auto dispatch = [&](const std::vector<u8>& bytes) {
+        Require(input.QueueBytes(bytes) && ProcessGameModePacketLoop(mode, input, router, 1).packetsDispatched == 1,
+            "outgoing trade result did not reach the production router");
+    };
+    auto& trade = ro::commerce::state;
+    dispatch({0xf5, 1, 4, 0x45, 0x33, 0x22, 0x11, 10, 0});
+    dispatch({0xf5, 1, 6, 0x44, 0x33, 0x22, 0x11, 10, 0});
+    dispatch({0xf5, 1, 4, 0, 0, 0, 0, 0, 0});
+    Require(trade.tradeWaiting && trade.trade.visible && trade.partnerId == targetAid,
+        "an unrelated or invalid result retired the outgoing request");
+    dispatch({0xf5, 1, 1, 0, 0, 0, 0, 0, 0});
+    Require(!trade.tradeWaiting && !trade.trade.visible && trade.status == "Trade failed: the other player is unavailable.",
+        "an unassigned server failure did not retire the outgoing request");
+    dispatch({0xf5, 1, 3, 0x44, 0x33, 0x22, 0x11, 10, 0});
+    Require(!trade.tradeActive && !trade.trade.visible, "an orphan acceptance reopened the completed request");
     connection->Disconnect();
     ro::commerce::state = savedCommerceState;
     g_session.m_aid = savedAid;
@@ -9498,13 +9517,22 @@ void TradeAcceptDeclineProductionSendReplay()
             "trade acceptance did not emit the selected three-byte 0x00E6 frame");
         dispatch({0xf5, 1, 3, 0, 0, 0, 0, 10, 0});
         dispatch({0xf5, 1, 3, 78, 0, 0, 0, 10, 0});
+        dispatch({0xf5, 1, 4, 78, 0, 0, 0, 10, 0});
+        dispatch({0xf5, 1, 0, 0, 0, 0, 0, 0, 0});
         Require(trade.tradeWaiting && !trade.tradeActive && trade.partnerId==77,
-            "unowned acceptance displaced the pending partner");
+            "an unowned result displaced the pending partner after acceptance was sent");
+        dispatch({0xf5, 1, 0, 77, 0, 0, 0, 10, 0});
+        Require(!trade.tradeWaiting && !trade.trade.visible && trade.status == "Trade failed: the other player is too far away.",
+            "a matching distance failure did not retire the pending acceptance");
+        dispatch(selected);
+        Require(ro::commerce::Action(reply) && peer.ReceiveExact(3) == std::vector<u8>{0xe6, 0, 3},
+            "a failed trade prevented acceptance of a new invitation");
         dispatch({0xf5, 1, 3, 77, 0, 0, 0, 10, 0});
         Require(trade.tradeActive && trade.trade.visible && trade.partner=="Peer",
             "matching acceptance lost the partner's display name");
         trade.remoteZeny=9;
         dispatch({0xf5, 1, 3, 77, 0, 0, 0, 10, 0});
+        dispatch({0xf5, 1, 4, 77, 0, 0, 0, 10, 0});
         Require(trade.tradeActive && trade.remoteZeny==9,
             "duplicate acceptance reset an active exchange");
         dispatch(selected);
@@ -9769,6 +9797,8 @@ void TradeAddItemProductionSendReplay()
             && g_session.GetInventoryItemByIndex(itemIndex)->m_num == 5,
             "server cancellation return did not restore exactly the staged inventory");
 
+        trade.tradeWaiting = true;
+        trade.partnerId = 77;
         dispatch({0xf5, 1, 3, 77, 0, 0, 0, 10, 0});
         Require(ro::commerce::Action(offer) && peer.ReceiveExact(expected.size()) == expected,
             "new trade could not offer the returned items");

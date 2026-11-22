@@ -476,9 +476,12 @@
       "commit_subject": null
     },
     "PK13.03": {
-      "status": "NOT_STARTED",
-      "evidence": [],
-      "commit_subject": null
+      "status": "IN_PROGRESS",
+      "evidence": [
+        "docs/packets/evidence/PK45.03-commerce-trade-lifecycle.md",
+        "docs/packets/evidence/PK37.03-trade-cancellation.md"
+      ],
+      "commit_subject": "packet(PK13.03): correlate trade results with pending peers"
     },
     "PK13.04": {
       "status": "NOT_STARTED",

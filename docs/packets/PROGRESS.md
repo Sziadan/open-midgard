@@ -4631,3 +4631,7 @@ The accepted `00B3` production replay verifies map cleanup and the queued login 
 ## 2026-11-22 — PK45.03 selected trade invitations
 
 The pinned server selects `01F4`. Production replay covers both invite layouts, the extended inviter fields, `/notrade` decline, and protection of an already active exchange. Legacy `00E5` is inactive on the selected server. [Trade invitation verification](evidence/PK45.03-commerce-trade-lifecycle.md#selected-trade-invitation-verification)
+
+## 2026-11-22 — PK13.03 trade result ownership
+
+Selected `01F5` now checks pending peer ownership before applying a result. The outgoing request retains its valid zero-ID failure path, and delayed results leave active exchanges intact. The accept-time distance mismatch still requires a server correction and independent two-client verification. [Trade result verification](evidence/PK45.03-commerce-trade-lifecycle.md#selected-trade-result-ownership)

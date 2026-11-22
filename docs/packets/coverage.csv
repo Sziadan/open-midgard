@@ -128,7 +128,7 @@ AUDIT-0x00E3,0x00E3,map,C2S,PK31,PK01;PK02;PK47;PK48;PK46,Selected room leave ca
 AUDIT-0x00E4,0x00E4,map,C2S,PK50,PK01;PK02;PK47;PK48;PK46,Six-byte trade invitation and peer AID captured,C2S_ONLY,PK46.02-TRADE-REQUESTS
 AUDIT-0x00E5,0x00E5,map,S2C,PK45,PK01;PK02;PK47;PK48,Legacy name-only invite replayed. The pinned 20080910 server selects 01F4. See PK45.03-commerce-trade-lifecycle.md.,INACTIVE_FOR_SELECTED_SOURCE_CONFIG,PK45.03-TRADE-INVITATION
 AUDIT-0x00E6,0x00E6,map,C2S,PK37,PK01;PK02;PK47;PK48;PK46,Three-byte accept and decline captured,C2S_ONLY,PK46.02-TRADE-REQUESTS
-AUDIT-0x00E7,0x00E7,map,unresolved,PK13,PK01;PK02;PK47;PK48;PK45,"Explicit finding, ignored-registration or family seed owner; source verification still required",UNREVIEWED,
+AUDIT-0x00E7,0x00E7,map,S2C,PK13,PK01;PK02;PK47;PK48;PK45,Legacy result-only variant inactive for selected 20080910 which uses 01F5. See PK45.03-commerce-trade-lifecycle.md.,INACTIVE_FOR_SELECTED_SOURCE_CONFIG,PK13.03-TRADE-RESULT-OWNERSHIP
 AUDIT-0x00E8,0x00E8,map,C2S,PK37,PK01;PK02;PK47;PK48;PK46,Eight-byte item and Zeny offers captured,C2S_ONLY,PK46.02-TRADE-REQUESTS
 AUDIT-0x00E9,0x00E9,map,S2C,PK37,PK01;PK02;PK47;PK48;PK45,Selected remote item metadata and Zeny replacement verified through production replay and Qt,APPLICABLE_AND_FULLY_IMPLEMENTED_VERIFIED,PK37.03-TRADE-RESULTS;PK37.04-COMMERCE-REVIEW
 AUDIT-0x00EA,0x00EA,map,S2C,PK37,PK01;PK02;PK47;PK48;PK45,Matching offer acknowledgement debits inventory and expected failures preserve stock,APPLICABLE_AND_FULLY_IMPLEMENTED_VERIFIED,PK37.03-TRADE-RESULTS;PK37.04-COMMERCE-REVIEW
@@ -397,7 +397,7 @@ AUDIT-0x01F1,0x01F1,login/char handshake,S2C,PK45,PK01;PK02;PK47;PK48,PK45.03-lo
 AUDIT-0x01F2,0x01F2,map,S2C,PK06,PK01;PK02;PK47;PK48,"Explicit finding, ignored-registration or family seed owner; source verification still required",UNREVIEWED,
 AUDIT-0x01F3,0x01F3,map,S2C,PK24,PK01;PK02;PK47;PK48;PK45,Provisional source-symbol family routing; manually confirm canonical identity,UNREVIEWED,
 AUDIT-0x01F4,0x01F4,map,S2C,PK45,PK01;PK02;PK13;PK47;PK48;PK50,Selected invite fields and peer ownership and user and automatic responses replayed in PK45.03-commerce-trade-lifecycle.md.,APPLICABLE_AND_FULLY_IMPLEMENTED_VERIFIED,PK45.03-TRADE-INVITATION
-AUDIT-0x01F5,0x01F5,map,S2C,PK13,PK01;PK02;PK47;PK48;PK45,"Explicit finding, ignored-registration or family seed owner; source verification still required",UNREVIEWED,
+AUDIT-0x01F5,0x01F5,map,S2C,PK13,PK01;PK02;PK47;PK48;PK45,Selected result correlation replayed in PK45.03-commerce-trade-lifecycle.md. Accepted level presentation and independent two-client acceptance remain open.,UNREVIEWED,PK13.03-TRADE-RESULT-OWNERSHIP
 AUDIT-0x01F6,0x01F6,map,S2C,PK30,PK01;PK02;PK47;PK48,"Explicit finding, ignored-registration or family seed owner; source verification still required",UNREVIEWED,
 AUDIT-0x01F7,0x01F7,map,C2S,PK30,PK01;PK02;PK47;PK48;PK46,Consent and refusal capture both parent account IDs and the four-byte answer,C2S_ONLY,PK30.03
 AUDIT-0x01F8,0x01F8,map,unresolved,PK30,PK01;PK02;PK47;PK48;PK45,"Explicit finding, ignored-registration or family seed owner; source verification still required",UNREVIEWED,

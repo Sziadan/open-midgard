@@ -1,5 +1,7 @@
 # Packet implementation status
 
+**Trade results**. Selected `01F5` checks pending trade ownership for acceptance and failure, including the server's zero-ID failures before assigning a partner. Delayed results leave active exchanges intact. The two-client acceptance-distance gap remains open. [Trade result evidence](evidence/PK45.03-commerce-trade-lifecycle.md#selected-trade-result-ownership)
+
 **Trade invitations**. The selected server uses `01F4`. Replay verifies inviter identity, base-level prompt data, `/notrade` decline and the legacy name-only `00E5` route. [Trade invitation evidence](evidence/PK45.03-commerce-trade-lifecycle.md#selected-trade-invitation-verification)
 
 **Return to character selection**. Production replay verifies that an accepted `00B3` cleans up the map connection, queues login, and reconnects to the saved character server through login initialization. [Character-select evidence](evidence/PK45.03-return-character-select-ack.md#production-verification)

@@ -72,7 +72,9 @@ int main(){
     c.action="transfer";assert(!Action(c)); // Opening shop locks transfers.
     std::vector<u8> opened(30);opened[0]=0x36;opened[1]=1;opened[2]=30;opened[4]=101;opened[8]=250;opened[12]=2;opened[14]=3;opened[17]=0xf5;opened[18]=1;opened[19]=1;
     assert(receive(opened)&&state.vendingActive&&!state.vendingPending);c.action="close";c.to="vending";assert(Action(c));assert(socket->sent.back()==std::vector<u8>({0x2e,1}));
+    state.tradeWaiting=true;
     assert(receive({0xe7,0,0})&&!state.trade.visible&&g_windowMgr.lastChat.find("too far")!=std::string::npos);
+    state.tradeWaiting=true;
     assert(receive({0xe7,0,5})&&g_windowMgr.lastChat.find("busy")!=std::string::npos);
     assert(PlayerAction(CGameMode::PlayerContext_RequestDeal,999,"Trader"));assert(socket->sent.back()==std::vector<u8>({0xe4,0,0xe7,3,0,0}));
     assert(receive({0xf5,1,3,0xe7,3,0,0,99,0})&&state.tradeActive);

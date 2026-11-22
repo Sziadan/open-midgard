@@ -163,7 +163,7 @@ void CheckCommerceItemDetails(QGuiApplication& app,QQuickView& view,QtUiState* u
     SetRuntimeUiScalePercent(100);
 
     // 00E7 opens the real trade panel; 00E9 rows have no item index, so row ordinals select distinct snapshots.
-    hidePanels();Dispatch(mode,{0xe7,0,3});Dispatch(mode,{0xe9,0,2,0,0,0,0xb2,4,1,0,2,0,0,0,0,0,0,0,0});
+    hidePanels();state.tradeWaiting=true;Dispatch(mode,{0xe7,0,3});Dispatch(mode,{0xe9,0,2,0,0,0,0xb2,4,1,0,2,0,0,0,0,0,0,0,0});
     Dispatch(mode,{0xe9,0,1,0,0,0,0xb1,4,0,0,1,0,0,0,0,0,0,0,0});
     Offer local;local.item.m_itemIndex=291;local.item.SetItemId(1201);local.item.m_itemType=5;local.item.m_isIdentified=1;local.amount=1;
     state.localOffer.push_back(local);state.trade.visible=true;state.tradeActive=true;sync();
@@ -208,6 +208,8 @@ void CheckCommerceItemDetails(QGuiApplication& app,QQuickView& view,QtUiState* u
 
     hidePanels();
     Reset();
+    state.tradeWaiting = true;
+    state.partnerId = 77;
     Dispatch(mode,{0xf5,1,3,77,0,0,0,10,0});
     state.partner = "DetailPeer";
     Dispatch(mode,{0xe9,0,1,0,0,0,0xb2,4,1,1,7,0xa1,0x0f,0,0,0,0,0,0});
@@ -280,6 +282,8 @@ void CheckCommerceItemDetails(QGuiApplication& app,QQuickView& view,QtUiState* u
     captureTrade("completed");
     cases.push_back(QJsonObject{{"case","trade-offer-lock-commit"},{"outcome","PASS"}});
 
+    state.tradeWaiting = true;
+    state.partnerId = 77;
     Dispatch(mode,{0xf5,1,3,77,0,0,0,10,0});
     Dispatch(mode,repeatOffer);
     sync();

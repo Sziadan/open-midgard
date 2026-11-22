@@ -193,7 +193,7 @@ void showTransactionNotice(const char* message, u32 colorRef)
     g_windowMgr.SendMsg(1, reinterpret_cast<msgparam_t>(message), colorRef);
 }
 bool named(u16 op,const std::string& name,int size=26){if(name.empty()||name.size()>23)return false;auto p=packet(op,size);std::copy(name.begin(),name.end(),p.begin()+2);return send(p);}
-void tradeReset(){state.trade.width=380;state.trade.height=170;state.tradeIncoming=state.tradeActive=state.tradeWaiting=state.localLocked=state.remoteLocked=state.lockPending=state.commitPending=state.tradeAddPending=false;state.tradeCancellation=TradeCancellation::None;state.localOffer.clear();state.remoteOffer.clear();state.localZeny=state.remoteZeny=0;}
+void tradeReset(){state.trade.width=380;state.trade.height=170;state.tradeIncoming=state.tradeActive=state.tradeWaiting=state.tradeOutgoingRequest=state.localLocked=state.remoteLocked=state.lockPending=state.commitPending=state.tradeAddPending=false;state.tradeCancellation=TradeCancellation::None;state.localOffer.clear();state.remoteOffer.clear();state.localZeny=state.remoteZeny=0;}
 bool tradeCancelPending(){return state.tradeCancellation != TradeCancellation::None;}
 bool busy(){return tradeCancelPending()||state.tradeActive||state.tradeWaiting||state.tradeIncoming||state.vendingActive||state.vendingPending;}
 
@@ -514,20 +514,24 @@ bool Receive(CGameMode&,const PacketView& v){
     }
     case 0xe7:case 0x1f5:{
         if(n!=(op==0xe7?3:9))return false;
-        const auto result = p[2];
-        const u32 acceptedPartner = op==0x1f5 ? read(p+3,4) : state.partnerId;
-        if(result==3 && op==0x1f5
-            && (!acceptedPartner || (state.partnerId && acceptedPartner!=state.partnerId)))return true;
+        const u8 result = p[2];
+        if (result > 5 || state.tradeActive || (!state.tradeWaiting && !state.tradeIncoming)) return true;
+        if (result == 3 && !state.tradeWaiting) return true;
+
+        const u32 replyingPartner = op == 0x1f5 ? read(p + 3, 4) : state.partnerId;
+        if (op == 0x1f5) {
+            if (replyingPartner && state.partnerId && replyingPartner != state.partnerId) return true;
+            // Failures before the server assigns a peer carry zero for a new outgoing request.
+            if (!replyingPartner && (!state.tradeOutgoingRequest || result == 3 || result == 4)) return true;
+        }
         if(state.tradeCancellation==TradeCancellation::Cancel){
-            if(result==3){state.tradeActive=true;state.tradeWaiting=false;}
+            if(result==3){state.tradeActive=true;state.tradeWaiting=false;state.tradeOutgoingRequest=false;}
             return true;
         }
-        if(state.tradeCancellation==TradeCancellation::Decline && result==3)return true;
-        if(result==3 && state.tradeActive)return true;
         std::string partnerName;
         if(result==3){
             partnerName=std::move(state.partner);
-            const auto peer=state.tradePeers.find(acceptedPartner);
+            const auto peer=state.tradePeers.find(replyingPartner);
             if(partnerName.empty() && peer!=state.tradePeers.end())partnerName=peer->second.name;
         }
         tradeReset();
@@ -536,12 +540,12 @@ bool Receive(CGameMode&,const PacketView& v){
             state.tradeActive=true;
             state.trade.width=660;
             state.trade.height=420;
-            state.partnerId=acceptedPartner;
+            state.partnerId=replyingPartner;
             state.partner=std::move(partnerName);
             state.status="Drag inventory items into your offer. Lock, then confirm after both players lock.";
         }else{
             const char* reasons[]={"Trade failed: the other player is too far away.","Trade failed: the other player is unavailable.","Trade request failed.","", "Trade request declined or canceled.","Trade failed: the other player is busy."};
-            note(result<6?reasons[result]:"Trade request failed.");
+            note(reasons[result]);
         }
         return true;
     }
@@ -1072,7 +1076,7 @@ bool SendFriendInvitationReply(u32 aid, u32 cid, bool accept)
 bool PlayerAction(int action,u32 target,const std::string& name){
     state.status.clear();if(!target||target==g_session.m_aid||name.empty())return false;
     switch(action){
-    case CGameMode::PlayerContext_RequestDeal:{if(busy())return false;auto peer=state.tradePeers.find(target);if(peer==state.tradePeers.end()||peer->second.distance>2){note(peer==state.tradePeers.end()?"Trade failed: the other player is no longer nearby.":"Trade failed: the other player is too far away.");return false;}state.tradeRequestTick=state.clock;auto p=packet(0xe4,6);put(p,2,target,4);if(!send(p))return false;state.partner=name;state.partnerId=target;state.tradeWaiting=true;state.trade.visible=true;state.trade.width=380;state.trade.height=170;state.status="Waiting for the other player to accept.";return true;}
+    case CGameMode::PlayerContext_RequestDeal:{if(busy())return false;auto peer=state.tradePeers.find(target);if(peer==state.tradePeers.end()||peer->second.distance>2){note(peer==state.tradePeers.end()?"Trade failed: the other player is no longer nearby.":"Trade failed: the other player is too far away.");return false;}auto p=packet(0xe4,6);put(p,2,target,4);if(!send(p))return false;state.tradeRequestTick=state.clock;state.tradeOutgoingRequest=true;state.partner=name;state.partnerId=target;state.tradeWaiting=true;state.trade.visible=true;state.trade.width=380;state.trade.height=170;state.status="Waiting for the other player to accept.";return true;}
     case CGameMode::PlayerContext_InviteJoinGuild:{if(!g_session.m_localGuild.guildId||(!g_session.m_localGuild.isMaster && !(g_session.m_localGuild.permissions&1)))return false;auto p=packet(0x168,14);put(p,2,target,4);put(p,6,g_session.m_aid,4);put(p,10,g_session.m_gid,4);return send(p);}
     case CGameMode::PlayerContext_RegisterFriend:return named(0x202,name);
     case CGameMode::PlayerContext_CheckEquipmentInfo:{auto p=packet(0x2d6,6);put(p,2,target,4);return send(p);}

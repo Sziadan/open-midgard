@@ -71,6 +71,7 @@ struct Command {
 struct State {
     Window cart,vending,trade,shop,mail,equipment,mailInbox;
     bool hasCart=false,vendingActive=false,vendingPending=false,tradeIncoming=false,tradeActive=false,tradeWaiting=false;
+    bool tradeOutgoingRequest = false;
     bool localLocked=false,remoteLocked=false,lockPending=false,commitPending=false,mailPending=false;
     bool vendingOpenCanceled=false;
     TradeCancellation tradeCancellation=TradeCancellation::None;
