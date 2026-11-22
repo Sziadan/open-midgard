@@ -8247,6 +8247,69 @@ void AddFriendRequestProductionSendReplay()
     std::cout << "{\"case_id\":\"add_friend_request_production_send\",\"contract_id\":\"PK46.02\",\"fixture_id\":\"PK01.02-final-0202-friends-list-add\",\"captured_packet_hex\":\"" << Hex(captured) << "\",\"max_name_accepted\":true,\"overlength_rejected\":true,\"outcome\":\"PASS\"}" << std::endl;
 }
 
+void GuildRelationsAndMenuReplay()
+{
+    SetCase("guild_relations_and_menu", "PK45.03", "014c-014e-selected",
+        "ProcessGameModePacketLoop -> HandleGuildWindowPacket -> guild window state");
+    auto& window = g_session.m_guildWindow;
+    auto& local = g_session.m_localGuild;
+    const auto savedWindow = window;
+    const auto savedLocal = local;
+    window = {};
+    window.id = 77;
+    window.members.push_back({1, g_session.m_gid, 0, 2});
+    window.positions[2] = {2, 99, 0, "Cached rank"};
+    local.guildId = 77;
+    local.permissions = 5;
+    local.title = "Current rank";
+
+    CGameMode mode;
+    CGameModePacketRouter router;
+    RegisterDefaultGameModePacketHandlers(router);
+    TestConnection input;
+    const auto receive = [&](const std::vector<u8>& frame) {
+        Require(input.QueueBytes(frame)
+            && ProcessGameModePacketLoop(mode, input, router, 1).packetsDispatched == 1,
+            "guild relation or interface frame did not reach its production route");
+    };
+    std::vector<u8> burst{0x4c, 0x01, 68, 0};
+    burst.resize(68);
+    burst[8] = 88;
+    std::memcpy(burst.data() + 12, "Guild Allies", 12);
+    burst[36] = 1;
+    burst[40] = 99;
+    std::memcpy(burst.data() + 44, "Guild Opponents", 15);
+    receive(burst);
+    receive(Unhex("4e0157000000"));
+    Require(window.relations.size() == 2 && window.relations[0].id == 88 && !window.relations[0].hostile
+        && window.relations[0].name == "Guild Allies" && window.relations[1].id == 99
+        && window.relations[1].hostile && window.relations[1].name == "Guild Opponents"
+        && window.menuFlags == 0x57 && local.permissions == 5 && local.title == "Current rank",
+        "guild relationships or member menu overwrote independent rank permissions");
+
+    auto broken = burst;
+    broken[40] = 0;
+    receive(broken);
+    auto partial = burst;
+    partial.pop_back();
+    partial[2] = 67;
+    receive(partial);
+    auto mismatched = burst;
+    mismatched[2] = 36;
+    const auto oversizedMenu = Unhex("4e01d700000000");
+    Require(router.Dispatch(mode, {0x014C, 68, mismatched.data()})
+        && router.Dispatch(mode, {0x014E, 7, oversizedMenu.data()})
+        && window.relations.size() == 2 && window.relations[1].id == 99 && window.menuFlags == 0x57,
+        "malformed guild replies replaced accepted relationships or permissions");
+    receive(Unhex("4c010400"));
+    receive(Unhex("4e01d7000000"));
+    Require(window.relations.empty() && window.menuFlags == 0xd7 && local.permissions == 5
+        && local.title == "Current rank" && local.guildId == 77,
+        "empty relationship snapshot or leader menu changed guild identity or rank flags");
+    window = savedWindow;
+    local = savedLocal;
+}
+
 void GuildInfoRefreshProductionSendReplay()
 {
     SetCase("guild_info_refresh_production_send", "PK46.02", "PK01.02-final-014f-guild-request-info",
@@ -13267,7 +13330,8 @@ int main(int argc,char** argv){try{
     InspectPlayerEquipmentProductionSendReplay();
     GmPlayerContextReplay();
     AddFriendRequestProductionSendReplay();
-    GuildInfoRefreshProductionSendReplay();
+        GuildRelationsAndMenuReplay();
+        GuildInfoRefreshProductionSendReplay();
     GuildInviteProductionSendReplay();
     RejectWhisperProductionSendReplay();
     TradeRequestProductionSendReplay();

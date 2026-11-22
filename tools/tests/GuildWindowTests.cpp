@@ -35,7 +35,7 @@ int main(){
     auto online=Packet(14);Put(online,2,100);Put(online,6,200);assert(ReadWindowPacket(state,0x16d,online.data(),14)&&!state.members[0].online);
     auto rank=Packet(16);Put(rank,4,100);Put(rank,8,200);Put(rank,12,3);assert(ReadWindowPacket(state,0x156,rank.data(),16)&&state.members[0].position==3);
     auto notice=Packet(182);Str(notice,2,"Subject");Str(notice,62,"Notice text");assert(ReadWindowPacket(state,0x16f,notice.data(),182)&&state.notice=="Notice text");
-    auto relations=Packet(36);Put(relations,4,1);Put(relations,8,88);Str(relations,12,"Rival Guild");assert(ReadWindowPacket(state,0x14c,relations.data(),36)&&state.relations[0].hostile&&state.relations[0].id==88);
+    auto relations=Packet(36);relations[2]=36;Put(relations,4,1);Put(relations,8,88);Str(relations,12,"Rival Guild");assert(ReadWindowPacket(state,0x14c,relations.data(),36)&&state.relations[0].hostile&&state.relations[0].id==88);
     auto bans=Packet(92);Str(bans,4,"Former Member");Str(bans,52,"Reason");assert(ReadWindowPacket(state,0x163,bans.data(),92)&&state.bans[0].reason=="Reason");
     auto added=Packet(106);std::copy(members.begin()+4,members.end(),added.begin()+2);Put(added,2,101);Put(added,6,201);Str(added,82,"New Member");
     assert(ReadWindowPacket(state,0x182,added.data(),106)&&state.members.size()==2);

@@ -1973,8 +1973,16 @@ bool BuildPlayerSkillListEntry(const u8* entry, PLAYER_SKILL_INFO& outSkill)
 // Ref Zc_autorun_skill stores a temporary row before invoking mode126.
 void HandleAutoRunSkill(CGameMode& mode, const PacketView& packet)
 {
-    if(!packet.data || packet.packetId!=0x0147 || packet.packetLength!=39 || packet.data[0]!=0x47 || packet.data[1]!=1)return;
-    PLAYER_SKILL_INFO skill{};skill.m_isValid=1;skill.SKID=ReadLE16(packet.data+2);
+    if (!packet.data || packet.packetId != 0x0147 || packet.packetLength != 39
+        || ReadLE16(packet.data) != 0x0147) {
+        return;
+    }
+    PLAYER_SKILL_INFO skill{};
+    skill.SKID = ReadLE16(packet.data + 2);
+    if (skill.SKID == 0) {
+        return;
+    }
+    skill.m_isValid = 1;
     ApplySkillMetadata(skill);
     skill.type=static_cast<int>(ReadLE32(packet.data+4));
     skill.level=static_cast<s16>(ReadLE16(packet.data+8));skill.spcost=static_cast<s16>(ReadLE16(packet.data+10));
@@ -6312,6 +6320,7 @@ void HandleGuildBelong(CGameMode& mode, const PacketView& packet)
 void HandleGuildWindowPacket(CGameMode& mode,const PacketView& packet)
 {
     if(!ro::guild::ReadWindowPacket(g_session.m_guildWindow,packet.packetId,packet.data,packet.packetLength))return;
+    if(packet.packetId==0x014c || packet.packetId==0x014e)return;
     if(packet.packetId==0x150 || packet.packetId==0x1b6) {
         auto& guild=g_session.m_localGuild;guild.characterId=g_session.m_gid;
         guild.guildId=g_session.m_guildWindow.id;guild.name=g_session.m_guildWindow.name;guild.emblemVersion=g_session.m_guildWindow.emblemVersion;

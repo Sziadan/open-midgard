@@ -1,5 +1,11 @@
 # Automatic skill selectors and source level policy
 
+## Selected item-grant writer and production replay
+
+The current server's `clif_item_skill` writes a 39-byte 0x0147 SELF frame with the skill's ID, type, level, SP cost, range, 24-byte name and disabled upgrade flag. The compiled writer reproduced the Fire Bolt grant used by the replay. `buildin_itemskill` validates the skill ID before setting the server's item-skill fields. Hocus Pocus also sets an item skill before calling the writer. The server consults this separate authorization when processing the cast.
+
+The client rejects a zero-ID grant before changing the armed cast. A valid record enters the temporary cache and drives the normal targeting or auto-use path. Replay verifies separation from learned skills and the existing legacy signed-word and duplicate-row behavior from the selected client reference. The learned snapshot and the skill tree window received no changes. Live item use remains unverified.
+
 Baseline0c24b63c. Actual0147 framing now stores the temporary snapshot and dispatches its incoming row through source virtual message126. The selected executable calls through the mode vtable; decompiled CMode syntax is not proof of a base no-op. Exact source types1/2/8/16/32 arm79 selectors2/1/3/4/5. Type4 sends76 to canonical player AID or the corresponding homun/merc GID, then resets only pending useType through79(0,null). Unknown/combined type values do nothing. The identify-only sender has been replaced by this general route, preserving source raw levels and family targets instead of forcing rank1/GID fallback.
 
 Message79 guards own shop, copies the incoming id/range, chooses raw requested level for level-use skills or a valid learned family rank otherwise, and updates the source good-skill global. Its learned lookup does not fall back to the temporary list. Null79 changes only useType. Neither arming nor immediate self dispatch cancels an older PT_SKILL proceed. A duplicate temporary receipt retains its source four-field storage policy while126 consumes the incoming packet's new type/range.

@@ -75,6 +75,15 @@
             const auto result=ProcessGameModePacketLoop(mode,incoming,receiver,1);
             Require(result.packetsDispatched==1,"0147 temporary producer did not dispatch");
         };
+        autorun(19, 1, 3, 18, 9, 0);
+        const auto* itemSkill = g_session.GetTemporarySkillItemBySkillId(19);
+        Require(itemSkill && itemSkill->level == 3 && itemSkill->spcost == 18
+            && itemSkill->attackRange == 9 && !g_session.GetSkillItemBySkillId(19)
+            && mode.m_skillUseInfo.id == 19 && mode.m_skillUseInfo.useType == 2,
+            "selected item grant did not arm the temporary cast separately from learned skills");
+        autorun(0, 1, 7, 1, 1, 0);
+        Require(!g_session.GetTemporarySkillItemBySkillId(0) && mode.m_skillUseInfo.id == 19,
+            "invalid item grant created a zero-ID skill or replaced the armed cast");
         autorun(30,2,0xfffe,0xfffc,0xfffd,0x80);
         const auto first=*g_session.GetTemporarySkillItemBySkillId(30);
         Require(first.m_isValid && first.level==-2 && first.spcost==-4 && first.attackRange==-3 && first.upgradable==0x80

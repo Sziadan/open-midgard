@@ -54,7 +54,29 @@ inline bool ReadWindowPacket(WindowState& state,unsigned short op,const unsigned
         state.averageLevel=Read(p+18);state.exp=Read(p+22);state.nextExp=Read(p+26);state.emblemVersion=Read(p+42);
         state.name=Text(p+46,24);state.master=Text(p+70,24);state.territory=Text(p+94,16);state.loaded=true;return true;
     }
-    if(op==0x14e){if(size<6)return false;state.menuFlags=Read(p+2);return true;}
+    if (op == 0x014e) {
+        if (size != 6) return false;
+        state.menuFlags = Read(p + 2);
+        return true;
+    }
+    if (op == 0x014c) {
+        constexpr std::size_t headerSize = 4;
+        constexpr std::size_t rowSize = 32;
+        if (size < headerSize || ReadShort(p + 2) != size || (size - headerSize) % rowSize != 0) {
+            return false;
+        }
+        std::vector<Relation> relations;
+        relations.reserve((size - headerSize) / rowSize);
+        for (std::size_t offset = headerSize; offset < size; offset += rowSize) {
+            const auto* row = p + offset;
+            const auto opposition = Read(row);
+            const auto id = Read(row + 4);
+            if (opposition > 1 || id == 0) return false;
+            relations.push_back({id, opposition != 0, Text(row + 8, 24)});
+        }
+        state.relations.swap(relations);
+        return true;
+    }
     if(op==0x16f){if(size<182)return false;state.noticeTitle=Text(p+2,60);state.notice=Text(p+62,120);return true;}
     if(op==0x16d || op==0x1f2){
         const bool hasAppearance = op==0x1f2;
@@ -75,17 +97,15 @@ inline bool ReadWindowPacket(WindowState& state,unsigned short op,const unsigned
     }
     std::size_t stride=0;
     switch(op){case 0x154:stride=104;break;case 0x166:stride=28;break;case 0x160:stride=16;break;
-    case 0x174:stride=40;break;case 0x14c:stride=32;break;case 0x163:stride=88;break;case 0x156:stride=12;break;default:return false;}
+    case 0x174:stride=40;break;case 0x163:stride=88;break;case 0x156:stride=12;break;default:return false;}
     if(size<4 || (size-4)%stride)return false;
     if(op==0x154)state.members.clear();
-    if(op==0x14c)state.relations.clear();
     if(op==0x163)state.bans.clear();
     for(std::size_t offset=4;offset<size;offset+=stride) {
         const auto* row=p+offset;
         if(op==0x154)state.members.push_back({Read(row),Read(row+4),Read(row+18),Read(row+26),ReadShort(row+14),ReadShort(row+16),Read(row+22)!=0,Text(row+80,24)});
         else if(op==0x166){auto& pos=state.positions[Read(row)];pos.id=Read(row);pos.name=Text(row+4,24);}
         else if(op==0x160 || op==0x174){auto& pos=state.positions[Read(row)];pos.id=Read(row);pos.mode=Read(row+4);pos.tax=Read(row+12);if(op==0x174)pos.name=Text(row+16,24);}
-        else if(op==0x14c)state.relations.push_back({Read(row+4),Read(row)!=0,Text(row+8,24)});
         else if(op==0x163)state.bans.push_back({Text(row,24),Text(row+48,40)});
         else if(op==0x156)for(auto& m:state.members)if(m.account==Read(row)&&m.character==Read(row+4))m.position=Read(row+8);
     }
