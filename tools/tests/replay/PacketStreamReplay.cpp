@@ -6192,6 +6192,8 @@ void GuildMemberLoginNoticeReplay(){
     Require(ro::net::GetPacketSize(0x01f2)==20,"selected 0x01F2 receive size is not 20 bytes");
     Require(ro::net::GetPacketSize(0x016d)==14,"legacy 0x016D receive size changed");
     const auto previousState=g_session.m_guildWindow;
+    const int previousLoginOut = g_session.m_isLogInOut;
+    g_session.m_isLogInOut = 1;
     g_session.m_guildWindow={};
     ro::guild::Member target;target.account=0x11223344;target.character=0x55667788;target.online=false;
     ro::guild::Member other;other.account=0x01020304;other.character=0x05060708;other.online=true;
@@ -6206,10 +6208,14 @@ void GuildMemberLoginNoticeReplay(){
 
     TestConnection connection;LoopbackPeer peer(connection);peer.Send(online);
     CGameMode mode;auto& router=GetProductionGameModePacketRouter();router.Clear();RegisterDefaultGameModePacketHandlers(router);
+    mode.m_actorNameListByGID[target.character].name = "Guild%sMate";
+    WaitKernelPending(connection, static_cast<int>(online.size()));
     const auto loginResult=ProcessGameModePacketLoop(mode,connection,router,4);
     Require(loginResult.packetsProcessed==1&&loginResult.packetsDispatched==1,"production router did not dispatch the 0x01F2 notice");
     const auto& onlineMember=g_session.m_guildWindow.members[0];
     Require(onlineMember.online&&onlineMember.gender==1&&onlineMember.hairStyle==0x1234&&onlineMember.hairColor==0x5678&&g_session.m_guildWindow.online==2,"0x01F2 online state or appearance fields decoded incorrectly");
+    Require(mode.m_lastChat == "Guildsman Guild%sMate has connected.",
+        "0x01F2 online notice did not display the cached name literally");
     std::cout<<"{\"case_id\":\"guild_member_login_notice_01f2_online\",\"contract_id\":\"PK06.GUILD-MEMBER-LOGIN\",\"fixture_id\":\"PK06-01f2-selected-source-literal\",\"production_entry\":\"ProcessGameModePacketLoop -> CRagConnection::RecvPacket -> production router -> ReadWindowPacket\",\"input_frame_hex\":\""<<Hex(online)<<"\",\"packet_size\":20,\"member_online\":true,\"gender\":1,\"hair_style\":4660,\"hair_color\":22136,\"online_count\":2,\"outcome\":\"PASS\"}\n";
 
     const std::vector<u8> mapPosition{0xeb,0x01,0x44,0x33,0x22,0x11,0x05,0x00,0x06,0x00};
@@ -6231,14 +6237,36 @@ void GuildMemberLoginNoticeReplay(){
     Require(ProcessGameModePacketLoop(mode, connection, router, 1).packetsDispatched == 1
         && mode.m_guildPosList.count(0x11223344), "guild position update did not restore the marker");
     const std::vector<u8> offline{0xf2,0x01,0x44,0x33,0x22,0x11,0x88,0x77,0x66,0x55,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00};
-    peer.Send(offline);const auto logoutResult=ProcessGameModePacketLoop(mode,connection,router,4);
+    peer.Send(offline);
+    WaitKernelPending(connection, static_cast<int>(offline.size()));
+    const auto logoutResult=ProcessGameModePacketLoop(mode,connection,router,4);
     const auto& offlineMember=g_session.m_guildWindow.members[0];
     Require(logoutResult.packetsProcessed==1&&logoutResult.packetsDispatched==1,"production router did not dispatch the offline 0x01F2 notice");
     Require(!offlineMember.online&&offlineMember.gender==0&&offlineMember.hairStyle==0&&offlineMember.hairColor==0&&g_session.m_guildWindow.online==1&&mode.m_guildPosList.count(0x11223344)==0,"0x01F2 offline branch or guild map-position cleanup decoded incorrectly");
     Require(g_session.m_guildWindow.members.size()==2&&g_session.m_guildWindow.members[1].online,"0x01F2 update changed an unrelated member or inserted a phantom member");
+    Require(mode.m_lastChat == "Guildsman Guild%sMate has disconnected.",
+        "0x01F2 offline notice did not display the cached name");
     QVariantMap offlineRow;PopulateGuildMemberPresenceData(offlineRow,offlineMember);
     Require(!offlineRow.value("online").toBool()&&offlineRow.value("gender").toUInt()==0&&offlineRow.value("hairStyle").toUInt()==0&&offlineRow.value("hairColor").toUInt()==0,"offline member state did not propagate into the production Qt row model");
     std::cout<<"{\"case_id\":\"guild_member_login_notice_01f2_offline\",\"contract_id\":\"PK06.GUILD-MEMBER-LOGIN\",\"fixture_id\":\"PK06-01f2-selected-source-literal\",\"input_frame_hex\":\""<<Hex(offline)<<"\",\"member_online\":false,\"appearance_zeroed\":true,\"online_count\":1,\"other_member_unchanged\":true,\"map_position_removed\":true,\"qt_member_row_updated\":true,\"outcome\":\"PASS\"}\n";
+    const auto send = [&](const std::vector<u8>& frame) {
+        peer.Send(frame);
+        WaitKernelPending(connection, static_cast<int>(frame.size()));
+        Require(ProcessGameModePacketLoop(mode, connection, router, 1).packetsDispatched == 1,
+            "0x01F2 option fixture did not dispatch");
+    };
+    const std::string lastNotice = mode.m_lastChat;
+    g_session.m_isLogInOut = 0;
+    send(online);
+    Require(onlineMember.online && mode.m_lastChat == lastNotice,
+        "disabled /loginout must suppress the notice while updating guild presence");
+    g_session.m_isLogInOut = 1;
+    mode.m_actorNameListByGID.clear();
+    send(offline);
+    Require(!offlineMember.online && mode.m_lastChat == lastNotice,
+        "an unresolved name must not produce an anonymous notice");
+
+    g_session.m_isLogInOut = previousLoginOut;
     g_session.m_guildWindow=previousState;router.Clear();RegisterDefaultGameModePacketHandlers(router);
 }
 
@@ -12233,6 +12261,7 @@ int main(int argc,char** argv){try{
         return 0;
     }
     if(argc>1 && std::string(argv[1])=="--login-notify-error-only") { LoginNotifyErrorReplay();CConnection::Cleanup();return 0; }
+    if(argc>1 && std::string(argv[1])=="--guild-member-presence-only") { GuildMemberLoginNoticeReplay();CConnection::Cleanup();return 0; }
     if(argc>1 && std::string(argv[1])=="--npc-dialogue-actions-only") { NpcDialogueActionsReplay();CConnection::Cleanup();return 0; }
     if(argc>1 && std::string(argv[1])=="--guild-departure-only") { GuildDepartureReplay();CConnection::Cleanup();return 0; }
     if(argc>1 && std::string(argv[1])=="--npc-progress-only") { NpcProgressReplay();CConnection::Cleanup();return 0; }

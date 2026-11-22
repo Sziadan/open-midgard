@@ -4741,3 +4741,7 @@ The selected item-list producer gates resolve to `02E8`, `02E9`, and `02EA`. Leg
 ## 2026-11-22 — legacy sign-in notice
 
 The selected source registers `01F1` for map receive and has no corresponding outbound producer. The client replay verifies variable-length framing, handshake reset, queued-reply discard, and the notice on the restored sign-in screen. [Replay evidence](evidence/PK45.03-login-notify-error-01f1.md)
+
+## 2026-11-22 — guild member presence
+
+The selected `01F2` replay covers both roster transitions, marker removal, and known-name notices governed by `/loginout`. The source review distinguishes the `016D` join snapshot helper and `01EB` coordinates. [Replay and source evidence](evidence/PK45.03-guild-member-presence.md)

@@ -6272,7 +6272,7 @@ void HandleGuildBelong(CGameMode& mode, const PacketView& packet)
 void HandleGuildWindowPacket(CGameMode& mode,const PacketView& packet)
 {
     if(!ro::guild::ReadWindowPacket(g_session.m_guildWindow,packet.packetId,packet.data,packet.packetLength))return;
-    if((packet.packetId==0x16d || packet.packetId==0x1f2) && ReadLE32(packet.data+10)==0)mode.m_guildPosList.erase(ReadLE32(packet.data+2));
+    if(packet.packetId==0x16d && ReadLE32(packet.data+10)==0)mode.m_guildPosList.erase(ReadLE32(packet.data+2));
     if(packet.packetId==0x150 || packet.packetId==0x1b6) {
         auto& guild=g_session.m_localGuild;guild.characterId=g_session.m_gid;
         guild.guildId=g_session.m_guildWindow.id;guild.name=g_session.m_guildWindow.name;guild.emblemVersion=g_session.m_guildWindow.emblemVersion;
@@ -9081,6 +9081,30 @@ void ApplyCachedPartyHpToVisibleActor(CGameMode& mode, u32 aid, const std::strin
     }
 }
 
+void HandleGuildMemberPresence(CGameMode& mode, const PacketView& packet)
+{
+    if (!ro::guild::ReadWindowPacket(g_session.m_guildWindow, packet.packetId,
+            packet.data, packet.packetLength)) return;
+
+    const bool online = ReadLE32(packet.data + 10) == 1;
+    if (!online) mode.m_guildPosList.erase(ReadLE32(packet.data + 2));
+    if (g_session.m_isLogInOut != 1) return;
+
+    const u32 character = ReadLE32(packet.data + 6);
+    const auto identity = mode.m_actorNameListByGID.find(character);
+    const std::string name = identity != mode.m_actorNameListByGID.end() && !identity->second.name.empty()
+        ? identity->second.name : mode.ResolveCharacterName(character);
+    if (name.empty()) return;
+
+    ro::UiMessageStrings strings;
+    strings.Load();
+    const char* fallback = online ? "Guildsman %s has connected." : "Guildsman %s has disconnected.";
+    const NoticeArguments arguments{{'s', name}};
+    auto message = FormatLocalizedNotice(strings.Get(online ? 485 : 486, fallback), arguments);
+    if (!message) message = FormatLocalizedNotice(fallback, arguments);
+    if (message) RecordChat(mode, *message, ro::chat::ColorRefToUiRgb(16776960u), kChatChannelSystem);
+}
+
 void HandleGuildDeparture(CGameMode& mode, const PacketView& packet)
 {
     const bool expelled = packet.packetId == 0x015C;
@@ -11541,7 +11565,8 @@ void RegisterDefaultGameModePacketHandlers(CGameModePacketRouter& router)
     router.Register(0x016C, HandleGuildBelong);
     router.Register(0x015A,HandleGuildDeparture);
     router.Register(0x015C,HandleGuildDeparture);
-    for(u16 id:{0x014c,0x014e,0x0150,0x0154,0x0156,0x0160,0x0163,0x0166,0x016d,0x016f,0x0174,0x01b6,0x0176,0x0182,0x0184,0x0185,0x01f2})router.Register(id,HandleGuildWindowPacket);
+    for(u16 id:{0x014c,0x014e,0x0150,0x0154,0x0156,0x0160,0x0163,0x0166,0x016d,0x016f,0x0174,0x01b6,0x0176,0x0182,0x0184,0x0185})router.Register(id,HandleGuildWindowPacket);
+    router.Register(0x01F2, HandleGuildMemberPresence);
     router.Register(0x0145, HandleShowImage);
     router.Register(0x01B3, HandleShowImage2);
     router.Register(0x0162, HandleGuildSkillInfo);

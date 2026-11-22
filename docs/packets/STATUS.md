@@ -1,5 +1,7 @@
 # Packet implementation status
 
+**Guild member presence**. Selected `01F2` updates the roster and clears the member's marker on logout. The client now shows known-name notices when `/loginout` is enabled. [Guild member presence contract](contracts/PK06.GUILD-MEMBER-LOGIN.md)
+
 **Legacy sign-in notice**. `01F1` has no outbound producer in the selected server source. Client replay verifies framing, handshake reset, native dialog text, and preservation of the reason on the sign-in screen. [Legacy sign-in notice contract](contracts/PK45.03.LOGIN-NOTIFY-ERROR.md)
 
 **Guild departure**. Selected leave and expulsion show the named notice and supplied reason to other guild members. Local departure clears the guild window, skill state, and markers. Live acceptance remains open. [Guild departure contract](contracts/PK12.GUILD-DEPARTURE.md)
