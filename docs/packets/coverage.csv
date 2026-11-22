@@ -501,7 +501,7 @@ AUDIT-0x025C,0x025C,map,C2S,PK40,PK01;PK02;PK47;PK48;PK46,Selected own-list requ
 AUDIT-0x025D,0x025D,map,both/reused,PK40,PK01;PK02;PK47;PK48;PK46,Selected six-byte stop request and four-byte reply verified with transaction ownership and visible stop feedback,APPLICABLE_AND_FULLY_IMPLEMENTED_VERIFIED,PK40.05-SELECTED-VERIFICATION
 AUDIT-0x025E,0x025E,map,S2C,PK40,PK01;PK02;PK47;PK48,Registered length key for the emitted 025D close result with no independent wire sender,INACTIVE_FOR_SELECTED_SOURCE_CONFIG,PK40.05-SELECTED-VERIFICATION
 AUDIT-0x025F,0x025F,map,S2C,PK40,PK01;PK02;PK47;PK48,Selected command opens the native window and starts a browse with compatibility close and late-page handling,APPLICABLE_AND_FULLY_IMPLEMENTED_VERIFIED,PK40.05
-AUDIT-0x0260,0x0260,map,S2C,PK32,PK01;PK02;PK47;PK48,Selected mailbox open and close replayed through the rendered inbox. Live verification remains open.,UNREVIEWED,PK32.02-LEGACY-MAIL-INBOX
+AUDIT-0x0260,0x0260,map,S2C,PK32,PK01;PK02;PK47;PK48;PK45,Selected open and compatible close verified. Opening refresh waits for draft and attachment and cancels on close. Live verification remains open.,APPLICABLE_AND_FULLY_IMPLEMENTED_VERIFIED,PK32.02-LEGACY-MAIL-INBOX
 AUDIT-0x0261,0x0261,login,S2C,PK47,PK01;PK02;PK48,Historical login identity has no selected emitter,INACTIVE_FOR_SELECTED_SOURCE_CONFIG,PK47.04-PT-ACCOUNT-LOGIN
 AUDIT-0x0262,0x0262,login,S2C,PK47,PK01;PK02;PK48,Historical login identity has no selected emitter,INACTIVE_FOR_SELECTED_SOURCE_CONFIG,PK47.04-PT-ACCOUNT-LOGIN
 AUDIT-0x0263,0x0263,login,S2C,PK47,PK01;PK02;PK48,Historical login identity has no selected emitter,INACTIVE_FOR_SELECTED_SOURCE_CONFIG,PK47.04-PT-ACCOUNT-LOGIN

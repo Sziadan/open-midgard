@@ -8473,6 +8473,34 @@ void MailInboxProductionReplay()
     dispatch({0x60, 0x02, 0, 0, 0, 0});
     Require(state.mailInbox.visible && peer.ReceiveExact(2) == std::vector<u8>{0x3f, 0x02},
         "server-opened inbox did not refresh");
+    state.mail.visible = true;
+    dispatch({0x60, 0x02, 0, 0, 0, 0});
+    dispatch({0x60, 0x02, 0, 0, 0, 1});
+    Require(state.mailInbox.visible && state.mail.visible && state.inbox.openRefreshPending,
+        "invalid mailbox flag changed visibility or the deferred refresh");
+    dispatch({0x60, 0x02, 1, 0, 0, 0});
+    state.mail.visible = false;
+    UpdateMailInbox(GetTickCount());
+    Require(!state.mailInbox.visible && !state.inbox.openRefreshPending
+        && SelectSocket(peer.peer.value, true, false, std::chrono::milliseconds(30)) == 0,
+        "closing the inbox left its deferred open refresh queued");
+    state.mail.visible = true;
+    dispatch({0x60, 0x02, 0, 0, 0, 0});
+    Require(state.mailInbox.visible && state.mail.visible
+        && SelectSocket(peer.peer.value, true, false, std::chrono::milliseconds(30)) == 0,
+        "opening the inbox refreshed over the active composer");
+    state.mail.visible = false;
+    state.mailAttachment.staged.emplace();
+    UpdateMailInbox(GetTickCount());
+    Require(SelectSocket(peer.peer.value, true, false, std::chrono::milliseconds(30)) == 0,
+        "opening the inbox refreshed over a staged attachment");
+    state.mailAttachment.staged.reset();
+    UpdateMailInbox(GetTickCount());
+    Require(peer.ReceiveExact(2) == std::vector<u8>{0x3f, 0x02} && !state.inbox.openRefreshPending,
+        "server-opened inbox did not refresh after the composer and attachment cleared");
+    UpdateMailInbox(GetTickCount());
+    Require(SelectSocket(peer.peer.value, true, false, std::chrono::milliseconds(30)) == 0,
+        "deferred mailbox open sent more than one refresh");
     const auto makeList = [](int count) {
         const int size = 8 + 73 * count;
         std::vector<u8> frame(size, 0);

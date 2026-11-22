@@ -150,6 +150,7 @@ bool requestMailRefresh()
 {
     if (!simple(0x23f)) return false;
     state.inbox.notificationRefreshId = 0;
+    state.inbox.openRefreshPending = false;
     return true;
 }
 
@@ -738,6 +739,7 @@ bool Receive(CGameMode&,const PacketView& v){
         const u32 type = read(p + 2, 4);
         if (type > 1) return false;
         state.mailInbox.visible = type == 0;
+        state.inbox.openRefreshPending = state.mailInbox.visible;
         if (state.mailInbox.visible && canRefreshMail()) requestMailRefresh();
         return true;
     }
@@ -1090,7 +1092,8 @@ void UpdateMailInbox(u32 now)
         inbox.pendingReadSentAt = 0;
         state.status = "Message response timed out. Try opening it again.";
     }
-    if (inbox.notificationRefreshId && canRefreshMail()) requestMailRefresh();
+    if (!state.mailInbox.visible) inbox.openRefreshPending = false;
+    if ((inbox.notificationRefreshId || inbox.openRefreshPending) && canRefreshMail()) requestMailRefresh();
     beginDeferredMailReadback();
 }
 

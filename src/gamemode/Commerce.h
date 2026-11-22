@@ -58,6 +58,7 @@ struct MailInbox {
     u32 pendingReadId = 0;
     u32 pendingReadSentAt = 0;
     u32 notificationRefreshId = 0;
+    bool openRefreshPending = false;
     std::optional<MailClaim> claim;
     std::optional<MailRemoval> removal;
 };

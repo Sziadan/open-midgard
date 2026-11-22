@@ -4841,3 +4841,7 @@ Preprocessing the selected map table verifies null parsers for `0258` and `0259`
 ## 2026-11-22 — selected cooking list
 
 The selected source probe verifies `025A` list emission and `025B` choice handling. The focused stream and skill lifecycle replays and native and Qt crafting render checks passed. Live recipe acceptance remains open. [Cooking evidence](evidence/PK35.04-cooking-verification.md)
+
+## 2026-11-22 — mailbox window and deferred open refresh
+
+The selected source probe verifies the six-byte mailbox open and compatible close forms. Production replay checks that an open refresh waits for the composer and staged attachment and is canceled if the inbox closes. Live mail-service verification remains open. [Inbox evidence](evidence/PK32.02-mail-inbox-verification.md#selected-0260-inbox-window-review)
