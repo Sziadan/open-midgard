@@ -1,6 +1,6 @@
 # Packet implementation status
 
-**Actor action notifications**. `02E1` replay verifies signed damage, both disguise routes, endure, critical hits, lucky dodge, status-dependent misses, and cumulative damage and reactions. The reference dispatcher's pet and monster speech paths are open. [Action notification evidence](evidence/PK45.02-actor-action-notify.md#cumulative-hit-reactions)
+**Actor action notifications**. `02E1` replay verifies damage and hit reactions, disguise routing, and the local pet attack reaction. The remote monster speech path is open. [Action notification evidence](evidence/PK45.02-actor-action-notify.md#local-pet-attack-reaction)
 
 **Emotion acknowledgment**. Selected `00C0` accepts IDs 0 through 87. The seven IDs beyond the reference action table use its action-0 fallback. A local reply clears the pending request. [Emotion evidence](evidence/PK45.03-emotion-request-ack.md#offline-verification)
 

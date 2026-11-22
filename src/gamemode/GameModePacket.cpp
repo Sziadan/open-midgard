@@ -4830,6 +4830,8 @@ CGameActor* FindActorByPacketGid(CWorld& world, u32 gid)
     return nullptr;
 }
 
+void TryPetAttackReaction(CGameMode& mode, const CGameActor& player, u32 targetGid, int action);
+
 void HandleActorActionNotify(CGameMode& mode, const PacketView& packet)
 {
     if (!packet.data || mode.m_world == nullptr) {
@@ -4908,6 +4910,9 @@ void HandleActorActionNotify(CGameMode& mode, const PacketView& packet)
             if (expected[0] > 0) expected[0] = -1;
             if (expected[1] > 0) expected[1] = -1;
             mode.m_expectedDisguiseActionCopy = expected;
+        }
+        if (actor == player && !disguiseCopy) {
+            TryPetAttackReaction(mode, *player, targetGid, action);
         }
         actor->SendMsg(actor, 11, reinterpret_cast<msgparam_t>(actionBlock.data()), 0, 0);
     }
@@ -6209,26 +6214,18 @@ int PetReactionState(int percent)
     return percent > 10 ? 1 : 0;
 }
 
-void HandlePetFeedResult(CGameMode& mode, const PacketView& packet)
-{
-    if (!packet.data || packet.packetLength != 5) {
-        return;
-    }
-    if (packet.data[2] == 0) {
-        ShowMissingPetFood(ReadLE16(packet.data + 3));
-        return;
-    }
-    if (packet.data[2] != 1) {
-        return;
-    }
+enum class PetReaction { Feed, Attack };
 
+void SendPetReaction(CGameMode& mode, PetReaction reaction)
+{
     const auto& pet = g_session.m_petStatus;
     if (pet.job < 1000 || pet.job > 0xffff) {
         return;
     }
-    const int hunger = PetReactionState(pet.oldFullness);
+    const bool attacking = reaction == PetReaction::Attack;
+    const int hunger = PetReactionState(attacking ? pet.fullness : pet.oldFullness);
     const int friendship = PetReactionState(pet.relationship / 10);
-    // Ref CSession::InitPetTables, feeding action 0.
+    // Ref CSession::InitPetTables, indexed by hunger and friendship.
     constexpr int feedEmotions[5][5] = {
         {32, 32, 20, 33, 18},
         {20, 20, 33, 18, 15},
@@ -6236,9 +6233,41 @@ void HandlePetFeedResult(CGameMode& mode, const PacketView& packet)
         {32, 32, 20, 33, 18},
         {23, 32, 32, 20, 20},
     };
+    constexpr int attackEmotions[5][5] = {
+        {32, 32, 32, -1, -1},
+        {32, 32, -1, -1, -1},
+        {32, -1, -1, -1, 21},
+        {-1, -1, -1, 21, 21},
+        {-1, -1, 21, 21, 21},
+    };
     const int voiceBase = pet.job < 1519 && g_session.m_sex == 1 ? 50000 : 90000;
-    mode.SendMsg(161, voiceBase + (pet.job - 1000) * 100 + hunger, 0, 0);
-    mode.SendMsg(161, feedEmotions[hunger][friendship], 0, 0);
+    const int talkCode = voiceBase + (pet.job - 1000) * 100 + (attacking ? 10 : 0) + hunger;
+    mode.SendMsg(161, talkCode, 0, 0);
+    mode.SendMsg(161, attacking ? attackEmotions[hunger][friendship] : feedEmotions[hunger][friendship], 0, 0);
+}
+
+void TryPetAttackReaction(CGameMode& mode, const CGameActor& player, u32 targetGid, int action)
+{
+    const auto& pet = g_session.m_petStatus;
+    if (player.m_stateId != 0 || player.m_targetGid == targetGid || action == 2 || action == 3
+        || pet.actorId == 0 || !mode.m_world->GetGameActorByAID(pet.actorId)) {
+        return;
+    }
+    if (std::rand() % 100 < 25) {
+        SendPetReaction(mode, PetReaction::Attack);
+    }
+}
+
+void HandlePetFeedResult(CGameMode& mode, const PacketView& packet)
+{
+    if (!packet.data || packet.packetLength != 5) {
+        return;
+    }
+    if (packet.data[2] == 0) {
+        ShowMissingPetFood(ReadLE16(packet.data + 3));
+    } else if (packet.data[2] == 1) {
+        SendPetReaction(mode, PetReaction::Feed);
+    }
 }
 
 void HandleChangeGuild(CGameMode& mode, const PacketView& packet)

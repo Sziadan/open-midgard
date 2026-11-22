@@ -1,6 +1,6 @@
 # Packet continuation handoff
 
-PK45.03 verifies selected `00C0` for all 88 receive IDs and verifies the reference fallback and local acknowledgment. Continue selected `02E1` with the action dispatcher's pet reactions and monster speech. The retained source does not establish selected `02E1` use of action values 5, 6, 7, 12, and 13. `01D7` shoe rendering and scripted reset, `02EB` and `02EF` font styling, and PK44's paged list and rename paths still need profile-specific reference evidence. [Action speech evidence](evidence/PK45.02-actor-action-notify.md#remaining-selected-action-speech) [Emotion acknowledgment](evidence/PK45.03-emotion-request-ack.md)
+PK45.03 verifies the selected `02E1` local pet attack reaction through the `01A9` sender. Continue the action dispatcher with remote monster speech. The retained source does not establish selected `02E1` use of action values 5, 6, 7, 12, and 13. `01D7` shoe rendering and scripted reset, `02EB` and `02EF` font styling, and PK44's paged list and rename paths still need profile-specific reference evidence. [Action speech evidence](evidence/PK45.02-actor-action-notify.md#remaining-selected-action-speech) [Emotion acknowledgment](evidence/PK45.03-emotion-request-ack.md)
 
 For actor visibility, start from the retained PK45 source evidence and compare the current external checkout. `src/map/clif.cpp` and `src/map/packets_struct.hpp` currently differ from the PK01.02 hashes. [Pinned source](evidence/PK01.02.md)
 

@@ -72,6 +72,7 @@
 #include <cerrno>
 #include <chrono>
 #include <cstdio>
+#include <cstdlib>
 #include <cstring>
 #include <filesystem>
 #include <fstream>
@@ -10980,6 +10981,96 @@ void SelectedActorActionReplay()
     }
     g_world.m_actorList.pop_back();
     g_session.m_isEffectOn = effectsEnabled;
+
+    const auto oldPetStatus = g_session.m_petStatus;
+    const int oldSex = g_session.m_sex;
+    g_session.m_sex = 1;
+    CGameActor petActor;
+    petActor.m_gid = 0x100003u;
+    world.RegisterActor(&petActor);
+    auto& pet = g_session.m_petStatus;
+    pet.actorId = petActor.m_gid;
+    pet.job = 1002;
+    pet.fullness = 50;
+    pet.oldFullness = 20;
+    pet.relationship = 950;
+    local.SetState(0);
+    local.m_targetGid = 0;
+
+    const auto seedReaction = [](int roll) {
+        for (unsigned int seed = 0; seed < 4096; ++seed) {
+            std::srand(seed);
+            if (std::rand() % 100 == roll) {
+                const int next = std::rand();
+                std::srand(seed);
+                return next;
+            }
+        }
+        throw std::runtime_error("no test seed for pet reaction roll");
+    };
+
+    auto* const output = CRagConnection::instance();
+    output->Disconnect();
+    {
+        LoopbackPeer outbound(*output);
+        const auto requireNoReaction = [&] {
+            Require(SelectSocket(outbound.peer.value, true, false, std::chrono::milliseconds(25)) == 0,
+                "ineligible pet reaction emitted outbound bytes");
+        };
+        const auto actionsBefore = local.actions.size();
+        const int afterSuccess = seedReaction(24);
+        receive(ordinary);
+        receive(disguiseCopy);
+        const std::vector<u8> expected{0xa9, 0x01, 0x24, 0xc4, 0, 0, 0xa9, 0x01, 21, 0, 0, 0};
+        Require(outbound.ReceiveExact(expected.size()) == expected && local.actions.size() == actionsBefore + 1,
+            "pet attack lost its ordered voice and emotion frames or replayed the disguised pair twice");
+        requireNoReaction();
+        Require(std::rand() == afterSuccess, "pet attack or its disguise copy consumed extra random draws");
+
+        const int afterFailure = seedReaction(25);
+        receive(ordinary);
+        requireNoReaction();
+        Require(std::rand() == afterFailure, "failed reaction roll did not consume exactly one draw");
+
+        seedReaction(24);
+        local.m_targetGid = remote.m_gid;
+        receive(ordinary);
+        requireNoReaction();
+        Require(std::rand() % 100 == 24, "same-target attack consumed a pet reaction roll");
+        local.m_targetGid = 0;
+
+        seedReaction(24);
+        receive(anotherCopy);
+        receive(ordinarySit);
+        requireNoReaction();
+        Require(std::rand() % 100 == 24, "disguise-only or posture action consumed a pet reaction roll");
+
+        seedReaction(24);
+        pet.actorId = 0x100004u;
+        receive(ordinary);
+        requireNoReaction();
+        Require(std::rand() % 100 == 24, "missing pet actor consumed a pet reaction roll");
+        pet.actorId = petActor.m_gid;
+
+        seedReaction(24);
+        pet.fullness = 0;
+        pet.relationship = 500;
+        receive(ordinary);
+        const std::vector<u8> emotionOnly{0xa9, 0x01, 32, 0, 0, 0};
+        Require(outbound.ReceiveExact(emotionOnly.size()) == emotionOnly,
+            "lower-intimacy pet reaction lost its emotion when the voice request was suppressed");
+        requireNoReaction();
+    }
+    output->Disconnect();
+    seedReaction(24);
+    pet.fullness = 50;
+    pet.relationship = 950;
+    const auto actionsBeforeFailure = local.actions.size();
+    receive(ordinary);
+    Require(local.actions.size() == actionsBeforeFailure + 1, "failed pet transport suppressed the actor hit");
+    world.UnregisterActor(&petActor);
+    g_session.m_petStatus = oldPetStatus;
+    g_session.m_sex = oldSex;
 
     connection.Disconnect();
     SkillPacketReplayAccess::Restore(oldMode, oldModeType);

@@ -619,7 +619,7 @@ AUDIT-0x02DD,0x02DD,map,S2C,PK41,PK01;PK02;PK47;PK48;PK45,Selected camp preserve
 AUDIT-0x02DE,0x02DE,map,S2C,PK41,PK01;PK02;PK47;PK48,Selected signed score pair appears in the normal transcript,APPLICABLE_AND_FULLY_IMPLEMENTED_VERIFIED,PK41.04
 AUDIT-0x02DF,0x02DF,map,S2C,PK41,PK01;PK02;PK47;PK48,Selected teammate positions and paired removal sentinel update the native and Qt minimaps,APPLICABLE_AND_FULLY_IMPLEMENTED_VERIFIED,PK41.04
 AUDIT-0x02E0,0x02E0,map,S2C,PK41,PK01;PK02;PK47;PK48,Selected teammate HP reaches the actor gauge with scaled and unscaled maximum values,APPLICABLE_AND_FULLY_IMPLEMENTED_VERIFIED,PK41.04
-AUDIT-0x02E1,0x02E1,map,S2C,PK45,PK01;PK02;PK47;PK48;PK38,Selected hit words and disguise routes and hit outcomes including cumulative reactions replayed in PK45.02-actor-action-notify.md. Action-triggered pet and monster speech remains open.,UNREVIEWED,PK38.04-ITEM-ACTION-VERIFICATION;PK45.02-ACTOR-ACTION-NOTIFY
+AUDIT-0x02E1,0x02E1,map,S2C,PK45,PK01;PK02;PK47;PK48;PK38,Selected damage and disguise routes and local pet attack reactions replayed in PK45.02-actor-action-notify.md. Remote monster speech remains open.,UNREVIEWED,PK38.04-ITEM-ACTION-VERIFICATION;PK45.02-ACTOR-ACTION-NOTIFY
 AUDIT-0x02E2,0x02E2,map,unresolved,PK47,PK01;PK02;PK48,Unresolved direction/version/family: authoritative source adjudication required,UNREVIEWED,
 AUDIT-0x02E3,0x02E3,map,unresolved,PK47,PK01;PK02;PK48,Unresolved direction/version/family: authoritative source adjudication required,UNREVIEWED,
 AUDIT-0x02E4,0x02E4,map,unresolved,PK47,PK01;PK02;PK48,Unresolved direction/version/family: authoritative source adjudication required,UNREVIEWED,

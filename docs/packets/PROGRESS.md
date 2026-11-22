@@ -4611,3 +4611,7 @@ Separated cumulative damage from hit-reaction speed and restored the shared reac
 ## 2026-11-22 — PK45.03 selected emotion replies
 
 Selected `00C0` accepts all 88 server-supported receive IDs. The production replay verifies the fallback sprite action and pending state for ID 87, and the boundary check covers local and remote ownership. [Emotion verification](evidence/PK45.03-emotion-request-ack.md#offline-verification)
+
+## 2026-11-22 — PK45.03 local pet attack reaction
+
+Local attack notifications now request the pet's voice and emotion through the existing `01A9` sender. Production replay verifies eligibility, the single roll and request order, duplicate handling, and hit delivery on transport failure. Remote monster speech remains open. [Pet reaction verification](evidence/PK45.02-actor-action-notify.md#local-pet-attack-reaction)
