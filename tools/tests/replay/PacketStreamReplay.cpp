@@ -11259,14 +11259,24 @@ void FriendReplyProductionSendReplay()
         CGameModePacketRouter router;
         RegisterDefaultGameModePacketHandlers(router);
         LoopbackPeer peer(*connection);
-        std::array<u8, 34> invitation{7, 2, 9, 0, 0, 0, 10, 0, 0, 0, 'A'};
-        PacketView packet{};
-        int consumed = 0;
+        TestConnection input;
+        LoopbackPeer server(input);
+        const auto receive = [&](const std::vector<u8>& frame) {
+            server.Send(frame);
+            WaitKernelPending(input, static_cast<int>(frame.size()));
+            Require(ProcessGameModePacketLoop(mode, input, router, 1).packetsDispatched == 1,
+                "friend invitation or result did not dispatch");
+        };
+        std::vector<u8> invitation(34, 0);
+        const std::vector<u8> header{7, 2, 9, 0, 0, 0, 10, 0, 0, 0, 'A'};
+        std::copy(header.begin(), header.end(), invitation.begin());
         const auto deliver = [&] {
-            Require(TryReadPacket(invitation.data(), invitation.size(), packet, consumed)
-                && router.Dispatch(mode, packet), "friend invitation did not dispatch");
+            receive(invitation);
         };
         const auto noTrade = g_session.m_isNoTrade;
+        const auto oldFriends = g_session.GetFriendList();
+        g_session.ClearFriend();
+        g_windowMgr.ClearChatEvents();
         g_session.m_isNoTrade = 0;
         deliver();
         Require(g_windowMgr.m_roomMessageBox && g_windowMgr.m_roomMessageBox->HasCancel()
@@ -11281,6 +11291,38 @@ void FriendReplyProductionSendReplay()
         deliver();
         Require(ro::commerce::state.promptId == 11 && !ro::commerce::Action(reply),
             "stale reply was applied to the replacement invitation");
+        auto* replacement = g_windowMgr.m_roomMessageBox;
+        std::vector<u8> result(36, 0);
+        result[0] = 9;
+        result[1] = 2;
+        result[4] = 9;
+        result[8] = 10;
+        result[12] = 'A';
+        receive(result);
+        Require(g_session.GetNumFriend() == 1 && g_session.GetFriendList().front().AID == 9
+            && g_windowMgr.m_roomMessageBox == replacement && ro::commerce::state.promptId == 11,
+            "delayed success did not update its own friend independently of the replacement prompt");
+        result[12] = 'B';
+        receive(result);
+        Require(g_session.GetNumFriend() == 1 && g_session.GetFriendList().front().characterName == "B",
+            "a refreshed success duplicated an existing friend identity");
+        const auto beforeInvalid = g_windowMgr.GetChatEvents().size();
+        result[8] = 12; // Different character claiming the existing name.
+        receive(result);
+        result[4] = 0;
+        result[12] = 'C';
+        receive(result);
+        Require(g_session.GetNumFriend() == 1 && g_session.GetFriendList().front().characterName == "B"
+            && g_windowMgr.GetChatEvents().size() == beforeInvalid,
+            "malformed or conflicting 0x0209 success changed the roster or reported success");
+        for (const u8 status : {1, 2, 3, 4}) {
+            result[2] = status;
+            result[12] = status == 2 ? 0 : 'C';
+            receive(result);
+        }
+        Require(g_session.GetNumFriend() == 1 && g_windowMgr.GetChatEvents().size() == beforeInvalid + 3
+            && g_windowMgr.m_roomMessageBox == replacement && ro::commerce::state.promptId == 11,
+            "friend failures changed membership, replaced the prompt, or lost a known result notice");
         g_session.m_isNoTrade = 1;
         invitation[2] = 12;
         deliver();
@@ -11301,6 +11343,7 @@ void FriendReplyProductionSendReplay()
         ro::commerce::CloseTransactions();
         reply.promptAid = 13;
         Require(!ro::commerce::Action(reply), "a closed invitation remained actionable");
+        g_session.ReplaceFriendList(oldFriends);
         connection->Disconnect();
         g_windowMgr.ClearChatEvents();
     }

@@ -2551,22 +2551,31 @@ bool CSession::DeleteFriendFromList(unsigned int aid, unsigned int gid)
     return true;
 }
 
-void CSession::AddFriendToList(const FRIEND_INFO& info)
+bool CSession::AddFriendToList(const FRIEND_INFO& info)
 {
-    FRIEND_INFO entry = info;
-
+    if (!info.AID || !info.GID || info.characterName.empty()) return false;
+    FRIEND_INFO* match = nullptr;
     int index = 0;
+    int matchIndex = 0;
     for (FRIEND_INFO& existing : m_friendList) {
-        if (existing.characterName == entry.characterName) {
-            entry.color = ResolveRosterAccentColor(index);
-            existing = entry;
-            return;
+        if (existing.GID == info.GID) {
+            if (existing.AID != info.AID) return false;
+            match = &existing;
+            matchIndex = index;
+        } else if (existing.characterName == info.characterName) {
+            return false;
         }
         ++index;
     }
-
-    entry.color = ResolveRosterAccentColor(index);
-    m_friendList.push_back(std::move(entry));
+    if (!match && index >= kMaxFriends) return false;
+    FRIEND_INFO entry = info;
+    entry.color = ResolveRosterAccentColor(match ? matchIndex : index);
+    if (match) {
+        *match = std::move(entry);
+    } else {
+        m_friendList.push_back(std::move(entry));
+    }
+    return true;
 }
 
 const FRIEND_INFO* CSession::SetFriendState(unsigned int aid, unsigned int gid, unsigned char state)

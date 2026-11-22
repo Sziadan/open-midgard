@@ -415,9 +415,9 @@ AUDIT-0x0203,0x0203,map,C2S,PK16,PK01;PK02;PK47;PK48;PK46,Selected confirmed fri
 AUDIT-0x0204,0x0204,login/char,C2S,PK44,PK01;PK02;PK47;PK48;PK46,LoginPacketDatabase C2S parser and current-client gated sender are source/replay-confirmed; deployed hash policy and profile intent remain open,C2S_ONLY,PK44.LOGIN.0204-C2S-EXE-HASH
 AUDIT-0x0205,0x0205,map,S2C,PK30,PK01;PK02;PK47;PK48,Selected reciprocal recipients and relay silence probed. Matching pending recall cleanup replayed.,APPLICABLE_AND_FULLY_IMPLEMENTED_VERIFIED,PK30.RELATIONSHIP-NOTICE
 AUDIT-0x0206,0x0206,map,S2C,PK16,PK01;PK02;PK47;PK48;PK45,Selected online and offline bytes probed. Identity scoping and loginout notices verified in production replay.,APPLICABLE_AND_FULLY_IMPLEMENTED_VERIFIED,PK16.FRIEND-PRESENCE
-AUDIT-0x0207,0x0207,map,S2C,PK50,PK01;PK02;PK47;PK48;PK45,Provisional source-symbol family routing; manually confirm canonical identity,UNREVIEWED,
+AUDIT-0x0207,0x0207,map,S2C,PK50,PK01;PK02;PK47;PK48;PK45,Selected invite bytes and ownership probed. Replacement and replies replayed.,APPLICABLE_AND_FULLY_IMPLEMENTED_VERIFIED,PK16.FRIEND-INVITATION
 AUDIT-0x0208,0x0208,map,C2S,PK16,PK01;PK02;PK47;PK48;PK46,Selected friend acceptance and decline captured,C2S_ONLY,PK46.02-FRIEND-REQUESTS
-AUDIT-0x0209,0x0209,map,S2C,PK16,PK01;PK02;PK47;PK48;PK45,Provisional source-symbol family routing; manually confirm canonical identity,UNREVIEWED,
+AUDIT-0x0209,0x0209,map,S2C,PK16,PK01;PK02;PK47;PK48;PK45,Selected recipient branches probed. Delayed success and roster identity guards replayed.,APPLICABLE_AND_FULLY_IMPLEMENTED_VERIFIED,PK16.FRIEND-INVITATION
 AUDIT-0x020A,0x020A,map,S2C,PK16,PK01;PK02;PK47;PK48;PK45,Provisional source-symbol family routing; manually confirm canonical identity,UNREVIEWED,
 AUDIT-0x020D,0x020D,login/char,S2C,PK44,PK01;PK02;PK47;PK48,Sender call is profile-gated; selected PACKETVER_SAK_NUM defines PACKETVER_SAK_LEGACY_CHARINFO and sender returns before packet build/send. See PK44.CHAR-BLOCK-INFO.md.,INACTIVE_FOR_SELECTED_SOURCE_CONFIG,PK44.CHAR-BLOCK-INFO
 AUDIT-0x020E,0x020E,map,S2C,PK26,PK01;PK02;PK47;PK48,"Explicit finding, ignored-registration or family seed owner; source verification still required",UNREVIEWED,

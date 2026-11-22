@@ -4761,3 +4761,7 @@ The selected source probe verifies `0201` before any online `0206` frames. The p
 ## 2026-11-22 — divorce notice
 
 The selected `0205` probe checks reciprocal names and recipients when both sessions are available, plus relay/acknowledgement without a notice. Production replay verifies name-matched recall cleanup before the next skill frame. [Divorce source and replay evidence](evidence/PK45.03-divorce-0205.md)
+
+## 2026-11-22 — friend invitations and results
+
+The selected server probe verifies invite bytes and reciprocal success, decline, full-list results and offline silence. Production TCP replay checks replacement prompts, exact replies, delayed success and roster identity isolation. [Friend invitation evidence](evidence/PK45.03-friend-invitation.md)

@@ -9478,13 +9478,12 @@ void HandleFriendsList(CGameMode&, const PacketView& packet)
 {
     constexpr int kHeaderSize = 4;
     constexpr int kEntrySize = 32;
-    constexpr int kMaxFriends = 40;
     if (!packet.data || packet.packetLength < kHeaderSize
         || ReadLE16(packet.data + 2) != packet.packetLength) {
         return;
     }
     const int payloadSize = packet.packetLength - kHeaderSize;
-    if (payloadSize % kEntrySize || payloadSize / kEntrySize > kMaxFriends) return;
+    if (payloadSize % kEntrySize || payloadSize / kEntrySize > CSession::kMaxFriends) return;
 
     std::list<FRIEND_INFO> friends;
     for (int offset = kHeaderSize; offset < packet.packetLength; offset += kEntrySize) {
@@ -9947,6 +9946,17 @@ void HandleFriendAdd(CGameMode&, const PacketView& packet)
     const auto result = ReadLE16(packet.data + 2);
     if (result > 3) return;
     const auto name = ExtractFixedPacketString(packet.data + 12, 24);
+    if (result != 2 && name.empty()) return;
+    if (result == 0) {
+        FRIEND_INFO info{};
+        info.isValid = 1;
+        info.AID = ReadLE32(packet.data + 4);
+        info.GID = ReadLE32(packet.data + 8);
+        info.characterName = name;
+        info.state = 0;
+        if (!g_session.AddFriendToList(info)) return;
+        g_session.RefreshFriendUI();
+    }
     static constexpr unsigned ids[] = {821, 822, 819, 820};
     static constexpr const char* fallback[] = {"You have become friends with (%s).",
         "(%s) does not want to be friends with you.", "Your Friend List is full.",
@@ -9961,16 +9971,6 @@ void HandleFriendAdd(CGameMode&, const PacketView& packet)
         g_windowMgr.SendMsg(3, 0, 0, 0, 0);
         g_windowMgr.SendMsg(1, reinterpret_cast<msgparam_t>(notice->c_str()), result == 0 ? 16776960 : 255);
     }
-    if (result != 0) return;
-
-    FRIEND_INFO info{};
-    info.isValid = 1;
-    info.AID = ReadLE32(packet.data + 4);
-    info.GID = ReadLE32(packet.data + 8);
-    info.characterName = name;
-    info.state = 0;
-    g_session.AddFriendToList(info);
-    g_session.RefreshFriendUI();
 }
 
 void HandleFriendDelete(CGameMode&, const PacketView& packet)
