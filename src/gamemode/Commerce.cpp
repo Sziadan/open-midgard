@@ -701,11 +701,10 @@ bool Receive(CGameMode&,const PacketView& v){
     case 0x24a: {
         if (n != 70) return false;
         const u32 id = read(p + 2, 4);
-        if (id && (!state.inbox.notification || state.inbox.notification->id != id)) {
-            g_windowMgr.PushChatEvent("New mail has arrived.", 0x0080C0FFu, 6);
-            if (!state.inbox.headers.count(id)) state.inbox.notificationRefreshId = id;
-        }
+        if (!id || (state.inbox.notification && state.inbox.notification->id == id)) return true;
         state.inbox.notification = MailNotification{id, mailText(p + 6, 40), mailText(p + 46, 24)};
+        g_windowMgr.PushChatEvent("New mail has arrived.", 0x0080C0FFu, 6);
+        if (!state.inbox.headers.count(id)) state.inbox.notificationRefreshId = id;
         return true;
     }
     case 0x255: {

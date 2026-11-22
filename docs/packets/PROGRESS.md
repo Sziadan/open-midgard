@@ -4817,3 +4817,7 @@ The selected source probe verifies delivery and receipt order, both refusals and
 ## 2026-11-22 — mail send results
 
 The selected source probe verifies the boolean result and compensation order for `0249`. Production replay keeps the staged draft and pending result intact on an invalid byte. [Send-result evidence](evidence/PK32.04-mail-removal-compose-verification.md)
+
+## 2026-11-22 — mail arrival notifications
+
+The selected source probe verifies the 70-byte arrival and zero-ID unread notice. Production replay verifies that an unread update preserves the last arrival and deferred refresh, and that a repeat sends no second alert or request. The selected server unread-delete null-string path and live mail delivery remain open. [Inbox evidence](evidence/PK32.02-mail-inbox-verification.md)

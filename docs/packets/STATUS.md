@@ -1,5 +1,7 @@
 # Packet implementation status
 
+**Mail arrival notifications**. Selected `024A` distinguishes positive-ID arrivals from zero-ID unread updates. Replay verifies alert and refresh deduplication across an unread update. Live delivery and the selected server unread-delete null-string edge remain open. [Mail inbox evidence](evidence/PK32.02-mail-inbox-verification.md)
+
 **Mail send result**. Selected `0249` carries a boolean result. The client keeps the pending composer and attachment state intact if a result falls outside that format. [Send-result evidence](evidence/PK32.04-mail-removal-compose-verification.md)
 
 **Mail attachment claims**. Selected `0245` sends one receipt per delivered component. The client resumes deferred readback after an earlier read clears and keeps incomplete claims tied to their message. [Attachment claim contract](contracts/PK32.03-LEGACY-MAIL-CLAIM.md)

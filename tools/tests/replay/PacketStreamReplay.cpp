@@ -8707,18 +8707,24 @@ void MailInboxProductionReplay()
     dispatch(makeList(1));
     std::vector<u8> notice(70, 0);
     notice[0] = 0x4a; notice[1] = 0x02; notice[6] = 'N'; notice[46] = 'A';
+    const auto unreadUpdate = notice;
+    const auto chatEventsBeforeNotice = g_windowMgr.GetChatEvents().size();
     dispatch(notice);
-    Require(state.inbox.notification && state.inbox.notification->id == 0
-        && state.inbox.notification->title == "N" && !state.inbox.headers.count(0),
-        "zero-ID unread update corrupted inbox rows");
+    Require(!state.inbox.notification && !state.inbox.headers.count(0)
+        && g_windowMgr.GetChatEvents().size() == chatEventsBeforeNotice,
+        "zero-ID unread update created a mail arrival");
     UpdateMailInbox(GetTickCount());
     Require(SelectSocket(peer.peer.value, true, false, std::chrono::milliseconds(30)) == 0,
         "zero-ID notification sent a second refresh");
     notice[2] = 7;
     state.mail.visible = true;
     dispatch(notice);
-    Require(state.inbox.notification->id == 7 && !state.inbox.headers.count(7),
-        "new-mail notification fabricated an inbox row");
+    dispatch(unreadUpdate);
+    Require(state.inbox.notification && state.inbox.notification->id == 7
+        && state.inbox.notification->title == "N" && state.inbox.notification->sender == "A"
+        && state.inbox.notificationRefreshId == 7 && !state.inbox.headers.count(7)
+        && g_windowMgr.GetChatEvents().size() == chatEventsBeforeNotice + 1,
+        "unread update disturbed the new-mail alert or its deferred refresh");
     UpdateMailInbox(GetTickCount());
     Require(SelectSocket(peer.peer.value, true, false, std::chrono::milliseconds(30)) == 0,
         "new-mail refresh could have cleared the active draft");
@@ -8735,6 +8741,8 @@ void MailInboxProductionReplay()
     UpdateMailInbox(GetTickCount());
     Require(SelectSocket(peer.peer.value, true, false, std::chrono::milliseconds(30)) == 0,
         "duplicate notification sent another refresh");
+    Require(g_windowMgr.GetChatEvents().size() == chatEventsBeforeNotice + 1,
+        "duplicate notification posted another chat alert after the unread update");
     readMail.target = 1;
     Require(Action(readMail) && peer.ReceiveExact(6) == std::vector<u8>{0x41, 0x02, 1, 0, 0, 0},
         "could not request a read before missing-ID result");

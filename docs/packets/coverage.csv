@@ -479,7 +479,7 @@ AUDIT-0x0246,0x0246,map,C2S,PK32,PK01;PK02;PK47;PK48;PK46,Selected legacy combin
 AUDIT-0x0247,0x0247,map,C2S,PK32,PK01;PK02;PK47;PK48;PK46,Selected item staging captured. The server rejects the index-zero Zeny variant.,C2S_ONLY,PK32.04-LEGACY-MAIL-STAGING
 AUDIT-0x0248,0x0248,map,C2S,PK32,PK01;PK02;PK47;PK48;PK46,Selected legacy mail send. Production replay covers exact frame and selected body limit plus pending ownership through the result.,C2S_ONLY,PK46.02-MAIL-SEND
 AUDIT-0x0249,0x0249,map,S2C,PK32,PK01;PK02;PK47;PK48;PK45,Selected boolean result and sender/refund order probed. Invalid results preserve staged sends in replay.,APPLICABLE_AND_FULLY_IMPLEMENTED_VERIFIED,PK32.04-LEGACY-MAIL-STAGING;PK32.LEGACY-MAIL-STATE
-AUDIT-0x024A,0x024A,map,S2C,PK32,PK01;PK02;PK47;PK48,Replay distinguishes an ID-zero unread update from a new-mail refresh deferred across draft activity. Live verification remains open.,UNREVIEWED,PK32.02-LEGACY-MAIL-INBOX
+AUDIT-0x024A,0x024A,map,S2C,PK32,PK01;PK02;PK47;PK48;PK45,Selected 70-byte wire and client replay verified. Zero ID preserves arrival deduplication and deferred refresh. Server unread-delete null-string path and live delivery remain open.,APPLICABLE_AND_FULLY_IMPLEMENTED_VERIFIED,PK32.02-LEGACY-MAIL-INBOX
 AUDIT-0x024B,0x024B,map,C2S,PK40,PK01;PK02;PK47;PK48;PK46,Selected four-byte staging cancellation captured through the auction lifecycle,C2S_ONLY,PK40.05-SELECTED-VERIFICATION
 AUDIT-0x024C,0x024C,map,C2S,PK40,PK01;PK02;PK47;PK48;PK46,Selected eight-byte single-item staging request captured in production replay,C2S_ONLY,PK40.05-SELECTED-VERIFICATION
 AUDIT-0x024D,0x024D,map,C2S,PK40,PK01;PK02;PK47;PK48;PK46,Selected twelve-byte registration request captured after staging,C2S_ONLY,PK40.05-SELECTED-VERIFICATION
