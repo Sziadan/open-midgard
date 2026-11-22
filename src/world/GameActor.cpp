@@ -7543,7 +7543,7 @@ void CGameActor::EnqueueWillBeAttacked(WBA* hit, int runningDamage, int forcedMe
         return;
     }
     if (runningDamage != 0) {
-        std::memcpy(&hit->attackedSpeedFactor, &runningDamage, sizeof(runningDamage));
+        hit->cumulativeDamage = runningDamage;
         hit->message = forcedMessage;
     }
     m_willBeAttackedList.push_back(*hit);
@@ -7687,8 +7687,6 @@ void CGameActor::HandleAttacked(const WBA& hit)
         }
     }
 
-    int cumulative = 0;
-    std::memcpy(&cumulative, &hit.attackedSpeedFactor, sizeof(cumulative));
     if (negative) {
         SendMsg(this, 88, shownDamage, 114, 0);
     } else {
@@ -7698,15 +7696,15 @@ void CGameActor::HandleAttacked(const WBA& hit)
             SendMsg(this, 92, 0, 0, 0);
             break;
         case 130:
-            SendMsg(this, 88, cumulative, -1, 22);
+            SendMsg(this, 88, hit.cumulativeDamage, -1, 22);
             SendMsg(this, 132, 0, 0, 0);
             break;
         case 133:
-            SendMsg(this, 88, cumulative, -1, 22);
+            SendMsg(this, 88, hit.cumulativeDamage, -1, 22);
             break;
         case 111:
             SendMsg(this, 88, shownDamage, -1, 21);
-            SendMsg(this, 88, cumulative, -171, 22);
+            SendMsg(this, 88, hit.cumulativeDamage, -171, 22);
             break;
         default:
             SendMsg(this, 88, shownDamage, -1, 14);
@@ -7714,15 +7712,14 @@ void CGameActor::HandleAttacked(const WBA& hit)
         }
     }
 
-    const bool cumulativeMessage = hit.message == 111 || hit.message == 130 || hit.message == 133;
     const float speed = hit.attackedSpeedFactor;
     const bool player = IsPlayerJob(m_job);
-    if (!cumulativeMessage && m_stateId != kDeathStateId && hit.message != 39
+    if (!negative && m_stateId != kDeathStateId && hit.message != 39
         && (!player || m_stateId != kGameActorAttackStateId)) {
         SetState(kHitReactionStateId);
         if (speed > 1.0f) {
             m_loopCountOfmotionFinish = speed;
-        } else if (speed > 0.0f) {
+        } else {
             m_motionSpeed = player ? speed * m_motionSpeed : speed;
         }
     }

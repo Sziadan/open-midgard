@@ -293,7 +293,7 @@ struct Fixture {
     CMode* oldMode;
     const int oldModeType;
 
-    explicit Fixture(const std::string& scenarioPath)
+    explicit Fixture(const std::string& scenarioPath, bool registerRuntimeTarget = false)
         : target(), world(g_world), oldPlayer(g_world.m_player), oldAttr(g_world.m_attr), oldAid(g_session.m_aid),
           oldMode(SkillPacketReplayAccess::Current()), oldModeType(SkillPacketReplayAccess::CurrentType())
     {
@@ -335,11 +335,18 @@ struct Fixture {
                 world.RegisterActor(configuredActor);
             }
         }
+        if (registerRuntimeTarget) {
+            mode.m_runtimeActors.emplace(target.m_gid, &target);
+        }
     }
 
     ~Fixture()
     {
         SkillPacketReplayAccess::Restore(oldMode, oldModeType);
+        const auto runtimeTarget = mode.m_runtimeActors.find(target.m_gid);
+        if (runtimeTarget != mode.m_runtimeActors.end() && runtimeTarget->second == &target) {
+            mode.m_runtimeActors.erase(runtimeTarget);
+        }
         for (const std::unique_ptr<CGameActor>& actor : extraActors) {
             world.UnregisterActor(actor.get());
         }
@@ -1040,16 +1047,19 @@ void ReplaySkillDamagePosition(const std::string& path)
     Require(source != nullptr && source->m_job == 133, "0x011F did not create source skill unit AID100/job133");
     Require(fixture.target.m_willBeAttackedList.size() == 3, "0x0115 div=3 did not enqueue three unit hit updates");
     int runningDamage = 10;
-    for (const WBA& hit : fixture.target.m_willBeAttackedList) {
+    for (WBA& hit : fixture.target.m_willBeAttackedList) {
         Require(hit.targetGid == 100 && hit.tCellX == 12 && hit.tCellY == 23
             && hit.effectId1 == 49 && hit.effectLevel == 2 && hit.damage == 10 && hit.message == 111,
             "0x0115 position, source, damage, level or Ref unit-hit effect was not preserved");
-        int queuedRunningDamage = 0;
-        std::memcpy(&queuedRunningDamage, &hit.attackedSpeedFactor, sizeof(queuedRunningDamage));
-        Require(queuedRunningDamage == runningDamage,
-            "0x0115 hit queue did not preserve cumulative damage in the Ref WBA payload");
+        Require(hit.cumulativeDamage == runningDamage && std::abs(hit.attackedSpeedFactor - 1.0f) < 0.001f,
+            "0x0115 hit queue mixed up the cumulative damage and reaction speed");
+        hit.time = 0;
         runningDamage += 10;
     }
+    fixture.target.m_isPc = 1;
+    fixture.target.ProcessWillBeAttacked();
+    Require(fixture.target.m_willBeAttackedList.empty() && fixture.target.m_baseAction == 48,
+        "0x0115 cumulative hits did not play the target's reaction pose");
     std::cout << "SkillDamagePosition opcode=0x0115 source=unit:100 skill=18 target=2 cell=(12,23) damage=30 div=3\n";
 }
 
@@ -2342,7 +2352,10 @@ void ReplayAnkleSnareTriggerLifecycle(const std::string& path)
         && static_cast<s16>(ReadU16LE(packets[1].bytes.data() + 8)) == 20,
         "Ankle Snare must retain unit job145 and snap target AID2 to trap cell(10,20)");
 
-    Fixture fixture(path);
+    Fixture fixture(path, true);
+    fixture.target.m_isMoving = 1;
+    vector3d trapPos{};
+    fixture.mode.GetClientCoor(10, 20, trapPos.x, trapPos.z);
     CGameModePacketRouter router;
     RegisterDefaultGameModePacketHandlers(router);
     for (std::size_t index = 0; index < packets.size(); ++index) {
@@ -2360,11 +2373,11 @@ void ReplayAnkleSnareTriggerLifecycle(const std::string& path)
                 "Ankle Snare entry did not initialize visible unit job145");
         } else if (index == 1) {
             const auto cell = fixture.mode.m_actorPosList.find(2);
-            const auto actor = fixture.mode.m_runtimeActors.find(2);
             Require(unit != nullptr && unit->m_job == 145 && cell != fixture.mode.m_actorPosList.end()
                     && cell->second.x == 10 && cell->second.y == 20
-                    && actor != fixture.mode.m_runtimeActors.end() && actor->second != nullptr
-                    && actor->second->m_moveSrcX == 10 && actor->second->m_moveSrcY == 20,
+                    && fixture.target.m_moveSrcX == 10 && fixture.target.m_moveSrcY == 20
+                    && fixture.target.m_pos.x == trapPos.x && fixture.target.m_pos.z == trapPos.z
+                    && !fixture.target.m_isMoving,
                 "0x0088 did not snap Ankle Snare target AID2 to cell(10,20)");
         } else if (index == 2) {
             Require(unit != nullptr && unit->m_job == 145 && unit->m_isVisibleBody == 1,
@@ -2529,7 +2542,13 @@ void ReplaySkidTrapTriggerLifecycle(const std::string& path)
     const int slideX = static_cast<s16>(ReadU16LE(packets[3].bytes.data() + 6));
     const int slideY = static_cast<s16>(ReadU16LE(packets[3].bytes.data() + 8));
 
-    Fixture fixture(path);
+    Fixture fixture(path, true);
+    fixture.target.m_moveSrcX = 18;
+    fixture.target.m_moveSrcY = 16;
+    fixture.target.m_isMoving = 1;
+    fixture.mode.m_actorPosList[fixture.target.m_gid] = CellPos{18, 16};
+    vector3d slidePos{};
+    fixture.mode.GetClientCoor(slideX, slideY, slidePos.x, slidePos.z);
     CGameModePacketRouter router;
     RegisterDefaultGameModePacketHandlers(router);
     for (std::size_t index = 0; index < packets.size(); ++index) {
@@ -2554,12 +2573,12 @@ void ReplaySkidTrapTriggerLifecycle(const std::string& path)
                 "0x01AC did not reveal Skid Trap while preserving job144");
         } else if (index == 3) {
             const auto cell = fixture.mode.m_actorPosList.find(2);
-            const auto actor = fixture.mode.m_runtimeActors.find(2);
             Require(unit != nullptr && unit->m_job == 144 && cell != fixture.mode.m_actorPosList.end()
-                    && cell->second.x == slideX && cell->second.y == slideY
-                    && actor != fixture.mode.m_runtimeActors.end() && actor->second != nullptr
-                    && actor->second->m_moveSrcX == slideX && actor->second->m_moveSrcY == slideY,
-                "0x01FF did not slide Skid Trap target AID2 to the server-provided final cell");
+                    && cell->second.x == 18 && cell->second.y == 16
+                    && fixture.target.m_moveSrcX == 18 && fixture.target.m_moveSrcY == 16
+                    && fixture.target.m_pos.x == slidePos.x && fixture.target.m_pos.z == slidePos.z
+                    && fixture.target.m_isMoving,
+                "0x01FF did not slide Skid Trap target AID2 while preserving its movement state");
         } else if (index == 4) {
             Require(unit != nullptr && unit->m_job == 140 && unit->m_effectId == -1,
                 "0x01D7 did not activate Skid Trap as job140 without a saved effect");

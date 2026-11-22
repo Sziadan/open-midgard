@@ -1,6 +1,6 @@
 # Packet implementation status
 
-**Actor action notifications**. `02E1` replay verifies signed damage, both disguise routes, endure, critical hits, lucky dodge, status-dependent misses, and cumulative damage commands. The reference's cumulative hit reaction still needs review. [Action notification evidence](evidence/PK45.02-actor-action-notify.md#hit-outcome-verification)
+**Actor action notifications**. `02E1` replay verifies signed damage, both disguise routes, endure, critical hits, lucky dodge, status-dependent misses, and cumulative damage and reactions. The reference dispatcher's pet and monster speech paths are open. [Action notification evidence](evidence/PK45.02-actor-action-notify.md#cumulative-hit-reactions)
 
 **Actor direction**. Selected `009C` updates body and head facing for established actors, including a disguised self copy. Direction replies for unknown actors leave presence unchanged. [Direction verification](evidence/PK45.03-actor-direction.md#production-direction-verification)
 

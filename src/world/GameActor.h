@@ -60,11 +60,9 @@ struct CPathInfo {
     }
 };
 
-// The source-compatible WBA prefix is 40 bytes. attackedSpeedFactor sits at offset 32 (HighPriest message 27
-// writes a float there). targetGid holds the attacker's gid. Message 27/131/134
-// overwrite that float's bits with the running damage and change message to
-// 111/130/133 when the running damage is non-zero. sourceSkillId is current-only
-// diagnostic metadata appended after the source-compatible payload.
+// targetGid holds the attacker's GID. The reference stores hit-reaction speed
+// at offset 36 and reuses the level word at offset 32 for cumulative damage.
+// Keep the cumulative total separate here so queued hits retain their level.
 struct WBA {
     int message = 0;
     int damage = 0;
@@ -74,9 +72,10 @@ struct WBA {
     int tCellY = -1;
     int effectId1 = -1;
     int effectId2 = -1;
-    float attackedSpeedFactor = 1.0f;
     int effectLevel = 1;
+    float attackedSpeedFactor = 1.0f;
     int sourceSkillId = -1;
+    int cumulativeDamage = 0;
 };
 using Msg2Ai = companion_ai::Msg2Ai;
 struct PROCEEDTYPE { int type; };

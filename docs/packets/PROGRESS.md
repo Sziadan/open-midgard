@@ -4603,3 +4603,7 @@ Verified selected `02E1` damage widths, unsigned hit count, disguised target rou
 ## 2026-11-22 — PK45.03 actor hit outcomes
 
 Selected `02E1` replay now checks queued endure, critical, lucky dodge, status-dependent misses, and cumulative damage presentation. Minimum signed damage reaches the damage-number path without overflow. The reference's cumulative hit reaction remains open. [Hit outcome verification](evidence/PK45.02-actor-action-notify.md#hit-outcome-verification)
+
+## 2026-11-22 — PK45.03 cumulative hit reactions
+
+Separated cumulative damage from hit-reaction speed and restored the shared reaction for cumulative messages. Basic attack replay covers both timing branches and the `0115` skill-unit replay checks the delivered pose and retained hit level. For the next leaves, traced the action dispatcher's speech branches and the reference fallback for server emotion IDs 81 through 87. [Hit reaction verification](evidence/PK45.02-actor-action-notify.md#cumulative-hit-reactions) [Emotion acknowledgment](evidence/PK45.03-emotion-request-ack.md)

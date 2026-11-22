@@ -10875,7 +10875,7 @@ void SelectedActorActionReplay()
         "coalesced disguised posture copies dispatched twice");
 
     using Presentation = std::vector<std::array<msgparam_t, 4>>;
-    const auto queueOutcome = [&](u8 type, int damage, u16 count) {
+    const auto queueOutcome = [&](u8 type, int damage, u16 count, u32 reactionDelay = 360) {
         local.hits.clear();
         local.presentedTotals.clear();
         local.presentation.clear();
@@ -10883,7 +10883,7 @@ void SelectedActorActionReplay()
         local.SetState(0);
         local.applyHits = true;
         auto packet = action(remote.m_gid, local.m_gid, type, damage, 0, count);
-        put(packet, 18, 360, 4);
+        put(packet, 18, reactionDelay, 4);
         receive(packet);
     };
     const auto deliverOutcome = [&] {
@@ -10903,9 +10903,13 @@ void SelectedActorActionReplay()
     Require(local.m_baseAction == 0 && local.presentation == Presentation{{88, 60, -1, 14}},
         "single endure attack suppressed its damage number or interrupted the target");
 
+    local.SetState(4);
+    const float baseReactionSpeed = local.m_motionSpeed;
     for (const u8 type : {8, 9}) {
-        queueOutcome(type, 120, 3);
-        const int hitMessage = type == 9 ? 39 : 26;
+        const bool endure = type == 9;
+        const float reactionFactor = endure ? 3.0f : 0.5f;
+        queueOutcome(type, 120, 3, endure ? 864 : 144);
+        const int hitMessage = endure ? 39 : 26;
         Require(local.hits.size() == 3 && local.presentedTotals == std::vector<msgparam_t>{40, 80, 120},
             "multi-hit attack lost its divisions or cumulative total");
         Require(local.hits.front().message == hitMessage && local.m_willBeAttackedList.size() == 3,
@@ -10913,15 +10917,21 @@ void SelectedActorActionReplay()
         size_t i = 0;
         for (const WBA& hit : local.m_willBeAttackedList) {
             Require(hit.message == 111 && hit.damage == 40
+                    && hit.cumulativeDamage == local.presentedTotals[i]
+                    && hit.attackedSpeedFactor == reactionFactor && hit.effectLevel == 1
                     && hit.time - local.hits.front().time == i * 200u,
-                "queued cumulative hits lost their damage, format or spacing");
+                "queued cumulative hits lost their damage, reaction speed, effect level or spacing");
             ++i;
         }
         deliverOutcome();
         Require(local.presentation == Presentation{{88, 40, -1, 21}, {88, 40, -171, 22},
                     {88, 40, -1, 21}, {88, 80, -171, 22}, {88, 40, -1, 21}, {88, 120, -171, 22}},
             "multi-hit attack lost its individual and cumulative number formats");
-        if (type == 9) Require(local.m_baseAction == 0, "multi-hit endure interrupted the target");
+        // Both variants run the reaction after message 27 promotes them to 111.
+        Require(local.m_baseAction == 48 && (endure
+                ? local.m_loopCountOfmotionFinish == reactionFactor
+                : local.m_motionSpeed == baseReactionSpeed * reactionFactor),
+            "cumulative hits lost the reference reaction pose or timing");
     }
 
     queueOutcome(10, 70, 2);
@@ -10947,7 +10957,7 @@ void SelectedActorActionReplay()
 
     queueOutcome(0, (std::numeric_limits<int>::min)(), 1);
     deliverOutcome();
-    Require(local.presentation == Presentation{{88, maximumDamage, 114, 0}},
+    Require(local.m_baseAction == 0 && local.presentation == Presentation{{88, maximumDamage, 114, 0}},
         "minimum signed damage overflowed while preparing the damage number");
 
     remote.m_job = 1002;
