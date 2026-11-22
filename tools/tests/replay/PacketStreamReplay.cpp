@@ -8667,7 +8667,10 @@ void ActionFailureProductionReceiveReplay()
     SetCase("action_failure_production_receive", "PK45.03", "PK45.03-action-failure",
         "ProcessGameModePacketLoop -> production packet router -> HandleActionFailure");
     const u32 savedPlayerJob = g_session.m_playerJob;
-    g_session.m_playerJob = 25;
+    const auto savedChatShow = g_windowMgr.m_chatWndShow;
+    g_windowMgr.ClearChatEvents();
+    ro::UiMessageStrings strings;
+    strings.Load();
     CGameMode mode;
     CWorld world;
     CPlayer player;
@@ -8687,47 +8690,140 @@ void ActionFailureProductionReceiveReplay()
         mode.m_hasGroundSkillChase = 1;
         mode.m_isLeftButtonHeld = 1;
         mode.m_hasHeldMoveTarget = 1;
+        mode.m_attackChaseRange = 6;
+        player.m_targetGid = 13;
         player.m_proceedType.type = 3;
         player.m_proceedTargetGid = 13;
         player.m_skillId = 10000;
         player.m_isAttackRequest = 1;
     };
+    const auto dispatchOne = [&] {
+        const GameModePacketLoopResult result = ProcessGameModePacketLoop(mode, connection, router, 1);
+        Require(result.packetsProcessed == 1 && result.packetsDispatched == 1,
+            "production router did not dispatch a complete ammunition frame");
+    };
     auto sendFailureType = [&](u16 type) {
         const std::vector<u8> frame{0x3B, 0x01, static_cast<u8>(type), static_cast<u8>(type >> 8)};
         Require(connection.QueueBytes(frame), "could not queue action-failure frame");
-        const GameModePacketLoopResult result = ProcessGameModePacketLoop(mode, connection, router, 1);
-        Require(result.packetsProcessed == 1 && result.packetsDispatched == 1,
-            "production router did not dispatch a complete action-failure frame");
+        dispatchOne();
     };
     auto retryStateCleared = [&]() {
         return mode.m_lastMonGid == 0 && mode.m_lastLockOnMonGid == 0
             && mode.m_hasAttackChaseHint == 0 && mode.m_attackChaseTargetGid == 0
             && mode.m_hasSkillChase == 0 && mode.m_hasGroundSkillChase == 0
             && !mode.m_isLeftButtonHeld && !mode.m_hasHeldMoveTarget
+            && mode.m_attackChaseRange == 6 && player.m_targetGid == 0
             && player.m_proceedType.type == 0 && player.m_proceedTargetGid == 0 && !player.m_isAttackRequest;
     };
     auto requireRetryStateRetained = [&]() {
         Require(mode.m_lastMonGid == 11 && mode.m_lastLockOnMonGid == 12
             && mode.m_hasAttackChaseHint == 1 && mode.m_attackChaseTargetGid == 13
             && mode.m_hasSkillChase == 1 && mode.m_hasGroundSkillChase == 1
-            && mode.m_isLeftButtonHeld && mode.m_hasHeldMoveTarget && player.m_proceedType.type == 3,
+            && mode.m_isLeftButtonHeld && mode.m_hasHeldMoveTarget && mode.m_attackChaseRange == 6
+            && player.m_targetGid == 13 && player.m_proceedTargetGid == 13 && player.m_proceedType.type == 3,
             "non-clearing action-failure type changed retry state");
     };
+    const auto requireNotice = [&](size_t before, unsigned messageId, const char* fallback, u32 color) {
+        const auto& events = g_windowMgr.GetChatEvents();
+        Require(events.size() == before + 1, "action-failure notice count differs");
+        const auto& event = events.back();
+        Require(event.text == strings.Get(messageId, fallback) && event.color == color && event.channel == 6
+                && event.source.route == ro::chat::NoticeRoute::Normal
+                && event.source.type == ro::chat::NoticeType::None,
+            "action-failure notice text, color, or route differs");
+    };
 
-    for (u16 type = 0; type <= 2; ++type) {
+    const std::array<const char*, 3> failures{
+        "Please equip arrows first.",
+        "You can't attack or use skills because you've exceeded the Weight Limit.",
+        "You can't use skills because you've exceeded the Weight Limit."
+    };
+    for (u16 type = 0; type < failures.size(); ++type) {
         seedRetryState();
+        g_windowMgr.m_chatWndShow = 0;
+        const auto before = g_windowMgr.GetChatEvents().size();
+        const u32 color = type == 0 ? 0xff0000u : 0x64ffffu;
         sendFailureType(type);
-        Require(retryStateCleared(), "action-failure type 0-2 did not clear retry state");
+        Require(retryStateCleared() && g_windowMgr.m_chatWndShow,
+            "action-failure type 0-2 did not clear retry state and show chat");
+        requireNotice(before, 242 + type, failures[type], color);
         sendFailureType(type);
         Require(retryStateCleared(), "repeated action-failure delivery was not idempotent");
+        requireNotice(before + 1, 242 + type, failures[type], color);
     }
+
+    struct EquipNotice { u32 job; unsigned messageId; const char* fallback; };
+    const std::array<EquipNotice, 5> successes{{
+        {3, 245, "Arrow has been equipped."},
+        {12, 1040, "You have equipped throwing daggers."},
+        {4035, 1040, "You have equipped throwing daggers."},
+        {4013, 1040, "You have equipped throwing daggers."},
+        {24, 1175, "Bullets have been equipped."}
+    }};
+    for (const auto& success : successes) {
+        g_session.m_playerJob = success.job;
+        seedRetryState();
+        g_windowMgr.m_chatWndShow = 0;
+        const auto before = g_windowMgr.GetChatEvents().size();
+        sendFailureType(3);
+        requireRetryStateRetained();
+        Require(!g_windowMgr.m_chatWndShow, "ammunition success forced the chat window open");
+        requireNotice(before, success.messageId, success.fallback, 0x64ffffu);
+    }
+    g_session.m_playerJob = 25;
     seedRetryState();
+    const auto beforeSilent = g_windowMgr.GetChatEvents().size();
     sendFailureType(3);
     requireRetryStateRetained();
-    seedRetryState();
     sendFailureType(4);
     requireRetryStateRetained();
+    Require(g_windowMgr.GetChatEvents().size() == beforeSilent && !g_windowMgr.m_chatWndShow,
+        "Ninja ammunition success or an unknown result showed a notice");
+
+    const auto savedInventory = g_session.GetInventoryItems();
+    g_session.ClearInventoryItems();
+    ITEM_INFO arrows{};
+    arrows.SetItemId(1750);
+    arrows.m_itemIndex = 6;
+    arrows.m_num = 10;
+    arrows.m_location = 0x8000;
+    arrows.m_wearLocation = 0x8000;
+    g_session.SetInventoryItem(arrows);
+    arrows.SetItemId(1751);
+    arrows.m_itemIndex = 7;
+    arrows.m_wearLocation = 0;
+    g_session.SetInventoryItem(arrows);
+
+    g_session.m_playerJob = 3;
+    mode.m_waitingWearEquipAck = 7;
+    Require(connection.QueueBytes({0x3c, 1, 7, 0, 0x3b, 1, 3, 0}),
+        "could not queue selected ammunition equip and success sequence");
+    dispatchOne();
+    Require(!mode.m_waitingWearEquipAck && g_session.GetInventoryItemByIndex(6)->m_wearLocation == 0
+            && g_session.GetInventoryItemByIndex(7)->m_wearLocation == 0x8000
+            && g_windowMgr.GetChatEvents().size() == beforeSilent,
+        "013C did not update the equipped arrows before the 013B success notice");
+    dispatchOne();
+    requireNotice(beforeSilent, 245, "Arrow has been equipped.", 0x64ffffu);
+    requireRetryStateRetained();
+
+    for (u8 index : {0, 7, 8}) {
+        Require(connection.QueueBytes({0x3c, 1, index, 0}), "could not queue ammunition index edge case");
+        dispatchOne();
+        Require(g_session.GetInventoryItemByIndex(7)->m_wearLocation == 0x8000,
+            "invalid or repeated ammunition index cleared the equipped arrows");
+    }
+    Require(connection.QueueBytes({0x3c, 1, 1, 0}), "could not queue the empty-ammunition sentinel");
+    dispatchOne();
+    Require(g_session.GetInventoryItemByIndex(7)->m_wearLocation == 0,
+        "013C empty-ammunition sentinel did not clear the slot");
+
+    g_session.ClearInventoryItems();
+    for (const auto& item : savedInventory) {
+        g_session.SetInventoryItem(item);
+    }
     g_session.m_playerJob = savedPlayerJob;
+    g_windowMgr.m_chatWndShow = savedChatShow;
     std::cout << "{\"case_id\":\"action_failure_production_receive\",\"contract_id\":\"PK45.03\",\"fixture_id\":\"PK45.03-action-failure\",\"types_0_2_clear_retry_state\":true,\"repeated_delivery_idempotent\":true,\"type_3_and_unknown_type_preserve_retry_state\":true,\"outcome\":\"PASS\"}" << std::endl;
 }
 

@@ -1,5 +1,7 @@
 # Packet implementation status
 
+**Ammunition results**. `013B` now uses the localized normal chat route and opens chat for failures. Production replay verifies the class-specific notices, Ninja silence, and the `013C` inventory update before the success notice. [Ammunition result contract](contracts/PK45.03-ACTION-FAILURE.md)
+
 **Attack chase**. `0139` corrects both positions for an active chase, and `013A` preserves the weapon range across target changes. Production replay captures the resulting movement and attack sends. Live diagonal and moving-target behavior remains open. [Distance hint evidence](evidence/PK45.03-attack-distance-hint.md) [Attack range evidence](evidence/PK45.03-attack-chase-range.md)
 
 **Vending failure**. Selected `0110` clears the setup the server consumed. A fresh `012D` permits a new shop-open request, and legacy `0138` leaves the current shop intact. [Vending evidence](evidence/PK45.03-commerce-vending-shop-lifecycle.md#selected-vending-failure-verification)

@@ -4655,3 +4655,7 @@ The selected `0110` vending failure now retires setup when the server clears its
 ## 2026-11-22 — PK45.03 attack chase corrections
 
 `0139` now reconciles the local and target positions before the chase frame. A target change preserves the independent `013A` range. Replay covers socket movement and attack frames, range boundaries, stale targets, invalid cells, and map-loading rejection. Live diagonal and moving-target comparisons remain open. [Distance hint evidence](evidence/PK45.03-attack-distance-hint.md) [Attack range evidence](evidence/PK45.03-attack-chase-range.md)
+
+## 2026-11-22 — PK45.03 ammunition notices
+
+`013B` now shows localized normal notices with the reference colors and opens chat for failures. The production router replay verifies each job branch and the selected `013C` inventory change before the success notice. The selected row is verified under the new contract. [Ammunition results](contracts/PK45.03-ACTION-FAILURE.md)

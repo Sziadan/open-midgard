@@ -3229,20 +3229,43 @@ void RetireActorTarget(CGameMode& mode, u32 gid)
 
 void HandleActionFailure(CGameMode& mode, const PacketView& packet)
 {
-    if (!packet.data || packet.packetLength < 4) return;
+    if (!packet.data || packet.packetLength != 4) return;
     const unsigned int type = ReadLE16(packet.data + 2);
-    const char* message = nullptr;
-    int color = 16777060;
-    // Ref/GameModePacket.cpp Zc_action_failure, MsgStringTable 242..245.
+    unsigned messageId;
+    const char* fallback;
+    u32 color = 0x00ffff64u;
+    // Ref/GameModePacket.cpp Zc_action_failure selects the localized message by job.
     switch (type) {
-    case 0: message = "Please equip the proper ammunition first."; color = 255; break;
-    case 1: message = "You can't Attack or use Skills because your Weight Limit has been exceeded."; break;
-    case 2: message = "You can't use Skills because Weight Limit has been exceeded."; break;
+    case 0:
+        messageId = 242;
+        fallback = "Please equip arrows first.";
+        color = 0x000000ffu;
+        break;
+    case 1:
+        messageId = 243;
+        fallback = "You can't attack or use skills because you've exceeded the Weight Limit.";
+        break;
+    case 2:
+        messageId = 244;
+        fallback = "You can't use skills because you've exceeded the Weight Limit.";
+        break;
     case 3:
-        if (g_session.m_playerJob == 12 || g_session.m_playerJob == 4035 || g_session.m_playerJob == 4013)
-            message = "You have equipped throwing daggers.";
-        else if (g_session.m_playerJob == 24) message = "Bullets have been equipped.";
-        else if (g_session.m_playerJob != 25) message = "Ammunition has been equipped.";
+        switch (g_session.m_playerJob) {
+        case 12: case 4035: case 4013:
+            messageId = 1040;
+            fallback = "You have equipped throwing daggers.";
+            break;
+        case 24:
+            messageId = 1175;
+            fallback = "Bullets have been equipped.";
+            break;
+        case 25:
+            return;
+        default:
+            messageId = 245;
+            fallback = "Arrow has been equipped.";
+            break;
+        }
         break;
     default: return;
     }
@@ -3261,9 +3284,13 @@ void HandleActionFailure(CGameMode& mode, const PacketView& packet)
             player->m_proceedTargetGid = 0;
             RetirePlayerSkillProceed(mode, *player);
         }
+        g_windowMgr.SendMsg(3, 0, 0);
     }
-    if (message) g_windowMgr.SendMsg(kUiChatEventMsg, reinterpret_cast<msgparam_t>(message), color);
-    DbgError("[GameMode] action failure type=%u message='%s'\n", type, message ? message : "");
+    ro::UiMessageStrings strings;
+    strings.Load();
+    const auto message = strings.Get(messageId, fallback);
+    g_windowMgr.SendMsg(1, reinterpret_cast<msgparam_t>(message.c_str()), color);
+    DbgError("[GameMode] action failure type=%u message='%s'\n", type, message.c_str());
 }
 
 void HandleUnequipItemAck(CGameMode& mode, const PacketView& packet)

@@ -1809,7 +1809,7 @@
         "docs/packets/evidence/PK45.03-map-change-receive.md",
         "docs/packets/evidence/PK45.03-map-handler-index-crosswalk.md"
       ],
-      "commit_subject": "packet(PK45.03): apply attack chase corrections"
+      "commit_subject": "packet(PK45.03): restore ammunition result notices"
     },
     "PK45.04": {
       "status": "IN_PROGRESS",
