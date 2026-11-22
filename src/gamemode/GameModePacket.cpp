@@ -9504,15 +9504,26 @@ void HandleFriendsList(CGameMode&, const PacketView& packet)
     g_session.ReplaceFriendList(std::move(friends));
 }
 
-void HandleFriendState(CGameMode&, const PacketView& packet)
+void HandleFriendState(CGameMode& mode, const PacketView& packet)
 {
-    if (!packet.data || packet.packetLength < 11) {
+    if (!packet.data || packet.packetLength != 11 || packet.data[10] > 1) {
         return;
     }
 
-    if (g_session.SetFriendState(ReadLE32(packet.data + 2), ReadLE32(packet.data + 6), packet.data[10])) {
-        g_session.RefreshFriendUI();
+    const u8 offline = packet.data[10];
+    const auto* friendInfo = g_session.SetFriendState(ReadLE32(packet.data + 2),
+        ReadLE32(packet.data + 6), offline);
+    if (!friendInfo) return;
+    if (g_session.m_isLogInOut == 1) {
+        ro::UiMessageStrings strings;
+        strings.Load();
+        const char* fallback = offline ? "%s has logged out." : "%s has logged in.";
+        const NoticeArguments arguments{{'s', friendInfo->characterName}};
+        auto message = FormatLocalizedNotice(strings.Get(offline ? 1042 : 1041, fallback), arguments);
+        if (!message) message = FormatLocalizedNotice(fallback, arguments);
+        if (message) RecordChat(mode, *message, ro::chat::ColorRefToUiRgb(16776960u), kChatChannelSystem);
     }
+    g_session.RefreshFriendUI();
 }
 
 void HandleRecallPartnerName(CGameMode& mode, const PacketView& packet)

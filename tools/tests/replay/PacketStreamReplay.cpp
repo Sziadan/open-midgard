@@ -3732,6 +3732,8 @@ void FriendRemovalReplay()
     const auto previousType = SkillPacketReplayAccess::CurrentType();
     SkillPacketReplayAccess::SetCurrent(&mode);
     const auto oldFriends = g_session.GetFriendList();
+    const int oldLoginOut = g_session.m_isLogInOut;
+    g_session.m_isLogInOut = 1;
     g_session.ClearFriend();
     FRIEND_INFO entry{};
     entry.isValid = 1;
@@ -3774,11 +3776,11 @@ void FriendRemovalReplay()
     RegisterDefaultGameModePacketHandlers(router);
     TestConnection input;
     LoopbackPeer server(input);
-    const auto receive = [&](const std::vector<u8>& frame) {
+    const auto receive = [&](const std::vector<u8>& frame, int count = 1) {
         server.Send(frame);
         WaitKernelPending(input, static_cast<int>(frame.size()));
-        Require(ProcessGameModePacketLoop(mode, input, router, 1).packetsDispatched == 1,
-            "friend removal notice did not frame and dispatch");
+        Require(ProcessGameModePacketLoop(mode, input, router, count).packetsDispatched == count,
+            "friend packet sequence did not frame and dispatch");
     };
     auto notice = request;
     notice[0] = 0x0a;
@@ -3832,8 +3834,31 @@ void FriendRemovalReplay()
     auto presence = request;
     presence[0] = 6;
     presence.push_back(0);
+    auto loginBatch = snapshot;
+    loginBatch.insert(loginBatch.end(), presence.begin(), presence.end());
+    receive(loginBatch, 2);
+    Require(g_session.GetFriendList().front().state == 0 && mode.m_lastChat == "N has logged in.",
+        "coalesced 0x0201 and 0x0206 did not publish the new friend's online state and notice");
+    const int onlineChatCount = mode.m_recordChatNum;
+    presence.back() = 1;
+    for (const int identityOffset : {2, 6}) {
+        auto wrongIdentity = presence;
+        wrongIdentity[identityOffset] ^= 1;
+        receive(wrongIdentity);
+    }
+    auto badStatus = presence;
+    badStatus.back() = 2;
+    receive(badStatus);
+    Require(g_session.GetFriendList().front().state == 0 && mode.m_recordChatNum == onlineChatCount,
+        "wrong friend identity or invalid status changed presence or displayed a notice");
     receive(presence);
-    Require(g_session.GetFriendList().front().state == 0, "following presence frame did not mark a friend online");
+    Require(g_session.GetFriendList().front().state == 1 && mode.m_lastChat == "N has logged out.",
+        "standalone 0x0206 did not mark the friend offline and show the notice");
+    g_session.m_isLogInOut = 0;
+    presence.back() = 0;
+    receive(presence);
+    Require(g_session.GetFriendList().front().state == 0 && mode.m_lastChat == "N has logged out.",
+        "disabled /loginout must suppress the notice while applying friend presence");
     notice[2] ^= 1;
     receive(notice);
     Require(g_session.GetNumFriend() == 0, "matching account and character did not remove the friend");
@@ -3861,6 +3886,7 @@ void FriendRemovalReplay()
     setLength(fullRoster);
     receive(fullRoster);
     Require(g_session.GetNumFriend() == 40, "selected maximum friend count was not accepted");
+    g_session.m_isLogInOut = oldLoginOut;
     g_windowMgr.DeleteWindow(messenger);
     g_session.ClearFriend();
     for (const auto& friendInfo : oldFriends) g_session.AddFriendToList(friendInfo);

@@ -4753,3 +4753,7 @@ The `016D` replay verifies a coalesced legacy snapshot and the notice for a know
 ## 2026-11-22 — item repair offer and result
 
 The selected producer probe verifies offer filtering and result delivery for range failure, remote success, and self-repair. The production replay verifies repairer inventory isolation and the owner equipment refresh before success. [Item repair evidence](evidence/PK35.03-repair-verification.md)
+
+## 2026-11-22 — friend snapshot and presence
+
+The selected source probe verifies `0201` before any online `0206` frames. The production replay covers the coalesced login batch, standalone logout, and notice suppression under `/loginout` without suppressing state updates. [Friend presence contract](contracts/PK16.FRIEND-PRESENCE.md)

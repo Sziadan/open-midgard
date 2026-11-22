@@ -1,5 +1,7 @@
 # Packet implementation status
 
+**Friend presence**. Selected `0201` replaces the roster before `0206` applies presence to matching rows. The client now shows localized login and logout notices when `/loginout` is enabled. [Friend presence contract](contracts/PK16.FRIEND-PRESENCE.md)
+
 **Item repair**. The selected `01FC` offer and `01FE` result agree with the client replay. A result leaves the repairer's inventory alone when the same slot belongs to the owner. The owner receives the equipment refresh before the success notice. [Item repair contract](contracts/PK35.03-ITEM-REPAIR.md)
 
 **Guild snapshots and adoption routing**. The selected source leaves legacy `016D` unused and the client replays coalesced snapshots. Selected `01F6` uses the implemented consent flow. Historical `01F8` has only a size registration in the selected source. [Guild snapshot contract](contracts/PK12.GUILD-PRESENCE-SNAPSHOT.md) · [Adoption contract](contracts/PK30.ADOPTION-INVITE.md)

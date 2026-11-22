@@ -2569,15 +2569,15 @@ void CSession::AddFriendToList(const FRIEND_INFO& info)
     m_friendList.push_back(std::move(entry));
 }
 
-bool CSession::SetFriendState(unsigned int aid, unsigned int gid, unsigned char state)
+const FRIEND_INFO* CSession::SetFriendState(unsigned int aid, unsigned int gid, unsigned char state)
 {
     for (FRIEND_INFO& info : m_friendList) {
         if (info.AID == aid && info.GID == gid) {
             info.state = state;
-            return true;
+            return &info;
         }
     }
-    return false;
+    return nullptr;
 }
 
 void CSession::RefreshFriendUI(bool rosterChanged)
