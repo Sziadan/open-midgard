@@ -76,7 +76,7 @@ AUDIT-0x00AF,0x00AF,map,S2C,PK38,PK01;PK02;PK47;PK48;PK45,Selected throw receipt
 AUDIT-0x00B0,0x00B0,map,S2C,PK24,PK01;PK02;PK47;PK48;PK45,Provisional source-symbol family routing; manually confirm canonical identity,UNREVIEWED,
 AUDIT-0x00B1,0x00B1,map,S2C,PK24,PK01;PK02;PK47;PK48;PK45,Provisional source-symbol family routing; manually confirm canonical identity,UNREVIEWED,
 AUDIT-0x00B2,0x00B2,map,C2S,PK47,PK01;PK02;PK48;PK46,Selected save-point and character-select requests captured through the production chooser,C2S_ONLY,PK03.04.DISCONNECT-ACK;PK46.02-map-return-save-point-request
-AUDIT-0x00B3,0x00B3,map,S2C,PK45,PK01;PK02;PK47;PK48,PK45.03-return-character-select-ack traces 3-byte S2C result and current chrif forwarding; lifecycle replay and source pinning remain open,UNREVIEWED,
+AUDIT-0x00B3,0x00B3,map,S2C,PK45,PK01;PK02;PK47;PK48,Selected refusal and accepted login and character-server handoff verified in PK45.03-return-character-select-ack.md.,APPLICABLE_AND_FULLY_IMPLEMENTED_VERIFIED,PK45.03-RETURN-CHARACTER-SELECT-ACK
 AUDIT-0x00B4,0x00B4,map,S2C,PK25,PK01;PK02;PK47;PK48;PK45,Provisional source-symbol family routing; manually confirm canonical identity,UNREVIEWED,
 AUDIT-0x00B5,0x00B5,map,S2C,PK25,PK01;PK02;PK47;PK48;PK45,Provisional source-symbol family routing; manually confirm canonical identity,UNREVIEWED,
 AUDIT-0x00B6,0x00B6,map,S2C,PK25,PK01;PK02;PK47;PK48;PK45,Provisional source-symbol family routing; manually confirm canonical identity,UNREVIEWED,

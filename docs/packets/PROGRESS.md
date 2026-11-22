@@ -4623,3 +4623,7 @@ Selected `02E1` now reads monster attack lines, displays the named actor bubble,
 ## 2026-11-22 — PK45.03 selected actor state changes
 
 Selected `0229` applies the effective local option in a disguise pair, updates established world actors, and clears cart contents when the cart option disappears. Replay covers both field widths, remote visibility, and local cart ownership. `0119` is inactive on the selected server. [Actor state verification](evidence/PK45.03-actor-state-change.md#production-verification)
+
+## 2026-11-22 — PK45.03 accepted character-select handoff
+
+The accepted `00B3` production replay verifies map cleanup and the queued login switch. Login initialization consumes the pending-return flag and reconnects to the saved character endpoint. The mock server returns the raw account echo and selected character-list frame. [Character-select verification](evidence/PK45.03-return-character-select-ack.md#production-verification)

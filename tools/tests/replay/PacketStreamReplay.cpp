@@ -2246,9 +2246,14 @@ void LoginConnectInfoGateReplay()
     std::cout << "{\"case_id\":\"login_connect_info_gate\",\"contract_id\":\"PK44.LOGIN-REQUESTS\",\"fixture_id\":\"PK44-0200-connect-info-0204-hash-source-and-01db-password-hash-gates\",\"production_entry\":\"CLoginMode::OnChangeState(ConnectAccount) -> SendConnectInfoChanged -> SendExeHashCheck -> SendPasswordHashRequest/SendPlainAccountLogin\",\"disabled_stream_hex\":\"" << disabledStream << "\",\"enabled_stream_hex\":\"" << enabledStream << "\",\"synthetic_hash_override_stream_hex\":\"" << hashOverrideStream << "\",\"password_hash_request_stream_hex\":\"" << passwordHashRequestStream << "\",\"synthetic_hash_source_exe_stream_hex\":\"" << hashSourceExeStream << "\",\"disabled_gate_sends_only_0064\":true,\"enabled_gate_sends_0200_then_0064\":true,\"default_america_without_hash_source_omits_0204\":true,\"synthetic_hash_override_sends_0204_then_0064\":true,\"relative_synthetic_source_exe_sends_independent_abc_md5\":true,\"default_no_hash_request_sends_0064\":true,\"forced_hash_request_sends_01db_and_waits_for_challenge\":true,\"connect_account_path_uses_local_mock\":true,\"isolated_settings_fixture_removed\":true,\"no_live_credentials_or_server\":true,\"outcome\":\"PASS\"}\n";
 }
 
-void LoginCharacterServerEntryRequestReplay()
+void LoginCharacterServerEntryRequestReplay(bool returnFromMap = false)
 {
-    SetCase("login_character_server_entry_request", "PK44.CHAR-RAW-AID-HANDSHAKE", "PK44-0065-connect-char-entry-request", "CLoginMode::OnChangeState(ConnectChar) -> CRagConnection::SendPacket");
+    if (returnFromMap) {
+        SetCase("return_to_character_select", "PK45.03", "00b3-result-1-selected",
+            "map packet loop -> mode switch request -> CLoginMode::OnInit -> character server reconnect");
+    } else {
+        SetCase("login_character_server_entry_request", "PK44.CHAR-RAW-AID-HANDSHAKE", "PK44-0065-connect-char-entry-request", "CLoginMode::OnChangeState(ConnectChar) -> CRagConnection::SendPacket");
+    }
     SocketOwner listener(socket(AF_INET, SOCK_STREAM, IPPROTO_TCP));
     Require(listener.value != INVALID_SOCKET, "mock char-server listener socket creation failed");
     sockaddr_in address{};
@@ -2286,11 +2291,56 @@ void LoginCharacterServerEntryRequestReplay()
 
     const u16 charPort = ntohs(address.sin_port);
     LoginModeReplayAccess mode;
-    LoginModeReplayAccess::SeedCharServerForConnect(
-        mode, inet_addr("127.0.0.1"), static_cast<s16>(charPort));
     CRagConnection* const connection = CRagConnection::instance();
     connection->Disconnect();
-    mode.OnChangeState(CLoginMode::LoginSubMode_ConnectChar);
+    if (returnFromMap) {
+        std::strcpy(g_session.m_charServerAddr, "127.0.0.1");
+        g_session.m_charServerPort = charPort;
+        g_session.m_pendingReturnToCharSelect = 0;
+        CGameMode map;
+        SkillPacketReplayAccess::SetCurrent(&map);
+        LoopbackPeer mapPeer(*connection);
+        Require(map.SendMsg(CGameMode::GameMsg_RequestReturnToCharSelect, 0, 0, 0)
+                && mapPeer.ReceiveExact(3) == std::vector<u8>{0xb2, 0, 1},
+            "map did not send the production return-to-character-select request");
+        CGameModePacketRouter router;
+        RegisterDefaultGameModePacketHandlers(router);
+        const u64 generation = g_modeMgr.GetOperationGeneration();
+        g_windowMgr.PushChatEvent("Map chat before character select", 0x00ffffff, 0);
+        ITEM_INFO item{};
+        item.m_itemIndex = 2;
+        item.m_num = 1;
+        item.SetItemId(501);
+        g_session.SetInventoryItem(item);
+        mapPeer.Send({0xb3, 0});
+        WaitKernelPending(PacketStreamReplayAccess::Native(*connection), 2);
+        Require(ProcessGameModePacketLoop(map, *connection, router, 1).packetsDispatched == 0
+                && connection->IsOpen() && g_modeMgr.GetOperationGeneration() == generation
+                && g_session.GetInventoryItemByIndex(2) && !g_windowMgr.GetChatEvents().empty()
+                && GetPendingDisconnectAction() == PendingDisconnectAction::ReturnToCharSelect,
+            "partial return acknowledgment advanced the map transition");
+        mapPeer.Send({1, 0xb3, 0, 1});
+        WaitKernelPending(PacketStreamReplayAccess::Native(*connection), 4);
+        const auto result = ProcessGameModePacketLoop(map, *connection, router, 4);
+        Require(result.packetsDispatched == 1 && !connection->IsOpen()
+                && GetPendingDisconnectAction() == PendingDisconnectAction::None
+                && g_windowMgr.GetChatEvents().empty()
+                && g_session.GetInventoryItems().empty()
+                && g_session.m_pendingReturnToCharSelect == 1
+                && g_modeMgr.GetOperationGeneration() == generation + 1
+                && g_modeMgr.GetLastOperation() == ModeOperationKind::Switch
+                && g_modeMgr.GetRequestedModeType() == 0,
+            "successful return acknowledgment did not clean up the map and queue login exactly once");
+        SkillPacketReplayAccess::Restore(&mode, 0);
+        mode.OnInit("");
+        Require(g_session.m_pendingReturnToCharSelect == 0,
+            "login initialization left the character-select request pending");
+        SkillPacketReplayAccess::SetCurrent(nullptr);
+    } else {
+        LoginModeReplayAccess::SeedCharServerForConnect(
+            mode, inet_addr("127.0.0.1"), static_cast<s16>(charPort));
+        mode.OnChangeState(CLoginMode::LoginSubMode_ConnectChar);
+    }
     Require(connection->IsOpen() && LoginModeReplayAccess::IsConnected(mode),
         "ConnectChar production state did not connect to the local mock listener");
     Require(SelectSocket(listener.value, true, false,
@@ -2322,6 +2372,11 @@ void LoginCharacterServerEntryRequestReplay()
             && mode.NextSubMode() == CLoginMode::LoginSubMode_CharSelect && !mode.WaitingForCharacterList(),
         "ConnectChar did not consume the raw AID and dispatch the following framed character list");
     connection->Disconnect();
+    if (returnFromMap) {
+        g_windowMgr.RemoveAllWindows();
+        std::cout << "{\"case_id\":\"return_to_character_select\",\"outcome\":\"PASS\"}\n";
+        return;
+    }
 
     LoginModeReplayAccess silentMode;
     LoginModeReplayAccess::SeedCharServerForConnect(
@@ -11748,6 +11803,7 @@ int main(int argc,char** argv){try{
     if(argc>1 && std::string(argv[1])=="--star-skill-only") { StarSkillProductionReplay();CConnection::Cleanup();return 0; }
     if(argc>1 && std::string(argv[1])=="--pet-feed-action-only") { PetFeedActionReplay();CConnection::Cleanup();return 0; }
     if(argc>1 && std::string(argv[1])=="--monster-attack-speech-only") { MonsterAttackSpeechReplay();CConnection::Cleanup();return 0; }
+    if(argc>1 && std::string(argv[1])=="--return-character-select-only") { LoginCharacterServerEntryRequestReplay(true);CConnection::Cleanup();return 0; }
     if(argc>1 && std::string(argv[1])=="--pet-follow-wire-only") { PetFollowWireReplay();CConnection::Cleanup();return 0; }
     if (argc > 1 && std::string(argv[1]) == "--npc-show-efst-map-exit") {
         // OnExit clears process-wide windows and session state.

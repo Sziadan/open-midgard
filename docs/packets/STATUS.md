@@ -1,5 +1,7 @@
 # Packet implementation status
 
+**Return to character selection**. Production replay verifies that an accepted `00B3` cleans up the map connection, queues login, and reconnects to the saved character server through login initialization. [Character-select evidence](evidence/PK45.03-return-character-select-ack.md#production-verification)
+
 **Actor state change**. Selected `0229` updates the existing actor, handles the local disguise pair, and closes the cart when its option disappears. `0119` remains a legacy receive path. [State change evidence](evidence/PK45.03-actor-state-change.md#production-verification)
 
 **Actor action notifications**. `02E1` replay verifies damage and hit reactions, disguise routing, the local pet attack reaction, and remote monster speech using an authored table. The local deployment lacks the monster speech table at the supported paths. Live presentation remains open. [Action notification evidence](evidence/PK45.02-actor-action-notify.md#remote-monster-attack-speech)
