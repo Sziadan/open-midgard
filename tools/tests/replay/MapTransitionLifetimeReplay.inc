@@ -1359,10 +1359,21 @@ void MapTransitionLifetimeReplay()
         std::memcpy(shortPacket.data() + 2, "geffen", 6);
         PacketView shortView{0x0091, static_cast<u16>(shortPacket.size()), shortPacket.data()};
         Require(router.Dispatch(mode, shortView), "production router did not register the active map-change handler");
+        auto oversizedMapChange = MapChangeFrame(0x0091, "geffen", 61, 62);
+        oversizedMapChange.push_back(0);
+        Require(router.Dispatch(mode, {0x0091, 23, oversizedMapChange.data()}),
+            "oversized same-server map-change handler was not registered");
+        const auto serverMove = MapChangeFrame(0x0092, "geffen", 61, 62, 0x0100007f, 5121);
+        const auto noIp = MapChangeFrame(0x0092, "geffen", 61, 62, 0, 5121);
+        const auto noPort = MapChangeFrame(0x0092, "geffen", 61, 62, 0x0100007f, 0);
+        Require(router.Dispatch(mode, {0x0092, 27, serverMove.data()})
+                && router.Dispatch(mode, {0x0092, 28, noIp.data()})
+                && router.Dispatch(mode, {0x0092, 28, noPort.data()}),
+            "server-move handler was not registered");
         member = g_session.FindPartyMemberByAid(0x30303030u);
         Require(member && member->partyPositionValid && g_session.m_curMap == std::string("prontera")
-            && g_session.GetPartyPositionRevision() == revision,
-            "short malformed map-change packet mutated marker or map state");
+            && g_session.GetPartyPositionRevision() == revision && !mode.IsAwaitingMapReconnect(),
+            "malformed map-change packet mutated marker, map or reconnect state");
     }
 
     // The actual 0x0071 PollNetwork/OnNotifyZonesvr boundary invalidates before

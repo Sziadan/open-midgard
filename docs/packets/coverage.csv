@@ -43,11 +43,11 @@ AUDIT-0x008C,0x008C,map,C2S,PK50,PK01;PK02;PK47;PK48;PK46,Selected actor name re
 AUDIT-0x008D,0x008D,map,S2C,PK24,PK01;PK02;PK47;PK48;PK45;PK09,Selected nearby speech writer and source label replay pass. Live speech remains open.,APPLICABLE_AND_FULLY_IMPLEMENTED_VERIFIED,PK09.21-PRIMARY-SPEECH
 AUDIT-0x008E,0x008E,map,S2C,PK24,PK01;PK02;PK47;PK48;PK45;PK09,Selected speaker echo and chat replay pass. Live speech remains open.,APPLICABLE_AND_FULLY_IMPLEMENTED_VERIFIED,PK09.21-PRIMARY-SPEECH
 AUDIT-0x0090,0x0090,map,C2S,PK25,PK01;PK02;PK47;PK48;PK46,Selected seven-byte contact request captured; live NPC subtype outcomes remain open,C2S_ONLY,PK46.02-map-npc-contact-request
-AUDIT-0x0091,0x0091,map,S2C,PK25,PK01;PK02;PK47;PK48;PK45,Provisional source-symbol family routing; manually confirm canonical identity,UNREVIEWED,
-AUDIT-0x0092,0x0092,map,S2C,PK25,PK01;PK02;PK47;PK48;PK45,Provisional source-symbol family routing; manually confirm canonical identity,UNREVIEWED,
+AUDIT-0x0091,0x0091,map,S2C,PK45,PK01;PK02;PK25;PK47;PK48,Selected same-server transition writer and same-map and reload replay pass. Live verification remains open.,APPLICABLE_AND_FULLY_IMPLEMENTED_VERIFIED,PK45.03-MAP-CHANGE
+AUDIT-0x0092,0x0092,map,S2C,PK45,PK01;PK02;PK25;PK47;PK48,Selected server move writer and endpoint and reconnect replay pass. Live verification remains open.,APPLICABLE_AND_FULLY_IMPLEMENTED_VERIFIED,PK45.03-MAP-CHANGE
 AUDIT-0x0093,0x0093,map,S2C,PK47,PK01;PK02;PK48,Historical NPC movement enable has no selected sender,INACTIVE_FOR_SELECTED_SOURCE_CONFIG,PK47.04-LEGACY-NPC-ENABLE
 AUDIT-0x0094,0x0094,map,C2S,PK46,PK01;PK02;PK47;PK48;PK45,Inventory deposit and ordered storage updates captured,C2S_ONLY,PK46.02-PERSONAL-STORAGE-REQUESTS
-AUDIT-0x0095,0x0095,map,S2C,PK25,PK01;PK02;PK47;PK48;PK45,Provisional source-symbol family routing; manually confirm canonical identity,UNREVIEWED,
+AUDIT-0x0095,0x0095,map,S2C,PK45,PK01;PK02;PK25;PK47;PK48,Selected basic actor-name writer and hover request replay pass. Live verification remains open.,APPLICABLE_AND_FULLY_IMPLEMENTED_VERIFIED,PK45.02-ACTOR-NAME-ACK
 AUDIT-0x0096,0x0096,map,C2S,PK47,PK01;PK02;PK48;PK46,Selected whisper recipient and text captured,C2S_ONLY,PK46.02-CHAT-REQUESTS
 AUDIT-0x0097,0x0097,map,S2C,PK16,PK01;PK02;PK47;PK48;PK45,Provisional source-symbol family routing; manually confirm canonical identity,UNREVIEWED,
 AUDIT-0x0098,0x0098,map,S2C,PK16,PK01;PK02;PK47;PK48;PK45,Provisional source-symbol family routing; manually confirm canonical identity,UNREVIEWED,

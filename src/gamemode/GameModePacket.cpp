@@ -4462,11 +4462,11 @@ bool ParseMapChangePacket(const PacketView& packet, MapChangeInfo& outInfo)
 {
     outInfo = {};
 
-    if (!packet.data || packet.packetLength < 22) {
+    if (!packet.data || !ro::net::IsActiveMapChangePacket(packet.packetId)) {
         return false;
     }
-
-    if (!ro::net::IsActiveMapChangePacket(packet.packetId)) {
+    const bool serverMove = ro::net::IsActiveServerMoveMapChangePacket(packet.packetId);
+    if (packet.packetLength != (serverMove ? 28 : 22)) {
         return false;
     }
 
@@ -4481,10 +4481,13 @@ bool ParseMapChangePacket(const PacketView& packet, MapChangeInfo& outInfo)
     outInfo.y = static_cast<int>(ReadLE16(packet.data + 20));
     outInfo.hasPosition = true;
 
-    if (ro::net::IsActiveServerMoveMapChangePacket(packet.packetId) && packet.packetLength >= 28) {
+    if (serverMove) {
         outInfo.ip = ReadLE32(packet.data + 22);
         outInfo.port = ReadLE16(packet.data + 26);
-        outInfo.hasServerMove = outInfo.ip != 0 && outInfo.port != 0;
+        if (!outInfo.ip || !outInfo.port) {
+            return false;
+        }
+        outInfo.hasServerMove = true;
     }
 
     return !outInfo.mapName.empty();

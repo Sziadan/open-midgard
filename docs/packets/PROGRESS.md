@@ -4953,3 +4953,7 @@ The `0825` review confirms the selected parser and the missing credential negoti
 ## 2026-11-22 — character selection boundaries and primary speech
 
 Source probes verify the valid slot reply and the separate ordinary and on-demand character-list writers. Slot moves and paging remain open. The `006D` full-capacity replay already verifies the return-to-login recovery. Selected `007A` and `0916` are inactive. Selected nearby speech and self echo pass the source probe, production stream and focused chat checks. [Character list](contracts/PK44.CHAR-LIST-ENTRY.md#selected-paging-versus-ordinary-entry) · [Speech evidence](evidence/PK24.04-resource-and-state-verification.md#selected-legacy-spawn-and-speech-review)
+
+## 2026-11-22 — selected map transitions and basic actor names
+
+The selected `0091` and `0092` writer probes verify the complete frames. The client rejects malformed lengths and zero endpoints before map mutations. Loopback replay verifies authenticated reconnect and the failure path. The selected `0095` source and hover replay also pass. [Transition evidence](evidence/PK45.03-map-change-receive.md#selected-map-transition-verification) · [Actor name evidence](evidence/PK45.02-actor-name-ack.md#selected-basic-actor-name-verification)
