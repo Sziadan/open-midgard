@@ -1,5 +1,7 @@
 # Packet implementation status
 
+**Divorce notice**. Selected `0205` delivers the other spouse's name to each participant when both sessions are on the map server. Replay verifies that only a matching divorce clears the pending recall name. [Divorce source and replay evidence](evidence/PK45.03-divorce-0205.md)
+
 **Friend presence**. Selected `0201` replaces the roster before `0206` applies presence to matching rows. The client now shows localized login and logout notices when `/loginout` is enabled. [Friend presence contract](contracts/PK16.FRIEND-PRESENCE.md)
 
 **Item repair**. The selected `01FC` offer and `01FE` result agree with the client replay. A result leaves the repairer's inventory alone when the same slot belongs to the owner. The owner receives the equipment refresh before the success notice. [Item repair contract](contracts/PK35.03-ITEM-REPAIR.md)

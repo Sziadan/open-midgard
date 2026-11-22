@@ -413,7 +413,7 @@ AUDIT-0x0201,0x0201,map,S2C,PK34,PK01;PK02;PK47;PK48;PK45,Selected snapshot byte
 AUDIT-0x0202,0x0202,map,C2S,PK16,PK01;PK02;PK47;PK48;PK46,Selected friend invite from player and room actions captured,C2S_ONLY,PK46.02-FRIEND-REQUESTS
 AUDIT-0x0203,0x0203,map,C2S,PK16,PK01;PK02;PK47;PK48;PK46,Selected confirmed friend removal captured,C2S_ONLY,PK46.02-FRIEND-REQUESTS
 AUDIT-0x0204,0x0204,login/char,C2S,PK44,PK01;PK02;PK47;PK48;PK46,LoginPacketDatabase C2S parser and current-client gated sender are source/replay-confirmed; deployed hash policy and profile intent remain open,C2S_ONLY,PK44.LOGIN.0204-C2S-EXE-HASH
-AUDIT-0x0205,0x0205,map,S2C,PK30,PK01;PK02;PK47;PK48,"Explicit finding, ignored-registration or family seed owner; source verification still required",UNREVIEWED,
+AUDIT-0x0205,0x0205,map,S2C,PK30,PK01;PK02;PK47;PK48,Selected reciprocal recipients and relay silence probed. Matching pending recall cleanup replayed.,APPLICABLE_AND_FULLY_IMPLEMENTED_VERIFIED,PK30.RELATIONSHIP-NOTICE
 AUDIT-0x0206,0x0206,map,S2C,PK16,PK01;PK02;PK47;PK48;PK45,Selected online and offline bytes probed. Identity scoping and loginout notices verified in production replay.,APPLICABLE_AND_FULLY_IMPLEMENTED_VERIFIED,PK16.FRIEND-PRESENCE
 AUDIT-0x0207,0x0207,map,S2C,PK50,PK01;PK02;PK47;PK48;PK45,Provisional source-symbol family routing; manually confirm canonical identity,UNREVIEWED,
 AUDIT-0x0208,0x0208,map,C2S,PK16,PK01;PK02;PK47;PK48;PK46,Selected friend acceptance and decline captured,C2S_ONLY,PK46.02-FRIEND-REQUESTS

@@ -3520,6 +3520,25 @@ void RelationshipNoticeReplay()
     receive(recallAndSkill, 2);
     Require(player.GetChatBubbleText().find(std::string(24, '%')) == 0,
         "recall skill did not show the full literal partner name");
+    auto otherDivorce = divorce;
+    otherDivorce[2] = 'X';
+    receive(otherDivorce, 1);
+    Require(mode.m_recallPartnerName == std::string(24, '%'),
+        "divorce notice with a different name cleared the pending partner");
+    auto emptyDivorce = divorce;
+    emptyDivorce[2] = 0;
+    const auto beforeEmpty = g_windowMgr.GetChatEvents().size();
+    receive(emptyDivorce, 1);
+    Require(mode.m_recallPartnerName == std::string(24, '%')
+        && g_windowMgr.GetChatEvents().size() == beforeEmpty,
+        "empty divorce notice changed relationship state or displayed a message");
+    auto divorceAndSkill = divorce;
+    divorceAndSkill.insert(divorceAndSkill.end(), skill.begin(), skill.end());
+    receive(divorceAndSkill, 2);
+    Require(mode.m_recallPartnerName.empty() && player.GetChatBubbleText().find('%') == std::string::npos,
+        "matching divorce did not clear the partner before the following recall skill");
+
+    receive(recall, 1);
     recallAndSkill[2] = 0;
     receive(recallAndSkill, 2);
     Require(mode.m_recallPartnerName.empty() && player.GetChatBubbleText().find('%') == std::string::npos,

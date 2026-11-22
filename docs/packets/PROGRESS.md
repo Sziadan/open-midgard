@@ -4757,3 +4757,7 @@ The selected producer probe verifies offer filtering and result delivery for ran
 ## 2026-11-22 — friend snapshot and presence
 
 The selected source probe verifies `0201` before any online `0206` frames. The production replay covers the coalesced login batch, standalone logout, and notice suppression under `/loginout` without suppressing state updates. [Friend presence contract](contracts/PK16.FRIEND-PRESENCE.md)
+
+## 2026-11-22 — divorce notice
+
+The selected `0205` probe checks reciprocal names and recipients when both sessions are available, plus relay/acknowledgement without a notice. Production replay verifies name-matched recall cleanup before the next skill frame. [Divorce source and replay evidence](evidence/PK45.03-divorce-0205.md)
