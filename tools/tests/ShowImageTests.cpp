@@ -73,7 +73,7 @@ int main()
     PutName(bytes, "notice");
     bytes[18] = 255;
     HandleShowImage(mode, PacketView{0x0145, 19, bytes.data()});
-    assert(mode.m_showImageInfo.name == "notice.bmp");
+    assert(mode.m_showImageInfo.name.empty());
     assert(mode.m_showImageInfo.type == -1);
 
     PutName(bytes, "portrait.bmp");

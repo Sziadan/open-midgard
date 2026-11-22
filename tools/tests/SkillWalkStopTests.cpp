@@ -13,8 +13,8 @@ struct CPathInfo {
 };
 struct CGameActor {
     int m_isVisible=0,m_moveSrcX=0,m_moveSrcY=0,m_moveDestX=0,m_moveDestY=0,
-        m_lastTlvertX=0,m_lastTlvertY=0,m_isMoving=0,m_isWaitingMoveAck=1,state=1;
-    u32 m_moveStartTime=0,m_moveEndTime=999;
+        m_lastTlvertX=0,m_lastTlvertY=0,m_isMoving=0,m_isWaitingMoveAck=1,m_isSitting=0,state=1;
+    u32 m_gid=42,m_moveStartTime=0,m_moveEndTime=999;
     vector3d m_pos,m_moveStartPos,m_moveEndPos;
     CPathInfo m_path;
     void UnRegisterPos() {}
@@ -22,12 +22,20 @@ struct CGameActor {
     void ReapplyConcealmentVisibility() {}
     void SetState(int value) { state=value; }
 };
-struct World { CGameActor* m_player=nullptr; } world;
+using CPlayer = CGameActor;
+struct C3dAttr { int m_width=128,m_height=128; };
+struct World {
+    CPlayer* m_player=nullptr;
+    C3dAttr* m_attr=nullptr;
+    struct { void RemoveActor(CGameActor*) {} } m_rootNode;
+    void RegisterActor(CGameActor*) {}
+} world;
 struct CGameMode {
     enum { MapLoading_None=0 };
     World* m_world=&world;
     int m_mapLoadingStage=0,m_attackChaseSourceCellX=0,m_attackChaseSourceCellY=0;
-    u32 m_lastActorBootstrapPacketTick=0,m_lastPcGid=0;
+    int m_lastMoveRequestCellX=90,m_lastMoveRequestCellY=80;
+    u32 m_lastActorBootstrapPacketTick=0,m_lastPcGid=0,m_lastMoveRequestTick=100;
     std::map<u32,u32> m_aidList;
     std::map<u32,CellPos> m_actorPosList;
 };
@@ -42,11 +50,15 @@ unsigned short ReadLE16(const unsigned char* b) { return b[0]|(b[1]<<8); }
 u32 GetTickCount() { return 1300; }
 void LogActorPacketSeenOnce(const PacketView&) {}
 CGameActor* EnsureRuntimeActor(CGameMode& mode,u32 gid) { return gid==42 ? mode.m_world->m_player : nullptr; }
-bool IsLocalPlayerActor(CGameMode&,u32 gid) { return gid==42; }
+CGameActor* FindActorByServerId(CGameMode& mode,u32 gid) { return EnsureRuntimeActor(mode,gid); }
 float TileToWorldCoordX(World*,int x) { return float(x*5); }
 float TileToWorldCoordZ(World*,int y) { return float(y*5); }
 float ResolveActorHeight(World*,float,float) { return -7; }
-namespace ro::net { bool IsActiveActorSetPositionPacket(unsigned short id) { return id==0x88 || id==0x1ff; } }
+namespace ro::net {
+struct Profile { unsigned short actorSetPositionHighJump=0x1ff; };
+Profile GetActiveMapReceiveProfile() { return {}; }
+bool IsActiveActorSetPositionPacket(unsigned short id) { return id==0x88 || id==0x1ff; }
+}
 #include "SkillWalkStopBodies.inc"
 int main() {
     CGameMode mode; CGameActor player; world.m_player=&player;
