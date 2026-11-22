@@ -226,6 +226,7 @@ public:
     virtual void OnExit() override;
     virtual int  OnRun() override;
     virtual void OnUpdate() override;
+    void UpdateAttackChase();
     // Production frame gate, kept independent of world/audio initialization.
     bool ProcessNetworkUpdate(CRagConnection& connection, CGameModePacketRouter& router,
         int packetBudget, u32 nowTick, GameModePacketLoopResult* outResult = nullptr);

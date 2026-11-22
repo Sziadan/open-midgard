@@ -22,6 +22,7 @@
 #include "pathfinder/PathFinder.h"
 #include "res/Texture.h"
 #include "render/DC.h"
+#include "gamemode/View.h"
 #include "render/Renderer.h"
 #include "session/Session.h"
 #include "skill/Skill.h"
@@ -8543,6 +8544,124 @@ void MapLoadEndAckProductionSendReplay()
     std::cout << "{\"case_id\":\"map_load_end_ack_production_send\",\"contract_id\":\"PK46.02\",\"fixture_id\":\"PK46.02-007d-selected-server-literal\",\"expected_packet_hex\":\"7d00\",\"captured_packet_hex\":\"" << Hex(captured) << "\",\"closed_connection_rejected\":true,\"outcome\":\"PASS\"}\n";
 }
 
+void AttackChaseProductionReplay()
+{
+    SetCase("attack_chase_production", "PK45.03", "0139-013a-attack-chase",
+        "ProcessGameModePacketLoop -> CGameMode::UpdateAttackChase -> CRagConnection::SendPacket");
+    constexpr u32 targetGid = 0x11223344;
+    C3dAttr attr;
+    attr.m_width = attr.m_height = 12;
+    attr.m_zoom = 5;
+    attr.m_cells.resize(144);
+    CPlayer player;
+    CGameActor target;
+    CWorld world;
+    CView view;
+    CGameMode mode;
+    world.m_attr = &attr;
+    world.m_player = &player;
+    mode.m_world = &world;
+    mode.m_view = &view;
+    player.m_gid = 7001;
+    target.m_gid = targetGid;
+    target.m_isVisible = 1;
+    mode.m_runtimeActors.emplace(targetGid, &target);
+    mode.m_lastLockOnMonGid = targetGid;
+
+    const auto savedX = g_session.m_playerPosX;
+    const auto savedY = g_session.m_playerPosY;
+    const auto savedDir = g_session.m_playerDir;
+    g_session.SetPlayerPosDir(2, 2, 3);
+    player.m_pos.x = player.m_pos.z = -17.5f;
+    target.m_pos.x = -2.5f;
+    target.m_pos.z = -17.5f;
+
+    CGameModePacketRouter router;
+    RegisterDefaultGameModePacketHandlers(router);
+    TestConnection input;
+    const auto dispatch = [&](const std::vector<u8>& frame) {
+        Require(input.QueueBytes(frame) && ProcessGameModePacketLoop(mode, input, router, 1).packetsDispatched == 1,
+            "attack chase packet did not dispatch");
+    };
+    dispatch({0x3a, 1, 0, 0});
+    Require(mode.m_attackChaseRange == 0, "013A changed the zero range field");
+    dispatch({0x3a, 1, 0xff, 0xff});
+    Require(mode.m_attackChaseRange == 65535, "013A truncated the unsigned range field");
+    dispatch({0x3a, 1, 3, 0});
+    mode.m_lastLockOnMonGid = targetGid + 1;
+    mode.UpdateAttackChase();
+    Require(mode.m_lastLockOnMonGid == 0 && mode.m_attackChaseRange == 3,
+        "losing an attack target also lost its independent 013A range");
+    mode.m_lastLockOnMonGid = targetGid;
+
+    CRagConnection* const connection = CRagConnection::instance();
+    connection->Disconnect();
+    LoopbackPeer peer(*connection);
+    const std::vector<u8> expectedAttack{0x37, 4, 0x44, 0x33, 0x22, 0x11, 7};
+    mode.UpdateAttackChase();
+    Require(peer.ReceiveExact(expectedAttack.size()) == expectedAttack,
+        "013A did not allow an attack at its advertised range");
+
+    std::vector<u8> correction{0x39, 1, 0x44, 0x33, 0x22, 0x11, 8, 0, 4, 0, 2, 0, 4, 0, 2, 0};
+    auto stale = correction;
+    stale[2] ^= 1;
+    dispatch(stale);
+    auto invalid = correction;
+    invalid[7] = 0xff;
+    dispatch(invalid);
+    Require(mode.m_attackChaseRange == 3 && !mode.m_hasAttackChaseHint
+            && g_session.m_playerPosY == 2 && target.m_pos.x == -2.5f,
+        "stale or off-map 0139 changed the current chase");
+
+    player.m_isMoving = 1;
+    player.m_isWaitingMoveAck = 1;
+    player.m_path.m_cells = {{2, 2, 100}, {3, 2, 200}};
+    target.m_isMoving = 1;
+    target.m_moveDestX = 9;
+    target.m_moveDestY = 4;
+    target.m_path.m_cells = {{8, 4, 100}, {9, 4, 200}};
+    dispatch(correction);
+    Require(mode.m_attackChaseRange == 2 && mode.m_hasAttackChaseHint && target.m_pos.x == 12.5f
+            && g_session.m_playerPosX == 2 && g_session.m_playerPosY == 4 && g_session.m_playerDir == 3
+            && !player.m_isMoving && !player.m_isWaitingMoveAck && player.m_path.m_cells.empty(),
+        "0139 did not reconcile both actors and release the previous move");
+    Require(target.m_isMoving && target.m_moveDestX == 9 && target.m_path.m_cells.size() == 2,
+        "0139 canceled a remote actor's active walk");
+    mode.m_lastAttackRequestTick = GetTickCount();
+    mode.UpdateAttackChase();
+    const auto move = peer.ReceiveExact(8);
+    Require(move[0] == 0xa7 && move[1] == 0 && move[5] == 1 && move[6] == 0x80 && move[7] == 0x40,
+        "0139 did not move toward the corrected target at the advertised range");
+
+    correction[10] = 6;
+    dispatch(correction);
+    mode.m_lastAttackRequestTick = 0;
+    mode.UpdateAttackChase();
+    Require(peer.ReceiveExact(expectedAttack.size()) == expectedAttack,
+        "attack did not resume when the corrected tiles were in range");
+
+    correction[10] = 2;
+    mode.m_mapLoadingStage = CGameMode::MapLoading_AwaitActors;
+    dispatch(correction);
+    Require(g_session.m_playerPosX == 6, "0139 moved the player during map loading");
+    mode.m_mapLoadingStage = CGameMode::MapLoading_None;
+    mode.m_lastLockOnMonGid = 0;
+    dispatch(correction);
+    mode.UpdateAttackChase();
+    Require(g_session.m_playerPosX == 6 && SelectSocket(peer.peer.value, true, false, std::chrono::milliseconds(50)) == 0,
+        "a reply after the lock was cleared moved the player or resumed the attack");
+    connection->Disconnect();
+    g_session.SetPlayerPosDir(savedX, savedY, savedDir);
+    g_world.m_actorList.remove(&player);
+    mode.m_runtimeActors.clear();
+    mode.m_world = nullptr;
+    mode.m_view = nullptr;
+    world.m_actorList.clear();
+    world.m_player = nullptr;
+    world.m_attr = nullptr;
+    std::cout << "{\"case_id\":\"attack_chase_production\",\"outcome\":\"PASS\"}\n";
+}
+
 void ActionFailureProductionReceiveReplay()
 {
     SetCase("action_failure_production_receive", "PK45.03", "PK45.03-action-failure",
@@ -11992,6 +12111,7 @@ int main(int argc,char** argv){try{
     MailInboxProductionReplay();
     StorageCloseProductionSendReplay();
     StorageTransferProductionReplay();
+    AttackChaseProductionReplay();
     ActionFailureProductionReceiveReplay();
     PartyInviteProductionSendReplay();
     PartyInviteReplyProductionSendReplay();

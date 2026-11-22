@@ -474,6 +474,7 @@ u32 ReadLE32(const u8* data);
 float TileToWorldCoordX(const CWorld* world, int tileX);
 float TileToWorldCoordZ(const CWorld* world, int tileY);
 float ResolveActorHeight(const CWorld* world, float worldX, float worldZ);
+void SnapRuntimeActorPosition(CGameMode& mode, CGameActor& actor, int tileX, int tileY, bool resetAction);
 float PacketDirToRotationDegrees(int dir);
 bool ApplySelfStatusUpdate(CGameMode& mode, u32 statusType, u32 value);
 void InvalidateStatusWindows();
@@ -1480,25 +1481,64 @@ void HandleRecovery(CGameMode& mode, const PacketView& packet)
 
 void HandleAttackRange(CGameMode& mode, const PacketView& packet)
 {
-    if (!packet.data || packet.packetLength < 4) {
+    if (!packet.data || packet.packetLength != 4) {
         return;
     }
 
-    mode.m_attackChaseRange = (std::max)(1, static_cast<int>(ReadLE16(packet.data + 2)));
+    mode.m_attackChaseRange = ReadLE16(packet.data + 2);
 }
 
 void HandleAttackFailureForDistance(CGameMode& mode, const PacketView& packet)
 {
-    if (!packet.data || packet.packetLength < 16) {
+    if (!packet.data || packet.packetLength != 16 || mode.m_mapLoadingStage != CGameMode::MapLoading_None
+        || !mode.m_world || !mode.m_world->m_player || !mode.m_world->m_attr) {
         return;
     }
 
     const u32 targetGid = ReadLE32(packet.data + 2);
+    // A reply for a canceled or replaced target must not restart the old chase.
+    if (!targetGid || targetGid != mode.m_lastLockOnMonGid) {
+        return;
+    }
+    const auto target = mode.m_runtimeActors.find(targetGid);
+    CPlayer& player = *mode.m_world->m_player;
+    if (target == mode.m_runtimeActors.end() || !target->second || target->second == &player) {
+        return;
+    }
+
     const int targetX = static_cast<int>(static_cast<s16>(ReadLE16(packet.data + 6)));
     const int targetY = static_cast<int>(static_cast<s16>(ReadLE16(packet.data + 8)));
     const int sourceX = static_cast<int>(static_cast<s16>(ReadLE16(packet.data + 10)));
     const int sourceY = static_cast<int>(static_cast<s16>(ReadLE16(packet.data + 12)));
-    const int attackRange = (std::max)(1, static_cast<int>(ReadLE16(packet.data + 14)));
+    const auto& attr = *mode.m_world->m_attr;
+    const auto onMap = [&attr](int x, int y) {
+        return x >= 0 && y >= 0 && x < attr.m_width && y < attr.m_height;
+    };
+    if (!onMap(targetX, targetY) || !onMap(sourceX, sourceY)) {
+        return;
+    }
+
+    CGameActor& targetActor = *target->second;
+    // Keep a remote walk already in progress while correcting the chase position.
+    if (!targetActor.m_isMoving) {
+        targetActor.m_moveDestX = targetX;
+        targetActor.m_moveDestY = targetY;
+    }
+    mode.m_world->m_rootNode.RemoveActor(&targetActor);
+    targetActor.m_pos.x = TileToWorldCoordX(mode.m_world, targetX);
+    targetActor.m_pos.z = TileToWorldCoordZ(mode.m_world, targetY);
+    targetActor.m_pos.y = ResolveActorHeight(mode.m_world, targetActor.m_pos.x, targetActor.m_pos.z);
+    mode.m_world->RegisterActor(&targetActor);
+
+    mode.m_world->m_rootNode.RemoveActor(&player);
+    SnapRuntimeActorPosition(mode, player, sourceX, sourceY, false);
+    mode.m_actorPosList[targetGid] = CellPos{targetX, targetY};
+    mode.m_actorPosList[player.m_gid] = CellPos{sourceX, sourceY};
+    g_session.SetPlayerPosDir(sourceX, sourceY, g_session.m_playerDir);
+    player.m_isWaitingMoveAck = 0;
+    mode.m_lastMoveRequestCellX = -1;
+    mode.m_lastMoveRequestCellY = -1;
+    mode.m_lastMoveRequestTick = 0;
 
     mode.m_lastAttackChaseHintTick = GetTickCount();
     mode.m_attackChaseTargetGid = targetGid;
@@ -1506,7 +1546,7 @@ void HandleAttackFailureForDistance(CGameMode& mode, const PacketView& packet)
     mode.m_attackChaseTargetCellY = targetY;
     mode.m_attackChaseSourceCellX = sourceX;
     mode.m_attackChaseSourceCellY = sourceY;
-    mode.m_attackChaseRange = attackRange;
+    mode.m_attackChaseRange = ReadLE16(packet.data + 14);
     mode.m_hasAttackChaseHint = 1;
 }
 
@@ -8076,29 +8116,35 @@ void ApplyRuntimeActorFixPosition(CGameMode& mode, u32 gid, int tileX, int tileY
     }
 
     actor->m_isVisible = 1;
+    SnapRuntimeActorPosition(mode, *actor, tileX, tileY, true);
+}
 
-    actor->UnRegisterPos();
-    actor->m_moveSrcX = tileX;
-    actor->m_moveSrcY = tileY;
-    actor->m_moveDestX = tileX;
-    actor->m_moveDestY = tileY;
-    actor->m_lastTlvertX = tileX;
-    actor->m_lastTlvertY = tileY;
-    actor->m_path.Reset();
+void SnapRuntimeActorPosition(CGameMode& mode, CGameActor& actor, int tileX, int tileY, bool resetAction)
+{
+    actor.UnRegisterPos();
+    actor.m_moveSrcX = tileX;
+    actor.m_moveSrcY = tileY;
+    actor.m_moveDestX = tileX;
+    actor.m_moveDestY = tileY;
+    actor.m_lastTlvertX = tileX;
+    actor.m_lastTlvertY = tileY;
+    actor.m_path.Reset();
 
     const float worldX = TileToWorldCoordX(mode.m_world, tileX);
     const float worldZ = TileToWorldCoordZ(mode.m_world, tileY);
-    actor->m_moveStartPos.x = worldX;
-    actor->m_moveStartPos.z = worldZ;
-    actor->m_moveStartPos.y = ResolveActorHeight(mode.m_world, worldX, worldZ);
-    actor->m_moveEndPos = actor->m_moveStartPos;
-    actor->m_moveStartTime = g_session.GetServerTime();
-    actor->m_moveEndTime = actor->m_moveStartTime;
-    actor->m_isMoving = 0;
-    actor->m_pos = actor->m_moveEndPos;
-    actor->SetState(0);
-    actor->RegisterPos();
-    actor->ReapplyConcealmentVisibility();
+    actor.m_moveStartPos.x = worldX;
+    actor.m_moveStartPos.z = worldZ;
+    actor.m_moveStartPos.y = ResolveActorHeight(mode.m_world, worldX, worldZ);
+    actor.m_moveEndPos = actor.m_moveStartPos;
+    actor.m_moveStartTime = g_session.GetServerTime();
+    actor.m_moveEndTime = actor.m_moveStartTime;
+    actor.m_isMoving = 0;
+    actor.m_pos = actor.m_moveEndPos;
+    if (resetAction) {
+        actor.SetState(0);
+    }
+    actor.RegisterPos();
+    actor.ReapplyConcealmentVisibility();
 }
 
 void RemoveRuntimeActor(CGameMode& mode, u32 gid)

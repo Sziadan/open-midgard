@@ -1,5 +1,7 @@
 # Packet implementation status
 
+**Attack chase**. `0139` corrects both positions for an active chase, and `013A` preserves the weapon range across target changes. Production replay captures the resulting movement and attack sends. Live diagonal and moving-target behavior remains open. [Distance hint evidence](evidence/PK45.03-attack-distance-hint.md) [Attack range evidence](evidence/PK45.03-attack-chase-range.md)
+
 **Vending failure**. Selected `0110` clears the setup the server consumed. A fresh `012D` permits a new shop-open request, and legacy `0138` leaves the current shop intact. [Vending evidence](evidence/PK45.03-commerce-vending-shop-lifecycle.md#selected-vending-failure-verification)
 
 **Cart lists**. Legacy `0123` now stores its wear word as the reference client did. Selected `02E9` keeps the server's allowed equip mask. Replay covers both normal and equipment formats in each profile. [Cart list evidence](evidence/PK45.03-commerce-cart-item-lists.md#cart-field-and-compatibility-verification)

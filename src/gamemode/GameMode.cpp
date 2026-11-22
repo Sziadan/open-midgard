@@ -5145,7 +5145,6 @@ void ClearAttackChaseHint(CGameMode& mode)
     mode.m_attackChaseTargetCellY = -1;
     mode.m_attackChaseSourceCellX = -1;
     mode.m_attackChaseSourceCellY = -1;
-    mode.m_attackChaseRange = 1;
     mode.m_hasAttackChaseHint = 0;
 }
 
@@ -12248,6 +12247,11 @@ void CGameMode::UpdateGroundItems()
     SyncGroundItemsToWorld(*this);
 }
 
+void CGameMode::UpdateAttackChase()
+{
+    PumpAttackChaseRequest(*this);
+}
+
 void CGameMode::OnUpdate() {
     // Receive and decide handoffs before any actor, world or audio processing.
     CRagConnection* conn = CRagConnection::instance();
@@ -12372,7 +12376,7 @@ void CGameMode::OnUpdate() {
 
     const DWORD heldMoveStart = GetTickCount();
     PumpSkillChaseRequest(*this);
-    PumpAttackChaseRequest(*this);
+    UpdateAttackChase();
     PumpPendingPickupRequest(*this);
     PumpHeldMoveRequest(*this);
     const DWORD heldMoveEnd = GetTickCount();

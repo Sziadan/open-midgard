@@ -4651,3 +4651,7 @@ Production replay covers the legacy `0124` fields, fragmented framing, and quant
 ## 2026-11-22 — PK45.03 selected vending failure
 
 The selected `0110` vending failure now retires setup when the server clears its setup permission. Replay covers unrelated failures, a delayed owner list, and a new `01B2` request after fresh `012D` setup. The selected server does not emit `0138`. [Vending failure verification](evidence/PK45.03-commerce-vending-shop-lifecycle.md#selected-vending-failure-verification)
+
+## 2026-11-22 — PK45.03 attack chase corrections
+
+`0139` now reconciles the local and target positions before the chase frame. A target change preserves the independent `013A` range. Replay covers socket movement and attack frames, range boundaries, stale targets, invalid cells, and map-loading rejection. Live diagonal and moving-target comparisons remain open. [Distance hint evidence](evidence/PK45.03-attack-distance-hint.md) [Attack range evidence](evidence/PK45.03-attack-chase-range.md)
