@@ -9,7 +9,11 @@
 namespace ro::guild {
 inline constexpr std::uint32_t kMaxPositions = 20;
 struct Member {std::uint32_t account=0,character=0,exp=0,position=0;int job=0,level=0;bool online=false;std::string name;std::uint16_t gender=0,hairStyle=0,hairColor=0;};
-struct Position {std::uint32_t id=0,mode=0,tax=0;std::string name;};
+struct Position {
+    std::uint32_t id=0,mode=0,tax=0;
+    std::string name;
+    bool modeKnown=false;
+};
 struct Relation {std::uint32_t id=0;bool hostile=false;std::string name;};
 struct Ban {std::string name,reason;};
 struct WindowState {
@@ -27,7 +31,7 @@ inline bool FindLocalPosition(const WindowState& state,std::uint32_t character,s
     if(member==state.members.end())return false;
     const auto position=state.positions.find(member->position);
     if(position==state.positions.end())return false;
-    permissions=position->second.mode;
+    if (position->second.modeKnown) permissions=position->second.mode;
     title=position->second.name;
     return true;
 }
@@ -142,7 +146,7 @@ inline bool ReadWindowPacket(WindowState& state,unsigned short op,const unsigned
             if (id >= kMaxPositions || positions.count(id)) return false;
             const auto old = state.positions.find(id);
             positions.emplace(id, Position{id, Read(row + 4), Read(row + 12),
-                old == state.positions.end() ? std::string{} : old->second.name});
+                old == state.positions.end() ? std::string{} : old->second.name, true});
         }
         state.positions.swap(positions);
         return true;
@@ -181,7 +185,12 @@ inline bool ReadWindowPacket(WindowState& state,unsigned short op,const unsigned
         state.bans.swap(bans);
         return true;
     }
-    if(op==0x16f){if(size<182)return false;state.noticeTitle=Text(p+2,60);state.notice=Text(p+62,120);return true;}
+    if (op == 0x016f) {
+        if (size != 182) return false;
+        state.noticeTitle = Text(p + 2, 60);
+        state.notice = Text(p + 62, 120);
+        return true;
+    }
     if(op==0x16d || op==0x1f2){
         const bool hasAppearance = op==0x1f2;
         if(size!=(hasAppearance ? 20u : 14u))return false;
@@ -205,6 +214,7 @@ inline bool ReadWindowPacket(WindowState& state,unsigned short op,const unsigned
     for(std::size_t offset=4;offset<size;offset+=stride) {
         const auto* row=p+offset;
         auto& pos=state.positions[Read(row)];pos.id=Read(row);pos.mode=Read(row+4);pos.tax=Read(row+12);pos.name=Text(row+16,24);
+        pos.modeKnown = true;
     }
     return true;
 }

@@ -6320,7 +6320,9 @@ void HandleGuildBelong(CGameMode& mode, const PacketView& packet)
     if(!packet.data || packet.packetLength!=43)return;
     auto& guild=g_session.m_localGuild;
     const u32 guildId=ReadLE32(packet.data+2);
-    if(guild.characterId!=g_session.m_gid || guild.guildId!=guildId){
+    if (guildId && packet.data[14] > 1) return;
+    const bool changesAffiliation = guild.characterId != g_session.m_gid || guild.guildId != guildId;
+    if (changesAffiliation || !guildId) {
         guild={};
         g_session.m_guildWindow = guildId != 0 && mode.m_pendingGuildWindow.id == guildId
             ? std::move(mode.m_pendingGuildWindow) : ro::guild::WindowState{};
@@ -6330,9 +6332,12 @@ void HandleGuildBelong(CGameMode& mode, const PacketView& packet)
     mode.m_pendingGuildWindow = {};
     guild.characterId=g_session.m_gid;
     guild.guildId=guildId;
-    guild.emblemVersion=ReadLE32(packet.data+6);
-    guild.name=ExtractFixedPacketString(packet,19,24);
-    guild.permissions=ReadLE32(packet.data+10);guild.isMaster=packet.data[14]!=0;
+    if (guildId) {
+        guild.emblemVersion=ReadLE32(packet.data+6);
+        guild.name=ExtractFixedPacketString(packet,19,24);
+        guild.permissions=ReadLE32(packet.data+10);
+        guild.isMaster=packet.data[14]!=0;
+    }
     auto& commerce = ro::commerce::state;
     if (guildId && commerce.promptKind == "guild") {
         commerce.promptKind.clear();
@@ -6341,9 +6346,11 @@ void HandleGuildBelong(CGameMode& mode, const PacketView& packet)
     }
     if(!mode.m_world || !mode.m_world->m_player)return;
     auto* player=mode.m_world->m_player;
-    player->m_gdid=static_cast<int>(ReadLE32(packet.data+2));
-    player->m_emblemVersion=static_cast<int>(ReadLE32(packet.data+6));
-    mode.m_actorNameListByGID[player->m_gid].guildName=ExtractFixedPacketString(packet,19,24);
+    player->m_gdid=static_cast<int>(guild.guildId);
+    player->m_emblemVersion=static_cast<int>(guild.emblemVersion);
+    auto& name = mode.m_actorNameListByGID[player->m_gid];
+    name.guildName = guild.name;
+    if (changesAffiliation || !guildId) name.guildTitle.clear();
 }
 
 void HandleGuildWindowPacket(CGameMode& mode,const PacketView& packet)
@@ -6376,9 +6383,9 @@ void HandleGuildWindowPacket(CGameMode& mode,const PacketView& packet)
         }
         return;
     }
-    if (packet.packetId == 0x0156 && guildId == 0) return;
+    if (guildId == 0 && (packet.packetId == 0x0156 || packet.packetId == 0x016f)) return;
     if(!ro::guild::ReadWindowPacket(g_session.m_guildWindow,packet.packetId,packet.data,packet.packetLength))return;
-    if(packet.packetId==0x014c || packet.packetId==0x014e || packet.packetId==0x0163)return;
+    if(packet.packetId==0x014c || packet.packetId==0x014e || packet.packetId==0x0163 || packet.packetId==0x016f)return;
     if (packet.packetId == 0x0156) {
         const auto& members = g_session.m_guildWindow.members;
         const auto local = std::find_if(members.begin(), members.end(), [](const ro::guild::Member& member) {
@@ -6404,7 +6411,7 @@ void HandleGuildWindowPacket(CGameMode& mode,const PacketView& packet)
     u32 permissions=g_session.m_localGuild.permissions;
     std::string title=g_session.m_localGuild.title;
     if(ro::guild::FindLocalPosition(g_session.m_guildWindow,g_session.m_gid,permissions,title)) {
-        g_session.m_localGuild.permissions=permissions;
+        if (packet.packetId != 0x0166) g_session.m_localGuild.permissions=permissions;
         g_session.m_localGuild.title=std::move(title);
     }
 }

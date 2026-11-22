@@ -8312,15 +8312,24 @@ void GuildRelationsAndMenuReplay()
 
 void GuildSummaryAndRosterReplay()
 {
-    SetCase("guild_summary_and_roster", "PK45.03", "01b6-0154-selected",
+    SetCase("guild_summary_and_roster", "PK45.03", "01b6-0154-016c-016f-selected",
         "ProcessGameModePacketLoop -> production guild snapshot handlers");
     const auto savedLocal = g_session.m_localGuild;
     const auto savedWindow = g_session.m_guildWindow;
+    const auto savedCid = g_session.m_gid;
     g_session.m_localGuild = {};
     g_session.m_guildWindow = {};
+    g_session.m_gid = 200;
     auto& local = g_session.m_localGuild;
     auto& window = g_session.m_guildWindow;
     CGameMode mode;
+    CWorld world;
+    CPlayer player;
+    player.m_gid = g_session.m_gid;
+    world.m_player = &player;
+    mode.m_world = &world;
+    auto& playerName = mode.m_actorNameListByGID[player.m_gid];
+    playerName.guildTitle = "Previous guild rank";
     CGameModePacketRouter router;
     RegisterDefaultGameModePacketHandlers(router);
     TestConnection input;
@@ -8332,9 +8341,31 @@ void GuildSummaryAndRosterReplay()
     auto belongs = Unhex("6c014d00000003000000050000000100000000");
     belongs.resize(43);
     std::memcpy(belongs.data() + 19, "Active Guild", 12);
+    auto notice = Unhex("6f01");
+    notice.resize(182);
+    std::memcpy(notice.data() + 2, "Welcome", 7);
+    std::memset(notice.data() + 62, 'N', 120);
+    receive(notice);
+    Require(window.noticeTitle.empty() && window.notice.empty(), "unaffiliated guild notice changed window state");
     receive(belongs);
-    Require(local.guildId == 77 && local.isMaster && local.permissions == 5,
+    Require(local.characterId == g_session.m_gid && local.guildId == 77 && local.isMaster
+        && local.permissions == 5 && local.emblemVersion == 3 && local.name == "Active Guild"
+        && player.m_gdid == 77 && player.m_emblemVersion == 3
+        && playerName.guildName == "Active Guild" && playerName.guildTitle.empty(),
         "selected affiliation did not establish active guild identity");
+    auto invalidAffiliation = belongs;
+    invalidAffiliation[2] = 89;
+    invalidAffiliation[14] = 2;
+    receive(invalidAffiliation);
+    Require(local.guildId == 77 && player.m_gdid == 77, "invalid master flag accepted a new affiliation");
+    receive(notice);
+    Require(window.noticeTitle == "Welcome" && window.notice == std::string(120, 'N'),
+        "guild notice lost its subject or fixed-width body");
+    auto oversizedNotice = notice;
+    oversizedNotice[2] = 'X';
+    oversizedNotice.push_back(0);
+    Require(router.Dispatch(mode, {0x016f, 183, oversizedNotice.data()})
+        && window.noticeTitle == "Welcome", "oversized guild notice changed the accepted subject");
 
     auto summary = Unhex("b6014d0000000c00000002000000240000005e000000000000f0000000ff");
     summary.resize(114);
@@ -8371,6 +8402,30 @@ void GuildSummaryAndRosterReplay()
         && member.hairStyle == 2 && member.hairColor == 3 && member.gender == 1
         && member.exp == 0xf0000000u && member.position == 2 && member.online && member.name == "First member",
         "guild roster lost appearance, rank or contribution fields");
+    auto names = Unhex("66013402");
+    names.resize(564);
+    for (u8 slot = 0; slot < 20; ++slot) names[4 + 28 * slot] = slot;
+    std::memcpy(names.data() + 64, "Officer", 7);
+    receive(names);
+    receive(roster);
+    Require(local.permissions == 5 && local.title == "Officer",
+        "position names erased the affiliation permissions before the rank mask arrived");
+    auto positions = Unhex("60014401");
+    positions.resize(324);
+    for (u8 slot = 0; slot < 20; ++slot) {
+        positions[4 + 16 * slot] = slot;
+        positions[12 + 16 * slot] = slot;
+    }
+    receive(positions);
+    Require(local.permissions == 0 && local.title == "Officer",
+        "a confirmed rank mode of zero failed to revoke permissions");
+    belongs[6] = 4;
+    receive(belongs);
+    receive(notice);
+    receive(names);
+    Require(local.permissions == 5 && player.m_emblemVersion == 4 && window.members.size() == 1
+        && window.positions.size() == 20 && window.noticeTitle == "Welcome",
+        "same-guild affiliation or notice reset previously accepted guild state");
     auto invalidMember = roster;
     invalidMember[8] = 0;
     receive(invalidMember);
@@ -8389,7 +8444,10 @@ void GuildSummaryAndRosterReplay()
     receive(belongs);
     receive(summary);
     receive(roster);
+    receive(notice);
     Require(local.guildId == 0 && !window.loaded && window.members.empty()
+        && local.permissions == 0 && !local.isMaster && player.m_gdid == 0 && player.m_emblemVersion == 0
+        && playerName.guildName.empty() && window.noticeTitle.empty() && window.notice.empty()
         && mode.m_pendingEmblemGuild == 0 && mode.m_pendingEmblemData.empty(),
         "late guild replies or an upload survived the loss of membership");
     belongs[2] = 99;
@@ -8415,6 +8473,9 @@ void GuildSummaryAndRosterReplay()
         "successful disband retained a provisional guild snapshot or upload");
     local = savedLocal;
     window = savedWindow;
+    g_session.m_gid = savedCid;
+    world.m_player = nullptr;
+    mode.m_world = nullptr;
 }
 
 void GuildRankAndDisbandReplay()
@@ -8435,8 +8496,8 @@ void GuildRankAndDisbandReplay()
     g_windowMgr.ClearChatEvents();
     window = {};
     window.members = {{100, 200, 0, 2}, {300, 400, 0, 2}};
-    window.positions[2] = {2, 99, 0, "Cached rank"};
-    window.positions[3] = {3, 17, 0, "Officer"};
+    window.positions[2] = {2, 99, 0, "Cached rank", true};
+    window.positions[3] = {3, 17, 0, "Officer", true};
     local.guildId = 77;
     local.permissions = 5;
     local.title = "Current rank";
