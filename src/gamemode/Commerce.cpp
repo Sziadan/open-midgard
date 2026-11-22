@@ -759,7 +759,7 @@ bool Receive(CGameMode&,const PacketView& v){
         return true;
     }
     case 0x249:
-        if (n < 3) return false;
+        if (n != 3 || p[2] > 1) return false;
         if (!state.mailPending) return true;
         state.mailPending = false;
         if (p[2] && state.mailAttachment.staged) state.mailAttachment.needsReset = true;

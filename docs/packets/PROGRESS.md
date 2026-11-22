@@ -4813,3 +4813,7 @@ The selected producer probe verifies `0240` list rows and `0242` detail before t
 ## 2026-11-22 — mail attachment receipts
 
 The selected source probe verifies delivery and receipt order, both refusals and the server reservation edge. Production replay verifies a fresh readback scheduled after an earlier read clears. [Attachment claim evidence](evidence/PK32.03-mail-claim-verification.md)
+
+## 2026-11-22 — mail send results
+
+The selected source probe verifies the boolean result and compensation order for `0249`. Production replay keeps the staged draft and pending result intact on an invalid byte. [Send-result evidence](evidence/PK32.04-mail-removal-compose-verification.md)

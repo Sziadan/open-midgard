@@ -1,5 +1,7 @@
 # Packet implementation status
 
+**Mail send result**. Selected `0249` carries a boolean result. The client keeps the pending composer and attachment state intact if a result falls outside that format. [Send-result evidence](evidence/PK32.04-mail-removal-compose-verification.md)
+
 **Mail attachment claims**. Selected `0245` sends one receipt per delivered component. The client resumes deferred readback after an earlier read clears and keeps incomplete claims tied to their message. [Attachment claim contract](contracts/PK32.03-LEGACY-MAIL-CLAIM.md)
 
 **Mail inbox and detail**. Selected `0240` and `0242` verify the inbox and read flow. An inbox refresh now releases an ordinary pending read when it removes that message. [Mail inbox contract](contracts/PK32.02-LEGACY-MAIL-INBOX.md)

@@ -8408,6 +8408,10 @@ void MailDraftAttachmentProductionReplay()
     item.m_num = 5;
     g_session.SetInventoryItem(item);
     Require(Action(mail) && peer.ReceiveExact(70)[0] == 0x48, "staged mail did not enter send");
+    dispatch({0x49, 0x02, 2});
+    Require(state.mailPending && state.mail.visible && state.mailAttachment.staged
+        && !state.mailAttachment.needsReset && !Action(close),
+        "invalid legacy send result unlocked the pending composer or changed the attachment");
     dispatch({0x49, 0x02, 1});
     Require(state.mail.visible && state.mailAttachment.needsReset && !Action(mail),
         "ambiguous send refusal allowed replay with stale attachments");
