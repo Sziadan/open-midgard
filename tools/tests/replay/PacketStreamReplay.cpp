@@ -4734,6 +4734,37 @@ void PlayerSkillListSnapshotReplay()
     Require(g_session.GetSkillItems().size() == 1 && learned && learned->type == 2
         && learned->level == 3 && learned->spcost == 21 && learned->attackRange == 8 && learned->upgradable == 1,
         "selected 010F did not replace the skill snapshot with all wire fields");
+
+    // The selected full list sends WE_CALLPARTNER separately as a skill grant.
+    const auto grant = Unhex(
+        "1101500104000000010001000900"
+        "57455f43414c4c504152544e455200000000000000000000"
+        "00");
+    Require(grant.size() == 39, "selected skill grant must contain a 37-byte record");
+    auto* previousMode = SkillPacketReplayAccess::Current();
+    const int previousType = SkillPacketReplayAccess::CurrentType();
+    SkillPacketReplayAccess::SetCurrent(&mode);
+    mode.m_isReqUpgradeSkillLevel = 1;
+    auto paddedGrant = grant;
+    paddedGrant.push_back(0);
+    Require(router.Dispatch(mode, {0x0111, 40, paddedGrant.data()}), "skill grant route missing");
+    auto invalidGrant = grant;
+    invalidGrant.back() = 2;
+    receive(invalidGrant);
+    invalidGrant = grant;
+    invalidGrant[2] = invalidGrant[3] = 0;
+    receive(invalidGrant);
+    Require(g_session.GetSkillItems().size() == 1 && g_session.GetSkillItemBySkillId(30)
+        && mode.m_isReqUpgradeSkillLevel, "malformed 0111 mutated skill state or released the upgrade request");
+    receive(grant);
+    receive(grant);
+    const auto* callPartner = g_session.GetSkillItemBySkillId(336);
+    Require(g_session.GetSkillItems().size() == 2 && g_session.GetSkillItemBySkillId(30)
+        && callPartner && callPartner->type == 4 && callPartner->level == 1 && callPartner->spcost == 1
+        && callPartner->attackRange == 9 && !callPartner->upgradable && mode.m_isReqUpgradeSkillLevel,
+        "valid 0111 lost the snapshot row or request state, duplicated the grant, or changed its fields");
+    SkillPacketReplayAccess::Restore(previousMode, previousType);
+
     receive(Unhex("0f010400"));
     Require(g_session.GetSkillItems().empty(), "header-only 010F did not clear the player skill snapshot");
 

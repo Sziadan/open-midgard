@@ -2684,18 +2684,14 @@ void HandleMercSkillUpdate(CGameMode&, const PacketView& packet)
 
 void HandlePlayerSkillAdd(CGameMode&, const PacketView& packet)
 {
-    if (!packet.data || packet.packetLength < 39) {
+    if (!packet.data || packet.packetLength != 39 || packet.data[38] > 1) {
         return;
-    }
-
-    if (CGameMode* gameMode = g_modeMgr.GetCurrentGameMode()) {
-        gameMode->m_isReqUpgradeSkillLevel = 0;
     }
 
     DbgLog("[GameMode] add skill pkt=0x%04X len=%u\n",
         static_cast<unsigned int>(packet.packetId),
         static_cast<unsigned int>(packet.packetLength));
-    PLAYER_SKILL_INFO skillInfo;
+    PLAYER_SKILL_INFO skillInfo{};
     if (!BuildPlayerSkillListEntry(packet.data + 2, skillInfo)) {
         return;
     }
