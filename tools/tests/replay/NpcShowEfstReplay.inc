@@ -197,6 +197,13 @@ void NpcShowEfstReplay()
     CGameModePacketRouter router;
     RegisterDefaultGameModePacketHandlers(router);
 
+    auto malformed = NpcShowEfstPacket(bladeNpc.m_gid, 0, 99, 0x10u);
+    malformed.push_back(0);
+    for (const u16 length : std::array<u16, 2>{17, 19}) {
+        Require(router.Dispatch(mode, PacketView{0x028a, length, malformed.data()})
+            && !bladeNpc.m_is99 && bladeNpc.m_effectList.empty(),
+            "malformed 028A changed the actor's aura or ShowEFST state");
+    }
     DispatchNpcShowEfst(mode, router, bladeNpc.m_gid, 0x40u, 99, 0);
     Require(!bladeNpc.m_is99 && bladeNpc.m_effectState == 0,
         "level-99 028A ignored the incoming cloak gate or changed the actor's OPTION");

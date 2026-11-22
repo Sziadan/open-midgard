@@ -620,7 +620,7 @@ void HandleNpcShowEfstUpdate(CGameMode& mode, const PacketView& packet)
 {
     // Ref ZC_NPC_SHOWEFST_UPDATE (0x028A): id.L@2, effectState.L@6,
     // level.L@10, showEFST.L@14. OPTION remains owned by the attribute-state path.
-    if (!packet.data || packet.packetLength < 18) {
+    if (!packet.data || packet.packetLength != 18) {
         return;
     }
 
@@ -637,7 +637,6 @@ void HandleNpcShowEfstUpdate(CGameMode& mode, const PacketView& packet)
         actor->SendMsg(actor, 126, 0, 0, 0);
     }
     actor->SetShowEfst(showEfst);
-
 }
 
 CSkill* ResolveSkillPacketUnit(CGameMode& mode, u32 aid)

@@ -4853,3 +4853,7 @@ The selected source probe verifies `0274` return replies and missing reads. Prod
 ## 2026-11-22 — map account echo and acceptance
 
 The selected source probe verifies the `0283` echo before the authentication request and the separate `02EB` success frame. Production reconnect replay preserves the first destination packet following an echo and acceptance delivered together. Live entry and cross-server reconnect remain open. [World-entry evidence](evidence/PK10.02-0283-transition-boundary.md#selected-producer-and-coalesced-reconnect-verification)
+
+## 2026-11-22 — selected NPC ShowEFST update
+
+The source probe verifies the 18-byte `028A` sender on normal and disguise routes. The client enforces the fixed boundary and preserves the existing OPTION and OPT3 ownership. [ShowEFST evidence](evidence/PK45.03-npc-show-effect-update.md)

@@ -540,7 +540,7 @@ AUDIT-0x0286,0x0286,map,C2S,PK47,PK01;PK02;PK48,Historical death answer has no s
 AUDIT-0x0287,0x0287,map,S2C,PK40,PK01;PK02;PK47;PK48,Selected cash catalog publishes the validated item quote and both visible balances,APPLICABLE_AND_FULLY_IMPLEMENTED_VERIFIED,PK40.05
 AUDIT-0x0288,0x0288,map,C2S,PK40,PK01;PK02;PK47;PK48;PK46,Selected ten-byte purchase captured after explicit split confirmation,C2S_ONLY,PK40.05-SELECTED-VERIFICATION
 AUDIT-0x0289,0x0289,map,S2C,PK40,PK01;PK02;PK47;PK48,Selected purchase reply settles its quote and shows both balances and the cash result,APPLICABLE_AND_FULLY_IMPLEMENTED_VERIFIED,PK40.05
-AUDIT-0x028A,0x028A,map,S2C,PK22,PK01;PK02;PK47;PK48;PK45,"Explicit finding, ignored-registration or family seed owner; source verification still required",UNREVIEWED,
+AUDIT-0x028A,0x028A,map,S2C,PK22,PK01;PK02;PK47;PK48;PK45,Selected sender and actor lifecycle replay verified with separate OPTION and OPT3 ownership. Live disguise and asset parity remain open.,APPLICABLE_AND_FULLY_IMPLEMENTED_VERIFIED,PK22.SHOWEFST-LIFETIME
 AUDIT-0x028B,0x028B,char,S2C,PK47,PK01;PK02;PK48,Historical character selection notice has no selected sender,INACTIVE_FOR_SELECTED_SOURCE_CONFIG,PK47.04-LEGACY-CHARACTER-SELECTION
 AUDIT-0x028C,0x028C,char,C2S,PK47,PK01;PK02;PK48,Historical character selection list has no selected parser,INACTIVE_FOR_SELECTED_SOURCE_CONFIG,PK47.04-LEGACY-CHARACTER-SELECTION
 AUDIT-0x028D,0x028D,login/char,C2S,PK44,PK01;PK02;PK47;PK48;PK46,"Selected server legacy rename forms, two-step state and result branches traced in PK44.CHAR-RENAME.md; selected legacy character records omit chooser rename eligibility.",UNREVIEWED,PK44.CHAR-RENAME
