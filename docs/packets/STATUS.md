@@ -1,5 +1,7 @@
 # Packet implementation status
 
+**Direct effects**. Selected `01F3` launches actor effects, and `0284` also displays a number. Replay covers both selected heal visuals and the green number while preserving authoritative HP/SP updates. The legacy self-only recovery codes use the session baseline and 32-bit wraparound. [Direct-effect contract](contracts/PK24.DIRECT-EFFECTS.md)
+
 **Effect notifications**. Selected `019B` now plays refining and pharmacy feedback through the actor effect launcher. Replay verifies all nine visual mappings and limits local duplicate suppression to level-ups. [Effect notification contract](contracts/PK45.03-NOTIFY-EFFECT.md)
 
 **Name replies**. Selected `0194` resolves character IDs for item producer names. Selected `0195` resolves actor names and affiliations, including the pending self-disguise lookup. Replay verifies that removal clears cached actor identity and that a late reply leaves it cleared. [Character-name contract](contracts/PK45.CHARACTER-NAME.md) [Actor-name contract](contracts/PK45.02-ACTOR-NAME.md)

@@ -50,13 +50,20 @@ handlers = (
     "void HandleSkillDamageNotify(", "void HandleGroundSkillNotify(",
     "void DeliverUseSkill(", "void HandleSkillNoDamageNotify(",
     "void PlaceSkillUnit(", "void HandleSkillUpdate(", "void HandleTalkboxChatContents(",
-    "void HandleChangeGuild(", "void MakePotionEffect(",
+    "void HandleChangeGuild(",
 )
 for signature in handlers:
     current = body(packet, signature)
     for forbidden in ("ResolveNotifyEffectActor", "ResolveCombatActor", "EnsureRuntimeActor",
                       "m_runtimeActors", "GetGameActorByAID(", "GetSkillByAID("):
         assert forbidden not in current, f"{signature} retains ad-hoc actor/unit lookup: {forbidden}"
+
+# The selected item-use feedback keeps the exact local AID rule.
+potion = body(packet, "void MakePotionEffect(")
+assert "const bool local = actorId == g_session.m_aid;" in potion
+assert "local ? mode.m_world->m_player : mode.m_world->GetGameActorByAID(actorId)" in potion
+for forbidden in ("ResolveSkillPacketActor(", "g_session.m_gid", "EnsureRuntimeActor", "m_runtimeActors"):
+    assert forbidden not in potion, f"item-use feedback changed its exact-AID lookup: {forbidden}"
 
 world_lookup = body(world, "CGameActor* CWorld::GetGameActorByAID(u32 aid) const")
 assert "for (CGameActor* actor : m_actorList)" in world_lookup

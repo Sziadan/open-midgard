@@ -395,7 +395,7 @@ AUDIT-0x01EF,0x01EF,map,unresolved,PK09,PK01;PK02;PK47;PK48;PK45,"Explicit findi
 AUDIT-0x01F0,0x01F0,map,unresolved,PK34,PK01;PK02;PK47;PK48;PK45,Provisional source-symbol family routing; manually confirm canonical identity,UNREVIEWED,
 AUDIT-0x01F1,0x01F1,login/char handshake,S2C,PK45,PK01;PK02;PK47;PK48,PK45.03-login-notify-error-01f1.md: login receive profile dispatches AC_NOTIFY_ERROR to handshake reset error dialog disconnect and login return. Client framing is variable length; selected-server identity and prefix/text contract remain unresolved.,UNREVIEWED,
 AUDIT-0x01F2,0x01F2,map,S2C,PK06,PK01;PK02;PK47;PK48,"Explicit finding, ignored-registration or family seed owner; source verification still required",UNREVIEWED,
-AUDIT-0x01F3,0x01F3,map,S2C,PK24,PK01;PK02;PK47;PK48;PK45,Provisional source-symbol family routing; manually confirm canonical identity,UNREVIEWED,
+AUDIT-0x01F3,0x01F3,map,S2C,PK24,PK01;PK02;PK47;PK48;PK45,Selected direct actor effect verified by emitter probe and production local and remote actor replay,APPLICABLE_AND_FULLY_IMPLEMENTED_VERIFIED,PK24.DIRECT-EFFECTS
 AUDIT-0x01F4,0x01F4,map,S2C,PK45,PK01;PK02;PK13;PK47;PK48;PK50,Selected invite fields and peer ownership and user and automatic responses replayed in PK45.03-commerce-trade-lifecycle.md.,APPLICABLE_AND_FULLY_IMPLEMENTED_VERIFIED,PK45.03-TRADE-INVITATION
 AUDIT-0x01F5,0x01F5,map,S2C,PK13,PK01;PK02;PK47;PK48;PK45,Selected result correlation replayed in PK45.03-commerce-trade-lifecycle.md. Accepted level presentation and independent two-client acceptance remain open.,UNREVIEWED,PK13.03-TRADE-RESULT-OWNERSHIP
 AUDIT-0x01F6,0x01F6,map,S2C,PK30,PK01;PK02;PK47;PK48,"Explicit finding, ignored-registration or family seed owner; source verification still required",UNREVIEWED,
@@ -534,7 +534,7 @@ AUDIT-0x0280,0x0280,map,S2C,PK47,PK01;PK02;PK48,Historical Gangsi points have no
 AUDIT-0x0281,0x0281,map,C2S,PK47,PK01;PK02;PK48,Historical Gangsi rank request has no selected parser; later opcode reuse is separate,INACTIVE_FOR_SELECTED_SOURCE_CONFIG,PK47.04-LEGACY-RANK-AND-DEATH
 AUDIT-0x0282,0x0282,map,S2C,PK47,PK01;PK02;PK48,Historical Gangsi ranking list has no selected sender,INACTIVE_FOR_SELECTED_SOURCE_CONFIG,PK47.04-LEGACY-RANK-AND-DEATH
 AUDIT-0x0283,0x0283,map,S2C,PK10,PK01;PK02;PK47;PK48;PK45,Preliminary echo validated at first entry and reconnect. Loopback covers acceptance and reconnect failures. Live acceptance remains open.,UNREVIEWED,PK10.02-MAP-ACCOUNT-ECHO
-AUDIT-0x0284,0x0284,map,S2C,PK24,PK01;PK02;PK47;PK48;PK45,Provisional source-symbol family routing; manually confirm canonical identity,UNREVIEWED,
+AUDIT-0x0284,0x0284,map,S2C,PK24,PK01;PK02;PK47;PK48;PK45,Selected numeric heal tuples and separate legacy self recovery verified through the production router,APPLICABLE_AND_FULLY_IMPLEMENTED_VERIFIED,PK24.DIRECT-EFFECTS
 AUDIT-0x0285,0x0285,map,S2C,PK47,PK01;PK02;PK48,Historical death question has no selected sender,INACTIVE_FOR_SELECTED_SOURCE_CONFIG,PK47.04-LEGACY-RANK-AND-DEATH
 AUDIT-0x0286,0x0286,map,C2S,PK47,PK01;PK02;PK48,Historical death answer has no selected parser,INACTIVE_FOR_SELECTED_SOURCE_CONFIG,PK47.04-LEGACY-RANK-AND-DEATH
 AUDIT-0x0287,0x0287,map,S2C,PK40,PK01;PK02;PK47;PK48,Selected cash catalog publishes the validated item quote and both visible balances,APPLICABLE_AND_FULLY_IMPLEMENTED_VERIFIED,PK40.05

@@ -4683,3 +4683,7 @@ The selected server layout probe and production verification resolve `0194` as t
 ## 2026-11-22 — PK45.03 crafting effect notifications
 
 Selected `019B` launches the reference refining and pharmacy effects. The server probe checks all enum bytes, and the production replay checks actual actor effect ownership and IDs, self level-up deduplication, and repeated crafting feedback. [Effect notification contract](contracts/PK45.03-NOTIFY-EFFECT.md)
+
+## 2026-11-22 — selected direct and numeric effects
+
+Selected `01F3` and `0284` now have an emitter probe and production replay for direct effects and both selected heal sequences. Legacy local HP/SP effect codes use the canonical session baseline and 32-bit addition. The source checker now recognizes the separate exact-AID potion route. [Direct-effect contract](contracts/PK24.DIRECT-EFFECTS.md)

@@ -452,6 +452,7 @@ constexpr u32 kNotifyEffectJobLevelUpSuperNovice = 8;
 constexpr u32 kNotifyEffectBaseLevelUpTaekwon = 9;
 constexpr u32 kEffectIdRecoveryHp = 331;
 constexpr u32 kEffectIdRecoverySp = 332;
+constexpr u32 kMaxDirectEffectId = 60000; // Reference CAbleToMakeEffect::LaunchEffect, 0xEA60.
 constexpr int kRecoveryNumberKind = 114;
 constexpr u32 kRecoveryHpNumberColor = 0xFF00FF00u;
 constexpr u32 kRecoverySpNumberColor = 0xFF0000FFu;
@@ -731,7 +732,7 @@ void HandleNotifyEffect(CGameMode& mode, const PacketView& packet)
 
 void HandleNotifyEffect2(CGameMode& mode, const PacketView& packet)
 {
-    if (!packet.data || packet.packetLength < 10) {
+    if (!packet.data || packet.packetLength != 10) {
         return;
     }
 
@@ -741,6 +742,9 @@ void HandleNotifyEffect2(CGameMode& mode, const PacketView& packet)
 
     const u32 actorId = ReadLE32(packet.data + 2);
     const u32 effectId = ReadLE32(packet.data + 6);
+    if (actorId == 0 || effectId > kMaxDirectEffectId) {
+        return;
+    }
     CGameActor* actor = ResolveSkillPacketActor(mode, actorId);
     if (!actor) {
         DbgLog("[GameMode] notify effect2 unresolved actor=%u effect=%u\n",
@@ -903,11 +907,14 @@ void AdvanceEffectStatusRandomState()
 
 void HandleNotifyEffect3(CGameMode& mode, const PacketView& packet)
 {
-    if (!packet.data || packet.packetLength < 14 || !mode.m_world) {
+    if (!packet.data || packet.packetLength != 14) {
         return;
     }
 
     const u32 actorId = ReadLE32(packet.data + 2);
+    if (actorId == 0) {
+        return;
+    }
     const u32 effectId = ReadLE32(packet.data + 6);
     const u32 value = ReadLE32(packet.data + 10);
     CGameActor* actor = ResolveSkillPacketActor(mode, actorId);
@@ -915,18 +922,15 @@ void HandleNotifyEffect3(CGameMode& mode, const PacketView& packet)
         return;
     }
 
-    if (actorId == g_session.m_aid && (effectId == 331 || effectId == 332)) {
+    if (actorId == g_session.m_aid && (effectId == kEffectIdRecoveryHp || effectId == kEffectIdRecoverySp)) {
         AdvanceEffectStatusRandomState();
-        const u32 previousValue = effectId == 331 ? actor->m_Hp : actor->m_Sp;
-        const u32 updatedValue = AddVital(previousValue, value);
+        const bool hp = effectId == kEffectIdRecoveryHp;
+        const auto& vitals = g_session.GetCharacterVitals();
+        const u32 previousValue = hp ? vitals.hp : vitals.sp;
+        // The reference adds the wire dword to the decoded session value.
+        const u32 updatedValue = previousValue + value;
+        ApplySelfStatusUpdate(mode, hp ? kStatusHp : kStatusSp, updatedValue);
         if (updatedValue != previousValue) {
-            if (effectId == 331) {
-                actor->m_Hp = updatedValue;
-                g_session.UpdateCharacterVital(5, updatedValue);
-            } else {
-                actor->m_Sp = updatedValue;
-                g_session.UpdateCharacterVital(7, updatedValue);
-            }
             InvalidateBasicInfoWindow();
         }
     }
@@ -966,7 +970,9 @@ void HandleNotifyEffect3(CGameMode& mode, const PacketView& packet)
     }
 
     actor->SendMsg(actor, 88, static_cast<s32>(value), static_cast<s32>(color), 114);
-    actor->LaunchEffect(static_cast<int>(effectId), vector3d{0.0f, 0.0f, 0.0f}, 0.0f);
+    if (effectId <= kMaxDirectEffectId) {
+        actor->LaunchEffect(static_cast<int>(effectId), vector3d{}, 0.0f);
+    }
 }
 
 void HandleSkillCastCancel(CGameMode& mode, const PacketView& packet)

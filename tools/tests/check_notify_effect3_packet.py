@@ -94,6 +94,8 @@ for effect_id, color in {
     assert source_color in exe_body and source_color in ref_body or effect_id in (332, 658)
 
 assert "packet.data + 10" in impl_body
+assert "g_session.GetCharacterVitals()" in impl_body
+assert "previousValue + value" in impl_body
 assert "actor->SendMsg(actor, 88" in impl_body
 assert "actor->LaunchEffect(static_cast<int>(effectId)" in impl_body
 assert "g_session.m_isEffectOn" not in impl_body
@@ -104,4 +106,4 @@ print("Canonical PE bytes at 0x5A5A30 contain all ten effect comparisons, source
 print("Executable cases: ", ", ".join(str(value) for value in case_ids(exe_body)))
 print("Ref cases:        ", ", ".join(str(value) for value in case_ids(ref_body)))
 print("Current cases:    ", ", ".join(str(value) for value in case_ids(impl_body)))
-print("Branch map: 331/332 update self HP/SP and preserve ChangeXorValue rand() consumption; every resolved actor receives value message 88 / type 114 with the source color, then launches the requested effect; unresolved actor and malformed packet paths return.")
+print("Branch map: 331/332 use the canonical self HP/SP and preserve ChangeXorValue rand() consumption. Resolved actors receive value message 88 / type 114 independently of effect playback.")

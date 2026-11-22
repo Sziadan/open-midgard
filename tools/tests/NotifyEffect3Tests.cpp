@@ -36,8 +36,8 @@ class CGameActor {
 public:
     u32 m_aid = 0;
     u32 m_gid = 0;
-    u16 m_Hp = 0;
-    u16 m_Sp = 0;
+    u32 m_Hp = 0;
+    u32 m_Sp = 0;
     std::vector<MessageCall> messages;
     std::vector<int> effects;
 
@@ -77,6 +77,7 @@ struct CSession {
     u32 m_gid = 0;
     CharacterVitals m_characterVitals{};
     bool UpdateCharacterVital(u32 type, u32 value) { return m_characterVitals.Update(type, value); }
+    const CharacterVitals& GetCharacterVitals() const { return m_characterVitals; }
 };
 
 CSession g_session;
@@ -84,6 +85,9 @@ int g_statusInvalidationCount = 0;
 
 constexpr u32 kStatusHp = 5;
 constexpr u32 kStatusSp = 7;
+constexpr u32 kEffectIdRecoveryHp = 331;
+constexpr u32 kEffectIdRecoverySp = 332;
+constexpr u32 kMaxDirectEffectId = 60000;
 
 u32 ReadLE32(const u8* data)
 {
@@ -95,15 +99,16 @@ u32 ReadLE32(const u8* data)
 
 bool ApplySelfStatusUpdate(CGameMode& mode, u32 statusType, u32 value)
 {
+    g_session.UpdateCharacterVital(statusType, value);
     if (!mode.m_world || !mode.m_world->m_player) {
         return false;
     }
     if (statusType == kStatusHp) {
-        mode.m_world->m_player->m_Hp = static_cast<u16>(value);
+        mode.m_world->m_player->m_Hp = value;
         return true;
     }
     if (statusType == kStatusSp) {
-        mode.m_world->m_player->m_Sp = static_cast<u16>(value);
+        mode.m_world->m_player->m_Sp = value;
         return true;
     }
     return false;
@@ -154,8 +159,10 @@ int main()
     CGameActor player;
     player.m_aid = 42;
     player.m_gid = 142;
-    player.m_Hp = 100;
-    player.m_Sp = 30;
+    player.m_Hp = 10;
+    player.m_Sp = 3;
+    g_session.UpdateCharacterVital(kStatusHp, 100);
+    g_session.UpdateCharacterVital(kStatusSp, 30);
     CWorld world;
     world.m_player = &player;
     world.actors.emplace(42, &player);
@@ -229,5 +236,17 @@ int main()
     HandleNotifyEffect3(mode, PacketView{0x0284, 14, malformed.data()});
     assert(static_cast<int>(player.messages.size()) == messageCount);
     assert(g_statusInvalidationCount == 2);
+
+    mode.m_world = &world;
+    auto wrapped = MakePacket(malformed, 42, 331, 0xffffffffu);
+    HandleNotifyEffect3(mode, wrapped);
+    assert(player.m_Hp == 124 && g_session.GetCharacterVitals().hp == 124);
+    assert(player.messages.back().value == -1 && g_statusInvalidationCount == 3);
+
+    const auto oldEffectCount = player.effects.size();
+    auto numberOnly = MakePacket(malformed, 42, 60001, 9);
+    HandleNotifyEffect3(mode, numberOnly);
+    assert(player.messages.back().value == 9 && player.effects.size() == oldEffectCount);
+    assert(g_statusInvalidationCount == 3);
     return 0;
 }

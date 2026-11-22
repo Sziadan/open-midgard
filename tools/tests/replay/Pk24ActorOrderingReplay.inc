@@ -8,10 +8,12 @@ void Pk24ActorOrderingReplay()
     class ResourcePlayer final : public CPlayer {
     public:
         std::vector<msgparam_t> numbers;
+        std::vector<u32> numberColors;
         void SendMsg(CGameObject* src, int msg, msgparam_t a, msgparam_t b, msgparam_t c) override
         {
             if (msg == 88) {
                 numbers.push_back(a);
+                numberColors.push_back(static_cast<u32>(b));
                 return;
             }
             CPlayer::SendMsg(src, msg, a, b, c);
@@ -285,10 +287,52 @@ void Pk24ActorOrderingReplay()
     dispatch(std::array<u8, 9>{0x96, 1, 34, 0, 1, 0, 0, 0, 0}, 0x0196);
     Require(!g_session.IsStatusIconActive(34), "Hallucination did not end through its selected status route");
 
+    const auto directEffectCount = player.m_effectList.size();
+    const auto directNumberCount = player.numbers.size();
+    dispatch(std::array<u8, 10>{0xf3, 1, 1, 0, 0, 0, 154, 0, 0, 0}, 0x01f3);
+    Require(player.m_effectList.size() == directEffectCount + 1
+            && player.m_effectList.back()->GetEffectType() == 154 && player.numbers.size() == directNumberCount,
+        "01F3 failed to launch a direct effect without a number");
+    dispatch(std::array<u8, 10>{0xf3, 1, 1, 0, 0, 0, 0x61, 0xea, 0, 0}, 0x01f3);
+    dispatch(std::array<u8, 10>{0xf3, 1, 9, 0, 0, 0, 154, 0, 0, 0}, 0x01f3);
+    Require(player.m_effectList.size() == directEffectCount + 1 && !mode.m_runtimeActors.count(9),
+        "01F3 launched an out-of-range effect or created an absent actor");
+    auto* const effectActor = actorFor();
+    Require(effectActor, "direct-effect fixture lost its remote actor");
+    const auto remoteEffectCount = effectActor->m_effectList.size();
+    dispatch(std::array<u8, 10>{0xf3, 1, 0xcd, 0xab, 0x34, 0x12, 155, 0, 0, 0}, 0x01f3);
+    Require(effectActor->m_effectList.size() == remoteEffectCount + 1
+            && effectActor->m_effectList.back()->GetEffectType() == 155
+            && player.m_effectList.size() == directEffectCount + 1,
+        "01F3 did not keep the remote effect on its own actor");
+
+    const std::array<u8, 14> otherHealVisual{0x84, 2, 1, 0, 0, 0, 0x77, 4, 0, 0, 123, 0, 0, 0}; // 1143
+    const std::array<u8, 14> greenNumber{0x84, 2, 1, 0, 0, 0, 0x91, 2, 0, 0, 123, 0, 0, 0}; // 657
+    for (const auto& visual : {healVisual, otherHealVisual}) {
+        dispatch(visual, 0x0284);
+        Require(player.m_effectList.back()->GetEffectType() == (visual == healVisual ? 312 : 1143)
+                && player.numbers.back() == 123 && player.numberColors.back() == 0xff0000ffu,
+            "0284 selected heal visual or numeric payload differs");
+        dispatch(greenNumber, 0x0284);
+        Require(player.m_effectList.back()->GetEffectType() == 657 && player.numbers.back() == 123
+                && player.numberColors.back() == 0xff00ff00u,
+            "0284 selected green number failed after the heal visual");
+        requireVitals(50000, 900);
+    }
+    const auto numericOnlyEffectCount = player.m_effectList.size();
+    dispatch(std::array<u8, 14>{0x84, 2, 1, 0, 0, 0, 0x61, 0xea, 0, 0, 7, 0, 0, 0}, 0x0284);
+    Require(player.numbers.back() == 7 && player.m_effectList.size() == numericOnlyEffectCount,
+        "0284 mistook an out-of-range effect ID for a reason to discard its number");
+
     // Historical local EF_HPTIME/EF_SPTIME still have their own additive branch.
     dispatch(std::array<u8, 14>{0x84, 2, 1, 0, 0, 0, 0x4b, 1, 0, 0, 9, 0, 0, 0}, 0x0284);
     dispatch(std::array<u8, 14>{0x84, 2, 1, 0, 0, 0, 0x4c, 1, 0, 0, 11, 0, 0, 0}, 0x0284);
     requireVitals(50009, 911);
+    player.m_Hp = 7;
+    player.m_Sp = 9;
+    dispatch(std::array<u8, 14>{0x84, 2, 1, 0, 0, 0, 0x4b, 1, 0, 0, 0xff, 0xff, 0xff, 0xff}, 0x0284);
+    dispatch(std::array<u8, 14>{0x84, 2, 1, 0, 0, 0, 0x4c, 1, 0, 0, 0, 0, 0, 0x80}, 0x0284);
+    requireVitals(50008, 0x8000038fu);
     g_world.NotifyActorDeleted(&player);
     mode.OnExit();
     g_world.UpdateGameObjects();

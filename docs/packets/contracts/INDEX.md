@@ -1,5 +1,7 @@
 # Packet contract index
 
+[PK24.DIRECT-EFFECTS](PK24.DIRECT-EFFECTS.md) covers the selected `01F3` actor effect, `0284` numeric feedback, and the legacy recovery branch.
+
 [PK45.03-NOTIFY-EFFECT](PK45.03-NOTIFY-EFFECT.md) covers the selected `019B` actor notification enum and effects.
 
 [PK45.02-ACTOR-NAME](PK45.02-ACTOR-NAME.md) covers the selected `008C` actor request, `0195` full reply, self-disguise alias, and cache lifetime.
