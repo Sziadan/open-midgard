@@ -6314,6 +6314,15 @@ void HandleGuildEmblem(CGameMode& mode, const PacketView& packet)
     }
 }
 
+void ClearGuildAlliancePrompt()
+{
+    auto& commerce = ro::commerce::state;
+    if (commerce.promptKind != "alliance") return;
+    commerce.promptKind.clear();
+    commerce.promptName.clear();
+    commerce.promptId = commerce.promptChar = 0;
+}
+
 void HandleGuildBelong(CGameMode& mode, const PacketView& packet)
 {
     // ZC_UPDATE_GDID supplies the local guild even before hovering anyone.
@@ -6323,6 +6332,7 @@ void HandleGuildBelong(CGameMode& mode, const PacketView& packet)
     if (guildId && packet.data[14] > 1) return;
     const bool changesAffiliation = guild.characterId != g_session.m_gid || guild.guildId != guildId;
     if (changesAffiliation || !guildId) {
+        ClearGuildAlliancePrompt();
         guild={};
         g_session.m_guildWindow = guildId != 0 && mode.m_pendingGuildWindow.id == guildId
             ? std::move(mode.m_pendingGuildWindow) : ro::guild::WindowState{};
@@ -6383,7 +6393,7 @@ void HandleGuildWindowPacket(CGameMode& mode,const PacketView& packet)
         }
         return;
     }
-    if (guildId == 0 && (packet.packetId == 0x0156 || packet.packetId == 0x016f)) return;
+    if (guildId == 0 && (packet.packetId == 0x0156 || packet.packetId == 0x016f || packet.packetId == 0x0174)) return;
     if(!ro::guild::ReadWindowPacket(g_session.m_guildWindow,packet.packetId,packet.data,packet.packetLength))return;
     if(packet.packetId==0x014c || packet.packetId==0x014e || packet.packetId==0x0163 || packet.packetId==0x016f)return;
     if (packet.packetId == 0x0156) {
@@ -6402,6 +6412,13 @@ void HandleGuildWindowPacket(CGameMode& mode,const PacketView& packet)
             }
         }
         if (!updatesLocal) return;
+    }
+    if (packet.packetId == 0x0174) {
+        const auto& members = g_session.m_guildWindow.members;
+        const auto local = std::find_if(members.begin(), members.end(), [](const ro::guild::Member& member) {
+            return member.account == g_session.m_aid && member.character == g_session.m_gid;
+        });
+        if (local == members.end() || local->position != ReadLE32(packet.data + 4)) return;
     }
     if (summary) {
         auto& guild = g_session.m_localGuild;
@@ -8685,9 +8702,31 @@ void HandleGuildNotification(CGameMode& mode,const PacketView& packet){
         }
         return;
     }
-    if(op==0x171){if(n<30)return;auto& state=ro::commerce::state;state.promptKind="alliance";state.promptId=ReadLE32(p+2);state.promptName=ExtractFixedPacketString(packet,6,24);return;}
+    if (op == 0x0171) {
+        if (n != 30 || !g_session.m_localGuild.guildId) return;
+        const u32 inviter = ReadLE32(p + 2);
+        auto guildName = ExtractFixedPacketString(packet, 6, 24);
+        if (!inviter || guildName.empty()) return;
+        auto& state = ro::commerce::state;
+        state.promptKind = "alliance";
+        state.promptId = inviter;
+        state.promptChar = 0;
+        state.promptName = std::move(guildName);
+        return;
+    }
     std::string message;
-    if(op==0x173){if(n<3)return;const char* messages[]={"Guilds are already allied.","Guild alliance invitation declined.","Guild alliance invitation accepted.","The other guild has too many alliances.","Your guild has too many alliances.","Guild alliances are disabled."};message=p[2]<6?messages[p[2]]:"Guild alliance request failed.";}
+    if (op == 0x0173) {
+        if (n != 3 || p[2] > 5) return;
+        const char* messages[] = {
+            "Guilds are already allied.",
+            "Guild alliance invitation was not accepted.",
+            "Guild alliance invitation accepted.",
+            "Guild alliance could not be formed.",
+            "Your guild has too many alliances.",
+            "Guild alliance request is unavailable.",
+        };
+        message = messages[p[2]];
+    }
     else if(op==0x181){if(n<3)return;const char* messages[]={"Guild opposition registered.","Your guild has too many opposing guilds.","Guild opposition is already registered.","Guild opposition is disabled."};message=p[2]<4?messages[p[2]]:"Guild opposition request failed.";}
     else if(op==0x15f){if(n!=42)return;message="Guild disbanded: "+ExtractFixedPacketString(packet,2,40);}
     else if(op==0x15e){
@@ -8696,6 +8735,7 @@ void HandleGuildNotification(CGameMode& mode,const PacketView& packet){
         if (result > 2) return;
         if(!result){
             if (g_session.m_localGuild.guildId == 0) return;
+            ClearGuildAlliancePrompt();
             g_session.m_localGuild={};g_session.m_guildWindow={};g_session.ClearGuildSkillItems();mode.m_guildPosList.clear();
             g_session.SetGuildSkillPoint(0);
             mode.m_pendingGuildWindow = {};
@@ -9313,6 +9353,7 @@ void HandleGuildDeparture(CGameMode& mode, const PacketView& packet)
     ro::UiMessageStrings strings;
     strings.Load();
     if (name == g_session.GetPlayerName()) {
+        ClearGuildAlliancePrompt();
         g_session.m_localGuild = {};
         g_session.m_guildWindow = {};
         mode.m_pendingGuildWindow = {};

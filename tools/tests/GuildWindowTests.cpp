@@ -18,7 +18,7 @@ int main(){
     Str(names,64,"Officer");assert(ReadWindowPacket(state,0x166,names.data(),names.size()));
     auto positions=Packet(324);positions[2]=68;positions[3]=1;for(int i=0;i<20;++i)Put(positions,4+16*i,i);Put(positions,40,17);Put(positions,48,25);
     assert(ReadWindowPacket(state,0x160,positions.data(),positions.size())&&state.positions[2].name=="Officer"&&state.positions[2].tax==25&&state.positions[2].mode==17);
-    auto changed=Packet(44);Put(changed,4,2);Put(changed,8,1);Put(changed,16,30);Str(changed,20,"Recruiter");
+    auto changed=Packet(44);changed[2]=44;Put(changed,4,2);Put(changed,8,1);Put(changed,16,30);Str(changed,20,"Recruiter");
     assert(ReadWindowPacket(state,0x174,changed.data(),changed.size())&&state.positions[2].name=="Recruiter"&&state.positions[2].tax==30);
     auto members=Packet(108);members[2]=108;Put(members,4,100);Put(members,8,200);members[18]=8;members[20]=99;Put(members,22,123456);Put(members,26,1);Put(members,30,2);Str(members,84,"Member Name");
     assert(ReadWindowPacket(state,0x154,members.data(),members.size())&&state.members.size()==1);
@@ -30,7 +30,7 @@ int main(){
     assert(ReadWindowPacket(state,0x156,memberPosition.data(),memberPosition.size()));
     state.positions[3]={3,0x01,0,"Recruiter",true};
     assert(FindLocalPosition(state,200,localPermissions,localTitle)&&localPermissions==0x01&&localTitle=="Recruiter");
-    auto changedPosition=Packet(44);Put(changedPosition,4,3);Put(changedPosition,8,0x10);Put(changedPosition,16,0);Str(changedPosition,20,"Expel Officer");
+    auto changedPosition=Packet(44);changedPosition[2]=44;Put(changedPosition,4,3);Put(changedPosition,8,0x10);Put(changedPosition,16,0);Str(changedPosition,20,"Expel Officer");
     assert(ReadWindowPacket(state,0x174,changedPosition.data(),changedPosition.size()));
     assert(FindLocalPosition(state,200,localPermissions,localTitle)&&localPermissions==0x10&&localTitle=="Expel Officer");
     assert(!ReadWindowPacket(state,0x154,members.data(),107)&&state.members.size()==1);

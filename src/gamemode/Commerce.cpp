@@ -996,7 +996,8 @@ bool Action(const Command& c){
         }
         if (c.from != state.promptKind || !c.target || c.target != state.promptId || c.amount > 1) return false;
         const bool guild = state.promptKind == "guild";
-        if (guild ? g_session.m_localGuild.guildId != 0 : state.promptKind != "alliance") return false;
+        if (guild ? g_session.m_localGuild.guildId != 0
+                  : state.promptKind != "alliance" || !g_session.m_localGuild.guildId) return false;
         auto p = packet(guild ? 0x016b : 0x0172, 10);
         put(p, 2, c.target, 4);
         put(p, 6, c.amount, 4);

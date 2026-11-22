@@ -8525,6 +8525,31 @@ void GuildRankAndDisbandReplay()
     Require(window.members[0].position == 3 && local.permissions == 17 && local.title == "Officer",
         "matched local rank delta did not publish the new position permissions");
 
+    auto positionChange = Unhex("74012c0003000000000000000300000019000000");
+    positionChange.resize(44);
+    std::memcpy(positionChange.data() + 20, "Coordinator", 11);
+    auto remoteChange = positionChange;
+    remoteChange[4] = 2;
+    window.positions.at(3).mode = 5;
+    receive(remoteChange);
+    Require(window.positions.at(2).name == "Coordinator" && local.permissions == 17 && local.title == "Officer",
+        "editing a different rank republished local permissions");
+    receive(positionChange);
+    Require(window.positions.at(3).modeKnown && window.positions.at(3).tax == 25
+        && local.permissions == 0 && local.title == "Coordinator", "rank delta lost a confirmed zero permission mask");
+    auto invalidPosition = positionChange;
+    invalidPosition[4] = 20;
+    receive(invalidPosition);
+    receive(Unhex("74010400"));
+    invalidPosition = positionChange;
+    invalidPosition[2] = 4;
+    invalidPosition[8] = 17;
+    Require(router.Dispatch(mode, {0x0174, 44, invalidPosition.data()})
+        && !window.positions.count(20) && local.permissions == 0 && local.title == "Coordinator",
+        "invalid rank delta mutated the position table or the local rank");
+    positionChange[8] = 17;
+    receive(positionChange);
+
     mode.m_pendingEmblemGuild = 77;
     mode.m_pendingEmblemData = {1};
     const auto oversized = Unhex("5e010000000000");
@@ -12394,6 +12419,7 @@ void GuildReplyProductionSendReplay(bool alliance = false)
     const auto savedGuild = g_session.m_localGuild;
     const auto savedWindow = g_session.m_guildWindow;
     g_session.m_localGuild = {};
+    g_session.m_guildWindow = {};
     ro::commerce::Reset();
     CGameMode mode;
     CGameModePacketRouter router;
@@ -12418,6 +12444,12 @@ void GuildReplyProductionSendReplay(bool alliance = false)
     reply.from = kind;
     reply.target = 0x11223344;
     reply.amount = 1;
+    if (alliance) {
+        Require(router.Dispatch(mode, {0x0171, 30, invitation.data()})
+            && ro::commerce::state.promptKind.empty(), "unaffiliated session displayed an alliance invitation");
+        g_session.m_localGuild.guildId = 7;
+        g_session.m_guildWindow.relations.push_back({91, true, "Rival"});
+    }
     receiveInvitation();
     Require(!ro::commerce::Action(reply) && ro::commerce::state.promptKind == kind,
         "failed guild reply discarded its prompt");
@@ -12455,6 +12487,41 @@ void GuildReplyProductionSendReplay(bool alliance = false)
                 && ro::commerce::state.status == results.back(),
                 "malformed invitation feedback replaced the accepted status");
             receiveInvitation();
+        } else {
+            auto replacement = invitation;
+            replacement[2] = 0x45;
+            std::vector<u8> oversizedPrompt(replacement.begin(), replacement.end());
+            oversizedPrompt.push_back(0);
+            Require(router.Dispatch(mode, {0x0171, 31, oversizedPrompt.data()})
+                && ro::commerce::state.promptId == reply.target, "oversized alliance invite replaced the prompt");
+            Require(router.Dispatch(mode, {0x0171, 30, replacement.data()})
+                && ro::commerce::state.promptId == 0x11223345 && !ro::commerce::Action(reply),
+                "a stale alliance reply matched a replacement invitation");
+            const std::array<const char*, 6> results{
+                "Guilds are already allied.", "Guild alliance invitation was not accepted.",
+                "Guild alliance invitation accepted.", "Guild alliance could not be formed.",
+                "Your guild has too many alliances.", "Guild alliance request is unavailable.",
+            };
+            g_windowMgr.ClearChatEvents();
+            for (u8 result = 0; result < results.size(); ++result) {
+                const std::array<u8, 3> ack{0x73, 1, result};
+                const auto before = g_windowMgr.GetChatEvents().size();
+                Require(router.Dispatch(mode, {0x0173, 3, ack.data()})
+                    && g_windowMgr.GetChatEvents().size() == before + 1
+                    && g_windowMgr.GetChatEvents().back().text == results[result],
+                    "alliance feedback did not report the selected result");
+            }
+            const auto before = g_windowMgr.GetChatEvents().size();
+            const std::array<u8, 3> unknown{0x73, 1, 6};
+            const std::array<u8, 4> oversized{0x73, 1, 2, 0};
+            const auto& relations = g_session.m_guildWindow.relations;
+            Require(router.Dispatch(mode, {0x0173, 3, unknown.data()})
+                && router.Dispatch(mode, {0x0173, 4, oversized.data()})
+                && g_windowMgr.GetChatEvents().size() == before
+                && relations.size() == 1 && relations.front().id == 91 && relations.front().hostile
+                && g_session.m_localGuild.guildId == 7 && ro::commerce::state.promptId == 0x11223345,
+                "alliance feedback mutated relations, membership, the active prompt or posted an invalid result");
+            receiveInvitation();
         }
         Require(ro::commerce::Action(reply) && ro::commerce::state.promptKind.empty()
                 && peer.ReceiveExact(10) == std::vector<u8>{opcode, 1, 0x44, 0x33, 0x22, 0x11, 1, 0, 0, 0},
@@ -12476,6 +12543,12 @@ void GuildReplyProductionSendReplay(bool alliance = false)
             "an accepted affiliation left an obsolete guild invitation open");
         Require(router.Dispatch(mode, {0x016a, 30, invitation.data()}) && ro::commerce::state.promptKind.empty(),
             "a guild invitation reopened after affiliation was established");
+    } else {
+        receiveInvitation();
+        const std::array<u8, 43> affiliation{0x6c, 1, 8};
+        Require(router.Dispatch(mode, {0x016c, 43, affiliation.data()})
+            && g_session.m_localGuild.guildId == 8 && ro::commerce::state.promptKind.empty(),
+            "changing guilds retained a prompt belonging to the prior guild");
     }
     connection->Disconnect();
     g_session.m_localGuild = savedGuild;

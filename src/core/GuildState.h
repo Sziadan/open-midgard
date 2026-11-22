@@ -208,14 +208,10 @@ inline bool ReadWindowPacket(WindowState& state,unsigned short op,const unsigned
         }
         return true;
     }
-    if(op!=0x174)return false;
-    constexpr std::size_t stride=40;
-    if(size<4 || (size-4)%stride)return false;
-    for(std::size_t offset=4;offset<size;offset+=stride) {
-        const auto* row=p+offset;
-        auto& pos=state.positions[Read(row)];pos.id=Read(row);pos.mode=Read(row+4);pos.tax=Read(row+12);pos.name=Text(row+16,24);
-        pos.modeKnown = true;
-    }
+    if (op != 0x0174 || size != 44 || ReadShort(p + 2) != size) return false;
+    const auto id = Read(p + 4);
+    if (id >= kMaxPositions) return false;
+    state.positions[id] = Position{id, Read(p + 8), Read(p + 16), Text(p + 20, 24), true};
     return true;
 }
 }
