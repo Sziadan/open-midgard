@@ -591,7 +591,7 @@ AUDIT-0x02C0,0x02C0,map,C2S,PK47,PK01;PK02;PK48,Historical SRPACKETR2 start has 
 AUDIT-0x02C1,0x02C1,map,S2C,PK39,PK01;PK02;PK47;PK48,Selected colored text honors exclusions and reaches the transcript and exact speaker bubble,APPLICABLE_AND_FULLY_IMPLEMENTED_VERIFIED,PK39.04
 AUDIT-0x02C2,0x02C2,map,S2C,PK47,PK01;PK02;PK48,Historical formatted string notice has no selected sender,INACTIVE_FOR_SELECTED_SOURCE_CONFIG,PK47.04-LEGACY-FORMATSTRING
 AUDIT-0x02C4,0x02C4,map,C2S,PK15,PK01;PK02;PK47;PK48;PK46,Selected party invitation by name captured,C2S_ONLY,PK46.02-PARTY-MEMBERSHIP-REQUESTS
-AUDIT-0x02C5,0x02C5,map,S2C,PK15,PK01;PK02;PK47;PK48;PK45,Provisional source-symbol family routing; manually confirm canonical identity,UNREVIEWED,
+AUDIT-0x02C5,0x02C5,map,S2C,PK15,PK01;PK02;PK47;PK48;PK45,Selected 30-byte invitation result and active-instance denial verified in source and production replay. Live acceptance remains open.,APPLICABLE_AND_FULLY_IMPLEMENTED_VERIFIED,PK15.PARTY-INVITE-RESULT
 AUDIT-0x02C6,0x02C6,map,S2C,PK50,PK01;PK02;PK47;PK48;PK45,Provisional source-symbol family routing; manually confirm canonical identity,UNREVIEWED,
 AUDIT-0x02C7,0x02C7,map,C2S,PK15,PK01;PK02;PK47;PK48;PK46,Selected party invitation accept and decline captured,C2S_ONLY,PK46.02-PARTY-MEMBERSHIP-REQUESTS
 AUDIT-0x02C8,0x02C8,map,C2S,PK16,PK01;PK02;PK47;PK48;PK46,Selected party invitation preference request captured,C2S_ONLY,PK46.02-PARTY-MEMBERSHIP-REQUESTS

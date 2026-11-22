@@ -9281,18 +9281,17 @@ void HandlePartyCreateAck(CGameMode& mode, const PacketView& packet)
 
 void HandlePartyInviteAck(CGameMode& mode, const PacketView& packet)
 {
-    if (!packet.data || packet.packetLength < 27) {
+    if (!packet.data || !ro::net::IsActivePartyInviteAckPacket(packet.packetId)) {
         return;
     }
 
-    if (!ro::net::IsActivePartyInviteAckPacket(packet.packetId)) {
+    const bool extended = ro::net::IsActiveExtendedPartyInviteAckPacket(packet.packetId);
+    if (packet.packetLength != (extended ? 30 : 27)) {
         return;
     }
 
     const std::string nick = ExtractFixedPacketString(packet.data + 2, 24);
-    const int result = ro::net::IsActiveExtendedPartyInviteAckPacket(packet.packetId)
-        ? static_cast<int>(ReadLE32(packet.data + 26))
-        : static_cast<int>(packet.data[26]);
+    const u32 result = extended ? ReadLE32(packet.data + 26) : packet.data[26];
 
     switch (result) {
     case 0:
@@ -9327,6 +9326,12 @@ void HandlePartyInviteAck(CGameMode& mode, const PacketView& packet)
         break;
     case 9:
         RecordChat(mode, "This map prohibits party joining.", 0x00FF4040, kChatChannelSystem);
+        break;
+    case 10:
+        if (extended) {
+            RecordChat(mode, "You cannot invite players while your party has an active instance.",
+                0x00FF4040, kChatChannelSystem);
+        }
         break;
     default:
         break;

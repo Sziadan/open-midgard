@@ -4909,3 +4909,7 @@ The `02B9` production handler now preserves the active page and requires the exa
 ## 2026-11-22 — equipment damage notice reachability
 
 The selected source has an uncalled `02BB` serializer. The equipment break path publishes `00AC` and the `02D0` snapshot. The production replay and two render checks pass, and live break acceptance remains open. [Equipment evidence](evidence/PK33.03-equipment-notices.md)
+
+## 2026-11-22 — selected party invitation results
+
+The selected serializer probe verifies the 30-byte result frame for acceptance and active-instance denial. The client reports the denial and validates both retained frame lengths before reading the result. The production replay exercises split delivery, truncated direct dispatch and a result with nonzero high bytes. [Party invitation result evidence](evidence/PK46.02-map-party-invite-request.md#selected-party-invitation-result-2026-11-22)

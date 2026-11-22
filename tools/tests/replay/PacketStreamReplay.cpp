@@ -10221,13 +10221,35 @@ void PartyInviteResultProductionReceiveReplay()
         && resultEvents.back().color == 0x00FF4040,
         "extended party-invite denial result did not produce the expected system notice");
 
+    extended[26] = 10;
+    PacketView truncated{};
+    truncated.packetId = 0x02c5;
+    truncated.packetLength = 27;
+    truncated.data = extended.data();
+    Require(router.Dispatch(mode, truncated) && g_windowMgr.GetChatEvents().size() == 2,
+        "router applied a party-invite result with three missing bytes");
+    std::fill(extended.begin() + 2, extended.begin() + 26, 0);
+    Require(connection.QueueBytes(extended), "could not queue the active-instance invitation denial");
+    const auto instanceResult = ProcessGameModePacketLoop(mode, connection, router, 1);
+    const auto& instanceEvents = g_windowMgr.GetChatEvents();
+    Require(instanceResult.packetsDispatched == 1 && instanceEvents.size() == 3
+        && instanceEvents.back().text == "You cannot invite players while your party has an active instance."
+        && instanceEvents.back().color == 0x00FF4040,
+        "selected active-instance denial did not produce the expected system notice");
+
+    extended[27] = 1;
+    Require(connection.QueueBytes(extended), "could not queue an unknown extended party-invite result");
+    const auto unknownExtended = ProcessGameModePacketLoop(mode, connection, router, 1);
+    Require(unknownExtended.packetsDispatched == 1 && g_windowMgr.GetChatEvents().size() == 3,
+        "unknown extended party-invite result was narrowed to eight bits");
+
     std::vector<u8> unknown(27, 0);
     unknown[0] = 0xFD;
     unknown[26] = 6;
     Require(connection.QueueBytes(unknown), "could not queue unknown party-invite result");
     const GameModePacketLoopResult unknownResult = ProcessGameModePacketLoop(mode, connection, router, 1);
     Require(unknownResult.packetsProcessed == 1 && unknownResult.packetsDispatched == 1
-        && g_windowMgr.GetChatEvents().size() == 2,
+        && g_windowMgr.GetChatEvents().size() == 3,
         "unknown party-invite result fabricated a system notice");
     g_windowMgr.ClearChatEvents();
     std::cout << "{\"case_id\":\"party_invite_result_production_receive\",\"contract_id\":\"PK46.02\",\"fixture_id\":\"PK46.02-map-party-invite-request\",\"basic_success_notice\":true,\"extended_partial_frame_buffered\":true,\"extended_denial_notice\":true,\"unknown_result_ignored\":true,\"outcome\":\"PASS\"}" << std::endl;

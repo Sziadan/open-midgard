@@ -1,5 +1,7 @@
 # Packet implementation status
 
+**Party invitation results**. Selected `02C5` now reports an active-instance denial in system chat and requires the complete four-byte result. Live acceptance remains open. [Party invitation result contract](contracts/PK15.PARTY-ROSTER.md#pk15party-invite-result)
+
 **Equipment break**. The selected source has no caller for the `02BB` notice. It sends an unequip acknowledgement and equipment snapshot when breaking an item. The retained notice and inventory mutation checks pass. [Equipment evidence](evidence/PK33.03-equipment-notices.md)
 
 **Shortcut snapshot**. Selected `02B9` replaces all 27 slots and preserves the active page. The selected serializer probe and fragmented TCP replay pass. Live persistence across reconnect remains open. [Shortcut snapshot evidence](evidence/PK45.03-shortcut-key-list.md)
