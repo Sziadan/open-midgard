@@ -1,5 +1,9 @@
 # Packet contract index
 
+[PK12.GUILD-POSITION](PK12.GUILD-POSITION.md) covers selected `01EB` guild map markers and removal.
+
+[PK15.PARTY-ROSTER](PK15.PARTY-ROSTER.md) covers selected incremental and full membership records.
+
 [PK30.RELATIONSHIP-NOTICE](PK30.RELATIONSHIP-NOTICE.md) covers selected couple names and wedding effects.
 
 [PK24.LEGACY-ACTOR-ENTRY](PK24.LEGACY-ACTOR-ENTRY.md) records the server gates for legacy `01D8` through `01DA`.

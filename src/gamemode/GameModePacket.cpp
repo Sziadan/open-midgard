@@ -9052,7 +9052,7 @@ void ApplyCachedPartyHpToVisibleActor(CGameMode& mode, u32 aid, const std::strin
     }
 
     const FRIEND_INFO* const member = g_session.FindPartyMemberByAid(aid);
-    if (!member || member->partyMaxHp <= 0) {
+    if (!member || member->characterName != characterName || member->partyMaxHp <= 0) {
         return;
     }
 
@@ -9285,7 +9285,9 @@ void HandlePartyList(CGameMode& mode, const PacketView& packet)
 
 void HandlePartyMemberAdded(CGameMode& mode, const PacketView& packet)
 {
-    if (!packet.data || !ro::net::IsActivePartyMemberAddedPacket(packet.packetId) || packet.packetLength < 79) {
+    const bool extended = ro::net::IsActivePartyMemberAddedExtendedPacket(packet.packetId);
+    if (!packet.data || !ro::net::IsActivePartyMemberAddedPacket(packet.packetId)
+        || packet.packetLength != (extended ? 81 : 79)) {
         return;
     }
 
@@ -9297,11 +9299,7 @@ void HandlePartyMemberAdded(CGameMode& mode, const PacketView& packet)
     g_session.m_partyName = ExtractFixedPacketString(packet.data + 15, 24);
     info.characterName = ExtractFixedPacketString(packet.data + 39, 24);
     info.mapName = ExtractFixedPacketString(packet.data + 63, 16);
-    if (const FRIEND_INFO* const existing = g_session.FindPartyMemberByAid(info.AID)) {
-        info.partyHp = existing->partyHp;
-        info.partyMaxHp = existing->partyMaxHp;
-    }
-    if (ro::net::IsActivePartyMemberAddedExtendedPacket(packet.packetId) && packet.packetLength >= 81) {
+    if (extended) {
         g_session.m_itemCollectType = packet.data[79] != 0;
         g_session.m_itemDivType = packet.data[80] != 0;
     }

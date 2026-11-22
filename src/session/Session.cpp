@@ -2349,7 +2349,7 @@ bool CSession::ReplacePartyRoster(const std::string& partyName, const std::vecto
     for (FRIEND_INFO member : members) {
         member.mapName = NormalizePartyMapName(std::move(member.mapName));
         const auto existing = std::find_if(m_partyList.begin(), m_partyList.end(), [&member](const FRIEND_INFO& item) {
-            return item.AID != 0 && item.AID == member.AID;
+            return item.AID != 0 && item.AID == member.AID && item.characterName == member.characterName;
         });
         if (existing != m_partyList.end()) {
             if (member.partyHp <= 0 && member.partyMaxHp <= 0) {
@@ -2422,7 +2422,8 @@ void CSession::AddMemberToParty(const FRIEND_INFO& info)
     for (FRIEND_INFO& existing : m_partyList) {
         if (existing.characterName == member.characterName) {
             PreservePartyMapPosition(existing,member);
-            if (member.partyHp <= 0 && member.partyMaxHp <= 0) {
+            if (existing.AID != 0 && existing.AID == member.AID
+                && member.partyHp <= 0 && member.partyMaxHp <= 0) {
                 member.partyHp = existing.partyHp;
                 member.partyMaxHp = existing.partyMaxHp;
             }

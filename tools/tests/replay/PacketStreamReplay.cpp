@@ -6343,15 +6343,27 @@ void PartyRosterReplacementReplay()
             packet[6 + b] = static_cast<u8>((static_cast<u32>(entry.role) >> (b * 8)) & 0xff);
         }
         packet[14] = static_cast<u8>(entry.state);
+        packet[10] = 200;
+        packet[12] = 201;
+        std::copy_n("Next", 4, packet.begin() + 15);
         std::copy_n(entry.characterName.begin(), std::min<size_t>(entry.characterName.size(), 24), packet.begin() + 39);
         std::copy_n(entry.mapName.begin(), std::min<size_t>(entry.mapName.size(), 16), packet.begin() + 63);
-        packet[79] = packet[80] = 1;
+        packet[79] = 1;
         return packet;
     };
     dispatch(makeMemberUpdate(peer), 1);
     retained = g_session.FindPartyMemberByAid(42);
     Require(retained && retained->partyPositionValid && retained->partyX == 50 && retained->partyY == 70,
         "incremental same-map online refresh lost stationary marker");
+    Require(g_session.m_partyName == "Next" && g_session.m_itemCollectType && !g_session.m_itemDivType
+            && g_session.m_partyExpShare && retained->partyHp == 88 && retained->partyMaxHp == 100,
+        "01E9 did not preserve HP and EXP sharing or apply the individual loot flags");
+    auto legacyUpdate = makeMemberUpdate(peer);
+    legacyUpdate[0] = 0x04;
+    legacyUpdate.resize(79);
+    dispatch(legacyUpdate, 1);
+    Require(g_session.m_itemCollectType && !g_session.m_itemDivType && g_session.GetNumParty() == 2,
+        "legacy 0104 updated share flags outside its frame or added a duplicate member");
     FRIEND_INFO incrementalOffline = peer;
     incrementalOffline.state = 1;
     dispatch(makeMemberUpdate(incrementalOffline), 1);
@@ -6406,6 +6418,32 @@ void PartyRosterReplacementReplay()
     dispatch(Unhex("07012b000000ffffffff"), 1);
     retained = g_session.FindPartyMemberByAid(43);
     Require(retained && !retained->partyPositionValid, "0x0107 sentinel failed to remove marker after roster replacement");
+
+    g_session.SetPartyMemberHp(43, 88, 100);
+    dispatch(Unhex("07012b0000000c001600"), 1);
+    FRIEND_INFO recycled = reusedName;
+    recycled.AID = 44;
+    dispatch(makeMemberUpdate(recycled), 1);
+    retained = g_session.FindPartyMemberByAid(44);
+    Require(retained && !retained->partyPositionValid && retained->partyMaxHp == 0
+            && g_session.FindPartyMemberByAid(43) == nullptr && g_session.GetNumParty() == 2,
+        "01E9 reused name inherited the previous account's HP or marker");
+    g_session.SetPartyMemberHp(44, 91, 100);
+    dispatch(Unhex("07012c0000000d001700"), 1);
+    FRIEND_INFO sibling = recycled;
+    sibling.characterName = "Sibling";
+    dispatch(makeMemberUpdate(sibling), 1);
+    const auto& members = g_session.GetPartyList();
+    const auto newMember = std::find_if(members.begin(), members.end(), [](const FRIEND_INFO& member) {
+        return member.characterName == "Sibling";
+    });
+    Require(newMember != members.end() && !newMember->partyPositionValid && newMember->partyMaxHp == 0,
+        "01E9 different character inherited another member's state through the shared AID");
+    dispatch(makeRoster({sibling, self}), 1);
+    retained = g_session.FindPartyMemberByAid(44);
+    Require(retained && retained->characterName == "Sibling" && !retained->partyPositionValid
+            && retained->partyMaxHp == 0 && g_session.GetNumParty() == 2,
+        "00FB replacement borrowed HP or position from another character on the account");
 
     g_session.ClearParty();
     g_session.m_aid = savedAid;

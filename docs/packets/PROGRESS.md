@@ -4725,3 +4725,9 @@ The `01D7` emitter probe verifies the server's shoe lookup and reset fields. Act
 Selected `01DE` keeps animation-only hits without displaying the reserved marker as a number. The replay verifies ordinary signed feedback and three individually scheduled hits with their cumulative total. [Skill damage evidence](evidence/PK23.03-damage-cast-talkbox.md#selected-damage-presentation)
 
 The `01E6` and `01EA` producer probe verifies partner-name and wedding-effect broadcasts. The existing relationship replay verifies the name's skill bubble and the actor effect. [Relationship notice contract](contracts/PK30.RELATIONSHIP-NOTICE.md)
+
+## 2026-11-22 — selected party roster
+
+The selected `01E9` and `00FB` emitter probe verifies incremental and full roster frames. Production replay covers loot flags, marker lifecycle, and HP ownership across character changes. Legacy `0104` framing remains available in the client. [Party roster contract](contracts/PK15.PARTY-ROSTER.md)
+
+The selected `01EB` producer probe verifies guild coordinates, single-recipient visibility, and marker removal. The production replay covers marker restoration and offline cleanup. [Guild position contract](contracts/PK12.GUILD-POSITION.md)
