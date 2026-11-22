@@ -4905,3 +4905,7 @@ The selected party loot writer sends a 22-byte `02B8`. The client now frames it 
 ## 2026-11-22 — shortcut snapshot
 
 The `02B9` production handler now preserves the active page and requires the exact frame length. The selected serializer probe and 11 targeted CTests pass. Corrected four shifted quest coverage rows and added a coverage CSV field-count check. [Shortcut snapshot evidence](evidence/PK45.03-shortcut-key-list.md)
+
+## 2026-11-22 — equipment damage notice reachability
+
+The selected source has an uncalled `02BB` serializer. The equipment break path publishes `00AC` and the `02D0` snapshot. The production replay and two render checks pass, and live break acceptance remains open. [Equipment evidence](evidence/PK33.03-equipment-notices.md)

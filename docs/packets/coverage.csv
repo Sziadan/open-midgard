@@ -584,7 +584,7 @@ AUDIT-0x02B7,0x02B7,map,S2C,PK50,PK01;PK02;PK47;PK48;PK45,Selected activation re
 AUDIT-0x02B8,0x02B8,map,S2C,PK15,PK01;PK02;PK47;PK48;PK45,Selected party loot notification and chat routing verified in source and fragmented TCP replay. Live distribution remains open.,APPLICABLE_AND_FULLY_IMPLEMENTED_VERIFIED,PK15.PARTY-ITEM-PICKUP
 AUDIT-0x02B9,0x02B9,map,S2C,PK45,PK01;PK02;PK47;PK48,Selected 191-byte snapshot and three-row session replacement verified in source and fragmented TCP replay. Live persistence remains open.,APPLICABLE_AND_FULLY_IMPLEMENTED_VERIFIED,PK45.03-SHORTCUT-KEY-LIST
 AUDIT-0x02BA,0x02BA,map,C2S,PK47,PK01;PK02;PK48;PK46,Selected shortcut update captured from native drag with destination-before-clear ordering and offline state preservation,C2S_ONLY,PK46.02-map-shortcut-slot-update-request
-AUDIT-0x02BB,0x02BB,map,S2C,PK33,PK01;PK02;PK47;PK48,Fixed-length self and party damage notices pass replay. Selected server break state uses separate equipment updates.,UNREVIEWED,PK33.03-EQUIPMENT-NOTICES
+AUDIT-0x02BB,0x02BB,map,S2C,PK33,PK01;PK02;PK47;PK48,Selected serializer has no caller. Equipment break publishes 00AC and the 02D0 equipment snapshot. Retained notice replay passes.,INACTIVE_FOR_SELECTED_SOURCE_CONFIG,PK33.03-EQUIPMENT-NOTICES
 AUDIT-0x02BC,0x02BC,map,S2C,PK47,PK01;PK02;PK48,Historical PC cafe playing time notice has no selected sender,INACTIVE_FOR_SELECTED_SOURCE_CONFIG,PK47.04-LEGACY-PC-CAFE-TIME
 AUDIT-0x02BF,0x02BF,map,S2C,PK47,PK01;PK02;PK48,Historical SRPACKETR2 initialization has no selected sender,INACTIVE_FOR_SELECTED_SOURCE_CONFIG,PK47.04-LEGACY-SRPACKETR2
 AUDIT-0x02C0,0x02C0,map,C2S,PK47,PK01;PK02;PK48,Historical SRPACKETR2 start has no selected parser,INACTIVE_FOR_SELECTED_SOURCE_CONFIG,PK47.04-LEGACY-SRPACKETR2
