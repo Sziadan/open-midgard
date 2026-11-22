@@ -4821,3 +4821,7 @@ The selected source probe verifies the boolean result and compensation order for
 ## 2026-11-22 — mail arrival notifications
 
 The selected source probe verifies the 70-byte arrival and zero-ID unread notice. Production replay verifies that an unread update preserves the last arrival and deferred refresh, and that a repeat sends no second alert or request. The selected server unread-delete null-string path and live mail delivery remain open. [Inbox evidence](evidence/PK32.02-mail-inbox-verification.md)
+
+## 2026-11-22 — Star Gladiator Feeling confirmation
+
+The selected source probe verifies each of the three `0253` selectors with the pending `0254` acceptance gate. Focused confirmation and lifecycle replays passed. [Special skill evidence](evidence/PK26.04-verification.md)

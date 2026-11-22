@@ -488,7 +488,7 @@ AUDIT-0x024F,0x024F,map,C2S,PK40,PK01;PK02;PK47;PK48;PK46,Selected ten-byte bid 
 AUDIT-0x0250,0x0250,map,S2C,PK40,PK01;PK02;PK47;PK48,Selected result uses transaction context for registration or bid and publishes the visible auction outcome,APPLICABLE_AND_FULLY_IMPLEMENTED_VERIFIED,PK40.05
 AUDIT-0x0251,0x0251,map,C2S,PK40,PK01;PK02;PK47;PK48;PK46,Selected 34-byte browse and price requests captured in production replay,C2S_ONLY,PK40.05-SELECTED-VERIFICATION
 AUDIT-0x0252,0x0252,map,S2C,PK40,PK01;PK02;PK47;PK48,Selected search snapshot validates row layout and renders seller and prices in the native window,APPLICABLE_AND_FULLY_IMPLEMENTED_VERIFIED,PK40.05
-AUDIT-0x0253,0x0253,map,S2C,PK26,PK01;PK02;PK47;PK48,"Explicit finding, ignored-registration or family seed owner; source verification still required",UNREVIEWED,
+AUDIT-0x0253,0x0253,map,S2C,PK26,PK01;PK02;PK47;PK48;PK45,Selected Feeling cast and selector 0-2 verified against Ref and production confirmation replay.,APPLICABLE_AND_FULLY_IMPLEMENTED_VERIFIED,PK26.SPECIAL-SKILL-CHOICES
 AUDIT-0x0254,0x0254,map,C2S,PK47,PK01;PK02;PK48;PK46,Three-byte Star Place acceptance from the active offer verified on the production socket,C2S_ONLY,PK26.SPECIAL-SKILL-CHOICES
 AUDIT-0x0255,0x0255,map,S2C,PK32,PK01;PK02;PK47;PK48,Selected draft staging result replay checks slot ownership and late replies. Live verification remains open.,UNREVIEWED,PK32.04-LEGACY-MAIL-STAGING
 AUDIT-0x0256,0x0256,map,S2C,PK40,PK01;PK02;PK47;PK48,Selected staging settles the correct inventory index and reflects the reservation in the native window,APPLICABLE_AND_FULLY_IMPLEMENTED_VERIFIED,PK40.05
