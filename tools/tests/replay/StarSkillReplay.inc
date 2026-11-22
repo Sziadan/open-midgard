@@ -163,9 +163,19 @@ void StarSkillProductionReplay()
     // Mode exit owns both transient windows and must remove them.
     std::vector<u8> noticeFrame(32, 0);
     noticeFrame[0] = 0x0E; noticeFrame[1] = 0x02; noticeFrame[30] = 0; noticeFrame[31] = 30;
-    DispatchStarReplayFrame(router, mode, noticeFrame, 0x020E);
     offer[2] = 2;
-    DispatchStarReplayFrame(router, mode, offer, 0x0253);
+    TestConnection input;
+    LoopbackPeer server(input);
+    server.Send({noticeFrame.begin(), noticeFrame.begin() + 24});
+    PumpUntilBuffered(input, 24);
+    Require(!mode.m_starSkillNotice && !g_windowMgr.m_skillSelectWnd,
+        "020E was processed at the historical 24-byte length");
+    std::vector<u8> tail(noticeFrame.begin() + 24, noticeFrame.end());
+    tail.insert(tail.end(), offer.begin(), offer.end());
+    server.Send(tail);
+    WaitKernelPending(input, static_cast<int>(tail.size()));
+    Require(ProcessGameModePacketLoop(mode, input, router, 2).packetsDispatched == 2
+        && input.BufferedBytes() == 0, "020E and 0253 did not frame in the same read");
     Require(mode.m_starSkillNotice && g_windowMgr.m_skillSelectWnd,
         "could not seed Star windows before map exit");
     mode.OnExit();

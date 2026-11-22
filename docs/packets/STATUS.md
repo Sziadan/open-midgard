@@ -1,5 +1,7 @@
 # Packet implementation status
 
+**Star skill results**. The selected `020E` producer emits six result values in the 32-byte frame. The client waits past the historical 24-byte boundary and processes the following Feeling confirmation separately. [Star skill evidence](evidence/PK45.03-star-skill-020e.md)
+
 **Friend removal**. Selected `020A` removes the matching account and character pair. An open confirmation now checks that the friend is still in the roster before sending. [Friend removal contract](contracts/PK16.FRIEND-REMOVAL.md)
 
 **Friend invitations**. A delayed `0209` updates its own roster entry while the newer `0207` prompt stays actionable. Selected-source checks cover reciprocal success, decline and both capacity failures. [Friend invitation contract](contracts/PK16.FRIEND-INVITATION.md)

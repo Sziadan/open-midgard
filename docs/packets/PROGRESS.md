@@ -4769,3 +4769,7 @@ The selected server probe verifies invite bytes and reciprocal success, decline,
 ## 2026-11-22 — friend removal
 
 The selected source probe verifies `020A` delivery to the requester and an online reciprocal friend, plus the offline character relay and its row identity. Production replay verifies exact account and character matching and guards confirmation after the target row disappears. [Friend removal evidence](evidence/PK45.03-friend-removal.md)
+
+## 2026-11-22 — Star skill results
+
+The selected source probe verifies the length override and all six emitted `020E` results. TCP replay splits the frame at 24 bytes and delivers its tail with the `0253` offer. [Star skill evidence](evidence/PK45.03-star-skill-020e.md)

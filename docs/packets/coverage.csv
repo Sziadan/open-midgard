@@ -420,7 +420,7 @@ AUDIT-0x0208,0x0208,map,C2S,PK16,PK01;PK02;PK47;PK48;PK46,Selected friend accept
 AUDIT-0x0209,0x0209,map,S2C,PK16,PK01;PK02;PK47;PK48;PK45,Selected recipient branches probed. Delayed success and roster identity guards replayed.,APPLICABLE_AND_FULLY_IMPLEMENTED_VERIFIED,PK16.FRIEND-INVITATION
 AUDIT-0x020A,0x020A,map,S2C,PK16,PK01;PK02;PK47;PK48;PK45,Selected reciprocal notices and offline relay probed. Exact row removal and stale confirmation replayed.,APPLICABLE_AND_FULLY_IMPLEMENTED_VERIFIED,PK16.FRIEND-REMOVAL
 AUDIT-0x020D,0x020D,login/char,S2C,PK44,PK01;PK02;PK47;PK48,Sender call is profile-gated; selected PACKETVER_SAK_NUM defines PACKETVER_SAK_LEGACY_CHARINFO and sender returns before packet build/send. See PK44.CHAR-BLOCK-INFO.md.,INACTIVE_FOR_SELECTED_SOURCE_CONFIG,PK44.CHAR-BLOCK-INFO
-AUDIT-0x020E,0x020E,map,S2C,PK26,PK01;PK02;PK47;PK48,"Explicit finding, ignored-registration or family seed owner; source verification still required",UNREVIEWED,
+AUDIT-0x020E,0x020E,map,S2C,PK26,PK01;PK02;PK47;PK48,Selected length and six outbound branches probed. Historical prefix and adjacent confirmation replayed.,APPLICABLE_AND_FULLY_IMPLEMENTED_VERIFIED,PK26.SPECIAL-SKILL-CHOICES
 AUDIT-0x020F,0x020F,map,C2S,PK39,PK01;PK02;PK47;PK48;PK46,Selected ten-byte PvP points request verified through the PK-zone-gated slash command,C2S_ONLY,PK39.04-SELECTED-VERIFICATION
 AUDIT-0x0210,0x0210,map,S2C,PK39,PK01;PK02;PK47;PK48,Selected PvP information reply renders signed wins losses and points,APPLICABLE_AND_FULLY_IMPLEMENTED_VERIFIED,PK39.04
 AUDIT-0x0212,0x0212,map,C2S,PK47,PK01;PK02;PK48;PK46,Selected GM name request captured from source chat,C2S_ONLY,PK46.02-GM-CHECK-RC
