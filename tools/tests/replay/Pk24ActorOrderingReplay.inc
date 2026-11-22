@@ -168,6 +168,24 @@ void Pk24ActorOrderingReplay()
             + ", " + std::to_string(spawned->m_clevel) + ", " + std::to_string(spawned->m_charfont) + ")");
     Require(spawned->m_moveDestX == 12 && spawned->m_moveDestY == 13,
         "selected idle entry lost its decoded position");
+    std::vector<u8> compatibilitySpawn(spawn.begin(), spawn.end() - 2);
+    compatibilitySpawn[0] = 0x2b;
+    std::vector<u8> compatibilityIdle(idle.begin(), idle.end() - 2);
+    compatibilityIdle[0] = 0x2a;
+    auto compatibilityBatch = compatibilitySpawn;
+    compatibilityBatch.insert(compatibilityBatch.end(), compatibilityIdle.begin(), compatibilityIdle.end());
+    TestConnection input;
+    LoopbackPeer server(input);
+    server.Send(compatibilityBatch);
+    WaitKernelPending(input, static_cast<int>(compatibilityBatch.size()));
+    Require(ProcessGameModePacketLoop(mode, input, router, 1).packetsDispatched == 1
+        && actorFor() == spawned && spawned->m_weapon == 0x11234 && spawned->m_shield == 2101,
+        "022B did not preserve the wide weapon and independent shield");
+    Require(ProcessGameModePacketLoop(mode, input, router, 1).packetsDispatched == 1
+        && input.BufferedBytes() == 0 && actorFor() == spawned && worldCount() == 1
+        && spawned->m_weapon == 0x25678 && spawned->m_shield == 2101 && spawned->m_charfont == 0
+        && spawned->m_isSitting && spawned->m_clevel == 90,
+        "022A lost the wide weapon, posture, or packet boundary");
     dispatch(look(gid, 9, 0, 0), 0x01d7);
     Require(!spawned->m_shoe && player.m_shoe == 0, "remote shoe removal changed local shoe state");
 

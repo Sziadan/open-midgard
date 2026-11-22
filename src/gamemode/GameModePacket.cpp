@@ -7570,8 +7570,9 @@ bool DecodeActorIdleOrSpawnPacket(const PacketView& packet, RuntimeActorState& o
     outState.pkState = packet.data[karmaOffset];
     outState.job = ReadLE16(packet.data + jobOffset);
     outState.hairStyle = ReadLE16(packet.data + hairStyleOffset);
+    // Standentry3/Newentry3 carry one weapon dword, without a shield field.
     DecodeFixedActorWeaponLook(outState, packet.data + weaponOffset,
-        hasFont && receiveProfile.id == ro::net::PacketVersionId::PacketVer23);
+        !hasFont || receiveProfile.id == ro::net::PacketVersionId::PacketVer23);
     outState.headBottom = ReadLE16(packet.data + headBottomOffset);
     outState.headTop = ReadLE16(packet.data + headTopOffset);
     outState.headMid = ReadLE16(packet.data + headMidOffset);

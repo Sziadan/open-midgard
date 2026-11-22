@@ -447,8 +447,8 @@ AUDIT-0x0226,0x0226,map,S2C,PK39,PK01;PK02;PK47;PK48,Selected Taekwon ranking li
 AUDIT-0x0227,0x0227,map,S2C,PK47,PK01;PK02;PK48,Historical map identity has no selected emitter,INACTIVE_FOR_SELECTED_SOURCE_CONFIG,PK47.04-LEGACY-AUTH-EXCHANGE
 AUDIT-0x0228,0x0228,map,C2S,PK47,PK01;PK02;PK48,Historical map identity has no selected parser,INACTIVE_FOR_SELECTED_SOURCE_CONFIG,PK47.04-LEGACY-AUTH-EXCHANGE
 AUDIT-0x0229,0x0229,map,S2C,PK45,PK01;PK02;PK47;PK48,Selected extended state and disguise and remote visibility and cart lifecycle replayed in PK45.03-actor-state-change.md.,APPLICABLE_AND_FULLY_IMPLEMENTED_VERIFIED,PK45.03-ACTOR-STATE-CHANGE
-AUDIT-0x022A,0x022A,map,unresolved,PK24,PK01;PK02;PK47;PK48;PK45,Provisional source-symbol family routing; manually confirm canonical identity,UNREVIEWED,
-AUDIT-0x022B,0x022B,map,unresolved,PK24,PK01;PK02;PK47;PK48;PK45,Provisional source-symbol family routing; manually confirm canonical identity,UNREVIEWED,
+AUDIT-0x022A,0x022A,map,S2C,PK24,PK01;PK02;PK47;PK48;PK45,Selected idle gate uses the font variant. Retained client width and appearance replayed.,INACTIVE_FOR_SELECTED_SOURCE_CONFIG,PK24.LEGACY-ACTOR-ENTRY
+AUDIT-0x022B,0x022B,map,S2C,PK24,PK01;PK02;PK47;PK48;PK45,Selected spawn gate uses the font variant. Retained client width and appearance replayed.,INACTIVE_FOR_SELECTED_SOURCE_CONFIG,PK24.LEGACY-ACTOR-ENTRY
 AUDIT-0x022C,0x022C,map,unresolved,PK45,PK01;PK02;PK47;PK48,PK45.03-actor-walking-decoder.md: profile maps 0x022C to shared walking decoder and selected server has only packet-database registrations with 64/65-byte branches. Direction and alternate-profile identity need capture reconciliation.,UNREVIEWED,
 AUDIT-0x022D,0x022D,map,C2S,PK47,PK01;PK02;PK48;PK46,Selected five-byte homunculus menu command captured through confirmed status actions,C2S_ONLY,PK46.02-COMPANION-STATUS-REQUESTS
 AUDIT-0x022E,0x022E,map,unresolved,PK28,PK01;PK02;PK47;PK48,"Explicit finding, ignored-registration or family seed owner; source verification still required",UNREVIEWED,

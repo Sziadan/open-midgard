@@ -4789,3 +4789,7 @@ The selected source probe verifies the three `0216` rejection outcomes and their
 ## 2026-11-22 — weapon refine
 
 The selected producer probe verifies `0221` offers and all four `0223` results. Production replay verifies distinct failure feedback and inventory ownership for success and destruction. [Weapon-refine evidence](evidence/PK35.02-refine-production-verification.md)
+
+## 2026-11-22 — actor spawn without font
+
+The selected source gate uses the font-bearing pair. The retained `022A` and `022B` routes preserve the wide weapon and verify both frame boundaries in production TCP replay. [Actor compatibility evidence](evidence/PK45.03-actor-nofont-022a-022b.md)

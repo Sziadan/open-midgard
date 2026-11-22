@@ -1,5 +1,7 @@
 # Packet implementation status
 
+**Actor spawn without font**. The selected server uses `02EE` and `02ED`. The retained `022A` and `022B` decoders now preserve 32-bit weapon values, and TCP replay verifies both boundaries. [Source layout and replay evidence](evidence/PK45.03-actor-nofont-022a-022b.md)
+
 **Weapon refine**. Selected `0221` offers and `0223` results match the replay. A failed refine now shows a distinct message when the bundled table repeats the success text. Inventory updates still come from the authoritative packets. [Weapon-refine contract](contracts/PK35.02-WEAPON-REFINE.md)
 
 **Adoption rejection**. Selected `0216` reports three eligibility failures to the first parent. Replay verifies the messages, full-width unknown codes, and isolation from a separate consent prompt. [Adoption rejection evidence](evidence/PK45.03-adoption-result-0216.md)
