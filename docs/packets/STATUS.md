@@ -1,5 +1,7 @@
 # Packet implementation status
 
+**Legacy map entries `02A6`–`02A9`**. The selected profile retains four fixed lengths with no parsers or emitters. The later variable-length overrides for `02A6` and `02A7` do not apply. [Registry evidence](evidence/PK47.04-cross-stage-legacy.md#pk4704-legacy-02a6-02a9)
+
 **Mercenary status updates**. The source probe and replay verify all 14 selected `02A2` selectors. Deltas require a live, initialized contract. Selected registry entries `02A3` and `02A4` have no parsers or emitters. [Mercenary evidence](evidence/PK29.04-mercenary-refresh.md#selected-02a2-status-parameters) · [Registry evidence](evidence/PK47.04-cross-stage-legacy.md#pk4704-legacy-02a3-02a4)
 
 **Mercenary skill list**. Selected `029D` replaces skills only for the active mercenary. The client recognizes Mind Blaster (`8241`) from the selected server. [Mercenary refresh evidence](evidence/PK29.04-mercenary-refresh.md#selected-029d-skill-list)

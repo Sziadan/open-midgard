@@ -565,10 +565,10 @@ AUDIT-0x02A2,0x02A2,map,S2C,PK29,PK01;PK02;PK47;PK48;PK45,All 14 selected select
 AUDIT-0x02A3,0x02A3,map,unresolved,PK47,PK01;PK02;PK48;PK45,Selected variable length entry has a null parser and no sender. Historical payload remains unresolved.,INACTIVE_FOR_SELECTED_SOURCE_CONFIG,PK47.04-LEGACY-02A3-02A4
 AUDIT-0x02A4,0x02A4,map,unresolved,PK47,PK01;PK02;PK48;PK45,Selected variable length entry has a null parser and no sender. Historical payload remains unresolved.,INACTIVE_FOR_SELECTED_SOURCE_CONFIG,PK47.04-LEGACY-02A3-02A4
 AUDIT-0x02A5,0x02A5,map,C2S,PK47,PK01;PK02;PK48,Historical KSY event request has no selected parser,INACTIVE_FOR_SELECTED_SOURCE_CONFIG,PK47.04-LEGACY-KSY
-AUDIT-0x02A6,0x02A6,map,unresolved,PK47,PK01;PK02;PK48,Unresolved direction/version/family: authoritative source adjudication required,UNREVIEWED,
-AUDIT-0x02A7,0x02A7,map,unresolved,PK47,PK01;PK02;PK48,Unresolved direction/version/family: authoritative source adjudication required,UNREVIEWED,
-AUDIT-0x02A8,0x02A8,map,unresolved,PK47,PK01;PK02;PK48,Unresolved direction/version/family: authoritative source adjudication required,UNREVIEWED,
-AUDIT-0x02A9,0x02A9,map,unresolved,PK47,PK01;PK02;PK48,Unresolved direction/version/family: authoritative source adjudication required,UNREVIEWED,
+AUDIT-0x02A6,0x02A6,map,unresolved,PK47,PK01;PK02;PK48;PK45,Selected 22-byte entry has null parser and no selected emitter. Historical payload remains unresolved.,INACTIVE_FOR_SELECTED_SOURCE_CONFIG,PK47.04-LEGACY-02A6-02A9
+AUDIT-0x02A7,0x02A7,map,unresolved,PK47,PK01;PK02;PK48;PK45,Selected 22-byte entry has null parser and no selected emitter. Historical payload remains unresolved.,INACTIVE_FOR_SELECTED_SOURCE_CONFIG,PK47.04-LEGACY-02A6-02A9
+AUDIT-0x02A8,0x02A8,map,unresolved,PK47,PK01;PK02;PK48;PK45,Selected 162-byte entry has null parser and no selected emitter. Historical payload remains unresolved.,INACTIVE_FOR_SELECTED_SOURCE_CONFIG,PK47.04-LEGACY-02A6-02A9
+AUDIT-0x02A9,0x02A9,map,unresolved,PK47,PK01;PK02;PK48;PK45,Selected 58-byte entry has null parser and no selected emitter. Historical payload remains unresolved.,INACTIVE_FOR_SELECTED_SOURCE_CONFIG,PK47.04-LEGACY-02A6-02A9
 AUDIT-0x02AA,0x02AA,map,S2C,PK47,PK01;PK02;PK48,Historical cash password challenge has no selected sender,INACTIVE_FOR_SELECTED_SOURCE_CONFIG,PK47.04-LEGACY-CASH-PASSWORD
 AUDIT-0x02AB,0x02AB,map,C2S,PK47,PK01;PK02;PK48,Historical cash password response has no selected parser,INACTIVE_FOR_SELECTED_SOURCE_CONFIG,PK47.04-LEGACY-CASH-PASSWORD
 AUDIT-0x02AC,0x02AC,map,S2C,PK47,PK01;PK02;PK48,Historical cash password result has no selected sender,INACTIVE_FOR_SELECTED_SOURCE_CONFIG,PK47.04-LEGACY-CASH-PASSWORD
