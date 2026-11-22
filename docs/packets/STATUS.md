@@ -1,5 +1,7 @@
 # Packet implementation status
 
+**Equipment snapshots and binding**. The selected `02D0` and `02D1` writers produce the expected frames at full inventory and storage capacity. The `02D3` binding notice uses the current inventory row. Production replay and render checks passed. [Snapshot evidence](evidence/PK34.04-snapshot-ui-verification.md#selected-equipment-writers-2026-11-22) · [Binding evidence](evidence/PK33.03-equipment-notices.md#selected-02d3-binding-notice-2026-11-22)
+
 **Party invitation preference**. Selected `02C9` restores the server setting and confirms both `02C8` requests. The source probe and production replay pass. Live persistence remains open. [Preference evidence](evidence/PK46.02-party-guild-crosswalk.md#selected-invitation-preference-2026-11-22)
 
 **Incoming party invitations**. Selected `02C6` reaches the invitation window with the server party name and ID. The replay verifies fragmented delivery, offline retry, and the seven-byte `02C7` responses. Live acceptance remains open. [Invitation contract](contracts/PK15.PARTY-ROSTER.md#pk15party-invitation)

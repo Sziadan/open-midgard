@@ -4921,3 +4921,7 @@ The selected server probe and production replay verify the `02C6` party name and
 ## 2026-11-22 — selected party invitation preference
 
 The selected serializer and request parser probe verifies `02C9` restoration and both `02C8` acknowledgements. Existing production replay verifies acknowledgement-driven client state and independent preference restoration. [Preference evidence](evidence/PK46.02-party-guild-crosswalk.md#selected-invitation-preference-2026-11-22)
+
+## 2026-11-22 — selected equipment snapshots and binding
+
+The selected inventory and storage writers pass full-capacity probes for `02D0` and `02D1`. Their production replays verify category replacement and the storage open sequence. The selected `02D3` writer and retained notice handling pass. Live acceptance remains open. [Snapshot evidence](evidence/PK34.04-snapshot-ui-verification.md#selected-equipment-writers-2026-11-22) · [Binding evidence](evidence/PK33.03-equipment-notices.md#selected-02d3-binding-notice-2026-11-22)
