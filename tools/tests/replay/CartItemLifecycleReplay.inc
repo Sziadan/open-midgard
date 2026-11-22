@@ -113,7 +113,37 @@ void CartStackDeltaReplay()
         && added.m_isDamaged==1 && added.m_refiningLevel==3 && added.m_slot[0]==0x1111
         && added.m_slot[1]==0x2222 && added.m_slot[2]==0x3333 && added.m_slot[3]==0x4444,
         "new typed cart delta lost carried fields");
-    std::cout << "{\"case_id\":\"cart_stack_delta_lifecycle_20080910\",\"contract_id\":\"PK37.05\",\"routes\":[\"0121\",\"02E9\",\"01C5\",\"0125\",\"012C\"],\"outcome\":\"PASS\"}" << std::endl;
+
+    // The legacy form omits the type byte. All fields after the item ID shift by one.
+    const std::vector<u8> legacyAdd{
+        0x24, 1, 6, 0, 2, 0, 0, 0, 0xb1, 4, 0, 1, 11,
+        0x98, 0x76, 0x54, 0x32, 0x21, 0x43, 0x65, 0x87,
+    };
+    Require(connection.QueueBytes(std::vector<u8>(legacyAdd.begin(), legacyAdd.end() - 1))
+        && ProcessGameModePacketLoop(mode, connection, router, 1).packetsDispatched == 0
+        && !ro::commerce::state.cartItems.count(6), "partial 0124 inserted a cart item");
+    dispatch({legacyAdd.back()}, "complete fragmented legacy cart add");
+    const auto& legacy = ro::commerce::state.cartItems.at(6);
+    Require(legacy.GetItemId() == 1201 && legacy.m_num == 2 && legacy.m_itemType == 0
+        && legacy.m_isIdentified == 0 && legacy.m_isDamaged == 1 && legacy.m_refiningLevel == 11
+        && legacy.m_slot[0] == 0x7698 && legacy.m_slot[1] == 0x3254
+        && legacy.m_slot[2] == 0x4321 && legacy.m_slot[3] == 0x8765,
+        "legacy 0124 lost shifted fields or invented an item type");
+    auto legacyStack = legacyAdd;
+    legacyStack[2] = 5;
+    dispatch(legacyStack, "legacy addition to a typed cart row");
+    Require(added.m_num == 3 && added.m_itemType == 4 && added.m_isIdentified == 1
+        && added.m_refiningLevel == 3 && added.m_slot[3] == 0x4444,
+        "legacy add replaced metadata on the existing cart row");
+    auto wrongItem = legacyStack;
+    wrongItem[8] = 0xb2;
+    dispatch(wrongItem, "legacy addition with a different item at the same index");
+    Require(router.Dispatch(mode, PacketView{0x0124, 20, legacyAdd.data()})
+        && legacy.m_num == 2 && added.m_num == 3
+        && ro::commerce::state.cartCount == 1 && ro::commerce::state.cartWeight == 800,
+        "rejected legacy add changed a row or the authoritative cart counters");
+
+    std::cout << "{\"case_id\":\"cart_stack_delta_lifecycle_20080910\",\"contract_id\":\"PK37.05\",\"routes\":[\"0121\",\"02E9\",\"01C5\",\"0124\",\"0125\",\"012C\"],\"outcome\":\"PASS\"}" << std::endl;
 }
 
 void CartClearContentsReplay()

@@ -4643,3 +4643,7 @@ An empty `00F2` clears stale rows and their withdrawal prompts while retaining t
 ## 2026-11-22 — PK45.03 cart list compatibility
 
 Legacy `0123` snapshots now place the wear word in the reference field. Production replay verifies the selected equip mask and legacy wear state and checks how malformed or empty category snapshots affect the cart. The legacy `0122` and `0123` forms are inactive for the selected server. [Cart field verification](evidence/PK45.03-commerce-cart-item-lists.md#cart-field-and-compatibility-verification)
+
+## 2026-11-22 — PK45.03 legacy cart additions
+
+Production replay covers the legacy `0124` fields, fragmented framing, and quantity-only updates to an existing row. The selected server sends typed `01C5`. [Cart-add verification](evidence/PK45.03-commerce-cart-deltas.md#legacy-cart-add-verification)
