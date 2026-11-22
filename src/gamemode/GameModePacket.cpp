@@ -1135,7 +1135,7 @@ void HandleIgnorePacket(CGameMode&, const PacketView&)
 {
 }
 
-void ApplyActorStatusVisual(CGameMode& mode, int statusType, u32 actorId, int flag)
+void ApplyActorStatusVisual(CGameMode& mode, int statusType, u32 actorId, int flag, bool local)
 {
     if (!mode.m_world || actorId == 0) {
         return;
@@ -1145,7 +1145,7 @@ void ApplyActorStatusVisual(CGameMode& mode, int statusType, u32 actorId, int fl
     // That message is what starts Energy Coat's blue blur (effect 166). The
     // 2008 handler skipped the local aid, so the caster never saw the aura.
     CGameActor* actor = nullptr;
-    if (actorId == g_session.m_aid || actorId == g_session.m_gid) {
+    if (local) {
         actor = mode.m_world->m_player;
     } else {
         actor = mode.m_world->GetGameActorByAID(actorId);
@@ -1169,16 +1169,13 @@ void ApplyActorStatusVisual(CGameMode& mode, int statusType, u32 actorId, int fl
     actor->SendMsg(actor, 110, statusType, flag, 0);
 }
 
-void ApplySelfStatusIconPacket(CGameMode& mode, int statusType, u32 actorId, bool active, u32 remainingMs, int flag)
+void ApplyStatusIconPacket(CGameMode& mode, int statusType, u32 actorId, int flag, u32 remainingMs, bool local)
 {
-    ApplyActorStatusVisual(mode, statusType, actorId, flag);
+    ApplyActorStatusVisual(mode, statusType, actorId, flag, local);
 
-    const bool matchesLocalPlayer = actorId != 0
-        && (actorId == g_session.m_gid || actorId == g_session.m_aid);
-    if (!matchesLocalPlayer) {
-        return;
-    }
+    if (!local) return;
 
+    const bool active = flag != 0;
     g_session.SetActiveStatusIcon(statusType, active, remainingMs);
     if (statusType==34) {
         DbgLog("[Status] local Hallucination active=%d duration=%u ms (damage display values are supplied by the server)\n",
@@ -1188,14 +1185,13 @@ void ApplySelfStatusIconPacket(CGameMode& mode, int statusType, u32 actorId, boo
 
 void HandlePacket0196(CGameMode& mode, const PacketView& packet)
 {
-    if (!packet.data || packet.packetLength < 9) {
-        return;
-    }
+    if (!packet.data || packet.packetLength != 9 || packet.data[8] > 1) return;
 
     const int statusType = static_cast<int>(ReadLE16(packet.data + 2));
     const u32 actorId = ReadLE32(packet.data + 4);
-    const int flag = static_cast<int>(packet.data[8]);
-    ApplySelfStatusIconPacket(mode, statusType, actorId, flag != 0, 0, flag);
+    if (statusType == 0xffff || actorId == 0) return; // EFST_BLANK has no icon.
+    // The selected server uses the map block ID, which is the AID for a player.
+    ApplyStatusIconPacket(mode, statusType, actorId, packet.data[8], 0, actorId == g_session.m_aid);
 }
 
 void HandlePacket043F(CGameMode& mode, const PacketView& packet)
@@ -1208,7 +1204,8 @@ void HandlePacket043F(CGameMode& mode, const PacketView& packet)
     const u32 actorId = ReadLE32(packet.data + 4);
     const int flag = static_cast<int>(packet.data[8]);
     const u32 remainingMs = ReadLE32(packet.data + 9);
-    ApplySelfStatusIconPacket(mode, statusType, actorId, flag != 0, remainingMs, flag);
+    const bool local = actorId != 0 && (actorId == g_session.m_aid || actorId == g_session.m_gid);
+    ApplyStatusIconPacket(mode, statusType, actorId, flag, remainingMs, local);
 }
 
 void MakePotionEffect(CGameMode& mode, unsigned int itemId, u32 actorId)

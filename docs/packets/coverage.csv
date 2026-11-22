@@ -292,17 +292,17 @@ AUDIT-0x0188,0x0188,map,S2C,PK35,PK01;PK02;PK47;PK48,Selected refine writer and 
 AUDIT-0x0189,0x0189,map,S2C,PK25,PK01;PK02;PK47;PK48,Selected map notice writer and all four type outcomes verified by probe and production replay,APPLICABLE_AND_FULLY_IMPLEMENTED_VERIFIED,PK25.03-MAP-NOTICE
 AUDIT-0x018A,0x018A,map,C2S,PK47,PK01;PK02;PK48;PK46,Selected quit request captured through the production chooser with refusal and timeout coverage,C2S_ONLY,PK03.04.DISCONNECT-ACK
 AUDIT-0x018B,0x018B,map,S2C,PK03,PK01;PK02;PK47;PK48,Selected disconnect writer and pending-action ownership verified by probe and lifecycle replay,APPLICABLE_AND_FULLY_IMPLEMENTED_VERIFIED,PK03.04.DISCONNECT-ACK
-AUDIT-0x018C,0x018C,map,S2C,PK26,PK01;PK02;PK47;PK48,"Explicit finding, ignored-registration or family seed owner; source verification still required",UNREVIEWED,
-AUDIT-0x018D,0x018D,map,S2C,PK35,PK01;PK02;PK47;PK48,Selected production list and confirmation-preservation replay linked. Live acceptance remains open.,UNREVIEWED,PK35.02-PRODUCTION-SELECTION
+AUDIT-0x018C,0x018C,map,S2C,PK26,PK01;PK02;PK47;PK48,Selected estimator writer and estimate window lifecycle verified by probe and production replay,APPLICABLE_AND_FULLY_IMPLEMENTED_VERIFIED,PK26.MONSTER-ESTIMATE
+AUDIT-0x018D,0x018D,map,S2C,PK35,PK01;PK02;PK47;PK48,Selected production list and confirmation preservation verified by probe and replay. Live acceptance remains open.,APPLICABLE_AND_FULLY_IMPLEMENTED_VERIFIED,PK35.02-PRODUCTION-SELECTION
 AUDIT-0x018E,0x018E,map,C2S,PK35,PK01;PK02;PK47;PK48;PK46;PK38,Selected production recipe and material fields captured,C2S_ONLY,PK46.02-CRAFTING-REQUESTS;PK38.04-ITEM-ACTION-VERIFICATION
-AUDIT-0x018F,0x018F,map,S2C,PK35,PK01;PK02;PK47;PK48,Selected production result and effect lifecycle replay linked. Live acceptance remains open.,UNREVIEWED,PK35.02-PRODUCTION-RESULTS
+AUDIT-0x018F,0x018F,map,S2C,PK35,PK01;PK02;PK47;PK48,Selected production result and effect lifecycle verified by probe and replay. Live acceptance remains open.,APPLICABLE_AND_FULLY_IMPLEMENTED_VERIFIED,PK35.02-PRODUCTION-RESULTS
 AUDIT-0x0190,0x0190,map,C2S,PK08,PK01;PK02;PK47;PK48;PK46,PacketVer22 continuous attack captured at selected offsets 5 and 18 with stop-before-repeat ordering,C2S_ONLY,PK46.02-map-action-request
 AUDIT-0x0191,0x0191,map,S2C,PK45,PK01;PK02;PK47;PK48,Selected 86-byte talkbox emitter and production Qt replay verify bounded text and skill-label lifetime,APPLICABLE_AND_FULLY_IMPLEMENTED_VERIFIED,PK45.03-TALKBOX
 AUDIT-0x0192,0x0192,map,S2C,PK18,PK01;PK02;PK47;PK48;PK45,"Selected 20080910 map-cell emitter and client GAT mutation verified through production framing, pathfinding, map lifecycle replay and native Prontera captures; independent PK48 remains pending",APPLICABLE_AND_FULLY_IMPLEMENTED_VERIFIED,PK18.MAP-CELLS
 AUDIT-0x0193,0x0193,map,C2S,PK47,PK01;PK02;PK48;PK46,Storage-open guard and close request captured,C2S_ONLY,PK46.02-PERSONAL-STORAGE-REQUESTS
 AUDIT-0x0194,0x0194,map,S2C,PK45,PK01;PK02;PK47;PK48,Selected 30-byte character-ID reply verified through request and cache isolation and producer-name rendering,APPLICABLE_AND_FULLY_IMPLEMENTED_VERIFIED,PK45.CHARACTER-NAME
 AUDIT-0x0195,0x0195,map,S2C,PK45,PK01;PK02;PK47;PK48,Selected 102-byte actor reply verified through request cache and affiliation refresh and removal including the requested self-disguise alias,APPLICABLE_AND_FULLY_IMPLEMENTED_VERIFIED,PK45.02-ACTOR-NAME
-AUDIT-0x0196,0x0196,map,S2C,PK24,PK01;PK02;PK47;PK48;PK45,Provisional source-symbol family routing; manually confirm canonical identity,UNREVIEWED,
+AUDIT-0x0196,0x0196,map,S2C,PK24,PK01;PK02;PK47;PK48;PK45,Selected status writer and account ID ownership verified by probe and production replay,APPLICABLE_AND_FULLY_IMPLEMENTED_VERIFIED,PK24.STATUS-ICON
 AUDIT-0x0197,0x0197,map,C2S,PK47,PK01;PK02;PK48;PK46,Selected stat and skill reset requests captured via source commands,C2S_ONLY,PK46.02-CHARACTER-RESET
 AUDIT-0x0198,0x0198,map,C2S,PK47,PK01;PK02;PK48;PK46,Selected GM map-cell request and authoritative terrain update replay,C2S_ONLY,PK46.02-MAP-CELL-COMMAND
 AUDIT-0x0199,0x0199,map,S2C,PK19,PK01;PK02;PK47;PK48;PK45,"Selected four-byte map property emitter, lifecycle and gameplay gates verified through production replay and native and Qt rendering; independent PK48 remains pending",APPLICABLE_AND_FULLY_IMPLEMENTED_VERIFIED,PK19.MAP-PROPERTIES
@@ -310,9 +310,9 @@ AUDIT-0x019A,0x019A,map,S2C,PK39,PK01;PK02;PK47;PK48,Selected PvP rank controls 
 AUDIT-0x019B,0x019B,map,S2C,PK45,PK01;PK02;PK47;PK48,Selected AREA notification enum verified by the emitter probe and production actor-effect replay including crafting and quiet types,APPLICABLE_AND_FULLY_IMPLEMENTED_VERIFIED,PK45.03-NOTIFY-EFFECT
 AUDIT-0x019C,0x019C,map,C2S,PK23,PK01;PK02;PK47;PK48;PK46,Selected GM broadcast request captured with original scope and text framing,C2S_ONLY,PK46.02-GM-BROADCAST
 AUDIT-0x019D,0x019D,map,C2S,PK47,PK01;PK02;PK48;PK46,Selected six-byte GM visibility toggle captured. Server permission and visibility remain authoritative.,C2S_ONLY,PK46.02-GM-HIDE
-AUDIT-0x019E,0x019E,map,S2C,PK27,PK01;PK02;PK47;PK48,"Explicit finding, ignored-registration or family seed owner; source verification still required",UNREVIEWED,
+AUDIT-0x019E,0x019E,map,S2C,PK27,PK01;PK02;PK47;PK48,Selected capture arm and target to request path verified by probe and replay,APPLICABLE_AND_FULLY_IMPLEMENTED_VERIFIED,PK27.PET-CAPTURE-ARM
 AUDIT-0x019F,0x019F,map,C2S,PK27,PK01;PK02;PK47;PK48;PK46,Selected six-byte taming request captured from the target and taming window flow,C2S_ONLY,PK46.02-PET-CONTROL-REQUESTS
-AUDIT-0x01A0,0x01A0,map,S2C,PK27,PK01;PK02;PK47;PK48,"Explicit finding, ignored-registration or family seed owner; source verification still required",UNREVIEWED,
+AUDIT-0x01A0,0x01A0,map,S2C,PK27,PK01;PK02;PK47;PK48,Selected capture result and pending prompt ownership verified by probe and replay,APPLICABLE_AND_FULLY_IMPLEMENTED_VERIFIED,PK27.PET-CAPTURE-RESULT
 AUDIT-0x01A1,0x01A1,map,C2S,PK27,PK01;PK02;PK47;PK48;PK46,Selected three-byte pet menu request captured through owned pet actions,C2S_ONLY,PK46.02-PET-CONTROL-REQUESTS
 AUDIT-0x01A2,0x01A2,map,S2C,PK07,PK01;PK02;PK47;PK48,"Explicit finding, ignored-registration or family seed owner; source verification still required",UNREVIEWED,
 AUDIT-0x01A3,0x01A3,map,S2C,PK27,PK01;PK02;PK47;PK48,"Explicit finding, ignored-registration or family seed owner; source verification still required",UNREVIEWED,

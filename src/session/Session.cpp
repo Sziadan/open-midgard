@@ -1644,7 +1644,7 @@ void CSession::ClearActiveStatusIcons()
 
 void CSession::SetActiveStatusIcon(int statusType, bool active, u32 remainingMs)
 {
-    if (statusType <= 0) {
+    if (statusType < 0) {
         return;
     }
 

@@ -12948,6 +12948,7 @@ void SelectedActorActionReplay()
         std::vector<WBA> hits;
         std::vector<msgparam_t> presentedTotals;
         std::vector<std::array<msgparam_t, 4>> presentation;
+        std::vector<std::pair<msgparam_t, msgparam_t>> statuses;
         bool applyActions = false;
         bool applyHits = false;
 
@@ -12962,6 +12963,8 @@ void SelectedActorActionReplay()
                 hits.push_back(*reinterpret_cast<const WBA*>(a));
                 presentedTotals.push_back(b);
                 if (!applyHits) return;
+            } else if (message == 110) {
+                statuses.emplace_back(a, b);
             } else if (message == 88 || message == 89 || message == 92 || message == 95 || message == 127) {
                 presentation.push_back({message, a, b, c});
                 return;
@@ -12997,6 +13000,30 @@ void SelectedActorActionReplay()
     const auto put = [](std::vector<u8>& bytes, size_t offset, u32 value, int width) {
         for (int i = 0; i < width; ++i) bytes[offset + i] = static_cast<u8>(value >> (8 * i));
     };
+    const auto previousCharacterId = g_session.m_gid;
+    g_session.m_gid = remote.m_gid;
+    auto status = Unhex("960100000000000001");
+    put(status, 4, remote.m_gid, 4);
+    receive(status);
+    Require(remote.statuses.size() == 1 && remote.statuses.back().first == 0
+        && local.statuses.empty() && !g_session.IsStatusIconActive(0),
+        "a remote map actor sharing the local character ID received a local-only status");
+    put(status, 4, local.m_gid, 4);
+    receive(status);
+    Require(local.statuses.size() == 1 && g_session.IsStatusIconActive(0),
+        "selected status icon zero did not activate for the account actor");
+    status[8] = 2;
+    receive(status);
+    status[8] = 0;
+    auto oversizedStatus = status;
+    oversizedStatus.push_back(0);
+    Require(router.Dispatch(mode, {0x0196, 10, oversizedStatus.data()})
+        && local.statuses.size() == 1 && g_session.IsStatusIconActive(0),
+        "invalid status flag or frame changed the active icon");
+    receive(status);
+    Require(local.statuses.size() == 2 && local.statuses.back().second == 0 && !g_session.IsStatusIconActive(0),
+        "selected status icon zero did not clear");
+    g_session.m_gid = previousCharacterId;
     const auto action = [&](u32 source, u32 target, u8 type, int damage, int left, u16 count) {
         std::vector<u8> bytes(33);
         bytes[0] = 0xe1;
