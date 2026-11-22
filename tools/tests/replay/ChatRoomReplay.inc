@@ -483,6 +483,10 @@ void ChatRoomReplay()
 
     // D8 removes a matching title and closes the matching active room, while
     // retaining room-owner and last-room snapshots for the mode lifetime.
+    constexpr u32 unknownRoomId = 0xfdfdfdfd;
+    dispatch(RoomDestroyFrame(unknownRoomId), "D8 for a room with no listing");
+    Require(mode.m_chatRoomListings.count(unknownRoomId) == 0,
+        "unknown room withdrawal created a listing");
     dispatch(listing, "D7 owner listing before D8");
     dispatch(entryWithNames(ownerRoomId), "DB reopen before D8");
     Require(g_windowMgr.m_chatRoomWnd != nullptr && owner.m_chatTitle == nullptr,

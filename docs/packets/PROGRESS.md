@@ -4969,3 +4969,7 @@ The selected `00B0` and `00B1` writers and authoritative-state replay pass. Both
 ## 2026-11-22 — selected allocation and summary
 
 Selected source probes verify `00BC` allocation, `00BD` initial summary, and `00BE` costs. The client validates their exact sizes and the allocation result. Selected `00C2` and `00CD` also pass exact writer and production replay checks. [Stat evidence](evidence/PK24.04-resource-and-state-verification.md#selected-allocation-and-summary-writers) · [Command evidence](evidence/PK46.02-gm-player-context.md)
+
+## 2026-11-22 — selected whisper preferences and room listing
+
+The selected preference writers and list replay pass, including empty and full list source probes. The selected room writers also pass and an unknown `00D8` withdrawal leaves the room cache alone. The production room replay verifies the known room lifetime and replacement title. [Preference evidence](evidence/PK16.04-verification-boundary.md#selected-whisper-preference-responses) · [Room evidence](evidence/PK09.21-room.md#selected-room-writers-and-withdrawal)

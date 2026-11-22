@@ -1,5 +1,7 @@
 # Packet implementation status
 
+**Whisper preferences and room listings**. Selected preference and list writers match the replay. A withdrawal for an unknown room leaves the room cache alone. The selected room listing and result writers pass. [Preference evidence](evidence/PK16.04-verification-boundary.md#selected-whisper-preference-responses) · [Room evidence](evidence/PK09.21-room.md#selected-room-writers-and-withdrawal)
+
 **Stat allocation and command responses**. The client validates the `00BC`–`00BE` lengths and the allocation result byte. Selected source probes and replay also verify the `00C2` and `00CD` responses. [Stat evidence](evidence/PK24.04-resource-and-state-verification.md#selected-allocation-and-summary-writers) · [Command evidence](evidence/PK46.02-gm-player-context.md)
 
 **Status and dialogue packets**. The client bounds `00B0` and `00B1` to eight bytes. The selected writers and production replay verify authoritative resource updates and the `00B4`–`00B7` NPC controls. [Status evidence](evidence/PK24.04-resource-and-state-verification.md#selected-parameter-writers) · [Dialogue evidence](evidence/PK25.04-verification-boundary.md#selected-text-and-control-writers)

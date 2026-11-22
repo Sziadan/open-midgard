@@ -82,19 +82,20 @@ void HandleRoomEntry(CGameMode& mode,const PacketView& packet)
 }
 void HandleRoomDestroy(CGameMode& mode,const PacketView& packet)
 {
-    if(!packet.data || packet.packetLength!=6)return;const auto roomId=ReadLE32(packet.data+2);
-    auto& listing = mode.m_chatRoomListings[roomId];
-    if (auto* actor = ResolveRoomActor(mode, listing.owner);
-        actor && actor->m_chatTitle && actor->m_chatTitle->m_roomInfo.roomId == roomId) {
-        actor->SendMsg(nullptr, 33, 0, 0, 0);
+    if (!packet.data || packet.packetLength != 6) return;
+    const auto roomId = ReadLE32(packet.data + 2);
+    if (auto listing = mode.m_chatRoomListings.find(roomId); listing != mode.m_chatRoomListings.end()) {
+        if (auto* actor = ResolveRoomActor(mode, listing->second.owner);
+            actor && actor->m_chatTitle && actor->m_chatTitle->m_roomInfo.roomId == roomId) {
+            actor->SendMsg(nullptr, 33, 0, 0, 0);
+        }
+        // Keep the known owner for a later listing of the same room.
+        listing->second.info = {};
     }
-    listing.info = {};
     if(g_windowMgr.m_chatRoomWnd && g_windowMgr.m_chatRoomWnd->GetInfo().roomId==roomId){
         g_windowMgr.DeleteWindow(g_windowMgr.m_chatRoomWnd);
         if(g_windowMgr.m_chatRoomChangeWnd)g_windowMgr.DeleteWindow(g_windowMgr.m_chatRoomChangeWnd);
     }
-    // Keep the owner and last joined room for their existing lifetimes.
-    // A fresh listing must supply metadata if this room ID is reused.
 }
 void HandleRoomMemberEnter(CGameMode&,const PacketView& packet)
 {

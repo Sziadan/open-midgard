@@ -106,16 +106,16 @@ AUDIT-0x00CD,0x00CD,map,S2C,PK47,PK01;PK02;PK48,Selected low-byte acknowledgemen
 AUDIT-0x00CE,0x00CE,map,C2S,PK47,PK01;PK02;PK48;PK46,Selected GM disconnect-all request captured from source chat,C2S_ONLY,PK46.02-GM-DISCONNECT-ALL
 AUDIT-0x00CF,0x00CF,map,C2S,PK16,PK01;PK02;PK47;PK48;PK46,Selected per-name deny and allow captured from context and chat commands with reply notices,C2S_ONLY,PK46.02-map-reject-whisper-request
 AUDIT-0x00D0,0x00D0,map,C2S,PK16,PK01;PK02;PK47;PK48;PK46,Selected three-byte global deny and allow captured from source chat commands with reply notices,C2S_ONLY,PK46.02-map-private-message-ignore-requests
-AUDIT-0x00D1,0x00D1,map,S2C,PK16,PK01;PK02;PK47;PK48;PK45,Provisional source-symbol family routing; manually confirm canonical identity,UNREVIEWED,
-AUDIT-0x00D2,0x00D2,map,S2C,PK16,PK01;PK02;PK47;PK48,Provisional source-symbol family routing; manually confirm canonical identity,UNREVIEWED,
+AUDIT-0x00D1,0x00D1,map,S2C,PK16,PK01;PK02;PK47;PK48;PK45,Selected per-name preference writer and result replay pass. Live acceptance remains open.,APPLICABLE_AND_FULLY_IMPLEMENTED_VERIFIED,PK16.04-verification-boundary
+AUDIT-0x00D2,0x00D2,map,S2C,PK16,PK01;PK02;PK47;PK48,Selected global preference writer and result replay pass. Live acceptance remains open.,APPLICABLE_AND_FULLY_IMPLEMENTED_VERIFIED,PK16.04-verification-boundary
 AUDIT-0x00D3,0x00D3,map,C2S,PK16,PK01;PK02;PK47;PK48;PK46,Selected two-byte exclusion list query captured from source chat and reply displayed,C2S_ONLY,PK46.02-map-private-message-ignore-requests
-AUDIT-0x00D4,0x00D4,map,S2C,PK16,PK01;PK02;PK47;PK48,Provisional source-symbol family routing; manually confirm canonical identity,UNREVIEWED,
+AUDIT-0x00D4,0x00D4,map,S2C,PK16,PK01;PK02;PK47;PK48,Selected empty and full exclusion lists and display-only replay pass. Live acceptance remains open.,APPLICABLE_AND_FULLY_IMPLEMENTED_VERIFIED,PK16.04-verification-boundary
 AUDIT-0x00D5,0x00D5,map,C2S,PK31,PK01;PK02;PK47;PK48;PK46,Selected room creation captured,C2S_ONLY,PK46.02-CHAT-ROOM-REQUESTS
-AUDIT-0x00D6,0x00D6,map,S2C,PK31,PK01;PK02;PK47;PK48,Three-byte create acknowledgement. Replay verifies pending draft ownership on success and the refusal notice branches. Live verification remains open.,UNREVIEWED,PK31.04-ROOM-VERIFICATION
-AUDIT-0x00D7,0x00D7,map,S2C,PK24,PK01;PK02;PK47;PK48;PK09,Room listing metadata retained independently of the owner actor in PK09.21 replay. Live verification remains open.,UNREVIEWED,PK09.21-ROOM-LIFECYCLE
-AUDIT-0x00D8,0x00D8,map,S2C,PK31,PK01;PK02;PK47;PK48,Replay withdraws a matching room and preserves a replacement title when the old room is withdrawn again. Live verification remains open.,UNREVIEWED,PK09.21-ROOM-LIFECYCLE
+AUDIT-0x00D6,0x00D6,map,S2C,PK31,PK01;PK02;PK47;PK48,Selected room create reply and pending draft replay pass. Live verification remains open.,APPLICABLE_AND_FULLY_IMPLEMENTED_VERIFIED,PK31.04-ROOM-VERIFICATION
+AUDIT-0x00D7,0x00D7,map,S2C,PK31,PK01;PK02;PK47;PK48;PK09;PK24,Selected room listing writer and owner-independent metadata replay pass. Live verification remains open.,APPLICABLE_AND_FULLY_IMPLEMENTED_VERIFIED,PK09.21-ROOM-LIFECYCLE
+AUDIT-0x00D8,0x00D8,map,S2C,PK31,PK01;PK02;PK47;PK48,Selected withdrawal writer and known and unknown room replay pass. Live verification remains open.,APPLICABLE_AND_FULLY_IMPLEMENTED_VERIFIED,PK09.21-ROOM-LIFECYCLE
 AUDIT-0x00D9,0x00D9,map,C2S,PK31,PK01;PK02;PK47;PK48;PK46,Selected public and private room joins captured,C2S_ONLY,PK46.02-CHAT-ROOM-REQUESTS
-AUDIT-0x00DA,0x00DA,map,S2C,PK31,PK01;PK02;PK47;PK48,Replay covers refusal notices while unjoined and a refused retry after confirmed membership. Live verification remains open.,UNREVIEWED,PK09.21-ROOM-LIFECYCLE
+AUDIT-0x00DA,0x00DA,map,S2C,PK31,PK01;PK02;PK47;PK48,Selected room refusal writer and pending and joined replay pass. Live verification remains open.,APPLICABLE_AND_FULLY_IMPLEMENTED_VERIFIED,PK09.21-ROOM-LIFECYCLE
 AUDIT-0x00DB,0x00DB,map,S2C,PK31,PK01;PK02;PK47;PK48;PK09,Selected join confirmation carries the local roster and opens without the owner actor in PK09.21 replay. Live verification remains open.,UNREVIEWED,PK09.21-ROOM-LIFECYCLE
 AUDIT-0x00DC,0x00DC,map,S2C,PK31,PK01;PK02;PK47;PK48;PK09,Member arrival updates a confirmed room in PK09.21 replay. Live verification remains open.,UNREVIEWED,PK09.21-ROOM-LIFECYCLE
 AUDIT-0x00DD,0x00DD,map,S2C,PK31,PK01;PK02;PK47;PK48;PK09,Peer departure and self-exit replayed with confirmed room ownership. Live verification remains open.,UNREVIEWED,PK09.21-ROOM-LIFECYCLE
