@@ -1566,6 +1566,12 @@ void ReplaySkillCastAck(const std::string& path)
         "production packet reader rejected skill cast acknowledgement");
     Require(packet.packetId == 0x013E && consumed == static_cast<int>(packets[0].bytes.size()),
         "skill cast acknowledgement framing differs from scenario metadata");
+    auto oversized = packets[0].bytes;
+    oversized.push_back(0);
+    const int previousState = fixture.source.m_stateId;
+    Require(router.Dispatch(fixture.mode, {0x013E, 25, oversized.data()})
+        && fixture.source.m_stateId == previousState && !fixture.source.m_beginSpellEffect
+        && !fixture.target.m_magicTargetEffect, "oversized 0x013E started cast motion or effects");
     Require(router.Dispatch(fixture.mode, packet), "default client router did not dispatch skill cast acknowledgement");
 
     std::ifstream runtimeLog("debug_hp_" + std::to_string(GetCurrentProcessId()) + ".log");

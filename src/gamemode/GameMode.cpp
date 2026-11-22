@@ -5531,6 +5531,15 @@ bool IsTargetWithinAttackRange(int sourceTileX, int sourceTileY, int targetTileX
     return (std::max)(std::abs(sourceTileX - targetTileX), std::abs(sourceTileY - targetTileY)) <= clampedRange;
 }
 
+bool IsWithinBasicAttackRange(int sourceTileX, int sourceTileY, int targetTileX, int targetTileY, int attackRange)
+{
+    // The selected server truncates Euclidean distance after subtracting 0.1.
+    const double radius = (std::max)(1, attackRange) + 1.1;
+    const double dx = static_cast<double>(sourceTileX) - targetTileX;
+    const double dy = static_cast<double>(sourceTileY) - targetTileY;
+    return dx * dx + dy * dy < radius * radius;
+}
+
 // The visible body can be ahead of the cell the server last confirmed.
 // Sending a skill from that predicted cell is what produces a swing with no
 // hit and no SP cost: the server drops the request and never echoes it.
@@ -5656,7 +5665,7 @@ bool ResolveAttackChaseCell(CGameMode& mode,
     }
 
     const int clampedRange = (std::max)(1, attackRange);
-    if (IsTargetWithinAttackRange(sourceTileX, sourceTileY, targetTileX, targetTileY, clampedRange)) {
+    if (IsWithinBasicAttackRange(sourceTileX, sourceTileY, targetTileX, targetTileY, clampedRange)) {
         return false;
     }
 
@@ -5684,16 +5693,18 @@ bool ResolveAttackChaseCell(CGameMode& mode,
     };
 
     std::vector<ChaseCandidate> candidates;
-    candidates.reserve(static_cast<size_t>((clampedRange * 2 + 1) * (clampedRange * 2 + 1)));
-    for (int dy = -clampedRange; dy <= clampedRange; ++dy) {
-        for (int dx = -clampedRange; dx <= clampedRange; ++dx) {
-            const int ringDistance = (std::max)(std::abs(dx), std::abs(dy));
-            if (ringDistance == 0 || ringDistance > clampedRange) {
+    const auto& attr = *mode.m_world->m_attr;
+    const int firstY = (std::max)(0, targetTileY - clampedRange);
+    const int lastY = (std::min)(attr.m_height - 1, targetTileY + clampedRange);
+    const int firstX = (std::max)(0, targetTileX - clampedRange);
+    const int lastX = (std::min)(attr.m_width - 1, targetTileX + clampedRange);
+    for (int candidateY = firstY; candidateY <= lastY; ++candidateY) {
+        for (int candidateX = firstX; candidateX <= lastX; ++candidateX) {
+            if ((candidateX == targetTileX && candidateY == targetTileY)
+                || !IsWithinBasicAttackRange(candidateX, candidateY, targetTileX, targetTileY, clampedRange)) {
                 continue;
             }
 
-            const int candidateX = targetTileX + dx;
-            const int candidateY = targetTileY + dy;
             candidates.push_back({
                 candidateX,
                 candidateY,
@@ -5808,7 +5819,7 @@ bool IsAttackTargetWithinRange(CGameMode& mode, const CGameActor& target, int at
         return false;
     }
 
-    return IsTargetWithinAttackRange(playerTileX, playerTileY, targetTileX, targetTileY, attackRange);
+    return IsWithinBasicAttackRange(playerTileX, playerTileY, targetTileX, targetTileY, attackRange);
 }
 
 bool IsCurrentMoveDestinationWithinRange(CGameMode& mode, const CGameActor& target, int attackRange)
@@ -5834,7 +5845,7 @@ bool IsCurrentMoveDestinationWithinRange(CGameMode& mode, const CGameActor& targ
         return false;
     }
 
-    if (!IsTargetWithinAttackRange(moveDestX, moveDestY, targetTileX, targetTileY, attackRange)) {
+    if (!IsWithinBasicAttackRange(moveDestX, moveDestY, targetTileX, targetTileY, attackRange)) {
         return false;
     }
 
@@ -5846,7 +5857,7 @@ bool IsCurrentMoveDestinationWithinRange(CGameMode& mode, const CGameActor& targ
         && mode.m_attackChaseTargetGid == target.m_gid
         && mode.m_attackChaseSourceCellX >= 0
         && mode.m_attackChaseSourceCellY >= 0
-        && !IsTargetWithinAttackRange(
+        && !IsWithinBasicAttackRange(
             mode.m_attackChaseSourceCellX,
             mode.m_attackChaseSourceCellY,
             targetTileX,

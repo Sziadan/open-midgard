@@ -5292,7 +5292,7 @@ bool IsMonsterSkillActor(const CGameActor* actor);
 
 void HandleSkillCastAck(CGameMode& mode, const PacketView& packet)
 {
-    if (!packet.data || packet.packetLength < 24) {
+    if (!packet.data || packet.packetLength != 24) {
         return;
     }
 

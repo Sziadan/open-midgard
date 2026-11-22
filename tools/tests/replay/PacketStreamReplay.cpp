@@ -9316,6 +9316,11 @@ void AttackChaseProductionReplay()
     auto invalid = correction;
     invalid[7] = 0xff;
     dispatch(invalid);
+    auto oversizedCorrection = correction;
+    oversizedCorrection.push_back(0);
+    const std::array<u8, 5> oversizedRange{0x3a, 1, 9, 0, 0};
+    Require(router.Dispatch(mode, {0x0139, 17, oversizedCorrection.data()})
+        && router.Dispatch(mode, {0x013A, 5, oversizedRange.data()}), "attack range routes missing");
     Require(mode.m_attackChaseRange == 3 && !mode.m_hasAttackChaseHint
             && g_session.m_playerPosY == 2 && target.m_pos.x == -2.5f,
         "stale or off-map 0139 changed the current chase");
@@ -9357,6 +9362,19 @@ void AttackChaseProductionReplay()
     mode.UpdateAttackChase();
     Require(g_session.m_playerPosX == 6 && SelectSocket(peer.peer.value, true, false, std::chrono::milliseconds(50)) == 0,
         "a reply after the lock was cleared moved the player or resumed the attack");
+
+    mode.m_lastLockOnMonGid = targetGid;
+    correction[8] = 8;
+    correction[10] = 5;
+    correction[12] = 5;
+    correction[14] = 3;
+    dispatch(correction);
+    mode.m_lastAttackRequestTick = GetTickCount();
+    mode.UpdateAttackChase();
+    const auto diagonalMove = peer.ReceiveExact(8);
+    Require(diagonalMove[0] == 0xa7 && diagonalMove[1] == 0
+        && mode.m_lastMoveRequestCellX == 6 && mode.m_lastMoveRequestCellY == 5,
+        "0139 treated the rejected diagonal as in range or chose another rejected square corner");
     connection->Disconnect();
     g_session.SetPlayerPosDir(savedX, savedY, savedDir);
     g_world.m_actorList.remove(&player);
