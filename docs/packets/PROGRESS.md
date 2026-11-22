@@ -4945,3 +4945,7 @@ The selected reference uses default typography for speech balloons and titles wh
 ## 2026-11-22 — later map routes and direct writers
 
 The selected reachability review closes 26 client framing-only rows and three later actor rows as inactive. The selected source probes and production replay verify the direct `07E2` cooldown notice and `081D` elemental snapshot. Live application remains open. [Map notice evidence](evidence/PK47.04-map-notice-continuation.md#pk4704-localized-value) · [Actor opcode evidence](evidence/PK47.04-early-08xx.md#pk4704-later-actor-07f7-07f9) · [Elemental evidence](evidence/PK29.03-elemental-snapshot.md)
+
+## 2026-11-22 — optional login boundary and script frames
+
+The `0825` review confirms the selected parser and the missing credential negotiation and validation. The separate OTP stub remains open. The selected `08B3` and `08D6` writer probes and replays verify maximum overhead text and matching dialog clear. [Login contract](contracts/PK44.LOGIN-REQUESTS.md#selected-sso-review) · [Overhead text evidence](evidence/PK25-showscript-overhead.md) · [Dialog clear evidence](evidence/PK25-clear-dialog.md)

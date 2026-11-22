@@ -61,6 +61,15 @@ void MannerAndColoredNoticeReplay()
     dispatch(scriptTail, 2);
     Require(actor.GetChatBubbleText() == "Tip : go!" && chat.size() == 5,
         "script text did not stay literal and overhead-only");
+    auto maximumScript = script;
+    maximumScript.resize(256);
+    maximumScript[2] = 0;
+    maximumScript[3] = 1;
+    const std::string maximumText(247, 'A');
+    std::copy(maximumText.begin(), maximumText.end(), maximumScript.begin() + 8);
+    dispatch(maximumScript, 1);
+    Require(actor.GetChatBubbleText() == maximumText && chat.size() == 5,
+        "maximum selected script text lost characters or wrote chat");
     world.UnregisterActor(&actor);
     actor.ClearChatBubbleText();
     dispatch(script, 1);

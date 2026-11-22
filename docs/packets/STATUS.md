@@ -1,5 +1,7 @@
 # Packet implementation status
 
+**Login and script packets**. Optional `0825` still needs a verified credential flow and server frame validation. The selected `08B3` and `08D6` writers and production replays pass at the overhead text size and dialogue ownership boundaries. [Login contract](contracts/PK44.LOGIN-REQUESTS.md#selected-sso-review) · [Dialog clear evidence](evidence/PK25-clear-dialog.md)
+
 **Later map packet review**. Selected `07E2` cooldown notices and `081D` elemental snapshots pass exact writer and client replay checks. The 26 framing-only rows and three later actor opcodes are inactive for the selected profile. [Map notice evidence](evidence/PK47.04-map-notice-continuation.md#pk4704-localized-value) · [Elemental evidence](evidence/PK29.03-elemental-snapshot.md)
 
 **Font and legacy packet review**. Selected `02EB` and `02EF` keep the full font word, and the retained reference uses default typography. Preprocessing confirms 152 inactive selected map registrations. [Font evidence](evidence/PK45.03-accept-enter-variants.md#retained-font-presentation-2026-11-22) · [Registry evidence](evidence/PK47.04-legacy-02e2-02f8.md#pk4704-legacy-02f3-0389)

@@ -287,8 +287,10 @@ void NpcDialogueActionsReplay()
 
         FeedNpcDialoguePacket(mode, peer, NpcIdFrame(0x00b5, 2, kDialogueNpcId, 6));
         FeedNpcDialoguePacket(mode, peer, NpcIdFrame(0x08d6, 2, kDialogueNpcId + 1, 6));
+        FeedNpcDialoguePacket(mode, peer, NpcIdFrame(0x08d6, 2, 0, 6));
         Require(say->GetDisplayText() == "Keep this" && say->IsNextAction(),
-            "clear for a different NPC changed the active dialog");
+            "clear for a different or absent NPC changed the active dialog");
+        FeedNpcDialoguePacket(mode, peer, NpcIdFrame(0x08d6, 2, kDialogueNpcId, 6));
         FeedNpcDialoguePacket(mode, peer, NpcIdFrame(0x08d6, 2, kDialogueNpcId, 6));
         Require(g_windowMgr.m_sayDialogWnd == say && say->m_show && say->GetDisplayText().empty()
             && !say->HasActionButton() && mode.m_isOnQuest && mode.m_lastNaid == kDialogueNpcId,
