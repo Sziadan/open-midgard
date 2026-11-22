@@ -1,5 +1,7 @@
 # Packet implementation status
 
+**Storage close**. An empty `00F2` refresh clears the old rows and dismisses prompts that need those rows. Selected `00F8` closes storage and clears its state. Replay covers fragmented close and empty reopen. [Storage evidence](evidence/PK45.03-storage-lifecycle.md#selected-storage-close-verification)
+
 **Trade results**. Selected `01F5` checks pending trade ownership for acceptance and failure, including the server's zero-ID failures before assigning a partner. Delayed results leave active exchanges intact. The two-client acceptance-distance gap remains open. [Trade result evidence](evidence/PK45.03-commerce-trade-lifecycle.md#selected-trade-result-ownership)
 
 **Trade invitations**. The selected server uses `01F4`. Replay verifies inviter identity, base-level prompt data, `/notrade` decline and the legacy name-only `00E5` route. [Trade invitation evidence](evidence/PK45.03-commerce-trade-lifecycle.md#selected-trade-invitation-verification)

@@ -4635,3 +4635,7 @@ The pinned server selects `01F4`. Production replay covers both invite layouts, 
 ## 2026-11-22 — PK13.03 trade result ownership
 
 Selected `01F5` now checks pending peer ownership before applying a result. The outgoing request retains its valid zero-ID failure path, and delayed results leave active exchanges intact. The accept-time distance mismatch still requires a server correction and independent two-client verification. [Trade result verification](evidence/PK45.03-commerce-trade-lifecycle.md#selected-trade-result-ownership)
+
+## 2026-11-22 — PK45.03 selected storage close
+
+An empty `00F2` clears stale rows and their withdrawal prompts while retaining the open storage session. Production replay checks selected `00F8` framing, window and input cleanup, stale deltas, and reopening without old rows. [Storage close verification](evidence/PK45.03-storage-lifecycle.md#selected-storage-close-verification)

@@ -50,6 +50,7 @@
 #include "ui/UIItemIdentifyWnd.h"
 #include "ui/UIItemPurchaseWnd.h"
 #include "ui/UIItemSellWnd.h"
+#include "ui/UIStorageWnd.h"
 #include "ui/UIWindowMgr.h"
 #include "ui/UIRechargeGage.h"
 #include "ui/UIShortCutWnd.h"
@@ -7794,16 +7795,17 @@ void StorageTransferProductionReplay()
     SkillPacketReplayAccess::SetCurrent(&mode);
     CGameModePacketRouter router;
     RegisterDefaultGameModePacketHandlers(router);
+    TestConnection input;
     const auto dispatch = [&](const std::vector<u8>& bytes) {
-        PacketView view{};
-        int consumed = 0;
-        Require(TryReadPacket(bytes.data(), bytes.size(), view, consumed)
-            && consumed == bytes.size() && router.Dispatch(mode, view), "storage frame did not dispatch");
+        Require(input.QueueBytes(bytes) && ProcessGameModePacketLoop(mode, input, router, 1).packetsDispatched == 1,
+            "storage frame did not dispatch");
     };
     auto* connection = CRagConnection::instance();
     connection->Disconnect();
     LoopbackPeer peer(*connection);
-    g_session.OpenStorage(2, 600);
+    dispatch({0xf2, 0, 2, 0, 0x58, 2});
+    Require(g_windowMgr.m_storageWnd && g_windowMgr.m_storageWnd->m_show,
+        "storage status did not open the storage panel");
     ITEM_INFO item{};
     item.m_itemIndex = inventorySlot;
     item.SetItemId(501);
@@ -7850,12 +7852,39 @@ void StorageTransferProductionReplay()
     Require(!g_session.GetStorageItemByIndex(storageSlot) && g_session.GetStorageCurrentCount() == 2
         && g_session.GetInventoryItemByIndex(inventorySlot)->m_num == 2,
         "storage removal subtracted from the authoritative slot count a second time");
-    prompt->OpenGameNumberPrompt("Withdraw", CGameMode::GameMsg_RequestStorageWithdrawItem, storageSlot, 2, 2, nullptr, 501);
-    dispatch({0xf8,0});
     dispatch(add);
-    Require(!g_session.IsStorageOpen() && !g_session.GetStorageItemByIndex(storageSlot)
-        && !prompt->IsGameNumberPromptFor(CGameMode::GameMsg_RequestStorageWithdrawItem),
-        "storage close retained its prompt or accepted a subsequent delta");
+    prompt->OpenGameNumberPrompt("Withdraw", CGameMode::GameMsg_RequestStorageWithdrawItem, storageSlot, 2, 2, nullptr, 501);
+    const std::array<u8, 1> shortClose{0xf8};
+    Require(router.Dispatch(mode, PacketView{0x00f8, 1, shortClose.data()})
+            && g_session.IsStorageOpen() && g_session.GetStorageItemByIndex(storageSlot)
+            && prompt->IsGameNumberPromptFor(CGameMode::GameMsg_RequestStorageWithdrawItem),
+        "short storage close changed storage or its prompt");
+    dispatch({0xf2, 0, 0, 0, 0x58, 2});
+    Require(g_session.IsStorageOpen() && g_session.GetStorageCurrentCount() == 0
+            && g_session.GetStorageMaxCount() == 600 && !g_session.GetStorageItemByIndex(storageSlot)
+            && g_windowMgr.m_storageWnd->m_show
+            && !prompt->IsGameNumberPromptFor(CGameMode::GameMsg_RequestStorageWithdrawItem),
+        "empty refresh did not clear stale storage rows and their prompt while keeping storage open");
+    prompt->OpenGameNumberPrompt("Store", CGameMode::GameMsg_RequestStorageStoreItem, inventorySlot, 2, 2, nullptr, 501);
+    dispatch({0xf2, 0, 0, 0, 0x58, 2});
+    Require(prompt->IsGameNumberPromptFor(CGameMode::GameMsg_RequestStorageStoreItem),
+        "empty storage refresh dismissed a valid deposit prompt");
+    Require(input.QueueBytes({0xf8}) && ProcessGameModePacketLoop(mode, input, router, 1).packetsDispatched == 0
+            && g_session.IsStorageOpen() && prompt->IsGameNumberPromptFor(CGameMode::GameMsg_RequestStorageStoreItem),
+        "partial storage close took effect before its second byte");
+    dispatch({0});
+    dispatch(add);
+    Require(!g_session.IsStorageOpen() && g_session.GetStorageMaxCount() == 0 && !g_windowMgr.m_storageWnd->m_show
+            && !g_session.GetStorageItemByIndex(storageSlot)
+            && !prompt->IsGameNumberPromptFor(CGameMode::GameMsg_RequestStorageStoreItem),
+        "storage close retained its window or prompt or accepted a subsequent delta");
+    dispatch({0xf2, 0, 0, 0, 0x58, 2});
+    Require(g_session.IsStorageOpen() && g_windowMgr.m_storageWnd->m_show
+            && !g_session.GetStorageItemByIndex(storageSlot), "storage reopen reused a stale item");
+    dispatch(add);
+    dispatch({0xf8, 0});
+    Require(!g_session.IsStorageOpen() && !g_session.GetStorageItemByIndex(storageSlot),
+        "storage close retained a populated row");
     connection->Disconnect();
     g_session.RemoveInventoryItem(inventorySlot, 0);
     g_windowMgr.DeleteWindow(prompt);

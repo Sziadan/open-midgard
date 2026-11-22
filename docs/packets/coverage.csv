@@ -145,7 +145,7 @@ AUDIT-0x00F4,0x00F4,map,unresolved,PK38,PK01;PK02;PK47;PK48;PK45,Selected storag
 AUDIT-0x00F5,0x00F5,map,C2S,PK38,PK01;PK02;PK47;PK48;PK46,Selected floor pickup and item lifecycle captured,C2S_ONLY,PK46.02-ITEM-ACTION-REQUESTS;PK38.01-ITEM-ACTION-INVENTORY
 AUDIT-0x00F6,0x00F6,map,S2C,PK38,PK01;PK02;PK47;PK48;PK45,Selected storage decrement updates the rendered stack and preserves it on zero or oversized amounts,APPLICABLE_AND_FULLY_IMPLEMENTED_VERIFIED,PK38.04-ITEM-ACTION-VERIFICATION
 AUDIT-0x00F7,0x00F7,map,C2S,PK46,PK01;PK02;PK47;PK48;PK45,Storage withdrawal and rejection recovery captured,C2S_ONLY,PK46.02-PERSONAL-STORAGE-REQUESTS
-AUDIT-0x00F8,0x00F8,map,S2C,PK45,PK01;PK02;PK47;PK48,PK45.03-storage-lifecycle traces two-byte S2C ZC_CLOSE_STORE to SELF and client window closure; empty/reopen ordering remains open,UNREVIEWED,
+AUDIT-0x00F8,0x00F8,map,S2C,PK45,PK01;PK02;PK47;PK48,Selected close and empty refresh and stale delta and reopen replayed in PK45.03-storage-lifecycle.md.,APPLICABLE_AND_FULLY_IMPLEMENTED_VERIFIED,PK45.03-STORAGE-CLOSE
 AUDIT-0x00F9,0x00F9,map,C2S,PK15,PK01;PK02;PK47;PK48;PK46,Legacy party creation parser with default loot rules,C2S_ONLY,PK46.02-PARTY-MEMBERSHIP-REQUESTS
 AUDIT-0x00FA,0x00FA,map,S2C,PK15,PK01;PK02;PK47;PK48;PK45,Provisional source-symbol family routing; manually confirm canonical identity,UNREVIEWED,
 AUDIT-0x00FB,0x00FB,map,unresolved,PK15,PK01;PK02;PK47;PK48;PK45,Provisional source-symbol family routing; manually confirm canonical identity,UNREVIEWED,

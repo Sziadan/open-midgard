@@ -2731,7 +2731,14 @@ void HandleStorageStatus(CGameMode&, const PacketView& packet)
     const int maxCount = static_cast<int>(ReadLE16(packet.data + 4));
     if (currentCount > maxCount || maxCount > ro::item_snapshot::kStorageSlots) return;
     // An empty refresh has no category frames. The count still establishes emptiness.
-    if (currentCount == 0) g_session.ClearStorageItems();
+    if (currentCount == 0) {
+        g_session.ClearStorageItems();
+        UINpcInputWnd* const prompt = g_windowMgr.m_npcInputWnd;
+        if (prompt && (prompt->IsGameNumberPromptFor(CGameMode::GameMsg_RequestStorageWithdrawItem)
+            || prompt->IsGameNumberPromptFor(CGameMode::GameMsg_RequestStorageToCart))) {
+            prompt->HideInput();
+        }
+    }
     const bool wasOpen = g_session.IsStorageOpen();
     g_session.OpenStorage(currentCount, maxCount);
     if (wasOpen) {
@@ -2808,8 +2815,9 @@ void HandleStorageItemRemoved(CGameMode&, const PacketView& packet)
         amount);
 }
 
-void HandleStorageClose(CGameMode&, const PacketView&)
+void HandleStorageClose(CGameMode&, const PacketView& packet)
 {
+    if (!packet.data || packet.packetLength != 2) return;
     g_session.CloseStorage();
     g_windowMgr.CloseStorageWindows();
     DbgLog("[GameMode] storage close\n");
