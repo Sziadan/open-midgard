@@ -1,5 +1,7 @@
 # Packet implementation status
 
+**Mercenary skill list**. Selected `029D` replaces skills only for the active mercenary. The client recognizes Mind Blaster (`8241`) from the selected server. [Mercenary refresh evidence](evidence/PK29.04-mercenary-refresh.md#selected-029d-skill-list)
+
 **Mercenary initialization**. Selected `029B` preserves unsigned contract expiry in the status window. Replay verifies same-GID refresh and retirement of a replaced C++ controller. [Mercenary refresh evidence](evidence/PK29.04-mercenary-refresh.md)
 
 **Rental countdown and expiry**. Selected `0298` warns about the remaining time. Selected `0299` decrements one only if the inventory index still contains the named item. Scheduled expiry then applies the server's full-count `00AF`. [Rental evidence](evidence/PK33.05-rental-expiry.md)

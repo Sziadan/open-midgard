@@ -12,9 +12,10 @@ constexpr bool IsHomunculusSkill(int id)
 }
 
 constexpr int kMercenarySkillFirst = 8200;
-constexpr int kMercenarySkillEnd = 8241;
+constexpr int kMercenarySkillEnd = 8242;
 constexpr int kMercenaryRemoveTrapSkill = 8213;
 constexpr int kMercenaryDevotionSkill = 8221;
+constexpr int kMercenaryMindBlasterSkill = 8241;
 constexpr bool IsMercenarySkill(int id)
 {
     return id >= kMercenarySkillFirst && id < kMercenarySkillEnd;

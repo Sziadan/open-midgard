@@ -1120,4 +1120,5 @@ static constexpr const char* kSourceMercSkillNames[] = {
     "MER_KYRIE",
     "MER_BLESSING",
     "MER_INCAGI",
+    "MER_INVINCIBLEOFF2",
 };

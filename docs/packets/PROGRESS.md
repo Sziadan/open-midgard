@@ -4877,3 +4877,7 @@ The source probe verifies countdown and scheduled expiry emission followed by fu
 ## 2026-11-22 — mercenary initialization snapshot
 
 The selected source probe verifies the 80-byte `029B` snapshot. Production replay confirms mercenary fields and high-bit expiration text while preserving the active C++ controller on same-ID refresh. Live selected-server verification remains open. [Mercenary refresh evidence](evidence/PK29.04-mercenary-refresh.md#selected-029b-snapshot)
+
+## 2026-11-22 — active mercenary skill list
+
+The selected source probe verifies `029D` including its 8241 row. Production replay verifies active-contract gating and Mind Blaster list replacement. Live skill use remains open. [Mercenary skill evidence](evidence/PK29.04-mercenary-refresh.md#selected-029d-skill-list)

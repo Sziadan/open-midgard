@@ -177,6 +177,7 @@ bool CSkillMgr::BuildSkillIdMapFromNameTable()
         SkillMetadata metadata;
         metadata.skillId = e.id;
         metadata.skillIdName = e.name;
+        if (e.id == SKILL_INFO::kMercenaryMindBlasterSkill) metadata.displayName = "Mind Blaster";
         m_byId[e.id] = std::move(metadata);
         m_idBySkillName[ToLowerAscii(std::string(e.name))] = e.id;
     }

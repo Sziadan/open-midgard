@@ -959,6 +959,7 @@ static const SkillEnumEntry kSkillEnumEntries[] = {
     {8238, "MER_KYRIE"},
     {8239, "MER_BLESSING"},
     {8240, "MER_INCAGI"},
+    {8241, "MER_INVINCIBLEOFF2"},
     {8401, "EL_CIRCLE_OF_FIRE"},
     {8402, "EL_FIRE_CLOAK"},
     {8403, "EL_FIRE_MANTLE"},

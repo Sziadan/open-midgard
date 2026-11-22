@@ -4679,6 +4679,9 @@ void CompanionSkillListReplay()
     RegisterDefaultGameModePacketHandlers(router);
     const auto oldHomun = g_session.GetHomunSkillItems();
     const auto oldMerc = g_session.GetMercSkillItems();
+    const auto oldMercStatus = g_session.m_merStatus;
+    const auto oldMercGid = g_session.m_merGID;
+    const auto oldMercTarget = g_session.m_merTarget;
     const auto oldHomunStatus = g_session.m_homunStatus;
     const auto oldMode = SkillPacketReplayAccess::Current();
     const auto oldModeType = SkillPacketReplayAccess::CurrentType();
@@ -4709,7 +4712,19 @@ void CompanionSkillListReplay()
             "companion skill list packet did not frame and dispatch");
     };
     listPacket(0x0235, 8000, 3);
+    g_session.m_merGID = 0;
+    g_session.m_merStatus = {};
+    g_session.ClearMercSkillItems();
+    listPacket(0x029d, 8201, 1);
+    Require(g_session.GetMercSkillItems().empty(), "029D populated skills before mercenary initialization");
+    const std::array<u8, 80> mercIdentity{0x9b, 0x02, 0x42, 0, 0, 0xf1};
+    Require(router.Dispatch(mode, PacketView{0x029b, 80, mercIdentity.data()}) && g_session.m_merStatus.alive,
+        "029B did not establish a mercenary for the skill list");
     listPacket(0x029d, 8200, 1);
+    const std::array<u8, 41> inconsistentLength{0x9d, 0x02, 4, 0, 0x31, 0x20};
+    Require(router.Dispatch(mode, PacketView{0x029d, 41, inconsistentLength.data()})
+        && g_session.GetMercSkillItemBySkillId(8200) && g_session.GetMercSkillItems().size() == 1,
+        "029D with an inconsistent length changed the current skill list");
     auto* homun = static_cast<UICompanionSkillListWnd*>(g_windowMgr.MakeWindow(UIWindowMgr::WID_HOMUNSKILLLISTWND));
     auto* merc = static_cast<UICompanionSkillListWnd*>(g_windowMgr.MakeWindow(UIWindowMgr::WID_MERSKILLLISTWND));
     if (homun) homun->Resize(280, 120);
@@ -4859,6 +4874,27 @@ void CompanionSkillListReplay()
         "companion skill windows did not restore separate saved sizes");
     homun->Resize(280, 120);
 
+    std::array<u8, 41> mindBlaster{0x9d, 0x02, 41, 0, 0x31, 0x20, 1};
+    mindBlaster[10] = 1;
+    mindBlaster[14] = 2;
+    constexpr char mindBlasterWireName[] = "MER_INVINCIBLEOFF2";
+    std::memcpy(mindBlaster.data() + 16, mindBlasterWireName, sizeof(mindBlasterWireName));
+    PacketView mindBlasterView{};
+    int mindBlasterConsumed = 0;
+    Require(TryReadPacket(mindBlaster.data(), mindBlaster.size(), mindBlasterView, mindBlasterConsumed)
+        && mindBlasterConsumed == mindBlaster.size() && router.Dispatch(mode, mindBlasterView),
+        "Mind Blaster skill list did not frame or dispatch");
+    const auto* learnedMindBlaster = g_session.GetMercSkillItemBySkillId(SKILL_INFO::kMercenaryMindBlasterSkill);
+    Require(learnedMindBlaster && learnedMindBlaster->type == 1 && learnedMindBlaster->level == 1
+        && learnedMindBlaster->attackRange == 2 && learnedMindBlaster->skillIdName == mindBlasterWireName
+        && merc->GetRows().size() == 1 && merc->GetRows().front().id == SKILL_INFO::kMercenaryMindBlasterSkill,
+        "selected Mind Blaster row did not replace the prior mercenary list");
+    listPacket(0x029d, 8201, 0);
+    Require(merc->GetRows().empty(), "empty 029D did not clear the active mercenary's list");
+    mode.RetireMercenaryContract();
+    listPacket(0x029d, 8201, 1);
+    Require(g_session.GetMercSkillItems().empty(), "late 029D repopulated a retired mercenary's list");
+
     g_windowMgr.CloseCompanionWindows(true);
     g_windowMgr.CloseCompanionWindows(false);
     g_session.ClearHomunSkillItems();
@@ -4866,6 +4902,9 @@ void CompanionSkillListReplay()
     for (const auto& row : oldHomun) g_session.SetHomunSkillItem(row);
     for (const auto& row : oldMerc) g_session.SetMercSkillItem(row);
     g_session.m_homunStatus = oldHomunStatus;
+    g_session.m_merStatus = oldMercStatus;
+    g_session.m_merGID = oldMercGid;
+    g_session.m_merTarget = oldMercTarget;
     g_session.SetHomunSkillUseLevel(8000, oldHomunUse);
     g_session.SetHomunSkillUseLevel(8001, oldHealUse);
     g_session.SetMerSkillUseLevel(8200, oldMercUse);
@@ -5204,7 +5243,7 @@ void PendingCompanionActorSkillReplay()
     std::array<u8, 4 + 37 * 5> supportList{0x9d, 0x02, 189, 0};
     for (int index = 0; index < 4; ++index) {
         auto* row = supportList.data() + 4 + 37 * index;
-        row[0] = static_cast<u8>(8238 + index);
+        row[0] = static_cast<u8>(index == 3 ? 8242 : 8238 + index);
         row[1] = 0x20;
         row[2] = 16;
         row[6] = 3;
@@ -5218,7 +5257,7 @@ void PendingCompanionActorSkillReplay()
     devotionRow[10] = 9;
     Require(TryReadPacket(supportList.data(), supportList.size(), view, consumed)
         && consumed == supportList.size() && router.Dispatch(mode, view)
-        && !g_session.GetMercSkillItemBySkillId(8241),
+        && !g_session.GetMercSkillItemBySkillId(8242),
         "selected mercenary list did not frame or accepted an unusable skill");
     for (int skill = 8238; skill <= 8240; ++skill) {
         Require(std::string_view(SKILL_INFO::GetSkillIdNameBySkillId(skill)) == supportNames[skill - 8238],

@@ -2583,6 +2583,8 @@ void HandleElementalInfo(CGameMode&, const PacketView& packet)
 
 void HandleMercSkillList(CGameMode& mode, const PacketView& packet)
 {
+    if (!g_session.m_merGID || !g_session.m_merStatus.alive || !packet.data || packet.packetLength < 4
+        || ReadLE16(packet.data + 2) != packet.packetLength) return;
     HandleSkillInfoListByTarget(mode, packet, SkillInfoListTarget::Merc);
 }
 
