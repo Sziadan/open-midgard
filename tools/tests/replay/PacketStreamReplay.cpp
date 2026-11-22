@@ -12243,6 +12243,21 @@ void SelectedActorWalkingAndRemovalReplay()
     Require(mode.m_runtimeActors.at(gid) == actor && actor->m_shield == 2101 && actor->m_roty == 207.0f,
         "walking re-entry replaced identity or mistook weapon bytes or subcells for appearance fields");
 
+    std::vector<u8> compatibilityWalk(walk.begin(), walk.end() - 2);
+    compatibilityWalk[0] = 0x2c;
+    auto walkingBatch = compatibilityWalk;
+    walkingBatch.insert(walkingBatch.end(), walk.begin(), walk.end());
+    peer.Send(walkingBatch);
+    WaitKernelPending(connection, static_cast<int>(walkingBatch.size()));
+    Require(ProcessGameModePacketLoop(mode, connection, router, 1).packetsDispatched == 1
+        && mode.m_runtimeActors.at(gid) == actor && actor->m_weapon == 0x11234
+        && actor->m_shield == 2101 && actor->m_roty == 207.0f && actor->m_charfont == 0
+        && actor->m_isMoving && actor->m_path.m_cells.back().x == 5,
+        "022C lost appearance or misread subcell coordinates as facing");
+    Require(ProcessGameModePacketLoop(mode, connection, router, 1).packetsDispatched == 1
+        && connection.BufferedBytes() == 0 && actor->m_charfont == 0x1234,
+        "022C consumed the following selected walking entry");
+
     auto staleWalk = walk;
     staleWalk[27] = 0x80;
     staleWalk[28] = staleWalk[29] = staleWalk[30] = 0xff;

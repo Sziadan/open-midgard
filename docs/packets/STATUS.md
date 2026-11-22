@@ -1,5 +1,7 @@
 # Packet implementation status
 
+**Actor walking compatibility**. The selected server emits `02EC`. The retained 65-byte `022C` route keeps the full weapon value and current facing. [Walking source probe and TCP replay](evidence/PK45.03-actor-walking-decoder.md)
+
 **Actor spawn without font**. The selected server uses `02EE` and `02ED`. The retained `022A` and `022B` decoders now preserve 32-bit weapon values, and TCP replay verifies both boundaries. [Source layout and replay evidence](evidence/PK45.03-actor-nofont-022a-022b.md)
 
 **Weapon refine**. Selected `0221` offers and `0223` results match the replay. A failed refine now shows a distinct message when the bundled table repeats the success text. Inventory updates still come from the authoritative packets. [Weapon-refine contract](contracts/PK35.02-WEAPON-REFINE.md)

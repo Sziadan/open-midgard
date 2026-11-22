@@ -7786,7 +7786,7 @@ bool DecodeActorWalkingPacket(const PacketView& packet, RuntimeActorState& outSt
     outState.job = ReadLE16(packet.data + 17);
     outState.hairStyle = ReadLE16(packet.data + 19);
     DecodeFixedActorWeaponLook(outState, packet.data + 21,
-        hasFont && receiveProfile.id == ro::net::PacketVersionId::PacketVer23);
+        !hasFont || receiveProfile.id == ro::net::PacketVersionId::PacketVer23);
     outState.headBottom = ReadLE16(packet.data + 25);
     outState.headTop = ReadLE16(packet.data + 31);
     outState.headMid = ReadLE16(packet.data + 33);
@@ -7804,7 +7804,7 @@ bool DecodeActorWalkingPacket(const PacketView& packet, RuntimeActorState& outSt
     outState.ySize = packet.data[62];
     outState.clevel = ReadLE16(packet.data + 63);
     outState.charfont = hasFont ? ReadLE16(packet.data + 65) : 0;
-    outState.hasBodyDirection = !hasFont;
+    outState.hasBodyDirection = false; // POS2 ends in subcell coordinates for both variants.
 
     int srcX = 0;
     int srcY = 0;
