@@ -3540,7 +3540,7 @@ void UpdateStatusPointCost(u32 statusType, int value)
 
 void HandleGmStatusSummary(CGameMode&, const PacketView& packet)
 {
-    if (!packet.data || packet.packetLength < 42) {
+    if (!packet.data || packet.packetLength != 42) {
         return;
     }
 

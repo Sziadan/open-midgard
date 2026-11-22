@@ -2,7 +2,7 @@ void StatusSummary214Replay()
 {
     SetCase("status_summary_0214_display_only", "PK24.02",
         "PK24-0214-selected-20080910-signed-display",
-        "production default router -> HandleGmStatusSummary -> UIWindowMgr::SendMsg -> chat events");
+        "production TCP loop -> HandleGmStatusSummary -> UIWindowMgr::SendMsg -> chat events");
 
     CHARACTER_INFO character{};
     character.Str = 42;
@@ -62,8 +62,20 @@ void StatusSummary214Replay()
     g_windowMgr.ClearChatEvents();
     CGameModePacketRouter router;
     RegisterDefaultGameModePacketHandlers(router);
-    PacketView packet{0x0214, static_cast<u16>(frame.size()), frame.data()};
-    Require(router.Dispatch(mode, packet), "production router did not dispatch 0x0214");
+    std::vector<u8> oversized(frame.begin(), frame.end());
+    oversized.push_back(0);
+    PacketView invalid{0x0214, static_cast<u16>(oversized.size()), oversized.data()};
+    Require(router.Dispatch(mode, invalid) && g_windowMgr.GetChatEvents().empty(),
+        "oversized 0x0214 changed the transcript");
+    TestConnection input;
+    LoopbackPeer server(input);
+    server.Send({frame.begin(), frame.begin() + 14});
+    PumpUntilBuffered(input, 14);
+    Require(g_windowMgr.GetChatEvents().empty(), "partial status summary produced chat lines");
+    server.Send({frame.begin() + 14, frame.end()});
+    WaitKernelPending(input, static_cast<int>(frame.size() - 14));
+    Require(ProcessGameModePacketLoop(mode, input, router, 1).packetsDispatched == 1
+        && input.BufferedBytes() == 0, "production TCP loop did not dispatch one complete 0x0214");
 
     const auto& events = g_windowMgr.GetChatEvents();
     Require(events.size() == 5, "0x0214 did not emit exactly five Ref status-summary lines");
