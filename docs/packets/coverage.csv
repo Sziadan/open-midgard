@@ -243,9 +243,9 @@ AUDIT-0x0156,0x0156,map,S2C,PK11,PK01;PK02;PK47;PK48;PK45,"Explicit finding, ign
 AUDIT-0x0157,0x0157,map,C2S,PK47,PK01;PK02;PK48,Historical guild member open request has no selected parser,INACTIVE_FOR_SELECTED_SOURCE_CONFIG,PK47.04-LEGACY-GUILD-MEMBER
 AUDIT-0x0158,0x0158,map,S2C,PK47,PK01;PK02;PK48,Historical guild member open reply has no selected sender,INACTIVE_FOR_SELECTED_SOURCE_CONFIG,PK47.04-LEGACY-GUILD-MEMBER
 AUDIT-0x0159,0x0159,map,C2S,PK12,PK01;PK02;PK47;PK48;PK46,Selected confirmed Qt guild leave captured,C2S_ONLY,PK46.02-GUILD-ADMIN-REQUESTS
-AUDIT-0x015A,0x015A,map,unresolved,PK12,PK01;PK02;PK47;PK48;PK45,Provisional source-symbol family routing; manually confirm canonical identity,UNREVIEWED,
+AUDIT-0x015A,0x015A,map,S2C,PK12,PK01;PK02;PK47;PK48;PK45,Selected guild leave reason and roster cleanup verified through producer probe and production replay,APPLICABLE_AND_FULLY_IMPLEMENTED_VERIFIED,PK12.GUILD-DEPARTURE
 AUDIT-0x015B,0x015B,map,C2S,PK12,PK01;PK02;PK47;PK48;PK46,Selected confirmed guild expulsion captured through the Qt member action,C2S_ONLY,PK46.02-GUILD-EXPULSION-REQUEST
-AUDIT-0x015C,0x015C,map,unresolved,PK12,PK01;PK02;PK47;PK48;PK45,Provisional source-symbol family routing; manually confirm canonical identity,UNREVIEWED,
+AUDIT-0x015C,0x015C,map,S2C,PK12,PK01;PK02;PK47;PK48;PK45,Selected guild expulsion reason and local cleanup verified through producer probe and production replay,APPLICABLE_AND_FULLY_IMPLEMENTED_VERIFIED,PK12.GUILD-DEPARTURE
 AUDIT-0x015D,0x015D,map,C2S,PK12,PK01;PK02;PK47;PK48;PK46,Selected typed guild dissolution captured through the Qt guild window action,C2S_ONLY,PK46.02-GUILD-CREATION-DISSOLUTION
 AUDIT-0x015E,0x015E,map,S2C,PK12,PK01;PK02;PK47;PK48;PK45,Provisional source-symbol family routing; manually confirm canonical identity,UNREVIEWED,
 AUDIT-0x015F,0x015F,map,unresolved,PK12,PK01;PK02;PK47;PK48;PK45,Provisional source-symbol family routing; manually confirm canonical identity,UNREVIEWED,
@@ -390,9 +390,9 @@ AUDIT-0x01EA,0x01EA,map,S2C,PK30,PK01;PK02;PK47;PK48,Selected wedding broadcast 
 AUDIT-0x01EB,0x01EB,map,S2C,PK12,PK01;PK02;PK47;PK48;PK45,Selected guild coordinates and removal verified through emitter probe and production marker replay,APPLICABLE_AND_FULLY_IMPLEMENTED_VERIFIED,PK12.GUILD-POSITION
 AUDIT-0x01EC,0x01EC,map,S2C,PK47,PK01;PK02;PK48,Historical guild map change has no selected sender; selected removal uses 01EB,INACTIVE_FOR_SELECTED_SOURCE_CONFIG,PK47.04-GUILD-MEMBER-MAP-CHANGE
 AUDIT-0x01ED,0x01ED,map,C2S,PK24,PK01;PK02;PK47;PK48;PK46,Selected public prayer request captured,C2S_ONLY,PK46.02-super-novice-prayer
-AUDIT-0x01EE,0x01EE,map,unresolved,PK34,PK01;PK02;PK47;PK48;PK45,Provisional source-symbol family routing; manually confirm canonical identity,UNREVIEWED,
-AUDIT-0x01EF,0x01EF,map,unresolved,PK09,PK01;PK02;PK47;PK48;PK45,"Explicit finding, ignored-registration or family seed owner; source verification still required",UNREVIEWED,
-AUDIT-0x01F0,0x01F0,map,unresolved,PK34,PK01;PK02;PK47;PK48;PK45,Provisional source-symbol family routing; manually confirm canonical identity,UNREVIEWED,
+AUDIT-0x01EE,0x01EE,map,S2C,PK34,PK01;PK02;PK47;PK48;PK45,Legacy normal inventory header gated to an older profile; selected server emits 02E8,INACTIVE_FOR_SELECTED_SOURCE_CONFIG,PK34.LEGACY-NORMAL-LISTS
+AUDIT-0x01EF,0x01EF,map,S2C,PK09,PK01;PK02;PK47;PK48;PK45,Legacy normal cart header belongs to an older profile; selected server emits 02E9,INACTIVE_FOR_SELECTED_SOURCE_CONFIG,PK34.LEGACY-NORMAL-LISTS
+AUDIT-0x01F0,0x01F0,map,S2C,PK34,PK01;PK02;PK47;PK48;PK45,Legacy normal storage remains a client route; selected server emits 02EA,INACTIVE_FOR_SELECTED_SOURCE_CONFIG,PK34.LEGACY-NORMAL-LISTS
 AUDIT-0x01F1,0x01F1,login/char handshake,S2C,PK45,PK01;PK02;PK47;PK48,PK45.03-login-notify-error-01f1.md: login receive profile dispatches AC_NOTIFY_ERROR to handshake reset error dialog disconnect and login return. Client framing is variable length; selected-server identity and prefix/text contract remain unresolved.,UNREVIEWED,
 AUDIT-0x01F2,0x01F2,map,S2C,PK06,PK01;PK02;PK47;PK48,"Explicit finding, ignored-registration or family seed owner; source verification still required",UNREVIEWED,
 AUDIT-0x01F3,0x01F3,map,S2C,PK24,PK01;PK02;PK47;PK48;PK45,Selected direct actor effect verified by emitter probe and production local and remote actor replay,APPLICABLE_AND_FULLY_IMPLEMENTED_VERIFIED,PK24.DIRECT-EFFECTS

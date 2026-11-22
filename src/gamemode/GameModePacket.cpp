@@ -33,6 +33,7 @@
 #include "audio/Audio.h"
 #include "lua/LuaBridge.h"
 #include "ui/UIBasicInfoWnd.h"
+#include "ui/UIGuildWnd.h"
 #include "ui/UIChatRoomWnd.h"
 #include "ui/UIChatRoomSettingsWnd.h"
 #include "core/UiMessageStrings.h"
@@ -9080,19 +9081,60 @@ void ApplyCachedPartyHpToVisibleActor(CGameMode& mode, u32 aid, const std::strin
     }
 }
 
-void HandleGuildDeparture(CGameMode& mode,const PacketView& packet)
+void HandleGuildDeparture(CGameMode& mode, const PacketView& packet)
 {
-    if(!packet.data || packet.packetLength<(packet.packetId==0x15c?90:66))return;
-    const std::string name=ExtractFixedPacketString(packet,2,24);
-    if(name.empty())return;
-    auto& members=g_session.m_guildWindow.members;
-    for(const auto& member:members)if(member.name==name)mode.m_guildPosList.erase(member.account);
-    members.erase(std::remove_if(members.begin(),members.end(),[&](const auto& m){return m.name==name;}),members.end());
-    if(name==g_session.GetPlayerName()) {
-        g_session.m_localGuild={};g_session.m_guildWindow={};g_session.ClearGuildSkillItems();
-        mode.m_actorNameListByGID.erase(g_session.m_gid);
-        if(mode.m_world && mode.m_world->m_player){mode.m_world->m_player->m_gdid=0;mode.m_world->m_player->m_emblemVersion=0;}
-        RecordChat(mode,packet.packetId==0x15c?"You were expelled from the guild.":"You have left the guild.",0x00FFFFFFu,kChatChannelSystem);
+    const bool expelled = packet.packetId == 0x015C;
+    if (!packet.data || (!expelled && packet.packetId != 0x015A)
+        || packet.packetLength != (expelled ? 90 : 66)) {
+        return;
+    }
+    const std::string name = ExtractFixedPacketString(packet, 2, 24);
+    if (name.empty()) return;
+
+    ro::UiMessageStrings strings;
+    strings.Load();
+    if (name == g_session.GetPlayerName()) {
+        g_session.m_localGuild = {};
+        g_session.m_guildWindow = {};
+        g_session.ClearGuildSkillItems();
+        g_session.SetGuildSkillPoint(0);
+        mode.m_guildPosList.clear();
+        for (const u32 id : {g_session.m_aid, g_session.m_gid}) {
+            mode.m_actorNameListByGID.erase(id);
+            mode.m_actorNameByGIDReqTimer.erase(id);
+        }
+        if (mode.m_world && mode.m_world->m_player) {
+            mode.m_world->m_player->m_gdid = 0;
+            mode.m_world->m_player->m_emblemVersion = 0;
+            mode.m_world->InvalidateBillboardFrameCache();
+        }
+        g_windowMgr.DeleteWindow(g_windowMgr.m_guildWnd);
+        RecordChat(mode, strings.Get(expelled ? 490 : 489, expelled
+            ? "You were expelled from the guild." : "You have left the guild."),
+            0x00FF0000u, kChatChannelSystem);
+        return;
+    }
+
+    auto& guild = g_session.m_guildWindow;
+    for (const auto& member : guild.members) {
+        if (member.name != name) continue;
+        mode.m_guildPosList.erase(member.account);
+        if (member.online && guild.online > 0) --guild.online;
+    }
+    guild.members.erase(std::remove_if(guild.members.begin(), guild.members.end(),
+        [&name](const auto& member) { return member.name == name; }), guild.members.end());
+    if (g_windowMgr.m_guildWnd) g_windowMgr.m_guildWnd->Invalidate();
+
+    const auto notice = [&](unsigned id, const char* fallback, const std::string& value) {
+        const NoticeArguments arguments{{'s', value}};
+        auto message = FormatLocalizedNotice(strings.Get(id, fallback), arguments);
+        if (!message) message = FormatLocalizedNotice(fallback, arguments);
+        if (message) RecordChat(mode, *message, 0x00FFFF00u, kChatChannelSystem);
+    };
+    notice(expelled ? 370 : 364, expelled ? "%s was expelled from the guild." : "%s left the guild.", name);
+    const std::string reason = ExtractFixedPacketString(packet, 26, 40);
+    if (!reason.empty()) {
+        notice(expelled ? 371 : 365, "Reason: %s", reason);
     }
 }
 

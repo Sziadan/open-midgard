@@ -12058,6 +12058,7 @@ void SelectedActorWalkingAndRemovalReplay()
 #include "CompassMarkerReplay.inc"
 #include "DigitClockReplay.inc"
 #include "NpcDialogueActionsReplay.inc"
+#include "GuildDepartureReplay.inc"
 #include "NpcProgressReplay.inc"
 #include "NpcShowEfstReplay.inc"
 #include "StatusSummary214Replay.inc"
@@ -12178,6 +12179,7 @@ int main(int argc,char** argv){try{
         return 0;
     }
     if(argc>1 && std::string(argv[1])=="--npc-dialogue-actions-only") { NpcDialogueActionsReplay();CConnection::Cleanup();return 0; }
+    if(argc>1 && std::string(argv[1])=="--guild-departure-only") { GuildDepartureReplay();CConnection::Cleanup();return 0; }
     if(argc>1 && std::string(argv[1])=="--npc-progress-only") { NpcProgressReplay();CConnection::Cleanup();return 0; }
     if(argc>1 && std::string(argv[1])=="--npc-show-efst-only") { NpcShowEfstReplay();CConnection::Cleanup();return 0; }
     if(argc>1 && std::string(argv[1])=="--status-summary-0214-only") { StatusSummary214Replay();CConnection::Cleanup();return 0; }

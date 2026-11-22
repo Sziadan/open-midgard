@@ -4731,3 +4731,9 @@ The `01E6` and `01EA` producer probe verifies partner-name and wedding-effect br
 The selected `01E9` and `00FB` emitter probe verifies incremental and full roster frames. Production replay covers loot flags, marker lifecycle, and HP ownership across character changes. Legacy `0104` framing remains available in the client. [Party roster contract](contracts/PK15.PARTY-ROSTER.md)
 
 The selected `01EB` producer probe verifies guild coordinates, single-recipient visibility, and marker removal. The production replay covers marker restoration and offline cleanup. [Guild position contract](contracts/PK12.GUILD-POSITION.md)
+
+## 2026-11-22 — selected guild departure
+
+The `015A` and `015C` probe verifies name, reason, and audience. Production replay covers remote notices and roster cleanup, plus local window and marker teardown. [Guild departure contract](contracts/PK12.GUILD-DEPARTURE.md)
+
+The selected item-list producer gates resolve to `02E8`, `02E9`, and `02EA`. Legacy `01EE`, `01EF`, and `01F0` are inactive for selected server output. [Legacy normal-list contract](contracts/PK34.LEGACY-NORMAL-LISTS.md)

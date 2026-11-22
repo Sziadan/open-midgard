@@ -1,5 +1,7 @@
 # Packet implementation status
 
+**Guild departure**. Selected leave and expulsion show the named notice and supplied reason to other guild members. Local departure clears the guild window, skill state, and markers. Live acceptance remains open. [Guild departure contract](contracts/PK12.GUILD-DEPARTURE.md)
+
 **Party roster**. Selected `01E9` applies independent loot flags and `00FB` replaces membership. Replay verifies that cached HP and markers stay with the matching account and character. The selected server uses `01E9` for member updates. [Party roster contract](contracts/PK15.PARTY-ROSTER.md)
 
 **Skill damage presentation**. Selected `01DE` animation-only notifications skip the damage number while ordinary signed feedback and divided hits still display. The emitter probe and production replay cover the payload and queued delivery. [Skill receive contract](contracts/PK23.SKILL-RECEIVE.md)

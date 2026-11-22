@@ -1,5 +1,9 @@
 # Packet contract index
 
+[PK34.LEGACY-NORMAL-LISTS](PK34.LEGACY-NORMAL-LISTS.md) records the selected producer gates for legacy `01EE`, `01EF`, and `01F0`.
+
+[PK12.GUILD-DEPARTURE](PK12.GUILD-DEPARTURE.md) covers selected leave and expulsion notices.
+
 [PK12.GUILD-POSITION](PK12.GUILD-POSITION.md) covers selected `01EB` guild map markers and removal.
 
 [PK15.PARTY-ROSTER](PK15.PARTY-ROSTER.md) covers selected incremental and full membership records.
