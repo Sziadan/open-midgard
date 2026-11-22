@@ -1,5 +1,7 @@
 # Packet contract index
 
+[PK45.03-TALKBOX](PK45.03-TALKBOX.md) covers selected `0191` framing, bounded text decoding, and skill-unit label presentation and lifetime.
+
 [PK45.03-RESURRECTION](PK45.03-RESURRECTION.md) covers selected `0148` actor reset, local recovery flags, and disguise observer spawn ordering.
 
 [PK45.03-CUTIN](PK45.03-CUTIN.md) covers selected `01B3` framing, bitmap selection, placement, replacement, and clear.

@@ -25,7 +25,7 @@ ref_body = body_between(
 impl_body = body_between(
     impl,
     "void HandleTalkboxChatContents(CGameMode& mode, const PacketView& packet)",
-    "void DecodePosDir(",
+    "void HandleGuildEmblem(",
 )
 compact = lambda value: re.sub(r"\s+", "", value)
 exe_function = exe_body[exe_body.index("void __thiscall"):]
@@ -40,8 +40,10 @@ assert "case 401:" in exe_dispatch and "CWorld::GetSkillByAID" in exe_dispatch a
 assert "case 401:" in ref and "CWorld::GetSkillByAID(this->m_world, *(unsigned int *)GID)" in ref[ref.index("case 401:"):ref.index("case 401:") + 320]
 assert re.search(r"^0x0191,86\s*$", packet_db, re.M)
 
-assert "packet.packetLength < 86" in impl_body
-assert "ResolveSkillPacketUnit(mode, ReadLE32(packet.data + 2))" in impl_body
+assert "packet.packetLength != 86" in impl_body
+assert "const u32 unitAid = ReadLE32(packet.data + 2);" in impl_body
+assert "if (unitAid == 0)" in impl_body
+assert "ResolveSkillPacketUnit(mode, unitAid)" in impl_body
 compact_impl = compact(impl_body)
 assert re.search(r"std::array<char,81>\w+\{\};", compact_impl)
 assert re.search(r"std::memcpy\(\w+\.data\(\),packet\.data\+6,\w+\.size\(\)-1\);", compact_impl)

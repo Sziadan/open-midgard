@@ -6120,11 +6120,15 @@ void HandleSkillUpdate(CGameMode& mode, const PacketView& packet)
 
 void HandleTalkboxChatContents(CGameMode& mode, const PacketView& packet)
 {
-    if (!packet.data || packet.packetLength < 86 || mode.m_world == nullptr) {
+    if (!packet.data || packet.packetLength != 86) {
+        return;
+    }
+    const u32 unitAid = ReadLE32(packet.data + 2);
+    if (unitAid == 0) {
         return;
     }
 
-    CSkill* skill = ResolveSkillPacketUnit(mode, ReadLE32(packet.data + 2));
+    CSkill* skill = ResolveSkillPacketUnit(mode, unitAid);
     if (skill != nullptr) {
         std::array<char, 81> text{};
         std::memcpy(text.data(), packet.data + 6, text.size() - 1);

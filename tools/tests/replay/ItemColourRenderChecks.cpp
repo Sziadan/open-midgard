@@ -199,6 +199,7 @@ template<class Window> QImage Native(Window& window,QRgb expected,int width=Widt
 #include "ChatWindowStateRenderChecks.inc"
 #include "NpcProgressRenderChecks.inc"
 #include "CutinRenderChecks.inc"
+#include "TalkboxRenderChecks.inc"
 
 int main(int argc,char** argv) {
     qputenv("QT_QUICK_BACKEND","software");qputenv("QT_QPA_PLATFORM","offscreen");
@@ -210,6 +211,10 @@ int main(int argc,char** argv) {
         Require(QDir().mkpath(output+"/data"),"item metadata fixture directory failed");
         if (argc > 2 && QString::fromLocal8Bit(argv[2]) == "cutin") {
             CheckCutinRender(app, QDir(output).absolutePath());
+            return 0;
+        }
+        if (argc > 2 && QString::fromLocal8Bit(argv[2]) == "talkbox") {
+            CheckTalkboxRender(app, QDir(output).absolutePath());
             return 0;
         }
         const bool specialOnly=argc>2 && QString::fromLocal8Bit(argv[2])=="special-names";

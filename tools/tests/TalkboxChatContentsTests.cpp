@@ -64,7 +64,7 @@ u32 ReadLE32(const u8* data)
 
 int main()
 {
-    std::array<u8, 86> bytes{};
+    std::array<u8, 87> bytes{};
     bytes[0] = 0x91;
     bytes[1] = 0x01;
     bytes[2] = 0x78;
@@ -90,11 +90,17 @@ int main()
 
     HandleTalkboxChatContents(mode, PacketView{0x0191, 86, bytes.data()});
     assert(skill.calls == 2);
+    HandleTalkboxChatContents(mode, PacketView{0x0191, 87, bytes.data()});
+    assert(skill.calls == 2);
     bytes[2] = 0x99;
     HandleTalkboxChatContents(mode, PacketView{0x0191, 86, bytes.data()});
     assert(skill.calls == 2);
     HandleTalkboxChatContents(mode, PacketView{0x0191, 85, bytes.data()});
     HandleTalkboxChatContents(mode, PacketView{0x0191, 86, nullptr});
+    std::fill_n(bytes.begin() + 2, 4, 0);
+    world.skills.emplace(0, &skill);
+    HandleTalkboxChatContents(mode, PacketView{0x0191, 86, bytes.data()});
+    assert(skill.calls == 2);
     mode.m_world = nullptr;
     HandleTalkboxChatContents(mode, PacketView{0x0191, 86, bytes.data()});
     assert(skill.calls == 2);
