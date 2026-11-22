@@ -171,13 +171,46 @@ void CheckCommerceItemDetails(QGuiApplication& app,QQuickView& view,QtUiState* u
     rightClick("commerceDetail_trade-remote_0",1202,true,"trade-remote-row0");
     rightClick("commerceDetail_trade-remote_1",1201,false,"trade-remote-row1");
 
-    // Literal remote equipment snapshot; an unsupported route must fail this check.
+    // A single item can appear once per worn slot in the server snapshot.
     hidePanels();
-    std::vector<u8> equipment(69);write16(equipment,0,0x2d7);write16(equipment,2,u32(equipment.size()));
-    std::memcpy(equipment.data()+4,"DetailPeer",10);write16(equipment,43,291);write16(equipment,45,1202);
-    equipment[47]=5;equipment[48]=1;equipment[49]=2;equipment[50]=0;equipment[53]=0;
-    Dispatch(mode,equipment);
-    state.equipment.visible=true;sync();rightClick("commerceDetail_equipment_291",1202,true,"viewed-equipment");
+    state.partner = "TradePeer";
+    state.status = "Trade pending.";
+    std::vector<u8> equipment(121);
+    write16(equipment, 0, 0x2d7);
+    write16(equipment, 2, u32(equipment.size()));
+    std::memcpy(equipment.data() + 4, "DetailPeer", 10);
+    write16(equipment, 43, 42);
+    write16(equipment, 45, 1202);
+    equipment[47] = 5;
+    equipment[48] = 1;
+    write16(equipment, 49, 0x22);
+    write16(equipment, 51, 0x22);
+    std::copy_n(equipment.begin() + 43, 26, equipment.begin() + 69);
+    std::copy_n(equipment.begin() + 43, 26, equipment.begin() + 95);
+    write16(equipment, 95, 43);
+    write16(equipment, 97, 1201);
+    write16(equipment, 101, 0x40);
+    write16(equipment, 103, 0x40);
+    Dispatch(mode, equipment);
+    Require(state.equipment.visible && state.viewedEquipment.size() == 2
+        && state.viewedEquipment[1].m_itemIndex == 43
+        && state.partner == "TradePeer" && state.status == "Trade pending.",
+        "inspection duplicated an equipped item or replaced trade state");
+    auto conflict = equipment;
+    write16(conflict, 71, 1201);
+    Dispatch(mode, conflict);
+    Require(state.viewedEquipment.size() == 2 && state.viewedEquipment.front().GetItemId() == 1202,
+        "conflicting equipment rows replaced the accepted snapshot");
+    sync();
+    auto* equipmentPanel = Find(view.rootObject(), "commerce_equipment");
+    Require(equipmentPanel && equipmentPanel->property("caption").toString().endsWith("DetailPeer"),
+        "equipment window used the wrong player name");
+    rightClick("commerceDetail_equipment_42", 1202, true, "viewed-equipment");
+    equipment.resize(43);
+    write16(equipment, 2, u32(equipment.size()));
+    Dispatch(mode, equipment);
+    Require(state.equipment.visible && state.viewedEquipment.empty(),
+        "empty equipment snapshot retained previous rows");
 
     // Snapshot details remain the selected item after their source panel/list changes.
     hidePanels();state.requestedSellerId=0x12345678;Dispatch(mode,offerPacket(0x133,1202,91,1,true));sync();

@@ -4925,3 +4925,7 @@ The selected serializer and request parser probe verifies `02C9` restoration and
 ## 2026-11-22 — selected equipment snapshots and binding
 
 The selected inventory and storage writers pass full-capacity probes for `02D0` and `02D1`. Their production replays verify category replacement and the storage open sequence. The selected `02D3` writer and retained notice handling pass. Live acceptance remains open. [Snapshot evidence](evidence/PK34.04-snapshot-ui-verification.md#selected-equipment-writers-2026-11-22) · [Binding evidence](evidence/PK33.03-equipment-notices.md#selected-02d3-binding-notice-2026-11-22)
+
+## 2026-11-22 — selected equipment inspection and privacy
+
+The selected `02D7` probe verifies privacy, empty inspection and repeated multi-slot records. The client isolates the inspected player from trade state and shows repeated rows once. The selected `02D9` and `02DA` probes verify both preference flags and restoration. Live verification remains open. [Inspection evidence](evidence/PK45.03-commerce-viewed-equipment.md#selected-equipment-inspection-2026-11-22) · [Privacy evidence](evidence/PK16.04-verification-boundary.md#selected-equipment-and-recall-preferences-2026-11-22)

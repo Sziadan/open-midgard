@@ -1,5 +1,7 @@
 # Packet implementation status
 
+**Equipment inspection and privacy**. Selected `02D7` preserves the trade partner and displays each worn item once. The selected `02D9` and `02DA` responses confirm and restore the relevant privacy settings. Live acceptance remains open. [Inspection evidence](evidence/PK45.03-commerce-viewed-equipment.md#selected-equipment-inspection-2026-11-22) · [Privacy evidence](evidence/PK16.04-verification-boundary.md#selected-equipment-and-recall-preferences-2026-11-22)
+
 **Equipment snapshots and binding**. The selected `02D0` and `02D1` writers produce the expected frames at full inventory and storage capacity. The `02D3` binding notice uses the current inventory row. Production replay and render checks passed. [Snapshot evidence](evidence/PK34.04-snapshot-ui-verification.md#selected-equipment-writers-2026-11-22) · [Binding evidence](evidence/PK33.03-equipment-notices.md#selected-02d3-binding-notice-2026-11-22)
 
 **Party invitation preference**. Selected `02C9` restores the server setting and confirms both `02C8` requests. The source probe and production replay pass. Live persistence remains open. [Preference evidence](evidence/PK46.02-party-guild-crosswalk.md#selected-invitation-preference-2026-11-22)

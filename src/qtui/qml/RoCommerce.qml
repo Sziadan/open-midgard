@@ -489,7 +489,7 @@ Item {
         }
     }
     RoCommercePanel {
-        id:equipment; objectName:"commerce_equipment"; kind:"equipment"; info:hub.view.equipment||({}); caption:"Equipment · "+(hub.view.partner||"Player"); z:7
+        id:equipment; objectName:"commerce_equipment"; kind:"equipment"; info:hub.view.equipment||({}); caption:"Equipment · "+(hub.view.equipmentOwner||"Player"); z:7
         Flickable { parent:equipment.body; anchors.fill:parent; clip:true; contentHeight:equipmentRows.height
             Column { id:equipmentRows; width:parent.width; spacing:6
                 Repeater { model:hub.view.equipmentItems||[]

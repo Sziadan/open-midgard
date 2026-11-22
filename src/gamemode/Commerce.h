@@ -93,6 +93,7 @@ struct State {
     std::map<u32,std::string> shopBoards;
     Offer pendingTrade;bool tradeAddPending=false;
     std::string promptKind,promptName;u32 promptId=0,promptChar=0;
+    std::string equipmentOwner;
     std::vector<ITEM_INFO> viewedEquipment;
 };
 extern State state;

@@ -694,7 +694,30 @@ bool Receive(CGameMode&,const PacketView& v){
         return true;
     }
     case 0x169:if(n<3)return false;note(p[2]==2?"Guild invitation accepted.":p[2]==3?"Guild invitation failed: guild is full.":p[2]==0?"Player already belongs to a guild.":"Guild invitation declined.");return true;
-    case 0x2d7:{if(n<43||(n-43)%26)return false;std::vector<ITEM_INFO> items;for(int at=43;at<n;at+=26)items.push_back(item(p+at,true,26));state.viewedEquipment=std::move(items);state.equipment.visible=true;state.partner=text(p+4,24);state.status="Equipment shared by this player.";return true;}
+    case 0x2d7: {
+        constexpr int headerSize = 43;
+        constexpr int rowSize = 26;
+        if (n < headerSize || read(p + 2) != n || (n - headerSize) % rowSize != 0) return false;
+
+        std::vector<ITEM_INFO> items;
+        std::map<u32, const u8*> rowsByIndex;
+        for (int offset = headerSize; offset < n; offset += rowSize) {
+            const auto* row = p + offset;
+            if (!read(row + 8)) continue;
+            const auto index = read(row);
+            if (!index || !read(row + 2) || row[5] > 1 || row[10] > 1) return false;
+            const auto [previous, inserted] = rowsByIndex.emplace(index, row);
+            if (!inserted) {
+                if (std::memcmp(previous->second, row, rowSize) != 0) return false;
+                continue;
+            }
+            items.push_back(item(row, true, rowSize));
+        }
+        state.equipmentOwner = text(p + 4, 24);
+        state.viewedEquipment = std::move(items);
+        state.equipment.visible = true;
+        return true;
+    }
     case 0x240:
         return receiveMailList(p, n);
     case 0x242:

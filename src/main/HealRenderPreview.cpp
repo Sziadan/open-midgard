@@ -903,7 +903,7 @@ void RunHealRenderPreview()
                     state.mailTo="Recipient";
                 }
                 if(type=="equipment"){
-                    state.cart.visible=false;std::array<u8,69> viewEquip{};viewEquip[0]=0xd7;viewEquip[1]=2;viewEquip[2]=69;std::memcpy(viewEquip.data()+4,"Test Player",11);std::copy(cartEquip.begin()+4,cartEquip.end(),viewEquip.begin()+43);
+                    state.cart.visible=false;std::array<u8,69> viewEquip{};viewEquip[0]=0xd7;viewEquip[1]=2;viewEquip[2]=69;std::memcpy(viewEquip.data()+4,"Test Player",11);std::copy(cartEquip.begin()+4,cartEquip.end(),viewEquip.begin()+43);viewEquip[51]=16;
                     router.Dispatch(mode,{0x2d7,69,viewEquip.data()});DbgLog("[CommercePreview] equipmentViewRoute=%d\n",state.equipment.visible&&state.viewedEquipment.size()==1);
                 }
                 if(type=="prompt"){state.cart.visible=false;state.promptKind="guild";state.promptName="Example Guild";state.promptId=7;}
