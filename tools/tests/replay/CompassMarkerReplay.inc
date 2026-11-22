@@ -122,6 +122,21 @@ void CompassMarkerReplay()
     boss[2] = 4;
     FeedCompassReplayPacket(mode, boss);
     Require(mode.m_bossMapPosition.y == 53, "unknown 0293 type cleared the boss marker");
+    auto invalidPosition = boss;
+    invalidPosition[2] = 2;
+    invalidPosition[5] = 1;
+    FeedCompassReplayPacket(mode, invalidPosition);
+    auto invalidLength = boss;
+    invalidLength[2] = 0;
+    invalidLength.push_back(0);
+    for (const u16 length : std::array<u16, 2>{69, 71}) {
+        Require(GetProductionGameModePacketRouter().Dispatch(mode,
+                PacketView{0x0293, length, invalidLength.data()}),
+            "malformed boss packet did not reach the handler");
+    }
+    Require(mode.m_bossMapPosition.x == 289 && mode.m_bossMapPosition.y == 53,
+        "invalid 0293 position or length overwrote the last valid marker");
+    requireBossNotices(1);
     boss[2] = 3;
     boss[13] = 1;
     FeedCompassReplayPacket(mode, boss);
@@ -135,6 +150,17 @@ void CompassMarkerReplay()
     Require(mode.m_bossMapPosition.x == -1 && mode.m_bossMapPosition.y == -1,
         "0293 no-boss notification left a stale marker");
     requireBossNotices(3);
+
+    boss[2] = 3;
+    boss[11] = 2;
+    boss[12] = 1;
+    boss[13] = 17;
+    FeedCompassReplayPacket(mode, boss);
+    requireBossNotices(4);
+    const auto& respawnNotice = g_windowMgr.GetChatEvents().back().text;
+    Require(respawnNotice.find("Golden Thief Bug") != std::string::npos
+        && respawnNotice.find("258") != std::string::npos && respawnNotice.find("17") != std::string::npos,
+        "0293 long respawn notice lost the boss name or 16-bit timer fields");
 
     mode.m_waitingUseItemAck = 1;
     g_windowMgr.EnsureChatWindowVisible();

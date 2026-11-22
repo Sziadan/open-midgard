@@ -1,5 +1,7 @@
 # Packet implementation status
 
+**Boss-map and read-book packets**. The selected `0293` source and replay cover marker updates, clearing, and both respawn notices. The selected `0294` is consumed without a book window, as in the reference client. [Boss-map evidence](evidence/PK47.04-boss-map-info.md) · [Read-book evidence](evidence/PK47.04-map-notice-continuation.md#pk4704-read-book)
+
 **Character rename and localized notices**. The selected chooser record lacks rename eligibility, so the client workflow remains open. Selected `0291` source and replay confirm that mercenary expiry and death notices retire the contract while a party notice preserves it. [Rename contract](contracts/PK44.CHAR-RENAME.md) · [Notice evidence](evidence/PK29-localized-system-notice.md)
 
 **NPC ShowEFST update**. Selected `028A` carries an aura gate and an OPT3 update. The actor's existing OPTION controls effect concealment. The source probe and client replay cover field boundaries and ownership. [ShowEFST evidence](evidence/PK45.03-npc-show-effect-update.md)

@@ -4861,3 +4861,7 @@ The source probe verifies the 18-byte `028A` sender on normal and disguise route
 ## 2026-11-22 — rename eligibility and localized notices
 
 The selected character layout probe confirms that the legacy rename packet declarations coexist with a 108-byte record that lacks eligibility. The production conversion preserves the closed gate. The selected `0291` source probe and replay verify terminal mercenary notices and unrelated party notices. [Rename contract](contracts/PK44.CHAR-RENAME.md) and [notice evidence](evidence/PK29-localized-system-notice.md).
+
+## 2026-11-22 — boss-map and read-book packets
+
+The selected source probes verify `0293` marker and respawn variants and the ten-byte `0294` script send. Production replay verifies malformed boss updates preserve marker and chat state and consume-only book routing preserves the next packet. [Boss-map evidence](evidence/PK47.04-boss-map-info.md) and [read-book evidence](evidence/PK47.04-map-notice-continuation.md#pk4704-read-book).
