@@ -7703,7 +7703,9 @@ void CGameActor::HandleAttacked(const WBA& hit)
     }
 
     if (negative) {
-        SendMsg(this, 88, shownDamage, 114, 0);
+        if (hit.damage != kSkillDamageNoNumber) {
+            SendMsg(this, 88, shownDamage, 114, 0);
+        }
     } else {
         switch (hit.message) {
         case 93:

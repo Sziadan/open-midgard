@@ -418,7 +418,7 @@ void CGameActor::Am_Skill(const int* arg1)
         level = count;
     }
     m_targetGid = targetGid;
-    const int damage = count > 0 ? totalDamage / count : totalDamage;
+    const int damage = totalDamage == kSkillDamageNoNumber ? totalDamage : totalDamage / count;
 
     CGameMode* gameMode = g_modeMgr.GetCurrentGameMode();
     CWorld* world = gameMode ? gameMode->m_world : nullptr;

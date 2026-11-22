@@ -1141,7 +1141,7 @@ void ReplaySkillDamageExtendedExtra(const std::string& path)
 void ReplaySelectedSkillDamage(const std::string& path)
 {
     const std::vector<ScenarioPacket> packets = LoadPacketSequence(path);
-    Require(packets.size() == 6, "selected damage fixture requires six frames");
+    Require(packets.size() == 9, "selected damage fixture requires nine frames");
     Fixture fixture(path);
     CGameModePacketRouter router;
     RegisterDefaultGameModePacketHandlers(router);
@@ -1182,7 +1182,51 @@ void ReplaySelectedSkillDamage(const std::string& path)
     const WBA& unitHit = fixture.target.m_willBeAttackedList.back();
     Require(unitHit.targetGid == 100 && unitHit.damage == 70 && unitHit.effectLevel == -1,
         "selected extended damage did not preserve unit source and signed level");
-    std::cout << "SkillDamageSelected opcode=0x01DE localRemote=1 remoteLocal=1 unit=1 unresolved=2\n";
+
+    fixture.source.m_willBeAttackedList.back().time = 0;
+    fixture.source.ProcessWillBeAttacked();
+    auto* localNumber = fixture.source.m_lastDamageNumberEffect;
+    Require(localNumber && localNumber->m_numberValue == 1,
+        "ordinary signed feedback did not produce its existing damage number");
+    dispatch(6, 0x01de, 33);
+    Require(fixture.source.m_willBeAttackedList.size() == 1
+            && fixture.source.m_willBeAttackedList.back().damage == -30000,
+        "selected Cursed Circle did not retain its animation-only hit");
+    fixture.source.m_willBeAttackedList.back().time = 0;
+    fixture.source.ProcessWillBeAttacked();
+    Require(fixture.source.m_lastDamageNumberEffect == localNumber,
+        "animation-only skill queued a spurious damage number");
+
+    fixture.target.m_willBeAttackedList.clear();
+    dispatch(7, 0x01de, 33);
+    Require(fixture.target.m_willBeAttackedList.size() == 3,
+        "selected action 8 with div 3 did not queue all three hits");
+    u32 expectedTime = fixture.target.m_willBeAttackedList.front().time;
+    int cumulative = 300;
+    for (WBA& hit : fixture.target.m_willBeAttackedList) {
+        Require(hit.message == 111 && hit.damage == 300 && hit.cumulativeDamage == cumulative
+                && hit.time == expectedTime,
+            "selected divided hit lost its damage, cumulative total or delivery time");
+        hit.time = 0;
+        cumulative += 300;
+        expectedTime += 200;
+    }
+    fixture.target.ProcessWillBeAttacked();
+    auto* remoteNumber = fixture.target.m_lastDamageNumberEffect;
+    Require(remoteNumber && remoteNumber->m_numberValue == 900,
+        "selected action 8 did not present its final cumulative damage");
+
+    dispatch(8, 0x01de, 33);
+    Require(fixture.target.m_willBeAttackedList.size() == 2,
+        "source unit lost the divided animation-only hit");
+    for (WBA& hit : fixture.target.m_willBeAttackedList) {
+        Require(hit.damage == -30000, "source unit divided the no-number marker");
+        hit.time = 0;
+    }
+    fixture.target.ProcessWillBeAttacked();
+    Require(fixture.target.m_lastDamageNumberEffect == remoteNumber,
+        "source unit produced a number for an animation-only hit");
+    std::cout << "SkillDamageSelected opcode=0x01DE localRemote=1 remoteLocal=1 unit=1 unresolved=2 divided=3 silent=3\n";
 }
 
 void ReplayNoDamageResultTargets(const std::string& path)

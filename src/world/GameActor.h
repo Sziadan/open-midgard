@@ -63,6 +63,9 @@ struct CPathInfo {
 // targetGid holds the attacker's GID. The reference stores hit-reaction speed
 // at offset 36 and reuses the level word at offset 32 for cumulative damage.
 // Keep the cumulative total separate here so queued hits retain their level.
+// Selected server's DMGVAL_IGNORE still carries a skill animation.
+constexpr int kSkillDamageNoNumber = -30000;
+
 struct WBA {
     int message = 0;
     int damage = 0;

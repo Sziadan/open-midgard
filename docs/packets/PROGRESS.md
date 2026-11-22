@@ -4719,3 +4719,9 @@ Selected `01D4` verifies actor validation and the selected hidden NPC announceme
 ## 2026-11-22 — selected actor look
 
 The `01D7` emitter probe verifies the server's shoe lookup and reset fields. Actor-ordering replay confirms the remote shoe word, local appearance, and unchanged headgear after costume reset. The selected server emits `02EE`, `02ED`, and `02EC` in place of the three legacy entries. [Actor look contract](contracts/PK24.ACTOR-LOOK.md) [Legacy entry contract](contracts/PK24.LEGACY-ACTOR-ENTRY.md)
+
+## 2026-11-22 — selected skill damage
+
+Selected `01DE` keeps animation-only hits without displaying the reserved marker as a number. The replay verifies ordinary signed feedback and three individually scheduled hits with their cumulative total. [Skill damage evidence](evidence/PK23.03-damage-cast-talkbox.md#selected-damage-presentation)
+
+The `01E6` and `01EA` producer probe verifies partner-name and wedding-effect broadcasts. The existing relationship replay verifies the name's skill bubble and the actor effect. [Relationship notice contract](contracts/PK30.RELATIONSHIP-NOTICE.md)

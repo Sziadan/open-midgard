@@ -572,7 +572,7 @@ void CSkill::SendMsg(CGameObject* sender, int message, msgparam_t arg1, msgparam
         }
         const SkillHitBlock* hit = reinterpret_cast<const SkillHitBlock*>(arg1);
         int count = hit->count != 0 ? hit->count : 1;
-        const int perHit = hit->damage / count;
+        const int perHit = hit->damage == kSkillDamageNoNumber ? hit->damage : hit->damage / count;
         CGameMode* gameMode = g_modeMgr.GetCurrentGameMode();
         CWorld* world = gameMode != nullptr ? gameMode->m_world : nullptr;
         CGameActor* target = nullptr;

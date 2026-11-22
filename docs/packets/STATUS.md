@@ -1,5 +1,7 @@
 # Packet implementation status
 
+**Skill damage presentation**. Selected `01DE` animation-only notifications skip the damage number while ordinary signed feedback and divided hits still display. The emitter probe and production replay cover the payload and queued delivery. [Skill receive contract](contracts/PK23.SKILL-RECEIVE.md)
+
 **Actor appearance**. Selected `01D7` preserves the weapon and shield pair and applies shoe look to known remote PCs only. The primary renderer does not draw equipment shoes. Scripted costume reset leaves this client's headgear intact. [Actor look contract](contracts/PK24.ACTOR-LOOK.md)
 
 **NPC string prompt**. Selected `01D4` checks that a nonzero NPC is registered before changing dialogue state. Replay verifies hidden NPC announcement, retry and reply bytes, and prompt retirement when its NPC vanishes. Live script acceptance remains open. [NPC string prompt contract](contracts/PK25.NPC-STRING-PROMPT.md)

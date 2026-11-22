@@ -1,5 +1,7 @@
 # Packet contract index
 
+[PK30.RELATIONSHIP-NOTICE](PK30.RELATIONSHIP-NOTICE.md) covers selected couple names and wedding effects.
+
 [PK24.LEGACY-ACTOR-ENTRY](PK24.LEGACY-ACTOR-ENTRY.md) records the server gates for legacy `01D8` through `01DA`.
 
 [PK24.ACTOR-LOOK](PK24.ACTOR-LOOK.md) covers selected `01D7` hand equipment, remote shoe state, and costume reset dispatch.
