@@ -98,6 +98,7 @@ void Reset();
 // retaining local panel positions and the selected inventory tab.
 void ResetForMapEntry(bool preserveVendingCancellation = false);
 void CloseTransactions(bool preserveVendingCancellation = false);
+void ClearCartContents();
 bool Receive(CGameMode&,const PacketView&);
 bool Action(const Command&);
 void UpdateMailInbox(u32 now);

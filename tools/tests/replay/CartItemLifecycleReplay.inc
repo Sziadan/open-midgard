@@ -177,6 +177,7 @@ void CartActorPresenceReplay()
     CGameMode mode;
     struct Restore {
         CWorld& world; CGameMode& mode;
+        CGameActor& peer;
         u32 aid=g_session.m_aid, gid=g_session.m_gid;
         CMode* previous=SkillPacketReplayAccess::Current();
         int previousType=SkillPacketReplayAccess::CurrentType();
@@ -187,6 +188,7 @@ void CartActorPresenceReplay()
             PrimeLocalCartStateFromEffectState(0);
             ApplyPendingLocalCartState(mode);
             mode.m_runtimeActors.clear();
+            world.UnregisterActor(&peer);
             world.m_player=nullptr;mode.m_world=nullptr;
             g_session.m_aid=aid;g_session.m_gid=gid;
             SkillPacketReplayAccess::Restore(previous,previousType);
@@ -196,12 +198,12 @@ void CartActorPresenceReplay()
             for (const UIChatEvent& event : chat)
                 g_windowMgr.PushChatEvent(event.text.c_str(),event.color,event.channel,event.tick);
         }
-    } restore{world,mode};
+    } restore{world,mode,peer};
     ro::commerce::Reset();
     g_session.m_aid=1;g_session.m_gid=1;
     player.m_gid=1;peer.m_gid=2;
     world.m_player=&player;mode.m_world=&world;
-    mode.m_runtimeActors[2]=&peer;
+    world.RegisterActor(&peer);
     SkillPacketReplayAccess::SetCurrent(&mode);
     TestConnection connection;
     auto& router=GetProductionGameModePacketRouter();
@@ -212,25 +214,67 @@ void CartActorPresenceReplay()
         Require(result.packetsProcessed==1 && result.packetsDispatched==1 && connection.BufferedBytes()==0,
             "cart option fixture missed production dispatch");
     };
+    const auto option = [](u32 gid, u16 body, u16 health, u32 effect, u8 pk, bool extended = true) {
+        std::vector<u8> bytes(extended ? 15 : 13);
+        const auto put = [&](size_t offset, u32 value, size_t width) {
+            for (size_t i = 0; i < width; ++i) bytes[offset + i] = static_cast<u8>(value >> (8 * i));
+        };
+        put(0, extended ? 0x0229 : 0x0119, 2);
+        put(2, gid, 4);
+        put(6, body, 2);
+        put(8, health, 2);
+        put(10, effect, extended ? 4 : 2);
+        bytes.back() = pk;
+        return bytes;
+    };
     constexpr int cartMask=0x0008|0x0080|0x0100|0x0200|0x0400;
     for(const int mask:{0x0008,0x0080,0x0100,0x0200,0x0400}) {
-        // Selected 0119: GID@2, body@6, health@8, effect(word)@10, PK@12.
-        dispatch({0x19,1,1,0,0,0,0,0,0,0,u8(mask),u8(mask>>8),0});
+        dispatch(option(player.m_gid, 0, 0, static_cast<u32>(mask), 0));
         Require(ro::commerce::state.hasCart && IsKnownLocalCartActive()
             && (player.m_effectState&cartMask)==mask,"local option did not establish cart presence");
         dispatch({0x2b,1});
         Require(ro::commerce::state.hasCart && IsKnownLocalCartActive()
             && (player.m_effectState&cartMask)==mask,"contents clear removed actor cart state");
     }
-    dispatch({0x19,1,2,0,0,0,0,0,0,0,0,0,0});
+    const auto remote = option(peer.m_gid, 0, 2, 0x40000004u, 0x80);
+    Require(connection.QueueBytes(std::vector<u8>(remote.begin(), remote.end() - 1))
+            && ProcessGameModePacketLoop(mode,connection,router,1).packetsDispatched == 0
+            && peer.m_effectState == 0, "partial state frame updated the remote actor");
+    Require(connection.QueueBytes({remote.back()})
+            && ProcessGameModePacketLoop(mode,connection,router,1).packetsDispatched == 1
+            && peer.m_effectState == 0x40000004 && peer.m_healthState == 2 && peer.m_pkState == 0x80
+            && !peer.m_isVisibleBody && !mode.m_runtimeActors.count(peer.m_gid),
+        "selected state did not update and hide the established world actor");
+    dispatch(option(peer.m_gid, 0, 0, 0, 0));
+    Require(peer.m_isVisibleBody && peer.m_effectState == 0, "selected state did not reveal the remote actor");
+
+    dispatch(option(peer.m_gid, 0x8001u, 0x8002u, 0x8000u, 0xff, false));
+    Require(peer.m_bodyState == -32767 && peer.m_healthState == -32766
+            && peer.m_effectState == -32768 && peer.m_pkState == 255,
+        "legacy state did not sign-extend the three words or keep the unsigned PK byte");
     Require(ro::commerce::state.hasCart && IsKnownLocalCartActive()
         && (player.m_effectState&cartMask)==0x400,"remote option changed local cart presence");
-    // pc_setoption emits the local option change before clif_clearcart.
-    dispatch({0x19,1,1,0,0,0,0,0,0,0,0,0,0});
+    dispatch(option(0, 0, 0, 0, 0));
+    Require(!mode.m_aidList.count(0) && !mode.m_runtimeActors.count(0) && ro::commerce::state.hasCart,
+        "zero GID changed cart state or created actor presence");
+
+    const u32 disguise = u32{0} - g_session.m_aid;
+    dispatch(option(disguise, 0, 2, 0x40000080u, 1));
+    dispatch(option(g_session.m_aid, 0, 2, 0x40, 1));
+    Require(player.m_effectState == 0x40000080 && player.m_healthState == 2 && player.m_pkState == 1
+            && ro::commerce::state.hasCart && !mode.m_runtimeActors.count(disguise) && !mode.m_aidList.count(disguise),
+        "disguised local state lost its option or retained the synthetic invisible copy");
+
+    ro::commerce::state.cartItems[2] = ITEM_INFO{};
+    ro::commerce::state.cart.visible = true;
+    dispatch(option(g_session.m_aid, 0, 2, 0x40, 1));
+    Require(!ro::commerce::state.hasCart && ro::commerce::state.cartItems.empty()
+            && !ro::commerce::state.cart.visible && player.m_effectState == 0x40,
+        "a later real local option was suppressed or left the removed cart open");
     dispatch({0x2b,1});
     Require(!ro::commerce::state.hasCart && !IsKnownLocalCartActive()
         && !(player.m_effectState&cartMask),"local removal did not clear UI and actor cart presence");
     ro::commerce::Command open;open.action="cart";
     Require(!ro::commerce::Action(open),"removed cart could still reopen");
-    std::cout << "{\"case_id\":\"cart_local_option_presence_20080910\",\"contract_id\":\"PK37.05\",\"routes\":[\"0119\",\"012B\"],\"outcome\":\"PASS\"}" << std::endl;
+    std::cout << "{\"case_id\":\"cart_local_option_presence_20080910\",\"contract_id\":\"PK37.05\",\"routes\":[\"0229\",\"0119\",\"012B\"],\"outcome\":\"PASS\"}" << std::endl;
 }

@@ -1,5 +1,7 @@
 # Packet implementation status
 
+**Actor state change**. Selected `0229` updates the existing actor, handles the local disguise pair, and closes the cart when its option disappears. `0119` remains a legacy receive path. [State change evidence](evidence/PK45.03-actor-state-change.md#production-verification)
+
 **Actor action notifications**. `02E1` replay verifies damage and hit reactions, disguise routing, the local pet attack reaction, and remote monster speech using an authored table. The local deployment lacks the monster speech table at the supported paths. Live presentation remains open. [Action notification evidence](evidence/PK45.02-actor-action-notify.md#remote-monster-attack-speech)
 
 **Emotion acknowledgment**. Selected `00C0` accepts IDs 0 through 87. The seven IDs beyond the reference action table use its action-0 fallback. A local reply clears the pending request. [Emotion evidence](evidence/PK45.03-emotion-request-ack.md#offline-verification)

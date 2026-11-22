@@ -4619,3 +4619,7 @@ Local attack notifications now request the pet's voice and emotion through the e
 ## 2026-11-22 — PK45.03 remote monster attack speech
 
 Selected `02E1` now reads monster attack lines, displays the named actor bubble, and conditionally posts the associated chat entry. The production replay passes with an authored encoded table. The local deployment's three archive indexes have no monster table at the supported paths. [Monster speech verification](evidence/PK45.02-actor-action-notify.md#remote-monster-attack-speech)
+
+## 2026-11-22 — PK45.03 selected actor state changes
+
+Selected `0229` applies the effective local option in a disguise pair, updates established world actors, and clears cart contents when the cart option disappears. Replay covers both field widths, remote visibility, and local cart ownership. `0119` is inactive on the selected server. [Actor state verification](evidence/PK45.03-actor-state-change.md#production-verification)

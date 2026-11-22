@@ -15,6 +15,16 @@
 
 namespace ro::commerce {
 State state;
+
+void ClearCartContents()
+{
+    state.cartItems.clear();
+    state.cart.visible = false;
+    state.vending.visible = false;
+    state.draft.clear();
+    state.vendingActive = false;
+    state.vendingPending = false;
+}
 namespace {
 u32 lastShopQuoteId = 0;
 constexpr u32 kMailClaimWaitMs = 15000;
@@ -323,7 +333,7 @@ bool Receive(CGameMode&,const PacketView& v){
     case 0x110:if(n<10)return false;if(state.vendingPending && read(p+2)==41 && p[8]==0){state.vendingPending=false;state.status="Vending was rejected by the server. Check the skill, cart and selected items.";}return true;
     case 0x121:if(n<14)return false;state.hasCart=true;state.cartCount=read(p+2);state.cartCapacity=read(p+4);state.cartWeight=read(p+6,4);state.cartMaxWeight=read(p+10,4);return true;
     // ZC_CARTOFF clears the contents/window, not cart entitlement or status counters.
-    case 0x12b:state.cartItems.clear();state.cart.visible=state.vending.visible=false;state.draft.clear();state.vendingActive=state.vendingPending=false;return true;
+    case 0x12b:ClearCartContents();return true;
     case 0x124:case 0x1c5:{
         const bool typed=op==0x1c5;const int shift=typed?1:0;
         if(n!=21+shift)return false;

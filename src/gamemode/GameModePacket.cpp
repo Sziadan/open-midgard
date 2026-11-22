@@ -81,6 +81,7 @@
 #include <string>
 #include <string_view>
 #include <unordered_set>
+#include <utility>
 #include <vector>
 #include <zlib.h>
 
@@ -4364,6 +4365,7 @@ void PrepareSameMapWarpReuse(CGameMode& mode)
     mode.SendMsg(78, 0, 0, 0);
     g_session.m_petStatus.ResetMapState();
     mode.m_expectedDisguiseActionCopy.reset();
+    mode.m_expectedDisguiseStateCopy.reset();
     mode.ResetCompanionMapState();
     g_windowMgr.CloseCompanionWindows(true);
     g_windowMgr.CloseCompanionWindows(false);
@@ -7734,65 +7736,61 @@ void HandleEmotion(CGameMode& mode, const PacketView& packet)
 
 void HandleActorStateChange(CGameMode& mode, const PacketView& packet)
 {
-    if (!packet.data) {
+    const bool extended = ro::net::IsActiveActorStateChangeExtendedPacket(packet.packetId);
+    if (!mode.m_world || !packet.data || packet.packetLength < (extended ? 15u : 13u)) {
         return;
     }
+    const u32 gid = ReadLE32(packet.data + 2);
+    if (gid == 0) return;
 
-    if (mode.m_mapLoadingStage != CGameMode::MapLoading_None) {
-        mode.m_lastActorBootstrapPacketTick = GetTickCount();
+    AttrStateArgs state{};
+    state.bodyState = static_cast<s16>(ReadLE16(packet.data + 6));
+    state.healthState = static_cast<s16>(ReadLE16(packet.data + 8));
+    state.effectState = extended ? static_cast<int>(ReadLE32(packet.data + 10))
+        : static_cast<s16>(ReadLE16(packet.data + 10));
+    state.pkState = packet.data[extended ? 14 : 12];
+
+    CPlayer* const player = mode.m_world->m_player;
+    const u32 aid = g_session.m_aid;
+    const bool disguise = player && aid != 0 && gid == (u32{0} - aid);
+    const std::array<u32, 5> stateCopy{gid, packet.packetId, static_cast<u32>(state.bodyState),
+        static_cast<u32>(state.healthState), static_cast<u32>(state.pkState)};
+    const auto expectedCopy = std::exchange(mode.m_expectedDisguiseStateCopy, std::nullopt);
+    if (expectedCopy == stateCopy && state.effectState == kEffectStateSpecialHidingMask) {
+        return;
+    }
+    if (disguise) {
+        // The next SELF notification uses the real AID with OPTION_INVISIBLE.
+        auto expected = stateCopy;
+        expected[0] = aid;
+        mode.m_expectedDisguiseStateCopy = expected;
     }
 
-    u32 gid = 0;
-    int bodyState = 0;
-    int healthState = 0;
-    int effectState = 0;
-    int pkState = 0;
-
-    if (!ro::net::IsActiveActorStateChangeExtendedPacket(packet.packetId)) {
-        if (packet.packetLength < 13) {
-            return;
-        }
-
-        gid = ReadLE32(packet.data + 2);
-        bodyState = ReadLE16(packet.data + 6);
-        healthState = ReadLE16(packet.data + 8);
-        effectState = ReadLE16(packet.data + 10);
-        pkState = packet.data[12];
-    } else {
-        if (packet.packetLength < 15) {
-            return;
-        }
-
-        gid = ReadLE32(packet.data + 2);
-        bodyState = ReadLE16(packet.data + 6);
-        healthState = ReadLE16(packet.data + 8);
-        effectState = static_cast<int>(ReadLE32(packet.data + 10));
-        pkState = packet.data[14];
-    }
-
-    mode.m_aidList[gid] = GetTickCount();
-
-    CGameActor* actor = EnsureRuntimeActor(mode, gid);
+    const bool localPlayer = disguise || IsLocalPlayerActor(mode, gid);
+    CGameActor* actor = localPlayer ? player : FindActorByServerId(mode, gid);
+    if (!actor) actor = mode.m_world->GetGameActorByAID(gid);
+    if (!actor) actor = EnsureRuntimeActor(mode, gid);
     if (!actor) {
         return;
     }
+    const u32 now = GetTickCount();
+    mode.m_aidList[disguise ? aid : gid] = now;
+    if (mode.m_mapLoadingStage != CGameMode::MapLoading_None) {
+        mode.m_lastActorBootstrapPacketTick = now;
+    }
 
     const int oldEffectState = actor->m_effectState;
-    if (IsLocalPlayerActor(mode, gid) && (actor->m_healthState != healthState || actor->m_bodyState != bodyState)) {
-        DbgLog("[Status] local body=%d health=0x%04X (previous body=%d health=0x%04X)\n", bodyState, healthState, actor->m_bodyState, actor->m_healthState);
+    if (localPlayer && (actor->m_healthState != state.healthState || actor->m_bodyState != state.bodyState)) {
+        DbgLog("[Status] local body=%d health=0x%04X (previous body=%d health=0x%04X)\n",
+            state.bodyState, state.healthState, actor->m_bodyState, actor->m_healthState);
     }
-    AttrStateArgs state{};
-    state.bodyState = bodyState;
-    state.effectState = effectState;
-    state.healthState = healthState;
-    state.pkState = pkState;
     actor->SendMsg(actor, 43, reinterpret_cast<msgparam_t>(&state), 0, 0);
 
     constexpr int hidden = kEffectStateHidingMask | kEffectStateBurrowMask | kEffectStateSpecialHidingMask;
     if ((oldEffectState ^ actor->m_effectState) & hidden) {
         if (actor->m_effectState & hidden) {
             actor->m_hasSiegeEmblem = false;
-            if (!IsLocalPlayerActor(mode, gid) && !IsGravityAid(g_session.m_aid)) {
+            if (!localPlayer && !IsGravityAid(g_session.m_aid)) {
                 actor->RemoveEffectById(kPvpTopRankEffect);
             }
         } else if (g_serviceType != ServiceChina && g_serviceType != ServiceMalaysia
@@ -7801,18 +7799,15 @@ void HandleActorStateChange(CGameMode& mode, const PacketView& packet)
         }
     }
 
-    const bool localPlayer = IsLocalPlayerActor(mode, gid);
     if (localPlayer) {
-        UpdateKnownLocalCartState(IsEffectStatePushCart(effectState), effectState);
-    }
-    if (localPlayer && IsEffectStatePushCartChanged(actor->m_effectState, oldEffectState)) {
+        const bool hasCart = IsEffectStatePushCart(state.effectState);
+        UpdateKnownLocalCartState(hasCart, state.effectState);
+        if (!hasCart) ro::commerce::ClearCartContents();
         InvalidateCartUi();
-    }
-    if (localPlayer) {
         ApplyPendingLocalCartState(mode);
     }
 
-    if (IsLocalActorId(gid)
+    if (localPlayer
         && IsPendingLocalHideSkillRequestActive(timeGetTime())
         && HasEffectStateFlag(actor->m_effectState, g_pendingLocalHideSkillRequest.mask) == g_pendingLocalHideSkillRequest.expectedActive) {
         ClearPendingLocalHideSkillRequest();
