@@ -2,6 +2,7 @@
 #include "core/ChatRoomPackets.h"
 #include "core/SourceChatRouting.h"
 #include "core/Globals.h"
+#include "core/GuildState.h"
 #include "Mode.h"
 #include "audio/Audio.h"
 #include <array>
@@ -324,6 +325,7 @@ public:
     std::map<u32, u32> m_emblemRequestTicks;
     u32 m_pendingEmblemGuild=0, m_pendingEmblemVersion=0, m_pendingEmblemTick=0;
     std::vector<unsigned char> m_pendingEmblemData;
+    ro::guild::WindowState m_pendingGuildWindow;
     u32 m_lastEmblemReqTick;
     u32 m_lastNameWaitingListTick;
     

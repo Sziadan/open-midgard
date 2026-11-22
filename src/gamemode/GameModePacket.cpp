@@ -6273,12 +6273,27 @@ void HandleTalkboxChatContents(CGameMode& mode, const PacketView& packet)
     }
 }
 
+bool IsNewerGuildEmblemVersion(u32 version, u32 previous)
+{
+    return version != previous && version - previous < 0x80000000u;
+}
+
+void CancelPendingGuildEmblemUpload(CGameMode& mode)
+{
+    mode.m_pendingEmblemGuild = 0;
+    mode.m_pendingEmblemData.clear();
+}
+
 void HandleGuildEmblem(CGameMode& mode, const PacketView& packet)
 {
     // ZC_GUILD_EMBLEM_IMG: header, guild id, version, zlib-compressed BMP.
-    if(!packet.data || packet.packetLength<=12)return;
+    if(!packet.data || packet.packetLength<=12 || ReadLE16(packet.data+2)!=packet.packetLength)return;
     const u32 guild=ReadLE32(packet.data+4),version=ReadLE32(packet.data+8);
     if(!guild)return;
+    if (const auto previous = mode.m_guildEmblems.find(guild); previous != mode.m_guildEmblems.end()
+        && IsNewerGuildEmblemVersion(previous->second.version, version)) {
+        return;
+    }
     std::vector<unsigned char> bitmap(65536);
     uLongf size=static_cast<uLongf>(bitmap.size());
     if(uncompress(bitmap.data(),&size,packet.data+12,packet.packetLength-12)!=Z_OK
@@ -6289,10 +6304,11 @@ void HandleGuildEmblem(CGameMode& mode, const PacketView& packet)
     mode.m_guildEmblems[guild]={version,std::move(bitmap)};
     DbgLog("[GuildEmblem] received guild=%u version=%u bytes=%u\n",guild,version,static_cast<unsigned>(size));
     mode.m_emblemRequestTicks.erase(guild);
-    if(mode.m_pendingEmblemGuild==guild && version!=mode.m_pendingEmblemVersion
+    if(mode.m_pendingEmblemGuild==guild && g_session.m_localGuild.guildId==guild
+        && IsNewerGuildEmblemVersion(version, mode.m_pendingEmblemVersion)
         && mode.m_pendingEmblemData.size()==packet.packetLength-12
         && std::equal(mode.m_pendingEmblemData.begin(),mode.m_pendingEmblemData.end(),packet.data+12)) {
-        mode.m_pendingEmblemGuild=0;mode.m_pendingEmblemData.clear();
+        CancelPendingGuildEmblemUpload(mode);
         g_windowMgr.PushChatEvent("Guild emblem updated by the server.",0x0080C0FFu,6);
         DbgLog("[GuildEmblem] confirmed guild=%u version=%u\n",guild,version);
     }
@@ -6301,10 +6317,17 @@ void HandleGuildEmblem(CGameMode& mode, const PacketView& packet)
 void HandleGuildBelong(CGameMode& mode, const PacketView& packet)
 {
     // ZC_UPDATE_GDID supplies the local guild even before hovering anyone.
-    if(!packet.data || packet.packetLength<43)return;
+    if(!packet.data || packet.packetLength!=43)return;
     auto& guild=g_session.m_localGuild;
     const u32 guildId=ReadLE32(packet.data+2);
-    if(guild.characterId!=g_session.m_gid || guild.guildId!=guildId){guild={};g_session.m_guildWindow={};g_session.ClearGuildSkillItems();}
+    if(guild.characterId!=g_session.m_gid || guild.guildId!=guildId){
+        guild={};
+        g_session.m_guildWindow = guildId != 0 && mode.m_pendingGuildWindow.id == guildId
+            ? std::move(mode.m_pendingGuildWindow) : ro::guild::WindowState{};
+        g_session.ClearGuildSkillItems();
+        CancelPendingGuildEmblemUpload(mode);
+    }
+    mode.m_pendingGuildWindow = {};
     guild.characterId=g_session.m_gid;
     guild.guildId=guildId;
     guild.emblemVersion=ReadLE32(packet.data+6);
@@ -6319,11 +6342,40 @@ void HandleGuildBelong(CGameMode& mode, const PacketView& packet)
 
 void HandleGuildWindowPacket(CGameMode& mode,const PacketView& packet)
 {
+    const bool summary = packet.packetId == 0x0150 || packet.packetId == 0x01B6;
+    const u32 guildId = g_session.m_localGuild.guildId;
+    if (summary) {
+        if (!packet.data || packet.packetLength < 6) return;
+        const u32 summaryGuildId = ReadLE32(packet.data + 2);
+        if (summaryGuildId == 0) return;
+        // The server can send a summary and roster before ZC_UPDATE_GDID.
+        if (guildId == 0) {
+            auto& pending = mode.m_pendingGuildWindow;
+            if (pending.id == summaryGuildId) {
+                ro::guild::ReadWindowPacket(pending, packet.packetId, packet.data, packet.packetLength);
+            } else {
+                ro::guild::WindowState next;
+                if (ro::guild::ReadWindowPacket(next, packet.packetId, packet.data, packet.packetLength)) {
+                    pending = std::move(next);
+                }
+            }
+            return;
+        }
+        if (summaryGuildId != guildId) return;
+    }
+    if (packet.packetId == 0x0154 && guildId == 0) {
+        auto& pending = mode.m_pendingGuildWindow;
+        if (pending.loaded) {
+            ro::guild::ReadWindowPacket(pending, packet.packetId, packet.data, packet.packetLength);
+        }
+        return;
+    }
     if(!ro::guild::ReadWindowPacket(g_session.m_guildWindow,packet.packetId,packet.data,packet.packetLength))return;
     if(packet.packetId==0x014c || packet.packetId==0x014e)return;
-    if(packet.packetId==0x150 || packet.packetId==0x1b6) {
-        auto& guild=g_session.m_localGuild;guild.characterId=g_session.m_gid;
-        guild.guildId=g_session.m_guildWindow.id;guild.name=g_session.m_guildWindow.name;guild.emblemVersion=g_session.m_guildWindow.emblemVersion;
+    if (summary) {
+        auto& guild = g_session.m_localGuild;
+        guild.name = g_session.m_guildWindow.name;
+        guild.emblemVersion = g_session.m_guildWindow.emblemVersion;
     }
     u32 permissions=g_session.m_localGuild.permissions;
     std::string title=g_session.m_localGuild.title;
@@ -8610,6 +8662,8 @@ void HandleGuildNotification(CGameMode& mode,const PacketView& packet){
         if(n<6)return;const u32 result=ReadLE32(p+2);
         if(!result){
             g_session.m_localGuild={};g_session.m_guildWindow={};g_session.ClearGuildSkillItems();mode.m_guildPosList.clear();
+            mode.m_pendingGuildWindow = {};
+            CancelPendingGuildEmblemUpload(mode);
             for(auto& entry:mode.m_actorNameListByGID){if(entry.first==g_session.m_gid||entry.first==g_session.m_aid){entry.second.guildName.clear();entry.second.guildTitle.clear();}}
             if(mode.m_world&&mode.m_world->m_player){mode.m_world->m_player->m_gdid=0;mode.m_world->m_player->m_emblemVersion=0;}
             message="Guild disbanded.";
@@ -9225,6 +9279,8 @@ void HandleGuildDeparture(CGameMode& mode, const PacketView& packet)
     if (name == g_session.GetPlayerName()) {
         g_session.m_localGuild = {};
         g_session.m_guildWindow = {};
+        mode.m_pendingGuildWindow = {};
+        CancelPendingGuildEmblemUpload(mode);
         g_session.ClearGuildSkillItems();
         g_session.SetGuildSkillPoint(0);
         mode.m_guildPosList.clear();

@@ -8310,6 +8310,113 @@ void GuildRelationsAndMenuReplay()
     local = savedLocal;
 }
 
+void GuildSummaryAndRosterReplay()
+{
+    SetCase("guild_summary_and_roster", "PK45.03", "01b6-0154-selected",
+        "ProcessGameModePacketLoop -> production guild snapshot handlers");
+    const auto savedLocal = g_session.m_localGuild;
+    const auto savedWindow = g_session.m_guildWindow;
+    g_session.m_localGuild = {};
+    g_session.m_guildWindow = {};
+    auto& local = g_session.m_localGuild;
+    auto& window = g_session.m_guildWindow;
+    CGameMode mode;
+    CGameModePacketRouter router;
+    RegisterDefaultGameModePacketHandlers(router);
+    TestConnection input;
+    auto receive = [&](const std::vector<u8>& bytes) {
+        Require(input.QueueBytes(bytes)
+            && ProcessGameModePacketLoop(mode, input, router, 1).packetsDispatched == 1,
+            "guild snapshot did not reach the production router");
+    };
+    auto belongs = Unhex("6c014d00000003000000050000000100000000");
+    belongs.resize(43);
+    std::memcpy(belongs.data() + 19, "Active Guild", 12);
+    receive(belongs);
+    Require(local.guildId == 77 && local.isMaster && local.permissions == 5,
+        "selected affiliation did not establish active guild identity");
+
+    auto summary = Unhex("b6014d0000000c00000002000000240000005e000000000000f0000000ff");
+    summary.resize(114);
+    summary[42] = 3;
+    std::memcpy(summary.data() + 46, "Active Guild", 12);
+    std::memcpy(summary.data() + 70, "Leader", 6);
+    std::memcpy(summary.data() + 94, "No castles", 10);
+    receive(summary);
+    Require(window.loaded && window.id == 77 && window.level == 12 && window.online == 2
+        && window.capacity == 36 && window.averageLevel == 94 && window.exp == 0xf0000000u
+        && window.nextExp == 0xff000000u && window.master == "Leader" && window.territory == "No castles",
+        "selected guild summary lost fields or narrowed guild experience");
+
+    auto foreignSummary = summary;
+    foreignSummary[2] = 99;
+    foreignSummary[46] = 'X';
+    receive(foreignSummary);
+    auto legacySummary = summary;
+    legacySummary[0] = 0x50;
+    legacySummary.resize(110);
+    legacySummary[6] = 14;
+    receive(legacySummary);
+    Require(local.guildId == 77 && local.name == "Active Guild" && local.permissions == 5
+        && window.id == 77 && window.level == 14,
+        "foreign summary changed guild ownership or the legacy matching summary failed");
+
+    auto roster = Unhex("54016c0064000000c800000002000300010008006300000000f00100000002000000");
+    roster.resize(108);
+    std::memcpy(roster.data() + 84, "First member", 12);
+    receive(roster);
+    Require(window.members.size() == 1 && window.online == 1, "member snapshot did not replace the roster and online count");
+    const auto& member = window.members.front();
+    Require(member.account == 100 && member.character == 200 && member.job == 8 && member.level == 99
+        && member.hairStyle == 2 && member.hairColor == 3 && member.gender == 1
+        && member.exp == 0xf0000000u && member.position == 2 && member.online && member.name == "First member",
+        "guild roster lost appearance, rank or contribution fields");
+    auto invalidMember = roster;
+    invalidMember[8] = 0;
+    receive(invalidMember);
+    auto trailing = roster;
+    trailing.pop_back();
+    trailing[2] = 107;
+    receive(trailing);
+    Require(window.members.size() == 1 && window.members.front().character == 200 && window.online == 1,
+        "invalid guild member snapshot partially replaced accepted rows");
+    receive(Unhex("54010400"));
+    Require(window.members.empty() && window.online == 0, "empty guild roster retained members or an online count");
+
+    mode.m_pendingEmblemGuild = 77;
+    mode.m_pendingEmblemData = {1};
+    belongs[2] = 0;
+    receive(belongs);
+    receive(summary);
+    receive(roster);
+    Require(local.guildId == 0 && !window.loaded && window.members.empty()
+        && mode.m_pendingEmblemGuild == 0 && mode.m_pendingEmblemData.empty(),
+        "late guild replies or an upload survived the loss of membership");
+    belongs[2] = 99;
+    receive(belongs);
+    Require(local.guildId == 99 && !window.loaded && window.members.empty(),
+        "unmatched provisional guild data crossed the affiliation boundary");
+    belongs[2] = 0;
+    receive(belongs);
+    receive(summary);
+    receive(roster);
+    Require(local.guildId == 0 && !window.loaded && window.members.empty(),
+        "pre-affiliation summary or roster changed active state");
+    belongs[2] = 77;
+    receive(belongs);
+    Require(local.guildId == 77 && window.loaded && window.members.size() == 1 && window.online == 1,
+        "matching affiliation did not publish the summary and roster sent ahead of it");
+    mode.m_pendingGuildWindow = window;
+    mode.m_pendingEmblemGuild = local.guildId;
+    mode.m_pendingEmblemData = {1};
+    receive(Unhex("5e0100000000"));
+    Require(local.guildId == 0 && window.members.empty() && !mode.m_pendingGuildWindow.loaded
+        && mode.m_pendingEmblemGuild == 0 && mode.m_pendingEmblemData.empty(),
+        "successful disband retained a provisional guild snapshot or upload");
+    local = savedLocal;
+    window = savedWindow;
+}
+
 void GuildInfoRefreshProductionSendReplay()
 {
     SetCase("guild_info_refresh_production_send", "PK46.02", "PK01.02-final-014f-guild-request-info",
@@ -11756,11 +11863,25 @@ void GuildEmblemProductionReplay()
         receive();
         Require(mode.m_pendingEmblemGuild == 7 && mode.m_guildEmblems.at(7).version == 2,
             "old emblem version confirmed the upload or failed to populate the cache");
+        reply[8] = 1;
+        receive();
+        Require(mode.m_pendingEmblemGuild == 7 && mode.m_guildEmblems.at(7).version == 2,
+            "older emblem reply rolled back the cache or confirmed an upload");
         reply[8] = 3;
+        auto wrongLength = reply;
+        wrongLength[2] ^= 1;
+        Require(router.Dispatch(mode, {0x0152, static_cast<u16>(wrongLength.size()), wrongLength.data()})
+            && mode.m_pendingEmblemGuild == 7 && mode.m_guildEmblems.at(7).version == 2,
+            "emblem with inconsistent length replaced the valid cache");
         receive();
         Require(!mode.m_pendingEmblemGuild && mode.m_pendingEmblemData.empty()
                 && mode.m_guildEmblems.at(7).version == 3 && !mode.m_emblemRequestTicks.count(7),
             "matching emblem reply did not confirm the upload and refresh its cache");
+        reply[4] = 8;
+        receive();
+        Require(mode.m_guildEmblems.at(8).version == 3 && mode.m_guildEmblems.at(7).version == 3
+            && g_session.m_localGuild.guildId == 7,
+            "another guild's emblem reply replaced the active guild emblem or identity");
     }
     connection->Disconnect();
     g_session.m_localGuild = savedGuild;
@@ -13331,6 +13452,7 @@ int main(int argc,char** argv){try{
     GmPlayerContextReplay();
     AddFriendRequestProductionSendReplay();
         GuildRelationsAndMenuReplay();
+        GuildSummaryAndRosterReplay();
         GuildInfoRefreshProductionSendReplay();
     GuildInviteProductionSendReplay();
     RejectWhisperProductionSendReplay();

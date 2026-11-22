@@ -18,7 +18,7 @@ int main(){
     assert(ReadWindowPacket(state,0x160,positions.data(),positions.size())&&state.positions[2].name=="Officer"&&state.positions[2].tax==25&&state.positions[2].mode==17);
     auto changed=Packet(44);Put(changed,4,2);Put(changed,8,1);Put(changed,16,30);Str(changed,20,"Recruiter");
     assert(ReadWindowPacket(state,0x174,changed.data(),changed.size())&&state.positions[2].name=="Recruiter"&&state.positions[2].tax==30);
-    auto members=Packet(108);Put(members,4,100);Put(members,8,200);members[18]=8;members[20]=99;Put(members,22,123456);Put(members,26,1);Put(members,30,2);Str(members,84,"Member Name");
+    auto members=Packet(108);members[2]=108;Put(members,4,100);Put(members,8,200);members[18]=8;members[20]=99;Put(members,22,123456);Put(members,26,1);Put(members,30,2);Str(members,84,"Member Name");
     assert(ReadWindowPacket(state,0x154,members.data(),members.size())&&state.members.size()==1);
     auto m=state.members[0];assert(m.account==100&&m.character==200&&m.job==8&&m.level==99&&m.exp==123456&&m.online&&m.position==2&&m.name=="Member Name");
     state.positions[2]={2,0x11,30,"Officer"};
@@ -49,6 +49,6 @@ int main(){
     for(unsigned short op:{0x154,0x166,0x160,0x174,0x14c,0x163,0x156}){
         assert(!ReadWindowPacket(state,op,members.data(),3));assert(!ReadWindowPacket(state,op,nullptr,1000));
     }
-    assert(ReadWindowPacket(state,0x154,members.data(),4)&&state.members.empty());
+    members[2]=4;assert(ReadWindowPacket(state,0x154,members.data(),4)&&state.members.empty()&&state.online==0);
     std::cout<<"PASS: Ref/rAthena guild packet layouts, large EXP, member status/rank updates, positions, notices, diplomacy, bans and malformed-array rejection\n";
 }
