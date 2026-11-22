@@ -4865,3 +4865,7 @@ The selected character layout probe confirms that the legacy rename packet decla
 ## 2026-11-22 — boss-map and read-book packets
 
 The selected source probes verify `0293` marker and respawn variants and the ten-byte `0294` script send. Production replay verifies malformed boss updates preserve marker and chat state and consume-only book routing preserves the next packet. [Boss-map evidence](evidence/PK47.04-boss-map-info.md) and [read-book evidence](evidence/PK47.04-map-notice-continuation.md#pk4704-read-book).
+
+## 2026-11-22 — alternate cart equipment list
+
+The two-profile source probe verifies the 24-byte `0297` row and the selected 26-byte `02D2` row. Production replay verifies the retained historical route updates only cart equipment and rejects the later stride. [Cart list evidence](evidence/PK45.03-commerce-cart-item-lists.md)

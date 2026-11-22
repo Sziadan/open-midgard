@@ -574,6 +574,29 @@ void SelectedInventoryCartRouteIsolationReplay()
             && ro::commerce::state.cartItems.count(2)==1,
             "historical 0x01EF did not dispatch uniquely to normal cart compatibility");
 
+    const std::vector<u8> historicalEquipment = {
+        0x97, 2, 28, 0,
+        9, 0, 0x58, 0x24, 4, 1, 0x20, 0, 0, 0, 1, 7,
+        0x11, 0, 0x22, 0, 0x33, 0, 0x44, 0, 0x78, 0x56, 0x34, 0x12,
+    };
+    dispatch(historicalEquipment, "historical 0x0297 equipment cart compatibility");
+    const auto& cart = ro::commerce::state.cartItems;
+    Require(cart.count(100) == 1 && cart.count(2) == 0 && cart.count(9) == 1,
+        "historical 0x0297 replaced the wrong cart category");
+    const auto& equipment = cart.at(9);
+    Require(equipment.GetItemId() == 9304 && equipment.m_num == 1 && equipment.m_location == 0x20
+        && equipment.m_wearLocation == 0 && equipment.m_isDamaged == 1 && equipment.m_refiningLevel == 7
+        && equipment.m_slot[0] == 0x11 && equipment.m_slot[3] == 0x44
+        && equipment.m_deleteTime == 0x12345678 && equipment.m_isYours == 0,
+        "historical 0x0297 lost a field or applied the later binding flag");
+    auto malformedEquipment = historicalEquipment;
+    malformedEquipment.insert(malformedEquipment.end(), {1, 0});
+    malformedEquipment[2] = static_cast<u8>(malformedEquipment.size());
+    dispatch(malformedEquipment, "historical 0x0297 with a later-profile stride");
+    Require(cart.count(100) == 1 && cart.count(9) == 1 && cart.at(9).m_deleteTime == 0x12345678
+        && g_session.GetInventoryItemByIndex(81) && g_session.GetInventoryItemByIndex(82),
+        "historical 0x0297 changed inventory or accepted a malformed snapshot");
+
     dispatch(makePacket(0x02E8, 22, 83, 9203, 3, 4), "normal inventory after equipment");
     Require(g_session.GetInventoryItemByIndex(82) != nullptr, "normal list after equipment list removed equipment state");
     dispatch(makePacket(0x02E8, 1, 0, 0, 0, 0), "malformed normal inventory");
