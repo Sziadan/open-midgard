@@ -7656,6 +7656,92 @@ bool ReplayRequestShortcutSlotUse(int slot);
 bool ReplayHasPendingSkillUse(const CGameMode& mode);
 bool ReplayRequestShortcutSlotUpdate(int absoluteSlotIndex);
 
+void ShortcutKeyListProductionReplay()
+{
+    SetCase("shortcut_key_list_production", "PK45.03", "PK45.03-02b9-shortcut-snapshot",
+        "fragmented TCP shortcut snapshot -> production router -> session shortcut pages");
+    const int previousPage = g_session.GetShortcutPage();
+    std::array<SHORTCUT_SLOT, kShortcutSlotCount> previousSlots{};
+    for (int index = 0; index < kShortcutSlotCount; ++index) {
+        previousSlots[index] = *g_session.GetShortcutSlotByAbsoluteIndex(index);
+        g_session.SetShortcutSlotByAbsoluteIndex(index, 0, 501, 7);
+    }
+    g_session.SetShortcutPage(2);
+
+    CGameMode mode;
+    CGameModePacketRouter router;
+    RegisterDefaultGameModePacketHandlers(router);
+    TestConnection connection;
+    LoopbackPeer peer(connection);
+    const auto dispatch = [&](const std::vector<u8>& bytes) {
+        PacketView packet{};
+        int consumed = 0;
+        Require(TryReadPacket(bytes.data(), bytes.size(), packet, consumed)
+                && consumed == static_cast<int>(bytes.size()) && router.Dispatch(mode, packet),
+            "shortcut snapshot did not dispatch as a complete frame");
+    };
+    const auto checkSlot = [](const SHORTCUT_SLOT* slot, u8 type, u32 id, u16 count) {
+        Require(slot && slot->isSkill == type && slot->id == id && slot->count == count,
+            "shortcut snapshot slot differs from the expected type, ID, or count");
+    };
+
+    std::vector<u8> snapshot(191);
+    snapshot[0] = 0xb9;
+    snapshot[1] = 0x02;
+    const auto writeSlot = [&](int index, const std::array<u8, 7>& record) {
+        std::copy(record.begin(), record.end(), snapshot.begin() + 2 + index * record.size());
+    };
+    writeSlot(0, {0, 0x78, 0x56, 0x34, 0x12, 0x43, 0x21});
+    writeSlot(8, {1, 0, 0, 0, 0, 0xff, 0xff});
+    writeSlot(9, {1, 0x2c, 0x01, 0, 0, 0x34, 0x12});
+    writeSlot(26, {1, 0x44, 0x33, 0x22, 0x11, 0x66, 0x55});
+
+    constexpr int split = 60;
+    peer.Send(std::vector<u8>(snapshot.begin(), snapshot.begin() + split));
+    PumpUntilBuffered(connection, split);
+    checkSlot(g_session.GetShortcutSlotByAbsoluteIndex(8), 0, 501, 7);
+    auto tail = std::vector<u8>(snapshot.begin() + split, snapshot.end());
+    const std::vector<u8> emptySnapshot = [] {
+        std::vector<u8> bytes(191);
+        bytes[0] = 0xb9;
+        bytes[1] = 0x02;
+        return bytes;
+    }();
+    tail.insert(tail.end(), emptySnapshot.begin(), emptySnapshot.end());
+    peer.Send(tail);
+    const auto received = PumpUntilPacket(connection);
+    Require(received == snapshot, "shortcut snapshot consumed bytes from its successor");
+    dispatch(received);
+    Require(g_session.GetShortcutPage() == 2, "shortcut snapshot reset the active page");
+    checkSlot(g_session.GetShortcutSlotByVisibleIndex(8), 1, 0x11223344, 0x5566);
+    g_session.SetShortcutPage(1);
+    checkSlot(g_session.GetShortcutSlotByVisibleIndex(0), 1, 300, 0x1234);
+    g_session.SetShortcutPage(0);
+    checkSlot(g_session.GetShortcutSlotByVisibleIndex(0), 0, 0x12345678, 0x2143);
+    checkSlot(g_session.GetShortcutSlotByVisibleIndex(8), 0, 0, 0);
+    checkSlot(g_session.GetShortcutSlotByAbsoluteIndex(17), 0, 0, 0);
+
+    auto malformed = emptySnapshot;
+    malformed.push_back(0);
+    for (const u16 length : {u16{190}, u16{192}}) {
+        PacketView packet{};
+        packet.packetId = 0x02b9;
+        packet.packetLength = length;
+        packet.data = malformed.data();
+        Require(router.Dispatch(mode, packet), "shortcut handler is missing");
+        checkSlot(g_session.GetShortcutSlotByAbsoluteIndex(0), 0, 0x12345678, 0x2143);
+    }
+    const auto receivedEmpty = PumpUntilPacket(connection);
+    Require(receivedEmpty == emptySnapshot, "coalesced empty shortcut snapshot lost alignment");
+    dispatch(receivedEmpty);
+    for (int index = 0; index < kShortcutSlotCount; ++index) {
+        checkSlot(g_session.GetShortcutSlotByAbsoluteIndex(index), 0, 0, 0);
+        const auto& slot = previousSlots[index];
+        g_session.SetShortcutSlotByAbsoluteIndex(index, slot.isSkill, slot.id, slot.count);
+    }
+    g_session.SetShortcutPage(previousPage);
+}
+
 void ShortcutSlotUpdateProductionSendReplay()
 {
     SetCase("shortcut_slot_update_production_send", "PK46.02", "PK01.02-final-02ba-hotkey",
@@ -12846,6 +12932,7 @@ int main(int argc,char** argv){try{
     ReturnToSavePointProductionSendReplay();
     IdentifyItemCancelProductionSendReplay();
     IdentifyItemSelectionProductionSendReplay();
+    ShortcutKeyListProductionReplay();
     ShortcutSlotUpdateProductionSendReplay();
     InspectPlayerEquipmentProductionSendReplay();
     GmPlayerContextReplay();

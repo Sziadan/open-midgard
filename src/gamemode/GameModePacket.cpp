@@ -2707,11 +2707,10 @@ void HandleShortcutKeyList(CGameMode&, const PacketView& packet)
     constexpr size_t kShortcutEntrySize = 7;
     constexpr size_t kShortcutPayloadSize = static_cast<size_t>(kShortcutSlotCount) * kShortcutEntrySize;
     constexpr size_t kExpectedPacketSize = 2 + kShortcutPayloadSize;
-    if (!packet.data || packet.packetLength < kExpectedPacketSize) {
+    if (!packet.data || packet.packetLength != kExpectedPacketSize) {
         return;
     }
 
-    g_session.ClearShortcutSlots();
     for (int index = 0; index < kShortcutSlotCount; ++index) {
         const size_t offset = 2 + static_cast<size_t>(index) * kShortcutEntrySize;
         const unsigned char isSkill = packet.data[offset + 0];

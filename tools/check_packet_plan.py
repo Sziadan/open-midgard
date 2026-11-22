@@ -27,6 +27,7 @@ require(len(cov)==len(rows),'coverage row count differs from audit')
 require({r['discovery_id'] for r in cov}=={'AUDIT-'+r['opcode'] for r in rows},'missing/extra discovery IDs')
 require(len({r['discovery_id'] for r in cov})==len(cov),'duplicate coverage IDs')
 for r in cov:
+    require(None not in r and None not in r.values(),'invalid coverage field count '+str(r['discovery_id']))
     require(r['primary_package'] in ids,'invalid primary owner')
     require(all(x in ids for x in r['secondary_packages'].split(';') if x),'invalid secondary owner')
     require(bool(r['assignment_basis']),'missing ownership basis')

@@ -1,5 +1,7 @@
 # Packet implementation status
 
+**Shortcut snapshot**. Selected `02B9` replaces all 27 slots and preserves the active page. The selected serializer probe and fragmented TCP replay pass. Live persistence across reconnect remains open. [Shortcut snapshot evidence](evidence/PK45.03-shortcut-key-list.md)
+
 **Party loot pickup**. Selected `02B8` now produces a party-item chat notice for a known party member. Production TCP replay verifies fragmented delivery and the next frame. [Party loot contract](contracts/PK15.PARTY-ROSTER.md#pk15party-item-pickup)
 
 **Incremental quest updates**. The source probe and replay verify add, remove, progress and activation replies. A generic objective accepts progress with the selected zero-ID sentinel. An unrelated monster ID leaves the entire update unapplied. [Quest evidence](evidence/PK50.03-quest-incremental.md)

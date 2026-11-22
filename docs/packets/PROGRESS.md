@@ -4901,3 +4901,7 @@ The selected source probe verifies add, completion, ordered objective updates an
 ## 2026-11-22 — party loot notices
 
 The selected party loot writer sends a 22-byte `02B8`. The client now frames it and shows a party-item chat notice for a known picker. Production TCP replay verifies split delivery and the next frame. [Party loot contract](contracts/PK15.PARTY-ROSTER.md#pk15party-item-pickup)
+
+## 2026-11-22 — shortcut snapshot
+
+The `02B9` production handler now preserves the active page and requires the exact frame length. The selected serializer probe and 11 targeted CTests pass. Corrected four shifted quest coverage rows and added a coverage CSV field-count check. [Shortcut snapshot evidence](evidence/PK45.03-shortcut-key-list.md)
