@@ -1,5 +1,7 @@
 # Packet implementation status
 
+**Guild snapshots and adoption routing**. The selected source leaves legacy `016D` unused and the client replays coalesced snapshots. Selected `01F6` uses the implemented consent flow. Historical `01F8` has only a size registration in the selected source. [Guild snapshot contract](contracts/PK12.GUILD-PRESENCE-SNAPSHOT.md) · [Adoption contract](contracts/PK30.ADOPTION-INVITE.md)
+
 **Guild member presence**. Selected `01F2` updates the roster and clears the member's marker on logout. The client now shows known-name notices when `/loginout` is enabled. [Guild member presence contract](contracts/PK06.GUILD-MEMBER-LOGIN.md)
 
 **Legacy sign-in notice**. `01F1` has no outbound producer in the selected server source. Client replay verifies framing, handshake reset, native dialog text, and preservation of the reason on the sign-in screen. [Legacy sign-in notice contract](contracts/PK45.03.LOGIN-NOTIFY-ERROR.md)

@@ -56,19 +56,23 @@ inline bool ReadWindowPacket(WindowState& state,unsigned short op,const unsigned
     }
     if(op==0x14e){if(size<6)return false;state.menuFlags=Read(p+2);return true;}
     if(op==0x16f){if(size<182)return false;state.noticeTitle=Text(p+2,60);state.notice=Text(p+62,120);return true;}
-    if(op==0x1f2){
-        if(size!=20)return false;
+    if(op==0x16d || op==0x1f2){
+        const bool hasAppearance = op==0x1f2;
+        if(size!=(hasAppearance ? 20u : 14u))return false;
         const std::uint32_t account=Read(p+2),character=Read(p+6),status=Read(p+10);
         if(status>1)return false;
-        const std::uint16_t gender=ReadShort(p+14),hairStyle=ReadShort(p+16),hairColor=ReadShort(p+18);
         auto member=std::find_if(state.members.begin(),state.members.end(),[&](const auto& m){return m.account==account&&m.character==character;});
         if(member!=state.members.end()){
-            member->online=status==1;member->gender=gender;member->hairStyle=hairStyle;member->hairColor=hairColor;
+            member->online=status==1;
+            if(hasAppearance){
+                member->gender=ReadShort(p+14);
+                member->hairStyle=ReadShort(p+16);
+                member->hairColor=ReadShort(p+18);
+            }
             state.online=std::count_if(state.members.begin(),state.members.end(),[](const auto& m){return m.online;});
         }
         return true;
     }
-    if(op==0x16d){if(size<14)return false;for(auto& m:state.members)if(m.account==Read(p+2)&&m.character==Read(p+6))m.online=Read(p+10)!=0;state.online=std::count_if(state.members.begin(),state.members.end(),[](const auto& m){return m.online;});return true;}
     std::size_t stride=0;
     switch(op){case 0x154:stride=104;break;case 0x166:stride=28;break;case 0x160:stride=16;break;
     case 0x174:stride=40;break;case 0x14c:stride=32;break;case 0x163:stride=88;break;case 0x156:stride=12;break;default:return false;}

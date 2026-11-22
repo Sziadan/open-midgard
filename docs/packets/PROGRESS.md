@@ -4745,3 +4745,7 @@ The selected source registers `01F1` for map receive and has no corresponding ou
 ## 2026-11-22 — guild member presence
 
 The selected `01F2` replay covers both roster transitions, marker removal, and known-name notices governed by `/loginout`. The source review distinguishes the `016D` join snapshot helper and `01EB` coordinates. [Replay and source evidence](evidence/PK45.03-guild-member-presence.md)
+
+## 2026-11-22 — guild snapshots and adoption routing
+
+The `016D` replay verifies a coalesced legacy snapshot and the notice for a known character. Selected adoption invitation `01F6` matches the existing consent replay. Source searches classify the dormant `016D` snapshot helper and the size-only `01F8` registry as inactive for selected output. [Guild snapshot evidence](evidence/PK45.03-guild-member-online.md) and [adoption contract](contracts/PK30.ADOPTION-INVITE.md).

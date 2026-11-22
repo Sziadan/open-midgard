@@ -6270,6 +6270,71 @@ void GuildMemberLoginNoticeReplay(){
     g_session.m_guildWindow=previousState;router.Clear();RegisterDefaultGameModePacketHandlers(router);
 }
 
+void GuildJoinPresenceReplay()
+{
+    SetCase("guild_presence_snapshot_016d", "PK12.GUILD-PRESENCE-SNAPSHOT",
+        "PK45.03-016d-compatibility-batch",
+        "ProcessGameModePacketLoop -> HandleGuildMemberPresence");
+    const auto previousState = g_session.m_guildWindow;
+    const int previousLoginOut = g_session.m_isLogInOut;
+    g_session.m_isLogInOut = 1;
+
+    ro::guild::Member arriving;
+    arriving.account = 1;
+    arriving.character = 11;
+    arriving.gender = 1;
+    arriving.hairStyle = 20;
+    arriving.hairColor = 21;
+    ro::guild::Member leaving;
+    leaving.account = 2;
+    leaving.character = 22;
+    leaving.online = true;
+    g_session.m_guildWindow = {};
+    auto& guild = g_session.m_guildWindow;
+    guild.members = {arriving, leaving};
+    guild.online = 1;
+    const auto online = Unhex("6d01010000000b00000001000000");
+    const auto offline = Unhex("6d01020000001600000000000000");
+    const auto wrongCharacter = Unhex("6d01020000001700000001000000");
+    const auto invalidStatus = Unhex("6d01020000001600000002000000");
+
+    TestConnection connection;
+    LoopbackPeer peer(connection);
+    CGameMode mode;
+    mode.m_guildPosList[1] = {2, 3, 0};
+    mode.m_guildPosList[2] = {3, 4, 0};
+    auto& router = GetProductionGameModePacketRouter();
+    router.Clear();
+    RegisterDefaultGameModePacketHandlers(router);
+    const auto send = [&](const std::vector<u8>& bytes, int frames) {
+        peer.Send(bytes);
+        WaitKernelPending(connection, static_cast<int>(bytes.size()));
+        const auto result = ProcessGameModePacketLoop(mode, connection, router, frames);
+        Require(result.packetsDispatched == frames && connection.BufferedBytes() == 0,
+            "0x016D batch did not dispatch each fixed-length record");
+    };
+    auto batch = online;
+    batch.insert(batch.end(), offline.begin(), offline.end());
+    batch.insert(batch.end(), wrongCharacter.begin(), wrongCharacter.end());
+    batch.insert(batch.end(), invalidStatus.begin(), invalidStatus.end());
+    send(batch, 4);
+    Require(guild.members.size() == 2 && guild.members[0].online && !guild.members[1].online
+            && guild.online == 1 && guild.members[0].gender == 1
+            && guild.members[0].hairStyle == 20 && guild.members[0].hairColor == 21,
+        "0x016D must update only matching presence and preserve appearance");
+    Require(mode.m_guildPosList.count(1) == 1 && mode.m_guildPosList.count(2) == 0
+            && mode.m_lastChat.empty(),
+        "0x016D initial batch must clear the offline marker without anonymous chat");
+
+    mode.m_actorNameListByGID[arriving.character].name = "GuildMate";
+    send(Unhex("6d01010000000b00000000000000"), 1);
+    Require(guild.online == 0 && mode.m_lastChat == "Guildsman GuildMate has disconnected.",
+        "0x016D with known identity must show the legacy presence notice");
+
+    g_session.m_isLogInOut = previousLoginOut;
+    g_session.m_guildWindow = previousState;
+}
+
 void PetStatusReplay(){
     SetCase("pet_status_state_decode","PK07.PET-STATUS","PK07-01a2-selected-20080910-fields","ProcessGameModePacketLoop -> CRagConnection::RecvPacket -> production router -> ro::pet::ReadStatus");
     Require(ro::net::GetActivePacketProfile().id==ro::net::PacketVersionId::PacketVer23,"pet status 35-byte fixture must run under selected profile 23");
@@ -12262,6 +12327,7 @@ int main(int argc,char** argv){try{
     }
     if(argc>1 && std::string(argv[1])=="--login-notify-error-only") { LoginNotifyErrorReplay();CConnection::Cleanup();return 0; }
     if(argc>1 && std::string(argv[1])=="--guild-member-presence-only") { GuildMemberLoginNoticeReplay();CConnection::Cleanup();return 0; }
+    if(argc>1 && std::string(argv[1])=="--guild-join-presence-only") { GuildJoinPresenceReplay();CConnection::Cleanup();return 0; }
     if(argc>1 && std::string(argv[1])=="--npc-dialogue-actions-only") { NpcDialogueActionsReplay();CConnection::Cleanup();return 0; }
     if(argc>1 && std::string(argv[1])=="--guild-departure-only") { GuildDepartureReplay();CConnection::Cleanup();return 0; }
     if(argc>1 && std::string(argv[1])=="--npc-progress-only") { NpcProgressReplay();CConnection::Cleanup();return 0; }
@@ -12441,6 +12507,7 @@ int main(int argc,char** argv){try{
     CompanionTargetReplay();
     CompanionSummonReplay();
     GuildMemberLoginNoticeReplay();
+    GuildJoinPresenceReplay();
     PartyMarkerGameModeExitReplay();
     SelectedInventoryCartRouteIsolationReplay();
     MapReceivePreambleReplay();

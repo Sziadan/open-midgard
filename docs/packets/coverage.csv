@@ -262,7 +262,7 @@ AUDIT-0x0169,0x0169,map,S2C,PK12,PK01;PK02;PK47;PK48;PK45,Provisional source-sym
 AUDIT-0x016A,0x016A,map,S2C,PK12,PK01;PK02;PK47;PK48;PK45,Provisional source-symbol family routing; manually confirm canonical identity,UNREVIEWED,
 AUDIT-0x016B,0x016B,map,C2S,PK12,PK01;PK02;PK47;PK48;PK46,Selected guild invitation accept and decline captured,C2S_ONLY,PK46.02-GUILD-MEMBERSHIP-REQUESTS
 AUDIT-0x016C,0x016C,map,S2C,PK12,PK01;PK02;PK47;PK48;PK45,Provisional source-symbol family routing; manually confirm canonical identity,UNREVIEWED,
-AUDIT-0x016D,0x016D,map,unresolved,PK12,PK01;PK02;PK47;PK48;PK45,Provisional source-symbol family routing; manually confirm canonical identity,UNREVIEWED,
+AUDIT-0x016D,0x016D,map,S2C,PK12,PK01;PK02;PK47;PK48;PK45,Selected producer uses 01F2 and snapshot helper has no caller. Retained batch replayed.,INACTIVE_FOR_SELECTED_SOURCE_CONFIG,PK12.GUILD-PRESENCE-SNAPSHOT
 AUDIT-0x016E,0x016E,map,C2S,PK12,PK01;PK02;PK47;PK48;PK46,Selected Qt guild notice update captured,C2S_ONLY,PK46.02-GUILD-ADMIN-REQUESTS
 AUDIT-0x016F,0x016F,map,S2C,PK12,PK01;PK02;PK47;PK48;PK45,Provisional source-symbol family routing; manually confirm canonical identity,UNREVIEWED,
 AUDIT-0x0170,0x0170,map,C2S,PK12,PK01;PK02;PK47;PK48;PK46,Selected player-context alliance request captured,C2S_ONLY,PK46.02-GUILD-RELATION-REQUESTS
@@ -398,9 +398,9 @@ AUDIT-0x01F2,0x01F2,map,S2C,PK06,PK01;PK02;PK47;PK48,Confirmed selected producer
 AUDIT-0x01F3,0x01F3,map,S2C,PK24,PK01;PK02;PK47;PK48;PK45,Selected direct actor effect verified by emitter probe and production local and remote actor replay,APPLICABLE_AND_FULLY_IMPLEMENTED_VERIFIED,PK24.DIRECT-EFFECTS
 AUDIT-0x01F4,0x01F4,map,S2C,PK45,PK01;PK02;PK13;PK47;PK48;PK50,Selected invite fields and peer ownership and user and automatic responses replayed in PK45.03-commerce-trade-lifecycle.md.,APPLICABLE_AND_FULLY_IMPLEMENTED_VERIFIED,PK45.03-TRADE-INVITATION
 AUDIT-0x01F5,0x01F5,map,S2C,PK13,PK01;PK02;PK47;PK48;PK45,Selected result correlation replayed in PK45.03-commerce-trade-lifecycle.md. Accepted level presentation and independent two-client acceptance remain open.,UNREVIEWED,PK13.03-TRADE-RESULT-OWNERSHIP
-AUDIT-0x01F6,0x01F6,map,S2C,PK30,PK01;PK02;PK47;PK48,"Explicit finding, ignored-registration or family seed owner; source verification still required",UNREVIEWED,
+AUDIT-0x01F6,0x01F6,map,S2C,PK30,PK01;PK02;PK47;PK48,Selected emitter matched and consent sequence verified in production replay.,APPLICABLE_AND_FULLY_IMPLEMENTED_VERIFIED,PK30.ADOPTION-INVITE
 AUDIT-0x01F7,0x01F7,map,C2S,PK30,PK01;PK02;PK47;PK48;PK46,Consent and refusal capture both parent account IDs and the four-byte answer,C2S_ONLY,PK30.03
-AUDIT-0x01F8,0x01F8,map,unresolved,PK30,PK01;PK02;PK47;PK48;PK45,"Explicit finding, ignored-registration or family seed owner; source verification still required",UNREVIEWED,
+AUDIT-0x01F8,0x01F8,map,S2C,PK30,PK01;PK02;PK47;PK48;PK45,Primary client arms adoption targeting. Selected source has size-only registry and no outbound producer.,INACTIVE_FOR_SELECTED_SOURCE_CONFIG,PK30.ADOPTION-INVITE
 AUDIT-0x01F9,0x01F9,map,C2S,PK50,PK01;PK02;PK47;PK48;PK46,Eligible party context action captures the candidate account ID,C2S_ONLY,PK30.03
 AUDIT-0x01FA,0x01FA,login/char,C2S,PK44,PK01;PK02;PK47;PK48;PK46,Selected-source 48-byte login3 registration and production current-client challenge/send capture are verified under explicit AccountLoginPacket=login3; deployed profile intent remains open,C2S_ONLY,PK44.LOGIN.01FA-C2S-MD5-CLIENTINFO
 AUDIT-0x01FB,0x01FB,login/char,C2S,PK44,PK01;PK02;PK47;PK48;PK46,Selected 56-byte immediate character deletion captured from the confirmed action,C2S_ONLY,PK44.CHAR-DELETE
