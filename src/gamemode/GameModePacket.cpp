@@ -6333,6 +6333,12 @@ void HandleGuildBelong(CGameMode& mode, const PacketView& packet)
     guild.emblemVersion=ReadLE32(packet.data+6);
     guild.name=ExtractFixedPacketString(packet,19,24);
     guild.permissions=ReadLE32(packet.data+10);guild.isMaster=packet.data[14]!=0;
+    auto& commerce = ro::commerce::state;
+    if (guildId && commerce.promptKind == "guild") {
+        commerce.promptKind.clear();
+        commerce.promptName.clear();
+        commerce.promptId = commerce.promptChar = 0;
+    }
     if(!mode.m_world || !mode.m_world->m_player)return;
     auto* player=mode.m_world->m_player;
     player->m_gdid=static_cast<int>(ReadLE32(packet.data+2));
@@ -9348,7 +9354,7 @@ void HandleGuildDeparture(CGameMode& mode, const PacketView& packet)
 
 void HandleGuildCreateAck(CGameMode& mode,const PacketView& packet)
 {
-    if(!packet.data || packet.packetLength<3)return;
+    if (!packet.data || packet.packetLength != 3 || packet.data[2] > 3) return;
     const u8 result=packet.data[2];
     RecordChat(mode,ro::guild::CreateResultMessage(result),result==0?0x0000C000u:0x00FF4040u,kChatChannelSystem);
     if(result==0) {

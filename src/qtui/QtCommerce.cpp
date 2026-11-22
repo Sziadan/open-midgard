@@ -131,6 +131,7 @@ void PopulateCommerceUi(QtUiState* ui,CGameMode& gameMode,bool suppressed){
             && !s.inbox.headers.count(s.inbox.notification->id)) data["mailNew"] = true;
     }
     data["promptKind"]=(suppressed || s.promptKind=="friend")?QString():str(s.promptKind);data["promptName"]=str(s.promptName);data["status"]=str(s.status);QVariantMap menu;
+    data["promptId"] = s.promptId;
     if(auto* w=g_windowMgr.m_playerContextMenuWnd;w && w->m_show && !suppressed){
         menu={{"visible",true},{"x",w->m_x},{"y",w->m_y},{"width",w->m_w},{"height",w->m_h},{"name",str(w->GetTargetName())},{"target",w->GetTargetAid()}};
         const char* labels[]={"View equipment","Request trade","Invite to party","Invite to guild","Whisper","Add friend","Send mail","Block whispers"};QVariantList actions;
@@ -204,6 +205,7 @@ void BindCommerceUi(QtUiState* ui){
         if(action=="describe"){DescribeCommerceItem(args);return;}
         if (action == "transfer" || action == "stageMailItem") c.itemId = args.value("id").toUInt();
         if (action == "buy") c.shopQuoteId = args.value("shopQuoteId").toUInt();
+        if (action == "prompt") c.target = args.value("id").toUInt();
         if (action == "readMail" || action == "claimMail" || action == "deleteMail" || action == "returnMail")
             c.target = args.value("id").toUInt();
         if(!Action(c) && state.status.empty())state.status="Action unavailable. Check the quantity and current transaction state.";

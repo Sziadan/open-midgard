@@ -8501,7 +8501,7 @@ void GuildRankAndDisbandReplay()
 
 void GuildWindowSnapshotsReplay()
 {
-    SetCase("guild_window_snapshots", "PK45.03", "0160-0162-0163-selected",
+    SetCase("guild_window_snapshots", "PK45.03", "0160-0162-0163-0166-selected",
         "ProcessGameModePacketLoop -> production guild snapshot handlers");
     auto& window = g_session.m_guildWindow;
     const auto savedWindow = window;
@@ -8539,6 +8539,29 @@ void GuildWindowSnapshotsReplay()
     receive(Unhex("60010400"));
     Require(window.positions.size() == 20 && window.positions.at(2).mode == 17,
         "duplicate or empty position snapshot replaced accepted positions");
+
+    auto names = Unhex("66013402");
+    names.resize(564);
+    for (u8 slot = 0; slot < 20; ++slot) names[4 + 28 * slot] = slot;
+    std::memcpy(names.data() + 64, "Captain", 7);
+    std::memset(names.data() + 540, 'X', 24);
+    receive(names);
+    Require(window.positions.size() == 20 && window.positions.at(2).name == "Captain"
+        && window.positions.at(2).mode == 17 && window.positions.at(2).tax == 25
+        && window.positions.at(19).name == std::string(24, 'X'),
+        "position name snapshot lost rights or decoded a fixed name incorrectly");
+    names[64] = 'Z';
+    names[536] = 18;
+    receive(names);
+    names[536] = 20;
+    receive(names);
+    names[536] = 19;
+    names[2] = 4;
+    Require(router.Dispatch(mode, {0x0166, 564, names.data()}),
+        "bad position names did not reach the validation path");
+    receive(Unhex("66010400"));
+    Require(window.positions.at(2).name == "Captain" && window.positions.size() == 20,
+        "malformed position names partially changed the accepted snapshot");
 
     auto skills = Unhex("62012b000500102701000000030008000900");
     skills.resize(43);
@@ -12175,9 +12198,33 @@ void GuildCreationProductionSendReplay()
             "guild creation sent wrong fields or assigned membership early");
         CGameModePacketRouter router;
         RegisterDefaultGameModePacketHandlers(router);
+        mode.m_actorNameListByGID[g_session.m_gid] = {};
+        mode.m_actorNameByGIDReqTimer[g_session.m_gid] = 42;
+        mode.m_actorNameListByGID[99] = {};
+        mode.m_actorNameByGIDReqTimer[99] = 43;
+        const auto before = g_windowMgr.GetChatEvents().size();
+        const std::array<u8, 3> unknown{0x67, 1, 4};
+        const std::array<u8, 4> oversized{0x67, 1, 0, 0};
+        Require(router.Dispatch(mode, {0x0167, 3, unknown.data()})
+            && router.Dispatch(mode, {0x0167, 4, oversized.data()})
+            && g_windowMgr.GetChatEvents().size() == before, "malformed guild creation result posted feedback");
+        const std::array<const char*, 4> results{"Guild has been created.",
+            "You are already in a guild.", "That guild name already exists.",
+            "You need the required item (Emperium) to create a guild."};
+        for (u8 result = 1; result < results.size(); ++result) {
+            const std::array<u8, 3> failure{0x67, 1, result};
+            Require(router.Dispatch(mode, {0x0167, 3, failure.data()})
+                && g_windowMgr.GetChatEvents().back().text == results[result],
+                "guild creation failure did not report its specific result");
+        }
+        Require(mode.m_actorNameListByGID.count(g_session.m_gid)
+            && mode.m_actorNameByGIDReqTimer.count(g_session.m_gid), "failed creation refreshed the local name");
         const std::array<u8, 3> ack{0x67, 1, 0};
-        Require(router.Dispatch(mode, {0x0167, 3, ack.data()}) && !g_session.m_localGuild.guildId,
-            "creation acknowledgment assigned a guild before membership arrived");
+        Require(router.Dispatch(mode, {0x0167, 3, ack.data()}) && !g_session.m_localGuild.guildId
+            && g_windowMgr.GetChatEvents().back().text == results[0]
+            && !mode.m_actorNameListByGID.count(g_session.m_gid) && !mode.m_actorNameByGIDReqTimer.count(g_session.m_gid)
+            && mode.m_actorNameListByGID.count(99) && mode.m_actorNameByGIDReqTimer.count(99),
+            "creation success changed membership or refreshed more than the local name");
         g_session.m_localGuild.guildId = 7;
         Require(!mode.SubmitSourceChat("/guild Another", ""), "guild member could request creation");
         Require(SelectSocket(peer.peer.value, true, false, std::chrono::milliseconds(25)) == 0,
@@ -12283,6 +12330,9 @@ void GuildReplyProductionSendReplay(bool alliance = false)
         alliance ? "PK01.02-final-0172-alliance-reply" : "PK01.02-final-016b-guild-reply",
         "invitation receive -> Commerce::Action(prompt) -> production socket");
     const auto savedCommerce = ro::commerce::state;
+    const auto savedGuild = g_session.m_localGuild;
+    const auto savedWindow = g_session.m_guildWindow;
+    g_session.m_localGuild = {};
     ro::commerce::Reset();
     CGameMode mode;
     CGameModePacketRouter router;
@@ -12304,12 +12354,47 @@ void GuildReplyProductionSendReplay(bool alliance = false)
     connection->Disconnect();
     ro::commerce::Command reply{};
     reply.action = "prompt";
+    reply.from = kind;
+    reply.target = 0x11223344;
     reply.amount = 1;
     receiveInvitation();
     Require(!ro::commerce::Action(reply) && ro::commerce::state.promptKind == kind,
         "failed guild reply discarded its prompt");
     {
         LoopbackPeer peer(*connection);
+        if (!alliance) {
+            auto invalid = invitation;
+            std::fill_n(invalid.begin() + 2, 4, 0);
+            Require(router.Dispatch(mode, {0x016a, 30, invalid.data()})
+                && ro::commerce::state.promptId == reply.target, "zero guild ID replaced a valid invitation");
+            auto replacement = invitation;
+            replacement[2] = 0x45;
+            std::vector<u8> oversizedPrompt(replacement.begin(), replacement.end());
+            oversizedPrompt.push_back(0);
+            Require(router.Dispatch(mode, {0x016a, 31, oversizedPrompt.data()})
+                && ro::commerce::state.promptId == reply.target, "oversized guild invitation replaced a valid prompt");
+            Require(router.Dispatch(mode, {0x016a, 30, replacement.data()})
+                && ro::commerce::state.promptId == 0x11223345 && !ro::commerce::Action(reply),
+                "a stale reply matched a replacement invitation");
+            const std::array<const char*, 4> results{
+                "Player already belongs to a guild.", "Guild invitation declined.",
+                "Guild invitation accepted.", "Guild invitation failed: guild is full.",
+            };
+            for (u8 result = 0; result < results.size(); ++result) {
+                const std::array<u8, 3> ack{0x69, 1, result};
+                Require(router.Dispatch(mode, {0x0169, 3, ack.data()})
+                    && ro::commerce::state.status == results[result] && !g_session.m_localGuild.guildId
+                    && ro::commerce::state.promptId == 0x11223345,
+                    "inviter feedback changed membership or its pending prompt");
+            }
+            const std::array<u8, 3> unknown{0x69, 1, 9};
+            const std::array<u8, 4> oversized{0x69, 1, 1, 0};
+            Require(router.Dispatch(mode, {0x0169, 3, unknown.data()})
+                && router.Dispatch(mode, {0x0169, 4, oversized.data()})
+                && ro::commerce::state.status == results.back(),
+                "malformed invitation feedback replaced the accepted status");
+            receiveInvitation();
+        }
         Require(ro::commerce::Action(reply) && ro::commerce::state.promptKind.empty()
                 && peer.ReceiveExact(10) == std::vector<u8>{opcode, 1, 0x44, 0x33, 0x22, 0x11, 1, 0, 0, 0},
             "guild acceptance did not send the selected frame");
@@ -12322,7 +12407,18 @@ void GuildReplyProductionSendReplay(bool alliance = false)
         Require(SelectSocket(peer.peer.value, true, false, std::chrono::milliseconds(25)) == 0,
             "guild reply emitted extra bytes");
     }
+    if (!alliance) {
+        receiveInvitation();
+        const std::array<u8, 43> affiliation{0x6c, 1, 0x44, 0x33, 0x22, 0x11};
+        Require(router.Dispatch(mode, {0x016c, 43, affiliation.data()})
+            && g_session.m_localGuild.guildId == reply.target && ro::commerce::state.promptKind.empty(),
+            "an accepted affiliation left an obsolete guild invitation open");
+        Require(router.Dispatch(mode, {0x016a, 30, invitation.data()}) && ro::commerce::state.promptKind.empty(),
+            "a guild invitation reopened after affiliation was established");
+    }
     connection->Disconnect();
+    g_session.m_localGuild = savedGuild;
+    g_session.m_guildWindow = savedWindow;
     ro::commerce::state = savedCommerce;
 }
 

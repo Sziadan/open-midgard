@@ -681,7 +681,17 @@ bool Receive(CGameMode&,const PacketView& v){
         return true;
     // The selected server defines the undo frame without any emitter callers.
     case 0xf1:return n==2;
-    case 0x16a:if(n<30)return false;state.promptKind="guild";state.promptId=read(p+2,4);state.promptName=text(p+6,24);return true;
+    case 0x16a: {
+        if (n != 30 || g_session.m_localGuild.guildId) return false;
+        const u32 guildId = read(p + 2, 4);
+        auto guildName = text(p + 6, 24);
+        if (!guildId || guildName.empty()) return false;
+        state.promptKind = "guild";
+        state.promptId = guildId;
+        state.promptChar = 0;
+        state.promptName = std::move(guildName);
+        return true;
+    }
     case 0x207: {
         if (n != 34) return false;
         const u32 aid = read(p + 2, 4), cid = read(p + 6, 4);
@@ -693,7 +703,10 @@ bool Receive(CGameMode&,const PacketView& v){
         state.promptName = name;
         return true;
     }
-    case 0x169:if(n<3)return false;note(p[2]==2?"Guild invitation accepted.":p[2]==3?"Guild invitation failed: guild is full.":p[2]==0?"Player already belongs to a guild.":"Guild invitation declined.");return true;
+    case 0x169:
+        if (n != 3 || p[2] > 3) return false;
+        note(p[2]==2?"Guild invitation accepted.":p[2]==3?"Guild invitation failed: guild is full.":p[2]==0?"Player already belongs to a guild.":"Guild invitation declined.");
+        return true;
     case 0x2d7: {
         constexpr int headerSize = 43;
         constexpr int rowSize = 26;
@@ -981,8 +994,17 @@ bool Action(const Command& c){
             state.promptId = state.promptChar = 0;
             return true;
         }
-        std::vector<u8> p;if(state.promptKind=="guild"){p=packet(0x16b,10);put(p,2,state.promptId,4);put(p,6,c.amount?1:0,4);}else if(state.promptKind=="alliance"){p=packet(0x172,10);put(p,2,state.promptId,4);put(p,6,c.amount?1:0,4);}else return false;
-        if(!send(p))return false;state.promptKind.clear();return true;
+        if (c.from != state.promptKind || !c.target || c.target != state.promptId || c.amount > 1) return false;
+        const bool guild = state.promptKind == "guild";
+        if (guild ? g_session.m_localGuild.guildId != 0 : state.promptKind != "alliance") return false;
+        auto p = packet(guild ? 0x016b : 0x0172, 10);
+        put(p, 2, c.target, 4);
+        put(p, 6, c.amount, 4);
+        if (!send(p)) return false;
+        state.promptKind.clear();
+        state.promptName.clear();
+        state.promptId = state.promptChar = 0;
+        return true;
     }
     if (c.action == "refreshMail" || c.action == "readMail" || c.action == "claimMail"
         || c.action == "checkMailClaim" || c.action == "deleteMail" || c.action == "returnMail") {

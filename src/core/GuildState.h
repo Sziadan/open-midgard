@@ -147,6 +147,26 @@ inline bool ReadWindowPacket(WindowState& state,unsigned short op,const unsigned
         state.positions.swap(positions);
         return true;
     }
+    if (op == 0x0166) {
+        constexpr std::size_t headerSize = 4;
+        constexpr std::size_t rowSize = 28;
+        if (size != headerSize + kMaxPositions * rowSize || ReadShort(p + 2) != size) {
+            return false;
+        }
+        std::map<std::uint32_t, Position> positions;
+        for (std::size_t offset = headerSize; offset < size; offset += rowSize) {
+            const auto* row = p + offset;
+            const auto id = Read(row);
+            if (id >= kMaxPositions || positions.count(id)) return false;
+            const auto old = state.positions.find(id);
+            Position position = old == state.positions.end() ? Position{} : old->second;
+            position.id = id;
+            position.name = Text(row + 4, 24);
+            positions.emplace(id, std::move(position));
+        }
+        state.positions.swap(positions);
+        return true;
+    }
     if (op == 0x0163) {
         constexpr std::size_t headerSize = 4;
         constexpr std::size_t rowSize = 88;
@@ -179,13 +199,12 @@ inline bool ReadWindowPacket(WindowState& state,unsigned short op,const unsigned
         }
         return true;
     }
-    std::size_t stride=0;
-    switch(op){case 0x166:stride=28;break;case 0x174:stride=40;break;default:return false;}
+    if(op!=0x174)return false;
+    constexpr std::size_t stride=40;
     if(size<4 || (size-4)%stride)return false;
     for(std::size_t offset=4;offset<size;offset+=stride) {
         const auto* row=p+offset;
-        if(op==0x166){auto& pos=state.positions[Read(row)];pos.id=Read(row);pos.name=Text(row+4,24);}
-        else if(op==0x174){auto& pos=state.positions[Read(row)];pos.id=Read(row);pos.mode=Read(row+4);pos.tax=Read(row+12);pos.name=Text(row+16,24);}
+        auto& pos=state.positions[Read(row)];pos.id=Read(row);pos.mode=Read(row+4);pos.tax=Read(row+12);pos.name=Text(row+16,24);
     }
     return true;
 }

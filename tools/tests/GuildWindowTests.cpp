@@ -13,7 +13,9 @@ int main(){
     assert(!ReadWindowPacket(state,0x1b6,basic.data(),113)&&!state.loaded);
     assert(ReadWindowPacket(state,0x1b6,basic.data(),114)&&state.id==77&&state.averageLevel==94&&state.exp==0xf0000000&&state.name=="Guild With Spaces"&&state.master=="Leader");
     assert(ReadWindowPacket(state,0x150,basic.data(),110));
-    auto names=Packet(32);Put(names,4,2);Str(names,8,"Officer");assert(ReadWindowPacket(state,0x166,names.data(),names.size()));
+    auto names=Packet(564);names[2]=52;names[3]=2;
+    for(unsigned i=0;i<kMaxPositions;++i)Put(names,4+28*i,i);
+    Str(names,64,"Officer");assert(ReadWindowPacket(state,0x166,names.data(),names.size()));
     auto positions=Packet(324);positions[2]=68;positions[3]=1;for(int i=0;i<20;++i)Put(positions,4+16*i,i);Put(positions,40,17);Put(positions,48,25);
     assert(ReadWindowPacket(state,0x160,positions.data(),positions.size())&&state.positions[2].name=="Officer"&&state.positions[2].tax==25&&state.positions[2].mode==17);
     auto changed=Packet(44);Put(changed,4,2);Put(changed,8,1);Put(changed,16,30);Str(changed,20,"Recruiter");

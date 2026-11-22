@@ -32,6 +32,7 @@ struct Session {
     struct {u32 guildId=1;bool isMaster=true;int permissions=0;}m_localGuild;
     struct {int money=100000;} character;
     u32 m_aid=101,m_gid=202;std::map<u32,ITEM_INFO> inventory,storage;bool storageOpen=false;
+    bool m_isNoTrade = false;
     std::vector<std::string> m_exNameList;
     std::vector<u32> m_exAidList;
     void ClearInventoryItems(){inventory.clear();}void CloseStorage(){storageOpen=false;}
@@ -92,7 +93,13 @@ int main(){
     g_session.m_localGuild.isMaster=false;assert(!PlayerAction(CGameMode::PlayerContext_InviteJoinGuild,999,"Friend"));
     assert(receive({0x69,1,1})&&state.status.find("declined")!=std::string::npos);assert(receive({0x69,1,2})&&state.status.find("accepted")!=std::string::npos);
     assert(PlayerAction(CGameMode::PlayerContext_RejectWhispering,999,"Friend"));assert(socket->sent.back().size()==27&&socket->sent.back()[0]==0xcf);
-    state.promptKind="guild";state.promptId=77;c={};c.action="prompt";c.amount=1;assert(Action(c)&&socket->sent.back()==std::vector<u8>({0x6b,1,77,0,0,0,1,0,0,0}));
+    const auto guildId = g_session.m_localGuild.guildId;
+    g_session.m_localGuild.guildId=0;
+    std::vector<u8> guildInvitation{0x6a,1,77,0,0,0,'G'};
+    guildInvitation.resize(30);
+    assert(receive(guildInvitation));
+    c={};c.action="prompt";c.from="guild";c.target=77;c.amount=1;assert(Action(c)&&socket->sent.back()==std::vector<u8>({0x6b,1,77,0,0,0,1,0,0,0}));
+    g_session.m_localGuild.guildId=guildId;
     state.mail.visible=true;c={};c.action="mail";c.text="Recipient";c.subject="Test";c.body="Hello";assert(Action(c));assert(socket->sent.back().size()==75&&socket->sent.back()[68]==6);assert(receive({0x49,2,0})&&!state.mailPending);
     c.body=std::string(255,'x');assert(!Action(c));
     UpdateTradeContext(200,{{999,{"Trader",5}}});
@@ -106,7 +113,7 @@ int main(){
     assert(receive(invite));c.amount=0;assert(Action(c)&&state.tradeIncoming&&!state.trade.visible);assert(receive({0xe7,0,4})&&!state.tradeIncoming);
     UpdateTradeContext(30600,{{999,{"Trader",1}}});assert(PlayerAction(CGameMode::PlayerContext_RequestDeal,999,"Trader"));
     c={};c.action="close";c.to="trade";assert(Action(c)&&state.tradeWaiting&&!state.trade.visible);assert(receive({0xee,0})&&!state.tradeWaiting);
-    state.promptKind="alliance";state.promptId=77;c={};c.action="prompt";c.amount=1;assert(Action(c)&&socket->sent.back()==std::vector<u8>({0x72,1,77,0,0,0,1,0,0,0}));
+    state.promptKind="alliance";state.promptId=77;c={};c.action="prompt";c.from="alliance";c.target=77;c.amount=1;assert(Action(c)&&socket->sent.back()==std::vector<u8>({0x72,1,77,0,0,0,1,0,0,0}));
     socket->success=false;c={};c.action="transfer";c.from="inventory";c.index=2;c.amount=1;assert(!Action(c));
     std::cout<<"PASS: cart snapshots/transfers, malformed arrays, vending stock/price packets, trade acknowledgements/locks/commit, no optimistic item or Zeny mutation, social permissions, mail limits and connection failures\n";
 }

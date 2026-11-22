@@ -797,10 +797,10 @@ void RunHealRenderPreview()
                 auto menu=make(0x14e,6);put(menu,2,std::strcmp(tab,"member")==0?0x57:0xd7);deliver(menu);
                 auto basic=make(0x1b6,114);put(basic,2,7);put(basic,6,12);put(basic,10,3);put(basic,14,36);put(basic,18,88);put(basic,22,120000);put(basic,26,250000);put(basic,42,1);
                 text(basic,46,"Test Guild");text(basic,70,"Test Player");text(basic,94,"No castles");deliver(basic);
-                auto names=make(0x166,4+28*3);auto positions=make(0x160,4+16*ro::guild::kMaxPositions);
-                for(u32 i=0;i<ro::guild::kMaxPositions;++i){put(positions,4+i*16,i);put(positions,12+i*16,i);}
+                auto names=make(0x166,4+28*ro::guild::kMaxPositions);auto positions=make(0x160,4+16*ro::guild::kMaxPositions);
+                for(u32 i=0;i<ro::guild::kMaxPositions;++i){put(names,4+i*28,i);put(positions,4+i*16,i);put(positions,12+i*16,i);}
                 const char* titles[]={"Guild Master","Officer","Member"};
-                for(int i=0;i<3;++i){put(names,4+i*28,i);text(names,8+i*28,titles[i]);put(positions,4+i*16,i);put(positions,8+i*16,i<2?17:0);put(positions,16+i*16,5);}
+                for(int i=0;i<3;++i){text(names,8+i*28,titles[i]);put(positions,8+i*16,i<2?17:0);put(positions,16+i*16,5);}
                 deliver(names);deliver(positions);
                 auto members=make(0x154,4+104*4);const char* players[]={"Test Player","Kafra Enthusiast","Rune Knight","Merchant"};
                 for(int i=0;i<4;++i){int at=4+i*104;put(members,at,100+i);put(members,at+4,i?200+i:player.m_gid);members[at+14]=8;members[at+16]=90+i;put(members,at+18,15000+i*3000);put(members,at+22,i!=3);put(members,at+26,i?2:0);text(members,at+80,players[i]);}deliver(members);
