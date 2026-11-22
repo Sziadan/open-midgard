@@ -121,6 +121,8 @@ public:
     bool SendStarPlaceAcceptance(u8 which);
     void ShowStarSkillNotice(const std::string& text, u32 now);
     void UpdateStarSkillNotice(u32 now);
+    void ShowBroadcastNotice(const std::string& text, u32 color, int fontPixels, u32 now);
+    void UpdateBroadcastNotice(u32 now);
     void HelpBalloonDeleted(UITransBalloonText* window) override;
     void SynchronizePlayerSkillProceed(CPlayer* player,bool retire=false);
     void ResetCompanionMapState();
@@ -458,6 +460,8 @@ public:
     
     u32 m_skillUsedTick;
     u32 m_broadCastTick;
+    UITransBalloonText* m_broadcastNotice = nullptr;
+    u32 m_broadcastNoticeTick = 0;
     int m_nameDisplayed;
     int m_nameDisplayed2;
     int m_waitingUseItemAck;

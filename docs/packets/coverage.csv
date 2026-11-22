@@ -347,7 +347,7 @@ AUDIT-0x01BF,0x01BF,login,C2S,PK47,PK01;PK02;PK48,Historical game room billing a
 AUDIT-0x01C0,0x01C0,map,C2S,PK47,PK01;PK02;PK48;PK46,Historical remaining-time request has no selected parser,INACTIVE_FOR_SELECTED_SOURCE_CONFIG,PK47.04-REMAIN-TIME
 AUDIT-0x01C1,0x01C1,map,S2C,PK47,PK01;PK02;PK48,Historical remaining-time reply has no selected sender,INACTIVE_FOR_SELECTED_SOURCE_CONFIG,PK47.04-REMAIN-TIME
 AUDIT-0x01C2,0x01C2,map,S2C,PK47,PK01;PK02;PK48,Historical remaining-time notice has no selected sender,INACTIVE_FOR_SELECTED_SOURCE_CONFIG,PK47.04-REMAIN-TIME
-AUDIT-0x01C3,0x01C3,map,S2C,PK23,PK01;PK02;PK47;PK48;PK45,Provisional source-symbol family routing; manually confirm canonical identity,UNREVIEWED,
+AUDIT-0x01C3,0x01C3,map,S2C,PK23,PK01;PK02;PK47;PK48;PK45,Selected formatted broadcast writer and chat and transient HUD verified by probe and replay,APPLICABLE_AND_FULLY_IMPLEMENTED_VERIFIED,PK45.03-BROADCAST-CHAT
 AUDIT-0x01C4,0x01C4,map,S2C,PK38,PK01;PK02;PK47;PK48;PK45,Selected typed storage addition updates the rendered row independently of occupied-slot count,APPLICABLE_AND_FULLY_IMPLEMENTED_VERIFIED,PK38.04-ITEM-ACTION-VERIFICATION
 AUDIT-0x01C5,0x01C5,map,S2C,PK37,PK01;PK02;PK47;PK48;PK45,Selected add bounds and field preservation verified through production replay and cart rendering,APPLICABLE_AND_FULLY_IMPLEMENTED_VERIFIED,PK37.CART-LIFETIME;PK37.01-COMMERCE-CONTRACT;PK37.04-COMMERCE-REVIEW
 AUDIT-0x01C6,0x01C6,map,C2S,PK47,PK01;PK02;PK48,Historical encryption request has no selected parser,INACTIVE_FOR_SELECTED_SOURCE_CONFIG,PK47.04-LEGACY-ENCRYPTION

@@ -4494,6 +4494,11 @@ Item {
     RoTipOfTheDay { parent: uiLayer; tipData: (uiState.chatWindowUi || {}).tip || ({}) }
     RoCommandList { parent: uiLayer; commandData: (uiState.chatWindowUi || {}).commandList || ({}) }
     RoSourceHelpBalloon { parent: uiLayer; helpData: (uiState.chatWindowUi || {}).sourceHelp || ({}) }
+    RoSourceHelpBalloon {
+        parent: uiLayer
+        objectName: "sourceBroadcastNotice"
+        helpData: (uiState.chatWindowUi || {}).sourceBroadcast || ({})
+    }
     RoFriendOptions { parent: uiLayer; optionData: (uiState.chatWindowUi || {}).friendOptions || ({}) }
 
 }

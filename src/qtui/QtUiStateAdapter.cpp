@@ -2036,16 +2036,20 @@ void PopulateChatAuxiliaryState(QtUiState* state, QVariantMap& chatUi)
                 {"up",rect(layout.up)},{"down",rect(layout.down)}}}};
     }
     chatUi.insert("commandList",commandList);
-    QVariantMap sourceHelp;
-    if(const auto* mode=g_modeMgr.GetCurrentMode())if(const auto* window=mode->GetHelpBalloon()){
+    const auto balloonData = [&](const UITransBalloonText* window) -> QVariantMap {
+        if (!window) return {};
         QVariantList lines;
         for(const auto& line:window->GetDisplayLines())lines.push_back(QString::fromUtf8(line.c_str()));
         const QString fontColor=QString("#%1").arg(static_cast<qulonglong>(window->GetFontColor()&0xffffffu),6,16,QChar('0'));
-        sourceHelp={{"visible",IsGameplayWindowVisible(state,window)},{"layer",chatLayer(window)},
+        return {{"visible",IsGameplayWindowVisible(state,window)},{"layer",chatLayer(window)},
             {"x",window->m_x},{"y",window->m_y},{"width",window->m_w},{"height",window->m_h},
-            {"lines",lines},{"lineHeight",window->GetLineHeight()},{"fontColor",fontColor}};
-    }
-    chatUi.insert("sourceHelp",sourceHelp);
+            {"lines",lines},{"lineHeight",window->GetLineHeight()},{"fontColor",fontColor},
+            {"fontPixels",window->GetFontPixels()},{"transparent",window->HasTransparentBackground()}};
+    };
+    const auto* mode = g_modeMgr.GetCurrentMode();
+    chatUi.insert("sourceHelp", balloonData(mode ? mode->GetHelpBalloon() : nullptr));
+    const auto* game = g_modeMgr.GetCurrentGameMode();
+    chatUi.insert("sourceBroadcast", balloonData(game ? game->m_broadcastNotice : nullptr));
     QVariantList whisperWindows;
     const auto whisperRect=[](RECT r){return QVariantMap{{"x",static_cast<int>(r.left)},{"y",static_cast<int>(r.top)},
         {"width",static_cast<int>(r.right-r.left)},{"height",static_cast<int>(r.bottom-r.top)}};};

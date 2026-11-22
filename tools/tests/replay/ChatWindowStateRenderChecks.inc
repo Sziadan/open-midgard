@@ -16,6 +16,44 @@
 #include "QtGroupChatSendChecks.inc"
 #include "ui/UINewChatWnd.h"
 
+void CheckBroadcastNoticeUi(QGuiApplication& app, QQuickView& view, QtUiState* state,
+    CGameMode& mode, QtUiStateAdapter& adapter)
+{
+    Require(state != nullptr, "broadcast notice Qt view missing");
+    SetRuntimeUiScalePercent(100);
+    CGameModePacketRouter router;
+    RegisterDefaultGameModePacketHandlers(router);
+    const std::vector<u8> broadcast{0xc3,1,22,0,0x9c,0x5a,0x14,0,2,0,18,0,0,0,0,0,'A','l','e','r','t',0};
+    PacketView packet{};
+    int consumed = 0;
+    Require(TryReadPacket(broadcast.data(), static_cast<int>(broadcast.size()), packet, consumed)
+        && router.Dispatch(mode, packet), "formatted broadcast did not dispatch in the HUD fixture");
+    adapter.syncChat();
+    Frames(app, view);
+    auto* notice = Find(view.rootObject(), "sourceBroadcastNotice");
+    const auto projection = state->chatWindowUi().value("sourceBroadcast").toMap();
+    Require(notice && notice->isVisible() && qRound(notice->y()) == 51
+        && projection.value("fontPixels").toInt() == 18
+        && projection.value("fontColor").toString() == QStringLiteral("#145a9c"),
+        "formatted broadcast did not reach the gameplay notice with its wire styling");
+    const auto screen = view.grabWindow().convertToFormat(QImage::Format_RGB32);
+    const auto origin = notice->mapToScene(QPointF(0,0));
+    const auto bounds = QRect(qRound(origin.x()),qRound(origin.y()),qRound(notice->width()),qRound(notice->height()))
+        .intersected(screen.rect());
+    int coloredPixels = 0;
+    for (int y = bounds.top(); y <= bounds.bottom(); ++y) {
+        for (int x = bounds.left(); x <= bounds.right(); ++x) {
+            const auto color = screen.pixelColor(x,y);
+            if (color.blue() > 105 && color.green() > 55 && color.red() < 40) ++coloredPixels;
+        }
+    }
+    Require(coloredPixels > 10, "formatted broadcast notice did not paint colored text");
+    mode.UpdateBroadcastNotice(mode.m_broadcastNoticeTick + 20001u);
+    adapter.syncChat();
+    Frames(app, view);
+    Require(!notice->isVisible(), "expired formatted broadcast remained visible in the gameplay notice");
+}
+
 void CheckChatWindowStateUi(QGuiApplication& app, QQuickView& view, QtUiState* state,
     CGameMode& mode, QtUiStateAdapter& adapter, const QString& output)
 {

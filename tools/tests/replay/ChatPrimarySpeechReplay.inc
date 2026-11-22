@@ -350,5 +350,37 @@ void ChatPrimarySpeechReplay()
     Require(savedLog == expectedLog && mode.m_sourceAutoSaveChatCount == 9,
         "speech autosave did not preserve eligible nearby, player, room and group messages");
 
+    auto broadcast = Unhex("c30100009c5a14ff02001200ffff2b00");
+    const std::string broadcastText = "Narrator#tag: gather";
+    broadcast.insert(broadcast.end(), broadcastText.begin(), broadcastText.end());
+    broadcast.push_back(0);
+    broadcast[2] = static_cast<u8>(broadcast.size());
+    dispatch(broadcast, "formatted broadcast");
+    auto* const notice = mode.m_broadcastNotice;
+    const auto noticeTick = mode.m_broadcastNoticeTick;
+    Require(notice && notice->GetDisplayLines() == std::vector<std::string>{"Narrator: gather"}
+        && notice->GetFontColor() == 0x145a9c && notice->GetFontPixels() == 18
+        && notice->HasTransparentBackground() && notice->m_y == 51
+        && g_windowMgr.GetChatEvents().back().text == "Narrator: gather"
+        && g_windowMgr.GetChatEvents().back().color == 0x145a9c,
+        "formatted broadcast lost the normalized text, color, font, or chat entry");
+    const auto beforeBadBroadcast = g_windowMgr.GetChatEvents().size();
+    broadcast[2] -= 2;
+    Require(router.Dispatch(mode, {0x01c3, static_cast<u16>(broadcast.size()), broadcast.data()})
+        && g_windowMgr.GetChatEvents().size() == beforeBadBroadcast && mode.m_broadcastNoticeTick == noticeTick
+        && mode.m_broadcastNotice == notice, "mismatched broadcast length changed chat or the notice");
+    dispatch(variableFrame(0x009A, 4, std::string("Basic notice") + '\0'), "basic broadcast during formatted notice");
+    Require(mode.m_broadcastNoticeTick == noticeTick && mode.m_broadcastNotice == notice,
+        "unformatted broadcast refreshed the formatted notice");
+    const auto replacementTick = noticeTick + 100u;
+    mode.ShowBroadcastNotice("Replacement", 0x123456, 24, replacementTick);
+    Require(mode.m_broadcastNotice == notice && mode.m_broadcastNoticeTick == replacementTick
+        && notice->GetFontPixels() == 24 && notice->GetDisplayLines() == std::vector<std::string>{"Replacement"},
+        "replacement broadcast did not update the current notice");
+    mode.UpdateBroadcastNotice(replacementTick + 20000u);
+    Require(mode.m_broadcastNotice == notice, "formatted broadcast expired at the 20-second boundary");
+    mode.UpdateBroadcastNotice(replacementTick + 20001u);
+    Require(mode.m_broadcastNotice == nullptr, "formatted broadcast remained after its deadline");
+
     std::cout << "{\"case_id\":\"chat_primary_speech_source_metadata\",\"contract_id\":\"PK09.21\",\"fixture_id\":\"PK09.21-selected-no-room-speech-producers\",\"production_entry\":\"ProcessGameModePacketLoop -> production router -> 008D/008E/0109/017F chat handlers\",\"specific_aids_tested\":10,\"specific_wrong_service_checked\":true,\"yellow_precedence_checked\":true,\"normal_mute_boundaries_checked\":true,\"remote_party_expansion_checked\":true,\"guild_termination_and_mute_checked\":true,\"bubble_actor_setup\":\"omitted: no bounded actor fixture\",\"outcome\":\"PASS\"}\n";
 }

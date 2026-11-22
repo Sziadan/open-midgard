@@ -1813,7 +1813,7 @@
         "docs/packets/evidence/PK45.03-map-change-receive.md",
         "docs/packets/evidence/PK45.03-map-handler-index-crosswalk.md"
       ],
-      "commit_subject": "packet(PK45.03): verify guild appearance and pending NPC replacement"
+      "commit_subject": "packet(PK45.03): render formatted broadcast notices"
     },
     "PK45.04": {
       "status": "IN_PROGRESS",

@@ -102,9 +102,33 @@ void UITransBalloonText::OnDraw()
         const std::vector<unsigned int> background(static_cast<std::size_t>(m_w)*m_h,0x88000000u);
         AlphaBlendArgbToHdc(dc,m_x,m_y,m_w,m_h,background.data(),m_w,m_h);
     }
+#if RO_PLATFORM_WINDOWS
+    const auto font = CreateFontW(-m_fontPixels,0,0,0,FW_NORMAL,FALSE,FALSE,FALSE,DEFAULT_CHARSET,
+        OUT_DEFAULT_PRECIS,CLIP_DEFAULT_PRECIS,DEFAULT_QUALITY,DEFAULT_PITCH,L"Segoe UI");
+    const auto previousFont = font ? SelectObject(dc,font) : nullptr;
+    const auto previousBackground = SetBkMode(dc,TRANSPARENT);
+    const auto previousColor = GetTextColor(dc);
     int y=4;
-    for(const auto& line:m_displayLines){shopui::DrawWindowTextRect(dc,{m_x+7,m_y+y+1,m_x+m_w,m_y+y+1+m_lineHeight},line,RGB(0,0,0),DT_LEFT|DT_TOP|DT_SINGLELINE|DT_NOPREFIX);
-        shopui::DrawWindowTextRect(dc,{m_x+6,m_y+y,m_x+m_w,m_y+y+m_lineHeight},line,RGB((m_fontColor>>16)&255,(m_fontColor>>8)&255,m_fontColor&255),DT_LEFT|DT_TOP|DT_SINGLELINE|DT_NOPREFIX);y+=m_lineHeight+4;}
+    for (const auto& line : m_displayLines) {
+        const int length = MultiByteToWideChar(CP_UTF8,0,line.data(),static_cast<int>(line.size()),nullptr,0);
+        if (length > 0) {
+            std::wstring wide(length,L'\0');
+            MultiByteToWideChar(CP_UTF8,0,line.data(),static_cast<int>(line.size()),wide.data(),length);
+            RECT shadow{m_x+7,m_y+y+1,m_x+m_w,m_y+y+1+m_lineHeight};
+            RECT text{m_x+6,m_y+y,m_x+m_w,m_y+y+m_lineHeight};
+            constexpr UINT alignment = DT_LEFT|DT_TOP|DT_SINGLELINE|DT_NOPREFIX;
+            SetTextColor(dc,RGB(0,0,0));
+            DrawTextW(dc,wide.c_str(),length,&shadow,alignment);
+            SetTextColor(dc,RGB((m_fontColor>>16)&255,(m_fontColor>>8)&255,m_fontColor&255));
+            DrawTextW(dc,wide.c_str(),length,&text,alignment);
+        }
+        y+=m_lineHeight+4;
+    }
+    SetTextColor(dc,previousColor);
+    SetBkMode(dc,previousBackground);
+    if (previousFont) SelectObject(dc,previousFont);
+    if (font) DeleteObject(font);
+#endif
 #endif
     ReleaseDrawTarget(dc);
 }

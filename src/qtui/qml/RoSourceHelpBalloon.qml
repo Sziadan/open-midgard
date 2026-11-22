@@ -10,7 +10,7 @@ Rectangle {
     height: helpData.height || 0
     z: helpData.layer || 0
     visible: helpData.visible || false
-    color: "#88000000"
+    color: helpData.transparent ? "transparent" : "#88000000"
     clip: true
 
     Repeater {
@@ -27,7 +27,7 @@ Rectangle {
             color: "black"
             textFormat: Text.PlainText
             font.family: "Segoe UI"
-            font.pixelSize: 12
+            font.pixelSize: helpBalloon.helpData.fontPixels || 12
         }
     }
     Repeater {
@@ -44,7 +44,7 @@ Rectangle {
             color: helpBalloon.helpData.fontColor || "white"
             textFormat: Text.PlainText
             font.family: "Segoe UI"
-            font.pixelSize: 12
+            font.pixelSize: helpBalloon.helpData.fontPixels || 12
         }
     }
 }

@@ -11,7 +11,10 @@ public:
     const std::vector<std::string>& GetLines() const {return m_lines;}
     const std::vector<std::string>& GetDisplayLines() const {return m_displayLines;}
     int GetLineHeight() const {return m_lineHeight;}
+    int GetFontPixels() const {return m_fontPixels;}
+    void SetFontPixels(int pixels){m_fontPixels=m_lineHeight=pixels;}
     u32 GetFontColor() const {return m_fontColor;}
+    bool HasTransparentBackground() const {return m_transparentBackground;}
     void SetFontColor(u32 rgb){m_fontColor=rgb;Invalidate();}
     bool CanGetFocus() override {return false;}
     bool ShouldDoHitTest() override {return false;}

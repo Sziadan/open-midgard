@@ -11307,6 +11307,7 @@ CGameMode::CGameMode()
 }
 
 CGameMode::~CGameMode() {
+    if (m_broadcastNotice) g_windowMgr.DeleteWindow(m_broadcastNotice);
     ClearNpcProgress();
     if (m_starSkillNotice) {
         g_windowMgr.DeleteWindow(m_starSkillNotice);
@@ -11319,6 +11320,32 @@ void CGameMode::HelpBalloonDeleted(UITransBalloonText* window)
     if (m_starSkillNotice == window) {
         m_starSkillNotice = nullptr;
     }
+    if (m_broadcastNotice == window) m_broadcastNotice = nullptr;
+}
+
+void CGameMode::ShowBroadcastNotice(const std::string& text, u32 color, int fontPixels, u32 now)
+{
+    if (!m_broadcastNotice) {
+        m_broadcastNotice = new UITransBalloonText(this, 12, true);
+        g_windowMgr.AddWindowFront(m_broadcastNotice);
+    }
+    m_broadcastNoticeTick = now;
+    m_broadcastNotice->SetFontPixels(fontPixels > 0 ? std::clamp(fontPixels, 8, 64) : 12);
+    m_broadcastNotice->SetFontColor(color);
+    m_broadcastNotice->SetText(text.c_str(), 72);
+    UpdateBroadcastNotice(now);
+}
+
+void CGameMode::UpdateBroadcastNotice(u32 now)
+{
+    if (!m_broadcastNotice) return;
+    if (now - m_broadcastNoticeTick > 20000u) {
+        g_windowMgr.DeleteWindow(m_broadcastNotice);
+        return;
+    }
+    const RECT client = g_windowMgr.GetChatClientRect();
+    const int x = (client.right + client.left - m_broadcastNotice->m_w) / 2;
+    if (m_broadcastNotice->m_x != x || m_broadcastNotice->m_y != 51) m_broadcastNotice->Move(x, 51);
 }
 
 void CGameMode::ShowStarSkillNotice(const std::string& text, u32 now)
@@ -12290,6 +12317,7 @@ void CGameMode::OnUpdate() {
 
     ro::commerce::UpdateMailInbox(packetEnd);
     UpdateStarSkillNotice(timeGetTime());
+    UpdateBroadcastNotice(timeGetTime());
     UpdateFriendInvitation();
     UpdateAdoptionInvitation();
     UpdateGmAccountNameRequests(timeGetTime());

@@ -239,6 +239,7 @@ int main(int argc,char** argv) {
         const bool recoveryDelta=argc>2 && QString::fromLocal8Bit(argv[2])=="recovery-delta";
         const bool standingResurrection=argc>2 && QString::fromLocal8Bit(argv[2])=="standing-resurrection";
         const bool chatState=argc>2 && QString::fromLocal8Bit(argv[2])=="chat-state";
+        const bool broadcastNotice=argc>2 && QString::fromLocal8Bit(argv[2])=="broadcast-notice";
         const bool npcProgressRender=argc>2 && QString::fromLocal8Bit(argv[2])=="npc-progress";
         const bool itemUseFeedback=argc>2 && QString::fromLocal8Bit(argv[2])=="item-use-feedback";
         const bool itemObtain=argc>2 && QString::fromLocal8Bit(argv[2])=="item-obtain";
@@ -359,7 +360,7 @@ int main(int argc,char** argv) {
         QQuickView view;view.setColor(QColor("#181b20"));view.resize(Width,Height);view.setResizeMode(QQuickView::SizeRootObjectToView);
         if(itemGeometryChild)view.resize(QString::fromLocal8Bit(argv[3])=="small"?640:1280,QString::fromLocal8Bit(argv[3])=="small"?480:720);
         if(itemDetailGeometryChild || itemCardDetailChild || inventoryShowChild)view.resize(1280,720);
-        if(inventoryMutations || itemObtain || itemUseFeedback || recoveryDelta || chatState)view.resize(1280,720);
+        if(inventoryMutations || itemObtain || itemUseFeedback || recoveryDelta || chatState || broadcastNotice)view.resize(1280,720);
         view.rootContext()->setContextProperty("uiState",adapter.stateObject());
         view.engine()->addImageProvider("openmidgard",new FixtureImages(itemObtain));
         QObject::connect(view.engine(),&QQmlEngine::warnings,[&](const QList<QQmlError>& list){errors+=int(list.size());for(const auto& e:list)std::cerr<<e.toString().toStdString()<<'\n';});
@@ -444,6 +445,13 @@ int main(int argc,char** argv) {
             view.hide();g_windowMgr.RemoveAllWindows();g_windowMgr.m_itemWnd=nullptr;g_windowMgr.m_storageWnd=nullptr;
             SkillPacketReplayAccess::SetCurrent(nullptr);mode.m_world=nullptr;mode.m_view=nullptr;
             std::cout<<"PASS source command controller native/Qt and help owner\n";return 0;
+        }
+        if(broadcastNotice) {
+            CheckBroadcastNoticeUi(app,view,state,mode,adapter);
+            Require(errors==0,"broadcast notice emitted QML warnings/errors");
+            view.hide();g_windowMgr.RemoveAllWindows();g_windowMgr.m_itemWnd=nullptr;g_windowMgr.m_storageWnd=nullptr;
+            SkillPacketReplayAccess::SetCurrent(nullptr);mode.m_world=nullptr;mode.m_view=nullptr;
+            return 0;
         }
         if(chatState) {
             CheckChatWindowStateUi(app,view,state,mode,adapter,output);

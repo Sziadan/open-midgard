@@ -4410,6 +4410,7 @@ struct ChatEntry {
 struct BroadcastPayload {
     std::string text;
     u32 color;
+    int fontPixels = 0;
 };
 
 struct MapChangeInfo {
@@ -5201,11 +5202,18 @@ BroadcastPayload ParseBroadcastPayload(const PacketView& packet)
     }
 
     if (ro::net::IsActiveColoredBroadcastPacket(packet.packetId)) {
-        if (packet.packetLength >= 16) {
+        if (packet.packetLength >= 18 && ReadLE16(packet.data + 2) == packet.packetLength) {
             payload.color = static_cast<u32>(packet.data[4]) |
                             (static_cast<u32>(packet.data[5]) << 8) |
                             (static_cast<u32>(packet.data[6]) << 16);
             payload.text = ExtractPacketString(packet, 16);
+            payload.fontPixels = static_cast<s16>(ReadLE16(packet.data + 10));
+            const auto hash = payload.text.find('#');
+            if (hash != std::string::npos && hash > 0) {
+                const auto colon = payload.text.find(':');
+                payload.text = payload.text.substr(0, hash)
+                    + (colon != std::string::npos && colon > 0 ? payload.text.substr(colon) : std::string{});
+            }
         }
         return payload;
     }
@@ -10529,6 +10537,9 @@ void HandleBroadcast(CGameMode& mode, const PacketView& packet)
     }
 
     mode.m_broadCastTick = GetTickCount();
+    if (ro::net::IsActiveColoredBroadcastPacket(packet.packetId)) {
+        mode.ShowBroadcastNotice(payload.text, payload.color, payload.fontPixels, timeGetTime());
+    }
     RecordChat(mode, payload.text, payload.color, kChatChannelBroadcast);
 }
 

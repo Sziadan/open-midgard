@@ -31,6 +31,7 @@
 #include "qtui/QtUiState.h"
 #include "qtui/GuildEmblemUpload.h"
 #include "world/Gr2Monster.h"
+#include "ui/UITransBalloonText.h"
 #include <functional>
 #endif
 #include "ui/UIChooseWnd.h"
@@ -13857,7 +13858,6 @@ void SelectedActorWalkingAndRemovalReplay()
 #include "MonsterEstimateReplay.inc"
 #include "AutoSpellChoiceReplay.inc"
 #include "SkillChoiceLifecycleReplay.inc"
-#include "ui/UITransBalloonText.h"
 #include "StarSkillReplay.inc"
 #include "PetFeedActionReplay.inc"
 #include "PetFollowWireReplay.inc"
