@@ -103,6 +103,14 @@ int main() {
         && effectEvents[2].actor == &target && effectEvents[2].effect == 273,
         "skill272 launches target262, self263, target273 in source order");
 
+    now = 0xfffffff0u;
+    writeLE32(6, 32);
+    HandleComboDelay(mode, PacketView{packet.data(), static_cast<unsigned int>(packet.size())});
+    check(actor.m_forceStateEndTick == 16 && g_session.GetForceAnimEndTick(42) == 32,
+        "combo deadline addition rolls over the 32-bit clock");
+    actor.ApplyComboSkill272(&target);
+    check(actor.m_forceStateEndTick == 16, "skill272 retains modulo-32-bit deadline construction");
+
     if (failures == 0) std::puts("Combo delay to skill272 integration passed; no pose/render/input acceptance claimed.");
     return failures == 0 ? 0 : 1;
 }

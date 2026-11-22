@@ -142,6 +142,7 @@ int main()
     check(g_session.GetForceAnimEndTick(42) == 0xFFFFFFFFu, "missing combo tick uses reference sentinel");
     std::array<u8, 10> combo{ 0xD2, 1, 42, 0, 0, 0, 123, 0, 0, 0 };
     world.actor = &actor;
+    actor.m_gid = 42;
     HandleComboDelay(mode, { combo.data(), 9 });
     check(g_session.m_forceAnimEndTick.empty(), "short combo packet rejected");
     HandleComboDelay(mode, { combo.data(), 10 });

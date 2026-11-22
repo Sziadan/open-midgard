@@ -3182,6 +3182,15 @@ void CSession::SetForceAnimEndTick(u32 aid, u32 tick)
     m_forceAnimEndTick.push_back({ aid, tick });
 }
 
+void CSession::RemoveForceAnimEndTick(u32 aid)
+{
+    const auto it = std::find_if(m_forceAnimEndTick.begin(), m_forceAnimEndTick.end(),
+        [aid](const ForceAnimTick& entry) { return entry.aid == aid; });
+    if (it != m_forceAnimEndTick.end()) {
+        m_forceAnimEndTick.erase(it);
+    }
+}
+
 // Ref CSession::GetWeaponType — Ref/Session2.cpp
 int CSession::GetWeaponTypeByItemId(int itemId) const
 {

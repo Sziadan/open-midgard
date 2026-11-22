@@ -501,6 +501,8 @@ public:
     int GetWeaponTypeByItemId(int itemId) const;
     u32 GetForceAnimEndTick(u32 aid) const;
     void SetForceAnimEndTick(u32 aid, u32 tick);
+    void RemoveForceAnimEndTick(u32 aid);
+    void ClearForceAnimEndTicks() { m_forceAnimEndTick.clear(); }
     int MakeWeaponTypeByItemId(int primaryWeaponItemId, int secondaryWeaponItemId) const;
     int ResolvePackedWeaponType(int job, int weaponValue) const;
     int GetCurrentPlayerWeaponValue() const;

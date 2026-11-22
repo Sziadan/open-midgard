@@ -4695,3 +4695,7 @@ Selected `01CF` now preserves exact devotee IDs and detaches old ribbons on snap
 ## 2026-11-22 — selected spirit counts
 
 The selected `01D0` emitter and production CHOOKGI replay verify sphere counts and replacement through zero. The selected server source retains `01E1` metadata without an emitter. [Spirit-count contract](contracts/PK24.SPIRIT-COUNT.md)
+
+## 2026-11-22 — selected combo delay
+
+The selected `01D2` emitter probe and production replay verify relative deadlines and skill 272 consumption. The duration follows the canonical actor ID and expires from the cache on death, removal and map exit. [Combo-delay contract](contracts/PK45.03-COMBO-DELAY.md)

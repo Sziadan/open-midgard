@@ -111,7 +111,7 @@ add_test(NAME actor_tint_checks COMMAND actor_tint_checks)
 extract_body(update_body "${mode_source}" "void CGameMode::ProcessPlayWave()" "void CGameMode::PlaceEffect(")
 file(WRITE "${CMAKE_CURRENT_BINARY_DIR}/SoundBodies.inc" "${skill_packet_actor_lookup}\n${sound_body}\n${update_body}")
 file(READ "../../src/session/Session.cpp" session_source)
-extract_body(combo_body "${session_source}" "u32 CSession::GetForceAnimEndTick(" "// Ref CSession::GetWeaponType")
+extract_body(combo_body "${session_source}" "u32 CSession::GetForceAnimEndTick(" "void CSession::RemoveForceAnimEndTick(")
 file(WRITE "${CMAKE_CURRENT_BINARY_DIR}/ComboBodies.inc" "${combo_body}")
 set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS
     ../../src/gamemode/GameModePacket.cpp ../../src/gamemode/PacketStreamDecoder.cpp ../../src/gamemode/GameMode.cpp ../../src/session/Session.cpp)

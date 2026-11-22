@@ -1043,11 +1043,11 @@ void HandleComboDelay(CGameMode& mode, const PacketView& packet)
         return;
     }
     const u32 aid = ReadLE32(packet.data + 2);
-    const u32 tick = ReadLE32(packet.data + 6);
-    g_session.SetForceAnimEndTick(aid, tick);
+    const u32 delay = ReadLE32(packet.data + 6);
     CGameActor* actor = ResolveSkillPacketActor(mode, aid);
+    g_session.SetForceAnimEndTick(actor ? actor->m_gid : aid, delay);
     if (actor) {
-        actor->SetForceAnimEndTick(tick);
+        actor->SetForceAnimEndTick(delay);
     }
 }
 
@@ -6921,6 +6921,7 @@ CGameActor* FindRuntimeActorForVanish(CGameMode& mode, u32 gid)
 
 void BeginActorDeath(CGameMode& mode, CGameActor& actor, u32 gid)
 {
+    g_session.RemoveForceAnimEndTick(actor.m_gid);
     actor.m_isVisible = 1;
     actor.m_vanishTime = 0;
     actor.m_willBeDead = 0;
@@ -8213,6 +8214,7 @@ void SnapRuntimeActorPosition(CGameMode& mode, CGameActor& actor, int tileX, int
 
 void RemoveRuntimeActor(CGameMode& mode, u32 gid)
 {
+    g_session.RemoveForceAnimEndTick(gid);
     mode.m_actorPosList.erase(gid);
     mode.m_aidList.erase(gid);
     mode.m_actorNameList.erase(gid);

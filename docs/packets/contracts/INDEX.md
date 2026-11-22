@@ -1,5 +1,7 @@
 # Packet contract index
 
+[PK45.03-COMBO-DELAY](PK45.03-COMBO-DELAY.md) covers selected `01D2` and the skill 272 deadline.
+
 [PK24.SPIRIT-COUNT](PK24.SPIRIT-COUNT.md) covers selected `01D0` sphere snapshots and the inactive server profile for `01E1`.
 
 [PK45.03-DEVOTION](PK45.03-DEVOTION.md) covers the selected `01CF` link snapshot and effect 232 endpoints.

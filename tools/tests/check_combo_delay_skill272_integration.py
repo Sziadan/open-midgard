@@ -52,7 +52,7 @@ def flat(text: str) -> str:
 local_handle = definition(local_packet, "void HandleComboDelay(CGameMode& mode, const PacketView& packet)")
 for token in (
     "packet.packetLength < 10", "ReadLE32(packet.data + 2)", "ReadLE32(packet.data + 6)",
-    "g_session.SetForceAnimEndTick(aid, tick)", "actor->SetForceAnimEndTick(tick)",
+    "g_session.SetForceAnimEndTick(actor ? actor->m_gid : aid, delay)", "actor->SetForceAnimEndTick(delay)",
 ):
     if token not in local_handle:
         raise AssertionError(f"local 0x01D2 handler missing {token}")
