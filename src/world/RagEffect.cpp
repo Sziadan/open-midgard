@@ -9555,7 +9555,9 @@ bool UpdateReferenceLineLink(CEffectPrim* prim)
     CRenderObject* target = nullptr;
     CGameMode* mode = g_modeMgr.GetCurrentGameMode();
     CWorld* world = mode ? mode->m_world : nullptr;
-    if (gi.height[0] > 0.0f && world) {
+    if (prim->m_master->GetEffectType() == 232) {
+        target = prim->m_master->ResolveDevotionTarget();
+    } else if (gi.height[0] > 0.0f && world) {
         const u32 targetAid = static_cast<u32>(gi.height[0]);
         target = targetAid == g_session.m_aid ? world->m_player : world->GetGameActorByAID(targetAid);
     }
@@ -14958,6 +14960,7 @@ void CRagEffect::Init(CRenderObject* master, int effectId, const vector3d& delta
     m_tickCarryMs = kEffectTickMs;
     m_targetPos = vector3d{};
     m_hasTargetPos = false;
+    m_devotionTargetAid = 0;
 
     switch (effectId) {
     case 40: case 41: case 49:
@@ -15186,6 +15189,11 @@ void CRagEffect::OnActorDeleted(const CGameActor* actor)
     const bool matches = (m_masterIsActor && actor->m_gid == m_masterActorGid)
         || static_cast<const CRenderObject*>(actor) == m_master;
     if (!matches) {
+        if (m_type == 232 && m_devotionTargetAid != 0
+            && (actor->m_gid == m_devotionTargetAid || actor == ResolveDevotionTarget())) {
+            m_devotionTargetAid = 0;
+            ClearPrims();
+        }
         return;
     }
 
@@ -20560,6 +20568,21 @@ bool CRagEffect::ProcessGrandCrossEffects()
     return true;
 }
 
+CRenderObject* CRagEffect::ResolveDevotionTarget() const
+{
+    CGameMode* mode = g_modeMgr.GetCurrentGameMode();
+    CWorld* world = mode ? mode->m_world : nullptr;
+    if (!world || m_devotionTargetAid == 0) {
+        return nullptr;
+    }
+    const auto* player = world->m_player;
+    if (player && (m_devotionTargetAid == g_session.m_aid || m_devotionTargetAid == g_session.m_gid
+        || m_devotionTargetAid == player->m_gid)) {
+        return world->m_player;
+    }
+    return world->GetGameActorByAID(m_devotionTargetAid);
+}
+
 // Ref/RagEffect2.cpp:28680-28835; canonical launchers at 0x610450/0x610640/0x610830.
 void CRagEffect::SpawnLineLink(int variant)
 {
@@ -20586,12 +20609,14 @@ void CRagEffect::SpawnLineLink(int variant)
     gi.vecTNowX = m_effectPos.x;
     gi.vecTNowY = m_effectPos.y;
     gi.vecTNowZ = m_effectPos.z;
-    gi.height[0] = m_deltaPos.y;
+    gi.height[0] = variant == 0 ? 0.0f : m_deltaPos.y;
 
     CGameMode* mode = g_modeMgr.GetCurrentGameMode();
     CWorld* world = mode != nullptr ? mode->m_world : nullptr;
     CRenderObject* target = nullptr;
-    if (world != nullptr && gi.height[0] > 0.0f) {
+    if (variant == 0) {
+        target = ResolveDevotionTarget();
+    } else if (world != nullptr && gi.height[0] > 0.0f) {
         const u32 targetAid = static_cast<u32>(gi.height[0]);
         target = static_cast<double>(g_session.m_aid) == static_cast<double>(gi.height[0])
             ? world->m_player : world->GetGameActorByAID(targetAid);
@@ -20610,6 +20635,7 @@ void CRagEffect::SpawnLineLink(int variant)
 
 bool CRagEffect::ProcessLineLinkEffects()
 {
+    if (m_type == 232 && m_devotionTargetAid == 0) return false;
     CRenderObject* master = ResolveCurrentMaster();
     if (master == nullptr) return true;
     m_effectPos = master->m_pos;
@@ -28216,6 +28242,10 @@ void CRagEffect::SendMsg(CGameObject* sender, int msg, msgparam_t par1, msgparam
 {
     switch (msg) {
     case 24:
+        if (m_type == 232) {
+            m_devotionTargetAid = 0;
+            ClearPrims();
+        }
         if (m_ownsMaster) {
             delete m_master;
         }

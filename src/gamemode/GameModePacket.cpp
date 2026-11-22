@@ -846,25 +846,23 @@ void HandleDevotionList(CGameMode& mode, const PacketView& packet)
     const u32 devoterAid = ReadLE32(packet.data + 2);
     CGameActor* devoter = ResolveSkillPacketActor(mode, devoterAid);
 
-    if (devoter) {
-        for (int index = 0; index < 5; ++index) {
-            devoter->SendMsg(nullptr, 109, 232, 0, 0);
-        }
+    if (!devoter) {
+        return;
     }
 
+    for (int index = 0; index < 5; ++index) {
+        devoter->SendMsg(nullptr, 109, 232, 0, 0);
+    }
+
+    // The server owns link range and sends a replacement when a link ends.
     for (int index = 0; index < 5; ++index) {
         const u32 devoteeAid = ReadLE32(packet.data + 6 + index * 4);
         if (devoteeAid == 0) {
             continue;
         }
 
-        const vector3d position{ static_cast<float>(devoterAid), static_cast<float>(devoteeAid), 0.0f };
-        if (devoter) {
-            const vector3d offset{};
-            CRagEffect* effect = devoter->LaunchEffect(232, offset, 0.0f);
-            if (effect) {
-                effect->SendMsg(nullptr, 14, reinterpret_cast<msgparam_t>(&position), 0, 0);
-            }
+        if (CRagEffect* effect = devoter->LaunchEffect(232, vector3d{}, 0.0f)) {
+            effect->SetDevotionTargetAid(devoteeAid);
         }
     }
 }

@@ -1,5 +1,7 @@
 # Packet contract index
 
+[PK45.03-DEVOTION](PK45.03-DEVOTION.md) covers the selected `01CF` link snapshot and effect 232 endpoints.
+
 [PK24.DIRECT-EFFECTS](PK24.DIRECT-EFFECTS.md) covers the selected `01F3` actor effect, `0284` numeric feedback, and the legacy recovery branch.
 
 [PK45.03-NOTIFY-EFFECT](PK45.03-NOTIFY-EFFECT.md) covers the selected `019B` actor notification enum and effects.

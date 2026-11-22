@@ -64,15 +64,13 @@ impl_body = body(IMPLEMENTATION, "void HandleDevotionList(")
 implementation_anchors = [
     "!g_session.m_isEffectOn",
     "ResolveSkillPacketActor(mode, devoterAid)",
-    "if (devoter)",
+    "if (!devoter)",
     "for (int index = 0; index < 5; ++index)",
     "devoter->SendMsg(nullptr, 109, 232, 0, 0)",
     "const u32 devoteeAid = ReadLE32(packet.data + 6 + index * 4)",
     "if (devoteeAid == 0)",
-    "static_cast<float>(devoterAid), static_cast<float>(devoteeAid), 0.0f",
-    "if (devoter)",
-    "devoter->LaunchEffect(232, offset, 0.0f)",
-    "effect->SendMsg(nullptr, 14, reinterpret_cast<msgparam_t>(&position), 0, 0)",
+    "devoter->LaunchEffect(232, vector3d{}, 0.0f)",
+    "effect->SetDevotionTargetAid(devoteeAid)",
 ]
 cursor = 0
 for token in implementation_anchors:
@@ -81,6 +79,7 @@ for token in implementation_anchors:
     cursor = found + len(token)
 assert "packet.packetLength < 28" in impl_body and "packet.packetId != 0x01CF" in impl_body
 assert "packet.data + 26" not in impl_body, "source ignores max distance at packet +26"
+assert "static_cast<float>" not in impl_body, "effect endpoint must preserve the full AID"
 
 assert re.search(r"case\s+463:\s*CGameMode::Zc_DevotionList\(this, buf\)", EXE)
 assert re.search(r"case\s+463:\s*CGameMode::Zc_DevotionList\(this, buf\)", REF)

@@ -4687,3 +4687,7 @@ Selected `019B` launches the reference refining and pharmacy effects. The server
 ## 2026-11-22 — selected direct and numeric effects
 
 Selected `01F3` and `0284` now have an emitter probe and production replay for direct effects and both selected heal sequences. Legacy local HP/SP effect codes use the canonical session baseline and 32-bit addition. The source checker now recognizes the separate exact-AID potion route. [Direct-effect contract](contracts/PK24.DIRECT-EFFECTS.md)
+
+## 2026-11-22 — selected Devotion links
+
+Selected `01CF` now preserves exact devotee IDs and detaches old ribbons on snapshot replacement or actor removal. The production replay covers the death and replacement sequence and actor ID reuse. The server's snapshot remains the source of truth for range. [Devotion contract](contracts/PK45.03-DEVOTION.md)

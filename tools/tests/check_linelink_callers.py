@@ -66,7 +66,8 @@ for token in (
     "PP_LINELINK", '"effect\\\\cloud11.tga"', '"effect\\\\alpha_center.tga"',
     "gi.life = 1", "gi.process = 0", "variant == 0 ? 45 : 0", "gi.distance = 0.0f",
     "variant == 0 ? 0.40000001f : (variant == 1 ? 0.2f : 0.69999999f)",
-    "gi.height[4] = static_cast<float>(variant)", "gi.height[0] = m_deltaPos.y",
+    "gi.height[4] = static_cast<float>(variant)", "gi.height[0] = variant == 0 ? 0.0f : m_deltaPos.y",
+    "target = ResolveDevotionTarget()",
     "gi.vecTNowX = m_effectPos.x", "gi.vecTPreX = target->m_pos.x", "gi.life = 0",
 ): require(token in spawn, f"GI setup anchor missing: {token}")
 proc = function(src, "bool CRagEffect::ProcessLineLinkEffects()")
@@ -93,7 +94,8 @@ require(devotion_fixture is not None and "effect.m_type=232" in devotion_fixture
 for token in (
     'g_texMgr.requests==std::vector<std::string>{"effect\\\\cloud11.tga"}',
     "prim->m_type==PP_LINELINK", "prim->m_renderFlag==5", "prim->m_duration==91",
-    "gi.maxHeight==0.40000001f", "gi.height[4]==0", "gi.height[0]==42",
+    "gi.maxHeight==0.40000001f", "gi.height[4]==0", "gi.height[0]==0",
+    "effect.m_devotionTargetAid=targetAid",
     "gi.vecTNowX==300", "gi.vecTPreX==100", "prim->ProcessPrimitiveFrame()",
     "prim->m_gi[0].vecTNowY==412", "prim->m_gi[0].vecTPreY==212", "waveCalls.empty()", "rngDraws==draws",
 ):

@@ -405,6 +405,8 @@ public:
     bool IsWorldEffect() const { return m_isWorldEffect; }
     const vector3d& EffectPosition() const { return m_effectPos; }
     int GetEffectType() const { return m_type; }
+    void SetDevotionTargetAid(u32 aid) { m_devotionTargetAid = aid; }
+    CRenderObject* ResolveDevotionTarget() const;
     int GetStateCount() const { return m_stateCnt; }
     int GetDuration() const { return m_duration; }
     void AddDuration(int frames) { m_duration += frames; }
@@ -807,6 +809,7 @@ private:
     bool m_ownsMaster;
     bool m_masterIsActor;
     u32 m_masterActorGid;
+    u32 m_devotionTargetAid = 0;
     Handler m_handler;
     int m_type;
     int m_flag;

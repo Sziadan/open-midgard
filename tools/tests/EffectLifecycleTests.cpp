@@ -147,6 +147,7 @@ struct CGameObject {
 };
 struct CRenderObject : CGameObject {
     vector3d m_pos;
+    u32 m_gid=0;
     int m_job=0;
     int lastSentMsg=0,lastSentArg=0,lastSentArg2=0,lastSentArg3=0;
     int m_stateId=0;
@@ -220,7 +221,7 @@ struct CGameMode {
 } gameMode;
 struct ACTIVE_STATUS_ICON { int statusType=0; bool hasTimer=false; u32 expireServerTime=0; };
 struct CSession {
-    bool m_isMinEffect=false,m_isEffectOn=false;u32 m_aid=0;
+    bool m_isMinEffect=false,m_isEffectOn=false;u32 m_aid=0,m_gid=0;
     std::vector<ACTIVE_STATUS_ICON> activeStatusIcons;
     const std::vector<ACTIVE_STATUS_ICON>& GetActiveStatusIcons() const { return activeStatusIcons; }
     const char* GetAttrWaveName(int) const;
@@ -502,7 +503,7 @@ struct CRagEffect : CGameObject {
     vector3d m_pos;
     CRenderObject* m_master = nullptr;
     bool m_ownsMaster = false, m_masterIsActor = false, m_isWorldEffect = false;
-    u32 m_masterActorGid = 0;
+    u32 m_masterActorGid = 0, m_devotionTargetAid = 0;
     int m_type = 0, m_stateCnt = 0, m_duration = 3, m_count = 0, m_level = 1;
     bool m_shadowOn = true;
     float m_latitude=0;
@@ -568,6 +569,7 @@ struct CRagEffect : CGameObject {
     void ApplyBash3D5();
     void SpawnChookgi(char);
     void SpawnLineLink(int);
+    CRenderObject* ResolveDevotionTarget() const;
     bool ProcessLineLinkEffects();
     void ApplyChemical3(short);
     void SpawnBash3D(const char*,char,char);
@@ -16004,9 +16006,10 @@ int main()
         CRenderObject* previousPlayer=g_world.m_player;
         CRenderObject* previousLookup=g_world.lookupActor;const u32 previousLookupAid=g_world.lookupAid;
         const u32 previousSessionAid=g_session.m_aid;
-        g_world.m_player=&oldPlayer;g_world.lookupActor=&target;g_world.lookupAid=42;g_session.m_aid=100;
+        constexpr u32 targetAid=0xf1234567;
+        g_world.m_player=&oldPlayer;g_world.lookupActor=&target;g_world.lookupAid=targetAid;g_session.m_aid=100;
         CRagEffect effect;effect.m_type=232;effect.m_stateCnt=0;effect.m_duration=91;
-        effect.m_master=&master;effect.m_deltaPos.y=42.0f;
+        effect.m_master=&master;effect.m_devotionTargetAid=targetAid;
         g_texMgr.requests.clear();waveCalls.clear();const int draws=rngDraws;
         check(effect.ProcessLineLinkEffects(),"Devotion effect232 production line-link handler remains active");
         CEffectPrim* prim=effect.m_primList.empty()?nullptr:effect.m_primList.front();
@@ -16021,7 +16024,7 @@ int main()
         if(prim){
             const EffectGi& gi=prim->m_gi[0];
             check(gi.life==1&&gi.process==0&&gi.alphaB==45&&gi.distance==0.0f
-                &&gi.maxHeight==0.40000001f&&gi.height[4]==0&&gi.height[0]==42
+                &&gi.maxHeight==0.40000001f&&gi.height[4]==0&&gi.height[0]==0
                 &&gi.vecTNowX==300&&gi.vecTNowY==400&&gi.vecTNowZ==500
                 &&gi.vecTPreX==100&&gi.vecTPreY==200&&gi.vecTPreZ==300
                 &&prim->m_gi[1].life==0&&prim->m_gi[2].life==0&&prim->m_gi[3].life==0,

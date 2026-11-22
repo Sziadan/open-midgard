@@ -14,13 +14,9 @@ struct PacketView { u16 packetId=0, packetLength=0; const u8* data=nullptr; };
 
 struct CRagEffect {
     int type=0;
-    int message=0;
-    vector3d target{};
+    u32 targetAid=0;
     int GetEffectType() const { return type; }
-    void SendMsg(void*, int msg, msgparam_t value, msgparam_t, msgparam_t) {
-        message=msg;
-        if(msg==14 && value!=0) target=*reinterpret_cast<const vector3d*>(value);
-    }
+    void SetDevotionTargetAid(u32 aid) { targetAid=aid; }
 };
 
 struct CAbleToMakeEffect {
@@ -75,7 +71,7 @@ int main() {
     CGameActor devoter;devoter.m_aid=200;devoter.m_gid=1200;world.actors[200]=&devoter;
     std::array<u8,28> bytes{};
     WriteLE32(bytes.data()+2,200);
-    const u32 devoteeIds[5]={301,0,301,999,0};
+    const u32 devoteeIds[5]={301,0,301,0xf1234567,0};
     for(int i=0;i<5;++i) WriteLE32(bytes.data()+6+i*4,devoteeIds[i]);
     bytes[26]=0x34;bytes[27]=0x12; // Source ignores max distance.
 
@@ -92,15 +88,13 @@ int main() {
     assert(devoter.messages.size()==5);
     for(const auto& message:devoter.messages) assert(message.id==109&&message.arg==232);
     assert(devoter.launches.size()==3);
-    const u32 launchedDevotees[3]={301,301,999};
+    const u32 launchedDevotees[3]={301,301,0xf1234567};
     for(int i=0;i<3;++i) {
         assert(devoter.launches[i].id==232&&devoter.launches[i].offset.x==0
             &&devoter.launches[i].offset.y==0&&devoter.launches[i].offset.z==0
             &&devoter.launches[i].size==0);
         const CRagEffect& effect=devoter.effects[i];
-        assert(effect.type==232&&effect.message==14
-            &&effect.target.x==200&&effect.target.y==static_cast<float>(launchedDevotees[i])
-            &&effect.target.z==0);
+        assert(effect.type==232&&effect.targetAid==launchedDevotees[i]);
     }
 
     // Self AID is resolved to the local player; each nonzero slot launches regardless
@@ -109,14 +103,14 @@ int main() {
     g_session.m_aid=100;g_session.m_gid=1100;WriteLE32(bytes.data()+2,100);
     HandleDevotionList(mode,PacketView{0x01CF,28,bytes.data()});
     assert(player.messages.size()==5&&player.launches.size()==3);
-    assert(player.effects[0].target.x==100&&player.effects[0].target.y==301);
+    assert(player.effects[0].targetAid==301);
 
     // An unresolved devoter cannot receive the five refresh messages or launches.
     WriteLE32(bytes.data()+2,777);
     HandleDevotionList(mode,PacketView{0x01CF,28,bytes.data()});
     assert(player.messages.size()==5&&player.launches.size()==3);
 
-    // Valid packet slots still run in order, but a failed effect launch has no msg14.
+    // Valid packet slots still run in order when effect allocation fails.
     devoter.messages.clear();devoter.launches.clear();devoter.effects.clear();devoter.failLaunch=true;
     WriteLE32(bytes.data()+2,200);
     for(int i=0;i<5;++i) WriteLE32(bytes.data()+6+i*4,static_cast<u32>(400+i));
