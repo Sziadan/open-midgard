@@ -282,12 +282,12 @@ AUDIT-0x017D,0x017D,map,S2C,PK38,PK01;PK02;PK47;PK48;PK45,Owned composition rece
 AUDIT-0x017E,0x017E,map,C2S,PK12,PK01;PK02;PK47;PK48;PK46;PK17,Selected guild chat captured through the Qt editor in PK17.03,C2S_ONLY,PK46.02-CHAT-REQUESTS
 AUDIT-0x017F,0x017F,map,S2C,PK17,PK01;PK02;PK47;PK48;PK45;PK09,Selected guild layout and autosave verified. Independent filter and history export replayed in PK17.04. Live verification remains open.,UNREVIEWED,PK17.02-GUILD-CHAT
 AUDIT-0x0180,0x0180,map,C2S,PK12,PK01;PK02;PK47;PK48;PK46,Selected player-context opposition request captured,C2S_ONLY,PK46.02-GUILD-RELATION-REQUESTS
-AUDIT-0x0181,0x0181,map,S2C,PK12,PK01;PK02;PK47;PK48;PK45,Provisional source-symbol family routing; manually confirm canonical identity,UNREVIEWED,
+AUDIT-0x0181,0x0181,map,S2C,PK12,PK01;PK02;PK47;PK48;PK45,Selected opposition feedback verified by probe and replay without changing guild relations,APPLICABLE_AND_FULLY_IMPLEMENTED_VERIFIED,PK12.GUILD-OPPOSITION-RESULT
 AUDIT-0x0182,0x0182,map,unresolved,PK12,PK01;PK02;PK47;PK48;PK45,Size-only entry with no selected sender. Client compatibility schema unverified.,INACTIVE_FOR_SELECTED_SOURCE_CONFIG,PK12.GUILD-MEMBER-RECORD
 AUDIT-0x0183,0x0183,map,C2S,PK12,PK01;PK02;PK47;PK48;PK46,Selected guild-window relation removal captured,C2S_ONLY,PK46.02-GUILD-RELATION-REQUESTS
-AUDIT-0x0184,0x0184,map,S2C,PK12,PK01;PK02;PK47;PK48;PK45,Provisional source-symbol family routing; manually confirm canonical identity,UNREVIEWED,
+AUDIT-0x0184,0x0184,map,S2C,PK12,PK01;PK02;PK47;PK48;PK45,Selected relation removal and subsequent snapshot verified by probe and replay,APPLICABLE_AND_FULLY_IMPLEMENTED_VERIFIED,PK12.GUILD-RELATION-REMOVE
 AUDIT-0x0185,0x0185,map,S2C,PK12,PK01;PK02;PK47;PK48;PK45,Only a commented-out writer. Selected server sends a 014C relation snapshot.,INACTIVE_FOR_SELECTED_SOURCE_CONFIG,PK12.GUILD-RELATION-ADD
-AUDIT-0x0187,0x0187,map,unresolved,PK47,PK01;PK02;PK48,Unresolved direction/version/family: authoritative source adjudication required,UNREVIEWED,
+AUDIT-0x0187,0x0187,char,C2S,PK03,PK01;PK02;PK46;PK47;PK48,Selected authenticated character keepalive and original send confirmed. Current send and replay remain open.,UNREVIEWED,PK03.CHARACTER-KEEPALIVE
 AUDIT-0x0188,0x0188,map,S2C,PK35,PK01;PK02;PK47;PK48,Selected refine results update the existing row and preserve later-profile guards in replay. Live verification remains open.,UNREVIEWED,PK35.02-REFINE-PRODUCTION
 AUDIT-0x0189,0x0189,map,S2C,PK25,PK01;PK02;PK47;PK48,"Explicit finding, ignored-registration or family seed owner; source verification still required",UNREVIEWED,
 AUDIT-0x018A,0x018A,map,C2S,PK47,PK01;PK02;PK48;PK46,Selected quit request captured through the production chooser with refusal and timeout coverage,C2S_ONLY,PK03.04.DISCONNECT-ACK

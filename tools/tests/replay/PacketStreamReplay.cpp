@@ -8249,7 +8249,7 @@ void AddFriendRequestProductionSendReplay()
 
 void GuildRelationsAndMenuReplay()
 {
-    SetCase("guild_relations_and_menu", "PK45.03", "014c-014e-selected",
+    SetCase("guild_relations_and_menu", "PK45.03", "014c-014e-0181-0184-selected",
         "ProcessGameModePacketLoop -> HandleGuildWindowPacket -> guild window state");
     auto& window = g_session.m_guildWindow;
     auto& local = g_session.m_localGuild;
@@ -8258,7 +8258,7 @@ void GuildRelationsAndMenuReplay()
     window = {};
     window.id = 77;
     window.members.push_back({1, g_session.m_gid, 0, 2});
-    window.positions[2] = {2, 99, 0, "Cached rank"};
+    window.positions[2] = {2, 99, 0, "Cached rank", true};
     local.guildId = 77;
     local.permissions = 5;
     local.title = "Current rank";
@@ -8301,11 +8301,49 @@ void GuildRelationsAndMenuReplay()
         && router.Dispatch(mode, {0x014E, 7, oversizedMenu.data()})
         && window.relations.size() == 2 && window.relations[1].id == 99 && window.menuFlags == 0x57,
         "malformed guild replies replaced accepted relationships or permissions");
+    g_windowMgr.ClearChatEvents();
+    const std::array<const char*, 4> oppositionMessages{
+        "Guild opposition registered.", "Your guild has too many opposing guilds.",
+        "Guild opposition is already registered.", "Guild opposition is disabled.",
+    };
+    for (u8 result = 0; result < oppositionMessages.size(); ++result) {
+        receive({0x81, 1, result});
+        Require(g_windowMgr.GetChatEvents().size() == result + 1
+            && g_windowMgr.GetChatEvents().back().text == oppositionMessages[result]
+            && window.relations.size() == 2 && local.guildId == 77 && local.permissions == 5,
+            "opposition feedback changed relations or reported the wrong result");
+    }
+    receive(Unhex("810104"));
+    const auto oversizedResult = Unhex("81010000");
+    Require(router.Dispatch(mode, {0x0181, 4, oversizedResult.data()})
+        && g_windowMgr.GetChatEvents().size() == oppositionMessages.size(),
+        "invalid opposition result posted feedback");
+
+    receive(Unhex("84016300000000000000")); // The same ID is active only as an enemy.
+    receive(Unhex("84016300000002000000"));
+    receive(Unhex("84010000000001000000"));
+    const auto oversizedRemoval = Unhex("8401580000000000000000");
+    Require(router.Dispatch(mode, {0x0184, 11, oversizedRemoval.data()})
+        && window.relations.size() == 2 && local.permissions == 5,
+        "mismatched or malformed removal changed a relation or local rank");
+    receive(Unhex("84015800000000000000"));
+    Require(window.relations.size() == 1 && window.relations.front().id == 99
+        && window.relations.front().hostile && local.permissions == 5 && local.title == "Current rank",
+        "alliance removal changed the wrong relation or rank");
+    receive(Unhex("84016300000001000000"));
+    Require(window.relations.empty(), "opposition removal left the targeted relation active");
+    burst[40] = 101;
+    receive(burst);
+    Require(window.relations.size() == 2 && window.relations[1].id == 101,
+        "replacement relation snapshot did not publish current server relations");
     receive(Unhex("4c010400"));
     receive(Unhex("4e01d7000000"));
     Require(window.relations.empty() && window.menuFlags == 0xd7 && local.permissions == 5
         && local.title == "Current rank" && local.guildId == 77,
         "empty relationship snapshot or leader menu changed guild identity or rank flags");
+    local.guildId = 0;
+    receive(burst);
+    Require(window.relations.empty(), "late snapshot restored relations after guild departure");
     window = savedWindow;
     local = savedLocal;
 }

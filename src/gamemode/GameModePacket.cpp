@@ -6393,9 +6393,11 @@ void HandleGuildWindowPacket(CGameMode& mode,const PacketView& packet)
         }
         return;
     }
-    if (guildId == 0 && (packet.packetId == 0x0156 || packet.packetId == 0x016f || packet.packetId == 0x0174)) return;
+    if (guildId == 0 && (packet.packetId == 0x014c || packet.packetId == 0x0156 || packet.packetId == 0x016f
+        || packet.packetId == 0x0174 || packet.packetId == 0x0184)) return;
     if(!ro::guild::ReadWindowPacket(g_session.m_guildWindow,packet.packetId,packet.data,packet.packetLength))return;
-    if(packet.packetId==0x014c || packet.packetId==0x014e || packet.packetId==0x0163 || packet.packetId==0x016f)return;
+    if (packet.packetId == 0x014c || packet.packetId == 0x014e || packet.packetId == 0x0163
+        || packet.packetId == 0x016f || packet.packetId == 0x0184) return;
     if (packet.packetId == 0x0156) {
         const auto& members = g_session.m_guildWindow.members;
         const auto local = std::find_if(members.begin(), members.end(), [](const ro::guild::Member& member) {
@@ -8727,7 +8729,16 @@ void HandleGuildNotification(CGameMode& mode,const PacketView& packet){
         };
         message = messages[p[2]];
     }
-    else if(op==0x181){if(n<3)return;const char* messages[]={"Guild opposition registered.","Your guild has too many opposing guilds.","Guild opposition is already registered.","Guild opposition is disabled."};message=p[2]<4?messages[p[2]]:"Guild opposition request failed.";}
+    else if (op == 0x0181) {
+        if (n != 3 || p[2] > 3) return;
+        const char* messages[] = {
+            "Guild opposition registered.",
+            "Your guild has too many opposing guilds.",
+            "Guild opposition is already registered.",
+            "Guild opposition is disabled.",
+        };
+        message = messages[p[2]];
+    }
     else if(op==0x15f){if(n!=42)return;message="Guild disbanded: "+ExtractFixedPacketString(packet,2,40);}
     else if(op==0x15e){
         if (n != 6) return;

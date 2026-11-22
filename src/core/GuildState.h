@@ -52,7 +52,16 @@ inline bool ReadWindowPacket(WindowState& state,unsigned short op,const unsigned
         if(existing==state.members.end())state.members.push_back(member);else *existing=member;
         state.online=std::count_if(state.members.begin(),state.members.end(),[](const auto& m){return m.online;});return true;
     }
-    if(op==0x184){if(size<10)return false;const auto id=Read(p+2);const bool hostile=Read(p+6)!=0;state.relations.erase(std::remove_if(state.relations.begin(),state.relations.end(),[&](const auto& r){return r.id==id&&r.hostile==hostile;}),state.relations.end());return true;}
+    if (op == 0x0184) {
+        if (size != 10) return false;
+        const auto id = Read(p + 2);
+        const auto flag = Read(p + 6);
+        if (!id || flag > 1) return false;
+        state.relations.erase(std::remove_if(state.relations.begin(), state.relations.end(), [&](const Relation& relation) {
+            return relation.id == id && relation.hostile == (flag == 1);
+        }), state.relations.end());
+        return true;
+    }
     if(op==0x185){if(size<34)return false;Relation relation{Read(p+6),Read(p+2)!=0,Text(p+10,24)};auto old=std::find_if(state.relations.begin(),state.relations.end(),[&](const auto& r){return r.id==relation.id&&r.hostile==relation.hostile;});if(old==state.relations.end())state.relations.push_back(relation);else *old=relation;return true;}
     if(op==0x150 || op==0x1b6) {
         if(size!=(op==0x150?110u:114u))return false;
