@@ -137,6 +137,18 @@ void SkillChoiceLifecycleProductionReplay()
         "making-arrow cancel did not send exact zero-ID 0x01AE frame");
 
     connection->Disconnect();
+    auto boundedNames = warp;
+    std::memcpy(boundedNames.data() + 4, "abcdefghijklmnop", 16);
+    std::memcpy(boundedNames.data() + 20, "geffen\0ignored", 14);
+    DispatchSkillChoiceFrame(router, mode, boundedNames, 0x011C);
+    const std::vector<std::string> expectedNames{"abcdefghijklmnop", "geffen"};
+    Require(mode.m_warpMapDestinations == expectedNames, "warp map field crossed a record or consumed bytes after NUL");
+    window = g_windowMgr.m_skillSelectWnd;
+    auto oversizedWarp = emptyWarp;
+    oversizedWarp.push_back(0);
+    Require(router.Dispatch(mode, {0x011C, 69, oversizedWarp.data()})
+        && window && g_windowMgr.m_skillSelectWnd == window && mode.m_warpMapDestinations == expectedNames,
+        "oversized warp offer replaced the valid destinations or closed the chooser");
     DispatchSkillChoiceFrame(router, mode, randomWarp, 0x011C);
     window = g_windowMgr.m_skillSelectWnd;
     Require(window && window->IsWarpSelection() && window->GetDisplayDataForQt(&display) && display.rows.size() == 1,

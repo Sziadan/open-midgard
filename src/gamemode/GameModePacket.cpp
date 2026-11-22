@@ -5869,7 +5869,7 @@ void PlaceSkillUnit(CGameMode& mode, u32 unitAid, u32 creatorAid, int job, int c
 
 void HandleSkillUnitSet(CGameMode& mode, const PacketView& packet)
 {
-    if (!packet.data || packet.packetLength < 16 || mode.m_world == nullptr) {
+    if (!packet.data || packet.packetLength != 16 || mode.m_world == nullptr) {
         return;
     }
     if (packet.packetId != ro::net::GetActiveMapReceiveProfile().skillUnitSetBasic) {
@@ -5877,12 +5877,19 @@ void HandleSkillUnitSet(CGameMode& mode, const PacketView& packet)
     }
 
     const u32 unitAid = ReadLE32(packet.data + 2);
+    u8 visible = packet.data[15];
+    if (unitAid == 0 || visible > 1) {
+        return;
+    }
     const u32 creatorAid = ReadLE32(packet.data + 6);
     const int cellX = static_cast<int>(static_cast<int16_t>(ReadLE16(packet.data + 10)));
     const int cellY = static_cast<int>(static_cast<int16_t>(ReadLE16(packet.data + 12)));
     const int job = packet.data[14];
-    u8 visible = 1;
-    RememberVisibleTrap(mode, unitAid, creatorAid, visible);
+    if (visible) {
+        RememberVisibleTrap(mode, unitAid, creatorAid, visible);
+    } else {
+        mode.m_visibleTrapList.remove(unitAid);
+    }
     PlaceSkillUnit(mode, unitAid, creatorAid, job, cellX, cellY, visible);
 }
 
@@ -5964,7 +5971,7 @@ void ShowWarpDestinationWindow(CGameMode& mode)
 
 void HandleWarpMapList(CGameMode& mode, const PacketView& packet)
 {
-    if (!packet.data || packet.packetId != 0x011C || packet.packetLength < 68) {
+    if (!packet.data || packet.packetId != 0x011C || packet.packetLength != 68) {
         return;
     }
 
@@ -5994,7 +6001,7 @@ void HandleWarpMapList(CGameMode& mode, const PacketView& packet)
 // 0x011E ZC_ACK_REMEMBER_WARPPOINT, selected 20080910 layout: type at byte 2.
 void HandleMemoResult(CGameMode& mode, const PacketView& packet)
 {
-    if (!packet.data || packet.packetId != 0x011E || packet.packetLength < 3) {
+    if (!packet.data || packet.packetId != 0x011E || packet.packetLength != 3) {
         return;
     }
 
@@ -6215,10 +6222,15 @@ void HandleMakingArrowList(CGameMode& mode, const PacketView& packet)
 
 void HandleSkillDisappear(CGameMode& mode, const PacketView& packet)
 {
-    if (!packet.data || packet.packetLength < 6 || mode.m_world == nullptr) {
+    if (!packet.data || packet.packetLength != 6 || mode.m_world == nullptr) {
         return;
     }
-    mode.m_world->RemoveSkill(ReadLE32(packet.data + 2));
+    const u32 unitAid = ReadLE32(packet.data + 2);
+    if (unitAid == 0) {
+        return;
+    }
+    mode.m_visibleTrapList.remove(unitAid);
+    mode.m_world->RemoveSkill(unitAid);
 }
 
 void HandleSkillUpdate(CGameMode& mode, const PacketView& packet)

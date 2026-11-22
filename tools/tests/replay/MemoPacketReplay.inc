@@ -47,4 +47,10 @@ void MemoPacketReplay()
             << ",\"packets_dispatched\":" << complete.packetsDispatched << ",\"outcome\":\"PASS\"}\n";
         g_windowMgr.ClearChatEvents();
     }
+    const std::array<u8, 4> oversized{0x1E, 0x01, 0, 0};
+    Require(router.Dispatch(mode, {0x011E, 4, oversized.data()})
+        && g_windowMgr.GetChatEvents().empty(), "oversized memo result emitted a notice");
+    Require(connection.QueueBytes({0x1E, 0x01, 3})
+        && ProcessGameModePacketLoop(mode, connection, router, 1).packetsDispatched == 1
+        && g_windowMgr.GetChatEvents().empty(), "unknown memo result emitted a notice");
 }

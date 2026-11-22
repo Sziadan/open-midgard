@@ -181,11 +181,11 @@ AUDIT-0x0118,0x0118,map,C2S,PK47,PK01;PK02;PK48;PK46,Selected stop request befor
 AUDIT-0x0119,0x0119,map,S2C,PK45,PK01;PK02;PK47;PK48,Legacy signed state words replayed. The pinned 20080910 server selects 0229. See PK45.03-actor-state-change.md.,INACTIVE_FOR_SELECTED_SOURCE_CONFIG,PK45.03-ACTOR-STATE-CHANGE
 AUDIT-0x011A,0x011A,map,S2C,PK23,PK01;PK02;PK47;PK48;PK45,Selected no-damage writer and result and actor delivery and local companion rest verified by probe and production replay,APPLICABLE_AND_FULLY_IMPLEMENTED_VERIFIED,PK23.SKILL-RECEIVE
 AUDIT-0x011B,0x011B,map,C2S,PK23,PK01;PK02;PK47;PK48;PK46,Selected twenty-byte Warp or Teleport choice and cancellation captured on the production socket,C2S_ONLY,PK26.SPECIAL-SKILL-CHOICES
-AUDIT-0x011C,0x011C,map,S2C,PK23,PK01;PK02;PK47;PK48;PK45,Provisional source-symbol family routing; manually confirm canonical identity,UNREVIEWED,
+AUDIT-0x011C,0x011C,map,S2C,PK23,PK01;PK02;PK47;PK48;PK45,Selected fixed destination writer and chooser lifecycle verified by probe production replay and wire capture,APPLICABLE_AND_FULLY_IMPLEMENTED_VERIFIED,PK26.SPECIAL-SKILL-CHOICES
 AUDIT-0x011D,0x011D,map,C2S,PK50,PK01;PK02;PK47;PK48;PK46,Memo chat command and two-byte request captured; 011E result replay is separate,C2S_ONLY,PK26.04
-AUDIT-0x011E,0x011E,map,S2C,PK26,PK01;PK02;PK47;PK48,"Explicit finding, ignored-registration or family seed owner; source verification still required",UNREVIEWED,
-AUDIT-0x011F,0x011F,map,unresolved,PK23,PK01;PK02;PK47;PK48;PK45,Provisional source-symbol family routing; manually confirm canonical identity,UNREVIEWED,
-AUDIT-0x0120,0x0120,map,S2C,PK23,PK01;PK02;PK47;PK48;PK45,Provisional source-symbol family routing; manually confirm canonical identity,UNREVIEWED,
+AUDIT-0x011E,0x011E,map,S2C,PK26,PK01;PK02;PK47;PK48,Selected memo writer and all three results verified by probe and production replay,APPLICABLE_AND_FULLY_IMPLEMENTED_VERIFIED,PK26.SPECIAL-SKILL-CHOICES
+AUDIT-0x011F,0x011F,map,S2C,PK23,PK01;PK02;PK47;PK48;PK45,Selected visible and hidden ground unit entry bytes and client lifecycle verified by probe and production replay,APPLICABLE_AND_FULLY_IMPLEMENTED_VERIFIED,PK23.SKILL-RECEIVE
+AUDIT-0x0120,0x0120,map,S2C,PK23,PK01;PK02;PK47;PK48;PK45,Selected AREA and SELF removal bytes and complete object and visibility cleanup verified by probe and production replay,APPLICABLE_AND_FULLY_IMPLEMENTED_VERIFIED,PK23.SKILL-RECEIVE
 AUDIT-0x0121,0x0121,map,S2C,PK37,PK01;PK02;PK47;PK48;PK45,Selected cart counts and weights verified through production replay and Qt cart rendering,APPLICABLE_AND_FULLY_IMPLEMENTED_VERIFIED,PK37.CART-LIFETIME;PK37.04-COMMERCE-REVIEW
 AUDIT-0x0122,0x0122,map,S2C,PK45,PK01;PK02;PK47;PK48,Legacy equipment cart rows replayed. Pinned 20080910 uses 02D2. See PK45.03-commerce-cart-item-lists.md.,INACTIVE_FOR_SELECTED_SOURCE_CONFIG,PK45.03-CART-ITEM-LISTS
 AUDIT-0x0123,0x0123,map,S2C,PK45,PK01;PK02;PK47;PK48,Legacy normal cart rows replayed. Pinned 20080910 uses 02E9. See PK45.03-commerce-cart-item-lists.md.,INACTIVE_FOR_SELECTED_SOURCE_CONFIG,PK45.03-CART-ITEM-LISTS

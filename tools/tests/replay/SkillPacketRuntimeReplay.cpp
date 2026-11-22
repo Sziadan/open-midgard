@@ -1905,6 +1905,44 @@ void ReplayMultiUnitWorldUpdate(const std::string& path)
                 return skill != nullptr && (skill->m_aid == 100 || skill->m_aid == 200);
             }),
         "0x0120 did not remove both updated units from CWorld registries");
+
+    auto dispatch = [&](const std::vector<u8>& bytes) {
+        PacketView packet{};
+        int consumed = 0;
+        Require(TryReadPacket(bytes.data(), static_cast<int>(bytes.size()), packet, consumed)
+            && consumed == static_cast<int>(bytes.size()) && router.Dispatch(fixture.mode, packet),
+            "skill unit reuse fixture did not reach its production route");
+    };
+    dispatch(packets[2].bytes);
+    auto foreignEntry = packets[0].bytes;
+    foreignEntry[6] = 2;
+    auto oversizedEntry = foreignEntry;
+    oversizedEntry.push_back(0);
+    Require(router.Dispatch(fixture.mode, {0x011F, 17, oversizedEntry.data()})
+        && !fixture.world.GetSkillByAID(100), "oversized unit entry created a skill object");
+
+    dispatch(foreignEntry);
+    CSkill* reused = fixture.world.GetSkillByAID(100);
+    Require(reused && reused->m_isVisibleBody, "reused unit ID inherited stale visibility");
+    foreignEntry[15] = 0;
+    dispatch(foreignEntry);
+    Require(fixture.world.GetSkillByAID(100) == reused && !reused->m_isVisibleBody,
+        "invisible unit update ignored the wire flag or duplicated the unit");
+    foreignEntry[15] = 1;
+    dispatch(foreignEntry);
+    Require(fixture.world.GetSkillByAID(100) == reused && reused->m_isVisibleBody,
+        "visible update after a hidden unit did not restore visibility");
+
+    auto oversizedRemoval = packets[2].bytes;
+    oversizedRemoval.push_back(0);
+    auto unknownRemoval = packets[2].bytes;
+    unknownRemoval[2] = 99;
+    dispatch(unknownRemoval);
+    Require(router.Dispatch(fixture.mode, {0x0120, 7, oversizedRemoval.data()})
+        && fixture.world.GetSkillByAID(100) == reused && reused->m_isVisibleBody,
+        "unknown or oversized removal mutated the active unit");
+    dispatch(packets[2].bytes);
+    Require(!fixture.world.GetSkillByAID(100), "valid removal did not retire the reused unit");
     std::cout << "CWorld::UpdateGameObjects units=2 jobs=133,133 retained=2 removed=2\n";
 }
 
