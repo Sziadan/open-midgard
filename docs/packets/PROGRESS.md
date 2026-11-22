@@ -4869,3 +4869,7 @@ The selected source probes verify `0293` marker and respawn variants and the ten
 ## 2026-11-22 — alternate cart equipment list
 
 The two-profile source probe verifies the 24-byte `0297` row and the selected 26-byte `02D2` row. Production replay verifies the retained historical route updates only cart equipment and rejects the later stride. [Cart list evidence](evidence/PK45.03-commerce-cart-item-lists.md)
+
+## 2026-11-22 — rental countdown and expiry
+
+The source probe verifies countdown and scheduled expiry emission followed by full-count removal. Production replay verifies a stale `0299` preserves a replacement item and that invalid inventory indices are ignored. The immediate expiry acquisition path remains open. [Rental evidence](evidence/PK33.05-rental-expiry.md)

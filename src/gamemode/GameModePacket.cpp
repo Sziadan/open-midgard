@@ -3167,14 +3167,18 @@ void HandleRentalItem(CGameMode&, const PacketView& packet)
     } else if (packet.packetId == profile.rentalItemDelete) {
         if (packet.packetLength != 6) return;
         const u16 index = ReadLE16(packet.data + 2), itemId = ReadLE16(packet.data + 4);
-        if (!index || !itemId) return;
+        if (index - ro::item_snapshot::kFirstInventoryIndex >= ro::item_snapshot::kInventorySlots
+            || !itemId) return;
         // Primary Zc_Cash_Item_Delete decrements one. Selected pc_delitem then
         // sends 00AF with the full stack amount; an absent row stays absent.
-        g_session.RemoveInventoryItem(index, 1);
-        if (g_windowMgr.m_itemWnd) g_windowMgr.m_itemWnd->Invalidate();
-        if (g_windowMgr.m_equipWnd) g_windowMgr.m_equipWnd->Invalidate();
-        if (g_windowMgr.m_shortCutWnd) g_windowMgr.m_shortCutWnd->Invalidate();
-        if (g_windowMgr.m_itemInfoWnd) g_windowMgr.m_itemInfoWnd->RefreshBoundItem();
+        const auto* item = g_session.GetInventoryItemByIndex(index);
+        if (item && item->GetItemId() == itemId) {
+            g_session.RemoveInventoryItem(index, 1);
+            if (g_windowMgr.m_itemWnd) g_windowMgr.m_itemWnd->Invalidate();
+            if (g_windowMgr.m_equipWnd) g_windowMgr.m_equipWnd->Invalidate();
+            if (g_windowMgr.m_shortCutWnd) g_windowMgr.m_shortCutWnd->Invalidate();
+            if (g_windowMgr.m_itemInfoWnd) g_windowMgr.m_itemInfoWnd->RefreshBoundItem();
+        }
         messages.push_back(g_ttemmgr.GetRentalDeleteNotice(itemId));
     } else return;
     // One system event fans out to the modern All/Info tabs. No actor/world state

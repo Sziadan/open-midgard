@@ -40,6 +40,16 @@ void RentalItemPacketReplay()
         Require(g_session.GetInventoryItemByIndex(35)->m_num==3
             && g_session.GetInventoryItemByIndex(35)->m_deleteTime==1704067200,"counter changed inventory quantity/absolute expiry");
     }
+    const auto beforeInvalid = g_windowMgr.GetChatEvents().size();
+    dispatch({0x99, 2, 1, 0, 0xb1, 4});
+    dispatch({0x99, 2, 102, 0, 0xb1, 4});
+    Require(g_windowMgr.GetChatEvents().size() == beforeInvalid,
+        "0299 accepted an index outside the inventory");
+    dispatch({0x99, 2, 0x23, 0, 0xf5, 1});
+    Require(g_session.GetInventoryItemByIndex(35) && g_session.GetInventoryItemByIndex(35)->m_num == 3
+        && g_session.GetInventoryItemByIndex(35)->GetItemId() == 1201
+        && g_windowMgr.GetChatEvents().size() == beforeInvalid + 1,
+        "0299 with a stale item ID changed the slot or lost its notice");
     dispatch({0x99,2,0x23,0,0xb1,4});
     Require(g_session.GetInventoryItemByIndex(35) && g_session.GetInventoryItemByIndex(35)->m_num==2,
         "0299 did not apply primary one-item decrement");
