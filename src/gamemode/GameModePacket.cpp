@@ -3634,7 +3634,7 @@ bool ApplySourceWeightParam(u32 statusType,u32 value)
 
 void HandleSelfStatusParam(CGameMode& mode, const PacketView& packet)
 {
-    if (!packet.data || packet.packetLength < 8) {
+    if (!packet.data || packet.packetLength != 8) {
         return;
     }
 

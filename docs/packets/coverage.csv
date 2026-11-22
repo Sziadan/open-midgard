@@ -73,14 +73,14 @@ AUDIT-0x00AB,0x00AB,map,C2S,PK38,PK01;PK02;PK47;PK48;PK46,Selected unequip reque
 AUDIT-0x00AC,0x00AC,map,S2C,PK38,PK01;PK02;PK47;PK48;PK45,Selected takeoff receipt preserves wear on failure and moves the rendered item on success,APPLICABLE_AND_FULLY_IMPLEMENTED_VERIFIED,PK38.04-ITEM-ACTION-VERIFICATION
 AUDIT-0x00AE,0x00AE,map,S2C,PK47,PK01;PK02;PK48,Historical item explanation reply has no selected sender; historical payload remains open,INACTIVE_FOR_SELECTED_SOURCE_CONFIG,PK47.04-LEGACY-ITEM-EXPLANATION
 AUDIT-0x00AF,0x00AF,map,S2C,PK38,PK01;PK02;PK47;PK48;PK45,Selected throw receipt preserves a rejected stack and applies partial or full inventory removal,APPLICABLE_AND_FULLY_IMPLEMENTED_VERIFIED,PK38.04-ITEM-ACTION-VERIFICATION
-AUDIT-0x00B0,0x00B0,map,S2C,PK24,PK01;PK02;PK47;PK48;PK45,Provisional source-symbol family routing; manually confirm canonical identity,UNREVIEWED,
-AUDIT-0x00B1,0x00B1,map,S2C,PK24,PK01;PK02;PK47;PK48;PK45,Provisional source-symbol family routing; manually confirm canonical identity,UNREVIEWED,
+AUDIT-0x00B0,0x00B0,map,S2C,PK24,PK01;PK02;PK47;PK48;PK45,Selected absolute status writer and resource ordering and width replay pass. Live display remains open.,APPLICABLE_AND_FULLY_IMPLEMENTED_VERIFIED,PK24.04-RESOURCE-AND-STATE-VERIFICATION
+AUDIT-0x00B1,0x00B1,map,S2C,PK24,PK01;PK02;PK47;PK48;PK45,Selected progression writer and full-width replay pass. Live display remains open.,APPLICABLE_AND_FULLY_IMPLEMENTED_VERIFIED,PK24.04-RESOURCE-AND-STATE-VERIFICATION
 AUDIT-0x00B2,0x00B2,map,C2S,PK47,PK01;PK02;PK48;PK46,Selected save-point and character-select requests captured through the production chooser,C2S_ONLY,PK03.04.DISCONNECT-ACK;PK46.02-map-return-save-point-request
 AUDIT-0x00B3,0x00B3,map,S2C,PK45,PK01;PK02;PK47;PK48,Selected refusal and accepted login and character-server handoff verified in PK45.03-return-character-select-ack.md.,APPLICABLE_AND_FULLY_IMPLEMENTED_VERIFIED,PK45.03-RETURN-CHARACTER-SELECT-ACK
-AUDIT-0x00B4,0x00B4,map,S2C,PK25,PK01;PK02;PK47;PK48;PK45,Provisional source-symbol family routing; manually confirm canonical identity,UNREVIEWED,
-AUDIT-0x00B5,0x00B5,map,S2C,PK25,PK01;PK02;PK47;PK48;PK45,Provisional source-symbol family routing; manually confirm canonical identity,UNREVIEWED,
-AUDIT-0x00B6,0x00B6,map,S2C,PK25,PK01;PK02;PK47;PK48;PK45,Provisional source-symbol family routing; manually confirm canonical identity,UNREVIEWED,
-AUDIT-0x00B7,0x00B7,map,S2C,PK25,PK01;PK02;PK47;PK48;PK45,Provisional source-symbol family routing; manually confirm canonical identity,UNREVIEWED,
+AUDIT-0x00B4,0x00B4,map,S2C,PK25,PK01;PK02;PK47;PK48;PK45,Selected NPC text writer and production dialogue replay pass. Live display remains open.,APPLICABLE_AND_FULLY_IMPLEMENTED_VERIFIED,PK25.04-DIALOGUE-VERIFICATION
+AUDIT-0x00B5,0x00B5,map,S2C,PK25,PK01;PK02;PK47;PK48;PK45,Selected next control writer and production dialogue reply replay pass. Live display remains open.,APPLICABLE_AND_FULLY_IMPLEMENTED_VERIFIED,PK25.04-DIALOGUE-VERIFICATION
+AUDIT-0x00B6,0x00B6,map,S2C,PK25,PK01;PK02;PK47;PK48;PK45,Selected close control writer and production dialogue reply replay pass. Live display remains open.,APPLICABLE_AND_FULLY_IMPLEMENTED_VERIFIED,PK25.04-DIALOGUE-VERIFICATION
+AUDIT-0x00B7,0x00B7,map,S2C,PK25,PK01;PK02;PK47;PK48;PK45,Selected menu writer and production empty-option selection and cancellation replay pass. Live display remains open.,APPLICABLE_AND_FULLY_IMPLEMENTED_VERIFIED,PK25.04-DIALOGUE-VERIFICATION
 AUDIT-0x00B8,0x00B8,map,C2S,PK25,PK01;PK02;PK47;PK48;PK46,Selected menu response captured from dialogue UI including cancellation and sparse source ordinal,C2S_ONLY,PK46.02-map-npc-menu-selection-request
 AUDIT-0x00B9,0x00B9,map,C2S,PK25,PK01;PK02;PK47;PK48;PK46,Selected next action captured after offline retry from production dialogue UI,C2S_ONLY,PK46.02-map-npc-next-request
 AUDIT-0x00BA,0x00BA,map,C2S,PK47,PK01;PK02;PK48,Historical status request has no selected parser,INACTIVE_FOR_SELECTED_SOURCE_CONFIG,PK47.04-LEGACY-STATUS-REQUEST

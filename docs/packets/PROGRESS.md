@@ -4961,3 +4961,7 @@ The selected `0091` and `0092` writer probes verify the complete frames. The cli
 ## 2026-11-22 — selected whisper and broadcast delivery
 
 The selected source probe verifies the whisper delivery frame and four acknowledgement codes. The client keeps the reference association with its last send, and overlapping replies remain open. The selected basic broadcast probe and production replay verify ordinary, blue and WoE messages. The earlier `00A3` through `00A6` inventory and storage variants are inactive for the selected build. [Whisper evidence](evidence/PK16.04-verification-boundary.md#selected-whisper-delivery-and-result) · [Broadcast evidence](evidence/PK45.03-broadcast-chat.md#selected-basic-broadcast-verification)
+
+## 2026-11-22 — selected status and dialogue packets
+
+The selected `00B0` and `00B1` writers and authoritative-state replay pass. Both handlers require eight bytes. The matching `00B4` through `00B7` dialogue sender probes and production actions pass. Live acceptance remains open. [Status evidence](evidence/PK24.04-resource-and-state-verification.md#selected-parameter-writers) · [Dialogue evidence](evidence/PK25.04-verification-boundary.md#selected-text-and-control-writers)

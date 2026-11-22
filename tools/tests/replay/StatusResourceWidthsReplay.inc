@@ -102,6 +102,15 @@ void StatusResourceWidthsReplay()
     Require(g_session.TryGetBaseExpPercent(&basePercent) && basePercent == 50
         && g_session.TryGetJobExpPercent(&jobPercent) && jobPercent == 75,
         "high-bit base and job EXP aliased, truncated, or overflowed percentage math");
+
+    const std::array<u8, 9> oversizedHp{0xb0, 0, 5, 0, 1};
+    const std::array<u8, 9> oversizedExp{0xb1, 0, 1, 0, 1};
+    Require(router.Dispatch(mode, {0x00b0, 9, oversizedHp.data()})
+        && router.Dispatch(mode, {0x00b1, 9, oversizedExp.data()})
+        && g_session.GetCharacterVitals().hp == 0x80000001u
+        && g_session.TryGetBaseExpPercent(&basePercent) && basePercent == 50,
+        "oversized stat frames changed resource or progression state");
+
     param(0x00b1, 22, 0);
     Require(!g_session.TryGetBaseExpPercent(&basePercent)
         && g_session.TryGetJobExpPercent(&jobPercent) && jobPercent == 75,

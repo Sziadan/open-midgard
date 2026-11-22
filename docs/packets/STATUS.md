@@ -1,5 +1,7 @@
 # Packet implementation status
 
+**Status and dialogue packets**. The client bounds `00B0` and `00B1` to eight bytes. The selected writers and production replay verify authoritative resource updates and the `00B4`–`00B7` NPC controls. [Status evidence](evidence/PK24.04-resource-and-state-verification.md#selected-parameter-writers) · [Dialogue evidence](evidence/PK25.04-verification-boundary.md#selected-text-and-control-writers)
+
 **Whispers and broadcasts**. Selected `0097`, `0098` and `009A` pass writer and receive replay. The acknowledgement has no recipient field, so overlapping whisper attribution remains open. [Whisper evidence](evidence/PK16.04-verification-boundary.md#selected-whisper-delivery-and-result) · [Broadcast evidence](evidence/PK45.03-broadcast-chat.md#selected-basic-broadcast-verification)
 
 **Map transitions and actor names**. The client requires the exact `0091` and `0092` frame lengths and a complete `0092` endpoint. Selected writer probes and replay verify both transitions and the `0095` actor-name response. [Transition evidence](evidence/PK45.03-map-change-receive.md#selected-map-transition-verification) · [Actor name evidence](evidence/PK45.02-actor-name-ack.md#selected-basic-actor-name-verification)
