@@ -4765,3 +4765,7 @@ The selected `0205` probe checks reciprocal names and recipients when both sessi
 ## 2026-11-22 — friend invitations and results
 
 The selected server probe verifies invite bytes and reciprocal success, decline, full-list results and offline silence. Production TCP replay checks replacement prompts, exact replies, delayed success and roster identity isolation. [Friend invitation evidence](evidence/PK45.03-friend-invitation.md)
+
+## 2026-11-22 — friend removal
+
+The selected source probe verifies `020A` delivery to the requester and an online reciprocal friend, plus the offline character relay and its row identity. Production replay verifies exact account and character matching and guards confirmation after the target row disappears. [Friend removal evidence](evidence/PK45.03-friend-removal.md)

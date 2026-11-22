@@ -201,8 +201,12 @@ msgresult_t UIMessengerGroupWnd::SendMsg(UIWindow* sender, int msg, msgparam_t w
             strings.Get(kDeleteFriendConfirmation, "Are you sure that you want to delete?"),
             kDeleteFriendConfirmation);
         box->ConfigureConfirmation(this, [this, aid, cid, generation](bool accepted) {
-            if (accepted && g_windowMgr.ContainsWindow(this) && m_show
-                && g_modeMgr.GetOperationGeneration() == generation) {
+            if (!accepted || !g_windowMgr.ContainsWindow(this) || !m_show
+                || g_modeMgr.GetOperationGeneration() != generation) return;
+            const auto& currentFriends = g_session.GetFriendList();
+            if (std::any_of(currentFriends.begin(), currentFriends.end(), [aid, cid](const auto& entry) {
+                    return entry.isValid && entry.AID == aid && entry.GID == cid;
+                })) {
                 g_modeMgr.SendMsg(190, aid, cid, 0);
             }
         });

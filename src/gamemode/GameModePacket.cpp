@@ -9975,11 +9975,13 @@ void HandleFriendAdd(CGameMode&, const PacketView& packet)
 
 void HandleFriendDelete(CGameMode&, const PacketView& packet)
 {
-    if (!packet.data || packet.packetLength < 10) {
+    if (!packet.data || packet.packetLength != 10) {
         return;
     }
 
-    if (g_session.DeleteFriendFromList(ReadLE32(packet.data + 2), ReadLE32(packet.data + 6))) {
+    const u32 aid = ReadLE32(packet.data + 2);
+    const u32 cid = ReadLE32(packet.data + 6);
+    if (aid && cid && g_session.DeleteFriendFromList(aid, cid)) {
         g_session.RefreshFriendUI(true);
     }
 }

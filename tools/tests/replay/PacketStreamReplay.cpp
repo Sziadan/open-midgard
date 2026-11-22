@@ -3806,6 +3806,11 @@ void FriendRemovalReplay()
     notice[2] ^= 1;
     receive(notice);
     Require(g_session.GetNumFriend() == 1, "wrong account ID removed a friend");
+    auto wrongCharacter = request;
+    wrongCharacter[0] = 0x0a;
+    wrongCharacter[6] ^= 1;
+    receive(wrongCharacter);
+    Require(g_session.GetNumFriend() == 1, "wrong character ID removed a friend");
     std::vector<u8> snapshot(36, 0);
     snapshot[0] = 1;
     snapshot[1] = 2;
@@ -3881,6 +3886,27 @@ void FriendRemovalReplay()
     notice[2] ^= 1;
     receive(notice);
     Require(g_session.GetNumFriend() == 0, "matching account and character did not remove the friend");
+    auto siblings = snapshot;
+    siblings.insert(siblings.end(), snapshot.begin() + 4, snapshot.end());
+    siblings[2] = static_cast<u8>(siblings.size());
+    siblings[40] ^= 1;
+    siblings[44] = 'S';
+    receive(siblings);
+    display = {};
+    Require(messenger->GetDisplayDataForQt(&display) && display.rows.size() == 2,
+        "friend roster did not retain two characters sharing one account");
+    messenger->OnLBtnUp(display.rows[0].x + 1, display.rows[0].y + 1);
+    prompt();
+    receive(notice);
+    display = {};
+    Require(g_session.GetNumFriend() == 1 && g_session.GetFriendList().front().characterName == "S"
+        && messenger->GetDisplayDataForQt(&display) && display.selectedIndex == -1,
+        "reciprocal removal did not preserve the unrelated character and reset selection");
+    g_windowMgr.m_roomMessageBox->Dismiss(true);
+    Require(SelectSocket(peer.peer.value, true, false, std::chrono::milliseconds(30)) == 0,
+        "confirmation for an already removed friend sent a stale request");
+    receive(notice);
+    Require(g_session.GetNumFriend() == 1, "duplicate removal affected a different character");
     receive(snapshot);
     receive({1, 2, 4, 0});
     Require(g_session.GetNumFriend() == 0, "empty friend snapshot did not clear the roster");
