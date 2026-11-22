@@ -4843,9 +4843,9 @@ void LocalizedSystemNoticeReplay()
     g_windowMgr.ClearChatEvents();
 
     const std::array<u8, 12> stream{
+        0x91, 0x02, 0xc5, 0x04,  // Red party notice
         0x91, 0x02, 0xf2, 0x04,  // Expiry
-        0x91, 0x02, 0xf3, 0x04,  // Death
-        0x91, 0x02, 0xc5, 0x04   // Red party notice
+        0x91, 0x02, 0xf3, 0x04   // Death
     };
     PacketView view{};
     int consumed = 0;
@@ -4853,18 +4853,23 @@ void LocalizedSystemNoticeReplay()
     for (std::size_t offset = 0; offset < stream.size(); offset += 4) {
         Require(TryReadPacket(stream.data() + offset, static_cast<int>(stream.size() - offset), view, consumed)
             && consumed == 4 && router.Dispatch(mode, view), "localized notice did not frame and dispatch");
+        if (offset == 0) {
+            Require(g_session.m_merGID == 0x12345678 && g_session.m_merStatus.alive
+                && g_windowMgr.m_merInfoWnd == info && g_windowMgr.m_merSkillListWnd == skills,
+                "party notice changed the active mercenary contract or its windows");
+        }
     }
     const auto& events = g_windowMgr.GetChatEvents();
     Require(g_windowMgr.m_chatWndShow && events.size() == 6, "localized notices did not show both chat routes");
     for (std::size_t i = 0; i < events.size(); i += 2) {
-        const auto color = i < 4 ? 0xffffffu : 0xff0000u;
+        const auto color = i == 0 ? 0xff0000u : 0xffffffu;
         Require(!events[i].text.empty() && events[i].text == events[i + 1].text
             && events[i].color == color && events[i + 1].color == color
             && events[i].source.route == ro::chat::NoticeRoute::Normal
             && events[i + 1].source.route == ro::chat::NoticeRoute::Command,
             "localized notice lost the source text, color, or paired routes");
     }
-    Require(events[0].text != events[2].text && !g_session.m_merStatus.alive && g_session.m_merGID == 0
+    Require(events[2].text != events[4].text && !g_session.m_merStatus.alive && g_session.m_merGID == 0
         && !g_windowMgr.m_merInfoWnd && !g_windowMgr.m_merSkillListWnd,
         "mercenary system notices failed to retire the contract or shared a message");
     const std::array<u8, 8> cooldown{0xe2, 7, 0x46, 7, 0xfe, 0xff, 0xff, 0xff};

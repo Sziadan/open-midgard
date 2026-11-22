@@ -1,5 +1,7 @@
 # Localized system notice 0291
 
+The latest MinGW probe compiled the selected `clif_msg`, `mercenary_delete`, packed `ZC_MSG` structure and message IDs. It verified the four-byte owner-only party message and that expiration and mercenary death emit 1266 and 1267 before `CLR_OUTSIGHT`. Dismissal and owner death go through removal without either notice. The production replay now sends a red party notice while the mercenary contract is still active and checks that the identity, alive flag and windows survive. The following terminal notices preserve their separate localized text and paired chat routes. Live selected-server presentation remains open.
+
 The [mercenary contract-end checkpoint](PK29.02-mercenary-contract-end.md) adds contract retirement to the selected expiry and death notices described here.
 
 The selected server checkout at `C:/Users/sziad/source/repos/rathena-master` sets `PACKETVER=20080910` in `src/custom/defines_pre.hpp:12`. Its `src/map/mercenary.cpp:265` and `:291` route timer expiry and death through `mercenary_delete` replies 0 and 1. The server sends the owner message IDs 1266 and 1267 via `clif_msg` before actor removal. `src/map/clif.cpp:10378` and `src/map/packets.hpp:1972` define the 4-byte `0291` packet with a little-endian 16-bit message index. The historical eAthena implementation also sends notices for dismissal and runaway. The selected rAthena deletion switch emits messages for expiry and death.

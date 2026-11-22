@@ -1,5 +1,7 @@
 # Packet implementation status
 
+**Character rename and localized notices**. The selected chooser record lacks rename eligibility, so the client workflow remains open. Selected `0291` source and replay confirm that mercenary expiry and death notices retire the contract while a party notice preserves it. [Rename contract](contracts/PK44.CHAR-RENAME.md) · [Notice evidence](evidence/PK29-localized-system-notice.md)
+
 **NPC ShowEFST update**. Selected `028A` carries an aura gate and an OPT3 update. The actor's existing OPTION controls effect concealment. The source probe and client replay cover field boundaries and ownership. [ShowEFST evidence](evidence/PK45.03-npc-show-effect-update.md)
 
 **Map account echo and acceptance**. Selected `0283` precedes character authentication and `02EB` accepts the client. Production reconnect replay verifies a partial echo followed by coalesced acceptance and preserves the incoming mode's first packet. [World-entry evidence](evidence/PK10.02-0283-transition-boundary.md#selected-producer-and-coalesced-reconnect-verification)

@@ -4857,3 +4857,7 @@ The selected source probe verifies the `0283` echo before the authentication req
 ## 2026-11-22 — selected NPC ShowEFST update
 
 The source probe verifies the 18-byte `028A` sender on normal and disguise routes. The client enforces the fixed boundary and preserves the existing OPTION and OPT3 ownership. [ShowEFST evidence](evidence/PK45.03-npc-show-effect-update.md)
+
+## 2026-11-22 — rename eligibility and localized notices
+
+The selected character layout probe confirms that the legacy rename packet declarations coexist with a 108-byte record that lacks eligibility. The production conversion preserves the closed gate. The selected `0291` source probe and replay verify terminal mercenary notices and unrelated party notices. [Rename contract](contracts/PK44.CHAR-RENAME.md) and [notice evidence](evidence/PK29-localized-system-notice.md).
