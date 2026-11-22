@@ -2450,8 +2450,9 @@ void HandleQuestProgress(CGameMode&, const PacketView& packet)
     const u8* row = firstRow;
     for (u16 slot = 0; slot < count; ++slot, row += stride) {
         auto& objective = objectives[slot];
-        if (ReadLE32(row) != id
-            || (ReadLE32(row + 4) != objective.monsterId && objective.monsterId != poringId)) {
+        const u32 monsterId = ReadLE32(row + 4);
+        const bool genericObjective = objective.monsterId == poringId && monsterId == 0;
+        if (ReadLE32(row) != id || (monsterId != objective.monsterId && !genericObjective)) {
             return;
         }
         objective.requiredCount = ReadLE16(row + 8);

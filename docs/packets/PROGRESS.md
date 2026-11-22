@@ -4893,3 +4893,7 @@ Selected preprocessing confirms four fixed map entries with null parsers and no 
 ## 2026-11-22 — full-width quest snapshots
 
 The selected source probe verifies both quest snapshot row formats and their unsigned length caps. TCP replay verifies that the client accepts the maximum `02B1` and `02B2` snapshots without disconnecting. [Quest snapshot evidence](evidence/PK50.02-snapshot-model-boundary.md)
+
+## 2026-11-22 — incremental quest ownership
+
+The selected source probe verifies add, completion, ordered objective updates and server-confirmed activation. Production replay verifies the generic objective sentinel and preserves journal state on unrelated monster IDs. [Quest evidence](evidence/PK50.03-quest-incremental.md)

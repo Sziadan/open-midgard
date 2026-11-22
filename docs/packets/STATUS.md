@@ -1,5 +1,7 @@
 # Packet implementation status
 
+**Incremental quest updates**. The source probe and replay verify add, remove, progress and activation replies. A generic objective accepts progress with the selected zero-ID sentinel. An unrelated monster ID leaves the entire update unapplied. [Quest evidence](evidence/PK50.03-quest-incremental.md)
+
 **Quest snapshots**. The socket and packet decoder accept the selected `02B1` and `02B2` writers' full unsigned length. Loopback replay checks both maximum frames. [Quest snapshot evidence](evidence/PK50.02-snapshot-model-boundary.md)
 
 **Legacy map entries `02A6`–`02A9`**. The selected profile retains four fixed lengths with no parsers or emitters. The later variable-length overrides for `02A6` and `02A7` do not apply. [Registry evidence](evidence/PK47.04-cross-stage-legacy.md#pk4704-legacy-02a6-02a9)

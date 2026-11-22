@@ -9563,9 +9563,14 @@ void QuestIncrementalProductionReplay()
     Require(journal.states.at(questId) == ro::quest::State::Active && mission.objectiveCount == 3
             && !mission.startedAt && mission.expiresAt == 0x82060708,
         "quest add did not apply membership and expiry or interpreted an incomplete start time");
-    add[15] = 4;
-    dispatch(add);
-    Require(mission.objectiveCount == 3, "malformed add displaced a known mission");
+    auto malformedAdd = add;
+    malformedAdd[15] = 4;
+    dispatch(malformedAdd);
+    malformedAdd = add;
+    malformedAdd[6] = 2;
+    dispatch(malformedAdd);
+    Require(mission.objectiveCount == 3 && journal.states.at(questId) == ro::quest::State::Active,
+        "malformed add displaced a known mission or its state");
 
     const std::vector<u8> progress{
         0xB5, 2, 42, 0, 3, 0,
@@ -9584,6 +9589,13 @@ void QuestIncrementalProductionReplay()
     malformed[22] = 0;
     dispatch(malformed);
     Require(mission.objectives[0].currentCount == 2, "a malformed later row partially applied progress");
+    malformed = progress;
+    malformed[16] = 7;
+    malformed[34] = 0xeb;
+    malformed[35] = 3;
+    dispatch(malformed);
+    Require(mission.objectives[0].currentCount == 2 && mission.objectives[2].currentCount == 3,
+        "an unrelated monster ID passed as a generic objective and changed progress");
 
     auto* connection = CRagConnection::instance();
     connection->Disconnect();
@@ -9606,6 +9618,14 @@ void QuestIncrementalProductionReplay()
         "server deactivation or reactivation request did not apply");
     dispatch({0xB7, 2, 0x78, 0x56, 0x34, 0x12, 1});
     Require(journal.states.at(questId) == ro::quest::State::Active, "server reactivation did not apply");
+    dispatch({0xB7, 2, 0x78, 0x56, 0x34, 0x12, 2});
+    dispatch({0xB7, 2, 0x79, 0x56, 0x34, 0x12, 1});
+    Require(journal.states.size() == 1 && journal.states.at(questId) == ro::quest::State::Active,
+        "unknown quest or invalid activation changed the journal");
+    add[15] = 1;
+    dispatch(add);
+    Require(mission.objectiveCount == 1 && !mission.objectives[0].requiredCount
+        && mission.objectives[0].currentCount == 0, "quest add did not replace existing mission details");
     dispatch({0xB4, 2, 0x78, 0x56, 0x34, 0x12});
     dispatch({0xB4, 2, 0x78, 0x56, 0x34, 0x12});
     dispatch(progress);
