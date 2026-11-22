@@ -348,6 +348,8 @@ if(RO_BUILD_PACKET_REPLAY_TESTS)
         ENVIRONMENT "OPEN_MIDGARD_DATA_DIR=${CMAKE_CURRENT_BINARY_DIR}/packet-compass-settings")
     add_test(NAME packet_npc_dialogue_actions_checks COMMAND packet_stream_replay_checks --npc-dialogue-actions-only)
     add_test(NAME packet_guild_departure_checks COMMAND packet_stream_replay_checks --guild-departure-only)
+    add_test(NAME packet_login_notify_error_01f1_checks COMMAND packet_stream_replay_checks --login-notify-error-only)
+    set_tests_properties(packet_login_notify_error_01f1_checks PROPERTIES TIMEOUT 30)
     add_test(NAME packet_npc_progress_checks COMMAND packet_stream_replay_checks --npc-progress-only)
     set_tests_properties(packet_npc_progress_checks PROPERTIES TIMEOUT 30
         ENVIRONMENT "OPEN_MIDGARD_DATA_DIR=${CMAKE_CURRENT_BINARY_DIR}/packet-npc-progress-settings")

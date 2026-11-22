@@ -2322,7 +2322,7 @@ void CLoginMode::PollNetwork()
         }
         if (id == loginProfile.notifyError) {
             OnNotifyError(pkt);
-            continue;
+            return;
         }
         switch (id) {
         case 0x0069: OnAcceptLogin(pkt);    break;
@@ -3385,15 +3385,14 @@ void CLoginMode::OnNotifyError(const std::vector<u8>& raw)
 {
     ResetAccountLoginHandshake();
     const std::string message = ExtractPacketText(raw, 4);
-    const char* dialogText = message.empty() ? "Login failed: server returned an empty error message." : message.c_str();
+    const char* dialogText = message.empty() || message.front() == '\0'
+        ? "Login failed: server returned an empty error message."
+        : message.c_str();
 
     DbgError("[Login] AC_NOTIFY_ERROR: len=%d message='%s'\n",
            static_cast<int>(raw.size()),
            dialogText);
 
-    SetLoginStatus(dialogText);
+    ReturnToSignIn(dialogText);
     ShowLoginErrorDialog(dialogText);
-    CRagConnection::instance()->Disconnect();
-    m_isConnected = 0;
-    m_nextSubMode = LoginSubMode_Login;
 }

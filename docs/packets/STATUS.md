@@ -1,5 +1,7 @@
 # Packet implementation status
 
+**Legacy sign-in notice**. `01F1` has no outbound producer in the selected server source. Client replay verifies framing, handshake reset, native dialog text, and preservation of the reason on the sign-in screen. [Legacy sign-in notice contract](contracts/PK45.03.LOGIN-NOTIFY-ERROR.md)
+
 **Guild departure**. Selected leave and expulsion show the named notice and supplied reason to other guild members. Local departure clears the guild window, skill state, and markers. Live acceptance remains open. [Guild departure contract](contracts/PK12.GUILD-DEPARTURE.md)
 
 **Party roster**. Selected `01E9` applies independent loot flags and `00FB` replaces membership. Replay verifies that cached HP and markers stay with the matching account and character. The selected server uses `01E9` for member updates. [Party roster contract](contracts/PK15.PARTY-ROSTER.md)

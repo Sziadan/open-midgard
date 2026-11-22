@@ -1269,6 +1269,60 @@ void LoginRefusalResultMappingReplay()
     std::cout << "],\"result_6_empty_detail_fallback\":true,\"numeric_fallback_code16_preserved\":true,\"handler_status_and_cleanup_verified\":true,\"returns_to_login\":true,\"connection_closed\":true,\"outcome\":\"PASS\"}\n";
 }
 
+void LoginNotifyErrorReplay()
+{
+    SetCase("login_notify_error", "PK45.03.LOGIN-NOTIFY-ERROR",
+        "PK45.03-01f1-retained-login-notice",
+        "CRagConnection::RecvPacket -> CLoginMode::PollNetwork -> OnNotifyError");
+    CRagConnection& connection = *CRagConnection::instance();
+    connection.Disconnect();
+    for (const bool empty : {false, true}) {
+        LoopbackPeer peer(connection);
+        LoginModeReplayAccess mode;
+        if (empty) {
+            mode.EnterCharacterSelectionForReplay();
+        }
+        LoginModeReplayAccess::PrepareDisconnectState(mode);
+        const std::string text = empty ? "" : "Account service is unavailable.";
+        const std::string expected = empty
+            ? "Login failed: server returned an empty error message." : text;
+        const auto length = static_cast<u8>(4 + text.size());
+        std::vector<u8> frame{0xf1, 0x01, length, 0};
+        if (!empty) {
+            frame.insert(frame.end(), text.begin(), text.end());
+            peer.Send({frame.begin(), frame.begin() + 5});
+            WaitKernelPending(PacketStreamReplayAccess::Native(connection), 5);
+            LoginModeReplayAccess::RunPollNetwork(mode);
+            Require(connection.IsOpen() && !LoginModeReplayAccess::DisconnectStateCleared(mode)
+                    && PacketStreamReplayAccess::BufferedBytes(connection) == 5,
+                "partial 0x01F1 must wait for the declared length");
+            frame.erase(frame.begin(), frame.begin() + 5);
+            const std::vector<u8> following{0xf1, 0x01, 0x05, 0, 'x'};
+            frame.insert(frame.end(), following.begin(), following.end());
+        }
+#if RO_PLATFORM_WINDOWS
+        RefusalDialogProbe dialogProbe(expected.c_str());
+#endif
+        peer.Send(frame);
+        WaitKernelPending(PacketStreamReplayAccess::Native(connection), static_cast<int>(frame.size()));
+        LoginModeReplayAccess::RunPollNetwork(mode);
+        Require(LoginModeReplayAccess::DisconnectStateCleared(mode) && !connection.IsOpen()
+                && PacketStreamReplayAccess::BufferedBytes(connection) == 0,
+            "0x01F1 must clear the handshake and discard queued replies");
+        Require(mode.NextSubMode() == CLoginMode::LoginSubMode_Login
+                && LoginModeReplayAccess::DeferredStatus(mode) == expected,
+            "0x01F1 must defer the notice for the sign-in screen");
+#if RO_PLATFORM_WINDOWS
+        Require(g_refusalDialogMatched, "0x01F1 did not show the expected native dialog text");
+#endif
+        mode.EnterPendingSubModeForReplay();
+        Require(g_windowMgr.m_loginWnd && g_windowMgr.m_loginWnd->m_show
+                && g_windowMgr.GetLoginStatus() == expected,
+            "sign-in screen lost the 0x01F1 notice");
+        g_windowMgr.RemoveAllWindows();
+    }
+}
+
 void LoginDisconnectResultReplay()
 {
     SetCase("login_disconnect_result_mapping", "PK44.LOGIN-REPLIES", "PK44-0081-auth-result-selected-source", "CRagConnection::RecvPacket -> CLoginMode::PollNetwork -> OnDisconnectMsg");
@@ -12178,6 +12232,7 @@ int main(int argc,char** argv){try{
         CConnection::Cleanup();
         return 0;
     }
+    if(argc>1 && std::string(argv[1])=="--login-notify-error-only") { LoginNotifyErrorReplay();CConnection::Cleanup();return 0; }
     if(argc>1 && std::string(argv[1])=="--npc-dialogue-actions-only") { NpcDialogueActionsReplay();CConnection::Cleanup();return 0; }
     if(argc>1 && std::string(argv[1])=="--guild-departure-only") { GuildDepartureReplay();CConnection::Cleanup();return 0; }
     if(argc>1 && std::string(argv[1])=="--npc-progress-only") { NpcProgressReplay();CConnection::Cleanup();return 0; }
@@ -12318,6 +12373,7 @@ int main(int argc,char** argv){try{
     {SetCase("production_reconnect_reset");TestConnection c;{LoopbackPeer p(c);p.Send({0x6c});PumpUntilBuffered(c,1);}c.Disconnect();Require(!c.IsOpen()&&c.BufferedBytes()==0,"disconnect failed to clear receive queue");{LoopbackPeer p(c);p.Send(fixed);auto out=PumpUntilPacket(c);Require(out==fixed,"production reconnect failed after disconnect");VerifyRoute(out,0x006c);Report("production_reconnect_reset",kFixedFixture,kFixedSha,{fixed},Hex(fixed),Hex(out),0,c.BufferedBytes(),c);}}
     ProductionAcceptedExitAckReplay();
     LoginRefusalResultMappingReplay();
+    LoginNotifyErrorReplay();
     LoginDisconnectResultReplay();
     LoginAcceptReplyReplay();
     LoginAcceptCharacterListReplay();

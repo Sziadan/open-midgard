@@ -4737,3 +4737,7 @@ The selected `01EB` producer probe verifies guild coordinates, single-recipient 
 The `015A` and `015C` probe verifies name, reason, and audience. Production replay covers remote notices and roster cleanup, plus local window and marker teardown. [Guild departure contract](contracts/PK12.GUILD-DEPARTURE.md)
 
 The selected item-list producer gates resolve to `02E8`, `02E9`, and `02EA`. Legacy `01EE`, `01EF`, and `01F0` are inactive for selected server output. [Legacy normal-list contract](contracts/PK34.LEGACY-NORMAL-LISTS.md)
+
+## 2026-11-22 — legacy sign-in notice
+
+The selected source registers `01F1` for map receive and has no corresponding outbound producer. The client replay verifies variable-length framing, handshake reset, queued-reply discard, and the notice on the restored sign-in screen. [Replay evidence](evidence/PK45.03-login-notify-error-01f1.md)
