@@ -493,8 +493,8 @@ AUDIT-0x0254,0x0254,map,C2S,PK47,PK01;PK02;PK48;PK46,Three-byte Star Place accep
 AUDIT-0x0255,0x0255,map,S2C,PK32,PK01;PK02;PK47;PK48;PK45,Selected acknowledgement wire and pending-slot replay verified. Server clear emits an extra inventory increment and live verification remains open.,APPLICABLE_AND_FULLY_IMPLEMENTED_VERIFIED,PK32.04-LEGACY-MAIL-STAGING
 AUDIT-0x0256,0x0256,map,S2C,PK40,PK01;PK02;PK47;PK48,Selected staging settles the correct inventory index and reflects the reservation in the native window,APPLICABLE_AND_FULLY_IMPLEMENTED_VERIFIED,PK40.05
 AUDIT-0x0257,0x0257,map,S2C,PK32,PK01;PK02;PK47;PK48;PK45,Selected delete acknowledgement and snapshot recovery verified. Character failure forwarding and live service verification remain open.,APPLICABLE_AND_FULLY_IMPLEMENTED_VERIFIED,PK32.04-LEGACY-MAIL-REMOVAL
-AUDIT-0x0258,0x0258,map,unresolved,PK47,PK01;PK02;PK48,Unresolved direction/version/family: authoritative source adjudication required,UNREVIEWED,
-AUDIT-0x0259,0x0259,map,unresolved,PK47,PK01;PK02;PK48,Unresolved direction/version/family: authoritative source adjudication required,UNREVIEWED,
+AUDIT-0x0258,0x0258,map,unresolved,PK47,PK01;PK02;PK48;PK45,Selected length 2 with null parser and no selected emitter. Historical identity remains unresolved.,INACTIVE_FOR_SELECTED_SOURCE_CONFIG,PK47.04-LEGACY-0258-0259
+AUDIT-0x0259,0x0259,map,unresolved,PK47,PK01;PK02;PK48;PK45,Selected length 3 with null parser and no selected emitter. Historical identity remains unresolved.,INACTIVE_FOR_SELECTED_SOURCE_CONFIG,PK47.04-LEGACY-0258-0259
 AUDIT-0x025A,0x025A,map,S2C,PK35,PK01;PK02;PK47;PK48,Selected cooking list and server-bound replay linked. Live acceptance remains open.,UNREVIEWED,PK35.04-COOKING
 AUDIT-0x025B,0x025B,map,C2S,PK35,PK01;PK02;PK47;PK48;PK46;PK38,Selected cooking type and product captured,C2S_ONLY,PK46.02-CRAFTING-REQUESTS;PK38.04-ITEM-ACTION-VERIFICATION
 AUDIT-0x025C,0x025C,map,C2S,PK40,PK01;PK02;PK47;PK48;PK46,Selected own-list request captured through native auction input and refresh,C2S_ONLY,PK40.05-SELECTED-VERIFICATION

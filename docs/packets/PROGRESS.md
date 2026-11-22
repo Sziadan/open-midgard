@@ -4833,3 +4833,7 @@ The selected source probe verifies the five-byte staging acknowledgement and its
 ## 2026-11-22 — mail deletion results
 
 The selected probe verifies map and character-service deletion results. Production replay preserves ownership on an invalid reply and releases a removal when its message is absent from the inbox snapshot. Character-service failure forwarding and live validation remain open. [Deletion evidence](evidence/PK32.04-mail-removal-compose-verification.md#selected-0257-deletion-results)
+
+## 2026-11-22 — legacy map length entries
+
+Preprocessing the selected map table verifies null parsers for `0258` and `0259`. Selected source and Ref dispatch review found no active packet routes for them. Historical identities remain open. [Registry evidence](evidence/PK47.04-cross-stage-legacy.md#pk4704-legacy-0258-0259)
