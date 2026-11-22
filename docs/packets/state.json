@@ -1679,7 +1679,7 @@
         "docs/packets/evidence/PK45.02-server-spawn-20080910-font-pair.md",
         "docs/packets/evidence/PK45.02-server-walking-20080910.md"
       ],
-      "commit_subject": "packet(PK45.02): defer spawn variant audit"
+      "commit_subject": "packet(PK45.02): verify selected name replies"
     },
     "PK45.03": {
       "status": "IN_PROGRESS",

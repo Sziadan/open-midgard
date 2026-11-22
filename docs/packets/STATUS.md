@@ -1,5 +1,7 @@
 # Packet implementation status
 
+**Name replies**. Selected `0194` resolves character IDs for item producer names. Selected `0195` resolves actor names and affiliations, including the pending self-disguise lookup. Replay verifies that removal clears cached actor identity and that a late reply leaves it cleared. [Character-name contract](contracts/PK45.CHARACTER-NAME.md) [Actor-name contract](contracts/PK45.02-ACTOR-NAME.md)
+
 **Talkie Box**. Selected `0191` frames are verified through the production router and Qt renderer. The label survives the trap appearance change and disappears at expiry or removal. The selected frame requires a nonzero skill-unit ID and accepts up to 80 bounded text bytes. [Talkbox contract](contracts/PK45.03-TALKBOX.md)
 
 **Resurrection**. `0148` restores the actor's standing pose and pick eligibility. A known actor's resurrection releases the item acknowledgment, and self revival clears local death flags and retires the recovery option. Production replay covers the follow-up observer spawn. [Resurrection contract](contracts/PK45.03-RESURRECTION.md)

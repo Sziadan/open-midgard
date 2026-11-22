@@ -159,14 +159,40 @@ void Pk24ActorOrderingReplay()
     dispatch(std::array<u8, 18>{0x8a, 0x02, 0xcd, 0xab, 0x34, 0x12, 0, 0, 0, 0,
         50, 0, 0, 0, 0x10}, 0x028a);
     Require(spawned->m_effectList.size() == 1, "ShowEFST did not attach a status effect to the spawned actor");
+    std::array<u8, 102> fullName{0x95, 1, 0xcd, 0xab, 0x34, 0x12};
+    std::fill_n(fullName.begin() + 6, 24, 'N');
+    std::fill_n(fullName.begin() + 30, 24, 'P');
+    std::fill_n(fullName.begin() + 54, 24, 'G');
+    std::fill_n(fullName.begin() + 78, 24, 'T');
+    mode.m_characterNameCache[gid] = "Producer";
+    dispatch(fullName, 0x0195);
+    const auto hasFullName = [&](const NamePair& name) {
+        return name.name == std::string(24, 'N') && name.partyName == std::string(24, 'P')
+            && name.guildName == std::string(24, 'G') && name.guildTitle == std::string(24, 'T');
+    };
+    Require(hasFullName(mode.m_actorNameListByGID.at(gid)) && hasFullName(mode.m_actorNameList.at(gid)),
+        "full-width actor names or affiliations crossed packet-field boundaries");
+    mode.m_actorNameByGIDReqTimer[gid] = GetTickCount();
     dispatch(std::array<u8, 7>{0x80, 0, 0xcd, 0xab, 0x34, 0x12, 0}, 0x0080);
     Require(!actorFor() && worldCount() == 0 && spawned->m_effectList.empty()
         && mode.m_deferredActorDeletes.size() == 1,
         "vanish did not detach the effect and remove both actor lookups before deferred deletion");
+    dispatch(fullName, 0x0195);
+    Require(!mode.m_actorNameListByGID.count(gid) && !mode.m_actorNameList.count(gid)
+            && !mode.m_actorNameByGIDReqTimer.count(gid) && mode.m_characterNameCache.at(gid) == "Producer",
+        "vanish or late full reply kept actor name state or changed the character namespace");
     g_world.UpdateGameObjects();
     dispatch(spawn, 0x02ed);
     Require(actorFor() && actorFor() != spawned && worldCount() == 1 && actorFor()->m_effectList.empty(),
         "reappearance did not create one fresh actor without stale effects");
+    Require(!mode.m_actorNameListByGID.count(gid), "reappearing actor inherited stale affiliations");
+    dispatch(fullName, 0x0195);
+    std::fill(fullName.begin() + 30, fullName.end(), 0);
+    dispatch(fullName, 0x0195);
+    const auto& refreshed = mode.m_actorNameListByGID.at(gid);
+    Require(refreshed.name == std::string(24, 'N') && refreshed.partyName.empty()
+            && refreshed.guildName.empty() && refreshed.guildTitle.empty(),
+        "a full name refresh retained former party or guild affiliations");
 
     constexpr u32 flagGid = 0x04332211u;
     const auto flagActor = [&] { return g_world.GetGameActorByAID(flagGid); };

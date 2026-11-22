@@ -4675,3 +4675,7 @@ Selected `0148` now has source-probed AREA emission and production actor-state r
 ## 2026-11-22 — PK45.03 talkbox lifecycle
 
 Selected `0191` is verified from its current server emitter, retained reference client, and production renderer. The replay checks empty and full-width messages, the used-trap appearance update, expiry, and late text after unit removal. [Talkbox contract](contracts/PK45.03-TALKBOX.md)
+
+## 2026-11-22 — PK45.02 selected name replies
+
+The selected server layout probe and production verification resolve `0194` as the character-ID reply and `0195` as the full actor reply. A pending self-disguise query now resolves under the echoed actor alias. Replay exercises full-width affiliations, vanish and reappearance, and late reply rejection. [Actor name contract](contracts/PK45.02-ACTOR-NAME.md) [Character name contract](contracts/PK45.CHARACTER-NAME.md)

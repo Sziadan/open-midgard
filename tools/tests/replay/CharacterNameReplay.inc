@@ -76,6 +76,51 @@ void ActorNameRequestReplyReplay()
     dispatch(npcReply);
     Require(mode.m_runtimeActors.count(npcId) == 0 && mode.m_actorNameListByGID.count(npcId) == 0
         && mode.m_actorNameList.count(npcId) == 0, "late name reply recreated a vanished actor");
+
+    const u32 savedAid = g_session.m_aid;
+    const u32 savedGid = g_session.m_gid;
+    constexpr u32 ownAid = 0x1234567a;
+    constexpr u32 ownAlias = 0u - ownAid;
+    g_session.m_aid = ownAid;
+    g_session.m_gid = ownAid;
+    CWorld world;
+    CPlayer local;
+    local.m_gid = ownAid;
+    world.m_player = &local;
+    mode.m_world = &world;
+    CGameActor shadow;
+    shadow.m_gid = ownAlias;
+    shadow.m_isPc = 1;
+
+    auto aliasReply = playerReply;
+    std::vector<u8> aliasVanish{0x80, 0, 0, 0, 0, 0, 0};
+    std::vector<u8> expectedRequest{0x8c, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0};
+    for (unsigned byte = 0; byte < 4; ++byte) {
+        const auto value = static_cast<u8>(ownAlias >> (8 * byte));
+        aliasReply[2 + byte] = aliasVanish[2 + byte] = expectedRequest[7 + byte] = value;
+    }
+    dispatch(aliasReply);
+    Require(mode.m_actorNameListByGID.count(ownAlias) == 0,
+        "an unresolved disguise alias accepted an unsolicited name reply");
+    ReplayResolveHoveredActorName(mode, shadow);
+    auto aliasRequest = peer.ReceiveExact(expectedRequest.size());
+    std::fill_n(aliasRequest.begin() + 2, 5, 0);
+    Require(aliasRequest == expectedRequest && mode.m_actorNameByGIDReqTimer.count(ownAlias) == 1,
+        "self-disguise name request lost its selected wire alias");
+    dispatch(aliasReply);
+    Require(ReplayResolveHoveredActorName(mode, shadow) == "Trader"
+            && mode.m_actorNameListByGID.at(ownAlias).guildTitle == "Officer"
+            && mode.m_actorNameByGIDReqTimer.count(ownAlias) == 0 && !mode.m_runtimeActors.count(ownAlias),
+        "full self-disguise name reply did not resolve the pending alias independently");
+    dispatch(aliasVanish);
+    dispatch(aliasReply);
+    Require(!mode.m_actorNameListByGID.count(ownAlias) && !mode.m_actorNameList.count(ownAlias)
+            && world.m_player == &local,
+        "late disguise-name reply restored a removed alias or changed the local actor");
+    mode.m_world = nullptr;
+    world.m_player = nullptr;
+    g_session.m_aid = savedAid;
+    g_session.m_gid = savedGid;
     mode.m_runtimeActors.clear();
     connection->Disconnect();
 }

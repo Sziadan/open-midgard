@@ -300,8 +300,8 @@ AUDIT-0x0190,0x0190,map,C2S,PK08,PK01;PK02;PK47;PK48;PK46,PacketVer22 continuous
 AUDIT-0x0191,0x0191,map,S2C,PK45,PK01;PK02;PK47;PK48,Selected 86-byte talkbox emitter and production Qt replay verify bounded text and skill-label lifetime,APPLICABLE_AND_FULLY_IMPLEMENTED_VERIFIED,PK45.03-TALKBOX
 AUDIT-0x0192,0x0192,map,S2C,PK18,PK01;PK02;PK47;PK48;PK45,"Selected 20080910 map-cell emitter and client GAT mutation verified through production framing, pathfinding, map lifecycle replay and native Prontera captures; independent PK48 remains pending",APPLICABLE_AND_FULLY_IMPLEMENTED_VERIFIED,PK18.MAP-CELLS
 AUDIT-0x0193,0x0193,map,C2S,PK47,PK01;PK02;PK48;PK46,Storage-open guard and close request captured,C2S_ONLY,PK46.02-PERSONAL-STORAGE-REQUESTS
-AUDIT-0x0194,0x0194,map,S2C,PK45,PK01;PK02;PK47;PK48,PK45.05 verifies selected CID reply/request/cache; PK09.09 verifies producer-name native/Qt refresh; broader actor/historical/discovery and independent acceptance remain open,UNREVIEWED,
-AUDIT-0x0195,0x0195,map,S2C,PK45,PK01;PK02;PK47;PK48,PK45.02-actor-name-ack traces selected 102-byte S2C full name/party/guild/position response; cache lifecycle and replay remain open,UNREVIEWED,
+AUDIT-0x0194,0x0194,map,S2C,PK45,PK01;PK02;PK47;PK48,Selected 30-byte character-ID reply verified through request and cache isolation and producer-name rendering,APPLICABLE_AND_FULLY_IMPLEMENTED_VERIFIED,PK45.CHARACTER-NAME
+AUDIT-0x0195,0x0195,map,S2C,PK45,PK01;PK02;PK47;PK48,Selected 102-byte actor reply verified through request cache and affiliation refresh and removal including the requested self-disguise alias,APPLICABLE_AND_FULLY_IMPLEMENTED_VERIFIED,PK45.02-ACTOR-NAME
 AUDIT-0x0196,0x0196,map,S2C,PK24,PK01;PK02;PK47;PK48;PK45,Provisional source-symbol family routing; manually confirm canonical identity,UNREVIEWED,
 AUDIT-0x0197,0x0197,map,C2S,PK47,PK01;PK02;PK48;PK46,Selected stat and skill reset requests captured via source commands,C2S_ONLY,PK46.02-CHARACTER-RESET
 AUDIT-0x0198,0x0198,map,C2S,PK47,PK01;PK02;PK48;PK46,Selected GM map-cell request and authoritative terrain update replay,C2S_ONLY,PK46.02-MAP-CELL-COMMAND

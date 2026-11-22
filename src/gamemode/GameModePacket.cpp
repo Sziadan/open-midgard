@@ -11091,7 +11091,9 @@ void HandleCharacterNameAck(CGameMode& mode, const PacketView& packet)
 
 void HandleActorNameAck(CGameMode& mode, const PacketView& packet)
 {
-    if (!packet.data || packet.packetLength < 30) {
+    const bool full = ro::net::IsActiveActorNameAckFullPacket(packet.packetId);
+    if (!packet.data || !ro::net::IsActiveActorNameAckPacket(packet.packetId)
+        || packet.packetLength != (full ? 102 : 30)) {
         return;
     }
 
@@ -11104,6 +11106,12 @@ void HandleActorNameAck(CGameMode& mode, const PacketView& packet)
     CGameActor* actor = FindRuntimeActorForVanish(mode, gid);
     if (!actor && mode.m_world) {
         actor = mode.m_world->GetGameActorByAID(gid);
+        // The selected server echoes a self-disguise request under -AID.
+        // The pending request ties that alias to the current world lifetime.
+        if (!actor && full && g_session.m_aid != 0 && gid == 0u - g_session.m_aid
+            && mode.m_actorNameByGIDReqTimer.count(gid) != 0) {
+            actor = mode.m_world->m_player;
+        }
     }
     if (!actor) {
         return;
@@ -11123,7 +11131,7 @@ void HandleActorNameAck(CGameMode& mode, const PacketView& packet)
         entry.guildName.clear();
         entry.guildTitle.clear();
 
-        if (ro::net::IsActiveActorNameAckFullPacket(packet.packetId) && packet.packetLength >= 102) {
+        if (full) {
             entry.partyName = ExtractFixedPacketString(packet, 30, 24);
             entry.guildName = ExtractFixedPacketString(packet, 54, 24);
             entry.guildTitle = ExtractFixedPacketString(packet, 78, 24);
@@ -11134,8 +11142,7 @@ void HandleActorNameAck(CGameMode& mode, const PacketView& packet)
     updateEntry(mode.m_actorNameList[gid]);
 
     const NamePair& entry = mode.m_actorNameListByGID[gid];
-    if((gid==g_session.m_gid || gid==g_session.m_aid)
-        && ro::net::IsActiveActorNameAckFullPacket(packet.packetId) && packet.packetLength>=102) {
+    if(full && (gid==g_session.m_gid || gid==g_session.m_aid)) {
         auto& guild=g_session.m_localGuild;
         if(guild.characterId!=g_session.m_gid)guild={};
         guild.characterId=g_session.m_gid;
