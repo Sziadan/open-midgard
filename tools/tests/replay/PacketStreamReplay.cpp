@@ -4694,6 +4694,52 @@ void CompanionCommandReplay()
     SkillPacketReplayAccess::Restore(oldMode, oldModeType);
 }
 
+void PlayerSkillListSnapshotReplay()
+{
+    SetCase("player_skill_list_snapshot", "PK23.SKILL-RECEIVE", "PK45.03-010f-selected",
+        "ProcessGameModePacketLoop -> HandlePlayerSkillList -> CSession");
+    const auto savedSkills = g_session.GetSkillItems();
+    g_session.ClearSkillItems();
+    PLAYER_SKILL_INFO stale{};
+    stale.SKID = 28;
+    stale.m_isValid = 1;
+    g_session.SetSkillItem(stale);
+
+    CGameMode mode;
+    TestConnection input;
+    CGameModePacketRouter router;
+    RegisterDefaultGameModePacketHandlers(router);
+    auto receive = [&](const std::vector<u8>& frame) {
+        Require(input.QueueBytes(frame) && ProcessGameModePacketLoop(mode, input, router, 1).packetsDispatched == 1,
+            "skill snapshot did not reach the production router");
+    };
+    auto snapshot = Unhex(
+        "0f012900"
+        "1e0002000000030015000800"
+        "414c5f444543414749000000000000000000000000000000"
+        "01");
+    Require(snapshot.size() == 41, "selected skill snapshot must contain a 37-byte record");
+    auto mismatch = snapshot;
+    mismatch[2] = 4;
+    Require(router.Dispatch(mode, {0x010F, 41, mismatch.data()}), "skill list route missing");
+    auto partial = snapshot;
+    partial.push_back(0xaa);
+    partial[2] = 42;
+    receive(partial);
+    Require(g_session.GetSkillItems().size() == 1 && g_session.GetSkillItemBySkillId(28),
+        "malformed skill list replaced the existing snapshot");
+
+    receive(snapshot);
+    const auto* learned = g_session.GetSkillItemBySkillId(30);
+    Require(g_session.GetSkillItems().size() == 1 && learned && learned->type == 2
+        && learned->level == 3 && learned->spcost == 21 && learned->attackRange == 8 && learned->upgradable == 1,
+        "selected 010F did not replace the skill snapshot with all wire fields");
+    receive(Unhex("0f010400"));
+    Require(g_session.GetSkillItems().empty(), "header-only 010F did not clear the player skill snapshot");
+
+    for (const auto& skill : savedSkills) g_session.SetSkillItem(skill);
+}
+
 void CompanionSkillListReplay()
 {
     CGameMode mode;
@@ -7523,6 +7569,7 @@ void SkillUpgradeProductionSendReplay()
     PLAYER_SKILL_INFO skill{};
     skill.SKID = 28;
     skill.level = 1;
+    skill.type = 2;
     skill.m_isValid = 1;
     g_session.SetSkillItem(skill);
     auto* character = g_session.GetMutableSelectedCharacterInfo();
@@ -7540,12 +7587,22 @@ void SkillUpgradeProductionSendReplay()
     TestConnection input;
     CGameModePacketRouter router;
     RegisterDefaultGameModePacketHandlers(router);
+    const auto oversized = Unhex("0e011c00070015000c000100");
+    Require(router.Dispatch(mode, {0x010E, 12, oversized.data()}), "player skill update route missing");
+    Require(input.QueueBytes(Unhex("0e010000070015000c00010e011c00070015000c0002"))
+        && ProcessGameModePacketLoop(mode, input, router, 2).packetsDispatched == 2
+        && mode.m_isReqUpgradeSkillLevel && g_session.GetSkillItems().size() == 1
+        && g_session.GetSkillItemBySkillId(28)->level == 1,
+        "invalid skill updates altered learned state or cleared the pending request");
     Require(input.QueueBytes({0x0e, 1, 28, 0, 2, 0, 14, 0, 9, 0, 1,
         0xb0, 0, 12, 0, 1, 0, 0, 0})
         && ProcessGameModePacketLoop(mode, input, router, 2).packetsDispatched == 2,
         "player skill result and skill point update did not reach the production router");
     Require(!mode.m_isReqUpgradeSkillLevel && g_session.GetSkillItemBySkillId(28)->level == 2
         && character->jobpoint == 1, "accepted skill result did not update the learned level and points");
+    const auto* learned = g_session.GetSkillItemBySkillId(28);
+    Require(learned->type == 2 && learned->spcost == 14 && learned->attackRange == 9 && learned->upgradable == 1,
+        "010E did not apply its wire fields while preserving existing skill type");
     character->jobpoint = previousPoints;
     g_session.ClearSkillItems();
     for (const auto& saved : savedSkills) g_session.SetSkillItem(saved);
@@ -13215,7 +13272,8 @@ int main(int argc,char** argv){try{
     PrivacyConfigurationReplay();
     CompanionIdentityReplay();
     CompanionCommandReplay();
-    CompanionSkillListReplay();
+        PlayerSkillListSnapshotReplay();
+        CompanionSkillListReplay();
     LocalizedSystemNoticeReplay();
     PendingCompanionActorSkillReplay();
     MapCellUpdateReplay();

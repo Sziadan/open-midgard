@@ -879,14 +879,22 @@ bool IsSkillFailAckScenario(const std::string& path)
 void ReplaySkillFailAck(const std::string& path)
 {
     const std::vector<ScenarioPacket> packets = LoadPacketSequence(path);
-    Require(packets.size() == 25 && std::all_of(packets.begin(), packets.end(), [](const ScenarioPacket& packet) {
+    Require(packets.size() == 27 && std::all_of(packets.begin(), packets.end(), [](const ScenarioPacket& packet) {
         return packet.opcode == 0x0110 && packet.bytes.size() == 10;
-    }), "skill-failure acknowledgement replay requires twenty-five fixed 10-byte 0x0110 packets");
+    }), "skill-failure acknowledgement replay requires twenty-seven fixed 10-byte 0x0110 packets");
     Fixture fixture(path);
     CGameModePacketRouter router;
     RegisterDefaultGameModePacketHandlers(router);
     g_session.m_isSkillFail = 1;
     fixture.mode.m_isReqEmotion = 1;
+    auto oversized = packets.front().bytes;
+    oversized.push_back(0);
+    fixture.source.SetState(8);
+    fixture.source.m_isMotionFreezed = 1;
+    Require(router.Dispatch(fixture.mode, {0x0110, 11, oversized.data()})
+        && fixture.source.m_isMotionFreezed == 1 && fixture.source.m_stateId == 8
+        && fixture.mode.m_isReqEmotion == 1,
+        "oversized 0x0110 changed player motion or pending emotion");
     for (std::size_t index = 0; index < packets.size(); ++index) {
         if (index >= 10 && index <= 12) {
             g_session.m_isSkillFail = 0;
@@ -918,7 +926,7 @@ void ReplaySkillFailAck(const std::string& path)
 
     const std::vector<int> expectedNoticeIds = {
         0xCA, 0xCB, 0x328, 0xDB, 0xE9, 0xEF, 0xF6, 0xF7, 0x244, 0x11D,
-        0xA0, 0xD6, 0xCD, 0xCF, 0x17F, 0x518, 0x518, 0xCC, -1
+        0xA0, 0xD6, 0xCD, 0xCF, 0x17F, 0x518, 0x518, 0xCC, -1, -1
     };
     std::ifstream runtimeLog("debug_hp_" + std::to_string(GetCurrentProcessId()) + ".log");
     Require(static_cast<bool>(runtimeLog), "production runtime log was not created for 0x0110 replay");
@@ -926,6 +934,8 @@ void ReplaySkillFailAck(const std::string& path)
     std::string logLine;
     constexpr const char* noticePrefix = "[GameMode] skill fail notice msgId=";
     const std::string requiredItemText = "[" + g_ttemmgr.GetDisplayName(678, true, false) + "] required '1' amount.";
+    const std::string requiredEquipmentText = "[" + g_ttemmgr.GetDisplayName(2301, true, false)
+        + "] must be equipped to use this skill.";
     bool foundRequiredItem = false;
     while (std::getline(runtimeLog, logLine)) {
         const std::size_t marker = logLine.find(noticePrefix);
@@ -941,6 +951,9 @@ void ReplaySkillFailAck(const std::string& path)
     Require(std::count_if(chatEvents.begin(), chatEvents.end(), [&](const auto& event) {
         return event.text == requiredItemText;
     }) == 1, "0x0110 cause 71 did not deliver exactly one item requirement to chat");
+    Require(std::count_if(chatEvents.begin(), chatEvents.end(), [&](const auto& event) {
+        return event.text == requiredEquipmentText;
+    }) == 1, "0x0110 cause 72 did not deliver exactly one equipment requirement to chat");
     std::cout << "SkillFailAck opcode=0x0110 packets=" << packets.size() << " notices=" << actualNoticeIds.size()
         << " motionUnfreeze=" << packets.size() << " emotionRequestCleared=1 requiredItem=1\n";
 }

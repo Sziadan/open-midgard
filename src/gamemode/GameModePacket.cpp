@@ -2005,7 +2005,7 @@ enum class SkillInfoListTarget {
 
 static void HandleSkillInfoListByTarget(CGameMode&, const PacketView& packet, SkillInfoListTarget target)
 {
-    if (!packet.data || packet.packetLength < 4) {
+    if (!packet.data || packet.packetLength < 4 || ReadLE16(packet.data + 2) != packet.packetLength) {
         return;
     }
 
@@ -2599,29 +2599,29 @@ static void ApplySkillUpdatePayload(const u8* data, PLAYER_SKILL_INFO& skillInfo
     (g_session.*setItem)(skillInfo);
 }
 
-void HandlePlayerSkillUpdate(CGameMode&, const PacketView& packet)
+void HandlePlayerSkillUpdate(CGameMode& mode, const PacketView& packet)
 {
-    if (!packet.data || packet.packetLength < 11) {
+    if (!packet.data || packet.packetLength != 11) {
         return;
     }
 
-    if (CGameMode* gameMode = g_modeMgr.GetCurrentGameMode()) {
-        gameMode->m_isReqUpgradeSkillLevel = 0;
+    const u16 skillId = ReadLE16(packet.data + 2);
+    if (skillId == 0 || packet.data[10] > 1) {
+        return;
     }
+    mode.m_isReqUpgradeSkillLevel = 0;
 
     DbgLog("[GameMode] skill update pkt=0x%04X len=%u skid=%u level=%u sp=%u range=%u upgradable=%u\n",
         static_cast<unsigned int>(packet.packetId),
         static_cast<unsigned int>(packet.packetLength),
-        static_cast<unsigned int>(ReadLE16(packet.data + 2)),
+        static_cast<unsigned int>(skillId),
         static_cast<unsigned int>(ReadLE16(packet.data + 4)),
         static_cast<unsigned int>(ReadLE16(packet.data + 6)),
         static_cast<unsigned int>(ReadLE16(packet.data + 8)),
         static_cast<unsigned int>(packet.data[10]));
-    PLAYER_SKILL_INFO skillInfo;
-    skillInfo.SKID = static_cast<int>(ReadLE16(packet.data + 2));
-    if (!TryGetExistingPlayerSkillInfo(skillInfo.SKID, skillInfo)) {
-        skillInfo = {};
-        skillInfo.SKID = static_cast<int>(ReadLE16(packet.data + 2));
+    PLAYER_SKILL_INFO skillInfo{};
+    if (!TryGetExistingPlayerSkillInfo(skillId, skillInfo)) {
+        skillInfo.SKID = skillId;
         skillInfo.m_isValid = 1;
     }
 
@@ -4877,6 +4877,11 @@ SkillFailNoticeSet ResolveSkillFailNotices(u16 skillId, s16 reason, u16 itemId, 
         result.notices[0] = { -1, "[" + g_ttemmgr.GetDisplayName(itemId, true, false)
             + "] required '" + std::to_string(reason) + "' amount." };
         break;
+    case 72: // rAthena USESKILL_FAIL_NEED_EQUIPMENT supplies the equipment ID.
+        if (itemId == 0) return result;
+        result.notices[0] = { -1, "[" + g_ttemmgr.GetDisplayName(itemId, true, false)
+            + "] must be equipped to use this skill." };
+        break;
     default:
         return result;
     }
@@ -4886,11 +4891,11 @@ SkillFailNoticeSet ResolveSkillFailNotices(u16 skillId, s16 reason, u16 itemId, 
 
 void HandleSkillFailAck(CGameMode& mode, const PacketView& packet)
 {
-    ro::commerce::Receive(mode,packet);
-    if (!packet.data || packet.packetLength < 10) {
+    if (!packet.data || packet.packetLength != 10) {
         return;
     }
 
+    ro::commerce::Receive(mode, packet);
     const u16 skillId = ReadLE16(packet.data + 2);
     const s16 reason = static_cast<s16>(ReadLE16(packet.data + 4));
     const u16 itemId = ReadLE16(packet.data + 6);

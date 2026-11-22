@@ -1811,7 +1811,7 @@
         "docs/packets/evidence/PK45.03-map-change-receive.md",
         "docs/packets/evidence/PK45.03-map-handler-index-crosswalk.md"
       ],
-      "commit_subject": "packet(PK45.03): verify party withdrawals and chat"
+      "commit_subject": "packet(PK45.03): verify player skill updates and acknowledgements"
     },
     "PK45.04": {
       "status": "IN_PROGRESS",
