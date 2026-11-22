@@ -8637,8 +8637,9 @@ void MailInboxProductionReplay()
     dispatch(emptyDetail);
     Require(state.inbox.claim && state.inbox.claim->needsReadback,
         "a read sent before terminal acknowledgement settled the claim");
-    Require(Action(checkClaim) && peer.ReceiveExact(6) == detailRequest,
-        "terminal acknowledgement could not request a fresh readback");
+    UpdateMailInbox(GetTickCount());
+    Require(peer.ReceiveExact(6) == detailRequest && state.inbox.claim->terminalReadRequested,
+        "terminal receipt did not resume readback after the earlier read completed");
     dispatch(emptyDetail);
     Require(!state.inbox.claim, "post-acknowledgement readback did not settle the claim");
 

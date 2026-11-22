@@ -4809,3 +4809,7 @@ The selected source probe verifies the skill list and update order. The companio
 ## 2026-11-22 — mail inbox and detail
 
 The selected producer probe verifies `0240` list rows and `0242` detail before the unread refresh. Production replay verifies that an inbox replacement releases the removed message and rejects its delayed detail. [Mail inbox evidence](evidence/PK32.02-mail-inbox-verification.md)
+
+## 2026-11-22 — mail attachment receipts
+
+The selected source probe verifies delivery and receipt order, both refusals and the server reservation edge. Production replay verifies a fresh readback scheduled after an earlier read clears. [Attachment claim evidence](evidence/PK32.03-mail-claim-verification.md)

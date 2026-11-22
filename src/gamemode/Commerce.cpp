@@ -159,6 +159,7 @@ bool requestMailRead(u32 id)
     inbox.pendingReadSentAt = GetTickCount();
     if (inbox.claim && inbox.claim->id == id && inbox.claim->needsReadback) {
         inbox.claim->terminalReadRequested = true;
+        inbox.claim->autoReadbackPending = false;
     }
     return true;
 }
@@ -180,6 +181,16 @@ bool receiveMailRemoval(MailRemovalKind kind, u32 id, u32 result)
     return true;
 }
 
+void beginDeferredMailReadback()
+{
+    auto& inbox = state.inbox;
+    if (!inbox.claim || !inbox.claim->autoReadbackPending || inbox.pendingReadId
+        || state.mail.visible || state.mailPending || state.mailAttachment.pending
+        || state.mailAttachment.staged || busy()) return;
+    inbox.claim->autoReadbackPending = false;
+    requestMailRead(inbox.claim->id);
+}
+
 void receiveMailClaimResult(u8 result)
 {
     auto& inbox = state.inbox;
@@ -188,10 +199,8 @@ void receiveMailClaimResult(u8 result)
     if (result == 0 && --claim.successesRemaining != 0) return;
     claim.refusal = result;
     claim.needsReadback = true;
-    if (!inbox.pendingReadId && !state.mail.visible && !state.mailPending
-        && !state.mailAttachment.pending && !state.mailAttachment.staged && !busy()) {
-        requestMailRead(claim.id);
-    }
+    claim.autoReadbackPending = true;
+    beginDeferredMailReadback();
 }
 void note(const std::string& message){state.status=message;g_windowMgr.PushChatEvent(message.c_str(),0x0080C0FFu,6);}
 void showTransactionNotice(const char* message, u32 colorRef)
@@ -1076,6 +1085,7 @@ void UpdateMailInbox(u32 now)
         state.status = "Message response timed out. Try opening it again.";
     }
     if (inbox.notificationRefreshId && canRefreshMail()) requestMailRefresh();
+    beginDeferredMailReadback();
 }
 
 bool MailClaimCanCheck(u32 now)

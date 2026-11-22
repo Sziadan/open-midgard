@@ -42,6 +42,7 @@ struct MailClaim {
     u8 refusal = 0;
     bool needsReadback = false;
     bool terminalReadRequested = false;
+    bool autoReadbackPending = false;
 };
 enum class MailRemovalKind { Delete, Return };
 struct MailRemoval {

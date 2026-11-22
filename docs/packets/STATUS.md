@@ -1,5 +1,7 @@
 # Packet implementation status
 
+**Mail attachment claims**. Selected `0245` sends one receipt per delivered component. The client resumes deferred readback after an earlier read clears and keeps incomplete claims tied to their message. [Attachment claim contract](contracts/PK32.03-LEGACY-MAIL-CLAIM.md)
+
 **Mail inbox and detail**. Selected `0240` and `0242` verify the inbox and read flow. An inbox refresh now releases an ordinary pending read when it removes that message. [Mail inbox contract](contracts/PK32.02-LEGACY-MAIL-INBOX.md)
 
 **Homunculus skill upgrades**. The matching `0239` result updates the companion row. The client waits for `022E` before allowing another upgrade and keeps the player's upgrade request separate. [Homunculus skill contract](contracts/PK28.HOMUNCULUS-SKILLS.md)
