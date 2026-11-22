@@ -4178,20 +4178,40 @@ void CompanionIdentityReplay()
         "unknown mercenary parameter changed the snapshot");
 
     const auto homunCombat = hs.combat;
-    const auto dispatchMercStat = [&](u8 type, u8 valueLow, u8 valueHigh) {
-        parameter = {0xa2, 0x02, type, 0, valueLow, valueHigh, 0, 0};
+    const auto dispatchMercStat = [&](u16 type, u32 value) {
+        parameter = {0xa2, 0x02, static_cast<u8>(type), static_cast<u8>(type >> 8)};
+        for (int i = 0; i < 4; ++i) parameter[4 + i] = static_cast<u8>(value >> (8 * i));
         Require(TryReadPacket(parameter.data(), parameter.size(), packet, consumed)
             && consumed == parameter.size() && router.Dispatch(mode, packet),
             "selected mercenary stat update did not frame and dispatch");
     };
-    dispatchMercStat(0x2b, 0x23, 0x81);
-    dispatchMercStat(0x2d, 31, 0);
-    dispatchMercStat(0x2f, 46, 0);
-    dispatchMercStat(0x34, 17, 0);
-    Require(ms.combat.magicAttack == 0x8123 && ms.combat.defense == 31
-        && ms.combat.magicDefense == 46 && ms.combat.critical == 17
-        && ms.combat.attack == -7 && ms.combat.sp == -1,
-        "selected mercenary stat updates changed the wrong field or value");
+    dispatchMercStat(5, 0x1020304);
+    dispatchMercStat(6, 0x2030405);
+    dispatchMercStat(7, 0x10203);
+    dispatchMercStat(8, 0x20304);
+    dispatchMercStat(0x29, 32000);
+    dispatchMercStat(0x2b, 0x8123);
+    dispatchMercStat(0x2d, 31);
+    dispatchMercStat(0x2f, 46);
+    dispatchMercStat(0x31, 56);
+    dispatchMercStat(0x34, 17);
+    dispatchMercStat(0x35, 128);
+    dispatchMercStat(0xa5, 91);
+    dispatchMercStat(0xbd, 0x01002003);
+    dispatchMercStat(0xbe, 523);
+    dispatchMercStat(0x0105, 1);
+    Require(ms.combat.hp == 0x1020304 && ms.combat.maxHp == 0x2030405
+        && ms.combat.sp == 0x10203 && ms.combat.maxSp == 0x20304
+        && ms.combat.attack == 32000 && ms.combat.magicAttack == 0x8123
+        && ms.combat.defense == 31 && ms.combat.magicDefense == 46 && ms.combat.hit == 56
+        && ms.combat.critical == 17 && ms.combat.attackSpeed == 128 && ms.combat.flee == 91
+        && ms.kills == 0x01002003 && ms.faith == 523 && ms.combat.attackRange == 256,
+        "selected mercenary selectors changed the wrong field or value");
+    const u32 mercGid = g_session.m_merGID;
+    g_session.m_merGID = 0;
+    dispatchMercStat(5, 9);
+    Require(ms.combat.hp == 0x1020304, "mercenary parameter changed a snapshot without a contract identity");
+    g_session.m_merGID = mercGid;
     Require(hs.combat.magicAttack == homunCombat.magicAttack && hs.combat.defense == homunCombat.defense
         && hs.combat.magicDefense == homunCombat.magicDefense && hs.combat.critical == homunCombat.critical,
         "mercenary stat updates changed homunculus combat state");
@@ -4449,6 +4469,8 @@ void CompanionIdentityReplay()
             && g_session.GetMercSkillItems().empty()
             && !g_windowMgr.m_merInfoWnd && !g_windowMgr.m_merSkillListWnd,
             "terminal mercenary notice left active contract state or controls");
+        dispatchMercStat(5, 1);
+        Require(ms.combat.hp == 0 && !ms.alive, "late 02A2 changed retired mercenary status");
         Require(mode.m_skillUseInfo.id == (messageId == 1266 ? 0 : pendingSkill)
             && hs.alive && g_session.m_homunGID == reentryHomun,
             "terminal mercenary notice mishandled pending skill or homunculus state");

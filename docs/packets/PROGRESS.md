@@ -4881,3 +4881,7 @@ The selected source probe verifies the 80-byte `029B` snapshot. Production repla
 ## 2026-11-22 — active mercenary skill list
 
 The selected source probe verifies `029D` including its 8241 row. Production replay verifies active-contract gating and Mind Blaster list replacement. Live skill use remains open. [Mercenary skill evidence](evidence/PK29.04-mercenary-refresh.md#selected-029d-skill-list)
+
+## 2026-11-22 — mercenary status and adjacent registry entries
+
+The selected source probe and replay verify all 14 `02A2` selectors. Deltas require a live contract with an initialized GID. The neighboring `02A3` and `02A4` registry rows have null parsers and no selected sender. [Mercenary evidence](evidence/PK29.04-mercenary-refresh.md#selected-02a2-status-parameters) and [registry evidence](evidence/PK47.04-cross-stage-legacy.md#pk4704-legacy-02a3-02a4).

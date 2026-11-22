@@ -561,9 +561,9 @@ AUDIT-0x029E,0x029E,map,S2C,PK29,PK01;PK02;PK23;PK47;PK48;PK45,Selected server r
 AUDIT-0x029F,0x029F,map,C2S,PK29,PK01;PK02;PK47;PK48;PK46,Selected three-byte mercenary dismissal captured through the confirmed status action,C2S_ONLY,PK46.02-COMPANION-STATUS-REQUESTS
 AUDIT-0x02A0,0x02A0,map,C2S,PK47,PK01;PK02;PK48,Unused historical mercenary use-skill request has no selected parser,INACTIVE_FOR_SELECTED_SOURCE_CONFIG,PK47.04-LEGACY-MERCE-COMMANDS
 AUDIT-0x02A1,0x02A1,map,C2S,PK47,PK01;PK02;PK48,Unused historical mercenary upgrade request has no selected parser,INACTIVE_FOR_SELECTED_SOURCE_CONFIG,PK47.04-LEGACY-MERCE-COMMANDS
-AUDIT-0x02A2,0x02A2,map,S2C,PK29,PK01;PK02;PK47;PK48,"Explicit finding, ignored-registration or family seed owner; source verification still required",UNREVIEWED,
-AUDIT-0x02A3,0x02A3,map,unresolved,PK47,PK01;PK02;PK48,Unresolved direction/version/family: authoritative source adjudication required,UNREVIEWED,
-AUDIT-0x02A4,0x02A4,map,unresolved,PK47,PK01;PK02;PK48,Unresolved direction/version/family: authoritative source adjudication required,UNREVIEWED,
+AUDIT-0x02A2,0x02A2,map,S2C,PK29,PK01;PK02;PK47;PK48;PK45,All 14 selected selectors verified against production replay and active contract ownership. Live verification remains open.,APPLICABLE_AND_FULLY_IMPLEMENTED_VERIFIED,PK29.04-MERCENARY-REFRESH
+AUDIT-0x02A3,0x02A3,map,unresolved,PK47,PK01;PK02;PK48;PK45,Selected variable length entry has a null parser and no sender. Historical payload remains unresolved.,INACTIVE_FOR_SELECTED_SOURCE_CONFIG,PK47.04-LEGACY-02A3-02A4
+AUDIT-0x02A4,0x02A4,map,unresolved,PK47,PK01;PK02;PK48;PK45,Selected variable length entry has a null parser and no sender. Historical payload remains unresolved.,INACTIVE_FOR_SELECTED_SOURCE_CONFIG,PK47.04-LEGACY-02A3-02A4
 AUDIT-0x02A5,0x02A5,map,C2S,PK47,PK01;PK02;PK48,Historical KSY event request has no selected parser,INACTIVE_FOR_SELECTED_SOURCE_CONFIG,PK47.04-LEGACY-KSY
 AUDIT-0x02A6,0x02A6,map,unresolved,PK47,PK01;PK02;PK48,Unresolved direction/version/family: authoritative source adjudication required,UNREVIEWED,
 AUDIT-0x02A7,0x02A7,map,unresolved,PK47,PK01;PK02;PK48,Unresolved direction/version/family: authoritative source adjudication required,UNREVIEWED,

@@ -2551,7 +2551,7 @@ void HandleMercenaryInit(CGameMode& mode, const PacketView& packet)
 void HandleMercenaryParameter(CGameMode&, const PacketView& packet)
 {
     auto& status = g_session.m_merStatus;
-    if (!packet.data || packet.packetLength != 8 || !status.alive) return;
+    if (!packet.data || packet.packetLength != 8 || !g_session.m_merGID || !status.alive) return;
     const auto value = ReadCompanionI32(packet.data + 4);
     switch (ReadLE16(packet.data + 2)) {
     case 5: status.combat.hp = value; break;
