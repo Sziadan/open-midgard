@@ -158,11 +158,11 @@ AUDIT-0x0101,0x0101,map,S2C,PK15,PK01;PK02;PK47;PK48;PK45,Selected EXP option wr
 AUDIT-0x0102,0x0102,map,C2S,PK15,PK01;PK02;PK47;PK48;PK46,Selected leader EXP sharing request captured,C2S_ONLY,PK46.02-PARTY-MEMBERSHIP-REQUESTS
 AUDIT-0x0103,0x0103,map,C2S,PK15,PK01;PK02;PK47;PK48;PK46,Selected party member removal captured,C2S_ONLY,PK46.02-PARTY-MEMBERSHIP-REQUESTS
 AUDIT-0x0104,0x0104,map,S2C,PK15,PK01;PK02;PK47;PK48;PK45,Selected server emits 01E9 for member updates; legacy 79-byte framing remains covered for compatibility,INACTIVE_FOR_SELECTED_SOURCE_CONFIG,PK15.PARTY-ROSTER
-AUDIT-0x0105,0x0105,map,S2C,PK15,PK01;PK02;PK47;PK48;PK45,Provisional source-symbol family routing; manually confirm canonical identity,UNREVIEWED,
+AUDIT-0x0105,0x0105,map,S2C,PK15,PK01;PK02;PK47;PK48;PK45,Selected writer and identity-aware withdrawal and gauge cleanup verified by probe and production replay,APPLICABLE_AND_FULLY_IMPLEMENTED_VERIFIED,PK15.PARTY-MEMBER-REMOVAL
 AUDIT-0x0106,0x0106,map,S2C,PK15,PK01;PK02;PK47;PK48;PK45,Selected source writers and exact frame validation and AID cache mutation verified by probe and replay,APPLICABLE_AND_FULLY_IMPLEMENTED_VERIFIED,PK15.PARTY-HP
 AUDIT-0x0107,0x0107,map,S2C,PK14,PK01;PK02;PK47;PK48;PK45,Selected 20080910 packed 10-byte AID/cell/sentinel notification; source/caller/state and real native/QML pixels verified in PK14.04; independent PK48 remains pending,APPLICABLE_AND_FULLY_IMPLEMENTED_VERIFIED,PK14.PARTY-POSITION
 AUDIT-0x0108,0x0108,map,C2S,PK17,PK01;PK02;PK47;PK48;PK46,Selected party chat captured through the Qt editor in PK17.03,C2S_ONLY,PK46.02-CHAT-REQUESTS
-AUDIT-0x0109,0x0109,map,S2C,PK17,PK01;PK02;PK47;PK48;PK45;PK09,Selected party display and autosave replayed. PK17.04 verifies filtered history and export. Live verification remains open.,UNREVIEWED,PK09.21-PARTY-CHAT
+AUDIT-0x0109,0x0109,map,S2C,PK17,PK01;PK02;PK47;PK48;PK45;PK09,Selected writer and chat framing and history and autosave verified by probe and production replay; live check pending,APPLICABLE_AND_FULLY_IMPLEMENTED_VERIFIED,PK09.21-PARTY-CHAT
 AUDIT-0x010A,0x010A,map,S2C,PK39,PK01;PK02;PK47;PK48,Selected MVP item notice renders the reward name in the normal transcript,APPLICABLE_AND_FULLY_IMPLEMENTED_VERIFIED,PK39.04
 AUDIT-0x010B,0x010B,map,S2C,PK39,PK01;PK02;PK47;PK48,Selected MVP EXP notice renders the packet amount in the normal transcript,APPLICABLE_AND_FULLY_IMPLEMENTED_VERIFIED,PK39.04
 AUDIT-0x010C,0x010C,map,S2C,PK39,PK01;PK02;PK47;PK48,Selected MVP area notice attaches effect 68 to the received account ID,APPLICABLE_AND_FULLY_IMPLEMENTED_VERIFIED,PK39.04

@@ -10371,44 +10371,107 @@ void PartyMemberRemovedProductionReceiveReplay()
         "ProcessGameModePacketLoop -> production packet router -> HandlePartyMemberRemoved -> CSession");
     const std::vector<FRIEND_INFO> savedMembers(g_session.GetPartyList().begin(), g_session.GetPartyList().end());
     const std::string savedPartyName = g_session.m_partyName;
+    const std::string savedPlayerName = g_session.GetPlayerName();
+    const u32 savedAid = g_session.m_aid;
+    const bool savedMaster = g_session.m_amIPartyMaster;
+    const bool savedExp = g_session.m_partyExpShare;
+    const bool savedDiv = g_session.m_itemDivType;
+    const bool savedCollect = g_session.m_itemCollectType;
     g_session.ClearParty();
+    g_session.m_aid = 42;
+    std::snprintf(g_session.m_playerName, sizeof(g_session.m_playerName), "%s", "Self");
     g_session.m_partyName = "Replay party";
+    g_session.m_amIPartyMaster = true;
+    g_session.m_partyExpShare = true;
+    g_session.m_itemDivType = true;
+    g_session.m_itemCollectType = true;
     FRIEND_INFO member{};
     member.isValid = 1;
     member.AID = 77;
-    member.characterName = "Removed";
+    member.characterName = "Peer";
+    member.partyPositionValid = true;
     g_session.m_partyList.push_back(member);
     g_windowMgr.ClearChatEvents();
     CGameMode mode;
+    CPc peer;
+    peer.m_gid = 77;
+    peer.m_isPc = 1;
+    mode.m_runtimeActors.emplace(peer.m_gid, &peer);
+    mode.m_actorNameListByGID[peer.m_gid].name = member.characterName;
+    mode.m_world = &g_world;
+    g_world.RegisterActor(&peer);
     TestConnection connection;
     CGameModePacketRouter& router = GetProductionGameModePacketRouter();
     router.Clear();
     RegisterDefaultGameModePacketHandlers(router);
 
-    std::vector<u8> removed(31, 0);
-    removed[0] = 0x05;
-    removed[1] = 0x01;
-    std::copy_n("Removed", 7, removed.begin() + 6);
-    Require(connection.QueueBytes(removed), "could not queue party-member removal notification");
-    const GameModePacketLoopResult removedResult = ProcessGameModePacketLoop(mode, connection, router, 1);
-    Require(removedResult.packetsProcessed == 1 && removedResult.packetsDispatched == 1
-        && g_session.GetPartyList().empty() && g_session.m_partyName == "Replay party",
-        "production 0x0105 notification did not remove only the named party member");
+    auto receive = [&](const std::vector<u8>& frame) {
+        Require(connection.QueueBytes(frame), "could not queue party member frame");
+        const auto result = ProcessGameModePacketLoop(mode, connection, router, 1);
+        Require(result.packetsProcessed == 1 && result.packetsDispatched == 1, "party member frame did not dispatch");
+    };
+    auto withdrawal = [](u8 aid, const std::string& name, u8 result) {
+        auto frame = Unhex("050100000000");
+        frame.resize(31);
+        frame[2] = aid;
+        std::copy(name.begin(), name.end(), frame.begin() + 6);
+        frame[30] = result;
+        return frame;
+    };
+    auto hp = Unhex("06014d00000024005000");
+    receive(hp);
+    Require(peer.m_gage && peer.m_Hp == 36 && peer.m_MaxHp == 80, "party HP did not reach the visible peer");
 
-    member.characterName = "Retained";
+    receive(withdrawal(77, "Peer", 0x10));
+    receive(withdrawal(99, "Peer", 0));
+    receive(withdrawal(77, "Self", 1));
+    auto oversized = withdrawal(77, "Peer", 0);
+    oversized.push_back(0);
+    Require(router.Dispatch(mode, {0x0105, 32, oversized.data()}), "oversized withdrawal route missing");
+    Require(g_session.GetNumParty() == 1 && g_session.m_partyName == "Replay party" && peer.m_gage
+        && g_session.FindPartyMemberByAid(77)->partyPositionValid && g_windowMgr.GetChatEvents().empty(),
+        "malformed or mismatched withdrawal changed membership, gauge, marker, or chat");
+
+    receive(withdrawal(42, "Self", 2));
+    receive(withdrawal(77, "Peer", 3));
+    Require(g_session.GetNumParty() == 1 && peer.m_gage && g_windowMgr.GetChatEvents().size() == 2,
+        "withdrawal denials changed membership or omitted their system notices");
+
+    receive(withdrawal(77, "Peer", 0));
+    Require(!peer.m_gage && g_session.GetPartyList().empty() && g_session.m_partyName == "Replay party",
+        "peer withdrawal failed to remove the member and party gauge while keeping party identity");
+
     g_session.m_partyList.push_back(member);
-    removed[30] = 2;
-    std::fill(removed.begin() + 6, removed.begin() + 30, 0);
-    std::copy_n("Retained", 8, removed.begin() + 6);
-    Require(connection.QueueBytes(removed), "could not queue rejected party-leave notification");
-    const GameModePacketLoopResult rejectedResult = ProcessGameModePacketLoop(mode, connection, router, 1);
-    Require(rejectedResult.packetsProcessed == 1 && g_session.GetPartyList().size() == 1
-        && g_windowMgr.GetChatEvents().size() == 1,
-        "0x0105 cannot-leave result changed membership or omitted its system notice");
+    receive(hp);
+    auto bgHp = Unhex("e0024d000000");
+    bgHp.resize(34);
+    bgHp[30] = 60;
+    bgHp[32] = 100;
+    receive(bgHp);
+    receive(withdrawal(77, "Peer", 1));
+    Require(g_session.GetNumParty() == 0 && peer.m_gage && peer.m_Hp == 60 && peer.m_MaxHp == 100,
+        "peer expulsion removed a gauge since updated by the battleground HP packet");
 
+    g_session.m_partyList.push_back(member);
+    receive(hp);
+    receive(withdrawal(42, "Self", 1));
+    Require(g_session.GetNumParty() == 0 && g_session.m_partyName.empty() && !peer.m_gage
+        && !g_session.m_amIPartyMaster && !g_session.m_partyExpShare
+        && !g_session.m_itemDivType && !g_session.m_itemCollectType,
+        "local expulsion failed to clear the roster, options, and peer gauge");
+
+    g_world.UnregisterActor(&peer);
+    mode.m_runtimeActors.erase(peer.m_gid);
+    mode.m_world = nullptr;
     g_session.ClearParty();
     g_session.m_partyList.insert(g_session.m_partyList.end(), savedMembers.begin(), savedMembers.end());
     g_session.m_partyName = savedPartyName;
+    g_session.m_aid = savedAid;
+    std::snprintf(g_session.m_playerName, sizeof(g_session.m_playerName), "%s", savedPlayerName.c_str());
+    g_session.m_amIPartyMaster = savedMaster;
+    g_session.m_partyExpShare = savedExp;
+    g_session.m_itemDivType = savedDiv;
+    g_session.m_itemCollectType = savedCollect;
     g_windowMgr.ClearChatEvents();
     std::cout << "{\"case_id\":\"party_member_removed_production_receive\",\"contract_id\":\"PK46.02\",\"fixture_id\":\"PK46.02-map-party-member-removal-notification\",\"outcome\":\"PASS\",\"assertions\":\"production route removes named member; cannot-leave result preserves membership and records system notice\"}" << std::endl;
 }

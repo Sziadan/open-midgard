@@ -8794,23 +8794,26 @@ void HandleWhisper(CGameMode& mode, const PacketView& packet)
 
 void HandleNotifyChatParty(CGameMode& mode, const PacketView& packet)
 {
-    // Ref: Zc_Notify_Chat_Party (0x0109)
-    if (!packet.data || packet.packetLength < 8) {
+    constexpr u16 headerSize = 8;
+    constexpr u16 maxMessageSize = 256;
+    if (!packet.data || packet.packetLength <= headerSize
+        || packet.packetLength > headerSize + maxMessageSize
+        || ReadLE16(packet.data + 2) != packet.packetLength) {
         return;
     }
 
     const u32 aid = ReadLE32(packet.data + 4);
-    mode.m_aidList[aid] = GetTickCount();
-
-    const std::string msg = ExtractPacketString(packet, 8);
-    if (!msg.empty()) {
-        const bool self = aid == g_session.m_aid;
-        if (!self) g_windowMgr.SendMsg(3, 0, 0);
-        RecordChat(mode, msg, ro::chat::ColorRefToUiRgb(self ? 51455u : 13158655u), kChatChannelParty,
-            {ro::chat::NoticeRoute::Normal, ro::chat::NoticeType::Party, {}});
-        ApplyActorChatBubble(mode, aid, msg);
-        mode.WriteSourceChat(msg);
+    const std::string msg = ExtractPacketString(packet, headerSize);
+    if (aid == 0 || msg.empty()) {
+        return;
     }
+    mode.m_aidList[aid] = GetTickCount();
+    const bool self = aid == g_session.m_aid;
+    if (!self) g_windowMgr.SendMsg(3, 0, 0);
+    RecordChat(mode, msg, ro::chat::ColorRefToUiRgb(self ? 51455u : 13158655u), kChatChannelParty,
+        {ro::chat::NoticeRoute::Normal, ro::chat::NoticeType::Party, {}});
+    ApplyActorChatBubble(mode, aid, msg);
+    mode.WriteSourceChat(msg);
 }
 
 std::string ExtractFixedPacketString(const u8* data, size_t length)
@@ -9102,6 +9105,34 @@ void HandleStarPlace(CGameMode& mode, const PacketView& packet)
     window->SetStarPlaceConfirmation(packet.data[2], std::move(prompt));
 }
 
+CPc* FindVisiblePartyActor(CGameMode& mode, const std::string& characterName)
+{
+    auto matchActor = [&](CGameActor* actor) -> CPc* {
+        if (!actor || actor->m_isPc == 0 || actor->m_gid == g_session.m_gid || actor->m_gid == g_session.m_aid) {
+            return nullptr;
+        }
+
+        const auto nameIt = mode.m_actorNameListByGID.find(actor->m_gid);
+        if (nameIt == mode.m_actorNameListByGID.end() || nameIt->second.name != characterName) {
+            return nullptr;
+        }
+
+        return dynamic_cast<CPc*>(actor);
+    };
+
+    if (mode.m_world && mode.m_world->m_player) {
+        if (CPc* actor = matchActor(mode.m_world->m_player)) {
+            return actor;
+        }
+    }
+    for (const auto& runtimeEntry : mode.m_runtimeActors) {
+        if (CPc* actor = matchActor(runtimeEntry.second)) {
+            return actor;
+        }
+    }
+    return nullptr;
+}
+
 void ApplyCachedPartyHpToVisibleActor(CGameMode& mode, u32 aid, const std::string& characterName)
 {
     if (aid == 0 || characterName.empty()) {
@@ -9113,27 +9144,17 @@ void ApplyCachedPartyHpToVisibleActor(CGameMode& mode, u32 aid, const std::strin
         return;
     }
 
-    auto tryMatchActor = [&](CGameActor* actor) {
-        if (!actor || actor->m_isPc == 0 || actor->m_gid == g_session.m_gid || actor->m_gid == g_session.m_aid) {
-            return false;
-        }
-
-        const auto nameIt = mode.m_actorNameListByGID.find(actor->m_gid);
-        if (nameIt == mode.m_actorNameListByGID.end() || nameIt->second.name != characterName) {
-            return false;
-        }
-
+    if (CPc* actor = FindVisiblePartyActor(mode, characterName)) {
         actor->SendMsg(actor, 34, member->partyHp, member->partyMaxHp, 0);
-        return true;
-    };
-
-    if (mode.m_world && mode.m_world->m_player) {
-        tryMatchActor(mode.m_world->m_player);
+        actor->m_bIsMemberAndVisible = 1;
     }
-    for (const auto& runtimeEntry : mode.m_runtimeActors) {
-        if (tryMatchActor(runtimeEntry.second)) {
-            break;
-        }
+}
+
+void ClearVisiblePartyHpGauge(CGameMode& mode, const std::string& characterName)
+{
+    if (CPc* actor = FindVisiblePartyActor(mode, characterName); actor && actor->m_bIsMemberAndVisible) {
+        actor->SendMsg(actor, 35, 0, 0, 0);
+        actor->m_bIsMemberAndVisible = 0;
     }
 }
 
@@ -9459,16 +9480,17 @@ void HandlePartyOptionChanged(CGameMode& mode, const PacketView& packet)
 
 void HandlePartyMemberRemoved(CGameMode& mode, const PacketView& packet)
 {
-    if (!packet.data || packet.packetLength < 31) {
+    if (!packet.data || packet.packetLength != 31) {
         return;
     }
 
+    const u32 aid = ReadLE32(packet.data + 2);
     const std::string characterName = ExtractFixedPacketString(packet.data + 6, 24);
-    if (characterName.empty()) {
+    const u8 result = packet.data[30];
+    if (!aid || characterName.empty() || result > 3) {
         return;
     }
 
-    const u8 result = packet.data[30];
     if (result == 2) {
         RecordChat(mode, "Cannot leave the party on this map.", 0x00FF4040, kChatChannelSystem);
         return;
@@ -9478,12 +9500,17 @@ void HandlePartyMemberRemoved(CGameMode& mode, const PacketView& packet)
         return;
     }
 
-    g_session.DeleteMemberFromParty(characterName.c_str());
-    if (characterName == g_session.GetPlayerName() || (result & 0x10u) != 0) {
-        g_session.ClearParty();
-        if ((result & 0x10u) != 0) {
-            RecordChat(mode, "Party has been disbanded.", 0x0000C000, kChatChannelSystem);
+    if (aid == g_session.m_aid && characterName == g_session.GetPlayerName()) {
+        for (const FRIEND_INFO& member : g_session.GetPartyList()) {
+            ClearVisiblePartyHpGauge(mode, member.characterName);
         }
+        g_session.ClearParty();
+    } else if (const FRIEND_INFO* member = g_session.FindPartyMemberByAid(aid);
+        aid != g_session.m_aid && member && member->characterName == characterName) {
+        ClearVisiblePartyHpGauge(mode, characterName);
+        g_session.DeleteMemberFromParty(characterName.c_str());
+    } else {
+        return;
     }
     g_session.RefreshPartyUI();
 }
@@ -10281,6 +10308,7 @@ void HandleBattlegroundHp(CGameMode& mode, const PacketView& packet)
     }
     if (auto* actor = mode.m_world->GetGameActorByAID(aid)) {
         actor->SendMsg(0, 34, hp, maxHp, 0);
+        actor->m_bIsMemberAndVisible = 0;
     }
 }
 

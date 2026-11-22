@@ -230,6 +230,22 @@ void ChatPrimarySpeechReplay()
     requireRows(stRows, btRows);
     Require(chatWnd->GetExpansionState() == 0, "self party speech expanded collapsed chat");
 
+    constexpr u32 invalidPartySpeaker = 0x22000009;
+    mode.m_aidList.erase(invalidPartySpeaker);
+    mode.m_aidList.erase(0);
+    dispatch(variableFrame(0x0109, 8, "", invalidPartySpeaker), "party chat header only");
+    dispatch(variableFrame(0x0109, 8, std::string(1, '\0'), invalidPartySpeaker), "empty party chat");
+    dispatch(variableFrame(0x0109, 8, std::string(257, 'x'), invalidPartySpeaker), "oversized party chat");
+    dispatch(variableFrame(0x0109, 8, "Unknown sender"), "party chat without sender");
+    auto mismatchedPartyChat = variableFrame(0x0109, 8, "Invalid size", invalidPartySpeaker);
+    put16(mismatchedPartyChat, 2, 8);
+    Require(router.Dispatch(mode, {0x0109, static_cast<u16>(mismatchedPartyChat.size()), mismatchedPartyChat.data()}),
+        "party chat dispatch route missing");
+    Require(g_windowMgr.GetChatEvents().size() == eventCount && chatWnd->GetExpansionState() == 0
+        && !mode.m_aidList.count(invalidPartySpeaker) && !mode.m_aidList.count(0),
+        "invalid party chat changed history, expansion or sender activity");
+    requireRows(stRows, btRows);
+
     // Remote party speech explicitly expands via manager message 3 before appending.
     chatWnd->SetState(0);
     dispatch(variableFrame(0x0109, 8, "Remote party", 0x22000001), "remote party speech");

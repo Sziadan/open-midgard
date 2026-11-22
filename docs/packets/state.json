@@ -1719,6 +1719,8 @@
         "docs/packets/evidence/PK45.03-friend-handlers.md",
         "docs/packets/evidence/PK45.03-party-options-removal-position.md",
         "docs/packets/evidence/PK45.03-party-hp-update.md",
+        "docs/packets/evidence/PK46.02-map-party-member-removal-notification.md",
+        "docs/packets/evidence/PK46.02-party-chat-request-path.md",
         "docs/packets/evidence/PK45.03-party-member-added.md",
         "docs/packets/evidence/PK45.03-party-create-invite-list.md",
         "docs/packets/evidence/PK45.03-recovery-notification.md",
@@ -1809,7 +1811,7 @@
         "docs/packets/evidence/PK45.03-map-change-receive.md",
         "docs/packets/evidence/PK45.03-map-handler-index-crosswalk.md"
       ],
-      "commit_subject": "packet(PK45.03): validate party HP update frames"
+      "commit_subject": "packet(PK45.03): verify party withdrawals and chat"
     },
     "PK45.04": {
       "status": "IN_PROGRESS",
