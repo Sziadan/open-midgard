@@ -1,5 +1,7 @@
 # Packet implementation status
 
+**Spirit counts**. Selected `01D0` updates the actor's CHOOKGI orbs and clears them at zero. The production replay verifies job selection and replacement. The selected server has no `01E1` producer. Live playback remains open. [Spirit-count contract](contracts/PK24.SPIRIT-COUNT.md)
+
 **Devotion links**. Selected `01CF` replaces effect 232 ribbons per devoter, preserves complete actor IDs, and retires a ribbon when either endpoint vanishes. Replay covers replacement after death and actor ID reuse. Live player and mercenary visual acceptance remains open. [Devotion contract](contracts/PK45.03-DEVOTION.md)
 
 **Direct effects**. Selected `01F3` launches actor effects, and `0284` also displays a number. Replay covers both selected heal visuals and the green number while preserving authoritative HP/SP updates. The legacy self-only recovery codes use the session baseline and 32-bit wraparound. [Direct-effect contract](contracts/PK24.DIRECT-EFFECTS.md)

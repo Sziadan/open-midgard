@@ -4691,3 +4691,7 @@ Selected `01F3` and `0284` now have an emitter probe and production replay for d
 ## 2026-11-22 — selected Devotion links
 
 Selected `01CF` now preserves exact devotee IDs and detaches old ribbons on snapshot replacement or actor removal. The production replay covers the death and replacement sequence and actor ID reuse. The server's snapshot remains the source of truth for range. [Devotion contract](contracts/PK45.03-DEVOTION.md)
+
+## 2026-11-22 — selected spirit counts
+
+The selected `01D0` emitter and production CHOOKGI replay verify sphere counts and replacement through zero. The selected server source retains `01E1` metadata without an emitter. [Spirit-count contract](contracts/PK24.SPIRIT-COUNT.md)

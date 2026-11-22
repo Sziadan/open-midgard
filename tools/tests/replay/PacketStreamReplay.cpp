@@ -12030,6 +12030,7 @@ void SelectedActorWalkingAndRemovalReplay()
 #include "StatusResourceWidthsReplay.inc"
 #include "NotifyEffectReplay.inc"
 #include "DevotionReplay.inc"
+#include "SpiritCountReplay.inc"
 #include "Pk24ActorOrderingReplay.inc"
 #include "MemoPacketReplay.inc"
 #include "MonsterEstimateReplay.inc"
@@ -12082,6 +12083,7 @@ int main(int argc,char** argv){try{
     if(argc>1 && std::string(argv[1])=="--standing-resurrection-only") {StandingResurrectionReplay();CConnection::Cleanup();return 0;}
     if(argc>1 && std::string(argv[1])=="--notify-effect-only") {NotifyEffectReplay();CConnection::Cleanup();return 0;}
     if(argc>1 && std::string(argv[1])=="--devotion-only") {DevotionReplay();CConnection::Cleanup();return 0;}
+    if(argc>1 && std::string(argv[1])=="--spirit-count-only") {SpiritCountReplay();CConnection::Cleanup();return 0;}
     if(argc>1 && std::string(argv[1])=="--siege-emblem-only") {SiegeActorEmblemReplay();CConnection::Cleanup();return 0;}
     if(argc>1 && std::string(argv[1])=="--corpse-gr2-native") { CorpseNativePacketReplay();CConnection::Cleanup();return 0; }
     if(argc>1 && std::string(argv[1])=="--whisper-only") {WhisperReplay();CConnection::Cleanup();return 0;}

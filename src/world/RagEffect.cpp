@@ -28244,6 +28244,9 @@ void CRagEffect::SendMsg(CGameObject* sender, int msg, msgparam_t par1, msgparam
     case 24:
         if (m_type == 232) {
             m_devotionTargetAid = 0;
+        }
+        if (m_type == 232 || m_type == 228 || m_type == 504 || m_type == 629) {
+            // Packet-driven ribbons and spirit counts replace their prior geometry.
             ClearPrims();
         }
         if (m_ownsMaster) {

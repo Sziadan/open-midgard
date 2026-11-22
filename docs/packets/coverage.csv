@@ -360,7 +360,7 @@ AUDIT-0x01CC,0x01CC,map,S2C,PK47,PK01;PK02;PK48,Historical monster talk notifica
 AUDIT-0x01CD,0x01CD,map,S2C,PK24,PK01;PK02;PK47;PK48;PK45,Provisional source-symbol family routing; manually confirm canonical identity,UNREVIEWED,
 AUDIT-0x01CE,0x01CE,map,C2S,PK24,PK01;PK02;PK47;PK48;PK46,Six-byte AutoSpell selection from the active offer verified on the production socket,C2S_ONLY,PK26.SPECIAL-SKILL-CHOICES
 AUDIT-0x01CF,0x01CF,map,S2C,PK45,PK01;PK02;PK47;PK48,Selected Devotion snapshot and exact effect 232 endpoints verified through production replay; server owns range and unlink decisions,APPLICABLE_AND_FULLY_IMPLEMENTED_VERIFIED,PK45.03-DEVOTION
-AUDIT-0x01D0,0x01D0,map,S2C,PK24,PK01;PK02;PK47;PK48;PK45,Provisional source-symbol family routing; manually confirm canonical identity,UNREVIEWED,
+AUDIT-0x01D0,0x01D0,map,S2C,PK24,PK01;PK02;PK47;PK48;PK45,Selected spirit snapshot and job-specific orb replacement verified through producer probe and production replay,APPLICABLE_AND_FULLY_IMPLEMENTED_VERIFIED,PK24.SPIRIT-COUNT
 AUDIT-0x01D1,0x01D1,map,S2C,PK45,PK01;PK02;PK47;PK48,PK45.03-blade-stop.md: selected 14-byte ZC_BLADESTOP layout and AREA route; client handler flag branches traced at GameModePacket.cpp:1027. Actor lookup mapping animation meaning cleanup and replay remain open.,UNREVIEWED,
 AUDIT-0x01D2,0x01D2,map,S2C,PK45,PK01;PK02;PK47;PK48,PK45.03-combo-delay.md: fixed 10-byte AID and tick packet cached by session and applied to live actor; skill action 272 later consumes cached tick. Tick epoch cache cleanup and replay remain open.,UNREVIEWED,
 AUDIT-0x01D3,0x01D3,map,S2C,PK45,PK01;PK02;PK47;PK48,PK45.03-sound-loop.md: fixed 35-byte frame and bounded name with one-shot loop and stop branches traced at GameModePacket.cpp:972. Server action contract duration units name encoding and replay remain open.,UNREVIEWED,
@@ -377,7 +377,7 @@ AUDIT-0x01DD,0x01DD,login/char,C2S,PK44,PK01;PK02;PK47;PK48;PK46,Login-server C2
 AUDIT-0x01DE,0x01DE,map,S2C,PK23,PK01;PK02;PK47;PK48;PK45,Provisional source-symbol family routing; manually confirm canonical identity,UNREVIEWED,
 AUDIT-0x01DF,0x01DF,map,C2S,PK47,PK01;PK02;PK48;PK46,GM player menu sends the selected account-name request; selected server echoes the ID and returns a blank name,C2S_ONLY,PK46.02-GM-ACCOUNT-NAME
 AUDIT-0x01E0,0x01E0,map,S2C,PK47,PK01;PK02;PK48,Selected reply completes the matching GM lookup and updates saved prohibition history; live verification pending,UNREVIEWED,PK47.04-GM-ACCOUNT-NAME-REPLY
-AUDIT-0x01E1,0x01E1,map,S2C,PK24,PK01;PK02;PK47;PK48;PK45,Provisional source-symbol family routing; manually confirm canonical identity,UNREVIEWED,
+AUDIT-0x01E1,0x01E1,map,S2C,PK24,PK01;PK02;PK47;PK48;PK45,Selected server declares the record but count producers emit 01D0; retained client handler remains covered,INACTIVE_FOR_SELECTED_SOURCE_CONFIG,PK24.SPIRIT-COUNT
 AUDIT-0x01E2,0x01E2,map,S2C,PK47,PK01;PK02;PK48,Selected source comments out the legacy proposal emitter,INACTIVE_FOR_SELECTED_SOURCE_CONFIG,PK47.04-LEGACY-COUPLE-PROMPTS
 AUDIT-0x01E3,0x01E3,map,C2S,PK47,PK01;PK02;PK48,Historical couple proposal answer has no selected server parser,INACTIVE_FOR_SELECTED_SOURCE_CONFIG,PK47.04-LEGACY-COUPLE-PROMPTS
 AUDIT-0x01E4,0x01E4,map,S2C,PK47,PK01;PK02;PK48,Selected source comments out the legacy partner targeting emitter,INACTIVE_FOR_SELECTED_SOURCE_CONFIG,PK47.04-LEGACY-COUPLE-PROMPTS
