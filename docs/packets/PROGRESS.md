@@ -4829,3 +4829,7 @@ The selected source probe verifies each of the three `0253` selectors with the p
 ## 2026-11-22 — mail attachment staging results
 
 The selected source probe verifies the five-byte staging acknowledgement and its stage, refusal, clear and silence paths. Production replay verifies that an invalid result preserves the pending slot. The server still emits a pickup increment when clearing a reservation that left its inventory count unchanged. [Staging evidence](evidence/PK32.04-mail-removal-compose-verification.md)
+
+## 2026-11-22 — mail deletion results
+
+The selected probe verifies map and character-service deletion results. Production replay preserves ownership on an invalid reply and releases a removal when its message is absent from the inbox snapshot. Character-service failure forwarding and live validation remain open. [Deletion evidence](evidence/PK32.04-mail-removal-compose-verification.md#selected-0257-deletion-results)

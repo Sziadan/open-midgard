@@ -8667,11 +8667,19 @@ void MailInboxProductionReplay()
     dispatch({0x57, 0x02, 2, 0, 0, 0, 0, 0});
     Require(state.inbox.removal && state.inbox.headers.count(2),
         "a wrong-family or wrong-ID result changed inbox state");
+    const auto statusBeforeInvalidDelete = state.status;
+    dispatch({0x57, 0x02, 1, 0, 0, 0, 0, 1});
+    Require(state.inbox.removal && state.inbox.removal->id == 1
+        && state.inbox.headers.count(1) && state.status == statusBeforeInvalidDelete,
+        "invalid delete result settled the pending operation");
     state.inbox.removal->sentAt -= 15000;
     dispatch({0x60, 0x02, 1, 0, 0, 0});
     dispatch({0x60, 0x02, 0, 0, 0, 0});
     Require(MailRemovalTimedOut(GetTickCount()) && peer.ReceiveExact(2) == std::vector<u8>{0x3f, 0x02}
         && !Action(readMail) && !Action(returnMail), "reopening a timed-out operation lost reply ownership");
+    dispatch(makeList(2));
+    Require(state.inbox.removal && !Action(deleteMail),
+        "a refreshed inbox still listing the message released the pending deletion");
     dispatch({0x57, 0x02, 1, 0, 0, 0, 1, 0});
     Require(!state.inbox.removal && state.inbox.headers.count(1), "delete refusal removed the message");
     Require(Action(returnMail) && peer.ReceiveExact(30) == returnRequest,
@@ -8708,6 +8716,20 @@ void MailInboxProductionReplay()
     dispatch({0x57, 0x02, 2, 0, 0, 0, 0, 0});
     Require(!state.inbox.removal && !state.inbox.headers.count(2) && !state.inbox.details.count(2),
         "delete success did not remove the matching message");
+
+    dispatch(makeList(2));
+    Require(Action(readMail) && peer.ReceiveExact(6) == std::vector<u8>{0x41, 0x02, 2, 0, 0, 0},
+        "could not read a message before testing deletion without a reply");
+    dispatch(secondDetail);
+    Require(Action(deleteMail) && peer.ReceiveExact(6) == std::vector<u8>{0x43, 0x02, 2, 0, 0, 0},
+        "could not request deletion before the inbox snapshot");
+    dispatch(makeList(1));
+    Require(!state.inbox.removal && state.inbox.headers.count(1) && !state.inbox.headers.count(2)
+        && !state.inbox.details.count(2) && state.inbox.selectedId == 0,
+        "the inbox snapshot left a removed message or its deletion pending");
+    dispatch({0x57, 0x02, 2, 0, 0, 0, 0, 0});
+    Require(!state.inbox.removal && state.inbox.headers.count(1),
+        "late delete after authoritative snapshot changed unrelated mail");
 
     dispatch(makeList(1));
     std::vector<u8> notice(70, 0);

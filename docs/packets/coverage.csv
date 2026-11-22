@@ -492,7 +492,7 @@ AUDIT-0x0253,0x0253,map,S2C,PK26,PK01;PK02;PK47;PK48;PK45,Selected Feeling cast 
 AUDIT-0x0254,0x0254,map,C2S,PK47,PK01;PK02;PK48;PK46,Three-byte Star Place acceptance from the active offer verified on the production socket,C2S_ONLY,PK26.SPECIAL-SKILL-CHOICES
 AUDIT-0x0255,0x0255,map,S2C,PK32,PK01;PK02;PK47;PK48;PK45,Selected acknowledgement wire and pending-slot replay verified. Server clear emits an extra inventory increment and live verification remains open.,APPLICABLE_AND_FULLY_IMPLEMENTED_VERIFIED,PK32.04-LEGACY-MAIL-STAGING
 AUDIT-0x0256,0x0256,map,S2C,PK40,PK01;PK02;PK47;PK48,Selected staging settles the correct inventory index and reflects the reservation in the native window,APPLICABLE_AND_FULLY_IMPLEMENTED_VERIFIED,PK40.05
-AUDIT-0x0257,0x0257,map,S2C,PK32,PK01;PK02;PK47;PK48,Delete success and refusal replay correlate by operation and mail ID. Live verification remains open.,UNREVIEWED,PK32.04-LEGACY-MAIL-REMOVAL
+AUDIT-0x0257,0x0257,map,S2C,PK32,PK01;PK02;PK47;PK48;PK45,Selected delete acknowledgement and snapshot recovery verified. Character failure forwarding and live service verification remain open.,APPLICABLE_AND_FULLY_IMPLEMENTED_VERIFIED,PK32.04-LEGACY-MAIL-REMOVAL
 AUDIT-0x0258,0x0258,map,unresolved,PK47,PK01;PK02;PK48,Unresolved direction/version/family: authoritative source adjudication required,UNREVIEWED,
 AUDIT-0x0259,0x0259,map,unresolved,PK47,PK01;PK02;PK48,Unresolved direction/version/family: authoritative source adjudication required,UNREVIEWED,
 AUDIT-0x025A,0x025A,map,S2C,PK35,PK01;PK02;PK47;PK48,Selected cooking list and server-bound replay linked. Live acceptance remains open.,UNREVIEWED,PK35.04-COOKING

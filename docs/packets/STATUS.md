@@ -1,5 +1,7 @@
 # Packet implementation status
 
+**Mail deletion replies**. Selected `0257` settles the matching deletion on success or refusal. The client releases pending removal when the inbox snapshot drops its message. The selected map service still drops character-service deletion failures. [Deletion evidence](evidence/PK32.04-mail-removal-compose-verification.md#selected-0257-deletion-results)
+
 **Mail attachment staging**. Selected `0255` accepts success and refusal for the pending slot. Replay verifies that an out-of-range result preserves the request. The selected server sends an inventory increment when clearing an unconsumed reservation. [Staging evidence](evidence/PK32.04-mail-removal-compose-verification.md)
 
 **Star Gladiator Feeling confirmation**. Selected `0253` prompts for an unregistered sun, moon or star slot. `0254` confirms the pending slot. The source probe and focused client replay passed. [Special skill evidence](evidence/PK26.04-verification.md)

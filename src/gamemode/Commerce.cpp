@@ -65,6 +65,10 @@ bool receiveMailList(const u8* p, int length)
         else it = inbox.details.erase(it);
     }
     if (!inbox.headers.count(inbox.selectedId)) inbox.selectedId = 0;
+    if (inbox.removal && !inbox.headers.count(inbox.removal->id)) {
+        inbox.removal.reset();
+        state.status = "This message is no longer available.";
+    }
     const u32 pendingId = inbox.pendingReadId;
     if (pendingId && !inbox.headers.count(pendingId)
         && !(inbox.claim && inbox.claim->id == pendingId)) {
@@ -737,10 +741,13 @@ bool Receive(CGameMode&,const PacketView& v){
         if (state.mailInbox.visible && canRefreshMail()) requestMailRefresh();
         return true;
     }
-    case 0x257:
+    case 0x257: {
         if (n != 8) return false;
-        receiveMailRemoval(MailRemovalKind::Delete, read(p + 2, 4), read(p + 6));
+        const u32 result = read(p + 6);
+        if (result > 1) return false;
+        receiveMailRemoval(MailRemovalKind::Delete, read(p + 2, 4), result);
         return true;
+    }
     case 0x274: {
         if (n != 8) return false;
         if (receiveMailRemoval(MailRemovalKind::Return, read(p + 2, 4), read(p + 6))) return true;
