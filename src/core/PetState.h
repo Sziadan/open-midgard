@@ -53,7 +53,7 @@ inline std::int16_t ReadI16(const unsigned char* p)
 
 inline bool ReadStatus(Status& state, const unsigned char* packet, std::size_t size)
 {
-    if (!packet || size != 35 || packet[0] != 0xa2 || packet[1] != 0x01) return false;
+    if (!packet || (size != 35 && size != 37) || packet[0] != 0xa2 || packet[1] != 0x01) return false;
 
     Status next = state;
     std::size_t nameLength = 0;
@@ -65,6 +65,7 @@ inline bool ReadStatus(Status& state, const unsigned char* packet, std::size_t s
     next.fullness = ReadI16(packet + 29);
     next.relationship = ReadI16(packet + 31);
     next.accessoryItemId = ReadU16(packet + 33);
+    if (size == 37) next.job = ReadI16(packet + 35);
     next.valid = true;
     state = std::move(next);
     return true;

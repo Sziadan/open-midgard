@@ -68,6 +68,9 @@ void PetLifecycleReplay()
     auto& pet=g_session.m_petStatus;
     dispatch(change(0,0x777,0));Require(pet.actorId==0x777 && pet.job==-1 && !pet.valid,"pet presence was invented without actor lookup");
     dispatch(change(0,actor.m_gid,0));Require(pet.actorId==actor.m_gid && pet.job==1002 && !pet.valid,"pet actor/job association requires a property snapshot");
+    dispatch(change(0,0x777,0));
+    Require(pet.actorId==0x777 && pet.job==-1,"new pet identity inherited the previous pet's job before spawning");
+    dispatch(change(0,actor.m_gid,0));
     actor.m_job=1011;invalidationProbe.m_isDirty=0;
     dispatch(change(1,actor.m_gid,0x80000000u));Require(pet.relationship==(-2147483647-1) && pet.job==1011 && invalidationProbe.m_isDirty,"pet intimacy lost DWORD sign/job/invalidation");
     pet.fullness=70000;invalidationProbe.m_isDirty=0;

@@ -6439,6 +6439,7 @@ void InvalidatePetInfo()
 
 void HandlePetStatus(CGameMode&, const PacketView& packet)
 {
+    if (packet.packetLength != ro::net::GetPacketSize(0x01a2)) return;
     auto next=g_session.m_petStatus;
     if(!ro::pet::ReadStatus(next,packet.data,packet.packetLength))return;
     if(next.level>=10000){
@@ -6497,7 +6498,10 @@ void HandlePetStatusChange(CGameMode& mode,const PacketView& packet)
     auto& pet=g_session.m_petStatus;
     switch(packet.data[2]){
     case 0:
-        pet.actorId=actorId;if(actor)pet.job=actor->m_job;break;
+        if (actor) pet.job = actor->m_job;
+        else if (pet.actorId != actorId) pet.job = -1;
+        pet.actorId = actorId;
+        break;
     case 1:
         pet.relationship=value;if(actor)pet.job=actor->m_job;
         InvalidatePetInfo();

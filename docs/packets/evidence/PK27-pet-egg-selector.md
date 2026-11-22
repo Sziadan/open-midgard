@@ -1,5 +1,7 @@
 # Pet egg list receiver and copied-row selector
 
+The selected `clif_sendegg` probe emitted a header-only list or a list of translated 16-bit inventory indices for positive egg rows. It also verified the server's hatching restriction path. The client replay verifies that a repeated list appends resolved item snapshots while retaining selection and window placement, and captures the chosen index returned to the server.
+
 Root implementation/review, 2026-11-10, baseline `fb6ced0a`. This restores01A6, actual source factory90 and mode159/01A7 without closing PK27, PK09.21, PK09.04 or the whole packet plan.
 
 ## Source contract and corrections

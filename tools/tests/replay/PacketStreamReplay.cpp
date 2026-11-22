@@ -6715,8 +6715,46 @@ void PetStatusReplay(){
     auto signedFixture=frame;signedFixture[26]=0xff;signedFixture[27]=0x00;signedFixture[28]=0x80;signedFixture[29]=0xff;signedFixture[30]=0xff;
     ro::pet::Status signedStatus;Require(ro::pet::ReadStatus(signedStatus,signedFixture.data(),signedFixture.size()),"source-width signed pet fields were rejected");
     Require(signedStatus.modified==255&&signedStatus.level==-32768&&signedStatus.fullness==-1,"source pet flag/word extensions differ");
+    auto laterFrame=frame;
+    laterFrame.insert(laterFrame.end(),{0xea,3});
+    Require(router.Dispatch(mode,{0x01a2,37,laterFrame.data()}) && status.job==-1,
+        "selected property receiver accepted a later-profile job field");
     std::cout<<"{\"case_id\":\"pet_status_state_decode\",\"contract_id\":\"PK07.PET-STATUS\",\"fixture_id\":\"PK07-01a2-selected-20080910-fields\",\"input_frame_hex\":\""<<Hex(frame)<<"\",\"packet_size\":35,\"name\":\""<<JsonEscape(status.name)<<"\",\"modified\":"<<static_cast<int>(status.modified)<<",\"level\":"<<status.level<<",\"fullness\":"<<status.fullness<<",\"relationship\":"<<status.relationship<<",\"accessory_item_id\":"<<status.accessoryItemId<<",\"malformed_size_and_opcode_atomic\":true,\"signed_wire_values\":[-1,-32768,-1],\"outcome\":\"PASS\"}\n";
     g_session.m_petStatus=previousStatus;router.Clear();RegisterDefaultGameModePacketHandlers(router);
+}
+
+void PetStatusProfile22Replay()
+{
+    SetCase("pet_status_profile22", "PK07.PET-STATUS", "01a2-37-profile22", "packet loop -> pet property handler");
+    Require(ro::net::GetActivePacketProfile().id == ro::net::PacketVersionId::PacketVer22
+        && ro::net::GetPacketSize(0x01a2) == 37, "later pet property replay used the wrong frame size");
+    const auto previousStatus = g_session.m_petStatus;
+    auto& pet = g_session.m_petStatus;
+    pet = {};
+    pet.actorId = 0x11223344;
+    pet.fullness = 31;
+    std::vector<u8> frame(37);
+    frame[0] = 0xa2;
+    frame[1] = 1;
+    frame[2] = 'P';
+    frame[27] = 20;
+    frame[29] = 82;
+    frame[35] = 0xea;
+    frame[36] = 3;
+    const std::vector<u8> intimacy{0xa4, 1, 1, 0x44, 0x33, 0x22, 0x11, 0x84, 3, 0, 0};
+    frame.insert(frame.end(), intimacy.begin(), intimacy.end());
+    CGameMode mode;
+    CGameModePacketRouter router;
+    RegisterDefaultGameModePacketHandlers(router);
+    TestConnection connection;
+    Require(connection.QueueBytes(frame) && ProcessGameModePacketLoop(mode, connection, router, 2).packetsDispatched == 2
+        && !connection.BufferedBytes() && pet.name == "P" && pet.level == 20 && pet.job == 1002
+        && pet.oldFullness == 31 && pet.fullness == 82 && pet.relationship == 900 && pet.actorId == 0x11223344,
+        "later pet property lost the job, actor state or next packet alignment");
+    frame[2] = 'X';
+    Require(router.Dispatch(mode, {0x01a2, 35, frame.data()}) && pet.name == "P" && pet.job == 1002,
+        "profile 22 applied a selected-profile property frame");
+    pet = previousStatus;
 }
 
 void PartyRosterReplacementReplay()
@@ -13824,6 +13862,7 @@ int main(int argc,char** argv){try{
         return 0;
     }
     if(argc>1 && std::string(argv[1])=="--pet-lifecycle-only") {PetLifecycleReplay();CConnection::Cleanup();return 0;}
+    if(argc>1 && std::string(argv[1])=="--pet-status-22") {PetStatusProfile22Replay();CConnection::Cleanup();return 0;}
     if(argc>1 && std::string(argv[1])=="--world-entry-handoff-only") {ModeLoopHandoffReplay();MapToLoginModeHandoffReplay();CConnection::Cleanup();return 0;}
     if(argc>1 && std::string(argv[1])=="--zone-entry-22") {LoginZoneServerNotificationReplay(true);CConnection::Cleanup();return 0;}
     if (argc > 1 && std::string_view(argv[1]) == "--combat-send-22") {

@@ -1,5 +1,7 @@
 # Pet receive state, egg linkage and accessory ACT
 
+The extracted `clif_send_petdata` writer probe verified the 11-byte `01A4` layout, the selected subtype values 0–5, and delivery to the owner or nearby clients according to the caller. `PetLifecycleReplay` verifies identity and visual updates, signed status values, and the new-identity case where the actor has not appeared. In that case the pet's job is cleared until the client receives the new actor or a job-bearing property frame. The selected property replay also checks the separate egg-summary window.
+
 Root integration, baseline `e1669427`, 2026-11-10. This checkpoint restores the source live state needed by the pending PetInfo88 owner. PK27, PK09.21 and the full packet plan remain open.
 
 ## Source corrections and implementation
