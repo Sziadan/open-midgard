@@ -139,7 +139,9 @@
       "evidence": [
         "docs/packets/evidence/PK03.04-replay-audit.md",
         "docs/packets/evidence/PK03.04-global-router-refusal.jsonl",
-        "docs/packets/contracts/PK03.04.DISCONNECT-ACK.md"
+        "docs/packets/contracts/PK03.04.DISCONNECT-ACK.md",
+        "docs/packets/evidence/PK45.03-disconnect-ack.md",
+        "docs/packets/evidence/PK47.04-cross-stage-legacy.md"
       ],
       "commit_subject": "packet(PK03.04): exercise shared timeout preamble"
     },

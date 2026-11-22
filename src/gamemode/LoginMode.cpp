@@ -46,6 +46,7 @@ namespace {
 constexpr u32 kPasswordHashFallbackDelayMs = 1500;
 constexpr u32 kAccountLoginTimeoutMs = 15000;
 constexpr u32 kCharacterRequestTimeoutMs = 15000;
+constexpr u32 kCharacterKeepaliveIntervalMs = 12000;
 constexpr u32 kZoneEntryTimeoutMs = 15000;
 constexpr size_t kCompactCharListHeaderSize = 4;
 constexpr size_t kLegacyCharListHeaderSize = 24;
@@ -1375,6 +1376,7 @@ void CLoginMode::OnInit(const char* worldName) {
     m_nextSubMode = -1;
     m_characterRequest = CharacterRequest::None;
     m_characterListRequestedAt.reset();
+    m_characterKeepaliveTick.reset();
     ResetAccountLoginHandshake();
     m_subModeCnt = 0;
 
@@ -1420,6 +1422,7 @@ void CLoginMode::OnExit() {
     ResetAccountLoginHandshake();
     m_zoneEntrySentAt.reset();
     m_characterListRequestedAt.reset();
+    m_characterKeepaliveTick.reset();
     ResetScheduledDeletion();
     g_session.InvalidatePartyPositions();
     RefreshMainWindowTitle();
@@ -1499,6 +1502,7 @@ void CLoginMode::OnUpdate() {
         UpdateCharacterListTimeout(GetTickCount());
         UpdateCharacterRequestTimeout(GetTickCount());
         UpdateZoneEntryTimeout(GetTickCount());
+        UpdateCharacterKeepalive(GetTickCount());
     }
 
     MainLoopWatchdogSetStage("Login:UIWindowMgr::OnProcess");
@@ -1582,6 +1586,7 @@ msgresult_t CLoginMode::SendMsg(int msg, msgparam_t wparam, msgparam_t lparam, m
         ResetAccountLoginHandshake();
         m_zoneEntrySentAt.reset();
         m_characterListRequestedAt.reset();
+        m_characterKeepaliveTick.reset();
         ResetScheduledDeletion();
         m_characterRequest = CharacterRequest::None;
         m_pendingDeleteCharGid = 0;
@@ -1896,6 +1901,10 @@ void CLoginMode::OnChangeState(int newState) {
     m_subModeStartTime = GetTickCount();
     m_zoneEntrySentAt.reset();
     ResetAccountLoginHandshake();
+    if (newState == LoginSubMode_ConnectAccount || newState == LoginSubMode_ConnectChar
+        || newState == LoginSubMode_ZoneConnect) {
+        m_characterKeepaliveTick.reset();
+    }
     g_windowMgr.RemoveAllWindows();
     g_windowMgr.SetLoginWallpaper(m_wallPaperBmpName);
     m_wndWait = nullptr;
@@ -2391,6 +2400,7 @@ void CLoginMode::ReturnToSignIn(const char* message)
 {
     m_zoneEntrySentAt.reset();
     m_characterListRequestedAt.reset();
+    m_characterKeepaliveTick.reset();
     m_characterRequest = CharacterRequest::None;
     m_pendingDeleteCharGid = 0;
     m_pendingDeleteCharSlot = -1;
@@ -2413,6 +2423,22 @@ void CLoginMode::UpdateCharacterListTimeout(u32 now)
     if (m_characterListRequestedAt && now - *m_characterListRequestedAt >= kCharacterRequestTimeoutMs) {
         ReturnToSignIn("Login: no character list received. Sign in again to retry.");
     }
+}
+
+void CLoginMode::UpdateCharacterKeepalive(u32 now)
+{
+    if (!m_isConnected || m_nextSubMode != -1 || !m_characterKeepaliveTick
+        || now - *m_characterKeepaliveTick < kCharacterKeepaliveIntervalMs) return;
+    if (m_subMode != LoginSubMode_CharSelect && m_subMode != LoginSubMode_MakeChar
+        && m_subMode != LoginSubMode_DeleteChar && m_subMode != LoginSubMode_CharSelectReturn) return;
+
+    const u32 aid = g_session.m_aid;
+    auto* connection = CRagConnection::instance();
+    if (!aid || !connection->IsOpen()) return;
+    const u8 keepalive[] = {0x87, 0x01, static_cast<u8>(aid), static_cast<u8>(aid >> 8),
+        static_cast<u8>(aid >> 16), static_cast<u8>(aid >> 24)};
+    m_characterKeepaliveTick = now;
+    connection->SendPacket(reinterpret_cast<const char*>(keepalive), sizeof(keepalive));
 }
 
 void CLoginMode::UpdateCharacterRequestTimeout(u32 now)
@@ -2917,6 +2943,7 @@ void CLoginMode::OnAcceptChar(const std::vector<u8>& raw)
     std::copy(std::begin(decoded), std::end(decoded), m_charInfo);
     m_numChar = static_cast<int>(characterRecordCount);
     m_characterListRequestedAt.reset();
+    m_characterKeepaliveTick = GetTickCount();
 
     if (layout == CharListLayout::Expanded) {
         DbgLog("[Login] HC_ACCEPT_ENTER: numChar=%d (pktLen=%u header=%zu total=%u premium_start=%u premium_end=%u)\n",

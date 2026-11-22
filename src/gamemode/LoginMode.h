@@ -152,12 +152,14 @@ private:
     void UpdateAccountLoginTimeout(u32 now);
     void WaitForAccountLoginReply();
     void UpdateCharacterListTimeout(u32 now);
+    void UpdateCharacterKeepalive(u32 now);
     void UpdateCharacterRequestTimeout(u32 now);
     void ReturnToSignIn(const char* message);
     void FailZoneEntry(const char* message);
     void UpdateZoneEntryTimeout(u32 now);
     std::optional<u32> m_zoneEntrySentAt;
     std::optional<u32> m_characterListRequestedAt;
+    std::optional<u32> m_characterKeepaliveTick;
     enum class CharacterRequest { None, Select, Create, Delete, ScheduledDelete };
     CharacterRequest m_characterRequest = CharacterRequest::None;
     u32 m_characterRequestSentAt = 0;

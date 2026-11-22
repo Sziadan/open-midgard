@@ -188,6 +188,10 @@ struct LoginModeReplayAccess : CLoginMode {
         return mode.m_syncRequestTime == 0 && !mode.m_waitingForPasswordHash
             && !mode.m_accountLoginSentAt;
     }
+    void TickCharacterKeepalive(u32 now) { UpdateCharacterKeepalive(now); }
+    std::optional<u32> CharacterKeepaliveTick() const { return m_characterKeepaliveTick; }
+    void SetCharacterKeepaliveTick(u32 now) { m_characterKeepaliveTick = now; }
+    void SetLoginPhaseForReplay(int phase) { m_subMode = phase; }
     static void SendHashRequest(LoginModeReplayAccess& mode) {
         mode.SendPasswordHashRequest();
     }
@@ -2436,6 +2440,7 @@ void LoginCharacterServerEntryRequestReplay(bool returnFromMap = false)
         "ConnectChar production state emitted a different independent 0x0065 field fixture");
     Require(g_windowMgr.GetLoginStatus() == "Login: waiting for character list...",
         "ConnectChar did not enter its production character-list wait status");
+    Require(!mode.CharacterKeepaliveTick(), "character keepalive armed before authentication");
     const std::vector<u8> charServerReply{
         0x44, 0x33, 0x22, 0x11,
         0x6b, 0x00, 0x18, 0x00,
@@ -2450,6 +2455,37 @@ void LoginCharacterServerEntryRequestReplay(bool returnFromMap = false)
     Require(g_windowMgr.GetLoginStatus() == "Login: no characters on account."
             && mode.NextSubMode() == CLoginMode::LoginSubMode_CharSelect && !mode.WaitingForCharacterList(),
         "ConnectChar did not consume the raw AID and dispatch the following framed character list");
+    Require(mode.CharacterKeepaliveTick().has_value(), "accepted character list did not arm keepalive");
+    mode.EnterCharacterSelectionForReplay();
+    const u32 wrapStart = 0xfffffff0u;
+    mode.SetCharacterKeepaliveTick(wrapStart);
+    mode.TickCharacterKeepalive(wrapStart + 11999u);
+    Require(SelectSocket(accepted.value, true, false, std::chrono::milliseconds(25)) == 0,
+        "character keepalive was sent before its deadline across tick rollover");
+    const std::vector<u8> keepalive{0x87, 1, 0x44, 0x33, 0x22, 0x11};
+    u32 tick = wrapStart + 12000u;
+    mode.TickCharacterKeepalive(tick);
+    Require(ReceiveExactSocket(accepted.value, keepalive.size()) == keepalive,
+        "character selection keepalive did not send the current AID");
+    mode.TickCharacterKeepalive(tick);
+    Require(SelectSocket(accepted.value, true, false, std::chrono::milliseconds(25)) == 0,
+        "character keepalive sent twice at the same deadline");
+    for (const auto phase : {CLoginMode::LoginSubMode_MakeChar, CLoginMode::LoginSubMode_DeleteChar,
+             CLoginMode::LoginSubMode_CharSelectReturn}) {
+        mode.SetLoginPhaseForReplay(phase);
+        tick += 12000u;
+        mode.TickCharacterKeepalive(tick);
+        Require(ReceiveExactSocket(accepted.value, keepalive.size()) == keepalive,
+            "character operation did not preserve the keepalive cadence");
+    }
+    tick += 12000u;
+    for (const auto phase : {CLoginMode::LoginSubMode_ConnectAccount, CLoginMode::LoginSubMode_SelectChar,
+             CLoginMode::LoginSubMode_ZoneConnect}) {
+        mode.SetLoginPhaseForReplay(phase);
+        mode.TickCharacterKeepalive(tick);
+    }
+    Require(SelectSocket(accepted.value, true, false, std::chrono::milliseconds(25)) == 0,
+        "character keepalive leaked into account, map selection, or the map connection");
     connection->Disconnect();
     if (returnFromMap) {
         g_windowMgr.RemoveAllWindows();
@@ -2457,10 +2493,11 @@ void LoginCharacterServerEntryRequestReplay(bool returnFromMap = false)
         return;
     }
 
-    LoginModeReplayAccess silentMode;
+    auto& silentMode = mode;
     LoginModeReplayAccess::SeedCharServerForConnect(
         silentMode, inet_addr("127.0.0.1"), static_cast<s16>(charPort));
     silentMode.OnChangeState(CLoginMode::LoginSubMode_ConnectChar);
+    Require(!silentMode.CharacterKeepaliveTick(), "reconnecting carried the previous keepalive deadline");
     Require(SelectSocket(listener.value, true, false,
             std::chrono::duration_cast<std::chrono::milliseconds>(kTimeout)) > 0,
         "silent char-server listener did not receive the second connection");
