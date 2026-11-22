@@ -4917,3 +4917,7 @@ The selected serializer probe verifies the 30-byte result frame for acceptance a
 ## 2026-11-22 — selected incoming party invitations
 
 The selected server probe and production replay verify the `02C6` party name and ID, failed-send retry, and `02C7` accept and decline. The receive handler requires the exact 30-byte frame. The coverage owner is PK15. [Invitation evidence](evidence/PK46.02-map-party-invite-reply-request.md#selected-incoming-invitation-2026-11-22)
+
+## 2026-11-22 — selected party invitation preference
+
+The selected serializer and request parser probe verifies `02C9` restoration and both `02C8` acknowledgements. Existing production replay verifies acknowledgement-driven client state and independent preference restoration. [Preference evidence](evidence/PK46.02-party-guild-crosswalk.md#selected-invitation-preference-2026-11-22)

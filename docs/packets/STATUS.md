@@ -1,5 +1,7 @@
 # Packet implementation status
 
+**Party invitation preference**. Selected `02C9` restores the server setting and confirms both `02C8` requests. The source probe and production replay pass. Live persistence remains open. [Preference evidence](evidence/PK46.02-party-guild-crosswalk.md#selected-invitation-preference-2026-11-22)
+
 **Incoming party invitations**. Selected `02C6` reaches the invitation window with the server party name and ID. The replay verifies fragmented delivery, offline retry, and the seven-byte `02C7` responses. Live acceptance remains open. [Invitation contract](contracts/PK15.PARTY-ROSTER.md#pk15party-invitation)
 
 **Party invitation results**. Selected `02C5` now reports an active-instance denial in system chat and requires the complete four-byte result. Live acceptance remains open. [Party invitation result contract](contracts/PK15.PARTY-ROSTER.md#pk15party-invite-result)
