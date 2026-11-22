@@ -4837,3 +4837,7 @@ The selected probe verifies map and character-service deletion results. Producti
 ## 2026-11-22 — legacy map length entries
 
 Preprocessing the selected map table verifies null parsers for `0258` and `0259`. Selected source and Ref dispatch review found no active packet routes for them. Historical identities remain open. [Registry evidence](evidence/PK47.04-cross-stage-legacy.md#pk4704-legacy-0258-0259)
+
+## 2026-11-22 — selected cooking list
+
+The selected source probe verifies `025A` list emission and `025B` choice handling. The focused stream and skill lifecycle replays and native and Qt crafting render checks passed. Live recipe acceptance remains open. [Cooking evidence](evidence/PK35.04-cooking-verification.md)

@@ -1,5 +1,7 @@
 # Packet implementation status
 
+**Cooking list and choice**. The selected `025A` producer and `025B` parser match the bounded client replay for list contents, choice, and cancel. Live recipe acceptance remains open. [Cooking evidence](evidence/PK35.04-cooking-verification.md)
+
 **Map opcodes `0258` and `0259`**. The selected registry retains their lengths with null parsers. No selected sender or client handler was found. Historical direction and purpose remain open. [Registry evidence](evidence/PK47.04-cross-stage-legacy.md#pk4704-legacy-0258-0259)
 
 **Mail deletion replies**. Selected `0257` settles the matching deletion on success or refusal. The client releases pending removal when the inbox snapshot drops its message. The selected map service still drops character-service deletion failures. [Deletion evidence](evidence/PK32.04-mail-removal-compose-verification.md#selected-0257-deletion-results)
