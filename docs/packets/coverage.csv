@@ -49,10 +49,10 @@ AUDIT-0x0093,0x0093,map,S2C,PK47,PK01;PK02;PK48,Historical NPC movement enable h
 AUDIT-0x0094,0x0094,map,C2S,PK46,PK01;PK02;PK47;PK48;PK45,Inventory deposit and ordered storage updates captured,C2S_ONLY,PK46.02-PERSONAL-STORAGE-REQUESTS
 AUDIT-0x0095,0x0095,map,S2C,PK45,PK01;PK02;PK25;PK47;PK48,Selected basic actor-name writer and hover request replay pass. Live verification remains open.,APPLICABLE_AND_FULLY_IMPLEMENTED_VERIFIED,PK45.02-ACTOR-NAME-ACK
 AUDIT-0x0096,0x0096,map,C2S,PK47,PK01;PK02;PK48;PK46,Selected whisper recipient and text captured,C2S_ONLY,PK46.02-CHAT-REQUESTS
-AUDIT-0x0097,0x0097,map,S2C,PK16,PK01;PK02;PK47;PK48;PK45,Provisional source-symbol family routing; manually confirm canonical identity,UNREVIEWED,
-AUDIT-0x0098,0x0098,map,S2C,PK16,PK01;PK02;PK47;PK48;PK45,Provisional source-symbol family routing; manually confirm canonical identity,UNREVIEWED,
+AUDIT-0x0097,0x0097,map,S2C,PK16,PK01;PK02;PK47;PK48;PK45,Selected delivery writer and per-name whisper replay pass. Live delivery remains open.,APPLICABLE_AND_FULLY_IMPLEMENTED_VERIFIED,PK16.04-verification-boundary
+AUDIT-0x0098,0x0098,map,S2C,PK16,PK01;PK02;PK47;PK48;PK45,Selected result writer and four result codes pass replay. Overlapping attribution and live delivery remain open.,APPLICABLE_AND_FULLY_IMPLEMENTED_VERIFIED,PK16.04-verification-boundary
 AUDIT-0x0099,0x0099,map,C2S,PK23,PK01;PK02;PK47;PK48;PK46,Selected GM broadcast request captured with original scope and text framing,C2S_ONLY,PK46.02-GM-BROADCAST
-AUDIT-0x009A,0x009A,map,S2C,PK23,PK01;PK02;PK47;PK48;PK45,Provisional source-symbol family routing; manually confirm canonical identity,UNREVIEWED,
+AUDIT-0x009A,0x009A,map,S2C,PK23,PK01;PK02;PK47;PK48;PK45,Selected ordinary and prefixed broadcast writers and production replay pass. Live display remains open.,APPLICABLE_AND_FULLY_IMPLEMENTED_VERIFIED,PK45.03-BROADCAST-CHAT
 AUDIT-0x009B,0x009B,map,C2S,PK47,PK01;PK02;PK48;PK46,PacketVer22 padded zone entry captured from login with selected acceptance and GameMode handoff,C2S_ONLY,PK46.02-map-zone-entry-request
 AUDIT-0x009C,0x009C,map,S2C,PK45,PK01;PK02;PK47;PK48,Selected standing seated and disguised local direction routes verified in PK45.03-actor-direction.md.,APPLICABLE_AND_FULLY_IMPLEMENTED_VERIFIED,PK45.03-ACTOR-DIRECTION
 AUDIT-0x009D,0x009D,map,S2C,PK38,PK01;PK02;PK47;PK48;PK45,Selected settled floor entry materializes the world item with its distinct field order,APPLICABLE_AND_FULLY_IMPLEMENTED_VERIFIED,PK38.04-ITEM-ACTION-VERIFICATION
@@ -61,10 +61,10 @@ AUDIT-0x009F,0x009F,map,C2S,PK38,PK01;PK02;PK47;PK48;PK46,PacketVer22 item-use f
 AUDIT-0x00A0,0x00A0,map,unresolved,PK38,PK01;PK02;PK47;PK48;PK45,Selected clif_additem uses 02D4,INACTIVE_FOR_SELECTED_SOURCE_CONFIG,PK38.04-ITEM-ACTION-VERIFICATION
 AUDIT-0x00A1,0x00A1,map,S2C,PK38,PK01;PK02;PK47;PK48;PK45,Selected floor disappearance removes only the matching world item and pending pickup,APPLICABLE_AND_FULLY_IMPLEMENTED_VERIFIED,PK38.04-ITEM-ACTION-VERIFICATION
 AUDIT-0x00A2,0x00A2,map,C2S,PK47,PK01;PK02;PK48;PK46,Selected character name request captured with CID at offset 11 and isolated reply cache,C2S_ONLY,PK45.CHARACTER-NAME
-AUDIT-0x00A3,0x00A3,map,unresolved,PK34,PK01;PK02;PK47;PK48;PK45,"Explicit finding, ignored-registration or family seed owner; source verification still required",UNREVIEWED,
-AUDIT-0x00A4,0x00A4,map,unresolved,PK34,PK01;PK02;PK47;PK48;PK45,"Explicit finding, ignored-registration or family seed owner; source verification still required",UNREVIEWED,
-AUDIT-0x00A5,0x00A5,map,unresolved,PK34,PK01;PK02;PK47;PK48;PK45,"Explicit finding, ignored-registration or family seed owner; source verification still required",UNREVIEWED,
-AUDIT-0x00A6,0x00A6,map,unresolved,PK34,PK01;PK02;PK47;PK48;PK45,"Explicit finding, ignored-registration or family seed owner; source verification still required",UNREVIEWED,
+AUDIT-0x00A3,0x00A3,map,S2C,PK34,PK01;PK02;PK47;PK48;PK45,Older inventory or storage list branch. Selected writer uses its 2008 replacement.,INACTIVE_FOR_SELECTED_SOURCE_CONFIG,PK34.01-ITEM-SNAPSHOT
+AUDIT-0x00A4,0x00A4,map,S2C,PK34,PK01;PK02;PK47;PK48;PK45,Older inventory or storage list branch. Selected writer uses its 2008 replacement.,INACTIVE_FOR_SELECTED_SOURCE_CONFIG,PK34.01-ITEM-SNAPSHOT
+AUDIT-0x00A5,0x00A5,map,S2C,PK34,PK01;PK02;PK47;PK48;PK45,Older inventory or storage list branch. Selected writer uses its 2008 replacement.,INACTIVE_FOR_SELECTED_SOURCE_CONFIG,PK34.01-ITEM-SNAPSHOT
+AUDIT-0x00A6,0x00A6,map,S2C,PK34,PK01;PK02;PK47;PK48;PK45,Older inventory or storage list branch. Selected writer uses its 2008 replacement.,INACTIVE_FOR_SELECTED_SOURCE_CONFIG,PK34.01-ITEM-SNAPSHOT
 AUDIT-0x00A7,0x00A7,map,C2S,PK46,PK01;PK02;PK47;PK48;PK45,Selected eight-byte movement frame captured with packed destination at offset 5,C2S_ONLY,PK46.02-map-movement
 AUDIT-0x00A8,0x00A8,map,unresolved,PK38,PK01;PK02;PK47;PK48;PK45,Selected clif_useitemack uses 01C8,INACTIVE_FOR_SELECTED_SOURCE_CONFIG,PK38.04-ITEM-ACTION-VERIFICATION
 AUDIT-0x00A9,0x00A9,map,C2S,PK38,PK01;PK02;PK47;PK48;PK46,Selected equip request and result captured,C2S_ONLY,PK46.02-ITEM-ACTION-REQUESTS;PK38.01-ITEM-ACTION-INVENTORY

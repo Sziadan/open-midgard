@@ -4957,3 +4957,7 @@ Source probes verify the valid slot reply and the separate ordinary and on-deman
 ## 2026-11-22 — selected map transitions and basic actor names
 
 The selected `0091` and `0092` writer probes verify the complete frames. The client rejects malformed lengths and zero endpoints before map mutations. Loopback replay verifies authenticated reconnect and the failure path. The selected `0095` source and hover replay also pass. [Transition evidence](evidence/PK45.03-map-change-receive.md#selected-map-transition-verification) · [Actor name evidence](evidence/PK45.02-actor-name-ack.md#selected-basic-actor-name-verification)
+
+## 2026-11-22 — selected whisper and broadcast delivery
+
+The selected source probe verifies the whisper delivery frame and four acknowledgement codes. The client keeps the reference association with its last send, and overlapping replies remain open. The selected basic broadcast probe and production replay verify ordinary, blue and WoE messages. The earlier `00A3` through `00A6` inventory and storage variants are inactive for the selected build. [Whisper evidence](evidence/PK16.04-verification-boundary.md#selected-whisper-delivery-and-result) · [Broadcast evidence](evidence/PK45.03-broadcast-chat.md#selected-basic-broadcast-verification)

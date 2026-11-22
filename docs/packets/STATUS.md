@@ -1,5 +1,7 @@
 # Packet implementation status
 
+**Whispers and broadcasts**. Selected `0097`, `0098` and `009A` pass writer and receive replay. The acknowledgement has no recipient field, so overlapping whisper attribution remains open. [Whisper evidence](evidence/PK16.04-verification-boundary.md#selected-whisper-delivery-and-result) · [Broadcast evidence](evidence/PK45.03-broadcast-chat.md#selected-basic-broadcast-verification)
+
 **Map transitions and actor names**. The client requires the exact `0091` and `0092` frame lengths and a complete `0092` endpoint. Selected writer probes and replay verify both transitions and the `0095` actor-name response. [Transition evidence](evidence/PK45.03-map-change-receive.md#selected-map-transition-verification) · [Actor name evidence](evidence/PK45.02-actor-name-ack.md#selected-basic-actor-name-verification)
 
 **Character selection and speech**. Ordinary character entry passes replay. Slot moves await the server bounds fix and a client action, and on-demand paging awaits a client trigger. Selected `008D` nearby speech and `008E` self echo pass source and replay checks. [Slot-move contract](contracts/PK44.CHAR-SLOT-MOVE.md#selected-branch-recheck) · [Speech evidence](evidence/PK24.04-resource-and-state-verification.md#selected-legacy-spawn-and-speech-review)

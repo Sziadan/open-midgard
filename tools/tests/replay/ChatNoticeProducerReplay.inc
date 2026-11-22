@@ -1241,5 +1241,34 @@ void ChatNoticeProducerReplay()
             && chatWnd->GetSourceHistory(true).size() == btBeforeEmpty,
             "empty known-failure resource suppressed explicit show/expand or fabricated history");
     }
+
+    g_windowMgr.ClearChatEvents();
+    mode.m_broadCastTick = 0;
+    const auto broadcast = [&](std::string_view message) {
+        auto bytes = frame(0x009a, static_cast<int>(message.size()) + 5);
+        put16(bytes, 2, static_cast<u16>(bytes.size()));
+        std::copy(message.begin(), message.end(), bytes.begin() + 4);
+        return bytes;
+    };
+    const auto normalAnnouncement = broadcast("Notice");
+    Require(connection.QueueBytes({normalAnnouncement.begin(), normalAnnouncement.begin() + 6}),
+        "could not queue broadcast prefix");
+    Require(ProcessGameModePacketLoop(mode, connection, router, 1).packetsDispatched == 0
+        && mode.m_broadCastTick == 0 && g_windowMgr.GetChatEvents().empty(),
+        "partial broadcast changed presentation");
+    std::vector<u8> announcements(normalAnnouncement.begin() + 6, normalAnnouncement.end());
+    for (const auto text : {"blueOcean", "ssssSiege", ""}) {
+        const auto bytes = broadcast(text);
+        announcements.insert(announcements.end(), bytes.begin(), bytes.end());
+    }
+    Require(connection.QueueBytes(announcements)
+        && ProcessGameModePacketLoop(mode, connection, router, 4).packetsDispatched == 4
+        && !connection.BufferedBytes(), "broadcast stream lost framing");
+    const auto& broadcastEvents = g_windowMgr.GetChatEvents();
+    Require(mode.m_broadCastTick && broadcastEvents.size() == 3
+        && broadcastEvents[0].text == "Notice" && broadcastEvents[0].color == 0x0000ffff
+        && broadcastEvents[1].text == "Ocean" && broadcastEvents[1].color == 0x00ffff00
+        && broadcastEvents[2].text == "Siege" && broadcastEvents[2].color == 0x00ffff00,
+        "selected broadcasts lost text, color or presentation timing");
     std::cout << "{\"case_id\":\"chat_notice_producer_source_metadata\",\"contract_id\":\"PK09.21\",\"fixture_id\":\"PK09.21-selected-pickup-equip-notices\",\"production_entry\":\"ProcessGameModePacketLoop -> production router -> HandleItemPickupAck/HandleEquipItemAck -> PushSourceChatEvent\",\"pickup_route\":1,\"pickup_type\":5,\"equip_route\":1,\"equip_type\":6,\"failure_route\":1,\"failure_type\":0,\"failure_expansion_message\":3,\"known_empty_resource_case\":\"PASS isolated known-failure empty resource\",\"outcome\":\"PASS\"}\n";
 }
