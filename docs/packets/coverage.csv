@@ -458,11 +458,11 @@ AUDIT-0x0231,0x0231,map,C2S,PK28,PK01;PK02;PK47;PK48;PK46,Selected 26-byte homun
 AUDIT-0x0232,0x0232,map,C2S,PK50,PK01;PK02;PK47;PK48;PK46,Selected nine-byte companion movement captured through the C++ controller,C2S_ONLY,PK46.02-COMPANION-MOVEMENT-REQUESTS
 AUDIT-0x0233,0x0233,map,C2S,PK47,PK01;PK02;PK48;PK46,Selected 11-byte companion attack and stop captured through the C++ controller,C2S_ONLY,PK46.02-COMPANION-MOVEMENT-REQUESTS
 AUDIT-0x0234,0x0234,map,C2S,PK45,PK01;PK02;PK47;PK48;PK46,Selected six-byte follow request captured for both companion families,C2S_ONLY,PK46.02-COMPANION-MOVEMENT-REQUESTS
-AUDIT-0x0235,0x0235,map,S2C,PK28,PK01;PK02;PK47;PK48;PK45,"Explicit finding, ignored-registration or family seed owner; source verification still required",UNREVIEWED,
+AUDIT-0x0235,0x0235,map,S2C,PK28,PK01;PK02;PK47;PK48;PK45,Selected list rows and empty form probed and replayed,APPLICABLE_AND_FULLY_IMPLEMENTED_VERIFIED,PK28.HOMUNCULUS-SKILLS
 AUDIT-0x0236,0x0236,map,S2C,PK39,PK01;PK02;PK47;PK48,Selected Killer point emitter branch has no reachable rank type from its only caller pc_addfame,INACTIVE_FOR_SELECTED_SOURCE_CONFIG,PK39.04-SELECTED-VERIFICATION
 AUDIT-0x0237,0x0237,map,C2S,PK39,PK01;PK02;PK47;PK48;PK46,Selected two-byte Killer rank request verified through slash submission,C2S_ONLY,PK39.04-SELECTED-VERIFICATION
 AUDIT-0x0238,0x0238,map,S2C,PK39,PK01;PK02;PK47;PK48,Selected Killer ranking placeholder renders in the normal transcript,APPLICABLE_AND_FULLY_IMPLEMENTED_VERIFIED,PK39.04
-AUDIT-0x0239,0x0239,map,S2C,PK28,PK01;PK02;PK47;PK48;PK45,"Explicit finding, ignored-registration or family seed owner; source verification still required",UNREVIEWED,
+AUDIT-0x0239,0x0239,map,S2C,PK28,PK01;PK02;PK47;PK48;PK45,Selected update order probed. Skill family and points settlement replayed,APPLICABLE_AND_FULLY_IMPLEMENTED_VERIFIED,PK28.HOMUNCULUS-SKILLS
 AUDIT-0x023A,0x023A,map,S2C,PK36,PK01;PK02;PK47;PK48;PK45,Challenge emitter has no caller in the selected source. See PK36.01-storage-password-applicability.md.,INACTIVE_FOR_SELECTED_SOURCE_CONFIG,PK36.STORAGE-PASSWORD
 AUDIT-0x023B,0x023B,map,C2S,PK36,PK01;PK02;PK47;PK48;PK46,Registered clif_parse_StoragePassword parser has an empty body. See PK36.01-storage-password-applicability.md.,INACTIVE_FOR_SELECTED_SOURCE_CONFIG,PK36.STORAGE-PASSWORD
 AUDIT-0x023C,0x023C,map,S2C,PK36,PK01;PK02;PK47;PK48;PK45,Result emitter has no caller in the selected source. See PK36.01-storage-password-applicability.md.,INACTIVE_FOR_SELECTED_SOURCE_CONFIG,PK36.STORAGE-PASSWORD

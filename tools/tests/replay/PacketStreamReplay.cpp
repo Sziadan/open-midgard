@@ -4759,25 +4759,39 @@ void CompanionSkillListReplay()
     };
     clickUpgrade();
     Require(peer.ReceiveExact(4) == std::vector<u8>{0x12, 0x01, 0x40, 0x1f}
-        && mode.m_isReqUpgradeSkillLevel && g_session.m_homunStatus.skillPoints == 1
+        && mode.m_homunSkillUpgrade.skillId == 8000 && !mode.m_isReqUpgradeSkillLevel
+        && g_session.m_homunStatus.skillPoints == 1
         && homun->GetRows().front().level == 4,
         "homunculus upgrade did not send the selected request or updated state before the server");
     clickUpgrade();
     Require(SelectSocket(peer.peer.value, true, false, std::chrono::milliseconds(50)) == 0,
         "pending upgrade emitted a duplicate packet");
-    const std::array<u8, 11> update{0x39, 0x02, 0x40, 0x1f, 5, 0, 11, 0, 1, 0, 0};
+    std::array<u8, 11> update{0x39, 0x02, 0x40, 0x1f, 5, 0, 11, 0, 1, 0, 1};
     PacketView updated{};
     int consumed = 0;
+    mode.m_isReqUpgradeSkillLevel = 1; // An independent player skill request.
+    const auto homunSkillCount = g_session.GetHomunSkillItems().size();
+    auto wrongFamily = update;
+    wrongFamily[2] = 0x09;
+    wrongFamily[3] = 0x20;
+    Require(TryReadPacket(wrongFamily.data(), static_cast<int>(wrongFamily.size()), updated, consumed)
+        && router.Dispatch(mode, updated) && g_session.GetHomunSkillItems().size() == homunSkillCount
+        && mode.m_homunSkillUpgrade.skillId == 8000 && !mode.m_homunSkillUpgrade.awaitingPoints
+        && mode.m_isReqUpgradeSkillLevel, "foreign 0239 changed skill state or acknowledged an upgrade");
     Require(TryReadPacket(update.data(), static_cast<int>(update.size()), updated, consumed)
         && consumed == 11 && router.Dispatch(mode, updated)
         && homun->GetRows().front().level == 5 && homun->GetRows().front().spCost == 11
-        && !homun->GetRows().front().upgrade && !mode.m_isReqUpgradeSkillLevel
+        && mode.m_homunSkillUpgrade.awaitingPoints && mode.m_isReqUpgradeSkillLevel
         && merc->GetRows().front().level == 4, "companion update did not acknowledge only the matching row");
+    clickUpgrade();
+    Require(SelectSocket(peer.peer.value, true, false, std::chrono::milliseconds(50)) == 0,
+        "upgrade was sent before the authoritative points snapshot");
     std::array<u8, 71> property{0x2e, 0x02};
     property[26] = 0x04; // Active homunculus with positive HP.
     Require(TryReadPacket(property.data(), static_cast<int>(property.size()), updated, consumed)
         && consumed == 71 && router.Dispatch(mode, updated)
-        && g_session.m_homunStatus.skillPoints == 0, "homunculus property did not refresh skill points");
+        && g_session.m_homunStatus.skillPoints == 0 && !mode.m_homunSkillUpgrade.skillId
+        && mode.m_isReqUpgradeSkillLevel, "homunculus property did not settle only the companion request");
     listPacket(0x0235, 8000, 3, 5);
     Require(homun->GetRows().front().level == 5 && !homun->GetRows().front().upgrade,
         "refreshed homunculus list bypassed the updated skill point gate");

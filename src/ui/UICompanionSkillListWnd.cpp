@@ -434,7 +434,7 @@ void UICompanionSkillListWnd::OnLBtnUp(int x, int y)
         m_pressedUpgradeSkill = 0;
         const auto* row = UpgradeAt(x, y);
         auto* mode = g_modeMgr.GetCurrentGameMode();
-        if (row && row->SKID == pressedSkill && mode && !mode->m_isReqUpgradeSkillLevel)
+        if (row && row->SKID == pressedSkill && mode)
             mode->SendMsg(CGameMode::GameMsg_RequestUpgradeSkillLevel, pressedSkill, 0, 0);
         Invalidate();
         return;

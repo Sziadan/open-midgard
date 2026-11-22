@@ -6165,6 +6165,9 @@ bool RequestUpgradeSkillLevel(u16 skillId)
         return false;
     }
 
+    auto* mode = g_modeMgr.GetCurrentGameMode();
+    const bool homunculusSkill = SKILL_INFO::IsHomunculusSkill(skillId);
+    if (homunculusSkill && mode && mode->m_homunSkillUpgrade.skillId) return false;
     const ro::net::MapGameplaySendProfile& profile = ro::net::GetActiveMapGameplaySendProfile();
     PACKET_CZ_SKILLUP packet{};
     packet.PacketType = profile.skillUp;
@@ -6173,10 +6176,9 @@ bool RequestUpgradeSkillLevel(u16 skillId)
     const bool sent = CRagConnection::instance()->SendPacket(
         reinterpret_cast<const char*>(&packet),
         static_cast<int>(sizeof(packet)));
-    if (sent) {
-        if (CGameMode* gameMode = g_modeMgr.GetCurrentGameMode()) {
-            gameMode->m_isReqUpgradeSkillLevel = 1;
-        }
+    if (sent && mode) {
+        if (homunculusSkill) mode->m_homunSkillUpgrade = {skillId, false};
+        else mode->m_isReqUpgradeSkillLevel = 1;
     }
 
     DbgLog("[GameMode] skill upgrade request skid=%u sent=%d\n",
@@ -10854,6 +10856,7 @@ void CGameMode::ResetBattlegroundMapState()
 
 void CGameMode::ResetCompanionMapState()
 {
+    m_homunSkillUpgrade = {};
     ResetCompanionActorOrders(m_world, g_session.m_homunGID, companion_ai::Kind::Homunculus);
     ResetCompanionActorOrders(m_world, g_session.m_merGID, companion_ai::Kind::Mercenary);
     g_session.ResetCompanionMapState();
@@ -10861,6 +10864,7 @@ void CGameMode::ResetCompanionMapState()
 
 void CGameMode::DeactivateHomunculus()
 {
+    m_homunSkillUpgrade = {};
     ResetCompanionActorOrders(m_world, g_session.m_homunGID, companion_ai::Kind::Homunculus);
     g_session.m_homunTarget = {};
     g_session.m_homunStatus.alive = false;

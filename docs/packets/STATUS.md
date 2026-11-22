@@ -1,5 +1,7 @@
 # Packet implementation status
 
+**Homunculus skill upgrades**. The matching `0239` result updates the companion row. The client waits for `022E` before allowing another upgrade and keeps the player's upgrade request separate. [Homunculus skill contract](contracts/PK28.HOMUNCULUS-SKILLS.md)
+
 **Homunculus status and feeding**. Selected `022E`, `022F`, and `0230` match the source layouts. The client scopes status deltas to the active homunculus, and TCP replay verifies the feeding sequence. [Homunculus status contract](contracts/PK28.HOMUNCULUS-STATUS.md)
 
 **Actor walking compatibility**. The selected server emits `02EC`. The retained 65-byte `022C` route keeps the full weapon value and current facing. [Walking source probe and TCP replay](evidence/PK45.03-actor-walking-decoder.md)

@@ -4801,3 +4801,7 @@ The selected source probe distinguishes 64- and 65-byte historical `022C` layout
 ## 2026-11-22 — homunculus status and feeding
 
 The selected source probe verifies property offsets and owner-only status and feed packets. Production replay checks the old-GID guard and success ordering after hunger and intimacy. [Homunculus status evidence](evidence/PK45.03-homunculus-022e-0230.md)
+
+## 2026-11-22 — homunculus skill upgrades
+
+The selected source probe verifies the skill list and update order. The companion replay checks skill family isolation and keeps a matching upgrade pending until the authoritative point snapshot. [Homunculus skill evidence](evidence/PK28-homunculus-skill-upgrade.md)

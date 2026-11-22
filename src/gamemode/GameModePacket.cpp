@@ -1993,11 +1993,6 @@ static bool IsPlayerSkillTreeSkid(int skid)
     return (skid > 0 && skid < 0x40F) || skid == 5065;
 }
 
-static bool IsHomunSkillTreeSkid(int skid)
-{
-    return skid >= 0x1F40 && skid < 0x1F51;
-}
-
 static bool IsMercSkillTreeSkid(int skid)
 {
     return SKILL_INFO::IsMercenarySkill(skid);
@@ -2050,7 +2045,7 @@ static void HandleSkillInfoListByTarget(CGameMode&, const PacketView& packet, Sk
             }
             g_session.SetSkillItem(skillInfo);
         } else if (target == SkillInfoListTarget::Homun) {
-            if (!IsHomunSkillTreeSkid(skid)) {
+            if (!SKILL_INFO::IsHomunculusSkill(skid)) {
                 continue;
             }
             g_session.SetHomunSkillItem(skillInfo);
@@ -2172,6 +2167,7 @@ void HandleHomunProperty(CGameMode& mode, const PacketView& packet)
     status.experience = ReadCompanionI32(data + 59);
     status.nextExperience = ReadCompanionI32(data + 63);
     status.skillPoints = static_cast<s16>(ReadLE16(data + 67));
+    if (mode.m_homunSkillUpgrade.awaitingPoints) mode.m_homunSkillUpgrade = {};
     status.combat.attackRange = static_cast<s16>(ReadLE16(data + 69));
     if (g_windowMgr.m_homunInfoWnd) {
         g_windowMgr.m_homunInfoWnd->Invalidate();
@@ -2630,25 +2626,25 @@ void HandlePlayerSkillUpdate(CGameMode&, const PacketView& packet)
     ApplySkillUpdatePayload(packet.data, skillInfo, &CSession::SetSkillItem);
 }
 
-void HandleHomunSkillUpdate(CGameMode&, const PacketView& packet)
+void HandleHomunSkillUpdate(CGameMode& mode, const PacketView& packet)
 {
-    if (!packet.data || packet.packetLength < 11) {
+    if (!packet.data || packet.packetLength != 11) {
         return;
     }
 
-    if (CGameMode* gameMode = g_modeMgr.GetCurrentGameMode()) {
-        gameMode->m_isReqUpgradeSkillLevel = 0;
-    }
+    const u16 skillId = ReadLE16(packet.data + 2);
+    if (!SKILL_INFO::IsHomunculusSkill(skillId)) return;
+    if (mode.m_homunSkillUpgrade.skillId == skillId) mode.m_homunSkillUpgrade.awaitingPoints = true;
 
     DbgLog("[GameMode] homun skill update pkt=0x%04X skid=%u level=%u\n",
         static_cast<unsigned int>(packet.packetId),
         static_cast<unsigned int>(ReadLE16(packet.data + 2)),
         static_cast<unsigned int>(ReadLE16(packet.data + 4)));
     PLAYER_SKILL_INFO skillInfo;
-    skillInfo.SKID = static_cast<int>(ReadLE16(packet.data + 2));
+    skillInfo.SKID = skillId;
     if (!TryGetExistingHomunSkillInfo(skillInfo.SKID, skillInfo)) {
         skillInfo = {};
-        skillInfo.SKID = static_cast<int>(ReadLE16(packet.data + 2));
+        skillInfo.SKID = skillId;
         skillInfo.m_isValid = 1;
     }
 

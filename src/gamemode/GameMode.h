@@ -275,6 +275,10 @@ public:
     u32 m_waitingWearEquipAck;
     u32 m_waitingTakeoffEquipAck;
     int m_isReqUpgradeSkillLevel;
+    struct {
+        u16 skillId = 0;
+        bool awaitingPoints = false;
+    } m_homunSkillUpgrade;
     int m_exchangeItemCnt;
     int m_isWaitingCancelExchangeItem;
     std::string m_refuseWhisperName;

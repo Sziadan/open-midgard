@@ -6,6 +6,11 @@
 #include <vector>
 
 namespace SKILL_INFO {
+constexpr bool IsHomunculusSkill(int id)
+{
+    return id >= 8000 && id < 8017;
+}
+
 constexpr int kMercenarySkillFirst = 8200;
 constexpr int kMercenarySkillEnd = 8241;
 constexpr int kMercenaryRemoveTrapSkill = 8213;
