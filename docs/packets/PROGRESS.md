@@ -4941,3 +4941,7 @@ Selected-source probes verify the full normal inventory and storage lists and th
 ## 2026-11-22 — retained font presentation and length-only registrations
 
 The selected reference uses default typography for speech balloons and titles while storing the complete font word. Production world entry and font replay pass, alongside the chat and talkbox checks. The selected packet and shuffle tables confirm 152 inactive registrations across `02F3` through `035F`, `0389`, and `040C` through `0435`. [Font evidence](evidence/PK45.03-accept-enter-variants.md#retained-font-presentation-2026-11-22) · [Registry evidence](evidence/PK47.04-legacy-02e2-02f8.md#pk4704-legacy-02f3-0389)
+
+## 2026-11-22 — later map routes and direct writers
+
+The selected reachability review closes 26 client framing-only rows and three later actor rows as inactive. The selected source probes and production replay verify the direct `07E2` cooldown notice and `081D` elemental snapshot. Live application remains open. [Map notice evidence](evidence/PK47.04-map-notice-continuation.md#pk4704-localized-value) · [Actor opcode evidence](evidence/PK47.04-early-08xx.md#pk4704-later-actor-07f7-07f9) · [Elemental evidence](evidence/PK29.03-elemental-snapshot.md)

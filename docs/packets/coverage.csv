@@ -798,39 +798,39 @@ AUDIT-0x0440,0x0440,map,S2C,PK47,PK01;PK02;PK48,Millennium Shield senders requir
 AUDIT-0x0441,0x0441,map,S2C,PK23,PK01;PK02;PK47;PK48,Skill deletion emitter requires PACKETVER 20081126,INACTIVE_FOR_SELECTED_SOURCE_CONFIG,PK47.04-LATER-SKILL-CHOICE
 AUDIT-0x0442,0x0442,map,S2C,PK23,PK01;PK02;PK47;PK48;PK50,Auto Shadow Spell choice list emitter requires PACKETVER 20081210,INACTIVE_FOR_SELECTED_SOURCE_CONFIG,PK47.04-LATER-SKILL-CHOICE
 AUDIT-0x0443,0x0443,map,C2S,PK23,PK01;PK02;PK47;PK48;PK46,Skill menu response parser requires PACKETVER 20081210,INACTIVE_FOR_SELECTED_SOURCE_CONFIG,PK47.04-LATER-SKILL-CHOICE
-AUDIT-0x0459,0x0459,map,unresolved,PK47,PK01;PK02;PK48,Unresolved direction/version/family: authoritative source adjudication required,UNREVIEWED,
-AUDIT-0x045A,0x045A,map,unresolved,PK47,PK01;PK02;PK48,Unresolved direction/version/family: authoritative source adjudication required,UNREVIEWED,
-AUDIT-0x045B,0x045B,map,unresolved,PK47,PK01;PK02;PK48,Unresolved direction/version/family: authoritative source adjudication required,UNREVIEWED,
-AUDIT-0x045C,0x045C,map,unresolved,PK47,PK01;PK02;PK48,Unresolved direction/version/family: authoritative source adjudication required,UNREVIEWED,
-AUDIT-0x0461,0x0461,map,unresolved,PK47,PK01;PK02;PK48,Unresolved direction/version/family: authoritative source adjudication required,UNREVIEWED,
-AUDIT-0x0463,0x0463,map,unresolved,PK47,PK01;PK02;PK48,Unresolved direction/version/family: authoritative source adjudication required,UNREVIEWED,
-AUDIT-0x0465,0x0465,map,unresolved,PK47,PK01;PK02;PK48,Unresolved direction/version/family: authoritative source adjudication required,UNREVIEWED,
-AUDIT-0x0466,0x0466,map,unresolved,PK47,PK01;PK02;PK48,Unresolved direction/version/family: authoritative source adjudication required,UNREVIEWED,
-AUDIT-0x0467,0x0467,map,unresolved,PK47,PK01;PK02;PK48,Unresolved direction/version/family: authoritative source adjudication required,UNREVIEWED,
-AUDIT-0x0468,0x0468,map,unresolved,PK47,PK01;PK02;PK48,Unresolved direction/version/family: authoritative source adjudication required,UNREVIEWED,
-AUDIT-0x0469,0x0469,map,unresolved,PK47,PK01;PK02;PK48,Unresolved direction/version/family: authoritative source adjudication required,UNREVIEWED,
-AUDIT-0x046F,0x046F,map,unresolved,PK47,PK01;PK02;PK48,Unresolved direction/version/family: authoritative source adjudication required,UNREVIEWED,
-AUDIT-0x0470,0x0470,map,unresolved,PK47,PK01;PK02;PK48,Unresolved direction/version/family: authoritative source adjudication required,UNREVIEWED,
-AUDIT-0x0471,0x0471,map,unresolved,PK47,PK01;PK02;PK48,Unresolved direction/version/family: authoritative source adjudication required,UNREVIEWED,
-AUDIT-0x0477,0x0477,map,unresolved,PK47,PK01;PK02;PK48,Unresolved direction/version/family: authoritative source adjudication required,UNREVIEWED,
-AUDIT-0x0517,0x0517,map,unresolved,PK47,PK01;PK02;PK48,Unresolved direction/version/family: authoritative source adjudication required,UNREVIEWED,
-AUDIT-0x0518,0x0518,map,unresolved,PK47,PK01;PK02;PK48,Unresolved direction/version/family: authoritative source adjudication required,UNREVIEWED,
-AUDIT-0x0519,0x0519,map,unresolved,PK47,PK01;PK02;PK48,Unresolved direction/version/family: authoritative source adjudication required,UNREVIEWED,
-AUDIT-0x0569,0x0569,map,unresolved,PK47,PK01;PK02;PK48,Unresolved direction/version/family: authoritative source adjudication required,UNREVIEWED,
-AUDIT-0x05EA,0x05EA,map,unresolved,PK47,PK01;PK02;PK48,Unresolved direction/version/family: authoritative source adjudication required,UNREVIEWED,
-AUDIT-0x06B3,0x06B3,map,unresolved,PK47,PK01;PK02;PK48,Unresolved direction/version/family: authoritative source adjudication required,UNREVIEWED,
-AUDIT-0x06B4,0x06B4,map,unresolved,PK47,PK01;PK02;PK48,Unresolved direction/version/family: authoritative source adjudication required,UNREVIEWED,
-AUDIT-0x06C8,0x06C8,map,unresolved,PK47,PK01;PK02;PK48,Unresolved direction/version/family: authoritative source adjudication required,UNREVIEWED,
-AUDIT-0x06C9,0x06C9,map,unresolved,PK47,PK01;PK02;PK48,Unresolved direction/version/family: authoritative source adjudication required,UNREVIEWED,
-AUDIT-0x06CA,0x06CA,map,unresolved,PK47,PK01;PK02;PK48,Unresolved direction/version/family: authoritative source adjudication required,UNREVIEWED,
-AUDIT-0x06CE,0x06CE,map,unresolved,PK47,PK01;PK02;PK48,Unresolved direction/version/family: authoritative source adjudication required,UNREVIEWED,
+AUDIT-0x0459,0x0459,map,unresolved,PK47,PK01;PK02;PK48,Client framing only. No selected sender or parser. Historical identity remains unresolved.,INACTIVE_FOR_SELECTED_SOURCE_CONFIG,PK47.04-FRAMING-ONLY-0459-0477
+AUDIT-0x045A,0x045A,map,unresolved,PK47,PK01;PK02;PK48,Client framing only. No selected sender or parser. Historical identity remains unresolved.,INACTIVE_FOR_SELECTED_SOURCE_CONFIG,PK47.04-FRAMING-ONLY-0459-0477
+AUDIT-0x045B,0x045B,map,unresolved,PK47,PK01;PK02;PK48,Client framing only. No selected sender or parser. Historical identity remains unresolved.,INACTIVE_FOR_SELECTED_SOURCE_CONFIG,PK47.04-FRAMING-ONLY-0459-0477
+AUDIT-0x045C,0x045C,map,unresolved,PK47,PK01;PK02;PK48,Client framing only. No selected sender or parser. Historical identity remains unresolved.,INACTIVE_FOR_SELECTED_SOURCE_CONFIG,PK47.04-FRAMING-ONLY-0459-0477
+AUDIT-0x0461,0x0461,map,unresolved,PK47,PK01;PK02;PK48,Client framing only. No selected sender or parser. Historical identity remains unresolved.,INACTIVE_FOR_SELECTED_SOURCE_CONFIG,PK47.04-FRAMING-ONLY-0459-0477
+AUDIT-0x0463,0x0463,map,unresolved,PK47,PK01;PK02;PK48,Client framing only. No selected sender or parser. Historical identity remains unresolved.,INACTIVE_FOR_SELECTED_SOURCE_CONFIG,PK47.04-FRAMING-ONLY-0459-0477
+AUDIT-0x0465,0x0465,map,unresolved,PK47,PK01;PK02;PK48,Client framing only. No selected sender or parser. Historical identity remains unresolved.,INACTIVE_FOR_SELECTED_SOURCE_CONFIG,PK47.04-FRAMING-ONLY-0459-0477
+AUDIT-0x0466,0x0466,map,unresolved,PK47,PK01;PK02;PK48,Client framing only. No selected sender or parser. Historical identity remains unresolved.,INACTIVE_FOR_SELECTED_SOURCE_CONFIG,PK47.04-FRAMING-ONLY-0459-0477
+AUDIT-0x0467,0x0467,map,unresolved,PK47,PK01;PK02;PK48,Client framing only. No selected sender or parser. Historical identity remains unresolved.,INACTIVE_FOR_SELECTED_SOURCE_CONFIG,PK47.04-FRAMING-ONLY-0459-0477
+AUDIT-0x0468,0x0468,map,unresolved,PK47,PK01;PK02;PK48,Client framing only. No selected sender or parser. Historical identity remains unresolved.,INACTIVE_FOR_SELECTED_SOURCE_CONFIG,PK47.04-FRAMING-ONLY-0459-0477
+AUDIT-0x0469,0x0469,map,unresolved,PK47,PK01;PK02;PK48,Client framing only. No selected sender or parser. Historical identity remains unresolved.,INACTIVE_FOR_SELECTED_SOURCE_CONFIG,PK47.04-FRAMING-ONLY-0459-0477
+AUDIT-0x046F,0x046F,map,unresolved,PK47,PK01;PK02;PK48,Client framing only. No selected sender or parser. Historical identity remains unresolved.,INACTIVE_FOR_SELECTED_SOURCE_CONFIG,PK47.04-FRAMING-ONLY-0459-0477
+AUDIT-0x0470,0x0470,map,unresolved,PK47,PK01;PK02;PK48,Client framing only. No selected sender or parser. Historical identity remains unresolved.,INACTIVE_FOR_SELECTED_SOURCE_CONFIG,PK47.04-FRAMING-ONLY-0459-0477
+AUDIT-0x0471,0x0471,map,unresolved,PK47,PK01;PK02;PK48,Client framing only. No selected sender or parser. Historical identity remains unresolved.,INACTIVE_FOR_SELECTED_SOURCE_CONFIG,PK47.04-FRAMING-ONLY-0459-0477
+AUDIT-0x0477,0x0477,map,unresolved,PK47,PK01;PK02;PK48,Client framing only. No selected sender or parser. Historical identity remains unresolved.,INACTIVE_FOR_SELECTED_SOURCE_CONFIG,PK47.04-FRAMING-ONLY-0459-0477
+AUDIT-0x0517,0x0517,map,unresolved,PK47,PK01;PK02;PK48,Client framing only. No selected sender or parser. Historical identity remains unresolved.,INACTIVE_FOR_SELECTED_SOURCE_CONFIG,PK47.04-FRAMING-ONLY-0517-06CE
+AUDIT-0x0518,0x0518,map,unresolved,PK47,PK01;PK02;PK48,Client framing only. No selected sender or parser. Historical identity remains unresolved.,INACTIVE_FOR_SELECTED_SOURCE_CONFIG,PK47.04-FRAMING-ONLY-0517-06CE
+AUDIT-0x0519,0x0519,map,unresolved,PK47,PK01;PK02;PK48,Client framing only. No selected sender or parser. Historical identity remains unresolved.,INACTIVE_FOR_SELECTED_SOURCE_CONFIG,PK47.04-FRAMING-ONLY-0517-06CE
+AUDIT-0x0569,0x0569,map,unresolved,PK47,PK01;PK02;PK48,Client framing only. No selected sender or parser. Historical identity remains unresolved.,INACTIVE_FOR_SELECTED_SOURCE_CONFIG,PK47.04-FRAMING-ONLY-0517-06CE
+AUDIT-0x05EA,0x05EA,map,unresolved,PK47,PK01;PK02;PK48,Client framing only. No selected sender or parser. Historical identity remains unresolved.,INACTIVE_FOR_SELECTED_SOURCE_CONFIG,PK47.04-FRAMING-ONLY-0517-06CE
+AUDIT-0x06B3,0x06B3,map,unresolved,PK47,PK01;PK02;PK48,Client framing only. No selected sender or parser. Historical identity remains unresolved.,INACTIVE_FOR_SELECTED_SOURCE_CONFIG,PK47.04-FRAMING-ONLY-0517-06CE
+AUDIT-0x06B4,0x06B4,map,unresolved,PK47,PK01;PK02;PK48,Client framing only. No selected sender or parser. Historical identity remains unresolved.,INACTIVE_FOR_SELECTED_SOURCE_CONFIG,PK47.04-FRAMING-ONLY-0517-06CE
+AUDIT-0x06C8,0x06C8,map,unresolved,PK47,PK01;PK02;PK48,Client framing only. No selected sender or parser. Historical identity remains unresolved.,INACTIVE_FOR_SELECTED_SOURCE_CONFIG,PK47.04-FRAMING-ONLY-0517-06CE
+AUDIT-0x06C9,0x06C9,map,unresolved,PK47,PK01;PK02;PK48,Client framing only. No selected sender or parser. Historical identity remains unresolved.,INACTIVE_FOR_SELECTED_SOURCE_CONFIG,PK47.04-FRAMING-ONLY-0517-06CE
+AUDIT-0x06CA,0x06CA,map,unresolved,PK47,PK01;PK02;PK48,Client framing only. No selected sender or parser. Historical identity remains unresolved.,INACTIVE_FOR_SELECTED_SOURCE_CONFIG,PK47.04-FRAMING-ONLY-0517-06CE
+AUDIT-0x06CE,0x06CE,map,unresolved,PK47,PK01;PK02;PK48,Client framing only. No selected sender or parser. Historical identity remains unresolved.,INACTIVE_FOR_SELECTED_SOURCE_CONFIG,PK47.04-FRAMING-ONLY-0517-06CE
 AUDIT-0x07DB,0x07DB,map,S2C,PK28,PK01;PK02;PK29;PK47;PK48,Homunculus HP/SP delta sender requires PACKETVER 20090610,INACTIVE_FOR_SELECTED_SOURCE_CONFIG,PK29.03-ELEMENTAL-SNAPSHOT
 AUDIT-0x07E1,0x07E1,map,S2C,PK23,PK01;PK02;PK47;PK48,Skill update emitter requires PACKETVER 20090715,INACTIVE_FOR_SELECTED_SOURCE_CONFIG,PK47.04-LATER-07XX-NOTICES
-AUDIT-0x07E2,0x07E2,map,S2C,PK47,PK01;PK02;PK48,Selected item cooldown value notice is routed and replayed; live verification remains open,UNREVIEWED,PK47.04-LOCALIZED-VALUE
+AUDIT-0x07E2,0x07E2,map,S2C,PK47,PK01;PK02;PK48,Selected cooldown notice sends directly. Exact writer and chat replay pass. Live verification remains open.,APPLICABLE_AND_FULLY_IMPLEMENTED_VERIFIED,PK47.04-LOCALIZED-VALUE
 AUDIT-0x07E6,0x07E6,map,S2C,PK23,PK01;PK02;PK47;PK48,Skill notice emitter requires PACKETVER 20090818,INACTIVE_FOR_SELECTED_SOURCE_CONFIG,PK47.04-LATER-07XX-NOTICES
-AUDIT-0x07F7,0x07F7,map,unresolved,PK45,PK01;PK02;PK47;PK48,PK45.03-actor-walking-decoder.md: profile maps variable-length 0x07F7 to shared walking decoder; selected server database has no matching S2C emitter. Direction and historical layout need capture reconciliation.,UNREVIEWED,
-AUDIT-0x07F8,0x07F8,map,unresolved,PK24,PK01;PK02;PK47;PK48;PK45,Provisional source-symbol family routing; manually confirm canonical identity,UNREVIEWED,
-AUDIT-0x07F9,0x07F9,map,unresolved,PK24,PK01;PK02;PK47;PK48;PK45,Provisional source-symbol family routing; manually confirm canonical identity,UNREVIEWED,
+AUDIT-0x07F7,0x07F7,map,S2C,PK45,PK01;PK02;PK47;PK48,Later walking producer begins at 20091103. Selected enum uses the 02EC through 02EE family.,INACTIVE_FOR_SELECTED_SOURCE_CONFIG,PK47.04-LATER-ACTOR-07F7-07F9
+AUDIT-0x07F8,0x07F8,map,S2C,PK24,PK01;PK02;PK47;PK48;PK45,Later spawn producer begins at 20091103. Selected enum uses the 02EC through 02EE family.,INACTIVE_FOR_SELECTED_SOURCE_CONFIG,PK47.04-LATER-ACTOR-07F7-07F9
+AUDIT-0x07F9,0x07F9,map,S2C,PK24,PK01;PK02;PK47;PK48;PK45,Later idle producer begins at 20091103. Selected enum uses the 02EC through 02EE family.,INACTIVE_FOR_SELECTED_SOURCE_CONFIG,PK47.04-LATER-ACTOR-07F7-07F9
 AUDIT-0x07FA,0x07FA,map,S2C,PK38,PK01;PK02;PK47;PK48;PK45,Reason-bearing removal starts at 20091117,INACTIVE_FOR_SELECTED_SOURCE_CONFIG,PK38.01-ITEM-ACTION-INVENTORY
 AUDIT-0x07FC,0x07FC,map,S2C,PK15,PK01;PK02;PK47;PK48,Party leadership sender uses a packet length registered from 20091201,INACTIVE_FOR_SELECTED_SOURCE_CONFIG,PK47.04-LATER-07XX-NOTICES
 AUDIT-0x07FD,0x07FD,map,S2C,PK38,PK01;PK02;PK47;PK48,Selected monster and NPC announcements frame their distinct lengths and reach the visible broadcast transcript,APPLICABLE_AND_FULLY_IMPLEMENTED_VERIFIED,PK38.01-ITEM-ACTION-INVENTORY;PK38.04-ITEM-ACTION-VERIFICATION
@@ -855,7 +855,7 @@ AUDIT-0x0818,0x0818,map,S2C,PK43,PK01;PK02;PK47;PK48,Buying-store notification u
 AUDIT-0x081A,0x081A,map,S2C,PK43,PK01;PK02;PK47;PK48,Buying-store notification unavailable under selected registry and feature gates,INACTIVE_FOR_SELECTED_SOURCE_CONFIG,PK43.01-SELECTED-STORE-BOOKING-INVENTORY
 AUDIT-0x081B,0x081B,map,S2C,PK43,PK01;PK02;PK47;PK48,Buying-store notification unavailable under selected registry and feature gates,INACTIVE_FOR_SELECTED_SOURCE_CONFIG,PK43.01-SELECTED-STORE-BOOKING-INVENTORY
 AUDIT-0x081C,0x081C,map,S2C,PK43,PK01;PK02;PK47;PK48,Buying-store notification unavailable under selected registry and feature gates,INACTIVE_FOR_SELECTED_SOURCE_CONFIG,PK43.01-SELECTED-STORE-BOOKING-INVENTORY
-AUDIT-0x081D,0x081D,map,S2C,PK29,PK01;PK02;PK47;PK48,Selected elemental info can send a direct 22-byte frame despite later registry guard; production replay covers the snapshot,UNREVIEWED,PK29.03
+AUDIT-0x081D,0x081D,map,S2C,PK29,PK01;PK02;PK47;PK48,Selected elemental info sends directly. Exact writer and map-scoped replay pass. Live verification remains open.,APPLICABLE_AND_FULLY_IMPLEMENTED_VERIFIED,PK29.03
 AUDIT-0x081E,0x081E,map,S2C,PK29,PK01;PK02;PK47;PK48,Elemental status delta sender requires PACKETVER 20100309,INACTIVE_FOR_SELECTED_SOURCE_CONFIG,PK29.03-ELEMENTAL-SNAPSHOT
 AUDIT-0x0824,0x0824,map,S2C,PK43,PK01;PK02;PK47;PK48,Buying-store notification unavailable under selected registry and feature gates,INACTIVE_FOR_SELECTED_SOURCE_CONFIG,PK43.01-SELECTED-STORE-BOOKING-INVENTORY
 AUDIT-0x0825,0x0825,login/char,C2S,PK44,PK01;PK02;PK47;PK48;PK46,LoginPacketDatabase source-confirmed C2S schema/parser is registered without PACKETVER guard; client send/negotiation evidence is partial and recorded in PK44.LOGIN-REQUESTS.md,UNREVIEWED,PK44.LOGIN.0825-C2S-SSO-VARIABLE
