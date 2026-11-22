@@ -752,10 +752,12 @@ bool Receive(CGameMode&,const PacketView& v){
     }
     case 0x274: {
         if (n != 8) return false;
-        if (receiveMailRemoval(MailRemovalKind::Return, read(p + 2, 4), read(p + 6))) return true;
+        const u32 id = read(p + 2, 4);
+        const u32 result = read(p + 6);
+        if (result > 1) return false;
+        if (receiveMailRemoval(MailRemovalKind::Return, id, result)) return true;
         auto& inbox = state.inbox;
-        const u32 id = inbox.pendingReadId;
-        if (id && id == read(p + 2, 4) && read(p + 6)) {
+        if (result == 1 && id && inbox.pendingReadId == id) {
             inbox.details.erase(id);
             inbox.pendingReadId = 0;
             inbox.pendingReadSentAt = 0;
@@ -1087,6 +1089,8 @@ void UpdateMailInbox(u32 now)
     if (inbox.pendingReadId && now - inbox.pendingReadSentAt >= kMailReadWaitMs) {
         if (inbox.claim && inbox.claim->id == inbox.pendingReadId) {
             inbox.claim->terminalReadRequested = false;
+        } else {
+            inbox.details.erase(inbox.pendingReadId);
         }
         inbox.pendingReadId = 0;
         inbox.pendingReadSentAt = 0;

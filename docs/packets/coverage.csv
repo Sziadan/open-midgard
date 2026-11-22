@@ -520,7 +520,7 @@ AUDIT-0x0270,0x0270,login,S2C,PK47,PK01;PK02;PK48,Historical login identity has 
 AUDIT-0x0271,0x0271,login,C2S,PK47,PK01;PK02;PK48,Historical login identity has no selected parser,INACTIVE_FOR_SELECTED_SOURCE_CONFIG,PK47.04-PT-ACCOUNT-LOGIN
 AUDIT-0x0272,0x0272,login,S2C,PK47,PK01;PK02;PK48,Historical login identity has no selected emitter,INACTIVE_FOR_SELECTED_SOURCE_CONFIG,PK47.04-PT-ACCOUNT-LOGIN
 AUDIT-0x0273,0x0273,map,C2S,PK32,PK01;PK02;PK47;PK48;PK46,Selected legacy mail return captured with message ID and sender bytes,C2S_ONLY,PK32.04-LEGACY-MAIL-REMOVAL
-AUDIT-0x0274,0x0274,map,S2C,PK32,PK01;PK02;PK47;PK48,Replay distinguishes overlapping reads and returns by mail ID and checks retry after a return refusal. Live verification remains open.,UNREVIEWED,PK32.04-LEGACY-MAIL-REMOVAL
+AUDIT-0x0274,0x0274,map,S2C,PK32,PK01;PK02;PK47;PK48;PK45,Selected return and missing read results verified by ID and request. Invalid results preserve ownership. Server return ordering and live acceptance remain open.,APPLICABLE_AND_FULLY_IMPLEMENTED_VERIFIED,PK32.04-LEGACY-MAIL-REMOVAL
 AUDIT-0x0277,0x0277,login/char,C2S,PK44,PK01;PK02;PK47;PK48;PK46,LoginPacketDatabase C2S parser and explicitly configured current-client sender are source/replay-confirmed; deployed profile intent remains open,C2S_ONLY,PK44.LOGIN.0277-C2S-PCBANG-RAW
 AUDIT-0x0278,0x0278,map,S2C,PK47,PK01;PK02;PK48,Historical PC cafe notification has no selected sender,INACTIVE_FOR_SELECTED_SOURCE_CONFIG,PK47.04-LEGACY-PCBANG
 AUDIT-0x0279,0x0279,map,C2S,PK47,PK01;PK02;PK48,Historical hunting list request has no selected parser; client suppresses the send,INACTIVE_FOR_SELECTED_SOURCE_CONFIG,PK47.04-LEGACY-HUNTING

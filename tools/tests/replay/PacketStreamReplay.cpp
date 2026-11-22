@@ -8719,6 +8719,10 @@ void MailInboxProductionReplay()
     dispatch({0x74, 0x02, 2, 0, 0, 0, 1, 0});
     Require(state.inbox.removal && state.inbox.removal->id == 1 && !state.inbox.pendingReadId
         && !state.inbox.details.count(2), "missing read settled an unrelated return");
+    const auto statusBeforeInvalidReturn = state.status;
+    dispatch({0x74, 0x02, 1, 0, 0, 0, 0, 1});
+    Require(state.inbox.removal && state.inbox.removal->id == 1 && state.inbox.details.count(1)
+        && state.status == statusBeforeInvalidReturn, "invalid result settled the pending return");
     dispatch({0x74, 0x02, 1, 0, 0, 0, 1, 0});
     Require(!state.inbox.removal && state.inbox.headers.count(1) && state.inbox.details.count(1)
         && state.inbox.selectedId == 2 && state.status == "The server refused to return the message.",
@@ -8806,6 +8810,10 @@ void MailInboxProductionReplay()
         "missing-ID response retained pending or stale mail detail");
 
     dispatch(makeList(2));
+    Require(Action(readMail) && peer.ReceiveExact(6) == detailRequest,
+        "could not establish cached detail before the read timeout");
+    dispatch(emptyDetail);
+    Require(state.inbox.details.count(1), "could not stage cached detail for the timeout check");
     Require(Action(readMail) && peer.ReceiveExact(6) == std::vector<u8>{0x41, 0x02, 1, 0, 0, 0},
         "could not request a read before server silence");
     const auto sentAt = state.inbox.pendingReadSentAt;
@@ -8814,6 +8822,8 @@ void MailInboxProductionReplay()
     UpdateMailInbox(sentAt + 15000);
     Require(!state.inbox.pendingReadId && state.status.find("timed out") != std::string::npos,
         "silent read left the inbox busy");
+    Require(!state.inbox.details.count(1) && !Action(returnMail),
+        "timed-out read left stale detail available to start a same-ID return");
     readMail.target = 2;
     Require(Action(readMail) && peer.ReceiveExact(6) == std::vector<u8>{0x41, 0x02, 2, 0, 0, 0},
         "mail read could not resume after the timeout");
@@ -8857,6 +8867,11 @@ void MailInboxProductionReplay()
         "could not claim the Zeny-only mail");
     dispatch(claimSuccess);
     Require(peer.ReceiveExact(6) == secondRead, "terminal claim did not request its message");
+    dispatch({0x74, 0x02, 2, 0, 0, 0, 2, 0});
+    dispatch({0x74, 0x02, 2, 0, 0, 0, 0, 0});
+    Require(state.inbox.claim && state.inbox.claim->terminalReadRequested
+        && state.inbox.pendingReadId == 2 && state.inbox.details.count(2),
+        "invalid or unowned success result settled terminal claim readback");
     dispatch({0x74, 0x02, 2, 0, 0, 0, 1, 0});
     Require(!state.inbox.claim && !state.inbox.pendingReadId && !state.inbox.details.count(2)
         && state.status == "Mail attachments received.",

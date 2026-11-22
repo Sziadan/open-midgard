@@ -1,5 +1,7 @@
 # Packet implementation status
 
+**Mail return and missing-read replies**. Selected `0274` settles the matching return or missing read. Invalid result values preserve pending ownership. The character service still deletes the original before saving the returned mail. [Return evidence](evidence/PK32.04-mail-removal-compose-verification.md#selected-0274-return-and-missing-read-results)
+
 **Mailbox open and close**. Selected `0260` opens the inbox and queues a refresh if a draft or staged attachment is active. The compatible close cancels the queued refresh. [Inbox window evidence](evidence/PK32.02-mail-inbox-verification.md#selected-0260-inbox-window-review)
 
 **Cooking list and choice**. The selected `025A` producer and `025B` parser match the bounded client replay for list contents, choice, and cancel. Live recipe acceptance remains open. [Cooking evidence](evidence/PK35.04-cooking-verification.md)

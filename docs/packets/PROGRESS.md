@@ -4845,3 +4845,7 @@ The selected source probe verifies `025A` list emission and `025B` choice handli
 ## 2026-11-22 — mailbox window and deferred open refresh
 
 The selected source probe verifies the six-byte mailbox open and compatible close forms. Production replay checks that an open refresh waits for the composer and staged attachment and is canceled if the inbox closes. Live mail-service verification remains open. [Inbox evidence](evidence/PK32.02-mail-inbox-verification.md#selected-0260-inbox-window-review)
+
+## 2026-11-22 — mail return and missing-read results
+
+The selected source probe verifies `0274` return replies and missing reads. Production replay checks invalid results and requires fresh detail after an ordinary timeout before a return. The selected server still deletes the original before saving the returned mail. [Return evidence](evidence/PK32.04-mail-removal-compose-verification.md#selected-0274-return-and-missing-read-results)
