@@ -592,14 +592,33 @@ void WeaponRefineSelectionReplay()
     const auto& notices = g_windowMgr.GetChatEvents();
     Require(notices.size() == 4 && notices[0].color == 0x00ffff00
         && notices[1].color == 0x00cdcd00 && notices[2].color == 0x00c8c8ff
+        && notices[0].text != notices[1].text
         && notices[2].text != notices[3].text && g_session.GetInventoryItemByIndex(101)->m_refiningLevel == 4,
         "weapon refine notices differed or changed the item without an inventory packet");
+
+    const std::vector<u8> remove{0xaf, 0, 101, 0, 1, 0};
+    receive(remove);
+    receive({0x23, 2, 0, 0, 0, 0, 0xb1, 4});
+    Require(!g_session.GetInventoryItemByIndex(101),
+        "0223 success recreated the weapon before the inventory snapshot");
+    receive({0xd0, 2, 30, 0, 101, 0, 0xb1, 4, 5, 1, 2, 0, 0, 0,
+        0, 5, 1, 0x10, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0});
+    receive({0x88, 1, 0, 0, 101, 0, 5, 0});
+    Require(g_session.GetInventoryItemByIndex(101)
+        && g_session.GetInventoryItemByIndex(101)->m_refiningLevel == 5,
+        "authoritative refresh did not restore the upgraded weapon");
+    receive({0x23, 2, 1, 0, 0, 0, 0xb1, 4});
+    Require(g_session.GetInventoryItemByIndex(101)
+        && g_session.GetInventoryItemByIndex(101)->m_refiningLevel == 5,
+        "0223 failure changed the weapon before the authoritative result");
+    receive({0x88, 1, 1, 0, 101, 0, 0, 0});
+    receive(remove);
+    Require(!g_session.GetInventoryItemByIndex(101), "authoritative failure did not remove the weapon");
     receive({0x21, 2, 4, 0});
     Require(g_windowMgr.m_roomMessageBox && g_windowMgr.m_roomMessageBox->GetMessageId() == 424,
         "empty weapon refine list did not show the reference notice");
     mode.ClearCraftingSelection();
     g_windowMgr.ClearChatEvents();
-    g_session.RemoveInventoryItem(101, 1);
     connection->Disconnect();
     SkillPacketReplayAccess::Restore(oldMode, oldModeType);
 }

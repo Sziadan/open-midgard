@@ -4785,3 +4785,7 @@ The selected `0215` probe checks the version gate and exact payload bytes. Runti
 ## 2026-11-22 — adoption rejection
 
 The selected source probe verifies the three `0216` rejection outcomes and their receipt by the first parent. The production replay checks exact notices, ignored full-width results and isolation from separate consent. [Adoption rejection evidence](evidence/PK45.03-adoption-result-0216.md)
+
+## 2026-11-22 — weapon refine
+
+The selected producer probe verifies `0221` offers and all four `0223` results. Production replay verifies distinct failure feedback and inventory ownership for success and destruction. [Weapon-refine evidence](evidence/PK35.02-refine-production-verification.md)

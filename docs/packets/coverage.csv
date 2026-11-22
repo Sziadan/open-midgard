@@ -438,9 +438,9 @@ AUDIT-0x021D,0x021D,map,C2S,PK47,PK01;PK02;PK48;PK46,Selected six-byte effects t
 AUDIT-0x021E,0x021E,map,S2C,PK47,PK01;PK02;PK48,Historical reduced-effects reply has no selected sender; 021D stores the flag,INACTIVE_FOR_SELECTED_SOURCE_CONFIG,PK47.04-LEGACY-EFFECTS-AND-PK
 AUDIT-0x021F,0x021F,map,S2C,PK47,PK01;PK02;PK48,Historical PK information has no selected sender,INACTIVE_FOR_SELECTED_SOURCE_CONFIG,PK47.04-LEGACY-EFFECTS-AND-PK
 AUDIT-0x0220,0x0220,map,S2C,PK47,PK01;PK02;PK48,Historical killer flag has no selected sender,INACTIVE_FOR_SELECTED_SOURCE_CONFIG,PK47.04-LEGACY-EFFECTS-AND-PK
-AUDIT-0x0221,0x0221,map,S2C,PK35,PK01;PK02;PK47;PK48;PK38,Selected weapon-refine row checks and empty reply preserve original selection in wire and rendered replay. Live acceptance remains open.,UNREVIEWED,PK35.02-WEAPON-REFINE;PK38.04-ITEM-ACTION-VERIFICATION
+AUDIT-0x0221,0x0221,map,S2C,PK35,PK01;PK02;PK47;PK48;PK38,Selected refine offer and its empty branch probed. Row ownership and chooser preserved in replay.,APPLICABLE_AND_FULLY_IMPLEMENTED_VERIFIED,PK35.02-WEAPON-REFINE;PK38.04-ITEM-ACTION-VERIFICATION
 AUDIT-0x0222,0x0222,map,C2S,PK47,PK01;PK02;PK48;PK46,Selected weapon-refine index and cancel sentinel captured,C2S_ONLY,PK46.02-CRAFTING-REQUESTS
-AUDIT-0x0223,0x0223,map,S2C,PK35,PK01;PK02;PK47;PK48,Selected weapon-refine result routes four localized notices without changing inventory; live verification remains open,UNREVIEWED,PK35.02-WEAPON-REFINE
+AUDIT-0x0223,0x0223,map,S2C,PK35,PK01;PK02;PK47;PK48,Selected four result frames probed. Distinct failure notice and authoritative inventory sequence replayed.,APPLICABLE_AND_FULLY_IMPLEMENTED_VERIFIED,PK35.02-WEAPON-REFINE
 AUDIT-0x0224,0x0224,map,S2C,PK39,PK01;PK02;PK47;PK48,Selected Taekwon point update displays signed delta and total with the reference color,APPLICABLE_AND_FULLY_IMPLEMENTED_VERIFIED,PK39.04
 AUDIT-0x0225,0x0225,map,C2S,PK39,PK01;PK02;PK47;PK48;PK46,Selected two-byte Taekwon rank request verified through slash submission,C2S_ONLY,PK39.04-SELECTED-VERIFICATION
 AUDIT-0x0226,0x0226,map,S2C,PK39,PK01;PK02;PK47;PK48,Selected Taekwon ranking list renders in the normal transcript,APPLICABLE_AND_FULLY_IMPLEMENTED_VERIFIED,PK39.04

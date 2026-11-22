@@ -9946,7 +9946,12 @@ void HandleWeaponRefineResult(CGameMode&, const PacketView& packet)
     const NoticeArguments args{{'s', name}};
     ro::UiMessageStrings strings;
     strings.Load();
-    auto notice = FormatLocalizedNotice(strings.Get(911 + result, fallback[result]), args);
+    auto text = strings.Get(911 + result, fallback[result]);
+    // The bundled table repeats the success text for result 1, which destroys the weapon.
+    if (result == 1 && text == strings.Get(911, fallback[0])) {
+        text = fallback[1];
+    }
+    auto notice = FormatLocalizedNotice(text, args);
     if (!notice) notice = FormatLocalizedNotice(fallback[result], args);
     if (notice) g_windowMgr.PushSourceChatEvent(notice->c_str(), colors[result], 6,
         ro::chat::NoticeRoute::Normal, ro::chat::NoticeType::None);

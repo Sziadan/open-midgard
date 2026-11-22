@@ -1,5 +1,7 @@
 # Packet implementation status
 
+**Weapon refine**. Selected `0221` offers and `0223` results match the replay. A failed refine now shows a distinct message when the bundled table repeats the success text. Inventory updates still come from the authoritative packets. [Weapon-refine contract](contracts/PK35.02-WEAPON-REFINE.md)
+
 **Adoption rejection**. Selected `0216` reports three eligibility failures to the first parent. Replay verifies the messages, full-width unknown codes, and isolation from a separate consent prompt. [Adoption rejection evidence](evidence/PK45.03-adoption-result-0216.md)
 
 **Skill messages**. Selected `0215` displays eleven Gospel and Full Strip notices. Replay verifies their text and confirms that ignored IDs preserve the next packet boundary. [Skill message evidence](evidence/PK45.03-skill-message.md)
