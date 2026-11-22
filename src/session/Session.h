@@ -186,7 +186,8 @@ struct MercenaryStatus {
     int level = 0, faith = 0;
     int job = -1;
     bool alive = false;
-    int expiresAt = 0, calls = 0, kills = 0;
+    u32 expiresAt = 0;
+    int calls = 0, kills = 0;
 };
 
 struct ElementalStatus {

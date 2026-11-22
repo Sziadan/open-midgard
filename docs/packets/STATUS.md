@@ -1,5 +1,7 @@
 # Packet implementation status
 
+**Mercenary initialization**. Selected `029B` preserves unsigned contract expiry in the status window. Replay verifies same-GID refresh and retirement of a replaced C++ controller. [Mercenary refresh evidence](evidence/PK29.04-mercenary-refresh.md)
+
 **Rental countdown and expiry**. Selected `0298` warns about the remaining time. Selected `0299` decrements one only if the inventory index still contains the named item. Scheduled expiry then applies the server's full-count `00AF`. [Rental evidence](evidence/PK33.05-rental-expiry.md)
 
 **Historical cart equipment list**. Selected `20080910` emits `02D2`. The retained `0297` route decodes the older 24-byte rows and replaces only cart equipment. [Cart list evidence](evidence/PK45.03-commerce-cart-item-lists.md)

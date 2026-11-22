@@ -47,9 +47,9 @@ const char* MercenaryTitle(int job)
     return "Monster Mercenary";
 }
 
-std::string ContractEndTime(int expiresAt)
+std::string ContractEndTime(u32 expiresAt)
 {
-    if (expiresAt <= 0) return {};
+    if (!expiresAt) return {};
     const std::time_t timestamp = expiresAt;
     const auto* localTime = std::localtime(&timestamp);
     char text[32]{};

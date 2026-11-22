@@ -2541,7 +2541,7 @@ void HandleMercenaryInit(CGameMode& mode, const PacketView& packet)
     status.combat.maxHp = ReadCompanionI32(data + 52);
     status.combat.sp = ReadCompanionI32(data + 56);
     status.combat.maxSp = ReadCompanionI32(data + 60);
-    status.expiresAt = ReadCompanionI32(data + 64);
+    status.expiresAt = ReadLE32(data + 64);
     status.faith = static_cast<s16>(ReadLE16(data + 68));
     status.calls = ReadCompanionI32(data + 70);
     status.kills = ReadCompanionI32(data + 74);

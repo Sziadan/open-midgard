@@ -4387,10 +4387,35 @@ void CompanionIdentityReplay()
     dispatchActor(replacement);
     Require(g_session.m_merGID == reentryMerc && g_session.GetMercSkillItems().size() == 1,
         "zero-GID snapshot changed the active mercenary");
-    dispatchActor(reentryMercIdentity);
+    auto refreshMerc = reentryMercIdentity;
+    constexpr char refreshedName[] = "Mercenary 23-byte name!";
+    static_assert(sizeof(refreshedName) == 24);
+    std::memcpy(refreshMerc.data() + 22, refreshedName, sizeof(refreshedName));
+    refreshMerc[8] = 0x34;
+    refreshMerc[9] = 0xf2;
+    refreshMerc[46] = 99;
+    putGid(refreshMerc.data() + 48, 0x01020304u);
+    putGid(refreshMerc.data() + 52, 0x02030405u);
+    putGid(refreshMerc.data() + 56, 0x00010203u);
+    putGid(refreshMerc.data() + 60, 0x00020304u);
+    putGid(refreshMerc.data() + 64, 0x80000001u);
+    refreshMerc[68] = 10;
+    putGid(refreshMerc.data() + 70, 1234);
+    putGid(refreshMerc.data() + 74, 5678);
+    refreshMerc[78] = 8;
+    dispatchActor(refreshMerc);
+    Require(ms.name == refreshedName && ms.level == 99 && ms.combat.magicAttack == 0xf234
+        && ms.combat.hp == 0x01020304 && ms.combat.maxHp == 0x02030405
+        && ms.combat.sp == 0x00010203 && ms.combat.maxSp == 0x00020304
+        && ms.expiresAt == 0x80000001u && ms.faith == 10 && ms.calls == 1234 && ms.kills == 5678
+        && ms.combat.attackRange == 8, "same-GID refresh lost mercenary snapshot fields");
     Require(ms.job == 6017 && g_session.m_merTarget.gid == reentryHomun && mode.m_skillUseInfo.id == 8201
         && g_windowMgr.m_merInfoWnd == refreshedWindow && g_session.GetMercSkillItems().empty(),
         "same-GID refresh discarded actor identity or controls before the refreshed list");
+    const auto refreshedDisplay = static_cast<UICompanionStatusWnd*>(refreshedWindow)->GetDisplay();
+    Require(std::any_of(refreshedDisplay.text.begin(), refreshedDisplay.text.end(), [](const auto& entry) {
+        return entry.value.rfind("2038-01-", 0) == 0;
+    }), "mercenary window did not display a high-bit expiry timestamp");
 
     constexpr u32 replacementMerc = 0xf2000044u;
     putGid(replacement.data() + 2, replacementMerc);

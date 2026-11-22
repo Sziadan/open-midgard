@@ -4873,3 +4873,7 @@ The two-profile source probe verifies the 24-byte `0297` row and the selected 26
 ## 2026-11-22 — rental countdown and expiry
 
 The source probe verifies countdown and scheduled expiry emission followed by full-count removal. Production replay verifies a stale `0299` preserves a replacement item and that invalid inventory indices are ignored. The immediate expiry acquisition path remains open. [Rental evidence](evidence/PK33.05-rental-expiry.md)
+
+## 2026-11-22 — mercenary initialization snapshot
+
+The selected source probe verifies the 80-byte `029B` snapshot. Production replay confirms mercenary fields and high-bit expiration text while preserving the active C++ controller on same-ID refresh. Live selected-server verification remains open. [Mercenary refresh evidence](evidence/PK29.04-mercenary-refresh.md#selected-029b-snapshot)
