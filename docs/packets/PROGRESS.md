@@ -4949,3 +4949,7 @@ The selected reachability review closes 26 client framing-only rows and three la
 ## 2026-11-22 — optional login boundary and script frames
 
 The `0825` review confirms the selected parser and the missing credential negotiation and validation. The separate OTP stub remains open. The selected `08B3` and `08D6` writer probes and replays verify maximum overhead text and matching dialog clear. [Login contract](contracts/PK44.LOGIN-REQUESTS.md#selected-sso-review) · [Overhead text evidence](evidence/PK25-showscript-overhead.md) · [Dialog clear evidence](evidence/PK25-clear-dialog.md)
+
+## 2026-11-22 — character selection boundaries and primary speech
+
+Source probes verify the valid slot reply and the separate ordinary and on-demand character-list writers. Slot moves and paging remain open. The `006D` full-capacity replay already verifies the return-to-login recovery. Selected `007A` and `0916` are inactive. Selected nearby speech and self echo pass the source probe, production stream and focused chat checks. [Character list](contracts/PK44.CHAR-LIST-ENTRY.md#selected-paging-versus-ordinary-entry) · [Speech evidence](evidence/PK24.04-resource-and-state-verification.md#selected-legacy-spawn-and-speech-review)

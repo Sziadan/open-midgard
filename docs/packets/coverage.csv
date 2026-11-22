@@ -21,7 +21,7 @@ AUDIT-0x0076,0x0076,map,S2C,PK47,PK01;PK02;PK48,Historical remote character look
 AUDIT-0x0077,0x0077,map,S2C,PK47,PK01;PK02;PK48,Historical local player look update has no selected sender,INACTIVE_FOR_SELECTED_SOURCE_CONFIG,PK47.04-LEGACY-CHARACTER-LOOK
 AUDIT-0x0078,0x0078,map,S2C,PK24,PK01;PK02;PK47;PK48;PK45,Selected fallback idle fixed layout posture and guild flag appearance verified in PK45.02-server-spawn-20080910-font-pair.md.,APPLICABLE_AND_FULLY_IMPLEMENTED_VERIFIED,PK45.02-ACTOR-FALLBACK-ENTRY
 AUDIT-0x0079,0x0079,map,S2C,PK24,PK01;PK02;PK47;PK48;PK45,Selected server emits 02ED or fallback 007C; 0079 S2C is guarded to packet versions below 4 in PK45.02-server-spawn-20080910-font-pair.md.,INACTIVE_FOR_SELECTED_SOURCE_CONFIG,PK45.02-ACTOR-FALLBACK-ENTRY
-AUDIT-0x007A,0x007A,map,unresolved,PK24,PK01;PK02;PK47;PK48;PK45,Provisional source-symbol family routing; manually confirm canonical identity,UNREVIEWED,
+AUDIT-0x007A,0x007A,map,unresolved,PK24,PK01;PK02;PK47;PK48;PK45,Selected 58-byte length entry has a null parser and no sender. Legacy client framing remains.,INACTIVE_FOR_SELECTED_SOURCE_CONFIG,PK24.04-RESOURCE-AND-STATE-VERIFICATION
 AUDIT-0x007B,0x007B,map,S2C,PK45,PK01;PK02;PK47;PK48,Retained packet declaration selects 007B only before version 4 and selected 20080910 emits 02EC as documented in PK45.02-server-walking-20080910.md.,INACTIVE_FOR_SELECTED_SOURCE_CONFIG,PK45.03-ACTOR-WALKING
 AUDIT-0x007C,0x007C,map,S2C,PK24,PK01;PK02;PK47;PK48;PK45,Selected fallback spawn and size fields plus pet and guild flag actor paths verified in PK45.02-server-spawn-20080910-font-pair.md.,APPLICABLE_AND_FULLY_IMPLEMENTED_VERIFIED,PK45.02-ACTOR-FALLBACK-ENTRY
 AUDIT-0x007D,0x007D,map,C2S,PK47,PK01;PK02;PK48;PK46,Selected two-byte load acknowledgment captured with initial-send recovery and same-map retry,C2S_ONLY,PK46.02-map-load-end-ack
@@ -40,8 +40,8 @@ AUDIT-0x0089,0x0089,map,C2S,PK47,PK01;PK02;PK48;PK46,Selected eight-byte time re
 AUDIT-0x008A,0x008A,map,S2C,PK45,PK01;PK02;PK47;PK48,Selected packet declaration emits 02E1 and excludes the older 008A form. Compatibility decoding is verified in PK45.02-actor-action-notify.md.,INACTIVE_FOR_SELECTED_SOURCE_CONFIG,PK45.02-ACTOR-ACTION-NOTIFY
 AUDIT-0x008B,0x008B,map,S2C,PK47,PK01;PK02;PK48,Historical action position has no selected sender; exact historical layout remains open,INACTIVE_FOR_SELECTED_SOURCE_CONFIG,PK47.04-LEGACY-ACTION-POSITION
 AUDIT-0x008C,0x008C,map,C2S,PK50,PK01;PK02;PK47;PK48;PK46,Selected actor name request captured from hover and replayed through both reply forms,C2S_ONLY,PK46.02-map-actor-name-request
-AUDIT-0x008D,0x008D,map,S2C,PK24,PK01;PK02;PK47;PK48;PK45;PK09,Nearby speech layout and autosave verified in PK09.21 replay. Live speech and actor presentation remain open.,UNREVIEWED,PK09.21-PRIMARY-SPEECH
-AUDIT-0x008E,0x008E,map,S2C,PK24,PK01;PK02;PK47;PK48;PK45;PK09,Self-echo layout and autosave verified in PK09.21 replay. Live speech and actor presentation remain open.,UNREVIEWED,PK09.21-PRIMARY-SPEECH
+AUDIT-0x008D,0x008D,map,S2C,PK24,PK01;PK02;PK47;PK48;PK45;PK09,Selected nearby speech writer and source label replay pass. Live speech remains open.,APPLICABLE_AND_FULLY_IMPLEMENTED_VERIFIED,PK09.21-PRIMARY-SPEECH
+AUDIT-0x008E,0x008E,map,S2C,PK24,PK01;PK02;PK47;PK48;PK45;PK09,Selected speaker echo and chat replay pass. Live speech remains open.,APPLICABLE_AND_FULLY_IMPLEMENTED_VERIFIED,PK09.21-PRIMARY-SPEECH
 AUDIT-0x0090,0x0090,map,C2S,PK25,PK01;PK02;PK47;PK48;PK46,Selected seven-byte contact request captured; live NPC subtype outcomes remain open,C2S_ONLY,PK46.02-map-npc-contact-request
 AUDIT-0x0091,0x0091,map,S2C,PK25,PK01;PK02;PK47;PK48;PK45,Provisional source-symbol family routing; manually confirm canonical identity,UNREVIEWED,
 AUDIT-0x0092,0x0092,map,S2C,PK25,PK01;PK02;PK47;PK48;PK45,Provisional source-symbol family routing; manually confirm canonical identity,UNREVIEWED,
@@ -887,8 +887,8 @@ AUDIT-0x08C5,0x08C5,login/char,C2S,PK44,PK01;PK02;PK47;PK48;PK46,"PIN handlers, 
 AUDIT-0x08CA,0x08CA,map,S2C,PK40,PK01;PK02;PK47;PK48,Scheduler list emitter only reachable through later 08C9 parser,INACTIVE_FOR_SELECTED_SOURCE_CONFIG,PK40.05-SELECTED-VERIFICATION
 AUDIT-0x08CF,0x08CF,map,S2C,PK24,PK01;PK02;PK47;PK48,Spirit charm attribute emitters require PACKETVER 20111102,INACTIVE_FOR_SELECTED_SOURCE_CONFIG,PK47.04-LATER-08XX-NOTICES
 AUDIT-0x08D2,0x08D2,map,S2C,PK47,PK01;PK02;PK48,Selected Snap uses 0117 and all 08D2 sends have zero registered length,INACTIVE_FOR_SELECTED_SOURCE_CONFIG,PK47.04-FASTMOVE
-AUDIT-0x08D4,0x08D4,login/char,C2S,PK44,PK01;PK02;PK47;PK48;PK46,Server transaction/layout traced in PK44.CHAR-SLOT-MOVE.md; no current-client path; 0x08D4 invalid-source-slot branch reads char_moves[from] before bounds-safe reply.,UNREVIEWED,PK44.CHAR-SLOT-MOVE
-AUDIT-0x08D5,0x08D5,login/char,S2C,PK44,PK01;PK02;PK47;PK48,Server transaction/layout traced in PK44.CHAR-SLOT-MOVE.md; no current-client path; 0x08D4 invalid-source-slot branch reads char_moves[from] before bounds-safe reply.,UNREVIEWED,PK44.CHAR-SLOT-MOVE
+AUDIT-0x08D4,0x08D4,char,C2S,PK44,PK01;PK02;PK47;PK48;PK46,Selected valid-index result forms traced. Server bounds fix and client slot-move path remain open.,UNREVIEWED,PK44.CHAR-SLOT-MOVE
+AUDIT-0x08D5,0x08D5,char,S2C,PK44,PK01;PK02;PK47;PK48,Selected valid-index result forms traced. Server bounds fix and client slot-move path remain open.,UNREVIEWED,PK44.CHAR-SLOT-MOVE
 AUDIT-0x08D6,0x08D6,map,S2C,PK25,PK01;PK02;PK47;PK48,Selected direct six-byte writer and dialogue ownership replay pass. Live display remains open.,APPLICABLE_AND_FULLY_IMPLEMENTED_VERIFIED,PK25-CLEAR-DIALOG
 AUDIT-0x08D7,0x08D7,map,C2S,PK41,PK01;PK02;PK47;PK48;PK46,Queue application requires the later queue registry,INACTIVE_FOR_SELECTED_SOURCE_CONFIG,PK41.04-SELECTED-BATTLEGROUND-VERIFICATION
 AUDIT-0x08D8,0x08D8,map,S2C,PK41,PK01;PK02;PK47;PK48,Queue reply or reset absent from the selected registry,INACTIVE_FOR_SELECTED_SOURCE_CONFIG,PK41.04-SELECTED-BATTLEGROUND-VERIFICATION
@@ -904,7 +904,7 @@ AUDIT-0x0907,0x0907,map,C2S,PK47,PK01;PK02;PK48;PK46,Inventory tab move parser s
 AUDIT-0x0908,0x0908,map,S2C,PK47,PK01;PK02;PK48,Inventory favorite sender requires PACKETVER 20111122,INACTIVE_FOR_SELECTED_SOURCE_CONFIG,PK47.04-LATER-MAP-NOTICES
 AUDIT-0x090A,0x090A,map,C2S,PK41,PK01;PK02;PK47;PK48;PK46,Queue number request requires the later queue registry,INACTIVE_FOR_SELECTED_SOURCE_CONFIG,PK41.04-SELECTED-BATTLEGROUND-VERIFICATION
 AUDIT-0x090E,0x090E,map,S2C,PK41,PK01;PK02;PK47;PK48,Queue reply or reset absent from the selected registry,INACTIVE_FOR_SELECTED_SOURCE_CONFIG,PK41.04-SELECTED-BATTLEGROUND-VERIFICATION
-AUDIT-0x0916,0x0916,map,C2S,PK12,PK01;PK02;PK47;PK48;PK46,Provisional source-symbol family routing; manually confirm canonical identity,UNREVIEWED,
+AUDIT-0x0916,0x0916,map,C2S,PK12,PK01;PK02;PK47;PK48;PK46,Named guild invitation parser requires 20120410. Selected profile uses 0168.,INACTIVE_FOR_SELECTED_SOURCE_CONFIG,PK47.04-LATER-GUILD-INVITE-0916
 AUDIT-0x096E,0x096E,map,C2S,PK38,PK01;PK02;PK47;PK48;PK46,Later merge parser absent from effective 20080910 registry,INACTIVE_FOR_SELECTED_SOURCE_CONFIG,PK38.04-ITEM-ACTION-VERIFICATION
 AUDIT-0x0977,0x0977,map,S2C,PK24,PK01;PK02;PK47;PK48,Monster HP sender requires PACKETVER 20120404,INACTIVE_FOR_SELECTED_SOURCE_CONFIG,PK47.04-LATER-GAMEPLAY-PROFILES
 AUDIT-0x0979,0x0979,map,S2C,PK47,PK01;PK02;PK48,World info request parser is absent from the selected registry,INACTIVE_FOR_SELECTED_SOURCE_CONFIG,PK47.04-LATER-MAP-NOTICES
@@ -915,9 +915,9 @@ AUDIT-0x0988,0x0988,map,S2C,PK44,PK01;PK02;PK47;PK48,PK44.02.001 source-confirme
 AUDIT-0x0989,0x0989,map,S2C,PK44,PK01;PK02;PK47;PK48,PK44.02.001 source-confirmed clan identity and selected-config guards,INACTIVE_FOR_SELECTED_SOURCE_CONFIG,PK44.CLAN.0989-20131223+
 AUDIT-0x098E,0x098E,map,S2C,PK44,PK01;PK02;PK47;PK48,PK44.02.001 source-confirmed clan identity and selected-config guards,INACTIVE_FOR_SELECTED_SOURCE_CONFIG,PK44.CLAN.098E-20131223+
 AUDIT-0x099B,0x099B,map,S2C,PK47,PK01;PK02;PK48;PK19,Map property type and flags emitter requires PACKETVER 20121010 or newer; selected MAIN 20080910 emits 0199,INACTIVE_FOR_SELECTED_SOURCE_CONFIG,PK19.MAP-PROPERTIES
-AUDIT-0x099D,0x099D,login/char,S2C,PK44,PK01;PK02;PK47;PK48,Selected on-demand sender and three-record terminator confirmed in PK44.CHAR-LIST-ENTRY.md; client receiver and verified page trigger are absent.,UNREVIEWED,PK44.CHAR-LIST-ENTRY
+AUDIT-0x099D,0x099D,char,S2C,PK44,PK01;PK02;PK47;PK48,Selected on-demand path verified in source. Normal entry uses 006B and the client paging trigger and route remain open.,UNREVIEWED,PK44.CHAR-LIST-ENTRY
 AUDIT-0x09A0,0x09A0,login/char,S2C,PK44,PK01;PK02;PK47;PK48,Selected legacy character-list branch excludes the 09A0 send call under PACKETVER 20130000 in PK44.CHAR-LIST-ENTRY.md.,INACTIVE_FOR_SELECTED_SOURCE_CONFIG,PK44.CHAR-LIST-ENTRY
-AUDIT-0x09A1,0x09A1,login/char,C2S,PK44,PK01;PK02;PK47;PK48;PK46,Selected fixed request parser confirmed in PK44.CHAR-LIST-ENTRY.md; current client sender and verified request trigger are absent.,UNREVIEWED,PK44.CHAR-LIST-ENTRY
+AUDIT-0x09A1,0x09A1,char,C2S,PK44,PK01;PK02;PK47;PK48;PK46,Selected on-demand path verified in source. Normal entry uses 006B and the client paging trigger and route remain open.,UNREVIEWED,PK44.CHAR-LIST-ENTRY
 AUDIT-0x09A6,0x09A6,map,S2C,PK40,PK01;PK02;PK47;PK48,Banking parser or reply body requires PACKETVER 20130717,INACTIVE_FOR_SELECTED_SOURCE_CONFIG,PK40.01-SELECTED-COMMERCE-INVENTORY
 AUDIT-0x09A7,0x09A7,map,C2S,PK40,PK01;PK02;PK47;PK48;PK46,Banking parser or reply body requires PACKETVER 20130717,INACTIVE_FOR_SELECTED_SOURCE_CONFIG,PK40.01-SELECTED-COMMERCE-INVENTORY
 AUDIT-0x09A8,0x09A8,map,S2C,PK40,PK01;PK02;PK47;PK48,Banking parser or reply body requires PACKETVER 20130717,INACTIVE_FOR_SELECTED_SOURCE_CONFIG,PK40.01-SELECTED-COMMERCE-INVENTORY

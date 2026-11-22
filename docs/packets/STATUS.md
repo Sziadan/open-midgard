@@ -1,5 +1,7 @@
 # Packet implementation status
 
+**Character selection and speech**. Ordinary character entry passes replay. Slot moves await the server bounds fix and a client action, and on-demand paging awaits a client trigger. Selected `008D` nearby speech and `008E` self echo pass source and replay checks. [Slot-move contract](contracts/PK44.CHAR-SLOT-MOVE.md#selected-branch-recheck) · [Speech evidence](evidence/PK24.04-resource-and-state-verification.md#selected-legacy-spawn-and-speech-review)
+
 **Login and script packets**. Optional `0825` still needs a verified credential flow and server frame validation. The selected `08B3` and `08D6` writers and production replays pass at the overhead text size and dialogue ownership boundaries. [Login contract](contracts/PK44.LOGIN-REQUESTS.md#selected-sso-review) · [Dialog clear evidence](evidence/PK25-clear-dialog.md)
 
 **Later map packet review**. Selected `07E2` cooldown notices and `081D` elemental snapshots pass exact writer and client replay checks. The 26 framing-only rows and three later actor opcodes are inactive for the selected profile. [Map notice evidence](evidence/PK47.04-map-notice-continuation.md#pk4704-localized-value) · [Elemental evidence](evidence/PK29.03-elemental-snapshot.md)
