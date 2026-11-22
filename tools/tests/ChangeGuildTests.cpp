@@ -1,6 +1,7 @@
 #include <array>
 #include <cassert>
 #include <cstdint>
+#include <limits>
 #include <string>
 #include <unordered_map>
 
@@ -24,12 +25,14 @@ public:
     int m_emblemVersion = 0;
 
     void SetGuildInfo(int guildId, int emblemVersion);
+    bool CanDisplayGuildEmblem() const;
 };
 
 class CWorld {
 public:
     CGameActor* m_player = nullptr;
     std::unordered_map<u32, CGameActor*> actors;
+    void InvalidateBillboardFrameCache() {}
 
     CGameActor* GetGameActorByAID(u32 aid)
     {
@@ -98,6 +101,9 @@ int main()
     CGameActor emperium;
     emperium.m_job = 722;
     CWorld world;
+    CGameActor remote;
+    remote.m_isPc = 1;
+    world.actors.emplace(100, &remote);
     world.actors.emplace(10, &pc);
     world.actors.emplace(11, &ordinaryMonster);
     world.actors.emplace(12, &guardian);
@@ -107,6 +113,7 @@ int main()
     world.m_player = &pc;
     g_session.m_aid = 10;
     g_session.m_gid = 100;
+    g_session.m_localGuild.guildId = 50;
 
     std::array<u8, 12> bytes{};
     bytes[0] = 0xB4;
@@ -116,15 +123,16 @@ int main()
     Put16(bytes, 10, 7);
     HandleChangeGuild(mode, PacketView{0x01B4, 12, bytes.data()});
     assert(pc.m_gdid == 50 && pc.m_emblemVersion == 7);
+    pc.SetGuildInfo(0,0);
+    assert(pc.m_gdid == 50 && pc.m_emblemVersion == 7);
 
     Put32(bytes, 2, 100);
     Put32(bytes, 6, 51);
     Put16(bytes, 10, 8);
     HandleChangeGuild(mode, PacketView{0x01B4, 12, bytes.data()});
-    assert(g_session.m_localGuild.characterId == 100);
-    assert(g_session.m_localGuild.guildId == 51);
-    assert(g_session.m_localGuild.emblemVersion == 8);
-    pc.SetGuildInfo(50,7); // Restore the baseline for the original rejection cases.
+    assert(g_session.m_localGuild.guildId == 50);
+    assert(remote.m_gdid == 51 && remote.m_emblemVersion == 8);
+    assert(pc.m_gdid == 50 && pc.m_emblemVersion == 7);
 
     Put32(bytes, 2, 11);
     Put32(bytes, 6, 60);
@@ -145,12 +153,12 @@ int main()
     Put32(bytes, 6, 0);
     Put16(bytes, 10, 8);
     HandleChangeGuild(mode, PacketView{0x01B4, 12, bytes.data()});
-    assert(pc.m_gdid == 50 && pc.m_emblemVersion == 7);
+    assert(pc.m_gdid == 0 && pc.m_emblemVersion == 0 && g_session.m_localGuild.guildId == 50);
 
     mode.m_world = nullptr;
     HandleChangeGuild(mode, PacketView{0x01B4, 12, bytes.data()});
     HandleChangeGuild(mode, PacketView{0x01B4, 11, bytes.data()});
     HandleChangeGuild(mode, PacketView{0x01B4, 12, nullptr});
-    assert(pc.m_gdid == 50 && pc.m_emblemVersion == 7);
+    assert(pc.m_gdid == 0 && pc.m_emblemVersion == 0 && g_session.m_localGuild.guildId == 50);
     return 0;
 }

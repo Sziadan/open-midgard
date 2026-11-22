@@ -313,6 +313,7 @@ if(RO_BUILD_PACKET_REPLAY_TESTS)
 
     add_subdirectory(tools/tests/recovery_delta)
 
+    target_compile_definitions(ro_world PRIVATE RO_GR2_PACKET_REPLAY_HOOK)
     add_executable(packet_stream_replay_checks
         tools/tests/replay/PacketStreamReplay.cpp)
     target_compile_features(packet_stream_replay_checks PRIVATE cxx_std_17)

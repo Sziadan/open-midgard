@@ -110,7 +110,9 @@ void NpcClassChangeReplay()
     dispatch(npc.m_gid, 1285);
     Require(npc.m_job == 1285 && npc.m_billboardTexture == nullptr && ownedTextureDestructions == 1,
         "sprite-to-GR2 did not release the owned billboard exactly once");
-    dispatch(npc.m_gid, 1288);
+    Require(ReplayGr2ReplacementWithPendingLoad(npc.m_job, npc.m_gid, [&] {
+        dispatch(npc.m_gid, 1288);
+    }), "NPC replacement retained an old instance or reattached it when the pending model completed");
     Require(npc.m_job == 1288, "GR2-to-GR2 did not change the class");
     dispatch(npc.m_gid, 111);
     dispatch(npc.m_gid, 111);

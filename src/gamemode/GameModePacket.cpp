@@ -6598,22 +6598,26 @@ void HandlePetFeedResult(CGameMode& mode, const PacketView& packet)
 
 void HandleChangeGuild(CGameMode& mode, const PacketView& packet)
 {
-    if (!packet.data || packet.packetLength < 12 || mode.m_world == nullptr) {
-        return;
-    }
+    if (!packet.data || packet.packetLength != 12 || !mode.m_world) return;
 
-    CGameActor* actor = ResolveSkillPacketActor(mode, ReadLE32(packet.data + 2));
-    const u32 gid=ReadLE32(packet.data+2);
-    if(gid==g_session.m_gid || gid==g_session.m_aid) {
-        auto& guild=g_session.m_localGuild;
-        const u32 guildId=ReadLE32(packet.data+6);
-        if(guild.characterId!=g_session.m_gid || guild.guildId!=guildId)guild={};
-        guild.characterId=g_session.m_gid;guild.guildId=guildId;
-        guild.emblemVersion=ReadLE16(packet.data+10);
+    const u32 actorId = ReadLE32(packet.data + 2);
+    const u32 guildId = ReadLE32(packet.data + 6);
+    if (!actorId || guildId > static_cast<u32>((std::numeric_limits<int>::max)())) return;
+    const bool local = actorId == g_session.m_aid;
+    auto* actor = local ? mode.m_world->m_player : mode.m_world->GetGameActorByAID(actorId);
+    if (!actor || !actor->CanDisplayGuildEmblem()) return;
+
+    u32 emblemVersion = guildId ? ReadLE16(packet.data + 10) : 0;
+    const auto& affiliation = g_session.m_localGuild;
+    if (local && affiliation.guildId == guildId
+        && static_cast<u16>(affiliation.emblemVersion) == emblemVersion) {
+        // The area update carries a word. Keep the full version from 016C.
+        emblemVersion = affiliation.emblemVersion;
     }
-    if (actor != nullptr) {
-        actor->SetGuildInfo(ReadLE32(packet.data + 6), static_cast<s16>(ReadLE16(packet.data + 10)));
-    }
+    if (actor->m_gdid == static_cast<int>(guildId) && static_cast<u32>(actor->m_emblemVersion) == emblemVersion) return;
+    actor->m_gdid = static_cast<int>(guildId);
+    actor->m_emblemVersion = static_cast<int>(emblemVersion);
+    mode.m_world->InvalidateBillboardFrameCache();
 }
 
 namespace {

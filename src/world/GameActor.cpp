@@ -5088,13 +5088,16 @@ void CGameActor::SetGuildInfo(int guildId, int emblemVersion)
     if (guildId < 1 || (emblemVersion < 1 && m_job != 722)) {
         return;
     }
-    const bool isGuildActor = m_isPc != 0
-        || m_job == 1285 || m_job == 1286 || m_job == 1287 || m_job == 722;
-    if (!isGuildActor) {
+    if (!CanDisplayGuildEmblem()) {
         return;
     }
     m_gdid = guildId;
     m_emblemVersion = emblemVersion;
+}
+
+bool CGameActor::CanDisplayGuildEmblem() const
+{
+    return m_isPc != 0 || m_job == 1285 || m_job == 1286 || m_job == 1287 || m_job == 722;
 }
 
 void CGameActor::ClearChatBubbleText()

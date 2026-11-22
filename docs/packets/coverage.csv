@@ -328,11 +328,11 @@ AUDIT-0x01AC,0x01AC,map,S2C,PK23,PK01;PK02;PK47;PK48;PK45,Selected trap update a
 AUDIT-0x01AD,0x01AD,map,S2C,PK26,PK01;PK02;PK47;PK48;PK45,Selected Making Arrow list and empty and malformed handling verified by probe and production replay,APPLICABLE_AND_FULLY_IMPLEMENTED_VERIFIED,PK26.SPECIAL-SKILL-CHOICES
 AUDIT-0x01AE,0x01AE,map,C2S,PK47,PK01;PK02;PK48;PK46,Selected four-byte Making Arrow material and cancellation captured on the production socket,C2S_ONLY,PK26.SPECIAL-SKILL-CHOICES
 AUDIT-0x01AF,0x01AF,map,C2S,PK37,PK01;PK02;PK47;PK48;PK46,Selected four-byte cart appearance request captured,C2S_ONLY,PK46.02-CART-REQUESTS
-AUDIT-0x01B0,0x01B0,map,S2C,PK20,PK01;PK02;PK47;PK48;PK45,Selected class writer and NPC replacement replay verified. Forced pending model load remains open.,UNREVIEWED,PK20.NPC-CLASS-LIFETIME
+AUDIT-0x01B0,0x01B0,map,S2C,PK20,PK01;PK02;PK47;PK48;PK45,Selected class writer and NPC replacement verified including pending model completion and instance lifetime,APPLICABLE_AND_FULLY_IMPLEMENTED_VERIFIED,PK20.NPC-CLASS-LIFETIME
 AUDIT-0x01B1,0x01B1,map,S2C,PK47,PK01;PK02;PK48,Selected showdigit writer and timing verified by probe and replay. Live script acceptance remains open.,APPLICABLE_AND_FULLY_IMPLEMENTED_VERIFIED,PK47.04-DIGIT-CLOCK
 AUDIT-0x01B2,0x01B2,map,C2S,PK37,PK01;PK02;PK47;PK48;PK46,Selected shop open and setup cancellation captured,C2S_ONLY,PK46.02-VENDING-REQUESTS
 AUDIT-0x01B3,0x01B3,map,S2C,PK45,PK01;PK02;PK47;PK48,Selected 67-byte cutin is covered by production framing and Qt rendering with real BMP lookup and replacement and clear,APPLICABLE_AND_FULLY_IMPLEMENTED_VERIFIED,PK45.03-CUTIN
-AUDIT-0x01B4,0x01B4,map,S2C,PK12,PK01;PK02;PK47;PK48;PK45,Selected actor guild update writer verified. Client authority and clearing still need replay.,UNREVIEWED,PK12.ACTOR-GUILD-CHANGE
+AUDIT-0x01B4,0x01B4,map,S2C,PK12,PK01;PK02;PK47;PK48;PK45,Selected area writer and actor ownership and withdrawal verified by probe and production replay,APPLICABLE_AND_FULLY_IMPLEMENTED_VERIFIED,PK12.ACTOR-GUILD-CHANGE
 AUDIT-0x01B5,0x01B5,login,S2C,PK47,PK01;PK02;PK48,Historical billing information has no selected sender,INACTIVE_FOR_SELECTED_SOURCE_CONFIG,PK47.04-LEGACY-BILLING
 AUDIT-0x01B6,0x01B6,map,S2C,PK12,PK01;PK02;PK47;PK48;PK45,Selected summary source gate and affiliation ordering verified by probe and production replay,APPLICABLE_AND_FULLY_IMPLEMENTED_VERIFIED,PK12.GUILD-SUMMARY
 AUDIT-0x01B7,0x01B7,map,C2S,PK47,PK01;PK02;PK48,Historical guild zeny request has no selected parser,INACTIVE_FOR_SELECTED_SOURCE_CONFIG,PK47.04-GUILD-ZENY

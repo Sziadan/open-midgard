@@ -31,6 +31,7 @@
 #include "qtui/QtUiState.h"
 #include "qtui/GuildEmblemUpload.h"
 #include "world/Gr2Monster.h"
+#include <functional>
 #endif
 #include "ui/UIChooseWnd.h"
 #include "ui/UILoginWnd.h"
@@ -327,6 +328,8 @@ struct LoginModeReplayAccess : CLoginMode {
         mode.PollNetwork();
     }
 };
+
+bool ReplayGr2ReplacementWithPendingLoad(int oldJob, u32 gid, const std::function<void()>& replace);
 
 namespace {
 using Clock=std::chrono::steady_clock;
@@ -8425,20 +8428,27 @@ void GuildRelationsAndMenuReplay()
 
 void GuildSummaryAndRosterReplay()
 {
-    SetCase("guild_summary_and_roster", "PK45.03", "01b6-0154-016c-016f-selected",
+    SetCase("guild_summary_and_roster", "PK45.03", "01b6-0154-016c-016f-01b4-selected",
         "ProcessGameModePacketLoop -> production guild snapshot handlers");
     const auto savedLocal = g_session.m_localGuild;
     const auto savedWindow = g_session.m_guildWindow;
     const auto savedCid = g_session.m_gid;
+    const auto savedAid = g_session.m_aid;
     g_session.m_localGuild = {};
     g_session.m_guildWindow = {};
     g_session.m_gid = 200;
+    g_session.m_aid = 100;
     auto& local = g_session.m_localGuild;
     auto& window = g_session.m_guildWindow;
     CGameMode mode;
     CWorld world;
     CPlayer player;
-    player.m_gid = g_session.m_gid;
+    player.m_gid = g_session.m_aid;
+    player.m_isPc = 1;
+    CGameActor remote;
+    remote.m_gid = g_session.m_gid;
+    remote.m_isPc = 1;
+    world.RegisterActor(&remote);
     world.m_player = &player;
     mode.m_world = &world;
     auto& playerName = mode.m_actorNameListByGID[player.m_gid];
@@ -8466,6 +8476,24 @@ void GuildSummaryAndRosterReplay()
         && player.m_gdid == 77 && player.m_emblemVersion == 3
         && playerName.guildName == "Active Guild" && playerName.guildTitle.empty(),
         "selected affiliation did not establish active guild identity");
+    world.m_billboardFrameCacheValid = true;
+    receive(Unhex("b401c800000058000000dcfe"));
+    Require(remote.m_gdid == 88 && remote.m_emblemVersion == 0xfedc && local.guildId == 77
+        && player.m_gdid == 77 && !world.m_billboardFrameCacheValid,
+        "area guild update misrouted a character-ID collision or lost the high emblem word");
+    receive(Unhex("b401c8000000000000000000"));
+    Require(remote.m_gdid == 0 && remote.m_emblemVersion == 0 && local.guildId == 77,
+        "remote guild withdrawal retained its emblem or changed local affiliation");
+    auto fullVersion = belongs;
+    fullVersion[8] = 1;
+    receive(fullVersion);
+    receive(Unhex("b401640000004d0000000300"));
+    Require(local.emblemVersion == 0x10003 && player.m_emblemVersion == 0x10003
+        && local.permissions == 5, "area update superseded the full local affiliation version");
+    receive(Unhex("b40164000000000000000000"));
+    Require(player.m_gdid == 0 && player.m_emblemVersion == 0 && local.guildId == 77,
+        "appearance clearing removed membership before its authoritative packet");
+    receive(belongs);
     auto invalidAffiliation = belongs;
     invalidAffiliation[2] = 89;
     invalidAffiliation[14] = 2;
@@ -8587,6 +8615,8 @@ void GuildSummaryAndRosterReplay()
     local = savedLocal;
     window = savedWindow;
     g_session.m_gid = savedCid;
+    g_session.m_aid = savedAid;
+    world.m_actorList.clear();
     world.m_player = nullptr;
     mode.m_world = nullptr;
 }

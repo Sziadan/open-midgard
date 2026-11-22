@@ -8,6 +8,7 @@ void GuildDepartureReplay()
     const std::string reason = "%s" + std::string(38, 'R');
     CPlayer player;
     player.m_gid = localGid;
+    player.m_isPc = 1;
     g_world.m_player = &player;
     g_session.m_aid = localAid;
     g_session.m_gid = localGid;
@@ -105,6 +106,9 @@ void GuildDepartureReplay()
                 && mode.m_recordChatNum == previousNotices + 1
                 && mode.m_lastChat.find("Local reason") == std::string::npos,
             "self departure failed to clear the guild or emit its personal notice");
+        dispatch({0xb4, 1, static_cast<u8>(localAid), 0, 0, 0, 0, 0, 0, 0, 0, 0});
+        Require(g_session.m_localGuild.guildId == 0 && player.m_gdid == 0
+            && mode.m_recordChatNum == previousNotices + 1, "the withdrawal area update changed cleared affiliation");
         if (!expelled) leaveNotice = mode.m_lastChat;
     }
     Require(mode.m_lastChat != leaveNotice, "self expulsion reused the voluntary leave notice");

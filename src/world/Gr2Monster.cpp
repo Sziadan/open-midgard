@@ -16,6 +16,9 @@
 #include <cstdlib>
 #include <cstring>
 #include <future>
+#ifdef RO_GR2_PACKET_REPLAY_HOOK
+#include <functional>
+#endif
 #include <map>
 #include <memory>
 #include <string>
@@ -342,6 +345,34 @@ bool RenderGr2Instance(const Gr2MonsterState& state,const matrix& view,Instance&
     return triangles>0;
 }
 } // namespace
+
+#ifdef RO_GR2_PACKET_REPLAY_HOOK
+bool ReplayGr2ReplacementWithPendingLoad(int oldJob, u32 gid, const std::function<void()>& replace)
+{
+    const char* model = Gr2MonsterModel(oldJob);
+    if (!model || assets.count(model) || pending.count(model) || instances.count(gid)) return false;
+    struct Cleanup {
+        const char* model;
+        u32 gid;
+        ~Cleanup() {
+            pending.erase(model);
+            assets.erase(model);
+            instances.erase(gid);
+        }
+    } cleanup{model, gid};
+
+    // A promise keeps the same future consumed by GetAsset unready until
+    // the packet has run, independently of scheduler and asset speed.
+    std::promise<std::unique_ptr<CpuAsset>> load;
+    pending.emplace(model, load.get_future());
+    instances.emplace(gid, std::make_unique<Instance>());
+    if (GetAsset(oldJob) || !pending.count(model)) return false;
+    replace();
+    if (instances.count(gid) || !pending.count(model)) return false;
+    load.set_value(std::make_unique<CpuAsset>());
+    return GetAsset(oldJob) && !pending.count(model) && !instances.count(gid);
+}
+#endif
 
 bool RenderGr2Monster(const Gr2MonsterState& state,const matrix& view)
 {
