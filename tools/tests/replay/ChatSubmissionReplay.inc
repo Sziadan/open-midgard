@@ -375,9 +375,11 @@ void ChatSubmissionReplay()
     {
         struct EmotionPlayer : CPlayer {
             int emotion = -1;
-            void SendMsg(CGameObject*, int message, msgparam_t val, msgparam_t, msgparam_t) override
+            void SendMsg(CGameObject* sender, int message, msgparam_t val, msgparam_t b, msgparam_t c) override
             {
-                if (message == 21) emotion = static_cast<int>(val);
+                if (message != 21) return;
+                emotion = static_cast<int>(val);
+                if (emotion >= 81) CPlayer::SendMsg(sender, message, val, b, c);
             }
         } player;
         CWorld world;
@@ -395,8 +397,20 @@ void ChatSubmissionReplay()
         };
         dispatch({0xc0, 0, 0x42, 0, 0, 0xf2, 1});
         Require(mode.m_isReqEmotion && player.emotion == -1, "unrelated emotion cleared local pending state");
-        dispatch({0xc0, 0, 0x41, 0, 0, 0xf2, 81});
+        dispatch({0xc0, 0, 0x41, 0, 0, 0xf2, 88});
         Require(mode.m_isReqEmotion && player.emotion == -1, "unsupported emotion reached actor action");
+        dispatch({0xc0, 0, 0x41, 0, 0, 0xf2, 87});
+        int fallbackAction = -1;
+        if (!player.m_msgEffectList.empty()) {
+            CMsgEffect* effect = player.m_msgEffectList.back();
+            fallbackAction = effect->m_spriteActionIndex;
+            player.m_msgEffectList.pop_back();
+            g_world.m_gameObjectList.remove(effect);
+            delete effect;
+        }
+        Require(!mode.m_isReqEmotion && player.emotion == 87 && fallbackAction == 0,
+            "selected server emotion lost its local acknowledgment or reference fallback action");
+        mode.m_isReqEmotion = 1;
         dispatch({0xc0, 0, 0x41, 0, 0, 0xf2, 1});
         Require(!mode.m_isReqEmotion && player.emotion == 1, "local 00C0 did not clear and dispatch");
         submissionTick = 15002;

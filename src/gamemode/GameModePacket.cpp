@@ -7688,7 +7688,10 @@ void HandleCartOff(CGameMode& mode, const PacketView& packet)
 
 void HandleEmotion(CGameMode& mode, const PacketView& packet)
 {
-    if (!packet.data || packet.packetLength < 7 || packet.data[6] > 80) return;
+    // The selected server's emotion enum ends at ET_YUT7. Actor message 21
+    // applies the reference sprite fallback for IDs outside the action table.
+    constexpr u8 lastServerEmotion = 87;
+    if (!packet.data || packet.packetLength < 7 || packet.data[6] > lastServerEmotion) return;
     const u32 gid = ReadLE32(packet.data + 2);
     if (CGameActor* actor = ResolveSkillPacketActor(mode, gid)) {
         actor->SendMsg(actor, 21, packet.data[6], 0, 0);

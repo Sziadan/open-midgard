@@ -89,7 +89,7 @@ AUDIT-0x00BC,0x00BC,map,S2C,PK24,PK01;PK02;PK47;PK48;PK45,Provisional source-sym
 AUDIT-0x00BD,0x00BD,map,S2C,PK24,PK01;PK02;PK47;PK48;PK45,Provisional source-symbol family routing; manually confirm canonical identity,UNREVIEWED,
 AUDIT-0x00BE,0x00BE,map,S2C,PK24,PK01;PK02;PK47;PK48;PK45,Provisional source-symbol family routing; manually confirm canonical identity,UNREVIEWED,
 AUDIT-0x00BF,0x00BF,map,C2S,PK47,PK01;PK02;PK48;PK46,Selected three-byte player emotion request with production sender and reply replay,C2S_ONLY,PK46.02-PLAYER-EMOTION
-AUDIT-0x00C0,0x00C0,map,S2C,PK45,PK01;PK02;PK47;PK48,PK45.03-emotion-request-ack records local acknowledgment and retry replay. Server IDs 81 through 87 and live presentation remain open.,UNREVIEWED,
+AUDIT-0x00C0,0x00C0,map,S2C,PK45,PK01;PK02;PK47;PK48,Selected emotion range and acknowledgment ownership and reference fallback verified in PK45.03-emotion-request-ack.md.,APPLICABLE_AND_FULLY_IMPLEMENTED_VERIFIED,PK45.03-EMOTION-REQUEST-ACK
 AUDIT-0x00C1,0x00C1,map,C2S,PK47,PK01;PK02;PK48;PK46,"WHO command and recipient 34 capture the two-byte request, including service gates",C2S_ONLY,PK16.03-who
 AUDIT-0x00C2,0x00C2,map,S2C,PK47,PK01;PK02;PK48,Selected WHO reply is routed and replayed; live verification remains open,UNREVIEWED,PK16.03-who
 AUDIT-0x00C3,0x00C3,map,S2C,PK47,PK01;PK02;PK48,Historical eight-byte sprite change is replaced by 01D7 on selected profile,INACTIVE_FOR_SELECTED_SOURCE_CONFIG,PK47.04-LEGACY-SPRITE-CHANGE

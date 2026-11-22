@@ -2,6 +2,8 @@
 
 **Actor action notifications**. `02E1` replay verifies signed damage, both disguise routes, endure, critical hits, lucky dodge, status-dependent misses, and cumulative damage and reactions. The reference dispatcher's pet and monster speech paths are open. [Action notification evidence](evidence/PK45.02-actor-action-notify.md#cumulative-hit-reactions)
 
+**Emotion acknowledgment**. Selected `00C0` accepts IDs 0 through 87. The seven IDs beyond the reference action table use its action-0 fallback. A local reply clears the pending request. [Emotion evidence](evidence/PK45.03-emotion-request-ack.md#offline-verification)
+
 **Actor direction**. Selected `009C` updates body and head facing for established actors, including a disguised self copy. Direction replies for unknown actors leave presence unchanged. [Direction verification](evidence/PK45.03-actor-direction.md#production-direction-verification)
 
 **Self movement and correction**. `0087` uses the current world actor's ID, and `0088` stops a path even at its source cell. `01FF` relocates the actor while preserving the path, pose, and pending acknowledgement. Replay covers tick rollover, standalone slide, disguised self copies, and slide followed by correction. [Movement replay](evidence/PK45.03-actor-position-correction.md#production-movement-replay)

@@ -23,6 +23,7 @@ cpp.write_text(r'''
 #include <tuple>
 #include <vector>
 using LONG=long;
+using u8=std::uint8_t;
 struct RECT { LONG left,top,right,bottom; };
 struct SprImg { int width=10,height=10,isHalfW=0,isHalfH=0; };
 struct CSprClip { int x=0,y=0,sprIndex=0,clipType=0,angle=0,a=255; float zoomX=1,zoomY=1; };
@@ -57,9 +58,19 @@ int main() {
     unsigned char data[]={0xC0,0,2,0,0,0,80};
     mode.m_isReqEmotion=1; HandleEmotion(mode,{data,7});
     assert(remote.emotion==80 && mode.m_isReqEmotion==1);
-    data[6]=81; HandleEmotion(mode,{data,7});
+    for (int id=81;id<=87;++id) {
+        data[6]=static_cast<unsigned char>(id);
+        data[2]=2; HandleEmotion(mode,{data,7});
+        assert(remote.emotion==id && mode.m_isReqEmotion==1);
+        data[2]=1; HandleEmotion(mode,{data,7});
+        assert(local.emotion==id && mode.m_isReqEmotion==0);
+        mode.m_isReqEmotion=1;
+    }
+    data[6]=88; HandleEmotion(mode,{data,7});
+    assert(local.calls==88 && mode.m_isReqEmotion==1);
+    data[2]=2;
     data[6]=3; HandleEmotion(mode,{data,6}); HandleEmotion(mode,{nullptr,7});
-    data[2]=99; HandleEmotion(mode,{data,7}); assert(remote.calls==1);
+    data[2]=99; HandleEmotion(mode,{data,7}); assert(remote.calls==8 && mode.m_isReqEmotion==1);
     assert(EmotionAction(-1)==-1 && EmotionAction(81)==-1);
     assert(EmotionAction(4)==5 && EmotionAction(14)==4 && EmotionAction(34)==10 && EmotionAction(80)==79);
     assert(ResolveEmotionCommand("/!")==0 && ResolveEmotionCommand("/lv")==3);
@@ -106,7 +117,7 @@ int main() {
         assert((ResolveScreenEffectFlags(ssao,waves,effects,16)&4)==4);
         assert((ResolveScreenEffectFlags(ssao,waves,effects,0)&4)==0);
     }
-    std::cout << "PASS: all 81 emote IDs, packet validation, chat commands, head clearance, blindness independent of cosmetic settings\n";
+    std::cout << "PASS: all 88 selected receive IDs, packet validation, 81 chat command IDs, head clearance, blindness independent of cosmetic settings\n";
 }
 ''')
 compiler = Path('C:/Qt/Tools/mingw1310_64/bin/g++.exe')
