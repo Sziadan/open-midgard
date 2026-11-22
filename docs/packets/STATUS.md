@@ -1,5 +1,7 @@
 # Packet implementation status
 
+**Resurrection**. `0148` restores the actor's standing pose and pick eligibility. A known actor's resurrection releases the item acknowledgment, and self revival clears local death flags and retires the recovery option. Production replay covers the follow-up observer spawn. [Resurrection contract](contracts/PK45.03-RESURRECTION.md)
+
 **NPC images**. The `01B3` cutin is verified through the real packet router and Qt image provider. The renderer covers the five placements, moving and closing the centered windows, fallback and missing BMPs, filename replacement, and explicit clear. [Cutin contract](contracts/PK45.03-CUTIN.md)
 
 **Recovery**. Selected `013D` HP/SP recovery is verified under the signed-delta contract. The replay includes a synthetic AP-type frame and checks that it leaves legacy vitals and feedback untouched. The selected cutin emitter uses `01B3`, and historical `0145` is inactive. [Recovery evidence](evidence/PK45.03-recovery-notification.md) [Cutin profile evidence](evidence/PK45.03-show-image.md)

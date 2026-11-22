@@ -6908,7 +6908,7 @@ void BeginActorDeath(CGameMode& mode, CGameActor& actor, u32 gid)
 
 void HandleActorResurrection(CGameMode& mode, const PacketView& packet)
 {
-    if (!packet.data || packet.packetLength < 8) {
+    if (!packet.data || packet.packetLength != 8) {
         return;
     }
 
@@ -6917,19 +6917,27 @@ void HandleActorResurrection(CGameMode& mode, const PacketView& packet)
         return;
     }
 
-    if (CGameActor* actor = FindRuntimeActorForVanish(mode, gid)) {
+    const bool local = IsLocalPlayerActor(mode, gid);
+    CGameActor* const actor = FindRuntimeActorForVanish(mode, gid);
+    if (actor) {
         actor->SendMsg(actor, 98, 0, 0, 0);
     }
 
-    if (IsLocalPlayerActor(mode, gid)) {
+    if (local) {
+        // The reference also revives the actual world player for a self AID,
+        // even when the actor table resolved that AID to a different object.
+        if (CGameActor* player = mode.m_world ? mode.m_world->m_player : nullptr; player && player != actor) {
+            player->SendMsg(player, 98, 0, 0, 0);
+        }
         mode.m_isOnQuest = 0;
         mode.m_isPlayerDead = 0;
+    }
+    if (actor || local) {
+        // Reference actor message 98 releases the item acknowledgment globally.
         mode.m_waitingUseItemAck = 0;
     }
 
-    DbgLog("[GameMode] resurrection gid=%u self=%d\n",
-        gid,
-        IsLocalPlayerActor(mode, gid) ? 1 : 0);
+    DbgLog("[GameMode] resurrection gid=%u self=%d\n", gid, local ? 1 : 0);
 }
 
 void LogActorPacketSample(const char* reason, const PacketView& packet)

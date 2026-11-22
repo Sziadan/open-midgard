@@ -104,6 +104,32 @@ void Pk24ActorOrderingReplay()
     Require(actorFor() == spawned && worldCount() == 1 && spawned->m_shield == 2101 && spawned->m_shoe == 0x2345,
         "duplicate selected spawn replaced the actor or discarded its shield or shoes");
 
+    mode.m_isPlayerDead = 1;
+    mode.m_isOnQuest = 1;
+    mode.m_waitingUseItemAck = 1;
+    dispatch(std::array<u8, 8>{0x48, 1, 0x77, 0xab, 0x34, 0x12, 0, 0}, 0x0148);
+    Require(mode.m_waitingUseItemAck == 1 && worldCount() == 1,
+        "resurrection of an unknown actor retired the item acknowledgment or materialized an actor");
+    dispatch(std::array<u8, 7>{0x80, 0, 0xcd, 0xab, 0x34, 0x12, 1}, 0x0080);
+    Require(actorFor() == spawned, "death removed the actor before its resurrection");
+    spawned->m_isLieOnGround = 1;
+    spawned->m_shouldAddPickInfo = 0;
+    spawned->m_isMotionFreezed = 1;
+    dispatch(std::array<u8, 8>{0x48, 1, 0xcd, 0xab, 0x34, 0x12, 0, 0}, 0x0148);
+    Require(spawned->m_stateId == 0 && spawned->m_baseAction == 0
+            && !spawned->m_isLieOnGround && !spawned->m_isMotionFreezed
+            && !spawned->m_vanishTime && !spawned->m_willBeDead && spawned->m_shouldAddPickInfo,
+        "resurrection did not return the existing actor to its pickable standing state");
+    Require(mode.m_isPlayerDead && mode.m_isOnQuest && !mode.m_waitingUseItemAck,
+        "remote resurrection did not isolate local death flags and release item acknowledgment");
+    mode.m_isPlayerDead = 0;
+    mode.m_isOnQuest = 0;
+    // The regular-ID observer receives this ordering when the disguise uses a player view.
+    dispatch(spawn, 0x02ed);
+    Require(actorFor() == spawned && worldCount() == 1 && spawned->m_stateId == 0
+            && spawned->m_shouldAddPickInfo && !spawned->m_isLieOnGround && spawned->m_job == 4001,
+        "the spawn following resurrection replaced the actor or undid its recovery");
+
     std::array<u8, 60> idle{};
     std::copy_n(spawn.begin(), 55, idle.begin());
     idle[0] = 0xee;

@@ -225,7 +225,7 @@ AUDIT-0x0144,0x0144,map,S2C,PK25,PK01;PK02;PK47;PK48,"Explicit finding, ignored-
 AUDIT-0x0145,0x0145,map,S2C,PK45,PK01;PK02;PK47;PK48,Selected registry retains a legacy length-only row and the selected emitter uses 01B3; no client stream frame for 0145,INACTIVE_FOR_SELECTED_SOURCE_CONFIG,PK45.03-SHOW-IMAGE
 AUDIT-0x0146,0x0146,map,C2S,PK25,PK01;PK02;PK47;PK48;PK46,Selected close action captured after offline retry from production dialogue UI,C2S_ONLY,PK46.02-map-npc-dialog-close-request
 AUDIT-0x0147,0x0147,map,S2C,PK45,PK01;PK02;PK47;PK48;PK38,Source identity traced in PK38.04; retain PK38 for item-action integration,UNREVIEWED,PK38.04-ITEM-ACTION-VERIFICATION
-AUDIT-0x0148,0x0148,map,S2C,PK45,PK01;PK02;PK47;PK48,PK45.03-actor-resurrection traces pinned 8-byte S2C emitter with ignored type and AREA route; broader lifecycle replay remains open,UNREVIEWED,
+AUDIT-0x0148,0x0148,map,S2C,PK45,PK01;PK02;PK47;PK48,Selected 8-byte AREA resurrection is verified by the server emitter probe and production local and remote actor replays,APPLICABLE_AND_FULLY_IMPLEMENTED_VERIFIED,PK45.03-RESURRECTION
 AUDIT-0x0149,0x0149,map,C2S,PK47,PK01;PK02;PK48;PK46,Selected GM player context manner prompt carries captured AID type and amount,C2S_ONLY,PK46.02-GM-PLAYER-CONTEXT
 AUDIT-0x014A,0x014A,map,S2C,PK39,PK01;PK02;PK47;PK48,Selected acknowledgement shows the success text and consumes the quiet target result,APPLICABLE_AND_FULLY_IMPLEMENTED_VERIFIED,PK39.04
 AUDIT-0x014B,0x014B,map,S2C,PK39,PK01;PK02;PK47;PK48,Selected giver notice shows the bounded name for type zero and consumes type one quietly,APPLICABLE_AND_FULLY_IMPLEMENTED_VERIFIED,PK39.04

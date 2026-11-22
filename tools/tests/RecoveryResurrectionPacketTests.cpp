@@ -97,12 +97,12 @@ int main() {
     HandleActorResurrection(mode,PacketView{0x0148,8,bytes.data()});
     assert(remote.messages.empty()&&player.messages.empty());
 
-    // Remote actors receive message 98 and local session flags are untouched.
+    // A known remote actor releases item acknowledgment but leaves local death flags.
     WriteLE32(bytes.data()+2,200);
     mode.m_isOnQuest=1;mode.m_isPlayerDead=1;mode.m_waitingUseItemAck=1;
     HandleActorResurrection(mode,PacketView{0x0148,8,bytes.data()});
     assert(remote.messages.size()==1&&remote.messages[0].id==98&&remote.messages[0].sender==&remote);
-    assert(mode.m_isOnQuest==1&&mode.m_isPlayerDead==1&&mode.m_waitingUseItemAck==1);
+    assert(mode.m_isOnQuest==1&&mode.m_isPlayerDead==1&&mode.m_waitingUseItemAck==0);
 
     // Local AID falls back to the world player and clears the current implementation's flags.
     g_session={};g_session.m_gid=100;g_session.m_aid=100;

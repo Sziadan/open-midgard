@@ -454,9 +454,35 @@ void StandingResurrectionReplay()
         && !menu->m_show && mode.m_isPlayerDead && g_session.GetInventoryItems().front().m_num == 2,
         "recovery request changed death or inventory state locally");
 
-    dispatch(std::array<u8, 8>{0x48, 0x01, 0x78, 0x56, 0x34, 0x12, 1, 0});
-    Require(!mode.m_isPlayerDead && menu->GetEntryCount() == 4 && !request(),
+    mode.m_isOnQuest = 1;
+    mode.m_waitingUseItemAck = 1;
+    player.m_isLieOnGround = 1;
+    player.m_shouldAddPickInfo = 0;
+    const auto previousVitals = g_session.GetCharacterVitals();
+    dispatch(std::array<u8, 8>{0x48, 0x01, 0x78, 0x56, 0x34, 0x12, 0, 0});
+    Require(!mode.m_isPlayerDead && !mode.m_isOnQuest && !mode.m_waitingUseItemAck
+            && !player.m_isLieOnGround && player.m_shouldAddPickInfo && player.m_stateId == 0
+            && menu->GetEntryCount() == 4 && !request(),
         "self resurrection did not remove the recovery option");
+    Require(g_session.GetCharacterVitals().hp == previousVitals.hp
+            && g_session.GetCharacterVitals().sp == previousVitals.sp
+            && g_session.GetInventoryItems().front().m_num == 2,
+        "the resurrection notice changed vitals or spent a recovery item before their own packets");
+
+    CGameActor localAlias;
+    localAlias.m_gid = gid;
+    localAlias.m_isLieOnGround = 1;
+    localAlias.m_shouldAddPickInfo = 0;
+    player.m_isLieOnGround = 1;
+    player.m_shouldAddPickInfo = 0;
+    mode.m_runtimeActors[gid] = &localAlias;
+    // The trailing word is ignored. The world player still receives the self reset.
+    dispatch(std::array<u8, 8>{0x48, 0x01, 0x78, 0x56, 0x34, 0x12, 0xff, 0xff});
+    Require(!player.m_isLieOnGround && player.m_shouldAddPickInfo
+            && !localAlias.m_isLieOnGround && localAlias.m_shouldAddPickInfo,
+        "self resurrection revived an alias while leaving the real player lying down");
+    g_world.UnregisterActor(&localAlias);
+    mode.m_runtimeActors[gid] = &player;
     connection->Disconnect();
     g_windowMgr.DeleteWindow(menu);
     mode.m_world = nullptr;

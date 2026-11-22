@@ -81,7 +81,7 @@ assert "packet.packetLength < 6" in local_recovery
 local_actor_resolver = body(LOCAL, "CGameActor* FindRuntimeActorForVanish(CGameMode& mode, u32 gid)")
 assert "mode.m_runtimeActors.find(gid)" in local_actor_resolver
 assert "IsLocalPlayerActor(mode, gid) && mode.m_world && mode.m_world->m_player" in local_actor_resolver
-assert "packet.packetLength < 8" in local_resurrection and "if (gid == 0)" in local_resurrection
+assert "packet.packetLength != 8" in local_resurrection and "if (gid == 0)" in local_resurrection
 
 print("Recovery and Resurrection PE/Ref method bodies match each other.")
 print("Local packet tests cover HP/SP recovery and runtime actor resolution.")

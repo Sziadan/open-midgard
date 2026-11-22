@@ -1,5 +1,7 @@
 # Packet contract index
 
+[PK45.03-RESURRECTION](PK45.03-RESURRECTION.md) covers selected `0148` actor reset, local recovery flags, and disguise observer spawn ordering.
+
 [PK45.03-CUTIN](PK45.03-CUTIN.md) covers selected `01B3` framing, bitmap selection, placement, replacement, and clear.
 
 [PK45.03-ACTION-FAILURE](PK45.03-ACTION-FAILURE.md) covers the selected `013B` result, localized chat routing, retry retirement, and ammunition equip ordering.
