@@ -1,5 +1,7 @@
 # Packet implementation status
 
+**Blade Stop pairs**. Selected `01D1` now releases the original pose and freeze when the server reverses the IDs. Replay covers overlapping pairs, death, vanish, and independent ShowEFST state. Staged Cursed Circle expiry through `0196` remains open. [Blade Stop evidence](evidence/PK45.03-blade-stop.md)
+
 **Combo delay**. Selected `01D2` sets a relative deadline for the actor and supplies the duration to skill 272. Replay covers account aliases, actor removal and map exit. Live playback and the shared animation expiration check at system-clock rollover remain open. [Combo-delay contract](contracts/PK45.03-COMBO-DELAY.md)
 
 **Spirit counts**. Selected `01D0` updates the actor's CHOOKGI orbs and clears them at zero. The production replay verifies job selection and replacement. The selected server has no `01E1` producer. Live playback remains open. [Spirit-count contract](contracts/PK24.SPIRIT-COUNT.md)

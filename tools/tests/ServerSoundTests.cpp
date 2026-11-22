@@ -4,6 +4,7 @@
 #include <cstdio>
 #include <cstring>
 #include <string>
+#include <utility>
 #include <vector>
 
 using u8 = std::uint8_t;
@@ -13,15 +14,14 @@ struct CGameActor {
     vector3d m_pos;
     u32 delay = 0;
     u32 forceDuration = 0;
-    int m_isMotionFreezed = 0, m_isSprArgbFixed = 0, tint = 255;
+    bool bladeSource = false, bladeTarget = false;
     u32 m_gid = 77;
     void SetForceAnimEndTick(u32 tick) { delay = tick; }
-    void SetForceAnimation(int act, int motion, int maximum, int finishAct, int finishMotion, int animate, u32 duration, int loop) {
-        if (act == 96 && motion == 4 && maximum == 4 && finishAct == 96 && finishMotion == 4 && animate == 1 && loop == 0) {
-            forceDuration = duration;
-        }
+    void SetPacketBladeStop(bool source, bool target) {
+        if (source != bladeSource) forceDuration = source ? 0x5F5E0FFu : 1u;
+        bladeSource = source;
+        bladeTarget = target;
     }
-    void SetArgb(int, int r, int g, int b) { tint = (r == g && g == b) ? r : -1; }
 };
 struct CSession {
     struct ForceAnimTick { u32 aid, tick; };
@@ -43,6 +43,7 @@ struct PLAY_WAVE_INFO {
 struct CGameMode {
     CWorld* m_world = nullptr;
     std::vector<PLAY_WAVE_INFO> m_playWaveList;
+    std::vector<std::pair<u32, u32>> m_bladeStopPairs;
     void ProcessPlayWave();
 };
 struct PacketView { const u8* data; unsigned int packetLength; };
@@ -164,22 +165,25 @@ int main()
     HandleBladeStop(mode, { blade.data(), 13 });
     check(player.forceDuration == 0, "short Blade Stop packet rejected");
     HandleBladeStop(mode, { blade.data(), 14 });
-    check(player.forceDuration == 0x5F5E0FFu && player.m_isSprArgbFixed == 1 && player.tint == 64
-        && actor.m_isMotionFreezed == 1 && actor.m_isSprArgbFixed == 1 && actor.tint == 64,
-        "Blade Stop start fixes both tints and freezes target");
+    check(player.forceDuration == 0x5F5E0FFu && player.bladeSource && actor.bladeTarget,
+        "Blade Stop start records both roles");
     blade[10] = 0;
     world.actor = nullptr;
     HandleBladeStop(mode, { blade.data(), 14 });
-    check(player.forceDuration == 1 && player.m_isSprArgbFixed == 0 && player.tint == 255,
+    check(player.forceDuration == 1 && !player.bladeSource,
         "Blade Stop release restores source with absent target");
-    blade[2] = 99;
     world.actor = &actor;
-    HandleBladeStop(mode, { blade.data(), 14 });
-    check(actor.m_isMotionFreezed == 0 && actor.m_isSprArgbFixed == 0 && actor.tint == 255,
-        "Blade Stop release restores target with absent source");
     blade[10] = 1;
     HandleBladeStop(mode, { blade.data(), 14 });
-    check(actor.m_isMotionFreezed == 0 && actor.tint == 255, "Blade Stop start requires both actors");
+    world.m_player = nullptr;
+    blade[10] = 0;
+    HandleBladeStop(mode, { blade.data(), 14 });
+    check(!actor.bladeTarget, "Blade Stop release restores target with absent source");
+    world.m_player = &player;
+    blade[2] = 99;
+    blade[10] = 1;
+    HandleBladeStop(mode, { blade.data(), 14 });
+    check(!actor.bladeTarget, "Blade Stop start requires both actors");
     if (!failures) std::puts("24 sound/combo/Blade Stop checks passed; no media played.");
     return failures ? 1 : 0;
 }

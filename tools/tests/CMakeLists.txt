@@ -122,7 +122,7 @@ add_test(NAME server_sound_checks COMMAND server_sound_checks)
 file(READ "../../src/world/GameActorMsgHandler.cpp" combo_actor_source)
 file(READ "../../src/world/GameActor.cpp" combo_actor_impl_source)
 extract_body(combo_delay_packet_handler "${packet_source}"
-    "void HandleComboDelay(CGameMode& mode, const PacketView& packet)" "void HandleBladeStop(")
+    "void HandleComboDelay(CGameMode& mode, const PacketView& packet)" "void RefreshPacketBladeStop(")
 extract_body(combo_force_animation "${combo_actor_impl_source}"
     "void CRenderObject::SetForceAnimation(" "void CRenderObject::SetForceAnimation2(")
 extract_body(combo_force_end_tick "${combo_actor_impl_source}"
@@ -258,12 +258,21 @@ add_executable(forced_motion_checks ForcedMotionTests.cpp)
 target_compile_features(forced_motion_checks PRIVATE cxx_std_17)
 target_include_directories(forced_motion_checks PRIVATE "${CMAKE_CURRENT_BINARY_DIR}")
 add_test(NAME forced_motion_checks COMMAND forced_motion_checks)
-extract_body(blade_stop_packet_handler "${packet_source}"
+extract_body(blade_stop_refresh "${packet_source}"
+    "void RefreshPacketBladeStop(CGameMode& mode, u32 gid)" "void RetirePacketBladeStopActor(")
+extract_body(blade_stop_handler "${packet_source}"
     "void HandleBladeStop(CGameMode& mode, const PacketView& packet)" "void HandleIgnorePacket(")
 extract_body(blade_stop_force_animation "${actor_source}"
     "void CRenderObject::SetForceAnimation(" "void CRenderObject::SetForceAnimation2(")
+extract_body(blade_stop_frozen "${actor_source}"
+    "bool CRenderObject::IsMotionFrozen() const" "void CRenderObject::SetPacketBladeStop(")
+extract_body(blade_stop_presentation "${actor_source}"
+    "void CRenderObject::SetPacketBladeStop(bool source, bool target)" "bool CRenderObject::GetBladeStopPose(")
+extract_body(blade_stop_tint "${actor_source}"
+    "u32 CRenderObject::GetRenderTint() const" "void CRenderObject::ProcessMotion()")
 file(WRITE "${CMAKE_CURRENT_BINARY_DIR}/BladeStopIntegrationBodies.inc"
-    "${skill_packet_actor_lookup}\n${blade_stop_packet_handler}\n${blade_stop_force_animation}\n${motion_body}")
+    "${skill_packet_actor_lookup}\n${blade_stop_refresh}\n${blade_stop_handler}\n"
+    "${blade_stop_force_animation}\n${blade_stop_frozen}\n${blade_stop_presentation}\n${blade_stop_tint}\n${motion_body}")
 set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS
     ../../src/gamemode/GameModePacket.cpp ../../src/world/GameActor.cpp)
 add_executable(blade_stop_integration_checks BladeStopIntegrationTests.cpp)

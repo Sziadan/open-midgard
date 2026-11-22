@@ -4699,3 +4699,7 @@ The selected `01D0` emitter and production CHOOKGI replay verify sphere counts a
 ## 2026-11-22 — selected combo delay
 
 The selected `01D2` emitter probe and production replay verify relative deadlines and skill 272 consumption. The duration follows the canonical actor ID and expires from the cache on death, removal and map exit. [Combo-delay contract](contracts/PK45.03-COMBO-DELAY.md)
+
+## 2026-11-22 — Blade Stop pair ordering
+
+The selected `01D1` probe and production replay verify reversed release, overlapping pairs and cleanup. Packet-owned freeze and gray tint now coexist with the actor's other status presentation. The staged multi-target Cursed Circle expiry through `0196` remains open. [Blade Stop evidence](evidence/PK45.03-blade-stop.md)

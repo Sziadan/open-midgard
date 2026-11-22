@@ -10,6 +10,7 @@
 #include <memory>
 #include <optional>
 #include <string>
+#include <utility>
 #include <vector>
 
 // Forward declarations
@@ -289,6 +290,7 @@ public:
     std::map<u32, int> m_guildMemberStatusCache;
     std::map<u32, CellPos> m_actorPosList;
     std::map<u32, CGameActor*> m_runtimeActors;
+    std::vector<std::pair<u32, u32>> m_bladeStopPairs;
     std::map<u32, GroundItemState> m_groundItemList;
     std::list<u32> m_pickupReqItemNaidList;
     std::map<u32, u32> m_aidList;

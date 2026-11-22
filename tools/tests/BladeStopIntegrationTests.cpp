@@ -1,6 +1,9 @@
+#include <algorithm>
 #include <array>
 #include <cstdint>
 #include <cstdio>
+#include <utility>
+#include <vector>
 
 using u8 = std::uint8_t;
 using u32 = std::uint32_t;
@@ -18,13 +21,19 @@ struct CRenderObject {
     int m_isForceState = 0, m_isForceState2 = 0, m_isForceState3 = 0;
     int m_isForceAnimation = 0, m_isForceAnimFinish = 0, m_isForceAnimLoop = 0;
     int m_baseAction = 0, m_curAction = 0, m_curMotion = 0, m_motionType = 0, m_isMotionFinished = 0;
-    int m_isMotionFreezed = 0, m_isSprArgbFixed = 0, tint = 255;
+    int m_isMotionFreezed = 0;
+    enum class BladeStopPresentation { None, Frozen, Pose };
+    BladeStopPresentation m_bladeStop = BladeStopPresentation::None;
+    bool m_packetBladeStopSource = false, m_packetBladeStopTarget = false;
+    struct { u32 m_sprArgb = 0xffffffffu; } m_u28;
     float m_roty = 0, m_motionSpeed = 1;
     int Get8Dir(float) { return 2; }
     void SetForceAnimation(int act, int motion, int maximum, int finishAct, int finishMotion,
         int animate, u32 duration, int loop);
     void ProcessForcedMotion();
-    void SetArgb(int, int r, int g, int b) { tint = r == g && g == b ? r : -1; }
+    void SetPacketBladeStop(bool source, bool target);
+    bool IsMotionFrozen() const;
+    u32 GetRenderTint() const;
 };
 struct CGameActor : CRenderObject { u32 m_gid = 0; };
 struct CWorld {
@@ -32,7 +41,10 @@ struct CWorld {
     CGameActor* actor = nullptr;
     CGameActor* GetGameActorByAID(u32 aid) { return aid == 42 ? actor : nullptr; }
 };
-struct CGameMode { CWorld* m_world = nullptr; };
+struct CGameMode {
+    CWorld* m_world = nullptr;
+    std::vector<std::pair<u32, u32>> m_bladeStopPairs;
+};
 struct PacketView { const u8* data = nullptr; unsigned int packetLength = 0; };
 u32 ReadLE32(const u8* data) {
     return u32(data[0]) | (u32(data[1]) << 8) | (u32(data[2]) << 16) | (u32(data[3]) << 24);
@@ -70,8 +82,8 @@ int main() {
         "Blade Stop start configures the source actor's canonical forced pose");
     check(self.m_forceStateEndTick == 0x5F5E0FFu + 1000u,
         "Blade Stop source pose receives its production long deadline plus current tick");
-    check(self.m_isSprArgbFixed == 1 && self.tint == 64
-        && target.m_isMotionFreezed == 1 && target.m_isSprArgbFixed == 1 && target.tint == 64,
+    check(self.GetRenderTint() == 0xff404040u
+        && target.IsMotionFrozen() && target.GetRenderTint() == 0xff404040u,
         "Blade Stop start fixes both tints and freezes its target");
 
     self.ProcessForcedMotion();
@@ -84,18 +96,30 @@ int main() {
         "Blade Stop forced pose clamps its final frame without ending before its deadline");
 
     now = 2000;
+    writeLE32(2, 42);
+    writeLE32(6, 100);
     writeLE32(10, 0);
     HandleBladeStop(mode, PacketView{packet.data(), static_cast<unsigned int>(packet.size())});
     check(self.m_isForceState == 1 && self.m_forceStateEndTick == 2001
-        && self.m_isSprArgbFixed == 0 && self.tint == 255,
+        && self.GetRenderTint() == 0xffffffffu,
         "Blade Stop release restores source tint and schedules the one-tick pose tail");
-    check(target.m_isMotionFreezed == 0 && target.m_isSprArgbFixed == 0 && target.tint == 255,
+    check(!target.IsMotionFrozen() && target.GetRenderTint() == 0xffffffffu,
         "Blade Stop release unfreezes and restores target tint");
     now = 2001;
     self.ProcessForcedMotion();
     check(self.m_isForceState == 0 && self.m_forceStateEndTick == 0
         && self.m_isMotionFinished == 1 && self.m_motionType == 1,
         "Blade Stop pose exits at the release deadline through production forced-motion processing");
+
+    writeLE32(2, 100);
+    writeLE32(6, 42);
+    writeLE32(10, 1);
+    HandleBladeStop(mode, PacketView{packet.data(), static_cast<unsigned int>(packet.size())});
+    self.SetForceAnimation(80, 1, 2, 80, 2, 1, 250, 0);
+    writeLE32(10, 0);
+    HandleBladeStop(mode, PacketView{packet.data(), static_cast<unsigned int>(packet.size())});
+    check(self.m_forceAct == 80 && self.m_forceStateEndTick == now + 250 && !target.IsMotionFrozen(),
+        "Blade Stop release preserves a newer forced animation");
 
     if (failures == 0) std::puts("Blade Stop packet-to-forced-pose lifecycle passed; rendered pose excluded.");
     return failures == 0 ? 0 : 1;

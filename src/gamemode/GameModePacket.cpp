@@ -1051,36 +1051,65 @@ void HandleComboDelay(CGameMode& mode, const PacketView& packet)
     }
 }
 
+void RefreshPacketBladeStop(CGameMode& mode, u32 gid)
+{
+    CGameActor* actor = ResolveSkillPacketActor(mode, gid);
+    if (!actor) return;
+
+    bool source = false;
+    bool target = false;
+    for (const auto& pair : mode.m_bladeStopPairs) {
+        source |= pair.first == gid;
+        target |= pair.second == gid;
+    }
+    actor->SetPacketBladeStop(source, target);
+}
+
+void RetirePacketBladeStopActor(CGameMode& mode, u32 gid)
+{
+    auto& pairs = mode.m_bladeStopPairs;
+    bool changed = false;
+    for (auto it = pairs.begin(); it != pairs.end();) {
+        if (it->first != gid && it->second != gid) {
+            ++it;
+            continue;
+        }
+        const u32 partner = it->first == gid ? it->second : it->first;
+        it = pairs.erase(it);
+        changed = true;
+        RefreshPacketBladeStop(mode, partner);
+    }
+    if (changed) {
+        RefreshPacketBladeStop(mode, gid);
+    }
+}
+
 // Ref/GameModePacket.cpp:8808-8876 (0x5A8400).
 void HandleBladeStop(CGameMode& mode, const PacketView& packet)
 {
     if (!packet.data || packet.packetLength < 14 || !mode.m_world) {
         return;
     }
-    auto actorByAid = [&](u32 aid) -> CGameActor* { return ResolveSkillPacketActor(mode, aid); };
-    CGameActor* source = actorByAid(ReadLE32(packet.data + 2));
-    CGameActor* target = actorByAid(ReadLE32(packet.data + 6));
+    const u32 sourceAid = ReadLE32(packet.data + 2);
+    const u32 targetAid = ReadLE32(packet.data + 6);
+    const CGameActor* source = ResolveSkillPacketActor(mode, sourceAid);
+    const CGameActor* target = ResolveSkillPacketActor(mode, targetAid);
+    const std::pair<u32, u32> ids{source ? source->m_gid : sourceAid, target ? target->m_gid : targetAid};
+    auto& pairs = mode.m_bladeStopPairs;
+    auto pair = std::find(pairs.begin(), pairs.end(), ids);
     if (ReadLE32(packet.data + 10)) {
-        if (source && target) {
-            source->SetForceAnimation(96, 4, 4, 96, 4, 1, 0x5F5E0FFu, 0);
-            source->m_isSprArgbFixed = 1;
-            source->SetArgb(-1, 64, 64, 64);
-            target->m_isMotionFreezed = 1;
-            target->m_isSprArgbFixed = 1;
-            target->SetArgb(-1, 64, 64, 64);
-        }
+        if (!source || !target || source == target || pair != pairs.end()) return;
+        pairs.push_back(ids);
     } else {
-        if (source) {
-            source->SetForceAnimation(96, 4, 4, 96, 4, 1, 1u, 0);
-            source->m_isSprArgbFixed = 0;
-            source->SetArgb(-1, 255, 255, 255);
+        // The status that ends first can emit the active pair in reverse order.
+        if (pair == pairs.end()) {
+            pair = std::find(pairs.begin(), pairs.end(), std::make_pair(ids.second, ids.first));
         }
-        if (target) {
-            target->m_isMotionFreezed = 0;
-            target->m_isSprArgbFixed = 0;
-            target->SetArgb(-1, 255, 255, 255);
-        }
+        if (pair == pairs.end()) return;
+        pairs.erase(pair);
     }
+    RefreshPacketBladeStop(mode, ids.first);
+    RefreshPacketBladeStop(mode, ids.second);
 }
 
 // TEST_BODY_END server_sound_packet_family
@@ -6921,6 +6950,7 @@ CGameActor* FindRuntimeActorForVanish(CGameMode& mode, u32 gid)
 
 void BeginActorDeath(CGameMode& mode, CGameActor& actor, u32 gid)
 {
+    RetirePacketBladeStopActor(mode, actor.m_gid);
     g_session.RemoveForceAnimEndTick(actor.m_gid);
     actor.m_isVisible = 1;
     actor.m_vanishTime = 0;
@@ -8214,6 +8244,7 @@ void SnapRuntimeActorPosition(CGameMode& mode, CGameActor& actor, int tileX, int
 
 void RemoveRuntimeActor(CGameMode& mode, u32 gid)
 {
+    RetirePacketBladeStopActor(mode, gid);
     g_session.RemoveForceAnimEndTick(gid);
     mode.m_actorPosList.erase(gid);
     mode.m_aidList.erase(gid);

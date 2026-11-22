@@ -8277,6 +8277,7 @@ void DestroyDeferredRuntimeActors(CGameMode& mode);
 void ClearRuntimeActors(CGameMode& mode)
 {
     g_session.ClearForceAnimEndTicks();
+    mode.m_bladeStopPairs.clear();
     mode.ClearChatRoomState();
     mode.m_bossMapPosition = {-1, -1};
     mode.m_pvpRankStartTick = 0;
@@ -8293,6 +8294,9 @@ void ClearRuntimeActors(CGameMode& mode)
     mode.m_characterNameReqTimer.clear();
     CWorld* const world = mode.m_world ? mode.m_world : &g_world;
     if (world) {
+        if (world->m_player) {
+            world->m_player->SetPacketBladeStop(false, false);
+        }
         world->m_player = nullptr;
     }
 

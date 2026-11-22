@@ -4418,7 +4418,22 @@ void CRenderObject::SetAction(int act, int mot, int type) {
 
 bool CRenderObject::IsMotionFrozen() const
 {
-    return m_isMotionFreezed != 0 || m_bladeStop == BladeStopPresentation::Frozen;
+    return m_isMotionFreezed != 0 || m_bladeStop == BladeStopPresentation::Frozen
+        || m_packetBladeStopTarget;
+}
+
+void CRenderObject::SetPacketBladeStop(bool source, bool target)
+{
+    if (source != m_packetBladeStopSource) {
+        // Preserve a newer forced animation when the packet's pose has already been replaced.
+        const bool hasBladeStopPose = m_isForceState && m_forceAct == 96 && m_forceStartMot == 4
+            && m_forceMaxMot == 4 && m_forceFinishedAct == 96 && m_forceFinishedMot == 4;
+        if (source || hasBladeStopPose) {
+            SetForceAnimation(96, 4, 4, 96, 4, 1, source ? 0x5F5E0FFu : 1u, 0);
+        }
+    }
+    m_packetBladeStopSource = source;
+    m_packetBladeStopTarget = target;
 }
 
 bool CRenderObject::GetBladeStopPose(int& action, int& motion)
@@ -4433,7 +4448,7 @@ bool CRenderObject::GetBladeStopPose(int& action, int& motion)
 
 u32 CRenderObject::GetRenderTint() const
 {
-    return m_bladeStop == BladeStopPresentation::None
+    return m_bladeStop == BladeStopPresentation::None && !m_packetBladeStopSource && !m_packetBladeStopTarget
         ? m_u28.m_sprArgb
         : (m_u28.m_sprArgb & 0xff000000u) | 0x00404040u;
 }

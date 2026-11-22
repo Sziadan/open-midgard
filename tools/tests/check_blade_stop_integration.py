@@ -52,12 +52,10 @@ local_handler = definition(local_packet, "void HandleBladeStop(CGameMode& mode, 
 ref_handler = definition(ref_packet, "void __thiscall CGameMode::Zc_BladeStop(")
 pe_handler = definition(pe, "void __thiscall CGameMode::Zc_BladeStop(")
 for token in (
-    "packet.packetLength < 14", "ResolveSkillPacketActor(mode, aid)",
-    "source->SetForceAnimation(96, 4, 4, 96, 4, 1, 0x5F5E0FFu, 0)",
-    "source->m_isSprArgbFixed = 1", "source->SetArgb(-1, 64, 64, 64)",
-    "target->m_isMotionFreezed = 1", "target->m_isSprArgbFixed = 1",
-    "source->SetForceAnimation(96, 4, 4, 96, 4, 1, 1u, 0)",
-    "target->m_isMotionFreezed = 0", "source->SetArgb(-1, 255, 255, 255)",
+    "packet.packetLength < 14", "ResolveSkillPacketActor(mode, sourceAid)",
+    "ResolveSkillPacketActor(mode, targetAid)", "pairs.push_back(ids)",
+    "std::make_pair(ids.second, ids.first)", "pairs.erase(pair)",
+    "RefreshPacketBladeStop(mode, ids.first)", "RefreshPacketBladeStop(mode, ids.second)",
 ):
     if token not in local_handler:
         raise AssertionError(f"local Blade Stop handler missing {token}")
@@ -71,16 +69,13 @@ for label, handler in (("Ref", ref_handler), ("PE", pe_handler)):
             raise AssertionError(f"{label} Blade Stop handler missing {token}")
 if "router.Register(0x01D1, HandleBladeStop)" not in local_packet:
     raise AssertionError("local packet router does not register Blade Stop 0x01D1")
-require_order(local_handler, (
-    "source->SetForceAnimation(96, 4, 4, 96, 4, 1, 0x5F5E0FFu, 0)",
-    "source->m_isSprArgbFixed = 1", "source->SetArgb(-1, 64, 64, 64)",
-    "target->m_isMotionFreezed = 1", "target->m_isSprArgbFixed = 1",
-    "target->SetArgb(-1, 64, 64, 64)"), "local start")
-require_order(local_handler, (
-    "source->SetForceAnimation(96, 4, 4, 96, 4, 1, 1u, 0)",
-    "source->m_isSprArgbFixed = 0", "source->SetArgb(-1, 255, 255, 255)",
-    "target->m_isMotionFreezed = 0", "target->m_isSprArgbFixed = 0",
-    "target->SetArgb(-1, 255, 255, 255)"), "local release")
+presentation = definition(local_actor, "void CRenderObject::SetPacketBladeStop(")
+for token in (
+    "SetForceAnimation(96, 4, 4, 96, 4, 1, source ? 0x5F5E0FFu : 1u, 0)",
+    "m_packetBladeStopSource = source", "m_packetBladeStopTarget = target",
+):
+    if token not in presentation:
+        raise AssertionError(f"local Blade Stop presentation missing {token}")
 for label, handler in (("Ref", ref_handler), ("PE", pe_handler)):
     require_order(handler, (
         "SetForceAnimation(m_player, 96, 4, 4, 96, 4, 1, 0x5F5E0FFu, 0)",
@@ -123,8 +118,8 @@ if "0x555500" not in ref_actor.lower() or "00555500" not in pe:
 
 for token in (
     "0x5F5E0FFu + 1000u", "m_curAction == 98", "m_curMotion == 4",
-    "target.m_isMotionFreezed == 1", "now = 2000", "m_forceStateEndTick == 2001",
-    "now = 2001", "m_isForceState == 0", "target.m_isMotionFreezed == 0",
+    "target.IsMotionFrozen()", "now = 2000", "m_forceStateEndTick == 2001",
+    "now = 2001", "m_isForceState == 0", "!target.IsMotionFrozen()",
 ):
     if flat(token) not in flat(fixture):
         raise AssertionError(f"Blade Stop lifecycle fixture missing assertion token: {token}")

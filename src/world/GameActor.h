@@ -117,6 +117,7 @@ public:
     void ProcessForcedMotion();
     void SetArgb(int alpha, int red, int green, int blue);
     bool IsMotionFrozen() const;
+    void SetPacketBladeStop(bool source, bool target);
     bool GetBladeStopPose(int& action, int& motion);
     u32 GetRenderTint() const;
 
@@ -203,6 +204,8 @@ public:
 protected:
     enum class BladeStopPresentation { None, Frozen, Pose };
     BladeStopPresentation m_bladeStop = BladeStopPresentation::None;
+    bool m_packetBladeStopSource = false;
+    bool m_packetBladeStopTarget = false;
 };
 
 class CAbleToMakeEffect : public CRenderObject {
