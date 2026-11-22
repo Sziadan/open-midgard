@@ -484,7 +484,34 @@ bool Receive(CGameMode&,const PacketView& v){
         if(seller==g_session.m_aid){state.vendingActive=false;state.vendingPending=false;}
         return true;
     }
-    case 0xe5:case 0x1f4:if(n<(op==0xe5?26:32))return false;if(tradeCancelPending())return true;tradeReset();state.partnerId=0;state.tradeRequestTick=state.clock;state.partner=text(p+2,24);if(op==0x1f4)state.partnerId=read(p+26,4);state.tradeIncoming=true;state.trade.visible=true;state.status="Trade invitation. Review the player name before accepting.";return true;
+    case 0xe5:case 0x1f4: {
+        const bool extended = op == 0x1f4;
+        if (n != (extended ? 32 : 26)) return false;
+        const u32 inviterId = extended ? read(p + 26, 4) : 0;
+        const std::string inviterName = text(p + 2, 24);
+        if (inviterName.empty() || (extended && inviterId == 0)) return true;
+        if (tradeCancelPending() || state.tradeActive) return true;
+        if (g_session.m_isNoTrade) {
+            auto reply = packet(0xe6, 3);
+            reply[2] = 4;
+            send(reply);
+            return true;
+        }
+        tradeReset();
+        state.partnerId = inviterId;
+        state.tradeRequestTick = state.clock;
+        state.partner = inviterName;
+        state.tradeIncoming = true;
+        state.trade.visible = true;
+        state.status = "Trade invitation. Review the player name before accepting.";
+        if (extended) {
+            const u32 baseLevel = read(p + 30, 2);
+            if (baseLevel > 0 && baseLevel < 100) {
+                state.status += " Inviter base level " + std::to_string(baseLevel) + ".";
+            }
+        }
+        return true;
+    }
     case 0xe7:case 0x1f5:{
         if(n!=(op==0xe7?3:9))return false;
         const auto result = p[2];

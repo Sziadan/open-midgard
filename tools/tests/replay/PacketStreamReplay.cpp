@@ -9444,16 +9444,44 @@ void TradeLockProductionSendReplay()
 
 void TradeAcceptDeclineProductionSendReplay()
 {
-    SetCase("trade_accept_decline_production_send", "PK46.02", "PK01.02-final-00e6-trade-ack",
-        "Commerce::Action(tradeReply) -> production CRagConnection::SendPacket");
+    SetCase("trade_accept_decline_production_send", "PK45.03", "selected-01f4-legacy-00e5-trade-invite",
+        "production packet loop -> Commerce::Receive -> Commerce::Action(tradeReply)");
     const ro::commerce::State savedState = ro::commerce::state;
+    const int savedNoTrade = g_session.m_isNoTrade;
+    g_session.m_isNoTrade = 0;
     CRagConnection* const connection = CRagConnection::instance();
     connection->Disconnect();
     ro::commerce::Reset();
-    ro::commerce::state.tradeIncoming = true;
-    ro::commerce::state.partnerId = 77;
-    ro::commerce::state.partner = "Peer";
-    ro::commerce::state.tradePeers.emplace(77, ro::commerce::TradePeer{"Peer", 1});
+    CGameMode mode;
+    CGameModePacketRouter router;
+    RegisterDefaultGameModePacketHandlers(router);
+    TestConnection input;
+    const auto dispatch = [&](const std::vector<u8>& bytes) {
+        Require(input.QueueBytes(bytes) && ProcessGameModePacketLoop(mode, input, router, 1).packetsDispatched == 1,
+            "trade invite or result did not reach the production router");
+    };
+    auto& trade = ro::commerce::state;
+    std::vector<u8> legacy(26);
+    legacy[0] = 0xe5;
+    std::copy_n("Peer", 4, legacy.begin() + 2);
+    auto selected = legacy;
+    selected.resize(32);
+    selected[0] = 0xf4;
+    selected[1] = 1;
+    selected[26] = 77;
+    selected[30] = 92;
+    auto missingId = selected;
+    missingId[26] = 0;
+    dispatch(missingId);
+    Require(!trade.tradeIncoming && !trade.trade.visible, "zero inviter ID opened an extended trade invitation");
+    Require(input.QueueBytes(std::vector<u8>(selected.begin(), selected.end() - 1))
+            && ProcessGameModePacketLoop(mode, input, router, 1).packetsDispatched == 0 && !trade.tradeIncoming,
+        "partial extended invite changed trade state");
+    dispatch({selected.back()});
+    Require(trade.tradeIncoming && trade.trade.visible && trade.partnerId == 77 && trade.partner == "Peer"
+            && trade.status.find("Inviter base level 92.") != std::string::npos,
+        "selected invite lost its partner identity or base-level prompt");
+    ro::commerce::UpdateTradeContext(100, {{77, {"Peer", 1}}});
     ro::commerce::Command reply{};
     reply.action = "tradeReply";
     reply.amount = 1;
@@ -9468,32 +9496,29 @@ void TradeAcceptDeclineProductionSendReplay()
             "successful trade acceptance did not enter pending state");
         Require(peer.ReceiveExact(3) == std::vector<u8>({0xe6, 0x00, 0x03}),
             "trade acceptance did not emit the selected three-byte 0x00E6 frame");
-        CGameMode mode;
-        CGameModePacketRouter router;
-        RegisterDefaultGameModePacketHandlers(router);
-        TestConnection input;
-        const auto dispatch = [&](u8 partner) {
-            Require(input.QueueBytes({0xf5,1,3,partner,0,0,0,10,0})
-                && ProcessGameModePacketLoop(mode,input,router,1).packetsDispatched==1,
-                "trade acceptance result did not dispatch");
-        };
-        auto& trade = ro::commerce::state;
-        dispatch(0);
-        dispatch(78);
+        dispatch({0xf5, 1, 3, 0, 0, 0, 0, 10, 0});
+        dispatch({0xf5, 1, 3, 78, 0, 0, 0, 10, 0});
         Require(trade.tradeWaiting && !trade.tradeActive && trade.partnerId==77,
             "unowned acceptance displaced the pending partner");
-        dispatch(77);
+        dispatch({0xf5, 1, 3, 77, 0, 0, 0, 10, 0});
         Require(trade.tradeActive && trade.trade.visible && trade.partner=="Peer",
             "matching acceptance lost the partner's display name");
         trade.remoteZeny=9;
-        dispatch(77);
+        dispatch({0xf5, 1, 3, 77, 0, 0, 0, 10, 0});
         Require(trade.tradeActive && trade.remoteZeny==9,
             "duplicate acceptance reset an active exchange");
+        dispatch(selected);
+        Require(trade.tradeActive && !trade.tradeIncoming && trade.remoteZeny == 9,
+            "stale invite replaced the active exchange");
     }
 
     connection->Disconnect();
     ro::commerce::Reset();
-    ro::commerce::state.tradeIncoming = true;
+    dispatch(legacy);
+    Require(trade.tradeIncoming && trade.partner == "Peer" && trade.partnerId == 0,
+        "legacy invite did not retain its name-only identity");
+    ro::commerce::UpdateTradeContext(100, {{77, {"Peer", 1}}});
+    Require(trade.tradeIncoming && trade.partnerId == 77, "legacy invite did not resolve the nearby inviter name");
     reply.amount = 0;
     {
         LoopbackPeer peer(*connection);
@@ -9504,8 +9529,21 @@ void TradeAcceptDeclineProductionSendReplay()
             "trade decline did not emit the selected three-byte 0x00E6 frame");
     }
     connection->Disconnect();
+    ro::commerce::Reset();
+    g_session.m_isNoTrade = 1;
+    dispatch(selected);
+    Require(!trade.tradeIncoming && !trade.trade.visible, "failed automatic decline exposed a blocked invite");
+    {
+        LoopbackPeer peer(*connection);
+        dispatch(selected);
+        Require(peer.ReceiveExact(3) == std::vector<u8>{0xe6, 0, 4}
+                && !trade.tradeIncoming && !trade.trade.visible && !trade.tradeWaiting,
+            "blocked selected invite did not send an immediate decline without showing the prompt");
+    }
+    connection->Disconnect();
+    g_session.m_isNoTrade = savedNoTrade;
     ro::commerce::state = savedState;
-    std::cout << "{\"case_id\":\"trade_accept_decline_production_send\",\"contract_id\":\"PK46.02\",\"fixture_id\":\"PK01.02-final-00e6-trade-ack\",\"outcome\":\"PASS\",\"assertions\":\"failed accept preserves invite; accept emits type 3 and enters pending; decline emits type 4 and clears invite\"}" << std::endl;
+    std::cout << "{\"case_id\":\"trade_accept_decline_production_send\",\"contract_id\":\"PK45.03\",\"fixture_id\":\"selected-01f4-legacy-00e5-trade-invite\",\"outcome\":\"PASS\"}\n";
 }
 
 void TradeCommitProductionSendReplay()

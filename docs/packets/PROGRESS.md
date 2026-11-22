@@ -4627,3 +4627,7 @@ Selected `0229` applies the effective local option in a disguise pair, updates e
 ## 2026-11-22 — PK45.03 accepted character-select handoff
 
 The accepted `00B3` production replay verifies map cleanup and the queued login switch. Login initialization consumes the pending-return flag and reconnects to the saved character endpoint. The mock server returns the raw account echo and selected character-list frame. [Character-select verification](evidence/PK45.03-return-character-select-ack.md#production-verification)
+
+## 2026-11-22 — PK45.03 selected trade invitations
+
+The pinned server selects `01F4`. Production replay covers both invite layouts, the extended inviter fields, `/notrade` decline, and protection of an already active exchange. Legacy `00E5` is inactive on the selected server. [Trade invitation verification](evidence/PK45.03-commerce-trade-lifecycle.md#selected-trade-invitation-verification)
