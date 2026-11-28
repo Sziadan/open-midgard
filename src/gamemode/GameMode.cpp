@@ -5471,6 +5471,9 @@ bool SendWhisperChatMessage(const std::string& targetName, const std::string& me
         targetName.c_str(),
         message.c_str(),
         sent ? 1 : 0);
+    if (sent) {
+        CRagConnection::instance()->RecordWhisperRequest(targetName, message);
+    }
     return sent;
 }
 

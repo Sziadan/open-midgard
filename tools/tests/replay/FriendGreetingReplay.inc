@@ -50,7 +50,10 @@
         Require(g_MessageHi==1 && g_windowMgr.GetChatEvents().size()==events,"Hi counter did not survive another mode's failed-target reply/destruction");
         ack(mode,2);Require(g_MessageHi==1 && g_windowMgr.GetChatEvents().size()==events+1,"refused whisper reply incorrectly consumed Hi count");
         Require(g_windowMgr.OpenWhisperWindow("First",nullptr),"Hi private-owner fixture failed");restoreGreeting.owned=g_windowMgr.m_whisperWindows.at("First");
-        const auto privateRows=restoreGreeting.owned->GetRows().size();ack(mode,0);
+        const auto privateRows=restoreGreeting.owned->GetRows().size();
+        Require(mode.SendSourceWhisper("First","isolated"),"isolated Hi test whisper was rejected");
+        expectWhisper("First","isolated");
+        ack(mode,0);
         Require(g_MessageHi==1 && restoreGreeting.owned->GetRows().size()==privateRows+1,"dedicated owner must consume success before global Hi guard");
         g_windowMgr.DeleteWindow(restoreGreeting.owned);restoreGreeting.owned=nullptr;
         // Source increments after every attempted send, even when Berserk rejects all.

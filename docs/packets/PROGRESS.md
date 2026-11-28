@@ -5309,3 +5309,7 @@ The deployment-disabled Vulkan preview verified expulsion and dissolution cancel
 ## 2026-11-28 — PK15.02 cross-map party HP
 
 Overhead party HP now follows the shared same-map and online check in native and Qt. The Vulkan preview verified departure, retained HP off-map, return and roster removal. Full stream replay, party position state and native/Qt minimap rendering passed in 23.04 seconds. Live HP freshness remains open. Commit subject `packet(PK15.02): scope party overhead HP to the current map`. [Guild and party leaf audit](evidence/PK48.04-guild-and-party-leaf-audit.md)
+
+## 2026-11-28 — PK16.03 whisper reply ownership
+
+Whisper reply ownership now follows successful sends on the current transport. Overlapping results stay unattributed and a new connection clears pending state. The loopback replay checks both recovery paths and server notices without a result. Live multi-account acceptance remains open. Commit subject `packet(PK16.03): prevent misattributed whisper results`. [Privacy and social verification](evidence/PK16.04-verification-boundary.md)

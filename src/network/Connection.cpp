@@ -7,6 +7,7 @@
 #include <cstring>
 #include <map>
 #include <string>
+#include <utility>
 
 #if !RO_PLATFORM_WINDOWS
 #include <fcntl.h>
@@ -496,6 +497,23 @@ void CRagConnection::OnClose()
     m_expectedRawAccountIdEcho = 0;
     m_timeSyncRequestsSent = 0;
     m_timeSyncRepliesReceived = 0;
+    m_pendingWhisperReplies = 0;
+    m_whisperReply = {};
+}
+
+void CRagConnection::RecordWhisperRequest(const std::string& target, const std::string& text)
+{
+    // The result has no recipient field, and inter-server replies can reorder.
+    m_whisperReply = ++m_pendingWhisperReplies == 1 ? WhisperReply{target, text} : WhisperReply{};
+}
+
+std::optional<CRagConnection::WhisperReply> CRagConnection::ConsumeWhisperReply()
+{
+    if (m_pendingWhisperReplies == 0) {
+        return std::nullopt;
+    }
+    --m_pendingWhisperReplies;
+    return std::exchange(m_whisperReply, {});
 }
 
 u64 CRagConnection::ConsumeTimeSyncReply()

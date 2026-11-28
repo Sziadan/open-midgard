@@ -128,20 +128,24 @@ void WhisperReplay()
     Require(!g_windowMgr.m_whisperWindows.count("Outbox"),"send manufactured an acknowledged owner");incoming("Interleaved","incoming");
     Require(mode.m_lastWhisperName=="Outbox" && mode.m_lastWhisper=="outbound","incoming message replaced pending outgoing acknowledgement metadata");
     dispatch({0x98,0,0});auto* outbox=g_windowMgr.m_whisperWindows.at("Outbox");Require(outbox->GetRows().back().text=="Local : outbound" && outbox->GetRows().back().color==0x007800,"success acknowledgement did not reach per-name history with source own color");
-    dispatch({0x98,0,1});Require(outbox->GetRows().back().text=="(Outbox)MISSING","missing-character acknowledgement source format changed");
-    mode.m_hiddenWhisperAcknowledgements=1;const auto rows=outbox->GetRows().size();dispatch({0x98,0,1});
+    const auto reply = [&](const char* target, const char* text, u8 result) {
+        connection->RecordWhisperRequest(target, text);
+        dispatch({0x98,0,result});
+    };
+    reply("Outbox","outbound",1);Require(outbox->GetRows().back().text=="(Outbox)MISSING","missing-character acknowledgement source format changed");
+    mode.m_hiddenWhisperAcknowledgements=1;const auto rows=outbox->GetRows().size();reply("Outbox","outbound",1);
     Require(outbox->GetRows().size()==rows && mode.m_hiddenWhisperAcknowledgements==0,"case1 hidden acknowledgement guard changed");
-    mode.m_hiddenWhisperAcknowledgements=1;dispatch({0x98,0,2});Require(outbox->GetRows().back().text=="(Outbox)BLOCKED" && mode.m_hiddenWhisperAcknowledgements==1,"case2 incorrectly consumed hidden count");
-    dispatch({0x98,0,3});Require(outbox->GetRows().back().text=="(Outbox)BLOCKED ALL","case3 acknowledgement changed");mode.m_hiddenWhisperAcknowledgements=0;
+    mode.m_hiddenWhisperAcknowledgements=1;reply("Outbox","outbound",2);Require(outbox->GetRows().back().text=="(Outbox)BLOCKED" && mode.m_hiddenWhisperAcknowledgements==1,"case2 incorrectly consumed hidden count");
+    reply("Outbox","outbound",3);Require(outbox->GetRows().back().text=="(Outbox)BLOCKED ALL","case3 acknowledgement changed");mode.m_hiddenWhisperAcknowledgements=0;
     const auto outboxRows=outbox->GetRows().size();outbox->SetInputText("from editor");
     Require(outbox->SubmitInput() && outbox->GetInputText().empty() && outbox->GetRows().size()==outboxRows,"dedicated editor optimistically echoed or retained submitted draft");expectSend("Outbox","from editor");
     dispatch({0x98,0,0});Require(outbox->GetRows().back().text=="Local : from editor","dedicated editor acknowledgement did not echo authoritatively");
     outbox->SetInputText(u8"é");Require(!outbox->SubmitInput() && outbox->GetInputText().empty() && outbox->GetInputHistory().back()==u8"é" && last().text=="ENGLISH","America rejection changed clear/history/notice timing");
     outbox->SetInputText(std::string(69,'a')+u8"é");Require(outbox->GetInputText()==std::string(69,'a'),"70-byte editor split a UTF-8 boundary");
-    for(int i=0;i<31;++i){const auto text="history-"+std::to_string(i);outbox->SetInputText(text);Require(outbox->SubmitInput(),"history fixture send failed");expectSend("Outbox",text);}
+    for(int i=0;i<31;++i){const auto text="history-"+std::to_string(i);outbox->SetInputText(text);Require(outbox->SubmitInput(),"history fixture send failed");expectSend("Outbox",text);dispatch({0x98,0,0});}
     Require(outbox->GetInputHistory().size()==30 && outbox->GetInputHistory().front()=="history-1" && outbox->GetInputHistory().back()=="history-30","dedicated edit history cap/tail changed");
     outbox->OnKeyDown(VK_UP);Require(outbox->GetInputText()=="history-30","dedicated edit Up did not browse last submitted input");
-    outbox->OnKeyDown(VK_UP);outbox->SetInputText("replacement");Require(outbox->SubmitInput(),"browsed history replacement dispatch failed");expectSend("Outbox","replacement");
+    outbox->OnKeyDown(VK_UP);outbox->SetInputText("replacement");Require(outbox->SubmitInput(),"browsed history replacement dispatch failed");expectSend("Outbox","replacement");dispatch({0x98,0,0});
     Require(outbox->GetInputHistory().size()==30 && outbox->GetInputHistory()[28]=="replacement" && outbox->GetInputText()=="history-30","source browsed entry was appended/cleared instead of replaced and advanced");
     outbox->OnKeyDown(VK_DOWN);Require(outbox->GetInputText().empty(),"dedicated edit Down did not restore empty history tail");
     outbox->SetInputText("modal draft");g_windowMgr.m_editWindow=outbox;g_windowMgr.ShowRoomValidationMessage(13);
@@ -151,16 +155,38 @@ void WhisperReplay()
     g_windowMgr.DeleteWindow(outbox);g_windowMgr.OnKeyDown(VK_RETURN);
     Require(!g_windowMgr.m_modalWindow && !g_windowMgr.m_editWindow,"modal restored a deleted whisper editor");
     g_session.m_isShowWhisperWnd=g_session.m_isShowWhisperWnd_Friend=false;
-    mode.m_lastWhisperName="FallbackAck";mode.m_lastWhisper="echo";dispatch({0x98,0,0});
+    reply("FallbackAck","echo",0);
     Require(last().text=="( To FallbackAck ) : echo" && last().source.type==ro::chat::NoticeType::Whisper && last().source.talker=="FallbackAck","ordinary success fallback format/type/target changed");
     FRIEND_INFO globalFriend;globalFriend.characterName="GlobalFriend";g_session.m_friendList.push_back(globalFriend);
-    mode.m_lastWhisperName="GlobalFriend";mode.m_lastWhisper="echo";dispatch({0x98,0,0});Require(last().text=="[ To GlobalFriend ] : echo","friend success fallback lost selected bracket prefix");
-    mode.m_hiddenWhisperAcknowledgements=1;const auto hiddenEvents=g_windowMgr.GetChatEvents().size();dispatch({0x98,0,0});
+    reply("GlobalFriend","echo",0);Require(last().text=="[ To GlobalFriend ] : echo","friend success fallback lost selected bracket prefix");
+    mode.m_hiddenWhisperAcknowledgements=1;const auto hiddenEvents=g_windowMgr.GetChatEvents().size();reply("GlobalFriend","echo",0);
     Require(mode.m_hiddenWhisperAcknowledgements==0 && g_windowMgr.GetChatEvents().size()==hiddenEvents,"hidden success fallback was not consumed once");
-    mode.m_lastWhisperName="Peer";mode.m_hiddenWhisperAcknowledgements=1;dispatch({0x98,0,0});
+    mode.m_hiddenWhisperAcknowledgements=1;reply("Peer","echo",0);
     Require(mode.m_hiddenWhisperAcknowledgements==1 && peerWindow->GetRows().back().text=="Local : echo","existing hidden owner did not precede success hidden-counter guard");mode.m_hiddenWhisperAcknowledgements=0;
-    language(149);mode.m_lastWhisperName="NoOwner";g_windowMgr.m_chatWnd->SetState(0);dispatch({0x98,0,2});
+    language(149);g_windowMgr.m_chatWnd->SetState(0);reply("NoOwner","echo",2);
     Require(last().text=="(NoOwner)" && last().source.talker.empty() && g_windowMgr.m_chatWnd->GetExpansionState()==0,"known-empty error label or no-expansion fallback changed");language();
+    g_session.m_isShowWhisperWnd=true;
+    Require(mode.SendSourceWhisper("FirstTarget","one"),"first overlapping request rejected");
+    expectSend("FirstTarget","one");
+    Require(mode.SendSourceWhisper("SecondTarget","two"),"second overlapping request rejected");
+    expectSend("SecondTarget","two");
+    dispatch({0x98,0,2});
+    Require(last().text=="A whisper was refused by its recipient." && last().source.talker.empty(),
+        "an ambiguous refusal was attributed to a recipient");
+    dispatch({0x98,0,0});
+    Require(last().text=="A whisper was delivered." && last().source.talker.empty()
+            && !g_windowMgr.m_whisperWindows.count("FirstTarget")
+            && !g_windowMgr.m_whisperWindows.count("SecondTarget"),
+        "the final ambiguous result was attributed to a recipient");
+    const auto afterOverlap=g_windowMgr.GetChatEvents().size();
+    dispatch({0x98,0,0});
+    Require(g_windowMgr.GetChatEvents().size()==afterOverlap,"a reply without a request produced an echo");
+    g_session.m_isShowWhisperWnd=false;
+    Require(mode.SendSourceWhisper("Recovered","three"),"whisper after drained overlap rejected");
+    expectSend("Recovered","three");
+    Require(!mode.SendSourceWhisper(std::string(25,'N'),"invalid"),"overlong recipient reached the wire");
+    dispatch({0x98,0,0});
+    Require(last().text=="( To Recovered ) : three","a failed send replaced a correlated reply");
     mode.m_sourceLastSubmittedChat.clear();mode.m_sourceSameChatRepeatCount=0;
     Require(mode.SendSourceWhisper("Repeat","same"),"first repeated whisper rejected");expectSend("Repeat","same");incoming("Between","receive between sends");
     Require(mode.SendSourceWhisper("Repeat","same"),"second identical whisper rejected");expectSend("Repeat","same");
@@ -176,6 +202,8 @@ void WhisperReplay()
     language(941);incoming("ReplyPeer","empty auto-prefix");Require(SelectSocket(peer.peer.value,true,false,std::chrono::milliseconds(20))==0,"known-empty auto prefix did not suppress reply");language();g_session.m_onAutoMSG=false;
     const std::string target24(24,'N'),body221(221,'x');Require(mode.SendSourceWhisper(target24,body221),"maximum source body/name rejected");expectSend(target24,body221);
     Require(!mode.SendSourceWhisper("TooLong",std::string(222,'x')) && mode.m_lastWhisper.size()==222,"source222-byte body rejection/pending order changed");
+    // Five repeat requests, one automatic reply and one maximum-size request.
+    for (int i=0;i<7;++i) dispatch({0x98,0,0});
     Require(ro::commerce::PlayerAction(CGameMode::PlayerContext_RejectWhispering,0x55667788,"Muted"),"actual reject-whisper action failed");
     const auto exclude=peer.ReceiveExact(27);Require(exclude[0]==0xcf && exclude[26]==0 && g_session.IsExName("Muted"),"source local exclusion not updated after action");
     const auto events=g_windowMgr.GetChatEvents().size();incoming("Muted","must drop");Require(!g_windowMgr.m_whisperWindows.count("Muted") && g_windowMgr.GetChatEvents().size()==events,"excluded sender reached window/main");
@@ -189,13 +217,30 @@ void WhisperReplay()
     const std::string expectedLog="( From LogOnly ) : One\nTwo"+std::string("\0\r\n",3);
     Require(saved==expectedLog && mode.m_sourceAutoSaveChatCount==1,"source autosave did not retain embedded LF/NUL/CRLF bytes");
     g_session.m_isShowWhisperWnd=true;incoming("DedicatedLogSkip","no global save");Require(mode.m_sourceAutoSaveChatCount==1,"dedicated whisper incorrectly entered autosave fallback");
-    mode.m_lastWhisperName="DedicatedLogSkip";mode.m_hiddenWhisperAcknowledgements=1;dispatch({0x98,0,5});
+    mode.m_hiddenWhisperAcknowledgements=1;reply("DedicatedLogSkip","echo",5);
     Require(mode.m_sourceAutoSaveChatCount==2 && mode.m_hiddenWhisperAcknowledgements==1,"default acknowledgement lost independent autosave/hidden-counter behavior");mode.m_hiddenWhisperAcknowledgements=0;
     std::ifstream appended(log,std::ios::binary);const std::string all((std::istreambuf_iterator<char>(appended)),{});appended.close();
     Require(all==expectedLog+"(DedicatedLogSkip)MISSING"+std::string("\0\r\n",3),"default acknowledgement autosave bytes changed");
     Require(mode.ToggleSourceChatAutoSave() && !g_session.m_isSaveChat,"source autosave failed to disable");
     Require(mode.ToggleSourceChatAutoSave() && std::filesystem::u8path(mode.GetSourceAutoSaveChatPath()).filename()=="Chat001.txt","autosave collision did not choose first unused three-digit suffix");
     Require(mode.ToggleSourceChatAutoSave() && !g_session.m_isSaveChat,"second autosave disable failed");
+    Require(mode.SendSourceWhisper("SilentTarget","no result"),"request without a result was rejected");
+    expectSend("SilentTarget","no result");
+    incoming("Server","SilentTarget is in autotrade mode and cannot receive whispered messages.");
+    Require(mode.SendSourceWhisper("AfterNotice","possibly overlapping"),"whisper after a server notice was rejected");
+    expectSend("AfterNotice","possibly overlapping");
+    dispatch({0x98,0,0});
+    Require(last().text=="A whisper was delivered." && !g_windowMgr.m_whisperWindows.count("AfterNotice"),
+        "a server whisper was mistaken for a correlated result");
+    connection->Disconnect();
+    {
+        LoopbackPeer reconnected(*connection);
+        Require(mode.SendSourceWhisper("NewConnection","fresh"),"fresh connection whisper was rejected");
+        Require(reconnected.ReceiveExact(34)[4]=='N',"fresh connection did not receive the whisper request");
+        dispatch({0x98,0,0});
+        Require(g_windowMgr.m_whisperWindows.at("NewConnection")->GetRows().back().text=="Local : fresh",
+            "a pending request survived reconnect and obscured a new acknowledgement");
+    }
     connection->Disconnect();Require(!mode.SendSourceWhisper("Failed","failed send") && mode.m_lastWhisperName=="Failed" && mode.m_lastWhisper=="failed send","failed immediate send lost source pending metadata");
     Require(!ro::commerce::PlayerAction(CGameMode::PlayerContext_RejectWhispering,0x77889900,"OfflineMuted") && g_session.IsExName("OfflineMuted"),"failed immediate ignore send incorrectly rolled back source local exclusion");
     dispatch({0xd1,0,0,1});Require(g_session.IsExName("OfflineMuted"),"failed ignore acknowledgement incorrectly removed local exclusion");

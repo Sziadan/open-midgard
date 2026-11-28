@@ -27,6 +27,8 @@ using SOCKET = int;
 
 #include "Types.h"
 #include "PacketQueue.h"
+#include <optional>
+#include <string>
 #include <vector>
 
 //===========================================================================
@@ -87,6 +89,12 @@ public:
     ReceiveError GetLastReceiveError() const { return m_lastReceiveError; }
     // Send a fully assembled packet (data includes the 2-byte PacketType header).
     bool SendPacket(const char* data, int len);
+    struct WhisperReply {
+        std::string target;
+        std::string text;
+    };
+    void RecordWhisperRequest(const std::string& target, const std::string& text);
+    std::optional<WhisperReply> ConsumeWhisperReply();
     u64 RecordTimeSyncRequest() { return ++m_timeSyncRequestsSent; }
     u64 ConsumeTimeSyncReply();
     bool SendPetCaptureRequest(u32 targetGid);
@@ -105,6 +113,8 @@ private:
     bool m_waitingForPetCaptureResult = false;
     u64 m_timeSyncRequestsSent = 0;
     u64 m_timeSyncRepliesReceived = 0;
+    u64 m_pendingWhisperReplies = 0;
+    WhisperReply m_whisperReply;
     u32 m_expectedRawAccountIdEcho = 0;
     ReceiveError m_lastReceiveError = ReceiveError::None;
 };

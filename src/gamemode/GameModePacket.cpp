@@ -10530,12 +10530,28 @@ void HandleBattlegroundHp(CGameMode& mode, const PacketView& packet)
 void HandleAckWhisper(CGameMode& mode, const PacketView& packet)
 {
     if(!packet.data || packet.packetLength!=3)return;
-    const u8 status=packet.data[2];const auto& target=mode.m_lastWhisperName;
+    const auto reply = CRagConnection::instance()->ConsumeWhisperReply();
+    if (!reply) return;
+    const u8 status = packet.data[2];
+    const auto& target = reply->target;
+    if (target.empty()) {
+        if (status <= 1 && mode.m_hiddenWhisperAcknowledgements > 0) {
+            --mode.m_hiddenWhisperAcknowledgements;
+            return;
+        }
+        const char* const message = status == 0 ? "A whisper was delivered."
+            : status == 1 ? "A whisper could not find its recipient."
+            : status == 2 ? "A whisper was refused by its recipient."
+            : status == 3 ? "A whisper recipient refuses all whispers." : "A whisper failed.";
+        RecordChat(mode, message, 0xffff00, kChatChannelWhisper,
+            {ro::chat::NoticeRoute::Normal, ro::chat::NoticeType::Whisper, {}});
+        return;
+    }
     if(status==0){
-        const auto text=std::string(g_session.GetPlayerName())+" : "+mode.m_lastWhisper;
+        const auto text=std::string(g_session.GetPlayerName())+" : "+reply->text;
         if(g_windowMgr.AddWhisperChatToWhisperWnd(target,text,0x7800))return;
         const bool bracket=g_session.IsFriendName(target.c_str()) || g_session.IsGuildMember(target.c_str());
-        const auto message=std::string(bracket?"[ To ":"( To ")+target+(bracket?" ] : ":" ) : ")+mode.m_lastWhisper;
+        const auto message=std::string(bracket?"[ To ":"( To ")+target+(bracket?" ] : ":" ) : ")+reply->text;
         if(mode.m_hiddenWhisperAcknowledgements>0)--mode.m_hiddenWhisperAcknowledgements;
         else {g_windowMgr.SendMsg(3,0,0);
             RecordChat(mode,message,0xffff00,kChatChannelWhisper,{ro::chat::NoticeRoute::Normal,ro::chat::NoticeType::Whisper,target});}
