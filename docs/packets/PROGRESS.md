@@ -5429,3 +5429,7 @@ Failed hatch and return-to-egg sends now preserve inventory and open controls. E
 ## 2026-11-28 — PK27.03 active egg slot continuity
 
 The selected inventory frames omit the pet's unique ID. The client now drops a saved egg link when the linked row is deleted or a pickup creates a new row in its empty slot. Replay verifies a damaged same-species replacement after both deletion and an equipment snapshot plus map reset. The build and six focused checks passed in 17.17 seconds with deployment disabled. Live ownership verification remains open under PK27.04. Commit subject `packet(PK27.03): prevent stale egg links on slot reuse`. [Map ownership](evidence/PK27.03-pet-map-ownership.md)
+
+## 2026-11-28 — PK30.01 selected relationship wire contract
+
+Reconciled the marriage, divorce and adoption producers, client requests, rejection codes and the inactive legacy targeting packet against the selected server. Commit subject `packet(PK30.01): reconcile relationship wire contracts`. [Selected wire evidence](evidence/PK30.01-relationship-wire.md#pk3001-selected-wire-and-branch-checklist)
