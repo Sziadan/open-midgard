@@ -238,6 +238,10 @@ void ItemCompositionResultReplay()
     equipment.m_itemType=5;
     g_session.SetInventoryItem(card);
     g_session.SetInventoryItem(equipment);
+    ITEM_INFO otherCard = card;
+    otherCard.m_itemIndex = 99;
+    otherCard.SetItemId(4002);
+    g_session.SetInventoryItem(otherCard);
     const std::vector<u8> success{0x7d,1,101,0,100,0,0};
     dispatch(success);
     Require(g_session.GetInventoryItemByIndex(100)->m_num==2, "unowned result consumed a card");
@@ -246,6 +250,8 @@ void ItemCompositionResultReplay()
     LoopbackPeer peer(*connection);
     Require(mode.SendMsg(CGameMode::GameMsg_RequestUseInventoryItem,100,0,0)
         && peer.ReceiveExact(4)==std::vector<u8>({0x7a,1,100,0}), "card use did not request the selected composition list");
+    Require(!mode.SendMsg(CGameMode::GameMsg_RequestUseInventoryItem,99,0,0),
+        "a second card replaced the outstanding composition list owner");
     dispatch({0x7b,1,6,0,101,0});
     auto* chooser=g_windowMgr.m_itemCompositionWnd;
     UIItemCompositionWnd::DisplayData display;
@@ -300,7 +306,23 @@ void ItemCompositionResultReplay()
         "silent composition rejection did not release the request without consuming a card");
     Require(mode.SendMsg(CGameMode::GameMsg_RequestUseInventoryItem,100,0,0)
         && peer.ReceiveExact(4)==std::vector<u8>({0x7a,1,100,0}), "card use could not be retried after silent rejection");
+    Require(mode.SendTimeSyncRequest(false), "pending composition list did not queue a time request");
+    expectTick();
+    dispatch({0x7f,0,3,0,0,0});
+    Require(!mode.m_itemCompositionList.awaitingReply && !g_windowMgr.m_itemCompositionWnd,
+        "silent composition list rejection did not release the card selection");
+    dispatch({0x7b,1,6,0,101,0});
+    Require(!g_windowMgr.m_itemCompositionWnd, "an unowned composition list created a chooser");
+    Require(mode.SendMsg(CGameMode::GameMsg_RequestUseInventoryItem,100,0,0)
+        && peer.ReceiveExact(4)==std::vector<u8>({0x7a,1,100,0}), "could not request a composition list after the fence");
+    otherCard.m_itemIndex = 100;
+    otherCard.m_num = 1;
+    g_session.SetInventoryItem(otherCard);
+    dispatch({0x7b,1,6,0,101,0});
+    Require(!mode.m_itemCompositionList.awaitingReply && !g_windowMgr.m_itemCompositionWnd,
+        "a composition list opened for a replacement card in the same slot");
     mode.ClearItemComposition();
+    g_session.RemoveInventoryItem(99,2);
     g_session.RemoveInventoryItem(100,1);
     g_session.RemoveInventoryItem(101,1);
     g_windowMgr.ClearChatEvents();

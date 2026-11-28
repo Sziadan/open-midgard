@@ -2093,9 +2093,10 @@
         "docs/packets/evidence/PK41.04-rathena-battleground-leave-roster.patch",
         "docs/packets/evidence/PK48.02-auction-and-cash-shop-review.md",
         "docs/packets/evidence/PK48.02-pvp-manner-and-colored-notice-review.md",
-        "docs/packets/evidence/PK48.02-mvp-and-legacy-ranking-review.md"
+        "docs/packets/evidence/PK48.02-mvp-and-legacy-ranking-review.md",
+        "docs/packets/evidence/PK48.02-item-selection-and-reward-review.md"
       ],
-      "commit_subject": "packet(PK48.02): reconcile MVP and legacy ranking contracts"
+      "commit_subject": "packet(PK48.02): bind card composition lists to their request"
     },
     "PK48.03": {
       "status": "COMPLETED",

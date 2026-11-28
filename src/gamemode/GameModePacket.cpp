@@ -1421,13 +1421,16 @@ void HandleItemIdentifyAck(CGameMode& mode, const PacketView& packet)
 void HandleItemCompositionList(CGameMode& mode, const PacketView& packet)
 {
     if (!packet.data || packet.packetLength < 4 || ReadLE16(packet.data+2)!=packet.packetLength
-        || ((packet.packetLength - 4) % 2) != 0 || mode.m_pendingItemComposition.cardIndex) {
+        || ((packet.packetLength - 4) % 2) != 0 || !mode.m_itemCompositionList.awaitingReply) {
         return;
     }
     if (mode.m_lastCardItemIndex < static_cast<int>(ro::item_snapshot::kFirstInventoryIndex)) return;
     const auto cardIndex = static_cast<unsigned>(mode.m_lastCardItemIndex);
     const auto* card = g_session.GetInventoryItemByIndex(cardIndex);
-    if (!card || card->m_num <= 0 || !card->IsCard()) return;
+    if (!card || card->m_num <= 0 || !card->IsCard() || card->GetItemId() != mode.m_itemCompositionList.itemId) {
+        mode.ClearItemComposition();
+        return;
+    }
 
     std::vector<unsigned int> itemIndices;
     const int count = (packet.packetLength - 4) / 2;
@@ -1442,6 +1445,12 @@ void HandleItemCompositionList(CGameMode& mode, const PacketView& packet)
         itemIndices.push_back(itemIndex);
     }
 
+    mode.m_itemCompositionList.awaitingReply = false;
+    mode.m_itemCompositionList.completionSync = 0;
+    if (itemIndices.empty()) {
+        mode.ClearItemComposition();
+        return;
+    }
     ShowItemCompositionWindow(cardIndex, itemIndices);
     DbgLog("[GameMode] item composition list count=%d cardIndex=%d\n",
         static_cast<int>(itemIndices.size()),
@@ -3796,6 +3805,9 @@ void HandleNotifyTime(CGameMode& mode, const PacketView& packet)
         g_session.SetServerTime(serverTick);
     }
     const auto reply = CRagConnection::instance()->ConsumeTimeSyncReply();
+    if (reply && reply == mode.m_itemCompositionList.completionSync) {
+        mode.ClearItemComposition();
+    }
     if (reply && reply == mode.m_pendingItemComposition.completionSync) {
         mode.ClearItemComposition();
         g_windowMgr.PushChatEvent("Item compounding did not complete. Select the card and try again.", kSystemNoticeColor, 6);

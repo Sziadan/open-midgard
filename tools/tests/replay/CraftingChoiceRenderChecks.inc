@@ -165,6 +165,7 @@ void CheckCraftingChoices(QGuiApplication& app, QQuickView& view, QtUiState* sta
     equipment.m_num=1;
     g_session.SetInventoryItem(equipment);
     mode.m_lastCardItemIndex=100;
+    mode.m_itemCompositionList = {card.GetItemId(), true};
     Dispatch(mode,{0x7b,1,6,0,101,0});
     auto* composition=g_windowMgr.m_itemCompositionWnd;
     UIItemCompositionWnd::DisplayData choice;

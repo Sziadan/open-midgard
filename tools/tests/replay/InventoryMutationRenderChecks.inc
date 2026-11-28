@@ -399,6 +399,7 @@ void CheckInventoryMutationUi(QGuiApplication& app,QQuickView& view,QtUiState* u
     card.m_num=2;
     g_session.SetInventoryItem(card);
     mode.m_lastCardItemIndex=8;
+    mode.m_itemCompositionList = {card.GetItemId(), true};
     Dispatch(mode,{0x7b,1,6,0,3,0});
     auto* const composition=g_windowMgr.m_itemCompositionWnd;
     Require(composition,"composition list did not create its chooser");

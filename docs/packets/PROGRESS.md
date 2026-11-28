@@ -5161,3 +5161,7 @@ Starting from 4f626f7f, reconciled six verified classifications in `3b89f28b..93
 ## 2026-11-28 — PK48.02 MVP and legacy ranking reconciliation
 
 Starting from 4c82fd26, reconciled 11 classifications in `1a4b797c..3b89f28b`. The selected probe checked reward scope, EXP saturation, complete fame lists and signed deltas. The selected source has no `010D` caller. Three client checks passed in 35.82 seconds. The ledger remains at 303 verified and 11 unreviewed. Commit subject `packet(PK48.02): reconcile MVP and legacy ranking contracts`. [Review evidence](evidence/PK48.02-mvp-and-legacy-ranking-review.md)
+
+## 2026-11-28 — PK48.02 item selection and reward reconciliation
+
+Starting from 486738dc, reconciled five verified classifications in `fc1d626f..1a4b797c`. The selected source probe confirmed chooser and reward layouts and scopes. Card selection now serializes list requests, binds the reply to the captured card, and recovers from a silent response through time sync. The ledger remains at 303 verified and 11 unreviewed. Commit subject `packet(PK48.02): bind card composition lists to their request`. [Review evidence](evidence/PK48.02-item-selection-and-reward-review.md)

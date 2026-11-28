@@ -483,6 +483,11 @@ public:
     int m_numNotifyTime;
     int m_isCheckGndAlpha;
     int m_lastCardItemIndex;
+    struct ItemCompositionListRequest {
+        unsigned itemId = 0;
+        bool awaitingReply = false;
+        u64 completionSync = 0;
+    } m_itemCompositionList;
     unsigned m_pendingIdentifyIndex = 0;
     unsigned m_pendingIdentifyItemId = 0;
     struct ItemCompositionRequest {

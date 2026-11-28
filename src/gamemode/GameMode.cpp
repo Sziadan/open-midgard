@@ -4867,7 +4867,9 @@ bool SendTimeSyncRequest(CGameMode& mode, bool syncNow)
     const u32 intervalMs = waitingForReply ? kTimeSyncReplyRetryMs : kTimeSyncIntervalMs;
     const bool needsCompositionSync = mode.m_pendingItemComposition.cardIndex
         && !mode.m_pendingItemComposition.completionSync;
-    if (!syncNow && !needsCompositionSync && mode.m_syncRequestId != 0
+    const bool needsCompositionListSync = mode.m_itemCompositionList.awaitingReply
+        && !mode.m_itemCompositionList.completionSync;
+    if (!syncNow && !needsCompositionSync && !needsCompositionListSync && mode.m_syncRequestId != 0
         && now - mode.m_syncRequestTime <= intervalMs) {
         return false;
     }
@@ -4892,6 +4894,7 @@ bool SendTimeSyncRequest(CGameMode& mode, bool syncNow)
         mode.m_syncRequestTime = now;
         mode.m_syncRequestId = CRagConnection::instance()->RecordTimeSyncRequest();
         if (needsCompositionSync) mode.m_pendingItemComposition.completionSync = mode.m_syncRequestId;
+        if (needsCompositionListSync) mode.m_itemCompositionList.completionSync = mode.m_syncRequestId;
     }
     DbgLog("[GameMode] time sync request opcode=0x%04X tick=%u sent=%d\n",
         profile.tickSend,
@@ -6519,7 +6522,8 @@ bool RequestUseInventoryItem(u16 itemIndex)
     }
 
     if (item->IsCard()) {
-        if (const auto* mode = g_modeMgr.GetCurrentGameMode(); mode && mode->m_pendingItemComposition.cardIndex) return false;
+        auto* mode = g_modeMgr.GetCurrentGameMode();
+        if (!mode || mode->m_pendingItemComposition.cardIndex || mode->m_itemCompositionList.awaitingReply) return false;
         const ro::net::MapGameplaySendProfile& profile = ro::net::GetActiveMapGameplaySendProfile();
         PACKET_CZ_ITEM_COMPOSITION_LIST packet{};
         packet.PacketType = profile.itemCompositionList;
@@ -6529,9 +6533,9 @@ bool RequestUseInventoryItem(u16 itemIndex)
             reinterpret_cast<const char*>(&packet),
             static_cast<int>(sizeof(packet)));
         if (sent) {
-            if (CGameMode* gameMode = g_modeMgr.GetCurrentGameMode()) {
-                gameMode->m_lastCardItemIndex = static_cast<int>(item->m_itemIndex);
-            }
+            mode->ClearItemComposition();
+            mode->m_lastCardItemIndex = static_cast<int>(item->m_itemIndex);
+            mode->m_itemCompositionList = {item->GetItemId(), true};
         }
 
         DbgLog("[GameMode] item composition list request itemId=%u index=%u sent=%d\n",
@@ -6603,15 +6607,17 @@ bool RequestIdentifyInventoryItem(s16 itemIndex)
 bool RequestComposeCardIntoEquipment(s16 cardItemIndex, s16 equipItemIndex)
 {
     auto* mode = g_modeMgr.GetCurrentGameMode();
-    if (!mode || mode->m_pendingItemComposition.cardIndex) return false;
+    if (!mode || mode->m_pendingItemComposition.cardIndex || mode->m_itemCompositionList.awaitingReply) return false;
     if (cardItemIndex < 0 || equipItemIndex < 0) {
         mode->m_lastCardItemIndex = 0;
+        mode->m_itemCompositionList = {};
         return false;
     }
 
     const ITEM_INFO* cardItem = g_session.GetInventoryItemByIndex(static_cast<unsigned int>(cardItemIndex));
     const ITEM_INFO* equipItem = g_session.GetInventoryItemByIndex(static_cast<unsigned int>(equipItemIndex));
-    if (!cardItem || !equipItem || cardItemIndex != mode->m_lastCardItemIndex || cardItemIndex == equipItemIndex
+    if (!cardItem || !equipItem || cardItem->GetItemId() != mode->m_itemCompositionList.itemId
+        || cardItemIndex != mode->m_lastCardItemIndex || cardItemIndex == equipItemIndex
         || cardItemIndex < 2 || cardItemIndex > 101 || equipItemIndex < 2 || equipItemIndex > 101
         || equipItem->m_wearLocation || !equipItem->m_isIdentified || cardItem->m_num <= 0) {
         return false;
@@ -11176,6 +11182,7 @@ void CGameMode::ClearCraftingSelection()
 void CGameMode::ClearItemComposition()
 {
     m_lastCardItemIndex = 0;
+    m_itemCompositionList = {};
     m_pendingItemComposition = {};
     if (auto* window = g_windowMgr.m_itemCompositionWnd) g_windowMgr.DeleteWindow(window);
 }
