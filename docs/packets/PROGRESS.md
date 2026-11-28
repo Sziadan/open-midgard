@@ -5097,3 +5097,7 @@ Starting from fcbc41c9, reconciled seven classifications in `e639f368..23a23745`
 ## 2026-11-28 — PK48.02 homunculus ownership and mail readback reconciliation
 
 Starting from 336c89f6, reconciled eight classifications in `15d836ae..e639f368`. The pinned owner writers matched five complete homunculus frames. A replacement identity now clears the prior status and skill cache, and the rebuilt full stream replay and three focused CTests passed in 18.00 seconds. The ledger totals remain 303 verified and 11 unreviewed. Commit subject `packet(PK48.02): isolate replacement homunculus state`. Continue with `38fb6d4e..15d836ae`. [Review evidence](evidence/PK48.02-homunculus-mail-range-reconciliation.md)
+
+## 2026-11-28 — PK48.02 skill notices, refinement, and actor profile reconciliation
+
+Starting from 438713d1, reconciled seven classifications in `38fb6d4e..15d836ae`. Pinned writers matched four complete notice fixtures. The compiled actor enum confirmed the older and selected profile opcodes. Full stream replay and two focused CTests passed. The ledger totals remain 303 verified and 11 unreviewed. Commit subject `packet(PK48.02): reconcile refine notices and actor profile gates`. Continue with `a7f09ae9..38fb6d4e`. [Review evidence](evidence/PK48.02-skill-refine-actor-range-reconciliation.md)

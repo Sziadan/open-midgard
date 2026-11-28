@@ -2075,9 +2075,10 @@
         "docs/packets/evidence/PK48.02-mail-entry-effect-range-reconciliation.md",
         "docs/packets/evidence/PK48.02-mail-feeling-range-reconciliation.md",
         "docs/packets/evidence/PK32.04-rathena-legacy-mail-inventory.patch",
-        "docs/packets/evidence/PK48.02-homunculus-mail-range-reconciliation.md"
+        "docs/packets/evidence/PK48.02-homunculus-mail-range-reconciliation.md",
+        "docs/packets/evidence/PK48.02-skill-refine-actor-range-reconciliation.md"
       ],
-      "commit_subject": "packet(PK48.02): isolate replacement homunculus state"
+      "commit_subject": "packet(PK48.02): reconcile refine notices and actor profile gates"
     },
     "PK48.03": {
       "status": "COMPLETED",
