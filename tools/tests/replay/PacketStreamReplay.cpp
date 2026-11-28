@@ -12179,6 +12179,12 @@ void VendingPurchaseProductionSendReplay()
     dispatch(outOfRange);
     Require(ro::commerce::state.sellerId==0x11223344 && ro::commerce::state.shopItems.size()==1
         && ro::commerce::state.shopItems.front().price==0, "invalid vending snapshot replaced the valid quote");
+    auto paidListing = listing;
+    paidListing[8] = 25;
+    ro::commerce::state.requestedSellerId = seller;
+    dispatch(paidListing);
+    Require(ro::commerce::state.shopItems.size() == 1 && ro::commerce::state.shopItems.front().price == 25,
+        "silent vending fixture did not receive its paid quote");
     ro::commerce::Command buy{};
     buy.action = "buy";
     buy.shopQuoteId = ro::commerce::state.shopQuoteId;
@@ -12196,6 +12202,14 @@ void VendingPurchaseProductionSendReplay()
 
     {
         LoopbackPeer peer(*connection);
+        const auto inventoryBefore = g_session.GetInventoryItems();
+        if (!g_session.GetSelectedCharacterInfo()) g_session.SetSelectedCharacterAppearance({});
+        auto* character = g_session.GetMutableSelectedCharacterInfo();
+        const int savedMoney = character->money;
+        constexpr int moneyBefore = 1000;
+        character->money = moneyBefore;
+        const auto silentNoticeCount = g_windowMgr.GetChatEvents().size();
+        const auto statusBefore = ro::commerce::state.status;
         Require(ro::commerce::Action(buy), "valid vending purchase was rejected by the production action");
         const std::vector<u8> expected{
             0x34, 0x01, 0x0c, 0x00, 0x44, 0x33, 0x22, 0x11,
@@ -12213,6 +12227,23 @@ void VendingPurchaseProductionSendReplay()
         std::copy(listing.begin()+4,listing.begin()+8,board.begin()+2);
         board[6]='A';
         dispatch(board);
+        // The selected server can refuse a purchase for lack of slots without replying.
+        const auto& currentInventory = g_session.GetInventoryItems();
+        Require(std::equal(inventoryBefore.begin(), inventoryBefore.end(), currentInventory.begin(), currentInventory.end(),
+                [](const ITEM_INFO& before, const ITEM_INFO& after) {
+                    return before.m_itemIndex == after.m_itemIndex && before.GetItemId() == after.GetItemId()
+                        && before.m_num == after.m_num;
+                })
+            && character->money == moneyBefore && g_windowMgr.GetChatEvents().size() == silentNoticeCount
+            && shop.status == statusBefore, "unanswered vending submission changed inventory, balance or transaction notice");
+        character->money = savedMoney;
+        Require(ro::commerce::PlayerAction(8,seller,"First vendor")
+            && peer.ReceiveExact(6)==std::vector<u8>({0x30,1,0x44,0x33,0x22,0x11}),
+            "silent vending refusal prevented a same-seller browse");
+        dispatch(paidListing);
+        Require(shop.shop.visible && shop.sellerId == seller && shop.shopQuoteId != buy.shopQuoteId
+            && shop.shopItems.size() == 1 && shop.shopItems.front().amount == 7 && shop.shopItems.front().price == 25,
+            "same-seller browse did not restore the server's unchanged stock");
         board[2]=0x55;
         board[6]='B';
         dispatch(board);

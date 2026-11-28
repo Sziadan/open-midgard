@@ -5369,3 +5369,7 @@ Inventory snapshots now preserve acknowledged trade reservations until the serve
 ## 2026-11-28 — PK37.02 direct NPC shop lists after Escape
 
 Production replay verifies that delayed buy and sell lists reopen the correct shop after Escape and that a new chooser can still send its selected choice. The selected server sends the same lists for direct scripted opens. Commit subject `packet(PK37.02): verify direct NPC shop lists after Escape`. [NPC choice recovery](evidence/PK37.02-npc-choice-recovery.md)
+
+## 2026-11-28 — PK37.02 silent vending purchase
+
+The production replay withholds a receipt for a paid purchase, checks the buyer's balances and notices, and verifies that the same seller can be browsed again with unchanged stock. Live capacity refusal remains open. Commit subject `packet(PK37.02): verify vending recovery after a silent purchase`. [Vending snapshots](evidence/PK37.02-vending-snapshots.md)
