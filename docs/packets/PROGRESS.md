@@ -5245,3 +5245,7 @@ Starting from `ed0e8b13`, reconciled 21 classifications in `c4261d25..2b37201e`.
 ## 2026-11-28 — PK48.02 auction and cash-shop request reconciliation
 
 Starting from `f08fe3d7`, reconciled 15 classifications in `ec11cc44..c4261d25`. The selected and later registry probes matched the active requests and inactive identities. The extracted legacy cash purchase parser verified the amount and contribution fields and the shop and trade guards. Four client checks passed in 20.82 seconds. The ledger remains at 303 verified and 11 unreviewed. Commit subject `packet(PK48.02): reconcile auction and cash shop requests`. [Auction and cash-shop request review](evidence/PK48.02-auction-and-cash-shop-request-review.md)
+
+## 2026-11-28 — PK48.02 banking and ranking request reconciliation
+
+Starting from `c821cdb1`, reconciled 20 classifications in `734bafe2..ec11cc44`. The selected registry, later registration boundaries and banking startup guard passed. Four client checks finished in 17.17 seconds. The ledger remains at 303 verified and 11 unreviewed. Commit subject `packet(PK48.02): reconcile banking and ranking gates`. [Banking and ranking request review](evidence/PK48.02-banking-and-ranking-request-review.md)
