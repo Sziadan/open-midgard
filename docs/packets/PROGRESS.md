@@ -5109,3 +5109,7 @@ Starting from 2a5eb5d7, reconciled thirteen classifications in `a7f09ae9..38fb6d
 ## 2026-11-28 — PK48.02 roster, appearance, and sign-in reconciliation
 
 Starting from 92902581, reconciled eighteen classifications in `3b31c0a3..a7f09ae9`. The pinned guild writers matched five complete fixtures and delivery scopes. Full stream replay and six focused checks passed in 17.83 seconds. The ledger totals remain 303 verified and 11 unreviewed. Commit subject `packet(PK48.02): reconcile roster appearance and sign-in contracts`. Continue with `4fa274ff..3b31c0a3`. [Review evidence](evidence/PK48.02-roster-appearance-range-reconciliation.md)
+
+## 2026-11-28 — PK48.02 effect lifecycle, sound, and NPC prompt reconciliation
+
+Starting from a7c7bf7b, reconciled seven classifications in `4fa274ff..3b31c0a3`. The pinned Blade Stop, combo delay, and sound writers matched four complete frames and scopes. Full stream replay and six focused checks passed in 17.95 seconds. The ledger totals remain 303 verified and 11 unreviewed. Commit subject `packet(PK48.02): reconcile effect lifecycle and NPC prompts`. Continue with `05caf16c..4fa274ff`. [Review evidence](evidence/PK48.02-effect-lifecycle-and-prompt-review.md)
