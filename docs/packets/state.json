@@ -430,12 +430,12 @@
       "commit_subject": "packet(PK11.02): reconcile guild position permissions"
     },
     "PK11.03": {
-      "status": "IN_PROGRESS",
+      "status": "COMPLETED",
       "evidence": [
         "docs/packets/evidence/PK11.03-menu-flags.md",
         "docs/packets/evidence/REVIEW-2026-11-05.md"
       ],
-      "commit_subject": "packet(PK11.03): refresh open guild confirmation on permission changes"
+      "commit_subject": "packet(PK11.03): bind relation removal to the owning guild"
     },
     "PK11.04": {
       "status": "IN_PROGRESS",

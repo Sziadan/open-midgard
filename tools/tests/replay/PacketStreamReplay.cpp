@@ -13018,6 +13018,7 @@ void GuildAdminProductionSendReplay()
                 && consumed == static_cast<int>(noticeExpelled.size()) && router.Dispatch(mode, view)
                 && g_session.m_guildWindow.members.empty(),
             "guild expulsion notice did not remove the matching roster entry");
+
         expel(7, 11, true);
         g_session.m_localGuild.isMaster = true;
         Require(!leaveGuild(7, true), "guild master was allowed to leave");
@@ -13178,10 +13179,23 @@ void GuildRelationProductionSendReplay()
         QtUiStateAdapter adapter;
         auto* ui = qobject_cast<QtUiState*>(adapter.stateObject());
         Require(ui, "guild relation fixture could not access the Qt adapter");
-        ui->guildAction("removeRelation", {{"id", 29}, {"hostile", false}});
-        ui->guildAction("removeRelation", {{"id", 29}, {"hostile", true}});
-        Require(peer.ReceiveExact(10) == std::vector<u8>{0x83, 1, 29, 0, 0, 0, 1, 0, 0, 0}
-                && g_session.m_guildWindow.relations.size() == 1,
+        const auto removeRelation = [&](u32 guildId, u32 relationId, bool hostile) {
+            return ui->guildAction("removeRelation", {{"guildId", guildId}, {"id", relationId}, {"hostile", hostile}});
+        };
+        g_session.m_localGuild.isMaster = false;
+        Require(!removeRelation(7, 29, true), "non-master removed a guild rivalry");
+        g_session.m_localGuild.isMaster = true;
+        g_session.m_localGuild.guildId = 8;
+        Require(!removeRelation(7, 29, true), "row from the previous guild matched a relation in the current guild");
+        g_session.m_localGuild.guildId = 7;
+        Require(!removeRelation(7, 29, false), "mismatched relation kind was sent");
+        g_session.m_guildWindow.relations.push_back({88, false, "Alliance"});
+        Require(removeRelation(7, 88, false)
+            && peer.ReceiveExact(10) == std::vector<u8>{0x83, 1, 88, 0, 0, 0, 0, 0, 0, 0},
+            "alliance removal did not send the selected ID and flag");
+        Require(removeRelation(7, 29, true)
+                && peer.ReceiveExact(10) == std::vector<u8>{0x83, 1, 29, 0, 0, 0, 1, 0, 0, 0}
+                && g_session.m_guildWindow.relations.size() == 2,
             "relation removal used the wrong guild or changed the list before a reply");
         CGameModePacketRouter router;
         RegisterDefaultGameModePacketHandlers(router);
@@ -13190,9 +13204,10 @@ void GuildRelationProductionSendReplay()
         int consumed = 0;
         Require(TryReadPacket(removed.data(), removed.size(), packet, consumed)
                 && consumed == static_cast<int>(removed.size()) && router.Dispatch(mode, packet)
-                && g_session.m_guildWindow.relations.empty(),
+                && g_session.m_guildWindow.relations.size() == 1
+                && g_session.m_guildWindow.relations.front().id == 88,
             "server removal did not retire the matching relation");
-        ui->guildAction("removeRelation", {{"id", 29}, {"hostile", true}});
+        Require(!removeRelation(7, 29, true), "a delayed click still sent removal for a retired relation");
         g_windowMgr.DeleteWindow(window);
 #endif
         Require(SelectSocket(peer.peer.value, true, false, std::chrono::milliseconds(25)) == 0,

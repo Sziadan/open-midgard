@@ -4441,7 +4441,10 @@ static void PopulateGuildWindow(QtUiState* state,CGameMode& mode)
         QVariantMap row;row["id"]=skill.SKID;row["name"]=skill.SKID>=10000&&skill.SKID<10016?ToQString(skillNames[skill.SKID-10000]):ToQString(skill.skillName);
         row["level"]=skill.level;row["upgrade"]=skill.upgradable!=0;skills.push_back(row);
     }
-    for(const auto& r:info.relations){QVariantMap row;row["id"]=r.id;row["name"]=ToQString(r.name);row["hostile"]=r.hostile;relations.push_back(row);}
+    for (const auto& relation : info.relations) {
+        relations.push_back(QVariantMap{{"guildId", guild.guildId}, {"id", relation.id},
+            {"name", ToQString(relation.name)}, {"hostile", relation.hostile}});
+    }
     for(const auto& ban:info.bans){QVariantMap row;row["name"]=ToQString(ban.name);row["reason"]=ToQString(ban.reason);bans.push_back(row);}
     data["members"]=members;data["positions"]=positions;data["skills"]=skills;data["relations"]=relations;data["bans"]=bans;
     state->setGuildWindow(data);
@@ -4507,7 +4510,8 @@ QtUiStateAdapter::QtUiStateAdapter()
             const auto id = args.value("id").toUInt();
             const bool hostile = args.value("hostile").toBool();
             const auto& relations = g_session.m_guildWindow.relations;
-            if (!id || std::none_of(relations.begin(), relations.end(), [&](const auto& relation) {
+            if (args.value("guildId").toUInt() != guild.guildId || !id
+                || std::none_of(relations.begin(), relations.end(), [&](const auto& relation) {
                 return relation.id == id && relation.hostile == hostile;
             })) return;
             begin(0x183, 10);put(2, id);put(6, hostile ? 1 : 0);

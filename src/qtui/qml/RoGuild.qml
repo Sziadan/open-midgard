@@ -214,6 +214,7 @@ RoFrame {
                                 label: "Remove"
                                 visible: !!panel.guildData.isMaster
                                 onClicked: uiState.guildAction("removeRelation", {
+                                    guildId: relationRow.modelData.guildId,
                                     id: relationRow.modelData.id, hostile: relationRow.modelData.hostile
                                 })
                             }

@@ -5441,3 +5441,7 @@ Verified the registered marriage, divorce, invitation and rejection routes and t
 ## 2026-11-28 — PK30.03 selected adoption consent
 
 Production replay now verifies declining at the consequences prompt and preserving it across an invalid repeat invitation. The existing request, acceptance, replacement, teardown and success transitions also passed. Three focused checks passed in 18.44 seconds. Live multi-client acceptance remains open. Commit subject `packet(PK30.03): verify adoption consent completion paths`. [Consent evidence](evidence/PK30.01-relationship-wire.md#pk3003-selected-consent-implementation)
+
+## 2026-11-28 — PK11.03 guild relation removal ownership
+
+The Qt Relations action now checks the row's originating guild before sending. Replay verifies the master role, current relation and both `0183` flags. Four focused checks and the Vulkan guild preview passed. Live authority and the unknown menu bit remain open under PK11.04. Commit subject `packet(PK11.03): bind relation removal to the owning guild`. [Permission evidence](evidence/PK11.03-menu-flags.md)
