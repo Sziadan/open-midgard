@@ -214,7 +214,9 @@ void showTransactionNotice(const char* message, u32 colorRef)
     g_windowMgr.SendMsg(1, reinterpret_cast<msgparam_t>(message), colorRef);
 }
 bool named(u16 op,const std::string& name,int size=26){if(name.empty()||name.size()>23)return false;auto p=packet(op,size);std::copy(name.begin(),name.end(),p.begin()+2);return send(p);}
-void tradeReset(){state.trade.width=380;state.trade.height=170;state.tradeIncoming=state.tradeActive=state.tradeWaiting=state.tradeOutgoingRequest=state.localLocked=state.remoteLocked=state.lockPending=state.commitPending=state.tradeAddPending=false;state.tradeCancellation=TradeCancellation::None;state.localOffer.clear();state.remoteOffer.clear();state.localZeny=state.remoteZeny=0;}
+void tradeReset(){state.trade.width=380;state.trade.height=170;state.tradeIncoming=state.tradeActive=state.tradeWaiting=state.tradeOutgoingRequest=state.localLocked=state.remoteLocked=state.lockPending=state.commitPending=state.tradeAddPending=false;state.tradeCancellation=TradeCancellation::None;state.localOffer.clear();state.remoteOffer.clear();state.localZeny=state.remoteZeny=0;
+    state.tradePartnerLevel.reset();
+}
 bool tradeCancelPending(){return state.tradeCancellation != TradeCancellation::None;}
 bool busy(){return tradeCancelPending()||state.tradeActive||state.tradeWaiting||state.tradeIncoming||state.vendingActive||state.vendingPending;}
 
@@ -589,6 +591,7 @@ bool Receive(CGameMode&,const PacketView& v){
             state.trade.height=420;
             state.partnerId=replyingPartner;
             state.partner=std::move(partnerName);
+            if (op == 0x1f5) state.tradePartnerLevel = static_cast<u16>(read(p + 7, 2));
             state.status="Drag inventory items into your offer. Lock, then confirm after both players lock.";
         }else{
             const char* reasons[]={"Trade failed: the other player is too far away.","Trade failed: the other player is unavailable.","Trade request failed.","", "Trade request declined or canceled.","Trade failed: the other player is busy."};

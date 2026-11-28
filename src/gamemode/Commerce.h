@@ -78,6 +78,7 @@ struct State {
     bool vendingOpenCanceled=false;
     TradeCancellation tradeCancellation=TradeCancellation::None;
     u32 cartCount=0,cartCapacity=100,cartWeight=0,cartMaxWeight=0,vendingSlots=0,partnerId=0,sellerId=0;
+    std::optional<u16> tradePartnerLevel;
     u32 requestedSellerId=0;
     std::set<u32> pendingShopBrowses;
     u32 shopQuoteId=0;

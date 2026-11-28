@@ -11351,25 +11351,33 @@ void TradeAcceptDeclineProductionSendReplay()
         dispatch({0xf5, 1, 3, 78, 0, 0, 0, 10, 0});
         dispatch({0xf5, 1, 4, 78, 0, 0, 0, 10, 0});
         dispatch({0xf5, 1, 0, 0, 0, 0, 0, 0, 0});
-        Require(trade.tradeWaiting && !trade.tradeActive && trade.partnerId==77,
+        Require(trade.tradeWaiting && !trade.tradeActive && trade.partnerId==77 && !trade.tradePartnerLevel,
             "an unowned result displaced the pending partner after acceptance was sent");
         dispatch({0xf5, 1, 0, 77, 0, 0, 0, 10, 0});
-        Require(!trade.tradeWaiting && !trade.trade.visible && trade.status == "Trade failed: the other player is too far away.",
+        Require(!trade.tradeWaiting && !trade.trade.visible && !trade.tradePartnerLevel
+            && trade.status == "Trade failed: the other player is too far away.",
             "a matching distance failure did not retire the pending acceptance");
         dispatch(selected);
         Require(ro::commerce::Action(reply) && peer.ReceiveExact(3) == std::vector<u8>{0xe6, 0, 3},
             "a failed trade prevented acceptance of a new invitation");
-        dispatch({0xf5, 1, 3, 77, 0, 0, 0, 10, 0});
-        Require(trade.tradeActive && trade.trade.visible && trade.partner=="Peer",
-            "matching acceptance lost the partner's display name");
+        Require(input.QueueBytes({0xf5, 1, 3, 77, 0, 0, 0, 0x2c})
+            && ProcessGameModePacketLoop(mode, input, router, 1).packetsDispatched == 0
+            && trade.tradeWaiting && !trade.tradePartnerLevel,
+            "partial acceptance changed the pending trade");
+        dispatch({1});
+        Require(trade.tradeActive && trade.trade.visible && trade.partner=="Peer" && trade.tradePartnerLevel == 300,
+            "matching acceptance lost the partner's display name or full-width level");
         trade.remoteZeny=9;
         dispatch({0xf5, 1, 3, 77, 0, 0, 0, 10, 0});
         dispatch({0xf5, 1, 4, 77, 0, 0, 0, 10, 0});
-        Require(trade.tradeActive && trade.remoteZeny==9,
+        Require(trade.tradeActive && trade.remoteZeny==9 && trade.tradePartnerLevel == 300,
             "duplicate acceptance reset an active exchange");
         dispatch(selected);
-        Require(trade.tradeActive && !trade.tradeIncoming && trade.remoteZeny == 9,
+        Require(trade.tradeActive && !trade.tradeIncoming && trade.remoteZeny == 9 && trade.tradePartnerLevel == 300,
             "stale invite replaced the active exchange");
+        dispatch({0xee, 0});
+        Require(!trade.trade.visible && !trade.tradePartnerLevel,
+            "server cancellation retained the accepted partner level");
     }
 
     connection->Disconnect();

@@ -1,5 +1,6 @@
 #include "QtCommerce.h"
 #include "QtUiState.h"
+#include "core/Globals.h"
 #include "gamemode/Commerce.h"
 #include "gamemode/GameMode.h"
 #include "session/Session.h"
@@ -97,6 +98,18 @@ void PopulateCommerceUi(QtUiState* ui,CGameMode& gameMode,bool suppressed){
     data["vending"]=geometry(s.vending,suppressed);data["draft"]=offers(s.draft);data["vendingSlots"]=s.vendingSlots;data["vendingActive"]=s.vendingActive;data["vendingPending"]=s.vendingPending;
     data["trade"]=geometry(s.trade,suppressed);data["tradeIncoming"]=s.tradeIncoming;data["tradeActive"]=s.tradeActive;data["tradeWaiting"]=s.tradeWaiting;data["localLocked"]=s.localLocked;data["remoteLocked"]=s.remoteLocked;data["lockPending"]=s.lockPending;data["commitPending"]=s.commitPending;data["addPending"]=s.tradeAddPending;
     data["localOffer"]=offers(s.localOffer);data["remoteOffer"]=offers(s.remoteOffer);data["localZeny"]=s.localZeny;data["remoteZeny"]=s.remoteZeny;data["partner"]=str(s.partner);
+    if (s.tradePartnerLevel) {
+        data["tradePartnerLevel"] = *s.tradePartnerLevel;
+        if (g_serviceType != ServiceIndonesia) {
+            // The exchange window displays the account ID with one letter per digit.
+            constexpr char letters[] = "ROHUTNASEW";
+            QString code = QString::number(s.partnerId);
+            for (qsizetype i = 0; i < code.size(); ++i) {
+                code[i] = QLatin1Char(letters[code.at(i).digitValue()]);
+            }
+            data["tradePartnerCode"] = code;
+        }
+    }
     data["shop"]=geometry(s.shop,suppressed);data["shopItems"]=offers(s.shopItems,s.shopQuoteId);data["mail"]=geometry(s.mail,suppressed);data["mailTo"]=str(s.mailTo);data["mailPending"]=s.mailPending;data["equipment"]=geometry(s.equipment,suppressed);data["equipmentItems"]=equipment;data["equipmentOwner"]=str(s.equipmentOwner);
     data["mailInbox"] = geometry(s.mailInbox, suppressed);
     data["mailAttachmentPending"] = s.mailAttachment.pending.has_value();

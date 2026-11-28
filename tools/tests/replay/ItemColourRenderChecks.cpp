@@ -1,3 +1,4 @@
+#include "core/Globals.h"
 #include "gamemode/GameMode.h"
 #include "gamemode/GameModePacket.h"
 #include "gamemode/Mode.h"

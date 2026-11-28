@@ -249,7 +249,16 @@ Item {
                 Repeater { model:["local","remote"]
                     Rectangle { id:side; required property string modelData; width:(tradeSides.width-12)/2; height:tradeSides.height; color:theme.rowAlt; radius:6
                         property bool mine:modelData==="local"
-                        Text { objectName: "commerceTradeHeading_" + side.modelData; x:10; y:8; text:side.mine ? "Your offer"+(hub.view.localLocked?" · Locked":"") : hub.view.partner+(hub.view.remoteLocked?" · Locked":""); color:theme.ink; font.bold:true; font.pixelSize:12 }
+                        Text {
+                            objectName: "commerceTradeHeading_" + side.modelData
+                            x: 10; y: 8; width: parent.width - 20
+                            elide: Text.ElideRight
+                            text: side.mine ? "Your offer" + (hub.view.localLocked ? " · Locked" : "")
+                                : hub.view.partner + (hub.view.tradePartnerLevel !== undefined ? " Lv" + hub.view.tradePartnerLevel : "")
+                                  + (hub.view.tradePartnerCode ? " (" + hub.view.tradePartnerCode + ")" : "")
+                                  + (hub.view.remoteLocked ? " · Locked" : "")
+                            color: theme.ink; font.bold: true; font.pixelSize: 12
+                        }
                         Flickable { x:8; y:32; width:parent.width-16; height:parent.height-66; contentHeight:Math.max(height,offerRows.height); clip:true
                             Column { id:offerRows; width:parent.width; spacing:5
                                 Repeater { model:side.mine ? hub.view.localOffer||[] : hub.view.remoteOffer||[]

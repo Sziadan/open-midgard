@@ -1,5 +1,7 @@
 # Packet implementation status
 
+**Trade results**. The selected `01F5` result carries the correlated partner's base level and, where applicable, the account code into the exchange window. Zero-ID failures are handled before the server assigns a partner. Delayed results preserve active trades. Two-client acceptance and the accept-time distance branch still need live verification. [Trade evidence](evidence/PK45.03-commerce-trade-lifecycle.md#selected-trade-result-ownership)
+
 **Room membership and ownership**. The selected writers and production replay verify join confirmation, arrival, departure, metadata, and role changes. The replay covers a kicked member and a truncated departure. [Room evidence](evidence/PK09.21-room.md#selected-membership-and-metadata-writers)
 
 **Whisper preferences and room listings**. Selected preference and list writers match the replay. A withdrawal for an unknown room leaves the room cache alone. The selected room listing and result writers pass. [Preference evidence](evidence/PK16.04-verification-boundary.md#selected-whisper-preference-responses) · [Room evidence](evidence/PK09.21-room.md#selected-room-writers-and-withdrawal)
@@ -163,8 +165,6 @@
 **Cart lists**. Legacy `0123` now stores its wear word as the reference client did. Selected `02E9` keeps the server's allowed equip mask. Replay covers both normal and equipment formats in each profile. [Cart list evidence](evidence/PK45.03-commerce-cart-item-lists.md#cart-field-and-compatibility-verification)
 
 **Storage close**. An empty `00F2` refresh clears the old rows and dismisses prompts that need those rows. Selected `00F8` closes storage and clears its state. Replay covers fragmented close and empty reopen. [Storage evidence](evidence/PK45.03-storage-lifecycle.md#selected-storage-close-verification)
-
-**Trade results**. Selected `01F5` checks pending trade ownership for acceptance and failure, including the server's zero-ID failures before assigning a partner. Delayed results leave active exchanges intact. The two-client acceptance-distance gap remains open. [Trade result evidence](evidence/PK45.03-commerce-trade-lifecycle.md#selected-trade-result-ownership)
 
 **Trade invitations**. The selected server uses `01F4`. Replay verifies inviter identity, base-level prompt data, `/notrade` decline and the legacy name-only `00E5` route. [Trade invitation evidence](evidence/PK45.03-commerce-trade-lifecycle.md#selected-trade-invitation-verification)
 

@@ -242,9 +242,9 @@ void CheckCommerceItemDetails(QGuiApplication& app,QQuickView& view,QtUiState* u
     hidePanels();
     Reset();
     state.tradeWaiting = true;
-    state.partnerId = 77;
-    Dispatch(mode,{0xf5,1,3,77,0,0,0,10,0});
+    state.partnerId = 27037;
     state.partner = "DetailPeer";
+    Dispatch(mode,{0xf5,1,3,0x9d,0x69,0,0,0x2c,1});
     Dispatch(mode,{0xe9,0,1,0,0,0,0xb2,4,1,1,7,0xa1,0x0f,0,0,0,0,0,0});
     const std::vector<u8> repeatOffer{0xe9,0,2,0,0,0,0xf5,1,1,0,0,0,0,0,0,0,0,0,0};
     for(int i=0;i<10;++i)Dispatch(mode,repeatOffer);
@@ -280,10 +280,17 @@ void CheckCommerceItemDetails(QGuiApplication& app,QQuickView& view,QtUiState* u
     Dispatch(mode,{0xe9,0,42,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0});
     Dispatch(mode,{0xec,0,1});
     sync();
-    Require(item("commerceTradeHeading_remote")->property("text").toString().startsWith("DetailPeer")
-        && item("commerceTradeHeading_remote")->property("text").toString().endsWith("Locked")
+    const auto savedServiceType = g_serviceType;
+    g_serviceType = ServiceIndonesia;
+    sync();
+    Require(item("commerceTradeHeading_remote")->property("text").toString() == QStringLiteral("DetailPeer Lv300 · Locked"),
+        "Indonesia trade heading did not show the level by itself");
+    g_serviceType = ServiceKorea;
+    sync();
+    Require(item("commerceTradeHeading_remote")->property("text").toString() == QStringLiteral("DetailPeer Lv300 (HSRUS) · Locked")
         && !item("commerceTradeHeading_local")->property("text").toString().endsWith("Locked")
         && !item("commerceCommitTrade")->isEnabled(), "remote lock did not update the correct trade controls");
+    g_serviceType = savedServiceType;
     Dispatch(mode,{0xec,0,0});
     Dispatch(mode,{0xf0,0,0});
     sync();

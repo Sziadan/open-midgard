@@ -483,7 +483,7 @@
         "docs/packets/evidence/PK45.03-commerce-trade-lifecycle.md",
         "docs/packets/evidence/PK37.03-trade-cancellation.md"
       ],
-      "commit_subject": "packet(PK13.03): correlate trade results with pending peers"
+      "commit_subject": "packet(PK13.03): show verified trade partner level"
     },
     "PK13.04": {
       "status": "NOT_STARTED",

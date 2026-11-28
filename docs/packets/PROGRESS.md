@@ -4977,3 +4977,7 @@ The selected preference writers and list replay pass, including empty and full l
 ## 2026-11-22 — selected room membership and metadata
 
 The selected writer probes verify the join roster, arrival and departure, metadata and role frames. The production room replay covers a kicked member and rejects a truncated departure before mutation. Live acceptance remains open. [Room membership evidence](evidence/PK09.21-room.md#selected-membership-and-metadata-writers)
+
+## 2026-11-28 — PK13.03
+
+Starting from c9452ae8, verified the selected 20080910 `01F5` writer and carried the matched partner's level and service-specific account code into the exchange heading. The production stream and commerce render CTests passed 2/2 in a deployment-disabled MinGW build. Replay covers a fragmented acceptance, unrelated and repeated results, and cancellation reset. The render fixture checks the reference's Indonesia exception. Live two-client acceptance and the server accept-time distance behavior remain open. Independent review remains pending. Commit subject `packet(PK13.03): show verified trade partner level`. Next checkpoint `017F` guild speech and its Qt group chat fixture. [Trade evidence](evidence/PK45.03-commerce-trade-lifecycle.md#accepted-partner-level)
