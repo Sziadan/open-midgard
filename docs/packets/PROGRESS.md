@@ -4993,3 +4993,7 @@ Starting from c5a2f8a2, verified the native character chooser and local paging o
 ## 2026-11-28 — PK44.04 slot-move reply
 
 Starting from db9d1000, prepared a server patch for the selected `08D5` failure reply. The pinned file matched the PK01.02 hash and `git apply --check` passed. In a temporary copy, a MinGW probe of the patched writer matched byte fixtures for first-slot success, last-slot failure, and invalid-index failure. The pinned reference and deployed server were untouched. Scoped review found no supported chooser action. Both discovery rows remain open pending a fixed authoritative release and a client route. Independent review of this patch remains pending. Commit subject `packet(PK44.04): prepare guarded slot move reply`. Next checkpoint `028D`–`0290` rename state ownership. [Slot-move contract](contracts/PK44.CHAR-SLOT-MOVE.md)
+
+## 2026-11-28 — PK44.04 legacy rename ownership
+
+Starting from 071f95e7, prepared a server patch pairing legacy validation with the character ID and consuming it on commit or list refresh. The patch passed `git apply --check` against the pinned source, including alongside the slot-move patch. Isolated MinGW parser and writer probes passed for the selected legacy branch and the later inline-name branch. Full server integration and a supported client profile that supplies rename eligibility remain open. Commit subject `packet(PK44.04): bind legacy rename preparation to character`. Continue with `0825` frame and credential ownership. [Rename evidence](contracts/PK44.CHAR-RENAME.md#prepared-name-patch)

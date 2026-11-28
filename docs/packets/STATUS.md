@@ -1,5 +1,7 @@
 # Packet implementation status
 
+**Character rename**. A server patch binds a prepared name to the validated character ID and clears that preparation after the commit attempt. Isolated checks passed for legacy ownership and the later inline-name branch. A supported chooser profile and server integration remain open. [Rename contract](contracts/PK44.CHAR-RENAME.md#prepared-name-patch)
+
 **Character slot moves**. A server patch bounds the failure reply's slot lookup. The selected writer passed byte-level checks for valid and invalid indices in an isolated probe. The patch still needs integration into an authoritative server release, and the client needs a supported chooser action. [Slot-move contract](contracts/PK44.CHAR-SLOT-MOVE.md)
 
 **Character chooser paging**. A production replay projects the selected `006B` list into native chooser slots, navigates locally, and confirms the occupied slot with `0066` on the same connection. The optional `09A1` and `099D` client flow remains open. [Chooser evidence](evidence/PK44.04-character-record-conversion.md#native-chooser-paging)

@@ -1,0 +1,91 @@
+diff --git a/src/char/char.hpp b/src/char/char.hpp
+--- a/src/char/char.hpp
++++ b/src/char/char.hpp
+@@ -261,6 +261,9 @@
+ 	uint8 chars_billing;
+ 	uint8 clienttype;
+ 	char new_name[NAME_LENGTH];
++#if PACKETVER < 20111101
++	uint32 pending_rename_cid;
++#endif
+ 	char birthdate[10+1];  // YYYY-MM-DD
+ 	// Pincode system
+ 	char pincode[PINCODE_LENGTH+1];
+diff --git a/src/char/char.cpp b/src/char/char.cpp
+--- a/src/char/char.cpp
++++ b/src/char/char.cpp
+@@ -1015,6 +1015,9 @@
+ 	}
+
+ 	memset( sd.new_name, 0, sizeof( sd.new_name ) );
++#if PACKETVER < 20111101
++	sd.pending_rename_cid = 0;
++#endif
+
+ 	return j;
+ }
+diff --git a/src/char/char_clif.cpp b/src/char/char_clif.cpp
+--- a/src/char/char_clif.cpp
++++ b/src/char/char_clif.cpp
+@@ -1421,6 +1421,12 @@
+ bool chclif_parse_reqrename( int32 fd, char_session_data& sd ){
+ 	const PACKET_CH_REQ_IS_VALID_CHARNAME* p = reinterpret_cast<PACKET_CH_REQ_IS_VALID_CHARNAME*>( RFIFOP( fd, 0 ) );
+
++#if PACKETVER < 20111101
++	// A new validation supersedes any previously prepared name.
++	sd.pending_rename_cid = 0;
++	sd.new_name[0] = 0;
++#endif
++
+ 	if( p->AID != sd.account_id ){
+ 		return false;
+ 	}
+@@ -1451,6 +1457,9 @@
+
+ 	// Name is okay
+ 	safestrncpy( sd.new_name, name, NAME_LENGTH );
++#if PACKETVER < 20111101
++	sd.pending_rename_cid = p->CID;
++#endif
+
+ 	chclif_reqrename_response( fd, true );
+
+@@ -1554,9 +1563,18 @@
+ 	size_t i;
+ 	uint32 cid = p->CID;
+
++#if PACKETVER < 20111101
++	// The legacy commit only carries a CID. Consume the matching validation once.
++	const bool prepared = cid != 0 && sd.pending_rename_cid == cid && sd.new_name[0] != 0;
++	sd.pending_rename_cid = 0;
++#endif
++
+ 	ARR_FIND( 0, MAX_CHARS, i, sd.found_char[i] == cid );
+
+ 	if( i == MAX_CHARS ){
++#if PACKETVER < 20111101
++		sd.new_name[0] = 0;
++#endif
+ 		return true;
+ 	}
+
+@@ -1569,10 +1587,19 @@
+ 	Sql_EscapeStringLen( sql_handle, esc_name, name, strnlen( name, NAME_LENGTH ) );
+
+ 	safestrncpy( sd.new_name, name, NAME_LENGTH );
++#else
++	if( !prepared ){
++		sd.new_name[0] = 0;
++		chclif_rename_response( fd, 2 ); // No prepared name for this character.
++		return true;
++	}
+ #endif
+
+ 	// Start the renaming process
+ 	int16 result = char_rename_char_sql( &sd, cid );
++#if PACKETVER < 20111101
++	sd.new_name[0] = 0;
++#endif
+
+ 	chclif_rename_response( fd, result );
+
