@@ -5085,3 +5085,7 @@ Starting from 16947e2d, reconciled twelve previously unreviewed changes in the h
 ## 2026-11-28 — PK48.02 rental and map notice reconciliation
 
 Starting from bb19b4ac, reconciled six classifications in `81418b14..6c70c12e`. The source extraction reproduced the original immediate-expiry notice and verified the patched full-count follow-up. The isolated Release map server rebuilt. Full stream replay and the chat notice, rental render, and compass CTests passed. The ledger totals remain 303 verified and 11 unreviewed. Commit subject `packet(PK48.02): reconcile notices and correct immediate rental removal`. Continue with `23a23745..81418b14`. [Review evidence](evidence/PK48.02-rental-notice-range-reconciliation.md)
+
+## 2026-11-28 — PK48.02 cooking, mail, map entry, and NPC effect reconciliation
+
+Starting from c1c9f3a7, reconciled five classifications in `23a23745..81418b14`. The pinned extraction matched four complete mailbox, account echo, and NPC effect frames. Full stream replay and the three focused entry and effect CTests passed in 17.34 seconds. The mail return database failure remains open. The ledger totals remain 303 verified and 11 unreviewed. Commit subject `packet(PK48.02): reconcile mail entry and NPC effect contracts`. Continue with `e639f368..23a23745`. [Review evidence](evidence/PK48.02-mail-entry-effect-range-reconciliation.md)

@@ -2071,9 +2071,10 @@
         "docs/packets/evidence/PK48.02-quest-shortcut-party-range-reconciliation.md",
         "docs/packets/evidence/PK48.02-mercenary-quest-party-loot-review.md",
         "docs/packets/evidence/PK48.02-rental-notice-range-reconciliation.md",
-        "docs/packets/evidence/PK33.05-rathena-immediate-rental-removal.patch"
+        "docs/packets/evidence/PK33.05-rathena-immediate-rental-removal.patch",
+        "docs/packets/evidence/PK48.02-mail-entry-effect-range-reconciliation.md"
       ],
-      "commit_subject": "packet(PK48.02): reconcile notices and correct immediate rental removal"
+      "commit_subject": "packet(PK48.02): reconcile mail entry and NPC effect contracts"
     },
     "PK48.03": {
       "status": "COMPLETED",
