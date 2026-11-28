@@ -5365,3 +5365,7 @@ The client preserves one unit when an auction cancellation repeats equipment tha
 ## 2026-11-28 — PK37.03 active trade inventory refresh and cancellation
 
 Inventory snapshots now preserve acknowledged trade reservations until the server settles them. Production loopback replay covers the selected offer and cancel sends, a full stack snapshot, the item return and wallet update before terminal cancellation, and a repeated terminal reply. Live two-client settlement remains open. Commit subject `packet(PK37.03): preserve trade reservations across inventory refresh`. [Trade cancellation](evidence/PK37.03-trade-cancellation.md)
+
+## 2026-11-28 — PK37.02 direct NPC shop lists after Escape
+
+Production replay verifies that delayed buy and sell lists reopen the correct shop after Escape and that a new chooser can still send its selected choice. The selected server sends the same lists for direct scripted opens. Commit subject `packet(PK37.02): verify direct NPC shop lists after Escape`. [NPC choice recovery](evidence/PK37.02-npc-choice-recovery.md)

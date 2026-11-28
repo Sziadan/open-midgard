@@ -103,11 +103,11 @@ void NpcShopTransactionReplay()
         "purchase from a duplicate row did not send the selected item and quantity");
     dispatch({0xca,0,0});
 
-    const auto requireSilentChoice = [&] {
+    const auto requireSilentChoice = [&](u8 type) {
         choose(0x11223344u);
-        Require(sendMsg(CGameMode::GameMsg_RequestShopDealType, 0), "silent choice fixture did not send C5");
-        Require(peer.ReceiveExact(7) == std::vector<u8>({0xc5, 0, 0x44, 0x33, 0x22, 0x11, 0}),
-            "silent choice fixture did not send the selected buy request");
+        Require(sendMsg(CGameMode::GameMsg_RequestShopDealType, type), "silent choice fixture did not send C5");
+        Require(peer.ReceiveExact(7) == std::vector<u8>({0xc5, 0, 0x44, 0x33, 0x22, 0x11, type}),
+            "silent choice fixture did not send the selected choice request");
         Require(g_session.m_shopChoicePending && mode.m_isOnQuest,
             "silent choice fixture did not leave an active wait");
     };
@@ -117,13 +117,23 @@ void NpcShopTransactionReplay()
             "Escape did not release an unanswered NPC choice");
         noOutbound();
     };
-    requireSilentChoice();
+    requireSilentChoice(0);
     g_windowMgr.OnKeyDown(VK_ESCAPE);
     requireChoiceCanceled();
-    requireSilentChoice();
+    // A delayed reply and a script-opened shop have the same list and no NPC ID.
+    addBuyQuote();
+    Require(mode.m_isOnQuest && !g_session.m_shopNpcId && !g_session.m_shopChoicePending
+        && g_windowMgr.m_itemPurchaseWnd, "direct C6 did not open after Escape");
+    noOutbound();
+    requireSilentChoice(1);
     Require(g_windowMgr.OnQtKeyDown(VK_ESCAPE, false, false, false),
         "Qt key route did not handle Escape for an unanswered choice");
     requireChoiceCanceled();
+    addSellQuote();
+    Require(mode.m_isOnQuest && !g_session.m_shopNpcId && !g_session.m_shopChoicePending
+        && g_session.m_shopMode == NpcShopMode::Sell && g_session.m_shopRows.size() == 1
+        && g_windowMgr.m_itemSellWnd, "direct C7 did not open after Escape");
+    noOutbound();
 
     choose(0x11223344u);
     mode.m_isPlayerDead=1;Require(!sendMsg(CGameMode::GameMsg_RequestShopDealType,0),"dead player selected a shop type");mode.m_isPlayerDead=0;
