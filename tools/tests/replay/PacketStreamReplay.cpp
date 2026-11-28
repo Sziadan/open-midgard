@@ -11097,7 +11097,7 @@ void PartyOptionChangeProductionSendReplay()
 void PartyDisbandProductionSendReplay()
 {
     SetCase("party_disband_production_send", "PK46.02", "PK46.02-map-party-leave-request",
-        "UIPartyOptionWnd master disband -> CGameMode::SendMsg -> remove-member frames -> 0x0100 leave");
+        "CGameMode::SendMsg -> remove-member frames -> 0x0100 leave");
     const auto savedPartyList = g_session.m_partyList;
     const u32 savedAid = g_session.m_aid;
     const bool savedMaster = g_session.m_amIPartyMaster;
@@ -11108,6 +11108,12 @@ void PartyDisbandProductionSendReplay()
     connection->Disconnect();
     LoopbackPeer peer(*connection);
     CGameMode mode;
+    CGameModePacketRouter router;
+    RegisterDefaultGameModePacketHandlers(router);
+    const u8 leave[] = {0x00, 0x01};
+    Require(ro::net::GetPacketSize(0x0100) == 0
+            && !router.Dispatch(mode, PacketView{0x0100, 2, leave}),
+        "outbound-only party leave was registered as an incoming frame");
     Require(mode.SendMsg(CGameMode::GameMsg_RequestPartyDisband, 0, 0, 0) == 0,
         "party disband accepted an empty local party");
     Require(SelectSocket(peer.peer.value, true, false, std::chrono::milliseconds(50)) == 0,

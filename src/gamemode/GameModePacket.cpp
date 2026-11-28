@@ -11887,7 +11887,6 @@ void RegisterDefaultGameModePacketHandlers(CGameModePacketRouter& router)
     router.Register(0x0162, HandleGuildSkillInfo);
     router.Register(0x01CD, HandleAutoSpellList);
     RegisterHandlerIfValid(router, receiveProfile.itemRemoveExtended, HandleItemRemove);
-    router.Register(0x0100, HandleIgnorePacket);
 
     // Quit/return-to-login transitions.
     router.Register(0x0081, HandleBanDisconnect);

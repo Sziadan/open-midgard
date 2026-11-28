@@ -5289,3 +5289,7 @@ The clean deployment-disabled build passed 213 application checks. The standalon
 ## 2026-11-28 — PK08.04 native ground text prompts
 
 The rebuilt production stream replay confirmed the selected Talkbox and Graffiti prompts send complete 102-byte `007E` frames after native confirmation. Opening each prompt sent no bytes. The suite passed in 17.86 seconds. This closes the local PK08.04 reachability check. Live skill outcomes remain open. Commit subject `packet(PK08.04): verify native ground text prompt sends`. [Native prompt verification](evidence/PK08.04-send-path-review.md)
+
+## 2026-11-28 — PK15.04 outbound-only party leave
+
+Removed the incoming size and ignore-handler entries for `0100` and verified that disband still emits the selected member-removal and leave frames. Seven focused tests passed in 17.58 seconds and the deployment-disabled application linked. Commit subject `packet(PK15.04): make party leave outbound-only`. [Party leave verification](evidence/PK15.04-outbound-leave-verification.md)
