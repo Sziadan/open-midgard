@@ -2056,9 +2056,10 @@
         "docs/packets/evidence/PK13.03-rathena-trade-distance-reply.patch",
         "docs/packets/evidence/PK48.02-recent-row-reconciliation.md",
         "docs/packets/evidence/PK48.02-earlier-row-reconciliation.md",
-        "docs/packets/evidence/PK48.02-guild-range-reconciliation.md"
+        "docs/packets/evidence/PK48.02-guild-range-reconciliation.md",
+        "docs/packets/evidence/PK48.02-guild-summary-range-reconciliation.md"
       ],
-      "commit_subject": "packet(PK48.02): reconcile guild and legacy packet contracts"
+      "commit_subject": "packet(PK48.02): reconcile guild summary and roster contracts"
     },
     "PK48.03": {
       "status": "COMPLETED",

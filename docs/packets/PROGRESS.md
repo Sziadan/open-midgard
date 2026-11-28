@@ -5033,3 +5033,7 @@ Starting from 9534178d, reconciled all 11 classification changes in `42049a9e..0
 ## 2026-11-28 — PK48.02 guild and legacy row reconciliation
 
 Starting from 428e64d1, reconciled all 24 classification changes in `8a74abac..42049a9e`. Independent probes verified eleven guild writers and three size-only guild entries. Full production stream replay and three focused guild CTests passed in 17.69 seconds. Linked the remaining ten classifications to their existing selected-source and production evidence. The totals remain 303 verified and 11 unreviewed. Commit subject `packet(PK48.02): reconcile guild and legacy packet contracts`. Continue with `ac9b52a7..8a74abac`. [Review evidence](evidence/PK48.02-guild-range-reconciliation.md)
+
+## 2026-11-28 — PK48.02 guild summary and roster reconciliation
+
+Starting from 7e9342dd, reconciled all 13 classification changes in `ac9b52a7..8a74abac`. Independent probes reproduced the selected summary and disband result frames. Full production stream replay and three focused guild CTests passed in 23.19 seconds. The totals remain 303 verified and 11 unreviewed. Commit subject `packet(PK48.02): reconcile guild summary and roster contracts`. Continue with `631ac8fa..ac9b52a7`. [Review evidence](evidence/PK48.02-guild-summary-range-reconciliation.md)
