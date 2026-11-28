@@ -2053,9 +2053,10 @@
         "docs/packets/evidence/REVIEW-2026-11-06-followup.json",
         "docs/packets/evidence/PK48.02-skill-and-pk44-crosscheck.md",
         "docs/packets/evidence/PK48.02-trade-guild-crosscheck.md",
-        "docs/packets/evidence/PK13.03-rathena-trade-distance-reply.patch"
+        "docs/packets/evidence/PK13.03-rathena-trade-distance-reply.patch",
+        "docs/packets/evidence/PK48.02-recent-row-reconciliation.md"
       ],
-      "commit_subject": "packet(PK48.02): verify guild receipts and trade distance failure"
+      "commit_subject": "packet(PK48.02): reconcile six recent verified packets"
     },
     "PK48.03": {
       "status": "COMPLETED",

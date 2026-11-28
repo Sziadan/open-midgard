@@ -1,5 +1,7 @@
 # Packet implementation status
 
+**Recent packet review**. Six newly verified discovery rows have independent writer and production evidence mapped by row. Three focused client tests passed for graffiti, Auto Spell, and the GM account-name reply. Earlier row reconciliation and the final audit remain open. [Recent row review](evidence/PK48.02-recent-row-reconciliation.md)
+
 **Trade and guild contract review**. The selected trade writer and client replay verify failure delivery to both sides of a pending trade with the server distance patch. The selected guild writer and Ref dispatcher agree on `017F` text and ownership. Live checks remain open. [Independent review](evidence/PK48.02-trade-guild-crosscheck.md)
 
 **Skill and character-server contract review**. The selected skill writer and production replay confirm trap visibility and map AID cancellation. The rename patch now clears preparation before a list query can fail. The corrected isolated build compiled both server targets with all three patches present in source. [Contract review](evidence/PK48.02-skill-and-pk44-crosscheck.md)
