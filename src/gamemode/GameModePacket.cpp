@@ -2661,7 +2661,7 @@ void HandleHomunSkillUpdate(CGameMode& mode, const PacketView& packet)
 
 void HandleMercSkillUpdate(CGameMode&, const PacketView& packet)
 {
-    if (!packet.data || packet.packetLength < 11) {
+    if (!packet.data || packet.packetLength != 11 || !g_session.m_merGID || !g_session.m_merStatus.alive) {
         return;
     }
     const int skid = ReadLE16(packet.data + 2);

@@ -2068,9 +2068,10 @@
         "docs/packets/evidence/PK48.02-speech-entry-range-reconciliation.md",
         "docs/packets/evidence/PK48.02-selected-registry-and-direct-map-review.md",
         "docs/packets/evidence/PK48.02-equipment-action-range-reconciliation.md",
-        "docs/packets/evidence/PK48.02-quest-shortcut-party-range-reconciliation.md"
+        "docs/packets/evidence/PK48.02-quest-shortcut-party-range-reconciliation.md",
+        "docs/packets/evidence/PK48.02-mercenary-quest-party-loot-review.md"
       ],
-      "commit_subject": "packet(PK48.02): reconcile quests shortcuts and party invitations"
+      "commit_subject": "packet(PK48.02): guard retired mercenary skill updates"
     },
     "PK48.03": {
       "status": "COMPLETED",

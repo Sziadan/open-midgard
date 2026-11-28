@@ -5122,9 +5122,21 @@ void CompanionSkillListReplay()
         "selected Mind Blaster row did not replace the prior mercenary list");
     listPacket(0x029d, 8201, 0);
     Require(merc->GetRows().empty(), "empty 029D did not clear the active mercenary's list");
+
+    const std::array<u8, 12> mercSkillUpdate{0x9e, 0x02, 0x09, 0x20, 2, 0, 3, 0, 4, 0, 0, 0};
+    Require(router.Dispatch(mode, PacketView{0x029e, 12, mercSkillUpdate.data()})
+        && g_session.GetMercSkillItems().empty(), "oversized 029E changed the active mercenary's list");
+    Require(router.Dispatch(mode, PacketView{0x029e, 11, mercSkillUpdate.data()}),
+        "active mercenary 029E route missing");
+    const auto* updatedMercSkill = g_session.GetMercSkillItemBySkillId(8201);
+    Require(updatedMercSkill && updatedMercSkill->level == 2,
+        "valid 029E did not update the active mercenary's list");
+
     mode.RetireMercenaryContract();
     listPacket(0x029d, 8201, 1);
     Require(g_session.GetMercSkillItems().empty(), "late 029D repopulated a retired mercenary's list");
+    Require(router.Dispatch(mode, PacketView{0x029e, 11, mercSkillUpdate.data()})
+        && g_session.GetMercSkillItems().empty(), "late 029E repopulated a retired mercenary's list");
 
     g_windowMgr.CloseCompanionWindows(true);
     g_windowMgr.CloseCompanionWindows(false);
