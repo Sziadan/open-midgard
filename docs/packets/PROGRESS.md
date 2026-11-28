@@ -5253,3 +5253,7 @@ Starting from `c821cdb1`, reconciled 20 classifications in `734bafe2..ec11cc44`.
 ## 2026-11-28 — PK48.02 item action and compatibility reconciliation
 
 Starting from `8da581c4`, reconciled 24 classifications in `34d827cd..734bafe2`. The selected and later registry probes and the extracted item-use parser matched the available layouts and guards. Six client checks finished in 20.78 seconds. The ledger remains at 303 verified and 11 unreviewed. Commit subject `packet(PK48.02): reconcile item action requests and compatibility forms`. [Item action and compatibility review](evidence/PK48.02-item-action-request-and-compatibility-review.md)
+
+## 2026-11-28 — PK48.02 map state and recovery reconciliation
+
+Starting from `088a2e40`, reconciled 12 classifications in `d55e5a5b..34d827cd`, including three verified map-state rows. The selected registry and three extracted map writers passed. Five client checks finished in 16.80 seconds. The ledger remains at 303 verified and 11 unreviewed. Commit subject `packet(PK48.02): reconcile map state and recovery contracts`. [Map state and recovery review](evidence/PK48.02-map-state-resurrection-and-compatibility-review.md)
