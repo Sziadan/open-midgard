@@ -2593,7 +2593,7 @@
         "docs/packets/evidence/PK27-prompt-picker.md",
         "docs/packets/evidence/PK27-companion-identity.md"
       ],
-      "commit_subject": "packet(PK09.21): keep unfinished chat input with its editor"
+      "commit_subject": "packet(PK09.21): cancel Qt editor grabs on native capture loss"
     }
   }
 }

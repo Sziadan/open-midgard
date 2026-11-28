@@ -106,6 +106,70 @@ int main(int argc,char** argv) {
     }
     ImmAssociateContext(native,previousContext);
     ImmDestroyContext(inputContext);
+    const QString dragText=QStringLiteral("Drag across this draft");
+    const auto dragStart=[&](QQuickItem* item) {
+        const auto point=item->mapToScene({1,item->height()/2});
+        return MAKELPARAM(qRound(point.x()),qRound(point.y()));
+    };
+    for (const double scale : {1.0,1.5}) {
+        root->setScale(scale);
+        window.setGeometry(0,0,qRound(640*scale),qRound(260*scale));
+        window.contentItem()->setSize({640*scale,260*scale});
+        state.setChatWindowInputText(dragText);
+        state.setChatWindowWhisperTargetText(dragText);
+        app.processEvents();
+        for (auto* editor : {message,whisper}) {
+            click(editor);
+            bridge.handle(native,WM_KEYDOWN,VK_HOME,0,true);
+            app.processEvents();
+            const auto start=dragStart(editor);
+            const auto outside=MAKELPARAM(window.width()+50,HIWORD(start));
+            if (!bridge.handle(native,WM_LBUTTONDOWN,MK_LBUTTON,start,true)
+                || GetCapture()!=native || window.mouseGrabberItem()!=editor
+                || !bridge.handle(native,WM_MOUSEMOVE,MK_LBUTTON,outside,true,false,false)
+                || !bridge.handle(native,WM_LBUTTONUP,0,outside,true,false,false)
+                || bridge.pointerCaptured() || GetCapture() || window.mouseGrabberItem()
+                || editor->property("selectedText").toString()!=dragText) {
+                std::cerr<<"Mouse drag failed at scale "<<scale<<" in "<<editor->objectName().toStdString()
+                    <<": selection='"<<editor->property("selectedText").toString().toStdString()
+                    <<"', grab="<<bridge.pointerCaptured()<<", native="<<(GetCapture()==native)
+                    <<", Qt="<<(window.mouseGrabberItem()==editor)<<"\n";
+                return 6;
+            }
+        }
+    }
+    const auto start=dragStart(message);
+    HWND replacement=CreateWindowExW(0,L"STATIC",L"Capture replacement",WS_POPUP,
+        0,0,32,32,nullptr,nullptr,GetModuleHandleW(nullptr),nullptr);
+    if (!replacement || !bridge.handle(native,WM_LBUTTONDOWN,MK_LBUTTON,start,true)
+        || window.mouseGrabberItem()!=message) return 7;
+    SetCapture(replacement);
+    bridge.handle(native,WM_CAPTURECHANGED,0,reinterpret_cast<LPARAM>(replacement),true);
+    if (bridge.pointerCaptured() || window.mouseGrabberItem() || GetCapture()!=replacement) {
+        std::cerr<<"Capture transfer left the Qt editor grabbing the mouse\n";
+        return 7;
+    }
+    ReleaseCapture();
+    DestroyWindow(replacement);
+    if (!bridge.handle(native,WM_LBUTTONDOWN,MK_LBUTTON,start,true)) return 8;
+    bridge.handle(native,WM_CANCELMODE,0,0,true);
+    if (bridge.pointerCaptured() || window.mouseGrabberItem() || GetCapture()) {
+        std::cerr<<"Cancel mode retained editor capture\n";
+        return 8;
+    }
+    if (!bridge.handle(native,WM_LBUTTONDOWN,MK_LBUTTON,start,true)) return 8;
+    bridge.setScene(nullptr,nullptr);
+    if (bridge.pointerCaptured() || window.mouseGrabberItem() || GetCapture()) {
+        std::cerr<<"Scene shutdown retained editor capture\n";
+        return 8;
+    }
+    bridge.setScene(&window,root.get());
+    root->setScale(1);
+    window.setGeometry(0,0,640,260);
+    window.contentItem()->setSize({640,260});
+    state.setChatWindowInputText({});
+    state.setChatWindowWhisperTargetText({});
+    app.processEvents();
     click(message);
     assert(message->hasActiveFocus());
     const auto multilingual=QString::fromUtf8("åäö Привет ひらがな カタカナ 日本語 😀");

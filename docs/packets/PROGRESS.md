@@ -5477,3 +5477,7 @@ Both checkbox renderers use the full row spacing for label text. Rendered tests 
 ## 2026-11-29 — PK09.21 chat editor focus ownership
 
 The Qt input bridge discards incomplete UTF-16 when focus changes and leaves the new field alone when late native IME messages arrive. Owned composition end works after the IMM context detaches. The standalone Unicode fixture and five focused CTests passed. Live IME input and mouse selection remain open.
+
+## 2026-11-29 — PK09.21 chat editor selection capture
+
+The native bridge releases the Qt mouse grab on capture transfer or cancellation. The Unicode fixture verifies both chat editors at 100% and 150%, outside release, replacement ownership and scene teardown. Five focused production checks passed in 18.55 seconds.

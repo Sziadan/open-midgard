@@ -55,10 +55,10 @@ QtChatInput::~QtChatInput()
 
 void QtChatInput::setScene(QQuickWindow* window,QQuickItem* root)
 {
+    clearPointerGrab(true);
     QObject::disconnect(m_focusChanged);
     m_window = window;
     m_root = root;
-    m_pointerGrab = false;
     m_imeSession = ImeSession::Idle;
     abandonTextInput();
     if (window) {
@@ -74,10 +74,27 @@ void QtChatInput::abandonTextInput()
     if (m_imeSession == ImeSession::Active) m_imeSession = ImeSession::Abandoned;
 }
 
+void QtChatInput::clearPointerGrab(bool releaseNative)
+{
+    const auto window = m_pointerWindow;
+    if (!window) return;
+    m_pointerWindow = nullptr;
+    if (auto* item = m_window->mouseGrabberItem()) item->ungrabMouse();
+#if RO_PLATFORM_WINDOWS
+    if (releaseNative && GetCapture() == window) ReleaseCapture();
+#else
+    (void)releaseNative;
+#endif
+}
+
 bool QtChatInput::handle(RoNativeWindowHandle nativeWindow,RoWindowMessage msg,RoWindowWParam wParam,RoWindowLParam lParam,bool enabled,bool guildEnabled,bool chatPointerEnabled)
 {
 #if RO_PLATFORM_WINDOWS
     if(!m_window || !m_root)return false;
+    if (msg == WM_CAPTURECHANGED || msg == WM_CANCELMODE) {
+        clearPointerGrab(msg == WM_CANCELMODE);
+        return false;
+    }
     // History/scrollbar input is owned by UINewChatWnd. Only the whisper and
     // message editors are Qt text surfaces; stealing chatHistoryPane clicks or
     // wheels would block source scrollbar arrows, paging, drag and wheel.
@@ -112,8 +129,7 @@ bool QtChatInput::handle(RoNativeWindowHandle nativeWindow,RoWindowMessage msg,R
     }
     if(!enabled && !guildEnabled) {
         for(int i=0;i<2;++i)if(auto* item=editor(i))item->setFocus(false);
-        if(m_pointerGrab && GetCapture()==nativeWindow)ReleaseCapture();
-        m_pointerGrab=false;
+        clearPointerGrab(true);
         abandonTextInput();
         return false;
     }
@@ -135,21 +151,21 @@ bool QtChatInput::handle(RoNativeWindowHandle nativeWindow,RoWindowMessage msg,R
             for(int i=0;i<2;++i)if(auto* item=editor(i))item->setFocus(false);
             m_highSurrogate={};return false;
         }
-        if(hit<0 && !m_pointerGrab)return false;
+        if(hit<0 && !pointerCaptured())return false;
         if(down) {
             if(hit==2)guild->forceActiveFocus();
             else if(auto* item=editor(hit))item->forceActiveFocus();
-            SetCapture(nativeWindow);m_pointerGrab=true;
+            SetCapture(nativeWindow);
+            m_pointerWindow = nativeWindow;
         }
         const auto type=msg==WM_MOUSEMOVE?QEvent::MouseMove:(msg==WM_LBUTTONUP||msg==WM_RBUTTONUP)?QEvent::MouseButtonRelease:msg==WM_LBUTTONDBLCLK?QEvent::MouseButtonDblClick:QEvent::MouseButtonPress;
         const auto button=msg==WM_MOUSEMOVE?Qt::NoButton:(msg==WM_RBUTTONDOWN||msg==WM_RBUTTONUP)?Qt::RightButton:Qt::LeftButton;
         Qt::MouseButtons buttons=Qt::NoButton;if(wParam&MK_LBUTTON)buttons|=Qt::LeftButton;if(wParam&MK_RBUTTON)buttons|=Qt::RightButton;
         QMouseEvent event(type,point,point,button,buttons,Modifiers());
         QCoreApplication::sendEvent(m_window,&event);
-        if(msg==WM_LBUTTONUP||msg==WM_RBUTTONUP) {m_pointerGrab=false;if(GetCapture()==nativeWindow)ReleaseCapture();}
+        if(msg==WM_LBUTTONUP||msg==WM_RBUTTONUP) clearPointerGrab(true);
         return true;
     }
-    if(msg==WM_CAPTURECHANGED) {m_pointerGrab=false;return false;}
     if(msg==WM_MOUSEWHEEL) {
         // Chat history wheel scrolling is native-owned. Only guild panels keep
         // a Qt wheel surface here.

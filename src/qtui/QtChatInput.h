@@ -14,15 +14,16 @@ public:
     QtChatInput(const QtChatInput&) = delete;
     QtChatInput& operator=(const QtChatInput&) = delete;
     void setScene(QQuickWindow* window,QQuickItem* root);
-    bool pointerCaptured() const {return m_pointerGrab;}
+    bool pointerCaptured() const {return m_pointerWindow != nullptr;}
     bool handle(RoNativeWindowHandle nativeWindow,RoWindowMessage message,RoWindowWParam wParam,RoWindowLParam lParam,bool enabled,bool guildEnabled=false,bool chatPointerEnabled=true);
 private:
     enum class ImeSession { Idle, Active, Abandoned };
     void abandonTextInput();
+    void clearPointerGrab(bool releaseNative);
     QQuickWindow* m_window=nullptr;
     QQuickItem* m_root=nullptr;
     QMetaObject::Connection m_focusChanged;
-    bool m_pointerGrab=false;
+    RoNativeWindowHandle m_pointerWindow=nullptr;
     bool m_composing=false;
     ImeSession m_imeSession=ImeSession::Idle;
     QChar m_highSurrogate;
