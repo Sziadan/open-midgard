@@ -1391,9 +1391,9 @@
       "commit_subject": "packet(PK40.01): inventory selected financial packet contracts"
     },
     "PK40.02": {
-      "status": "IN_PROGRESS",
-      "evidence": ["docs/packets/evidence/PK40.01-selected-commerce-inventory.md", "docs/packets/evidence/PK40.02-auction-result-notices.md", "docs/packets/evidence/PK40.02-auction-search-snapshot.md", "docs/packets/evidence/PK40.02-auction-item-staging.md", "docs/packets/evidence/PK40.02-auction-transactions.md", "docs/packets/evidence/PK40.02-auction-window.md"],
-      "commit_subject": "packet(PK40.02): expose auction controls in the native window"
+      "status": "COMPLETED",
+      "evidence": ["docs/packets/evidence/PK40.01-selected-commerce-inventory.md", "docs/packets/evidence/PK40.02-auction-result-notices.md", "docs/packets/evidence/PK40.02-auction-search-snapshot.md", "docs/packets/evidence/PK40.02-auction-item-staging.md", "docs/packets/evidence/PK40.02-auction-transactions.md", "docs/packets/evidence/PK40.02-auction-window.md", "docs/packets/evidence/PK40.05-selected-verification.md"],
+      "commit_subject": "packet(PK40.02): reconcile auction settlement with authoritative inventory"
     },
     "PK40.03": {
       "status": "COMPLETED",

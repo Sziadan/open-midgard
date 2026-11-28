@@ -806,6 +806,79 @@ void AuctionSearchSnapshotReplay()
         }
         dispatch(page);
     }
+    const auto stackSnapshot = [](std::initializer_list<std::pair<u8, u8>> stacks) {
+        std::vector<u8> bytes(4 + stacks.size() * 22);
+        bytes[0] = 0xe8;
+        bytes[1] = 2;
+        bytes[2] = static_cast<u8>(bytes.size());
+        std::size_t offset = 4;
+        for (const auto& [slot, amount] : stacks) {
+            bytes[offset] = slot;
+            bytes[offset + 2] = 0xf5;
+            bytes[offset + 3] = 1;
+            bytes[offset + 5] = 1;
+            bytes[offset + 6] = amount;
+            offset += 22;
+        }
+        return bytes;
+    };
+    const auto stackPickup = [&](u8 slot) {
+        auto bytes = returnedItem;
+        bytes[2] = slot;
+        bytes[6] = 0xf5;
+        bytes[7] = 1;
+        return bytes;
+    };
+    const auto expectStack = [](u8 slot, int amount) {
+        const auto* item = g_session.GetInventoryItemByIndex(slot);
+        Require(amount ? item && item->GetItemId() == 501 && item->m_num == amount : !item,
+            "auction reconciliation differs at inventory slot " + std::to_string(slot));
+    };
+    enum class StackOutcome { ForwardFailure, RefundAfterDebit, CrossSlotRefund, Success };
+    for (const auto outcome : {StackOutcome::ForwardFailure, StackOutcome::RefundAfterDebit,
+            StackOutcome::CrossSlotRefund, StackOutcome::Success}) {
+        dispatch({0xd0,2,4,0});
+        const bool success = outcome == StackOutcome::Success;
+        const bool crossSlot = outcome == StackOutcome::CrossSlotRefund;
+        const auto initial = crossSlot ? stackSnapshot({{41,5},{42,3}})
+            : stackSnapshot({{42,success ? u8{1} : u8{3}}});
+        dispatch(initial);
+        requestStage();
+        dispatch({0x56,2,42,0,0});
+        Require(mode.m_auctionStaging.stagedItemId == 501 && mode.RequestAuctionRegistration(100, 200, 1),
+            "could not register the stackable snapshot fixture");
+        server.ReceiveExact(12);
+        dispatch(outcome == StackOutcome::RefundAfterDebit ? stackSnapshot({{42,2}}) : initial);
+        if (success) {
+            dispatch({0x50,2,1});
+            Require(server.ReceiveExact(4) == std::vector<u8>{0x5c,2,0,0},
+                "stackable registration success did not refresh own sales");
+            dispatch(stackSnapshot({}));
+            expectStack(42, 0);
+        } else {
+            dispatch({0x50,2,4});
+            if (outcome != StackOutcome::ForwardFailure) dispatch(stackPickup(crossSlot ? 41 : 42));
+            Require(server.ReceiveExact(4) == std::vector<u8>{0x4b,2,1,0}
+                && server.ReceiveExact(4) == std::vector<u8>{0x5c,2,0,0},
+                "stackable registration refusal did not cancel staging and refresh own sales");
+            if (outcome == StackOutcome::ForwardFailure) {
+                dispatch(stackPickup(44));
+                dispatch(stackPickup(42));
+                dispatch(stackSnapshot({{42,3},{44,1}}));
+                expectStack(44, 1);
+            } else if (crossSlot) {
+                dispatch(stackSnapshot({{41,6},{42,2}}));
+                expectStack(41, 6);
+            } else {
+                dispatch(stackSnapshot({{42,3}}));
+            }
+            expectStack(42, crossSlot ? 2 : 3);
+            dispatch(stackPickup(42));
+            expectStack(42, crossSlot ? 3 : 4);
+        }
+        Require(!mode.m_auctionStaging.stagedIndex, "settled stackable registration retained staging");
+        dispatch(page);
+    }
     const auto bidQuote = state.rows.front();
     auto staleQuote = bidQuote;
     ++staleQuote.price;

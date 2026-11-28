@@ -1,0 +1,106 @@
+diff --git a/src/map/clif.cpp b/src/map/clif.cpp
+--- a/src/map/clif.cpp
++++ b/src/map/clif.cpp
+@@ -3057,7 +3057,7 @@
+ }
+ 
+ //Unified inventory function which sends all of the inventory (requires two packets, one for equipable items and one for stackable ones. [Skotlex]
+-void clif_inventorylist( map_session_data *sd ){
++void clif_inventorylist( map_session_data *sd, bool includeEmptyCategories ){
+ 	nullpo_retv( sd );
+ 
+ #if PACKETVER_RE_NUM >= 20180912 || PACKETVER_ZERO_NUM >= 20180919 || PACKETVER_MAIN_NUM >= 20181002
+@@ -3069,6 +3069,8 @@
+ 	static struct packet_itemlist_equip itemlist_equip;
+ 	int32 equip = 0;
+ 	int32 normal = 0;
++	bool sendEmptyEquip = includeEmptyCategories;
++	bool sendEmptyNormal = includeEmptyCategories;
+ 
+ 	storage_sortitem( sd->storage.u.items_inventory, ARRAYLENGTH( sd->storage.u.items_inventory ) );
+ 
+@@ -3079,6 +3081,7 @@
+ 
+ 		// Non-stackable (Equippable)
+ 		if( !itemdb_isstackable2( sd->inventory_data[i] ) ){
++			sendEmptyEquip = false;
+ 			clif_item_equip( client_index( i ), &itemlist_equip.list[equip++], &sd->inventory.u.items_inventory[i], sd->inventory_data[i], pc_equippoint( sd, i ) );
+ 
+ 			if( equip == MAX_INVENTORY_ITEM_PACKET_EQUIP ){
+@@ -3094,6 +3097,7 @@
+ 			}
+ 		// Stackable (Normal)
+ 		}else{
++			sendEmptyNormal = false;
+ 			clif_item_normal( client_index( i ), &itemlist_normal.list[normal++], &sd->inventory.u.items_inventory[i], sd->inventory_data[i] );
+ 
+ 			if( normal == MAX_INVENTORY_ITEM_PACKET_NORMAL ){
+@@ -3110,7 +3114,7 @@
+ 		}
+ 	}
+ 
+-	if( normal ){
++	if( normal || sendEmptyNormal ){
+ 		itemlist_normal.PacketType = inventorylistnormalType;
+ 		itemlist_normal.PacketLength = static_cast<decltype(itemlist_normal.PacketLength)>( ( sizeof( itemlist_normal ) - sizeof( itemlist_normal.list ) ) + ( sizeof( struct NORMALITEM_INFO ) * normal ) );
+ #if PACKETVER_RE_NUM >= 20180912 || PACKETVER_ZERO_NUM >= 20180919 || PACKETVER_MAIN_NUM >= 20181002
+@@ -3123,7 +3127,7 @@
+ 	if( sd->equip_index[EQI_AMMO] >= 0 )
+ 		clif_arrowequip( *sd );
+ 
+-	if( equip ) {
++	if( equip || sendEmptyEquip ) {
+ 		itemlist_equip.PacketType  = inventorylistequipType;
+ 		itemlist_equip.PacketLength = static_cast<decltype(itemlist_equip.PacketLength)>( ( sizeof( itemlist_equip ) - sizeof( itemlist_equip.list ) ) + ( sizeof( struct EQUIPITEM_INFO ) * equip ) );
+ #if PACKETVER_RE_NUM >= 20180912 || PACKETVER_ZERO_NUM >= 20180919 || PACKETVER_MAIN_NUM >= 20181002
+@@ -16970,8 +16974,13 @@
+ ///     ? = junk, uninitialized value (ex. when switching between list filters)
+ void clif_parse_Auction_cancelreg(int32 fd, map_session_data *sd){
+ 	//int32 type = RFIFOW(fd,packet_db[RFIFOW(fd,0)].pos[0]);
+-	if( sd->auction.amount > 0 )
++	if( sd->auction.amount > 0 ) {
+ 		clif_additem(sd, sd->auction.index, sd->auction.amount, 0);
++#if PACKETVER_MAIN_NUM == 20080910
++		// The pickup reannounces staging and does not change server inventory.
++		clif_inventorylist(sd, true);
++#endif
++	}
+ 
+ 	sd->auction.amount = 0;
+ }
+diff --git a/src/map/clif.hpp b/src/map/clif.hpp
+--- a/src/map/clif.hpp
++++ b/src/map/clif.hpp
+@@ -1027,7 +1027,7 @@
+ void clif_use_card( const map_session_data* sd,int32 idx);
+ void clif_insert_card( const map_session_data& sd, int32 idx_equip, int32 idx_card, bool failure );
+ 
+-void clif_inventorylist( map_session_data *sd);
++void clif_inventorylist( map_session_data *sd, bool includeEmptyCategories = false );
+ void clif_equiplist( map_session_data *sd);
+ 
+ void clif_cart_additem( const map_session_data* sd, int32 n, int32 amount);
+diff --git a/src/map/intif.cpp b/src/map/intif.cpp
+--- a/src/map/intif.cpp
++++ b/src/map/intif.cpp
+@@ -2780,6 +2780,9 @@
+ 	if( auction.auction_id > 0 )
+ 	{
+ 		clif_Auction_message(sd->fd, 1); // Confirmation Packet ??
++#if PACKETVER_MAIN_NUM == 20080910
++		clif_inventorylist(sd, true);
++#endif
+ 		if( save_settings&CHARSAVE_AUCTION )
+ 			chrif_save(sd, CSAVE_INVENTORY);
+ 	}
+@@ -2789,6 +2792,10 @@
+ 
+ 		clif_Auction_message(sd->fd, 4);
+ 		pc_additem(sd, &auction.item, auction.item.amount, LOG_TYPE_AUCTION);
++#if PACKETVER_MAIN_NUM == 20080910
++		// Publish the final slots after the refund, including an empty category.
++		clif_inventorylist(sd, true);
++#endif
+ 
+ 		pc_getzeny(sd, zeny, LOG_TYPE_AUCTION);
+ 	}

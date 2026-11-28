@@ -311,3 +311,7 @@ and the five source edits above applied:
 - unsupported newer char-server packets are not sent to this client
 
 This is the source patch set required on the rAthena side for the old client compatibility work that was completed.
+
+## Auction registration inventory reconciliation
+
+For MAIN 20080910, apply the auction inventory patch from the rAthena source root after checking it with `git apply --check`. The patch follows the existing auction replies and pickup acknowledgements with authoritative inventory lists after a staged cancellation, a registration refund or a successful registration. Deploy the rebuilt map server alongside the selected client to verify this behavior on a live server. [Auction inventory patch](docs/packets/evidence/PK40.05-rathena-auction-inventory.patch) [Verification and packet order](docs/packets/evidence/PK40.05-selected-verification.md#authoritative-inventory-after-a-registration-settles)

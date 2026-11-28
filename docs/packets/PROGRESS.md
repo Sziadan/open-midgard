@@ -5449,3 +5449,7 @@ The Qt Relations action now checks the row's originating guild before sending. R
 ## 2026-11-28 — PK40.03 selected cash-shop presentation
 
 The native and Qt purchase views now reserve space for cash and Kafra balances, and an unaffordable order stays editable without opening a payment prompt. Production checks cover rounded contributions, balance refresh on both outcomes and late replies after catalog replacement. Five focused checks passed in 21.52 seconds. Live purchases and item delivery remain under PK40.05.
+
+## 2026-11-28 — PK40.02 auction registration reconciliation
+
+The selected rAthena compatibility patch emits authoritative inventory lists after staged cancellation, a registration refund or success. The copied MAIN 20080910 map server built. Client replay verified stackable counts across pre-debit and post-debit snapshots, cross-slot refunds, an unrelated pickup and an empty category. Five focused checks passed in 20.95 seconds. Live acceptance of the patched server remains under PK40.05.
