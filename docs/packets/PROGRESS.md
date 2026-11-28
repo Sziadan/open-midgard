@@ -5005,3 +5005,7 @@ Starting from f3ea7cf5, prepared a server patch validating the declared dynamic 
 ## 2026-11-28 — PK44.04 OTP boundary and server integration
 
 Starting from c54a6274, verified the selected `0ACF` stub emits the same `0AE3` bytes for distinct opaque bodies. The production client replay rejected an unsolicited result and returned to sign-in without advancing account or world-entry state. Full stream CTest passed in a deployment-disabled MinGW build. The login and character targets also built in an isolated 20080910 MSVC configuration with the slot-move, rename, and SSO patches applied together. The pinned server and deployment were untouched. The supported OTP workflow and full server transaction verification remain open. Commit subject `packet(PK44.04): verify OTP boundary and patched server build`. Continue with PK48.03 lifecycle verification. [OTP evidence](evidence/PK44-otp-boundary.md) [Server build](evidence/PK44.04-server-integration.md)
+
+## 2026-11-28 — PK48.03 world entry and companion recheck
+
+Starting from ca6a2dba, rebuilt the client and full packet harness with deployment disabled. Four targeted CTests passed, including native companion assertions, Profile 22 zone entry, world-entry handoff, and return to character selection. The installed OldRO binary does not match the fresh build. Live acceptance and the broader fresh regression rerun remain open. Commit subject `packet(PK48.03): verify world entry and native companion replay`. [Regression evidence](evidence/PK48.03-local-regression.md#world-entry-and-native-companion-recheck)

@@ -1,5 +1,7 @@
 # Packet implementation status
 
+**World entry and native companions**. A fresh deployment-disabled application build passed the four focused MinGW CTests. Replay covers the world-entry handoff, Profile 22 zone entry, return to character selection, and native companion command and lifecycle assertions. The executable in the existing OldRO deployment has a different hash. Live verification remains open. [Regression evidence](evidence/PK48.03-local-regression.md#world-entry-and-native-companion-recheck)
+
 **Login OTP boundary and server build**. The selected `0ACF` stub returns a constant `0AE3` frame. Production replay verifies that an unsolicited reply returns to sign-in without authentication. The combined SSO, rename, and slot-move patches build together for 20080910. [OTP evidence](evidence/PK44-otp-boundary.md) [Server build](evidence/PK44.04-server-integration.md)
 
 **SSO login framing**. A server patch validates `0825` lengths before authentication and bounds the token copy. Isolated checks passed for fragmentation, coalescing, and invalid lengths. A verified credential issuer and server integration remain open. [Login request contract](contracts/PK44.LOGIN-REQUESTS.md#selected-sso-review)
