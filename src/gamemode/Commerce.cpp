@@ -656,13 +656,23 @@ bool Receive(CGameMode&,const PacketView& v){
         const auto index = pending.item.m_itemIndex;
         if (p[4] == 0) {
             const auto* inventoryItem = g_session.GetInventoryItemByIndex(index);
-            if (inventoryItem && inventoryItem->GetItemId()==pending.item.GetItemId()
+            const auto offered = std::find_if(state.localOffer.begin(), state.localOffer.end(), [&](const auto& row) {
+                return row.item.m_itemIndex == index;
+            });
+            if (offered != state.localOffer.end() && offered->item.GetItemId() == pending.item.GetItemId()
+                && (!inventoryItem || inventoryItem->GetItemId() == pending.item.GetItemId())) {
+                // The selected server clamps the repeated offer against current stock.
+                // A deduction can exhaust the available units or shrink the previous reservation.
+                const auto available = inventoryItem ? static_cast<u32>(inventoryItem->m_num) : 0u;
+                const auto accepted = std::min(pending.amount, available);
+                offered->amount -= offered->reservedItemShortfall;
+                offered->reservedItemShortfall = 0;
+                offered->amount += accepted;
+                if (accepted) g_session.RemoveInventoryItem(index, static_cast<int>(accepted));
+                if (!offered->amount) state.localOffer.erase(offered);
+            } else if (offered == state.localOffer.end() && inventoryItem && inventoryItem->GetItemId()==pending.item.GetItemId()
                 && inventoryItem->m_num>0 && pending.amount<=static_cast<u32>(inventoryItem->m_num)) {
-                auto offered = std::find_if(state.localOffer.begin(), state.localOffer.end(), [&](const auto& row) {
-                    return row.item.m_itemIndex == index;
-                });
-                if (offered==state.localOffer.end()) state.localOffer.push_back(pending);
-                else offered->amount += pending.amount;
+                state.localOffer.push_back(pending);
                 // Cancellation returns this amount through inventory-add. The
                 // selected commit path suppresses a second outgoing deletion.
                 g_session.RemoveInventoryItem(index, static_cast<int>(pending.amount));

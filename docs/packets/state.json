@@ -1334,7 +1334,7 @@
     "PK37.03": {
       "status": "IN_PROGRESS",
       "evidence": ["docs/packets/evidence/PK37.03-trade-cancellation.md"],
-      "commit_subject": "packet(PK37.03): account for consumed items in trade refunds"
+      "commit_subject": "packet(PK37.03): reconcile clamped repeated item offers"
     },
     "PK37.04": {
       "status": "COMPLETED",

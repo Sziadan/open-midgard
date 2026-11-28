@@ -5381,3 +5381,7 @@ Production replay verifies that a full inventory refresh keeps an acknowledged w
 ## 2026-11-28 — PK37.03 reagent deductions during trade
 
 The client now accounts for a cast-end deduction that consumes part of an acknowledged trade offer. The replay stages two gemstones, consumes one through the selected deletion, and verifies that the virtual return leaves one. Commit subject `packet(PK37.03): account for consumed items in trade refunds`. [Trade verification](evidence/PK37.03-trade-cancellation.md)
+
+## 2026-11-28 — PK37.03 clamped repeated offers
+
+The client now applies the selected server's clamp when a reagent deduction arrives before the success acknowledgment for a repeated offer. Production replay covers partial acceptance, a zero increment and a reduced reservation, with the exact remaining stock after cancellation. Commit subject `packet(PK37.03): reconcile clamped repeated item offers`. [Trade verification](evidence/PK37.03-trade-cancellation.md)

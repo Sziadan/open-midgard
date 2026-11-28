@@ -12089,6 +12089,45 @@ void TradeAddItemProductionSendReplay()
         Require(!trade.tradeActive && trade.localOffer.empty()
             && g_session.GetInventoryItemByIndex(itemIndex)->m_num == 3,
             "successful commit counted the inventory debit more than once or retained the staged quantity");
+
+        item.SetItemId(717);
+        item.m_itemType = 3;
+        for (const auto& [stock, requested, consumed] : std::array{
+                std::array<u8, 3>{5, 3, 1}, // The selected server accepts two of the three requested units.
+                std::array<u8, 3>{3, 1, 1}, // The existing reservation covers the whole remaining stack.
+                std::array<u8, 3>{3, 1, 2}, // The server reduces the old reservation to the remaining stock.
+            }) {
+            item.m_num = stock;
+            g_session.SetInventoryItem(item);
+            trade.tradeWaiting = true;
+            trade.partnerId = 77;
+            dispatch({0xf5,1,3,77,0,0,0,10,0});
+            offer.amount = 2;
+            Require(ro::commerce::Action(offer) && peer.ReceiveExact(8) == expected,
+                "clamped offer fixture could not reserve the initial stack");
+            dispatch({0xea,0,97,0,0});
+            offer.amount = requested;
+            Require(ro::commerce::Action(offer)
+                && peer.ReceiveExact(8) == std::vector<u8>{0xe8,0,97,0,requested,0,0,0},
+                "clamped offer fixture did not send the increment");
+            dispatch({0xaf,0,97,0,consumed,0});
+            dispatch({0xea,0,97,0,0});
+            const auto remaining = static_cast<u8>(stock - consumed);
+            Require(!trade.tradeAddPending && trade.localOffer.size() == 1
+                && trade.localOffer.front().amount == remaining
+                && !g_session.GetInventoryItemByIndex(itemIndex),
+                "accepted clamped offer did not reserve exactly the remaining stack");
+            returned[4] = remaining;
+            returned[6] = 0xcd;
+            returned[7] = 2;
+            returned[21] = 3;
+            dispatch(returned);
+            dispatch({0xee,0});
+            const auto* restored = g_session.GetInventoryItemByIndex(itemIndex);
+            Require(!trade.tradeActive && trade.localOffer.empty()
+                && restored && restored->GetItemId() == 717 && restored->m_num == remaining,
+                "clamped offer cancellation did not restore exactly the remaining stack");
+        }
     }
 
     connection->Disconnect();
