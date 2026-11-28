@@ -5217,3 +5217,7 @@ Starting from `379c16ba`, reconciled 26 classifications in `d676e740..740ea447`.
 ## 2026-11-28 — PK48.02 skill, social and progress request reconciliation
 
 Starting from `2d772f23`, reconciled the 15 outstanding classifications in `857c856c..d676e740`. The selected registry and hunting quest gate probes passed. The extracted NPC progress handler matched cancellation, deadline completion and duplicate suppression. Four client checks passed in 17.60 seconds. The ledger remains at 303 verified and 11 unreviewed. Commit subject `packet(PK48.02): reconcile skill social and progress requests`. [Skill, social and progress request review](evidence/PK48.02-skill-social-and-progress-request-review.md)
+
+## 2026-11-28 — PK48.02 party, guild and quest request reconciliation
+
+Starting from `247565fb`, reconciled 14 classifications in `e3d98d4c..857c856c`. The effective registry and extracted party EXP parser passed, along with five client checks in 17.09 seconds. The ledger remains at 303 verified and 11 unreviewed. Commit subject `packet(PK48.02): reconcile party guild and quest requests`. [Party, guild and quest request review](evidence/PK48.02-party-guild-and-quest-request-review.md)
