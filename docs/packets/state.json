@@ -1342,24 +1342,24 @@
       "commit_subject": "packet(PK37.04): complete selected commerce review"
     },
     "PK38.01": {
-      "status": "IN_PROGRESS",
+      "status": "COMPLETED",
       "evidence": ["docs/packets/evidence/PK38.01-item-action-inventory.md"],
-      "commit_subject": "packet(PK38.01): receive selected special item announcements"
+      "commit_subject": "packet(PK48.04): reconcile item action and ranking verification"
     },
     "PK38.02": {
-      "status": "IN_PROGRESS",
+      "status": "COMPLETED",
       "evidence": ["docs/packets/evidence/PK38.02-item-use.md", "docs/packets/evidence/PK46.02-map-drop-item-request.md", "docs/packets/evidence/PK46.02-map-take-item-request.md", "docs/packets/evidence/PK38.02-equipment.md", "docs/packets/evidence/PK46.02-storage-transfer-requests.md", "docs/packets/evidence/PK38.01-item-action-inventory.md"],
-      "commit_subject": "packet(PK38.02): verify floor item lifecycle"
+      "commit_subject": "packet(PK48.04): reconcile item action and ranking verification"
     },
     "PK38.03": {
-      "status": "IN_PROGRESS",
+      "status": "COMPLETED",
       "evidence": ["docs/packets/evidence/PK38.03-card-composition.md", "docs/packets/evidence/PK38.03-item-identification.md"],
-      "commit_subject": "packet(PK38.03): replay identification after silent rejection"
+      "commit_subject": "packet(PK48.04): reconcile item action and ranking verification"
     },
     "PK38.04": {
-      "status": "IN_PROGRESS",
+      "status": "COMPLETED",
       "evidence": ["docs/packets/evidence/PK38.04-item-action-verification.md"],
-      "commit_subject": "packet(PK38.04): verify item selection and reward notices"
+      "commit_subject": "packet(PK48.04): reconcile item action and ranking verification"
     },
     "PK39.01": {
       "status": "COMPLETED",
@@ -1367,19 +1367,19 @@
       "commit_subject": "packet(PK39.01): inventory selected PvP and ranking contracts"
     },
     "PK39.02": {
-      "status": "IN_PROGRESS",
+      "status": "COMPLETED",
       "evidence": ["docs/packets/evidence/PK39.02-mvp-rewards.md", "docs/packets/evidence/PK39.02-legacy-ranking.md", "docs/packets/evidence/PK39.02-pvp-points.md", "docs/packets/evidence/PK39.02-pvp-rank.md"],
-      "commit_subject": "packet(PK39.02): receive PvP rank updates and actor badges"
+      "commit_subject": "packet(PK48.04): reconcile item action and ranking verification"
     },
     "PK39.03": {
-      "status": "IN_PROGRESS",
+      "status": "COMPLETED",
       "evidence": ["docs/packets/evidence/PK39.03-manner-notices.md"],
-      "commit_subject": "packet(PK39.03): receive manner updates and verify colored notices"
+      "commit_subject": "packet(PK48.04): reconcile item action and ranking verification"
     },
     "PK39.04": {
-      "status": "IN_PROGRESS",
+      "status": "COMPLETED",
       "evidence": ["docs/packets/evidence/PK39.04-selected-verification.md"],
-      "commit_subject": "packet(PK39.04): verify PvP and manner presentation"
+      "commit_subject": "packet(PK48.04): reconcile item action and ranking verification"
     },
     "PK40.01": {
       "status": "COMPLETED",

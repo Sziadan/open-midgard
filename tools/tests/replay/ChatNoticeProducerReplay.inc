@@ -42,11 +42,17 @@ void MannerAndColoredNoticeReplay()
     dispatch(colored, 1);
     Require(chat.size() == 4 && actor.GetChatBubbleText().empty(), "ignored colored speaker reached chat or bubble");
     g_session.m_exAidList.clear();
+    const u32 beforeColored = GetTickCount();
     dispatch(colored, 1);
+    const u32 afterColored = GetTickCount();
     Require(chat.size() == 5 && chat.back().text == "hi", "colored chat text differs");
     Require(chat.back().color == 0x00123456, "colored chat RGB differs: " + std::to_string(chat.back().color));
     Require(actor.GetChatBubbleText() == "hi" && player.GetChatBubbleText().empty(),
         "colored chat did not resolve the speaker by its exact account ID");
+    const u32 coloredStart = actor.m_chatTick - 5000;
+    Require(coloredStart - beforeColored <= afterColored - beforeColored
+        && actor.HasActiveChatBubble(actor.m_chatTick - 1) && !actor.HasActiveChatBubble(actor.m_chatTick),
+        "colored speech bubble did not expire at the reference five-second boundary");
     const std::vector<u8> script{0xb3,8,18,0,0x44,0x33,0x22,0x11,'T','i','p',' ',':',' ','g','o','!',0};
     auto unterminated = script;
     unterminated.back() = '!';

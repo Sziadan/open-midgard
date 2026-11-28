@@ -5345,3 +5345,7 @@ Ordinary actor speech now uses the reference's fixed five-second timer. Producti
 ## 2026-11-28 — PK48.04 full local regression refresh
 
 The current deployment-disabled build passed all 213 application and 484 standalone tests. Both JUnit reports recorded zero skipped or failed cases. The standalone audit refreshed three existing generated effect launch references. The installed OldRO executable hash matched before and after. Live and profile-specific gates remain open. Commit subject `packet(PK48.04): refresh full local regression evidence`. [Acceptance audit](evidence/PK48.04-headline-acceptance-audit.md)
+
+## 2026-11-28 — PK48.04 item actions and ranking leaf disposition
+
+Reconciled all 41 PK38 and 27 PK39 primary rows with the selected contracts and production evidence. The local numbered steps are complete. The `02C1` replay checks the reference expiry boundary and the Qt fixture verifies its transcript color. Live item actions, reward delivery and server permissions remain open. Commit subject `packet(PK48.04): reconcile item action and ranking verification`. [Item actions](evidence/PK38.04-item-action-verification.md) [Rank and manner](evidence/PK39.04-selected-verification.md)
