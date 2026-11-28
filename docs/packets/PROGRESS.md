@@ -5453,3 +5453,7 @@ The native and Qt purchase views now reserve space for cash and Kafra balances, 
 ## 2026-11-28 — PK40.02 auction registration reconciliation
 
 The selected rAthena compatibility patch emits authoritative inventory lists after staged cancellation, a registration refund or success. The copied MAIN 20080910 map server built. Client replay verified stackable counts across pre-debit and post-debit snapshots, cross-slot refunds, an unrelated pickup and an empty category. Five focused checks passed in 20.95 seconds. Live acceptance of the patched server remains under PK40.05.
+
+## 2026-11-28 — PK09.04 open cart counters
+
+The production Qt cart view now has replay coverage for displayed weight units, separate 0125 row removal and 0121 counter timing, and the transition to an empty cart. The existing conversion passed unchanged. Five focused checks passed in 21.96 seconds. Live cart transfer and broader item status acceptance remain open.

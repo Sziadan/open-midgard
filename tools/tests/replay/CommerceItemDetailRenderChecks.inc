@@ -202,6 +202,37 @@ void CheckCommerceItemDetails(QGuiApplication& app,QQuickView& view,QtUiState* u
         && inventoryItem && inventoryItem->GetItemId()==1201,"empty normal category retained cart detail or changed inventory");
     cases.push_back(QJsonObject{{"case","cart-snapshot-receive-refresh"},{"outcome","PASS"}});
 
+    const auto expectCartFooter = [&](const QString& text) {
+        sync();
+        const auto* footer = Find(view.rootObject(),"commerceFooter_cart");
+        Require(footer && footer->isVisible() && footer->property("text").toString() == text,
+            "the open Qt cart did not display the server's slot and weight counters");
+    };
+    receiveCart(cartNormal);
+    std::vector<u8> cartStatus{0x21,1,1,0,100,0,0,0,0,0,0,0,0,0};
+    write32(cartStatus,6,429);
+    write32(cartStatus,10,80009);
+    receiveCart(cartStatus);
+    expectCartFooter(QStringLiteral("1 / 100 slots · Weight 42 / 8000"));
+    receiveCart({0x25,1,101,0,1,0,0,0});
+    Require(state.cartItems.at(101).m_num == 2,"cart delta did not update the open stack");
+    expectCartFooter(QStringLiteral("1 / 100 slots · Weight 42 / 8000"));
+    write32(cartStatus,6,319);
+    receiveCart(cartStatus);
+    Require(state.cartWeight == 319 && state.cartMaxWeight == 80009,
+        "display conversion changed the raw cart weights");
+    expectCartFooter(QStringLiteral("1 / 100 slots · Weight 31 / 8000"));
+    receiveCart({0x25,1,101,0,2,0,0,0});
+    Require(!state.cartItems.count(101),"cart delta did not remove the last stack");
+    expectCartFooter(QStringLiteral("1 / 100 slots · Weight 31 / 8000"));
+    write16(cartStatus,2,0);
+    write32(cartStatus,6,0);
+    receiveCart(cartStatus);
+    expectCartFooter(QStringLiteral("0 / 100 slots · Weight 0 / 8000"));
+    Require(!Find(view.rootObject(),"commerceTile_cart_101"),
+        "the open Qt cart retained the removed stack");
+    cases.push_back(QJsonObject{{"case","cart-authoritative-counter-display"},{"outcome","PASS"}});
+
     // Literal server snapshots exercise both offer layouts and their itemIndex identity.
     hidePanels();Dispatch(mode,offerPacket(0x136,1202,91,2,true));
     state.vending.visible=true;state.cart.visible=false;sync();

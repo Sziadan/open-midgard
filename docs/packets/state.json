@@ -373,7 +373,7 @@
         "docs/packets/evidence/PK09.04-bag-projection.md",
         "docs/packets/evidence/PK09.04-bag-projection.json"
       ],
-      "commit_subject": "packet(PK09.04): verify open cart refresh from selected snapshots"
+      "commit_subject": "packet(PK09.04): verify authoritative cart counters in the open Qt view"
     },
     "PK09.05": {
       "status": "COMPLETED",
