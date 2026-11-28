@@ -4981,3 +4981,7 @@ The selected writer probes verify the join roster, arrival and departure, metada
 ## 2026-11-28 — PK13.03
 
 Starting from c9452ae8, verified the selected 20080910 `01F5` writer and carried the matched partner's level and service-specific account code into the exchange heading. The production stream and commerce render CTests passed 2/2 in a deployment-disabled MinGW build. Replay covers a fragmented acceptance, unrelated and repeated results, and cancellation reset. The render fixture checks the reference's Indonesia exception. Live two-client acceptance and the server accept-time distance behavior remain open. Independent review remains pending. Commit subject `packet(PK13.03): show verified trade partner level`. Next checkpoint `017F` guild speech and its Qt group chat fixture. [Trade evidence](evidence/PK45.03-commerce-trade-lifecycle.md#accepted-partner-level)
+
+## 2026-11-28 — PK17.04
+
+Starting from f9ac6864, verified the selected `017F` writer at routine and maximum lengths. Reproduced the Qt group-history failure and corrected its zero account ID for the party self-echo. The native and Qt chat-state CTests passed 2/2 in a deployment-disabled MinGW build. Independent review and live selected-server guild delivery remain open. Commit subject `packet(PK17.04): verify guild speech and Qt history filtering`. Continue with PK44.04 and the optional character-list paging contract. [Group history evidence](evidence/PK17.04-group-chat-history.md)

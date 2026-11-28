@@ -8,6 +8,7 @@ void CheckQtGroupChatSend(QGuiApplication& app, QQuickView& view, QtUiState* sta
 {
     struct Restore {
         std::list<FRIEND_INFO> party = g_session.GetPartyList();
+        u32 accountId = g_session.m_aid;
         u32 guild = g_session.m_guildWindow.id;
         int talk = g_session.m_talkType;
         bool battle = g_session.m_isBattleChat;
@@ -26,6 +27,7 @@ void CheckQtGroupChatSend(QGuiApplication& app, QQuickView& view, QtUiState* sta
             g_windowMgr.RemoveAllWindows();
             g_session.ClearParty();
             for (const auto& member : party) g_session.AddMemberToParty(member);
+            g_session.m_aid = accountId;
             g_session.m_guildWindow.id = guild;
             g_session.m_talkType = talk;
             g_session.m_isBattleChat = battle;
@@ -54,6 +56,7 @@ void CheckQtGroupChatSend(QGuiApplication& app, QQuickView& view, QtUiState* sta
     UINewChatWnd* const chat = g_windowMgr.m_chatWnd;
     Require(chat, "could not create common chat editor");
     chat->SetState(7);
+    g_session.m_aid = 77;
     g_session.ClearParty();
     FRIEND_INFO member{};
     member.AID = 99;
