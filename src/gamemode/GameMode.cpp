@@ -10906,12 +10906,19 @@ void CGameMode::RetireMercenaryContract()
 
 void CGameMode::CancelPendingCompanionSkill(companion_ai::Kind kind)
 {
-    const int skillId = m_skillUseInfo.id;
-    const bool ownedSkill = kind == companion_ai::Kind::Homunculus
-        ? skillId >= 8000 && skillId < 8017
-        : SKILL_INFO::IsMercenarySkill(skillId);
-    if (ownedSkill) {
+    const auto ownsSkill = [kind](int skillId) {
+        return kind == companion_ai::Kind::Homunculus
+            ? skillId >= 8000 && skillId < 8017
+            : SKILL_INFO::IsMercenarySkill(skillId);
+    };
+    if (ownsSkill(m_skillUseInfo.id)) {
         SendMsg(78, 0, 0, 0);
+    }
+    if (m_dragType == static_cast<int>(DragType::ShortcutSkill)
+        && m_dragInfo.source == static_cast<int>(DragSource::SkillListWindow)
+        && ownsSkill(m_dragInfo.skillId)) {
+        m_dragType = static_cast<int>(DragType::None);
+        m_dragInfo = {};
     }
 }
 

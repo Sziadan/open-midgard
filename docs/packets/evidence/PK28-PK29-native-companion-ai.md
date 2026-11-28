@@ -105,3 +105,11 @@ The selected server skill DB defines Fleeting Move (`8010`) and Parry (`8204`) a
 The companion skill list and hotbar share `UseSkillListRow`. It queues the self-target cast on the matching companion with its explicit or learned rank. The native controller handles it as a single cast without an approach. The existing low-level mode 76 dispatch and `0147` server autorun keep their source behavior. Replay checks a waiting homunculus, an inactive mercenary, both companion GIDs on the wire, and the player's Call Homunculus skill from the list and hotbar. Live cast timing and effects remain pending.
 
 Verification from `af22b301` used `cmake --preset mingw-qt-x64 -DRO_ENABLE_DEV_DEPLOY=OFF` and `cmake --build build-mingw-preset --target packet_stream_replay_checks -j 6`. The rebuilt executable had UTC timestamp `2026-11-21 14:52:59` and SHA-256 `324355e58270f12f69f0fa1766d867fc842964e69994ae76169fce110e29f074`. Full packet replay, skill-choice lifecycle, chat submission including legacy skill dispatch, and world-entry handoff passed in CTest (4/4, 17.15 seconds). The packet plan validator passed.
+
+## Companion skill-list drag ownership
+
+Death, inactivity and replacement now cancel an in-progress drag from the retiring companion's skill list. The same controller cleanup already clears its immediate and reserved orders and its targeting cursor. A drag from the other companion's list can continue, as can a drag started on a persistent shortcut. A same-GID mercenary refresh leaves the active controller and its skill-list drag in place. The production lifecycle replay exercises homunculus death, vaporize and deletion, same-GID mercenary refresh, mercenary replacement and fresh orders after reactivation.
+
+Live follow, cast delivery, dismissal and map transfer still require a selected-server session. The existing server executables were present during review, with no login, character or map server process running and no isolated launcher found.
+
+The deployment-disabled MinGW client and replay build passed. Full packet replay, corpse lifecycle and world-entry handoff passed in 17.48 seconds. The focused skill-choice lifecycle replay also passed.

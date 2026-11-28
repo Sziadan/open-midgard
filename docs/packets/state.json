@@ -1118,7 +1118,7 @@
         "docs/packets/evidence/PK28-companion-skill-lists.md",
         "docs/packets/evidence/PK28-PK29-native-companion-ai.md"
       ],
-      "commit_subject": "packet(PK28.04/PK29.04): queue companion self-target skills"
+      "commit_subject": "packet(PK28.04): clear skill-list drags when companions retire"
     },
     "PK29.01": {
       "status": "IN_PROGRESS",
@@ -1160,7 +1160,7 @@
         "docs/packets/evidence/PK29.04-mercenary-refresh.md",
         "docs/packets/evidence/PK28-PK29-native-companion-ai.md"
       ],
-      "commit_subject": "packet(PK29.04): align mercenary skill cursor and click targets"
+      "commit_subject": "packet(PK28.04): clear skill-list drags when companions retire"
     },
     "PK30.01": {
       "status": "IN_PROGRESS",

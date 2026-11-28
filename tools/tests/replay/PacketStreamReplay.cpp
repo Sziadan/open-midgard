@@ -5954,9 +5954,19 @@ void PendingCompanionActorSkillReplay()
             "companion lifecycle fixture did not frame and dispatch");
     };
 
+    const auto dragSkill = [&](int skillId, DragSource source) {
+        mode.m_dragType = static_cast<int>(DragType::ShortcutSkill);
+        mode.m_dragInfo = {};
+        mode.m_dragInfo.type = mode.m_dragType;
+        mode.m_dragInfo.source = static_cast<int>(source);
+        mode.m_dragInfo.skillId = skillId;
+        mode.m_dragInfo.skillLevel = 1;
+    };
+
     orderFollow(companion_ai::Kind::Homunculus, false);
     orderFollow(companion_ai::Kind::Homunculus, true);
     mode.m_skillUseInfo = {8004, 1, 5, 2};
+    dragSkill(8004, DragSource::SkillListWindow);
     homunculus.SendMsg(nullptr, 28, 0, 0, 0);
     Require(!g_session.m_homunStatus.alive && !homunculus.m_homunAI
         && homunculus.m_homunMsg.command == companion_ai::NONE_CMD
@@ -5964,6 +5974,8 @@ void PendingCompanionActorSkillReplay()
         "owned homunculus death retained a pending controller order");
     Require(!mode.m_skillUseInfo.id && !mode.m_skillUseInfo.useType,
         "owned homunculus death retained its pending skill cursor");
+    Require(!mode.m_dragType && !mode.m_dragInfo.skillId,
+        "owned homunculus death retained a drag from its closed skill list");
     const std::array<u8, 12> homunIdentity{0x30, 0x02, 0, 0, 0x41, 0, 0, 0xf1};
     homunculus.m_stateId = companion_ai::MOTION_STAND;
     dispatch(homunIdentity);
@@ -5978,12 +5990,15 @@ void PendingCompanionActorSkillReplay()
     std::array<u8, 71> resting{0x2e, 0x02};
     resting[26] = 0x06;
     mode.m_skillUseInfo = {8004, 1, 5, 2};
+    dragSkill(8004, DragSource::ShortcutWindow);
     dispatch(resting);
     Require(!g_session.m_homunStatus.alive && !homunculus.m_homunAI
         && homunculus.m_homunMsg.command == companion_ai::NONE_CMD,
         "vaporize snapshot retained the homunculus controller or order");
     Require(!mode.m_skillUseInfo.id && !mode.m_skillUseInfo.useType,
         "vaporize snapshot retained the homunculus skill cursor");
+    Require(mode.m_dragType == static_cast<int>(DragType::ShortcutSkill) && mode.m_dragInfo.skillId == 8004,
+        "vaporize snapshot canceled a drag from the persistent shortcut window");
     companion_ai::Msg2Ai follow;
     follow.command = companion_ai::FOLLOW_CMD;
     Require(!companion_ai::Runtime::QueueCommand(companion_ai::Kind::Homunculus, follow, false),
@@ -5996,12 +6011,15 @@ void PendingCompanionActorSkillReplay()
     orderFollow(companion_ai::Kind::Homunculus, false);
     resting[26] = 0;
     mode.m_skillUseInfo = {8210, 2, 5, 1};
+    dragSkill(8210, DragSource::SkillListWindow);
     dispatch(resting);
     Require(!g_session.m_homunStatus.alive && !homunculus.m_homunAI
         && homunculus.m_homunMsg.command == companion_ai::NONE_CMD,
         "homunculus deletion snapshot retained its queued order");
     Require(mode.m_skillUseInfo.id == 8210 && mode.m_skillUseInfo.useType == 1,
         "homunculus deletion canceled a mercenary skill cursor");
+    Require(mode.m_dragType == static_cast<int>(DragType::ShortcutSkill) && mode.m_dragInfo.skillId == 8210,
+        "homunculus deletion canceled a drag from the mercenary skill list");
     mode.m_skillUseInfo = {};
 
     orderFollow(companion_ai::Kind::Mercenary, false);
@@ -6013,10 +6031,14 @@ void PendingCompanionActorSkillReplay()
     Require(mercenary.m_merAI && mercenary.m_merMsg.command == companion_ai::FOLLOW_CMD
         && mercenary.m_merResMsg.command == companion_ai::FOLLOW_CMD,
         "same-GID mercenary refresh discarded active controller orders");
+    Require(mode.m_dragType == static_cast<int>(DragType::ShortcutSkill) && mode.m_dragInfo.skillId == 8210,
+        "same-GID mercenary refresh canceled its active skill drag");
     dispatch(replacementIdentity);
     Require(!mercenary.m_merAI && mercenary.m_merMsg.command == companion_ai::NONE_CMD
         && mercenary.m_merResMsg.command == companion_ai::NONE_CMD,
         "mercenary replacement retained the previous controller or orders");
+    Require(!mode.m_dragType && !mode.m_dragInfo.skillId,
+        "mercenary replacement retained a drag from the previous skill list");
     dispatch(mercIdentity);
     tickCompanion(mercenary);
     tickCompanion(mercenary);

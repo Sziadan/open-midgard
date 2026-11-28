@@ -5317,3 +5317,7 @@ Whisper reply ownership now follows successful sends on the current transport. O
 ## 2026-11-28 — PK17.04 group and battlefield receipt review
 
 Reviewed the selected party, guild and battleground audiences. The Qt fixture verified an exact guild request followed by a battlefield receipt and its ST/BT routing. Full packet replay, chat state and the rendered Qt chat test passed in 35.76 seconds. Live audience and permission checks remain open. Commit subject `packet(PK17.04): verify group and battlefield chat receipt routing`. [Group chat proof](evidence/PK17.04-group-chat-history.md)
+
+## 2026-11-28 — PK28.04 and PK29.04 companion drag cleanup
+
+The C++ lifecycle review found in-progress skill-list drags could survive death or replacement. The shared cleanup now drops only the retiring companion's drag. Production replay covers both families, same-GID refresh and preservation of unrelated input. Live selected-server acceptance remains open. Commit subject `packet(PK28.04): clear skill-list drags when companions retire`. [Companion AI evidence](evidence/PK28-PK29-native-companion-ai.md)
