@@ -5105,3 +5105,7 @@ Starting from 438713d1, reconciled seven classifications in `38fb6d4e..15d836ae`
 ## 2026-11-28 — PK48.02 social, repair, and status reconciliation
 
 Starting from 2a5eb5d7, reconciled thirteen classifications in `a7f09ae9..38fb6d4e`. Three pinned writers matched five complete fixtures. Full packet replay and three focused tests passed in 17.43 seconds. The ledger totals remain 303 verified and 11 unreviewed. Commit subject `packet(PK48.02): reconcile social repair and status contracts`. Continue with `3b31c0a3..a7f09ae9`. [Review evidence](evidence/PK48.02-social-repair-status-range-reconciliation.md)
+
+## 2026-11-28 — PK48.02 roster, appearance, and sign-in reconciliation
+
+Starting from 92902581, reconciled eighteen classifications in `3b31c0a3..a7f09ae9`. The pinned guild writers matched five complete fixtures and delivery scopes. Full stream replay and six focused checks passed in 17.83 seconds. The ledger totals remain 303 verified and 11 unreviewed. Commit subject `packet(PK48.02): reconcile roster appearance and sign-in contracts`. Continue with `4fa274ff..3b31c0a3`. [Review evidence](evidence/PK48.02-roster-appearance-range-reconciliation.md)
