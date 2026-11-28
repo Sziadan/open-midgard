@@ -5437,3 +5437,7 @@ Reconciled the marriage, divorce and adoption producers, client requests, reject
 ## 2026-11-28 — PK30.02 selected relationship receive implementation
 
 Verified the registered marriage, divorce, invitation and rejection routes and the inactive legacy frame. Full stream, world-entry handoff and native/Qt chat-state rendering passed in 18.64 seconds. Commit subject `packet(PK30.02): verify selected relationship receive routes`. [Receive evidence](evidence/PK30.01-relationship-wire.md#pk3002-selected-receive-implementation)
+
+## 2026-11-28 — PK30.03 selected adoption consent
+
+Production replay now verifies declining at the consequences prompt and preserving it across an invalid repeat invitation. The existing request, acceptance, replacement, teardown and success transitions also passed. Three focused checks passed in 18.44 seconds. Live multi-client acceptance remains open. Commit subject `packet(PK30.03): verify adoption consent completion paths`. [Consent evidence](evidence/PK30.01-relationship-wire.md#pk3003-selected-consent-implementation)

@@ -3813,6 +3813,19 @@ void AdoptionConsentReplay()
 
     deliver();
     g_windowMgr.m_roomMessageBox->Dismiss(true);
+    auto* consequences = g_windowMgr.m_roomMessageBox;
+    Require(consequences && consequences->GetMessageId() == 888, "adoption decline fixture did not reach the warning");
+    invitation[6] = invitation[2]; // Both parent IDs cannot name the same account.
+    deliver();
+    Require(g_windowMgr.m_roomMessageBox == consequences,
+        "invalid adoption invitation replaced the pending consequences prompt");
+    invitation[6] = 0x55;
+    consequences->Dismiss(false);
+    Require(peer.ReceiveExact(14) == std::vector<u8>{0xf7, 1, 0x44, 0, 0, 0, 0x55, 0, 0, 0, 0, 0, 0, 0}
+        && !g_windowMgr.m_roomMessageBox, "declining the consequences did not settle the pending invitation");
+
+    deliver();
+    g_windowMgr.m_roomMessageBox->Dismiss(true);
     invitation[2] = 0x66;
     deliver();
     Require(g_windowMgr.m_roomMessageBox && g_windowMgr.m_roomMessageBox->GetMessageId() == 794,

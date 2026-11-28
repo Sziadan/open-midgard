@@ -1174,9 +1174,9 @@
       "commit_subject": "packet(PK30.02): verify selected relationship receive routes"
     },
     "PK30.03": {
-      "status": "IN_PROGRESS",
+      "status": "COMPLETED",
       "evidence": ["docs/packets/evidence/PK30.01-relationship-wire.md"],
-      "commit_subject": "packet(PK30.03): wire adoption request and consent"
+      "commit_subject": "packet(PK30.03): verify adoption consent completion paths"
     },
     "PK30.04": {
       "status": "IN_PROGRESS",
