@@ -2091,9 +2091,10 @@
         "docs/packets/evidence/PK48.02-instance-and-booking-review.md",
         "docs/packets/evidence/PK48.02-battleground-receive-and-leave-review.md",
         "docs/packets/evidence/PK41.04-rathena-battleground-leave-roster.patch",
-        "docs/packets/evidence/PK48.02-auction-and-cash-shop-review.md"
+        "docs/packets/evidence/PK48.02-auction-and-cash-shop-review.md",
+        "docs/packets/evidence/PK48.02-pvp-manner-and-colored-notice-review.md"
       ],
-      "commit_subject": "packet(PK48.02): reconcile auction and cash shop contracts"
+      "commit_subject": "packet(PK48.02): reconcile PvP manner and colored notices"
     },
     "PK48.03": {
       "status": "COMPLETED",

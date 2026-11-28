@@ -5153,3 +5153,7 @@ Starting from bedbcbd4, reconciled five verified classifications in `5f2028bb..9
 ## 2026-11-28 — PK48.02 auction and cash-shop reconciliation
 
 Starting from 35e14ed4, reconciled seven verified classifications in `93ac2563..5f2028bb`. The source probe compared all seven reply layouts and the registry lengths. Full stream replay and commerce detail rendering passed in 38.47 seconds. The ledger remains at 303 verified and 11 unreviewed. Commit subject `packet(PK48.02): reconcile auction and cash shop contracts`. [Review evidence](evidence/PK48.02-auction-and-cash-shop-review.md)
+
+## 2026-11-28 — PK48.02 PvP, manner, and colored notice reconciliation
+
+Starting from 4f626f7f, reconciled six verified classifications in `3b89f28b..93ac2563`. The source probe checked packet bytes and delivery scopes. Added replay of a full 256-byte colored notice without a terminator, coalesced with a manner acknowledgement. The ledger remains at 303 verified and 11 unreviewed. Commit subject `packet(PK48.02): reconcile PvP manner and colored notices`. [Review evidence](evidence/PK48.02-pvp-manner-and-colored-notice-review.md)

@@ -43,7 +43,6 @@ void MannerAndColoredNoticeReplay()
     Require(chat.size() == 4 && actor.GetChatBubbleText().empty(), "ignored colored speaker reached chat or bubble");
     g_session.m_exAidList.clear();
     dispatch(colored, 1);
-    g_session.m_exAidList = previousExclusions;
     Require(chat.size() == 5 && chat.back().text == "hi", "colored chat text differs");
     Require(chat.back().color == 0x00123456, "colored chat RGB differs: " + std::to_string(chat.back().color));
     Require(actor.GetChatBubbleText() == "hi" && player.GetChatBubbleText().empty(),
@@ -75,6 +74,17 @@ void MannerAndColoredNoticeReplay()
     dispatch(script, 1);
     Require(actor.GetChatBubbleText().empty() && !world.GetGameActorByAID(actor.m_gid) && chat.size() == 5,
         "script text recreated its missing actor or wrote chat");
+    const std::string cappedNoticeText(244, 'N');
+    std::vector<u8> cappedNotice(colored.begin(), colored.begin() + 12);
+    cappedNotice[2] = 0;
+    cappedNotice[3] = 1;
+    cappedNotice.insert(cappedNotice.end(), cappedNoticeText.begin(), cappedNoticeText.end());
+    cappedNotice.insert(cappedNotice.end(), {0x4a,1,0,0,0,0});
+    dispatch(cappedNotice, 2);
+    Require(chat.size() == 7 && chat[5].text == cappedNoticeText && chat[5].color == 0x00123456
+        && actor.GetChatBubbleText().empty(),
+        "capped colored notice crossed its frame boundary or wrote a missing actor's bubble");
+    g_session.m_exAidList = previousExclusions;
     g_windowMgr.ClearChatEvents();
     mode.m_runtimeActors.clear();
     world.m_player = nullptr;
