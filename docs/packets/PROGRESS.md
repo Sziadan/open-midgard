@@ -5445,3 +5445,7 @@ Production replay now verifies declining at the consequences prompt and preservi
 ## 2026-11-28 — PK11.03 guild relation removal ownership
 
 The Qt Relations action now checks the row's originating guild before sending. Replay verifies the master role, current relation and both `0183` flags. Four focused checks and the Vulkan guild preview passed. Live authority and the unknown menu bit remain open under PK11.04. Commit subject `packet(PK11.03): bind relation removal to the owning guild`. [Permission evidence](evidence/PK11.03-menu-flags.md)
+
+## 2026-11-28 — PK40.03 selected cash-shop presentation
+
+The native and Qt purchase views now reserve space for cash and Kafra balances, and an unaffordable order stays editable without opening a payment prompt. Production checks cover rounded contributions, balance refresh on both outcomes and late replies after catalog replacement. Five focused checks passed in 21.52 seconds. Live purchases and item delivery remain under PK40.05.

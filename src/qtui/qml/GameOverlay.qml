@@ -745,7 +745,7 @@ Item {
             x: 8
             y: 22
             width: parent.width - 16
-            height: parent.height - 80
+            height: parent.height - y - (uiState.itemPurchaseData.listBottomMargin || 58)
             color: theme.fieldFill
             border.width: 1
             border.color: theme.buttonBorder
@@ -850,7 +850,7 @@ Item {
 
         Text {
             x: 10
-            y: parent.height - 75
+            y: uiState.itemPurchaseData.totalTop || parent.height - 75
             text: uiState.itemPurchaseData.totalLabel || ""
             color: theme.ink
             font.family: theme.fontFamily
@@ -859,7 +859,7 @@ Item {
 
         Text {
             x: 90
-            y: parent.height - 75
+            y: uiState.itemPurchaseData.totalTop || parent.height - 75
             width: 138
             objectName: "npcShopBuyTotal"
             text: uiState.itemPurchaseTotal
@@ -871,7 +871,7 @@ Item {
 
         Text {
             x: 10
-            y: parent.height - 57
+            y: uiState.itemPurchaseData.balanceTop || 0
             text: uiState.itemPurchaseData.balanceLabel || ""
             visible: text.length > 0
             color: theme.titleBottom

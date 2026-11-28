@@ -7084,6 +7084,8 @@ u32 CashShopDealIdentity()
     return (static_cast<u32>(row.quantity) << 16) | row.itemInfo.GetItemId();
 }
 
+constexpr char kCashShopInsufficientSplit[] = "You do not have enough cash points for that split.";
+
 bool ConfirmCashShopContribution(u32 quote, u32 requested, u32 identity)
 {
     auto* owner = g_windowMgr.m_itemPurchaseWnd;
@@ -7097,7 +7099,7 @@ bool ConfirmCashShopContribution(u32 quote, u32 requested, u32 identity)
     const auto kafra = static_cast<u32>((std::min)(total, static_cast<u64>(rounded)));
     const auto cash = total - kafra;
     if (cash > g_session.m_cashShopPoints) {
-        g_windowMgr.PushChatEvent("You do not have enough cash points for that split.", 0x00ff0000u, 6);
+        g_windowMgr.PushChatEvent(kCashShopInsufficientSplit, 0x00ff0000u, 6);
         return false;
     }
     const auto text = "Buy " + std::to_string(row.quantity) + " × " + row.itemInfo.GetDisplayName()
@@ -7126,8 +7128,13 @@ bool BeginCashShopPurchase()
     if (!total || total > 0x7fffffffu) return false;
     const auto quote = g_session.m_cashShopQuote;
     const auto available = g_session.m_kafraShopPoints;
-    if (available < 100) return ConfirmCashShopContribution(quote, 0, identity);
     const auto cash = g_session.m_cashShopPoints;
+    const auto maxKafra = (std::min)(total, static_cast<u64>(available / 100 * 100));
+    if (total - maxKafra > cash) {
+        g_windowMgr.PushChatEvent(kCashShopInsufficientSplit, 0x00ff0000u, 6);
+        return false;
+    }
+    if (available < 100) return ConfirmCashShopContribution(quote, 0, identity);
     const auto minimum = total > cash ? static_cast<u32>((total - cash + 99) / 100 * 100) : 0;
     auto* input = static_cast<UINpcInputWnd*>(g_windowMgr.MakeWindow(UIWindowMgr::WID_NPCINPUTWND));
     if (!input) return false;

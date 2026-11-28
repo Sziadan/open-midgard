@@ -3,6 +3,7 @@
 // Included by ItemColourRenderChecks.cpp.
 #include <functional>
 #include "ui/UIAuctionWnd.h"
+#include "ui/UIChatRoomSettingsWnd.h"
 #include "ui/UIEquipWnd.h"
 #include "ui/UIItemCompositionWnd.h"
 #include "ui/UIItemIdentifyWnd.h"
@@ -653,7 +654,52 @@ void CheckInventoryMutationUi(QGuiApplication& app,QQuickView& view,QtUiState* u
         Require(found,"cash and Kafra balances were missing from the visible Qt purchase panel");
     };
     cashBalance(QStringLiteral("Cash 120  Kafra 150"));
+    const auto drawCashBalance = [&] {
+        auto* purchase = g_windowMgr.m_itemPurchaseWnd;
+        ArgbDibSurface surface;
+        Require(surface.EnsureSize(purchase->m_w, purchase->m_h), "cash balance DIB creation failed");
+        std::fill_n(surface.GetPixels(), purchase->m_w * purchase->m_h, 0xff181b20u);
+        SetViewportOrgEx(surface.GetDC(), -purchase->m_x, -purchase->m_y, nullptr);
+        purchase->DrawNativeToHdc(surface.GetDC());
+        GdiFlush();
+        const QImage image(reinterpret_cast<uchar*>(surface.GetPixels()), purchase->m_w,
+            purchase->m_h, purchase->m_w * 4, QImage::Format_RGB32);
+        return image.copy(10, purchase->GetFooterLayout().balanceTop, purchase->m_w - 20, 16);
+    };
+    const auto initialNativeBalance = drawCashBalance();
+    Require(Pixels(initialNativeBalance, initialNativeBalance.rect(), qRgb(28, 60, 98)) > 10,
+        "cash purchase window did not paint its balances in the native draw path");
     Require(g_session.AdjustNpcShopDealBySourceRow(0,2),"cash quote could not select the visible item");
+    Require(mode.SendMsg(CGameMode::GameMsg_RequestShopBuyList, 0, 0, 0),
+        "cash purchase did not open the split input");
+    auto* splitInput = g_windowMgr.m_npcInputWnd;
+    Require(splitInput && splitInput->IsGameNumberPromptFor(CGameMode::GameMsg_ConfirmCashShopContribution),
+        "cash purchase did not use the numeric points prompt");
+    splitInput->GetEditCtrl()->SetText("149");
+    splitInput->HandleKeyDown(VK_RETURN);
+    auto* split = g_windowMgr.m_roomMessageBox;
+    const std::string splitAmounts = "100 cash points and 100 Kafra points?";
+    Require(split && split->GetText().find(splitAmounts) != std::string::npos && split->HasCancel(),
+        "cash confirmation did not show the rounded payment split");
+    adapter.syncChat();
+    Frames(app, view);
+    auto* splitText = Find(view.rootObject(), "sourceRoomValidationText");
+    Require(splitText && splitText->isVisible()
+        && splitText->property("text").toString().contains(QString::fromStdString(splitAmounts))
+        && splitText->property("contentHeight").toReal() <= splitText->height(),
+        "Qt cash split confirmation lost or clipped the payment amounts");
+    ArgbDibSurface splitSurface;
+    Require(splitSurface.EnsureSize(view.width(), view.height()), "cash confirmation DIB creation failed");
+    std::fill_n(splitSurface.GetPixels(), view.width() * view.height(), 0xff181b20u);
+    split->DrawToHdc(splitSurface.GetDC());
+    GdiFlush();
+    const QImage nativeSplit(reinterpret_cast<uchar*>(splitSurface.GetPixels()), view.width(),
+        view.height(), view.width() * 4, QImage::Format_RGB32);
+    Require(Pixels(nativeSplit, {split->m_x + 8, split->m_y + 22, split->m_w - 16, split->GetMessageBodyHeight()},
+        qRgb(0, 0, 0)) > 20, "native cash split confirmation did not paint the message body");
+    split->Dismiss(false);
+    Require(!g_session.m_cashShopPending && g_session.m_shopDealRows.size() == 1,
+        "canceling the rendered split consumed the active deal");
     const auto cashReply=[&](u32 cash,u32 kafra,u16 result){
         g_session.m_cashShopPending=true;
         g_session.m_cashShopPendingQuote=g_session.m_cashShopQuote;
@@ -670,13 +716,42 @@ void CheckInventoryMutationUi(QGuiApplication& app,QQuickView& view,QtUiState* u
     };
     const auto cashRefusal=cashReply(110,130,6);
     cashBalance(QStringLiteral("Cash 110  Kafra 130"));
+    const auto refusedNativeBalance = drawCashBalance();
+    Require(refusedNativeBalance != initialNativeBalance,
+        "native cash balance did not repaint after a refusal");
     checkNotice(cashRefusal,ro::chat::NoticeType::None,false,0x00ff0000u);
+    Require(g_session.AdjustNpcShopDealBySourceRow(0, 1), "cash fixture could not raise the quote above its balances");
+    Require(!mode.SendMsg(CGameMode::GameMsg_RequestShopBuyList, 0, 0, 0)
+        && !g_windowMgr.m_modalWindow && !g_session.m_cashShopPending
+        && g_session.m_shopDealTotal == 300,
+        "unaffordable quote opened a split prompt or changed the deal");
     const auto cashSuccess=cashReply(10,30,0);
     cashBalance(QStringLiteral("Cash 10  Kafra 30"));
+    Require(drawCashBalance() != refusedNativeBalance, "native cash balance did not repaint after success");
     checkNotice(cashSuccess,ro::chat::NoticeType::None,false,0x0000ffffu,"cash-shop-result");
+
+    g_session.m_cashShopPending = true;
+    g_session.m_cashShopPendingQuote = g_session.m_cashShopQuote;
+    auto replacementCatalog = cashList;
+    put32(replacementCatalog, 4, 321);
+    put32(replacementCatalog, 8, 654);
+    put16(replacementCatalog, 21, 502);
+    Dispatch(mode, replacementCatalog);
+    Require(g_session.m_shopRows.size() == 1 && g_session.m_shopRows.front().itemInfo.GetItemId() == 502
+        && g_session.m_shopDealRows.empty(), "replacement cash catalog did not replace the quote and deal");
+    cashBalance(QStringLiteral("Cash 321  Kafra 654"));
+    const auto replacementNativeBalance = drawCashBalance();
+    auto lateResult = std::vector<u8>(12);
+    put16(lateResult, 0, 0x0289);
+    put32(lateResult, 2, 1);
+    put32(lateResult, 6, 2);
+    Dispatch(mode, lateResult);
+    cashBalance(QStringLiteral("Cash 321  Kafra 654"));
+    Require(!g_session.m_cashShopPending && drawCashBalance() == replacementNativeBalance,
+        "late cash result changed the replacement catalog balances");
     g_windowMgr.CloseNpcShopWindows();
     g_session.ClearNpcShopState();
-    cases.push_back(QJsonObject{{"case","cash catalog balances and purchase results appear in Qt"},{"outcome","PASS"}});
+    cases.push_back(QJsonObject{{"case","cash balances and rounded split appear in native and Qt windows"},{"outcome","PASS"}});
 
     Require(!g_windowMgr.m_auctionWnd && !mode.m_auctionSearch.open,"auction render fixture was already open");
     Dispatch(mode,{0x5f,2,0,0,0,0});

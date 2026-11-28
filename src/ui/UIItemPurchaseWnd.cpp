@@ -106,12 +106,19 @@ void UIItemPurchaseWnd::StoreInfo()
 
 RECT UIItemPurchaseWnd::GetListRect() const
 {
-    return shopui::MakeRect(m_x + kListSideMargin, m_y + kListTop, m_w - kListSideMargin * 2, m_h - kListTop - kListBottomMargin);
+    return shopui::MakeRect(m_x + kListSideMargin, m_y + kListTop, m_w - kListSideMargin * 2,
+        m_h - kListTop - GetFooterLayout().listBottomMargin);
 }
 
 int UIItemPurchaseWnd::GetVisibleRowCount() const
 {
-    return (std::max)(1, ((m_h - kListTop - kListBottomMargin) / kRowHeight) - 1);
+    return (std::max)(1, ((m_h - kListTop - GetFooterLayout().listBottomMargin) / kRowHeight) - 1);
+}
+
+UIItemPurchaseWnd::FooterLayout UIItemPurchaseWnd::GetFooterLayout() const
+{
+    if (g_session.m_shopUsesCash) return {94, m_h - 92, m_h - 74};
+    return {kListBottomMargin, m_h - 75, 0};
 }
 
 int UIItemPurchaseWnd::GetMaxViewOffset() const
@@ -254,12 +261,13 @@ void UIItemPurchaseWnd::DrawNativeToHdc(HDC hdc)
             DT_RIGHT | DT_VCENTER | DT_SINGLELINE);
     }
 
-    const RECT totalLabelRect = shopui::MakeRect(m_x + 10, m_y + m_h - 75, 80, 16);
-    const RECT totalValueRect = shopui::MakeRect(m_x + 90, m_y + m_h - 75, 138, 16);
+    const auto footer = GetFooterLayout();
+    const RECT totalLabelRect = shopui::MakeRect(m_x + 10, m_y + footer.totalTop, 80, 16);
+    const RECT totalValueRect = shopui::MakeRect(m_x + 90, m_y + footer.totalTop, 138, 16);
     shopui::DrawWindowTextRect(hdc, totalLabelRect, "Total", RGB(36, 36, 36), DT_LEFT | DT_VCENTER | DT_SINGLELINE);
     shopui::DrawWindowTextRect(hdc, totalValueRect, FormatNumber(g_session.m_shopDealTotal), RGB(28, 60, 98), DT_RIGHT | DT_VCENTER | DT_SINGLELINE);
     if (g_session.m_shopUsesCash) {
-        const RECT balanceRect = shopui::MakeRect(m_x + 10, m_y + m_h - 57, m_w - 20, 16);
+        const RECT balanceRect = shopui::MakeRect(m_x + 10, m_y + footer.balanceTop, m_w - 20, 16);
         const auto balance = "Cash " + FormatNumber(g_session.m_cashShopPoints)
             + "   Kafra " + FormatNumber(g_session.m_kafraShopPoints);
         shopui::DrawWindowTextRect(hdc, balanceRect, balance, RGB(28, 60, 98), DT_LEFT | DT_VCENTER | DT_SINGLELINE);

@@ -4,6 +4,12 @@
 
 class UIItemPurchaseWnd : public UIFrameWnd {
 public:
+    struct FooterLayout {
+        int listBottomMargin;
+        int totalTop;
+        int balanceTop;
+    };
+
     UIItemPurchaseWnd();
     ~UIItemPurchaseWnd() override;
 
@@ -26,6 +32,7 @@ public:
     int GetHoverButton() const;
     int GetPressedButton() const;
     bool GetButtonRectForQt(int buttonId, RECT* outRect) const;
+    FooterLayout GetFooterLayout() const;
 
 private:
     enum ButtonId {
