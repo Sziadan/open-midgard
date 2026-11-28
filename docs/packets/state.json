@@ -982,7 +982,7 @@
       "commit_subject": "packet(PK27.02): verify selected pet packet implementation"
     },
     "PK27.03": {
-      "status": "IN_PROGRESS",
+      "status": "COMPLETED",
       "evidence": [
         "docs/packets/evidence/PK27.03-capture-result-ownership.md",
         "docs/packets/evidence/PK27.03-capture-interruption.md",
@@ -1025,7 +1025,7 @@
         "docs/packets/evidence/PK27-prompt-skin-zip.md",
         "docs/packets/evidence/PK27-prompt-picker.md"
       ],
-      "commit_subject": "packet(PK27.03): preserve pet ownership on failed egg commands"
+      "commit_subject": "packet(PK27.03): prevent stale egg links on slot reuse"
     },
     "PK27.04": {
       "status": "IN_PROGRESS",

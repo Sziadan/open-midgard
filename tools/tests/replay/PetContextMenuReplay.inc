@@ -49,6 +49,44 @@
         UIPetInfoWnd::ReturnEggLocally();
         Require(g_session.GetInventoryItemByIndex(1234)->m_isDamaged,
             "returning a pet changed an unrelated damaged item in the old egg slot");
+
+        constexpr u8 reusedEggSlot = 96;
+        egg.m_itemIndex = reusedEggSlot;
+        egg.SetItemId(9001);
+        egg.m_num = 1;
+        egg.m_itemType = 4;
+        CGameModePacketRouter eggRouter;
+        RegisterDefaultGameModePacketHandlers(eggRouter);
+        const std::array<u8, 6> removeEgg{0xaf, 0, reusedEggSlot, 0, 1, 0};
+        std::array<u8, 29> addOtherEgg{0xd4, 2, reusedEggSlot, 0, 1, 0, 0x29, 0x23, 1, 1};
+        addOtherEgg[15] = 3; // Different visible intimacy. The selected packet omits the pet ID.
+        addOtherEgg[21] = 4;
+        const std::array<u8, 4> emptyEquipment{0xd0, 2, 4, 0};
+        for (bool explicitDeletion : {true, false}) {
+            g_session.SetInventoryItem(egg);
+            pet.actorId = actor.m_gid;
+            pet.job = actor.m_job;
+            pet.eggIndex = reusedEggSlot;
+            pet.eggItemId = 9001;
+            if (explicitDeletion) {
+                Require(eggRouter.Dispatch(mode, {0x00af, static_cast<u16>(removeEgg.size()), removeEgg.data()})
+                    && pet.eggIndex == -1 && !pet.eggItemId && pet.actorId == actor.m_gid,
+                    "authoritative inventory deletion retained the egg link or retired the visible pet");
+            } else {
+                Require(eggRouter.Dispatch(mode, {0x02d0, static_cast<u16>(emptyEquipment.size()), emptyEquipment.data()})
+                    && pet.eggIndex == reusedEggSlot, "equipment snapshot did not retain the remembered egg slot");
+                pet.ResetMapState();
+                Require(pet.eggIndex == reusedEggSlot, "handoff discarded the remembered egg slot");
+            }
+            Require(!g_session.GetInventoryItemByIndex(reusedEggSlot), "removed egg stayed in inventory");
+            Require(eggRouter.Dispatch(mode, {0x02d4, static_cast<u16>(addOtherEgg.size()), addOtherEgg.data()})
+                && pet.eggIndex == -1 && !pet.eggItemId,
+                "a same-species pickup inherited the previous egg link");
+            UIPetInfoWnd::ReturnEggLocally();
+            const auto* replacement = g_session.GetInventoryItemByIndex(reusedEggSlot);
+            Require(replacement && replacement->GetItemId() == 9001 && replacement->m_isDamaged,
+                "returning the old pet cleared the same-species replacement's active marker");
+        }
         Require(!mode.OpenPetContextMenu(&actor,123,234),
             "actor awaiting server disappearance still opened the owned pet menu after return");
         mode.m_menuIdList={33};mode.SendMsg(26,0,0,0);ExpectFrame(peer.peer.value,{0xa1,0x01,0});

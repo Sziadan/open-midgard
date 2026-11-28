@@ -1832,6 +1832,15 @@ void CSession::AddStorageItem(const ITEM_INFO& itemInfo)
     m_storageItems.push_back(itemInfo);
 }
 
+namespace {
+void ClearPetEggLinkAtSlot(ro::pet::Status& pet, unsigned int index)
+{
+    if (pet.eggIndex < 0 || static_cast<unsigned int>(pet.eggIndex) != index) return;
+    pet.eggIndex = -1;
+    pet.eggItemId = 0;
+}
+}
+
 void CSession::AddInventoryItem(const ITEM_INFO& itemInfo)
 {
     auto it = std::find_if(m_inventoryItems.begin(), m_inventoryItems.end(), [&](const ITEM_INFO& existing) {
@@ -1845,6 +1854,8 @@ void CSession::AddInventoryItem(const ITEM_INFO& itemInfo)
         return;
     }
 
+    // A new row in an empty slot cannot inherit a remembered active-egg link.
+    ClearPetEggLinkAtSlot(m_petStatus, itemInfo.m_itemIndex);
     m_inventoryItems.push_back(itemInfo);
 }
 
@@ -1934,6 +1945,7 @@ void CSession::RemoveInventoryItem(unsigned int itemIndex, int amount)
         }
 
         if (amount <= 0 || it->m_num <= amount) {
+            ClearPetEggLinkAtSlot(m_petStatus, itemIndex);
             m_inventoryItems.erase(it);
         } else {
             it->m_num -= amount;

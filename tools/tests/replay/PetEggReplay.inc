@@ -77,9 +77,9 @@
         requireStaleSelection();
         Require(g_session.GetInventoryItemByIndex(7)->GetItemId() == 9010,
             "stale selection replaced a recycled inventory slot");
-        ITEM_INFO differentPet = selected;
-        differentPet.m_slot[1] = 123;
-        g_session.SetInventoryItem(differentPet);
+        ITEM_INFO changedCards = selected;
+        changedCards.m_slot[2] = 123;
+        g_session.SetInventoryItem(changedCards);
         requireStaleSelection();
         g_session.ClearInventoryItems();
         requireStaleSelection();

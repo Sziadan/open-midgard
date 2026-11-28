@@ -285,7 +285,7 @@ void UIPetInfoWnd::ReturnEggLocally()
 {
     const auto& pet=g_session.m_petStatus;
     if (const auto* source = g_session.GetInventoryItemByIndex(static_cast<unsigned int>(pet.eggIndex));
-        source && (!pet.eggItemId || source->GetItemId() == pet.eggItemId)) {
+        source && source->m_isDamaged && (!pet.eggItemId || source->GetItemId() == pet.eggItemId)) {
         auto item = *source;
         item.m_isDamaged = 0;
         g_session.SetInventoryItem(item);
