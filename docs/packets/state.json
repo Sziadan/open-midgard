@@ -1129,8 +1129,9 @@
       "commit_subject": "packet(PK29.01): reconcile mercenary and elemental wire contracts"
     },
     "PK29.02": {
-      "status": "IN_PROGRESS",
+      "status": "COMPLETED",
       "evidence": [
+        "docs/packets/evidence/PK29.04-mercenary-refresh.md",
         "docs/packets/evidence/PK29.02-mercenary-contract-end.md",
         "docs/packets/evidence/PK28.03-companion-map-reset.md",
         "docs/packets/evidence/PK27-companion-identity.md",
@@ -1147,7 +1148,7 @@
         "docs/packets/evidence/PK28-pending-companion-actor-skills.md",
         "docs/packets/evidence/PK19-map-properties.md"
       ],
-      "commit_subject": "packet(PK29.02): route selected mercenary support skills"
+      "commit_subject": "packet(PK29.02): preserve skills through same-mercenary refresh"
     },
     "PK29.03": {
       "status": "IN_PROGRESS",

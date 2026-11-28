@@ -5397,3 +5397,7 @@ Reconciled the selected mercenary snapshot, status selectors, skill list, contra
 ## 2026-11-28 — PK28.02 selected status and skills
 
 Closed the selected implementation for homunculus property, feeding, identity, skill list and ordered upgrade. The production stream replay covers the source-backed fields and branches. The live lifecycle checks remain open. Commit subject `packet(PK28.02): verify selected status and skill implementation`. [Implementation evidence](contracts/PK28.01-HOMUNCULUS-WIRE.md#pk2802-implementation-verification)
+
+## 2026-11-28 — PK29.02 selected mercenary implementation
+
+The client preserves the current mercenary skills across `029B` and replaces them on `029D`. Production replay verifies same-GID refresh, empty replacement and new-GID retirement. The selected snapshot, status selectors and skill sends are covered. The client build and four focused checks passed in 17.21 seconds with deployment disabled. Commit subject `packet(PK29.02): preserve skills through same-mercenary refresh`. [Refresh evidence](evidence/PK29.04-mercenary-refresh.md)

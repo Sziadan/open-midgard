@@ -4619,8 +4619,12 @@ void CompanionIdentityReplay()
         && ms.expiresAt == 0x80000001u && ms.faith == 10 && ms.calls == 1234 && ms.kills == 5678
         && ms.combat.attackRange == 8, "same-GID refresh lost mercenary snapshot fields");
     Require(ms.job == 6017 && g_session.m_merTarget.gid == reentryHomun && mode.m_skillUseInfo.id == 8201
-        && g_windowMgr.m_merInfoWnd == refreshedWindow && g_session.GetMercSkillItems().empty(),
-        "same-GID refresh discarded actor identity or controls before the refreshed list");
+        && g_windowMgr.m_merInfoWnd == refreshedWindow && g_session.GetMercSkillItems().size() == 1,
+        "same-GID refresh discarded actor identity, controls, or skills before the refreshed list");
+    const std::array<u8, 4> refreshedEmptySkills{0x9d, 0x02, 4, 0};
+    dispatchActor(refreshedEmptySkills);
+    Require(g_session.GetMercSkillItems().empty(), "the refreshed empty skill list did not retire old skills");
+    g_session.SetMercSkillItem(skill);
     const auto refreshedDisplay = static_cast<UICompanionStatusWnd*>(refreshedWindow)->GetDisplay();
     Require(std::any_of(refreshedDisplay.text.begin(), refreshedDisplay.text.end(), [](const auto& entry) {
         return entry.value.rfind("2038-01-", 0) == 0;
@@ -4631,8 +4635,8 @@ void CompanionIdentityReplay()
     dispatchActor(replacement);
     Require(ms.alive && g_session.m_merGID == replacementMerc && ms.job == -1
         && g_session.m_merTarget.gid == 0 && mode.m_skillUseInfo.id == 0 && !g_windowMgr.m_merInfoWnd
-        && hs.alive && g_session.m_homunGID == reentryHomun,
-        "replacement mercenary inherited the previous actor's job, target, or controls");
+        && g_session.GetMercSkillItems().empty() && hs.alive && g_session.m_homunGID == reentryHomun,
+        "replacement mercenary inherited the previous actor's job, target, controls, or skills");
     auto replacementEntry = npcEntry;
     putGid(replacementEntry.data() + 3, replacementMerc);
     replacementEntry[21] = 0x82; // 6018.

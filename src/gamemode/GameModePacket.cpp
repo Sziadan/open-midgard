@@ -2548,7 +2548,7 @@ void HandleMercenaryInit(CGameMode& mode, const PacketView& packet)
         mode.RetireMercenaryContract();
     }
     auto& status = g_session.m_merStatus;
-    g_session.ClearMercSkillItems();
+    // The matching skill list is a separate frame and publishes independently.
     g_session.m_merGID = gid;
     status.alive = true;
     if (const auto* actor = mode.m_world ? mode.m_world->GetGameActorByAID(g_session.m_merGID) : nullptr)
