@@ -5201,3 +5201,7 @@ Starting from 52cf08e4, reconciled 13 inactive classifications in `eef2a1c3..ee3
 ## 2026-11-28 — PK48.02 character entry and legacy negotiation reconciliation
 
 Starting from 8b0684b4, reconciled 41 classifications in `f22b20ec..eef2a1c3`. The three-stage registry probe confirmed the map reservations and selected alternatives. The extracted character-entry handler matched raw AID ordering, and the later profile probe confirmed `0281` reuse. Three client checks passed in 17.21 seconds. The ledger remains at 303 verified and 11 unreviewed. Commit subject `packet(PK48.02): reconcile raw account entry and legacy negotiation`. [Review evidence](evidence/PK48.02-character-entry-and-legacy-negotiation-review.md)
+
+## 2026-11-28 — PK48.02 legacy and later map notice reconciliation
+
+Starting from dc84db71, reconciled the 47 inactive classifications in `eb3c2ac8..f22b20ec`. The compiled registries distinguish 33 map reservations and 14 absent IDs. The writer probes checked the inactive `0074` and `08D2` paths and the selected alternatives. Four client checks passed in 17.19 seconds. The ledger remains at 303 verified and 11 unreviewed. Commit subject `packet(PK48.02): reconcile legacy and later map notice contracts`. [Review evidence](evidence/PK48.02-legacy-and-later-map-notice-review.md)

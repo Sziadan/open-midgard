@@ -2103,9 +2103,10 @@
         "docs/packets/evidence/PK48.02-inactive-map-profile-review.md",
         "docs/packets/evidence/PK48.02-later-parsers-and-progress-review.md",
         "docs/packets/evidence/PK48.02-legacy-cross-stage-review.md",
-        "docs/packets/evidence/PK48.02-character-entry-and-legacy-negotiation-review.md"
+        "docs/packets/evidence/PK48.02-character-entry-and-legacy-negotiation-review.md",
+        "docs/packets/evidence/PK48.02-legacy-and-later-map-notice-review.md"
       ],
-      "commit_subject": "packet(PK48.02): reconcile raw account entry and legacy negotiation"
+      "commit_subject": "packet(PK48.02): reconcile legacy and later map notice contracts"
     },
     "PK48.03": {
       "status": "COMPLETED",
