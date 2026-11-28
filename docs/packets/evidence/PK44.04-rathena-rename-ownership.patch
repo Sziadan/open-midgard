@@ -14,16 +14,18 @@ diff --git a/src/char/char.hpp b/src/char/char.hpp
 diff --git a/src/char/char.cpp b/src/char/char.cpp
 --- a/src/char/char.cpp
 +++ b/src/char/char.cpp
-@@ -1015,6 +1015,9 @@
- 	}
-
- 	memset( sd.new_name, 0, sizeof( sd.new_name ) );
+@@ -908,6 +908,11 @@
+ //=====================================================================================================
+ // Loads the basic character rooster for the given account. Returns total buffer used.
+ int32 char_mmo_chars_fromsql( char_session_data& sd, CHARACTER_INFO chars[], uint8* count ){
 +#if PACKETVER < 20111101
++	// Refresh invalidates a pending rename even when the database query fails.
 +	sd.pending_rename_cid = 0;
++	sd.new_name[0] = 0;
 +#endif
-
- 	return j;
- }
+ 	SqlStmt stmt{ *sql_handle };
+ 	struct mmo_charstatus p;
+ 	int32 j = 0, i;
 diff --git a/src/char/char_clif.cpp b/src/char/char_clif.cpp
 --- a/src/char/char_clif.cpp
 +++ b/src/char/char_clif.cpp

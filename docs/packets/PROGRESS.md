@@ -5013,3 +5013,7 @@ Starting from ca6a2dba, rebuilt the client and full packet harness with deployme
 ## 2026-11-28 — PK48.03 full MinGW regression
 
 Starting from 3d5656e7, rebuilt the application and standalone targets with the runtime paths preflighted and deployment disabled. Fixed trap fixture flags, registered-actor assertions, texture cache cleanup, and stale standalone source and compile/run checks. Final CTests passed 213 of 213 application checks and 484 of 484 standalone checks. Runtime sources and the installed OldRO binary were unchanged. Commit subject `packet(PK48.03): repair and verify full MinGW regression suites`. Continue with PK48.02 independent contract review. [Regression evidence](evidence/PK48.03-local-regression.md#full-mingw-rerun)
+
+## 2026-11-28 — PK48.02 selected skills and PK44 patches
+
+Starting from f42663ea, confirmed independently captured `011F`, `01AC`, and `01B9` bytes against the selected server and Ref and passed four focused production CTests. Rechecked the slot and SSO boundaries and moved the rename reset before a failed list query can skip it. Corrected the earlier combined server build, which had silently skipped applying the patches. Verified the modified source and linked both targets in the isolated copy. No deployment ran. Commit subject `packet(PK48.02): verify skill contracts and patched server build`. Continue with trade and guild contract review. [Review evidence](evidence/PK48.02-skill-and-pk44-crosscheck.md)

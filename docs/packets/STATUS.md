@@ -1,5 +1,7 @@
 # Packet implementation status
 
+**Skill and character-server contract review**. The selected skill writer and production replay confirm trap visibility and map AID cancellation. The rename patch now clears preparation before a list query can fail. The corrected isolated build compiled both server targets with all three patches present in source. [Contract review](evidence/PK48.02-skill-and-pk44-crosscheck.md)
+
 **Full regression rerun**. The deployment-disabled MinGW application and standalone suites passed 213 and 484 checks after fixture and source-check corrections. Independent contract review and live acceptance remain open. [Regression evidence](evidence/PK48.03-local-regression.md#full-mingw-rerun)
 
 **World entry and native companions**. A fresh deployment-disabled application build passed the four focused MinGW CTests. Replay covers the world-entry handoff, Profile 22 zone entry, return to character selection, and native companion command and lifecycle assertions. The executable in the existing OldRO deployment has a different hash. Live verification remains open. [Regression evidence](evidence/PK48.03-local-regression.md#world-entry-and-native-companion-recheck)

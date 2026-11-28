@@ -2050,9 +2050,10 @@
         "docs/packets/evidence/REVIEW-2026-11-06.md",
         "docs/packets/evidence/REVIEW-2026-11-06.json",
         "docs/packets/evidence/REVIEW-2026-11-06-followup.md",
-        "docs/packets/evidence/REVIEW-2026-11-06-followup.json"
+        "docs/packets/evidence/REVIEW-2026-11-06-followup.json",
+        "docs/packets/evidence/PK48.02-skill-and-pk44-crosscheck.md"
       ],
-      "commit_subject": null
+      "commit_subject": "packet(PK48.02): verify skill contracts and patched server build"
     },
     "PK48.03": {
       "status": "COMPLETED",
