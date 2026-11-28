@@ -4989,3 +4989,7 @@ Starting from f9ac6864, verified the selected `017F` writer at routine and maxim
 ## 2026-11-28 — PK44.04
 
 Starting from c5a2f8a2, verified the native character chooser and local paging on the selected `006B` snapshot. The original loopback connection stays idle during navigation and captures `0066` when the character is confirmed. Full production stream CTest passed in the deployment-disabled MinGW build. The selected server's separate `09A1` and `099D` exchange still lacks a supported client trigger. Independent review remains pending. Commit subject `packet(PK44.04): verify native character chooser paging`. Continue with `08D4` and `08D5`. [Chooser evidence](evidence/PK44.04-character-record-conversion.md#native-chooser-paging)
+
+## 2026-11-28 — PK44.04 slot-move reply
+
+Starting from db9d1000, prepared a server patch for the selected `08D5` failure reply. The pinned file matched the PK01.02 hash and `git apply --check` passed. In a temporary copy, a MinGW probe of the patched writer matched byte fixtures for first-slot success, last-slot failure, and invalid-index failure. The pinned reference and deployed server were untouched. Scoped review found no supported chooser action. Both discovery rows remain open pending a fixed authoritative release and a client route. Independent review of this patch remains pending. Commit subject `packet(PK44.04): prepare guarded slot move reply`. Next checkpoint `028D`–`0290` rename state ownership. [Slot-move contract](contracts/PK44.CHAR-SLOT-MOVE.md)

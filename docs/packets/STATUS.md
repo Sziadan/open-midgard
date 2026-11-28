@@ -1,5 +1,7 @@
 # Packet implementation status
 
+**Character slot moves**. A server patch bounds the failure reply's slot lookup. The selected writer passed byte-level checks for valid and invalid indices in an isolated probe. The patch still needs integration into an authoritative server release, and the client needs a supported chooser action. [Slot-move contract](contracts/PK44.CHAR-SLOT-MOVE.md)
+
 **Character chooser paging**. A production replay projects the selected `006B` list into native chooser slots, navigates locally, and confirms the occupied slot with `0066` on the same connection. The optional `09A1` and `099D` client flow remains open. [Chooser evidence](evidence/PK44.04-character-record-conversion.md#native-chooser-paging)
 
 **Guild speech**. A selected writer probe verified ordinary and maximum-size `017F` frames. Native replay and the Qt group chat fixture verify independent battle-history filters and history export. Live delivery and server permission checks remain open. [Guild evidence](evidence/PK17.04-group-chat-history.md)
