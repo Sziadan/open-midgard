@@ -5481,3 +5481,7 @@ The Qt input bridge discards incomplete UTF-16 when focus changes and leaves the
 ## 2026-11-29 — PK09.21 chat editor selection capture
 
 The native bridge releases the Qt mouse grab on capture transfer or cancellation. The Unicode fixture verifies both chat editors at 100% and 150%, outside release, replacement ownership and scene teardown. Five focused production checks passed in 18.55 seconds.
+
+## 2026-11-29 — PK10.04 OldRO deployment provenance
+
+The installed executable predates the verified handoff changes. Recent logs show preview activity and no live entry, and no local login, character or map listeners were active during inspection. The current workspace build passed stream, PacketVer22 zone-entry and handoff replays in 17.68 seconds. The installation was untouched.
