@@ -150,10 +150,12 @@
     click(egg->GetButtons()[0]->m_x+egg->GetButtons()[0]->m_w/2,
         egg->GetButtons()[0]->m_y+egg->GetButtons()[0]->m_h/2);
     const auto* selectedItem=g_session.GetInventoryItemByIndex(20);
-    Require(!g_windowMgr.m_petEggListWnd && g_session.m_petStatus.eggIndex==20
-        && selectedItem && selectedItem->m_isDamaged==1,
-        "native source OK did not select, mark and close on the chosen snapshot");
-    Require(!g_windowMgr.m_captureWindow && !GetCapture(),"egg OK retained logical/native capture after owner deletion");
+    Require(g_windowMgr.m_petEggListWnd == egg && egg->GetCurrentItem() == 0
+        && g_session.m_petStatus.eggIndex == -1 && selectedItem && !selectedItem->m_isDamaged,
+        "disconnected native OK changed the egg or dismissed the selector");
+    Require(!g_windowMgr.m_captureWindow && !GetCapture(),"egg OK retained logical/native capture");
+    click(egg->GetButtons()[1]->m_x+egg->GetButtons()[1]->m_w/2,
+        egg->GetButtons()[1]->m_y+egg->GetButtons()[1]->m_h/2);
     SetRuntimeUiScalePercent(100);state->setUiScale(1.0);
     adapter.syncGameplay(mode,RenderBackendType::LegacyDirect3D7,RenderBackendType::LegacyDirect3D7,-1,-1);Frames(app,view);
     Require(!Find(view.rootObject(),"sourcePetEggList")->isVisible(),"closed pet egg selector remains in Qt view");

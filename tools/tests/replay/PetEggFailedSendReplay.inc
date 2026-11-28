@@ -8,8 +8,9 @@
         auto* window=static_cast<UIPetEggListWnd*>(g_windowMgr.MakeWindow(UIWindowMgr::WID_SELECTPETEGGWND));
         window->SendMsg(nullptr,31,0,32,0);
         window->OnLBtnDown(window->m_x+5,window->m_y+35);window->SendMsg(nullptr,6,118,0,0);
-        Require(!g_windowMgr.m_petEggListWnd && g_session.m_petStatus.eggIndex==32
-            && g_session.m_petStatus.job==jobBefore && g_session.GetInventoryItemByIndex(32)->m_isDamaged==1,
-            "failed selected-egg send rolled back local item/index/owner transition or derived pet job");
+        Require(g_windowMgr.m_petEggListWnd == window && g_session.m_petStatus.eggIndex == -1
+            && g_session.m_petStatus.job == jobBefore && !g_session.GetInventoryItemByIndex(32)->m_isDamaged,
+            "failed selected-egg send changed inventory or closed the retryable selector");
+        g_windowMgr.DeleteWindow(window);
         g_session.m_petStatus=savedPet;g_session.ClearInventoryItems();for(const auto& row:savedItems)g_session.SetInventoryItem(row);
     }

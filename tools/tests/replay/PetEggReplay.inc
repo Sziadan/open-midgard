@@ -67,13 +67,33 @@
         bad.assign(3,0);receiver.Dispatch(mode,{0x01a6,3,bad.data()});
         bad.assign(0x8000,0);bad[0]=0xa6;bad[1]=1;bad[3]=0x80;receiver.Dispatch(mode,{0x01a6,0x8000,bad.data()});
         Require(window->GetItems().size()==6 && window->GetCurrentItem()==1,"invalid/signed-unsafe egg frame mutated existing owner");
-        g_session.ClearInventoryItems();window->SendMsg(nullptr,6,118,0,0);
+        const ITEM_INFO selected = window->GetItems()[1];
+        const auto requireStaleSelection = [&] {
+            window->SendMsg(nullptr, 6, 118, 0, 0);
+            Require(g_windowMgr.m_petEggListWnd == window && g_session.m_petStatus.eggIndex == -1
+                && SelectSocket(peer.peer.value, true, false, std::chrono::milliseconds(20)) == 0,
+                "stale egg selection sent a packet or changed its owner");
+        };
+        requireStaleSelection();
+        Require(g_session.GetInventoryItemByIndex(7)->GetItemId() == 9010,
+            "stale selection replaced a recycled inventory slot");
+        ITEM_INFO differentPet = selected;
+        differentPet.m_slot[1] = 123;
+        g_session.SetInventoryItem(differentPet);
+        requireStaleSelection();
+        g_session.ClearInventoryItems();
+        requireStaleSelection();
+        Require(!g_session.GetInventoryItemByIndex(7), "missing inventory egg was recreated from its list row");
+        ITEM_INFO current = selected;
+        current.m_slot[3] = 1;
+        g_session.SetInventoryItem(current);
+        window->SendMsg(nullptr,6,118,0,0);
         Require(peer.ReceiveExact(4)==std::vector<u8>({0xa7,1,7,0}),"actual selector sent wrong selected index");
         const auto* restored=g_session.GetInventoryItemByIndex(7);
         Require(!g_windowMgr.m_petEggListWnd && restored && restored->GetItemId()==9001 && restored->m_num==1
-            && restored->m_slot[0]==4001 && restored->m_isIdentified && restored->m_isDamaged==1
+            && restored->m_slot[0]==4001 && restored->m_slot[3]==1 && restored->m_isIdentified && restored->m_isDamaged==1
             && g_session.m_petStatus.eggIndex==7 && g_session.m_petStatus.job==1002 && g_windowMgr.m_petInfoWnd==info,
-            "selection did not restore its copied snapshot, mark exact egg, preserve pet job or retire only selector");
+            "selection did not preserve current egg data, mark exact egg, preserve pet job or retire only selector");
         receive(frame({7}));window=g_windowMgr.m_petEggListWnd;
         Require(window->m_x==defaultX && window->m_y==defaultY && window->GetItems().size()==1 && window->GetOffset()==0 && window->GetCurrentItem()==-1,
             "new selector restored old placement or old selection/list state");

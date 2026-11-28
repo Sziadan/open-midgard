@@ -13121,7 +13121,9 @@ msgresult_t CGameMode::SendMsg(int msg, msgparam_t wparam, msgparam_t lparam, ms
         switch(m_menuIdList[wparam]){
         case 29:UIPetInfoWnd::ConfirmFeed();break;
         case 30:SendMsg(163,2,0,0);break;
-        case 31:SendMsg(163,3,0,0);UIPetInfoWnd::ReturnEggLocally();break;
+        case 31:
+            if (SendMsg(163, 3, 0, 0)) UIPetInfoWnd::ReturnEggLocally();
+            break;
         case 32:SendMsg(163,4,0,0);break;
         case 33:
             SendMsg(163,0,0,0);

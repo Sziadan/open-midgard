@@ -5421,3 +5421,7 @@ Reconciled the selected pet packet family. An authoritative rename snapshot now 
 ## 2026-11-28 — PK27.02 selected pet packet implementation
 
 Closed the selected capture, property, status, feed, action and egg-list handlers against the source contract and production replays. The installed-client live workflow remains open. Commit subject `packet(PK27.02): verify selected pet packet implementation`. [Implementation evidence](evidence/PK27.02-pet-feed-action.md#selected-implementation-checkpoint)
+
+## 2026-11-28 — PK27.03 egg send and selection ownership
+
+Failed hatch and return-to-egg sends now preserve inventory and open controls. Egg selection rejects missing or recycled inventory rows and retains current metadata on a successful send. A same-species replacement in the saved return slot still needs an identity check against the pet cards. Commit subject `packet(PK27.03): preserve pet ownership on failed egg commands`. [Map ownership](evidence/PK27.03-pet-map-ownership.md) [Egg selection](evidence/PK27-pet-egg-selector.md)

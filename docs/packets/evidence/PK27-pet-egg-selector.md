@@ -35,3 +35,8 @@ The capture chain requires complete integration:019E arms skill10000/range5/leve
 ## Final validation
 
 Deploy-OFF all-target/standalone builds pass; focused2/2 in5.70s, application164/164 in201.47s and standalone473/473 in73.97s. Eighteen native/Qt frame pairs and zero QML warnings include five egg-selector states, source scrollbar/drag/cancel capture and actual125% OK input. Selected-PE/source and plan checks pass separately. Deploy ON restored configure-only; OldRO unchanged. PK27/PK09.21 and the whole plan remain open. [Provenance](PK27-pet-egg-provenance.json), [application results](PK27-pet-egg-root-ctest.log), [standalone results](PK27-pet-egg-unit-ctest.log), [source PE audit](PK27-pet-egg-reset-pe.json) and [render results](PK27-pet-egg-renders/pet-window-render-results.json) retain this checkpoint.
+## Current inventory ownership at submission
+
+Selected `pet_select_egg` resolves the live inventory index and reads the pet identity from the first three card fields. The displayed row remains a snapshot. The client now matches the current item's ID and pet card fields before sending `01A7`, so a missing row, recycled slot or different pet of the same species cannot be submitted from that snapshot. It preserves the latest item fields when marking the egg active. A failed send leaves the selected row and current inventory available for retry.
+
+The production replay exercises all three stale-row cases, a successful submission that preserves a newer card field, and a disconnected submission.

@@ -9,15 +9,30 @@
             && std::string(window->GetNameEdit()->GetText()) == "FailedSend"
             && window->GetNameEdit()->m_x == window->m_x + 135,
             "failed pet rename send consumed the editor or changed the pet name");
-        window->SendMsg(nullptr,39,3,0,0);Require(!g_windowMgr.m_petInfoWnd && g_session.m_petStatus.job==-1 && g_session.m_petStatus.eggIndex==-1,"failed source return send retained pet/window state");
-        Require(!g_session.m_petStatus.valid && g_session.m_petStatus.actorId==0,
-            "failed return-to-egg retained the retired pet actor identity");
+        ITEM_INFO egg{};
+        egg.SetItemId(9001);egg.m_itemIndex=32;egg.m_num=1;egg.m_isDamaged=1;
+        const auto* previous = g_session.GetInventoryItemByIndex(32);
+        const auto savedEgg = previous ? std::optional<ITEM_INFO>(*previous) : std::nullopt;
+        g_session.SetInventoryItem(egg);
+        g_session.m_petStatus.eggIndex=32;
+        g_session.m_petStatus.eggItemId=9001;
+        const auto requireOwnedPet = [&] {
+            Require(g_windowMgr.m_petInfoWnd && g_session.m_petStatus.job == 1002
+                && g_session.m_petStatus.valid && g_session.m_petStatus.actorId == 0x66550003
+                && g_session.m_petStatus.eggIndex == 32 && g_session.GetInventoryItemByIndex(32)->m_isDamaged,
+                "failed return-to-egg changed the pet, egg, or window");
+        };
+        window->SendMsg(nullptr,39,3,0,0);
+        requireOwnedPet();
+        g_windowMgr.DeleteWindow(window);
         const auto savedMenuIds=mode.m_menuIdList;mode.m_menuIdList={33,31};
         g_session.m_petStatus.job=1002;mode.SendMsg(26,0,0,0);
         Require(g_windowMgr.m_petInfoWnd,"failed context info request suppressed local owner creation");
         mode.SendMsg(26,0,0,0);Require(!g_windowMgr.m_petInfoWnd,"failed context info request suppressed toggle deletion");
         mode.SendMsg(26,0,0,0);mode.SendMsg(26,1,0,0);
-        Require(!g_windowMgr.m_petInfoWnd && g_session.m_petStatus.job==-1 && g_session.m_petStatus.eggIndex==-1,
-            "failed context return request rolled back local pet/owner cleanup");
+        requireOwnedPet();
+        g_windowMgr.DeleteWindow(g_windowMgr.m_petInfoWnd);
+        if (savedEgg) g_session.SetInventoryItem(*savedEgg);
+        else g_session.RemoveInventoryItem(32, 1);
         mode.m_menuIdList=savedMenuIds;g_session.m_petStatus=savedPet;g_windowMgr.m_petInfoWindowInfo=savedInfo;
     }

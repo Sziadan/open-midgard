@@ -298,8 +298,8 @@ void UIPetInfoWnd::SelectCommand(int index)
 {
     if(index<0 || index>=4)return;
     if(index==0){ConfirmFeed(this);return;}
-    g_modeMgr.SendMsg(163,index==1?2:index==2?4:3,0,0);
-    if(index==3)ReturnEggLocally();
+    const auto sent = g_modeMgr.SendMsg(163,index==1?2:index==2?4:3,0,0);
+    if(index==3 && sent)ReturnEggLocally();
 }
 msgresult_t UIPetInfoWnd::SendMsg(UIWindow*,int message,msgparam_t value,msgparam_t,msgparam_t)
 {

@@ -128,11 +128,17 @@ void UIPetEggListWnd::CancelPointerCapture()
 void UIPetEggListWnd::SubmitSelection()
 {
     if(m_current<0 || static_cast<std::size_t>(m_current)>=m_items.size())return;
-    ITEM_INFO item=m_items[static_cast<std::size_t>(m_current)];item.m_isDamaged=1;
+    const auto& selected = m_items[static_cast<std::size_t>(m_current)];
+    const auto* current = g_session.GetInventoryItemByIndex(selected.m_itemIndex);
+    if (!current || current->GetItemId() != selected.GetItemId() || current->m_num <= 0 || current->m_isDamaged
+        || !std::equal(selected.m_slot, selected.m_slot + 3, current->m_slot)) return;
+    if (!g_modeMgr.SendMsg(159, current->m_itemIndex, 0, 0)) return;
+    ITEM_INFO item = *current;
+    item.m_isDamaged = 1;
     g_session.SetInventoryItem(item);g_session.m_petStatus.eggIndex=static_cast<int>(item.m_itemIndex);
     g_session.m_petStatus.eggItemId = item.GetItemId();
     if(g_windowMgr.m_itemWnd)g_windowMgr.m_itemWnd->Invalidate();
-    g_modeMgr.SendMsg(159,item.m_itemIndex,0,0);g_windowMgr.DeleteWindow(this);
+    g_windowMgr.DeleteWindow(this);
 }
 msgresult_t UIPetEggListWnd::SendMsg(UIWindow*,int message,msgparam_t value,msgparam_t extra,msgparam_t)
 {
