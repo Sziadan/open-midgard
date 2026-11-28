@@ -5497,3 +5497,7 @@ A negative selected 00E9 now requests cancellation without choosing a remote row
 ## 2026-11-29 — PK45.03 forced-motion rollover
 
 Both forced-motion branches now expire by elapsed ticks and distinguish a timer at tick zero from an untimed animation. Skill 272 still expires immediately when its combo delay is absent. The final build passed four production replays and all 484 standalone checks. Live pose playback remains open.
+
+## 2026-11-29 — PK45.03 Combo Finish pose timing
+
+Skill 273 now passes a fixed 100 ms duration to the forced-motion timer. The production replay checks the same pose release with and without a preceding combo-window packet and preserves its cached server duration. Four production replays and three standalone checks passed. Live pose playback remains open.

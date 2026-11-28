@@ -36,12 +36,12 @@ void ComboDelayReplay()
         writeLE(bytes.data() + 6, delay);
         return bytes;
     };
-    const auto skill = [&](u32 source, u32 target) {
+    const auto skill = [&](u32 source, u32 target, u16 skillId = 272) {
         std::vector<u8> bytes(33);
         bytes[0] = 0xde;
         bytes[1] = 0x01;
-        bytes[2] = 0x10; // Skill 272.
-        bytes[3] = 0x01;
+        bytes[2] = static_cast<u8>(skillId);
+        bytes[3] = static_cast<u8>(skillId >> 8);
         writeLE(bytes.data() + 4, source);
         writeLE(bytes.data() + 8, target);
         writeLE(bytes.data() + 16, 300);
@@ -104,7 +104,26 @@ void ComboDelayReplay()
         "actor removal retained the combo duration");
     remote = addRemote();
     expectDelay(*remote, 0, skill(remoteAid, accountAid));
+    const auto verifyFinisher = [&] {
+        expectDelay(*remote, 100, skill(remoteAid, accountAid, 273));
+        Require(remote->m_forceAct == 80 && remote->m_forceMot == 3 && remote->m_forceMaxMot == 4
+            && remote->m_forceAnimSpeed == 4 && remote->m_isForceState && !remote->m_isForceAnimLoop,
+            "skill 273 did not enter its selected non-looping pose");
+        // Age the production timer to its deadline without sleeping.
+        const u32 now = timeGetTime();
+        remote->m_forceStateStartTick = now - 100;
+        remote->m_forceStateEndTick = now;
+        remote->ProcessForcedMotion();
+        Require(!remote->m_isForceState && !remote->m_forceStateEndTick
+            && remote->m_motionType == 1 && remote->m_isMotionFinished,
+            "skill 273 did not release its pose at the deadline");
+    };
+    verifyFinisher();
     expectDelay(*remote, 321, combo(remoteAid, 321));
+    verifyFinisher();
+    Require(g_session.GetForceAnimEndTick(remoteAid) == 321,
+        "skill 273 replaced the separately cached combo window");
+    std::cout << "{\"case_id\":\"combo_finisher_273_pose\",\"outcome\":\"PASS\"}\n";
     dispatch(combo(remoteAid + 1, 808));
     g_world.NotifyActorDeleted(&player);
     mode.OnExit();

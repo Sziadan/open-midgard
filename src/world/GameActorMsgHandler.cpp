@@ -601,7 +601,8 @@ void CGameActor::Am_Skill(const int* arg1)
     }
     case 273:
         m_forceAnimSpeed = 4;
-        SetForceAnimation(80, 3, 4, 80, 4, 1, timeGetTime() + 100, 0);
+        // The force-animation setter adds the clock to this duration.
+        SetForceAnimation(80, 3, 4, 80, 4, 1, 100, 0);
         if (CGameMode* gameMode = g_modeMgr.GetCurrentGameMode()) {
             gameMode->SendMsg(135, 0, 0, 0);
         }
