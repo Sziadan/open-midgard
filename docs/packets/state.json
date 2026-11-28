@@ -459,8 +459,11 @@
     },
     "PK12.04": {
       "status": "IN_PROGRESS",
-      "evidence": ["docs/packets/evidence/PK48.04-guild-and-party-leaf-audit.md"],
-      "commit_subject": null
+      "evidence": [
+        "docs/packets/evidence/PK48.04-guild-and-party-leaf-audit.md",
+        "docs/packets/evidence/PK12.04-guild-departure-confirmation.md"
+      ],
+      "commit_subject": "packet(PK12.04): preserve guild confirmation on failed send"
     },
     "PK12.05": {
       "status": "IN_PROGRESS",

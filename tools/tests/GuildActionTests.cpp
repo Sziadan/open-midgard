@@ -20,6 +20,7 @@ struct CRagConnection {
 struct UIGuildWnd {
     int m_w=720,m_h=470,tab=0;bool shown=true;
     void SetShow(int value){shown=value;}void StoreInfo(){}void Move(int,int){}void Refresh();
+    void SendRefreshRequests();
 } window;
 struct {
     UIGuildWnd* m_guildWnd=&window;
@@ -28,7 +29,7 @@ struct {
 } g_windowMgr;
 struct TestSkill {int SKID=10000,upgradable=1;};
 struct {
-    struct {u32 guildId=77;bool isMaster=true;} m_localGuild;
+    struct {u32 guildId=77;bool isMaster=true;u32 permissions=0;std::string name="Guild";} m_localGuild;
     u32 m_gid=202,m_aid=101;
     ro::guild::WindowState m_guildWindow;
     int points=1;std::vector<TestSkill> skills{{}};
@@ -37,8 +38,15 @@ struct {
 } g_session;
 int emblemPickers=0;
 void RequestGuildEmblemUpload(){++emblemPickers;}
+QString ToQString(const std::string& text){return QString::fromStdString(text);}
 #include "GuildRefresh.inc"
 #include "GuildAction.inc"
+bool GuildAction(const QString& action, const QVariantMap& args)
+{
+    bool sent = false;
+    GuildAction(action, args, sent);
+    return sent;
+}
 int main(int argc,char** argv){
     QCoreApplication app(argc,argv);
     QEventLoop loop; QTimer heartbeat; heartbeat.setInterval(10);
@@ -119,8 +127,9 @@ int main(int argc,char** argv){
     g_session.m_localGuild.isMaster=false;const auto before=sent.size();
     GuildAction("emblem",{});assert(emblemPickers==1);
     GuildAction("notice",{{"subject","Unauthorized"}});GuildAction("position",{{"id",1}});GuildAction("skill",{{"id",10000}});GuildAction("memberPosition",{{"character",202},{"position",3}});
-    GuildAction("leave",{{"confirmed",false}});assert(sent.size()==before);
-    GuildAction("leave",{{"confirmed",true},{"reason","Goodbye"}});
+    assert(!GuildAction("leave",{{"guildId",77},{"confirmed",false}}) && sent.size()==before);
+    assert(!GuildAction("leave",{{"guildId",78},{"confirmed",true}}) && sent.size()==before);
+    assert(GuildAction("leave",{{"guildId",77},{"confirmed",true},{"reason","Goodbye"}}));
     assert(sent.back().size()==54&&sent.back()[0]==0x59&&ro::guild::Read(sent.back().data()+2)==77&&ro::guild::Read(sent.back().data()+6)==101&&ro::guild::Read(sent.back().data()+10)==202&&ro::guild::Text(sent.back().data()+14,40)=="Goodbye");
     g_session.m_guildWindow.menuFlags=0xc7;GuildAction("tab",{{"tab",5}});assert(window.tab!=5);
     g_session.m_guildWindow.menuFlags=0xd7;GuildAction("tab",{{"tab",5}});assert(window.tab==5);

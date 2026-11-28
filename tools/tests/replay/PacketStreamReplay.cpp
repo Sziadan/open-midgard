@@ -12501,6 +12501,13 @@ void GuildAdminProductionSendReplay()
     Require(ui, "guild action fixture could not access the production Qt adapter");
     auto* connection = CRagConnection::instance();
     connection->Disconnect();
+    g_session.m_localGuild.isMaster = false;
+    const auto leaveGuild = [&](u32 guildId, bool confirmed) {
+        return ui->guildAction("leave", {{"guildId", guildId}, {"confirmed", confirmed}, {"reason", "Bye"}});
+    };
+    Require(!leaveGuild(7, true) && g_session.m_localGuild.guildId == 7,
+        "disconnected guild leave reported a successful send or changed membership");
+    g_session.m_localGuild.isMaster = true;
     {
         LoopbackPeer peer(*connection);
         ui->guildAction("notice", {{"subject", "Title"}, {"body", "Body"}});
@@ -12548,10 +12555,10 @@ void GuildAdminProductionSendReplay()
             "guild expulsion notice did not remove the matching roster entry");
         expel(7, 11, true);
         g_session.m_localGuild.isMaster = true;
-        ui->guildAction("leave", {{"confirmed", true}});
+        Require(!leaveGuild(7, true), "guild master was allowed to leave");
         g_session.m_localGuild.isMaster = false;
-        ui->guildAction("leave", {{"confirmed", false}});
-        ui->guildAction("leave", {{"confirmed", true}, {"reason", "Bye"}});
+        Require(!leaveGuild(7, false) && !leaveGuild(8, true), "cancelled or stale guild leave was sent");
+        Require(leaveGuild(7, true), "guild leave did not report the accepted socket send");
         std::vector<u8> leave{0x59, 1, 7, 0, 0, 0, 17, 0, 0, 0, 19, 0, 0, 0, 'B', 'y', 'e'};
         leave.resize(54);
         Require(peer.ReceiveExact(leave.size()) == leave && g_session.m_localGuild.guildId == 7,

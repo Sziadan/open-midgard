@@ -5297,3 +5297,7 @@ Removed the incoming size and ignore-handler entries for `0100` and verified tha
 ## 2026-11-28 — PK48.04 guild and party leaf audit
 
 Reconciled PK12 and PK15 against selected registry, production replay and UI evidence. Credited the implemented local leaves. Recorded the guild leave send-feedback gap and remaining Qt and party lifecycle checks. The seven focused local checks passed in 17.58 seconds. Commit subject `packet(PK48.04): reconcile guild and party leaf evidence`. [Guild and party leaf audit](evidence/PK48.04-guild-and-party-leaf-audit.md)
+
+## 2026-11-28 — PK12.04 guild departure feedback
+
+The Qt confirmation now preserves the reason after a failed send and rejects a guild ID that has changed. Socket replay and actual Qt failure and cancellation checks passed, along with the full guild preview and five CTests. Further guild input and live acceptance remain open. Commit subject `packet(PK12.04): preserve guild confirmation on failed send`. [Guild departure confirmation](evidence/PK12.04-guild-departure-confirmation.md)

@@ -297,7 +297,12 @@ public:
     Q_INVOKABLE void commerceAction(const QString& action,const QVariantMap& args){emit commerceActionRequested(action,args);}
     const QVariantMap& guildWindow() const{return m_guildWindow;}
     void setGuildWindow(const QVariantMap& data){if(m_guildWindow==data)return;m_guildWindow=data;emit guildWindowChanged();}
-    Q_INVOKABLE void guildAction(const QString& action,const QVariantMap& args){emit guildActionRequested(action,args);}
+    Q_INVOKABLE bool guildAction(const QString& action, const QVariantMap& args)
+    {
+        bool sent = false;
+        emit guildActionRequested(action, args, sent);
+        return sent;
+    }
     Q_INVOKABLE void focusChat(int field) { emit chatFocusRequested(field); }
     Q_INVOKABLE QString editChat(int field,const QString& text) {
         emit chatEditRequested(field,text);
@@ -2010,7 +2015,7 @@ signals:
     void commerceDataChanged();
     void commerceActionRequested(const QString& action,const QVariantMap& args);
     void guildWindowChanged();
-    void guildActionRequested(const QString& action,const QVariantMap& args);
+    void guildActionRequested(const QString& action, const QVariantMap& args, bool& sent);
     void chatFocusRequested(int field);
     void chatEditRequested(int field,const QString& text);
     void chatKeyRequested(int key);

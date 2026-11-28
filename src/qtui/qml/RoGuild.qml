@@ -11,6 +11,8 @@ RoFrame {
     readonly property var selectedMember: (guildData.members || []).find(row => row.character === selectedCharacter)
     property string confirmation: ""
     property string feedback: ""
+    property bool departureFailed: false
+    onConfirmationChanged: departureFailed = false
     visible: !!guildData.visible
     x: guildData.x || 40
     y: guildData.y || 65
@@ -238,7 +240,19 @@ RoFrame {
     property var expelGuildId: 0
     property var disbandGuildId: 0
     property string disbandGuildName: ""
-    GuildButton { x: parent.width - 214; y: parent.height - 36; label: "Leave guild"; visible: !!panel.guildData.joined && !panel.guildData.isMaster; onClicked: { departureReason.text = "Leaving the guild"; panel.confirmation = "leave" } }
+    property var leaveGuildId: 0
+    GuildButton {
+        objectName: "guildLeaveButton"
+        x: parent.width - 214; y: parent.height - 36
+        label: "Leave guild"
+        visible: !!panel.guildData.joined && !panel.guildData.isMaster
+        onClicked: {
+            panel.leaveGuildId = panel.guildData.guildId
+            panel.feedback = ""
+            departureReason.text = "Leaving the guild"
+            panel.confirmation = "leave"
+        }
+    }
     GuildButton { x: parent.width - 108; y: parent.height - 36; label: "Refresh"; onClicked: uiState.guildAction("refresh", {}) }
     GuildButton {
         x: parent.width - 214; y: parent.height - 36
@@ -261,25 +275,39 @@ RoFrame {
                     : panel.confirmation === "expel" && panel.expelTarget ? "Expel " + panel.expelTarget.name + "?" : "Leave this guild?"
                 color: theme.ink; font.pixelSize: 16; font.bold: true }
             RoField { x: 18; y: 52; width: 324; height: 28
-                TextInput { id: departureReason; anchors.fill: parent; anchors.margins: 6; maximumLength: 39; color: theme.ink; selectByMouse: true }
+                TextInput { id: departureReason; objectName: "guildDepartureReason"; anchors.fill: parent; anchors.margins: 6; maximumLength: 39; color: theme.ink; selectByMouse: true }
             }
-            GuildButton { x: 142; y: 110; label: "Cancel"; onClicked: panel.confirmation = "" }
+            Text {
+                objectName: "guildDepartureError"
+                x: 18; y: 86; width: 324
+                visible: panel.departureFailed
+                text: "Unable to send guild request."
+                color: theme.ink; font.pixelSize: 11
+            }
+            GuildButton { objectName: "guildDepartureCancel"; x: 142; y: 110; label: "Cancel"; onClicked: panel.confirmation = "" }
             GuildButton {
+                objectName: "guildDepartureConfirm"
                 x: 248; y: 110
                 label: panel.confirmation === "disband" ? "Disband" : panel.confirmation === "expel" ? "Expel" : "Leave"
                 enabled: panel.confirmation !== "disband" || departureReason.text === panel.disbandGuildName
                 primary: true
                 onClicked: {
+                    var sent = false
                     if (panel.confirmation === "expel" && panel.expelTarget) {
-                        uiState.guildAction("expel", {confirmed: true, guildId: panel.expelGuildId,
+                        sent = uiState.guildAction("expel", {confirmed: true, guildId: panel.expelGuildId,
                             account: panel.expelTarget.account, character: panel.expelTarget.character,
                             reason: departureReason.text})
                     } else if (panel.confirmation === "disband") {
-                        uiState.guildAction("disband", {confirmed: true, guildId: panel.disbandGuildId,
+                        sent = uiState.guildAction("disband", {confirmed: true, guildId: panel.disbandGuildId,
                             name: departureReason.text})
                     } else if (panel.confirmation === "leave") {
-                        uiState.guildAction("leave", {confirmed: true, reason: departureReason.text})
-                        panel.feedback = "Leave requested; waiting for the server."
+                        sent = uiState.guildAction("leave", {confirmed: true, guildId: panel.leaveGuildId,
+                            reason: departureReason.text})
+                        if (sent) panel.feedback = "Leave requested; waiting for the server."
+                    }
+                    if (!sent) {
+                        panel.departureFailed = true
+                        return
                     }
                     panel.confirmation = ""
                     panel.expelTarget = null

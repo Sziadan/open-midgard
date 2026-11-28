@@ -4452,7 +4452,8 @@ QtUiStateAdapter::QtUiStateAdapter()
 {
     m_state->setLastInput(QStringLiteral("No routed input yet."));
     BindCommerceUi(m_state);
-    QObject::connect(m_state,&QtUiState::guildActionRequested,[](const QString& action,const QVariantMap& args){
+    QObject::connect(m_state, &QtUiState::guildActionRequested, m_state,
+        [](const QString& action, const QVariantMap& args, bool& sent){
         auto* window=g_windowMgr.m_guildWnd;if(!window)return;
         if(action=="close"){window->SetShow(0);window->StoreInfo();return;}
         if(action=="move"){int x=args.value("x").toInt(),y=args.value("y").toInt();g_windowMgr.ClampWindowToClient(&x,&y,window->m_w,window->m_h);window->Move(x,y);return;}
@@ -4511,10 +4512,12 @@ QtUiStateAdapter::QtUiStateAdapter()
             })) return;
             begin(0x183, 10);put(2, id);put(6, hostile ? 1 : 0);
         } else if(action=="leave" && !guild.isMaster && args.value("confirmed").toBool()){
+            if (args.value("guildId").toUInt() != guild.guildId) return;
             begin(0x159,54);put(2,guild.guildId);put(6,g_session.m_aid);put(10,g_session.m_gid);if(!text(14,40,args.value("reason").toString()))return;
         } else return;
-        if(!CRagConnection::instance()->SendPacket(reinterpret_cast<const char*>(packet.data()),static_cast<int>(packet.size())))g_windowMgr.PushChatEvent("Unable to send guild request.",0x00FF4040u,6);
-    });
+        sent = CRagConnection::instance()->SendPacket(reinterpret_cast<const char*>(packet.data()), static_cast<int>(packet.size()));
+        if (!sent) g_windowMgr.PushChatEvent("Unable to send guild request.", 0x00FF4040u, 6);
+    }, Qt::DirectConnection);
     QObject::connect(m_state, &QtUiState::chatFocusRequested, [this](int field) {
         if(auto* chat=g_windowMgr.m_chatWnd)chat->FocusQtInput(field);
         syncChat();
