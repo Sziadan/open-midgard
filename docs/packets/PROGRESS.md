@@ -5333,3 +5333,7 @@ The real mode manager now runs the coalesced reconnect replay through both incom
 ## 2026-11-28 — PK11.03 open guild permission refresh
 
 The Qt guild confirmation now follows rank changes while open. Production loopback verified grant, loss, a guarded send attempt, and one exact expulsion request after permission returned. The selected menu bit `0x40` remains unmapped. Commit subject `packet(PK11.03): refresh open guild confirmation on permission changes`. [Guild menu and rank evidence](evidence/PK11.03-menu-flags.md)
+
+## 2026-11-28 — PK09.04 open cart snapshot refresh
+
+Selected `02D2` and `02E9` now reach the open Qt cart through the production receive loop in the rendered detail test. The test checks ordered replacement, owner-bound detail refresh, malformed snapshot atomicity, and independent category clearing. Commit subject `packet(PK09.04): verify open cart refresh from selected snapshots`. [Cart wire fields](evidence/PK09.04-cart-wire-fields.md)

@@ -97,6 +97,19 @@ void CheckCommerceItemDetails(QGuiApplication& app,QQuickView& view,QtUiState* u
     const auto hidePanels=[&] {
         state.cart.visible=state.vending.visible=state.trade.visible=state.shop.visible=state.mail.visible=state.equipment.visible=false;
     };
+    struct CartReplayConnection final : CRagConnection {
+        bool Queue(const std::vector<u8>& frame) {
+            return m_recvQueue.Push(reinterpret_cast<const char*>(frame.data()), int(frame.size()));
+        }
+        int BufferedBytes() const { return m_recvQueue.GetSize(); }
+    } cartConnection;
+    const auto receiveCart = [&](const std::vector<u8>& frame) {
+        Require(cartConnection.Queue(frame), "could not queue cart snapshot");
+        auto& router = GetProductionGameModePacketRouter();
+        const auto result = ProcessGameModePacketLoop(mode, cartConnection, router, 1);
+        Require(result.packetsProcessed == 1 && result.packetsDispatched == 1 && cartConnection.BufferedBytes() == 0,
+            "cart snapshot did not reach the production packet loop");
+    };
 
     Reset();SelectInventoryFixtureTab(1);g_session.ClearInventoryItems();state.cartItems.clear();g_session.OpenStorage(1,600);
     hidePanels();
@@ -104,7 +117,7 @@ void CheckCommerceItemDetails(QGuiApplication& app,QQuickView& view,QtUiState* u
     Dispatch(mode,Equipment(0xd0,true,0));
     auto cartEquipment=Equipment(0xd2,false,0);
     cartEquipment[6]=0xb2;
-    Dispatch(mode,cartEquipment);
+    receiveCart(cartEquipment);
     const ITEM_INFO cartItem=state.cartItems.at(3);
     state.cart.visible=true;
     sync();
@@ -119,11 +132,11 @@ void CheckCommerceItemDetails(QGuiApplication& app,QQuickView& view,QtUiState* u
     write16(cartEquipment,16,4001);
     write32(cartEquipment,24,1893456000);
     write16(cartEquipment,28,2);
-    Dispatch(mode,cartEquipment);
+    receiveCart(cartEquipment);
     std::vector<u8> cartNormal{0xe9,2,26,0, 101,0,0xf5,1,0,1,3,0,0,0,
         0,0,0,0,0,0,0,0,0,0,0,0};
     write32(cartNormal,22,1893456000);
-    Dispatch(mode,cartNormal);
+    receiveCart(cartNormal);
     sync();
     const auto* equippedTile=Find(view.rootObject(),"commerceTile_cart_3");
     Require(equippedTile && equippedTile->property("item").toMap().value("equipped").toBool()
@@ -139,19 +152,55 @@ void CheckCommerceItemDetails(QGuiApplication& app,QQuickView& view,QtUiState* u
         && g_windowMgr.m_itemInfoWnd->GetDisplayDataForQt(&equipDetail)
         && std::find(equipDetail.detailLines.begin(),equipDetail.detailLines.end(),"Condition: Damaged")!=equipDetail.detailLines.end(),
         "cart snapshot detail lost refine, card or damage");
+
+    auto refreshedEquipment = cartEquipment;
+    write16(refreshedEquipment,12,0);
+    refreshedEquipment[14]=0;
+    refreshedEquipment[15]=8;
+    write16(refreshedEquipment,28,0);
+    const auto secondEquipment = Equipment(0xd2,true,0);
+    refreshedEquipment.insert(refreshedEquipment.end(),secondEquipment.begin()+4,secondEquipment.end());
+    write16(refreshedEquipment,2,u32(refreshedEquipment.size()));
+    write16(refreshedEquipment,30,2); // Receive index 3 before index 2.
+    receiveCart(refreshedEquipment);
+    sync();
+    expectedEquipment.m_refiningLevel=8;
+    const auto* firstTile=Find(view.rootObject(),"commerceTile_cart_2");
+    const auto* refreshedTile=Find(view.rootObject(),"commerceTile_cart_3");
+    Require(firstTile && firstTile->isVisible() && refreshedTile && refreshedTile->isVisible()
+        && firstTile->mapToScene(QPointF()).x()<refreshedTile->mapToScene(QPointF()).x()
+        && !refreshedTile->property("item").toMap().value("equipped").toBool()
+        && refreshedTile->property("item").toMap().value("nameColor").toString()!="#ffffff00"
+        && Find(view.rootObject(),"commerceTile_cart_101"),
+        "equipment refresh lost visual order, wear, bind or the normal category");
+    Require(uiState->itemInfoVisible() && g_windowMgr.m_itemInfoWnd->MatchesSelection(expectedEquipment)
+        && g_windowMgr.m_itemInfoWnd->GetDisplayDataForQt(&equipDetail)
+        && std::find(equipDetail.detailLines.begin(),equipDetail.detailLines.end(),"Condition: Damaged")==equipDetail.detailLines.end(),
+        "open cart detail did not refresh for the same equipment index and ID");
+    auto malformedEquipment = refreshedEquipment;
+    malformedEquipment[15]=2;
+    malformedEquipment.pop_back();
+    write16(malformedEquipment,2,u32(malformedEquipment.size()));
+    receiveCart(malformedEquipment);
+    sync();
+    Require(Find(view.rootObject(),"commerceTile_cart_2") && Find(view.rootObject(),"commerceTile_cart_3")
+        && uiState->itemInfoVisible() && g_windowMgr.m_itemInfoWnd->MatchesSelection(expectedEquipment),
+        "malformed equipment refresh changed an open cart or item detail");
     rightClick("commerceTile_cart_101",501,true,"cart-normal-snapshot");
     const auto* stackLabel=Find(view.rootObject(),"commerceStackLabel_cart_101");
     const auto* expiryLabel=Find(view.rootObject(),"itemInfoDescription");
     Require(stackLabel && stackLabel->isVisible() && stackLabel->property("text").toString()=="3"
         && expiryLabel && expiryLabel->isVisible() && expiryLabel->property("text").toString().contains("Expiration Date:"),
         "rendered normal cart snapshot lost its stack count or expiry");
-    Dispatch(mode,{0xd2,2,4,0});sync();
-    Require(!Find(view.rootObject(),"commerceTile_cart_3") && Find(view.rootObject(),"commerceTile_cart_101")
+    receiveCart({0xd2,2,4,0});sync();
+    Require(!Find(view.rootObject(),"commerceTile_cart_2") && !Find(view.rootObject(),"commerceTile_cart_3")
+        && Find(view.rootObject(),"commerceTile_cart_101")
         && uiState->itemInfoVisible(),"empty equipment category removed normal cart detail");
-    Dispatch(mode,{0xe9,2,4,0});sync();
+    receiveCart({0xe9,2,4,0});sync();
     const auto* inventoryItem=g_session.GetInventoryItemByIndex(3);
     Require(!Find(view.rootObject(),"commerceTile_cart_101") && !uiState->itemInfoVisible()
         && inventoryItem && inventoryItem->GetItemId()==1201,"empty normal category retained cart detail or changed inventory");
+    cases.push_back(QJsonObject{{"case","cart-snapshot-receive-refresh"},{"outcome","PASS"}});
 
     // Literal server snapshots exercise both offer layouts and their itemIndex identity.
     hidePanels();Dispatch(mode,offerPacket(0x136,1202,91,2,true));
