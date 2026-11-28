@@ -5,7 +5,10 @@
         auto* window=static_cast<UIPetInfoWnd*>(g_windowMgr.MakeWindow(UIWindowMgr::WID_PETINFOWND));
         window->GetNameEdit()->SetText("FailedSend");window->RequestRename();Require(g_windowMgr.m_roomMessageBox,"failed-send rename confirmation missing");
         g_windowMgr.OnKeyDown(VK_RETURN);
-        Require(g_session.m_petStatus.modified && g_session.m_petStatus.name=="FailedSend","failed source send rolled back optimistic pet rename");
+        Require(!g_session.m_petStatus.modified && g_session.m_petStatus.name == "Pet"
+            && std::string(window->GetNameEdit()->GetText()) == "FailedSend"
+            && window->GetNameEdit()->m_x == window->m_x + 135,
+            "failed pet rename send consumed the editor or changed the pet name");
         window->SendMsg(nullptr,39,3,0,0);Require(!g_windowMgr.m_petInfoWnd && g_session.m_petStatus.job==-1 && g_session.m_petStatus.eggIndex==-1,"failed source return send retained pet/window state");
         Require(!g_session.m_petStatus.valid && g_session.m_petStatus.actorId==0,
             "failed return-to-egg retained the retired pet actor identity");

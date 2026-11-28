@@ -113,14 +113,15 @@ UIPetInfoWnd::UIPetInfoWnd()
     m_nameEdit=new PetNameEdit();m_nameEdit->Create(80,16);m_nameEdit->m_maxchar=50;m_nameEdit->SetFrameColor(232,232,232);
     auto& pet=g_session.m_petStatus;
     if(pet.job!=-1 && pet.name.empty())pet.name=g_session.GetJobName(pet.job);
-    m_nameEdit->SetText(pet.name.c_str());m_nameEdit->Move(pet.job==-1 || pet.modified?-100:135,pet.job==-1 || pet.modified?-100:24);AddChild(m_nameEdit);
+    AddChild(m_nameEdit);
     m_buttons[1]=new UIFriendOptionButton(118,"btn_rewrite.bmp","btn_rewrite_a.bmp","btn_rewrite_b.bmp",40,20);
-    m_buttons[1]->Move(pet.modified?-100:230,pet.modified?-100:21);AddChild(m_buttons[1]);
+    AddChild(m_buttons[1]);
     auto* menuHit=new PetMenuHit();menuHit->Create(120,18);menuHit->Move(150,44);menuHit->m_id=202;AddChild(menuHit);
     m_buttons[2]=new UIFriendOptionButton(202,"basic_interface\\txtbox_btn_a.bmp","basic_interface\\txtbox_btn_b.bmp","basic_interface\\txtbox_btn_c.bmp",13,18);
     m_buttons[2]->Move(270-m_buttons[2]->m_w,44);m_buttons[2]->SetToolTip("Pet Command");AddChild(m_buttons[2]);
     const char* pieces[]={"basic_interface\\titlebar_left.bmp","basic_interface\\titlebar_right.bmp","basic_interface\\titlebar_mid.bmp","sysboxs_ld.bmp","sysboxs_rd.bmp"};
     for(int i=0;i<5;++i){m_frame[i]=LoadChatRoomSkinBitmap(pieces[i],false);m_frameUris[i]=ChatRoomBitmapUri(m_frame[i]);}
+    RefreshReceivedName();
 }
 UIPetInfoWnd::~UIPetInfoWnd(){CloseCommandMenu();}
 void UIPetInfoWnd::LoadStoredInfo(SubChatWindowInfo& info)
@@ -135,7 +136,16 @@ void UIPetInfoWnd::CancelPointerCapture(){m_isDragging=0;for(auto* button:m_butt
 void UIPetInfoWnd::OnLBtnDown(int x,int y){if(y-m_y<17)UIFrameWnd::OnLBtnDown(x,y);}
 void UIPetInfoWnd::OnKeyDown(int key){if(key==VK_RETURN || key==VK_ESCAPE)SendMsg(this,key==VK_RETURN?0:1,0,0,0);}
 std::string UIPetInfoWnd::GetEditDisplayText()const{return Utf8(m_nameEdit->GetText());}
-void UIPetInfoWnd::RefreshReceivedName(){m_nameEdit->SetText(g_session.m_petStatus.name.c_str());Invalidate();}
+void UIPetInfoWnd::RefreshReceivedName()
+{
+    const auto& pet = g_session.m_petStatus;
+    const bool canRename = pet.job != -1 && !pet.modified;
+    m_nameEdit->SetText(pet.name.c_str());
+    m_nameEdit->Move(m_x + (canRename ? 135 : -100), m_y + (canRename ? 24 : -100));
+    m_buttons[1]->Move(m_x + (canRename ? 230 : -100), m_y + (canRename ? 21 : -100));
+    if (!canRename && g_windowMgr.m_editWindow == m_nameEdit) g_windowMgr.m_editWindow = nullptr;
+    Invalidate();
+}
 std::vector<PetInfoText> UIPetInfoWnd::GetDisplayTexts()const
 {
     const auto& pet=g_session.m_petStatus;std::vector<PetInfoText> out;
@@ -235,14 +245,19 @@ void UIPetInfoWnd::ShowMessage(int id,const std::string& text,std::function<void
 }
 void UIPetInfoWnd::RequestRename()
 {
+    const auto& pet = g_session.m_petStatus;
+    if (pet.job == -1 || pet.modified) return;
     const std::string name=m_nameEdit->GetText();
     if(name.size()>=24){ShowMessage(682,Label(682));return;}
-    ShowMessage(683,FormatName(Label(683),name),[this](bool accepted){
-        if(!accepted || !g_windowMgr.ContainsWindow(this))return;
+    ShowMessage(683,FormatName(Label(683),name),[this, actorId = pet.actorId](bool accepted){
+        auto& current = g_session.m_petStatus;
+        if (!accepted || !g_windowMgr.ContainsWindow(this) || current.actorId != actorId
+            || current.job == -1 || current.modified) return;
         const std::string name=m_nameEdit->GetText(); // Source rereads after its modal returns.
-        g_modeMgr.SendMsg(158,reinterpret_cast<msgparam_t>(name.c_str()),0,0);
-        g_session.m_petStatus.modified=1;g_session.m_petStatus.name=name;
-        m_buttons[1]->Move(m_x-100,m_y-100);m_nameEdit->Move(m_x-100,m_y-100);Invalidate();
+        if (name.size() >= 24 || !g_modeMgr.SendMsg(158, reinterpret_cast<msgparam_t>(name.c_str()), 0, 0)) return;
+        current.modified = 1;
+        current.name = name;
+        RefreshReceivedName();
     });
 }
 void UIPetInfoWnd::ShowCommandMenu()

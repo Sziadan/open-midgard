@@ -6535,8 +6535,10 @@ void HandlePetStatus(CGameMode&, const PacketView& packet)
         if(detail)detail->SetPetSummary(next);
         return;
     }
+    const bool renameChanged = next.name != g_session.m_petStatus.name
+        || next.modified != g_session.m_petStatus.modified || next.job != g_session.m_petStatus.job;
     g_session.m_petStatus=std::move(next);
-    if(g_windowMgr.m_petInfoWnd)g_windowMgr.m_petInfoWnd->RefreshReceivedName();
+    if(renameChanged && g_windowMgr.m_petInfoWnd)g_windowMgr.m_petInfoWnd->RefreshReceivedName();
     InvalidatePetInfo();
 }
 

@@ -59,6 +59,7 @@
 #include "ui/UIRechargeGage.h"
 #include "ui/UIShortCutWnd.h"
 #include "ui/UICompanionStatusWnd.h"
+#include "ui/UIPetInfoWnd.h"
 #include "ui/UIEquipWnd.h"
 #include "ui/UIMessengerGroupWnd.h"
 #include "ui/UICompanionSkillListWnd.h"
@@ -6969,6 +6970,62 @@ void PetStatusReplay(){
     laterFrame.insert(laterFrame.end(),{0xea,3});
     Require(router.Dispatch(mode,{0x01a2,37,laterFrame.data()}) && status.job==-1,
         "selected property receiver accepted a later-profile job field");
+
+    auto* oldMode = SkillPacketReplayAccess::Current();
+    const auto oldModeType = SkillPacketReplayAccess::CurrentType();
+    SkillPacketReplayAccess::SetCurrent(&mode);
+    g_session.m_petStatus.job = 1002;
+    g_session.m_petStatus.actorId = 0x11223344;
+    auto* window = static_cast<UIPetInfoWnd*>(g_windowMgr.MakeWindow(UIWindowMgr::WID_PETINFOWND));
+    Require(window, "pet rename replay could not open the status window");
+    window->Move(220, 110);
+    auto* edit = window->GetNameEdit();
+    const auto* rename = window->GetButtons()[1];
+    const auto controlsVisible = [&] { return edit->m_x == window->m_x + 135 && rename->m_x == window->m_x + 230; };
+    const auto dispatchProperty = [&](const std::vector<u8>& property) {
+        peer.Send(property);
+        WaitKernelPending(connection, static_cast<int>(property.size()));
+        Require(ProcessGameModePacketLoop(mode, connection, router, 1).packetsDispatched == 1,
+            "pet rename property did not dispatch through the production router");
+    };
+    edit->SetText("Proposed");
+    dispatchProperty(frame);
+    Require(controlsVisible() && window->GetEditDisplayText() == "Proposed",
+        "unchanged pet name snapshot overwrote an edit in progress");
+    auto* live = CRagConnection::instance();
+    live->Disconnect();
+    window->RequestRename();
+    Require(g_windowMgr.m_roomMessageBox, "pet rename did not open confirmation");
+    g_windowMgr.m_roomMessageBox->Dismiss(true);
+    Require(status.name == "P" && controlsVisible() && window->GetEditDisplayText() == "Proposed",
+        "failed pet rename send consumed the editor");
+    {
+        LoopbackPeer requestPeer(*live);
+        window->RequestRename();
+        Require(g_windowMgr.m_roomMessageBox, "retry did not reopen the pet rename confirmation");
+        g_windowMgr.m_roomMessageBox->Dismiss(true);
+        std::vector<u8> request{0xa5,1,'P','r','o','p','o','s','e','d'};
+        request.resize(26);
+        Require(requestPeer.ReceiveExact(26) == request && status.modified && !controlsVisible(),
+            "successful rename request did not send the selected bytes and hide the editor");
+        dispatchProperty(frame);
+        Require(status.name == "P" && !status.modified && controlsVisible() && window->GetEditDisplayText() == "P",
+            "server rejection snapshot did not restore the open rename controls");
+        auto accepted = frame;
+        constexpr std::string_view acceptedName = "ServerName";
+        std::copy(acceptedName.begin(), acceptedName.end(), accepted.begin() + 2);
+        accepted[26] = 1;
+        g_windowMgr.m_editWindow = edit;
+        dispatchProperty(accepted);
+        const auto texts = window->GetDisplayTexts();
+        Require(status.name == acceptedName && status.modified && edit->m_x < window->m_x
+            && rename->m_x < window->m_x && g_windowMgr.m_editWindow != edit
+            && std::any_of(texts.begin(), texts.end(), [&](const auto& row) { return row.text == acceptedName; }),
+            "authoritative rename did not refresh the displayed name and lock the open editor");
+    }
+    live->Disconnect();
+    g_windowMgr.DeleteWindow(window);
+    SkillPacketReplayAccess::Restore(oldMode, oldModeType);
     std::cout<<"{\"case_id\":\"pet_status_state_decode\",\"contract_id\":\"PK07.PET-STATUS\",\"fixture_id\":\"PK07-01a2-selected-20080910-fields\",\"input_frame_hex\":\""<<Hex(frame)<<"\",\"packet_size\":35,\"name\":\""<<JsonEscape(status.name)<<"\",\"modified\":"<<static_cast<int>(status.modified)<<",\"level\":"<<status.level<<",\"fullness\":"<<status.fullness<<",\"relationship\":"<<status.relationship<<",\"accessory_item_id\":"<<status.accessoryItemId<<",\"malformed_size_and_opcode_atomic\":true,\"signed_wire_values\":[-1,-32768,-1],\"outcome\":\"PASS\"}\n";
     g_session.m_petStatus=previousStatus;router.Clear();RegisterDefaultGameModePacketHandlers(router);
 }

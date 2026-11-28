@@ -43,7 +43,9 @@
         auto received=std::vector<u8>(35);received[0]=0xa2;received[1]=1;std::memcpy(received.data()+2,"ServerPet",9);received[27]=12;
         CGameModePacketRouter receiver;RegisterDefaultGameModePacketHandlers(receiver);
         Require(receiver.Dispatch(mode,{0x01a2,35,received.data()}),"production pet property receiver was not registered");
-        Require(std::string(edit->GetText())=="ServerPet" && pet.name=="ServerPet" && edit->m_x==window->m_x-100,"property receipt did not update source editor or invented a visibility reset");
+        Require(std::string(edit->GetText()) == "ServerPet" && pet.name == "ServerPet" && !pet.modified
+            && edit->m_x == window->m_x + 135 && window->GetButtons()[1]->m_x == window->m_x + 230,
+            "server property with an unlocked rename flag did not restore the editor and button");
         window->ShowCommandMenu();auto* menu=window->GetCommandMenu();Require(menu && menu->m_w==110 && menu->m_h==64,"actual four-row pet menu missing");
         Require(menu->GetLabels()[2]=="Accessory Off" && menu->GetLabels()[3]=="Return Egg","source pet menu insertion order differs");
         const auto select=[&](int index){window->ShowCommandMenu();auto* item=window->GetCommandMenu();g_windowMgr.OnLBtnDown(item->m_x+3,item->m_y+index*16+3);g_windowMgr.OnLBtnUp(item->m_x+3,item->m_y+index*16+3);};

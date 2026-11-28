@@ -5413,3 +5413,7 @@ The confirmed homunculus rename now changes local status only after a successful
 ## 2026-11-28 — PK28.03 native homunculus feed presentation
 
 Successful feeding now reaches the owned homunculus's native actor controller. Production replay verifies timing, combat deferral and lifecycle cleanup. The client and four focused checks passed in 17.40 seconds with deployment disabled. The selected implementation step is complete. Live companion acceptance remains open. Commit subject `packet(PK28.03): present homunculus feeding in the native controller`. [Feed evidence](evidence/PK28-homun-feed.md)
+
+## 2026-11-28 — PK27.01 pet wire contract and rename response
+
+Reconciled the selected pet packet family. An authoritative rename snapshot now updates the open status window and its rename controls. A rejected rename reopens the editor, and a failed local send preserves the typed name. The client build and eight focused tests passed in 17.48 seconds with deployment disabled. Commit subject `packet(PK27.01): reconcile pet wire contract and rename response`. [Pet contract](contracts/PK27.PET-CONTROL.md#pk2701-selected-wire-contract)
