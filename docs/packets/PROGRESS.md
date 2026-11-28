@@ -5321,3 +5321,7 @@ Reviewed the selected party, guild and battleground audiences. The Qt fixture ve
 ## 2026-11-28 — PK28.04 and PK29.04 companion drag cleanup
 
 The C++ lifecycle review found in-progress skill-list drags could survive death or replacement. The shared cleanup now drops only the retiring companion's drag. Production replay covers both families, same-GID refresh and preservation of unrelated input. Live selected-server acceptance remains open. Commit subject `packet(PK28.04): clear skill-list drags when companions retire`. [Companion AI evidence](evidence/PK28-PK29-native-companion-ai.md)
+
+## 2026-11-28 — PK13 trade lifecycle and commerce preview
+
+The trade timeout replay verifies one cancellation at clock rollover and retains the pending request until the server acknowledges it. The commerce harness now exercises a fresh vending invitation after rejection, ignores an unsolicited trade result, and accepts a guild invitation through production routing. The paired server distance check remains open. Commit subject `packet(PK13.03): verify trade timeout and repair commerce previews`. [Trade lifecycle](evidence/PK45.03-commerce-trade-lifecycle.md)

@@ -872,9 +872,9 @@ void RunHealRenderPreview()
                     std::array<u8,10> guildChat{};guildChat[0]=0x7f;guildChat[1]=1;guildChat[2]=10;std::memcpy(guildChat.data()+4,"Hello",6);router.Dispatch(mode,{0x17f,10,guildChat.data()});
                     DbgLog("[CommercePreview] guildMarker=%d guildMarkerRemoved=%d guildFraming=%d guildChat=%d\n",guildMarker,!mode.m_guildPosList.count(999),guildFraming,mode.m_lastChat=="Hello");
                     const bool seated=visible&&found->second->m_isSitting;
-                    const bool accepted=state.tradeActive&&state.trade.width==660;
+                    const bool unsolicitedTradeIgnored = !state.tradeActive && !state.trade.visible;
                     stream[38]=3;router.Dispatch(mode,{act,33,stream.data()+10});
-                    DbgLog("[CommercePreview] guildPositionStream=%d packets=%d sit=%d stand=%d tradeAccepted=%d\n",partial&&at==int(stream.size()),packets,seated,visible&&!found->second->m_isSitting,accepted);
+                    DbgLog("[CommercePreview] guildPositionStream=%d packets=%d sit=%d stand=%d unsolicitedTradeIgnored=%d\n",partial&&at==int(stream.size()),packets,seated,visible&&!found->second->m_isSitting,unsolicitedTradeIgnored);
                     const u8 cancel[]={0xee,0};router.Dispatch(mode,{0xee,2,cancel});
                     std::array<u8,86> board{};board[0]=0x31;board[1]=1;board[2]=0xe7;board[3]=3;std::memcpy(board.data()+6,"Midgard's forge",16);
                     router.Dispatch(mode,{0x131,86,board.data()});
@@ -910,7 +910,13 @@ void RunHealRenderPreview()
                     state.cart.visible=false;std::array<u8,69> viewEquip{};viewEquip[0]=0xd7;viewEquip[1]=2;viewEquip[2]=69;std::memcpy(viewEquip.data()+4,"Test Player",11);std::copy(cartEquip.begin()+4,cartEquip.end(),viewEquip.begin()+43);viewEquip[51]=16;
                     router.Dispatch(mode,{0x2d7,69,viewEquip.data()});DbgLog("[CommercePreview] equipmentViewRoute=%d\n",state.equipment.visible&&state.viewedEquipment.size()==1);
                 }
-                if(type=="prompt"){state.cart.visible=false;state.promptKind="guild";state.promptName="Example Guild";state.promptId=7;}
+                if(type=="prompt"){
+                    state.cart.visible=false;
+                    g_session.m_localGuild = {};
+                    std::array<u8, 30> invitation{0x6a, 1, 7, 0, 0, 0};
+                    std::memcpy(invitation.data() + 6, "Example Guild", 13);
+                    router.Dispatch(mode, {0x016a, sizeof(invitation), invitation.data()});
+                }
                 if(type=="context"){
                     auto* menu=static_cast<UIPlayerContextMenuWnd*>(g_windowMgr.MakeWindow(UIWindowMgr::WID_PLAYERCONTEXTMENUWND));
                     std::vector<PlayerContextMenuEntry> entries;for(int i=0;i<8;++i)entries.push_back({i,"Action"});menu->SetMenu(999,"Other Player",entries,700,70);

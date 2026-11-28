@@ -50,8 +50,7 @@ for case in render_cases:
     if case=='equipment':assert '[CommercePreview] equipmentViewRoute=1' in log
     if case=='shopboard':assert '[CommercePreview] buffedBlacksmithVisible=1 selectedSpeed=150 boardReceived=1' in log
     if case=='shopboard':
-        if not party_hp_only:
-            assert '[CommercePreview] guildPositionStream=1 packets=3 sit=1 stand=1 tradeAccepted=1' in log
+        assert '[CommercePreview] guildPositionStream=1 packets=3 sit=1 stand=1 unsolicitedTradeIgnored=1' in log
         assert '[CommercePreview] guildMarker=1 guildMarkerRemoved=1 guildFraming=1 guildChat=1' in log
         assert '[CommercePreview] frontCartWorldDepth=1' in log
         assert '[CommercePreview] partyHpMatchesPlayer=1' in log

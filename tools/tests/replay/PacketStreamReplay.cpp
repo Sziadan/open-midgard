@@ -11763,6 +11763,33 @@ void TradeCancelProductionSendReplay()
             "canceled trade did not emit its normal transcript notice");
         Require(input.QueueBytes({0xee, 0}) && ProcessGameModePacketLoop(mode, input, router, 1).packetsDispatched == 1
             && notices.size() == oldNoticeCount + 1, "duplicate cancel emitted another notice");
+
+        // The local timer can request cancellation but cannot confirm the server outcome.
+        constexpr u32 target = 0x78563412u;
+        constexpr u32 start = 0xfffffff0u;
+        const std::map<u32, ro::commerce::TradePeer> nearby{{target, {"Timeout peer", 1}}};
+        ro::commerce::UpdateTradeContext(start, nearby);
+        Require(ro::commerce::PlayerAction(CGameMode::PlayerContext_RequestDeal, target, "Timeout peer")
+            && peer.ReceiveExact(6) == std::vector<u8>{0xe4, 0, 0x12, 0x34, 0x56, 0x78},
+            "timeout fixture could not send a trade request");
+        ro::commerce::UpdateTradeContext(start + 29999u, nearby);
+        Require(ro::commerce::state.tradeWaiting && ro::commerce::state.trade.visible
+            && SelectSocket(peer.peer.value, true, false, std::chrono::milliseconds(30)) == 0,
+            "trade timeout fired before its deadline at clock rollover");
+        ro::commerce::UpdateTradeContext(start + 30000u, nearby);
+        Require(peer.ReceiveExact(2) == std::vector<u8>{0xed, 0}
+            && ro::commerce::state.tradeCancellation == ro::commerce::TradeCancellation::Cancel
+            && ro::commerce::state.tradeWaiting && !ro::commerce::state.trade.visible
+            && ro::commerce::state.status == "Trade request expired. Canceling trade.",
+            "trade timeout did not retain ownership while requesting cancellation");
+        ro::commerce::UpdateTradeContext(start + 31000u, nearby);
+        Require(!ro::commerce::PlayerAction(CGameMode::PlayerContext_RequestDeal, target, "Timeout peer")
+            && SelectSocket(peer.peer.value, true, false, std::chrono::milliseconds(30)) == 0,
+            "trade timeout repeated the cancel or allowed a replacement before confirmation");
+        Require(input.QueueBytes({0xee, 0}) && ProcessGameModePacketLoop(mode, input, router, 1).packetsDispatched == 1
+            && !ro::commerce::state.tradeWaiting
+            && ro::commerce::state.tradeCancellation == ro::commerce::TradeCancellation::None,
+            "server acknowledgment did not release the timed-out trade");
     }
     connection->Disconnect();
     ro::commerce::state = savedState;
