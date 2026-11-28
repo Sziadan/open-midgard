@@ -1,0 +1,39 @@
+diff --git a/src/map/battleground.cpp b/src/map/battleground.cpp
+--- a/src/map/battleground.cpp
++++ b/src/map/battleground.cpp
+@@ -579,22 +579,20 @@
+ 	sd->bg_id = 0;
+ 
+ 	if (bgteam) {
+-		// Warping members out only applies to the Battleground Queue System
+-		if (battle_config.feature_bgqueue) {
+-			auto member = bgteam->members.begin();
+-
+-			while (member != bgteam->members.end()) {
+-				if (member->sd == sd) {
+-					if (member->entry_point.map != 0 && !map_getmapflag(map_mapindex2mapid(member->entry_point.map), MF_NOSAVE))
+-						pc_setpos(sd, member->entry_point.map, member->entry_point.x, member->entry_point.y, CLR_TELEPORT);
+-					else
+-						pc_setpos( sd, mapindex_name2id( sd->status.save_point.map ), sd->status.save_point.x, sd->status.save_point.y, CLR_TELEPORT ); // Warp to save point if the entry map has no save flag.
+-
+-					bgteam->members.erase(member);
+-					break;
+-				} else
+-					member++;
++		for (auto member = bgteam->members.begin(); member != bgteam->members.end(); ++member) {
++			if (member->sd != sd)
++				continue;
++
++			// Only queue members are warped out, but every departing member leaves the roster.
++			if (battle_config.feature_bgqueue) {
++				if (member->entry_point.map != 0 && !map_getmapflag(map_mapindex2mapid(member->entry_point.map), MF_NOSAVE))
++					pc_setpos(sd, member->entry_point.map, member->entry_point.x, member->entry_point.y, CLR_TELEPORT);
++				else
++					pc_setpos( sd, mapindex_name2id( sd->status.save_point.map ), sd->status.save_point.x, sd->status.save_point.y, CLR_TELEPORT ); // Warp to save point if the entry map has no save flag.
+ 			}
++
++			bgteam->members.erase(member);
++			break;
+ 		}
+ 
+ 		char output[CHAT_SIZE_MAX];

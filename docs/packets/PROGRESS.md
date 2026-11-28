@@ -5145,3 +5145,7 @@ Starting from bad6086f, reconciled five verified classifications in `b9045551..e
 ## 2026-11-28 — PK48.02 instance and booking reconciliation
 
 Starting from d1ac6eb6, reconciled five verified classifications in `9fafa7e4..b9045551`. The source probe verified four instance recipient scopes, selected frame layouts, the booking parser, and result bytes. Full stream replay, focused chat submission, and Qt minimap render checks passed. The ledger remains at 303 verified and 11 unreviewed. Commit subject `packet(PK48.02): reconcile instance and booking contracts`. [Review evidence](evidence/PK48.02-instance-and-booking-review.md)
+
+## 2026-11-28 — PK48.02 battleground receive and leave reconciliation
+
+Starting from bedbcbd4, reconciled five verified classifications in `5f2028bb..9fafa7e4`. The source probe reproduced stale battleground membership after a no-warp leave and verified the patched roster, marker and notice recipients. The isolated Release map-server build and three client checks passed. The ledger remains at 303 verified and 11 unreviewed. Commit subject `packet(PK48.02): reconcile battleground receives and repair server leave`. [Review evidence](evidence/PK48.02-battleground-receive-and-leave-review.md)

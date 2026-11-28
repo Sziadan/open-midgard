@@ -2088,9 +2088,11 @@
         "docs/packets/evidence/PK48.02-actor-entry-time-and-vanish-review.md",
         "docs/packets/evidence/PK48.02-character-lifecycle-and-map-acceptance-review.md",
         "docs/packets/evidence/PK48.02-login-to-map-handoff-review.md",
-        "docs/packets/evidence/PK48.02-instance-and-booking-review.md"
+        "docs/packets/evidence/PK48.02-instance-and-booking-review.md",
+        "docs/packets/evidence/PK48.02-battleground-receive-and-leave-review.md",
+        "docs/packets/evidence/PK41.04-rathena-battleground-leave-roster.patch"
       ],
-      "commit_subject": "packet(PK48.02): reconcile instance and booking contracts"
+      "commit_subject": "packet(PK48.02): reconcile battleground receives and repair server leave"
     },
     "PK48.03": {
       "status": "COMPLETED",
