@@ -2099,9 +2099,10 @@
         "docs/packets/evidence/PK48.02-floor-items-and-equipment-review.md",
         "docs/packets/evidence/PK48.02-npc-trade-and-vending-review.md",
         "docs/packets/evidence/PK48.02-commerce-results-and-cart-snapshots-review.md",
-        "docs/packets/evidence/PK48.02-cart-deltas-and-vending-failure-review.md"
+        "docs/packets/evidence/PK48.02-cart-deltas-and-vending-failure-review.md",
+        "docs/packets/evidence/PK48.02-inactive-map-profile-review.md"
       ],
-      "commit_subject": "packet(PK48.02): reconcile cart deltas and vending failures"
+      "commit_subject": "packet(PK48.02): reconcile inactive map profile contracts"
     },
     "PK48.03": {
       "status": "COMPLETED",

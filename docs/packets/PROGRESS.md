@@ -5185,3 +5185,7 @@ Starting from 6a6ae9c8, reconciled seven verified classifications in `33f18f0c..
 ## 2026-11-28 — PK48.02 cart deltas and vending failure reconciliation
 
 Starting from f15d2f5a, reconciled the six verified and one inactive classifications in `befaa264..33f18f0c`. The selected probe matched all seven reply writers. The inactive `00F1` writer has no call site. Three client checks passed in 20.88 seconds. The ledger remains at 303 verified and 11 unreviewed. Commit subject `packet(PK48.02): reconcile cart deltas and vending failures`. [Review evidence](evidence/PK48.02-cart-deltas-and-vending-failure-review.md)
+
+## 2026-11-28 — PK48.02 inactive map profiles reconciliation
+
+Starting from 1d8f91dc, reconciled 30 inactive classifications in `395e49ff..befaa264`. The compiled registry found 29 absent IDs and the two-byte `02D5` slot. The extracted guards selected legacy mail and skill paths, and the `09CA` debug writer supplied zero bytes. Three client checks passed in 17.10 seconds. The ledger remains at 303 verified and 11 unreviewed. Commit subject `packet(PK48.02): reconcile inactive map profile contracts`. [Review evidence](evidence/PK48.02-inactive-map-profile-review.md)

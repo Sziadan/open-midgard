@@ -1,6 +1,6 @@
 # Packet implementation status
 
-**Recent packet review**. The independent reconciliations account for 540 classification changes, including 296 verified rows. The latest batch verified cart deltas and vending failures and checked the inactive trade undo writer. The selected probe and three client checks passed. Live acceptance and final review remain open. [Cart deltas and vending review](evidence/PK48.02-cart-deltas-and-vending-failure-review.md) [Commerce results and cart review](evidence/PK48.02-commerce-results-and-cart-snapshots-review.md)
+**Recent packet review**. The independent reconciliations account for 570 classification changes, including 296 verified rows. The latest batch checked 30 inactive map classifications. The selected registry, writer probes and three client checks passed. Live acceptance and final review remain open. [Inactive map profile review](evidence/PK48.02-inactive-map-profile-review.md) [Cart deltas and vending review](evidence/PK48.02-cart-deltas-and-vending-failure-review.md)
 
 **Trade and guild contract review**. The selected trade writer and client replay verify failure delivery to both sides of a pending trade with the server distance patch. The selected guild writer and Ref dispatcher agree on `017F` text and ownership. Live checks remain open. [Independent review](evidence/PK48.02-trade-guild-crosscheck.md)
 
