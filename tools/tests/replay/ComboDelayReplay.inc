@@ -69,7 +69,7 @@ void ComboDelayReplay()
         const u32 before = timeGetTime();
         dispatch(bytes);
         const u32 after = timeGetTime();
-        Require(actor.m_forceStateEndTick - delay - before <= after - before,
+        Require(actor.m_forceStateEndTick && *actor.m_forceStateEndTick - delay - before <= after - before,
             "combo deadline did not use the duration relative to the receive clock");
     };
     constexpr u32 noDelay = static_cast<u32>(-1);
@@ -103,7 +103,7 @@ void ComboDelayReplay()
     Require(g_session.GetForceAnimEndTick(remoteAid) == noDelay && !g_world.GetGameActorByAID(remoteAid),
         "actor removal retained the combo duration");
     remote = addRemote();
-    expectDelay(*remote, noDelay, skill(remoteAid, accountAid));
+    expectDelay(*remote, 0, skill(remoteAid, accountAid));
     expectDelay(*remote, 321, combo(remoteAid, 321));
     dispatch(combo(remoteAid + 1, 808));
     g_world.NotifyActorDeleted(&player);

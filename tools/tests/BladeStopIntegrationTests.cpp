@@ -2,6 +2,7 @@
 #include <array>
 #include <cstdint>
 #include <cstdio>
+#include <optional>
 #include <set>
 #include <vector>
 
@@ -17,7 +18,8 @@ struct CRenderObject {
     u8 m_forceAct2[5] = { 10, 20, 30, 40, 50 };
     u8 m_forceMot2[5] = { 1, 2, 3, 4, 5 };
     u8 m_forceFinishedAct = 96, m_forceFinishedMot = 4, m_forceAnimSpeed = 2, m_BodyAni = 0;
-    u32 m_stateStartTick = 0, m_forceStateEndTick = 0, m_forceStateCnt = 0;
+    u32 m_stateStartTick = 0, m_forceStateStartTick = 0, m_forceStateCnt = 0;
+    std::optional<u32> m_forceStateEndTick;
     int m_isForceState = 0, m_isForceState2 = 0, m_isForceState3 = 0;
     int m_isForceAnimation = 0, m_isForceAnimFinish = 0, m_isForceAnimLoop = 0;
     int m_baseAction = 0, m_curAction = 0, m_curMotion = 0, m_motionType = 0, m_isMotionFinished = 0;
@@ -31,6 +33,7 @@ struct CRenderObject {
     void SetForceAnimation(int act, int motion, int maximum, int finishAct, int finishMotion,
         int animate, u32 duration, int loop);
     void ProcessForcedMotion();
+    void SetForceAnimEndTick(u32 tick);
     void SetPacketBladeStop(bool source, bool target);
     bool IsMotionFrozen() const;
     u32 GetRenderTint() const;
@@ -109,7 +112,7 @@ int main() {
         "Blade Stop release unfreezes and restores target tint");
     now = 2001;
     self.ProcessForcedMotion();
-    check(self.m_isForceState == 0 && self.m_forceStateEndTick == 0
+    check(self.m_isForceState == 0 && !self.m_forceStateEndTick
         && self.m_isMotionFinished == 1 && self.m_motionType == 1,
         "Blade Stop pose exits at the release deadline through production forced-motion processing");
 

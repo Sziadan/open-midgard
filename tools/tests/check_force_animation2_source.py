@@ -90,7 +90,7 @@ implementation_operations = [
     r"m_forceMaxMot\s*=\s*4", r"m_isForceAnimation\s*=\s*isAnim",
     r"m_isForceAnimFinish\s*=\s*0", r"m_isForceState2\s*=\s*1",
     r"m_isForceState\s*=\s*0", r"m_isForceState3\s*=\s*0",
-    r"m_forceStateEndTick\s*=\s*isAnim\s*\?\s*endTick\s*\+\s*timeGetTime\(\)\s*:\s*0",
+    r"if\s*\(\s*isAnim\s*\)\s*SetForceAnimEndTick\(\s*endTick\s*\);\s*else\s*m_forceStateEndTick\.reset\(\)",
     r"m_forceStateCnt\s*=\s*1",
 ]
 impl_positions = []
@@ -99,5 +99,7 @@ for operation in implementation_operations:
     assert match, f"current SetForceAnimation2 operation missing: {operation}"
     impl_positions.append(match.start())
 assert impl_positions == sorted(impl_positions), "current SetForceAnimation2 operation order differs from source"
-assert len(re.findall(r"timeGetTime\s*\(\)", impl_body)) == 1, "current helper must sample the clock at most once"
+_, timer_body = function_parts(IMPL, "void CRenderObject::SetForceAnimEndTick(")
+assert "timeGetTime" not in impl_body and len(re.findall(r"timeGetTime\s*\(\)", timer_body)) == 1, \
+    "current timer initialization must sample the clock exactly once"
 print("PASS source-to-current ordered action/motion writes, flags, and conditional timer")

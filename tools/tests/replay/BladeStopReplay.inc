@@ -70,7 +70,7 @@ void BladeStopReplay()
             && !first->IsMotionFrozen() && first->GetRenderTint() == gray
             && first->m_forceAct == 96 && first->m_forceMot == 4,
         "Blade Stop did not establish the asymmetric pose and freeze");
-    const u32 oldDeadline = first->m_forceStateEndTick;
+    const auto oldDeadline = first->m_forceStateEndTick;
     dispatch(start);
     Require(mode.m_bladeStopPairs.size() == 1 && first->m_forceStateEndTick == oldDeadline,
         "duplicate Blade Stop activation created another pair or restarted the pose");
@@ -85,7 +85,7 @@ void BladeStopReplay()
     cursedCircle(accountAid, firstAid);
     cursedCircle(accountAid, secondAid);
     status(accountAid, 416, true);
-    const u32 playerDeadline = player.m_forceStateEndTick;
+    const auto playerDeadline = player.m_forceStateEndTick;
     status(firstAid, 417, false); // The caster still has another target. No 01D1 release is sent.
     Require(!first->IsMotionFrozen() && second->IsMotionFrozen()
             && player.GetRenderTint() == gray && player.m_forceStateEndTick == playerDeadline,

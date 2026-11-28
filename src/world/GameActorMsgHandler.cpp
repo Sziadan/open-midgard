@@ -590,12 +590,15 @@ void CGameActor::Am_Skill(const int* arg1)
         m_forceAnimSpeed = 10;
         SetForceAnimation(96, 3, 4, 96, 4, 1, 0x44Cu, 0);
         break;
-    case 272:
-        SetForceAnimation(96, 5, 5, 96, 5, 1, g_session.GetForceAnimEndTick(m_gid), 0);
+    case 272: {
+        const u32 delay = g_session.GetForceAnimEndTick(m_gid);
+        // A missing combo delay previously expired on the first motion update.
+        SetForceAnimation(96, 5, 5, 96, 5, 1, delay == std::numeric_limits<u32>::max() ? 0 : delay, 0);
         target->LaunchEffect(262, vector3d{}, 0.0f);
         LaunchEffect(263, vector3d{}, 0.0f);
         target->LaunchEffect(273, vector3d{}, 0.0f);
         break;
+    }
     case 273:
         m_forceAnimSpeed = 4;
         SetForceAnimation(80, 3, 4, 80, 4, 1, timeGetTime() + 100, 0);

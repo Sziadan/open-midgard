@@ -192,7 +192,7 @@ for state_id, (action, motion, start, maximum, finished_action, finished_motion,
                             ("m_forceMaxMot", maximum), ("m_forceFinishedAct", finished_action),
                             ("m_forceFinishedMot", finished_motion)):
         check(bool(re.search(rf"{field}\s*=\s*{expected}\b", text)), f"state {state_id} {field}={expected} missing")
-    check(bool(re.search(rf"m_forceStateEndTick\s*=\s*timeGetTime\(\)\s*\+\s*{timer_ms}\b", text)), f"state {state_id} timer +{timer_ms} missing")
+    check(bool(re.search(rf"SetForceAnimEndTick\(\s*{timer_ms}\s*\)", text)), f"state {state_id} timer +{timer_ms} missing")
     loop_flag = 1 if state_id in (16, 17) else 0
     for field, expected in (("m_isForceAnimLoop", loop_flag), ("m_isForceAnimation", 1),
                             ("m_isForceAnimFinish", 0), ("m_isForceState", 1),
@@ -235,7 +235,7 @@ check(all(position >= 0 for position in state19_positions) and state19_positions
 check(bool(re.search(r"m_isForceAnimLoop\s*=\s*1[\s\S]*?m_isForceAnimation\s*=\s*1[\s\S]*?m_isForceAnimFinish\s*=\s*0[\s\S]*?m_isForceState\s*=\s*1[\s\S]*?m_isForceState3\s*=\s*0[\s\S]*?m_isForceState2\s*=\s*0", impl)), "loop preset shared force-state flags missing")
 check(bool(re.search(r"(?:std::)?rand\(\)[^;]{0,24}&\s*0x80000001", impl)), "source RNG mask `rand() & 0x80000001` missing")
 for state_id, timeout in ((37, 500), (38, 1000), (41, 500)):
-    check(bool(re.search(rf"case\s+{state_id}\s*:[\s\S]*?rand\(\)[\s\S]*?timeGetTime\(\)\s*\+\s*{timeout}\b", impl)), f"state {state_id} random choice/timer branch missing")
+    check(bool(re.search(rf"rand\(\)[\s\S]*?SetForceAnimEndTick\(\s*{timeout}\s*\)", branch(state_id))), f"state {state_id} random choice/timer branch missing")
 check(bool(re.search(r"case\s+37\s*:[\s\S]*?rand\(\)[\s\S]*?m_forceMot\s*=\s*2[\s\S]*?m_forceMot\s*=\s*3", impl)), "state 37 random motion choices 2/3 missing")
 check(bool(re.search(r"case\s+38\s*:[\s\S]*?rand\(\)[\s\S]*?m_forceMaxMot\s*=\s*3[\s\S]*?SetForceAnimation2\(96,\s*3,\s*96,\s*2,\s*96,\s*1,\s*96,\s*0,\s*96,\s*0", impl)), "state 38 random direct/reverse animation alternatives missing")
 check(bool(re.search(r"case\s+41\s*:[\s\S]*?rand\(\)[\s\S]*?m_forceMot\s*=\s*1[\s\S]*?m_forceMot\s*=\s*2", impl)), "state 41 random motion choices 1/2 missing")

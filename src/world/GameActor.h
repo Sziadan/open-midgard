@@ -8,6 +8,7 @@
 #include <vector>
 #include <list>
 #include <map>
+#include <optional>
 
 // Forward declarations
 class CGameObject;
@@ -184,7 +185,8 @@ public:
     int m_isForceState2;
     int m_isForceState3;
     u32 m_forceStateCnt;
-    u32 m_forceStateEndTick;
+    std::optional<u32> m_forceStateEndTick;
+    u32 m_forceStateStartTick = 0;
     int m_BodyLight;
     char m_BeZero;
     char m_BodyFlag;

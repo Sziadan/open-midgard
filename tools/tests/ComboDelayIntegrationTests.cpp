@@ -1,6 +1,8 @@
 #include <array>
 #include <cstdint>
 #include <cstdio>
+#include <limits>
+#include <optional>
 #include <vector>
 
 using u8 = std::uint8_t;
@@ -24,7 +26,8 @@ struct CRenderObject {
     u8 m_forceFinishedAct = 0, m_forceFinishedMot = 0;
     int m_isForceAnimLoop = 0, m_isForceAnimation = 0, m_isForceAnimFinish = 0;
     int m_isForceState = 0, m_isForceState2 = 0, m_isForceState3 = 0;
-    u32 m_forceStateCnt = 0, m_forceStateEndTick = 0;
+    u32 m_forceStateCnt = 0, m_forceStateStartTick = 0;
+    std::optional<u32> m_forceStateEndTick;
     void SetForceAnimation(int act, int mot, int maxMot, int finishAct, int finishMot,
         int isAnim, u32 endTick, int isLoop);
     void SetForceAnimEndTick(u32 tick);
@@ -110,6 +113,15 @@ int main() {
         "combo deadline addition rolls over the 32-bit clock");
     actor.ApplyComboSkill272(&target);
     check(actor.m_forceStateEndTick == 16, "skill272 retains modulo-32-bit deadline construction");
+    writeLE32(6, 16);
+    HandleComboDelay(mode, PacketView{packet.data(), static_cast<unsigned int>(packet.size())});
+    actor.ApplyComboSkill272(&target);
+    check(actor.m_forceStateEndTick == 0 && actor.m_forceStateStartTick == now,
+        "skill272 retains a real deadline at tick zero");
+    actor.m_gid = 43;
+    actor.ApplyComboSkill272(&target);
+    check(actor.m_forceStateEndTick == now && actor.m_forceStateStartTick == now,
+        "skill272 with no cached delay expires on its first motion update");
 
     if (failures == 0) std::puts("Combo delay to skill272 integration passed; no pose/render/input acceptance claimed.");
     return failures == 0 ? 0 : 1;

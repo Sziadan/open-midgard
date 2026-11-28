@@ -82,7 +82,8 @@ for label, source in (("local", local_272), ("Ref", ref_272), ("PE", pe_272)):
         "SetForceAnimation(this,96,5,5,96,5,1", "GetForceAnimEndTick",
         "LaunchEffect", "262", "263", "273",
     ) if label != "local" else (
-        "SetForceAnimation(96,5,5,96,5,1,g_session.GetForceAnimEndTick(m_gid),0)",
+        "g_session.GetForceAnimEndTick(m_gid)",
+        "SetForceAnimation(96,5,5,96,5,1,delay==std::numeric_limits<u32>::max()?0:delay,0)",
         "target->LaunchEffect(262", "LaunchEffect(263", "target->LaunchEffect(273",
     )
     for token in map(flat, checks):
@@ -95,8 +96,11 @@ for label, source in (("local", local_272), ("Ref", ref_272), ("PE", pe_272)):
 local_force = definition(local_render, "void CRenderObject::SetForceAnimation(")
 ref_force = definition(ref_render, "void __thiscall CRenderObject::SetForceAnimation(")
 pe_force = definition(pe, "void __thiscall CRenderObject::SetForceAnimation(")
-if "m_forceStateEndTick=isAnim?endTick+timeGetTime():0" not in flat(local_force):
-    raise AssertionError("local force animation does not add the sampled current tick to duration")
+if "if(isAnim)SetForceAnimEndTick(endTick);elsem_forceStateEndTick.reset()" not in flat(local_force):
+    raise AssertionError("local force animation does not set or clear the deadline")
+local_end_tick = flat(definition(local_render, "void CRenderObject::SetForceAnimEndTick("))
+if "m_forceStateStartTick=timeGetTime();m_forceStateEndTick=m_forceStateStartTick+tick" not in local_end_tick:
+    raise AssertionError("local deadline does not retain the sampled start and the wrapped end tick")
 for label, source in (("Ref", ref_force), ("PE", pe_force)):
     normalized = flat(source)
     if "m_forceStateEndTick=endTick+Time" not in normalized or "Time=timeGetTime()" not in normalized:

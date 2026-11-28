@@ -5493,3 +5493,7 @@ The deployment-disabled application build passed 213 checks in 64.27 seconds. Th
 ## 2026-11-29 — PK37.03 negative peer trade offer
 
 A negative selected 00E9 now requests cancellation without choosing a remote row. The loopback verifies one 00ED, cleanup on 00EE and manual retry after a failed send. The Qt view keeps both identical rows and blocks confirmation until cancellation. Four focused checks passed in 22.16 seconds. Live two-client verification remains open.
+
+## 2026-11-29 — PK45.03 forced-motion rollover
+
+Both forced-motion branches now expire by elapsed ticks and distinguish a timer at tick zero from an untimed animation. Skill 272 still expires immediately when its combo delay is absent. The final build passed four production replays and all 484 standalone checks. Live pose playback remains open.

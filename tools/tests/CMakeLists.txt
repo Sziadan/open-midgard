@@ -272,7 +272,7 @@ extract_body(blade_stop_tint "${actor_source}"
     "u32 CRenderObject::GetRenderTint() const" "void CRenderObject::ProcessMotion()")
 file(WRITE "${CMAKE_CURRENT_BINARY_DIR}/BladeStopIntegrationBodies.inc"
     "${skill_packet_actor_lookup}\n${blade_stop_refresh}\n${blade_stop_handler}\n"
-    "${blade_stop_force_animation}\n${blade_stop_frozen}\n${blade_stop_presentation}\n${blade_stop_tint}\n${motion_body}")
+    "${blade_stop_force_animation}\n${combo_force_end_tick}\n${blade_stop_frozen}\n${blade_stop_presentation}\n${blade_stop_tint}\n${motion_body}")
 set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS
     ../../src/gamemode/GameModePacket.cpp ../../src/world/GameActor.cpp)
 add_executable(blade_stop_integration_checks BladeStopIntegrationTests.cpp)

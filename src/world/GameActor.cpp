@@ -4347,7 +4347,7 @@ CRenderObject::CRenderObject()
     , m_isForceState2(0)
     , m_isForceState3(0)
     , m_forceStateCnt(0)
-    , m_forceStateEndTick(0)
+
     , m_BodyLight(0)
     , m_BeZero(0)
     , m_BodyFlag(0)
@@ -4582,7 +4582,11 @@ void CRenderObject::ProcessMotion() {
 // 0x555500). Keep the reference's output-before-advance and byte wrapping.
 void CRenderObject::ProcessForcedMotion()
 {
-    const float stateCnt = static_cast<float>(static_cast<double>(timeGetTime() - m_stateStartTick) * 0.041666668);
+    const u32 now = timeGetTime();
+    const float stateCnt = static_cast<float>(static_cast<double>(now - m_stateStartTick) * 0.041666668);
+    // Compare elapsed time with the original duration, even when the deadline wraps to zero.
+    const bool deadlineReached = m_forceStateEndTick
+        && now - m_forceStateStartTick >= *m_forceStateEndTick - m_forceStateStartTick;
     if (m_isForceState2) {
         m_forceAct = m_forceAct2[m_forceStartMot];
         m_forceMot = m_forceMot2[m_forceStartMot];
@@ -4602,9 +4606,9 @@ void CRenderObject::ProcessForcedMotion()
         if (!m_isForceAnimation) {
             return;
         }
-        if (timeGetTime() >= m_forceStateEndTick) {
+        if (deadlineReached) {
             m_isForceState2 = 0;
-            m_forceStateEndTick = 0;
+            m_forceStateEndTick.reset();
             m_motionType = 1;
             m_isMotionFinished = 1;
         }
@@ -4639,9 +4643,9 @@ void CRenderObject::ProcessForcedMotion()
     if (!m_isForceAnimation) {
         return;
     }
-    if (timeGetTime() >= m_forceStateEndTick) {
+    if (deadlineReached) {
         m_isForceState = 0;
-        m_forceStateEndTick = 0;
+        m_forceStateEndTick.reset();
         m_motionType = 1;
         m_isMotionFinished = 1;
     }
@@ -5399,7 +5403,7 @@ u8 CGameActor::ProcessState() {
                 m_isForceState3 = 0;
                 m_isForceState2 = 0;
                 m_forceStateCnt = 1;
-                m_forceStateEndTick = timeGetTime() + 3000;
+                SetForceAnimEndTick(3000);
             }
         }
         break;
@@ -6791,7 +6795,8 @@ void CRenderObject::SetForceAnimation(int act, int mot, int maxMot, int finishAc
     m_isForceState3 = 0;
     m_isForceState2 = 0;
     m_forceStateCnt = 1;
-    m_forceStateEndTick = isAnim ? endTick + timeGetTime() : 0;
+    if (isAnim) SetForceAnimEndTick(endTick);
+    else m_forceStateEndTick.reset();
 }
 
 void CRenderObject::SetForceAnimation2(u8 act, u8 mot, u8 act2, u8 mot2, u8 act3, u8 mot3,
@@ -6817,14 +6822,16 @@ void CRenderObject::SetForceAnimation2(u8 act, u8 mot, u8 act2, u8 mot2, u8 act3
     m_isForceState2 = 1;
     m_isForceState = 0;
     m_isForceState3 = 0;
-    m_forceStateEndTick = isAnim ? endTick + timeGetTime() : 0;
+    if (isAnim) SetForceAnimEndTick(endTick);
+    else m_forceStateEndTick.reset();
     m_forceStateCnt = 1;
 }
 
 // Ref/GameActor.cpp:11191 (0x563300).
 void CRenderObject::SetForceAnimEndTick(u32 tick)
 {
-    m_forceStateEndTick = tick + timeGetTime();
+    m_forceStateStartTick = timeGetTime();
+    m_forceStateEndTick = m_forceStateStartTick + tick;
 }
 
 void CGameActor::SetNpcState(int state)
@@ -7184,7 +7191,7 @@ void CGameActor::SetState(int state) {
         m_forceFinishedAct = 0; m_forceFinishedMot = 0;
         m_isForceAnimLoop = 1; m_isForceAnimation = 1; m_isForceAnimFinish = 0;
         m_isForceState = 1; m_isForceState3 = 0; m_isForceState2 = 0;
-        m_forceStateEndTick = timeGetTime() + 99999999; m_forceStateCnt = 1;
+        SetForceAnimEndTick(99999999); m_forceStateCnt = 1;
         break;
     case 17:
         m_forceAnimSpeed = 10;
@@ -7192,7 +7199,7 @@ void CGameActor::SetState(int state) {
         m_forceFinishedAct = 96; m_forceFinishedMot = 1;
         m_isForceAnimLoop = 1; m_isForceAnimation = 1; m_isForceAnimFinish = 0;
         m_isForceState = 1; m_isForceState3 = 0; m_isForceState2 = 0;
-        m_forceStateEndTick = timeGetTime() + 99999999; m_forceStateCnt = 1;
+        SetForceAnimEndTick(99999999); m_forceStateCnt = 1;
         break;
     case 18:
         m_forceAnimSpeed = 10;
@@ -7200,7 +7207,7 @@ void CGameActor::SetState(int state) {
         m_forceFinishedAct = 88; m_forceFinishedMot = 0;
         m_isForceAnimLoop = 0; m_isForceAnimation = 1; m_isForceAnimFinish = 0;
         m_isForceState = 1; m_isForceState3 = 0; m_isForceState2 = 0;
-        m_forceStateEndTick = timeGetTime() + 3000; m_forceStateCnt = 1;
+        SetForceAnimEndTick(3000); m_forceStateCnt = 1;
         break;
     case 19:
         m_forceAnimSpeed = 10;
@@ -7232,7 +7239,7 @@ void CGameActor::SetState(int state) {
         m_forceFinishedAct = 96; m_forceFinishedMot = 0;
         m_isForceAnimLoop = 0; m_isForceAnimation = 1; m_isForceAnimFinish = 0;
         m_isForceState = 1; m_isForceState3 = 0; m_isForceState2 = 0;
-        m_forceStateEndTick = timeGetTime() + 2000; m_forceStateCnt = 1;
+        SetForceAnimEndTick(2000); m_forceStateCnt = 1;
         LaunchEffect(449, vector3d{}, 0.0f);
         break;
     case 22:
@@ -7241,7 +7248,7 @@ void CGameActor::SetState(int state) {
         m_forceFinishedAct = 96; m_forceFinishedMot = 2;
         m_isForceAnimLoop = 0; m_isForceAnimation = 1; m_isForceAnimFinish = 0;
         m_isForceState = 1; m_isForceState3 = 0; m_isForceState2 = 0;
-        m_forceStateEndTick = timeGetTime() + 2000; m_forceStateCnt = 1;
+        SetForceAnimEndTick(2000); m_forceStateCnt = 1;
         LaunchEffect(449, vector3d{}, 0.0f);
         break;
     case 23:
@@ -7250,7 +7257,7 @@ void CGameActor::SetState(int state) {
         m_forceFinishedAct = 96; m_forceFinishedMot = 3;
         m_isForceAnimLoop = 0; m_isForceAnimation = 1; m_isForceAnimFinish = 0;
         m_isForceState = 1; m_isForceState3 = 0; m_isForceState2 = 0;
-        m_forceStateEndTick = timeGetTime() + 2000; m_forceStateCnt = 1;
+        SetForceAnimEndTick(2000); m_forceStateCnt = 1;
         LaunchEffect(449, vector3d{}, 0.0f);
         break;
     case 24:
@@ -7259,7 +7266,7 @@ void CGameActor::SetState(int state) {
         m_forceFinishedAct = 96; m_forceFinishedMot = 4;
         m_isForceAnimLoop = 0; m_isForceAnimation = 1; m_isForceAnimFinish = 0;
         m_isForceState = 1; m_isForceState3 = 0; m_isForceState2 = 0;
-        m_forceStateEndTick = timeGetTime() + 2000; m_forceStateCnt = 1;
+        SetForceAnimEndTick(2000); m_forceStateCnt = 1;
         LaunchEffect(449, vector3d{}, 0.0f);
         break;
     case 25:
@@ -7268,7 +7275,7 @@ void CGameActor::SetState(int state) {
         m_forceFinishedAct = 24; m_forceFinishedMot = 1;
         m_isForceAnimLoop = 0; m_isForceAnimation = 1; m_isForceAnimFinish = 0;
         m_isForceState = 1; m_isForceState3 = 0; m_isForceState2 = 0;
-        m_forceStateEndTick = timeGetTime() + 2000; m_forceStateCnt = 1;
+        SetForceAnimEndTick(2000); m_forceStateCnt = 1;
         LaunchEffect(449, vector3d{}, 0.0f);
         break;
     case 26:
@@ -7285,7 +7292,7 @@ void CGameActor::SetState(int state) {
         m_forceFinishedAct = 96; m_forceFinishedMot = 5;
         m_isForceAnimLoop = 0; m_isForceAnimation = 1; m_isForceAnimFinish = 0;
         m_isForceState = 1; m_isForceState3 = 0; m_isForceState2 = 0;
-        m_forceStateEndTick = timeGetTime() + 3000; m_forceStateCnt = 1;
+        SetForceAnimEndTick(3000); m_forceStateCnt = 1;
         break;
     case 28:
         m_forceAnimSpeed = 10;
@@ -7297,7 +7304,7 @@ void CGameActor::SetState(int state) {
         m_forceFinishedAct = 96; m_forceFinishedMot = 1;
         m_isForceAnimLoop = 0; m_isForceAnimation = 1; m_isForceAnimFinish = 0;
         m_isForceState = 1; m_isForceState3 = 0; m_isForceState2 = 0;
-        m_forceStateEndTick = timeGetTime() + 2000; m_forceStateCnt = 1;
+        SetForceAnimEndTick(2000); m_forceStateCnt = 1;
         break;
     case 31:
         m_forceAnimSpeed = 5;
@@ -7312,28 +7319,28 @@ void CGameActor::SetState(int state) {
         m_forceMaxMot = 2; m_forceFinishedAct = 96; m_forceFinishedMot = 2;
         m_isForceAnimLoop = 0; m_isForceAnimation = 1; m_isForceAnimFinish = 0;
         m_isForceState = 1; m_isForceState3 = 0; m_isForceState2 = 0;
-        m_forceStateEndTick = timeGetTime() + 1000; m_forceStateCnt = 1;
+        SetForceAnimEndTick(1000); m_forceStateCnt = 1;
         break;
     case 34:
         m_forceAnimSpeed = 10; m_forceAct = 96; m_forceMot = 3; m_forceStartMot = 3;
         m_forceMaxMot = 3; m_forceFinishedAct = 96; m_forceFinishedMot = 3;
         m_isForceAnimLoop = 0; m_isForceAnimation = 1; m_isForceAnimFinish = 0;
         m_isForceState = 1; m_isForceState3 = 0; m_isForceState2 = 0;
-        m_forceStateEndTick = timeGetTime() + 1000; m_forceStateCnt = 1;
+        SetForceAnimEndTick(1000); m_forceStateCnt = 1;
         break;
     case 35:
         m_forceAnimSpeed = 6; m_forceAct = 96; m_forceMot = 0; m_forceStartMot = 0;
         m_forceMaxMot = 1; m_forceFinishedAct = 96; m_forceFinishedMot = 1;
         m_isForceAnimLoop = 0; m_isForceAnimation = 1; m_isForceAnimFinish = 0;
         m_isForceState = 1; m_isForceState3 = 0; m_isForceState2 = 0;
-        m_forceStateEndTick = timeGetTime() + 500; m_forceStateCnt = 1;
+        SetForceAnimEndTick(500); m_forceStateCnt = 1;
         break;
     case 36:
         m_forceAnimSpeed = 6; m_forceAct = 96; m_forceMot = 2; m_forceStartMot = 2;
         m_forceMaxMot = 5; m_forceFinishedAct = 96; m_forceFinishedMot = 5;
         m_isForceAnimLoop = 0; m_isForceAnimation = 1; m_isForceAnimFinish = 0;
         m_isForceState = 1; m_isForceState3 = 0; m_isForceState2 = 0;
-        m_forceStateEndTick = timeGetTime() + 1000; m_forceStateCnt = 1;
+        SetForceAnimEndTick(1000); m_forceStateCnt = 1;
         break;
     case 37: {
         m_forceAnimSpeed = 10;
@@ -7348,7 +7355,7 @@ void CGameActor::SetState(int state) {
         }
         m_isForceAnimLoop = 0; m_isForceAnimation = 1; m_isForceAnimFinish = 0;
         m_isForceState = 1; m_isForceState3 = 0; m_isForceState2 = 0;
-        m_forceStateEndTick = timeGetTime() + 500; m_forceStateCnt = 1;
+        SetForceAnimEndTick(500); m_forceStateCnt = 1;
         break;
     }
     case 38:
@@ -7358,7 +7365,7 @@ void CGameActor::SetState(int state) {
             m_forceFinishedAct = 96; m_forceFinishedMot = 3;
             m_isForceAnimLoop = 0; m_isForceAnimation = 1; m_isForceAnimFinish = 0;
             m_isForceState = 1; m_isForceState3 = 0; m_isForceState2 = 0;
-            m_forceStateEndTick = timeGetTime() + 1000; m_forceStateCnt = 1;
+            SetForceAnimEndTick(1000); m_forceStateCnt = 1;
         } else {
             SetForceAnimation2(96, 3, 96, 2, 96, 1, 96, 0, 96, 0, 1, 1000, 0);
         }
@@ -7368,14 +7375,14 @@ void CGameActor::SetState(int state) {
         m_forceMaxMot = 5; m_forceFinishedAct = 96; m_forceFinishedMot = 5;
         m_isForceAnimLoop = 0; m_isForceAnimation = 1; m_isForceAnimFinish = 0;
         m_isForceState = 1; m_isForceState3 = 0; m_isForceState2 = 0;
-        m_forceStateEndTick = timeGetTime() + 500; m_forceStateCnt = 1;
+        SetForceAnimEndTick(500); m_forceStateCnt = 1;
         break;
     case 40:
         m_forceAnimSpeed = 6; m_forceAct = 40; m_forceMot = 0; m_forceStartMot = 0;
         m_forceMaxMot = 2; m_forceFinishedAct = 40; m_forceFinishedMot = 2;
         m_isForceAnimLoop = 0; m_isForceAnimation = 1; m_isForceAnimFinish = 0;
         m_isForceState = 1; m_isForceState3 = 0; m_isForceState2 = 0;
-        m_forceStateEndTick = timeGetTime() + 500; m_forceStateCnt = 1;
+        SetForceAnimEndTick(500); m_forceStateCnt = 1;
         break;
     case 41: {
         m_forceAnimSpeed = 10;
@@ -7390,7 +7397,7 @@ void CGameActor::SetState(int state) {
         }
         m_isForceAnimLoop = 0; m_isForceAnimation = 1; m_isForceAnimFinish = 0;
         m_isForceState = 1; m_isForceState3 = 0; m_isForceState2 = 0;
-        m_forceStateEndTick = timeGetTime() + 500; m_forceStateCnt = 1;
+        SetForceAnimEndTick(500); m_forceStateCnt = 1;
         break;
     }
     case 42:
@@ -7398,7 +7405,7 @@ void CGameActor::SetState(int state) {
         m_forceMaxMot = 0; m_forceFinishedAct = 40; m_forceFinishedMot = 0;
         m_isForceAnimLoop = 0; m_isForceAnimation = 1; m_isForceAnimFinish = 0;
         m_isForceState = 1; m_isForceState3 = 0; m_isForceState2 = 0;
-        m_forceStateEndTick = timeGetTime() + 500; m_forceStateCnt = 1;
+        SetForceAnimEndTick(500); m_forceStateCnt = 1;
         break;
     default:
         break;

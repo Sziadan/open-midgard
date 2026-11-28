@@ -8427,7 +8427,7 @@ void EnsureBootstrapSelfActor(CGameMode& mode)
         actor->m_isForceState2 = 0;
         actor->m_isForceState3 = 0;
         actor->m_forceStateCnt = 0;
-        actor->m_forceStateEndTick = 0;
+        actor->m_forceStateEndTick.reset();
         actor->m_isPc = 1;
         actor->m_objectType = 0;
         actor->m_actorType = 0;

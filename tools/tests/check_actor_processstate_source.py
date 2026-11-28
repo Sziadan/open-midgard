@@ -168,7 +168,7 @@ current_anchors = {
     "state 0 idle completion; pet chat explicitly scoped out": (0, r"m_motionType\s*==\s*1[\s\S]*?ProcessMotion\(\)[\s\S]*?Pet chat depends on session tables/data absent from this client and is outside the skill/effect port scope"),
     "state 1 dispatches movement processing": (1, r"ProcessMovementState\(\)"),
     "state 1 legacy stance/screen route explicitly scoped out": (1, r"old stance/screen-specific GID 3 route depends on legacy UI state not represented by the Qt client[\s\S]*?SetState\(0\)"),
-    "state 1 applies Asura force tuple and timeout": (1, r"m_isAsuraAttack[\s\S]*?m_forceAct\s*=\s*96[\s\S]*?m_forceStateEndTick\s*=\s*timeGetTime\(\)\s*\+\s*3000"),
+    "state 1 applies Asura force tuple and timeout": (1, r"m_isAsuraAttack[\s\S]*?m_forceAct\s*=\s*96[\s\S]*?SetForceAnimEndTick\(\s*3000\s*\)"),
     "states 2/9/12 process then return idle": (2, 9, 12, r"ProcessMotion\(\)[\s\S]*?m_isMotionFinished[\s\S]*?SetState\(0\)"),
     "state 3 waits for attacks, removes cell registration, and makes an independent eligible corpse": (3, r"m_isForceState\s*=\s*0[\s\S]*?ProcessMotion\(\)[\s\S]*?m_willBeAttackedList\.empty\(\)[\s\S]*?UnRegisterPos\(\)[\s\S]*?!m_isPc[\s\S]*?ro::corpse::IsEligible\(m_job, m_objectType\)[\s\S]*?MakeCorpse\(\)[\s\S]*?return\s+0"),
     "state 4 interpolates damage destination from prior process time": (4, r"m_damageDestX[\s\S]*?m_lastProcessStateTime[\s\S]*?m_damageDestZ[\s\S]*?SetState\(0\)"),

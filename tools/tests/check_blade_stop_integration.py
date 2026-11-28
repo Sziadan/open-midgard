@@ -98,7 +98,7 @@ for label, force in (("Ref", ref_force), ("PE", pe_force)):
             raise AssertionError(f"{label} force-animation source missing {token}")
 for token in (
     "m_forceAct = static_cast<u8>(act)", "m_forceMot = static_cast<u8>(mot)",
-    "m_forceStateEndTick = isAnim ? endTick + timeGetTime() : 0",
+    "if (isAnim) SetForceAnimEndTick(endTick)", "else m_forceStateEndTick.reset()",
 ):
     if token not in local_force:
         raise AssertionError(f"local forced animation setup missing {token}")
@@ -108,8 +108,9 @@ if "0x5630d0" not in ref_actor.lower() or "005630D0" not in pe:
 process_motion = definition(local_actor, "void CRenderObject::ProcessForcedMotion()")
 for token in (
     "m_curAction = m_forceAct + Get8Dir(m_roty)", "m_curMotion = m_forceMot",
-    "timeGetTime() >= m_forceStateEndTick", "m_isForceState = 0",
-    "m_forceStateEndTick = 0", "m_motionType = 1", "m_isMotionFinished = 1",
+    "now - m_forceStateStartTick >= *m_forceStateEndTick - m_forceStateStartTick",
+    "if (deadlineReached)", "m_isForceState = 0",
+    "m_forceStateEndTick.reset()", "m_motionType = 1", "m_isMotionFinished = 1",
 ):
     if token not in process_motion:
         raise AssertionError(f"local forced-motion body missing {token}")

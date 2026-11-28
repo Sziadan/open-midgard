@@ -7184,7 +7184,7 @@ void InitializeRuntimeActorDefaults(CGameActor* actor, u32 gid)
     actor->m_isForceState2 = 0;
     actor->m_isForceState3 = 0;
     actor->m_forceStateCnt = 0;
-    actor->m_forceStateEndTick = 0;
+    actor->m_forceStateEndTick.reset();
     actor->m_sprRes = nullptr;
     actor->m_actRes = nullptr;
     actor->m_pos = vector3d{ 0.0f, 0.0f, 0.0f };
