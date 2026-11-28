@@ -5469,3 +5469,7 @@ The repair render replay verifies that the caster keeps an unrelated damaged ite
 ## 2026-11-29 — PK09.21 chat frame capture and hide
 
 The main chat and detached history now cancel Win32 capture when hidden, and detached Close leaves no pending capture owner. The production Qt bridge fixture checks outside-client drag and release and transfer to another HWND. Seven focused checks passed in 18.78 seconds. Broader PK09.21 acceptance remains open.
+
+## 2026-11-29 — PK09.21 messenger checkbox text
+
+Both checkbox renderers use the full row spacing for label text. Rendered tests verify accented and descending glyphs at 125%, preserve the 12-pixel hit rectangle, and retain the long-label width cap. Four focused checks passed in 18.60 seconds. Broader font and locale acceptance remain open.

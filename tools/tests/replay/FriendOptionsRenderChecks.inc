@@ -38,7 +38,8 @@ void CheckFriendOptionsUi(QGuiApplication& app,QQuickView& view,QtUiState* state
     bmp("checkbox_1.bmp",9,9,"#2070b0");bmp("checkbox_0.bmp",11,11,"#a0b0c0");
     std::filesystem::current_path(assets);g_readFolderFirst=1;g_codePage=65001;SetRuntimeUiScalePercent(100);
     const auto language=[](bool empty){std::ofstream file("msgstringtable.txt",std::ios::binary);
-        const std::map<int,std::string> labels={{355,empty?"":"Whisper preferences <literal>"},{359,empty?"":"Friend private windows"},{361,empty?std::string(120,'W'):"Regular private windows"},{362,"New-window sound"}};
+        const std::map<int,std::string> labels={{355,empty?"":"Whisper preferences <literal>"},{359,empty?"":"Friend private windows"},
+            {361,empty?std::string(120,'W'):"\xC3\x81gyp private windows"},{362,"New-window sound"}};
         for(int i=0;i<=362;++i){const auto found=labels.find(i);if(found!=labels.end())file<<found->second;file<<"#\r\n";}
     };language(false);
     g_session.m_isShowWhisperWnd=g_session.m_isShowWhisperWnd_Friend=true;g_session.m_isPlayWhisperOpenSound=false;g_windowMgr.m_friendOptionWindowInfo={90,80,280,120};
@@ -88,6 +89,28 @@ void CheckFriendOptionsUi(QGuiApplication& app,QQuickView& view,QtUiState* state
     pointer(WM_LBUTTONDOWN,options->m_x+2,options->m_y+2);WindowProc(g_hMainWnd,WM_CANCELMODE,0,0);pointer(WM_MOUSEMOVE,x+200,y+200);
     Require(options->m_x==x+35 && options->m_y==y+20 && !GetCapture() && !g_windowMgr.m_captureWindow,"cancelled preferences drag remained active");
     SetRuntimeUiScalePercent(125);capture("friend-options-125");
+    auto* label = Find(view.rootObject(),"sourceFriendCheckLabel0");
+    Require(label && label->y() == -2 && label->height() == 16,
+        "scaled checkbox label did not use the full row spacing");
+    const QRect band = label->mapRectToScene(label->boundingRect()).toAlignedRect();
+    const auto hit = label->parentItem()->mapRectToScene(label->parentItem()->boundingRect());
+    const auto hasInk = [&](const QImage& frame, int first, int last) {
+        for (int y = first; y < last; ++y) {
+            for (int x = band.left(); x <= band.right(); ++x) {
+                if (frame.rect().contains(x,y) && qGray(frame.pixel(x,y)) < 160) return true;
+            }
+        }
+        return false;
+    };
+    for (const auto* frame : {&nativeFrame,&qtFrame}) {
+        Require(hasInk(*frame,band.top(),qRound(hit.top()))
+            && hasInk(*frame,qRound(hit.bottom()),band.bottom()+1),
+            "scaled checkbox label clipped its accent or descenders");
+    }
+    const bool checked = row->IsChecked();
+    pointer(WM_LBUTTONDOWN,row->m_x+15,row->m_y-1);
+    pointer(WM_LBUTTONUP,row->m_x+15,row->m_y-1);
+    Require(row->IsChecked() == checked,"checkbox label paint extended the native hit rectangle");
     options->Move(messenger->m_x+10,messenger->m_y+30);options->SetShow(0);render();
     const QPoint overlap(UiScaleLogicalToRawCoordinate(messenger->m_x+20),UiScaleLogicalToRawCoordinate(messenger->m_y+48));
     const auto nativeParent=nativeFrame.pixelColor(overlap),qtParent=qtFrame.pixelColor(overlap);options->SetShow(1);capture("friend-options-overlap");

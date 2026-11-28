@@ -13,16 +13,18 @@
 
 namespace {
 bool In(const UIWindow& w,int x,int y){return x>=w.m_x && x<w.m_x+w.m_w && y>=w.m_y && y<w.m_y+w.m_h;}
-void Text(HDC dc,RECT r,const std::string& text,u32 rgb=0)
+void Text(HDC dc,RECT r,const std::string& text,u32 rgb=0,bool centeredVertically=false)
 {
     if(r.right<=r.left || r.bottom<=r.top)return;
 #if RO_ENABLE_QT6_UI
     QImage image(r.right-r.left,r.bottom-r.top,QImage::Format_ARGB32_Premultiplied);image.fill(Qt::transparent);
     QPainter painter(&image);QFont font("Segoe UI");font.setPixelSize(12);painter.setFont(font);painter.setPen(QColor::fromRgb(rgb));
-    painter.drawText(image.rect(),Qt::AlignLeft|Qt::AlignTop|Qt::TextSingleLine,QString::fromUtf8(text.c_str()));painter.end();
+    const auto alignment = centeredVertically ? Qt::AlignVCenter : Qt::AlignTop;
+    painter.drawText(image.rect(),Qt::AlignLeft|alignment|Qt::TextSingleLine,QString::fromUtf8(text.c_str()));painter.end();
     AlphaBlendArgbToHdc(dc,r.left,r.top,image.width(),image.height(),reinterpret_cast<const unsigned int*>(image.constBits()),image.width(),image.height());
 #else
-    shopui::DrawWindowTextRect(dc,r,text,RGB((rgb>>16)&255,(rgb>>8)&255,rgb&255),DT_LEFT|DT_TOP|DT_SINGLELINE|DT_NOPREFIX);
+    const auto alignment = centeredVertically ? DT_VCENTER : DT_TOP;
+    shopui::DrawWindowTextRect(dc,r,text,RGB((rgb>>16)&255,(rgb>>8)&255,rgb&255),DT_LEFT|alignment|DT_SINGLELINE|DT_NOPREFIX);
 #endif
 }
 }
@@ -75,7 +77,10 @@ void UIFriendOptionCheckBox::OnDraw()
     const auto& bitmap=GetBitmap();
     if(bitmap.IsValid()){const int y=m_y+(m_h-bitmap.height)/2;shopui::DrawBitmapPixelsTransparent(dc,bitmap,{m_x,y,m_x+bitmap.width,y+bitmap.height});}
     else {shopui::FillRectColor(dc,{m_x,m_y,m_x+10,m_y+10},RGB(255,255,255));if(m_checked)Text(dc,{m_x,m_y,m_x+11,m_y+12},"x");}
-    Text(dc,{m_x+11,m_y,m_x+m_w,m_y+12},m_text);RestoreDC(dc,saved);ReleaseDrawTarget(dc);
+    RestoreDC(dc,saved);
+    // Use the full 16-pixel row pitch for text while retaining the source hit rectangle.
+    Text(dc,{m_x+11,m_y-2,m_x+m_w,m_y+m_h+2},m_text,0,true);
+    ReleaseDrawTarget(dc);
 }
 UIFriendOptionWnd::UIFriendOptionWnd()
 {

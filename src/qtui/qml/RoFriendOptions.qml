@@ -15,10 +15,21 @@ Rectangle {
         delegate: Item {
             required property var modelData; required property int index
             objectName: "sourceFriendCheck"+index
-            x: modelData.x; y: modelData.y; width: modelData.width; height: modelData.height; clip: true
-            Image { y: Math.trunc((12-(parent.modelData.imageHeight || 0))/2); width: parent.modelData.imageWidth || 0; height: parent.modelData.imageHeight || 0; source: parent.modelData.artwork || ""; smooth: false }
-            Rectangle { width: 10; height: 10; color: "white"; visible: !parent.modelData.artwork; Text { text: parent.parent.modelData.checked?"x":""; color: "black"; font.pixelSize: 12; font.family: "Segoe UI" } }
-            Text { x: 11; width: parent.width-11; height: 12; clip: true; text: parent.modelData.label; color: "black"; textFormat: Text.PlainText; font.family: "Segoe UI"; font.pixelSize: 12 }
+            id: row
+            x: modelData.x; y: modelData.y; width: modelData.width; height: modelData.height
+            Item {
+                anchors.fill: parent
+                clip: true
+                Image { y: Math.trunc((12-(row.modelData.imageHeight || 0))/2); width: row.modelData.imageWidth || 0; height: row.modelData.imageHeight || 0; source: row.modelData.artwork || ""; smooth: false }
+                Rectangle { width: 10; height: 10; color: "white"; visible: !row.modelData.artwork; Text { text: row.modelData.checked?"x":""; color: "black"; font.pixelSize: 12; font.family: "Segoe UI" } }
+            }
+            Text {
+                objectName: "sourceFriendCheckLabel"+row.index
+                x: 11; y: -2; width: parent.width-11; height: parent.height+4; clip: true
+                verticalAlignment: Text.AlignVCenter
+                text: row.modelData.label; color: "black"; textFormat: Text.PlainText
+                font.family: "Segoe UI"; font.pixelSize: 12
+            }
         }
     }
     Rectangle {

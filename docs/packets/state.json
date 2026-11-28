@@ -2593,7 +2593,7 @@
         "docs/packets/evidence/PK27-prompt-picker.md",
         "docs/packets/evidence/PK27-companion-identity.md"
       ],
-      "commit_subject": "packet(PK09.21): release mouse capture when chat windows hide"
+      "commit_subject": "packet(PK09.21): fit messenger checkbox labels within the row spacing"
     }
   }
 }
