@@ -5173,3 +5173,7 @@ Starting from 5747854c, reconciled four verified classifications in `f15faf8a..f
 ## 2026-11-28 — PK48.02 floor items and equipment reconciliation
 
 Starting from 65c750ee, reconciled eight verified classifications in `7b64b58e..f15faf8a`. The selected probe matched complete floor, pickup, equipment, throw and ammo replies and their send scopes. Three client checks passed in 16.94 seconds. The ledger remains at 303 verified and 11 unreviewed. Commit subject `packet(PK48.02): reconcile floor items and equipment contracts`. [Review evidence](evidence/PK48.02-floor-items-and-equipment-review.md)
+
+## 2026-11-28 — PK48.02 NPC choice, trade offers and vending reconciliation
+
+Starting from b1dff8e0, reconciled 11 verified classifications in `1a41887c..7b64b58e`. The selected probe matched complete offer, lock, NPC shop and vending replies and their recipients. Three client checks passed in 20.79 seconds. The ledger remains at 303 verified and 11 unreviewed. Commit subject `packet(PK48.02): reconcile NPC trade offers and vending replies`. [Review evidence](evidence/PK48.02-npc-trade-and-vending-review.md)
