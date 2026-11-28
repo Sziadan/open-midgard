@@ -5065,3 +5065,7 @@ Starting from 05224e21, reconciled ten classifications in `d9a9c3e8..002b9d40`. 
 ## 2026-11-28 — PK48.02 speech, dialogue, and entry reconciliation
 
 Starting from 168932be, reconciled six classifications in `8c05b9a9..d9a9c3e8`. The independent source probe verified five speech and dialogue frames. Full client stream replay and four focused CTests passed. Verified the three PK44 patches in the isolated source and both recorded binary hashes. The totals remain 303 verified and 11 unreviewed. Commit subject `packet(PK48.02): reconcile speech and entry boundaries`. Continue with `b3109ac2..8c05b9a9`. [Review evidence](evidence/PK48.02-speech-entry-range-reconciliation.md)
+
+## 2026-11-28 — PK48.02 selected registry and direct writer reconciliation
+
+Starting from 7c4111a2, reconciled 185 classifications in `b87fd253..8c05b9a9`. A fresh selected registry build confirmed 29 absent opcodes and 152 size-only rows with null parsers, including the two fixed sizes. Four extracted writers matched complete output frames. Full client stream replay and five focused CTests passed. The ledger totals remain 303 verified and 11 unreviewed. Commit subject `packet(PK48.02): reconcile selected registry and direct map writers`. Continue with `ea90b810..b87fd253`. [Review evidence](evidence/PK48.02-selected-registry-and-direct-map-review.md)
