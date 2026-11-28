@@ -259,9 +259,9 @@ struct LoginModeReplayAccess : CLoginMode {
             && characters[0].haircolor == 18
             && characters[0].bIsChangedCharName == 1;
     }
-    static bool AcceptedCharacterListFieldsMatch(const LoginModeReplayAccess& mode) {
+    static bool AcceptedCharacterListFieldsMatch(const LoginModeReplayAccess& mode, size_t expectedCount) {
         const CHARACTER_INFO* const characters = mode.GetCharInfo();
-        return mode.GetCharCount() == 2 && characters != nullptr
+        return mode.GetCharCount() == expectedCount && characters != nullptr
             && characters[0].GID == 0x12345678u
             && std::string(reinterpret_cast<const char*>(characters[0].name)) == "RuneA"
             && characters[0].job == 7 && characters[0].headpalette == 18
@@ -1724,6 +1724,20 @@ void LoginAcceptCharacterListReplay()
     std::memcpy(secondRecord + 74, "RuneB", 5);
     secondRecord[104] = 3;
     secondRecord[106] = 7;
+    constexpr size_t kSelectedRosterCapacity = 9;
+    auto fullRoster = packet;
+    fullRoster.resize(kHeaderLength + kCharacterRecordLength * kSelectedRosterCapacity, 0);
+    fullRoster[2] = static_cast<u8>(fullRoster.size() & 0xff);
+    fullRoster[3] = static_cast<u8>(fullRoster.size() >> 8);
+    size_t recordIndex = kCharacterRecordCount;
+    for (u8 slot : {0, 1, 2, 4, 5, 6, 8}) {
+        u8* const additionalRecord = fullRoster.data() + kHeaderLength + recordIndex * kCharacterRecordLength;
+        additionalRecord[0] = 100 + slot;
+        additionalRecord[52] = 7;
+        std::memcpy(additionalRecord + 74, "Spare", 5);
+        additionalRecord[104] = slot;
+        ++recordIndex;
+    }
 
     CRagConnection* const connection = CRagConnection::instance();
     const auto awaitReply = [](LoginModeReplayAccess& replayMode, LoopbackPeer& peer,
@@ -1754,9 +1768,9 @@ void LoginAcceptCharacterListReplay()
     {
         LoopbackPeer peer(*connection);
         mode.AwaitCharacterListForReplay();
-        awaitReply(mode, peer, packet, "Login: character list received from char server.");
-        Require(LoginModeReplayAccess::AcceptedCharacterListFieldsMatch(mode),
-            "selected-source 0x006B records were not both preserved and translated into client character records");
+        awaitReply(mode, peer, fullRoster, "Login: character list received from char server.");
+        Require(LoginModeReplayAccess::AcceptedCharacterListFieldsMatch(mode, kSelectedRosterCapacity),
+            "selected-source 0x006B did not preserve the full roster and the checked character fields");
         Require(LoginModeReplayAccess::FirstCharacterSelected(mode),
             "selected-source 0x006B response did not select the first character by default");
         Require(mode.NextSubMode() == CLoginMode::LoginSubMode_CharSelect,
@@ -1782,17 +1796,21 @@ void LoginAcceptCharacterListReplay()
         Require(chooser->GetCurrentPage() == 2 && chooser->GetVisibleSlotDisplay(1, &slot)
             && slot.slotNumber == 7 && slot.selected && slot.occupied && slot.name == "RuneA",
             "local paging did not project the occupied slot from the 0x006B snapshot");
+        chooser->OnKeyDown(VK_RIGHT);
+        Require(chooser->GetVisibleSlotDisplay(2, &slot) && slot.slotNumber == 8
+            && slot.selected && slot.occupied && slot.name == "Spare",
+            "local paging did not retain the last selected-profile slot");
         Require(SelectSocket(peer.peer.value, true, false, std::chrono::milliseconds(50)) == 0,
             "local character paging unexpectedly sent a request to the character server");
         chooser->OnKeyDown(VK_RETURN);
         Require(mode.NextSubMode() == CLoginMode::LoginSubMode_SelectChar,
             "native chooser did not schedule the selected occupied slot");
         mode.EnterPendingSubModeForReplay();
-        Require(peer.ReceiveExact(3) == std::vector<u8>({0x66, 0x00, 0x07}),
+        Require(peer.ReceiveExact(3) == std::vector<u8>({0x66, 0x00, 0x08}),
             "native chooser did not send the selected slot on the original character connection");
         std::cout << "{\"case_id\":\"login_legacy_chooser_paging\",\"contract_id\":\"PK44.CHAR-LIST-ENTRY\","
-                     "\"fixture_id\":\"PK44-006b-native-chooser-to-0066\",\"slot\":7,"
-                     "\"page_navigation_network_silent\":true,\"selection_frame_hex\":\"660007\",\"outcome\":\"PASS\"}\n";
+                     "\"fixture_id\":\"PK44-006b-native-chooser-to-0066\",\"slot\":8,\"record_count\":9,"
+                     "\"page_navigation_network_silent\":true,\"selection_frame_hex\":\"660008\",\"outcome\":\"PASS\"}\n";
     }
     connection->Disconnect();
 

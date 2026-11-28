@@ -5269,3 +5269,7 @@ Starting from `588635e1`, reconciled eight classifications in `068558af..2d43f1f
 ## 2026-11-28 — PK48.02 later feature gates and classified ledger reconciliation
 
 Starting from `09aab5e8`, reconciled the 14 inactive rows in `d733e16c..068558af`. The selected and later registry, writer and startup probes matched their gates. Four client checks finished in 17.12 seconds. The evidence index now covers all 979 classified rows. The ledger remains at 303 verified and 11 unreviewed. Commit subject `packet(PK48.02): reconcile later feature gates and classified ledger`. [Later feature gates and ledger review](evidence/PK48.02-later-feature-gates-and-ledger-review.md)
+
+## 2026-11-28 — PK48.02 selected character roster paging
+
+The selected server writer probe compared both roster formats for counts zero through nine. The rebuilt native chooser replay verified silent navigation and selection of slot 8 from a full ordinary roster. Three client checks passed in 17.47 seconds. The optional paging pair remains unreviewed pending a supported client trigger and receive route. Commit subject `packet(PK48.02): verify full selected character roster paging`. [Paging review](evidence/PK48.02-character-paging-reachability-review.md)

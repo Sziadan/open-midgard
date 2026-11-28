@@ -1,6 +1,6 @@
 # Packet implementation status
 
-**Recent packet review**. Independent review evidence now indexes all 979 classified discovery rows, including 303 verified rows. The latest batch checked 14 inactive later-feature identities. Three-stage and later-profile probes and four client checks passed. The 11 unreviewed login and character rows, live acceptance and final review remain open. [Later feature gates and ledger review](evidence/PK48.02-later-feature-gates-and-ledger-review.md)
+**Recent packet review**. Independent evidence indexes all 979 classified rows, including 303 verified rows. The selected character entry review now covers a full nine-slot roster and the separate optional paging protocol. Eleven login and character rows, live acceptance and final review remain open. [Paging review](evidence/PK48.02-character-paging-reachability-review.md) [Ledger review](evidence/PK48.02-later-feature-gates-and-ledger-review.md)
 
 **Trade and guild contract review**. The selected trade writer and client replay verify failure delivery to both sides of a pending trade with the server distance patch. The selected guild writer and Ref dispatcher agree on `017F` text and ownership. Live checks remain open. [Independent review](evidence/PK48.02-trade-guild-crosscheck.md)
 
@@ -18,7 +18,7 @@
 
 **Character slot moves**. A server patch bounds the failure reply's slot lookup. The selected writer passed byte-level checks for valid and invalid indices in an isolated probe. The patch still needs integration into an authoritative server release, and the client needs a supported chooser action. [Slot-move contract](contracts/PK44.CHAR-SLOT-MOVE.md)
 
-**Character chooser paging**. A production replay projects the selected `006B` list into native chooser slots, navigates locally, and confirms the occupied slot with `0066` on the same connection. The optional `09A1` and `099D` client flow remains open. [Chooser evidence](evidence/PK44.04-character-record-conversion.md#native-chooser-paging)
+**Character chooser paging**. A full nine-record selected list projects into the native chooser, navigates locally, and confirms the last slot with `0066` on the same connection. The server can serve optional `09A1` and `099D`, and both rows remain open for a supported client profile. [Character paging reachability review](evidence/PK48.02-character-paging-reachability-review.md)
 
 **Guild speech**. A selected writer probe verified ordinary and maximum-size `017F` frames. Native replay and the Qt group chat fixture verify independent battle-history filters and history export. Live delivery and server permission checks remain open. [Guild evidence](evidence/PK17.04-group-chat-history.md)
 
