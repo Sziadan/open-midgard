@@ -5265,3 +5265,7 @@ Starting from `614ecabf`, reconciled 14 classifications in `2d43f1f3..d55e5a5b`,
 ## 2026-11-28 — PK48.02 account and character feature gate reconciliation
 
 Starting from `588635e1`, reconciled eight classifications in `068558af..2d43f1f3`. The three-stage registry, PIN date controls and character-block writer guard passed. Four client checks finished in 17.04 seconds. The ledger remains at 303 verified and 11 unreviewed. Commit subject `packet(PK48.02): reconcile account and character feature gates`. [Account and character feature gate review](evidence/PK48.02-login-and-character-feature-gates-review.md)
+
+## 2026-11-28 — PK48.02 later feature gates and classified ledger reconciliation
+
+Starting from `09aab5e8`, reconciled the 14 inactive rows in `d733e16c..068558af`. The selected and later registry, writer and startup probes matched their gates. Four client checks finished in 17.12 seconds. The evidence index now covers all 979 classified rows. The ledger remains at 303 verified and 11 unreviewed. Commit subject `packet(PK48.02): reconcile later feature gates and classified ledger`. [Later feature gates and ledger review](evidence/PK48.02-later-feature-gates-and-ledger-review.md)

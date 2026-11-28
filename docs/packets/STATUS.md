@@ -1,6 +1,6 @@
 # Packet implementation status
 
-**Recent packet review**. The independent reconciliations account for 965 classification changes, including 303 verified rows. The latest batch checked eight account and character classifications. The three-stage registry, PIN and character-block gates, and four client checks passed. Live acceptance and final review remain open. [Account and character feature gate review](evidence/PK48.02-login-and-character-feature-gates-review.md)
+**Recent packet review**. Independent review evidence now indexes all 979 classified discovery rows, including 303 verified rows. The latest batch checked 14 inactive later-feature identities. Three-stage and later-profile probes and four client checks passed. The 11 unreviewed login and character rows, live acceptance and final review remain open. [Later feature gates and ledger review](evidence/PK48.02-later-feature-gates-and-ledger-review.md)
 
 **Trade and guild contract review**. The selected trade writer and client replay verify failure delivery to both sides of a pending trade with the server distance patch. The selected guild writer and Ref dispatcher agree on `017F` text and ownership. Live checks remain open. [Independent review](evidence/PK48.02-trade-guild-crosscheck.md)
 
