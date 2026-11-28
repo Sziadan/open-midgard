@@ -1,6 +1,6 @@
 # Packet implementation status
 
-**Recent packet review**. The independent reconciliations account for 487 classification changes, including 245 verified rows. The latest batch checked six PvP, manner, and colored notice replies. The new production replay fixture covers a selected colored notice that reaches the frame limit without a terminator. Live acceptance and final review remain open. [PvP and manner review](evidence/PK48.02-pvp-manner-and-colored-notice-review.md) [Auction and cash-shop review](evidence/PK48.02-auction-and-cash-shop-review.md)
+**Recent packet review**. The independent reconciliations account for 498 classification changes, including 255 verified rows. The latest batch checked 11 MVP and legacy ranking classifications through selected writer probes and three replay checks. Live acceptance and final review remain open. [MVP and ranking review](evidence/PK48.02-mvp-and-legacy-ranking-review.md) [PvP and manner review](evidence/PK48.02-pvp-manner-and-colored-notice-review.md)
 
 **Trade and guild contract review**. The selected trade writer and client replay verify failure delivery to both sides of a pending trade with the server distance patch. The selected guild writer and Ref dispatcher agree on `017F` text and ownership. Live checks remain open. [Independent review](evidence/PK48.02-trade-guild-crosscheck.md)
 

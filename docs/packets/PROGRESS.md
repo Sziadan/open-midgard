@@ -5157,3 +5157,7 @@ Starting from 35e14ed4, reconciled seven verified classifications in `93ac2563..
 ## 2026-11-28 — PK48.02 PvP, manner, and colored notice reconciliation
 
 Starting from 4f626f7f, reconciled six verified classifications in `3b89f28b..93ac2563`. The source probe checked packet bytes and delivery scopes. Added replay of a full 256-byte colored notice without a terminator, coalesced with a manner acknowledgement. The ledger remains at 303 verified and 11 unreviewed. Commit subject `packet(PK48.02): reconcile PvP manner and colored notices`. [Review evidence](evidence/PK48.02-pvp-manner-and-colored-notice-review.md)
+
+## 2026-11-28 — PK48.02 MVP and legacy ranking reconciliation
+
+Starting from 4c82fd26, reconciled 11 classifications in `1a4b797c..3b89f28b`. The selected probe checked reward scope, EXP saturation, complete fame lists and signed deltas. The selected source has no `010D` caller. Three client checks passed in 35.82 seconds. The ledger remains at 303 verified and 11 unreviewed. Commit subject `packet(PK48.02): reconcile MVP and legacy ranking contracts`. [Review evidence](evidence/PK48.02-mvp-and-legacy-ranking-review.md)
