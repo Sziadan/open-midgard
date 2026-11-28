@@ -325,6 +325,61 @@ void CheckChatWindowStateUi(QGuiApplication& app, QQuickView& view, QtUiState* s
         "native inline detach button was mistaken for captured frame");
     WindowProc(captureWindows.first, WM_LBUTTONUP, 0, point(-10, -10));
     Require(GetCapture() == nullptr && !g_windowMgr.m_captureWindow, "native main release retained OS capture");
+
+    {
+        struct QtInputHost {
+            explicit QtInputHost(HWND window) { InitializeQtUiRuntime(window); }
+            ~QtInputHost() { ShutdownQtUiRuntime(); }
+        } qtHost(captureWindows.first);
+        chat->SetState(7);
+        chat->Move(100, 450);
+        const auto mainGrab = [&] {
+            const auto gap = point(chat->m_x + 100, chat->m_y + chat->m_h - 24);
+            Require(HandleQtUiRuntimeWindowMessage(WM_LBUTTONDOWN, MK_LBUTTON, gap)
+                && GetCapture() == captureWindows.first && chat->IsQtPointerCaptured()
+                && !g_windowMgr.m_captureWindow, "Qt chat frame did not acquire Win32 capture through the runtime bridge");
+        };
+        mainGrab();
+        WindowProc(captureWindows.first, WM_MOUSEMOVE, MK_LBUTTON, point(-40, -30));
+        Require(chat->m_x < 100 && chat->m_y < 450, "Qt did not dispatch the outside-client frame drag");
+        WindowProc(captureWindows.first, WM_LBUTTONUP, 0, point(-40, -30));
+        Require(!GetCapture() && !chat->IsQtPointerCaptured(), "outside-client Qt frame release retained capture");
+        chat->Move(100, 450);
+        mainGrab();
+        SetCapture(captureWindows.second);
+        WindowProc(captureWindows.first, WM_CAPTURECHANGED, 0, reinterpret_cast<LPARAM>(captureWindows.second));
+        Require(GetCapture() == captureWindows.second && !chat->IsQtPointerCaptured(),
+            "Qt frame retained the drag or released another window's capture");
+        ReleaseCapture();
+        mainGrab();
+        chat->SetShow(0);
+        Require(!GetCapture() && !chat->IsQtPointerCaptured(), "hiding Qt chat retained frame or OS capture");
+        chat->SetShow(1);
+
+        g_windowMgr.m_onStSubChat = true;
+        g_windowMgr.UpdateChatAuxiliaryVisibility();
+        st->Move(20, 260);
+        Require(HandleQtUiRuntimeWindowMessage(WM_LBUTTONDOWN, MK_LBUTTON, point(30, 268))
+            && GetCapture() == captureWindows.first && g_windowMgr.m_captureWindow == st,
+            "Qt detached title did not acquire Win32 capture through the runtime bridge");
+        WindowProc(captureWindows.first, WM_MOUSEMOVE, MK_LBUTTON, point(-50, -30));
+        WindowProc(captureWindows.first, WM_LBUTTONUP, 0, point(-50, -30));
+        Require(!GetCapture() && !g_windowMgr.m_captureWindow && st->m_x == -60 && st->m_y == -38,
+            "outside-client Qt detached release lost drag or retained capture");
+        st->Move(20, 260);
+        Require(HandleQtUiRuntimeWindowMessage(WM_LBUTTONDOWN, MK_LBUTTON, point(30, 268))
+            && GetCapture() == captureWindows.first, "Qt detached title could not reacquire capture");
+        st->SetShow(0);
+        Require(!GetCapture() && !g_windowMgr.m_captureWindow, "hiding detached history retained capture");
+        st->SetShow(1);
+        Require(HandleQtUiRuntimeWindowMessage(WM_LBUTTONDOWN, MK_LBUTTON,
+            point(st->m_x + st->m_w - 8, st->m_y + 8))
+            && !st->m_show && !GetCapture() && !g_windowMgr.m_captureWindow,
+            "detached close hid the window but reacquired capture");
+        g_windowMgr.m_onStSubChat = true;
+        g_windowMgr.UpdateChatAuxiliaryVisibility();
+        cases.push_back(QJsonObject{{"case","qt-chat-runtime-frame-capture"},{"outcome","PASS"}});
+    }
 #endif
     chat->StickOnOff(true); adapter.syncChat(); Frames(app, view);
     Require(!miniItem->isVisible(), "actual mini survived attach");

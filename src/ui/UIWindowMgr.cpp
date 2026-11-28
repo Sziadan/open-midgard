@@ -3091,7 +3091,7 @@ void UIWindowMgr::OnLBtnDown(int x, int y)
             m_editWindow = hit;
         }
         hit->OnLBtnDown(x, y);
-        if (g_hMainWnd && (hit == m_chatWnd || hit == m_subChatWndST || hit == m_subChatWndBT || hit == m_subChatMiniWnd || hit == m_battleMsgOptionWnd || hit == m_chatRoomWnd || hit == m_chatRoomPasswordWnd || hit==m_chatRoomMakeWnd || hit==m_chatRoomChangeWnd || hit==m_roomMessageBox || hit==m_chatRoomMenuWnd || hit==m_autoMessageWnd || IsWhisperPreferenceInputWindow(hit) || dynamic_cast<UIWhisperWnd*>(hit)))
+        if (g_hMainWnd && m_captureWindow == hit && (hit == m_chatWnd || hit == m_subChatWndST || hit == m_subChatWndBT || hit == m_subChatMiniWnd || hit == m_battleMsgOptionWnd || hit == m_chatRoomWnd || hit == m_chatRoomPasswordWnd || hit==m_chatRoomMakeWnd || hit==m_chatRoomChangeWnd || hit==m_roomMessageBox || hit==m_chatRoomMenuWnd || hit==m_autoMessageWnd || IsWhisperPreferenceInputWindow(hit) || dynamic_cast<UIWhisperWnd*>(hit)))
             SetCapture(g_hMainWnd);
     }
 }

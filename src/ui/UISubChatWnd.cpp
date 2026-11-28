@@ -290,6 +290,15 @@ void UISubChatHisWnd::CancelPointerCapture()
     if (g_windowMgr.m_captureWindow == this) g_windowMgr.m_captureWindow = nullptr;
 }
 
+void UISubChatHisWnd::SetShow(int show)
+{
+    if (!show && g_windowMgr.m_captureWindow == this) {
+        CancelPointerCapture();
+        if (g_hMainWnd && GetCapture() == g_hMainWnd) ReleaseCapture();
+    }
+    UIWindow::SetShow(show);
+}
+
 UISubChatMiniWnd::UISubChatMiniWnd()
 {
     ro::UiMessageStrings sourceLabels;

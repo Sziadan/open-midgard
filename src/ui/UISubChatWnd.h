@@ -36,6 +36,7 @@ public:
     int GetSelectedRow() const { return m_view.selected; }
     void ScrollHistory(int delta);
     void Resize(int width, int height) override;
+    void SetShow(int show) override;
     void RestoreInfo();
     void StoreInfo() override;
     void Append(const char* text, u32 color, const char* talker);

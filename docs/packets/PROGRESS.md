@@ -5465,3 +5465,7 @@ The inventory-bound detail keeps the reported refine value through the selected 
 ## 2026-11-28 — PK09.04 repair detail ownership
 
 The repair render replay verifies that the caster keeps an unrelated damaged item at the target index while the material decreases, and that the owner sees the damage line clear from the authoritative equipment snapshot. Copied details retain their original condition. Five focused checks passed in 21.79 seconds. Live two-player delivery remains open.
+
+## 2026-11-29 — PK09.21 chat frame capture and hide
+
+The main chat and detached history now cancel Win32 capture when hidden, and detached Close leaves no pending capture owner. The production Qt bridge fixture checks outside-client drag and release and transfer to another HWND. Seven focused checks passed in 18.78 seconds. Broader PK09.21 acceptance remains open.

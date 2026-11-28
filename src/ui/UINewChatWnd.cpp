@@ -1894,6 +1894,10 @@ void UINewChatWnd::StickOnOff(bool sticky)
 
 void UINewChatWnd::SetShow(int show)
 {
+    if (!show && (IsQtPointerCaptured() || g_windowMgr.m_captureWindow == this)) {
+        CancelPointerCapture();
+        if (g_hMainWnd && GetCapture() == g_hMainWnd) ReleaseCapture();
+    }
     UIWindow::SetShow(show);
     if (g_windowMgr.m_chatWnd == this) StickOnOff(g_windowMgr.m_chatWndStickOn);
 }
