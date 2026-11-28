@@ -5337,3 +5337,7 @@ The Qt guild confirmation now follows rank changes while open. Production loopba
 ## 2026-11-28 — PK09.04 open cart snapshot refresh
 
 Selected `02D2` and `02E9` now reach the open Qt cart through the production receive loop in the rendered detail test. The test checks ordered replacement, owner-bound detail refresh, malformed snapshot atomicity, and independent category clearing. Commit subject `packet(PK09.04): verify open cart refresh from selected snapshots`. [Cart wire fields](evidence/PK09.04-cart-wire-fields.md)
+
+## 2026-11-28 — PK09.21 actor speech lifetime
+
+Ordinary actor speech now uses the reference's fixed five-second timer. Production receipt replay and Qt world captures verify nearby speech, party replacement, visibility and expiry. Commit subject `packet(PK09.21): restore and verify actor speech bubble expiry`. [Primary chat evidence](evidence/PK09.21-primary.md)

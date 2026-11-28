@@ -92,6 +92,7 @@ void RecordChat(CGameMode& mode, const std::string& text, u32 color, u8 channel,
 
 constexpr int kUiChatEventMsg = 101;
 constexpr u32 kSystemNoticeColor = 0x0080C0FFu;
+constexpr u32 kSourceActorChatBubbleLifetimeMs = 5000;
 constexpr u32 kActorChatBubbleBaseLifetimeMs = 3200;
 constexpr u32 kActorChatBubblePerCharLifetimeMs = 90;
 constexpr u32 kActorChatBubbleMinLifetimeMs = 4500;
@@ -8608,7 +8609,7 @@ void ApplyActorChatBubble(CGameActor* actor, const std::string& chatText)
     }
 
     const u32 now = GetTickCount();
-    actor->SetChatBubbleText(bubbleText, ComputeActorChatBubbleUntilTick(bubbleText, now));
+    actor->SetChatBubbleText(bubbleText, now + kSourceActorChatBubbleLifetimeMs);
 }
 
 void ApplyActorChatBubble(CGameMode& mode, u32 actorId, const std::string& chatText)

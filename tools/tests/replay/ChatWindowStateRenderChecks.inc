@@ -16,6 +16,125 @@
 #include "QtGroupChatSendChecks.inc"
 #include "ui/UINewChatWnd.h"
 
+void CheckActorSpeechBubble(QGuiApplication& app, QQuickView& view, QtUiState* state,
+    CGameMode& mode, QtUiStateAdapter& adapter, const QString& output)
+{
+    Require(mode.m_world && mode.m_view, "speech fixture has no world or camera");
+    CWorld& world = *mode.m_world;
+    CGameActor speaker;
+    speaker.m_gid = 0x123489abu;
+    speaker.m_isVisible = 1;
+    speaker.m_ySize = 5;
+    CView camera;
+    camera.SetWorld(&world);
+    camera.SetInitialCamera(0, -45, 500);
+    camera.OnCalcViewInfo();
+    struct RestoreSpeechFixture {
+        CGameMode& mode;
+        CGameActor& speaker;
+        CView* previousView = mode.m_view;
+        int x = g_renderer.m_xoffset;
+        int y = g_renderer.m_yoffset;
+        int mute = g_session.m_isNoTalkMsg;
+        ~RestoreSpeechFixture() {
+            mode.m_world->UnregisterActor(&speaker);
+            mode.m_runtimeActors.erase(speaker.m_gid);
+            mode.m_aidList.erase(speaker.m_gid);
+            mode.m_view = previousView;
+            g_renderer.m_xoffset = x;
+            g_renderer.m_yoffset = y;
+            g_session.m_isNoTalkMsg = mute;
+        }
+    } restore{mode, speaker};
+    g_windowMgr.RemoveAllWindows();
+    SetRuntimeUiScalePercent(100);
+    g_renderer.m_xoffset = view.width() / 2;
+    g_renderer.m_yoffset = view.height() / 2;
+    g_session.m_isNoTalkMsg = 1;
+    mode.m_view = &camera;
+    mode.m_runtimeActors.emplace(speaker.m_gid, &speaker);
+    world.RegisterActor(&speaker);
+
+    struct SpeechConnection final : CRagConnection {
+        bool Queue(const std::vector<u8>& frame) {
+            return m_recvQueue.Push(reinterpret_cast<const char*>(frame.data()), int(frame.size()));
+        }
+    } connection;
+    auto& router = GetProductionGameModePacketRouter();
+    const auto receive = [&](u16 opcode, const std::string& body) {
+        const std::string line = "Remote speaker : " + body;
+        const auto size = line.size() + 9;
+        std::vector<u8> frame{u8(opcode),u8(opcode >> 8),u8(size),u8(size >> 8)};
+        for (int byte = 0; byte < 4; ++byte) frame.push_back(u8(speaker.m_gid >> (byte * 8)));
+        frame.insert(frame.end(), line.begin(), line.end());
+        frame.push_back(0);
+        const u32 before = GetTickCount();
+        Require(connection.Queue(frame) && ProcessGameModePacketLoop(mode, connection, router, 1).packetsDispatched == 1,
+            "speech receipt did not dispatch through production framing");
+        const u32 after = GetTickCount();
+        const u32 received = speaker.m_chatTick - 5000;
+        Require(speaker.GetChatBubbleText() == body && received - before <= after - before
+            && speaker.HasActiveChatBubble(received + 4999) && !speaker.HasActiveChatBubble(received + 5000),
+            "speech receipt did not refresh the text and fixed five-second lifetime");
+    };
+    const auto refresh = [&] {
+        Require(adapter.syncGameplay(mode, RenderBackendType::LegacyDirect3D7,
+            RenderBackendType::LegacyDirect3D7, -1, -1), "could not sync actor speech to Qt");
+        Frames(app, view);
+    };
+    const auto speechAnchor = [&](const QString& text) {
+        for (const auto& entry : state->anchors()) {
+            const auto anchor = entry.toMap();
+            if (anchor.value("text") == text && anchor.value("showBubble").toBool()) return anchor;
+        }
+        return QVariantMap{};
+    };
+    const auto findLabel = [](auto&& self, QQuickItem* root, const QString& text) -> QQuickItem* {
+        if (root->objectName() == "hoverPlayerName" && root->property("text") == text) return root;
+        for (auto* child : root->childItems()) {
+            if (auto* match = self(self, child, text)) return match;
+        }
+        return nullptr;
+    };
+
+    receive(0x008d, "Nearby speech");
+    refresh();
+    int center = 0;
+    int bottom = 0;
+    Require(world.GetActorSpeechBubbleAnchor(camera.GetViewMatrix(), speaker.m_gid, &center, &bottom),
+        "visible speaker did not project into the world view");
+    const auto nearby = speechAnchor("Nearby speech");
+    Require(!nearby.isEmpty() && nearby.value("centerX").toInt() == center && nearby.value("bottomY").toInt() == bottom,
+        "Qt projected the bubble away from its speaking actor");
+    Require(findLabel(findLabel, view.rootObject(), "Nearby speech"), "nearby speech did not create the QML label");
+
+    const QString partyText = "Party speech replaces nearby speech";
+    receive(0x0109, partyText.toStdString());
+    refresh();
+    auto* label = findLabel(findLabel, view.rootObject(), partyText);
+    Require(label && label->isVisible() && speechAnchor("Nearby speech").isEmpty(),
+        "party speech did not replace the existing visible bubble");
+    const QRect textRect = label->mapRectToScene(label->boundingRect()).toAlignedRect();
+    const QImage visible = view.grabWindow().convertToFormat(QImage::Format_RGB32);
+    Require(PixelsNear(visible, textRect, 0xffffffffu) > 5
+        && visible.save(output + "/actor-speech-visible.png"), "Qt did not paint the speech text");
+
+    speaker.m_isVisible = 0;
+    refresh();
+    Require(speechAnchor(partyText).isEmpty() && speaker.HasActiveChatBubble(GetTickCount()),
+        "invisible speaker retained a visible bubble or lost active speech");
+    speaker.m_isVisible = 1;
+    refresh();
+    Require(!speechAnchor(partyText).isEmpty(), "active speech did not return with its visible speaker");
+    speaker.m_chatTick = GetTickCount() - 1;
+    refresh();
+    label = findLabel(findLabel, view.rootObject(), partyText);
+    const QImage expired = view.grabWindow().convertToFormat(QImage::Format_RGB32);
+    Require(speechAnchor(partyText).isEmpty() && (!label || !label->isVisible())
+        && PixelsNear(expired, textRect, 0xffffffffu) == 0
+        && expired.save(output + "/actor-speech-expired.png"), "expired speech still painted in the Qt world view");
+}
+
 void CheckBroadcastNoticeUi(QGuiApplication& app, QQuickView& view, QtUiState* state,
     CGameMode& mode, QtUiStateAdapter& adapter)
 {
@@ -443,6 +562,7 @@ void CheckChatWindowStateUi(QGuiApplication& app, QQuickView& view, QtUiState* s
     CheckAdoptionParentMenu(app,view,state,mode,output);
     CheckCraftingChoices(app,view,state,mode,adapter,output);
     CheckQtGroupChatSend(app, view, state, mode, adapter);
+    CheckActorSpeechBubble(app, view, state, mode, adapter, output);
 
     g_windowMgr.RemoveAllWindows();
     auto savedJournal = std::move(g_session.m_questJournal);
