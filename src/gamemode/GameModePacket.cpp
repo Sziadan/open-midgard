@@ -2756,21 +2756,35 @@ bool StageSessionItemList(const PacketView& packet, bool equipment, bool storage
         : Stage<kFirstInventoryIndex, kInventorySlots>(packet, stride, equipment, stageRow);
 }
 
+ro::commerce::Offer* FindLocalTradeOffer(unsigned int itemIndex)
+{
+    auto& trade = ro::commerce::state;
+    if (!trade.tradeActive) return nullptr;
+    const auto offer = std::find_if(trade.localOffer.begin(), trade.localOffer.end(), [&](const auto& entry) {
+        return entry.item.m_itemIndex == itemIndex;
+    });
+    return offer == trade.localOffer.end() ? nullptr : &*offer;
+}
+
 void ApplyInventoryList(CGameMode& mode, const PacketView& packet, bool equipment)
 {
     std::list<ITEM_INFO> items;
     if (!StageSessionItemList(packet, equipment, false, items)) return;
-    const auto& trade = ro::commerce::state;
+    auto& trade = ro::commerce::state;
     if (trade.tradeActive) {
         // Server snapshots include acknowledged offers until the trade settles.
         // Keep those units reserved so the cancellation item-add can return them.
-        for (const auto& offer : trade.localOffer) {
+        for (auto& offer : trade.localOffer) {
+            if (ro::item_snapshot::IsEquipmentType(offer.item.m_itemType) != equipment) continue;
             const auto row = std::find_if(items.begin(), items.end(), [&](const ITEM_INFO& item) {
                 return item.m_itemIndex == offer.item.m_itemIndex && item.GetItemId() == offer.item.GetItemId();
             });
+            const auto total = row == items.end() ? 0u : static_cast<u32>(row->m_num);
+            const auto reserved = std::min(total, offer.amount);
+            offer.reservedItemShortfall = offer.amount - reserved;
             if (row == items.end()) continue;
-            if (offer.amount >= static_cast<u32>(row->m_num)) items.erase(row);
-            else row->m_num -= static_cast<int>(offer.amount);
+            row->m_num -= static_cast<int>(reserved);
+            if (!row->m_num) items.erase(row);
         }
     }
     auto& staged = mode.m_auctionStaging;
@@ -3088,7 +3102,17 @@ void HandleItemPickupAck(CGameMode& mode, const PacketView& packet)
     // The selected server allocates a separate slot for each nonstackable item.
     const bool alreadyPresent = existing && existing->m_num == 1 && itemInfo.m_num == 1
         && existing->m_itemType == itemInfo.m_itemType && ro::item_snapshot::IsEquipmentType(itemInfo.m_itemType);
-    if (!alreadyPresent) g_session.AddInventoryItem(itemInfo);
+    if (!alreadyPresent) {
+        auto available = itemInfo;
+        if (auto* offer = FindLocalTradeOffer(itemInfo.m_itemIndex);
+            offer && offer->item.GetItemId() == itemInfo.GetItemId()) {
+            // Both real arrivals and virtual returns fill a shortfall first.
+            const auto covered = std::min(offer->reservedItemShortfall, static_cast<u32>(available.m_num));
+            offer->reservedItemShortfall -= covered;
+            available.m_num -= static_cast<int>(covered);
+        }
+        if (available.m_num) g_session.AddInventoryItem(available);
+    }
     RefreshInventoryDependentWindows();
     AnnouncePickedUpItem(itemInfo);
     g_windowMgr.ShowItemObtainNotification(itemInfo);
@@ -3263,6 +3287,16 @@ void HandleItemRemove(CGameMode& mode, const PacketView& packet)
         return;
     }
 
+    if (auto* offer = FindLocalTradeOffer(itemIndex)) {
+        const auto* item = g_session.GetInventoryItemByIndex(itemIndex);
+        if (!item || item->GetItemId() == offer->item.GetItemId()) {
+            const int available = item ? item->m_num : 0;
+            if (amount > available) {
+                const auto missing = offer->reservedItemShortfall + static_cast<u32>(amount - available);
+                offer->reservedItemShortfall = std::min(offer->amount, missing);
+            }
+        }
+    }
     g_session.RemoveInventoryItem(itemIndex, amount);
     RefreshInventoryDependentWindows();
 }

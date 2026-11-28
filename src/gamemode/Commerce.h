@@ -9,7 +9,13 @@ class CGameMode;
 struct PacketView;
 namespace ro::commerce {
 struct Window {bool visible=false;int x=380,y=130,width=400,height=420;};
-struct Offer {ITEM_INFO item;u32 amount=0,price=0;};
+struct Offer {
+    ITEM_INFO item;
+    u32 amount = 0;
+    u32 price = 0;
+    // An acknowledged local trade offer can outlive a server-side item deduction.
+    u32 reservedItemShortfall = 0;
+};
 struct MailDraftAttachment {
     std::optional<Offer> pending;
     std::optional<Offer> staged;

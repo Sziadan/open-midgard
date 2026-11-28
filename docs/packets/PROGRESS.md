@@ -5377,3 +5377,7 @@ The production replay withholds a receipt for a paid purchase, checks the buyer'
 ## 2026-11-28 — PK37.03 successful trade after inventory refresh
 
 Production replay verifies that a full inventory refresh keeps an acknowledged whole-stack offer reserved, then settles an incoming item reusing the slot and applies the authoritative balance before closing on `00F0`. Two-client server acceptance remains open. Commit subject `packet(PK37.03): replay commit after a fully reserved inventory refresh`. [Trade verification](evidence/PK37.03-trade-cancellation.md)
+
+## 2026-11-28 — PK37.03 reagent deductions during trade
+
+The client now accounts for a cast-end deduction that consumes part of an acknowledged trade offer. The replay stages two gemstones, consumes one through the selected deletion, and verifies that the virtual return leaves one. Commit subject `packet(PK37.03): account for consumed items in trade refunds`. [Trade verification](evidence/PK37.03-trade-cancellation.md)

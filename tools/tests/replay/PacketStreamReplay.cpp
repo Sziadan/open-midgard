@@ -11923,6 +11923,26 @@ void TradeCancelProductionSendReplay()
         dispatchActive(0);
         Require(available() == 3 && trade.localOffer.size() == 1 && trade.localOffer.front().amount == 2,
             "inventory refresh released an acknowledged trade reservation");
+
+        constexpr u16 gemstoneIndex = 98;
+        Require(!g_session.GetInventoryItemByIndex(gemstoneIndex), "reagent fixture slot is already in use");
+        ITEM_INFO gemstones = stock;
+        gemstones.m_itemIndex = gemstoneIndex;
+        gemstones.SetItemId(717);
+        gemstones.m_itemType = 3;
+        gemstones.m_num = 2;
+        g_session.SetInventoryItem(gemstones);
+        amount.index = gemstoneIndex;
+        Require(ro::commerce::Action(amount) && peer.ReceiveExact(8) == std::vector<u8>{0xe8,0,98,0,2,0,0,0},
+            "could not offer the whole reagent stack");
+        sendActive({0xea,0,98,0,0});
+        dispatchActive(0);
+        // A Safety Wall cast begun before accepting trade costs one Blue Gemstone.
+        sendActive({0xaf,0,98,0,1,0});
+        dispatchActive(0);
+        Require(!g_session.GetInventoryItemByIndex(gemstoneIndex) && trade.localOffer.size() == 2
+            && trade.localOffer.back().amount == 2, "reagent deletion changed the acknowledged offer");
+
         amount.action = "tradeZeny";
         amount.amount = 250;
         Require(ro::commerce::Action(amount) && peer.ReceiveExact(8) == std::vector<u8>{0xe8,0,0,0,250,0,0,0}
@@ -11934,24 +11954,33 @@ void TradeCancelProductionSendReplay()
 
         std::vector<u8> refund{0xd4,2,97,0,2,0,0xf5,1,1};
         refund.resize(29);
+        const std::vector<u8> reagentReturn{0xd4,2,98,0,2,0,0xcd,2,1,0,0,0,0,0,0,0,0,0,0,0,0,3,0,0,0,0,0,0,0};
+        refund.insert(refund.end(), reagentReturn.begin(), reagentReturn.end());
         const std::vector<u8> wallet{0xb1,0,20,0,0x4c,4,0,0}; // Authoritative balance 1100.
         refund.insert(refund.end(), wallet.begin(), wallet.end());
         refund.insert(refund.end(), {0xee,0});
         sendActive(refund);
-        dispatchActive(10);
-        Require(available() == 5 && trade.tradeActive && trade.localOffer.size() == 1,
+        dispatchActive(39);
+        Require(available() == 5 && trade.tradeActive && trade.localOffer.size() == 2,
             "the refund did not restore inventory independently of the pending trade");
+        dispatchActive(10);
+        const auto reagentCount = [&] {
+            const auto* item = g_session.GetInventoryItemByIndex(gemstoneIndex);
+            return item && item->GetItemId() == 717 ? item->m_num : 0;
+        };
+        Require(reagentCount() == 1, "virtual return recreated the consumed Blue Gemstone");
         dispatchActive(2);
         Require(character->money == 1100 && trade.tradeActive && trade.localZeny == 250,
             "the authoritative wallet update changed the offer or added the virtual Zeny");
         dispatchActive(0);
         Require(!trade.tradeActive && !trade.trade.visible && !trade.localZeny && trade.localOffer.empty()
             && trade.tradeCancellation == ro::commerce::TradeCancellation::None
-            && available() == 5 && character->money == 1100,
+            && available() == 5 && reagentCount() == 1 && character->money == 1100,
             "terminal cancellation applied a second refund or retained the offer");
         sendActive({0xee,0});
         dispatchActive(0);
-        Require(available() == 5 && character->money == 1100, "duplicate terminal cancel changed a balance");
+        Require(available() == 5 && reagentCount() == 1 && character->money == 1100,
+            "duplicate terminal cancel changed a balance");
         g_session.ReplaceInventoryCategory(false, std::move(savedNormalItems));
         character->money = savedMoney;
     }
