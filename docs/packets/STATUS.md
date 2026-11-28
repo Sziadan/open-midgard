@@ -1,6 +1,6 @@
 # Packet implementation status
 
-**Independent contract review**. PK48.02 reviewed all 990 discovery rows. The ledger contains 979 classified rows, including 303 locally verified, and 11 open login and character rows with documented evidence gaps. PK48.04 is next for the final acceptance audit. [SSO, OTP and contract review checkpoint](evidence/PK48.02-sso-otp-and-contract-review-closure.md)
+**Final acceptance audit**. PK48.02 reviewed all 990 discovery rows. PK48.04 now records the 21 headline findings and the fresh deployment-disabled results, 213 application checks and 484 standalone checks. The package-leaf audit, 11 unreviewed rows and live acceptance remain open. [Headline acceptance audit](evidence/PK48.04-headline-acceptance-audit.md)
 
 **Trade and guild contract review**. The selected trade writer and client replay verify failure delivery to both sides of a pending trade with the server distance patch. The selected guild writer and Ref dispatcher agree on `017F` text and ownership. Live checks remain open. [Independent review](evidence/PK48.02-trade-guild-crosscheck.md)
 

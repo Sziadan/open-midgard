@@ -5281,3 +5281,7 @@ The isolated character-server target passed its build check, and the tracked pat
 ## 2026-11-28 — PK48.02 login credential boundaries and contract review
 
 The reproduced SSO patch matched the isolated login build, the OTP source probe matched the constant reply, and four client checks passed in 17.07 seconds. PK48.02 now records an independent disposition for all 990 rows. Eleven remain unreviewed in the ledger for the documented client, credential and deployment gaps. PK48.04 is the next acceptance checkpoint. Commit subject `packet(PK48.02): reconcile login credential boundaries and finish contract review`. [SSO, OTP and contract review checkpoint](evidence/PK48.02-sso-otp-and-contract-review-closure.md)
+
+## 2026-11-28 — PK48.04 headline acceptance and fresh local regression
+
+The clean deployment-disabled build passed 213 application checks. The standalone test-stub fix restored the full suite to 484 passing checks. The OldRO executable hash matched before and after. Recorded the 21 headline dispositions and pending acceptance. The package-leaf and live audits remain open. Commit subject `packet(PK48.04): audit headline findings and fresh local regression`. [Headline acceptance audit](evidence/PK48.04-headline-acceptance-audit.md)

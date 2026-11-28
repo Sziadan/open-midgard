@@ -76,6 +76,10 @@ struct CGameMode {
     World* m_world=&world;
     int m_waitingWearEquipAck=0,m_waitingTakeoffEquipAck=0,m_waitingUseItemAck=0,m_lastCardItemIndex=0;
     struct {unsigned cardIndex=0;} m_pendingItemComposition;
+    struct {
+        u32 cardItemId = 0;
+        bool awaitingReply = false;
+    } m_itemCompositionList;
     u32 m_lastMonGid=0,m_lastLockOnMonGid=0,m_attackChaseTargetGid=0;
     int m_hasAttackChaseHint=0,m_hasSkillChase=0,m_hasGroundSkillChase=0;
     struct {int id=0,level=0;} m_skillUseInfo;
@@ -87,6 +91,11 @@ struct CGameMode {
         if(msg==GameMsg_LButtonUp)releasedInput=true;
     }
     void UseSkillListRow(const PLAYER_SKILL_INFO&, int) {}
+    void ClearItemComposition() {
+        m_lastCardItemIndex = 0;
+        m_itemCompositionList = {};
+        m_pendingItemComposition = {};
+    }
     void SynchronizePlayerSkillProceed(CPlayer*,bool retire){retiredProceed=retire;}
 } mode;
 struct {CGameMode* GetCurrentGameMode(){return &mode;}} g_modeMgr;
