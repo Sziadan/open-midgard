@@ -5385,3 +5385,7 @@ The client now accounts for a cast-end deduction that consumes part of an acknow
 ## 2026-11-28 — PK37.03 clamped repeated offers
 
 The client now applies the selected server's clamp when a reagent deduction arrives before the success acknowledgment for a repeated offer. Production replay covers partial acceptance, a zero increment and a reduced reservation, with the exact remaining stock after cancellation. Commit subject `packet(PK37.03): reconcile clamped repeated item offers`. [Trade verification](evidence/PK37.03-trade-cancellation.md)
+
+## 2026-11-28 — PK28.01 homunculus wire contract
+
+Reconciled the selected homunculus status and skill emitters, client requests, older property length and later HP/SP delta with the source and replay evidence. Packet stream, corpse lifecycle and world-entry handoff passed in 17.40 seconds. Live verification remains open under PK28.04. Commit subject `packet(PK28.01): reconcile homunculus wire contracts`. [Wire contract](contracts/PK28.01-HOMUNCULUS-WIRE.md)

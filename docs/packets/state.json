@@ -1068,13 +1068,14 @@
       "commit_subject": "packet(PK27): expose ground prompt skin selection"
     },
     "PK28.01": {
-      "status": "IN_PROGRESS",
+      "status": "COMPLETED",
       "evidence": [
+        "docs/packets/contracts/PK28.01-HOMUNCULUS-WIRE.md",
         "docs/packets/evidence/PK27-companion-identity.md",
         "docs/packets/evidence/PK28-companion-status.md",
         "docs/packets/evidence/PK28-homun-feed.md"
       ],
-      "commit_subject": "packet(PK28): handle homunculus feed results"
+      "commit_subject": "packet(PK28.01): reconcile homunculus wire contracts"
     },
     "PK28.02": {
       "status": "IN_PROGRESS",
