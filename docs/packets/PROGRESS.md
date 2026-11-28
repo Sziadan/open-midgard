@@ -5009,3 +5009,7 @@ Starting from c54a6274, verified the selected `0ACF` stub emits the same `0AE3` 
 ## 2026-11-28 — PK48.03 world entry and companion recheck
 
 Starting from ca6a2dba, rebuilt the client and full packet harness with deployment disabled. Four targeted CTests passed, including native companion assertions, Profile 22 zone entry, world-entry handoff, and return to character selection. The installed OldRO binary does not match the fresh build. Live acceptance and the broader fresh regression rerun remain open. Commit subject `packet(PK48.03): verify world entry and native companion replay`. [Regression evidence](evidence/PK48.03-local-regression.md#world-entry-and-native-companion-recheck)
+
+## 2026-11-28 — PK48.03 full MinGW regression
+
+Starting from 3d5656e7, rebuilt the application and standalone targets with the runtime paths preflighted and deployment disabled. Fixed trap fixture flags, registered-actor assertions, texture cache cleanup, and stale standalone source and compile/run checks. Final CTests passed 213 of 213 application checks and 484 of 484 standalone checks. Runtime sources and the installed OldRO binary were unchanged. Commit subject `packet(PK48.03): repair and verify full MinGW regression suites`. Continue with PK48.02 independent contract review. [Regression evidence](evidence/PK48.03-local-regression.md#full-mingw-rerun)

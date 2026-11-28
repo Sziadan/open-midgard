@@ -61,7 +61,7 @@ def main() -> None:
     current_source = current_path.read_text(encoding="utf-8")
     current = code(body(current_path, "void HandleSkillCastAck("))
     assert "router.Register(0x013E, HandleSkillCastAck)" in current_source
-    assert "packet.packetLength < 24" in current
+    assert "packet.packetLength != 24" in current
     offsets = [
         "ReadLE32(packet.data + 2)", "ReadLE32(packet.data + 6)",
         "ReadLE16(packet.data + 10)", "ReadLE16(packet.data + 12)",

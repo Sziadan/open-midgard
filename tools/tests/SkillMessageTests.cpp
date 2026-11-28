@@ -1,3 +1,5 @@
+#include "core/UiMessageStrings.h"
+
 #include <array>
 #include <cassert>
 #include <cstdint>
@@ -8,6 +10,13 @@
 using u8 = std::uint8_t;
 using u16 = std::uint16_t;
 using u32 = std::uint32_t;
+using s32 = std::int32_t;
+
+bool ro::UiMessageStrings::Load()
+{
+    // Keep the fallback strings deterministic. Production replay exercises the resource table.
+    return false;
+}
 
 struct PacketView {
     u16 packetId;

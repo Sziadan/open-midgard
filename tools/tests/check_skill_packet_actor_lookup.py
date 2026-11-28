@@ -42,15 +42,15 @@ assert "mode.m_world ? mode.m_world->GetSkillByAID(aid) : nullptr" in unit_looku
 # These are WP3.2 packet paths. Keep all world-list and unit-list reads behind
 # the shared lookup functions; spawn/movement handlers outside this set still
 # legitimately use EnsureRuntimeActor and m_runtimeActors.
+# The cast-cancel source check separately guards its map AID lookup.
 handlers = (
     "void HandleNotifyEffect(", "void HandleNotifyEffect2(", "void HandleNotifyEffect3(",
     "void HandleSpirits(", "void HandleSpirits2(", "void HandleDevotionList(",
-    "void HandleSkillCastCancel(", "void HandleSound(", "void HandleComboDelay(",
+    "void HandleSound(", "void HandleComboDelay(",
     "void HandleBladeStop(", "void HandleSkillCastAck(", "void DeliverSkillUse(",
     "void HandleSkillDamageNotify(", "void HandleGroundSkillNotify(",
     "void DeliverUseSkill(", "void HandleSkillNoDamageNotify(",
     "void PlaceSkillUnit(", "void HandleSkillUpdate(", "void HandleTalkboxChatContents(",
-    "void HandleChangeGuild(",
 )
 for signature in handlers:
     current = body(packet, signature)
@@ -58,12 +58,13 @@ for signature in handlers:
                       "m_runtimeActors", "GetGameActorByAID(", "GetSkillByAID("):
         assert forbidden not in current, f"{signature} retains ad-hoc actor/unit lookup: {forbidden}"
 
-# The selected item-use feedback keeps the exact local AID rule.
-potion = body(packet, "void MakePotionEffect(")
-assert "const bool local = actorId == g_session.m_aid;" in potion
-assert "local ? mode.m_world->m_player : mode.m_world->GetGameActorByAID(actorId)" in potion
-for forbidden in ("ResolveSkillPacketActor(", "g_session.m_gid", "EnsureRuntimeActor", "m_runtimeActors"):
-    assert forbidden not in potion, f"item-use feedback changed its exact-AID lookup: {forbidden}"
+# These selected notifications target a map AID, without a character-record alias.
+for signature in ("void MakePotionEffect(", "void HandleChangeGuild("):
+    current = body(packet, signature)
+    assert "const bool local = actorId == g_session.m_aid;" in current
+    assert "local ? mode.m_world->m_player : mode.m_world->GetGameActorByAID(actorId)" in current
+    for forbidden in ("ResolveSkillPacketActor(", "g_session.m_gid", "EnsureRuntimeActor", "m_runtimeActors"):
+        assert forbidden not in current, f"{signature} changed its exact-AID lookup: {forbidden}"
 
 world_lookup = body(world, "CGameActor* CWorld::GetGameActorByAID(u32 aid) const")
 assert "for (CGameActor* actor : m_actorList)" in world_lookup

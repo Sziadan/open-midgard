@@ -63,7 +63,7 @@ def main() -> None:
     current_source = current_packet_file.read_text(encoding="utf-8")
     current = code(body(current_packet_file, "void HandleSkillUpdate("))
     assert "Register(0x01AC, HandleSkillUpdate)" in current_source
-    assert "packet.packetLength < 6" in current and "ReadLE32(packet.data + 2)" in current
+    assert "packet.packetLength != 6" in current and "ReadLE32(packet.data + 2)" in current
     assert "skill->m_job > 138" in current and "skill->m_job <= 153" in current
     assert "skill->SendMsg(skill, 119" in current
 

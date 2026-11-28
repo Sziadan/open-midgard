@@ -49,7 +49,7 @@ def main() -> None:
     current_source = (ROOT / "src/gamemode/GameModePacket.cpp").read_text(encoding="utf-8")
     current_handler = code(body(ROOT / "src/gamemode/GameModePacket.cpp", "void HandleSkillDisappear("))
     assert "Register(0x0120, HandleSkillDisappear)" in current_source
-    assert "packet.packetLength < 6" in current_handler
+    assert "packet.packetLength != 6" in current_handler
     assert "ReadLE32(packet.data + 2)" in current_handler
     assert "mode.m_world->RemoveSkill" in current_handler
 

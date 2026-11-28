@@ -63,8 +63,9 @@ def main() -> None:
     source = current_path.read_text(encoding="utf-8")
     current = code(body(current_path, "void HandleSkillCastCancel("))
     assert "router.Register(0x01B9, HandleSkillCastCancel)" in source
-    assert "packet.packetLength < 6" in current and "ReadLE32(packet.data + 2)" in current
-    assert "ResolveSkillPacketActor(mode, actorId)" in current
+    assert "packet.packetLength != 6" in current and "ReadLE32(packet.data + 2)" in current
+    assert "actorId == g_session.m_aid ? mode.m_world->m_player : mode.m_world->GetGameActorByAID(actorId)" in current
+    assert "ResolveSkillPacketActor(" not in current and "g_session.m_gid" not in current
     assert "m_runtimeActors" not in current
     assert "ResolveNotifyEffectActor" not in current and "EnsureRuntimeActor" not in current
     positions = [current.find(f"actor->SendMsg(actor, {message},") for message in (84, 87, 83)]

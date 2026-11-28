@@ -31,6 +31,7 @@
 #include <iomanip>
 #include <iostream>
 #include <memory>
+#include <optional>
 #include <sstream>
 #include <stdexcept>
 #include <string>
@@ -2131,12 +2132,24 @@ void ReplayTrapModelResource(const std::string& path)
             "trap material BMP failed to load from the bundled texture fixture: " + bitmapPath);
     }
 
-    std::map<std::string, CTexture*> previousTextureValues;
+    struct TextureCacheRestore {
+        std::map<std::string, std::optional<CTexture*>> previous;
+
+        ~TextureCacheRestore()
+        {
+            for (const auto& [key, value] : previous) {
+                const auto entry = g_texMgr.m_texTable.find(key.c_str());
+                if (entry == g_texMgr.m_texTable.end()) continue;
+                if (value) entry->second = *value;
+                else g_texMgr.m_texTable.erase(entry);
+            }
+        }
+    } textureCacheRestore;
     for (const std::string& materialName : materialNames) {
         const std::string textureCacheKey = "@mk:" + materialName;
         const auto existing = g_texMgr.m_texTable.find(textureCacheKey.c_str());
-        const auto saved = previousTextureValues.emplace(textureCacheKey,
-            existing == g_texMgr.m_texTable.end() ? nullptr : existing->second).first;
+        const auto saved = textureCacheRestore.previous.emplace(textureCacheKey,
+            existing == g_texMgr.m_texTable.end() ? std::nullopt : std::optional<CTexture*>{existing->second}).first;
         if (existing == g_texMgr.m_texTable.end()) {
             g_texMgr.m_texTable.emplace(saved->first.c_str(), &CTexMgr::s_dummy_texture);
         } else {
@@ -2165,7 +2178,7 @@ void ReplayTrapModelResource(const std::string& path)
         const u32 aid = static_cast<u32>(100 + index);
         std::vector<u8> entryBytes = packets[0].bytes;
         entryBytes[14] = static_cast<u8>(job);
-        entryBytes[15] = 0;
+        entryBytes[15] = 1;
         writeU32LE(entryBytes, 2, aid);
         PacketView entry{};
         int consumed = 0;
@@ -2203,16 +2216,6 @@ void ReplayTrapModelResource(const std::string& path)
             "job" + std::to_string(job) + " removal did not destroy its resource-backed skill unit");
     }
 
-    for (const auto& [textureCacheKey, previousTextureValue] : previousTextureValues) {
-        const auto texture = g_texMgr.m_texTable.find(textureCacheKey.c_str());
-        if (previousTextureValue == nullptr) {
-            if (texture != g_texMgr.m_texTable.end()) {
-                g_texMgr.m_texTable.erase(texture);
-            }
-        } else if (texture != g_texMgr.m_texTable.end()) {
-            texture->second = previousTextureValue;
-        }
-    }
     std::cout << "Trap models packet_attached_removed=" << models.size()
         << " materials_loaded=" << materialNames.size() << "\n";
 }
@@ -2459,9 +2462,7 @@ void ReplayFlasherTriggerLifecycle(const std::string& path)
             Require(unit != nullptr && unit->m_isVisibleBody == 1,
                 "0x01AC did not reveal hidden Flasher job150");
         } else if (index == 3) {
-            const auto target = fixture.mode.m_runtimeActors.find(2);
-            Require(unit != nullptr && unit->m_job == 150 && target != fixture.mode.m_runtimeActors.end()
-                    && target->second != nullptr && target->second->m_healthState == 0x0010,
+            Require(unit != nullptr && unit->m_job == 150 && fixture.target.m_healthState == 0x0010,
                 "0x0119 did not apply Ref OPT2_BLIND to the target while preserving Flasher job150");
         } else if (index == 4) {
             Require(unit != nullptr && unit->m_job == 140,
@@ -2770,9 +2771,7 @@ void ReplayVenomDustTriggerLifecycle(const std::string& path)
             Require(unit != nullptr && unit->m_job == 146,
                 "Venom Dust entry did not create unit job146");
         } else if (index == 1) {
-            const auto target = fixture.mode.m_runtimeActors.find(2);
-            Require(unit != nullptr && unit->m_job == 146 && target != fixture.mode.m_runtimeActors.end()
-                    && target->second != nullptr && target->second->m_healthState == 0x0001,
+            Require(unit != nullptr && unit->m_job == 146 && fixture.target.m_healthState == 0x0001,
                 "0x0119 did not apply OPT2_POISON while retaining Venom Dust job146");
             Require(unit->OnProcess() != 0,
                 "triggered Venom Dust should remain active and process its Ref unit effect");

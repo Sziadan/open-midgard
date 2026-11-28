@@ -42,15 +42,18 @@ def main():
     failure_ref = function(reference, 'void __thiscall CGameMode::Zc_action_failure(')
     failure_local = function(packet, 'void HandleActionFailure(')
     cases = lambda body: [int(value, 0) for value in re.findall(r'case\s+(0x[0-9A-Fa-f]+|\d+)\s*:', body)]
-    assert cases(failure_ref) == cases(failure_local) == [0, 1, 2, 3]
+    job_switch = function(failure_local, 'switch (g_session.m_playerJob)')
+    assert cases(failure_ref) == cases(failure_local.replace(job_switch, '', 1)) == [0, 1, 2, 3]
+    assert cases(job_switch) == [12, 4035, 4013, 24, 25]
     pickup = function(packet, 'void HandleItemPickupAck(')
     assert 'itemInfo.m_location = 0x8000;' in pickup
     assert 'itemInfo.m_wearLocation = 0x8000;' not in pickup
-    # Both inventory activation implementations use equipment requests for ammo.
-    for name in ['void UIItemWnd::OnLBtnDblClk(', 'void UIItemWnd::TryActivateItemAtPoint(']:
-        body = function(item, name)
-        assert 'item->m_itemType == 10' in body
-        assert 'GameMsg_RequestEquipInventoryItem' in body
+    # Both input paths use the same ammo activation owner.
+    for name in ['void UIItemWnd::OnLBtnDblClk(', 'void UIItemWnd::OnLBtnDown(']:
+        assert 'TryActivateItem(*item)' in function(item, name)
+    activation = function(item, 'bool UIItemWnd::TryActivateItem(')
+    assert 'item.m_itemType == 10' in activation
+    assert 'GameMsg_RequestEquipInventoryItem' in activation
     assert 'GameMsg_RequestEquipInventoryItem' in function(equip, 'void UIEquipWnd::DragAndDrop(')
     assert 'GameMsg_RequestUnequipInventoryItem' in function(item, 'void UIItemWnd::DragAndDrop(')
     assert '{ 0x8000, 240, 179 }' in equip

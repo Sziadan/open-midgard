@@ -7,7 +7,14 @@
 #include <list>
 #include <vector>
 #include "ItemTab.h"
+#include "../../src/core/UiMessageStrings.h"
 #include "../../src/skill/Skill.h"
+
+bool ro::UiMessageStrings::Load()
+{
+    // These assertions use the production fallback messages.
+    return false;
+}
 using s16=std::int16_t; using u8=std::uint8_t; using u16=std::uint16_t; using u32=std::uint32_t;
 using msgparam_t=std::intptr_t;
 void DbgLog(const char*,...) {}
@@ -88,7 +95,13 @@ bool IsKnownLocalCartActive(){return knownCartActive;}
 #include "EquipmentOptionLabelBodies.inc"
 struct {
     std::string last; int color=0,count=0;
-    void SendMsg(int,msgparam_t text,int value){last=reinterpret_cast<const char*>(text);color=value;++count;}
+    void SendMsg(int message, msgparam_t text, int value)
+    {
+        if (message != 1) return;
+        last = reinterpret_cast<const char*>(text);
+        color = value;
+        ++count;
+    }
 } g_windowMgr;
 constexpr int kUiChatEventMsg=1;
 void RefreshInventoryDependentWindows() {}
@@ -224,7 +237,7 @@ int main(){
     player.m_proceedType.type=3;player.m_isAttackRequest=1;
     u8 failure[]={0x3b,1,0,0};
     HandleActionFailure(mode,{failure,4,0x13b});
-    assert(g_windowMgr.last=="Please equip the proper ammunition first."&&g_windowMgr.color==255);
+    assert(g_windowMgr.last=="Please equip arrows first."&&g_windowMgr.color==255);
     assert(!mode.m_lastLockOnMonGid&&!mode.m_hasAttackChaseHint&&!mode.m_hasSkillChase&&!player.m_targetGid);
     assert(mode.releasedInput&&mode.retiredProceed&&!player.m_proceedType.type&&!player.m_isAttackRequest);
     const int notices=g_windowMgr.count;

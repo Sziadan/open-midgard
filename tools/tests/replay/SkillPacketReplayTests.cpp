@@ -89,6 +89,16 @@ void StartPickupAnimation(CGameMode&, CGameActor*, u32)
     // The full packet replay covers pickup rendering state.
 }
 
+void TryPetAttackReaction(CGameMode&, const CGameActor&, u32, int)
+{
+    // The production pet replay covers this action callback.
+}
+
+void TryMonsterAttackSpeech(CGameMode&, CGameActor&, u32, int)
+{
+    // The production monster speech replay covers this action callback.
+}
+
 namespace ro::net {
 s16 GetPacketSize(u16 packetId)
 {

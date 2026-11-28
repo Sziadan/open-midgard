@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "active_step": "PK48.03",
+  "active_step": "PK48.02",
   "baseline": "PK01.02: client at origin/main af41f6484cb7ff31825296babe4b913aa36c4c67; effective 20080910 server config and registry reproduced from hash-pinned unversioned source snapshot.",
   "steps": {
     "PK00.01": {
@@ -2055,9 +2055,9 @@
       "commit_subject": null
     },
     "PK48.03": {
-      "status": "IN_PROGRESS",
+      "status": "COMPLETED",
       "evidence": ["docs/packets/evidence/PK48.03-local-regression.md"],
-      "commit_subject": "packet(PK48.03): verify world entry and native companion replay"
+      "commit_subject": "packet(PK48.03): repair and verify full MinGW regression suites"
     },
     "PK48.04": {
       "status": "NOT_STARTED",

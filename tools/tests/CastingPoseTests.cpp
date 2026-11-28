@@ -24,11 +24,14 @@ struct CGameActor {
     void SendMsg(CGameActor*,int message,int,int,int){if(message==83)m_skillRechargeGage=nullptr;}
     void ProcessSkillRechargeGageOverlay(int,int);
 } actor;
-struct World {CGameActor* m_player=&actor;} world;
+struct World {
+    CGameActor* m_player = &actor;
+    CGameActor* GetGameActorByAID(u32) { return nullptr; }
+} world;
+struct { u32 m_aid = 1; } g_session;
 struct CGameMode {World* m_world=&world;} mode;
 struct PacketView {const u8* data;int packetLength;};
 u32 ReadLE32(const u8* p){return u32(p[0])|(u32(p[1])<<8)|(u32(p[2])<<16)|(u32(p[3])<<24);}
-CGameActor* ResolveSkillPacketActor(CGameMode&,u32){return &actor;}
 #include "CastingPoseBodies.inc"
 int main(){
     // A three-frame clip must not drop a ten-second cast to idle.
