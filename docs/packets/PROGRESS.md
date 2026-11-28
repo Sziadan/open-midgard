@@ -5049,3 +5049,7 @@ Starting from 18cacad8, reconciled all six classification changes in `b2ca1e08..
 ## 2026-11-28 — PK48.02 party packet reconciliation
 
 Starting from a026ac5f, reconciled all five classification changes in `27b7f803..b2ca1e08`. Five independent pinned writer probes matched seven complete frames and three delivery scopes. Full stream replay and the party position check passed in 17.37 seconds. The totals remain 303 verified and 11 unreviewed. Commit subject `packet(PK48.02): reconcile party packet contracts`. Continue with `39541e6d..27b7f803`. [Review evidence](evidence/PK48.02-party-range-reconciliation.md)
+
+## 2026-11-28 — PK48.02 whisper, room, and invitation reconciliation
+
+Starting from 2f956a6b, reconciled all fourteen classification changes in `39541e6d..27b7f803`. Four pinned writers matched six complete frames, and the selected party invitation declarations compiled to 02C5 and 02C6. Six focused CTests passed. The totals remain 303 verified and 11 unreviewed. Commit subject `packet(PK48.02): reconcile whisper and room contracts`. Continue with `002b9d40..39541e6d`. [Review evidence](evidence/PK48.02-whisper-room-range-reconciliation.md)

@@ -1,6 +1,6 @@
 # Packet implementation status
 
-**Recent packet review**. Seventy-seven classification changes have evidence mapped by row. The latest batch checked five pinned party writers and passed full stream replay and the party position check. Earlier reconciliation and the final audit remain open. [Party packet review](evidence/PK48.02-party-range-reconciliation.md) [Player skill and legacy damage review](evidence/PK48.02-player-skill-range-reconciliation.md)
+**Recent packet review**. Ninety-one classification changes have evidence mapped by row. The latest batches reconciled nineteen party, whisper, and room rows against pinned source and replay. Full stream replay and seven focused CTests passed. Earlier reconciliation and the final audit remain open. [Whisper and room review](evidence/PK48.02-whisper-room-range-reconciliation.md) [Party packet review](evidence/PK48.02-party-range-reconciliation.md)
 
 **Trade and guild contract review**. The selected trade writer and client replay verify failure delivery to both sides of a pending trade with the server distance patch. The selected guild writer and Ref dispatcher agree on `017F` text and ownership. Live checks remain open. [Independent review](evidence/PK48.02-trade-guild-crosscheck.md)
 
