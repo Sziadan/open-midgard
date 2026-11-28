@@ -2083,9 +2083,10 @@
         "docs/packets/evidence/PK48.02-recovery-presentation-range-reconciliation.md",
         "docs/packets/evidence/PK09.20-rathena-recovery-overflow.patch",
         "docs/packets/evidence/PK48.02-commerce-and-ammunition-range-review.md",
-        "docs/packets/evidence/PK48.02-entry-trade-actor-reaction-review.md"
+        "docs/packets/evidence/PK48.02-entry-trade-actor-reaction-review.md",
+        "docs/packets/evidence/PK48.02-movement-action-range-review.md"
       ],
-      "commit_subject": "packet(PK48.02): reconcile character handoff and actor reactions"
+      "commit_subject": "packet(PK48.02): reconcile movement and actor action contracts"
     },
     "PK48.03": {
       "status": "COMPLETED",

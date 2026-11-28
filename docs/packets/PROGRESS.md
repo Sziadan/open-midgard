@@ -5125,3 +5125,7 @@ Starting from 687b3112, reconciled seven classifications in `1edaafcf..05caf16c`
 ## 2026-11-28 — PK48.02 character handoff, trade, and actor reaction reconciliation
 
 Starting from a530fc39, reconciled six classifications in `0e03971c..1edaafcf`. The pinned writers matched four complete frames and the selected actor state declaration. Full stream replay and five focused checks passed. The installed data archive contains an empty monster talk table. The ledger totals remain 303 verified and 11 unreviewed. Commit subject `packet(PK48.02): reconcile character handoff and actor reactions`. Continue with `560cdca0..0e03971c`. [Review evidence](evidence/PK48.02-entry-trade-actor-reaction-review.md)
+
+## 2026-11-28 — PK48.02 movement and actor action reconciliation
+
+Starting from 649b6899, reconciled six classifications in `560cdca0..0e03971c`. The pinned movement writers matched seven complete frames and route scopes. Full stream replay and four focused checks passed in 18.12 seconds. The ledger totals remain 303 verified and 11 unreviewed. Commit subject `packet(PK48.02): reconcile movement and actor action contracts`. Continue with `70771af9..560cdca0`. [Review evidence](evidence/PK48.02-movement-action-range-review.md)
