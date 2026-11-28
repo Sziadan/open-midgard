@@ -264,6 +264,12 @@ extract_body(blade_stop_handler "${packet_source}"
     "void HandleBladeStop(CGameMode& mode, const PacketView& packet)" "void HandleIgnorePacket(")
 extract_body(blade_stop_force_animation "${actor_source}"
     "void CRenderObject::SetForceAnimation(" "void CRenderObject::SetForceAnimation2(")
+extract_body(cast_motion_freeze_arm "${actor_source}"
+    "void CRenderObject::ArmCastMotionFreeze(" "void CRenderObject::ClearCastMotionFreeze()")
+extract_body(cast_motion_freeze_clear "${actor_source}"
+    "void CRenderObject::ClearCastMotionFreeze()" "void CRenderObject::ExpireCastMotionFreeze(")
+extract_body(cast_motion_freeze_expire "${actor_source}"
+    "void CRenderObject::ExpireCastMotionFreeze(" "bool CRenderObject::IsMotionFrozen() const")
 extract_body(blade_stop_frozen "${actor_source}"
     "bool CRenderObject::IsMotionFrozen() const" "void CRenderObject::SetPacketBladeStop(")
 extract_body(blade_stop_presentation "${actor_source}"
@@ -272,12 +278,14 @@ extract_body(blade_stop_tint "${actor_source}"
     "u32 CRenderObject::GetRenderTint() const" "void CRenderObject::ProcessMotion()")
 file(WRITE "${CMAKE_CURRENT_BINARY_DIR}/BladeStopIntegrationBodies.inc"
     "${skill_packet_actor_lookup}\n${blade_stop_refresh}\n${blade_stop_handler}\n"
-    "${blade_stop_force_animation}\n${combo_force_end_tick}\n${blade_stop_frozen}\n${blade_stop_presentation}\n${blade_stop_tint}\n${motion_body}")
+    "${blade_stop_force_animation}\n${combo_force_end_tick}\n"
+    "${cast_motion_freeze_arm}\n${cast_motion_freeze_clear}\n${cast_motion_freeze_expire}\n"
+    "${blade_stop_frozen}\n${blade_stop_presentation}\n${blade_stop_tint}\n${motion_body}")
 set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS
     ../../src/gamemode/GameModePacket.cpp ../../src/world/GameActor.cpp)
 add_executable(blade_stop_integration_checks BladeStopIntegrationTests.cpp)
 target_compile_features(blade_stop_integration_checks PRIVATE cxx_std_17)
-target_include_directories(blade_stop_integration_checks PRIVATE "${CMAKE_CURRENT_BINARY_DIR}")
+target_include_directories(blade_stop_integration_checks PRIVATE "${CMAKE_CURRENT_BINARY_DIR}" ../../src)
 add_test(NAME blade_stop_integration_checks COMMAND blade_stop_integration_checks)
 add_test(NAME blade_stop_integration_source_check
     COMMAND "${Python3_EXECUTABLE}" "${CMAKE_CURRENT_SOURCE_DIR}/check_blade_stop_integration.py"

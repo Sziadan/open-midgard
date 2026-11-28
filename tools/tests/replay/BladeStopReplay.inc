@@ -43,7 +43,7 @@ void BladeStopReplay()
     const auto dispatch = [&](const std::vector<u8>& bytes) {
         Require(input.QueueBytes(bytes)
                 && ProcessGameModePacketLoop(mode, input, router, 1).packetsDispatched == 1,
-            "Blade Stop frame did not dispatch through the production packet loop");
+            "frame did not dispatch through the production packet loop");
     };
     const auto vanish = [&](u32 aid, u8 reason) {
         std::vector<u8> bytes{0x80, 0, 0, 0, 0, 0, reason};
@@ -78,6 +78,37 @@ void BladeStopReplay()
     Require(!player.IsMotionFrozen() && player.GetRenderTint() == 0xffffffffu
             && first->GetRenderTint() == 0xffffffffu && !player.m_isForceState,
         "Blade Stop reversed release failed to restore the original target");
+
+    std::vector<u8> cast(24);
+    cast[0] = 0x3e;
+    cast[1] = 0x01;
+    writeLE(cast.data() + 2, accountAid);
+    writeLE(cast.data() + 6, firstAid);
+    cast[14] = 62;
+    writeLE(cast.data() + 20, 50);
+    dispatch(cast);
+    Require(player.m_castFreezeEndTick && player.IsMotionFrozen(),
+        "selected cast ACK did not freeze the caster");
+    const auto castDeadline = *player.m_castFreezeEndTick;
+    player.m_isForceState = 1;
+    player.SetState(4);
+    player.m_isForceState = 0;
+    Require(player.m_castFreezeEndTick == castDeadline,
+        "a rejected actor state change cleared the cast timer");
+    player.ExpireCastMotionFreeze(castDeadline);
+    Require(player.IsMotionFrozen(), "cast freeze expired at its deadline");
+    player.ExpireCastMotionFreeze(castDeadline + 1);
+    Require(!player.IsMotionFrozen(), "cast freeze did not expire after its deadline");
+
+    dispatch(cast);
+    dispatch(start);
+    std::vector<u8> cancel{0xb9, 0x01, 0, 0, 0, 0};
+    writeLE(cancel.data() + 2, accountAid);
+    dispatch(cancel);
+    Require(!player.m_castFreezeEndTick && player.IsMotionFrozen(),
+        "cast cancel did not clear its timer independently of Blade Stop");
+    dispatch(frame(accountAid, firstAid, 0));
+    Require(!player.IsMotionFrozen(), "Blade Stop release left the cancelled cast frozen");
 
     second->SetArgb(180, 90, 110, 130);
     const u32 priorTint = second->GetRenderTint();

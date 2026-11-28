@@ -5501,3 +5501,9 @@ Both forced-motion branches now expire by elapsed ticks and distinguish a timer 
 ## 2026-11-29 — PK45.03 Combo Finish pose timing
 
 Skill 273 now passes a fixed 100 ms duration to the forced-motion timer. The production replay checks the same pose release with and without a preceding combo-window packet and preserves its cached server duration. Four production replays and three standalone checks passed. Live pose playback remains open.
+
+## 2026-11-29 — PK45.03 cast-freeze rollover
+
+The selected 013E cast acknowledgments for skills 57 and 62 now store a separate motion-freeze deadline, including tick zero. Expiry remains strict-after across rollover. The selected 01B9 cancel sequence clears the cast timer while preserving the packet-owned Blade Stop freeze. Actor reuse and mode handoff clear the timer as well. The production replay covers equality, expiry, rejected state transition and cancellation with Blade Stop active. The extracted-body checks cover rollover and independent freeze ownership. The deployment-disabled client build, all seven focused production replays, and all 484 standalone checks passed. The plan validator passed. Live cast presentation acceptance remains open. [Cast acknowledgment evidence](evidence/PK45.03-skill-cast-ack-deferred.md) [Cancellation evidence](evidence/PK45.03-skill-cast-cancel.md)
+
+Commit subject `packet(PK45.03): expire packet cast freezes across clock rollover`. Next is rollover-safe actor vanish timing.

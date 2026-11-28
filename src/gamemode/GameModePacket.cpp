@@ -990,6 +990,7 @@ void HandleSkillCastCancel(CGameMode& mode, const PacketView& packet)
     actor->SendMsg(actor, 84, 0, 0, 0);
     actor->SendMsg(actor, 87, 0, 0, 0);
     actor->SendMsg(actor, 83, 0, 0, 0);
+    actor->ClearCastMotionFreeze();
     if (actor->m_stateId == kGameActorCastingStateId || actor->m_stateId == kGameActorCastingLoopStateId) {
         actor->m_isMotionFreezed = 0;
         actor->SetState(0);
@@ -4853,6 +4854,7 @@ void StartSitStandAnimation(CGameActor* actor, bool sitting)
     actor->m_stateStartTick = 0;
     actor->m_isMotionFinished = 0;
     actor->m_isMotionFreezed = 0;
+    actor->ClearCastMotionFreeze();
     actor->m_motionType = 0;
 
     // Posture updates should snap directly to the steady sit/idle pose instead
@@ -4987,6 +4989,7 @@ void HandleSkillFailAck(CGameMode& mode, const PacketView& packet)
     // Ref Zc_Ack_Touseskill releases the local motion freeze for every result.
     if (mode.m_world != nullptr && mode.m_world->m_player != nullptr) {
         mode.m_world->m_player->m_isMotionFreezed = 0;
+        mode.m_world->m_player->ClearCastMotionFreeze();
     }
     if (result != 0) {
         return;
@@ -5421,9 +5424,9 @@ void HandleSkillCastAck(CGameMode& mode, const PacketView& packet)
 
     if (skillId == 62 || skillId == 57) {
         sourceActor->SetState(motionType);
-        sourceActor->m_isMotionFreezed = 1;
-        sourceActor->m_freezeEndTick = static_cast<u32>(castTimeMs) + timeGetTime();
+        sourceActor->ArmCastMotionFreeze(static_cast<u32>((std::max)(castTimeMs, 0)), timeGetTime());
     } else {
+        sourceActor->ClearCastMotionFreeze();
         sourceActor->SetState(motionType);
         sourceActor->SendMsg(sourceActor, 85, beginEffectId, castTimeMs >> 4, 0);
         sourceActor->SendMsg(sourceActor, 82, castTimeMs, 0, 0);
@@ -7159,6 +7162,7 @@ void InitializeRuntimeActorDefaults(CGameActor* actor, u32 gid)
     actor->m_isLieOnGround = 0;
     actor->m_isMotionFinished = 0;
     actor->m_isMotionFreezed = 0;
+    actor->ClearCastMotionFreeze();
     actor->m_stateStartTick = timeGetTime();
     actor->m_motionType = 0;
     actor->m_motionSpeed = 1.0f;

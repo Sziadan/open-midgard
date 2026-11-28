@@ -57,7 +57,9 @@ struct CRagEffect {void SendMsg(CRagEffect*,int,msgparam_t,msgparam_t,msgparam_t
 struct CGameActor {
     u32 m_effectState=0;
     int m_job=11,m_objectType=0,m_isMotionFreezed=0,stateCalls=0,state=0;
-    u32 m_freezeEndTick=0;float m_motionSpeed=1;vector3d m_pos;
+    float m_motionSpeed=1;vector3d m_pos;
+    void ArmCastMotionFreeze(u32,u32){}
+    void ClearCastMotionFreeze(){}
     void SetState(int value){state=value;++stateCalls;}
     void SendMsg(CGameActor*,int,msgparam_t,msgparam_t,msgparam_t){}
     void SetAction(int,int,int){}

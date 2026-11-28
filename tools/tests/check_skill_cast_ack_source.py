@@ -99,7 +99,7 @@ def main() -> None:
         "sourceActor->SendMsg(sourceActor, 82", "targetActor->SendMsg(targetActor, 86",
         "sourceActor->LaunchEffect(539", "mode.m_world->m_gameObjectList.push_back(scope)",
     ], "cast-ack operation flow")
-    assert "sourceActor->m_isMotionFreezed = 1" in current
+    assert "sourceActor->ArmCastMotionFreeze(" in current and "sourceActor->ClearCastMotionFreeze()" in current
     assert "castTimeMs / 300" in current
     assert "SetForceAnimation(96, 0, 0, 96, 0, 0, 0, 0)" in current
     assert "static_cast<u32>(castTimeMs) + 1000u" in current

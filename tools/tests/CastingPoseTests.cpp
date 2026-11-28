@@ -18,9 +18,11 @@ struct UIRechargeGage {
 struct CGameActor {
     int m_stateId=8,m_isMoving=0,m_isMotionFreezed=0,stateChanges=0;
     u32 m_stateStartTick=100,m_vanishTime=0,m_skillRechargeStartTick=100,m_skillRechargeEndTick=10100;
+    bool castFreezeArmed=false;
     float m_attackMotion=-1,m_motionSpeed=1;
     UIRechargeGage* m_skillRechargeGage=&gage;
     void SetState(int state){m_stateId=state;++stateChanges;}
+    void ClearCastMotionFreeze(){castFreezeArmed=false;}
     void SendMsg(CGameActor*,int message,int,int,int){if(message==83)m_skillRechargeGage=nullptr;}
     void ProcessSkillRechargeGageOverlay(int,int);
 } actor;
@@ -51,8 +53,10 @@ int main(){
     u8 cancel[]={0xb9,1,1,0,0,0};
     for(int state:{8,13}){
         actor.m_stateId=state;actor.m_isMotionFreezed=1;actor.m_skillRechargeGage=&gage;
+        actor.castFreezeArmed=true;
         HandleSkillCastCancel(mode,{cancel,6});
-        assert(actor.m_stateId==0&&actor.m_isMotionFreezed==0&&actor.m_skillRechargeGage==nullptr);
+        assert(actor.m_stateId==0&&actor.m_isMotionFreezed==0&&actor.m_skillRechargeGage==nullptr
+            && !actor.castFreezeArmed);
     }
     // A late cancellation must not replace a subsequent attack/hit/death state.
     for(int state:{2,3,4,7}){

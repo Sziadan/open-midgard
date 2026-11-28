@@ -70,6 +70,7 @@ def main() -> None:
     assert "ResolveNotifyEffectActor" not in current and "EnsureRuntimeActor" not in current
     positions = [current.find(f"actor->SendMsg(actor, {message},") for message in (84, 87, 83)]
     assert all(position >= 0 for position in positions) and positions == sorted(positions)
+    assert current.find("actor->ClearCastMotionFreeze()") > positions[-1]
     mismatch = (ROOT / "docs/skill/MISMATCHES.md").read_text(encoding="utf-8")
     assert "WP10.7 skill-packet actor registry" in mismatch
     print("0x01B9 encoder, Ref/EXE receiver, message order, and non-creating current lookup verified")

@@ -158,7 +158,7 @@ for description, pattern in source_anchors.items():
 # Required source-to-current branch behavior. Each grouped case arm is checked
 # as a whole because adjacent labels in C++ share one body.
 global_anchors = {
-    "freeze expiry uses strict source boundary": r"m_freezeEndTick\s*(?:!=\s*0\s*)?&&\s*timeGetTime\(\)\s*>\s*m_freezeEndTick",
+    "cast freeze expiry runs during actor upkeep": r"ExpireCastMotionFreeze\(\s*timeGetTime\(\)\s*\)",
     "vanish early return and alpha update": r"if\s*\(\s*Time\s*>\s*m_vanishTime\s*\)[\s\S]*?return\s+0[\s\S]*?m_(?:u28\.)?m_sprColor(?:\.u\.s)?\.a",
 }
 for description, pattern in global_anchors.items():

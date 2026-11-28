@@ -241,8 +241,8 @@ check(bool(re.search(r"case\s+38\s*:[\s\S]*?rand\(\)[\s\S]*?m_forceMaxMot\s*=\s*
 check(bool(re.search(r"case\s+41\s*:[\s\S]*?rand\(\)[\s\S]*?m_forceMot\s*=\s*1[\s\S]*?m_forceMot\s*=\s*2", impl)), "state 41 random motion choices 1/2 missing")
 check("case 29:" not in impl, "state 29 is not a source top-level state and must not be added")
 check(bool(re.search(r"if \(state == -1\)\s*\{\s*return;\s*\}", impl)), "state -1 early return missing")
-check(bool(re.search(r"if \(state == 4 && m_stateId == 1\)\s*\{\s*m_stateId = 0;\s*\}", impl)), "state-4 prior-move transition missing")
-check(bool(re.search(r"m_curAction = m_baseAction \+ Get8Dir\(m_roty\);[\s\S]*?if \(m_stateId == 0 \|\| m_stateId == 6\)[\s\S]*?if \(state != 4\)\s*\{\s*m_stateId = state;\s*\}[\s\S]*?m_stateStartTick = timeGetTime\(\);", impl)),
+check(bool(re.search(r"if \(state == 4 && m_stateId == 1\)\s*\{\s*ClearCastMotionFreeze\(\);\s*m_stateId = 0;\s*\}", impl)), "state-4 prior-move transition or its freeze cleanup missing")
+check(bool(re.search(r"m_curAction = m_baseAction \+ Get8Dir\(m_roty\);[\s\S]*?if \(m_stateId == 0 \|\| m_stateId == 6\)[\s\S]*?if \(state != 4\)\s*\{\s*if \(m_stateId != state\)\s*ClearCastMotionFreeze\(\);\s*m_stateId = state;\s*\}[\s\S]*?m_stateStartTick = timeGetTime\(\);", impl)),
       "common state/action/oldstate/timestamp tail differs")
 
 if errors:

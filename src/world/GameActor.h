@@ -121,6 +121,9 @@ public:
     void ProcessForcedMotion();
     void SetArgb(int alpha, int red, int green, int blue);
     bool IsMotionFrozen() const;
+    void ArmCastMotionFreeze(u32 duration, u32 now);
+    void ClearCastMotionFreeze();
+    void ExpireCastMotionFreeze(u32 now);
     void SetPacketBladeStop(bool source, bool target);
     bool GetBladeStopPose(int& action, int& motion);
     u32 GetRenderTint() const;
@@ -159,6 +162,7 @@ public:
     u8 m_isLieOnGround;
     u8 m_isMotionFinished;
     u8 m_isMotionFreezed;
+    std::optional<u32> m_castFreezeEndTick;
     u8 m_isSingleColor;
     u8 m_isVisible;
     u8 m_isVisibleBody;
@@ -306,7 +310,7 @@ public:
     UIChatRoomTitle* m_chatTitle;
     UIMerchantShopTitle* m_merchantShopTitle;
     UIRechargeGage* m_skillRechargeGage = nullptr;
-    u32 m_freezeEndTick, m_petEmotionStartTick, m_skillRechargeEndTick = 0, m_skillRechargeStartTick = 0;
+    u32 m_petEmotionStartTick, m_skillRechargeEndTick = 0, m_skillRechargeStartTick = 0;
     int m_chatWidth, m_chatHeight, m_nameWidth, m_xSize, m_ySize, m_headType;
     int m_doesLaunchEffect;
     float m_x1, m_z1, m_x2, m_z2;

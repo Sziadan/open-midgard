@@ -4416,10 +4416,27 @@ void CRenderObject::SetAction(int act, int mot, int type) {
     }
 }
 
+void CRenderObject::ArmCastMotionFreeze(u32 duration, u32 now)
+{
+    m_castFreezeEndTick = now + duration;
+}
+
+void CRenderObject::ClearCastMotionFreeze()
+{
+    m_castFreezeEndTick.reset();
+}
+
+void CRenderObject::ExpireCastMotionFreeze(u32 now)
+{
+    if (m_castFreezeEndTick && ro::timer::TickDelta(now, *m_castFreezeEndTick) > 0) {
+        ClearCastMotionFreeze();
+    }
+}
+
 bool CRenderObject::IsMotionFrozen() const
 {
     return m_isMotionFreezed != 0 || m_bladeStop == BladeStopPresentation::Frozen
-        || m_packetBladeStopTarget;
+        || m_packetBladeStopTarget || m_castFreezeEndTick.has_value();
 }
 
 void CRenderObject::SetPacketBladeStop(bool source, bool target)
@@ -4960,7 +4977,6 @@ void CAbleToMakeEffect::SendMsg(CGameObject* sender, int msg, msgparam_t par1, m
     , m_chatTitle(nullptr)
     , m_merchantShopTitle(nullptr)
     , m_skillRechargeGage(nullptr)
-    , m_freezeEndTick(0)
     , m_petEmotionStartTick(0)
     , m_skillRechargeEndTick(timeGetTime() - 5000)
     , m_skillRechargeStartTick(timeGetTime() - 10000)
@@ -5215,10 +5231,7 @@ void CGameActor::ReapplyConcealmentVisibility()
 u8 CGameActor::ProcessState() {
     ProcessEffectState();
 
-    if (m_freezeEndTick != 0 && timeGetTime() > m_freezeEndTick) {
-        m_isMotionFreezed = 0;
-        m_freezeEndTick = 0;
-    }
+    ExpireCastMotionFreeze(timeGetTime());
 
     if (m_vanishTime != 0) {
         const u32 Time = timeGetTime();
@@ -6837,6 +6850,7 @@ void CRenderObject::SetForceAnimEndTick(u32 tick)
 void CGameActor::SetNpcState(int state)
 {
     if (state == 4 && m_stateId == 1) {
+        ClearCastMotionFreeze();
         m_stateId = 0;
     } else if (state == -1) {
         return;
@@ -7010,6 +7024,7 @@ void CGameActor::SetNpcState(int state)
 
     m_curAction = m_baseAction + Get8Dir(m_roty);
     if (state != 4) {
+        if (m_stateId != state) ClearCastMotionFreeze();
         m_stateId = state;
     }
     m_stateStartTick = timeGetTime();
@@ -7061,6 +7076,7 @@ void CGameActor::SetState(int state) {
     }
 
     if (state == 4 && m_stateId == 1) {
+        ClearCastMotionFreeze();
         m_stateId = 0;
     }
 
@@ -7416,6 +7432,7 @@ void CGameActor::SetState(int state) {
         m_oldstateId = m_stateId;
     }
     if (state != 4) {
+        if (m_stateId != state) ClearCastMotionFreeze();
         m_stateId = state;
     }
     m_stateStartTick = timeGetTime();
@@ -8519,7 +8536,7 @@ CBlurPC::CBlurPC(CPc* source)
     m_baseAction = source->m_baseAction;
     m_curAction = source->m_curAction;
     m_curMotion = source->m_curMotion;
-    m_isMotionFreezed = source->m_isMotionFreezed;
+    m_isMotionFreezed = source->m_isMotionFreezed || source->m_castFreezeEndTick.has_value();
     m_oldBaseAction = source->m_oldBaseAction;
     m_oldMotion = source->m_oldMotion;
     m_alwaysTopLayer = source->m_alwaysTopLayer;

@@ -8406,6 +8406,7 @@ void EnsureBootstrapSelfActor(CGameMode& mode)
         actor->m_isLieOnGround = 0;
         actor->m_isMotionFinished = 0;
         actor->m_isMotionFreezed = 0;
+        actor->ClearCastMotionFreeze();
         actor->m_stateStartTick = GetTickCount();
         actor->m_motionType = 0;
         actor->m_curAction = 0;

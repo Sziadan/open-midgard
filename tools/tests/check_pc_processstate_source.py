@@ -102,7 +102,7 @@ assert re.search(r"m_isForceState\s*=\s*0[\s\S]*?m_isForceState2\s*=\s*0[\s\S]*?
 assert re.search(r"ProcessMotion\(\)[\s\S]*?static_cast<double>\(nCx\)\s*\*\s*0\.041666668[\s\S]*?slice\s*%\s*34[\s\S]*?ResolveActorByGidForCastRetarget[\s\S]*?std::atan2", impl_cases[8]), "current state 8 retarget branch/order/constants differ"
 assert re.search(r"static_cast<long double>\(target->m_pos\.x\)\s*-\s*m_pos\.x[\s\S]*?static_cast<long double>\(target->m_pos\.z\)\s*-\s*m_pos\.z[\s\S]*?/\s*3\.141592L\s*\*\s*180\.0L[\s\S]*?rotation\s*>=\s*360\.0L[\s\S]*?m_roty\s*<\s*0\.0f", impl_cases[8]), "current CalcDir-equivalent arithmetic differs from Ref/GameActor.cpp:8831"
 assert "CGameActor::ProcessVanish" in ref_body and re.search(r"if\s*\(m_vanishTime\s*!=\s*0\)[\s\S]*?if\s*\(Time\s*>\s*m_vanishTime\)[\s\S]*?return\s+0", impl_body), "vanish early-exit behavior is not represented in the consolidated handler"
-assert re.search(r"if\s*\(m_freezeEndTick\s*!=\s*0\s*&&\s*timeGetTime\(\)\s*>\s*m_freezeEndTick\)[\s\S]*?m_isMotionFreezed\s*=\s*0[\s\S]*?m_freezeEndTick\s*=\s*0", impl_body), "freeze expiry prologue differs"
+assert re.search(r"ExpireCastMotionFreeze\(\s*timeGetTime\(\)\s*\)", impl_body), "cast freeze expiry prologue missing"
 assert re.search(r"default\s*:[\s\S]*?break\s*;", ref_body), "source default-to-base route missing"
 assert re.search(r"ProcessEffectState\(\)[\s\S]*?ProcessWillBeAttacked\(\)[\s\S]*?ProcessQueuedHitWave", impl_body), "consolidated actor upkeep integration order is missing"
 print("PASS current branch comparison: states 2/3/6/7/8, freeze/vanish, cast timing, and preserved actor-update integrations")

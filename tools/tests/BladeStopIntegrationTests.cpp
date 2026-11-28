@@ -5,6 +5,7 @@
 #include <optional>
 #include <set>
 #include <vector>
+#include "core/Timer.h"
 
 using u8 = std::uint8_t;
 using u32 = std::uint32_t;
@@ -24,6 +25,7 @@ struct CRenderObject {
     int m_isForceAnimation = 0, m_isForceAnimFinish = 0, m_isForceAnimLoop = 0;
     int m_baseAction = 0, m_curAction = 0, m_curMotion = 0, m_motionType = 0, m_isMotionFinished = 0;
     int m_isMotionFreezed = 0;
+    std::optional<u32> m_castFreezeEndTick;
     enum class BladeStopPresentation { None, Frozen, Pose };
     BladeStopPresentation m_bladeStop = BladeStopPresentation::None;
     bool m_packetBladeStopSource = false, m_packetBladeStopTarget = false;
@@ -36,6 +38,9 @@ struct CRenderObject {
     void SetForceAnimEndTick(u32 tick);
     void SetPacketBladeStop(bool source, bool target);
     bool IsMotionFrozen() const;
+    void ArmCastMotionFreeze(u32 duration, u32 now);
+    void ClearCastMotionFreeze();
+    void ExpireCastMotionFreeze(u32 now);
     u32 GetRenderTint() const;
 };
 struct CGameActor : CRenderObject { u32 m_gid = 0; };
@@ -125,6 +130,24 @@ int main() {
     HandleBladeStop(mode, PacketView{packet.data(), static_cast<unsigned int>(packet.size())});
     check(self.m_forceAct == 80 && self.m_forceStateEndTick == now + 250 && !target.IsMotionFrozen(),
         "Blade Stop release preserves a newer forced animation");
+
+    target.ArmCastMotionFreeze(16, 0xfffffff0u);
+    target.ExpireCastMotionFreeze(0xffffffffu);
+    check(target.IsMotionFrozen(), "cast freeze holds before rollover");
+    target.ExpireCastMotionFreeze(0);
+    check(target.IsMotionFrozen(), "cast freeze holds on the wrapped deadline tick zero");
+    target.ExpireCastMotionFreeze(1);
+    check(!target.IsMotionFrozen(), "cast freeze expires strictly after its wrapped deadline");
+
+    target.ArmCastMotionFreeze(50, 100);
+    target.m_isMotionFreezed = 1;
+    target.SetPacketBladeStop(false,true);
+    target.ExpireCastMotionFreeze(151);
+    check(!target.m_castFreezeEndTick && target.IsMotionFrozen(), "cast expiration preserves other freeze owners");
+    target.SetPacketBladeStop(false,false);
+    check(target.IsMotionFrozen(), "cast expiration preserves a native freeze");
+    target.m_isMotionFreezed = 0;
+    check(!target.IsMotionFrozen(), "last freeze owner releases motion");
 
     if (failures == 0) std::puts("Blade Stop packet-to-forced-pose lifecycle passed; rendered pose excluded.");
     return failures == 0 ? 0 : 1;
