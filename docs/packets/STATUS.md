@@ -1,5 +1,7 @@
 # Packet implementation status
 
+**Trade and guild contract review**. The selected trade writer and client replay verify failure delivery to both sides of a pending trade with the server distance patch. The selected guild writer and Ref dispatcher agree on `017F` text and ownership. Live checks remain open. [Independent review](evidence/PK48.02-trade-guild-crosscheck.md)
+
 **Skill and character-server contract review**. The selected skill writer and production replay confirm trap visibility and map AID cancellation. The rename patch now clears preparation before a list query can fail. The corrected isolated build compiled both server targets with all three patches present in source. [Contract review](evidence/PK48.02-skill-and-pk44-crosscheck.md)
 
 **Full regression rerun**. The deployment-disabled MinGW application and standalone suites passed 213 and 484 checks after fixture and source-check corrections. Independent contract review and live acceptance remain open. [Regression evidence](evidence/PK48.03-local-regression.md#full-mingw-rerun)

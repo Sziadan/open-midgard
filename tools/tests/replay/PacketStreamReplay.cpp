@@ -9062,6 +9062,12 @@ void TradeRequestProductionSendReplay()
         "an unassigned server failure did not retire the outgoing request");
     dispatch({0xf5, 1, 3, 0x44, 0x33, 0x22, 0x11, 10, 0});
     Require(!trade.tradeActive && !trade.trade.visible, "an orphan acceptance reopened the completed request");
+    Require(ro::commerce::PlayerAction(CGameMode::PlayerContext_RequestDeal, targetAid, "Target")
+        && peer.ReceiveExact(6) == expected, "the previous failure prevented a new trade request");
+    dispatch({0xf5, 1, 0, 0x44, 0x33, 0x22, 0x11, 10, 0});
+    Require(!trade.tradeWaiting && !trade.tradeActive && !trade.trade.visible
+        && trade.status == "Trade failed: the other player is too far away.",
+        "a matching accept-time distance failure did not retire the outgoing request");
     connection->Disconnect();
     ro::commerce::state = savedCommerceState;
     g_session.m_aid = savedAid;

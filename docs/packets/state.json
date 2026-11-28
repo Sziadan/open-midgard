@@ -2051,9 +2051,11 @@
         "docs/packets/evidence/REVIEW-2026-11-06.json",
         "docs/packets/evidence/REVIEW-2026-11-06-followup.md",
         "docs/packets/evidence/REVIEW-2026-11-06-followup.json",
-        "docs/packets/evidence/PK48.02-skill-and-pk44-crosscheck.md"
+        "docs/packets/evidence/PK48.02-skill-and-pk44-crosscheck.md",
+        "docs/packets/evidence/PK48.02-trade-guild-crosscheck.md",
+        "docs/packets/evidence/PK13.03-rathena-trade-distance-reply.patch"
       ],
-      "commit_subject": "packet(PK48.02): verify skill contracts and patched server build"
+      "commit_subject": "packet(PK48.02): verify guild receipts and trade distance failure"
     },
     "PK48.03": {
       "status": "COMPLETED",
