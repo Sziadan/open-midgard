@@ -181,6 +181,28 @@ void ChatSubmissionReplay()
     Require(!submit("/partybooking register 90 5 0 1 2 3 4 5 6")
         && !submit("/partybooking register 90 5 255") && !submit("/partybooking delete extra"),
         "invalid booking command passed local validation");
+    for (const char* command : {"/partybooking register -1 5", "/partybooking register 0 5",
+            "/partybooking register 32768 5", "/partybooking register 90 -1",
+            "/partybooking register 90 32768", "/partybooking register 2147483648 5"}) {
+        Require(!submit(command) && !g_session.m_partyBookingRegistrationPending,
+            "invalid level or map entered the booking pending state");
+    }
+    Require(SelectSocket(peer.peer.value, true, false, std::chrono::milliseconds(30)) == 0,
+        "invalid booking operands reached the socket");
+    const std::array<std::pair<const char*, std::array<u8, 4>>, 2> bookingEndpoints{{
+        {"/partybooking register 1 0", {1, 0, 0, 0}},
+        {"/partybooking register 32767 32767", {255, 127, 255, 127}},
+    }};
+    for (const auto& [command, boundary] : bookingEndpoints) {
+        Require(submit(command) && g_session.m_partyBookingRegistrationPending,
+            "representable booking endpoint was rejected");
+        std::vector<u8> expected{0x02, 0x08};
+        expected.insert(expected.end(), boundary.begin(), boundary.end());
+        expected.resize(18, 0xff);
+        Require(peer.ReceiveExact(18) == expected, "booking endpoint did not retain its wire value");
+        bookingResult(0);
+        Require(!g_session.m_partyBookingRegistrationPending, "booking endpoint result did not retire the request");
+    }
     Require(submit("/partybooking register 90 513 0 254 -1") && g_session.m_partyBookingRegistrationPending,
         "booking registration did not enter the pending state");
     Require(peer.ReceiveExact(18) == std::vector<u8>({2, 8, 90, 0, 1, 2, 0, 0, 254, 0,

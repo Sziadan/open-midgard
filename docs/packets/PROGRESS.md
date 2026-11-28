@@ -5353,3 +5353,7 @@ Reconciled all 41 PK38 and 27 PK39 primary rows with the selected contracts and 
 ## 2026-11-28 — PK48.04 battleground and instance leaf disposition
 
 Reconciled PK41 and PK42 against the selected source and production evidence. The `02E0` replay verifies that negative HP leaves the existing gauge unchanged. The local instance checks cover its status window and teardown. Live team and instance behavior and the server target for `02CF` remain open. Commit subject `packet(PK48.04): reconcile battleground and instance verification`. [Battleground verification](evidence/PK41.04-selected-battleground-verification.md) [Instance ownership](evidence/PK42.04-instance-target-ownership.md)
+
+## 2026-11-28 — PK43.04 party booking boundaries
+
+Production command replay verifies rejection before send and exact wire output for the minimum and maximum supported level and map values. The selected local package steps are complete. Live booking outcomes remain open. Commit subject `packet(PK43.04): verify party booking wire boundaries`. [Booking self-review](evidence/PK43.04-booking-self-review.md)

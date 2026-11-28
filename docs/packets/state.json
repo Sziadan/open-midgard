@@ -1457,14 +1457,14 @@
       "commit_subject": "packet(PK43.02): classify inactive buying store packets"
     },
     "PK43.03": {
-      "status": "IN_PROGRESS",
+      "status": "COMPLETED",
       "evidence": ["docs/packets/evidence/PK43.03-selected-party-booking.md"],
-      "commit_subject": "packet(PK43.03): connect selected early party booking"
+      "commit_subject": "packet(PK43.04): verify party booking wire boundaries"
     },
     "PK43.04": {
-      "status": "IN_PROGRESS",
+      "status": "COMPLETED",
       "evidence": ["docs/packets/evidence/PK43.04-booking-self-review.md"],
-      "commit_subject": "packet(PK43.04): verify selected booking transcript"
+      "commit_subject": "packet(PK43.04): verify party booking wire boundaries"
     },
     "PK44.01": {
       "status": "COMPLETED",
