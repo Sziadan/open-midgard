@@ -5121,3 +5121,7 @@ Starting from be41c07a, reconciled ten classifications in `05caf16c..4fa274ff`. 
 ## 2026-11-28 — PK48.02 commerce and ammunition reconciliation
 
 Starting from 687b3112, reconciled seven classifications in `1edaafcf..05caf16c`. The pinned storage close, trade result, and ammunition writers matched six complete SELF fixtures. Full stream replay and three focused checks passed in 44.44 seconds. The ledger totals remain 303 verified and 11 unreviewed. Commit subject `packet(PK48.02): reconcile commerce and ammunition contracts`. Continue with `0e03971c..1edaafcf`. [Review evidence](evidence/PK48.02-commerce-and-ammunition-range-review.md)
+
+## 2026-11-28 — PK48.02 character handoff, trade, and actor reaction reconciliation
+
+Starting from a530fc39, reconciled six classifications in `0e03971c..1edaafcf`. The pinned writers matched four complete frames and the selected actor state declaration. Full stream replay and five focused checks passed. The installed data archive contains an empty monster talk table. The ledger totals remain 303 verified and 11 unreviewed. Commit subject `packet(PK48.02): reconcile character handoff and actor reactions`. Continue with `560cdca0..0e03971c`. [Review evidence](evidence/PK48.02-entry-trade-actor-reaction-review.md)

@@ -2082,9 +2082,10 @@
         "docs/packets/evidence/PK48.02-effect-lifecycle-and-prompt-review.md",
         "docs/packets/evidence/PK48.02-recovery-presentation-range-reconciliation.md",
         "docs/packets/evidence/PK09.20-rathena-recovery-overflow.patch",
-        "docs/packets/evidence/PK48.02-commerce-and-ammunition-range-review.md"
+        "docs/packets/evidence/PK48.02-commerce-and-ammunition-range-review.md",
+        "docs/packets/evidence/PK48.02-entry-trade-actor-reaction-review.md"
       ],
-      "commit_subject": "packet(PK48.02): reconcile commerce and ammunition contracts"
+      "commit_subject": "packet(PK48.02): reconcile character handoff and actor reactions"
     },
     "PK48.03": {
       "status": "COMPLETED",
