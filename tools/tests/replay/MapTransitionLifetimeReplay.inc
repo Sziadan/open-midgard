@@ -9,6 +9,41 @@
 
 namespace {
 
+struct ReplayModeQuitQueue {
+#if RO_PLATFORM_WINDOWS
+    bool hadQuit = false;
+    int quitCode = 0;
+
+    ReplayModeQuitQueue()
+    {
+        MSG message{};
+        while (PeekMessageW(&message, nullptr, WM_QUIT, WM_QUIT, PM_REMOVE)) {
+            hadQuit = true;
+            quitCode = static_cast<int>(message.wParam);
+        }
+    }
+
+    ~ReplayModeQuitQueue()
+    {
+        MSG message{};
+        while (PeekMessageW(&message, nullptr, WM_QUIT, WM_QUIT, PM_REMOVE)) {}
+        if (hadQuit) {
+            PostQuitMessage(quitCode);
+        }
+    }
+#endif
+};
+
+void ConsumeReplayModeQuit()
+{
+#if RO_PLATFORM_WINDOWS
+    // Quit stops Run immediately and leaves its message in this test thread's queue.
+    MSG message{};
+    Require(PeekMessageW(&message, nullptr, WM_QUIT, WM_QUIT, PM_REMOVE) && message.message == WM_QUIT,
+        "mode replay did not post its expected quit message");
+#endif
+}
+
 constexpr std::array<u8, 12> kLegacyMapRuleFrames{
     0x99, 0x01, 2, 0, // Event PvP
     0xd6, 0x01, 19, 0, // Battleground and PK
@@ -494,8 +529,9 @@ void StandingResurrectionReplay()
 void MapReconnectAccountEchoReplay()
 {
     SetCase("map_reconnect_account_echo", "PK10.02", "PK10.02-map-reconnect-0092-0283-02eb",
-        "map transfer -> production reconnect -> authentication wait");
+        "map transfer -> production reconnect -> authentication wait -> destination mode");
     MapTransitionLifetimeSnapshot saved;
+    const CModeMgr savedManager = g_modeMgr;
     std::string previousStatus;
     AdoptPendingLoginStatus(previousStatus);
     CRagConnection& connection = *CRagConnection::instance();
@@ -528,54 +564,116 @@ void MapReconnectAccountEchoReplay()
         SeedMapTransitionMarker("prontera");
         g_session.m_authCode = 0x30405060u;
         g_session.m_sex = 1;
-        CGameMode mode;
         MapTransitionServices services;
         services.presentLoading = [](const char*, float) {};
-        mode.SetMapTransitionServices(&services);
-        g_session.m_playerFont = 0;
-        const std::array<u8, 8> playerFont{0xef, 0x02, 0x10, 0x10, 0x10, 0x10, 0x02, 0x01};
-        Require(router.Dispatch(mode, PacketView{0x02ef, 8, playerFont.data()})
-                && g_session.m_playerFont == 0x0102 && mode.m_runtimeActors.empty(),
-            "local font update did not preserve the complete ID without spawning an actor");
-        const auto transfer = MapChangeFrame(0x0092, "geffen", 61, 72, 0x0100007fu, ntohs(address.sin_port));
-        previousPeer.Send(transfer);
-        WaitKernelPending(PacketStreamReplayAccess::Native(connection), static_cast<int>(transfer.size()));
+        SocketOwner destination;
         GameModePacketLoopResult loop{};
-        const auto update = [&](u32 tick) { return mode.ProcessNetworkUpdate(connection, router, 8, tick, &loop); };
-        Require(update(GetTickCount()) && loop.packetsDispatched == 1 && !loop.modeOperationRequested
-            && mode.IsAwaitingMapReconnect() && connection.IsOpen(),
-            "0x0092 did not wait for authentication on the destination socket");
-        Require(SelectSocket(listener.value, true, false, std::chrono::milliseconds(2000)) > 0,
-            "destination did not receive the production reconnect");
-        SocketOwner destination(accept(listener.value, nullptr, nullptr));
-        Require(destination.value != INVALID_SOCKET, "destination could not accept the reconnect");
-        const auto request = ReceiveExactSocket(destination.value, 19);
-        const std::vector<u8> expectedPrefix{0x36, 0x04, 0x10, 0x10, 0x10, 0x10,
-            0x20, 0x20, 0x20, 0x20, 0x60, 0x50, 0x40, 0x30};
-        Require(std::equal(expectedPrefix.begin(), expectedPrefix.end(), request.begin()) && request[18] == 1,
-            "reconnect did not send the selected zone-entry request with the session credentials");
-
-        const u32 startedAt = mode.m_mapLoadingStartTick;
+        const auto beginReconnect = [&](CGameMode& mode) {
+            mode.SetMapTransitionServices(&services);
+            g_session.m_playerFont = 0;
+            const std::array<u8, 8> playerFont{0xef, 0x02, 0x10, 0x10, 0x10, 0x10, 0x02, 0x01};
+            Require(router.Dispatch(mode, PacketView{0x02ef, 8, playerFont.data()})
+                && g_session.m_playerFont == 0x0102 && mode.m_runtimeActors.empty(),
+                "local font update did not preserve the complete ID without spawning an actor");
+            const auto transfer = MapChangeFrame(0x0092, "geffen", 61, 72, 0x0100007fu, ntohs(address.sin_port));
+            previousPeer.Send(transfer);
+            WaitKernelPending(PacketStreamReplayAccess::Native(connection), static_cast<int>(transfer.size()));
+            Require(mode.ProcessNetworkUpdate(connection, router, 8, GetTickCount(), &loop)
+                && loop.packetsDispatched == 1 && !loop.modeOperationRequested
+                && mode.IsAwaitingMapReconnect() && connection.IsOpen(),
+                "0x0092 did not wait for authentication on the destination socket");
+            Require(SelectSocket(listener.value, true, false, std::chrono::milliseconds(2000)) > 0,
+                "destination did not receive the production reconnect");
+            destination.value = accept(listener.value, nullptr, nullptr);
+            Require(destination.value != INVALID_SOCKET, "destination could not accept the reconnect");
+            const auto request = ReceiveExactSocket(destination.value, 19);
+            const std::vector<u8> expectedPrefix{0x36, 0x04, 0x10, 0x10, 0x10, 0x10,
+                0x20, 0x20, 0x20, 0x20, 0x60, 0x50, 0x40, 0x30};
+            Require(std::equal(expectedPrefix.begin(), expectedPrefix.end(), request.begin()) && request[18] == 1,
+                "reconnect did not send the selected zone-entry request with the session credentials");
+        };
         std::vector<u8> echo{0x83, 0x02, 0x10, 0x10, 0x10, 0x10};
         if (reply == Reply::AcceptCoalesced) {
-            sendReply(destination.value, std::vector<u8>(echo.begin(), echo.begin() + 3));
-            Require(update(startedAt + 1) && loop.packetsDispatched == 0 && !loop.modeOperationRequested
-                && mode.IsAwaitingMapReconnect() && PacketStreamReplayAccess::BufferedBytes(connection) == 3,
-                "partial map account echo advanced reconnect or lost its prefix");
+            [[maybe_unused]] ReplayModeQuitQueue quitQueue;
             const auto nextMapPacket = MapChangeFrame(0x0091, "prontera", 1, 2);
-            std::vector<u8> remaining(echo.begin() + 3, echo.end());
-            remaining.insert(remaining.end(), kSelectedMapAcceptance.begin(), kSelectedMapAcceptance.end());
-            remaining.insert(remaining.end(), nextMapPacket.begin(), nextMapPacket.end());
-            sendReply(destination.value, remaining);
-            Require(!update(startedAt + 15000) && loop.packetsDispatched == 2 && loop.modeOperationRequested
-                && g_modeMgr.GetRequestedModeType() == 1 && connection.IsOpen()
-                && g_session.m_curMap == std::string("geffen") && g_session.m_playerPosX == 156
-                && g_session.m_playerPosY == 184,
-                "coalesced account echo and acceptance did not complete reconnect");
-            Require(PacketStreamReplayAccess::BufferedBytes(connection) == static_cast<int>(nextMapPacket.size()),
-                "reconnect consumed destination traffic belonging to the incoming mode");
+            const auto driveOutgoing = [&](CGameMode& mode) {
+                beginReconnect(mode);
+                const u32 startedAt = mode.m_mapLoadingStartTick;
+                sendReply(destination.value, std::vector<u8>(echo.begin(), echo.begin() + 3));
+                Require(mode.ProcessNetworkUpdate(connection, router, 8, startedAt + 1, &loop)
+                    && loop.packetsDispatched == 0 && !loop.modeOperationRequested
+                    && mode.IsAwaitingMapReconnect() && PacketStreamReplayAccess::BufferedBytes(connection) == 3,
+                    "partial map account echo advanced reconnect or lost its prefix");
+                std::vector<u8> remaining(echo.begin() + 3, echo.end());
+                remaining.insert(remaining.end(), kSelectedMapAcceptance.begin(), kSelectedMapAcceptance.end());
+                remaining.insert(remaining.end(), nextMapPacket.begin(), nextMapPacket.end());
+                sendReply(destination.value, remaining);
+                Require(!mode.ProcessNetworkUpdate(connection, router, 8, startedAt + 15000, &loop)
+                    && loop.packetsDispatched == 2 && loop.modeOperationRequested
+                    && g_modeMgr.GetRequestedModeType() == 1 && connection.IsOpen()
+                    && g_session.m_curMap == std::string("geffen") && g_session.m_playerPosX == 156
+                    && g_session.m_playerPosY == 184,
+                    "coalesced account echo and acceptance did not complete reconnect");
+                Require(PacketStreamReplayAccess::BufferedBytes(connection) == static_cast<int>(nextMapPacket.size()),
+                    "reconnect consumed destination traffic belonging to the incoming mode");
+            };
+            int created = 0;
+            int ran = 0;
+            int retired = 0;
+            struct ReplayGameMode final : CGameMode {
+                std::function<void(CGameMode&)> frame;
+                std::string expectedWorld;
+                int& retired;
+                ReplayGameMode(std::function<void(CGameMode&)> runFrame, const char* world, int& retiredCount)
+                    : frame(std::move(runFrame)), expectedWorld(world), retired(retiredCount) {}
+                void OnInit(const char* world) override
+                {
+                    Require(world == expectedWorld, "reconnect mode entered the wrong world");
+                    std::snprintf(m_rswName, sizeof(m_rswName), "%s", world);
+                    m_mapLoadingStage = MapLoading_PresentScreen;
+                }
+                int OnRun() override { frame(*this); return 1; }
+                void OnExit() override { ++retired; }
+            };
+            ModeRunServices modeServices;
+            modeServices.presentLoading = services.presentLoading;
+            modeServices.createMode = [&](int type) -> CMode* {
+                Require(type == 1 && created < 3, "reconnect unexpectedly restarted or left map mode");
+                const int ordinal = ++created;
+                const auto frame = [&, ordinal](CGameMode& mode) {
+                    Require(++ran == ordinal && retired == ordinal - 1, "reconnect repeated a frame or ran before teardown");
+                    if (ordinal == 1) {
+                        driveOutgoing(mode);
+                    } else if (ordinal == 2) {
+                        Require(!mode.ProcessNetworkUpdate(connection, router, 8, GetTickCount(), &loop)
+                            && loop.packetsDispatched == 1 && loop.modeOperationRequested
+                            && connection.IsOpen() && PacketStreamReplayAccess::BufferedBytes(connection) == 0
+                            && g_session.m_curMap == std::string("prontera") && g_session.m_playerPosX == 1
+                            && g_session.m_playerPosY == 2,
+                            "incoming map mode did not dispatch its buffered 0091");
+                    } else {
+                        Require(mode.ProcessNetworkUpdate(connection, router, 8, GetTickCount(), &loop)
+                            && loop.packetsDispatched == 0 && !loop.modeOperationRequested
+                            && PacketStreamReplayAccess::BufferedBytes(connection) == 0,
+                            "buffered 0091 was dispatched more than once");
+                        g_modeMgr.Quit();
+                    }
+                };
+                auto* probe = new ReplayGameMode(frame, ordinal == 2 ? "geffen.rsw" : "prontera.rsw", retired);
+                probe->SetMapTransitionServices(&services);
+                return probe;
+            };
+            SkillPacketReplayAccess::SetCurrent(nullptr);
+            g_modeMgr.Run(1, "prontera.rsw", &modeServices);
+            Require(created == 3 && ran == 3 && retired == 3, "reconnect mode lifecycle did not complete");
+            ConsumeReplayModeQuit();
+            g_modeMgr = savedManager;
             continue;
         }
+        CGameMode mode;
+        beginReconnect(mode);
+        const u32 startedAt = mode.m_mapLoadingStartTick;
+        const auto update = [&](u32 tick) { return mode.ProcessNetworkUpdate(connection, router, 8, tick, &loop); };
         if (reply != Reply::WrongId && reply != Reply::RejectRequest) {
             sendReply(destination.value, echo);
             Require(update(startedAt + 1) && loop.packetsDispatched == 1 && !loop.modeOperationRequested
@@ -648,6 +746,7 @@ void MapReconnectAccountEchoReplay()
 
     saved.Restore();
     SetPendingLoginStatus(previousStatus.c_str());
+    std::cout << "{\"case_id\":\"map_reconnect_account_echo\",\"outcome\":\"PASS\",\"destination_0091_dispatches\":1}" << std::endl;
 }
 
 void MapDisconnectTerminalOrderReplay()

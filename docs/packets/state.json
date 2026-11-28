@@ -401,9 +401,9 @@
       "commit_subject": "packet(PK10.01): bound connection transition review"
     },
     "PK10.02": {
-      "status": "IN_PROGRESS",
+      "status": "COMPLETED",
       "evidence": ["docs/packets/evidence/PK10.02-0283-transition-boundary.md"],
-      "commit_subject": "packet(PK10.02): handle early map reconnect rejection"
+      "commit_subject": "packet(PK10.02): replay buffered traffic through map reconnect handoff"
     },
     "PK10.03": {
       "status": "COMPLETED",

@@ -5325,3 +5325,7 @@ The C++ lifecycle review found in-progress skill-list drags could survive death 
 ## 2026-11-28 — PK13 trade lifecycle and commerce preview
 
 The trade timeout replay verifies one cancellation at clock rollover and retains the pending request until the server acknowledges it. The commerce harness now exercises a fresh vending invitation after rejection, ignores an unsolicited trade result, and accepts a guild invitation through production routing. The paired server distance check remains open. Commit subject `packet(PK13.03): verify trade timeout and repair commerce previews`. [Trade lifecycle](evidence/PK45.03-commerce-trade-lifecycle.md)
+
+## 2026-11-28 — PK10.02 buffered reconnect handoff
+
+The real mode manager now runs the coalesced reconnect replay through both incoming modes. The first processes the buffered `0091` and the next receives an empty buffer. The focused world-entry target includes this scenario. Live selected-server world entry remains open. Commit subject `packet(PK10.02): replay buffered traffic through map reconnect handoff`. [Reconnect replay](evidence/PK10.02-0283-transition-boundary.md)
