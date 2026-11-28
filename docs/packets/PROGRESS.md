@@ -5069,3 +5069,7 @@ Starting from 168932be, reconciled six classifications in `8c05b9a9..d9a9c3e8`. 
 ## 2026-11-28 — PK48.02 selected registry and direct writer reconciliation
 
 Starting from 7c4111a2, reconciled 185 classifications in `b87fd253..8c05b9a9`. A fresh selected registry build confirmed 29 absent opcodes and 152 size-only rows with null parsers, including the two fixed sizes. Four extracted writers matched complete output frames. Full client stream replay and five focused CTests passed. The ledger totals remain 303 verified and 11 unreviewed. Commit subject `packet(PK48.02): reconcile selected registry and direct map writers`. Continue with `ea90b810..b87fd253`. [Review evidence](evidence/PK48.02-selected-registry-and-direct-map-review.md)
+
+## 2026-11-28 — PK48.02 equipment privacy and actor action reconciliation
+
+Starting from 26dd738c, reconciled thirteen classifications in `ea90b810..b87fd253`. The pinned probe verified three response writers and five equipment inspection eligibility branches. The compiled registry confirmed four length-only legacy entries. Full stream replay and two item render checks passed. The ledger totals remain 303 verified and 11 unreviewed. Commit subject `packet(PK48.02): reconcile equipment privacy and actor actions`. Continue with `49952286..ea90b810`. [Review evidence](evidence/PK48.02-equipment-action-range-reconciliation.md)
