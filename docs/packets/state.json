@@ -593,9 +593,9 @@
       "commit_subject": "packet(PK17.03): keep Qt group chat on the requested channel"
     },
     "PK17.04": {
-      "status": "IN_PROGRESS",
+      "status": "COMPLETED",
       "evidence": ["docs/packets/evidence/PK17.04-group-chat-history.md"],
-      "commit_subject": "packet(PK17.04): verify guild speech and Qt history filtering"
+      "commit_subject": "packet(PK17.04): verify group and battlefield chat receipt routing"
     },
     "PK18.01": {
       "status": "COMPLETED",

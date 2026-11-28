@@ -13,6 +13,7 @@ void CheckQtGroupChatSend(QGuiApplication& app, QQuickView& view, QtUiState* sta
         int talk = g_session.m_talkType;
         bool battle = g_session.m_isBattleChat;
         std::array<bool, 13> battleFilters = g_session.m_battleMsgOnOffSet;
+        int normalMute = g_session.m_isNoTalkMsg;
         int guildMute = g_session.m_isNoTalkMsg2;
         bool saveChat = g_session.m_isSaveChat;
         std::string name = g_session.GetPlayerName();
@@ -32,6 +33,7 @@ void CheckQtGroupChatSend(QGuiApplication& app, QQuickView& view, QtUiState* sta
             g_session.m_talkType = talk;
             g_session.m_isBattleChat = battle;
             g_session.m_battleMsgOnOffSet = battleFilters;
+            g_session.m_isNoTalkMsg = normalMute;
             g_session.m_isNoTalkMsg2 = guildMute;
             g_session.m_isSaveChat = saveChat;
             std::snprintf(g_session.m_playerName, sizeof(g_session.m_playerName), "%s", name.c_str());
@@ -128,18 +130,23 @@ void CheckQtGroupChatSend(QGuiApplication& app, QQuickView& view, QtUiState* sta
     auto* options = g_windowMgr.MakeWindow(UIWindowMgr::WID_BATTLEMSGOPTION);
     Require(options, "could not open the source history filters");
     g_session.m_battleMsgOnOffSet.fill(false);
+    g_session.m_isNoTalkMsg = 0;
     g_session.m_isNoTalkMsg2 = 0;
     g_session.m_isSaveChat = false;
     const auto toggle = [&](int row) { click(options->m_x + 50, options->m_y + 17 + 20 * row); };
-    const auto receive = [&](bool party, const std::string& text) {
-        const size_t header = party ? 8 : 4;
+    const auto receive = [&](u16 opcode, const std::string& text) {
+        const size_t header = opcode == 0x0109 ? 8 : opcode == 0x02dc ? 32 : 4;
         std::vector<u8> frame(header + text.size() + 1);
-        frame[0] = party ? 0x09 : 0x7f;
-        frame[1] = 1;
+        frame[0] = static_cast<u8>(opcode);
+        frame[1] = static_cast<u8>(opcode >> 8);
         frame[2] = static_cast<u8>(frame.size());
         frame[3] = static_cast<u8>(frame.size() >> 8);
-        if (party) {
+        if (header >= 8) {
             for (int i = 0; i < 4; ++i) frame[4 + i] = static_cast<u8>(g_session.m_aid >> (8 * i));
+        }
+        if (opcode == 0x02dc) {
+            const std::string sender = g_session.GetPlayerName();
+            std::copy(sender.begin(), sender.end(), frame.begin() + 8);
         }
         std::copy(text.begin(), text.end(), frame.begin() + header);
         Require(send(restore.peer, reinterpret_cast<const char*>(frame.data()), static_cast<int>(frame.size()), 0)
@@ -162,18 +169,18 @@ void CheckQtGroupChatSend(QGuiApplication& app, QQuickView& view, QtUiState* sta
     };
     toggle(2);
     Require(g_session.m_battleMsgOnOffSet[2] && !g_session.m_battleMsgOnOffSet[3], "Party filter did not toggle alone");
-    receive(true, "QtGroup : party patrol");
-    receive(false, "QtGroup : guild ready");
+    receive(0x0109, "QtGroup : party patrol");
+    receive(0x017f, "QtGroup : guild ready");
     requireBattleRows({"QtGroup : party patrol"});
     toggle(2);
     toggle(3);
     Require(!g_session.m_battleMsgOnOffSet[2] && g_session.m_battleMsgOnOffSet[3], "Guild filter did not toggle alone");
-    receive(true, "Peer : party hidden");
-    receive(false, "Mate : guild only");
+    receive(0x0109, "Peer : party hidden");
+    receive(0x017f, "Mate : guild only");
     requireBattleRows({"QtGroup : party patrol", "Mate : guild only"});
     toggle(2);
-    receive(true, "Peer : party combined");
-    receive(false, "Mate : guild combined");
+    receive(0x0109, "Peer : party combined");
+    receive(0x017f, "Mate : guild combined");
     requireBattleRows({"QtGroup : party patrol", "Mate : guild only", "Peer : party combined", "Mate : guild combined"});
     g_windowMgr.DeleteWindow(options);
 
@@ -200,6 +207,17 @@ void CheckQtGroupChatSend(QGuiApplication& app, QQuickView& view, QtUiState* sta
             "Qt /savechat did not copy the complete ST and filtered BT histories in order");
         Require(readable(40000) == 0, "Qt /savechat emitted a map packet");
     }
+
+    // The selected server may return a team receipt for the guild opcode.
+    submit("$team relay");
+    requireFrame(0x7e, "QtGroup : team relay");
+    const auto normalRows = chat->GetSourceHistory(false).size();
+    receive(0x02dc, "QtGroup : team relay");
+    Require(chat->GetSourceHistory(false).size() == normalRows + 1
+        && chat->GetSourceHistory(false).back().text == "QtGroup : team relay"
+        && g_windowMgr.GetChatEvents().back().source.type == ro::chat::NoticeType::Chat,
+        "team receipt did not use the battlefield notice route");
+    requireBattleRows({"QtGroup : party patrol", "Mate : guild only", "Peer : party combined", "Mate : guild combined"});
 
     g_session.ClearParty();
     g_session.m_guildWindow.id = 0;

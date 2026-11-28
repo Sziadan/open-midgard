@@ -5313,3 +5313,7 @@ Overhead party HP now follows the shared same-map and online check in native and
 ## 2026-11-28 — PK16.03 whisper reply ownership
 
 Whisper reply ownership now follows successful sends on the current transport. Overlapping results stay unattributed and a new connection clears pending state. The loopback replay checks both recovery paths and server notices without a result. Live multi-account acceptance remains open. Commit subject `packet(PK16.03): prevent misattributed whisper results`. [Privacy and social verification](evidence/PK16.04-verification-boundary.md)
+
+## 2026-11-28 — PK17.04 group and battlefield receipt review
+
+Reviewed the selected party, guild and battleground audiences. The Qt fixture verified an exact guild request followed by a battlefield receipt and its ST/BT routing. Full packet replay, chat state and the rendered Qt chat test passed in 35.76 seconds. Live audience and permission checks remain open. Commit subject `packet(PK17.04): verify group and battlefield chat receipt routing`. [Group chat proof](evidence/PK17.04-group-chat-history.md)
