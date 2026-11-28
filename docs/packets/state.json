@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "active_step": "PK48.02",
+  "active_step": "PK48.04",
   "baseline": "PK01.02: client at origin/main af41f6484cb7ff31825296babe4b913aa36c4c67; effective 20080910 server config and registry reproduced from hash-pinned unversioned source snapshot.",
   "steps": {
     "PK00.01": {
@@ -2043,7 +2043,7 @@
       "commit_subject": "packet(PK48.01): scope independent certification"
     },
     "PK48.02": {
-      "status": "IN_PROGRESS",
+      "status": "COMPLETED",
       "evidence": [
         "docs/packets/evidence/REVIEW-2026-11-05.md",
         "docs/packets/evidence/REVIEW-CLEAN-2026-11-05.md",
@@ -2122,9 +2122,10 @@
         "docs/packets/evidence/PK48.02-login-and-character-feature-gates-review.md",
         "docs/packets/evidence/PK48.02-later-feature-gates-and-ledger-review.md",
         "docs/packets/evidence/PK48.02-character-paging-reachability-review.md",
-        "docs/packets/evidence/PK48.02-character-rename-and-slot-move-review.md"
+        "docs/packets/evidence/PK48.02-character-rename-and-slot-move-review.md",
+        "docs/packets/evidence/PK48.02-sso-otp-and-contract-review-closure.md"
       ],
-      "commit_subject": "packet(PK48.02): verify character rename and slot move boundaries"
+      "commit_subject": "packet(PK48.02): reconcile login credential boundaries and finish contract review"
     },
     "PK48.03": {
       "status": "COMPLETED",

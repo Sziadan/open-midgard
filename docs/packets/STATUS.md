@@ -1,6 +1,6 @@
 # Packet implementation status
 
-**Recent packet review**. Independent evidence indexes all 979 classified rows, including 303 verified rows. The selected character entry review now covers a full nine-slot roster and the separate optional paging protocol. Eleven login and character rows, live acceptance and final review remain open. [Paging review](evidence/PK48.02-character-paging-reachability-review.md) [Ledger review](evidence/PK48.02-later-feature-gates-and-ledger-review.md)
+**Independent contract review**. PK48.02 reviewed all 990 discovery rows. The ledger contains 979 classified rows, including 303 locally verified, and 11 open login and character rows with documented evidence gaps. PK48.04 is next for the final acceptance audit. [SSO, OTP and contract review checkpoint](evidence/PK48.02-sso-otp-and-contract-review-closure.md)
 
 **Trade and guild contract review**. The selected trade writer and client replay verify failure delivery to both sides of a pending trade with the server distance patch. The selected guild writer and Ref dispatcher agree on `017F` text and ownership. Live checks remain open. [Independent review](evidence/PK48.02-trade-guild-crosscheck.md)
 
@@ -38,7 +38,7 @@
 
 **Character selection and speech**. Ordinary character entry passes replay. Slot moves await the server bounds fix and a client action, and on-demand paging awaits a client trigger. Selected `008D` nearby speech and `008E` self echo pass source and replay checks. [Slot-move contract](contracts/PK44.CHAR-SLOT-MOVE.md#selected-branch-recheck) · [Speech evidence](evidence/PK24.04-resource-and-state-verification.md#selected-legacy-spawn-and-speech-review)
 
-**Login and script packets**. Optional `0825` still needs a verified credential flow and server frame validation. The selected `08B3` and `08D6` writers and production replays pass at the overhead text size and dialogue ownership boundaries. [Login contract](contracts/PK44.LOGIN-REQUESTS.md#selected-sso-review) · [Dialog clear evidence](evidence/PK25-clear-dialog.md)
+**Login and script packets**. The optional SSO framing patch is verified in the isolated login build. A supported credential issuer and deployed server acceptance remain open. Selected `08B3` and `08D6` writers and production replays pass at the overhead text size and dialogue ownership boundaries. [Login contract](contracts/PK44.LOGIN-REQUESTS.md#selected-sso-review) [Dialog clear evidence](evidence/PK25-clear-dialog.md)
 
 **Later map packet review**. Selected `07E2` cooldown notices and `081D` elemental snapshots pass exact writer and client replay checks. The 26 framing-only rows and three later actor opcodes are inactive for the selected profile. [Map notice evidence](evidence/PK47.04-map-notice-continuation.md#pk4704-localized-value) · [Elemental evidence](evidence/PK29.03-elemental-snapshot.md)
 

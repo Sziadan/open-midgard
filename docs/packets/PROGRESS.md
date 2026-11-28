@@ -5277,3 +5277,7 @@ The selected server writer probe compared both roster formats for counts zero th
 ## 2026-11-28 — PK48.02 character rename and slot-move boundaries
 
 The isolated character-server target passed its build check, and the tracked patches reproduced its three patched files. Independent probes verified selected rename results and state consumption and the patched slot-move reply. Five client checks passed in 17.17 seconds. The six classifications remain open for the supported client paths and live acceptance. Commit subject `packet(PK48.02): verify character rename and slot move boundaries`. [Rename and slot-move review](evidence/PK48.02-character-rename-and-slot-move-review.md)
+
+## 2026-11-28 — PK48.02 login credential boundaries and contract review
+
+The reproduced SSO patch matched the isolated login build, the OTP source probe matched the constant reply, and four client checks passed in 17.07 seconds. PK48.02 now records an independent disposition for all 990 rows. Eleven remain unreviewed in the ledger for the documented client, credential and deployment gaps. PK48.04 is the next acceptance checkpoint. Commit subject `packet(PK48.02): reconcile login credential boundaries and finish contract review`. [SSO, OTP and contract review checkpoint](evidence/PK48.02-sso-otp-and-contract-review-closure.md)
