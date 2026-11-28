@@ -2109,9 +2109,10 @@
         "docs/packets/evidence/PK48.02-entry-movement-and-map-controls-review.md",
         "docs/packets/evidence/PK48.02-skill-social-and-progress-request-review.md",
         "docs/packets/evidence/PK48.02-party-guild-and-quest-request-review.md",
-        "docs/packets/evidence/PK48.02-chat-party-guild-and-friend-request-review.md"
+        "docs/packets/evidence/PK48.02-chat-party-guild-and-friend-request-review.md",
+        "docs/packets/evidence/PK48.02-commerce-and-crafting-request-review.md"
       ],
-      "commit_subject": "packet(PK48.02): reconcile chat party guild and friend requests"
+      "commit_subject": "packet(PK48.02): reconcile commerce and crafting requests"
     },
     "PK48.03": {
       "status": "COMPLETED",
