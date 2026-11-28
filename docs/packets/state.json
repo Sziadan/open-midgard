@@ -2100,9 +2100,10 @@
         "docs/packets/evidence/PK48.02-npc-trade-and-vending-review.md",
         "docs/packets/evidence/PK48.02-commerce-results-and-cart-snapshots-review.md",
         "docs/packets/evidence/PK48.02-cart-deltas-and-vending-failure-review.md",
-        "docs/packets/evidence/PK48.02-inactive-map-profile-review.md"
+        "docs/packets/evidence/PK48.02-inactive-map-profile-review.md",
+        "docs/packets/evidence/PK48.02-later-parsers-and-progress-review.md"
       ],
-      "commit_subject": "packet(PK48.02): reconcile inactive map profile contracts"
+      "commit_subject": "packet(PK48.02): reconcile later parsers and NPC progress"
     },
     "PK48.03": {
       "status": "COMPLETED",

@@ -5189,3 +5189,7 @@ Starting from f15d2f5a, reconciled the six verified and one inactive classificat
 ## 2026-11-28 — PK48.02 inactive map profiles reconciliation
 
 Starting from 1d8f91dc, reconciled 30 inactive classifications in `395e49ff..befaa264`. The compiled registry found 29 absent IDs and the two-byte `02D5` slot. The extracted guards selected legacy mail and skill paths, and the `09CA` debug writer supplied zero bytes. Three client checks passed in 17.10 seconds. The ledger remains at 303 verified and 11 unreviewed. Commit subject `packet(PK48.02): reconcile inactive map profile contracts`. [Review evidence](evidence/PK48.02-inactive-map-profile-review.md)
+
+## 2026-11-28 — PK48.02 later parsers and NPC progress reconciliation
+
+Starting from ba8ea6bb, reconciled 15 classifications in `ee35cd3f..395e49ff`. The selected probe confirmed 12 absent later IDs and one reserved bot-check slot. Four later registry controls confirmed parser ownership, and both active NPC progress frames matched. Three client checks passed in 17.36 seconds. The ledger remains at 303 verified and 11 unreviewed. Commit subject `packet(PK48.02): reconcile later parsers and NPC progress`. [Review evidence](evidence/PK48.02-later-parsers-and-progress-review.md)
