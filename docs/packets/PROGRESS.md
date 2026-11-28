@@ -5209,3 +5209,7 @@ Starting from dc84db71, reconciled the 47 inactive classifications in `eb3c2ac8.
 ## 2026-11-28 — PK48.02 selected outbound command and transaction reconciliation
 
 Starting from `687dabaf`, reconciled 33 C2S classifications in `740ea447..eb3c2ac8`. The selected registry probe confirmed all 33 map parsers and their layouts. Four client checks passed in 17.16 seconds. The ledger remains at 303 verified and 11 unreviewed. Commit subject `packet(PK48.02): reconcile selected outbound commands and transactions`. [Selected outbound review](evidence/PK48.02-selected-outbound-command-and-transaction-review.md)
+
+## 2026-11-28 — PK48.02 entry, movement and map controls reconciliation
+
+Starting from `379c16ba`, reconciled 26 classifications in `d676e740..740ea447`. The selected registry probe matched the request layouts, and the isolated shortcut parser probe confirmed the selected slot bounds, field widths and clear behavior. Four client checks passed in 17.22 seconds. The ledger remains at 303 verified and 11 unreviewed. Commit subject `packet(PK48.02): reconcile entry movement and map controls`. [Entry, movement and map controls review](evidence/PK48.02-entry-movement-and-map-controls-review.md)
