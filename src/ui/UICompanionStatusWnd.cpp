@@ -329,7 +329,7 @@ void UICompanionStatusWnd::ApplyConfirmedAction(msgparam_t action)
         if (!GetNameEdit()) return;
         const std::string name = m_nameEdit->GetText();
         if (name.size() >= 24) return;
-        g_modeMgr.SendMsg(199, reinterpret_cast<msgparam_t>(name.c_str()), 0, 0);
+        if (!g_modeMgr.SendMsg(199, reinterpret_cast<msgparam_t>(name.c_str()), 0, 0)) return;
         g_session.m_homunStatus.name = name;
         g_session.m_homunStatus.nameModified = 1;
         if (auto* mode = g_modeMgr.GetCurrentGameMode(); mode && g_session.m_homunGID != 0) {

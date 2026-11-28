@@ -4881,8 +4881,19 @@ void CompanionCommandReplay()
         && mode.m_skillUseInfo.id == 8201 && g_windowMgr.m_merInfoWnd == merc && g_windowMgr.m_merSkillListWnd,
         "failed dismissal send retired the mercenary contract");
     g_session.m_homunStatus.alive = true;
+    g_session.m_homunStatus.name = "Original";
+    g_session.m_homunStatus.nameModified = 0;
     homun = static_cast<UICompanionStatusWnd*>(g_windowMgr.MakeWindow(UIWindowMgr::WID_HOMUNINFOWND));
     Require(homun, "could not reopen homunculus status after disconnect");
+    edit = homun->GetNameEdit();
+    Require(edit, "could not open the rename editor after disconnect");
+    edit->SetText("RetryName");
+    Require(homun->SendMsg(nullptr, 6, 118, 0, 0) && g_windowMgr.m_roomMessageBox,
+        "could not open homunculus rename confirmation after disconnect");
+    g_windowMgr.m_roomMessageBox->Dismiss(true);
+    Require(g_session.m_homunStatus.name == "Original" && !g_session.m_homunStatus.nameModified
+        && homun->GetNameEdit() == edit && std::string_view(edit->GetText()) == "RetryName",
+        "failed rename send changed the name or removed the retryable editor");
     Require(homun->SendMsg(nullptr, 6, 225, 0, 0) && g_windowMgr.m_roomMessageBox,
         "could not open homunculus dismissal after disconnect");
     g_windowMgr.m_roomMessageBox->Dismiss(true);

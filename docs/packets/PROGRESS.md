@@ -5405,3 +5405,7 @@ The client preserves the current mercenary skills across `029B` and replaces the
 ## 2026-11-28 — PK29.03 selected elemental implementation
 
 Closed the selected elemental snapshot and variant classification against the emitter probe and production replay. The active `081D` snapshot owns its own unsigned stats and map lifetime. The `081E` update stays outside the selected profile. Commit subject `packet(PK29.03): verify selected elemental implementation`. [Elemental evidence](evidence/PK29.03-elemental-snapshot.md)
+
+## 2026-11-28 — PK28.03 rename send failure
+
+The confirmed homunculus rename now changes local status only after a successful send. Production replay covers a disconnected attempt that preserves the typed name and editor. The feed-success state still needs the selected actor motion in the native controller. Commit subject `packet(PK28.03): preserve rename editor on send failure`. [Status actions](evidence/PK28-companion-status-actions.md) [Feed evidence](evidence/PK28-homun-feed.md)
