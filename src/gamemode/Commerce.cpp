@@ -19,6 +19,7 @@ State state;
 void ClearCartContents()
 {
     state.cartItems.clear();
+    state.cartListRows = {};
     state.cart.visible = false;
     state.vending.visible = false;
     state.draft.clear();
@@ -329,6 +330,7 @@ void CloseTransactions(bool preserveVendingCancellation)
     if (!preserveVendingCancellation) state.vendingOpenCanceled=false;
     state.shopBoards.clear();
     state.cartItems.clear();
+    state.cartListRows = {};
 }
 void UpdateTradeContext(u32 now,std::map<u32,TradePeer> peers){
     state.clock=now;state.tradePeers=std::move(peers);
@@ -358,6 +360,8 @@ bool Receive(CGameMode&,const PacketView& v){
                 return true;
             })) return false;
 
+        if (op == 0x02D2 || op == 0x02E9) state.cartListRows[equip] = next.size();
+        else state.cartListRows = {};
         for (const auto& [index, existing] : state.cartItems) {
             if (IsEquipmentType(existing.m_itemType) != equip) next.try_emplace(index, existing);
         }
@@ -380,7 +384,28 @@ bool Receive(CGameMode&,const PacketView& v){
         }
         return true;
     }
-    case 0x121:if(n<14)return false;state.hasCart=true;state.cartCount=read(p+2);state.cartCapacity=read(p+4);state.cartWeight=read(p+6,4);state.cartMaxWeight=read(p+10,4);return true;
+    case 0x121: {
+        if (n != 14) return false;
+        state.hasCart = true;
+        state.cartCount = read(p + 2);
+        state.cartCapacity = read(p + 4);
+        state.cartWeight = read(p + 6, 4);
+        state.cartMaxWeight = read(p + 10, 4);
+        const auto& [normalRows, equipmentRows] = state.cartListRows;
+        // The selected server sends the occupied-slot count after a full cart snapshot.
+        if (state.cartCount == 0) {
+            state.cartItems.clear();
+        } else if (state.cartCount <= state.cartCapacity && normalRows.has_value() != equipmentRows.has_value()
+            && normalRows.value_or(0) + equipmentRows.value_or(0) == state.cartCount) {
+            for (auto item = state.cartItems.begin(); item != state.cartItems.end();) {
+                if (item_snapshot::IsEquipmentType(item->second.m_itemType) == normalRows.has_value())
+                    item = state.cartItems.erase(item);
+                else ++item;
+            }
+        }
+        state.cartListRows = {};
+        return true;
+    }
     // ZC_CARTOFF clears the contents/window, not cart entitlement or status counters.
     case 0x12b:ClearCartContents();return true;
     case 0x124:case 0x1c5:{
@@ -397,6 +422,7 @@ bool Receive(CGameMode&,const PacketView& v){
             if(item.GetItemId()!=itemId || item.m_num<=0
                 || item.m_num>static_cast<int>(item_snapshot::kMaxStackAmount)-count)return false;
             item.m_num+=count;
+            state.cartListRows = {};
             state.hasCart=true;
             return true;
         }
@@ -405,6 +431,7 @@ bool Receive(CGameMode&,const PacketView& v){
         i.m_isIdentified=p[10+shift];i.m_isDamaged=p[11+shift];i.m_refiningLevel=p[12+shift];
         for(int k=0;k<4;++k)i.m_slot[k]=read(p+13+shift+k*2);
         state.cartItems.emplace(index,std::move(i));
+        state.cartListRows = {};
         state.hasCart=true;return true;
     }
     case 0x125:{
@@ -418,6 +445,7 @@ bool Receive(CGameMode&,const PacketView& v){
         if(count>existing->second.m_num)return false;
         if(count==existing->second.m_num)state.cartItems.erase(existing);
         else existing->second.m_num-=count;
+        state.cartListRows = {};
         return true;
     }
     case 0x12c:if(n<3||p[2]>1)return false;note(p[2]==0?"Cart transfer failed: cart weight limit.":"Cart transfer failed: cart item capacity limit.");return true;

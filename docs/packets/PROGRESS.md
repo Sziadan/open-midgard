@@ -5177,3 +5177,7 @@ Starting from 65c750ee, reconciled eight verified classifications in `7b64b58e..
 ## 2026-11-28 — PK48.02 NPC choice, trade offers and vending reconciliation
 
 Starting from b1dff8e0, reconciled 11 verified classifications in `1a41887c..7b64b58e`. The selected probe matched complete offer, lock, NPC shop and vending replies and their recipients. Three client checks passed in 20.79 seconds. The ledger remains at 303 verified and 11 unreviewed. Commit subject `packet(PK48.02): reconcile NPC trade offers and vending replies`. [Review evidence](evidence/PK48.02-npc-trade-and-vending-review.md)
+
+## 2026-11-28 — PK48.02 commerce results and cart snapshots reconciliation
+
+Starting from 6a6ae9c8, reconciled seven verified classifications in `33f18f0c..1a41887c`. The selected probe matched NPC and trade results and the full cart category frames. Cart refreshes now clear an omitted category when the received list accounts for the occupied count. The ledger remains at 303 verified and 11 unreviewed. Commit subject `packet(PK48.02): reconcile commerce results and complete cart refreshes`. [Review evidence](evidence/PK48.02-commerce-results-and-cart-snapshots-review.md)

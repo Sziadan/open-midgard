@@ -2097,9 +2097,10 @@
         "docs/packets/evidence/PK48.02-item-selection-and-reward-review.md",
         "docs/packets/evidence/PK48.02-item-use-and-storage-review.md",
         "docs/packets/evidence/PK48.02-floor-items-and-equipment-review.md",
-        "docs/packets/evidence/PK48.02-npc-trade-and-vending-review.md"
+        "docs/packets/evidence/PK48.02-npc-trade-and-vending-review.md",
+        "docs/packets/evidence/PK48.02-commerce-results-and-cart-snapshots-review.md"
       ],
-      "commit_subject": "packet(PK48.02): reconcile NPC trade offers and vending replies"
+      "commit_subject": "packet(PK48.02): reconcile commerce results and complete cart refreshes"
     },
     "PK48.03": {
       "status": "COMPLETED",

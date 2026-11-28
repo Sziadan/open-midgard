@@ -102,6 +102,22 @@ void CartItemWireFieldsReplay()
         && !ro::commerce::state.cartItems.count(99)
         && ro::commerce::state.cartItems.count(101) && ro::commerce::state.cartItems.count(2),
         "invalid final cart rows replaced an existing snapshot");
+    const std::vector<u8> twoItems{0x21,1,2,0,100,0,0,0,0,0,0,0,0,0};
+    auto oneItem = twoItems;
+    oneItem[2] = 1;
+    dispatchFrame(twoItems, "cart snapshot occupied-slot count");
+    dispatchFrame(oneItem, "cart count-only update before a separate decrement");
+    Require(ro::commerce::state.cartItems.size() == 2, "count-only update discarded a cart category");
+    dispatchFrame(normal, "cart refresh with ordinary items only");
+    dispatchFrame(oneItem, "ordinary-only cart refresh occupied-slot count");
+    Require(ro::commerce::state.cartItems.size() == 1 && ro::commerce::state.cartItems.count(101),
+        "ordinary-only refresh retained omitted equipment");
+    dispatchFrame(equip, "cart refresh with equipment only");
+    dispatchFrame(oneItem, "equipment-only cart refresh occupied-slot count");
+    Require(ro::commerce::state.cartItems.size() == 1 && ro::commerce::state.cartItems.count(2),
+        "equipment-only refresh retained omitted ordinary items");
+    dispatchFrame(normal, "restore ordinary cart row");
+    dispatchFrame(twoItems, "restored cart occupied-slot count");
     dispatchFrame(emptyEquip, "empty 0x02D2 cart fixture");
     Require(ro::commerce::state.cartItems.count(2) == 0
         && ro::commerce::state.cartItems.count(101) == 1,
@@ -159,6 +175,12 @@ void CartItemWireFieldsReplay()
     dispatchFrame({0x22, 1, 4, 0}, "empty legacy 0x0122 cart fixture");
     Require(items.count(3) == 0 && items.count(95) == 1,
         "empty legacy equipment list changed normal cart rows");
+
+    auto emptyCart = twoItems;
+    emptyCart[2] = 0;
+    dispatchFrame(emptyCart, "empty cart refresh without category frames");
+    Require(items.empty() && ro::commerce::state.hasCart && ro::commerce::state.cartCapacity == 100,
+        "empty cart refresh retained stale rows or removed cart presence");
 
     std::cout << "{\"case_id\":\"cart_item_wire_fields_20080910\",\"contract_id\":\"PK09.04\",\"routes\":[\"02D2\",\"02E9\",\"0122\",\"0123\"],\"equip_tail\":[\"WearState\",\"cards\",\"HireExpireDate\",\"bindOnEquipType\"],\"empty_and_malformed_lists_checked\":true,\"outcome\":\"PASS\"}\n";
 }

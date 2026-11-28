@@ -90,6 +90,7 @@ struct State {
     MailInbox inbox;
     MailDraftAttachment mailAttachment;
     std::map<u32,ITEM_INFO> cartItems;
+    std::array<std::optional<std::size_t>, 2> cartListRows{};
     std::vector<Offer> draft,localOffer,remoteOffer,shopItems;
     std::map<u32,std::string> shopBoards;
     Offer pendingTrade;bool tradeAddPending=false;

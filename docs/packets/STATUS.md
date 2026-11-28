@@ -1,6 +1,6 @@
 # Packet implementation status
 
-**Recent packet review**. The independent reconciliations account for 526 classification changes, including 283 verified rows. The latest batch checked 11 NPC choice, quote, trade offer and vending replies. The selected writer probe and three client checks passed. Live acceptance and final review remain open. [NPC, trade and vending review](evidence/PK48.02-npc-trade-and-vending-review.md) [Floor item and equipment review](evidence/PK48.02-floor-items-and-equipment-review.md)
+**Recent packet review**. The independent reconciliations account for 533 classification changes, including 290 verified rows. The latest batch checked seven NPC and trade results and cart snapshots. The cart now reconciles an omitted empty category against the occupied-slot count. Live acceptance and final review remain open. [Commerce results and cart review](evidence/PK48.02-commerce-results-and-cart-snapshots-review.md) [NPC, trade and vending review](evidence/PK48.02-npc-trade-and-vending-review.md)
 
 **Trade and guild contract review**. The selected trade writer and client replay verify failure delivery to both sides of a pending trade with the server distance patch. The selected guild writer and Ref dispatcher agree on `017F` text and ownership. Live checks remain open. [Independent review](evidence/PK48.02-trade-guild-crosscheck.md)
 
