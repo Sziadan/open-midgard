@@ -1,6 +1,6 @@
 # Open decisions and external gates
 
-**PK44 optional SSO and OTP**. The tested normal login path reaches world entry. The selected `0825` request remains open pending server-side length validation and a verified credential negotiation contract. The separate `0ACF`/`0AE3` OTP exchange is a stub. [Login request boundary](contracts/PK44.LOGIN-REQUESTS.md#selected-sso-review)
+**PK44 optional SSO and OTP**. The ordinary login replay reaches world entry. The `0825` server length validation patch is verified in the isolated build. An authoritative server release and a supported credential negotiation flow remain open. The separate `0ACF`/`0AE3` OTP exchange is a stub. [Login request boundary](contracts/PK44.LOGIN-REQUESTS.md#selected-sso-review) [Isolated server build](evidence/PK44.04-server-integration.md)
 
 **PK36.02 and PK36.03** need a server profile with an active storage password challenge, a working parser, and evidence of its credential transform. The selected profile's parser is empty. Ordinary storage and selected-profile replay can proceed independently. [Evidence](evidence/PK36.01-storage-password-applicability.md)
 

@@ -5061,3 +5061,7 @@ Starting from 2fe09b09, reconciled eleven classifications in `002b9d40..39541e6d
 ## 2026-11-28 — PK48.02 map transition, chat, and item list reconciliation
 
 Starting from 05224e21, reconciled ten classifications in `d9a9c3e8..002b9d40`. The independent source probe verified both selected map frames and the four selected item-list opcode branches. Full client stream replay and four focused CTests passed in 44.60 seconds. The totals remain 303 verified and 11 unreviewed. Commit subject `packet(PK48.02): reconcile map chat and item contracts`. Continue with `8c05b9a9..d9a9c3e8`. [Review evidence](evidence/PK48.02-map-chat-item-range-reconciliation.md)
+
+## 2026-11-28 — PK48.02 speech, dialogue, and entry reconciliation
+
+Starting from 168932be, reconciled six classifications in `8c05b9a9..d9a9c3e8`. The independent source probe verified five speech and dialogue frames. Full client stream replay and four focused CTests passed. Verified the three PK44 patches in the isolated source and both recorded binary hashes. The totals remain 303 verified and 11 unreviewed. Commit subject `packet(PK48.02): reconcile speech and entry boundaries`. Continue with `b3109ac2..8c05b9a9`. [Review evidence](evidence/PK48.02-speech-entry-range-reconciliation.md)
