@@ -1,5 +1,7 @@
 # Packet implementation status
 
+**Login OTP boundary and server build**. The selected `0ACF` stub returns a constant `0AE3` frame. Production replay verifies that an unsolicited reply returns to sign-in without authentication. The combined SSO, rename, and slot-move patches build together for 20080910. [OTP evidence](evidence/PK44-otp-boundary.md) [Server build](evidence/PK44.04-server-integration.md)
+
 **SSO login framing**. A server patch validates `0825` lengths before authentication and bounds the token copy. Isolated checks passed for fragmentation, coalescing, and invalid lengths. A verified credential issuer and server integration remain open. [Login request contract](contracts/PK44.LOGIN-REQUESTS.md#selected-sso-review)
 
 **Character rename**. A server patch binds a prepared name to the validated character ID and clears that preparation after the commit attempt. Isolated checks passed for legacy ownership and the later inline-name branch. A supported chooser profile and server integration remain open. [Rename contract](contracts/PK44.CHAR-RENAME.md#prepared-name-patch)

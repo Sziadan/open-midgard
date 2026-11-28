@@ -1662,9 +1662,11 @@
         "docs/packets/evidence/PK44.04-focused-replay-rerun.md",
         "docs/packets/evidence/PK44.04-rathena-slot-move-bounds.patch",
         "docs/packets/evidence/PK44.04-rathena-rename-ownership.patch",
-        "docs/packets/evidence/PK44.04-rathena-sso-frame-bounds.patch"
+        "docs/packets/evidence/PK44.04-rathena-sso-frame-bounds.patch",
+        "docs/packets/evidence/PK44-otp-boundary.md",
+        "docs/packets/evidence/PK44.04-server-integration.md"
       ],
-      "commit_subject": "packet(PK44.04): prepare bounded SSO frame parsing"
+      "commit_subject": "packet(PK44.04): verify OTP boundary and patched server build"
     },
     "PK45.01": {
       "status": "COMPLETED",

@@ -1,5 +1,13 @@
 # PK44-OTP-BOUNDARY
 
+## Selected server probe
+
+On 2026-11-28, a MinGW probe compiled the pinned `CT_AUTH` and `TC_RESULT` declarations with `logclif_parse_otp_login` and `logclif_otp_result`. For two different 66-byte bodies, the handler returned the same 34 bytes, `e30a2200000000005331303030000000000000000000000000000000746f6b656e00`. The probe observed no authentication state change. The separate character PIN route is inactive in the selected 20080910 build. Neither the current account login profiles nor the checked-in reference provide a verified producer or consumer for this exchange.
+
 The selected login server's `LoginPacketDatabase` registers `0ACF` as a fixed 68-byte C2S `CT_AUTH` request, with no packet version guard. Its body is declared as 66 opaque bytes (`src/common/packets.hpp:651–655`, `src/login/loginclif.cpp:475–496`). The handler calls `logclif_otp_result`, which sends the fixed current server response as `0AE3` `TC_RESULT`. The 34-byte structure contains length, type, and two fixed-width text fields (`packets.hpp:657–664`, `loginclif.cpp:463–481`).
 
 The source establishes a login-stage stub exchange. The handler does not derive a login result from the request body. The current client has no corresponding producer or receiver. Original client support and whether a deployed login server expects the exchange remain open. The selected gameplay registry does not describe this login path.
+
+## Production client boundary
+
+The `login_unsolicited_otp_result` loopback case sends the captured `0AE3` frame during account login through `CRagConnection::RecvPacket` and `CLoginMode::OnUpdate`. The production unknown-opcode path closes the connection, clears the current login handshake, and preserves the account ID and mode-manager operation generation. The native error diagnosis survives reopening sign-in. The deployment-disabled MinGW `packet_stream_replay_checks` build and CTest passed in 18.43 seconds with the Qt and MinGW runtime directories on `PATH`. Replay executable SHA-256 was `9FC8512C2B267793CA91A2887A0D50ECCCBB852D94780704A8E05C6388A6C3D5`. This checks the unsupported-input boundary and leaves the 0ACF producer and 0AE3 result meaning open.

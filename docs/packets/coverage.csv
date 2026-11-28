@@ -960,8 +960,8 @@ AUDIT-0x0A46,0x0A46,map,C2S,PK47,PK01;PK02;PK48;PK46,Styling purchase parser sta
 AUDIT-0x0A47,0x0A47,map,S2C,PK47,PK01;PK02;PK48,Stylist result sender requires PACKETVER 20151104,INACTIVE_FOR_SELECTED_SOURCE_CONFIG,PK47.04-LATER-MAP-NOTICES
 AUDIT-0x0A48,0x0A48,map,C2S,PK47,PK01;PK02;PK48;PK46,Styling close parser starts in 20151104,INACTIVE_FOR_SELECTED_SOURCE_CONFIG,PK47.04-LATER-C2S-PROFILES
 AUDIT-0x0AB2,0x0AB2,map,S2C,PK47,PK01;PK02;PK48,Party life-state notice requires later main renewal or zero profile,INACTIVE_FOR_SELECTED_SOURCE_CONFIG,PK47.04-LATER-MAP-NOTICES
-AUDIT-0x0ACF,0x0ACF,login,C2S,PK44,PK01;PK02;PK47;PK48,Login server registers its 68-byte CT_AUTH stub without a packet version guard; client producer is unverified,UNREVIEWED,PK44-OTP-BOUNDARY
-AUDIT-0x0AE3,0x0AE3,login,S2C,PK44,PK01;PK02;PK47;PK48,Login server emits a 34-byte TC_RESULT stub in response to CT_AUTH; client receive and deployment behavior are unverified,UNREVIEWED,PK44-OTP-BOUNDARY
+AUDIT-0x0ACF,0x0ACF,login,C2S,PK44,PK01;PK02;PK47;PK48,Selected handler probe confirmed the fixed 68-byte stub exchange. Supported client producer remains open.,UNREVIEWED,PK44-OTP-BOUNDARY
+AUDIT-0x0AE3,0x0AE3,login,S2C,PK44,PK01;PK02;PK47;PK48,Selected writer and unsolicited client rejection replay verified. Supported result consumer remains open.,UNREVIEWED,PK44-OTP-BOUNDARY
 AUDIT-0x0AE6,0x0AE6,map,C2S,PK15,PK01;PK02;PK47;PK48;PK46,Party booking join request parser requires PACKETVER 20191204,INACTIVE_FOR_SELECTED_SOURCE_CONFIG,PK47.04-LATER-GAMEPLAY-PROFILES
 AUDIT-0x0AE7,0x0AE7,map,S2C,PK15,PK01;PK02;PK47;PK48,Party booking join prompt emitter requires PACKETVER 20191204,INACTIVE_FOR_SELECTED_SOURCE_CONFIG,PK47.04-LATER-GAMEPLAY-PROFILES
 AUDIT-0x0AF0,0x0AF0,map,both/reused,PK24,PK01;PK02;PK47;PK48;PK46;PK44,"Attendance 0x0AF0 is reused for null-parser C2S framing and S2C response; PK24 primary, PK44 source-config cross-review",INACTIVE_FOR_SELECTED_SOURCE_CONFIG,PK44.ATTENDANCE.0AF0-C2S-INPUT;PK44.ATTENDANCE.0AF0-S2C-RESPONSE

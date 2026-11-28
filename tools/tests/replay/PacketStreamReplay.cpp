@@ -1421,6 +1421,43 @@ void LoginDisconnectResultReplay()
     std::cout << "{\"case_id\":\"login_disconnect_result_mapping\",\"contract_id\":\"PK44.LOGIN-REPLIES\",\"fixture_id\":\"PK44-0081-auth-result-selected-source\",\"production_entry\":\"CRagConnection::RecvPacket -> CLoginMode::PollNetwork -> OnDisconnectMsg -> FormatLoginDisconnectMessage\",\"assertion_scope\":\"Windows WinMain.cpp ErrorMsg -> MessageBoxA path; visible modal not captured\",\"frame_length\":3,\"opcode\":\"0x0081\",\"result_byte_offset\":2,\"input_frames_hex\":[\"" << frames[0] << "\",\"" << frames[1] << "\"],\"result_codes\":[1,8],\"actual_messages\":[\"" << JsonEscape(messages[0]) << "\",\"" << JsonEscape(messages[1]) << "\"],\"login_status_matches_expected\":true,\"account_hash_handshake_cleared\":true,\"returns_to_login\":true,\"connection_closed\":true,\"numeric_fallback_code2_preserved\":true,\"production_framing_dispatch\":true,\"outcome\":\"PASS\"}\n";
 }
 
+void LoginUnsolicitedOtpResultReplay()
+{
+    SetCase("login_unsolicited_otp_result", "PK44-OTP-BOUNDARY", "PK44-0ae3-selected-server-stub",
+        "CRagConnection::RecvPacket -> CLoginMode::OnUpdate");
+    const auto reply = Unhex("e30a2200000000005331303030000000000000000000000000000000746f6b656e00");
+    constexpr char expected[] = "Login error: server sent an unknown packet; connection closed.";
+    const auto accountId = g_session.m_aid;
+    const auto generation = g_modeMgr.GetOperationGeneration();
+    CRagConnection* const connection = CRagConnection::instance();
+    connection->Disconnect();
+    LoopbackPeer peer(*connection);
+    LoginModeReplayAccess mode;
+    mode.SetLoginPhaseForReplay(CLoginMode::LoginSubMode_ConnectAccount);
+    LoginModeReplayAccess::PrepareDisconnectState(mode);
+    LoginModeReplayAccess::SetStatus(mode, "Login: awaiting replay packet.");
+#if RO_PLATFORM_WINDOWS
+    RefusalDialogProbe dialogProbe(expected);
+#endif
+    peer.Send(reply);
+    Require(SelectSocket(PacketStreamReplayAccess::Native(*connection), true, false,
+        std::chrono::milliseconds(2000)) > 0, "OTP result did not reach the receive socket");
+    mode.OnUpdate();
+    Require(!connection->IsOpen() && LoginModeReplayAccess::DisconnectStateCleared(mode)
+        && mode.NextSubMode() == CLoginMode::LoginSubMode_Login && g_windowMgr.GetLoginStatus() == expected,
+        "unsolicited OTP stub did not return to sign-in through the unknown-packet path");
+    Require(g_session.m_aid == accountId && g_modeMgr.GetOperationGeneration() == generation,
+        "unsolicited OTP stub advanced account or world-entry state");
+#if RO_PLATFORM_WINDOWS
+    Require(g_refusalDialogMatched, "native dialog did not report the unknown login packet");
+#endif
+    mode.EnterPendingSubModeForReplay();
+    Require(g_windowMgr.m_loginWnd && g_windowMgr.m_loginWnd->m_show && g_windowMgr.GetLoginStatus() == expected,
+        "returning to sign-in lost the unsolicited OTP diagnosis");
+    std::cout << "{\"case_id\":\"login_unsolicited_otp_result\",\"contract_id\":\"PK44-OTP-BOUNDARY\","
+                 "\"authenticated\":false,\"returned_to_sign_in\":true,\"outcome\":\"PASS\"}\n";
+}
+
 void LoginAcceptReplyReplay()
 {
     SetCase("login_accept_reply", "PK44.LOGIN-REPLIES", "PK44-0069-accept-login-selected-source", "CLoginMode::OnAcceptLogin");
@@ -14163,6 +14200,7 @@ int main(int argc,char** argv){try{
     LoginRefusalResultMappingReplay();
     LoginNotifyErrorReplay();
     LoginDisconnectResultReplay();
+    LoginUnsolicitedOtpResultReplay();
     LoginAcceptReplyReplay();
     LoginAcceptCharacterListReplay();
     LoginSelectCharacterRequestReplay();
