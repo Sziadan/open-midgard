@@ -5113,3 +5113,7 @@ Starting from 92902581, reconciled eighteen classifications in `3b31c0a3..a7f09a
 ## 2026-11-28 — PK48.02 effect lifecycle, sound, and NPC prompt reconciliation
 
 Starting from a7c7bf7b, reconciled seven classifications in `4fa274ff..3b31c0a3`. The pinned Blade Stop, combo delay, and sound writers matched four complete frames and scopes. Full stream replay and six focused checks passed in 17.95 seconds. The ledger totals remain 303 verified and 11 unreviewed. Commit subject `packet(PK48.02): reconcile effect lifecycle and NPC prompts`. Continue with `05caf16c..4fa274ff`. [Review evidence](evidence/PK48.02-effect-lifecycle-and-prompt-review.md)
+
+## 2026-11-28 — PK48.02 recovery, presentation, and identity reconciliation
+
+Starting from be41c07a, reconciled ten classifications in `05caf16c..4fa274ff`. Verified the recovery overflow in the pinned writer and the patched capped notice plus exact HP/SP total. The isolated map server rebuilt. Full stream replay and four focused checks passed. The ledger totals remain 303 verified and 11 unreviewed. Commit subject `packet(PK48.02): reconcile presentation and correct recovery overflow`. Continue with `1edaafcf..05caf16c`. [Review evidence](evidence/PK48.02-recovery-presentation-range-reconciliation.md)

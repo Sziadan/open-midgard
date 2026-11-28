@@ -2079,9 +2079,11 @@
         "docs/packets/evidence/PK48.02-skill-refine-actor-range-reconciliation.md",
         "docs/packets/evidence/PK48.02-social-repair-status-range-reconciliation.md",
         "docs/packets/evidence/PK48.02-roster-appearance-range-reconciliation.md",
-        "docs/packets/evidence/PK48.02-effect-lifecycle-and-prompt-review.md"
+        "docs/packets/evidence/PK48.02-effect-lifecycle-and-prompt-review.md",
+        "docs/packets/evidence/PK48.02-recovery-presentation-range-reconciliation.md",
+        "docs/packets/evidence/PK09.20-rathena-recovery-overflow.patch"
       ],
-      "commit_subject": "packet(PK48.02): reconcile effect lifecycle and NPC prompts"
+      "commit_subject": "packet(PK48.02): reconcile presentation and correct recovery overflow"
     },
     "PK48.03": {
       "status": "COMPLETED",

@@ -1,6 +1,6 @@
 # Packet implementation status
 
-**Recent packet review**. The independent reconciliations account for 408 classification changes, including 183 verified rows. The latest batch checked seven effect lifecycle, sound, and NPC prompt rows. Full packet replay and six focused checks passed. Live acceptance and final review remain open. [Effect lifecycle and prompt review](evidence/PK48.02-effect-lifecycle-and-prompt-review.md) [Roster, appearance, and sign-in review](evidence/PK48.02-roster-appearance-range-reconciliation.md)
+**Recent packet review**. The independent reconciliations account for 418 classification changes, including 192 verified rows. The latest batch checked ten recovery, presentation, and identity rows and corrected recovery overflow in the isolated map build. Full packet replay and four focused checks passed. Live acceptance and final review remain open. [Recovery, presentation, and identity review](evidence/PK48.02-recovery-presentation-range-reconciliation.md) [Effect lifecycle and prompt review](evidence/PK48.02-effect-lifecycle-and-prompt-review.md)
 
 **Trade and guild contract review**. The selected trade writer and client replay verify failure delivery to both sides of a pending trade with the server distance patch. The selected guild writer and Ref dispatcher agree on `017F` text and ownership. Live checks remain open. [Independent review](evidence/PK48.02-trade-guild-crosscheck.md)
 
