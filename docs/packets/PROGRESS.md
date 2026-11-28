@@ -5149,3 +5149,7 @@ Starting from d1ac6eb6, reconciled five verified classifications in `9fafa7e4..b
 ## 2026-11-28 — PK48.02 battleground receive and leave reconciliation
 
 Starting from bedbcbd4, reconciled five verified classifications in `5f2028bb..9fafa7e4`. The source probe reproduced stale battleground membership after a no-warp leave and verified the patched roster, marker and notice recipients. The isolated Release map-server build and three client checks passed. The ledger remains at 303 verified and 11 unreviewed. Commit subject `packet(PK48.02): reconcile battleground receives and repair server leave`. [Review evidence](evidence/PK48.02-battleground-receive-and-leave-review.md)
+
+## 2026-11-28 — PK48.02 auction and cash-shop reconciliation
+
+Starting from 35e14ed4, reconciled seven verified classifications in `93ac2563..5f2028bb`. The source probe compared all seven reply layouts and the registry lengths. Full stream replay and commerce detail rendering passed in 38.47 seconds. The ledger remains at 303 verified and 11 unreviewed. Commit subject `packet(PK48.02): reconcile auction and cash shop contracts`. [Review evidence](evidence/PK48.02-auction-and-cash-shop-review.md)

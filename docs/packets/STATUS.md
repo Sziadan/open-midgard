@@ -1,6 +1,6 @@
 # Packet implementation status
 
-**Recent packet review**. The independent reconciliations account for 474 classification changes, including 232 verified rows. The latest batch checked five battleground replies and supplied a server patch for stale members after scripted leave. The selected source probe, isolated map-server build, and three client replay checks passed. Live acceptance and final review remain open. [Battleground review](evidence/PK48.02-battleground-receive-and-leave-review.md) [Instance and booking review](evidence/PK48.02-instance-and-booking-review.md)
+**Recent packet review**. The independent reconciliations account for 481 classification changes, including 239 verified rows. The latest batch checked seven auction and cash-shop replies. The selected writer probe, linked stream replay, and commerce render checks passed. Live acceptance and final review remain open. [Auction and cash-shop review](evidence/PK48.02-auction-and-cash-shop-review.md) [Battleground review](evidence/PK48.02-battleground-receive-and-leave-review.md)
 
 **Trade and guild contract review**. The selected trade writer and client replay verify failure delivery to both sides of a pending trade with the server distance patch. The selected guild writer and Ref dispatcher agree on `017F` text and ownership. Live checks remain open. [Independent review](evidence/PK48.02-trade-guild-crosscheck.md)
 
