@@ -5305,3 +5305,7 @@ The Qt confirmation now preserves the reason after a failed send and rejects a g
 ## 2026-11-28 — PK12.04 guild management confirmation
 
 The deployment-disabled Vulkan preview verified expulsion and dissolution cancellation, failed-send input retention and wrong-name blocking. Party replay verified that a fresh invitation after decline uses its own display name and party ID. The selected server uses the full roster for leadership and suppresses concurrent invitations. Cross-map HP presentation and live guild outcomes remain open. Commit subject `packet(PK12.04): verify Qt guild management confirmation`. [Guild and party leaf audit](evidence/PK48.04-guild-and-party-leaf-audit.md)
+
+## 2026-11-28 — PK15.02 cross-map party HP
+
+Overhead party HP now follows the shared same-map and online check in native and Qt. The Vulkan preview verified departure, retained HP off-map, return and roster removal. Full stream replay, party position state and native/Qt minimap rendering passed in 23.04 seconds. Live HP freshness remains open. Commit subject `packet(PK15.02): scope party overhead HP to the current map`. [Guild and party leaf audit](evidence/PK48.04-guild-and-party-leaf-audit.md)

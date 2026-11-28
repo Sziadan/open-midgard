@@ -10,7 +10,8 @@ compiler=Path('C:/Qt/Tools/mingw1310_64/bin/g++.exe')
 env=dict(os.environ);env['PATH']=str(compiler.parent)+os.pathsep+env.get('PATH','')
 mail_only = sys.argv[1:] == ['--mail-only']
 storage_transfer_only = sys.argv[1:] == ['--storage-transfer-only']
-if not (mail_only or storage_transfer_only):
+party_hp_only = sys.argv[1:] == ['--party-hp-only']
+if not (mail_only or storage_transfer_only or party_hp_only):
     source=(root/'src/gamemode/Commerce.cpp').read_text(encoding='utf-8')
     (build/'Commerce.inc').write_text(source[source.index('namespace ro::commerce {'):])
     exe=build/'protocol.exe'
@@ -18,7 +19,7 @@ if not (mail_only or storage_transfer_only):
     subprocess.run([str(exe)],env=env,check=True)
 
 from PIL import Image, ImageStat
-client=root/'build-mingw-preset/open-midgard.exe'
+client=Path(os.environ.get('RO_COMMERCE_TEST_EXE', root/'build-mingw-preset/open-midgard.exe')).resolve()
 def client_log(pid):
     candidates=[folder/f'debug_hp_{pid}.log' for folder in (root,client.parent,Path('D:/Spel/OldRO'))]
     files=sorted((p for p in candidates if p.exists()),key=lambda p:p.stat().st_mtime)
@@ -31,6 +32,8 @@ if mail_only:
     render_cases = ('mail',)
 elif storage_transfer_only:
     render_cases = ()
+elif party_hp_only:
+    render_cases = ('shopboard',)
 for case in render_cases:
     target=build/case;target.mkdir(exist_ok=True)
     (target/'open-midgard.ini').write_text('[Graphics]\nWidth=1280\nHeight=800\nSSAO=0\nRenderScale=100\nTextureUpscale=1\nWindowMode=0\n[Renderer]\nBackend=3\n')
@@ -46,12 +49,14 @@ for case in render_cases:
     assert '[CommercePreview] timedCartRoute=1 equipmentCartRoute=1 friendPromptRoute=1' in log
     if case=='equipment':assert '[CommercePreview] equipmentViewRoute=1' in log
     if case=='shopboard':assert '[CommercePreview] buffedBlacksmithVisible=1 selectedSpeed=150 boardReceived=1' in log
-    if case=='shopboard':assert '[CommercePreview] guildPositionStream=1 packets=3 sit=1 stand=1 tradeAccepted=1' in log
     if case=='shopboard':
+        if not party_hp_only:
+            assert '[CommercePreview] guildPositionStream=1 packets=3 sit=1 stand=1 tradeAccepted=1' in log
         assert '[CommercePreview] guildMarker=1 guildMarkerRemoved=1 guildFraming=1 guildChat=1' in log
         assert '[CommercePreview] frontCartWorldDepth=1' in log
         assert '[CommercePreview] partyHpMatchesPlayer=1' in log
         assert '[CommercePreview] remotePlayerAnchorsAligned=1 zoomSamples=3' in log
+        assert '[CommercePreview] partyHpDeparted=1 remoteCache=1 returned=1 removed=1' in log
     for failure in ('QML error:','ReferenceError:','TypeError:','Binding loop','Unable to assign','VUID-','Validation Error'):
         assert failure not in combined,combined[-5000:]
     frame=Image.open(target/'frame.bmp').convert('RGB');frame.save(target/'frame.png')
@@ -60,6 +65,8 @@ for case in render_cases:
         assert sum(max(c)-min(c)>45 for c in frame.crop((48,78,78,109)).getdata())>15,'Item icon missing'
 if render_cases:
     print('PASS Vulkan: mail renders without QML errors' if mail_only else 'PASS Vulkan: commerce windows render without QML errors')
+if party_hp_only:
+    sys.exit(0)
 
 import socket
 import threading

@@ -4711,7 +4711,8 @@ bool QtUiStateAdapter::syncGameplay(CGameMode& mode,
                     break;
                 }
             }
-            if (!matchedMember || matchedMember->partyMaxHp <= 0) {
+            if (!matchedMember || matchedMember->partyMaxHp <= 0
+                || !g_session.IsPartyMemberOnMap(*matchedMember, g_session.m_curMap)) {
                 return;
             }
 

@@ -879,8 +879,11 @@ void RunHealRenderPreview()
                     std::array<u8,86> board{};board[0]=0x31;board[1]=1;board[2]=0xe7;board[3]=3;std::memcpy(board.data()+6,"Midgard's forge",16);
                     router.Dispatch(mode,{0x131,86,board.data()});
                     CHARACTER_INFO selected{};selected.speed=150;g_session.m_speed=112;g_session.SetSelectedCharacterAppearance(selected);
-                    FRIEND_INFO member{};member.AID=999;member.characterName="Test Vendor";member.partyHp=25;member.partyMaxHp=100;
+                    std::snprintf(g_session.m_curMap, sizeof(g_session.m_curMap), "prontera");
+                    FRIEND_INFO member{};member.AID=999;member.characterName="Test Vendor";member.mapName="prontera.gat";
                     g_session.AddMemberToParty(member);mode.m_actorNameListByGID[999].name=member.characterName;
+                    const u8 hp[]{6, 1, 0xe7, 3, 0, 0, 25, 0, 100, 0};
+                    router.Dispatch(mode, {0x0106, sizeof(hp), hp});
                     bool cartDepth=false;
                     if(visible&&found->second->m_cartEffect){
                         auto* cart=found->second->m_cartEffect;cart->m_pos=cart->m_orgPos=found->second->m_pos;cart->m_followInitialized=1;cart->m_followRenderInitialized=0;
@@ -945,7 +948,46 @@ void RunHealRenderPreview()
                 camera.SetInitialCamera(0,-45,500);camera.OnCalcViewInfo();
                 adapter.syncGameplay(mode,GetRenderDevice().GetBackendType(),GetRenderDevice().GetBackendType(),labelX,mouseY);
                 DbgLog("[CommercePreview] remotePlayerAnchorsAligned=%d zoomSamples=%d\n",aligned,samples);
-
+                const auto peer = mode.m_runtimeActors.find(999);
+                auto* partyActor = peer == mode.m_runtimeActors.end() ? nullptr : dynamic_cast<CPc*>(peer->second);
+                const auto checkHp = [&](int expected) {
+                    const auto backend = GetRenderDevice().GetBackendType();
+                    adapter.syncGameplay(mode, backend, backend, labelX, mouseY);
+                    const QVariantList anchors = state->anchors();
+                    const auto anchor = std::find_if(anchors.begin(), anchors.end(), [](const auto& value) {
+                        return value.toMap().value("kind") == "partyHpBar";
+                    });
+                    if (!partyActor) return false;
+                    if (expected < 0) {
+                        return anchor == anchors.end() && !partyActor->m_bIsMemberAndVisible && !partyActor->m_gage;
+                    }
+                    return anchor != anchors.end() && anchor->toMap().value("currentHp").toInt() == expected
+                        && partyActor->m_bIsMemberAndVisible && partyActor->m_gage;
+                };
+                CGameModePacketRouter partyRouter;
+                RegisterDefaultGameModePacketHandlers(partyRouter);
+                const auto dispatch = [&](const auto& bytes) {
+                    PacketView packet{};
+                    int consumed = 0;
+                    return TryReadPacket(bytes.data(), int(bytes.size()), packet, consumed)
+                        && consumed == int(bytes.size()) && partyRouter.Dispatch(mode, packet);
+                };
+                std::array<u8, 74> roster{0xfb, 0, 74, 0};
+                roster[28] = 0xe7;
+                roster[29] = 3;
+                std::memcpy(roster.data() + 32, "Test Vendor", 11);
+                std::memcpy(roster.data() + 56, "payon.gat", 9);
+                const bool departed = dispatch(roster) && checkHp(-1);
+                const std::array<u8, 10> hp{6, 1, 0xe7, 3, 0, 0, 60, 0, 100, 0};
+                const bool remoteUpdate = dispatch(hp);
+                const auto* cachedPeer = g_session.FindPartyMemberByAid(999);
+                const bool remoteCache = remoteUpdate && cachedPeer && cachedPeer->partyHp == 60 && checkHp(-1);
+                std::memcpy(roster.data() + 56, "prontera.gat", 12);
+                const bool returned = dispatch(roster) && checkHp(60);
+                const std::array<u8, 28> emptyRoster{0xfb, 0, 28, 0};
+                const bool removed = dispatch(emptyRoster) && checkHp(-1);
+                DbgLog("[CommercePreview] partyHpDeparted=%d remoteCache=%d returned=%d removed=%d\n",
+                    departed, remoteCache, returned, removed);
             }
             if(std::getenv("RO_HEAL_PREVIEW_GUILD_WINDOW"))DbgLog("[GuildWindowPreview] visible=%d joined=%d canEdit=%d\n",state->guildWindow().value("visible").toBool(),state->guildWindow().value("joined").toBool(),state->guildWindow().value("isMaster").toBool());
             bool name=false,guild=false,emblem=false,belowBars=true;int nameplates=0;

@@ -9336,6 +9336,14 @@ CPc* FindVisiblePartyActor(CGameMode& mode, const std::string& characterName)
     return nullptr;
 }
 
+void ClearVisiblePartyHpGauge(CGameMode& mode, const std::string& characterName)
+{
+    if (CPc* actor = FindVisiblePartyActor(mode, characterName); actor && actor->m_bIsMemberAndVisible) {
+        actor->SendMsg(actor, 35, 0, 0, 0);
+        actor->m_bIsMemberAndVisible = 0;
+    }
+}
+
 void ApplyCachedPartyHpToVisibleActor(CGameMode& mode, u32 aid, const std::string& characterName)
 {
     if (aid == 0 || characterName.empty()) {
@@ -9343,21 +9351,15 @@ void ApplyCachedPartyHpToVisibleActor(CGameMode& mode, u32 aid, const std::strin
     }
 
     const FRIEND_INFO* const member = g_session.FindPartyMemberByAid(aid);
-    if (!member || member->characterName != characterName || member->partyMaxHp <= 0) {
+    if (!member || member->characterName != characterName || member->partyMaxHp <= 0
+        || !g_session.IsPartyMemberOnMap(*member, g_session.m_curMap)) {
+        ClearVisiblePartyHpGauge(mode, characterName);
         return;
     }
 
     if (CPc* actor = FindVisiblePartyActor(mode, characterName)) {
         actor->SendMsg(actor, 34, member->partyHp, member->partyMaxHp, 0);
         actor->m_bIsMemberAndVisible = 1;
-    }
-}
-
-void ClearVisiblePartyHpGauge(CGameMode& mode, const std::string& characterName)
-{
-    if (CPc* actor = FindVisiblePartyActor(mode, characterName); actor && actor->m_bIsMemberAndVisible) {
-        actor->SendMsg(actor, 35, 0, 0, 0);
-        actor->m_bIsMemberAndVisible = 0;
     }
 }
 
@@ -9627,8 +9629,15 @@ void HandlePartyList(CGameMode& mode, const PacketView& packet)
     }
 
     const std::string partyName = ExtractFixedPacketString(packet.data + 4, 24);
+    const auto previousMembers = g_session.GetPartyList();
     if (!g_session.ReplacePartyRoster(partyName, members)) {
         return;
+    }
+    for (const FRIEND_INFO& previous : previousMembers) {
+        const FRIEND_INFO* current = g_session.FindPartyMemberByAid(previous.AID);
+        if (!current || current->characterName != previous.characterName) {
+            ClearVisiblePartyHpGauge(mode, previous.characterName);
+        }
     }
     for (const FRIEND_INFO& info : members) {
         ApplyCachedPartyHpToVisibleActor(mode, info.AID, info.characterName);

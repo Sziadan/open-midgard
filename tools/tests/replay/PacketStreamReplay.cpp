@@ -11321,6 +11321,7 @@ void PartyMemberRemovedProductionReceiveReplay()
     const std::vector<FRIEND_INFO> savedMembers(g_session.GetPartyList().begin(), g_session.GetPartyList().end());
     const std::string savedPartyName = g_session.m_partyName;
     const std::string savedPlayerName = g_session.GetPlayerName();
+    const std::string savedMap = g_session.m_curMap;
     const u32 savedAid = g_session.m_aid;
     const bool savedMaster = g_session.m_amIPartyMaster;
     const bool savedExp = g_session.m_partyExpShare;
@@ -11329,6 +11330,7 @@ void PartyMemberRemovedProductionReceiveReplay()
     g_session.ClearParty();
     g_session.m_aid = 42;
     std::snprintf(g_session.m_playerName, sizeof(g_session.m_playerName), "%s", "Self");
+    std::snprintf(g_session.m_curMap, sizeof(g_session.m_curMap), "prontera");
     g_session.m_partyName = "Replay party";
     g_session.m_amIPartyMaster = true;
     g_session.m_partyExpShare = true;
@@ -11338,6 +11340,7 @@ void PartyMemberRemovedProductionReceiveReplay()
     member.isValid = 1;
     member.AID = 77;
     member.characterName = "Peer";
+    member.mapName = "prontera.gat";
     member.partyPositionValid = true;
     g_session.m_partyList.push_back(member);
     g_windowMgr.ClearChatEvents();
@@ -11417,6 +11420,7 @@ void PartyMemberRemovedProductionReceiveReplay()
     g_session.m_partyName = savedPartyName;
     g_session.m_aid = savedAid;
     std::snprintf(g_session.m_playerName, sizeof(g_session.m_playerName), "%s", savedPlayerName.c_str());
+    std::snprintf(g_session.m_curMap, sizeof(g_session.m_curMap), "%s", savedMap.c_str());
     g_session.m_amIPartyMaster = savedMaster;
     g_session.m_partyExpShare = savedExp;
     g_session.m_itemDivType = savedDiv;
