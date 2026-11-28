@@ -372,9 +372,10 @@
         "docs/packets/work-items/PK09.04.md",
         "docs/packets/evidence/PK09.04-bag-projection.md",
         "docs/packets/evidence/PK09.04-bag-projection.json",
-        "docs/packets/evidence/PK35.02-refine-production-verification.md"
+        "docs/packets/evidence/PK35.02-refine-production-verification.md",
+        "docs/packets/evidence/PK35.03-repair-verification.md"
       ],
-      "commit_subject": "packet(PK09.04): preserve open inventory detail during NPC refine"
+      "commit_subject": "packet(PK09.04): verify repair detail ownership for caster and owner"
     },
     "PK09.05": {
       "status": "COMPLETED",

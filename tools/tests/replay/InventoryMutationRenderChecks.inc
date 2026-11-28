@@ -45,17 +45,21 @@ void CheckInventoryMutationUi(QGuiApplication& app,QQuickView& view,QtUiState* u
         const std::string expected="Quantity: "+std::to_string(n);
         return std::find(lines.begin(),lines.end(),expected)!=lines.end();
     };
+    const auto detailHasText=[&](const QString& text) {
+        std::function<bool(QQuickItem*)> visit=[&](QQuickItem* item) {
+            if (item->property("text").toString() == text) return true;
+            for (auto* child : item->childItems()) if (visit(child)) return true;
+            return false;
+        };
+        auto* viewport=Find(view.rootObject(),"itemInfoDescriptionViewport");
+        return viewport && visit(viewport);
+    };
     const auto checkDetail=[&](int n) {
         detail->RefreshBoundItem();sync();
         UIItemInfoWnd::DisplayData d{};Require(detail->GetDisplayDataForQt(&d)&&hasQuantity(d.detailLines,n),
             "bound native item detail quantity did not refresh");
-        auto* viewport=Find(view.rootObject(),"itemInfoDescriptionViewport");bool found=false;
-        std::function<void(QQuickItem*)> visit=[&](QQuickItem* item){
-            if(item->property("text").toString()==QString("Quantity: %1").arg(n))found=true;
-            for(auto* child:item->childItems())visit(child);
-        };
-        if(viewport)visit(viewport);
-        Require(viewport&&found,"actual QML item detail Text did not render the updated quantity");
+        Require(detailHasText(QString("Quantity: %1").arg(n)),
+            "actual QML item detail Text did not render the updated quantity");
     };
     const auto rowCount=[&](unsigned index,int expected) {
         const auto rows=uiState->commerceData().value("inventoryItems").toList();
@@ -256,6 +260,66 @@ void CheckInventoryMutationUi(QGuiApplication& app,QQuickView& view,QtUiState* u
     refineDetail->SetShow(0);
     Dispatch(mode,Equipment(0xd0,true,0));
     cases.push_back(QJsonObject{{"case","npc-refine-inventory-detail-refresh"},{"outcome","PASS"}});
+
+    const auto openRepairDetail = [&](ItemInfoSource source) {
+        const auto* item = g_session.GetInventoryItemByIndex(3);
+        Require(item,"repair view fixture did not receive its equipment");
+        g_windowMgr.ShowItemInfoWindow(*item,500,250,source,ItemInfoAction::ForceUpdate);
+    };
+    const auto expectRepairCondition = [&](u16 id, bool inventoryDamaged, bool viewDamaged) {
+        sync();
+        const auto* item = g_session.GetInventoryItemByIndex(3);
+        Require(item && item->GetItemId() == id && bool(item->m_isDamaged) == inventoryDamaged,
+            "repair transcript changed the wrong inventory item or condition");
+        const auto* window = g_windowMgr.m_itemInfoWnd;
+        const auto* qmlWindow = Find(view.rootObject(),"itemInfoWindow");
+        UIItemInfoWnd::DisplayData data{};
+        Require(window && window->m_show && window->GetDisplayDataForQt(&data)
+            && qmlWindow && qmlWindow->isVisible(),"repair transcript closed the open item detail");
+        const bool nativeDamaged = std::find(data.detailLines.begin(),data.detailLines.end(),
+            "Condition: Damaged") != data.detailLines.end();
+        Require(nativeDamaged == viewDamaged && detailHasText(QStringLiteral("Condition: Damaged")) == viewDamaged,
+            "repair transcript displayed the wrong item condition");
+    };
+    const std::vector<u8> repairSuccess{0xfe,1,3,0,0};
+    auto ownerEquipment = Equipment(0xd0,true,0);
+    ownerEquipment[14] = 1;
+    auto casterEquipment = ownerEquipment;
+    put16(casterEquipment,6,1202);
+    auto material = list;
+    put16(material,6,1002);
+    material[8] = 3;
+    put16(material,10,2);
+
+    // The caster receives only material removal and the target's encoded slot.
+    Dispatch(mode,casterEquipment);
+    Dispatch(mode,material);
+    openRepairDetail(ItemInfoSource::Inventory);
+    expectRepairCondition(1202,true,true);
+    Dispatch(mode,{0xfe,1,3,0,1});
+    expectRepairCondition(1202,true,true);
+    Require(g_session.GetInventoryItemByIndex(2)->m_num == 2,"repair failure consumed material");
+    Dispatch(mode,{0xaf,0,2,0,1,0});
+    Dispatch(mode,repairSuccess);
+    expectRepairCondition(1202,true,true);
+    Require(g_session.GetInventoryItemByIndex(2)->m_num == 1,"repair success did not consume one material");
+
+    // The owner receives the repaired row before the notice at the same index.
+    Dispatch(mode,{0xe8,2,4,0});
+    Dispatch(mode,ownerEquipment);
+    openRepairDetail(ItemInfoSource::Inventory);
+    expectRepairCondition(1201,true,true);
+    Dispatch(mode,Equipment(0xd0,true,0));
+    expectRepairCondition(1201,false,false);
+    Dispatch(mode,repairSuccess);
+    expectRepairCondition(1201,false,false);
+    Dispatch(mode,ownerEquipment);
+    openRepairDetail(ItemInfoSource::Snapshot);
+    Dispatch(mode,Equipment(0xd0,true,0));
+    Dispatch(mode,repairSuccess);
+    expectRepairCondition(1201,false,true);
+    g_windowMgr.m_itemInfoWnd->SetShow(0);
+    cases.push_back(QJsonObject{{"case","repair-owner-and-caster-detail"},{"outcome","PASS"}});
 
     // Equipment acknowledgement projection keeps the worn item in equipment rows,
     // while source inventory continues to contain the row and wear flag.

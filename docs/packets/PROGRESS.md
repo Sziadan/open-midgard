@@ -5461,3 +5461,7 @@ The production Qt cart view now has replay coverage for displayed weight units, 
 ## 2026-11-28 — PK09.04 NPC refine detail refresh
 
 The inventory-bound detail keeps the reported refine value through the selected success and downgrade removal and re-add. A broken item or later ordinary removal closes it, and a same-index snapshot retains its copied value. The split-frame regression reproduced the failure before the fix and all five focused checks then passed in 21.60 seconds. Live refine remains open.
+
+## 2026-11-28 — PK09.04 repair detail ownership
+
+The repair render replay verifies that the caster keeps an unrelated damaged item at the target index while the material decreases, and that the owner sees the damage line clear from the authoritative equipment snapshot. Copied details retain their original condition. Five focused checks passed in 21.79 seconds. Live two-player delivery remains open.
