@@ -5213,3 +5213,7 @@ Starting from `687dabaf`, reconciled 33 C2S classifications in `740ea447..eb3c2a
 ## 2026-11-28 — PK48.02 entry, movement and map controls reconciliation
 
 Starting from `379c16ba`, reconciled 26 classifications in `d676e740..740ea447`. The selected registry probe matched the request layouts, and the isolated shortcut parser probe confirmed the selected slot bounds, field widths and clear behavior. Four client checks passed in 17.22 seconds. The ledger remains at 303 verified and 11 unreviewed. Commit subject `packet(PK48.02): reconcile entry movement and map controls`. [Entry, movement and map controls review](evidence/PK48.02-entry-movement-and-map-controls-review.md)
+
+## 2026-11-28 — PK48.02 skill, social and progress request reconciliation
+
+Starting from `2d772f23`, reconciled the 15 outstanding classifications in `857c856c..d676e740`. The selected registry and hunting quest gate probes passed. The extracted NPC progress handler matched cancellation, deadline completion and duplicate suppression. Four client checks passed in 17.60 seconds. The ledger remains at 303 verified and 11 unreviewed. Commit subject `packet(PK48.02): reconcile skill social and progress requests`. [Skill, social and progress request review](evidence/PK48.02-skill-social-and-progress-request-review.md)
