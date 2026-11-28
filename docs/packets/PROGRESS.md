@@ -5473,3 +5473,7 @@ The main chat and detached history now cancel Win32 capture when hidden, and det
 ## 2026-11-29 — PK09.21 messenger checkbox text
 
 Both checkbox renderers use the full row spacing for label text. Rendered tests verify accented and descending glyphs at 125%, preserve the 12-pixel hit rectangle, and retain the long-label width cap. Four focused checks passed in 18.60 seconds. Broader font and locale acceptance remain open.
+
+## 2026-11-29 — PK09.21 chat editor focus ownership
+
+The Qt input bridge discards incomplete UTF-16 when focus changes and leaves the new field alone when late native IME messages arrive. Owned composition end works after the IMM context detaches. The standalone Unicode fixture and five focused CTests passed. Live IME input and mouse selection remain open.

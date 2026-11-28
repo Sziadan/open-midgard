@@ -21,6 +21,7 @@
 #include <cassert>
 #include <iostream>
 #include <windows.h>
+#include <imm.h>
 
 int main(int argc,char** argv) {
     QGuiApplication app(argc,argv);
@@ -67,6 +68,44 @@ int main(int argc,char** argv) {
         assert(bridge.handle(native,WM_KEYDOWN,vk,0,true));
         bridge.handle(native,WM_KEYUP,vk,0,true);SetKeyboardState(saved);app.processEvents();
     };
+    click(message);
+    bridge.handle(native,WM_CHAR,0xD83D,0,true);
+    click(whisper);
+    bridge.handle(native,WM_CHAR,0xDE00,0,true);
+    if (!state.chatWindowWhisperTargetText().isEmpty()) {
+        std::cerr<<"UTF-16 character crossed from one chat editor to another\n";
+        return 4;
+    }
+
+    const HIMC inputContext=ImmCreateContext();
+    if (!inputContext) return 5;
+    const HIMC previousContext=ImmAssociateContext(native,inputContext);
+    click(message);
+    if (!bridge.handle(native,WM_IME_STARTCOMPOSITION,0,0,true)) return 5;
+    click(whisper);
+    const QString newPreedit=QString::fromUtf8("かな");
+    QInputMethodEvent nextEditorPreedit(newPreedit,{});
+    QCoreApplication::sendEvent(&window,&nextEditorPreedit);
+    if (!bridge.handle(native,WM_IME_COMPOSITION,0,GCS_COMPSTR|GCS_RESULTSTR,true)
+        || whisper->property("preeditText").toString()!=newPreedit
+        || !bridge.handle(native,WM_IME_ENDCOMPOSITION,0,0,true)
+        || whisper->property("preeditText").toString()!=newPreedit
+        || !bridge.handle(native,WM_IME_ENDCOMPOSITION,0,0,true)
+        || whisper->property("preeditText").toString()!=newPreedit) {
+        std::cerr<<"Late native IME messages cleared the new editor's preedit\n";
+        return 5;
+    }
+    if (!bridge.handle(native,WM_IME_STARTCOMPOSITION,0,0,true)) return 5;
+    QInputMethodEvent ownedPreedit(newPreedit,{});
+    QCoreApplication::sendEvent(&window,&ownedPreedit);
+    ImmAssociateContext(native,nullptr);
+    if (!bridge.handle(native,WM_IME_ENDCOMPOSITION,0,0,true)
+        || !whisper->property("preeditText").toString().isEmpty()) {
+        std::cerr<<"Native composition end did not clear its own editor\n";
+        return 5;
+    }
+    ImmAssociateContext(native,previousContext);
+    ImmDestroyContext(inputContext);
     click(message);
     assert(message->hasActiveFocus());
     const auto multilingual=QString::fromUtf8("åäö Привет ひらがな カタカナ 日本語 😀");

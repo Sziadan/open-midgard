@@ -48,6 +48,32 @@ QString Composition(HIMC context,DWORD kind) {
 }
 #endif
 
+QtChatInput::~QtChatInput()
+{
+    QObject::disconnect(m_focusChanged);
+}
+
+void QtChatInput::setScene(QQuickWindow* window,QQuickItem* root)
+{
+    QObject::disconnect(m_focusChanged);
+    m_window = window;
+    m_root = root;
+    m_pointerGrab = false;
+    m_imeSession = ImeSession::Idle;
+    abandonTextInput();
+    if (window) {
+        m_focusChanged = QObject::connect(window,&QQuickWindow::activeFocusItemChanged,
+            [this] { abandonTextInput(); });
+    }
+}
+
+void QtChatInput::abandonTextInput()
+{
+    m_highSurrogate = {};
+    m_composing = false;
+    if (m_imeSession == ImeSession::Active) m_imeSession = ImeSession::Abandoned;
+}
+
 bool QtChatInput::handle(RoNativeWindowHandle nativeWindow,RoWindowMessage msg,RoWindowWParam wParam,RoWindowLParam lParam,bool enabled,bool guildEnabled,bool chatPointerEnabled)
 {
 #if RO_PLATFORM_WINDOWS
@@ -67,10 +93,29 @@ bool QtChatInput::handle(RoNativeWindowHandle nativeWindow,RoWindowMessage msg,R
         if(enabled)for(int i=0;i<2;++i)if(auto* item=editor(i);item && item->isVisible() && item->hasActiveFocus())return item;
         return nullptr;
     };
+    if (msg == WM_KILLFOCUS) {
+        if (focused()) {
+            QInputMethodEvent event;
+            QCoreApplication::sendEvent(m_window,&event);
+        }
+        abandonTextInput();
+        return false;
+    }
+    if (m_imeSession == ImeSession::Abandoned) {
+        // The native IME is attached to the HWND, so queued messages may
+        // outlive the Qt editor that owned the composition.
+        if (msg == WM_IME_COMPOSITION) return true;
+        if (msg == WM_IME_ENDCOMPOSITION) {
+            m_imeSession = ImeSession::Idle;
+            return true;
+        }
+    }
     if(!enabled && !guildEnabled) {
         for(int i=0;i<2;++i)if(auto* item=editor(i))item->setFocus(false);
         if(m_pointerGrab && GetCapture()==nativeWindow)ReleaseCapture();
-        m_pointerGrab=false;m_composing=false;m_highSurrogate={};return false;
+        m_pointerGrab=false;
+        abandonTextInput();
+        return false;
     }
     const QPointF point(static_cast<short>(lParam&0xFFFF),static_cast<short>((lParam>>16)&0xFFFF));
     const std::array<const char*,2> regions={"chatWhisperField","chatMessageField"};
@@ -114,7 +159,11 @@ bool QtChatInput::handle(RoNativeWindowHandle nativeWindow,RoWindowMessage msg,R
         QWheelEvent event(QPointF(client.x,client.y),point,{},QPoint(0,static_cast<short>((wParam>>16)&0xFFFF)),Qt::NoButton,Modifiers(),Qt::NoScrollPhase,false);
         QCoreApplication::sendEvent(m_window,&event);return true;
     }
-    auto* focus=focused();if(!focus)return false;
+    auto* focus=focused();
+    if (!focus) {
+        abandonTextInput();
+        return false;
+    }
     auto commit=[&](const QString& text) {QInputMethodEvent event;event.setCommitString(text);QCoreApplication::sendEvent(m_window,&event);};
     if(msg==WM_KEYDOWN || msg==WM_SYSKEYDOWN || msg==WM_KEYUP || msg==WM_SYSKEYUP) {
         // Keep Alt+G and the other native gameplay shortcuts available while
@@ -142,33 +191,41 @@ bool QtChatInput::handle(RoNativeWindowHandle nativeWindow,RoWindowMessage msg,R
     if(msg==WM_IME_SETCONTEXT) {
         DefWindowProcW(nativeWindow,msg,wParam,lParam&~ISC_SHOWUICOMPOSITIONWINDOW);return true;
     }
-    if(msg==WM_IME_STARTCOMPOSITION || msg==WM_IME_COMPOSITION || msg==WM_IME_ENDCOMPOSITION) {
+    if (msg == WM_IME_ENDCOMPOSITION) {
+        if (m_imeSession == ImeSession::Idle) return true;
+        m_highSurrogate = {};
+        m_imeSession = ImeSession::Idle;
+        m_composing = false;
+        QInputMethodEvent event;
+        QCoreApplication::sendEvent(m_window,&event);
+        return true;
+    }
+    if(msg==WM_IME_STARTCOMPOSITION || msg==WM_IME_COMPOSITION) {
         m_highSurrogate={};
         HIMC context=ImmGetContext(nativeWindow);if(!context)return false;
-        if(msg==WM_IME_ENDCOMPOSITION) {QInputMethodEvent event;QCoreApplication::sendEvent(m_window,&event);m_composing=false;}
-        else {
-            if(msg==WM_IME_COMPOSITION && (lParam&GCS_RESULTSTR)) {commit(Composition(context,GCS_RESULTSTR));m_composing=false;}
-            if(msg==WM_IME_STARTCOMPOSITION || (lParam&GCS_COMPSTR)) {
-                const QString preedit=Composition(context,GCS_COMPSTR);
-                QList<QInputMethodEvent::Attribute> attributes;
-                QTextCharFormat format;format.setUnderlineStyle(QTextCharFormat::SingleUnderline);
-                attributes.append({QInputMethodEvent::TextFormat,0,static_cast<int>(preedit.size()),format});
-                const LONG cursor=ImmGetCompositionStringW(context,GCS_CURSORPOS,nullptr,0);
-                attributes.append({QInputMethodEvent::Cursor,std::clamp<int>(cursor,0,preedit.size()),1,{}});
-                QInputMethodEvent event(preedit,attributes);QCoreApplication::sendEvent(m_window,&event);m_composing=!preedit.isEmpty();
-            }
-            QInputMethodQueryEvent query(Qt::ImCursorRectangle);QCoreApplication::sendEvent(focus,&query);
-            const QRectF caret=focus->mapRectToScene(query.value(Qt::ImCursorRectangle).toRectF());
-            CANDIDATEFORM candidate{};candidate.dwStyle=CFS_EXCLUDE;
-            candidate.ptCurrentPos={static_cast<LONG>(caret.left()),static_cast<LONG>(caret.bottom())};
-            candidate.rcArea={static_cast<LONG>(caret.left()),static_cast<LONG>(caret.top()),static_cast<LONG>(caret.right()+1),static_cast<LONG>(caret.bottom()+1)};
-            ImmSetCandidateWindow(context,&candidate);
-            COMPOSITIONFORM composition{};composition.dwStyle=CFS_POINT;composition.ptCurrentPos=candidate.ptCurrentPos;
-            ImmSetCompositionWindow(context,&composition);
+        if(msg==WM_IME_COMPOSITION && (lParam&GCS_RESULTSTR)) {commit(Composition(context,GCS_RESULTSTR));m_composing=false;}
+        if(msg==WM_IME_STARTCOMPOSITION || (lParam&GCS_COMPSTR)) {
+            m_imeSession = ImeSession::Active;
+            const QString preedit=Composition(context,GCS_COMPSTR);
+            QList<QInputMethodEvent::Attribute> attributes;
+            QTextCharFormat format;format.setUnderlineStyle(QTextCharFormat::SingleUnderline);
+            attributes.append({QInputMethodEvent::TextFormat,0,static_cast<int>(preedit.size()),format});
+            const LONG cursor=ImmGetCompositionStringW(context,GCS_CURSORPOS,nullptr,0);
+            attributes.append({QInputMethodEvent::Cursor,std::clamp<int>(cursor,0,preedit.size()),1,{}});
+            QInputMethodEvent event(preedit,attributes);
+            QCoreApplication::sendEvent(m_window,&event);
+            m_composing = m_imeSession == ImeSession::Active && !preedit.isEmpty();
         }
+        QInputMethodQueryEvent query(Qt::ImCursorRectangle);QCoreApplication::sendEvent(focus,&query);
+        const QRectF caret=focus->mapRectToScene(query.value(Qt::ImCursorRectangle).toRectF());
+        CANDIDATEFORM candidate{};candidate.dwStyle=CFS_EXCLUDE;
+        candidate.ptCurrentPos={static_cast<LONG>(caret.left()),static_cast<LONG>(caret.bottom())};
+        candidate.rcArea={static_cast<LONG>(caret.left()),static_cast<LONG>(caret.top()),static_cast<LONG>(caret.right()+1),static_cast<LONG>(caret.bottom()+1)};
+        ImmSetCandidateWindow(context,&candidate);
+        COMPOSITIONFORM composition{};composition.dwStyle=CFS_POINT;composition.ptCurrentPos=candidate.ptCurrentPos;
+        ImmSetCompositionWindow(context,&composition);
         ImmReleaseContext(nativeWindow,context);return true;
     }
-    if(msg==WM_KILLFOCUS) {QInputMethodEvent event;QCoreApplication::sendEvent(m_window,&event);m_composing=false;m_highSurrogate={};}
 #else
     (void)nativeWindow;(void)msg;(void)wParam;(void)lParam;(void)enabled;(void)guildEnabled;(void)chatPointerEnabled;
 #endif

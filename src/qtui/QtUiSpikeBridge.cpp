@@ -1102,6 +1102,7 @@ public:
     void shutdown()
     {
         m_active = false;
+        m_chatInput.setScene(nullptr,nullptr);
         m_nativeGraphicsInitialized = false;
         m_nativeTargetMirrorVertically = false;
         m_nativeGraphicsBackend = RenderBackendType::LegacyDirect3D7;

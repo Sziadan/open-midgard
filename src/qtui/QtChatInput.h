@@ -1,6 +1,7 @@
 #pragma once
 #include "QtUiRuntime.h"
 #include <QChar>
+#include <QMetaObject>
 class QQuickWindow;
 class QQuickItem;
 
@@ -8,13 +9,21 @@ class QQuickItem;
 // Legacy windows retain their native routing outside those panel bounds.
 class QtChatInput {
 public:
-    void setScene(QQuickWindow* window,QQuickItem* root) {m_window=window;m_root=root;}
+    QtChatInput() = default;
+    ~QtChatInput();
+    QtChatInput(const QtChatInput&) = delete;
+    QtChatInput& operator=(const QtChatInput&) = delete;
+    void setScene(QQuickWindow* window,QQuickItem* root);
     bool pointerCaptured() const {return m_pointerGrab;}
     bool handle(RoNativeWindowHandle nativeWindow,RoWindowMessage message,RoWindowWParam wParam,RoWindowLParam lParam,bool enabled,bool guildEnabled=false,bool chatPointerEnabled=true);
 private:
+    enum class ImeSession { Idle, Active, Abandoned };
+    void abandonTextInput();
     QQuickWindow* m_window=nullptr;
     QQuickItem* m_root=nullptr;
+    QMetaObject::Connection m_focusChanged;
     bool m_pointerGrab=false;
     bool m_composing=false;
+    ImeSession m_imeSession=ImeSession::Idle;
     QChar m_highSurrogate;
 };
