@@ -14,6 +14,7 @@
 #include "gamemode/Commerce.h"
 #include "gamemode/GameMode.h"
 #include "gamemode/GameModePacket.h"
+#include "gamemode/ItemSnapshot.h"
 #include "gamemode/LoginMode.h"
 #include "ui/UISelectServerWnd.h"
 #include "ui/UIWaitWnd.h"
@@ -11790,6 +11791,90 @@ void TradeCancelProductionSendReplay()
             && !ro::commerce::state.tradeWaiting
             && ro::commerce::state.tradeCancellation == ro::commerce::TradeCancellation::None,
             "server acknowledgment did not release the timed-out trade");
+
+        auto& trade = ro::commerce::state;
+        auto dispatchActive = [&](int bufferedBytes) {
+            Require(ProcessGameModePacketLoop(mode, *connection, router, 1).packetsDispatched == 1
+                && PacketStreamReplayAccess::BufferedBytes(*connection) == bufferedBytes,
+                "active trade frame did not dispatch at the expected stream boundary");
+        };
+        const auto sendActive = [&](const std::vector<u8>& frames) {
+            peer.Send(frames);
+            WaitKernelPending(PacketStreamReplayAccess::Native(*connection), static_cast<int>(frames.size()));
+        };
+        Require(ro::commerce::PlayerAction(CGameMode::PlayerContext_RequestDeal, target, "Timeout peer")
+            && peer.ReceiveExact(6) == std::vector<u8>{0xe4,0,0x12,0x34,0x56,0x78},
+            "could not request the active trade refund fixture");
+        sendActive({0xf5,1,3,0x12,0x34,0x56,0x78,90,0});
+        dispatchActive(0);
+        Require(trade.tradeActive && trade.trade.visible, "trade acceptance did not open the exchange");
+
+        constexpr u16 refundIndex = 97;
+        Require(!g_session.GetInventoryItemByIndex(refundIndex), "trade refund fixture slot is already in use");
+        auto savedNormalItems = g_session.GetInventoryItems();
+        savedNormalItems.remove_if([](const ITEM_INFO& item) {
+            return ro::item_snapshot::IsEquipmentType(item.m_itemType);
+        });
+        ITEM_INFO stock{};
+        stock.m_itemIndex = refundIndex;
+        stock.SetItemId(501);
+        stock.m_isIdentified = 1;
+        stock.m_num = 5;
+        g_session.SetInventoryItem(stock);
+        if (!g_session.GetSelectedCharacterInfo()) g_session.SetSelectedCharacterAppearance({});
+        auto* character = g_session.GetMutableSelectedCharacterInfo();
+        const int savedMoney = character->money;
+        character->money = 1000;
+        ro::commerce::Command amount{};
+        amount.action = "offerTrade";
+        amount.index = refundIndex;
+        amount.amount = 2;
+        Require(ro::commerce::Action(amount) && peer.ReceiveExact(8) == std::vector<u8>{0xe8,0,97,0,2,0,0,0},
+            "active trade did not send the item offer");
+        sendActive({0xea,0,97,0,0});
+        dispatchActive(0);
+        const auto available = [&] {
+            const auto* item = g_session.GetInventoryItemByIndex(refundIndex);
+            return item && item->GetItemId() == 501 ? item->m_num : 0;
+        };
+        Require(trade.localOffer.size() == 1 && trade.localOffer.front().amount == 2 && available() == 3,
+            "item acknowledgement did not reserve the offered units");
+        // A selected inventory refresh still reports all five server-side units.
+        sendActive({0xe8,2,26,0,97,0,0xf5,1,0,1,5,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0});
+        dispatchActive(0);
+        Require(available() == 3 && trade.localOffer.size() == 1 && trade.localOffer.front().amount == 2,
+            "inventory refresh released an acknowledged trade reservation");
+        amount.action = "tradeZeny";
+        amount.amount = 250;
+        Require(ro::commerce::Action(amount) && peer.ReceiveExact(8) == std::vector<u8>{0xe8,0,0,0,250,0,0,0}
+            && trade.localZeny == 250 && character->money == 1000,
+            "the Zeny offer changed the authoritative wallet");
+        Require(ro::commerce::Action(close) && peer.ReceiveExact(2) == std::vector<u8>{0xed,0}
+            && trade.tradeActive && trade.tradeCancellation == ro::commerce::TradeCancellation::Cancel,
+            "active cancellation did not retain its pending offer");
+
+        std::vector<u8> refund{0xd4,2,97,0,2,0,0xf5,1,1};
+        refund.resize(29);
+        const std::vector<u8> wallet{0xb1,0,20,0,0x4c,4,0,0}; // Authoritative balance 1100.
+        refund.insert(refund.end(), wallet.begin(), wallet.end());
+        refund.insert(refund.end(), {0xee,0});
+        sendActive(refund);
+        dispatchActive(10);
+        Require(available() == 5 && trade.tradeActive && trade.localOffer.size() == 1,
+            "the refund did not restore inventory independently of the pending trade");
+        dispatchActive(2);
+        Require(character->money == 1100 && trade.tradeActive && trade.localZeny == 250,
+            "the authoritative wallet update changed the offer or added the virtual Zeny");
+        dispatchActive(0);
+        Require(!trade.tradeActive && !trade.trade.visible && !trade.localZeny && trade.localOffer.empty()
+            && trade.tradeCancellation == ro::commerce::TradeCancellation::None
+            && available() == 5 && character->money == 1100,
+            "terminal cancellation applied a second refund or retained the offer");
+        sendActive({0xee,0});
+        dispatchActive(0);
+        Require(available() == 5 && character->money == 1100, "duplicate terminal cancel changed a balance");
+        g_session.ReplaceInventoryCategory(false, std::move(savedNormalItems));
+        character->money = savedMoney;
     }
     connection->Disconnect();
     ro::commerce::state = savedState;

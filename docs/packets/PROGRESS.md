@@ -5361,3 +5361,7 @@ Production command replay verifies rejection before send and exact wire output f
 ## 2026-11-28 — PK40.05 result-4 equipment returns
 
 The client preserves one unit when an auction cancellation repeats equipment that an inventory snapshot already restored. Production replay covers immediate and asynchronous refusal, an empty snapshot and refund into a different slot after slot reuse. Stackable refund ownership across snapshots remains open. Commit subject `packet(PK40.05): reconcile auction returns with equipment snapshots`. [Auction verification](evidence/PK40.05-selected-verification.md)
+
+## 2026-11-28 — PK37.03 active trade inventory refresh and cancellation
+
+Inventory snapshots now preserve acknowledged trade reservations until the server settles them. Production loopback replay covers the selected offer and cancel sends, a full stack snapshot, the item return and wallet update before terminal cancellation, and a repeated terminal reply. Live two-client settlement remains open. Commit subject `packet(PK37.03): preserve trade reservations across inventory refresh`. [Trade cancellation](evidence/PK37.03-trade-cancellation.md)

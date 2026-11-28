@@ -2760,6 +2760,19 @@ void ApplyInventoryList(CGameMode& mode, const PacketView& packet, bool equipmen
 {
     std::list<ITEM_INFO> items;
     if (!StageSessionItemList(packet, equipment, false, items)) return;
+    const auto& trade = ro::commerce::state;
+    if (trade.tradeActive) {
+        // Server snapshots include acknowledged offers until the trade settles.
+        // Keep those units reserved so the cancellation item-add can return them.
+        for (const auto& offer : trade.localOffer) {
+            const auto row = std::find_if(items.begin(), items.end(), [&](const ITEM_INFO& item) {
+                return item.m_itemIndex == offer.item.m_itemIndex && item.GetItemId() == offer.item.GetItemId();
+            });
+            if (row == items.end()) continue;
+            if (offer.amount >= static_cast<u32>(row->m_num)) items.erase(row);
+            else row->m_num -= static_cast<int>(offer.amount);
+        }
+    }
     auto& staged = mode.m_auctionStaging;
     if (staged.stagedIndex) {
         const auto row = std::find_if(items.begin(), items.end(), [&](const ITEM_INFO& item) {
