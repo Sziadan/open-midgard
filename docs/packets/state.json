@@ -2086,9 +2086,10 @@
         "docs/packets/evidence/PK48.02-entry-trade-actor-reaction-review.md",
         "docs/packets/evidence/PK48.02-movement-action-range-review.md",
         "docs/packets/evidence/PK48.02-actor-entry-time-and-vanish-review.md",
-        "docs/packets/evidence/PK48.02-character-lifecycle-and-map-acceptance-review.md"
+        "docs/packets/evidence/PK48.02-character-lifecycle-and-map-acceptance-review.md",
+        "docs/packets/evidence/PK48.02-login-to-map-handoff-review.md"
       ],
-      "commit_subject": "packet(PK48.02): reconcile character lifecycle and map acceptance"
+      "commit_subject": "packet(PK48.02): reconcile login-to-map handoff contracts"
     },
     "PK48.03": {
       "status": "COMPLETED",

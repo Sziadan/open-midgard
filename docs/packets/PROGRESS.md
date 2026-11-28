@@ -5137,3 +5137,7 @@ Starting from 6f811396, reconciled nine classifications in `70771af9..560cdca0`.
 ## 2026-11-28 — PK48.02 character lifecycle and map acceptance reconciliation
 
 Starting from a9acd39b, reconciled 13 classifications in `e6f3d2c3..70771af9`. Compiled the pinned writers and entry guards, including the `0081` fallback when no map server is available. Full stream replay and three focused checks passed in 17.62 seconds. The ledger remains at 303 verified and 11 unreviewed. Commit subject `packet(PK48.02): reconcile character lifecycle and map acceptance`. [Review evidence](evidence/PK48.02-character-lifecycle-and-map-acceptance-review.md)
+
+## 2026-11-28 — PK48.02 login-to-map handoff reconciliation
+
+Starting from bad6086f, reconciled five verified classifications in `b9045551..e6f3d2c3`. The pinned writers matched all five reply layouts, including login and map LAN endpoint overrides and the selected empty unblock date. Full stream replay and two focused checks passed in 17.62 seconds. The ledger remains at 303 verified and 11 unreviewed. Commit subject `packet(PK48.02): reconcile login-to-map handoff contracts`. [Review evidence](evidence/PK48.02-login-to-map-handoff-review.md)

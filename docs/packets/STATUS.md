@@ -1,6 +1,6 @@
 # Packet implementation status
 
-**Recent packet review**. The independent reconciliations account for 459 classification changes, including 217 verified rows. The latest batch checked 13 character lifecycle, list, disconnect, and map acceptance rows. The selected writer probe and four replay checks passed. Live acceptance and final review remain open. [Character lifecycle review](evidence/PK48.02-character-lifecycle-and-map-acceptance-review.md) [Actor entry and time review](evidence/PK48.02-actor-entry-time-and-vanish-review.md)
+**Recent packet review**. The independent reconciliations account for 464 classification changes, including 222 verified rows. The latest batch checked the five selected login-to-map responses. The selected byte probe and three production replay checks passed. Live acceptance and final review remain open. [Login-to-map review](evidence/PK48.02-login-to-map-handoff-review.md) [Character lifecycle review](evidence/PK48.02-character-lifecycle-and-map-acceptance-review.md)
 
 **Trade and guild contract review**. The selected trade writer and client replay verify failure delivery to both sides of a pending trade with the server distance patch. The selected guild writer and Ref dispatcher agree on `017F` text and ownership. Live checks remain open. [Independent review](evidence/PK48.02-trade-guild-crosscheck.md)
 
