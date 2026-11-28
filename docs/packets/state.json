@@ -2138,7 +2138,7 @@
         "docs/packets/evidence/PK48.04-headline-acceptance-audit.md",
         "docs/packets/evidence/PK48.04-guild-and-party-leaf-audit.md"
       ],
-      "commit_subject": "packet(PK48.04): reconcile guild and party leaf evidence"
+      "commit_subject": "packet(PK48.04): refresh full local regression evidence"
     },
     "PK49.01": {
       "status": "NOT_STARTED",

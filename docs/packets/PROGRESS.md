@@ -5341,3 +5341,7 @@ Selected `02D2` and `02E9` now reach the open Qt cart through the production rec
 ## 2026-11-28 — PK09.21 actor speech lifetime
 
 Ordinary actor speech now uses the reference's fixed five-second timer. Production receipt replay and Qt world captures verify nearby speech, party replacement, visibility and expiry. Commit subject `packet(PK09.21): restore and verify actor speech bubble expiry`. [Primary chat evidence](evidence/PK09.21-primary.md)
+
+## 2026-11-28 — PK48.04 full local regression refresh
+
+The current deployment-disabled build passed all 213 application and 484 standalone tests. Both JUnit reports recorded zero skipped or failed cases. The standalone audit refreshed three existing generated effect launch references. The installed OldRO executable hash matched before and after. Live and profile-specific gates remain open. Commit subject `packet(PK48.04): refresh full local regression evidence`. [Acceptance audit](evidence/PK48.04-headline-acceptance-audit.md)
