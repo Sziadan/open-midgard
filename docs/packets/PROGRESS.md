@@ -5181,3 +5181,7 @@ Starting from b1dff8e0, reconciled 11 verified classifications in `1a41887c..7b6
 ## 2026-11-28 — PK48.02 commerce results and cart snapshots reconciliation
 
 Starting from 6a6ae9c8, reconciled seven verified classifications in `33f18f0c..1a41887c`. The selected probe matched NPC and trade results and the full cart category frames. Cart refreshes now clear an omitted category when the received list accounts for the occupied count. The ledger remains at 303 verified and 11 unreviewed. Commit subject `packet(PK48.02): reconcile commerce results and complete cart refreshes`. [Review evidence](evidence/PK48.02-commerce-results-and-cart-snapshots-review.md)
+
+## 2026-11-28 — PK48.02 cart deltas and vending failure reconciliation
+
+Starting from f15d2f5a, reconciled the six verified and one inactive classifications in `befaa264..33f18f0c`. The selected probe matched all seven reply writers. The inactive `00F1` writer has no call site. Three client checks passed in 20.88 seconds. The ledger remains at 303 verified and 11 unreviewed. Commit subject `packet(PK48.02): reconcile cart deltas and vending failures`. [Review evidence](evidence/PK48.02-cart-deltas-and-vending-failure-review.md)
