@@ -5433,3 +5433,7 @@ The selected inventory frames omit the pet's unique ID. The client now drops a s
 ## 2026-11-28 — PK30.01 selected relationship wire contract
 
 Reconciled the marriage, divorce and adoption producers, client requests, rejection codes and the inactive legacy targeting packet against the selected server. Commit subject `packet(PK30.01): reconcile relationship wire contracts`. [Selected wire evidence](evidence/PK30.01-relationship-wire.md#pk3001-selected-wire-and-branch-checklist)
+
+## 2026-11-28 — PK30.02 selected relationship receive implementation
+
+Verified the registered marriage, divorce, invitation and rejection routes and the inactive legacy frame. Full stream, world-entry handoff and native/Qt chat-state rendering passed in 18.64 seconds. Commit subject `packet(PK30.02): verify selected relationship receive routes`. [Receive evidence](evidence/PK30.01-relationship-wire.md#pk3002-selected-receive-implementation)
