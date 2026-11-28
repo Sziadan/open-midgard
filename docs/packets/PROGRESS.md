@@ -5169,3 +5169,7 @@ Starting from 486738dc, reconciled five verified classifications in `fc1d626f..1
 ## 2026-11-28 — PK48.02 item-use and storage reconciliation
 
 Starting from 5747854c, reconciled four verified classifications in `f15faf8a..fc1d626f`. The selected source probe matched storage counts, typed deltas, and use acknowledgements. Full storage refreshes now clear an omitted category when the other received category accounts for the entire occupied count. The ledger remains at 303 verified and 11 unreviewed. Commit subject `packet(PK48.02): reconcile item use and complete storage refreshes`. [Review evidence](evidence/PK48.02-item-use-and-storage-review.md)
+
+## 2026-11-28 — PK48.02 floor items and equipment reconciliation
+
+Starting from 65c750ee, reconciled eight verified classifications in `7b64b58e..f15faf8a`. The selected probe matched complete floor, pickup, equipment, throw and ammo replies and their send scopes. Three client checks passed in 16.94 seconds. The ledger remains at 303 verified and 11 unreviewed. Commit subject `packet(PK48.02): reconcile floor items and equipment contracts`. [Review evidence](evidence/PK48.02-floor-items-and-equipment-review.md)

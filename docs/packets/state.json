@@ -2095,9 +2095,10 @@
         "docs/packets/evidence/PK48.02-pvp-manner-and-colored-notice-review.md",
         "docs/packets/evidence/PK48.02-mvp-and-legacy-ranking-review.md",
         "docs/packets/evidence/PK48.02-item-selection-and-reward-review.md",
-        "docs/packets/evidence/PK48.02-item-use-and-storage-review.md"
+        "docs/packets/evidence/PK48.02-item-use-and-storage-review.md",
+        "docs/packets/evidence/PK48.02-floor-items-and-equipment-review.md"
       ],
-      "commit_subject": "packet(PK48.02): reconcile item use and complete storage refreshes"
+      "commit_subject": "packet(PK48.02): reconcile floor items and equipment contracts"
     },
     "PK48.03": {
       "status": "COMPLETED",
