@@ -1,6 +1,6 @@
 # Packet implementation status
 
-**Recent packet review**. The independent reconciliations account for 370 classification changes, including 156 verified rows. The latest batch checked seven skill, refine, adoption, and actor profile rows. Full packet replay and two focused checks passed. Live acceptance and final review remain open. [Skill, refine, and actor review](evidence/PK48.02-skill-refine-actor-range-reconciliation.md) [Homunculus and mail readback review](evidence/PK48.02-homunculus-mail-range-reconciliation.md)
+**Recent packet review**. The independent reconciliations account for 383 classification changes, including 167 verified rows. The latest batch checked thirteen social, repair, and status rows. Full packet replay and three focused checks passed. Live acceptance and final review remain open. [Social, repair, and status review](evidence/PK48.02-social-repair-status-range-reconciliation.md) [Skill, refine, and actor review](evidence/PK48.02-skill-refine-actor-range-reconciliation.md)
 
 **Trade and guild contract review**. The selected trade writer and client replay verify failure delivery to both sides of a pending trade with the server distance patch. The selected guild writer and Ref dispatcher agree on `017F` text and ownership. Live checks remain open. [Independent review](evidence/PK48.02-trade-guild-crosscheck.md)
 

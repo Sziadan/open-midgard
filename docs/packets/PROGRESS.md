@@ -5101,3 +5101,7 @@ Starting from 336c89f6, reconciled eight classifications in `15d836ae..e639f368`
 ## 2026-11-28 — PK48.02 skill notices, refinement, and actor profile reconciliation
 
 Starting from 438713d1, reconciled seven classifications in `38fb6d4e..15d836ae`. Pinned writers matched four complete notice fixtures. The compiled actor enum confirmed the older and selected profile opcodes. Full stream replay and two focused CTests passed. The ledger totals remain 303 verified and 11 unreviewed. Commit subject `packet(PK48.02): reconcile refine notices and actor profile gates`. Continue with `a7f09ae9..38fb6d4e`. [Review evidence](evidence/PK48.02-skill-refine-actor-range-reconciliation.md)
+
+## 2026-11-28 — PK48.02 social, repair, and status reconciliation
+
+Starting from 2a5eb5d7, reconciled thirteen classifications in `a7f09ae9..38fb6d4e`. Three pinned writers matched five complete fixtures. Full packet replay and three focused tests passed in 17.43 seconds. The ledger totals remain 303 verified and 11 unreviewed. Commit subject `packet(PK48.02): reconcile social repair and status contracts`. Continue with `3b31c0a3..a7f09ae9`. [Review evidence](evidence/PK48.02-social-repair-status-range-reconciliation.md)
