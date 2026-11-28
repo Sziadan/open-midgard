@@ -5193,3 +5193,7 @@ Starting from 1d8f91dc, reconciled 30 inactive classifications in `395e49ff..bef
 ## 2026-11-28 — PK48.02 later parsers and NPC progress reconciliation
 
 Starting from ba8ea6bb, reconciled 15 classifications in `ee35cd3f..395e49ff`. The selected probe confirmed 12 absent later IDs and one reserved bot-check slot. Four later registry controls confirmed parser ownership, and both active NPC progress frames matched. Three client checks passed in 17.36 seconds. The ledger remains at 303 verified and 11 unreviewed. Commit subject `packet(PK48.02): reconcile later parsers and NPC progress`. [Review evidence](evidence/PK48.02-later-parsers-and-progress-review.md)
+
+## 2026-11-28 — PK48.02 legacy cross-stage reconciliation
+
+Starting from 52cf08e4, reconciled 13 inactive classifications in `eef2a1c3..ee35cd3f`. The three stage registry probes matched the reserved map lengths and active controls. Three client checks passed in 17.06 seconds. The ledger remains at 303 verified and 11 unreviewed. Commit subject `packet(PK48.02): reconcile legacy cross-stage packet contracts`. [Review evidence](evidence/PK48.02-legacy-cross-stage-review.md)
