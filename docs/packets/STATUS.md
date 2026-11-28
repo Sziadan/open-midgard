@@ -14,7 +14,7 @@
 
 **SSO login framing**. A server patch validates `0825` lengths before authentication and bounds the token copy. Isolated checks passed for fragmentation, coalescing, and invalid lengths. A verified credential issuer and server integration remain open. [Login request contract](contracts/PK44.LOGIN-REQUESTS.md#selected-sso-review)
 
-**Character rename**. A server patch binds a prepared name to the validated character ID and clears that preparation after the commit attempt. Isolated checks passed for legacy ownership and the later inline-name branch. A supported chooser profile and server integration remain open. [Rename contract](contracts/PK44.CHAR-RENAME.md#prepared-name-patch)
+**Character rename and slot moves**. The original rename exchange is traced through the chooser and login handlers. The selected records omit rename eligibility, and a supported slot-move action remains unverified. Both server patches matched the isolated build source and passed the independent parser and reply probes. [Rename and slot-move review](evidence/PK48.02-character-rename-and-slot-move-review.md)
 
 **Character slot moves**. A server patch bounds the failure reply's slot lookup. The selected writer passed byte-level checks for valid and invalid indices in an isolated probe. The patch still needs integration into an authoritative server release, and the client needs a supported chooser action. [Slot-move contract](contracts/PK44.CHAR-SLOT-MOVE.md)
 

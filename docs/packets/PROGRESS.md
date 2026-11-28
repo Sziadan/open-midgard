@@ -5273,3 +5273,7 @@ Starting from `09aab5e8`, reconciled the 14 inactive rows in `d733e16c..068558af
 ## 2026-11-28 — PK48.02 selected character roster paging
 
 The selected server writer probe compared both roster formats for counts zero through nine. The rebuilt native chooser replay verified silent navigation and selection of slot 8 from a full ordinary roster. Three client checks passed in 17.47 seconds. The optional paging pair remains unreviewed pending a supported client trigger and receive route. Commit subject `packet(PK48.02): verify full selected character roster paging`. [Paging review](evidence/PK48.02-character-paging-reachability-review.md)
+
+## 2026-11-28 — PK48.02 character rename and slot-move boundaries
+
+The isolated character-server target passed its build check, and the tracked patches reproduced its three patched files. Independent probes verified selected rename results and state consumption and the patched slot-move reply. Five client checks passed in 17.17 seconds. The six classifications remain open for the supported client paths and live acceptance. Commit subject `packet(PK48.02): verify character rename and slot move boundaries`. [Rename and slot-move review](evidence/PK48.02-character-rename-and-slot-move-review.md)

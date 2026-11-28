@@ -2121,9 +2121,10 @@
         "docs/packets/evidence/PK48.02-login-aliases-and-party-position-review.md",
         "docs/packets/evidence/PK48.02-login-and-character-feature-gates-review.md",
         "docs/packets/evidence/PK48.02-later-feature-gates-and-ledger-review.md",
-        "docs/packets/evidence/PK48.02-character-paging-reachability-review.md"
+        "docs/packets/evidence/PK48.02-character-paging-reachability-review.md",
+        "docs/packets/evidence/PK48.02-character-rename-and-slot-move-review.md"
       ],
-      "commit_subject": "packet(PK48.02): verify full selected character roster paging"
+      "commit_subject": "packet(PK48.02): verify character rename and slot move boundaries"
     },
     "PK48.03": {
       "status": "COMPLETED",
