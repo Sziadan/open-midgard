@@ -5041,3 +5041,7 @@ Starting from 7e9342dd, reconciled all 13 classification changes in `ac9b52a7..8
 ## 2026-11-28 — PK48.02 ground skill, status, and prompt reconciliation
 
 Starting from 76b9e099, reconciled all 12 classification changes in `631ac8fa..ac9b52a7`. Three extracted writers matched complete independent attack-distance, attack-range, and compass fixtures. Seven focused production CTests passed. The totals remain 303 verified and 11 unreviewed. Commit subject `packet(PK48.02): reconcile ground skills and prompt contracts`. Continue with `b2ca1e08..631ac8fa`. [Review evidence](evidence/PK48.02-ground-status-range-reconciliation.md)
+
+## 2026-11-28 — PK48.02 player skill and legacy damage reconciliation
+
+Starting from 18cacad8, reconciled all six classification changes in `b2ca1e08..631ac8fa`. The extracted probe verified the selected skill failure frame and two send gates, plus the selected damage opcode and size. Four focused CTests passed. The totals remain 303 verified and 11 unreviewed. Commit subject `packet(PK48.02): reconcile player skills and damage gates`. Continue with `27b7f803..b2ca1e08`. [Review evidence](evidence/PK48.02-player-skill-range-reconciliation.md)
