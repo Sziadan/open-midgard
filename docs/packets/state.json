@@ -2113,9 +2113,10 @@
         "docs/packets/evidence/PK48.02-commerce-and-crafting-request-review.md",
         "docs/packets/evidence/PK48.02-pet-and-native-companion-request-review.md",
         "docs/packets/evidence/PK48.02-character-deletion-and-early-booking-review.md",
-        "docs/packets/evidence/PK48.02-battleground-chat-and-buying-store-review.md"
+        "docs/packets/evidence/PK48.02-battleground-chat-and-buying-store-review.md",
+        "docs/packets/evidence/PK48.02-auction-and-cash-shop-request-review.md"
       ],
-      "commit_subject": "packet(PK48.02): reconcile battleground chat and buying store gates"
+      "commit_subject": "packet(PK48.02): reconcile auction and cash shop requests"
     },
     "PK48.03": {
       "status": "COMPLETED",
