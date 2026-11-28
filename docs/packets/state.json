@@ -2054,9 +2054,10 @@
         "docs/packets/evidence/PK48.02-skill-and-pk44-crosscheck.md",
         "docs/packets/evidence/PK48.02-trade-guild-crosscheck.md",
         "docs/packets/evidence/PK13.03-rathena-trade-distance-reply.patch",
-        "docs/packets/evidence/PK48.02-recent-row-reconciliation.md"
+        "docs/packets/evidence/PK48.02-recent-row-reconciliation.md",
+        "docs/packets/evidence/PK48.02-earlier-row-reconciliation.md"
       ],
-      "commit_subject": "packet(PK48.02): reconcile six recent verified packets"
+      "commit_subject": "packet(PK48.02): reconcile pet skill and display contracts"
     },
     "PK48.03": {
       "status": "COMPLETED",

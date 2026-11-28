@@ -5025,3 +5025,7 @@ Starting from d02800e3, checked the selected trade and guild writers against exa
 ## 2026-11-28 — PK48.02 recent row reconciliation
 
 Starting from 5134a750, joined the coverage ledger to its 02eced90 baseline by discovery ID. All six classification changes now link independent writer and production evidence. A fresh MinGW probe verified graffiti, empty and nonempty Auto Spell, and the selected blank account reply. Three focused production CTests passed. The verified count is 303 and the unreviewed count is 11. Commit subject `packet(PK48.02): reconcile six recent verified packets`. Continue with selections from the earlier `42049a9e..02eced90` range. [Review evidence](evidence/PK48.02-recent-row-reconciliation.md)
+
+## 2026-11-28 — PK48.02 pet, skill, and display row reconciliation
+
+Starting from 9534178d, reconciled all 11 classification changes in `42049a9e..02eced90`. Ten independent selected writer probes matched literal frames. The existing `01AC` writer evidence was cross-checked with the focused dummy reveal replay. Ten production CTests passed in 24.62 seconds. The totals remain 303 verified and 11 unreviewed. Commit subject `packet(PK48.02): reconcile pet skill and display contracts`. Continue with the `8a74abac..42049a9e` guild range. [Review evidence](evidence/PK48.02-earlier-row-reconciliation.md)
