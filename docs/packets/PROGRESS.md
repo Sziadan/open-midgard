@@ -5221,3 +5221,7 @@ Starting from `2d772f23`, reconciled the 15 outstanding classifications in `857c
 ## 2026-11-28 — PK48.02 party, guild and quest request reconciliation
 
 Starting from `247565fb`, reconciled 14 classifications in `e3d98d4c..857c856c`. The effective registry and extracted party EXP parser passed, along with five client checks in 17.09 seconds. The ledger remains at 303 verified and 11 unreviewed. Commit subject `packet(PK48.02): reconcile party guild and quest requests`. [Party, guild and quest request review](evidence/PK48.02-party-guild-and-quest-request-review.md)
+
+## 2026-11-28 — PK48.02 chat, party, guild and friend request reconciliation
+
+Starting from `6909b052`, reconciled 27 classifications in `2146d719..e3d98d4c`. The effective registry and extracted party creation and reply parsers passed, along with five client checks in 17.81 seconds. The ledger remains at 303 verified and 11 unreviewed. Commit subject `packet(PK48.02): reconcile chat party guild and friend requests`. [Chat, party, guild and friend request review](evidence/PK48.02-chat-party-guild-and-friend-request-review.md)

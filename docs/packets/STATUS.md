@@ -1,6 +1,6 @@
 # Packet implementation status
 
-**Recent packet review**. The independent reconciliations account for 774 classification changes, including 298 verified rows. The latest batch checked 14 party, guild and quest requests. The registry, party EXP parser and five client checks passed. Live acceptance and final review remain open. [Party, guild and quest request review](evidence/PK48.02-party-guild-and-quest-request-review.md)
+**Recent packet review**. The independent reconciliations account for 801 classification changes, including 298 verified rows. The latest batch checked 27 chat and social requests. The selected registry, party variant parser probe and five client checks passed. Live acceptance and final review remain open. [Chat, party, guild and friend request review](evidence/PK48.02-chat-party-guild-and-friend-request-review.md)
 
 **Trade and guild contract review**. The selected trade writer and client replay verify failure delivery to both sides of a pending trade with the server distance patch. The selected guild writer and Ref dispatcher agree on `017F` text and ownership. Live checks remain open. [Independent review](evidence/PK48.02-trade-guild-crosscheck.md)
 

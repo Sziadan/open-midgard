@@ -2108,9 +2108,10 @@
         "docs/packets/evidence/PK48.02-selected-outbound-command-and-transaction-review.md",
         "docs/packets/evidence/PK48.02-entry-movement-and-map-controls-review.md",
         "docs/packets/evidence/PK48.02-skill-social-and-progress-request-review.md",
-        "docs/packets/evidence/PK48.02-party-guild-and-quest-request-review.md"
+        "docs/packets/evidence/PK48.02-party-guild-and-quest-request-review.md",
+        "docs/packets/evidence/PK48.02-chat-party-guild-and-friend-request-review.md"
       ],
-      "commit_subject": "packet(PK48.02): reconcile party guild and quest requests"
+      "commit_subject": "packet(PK48.02): reconcile chat party guild and friend requests"
     },
     "PK48.03": {
       "status": "COMPLETED",
