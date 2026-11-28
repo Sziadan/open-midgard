@@ -1661,9 +1661,10 @@
         "docs/packets/evidence/PK44.04-character-request-directions.md",
         "docs/packets/evidence/PK44.04-focused-replay-rerun.md",
         "docs/packets/evidence/PK44.04-rathena-slot-move-bounds.patch",
-        "docs/packets/evidence/PK44.04-rathena-rename-ownership.patch"
+        "docs/packets/evidence/PK44.04-rathena-rename-ownership.patch",
+        "docs/packets/evidence/PK44.04-rathena-sso-frame-bounds.patch"
       ],
-      "commit_subject": "packet(PK44.04): bind legacy rename preparation to character"
+      "commit_subject": "packet(PK44.04): prepare bounded SSO frame parsing"
     },
     "PK45.01": {
       "status": "COMPLETED",

@@ -4997,3 +4997,7 @@ Starting from db9d1000, prepared a server patch for the selected `08D5` failure 
 ## 2026-11-28 — PK44.04 legacy rename ownership
 
 Starting from 071f95e7, prepared a server patch pairing legacy validation with the character ID and consuming it on commit or list refresh. The patch passed `git apply --check` against the pinned source, including alongside the slot-move patch. Isolated MinGW parser and writer probes passed for the selected legacy branch and the later inline-name branch. Full server integration and a supported client profile that supplies rename eligibility remain open. Commit subject `packet(PK44.04): bind legacy rename preparation to character`. Continue with `0825` frame and credential ownership. [Rename evidence](contracts/PK44.CHAR-RENAME.md#prepared-name-patch)
+
+## 2026-11-28 — PK44.04 SSO frame bounds
+
+Starting from f3ea7cf5, prepared a server patch validating the declared dynamic length before dispatch and bounding the selected `0825` credential copy. A MinGW parser probe passed on temporary patched sources with an isolated FIFO and fake authentication. It covered malformed declarations, fragmentation, coalescing, and empty or capped tokens. Supported credential negotiation and authoritative integration remain open. Commit subject `packet(PK44.04): prepare bounded SSO frame parsing`. Continue with the `0ACF`/`0AE3` OTP boundary. [SSO evidence](contracts/PK44.LOGIN-REQUESTS.md#selected-sso-review)
