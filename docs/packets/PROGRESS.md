@@ -5037,3 +5037,7 @@ Starting from 428e64d1, reconciled all 24 classification changes in `8a74abac..4
 ## 2026-11-28 — PK48.02 guild summary and roster reconciliation
 
 Starting from 7e9342dd, reconciled all 13 classification changes in `ac9b52a7..8a74abac`. Independent probes reproduced the selected summary and disband result frames. Full production stream replay and three focused guild CTests passed in 23.19 seconds. The totals remain 303 verified and 11 unreviewed. Commit subject `packet(PK48.02): reconcile guild summary and roster contracts`. Continue with `631ac8fa..ac9b52a7`. [Review evidence](evidence/PK48.02-guild-summary-range-reconciliation.md)
+
+## 2026-11-28 — PK48.02 ground skill, status, and prompt reconciliation
+
+Starting from 76b9e099, reconciled all 12 classification changes in `631ac8fa..ac9b52a7`. Three extracted writers matched complete independent attack-distance, attack-range, and compass fixtures. Seven focused production CTests passed. The totals remain 303 verified and 11 unreviewed. Commit subject `packet(PK48.02): reconcile ground skills and prompt contracts`. Continue with `b2ca1e08..631ac8fa`. [Review evidence](evidence/PK48.02-ground-status-range-reconciliation.md)

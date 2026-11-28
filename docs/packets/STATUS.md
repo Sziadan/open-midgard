@@ -1,6 +1,6 @@
 # Packet implementation status
 
-**Recent packet review**. Fifty-four classification changes have evidence mapped by row. The latest batch checked the pinned summary and disband writers, reconciled eleven verified and two inactive rows, and passed full stream replay plus three focused guild checks. Earlier reconciliation and the final audit remain open. [Guild summary and roster review](evidence/PK48.02-guild-summary-range-reconciliation.md) [Guild and legacy review](evidence/PK48.02-guild-range-reconciliation.md)
+**Recent packet review**. Sixty-six classification changes have evidence mapped by row. The latest batches checked five pinned writers and reconciled 25 rows. Full stream replay, three focused guild checks, and seven skill, status, and NPC checks passed. Earlier reconciliation and the final audit remain open. [Ground, status, and prompt review](evidence/PK48.02-ground-status-range-reconciliation.md) [Guild summary and roster review](evidence/PK48.02-guild-summary-range-reconciliation.md)
 
 **Trade and guild contract review**. The selected trade writer and client replay verify failure delivery to both sides of a pending trade with the server distance patch. The selected guild writer and Ref dispatcher agree on `017F` text and ownership. Live checks remain open. [Independent review](evidence/PK48.02-trade-guild-crosscheck.md)
 
