@@ -1,6 +1,6 @@
 # Packet implementation status
 
-**Recent packet review**. The independent reconciliations account for 418 classification changes, including 192 verified rows. The latest batch checked ten recovery, presentation, and identity rows and corrected recovery overflow in the isolated map build. Full packet replay and four focused checks passed. Live acceptance and final review remain open. [Recovery, presentation, and identity review](evidence/PK48.02-recovery-presentation-range-reconciliation.md) [Effect lifecycle and prompt review](evidence/PK48.02-effect-lifecycle-and-prompt-review.md)
+**Recent packet review**. The independent reconciliations account for 425 classification changes, including 194 verified rows. The latest batch checked seven commerce and ammunition rows. Full packet replay and three focused checks passed. Live acceptance and final review remain open. [Commerce and ammunition review](evidence/PK48.02-commerce-and-ammunition-range-review.md) [Recovery, presentation, and identity review](evidence/PK48.02-recovery-presentation-range-reconciliation.md)
 
 **Trade and guild contract review**. The selected trade writer and client replay verify failure delivery to both sides of a pending trade with the server distance patch. The selected guild writer and Ref dispatcher agree on `017F` text and ownership. Live checks remain open. [Independent review](evidence/PK48.02-trade-guild-crosscheck.md)
 

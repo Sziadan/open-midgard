@@ -5117,3 +5117,7 @@ Starting from a7c7bf7b, reconciled seven classifications in `4fa274ff..3b31c0a3`
 ## 2026-11-28 — PK48.02 recovery, presentation, and identity reconciliation
 
 Starting from be41c07a, reconciled ten classifications in `05caf16c..4fa274ff`. Verified the recovery overflow in the pinned writer and the patched capped notice plus exact HP/SP total. The isolated map server rebuilt. Full stream replay and four focused checks passed. The ledger totals remain 303 verified and 11 unreviewed. Commit subject `packet(PK48.02): reconcile presentation and correct recovery overflow`. Continue with `1edaafcf..05caf16c`. [Review evidence](evidence/PK48.02-recovery-presentation-range-reconciliation.md)
+
+## 2026-11-28 — PK48.02 commerce and ammunition reconciliation
+
+Starting from 687b3112, reconciled seven classifications in `1edaafcf..05caf16c`. The pinned storage close, trade result, and ammunition writers matched six complete SELF fixtures. Full stream replay and three focused checks passed in 44.44 seconds. The ledger totals remain 303 verified and 11 unreviewed. Commit subject `packet(PK48.02): reconcile commerce and ammunition contracts`. Continue with `0e03971c..1edaafcf`. [Review evidence](evidence/PK48.02-commerce-and-ammunition-range-review.md)
