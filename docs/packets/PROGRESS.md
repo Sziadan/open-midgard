@@ -5389,3 +5389,7 @@ The client now applies the selected server's clamp when a reagent deduction arri
 ## 2026-11-28 — PK28.01 homunculus wire contract
 
 Reconciled the selected homunculus status and skill emitters, client requests, older property length and later HP/SP delta with the source and replay evidence. Packet stream, corpse lifecycle and world-entry handoff passed in 17.40 seconds. Live verification remains open under PK28.04. Commit subject `packet(PK28.01): reconcile homunculus wire contracts`. [Wire contract](contracts/PK28.01-HOMUNCULUS-WIRE.md)
+
+## 2026-11-28 — PK29.01 mercenary and elemental wire contract
+
+Reconciled the selected mercenary snapshot, status selectors, skill list, contract endings, inactive variants and distinct elemental snapshot. Packet stream, corpse lifecycle and world-entry handoff passed in 17.40 seconds. Live verification remains open under PK29.04. Commit subject `packet(PK29.01): reconcile mercenary and elemental wire contracts`. [Wire contract](contracts/PK29.01-COMPANION-WIRE.md)
