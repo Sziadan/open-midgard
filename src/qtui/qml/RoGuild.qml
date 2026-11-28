@@ -9,6 +9,7 @@ RoFrame {
     property var selectedCharacter: 0
     property var expelTarget: null
     readonly property var selectedMember: (guildData.members || []).find(row => row.character === selectedCharacter)
+    readonly property bool canExpel: !!guildData.isMaster || !!(guildData.permissions & 0x10)
     property string confirmation: ""
     property string feedback: ""
     property bool departureFailed: false
@@ -148,7 +149,7 @@ RoFrame {
                     GuildButton {
                         objectName: "guildExpelButton"
                         label: "Expel member"
-                        visible: !!panel.guildData.isMaster || !!(panel.guildData.permissions & 0x10)
+                        visible: panel.canExpel
                         enabled: !!panel.selectedMember && panel.selectedMember.name !== panel.guildData.master
                         onClicked: {
                             panel.expelTarget = panel.selectedMember
@@ -292,7 +293,8 @@ RoFrame {
                 objectName: "guildDepartureConfirm"
                 x: 248; y: 110
                 label: panel.confirmation === "disband" ? "Disband" : panel.confirmation === "expel" ? "Expel" : "Leave"
-                enabled: panel.confirmation !== "disband" || departureReason.text === panel.disbandGuildName
+                enabled: panel.confirmation === "disband" ? departureReason.text === panel.disbandGuildName
+                    : panel.confirmation === "expel" ? panel.canExpel : true
                 primary: true
                 onClicked: {
                     var sent = false

@@ -1313,6 +1313,54 @@ void RunHealRenderPreview()
                 DbgLog("[GuildManagementInputPreview] wrongName=%d cancelledWrongName=%d disbandRetainedReason=%d cancelledDisband=%d expelRetainedReason=%d cancelledExpel=%d guildPreserved=%d\n",
                     wrongNameRejected, cancelledWrongName, disbandFailed, cancelledDisband,
                     expelFailed, cancelledExpel, guildPreserved);
+                if (const char* port = std::getenv("RO_HEAL_PREVIEW_GUILD_PERMISSION_PORT")) {
+                    const auto savedGuild = g_session.m_localGuild;
+                    const auto savedWindow = g_session.m_guildWindow;
+                    const u32 savedAid = g_session.m_aid;
+                    g_session.m_aid = 100;
+                    g_session.m_localGuild.isMaster = false;
+                    auto& connection = *CRagConnection::instance();
+                    CGameModePacketRouter rankRouter;
+                    RegisterDefaultGameModePacketHandlers(rankRouter);
+                    const auto receiveRank = [&] {
+                        const u32 started = GetTickCount();
+                        while (connection.IsOpen() && GetTickCount() - started < 2000) {
+                            if (ProcessGameModePacketLoop(mode, connection, rankRouter, 1).packetsDispatched == 1) {
+                                render();
+                                return true;
+                            }
+                            Sleep(1);
+                        }
+                        return false;
+                    };
+                    const auto expelVisible = [&] {
+                        const auto* button = item("guildExpelButton");
+                        return button && button->isVisible();
+                    };
+                    const bool connected = connection.Connect("127.0.0.1", std::atoi(port));
+                    const bool memberRank = connected && receiveRank() && !expelVisible()
+                        && g_session.m_localGuild.title == "Member";
+                    const bool officerRank = receiveRank() && expelVisible()
+                        && g_session.m_localGuild.title == "Officer";
+                    const bool opened = officerRank && click("guildExpelButton") && confirmation() == "expel"
+                        && typeReason("Rank granted");
+                    const bool revoked = receiveRank() && !expelVisible() && !confirmEnabled()
+                        && g_session.m_localGuild.permissions == 0;
+                    const bool denied = opened && revoked && target != savedMembers.end()
+                        && !static_cast<QtUiState*>(adapter.stateObject())->guildAction("expel", {
+                            {"confirmed", true}, {"guildId", guildId}, {"account", target->account},
+                            {"character", target->character}, {"reason", "Rank granted"}});
+                    const bool restored = receiveRank() && expelVisible() && confirmEnabled()
+                        && g_session.m_localGuild.permissions == 0x10;
+                    const bool sent = restored && click("guildDepartureConfirm") && confirmation().isEmpty();
+                    DbgLog("[GuildPermissionInputPreview] member=%d officer=%d opened=%d revoked=%d denied=%d restored=%d sent=%d\n",
+                        memberRank, officerRank, opened, revoked, denied, restored, sent);
+                    connection.Disconnect();
+                    g_session.m_localGuild = savedGuild;
+                    g_session.m_guildWindow = savedWindow;
+                    g_session.m_aid = savedAid;
+                    render();
+                }
                 click("guildTab0");
                 const bool closed=click("guildCloseButton") && !guild->m_show;
                 guild->SetShow(1);render();click("guildNoticeSubject");

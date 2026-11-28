@@ -5329,3 +5329,7 @@ The trade timeout replay verifies one cancellation at clock rollover and retains
 ## 2026-11-28 — PK10.02 buffered reconnect handoff
 
 The real mode manager now runs the coalesced reconnect replay through both incoming modes. The first processes the buffered `0091` and the next receives an empty buffer. The focused world-entry target includes this scenario. Live selected-server world entry remains open. Commit subject `packet(PK10.02): replay buffered traffic through map reconnect handoff`. [Reconnect replay](evidence/PK10.02-0283-transition-boundary.md)
+
+## 2026-11-28 — PK11.03 open guild permission refresh
+
+The Qt guild confirmation now follows rank changes while open. Production loopback verified grant, loss, a guarded send attempt, and one exact expulsion request after permission returned. The selected menu bit `0x40` remains unmapped. Commit subject `packet(PK11.03): refresh open guild confirmation on permission changes`. [Guild menu and rank evidence](evidence/PK11.03-menu-flags.md)

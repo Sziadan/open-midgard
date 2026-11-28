@@ -1,8 +1,11 @@
 """Check guild packet parsing and native Qt guild tabs using isolated fixtures."""
 import os
 from pathlib import Path
+import socket
+import struct
 import subprocess
 import sys
+from concurrent.futures import ThreadPoolExecutor
 from PIL import Image, ImageStat
 
 root=Path(__file__).resolve().parents[2]
@@ -42,6 +45,27 @@ for archive in Path('D:/Spel/OldRO').glob('*.grf'):
     asset = assets / archive.name
     if not asset.exists():
         os.link(archive, asset)
+
+def guild_permission_peer(listener):
+    member_rank = struct.pack('<HHIII', 0x0156, 16, 100, 1, 2)
+    officer_rank = struct.pack('<HHIII', 0x0156, 16, 100, 1, 1)
+    revoked = struct.pack('<HHIIII24s', 0x0174, 44, 1, 0, 1, 5, b'Officer')
+    restored = struct.pack('<HHIIII24s', 0x0174, 44, 1, 16, 1, 5, b'Officer')
+    connection, _ = listener.accept()
+    with connection:
+        connection.settimeout(12)
+        connection.sendall(member_rank + officer_rank + revoked + restored)
+        chunks = []
+        while True:
+            try:
+                chunk = connection.recv(4096)
+            except ConnectionResetError:
+                break
+            if not chunk:
+                break
+            chunks.append(chunk)
+    return b''.join(chunks)
+
 # This MinGW preset compiles Vulkan only; assert the active backend explicitly.
 for backend in (3,):
     for tab in ([0] if departure_only else [*range(6),'member','none']):
@@ -51,7 +75,18 @@ for backend in (3,):
         if tab==0:env['RO_HEAL_PREVIEW_GUILD_INPUT']='1'
         else:env.pop('RO_HEAL_PREVIEW_GUILD_INPUT',None)
         with (out/'stderr.log').open('w') as err:
-            p=subprocess.Popen([str(exe)],env=env,stderr=err);assert p.wait(timeout=40)==0
+            if tab == 0:
+                with socket.socket() as listener, ThreadPoolExecutor(max_workers=1) as executor:
+                    listener.bind(('127.0.0.1', 0))
+                    listener.listen(1)
+                    listener.settimeout(12)
+                    env['RO_HEAL_PREVIEW_GUILD_PERMISSION_PORT'] = str(listener.getsockname()[1])
+                    exchange = executor.submit(guild_permission_peer, listener)
+                    p=subprocess.Popen([str(exe)],env=env,stderr=err);assert p.wait(timeout=40)==0
+                    env.pop('RO_HEAL_PREVIEW_GUILD_PERMISSION_PORT')
+                    captured = exchange.result()
+            else:
+                p=subprocess.Popen([str(exe)],env=env,stderr=err);assert p.wait(timeout=40)==0
         log=(assets/f'debug_hp_{p.pid}.log').read_text(errors='replace')
         # Debug logs append when Windows reuses a process id. Check this run.
         marker=log.rfind('[Build] marker=')
@@ -65,6 +100,9 @@ for backend in (3,):
         if tab==0 and not departure_only:assert '[GuildInputPreview] tabs=1 drag=1 unicodeEdit=1 wheel=1 close=1 title=1 escape=1 altShortcut=1' in log,log[-6000:]
         if tab==0:assert '[GuildDepartureInputPreview] opened=1 failedSendRetainedReason=1 cancelled=1' in log,log[-6000:]
         if tab==0:assert '[GuildManagementInputPreview] wrongName=1 cancelledWrongName=1 disbandRetainedReason=1 cancelledDisband=1 expelRetainedReason=1 cancelledExpel=1 guildPreserved=1' in log,log[-6000:]
+        if tab == 0:
+            assert '[GuildPermissionInputPreview] member=1 officer=1 opened=1 revoked=1 denied=1 restored=1 sent=1' in log,log[-6000:]
+            assert captured == struct.pack('<HIII40s', 0x015B, 7, 101, 201, b'Rank granted'), captured.hex()
         for failure in ('QML error:','ReferenceError:','TypeError:','Binding loop','VUID-','Validation Error'):
             assert failure not in combined,combined[-5000:]
         frame=Image.open(out/'frame.bmp').convert('RGB');frame.save(out/'frame.png')
