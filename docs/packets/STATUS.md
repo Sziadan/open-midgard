@@ -1,6 +1,6 @@
 # Packet implementation status
 
-**Recent packet review**. The independent reconciliations account for 316 classification changes, including 115 verified rows. The latest batch reconciled thirteen item and actor-action rows, including selected inspection authorization and privacy responses. Full stream replay and two item render checks passed. Earlier reconciliation and the final audit remain open. [Equipment and actor action review](evidence/PK48.02-equipment-action-range-reconciliation.md) [Selected registry and direct writer review](evidence/PK48.02-selected-registry-and-direct-map-review.md)
+**Recent packet review**. The independent reconciliations account for 325 classification changes, including 123 verified rows. The latest batch checked nine quest, shortcut, party invitation, and equipment notice rows. Four quest entries had a historical CSV field-count error that is corrected in the current ledger. Full stream replay and the party position check passed. Earlier reconciliation and the final audit remain open. [Quest, shortcut, and party review](evidence/PK48.02-quest-shortcut-party-range-reconciliation.md) [Equipment and actor action review](evidence/PK48.02-equipment-action-range-reconciliation.md)
 
 **Trade and guild contract review**. The selected trade writer and client replay verify failure delivery to both sides of a pending trade with the server distance patch. The selected guild writer and Ref dispatcher agree on `017F` text and ownership. Live checks remain open. [Independent review](evidence/PK48.02-trade-guild-crosscheck.md)
 

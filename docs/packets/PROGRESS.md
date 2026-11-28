@@ -5073,3 +5073,7 @@ Starting from 7c4111a2, reconciled 185 classifications in `b87fd253..8c05b9a9`. 
 ## 2026-11-28 — PK48.02 equipment privacy and actor action reconciliation
 
 Starting from 26dd738c, reconciled thirteen classifications in `ea90b810..b87fd253`. The pinned probe verified three response writers and five equipment inspection eligibility branches. The compiled registry confirmed four length-only legacy entries. Full stream replay and two item render checks passed. The ledger totals remain 303 verified and 11 unreviewed. Commit subject `packet(PK48.02): reconcile equipment privacy and actor actions`. Continue with `49952286..ea90b810`. [Review evidence](evidence/PK48.02-equipment-action-range-reconciliation.md)
+
+## 2026-11-28 — PK48.02 quest, shortcut, and party invitation reconciliation
+
+Starting from 256412f1, reconciled nine coverage changes in `49952286..ea90b810`. Four quest rows had a historical extra CSV field and are well formed in the current ledger. Independent probes matched five frames from the shortcut and invitation writers. Full stream replay and the party position check passed. The ledger totals remain 303 verified and 11 unreviewed. Commit subject `packet(PK48.02): reconcile quests shortcuts and party invitations`. Continue with `6c70c12e..49952286`. [Review evidence](evidence/PK48.02-quest-shortcut-party-range-reconciliation.md)
