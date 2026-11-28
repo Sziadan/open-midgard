@@ -211,6 +211,12 @@ void BattlegroundStateReplay()
     dispatch(hp);
     Require(remote.m_Hp == 74 && remote.m_MaxHp == 100 && remote.m_gage,
         "scaled battleground HP did not reach the actor gauge");
+    const auto* previousGauge = remote.m_gage;
+    hp[30] = hp[31] = 0xff;
+    dispatch(hp);
+    Require(remote.m_Hp == 74 && remote.m_MaxHp == 100 && remote.m_gage == previousGauge,
+        "negative battleground HP changed the existing gauge");
+    hp[31] = 0;
     hp[30] = 0; hp[32] = 0xff; hp[33] = 0x7f;
     dispatch(hp);
     Require(remote.m_Hp == 0 && remote.m_MaxHp == 32767, "zero HP or unscaled maximum was lost");

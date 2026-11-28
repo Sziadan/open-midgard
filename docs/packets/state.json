@@ -1412,19 +1412,19 @@
       "commit_subject": "packet(PK41.01): inventory selected battleground contracts"
     },
     "PK41.02": {
-      "status": "IN_PROGRESS",
+      "status": "COMPLETED",
       "evidence": ["docs/packets/evidence/PK41.02-battleground-state.md"],
-      "commit_subject": "packet(PK41.02): render the original opposing-camp marker"
+      "commit_subject": "packet(PK48.04): reconcile battleground and instance verification"
     },
     "PK41.03": {
-      "status": "IN_PROGRESS",
+      "status": "COMPLETED",
       "evidence": ["docs/packets/evidence/PK41.03-battleground-chat.md"],
-      "commit_subject": "packet(PK41.03): connect selected battleground chat"
+      "commit_subject": "packet(PK48.04): reconcile battleground and instance verification"
     },
     "PK41.04": {
-      "status": "IN_PROGRESS",
+      "status": "COMPLETED",
       "evidence": ["docs/packets/evidence/PK41.04-selected-battleground-verification.md"],
-      "commit_subject": "packet(PK41.04): verify battleground chat and state presentation"
+      "commit_subject": "packet(PK48.04): reconcile battleground and instance verification"
     },
     "PK42.01": {
       "status": "COMPLETED",
@@ -1432,19 +1432,19 @@
       "commit_subject": "packet(PK42.01): trace selected instance contracts"
     },
     "PK42.02": {
-      "status": "IN_PROGRESS",
+      "status": "COMPLETED",
       "evidence": ["docs/packets/evidence/PK42.02-instance-state.md"],
-      "commit_subject": "packet(PK42.02): receive selected instance state"
+      "commit_subject": "packet(PK48.04): reconcile battleground and instance verification"
     },
     "PK42.03": {
-      "status": "IN_PROGRESS",
+      "status": "COMPLETED",
       "evidence": ["docs/packets/evidence/PK42.03-instance-window.md"],
-      "commit_subject": "packet(PK42.03): show memorial dungeon status and countdowns"
+      "commit_subject": "packet(PK48.04): reconcile battleground and instance verification"
     },
     "PK42.04": {
-      "status": "IN_PROGRESS",
+      "status": "COMPLETED",
       "evidence": ["docs/packets/evidence/PK42.04-instance-target-ownership.md"],
-      "commit_subject": "packet(PK42.04): verify instance window lifecycle"
+      "commit_subject": "packet(PK48.04): reconcile battleground and instance verification"
     },
     "PK43.01": {
       "status": "COMPLETED",

@@ -5349,3 +5349,7 @@ The current deployment-disabled build passed all 213 application and 484 standal
 ## 2026-11-28 — PK48.04 item actions and ranking leaf disposition
 
 Reconciled all 41 PK38 and 27 PK39 primary rows with the selected contracts and production evidence. The local numbered steps are complete. The `02C1` replay checks the reference expiry boundary and the Qt fixture verifies its transcript color. Live item actions, reward delivery and server permissions remain open. Commit subject `packet(PK48.04): reconcile item action and ranking verification`. [Item actions](evidence/PK38.04-item-action-verification.md) [Rank and manner](evidence/PK39.04-selected-verification.md)
+
+## 2026-11-28 — PK48.04 battleground and instance leaf disposition
+
+Reconciled PK41 and PK42 against the selected source and production evidence. The `02E0` replay verifies that negative HP leaves the existing gauge unchanged. The local instance checks cover its status window and teardown. Live team and instance behavior and the server target for `02CF` remain open. Commit subject `packet(PK48.04): reconcile battleground and instance verification`. [Battleground verification](evidence/PK41.04-selected-battleground-verification.md) [Instance ownership](evidence/PK42.04-instance-target-ownership.md)
