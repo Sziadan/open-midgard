@@ -1078,8 +1078,9 @@
       "commit_subject": "packet(PK28.01): reconcile homunculus wire contracts"
     },
     "PK28.02": {
-      "status": "IN_PROGRESS",
+      "status": "COMPLETED",
       "evidence": [
+        "docs/packets/contracts/PK28.01-HOMUNCULUS-WIRE.md",
         "docs/packets/evidence/PK27-companion-identity.md",
         "docs/packets/evidence/PK28-companion-status.md",
         "docs/packets/evidence/PK28-homun-feed.md",
@@ -1087,7 +1088,7 @@
         "docs/packets/evidence/PK28-companion-commands.md",
         "docs/packets/evidence/PK28-homunculus-skill-upgrade.md"
       ],
-      "commit_subject": "packet(PK28): wire homunculus skill upgrades"
+      "commit_subject": "packet(PK28.02): verify selected status and skill implementation"
     },
     "PK28.03": {
       "status": "IN_PROGRESS",

@@ -5393,3 +5393,7 @@ Reconciled the selected homunculus status and skill emitters, client requests, o
 ## 2026-11-28 — PK29.01 mercenary and elemental wire contract
 
 Reconciled the selected mercenary snapshot, status selectors, skill list, contract endings, inactive variants and distinct elemental snapshot. Packet stream, corpse lifecycle and world-entry handoff passed in 17.40 seconds. Live verification remains open under PK29.04. Commit subject `packet(PK29.01): reconcile mercenary and elemental wire contracts`. [Wire contract](contracts/PK29.01-COMPANION-WIRE.md)
+
+## 2026-11-28 — PK28.02 selected status and skills
+
+Closed the selected implementation for homunculus property, feeding, identity, skill list and ordered upgrade. The production stream replay covers the source-backed fields and branches. The live lifecycle checks remain open. Commit subject `packet(PK28.02): verify selected status and skill implementation`. [Implementation evidence](contracts/PK28.01-HOMUNCULUS-WIRE.md#pk2802-implementation-verification)
