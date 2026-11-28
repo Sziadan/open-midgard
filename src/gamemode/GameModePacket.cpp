@@ -975,12 +975,13 @@ void HandleNotifyEffect3(CGameMode& mode, const PacketView& packet)
 
 void HandleSkillCastCancel(CGameMode& mode, const PacketView& packet)
 {
-    if (!packet.data || packet.packetLength < 6 || mode.m_world == nullptr) {
+    if (!packet.data || packet.packetLength != 6 || mode.m_world == nullptr) {
         return;
     }
 
     const u32 actorId = ReadLE32(packet.data + 2);
-    CGameActor* actor = ResolveSkillPacketActor(mode, actorId);
+    if (!actorId) return;
+    CGameActor* actor = actorId == g_session.m_aid ? mode.m_world->m_player : mode.m_world->GetGameActorByAID(actorId);
     if (actor == nullptr) {
         return;
     }
@@ -5911,28 +5912,36 @@ void HandleSkillUnitSet(CGameMode& mode, const PacketView& packet)
 
 void HandleSkillUnitSet2(CGameMode& mode, const PacketView& packet)
 {
-    if (!packet.data || packet.packetLength < 97 || mode.m_world == nullptr) {
+    if (!packet.data || packet.packetLength != 97 || mode.m_world == nullptr) {
         return;
     }
     if (packet.packetId != ro::net::GetActiveMapReceiveProfile().skillUnitSetExtended) {
         return;
     }
+    const u32 unitAid = ReadLE32(packet.data + 2);
+    if (!unitAid) return;
     if (packet.data[16] == 1) {
-        const u32 unitAid = ReadLE32(packet.data + 2);
         const int cellX = static_cast<int>(static_cast<int16_t>(ReadLE16(packet.data + 10)));
         const int cellY = static_cast<int>(static_cast<int16_t>(ReadLE16(packet.data + 12)));
         char text[80];
         std::memcpy(text, packet.data + 17, 79);
         text[79] = '\0';
-        CGraffiSkill* graffiti = new CGraffiSkill();
-        mode.m_world->m_gameObjectList.push_back(graffiti);
-        mode.m_world->m_skillList.push_back(graffiti);
-        graffiti->SendMsg(graffiti, 22, static_cast<msgparam_t>(unitAid), 0, 0);
+        auto* existing = ResolveSkillPacketUnit(mode, unitAid);
+        auto* graffiti = dynamic_cast<CGraffiSkill*>(existing);
+        if (!graffiti) {
+            if (existing) {
+                mode.m_visibleTrapList.remove(unitAid);
+                mode.m_world->RemoveSkill(unitAid);
+            }
+            graffiti = new CGraffiSkill();
+            mode.m_world->m_gameObjectList.push_back(graffiti);
+            mode.m_world->m_skillList.push_back(graffiti);
+            graffiti->SendMsg(graffiti, 22, static_cast<msgparam_t>(unitAid), 0, 0);
+        }
         graffiti->SendMsg(graffiti, 117, reinterpret_cast<msgparam_t>(text), cellX, cellY);
         return;
     }
 
-    const u32 unitAid = ReadLE32(packet.data + 2);
     const u32 creatorAid = ReadLE32(packet.data + 6);
     const int cellX = static_cast<int>(static_cast<int16_t>(ReadLE16(packet.data + 10)));
     const int cellY = static_cast<int>(static_cast<int16_t>(ReadLE16(packet.data + 12)));
@@ -6727,12 +6736,7 @@ void HandleAutoSpellList(CGameMode& mode, const PacketView& packet)
             skillIds.push_back(skillId);
         }
     }
-    if (skillIds.empty()) {
-        if (g_windowMgr.m_skillSelectWnd && g_windowMgr.m_skillSelectWnd->IsAutoSpellSelection()) {
-            g_windowMgr.DeleteWindow(g_windowMgr.m_skillSelectWnd);
-        }
-        return;
-    }
+    if (skillIds.empty()) return;
 
     mode.m_warpSkillId = 0;
     mode.m_warpMapDestinations.clear();

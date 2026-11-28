@@ -115,12 +115,20 @@ void AutoSpellChoiceProductionReplay()
     Require(SelectSocket(peer.peer.value, true, false, std::chrono::milliseconds(50)) == 0,
         "local Auto Spell cancel emitted a wire packet");
 
-    // An empty snapshot closes an existing Auto Spell chooser without sending.
+    // The reference does not open or replace the chooser for an all-zero frame.
     DispatchAutoSpellSnapshot(router, mode, snapshot);
-    Require(g_windowMgr.m_skillSelectWnd != nullptr, "empty-snapshot fixture did not reopen chooser");
+    window = g_windowMgr.m_skillSelectWnd;
+    Require(window != nullptr && window->GetDisplayDataForQt(&display), "empty-snapshot fixture did not reopen chooser");
+    ClickAutoSpellRow(*window, display.rows[1]);
     std::fill(snapshot.begin() + 2, snapshot.end(), 0);
     DispatchAutoSpellSnapshot(router, mode, snapshot);
-    Require(g_windowMgr.m_skillSelectWnd == nullptr, "all-zero snapshot did not close the existing chooser");
+    Require(g_windowMgr.m_skillSelectWnd == window && window->GetDisplayDataForQt(&display)
+        && display.rows[1].selected, "all-zero snapshot changed the existing chooser or selection");
+    ClickAutoSpellControl(*window, display.cancelButton);
+    DispatchAutoSpellSnapshot(router, mode, snapshot);
+    Require(g_windowMgr.m_skillSelectWnd == nullptr
+        && SelectSocket(peer.peer.value, true, false, std::chrono::milliseconds(50)) == 0,
+        "empty offer opened a chooser or emitted a request");
 
     connection->Disconnect();
     SkillPacketReplayAccess::Restore(previousMode, previousModeType);
@@ -128,5 +136,5 @@ void AutoSpellChoiceProductionReplay()
     RegisterDefaultGameModePacketHandlers(router);
     std::cout << "{\"case_id\":\"autospell_choice_production_replay\",\"contract_id\":\"PK26.01CD-01CE\",\"fixture_id\":\""
         << fixtureId << "\",\"production_entry\":\"TryReadPacket -> production default router -> HandleAutoSpellList -> UISkillSelectWnd -> CGameMode::SendAutoSpellSelection -> CRagConnection::SendPacket\",\"profile\":23,\"captured_packet_hex\":\""
-        << Hex(captured) << "\",\"failed_send_preserved_selection\":true,\"cancel_sent_packet\":false,\"zero_snapshot_closed_window\":true,\"outcome\":\"PASS\"}\n";
+        << Hex(captured) << "\",\"failed_send_preserved_selection\":true,\"cancel_sent_packet\":false,\"zero_snapshot_preserved_window\":true,\"outcome\":\"PASS\"}\n";
 }

@@ -1655,7 +1655,14 @@ void ReplayPk23RemoteCastCancel(const std::string& path)
     int consumed = 0;
     Require(TryReadPacket(packets[0].bytes.data(), static_cast<int>(packets[0].bytes.size()), packet, consumed)
         && consumed == static_cast<int>(packets[0].bytes.size()), "PK23.03 remote-cancel packet framing failed");
+    auto oversized = packets[0].bytes;
+    oversized.push_back(0);
+    Require(router.Dispatch(fixture.mode, {0x01b9, 7, oversized.data()}),
+        "oversized cast cancellation did not reach the receiver");
+    const auto previousCharacterId = g_session.m_gid;
+    g_session.m_gid = remoteCaster->m_gid;
     Require(router.Dispatch(fixture.mode, packet), "PK23.03 remote-cancel packet was not dispatched");
+    g_session.m_gid = previousCharacterId;
     Require(remoteCaster->m_stateId == 1 && remoteCaster->m_isMotionFreezed == 1 && remoteCaster->m_effectList.empty()
         && fixture.source.m_stateId == 0 && fixture.source.m_effectList.empty(),
         "noncasting remote cancellation changed actor state or local player effects");
@@ -2318,6 +2325,12 @@ void ReplayGraffitiLifecycle(const std::string& path)
                     != fixture.world.m_gameObjectList.end(),
                 "Graffiti was not registered in CWorld game object ownership");
             Require(graffiti->OnProcess() != 0, "Graffiti did not remain active after entry");
+            const auto objects = fixture.world.m_gameObjectList.size();
+            const auto units = fixture.world.m_skillList.size();
+            Require(router.Dispatch(fixture.mode, packet)
+                && fixture.world.GetSkillByAID(200) == graffiti
+                && fixture.world.m_gameObjectList.size() == objects && fixture.world.m_skillList.size() == units,
+                "repeated graffiti entry registered a second object for the same unit");
         } else {
             Require(skill == nullptr, "0x0120 did not remove Graffiti from CWorld skill lookup");
             Require(std::none_of(fixture.world.m_gameObjectList.begin(), fixture.world.m_gameObjectList.end(),

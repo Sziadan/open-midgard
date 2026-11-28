@@ -93,10 +93,11 @@ int main()
     HandleAutoSpellList(mode, PacketView{0x01CD, 30, bytes.data()});
     assert(window.skillIds == std::vector<unsigned int>({5203, 5207}));
 
-    // An all-zero snapshot closes an existing auto-spell selector.
+    // The reference returns before touching the current chooser.
     bytes.fill(0);
     HandleAutoSpellList(mode, PacketView{0x01CD, 30, bytes.data()});
-    assert(g_windowMgr.m_skillSelectWnd == nullptr);
+    assert(g_windowMgr.m_skillSelectWnd == &window);
+    assert(window.skillIds == std::vector<unsigned int>({5203, 5207}));
 
     // IDs outside the server's u16 skill selection domain are not offered.
     g_windowMgr = {};
