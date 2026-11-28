@@ -2117,9 +2117,10 @@
         "docs/packets/evidence/PK48.02-auction-and-cash-shop-request-review.md",
         "docs/packets/evidence/PK48.02-banking-and-ranking-request-review.md",
         "docs/packets/evidence/PK48.02-item-action-request-and-compatibility-review.md",
-        "docs/packets/evidence/PK48.02-map-state-resurrection-and-compatibility-review.md"
+        "docs/packets/evidence/PK48.02-map-state-resurrection-and-compatibility-review.md",
+        "docs/packets/evidence/PK48.02-login-aliases-and-party-position-review.md"
       ],
-      "commit_subject": "packet(PK48.02): reconcile map state and recovery contracts"
+      "commit_subject": "packet(PK48.02): reconcile login aliases and party position"
     },
     "PK48.03": {
       "status": "COMPLETED",

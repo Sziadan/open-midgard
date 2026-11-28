@@ -5257,3 +5257,7 @@ Starting from `8da581c4`, reconciled 24 classifications in `34d827cd..734bafe2`.
 ## 2026-11-28 — PK48.02 map state and recovery reconciliation
 
 Starting from `088a2e40`, reconciled 12 classifications in `d55e5a5b..34d827cd`, including three verified map-state rows. The selected registry and three extracted map writers passed. Five client checks finished in 16.80 seconds. The ledger remains at 303 verified and 11 unreviewed. Commit subject `packet(PK48.02): reconcile map state and recovery contracts`. [Map state and recovery review](evidence/PK48.02-map-state-resurrection-and-compatibility-review.md)
+
+## 2026-11-28 — PK48.02 login, aliases and party position reconciliation
+
+Starting from `614ecabf`, reconciled 14 classifications in `2d43f1f3..d55e5a5b`, including two verified receive rows. The three-stage registry and extracted login challenge and party position writers passed. Five client checks finished in 16.92 seconds. The ledger remains at 303 verified and 11 unreviewed. Commit subject `packet(PK48.02): reconcile login aliases and party position`. [Login, aliases and party position review](evidence/PK48.02-login-aliases-and-party-position-review.md)
