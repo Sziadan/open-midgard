@@ -5417,3 +5417,7 @@ Successful feeding now reaches the owned homunculus's native actor controller. P
 ## 2026-11-28 — PK27.01 pet wire contract and rename response
 
 Reconciled the selected pet packet family. An authoritative rename snapshot now updates the open status window and its rename controls. A rejected rename reopens the editor, and a failed local send preserves the typed name. The client build and eight focused tests passed in 17.48 seconds with deployment disabled. Commit subject `packet(PK27.01): reconcile pet wire contract and rename response`. [Pet contract](contracts/PK27.PET-CONTROL.md#pk2701-selected-wire-contract)
+
+## 2026-11-28 — PK27.02 selected pet packet implementation
+
+Closed the selected capture, property, status, feed, action and egg-list handlers against the source contract and production replays. The installed-client live workflow remains open. Commit subject `packet(PK27.02): verify selected pet packet implementation`. [Implementation evidence](evidence/PK27.02-pet-feed-action.md#selected-implementation-checkpoint)
