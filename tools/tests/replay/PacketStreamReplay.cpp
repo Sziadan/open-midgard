@@ -11803,10 +11803,10 @@ void TradeCommitProductionSendReplay()
         Require(trade.tradeActive && g_windowMgr.GetChatEvents().size() == oldNoticeCount,
             "unowned completion closed the current trade or emitted a notice");
         const std::vector<u8> remote{0xe9, 0, 2, 0, 0, 0, 0xf5, 1, 1, 0, 3, 4, 0, 5, 0, 6, 0, 7, 0};
-        auto invalid = remote;
-        invalid[5] = 0x80;
-        dispatch(invalid);
-        Require(trade.remoteOffer.empty(), "negative amount created a remote offer row");
+        auto zeroDelta = remote;
+        zeroDelta[2] = 0;
+        dispatch(zeroDelta);
+        Require(trade.remoteOffer.empty(), "zero amount created a remote offer row");
         for(int i=0;i<11;++i)dispatch(remote);
         Require(trade.remoteOffer.size()==10 && trade.remoteOffer.front().amount==2
             && trade.remoteOffer.back().item.m_slot[3]==7, "remote offer did not retain ten separate ordered rows");
@@ -12120,6 +12120,80 @@ void TradeCancelProductionSendReplay()
     connection->Disconnect();
     ro::commerce::state = savedState;
     std::cout << "{\"case_id\":\"trade_cancel_production_send\",\"contract_id\":\"PK46.02\",\"fixture_id\":\"PK01.02-final-00ed-trade-cancel\",\"outcome\":\"PASS\",\"assertions\":\"failed send retains outgoing trade; successful send emits two bytes and resets it\"}" << std::endl;
+}
+
+void TradeNegativePeerOfferReplay()
+{
+    SetCase("trade_negative_peer_offer", "PK37.03", "selected-00e9-negative-peer-count",
+        "production packet loop -> remote offer state and 00ED send");
+    using namespace ro::commerce;
+    const State saved = state;
+    auto* connection = CRagConnection::instance();
+    connection->Disconnect();
+    CGameMode mode;
+    CGameModePacketRouter router;
+    RegisterDefaultGameModePacketHandlers(router);
+    TestConnection input;
+    const auto dispatch = [&](const std::vector<u8>& frame) {
+        Require(input.QueueBytes(frame) && ProcessGameModePacketLoop(mode,input,router,1).packetsDispatched == 1
+            && !input.BufferedBytes(),"peer offer frame did not reach the production router");
+    };
+    auto seed = [&] {
+        Reset();
+        state.tradeWaiting = true;
+        state.partnerId = 77;
+        dispatch({0xe7,0,3});
+        std::vector<u8> offer{0xe9,0,2,0,0,0,0xf5,1,1,0,0};
+        offer.resize(19);
+        dispatch(offer);
+        offer[2] = 5;
+        dispatch(offer);
+    };
+    const auto offersIntact = [&] {
+        return state.remoteOffer.size() == 2 && state.remoteOffer[0].amount == 2
+            && state.remoteOffer[1].amount == 5
+            && state.remoteOffer[0].item.GetItemId() == 501 && state.remoteOffer[1].item.GetItemId() == 501;
+    };
+    std::vector<u8> negative{0xe9,0,0xfe,0xff,0xff,0xff,0xf5,1,1,0,0};
+    negative.resize(19);
+    {
+        LoopbackPeer peer(*connection);
+        seed();
+        Require(state.trade.visible && offersIntact(),"positive peer offers did not retain their separate rows");
+        dispatch(negative);
+        Require(peer.ReceiveExact(2) == std::vector<u8>{0xed,0}
+            && state.tradeCancellation == TradeCancellation::Cancel && !state.trade.visible && offersIntact(),
+            "negative peer offer did not send exactly one selected cancel and preserve the rows");
+        dispatch(negative);
+        Require(SelectSocket(peer.peer.value,true,false,std::chrono::milliseconds(25)) == 0,
+            "duplicate negative peer offer sent another cancel");
+        dispatch({0xee,0});
+        Require(state.tradeCancellation == TradeCancellation::None && !state.tradeActive && state.remoteOffer.empty(),
+            "server cancellation did not clear the peer rows");
+    }
+    connection->Disconnect();
+    seed();
+    dispatch(negative);
+    Require(state.tradeActive,"negative peer offer cleared the trade before confirmation");
+    Require(state.tradeCancellation == TradeCancellation::CancelRequired && state.trade.visible && offersIntact(),
+        "failed automatic cancel did not leave the blocked trade available for retry");
+    {
+        LoopbackPeer peer(*connection);
+        state.localLocked = state.remoteLocked = true;
+        Command confirm{};
+        confirm.action = "commitTrade";
+        Require(!Action(confirm),"negative peer offer allowed a final confirmation");
+        Command close{};
+        close.action = "close";
+        close.to = "trade";
+        Require(Action(close) && peer.ReceiveExact(2) == std::vector<u8>{0xed,0},
+            "manual cancel could not retry the failed automatic request");
+        dispatch({0xee,0});
+        Require(!state.tradeActive && state.remoteOffer.empty(),"retried cancellation did not clear the trade");
+    }
+    connection->Disconnect();
+    state = saved;
+    std::cout << "{\"case_id\":\"trade_negative_peer_offer\",\"contract_id\":\"PK37.03\",\"outcome\":\"PASS\"}" << std::endl;
 }
 
 void TradeAddItemProductionSendReplay()
@@ -14696,6 +14770,7 @@ int main(int argc,char** argv){try{
     TradeAcceptDeclineProductionSendReplay();
     TradeCommitProductionSendReplay();
     TradeCancelProductionSendReplay();
+    TradeNegativePeerOfferReplay();
     TradeAddItemProductionSendReplay();
     WarpSkillSelectionProductionSendReplay();
     CloseVendingProductionSendReplay();

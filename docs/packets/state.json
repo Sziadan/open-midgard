@@ -1340,7 +1340,7 @@
     "PK37.03": {
       "status": "IN_PROGRESS",
       "evidence": ["docs/packets/evidence/PK37.03-trade-cancellation.md"],
-      "commit_subject": "packet(PK37.03): reconcile clamped repeated item offers"
+      "commit_subject": "packet(PK37.03): cancel trade on a negative peer offer"
     },
     "PK37.04": {
       "status": "COMPLETED",

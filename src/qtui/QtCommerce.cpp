@@ -97,6 +97,7 @@ void PopulateCommerceUi(QtUiState* ui,CGameMode& gameMode,bool suppressed){
     data["cart"]=geometry(s.cart,suppressed);data["cartItems"]=cart;data["hasCart"]=s.hasCart;data["cartCount"]=s.cartCount;data["cartCapacity"]=s.cartCapacity;data["cartWeight"]=s.cartWeight/10;data["cartMaxWeight"]=s.cartMaxWeight/10;
     data["vending"]=geometry(s.vending,suppressed);data["draft"]=offers(s.draft);data["vendingSlots"]=s.vendingSlots;data["vendingActive"]=s.vendingActive;data["vendingPending"]=s.vendingPending;
     data["trade"]=geometry(s.trade,suppressed);data["tradeIncoming"]=s.tradeIncoming;data["tradeActive"]=s.tradeActive;data["tradeWaiting"]=s.tradeWaiting;data["localLocked"]=s.localLocked;data["remoteLocked"]=s.remoteLocked;data["lockPending"]=s.lockPending;data["commitPending"]=s.commitPending;data["addPending"]=s.tradeAddPending;
+    data["tradeCancelRequired"] = s.tradeCancellation == TradeCancellation::CancelRequired;
     data["localOffer"]=offers(s.localOffer);data["remoteOffer"]=offers(s.remoteOffer);data["localZeny"]=s.localZeny;data["remoteZeny"]=s.remoteZeny;data["partner"]=str(s.partner);
     if (s.tradePartnerLevel) {
         data["tradePartnerLevel"] = *s.tradePartnerLevel;

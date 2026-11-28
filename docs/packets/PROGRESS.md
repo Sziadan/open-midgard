@@ -5489,3 +5489,7 @@ The installed executable predates the verified handoff changes. Recent logs show
 ## 2026-11-29 — PK48.04 local regression refresh
 
 The deployment-disabled application build passed 213 checks in 64.27 seconds. The standalone build passed 484 checks in 17.40 seconds. Both suites ran with four workers and compatible MinGW runtime DLLs. Package-level independent and live acceptance remain open.
+
+## 2026-11-29 — PK37.03 negative peer trade offer
+
+A negative selected 00E9 now requests cancellation without choosing a remote row. The loopback verifies one 00ED, cleanup on 00EE and manual retry after a failed send. The Qt view keeps both identical rows and blocks confirmation until cancellation. Four focused checks passed in 22.16 seconds. Live two-client verification remains open.

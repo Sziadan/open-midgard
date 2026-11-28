@@ -232,7 +232,8 @@ void closeShopQuote()
 
 bool requestTradeCancellation(const char* message)
 {
-    if (tradeCancelPending() || (!state.tradeIncoming && !state.tradeWaiting && !state.tradeActive)) return false;
+    if ((tradeCancelPending() && state.tradeCancellation != TradeCancellation::CancelRequired)
+        || (!state.tradeIncoming && !state.tradeWaiting && !state.tradeActive)) return false;
     if (state.tradeIncoming) {
         auto reply = packet(0xe6, 3);
         reply[2] = 4;
@@ -629,8 +630,17 @@ bool Receive(CGameMode&,const PacketView& v){
     }
     case 0xe9:{
         if(n!=19 || !state.tradeActive)return false;
+        if (tradeCancelPending()) return true;
         const u32 amount=read(p+2,4), id=read(p+6);
-        if(amount>static_cast<u32>(std::numeric_limits<int>::max()))return false;
+        if (amount > static_cast<u32>(std::numeric_limits<int>::max())) {
+            // The reference requests cancellation on a negative signed count.
+            // This frame carries no remote slot to reconcile with an existing row.
+            state.tradeCancellation = TradeCancellation::CancelRequired;
+            if (!requestTradeCancellation("The other offer changed. Waiting for the server to cancel trade.")) {
+                state.status = "The other offer changed. Select Cancel to retry.";
+            }
+            return true;
+        }
         if(!id){
             state.remoteZeny=amount;
             return true;

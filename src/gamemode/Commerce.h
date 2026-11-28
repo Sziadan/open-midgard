@@ -24,7 +24,7 @@ struct MailDraftAttachment {
     bool needsReset = false;
 };
 struct TradePeer {std::string name;int distance=0;};
-enum class TradeCancellation { None, Decline, Cancel };
+enum class TradeCancellation { None, Decline, Cancel, CancelRequired };
 struct MailHeader {
     std::string title, sender;
     u32 sentAt = 0;

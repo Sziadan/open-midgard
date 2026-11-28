@@ -268,7 +268,7 @@ Item {
                                     }
                                 }
                             }
-                            DropArea { anchors.fill:parent; keys:["commerce-item"]; enabled:side.mine&&!hub.view.localLocked&&!hub.view.lockPending&&!hub.view.addPending; onDropped:function(drop){hub.drop("trade");drop.acceptProposedAction()} }
+                            DropArea { anchors.fill:parent; keys:["commerce-item"]; enabled:side.mine&&!hub.view.tradeCancelRequired&&!hub.view.localLocked&&!hub.view.lockPending&&!hub.view.addPending; onDropped:function(drop){hub.drop("trade");drop.acceptProposedAction()} }
                         }
                         Text { objectName: "commerceTradeZeny_" + side.modelData; x:10; anchors.bottom:parent.bottom; anchors.bottomMargin:10; text:(side.mine?hub.view.localZeny||0:hub.view.remoteZeny||0)+" Zeny"; color:theme.ink; font.pixelSize:12 }
                     }
@@ -276,11 +276,11 @@ Item {
             }
             Column { anchors.bottom:parent.bottom; width:parent.width; spacing:6
                 Row { spacing:7; visible:!!hub.view.tradeActive
-                    Field { id:tradeZeny; width:100; text:"0"; input.validator:IntValidator { bottom:0; top:2147483647 } enabled:!hub.view.localLocked&&!hub.view.lockPending }
-                    Button { label:"Offer Zeny"; width:90; enabled:!hub.view.localLocked&&!hub.view.lockPending&&!hub.view.addPending; onClicked:hub.send("tradeZeny",{amount:Number(tradeZeny.text)}) }
-                    Button { objectName:"commerceLockTrade"; label:hub.view.localLocked?"Locked":"Lock offer"; width:90; enabled:!hub.view.localLocked&&!hub.view.lockPending&&!hub.view.addPending; onClicked:hub.send("lockTrade") }
-                    Button { objectName:"commerceCommitTrade"; label:hub.view.commitPending?"Confirming…":"Confirm trade"; width:110; primary:true; enabled:!!hub.view.localLocked&&!!hub.view.remoteLocked&&!hub.view.commitPending; onClicked:hub.send("commitTrade") }
-                    Button { label:"Cancel"; width:70; onClicked:hub.send("close",{to:"trade"}) }
+                    Field { id:tradeZeny; width:100; text:"0"; input.validator:IntValidator { bottom:0; top:2147483647 } enabled:!hub.view.tradeCancelRequired&&!hub.view.localLocked&&!hub.view.lockPending }
+                    Button { label:"Offer Zeny"; width:90; enabled:!hub.view.tradeCancelRequired&&!hub.view.localLocked&&!hub.view.lockPending&&!hub.view.addPending; onClicked:hub.send("tradeZeny",{amount:Number(tradeZeny.text)}) }
+                    Button { objectName:"commerceLockTrade"; label:hub.view.localLocked?"Locked":"Lock offer"; width:90; enabled:!hub.view.tradeCancelRequired&&!hub.view.localLocked&&!hub.view.lockPending&&!hub.view.addPending; onClicked:hub.send("lockTrade") }
+                    Button { objectName:"commerceCommitTrade"; label:hub.view.commitPending?"Confirming…":"Confirm trade"; width:110; primary:true; enabled:!hub.view.tradeCancelRequired&&!!hub.view.localLocked&&!!hub.view.remoteLocked&&!hub.view.commitPending; onClicked:hub.send("commitTrade") }
+                    Button { objectName:"commerceCancelTrade"; label:"Cancel"; width:70; onClicked:hub.send("close",{to:"trade"}) }
                 }
                 Status { width:parent.width; height:30 }
             }

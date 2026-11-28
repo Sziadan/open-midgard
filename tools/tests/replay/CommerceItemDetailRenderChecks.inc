@@ -408,6 +408,20 @@ void CheckCommerceItemDetails(QGuiApplication& app,QQuickView& view,QtUiState* u
     Dispatch(mode,repeatOffer);
     sync();
     Require(tradePanel->isVisible() && state.remoteOffer.size()==1, "cancel fixture did not open a new trade");
+    Dispatch(mode,repeatOffer);
+    auto negativeOffer = repeatOffer;
+    std::fill_n(negativeOffer.begin()+2,4,0xff);
+    Require(!CRagConnection::instance()->IsOpen(),"negative offer fixture needs a failed cancel send");
+    Dispatch(mode,negativeOffer);
+    sync();
+    Require(tradePanel->isVisible() && state.remoteOffer.size()==2
+        && item("commerceTradeItem_remote_0")->isVisible() && item("commerceTradeItem_remote_1")->isVisible()
+        && !item("commerceLockTrade")->isEnabled() && item("commerceCancelTrade")->isEnabled(),
+        "negative offer changed the peer rows or left the offer editable after a failed cancel");
+    Dispatch(mode,{0xec,0,0});
+    Dispatch(mode,{0xec,0,1});
+    sync();
+    Require(!item("commerceCommitTrade")->isEnabled(),"negative offer left confirmation enabled");
     hideNormalTranscript();
     Dispatch(mode,{0xee,0});
     sync();
