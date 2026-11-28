@@ -839,8 +839,46 @@ void GroundSkillTextRequestReplay(){
     const std::vector<u8> captured=peer.ReceiveExact(expected.size());
     Require(captured==expected,"captured production ground-skill request differs from independent server fixture");
     Require(SelectSocket(peer.peer.value,true,false,std::chrono::milliseconds(50))==0,"ground-skill sender emitted unexpected trailing bytes");
+    {
+        SetCase("ground_skill_text_prompt_send", "PK01.P05.007E", "P05-skill-ground-text-synthetic",
+            "CPlayer ground proceed -> native text prompt -> GameMode -> loopback TCP");
+        struct RestoreMode {
+            CMode* previous = SkillPacketReplayAccess::Current();
+            int type = SkillPacketReplayAccess::CurrentType();
+            ~RestoreMode() { SkillPacketReplayAccess::Restore(previous, type); }
+        } restore;
+        SkillPacketReplayAccess::SetCurrent(&mode);
+        CPlayer player;
+        for (const u8 skillId : {125, 220}) {
+            player.SendMsg(nullptr, 65, skillId, 100, 200);
+            player.SendMsg(nullptr, 90, 3, 0, 0);
+            player.SendMsg(nullptr, 66, 0, 0, 0);
+            auto* prompt = g_windowMgr.GetFocusedGroundSkillText();
+            Require(prompt && prompt->GetEditCtrl(), "ground proceed did not open the native skill text prompt");
+            Require(SelectSocket(peer.peer.value, true, false, std::chrono::milliseconds(30)) == 0,
+                "opening the prompt sent a request before confirmation");
+            prompt->GetEditCtrl()->SetText("fixture");
+            const auto* confirm = prompt->GetButton(118);
+            Require(confirm, "ground-skill text prompt has no confirmation button");
+            const RECT hit = confirm->Bounds();
+            const int buttonX = prompt->m_x + hit.left + 1;
+            const int buttonY = prompt->m_y + hit.top + 1;
+            prompt->OnLBtnDown(buttonX, buttonY);
+            prompt->OnLBtnUp(buttonX, buttonY);
+            auto expectedPrompt = expected;
+            constexpr size_t kSkillIdOffset = 9;
+            expectedPrompt[kSkillIdOffset] = skillId;
+            expectedPrompt[kSkillIdOffset + 1] = 0;
+            Require(peer.ReceiveExact(expectedPrompt.size()) == expectedPrompt,
+                "text prompt did not send the selected 102-byte ground-skill frame");
+            g_windowMgr.OnProcess();
+            Require(!g_windowMgr.GetFocusedGroundSkillText(), "confirmed text prompt did not release focus");
+        }
+        std::cout << "{\"case_id\":\"ground_skill_text_prompt_send\",\"skill_ids\":[125,220],"
+                     "\"frame_length\":102,\"outcome\":\"PASS\"}\n";
+    }
     connection->Disconnect();
-    std::cout<<"{\"case_id\":\"ground_skill_text_request_send_capture\",\"contract_id\":\"PK01.P05.007E\",\"fixture_id\":\"P05-skill-ground-text-synthetic\",\"expected_fixture_sha256\":\"6964f423166f13b756fc9b47180d16243873390f38e5c9aef2a912738c3efbd6\","<<ConfiguredSourceProvenanceJson()<<",\"profile\":23,\"production_entry\":\"CGameMode::SendSkillToGroundWithText -> SendUseSkillToPosInfoPacket -> BuildActiveUseSkillToPosInfoPacket -> CRagConnection::SendPacket -> loopback TCP\",\"expected_packet_hex\":\""<<Hex(expected)<<"\",\"captured_packet_hex\":\""<<Hex(captured)<<"\",\"frame_length\":102,\"closed_connection_rejected\":true,\"invalid_skill_level_coordinate_and_text_rejected_without_send\":true,\"ui_caller_present\":false,\"outcome\":\"PASS\"}\n";
+    std::cout<<"{\"case_id\":\"ground_skill_text_request_send_capture\",\"contract_id\":\"PK01.P05.007E\",\"fixture_id\":\"P05-skill-ground-text-synthetic\",\"expected_fixture_sha256\":\"6964f423166f13b756fc9b47180d16243873390f38e5c9aef2a912738c3efbd6\","<<ConfiguredSourceProvenanceJson()<<",\"profile\":23,\"production_entry\":\"CGameMode::SendSkillToGroundWithText -> SendUseSkillToPosInfoPacket -> BuildActiveUseSkillToPosInfoPacket -> CRagConnection::SendPacket -> loopback TCP\",\"expected_packet_hex\":\""<<Hex(expected)<<"\",\"captured_packet_hex\":\""<<Hex(captured)<<"\",\"frame_length\":102,\"closed_connection_rejected\":true,\"invalid_skill_level_coordinate_and_text_rejected_without_send\":true,\"ui_exercised\":false,\"outcome\":\"PASS\"}\n";
 }
 void ActionRequestBuilderReplay(){SetCase("action_request_builder_replay");using namespace ro::net;const MapGameplaySendProfile& profile=GetActiveMapGameplaySendProfile();Require(profile.id==MapGameplaySendProfileId::PacketVer23&&profile.actionRequest==0x0437,"replay requires active profile 23 / opcode 0x0437");struct Sample{u32 target;u8 action;const char* hex;};const Sample samples[]={{0x11223344,0x00,"37044433221100"},{0x11223344,0x07,"37044433221107"},{0,0x02,"37040000000002"},{0,0x03,"37040000000003"}};std::vector<u8> expectedStream;std::vector<std::string> expectedFrames;
     for(const Sample& sample:samples){std::array<u8,7> out{};int length=0;Require(BuildActiveActionRequestPacket(sample.target,sample.action,out.data(),static_cast<int>(out.size()),&length),"production action request builder rejected approved sample");Require(length==static_cast<int>(out.size()),"production action request builder returned wrong frame length");std::vector<u8> frame(out.begin(),out.end());Require(Hex(frame)==sample.hex,"production action request builder bytes differ from independent source sample");expectedFrames.emplace_back(sample.hex);expectedStream.insert(expectedStream.end(),frame.begin(),frame.end());}

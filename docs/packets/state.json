@@ -328,11 +328,11 @@
       "commit_subject": "packet(PK08.03): verify ground skill request bytes"
     },
     "PK08.04": {
-      "status": "BLOCKED",
+      "status": "COMPLETED",
       "evidence": [
         "docs/packets/evidence/PK08.04-send-path-review.md"
       ],
-      "commit_subject": "packet(PK08.04): record send path review boundary"
+      "commit_subject": "packet(PK08.04): verify native ground text prompt sends"
     },
     "PK09.01": {
       "status": "COMPLETED",

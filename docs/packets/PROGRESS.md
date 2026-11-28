@@ -5285,3 +5285,7 @@ The reproduced SSO patch matched the isolated login build, the OTP source probe 
 ## 2026-11-28 — PK48.04 headline acceptance and fresh local regression
 
 The clean deployment-disabled build passed 213 application checks. The standalone test-stub fix restored the full suite to 484 passing checks. The OldRO executable hash matched before and after. Recorded the 21 headline dispositions and pending acceptance. The package-leaf and live audits remain open. Commit subject `packet(PK48.04): audit headline findings and fresh local regression`. [Headline acceptance audit](evidence/PK48.04-headline-acceptance-audit.md)
+
+## 2026-11-28 — PK08.04 native ground text prompts
+
+The rebuilt production stream replay confirmed the selected Talkbox and Graffiti prompts send complete 102-byte `007E` frames after native confirmation. Opening each prompt sent no bytes. The suite passed in 17.86 seconds. This closes the local PK08.04 reachability check. Live skill outcomes remain open. Commit subject `packet(PK08.04): verify native ground text prompt sends`. [Native prompt verification](evidence/PK08.04-send-path-review.md)
