@@ -1,6 +1,6 @@
 # Packet implementation status
 
-**Recent packet review**. The independent reconciliations account for 836 classification changes, including 298 verified rows. The latest batch checked 11 pet and native C++ companion requests. The selected registry, companion ownership probe and seven client checks passed. Live acceptance and final review remain open. [Pet and native companion request review](evidence/PK48.02-pet-and-native-companion-request-review.md)
+**Recent packet review**. The independent reconciliations account for 851 classification changes, including 298 verified rows. The latest batch checked 15 character deletion and early booking classifications. The three-stage registry, booking delete probe and seven client checks passed. Live acceptance and final review remain open. [Character deletion and early booking review](evidence/PK48.02-character-deletion-and-early-booking-review.md)
 
 **Trade and guild contract review**. The selected trade writer and client replay verify failure delivery to both sides of a pending trade with the server distance patch. The selected guild writer and Ref dispatcher agree on `017F` text and ownership. Live checks remain open. [Independent review](evidence/PK48.02-trade-guild-crosscheck.md)
 

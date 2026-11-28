@@ -5233,3 +5233,7 @@ Starting from `fd5f80d0`, reconciled 24 classifications in `4fccb59a..2146d719`.
 ## 2026-11-28 — PK48.02 pet and native companion request reconciliation
 
 Starting from `34320589`, reconciled 11 classifications in `5b654664..4fccb59a`. The effective registry, extracted companion movement handlers and seven client checks passed. The client checks finished in 17.21 seconds. The ledger remains at 303 verified and 11 unreviewed. Commit subject `packet(PK48.02): reconcile pet and native companion requests`. [Pet and native companion request review](evidence/PK48.02-pet-and-native-companion-request-review.md)
+
+## 2026-11-28 — PK48.02 character deletion and early booking reconciliation
+
+Starting from `5a035d25`, reconciled 15 classifications in `2b37201e..5b654664`. The three-stage registry and extracted booking delete handler passed. Five focused client checks passed in 17.83 seconds, and both deletion profile checks passed in 0.38 seconds. The ledger remains at 303 verified and 11 unreviewed. Commit subject `packet(PK48.02): reconcile character deletion and early booking`. [Character deletion and early booking review](evidence/PK48.02-character-deletion-and-early-booking-review.md)

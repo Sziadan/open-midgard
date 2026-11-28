@@ -2111,9 +2111,10 @@
         "docs/packets/evidence/PK48.02-party-guild-and-quest-request-review.md",
         "docs/packets/evidence/PK48.02-chat-party-guild-and-friend-request-review.md",
         "docs/packets/evidence/PK48.02-commerce-and-crafting-request-review.md",
-        "docs/packets/evidence/PK48.02-pet-and-native-companion-request-review.md"
+        "docs/packets/evidence/PK48.02-pet-and-native-companion-request-review.md",
+        "docs/packets/evidence/PK48.02-character-deletion-and-early-booking-review.md"
       ],
-      "commit_subject": "packet(PK48.02): reconcile pet and native companion requests"
+      "commit_subject": "packet(PK48.02): reconcile character deletion and early booking"
     },
     "PK48.03": {
       "status": "COMPLETED",
