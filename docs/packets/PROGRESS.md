@@ -5029,3 +5029,7 @@ Starting from 5134a750, joined the coverage ledger to its 02eced90 baseline by d
 ## 2026-11-28 — PK48.02 pet, skill, and display row reconciliation
 
 Starting from 9534178d, reconciled all 11 classification changes in `42049a9e..02eced90`. Ten independent selected writer probes matched literal frames. The existing `01AC` writer evidence was cross-checked with the focused dummy reveal replay. Ten production CTests passed in 24.62 seconds. The totals remain 303 verified and 11 unreviewed. Commit subject `packet(PK48.02): reconcile pet skill and display contracts`. Continue with the `8a74abac..42049a9e` guild range. [Review evidence](evidence/PK48.02-earlier-row-reconciliation.md)
+
+## 2026-11-28 — PK48.02 guild and legacy row reconciliation
+
+Starting from 428e64d1, reconciled all 24 classification changes in `8a74abac..42049a9e`. Independent probes verified eleven guild writers and three size-only guild entries. Full production stream replay and three focused guild CTests passed in 17.69 seconds. Linked the remaining ten classifications to their existing selected-source and production evidence. The totals remain 303 verified and 11 unreviewed. Commit subject `packet(PK48.02): reconcile guild and legacy packet contracts`. Continue with `ac9b52a7..8a74abac`. [Review evidence](evidence/PK48.02-guild-range-reconciliation.md)

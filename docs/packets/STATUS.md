@@ -1,6 +1,6 @@
 # Packet implementation status
 
-**Recent packet review**. Seventeen discovery rows have independent writer and production evidence mapped by row. Ten focused client tests passed across pet, skill, NPC class, and display packet routes in the latest batch. Earlier row reconciliation and the final audit remain open. [Pet, skill, and display review](evidence/PK48.02-earlier-row-reconciliation.md) [Recent row review](evidence/PK48.02-recent-row-reconciliation.md)
+**Recent packet review**. Forty-one classification changes have evidence mapped by row. The latest batch verified eleven guild writers, confirmed three size-only guild entries, and passed full stream replay plus three focused guild checks. Earlier reconciliation and the final audit remain open. [Guild and legacy review](evidence/PK48.02-guild-range-reconciliation.md) [Pet, skill, and display review](evidence/PK48.02-earlier-row-reconciliation.md)
 
 **Trade and guild contract review**. The selected trade writer and client replay verify failure delivery to both sides of a pending trade with the server distance patch. The selected guild writer and Ref dispatcher agree on `017F` text and ownership. Live checks remain open. [Independent review](evidence/PK48.02-trade-guild-crosscheck.md)
 
