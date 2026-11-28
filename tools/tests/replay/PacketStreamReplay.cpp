@@ -11711,6 +11711,85 @@ void TradeCommitProductionSendReplay()
             "successful trade did not emit its normal transcript notice");
         dispatch({0xf0, 0, 0});
         Require(notices.size() == oldNoticeCount + 1, "duplicate completion emitted another notice");
+
+        constexpr u16 reservedIndex = 97;
+        Require(!g_session.GetInventoryItemByIndex(reservedIndex), "trade commit fixture slot is already in use");
+        auto savedNormalItems = g_session.GetInventoryItems();
+        savedNormalItems.remove_if([](const ITEM_INFO& item) {
+            return ro::item_snapshot::IsEquipmentType(item.m_itemType);
+        });
+        ITEM_INFO stock{};
+        stock.m_itemIndex = reservedIndex;
+        stock.SetItemId(501);
+        stock.m_isIdentified = 1;
+        stock.m_num = 2;
+        g_session.SetInventoryItem(stock);
+        if (!g_session.GetSelectedCharacterInfo()) g_session.SetSelectedCharacterAppearance({});
+        auto* character = g_session.GetMutableSelectedCharacterInfo();
+        const int savedMoney = character->money;
+        character->money = 1000;
+
+        trade.tradeWaiting = true;
+        trade.partnerId = 77;
+        dispatch({0xf5,1,3,77,0,0,0,90,0});
+        Require(trade.tradeActive && trade.trade.visible, "commit settlement fixture did not open a trade");
+        ro::commerce::Command offer{};
+        offer.action = "offerTrade";
+        offer.index = reservedIndex;
+        offer.amount = 2;
+        Require(ro::commerce::Action(offer) && peer.ReceiveExact(8) == std::vector<u8>{0xe8,0,97,0,2,0,0,0},
+            "trade commit did not send the whole-stack offer");
+        dispatch({0xea,0,97,0,0});
+        Require(trade.localOffer.size() == 1 && trade.localOffer.front().amount == 2
+            && !g_session.GetInventoryItemByIndex(reservedIndex), "whole-stack offer stayed available after acknowledgement");
+        dispatch({0xe8,2,26,0,97,0,0xf5,1,0,1,2,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0});
+        Require(!g_session.GetInventoryItemByIndex(reservedIndex) && trade.localOffer.size() == 1,
+            "inventory refresh republished a fully reserved stack");
+        offer.action = "tradeZeny";
+        offer.amount = 50;
+        Require(ro::commerce::Action(offer) && peer.ReceiveExact(8) == std::vector<u8>{0xe8,0,0,0,50,0,0,0}
+            && character->money == 1000, "staging the local Zeny offer changed the wallet");
+        auto incomingOffer = remote;
+        incomingOffer[2] = 1;
+        std::fill(incomingOffer.begin() + 9, incomingOffer.end(), 0);
+        dispatch(incomingOffer);
+        Require(trade.remoteOffer.size() == 1 && trade.remoteOffer.front().amount == 1,
+            "commit settlement fixture did not receive the remote item offer");
+        Require(ro::commerce::Action({"lockTrade"}) && peer.ReceiveExact(2) == std::vector<u8>{0xeb,0},
+            "trade commit did not send the local lock");
+        dispatch({0xea,0,0,0,0});
+        dispatch({0xec,0,0});
+        dispatch({0xec,0,1});
+        Require(ro::commerce::Action(commit) && peer.ReceiveExact(2) == std::vector<u8>{0xef,0},
+            "trade commit did not send after both sides locked");
+
+        // If the server removes the outgoing stack first, the incoming item can reuse its slot.
+        std::vector<u8> settlement{0xd4,2,97,0,1,0,0xf5,1,1};
+        settlement.resize(29);
+        settlement.insert(settlement.end(), {0xb1,0,20,0,0xb6,3,0,0, 0xf0,0,0});
+        peer.Send(settlement);
+        WaitKernelPending(PacketStreamReplayAccess::Native(*connection), static_cast<int>(settlement.size()));
+        const auto dispatchSettlement = [&](int bufferedBytes) {
+            Require(ProcessGameModePacketLoop(mode, *connection, router, 1).packetsDispatched == 1
+                && PacketStreamReplayAccess::BufferedBytes(*connection) == bufferedBytes,
+                "trade settlement did not dispatch at the expected stream boundary");
+        };
+        const auto hasReceivedItem = [&] {
+            const auto* item = g_session.GetInventoryItemByIndex(reservedIndex);
+            return item && item->GetItemId() == 501 && item->m_num == 1;
+        };
+        dispatchSettlement(11);
+        Require(trade.commitPending && hasReceivedItem() && character->money == 1000,
+            "received item did not replace the reserved stack before wallet settlement");
+        dispatchSettlement(3);
+        Require(trade.commitPending && hasReceivedItem() && character->money == 950,
+            "wallet settlement changed the received item or closed the trade");
+        dispatchSettlement(0);
+        Require(!trade.commitPending && !trade.tradeActive && !trade.trade.visible
+            && trade.localOffer.empty() && trade.remoteOffer.empty() && hasReceivedItem() && character->money == 950,
+            "terminal success did not preserve settled inventory and balance");
+        g_session.ReplaceInventoryCategory(false, std::move(savedNormalItems));
+        character->money = savedMoney;
     }
 
     connection->Disconnect();

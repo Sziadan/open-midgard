@@ -5373,3 +5373,7 @@ Production replay verifies that delayed buy and sell lists reopen the correct sh
 ## 2026-11-28 — PK37.02 silent vending purchase
 
 The production replay withholds a receipt for a paid purchase, checks the buyer's balances and notices, and verifies that the same seller can be browsed again with unchanged stock. Live capacity refusal remains open. Commit subject `packet(PK37.02): verify vending recovery after a silent purchase`. [Vending snapshots](evidence/PK37.02-vending-snapshots.md)
+
+## 2026-11-28 — PK37.03 successful trade after inventory refresh
+
+Production replay verifies that a full inventory refresh keeps an acknowledged whole-stack offer reserved, then settles an incoming item reusing the slot and applies the authoritative balance before closing on `00F0`. Two-client server acceptance remains open. Commit subject `packet(PK37.03): replay commit after a fully reserved inventory refresh`. [Trade verification](evidence/PK37.03-trade-cancellation.md)
