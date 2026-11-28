@@ -395,7 +395,20 @@ bool UIItemInfoWnd::RefreshBoundItem()
         const auto found = ro::commerce::state.cartItems.find(m_item.m_itemIndex);
         if (found != ro::commerce::state.cartItems.end()) current = &found->second;
     }
-    if (!current || current->GetItemId() != m_item.GetItemId()) {
+    bool matchesRefineRefresh = true;
+    if (m_refineRefresh && m_refineRefresh->awaitingItem) {
+        // The legacy NPC sends removal and re-add consecutively, but a frame
+        // can render before the second packet arrives.
+        constexpr u32 refreshWaitMs = 1000;
+        if (!current && GetTickCount() - m_refineRefresh->startedAt < refreshWaitMs) return true;
+        matchesRefineRefresh = current
+            && current->m_itemType == m_item.m_itemType
+            && current->m_refiningLevel == m_item.m_refiningLevel
+            && std::equal(std::begin(current->m_slot),std::end(current->m_slot),std::begin(m_item.m_slot));
+        m_refineRefresh.reset();
+    }
+    if (!current || current->GetItemId() != m_item.GetItemId() || !matchesRefineRefresh) {
+        m_refineRefresh.reset();
         m_item = ITEM_INFO{};m_hasItem = false;m_source = ItemInfoSource::Snapshot;
         SetShow(0);Invalidate();return false;
     }
@@ -406,6 +419,25 @@ bool UIItemInfoWnd::RefreshBoundItem()
         Resize(m_w,GetDesiredWindowHeight());Invalidate();
     }
     return true;
+}
+
+void UIItemInfoWnd::OnInventoryRefineResult(unsigned int itemIndex, bool refreshExpected)
+{
+    if (m_source != ItemInfoSource::Inventory || !m_show || m_item.m_itemIndex != itemIndex) return;
+    m_refineRefresh.reset();
+    if (refreshExpected && RefreshBoundItem()) m_refineRefresh = InventoryRefineRefresh{GetTickCount()};
+}
+
+void UIItemInfoWnd::OnInventoryRefineRemoval(unsigned int itemIndex)
+{
+    if (m_refineRefresh && m_item.m_itemIndex == itemIndex) m_refineRefresh->awaitingItem = true;
+}
+
+void UIItemInfoWnd::OnInventoryItemReceived(unsigned int itemIndex)
+{
+    if (!m_refineRefresh || m_item.m_itemIndex != itemIndex) return;
+    RefreshBoundItem();
+    m_refineRefresh.reset();
 }
 
 bool UIItemInfoWnd::MatchesSelection(const ITEM_INFO& item) const
@@ -422,6 +454,7 @@ void UIItemInfoWnd::SetItemInfo(const ITEM_INFO& item, int preferredX, int prefe
     m_item = item;
     m_petSummaryLevel = -1;
     m_source = source;
+    m_refineRefresh.reset();
     m_hasItem = item.GetItemId() != 0;
     ResetDescriptionScroll();
     RefreshPreviewAndSlots();
@@ -442,6 +475,7 @@ void UIItemInfoWnd::SetPetSummary(const ro::pet::Status& wireStatus)
     // Message29 keeps the source's existing copied ITEM_INFO and artwork.
     // The summary is a snapshot, not a new inventory binding.
     m_source = ItemInfoSource::Snapshot;
+    m_refineRefresh.reset();
     ResetDescriptionScroll();
     SetShow(1);
     Invalidate();

@@ -7,6 +7,7 @@
 #include "core/PetState.h"
 
 #include <array>
+#include <optional>
 #include <string>
 #include <vector>
 
@@ -75,6 +76,9 @@ public:
     bool HasPetSummary() const { return m_petSummaryLevel != -1; }
     bool HasContent() const { return m_hasItem || HasPetSummary(); }
     bool RefreshBoundItem();
+    void OnInventoryRefineResult(unsigned int itemIndex, bool refreshExpected);
+    void OnInventoryRefineRemoval(unsigned int itemIndex);
+    void OnInventoryItemReceived(unsigned int itemIndex);
     bool MatchesSelection(const ITEM_INFO& item) const;
     bool GetDisplayDataForQt(DisplayData* outData) const;
     bool HasItem() const;
@@ -108,6 +112,11 @@ private:
     ItemDetailKind m_kind;
     ITEM_INFO m_item;
     ItemInfoSource m_source = ItemInfoSource::Snapshot;
+    struct InventoryRefineRefresh {
+        u32 startedAt;
+        bool awaitingItem = false;
+    };
+    std::optional<InventoryRefineRefresh> m_refineRefresh;
     bool m_hasItem;
     std::int16_t m_petSummaryLevel = -1;
     std::int16_t m_petSummaryFullness = -1;

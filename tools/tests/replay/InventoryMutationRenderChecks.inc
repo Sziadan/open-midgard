@@ -196,6 +196,67 @@ void CheckInventoryMutationUi(QGuiApplication& app,QQuickView& view,QtUiState* u
     Require(emptyNative.save(output+"/inventory-mutation-stack-removed.native.png"),"save removed-stack native frame failed");++frames;
     cases.push_back(QJsonObject{{"case","00AF zero preserves, positive count decrements and full removal clears bound detail"},{"outcome","PASS"}});
 
+    // The NPC refine script sends a presentation removal and re-add after
+    // success or downgrade. Render between frames as TCP may split that pair.
+    auto refineSeed = Equipment(0xd0,true,0);
+    refineSeed[15] = 4;
+    Dispatch(mode,refineSeed);
+    const auto* refineItem = g_session.GetInventoryItemByIndex(3);
+    Require(refineItem,"NPC refine fixture did not receive its starting item");
+    const ITEM_INFO refineSnapshot = *refineItem;
+    g_windowMgr.ShowItemInfoWindow(refineSnapshot,500,250,ItemInfoSource::Inventory,ItemInfoAction::ForceUpdate);
+    auto* refineDetail = g_windowMgr.m_itemInfoWnd;
+    const auto expectRefineName = [&](const QString& prefix) {
+        sync();
+        const auto* label = Find(view.rootObject(),"itemInfoName");
+        UIItemInfoWnd::DisplayData data{};
+        Require(refineDetail && refineDetail->m_show && refineDetail->GetDisplayDataForQt(&data)
+            && QString::fromStdString(data.name).startsWith(prefix)
+            && label && label->isVisible() && label->property("text").toString().startsWith(prefix),
+            "bound item detail lost its value or closed during the NPC refresh");
+    };
+    expectRefineName(QStringLiteral("+4"));
+    for (const auto& [result, level] : std::array<std::pair<u8,u8>,2>{{{0,5},{2,3}}}) {
+        const auto prefix = QStringLiteral("+%1").arg(level);
+        Dispatch(mode,{0x88,1,result,0,3,0,level,0});
+        if (result == 0) expectRefineName(prefix);
+        Dispatch(mode,{0xaf,0,3,0,1,0});
+        Require(!g_session.GetInventoryItemByIndex(3),"NPC refresh removal did not reach the inventory");
+        expectRefineName(prefix);
+        ArgbDibSurface refineSurface;
+        Require(refineSurface.EnsureSize(frameWidth,frameHeight),"NPC refine native surface failed");
+        constexpr u32 background = 0xff181b20u;
+        auto* pixels = refineSurface.GetPixels();
+        std::fill_n(pixels,frameWidth*frameHeight,background);
+        refineDetail->DrawNativeToHdc(refineSurface.GetDC());
+        Require(std::any_of(pixels,pixels+frameWidth*frameHeight,[](u32 pixel) {return pixel != background;}),
+            "native item detail did not paint during the NPC refresh");
+        Dispatch(mode,{0xd4,2,3,0,1,0,0xb1,4,1,0,level,0,0,0,0,
+            0,0,0,0,2,0,5,0,0,0,0,0,0,0});
+        expectRefineName(prefix);
+    }
+    Dispatch(mode,{0xaf,0,3,0,1,0});
+    sync();
+    Require(!refineDetail->m_show,"settled refine kept the detail open on a later removal");
+    Dispatch(mode,refineSeed);
+    const auto* restoredKnife = g_session.GetInventoryItemByIndex(3);
+    Require(restoredKnife,"refine break fixture did not restore its starting item");
+    g_windowMgr.ShowItemInfoWindow(*restoredKnife,500,250,ItemInfoSource::Inventory,ItemInfoAction::ForceUpdate);
+    Dispatch(mode,{0x88,1,1,0,3,0,0,0});
+    Dispatch(mode,{0xaf,0,3,0,1,0});
+    sync();
+    Require(!refineDetail->m_show && !g_session.GetInventoryItemByIndex(3),
+        "broken refine item kept its inventory detail open");
+    g_windowMgr.ShowItemInfoWindow(refineSnapshot,500,250,ItemInfoSource::Snapshot,ItemInfoAction::ForceUpdate);
+    expectRefineName(QStringLiteral("+4"));
+    Dispatch(mode,refineSeed);
+    Dispatch(mode,{0x88,1,0,0,3,0,5,0});
+    Dispatch(mode,{0xaf,0,3,0,1,0});
+    expectRefineName(QStringLiteral("+4"));
+    refineDetail->SetShow(0);
+    Dispatch(mode,Equipment(0xd0,true,0));
+    cases.push_back(QJsonObject{{"case","npc-refine-inventory-detail-refresh"},{"outcome","PASS"}});
+
     // Equipment acknowledgement projection keeps the worn item in equipment rows,
     // while source inventory continues to contain the row and wear flag.
     SelectInventoryFixtureTab(1);inventory.SetCurrentTab(1);sync();

@@ -1512,6 +1512,9 @@ void HandleItemRefineResult(CGameMode& mode, const PacketView& packet)
         auto updated = *item;
         updated.m_refiningLevel = refine;
         g_session.SetInventoryItem(updated);
+        if (auto* detail = g_windowMgr.m_itemInfoWnd) {
+            detail->OnInventoryRefineResult(index, result != 1);
+        }
     }
     if (result <= 1) {
         const bool success = result == 0;
@@ -3113,6 +3116,9 @@ void HandleItemPickupAck(CGameMode& mode, const PacketView& packet)
         }
         if (available.m_num) g_session.AddInventoryItem(available);
     }
+    if (auto* detail = g_windowMgr.m_itemInfoWnd) {
+        detail->OnInventoryItemReceived(itemInfo.m_itemIndex);
+    }
     RefreshInventoryDependentWindows();
     AnnouncePickedUpItem(itemInfo);
     g_windowMgr.ShowItemObtainNotification(itemInfo);
@@ -3296,6 +3302,9 @@ void HandleItemRemove(CGameMode& mode, const PacketView& packet)
                 offer->reservedItemShortfall = std::min(offer->amount, missing);
             }
         }
+    }
+    if (packet.packetId == 0x00AF && amount == 1) {
+        if (auto* detail = g_windowMgr.m_itemInfoWnd) detail->OnInventoryRefineRemoval(itemIndex);
     }
     g_session.RemoveInventoryItem(itemIndex, amount);
     RefreshInventoryDependentWindows();

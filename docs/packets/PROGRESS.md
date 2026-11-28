@@ -5457,3 +5457,7 @@ The selected rAthena compatibility patch emits authoritative inventory lists aft
 ## 2026-11-28 — PK09.04 open cart counters
 
 The production Qt cart view now has replay coverage for displayed weight units, separate 0125 row removal and 0121 counter timing, and the transition to an empty cart. The existing conversion passed unchanged. Five focused checks passed in 21.96 seconds. Live cart transfer and broader item status acceptance remain open.
+
+## 2026-11-28 — PK09.04 NPC refine detail refresh
+
+The inventory-bound detail keeps the reported refine value through the selected success and downgrade removal and re-add. A broken item or later ordinary removal closes it, and a same-index snapshot retains its copied value. The split-frame regression reproduced the failure before the fix and all five focused checks then passed in 21.60 seconds. Live refine remains open.

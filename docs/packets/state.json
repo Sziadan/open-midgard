@@ -371,9 +371,10 @@
         "docs/packets/evidence/PK09.04-cart-wire-fields.jsonl",
         "docs/packets/work-items/PK09.04.md",
         "docs/packets/evidence/PK09.04-bag-projection.md",
-        "docs/packets/evidence/PK09.04-bag-projection.json"
+        "docs/packets/evidence/PK09.04-bag-projection.json",
+        "docs/packets/evidence/PK35.02-refine-production-verification.md"
       ],
-      "commit_subject": "packet(PK09.04): verify authoritative cart counters in the open Qt view"
+      "commit_subject": "packet(PK09.04): preserve open inventory detail during NPC refine"
     },
     "PK09.05": {
       "status": "COMPLETED",
