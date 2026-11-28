@@ -1614,12 +1614,14 @@ bool CSession::ReplaceInventoryCategory(bool equipment, std::list<ITEM_INFO> ite
 
 void CSession::ReplaceStorageCategory(bool equipment, std::list<ITEM_INFO> items)
 {
+    m_storageListRows[equipment] = items.size();
     ReplaceItemCategory(m_storageItems, equipment, items);
 }
 
 void CSession::ClearStorageItems()
 {
     m_storageItems.clear();
+    m_storageListRows = {};
 }
 
 void CSession::ClearSkillItems()
@@ -1778,6 +1780,14 @@ void CSession::SetInventoryItem(const ITEM_INFO& itemInfo)
 
 void CSession::OpenStorage(int currentCount, int maxCount)
 {
+    const auto& [normalRows, equipmentRows] = m_storageListRows;
+    // A full selected snapshot omits empty categories and ends with its occupied-slot count.
+    if (currentCount > 0 && normalRows.has_value() != equipmentRows.has_value()
+        && normalRows.value_or(0) + equipmentRows.value_or(0) == static_cast<std::size_t>(currentCount)) {
+        std::list<ITEM_INFO> empty;
+        ReplaceItemCategory(m_storageItems, normalRows.has_value(), empty);
+    }
+    m_storageListRows = {};
     m_storageOpen = true;
     m_storageCurrentCount = (std::max)(0, currentCount);
     m_storageMaxCount = (std::max)(0, maxCount);
@@ -1793,6 +1803,7 @@ void CSession::CloseStorage()
 
 void CSession::SetStorageItem(const ITEM_INFO& itemInfo)
 {
+    m_storageListRows = {};
     auto it = std::find_if(m_storageItems.begin(), m_storageItems.end(), [&](const ITEM_INFO& existing) {
         return existing.m_itemIndex == itemInfo.m_itemIndex;
     });
@@ -1807,6 +1818,7 @@ void CSession::SetStorageItem(const ITEM_INFO& itemInfo)
 
 void CSession::AddStorageItem(const ITEM_INFO& itemInfo)
 {
+    m_storageListRows = {};
     auto it = std::find_if(m_storageItems.begin(), m_storageItems.end(), [&](const ITEM_INFO& existing) {
         return existing.m_itemIndex == itemInfo.m_itemIndex;
     });
@@ -1936,6 +1948,7 @@ void CSession::RemoveStorageItem(unsigned int itemIndex, int amount)
             continue;
         }
 
+        m_storageListRows = {};
         if (amount <= 0 || it->m_num <= amount) {
             m_storageItems.erase(it);
         } else {

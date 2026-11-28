@@ -569,6 +569,7 @@ private:
     bool m_hasNextJobExpValue;
     std::list<ITEM_INFO> m_inventoryItems;
     std::list<ITEM_INFO> m_storageItems;
+    std::array<std::optional<std::size_t>, 2> m_storageListRows{};
     std::list<PLAYER_SKILL_INFO> m_skillItems;
     std::list<PLAYER_SKILL_INFO> m_temporarySkillItems;
     std::list<PLAYER_SKILL_INFO> m_guildSkillItems;

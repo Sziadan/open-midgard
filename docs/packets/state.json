@@ -2094,9 +2094,10 @@
         "docs/packets/evidence/PK48.02-auction-and-cash-shop-review.md",
         "docs/packets/evidence/PK48.02-pvp-manner-and-colored-notice-review.md",
         "docs/packets/evidence/PK48.02-mvp-and-legacy-ranking-review.md",
-        "docs/packets/evidence/PK48.02-item-selection-and-reward-review.md"
+        "docs/packets/evidence/PK48.02-item-selection-and-reward-review.md",
+        "docs/packets/evidence/PK48.02-item-use-and-storage-review.md"
       ],
-      "commit_subject": "packet(PK48.02): bind card composition lists to their request"
+      "commit_subject": "packet(PK48.02): reconcile item use and complete storage refreshes"
     },
     "PK48.03": {
       "status": "COMPLETED",

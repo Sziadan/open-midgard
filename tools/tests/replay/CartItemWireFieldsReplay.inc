@@ -213,8 +213,18 @@ void StorageSnapshotReplay()
     Require(g_session.GetStorageItems().size() == 2 && !g_session.GetStorageItemByIndex(1)
         && g_session.GetStorageItemByIndex(2) && g_session.GetStorageItemByIndex(600),
         "storage replacement or count-only update changed the opposite category");
+    dispatch(replacement);
+    dispatch({0xf2, 0, 1, 0, 0x58, 2});
+    Require(g_session.GetStorageItems().size() == 1 && g_session.GetStorageItemByIndex(2)
+        && !g_session.GetStorageItemByIndex(600), "normal-only refresh retained omitted equipment");
+    dispatch(equip);
+    dispatch({0xf2, 0, 1, 0, 0x58, 2});
+    Require(g_session.GetStorageItems().size() == 1 && g_session.GetStorageItemByIndex(600)
+        && !g_session.GetStorageItemByIndex(2), "equipment-only refresh retained omitted ordinary items");
+    dispatch(normal);
+    dispatch({0xf2, 0, 2, 0, 0x58, 2});
     dispatch({0xd1, 2, 4, 0});
-    Require(g_session.GetStorageItemByIndex(2) && !g_session.GetStorageItemByIndex(600),
+    Require(g_session.GetStorageItemByIndex(1) && !g_session.GetStorageItemByIndex(600),
         "empty equipment storage list cleared the wrong category");
     dispatch({0xf2, 0, 0, 0, 0x58, 2});
     Require(g_session.IsStorageOpen() && g_session.GetStorageItems().empty(),

@@ -5165,3 +5165,7 @@ Starting from 4c82fd26, reconciled 11 classifications in `1a4b797c..3b89f28b`. T
 ## 2026-11-28 — PK48.02 item selection and reward reconciliation
 
 Starting from 486738dc, reconciled five verified classifications in `fc1d626f..1a4b797c`. The selected source probe confirmed chooser and reward layouts and scopes. Card selection now serializes list requests, binds the reply to the captured card, and recovers from a silent response through time sync. The ledger remains at 303 verified and 11 unreviewed. Commit subject `packet(PK48.02): bind card composition lists to their request`. [Review evidence](evidence/PK48.02-item-selection-and-reward-review.md)
+
+## 2026-11-28 — PK48.02 item-use and storage reconciliation
+
+Starting from 5747854c, reconciled four verified classifications in `f15faf8a..fc1d626f`. The selected source probe matched storage counts, typed deltas, and use acknowledgements. Full storage refreshes now clear an omitted category when the other received category accounts for the entire occupied count. The ledger remains at 303 verified and 11 unreviewed. Commit subject `packet(PK48.02): reconcile item use and complete storage refreshes`. [Review evidence](evidence/PK48.02-item-use-and-storage-review.md)

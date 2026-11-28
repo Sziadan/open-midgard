@@ -1,6 +1,6 @@
 # Packet implementation status
 
-**Recent packet review**. The independent reconciliations account for 503 classification changes, including 260 verified rows. The latest batch checked five item selection and reward packets and bound card candidate lists to one outstanding request and card identity. Live acceptance and final review remain open. [Item selection review](evidence/PK48.02-item-selection-and-reward-review.md) [MVP and ranking review](evidence/PK48.02-mvp-and-legacy-ranking-review.md)
+**Recent packet review**. The independent reconciliations account for 507 classification changes, including 264 verified rows. The latest batch checked four item-use and storage packets and fixed stale rows after a full refresh that omits one category. Live acceptance and final review remain open. [Item use and storage review](evidence/PK48.02-item-use-and-storage-review.md) [Item selection review](evidence/PK48.02-item-selection-and-reward-review.md)
 
 **Trade and guild contract review**. The selected trade writer and client replay verify failure delivery to both sides of a pending trade with the server distance patch. The selected guild writer and Ref dispatcher agree on `017F` text and ownership. Live checks remain open. [Independent review](evidence/PK48.02-trade-guild-crosscheck.md)
 
