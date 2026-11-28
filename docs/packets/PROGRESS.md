@@ -5089,3 +5089,7 @@ Starting from bb19b4ac, reconciled six classifications in `81418b14..6c70c12e`. 
 ## 2026-11-28 — PK48.02 cooking, mail, map entry, and NPC effect reconciliation
 
 Starting from c1c9f3a7, reconciled five classifications in `23a23745..81418b14`. The pinned extraction matched four complete mailbox, account echo, and NPC effect frames. Full stream replay and the three focused entry and effect CTests passed in 17.34 seconds. The mail return database failure remains open. The ledger totals remain 303 verified and 11 unreviewed. Commit subject `packet(PK48.02): reconcile mail entry and NPC effect contracts`. Continue with `e639f368..23a23745`. [Review evidence](evidence/PK48.02-mail-entry-effect-range-reconciliation.md)
+
+## 2026-11-28 — PK48.02 legacy mail and Feeling reconciliation
+
+Starting from fcbc41c9, reconciled seven classifications in `e639f368..23a23745`. Five pinned writers matched ten complete fixtures and the registry confirmed two framing-only rows. The selected mail attachment patch corrected inventory notification on draft clear and actual send debit. The isolated map server rebuilt and full stream plus two skill choice CTests passed. The ledger totals remain 303 verified and 11 unreviewed. Commit subject `packet(PK48.02): reconcile mail receipts and correct attachment inventory`. Continue with `15d836ae..e639f368`. [Review evidence](evidence/PK48.02-mail-feeling-range-reconciliation.md)

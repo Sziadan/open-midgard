@@ -2072,9 +2072,11 @@
         "docs/packets/evidence/PK48.02-mercenary-quest-party-loot-review.md",
         "docs/packets/evidence/PK48.02-rental-notice-range-reconciliation.md",
         "docs/packets/evidence/PK33.05-rathena-immediate-rental-removal.patch",
-        "docs/packets/evidence/PK48.02-mail-entry-effect-range-reconciliation.md"
+        "docs/packets/evidence/PK48.02-mail-entry-effect-range-reconciliation.md",
+        "docs/packets/evidence/PK48.02-mail-feeling-range-reconciliation.md",
+        "docs/packets/evidence/PK32.04-rathena-legacy-mail-inventory.patch"
       ],
-      "commit_subject": "packet(PK48.02): reconcile mail entry and NPC effect contracts"
+      "commit_subject": "packet(PK48.02): reconcile mail receipts and correct attachment inventory"
     },
     "PK48.03": {
       "status": "COMPLETED",

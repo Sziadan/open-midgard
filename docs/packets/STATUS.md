@@ -1,6 +1,6 @@
 # Packet implementation status
 
-**Recent packet review**. The independent reconciliations account for 348 classification changes, including 139 verified rows. The latest batch checked five cooking, mailbox, map-entry, and NPC effect rows. Full stream replay and three focused checks passed. The character-service mail return transaction and live acceptance remain open. [Mail, entry, and NPC effect review](evidence/PK48.02-mail-entry-effect-range-reconciliation.md) [Rental and map notice review](evidence/PK48.02-rental-notice-range-reconciliation.md)
+**Recent packet review**. The independent reconciliations account for 355 classification changes, including 144 verified rows. The latest batch checked seven legacy mail, Feeling, and framing rows and corrected the mail inventory notifications in the isolated map server. Full stream replay and two focused checks passed. The character-service return transaction and live acceptance remain open. [Legacy mail and Feeling review](evidence/PK48.02-mail-feeling-range-reconciliation.md) [Mail, entry, and NPC effect review](evidence/PK48.02-mail-entry-effect-range-reconciliation.md)
 
 **Trade and guild contract review**. The selected trade writer and client replay verify failure delivery to both sides of a pending trade with the server distance patch. The selected guild writer and Ref dispatcher agree on `017F` text and ownership. Live checks remain open. [Independent review](evidence/PK48.02-trade-guild-crosscheck.md)
 
