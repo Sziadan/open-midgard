@@ -1,6 +1,6 @@
 # Packet implementation status
 
-**Recent packet review**. The independent reconciliations account for 907 classification changes, including 298 verified rows. The latest batch checked 20 PvP, ranking and banking classifications. The registry and banking startup probes and four client checks passed. Live acceptance and final review remain open. [Banking and ranking request review](evidence/PK48.02-banking-and-ranking-request-review.md)
+**Recent packet review**. The independent reconciliations account for 931 classification changes, including 298 verified rows. The latest batch checked 24 item-action classifications. The registry and item-use parser probes and six client checks passed. Live acceptance and final review remain open. [Item action and compatibility review](evidence/PK48.02-item-action-request-and-compatibility-review.md)
 
 **Trade and guild contract review**. The selected trade writer and client replay verify failure delivery to both sides of a pending trade with the server distance patch. The selected guild writer and Ref dispatcher agree on `017F` text and ownership. Live checks remain open. [Independent review](evidence/PK48.02-trade-guild-crosscheck.md)
 

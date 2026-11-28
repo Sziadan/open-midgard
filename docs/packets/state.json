@@ -2115,9 +2115,10 @@
         "docs/packets/evidence/PK48.02-character-deletion-and-early-booking-review.md",
         "docs/packets/evidence/PK48.02-battleground-chat-and-buying-store-review.md",
         "docs/packets/evidence/PK48.02-auction-and-cash-shop-request-review.md",
-        "docs/packets/evidence/PK48.02-banking-and-ranking-request-review.md"
+        "docs/packets/evidence/PK48.02-banking-and-ranking-request-review.md",
+        "docs/packets/evidence/PK48.02-item-action-request-and-compatibility-review.md"
       ],
-      "commit_subject": "packet(PK48.02): reconcile banking and ranking gates"
+      "commit_subject": "packet(PK48.02): reconcile item action requests and compatibility forms"
     },
     "PK48.03": {
       "status": "COMPLETED",

@@ -5249,3 +5249,7 @@ Starting from `f08fe3d7`, reconciled 15 classifications in `ec11cc44..c4261d25`.
 ## 2026-11-28 — PK48.02 banking and ranking request reconciliation
 
 Starting from `c821cdb1`, reconciled 20 classifications in `734bafe2..ec11cc44`. The selected registry, later registration boundaries and banking startup guard passed. Four client checks finished in 17.17 seconds. The ledger remains at 303 verified and 11 unreviewed. Commit subject `packet(PK48.02): reconcile banking and ranking gates`. [Banking and ranking request review](evidence/PK48.02-banking-and-ranking-request-review.md)
+
+## 2026-11-28 — PK48.02 item action and compatibility reconciliation
+
+Starting from `8da581c4`, reconciled 24 classifications in `34d827cd..734bafe2`. The selected and later registry probes and the extracted item-use parser matched the available layouts and guards. Six client checks finished in 20.78 seconds. The ledger remains at 303 verified and 11 unreviewed. Commit subject `packet(PK48.02): reconcile item action requests and compatibility forms`. [Item action and compatibility review](evidence/PK48.02-item-action-request-and-compatibility-review.md)
