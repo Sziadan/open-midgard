@@ -5237,3 +5237,7 @@ Starting from `34320589`, reconciled 11 classifications in `5b654664..4fccb59a`.
 ## 2026-11-28 — PK48.02 character deletion and early booking reconciliation
 
 Starting from `5a035d25`, reconciled 15 classifications in `2b37201e..5b654664`. The three-stage registry and extracted booking delete handler passed. Five focused client checks passed in 17.83 seconds, and both deletion profile checks passed in 0.38 seconds. The ledger remains at 303 verified and 11 unreviewed. Commit subject `packet(PK48.02): reconcile character deletion and early booking`. [Character deletion and early booking review](evidence/PK48.02-character-deletion-and-early-booking-review.md)
+
+## 2026-11-28 — PK48.02 battleground chat and buying-store reconciliation
+
+Starting from `ed0e8b13`, reconciled 21 classifications in `c4261d25..2b37201e`. The selected and later registry probes confirmed one active team-chat request and 20 inactive later entries. The isolated startup guards matched their date boundaries. Five client checks passed in 20.73 seconds. The ledger remains at 303 verified and 11 unreviewed. Commit subject `packet(PK48.02): reconcile battleground chat and buying store gates`. [Battleground chat and buying-store review](evidence/PK48.02-battleground-chat-and-buying-store-review.md)
