@@ -1213,6 +1213,59 @@ void RunHealRenderPreview()
                     openedLeave, retainedReason, cancelledLeave);
                 g_session.m_localGuild.isMaster = wasGuildMaster;
                 render();
+                const auto confirmation = [&]() {
+                    return guildPanel ? guildPanel->property("confirmation").toString() : QString{};
+                };
+                const auto confirmEnabled = [&]() {
+                    auto* confirm = item("guildDepartureConfirm");
+                    return confirm && confirm->isEnabled();
+                };
+                const auto hasDepartureError = [&]() {
+                    auto* error = item("guildDepartureError");
+                    return error && error->isVisible();
+                };
+                const auto reasonMatches = [&](const QString& text) {
+                    auto* reason = item("guildDepartureReason");
+                    return reason && reason->property("text").toString() == text;
+                };
+                const auto typeReason = [&](const QString& text) {
+                    if (!click("guildDepartureReason")) return false;
+                    for (const auto character : text) {
+                        HandleQtUiRuntimeWindowMessage(WM_CHAR, character.unicode(), 0);
+                    }
+                    return reasonMatches(text);
+                };
+                const std::string guildName = g_session.m_localGuild.name;
+                const u32 guildId = g_session.m_localGuild.guildId;
+                const bool wrongNameRejected = click("guildDisbandButton") && confirmation() == "disband"
+                    && typeReason("Wrong name") && !confirmEnabled() && !hasDepartureError();
+                const bool cancelledWrongName = click("guildDepartureCancel") && confirmation().isEmpty();
+                const QString typedGuildName = QString::fromStdString(guildName);
+                const bool disbandFailed = click("guildDisbandButton") && confirmation() == "disband"
+                    && typeReason(typedGuildName) && confirmEnabled() && click("guildDepartureConfirm")
+                    && hasDepartureError() && confirmation() == "disband"
+                    && reasonMatches(typedGuildName);
+                const bool cancelledDisband = click("guildDepartureCancel") && confirmation().isEmpty();
+                const auto target = std::find_if(savedMembers.begin(), savedMembers.end(), [](const auto& member) {
+                    return member.character != g_session.m_gid && member.name != g_session.m_guildWindow.master;
+                });
+                const bool membersTab = click("guildTab1");
+                if (auto* scroll = item("guildScroll")) scroll->setProperty("contentY", 0);
+                render();
+                const QString expelReason = QStringLiteral("Fixture reason");
+                const bool expelFailed = membersTab && target != savedMembers.end()
+                    && click("guildMemberRow" + QString::number(target->character))
+                    && click("guildExpelButton") && confirmation() == "expel"
+                    && typeReason(expelReason) && click("guildDepartureConfirm")
+                    && hasDepartureError() && confirmation() == "expel"
+                    && reasonMatches(expelReason);
+                const bool cancelledExpel = click("guildDepartureCancel") && confirmation().isEmpty();
+                const bool guildPreserved = g_session.m_localGuild.guildId == guildId
+                    && g_session.m_guildWindow.members.size() == savedMembers.size();
+                DbgLog("[GuildManagementInputPreview] wrongName=%d cancelledWrongName=%d disbandRetainedReason=%d cancelledDisband=%d expelRetainedReason=%d cancelledExpel=%d guildPreserved=%d\n",
+                    wrongNameRejected, cancelledWrongName, disbandFailed, cancelledDisband,
+                    expelFailed, cancelledExpel, guildPreserved);
+                click("guildTab0");
                 const bool closed=click("guildCloseButton") && !guild->m_show;
                 guild->SetShow(1);render();click("guildNoticeSubject");
                 const bool escaped=HandleQtUiRuntimeWindowMessage(WM_KEYDOWN,VK_ESCAPE,0) && !guild->m_show;

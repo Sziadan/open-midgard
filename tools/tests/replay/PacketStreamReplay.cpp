@@ -10471,6 +10471,22 @@ void PartyInviteReplyProductionSendReplay()
     prompt->HandleKeyDown(VK_RETURN);
     Require(SelectSocket(retry.peer.value, true, false, std::chrono::milliseconds(30)) == 0,
         "a dismissed party invitation emitted another reply");
+    auto freshInvitation = invitation;
+    freshInvitation[2] = 0x55;
+    const std::string freshPartyName = "Southern Expedition";
+    std::copy(freshPartyName.begin(), freshPartyName.end(), freshInvitation.begin() + 6);
+    incomingPeer.Send(freshInvitation);
+    const auto freshPacket = PumpUntilPacket(incoming);
+    Require(freshPacket == freshInvitation
+            && TryReadPacket(freshPacket.data(), freshPacket.size(), view, consumed)
+            && consumed == static_cast<int>(freshPacket.size()) && router.Dispatch(mode, view),
+        "fresh invitation after decline did not frame and dispatch");
+    Require(prompt->m_show && prompt->GetDisplayDataForQt(&display) && !display.messageLines.empty()
+            && display.messageLines.front() == freshPartyName,
+        "fresh invitation after decline did not replace the displayed party name");
+    prompt->HandleKeyDown(VK_RETURN);
+    Require(retry.ReceiveExact(7) == std::vector<u8>{0xC7, 0x02, 0x55, 0x33, 0x22, 0x11, 1}
+            && !prompt->m_show, "fresh invitation reply retained the declined party ID");
     g_windowMgr.DeleteWindow(prompt);
     SkillPacketReplayAccess::Restore(oldMode, oldModeType);
     connection->Disconnect();

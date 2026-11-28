@@ -123,6 +123,7 @@ RoFrame {
                     }
                     Repeater { model: panel.guildData.members || []
                         Rectangle { required property var modelData; required property int index
+                            objectName: "guildMemberRow" + modelData.character
                             width: content.width; height: 40; radius: 4; color: panel.selectedCharacter === modelData.character ? theme.rowSelected : index % 2 ? theme.rowAlt : theme.bodyTop
                             Row { anchors.fill: parent; anchors.margins: 6; spacing: 6
                                 Column { width: 216
@@ -145,6 +146,7 @@ RoFrame {
                         GuildButton { label: "Assign rank"; enabled: panel.selectedCharacter !== 0 && !!panel.guildData.isMaster && !!(panel.guildData.menuFlags & 0x02); onClicked: uiState.guildAction("memberPosition", {character: panel.selectedCharacter, position: Number(memberRank.text)}) }
                     }
                     GuildButton {
+                        objectName: "guildExpelButton"
                         label: "Expel member"
                         visible: !!panel.guildData.isMaster || !!(panel.guildData.permissions & 0x10)
                         enabled: !!panel.selectedMember && panel.selectedMember.name !== panel.guildData.master
@@ -255,6 +257,7 @@ RoFrame {
     }
     GuildButton { x: parent.width - 108; y: parent.height - 36; label: "Refresh"; onClicked: uiState.guildAction("refresh", {}) }
     GuildButton {
+        objectName: "guildDisbandButton"
         x: parent.width - 214; y: parent.height - 36
         label: "Disband guild"
         visible: !!panel.guildData.joined && !!panel.guildData.isMaster

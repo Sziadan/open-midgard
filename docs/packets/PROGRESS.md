@@ -5301,3 +5301,7 @@ Reconciled PK12 and PK15 against selected registry, production replay and UI evi
 ## 2026-11-28 — PK12.04 guild departure feedback
 
 The Qt confirmation now preserves the reason after a failed send and rejects a guild ID that has changed. Socket replay and actual Qt failure and cancellation checks passed, along with the full guild preview and five CTests. Further guild input and live acceptance remain open. Commit subject `packet(PK12.04): preserve guild confirmation on failed send`. [Guild departure confirmation](evidence/PK12.04-guild-departure-confirmation.md)
+
+## 2026-11-28 — PK12.04 guild management confirmation
+
+The deployment-disabled Vulkan preview verified expulsion and dissolution cancellation, failed-send input retention and wrong-name blocking. Party replay verified that a fresh invitation after decline uses its own display name and party ID. The selected server uses the full roster for leadership and suppresses concurrent invitations. Cross-map HP presentation and live guild outcomes remain open. Commit subject `packet(PK12.04): verify Qt guild management confirmation`. [Guild and party leaf audit](evidence/PK48.04-guild-and-party-leaf-audit.md)

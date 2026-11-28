@@ -64,6 +64,7 @@ for backend in (3,):
         assert "Active backend confirmed as 'Vulkan'" in log
         if tab==0 and not departure_only:assert '[GuildInputPreview] tabs=1 drag=1 unicodeEdit=1 wheel=1 close=1 title=1 escape=1 altShortcut=1' in log,log[-6000:]
         if tab==0:assert '[GuildDepartureInputPreview] opened=1 failedSendRetainedReason=1 cancelled=1' in log,log[-6000:]
+        if tab==0:assert '[GuildManagementInputPreview] wrongName=1 cancelledWrongName=1 disbandRetainedReason=1 cancelledDisband=1 expelRetainedReason=1 cancelledExpel=1 guildPreserved=1' in log,log[-6000:]
         for failure in ('QML error:','ReferenceError:','TypeError:','Binding loop','VUID-','Validation Error'):
             assert failure not in combined,combined[-5000:]
         frame=Image.open(out/'frame.bmp').convert('RGB');frame.save(out/'frame.png')
