@@ -2118,9 +2118,10 @@
         "docs/packets/evidence/PK48.02-banking-and-ranking-request-review.md",
         "docs/packets/evidence/PK48.02-item-action-request-and-compatibility-review.md",
         "docs/packets/evidence/PK48.02-map-state-resurrection-and-compatibility-review.md",
-        "docs/packets/evidence/PK48.02-login-aliases-and-party-position-review.md"
+        "docs/packets/evidence/PK48.02-login-aliases-and-party-position-review.md",
+        "docs/packets/evidence/PK48.02-login-and-character-feature-gates-review.md"
       ],
-      "commit_subject": "packet(PK48.02): reconcile login aliases and party position"
+      "commit_subject": "packet(PK48.02): reconcile account and character feature gates"
     },
     "PK48.03": {
       "status": "COMPLETED",

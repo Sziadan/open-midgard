@@ -5261,3 +5261,7 @@ Starting from `088a2e40`, reconciled 12 classifications in `d55e5a5b..34d827cd`,
 ## 2026-11-28 — PK48.02 login, aliases and party position reconciliation
 
 Starting from `614ecabf`, reconciled 14 classifications in `2d43f1f3..d55e5a5b`, including two verified receive rows. The three-stage registry and extracted login challenge and party position writers passed. Five client checks finished in 16.92 seconds. The ledger remains at 303 verified and 11 unreviewed. Commit subject `packet(PK48.02): reconcile login aliases and party position`. [Login, aliases and party position review](evidence/PK48.02-login-aliases-and-party-position-review.md)
+
+## 2026-11-28 — PK48.02 account and character feature gate reconciliation
+
+Starting from `588635e1`, reconciled eight classifications in `068558af..2d43f1f3`. The three-stage registry, PIN date controls and character-block writer guard passed. Four client checks finished in 17.04 seconds. The ledger remains at 303 verified and 11 unreviewed. Commit subject `packet(PK48.02): reconcile account and character feature gates`. [Account and character feature gate review](evidence/PK48.02-login-and-character-feature-gates-review.md)
