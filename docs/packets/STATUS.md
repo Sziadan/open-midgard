@@ -1,5 +1,7 @@
 # Packet implementation status
 
+**Character chooser paging**. A production replay projects the selected `006B` list into native chooser slots, navigates locally, and confirms the occupied slot with `0066` on the same connection. The optional `09A1` and `099D` client flow remains open. [Chooser evidence](evidence/PK44.04-character-record-conversion.md#native-chooser-paging)
+
 **Guild speech**. A selected writer probe verified ordinary and maximum-size `017F` frames. Native replay and the Qt group chat fixture verify independent battle-history filters and history export. Live delivery and server permission checks remain open. [Guild evidence](evidence/PK17.04-group-chat-history.md)
 
 **Trade results**. The selected `01F5` result carries the correlated partner's base level and, where applicable, the account code into the exchange window. Zero-ID failures are handled before the server assigns a partner. Delayed results preserve active trades. Two-client acceptance and the accept-time distance branch still need live verification. [Trade evidence](evidence/PK45.03-commerce-trade-lifecycle.md#selected-trade-result-ownership)

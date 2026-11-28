@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "active_step": "PK45.03",
+  "active_step": "PK44.04",
   "baseline": "PK01.02: client at origin/main af41f6484cb7ff31825296babe4b913aa36c4c67; effective 20080910 server config and registry reproduced from hash-pinned unversioned source snapshot.",
   "steps": {
     "PK00.01": {
@@ -1661,7 +1661,7 @@
         "docs/packets/evidence/PK44.04-character-request-directions.md",
         "docs/packets/evidence/PK44.04-focused-replay-rerun.md"
       ],
-      "commit_subject": "packet(PK44.04): show map authentication failures"
+      "commit_subject": "packet(PK44.04): verify native character chooser paging"
     },
     "PK45.01": {
       "status": "COMPLETED",

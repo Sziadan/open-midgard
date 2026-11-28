@@ -4985,3 +4985,7 @@ Starting from c9452ae8, verified the selected 20080910 `01F5` writer and carried
 ## 2026-11-28 — PK17.04
 
 Starting from f9ac6864, verified the selected `017F` writer at routine and maximum lengths. Reproduced the Qt group-history failure and corrected its zero account ID for the party self-echo. The native and Qt chat-state CTests passed 2/2 in a deployment-disabled MinGW build. Independent review and live selected-server guild delivery remain open. Commit subject `packet(PK17.04): verify guild speech and Qt history filtering`. Continue with PK44.04 and the optional character-list paging contract. [Group history evidence](evidence/PK17.04-group-chat-history.md)
+
+## 2026-11-28 — PK44.04
+
+Starting from c5a2f8a2, verified the native character chooser and local paging on the selected `006B` snapshot. The original loopback connection stays idle during navigation and captures `0066` when the character is confirmed. Full production stream CTest passed in the deployment-disabled MinGW build. The selected server's separate `09A1` and `099D` exchange still lacks a supported client trigger. Independent review remains pending. Commit subject `packet(PK44.04): verify native character chooser paging`. Continue with `08D4` and `08D5`. [Chooser evidence](evidence/PK44.04-character-record-conversion.md#native-chooser-paging)

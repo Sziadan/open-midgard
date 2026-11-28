@@ -141,6 +141,10 @@ struct LoginModeReplayAccess : CLoginMode {
         m_nextSubMode = -1;
         m_isConnected = 1;
     }
+    void AwaitCharacterListForReplay() {
+        m_subMode = LoginSubMode_ConnectChar;
+        m_isConnected = 1;
+    }
     void EnterPendingSubModeForReplay() {
         m_subMode = m_nextSubMode;
         m_nextSubMode = -1;
@@ -1685,12 +1689,8 @@ void LoginAcceptCharacterListReplay()
     secondRecord[106] = 7;
 
     CRagConnection* const connection = CRagConnection::instance();
-    const auto receiveThroughPollNetwork = [connection](LoginModeReplayAccess& replayMode,
-                                                         const std::vector<u8>& frame,
-                                                         const char* expectedStatus,
-                                                         bool expectDisconnect = false) {
-        connection->Disconnect();
-        LoopbackPeer peer(*connection);
+    const auto awaitReply = [](LoginModeReplayAccess& replayMode, LoopbackPeer& peer,
+                               const std::vector<u8>& frame, const char* expectedStatus) {
         LoginModeReplayAccess::SetStatus(replayMode, "Login: awaiting replay packet.");
         peer.Send(frame);
         const auto deadline = Clock::now() + kTimeout;
@@ -1702,20 +1702,62 @@ void LoginAcceptCharacterListReplay()
         }
         Require(g_windowMgr.GetLoginStatus() == expectedStatus,
             "production PollNetwork did not frame and dispatch the expected login response");
+    };
+    const auto receiveThroughPollNetwork = [&](LoginModeReplayAccess& replayMode, const std::vector<u8>& frame,
+                                               const char* expectedStatus, bool expectDisconnect = false) {
+        connection->Disconnect();
+        LoopbackPeer peer(*connection);
+        awaitReply(replayMode, peer, frame, expectedStatus);
         if (expectDisconnect) Require(!connection->IsOpen(), "invalid character reply left the socket open");
         connection->Disconnect();
     };
 
     LoginModeReplayAccess mode;
-    receiveThroughPollNetwork(mode, packet, "Login: character list received from char server.");
-    Require(LoginModeReplayAccess::AcceptedCharacterListFieldsMatch(mode),
-        "selected-source 0x006B records were not both preserved and translated into client character records");
-    Require(LoginModeReplayAccess::FirstCharacterSelected(mode),
-        "selected-source 0x006B response did not select the first character by default");
-    Require(mode.NextSubMode() == CLoginMode::LoginSubMode_CharSelect,
-        "0x006B character response did not transition to CharSelect");
-    Require(g_windowMgr.GetLoginStatus() == "Login: character list received from char server.",
-        "0x006B character response status differs from expected");
+    connection->Disconnect();
+    {
+        LoopbackPeer peer(*connection);
+        mode.AwaitCharacterListForReplay();
+        awaitReply(mode, peer, packet, "Login: character list received from char server.");
+        Require(LoginModeReplayAccess::AcceptedCharacterListFieldsMatch(mode),
+            "selected-source 0x006B records were not both preserved and translated into client character records");
+        Require(LoginModeReplayAccess::FirstCharacterSelected(mode),
+            "selected-source 0x006B response did not select the first character by default");
+        Require(mode.NextSubMode() == CLoginMode::LoginSubMode_CharSelect,
+            "0x006B character response did not transition to CharSelect");
+        Require(g_windowMgr.GetLoginStatus() == "Login: character list received from char server.",
+            "0x006B character response status differs from expected");
+
+        struct RestoreLoginMode {
+            CMode* mode = SkillPacketReplayAccess::Current();
+            int type = SkillPacketReplayAccess::CurrentType();
+            ~RestoreLoginMode() {
+                g_windowMgr.RemoveAllWindows();
+                SkillPacketReplayAccess::Restore(mode, type);
+            }
+        } restore;
+        SkillPacketReplayAccess::Restore(&mode, 0);
+        mode.EnterPendingSubModeForReplay();
+        auto* chooser = g_windowMgr.m_selectCharWnd;
+        Require(chooser && chooser->m_show != 0, "0x006B did not open the native character chooser");
+        chooser->SetInitialSelection(4);
+        chooser->OnKeyDown(VK_NEXT);
+        UISelectCharWnd::VisibleSlotDisplay slot;
+        Require(chooser->GetCurrentPage() == 2 && chooser->GetVisibleSlotDisplay(1, &slot)
+            && slot.slotNumber == 7 && slot.selected && slot.occupied && slot.name == "RuneA",
+            "local paging did not project the occupied slot from the 0x006B snapshot");
+        Require(SelectSocket(peer.peer.value, true, false, std::chrono::milliseconds(50)) == 0,
+            "local character paging unexpectedly sent a request to the character server");
+        chooser->OnKeyDown(VK_RETURN);
+        Require(mode.NextSubMode() == CLoginMode::LoginSubMode_SelectChar,
+            "native chooser did not schedule the selected occupied slot");
+        mode.EnterPendingSubModeForReplay();
+        Require(peer.ReceiveExact(3) == std::vector<u8>({0x66, 0x00, 0x07}),
+            "native chooser did not send the selected slot on the original character connection");
+        std::cout << "{\"case_id\":\"login_legacy_chooser_paging\",\"contract_id\":\"PK44.CHAR-LIST-ENTRY\","
+                     "\"fixture_id\":\"PK44-006b-native-chooser-to-0066\",\"slot\":7,"
+                     "\"page_navigation_network_silent\":true,\"selection_frame_hex\":\"660007\",\"outcome\":\"PASS\"}\n";
+    }
+    connection->Disconnect();
 
     std::vector<u8> emptyPacket(kHeaderLength, 0);
     emptyPacket[0] = 0x6b;
