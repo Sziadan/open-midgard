@@ -2059,9 +2059,10 @@
         "docs/packets/evidence/PK48.02-guild-range-reconciliation.md",
         "docs/packets/evidence/PK48.02-guild-summary-range-reconciliation.md",
         "docs/packets/evidence/PK48.02-ground-status-range-reconciliation.md",
-        "docs/packets/evidence/PK48.02-player-skill-range-reconciliation.md"
+        "docs/packets/evidence/PK48.02-player-skill-range-reconciliation.md",
+        "docs/packets/evidence/PK48.02-party-range-reconciliation.md"
       ],
-      "commit_subject": "packet(PK48.02): reconcile player skills and damage gates"
+      "commit_subject": "packet(PK48.02): reconcile party packet contracts"
     },
     "PK48.03": {
       "status": "COMPLETED",

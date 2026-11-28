@@ -5045,3 +5045,7 @@ Starting from 76b9e099, reconciled all 12 classification changes in `631ac8fa..a
 ## 2026-11-28 — PK48.02 player skill and legacy damage reconciliation
 
 Starting from 18cacad8, reconciled all six classification changes in `b2ca1e08..631ac8fa`. The extracted probe verified the selected skill failure frame and two send gates, plus the selected damage opcode and size. Four focused CTests passed. The totals remain 303 verified and 11 unreviewed. Commit subject `packet(PK48.02): reconcile player skills and damage gates`. Continue with `27b7f803..b2ca1e08`. [Review evidence](evidence/PK48.02-player-skill-range-reconciliation.md)
+
+## 2026-11-28 — PK48.02 party packet reconciliation
+
+Starting from a026ac5f, reconciled all five classification changes in `27b7f803..b2ca1e08`. Five independent pinned writer probes matched seven complete frames and three delivery scopes. Full stream replay and the party position check passed in 17.37 seconds. The totals remain 303 verified and 11 unreviewed. Commit subject `packet(PK48.02): reconcile party packet contracts`. Continue with `39541e6d..27b7f803`. [Review evidence](evidence/PK48.02-party-range-reconciliation.md)
