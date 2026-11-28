@@ -2085,9 +2085,10 @@
         "docs/packets/evidence/PK48.02-commerce-and-ammunition-range-review.md",
         "docs/packets/evidence/PK48.02-entry-trade-actor-reaction-review.md",
         "docs/packets/evidence/PK48.02-movement-action-range-review.md",
-        "docs/packets/evidence/PK48.02-actor-entry-time-and-vanish-review.md"
+        "docs/packets/evidence/PK48.02-actor-entry-time-and-vanish-review.md",
+        "docs/packets/evidence/PK48.02-character-lifecycle-and-map-acceptance-review.md"
       ],
-      "commit_subject": "packet(PK48.02): reconcile actor entry time and vanish contracts"
+      "commit_subject": "packet(PK48.02): reconcile character lifecycle and map acceptance"
     },
     "PK48.03": {
       "status": "COMPLETED",

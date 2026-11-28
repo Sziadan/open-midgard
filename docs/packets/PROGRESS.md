@@ -5133,3 +5133,7 @@ Starting from 649b6899, reconciled six classifications in `560cdca0..0e03971c`. 
 ## 2026-11-28 — PK48.02 actor entry, time, and vanish reconciliation
 
 Starting from 6f811396, reconciled nine classifications in `70771af9..560cdca0`. The pinned time and vanish writers matched six complete byte fixtures and scopes, and the compiled enum confirmed selected fallback and ordinary actor entry. Full stream replay and three focused checks passed in 17.81 seconds. The ledger totals remain 303 verified and 11 unreviewed. Commit subject `packet(PK48.02): reconcile actor entry time and vanish contracts`. Continue with `e6f3d2c3..70771af9`. [Review evidence](evidence/PK48.02-actor-entry-time-and-vanish-review.md)
+
+## 2026-11-28 — PK48.02 character lifecycle and map acceptance reconciliation
+
+Starting from a9acd39b, reconciled 13 classifications in `e6f3d2c3..70771af9`. Compiled the pinned writers and entry guards, including the `0081` fallback when no map server is available. Full stream replay and three focused checks passed in 17.62 seconds. The ledger remains at 303 verified and 11 unreviewed. Commit subject `packet(PK48.02): reconcile character lifecycle and map acceptance`. [Review evidence](evidence/PK48.02-character-lifecycle-and-map-acceptance-review.md)
