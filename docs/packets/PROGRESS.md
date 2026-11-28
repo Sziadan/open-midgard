@@ -5229,3 +5229,7 @@ Starting from `6909b052`, reconciled 27 classifications in `2146d719..e3d98d4c`.
 ## 2026-11-28 — PK48.02 commerce and crafting request reconciliation
 
 Starting from `fd5f80d0`, reconciled 24 classifications in `4fccb59a..2146d719`. The effective registry and extracted deposit and withdrawal handlers passed, along with seven client checks in 27.84 seconds. The ledger remains at 303 verified and 11 unreviewed. Commit subject `packet(PK48.02): reconcile commerce and crafting requests`. [Commerce and crafting request review](evidence/PK48.02-commerce-and-crafting-request-review.md)
+
+## 2026-11-28 — PK48.02 pet and native companion request reconciliation
+
+Starting from `34320589`, reconciled 11 classifications in `5b654664..4fccb59a`. The effective registry, extracted companion movement handlers and seven client checks passed. The client checks finished in 17.21 seconds. The ledger remains at 303 verified and 11 unreviewed. Commit subject `packet(PK48.02): reconcile pet and native companion requests`. [Pet and native companion request review](evidence/PK48.02-pet-and-native-companion-request-review.md)

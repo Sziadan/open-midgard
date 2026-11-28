@@ -8,4 +8,10 @@ Production `CGameMode::SendMsg` now sends01A5/26 with raw name bytes,23-byte max
 
 Actual socket-peer replay exercises six name cases (short, empty,23 bytes, overlong, a DBCS boundary split and embedded NUL), action0..4 and low-byte truncation of0x1234/-1, no local name mutation, null rejection without a frame and disconnected send failures. These are real production sender tests, not packet-builder-only comparisons. Full pet-menu/UI/parser/follow/receive/live server acceptance remains open. Build/test results and hashes are retained in the adjacent provenance.
 
+## Current replay coverage
+
+Production replay now exercises the pet menu, feed confirmation, rename and egg selector. It also covers feed-result emotion, owner teardown and the Profile 22 status frame. Live pet service outcomes and deployed behavior remain open. [Independent request review](PK48.02-pet-and-native-companion-request-review.md)
+
+## Original integration follow-up
+
 Continue by integrating source pet identity/job/egg state and receive/reset paths, then actual factory88/controller/edit/menu/confirmation/native/passive Qt behavior. Preserve the source hotkey's distinction from menu action0, and the exact1/2/4/3 menu mapping. Address01A2's level>=10000 alternate owner before claiming full pet-status integration. Keep PetInfo74 explicitly pending until its actual owner and callers pass. DetailLevel68 and87-to-Up38, rich command/Tip fonts/skin/charset/global6/options, remaining item/context and all broader packet-plan requirements remain open.
