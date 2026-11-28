@@ -5093,3 +5093,7 @@ Starting from c1c9f3a7, reconciled five classifications in `23a23745..81418b14`.
 ## 2026-11-28 — PK48.02 legacy mail and Feeling reconciliation
 
 Starting from fcbc41c9, reconciled seven classifications in `e639f368..23a23745`. Five pinned writers matched ten complete fixtures and the registry confirmed two framing-only rows. The selected mail attachment patch corrected inventory notification on draft clear and actual send debit. The isolated map server rebuilt and full stream plus two skill choice CTests passed. The ledger totals remain 303 verified and 11 unreviewed. Commit subject `packet(PK48.02): reconcile mail receipts and correct attachment inventory`. Continue with `15d836ae..e639f368`. [Review evidence](evidence/PK48.02-mail-feeling-range-reconciliation.md)
+
+## 2026-11-28 — PK48.02 homunculus ownership and mail readback reconciliation
+
+Starting from 336c89f6, reconciled eight classifications in `15d836ae..e639f368`. The pinned owner writers matched five complete homunculus frames. A replacement identity now clears the prior status and skill cache, and the rebuilt full stream replay and three focused CTests passed in 18.00 seconds. The ledger totals remain 303 verified and 11 unreviewed. Commit subject `packet(PK48.02): isolate replacement homunculus state`. Continue with `38fb6d4e..15d836ae`. [Review evidence](evidence/PK48.02-homunculus-mail-range-reconciliation.md)

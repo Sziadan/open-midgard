@@ -2226,6 +2226,10 @@ void HandleHomunStatus(CGameMode& mode, const PacketView& packet)
     case 0:
         if (gid != g_session.m_homunGID) {
             mode.DeactivateHomunculus();
+            if (g_session.m_homunGID) {
+                status = {};
+                g_session.ClearHomunSkillItems();
+            }
             status.job = -1;
         }
         g_session.m_homunGID = gid;

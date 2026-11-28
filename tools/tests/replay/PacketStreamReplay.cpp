@@ -4665,6 +4665,19 @@ void CompanionIdentityReplay()
     vanish(reentryHomun, 0);
     mode.m_world = nullptr;
 
+    const auto oldHomunSkills = g_session.GetHomunSkillItems();
+    PLAYER_SKILL_INFO previousHomunSkill{};
+    previousHomunSkill.SKID = 8001;
+    g_session.SetHomunSkillItem(previousHomunSkill);
+    g_session.m_homunStatus.name = "Previous homunculus";
+    g_session.m_homunStatus.level = 77;
+    const std::array<u8, 12> replacementIdentity{0x30, 0x02, 0, 0, 0x51, 0x04, 0, 0xf1};
+    Require(router.Dispatch(mode, PacketView{0x0230, 12, replacementIdentity.data()})
+        && g_session.m_homunGID == 0xf1000451u && !hs.alive && hs.name.empty() && hs.level == 0
+        && g_session.GetHomunSkillItems().empty() && !mode.m_actorNameListByGID.count(g_session.m_homunGID),
+        "a replacement homunculus inherited the previous name, status, or skills");
+    for (const auto& entry : oldHomunSkills) g_session.SetHomunSkillItem(entry);
+
     g_session.m_homunGID = oldHomun;
     g_session.m_merGID = oldMerc;
     g_session.m_homunStatus = oldHomunStatus;
