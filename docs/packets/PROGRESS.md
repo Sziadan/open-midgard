@@ -5409,3 +5409,7 @@ Closed the selected elemental snapshot and variant classification against the em
 ## 2026-11-28 — PK28.03 rename send failure
 
 The confirmed homunculus rename now changes local status only after a successful send. Production replay covers a disconnected attempt that preserves the typed name and editor. The feed-success state still needs the selected actor motion in the native controller. Commit subject `packet(PK28.03): preserve rename editor on send failure`. [Status actions](evidence/PK28-companion-status-actions.md) [Feed evidence](evidence/PK28-homun-feed.md)
+
+## 2026-11-28 — PK28.03 native homunculus feed presentation
+
+Successful feeding now reaches the owned homunculus's native actor controller. Production replay verifies timing, combat deferral and lifecycle cleanup. The client and four focused checks passed in 17.40 seconds with deployment disabled. The selected implementation step is complete. Live companion acceptance remains open. Commit subject `packet(PK28.03): present homunculus feeding in the native controller`. [Feed evidence](evidence/PK28-homun-feed.md)

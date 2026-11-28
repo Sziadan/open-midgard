@@ -10889,6 +10889,7 @@ void CGameMode::DeactivateHomunculus()
     ResetCompanionActorOrders(m_world, g_session.m_homunGID, companion_ai::Kind::Homunculus);
     g_session.m_homunTarget = {};
     g_session.m_homunStatus.alive = false;
+    g_session.m_homunStatus.ClearFeed();
     g_windowMgr.CloseCompanionWindows(true);
     CancelPendingCompanionSkill(companion_ai::Kind::Homunculus);
 }

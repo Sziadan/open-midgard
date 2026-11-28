@@ -5,6 +5,37 @@
 
 namespace companion_ai {
 
+namespace {
+
+// Ref CMercenaryAI::Proc presents this action on the owned homunculus.
+constexpr int kFeedAction = 56;
+constexpr u32 kFeedDurationMs = 3000;
+
+bool StartOrFinishFeed(CGameActor& actor, u32 now)
+{
+    auto& status = g_session.m_homunStatus;
+    if (status.feedStartedAt) {
+        if (now - *status.feedStartedAt >= kFeedDurationMs) {
+            status.ClearFeed();
+            if (actor.m_baseAction == kFeedAction) actor.SetState(actor.m_stateId);
+        }
+        return false;
+    }
+    if (status.stateId != HomunculusStatus::kFeedState
+        || actor.m_stateId == kGameActorCastingStateId || actor.m_stateId == kGameActorCastingLoopStateId
+        || actor.m_stateId == kGameActorDeathStateId) return false;
+    if (actor.m_stateId == kGameActorAttackStateId || actor.m_stateId == kGameActorSkillStateId) {
+        if (!actor.m_isMotionFinished) return false;
+        actor.SetState(MOTION_STAND);
+    }
+
+    status.feedStartedAt = now;
+    actor.SetAction(kFeedAction, 4, 0); // Loop motion.
+    return true;
+}
+
+} // namespace
+
 Controller::Controller(Kind kind)
     : m_kind(kind)
     , m_brain(kind)
@@ -38,7 +69,7 @@ void TickOwnedCompanionActor(CGameActor& actor, u32 now)
         if (!slot->IsOpened()) {
             slot->Open();
         }
-        slot->Proc(actor.m_gid, now);
+        if (!StartOrFinishFeed(actor, now)) slot->Proc(actor.m_gid, now);
     }
 
     if (g_session.m_merGID != 0 && actor.m_gid == g_session.m_merGID && g_session.m_merStatus.alive) {

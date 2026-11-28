@@ -6486,6 +6486,7 @@ void CGameActor::SendMsg(CGameObject* src, int msg, msgparam_t par1, msgparam_t 
             g_windowMgr.CloseCompanionWindows(true);
             g_session.m_homunTarget = {};
             g_session.m_homunStatus.alive = false;
+            g_session.m_homunStatus.ClearFeed();
             ResetCompanionOrders(companion_ai::Kind::Homunculus);
             if (auto* mode = g_modeMgr.GetCurrentGameMode()) {
                 mode->CancelPendingCompanionSkill(companion_ai::Kind::Homunculus);

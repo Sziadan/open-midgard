@@ -4403,7 +4403,9 @@ void CompanionIdentityReplay()
         }
     } homunActor, otherActor;
     homunActor.m_gid = g_session.m_homunGID;
+    homunActor.m_job = 6001;
     otherActor.m_gid = g_session.m_merGID;
+    otherActor.m_job = 6017;
     CWorld world;
     world.m_actorList.push_back(&homunActor);
     world.m_actorList.push_back(&otherActor);
@@ -4439,6 +4441,48 @@ void CompanionIdentityReplay()
     g_session.m_homunGID = 0;
     Require(router.Dispatch(mode, packet) && g_windowMgr.GetChatEvents().size() == 4
         && homunActor.emotions == 1, "feed failure without a homunculus did not retain the notices");
+
+    g_session.m_homunGID = homunActor.m_gid;
+    g_session.m_homunStatus.alive = true;
+    g_session.m_merStatus.alive = true;
+    constexpr u32 feedStart = 0xffffff00u;
+    companion_ai::TickOwnedCompanionActor(otherActor, feedStart - 3);
+    Require(otherActor.m_baseAction != 56 && !hs.feedStartedAt,
+        "mercenary consumed the homunculus feed presentation");
+    homunActor.m_stateId = kGameActorCastingLoopStateId;
+    companion_ai::TickOwnedCompanionActor(homunActor, feedStart - 3);
+    Require(!hs.feedStartedAt && homunActor.m_baseAction != 56, "feeding interrupted a cast");
+    homunActor.m_stateId = kGameActorSkillStateId;
+    homunActor.m_isMotionFinished = 0;
+    companion_ai::TickOwnedCompanionActor(homunActor, feedStart - 2);
+    Require(!hs.feedStartedAt && homunActor.m_baseAction != 56, "feeding interrupted a skill motion");
+    homunActor.m_stateId = kGameActorAttackStateId;
+    homunActor.m_isMotionFinished = 0;
+    companion_ai::TickOwnedCompanionActor(homunActor, feedStart - 1);
+    Require(!hs.feedStartedAt && homunActor.m_baseAction != 56, "feeding interrupted an attack");
+    homunActor.m_isMotionFinished = 1;
+    companion_ai::TickOwnedCompanionActor(homunActor, feedStart);
+    Require(hs.feedStartedAt == feedStart && homunActor.m_baseAction == 56 && homunActor.m_motionType == 0,
+        "owned homunculus did not start the selected feed loop");
+    companion_ai::TickOwnedCompanionActor(homunActor, feedStart + 2999);
+    Require(hs.stateId == 29 && homunActor.m_baseAction == 56, "feed loop ended early");
+    companion_ai::TickOwnedCompanionActor(homunActor, feedStart + 3000);
+    Require(!hs.feedStartedAt && !hs.stateId && homunActor.m_baseAction != 56, "feed loop did not expire");
+
+    feed[2] = 1;
+    Require(router.Dispatch(mode, packet), "second feed result did not dispatch");
+    companion_ai::TickOwnedCompanionActor(homunActor, feedStart + 3100);
+    Require(hs.feedStartedAt.has_value(), "second feed loop did not start");
+    homunActor.SetState(companion_ai::MOTION_MOVE);
+    companion_ai::TickOwnedCompanionActor(homunActor, feedStart + 6100);
+    Require(!hs.feedStartedAt && !hs.stateId && homunActor.m_stateId == companion_ai::MOTION_MOVE,
+        "feed expiry interrupted a newer movement");
+    Require(router.Dispatch(mode, packet), "third feed result did not dispatch");
+    companion_ai::TickOwnedCompanionActor(homunActor, feedStart + 6200);
+    Require(hs.feedStartedAt.has_value(), "feed retirement fixture did not start");
+    mode.DeactivateHomunculus();
+    Require(!hs.feedStartedAt && !hs.stateId && !homunActor.m_homunAI && g_session.m_merStatus.alive,
+        "homunculus deactivation left feed state or retired the mercenary");
     mode.m_world = nullptr;
     g_windowMgr.ClearChatEvents();
 
@@ -4530,6 +4574,7 @@ void CompanionIdentityReplay()
     putGid(reset.data() + 6, g_session.m_aid);
     putGid(reset.data() + 10, g_session.m_aid);
     g_session.m_homunTarget.gid = otherActor.m_gid;
+    g_session.m_homunStatus.stateId = HomunculusStatus::kFeedState;
     std::vector<u8> oversizedRest(reset.begin(), reset.end());
     oversizedRest.push_back(0);
     Require(router.Dispatch(mode, {0x011A, 16, oversizedRest.data()}), "oversized AM_REST route missing");
@@ -4537,12 +4582,12 @@ void CompanionIdentityReplay()
     dispatchActor(reset);
     reset[14] = 2;
     dispatchActor(reset);
-    Require(hs.alive && g_session.m_homunTarget.gid == otherActor.m_gid
+    Require(hs.alive && hs.stateId == HomunculusStatus::kFeedState && g_session.m_homunTarget.gid == otherActor.m_gid
         && g_windowMgr.m_homunInfoWnd == homunWindow && g_windowMgr.m_homunSkillListWnd,
         "failed or malformed local AM_REST changed the active homunculus");
     reset[14] = 1;
     dispatchActor(reset);
-    Require(!hs.alive && ms.alive && g_session.m_homunGID == homunActor.m_gid && hs.stateId == 29
+    Require(!hs.alive && ms.alive && g_session.m_homunGID == homunActor.m_gid && !hs.stateId && !hs.feedStartedAt
         && !g_session.m_homunTarget.gid
         && !g_windowMgr.m_homunInfoWnd && !g_windowMgr.m_homunSkillListWnd
         && g_windowMgr.m_merInfoWnd == mercWindow,
@@ -4553,9 +4598,12 @@ void CompanionIdentityReplay()
 
     const auto oldElemental = g_session.m_elementalStatus;
     g_session.m_elementalStatus = {0x12345678, 1, 2, 3, 4};
+    g_session.m_homunStatus.stateId = HomunculusStatus::kFeedState;
+    g_session.m_homunStatus.feedStartedAt = 100;
     g_session.ResetCompanionMapState();
     Require(g_session.m_elementalStatus.gid == 0 && g_session.m_elementalStatus.maxSp == 0,
         "companion map reset retained the previous elemental snapshot");
+    Require(!hs.stateId && !hs.feedStartedAt, "companion map reset retained the outgoing feed presentation");
     g_session.m_elementalStatus = oldElemental;
     mode.m_world = &g_world;
     constexpr u32 reentryHomun = 0xf1000041u;

@@ -169,15 +169,24 @@ struct CompanionCombatStatus {
 };
 
 struct HomunculusStatus {
+    static constexpr int kFeedState = 29;
+
     std::string name;
     CompanionCombatStatus combat;
     int level = 0, hunger = 0, intimacy = 0, skillPoints = 0;
     int lastWarnedHunger = 0;
     int job = -1, stateId = 0;
+    std::optional<u32> feedStartedAt;
     bool alive = false;
     u8 nameModified = 0;
     u32 accessory = 0;
     int experience = 0, nextExperience = 0;
+
+    void ClearFeed()
+    {
+        stateId = 0;
+        feedStartedAt.reset();
+    }
 };
 
 struct MercenaryStatus {

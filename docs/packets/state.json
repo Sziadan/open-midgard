@@ -1091,7 +1091,7 @@
       "commit_subject": "packet(PK28.02): verify selected status and skill implementation"
     },
     "PK28.03": {
-      "status": "IN_PROGRESS",
+      "status": "COMPLETED",
       "evidence": [
         "docs/packets/evidence/PK28.03-companion-map-reset.md",
         "docs/packets/evidence/PK28-homun-feed.md",
@@ -1107,7 +1107,7 @@
         "docs/packets/evidence/PK28-pending-companion-actor-skills.md",
         "docs/packets/evidence/PK19-map-properties.md"
       ],
-      "commit_subject": "packet(PK28.03): preserve rename editor on send failure"
+      "commit_subject": "packet(PK28.03): present homunculus feeding in the native controller"
     },
     "PK28.04": {
       "status": "IN_PROGRESS",

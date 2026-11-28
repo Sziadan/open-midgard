@@ -2215,7 +2215,7 @@ void HandleHomunFeedResult(CGameMode& mode, const PacketView& packet)
 {
     if (!packet.data || packet.packetLength != 5) return;
     if (packet.data[2] != 0) {
-        g_session.m_homunStatus.stateId = 29;
+        g_session.m_homunStatus.stateId = HomunculusStatus::kFeedState;
         return;
     }
 

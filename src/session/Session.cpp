@@ -1702,6 +1702,7 @@ void CSession::ResetCompanionMapState()
     m_homunGID = 0;
     m_merGID = 0;
     m_homunStatus.alive = false;
+    m_homunStatus.ClearFeed();
     m_merStatus.alive = false;
     m_homunStatus.job = -1;
     m_merStatus.job = -1;
