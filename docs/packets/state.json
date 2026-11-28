@@ -2104,9 +2104,10 @@
         "docs/packets/evidence/PK48.02-later-parsers-and-progress-review.md",
         "docs/packets/evidence/PK48.02-legacy-cross-stage-review.md",
         "docs/packets/evidence/PK48.02-character-entry-and-legacy-negotiation-review.md",
-        "docs/packets/evidence/PK48.02-legacy-and-later-map-notice-review.md"
+        "docs/packets/evidence/PK48.02-legacy-and-later-map-notice-review.md",
+        "docs/packets/evidence/PK48.02-selected-outbound-command-and-transaction-review.md"
       ],
-      "commit_subject": "packet(PK48.02): reconcile legacy and later map notice contracts"
+      "commit_subject": "packet(PK48.02): reconcile selected outbound commands and transactions"
     },
     "PK48.03": {
       "status": "COMPLETED",

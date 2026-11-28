@@ -1,6 +1,6 @@
 # Packet implementation status
 
-**Recent packet review**. The independent reconciliations account for 686 classification changes, including 298 verified rows. The latest batch checked 47 inactive legacy and later map packets. The three-stage registry and selected writer probes passed, along with four client checks. Live acceptance and final review remain open. [Legacy and later map notice review](evidence/PK48.02-legacy-and-later-map-notice-review.md) [Character entry review](evidence/PK48.02-character-entry-and-legacy-negotiation-review.md)
+**Recent packet review**. The independent reconciliations account for 719 classification changes, including 298 verified rows. The latest batch checked 33 outbound map commands and transactions. The selected registry probe and four client checks passed. Live acceptance and final review remain open. [Selected outbound review](evidence/PK48.02-selected-outbound-command-and-transaction-review.md)
 
 **Trade and guild contract review**. The selected trade writer and client replay verify failure delivery to both sides of a pending trade with the server distance patch. The selected guild writer and Ref dispatcher agree on `017F` text and ownership. Live checks remain open. [Independent review](evidence/PK48.02-trade-guild-crosscheck.md)
 

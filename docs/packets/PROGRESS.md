@@ -5205,3 +5205,7 @@ Starting from 8b0684b4, reconciled 41 classifications in `f22b20ec..eef2a1c3`. T
 ## 2026-11-28 — PK48.02 legacy and later map notice reconciliation
 
 Starting from dc84db71, reconciled the 47 inactive classifications in `eb3c2ac8..f22b20ec`. The compiled registries distinguish 33 map reservations and 14 absent IDs. The writer probes checked the inactive `0074` and `08D2` paths and the selected alternatives. Four client checks passed in 17.19 seconds. The ledger remains at 303 verified and 11 unreviewed. Commit subject `packet(PK48.02): reconcile legacy and later map notice contracts`. [Review evidence](evidence/PK48.02-legacy-and-later-map-notice-review.md)
+
+## 2026-11-28 — PK48.02 selected outbound command and transaction reconciliation
+
+Starting from `687dabaf`, reconciled 33 C2S classifications in `740ea447..eb3c2ac8`. The selected registry probe confirmed all 33 map parsers and their layouts. Four client checks passed in 17.16 seconds. The ledger remains at 303 verified and 11 unreviewed. Commit subject `packet(PK48.02): reconcile selected outbound commands and transactions`. [Selected outbound review](evidence/PK48.02-selected-outbound-command-and-transaction-review.md)
