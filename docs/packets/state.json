@@ -2087,9 +2087,10 @@
         "docs/packets/evidence/PK48.02-movement-action-range-review.md",
         "docs/packets/evidence/PK48.02-actor-entry-time-and-vanish-review.md",
         "docs/packets/evidence/PK48.02-character-lifecycle-and-map-acceptance-review.md",
-        "docs/packets/evidence/PK48.02-login-to-map-handoff-review.md"
+        "docs/packets/evidence/PK48.02-login-to-map-handoff-review.md",
+        "docs/packets/evidence/PK48.02-instance-and-booking-review.md"
       ],
-      "commit_subject": "packet(PK48.02): reconcile login-to-map handoff contracts"
+      "commit_subject": "packet(PK48.02): reconcile instance and booking contracts"
     },
     "PK48.03": {
       "status": "COMPLETED",

@@ -5141,3 +5141,7 @@ Starting from a9acd39b, reconciled 13 classifications in `e6f3d2c3..70771af9`. C
 ## 2026-11-28 — PK48.02 login-to-map handoff reconciliation
 
 Starting from bad6086f, reconciled five verified classifications in `b9045551..e6f3d2c3`. The pinned writers matched all five reply layouts, including login and map LAN endpoint overrides and the selected empty unblock date. Full stream replay and two focused checks passed in 17.62 seconds. The ledger remains at 303 verified and 11 unreviewed. Commit subject `packet(PK48.02): reconcile login-to-map handoff contracts`. [Review evidence](evidence/PK48.02-login-to-map-handoff-review.md)
+
+## 2026-11-28 — PK48.02 instance and booking reconciliation
+
+Starting from d1ac6eb6, reconciled five verified classifications in `9fafa7e4..b9045551`. The source probe verified four instance recipient scopes, selected frame layouts, the booking parser, and result bytes. Full stream replay, focused chat submission, and Qt minimap render checks passed. The ledger remains at 303 verified and 11 unreviewed. Commit subject `packet(PK48.02): reconcile instance and booking contracts`. [Review evidence](evidence/PK48.02-instance-and-booking-review.md)
