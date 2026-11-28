@@ -1,6 +1,6 @@
 # Packet implementation status
 
-**Recent packet review**. One hundred and two classification changes have evidence mapped by row. The latest batch reconciled eleven status, dialogue, and player context rows and corrected the selected server's GM kick receipt in the isolated build. Full stream replay and five focused CTests passed. Earlier reconciliation and the final audit remain open. [Status and dialogue review](evidence/PK48.02-status-dialogue-range-reconciliation.md) [Whisper and room review](evidence/PK48.02-whisper-room-range-reconciliation.md)
+**Recent packet review**. One hundred and twelve classification changes have evidence mapped by row. The latest batch reconciled ten map, chat, and item rows and independently verified the selected transition bytes and inventory opcode gates. Full stream replay and four focused CTests passed. Earlier reconciliation and the final audit remain open. [Map, chat, and item review](evidence/PK48.02-map-chat-item-range-reconciliation.md) [Status and dialogue review](evidence/PK48.02-status-dialogue-range-reconciliation.md)
 
 **Trade and guild contract review**. The selected trade writer and client replay verify failure delivery to both sides of a pending trade with the server distance patch. The selected guild writer and Ref dispatcher agree on `017F` text and ownership. Live checks remain open. [Independent review](evidence/PK48.02-trade-guild-crosscheck.md)
 

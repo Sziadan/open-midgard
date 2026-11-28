@@ -2063,9 +2063,10 @@
         "docs/packets/evidence/PK48.02-party-range-reconciliation.md",
         "docs/packets/evidence/PK48.02-whisper-room-range-reconciliation.md",
         "docs/packets/evidence/PK48.02-status-dialogue-range-reconciliation.md",
-        "docs/packets/evidence/PK46.02-rathena-gm-kick-ack.patch"
+        "docs/packets/evidence/PK46.02-rathena-gm-kick-ack.patch",
+        "docs/packets/evidence/PK48.02-map-chat-item-range-reconciliation.md"
       ],
-      "commit_subject": "packet(PK48.02): reconcile status and correct GM kick receipt"
+      "commit_subject": "packet(PK48.02): reconcile map chat and item contracts"
     },
     "PK48.03": {
       "status": "COMPLETED",

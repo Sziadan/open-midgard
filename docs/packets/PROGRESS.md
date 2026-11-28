@@ -5057,3 +5057,7 @@ Starting from 2f956a6b, reconciled all fourteen classification changes in `39541
 ## 2026-11-28 — PK48.02 status, dialogue, and GM receipt reconciliation
 
 Starting from 2fe09b09, reconciled eleven classifications in `002b9d40..39541e6d`. The independent probe verified allocation bounds and user-count width. It reproduced a false failure in the GM receipt and verified the Boolean server patch. The isolated Release map server rebuilt, and full client stream replay plus five focused CTests passed. The totals remain 303 verified and 11 unreviewed. Commit subject `packet(PK48.02): reconcile status and correct GM kick receipt`. Continue with `d9a9c3e8..002b9d40`. [Review evidence](evidence/PK48.02-status-dialogue-range-reconciliation.md)
+
+## 2026-11-28 — PK48.02 map transition, chat, and item list reconciliation
+
+Starting from 05224e21, reconciled ten classifications in `d9a9c3e8..002b9d40`. The independent source probe verified both selected map frames and the four selected item-list opcode branches. Full client stream replay and four focused CTests passed in 44.60 seconds. The totals remain 303 verified and 11 unreviewed. Commit subject `packet(PK48.02): reconcile map chat and item contracts`. Continue with `8c05b9a9..d9a9c3e8`. [Review evidence](evidence/PK48.02-map-chat-item-range-reconciliation.md)
