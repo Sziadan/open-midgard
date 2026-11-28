@@ -2102,9 +2102,10 @@
         "docs/packets/evidence/PK48.02-cart-deltas-and-vending-failure-review.md",
         "docs/packets/evidence/PK48.02-inactive-map-profile-review.md",
         "docs/packets/evidence/PK48.02-later-parsers-and-progress-review.md",
-        "docs/packets/evidence/PK48.02-legacy-cross-stage-review.md"
+        "docs/packets/evidence/PK48.02-legacy-cross-stage-review.md",
+        "docs/packets/evidence/PK48.02-character-entry-and-legacy-negotiation-review.md"
       ],
-      "commit_subject": "packet(PK48.02): reconcile legacy cross-stage packet contracts"
+      "commit_subject": "packet(PK48.02): reconcile raw account entry and legacy negotiation"
     },
     "PK48.03": {
       "status": "COMPLETED",

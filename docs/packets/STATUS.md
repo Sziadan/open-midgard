@@ -1,6 +1,6 @@
 # Packet implementation status
 
-**Recent packet review**. The independent reconciliations account for 598 classification changes, including 298 verified rows. The latest batch checked 13 inactive legacy companion, password, regional and character packets. The three selected stage registry probes and three client checks passed. Live acceptance and final review remain open. [Legacy cross-stage review](evidence/PK48.02-legacy-cross-stage-review.md) [Parser and NPC progress review](evidence/PK48.02-later-parsers-and-progress-review.md)
+**Recent packet review**. The independent reconciliations account for 639 classification changes, including 298 verified rows. The latest batch checked the active character entry request and 40 inactive legacy IDs. The three-stage registry and raw AID probes matched the selected paths. Three client checks passed. Live acceptance and final review remain open. [Character entry and legacy negotiation review](evidence/PK48.02-character-entry-and-legacy-negotiation-review.md) [Legacy cross-stage review](evidence/PK48.02-legacy-cross-stage-review.md)
 
 **Trade and guild contract review**. The selected trade writer and client replay verify failure delivery to both sides of a pending trade with the server distance patch. The selected guild writer and Ref dispatcher agree on `017F` text and ownership. Live checks remain open. [Independent review](evidence/PK48.02-trade-guild-crosscheck.md)
 

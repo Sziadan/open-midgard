@@ -5197,3 +5197,7 @@ Starting from ba8ea6bb, reconciled 15 classifications in `ee35cd3f..395e49ff`. T
 ## 2026-11-28 — PK48.02 legacy cross-stage reconciliation
 
 Starting from 52cf08e4, reconciled 13 inactive classifications in `eef2a1c3..ee35cd3f`. The three stage registry probes matched the reserved map lengths and active controls. Three client checks passed in 17.06 seconds. The ledger remains at 303 verified and 11 unreviewed. Commit subject `packet(PK48.02): reconcile legacy cross-stage packet contracts`. [Review evidence](evidence/PK48.02-legacy-cross-stage-review.md)
+
+## 2026-11-28 — PK48.02 character entry and legacy negotiation reconciliation
+
+Starting from 8b0684b4, reconciled 41 classifications in `f22b20ec..eef2a1c3`. The three-stage registry probe confirmed the map reservations and selected alternatives. The extracted character-entry handler matched raw AID ordering, and the later profile probe confirmed `0281` reuse. Three client checks passed in 17.21 seconds. The ledger remains at 303 verified and 11 unreviewed. Commit subject `packet(PK48.02): reconcile raw account entry and legacy negotiation`. [Review evidence](evidence/PK48.02-character-entry-and-legacy-negotiation-review.md)
