@@ -2069,9 +2069,11 @@
         "docs/packets/evidence/PK48.02-selected-registry-and-direct-map-review.md",
         "docs/packets/evidence/PK48.02-equipment-action-range-reconciliation.md",
         "docs/packets/evidence/PK48.02-quest-shortcut-party-range-reconciliation.md",
-        "docs/packets/evidence/PK48.02-mercenary-quest-party-loot-review.md"
+        "docs/packets/evidence/PK48.02-mercenary-quest-party-loot-review.md",
+        "docs/packets/evidence/PK48.02-rental-notice-range-reconciliation.md",
+        "docs/packets/evidence/PK33.05-rathena-immediate-rental-removal.patch"
       ],
-      "commit_subject": "packet(PK48.02): guard retired mercenary skill updates"
+      "commit_subject": "packet(PK48.02): reconcile notices and correct immediate rental removal"
     },
     "PK48.03": {
       "status": "COMPLETED",
