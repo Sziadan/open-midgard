@@ -5401,3 +5401,7 @@ Closed the selected implementation for homunculus property, feeding, identity, s
 ## 2026-11-28 — PK29.02 selected mercenary implementation
 
 The client preserves the current mercenary skills across `029B` and replaces them on `029D`. Production replay verifies same-GID refresh, empty replacement and new-GID retirement. The selected snapshot, status selectors and skill sends are covered. The client build and four focused checks passed in 17.21 seconds with deployment disabled. Commit subject `packet(PK29.02): preserve skills through same-mercenary refresh`. [Refresh evidence](evidence/PK29.04-mercenary-refresh.md)
+
+## 2026-11-28 — PK29.03 selected elemental implementation
+
+Closed the selected elemental snapshot and variant classification against the emitter probe and production replay. The active `081D` snapshot owns its own unsigned stats and map lifetime. The `081E` update stays outside the selected profile. Commit subject `packet(PK29.03): verify selected elemental implementation`. [Elemental evidence](evidence/PK29.03-elemental-snapshot.md)

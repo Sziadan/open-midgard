@@ -1151,9 +1151,9 @@
       "commit_subject": "packet(PK29.02): preserve skills through same-mercenary refresh"
     },
     "PK29.03": {
-      "status": "IN_PROGRESS",
+      "status": "COMPLETED",
       "evidence": ["docs/packets/evidence/PK29.03-elemental-snapshot.md"],
-      "commit_subject": "packet(PK29.03): retire elemental snapshots on owner death"
+      "commit_subject": "packet(PK29.03): verify selected elemental implementation"
     },
     "PK29.04": {
       "status": "IN_PROGRESS",
