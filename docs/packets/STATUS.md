@@ -1,6 +1,6 @@
 # Packet implementation status
 
-**Final acceptance audit**. PK48.02 reviewed all 990 discovery rows. PK48.04 now records the 21 headline findings and the fresh deployment-disabled results, 213 application checks and 484 standalone checks. The package-leaf audit, 11 unreviewed rows and live acceptance remain open. [Headline acceptance audit](evidence/PK48.04-headline-acceptance-audit.md)
+**Final acceptance audit**. PK48.04 recorded all 21 headline findings and the fresh deployment-disabled results, 213 application and 484 standalone checks. The guild and party leaf audit credited the verified local work and removed the stale incoming party leave route. The remaining package audit, 11 unreviewed rows and live acceptance stay open. [Guild and party leaf audit](evidence/PK48.04-guild-and-party-leaf-audit.md)
 
 **Trade and guild contract review**. The selected trade writer and client replay verify failure delivery to both sides of a pending trade with the server distance patch. The selected guild writer and Ref dispatcher agree on `017F` text and ownership. Live checks remain open. [Independent review](evidence/PK48.02-trade-guild-crosscheck.md)
 

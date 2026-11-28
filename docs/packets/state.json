@@ -443,28 +443,28 @@
       "commit_subject": null
     },
     "PK12.01": {
-      "status": "NOT_STARTED",
-      "evidence": [],
-      "commit_subject": null
+      "status": "COMPLETED",
+      "evidence": ["docs/packets/evidence/PK48.04-guild-and-party-leaf-audit.md"],
+      "commit_subject": "packet(PK48.04): reconcile guild and party leaf evidence"
     },
     "PK12.02": {
-      "status": "NOT_STARTED",
-      "evidence": [],
-      "commit_subject": null
+      "status": "COMPLETED",
+      "evidence": ["docs/packets/evidence/PK48.04-guild-and-party-leaf-audit.md"],
+      "commit_subject": "packet(PK46.02): verify guild administration requests"
     },
     "PK12.03": {
-      "status": "NOT_STARTED",
-      "evidence": [],
-      "commit_subject": null
+      "status": "COMPLETED",
+      "evidence": ["docs/packets/evidence/PK48.04-guild-and-party-leaf-audit.md"],
+      "commit_subject": "packet(PK46.02): connect selected guild relation actions"
     },
     "PK12.04": {
-      "status": "NOT_STARTED",
-      "evidence": [],
+      "status": "IN_PROGRESS",
+      "evidence": ["docs/packets/evidence/PK48.04-guild-and-party-leaf-audit.md"],
       "commit_subject": null
     },
     "PK12.05": {
-      "status": "NOT_STARTED",
-      "evidence": [],
+      "status": "IN_PROGRESS",
+      "evidence": ["docs/packets/evidence/PK48.04-guild-and-party-leaf-audit.md"],
       "commit_subject": null
     },
     "PK13.01": {
@@ -530,19 +530,19 @@
       "commit_subject": "packet(PK14.04): verify native and Qt party marker rendering"
     },
     "PK15.01": {
-      "status": "NOT_STARTED",
-      "evidence": [],
-      "commit_subject": null
+      "status": "COMPLETED",
+      "evidence": ["docs/packets/evidence/PK48.04-guild-and-party-leaf-audit.md"],
+      "commit_subject": "packet(PK48.04): reconcile guild and party leaf evidence"
     },
     "PK15.02": {
-      "status": "NOT_STARTED",
-      "evidence": [],
+      "status": "IN_PROGRESS",
+      "evidence": ["docs/packets/evidence/PK48.04-guild-and-party-leaf-audit.md"],
       "commit_subject": null
     },
     "PK15.03": {
-      "status": "NOT_STARTED",
-      "evidence": [],
-      "commit_subject": null
+      "status": "COMPLETED",
+      "evidence": ["docs/packets/evidence/PK48.04-guild-and-party-leaf-audit.md"],
+      "commit_subject": "packet(PK45.03): verify party invitation preference"
     },
     "PK15.04": {
       "status": "COMPLETED",
@@ -550,8 +550,8 @@
       "commit_subject": "packet(PK15.04): make party leave outbound-only"
     },
     "PK15.05": {
-      "status": "NOT_STARTED",
-      "evidence": [],
+      "status": "IN_PROGRESS",
+      "evidence": ["docs/packets/evidence/PK48.04-guild-and-party-leaf-audit.md"],
       "commit_subject": null
     },
     "PK16.01": {
@@ -2134,8 +2134,11 @@
     },
     "PK48.04": {
       "status": "IN_PROGRESS",
-      "evidence": ["docs/packets/evidence/PK48.04-headline-acceptance-audit.md"],
-      "commit_subject": "packet(PK48.04): audit headline findings and fresh local regression"
+      "evidence": [
+        "docs/packets/evidence/PK48.04-headline-acceptance-audit.md",
+        "docs/packets/evidence/PK48.04-guild-and-party-leaf-audit.md"
+      ],
+      "commit_subject": "packet(PK48.04): reconcile guild and party leaf evidence"
     },
     "PK49.01": {
       "status": "NOT_STARTED",

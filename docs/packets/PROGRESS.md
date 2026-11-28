@@ -5293,3 +5293,7 @@ The rebuilt production stream replay confirmed the selected Talkbox and Graffiti
 ## 2026-11-28 — PK15.04 outbound-only party leave
 
 Removed the incoming size and ignore-handler entries for `0100` and verified that disband still emits the selected member-removal and leave frames. Seven focused tests passed in 17.58 seconds and the deployment-disabled application linked. Commit subject `packet(PK15.04): make party leave outbound-only`. [Party leave verification](evidence/PK15.04-outbound-leave-verification.md)
+
+## 2026-11-28 — PK48.04 guild and party leaf audit
+
+Reconciled PK12 and PK15 against selected registry, production replay and UI evidence. Credited the implemented local leaves. Recorded the guild leave send-feedback gap and remaining Qt and party lifecycle checks. The seven focused local checks passed in 17.58 seconds. Commit subject `packet(PK48.04): reconcile guild and party leaf evidence`. [Guild and party leaf audit](evidence/PK48.04-guild-and-party-leaf-audit.md)
