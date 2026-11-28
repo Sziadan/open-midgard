@@ -5129,3 +5129,7 @@ Starting from a530fc39, reconciled six classifications in `0e03971c..1edaafcf`. 
 ## 2026-11-28 — PK48.02 movement and actor action reconciliation
 
 Starting from 649b6899, reconciled six classifications in `560cdca0..0e03971c`. The pinned movement writers matched seven complete frames and route scopes. Full stream replay and four focused checks passed in 18.12 seconds. The ledger totals remain 303 verified and 11 unreviewed. Commit subject `packet(PK48.02): reconcile movement and actor action contracts`. Continue with `70771af9..560cdca0`. [Review evidence](evidence/PK48.02-movement-action-range-review.md)
+
+## 2026-11-28 — PK48.02 actor entry, time, and vanish reconciliation
+
+Starting from 6f811396, reconciled nine classifications in `70771af9..560cdca0`. The pinned time and vanish writers matched six complete byte fixtures and scopes, and the compiled enum confirmed selected fallback and ordinary actor entry. Full stream replay and three focused checks passed in 17.81 seconds. The ledger totals remain 303 verified and 11 unreviewed. Commit subject `packet(PK48.02): reconcile actor entry time and vanish contracts`. Continue with `e6f3d2c3..70771af9`. [Review evidence](evidence/PK48.02-actor-entry-time-and-vanish-review.md)

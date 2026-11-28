@@ -2084,9 +2084,10 @@
         "docs/packets/evidence/PK09.20-rathena-recovery-overflow.patch",
         "docs/packets/evidence/PK48.02-commerce-and-ammunition-range-review.md",
         "docs/packets/evidence/PK48.02-entry-trade-actor-reaction-review.md",
-        "docs/packets/evidence/PK48.02-movement-action-range-review.md"
+        "docs/packets/evidence/PK48.02-movement-action-range-review.md",
+        "docs/packets/evidence/PK48.02-actor-entry-time-and-vanish-review.md"
       ],
-      "commit_subject": "packet(PK48.02): reconcile movement and actor action contracts"
+      "commit_subject": "packet(PK48.02): reconcile actor entry time and vanish contracts"
     },
     "PK48.03": {
       "status": "COMPLETED",

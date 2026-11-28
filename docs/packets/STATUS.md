@@ -1,6 +1,6 @@
 # Packet implementation status
 
-**Recent packet review**. The independent reconciliations account for 437 classification changes, including 202 verified rows. The latest batch checked six movement and actor action rows. Full packet replay and four focused checks passed. Live acceptance and final review remain open. [Movement and action review](evidence/PK48.02-movement-action-range-review.md) [Character handoff, trade, and actor review](evidence/PK48.02-entry-trade-actor-reaction-review.md)
+**Recent packet review**. The independent reconciliations account for 446 classification changes, including 209 verified rows. The latest batch checked nine actor entry, time, and vanish rows. Full packet replay and three focused checks passed. Live acceptance and final review remain open. [Actor entry and time review](evidence/PK48.02-actor-entry-time-and-vanish-review.md) [Movement and action review](evidence/PK48.02-movement-action-range-review.md)
 
 **Trade and guild contract review**. The selected trade writer and client replay verify failure delivery to both sides of a pending trade with the server distance patch. The selected guild writer and Ref dispatcher agree on `017F` text and ownership. Live checks remain open. [Independent review](evidence/PK48.02-trade-guild-crosscheck.md)
 
