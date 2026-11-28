@@ -3036,8 +3036,8 @@ void HandleItemPickupAck(CGameMode& mode, const PacketView& packet)
     if (itemInfo.m_itemIndex - ro::item_snapshot::kFirstInventoryIndex >= ro::item_snapshot::kInventorySlots
         || !itemInfo.GetItemId() || itemInfo.m_num <= 0 || itemInfo.m_num > ro::item_snapshot::kMaxStackAmount
         || packet.data[8] > 1 || packet.data[9] > 1) return;
-    if (const auto* existing = g_session.GetInventoryItemByIndex(itemInfo.m_itemIndex);
-        existing && (existing->GetItemId() != itemInfo.GetItemId()
+    const auto* existing = g_session.GetInventoryItemByIndex(itemInfo.m_itemIndex);
+    if (existing && (existing->GetItemId() != itemInfo.GetItemId()
             || existing->m_num > static_cast<int>(ro::item_snapshot::kMaxStackAmount) - itemInfo.m_num)) return;
     itemInfo.m_isIdentified = packet.data[8];
     itemInfo.m_isDamaged = packet.data[9];
@@ -3071,7 +3071,11 @@ void HandleItemPickupAck(CGameMode& mode, const PacketView& packet)
         itemInfo.m_deleteTime,
         static_cast<unsigned int>(itemInfo.m_isYours));
 
-    g_session.AddInventoryItem(itemInfo);
+    // An auction cancel can reannounce equipment already restored by a list.
+    // The selected server allocates a separate slot for each nonstackable item.
+    const bool alreadyPresent = existing && existing->m_num == 1 && itemInfo.m_num == 1
+        && existing->m_itemType == itemInfo.m_itemType && ro::item_snapshot::IsEquipmentType(itemInfo.m_itemType);
+    if (!alreadyPresent) g_session.AddInventoryItem(itemInfo);
     RefreshInventoryDependentWindows();
     AnnouncePickedUpItem(itemInfo);
     g_windowMgr.ShowItemObtainNotification(itemInfo);

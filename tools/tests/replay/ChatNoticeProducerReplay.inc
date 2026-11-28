@@ -767,6 +767,45 @@ void AuctionSearchSnapshotReplay()
             "registration result 4 duplicated or lost the returned item");
         dispatch(page);
     }
+    enum class RegistrationSnapshot { BeforeDebit, AfterDebit, ReusedSlot };
+    for (const auto timing : {RegistrationSnapshot::BeforeDebit, RegistrationSnapshot::AfterDebit,
+            RegistrationSnapshot::ReusedSlot}) {
+        dispatch(inventorySnapshot);
+        requestStage();
+        dispatch({0x56,2,42,0,0});
+        Require(mode.RequestAuctionRegistration(100, 200, 1), "could not register the snapshot refusal fixture");
+        server.ReceiveExact(12);
+        auto equipmentReturn = returnedItem;
+        equipmentReturn[21] = 4;
+        if (timing == RegistrationSnapshot::BeforeDebit) {
+            dispatch(inventorySnapshot);
+        } else if (timing == RegistrationSnapshot::AfterDebit) {
+            dispatch({0xd0,2,4,0});
+        } else {
+            dispatch(replacementSnapshot);
+            equipmentReturn[2] = 43;
+        }
+        if (timing == RegistrationSnapshot::BeforeDebit) {
+            dispatch({0x50,2,4});
+        } else {
+            std::vector<u8> refund{0x50,2,4};
+            refund.insert(refund.end(), equipmentReturn.begin(), equipmentReturn.end());
+            dispatch(refund, 2);
+        }
+        Require(server.ReceiveExact(4) == std::vector<u8>{0x4b,2,1,0}
+            && server.ReceiveExact(4) == std::vector<u8>{0x5c,2,0,0}
+            && !mode.m_auctionStaging.stagedIndex, "snapshot refusal did not release staging");
+        if (timing == RegistrationSnapshot::BeforeDebit) dispatch(equipmentReturn);
+        const auto* original = g_session.GetInventoryItemByIndex(equipmentReturn[2]);
+        Require(original && original->GetItemId() == 1201 && original->m_num == 1,
+            "snapshot refusal duplicated or lost the returned equipment");
+        if (timing == RegistrationSnapshot::ReusedSlot) {
+            const auto* current = g_session.GetInventoryItemByIndex(42);
+            Require(current && current->GetItemId() == 1202 && current->m_num == 1,
+                "asynchronous refund changed the replacement item in the old slot");
+        }
+        dispatch(page);
+    }
     const auto bidQuote = state.rows.front();
     auto staleQuote = bidQuote;
     ++staleQuote.price;

@@ -5357,3 +5357,7 @@ Reconciled PK41 and PK42 against the selected source and production evidence. Th
 ## 2026-11-28 — PK43.04 party booking boundaries
 
 Production command replay verifies rejection before send and exact wire output for the minimum and maximum supported level and map values. The selected local package steps are complete. Live booking outcomes remain open. Commit subject `packet(PK43.04): verify party booking wire boundaries`. [Booking self-review](evidence/PK43.04-booking-self-review.md)
+
+## 2026-11-28 — PK40.05 result-4 equipment returns
+
+The client preserves one unit when an auction cancellation repeats equipment that an inventory snapshot already restored. Production replay covers immediate and asynchronous refusal, an empty snapshot and refund into a different slot after slot reuse. Stackable refund ownership across snapshots remains open. Commit subject `packet(PK40.05): reconcile auction returns with equipment snapshots`. [Auction verification](evidence/PK40.05-selected-verification.md)
