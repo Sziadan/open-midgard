@@ -5485,3 +5485,7 @@ The native bridge releases the Qt mouse grab on capture transfer or cancellation
 ## 2026-11-29 — PK10.04 OldRO deployment provenance
 
 The installed executable predates the verified handoff changes. Recent logs show preview activity and no live entry, and no local login, character or map listeners were active during inspection. The current workspace build passed stream, PacketVer22 zone-entry and handoff replays in 17.68 seconds. The installation was untouched.
+
+## 2026-11-29 — PK48.04 local regression refresh
+
+The deployment-disabled application build passed 213 checks in 64.27 seconds. The standalone build passed 484 checks in 17.40 seconds. Both suites ran with four workers and compatible MinGW runtime DLLs. Package-level independent and live acceptance remain open.
