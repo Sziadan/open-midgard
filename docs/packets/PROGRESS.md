@@ -5982,3 +5982,7 @@ Verified the matching blank `01E0` reply and the live history viewer with two is
 ## 2026-11-29 — PK28.04 and PK29.04 live visibility re-entry
 
 Verified both active companions across a scripted same-map visibility gap on the selected service. The open status windows and active IDs persisted, hidden clicks kept command selection clear, and the first post-entry click for each family produced the intended server attack. The client returned to the roster. Full packet replay and character-select return passed. [Live visibility evidence](evidence/PK48.04-world-entry-and-companion-candidate.md#live-companion-visibility-re-entry)
+
+## 2026-11-29 — PK28.04 and PK29.04 live pursuit cancellation
+
+Verified zero-target `0233` for Lif and Mina while both were walking toward attack targets on the selected server. Each finished its existing walk, sent no pursuit retry or attack, and followed the owner back once idle. Server positions and attack targets confirmed the outcome. Full packet replay and character-select return passed. [Live cancellation evidence](evidence/PK48.04-world-entry-and-companion-candidate.md#live-companion-pursuit-cancellation)
