@@ -5567,3 +5567,9 @@ Commit subject `test(PK46.04): verify delayed auction registration across mode h
 The production 024F bid is sent before the 0091 warp. The replacement keeps the bid pending through an unrelated loss notice, then consumes the delayed 0250 success as a bid and drains the server-pushed nonempty Own Bids page while the old window is closed. The wire capture also checks that the replacement sends no separate list request. The final full packet stream replay, focused world-entry handoff, and plan validator passed. Live auction acceptance remains open. [Auction bid evidence](evidence/PK46.04-bounded-self-review.md#auction-bid-across-mode-replacement)
 
 Commit subject `test(PK46.04): verify delayed auction bids across mode handoff`. Next is the mail reply case across an actual mode replacement.
+
+## 2026-11-29 — PK46.04 mail reply across mode handoff
+
+The production 0248 sender captures the request before the 0091 warp. The new mode uses the production commerce map-entry reset and preserves reply ownership with the composer closed. A delayed refusal settles the pending mail once, and the extra success frame leaves the retired draft closed and the notice unchanged. Full packet stream and world-entry handoff checks passed. Live character-server delivery remains open. [Mail handoff evidence](evidence/PK46.02-map-mail-send-request.md#same-connection-mode-handoff)
+
+Commit subject `test(PK46.04): verify delayed mail replies across mode handoff`. Next is Remove Option send-failure feedback.

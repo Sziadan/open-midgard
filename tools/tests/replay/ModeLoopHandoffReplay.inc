@@ -191,6 +191,7 @@ void ModeLoopHandoffReplayCase(AuctionHandoffCase scenario)
         packet.insert(packet.end(), page.begin(), page.end());
     } else {
         packet.insert(packet.end(), {0x52, 2, 12, 0, 1, 0, 0, 0, 0, 0, 0, 0});
+        packet.insert(packet.end(), {0x49, 2, 1, 0x49, 2, 0});
     }
     packet.insert(packet.end(), {0x89, 2, 20, 0, 0, 0, 30, 0, 0, 0, 0, 0});
     packet.insert(packet.end(), {0xca, 0, 0});
@@ -212,6 +213,9 @@ void ModeLoopHandoffReplayCase(AuctionHandoffCase scenario)
             Require(std::string(name)=="prontera.rsw","same-world handoff changed requested world");
             std::snprintf(m_rswName,sizeof(m_rswName),"%s",name);m_mapLoadingStage=MapLoading_PresentScreen;++initialized;
             g_session.ClearNpcShopState(!m_preserveCommerceRepliesOnMapReload);
+            if (ordinal != 1 && scenario == AuctionHandoffCase::Search) {
+                ro::commerce::ResetForMapEntry(m_preserveCommerceRepliesOnMapReload);
+            }
             if (ordinal == 1) {
                 g_session.m_cashShopPending = true;
                 g_session.m_cashShopPendingQuote = g_session.m_cashShopQuote;
@@ -243,6 +247,24 @@ void ModeLoopHandoffReplayCase(AuctionHandoffCase scenario)
                     m_auctionSearch.awaitingReply = true;
                     m_auctionSearch.sentAt = 100;
                     m_auctionSearch.rows.emplace_back();
+                    ro::commerce::Reset();
+                    ro::commerce::state.mail.visible = true;
+                    ro::commerce::Command mail;
+                    mail.action = "mail";
+                    mail.text = "Recipient";
+                    mail.subject = "Handoff";
+                    mail.body = "Hi";
+                    std::vector<u8> expectedMail(72, 0);
+                    expectedMail[0] = 0x48;
+                    expectedMail[1] = 2;
+                    expectedMail[2] = 72;
+                    std::copy_n("Recipient", 9, expectedMail.begin() + 4);
+                    std::copy_n("Handoff", 7, expectedMail.begin() + 28);
+                    expectedMail[68] = 3;
+                    expectedMail[69] = 'H';
+                    expectedMail[70] = 'i';
+                    Require(ro::commerce::Action(mail) && peer.ReceiveExact(expectedMail.size()) == expectedMail,
+                        "pre-warp mail did not send the selected 0248");
                 }
                 peer.Send(packet);
             }
@@ -260,6 +282,13 @@ void ModeLoopHandoffReplayCase(AuctionHandoffCase scenario)
                 Require(g_session.m_cashShopPending && !g_session.m_shopUsesCash,
                     "warp discarded pending cash reply ownership or kept the old quote open");
             }else {
+                const auto countNotice = [](const char* text) {
+                    const auto& notices = g_windowMgr.GetChatEvents();
+                    return std::count_if(notices.begin(), notices.end(),
+                        [text](const UIChatEvent& event) { return event.text == text; });
+                };
+                const auto refusedMailBefore = countNotice("Mail could not be sent.");
+                const auto sentMailBefore = countNotice("Mail sent.");
                 Require(connection.IsOpen() && !m_auctionSearch.open && m_auctionSearch.rows.empty(),
                     "replacement mode lost the connection or kept stale auction UI state");
                 if (scenario == AuctionHandoffCase::Registration) {
@@ -273,6 +302,9 @@ void ModeLoopHandoffReplayCase(AuctionHandoffCase scenario)
                         && m_auctionSearch.awaitingReply == (replacementRuns == 0)
                         && m_auctionSearch.discardReply == (replacementRuns == 0) && m_auctionSearch.sentAt == 100,
                         "replacement mode lost ownership of the old search page");
+                    Require(ro::commerce::state.mailPending == (replacementRuns == 0)
+                        && !ro::commerce::state.mail.visible,
+                        "replacement mode lost mail reply ownership or reopened the retired draft");
                 } else {
                     const bool pending = replacementRuns == 0;
                     Require(m_auctionTransaction == (pending ? AuctionTransaction::Bid : AuctionTransaction::None)
@@ -306,6 +338,11 @@ void ModeLoopHandoffReplayCase(AuctionHandoffCase scenario)
                     Require(m_auctionTransaction == AuctionTransaction::None && !m_auctionStaging.stagedIndex
                         && !m_auctionStaging.registrationSnapshotItemId && item && item->GetItemId() == 985 && item->m_num == 1,
                         "delayed registration refusal did not reconcile the snapshot exactly once");
+                } else if (scenario == AuctionHandoffCase::Search) {
+                    Require(!ro::commerce::state.mailPending && !ro::commerce::state.mail.visible
+                        && countNotice("Mail could not be sent.") == refusedMailBefore + (replacementRuns == 0 ? 1 : 0)
+                        && countNotice("Mail sent.") == sentMailBefore,
+                        "delayed mail refusal did not settle its request exactly once");
                 }
                 Require(!g_session.m_cashShopPending && !g_session.m_cashShopPoints && !g_session.m_kafraShopPoints,
                     "old cash reply updated a retired shop quote");
@@ -335,6 +372,8 @@ void ModeLoopHandoffReplayCase(AuctionHandoffCase scenario)
         Require(SelectSocket(peer.peer.value, true, false, std::chrono::milliseconds(20)) == 0,
             "replacement mode sent a redundant request for the server-pushed bid page");
         std::cout << "{\"case_id\":\"auction_bid_mode_handoff\",\"contract_id\":\"PK46.04\",\"outcome\":\"PASS\"}\n";
+    } else {
+        std::cout << "{\"case_id\":\"mail_send_mode_handoff\",\"contract_id\":\"PK46.04\",\"outcome\":\"PASS\"}\n";
     }
     Require(!oldModeRepeated && created==2 && initialized==2 && exited==2 && firstRuns==1 && replacementRuns==2
         && tailPackets==1 && presented==2,"same-world handoff lifecycle counts: created="+std::to_string(created)+" init="+std::to_string(initialized)
