@@ -5819,3 +5819,8 @@ Reviewed 21 guarded entries. Preserved unknown directions and payloads for `08EC
 ## 2026-11-29 — PK47.04 guarded 0922 through 096A
 
 Reconciled 18 later inputs and their selected equivalents. Recorded the pickup and buying-store reuse at `0938`, actor and character lookup distinctions, and absent selected password, item selection and store routes. The full packet replay, PacketVer22 zone-entry, legacy skill input and legacy actor and time checks passed.
+
+
+## 2026-11-29 — PK47.04 guarded 0974 through 09C3
+
+Traced 13 later packet IDs, corrected outbound quest, cart, status, skill-unit and sale-result directions, and preserved the active selected routes. Recorded the later `099F` writer and configured length mismatch. The full packet replay, status-resource widths and Firewall skill-unit checks passed.
