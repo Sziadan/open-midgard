@@ -314,7 +314,11 @@ public:
     bool HasNativePopupAtPoint(int x,int y) const;
     void ClampWindowToClient(int* x, int* y, int w, int h) const;
     void RepositionManagedWindowsForUiScale(int previousPercent, int nextPercent);
-    void SnapWindowToNearby(UIWindow* window, int* x, int* y) const;
+    void SnapWindowToNearby(UIWindow* window, int* x, int* y,
+        const std::vector<UIWindow*>* movingGroup = nullptr) const;
+    void BeginFrameDrag(UIWindow* window);
+    void DragFrameWindow(UIWindow* window, int x, int y);
+    void EndFrameDrag(UIWindow* window);
     void EnsureChatWindowVisible();
     bool HasActiveNpcDialog() const;
     bool CanRouteQtChatInput() const;
@@ -439,6 +443,7 @@ public:
     std::array<ShortcutKeyBinding, kShortcutKeyBindingCount> m_shortcutKeyBindings{};
 
 private:
+    std::vector<UIWindow*> m_frameDragGroup;
     std::vector<UIWindow*> m_postedQuits;
     void InitializeInventoryWindowInfo();
     void ValidateInventoryWindowInfo();

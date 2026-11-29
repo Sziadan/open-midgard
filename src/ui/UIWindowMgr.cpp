@@ -965,7 +965,8 @@ void UIWindowMgr::RepositionManagedWindowsForUiScale(int previousPercent, int ne
     }
 }
 
-void UIWindowMgr::SnapWindowToNearby(UIWindow* window, int* x, int* y) const
+void UIWindowMgr::SnapWindowToNearby(UIWindow* window, int* x, int* y,
+    const std::vector<UIWindow*>* movingGroup) const
 {
     if (!window || !x || !y) {
         return;
@@ -1011,6 +1012,9 @@ void UIWindowMgr::SnapWindowToNearby(UIWindow* window, int* x, int* y) const
             if (!other || other == window || other->m_show == 0 || other->m_parent != nullptr || !other->IsFrameWnd()) {
                 continue;
             }
+            if (movingGroup && std::find(movingGroup->begin(), movingGroup->end(), other) != movingGroup->end()) {
+                continue;
+            }
 
             const int otherLeft = other->m_x;
             const int otherRight = other->m_x + other->m_w;
@@ -1036,6 +1040,71 @@ void UIWindowMgr::SnapWindowToNearby(UIWindow* window, int* x, int* y) const
     *x = snappedX;
     *y = snappedY;
     ClampWindowToClient(x, y, window->m_w, window->m_h);
+}
+
+namespace {
+std::vector<UIWindow*> CollectFrameSnapGroup(UIWindow* window, const std::vector<UIWindow*>& followers)
+{
+    std::vector<UIWindow*> group{window};
+    for (size_t index = 0; index < group.size(); ++index) {
+        const auto* current = group[index];
+        const int right = current->m_x + current->m_w;
+        const int bottom = current->m_y + current->m_h;
+        for (auto* candidate : followers) {
+            if (!candidate || !candidate->m_show || std::find(group.begin(), group.end(), candidate) != group.end()) continue;
+            const int candidateRight = candidate->m_x + candidate->m_w;
+            const int candidateBottom = candidate->m_y + candidate->m_h;
+            const bool side = (right == candidate->m_x || candidateRight == current->m_x)
+                && RangesOverlapWithMargin(current->m_y, bottom, candidate->m_y, candidateBottom, 0);
+            const bool stacked = (bottom == candidate->m_y || candidateBottom == current->m_y)
+                && RangesOverlapWithMargin(current->m_x, right, candidate->m_x, candidateRight, 0);
+            if (side || stacked) group.push_back(candidate);
+        }
+    }
+    return group;
+}
+}
+
+void UIWindowMgr::BeginFrameDrag(UIWindow* window)
+{
+    if (window != m_basicInfoWnd) return;
+    // Existing attachments move even when the peer-alignment preference is off.
+    m_frameDragGroup = CollectFrameSnapGroup(window,
+        {m_itemWnd, m_equipWnd, m_statusWnd, m_optionWnd, m_shortCutWnd, m_questWnd});
+}
+
+void UIWindowMgr::EndFrameDrag(UIWindow* window)
+{
+    if (window != m_basicInfoWnd) return;
+    for (auto* member : m_frameDragGroup) {
+        if (member != window && member->m_show) member->StoreInfo();
+    }
+    m_frameDragGroup.clear();
+}
+
+void UIWindowMgr::DragFrameWindow(UIWindow* window, int x, int y)
+{
+    if (window != m_basicInfoWnd || m_frameDragGroup.size() < 2) {
+        SnapWindowToNearby(window, &x, &y);
+        window->Move(x, y);
+        return;
+    }
+    m_frameDragGroup = CollectFrameSnapGroup(window, m_frameDragGroup);
+    const auto& group = m_frameDragGroup;
+    SnapWindowToNearby(window, &x, &y, &group);
+    int left = window->m_x, top = window->m_y;
+    int right = left + window->m_w, bottom = top + window->m_h;
+    for (const auto* member : group) {
+        left = std::min(left, member->m_x);
+        top = std::min(top, member->m_y);
+        right = std::max(right, member->m_x + member->m_w);
+        bottom = std::max(bottom, member->m_y + member->m_h);
+    }
+    int groupX = left + x - window->m_x;
+    int groupY = top + y - window->m_y;
+    ClampWindowToClient(&groupX, &groupY, right-left, bottom-top);
+    const int dx = groupX-left, dy = groupY-top;
+    for (auto* member : group) member->Move(member->m_x+dx, member->m_y+dy);
 }
 
 bool UIWindowMgr::IsChatAuxiliaryAtPoint(int x, int y) const
@@ -2104,6 +2173,9 @@ void UIWindowMgr::DeleteWindowImpl(UIWindow* window, bool preserveInventoryShow)
     if (!window) {
         return;
     }
+    if (window == m_basicInfoWnd) m_frameDragGroup.clear();
+    else m_frameDragGroup.erase(std::remove(m_frameDragGroup.begin(), m_frameDragGroup.end(), window),
+        m_frameDragGroup.end());
 
     if(m_roomMessageBox && m_roomMessageBox!=window && m_roomMessageBox->GetSourceOwner()==window)
         DeleteWindow(m_roomMessageBox);
@@ -2316,6 +2388,7 @@ void UIWindowMgr::DeleteWindowImpl(UIWindow* window, bool preserveInventoryShow)
 
 void UIWindowMgr::RemoveAllWindows()
 {
+    m_frameDragGroup.clear();
     if (m_chatWnd) {
         m_chatInputHistory = m_chatWnd->GetInputHistory();
         m_chatWhisperTargetText = m_chatWnd->GetWhisperTargetText();

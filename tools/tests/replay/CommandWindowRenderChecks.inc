@@ -407,6 +407,45 @@ void CheckCommandWindowUi(QGuiApplication& app,QQuickView& view,QtUiState* state
         Require(frame.m_x==520 && frame.m_y==220,"enabled peer alignment did not snap the frame to its neighbor");
     }
     QFile results(output+"/command-window-render-results.json");
+    {
+        auto* basic = static_cast<UIFrameWnd*>(g_windowMgr.MakeWindow(UIWindowMgr::WID_BASICINFOWND));
+        auto* item = g_windowMgr.MakeWindow(UIWindowMgr::WID_ITEMWND);
+        auto* equipment = g_windowMgr.MakeWindow(UIWindowMgr::WID_EQUIPWND);
+        Require(basic && item && equipment,"window snap fixture could not create the registered group");
+        const int savedWindowSetting = g_session.m_isWindow;
+        g_session.m_isWindow = 1;
+        const auto arrange = [&] {
+            basic->Move(100,220);
+            item->Move(basic->m_x+basic->m_w,220);
+            equipment->Move(item->m_x+item->m_w,220);
+        };
+        const auto begin = [&] { basic->UIFrameWnd::OnLBtnDown(basic->m_x+3,basic->m_y+3); };
+        const auto move = [&](int delta) { basic->UIFrameWnd::OnMouseMove(103,223+delta); };
+        const auto end = [&] { basic->UIFrameWnd::OnLBtnUp(basic->m_x+3,basic->m_y+3); };
+        arrange();
+        begin();
+        move(30);
+        Require(basic->m_y==250 && item->m_y==250 && equipment->m_y==250,
+            "basic-info drag did not carry the direct and transitive followers");
+        end();
+        arrange();
+        Require(mode.SubmitSourceChat("/window",{},nullptr) && !g_session.m_isWindow,
+            "linked window fixture could not disable peer links");
+        begin();
+        move(40);
+        Require(basic->m_y==260 && item->m_y==260 && equipment->m_y==260,
+            "disabling peer alignment detached a linked frame");
+        end();
+        arrange();
+        g_session.m_isWindow = 1;
+        begin();
+        g_windowMgr.DeleteWindow(item);
+        move(50);
+        Require(basic->m_y==270 && equipment->m_y==220,
+            "deleting the connecting frame left a stale transitive link");
+        end();
+        g_session.m_isWindow = savedWindowSetting;
+    }
     Require(results.open(QIODevice::WriteOnly),"command render result file open failed");
     results.write(QJsonDocument(QJsonObject{{"frames",frames},{"source_key_synthetic_bitmaps",true},
         {"native_manager_windowproc_input",true},{"paired_native_qml_artwork_samples",true},

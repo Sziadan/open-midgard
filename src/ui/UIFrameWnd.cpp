@@ -30,6 +30,7 @@ void UIFrameWnd::OnLBtnDown(int x, int y)
     m_startGlobalY = y;
     m_orgX = m_x;
     m_orgY = m_y;
+    g_windowMgr.BeginFrameDrag(this);
 }
 
 void UIFrameWnd::OnMouseMove(int x, int y)
@@ -38,10 +39,7 @@ void UIFrameWnd::OnMouseMove(int x, int y)
         return;
     }
 
-    int snappedX = m_orgX + (x - m_startGlobalX);
-    int snappedY = m_orgY + (y - m_startGlobalY);
-    g_windowMgr.SnapWindowToNearby(this, &snappedX, &snappedY);
-    Move(snappedX, snappedY);
+    g_windowMgr.DragFrameWindow(this, m_orgX + (x - m_startGlobalX), m_orgY + (y - m_startGlobalY));
 }
 
 void UIFrameWnd::OnLBtnUp(int x, int y)
@@ -54,5 +52,6 @@ void UIFrameWnd::OnLBtnUp(int x, int y)
     }
 
     m_isDragging = 0;
+    g_windowMgr.EndFrameDrag(this);
     StoreInfo();
 }
