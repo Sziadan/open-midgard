@@ -63,6 +63,7 @@
 #include "ui/UIStatusWnd.h"
 #include "ui/UIWindowMgr.h"
 #include "ui/UICompanionStatusWnd.h"
+#include "ui/UICompanionSkillListWnd.h"
 #include "ui/UIPetInfoWnd.h"
 #include "world/GameActor.h"
 #include "world/RagEffect.h"
@@ -2051,6 +2052,7 @@ static void HandleSkillInfoListByTarget(CGameMode&, const PacketView& packet, Sk
         break;
     case SkillInfoListTarget::Merc:
         g_session.ClearMercSkillItems();
+        if (g_windowMgr.m_merSkillListWnd) g_windowMgr.m_merSkillListWnd->Invalidate();
         break;
     }
 
@@ -2573,6 +2575,7 @@ void HandleMercenaryInit(CGameMode& mode, const PacketView& packet)
     status.calls = ReadCompanionI32(data + 70);
     status.kills = ReadCompanionI32(data + 74);
     status.combat.attackRange = static_cast<s16>(ReadLE16(data + 78));
+    if (g_windowMgr.m_merInfoWnd) g_windowMgr.m_merInfoWnd->Invalidate();
 }
 
 void HandleMercenaryParameter(CGameMode&, const PacketView& packet)
@@ -2595,7 +2598,9 @@ void HandleMercenaryParameter(CGameMode&, const PacketView& packet)
     case 0xa5: status.combat.flee = value; break;
     case 0xbd: status.kills = value; break;
     case 0xbe: status.faith = value; break;
+    default: return;
     }
+    if (g_windowMgr.m_merInfoWnd) g_windowMgr.m_merInfoWnd->Invalidate();
 }
 
 void HandleElementalInfo(CGameMode&, const PacketView& packet)

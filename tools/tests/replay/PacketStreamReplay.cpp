@@ -5399,6 +5399,10 @@ void CompanionIdentityReplay()
     mode.m_skillUseInfo = {8201, 1, 5, 2};
     Require(g_windowMgr.MakeWindow(UIWindowMgr::WID_MERINFOWND), "could not open mercenary status before refresh");
     auto* refreshedWindow = g_windowMgr.m_merInfoWnd;
+    Require(g_windowMgr.MakeWindow(UIWindowMgr::WID_MERSKILLLISTWND), "could not open mercenary skills before refresh");
+    auto* refreshedSkills = g_windowMgr.m_merSkillListWnd;
+    refreshedWindow->m_isDirty = 0;
+    refreshedSkills->m_isDirty = 0;
     auto replacement = reentryMercIdentity;
     putGid(replacement.data() + 2, 0);
     dispatchActor(replacement);
@@ -5429,9 +5433,12 @@ void CompanionIdentityReplay()
     Require(ms.job == 6017 && g_session.m_merTarget.gid == reentryHomun && mode.m_skillUseInfo.id == 8201
         && g_windowMgr.m_merInfoWnd == refreshedWindow && g_session.GetMercSkillItems().size() == 1,
         "same-GID refresh discarded actor identity, controls, or skills before the refreshed list");
+    Require(refreshedWindow->IsUpdateNeed(), "mercenary snapshot left the cached status display current");
     const std::array<u8, 4> refreshedEmptySkills{0x9d, 0x02, 4, 0};
     dispatchActor(refreshedEmptySkills);
     Require(g_session.GetMercSkillItems().empty(), "the refreshed empty skill list did not retire old skills");
+    Require(g_windowMgr.m_merSkillListWnd == refreshedSkills && refreshedSkills->IsUpdateNeed(),
+        "mercenary skill refresh did not request a redraw of the existing window");
     g_session.SetMercSkillItem(skill);
     const auto refreshedDisplay = static_cast<UICompanionStatusWnd*>(refreshedWindow)->GetDisplay();
     Require(std::any_of(refreshedDisplay.text.begin(), refreshedDisplay.text.end(), [](const auto& entry) {
