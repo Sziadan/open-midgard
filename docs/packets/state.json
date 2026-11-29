@@ -2012,7 +2012,7 @@
       "evidence": [
         "docs/packets/evidence/PK46.04-bounded-self-review.md"
       ],
-      "commit_subject": "test(PK46.04): verify delayed mail replies across mode handoff"
+      "commit_subject": "packet(PK46.04): report Remove Option send failure"
     },
     "PK47.01": {
       "status": "COMPLETED",

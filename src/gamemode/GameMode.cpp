@@ -11015,10 +11015,6 @@ bool ReplaySendChangeDirectionPacket(u8 headDir, u8 dir)
 {
     return SendChangeDirRequestPacket(headDir, dir);
 }
-bool ReplayRequestCartOffPacket()
-{
-    return RequestCartOff();
-}
 bool ReplayRequestNpcCloseDialog(u32 npcId)
 {
     return RequestNpcCloseDialog(npcId);
@@ -13552,7 +13548,9 @@ msgresult_t CGameMode::SendMsg(int msg, msgparam_t wparam, msgparam_t lparam, ms
         return ro::commerce::Action(transfer) ? 1 : 0;
     }
     case GameMsg_RequestCartOff:
-        return RequestCartOff() ? 1 : 0;
+        if (RequestCartOff()) return 1;
+        g_windowMgr.PushChatEvent("The Remove Option request could not be sent.", 0x00FF4040u, 6);
+        return 0;
 
     case GameMsg_RequestChangeCart:
         return RequestChangeCart(static_cast<u16>(wparam)) ? 1 : 0;

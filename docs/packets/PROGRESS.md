@@ -5573,3 +5573,9 @@ Commit subject `test(PK46.04): verify delayed auction bids across mode handoff`.
 The production 0248 sender captures the request before the 0091 warp. The new mode uses the production commerce map-entry reset and preserves reply ownership with the composer closed. A delayed refusal settles the pending mail once, and the extra success frame leaves the retired draft closed and the notice unchanged. Full packet stream and world-entry handoff checks passed. Live character-server delivery remains open. [Mail handoff evidence](evidence/PK46.02-map-mail-send-request.md#same-connection-mode-handoff)
 
 Commit subject `test(PK46.04): verify delayed mail replies across mode handoff`. Next is Remove Option send-failure feedback.
+
+## 2026-11-29 — PK46.04 Remove Option send failure
+
+The equipment action reports a failed request through the system chat channel. The production replay invokes the same action on a closed socket and after reconnect. It checks one failure notice, the exact selected 012A frame, and server-owned cart visibility and presence. All 213 application checks, 484 standalone checks, and the plan validator passed. Live Remove Option acceptance remains open. [Remove Option evidence](evidence/PK46.02-map-cart-off-request-012A.md#equipment-action-and-failed-send)
+
+Commit subject `packet(PK46.04): report Remove Option send failure`. Next is the selected mounted and cart-only option reply sequence.

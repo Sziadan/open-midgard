@@ -7915,8 +7915,6 @@ void ChangeDirectionProductionSendReplay()
     std::cout << "{\"case_id\":\"change_direction_production_send\",\"contract_id\":\"PK46.02\",\"fixture_id\":\"PK01.02-final-0085-changedir\",\"captured_packet_hex\":\"" << Hex(captured) << "\",\"length\":11,\"head_dir_offset\":7,\"dir_offset\":10,\"closed_connection_rejected\":true,\"outcome\":\"PASS\"}\n";
 }
 
-bool ReplayRequestCartOffPacket();
-
 void CartOffProductionSendReplay()
 {
     SetCase("cart_off_production_send", "PK46.02", "PK01.02-final-012a-removeoption",
@@ -7924,14 +7922,44 @@ void CartOffProductionSendReplay()
     const ro::net::MapGameplaySendProfile& profile = ro::net::GetActiveMapGameplaySendProfile();
     Require(profile.id == ro::net::MapGameplaySendProfileId::PacketVer23 && profile.cartOff == 0x012A,
         "replay fixture requires the default PacketVer23 cart-off profile");
+    CGameMode mode;
+    UIEquipWnd equipment;
+    struct RestoreCartOff {
+        CMode* previousMode = SkillPacketReplayAccess::Current();
+        int previousModeType = SkillPacketReplayAccess::CurrentType();
+        bool hadCart = ro::commerce::state.hasCart;
+        bool cartVisible = ro::commerce::state.cart.visible;
+        std::vector<UIChatEvent> notices = g_windowMgr.GetChatEvents();
+        ~RestoreCartOff()
+        {
+            SkillPacketReplayAccess::Restore(previousMode, previousModeType);
+            ro::commerce::state.hasCart = hadCart;
+            ro::commerce::state.cart.visible = cartVisible;
+            g_windowMgr.ClearChatEvents();
+            for (const auto& notice : notices) {
+                g_windowMgr.PushChatEvent(notice.text.c_str(), notice.color, notice.channel, notice.tick, notice.source);
+            }
+        }
+    } restore;
+    SkillPacketReplayAccess::SetCurrent(&mode);
+    ro::commerce::state.hasCart = ro::commerce::state.cart.visible = true;
+    g_windowMgr.ClearChatEvents();
+    constexpr int removeOptionButton = 138;
+    const auto removeOption = [&] { return equipment.SendMsg(nullptr, 6, removeOptionButton, 0, 0); };
     CRagConnection* const connection = CRagConnection::instance();
     connection->Disconnect();
-    Require(!ReplayRequestCartOffPacket(), "cart-off sender reported success without an open connection");
+    Require(!removeOption(), "Remove Option reported success without an open connection");
+    const auto& notices = g_windowMgr.GetChatEvents();
+    Require(notices.size() == 1 && notices.front().text == "The Remove Option request could not be sent."
+        && notices.front().channel == 6 && ro::commerce::state.hasCart && ro::commerce::state.cart.visible,
+        "failed Remove Option did not report the failure or preserved the wrong cart state");
     LoopbackPeer peer(*connection);
-    Require(ReplayRequestCartOffPacket(), "production cart-off sender rejected an open loopback connection");
+    Require(removeOption(), "Remove Option could not retry after reconnect");
     const std::vector<u8> captured = peer.ReceiveExact(2);
     Require(captured.size() == 2 && captured[0] == 0x2A && captured[1] == 0x01,
         "production cart-off sender did not emit the selected server's 0x012A two-byte frame");
+    Require(g_windowMgr.GetChatEvents().size() == 1 && ro::commerce::state.hasCart && ro::commerce::state.cart.visible,
+        "successful request changed cart state or posted a second notice before the server result");
     connection->Disconnect();
     std::cout << "{\"case_id\":\"cart_off_production_send\",\"contract_id\":\"PK46.02\",\"fixture_id\":\"PK01.02-final-012a-removeoption\",\"captured_packet_hex\":\"" << Hex(captured) << "\",\"outcome\":\"PASS\"}" << std::endl;
 }
