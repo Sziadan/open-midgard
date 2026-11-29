@@ -6096,3 +6096,7 @@ The live selected server accepted one EXP-only request from the party settings w
 ## 2026-11-29 — PK09.21 paired party option delivery
 
 Two production Windows clients joined the same party on the isolated selected server. The member's read-only confirmation closed without a request. Both clients applied the leader's confirmed EXP change and returned to their rosters. SQL recorded the new EXP flag and preserved the item option. [Two-client party evidence](evidence/PK46.02-map-party-option-change-request.md#two-online-party-members)
+
+## 2026-11-29 — PK09.21 selected party create controls
+
+Two isolated `20080910` runs verified the managed create window's independent pickup and distribution choices in the 28-byte `01E8` request, client state, and SQL. The pickup run requested even EXP after creation. The distribution run kept individual EXP and sent no follow-up. [Selected creation evidence](evidence/PK46.02-map-party-create-request.md#selected-01e8-settings-window)
