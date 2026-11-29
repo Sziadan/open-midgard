@@ -1959,6 +1959,7 @@
         "docs/packets/evidence/PK46.02-unimplemented-cart-transfer-request-paths.md",
         "docs/packets/evidence/PK46.02-unimplemented-chat-room-request-paths.md",
         "docs/packets/evidence/PK46.02-unmatched-registered-request-paths.md",
+        "docs/packets/evidence/PK46.02-gm-player-context.md",
         "docs/packets/evidence/PK46.02-inventory-link-audit-2026-11-05.md",
         "docs/packets/evidence/PK27-pet-control-requests.md",
         "docs/packets/contracts/PK27.PET-CONTROL.md",
@@ -1993,7 +1994,7 @@
         "docs/packets/evidence/PK27-prompt-skin-zip.md",
         "docs/packets/evidence/PK27-prompt-picker.md"
       ],
-      "commit_subject": "packet(PK46.02): connect guild creation and dissolution"
+      "commit_subject": "packet(PK46.02): restore Qt GM player context actions"
     },
     "PK46.03": {
       "status": "IN_PROGRESS",

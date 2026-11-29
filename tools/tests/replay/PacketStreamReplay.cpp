@@ -14149,7 +14149,9 @@ void GlobalChatProductionSendReplay()
 #include "MapTransitionLifetimeReplay.inc"
 #include "ModeLoopHandoffReplay.inc"
 #if RO_ENABLE_QT6_UI && RO_PLATFORM_WINDOWS
+#include "PacketOverlayReplayView.inc"
 #include "DisconnectChooserRenderReplay.inc"
+#include "GmContextRenderReplay.inc"
 #endif
 #include "CartItemWireFieldsReplay.inc"
 #include "InventoryMapEntryReplay.inc"
@@ -15315,6 +15317,9 @@ int main(int argc,char** argv){try{
     if(argc>1 && std::string(argv[1])=="--compass-only") { CompassMarkerReplay();CConnection::Cleanup();return 0; }
     if (argc > 1 && std::string_view(argv[1]) == "--gm-player-context-only") {
         GmPlayerContextReplay();
+#if RO_ENABLE_QT6_UI && RO_PLATFORM_WINDOWS
+        GmContextRenderReplay(app);
+#endif
         CConnection::Cleanup();
         return 0;
     }

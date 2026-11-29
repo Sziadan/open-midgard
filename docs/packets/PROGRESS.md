@@ -5687,3 +5687,8 @@ The packet plan checker passed 51 packages, 263 steps and 990 discovery owners. 
 ## 2026-11-29 — PK46.02 PacketVer22 sends
 
 Rechecked the 0072 targeted-skill, 009B zone-entry, 009F item-use and 0190 action branches against the frozen selected registry. The three focused CTest cases for combat, item use and zone entry passed. The named legacy gameplay profile's compact 0113 targeted-skill send requires historical registry evidence because the selected registry uses 0113 for a different request. Keep the existing profile behavior pending that comparison. [PacketVer22 production replay](evidence/PK46.02-inventory-link-audit-2026-11-05.md#packetver22-production-replay)
+
+
+## 2026-11-29 — PK46.02 Qt moderation menu
+
+Restored Disconnect Character, positive and negative manner adjustments, and prohibition history in the Qt player context menu. The existing native dispatch rechecks permission and owns the captured actor ID. The kick acknowledgment now reaches the visible transcript. The rendered test waits for Qt to lay out the menu and verifies that each click selects the intended action before inspecting traffic. Packet stream, GM context, character selection and world-entry replays passed, and the application built locally with deployment disabled. Live two-account outcomes on the patched server remain open. The next local action is a production capture for the legacy 0113 targeted-skill send. [GM request evidence](evidence/PK46.02-gm-player-context.md)

@@ -1,21 +1,7 @@
 #include "main/WinMain.h"
-#include <QQmlContext>
-#include <QQmlEngine>
-#include <QQuickImageProvider>
-#include <QQuickItem>
-#include <QQuickView>
 
 void DisconnectChooserRenderReplay(QGuiApplication& app)
 {
-    struct VisualFixtureImages final : QQuickImageProvider {
-        VisualFixtureImages() : QQuickImageProvider(Pixmap) {}
-        QPixmap requestPixmap(const QString&, QSize* size, const QSize&) override {
-            QPixmap bitmap(32, 32);
-            bitmap.fill(Qt::transparent);
-            if (size) *size=bitmap.size();
-            return bitmap;
-        }
-    };
     struct Viewport {
         HWND saved = g_hMainWnd;
         HWND window = CreateWindowExA(0,"STATIC","disconnect chooser replay",WS_POPUP,
@@ -46,24 +32,11 @@ void DisconnectChooserRenderReplay(QGuiApplication& app)
         mode.m_view=&camera;
         QtUiStateAdapter adapter;
         QQuickView view;
-        view.resize(1024,768);
-        view.setResizeMode(QQuickView::SizeRootObjectToView);
-        view.rootContext()->setContextProperty("uiState",adapter.stateObject());
-        view.engine()->addImageProvider("openmidgard",new VisualFixtureImages());
-        view.setSource(QUrl::fromLocalFile(QString::fromUtf8(RO_PACKET_SOURCE_DIR)+"/src/qtui/qml/GameOverlay.qml"));
-        Require(view.status()==QQuickView::Ready,"production disconnect chooser QML failed to load");
-        view.show();
+        OpenReplayOverlay(view,adapter);
         const auto sync=[&] {
             Require(adapter.syncGameplay(mode,RenderBackendType::LegacyDirect3D7,
                 RenderBackendType::LegacyDirect3D7,1023,767),"disconnect chooser Qt state sync failed");
             app.processEvents();
-        };
-        const auto find=[](auto&& self,QQuickItem* parent,const QString& name)->QQuickItem* {
-            if (!parent || parent->objectName()==name) return parent;
-            for (auto* child:parent->childItems()) {
-                if (auto* result=self(self,child,name)) return result;
-            }
-            return nullptr;
         };
         auto* chooser=static_cast<UIChooseWnd*>(g_windowMgr.MakeWindow(UIWindowMgr::WID_CHOOSEWND));
         Require(chooser!=nullptr,"could not open the production disconnect chooser");
@@ -71,7 +44,7 @@ void DisconnectChooserRenderReplay(QGuiApplication& app)
         const auto selectAction=[&] {
             chooser->SetShow(1);
             sync();
-            auto* row=find(find,view.rootObject(),exitToWindows?"disconnectChooserRow2":"disconnectChooserRow0");
+            auto* row=FindReplayOverlayItem(view.rootObject(),exitToWindows?"disconnectChooserRow2":"disconnectChooserRow0");
             Require(row && row->isVisible() && row->property("modelData").toString()
                 ==(exitToWindows?"Exit To Windows":"Character Select"),"Qt did not display the expected choice");
             const QPointF point=row->mapToScene({row->width()/2,row->height()/2});
@@ -79,7 +52,7 @@ void DisconnectChooserRenderReplay(QGuiApplication& app)
             WindowProc(g_hMainWnd,WM_LBUTTONDOWN,MK_LBUTTON,position);
             WindowProc(g_hMainWnd,WM_LBUTTONUP,0,position);
             sync();
-            auto* frame=find(find,view.rootObject(),"disconnectChooser");
+            auto* frame=FindReplayOverlayItem(view.rootObject(),"disconnectChooser");
             Require(frame && !frame->isVisible() && !chooser->m_show
                 && GetPendingDisconnectAction()==action,
                 "native pointer input on the Qt chooser failed to send and hide");
@@ -113,7 +86,7 @@ void DisconnectChooserRenderReplay(QGuiApplication& app)
         const auto lines=state->chatWindowLines();
         bool visibleNotice=false;
         for(qsizetype index=0;index<lines.size();++index) {
-            const auto* row=find(find,view.rootObject(),QStringLiteral("sourceChatRow%1").arg(index));
+            const auto* row=FindReplayOverlayItem(view.rootObject(),QStringLiteral("sourceChatRow%1").arg(index));
             if(row && row->isVisible() && row->property("text").toString()==QString::fromLatin1(notice)) {
                 visibleNotice=true;
                 break;

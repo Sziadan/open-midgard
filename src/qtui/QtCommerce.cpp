@@ -149,15 +149,28 @@ void PopulateCommerceUi(QtUiState* ui,CGameMode& gameMode,bool suppressed){
     if(auto* w=g_windowMgr.m_playerContextMenuWnd;w && w->m_show && !suppressed){
         menu={{"visible",true},{"x",w->m_x},{"y",w->m_y},{"width",w->m_w},{"height",w->m_h},{"name",str(w->GetTargetName())},{"target",w->GetTargetAid()}};
         const char* labels[]={"View equipment","Request trade","Invite to party","Invite to guild","Whisper","Add friend","Send mail","Block whispers"};QVariantList actions;
-        for(int i=0;i<8;++i){bool enabled=true;if(i==3)enabled=g_session.m_localGuild.guildId && (g_session.m_localGuild.isMaster||(g_session.m_localGuild.permissions&1));actions.push_back(QVariantMap{{"id",i},{"label",QString::fromUtf8(labels[i])},{"enabled",enabled}});}
-        for (const auto& entry : w->GetEntries()) {
+        const auto& entries = w->GetEntries();
+        const bool kickOnly = entries.size() == 1 && entries.front().actionId == CGameMode::PlayerContext_DisconnectCharacter;
+        if (!kickOnly) {
+            const auto& guild = g_session.m_localGuild;
+            for (int id = 0; id < 8; ++id) {
+                const bool enabled = id != CGameMode::PlayerContext_InviteJoinGuild
+                    || (guild.guildId && (guild.isMaster || (guild.permissions & 1)));
+                actions.push_back(QVariantMap{{"id", id}, {"label", QString::fromUtf8(labels[id])}, {"enabled", enabled}});
+            }
+        }
+        for (const auto& entry : entries) {
             if (entry.actionId == CGameMode::PlayerContext_RequestAdoption
                 || entry.actionId == CGameMode::PlayerContext_RequestGuildAlliance
-                || entry.actionId == CGameMode::PlayerContext_DeclareGuildOpposition) {
+                || entry.actionId == CGameMode::PlayerContext_DeclareGuildOpposition
+                || entry.actionId == CGameMode::PlayerContext_DisconnectCharacter
+                || entry.actionId == CGameMode::PlayerContext_GivePositiveManner
+                || entry.actionId == CGameMode::PlayerContext_GiveNegativeManner
+                || entry.actionId == CGameMode::PlayerContext_ViewProhibitionHistory) {
                 actions.push_back(QVariantMap{{"id", entry.actionId}, {"label", str(entry.label)}, {"enabled", true}});
             }
         }
-        if(s.shopBoards.count(w->GetTargetAid())){actions.prepend(QVariantMap{{"id",8},{"label","Browse shop"},{"enabled",true}});menu["height"]=w->m_h+30;}
+        if(!kickOnly&&s.shopBoards.count(w->GetTargetAid())){actions.prepend(QVariantMap{{"id",8},{"label","Browse shop"},{"enabled",true}});menu["height"]=w->m_h+30;}
         menu["actions"]=actions;
     }
     QVariantList boards;

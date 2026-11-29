@@ -8874,7 +8874,8 @@ void HandleGmKickAck(CGameMode& mode, const PacketView& packet)
     strings.Load();
     RecordChat(mode, success ? strings.Get(151, "The character was disconnected.")
         : strings.Get(152, "Failed to disconnect the character."),
-        ro::chat::ColorRefToUiRgb(13055), kChatChannelSystem);
+        ro::chat::ColorRefToUiRgb(13055), kChatChannelSystem,
+        {ro::chat::NoticeRoute::Normal, ro::chat::NoticeType::None, {}});
 }
 
 void HandleGmAccountNameReply(CGameMode& mode, const PacketView& packet)
