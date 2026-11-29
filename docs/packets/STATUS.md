@@ -42,7 +42,7 @@
 
 **Login and script packets**. The optional SSO framing patch is verified in the isolated login build. A supported credential issuer and deployed server acceptance remain open. Selected `08B3` and `08D6` writers and production replays pass at the overhead text size and dialogue ownership boundaries. [Login contract](contracts/PK44.LOGIN-REQUESTS.md#selected-sso-review) [Dialog clear evidence](evidence/PK25-clear-dialog.md)
 
-**Later map packet review**. Selected `07E2` cooldown notices and `081D` elemental snapshots pass exact writer and client replay checks. The 26 framing-only rows and three later actor opcodes are inactive for the selected profile. [Map notice evidence](evidence/PK47.04-map-notice-continuation.md#pk4704-localized-value) · [Elemental evidence](evidence/PK29.03-elemental-snapshot.md)
+**Later map packet review**. Selected `07E2` cooldown notices and `081D` elemental snapshots pass exact writer and client replay checks. The isolated item reuse run verified the self-only notice, unchanged stock on refusal, and successful retry after expiry. The 26 framing-only rows and three later actor opcodes are inactive for the selected profile. [Map notice evidence](evidence/PK47.04-map-notice-continuation.md#live-item-reuse) · [Elemental evidence](evidence/PK29.03-elemental-snapshot.md)
 
 **Font and legacy packet review**. Selected `02EB` and `02EF` keep the full font word, and the retained reference uses default typography. Preprocessing confirms 152 inactive selected map registrations. [Font evidence](evidence/PK45.03-accept-enter-variants.md#retained-font-presentation-2026-11-22) · [Registry evidence](evidence/PK47.04-legacy-02e2-02f8.md#pk4704-legacy-02f3-0389)
 

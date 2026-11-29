@@ -9266,7 +9266,7 @@ void HandleDamagedEquipment(CGameMode&, const PacketView& packet)
         0x000000ffu, ro::chat::NoticeType::DamagedEquipment);
 }
 
-void HandleLocalizedValueNotice(CGameMode&, const PacketView& packet)
+void HandleLocalizedValueNotice(CGameMode& mode, const PacketView& packet)
 {
     if (!packet.data || packet.packetLength != 8) return;
     const u16 id = ReadLE16(packet.data + 2);
@@ -9280,8 +9280,8 @@ void HandleLocalizedValueNotice(CGameMode&, const PacketView& packet)
     }
     if (!notice) return;
     g_windowMgr.SendMsg(3, 0, 0);
-    g_windowMgr.SendMsg(1, reinterpret_cast<msgparam_t>(notice->c_str()), 0x00ffffffu);
-    g_windowMgr.SendMsg(20, reinterpret_cast<msgparam_t>(notice->c_str()), 0x00ffffffu);
+    RecordChat(mode, *notice, 0x00ffffffu, kChatChannelSystem,
+        {ro::chat::NoticeRoute::NormalAndCommand, ro::chat::NoticeType::None, {}});
 }
 
 void ShowLocalizedStarNotice(CGameMode& mode, unsigned id, const std::string& fallback,

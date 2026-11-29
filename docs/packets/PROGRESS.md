@@ -6300,3 +6300,7 @@ The selected server closed an idle menu and an idle numeric prompt after roughly
 ## 2026-11-29 — PK25.04 live Next and string prompt timeouts
 
 The default server timer also closed an idle Next button and string input after roughly 61 seconds. Both clients acknowledged Close, walked, and reopened the conversation. The draft string never reached the server, and neither character had dialogue input registers after logout. [Live timeout evidence](evidence/PK25.04-verification-boundary.md#live-next-and-string-prompt-timeouts)
+
+## 2026-11-29 — PK47.04 live item cooldown notice
+
+Retrying a Yggdrasil Berry during cooldown produced one self-only `07E2` and preserved the remaining berry. The notice now appears once in unified chat and once in each source history. A retry after expiry consumed the berry, and SQL confirmed both clients' stocks. [Live cooldown evidence](evidence/PK47.04-map-notice-continuation.md#live-item-reuse)
