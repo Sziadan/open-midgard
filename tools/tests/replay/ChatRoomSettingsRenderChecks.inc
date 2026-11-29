@@ -54,6 +54,18 @@ void CheckChatRoomSettingsUi(QGuiApplication& app,QQuickView& view,QtUiState* st
             const int x=UiScaleLogicalToRawCoordinate(message->m_x+194),y=UiScaleLogicalToRawCoordinate(message->m_y+101);
             Require(qt.pixelColor(x,y)==QColor("#c0a080") && native.pixelColor(x,y)==QColor("#c0a080"),"validation button pixels missing above settings");}
         Require(native.save(output+"/"+name+".native.png") && qt.save(output+"/"+name+".qml.png"),"save settings frame failed");
+        if (name == "chat-settings-combo-key") {
+            const RECT popup = form->GetPopupBounds();
+            const QRect row(form->m_x + popup.left,
+                form->m_y + popup.top + 16 * (form->GetPopupSelection() - form->GetPopupFirst()),
+                popup.right - popup.left, 16);
+            const auto color = qRgb(50, 200, 200);
+            const int nativePixels = Pixels(native, row, color);
+            const int qtPixels = Pixels(qt, row, color);
+            Require(nativePixels > row.width() * 8 && qtPixels > row.width() * 8,
+                ("native and Qt selected room row highlight coverage differs: "
+                    + std::to_string(nativePixels) + " / " + std::to_string(qtPixels)).c_str());
+        }
     };
     Require(g_windowMgr.OnQtKeyDown('C',true,false,false),"actual Alt+C was not consumed");auto* make=g_windowMgr.m_chatRoomMakeWnd;
     Require(make,"Alt+C did not create settings owner");
@@ -65,6 +77,45 @@ void CheckChatRoomSettingsUi(QGuiApplication& app,QQuickView& view,QtUiState* st
     tap(make->m_x+122,make->m_y+50);Require(make->GetPopupKind()==0,"people combo did not open on release");
     make->OnWheel(-120);make->OnWheel(-120);make->OnWheel(-120);capture("chat-settings-combo");
     tap(make->m_x+50,make->m_y+100);Require(make->GetPeople()==20 && make->GetPopupKind()<0,"people popup final choice failed");
+    const auto priorSkill = mode.m_skillUseInfo;
+    mode.m_skillUseInfo.useType = 0;
+    tap(make->m_x + 122, make->m_y + 50);
+    Require(make->GetPopupSelection() == 0 && make->GetPopupFirst() == 0,
+        "source capacity combo must open at the first row");
+    for (int row = 0; row < 4; ++row) {
+        WindowProc(g_hMainWnd, WM_KEYDOWN, VK_DOWN, 0);
+    }
+    Require(make->GetPopupSelection() == 4 && make->GetPopupFirst() == 2 && make->GetPeople() == 20,
+        "native Down must scroll the uncommitted capacity selection");
+    g_windowMgr.ProcessSourceCommandWindowKey(87);
+    Require(make->GetPopupSelection() == 3, "Merchant must reach the current room combo");
+    Require(g_windowMgr.OnQtKeyDown(VK_UP, false, false, false) && make->GetPopupSelection() == 2,
+        "Qt Up must move the same room combo selection");
+    capture("chat-settings-combo-key");
+    WindowProc(g_hMainWnd, WM_KEYDOWN, VK_ESCAPE, 0);
+    Require(make->GetPopupKind() < 0 && make->GetPeople() == 20 && g_windowMgr.m_chatRoomMakeWnd == make,
+        "Escape must dismiss the combo without committing or closing the room form");
+
+    make->SendMsg(nullptr, 6, 163, 0, 0);
+    Require(make->GetPopupKind() == 1 && make->GetPopupSelection() == 0,
+        "class combo must open on its general chat-room row");
+    WindowProc(g_hMainWnd, WM_KEYDOWN, VK_UP, 0);
+    WindowProc(g_hMainWnd, WM_KEYDOWN, VK_RETURN, 0);
+    Require(make->GetPopupKind() < 0 && make->GetPeople() == 20 && g_windowMgr.m_chatRoomMakeWnd == make,
+        "class combo confirmation must close only the popup");
+
+    make->SendMsg(nullptr, 6, 162, 0, 0);
+    WindowProc(g_hMainWnd, WM_KEYDOWN, VK_DOWN, 0);
+    WindowProc(g_hMainWnd, WM_KEYDOWN, VK_RETURN, 0);
+    Require(make->GetPopupKind() < 0 && make->GetPeople() == 3,
+        "capacity combo confirmation must commit its highlight without submitting the form");
+    make->SendMsg(nullptr, 6, 162, 0, 0);
+    g_windowMgr.OnLBtnDown(make->m_x - 2, make->m_y + 24);
+    g_windowMgr.OnLBtnUp(make->m_x - 2, make->m_y + 24);
+    Require(make->GetPopupKind() < 0 && make->GetPeople() == 3,
+        "outside pointer down must dismiss the popup without committing it");
+    make->ChoosePeople(5);
+    mode.m_skillUseInfo = priorSkill;
     pointer(WM_LBUTTONDOWN,make->m_x+194,make->m_y+101);Require(GetCapture()==g_hMainWnd,"settings button lacks actual capture");capture("chat-settings-pressed");
     pointer(WM_LBUTTONUP,-20,-20);Require(g_windowMgr.m_chatRoomMakeWnd==make && !GetCapture(),"outside release submitted settings or retained capture");
     const int x=make->m_x,y=make->m_y;pointer(WM_LBUTTONDOWN,x+3,y+115);pointer(WM_MOUSEMOVE,x+23,y+125);pointer(WM_LBUTTONUP,-20,-20);

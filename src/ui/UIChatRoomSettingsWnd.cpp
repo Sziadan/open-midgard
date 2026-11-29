@@ -81,7 +81,7 @@ std::string UIChatRoomSettingsWnd::GetPeopleLabel(int index) const
 }
 void UIChatRoomSettingsWnd::ChoosePeople(int index)
 {
-    if(index<0 || index>=6)return;m_people=people[index];m_displayPeople=index;m_popup=-1;Invalidate();
+    if(index<0 || index>=6)return;m_people=people[index];m_displayPeople=index;DismissPopup();Invalidate();
 }
 void UIChatRoomSettingsWnd::SetTitleText(const std::string& text){m_title=ro::chat::CleanInput(text,36,36);m_pendingUtf8.clear();m_selectTitle=false;Invalidate();}
 void UIChatRoomSettingsWnd::SetPasswordText(const std::string& text){m_password=ro::chat::CleanInput(text,8,8);m_pendingUtf8.clear();Invalidate();}
@@ -112,7 +112,47 @@ void UIChatRoomSettingsWnd::Activate(int id)
 {
     if(id==118){SubmitInput();return;}
     if(id==119 || id==135){g_windowMgr.DeleteWindow(this);return;}
-    if(id==162 || id==163){m_popup=id==162?0:1;m_popupFirst=0;Invalidate();}
+    if (id == 162 || id == 163) {
+        g_windowMgr.CloseSourceCombo();
+        g_windowMgr.m_editWindow = this;
+        m_popup = id == 162 ? 0 : 1;
+        m_popupFirst = 0;
+        m_popupSelection = 0;
+        Invalidate();
+    }
+}
+
+bool UIChatRoomSettingsWnd::IsPopupAtPoint(int x, int y) const
+{
+    return m_popup >= 0 && In(GetPopupBounds(), x - m_x, y - m_y);
+}
+
+void UIChatRoomSettingsWnd::DismissPopup()
+{
+    if (m_popup < 0) {
+        return;
+    }
+    m_popup = -1;
+    m_popupFirst = 0;
+    m_popupSelection = -1;
+    m_popupPressed = -1;
+    Invalidate();
+}
+
+void UIChatRoomSettingsWnd::SetShow(int show)
+{
+    UIWindow::SetShow(show);
+    if (!show) {
+        DismissPopup();
+    }
+}
+
+void UIChatRoomSettingsWnd::MovePopupSelection(int delta)
+{
+    const int last = m_popup == 0 ? 5 : 0;
+    m_popupSelection = std::clamp(m_popupSelection + delta, 0, last);
+    m_popupFirst = std::clamp(m_popupFirst, (std::max)(0, m_popupSelection - 2), m_popupSelection);
+    Invalidate();
 }
 void UIChatRoomSettingsWnd::CancelPointerCapture()
 {
@@ -122,8 +162,8 @@ void UIChatRoomSettingsWnd::CancelPointerCapture()
 void UIChatRoomSettingsWnd::OnLBtnDown(int x,int y)
 {
     g_windowMgr.m_editWindow=this;const int localX=x-m_x,localY=y-m_y;
-    if(m_popup>=0 && In(GetPopupBounds(),localX,localY)){m_popupPressed=m_popupFirst+(localY-64)/16;return;}
-    m_popup=-1;
+    if(IsPopupAtPoint(x,y)){m_popupPressed=m_popupFirst+(localY-64)/16;m_popupSelection=m_popupPressed;Invalidate();return;}
+    DismissPopup();
     for(const auto& button:m_buttons)if(In(button.Bounds(),localX,localY)){m_pressed=button.id;Invalidate();return;}
     if(In({45,24,273,40},localX,localY)){m_passwordFocused=false;m_selectTitle=false;return;}
     if(In({182,70,272,86},localX,localY)){m_passwordFocused=true;return;}
@@ -137,11 +177,18 @@ void UIChatRoomSettingsWnd::OnLBtnUp(int x,int y)
     const auto* button=GetButton(pressed);const bool activate=button && In(button->Bounds(),x-m_x,y-m_y);
     const bool choose=row>=0 && popup>=0 && In(GetPopupBounds(),x-m_x,y-m_y) && row==m_popupFirst+(y-m_y-64)/16;
     CancelPointerCapture();
-    if(choose){if(!popup)ChoosePeople(row);else {m_popup=-1;Invalidate();}return;}
+    if(choose){SendMsg(nullptr,39,row,0,0);return;}
     if(activate)Activate(pressed);
 }
 void UIChatRoomSettingsWnd::OnMouseHover(int x,int y)
 {
+    if (m_popup >= 0) {
+        const int row = IsPopupAtPoint(x, y) ? m_popupFirst + (y - m_y - 64) / 16 : -1;
+        if (row != m_popupSelection) {
+            m_popupSelection = row;
+            Invalidate();
+        }
+    }
     int hover=0;for(const auto& button:m_buttons)if(In(button.Bounds(),x-m_x,y-m_y)){hover=button.id;break;}
     if(hover!=m_hover){m_hover=hover;Invalidate();}
 }
@@ -163,6 +210,14 @@ void UIChatRoomSettingsWnd::OnChar(char c)
 }
 void UIChatRoomSettingsWnd::OnKeyDown(int key)
 {
+    if (m_popup >= 0) {
+        switch (key) {
+        case VK_UP: SendMsg(nullptr, 18, 0, 0, 0); return;
+        case VK_DOWN: SendMsg(nullptr, 19, 0, 0, 0); return;
+        case VK_RETURN: SendMsg(nullptr, 39, m_popupSelection, 0, 0); return;
+        case VK_ESCAPE: DismissPopup(); return;
+        }
+    }
     if(key==VK_RETURN){SubmitInput();return;}
     if(key==VK_TAB){m_passwordFocused=!m_passwordFocused;m_pendingUtf8.clear();Invalidate();}
     // Source default cancel117 has no matching room-make/change branch.
@@ -171,7 +226,17 @@ msgresult_t UIChatRoomSettingsWnd::SendMsg(UIWindow*,int msg,msgparam_t value,ms
 {
     if(msg==34 && value){SetInfo(*reinterpret_cast<const ro::chat::RoomInfo*>(value));return 0;}
     if(msg==6){Activate(static_cast<int>(value));return 0;}
-    if(msg==39 && m_popup==0)ChoosePeople(static_cast<int>(value));return 0;
+    if (m_popup >= 0) {
+        if (msg == 18 || msg == 19) {
+            MovePopupSelection(msg == 18 ? -1 : 1);
+        } else if (msg == 39) {
+            if (m_popup == 0) {
+                ChoosePeople(static_cast<int>(value));
+            }
+            DismissPopup();
+        }
+    }
+    return 0;
 }
 void UIChatRoomSettingsWnd::OnDraw()
 {
@@ -187,8 +252,19 @@ void UIChatRoomSettingsWnd::OnDraw()
     Text(dc,Global({44,70,84,82},*this),std::string(m_private?"o ":"* ")+m_publicLabel);
     Text(dc,Global({84,70,136,82},*this),std::string(m_private?"* ":"o ")+m_privateLabel);
     for(const auto& button:m_buttons)PaintButton(dc,*this,button,m_pressed==button.id?2:m_hover==button.id?1:0);
-    if(m_popup>=0){const auto popup=Global(GetPopupBounds(),*this);shopui::FillRectColor(dc,popup,RGB(255,255,255));
-        for(int row=0;row<(m_popup?1:3);++row)Text(dc,{popup.left+2,popup.top+16*row,popup.right,popup.top+16*(row+1)},m_popup?m_classLabel:GetPeopleLabel(m_popupFirst+row));}
+    if (m_popup >= 0) {
+        const auto popup = Global(GetPopupBounds(), *this);
+        shopui::FillRectColor(dc, popup, RGB(255, 255, 255));
+        for (int row = 0; row < (m_popup ? 1 : 3); ++row) {
+            const int index = m_popupFirst + row;
+            RECT bounds{popup.left, popup.top + 16 * row, popup.right, popup.top + 16 * (row + 1)};
+            if (index == m_popupSelection) {
+                shopui::FillRectColor(dc, bounds, RGB(50, 200, 200));
+            }
+            bounds.left += 2;
+            Text(dc, bounds, m_popup ? m_classLabel : GetPeopleLabel(index));
+        }
+    }
     RestoreDC(dc,saved);ReleaseDrawTarget(dc);
 }
 

@@ -78,7 +78,28 @@ Item {
                 width: form.modelData.popupWidth; height: form.modelData.popupHeight; color: "white"; clip: true
                 Repeater {
                     model: form.modelData.popupRows
-                    delegate: Text { required property var modelData; required property int index; x: 2; y: index*16; width: 72; height: 16; clip: true; text: modelData; font.pixelSize: 12; font.family: "Segoe UI"; textFormat: Text.PlainText }
+                    delegate: Item {
+                        required property var modelData
+                        required property int index
+                        y: index * 16
+                        width: parent.width
+                        height: 16
+                        Rectangle {
+                            anchors.fill: parent
+                            visible: parent.index === form.modelData.popupSelection
+                            color: "#32c8c8"
+                        }
+                        Text {
+                            x: 2
+                            width: parent.width - 2
+                            height: parent.height
+                            clip: true
+                            text: parent.modelData
+                            font.pixelSize: 12
+                            font.family: "Segoe UI"
+                            textFormat: Text.PlainText
+                        }
+                    }
                 }
             }
         }

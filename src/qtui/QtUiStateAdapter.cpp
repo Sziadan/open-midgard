@@ -2296,7 +2296,8 @@ void PopulateChatAuxiliaryState(QtUiState* state, QVariantMap& chatUi)
             {"people",window->GetPeople()},{"peopleLabel",ToQString(window->GetPeopleLabel())},{"classLabel",ToQString(window->GetClassLabel())},
             {"titlebar",QString::fromStdString(window->GetFrameUri(true))},{"background",QString::fromStdString(window->GetFrameUri(false))},
             {"buttons",buttons},{"popupVisible",popup>=0},{"popupX",static_cast<int>(bounds.left)},{"popupY",static_cast<int>(bounds.top)},
-            {"popupWidth",static_cast<int>(bounds.right-bounds.left)},{"popupHeight",static_cast<int>(bounds.bottom-bounds.top)},{"popupRows",popupRows}});
+            {"popupWidth",static_cast<int>(bounds.right-bounds.left)},{"popupHeight",static_cast<int>(bounds.bottom-bounds.top)},
+            {"popupRows",popupRows},{"popupSelection",window->GetPopupSelection()-window->GetPopupFirst()}});
     }
     chatUi.insert("roomSettings",settings);
     QVariantMap message;

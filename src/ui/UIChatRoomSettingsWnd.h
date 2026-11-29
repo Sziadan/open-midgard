@@ -31,7 +31,10 @@ public:
     bool HasSelectedTitle() const { return m_selectTitle; }
     int GetPopupKind() const { return m_popup; }
     int GetPopupFirst() const { return m_popupFirst; }
+    int GetPopupSelection() const { return m_popupSelection; }
     RECT GetPopupBounds() const;
+    bool IsPopupAtPoint(int x, int y) const;
+    void DismissPopup();
     void ChoosePeople(int index);
     void SetTitleText(const std::string& text);
     void SetPasswordText(const std::string& text);
@@ -40,6 +43,7 @@ public:
     bool SubmitInput();
     void CancelPointerCapture();
     void OnDraw() override;
+    void SetShow(int show) override;
     void OnLBtnDown(int x,int y) override;
     void OnLBtnUp(int x,int y) override;
     void OnMouseMove(int x,int y) override;
@@ -51,9 +55,11 @@ public:
     bool IsFrameWnd() override { return true; }
     msgresult_t SendMsg(UIWindow*,int,msgparam_t,msgparam_t,msgparam_t) override;
 private:
+    void MovePopupSelection(int delta);
     void Activate(int id);
     bool m_change=false,m_private=false,m_passwordFocused=false,m_selectTitle=false,m_dragging=false;
     int m_people=20,m_displayPeople=5,m_popup=-1,m_popupFirst=0,m_pressed=0,m_hover=0,m_popupPressed=-1;
+    int m_popupSelection = -1;
     int m_startX=0,m_startY=0,m_oldX=0,m_oldY=0;
     std::string m_caption,m_title,m_password,m_suffix,m_classLabel,m_publicLabel,m_privateLabel,m_pendingUtf8;
     shopui::BitmapPixels m_titlebar,m_background;

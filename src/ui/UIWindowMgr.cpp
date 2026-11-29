@@ -3066,6 +3066,11 @@ void UIWindowMgr::PushChatEvent(const char* text, u32 color, u8 channel, u32 tic
 
 void UIWindowMgr::OnLBtnDown(int x, int y)
 {
+    if (auto* settings = dynamic_cast<UIChatRoomSettingsWnd*>(GetSourceComboOwner())) {
+        if (!settings->IsPopupAtPoint(x, y)) {
+            settings->DismissPopup();
+        }
+    }
     if(m_petInfoWnd && m_petInfoWnd->GetCommandMenu()){
         const auto* menu=m_petInfoWnd->GetCommandMenu();
         if(x<menu->m_x || x>=menu->m_x+menu->m_w || y<menu->m_y || y>=menu->m_y+menu->m_h)m_petInfoWnd->CloseCommandMenu();
@@ -3666,10 +3671,25 @@ namespace {
 constexpr int kSourceMoveUp = 18;
 }
 
-UIPetCommandMenu* UIWindowMgr::GetPetSourceCombo() const
+UIWindow* UIWindowMgr::GetSourceComboOwner() const
 {
+    for (auto* settings : {m_chatRoomChangeWnd, m_chatRoomMakeWnd}) {
+        if (settings && settings->m_show && settings->GetPopupKind() >= 0) {
+            return settings;
+        }
+    }
     auto* menu = m_petInfoWnd && m_petInfoWnd->m_show ? m_petInfoWnd->GetCommandMenu() : nullptr;
     return menu && menu->m_show ? menu : nullptr;
+}
+
+void UIWindowMgr::CloseSourceCombo()
+{
+    auto* owner = GetSourceComboOwner();
+    if (auto* settings = dynamic_cast<UIChatRoomSettingsWnd*>(owner)) {
+        settings->DismissPopup();
+    } else if (owner) {
+        DeleteWindow(owner);
+    }
 }
 
 bool UIWindowMgr::RouteSourceUpDialog()
@@ -3683,7 +3703,7 @@ bool UIWindowMgr::RouteSourceUpDialog()
         m_sayDialogWnd->SendMsg(nullptr, kSourceMoveUp, 0, 0, 0);
         return true;
     }
-    if (auto* combo = GetPetSourceCombo()) {
+    if (auto* combo = GetSourceComboOwner()) {
         combo->SendMsg(nullptr, kSourceMoveUp, 0, 0, 0);
         return true;
     }
@@ -3718,7 +3738,7 @@ bool UIWindowMgr::HandlePhysicalSourceUp(int virtualKey, bool hasFrontMenuUi)
 {
     if (virtualKey != VK_UP || hasFrontMenuUi || !g_modeMgr.GetCurrentMode()
         || HasBlockingUiForGameplayHotkeys(true)
-        || (m_editWindow && m_editWindow != m_chatWnd && m_editWindow != GetPetSourceCombo())) {
+        || (m_editWindow && m_editWindow != m_chatWnd && m_editWindow != GetSourceComboOwner())) {
         return false;
     }
     if (RouteSourceUpSkill() || RouteSourceUpDialog()) {
@@ -3774,7 +3794,12 @@ bool UIWindowMgr::OnQtKeyDown(int virtualKey, bool isAltDown, bool isCtrlDown, b
     if(auto* tip=dynamic_cast<UITipOfTheDayWnd*>(m_editWindow)){if(tip->m_show){if(!isAltDown && !isCtrlDown)tip->OnKeyDown(virtualKey);return true;}}
     if(auto* whisper=dynamic_cast<UIWhisperWnd*>(m_editWindow)){if(whisper->m_show){if(!isAltDown && !isCtrlDown)whisper->OnKeyDown(virtualKey);return true;}}
     if(auto* settings=dynamic_cast<UIChatRoomSettingsWnd*>(m_editWindow)){
-        if(settings->m_show){if(!isAltDown && !isCtrlDown)settings->OnKeyDown(virtualKey);return true;}
+        if (settings->m_show) {
+            if (!isAltDown && !isCtrlDown && !HandlePhysicalSourceUp(virtualKey, hasFrontMenuUi)) {
+                settings->OnKeyDown(virtualKey);
+            }
+            return true;
+        }
     }
     if(m_chatRoomPasswordWnd && m_chatRoomPasswordWnd->m_show && m_editWindow==m_chatRoomPasswordWnd){
         if(!isAltDown && !isCtrlDown)m_chatRoomPasswordWnd->OnKeyDown(virtualKey);

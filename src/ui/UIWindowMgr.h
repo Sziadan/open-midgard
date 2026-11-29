@@ -82,7 +82,6 @@ class UISayDialogWnd;
 class UINpcMenuWnd;
 class UIPlayerContextMenuWnd;
 class UIPetInfoWnd;
-class UIPetCommandMenu;
 class UICompanionStatusWnd;
 class UIAuctionWnd;
 class UIInstanceWnd;
@@ -200,6 +199,7 @@ public:
     void ShowRoomValidationMessage(int messageId);
     void ShowOkMessage(std::string text, int messageId = 0);
     bool OpenChatRoomMake(bool toggle=false);
+    void CloseSourceCombo();
     bool OpenWhisperWindow(const std::string& name,const char* label=nullptr);
     bool AddWhisperChatToWhisperWnd(const std::string& name,const std::string& text,u32 colorRef);
     void AddWhisperCharName(const std::string& name);
@@ -454,7 +454,7 @@ private:
     bool HandlePhysicalSourceUp(int virtualKey, bool hasFrontMenuUi);
     bool RouteSourceUpSkill();
     bool RouteSourceUpDialog();
-    UIPetCommandMenu* GetPetSourceCombo() const;
+    UIWindow* GetSourceComboOwner() const;
     void RouteSourceUpWindows();
     void LoadShortcutKeyBindings();
     bool HasBlockingUiForGameplayHotkeys(bool allowSourceUpDialogs = false) const;

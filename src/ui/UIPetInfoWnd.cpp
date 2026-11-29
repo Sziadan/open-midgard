@@ -262,6 +262,7 @@ void UIPetInfoWnd::RequestRename()
 }
 void UIPetInfoWnd::ShowCommandMenu()
 {
+    g_windowMgr.CloseSourceCombo();
     CloseCommandMenu();m_menu=new UIPetCommandMenu(this);m_menu->Move(m_x+160,m_y+44);
     g_windowMgr.m_children.push_back(m_menu);g_windowMgr.m_editWindow=m_menu;
 }
