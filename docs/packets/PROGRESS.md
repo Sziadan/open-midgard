@@ -6276,3 +6276,7 @@ The selected server charged 100 Cash Points and 100 Kafra Points after the buyer
 ## 2026-11-29 — PK40.05 live auction staging and registration
 
 The patched server restored a staged unit after cancellation and sent both authoritative inventory categories. It accepted a fresh registration for one unit and charged the 100-Zeny fee. A second seller received the insufficient-fee result and recovered the staged unit without a charge. SQL confirmed both inventories and wallets and the single listing. [Live auction registration](evidence/PK40.05-selected-verification.md#live-auction-staging-and-registration)
+
+## 2026-11-29 — PK40.05 live auction bid and seller stop
+
+The server accepted a 150-Zeny bid, deducted it from the buyer's wallet, and refreshed own bids. The seller ended the auction and both lists cleared. SQL confirmed settlement by mail, with 150 Zeny for the seller and one Jellopy for the buyer. [Live auction settlement](evidence/PK40.05-selected-verification.md#live-auction-bid-and-seller-stop)
