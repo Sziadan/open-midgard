@@ -5824,3 +5824,8 @@ Reconciled 18 later inputs and their selected equivalents. Recorded the pickup a
 ## 2026-11-29 — PK47.04 guarded 0974 through 09C3
 
 Traced 13 later packet IDs, corrected outbound quest, cart, status, skill-unit and sale-result directions, and preserved the active selected routes. Recorded the later `099F` writer and configured length mismatch. The full packet replay, status-resource widths and Firewall skill-unit checks passed.
+
+
+## 2026-11-29 — PK47.04 guarded 09CE through 09DD
+
+Reviewed eight guarded IDs and two adjacent market identities. Recorded the symbolic `09D6` registration, corrected later server notice directions and compared the selected GM, dialog progress, NPC purchase and actor routes. The full packet replay, NPC progress and actor-resource ordering checks passed.
