@@ -7520,7 +7520,8 @@ void ApplyRuntimeActorState(CGameMode& mode, const RuntimeActorState& state)
         pcActor->m_bodyPalette = isPc ? state.clothColor : 0;
     }
 
-    if (!hadResolvedIdentity && !isPc && actor->m_objectType == 6) {
+    if (!hadResolvedIdentity && !isPc
+        && (actor->m_objectType == 6 || (actor->m_objectType == 7 && state.gid != g_session.m_petStatus.actorId))) {
         const auto cachedNameIt = mode.m_actorNameListByGID.find(state.gid);
         if (cachedNameIt == mode.m_actorNameListByGID.end() || cachedNameIt->second.name.empty()) {
             SendActorNameRequestIfNeeded(mode, state.gid);
@@ -8765,11 +8766,13 @@ void HandlePetAction(CGameMode& mode, const PacketView& packet)
     if (speech.empty()) {
         return;
     }
-    std::string name = mode.ResolveCharacterName(actorId);
+    const auto cached = mode.m_actorNameListByGID.find(actorId);
+    std::string name = cached != mode.m_actorNameListByGID.end() ? cached->second.name : std::string{};
     if (name.empty() && actorId == g_session.m_petStatus.actorId) {
         name = g_session.m_petStatus.name;
     }
     if (name.empty()) {
+        SendActorNameRequestIfNeeded(mode, actorId);
         return;
     }
     actor->SetChatBubbleText(speech, ComputeActorChatBubbleUntilTick(speech, GetTickCount()));

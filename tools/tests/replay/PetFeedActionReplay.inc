@@ -153,7 +153,6 @@ void PetFeedActionReplay()
         }
         g_session.m_petStatus.actorId = actor.m_gid;
         g_session.m_petStatus.name = "Poring";
-        mode.m_characterNameCache[actor.m_gid] = "Poring";
         g_session.m_isNoTalkMsg = 0; g_session.m_isNoTalkMsg2 = 0;
         const auto petAction = [&](int value) {
             std::vector<u8> p(10); put16(p, 0, 0x01aa); put32(p, 2, actor.m_gid);
@@ -165,7 +164,7 @@ void PetFeedActionReplay()
             "50000-series pet voice did not set the actor speech bubble");
         Require(!g_windowMgr.GetChatEvents().empty()
             && g_windowMgr.GetChatEvents().back().text == "Poring : Hungry Poring speaks.",
-            "50000-series pet voice did not enter chat under the cached speaker name");
+            "50000-series pet voice did not enter chat under the owned pet name");
         g_windowMgr.ClearChatEvents();
         dispatch(petAction(90201));
         Require(actor.GetChatBubbleText() == "Hungry Poring speaks."
@@ -177,6 +176,31 @@ void PetFeedActionReplay()
         dispatch(petAction(50201));
         Require(actor.GetChatBubbleText() == "Hungry Poring speaks." && g_windowMgr.GetChatEvents().empty(),
             "muted pet speech suppressed bubble or still wrote to chat");
+        checkNoOutput(peer.peer.value);
+
+        g_session.m_isNoTalkMsg = 0;
+        g_session.m_petStatus.actorId = 0;
+        actor.SetChatBubbleText({}, 0);
+        mode.m_characterNameCache[actor.m_gid] = "Unrelated Character";
+        dispatch(petAction(50201));
+        const auto nameRequest = peer.ReceiveExact(11);
+        Require(nameRequest[0] == 0x8c && nameRequest[1] == 0
+                && (static_cast<u32>(nameRequest[7]) | static_cast<u32>(nameRequest[8]) << 8
+                    | static_cast<u32>(nameRequest[9]) << 16 | static_cast<u32>(nameRequest[10]) << 24) == actor.m_gid
+                && actor.GetChatBubbleText().empty() && g_windowMgr.GetChatEvents().empty(),
+            "unnamed remote pet did not request its actor name or used a character-ID collision");
+        std::vector<u8> nameReply(30);
+        put16(nameReply, 0, 0x0095);
+        put32(nameReply, 2, actor.m_gid);
+        const std::string remoteName = "Peer Poring";
+        std::copy(remoteName.begin(), remoteName.end(), nameReply.begin() + 6);
+        dispatch(nameReply);
+        dispatch(petAction(50201));
+        Require(actor.GetChatBubbleText() == "Hungry Poring speaks."
+                && !g_windowMgr.GetChatEvents().empty()
+                && g_windowMgr.GetChatEvents().back().text == "Peer Poring : Hungry Poring speaks."
+                && mode.m_characterNameCache.at(actor.m_gid) == "Unrelated Character",
+            "remote pet speech did not use the actor name returned by 0095");
         checkNoOutput(peer.peer.value);
     }
     output->Disconnect();
