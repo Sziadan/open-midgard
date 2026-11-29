@@ -6054,3 +6054,7 @@ Windows keyboard and mouse events exercised the rename editor and both confirmat
 ## 2026-11-29 — PK28.04 and PK29.04 companion snapshot retirement
 
 Fixed leftover companion status after a map transition. The re-entry replay now verifies that the next identity cannot inherit the outgoing Homunculus name, stats, or rename lock, and the selected-server fixture verifies that both companion snapshots return from fresh packets. [Map transfer evidence](evidence/PK28-PK29-native-companion-ai.md#companion-status-snapshots-at-map-transfer)
+
+## 2026-11-29 — PK28.03 live Homunculus hunger warnings
+
+Live hunger deltas now trigger the same threshold warnings as full snapshots. The selected server drove Lif through hunger 10, 5, and 1, and the client posted one warning at each threshold. [Hunger delta evidence](evidence/PK28-companion-status-windows.md#live-homunculus-hunger-warnings)

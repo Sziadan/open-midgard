@@ -5447,6 +5447,21 @@ void CompanionIdentityReplay()
     dispatchActor(reentryHomunIdentity);
     Require(hs.name.empty() && hs.nameModified == 0 && hs.combat.maxHp == 0 && hs.skillPoints == 0,
         "the new homunculus inherited status before its first snapshot");
+    g_windowMgr.ClearChatEvents();
+    auto hungerDelta = reentryHomunIdentity;
+    hungerDelta[3] = 2;
+    hungerDelta[8] = 5;
+    putGid(hungerDelta.data() + 4, homunActor.m_gid);
+    dispatchActor(hungerDelta);
+    Require(hs.hunger == 10 && g_windowMgr.GetChatEvents().empty(),
+        "an outgoing homunculus hunger delta changed the active companion");
+    putGid(hungerDelta.data() + 4, reentryHomun);
+    dispatchActor(hungerDelta);
+    Require(hs.hunger == 5 && hs.lastWarnedHunger == 5 && g_windowMgr.GetChatEvents().size() == 1
+        && g_windowMgr.GetChatEvents().front().color == 0xff0000u,
+        "the active homunculus hunger delta did not show the threshold warning");
+    dispatchActor(hungerDelta);
+    Require(g_windowMgr.GetChatEvents().size() == 1, "a repeated hunger delta duplicated the warning");
     std::array<u8, 80> reentryMercIdentity{0x9b, 0x02};
     putGid(reentryMercIdentity.data() + 2, reentryMerc);
     dispatchActor(reentryMercIdentity);

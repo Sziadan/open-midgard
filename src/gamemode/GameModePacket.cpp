@@ -2161,6 +2161,19 @@ void CacheOwnedCompanionActorName(CGameMode& mode, u32 gid, const std::string& n
     mode.m_actorNameListByGID[gid].name = name;
 }
 
+void ApplyHomunculusHunger(int hunger)
+{
+    auto& status = g_session.m_homunStatus;
+    status.hunger = hunger;
+    if ((hunger == 1 || hunger == 5 || hunger == 10) && hunger != status.lastWarnedHunger) {
+        ro::UiMessageStrings strings;
+        strings.Load();
+        const auto message = strings.Get(1018, "Your homunculus is hungry.");
+        g_windowMgr.SendMsg(1, reinterpret_cast<msgparam_t>(message.c_str()), 0xff);
+        status.lastWarnedHunger = hunger;
+    }
+}
+
 void HandleHomunProperty(CGameMode& mode, const PacketView& packet)
 {
     if (!packet.data || packet.packetLength != 71) return;
@@ -2179,7 +2192,6 @@ void HandleHomunProperty(CGameMode& mode, const PacketView& packet)
     CacheOwnedCompanionActorName(mode, g_session.m_homunGID, status.name);
     if (nameChanged && g_windowMgr.m_homunInfoWnd) g_windowMgr.m_homunInfoWnd->RefreshReceivedName();
     status.level = static_cast<s16>(ReadLE16(data + 27));
-    status.hunger = static_cast<s16>(ReadLE16(data + 29));
     status.intimacy = static_cast<s16>(ReadLE16(data + 31));
     status.accessory = ReadLE16(data + 33);
     ReadCompanionCombat(status.combat, data + 35);
@@ -2192,16 +2204,9 @@ void HandleHomunProperty(CGameMode& mode, const PacketView& packet)
     status.skillPoints = static_cast<s16>(ReadLE16(data + 67));
     if (mode.m_homunSkillUpgrade.awaitingPoints) mode.m_homunSkillUpgrade = {};
     status.combat.attackRange = static_cast<s16>(ReadLE16(data + 69));
+    ApplyHomunculusHunger(static_cast<s16>(ReadLE16(data + 29)));
     if (g_windowMgr.m_homunInfoWnd) {
         g_windowMgr.m_homunInfoWnd->Invalidate();
-    }
-    const int hunger = status.hunger;
-    if ((hunger == 1 || hunger == 5 || hunger == 10) && hunger != status.lastWarnedHunger) {
-        ro::UiMessageStrings strings;
-        strings.Load();
-        const auto message = strings.Get(1018, "Your homunculus is hungry.");
-        g_windowMgr.SendMsg(1, reinterpret_cast<msgparam_t>(message.c_str()), 0xff);
-        status.lastWarnedHunger = hunger;
     }
 }
 
@@ -2255,7 +2260,7 @@ void HandleHomunStatus(CGameMode& mode, const PacketView& packet)
         CacheOwnedCompanionActorName(mode, gid, status.name);
         break;
     case 1: status.intimacy = ReadCompanionI32(packet.data + 8); break;
-    case 2: status.hunger = ReadCompanionI32(packet.data + 8); break;
+    case 2: ApplyHomunculusHunger(ReadCompanionI32(packet.data + 8)); break;
     case 3:
         if (!actor) return;
         status.accessory = ReadLE32(packet.data + 8);
