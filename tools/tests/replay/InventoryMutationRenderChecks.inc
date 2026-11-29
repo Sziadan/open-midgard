@@ -383,6 +383,31 @@ void CheckInventoryMutationUi(QGuiApplication& app,QQuickView& view,QtUiState* u
     knife=g_session.GetInventoryItemByIndex(3);
     Require(knife&&knife->m_wearLocation==2&&!knife->m_isDamaged&&!knife->m_isYours,
         "a notice changed the equipped row before the authoritative updates");
+
+    UIEquipWnd::DisplayData nativeEquipment;
+    Require(equipment->GetDisplayDataForQt(&nativeEquipment),"native equipment detail fixture is missing");
+    const auto worn = std::find_if(nativeEquipment.displaySlots.begin(),nativeEquipment.displaySlots.end(),
+        [](const auto& slot) { return slot.occupied && slot.itemId == 1201; });
+    Require(worn != nativeEquipment.displaySlots.end(),"native equipment card for Knife is missing");
+    equipment->OnRBtnDown(worn->x+worn->width/2,worn->y+worn->height/2);
+    expectRepairCondition(1201,false,false);
+    auto wornDamaged = ownerEquipment;
+    put16(wornDamaged,12,2);
+    Dispatch(mode,wornDamaged);
+    expectRepairCondition(1201,true,true);
+    auto wornReplacement = wornDamaged;
+    put16(wornReplacement,6,1202);
+    auto wornRestored = wornDamaged;
+    wornRestored[14] = 0;
+    Dispatch(mode,wornReplacement);
+    Dispatch(mode,wornRestored);
+    sync();
+    knife=g_session.GetInventoryItemByIndex(3);
+    Require(knife && knife->GetItemId()==1201 && knife->m_wearLocation==2 && !knife->m_isDamaged
+        && !g_windowMgr.m_itemInfoWnd->HasItem() && !Find(view.rootObject(),"itemInfoWindow")->isVisible(),
+        "successive worn equipment snapshots revived the previous item's detail");
+    cases.push_back(QJsonObject{{"case","native worn detail updates in place and retires on same-slot identity change"},{"outcome","PASS"}});
+
     auto off=std::vector<u8>{0xac,0,3,0,2,0,0};Dispatch(mode,off);sync();
     Require(g_session.GetInventoryItemByIndex(3)->m_wearLocation==2,"failed unequip ack cleared wear state");
     off[6]=1;Dispatch(mode,off);sync();Require(g_session.GetInventoryItemByIndex(3)->m_wearLocation==0,"successful unequip ack retained wear state");

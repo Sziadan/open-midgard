@@ -285,12 +285,28 @@ void CheckCommerceItemDetails(QGuiApplication& app,QQuickView& view,QtUiState* u
     auto* equipmentPanel = Find(view.rootObject(), "commerce_equipment");
     Require(equipmentPanel && equipmentPanel->property("caption").toString().endsWith("DetailPeer"),
         "equipment window used the wrong player name");
+    std::vector<u8> localPickup{0xd4,2,42,0,1,0,0xb2,4,1,0,0,0,0,0,0,0,0,0,0,2,0,5};
+    localPickup.resize(29);
+    Dispatch(mode,localPickup);
+    Require(g_session.GetInventoryItemByIndex(42) && g_session.GetInventoryItemByIndex(42)->GetItemId()==1202,
+        "viewed equipment fixture lacks a matching local item and slot");
     rightClick("commerceDetail_equipment_42", 1202, true, "viewed-equipment");
+    Dispatch(mode,{0xaf,0,42,0,1,0});
+    write16(localPickup,6,1201);
+    Dispatch(mode,localPickup);
     equipment.resize(43);
     write16(equipment, 2, u32(equipment.size()));
     Dispatch(mode, equipment);
     Require(state.equipment.visible && state.viewedEquipment.empty(),
         "empty equipment snapshot retained previous rows");
+    sync();
+    UIItemInfoWnd::DisplayData viewedDetail;
+    Require(g_session.GetInventoryItemByIndex(42) && g_session.GetInventoryItemByIndex(42)->GetItemId()==1201
+        && uiState->itemInfoVisible() && g_windowMgr.m_itemInfoWnd->GetDisplayDataForQt(&viewedDetail)
+        && viewedDetail.itemId==1202,
+        "viewed equipment detail did not retain its copy across local replacement and remote clear");
+    Dispatch(mode,{0xaf,0,42,0,1,0});
+    cases.push_back(QJsonObject{{"case","viewed equipment detail survives matching local slot reuse and remote clear"},{"outcome","PASS"}});
 
     // Snapshot details remain the selected item after their source panel/list changes.
     hidePanels();state.requestedSellerId=0x12345678;Dispatch(mode,offerPacket(0x133,1202,91,1,true));sync();
