@@ -1754,7 +1754,7 @@ bool IsTransientActionActive(const CGameActor& actor, CActRes* actRes, int actio
     const u32 elapsedMs = timeGetTime() - startTick;
 
     if (useDeathTiming) {
-        return actor.m_vanishTime == 0 || timeGetTime() < actor.m_vanishTime;
+        return actor.m_vanishTime == 0 || ro::timer::TickDelta(actor.m_vanishTime, timeGetTime()) > 0;
     }
 
     return static_cast<float>(elapsedMs) <= totalDurationMs + 50.0f;
@@ -5234,11 +5234,11 @@ u8 CGameActor::ProcessState() {
     ExpireCastMotionFreeze(timeGetTime());
 
     if (m_vanishTime != 0) {
-        const u32 Time = timeGetTime();
-        if (Time > m_vanishTime) {
+        const auto ticksRemaining = ro::timer::TickDelta(m_vanishTime, timeGetTime());
+        if (ticksRemaining < 0) {
             return 0;
         }
-        const u32 alpha = (m_vanishTime - Time) >> 1;
+        const u32 alpha = static_cast<u32>(ticksRemaining) >> 1;
         m_u28.m_sprColor.u.s.a = static_cast<u8>((std::min)(alpha, 255u));
     }
 

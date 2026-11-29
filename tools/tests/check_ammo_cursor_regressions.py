@@ -120,10 +120,13 @@ def main():
             function(packet, 'void HandleSkillCastCancel(')]), encoding='utf-8')
         cast_source = str(ROOT / 'tools/tests/CastingPoseTests.cpp')
         cast_executable = build / 'casting_pose_checks.exe'
+        source_include = ROOT / 'src'
         if pathlib.Path(args.cxx).stem.lower() == 'cl':
-            cast_command = [args.cxx, '/std:c++17', '/EHsc', '/UNDEBUG', f'/I{build}', cast_source, f'/Fe:{cast_executable}']
+            cast_command = [args.cxx, '/std:c++17', '/EHsc', '/UNDEBUG',
+                            f'/I{build}', f'/I{source_include}', cast_source, f'/Fe:{cast_executable}']
         else:
-            cast_command = [args.cxx, '-std=c++17', '-UNDEBUG', f'-I{build}', cast_source, '-o', str(cast_executable)]
+            cast_command = [args.cxx, '-std=c++17', '-UNDEBUG',
+                            f'-I{build}', f'-I{source_include}', cast_source, '-o', str(cast_executable)]
         subprocess.run(cast_command, check=True, cwd=build)
         subprocess.run([str(cast_executable)], check=True, env=environment)
         effects = (ROOT / 'src/world/RagEffect.cpp').read_text(encoding='utf-8')

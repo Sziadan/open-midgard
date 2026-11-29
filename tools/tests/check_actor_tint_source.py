@@ -97,8 +97,7 @@ _, billboard = body(CURRENT_WORLD, "bool RenderCachedBillboard(const CWorld::Bil
 assert "actor->IsHideFadeActive(now)" in billboard
 assert "actor->GetHideFadeAlpha(now)" in billboard
 assert "if (actor->m_vanishTime != 0)" in billboard
-assert "if (now > actor->m_vanishTime)" in billboard
-assert "actor->m_vanishTime - now" in billboard
+assert re.search(r"const auto ticksRemaining = ro::timer::TickDelta\(actor->m_vanishTime, now\);\s*if \(ticksRemaining < 0\)\s*\{\s*return false;\s*\}\s*const u32 fadeAlpha = static_cast<u32>\(ticksRemaining\) >> 1;", billboard), "billboard vanish deadline must use signed wrap-relative ticks"
 assert "g_world.m_ground->GetActorLightIntensity(actor->m_pos.x, actor->m_pos.z, lightRed, lightGreen, lightBlue)" in billboard
 assert "ro::actor::ApplyLightIntensity(" in billboard
 assert "ResolveActorRenderColor(*actor, alpha)" in billboard

@@ -2795,13 +2795,13 @@ bool RenderCachedBillboard(const CWorld::BillboardScreenEntry& entry)
     }
 
     if (actor->m_vanishTime != 0) {
-        if (now > actor->m_vanishTime) {
+        const auto ticksRemaining = ro::timer::TickDelta(actor->m_vanishTime, now);
+        if (ticksRemaining < 0) {
             return false;
         }
 
-        const int fadeAlpha = static_cast<int>((actor->m_vanishTime - now) >> 1);
-        const u32 clampedAlpha = static_cast<u32>((std::max)(0, (std::min)(255, fadeAlpha)));
-        alpha = (std::min)(alpha, clampedAlpha);
+        const u32 fadeAlpha = static_cast<u32>(ticksRemaining) >> 1;
+        alpha = (std::min)(alpha, (std::min)(255u, fadeAlpha));
     }
 
     float lightRed = 1.0f;
@@ -7017,9 +7017,11 @@ void CWorld::RenderActors(const matrix& viewMatrix, float cameraLongitude)
             }
             const u32 now=timeGetTime();
             u32 alpha=pc->IsHideFadeActive(now)?pc->GetHideFadeAlpha(now):255u;
-            if(pc->m_vanishTime) {
-                const u32 fade=now<pc->m_vanishTime?(std::min)(255u,(pc->m_vanishTime-now)>>1):0u;
-                alpha=(std::min)(alpha,fade);
+            if (pc->m_vanishTime != 0) {
+                const auto ticksRemaining = ro::timer::TickDelta(pc->m_vanishTime, now);
+                const u32 fade = ticksRemaining > 0
+                    ? (std::min)(255u, static_cast<u32>(ticksRemaining) >> 1) : 0u;
+                alpha = (std::min)(alpha, fade);
             }
             const u32 color=ResolveActorRenderColor(*pc, alpha);
             const Gr2MonsterState state{pc->m_gid,pc->m_job,pc->m_stateId,pc->m_stateStartTick,

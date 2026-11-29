@@ -77,7 +77,7 @@ GameModePacketLoopResult ProcessGameModePacketLoop(
 bool ApplyDisconnectTimeoutAfterPacketLoop(const GameModePacketLoopResult& packetLoop, u32 nowTick);
 
 // Removes runtime actors whose delayed despawn timer has expired.
-void CleanupPendingActorDespawns(CGameMode& mode);
+void CleanupPendingActorDespawns(CGameMode& mode, u32 now);
 
 // Applies locally known cart-on/cart-off state to the self actor when packet order
 // leaves the bootstrap actor without option bits.

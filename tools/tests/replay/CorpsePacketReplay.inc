@@ -91,7 +91,7 @@ void CorpsePacketReplay(bool modelNative=false)
     dispatch({died.back()});
     Require(actor->m_stateId!=3&&actor->m_willBeDead==1&&actor->m_vanishTime==0,
         "queued death failed to defer or armed an invented fade timer");
-    actor->m_stateStartTick=timeGetTime()-20000;CleanupPendingActorDespawns(mode);
+    actor->m_stateStartTick=timeGetTime()-20000;CleanupPendingActorDespawns(mode, timeGetTime());
     Require(mode.m_runtimeActors.count(42)==1&&actor->m_vanishTime==0&&g_world.m_gameObjectList.empty(),
         "corpse timeout removed an actor whose queued hit has not landed");
     actor->m_willBeAttackedList.front().time=timeGetTime()-1;
@@ -178,7 +178,7 @@ void CorpsePacketReplay(bool modelNative=false)
         guardian->m_willBeAttackedList.push_back(pendingHit);
         dispatch(died);
         Require(guardian->m_stateId!=3&&guardian->m_willBeDead==1,"native model death ignored queued hit");
-        guardian->m_stateStartTick=timeGetTime()-20000;CleanupPendingActorDespawns(mode);
+        guardian->m_stateStartTick=timeGetTime()-20000;CleanupPendingActorDespawns(mode, timeGetTime());
         Require(guardian->m_vanishTime==0&&mode.m_runtimeActors.count(42)==1,"native model hit lost to timeout");
         const auto countBefore=g_world.m_gameObjectList.size();
         guardian->m_willBeAttackedList.front().time=timeGetTime()-1;
@@ -220,7 +220,7 @@ void CorpsePacketReplay(bool modelNative=false)
     auto* modelActor=actorFor(1288,1,false);
     modelActor->m_pos={3,4,5};modelActor->m_roty=47;modelActor->m_zoom=3;
     dispatch(died);modelActor->m_stateStartTick=timeGetTime()-20000;
-    CleanupPendingActorDespawns(mode);
+    CleanupPendingActorDespawns(mode, timeGetTime());
     Require(mode.m_runtimeActors.count(42)==1&&modelActor->m_vanishTime==0,
         "GR2 death still armed an invented timed actor fade");
     // Source model ProcessMotion completes state3 immediately, independently
@@ -280,6 +280,22 @@ void CorpsePacketReplay(bool modelNative=false)
     g_world.ClearFixedObjects(true);
     Require(g_world.m_gameObjectList.empty()&&act.m_lockCnt==actLocks&&spr.m_lockCnt==sprLocks,
         "map teardown retained a corpse or its resource locks");
+
+    constexpr u32 fadingAid = 41;
+    auto* fading = actorFor(1002, 1, false, fadingAid);
+    fading->m_vanishTime = 1;
+    CleanupPendingActorDespawns(mode, 0xfffffff0u);
+    Require(mode.m_runtimeActors.count(fadingAid) == 1, "vanish retired an actor before clock rollover");
+    CleanupPendingActorDespawns(mode, 0);
+    Require(mode.m_runtimeActors.count(fadingAid) == 1, "vanish retired an actor one tick before its deadline");
+    CleanupPendingActorDespawns(mode, 1);
+    Require(mode.m_runtimeActors.count(fadingAid) == 0, "vanish failed to retire an actor at its deadline");
+
+    fading = actorFor(1002, 1, false, fadingAid);
+    fading->m_vanishTime = 0xffffffffu;
+    CleanupPendingActorDespawns(mode, 0);
+    Require(mode.m_runtimeActors.count(fadingAid) == 0, "vanish missed an expired deadline across rollover");
+
     std::cout<<"{\"case_id\":\"corpse_packet_lifecycle\",\"contract_id\":\"PK45.06\",\"status\":\"PASS\",\"source_expiry_ms\":6120,\"eligibility_cases\":12,\"original_assets\":true}\n";
 }
 

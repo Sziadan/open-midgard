@@ -12384,7 +12384,7 @@ void CGameMode::OnUpdate() {
             SetRuntimeActorCameraLongitude(m_view ? m_view->GetCameraLongitude() : 0.0f);
             for (int step = 0; step < actorSteps; ++step) {
                 m_world->UpdateActors();
-                CleanupPendingActorDespawns(*this);
+                CleanupPendingActorDespawns(*this, timeGetTime());
             }
             g_Weather.Process();
             if (m_view && m_world) {
@@ -12413,7 +12413,7 @@ void CGameMode::OnUpdate() {
         SetRuntimeActorCameraLongitude(m_view ? m_view->GetCameraLongitude() : 0.0f);
         for (int step = 0; step < actorSteps; ++step) {
             m_world->UpdateActors();
-            CleanupPendingActorDespawns(*this);
+            CleanupPendingActorDespawns(*this, timeGetTime());
         }
         g_Weather.Process();
         if (m_world->m_player) {

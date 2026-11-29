@@ -159,7 +159,7 @@ for description, pattern in source_anchors.items():
 # as a whole because adjacent labels in C++ share one body.
 global_anchors = {
     "cast freeze expiry runs during actor upkeep": r"ExpireCastMotionFreeze\(\s*timeGetTime\(\)\s*\)",
-    "vanish early return and alpha update": r"if\s*\(\s*Time\s*>\s*m_vanishTime\s*\)[\s\S]*?return\s+0[\s\S]*?m_(?:u28\.)?m_sprColor(?:\.u\.s)?\.a",
+    "vanish early return and alpha update": r"if\s*\(\s*m_vanishTime\s*!=\s*0\s*\)\s*\{\s*const auto ticksRemaining = ro::timer::TickDelta\(m_vanishTime, timeGetTime\(\)\);\s*if\s*\(ticksRemaining\s*<\s*0\)\s*\{\s*return\s+0;\s*\}\s*const u32 alpha = static_cast<u32>\(ticksRemaining\)\s*>>\s*1;[\s\S]*?m_(?:u28\.)?m_sprColor(?:\.u\.s)?\.a",
 }
 for description, pattern in global_anchors.items():
     check(has(impl, pattern), f"current implementation mismatch: {description}")

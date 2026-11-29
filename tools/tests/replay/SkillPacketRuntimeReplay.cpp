@@ -450,10 +450,14 @@ void ReplayCastAnnouncements(const std::string& fixturePath)
     {
         Fixture fixture(fixturePath);
         DispatchLiteralReplayPacket(router, fixture.mode, "3E0101000000020000000A00140039000000000040060000");
+        Require(fixture.source.IsMotionFrozen() && fixture.source.m_castFreezeEndTick,
+            "skill 57 ACK did not arm a cast freeze");
+        fixture.source.ClearCastMotionFreeze();
         DispatchLiteralReplayPacket(router, fixture.mode, "3E0101000000020000000A0014003E000000000040060000");
         Require(fixture.mode.sentMessages.empty() && fixture.source.GetChatBubbleText().empty(),
             "freeze skills57/62 incorrectly emitted a cast announcement");
-        Require(fixture.source.m_isMotionFreezed != 0, "freeze skill ACK lost its existing freeze behavior");
+        Require(fixture.source.IsMotionFrozen() && fixture.source.m_castFreezeEndTick,
+            "skill 62 ACK did not arm a cast freeze");
         std::cout << "PASS cast-announcement freeze57/62 excluded\n";
     }
     {

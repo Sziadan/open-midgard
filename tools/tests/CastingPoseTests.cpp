@@ -1,3 +1,5 @@
+#include "core/Timer.h"
+
 #include <algorithm>
 #include <cassert>
 #include <cstdint>
@@ -64,5 +66,17 @@ int main(){
         HandleSkillCastCancel(mode,{cancel,6});
         assert(actor.m_stateId==state);
     }
+    actor.m_stateId = kDeathStateId;
+    actor.m_vanishTime = 1;
+    now = 0xfffffff0u;
+    assert(IsTransientActionActive(actor, &resource, 32));
+    now = 0;
+    assert(IsTransientActionActive(actor, &resource, 32));
+    now = 1;
+    assert(!IsTransientActionActive(actor, &resource, 32));
+    now = 0;
+    actor.m_vanishTime = 0xffffffffu;
+    assert(!IsTransientActionActive(actor, &resource, 32));
+
     std::cout<<"Production casting pose checks passed: long casts, bar expiry, completion states and interruptions\n";
 }

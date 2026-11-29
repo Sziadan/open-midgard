@@ -11371,9 +11371,8 @@ void HandleActorVanish(CGameMode& mode, const PacketView& packet)
 
 } // namespace
 
-void CleanupPendingActorDespawns(CGameMode& mode)
+void CleanupPendingActorDespawns(CGameMode& mode, u32 now)
 {
-    const u32 now = GetTickCount();
     std::vector<u32> expiredActors;
     expiredActors.reserve(mode.m_runtimeActors.size());
 
@@ -11384,7 +11383,7 @@ void CleanupPendingActorDespawns(CGameMode& mode)
             continue;
         }
 
-        if (actor->m_vanishTime == 0 || actor->m_vanishTime > now) {
+        if (actor->m_vanishTime == 0 || ro::timer::TickDelta(actor->m_vanishTime, now) > 0) {
             continue;
         }
 
