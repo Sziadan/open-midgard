@@ -178,6 +178,7 @@ private:
     u32 m_characterRequestGid = 0;
     int m_slotMoveTarget = -1;
     bool m_rosterCarriesRenameEligibility = false;
+    std::map<u32, std::string> m_characterBlocks;
     std::string m_pendingCharacterName;
     std::vector<u8> m_threeCharacterRosterPage;
     bool OpenAccountConnection();
@@ -196,6 +197,7 @@ private:
     void OnAcceptLogin(const std::vector<u8>& pkt);   // 0x0069
     void OnRefuseLogin(const std::vector<u8>& pkt);   // 0x006A
     void OnAcceptChar(const std::vector<u8>& pkt);    // 0x006B
+    void OnCharacterBlocks(const std::vector<u8>& pkt); // 0x020D
     void OnCharacterRosterPage(const std::vector<u8>& pkt); // 0x099D
     void OnCharacterSlotMoveReply(const std::vector<u8>& pkt); // 0x08D5
     void OnCharacterRenameReply(u16 opcode, const std::vector<u8>& pkt); // 0x028E, 0x0290

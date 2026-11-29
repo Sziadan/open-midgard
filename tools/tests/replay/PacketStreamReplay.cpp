@@ -2057,12 +2057,35 @@ void LoginAcceptCharacterListReplay()
             "alternate character connection did not use the accepted account identity");
         std::vector<u8> echoedRoster(aid.begin(), aid.end());
         echoedRoster.insert(echoedRoster.end(), renameRoster.begin(), renameRoster.end());
+        const std::vector<u8> blockListEmpty{0x0d, 0x02, 4, 0};
+        echoedRoster.insert(echoedRoster.end(), blockListEmpty.begin(), blockListEmpty.end());
         awaitReply(renameMode, peer, echoedRoster, "Login: character list received from char server.");
         renameMode.EnterPendingSubModeForReplay();
         auto* chooser = g_windowMgr.m_selectCharWnd;
         Require(chooser && renameMode.CanRenameCharacter(0) && !renameMode.CanRenameCharacter(1)
             && renameMode.GetCharInfo()[0].hp == 32767,
             "20100623 roster did not decode the wide HP and authoritative rename flag");
+
+        std::vector<u8> blocked(28, 0);
+        std::copy_n(blockListEmpty.begin(), 2, blocked.begin());
+        blocked[2] = static_cast<u8>(blocked.size());
+        const std::array<u8, 4> blockedCharacter{0x78, 0x56, 0x34, 0x12};
+        std::copy(blockedCharacter.begin(), blockedCharacter.end(), blocked.begin() + 4);
+        constexpr char blockedUntil[] = "2030-01-02 03:04:05";
+        std::memcpy(blocked.data() + 8, blockedUntil, sizeof(blockedUntil));
+        peer.Send(blocked);
+        WaitKernelPending(PacketStreamReplayAccess::Native(*connection), blocked.size());
+        LoginModeReplayAccess::RunPollNetwork(renameMode);
+        Require(renameMode.SendMsg(CLoginMode::LoginMsg_SelectCharacter, 0, 0, 0) == 0
+            && g_windowMgr.GetLoginStatus() == "Login: this character is blocked until 2030-01-02 03:04:05."
+            && renameMode.NextSubMode() == -1,
+            "020D did not keep the chooser open for the blocked character");
+        const std::vector<u8> malformedBlockList{0x0d, 0x02, 5, 0, 0};
+        peer.Send(malformedBlockList);
+        WaitKernelPending(PacketStreamReplayAccess::Native(*connection), malformedBlockList.size());
+        LoginModeReplayAccess::RunPollNetwork(renameMode);
+        Require(renameMode.SendMsg(CLoginMode::LoginMsg_SelectCharacter, 0, 0, 0) == 0,
+            "the malformed 020D snapshot removed an existing character block");
         renameMode.requestedRename = "  Rune   New ";
         chooser->SetInitialSelection(3);
         chooser->OnKeyDown('R');
@@ -2126,10 +2149,18 @@ void LoginAcceptCharacterListReplay()
         Require(renameMode.GetCharCount() == 3 && renameMode.GetCharInfo()[2].GID == 77
             && renameMode.GetCharInfo()[2].CharNum == 1 && !renameMode.CanRenameCharacter(2),
             "alternate creation failed to preserve the complete record and eligibility");
+        peer.Send(blockListEmpty);
+        WaitKernelPending(PacketStreamReplayAccess::Native(*connection), blockListEmpty.size());
+        LoginModeReplayAccess::RunPollNetwork(renameMode);
+        Require(renameMode.SendMsg(CLoginMode::LoginMsg_SelectCharacter, 0, 0, 0) != 0,
+            "the authoritative empty 020D snapshot did not clear the block");
+        renameMode.EnterPendingSubModeForReplay();
+        Require(peer.ReceiveExact(3) == std::vector<u8>({0x66, 0, 2}),
+            "clearing the block did not recover character selection");
         std::cout << "{\"case_id\":\"login_20100623_eligible_character_rename\",\"contract_id\":\"PK44.CHAR-RENAME\","
                      "\"eligibility_gated\":true,\"validation_rejection\":true,\"confirmation_cancel\":true,"
                      "\"commit_refusal\":true,\"confirmed_name_updated\":true,"
-                     "\"account_to_roster\":true,\"wide_creation_reply\":true,\"outcome\":\"PASS\"}\n";
+                     "\"account_to_roster\":true,\"wide_creation_reply\":true,\"block_snapshot\":true,\"outcome\":\"PASS\"}\n";
         connection->Disconnect();
     }
 

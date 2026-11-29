@@ -1464,6 +1464,7 @@ void CLoginMode::OnExit() {
     m_zoneEntrySentAt.reset();
     m_characterListRequestedAt.reset();
     m_characterKeepaliveTick.reset();
+    m_characterBlocks.clear();
     ResetScheduledDeletion();
     g_session.InvalidatePartyPositions();
     RefreshMainWindowTitle();
@@ -1759,6 +1760,13 @@ msgresult_t CLoginMode::SendMsg(int msg, msgparam_t wparam, msgparam_t lparam, m
             || m_characterRequest != CharacterRequest::None) return 0;
         if (wparam >= 0 && wparam < m_numChar) {
             const int selectedIndex = static_cast<int>(wparam);
+            const auto block = m_characterBlocks.find(m_charInfo[selectedIndex].GID);
+            if (block != m_characterBlocks.end()) {
+                const std::string message = block->second.empty() ? "Login: this character is blocked."
+                    : "Login: this character is blocked until " + block->second + ".";
+                SetLoginStatus(message.c_str());
+                return 0;
+            }
             if (m_scheduledDeletions.count(m_charInfo[selectedIndex].GID)) {
                 SetLoginStatus("Login: this character is awaiting a deletion result or is queued for deletion.");
                 return 0;
@@ -2139,6 +2147,8 @@ void CLoginMode::OnChangeState(int newState) {
     }
 
     case LoginSubMode_ConnectChar: {
+        m_characterBlocks.clear();
+        m_rosterCarriesRenameEligibility = false;
         const char* charIp = nullptr;
         int charPort = 0;
         if (m_serverSelected >= 0 && m_serverSelected < m_numServer) {
@@ -2472,6 +2482,10 @@ void CLoginMode::PollNetwork()
         if (pkt.size() < 2) continue;
 
         const u16 id = static_cast<u16>(pkt[0]) | (static_cast<u16>(pkt[1]) << 8);
+        if (id == 0x020D && m_rosterCarriesRenameEligibility) {
+            OnCharacterBlocks(pkt);
+            continue;
+        }
         if (id == 0x099D) {
             OnCharacterRosterPage(pkt);
             continue;
@@ -2633,6 +2647,7 @@ void CLoginMode::ReturnToSignIn(const char* message)
     m_threeCharacterRosterPage.clear();
     m_slotMoveTarget = -1;
     m_rosterCarriesRenameEligibility = false;
+    m_characterBlocks.clear();
     m_pendingCharacterName.clear();
     m_pendingDeleteCharGid = 0;
     m_pendingDeleteCharSlot = -1;
@@ -3277,6 +3292,7 @@ void CLoginMode::OnAcceptChar(const std::vector<u8>& raw)
     std::copy(std::begin(decoded), std::end(decoded), m_charInfo);
     m_numChar = static_cast<int>(characterRecordCount);
     m_rosterCarriesRenameEligibility = renameRoster;
+    if (!renameRoster) m_characterBlocks.clear();
     CRagConnection::instance()->SetCharacterCreationReplySize(renameRoster ? sizeof(u16) + kRenameRosterRecordSize : 0);
     m_characterListRequestedAt.reset();
     m_characterKeepaliveTick = GetTickCount();
@@ -3346,6 +3362,24 @@ void CLoginMode::OnAcceptChar(const std::vector<u8>& raw)
 
     m_selectedCharIndex = 0;
     m_nextSubMode = LoginSubMode_CharSelect;
+}
+
+void CLoginMode::OnCharacterBlocks(const std::vector<u8>& pkt)
+{
+    constexpr size_t headerSize = 4;
+    constexpr size_t recordSize = 24;
+    if (pkt.size() < headerSize || (pkt.size() - headerSize) % recordSize != 0
+        || (pkt.size() - headerSize) / recordSize > std::size(m_charInfo)) return;
+
+    std::map<u32, std::string> blocks;
+    for (size_t offset = headerSize; offset < pkt.size(); offset += recordSize) {
+        const u8* record = pkt.data() + offset;
+        const u32 gid = u32(record[0]) | (u32(record[1]) << 8) | (u32(record[2]) << 16) | (u32(record[3]) << 24);
+        const char* timestamp = reinterpret_cast<const char*>(record + sizeof(gid));
+        const char* end = timestamp + recordSize - sizeof(gid);
+        if (gid == 0 || !blocks.try_emplace(gid, timestamp, std::find(timestamp, end, '\0')).second) return;
+    }
+    m_characterBlocks = std::move(blocks);
 }
 
 // ---------------------------------------------------------------------------

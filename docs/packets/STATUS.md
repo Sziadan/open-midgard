@@ -1,6 +1,6 @@
 # Packet implementation status
 
-**Login and character acceptance**. PK48.04 credits the selected sign-in, endpoint choice, and character controls through production loopback. Six focused checks passed. Explicit roster refresh, slot moves, and the selected 0825 password form now close five routes in the local ledger. Six rows retain selected-profile or service gates. The four rename packets now have local replay coverage on the eligibility-capable 20100623 roster. [Login and character leaf audit](evidence/PK48.04-login-and-character-leaf-audit.md)
+**Login and character acceptance**. PK48.04 credits the selected sign-in, endpoint choice, and character controls through production loopback. Seven focused checks passed. Explicit roster refresh, slot moves, and the selected 0825 password form now close five routes in the local ledger. Six rows retain selected-profile or service gates. The four rename packets pass local replay and an isolated server transaction on the eligibility-capable 20100623 roster. The client now receives that server's character-block snapshots. [Login and character leaf audit](evidence/PK48.04-login-and-character-leaf-audit.md)
 
 **Final acceptance audit**. PK48.04 recorded all 21 headline findings and the fresh deployment-disabled results, 213 application and 484 standalone checks. The guild and party leaf audit credited the verified local work and removed the stale incoming party leave route. The remaining package audit, six unreviewed rows, and live acceptance stay open. [Guild and party leaf audit](evidence/PK48.04-guild-and-party-leaf-audit.md)
 
@@ -16,7 +16,7 @@
 
 **SSO login framing**. A server patch validates `0825` lengths before authentication and bounds the token copy. Isolated checks passed for fragmentation, coalescing, and invalid lengths. A verified credential issuer and server integration remain open. [Login request contract](contracts/PK44.LOGIN-REQUESTS.md#selected-sso-review)
 
-**Character rename and slot moves**. The original rename exchange is traced through the chooser and login handlers. The selected records omit rename eligibility, and a supported slot-move action remains unverified. Both server patches matched the isolated build source and passed the independent parser and reply probes. [Rename and slot-move review](evidence/PK48.02-character-rename-and-slot-move-review.md)
+**Character rename and slot moves**. The original rename exchange is traced through the chooser and login handlers. The selected roster omits rename eligibility. The 20100623 roster enables rename and passes production client replay. The selected slot-move action passes production client replay and an isolated patched-server SQL transaction. [Rename and slot-move review](evidence/PK48.02-character-rename-and-slot-move-review.md)
 
 **Character slot moves**. A server patch bounds the failure reply's slot lookup. The selected writer passed byte-level checks for valid and invalid indices in an isolated probe. The patch still needs integration into an authoritative server release, and the client needs a supported chooser action. [Slot-move contract](contracts/PK44.CHAR-SLOT-MOVE.md)
 
@@ -38,7 +38,7 @@
 
 **Map transitions and actor names**. The client requires the exact `0091` and `0092` frame lengths and a complete `0092` endpoint. Selected writer probes and replay verify both transitions and the `0095` actor-name response. [Transition evidence](evidence/PK45.03-map-change-receive.md#selected-map-transition-verification) · [Actor name evidence](evidence/PK45.02-actor-name-ack.md#selected-basic-actor-name-verification)
 
-**Character selection and speech**. Ordinary character entry passes replay. Slot moves await the server bounds fix and a client action, and on-demand paging awaits a client trigger. Selected `008D` nearby speech and `008E` self echo pass source and replay checks. [Slot-move contract](contracts/PK44.CHAR-SLOT-MOVE.md#selected-branch-recheck) · [Speech evidence](evidence/PK24.04-resource-and-state-verification.md#selected-legacy-spawn-and-speech-review)
+**Character selection and speech**. Ordinary character entry passes replay. The selected chooser sends slot moves with M and Enter and requests a roster refresh with F5. Isolated patched-server checks verified both exchanges. Selected `008D` nearby speech and `008E` self echo pass source and replay checks. [Slot-move contract](contracts/PK44.CHAR-SLOT-MOVE.md#selected-branch-recheck) · [Speech evidence](evidence/PK24.04-resource-and-state-verification.md#selected-legacy-spawn-and-speech-review)
 
 **Login and script packets**. The optional SSO framing patch is verified in the isolated login build. A supported credential issuer and deployed server acceptance remain open. Selected `08B3` and `08D6` writers and production replays pass at the overhead text size and dialogue ownership boundaries. [Login contract](contracts/PK44.LOGIN-REQUESTS.md#selected-sso-review) [Dialog clear evidence](evidence/PK25-clear-dialog.md)
 
