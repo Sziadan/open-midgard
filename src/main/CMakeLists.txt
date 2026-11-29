@@ -24,4 +24,6 @@ target_link_libraries(ro_main PRIVATE zlibstatic)
 
 if(WIN32)
     target_link_libraries(ro_main PUBLIC imm32)
+else()
+    target_compile_definitions(ro_main PRIVATE RO_APP_MAIN_LIBRARY=1)
 endif()

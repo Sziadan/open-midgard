@@ -109,7 +109,7 @@
 #include <QPainter>
 #include <QString>
 #if !RO_PLATFORM_WINDOWS
-#include <QGuiApplication>
+#include "qtui/QtPlatformWindow.h"
 #endif
 #endif
 
@@ -200,13 +200,7 @@ bool IsSourceModifierDown(int key)
 #if RO_PLATFORM_WINDOWS
     return (GetAsyncKeyState(key) & 0x8000) != 0;
 #elif RO_ENABLE_QT6_UI
-    const auto modifiers = QGuiApplication::queryKeyboardModifiers();
-    switch (key) {
-    case VK_SHIFT: return modifiers.testFlag(Qt::ShiftModifier);
-    case VK_CONTROL: return modifiers.testFlag(Qt::ControlModifier);
-    case VK_MENU: return modifiers.testFlag(Qt::AltModifier);
-    default: return false;
-    }
+    return RoQtIsModifierDown(g_hMainWnd, key);
 #else
     return (GetKeyState(key) & 0x8000) != 0;
 #endif

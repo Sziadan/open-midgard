@@ -144,15 +144,19 @@ public:
         setFlags(Qt::Window);
     }
 
+    Qt::KeyboardModifiers inputModifiers() const { return m_inputModifiers; }
+
 protected:
     void focusInEvent(QFocusEvent* event) override
     {
+        m_inputModifiers = QGuiApplication::queryKeyboardModifiers();
         QWindow::focusInEvent(event);
         sendMessage(kWmActivate, kWaActive, 0);
     }
 
     void focusOutEvent(QFocusEvent* event) override
     {
+        m_inputModifiers = {};
         if (auto* prompt = g_windowMgr.GetFocusedGroundSkillText()) {
             prompt->CancelComposition();
             prompt->SetImeCandidates({});
@@ -210,6 +214,30 @@ protected:
 
     bool event(QEvent* event) override
     {
+        switch (event->type()) {
+        case QEvent::MouseMove:
+        case QEvent::MouseButtonPress:
+        case QEvent::MouseButtonRelease:
+        case QEvent::MouseButtonDblClick:
+        case QEvent::Wheel:
+            m_inputModifiers = static_cast<const QInputEvent*>(event)->modifiers();
+            break;
+        case QEvent::KeyPress:
+        case QEvent::KeyRelease: {
+            const auto* key = static_cast<const QKeyEvent*>(event);
+            m_inputModifiers = key->modifiers();
+            const bool pressed = event->type() == QEvent::KeyPress;
+            switch (key->key()) {
+            case Qt::Key_Shift: m_inputModifiers.setFlag(Qt::ShiftModifier, pressed); break;
+            case Qt::Key_Control: m_inputModifiers.setFlag(Qt::ControlModifier, pressed); break;
+            case Qt::Key_Alt: m_inputModifiers.setFlag(Qt::AltModifier, pressed); break;
+            default: break;
+            }
+            break;
+        }
+        default:
+            break;
+        }
         if (auto* prompt = g_windowMgr.GetFocusedGroundSkillText()) {
             if (event->type() == QEvent::InputMethod) {
                 prompt->ApplyInputMethod(*static_cast<QInputMethodEvent*>(event));
@@ -318,6 +346,7 @@ private:
     }
 
     RoQtPlatformWindowProc m_windowProc;
+    Qt::KeyboardModifiers m_inputModifiers{};
 };
 
 QGuiApplication* EnsureApplication()
@@ -440,6 +469,19 @@ bool RoQtGetCursorPos(POINT* point)
     point->x = pos.x();
     point->y = pos.y();
     return true;
+}
+
+bool RoQtIsModifierDown(RoNativeWindowHandle window, int virtualKey)
+{
+    const auto* mainWindow = AsWindow(window);
+    if (!mainWindow) return false;
+    const auto modifiers = mainWindow->inputModifiers();
+    switch (virtualKey) {
+    case kVkShift: return modifiers.testFlag(Qt::ShiftModifier);
+    case kVkControl: return modifiers.testFlag(Qt::ControlModifier);
+    case kVkMenu: return modifiers.testFlag(Qt::AltModifier);
+    default: return false;
+    }
 }
 
 bool RoQtSetWindowTitle(RoNativeWindowHandle window, const char* title)

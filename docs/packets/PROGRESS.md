@@ -6042,3 +6042,7 @@ Nathan linked to its eligible owner and refused the adjacent second player at th
 ## 2026-11-29 — PK29.04 live allied siege targeting
 
 Verified the offensive cursor and click matrix against a Poring and an allied guardian. Fixed the guardian guild-name fallback for the short spawn and prevented rejected instant skills from leaving an owned companion in the casting pose. With `/noshift` on, both requests reached the allied guardian and the server left its HP unchanged. [Live siege evidence](evidence/PK48.04-world-entry-and-companion-candidate.md#live-mercenary-offensive-siege-targeting)
+
+## 2026-11-29 — PK28.04 and PK29.04 Linux Qt modifier dispatch
+
+The Linux Qt host now carries mouse and keyboard modifiers through gameplay dispatch. The Linux replay verified immediate and reserved companion moves, armed actor and ground skill reservation, and clearing modifiers on focus loss. The Linux release linked, and Windows packet replay and roster return passed. [Linux Qt evidence](evidence/PK48.04-world-entry-and-companion-candidate.md#linux-qt-companion-modifier-dispatch)

@@ -610,6 +610,7 @@ bool SearchProcessInNT()
     return false;
 }
 
+#if !defined(RO_APP_MAIN_LIBRARY)
 int main(int argc, char** argv)
 {
     g_launchArguments.clear();
@@ -665,3 +666,4 @@ int main(int argc, char** argv)
     g_hMainWnd = nullptr;
     return 0;
 }
+#endif
