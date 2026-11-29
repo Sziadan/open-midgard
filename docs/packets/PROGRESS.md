@@ -6336,3 +6336,7 @@ The isolated Windows run verified that Lif and Mina clear their attack selection
 ## 2026-11-29 — PK28.04 and PK29.04 Windows modifier input
 
 Isolated Windows testing exercised the stock modifier reader through queued input. Alt+right and Alt+left restarted both companion attacks after Follow. Alt+Shift with either button reserved a new target while damage continued on both original targets. The client returned to the three-character roster. The remaining modifier gestures and matching deployed verification are open. [Windows input evidence](evidence/PK28-PK29-native-companion-ai.md#windows-input-queue-modifier-check)
+
+## 2026-11-29 — PK28.04 and PK29.04 Windows armed skill clicks
+
+Windows Shift-clicks through the normal input queue verified Arrow Shower ground reservation and Double Strafe actor reservation with NoShift on. With NoShift off, Shift-clicking queued no Double Strafe. The selected server applied damage for both allowed skills. Repeating either gesture with the mercenary out of sight sent no skill or owner input, and both runs returned to the character roster. [Windows armed skill evidence](evidence/PK28-PK29-native-companion-ai.md#windows-shift-clicks-with-armed-companion-skills)

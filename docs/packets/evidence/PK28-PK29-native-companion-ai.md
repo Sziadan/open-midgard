@@ -146,4 +146,15 @@ The client returned to the three-character roster. The fixture SHA-256 was `E762
 
 The isolated fixture used Windows `SendInput` while the game window was in the foreground. The client read Alt and Shift through its normal `GetAsyncKeyState` path. After Follow, Alt+right for Lif and Alt+left for Mina sent fresh targeted `0233` orders to their original Porings. Neither order was followed by a zero-target stop. Alt+Shift with each button reserved a different target while both active server targets stayed unchanged. SQL recorded damage on the original targets, from 99,952 to 99,835 and from 99,344 to 98,096. The client returned to the three-character roster and exited successfully.
 
-The local fixture used `RO_WORLD_FIXTURE_COMPANION_COMBAT_FOLLOW=1`, `RO_WORLD_FIXTURE_FOLLOW_RECLICK=1`, `RO_WORLD_FIXTURE_FOLLOW_WINDOWS_INPUT=1` and `RO_WORLD_FIXTURE_FOLLOW_WINDOWS_SHIFT=1` with `probe.py --map --companions --standalone-exe`. Fixture SHA-256 `B8288874C320FF66AA9C6B0C6640EC0DBFCE945CA912C31F5C45C3EE856067C3`. Map-server SHA-256 `DACAF5B4B2361A508F596B64F26595DB8973C3BBB3D5255DDA45D515F2E25232`. This run used injected input. Manual hardware input, the armed actor and ground skill modifier gestures, and matching deployed verification remain open.
+The local fixture used `RO_WORLD_FIXTURE_COMPANION_COMBAT_FOLLOW=1`, `RO_WORLD_FIXTURE_FOLLOW_RECLICK=1`, `RO_WORLD_FIXTURE_FOLLOW_WINDOWS_INPUT=1` and `RO_WORLD_FIXTURE_FOLLOW_WINDOWS_SHIFT=1` with `probe.py --map --companions --standalone-exe`. Fixture SHA-256 `B8288874C320FF66AA9C6B0C6640EC0DBFCE945CA912C31F5C45C3EE856067C3`. Map-server SHA-256 `DACAF5B4B2361A508F596B64F26595DB8973C3BBB3D5255DDA45D515F2E25232`. This run used injected input. Manual hardware input and matching deployed verification remain open. The armed actor and ground skill gestures were checked separately below.
+
+### Windows Shift clicks with armed companion skills
+
+The isolated Windows fixture armed the server-supplied mercenary skill through the production skill-row path. It submitted the left click with Shift alone through Windows `SendInput`. The foreground game window dispatched the native click, and the test checked the Windows key state and the companion mailbox in the click handler.
+
+- With `/noshift` off, Shift-clicking a Poring with Double Strafe (`8207`) armed queued no skill. With `/noshift` on, the same gesture reserved the actor skill for that Poring. The client sent one `0438`, and the server dealt 408 damage and spent 12 SP.
+- Shift-clicking cell (151, 153) with Arrow Shower (`8208`) armed reserved the ground cast. The client sent one `007E`, and the server dealt 231 damage and spent 15 SP.
+
+In both runs, the homunculus kept its selected target. After the server moved the mercenary out of sight, repeating the click sent neither a skill nor an owner movement or attack request. Both runs returned to the three-character roster and exited successfully.
+
+The two local runs used `RO_WORLD_FIXTURE_ARMED_WINDOWS_SHIFT=1` and `RO_WORLD_FIXTURE_ARMED_COMPANION=actor` or `ground` with `probe.py --map --companions --standalone-exe`. Fixture SHA-256 `3FAC83A987A43F5B4428AC1ECD81D5658F55CAAAB198F692909DFE5B5B3A27D6`. The skill row was armed by the fixture, and the mouse and Shift input were injected. Manual keyboard and mouse checks and matching deployed verification remain open.
