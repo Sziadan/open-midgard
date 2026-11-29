@@ -46,12 +46,8 @@ struct ChatWindowLayoutDisplay {
     const char* destinationComboUri = "";
 };
 
-struct ChatComboDisplay {
-    RECT bounds{};
-    std::vector<std::string> rows;
-    int selection = -1;
-    RECT track{}, thumb{}, up{}, down{};
-};
+class UISourceCombo;
+struct SourceComboDisplay;
 
 class UINewChatWnd : public UIWindow {
 public:
@@ -88,7 +84,7 @@ public:
     int GetSourceSelectedRow() const { return m_sourceViews[m_sourceTab].selected; }
     ChatWindowLayoutDisplay GetLayoutDisplay() const;
     UIWindow* GetSourceCombo() const;
-    ChatComboDisplay GetSourceComboDisplay() const;
+    SourceComboDisplay GetSourceComboDisplay() const;
 
     void AddChatLine(const char* text, u32 color, u8 channel, u32 tick);
     bool WriteChatToFile();
@@ -142,9 +138,8 @@ public:
         int scrollLineOffset);
 
 private:
-    class SourceCombo;
     void OpenSourceCombo(int button);
-    SourceCombo* m_sourceCombo = nullptr;
+    UISourceCombo* m_sourceCombo = nullptr;
     int m_comboPressed = 0;
     int m_comboHovered = 0;
     struct ComboButtonArt {

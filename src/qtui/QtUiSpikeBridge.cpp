@@ -1165,6 +1165,7 @@ public:
         switch (msg) {
         case WM_CAPTURECHANGED:
         case WM_CANCELMODE:
+            g_windowMgr.CancelSourceComboCapture();
             if (g_windowMgr.m_sayDialogWnd) g_windowMgr.m_sayDialogWnd->CancelPointerCapture();
             if (g_windowMgr.m_chatWnd) g_windowMgr.m_chatWnd->CancelPointerCapture();
             if (g_windowMgr.m_subChatWndST) g_windowMgr.m_subChatWndST->CancelPointerCapture();

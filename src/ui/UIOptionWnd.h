@@ -10,6 +10,7 @@
 #include "platform/WindowsCompat.h"
 
 class UICheckBox;
+class UISourceCombo;
 
 void ApplySavedAudioSettings();
 bool IsOptionFogEnabled();
@@ -109,6 +110,7 @@ public:
 
     void OnCreate(int cx, int cy) override;
     void OnDraw() override;
+    void SetShow(int show) override;
     void OnLBtnDown(int x, int y) override;
     void OnMouseMove(int x, int y) override;
     void OnLBtnUp(int x, int y) override;
@@ -119,8 +121,11 @@ public:
     bool IsCapturingShortcutKeyBinding() const { return m_captureShortcutBinding >= 0; }
     bool CaptureShortcutKey(int virtualKey, bool isAltDown, bool isCtrlDown, bool isShiftDown);
     bool GetDisplayDataForQt(DisplayData* outData) const;
+    UISourceCombo* GetSkinCombo() const { return m_skinCombo; }
 
 private:
+    void OpenSkinCombo();
+    UISourceCombo* m_skinCombo = nullptr;
     enum TabId {
         TabId_Game = 0,
         TabId_Graphics,
@@ -199,7 +204,7 @@ private:
         const char* valueText = nullptr) const;
     void DrawHeaderButton(HDC hdc, const RECT& rect, const char* text) const;
     void DrawTabButton(HDC hdc, const RECT& rect, const char* text, bool active) const;
-    void DrawSettingRow(HDC hdc, int rowIndex, const char* label, const std::string& value) const;
+    void DrawSettingRow(HDC hdc, int rowIndex, const char* label, const std::string& value, bool opensMenu) const;
     void RefreshResolutionEntries();
     int FindResolutionIndex(int width, int height) const;
     std::vector<GraphicsRowId> GetVisibleGraphicsRows() const;

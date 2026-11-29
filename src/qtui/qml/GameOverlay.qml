@@ -1290,14 +1290,15 @@ Item {
 
     Rectangle {
         id: sourceChatCombo
-        objectName: "sourceChatCombo"
-        readonly property var combo: uiState.chatWindowUi.sourceCombo || ({})
+        objectName: optionCombo ? "sourceOptionSkinCombo" : "sourceChatCombo"
+        readonly property bool optionCombo: uiState.optionVisible && !!uiState.optionData.sourceCombo
+        readonly property var combo: (optionCombo ? uiState.optionData.sourceCombo : uiState.chatWindowUi.sourceCombo) || ({})
         readonly property var bounds: combo.bounds || ({})
         x: bounds.x || 0
         y: bounds.y || 0
         width: bounds.width || 0
         height: bounds.height || 0
-        visible: uiState.chatWindowVisible && !!combo.rows
+        visible: (optionCombo || uiState.chatWindowVisible) && !!combo.rows
         z: 2000
         color: "white"
         clip: true
@@ -1329,7 +1330,7 @@ Item {
             thumbBounds: sourceChatCombo.combo.thumb || ({})
             upBounds: sourceChatCombo.combo.up || ({})
             downBounds: sourceChatCombo.combo.down || ({})
-            arrowPrefix: "sourceChatComboScroll"
+            arrowPrefix: sourceChatCombo.optionCombo ? "sourceOptionSkinComboScroll" : "sourceChatComboScroll"
         }
     }
 

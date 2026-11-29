@@ -173,6 +173,68 @@ void CheckBroadcastNoticeUi(QGuiApplication& app, QQuickView& view, QtUiState* s
     Require(!notice->isVisible(), "expired formatted broadcast remained visible in the gameplay notice");
 }
 
+void CheckOptionSkinComboUi(QGuiApplication& app, QQuickView& view, CGameMode& mode,
+    QtUiStateAdapter& adapter, const QString& output)
+{
+    for (const auto* skin : {"A", "B", "C", "D", "E", "F"}) {
+        Require(QDir().mkpath(output + "/skin/" + skin), "create options skin fixture failed");
+    }
+    Require(SaveSettingsIniString("Graphics", "SkinName", "C"), "save initial skin fixture failed");
+    auto* option = static_cast<UIOptionWnd*>(g_windowMgr.MakeWindow(UIWindowMgr::WID_OPTIONWND));
+    Require(option != nullptr, "options factory did not produce its window");
+    option->Move(220, 180);
+    const auto click = [](int x, int y) {
+        g_windowMgr.OnLBtnDown(x, y);
+        g_windowMgr.OnLBtnUp(x, y);
+    };
+    UIOptionWnd::DisplayData display;
+    Require(option->GetDisplayDataForQt(&display) && !display.collapsed, "options fixture not expanded");
+    const auto graphics = std::find_if(display.tabs.begin(), display.tabs.end(),
+        [](const auto& tab) { return tab.label == "Graphics"; });
+    Require(graphics != display.tabs.end(), "options graphics tab missing");
+    click(graphics->x + 4, graphics->y + 4);
+    Require(option->GetDisplayDataForQt(&display), "options graphics display missing");
+    const auto skin = std::find_if(display.graphicsRows.begin(), display.graphicsRows.end(),
+        [](const auto& row) { return row.label == "Ground prompt skin"; });
+    Require(skin != display.graphicsRows.end() && skin->value == "C", "persisted skin missing from options row");
+    const auto open = [&] {
+        click(skin->x + 5, skin->y + 5);
+        Require(option->GetSkinCombo() != nullptr, "options row did not open its managed combo");
+        return option->GetSkinCombo();
+    };
+    auto* combo = open();
+    auto data = combo->Display();
+    Require(combo->m_x == option->m_x + 75 && combo->m_y == option->m_y + 82
+        && combo->m_w == 181 && combo->m_h == 80 && data.selection == 3
+        && data.rows == std::vector<std::string>({"Basic Skin", "A", "B", "C", "D"})
+        && data.track.right - data.track.left == 13, "options skin combo geometry or selection differs from source");
+    Require(adapter.syncGameplay(mode, RenderBackendType::LegacyDirect3D7,
+        RenderBackendType::LegacyDirect3D7, 0, 0), "could not sync options skin combo to Qt");
+    Frames(app, view);
+    auto* panel = Find(view.rootObject(), "sourceOptionSkinCombo");
+    Require(panel && panel->isVisible() && qRound(panel->width()) == 181
+        && panel->mapToScene(QPointF(0, 0)) == QPointF(combo->m_x, combo->m_y)
+        && Find(panel, "sourceOptionSkinComboScrollThumb"), "Qt options combo did not project the native list and rail");
+    g_windowMgr.OnKeyDown(VK_UP);
+    Require(combo->Display().selection == 2, "physical Up did not reach the options skin combo");
+    Require(g_windowMgr.OnQtKeyDown(VK_RETURN, false, false, false) && !option->GetSkinCombo(),
+        "Qt confirmation did not close the options skin combo");
+    std::string saved;
+    Require(TryLoadSettingsIniString("Graphics", "SkinName", &saved) && saved == "B",
+        "options skin selection was not persisted");
+    open();
+    click(-1, -1);
+    Require(!option->GetSkinCombo() && TryLoadSettingsIniString("Graphics", "SkinName", &saved) && saved == "B",
+        "outside dismissal changed the selected skin");
+    combo = open();
+    click(combo->m_x + 3, combo->m_y + 3);
+    Require(!option->GetSkinCombo() && TryLoadSettingsIniString("Graphics", "SkinName", &saved) && saved.empty(),
+        "clicking Basic Skin did not clear the named skin");
+    open();
+    option->SetShow(0);
+    Require(!option->GetSkinCombo(), "hiding options left a detached skin combo");
+}
+
 constexpr QRgb WhisperButtonColors[]{0xff2c76a0u, 0xff3f9268u, 0xffa06d32u};
 constexpr QRgb DestinationButtonColors[]{0xff6e388bu, 0xffb76773u};
 

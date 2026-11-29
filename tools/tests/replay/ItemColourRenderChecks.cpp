@@ -20,6 +20,9 @@
 #include "render/Renderer.h"
 #include "ui/UIItemInfoWnd.h"
 #include "ui/UINewChatWnd.h"
+#include "ui/UIOptionWnd.h"
+#include "ui/UISourceCombo.h"
+#include "core/SettingsIni.h"
 #include "ui/UiScale.h"
 #include "ui/UIStorageWnd.h"
 #include "ui/UIShopCommon.h"
@@ -457,6 +460,7 @@ int main(int argc,char** argv) {
         }
         if(chatState) {
             CheckChatWindowStateUi(app,view,state,mode,adapter,output);
+            CheckOptionSkinComboUi(app, view, mode, adapter, output);
             Require(errors==0,"chat state UI emitted QML warnings/errors");
             view.hide();g_windowMgr.RemoveAllWindows();g_windowMgr.m_itemWnd=nullptr;g_windowMgr.m_storageWnd=nullptr;
             SkillPacketReplayAccess::SetCurrent(nullptr);mode.m_world=nullptr;mode.m_view=nullptr;

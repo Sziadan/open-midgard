@@ -66,6 +66,7 @@
 #include "ui/UISelectCartWnd.h"
 #include "ui/UIMinimapWnd.h"
 #include "ui/UINewChatWnd.h"
+#include "ui/UISourceCombo.h"
 #include "ui/UINpcMenuWnd.h"
 #include "ui/UIPlayerContextMenuWnd.h"
 #include "ui/UINpcInputWnd.h"
@@ -390,6 +391,32 @@ QString ToQString(const std::string& value)
 QString ToQString(const char* value)
 {
     return value ? QString::fromLocal8Bit(value) : QString();
+}
+
+QVariantMap SourceComboData(const SourceComboDisplay& combo, bool localEncoding = false)
+{
+    if (combo.rows.empty()) return {};
+
+    const auto rectMap = [](const RECT& rect) {
+        return QVariantMap{{"x", static_cast<int>(rect.left)}, {"y", static_cast<int>(rect.top)},
+            {"width", static_cast<int>(rect.right - rect.left)}, {"height", static_cast<int>(rect.bottom - rect.top)}};
+    };
+    QVariantList rows;
+    for (const auto& row : combo.rows) {
+        rows.push_back(localEncoding ? ToQString(row.c_str()) : ToQString(row));
+    }
+    QVariantMap data{{"bounds", rectMap(combo.bounds)}, {"rows", rows}, {"selection", combo.selection}};
+    if (combo.track.right > combo.track.left) {
+        const auto local = [&](RECT rect) {
+            OffsetRect(&rect, -combo.bounds.left, -combo.bounds.top);
+            return rectMap(rect);
+        };
+        data.insert("track", local(combo.track));
+        data.insert("thumb", local(combo.thumb));
+        data.insert("up", local(combo.up));
+        data.insert("down", local(combo.down));
+    }
+    return data;
 }
 
 QString FormatCompositeStatusText(int primary, int secondary)
@@ -2513,28 +2540,7 @@ void PopulateChatWindowState(QtUiState* state)
     sourceRects.insert(QStringLiteral("battleOption"),rectMap(layout.battleOptionButton));
     sourceRects.insert(QStringLiteral("stick"), rectMap(layout.stickButton));
     chatUi.insert(QStringLiteral("sourceRects"), sourceRects);
-    const auto combo = chatWnd->GetSourceComboDisplay();
-    if (!combo.rows.empty()) {
-        QVariantList rows;
-        for (const auto& row : combo.rows) {
-            rows.push_back(ToQString(row));
-        }
-        QVariantMap data{{"bounds", rectMap(combo.bounds)}, {"rows", rows}, {"selection", combo.selection}};
-        if (combo.track.right > combo.track.left) {
-            const auto local = [&](RECT rect) {
-                rect.left -= combo.bounds.left;
-                rect.right -= combo.bounds.left;
-                rect.top -= combo.bounds.top;
-                rect.bottom -= combo.bounds.top;
-                return rectMap(rect);
-            };
-            data.insert("track", local(combo.track));
-            data.insert("thumb", local(combo.thumb));
-            data.insert("up", local(combo.up));
-            data.insert("down", local(combo.down));
-        }
-        chatUi.insert("sourceCombo", data);
-    }
+    chatUi.insert("sourceCombo", SourceComboData(chatWnd->GetSourceComboDisplay()));
     chatUi.insert("talkType", g_session.m_talkType);
 
     chatUi.insert(QStringLiteral("expansionState"), chatWnd->GetExpansionState());
@@ -3931,6 +3937,9 @@ void PopulateOptionState(QtUiState* state)
             keybindings.push_back(entry);
         }
         data.insert(QStringLiteral("keybindings"), keybindings);
+    }
+    if (const auto* combo = optionWnd->GetSkinCombo()) {
+        data.insert("sourceCombo", SourceComboData(combo->Display(), true));
     }
     state->setOptionData(data);
 }

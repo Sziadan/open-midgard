@@ -1,5 +1,6 @@
 #include "UiMetrics.h"
 #include "UIOptionWnd.h"
+#include "UISourceCombo.h"
 
 #include "audio/Audio.h"
 #include "core/File.h"
@@ -631,7 +632,14 @@ UIOptionWnd::UIOptionWnd()
 
 UIOptionWnd::~UIOptionWnd()
 {
+    if (m_skinCombo) g_windowMgr.DeleteWindow(m_skinCombo);
     ClearResources();
+}
+
+void UIOptionWnd::SetShow(int show)
+{
+    if (!show && m_skinCombo) g_windowMgr.DeleteWindow(m_skinCombo);
+    UIFrameWnd::SetShow(show);
 }
 
 void UIOptionWnd::ClearResources()
@@ -1043,6 +1051,7 @@ void UIOptionWnd::LayoutControls()
 
 void UIOptionWnd::SetCollapsed(bool collapsed)
 {
+    if (collapsed && m_skinCombo) g_windowMgr.DeleteWindow(m_skinCombo);
     m_captureShortcutBinding = -1;
     m_collapsed = collapsed ? 1 : 0;
     m_h = m_collapsed ? kCollapsedHeight : m_orgHeight;
@@ -1057,6 +1066,7 @@ void UIOptionWnd::Move(int x, int y)
     const int previousY = m_y;
     UIWindow::Move(x, y);
     if (m_x != previousX || m_y != previousY) {
+        if (m_skinCombo) m_skinCombo->Move(m_x + 75, m_y + 82);
         LayoutControls();
     }
 }
@@ -1350,7 +1360,7 @@ void UIOptionWnd::DrawTabButton(HDC hdc, const RECT& rect, const char* text, boo
 #endif
 }
 
-void UIOptionWnd::DrawSettingRow(HDC hdc, int rowIndex, const char* label, const std::string& value) const
+void UIOptionWnd::DrawSettingRow(HDC hdc, int rowIndex, const char* label, const std::string& value, bool opensMenu) const
 {
     const RECT rowRect = GetRowRect(rowIndex);
     FillRoundedRectColor(hdc, rowRect, kSettingRowFillColor, 8);
@@ -1370,8 +1380,8 @@ void UIOptionWnd::DrawSettingRow(HDC hdc, int rowIndex, const char* label, const
     TextOutA(hdc, valueX, rowRect.top + 4, value.c_str(), static_cast<int>(value.size()));
 #endif
 
-    DrawHeaderButton(hdc, GetRowPrevButtonRect(rowIndex), "<");
-    DrawHeaderButton(hdc, GetRowNextButtonRect(rowIndex), ">");
+    if (!opensMenu) DrawHeaderButton(hdc, GetRowPrevButtonRect(rowIndex), "<");
+    DrawHeaderButton(hdc, GetRowNextButtonRect(rowIndex), opensMenu ? "v" : ">");
 }
 
 bool UIOptionWnd::HasPendingGraphicsRestart() const
@@ -1410,25 +1420,33 @@ void UIOptionWnd::PromptForGraphicsRestart()
     }
 }
 
-void UIOptionWnd::CycleGraphicsSetting(GraphicsRowId rowId, int direction)
+void UIOptionWnd::OpenSkinCombo()
 {
-    if (direction == 0) {
-        return;
-    }
-
-    if (rowId == GraphicsRow_GroundPromptSkin) {
-        const auto choices = FindGroundPromptSkins();
-        const auto current = std::find_if(choices.begin(), choices.end(), [this](const auto& name) {
-            return _stricmp(name.c_str(), m_groundPromptSkin.c_str()) == 0;
-        });
-        const auto count = static_cast<int>(choices.size());
-        const int index = current == choices.end() ? 0 : static_cast<int>(current - choices.begin());
-        const auto& next = choices[(index + count + (direction < 0 ? -1 : 1)) % count];
-        if (SaveSettingsIniString("Graphics", "SkinName", next)) {
+    g_windowMgr.CloseSourceCombo();
+    auto choices = FindGroundPromptSkins();
+    const auto current = std::find_if(choices.begin(), choices.end(), [this](const auto& name) {
+        return _stricmp(name.c_str(), m_groundPromptSkin.c_str()) == 0;
+    });
+    const int index = current == choices.end() ? 0 : static_cast<int>(current - choices.begin());
+    choices.front() = "Basic Skin";
+    const auto select = [this](int row, const std::string& label) {
+        const std::string next = row == 0 ? std::string{} : label;
+        if (_stricmp(next.c_str(), m_groundPromptSkin.c_str()) != 0
+            && SaveSettingsIniString("Graphics", "SkinName", next)) {
             m_groundPromptSkin = next;
             g_windowMgr.RefreshGroundPromptSkins();
             Invalidate();
         }
+    };
+    m_skinCombo = new UISourceCombo(*this, m_skinCombo, 181, std::move(choices), index, select);
+    m_skinCombo->Move(m_x + 75, m_y + 82);
+    g_windowMgr.m_children.push_back(m_skinCombo);
+    Invalidate();
+}
+
+void UIOptionWnd::CycleGraphicsSetting(GraphicsRowId rowId, int direction)
+{
+    if (direction == 0) {
         return;
     }
 
@@ -1811,7 +1829,8 @@ void UIOptionWnd::OnDraw()
                     label = "Ground prompt skin";
                     break;
                 }
-                DrawSettingRow(hdc, static_cast<int>(index), label, GetGraphicsRowValue(rows[index]));
+                DrawSettingRow(hdc, static_cast<int>(index), label, GetGraphicsRowValue(rows[index]),
+                    rows[index] == GraphicsRow_GroundPromptSkin);
             }
             if (m_fogCheckBox) {
 #if RO_ENABLE_QT6_UI
@@ -1888,6 +1907,13 @@ void UIOptionWnd::OnLBtnDown(int x, int y)
             const std::vector<GraphicsRowId> rows = GetVisibleGraphicsRows();
             for (size_t index = 0; index < rows.size(); ++index) {
                 const int rowIndex = static_cast<int>(index);
+                if (rows[index] == GraphicsRow_GroundPromptSkin) {
+                    if (PointInRectXY(GetRowRect(rowIndex), x, y)) {
+                        OpenSkinCombo();
+                        return;
+                    }
+                    continue;
+                }
                 if (PointInRectXY(GetRowPrevButtonRect(rowIndex), x, y)) {
                     CycleGraphicsSetting(rows[index], -1);
                     return;
@@ -2434,6 +2460,9 @@ bool UIOptionWnd::GetDisplayDataForQt(DisplayData* outData) const
                     break;
                 case GraphicsRow_GroundPromptSkin:
                     row.label = "Ground prompt skin";
+                    row.prevWidth = 0;
+                    row.prevHeight = 0;
+                    row.nextLabel = "v";
                     break;
                 default:
                     break;

@@ -4,6 +4,7 @@
 #include "network/Connection.h"
 #include "UILoadingWnd.h"
 #include "UINewChatWnd.h"
+#include "UISourceCombo.h"
 #include "UIChatRoomWnd.h"
 #include "UIChatRoomSettingsWnd.h"
 #include "UIWhisperWnd.h"
@@ -3432,8 +3433,8 @@ bool UIWindowMgr::HasGameplayInputModal(bool allowProductionInventory) const
 }
 bool UIWindowMgr::HasNativePopupAtPoint(int x,int y) const
 {
-    if (m_chatWnd && m_chatWnd->GetSourceCombo()
-        && HitTestWindow(x, y) == m_chatWnd->GetSourceCombo()) return true;
+    if (const auto* combo = dynamic_cast<const UISourceCombo*>(GetSourceComboOwner());
+        combo && HitTestWindow(x, y) == combo) return true;
     if (m_skillSelectWnd && m_skillSelectWnd->IsProductionConfirmation()
         && HitTestWindow(x, y) == m_skillSelectWnd) return true;
     const UIWindow* windows[]={m_itemInfoWnd,m_cardInfoWnd,m_skillDescribeWnd,m_chatRoomMenuWnd};
@@ -3670,6 +3671,9 @@ UIWindow* UIWindowMgr::GetSourceComboOwner() const
     if (m_chatWnd && m_chatWnd->GetSourceCombo()) {
         return m_chatWnd->GetSourceCombo();
     }
+    if (m_optionWnd && m_optionWnd->GetSkinCombo()) {
+        return m_optionWnd->GetSkinCombo();
+    }
     for (auto* settings : {m_chatRoomChangeWnd, m_chatRoomMakeWnd}) {
         if (settings && settings->m_show && settings->GetPopupKind() >= 0) {
             return settings;
@@ -3699,6 +3703,13 @@ void UIWindowMgr::CloseSourceCombo()
         settings->DismissPopup();
     } else if (owner) {
         DeleteWindow(owner);
+    }
+}
+
+void UIWindowMgr::CancelSourceComboCapture()
+{
+    if (auto* combo = dynamic_cast<UISourceCombo*>(GetSourceComboOwner())) {
+        combo->CancelPointerCapture();
     }
 }
 
@@ -3790,7 +3801,7 @@ bool UIWindowMgr::OnQtKeyDown(int virtualKey, bool isAltDown, bool isCtrlDown, b
         return true;
     }
 
-    if (auto* combo = m_chatWnd ? m_chatWnd->GetSourceCombo() : nullptr) {
+    if (auto* combo = dynamic_cast<UISourceCombo*>(GetSourceComboOwner())) {
         if (virtualKey == VK_UP || virtualKey == VK_DOWN || virtualKey == VK_RETURN || virtualKey == VK_ESCAPE) {
             if (!HandlePhysicalSourceUp(virtualKey, hasFrontMenuUi)) {
                 combo->OnKeyDown(virtualKey);
@@ -3859,7 +3870,7 @@ void UIWindowMgr::OnKeyDown(int virtualKey)
         return;
     }
 
-    if (auto* combo = m_chatWnd ? m_chatWnd->GetSourceCombo() : nullptr) {
+    if (auto* combo = dynamic_cast<UISourceCombo*>(GetSourceComboOwner())) {
         if (virtualKey == VK_UP || virtualKey == VK_DOWN || virtualKey == VK_RETURN || virtualKey == VK_ESCAPE) {
             if (!HandlePhysicalSourceUp(virtualKey, hasFrontMenuUi)) {
                 combo->OnKeyDown(virtualKey);

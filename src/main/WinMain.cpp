@@ -534,6 +534,7 @@ LRESULT CALLBACK WindowProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam)
 {
     if(msg==WM_UNICHAR && wParam==UNICODE_NOCHAR)return TRUE;
     if (msg == WM_CAPTURECHANGED || msg == WM_CANCELMODE) {
+        g_windowMgr.CancelSourceComboCapture();
         if (g_windowMgr.m_sayDialogWnd) g_windowMgr.m_sayDialogWnd->CancelPointerCapture();
         if (g_windowMgr.m_chatWnd) g_windowMgr.m_chatWnd->CancelPointerCapture();
         if (g_windowMgr.m_chatRoomWnd) g_windowMgr.m_chatRoomWnd->CancelPointerCapture();

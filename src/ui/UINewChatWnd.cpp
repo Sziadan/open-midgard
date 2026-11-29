@@ -3,6 +3,7 @@
 #include "ChatText.h"
 #include "ChatWindowState.h"
 #include "UIChatRoomEntry.h"
+#include "UISourceCombo.h"
 #include "core/Globals.h"
 #include "core/UiMessageStrings.h"
 #include "session/Session.h"
@@ -579,220 +580,17 @@ ChatLayoutRects BuildChatLayoutRects(int x, int y, int w, int h, int titleWidth,
 
 } // namespace
 
-class UINewChatWnd::SourceCombo final : public UIWindow {
-public:
-    SourceCombo(UINewChatWnd* owner, int button, std::vector<std::string> rows, int selection)
-        : m_owner(owner), m_button(button), m_rows(std::move(rows)),
-          m_selection(std::clamp(selection, 0, static_cast<int>(m_rows.size()) - 1))
-    {
-        Create(112, 16 * (std::min)(5, static_cast<int>(m_rows.size())));
-        Move(owner->m_x + (button == kWhisperComboButton ? 1 : owner->m_w - 114),
-            owner->m_y + owner->m_h - 23 - m_h);
-        KeepSelectionVisible();
-    }
-
-    ~SourceCombo() override
-    {
-        CancelPointerCapture();
-        m_owner->m_sourceCombo = nullptr;
-        m_owner->Invalidate();
-    }
-
-    ChatComboDisplay Display() const
-    {
-        const auto first = m_rows.begin() + m_first;
-        ChatComboDisplay display{{m_x, m_y, m_x + m_w, m_y + m_h},
-            std::vector<std::string>(first, first + PageSize()), m_selection - m_first};
-        const auto bar = GetScrollBar();
-        if (bar.maximum > 0) {
-            display.track = GetScrollRect();
-            const auto layout = ro::chat::ScrollLayout(display.track, bar);
-            display.thumb = layout.thumb;
-            display.up = layout.up;
-            display.down = layout.down;
-        }
-        return display;
-    }
-
-    msgresult_t SendMsg(UIWindow*, int msg, msgparam_t, msgparam_t, msgparam_t) override
-    {
-        if (msg == 18 || msg == 19) {
-            m_selection = std::clamp(m_selection + (msg == 18 ? -1 : 1), 0, static_cast<int>(m_rows.size()) - 1);
-            KeepSelectionVisible();
-            Invalidate();
-        }
-        return 0;
-    }
-
-    void OnKeyDown(int key) override
-    {
-        switch (key) {
-        case VK_UP: SendMsg(nullptr, 18, 0, 0, 0); break;
-        case VK_DOWN: SendMsg(nullptr, 19, 0, 0, 0); break;
-        case VK_RETURN: Choose(m_selection); break;
-        case VK_ESCAPE: g_windowMgr.DeleteWindow(this); break;
-        }
-    }
-
-    void OnLBtnDown(int x, int y) override
-    {
-        const auto rail = GetScrollRect();
-        const auto bar = GetScrollBar();
-        const auto hit = bar.Hit(x - rail.left, y - rail.top);
-        if (hit == ro::chat::ScrollHit::None) {
-            return;
-        }
-        m_scrollGesture = true;
-        if (hit == ro::chat::ScrollHit::Thumb) {
-            m_scrollDragging = true;
-            m_scrollDrag.Begin(y);
-            if (g_hMainWnd) {
-                SetCapture(g_hMainWnd);
-            }
-        } else {
-            Scroll(bar.Step(hit));
-        }
-    }
-
-    void OnLBtnUp(int x, int y) override
-    {
-        if (m_scrollGesture) {
-            CancelPointerCapture();
-            return;
-        }
-        Choose(RowAt(x, y));
-    }
-
-    void CancelPointerCapture()
-    {
-        const bool release = m_scrollDragging
-            && (!g_windowMgr.m_captureWindow || g_windowMgr.m_captureWindow == this);
-        m_scrollDragging = false;
-        m_scrollGesture = false;
-        if (g_windowMgr.m_captureWindow == this) {
-            g_windowMgr.m_captureWindow = nullptr;
-        }
-        if (release && g_hMainWnd && GetCapture() == g_hMainWnd) {
-            ReleaseCapture();
-        }
-    }
-
-    void OnMouseMove(int x, int y) override
-    {
-        if (m_scrollDragging) {
-            const int previous = m_first;
-            Scroll(m_scrollDrag.Request(y, GetScrollBar()));
-            m_scrollDrag.Applied(previous, m_first);
-            return;
-        }
-        if (m_scrollGesture) {
-            return;
-        }
-        if (const int selection = RowAt(x, y); selection != m_selection) {
-            m_selection = selection;
-            Invalidate();
-        }
-    }
-    void OnMouseHover(int x, int y) override { OnMouseMove(x, y); }
-    void OnWheel(int delta) override
-    {
-        if (delta) {
-            Scroll(delta < 0 ? 1 : -1);
-        }
-    }
-
-    void OnDraw() override
-    {
-        const auto dc = AcquireDrawTarget();
-        if (!dc) {
-            return;
-        }
-        const int saved = SaveDC(dc);
-        IntersectClipRect(dc, m_x, m_y, m_x + m_w, m_y + m_h);
-        RECT bounds{m_x, m_y, m_x + m_w, m_y + m_h};
-        FillRect(dc, &bounds, static_cast<HBRUSH>(GetStockObject(WHITE_BRUSH)));
-        SetBkMode(dc, TRANSPARENT);
-        SetTextColor(dc, RGB(0, 0, 0));
-        const auto selectedBrush = CreateSolidBrush(RGB(50, 200, 200));
-        const auto bar = GetScrollBar();
-        const LONG textRight = bar.maximum > 0 ? GetScrollRect().left : bounds.right;
-        IntersectClipRect(dc, bounds.left, bounds.top, textRight, bounds.bottom);
-        for (int i = 0; i < PageSize(); ++i) {
-            RECT row{m_x, m_y + i * 16, textRight, m_y + (i + 1) * 16};
-            if (m_first + i == m_selection) {
-                FillRect(dc, &row, selectedBrush);
-            }
-            row.left += 2;
-            const auto& label = m_rows[m_first + i];
+namespace {
+void DrawChatComboLabel(HDC dc, const RECT& row, const std::string& label)
+{
 #if RO_ENABLE_QT6_UI
-            DrawChatTextQt(dc, row, label, RGB(0, 0, 0), false, 12);
+    DrawChatTextQt(dc, row, label, RGB(0, 0, 0), false, 12);
 #else
-            DrawTextA(dc, label.c_str(), -1, &row, DT_SINGLELINE | DT_VCENTER | DT_NOPREFIX);
+    RECT bounds = row;
+    DrawTextA(dc, label.c_str(), -1, &bounds, DT_SINGLELINE | DT_VCENTER | DT_NOPREFIX);
 #endif
-        }
-        DeleteObject(selectedBrush);
-        RestoreDC(dc, saved);
-        if (bar.maximum > 0) {
-            const RECT rail = GetScrollRect();
-            ro::chat::DrawScrollBar(dc, rail, ro::chat::ScrollLayout(rail, bar).thumb, bar.button);
-        }
-        ReleaseDrawTarget(dc);
-    }
-
-private:
-    int PageSize() const { return m_h / 16; }
-    ro::chat::ScrollBar GetScrollBar() const
-    {
-        const int total = static_cast<int>(m_rows.size());
-        return {m_h, 13, total - PageSize(), m_first, PageSize(), total};
-    }
-    RECT GetScrollRect() const { return {m_x + m_w - 13, m_y, m_x + m_w, m_y + m_h}; }
-    void Scroll(int delta)
-    {
-        const int next = static_cast<int>(std::clamp(static_cast<long long>(m_first) + delta,
-            0LL, static_cast<long long>(GetScrollBar().maximum)));
-        if (m_first != next) {
-            m_first = next;
-            Invalidate();
-        }
-    }
-    void KeepSelectionVisible()
-    {
-        m_first = std::clamp(m_first, (std::max)(0, m_selection - PageSize() + 1),
-            (std::min)(m_selection, static_cast<int>(m_rows.size()) - PageSize()));
-    }
-    int RowAt(int x, int y) const
-    {
-        const LONG right = GetScrollBar().maximum > 0 ? GetScrollRect().left : m_x + m_w;
-        return x >= m_x && x < right && y >= m_y && y < m_y + m_h ? m_first + (y - m_y) / 16 : -1;
-    }
-    void Choose(int index)
-    {
-        if (index >= 0) {
-            if (m_button == kWhisperComboButton) {
-                const auto& target = m_rows[index];
-                m_owner->SetQtInputText(InputField_WhisperTarget, target);
-                m_owner->m_whisperTargetHistoryIndex = target.empty()
-                    ? static_cast<int>(m_owner->m_whisperTargets.size()) : index;
-                m_owner->SetActiveInputField(InputField_Message);
-                g_windowMgr.m_editWindow = m_owner;
-            } else {
-                g_session.m_talkType = index;
-            }
-            m_owner->Invalidate();
-        }
-        g_windowMgr.DeleteWindow(this);
-    }
-
-    UINewChatWnd* m_owner;
-    int m_button;
-    std::vector<std::string> m_rows;
-    int m_selection;
-    int m_first = 0;
-    ro::chat::ScrollDrag m_scrollDrag;
-    bool m_scrollGesture = false;
-    bool m_scrollDragging = false;
-};
+}
+}
 
 UINewChatWnd::UINewChatWnd()
     : m_lastDrawTick(0),
@@ -858,9 +656,9 @@ UINewChatWnd::~UINewChatWnd()
 
 UIWindow* UINewChatWnd::GetSourceCombo() const { return m_sourceCombo; }
 
-ChatComboDisplay UINewChatWnd::GetSourceComboDisplay() const
+SourceComboDisplay UINewChatWnd::GetSourceComboDisplay() const
 {
-    return m_sourceCombo ? m_sourceCombo->Display() : ChatComboDisplay{};
+    return m_sourceCombo ? m_sourceCombo->Display() : SourceComboDisplay{};
 }
 
 int UINewChatWnd::ComboButtonAt(int x, int y) const
@@ -910,7 +708,19 @@ void UINewChatWnd::OpenSourceCombo(int button)
             messages.Get(437, "Send to guild")};
         selection = g_session.m_talkType;
     }
-    m_sourceCombo = new SourceCombo(this, button, std::move(rows), selection);
+    const auto select = [this, button](int index, const std::string& target) {
+        if (button == kWhisperComboButton) {
+            SetQtInputText(InputField_WhisperTarget, target);
+            m_whisperTargetHistoryIndex = target.empty() ? static_cast<int>(m_whisperTargets.size()) : index;
+            SetActiveInputField(InputField_Message);
+            g_windowMgr.m_editWindow = this;
+        } else {
+            g_session.m_talkType = index;
+        }
+        Invalidate();
+    };
+    m_sourceCombo = new UISourceCombo(*this, m_sourceCombo, 112, std::move(rows), selection, select, DrawChatComboLabel);
+    m_sourceCombo->Move(m_x + (button == kWhisperComboButton ? 1 : m_w - 114), m_y + m_h - 23 - m_sourceCombo->m_h);
     g_windowMgr.m_children.push_back(m_sourceCombo);
     Invalidate();
 }
