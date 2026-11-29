@@ -12437,11 +12437,13 @@ void CGameMode::OnUpdate() {
     if (worldStepCount > 0) {
         m_worldProcessCarryMs -= static_cast<float>(worldStepCount) * m_worldProcessTickMs;
     }
-    const bool worldStepClamped = worldStepCount > kMaxWorldProcessStepsPerUpdate;
+    const bool worldStepClamped = g_frameskip && worldStepCount > kMaxWorldProcessStepsPerUpdate;
     if (worldStepClamped) {
         worldStepCount = kMaxWorldProcessStepsPerUpdate;
         m_worldProcessCarryMs = 0.0f;
     }
+    // Both modes consume elapsed time so switching back never replays old ticks.
+    if (!g_frameskip) worldStepCount = 1;
     g_isSkipFrame = worldStepCount;
     const int actorSteps = worldStepCount > 0 ? worldStepCount : 1;
 

@@ -41,7 +41,7 @@ void ChatSubmissionReplay()
     SetCase("source_chat_submission","PK09.21","source-caller-dispatch","actual editor -> parser ->47/11 -> manager buffer -> real request frames");
     g_windowMgr.RemoveAllWindows();CGameMode mode;
     struct Restore {
-        bool multi=g_multiLang;s8 hiddenHi=g_MessageHi;
+        bool multi=g_multiLang;s8 hiddenHi=g_MessageHi;int frameskip=g_frameskip;
         CMode* current=SkillPacketReplayAccess::Current();int type=SkillPacketReplayAccess::CurrentType();
         decltype(g_serverType) server=g_serverType;ServiceType service=g_serviceType;
         int folder=g_readFolderFirst,codePage=g_codePage,talk=g_session.m_talkType;
@@ -59,7 +59,7 @@ void ChatSubmissionReplay()
         bool hadData=std::getenv("OPEN_MIDGARD_DATA_DIR")!=nullptr;std::string data=hadData?std::getenv("OPEN_MIDGARD_DATA_DIR"):"";
         std::filesystem::path cwd=std::filesystem::current_path(),resource;
         Restore(){std::copy(std::begin(g_session.m_playerName),std::end(g_session.m_playerName),name.begin());}
-        ~Restore(){g_multiLang=multi;g_MessageHi=hiddenHi;
+        ~Restore(){g_multiLang=multi;g_MessageHi=hiddenHi;g_frameskip=frameskip;
             g_windowMgr.m_commandListWnd=nullptr;g_windowMgr.RemoveAllWindows();g_windowMgr.ClearChatEvents();CRagConnection::instance()->Disconnect();
             SkillPacketReplayAccess::Restore(current,type);g_serverType=server;g_serviceType=service;g_readFolderFirst=folder;g_codePage=codePage;
             g_session.m_talkType=talk;g_session.m_isBattleChat=battle;g_session.m_isMinEffect=minimum;g_session.m_isMinEffectOld=oldMinimum;
@@ -92,7 +92,8 @@ void ChatSubmissionReplay()
     {std::ofstream file("msgstringtable.txt",std::ios::binary);const std::map<int,std::string> labels={{25,"SOUND"},{26,"MUSIC"},{58,"ALL DENIED"},{59,""},{60,"ALL ALLOWED"},{61,"ALL ALLOW FAIL"},{62,"EMPTY LIST"},{63,"EXCLUSION LIST"},{193," IGNORE OK"},{194," IGNORE FAIL1"},{195,""},{196," ALLOW OK"},{197," ALLOW FAIL1"},{198," ALLOW FAIL2"},{49,"REPEAT"},{50,"MANNER"},{95,"INVALID"},{190,"ENGLISH"},{544,"/!"},{545,"/?"},
         {175,"Did you know?"},{176,"Show tips at startup"},{187,"NOWHERE"},{294,"ONLY PARTY MASTER"},
         {306,"WEIGHT NO RECOVER"},{307,"WEIGHT NO ATTACK"},{308,"WEIGHT RECOVER RESTORED"},{309,"WEIGHT ATTACK RESTORED"},
-        {23,"EFFECT ON"},{24,"EFFECT OFF"},{27,"T27"},{28,"T28"},{31,"T31"},{32,"T32"},{317,"T317"},{318,"T318"},{701,"T701"},{702,"T702"},
+        {23,"EFFECT ON"},{24,"EFFECT OFF"},{27,"T27"},{28,"T28"},{29,"SKIP ON"},{30,"SKIP OFF"},
+        {31,"T31"},{32,"T32"},{317,"T317"},{318,"T318"},{701,"T701"},{702,"T702"},
         {711,"T711"},{712,"T712"},{717,""},{718,"T718"},{722,"T722"},{723,"T723"},{730,"T730"},{731,"T731"},
         {733,"T733"},{734,"T734"},{765,"T765"},{766,"T766"},{768,"T768"},{769,"T769"},{785,"T785"},{786,"T786"},
         {790,"First prayer line"},{793,"Last prayer line"},
@@ -623,6 +624,15 @@ void ChatSubmissionReplay()
         Require(seen==15,"HELP replay did not cover all four random-tail outcomes");
         Require(SelectSocket(peer.peer.value,true,false,std::chrono::milliseconds(20))==0,"HELP emitted a network request");
     }
+    g_frameskip=1;
+    g_windowMgr.ShowChatWindow(false);
+    g_windowMgr.ClearChatEvents();
+    Require(submit("/skip") && !g_frameskip && g_windowMgr.m_chatWndShow,"/skip did not disable catch-up or reveal chat");
+    Require(submit("/skip") && g_frameskip,"/skip did not restore catch-up");
+    const auto& skipNotices = g_windowMgr.GetChatEvents();
+    Require(skipNotices.size()==2 && skipNotices[0].text=="SKIP OFF" && skipNotices[1].text=="SKIP ON"
+        && skipNotices[0].color==0xffff64 && skipNotices[1].color==0xffff64,"/skip notice order, ID, or color differs");
+    Require(SelectSocket(peer.peer.value,true,false,std::chrono::milliseconds(20))==0,"/skip emitted a network request");
 #include "WhereCommandReplay.inc"
 #include "CommandWindowReplay.inc"
 #include "PetRequestReplay.inc"

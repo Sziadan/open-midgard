@@ -16,6 +16,7 @@ DWORD now = 1000;
 DWORD TestTickCount() { return now; }
 #define GetTickCount TestTickCount
 int g_isSkipFrame = 0;
+int g_frameskip = 1;
 struct WorldTickPerfStats {};
 WorldTickPerfStats g_worldTickPerfStats;
 
@@ -92,6 +93,20 @@ int main(int argc, char** argv)
     now += 200;
     result = clock.Update();
     assert(result.logicSteps == 8 && !result.clamped && clock.m_worldProcessCarryMs == 8.0f);
+
+    g_frameskip = 0;
+    now += 240;
+    result = clock.Update();
+    assert(result.logicSteps == 1 && result.actorSteps == 1 && !result.clamped
+        && g_isSkipFrame == 1 && clock.m_worldProcessCarryMs == 8.0f);
+    result = clock.Update();
+    assert(result.logicSteps == 1 && result.actorSteps == 1 && g_isSkipFrame == 1);
+    g_frameskip = 1;
+    now += 15;
+    result = clock.Update();
+    assert(result.logicSteps == 0 && result.actorSteps == 1 && g_isSkipFrame == 0);
+    now += 1;
+    assert(clock.Update().logicSteps == 1);
 
     assert(SaveSettingsIniInt("Debug", "ExperimentalWorldTick16", 1));
     assert(SaveSettingsIniInt("Debug", "WorldTickPerf", 1));

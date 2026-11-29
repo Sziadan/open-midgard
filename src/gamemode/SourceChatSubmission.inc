@@ -359,6 +359,11 @@ msgresult_t CGameMode::ProcessSourceTalk(int type,const std::array<std::string,3
         return 1;
     }
     case 6:return SendMsg(34,0,0,0);
+    case 10:
+        g_frameskip=!g_frameskip;
+        g_windowMgr.SendMsg(3,0,0,0);
+        SourceChatNotice(g_frameskip?29:30,g_frameskip?"Frame skip on":"Frame skip off",6619135);
+        return 1;
     case 43:return SendMsg(83,0,0,0);
     case 145:return SendMsg(194,0,0,0);
     case 146:return SendMsg(195,0,0,0);
