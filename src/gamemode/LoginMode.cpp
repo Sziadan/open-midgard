@@ -2661,6 +2661,18 @@ void CLoginMode::SendLogin4()
     WaitForAccountLoginReply();
 }
 
+bool CLoginMode::CanChooseLoginProvider() const
+{
+    return g_serviceType == ServiceKorea && ResolveAccountLoginPacketKind() == AccountLoginPacketKind::LoginChannel;
+}
+
+void CLoginMode::SetLoginProvider(int provider)
+{
+    if (CanChooseLoginProvider() && (provider == 0 || provider == 1)) {
+        m_loginProvider = static_cast<u8>(provider);
+    }
+}
+
 void CLoginMode::SendLoginChannel()
 {
     PACKET_CA_LOGIN_CHANNEL pkt{};
@@ -2671,7 +2683,7 @@ void CLoginMode::SendLoginChannel()
     pkt.clienttype = ResolveAccountClientType();
     FillLocalIpString(pkt.IP, sizeof(pkt.IP));
     FillMacString(pkt.Mac, sizeof(pkt.Mac));
-    pkt.IsGravity = 0;
+    pkt.IsGravity = g_serviceType == ServiceKorea ? m_loginProvider : 0;
 
     if (!CRagConnection::instance()->SendPacket(reinterpret_cast<const char*>(&pkt), static_cast<int>(sizeof(pkt)))) {
         DbgError("[Login] CA_LOGIN_CHANNEL send failed: user='%s' version=%u clienttype=%u ip=%s\n",

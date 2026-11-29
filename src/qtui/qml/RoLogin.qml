@@ -96,6 +96,15 @@ RoFrame {
         width: panel.account.width || 0; height: 1
         color: theme.divider
     }
+    RoTextButton {
+        objectName: "loginProviderButton"
+        readonly property var bounds: panel.info.provider || ({})
+        x: bounds.x || 0; y: bounds.y || 0
+        width: bounds.width || 0; height: bounds.height || 0
+        visible: width > 0
+        label: (panel.info.providerLabel || "") + " ▾"
+        labelSize: 11
+    }
     Repeater {
         model: panel.buttons
         delegate: RoTextButton {

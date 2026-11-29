@@ -173,6 +173,47 @@ void CheckBroadcastNoticeUi(QGuiApplication& app, QQuickView& view, QtUiState* s
     Require(!notice->isVisible(), "expired formatted broadcast remained visible in the gameplay notice");
 }
 
+void CheckLoginProviderUi(QGuiApplication& app, QQuickView& view, CGameMode& mode, QtUiStateAdapter& adapter)
+{
+    const auto previousService = g_serviceType;
+    const auto packetOverride = LoadSettingsIniString("Login", "AccountLoginPacket", "");
+    Require(SaveSettingsIniString("Login", "AccountLoginPacket", "channel"), "could not set login profile fixture");
+    CLoginMode loginMode;
+    SkillPacketReplayAccess::SetLogin(&loginMode);
+    auto* login = static_cast<UILoginWnd*>(g_windowMgr.MakeWindow(UIWindowMgr::WID_LOGINWND));
+    Require(login != nullptr, "provider render fixture did not open login window");
+    login->OnCreate(view.width(), view.height());
+    const auto refresh = [&] {
+        adapter.syncMenu(RenderBackendType::LegacyDirect3D7, RenderBackendType::LegacyDirect3D7);
+        Frames(app, view);
+    };
+    g_serviceType = ServiceAmerica;
+    refresh();
+    auto* button = Find(view.rootObject(), "loginProviderButton");
+    Require(button && !button->isVisible(), "non-Korean login exposed its provider");
+    g_serviceType = ServiceKorea;
+    refresh();
+    Require(button->isVisible(), "Korean channel provider button is missing");
+    const auto bounds = login->GetProviderButton();
+    Require(login->HandleQtMouseDown(login->m_x + bounds.x + 1, login->m_y + bounds.y + 1),
+        "login provider button did not open its chooser");
+    refresh();
+    auto* popup = Find(view.rootObject(), "sourceLoginProviderCombo");
+    const auto* combo = login->GetProviderCombo();
+    Require(combo && popup && popup->isVisible() && qRound(popup->width()) == 74
+        && combo->Display().rows == std::vector<std::string>({"Gravity", "Hangame"})
+        && combo->Display().selection == 0, "login provider rows or original width did not project to Qt");
+    Require(g_windowMgr.OnQtKeyDown(VK_DOWN, false, false, false) && g_windowMgr.OnQtKeyDown(VK_RETURN, false, false, false)
+        && !login->GetProviderCombo() && loginMode.GetLoginProvider() == 1,
+        "login provider confirmation did not reach login mode");
+    refresh();
+    Require(button->property("label").toString().startsWith("Hangame"), "login provider label did not reflect selection");
+    g_windowMgr.DeleteWindow(login);
+    SkillPacketReplayAccess::SetCurrent(&mode);
+    g_serviceType = previousService;
+    Require(SaveSettingsIniString("Login", "AccountLoginPacket", packetOverride), "could not restore login profile fixture");
+}
+
 void CheckGuildRankUi(QGuiApplication& app, QQuickView& view, QtUiState* state, CGameMode& mode, QtUiStateAdapter& adapter)
 {
     const auto savedGuild = g_session.m_localGuild;

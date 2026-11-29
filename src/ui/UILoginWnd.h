@@ -8,6 +8,8 @@
 #include <string>
 #include <array>
 
+class UISourceCombo;
+
 class UILoginWnd : public UIFrameWnd {
 public:
     struct QtButtonDisplay {
@@ -24,12 +26,17 @@ public:
 
     void OnCreate(int cx, int cy) override;
     void OnDraw() override;
+    void OnLBtnDown(int x, int y) override;
+    void SetShow(int show) override;
     msgresult_t SendMsg(UIWindow* sender, int msg, msgparam_t wparam, msgparam_t lparam, msgparam_t extra) override;
     void OnKeyDown(int virtualKey) override;
     void SetWallpaperName(const std::string& wallpaperName);
     bool HandleQtMouseDown(int x, int y);
     void EnsureQtLayout();
     loginLayout::Layout GetQtLayout() const;
+    loginLayout::Rect GetProviderButton() const;
+    const char* GetProviderLabel() const;
+    UISourceCombo* GetProviderCombo() const { return m_providerCombo; }
     void RefreshRememberedUserIdStorage();
     const char* GetLoginText() const;
     int GetPasswordLength() const;
@@ -52,7 +59,10 @@ private:
     void ReleaseComposeSurface();
     bool EnsureComposeSurface(int width, int height);
     void LayoutControls();
+    void OpenProviderCombo();
+    void CloseProviderCombo();
 
+    UISourceCombo* m_providerCombo = nullptr;
     bool m_controlsCreated;
     bool m_assetsProbed;
     shopui::BitmapPixels m_wallpaperBmp;

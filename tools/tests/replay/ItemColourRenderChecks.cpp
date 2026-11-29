@@ -1,5 +1,6 @@
 #include "core/Globals.h"
 #include "gamemode/GameMode.h"
+#include "gamemode/LoginMode.h"
 #include "gamemode/GameModePacket.h"
 #include "gamemode/Mode.h"
 #include "gamemode/Commerce.h"
@@ -25,6 +26,7 @@
 #include "ui/UIAutoMessageWnd.h"
 #include "ui/UICompanionStatusWnd.h"
 #include "ui/UIGuildWnd.h"
+#include "ui/UILoginWnd.h"
 #include "ui/UIMessengerGroupWnd.h"
 #include "ui/UITipOfTheDayWnd.h"
 #include "ui/UIOptionWnd.h"
@@ -73,6 +75,10 @@
 struct SkillPacketReplayAccess {
     static void SetCurrent(CGameMode* mode) {
         g_modeMgr.m_curMode=mode; g_modeMgr.m_curModeType=mode?1:0;
+    }
+    static void SetLogin(CLoginMode* mode) {
+        g_modeMgr.m_curMode=mode;
+        g_modeMgr.m_curModeType=0;
     }
 };
 namespace {
@@ -230,6 +236,7 @@ int main(int argc,char** argv) {
         }
         const bool specialOnly=argc>2 && QString::fromLocal8Bit(argv[2])=="special-names";
         const bool tipOnly=argc>2 && QString::fromLocal8Bit(argv[2])=="tip-window";
+        const bool loginProviderOnly=argc>2 && QString::fromLocal8Bit(argv[2])=="login-provider";
         const bool commandOnly=argc>2 && QString::fromLocal8Bit(argv[2])=="command-window";
         const bool petOnly=argc>2 && QString::fromLocal8Bit(argv[2])=="pet-window";
         const bool rentalOnly=argc>2 && QString::fromLocal8Bit(argv[2])=="rental-items";
@@ -465,6 +472,13 @@ int main(int argc,char** argv) {
             view.hide();g_windowMgr.RemoveAllWindows();g_windowMgr.m_itemWnd=nullptr;g_windowMgr.m_storageWnd=nullptr;
             SkillPacketReplayAccess::SetCurrent(nullptr);mode.m_world=nullptr;mode.m_view=nullptr;
             return 0;
+        }
+        if(loginProviderOnly) {
+            CheckLoginProviderUi(app, view, mode, adapter);
+            Require(errors==0,"login provider UI emitted QML warnings/errors");
+            view.hide();g_windowMgr.RemoveAllWindows();g_windowMgr.m_itemWnd=nullptr;g_windowMgr.m_storageWnd=nullptr;
+            SkillPacketReplayAccess::SetCurrent(nullptr);mode.m_world=nullptr;mode.m_view=nullptr;
+            std::cout<<"PASS Korean channel provider UI and profile gating\n";return 0;
         }
         if(chatState) {
             CheckChatWindowStateUi(app,view,state,mode,adapter,output);

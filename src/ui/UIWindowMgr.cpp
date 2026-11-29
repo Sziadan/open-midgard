@@ -3683,6 +3683,9 @@ constexpr int kSourceMoveUp = 18;
 
 UIWindow* UIWindowMgr::GetSourceComboOwner() const
 {
+    if (m_loginWnd && m_loginWnd->GetProviderCombo()) {
+        return m_loginWnd->GetProviderCombo();
+    }
     if (m_chatWnd && m_chatWnd->GetSourceCombo()) {
         return m_chatWnd->GetSourceCombo();
     }

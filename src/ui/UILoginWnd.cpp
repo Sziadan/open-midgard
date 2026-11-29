@@ -1,4 +1,5 @@
 #include "UILoginWnd.h"
+#include "UISourceCombo.h"
 
 #include "core/File.h"
 #include "core/ClientInfoLocale.h"
@@ -28,6 +29,8 @@ constexpr int kLoginFieldTop = 29;
 constexpr int kPasswordFieldTop = 61;
 constexpr int kSaveCheckLeft = 232;
 constexpr int kSaveCheckTop = 33;
+constexpr loginLayout::Rect kNativeProviderButton{60, 96, 74, 18};
+constexpr const char* kProviderNames[] = {"Gravity", "Hangame"};
 
 struct LoginButtonSpec {
     const char* normal;
@@ -496,6 +499,7 @@ UILoginWnd::UILoginWnd()
 
 UILoginWnd::~UILoginWnd()
 {
+    CloseProviderCombo();
     if (m_login && m_login->m_parent != this) {
         delete m_login;
         m_login = nullptr;
@@ -579,6 +583,59 @@ bool UILoginWnd::GetQtButtonDisplayForQt(int index, QtButtonDisplay* outButton) 
     return true;
 }
 
+loginLayout::Rect UILoginWnd::GetProviderButton() const
+{
+    const auto* mode = g_modeMgr.GetCurrentLoginMode();
+    if (!mode || !mode->CanChooseLoginProvider()) return {};
+    if (!IsQtUiRuntimeEnabled()) return kNativeProviderButton;
+    const auto remember = GetQtLayout().remember;
+    constexpr int width = 94;
+    return {remember.x + remember.width - width, remember.y, width, remember.height};
+}
+
+const char* UILoginWnd::GetProviderLabel() const
+{
+    const auto* mode = g_modeMgr.GetCurrentLoginMode();
+    return kProviderNames[mode ? mode->GetLoginProvider() : 0];
+}
+
+void UILoginWnd::OpenProviderCombo()
+{
+    const auto button = GetProviderButton();
+    if (!button.width) return;
+    g_windowMgr.CloseSourceCombo();
+    m_providerCombo = new UISourceCombo(*this, m_providerCombo, 74,
+        {kProviderNames[0], kProviderNames[1]}, 0, [](int row, const std::string&) {
+            if (auto* mode = g_modeMgr.GetCurrentLoginMode()) mode->SetLoginProvider(row);
+        }, nullptr, 3);
+    int x = m_x + button.x + 1;
+    int y = m_y + button.y + (IsQtUiRuntimeEnabled() ? button.height : 0);
+    g_windowMgr.ClampWindowToClient(&x, &y, m_providerCombo->m_w, m_providerCombo->m_h);
+    m_providerCombo->Move(x, y);
+    g_windowMgr.m_children.push_back(m_providerCombo);
+    Invalidate();
+}
+
+void UILoginWnd::CloseProviderCombo()
+{
+    if (m_providerCombo) g_windowMgr.DeleteWindow(m_providerCombo);
+}
+
+void UILoginWnd::SetShow(int show)
+{
+    if (!show) CloseProviderCombo();
+    UIFrameWnd::SetShow(show);
+}
+
+void UILoginWnd::OnLBtnDown(int x, int y)
+{
+    if (GetProviderButton().Contains(x - m_x, y - m_y)) {
+        OpenProviderCombo();
+        return;
+    }
+    UIFrameWnd::OnLBtnDown(x, y);
+}
+
 bool UILoginWnd::HandleQtMouseDown(int x, int y)
 {
     if (m_show == 0) {
@@ -598,6 +655,10 @@ bool UILoginWnd::HandleQtMouseDown(int x, int y)
     }
 
     const auto layout = GetQtLayout();
+    if (GetProviderButton().Contains(localX, localY)) {
+        OpenProviderCombo();
+        return true;
+    }
     if (layout.account.Contains(localX, localY)) {
         SetLoginFieldFocus(m_login, m_password, false);
         return true;
@@ -968,6 +1029,12 @@ void UILoginWnd::OnDraw()
     }
 
     DrawChildrenToHdc(drawDC);
+    if (const auto provider = GetProviderButton(); provider.width) {
+        RECT bounds{m_x + provider.x, m_y + provider.y,
+            m_x + provider.x + provider.width, m_y + provider.y + provider.height};
+        FillRect(drawDC, &bounds, static_cast<HBRUSH>(GetStockObject(LTGRAY_BRUSH)));
+        shopui::DrawWindowTextRect(drawDC, bounds, GetProviderLabel(), RGB(0, 0, 0), DT_CENTER | DT_VCENTER | DT_SINGLELINE);
+    }
 
     if (useCompose) {
         if (!BlitArgbBitsToDrawTarget(m_composeSurface.GetBits(), clientW, clientH)) {

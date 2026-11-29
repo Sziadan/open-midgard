@@ -94,6 +94,9 @@ public:
     enum class ScheduledDeleteAction { Reserve, Confirm, Cancel };
     bool RequestScheduledDeletion(ScheduledDeleteAction action, u32 gid, std::string_view birthDate = {});
     const std::map<u32, u32>& GetScheduledDeletions() const { return m_scheduledDeletions; }
+    bool CanChooseLoginProvider() const;
+    int GetLoginProvider() const { return m_loginProvider; }
+    void SetLoginProvider(int provider);
 
     // Memory layout from HighPriest.exe.h:31161
     int m_charParam[8];
@@ -116,6 +119,7 @@ public:
     u32 m_syncRequestTime;
     bool m_waitingForPasswordHash;
     std::optional<u32> m_accountLoginSentAt;
+    u8 m_loginProvider = 0;
     UIWaitWnd* m_wndWait;
     std::vector<LoginAccountInfo> m_accountInfo;
     std::vector<LoginAccountInfo> m_accountInfo2;

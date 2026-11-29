@@ -2364,6 +2364,23 @@ void LoginAccountAuxRequestReplay(bool channel)
     std::memcpy(expected.data() + 71, expectedMac, sizeof(expectedMac));
     Require(captured == expected,
         "configured auxiliary account request differs from independent field-offset fixture");
+    if (channel) {
+        mode.SetLoginProvider(1);
+        Require(!mode.CanChooseLoginProvider() && mode.GetLoginProvider() == 0,
+            "channel override exposed Korean login providers to another service");
+        g_serviceType = ServiceKorea;
+        Require(mode.CanChooseLoginProvider(), "Korean channel profile did not expose its providers");
+        mode.SetLoginProvider(1);
+        mode.SetLoginProvider(2);
+        LoginModeReplayAccess::RunPlainAccountLogin(mode);
+        auto hangame = expected;
+        hangame[84] = 1;
+        Require(peer.ReceiveExact(hangame.size()) == hangame, "selected login provider did not set 02B0 byte 84");
+        mode.SetLoginProvider(0);
+        LoginModeReplayAccess::RunPlainAccountLogin(mode);
+        Require(peer.ReceiveExact(expected.size()) == expected, "Gravity selection did not restore the default channel request");
+        g_serviceType = ServiceAmerica;
+    }
     Require(g_windowMgr.GetLoginStatus() == "Login: waiting for account server response...",
         "configured auxiliary account login sender did not publish its production status");
     std::cout << "{\"case_id\":\"" << caseId << "\",\"contract_id\":\"PK44.LOGIN-REQUESTS\",\"fixture_id\":\"" << fixtureId

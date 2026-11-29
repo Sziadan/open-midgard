@@ -1290,19 +1290,20 @@ Item {
 
     Rectangle {
         id: sourceChatCombo
-        objectName: emblemCombo ? "sourceGuildEmblemCombo" : guildCombo ? "sourceGuildRankCombo"
+        objectName: loginCombo ? "sourceLoginProviderCombo" : emblemCombo ? "sourceGuildEmblemCombo" : guildCombo ? "sourceGuildRankCombo"
             : optionCombo ? "sourceOptionSkinCombo" : "sourceChatCombo"
         readonly property bool optionCombo: uiState.optionVisible && !!uiState.optionData.sourceCombo
         readonly property bool emblemCombo: !!uiState.guildWindow.visible && !!uiState.guildWindow.emblemChooser
         readonly property bool guildCombo: !!uiState.guildWindow.visible && !!uiState.guildWindow.rankChooser
-        readonly property var combo: (emblemCombo ? uiState.guildWindow.emblemChooser : guildCombo ? uiState.guildWindow.rankChooser
+        readonly property bool loginCombo: uiState.loginPanelVisible && !!uiState.loginPanelLabels.providerCombo
+        readonly property var combo: (loginCombo ? uiState.loginPanelLabels.providerCombo : emblemCombo ? uiState.guildWindow.emblemChooser : guildCombo ? uiState.guildWindow.rankChooser
             : optionCombo ? uiState.optionData.sourceCombo : uiState.chatWindowUi.sourceCombo) || ({})
         readonly property var bounds: combo.bounds || ({})
         x: bounds.x || 0
         y: bounds.y || 0
         width: bounds.width || 0
         height: bounds.height || 0
-        visible: (emblemCombo || guildCombo || optionCombo || uiState.chatWindowVisible) && !!combo.rows
+        visible: (loginCombo || emblemCombo || guildCombo || optionCombo || uiState.chatWindowVisible) && !!combo.rows
         z: 2000
         color: "white"
         clip: true

@@ -987,7 +987,16 @@ void PopulateLoginPanelState(QtUiState* state)
     loginPanelLabels.insert(QStringLiteral("compact"), layout.compact);
     loginPanelLabels.insert(QStringLiteral("account"), rectangle(layout.account));
     loginPanelLabels.insert(QStringLiteral("password"), rectangle(layout.password));
-    loginPanelLabels.insert(QStringLiteral("remember"), rectangle(layout.remember));
+    auto remember = layout.remember;
+    if (const auto provider = loginWnd->GetProviderButton(); provider.width) {
+        remember.width = (std::max)(0, provider.x - remember.x - 6);
+        loginPanelLabels.insert(QStringLiteral("provider"), rectangle(provider));
+        loginPanelLabels.insert(QStringLiteral("providerLabel"), ToQString(loginWnd->GetProviderLabel()));
+    }
+    loginPanelLabels.insert(QStringLiteral("remember"), rectangle(remember));
+    if (const auto* combo = loginWnd->GetProviderCombo()) {
+        loginPanelLabels.insert(QStringLiteral("providerCombo"), SourceComboData(combo->Display()));
+    }
     state->setLoginPanelLabels(loginPanelLabels);
 
     QVariantList buttons;
