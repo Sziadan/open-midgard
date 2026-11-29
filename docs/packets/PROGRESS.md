@@ -5994,3 +5994,7 @@ Repeated each companion's target click after the server registered damage. Zero-
 ## 2026-11-29 — PK28.04 and PK29.04 live Follow and defense
 
 Verified both Follow menu actions during active combat on the selected server. Both companions left combat, redirected while walking, and caught up when the owner moved again. Toggle-off restored automatic defense, and manual cancellation allowed both to reacquire an attacker that kept targeting the owner. Full packet replay, character-select return, and legacy item and movement checks passed. [Live Follow evidence](evidence/PK48.04-world-entry-and-companion-candidate.md#live-forced-follow-from-combat)
+
+## 2026-11-29 — PK28.04 and PK29.04 live retry after a stalled chase
+
+Verified that both blocked pursuits retry once and clear their attack selections. After reopening both cells, the first Alt+right and Alt+left game-mode clicks used the real actor picker and produced new server attacks on the same visible targets. The fixture supplied the Alt state. Full packet replay, character-select return, and legacy item and movement checks passed. [Live stalled pursuit evidence](evidence/PK48.04-world-entry-and-companion-candidate.md#live-fresh-click-after-stalled-pursuit)
