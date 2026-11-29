@@ -454,6 +454,8 @@ private:
     bool HandleHotkeyBeforeFocusedUi(int virtualKey, bool isAltDown, bool isCtrlDown, bool hasFrontMenuUi);
     bool HandleHotkeyAfterFocusedUi(int virtualKey, bool isAltDown, bool isCtrlDown, bool isShiftDown, bool hasFrontMenuUi);
     bool HandlePhysicalSourceVertical(int virtualKey, bool hasFrontMenuUi);
+    bool HandleSourceVerticalAlias(int virtualKey, bool isAltDown, bool isCtrlDown,
+        bool isShiftDown, bool hasFrontMenuUi);
     bool RouteSourceVerticalSkill(int key);
     bool RouteSourceVerticalDialog(int key);
     UIWindow* GetSourceComboOwner() const;

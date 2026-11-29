@@ -3793,6 +3793,28 @@ bool UIWindowMgr::HandlePhysicalSourceVertical(int virtualKey, bool hasFrontMenu
     return m_chatWnd && m_chatWnd->m_show && m_chatWnd->HandleKeyDown(virtualKey);
 }
 
+bool UIWindowMgr::HandleSourceVerticalAlias(int virtualKey, bool isAltDown, bool isCtrlDown,
+    bool isShiftDown, bool hasFrontMenuUi)
+{
+    if ((virtualKey != 'W' && virtualKey != 'X') || isAltDown || isCtrlDown || isShiftDown
+        || hasFrontMenuUi || !g_modeMgr.GetCurrentMode() || HasBlockingUiForGameplayHotkeys(true)) {
+        return false;
+    }
+    if ((m_chatWnd && m_chatWnd->m_show && m_chatWnd->IsInputActive())
+        || (m_editWindow && m_editWindow != m_chatWnd
+            && (m_editWindow != GetSourceComboOwner() || dynamic_cast<UIChatRoomSettingsWnd*>(m_editWindow)))) {
+        return false;
+    }
+    if (HandleHotkeyAfterFocusedUi(virtualKey, false, false, false, false)) {
+        return true;
+    }
+    const int arrow = virtualKey == 'W' ? VK_UP : VK_DOWN;
+    if (!HandlePhysicalSourceVertical(arrow, false)) {
+        RouteSourceVerticalWindows(arrow);
+    }
+    return true;
+}
+
 bool UIWindowMgr::HasBlockingUiForGameplayHotkeys(bool allowSourceUpDialogs) const
 {
     return (GroundSkillTextOwner(m_editWindow) && GroundSkillTextOwner(m_editWindow)->m_show)
@@ -3823,6 +3845,9 @@ bool UIWindowMgr::OnQtKeyDown(int virtualKey, bool isAltDown, bool isCtrlDown, b
 
     const bool hasFrontMenuUi = HasFrontMenuUiVisible();
     if (HandleHotkeyBeforeFocusedUi(virtualKey, isAltDown, isCtrlDown, hasFrontMenuUi)) {
+        return true;
+    }
+    if (HandleSourceVerticalAlias(virtualKey, isAltDown, isCtrlDown, isShiftDown, hasFrontMenuUi)) {
         return true;
     }
 
@@ -3892,6 +3917,9 @@ void UIWindowMgr::OnKeyDown(int virtualKey)
     }
 
     if (HandleHotkeyBeforeFocusedUi(virtualKey, isAltDown, isCtrlDown, hasFrontMenuUi)) {
+        return;
+    }
+    if (HandleSourceVerticalAlias(virtualKey, isAltDown, isCtrlDown, isShiftDown, hasFrontMenuUi)) {
         return;
     }
 

@@ -133,6 +133,25 @@
             Require(mode.m_skillUseInfo.level == 1 && menu->GetSelectedIndex() == 1,
                 "Down must clamp the pending level at one without moving the NPC choice");
 
+            g_windowMgr.OnKeyDown('W');
+            Require(mode.m_skillUseInfo.level == 2 && menu->GetSelectedIndex() == 1,
+                "plain native W did not take the pending-skill Up route");
+            Require(g_windowMgr.OnQtKeyDown('X', false, false, false)
+                && mode.m_skillUseInfo.level == 1 && menu->GetSelectedIndex() == 1,
+                "plain Qt X did not take the pending-skill Down route");
+            g_windowMgr.OnQtKeyDown('W', false, true, false);
+            g_windowMgr.OnQtKeyDown('W', false, false, true);
+            Require(mode.m_skillUseInfo.level == 1, "modified W was incorrectly treated as an arrow alias");
+            {
+                UIEditCtrl editor;
+                auto* previousEditor = g_windowMgr.m_editWindow;
+                g_windowMgr.m_editWindow = &editor;
+                g_windowMgr.OnKeyDown('W');
+                g_windowMgr.OnQtKeyDown('W', false, false, false);
+                g_windowMgr.m_editWindow = previousEditor;
+                Require(mode.m_skillUseInfo.level == 1, "W moved a pending skill while an editor owned focus");
+            }
+
             mode.m_skillUseInfo.useType = 0;
             clickMerchant();
             Require(menu->GetSelectedIndex() == 0, "Merchant must move the NPC choice up");
@@ -148,6 +167,10 @@
             menu->HandleKeyDown(VK_DOWN);
             Require(g_windowMgr.OnQtKeyDown(VK_UP, false, false, false) && menu->GetSelectedIndex() == 0,
                 "Qt Up must move the NPC choice when the skill route is idle");
+            g_windowMgr.OnKeyDown('X');
+            Require(menu->GetSelectedIndex() == 1, "native X did not reach the NPC choice");
+            Require(g_windowMgr.OnQtKeyDown('W', false, false, false) && menu->GetSelectedIndex() == 0,
+                "Qt W did not reach the NPC choice");
             g_windowMgr.DeleteWindow(menu);
 
             auto* say = static_cast<UISayDialogWnd*>(g_windowMgr.MakeWindow(UIWindowMgr::WID_SAYDIALOGWND));
