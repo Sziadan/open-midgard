@@ -6006,3 +6006,7 @@ Verified both active companions through six Windows mouse events. Ordinary right
 ## 2026-11-29 — PK28.04 and PK29.04 single-companion mouse routes
 
 Verified selected-server attacks and ground walks with Lif alone and Mina alone. Opposite-button actor picks preserved the current companion attack. With Lif alone, Alt+left on empty ground sent the ordinary player walk. With Mina alone, Alt+right used the ordinary right-button path. The fixture supplied Alt. Both runs returned to the roster. [Live single-companion routes](evidence/PK48.04-world-entry-and-companion-candidate.md#live-single-companion-mouse-routing)
+
+## 2026-11-29 — PK28.04 and PK29.04 live armed companion skill input
+
+Selected-server Arrow Shower took priority over Alt+left ground movement. Double Strafe preserved both basic-attack selections. Both skills dealt damage and consumed mercenary SP. Repeating each armed click after visibility removal sent neither a skill nor a move. Full packet replay, skill choice lifecycle, and character-select return passed. [Live armed skill evidence](evidence/PK48.04-world-entry-and-companion-candidate.md#live-armed-companion-skills-with-alt-click)
