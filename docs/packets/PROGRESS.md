@@ -6304,3 +6304,7 @@ The default server timer also closed an idle Next button and string input after 
 ## 2026-11-29 — PK47.04 live item cooldown notice
 
 Retrying a Yggdrasil Berry during cooldown produced one self-only `07E2` and preserved the remaining berry. The notice now appears once in unified chat and once in each source history. A retry after expiry consumed the berry, and SQL confirmed both clients' stocks. [Live cooldown evidence](evidence/PK47.04-map-notice-continuation.md#live-item-reuse)
+
+## 2026-11-29 — PK47.04 remaining-time billing packet reconciliation
+
+The historical crosswalk now records the original billing request `01C0` and the distinct `01C1` reply and `01C2` notice. All three are inactive on the selected server, whose registry preserves the lengths but has no billing parser or reply writers. The historical crosswalk now has 1,377 unresolved dispositions. [Remaining-time evidence](evidence/PK47.04-map-notice-continuation.md#pk4704-remain-time)
