@@ -9356,17 +9356,57 @@ void GmPlayerContextReplay()
         && (historySurface.GetPixels()[10] >> 24) == 255,
         "GM history viewer did not enter the Qt gameplay overlay");
 #endif
+    const auto clickHistoryAction = [&](int x) {
+        g_windowMgr.OnLBtnDown(x, 480);
+        g_windowMgr.OnLBtnUp(x, 480);
+    };
+    mode.m_menuTargetAID = 0x11223345;
+    s_dwYellowAID.clear();
+    clickHistoryAction(120);
+    Require(!input->IsGameNumberPromptFor(CGameMode::GameMsg_ConfirmProhibitionAdjustment)
+        && SelectSocket(peer.peer.value, true, false, std::chrono::milliseconds(30)) == 0,
+        "history append skipped the yellow-AID gate");
+    s_dwYellowAID = {g_session.m_aid};
+    clickHistoryAction(120);
+    Require(input->IsGameNumberPromptFor(CGameMode::GameMsg_ConfirmProhibitionAdjustment),
+        "history append did not open a number prompt");
+    g_session.m_charServerName = "Other World";
+    input->HandleKeyDown(VK_RETURN);
+    Require(SelectSocket(peer.peer.value, true, false, std::chrono::milliseconds(30)) == 0,
+        "history prompt sent after the server changed");
+    g_session.m_charServerName = "Test World";
+    clickHistoryAction(120);
+    input->GetEditCtrl()->SetText("7");
+    input->HandleKeyDown(VK_RETURN);
+    disk = {};
+    Require(peer.ReceiveExact(9) == std::vector<u8>{0x49, 1, 0x44, 0x33, 0x22, 0x11, 1, 7, 0}
+        && disk.Load(logFile) && disk.Rows().size() == 2 && disk.Rows().back().duration == 7,
+        "history append lost its captured target or row");
+    s_dwYellowAID.clear();
+    clickHistoryAction(440);
+    Require(input->IsGameNumberPromptFor(CGameMode::GameMsg_ConfirmProhibitionAdjustment),
+        "history reduce did not open for the Gravity account");
+    input->GetEditCtrl()->SetText("7");
+    input->HandleKeyDown(VK_RETURN);
+    disk = {};
+    Require(peer.ReceiveExact(9) == std::vector<u8>{0x49, 1, 0x44, 0x33, 0x22, 0x11, 0, 7, 0}
+        && disk.Load(logFile) && disk.Rows().size() == 1 && disk.Rows().front().duration == 30000,
+        "history reduce lost its captured target or removed the wrong row");
+    s_dwYellowAID = {g_session.m_aid};
+    auto& history = g_session.m_prohibitionHistory;
+    history.Append(target.m_gid, target.m_gid, 10, "Other World", "Target", nullptr);
+    Require(history.Assign(target.m_gid, "Other World", "")
+        && history.Rows().front().account == std::string(24, 'N') && history.Rows().back().account.empty()
+        && !history.RemoveLatest(target.m_gid, "Test World", 29999) && history.Save(),
+        "history update crossed server ownership or duration guard");
+    clickHistoryAction(280);
+    Require(peer.ReceiveExact(9) == std::vector<u8>{0x49, 1, 0x44, 0x33, 0x22, 0x11, 0, 0x30, 0x75},
+        "history erase lost its captured target or maximum amount");
     g_windowMgr.m_prohibitionHistoryWnd->OnKeyDown(VK_ESCAPE);
     Require(!g_windowMgr.m_prohibitionHistoryWnd, "history viewer remained managed after close");
-    disk.Append(target.m_gid, target.m_gid, 10, "Other World", "Target", nullptr);
-    Require(disk.Assign(target.m_gid, "Other World", "")
-        && disk.Rows().front().account == std::string(24, 'N') && disk.Rows().back().account.empty()
-        && !disk.RemoveLatest(target.m_gid, "Test World", 29999)
-        && disk.RemoveLatest(target.m_gid, "Test World", 30000) && disk.Save(),
-        "history update or erase crossed server ownership or duration guard");
     ProhibitionHistory reloaded;
-    Require(reloaded.Load(logFile) && reloaded.Rows().size() == 1 && reloaded.Rows().front().account.empty(),
-        "blank assigned name did not survive reload");
+    Require(reloaded.Load(logFile) && reloaded.Rows().size() == 1 && reloaded.Rows().front().account.empty()
+        && reloaded.Rows().front().server == "Other World", "history erase affected another server's row");
     const auto malformedLog = testDirectory / "malformed.gd";
     {
         std::ofstream file(malformedLog, std::ios::binary);

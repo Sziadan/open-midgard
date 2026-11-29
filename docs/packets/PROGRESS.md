@@ -5759,3 +5759,8 @@ Armed raw account-echo validation for both historical 0072 reconnect requests. A
 Reconciled the six-byte `0102` EXP-only sender and pinned parser. The `0101` response controls the confirmed EXP option and preserves the creation-time loot options. Packet stream replay, friend and party options, and party-position checks all passed. Rendered Qt interaction and live server acceptance remain open.
 
 Traced the selected `01DF` blank reply and the separate server account-info flow. The focused GM context replay passed. Traced the original viewer's three actions, role checks and mutable menu target through the manner dispatcher.
+
+
+## 2026-11-29 — PK47.04 prohibition viewer moderation
+
+Wired Append, Erase and Reduce through the existing signed manner request. The viewer owns the account and server across selection and confirmation. The focused GM replay, full packet stream replay, Windows Qt build and plan consistency check passed. Live moderation and the original history result messages remain open.

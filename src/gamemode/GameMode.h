@@ -201,6 +201,8 @@ public:
         GameMsg_RequestQuestActive = 20045,
         GameMsg_RequestStorageToCart = 20046,
         GameMsg_ConfirmMannerAdjustment = 20047,
+        GameMsg_RequestProhibitionAction = 20048,
+        GameMsg_ConfirmProhibitionAdjustment = 20049,
     };
 
     enum PlayerContextAction {
@@ -560,6 +562,9 @@ private:
     friend struct GroundItemReplayAccess;
     void UpdateGroundItems();
     bool SendGmAccountNameRequest(u32 aid);
+    bool SendMannerAdjustment(u32 aid, msgparam_t amount, bool negative);
+    bool OpenMannerPrompt(u32 aid, bool negative, int message);
+    std::optional<std::string> m_prohibitionPromptServer;
     std::map<u32, u32> m_pendingGmAccountNames;
     std::map<u32, std::string> m_receivedGmAccountNames;
     friend struct DigitClockReplayAccess;

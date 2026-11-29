@@ -12312,8 +12312,49 @@ void CGameMode::UpdateGmAccountNameRequests(u32 now)
     }
 }
 
+bool CGameMode::OpenMannerPrompt(u32 targetAid, bool negative, int message)
+{
+    auto* input = static_cast<UINpcInputWnd*>(g_windowMgr.MakeWindow(UIWindowMgr::WID_NPCINPUTWND));
+    if (!input) return false;
+    ro::UiMessageStrings strings;
+    strings.Load();
+    const auto label = negative ? strings.Get(390, "Give negative manner points")
+        : strings.Get(389, "Give positive manner points");
+    input->OpenGameNumberPrompt(label.c_str(), message, targetAid,
+        1, kMaxMannerAdjustment, nullptr, negative ? 1 : 0, true);
+    return true;
+}
+
+bool CGameMode::SendMannerAdjustment(u32 targetAid, msgparam_t amount, bool negative)
+{
+    if (amount < 0 || amount > kMaxMannerAdjustment) return false;
+    std::array<u8, 9> packet{0x49, 0x01};
+    for (unsigned i = 0; i < 4; ++i)
+        packet[2 + i] = static_cast<u8>(targetAid >> (8 * i));
+    packet[6] = static_cast<u8>(negative);
+    packet[7] = static_cast<u8>(amount);
+    packet[8] = static_cast<u8>(amount >> 8);
+    if (!CRagConnection::instance()->SendPacket(reinterpret_cast<const char*>(packet.data()), packet.size())) return false;
+    if (LoadProhibitionHistory()) {
+        if (negative) {
+            auto* actor = m_world->GetGameActorByAID(targetAid);
+            const auto cached = m_actorNameListByGID.find(actor->m_gid);
+            const auto character = cached != m_actorNameListByGID.end() && !cached->second.name.empty()
+                ? cached->second.name : (m_menuTargetAID == targetAid ? m_lastWhisperMenuCharacterName : "");
+            g_session.m_prohibitionHistory.Append(targetAid, actor->m_gid, static_cast<u32>(amount),
+                g_session.m_charServerName, character, FindGmAccountName(targetAid));
+            SaveProhibitionHistory();
+        } else if (g_session.m_prohibitionHistory.RemoveLatest(targetAid, g_session.m_charServerName,
+                       static_cast<u32>(amount))) {
+            SaveProhibitionHistory();
+        }
+    }
+    return true;
+}
+
 void CGameMode::ClearGmAccountNameRequests()
 {
+    m_prohibitionPromptServer.reset();
     m_pendingGmAccountNames.clear();
     m_receivedGmAccountNames.clear();
     if (g_windowMgr.m_prohibitionHistoryWnd) g_windowMgr.DeleteWindow(g_windowMgr.m_prohibitionHistoryWnd);
@@ -13616,30 +13657,34 @@ msgresult_t CGameMode::SendMsg(int msg, msgparam_t wparam, msgparam_t lparam, ms
 
     case GameMsg_ConfirmMannerAdjustment: {
         const auto targetAid = static_cast<u32>(wparam);
-        if ((extra != 0 && extra != 1) || lparam < 0 || lparam > kMaxMannerAdjustment
-            || !CanAdjustContextManner(*this, targetAid, extra == 1)) return 0;
-        std::array<u8, 9> packet{0x49, 0x01};
-        for (unsigned i = 0; i < 4; ++i)
-            packet[2 + i] = static_cast<u8>(targetAid >> (8 * i));
-        packet[6] = static_cast<u8>(extra);
-        packet[7] = static_cast<u8>(lparam);
-        packet[8] = static_cast<u8>(lparam >> 8);
-        if (!CRagConnection::instance()->SendPacket(reinterpret_cast<const char*>(packet.data()), packet.size())) return 0;
-        if (LoadProhibitionHistory()) {
-            if (extra == 1) {
-                auto* actor = m_world->GetGameActorByAID(targetAid);
-                const auto cached = m_actorNameListByGID.find(actor->m_gid);
-                const auto character = cached != m_actorNameListByGID.end() && !cached->second.name.empty()
-                    ? cached->second.name : (m_menuTargetAID == targetAid ? m_lastWhisperMenuCharacterName : "");
-                g_session.m_prohibitionHistory.Append(targetAid, actor->m_gid, static_cast<u32>(lparam),
-                    g_session.m_charServerName, character, FindGmAccountName(targetAid));
-                SaveProhibitionHistory();
-            } else if (g_session.m_prohibitionHistory.RemoveLatest(targetAid, g_session.m_charServerName,
-                           static_cast<u32>(lparam))) {
-                SaveProhibitionHistory();
-            }
-        }
+        const bool negative = extra == 1;
+        return (extra == 0 || negative) && CanAdjustContextManner(*this, targetAid, negative)
+            && SendMannerAdjustment(targetAid, lparam, negative);
+    }
+
+    case GameMsg_RequestProhibitionAction: {
+        const auto* viewer = g_windowMgr.m_prohibitionHistoryWnd;
+        if (!viewer || viewer->GetTargetServer() != g_session.m_charServerName) return 0;
+        const auto targetAid = viewer->GetTargetAid();
+        if (!CanAdjustContextManner(*this, targetAid, true)) return 0;
+        if (wparam == UIProhibitionHistoryWnd::Erase)
+            return SendMannerAdjustment(targetAid, kMaxMannerAdjustment, false);
+        const bool append = wparam == UIProhibitionHistoryWnd::Append;
+        if (append ? !IsNameYellow(g_session.m_aid) : wparam != UIProhibitionHistoryWnd::Reduce) return 0;
+        if (!OpenMannerPrompt(targetAid, append, GameMsg_ConfirmProhibitionAdjustment)) return 0;
+        m_prohibitionPromptServer = viewer->GetTargetServer();
         return 1;
+    }
+
+    case GameMsg_ConfirmProhibitionAdjustment: {
+        const auto server = std::move(m_prohibitionPromptServer);
+        m_prohibitionPromptServer.reset();
+        const auto targetAid = static_cast<u32>(wparam);
+        const bool append = extra == 1;
+        return server && *server == g_session.m_charServerName
+            && (extra == 0 || (append && IsNameYellow(g_session.m_aid)))
+            && CanAdjustContextManner(*this, targetAid, true)
+            && SendMannerAdjustment(targetAid, lparam, append);
     }
 
     case GameMsg_RequestPlayerContextAction: {
@@ -13663,15 +13708,7 @@ msgresult_t CGameMode::SendMsg(int msg, msgparam_t wparam, msgparam_t lparam, ms
         if (action == PlayerContext_GivePositiveManner || action == PlayerContext_GiveNegativeManner) {
             const bool negative = action == PlayerContext_GiveNegativeManner;
             if (!CanAdjustContextManner(*this, targetAid, negative)) return 0;
-            auto* input = static_cast<UINpcInputWnd*>(g_windowMgr.MakeWindow(UIWindowMgr::WID_NPCINPUTWND));
-            if (!input) return 0;
-            ro::UiMessageStrings strings;
-            strings.Load();
-            const auto label = negative ? strings.Get(390, "Give negative manner points")
-                : strings.Get(389, "Give positive manner points");
-            input->OpenGameNumberPrompt(label.c_str(), GameMsg_ConfirmMannerAdjustment, targetAid,
-                1, kMaxMannerAdjustment, nullptr, negative ? 1 : 0, true);
-            return 1;
+            return OpenMannerPrompt(targetAid, negative, GameMsg_ConfirmMannerAdjustment);
         }
         if (action == PlayerContext_RequestGuildAlliance || action == PlayerContext_DeclareGuildOpposition) {
             const bool hostile = action == PlayerContext_DeclareGuildOpposition;
