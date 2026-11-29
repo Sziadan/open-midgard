@@ -168,7 +168,7 @@ MapGameplaySendProfile MakeLegacyGameplayProfile()
         PacketProfile::PacketVer23MapServerSend::kCartOff,
         PacketProfile::PacketVer23MapServerSend::kChangeCart,
         0x0116,
-        0,
+        0x0190,
         0x011B,
         0x00A7,
         0x009F,
@@ -976,13 +976,35 @@ bool BuildActiveUseSkillToPosInfoPacket(u16 skillId,
     int outBufferSize,
     int* outPacketLength)
 {
-    if (!outBuffer || !outPacketLength || contents.size() >= sizeof(PACKET_CZ_USESKILLTOPOSINFO::Contents)
-        || outBufferSize < static_cast<int>(sizeof(PACKET_CZ_USESKILLTOPOSINFO))) {
+    if (!outBuffer || !outPacketLength || contents.size() >= sizeof(PACKET_CZ_USESKILLTOPOSINFO::Contents)) {
         return false;
     }
 
     const MapGameplaySendProfile& profile = GetActiveMapGameplaySendProfile();
-    if (profile.id != MapGameplaySendProfileId::PacketVer23) {
+    if (profile.id == MapGameplaySendProfileId::Legacy) {
+        struct LegacyGroundSkillTextPacket {
+            u16 packetType;
+            u16 skillLevel;
+            u16 skillId;
+            s16 x;
+            s16 y;
+            char text[80];
+        };
+        static_assert(sizeof(LegacyGroundSkillTextPacket) == 90);
+        static_assert(offsetof(LegacyGroundSkillTextPacket, text) == 10);
+        if (outBufferSize < static_cast<int>(sizeof(LegacyGroundSkillTextPacket))) {
+            return false;
+        }
+        LegacyGroundSkillTextPacket packet{profile.useSkillToPosInfo, skillLevel, skillId, cellX, cellY, {}};
+        if (!contents.empty()) {
+            std::memcpy(packet.text, contents.data(), contents.size());
+        }
+        std::memcpy(outBuffer, &packet, sizeof(packet));
+        *outPacketLength = static_cast<int>(sizeof(packet));
+        return true;
+    }
+    if (profile.id != MapGameplaySendProfileId::PacketVer23
+        || outBufferSize < static_cast<int>(sizeof(PACKET_CZ_USESKILLTOPOSINFO))) {
         return false;
     }
 

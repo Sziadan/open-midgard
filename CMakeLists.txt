@@ -451,6 +451,12 @@ if(RO_BUILD_PACKET_REPLAY_TESTS)
     add_test(NAME packet_legacy_skill_input_checks COMMAND packet_stream_replay_checks --legacy-skill-input)
     set_tests_properties(packet_legacy_skill_input_checks PROPERTIES TIMEOUT 30
         ENVIRONMENT "OPEN_MIDGARD_DATA_DIR=${legacy_skill_settings}")
+    add_test(NAME packet_legacy_item_drop_checks COMMAND packet_stream_replay_checks --legacy-item-drop)
+    set_tests_properties(packet_legacy_item_drop_checks PROPERTIES TIMEOUT 30
+        ENVIRONMENT "OPEN_MIDGARD_DATA_DIR=${legacy_skill_settings}")
+    add_test(NAME packet_legacy_ground_skill_text_checks COMMAND packet_stream_replay_checks --legacy-ground-skill-text)
+    set_tests_properties(packet_legacy_ground_skill_text_checks PROPERTIES TIMEOUT 30
+        ENVIRONMENT "OPEN_MIDGARD_DATA_DIR=${legacy_skill_settings}")
     add_test(NAME packet_pet_lifecycle_checks COMMAND packet_stream_replay_checks --pet-lifecycle-only)
     set_tests_properties(packet_pet_lifecycle_checks PROPERTIES TIMEOUT 30
         ENVIRONMENT "OPEN_MIDGARD_DATA_DIR=${CMAKE_CURRENT_BINARY_DIR}/packet-pet-lifecycle-settings")

@@ -819,13 +819,16 @@ void RejectFragmentedUnframedInput(const std::vector<u8>& first,const std::vecto
 void ProtocolErrorReconnectReset(const std::vector<u8>& fixed){SetCase("protocol_error_reconnect_reset");TestConnection c;{LoopbackPeer peer(c);peer.Send({0xff,0xff});std::vector<u8> out;const auto deadline=Clock::now()+kTimeout;while(c.IsOpen()){if(Receive(c,out))throw std::runtime_error("unknown packet emitted before reconnect check");if(c.IsOpen())WaitReadable(c,deadline);}Require(c.GetLastReceiveError()==CRagConnection::ReceiveError::UnknownOpcode,"unknown opcode error was not retained after disconnect");}LoopbackPeer reconnect(c);Require(c.GetLastReceiveError()==CRagConnection::ReceiveError::None,"reconnect retained stale receive error");reconnect.Send(fixed);const auto packet=PumpUntilPacket(c);Require(packet==fixed,"valid framing did not resume after protocol-error reconnect");Report("protocol_error_reconnect_reset",kFixedFixture,kFixedSha,{fixed},Hex(fixed),Hex(packet),0,c.BufferedBytes(),c);std::cout<<"{\"case_id\":\"protocol_error_reconnect_reset_error\",\"contract_id\":\"PK05.UNKNOWN-OPCODE\",\"error_before_reconnect\":\"UnknownOpcode\",\"error_after_reconnect\":\""<<ReceiveErrorName(c.GetLastReceiveError())<<"\",\"reconnected_packet_hex\":\""<<Hex(packet)<<"\",\"outcome\":\"PASS\"}\n";}
 void EofCase(const std::vector<u8>& bytes,size_t count,const char* id,const char* fixture,const char* sha){SetCase(id);TestConnection c;LoopbackPeer p(c);if(count){p.Send(std::vector<u8>(bytes.begin(),bytes.begin()+count));PumpUntilBuffered(c,static_cast<int>(count));}std::vector<u8> out;if(count)Require(!Receive(c,out),"truncated packet returned at EOF case");CloseSocket(p.peer.value);p.peer.value=INVALID_SOCKET;WaitReadable(c,Clock::now()+kTimeout);Require(!Receive(c,out),"EOF should not return a packet");Require(!c.IsOpen()&&c.BufferedBytes()==0,"EOF did not close socket and clear partial queue");Report(id,fixture,sha,{std::vector<u8>(bytes.begin(),bytes.begin()+count)},"",Hex(out),0,c.BufferedBytes(),c,"closed");}
 void OutboundTransportCapture(const std::vector<u8>& frame){SetCase("outbound_transport_capture");TestConnection c;LoopbackPeer p(c);Require(!c.SendPacket(nullptr,static_cast<int>(frame.size())),"null outbound buffer was accepted");Require(!c.SendPacket(reinterpret_cast<const char*>(frame.data()),0),"zero-length outbound packet was accepted");Require(c.SendPacket(reinterpret_cast<const char*>(frame.data()),static_cast<int>(frame.size())),"production SendPacket rejected structural sample");auto captured=p.ReceiveExact(frame.size());Require(captured==frame,"mock peer captured different outbound bytes");std::cout<<"{\"case_id\":\"outbound_transport_capture\",\"contract_id\":\"PK03.03.transport-only\",\"fixture_id\":\"PK03.02-map-006c-synthetic\",\"expected_fixture_sha256\":\"a8649967f8ca13630d18e21c07eaad14b309a54534f1cd9f633b692c3b2f341f\","<<ConfiguredSourceProvenanceJson()<<",\"production_entry\":\"CRagConnection::SendPacket -> CConnection::Send/FlushSendQueue\",\"expected_packet_hex\":\""<<Hex(frame)<<"\",\"captured_packet_hex\":\""<<Hex(captured)<<"\",\"invalid_null_rejected\":true,\"invalid_empty_rejected\":true,\"outcome\":\"PASS\"}\n";}
-void GroundSkillTextRequestReplay(){
+void GroundSkillTextRequestReplay(bool legacy = false){
     constexpr std::string_view fixtureHex="7e00000000030000002301006400000000000000c8006669787475726500000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000";
-    const std::vector<u8> expected=Unhex(fixtureHex);
-    Require(expected.size()==102,"independent selected-source ground-skill fixture length changed");
+    auto expected = legacy ? Unhex("9001030023016400c80066697874757265") : Unhex(fixtureHex);
+    if (legacy) expected.resize(90, 0);
+    Require(expected.size() == (legacy ? 90 : 102), "ground-skill text fixture length changed");
     const ro::net::MapGameplaySendProfile& profile=ro::net::GetActiveMapGameplaySendProfile();
-    Require(profile.id==ro::net::MapGameplaySendProfileId::PacketVer23 && profile.useSkillToPosInfo==0x007E,
-        "fixture requires the PacketVer23 0x007E ground-skill profile");
+    Require(profile.id == (legacy ? ro::net::MapGameplaySendProfileId::Legacy
+                                  : ro::net::MapGameplaySendProfileId::PacketVer23)
+        && profile.useSkillToPosInfo == (legacy ? 0x0190 : 0x007e),
+        "ground-skill text replay selected the wrong gameplay profile");
     SetCase("ground_skill_text_request_send_capture");
     CRagConnection* const connection=CRagConnection::instance();
     CGameMode mode;
@@ -845,7 +848,8 @@ void GroundSkillTextRequestReplay(){
     Require(captured==expected,"captured production ground-skill request differs from independent server fixture");
     Require(SelectSocket(peer.peer.value,true,false,std::chrono::milliseconds(50))==0,"ground-skill sender emitted unexpected trailing bytes");
     {
-        SetCase("ground_skill_text_prompt_send", "PK01.P05.007E", "P05-skill-ground-text-synthetic",
+        SetCase("ground_skill_text_prompt_send", legacy ? "PK46.02" : "PK01.P05.007E",
+            legacy ? "PK46.02-0190-legacy-ground-skill-text" : "P05-skill-ground-text-synthetic",
             "CPlayer ground proceed -> native text prompt -> GameMode -> loopback TCP");
         struct RestoreMode {
             CMode* previous = SkillPacketReplayAccess::Current();
@@ -871,18 +875,24 @@ void GroundSkillTextRequestReplay(){
             prompt->OnLBtnDown(buttonX, buttonY);
             prompt->OnLBtnUp(buttonX, buttonY);
             auto expectedPrompt = expected;
-            constexpr size_t kSkillIdOffset = 9;
-            expectedPrompt[kSkillIdOffset] = skillId;
-            expectedPrompt[kSkillIdOffset + 1] = 0;
-            Require(peer.ReceiveExact(expectedPrompt.size()) == expectedPrompt,
-                "text prompt did not send the selected 102-byte ground-skill frame");
+            const size_t skillIdOffset = legacy ? 4 : 9;
+            expectedPrompt[skillIdOffset] = skillId;
+            expectedPrompt[skillIdOffset + 1] = 0;
+            Require(peer.ReceiveExact(expectedPrompt.size()) == expectedPrompt
+                && SelectSocket(peer.peer.value, true, false, std::chrono::milliseconds(30)) == 0,
+                "text prompt did not send exactly one ground-skill frame for the active profile");
             g_windowMgr.OnProcess();
             Require(!g_windowMgr.GetFocusedGroundSkillText(), "confirmed text prompt did not release focus");
         }
         std::cout << "{\"case_id\":\"ground_skill_text_prompt_send\",\"skill_ids\":[125,220],"
-                     "\"frame_length\":102,\"outcome\":\"PASS\"}\n";
+            "\"frame_length\":" << expected.size() << ",\"outcome\":\"PASS\"}\n";
     }
     connection->Disconnect();
+    if (legacy) {
+        std::cout << "{\"case_id\":\"legacy_ground_skill_text_request\",\"contract_id\":\"PK46.02\","
+            "\"captured_packet_hex\":\"" << Hex(captured) << "\",\"outcome\":\"PASS\"}\n";
+        return;
+    }
     std::cout<<"{\"case_id\":\"ground_skill_text_request_send_capture\",\"contract_id\":\"PK01.P05.007E\",\"fixture_id\":\"P05-skill-ground-text-synthetic\",\"expected_fixture_sha256\":\"6964f423166f13b756fc9b47180d16243873390f38e5c9aef2a912738c3efbd6\","<<ConfiguredSourceProvenanceJson()<<",\"profile\":23,\"production_entry\":\"CGameMode::SendSkillToGroundWithText -> SendUseSkillToPosInfoPacket -> BuildActiveUseSkillToPosInfoPacket -> CRagConnection::SendPacket -> loopback TCP\",\"expected_packet_hex\":\""<<Hex(expected)<<"\",\"captured_packet_hex\":\""<<Hex(captured)<<"\",\"frame_length\":102,\"closed_connection_rejected\":true,\"invalid_skill_level_coordinate_and_text_rejected_without_send\":true,\"ui_exercised\":false,\"outcome\":\"PASS\"}\n";
 }
 void ActionRequestBuilderReplay(){SetCase("action_request_builder_replay");using namespace ro::net;const MapGameplaySendProfile& profile=GetActiveMapGameplaySendProfile();Require(profile.id==MapGameplaySendProfileId::PacketVer23&&profile.actionRequest==0x0437,"replay requires active profile 23 / opcode 0x0437");struct Sample{u32 target;u8 action;const char* hex;};const Sample samples[]={{0x11223344,0x00,"37044433221100"},{0x11223344,0x07,"37044433221107"},{0,0x02,"37040000000002"},{0,0x03,"37040000000003"}};std::vector<u8> expectedStream;std::vector<std::string> expectedFrames;
@@ -7925,10 +7935,15 @@ void EquipmentProductionSendReplay()
     SkillPacketReplayAccess::Restore(oldMode, oldModeType);
 }
 
-void DropItemProductionReplay()
+void DropItemProductionReplay(bool legacy = false)
 {
-    SetCase("drop_item_production_replay", "PK38.02", "PK46.02-0116-item-drop",
+    const auto* fixture = legacy ? "PK46.02-00a2-legacy-item-drop" : "PK46.02-0116-item-drop";
+    SetCase("drop_item_production_replay", "PK38.02", fixture,
         "UIWindowMgr::OnLBtnUp -> UINpcInputWnd -> drop sender and removal router");
+    const auto& profile = ro::net::GetActiveMapGameplaySendProfile();
+    Require(profile.id == (legacy ? ro::net::MapGameplaySendProfileId::Legacy
+                                  : ro::net::MapGameplaySendProfileId::PacketVer23),
+        "drop replay selected the wrong gameplay profile");
     constexpr u16 slot = 101;
     Require(!g_session.GetInventoryItemByIndex(slot), "drop replay slot is occupied");
     ITEM_INFO item{};
@@ -7960,6 +7975,15 @@ void DropItemProductionReplay()
         mode.m_dragInfo.itemCount = amount;
         g_windowMgr.OnLBtnUp(30000, 30000);
     };
+    const auto verifyDrop = [&](u8 count) {
+        const std::vector<u8> expected = legacy
+            ? std::vector<u8>{0xa2, 0, 101, 0, count, 0}
+            : std::vector<u8>{0x16, 1, 0, 0, 0, 101, 0, 0, count, 0};
+        const auto captured = peer.ReceiveExact(expected.size());
+        Require(captured == expected && SelectSocket(peer.peer.value, true, false, std::chrono::milliseconds(30)) == 0,
+            "drop request did not match the profile frame and current quantity");
+        return captured;
+    };
 
     releaseInventoryDrag(3);
     auto* prompt = g_windowMgr.m_npcInputWnd;
@@ -7975,8 +7999,7 @@ void DropItemProductionReplay()
     item.m_num = 2;
     g_session.SetInventoryItem(item);
     prompt->HandleKeyDown(VK_RETURN);
-    Require(peer.ReceiveExact(10) == std::vector<u8>{0x16, 1, 0, 0, 0, 101, 0, 0, 2, 0},
-        "stack drop did not send the selected request with the current quantity cap");
+    const auto stackDrop = verifyDrop(2);
     Require(mode.m_waitingItemThrowAck == slot && g_session.GetInventoryItemByIndex(slot)->m_num == 2,
         "drop changed inventory before the server replied");
     Require(!mode.SendMsg(CGameMode::GameMsg_RequestDropInventoryItem, slot, 1, item.GetItemId()),
@@ -7985,15 +8008,19 @@ void DropItemProductionReplay()
     Require(!mode.m_waitingItemThrowAck && g_session.GetInventoryItemByIndex(slot)->m_num == 2,
         "drop rejection changed inventory or blocked retry");
     releaseInventoryDrag(1);
-    Require(peer.ReceiveExact(10) == std::vector<u8>{0x16, 1, 0, 0, 0, 101, 0, 0, 1, 0},
-        "single drop did not send the selected request");
+    const auto singleDrop = verifyDrop(1);
     dispatch({0xaf, 0, 101, 0, 1, 0});
     Require(!mode.m_waitingItemThrowAck && g_session.GetInventoryItemByIndex(slot)->m_num == 1,
         "successful drop did not subtract the acknowledged amount");
-    dispatch({0xfa, 0x07, 0, 0, 101, 0, 0, 0});
-    Require(g_session.GetInventoryItemByIndex(slot), "zero-count extended removal erased the stack");
+    if (!legacy) {
+        dispatch({0xfa, 0x07, 0, 0, 101, 0, 0, 0});
+        Require(g_session.GetInventoryItemByIndex(slot), "zero-count extended removal erased the stack");
+    }
     dispatch({0xaf, 0, 101, 0, 1, 0});
     Require(!g_session.GetInventoryItemByIndex(slot), "unsolicited removal did not remove the final item");
+    std::cout << "{\"case_id\":\"drop_item_production_replay\",\"fixture_id\":\"" << fixture
+        << "\",\"stack_drop_hex\":\"" << Hex(stackDrop) << "\",\"single_drop_hex\":\"" << Hex(singleDrop)
+        << "\",\"outcome\":\"PASS\"}\n";
     connection->Disconnect();
     g_windowMgr.DeleteWindow(prompt);
     SkillPacketReplayAccess::Restore(oldMode, oldModeType);
@@ -15347,6 +15374,16 @@ int main(int argc,char** argv){try{
     }
     if (argc > 1 && std::string_view(argv[1]) == "--legacy-skill-input") {
         LegacySkillInputReplay();
+        CConnection::Cleanup();
+        return 0;
+    }
+    if (argc > 1 && std::string_view(argv[1]) == "--legacy-item-drop") {
+        DropItemProductionReplay(true);
+        CConnection::Cleanup();
+        return 0;
+    }
+    if (argc > 1 && std::string_view(argv[1]) == "--legacy-ground-skill-text") {
+        GroundSkillTextRequestReplay(true);
         CConnection::Cleanup();
         return 0;
     }

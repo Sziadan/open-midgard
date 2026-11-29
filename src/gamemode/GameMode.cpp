@@ -6682,18 +6682,19 @@ bool RequestDropInventoryItem(u16 itemIndex, u16 amount, unsigned expectedItemId
     const u16 dropAmount = static_cast<u16>(clampedCount);
 
     const ro::net::MapGameplaySendProfile& profile = ro::net::GetActiveMapGameplaySendProfile();
-    PACKET_CZ_ITEM_THROW packet{};
-    packet.PacketType = profile.dropItem;
-    packet.padding0[0] = 0;
-    packet.padding0[1] = 0;
-    packet.padding0[2] = 0;
-    packet.ItemIndex = itemIndex;
-    packet.padding1 = 0;
-    packet.Count = dropAmount;
-
-    const bool sent = CRagConnection::instance()->SendPacket(
-        reinterpret_cast<const char*>(&packet),
-        static_cast<int>(sizeof(packet)));
+    auto& connection = *CRagConnection::instance();
+    bool sent;
+    if (profile.id == ro::net::MapGameplaySendProfileId::Legacy) {
+        const std::array<u16, 3> packet{profile.dropItem, itemIndex, dropAmount};
+        sent = connection.SendPacket(reinterpret_cast<const char*>(packet.data()),
+            static_cast<int>(packet.size() * sizeof(u16)));
+    } else {
+        PACKET_CZ_ITEM_THROW packet{};
+        packet.PacketType = profile.dropItem;
+        packet.ItemIndex = itemIndex;
+        packet.Count = dropAmount;
+        sent = connection.SendPacket(reinterpret_cast<const char*>(&packet), sizeof(packet));
+    }
     if (sent) {
         if (CGameMode* gameMode = g_modeMgr.GetCurrentGameMode()) {
             gameMode->m_waitingItemThrowAck = static_cast<int>(itemIndex);

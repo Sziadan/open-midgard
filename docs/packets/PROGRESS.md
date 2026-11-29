@@ -5697,3 +5697,8 @@ Restored Disconnect Character, positive and negative manner adjustments, and pro
 ## 2026-11-29 — PK46.02 legacy skill request framing
 
 Captured the legacy 0113 targeted-skill frame through the resolved actor click and production proceed. Fixed the corresponding legacy ground-skill path to send the compact 10-byte 0116 request. The isolated replay captures both frames and checks for extra bytes and repeat sends. All four focused CTest cases passed, the application built locally with deployment disabled, and the plan checker passed. Live early-protocol server acceptance remains open. Next, extend the inventory-drop replay to cover the legacy six-byte 00A2 branch. [Legacy skill evidence](evidence/PK46.02-inventory-link-audit-2026-11-05.md#legacy-targeted-and-ground-skill-requests)
+
+
+## 2026-11-29 — PK46.02 legacy drop and ground-skill text
+
+Corrected legacy 00A2 inventory drop to the six-byte form and implemented the legacy 90-byte 0190 ground-skill text request. The drop replay exercises the quantity prompt, acknowledgment and inventory update. The ground-skill replay exercises the public sender and confirms both existing in-game text prompts. The default packet-stream replay still covers selected 0116 drop and 007E ground-skill text. All six focused CTest cases passed and the client built locally with deployment disabled. Live early-protocol server acceptance remains open. Next, extend the existing item-use replay for legacy 00A7. [Drop evidence](evidence/PK46.02-map-drop-item-request.md#legacy-gameplay-profile) [Ground-skill text evidence](evidence/PK46.02-inventory-link-audit-2026-11-05.md#legacy-ground-skill-text-request)
