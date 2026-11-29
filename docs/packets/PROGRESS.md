@@ -5639,3 +5639,9 @@ Commit subject `packet(PK45.03): relocate stopped actors in the scene tree`. Nex
 The review reconciles the selected actor entry, name, appearance, movement, action, removal and native model paths. It records the current map inventory and router counts and specifies the route-to-contract crosswalk still needed. The standalone stop fixture now asserts path-segment reset. All 213 application and 484 standalone checks passed with deployment disabled. No coverage classifications changed. Live actor acceptance remains open. [Actor and map review](evidence/PK45.04-actor-and-map-self-review.md)
 
 Commit subject `docs(PK45.04): review actor and map acceptance`. Next is the profile-resolved map registration crosswalk.
+
+## 2026-11-29 — PK45.03 profile-resolved map receive routes
+
+The compiled router crosswalk covers 356 identities across PacketVer23 and PacketVer22. Every route has a ledger owner and contract, and every locally verified map-stage S2C row appears in the crosswalk. It records the unframed 0145, the opposite-direction 025D layouts, ignored routes and the two profile differences. The CSV reproduced byte-for-byte and the original packet audit ran in an isolated output directory. No classification changed. [Map receive crosswalk](evidence/PK45.03-map-receive-crosswalk.md)
+
+Commit subject `docs(PK45.03): resolve map receive routes by profile`. Next is candidate provenance and the world-entry and companion live acceptance gates.

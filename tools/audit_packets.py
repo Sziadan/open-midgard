@@ -64,12 +64,125 @@ def functions(text, pattern):
 def line(text, position):
     return text.count('\n', 0, position) + 1
 
+def probe_client_registry(profile=23):
+    game = read(ROOT / 'src/gamemode/GameModePacket.cpp')
+    body, _ = block(game, game.index('void RegisterDefaultGameModePacketHandlers('))
+    body = re.sub(r'\[\]\(CGameMode& mode,const PacketView& packet\)\{ro::commerce::Receive\(mode,packet\);\}', '"ro::commerce::Receive"', body)
+    body = re.sub(r'\bHandle\w+\b', lambda m: '"' + m[0] + '"', body)
+    profiles = read(ROOT / 'src/network/MapSendProfile.cpp')
+    factories = []
+    for version in (23, 22):
+        signature = f'MapReceiveProfile MakePacketVer{version}ReceiveProfile()'
+        factory, _ = block(profiles, profiles.index(signature))
+        factories.append(signature + factory)
+
+    client_text = compile_run(f'client_registry_{profile}', '''#include <cstdio>
+#include <map>
+#include <string>
+#include "network/Packet.h"
+#include "network/MapSendProfile.h"
+#include "network/GronPacket.h"
+namespace ro::net {
+''' + '\n'.join(factories) + f'''
+const MapReceiveProfile& GetActiveMapReceiveProfile(){{
+    static const auto profile=MakePacketVer{profile}ReceiveProfile();
+    return profile;
+}}
+}}
+''' + '''
+struct CGameModePacketRouter {
+    std::map<u16,std::string> handlers;
+    void Clear(){handlers.clear();}
+    void Register(u16 op,const char* name){
+        if(handlers.count(op))printf("OVERRIDE|%04x|%s|%s\\n",op,handlers[op].c_str(),name);
+        handlers[op]=name;
+    }
+};
+void RegisterHandlerIfValid(CGameModePacketRouter& r,u16 op,const char* name){if(op)r.Register(op,name);}
+void RegisterDefaultGameModePacketHandlers(CGameModePacketRouter& router)
+''' + body + '''
+int main(){
+    CGameModePacketRouter r;
+    RegisterDefaultGameModePacketHandlers(r);
+    for(int op=0;op<65536;++op){
+        auto size=ro::net::GetPacketSize(op);
+        auto handler=r.handlers.find(op);
+        if(size || handler!=r.handlers.end())
+            printf("CLIENT|%04x|%d|%s\\n",op,size,handler==r.handlers.end()?"":handler->second.c_str());
+    }
+}
+''', [ROOT / 'src'], [ROOT / 'src/network/GronPacket.cpp'])
+    client, overrides = {}, []
+    for row in client_text.splitlines():
+        kind, op, first, second = row.split('|')
+        if kind == 'OVERRIDE':
+            overrides.append({'opcode': '0x' + op.upper(), 'before': first, 'after': second})
+        else:
+            client[int(op, 16)] = {'size': int(first), 'handler': second}
+    return client, overrides
+
+
+def write_map_receive_crosswalk(destination):
+    plan = ROOT / 'docs/packets'
+    with (plan / 'coverage.csv').open(encoding='utf-8', newline='') as stream:
+        coverage = {row['opcode']: row for row in csv.DictReader(stream)}
+    with (plan / 'evidence/PK01.02-server-registry-final.csv').open(encoding='utf-8', newline='') as stream:
+        server_registry = {int(row['opcode'], 16): row for row in csv.DictReader(stream)}
+    ignored = json.loads(read(plan / 'ignored-ownership.json'))
+    probes = {}
+    for profile in (23, 22):
+        entries, overrides = probe_client_registry(profile)
+        by_opcode = defaultdict(list)
+        for entry in overrides:
+            by_opcode[entry['opcode']].append(entry['before'])
+        probes[profile] = entries, by_opcode
+
+    def receive_state(route):
+        if not route or not route['handler']:
+            return 'no-handler'
+        if not route['size']:
+            return 'unframed'
+        return 'ignored' if route['handler'] == 'HandleIgnorePacket' else 'dispatchable'
+
+    opcodes = sorted({op for entries, _ in probes.values() for op, route in entries.items() if route['handler']})
+    with destination.open('w', encoding='utf-8', newline='') as stream:
+        writer = csv.writer(stream, lineterminator='\n')
+        writer.writerow([
+            'opcode', 'profile23_size', 'profile23_handler', 'profile23_state', 'profile23_replaced_handlers',
+            'profile22_size', 'profile22_handler', 'profile22_state', 'profile22_replaced_handlers',
+            'discovery_id', 'stage_hint', 'direction_hint', 'classification', 'primary_package',
+            'secondary_packages', 'canonical_contracts', 'ignored_owner',
+            'pinned_map_registry_size', 'pinned_map_registry_parser', 'pinned_map_registry_line',
+            'pinned_map_registry_field_positions',
+        ])
+        for opcode in opcodes:
+            key = f'0x{opcode:04X}'
+            row = [key]
+            for entries, overrides in probes.values():
+                route = entries.get(opcode, {})
+                row.extend([route.get('size', ''), route.get('handler', ''), receive_state(route),
+                            ';'.join(overrides.get(key, ()))])
+            owner = coverage.get(key, {})
+            row.extend(owner.get(field, '') for field in (
+                'discovery_id', 'stage_hint', 'direction_hint', 'classification', 'primary_package',
+                'secondary_packages', 'canonical_contracts'))
+            row.append(ignored.get(key, ''))
+            server = server_registry.get(opcode, {})
+            row.extend(server.get(field, '') for field in ('length', 'parser', 'source_line', 'field_positions'))
+            writer.writerow(row)
+    print(f'Wrote {len(opcodes)} map router identities to {destination}')
+
+
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument('--server', default='C:/Users/sziad/source/repos/rathena-master')
+    parser.add_argument('--map-receive-crosswalk', type=Path, help='write the current client map router crosswalk to CSV')
     args = parser.parse_args()
     server = Path(args.server)
     BUILD.mkdir(parents=True, exist_ok=True)
+    if args.map_receive_crosswalk:
+        write_map_receive_crosswalk(args.map_receive_crosswalk)
+        return
     OUT.mkdir(parents=True, exist_ok=True)
     inc = [server / 'src', server / '3rdparty', server / '3rdparty/libconfig']
     # Map packets do not need map.hpp to evaluate their packed wire layouts.
@@ -147,36 +260,9 @@ def main():
                 server_function_ops[name].add(op)
 
     game = read(ROOT / 'src/gamemode/GameModePacket.cpp')
-    body, _ = block(game, game.index('void RegisterDefaultGameModePacketHandlers('))
-    body = re.sub(r'\[\]\(CGameMode& mode,const PacketView& packet\)\{ro::commerce::Receive\(mode,packet\);\}', '"ro::commerce::Receive"', body)
-    body = re.sub(r'\bHandle\w+\b', lambda m: '"' + m[0] + '"', body)
     profiles = read(ROOT / 'src/network/MapSendProfile.cpp')
-    chunk = profiles[profiles.index('MapReceiveProfile MakePacketVer23ReceiveProfile()'):]
-    chunk = chunk[:chunk.index('return profile;')]
-    assignments = '\n'.join('p.' + key + '=' + value + ';' for key, value in re.findall(r'profile\.(\w+)\s*=\s*([^;]+);', chunk) if key not in ('id', 'name'))
-    client_text = compile_run('client_registry', '''#include <cstdio>
-#include <map>
-#include <string>
-#include "network/Packet.h"
-#include "network/MapSendProfile.h"
-#include "network/GronPacket.h"
-namespace ro::net {const MapReceiveProfile& GetActiveMapReceiveProfile(){static auto p=[](){MapReceiveProfile p{};
-''' + assignments + '''
-return p;}();return p;}}
-struct CGameModePacketRouter {std::map<u16,std::string> handlers;void Clear(){handlers.clear();}void Register(u16 op,const char* name){if(handlers.count(op))printf("OVERRIDE|%04x|%s|%s\\n",op,handlers[op].c_str(),name);handlers[op]=name;}};
-void RegisterHandlerIfValid(CGameModePacketRouter& r,u16 op,const char* name){if(op)r.Register(op,name);}
-void RegisterDefaultGameModePacketHandlers(CGameModePacketRouter& router)
-''' + body + '''
-int main(){CGameModePacketRouter r;RegisterDefaultGameModePacketHandlers(r);for(int op=0;op<65536;++op){auto n=ro::net::GetPacketSize(op);if(n||r.handlers.count(op))printf("CLIENT|%04x|%d|%s\\n",op,n,r.handlers[op].c_str());}}
-''', [ROOT / 'src'], [ROOT / 'src/network/GronPacket.cpp'])
-    client, overrides = {}, []
-    for row in client_text.splitlines():
-        parts = row.split('|')
-        if parts[0] == 'OVERRIDE':
-            overrides.append({'opcode': '0x' + parts[1].upper(), 'before': parts[2], 'after': parts[3]})
-        else:
-            _, op, size, handler = parts
-            client[int(op, 16)] = {'size': int(size), 'handler': handler}
+    client, overrides = probe_client_registry()
+
     login = read(ROOT / 'src/gamemode/LoginMode.cpp')
     login_handlers = {int(op, 16): handler for op, handler in re.findall(r'case (0x\w+):\s*(On\w+)\(pkt\)', login)}
     login_handlers.update({0x1dc: 'OnAckHash', 0x1f1: 'OnNotifyError', 0x73: 'OnZcAcceptEnter', 0x2eb: 'OnZcAcceptEnter'})
