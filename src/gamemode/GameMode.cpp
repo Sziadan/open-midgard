@@ -5084,12 +5084,23 @@ bool IsPcAttackEligibleForMap(const CGameMode& mode, const CGameActor& target, b
 
 bool IsMonsterAttackEligibleForMap(const CGameMode& mode, const CGameActor& target, bool baseEligible)
 {
+    if (g_session.m_isNoShift == 1) return true;
+    if (!baseEligible) return false;
+
     const auto* player = mode.m_world ? mode.m_world->m_player : nullptr;
-    const bool sameGuild = player && target.m_gdid && target.m_gdid == player->m_gdid;
     const bool guildAllies = g_session.m_mapTypeInfo.Enabled(g_session.m_curMapType,
         ro::SourceMapTypeTable::AllyGuild);
     const bool siege = mode.m_world && mode.m_world->m_isSiegeMode;
-    return (baseEligible && !(sameGuild && (guildAllies || siege))) || g_session.m_isNoShift == 1;
+    if ((!guildAllies && !siege) || !player || !player->m_gdid) return true;
+    if (target.m_gdid) return target.m_gdid != player->m_gdid;
+
+    // The legacy guardian spawn omits its guild ID. The full name reply
+    // carries the owning guild's name even for that spawn format.
+    const auto& localGuild = g_session.m_localGuild;
+    if (target.m_job < 1285 || target.m_job > 1287 || localGuild.name.empty()
+        || localGuild.guildId != static_cast<u32>(player->m_gdid)) return true;
+    const auto name = mode.m_actorNameListByGID.find(target.m_gid);
+    return name == mode.m_actorNameListByGID.end() || name->second.guildName != localGuild.name;
 }
 
 bool CanTargetMercenaryActorSkill(const CGameMode& mode, const CGameActor& target,

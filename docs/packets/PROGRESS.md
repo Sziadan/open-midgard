@@ -6038,3 +6038,7 @@ The selected server confirmed direct and Shift-reserved Remove Trap against two 
 ## 2026-11-29 — PK29.04 live mercenary support targeting
 
 Nathan linked to its eligible owner and refused the adjacent second player at the cursor and click. The server’s default policy denied mercenary Blessing on a homunculus. Allowing it in the isolated server raised homunculus HIT. Increase Agility raised mercenary FLEE in both server configurations. [Live support evidence](evidence/PK48.04-world-entry-and-companion-candidate.md#live-mercenary-support-recipients)
+
+## 2026-11-29 — PK29.04 live allied siege targeting
+
+Verified the offensive cursor and click matrix against a Poring and an allied guardian. Fixed the guardian guild-name fallback for the short spawn and prevented rejected instant skills from leaving an owned companion in the casting pose. With `/noshift` on, both requests reached the allied guardian and the server left its HP unchanged. [Live siege evidence](evidence/PK48.04-world-entry-and-companion-candidate.md#live-mercenary-offensive-siege-targeting)

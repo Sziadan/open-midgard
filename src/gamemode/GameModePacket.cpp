@@ -5436,10 +5436,11 @@ void HandleSkillCastAck(CGameMode& mode, const PacketView& packet)
         return;
     }
 
-    // Modern servers can announce a zero-time cast before checking ammunition.
-    // The cast announcement is not a successful use: wait for the skill result
-    // to animate instant local skills. Real timed casts keep their wind-up.
-    if (castTimeMs <= 0 && mode.m_world && sourceActor == mode.m_world->m_player) {
+    // The server can announce an instant cast before rejecting ammunition or
+    // target eligibility. Wait for its result before animating an owned actor.
+    const bool ownedCaster = (mode.m_world && sourceActor == mode.m_world->m_player)
+        || srcGid == g_session.m_homunGID || srcGid == g_session.m_merGID;
+    if (castTimeMs <= 0 && ownedCaster) {
         DbgLog("[GameMode] instant cast announcement deferred src=%u skill=%u\n", srcGid, skillId);
         return;
     }

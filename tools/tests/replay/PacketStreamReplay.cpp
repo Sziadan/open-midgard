@@ -6387,6 +6387,26 @@ void PendingCompanionActorSkillReplay()
     Require(ReplayTrySourceSkillOnActor(mode, &target, false, false, false)
         && mercenary.m_merMsg.command == companion_ai::NONE_CMD,
         "an allied siege monster accepted an offensive mercenary skill");
+    const int oldTargetJob = target.m_job;
+    const auto oldLocalGuild = g_session.m_localGuild;
+    target.m_job = 1285;
+    target.m_gdid = 0;
+    g_session.m_localGuild.guildId = 77;
+    g_session.m_localGuild.name = "Replay Guild";
+    mode.m_actorNameListByGID[target.m_gid].guildName = "Replay Guild";
+    Require(ReplayTrySourceSkillOnActor(mode, &target, false, false, false)
+        && mercenary.m_merMsg.command == companion_ai::NONE_CMD,
+        "a legacy allied guardian with only its guild name accepted an offensive mercenary skill");
+    g_session.m_isNoShift = 1;
+    Require(ReplayTrySourceSkillOnActor(mode, &target, true, false, false)
+        && mercenary.m_merResMsg.command == companion_ai::SKILL_OBJECT_CMD
+        && mercenary.m_merResMsg.targetId == target.m_gid,
+        "NoShift did not override the legacy guardian gate for a reserved mercenary skill");
+    mercenary.m_merResMsg.Clear();
+    g_session.m_isNoShift = 0;
+    mode.m_actorNameListByGID.erase(target.m_gid);
+    g_session.m_localGuild = oldLocalGuild;
+    target.m_job = oldTargetJob;
     world.m_isSiegeMode = false;
     player.m_gdid = target.m_gdid = 0;
     g_session.m_isNoShift = 1;
@@ -6402,6 +6422,13 @@ void PendingCompanionActorSkillReplay()
     RegisterDefaultGameModePacketHandlers(router);
     PacketView view{};
     int consumed = 0;
+    std::array<u8, 24> instantMercenaryCast{
+        0x3e, 0x01, 0x42, 0, 0, 0xf1, 0x78, 0x56, 0x34, 0x12, 0, 0, 0, 0, 0x0f, 0x20};
+    mercenary.m_stateId = companion_ai::MOTION_STAND;
+    Require(TryReadPacket(instantMercenaryCast.data(), instantMercenaryCast.size(), view, consumed)
+        && consumed == instantMercenaryCast.size() && router.Dispatch(mode, view)
+        && mercenary.m_stateId == companion_ai::MOTION_STAND,
+        "instant mercenary cast announcement entered the casting pose without a skill result");
     std::array<u8, 41> fleetSkillList{0x35, 0x02, 41, 0, 0x4a, 0x1f, 4};
     fleetSkillList[10] = 3;
     Require(TryReadPacket(fleetSkillList.data(), fleetSkillList.size(), view, consumed)
