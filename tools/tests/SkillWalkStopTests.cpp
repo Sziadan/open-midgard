@@ -14,6 +14,7 @@ struct CPathInfo {
 struct CGameActor {
     int m_isVisible=0,m_moveSrcX=0,m_moveSrcY=0,m_moveDestX=0,m_moveDestY=0,
         m_lastTlvertX=0,m_lastTlvertY=0,m_isMoving=0,m_isWaitingMoveAck=1,m_isSitting=0,state=1;
+    int m_pathStartCell=0;
     u32 m_gid=42,m_moveStartTime=0,m_moveEndTime=999;
     vector3d m_pos,m_moveStartPos,m_moveEndPos;
     CPathInfo m_path;
@@ -70,7 +71,7 @@ int main() {
     player.m_path.m_cells={{10,20},{11,20},{12,20},{90,80}};
     unsigned char bytes[]={0x88,0,42,0,0,0,11,0,20,0};
     HandleActorSetPosition(mode,{bytes,10,0x88});
-    assert(!player.m_isMoving && player.m_path.m_cells.empty());
+    assert(!player.m_isMoving && player.m_path.m_cells.empty() && player.m_pathStartCell==-1);
     assert(player.m_pos.x==55 && player.m_pos.z==100 && player.m_pos.y==-7);
     assert(player.m_moveDestX==11 && player.m_moveDestY==20);
     assert(player.m_moveEndPos.x==55 && player.m_moveStartPos.x==55);

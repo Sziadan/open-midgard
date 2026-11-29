@@ -1842,9 +1842,10 @@
       "evidence": [
         "docs/packets/evidence/PK45.04-commerce-self-review-replay-blocker.md",
         "docs/packets/evidence/PK45.04-invitation-family-self-review.md",
-        "docs/packets/evidence/PK45.04-party-list-boundary-self-review.md"
+        "docs/packets/evidence/PK45.04-party-list-boundary-self-review.md",
+        "docs/packets/evidence/PK45.04-actor-and-map-self-review.md"
       ],
-      "commit_subject": "test(PK45.04): verify trade activation through the rendered socket path"
+      "commit_subject": "docs(PK45.04): review actor and map acceptance"
     },
     "PK46.01": {
       "status": "COMPLETED",

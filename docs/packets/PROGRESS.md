@@ -5633,3 +5633,9 @@ Commit subject `packet(PK45.02): correct living GR2 model rotation`. Next is the
 Selected 0088 now retires the old scene entry when it stops and relocates a walking actor. The loopback checks same-cell and changed-leaf stops, idle and cleared path state, and local movement acknowledgment isolation. The deployment-disabled application built. Packet stream, world-entry handoff, actor resource ordering, and plan validation passed. Live movement acceptance remains open. [Remote stop evidence](evidence/PK45.03-actor-position-correction.md#remote-stop-during-a-selected-walk)
 
 Commit subject `packet(PK45.03): relocate stopped actors in the scene tree`. Next is the PK45.04 actor and map self-review.
+
+## 2026-11-29 — PK45.04 actor and map implementation review
+
+The review reconciles the selected actor entry, name, appearance, movement, action, removal and native model paths. It records the current map inventory and router counts and specifies the route-to-contract crosswalk still needed. The standalone stop fixture now asserts path-segment reset. All 213 application and 484 standalone checks passed with deployment disabled. No coverage classifications changed. Live actor acceptance remains open. [Actor and map review](evidence/PK45.04-actor-and-map-self-review.md)
+
+Commit subject `docs(PK45.04): review actor and map acceptance`. Next is the profile-resolved map registration crosswalk.
