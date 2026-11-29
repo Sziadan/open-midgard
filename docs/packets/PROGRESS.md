@@ -6018,3 +6018,7 @@ Verified Alt+Shift ground clicks with both basic attacks active. Each reserved m
 ## 2026-11-29 — PK28.04 and PK29.04 live long companion waypoints
 
 Both companions reached the first and second cells of a long manual route on open terrain. When the second cell was blocked, each retried it once and completed a queued move instead. Open long chases produced both server attacks, and a long Arrow Shower approached through a waypoint and dealt damage. Full packet replay, character-select return, and legacy item and movement checks passed. [Live long waypoints](evidence/PK48.04-world-entry-and-companion-candidate.md#live-long-companion-waypoints)
+
+## 2026-11-29 — PK28.04 and PK29.04 blocked approaches and ground cast timing
+
+Verified one retry and reserved movement when the first waypoint was blocked for both basic chases and Arrow Shower. Fixed a fresh ground cast being sent too early when interpolation showed the moving mercenary at the range boundary. Added the moving-edge check to the production replay. [Blocked approach and range evidence](evidence/PK48.04-world-entry-and-companion-candidate.md#live-blocked-long-approaches-and-ground-cast-range)

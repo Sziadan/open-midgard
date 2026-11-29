@@ -6598,6 +6598,10 @@ void PendingCompanionActorSkillReplay()
     Require(SelectSocket(peer.peer.value, true, false, std::chrono::milliseconds(30)) == 0,
         "out-of-range mercenary sent a ground skill before approaching");
     mode.GetClientCoor(15, 10, mercenary.m_pos.x, mercenary.m_pos.z);
+    mercenary.m_stateId = companion_ai::MOTION_MOVE;
+    tickCompanion(mercenary);
+    Require(SelectSocket(peer.peer.value, true, false, std::chrono::milliseconds(30)) == 0,
+        "mercenary sent a ground skill from the moving edge of its cast range");
     mercenary.m_stateId = kGameActorCastingStateId;
     tickCompanion(mercenary);
     Require(SelectSocket(peer.peer.value, true, false, std::chrono::milliseconds(30)) == 0,

@@ -456,8 +456,10 @@ void Brain::OnSKILL_AREA_CMD_ST()
         CancelApproach();
         return;
     }
-    if (m_runtime.GetDistance(cur.x, cur.y, m_destX, m_destY)
-        <= m_runtime.GetSkillAttackRange(m_myId, m_skill)) {
+    const int distance = m_runtime.GetDistance(cur.x, cur.y, m_destX, m_destY);
+    const int range = m_runtime.GetSkillAttackRange(m_myId, m_skill);
+    // A walking actor's rendered cell can be one step ahead of the server.
+    if (distance < range || (distance == range && m_runtime.GetMotion(m_myId) != MOTION_MOVE)) {
         m_approach = {};
         if (m_runtime.SkillGround(m_myId, m_skillLevel, m_skill, m_destX, m_destY) == SkillSendResult::Retry) {
             return;
