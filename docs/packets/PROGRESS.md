@@ -5944,3 +5944,8 @@ Crosswalked eight historical variants. A compile-only check verified the five mo
 ## 2026-11-29 — PK47.04 expanded barter and grade enchant through 0B64
 
 Crosswalked 11 historical identities. Verified expanded barter offer sizing and the six grade-enchant layouts with compile-only checks. Distinguished declaration gates from registration and writer gates, and traced later Rodex read and store-search records. The full selected packet stream replay passed. Original-client behavior remains open. Continue with repair, party pickup, effect, and cash shop variants.
+
+
+## 2026-11-29 — PK47.04 repair and character replies through 0B72
+
+Crosswalked nine identities. Distinguished modern repair registration and parser gates, traced the party pickup and cash-shop layouts, and verified that the checked numeric effect writer selects `0284` explicitly. Traced three character replies through their separate character-server writers. The full selected packet stream replay passed. Original-client behavior remains open. Continue with soul energy, homunculus properties, and commerce and guild variants.
