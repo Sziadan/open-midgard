@@ -1565,6 +1565,7 @@ void UIWindowMgr::ShowOkMessage(std::string text, int messageId)
 {
     if(m_modalWindow)return;
     if (m_sayDialogWnd) m_sayDialogWnd->CancelPointerCapture();
+    if (m_questWnd) m_questWnd->CancelPointerCapture();
     if(m_autoMessageWnd)m_autoMessageWnd->CancelPointerCapture();
     if(m_friendOptionWnd)m_friendOptionWnd->CancelPointerCapture();
     if(auto* tip=dynamic_cast<UITipOfTheDayWnd*>(m_tipOfTheDayWnd))tip->CancelPointerCapture();
@@ -2412,6 +2413,7 @@ void UIWindowMgr::DeleteWindowImpl(UIWindow* window, bool preserveInventoryShow)
     if (window == m_auctionWnd) m_auctionWnd = nullptr;
     if (window == m_instanceWnd) m_instanceWnd = nullptr;
     if (window == m_questWnd) {
+        m_questWnd->CancelPointerCapture();
         m_questWnd->StoreInfo();
         m_questWnd = nullptr;
     }

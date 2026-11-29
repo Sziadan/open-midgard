@@ -12344,7 +12344,7 @@ void QuestWindowProductionReplay()
     connection->Disconnect();
     LoopbackPeer peer(*connection);
     const int x = window->m_x + 240;
-    const int y = window->m_y + 280;
+    const int y = window->m_y + window->GetDisplay().footer + 12;
     g_windowMgr.OnLBtnDown(x, y);
     g_windowMgr.OnLBtnUp(x, y);
     Require(peer.ReceiveExact(7) == std::vector<u8>{0xB6, 2, 0x44, 0x33, 0x22, 0x11, 0}

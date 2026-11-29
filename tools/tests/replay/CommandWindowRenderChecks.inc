@@ -777,7 +777,12 @@ void CheckCommandWindowUi(QGuiApplication& app,QQuickView& view,QtUiState* state
         Require(chat->m_x==0 && chat->m_y==450,"chat message 34 did not snap the restored position");
         g_windowMgr.RemoveAllWindows();
 
-        Require(SaveSettingsIniIntValues("QuestWndInfo", {{"X", 6}, {"Y", 150}, {"Height", 17}}),
+        auto savedJournal = std::move(g_session.m_questJournal);
+        for (u32 id = 1; id <= 13; ++id) {
+            g_session.m_questJournal.states[id] = ro::quest::State::Active;
+        }
+        Require(SaveSettingsIniIntValues("QuestWndInfo",
+            {{"X", 6}, {"Y", 150}, {"Width", 540}, {"Height", 17}, {"ExpandedHeight", 300}, {"Tab", 0}}),
             "could not seed quest journal placement");
         auto* quest = static_cast<UIQuestWnd*>(g_windowMgr.MakeWindow(UIWindowMgr::WID_QUESTWND));
         Require(quest && quest->IsCollapsed() && quest->m_x == 0 && quest->m_y == 150,
@@ -787,7 +792,7 @@ void CheckCommandWindowUi(QGuiApplication& app,QQuickView& view,QtUiState* state
             adapter.syncChat();
             app.processEvents();
             auto* owner = Find(view.rootObject(), "questJournalWindow");
-            Require(owner && owner->isVisible() && owner->height() == quest->m_h
+            Require(owner && owner->isVisible() && owner->width() == quest->m_w && owner->height() == quest->m_h
                 && owner->x() == quest->m_x && owner->y() == quest->m_y,
                 "Qt quest journal did not use the native height and placement");
         };
@@ -796,7 +801,23 @@ void CheckCommandWindowUi(QGuiApplication& app,QQuickView& view,QtUiState* state
         const int toggleY = quest->m_y + 8;
         click(toggleX, toggleY);
         Require(!quest->IsCollapsed() && quest->m_h == 300, "quest journal did not restore its full height");
+        Require(quest->GetDisplay().rows.size() == 10 && quest->GetDisplay().next,
+            "quest journal showed the wrong capacity before resizing");
         checkQuestProjection();
+        const int gripX = quest->m_x + quest->m_w - 4;
+        const int gripY = quest->m_y + quest->m_h - 4;
+        pointer(WM_LBUTTONDOWN, gripX, gripY);
+        pointer(WM_MOUSEMOVE, gripX - 1, gripY - 1);
+        Require(quest->m_w == 540 && quest->m_h == 300, "substep grip movement resized the quest journal");
+        pointer(WM_MOUSEMOVE, gripX + 32, gripY + 44);
+        pointer(WM_LBUTTONUP, gripX + 32, gripY + 44);
+        Require(quest->m_w == 572 && quest->m_h == 344 && quest->GetDisplay().rows.size() == 12
+            && quest->GetDisplay().next, "quest journal resize did not update dimensions and page capacity");
+        checkQuestProjection();
+        quest->OnWheel(-1);
+        const auto finalPage = quest->GetDisplay();
+        Require(finalPage.rows.size() == 1 && finalPage.rows.front().id == 13 && finalPage.previous
+            && !finalPage.next, "quest journal paginated using its old capacity after resizing");
         const int dragY = quest->m_y + 8;
         pointer(WM_LBUTTONDOWN, 28, dragY);
         pointer(WM_MOUSEMOVE, 58, dragY);
@@ -804,6 +825,8 @@ void CheckCommandWindowUi(QGuiApplication& app,QQuickView& view,QtUiState* state
         const auto restoredPosition = POINT{quest->m_x, quest->m_y};
         Require(restoredPosition.x == 30 && LoadSettingsIniInt("QuestWndInfo", "X", -1) == restoredPosition.x,
             "quest journal drag did not store its screen position");
+        click(quest->m_x + quest->m_w - 27, quest->m_y + 8);
+        Require(quest->IsCollapsed(), "resized quest journal did not collapse");
         click(quest->m_x + quest->m_w - 9, quest->m_y + 8);
         g_windowMgr.OnProcess();
         Require(!g_windowMgr.m_questWnd, "quest journal close button did not retire its window");
@@ -813,9 +836,28 @@ void CheckCommandWindowUi(QGuiApplication& app,QQuickView& view,QtUiState* state
         Require(closed && !closed->isVisible(), "closed quest journal remained visible in Qt");
         Require(g_windowMgr.OnQtKeyDown('Q', false, false, false), "Q did not handle journal reopen");
         quest = g_windowMgr.m_questWnd;
-        Require(quest && !quest->IsCollapsed() && quest->m_x == restoredPosition.x
-            && quest->m_y == restoredPosition.y, "recreated quest journal lost its saved geometry");
+        Require(quest && quest->IsCollapsed() && quest->m_x == restoredPosition.x
+            && quest->m_y == restoredPosition.y && quest->m_w == 572,
+            "recreated quest journal lost its saved geometry");
+        click(quest->m_x + quest->m_w - 27, quest->m_y + 8);
+        Require(quest->m_h == 344, "recreated quest journal lost its saved expanded height");
+        checkQuestProjection();
+        const int cancelGripX = quest->m_x + quest->m_w - 4;
+        const int cancelGripY = quest->m_y + quest->m_h - 4;
+        pointer(WM_LBUTTONDOWN, cancelGripX, cancelGripY);
+        pointer(WM_MOUSEMOVE, cancelGripX + 32, cancelGripY + 22);
+        WindowProc(g_hMainWnd, WM_CANCELMODE, 0, 0);
+        pointer(WM_MOUSEMOVE, cancelGripX + 64, cancelGripY + 44);
+        Require(quest->m_w == 604 && quest->m_h == 366 && !g_windowMgr.m_captureWindow
+            && GetCapture() != g_hMainWnd, "cancel mode left quest resize capture active");
+        click(quest->m_x + quest->m_w - 27, quest->m_y + 8);
+        const auto viewport = g_windowMgr.GetChatClientRect();
+        quest->Move(quest->m_x, viewport.bottom - 70);
+        click(quest->m_x + quest->m_w - 27, quest->m_y + 8);
+        Require(quest->m_h == 366 && quest->m_y + quest->m_h <= viewport.bottom,
+            "expanding a journal near the lower edge hid its footer");
         g_windowMgr.RemoveAllWindows();
+        g_session.m_questJournal = std::move(savedJournal);
         g_session.m_isWindow = savedWindowSetting;
     }
     Require(results.open(QIODevice::WriteOnly),"command render result file open failed");

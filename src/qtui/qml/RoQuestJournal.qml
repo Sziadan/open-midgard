@@ -4,6 +4,8 @@ Rectangle {
     id: window
     objectName: "questJournalWindow"
     required property var journal
+    readonly property int footerTop: journal.footer || 0
+    readonly property int objectivesTop: journal.objectivesTop || 0
     visible: journal.title !== undefined
     x: journal.x || 0
     y: journal.y || 0
@@ -83,8 +85,8 @@ Rectangle {
                 }
             }
         }
-        Text { x: 8; y: 255; text: "Previous"; visible: !!window.journal.previous; font.pixelSize: 12 }
-        Text { x: 110; y: 255; text: "Next"; visible: !!window.journal.next; font.pixelSize: 12 }
+        Text { x: 8; y: window.footerTop - parent.y + 5; text: "Previous"; visible: !!window.journal.previous; font.pixelSize: 12 }
+        Text { x: 110; y: window.footerTop - parent.y + 5; text: "Next"; visible: !!window.journal.next; font.pixelSize: 12 }
     }
 
     Text {
@@ -102,7 +104,7 @@ Rectangle {
         font.pixelSize: 12
     }
     Text {
-        x: 219; y: 72; width: parent.width - x - 10; height: 113
+        x: 219; y: 72; width: parent.width - x - 10; height: Math.max(0, window.objectivesTop - y - 5)
         text: window.journal.description || ""
         textFormat: Text.PlainText
         wrapMode: Text.WordWrap
@@ -110,7 +112,7 @@ Rectangle {
         font.pixelSize: 12
     }
     Column {
-        x: 219; y: 190; width: parent.width - x - 8
+        x: 219; y: window.objectivesTop; width: parent.width - x - 8
         Repeater {
             model: window.journal.objectives || []
             delegate: Text {
@@ -125,9 +127,22 @@ Rectangle {
         }
     }
     Rectangle {
-        x: 219; y: 268; width: 100; height: 26
+        x: 219; y: window.footerTop; width: 100; height: 26
         color: "#dee6f1"
         visible: !!window.journal.action
         Text { anchors.centerIn: parent; text: window.journal.action || ""; font.pixelSize: 12 }
+    }
+
+    Repeater {
+        model: [3, 6, 9]
+        delegate: Rectangle {
+            required property int modelData
+            visible: !window.journal.collapsed
+            x: window.width - width - 3
+            y: window.height - 13 + modelData
+            width: modelData
+            height: 1
+            color: "#6f7f90"
+        }
     }
 }

@@ -2274,6 +2274,7 @@ void PopulateChatAuxiliaryState(QtUiState* state, QVariantMap& chatUi)
         questJournal = {{"layer", SourceManagedWindowLayer(window)}, {"x", window->m_x}, {"y", window->m_y},
             {"width", window->m_w}, {"height", window->m_h}, {"collapsed", window->IsCollapsed()},
             {"rows", rows}, {"tab", display.tab}, {"title", ToQString(display.title)},
+            {"footer", display.footer}, {"objectivesTop", display.objectivesTop},
             {"description", ToQString(display.description)}, {"expiry", ToQString(display.expiry)},
             {"objectives", objectives}, {"action", ToQString(display.action)},
             {"previous", display.previous}, {"next", display.next}};

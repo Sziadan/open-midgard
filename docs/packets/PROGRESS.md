@@ -6080,3 +6080,7 @@ The quest journal restores position and collapsed height before snap registratio
 ## 2026-11-29 — PK09.21 quest journal activity tabs
 
 Active, Inactive, and All filter the journal by the server's confirmed quest state. Active is the default, and reopening restores the saved tab. The production replay verifies movement between tabs after the server acknowledgement. Native and Qt renders agree on the selected tab. The expanded size and resize grip remain open. [Quest journal evidence](evidence/PK09.21-command-actions.md#window-snap-command)
+
+## 2026-11-29 — PK09.21 quest journal sizing
+
+The quest journal now saves its width and expanded height and restores them across collapse and reopening. Its resize grip changes the page capacity and moves the footer with the frame. The existing two-pane layout sets the expanded size limits and row steps used by both renderers. [Quest journal evidence](evidence/PK09.21-command-actions.md#window-snap-command)

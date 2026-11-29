@@ -3,6 +3,7 @@
 #include "UIShopCommon.h"
 #include "UIWindowMgr.h"
 #include "core/SettingsIni.h"
+#include "core/Globals.h"
 #include "core/SourceTextCodec.h"
 #include "gamemode/GameMode.h"
 #include "gamemode/Mode.h"
@@ -19,8 +20,12 @@ constexpr int kTitleHeight = 18;
 constexpr int kListWidth = 205;
 constexpr int kFirstRow = 34;
 constexpr int kRowHeight = 22;
-constexpr int kRows = 10;
-constexpr int kFooter = 268;
+constexpr int kWidthStep = 32;
+constexpr int kMinWidth = 444;
+constexpr int kMaxWidth = 636;
+constexpr int kMinHeight = 234;
+constexpr int kMaxHeight = 388;
+constexpr int kResizeGrip = 14;
 constexpr int kDetails = 219;
 constexpr int kClose = -1;
 constexpr int kPrevious = -2;
@@ -28,9 +33,18 @@ constexpr int kNext = -3;
 constexpr int kActivity = -4;
 constexpr int kToggleSize = -5;
 constexpr int kFirstTab = -6;
+constexpr int kResize = -9;
 constexpr int kTabWidth = kListWidth / 3;
 constexpr const char* kTabLabels[] = {"Active", "Inactive", "All"};
 constexpr char kPlacementSection[] = "QuestWndInfo";
+
+SIZE ExpandedSize(int width, int height, int availableWidth, int availableHeight)
+{
+    const int maxWidth = std::clamp(availableWidth, kMinWidth, kMaxWidth);
+    const int maxHeight = std::clamp(availableHeight, kMinHeight, kMaxHeight);
+    return {kMinWidth + (std::clamp(width, kMinWidth, maxWidth) - kMinWidth) / kWidthStep * kWidthStep,
+        kMinHeight + (std::clamp(height, kMinHeight, maxHeight) - kMinHeight) / kRowHeight * kRowHeight};
+}
 
 std::string QuestText(const std::string& text)
 {
@@ -48,7 +62,7 @@ std::string QuestExpiry(u32 seconds, u64 now)
 }
 }
 
-UIQuestWnd::UIQuestWnd(int windowId)
+UIQuestWnd::UIQuestWnd(int windowId) : m_expandedHeight(kHeight)
 {
     m_id = windowId;
     Create(kWidth, kHeight);
@@ -58,10 +72,13 @@ UIQuestWnd::UIQuestWnd(int windowId)
 void UIQuestWnd::RestorePlacement()
 {
     m_tab = static_cast<Tab>(std::clamp(LoadSettingsIniInt(kPlacementSection, "Tab", 0), 0, 2));
-    if (LoadSettingsIniInt(kPlacementSection, "Height", kHeight) == kCollapsedHeight) {
-        Resize(kWidth, kCollapsedHeight);
-    }
     const auto viewport = g_windowMgr.GetChatClientRect();
+    const auto expanded = ExpandedSize(LoadSettingsIniInt(kPlacementSection, "Width", kWidth),
+        LoadSettingsIniInt(kPlacementSection, "ExpandedHeight", kHeight),
+        viewport.right - viewport.left, viewport.bottom - viewport.top);
+    m_expandedHeight = expanded.cy;
+    const bool collapsed = LoadSettingsIniInt(kPlacementSection, "Height", kHeight) == kCollapsedHeight;
+    Resize(expanded.cx, collapsed ? kCollapsedHeight : m_expandedHeight);
     const int maxX = (std::max)(0, static_cast<int>(viewport.right) - m_w);
     const int maxY = (std::max)(0, static_cast<int>(viewport.bottom) - m_h);
     const int x = std::clamp(LoadSettingsIniInt(kPlacementSection, "X", 0), 0, maxX);
@@ -72,12 +89,36 @@ void UIQuestWnd::RestorePlacement()
 void UIQuestWnd::StoreInfo()
 {
     SaveSettingsIniIntValues(kPlacementSection,
-        {{"X", m_x}, {"Y", m_y}, {"Height", m_h}, {"Tab", static_cast<int>(m_tab)}});
+        {{"X", m_x}, {"Y", m_y}, {"Width", m_w}, {"Height", m_h}, {"ExpandedHeight", m_expandedHeight},
+            {"Tab", static_cast<int>(m_tab)}});
 }
 
 bool UIQuestWnd::IsCollapsed() const
 {
     return m_h == kCollapsedHeight;
+}
+
+int UIQuestWnd::FooterTop() const
+{
+    return m_expandedHeight - 32;
+}
+
+std::size_t UIQuestWnd::PageSize() const
+{
+    return (FooterTop() - kFirstRow) / kRowHeight;
+}
+
+void UIQuestWnd::FitExpandedFrame()
+{
+    const auto viewport = g_windowMgr.GetChatClientRect();
+    const int maxX = (std::max)(0, static_cast<int>(viewport.right) - m_w);
+    const int maxY = (std::max)(0, static_cast<int>(viewport.bottom) - m_h);
+    const int x = std::clamp(m_x, 0, maxX);
+    const int y = std::clamp(m_y, 0, maxY);
+    if (x != m_x || y != m_y) {
+        Move(x, y);
+        g_windowMgr.EndFrameDrag(this);
+    }
 }
 
 std::vector<u32> UIQuestWnd::QuestIds() const
@@ -94,7 +135,8 @@ std::vector<u32> UIQuestWnd::QuestIds() const
 
 std::size_t UIQuestWnd::PageOffset(std::size_t size) const
 {
-    return size ? (std::min)(m_offset, (size - 1) / kRows * kRows) : 0;
+    const auto pageSize = PageSize();
+    return size ? (std::min)(m_offset, size - 1) / pageSize * pageSize : 0;
 }
 
 u32 UIQuestWnd::SelectedId(const std::vector<u32>& ids) const
@@ -102,7 +144,7 @@ u32 UIQuestWnd::SelectedId(const std::vector<u32>& ids) const
     if (ids.empty()) return 0;
     const auto offset = PageOffset(ids.size());
     const auto first = ids.begin() + offset;
-    const auto end = first + (std::min<std::size_t>)(kRows, ids.size() - offset);
+    const auto end = first + (std::min)(PageSize(), ids.size() - offset);
     return std::find(first, end, m_selectedId) != end ? m_selectedId : *first;
 }
 
@@ -131,9 +173,12 @@ UIQuestWnd::Display UIQuestWnd::GetDisplay(u64 now) const
     const u32 selected = SelectedId(ids);
     Display display;
     display.tab = static_cast<int>(m_tab);
+    display.footer = FooterTop();
+    display.objectivesTop = (std::min)(190, display.footer - 60);
+    const auto end = (std::min)(ids.size(), offset + PageSize());
     display.previous = offset > 0;
-    display.next = offset + kRows < ids.size();
-    for (std::size_t index = offset; index < ids.size() && index < offset + kRows; ++index) {
+    display.next = end < ids.size();
+    for (std::size_t index = offset; index < end; ++index) {
         const auto id = ids[index];
         display.rows.push_back({id, Title(id), journal.states.at(id) == ro::quest::State::Active, id == selected});
     }
@@ -183,11 +228,11 @@ void UIQuestWnd::OnDraw()
     };
     constexpr UINT single = DT_SINGLELINE | DT_VCENTER | DT_END_ELLIPSIS;
     const int titleHeight = (std::min)(m_h, kTitleHeight);
-    fill({0, 0, kWidth, m_h}, RGB(255, 255, 255));
-    fill({0, 0, kWidth, titleHeight}, RGB(222, 230, 241));
-    draw("Quest Journal", {8, 0, kWidth - 40, titleHeight}, single);
-    draw(IsCollapsed() ? "+" : "-", {kWidth - 36, 0, kWidth - 18, titleHeight}, single | DT_CENTER);
-    draw("x", {kWidth - 18, 0, kWidth, titleHeight}, single | DT_CENTER);
+    fill({0, 0, m_w, m_h}, RGB(255, 255, 255));
+    fill({0, 0, m_w, titleHeight}, RGB(222, 230, 241));
+    draw("Quest Journal", {8, 0, m_w - 40, titleHeight}, single);
+    draw(IsCollapsed() ? "+" : "-", {m_w - 36, 0, m_w - 18, titleHeight}, single | DT_CENTER);
+    draw("x", {m_w - 18, 0, m_w, titleHeight}, single | DT_CENTER);
     if (IsCollapsed()) {
         ReleaseDrawTarget(dc);
         return;
@@ -206,19 +251,24 @@ void UIQuestWnd::OnDraw()
         draw(text, {9, y, kListWidth - 8, y + kRowHeight}, single);
         y += kRowHeight;
     }
-    draw(display.previous ? "Previous" : "", {8, kFooter, 86, 294}, single);
-    draw(display.next ? "Next" : "", {110, kFooter, kListWidth - 8, 294}, single);
-    draw(display.title, {kDetails, 24, kWidth - 8, 47}, single);
-    draw(display.expiry, {kDetails, 47, kWidth - 8, 67}, single);
-    draw(display.description, {kDetails, 72, kWidth - 10, 185}, DT_WORDBREAK | DT_END_ELLIPSIS);
-    y = 190;
+    const int footerEnd = m_h - 6;
+    draw(display.previous ? "Previous" : "", {8, display.footer, 86, footerEnd}, single);
+    draw(display.next ? "Next" : "", {110, display.footer, kListWidth - 8, footerEnd}, single);
+    draw(display.title, {kDetails, 24, m_w - 8, 47}, single);
+    draw(display.expiry, {kDetails, 47, m_w - 8, 67}, single);
+    draw(display.description, {kDetails, 72, m_w - 10, display.objectivesTop - 5},
+        DT_WORDBREAK | DT_END_ELLIPSIS);
+    y = display.objectivesTop;
     for (const auto& objective : display.objectives) {
-        draw(objective, {kDetails, y, kWidth - 8, y + 20}, single);
+        draw(objective, {kDetails, y, m_w - 8, y + 20}, single);
         y += 20;
     }
     if (!display.action.empty()) {
-        fill({kDetails, kFooter, kDetails + 100, 294}, RGB(222, 230, 241));
-        draw(display.action, {kDetails, kFooter, kDetails + 100, 294}, single | DT_CENTER);
+        fill({kDetails, display.footer, kDetails + 100, footerEnd}, RGB(222, 230, 241));
+        draw(display.action, {kDetails, display.footer, kDetails + 100, footerEnd}, single | DT_CENTER);
+    }
+    for (int length = 3; length <= 9; length += 3) {
+        fill({m_w - length - 3, m_h - 13 + length, m_w - 3, m_h - 12 + length}, RGB(111, 127, 144));
     }
     ReleaseDrawTarget(dc);
 }
@@ -227,16 +277,20 @@ int UIQuestWnd::Hit(int x, int y) const
 {
     x -= m_x;
     y -= m_y;
-    if (x < 0 || x >= kWidth || y < 0 || y >= m_h) return 0;
-    if (y < kTitleHeight && x >= kWidth - 36) {
-        return x >= kWidth - 18 ? kClose : kToggleSize;
+    if (x < 0 || x >= m_w || y < 0 || y >= m_h) return 0;
+    if (y < kTitleHeight && x >= m_w - 36) {
+        return x >= m_w - 18 ? kClose : kToggleSize;
+    }
+    if (IsCollapsed()) return 0;
+    if (x >= m_w - kResizeGrip && y >= m_h - kResizeGrip) {
+        return kResize;
     }
     if (y >= kTitleHeight && y < kFirstRow && x < 3 * kTabWidth) {
         return kFirstTab - x / kTabWidth;
     }
-    if (x < kListWidth && y >= kFirstRow && y < kFirstRow + kRows * kRowHeight)
+    if (x < kListWidth && y >= kFirstRow && y < kFirstRow + static_cast<int>(PageSize()) * kRowHeight)
         return (y - kFirstRow) / kRowHeight + 1;
-    if (y < kFooter || y >= 294) return 0;
+    if (y < FooterTop() || y >= m_h - 6) return 0;
     if (x >= 8 && x < 86) return kPrevious;
     if (x >= 110 && x < kListWidth - 8) return kNext;
     if (x >= kDetails && x < kDetails + 100) return kActivity;
@@ -247,6 +301,13 @@ void UIQuestWnd::OnLBtnDown(int x, int y)
 {
     m_pressed = Hit(x, y);
     m_pressedId = 0;
+    if (m_pressed == kResize) {
+        m_resizing = true;
+        m_resizeStart = {x, y};
+        m_resizeSize = {m_w, m_h};
+        if (g_hMainWnd) SetCapture(g_hMainWnd);
+        return;
+    }
     if (m_pressed == kActivity || m_pressed > 0) {
         const auto ids = QuestIds();
         m_pressedId = m_pressed == kActivity ? SelectedId(ids) : RowId(ids, m_pressed);
@@ -259,6 +320,11 @@ void UIQuestWnd::OnLBtnDown(int x, int y)
 
 void UIQuestWnd::OnLBtnUp(int x, int y)
 {
+    if (m_resizing) {
+        OnMouseMove(x, y);
+        CancelPointerCapture();
+        return;
+    }
     const int pressed = m_pressed;
     m_pressed = 0;
     UIFrameWnd::OnLBtnUp(x, y);
@@ -269,8 +335,9 @@ void UIQuestWnd::OnLBtnUp(int x, int y)
     }
     if (pressed == kToggleSize) {
         const int previousHeight = m_h;
-        Resize(kWidth, IsCollapsed() ? kHeight : kCollapsedHeight);
+        Resize(m_w, IsCollapsed() ? m_expandedHeight : kCollapsedHeight);
         g_windowMgr.MoveSnapNeighborsAfterHeightChange(this, previousHeight);
+        if (!IsCollapsed()) FitExpandedFrame();
         StoreInfo();
         return;
     }
@@ -297,13 +364,44 @@ void UIQuestWnd::OnLBtnUp(int x, int y)
     }
 }
 
+void UIQuestWnd::OnMouseMove(int x, int y)
+{
+    if (!m_resizing) {
+        UIFrameWnd::OnMouseMove(x, y);
+        return;
+    }
+    const auto viewport = g_windowMgr.GetChatClientRect();
+    const int width = m_resizeSize.cx + (x - m_resizeStart.x) / kWidthStep * kWidthStep;
+    const int height = m_resizeSize.cy + (y - m_resizeStart.y) / kRowHeight * kRowHeight;
+    const auto size = ExpandedSize(width, height, viewport.right - m_x, viewport.bottom - m_y);
+    m_expandedHeight = size.cy;
+    Resize(size.cx, size.cy);
+}
+
+void UIQuestWnd::CancelPointerCapture()
+{
+    if (!m_resizing) return;
+    m_resizing = false;
+    m_pressed = 0;
+    if (g_windowMgr.m_captureWindow == this) g_windowMgr.m_captureWindow = nullptr;
+    if (g_hMainWnd && GetCapture() == g_hMainWnd) ReleaseCapture();
+    if (m_h != m_resizeSize.cy) {
+        g_windowMgr.MoveSnapNeighborsAfterHeightChange(this, m_resizeSize.cy);
+    } else if (m_w != m_resizeSize.cx) {
+        g_windowMgr.EndFrameDrag(this);
+    }
+    FitExpandedFrame();
+    StoreInfo();
+}
+
 void UIQuestWnd::OnWheel(int delta)
 {
     if (IsCollapsed()) return;
     const auto size = QuestIds().size();
     const auto offset = PageOffset(size);
-    if (delta > 0 && offset >= kRows) m_offset = offset - kRows;
-    else if (delta < 0 && offset + kRows < size) m_offset = offset + kRows;
+    const auto pageSize = PageSize();
+    if (delta > 0 && offset >= pageSize) m_offset = offset - pageSize;
+    else if (delta < 0 && offset + pageSize < size) m_offset = offset + pageSize;
     else return;
     m_selectedId = 0;
 }
