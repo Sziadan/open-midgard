@@ -6248,3 +6248,7 @@ The seller reopened at a different price while the buyer held the original quote
 ## 2026-11-29 — PK37.02 live autotrade and restart restoration
 
 The seller returned to login on `0081` result `15` while the shop remained available. A buyer purchased part of the stock, and a fresh map-server process restored the remaining items at the original price. The final purchase delivered the items before removing the board. SQL confirmed both wallets, the completed inventory transfer, and the removal of the shop records. [Autotrade evidence](evidence/PK37.02-vending-snapshots.md#live-autotrade-detach-and-sell-out)
+
+## 2026-11-29 — PK37.02 live NPC shop prices and settlement
+
+The isolated server settled the quoted discount and overcharge and preserved the buyer's state on insufficient funds. A fresh affordable purchase succeeded. A second run confirmed that a 28-Zeny sale credits only five when the wallet is five below the cap. SQL matched the final balances and stock. All four sessions exited normally, and the packet-stream and NPC quantity render checks passed. [NPC shop evidence](evidence/PK37.09-npc-transactions.md#isolated-live-npc-prices-and-settlement)
