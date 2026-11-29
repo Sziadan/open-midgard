@@ -1033,7 +1033,7 @@
       "commit_subject": "packet(PK27.03): prevent stale egg links on slot reuse"
     },
     "PK27.04": {
-      "status": "IN_PROGRESS",
+      "status": "COMPLETED",
       "evidence": [
         "docs/packets/evidence/PK27-pet-window.md",
         "docs/packets/evidence/PK27-pet-summary.md",
@@ -1068,9 +1068,12 @@
         "docs/packets/evidence/PK27-prompt-modern-overlay.md",
         "docs/packets/evidence/PK27-prompt-skin.md",
         "docs/packets/evidence/PK27-prompt-skin-zip.md",
-        "docs/packets/evidence/PK27-prompt-picker.md"
+        "docs/packets/evidence/PK27-prompt-picker.md",
+        "docs/packets/evidence/PK27.02-pet-feed-action.md",
+        "docs/packets/evidence/PK27.03-pet-follow-and-warp.md",
+        "docs/packets/evidence/PK27.03-pet-map-ownership.md"
       ],
-      "commit_subject": "packet(PK27): expose ground prompt skin selection"
+      "commit_subject": "test(PK27.04): verify live pet map-server re-entry"
     },
     "PK28.01": {
       "status": "COMPLETED",

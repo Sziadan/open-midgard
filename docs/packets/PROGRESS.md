@@ -6144,3 +6144,7 @@ The selected server accepted one confirmed feed, consumed Apple Juice, then reje
 ## 2026-11-29 — PK27.04 live capture, hatch, same-map warp and return
 
 The selected Windows client verified capture refusal and success, hatch through the egg list, refreshed pet ownership after a same-map warp, and return to the same egg. Fixed a logout crash caused by the same-map warp registering the player twice under distinct account and character IDs. The rebuilt client exited cleanly and SQL confirmed the returned egg. Pet re-entry on a different map server remains open. [Live lifecycle and crash evidence](evidence/PK27.03-pet-map-ownership.md#live-capture-hatch-warp-and-return-to-egg)
+
+## 2026-11-29 — PK27.04 live pet map-server re-entry
+
+The selected Windows client transferred a hatched Poring from the Prontera map server to Izlude. It bound the destination actor to the same egg, returned it to egg, and exited cleanly. SQL verified the exact pet row created at capture. Six Windows checks passed. PK27.04 is complete, with 237 completed steps and 26 open. [Live map-server re-entry](evidence/PK27.03-pet-map-ownership.md#live-re-entry-across-map-servers)
