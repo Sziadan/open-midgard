@@ -6292,3 +6292,7 @@ The render replay clicked a projected NPC billboard through the Windows input pa
 ## 2026-11-29 — PK25.04 live script NPC dialogue
 
 Two Windows clients advanced a live NPC greeting and exercised menu selection, numeric and string input, and Close. Escape cancelled the second client's menu, and it reopened the interaction and chose Exit. SQL confirmed the first client's values, and both clients logged out normally. [Live dialogue evidence](evidence/PK25.04-verification-boundary.md#live-scripted-dialogue)
+
+## 2026-11-29 — PK25.04 live NPC dialog timeouts
+
+The selected server closed an idle menu and an idle numeric prompt after roughly 61 seconds. Both clients used Close, walked to a new cell, reopened the conversation, and logged out normally. SQL confirmed that the unsubmitted input was discarded. [Live timeout evidence](evidence/PK25.04-verification-boundary.md#live-menu-and-numeric-prompt-timeouts)
