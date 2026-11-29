@@ -11268,15 +11268,21 @@ bool CGameMode::ResolveCursorDrawPosition(int rawX, int rawY, int* drawX, int* d
         || m_canRotateView || m_isLeftButtonHeld || m_dragType != 0
         || IsWorldHoverBlockedByUi(rawX, rawY)) return false;
     const bool pendingSkill = HasPendingSkillUse(*this);
+    const auto skillId = static_cast<u16>(m_skillUseInfo.id & 0xFFFF);
     if (pendingSkill) {
-        const auto useMode = ResolveShortcutSkillUseMode(static_cast<u16>(m_skillUseInfo.id & 0xFFFF));
+        const auto useMode = ResolveShortcutSkillUseMode(skillId);
         if (useMode != ShortcutSkillUseMode::ActorTarget) return false;
     }
     // Ref ProcessMouseSnap changes the drawn cursor only. Never feed this
     // coordinate back into physical mouse movement, ground aiming or UI input.
+    using ro::cursor::SnapActor;
+    if (pendingSkill && skillId == 231) {
+        return m_world->ResolveCursorSnap(m_view->GetViewMatrix(), m_view->GetCameraLongitude(),
+            rawX, rawY, SnapActor::Companion, false, drawX, drawY);
+    }
     const bool allowMonsters = pendingSkill ? g_session.m_monsterSnapOnSkill : g_session.m_monsterSnapOnAttack;
     return m_world->ResolveCursorSnap(m_view->GetViewMatrix(), m_view->GetCameraLongitude(),
-        rawX, rawY, allowMonsters, g_session.m_isItemSnap, drawX, drawY);
+        rawX, rawY, allowMonsters ? SnapActor::Monster : SnapActor::None, g_session.m_isItemSnap, drawX, drawY);
 }
 
 std::string CGameMode::ResolveCharacterName(u32 characterId)

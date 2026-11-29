@@ -7470,13 +7470,16 @@ bool CWorld::FindHoveredActorScreen(const matrix& viewMatrix,
 }
 
 bool CWorld::ResolveCursorSnap(const matrix& viewMatrix, float cameraLongitude,
-    int screenX, int screenY, bool allowMonsters, bool allowItems, int* outX, int* outY) const
+    int screenX, int screenY, ro::cursor::SnapActor actorKind, bool allowItems, int* outX, int* outY) const
 {
-    if (!outX || !outY || (!allowMonsters && !allowItems)) return false;
+    using ro::cursor::SnapActor;
+    if (!outX || !outY || (actorKind == SnapActor::None && !allowItems)) return false;
     CGameActor* actor = nullptr;
     if (FindHoveredActorScreen(viewMatrix, cameraLongitude, screenX, screenY, &actor, nullptr, nullptr)) {
-        // Ref ProcessMouseSnap's monster job gate; keep NPCs and PCs unsnapped.
-        if (!allowMonsters || !actor || actor->m_job <= 1000 || actor->m_job >= 1986) return false;
+        if (actorKind == SnapActor::None || !actor) return false;
+        const int job = actor->m_job;
+        // These companion jobs always produce class-4 picks in the reference.
+        if (actorKind == SnapActor::Companion ? job <= 6000 || job >= 6048 : job <= 1000 || job >= 1986) return false;
         for (const auto& entry : m_billboardFrameEntries) {
             if (entry.actor != actor) continue;
             *outX = static_cast<int>((entry.left + entry.right) * 0.5f);

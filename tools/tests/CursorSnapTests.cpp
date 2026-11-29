@@ -34,11 +34,11 @@ struct CWorld {
         return *actor!=nullptr;
     }
     bool FindHoveredGroundItemScreen(const matrix&,int,int,CItem**,int*,int*) const;
-    bool ResolveCursorSnap(const matrix&,float,int,int,bool,bool,int*,int*) const;
+    bool ResolveCursorSnap(const matrix&,float,int,int,ro::cursor::SnapActor,bool,int*,int*) const;
 };
 enum class ShortcutSkillUseMode { ActorTarget,GroundTarget,SkillTarget };
 ShortcutSkillUseMode ResolveShortcutSkillUseMode(u16 id) {
-    return id==28 || id==10000?ShortcutSkillUseMode::ActorTarget:ShortcutSkillUseMode::GroundTarget;
+    return id==28 || id==231 || id==10000?ShortcutSkillUseMode::ActorTarget:ShortcutSkillUseMode::GroundTarget;
 }
 bool uiBlocked=false;
 bool IsWorldHoverBlockedByUi(int,int) { return uiBlocked; }
@@ -93,5 +93,19 @@ int main() {
     g_session.m_monsterSnapOnSkill=true;
     mode.m_skillUseInfo={10000,0,5,2};assert(mode.ResolveCursorDrawPosition(210,220,&x,&y));
     assert(!mode.ResolveCursorDrawPosition(105,105,&x,&y));
+    mode.m_skillUseInfo={231,1,5,2};
+    g_session.m_isItemSnap=true;
+    assert(!mode.ResolveCursorDrawPosition(105,105,&x,&y));
+    assert(!mode.ResolveCursorDrawPosition(210,220,&x,&y));
+    g_session.m_monsterSnapOnSkill=false;
+    monster.m_job=6000; assert(!mode.ResolveCursorDrawPosition(208,219,&x,&y));
+    monster.m_job=6001; assert(mode.ResolveCursorDrawPosition(208,219,&x,&y) && x==210 && y==220);
+    monster.m_job=6047; assert(mode.ResolveCursorDrawPosition(208,219,&x,&y) && x==210 && y==220);
+    monster.m_job=6048; assert(!mode.ResolveCursorDrawPosition(208,219,&x,&y));
+    monster.m_job=6001;
+    uiBlocked=true; assert(!mode.ResolveCursorDrawPosition(208,219,&x,&y)); uiBlocked=false;
+    mode.m_skillUseInfo={231,1,5,0};
+    assert(!mode.ResolveCursorDrawPosition(208,219,&x,&y));
+    assert(mode.ResolveCursorDrawPosition(89,105,&x,&y) && x==105 && y==105);
     std::cout << "Production cursor checks passed: minimum pick bounds, item/monster centers, physical input preserved, UI/drag/ground targeting excluded\n";
 }

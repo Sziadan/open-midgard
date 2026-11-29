@@ -1,6 +1,8 @@
 #pragma once
 
 namespace ro::cursor {
+enum class SnapActor { None, Monster, Companion };
+
 struct PickRect { float left, top, right, bottom; };
 
 // Ref Item::SetRenderInfo (34), GameActor::SetRenderInfo (40): integer

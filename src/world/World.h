@@ -1,5 +1,6 @@
 #pragma once
 #include "Types.h"
+#include "world/CursorSnap.h"
 #include "world/GameActor.h"
 #include <string>
 #include <map>
@@ -360,7 +361,7 @@ public:
         int* outLabelY,
         bool includeLocalPlayer = false) const;
     bool ResolveCursorSnap(const matrix& viewMatrix, float cameraLongitude,
-        int screenX, int screenY, bool allowMonsters, bool allowItems, int* outX, int* outY) const;
+        int screenX, int screenY, ro::cursor::SnapActor actorKind, bool allowItems, int* outX, int* outY) const;
     bool FindHoveredSkillScreen(const matrix& viewMatrix,
         int screenX,
         int screenY,
