@@ -20,6 +20,7 @@
 #include "render/Renderer.h"
 #include "ui/UIItemInfoWnd.h"
 #include "ui/UINewChatWnd.h"
+#include "ui/UIChatRoomSettingsWnd.h"
 #include "ui/UIOptionWnd.h"
 #include "ui/UISourceCombo.h"
 #include "core/SettingsIni.h"
@@ -301,6 +302,7 @@ int main(int argc,char** argv) {
             QFile target(output+"/data/idnum2itemdesctable.txt");Require(target.open(QIODevice::WriteOnly) && target.write(bytes)==bytes.size(),"copy rental description failed");
         }
         if(chatState) {
+            Require(SaveSettingsIniString("Graphics", "SkinName", ""), "reset chat skin fixture failed");
             WriteChatComboButtonFixtures(output);
             const QByteArray recipe("1201#\n1 Iron\n10 Jellopy\n#\n");
             QFile target(output + "/data/metalprocessitemlist.txt");

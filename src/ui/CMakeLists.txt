@@ -63,6 +63,7 @@ add_library(ro_ui STATIC
     UINewChatWnd.h
     UINewChatWnd.cpp
     UISourceCombo.cpp
+    UiSkin.cpp
     UISubChatWnd.h
     UISubChatWnd.cpp
     UIChatRoomWnd.h

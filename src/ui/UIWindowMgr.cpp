@@ -5,6 +5,7 @@
 #include "UILoadingWnd.h"
 #include "UINewChatWnd.h"
 #include "UISourceCombo.h"
+#include "UiSkin.h"
 #include "UIChatRoomWnd.h"
 #include "UIChatRoomSettingsWnd.h"
 #include "UIWhisperWnd.h"
@@ -3463,8 +3464,13 @@ UIEditCtrl* UIWindowMgr::GetFocusedCompanionNameEdit() const
     return edit == m_editWindow ? edit : nullptr;
 }
 
-void UIWindowMgr::RefreshGroundPromptSkins()
+void UIWindowMgr::RefreshInterfaceSkins()
 {
+    const auto skin = ReadSelectedUiSkin();
+    if (m_chatWnd) m_chatWnd->RefreshSkin(skin);
+    for (auto* settings : {m_chatRoomMakeWnd, m_chatRoomChangeWnd}) {
+        if (settings) settings->RefreshSkin(skin);
+    }
     for (auto* prompt : m_groundSkillTextWindows)
         if (prompt) prompt->RefreshSkin();
 }

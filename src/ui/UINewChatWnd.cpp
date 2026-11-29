@@ -4,6 +4,7 @@
 #include "ChatWindowState.h"
 #include "UIChatRoomEntry.h"
 #include "UISourceCombo.h"
+#include "UiSkin.h"
 #include "core/Globals.h"
 #include "core/UiMessageStrings.h"
 #include "session/Session.h"
@@ -616,20 +617,6 @@ UINewChatWnd::UINewChatWnd()
       m_transparencyDragActive(0),
       m_tabChannelMasks{}
 {
-    const auto loadButtonArt = [](const char* name) {
-        auto bitmap = LoadChatRoomSkinBitmap(name);
-        auto uri = ChatRoomBitmapUri(bitmap);
-        return ComboButtonArt{std::move(bitmap), std::move(uri)};
-    };
-    m_whisperComboArt = {
-        loadButtonArt("basic_interface\\dialog_btn0.bmp"),
-        loadButtonArt("basic_interface\\dialog_btn1.bmp"),
-        loadButtonArt("basic_interface\\dialog_btn2.bmp"),
-    };
-    m_destinationComboArt = {
-        loadButtonArt("basic_interface\\sys_base_off.bmp"),
-        loadButtonArt("basic_interface\\sys_base_on.bmp"),
-    };
     ro::UiMessageStrings sourceLabels;
     if (sourceLabels.Load()) {
         m_sourceTabLabels[0] = sourceLabels.Get(1291, "ST");
@@ -645,6 +632,26 @@ UINewChatWnd::UINewChatWnd()
     Create(initialWidth, initialHeight);
 
     RestoreSourcePlacement();
+    RefreshSkin(ReadSelectedUiSkin());
+}
+
+void UINewChatWnd::RefreshSkin(const std::string& skin)
+{
+    const auto loadButtonArt = [&skin](const char* name) {
+        auto bitmap = LoadUiSkinBitmap(skin, name);
+        auto uri = ChatRoomBitmapUri(bitmap);
+        return ComboButtonArt{std::move(bitmap), std::move(uri)};
+    };
+    m_whisperComboArt = {
+        loadButtonArt("basic_interface\\dialog_btn0.bmp"),
+        loadButtonArt("basic_interface\\dialog_btn1.bmp"),
+        loadButtonArt("basic_interface\\dialog_btn2.bmp"),
+    };
+    m_destinationComboArt = {
+        loadButtonArt("basic_interface\\sys_base_off.bmp"),
+        loadButtonArt("basic_interface\\sys_base_on.bmp"),
+    };
+    Invalidate();
 }
 
 UINewChatWnd::~UINewChatWnd()

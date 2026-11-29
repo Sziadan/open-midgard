@@ -179,7 +179,29 @@ void CheckOptionSkinComboUi(QGuiApplication& app, QQuickView& view, CGameMode& m
     for (const auto* skin : {"A", "B", "C", "D", "E", "F"}) {
         Require(QDir().mkpath(output + "/skin/" + skin), "create options skin fixture failed");
     }
+    const auto skinPath = output + "/skin/B/basic_interface/";
+    Require(QDir().mkpath(skinPath), "create skin B bitmap directory failed");
+    QImage whisperBitmap(8, 18, QImage::Format_RGB32);
+    whisperBitmap.fill(0xff8946aau);
+    QImage titleBitmap(20, 16, QImage::Format_RGB32);
+    titleBitmap.fill(0xff305c94u);
+    Require(whisperBitmap.save(skinPath + "dialog_btn0.bmp") && titleBitmap.save(skinPath + "titlebar_fix.bmp"),
+        "write live interface skin fixture failed");
+
     Require(SaveSettingsIniString("Graphics", "SkinName", "C"), "save initial skin fixture failed");
+    g_windowMgr.EnsureChatWindowVisible();
+    auto* chat = g_windowMgr.m_chatWnd;
+    Require(chat != nullptr, "chat owner missing before skin change");
+    chat->OnMouseHover(-1, -1);
+    const auto defaultLayout = chat->GetLayoutDisplay();
+    const std::string basicWhisper = defaultLayout.whisperComboUri;
+    const std::string basicDestination = defaultLayout.destinationComboUri;
+    Require(!basicWhisper.empty() && !basicDestination.empty(), "basic chat skin fixture missing");
+    auto* room = static_cast<UIChatRoomSettingsWnd*>(g_windowMgr.MakeWindow(UIWindowMgr::WID_CHATROOMMAKE));
+    Require(room != nullptr, "room settings owner missing before skin change");
+    room->Move(940, 460);
+    room->SetTitleText("Skin change draft");
+    const std::string basicRoomTitle = room->GetFrameUri(true);
     auto* option = static_cast<UIOptionWnd*>(g_windowMgr.MakeWindow(UIWindowMgr::WID_OPTIONWND));
     Require(option != nullptr, "options factory did not produce its window");
     option->Move(220, 180);
@@ -222,6 +244,26 @@ void CheckOptionSkinComboUi(QGuiApplication& app, QQuickView& view, CGameMode& m
     std::string saved;
     Require(TryLoadSettingsIniString("Graphics", "SkinName", &saved) && saved == "B",
         "options skin selection was not persisted");
+    const auto overrideLayout = chat->GetLayoutDisplay();
+    Require(overrideLayout.whisperComboUri != basicWhisper && overrideLayout.destinationComboUri == basicDestination
+        && room->GetFrameUri(true) != basicRoomTitle && !room->GetFrameUri(true).empty()
+        && room->GetTitleText() == "Skin change draft",
+        "live skin change lost the override, an existing fallback, or the room draft");
+    const auto verifyImage = [](const QString& uri, QRgb color) {
+        const auto prefix = QStringLiteral("data:image/png;base64,");
+        Require(uri.startsWith(prefix), "Qt skin bitmap URI missing");
+        const auto bitmap = QImage::fromData(QByteArray::fromBase64(uri.mid(prefix.size()).toLatin1()), "PNG");
+        Require(!bitmap.isNull() && bitmap.pixel(0, 0) == color, "Qt projected the wrong live skin bitmap");
+    };
+    adapter.syncChat();
+    const auto* state = qobject_cast<const QtUiState*>(adapter.stateObject());
+    Require(state && state->chatWindowVisible(), "Qt chat state missing after skin change");
+    const auto chatUi = state->chatWindowUi();
+    const auto whisper = chatUi.value("sourceRects").toMap().value("whisperComboButton").toMap();
+    const auto rooms = chatUi.value("roomSettings").toList();
+    Require(rooms.size() == 1, "Qt room settings projection missing after skin change");
+    verifyImage(whisper.value("image").toString(), 0xff8946aau);
+    verifyImage(rooms.front().toMap().value("titlebar").toString(), 0xff305c94u);
     open();
     click(-1, -1);
     Require(!option->GetSkinCombo() && TryLoadSettingsIniString("Graphics", "SkinName", &saved) && saved == "B",
@@ -230,6 +272,8 @@ void CheckOptionSkinComboUi(QGuiApplication& app, QQuickView& view, CGameMode& m
     click(combo->m_x + 3, combo->m_y + 3);
     Require(!option->GetSkinCombo() && TryLoadSettingsIniString("Graphics", "SkinName", &saved) && saved.empty(),
         "clicking Basic Skin did not clear the named skin");
+    Require(chat->GetLayoutDisplay().whisperComboUri == basicWhisper && room->GetFrameUri(true) == basicRoomTitle
+        && room->GetTitleText() == "Skin change draft", "Basic Skin did not restore originally loaded art");
     open();
     option->SetShow(0);
     Require(!option->GetSkinCombo(), "hiding options left a detached skin combo");

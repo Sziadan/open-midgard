@@ -13,6 +13,7 @@ struct RoomSettingsButton {
 class UIChatRoomSettingsWnd : public UIWindow {
 public:
     explicit UIChatRoomSettingsWnd(bool change);
+    void RefreshSkin(const std::string& skin);
     bool IsChange() const { return m_change; }
     const std::string& GetCaption() const { return m_caption; }
     const std::string& GetTitleText() const { return m_title; }

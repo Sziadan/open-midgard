@@ -83,6 +83,7 @@ public:
     void ScrollSourceHistory(int rows);
     int GetSourceSelectedRow() const { return m_sourceViews[m_sourceTab].selected; }
     ChatWindowLayoutDisplay GetLayoutDisplay() const;
+    void RefreshSkin(const std::string& skin);
     UIWindow* GetSourceCombo() const;
     SourceComboDisplay GetSourceComboDisplay() const;
 

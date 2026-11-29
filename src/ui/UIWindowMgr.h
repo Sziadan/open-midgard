@@ -299,7 +299,7 @@ public:
     void OnChar(char c);
     UIGroundSkillTextWnd* GetFocusedGroundSkillText() const;
     UIEditCtrl* GetFocusedCompanionNameEdit() const;
-    void RefreshGroundPromptSkins();
+    void RefreshInterfaceSkins();
     void OnKeyDown(int virtualKey);
     bool OnQtKeyDown(int virtualKey, bool isAltDown, bool isCtrlDown, bool isShiftDown);
     ShortcutKeyBinding GetShortcutKeyBinding(int slotIndex) const;

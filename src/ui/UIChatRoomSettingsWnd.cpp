@@ -1,4 +1,5 @@
 #include "UIChatRoomSettingsWnd.h"
+#include "UiSkin.h"
 #include "UIWindowMgr.h"
 #include "ChatText.h"
 #include "core/Globals.h"
@@ -28,10 +29,10 @@ void Text(HDC dc,RECT r,const std::string& text,bool wrap=false,u32 rgb=0)
     shopui::DrawWindowTextRect(dc,r,text,RGB((rgb>>16)&255,(rgb>>8)&255,rgb&255),DT_LEFT|DT_TOP|DT_NOPREFIX|(wrap?DT_WORDBREAK:DT_SINGLELINE));
 #endif
 }
-RoomSettingsButton Button(int id,int x,int y,const char* a,const char* b,const char* c)
+RoomSettingsButton Button(const std::string& skin,int id,int x,int y,const char* a,const char* b,const char* c)
 {
     RoomSettingsButton result;result.id=id;result.x=x;result.y=y;const char* names[]={a,b,c};
-    for(int i=0;i<3;++i){result.bitmaps[i]=LoadChatRoomSkinBitmap(names[i]);result.uris[i]=ChatRoomBitmapUri(result.bitmaps[i]);}
+    for(int i=0;i<3;++i){result.bitmaps[i]=LoadUiSkinBitmap(skin,names[i]);result.uris[i]=ChatRoomBitmapUri(result.bitmaps[i]);}
     return result;
 }
 void PaintButton(HDC dc,const UIWindow& owner,const RoomSettingsButton& button,int state)
@@ -62,13 +63,18 @@ UIChatRoomSettingsWnd::UIChatRoomSettingsWnd(bool change):m_change(change)
     ro::UiMessageStrings table;table.Load();m_caption=table.Get(change?126:125,change?"Room settings":"Create room");
     m_suffix=table.Get(131," people");m_classLabel=table.Get(130,"Chat room");
     m_publicLabel=table.Get(201,"Public");m_privateLabel=table.Get(200,"Private");
-    m_titlebar=LoadChatRoomSkinBitmap("basic_interface\\titlebar_fix.bmp");m_background=LoadChatRoomSkinBitmap("basic_interface\\chatwin0_bg.bmp");
+    RefreshSkin(ReadSelectedUiSkin());
+}
+void UIChatRoomSettingsWnd::RefreshSkin(const std::string& skin)
+{
+    m_titlebar=LoadUiSkinBitmap(skin,"basic_interface\\titlebar_fix.bmp");m_background=LoadUiSkinBitmap(skin,"basic_interface\\chatwin0_bg.bmp");
     m_titlebarUri=ChatRoomBitmapUri(m_titlebar);m_backgroundUri=ChatRoomBitmapUri(m_background);
-    m_buttons={Button(118,189,96,"btn_ok.bmp","btn_ok_a.bmp","btn_ok_b.bmp"),
-        Button(119,234,96,"btn_cancel.bmp","btn_cancel_a.bmp","btn_cancel_b.bmp"),
-        Button(135,266,3,"basic_interface\\sys_close_off.bmp","basic_interface\\sys_close_on.bmp","basic_interface\\sys_close_on.bmp"),
-        Button(162,119,46,"basic_interface\\txtbox_btn_a.bmp","basic_interface\\txtbox_btn_b.bmp","basic_interface\\txtbox_btn_c.bmp"),
-        Button(163,256,46,"basic_interface\\txtbox_btn_a.bmp","basic_interface\\txtbox_btn_b.bmp","basic_interface\\txtbox_btn_c.bmp")};
+    m_buttons={Button(skin,118,189,96,"btn_ok.bmp","btn_ok_a.bmp","btn_ok_b.bmp"),
+        Button(skin,119,234,96,"btn_cancel.bmp","btn_cancel_a.bmp","btn_cancel_b.bmp"),
+        Button(skin,135,266,3,"basic_interface\\sys_close_off.bmp","basic_interface\\sys_close_on.bmp","basic_interface\\sys_close_on.bmp"),
+        Button(skin,162,119,46,"basic_interface\\txtbox_btn_a.bmp","basic_interface\\txtbox_btn_b.bmp","basic_interface\\txtbox_btn_c.bmp"),
+        Button(skin,163,256,46,"basic_interface\\txtbox_btn_a.bmp","basic_interface\\txtbox_btn_b.bmp","basic_interface\\txtbox_btn_c.bmp")};
+    Invalidate();
 }
 const RoomSettingsButton* UIChatRoomSettingsWnd::GetButton(int id) const
 {
@@ -271,13 +277,14 @@ void UIChatRoomSettingsWnd::OnDraw()
 UIChatRoomMessageBox::UIChatRoomMessageBox(std::string text,int messageId):m_text(std::move(text)),m_messageId(messageId),m_previousEdit(g_windowMgr.m_editWindow)
 {
     Create(280,120);const auto client=g_windowMgr.GetChatClientRect();Move((client.right-640)/2+185,(client.bottom-480)/2+180);
-    m_ok=Button(118,189,96,"btn_ok.bmp","btn_ok_a.bmp","btn_ok_b.bmp");
+    m_ok=Button(ReadSelectedUiSkin(),118,189,96,"btn_ok.bmp","btn_ok_a.bmp","btn_ok_b.bmp");
 }
 void UIChatRoomMessageBox::ConfigureConfirmation(UIWindow* owner,std::function<void(bool)> completion)
 {
     m_sourceOwner=owner;m_completion=std::move(completion);
-    m_ok=Button(121,150,96,"btn_ok.bmp","btn_ok_a.bmp","btn_ok_b.bmp");
-    m_cancel=Button(122,215,96,"btn_cancel.bmp","btn_cancel_a.bmp","btn_cancel_b.bmp");
+    const auto skin=ReadSelectedUiSkin();
+    m_ok=Button(skin,121,150,96,"btn_ok.bmp","btn_ok_a.bmp","btn_ok_b.bmp");
+    m_cancel=Button(skin,122,215,96,"btn_cancel.bmp","btn_cancel_a.bmp","btn_cancel_b.bmp");
 }
 void UIChatRoomMessageBox::SetMessageBodyHeight(int height)
 {

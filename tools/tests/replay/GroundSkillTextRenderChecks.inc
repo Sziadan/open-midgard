@@ -484,28 +484,45 @@
             Require(SaveSettingsIniString("Graphics","SkinName","<Basic Skin>"), "basic skin setting save failed");
             Require(g_windowMgr.MakeWindow(84) == prompt && prompt->GetColorChipRgb(2,2) == 0x123456u,
                 "basic skin did not restore the original palette");
-            UIOptionWnd options;
-            options.SetShow(1);
+            auto* options = static_cast<UIOptionWnd*>(g_windowMgr.MakeWindow(UIWindowMgr::WID_OPTIONWND));
+            Require(options != nullptr, "options owner missing for ground-prompt skin refresh");
+            options->Move(20, 20);
+            const auto click = [](int x, int y) {
+                g_windowMgr.OnLBtnDown(x, y);
+                g_windowMgr.OnLBtnUp(x, y);
+            };
             UIOptionWnd::DisplayData settings;
-            Require(options.GetDisplayDataForQt(&settings), "could not read settings geometry");
+            Require(options->GetDisplayDataForQt(&settings), "could not read settings geometry");
             const auto graphics = std::find_if(settings.tabs.begin(), settings.tabs.end(),
                 [](const auto& tab) { return tab.label == "Graphics"; });
             Require(graphics != settings.tabs.end(), "graphics settings tab missing");
-            options.OnLBtnDown(graphics->x + 2, graphics->y + 2);
-            Require(options.GetDisplayDataForQt(&settings), "could not read graphics controls");
+            click(graphics->x + 2, graphics->y + 2);
+            Require(options->GetDisplayDataForQt(&settings), "could not read graphics controls");
             const auto skinRow = std::find_if(settings.graphicsRows.begin(), settings.graphicsRows.end(),
                 [](const auto& row) { return row.label == "Ground prompt skin"; });
             Require(skinRow != settings.graphicsRows.end() && skinRow->value == "Basic Skin",
                 "graphics skin control did not show the default choice");
-            options.OnLBtnDown(skinRow->prevX + 2, skinRow->prevY + 2);
+            const auto selectSkin = [&](const std::string& name) {
+                click(skinRow->nextX + 2, skinRow->nextY + 2);
+                const auto* combo = options->GetSkinCombo();
+                Require(combo != nullptr, "graphics skin chooser did not open");
+                const auto display = combo->Display();
+                const auto row = std::find(display.rows.begin(), display.rows.end(), name);
+                Require(row != display.rows.end(), "expected skin is missing from the chooser");
+                click(combo->m_x + 5, combo->m_y + 16 * static_cast<int>(row - display.rows.begin()) + 4);
+                Require(!options->GetSkinCombo(), "skin chooser did not close after selection");
+            };
+            selectSkin("PacketSkinZip");
             Require(LoadSettingsIniString("Graphics","SkinName","") == "PacketSkinZip"
                 && prompt->GetColorChipRgb(2,2) == 0x42ac6cu,
                 "settings control did not select the ZIP or refresh the open prompt");
-            options.OnLBtnDown(skinRow->nextX + 2, skinRow->nextY + 2);
-            options.OnLBtnDown(skinRow->nextX + 2, skinRow->nextY + 2);
+            selectSkin("Basic Skin");
+            Require(prompt->GetColorChipRgb(2,2) == 0x123456u, "chooser did not restore the basic palette");
+            selectSkin("PacketSkinA");
             Require(LoadSettingsIniString("Graphics","SkinName","") == "PacketSkinA"
                 && prompt->GetColorChipRgb(2,2) == 0x26b478u,
-                "settings control did not wrap through Basic Skin to the first directory");
+                "settings chooser did not select the directory or refresh the open prompt");
+            g_windowMgr.DeleteWindow(options);
             g_windowMgr.DeleteWindow(prompt);
         }
         g_windowMgr.m_editWindow=oldFocus;

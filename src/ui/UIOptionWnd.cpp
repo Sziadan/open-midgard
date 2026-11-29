@@ -1434,7 +1434,7 @@ void UIOptionWnd::OpenSkinCombo()
         if (_stricmp(next.c_str(), m_groundPromptSkin.c_str()) != 0
             && SaveSettingsIniString("Graphics", "SkinName", next)) {
             m_groundPromptSkin = next;
-            g_windowMgr.RefreshGroundPromptSkins();
+            g_windowMgr.RefreshInterfaceSkins();
             Invalidate();
         }
     };
