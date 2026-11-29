@@ -5537,3 +5537,9 @@ Commit subject `packet(PK45.03): retry movement acknowledgments across clock rol
 The selected server sends entrant HP to nearby party members and sends visible peers' HP directly to the entrant during nearby-actor enumeration. Initial connection supplies the roster before that visibility pass. The production roster replay covers both audiences, including a fresh entrant HP update received while the peer still has the old map in its roster. The cache preserves the fresh HP and eligibility resumes with the map update. The packet stream, world-entry handoff, minimap render, party position and plan checks passed. Two-client live acceptance remains open. [Guild and party review](evidence/PK48.04-guild-and-party-leaf-audit.md#party-lifecycle)
 
 Commit subject `test(PK15.05): verify party map entry HP delivery`. Next is the PK12.05 guild outcome self-review.
+
+## 2026-11-29 — PK12.05 guild outcome ordering
+
+The selected withdrawal callback sends the expulsion notice before a refreshed roster for the selected online recipient. The production stream replay separates the frames with a one-packet budget and checks removal, a single notice, preserved local authority, and a later legitimate rejoin. The selected withdrawal and dissolution callbacks check current server ownership before sending. The full stream, world-entry handoff and three focused guild checks passed. Live guild acceptance remains open. [Guild evidence](evidence/PK48.04-guild-and-party-leaf-audit.md#guild-outcome-ordering)
+
+Commit subject `test(PK12.05): verify guild expulsion and roster ordering`. Next is the PK45.04 commerce UI self-review.

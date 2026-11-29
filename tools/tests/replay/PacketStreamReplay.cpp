@@ -9083,6 +9083,42 @@ void GuildSummaryAndRosterReplay()
     receive(belongs);
     Require(local.guildId == 77 && window.loaded && window.members.size() == 1 && window.online == 1,
         "matching affiliation did not publish the summary and roster sent ahead of it");
+
+    auto twoMemberRoster = roster;
+    twoMemberRoster.insert(twoMemberRoster.end(), roster.begin() + 4, roster.end());
+    twoMemberRoster[2] = static_cast<u8>(twoMemberRoster.size());
+    constexpr u32 departingAid = 300;
+    constexpr u32 departingCid = 400;
+    const size_t departingRow = roster.size();
+    twoMemberRoster[departingRow] = 0x2c;
+    twoMemberRoster[departingRow + 1] = 0x01;
+    twoMemberRoster[departingRow + 4] = 0x90;
+    twoMemberRoster[departingRow + 5] = 0x01;
+    std::memset(twoMemberRoster.data() + departingRow + 80, 0, 24);
+    std::memcpy(twoMemberRoster.data() + departingRow + 80, "Departing", 9);
+    receive(twoMemberRoster);
+    Require(window.members.size() == 2 && window.online == 2
+        && window.members.back().account == departingAid && window.members.back().character == departingCid,
+        "guild expulsion fixture did not install both selected roster rows");
+    mode.m_guildPosList[departingAid] = {50, 70, 0};
+    const auto beforeNotice = g_windowMgr.GetChatEvents().size();
+    auto withdrawal = Unhex("5c01");
+    withdrawal.resize(90);
+    std::memcpy(withdrawal.data() + 2, "Departing", 9);
+    withdrawal.insert(withdrawal.end(), roster.begin(), roster.end());
+    Require(input.QueueBytes(withdrawal)
+        && ProcessGameModePacketLoop(mode, input, router, 1).packetsDispatched == 1
+        && window.members.size() == 1 && window.online == 1
+        && !mode.m_guildPosList.count(departingAid) && g_windowMgr.GetChatEvents().size() == beforeNotice + 1,
+        "guild expulsion did not take effect before the refreshed roster");
+    Require(ProcessGameModePacketLoop(mode, input, router, 1).packetsDispatched == 1
+        && window.members.size() == 1 && window.members.front().character == 200 && window.online == 1
+        && local.guildId == 77 && g_windowMgr.GetChatEvents().size() == beforeNotice + 1,
+        "guild roster following expulsion did not preserve authority or repeated the notice");
+    receive(twoMemberRoster);
+    Require(window.members.size() == 2 && window.members.back().character == departingCid,
+        "fresh guild roster could not publish the character after a subsequent rejoin");
+
     mode.m_pendingGuildWindow = window;
     mode.m_pendingEmblemGuild = local.guildId;
     mode.m_pendingEmblemData = {1};
