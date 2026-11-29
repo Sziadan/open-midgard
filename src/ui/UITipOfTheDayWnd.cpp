@@ -1,4 +1,5 @@
 #include "UITipOfTheDayWnd.h"
+#include "UiSkin.h"
 #include "ChatScrollBarUi.h"
 #include "UIWindowMgr.h"
 #include "core/Globals.h"
@@ -133,12 +134,19 @@ void UITipTextViewer::OnDraw()
 UITipOfTheDayWnd::UITipOfTheDayWnd()
 {
     m_id=38;m_defPushId=180;m_defCancelPushId=117;Create(280,180);ro::UiMessageStrings table;table.Load();
+    const auto skin=ReadSelectedUiSkin();
     const char* bases[]={"btn_back","btn_next","btn_close"};const char* labels[]={"Back","Next","Close"};const int ids[]={180,152,135};
-    for(int i=0;i<3;++i){const auto base=std::string(bases[i]);m_buttons[i]=new UIFriendOptionButton(ids[i],(base+".bmp").c_str(),(base+"_a.bmp").c_str(),(base+"_b.bmp").c_str(),42,20);
+    for(int i=0;i<3;++i){const auto base=std::string(bases[i]);m_buttons[i]=new UIFriendOptionButton(ids[i],(base+".bmp").c_str(),(base+"_a.bmp").c_str(),(base+"_b.bmp").c_str(),42,20,skin);
         m_buttons[i]->m_text=labels[i];m_buttons[i]->Move(144+45*i,156);AddChild(m_buttons[i]);}
     m_viewer=new UITipTextViewer();m_viewer->Move(10,22);AddChild(m_viewer);
-    m_startup=new UIFriendOptionCheckBox(Utf8(table.Get(176,"")),g_showTipsAtStartup!=0,INT_MAX);m_startup->Move(10,164);AddChild(m_startup);
+    m_startup=new UIFriendOptionCheckBox(Utf8(table.Get(176,"")),g_showTipsAtStartup!=0,INT_MAX,skin);m_startup->Move(10,164);AddChild(m_startup);
     const auto count=g_tipOfTheDay.GetNumTip();if(count){m_index=static_cast<int>(static_cast<std::size_t>(std::rand())%count);ShowCurrentTip();}
+}
+void UITipOfTheDayWnd::RefreshSkin(const std::string& skin)
+{
+    for (auto* button : m_buttons) button->RefreshSkin(skin);
+    m_startup->RefreshSkin(skin);
+    Invalidate();
 }
 void UITipOfTheDayWnd::ShowCurrentTip()
 {

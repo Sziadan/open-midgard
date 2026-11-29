@@ -1,4 +1,5 @@
 #include "UIAutoMessageWnd.h"
+#include "UiSkin.h"
 #include "UIWindowMgr.h"
 #include "UIWhisperWnd.h"
 #include "UINewChatWnd.h"
@@ -37,8 +38,16 @@ UIAutoMessageWnd::UIAutoMessageWnd()
     ro::UiMessageStrings table;table.Load();m_prompt=table.Get(944,"Enter automatic reply.");
     SetInputText(g_session.m_strAutoMSG);m_selected=true;
     m_ok.id=118;m_ok.x=225;m_ok.y=16;
+    RefreshSkin(ReadSelectedUiSkin());
+}
+void UIAutoMessageWnd::RefreshSkin(const std::string& skin)
+{
     const char* names[]={"btn_ok.bmp","btn_ok_a.bmp","btn_ok_b.bmp"};
-    for(int i=0;i<3;++i){m_ok.bitmaps[i]=LoadChatRoomSkinBitmap(names[i]);m_ok.uris[i]=ChatRoomBitmapUri(m_ok.bitmaps[i]);}
+    for (std::size_t i = 0; i < m_ok.bitmaps.size(); ++i) {
+        m_ok.bitmaps[i]=LoadUiSkinBitmap(skin,names[i]);
+        m_ok.uris[i]=ChatRoomBitmapUri(m_ok.bitmaps[i]);
+    }
+    Invalidate();
 }
 void UIAutoMessageWnd::SetInputText(const std::string& text)
 {

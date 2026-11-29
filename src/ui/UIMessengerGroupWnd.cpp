@@ -1,5 +1,6 @@
 #include "UiMetrics.h"
 #include "UIMessengerGroupWnd.h"
+#include "UiSkin.h"
 
 #include "UIPartyOptionWnd.h"
 #include "UIWindowMgr.h"
@@ -238,7 +239,7 @@ void UIMessengerGroupWnd::OnCreate(int x, int y)
     Create(kWindowWidth, kWindowHeight);
     m_id = UIWindowMgr::WID_MESSENGERGROUPWND;
     m_controlsCreated = true;
-    m_friendOptionButton=new UIFriendOptionButton(168,"basic_interface\\mesbtn_04.bmp","basic_interface\\mesbtn_04_a.bmp","basic_interface\\mesbtn_04_b.bmp",24,24);
+    m_friendOptionButton=new UIFriendOptionButton(168,"basic_interface\\mesbtn_04.bmp","basic_interface\\mesbtn_04_a.bmp","basic_interface\\mesbtn_04_b.bmp",24,24,ReadSelectedUiSkin());
     ro::UiMessageStrings table;table.Load();m_friendOptionButton->SetToolTip(table.Get(355,"Friend settings").c_str());AddChild(m_friendOptionButton);
 
     int savedX = 0;
@@ -650,6 +651,12 @@ bool UIMessengerGroupWnd::GetQtFriendOptionButtonDisplay(QtButtonDisplay* outDat
     outData->id=168;outData->x=button->m_x;outData->y=button->m_y;outData->width=button->m_w;outData->height=button->m_h;
     outData->label=button->m_toolTip;outData->visible=button->m_show!=0;outData->artwork=button->GetButton().uris[state];outData->imageWidth=image.width;outData->imageHeight=image.height;outData->state=state;return true;
 }
+void UIMessengerGroupWnd::RefreshSkin(const std::string& skin)
+{
+    if (m_friendOptionButton) m_friendOptionButton->RefreshSkin(skin);
+    Invalidate();
+}
+
 void UIMessengerGroupWnd::CancelSourcePointerCapture()
 {
     m_isDragging=0;if(m_friendOptionButton)m_friendOptionButton->CancelPointerCapture();

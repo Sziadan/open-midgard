@@ -194,6 +194,11 @@ void CheckOptionSkinComboUi(QGuiApplication& app, QQuickView& view, CGameMode& m
     saveBitmap(skinPath + "tab_cmd_02.bmp", 20, 132, 0xff8d4d39u);
     saveBitmap(skinPath + "titlebar_left.bmp", 12, 17, 0xff417196u);
     saveBitmap(skinPath + "grp_online.bmp", 8, 8, 0xffa74767u);
+    saveBitmap(skinRoot + "checkbox_0.bmp", 10, 10, 0xff50748bu);
+    saveBitmap(skinRoot + "btn_back.bmp", 42, 20, 0xff8c5037u);
+    saveBitmap(skinRoot + "btn_ok.bmp", 42, 20, 0xff386764u);
+    saveBitmap(skinPath + "mesbtn_04.bmp", 24, 24, 0xff624ea5u);
+    saveBitmap(skinRoot + "btn_skill.bmp", 40, 20, 0xff8d6742u);
 
     Require(SaveSettingsIniString("Graphics", "SkinName", "C"), "save initial skin fixture failed");
     g_windowMgr.EnsureChatWindowVisible();
@@ -312,6 +317,66 @@ void CheckOptionSkinComboUi(QGuiApplication& app, QQuickView& view, CGameMode& m
     open();
     option->SetShow(0);
     Require(!option->GetSkinCombo(), "hiding options left a detached skin combo");
+
+    auto* tip = static_cast<UITipOfTheDayWnd*>(g_windowMgr.MakeWindow(UIWindowMgr::WID_TIPOFTHEDAYWND));
+    auto* messenger = static_cast<UIMessengerGroupWnd*>(g_windowMgr.MakeWindow(UIWindowMgr::WID_MESSENGERGROUPWND));
+    auto* autoMessage = static_cast<UIAutoMessageWnd*>(g_windowMgr.MakeWindow(UIWindowMgr::WID_AUTOMESSAGEWND));
+    Require(tip && messenger && autoMessage, "auxiliary skin refresh windows did not open");
+    const auto homunSaved = g_session.m_homunStatus;
+    const auto mercenarySaved = g_session.m_merStatus;
+    g_session.m_homunStatus.job = 6001;
+    g_session.m_homunStatus.nameModified = 0;
+    g_session.m_merStatus.job = 6017;
+    auto* homun = static_cast<UICompanionStatusWnd*>(g_windowMgr.MakeWindow(UIWindowMgr::WID_HOMUNINFOWND));
+    auto* mercenary = static_cast<UICompanionStatusWnd*>(g_windowMgr.MakeWindow(UIWindowMgr::WID_MERINFOWND));
+    Require(homun && mercenary && homun->GetNameEdit(), "companion status skin fixture did not open");
+    homun->GetNameEdit()->SetText("Unsent companion name");
+    autoMessage->SetInputText("Unsent skin-change reply");
+    const auto originalTipButton = tip->GetButtons()[0]->GetButton().uris[0];
+    const auto originalMessengerButton = messenger->GetFriendOptionButton()->GetButton().uris[0];
+    const auto originalAutoButton = autoMessage->GetButton().uris[0];
+    const int tipIndex = tip->GetTipIndex();
+    const int tipScroll = tip->GetViewer()->GetOffset();
+    const bool startupChecked = tip->GetStartupCheckBox()->IsChecked();
+    const bool autoSelected = autoMessage->IsSelected();
+    UIMessengerGroupWnd::DisplayData messengerBefore, messengerAfter;
+    Require(messenger->GetDisplayDataForQt(&messengerBefore), "messenger state missing before skin refresh");
+
+    Require(SaveSettingsIniString("Graphics", "SkinName", "B"), "save auxiliary skin fixture failed");
+    g_windowMgr.RefreshInterfaceSkins();
+    adapter.syncChat();
+    adapter.syncMessenger();
+    const auto tipUi = state->chatWindowUi().value("tip").toMap();
+    const auto autoUi = state->chatWindowUi().value("autoMessage").toMap();
+    const auto entryUi = state->friendPartyData().value("sourceOptions").toMap();
+    verifyImage(tipUi.value("buttons").toList().value(0).toMap().value("artwork").toString(), 0xff8c5037u);
+    verifyImage(tipUi.value("check").toMap().value("artwork").toString(), startupChecked ? 0xff6652a1u : 0xff50748bu);
+    verifyImage(autoUi.value("button").toMap().value("artwork").toString(), 0xff386764u);
+    verifyImage(entryUi.value("artwork").toString(), 0xff624ea5u);
+    const auto companionUi = state->chatWindowUi().value("companionStatus").toList();
+    Require(companionUi.size() == 2 && homun->GetEditDisplayText() == "Unsent companion name",
+        "companion status skin refresh lost a window or the name draft");
+    for (const auto& status : companionUi) {
+        const auto buttons = status.toMap().value("buttons").toList();
+        verifyImage(buttons.value(0).toMap().value("artwork").toString(), 0xff369da2u);
+        verifyImage(buttons.value(2).toMap().value("artwork").toString(), 0xff8d6742u);
+    }
+    Require(tip->GetTipIndex() == tipIndex && tip->GetViewer()->GetOffset() == tipScroll
+        && tip->GetStartupCheckBox()->IsChecked() == startupChecked
+        && autoMessage->GetInputText() == "Unsent skin-change reply" && autoMessage->IsSelected() == autoSelected
+        && messenger->GetDisplayDataForQt(&messengerAfter) && messengerAfter.currentTab == messengerBefore.currentTab
+        && messengerAfter.selectedIndex == messengerBefore.selectedIndex && messengerAfter.viewOffset == messengerBefore.viewOffset,
+        "auxiliary skin refresh reset a draft, preference, or viewport");
+
+    Require(SaveSettingsIniString("Graphics", "SkinName", ""), "restore Basic Skin fixture failed");
+    g_windowMgr.RefreshInterfaceSkins();
+    Require(tip->GetButtons()[0]->GetButton().uris[0] == originalTipButton
+        && messenger->GetFriendOptionButton()->GetButton().uris[0] == originalMessengerButton
+        && autoMessage->GetButton().uris[0] == originalAutoButton, "Basic Skin did not restore auxiliary controls");
+    g_windowMgr.DeleteWindow(homun);
+    g_windowMgr.DeleteWindow(mercenary);
+    g_session.m_homunStatus = homunSaved;
+    g_session.m_merStatus = mercenarySaved;
 }
 
 constexpr QRgb WhisperButtonColors[]{0xff2c76a0u, 0xff3f9268u, 0xffa06d32u};

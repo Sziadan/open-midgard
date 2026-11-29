@@ -1,4 +1,5 @@
 #include "UICompanionStatusWnd.h"
+#include "UiSkin.h"
 
 #include "UIShopCommon.h"
 #include "UIFriendOptionWnd.h"
@@ -107,6 +108,7 @@ UICompanionStatusWnd::UICompanionStatusWnd(int windowId)
 {
     m_id = windowId;
     Create(kWidth, kHeight);
+    const auto skin = ReadSelectedUiSkin();
     const auto addButton = [&](UIFriendOptionButton* button, int x, int y, const char* label) {
         button->Move(x, y);
         button->SetToolTip(label);
@@ -115,10 +117,10 @@ UICompanionStatusWnd::UICompanionStatusWnd(int windowId)
     };
     const auto addAction = [&](int id, const std::string& asset, int x, int y, const char* label) {
         addButton(new UIFriendOptionButton(id, (asset + ".bmp").c_str(), (asset + "_a.bmp").c_str(),
-            (asset + "_b.bmp").c_str(), 40, 20), x, y, label);
+            (asset + "_b.bmp").c_str(), 40, 20, skin), x, y, label);
     };
     addButton(new UIFriendOptionButton(kClose, "basic_interface\\sys_close_off.bmp",
-        "basic_interface\\sys_close_on.bmp", "basic_interface\\sys_close_on.bmp", 11, 11),
+        "basic_interface\\sys_close_on.bmp", "basic_interface\\sys_close_on.bmp", 11, 11, skin),
         m_w - 14, 3, "Close");
     if (windowId == UIWindowMgr::WID_HOMUNINFOWND) {
         addAction(kDismissHomunculus, "btn_del", 187, 44, "Delete");
@@ -136,6 +138,12 @@ UICompanionStatusWnd::UICompanionStatusWnd(int windowId)
         addAction(kDismissMercenary, "btn_fired", 187, 44, "Dismiss");
         addAction(kMercenarySkills, "btn_skill", 232, 44, "Skills");
     }
+}
+
+void UICompanionStatusWnd::RefreshSkin(const std::string& skin)
+{
+    for (auto* button : m_buttons) button->RefreshSkin(skin);
+    Invalidate();
 }
 
 std::string UICompanionStatusWnd::GetEditDisplayText() const

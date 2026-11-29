@@ -3472,6 +3472,11 @@ void UIWindowMgr::RefreshInterfaceSkins()
     if (auto* commands = dynamic_cast<UICommandListWnd*>(m_commandListWnd)) commands->RefreshSkin(skin);
     if (m_petInfoWnd) m_petInfoWnd->RefreshSkin(skin);
     if (m_petEggListWnd) m_petEggListWnd->RefreshSkin(skin);
+    if (auto* tip = dynamic_cast<UITipOfTheDayWnd*>(m_tipOfTheDayWnd)) tip->RefreshSkin(skin);
+    if (m_autoMessageWnd) m_autoMessageWnd->RefreshSkin(skin);
+    if (m_messengerGroupWnd) m_messengerGroupWnd->RefreshSkin(skin);
+    if (m_homunInfoWnd) m_homunInfoWnd->RefreshSkin(skin);
+    if (m_merInfoWnd) m_merInfoWnd->RefreshSkin(skin);
     for (auto* settings : {m_chatRoomMakeWnd, m_chatRoomChangeWnd}) {
         if (settings) settings->RefreshSkin(skin);
     }

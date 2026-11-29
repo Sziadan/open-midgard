@@ -4,6 +4,7 @@
 class UIAutoMessageWnd : public UIWindow {
 public:
     UIAutoMessageWnd();
+    void RefreshSkin(const std::string& skin);
     const std::string& GetPrompt() const { return m_prompt; }
     const std::string& GetInputText() const { return m_input; }
     bool IsSelected() const { return m_selected; }

@@ -32,6 +32,7 @@ private:
 class UITipOfTheDayWnd : public UIFrameWnd {
 public:
     UITipOfTheDayWnd();
+    void RefreshSkin(const std::string& skin);
     UITipTextViewer* GetViewer() const {return m_viewer;}
     UIFriendOptionCheckBox* GetStartupCheckBox() const {return m_startup;}
     const std::array<UIFriendOptionButton*,3>& GetButtons() const {return m_buttons;}

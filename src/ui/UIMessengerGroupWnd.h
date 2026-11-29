@@ -79,6 +79,7 @@ public:
     bool GetQtTabDisplayForQt(int index, QtButtonDisplay* outData) const;
     bool GetQtFriendOptionButtonDisplay(QtButtonDisplay* outData) const;
     UIFriendOptionButton* GetFriendOptionButton() const { return m_friendOptionButton; }
+    void RefreshSkin(const std::string& skin);
     void CancelSourcePointerCapture();
 
 private:

@@ -25,6 +25,7 @@ public:
     };
 
     explicit UICompanionStatusWnd(int windowId);
+    void RefreshSkin(const std::string& skin);
     Display GetDisplay() const;
     const std::vector<UIFriendOptionButton*>& GetButtons() const { return m_buttons; }
     UIEditCtrl* GetNameEdit() const { return m_nameEdit && m_nameEdit->m_show ? m_nameEdit : nullptr; }
