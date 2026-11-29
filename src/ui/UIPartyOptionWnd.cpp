@@ -638,10 +638,9 @@ bool UIPartyOptionWnd::Submit()
             return false;
         }
     } else {
-        if (g_modeMgr.SendMsg(CGameMode::GameMsg_RequestPartyChangeOptions,
-                static_cast<msgparam_t>(m_expShareOption != 0),
-                0,
-                0) == 0) {
+        const bool expShare = m_expShareOption != 0;
+        if (g_session.GetNumParty() != 0 && expShare != g_session.m_partyExpShare
+            && g_modeMgr.SendMsg(CGameMode::GameMsg_RequestPartyChangeOptions, expShare, 0, 0) == 0) {
             return false;
         }
     }

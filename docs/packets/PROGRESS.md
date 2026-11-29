@@ -6088,3 +6088,7 @@ The quest journal now saves its width and expanded height and restores them acro
 ## 2026-11-29 — PK09.21 command-list rows and activation
 
 The command-list render check compares all 79 defined table entries with the reviewed captions, values, and order across the native rows and Qt delegates. The replay checks command delivery, the regional window routes, the selected no-ops, and the guild refresh frames. DetailLevel still requires its campaign screen owner. The next local recipient check covers party master confirmation through the actual settings window. [Command-list evidence](evidence/PK09.21-command-controller.md#all-three-tabs-and-regional-tables)
+
+## 2026-11-29 — PK09.21 party master EXP confirmation
+
+The live selected server accepted one EXP-only request from the party settings window, returned the confirmed value, and preserved the party's item setting in SQL. Confirming the current value closed the window without a repeat request. Replay covers failed-send retry, a server update during selection, and party departure. [Party option evidence](evidence/PK46.02-map-party-option-change-request.md#party-master-confirmation)

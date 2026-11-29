@@ -12675,8 +12675,45 @@ void PartyOptionChangeProductionSendReplay()
     CRagConnection* const connection = CRagConnection::instance();
     connection->Disconnect();
     CGameMode mode;
+    struct RestorePartyOptionMode {
+        CMode* owner = SkillPacketReplayAccess::Current();
+        int type = SkillPacketReplayAccess::CurrentType();
+        ~RestorePartyOptionMode() { SkillPacketReplayAccess::Restore(owner, type); }
+    } restoreMode;
+    SkillPacketReplayAccess::SetCurrent(&mode);
+    const auto openConfigure = [] {
+        Require(!g_windowMgr.m_partyOptionWnd, "configure confirmation requires a fresh settings owner");
+        auto* owner = static_cast<UIPartyOptionWnd*>(g_windowMgr.MakeWindow(UIWindowMgr::WID_PARTYOPTIONWND));
+        Require(owner != nullptr, "could not open the managed party settings window");
+        owner->OpenConfigureDialog();
+        return owner;
+    };
+    const auto chooseExp = [](UIPartyOptionWnd& owner, int option) {
+        UIPartyOptionWnd::DisplayData display;
+        Require(owner.GetDisplayDataForQt(&display), "party settings did not expose its EXP choices");
+        const auto choice = std::find_if(display.choices.begin(), display.choices.end(), [option](const auto& row) {
+            return row.groupId == UIPartyOptionWnd::GroupExpShare && row.optionId == option;
+        });
+        Require(choice != display.choices.end() && choice->enabled, "party master cannot select EXP sharing");
+        owner.OnLBtnDown(choice->x + 1, choice->y + 1);
+        owner.OnLBtnUp(choice->x + 1, choice->y + 1);
+    };
+    const auto confirm = [](UIPartyOptionWnd& owner) {
+        UIPartyOptionWnd::DisplayData display;
+        Require(owner.GetDisplayDataForQt(&display), "party settings did not expose confirmation");
+        const auto button = std::find_if(display.buttons.begin(), display.buttons.end(), [](const auto& row) {
+            return row.id == UIPartyOptionWnd::ButtonConfirm;
+        });
+        Require(button != display.buttons.end() && button->visible, "party settings confirm button is missing");
+        owner.OnLBtnDown(button->x + 1, button->y + 1);
+        owner.OnLBtnUp(button->x + 1, button->y + 1);
+    };
     Require(mode.SendMsg(CGameMode::GameMsg_RequestPartyChangeOptions, 0, 0, 0) == 0,
         "party-option change reported success without an open connection");
+    auto* pending = openConfigure();
+    chooseExp(*pending, 0);
+    confirm(*pending);
+    Require(g_windowMgr.m_partyOptionWnd == pending, "failed EXP change did not keep the settings open for retry");
     Require(g_session.m_partyExpShare && !g_session.m_itemCollectType && g_session.m_itemDivType,
         "failed party-option send optimistically changed local option state");
 
@@ -12697,6 +12734,11 @@ void PartyOptionChangeProductionSendReplay()
         Require(g_session.m_partyExpShare && !g_session.m_itemCollectType && g_session.m_itemDivType,
             "successful party-option send changed local options before the server reply");
     }
+    confirm(*pending);
+    Require(!g_windowMgr.m_partyOptionWnd && peer.ReceiveExact(6) == std::vector<u8>{0x02, 0x01, 0, 0, 0, 0},
+        "managed confirmation failed to send one EXP-only request and retire its owner");
+    Require(g_session.m_partyExpShare && !g_session.m_itemCollectType && g_session.m_itemDivType,
+        "managed confirmation changed server-owned options before the acknowledgement");
     CGameModePacketRouter router;
     RegisterDefaultGameModePacketHandlers(router);
     const auto dispatch = [&](u8 exp) {
@@ -12712,6 +12754,25 @@ void PartyOptionChangeProductionSendReplay()
     dispatch(0);
     Require(!g_session.m_partyExpShare && !g_session.m_itemCollectType && g_session.m_itemDivType,
         "server EXP change did not update only the EXP setting");
+    auto* unchanged = openConfigure();
+    unchanged->OnKeyDown(VK_RETURN);
+    Require(!g_windowMgr.m_partyOptionWnd
+        && SelectSocket(peer.peer.value, true, false, std::chrono::milliseconds(30)) == 0,
+        "unchanged EXP sharing sent a request or left the settings open");
+    auto* acknowledgedInFlight = openConfigure();
+    chooseExp(*acknowledgedInFlight, 1);
+    dispatch(1);
+    confirm(*acknowledgedInFlight);
+    Require(!g_windowMgr.m_partyOptionWnd && g_session.m_partyExpShare
+        && SelectSocket(peer.peer.value, true, false, std::chrono::milliseconds(30)) == 0,
+        "confirmation sent a redundant request after the server published the draft value");
+    auto* departed = openConfigure();
+    chooseExp(*departed, 0);
+    g_session.m_partyList.clear();
+    confirm(*departed);
+    Require(!g_windowMgr.m_partyOptionWnd
+        && SelectSocket(peer.peer.value, true, false, std::chrono::milliseconds(30)) == 0,
+        "settings left open after party departure sent an EXP request or stayed open");
     connection->Disconnect();
     g_session.m_partyList = savedPartyList;
     g_session.m_amIPartyMaster = savedMaster;
