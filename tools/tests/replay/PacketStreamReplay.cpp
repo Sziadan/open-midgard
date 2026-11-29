@@ -16369,6 +16369,46 @@ void CapturedSelectedActorEntryReplay()
             && spawned->m_clevel == 73 && spawned->m_charfont == 7
             && spawned->m_moveDestX == 150 && spawned->m_moveDestY == 150,
         "captured 02EE failed to apply the sitting state or preserve the separate shield");
+    std::cout << "{\"case_id\":\"captured_selected_actor_spawn_and_idle\",\"outcome\":\"PASS\"}\n";
+
+    SetCase("captured_selected_actor_fallback_entries", "PK45.02", "rathena-20080910-007c-0078",
+        "captured fallback entry -> production map receiver -> non-player appearance and position");
+    // Unmodified frames for the treasure box before and after observer re-entry.
+    const std::vector<u8> fallbackSpawn{
+        0x7c, 0x00, 0x05, 0x25, 0xb1, 0x8e, 0x06, 0x96, 0x00, 0x00, 0x00, 0x00,
+        0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x2c, 0x05, 0x00,
+        0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00,
+        0x00, 0x25, 0xc9, 0x80, 0x00, 0x00,
+    };
+    const std::vector<u8> fallbackIdle{
+        0x78, 0x00, 0x05, 0x25, 0xb1, 0x8e, 0x06, 0x96, 0x00, 0x00, 0x00, 0x00,
+        0x00, 0x00, 0x00, 0x2c, 0x05, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00,
+        0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00,
+        0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x25,
+        0xc9, 0x80, 0x00, 0x00, 0x00, 0x63, 0x00,
+    };
+    constexpr u32 treasureId = 110014757;
+    const auto treasure = [&]() {
+        const auto found = mode.m_runtimeActors.find(treasureId);
+        return found == mode.m_runtimeActors.end() ? nullptr : found->second;
+    };
+    const auto hasTreasureAppearance = [](const CGameActor* actor) {
+        return actor && actor->m_job == 1324 && actor->m_objectType == 5 && !actor->m_isPc
+            && !actor->m_isMoving && actor->m_xSize == 0 && actor->m_ySize == 0
+            && actor->m_speed == 150 && actor->m_moveDestX == 151 && actor->m_moveDestY == 152;
+    };
+    receive(fallbackSpawn);
+    Require(hasTreasureAppearance(treasure()), "captured 007C did not create the non-player model at the selected cell");
+    receive({0x80, 0x00, 0x25, 0xb1, 0x8e, 0x06, 0});
+    Require(!treasure(), "fallback model survived out-of-sight removal");
+    receive(fallbackIdle);
+    auto* const reentered = treasure();
+    Require(hasTreasureAppearance(reentered) && reentered->m_clevel == 99,
+        "captured 0078 did not restore the non-player model, position and level");
+    const auto reenteredObjectCount = world.m_gameObjectList.size();
+    receive(fallbackIdle);
+    Require(treasure() == reentered && world.m_gameObjectList.size() == reenteredObjectCount,
+        "duplicate captured 0078 created a second non-player model");
     connection.Disconnect();
     g_pathFinder.SetMap(nullptr);
     world.ClearFixedObjects();
@@ -16376,7 +16416,7 @@ void CapturedSelectedActorEntryReplay()
     g_session.m_aid = oldAccountId;
     g_session.m_gid = oldCharacterId;
     g_session.SetServerTime(oldTime + 72);
-    std::cout << "{\"case_id\":\"captured_selected_actor_spawn_and_idle\",\"outcome\":\"PASS\"}\n";
+    std::cout << "{\"case_id\":\"captured_selected_actor_fallback_entries\",\"outcome\":\"PASS\"}\n";
 }
 
 #include "ChatWindowStateReplay.inc"

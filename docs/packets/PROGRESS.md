@@ -6172,3 +6172,7 @@ A live Prontera observer received a 67-byte 02EC with weapon look 70196, level 7
 ## 2026-11-29 — PK45.02 captured selected spawn and idle frames
 
 The selected isolated server sent 02ED as a standing player returned to sight and 02EE when the observer returned to the sitting player. Both captured frames carry the full weapon look, level, font, and position. The production replay applies them in order and checks actor reuse and preservation of a separate shield. Live fallback and matching deployed-server acceptance remain open. [Spawn and idle evidence](evidence/PK45.02-server-spawn-20080910-font-pair.md#captured-server-spawn-and-sitting-idle)
+
+## 2026-11-29 — PK45.02 captured fallback entries
+
+The selected server sent 007C for a Treasure Box spawn and 0078 with the same actor ID when the observer returned to sight. Both entries rendered the GR2 model. The exact frames now exercise production replay of the fallback layout, out-of-sight removal, idle re-entry, and duplicate suppression. Matching deployed acceptance and historical layouts remain open. [Fallback evidence](evidence/PK45.02-server-spawn-20080910-font-pair.md#captured-fallback-model-entries)
