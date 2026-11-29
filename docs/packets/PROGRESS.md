@@ -6228,3 +6228,7 @@ On the selected server, `0112` for a maxed skill and `0112` with zero points eac
 ## 2026-11-29 — PK46.02 live Qt skill-tree Apply queue
 
 The production window accepted two draft allocations from three clicks and sent only one queue despite repeated Apply. The queue waited for both server updates between requests. Zero points blocked drafting, and a real silent refusal with a deliberately stale local balance timed out with one request and no retry. All four clients exited normally, SQL verified the persisted levels, and the model and catalog checks passed. [Qt input evidence](evidence/PK46.02-map-skill-up-request.md#live-qt-skill-tree-input)
+
+## 2026-11-29 — PK37.03 live trade cancellation and commit after refresh
+
+Both players offered items and Zeny. A server-driven inventory refresh left each reservation and wallet intact. Cancellation restored both inventories and wallets. A separate run committed after the same refresh and transferred each offered item and the agreed Zeny exactly once. All six clients exited normally, SQL matched both outcomes, and the Windows packet-stream and commerce render checks passed. [Live trade evidence](evidence/PK37.03-trade-cancellation.md#isolated-live-item-and-zeny-cancellation)
