@@ -6296,3 +6296,7 @@ Two Windows clients advanced a live NPC greeting and exercised menu selection, n
 ## 2026-11-29 — PK25.04 live NPC dialog timeouts
 
 The selected server closed an idle menu and an idle numeric prompt after roughly 61 seconds. Both clients used Close, walked to a new cell, reopened the conversation, and logged out normally. SQL confirmed that the unsubmitted input was discarded. [Live timeout evidence](evidence/PK25.04-verification-boundary.md#live-menu-and-numeric-prompt-timeouts)
+
+## 2026-11-29 — PK25.04 live Next and string prompt timeouts
+
+The default server timer also closed an idle Next button and string input after roughly 61 seconds. Both clients acknowledged Close, walked, and reopened the conversation. The draft string never reached the server, and neither character had dialogue input registers after logout. [Live timeout evidence](evidence/PK25.04-verification-boundary.md#live-next-and-string-prompt-timeouts)
