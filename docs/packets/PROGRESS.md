@@ -6208,3 +6208,7 @@ The selected server emitted `02E1` type `8` with hit count `2` and total damage 
 ## 2026-11-29 — PK45.02 live single-hit and two-hit Endure
 
 The isolated target confirmed the Endure status before each attack. The selected server emitted type `4` for one hit and type `9` for two hits. The owner of each SELF copy received the expected damage field, and each client dispatched one canonical action. The target lost 54 HP and 108 HP respectively. All four clients exited normally. The Windows packet stream replay and actor resource ordering checks passed in 22.29 seconds. [Endure evidence](evidence/PK45.02-actor-action-notify.md#live-endure)
+
+## 2026-11-29 — PK45.02 live dual-wield damage
+
+The isolated server sent 31 primary and 18 secondary damage on `02E1`. Both clients dispatched those fields once to the canonical target despite the attacker's two `-1` values in its SELF copy. The target lost the combined 49 HP, and both clients exited normally. [Dual-wield evidence](evidence/PK45.02-actor-action-notify.md#live-secondary-hand-damage)
