@@ -84,7 +84,7 @@
 
 **Historical cart equipment list**. Selected `20080910` emits `02D2`. The retained `0297` route decodes the older 24-byte rows and replaces only cart equipment. [Cart list evidence](evidence/PK45.03-commerce-cart-item-lists.md)
 
-**Boss-map and read-book packets**. The selected `0293` source and replay cover marker updates, clearing, and both respawn notices. An isolated script sent two `0294` frames, and the client consumed both without opening a book window or losing the following dialogue text. [Boss-map evidence](evidence/PK47.04-boss-map-info.md) · [Live book evidence](evidence/PK47.04-map-notice-continuation.md#live-book-notifications)
+**Boss-map and read-book packets**. Isolated Convex Mirror runs verified all four `0293` packet types, including marker removal on defeat and restoration after respawn. An isolated script sent two `0294` frames, and the client consumed both without opening a book window or losing the following dialogue text. [Live boss-map evidence](evidence/PK47.04-boss-map-info.md#live-convex-mirror) · [Live book evidence](evidence/PK47.04-map-notice-continuation.md#live-book-notifications)
 
 **Character rename and localized notices**. The selected chooser record lacks rename eligibility, so the client workflow remains open. Selected `0291` source and replay confirm that mercenary expiry and death notices retire the contract while a party notice preserves it. [Rename contract](contracts/PK44.CHAR-RENAME.md) · [Notice evidence](evidence/PK29-localized-system-notice.md)
 

@@ -6312,3 +6312,7 @@ The historical crosswalk now records the original billing request `01C0` and the
 ## 2026-11-29 — PK47.04 live book notifications
 
 An isolated script sent two `0294` book notices. The attached client consumed both and continued the dialogue without opening a book window. The other client received neither frame. The historical crosswalk now includes the verified book and item cooldown paths. [Live book evidence](evidence/PK47.04-map-notice-continuation.md#live-book-notifications)
+
+## 2026-11-29 — PK47.04 live Convex Mirror
+
+The isolated server sent all four `0293` types across a tracked boss fight and a no-boss control. The client cleared the marker on defeat and restored it after respawn. In both runs, SQL confirmed that only the client that received boss information consumed a mirror. [Live boss-map evidence](evidence/PK47.04-boss-map-info.md#live-convex-mirror)
