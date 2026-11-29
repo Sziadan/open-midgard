@@ -1051,10 +1051,12 @@ void UIOptionWnd::LayoutControls()
 
 void UIOptionWnd::SetCollapsed(bool collapsed)
 {
+    const int previousHeight = m_h;
     if (collapsed && m_skinCombo) g_windowMgr.DeleteWindow(m_skinCombo);
     m_captureShortcutBinding = -1;
     m_collapsed = collapsed ? 1 : 0;
     m_h = m_collapsed ? kCollapsedHeight : m_orgHeight;
+    g_windowMgr.MoveSnapNeighborsAfterHeightChange(this, previousHeight);
     LayoutControls();
     Invalidate();
     SaveSettings();

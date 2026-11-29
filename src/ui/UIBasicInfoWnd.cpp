@@ -802,7 +802,9 @@ void UIBasicInfoWnd::StoreInfo()
 
 void UIBasicInfoWnd::NewHeight(int height)
 {
+    const int previousHeight = m_h;
     Resize(BasicFullWidth(), height == BasicMiniHeight() ? BasicMiniHeight() : BasicFullHeight());
+    g_windowMgr.MoveSnapNeighborsAfterHeightChange(this, previousHeight);
     int x = m_x, y = m_y;
     g_windowMgr.ClampWindowToClient(&x, &y, m_w, m_h);
     Move(x, y);

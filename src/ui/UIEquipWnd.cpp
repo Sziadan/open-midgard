@@ -1912,7 +1912,9 @@ void UIEquipWnd::ReleaseAssets()
 
 void UIEquipWnd::SetMiniMode(bool miniMode)
 {
+    const int previousHeight = m_h;
     Resize(m_layout.width, miniMode ? kMiniHeight : m_fullHeight);
+    g_windowMgr.MoveSnapNeighborsAfterHeightChange(this, previousHeight);
     LayoutChildren();
 }
 

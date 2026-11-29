@@ -1160,11 +1160,13 @@ void UIWindowMgr::DragFrameWindow(UIWindow* window, int x, int y)
 
 void UIWindowMgr::MoveSnapNeighborsAfterHeightChange(UIWindow* window, int previousHeight)
 {
+    if (!window || !window->m_show) return;
     const int delta = window->m_h - previousHeight;
-    if (!delta || window != m_itemWnd || !window->m_show) return;
+    if (!delta) return;
 
     SyncRemoteEquipmentSnapFrame();
     const auto registered = RegisteredSnapWindows(*this, &m_remoteEquipmentSnapFrame);
+    if (std::find(registered.begin(), registered.end(), window) == registered.end()) return;
     const auto collectDirection = [&](bool below) {
         std::vector<UIWindow*> chain{window};
         for (size_t index = 0; index < chain.size(); ++index) {

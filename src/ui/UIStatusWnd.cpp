@@ -729,7 +729,9 @@ void UIStatusWnd::RefreshIncrementButtons()
 
 void UIStatusWnd::SetMiniMode(bool miniMode)
 {
+    const int previousHeight = m_h;
     Resize(kWindowWidth, miniMode ? kMiniHeight : kWindowHeight);
+    g_windowMgr.MoveSnapNeighborsAfterHeightChange(this, previousHeight);
     LayoutChildren();
     RefreshIncrementButtons();
     Invalidate();

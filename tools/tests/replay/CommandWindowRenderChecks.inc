@@ -493,6 +493,28 @@ void CheckCommandWindowUi(QGuiApplication& app,QQuickView& view,QtUiState* state
         toggleMini();
         Require(item->m_h==fullHeight && equipment->m_y==edgeY && basic->m_y==anchoredTop,
             "bottom-anchored inventory expansion did not restore the upper chain");
+        std::array<UIWindow*,4> resizeOwners{
+            basic,equipment,g_windowMgr.MakeWindow(UIWindowMgr::WID_STATUSWND),
+            g_windowMgr.MakeWindow(UIWindowMgr::WID_OPTIONWND)
+        };
+        for (auto* root : resizeOwners) {
+            for (auto* other : resizeOwners) {
+                Require(other,"linked resize fixture could not create a source frame");
+                other->Move(900,500);
+            }
+            root->Move(100,60);
+            item->Move(root->m_x,root->m_y+root->m_h);
+            const int firstHeight = root->m_h;
+            const int firstFollowerY = item->m_y;
+            root->OnLBtnDblClk(root->m_x+3,root->m_y+3);
+            Require(root->m_h!=firstHeight && item->m_y==root->m_y+root->m_h,
+                "source frame mini toggle left its lower neighbor at the old height");
+            root->OnLBtnDblClk(root->m_x+3,root->m_y+3);
+            Require(root->m_h==firstHeight && item->m_y==firstFollowerY,
+                "source frame mini toggle did not restore its lower neighbor");
+        }
+        g_windowMgr.DeleteWindow(resizeOwners[2]);
+        g_windowMgr.DeleteWindow(resizeOwners[3]);
         arrange();
         g_session.m_isWindow = 1;
         begin();
