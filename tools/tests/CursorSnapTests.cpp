@@ -8,6 +8,11 @@ struct matrix {};
 struct POINT { int x,y; };
 struct RECT { int left,top,right,bottom; };
 struct { float m_screenXFactor=1; } g_renderer;
+struct {
+    bool m_monsterSnapOnSkill = true;
+    bool m_monsterSnapOnAttack = false;
+    bool m_isItemSnap = false;
+} g_session;
 struct CGameActor { int m_job=1002; } monster;
 struct CItem { RECT rect{100,100,110,110}; float depth=0.5f; bool visible=true; } item;
 bool GetGroundItemScreenRect(const matrix&,const CItem& item,RECT* rect,int* x,int* top,int* label,float* depth) {
@@ -29,7 +34,7 @@ struct CWorld {
         return *actor!=nullptr;
     }
     bool FindHoveredGroundItemScreen(const matrix&,int,int,CItem**,int*,int*) const;
-    bool ResolveCursorSnap(const matrix&,float,int,int,bool,int*,int*) const;
+    bool ResolveCursorSnap(const matrix&,float,int,int,bool,bool,int*,int*) const;
 };
 enum class ShortcutSkillUseMode { ActorTarget,GroundTarget,SkillTarget };
 ShortcutSkillUseMode ResolveShortcutSkillUseMode(u16 id) {
@@ -55,18 +60,37 @@ int main() {
     assert(p.left==-29 && p.right==39);
     CWorld world; CGameMode mode; mode.m_world=&world;
     int rawX=89,rawY=105,x=rawX,y=rawY;
+    assert(!mode.ResolveCursorDrawPosition(rawX,rawY,&x,&y) && x==rawX && y==rawY);
+    assert(!mode.ResolveCursorDrawPosition(191,220,&x,&y));
+    g_session.m_isItemSnap=true;
     assert(mode.ResolveCursorDrawPosition(rawX,rawY,&x,&y) && x==105 && y==105);
     assert(rawX==89 && rawY==105);
     assert(!mode.ResolveCursorDrawPosition(88,105,&x,&y));
+    g_session.m_monsterSnapOnAttack=true;
     assert(mode.ResolveCursorDrawPosition(191,220,&x,&y) && x==210 && y==220);
+    item.rect={205,216,215,226};
+    g_session.m_monsterSnapOnAttack=false;
+    x=208;y=219;
+    assert(!mode.ResolveCursorDrawPosition(208,219,&x,&y) && x==208 && y==219);
+    g_session.m_monsterSnapOnAttack=true;
+    assert(mode.ResolveCursorDrawPosition(208,219,&x,&y) && x==210 && y==220);
+    item.rect={100,100,110,110};
     monster.m_job=45; assert(!mode.ResolveCursorDrawPosition(210,220,&x,&y)); monster.m_job=1002;
     uiBlocked=true; assert(!mode.ResolveCursorDrawPosition(105,105,&x,&y)); uiBlocked=false;
     mode.m_dragType=1; assert(!mode.ResolveCursorDrawPosition(105,105,&x,&y)); mode.m_dragType=0;
     mode.m_isLeftButtonHeld=1; assert(!mode.ResolveCursorDrawPosition(105,105,&x,&y)); mode.m_isLeftButtonHeld=0;
     mode.m_skillUseInfo={30,3,12,0}; assert(mode.ResolveCursorDrawPosition(105,105,&x,&y));
     mode.m_skillUseInfo={89,10,0,1}; assert(!mode.ResolveCursorDrawPosition(210,220,&x,&y));
-    mode.m_skillUseInfo={28,10,0,2}; assert(mode.ResolveCursorDrawPosition(210,220,&x,&y));
     assert(!mode.ResolveCursorDrawPosition(105,105,&x,&y));
+    g_session.m_monsterSnapOnAttack=false;
+    mode.m_skillUseInfo={28,10,0,2}; assert(mode.ResolveCursorDrawPosition(210,220,&x,&y));
+    assert(mode.ResolveCursorDrawPosition(105,105,&x,&y));
+    g_session.m_monsterSnapOnSkill=false;
+    assert(!mode.ResolveCursorDrawPosition(210,220,&x,&y));
+    assert(mode.ResolveCursorDrawPosition(105,105,&x,&y));
+    g_session.m_isItemSnap=false;
+    assert(!mode.ResolveCursorDrawPosition(105,105,&x,&y));
+    g_session.m_monsterSnapOnSkill=true;
     mode.m_skillUseInfo={10000,0,5,2};assert(mode.ResolveCursorDrawPosition(210,220,&x,&y));
     assert(!mode.ResolveCursorDrawPosition(105,105,&x,&y));
     std::cout << "Production cursor checks passed: minimum pick bounds, item/monster centers, physical input preserved, UI/drag/ground targeting excluded\n";

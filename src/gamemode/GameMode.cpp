@@ -11274,8 +11274,9 @@ bool CGameMode::ResolveCursorDrawPosition(int rawX, int rawY, int* drawX, int* d
     }
     // Ref ProcessMouseSnap changes the drawn cursor only. Never feed this
     // coordinate back into physical mouse movement, ground aiming or UI input.
+    const bool allowMonsters = pendingSkill ? g_session.m_monsterSnapOnSkill : g_session.m_monsterSnapOnAttack;
     return m_world->ResolveCursorSnap(m_view->GetViewMatrix(), m_view->GetCameraLongitude(),
-        rawX, rawY, !pendingSkill, drawX, drawY);
+        rawX, rawY, allowMonsters, g_session.m_isItemSnap, drawX, drawY);
 }
 
 std::string CGameMode::ResolveCharacterName(u32 characterId)

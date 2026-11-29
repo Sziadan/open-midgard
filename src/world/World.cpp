@@ -7470,13 +7470,13 @@ bool CWorld::FindHoveredActorScreen(const matrix& viewMatrix,
 }
 
 bool CWorld::ResolveCursorSnap(const matrix& viewMatrix, float cameraLongitude,
-    int screenX, int screenY, bool allowItems, int* outX, int* outY) const
+    int screenX, int screenY, bool allowMonsters, bool allowItems, int* outX, int* outY) const
 {
-    if (!outX || !outY) return false;
+    if (!outX || !outY || (!allowMonsters && !allowItems)) return false;
     CGameActor* actor = nullptr;
     if (FindHoveredActorScreen(viewMatrix, cameraLongitude, screenX, screenY, &actor, nullptr, nullptr)) {
         // Ref ProcessMouseSnap's monster job gate; keep NPCs and PCs unsnapped.
-        if (!actor || actor->m_job <= 1000 || actor->m_job >= 1986) return false;
+        if (!allowMonsters || !actor || actor->m_job <= 1000 || actor->m_job >= 1986) return false;
         for (const auto& entry : m_billboardFrameEntries) {
             if (entry.actor != actor) continue;
             *outX = static_cast<int>((entry.left + entry.right) * 0.5f);

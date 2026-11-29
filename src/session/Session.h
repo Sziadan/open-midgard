@@ -267,6 +267,9 @@ public:
     int m_isWindow=0,m_bMakeMissEffect=1,m_isQuickSpell=0,m_isQuickSpell2=0;
     int m_isShowNameTypeOld=1,m_isLogInOut=1,m_isShopping=0;
     bool m_isFixedCamera=false;
+    bool m_monsterSnapOnSkill=true;
+    bool m_monsterSnapOnAttack=false;
+    bool m_isItemSnap=false;
     void LoadSourceCommandOptions();
     bool SaveSourceCommandOptions() const;
     void InitializeSourceCommandFlags(bool bgmPaused,int soundOn,bool tipPresent);

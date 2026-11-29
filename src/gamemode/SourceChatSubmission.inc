@@ -391,6 +391,25 @@ msgresult_t CGameMode::ProcessSourceTalk(int type,const std::array<std::string,3
     case 11:
         g_isSoundOn=InvertSourceCommandInt(g_isSoundOn);
         SourceChatNotice(g_isSoundOn?27:28,"",6619135);RefreshSourceOptions();return 1;
+    case 45:case 46:case 47: {
+        struct SnapToggle {
+            bool CSession::* setting;
+            int onMessage;
+            const char* onText;
+            const char* offText;
+        };
+        static constexpr SnapToggle toggles[] = {
+            {&CSession::m_monsterSnapOnSkill,273,"Skill snap on","Skill snap off"},
+            {&CSession::m_monsterSnapOnAttack,271,"Attack snap on","Attack snap off"},
+            {&CSession::m_isItemSnap,276,"Item snap on","Item snap off"},
+        };
+        const auto& toggle=toggles[type-45];
+        auto& enabled=g_session.*toggle.setting;
+        enabled=!enabled;
+        g_windowMgr.SendMsg(3,0,0,0);
+        SourceChatNotice(toggle.onMessage+(enabled?0:1),enabled?toggle.onText:toggle.offText,6619135);
+        return 1;
+    }
     case 54:
         g_session.m_isFixedCamera=!g_session.m_isFixedCamera;
         g_windowMgr.SendMsg(3,0,0,0);

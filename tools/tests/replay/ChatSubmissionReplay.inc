@@ -93,6 +93,8 @@ void ChatSubmissionReplay()
 #endif
     {std::ofstream file("msgstringtable.txt",std::ios::binary);const std::map<int,std::string> labels={{25,"SOUND"},{26,"MUSIC"},{58,"ALL DENIED"},{59,""},{60,"ALL ALLOWED"},{61,"ALL ALLOW FAIL"},{62,"EMPTY LIST"},{63,"EXCLUSION LIST"},{193," IGNORE OK"},{194," IGNORE FAIL1"},{195,""},{196," ALLOW OK"},{197," ALLOW FAIL1"},{198," ALLOW FAIL2"},{49,"REPEAT"},{50,"MANNER"},{95,"INVALID"},{190,"ENGLISH"},{544,"/!"},{545,"/?"},
         {175,"Did you know?"},{176,"Show tips at startup"},{187,"NOWHERE"},{294,"ONLY PARTY MASTER"},
+        {271,"ATTACK SNAP ON"},{272,"ATTACK SNAP OFF"},{273,"SKILL SNAP ON"},{274,"SKILL SNAP OFF"},
+        {276,"ITEM SNAP ON"},{277,"ITEM SNAP OFF"},
         {306,"WEIGHT NO RECOVER"},{307,"WEIGHT NO ATTACK"},{308,"WEIGHT RECOVER RESTORED"},{309,"WEIGHT ATTACK RESTORED"},
         {23,"EFFECT ON"},{24,"EFFECT OFF"},{27,"T27"},{28,"T28"},{29,"SKIP ON"},{30,"SKIP OFF"},
         {31,"T31"},{32,"T32"},{317,"T317"},{318,"T318"},{319,"CAMERA ON"},{320,"CAMERA OFF"},{701,"T701"},{702,"T702"},
@@ -679,6 +681,29 @@ void ChatSubmissionReplay()
         Require(cameraNotices.size()==2 && cameraNotices[0].text=="CAMERA ON" && cameraNotices[1].text=="CAMERA OFF"
             && cameraNotices[0].color==0xffff64 && cameraNotices[1].color==0xffff64,"/camera notice order, ID, or color differs");
         Require(SelectSocket(peer.peer.value,true,false,std::chrono::milliseconds(20))==0,"/camera emitted a network request");
+    }
+    {
+        struct SnapCase {const char* command;bool CSession::* setting;const char* on;const char* off;};
+        const SnapCase cases[] = {
+            {"/skillsnap",&CSession::m_monsterSnapOnSkill,"SKILL SNAP ON","SKILL SNAP OFF"},
+            {"/snap",&CSession::m_monsterSnapOnAttack,"ATTACK SNAP ON","ATTACK SNAP OFF"},
+            {"/itemsnap",&CSession::m_isItemSnap,"ITEM SNAP ON","ITEM SNAP OFF"},
+        };
+        for (const auto& action : cases) {
+            const bool previous = g_session.*action.setting;
+            g_windowMgr.ShowChatWindow(false);
+            g_windowMgr.ClearChatEvents();
+            Require(submit(action.command) && (g_session.*action.setting)!=previous && g_windowMgr.m_chatWndShow,
+                "cursor-snap command did not toggle its preference and reveal chat");
+            Require(submit(action.command) && (g_session.*action.setting)==previous,
+                "cursor-snap command could not restore its previous preference");
+            const auto& notices = g_windowMgr.GetChatEvents();
+            Require(notices.size()==2 && notices[0].text==(previous?action.off:action.on)
+                && notices[1].text==(previous?action.on:action.off)
+                && notices[0].color==0xffff64 && notices[1].color==0xffff64,
+                "cursor-snap notice order, ID, or color differs");
+        }
+        Require(SelectSocket(peer.peer.value,true,false,std::chrono::milliseconds(20))==0,"cursor-snap commands emitted a network request");
     }
 #include "WhereCommandReplay.inc"
 #include "CommandWindowReplay.inc"

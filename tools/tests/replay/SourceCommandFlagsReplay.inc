@@ -21,24 +21,33 @@
         Require(snapshot.m_cmdOnOffSet==live,"source23 live values/inversion/raw integers or fixed-zero entries differ");
         snapshot.LoadSourceCommandOptions();
         Require(snapshot.m_isEffectOn && snapshot.m_bMakeMissEffect==1 && snapshot.m_isNoCtrl==0 && snapshot.m_isBattle==5
-            && !snapshot.m_isFixedCamera,
+            && !snapshot.m_isFixedCamera && snapshot.m_monsterSnapOnSkill
+            && !snapshot.m_monsterSnapOnAttack && !snapshot.m_isItemSnap,
             "missing source preferences did not use selected defaults or reset unrelated state");
         Require(SaveSettingsIniInt("Option","isEffectOn",-7) && SaveSettingsIniInt("Option","m_bMakeMissEffect",0)
             && SaveSettingsIniInt("Option","m_isNoCtrl",9) && SaveSettingsIniInt("OptionWnd","NoCtrl",0)
-            && SaveSettingsIniInt("OptionWnd","FogOn",0) && SaveSettingsIniInt("Option","g_isFixedCamera",-1),
+            && SaveSettingsIniInt("OptionWnd","FogOn",0) && SaveSettingsIniInt("Option","g_isFixedCamera",-1)
+            && SaveSettingsIniInt("Option","m_monsterSnapOn_Skill",0)
+            && SaveSettingsIniInt("Option","m_monsterSnapOn_NoSkill",3)
+            && SaveSettingsIniInt("Option","m_isItemSnap",-2),
             "source flag settings setup failed");
         snapshot.LoadSourceCommandOptions();
         Require(snapshot.m_isEffectOn && snapshot.m_bMakeMissEffect==0 && snapshot.m_isNoCtrl==1 && !snapshot.m_fogOn
-            && snapshot.m_isFixedCamera,
+            && snapshot.m_isFixedCamera && !snapshot.m_monsterSnapOnSkill
+            && snapshot.m_monsterSnapOnAttack && snapshot.m_isItemSnap,
             "source option normalization/ownership differs from reference");
         snapshot.m_isEffectOn=false;snapshot.m_bMakeMissEffect=7;snapshot.m_isNoCtrl=-3;
         Require(snapshot.SaveSourceCommandOptions(),"source command option save failed");
         CSession reloaded;reloaded.LoadSourceCommandOptions();
         Require(!reloaded.m_isEffectOn && reloaded.m_bMakeMissEffect==1 && reloaded.m_isNoCtrl==1 && !reloaded.m_fogOn
-            && reloaded.m_isFixedCamera && LoadSettingsIniInt("Option","g_isFixedCamera",0)==1,
+            && reloaded.m_isFixedCamera && LoadSettingsIniInt("Option","g_isFixedCamera",0)==1
+            && !reloaded.m_monsterSnapOnSkill && reloaded.m_monsterSnapOnAttack && reloaded.m_isItemSnap
+            && LoadSettingsIniInt("Option","m_monsterSnapOn_NoSkill",0)==1
+            && LoadSettingsIniInt("Option","m_isItemSnap",0)==1,
             "source command option roundtrip lost live fog or bool normalization");
         struct RestoreFlags {
             bool effect=g_session.m_isEffectOn,fog=g_session.m_fogOn,fixedCamera=g_session.m_isFixedCamera;
+            bool skillSnap=g_session.m_monsterSnapOnSkill,attackSnap=g_session.m_monsterSnapOnAttack,itemSnap=g_session.m_isItemSnap;
             int miss=g_session.m_bMakeMissEffect,noCtrl=g_session.m_isNoCtrl,sound=g_isSoundOn,soundMode=g_soundMode;
             bool paused=CAudio::GetInstance()->IsBgmPaused();
             float volume=CAudio::GetInstance()->GetVolume();int bgm=CAudio::GetInstance()->GetBgmVolume();
@@ -51,6 +60,7 @@
                 g_windowMgr.m_tipOfTheDayWnd=tip;g_windowMgr.m_commandListWnd=commands;
                 g_session.m_isEffectOn=effect;g_session.m_fogOn=fog;g_session.m_bMakeMissEffect=miss;g_session.m_isNoCtrl=noCtrl;
                 g_session.m_isFixedCamera=fixedCamera;
+                g_session.m_monsterSnapOnSkill=skillSnap;g_session.m_monsterSnapOnAttack=attackSnap;g_session.m_isItemSnap=itemSnap;
                 g_isSoundOn=sound;g_soundMode=soundMode;g_session.m_cmdOnOffSet=std::move(flags);
                 CAudio::GetInstance()->SetBgmPaused(paused);CAudio::GetInstance()->SetVolume(volume);CAudio::GetInstance()->SetBgmVolume(bgm);
             }
