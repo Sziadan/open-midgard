@@ -592,6 +592,7 @@ public:
 
     ~SourceCombo() override
     {
+        CancelPointerCapture();
         m_owner->m_sourceCombo = nullptr;
         m_owner->Invalidate();
     }
@@ -599,8 +600,17 @@ public:
     ChatComboDisplay Display() const
     {
         const auto first = m_rows.begin() + m_first;
-        return {{m_x, m_y, m_x + m_w, m_y + m_h},
+        ChatComboDisplay display{{m_x, m_y, m_x + m_w, m_y + m_h},
             std::vector<std::string>(first, first + PageSize()), m_selection - m_first};
+        const auto bar = GetScrollBar();
+        if (bar.maximum > 0) {
+            display.track = GetScrollRect();
+            const auto layout = ro::chat::ScrollLayout(display.track, bar);
+            display.thumb = layout.thumb;
+            display.up = layout.up;
+            display.down = layout.down;
+        }
+        return display;
     }
 
     msgresult_t SendMsg(UIWindow*, int msg, msgparam_t, msgparam_t, msgparam_t) override
@@ -623,9 +633,60 @@ public:
         }
     }
 
-    void OnLBtnUp(int x, int y) override { Choose(RowAt(x, y)); }
+    void OnLBtnDown(int x, int y) override
+    {
+        const auto rail = GetScrollRect();
+        const auto bar = GetScrollBar();
+        const auto hit = bar.Hit(x - rail.left, y - rail.top);
+        if (hit == ro::chat::ScrollHit::None) {
+            return;
+        }
+        m_scrollGesture = true;
+        if (hit == ro::chat::ScrollHit::Thumb) {
+            m_scrollDragging = true;
+            m_scrollDrag.Begin(y);
+            if (g_hMainWnd) {
+                SetCapture(g_hMainWnd);
+            }
+        } else {
+            Scroll(bar.Step(hit));
+        }
+    }
+
+    void OnLBtnUp(int x, int y) override
+    {
+        if (m_scrollGesture) {
+            CancelPointerCapture();
+            return;
+        }
+        Choose(RowAt(x, y));
+    }
+
+    void CancelPointerCapture()
+    {
+        const bool release = m_scrollDragging
+            && (!g_windowMgr.m_captureWindow || g_windowMgr.m_captureWindow == this);
+        m_scrollDragging = false;
+        m_scrollGesture = false;
+        if (g_windowMgr.m_captureWindow == this) {
+            g_windowMgr.m_captureWindow = nullptr;
+        }
+        if (release && g_hMainWnd && GetCapture() == g_hMainWnd) {
+            ReleaseCapture();
+        }
+    }
+
     void OnMouseMove(int x, int y) override
     {
+        if (m_scrollDragging) {
+            const int previous = m_first;
+            Scroll(m_scrollDrag.Request(y, GetScrollBar()));
+            m_scrollDrag.Applied(previous, m_first);
+            return;
+        }
+        if (m_scrollGesture) {
+            return;
+        }
         if (const int selection = RowAt(x, y); selection != m_selection) {
             m_selection = selection;
             Invalidate();
@@ -635,8 +696,7 @@ public:
     void OnWheel(int delta) override
     {
         if (delta) {
-            m_first = std::clamp(m_first + (delta < 0 ? 1 : -1), 0, static_cast<int>(m_rows.size()) - PageSize());
-            Invalidate();
+            Scroll(delta < 0 ? 1 : -1);
         }
     }
 
@@ -653,8 +713,11 @@ public:
         SetBkMode(dc, TRANSPARENT);
         SetTextColor(dc, RGB(0, 0, 0));
         const auto selectedBrush = CreateSolidBrush(RGB(50, 200, 200));
+        const auto bar = GetScrollBar();
+        const LONG textRight = bar.maximum > 0 ? GetScrollRect().left : bounds.right;
+        IntersectClipRect(dc, bounds.left, bounds.top, textRight, bounds.bottom);
         for (int i = 0; i < PageSize(); ++i) {
-            RECT row{m_x, m_y + i * 16, m_x + m_w, m_y + (i + 1) * 16};
+            RECT row{m_x, m_y + i * 16, textRight, m_y + (i + 1) * 16};
             if (m_first + i == m_selection) {
                 FillRect(dc, &row, selectedBrush);
             }
@@ -668,11 +731,30 @@ public:
         }
         DeleteObject(selectedBrush);
         RestoreDC(dc, saved);
+        if (bar.maximum > 0) {
+            const RECT rail = GetScrollRect();
+            ro::chat::DrawScrollBar(dc, rail, ro::chat::ScrollLayout(rail, bar).thumb, bar.button);
+        }
         ReleaseDrawTarget(dc);
     }
 
 private:
     int PageSize() const { return m_h / 16; }
+    ro::chat::ScrollBar GetScrollBar() const
+    {
+        const int total = static_cast<int>(m_rows.size());
+        return {m_h, 13, total - PageSize(), m_first, PageSize(), total};
+    }
+    RECT GetScrollRect() const { return {m_x + m_w - 13, m_y, m_x + m_w, m_y + m_h}; }
+    void Scroll(int delta)
+    {
+        const int next = static_cast<int>(std::clamp(static_cast<long long>(m_first) + delta,
+            0LL, static_cast<long long>(GetScrollBar().maximum)));
+        if (m_first != next) {
+            m_first = next;
+            Invalidate();
+        }
+    }
     void KeepSelectionVisible()
     {
         m_first = std::clamp(m_first, (std::max)(0, m_selection - PageSize() + 1),
@@ -680,7 +762,8 @@ private:
     }
     int RowAt(int x, int y) const
     {
-        return x >= m_x && x < m_x + m_w && y >= m_y && y < m_y + m_h ? m_first + (y - m_y) / 16 : -1;
+        const LONG right = GetScrollBar().maximum > 0 ? GetScrollRect().left : m_x + m_w;
+        return x >= m_x && x < right && y >= m_y && y < m_y + m_h ? m_first + (y - m_y) / 16 : -1;
     }
     void Choose(int index)
     {
@@ -705,6 +788,9 @@ private:
     std::vector<std::string> m_rows;
     int m_selection;
     int m_first = 0;
+    ro::chat::ScrollDrag m_scrollDrag;
+    bool m_scrollGesture = false;
+    bool m_scrollDragging = false;
 };
 
 UINewChatWnd::UINewChatWnd()
@@ -2129,6 +2215,9 @@ void UINewChatWnd::SetState(int requested)
 
 void UINewChatWnd::CancelPointerCapture()
 {
+    if (m_sourceCombo) {
+        m_sourceCombo->CancelPointerCapture();
+    }
     m_comboPressed = 0;
     m_dragArmed = m_isDragging = m_transparencyDragActive = 0;
     m_historyPointerDown = m_sourceScrollDragging = false;

@@ -1307,7 +1307,7 @@ Item {
                 required property var modelData
                 required property int index
                 y: index * 16
-                width: sourceChatCombo.width
+                width: sourceChatCombo.width - sourceChatComboRail.width
                 height: 16
                 color: index === sourceChatCombo.combo.selection ? "#32c8c8" : "white"
                 Text {
@@ -1321,6 +1321,15 @@ Item {
                     font.pixelSize: 12
                 }
             }
+        }
+        RoSourceScrollBar {
+            id: sourceChatComboRail
+            shown: !!sourceChatCombo.combo.track
+            trackBounds: sourceChatCombo.combo.track || ({})
+            thumbBounds: sourceChatCombo.combo.thumb || ({})
+            upBounds: sourceChatCombo.combo.up || ({})
+            downBounds: sourceChatCombo.combo.down || ({})
+            arrowPrefix: "sourceChatComboScroll"
         }
     }
 

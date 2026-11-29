@@ -182,6 +182,24 @@ void CheckChatWindowStateUi(QGuiApplication& app, QQuickView& view, QtUiState* s
     if (g_windowMgr.m_storageWnd) g_windowMgr.m_storageWnd->SetShow(0);
     ro::commerce::state.cart.visible = false;
     g_windowMgr.EnsureChatWindowVisible();
+#if RO_PLATFORM_WINDOWS
+    // Real OS capture and the native WindowProc route, using hidden fixture HWNDs.
+    struct HiddenCaptureWindows {
+        HWND previous = g_hMainWnd;
+        HWND first = CreateWindowExA(0, "STATIC", "chat capture fixture", WS_POPUP,
+            0, 0, 1280, 720, nullptr, nullptr, GetModuleHandle(nullptr), nullptr);
+        HWND second = CreateWindowExA(0, "STATIC", "capture replacement fixture", WS_POPUP,
+            0, 0, 32, 32, nullptr, nullptr, GetModuleHandle(nullptr), nullptr);
+        ~HiddenCaptureWindows() {
+            if (GetCapture() == first || GetCapture() == second) ReleaseCapture();
+            g_hMainWnd = previous;
+            if (second) DestroyWindow(second);
+            if (first) DestroyWindow(first);
+        }
+    } captureWindows;
+    Require(captureWindows.first && captureWindows.second, "hidden native capture fixture creation failed");
+    g_hMainWnd = captureWindows.first;
+#endif
     auto* chat = g_windowMgr.m_chatWnd;
     chat->Resize(600, chat->m_h);
     chat->SetWindowFocused(true);
@@ -230,6 +248,43 @@ void CheckChatWindowStateUi(QGuiApplication& app, QQuickView& view, QtUiState* s
         state->chatKey(VK_RETURN);
         Require(!chat->GetSourceCombo() && g_session.m_talkType == 2,
             "destination confirmation must update the existing guild route");
+        for (const auto* target : {"Third", "Fourth", "Fifth", "Sixth", "Seventh"}) {
+            chat->RememberWhisperTarget(target);
+        }
+        hitButton(layout.whisperComboButton);
+        combo = chat->GetSourceComboDisplay();
+        Require(combo.rows.size() == 5 && combo.rows.back().empty() && combo.track.right > combo.track.left,
+            "overflowing whisper history must show its saved viewport and rail");
+        auto* popup = chat->GetSourceCombo();
+        const auto pressThumb = [&] {
+            const auto thumb = chat->GetSourceComboDisplay().thumb;
+            WindowProc(g_hMainWnd, WM_LBUTTONDOWN, MK_LBUTTON, MAKELPARAM(thumb.left + 3, thumb.top + 2));
+            Require(g_windowMgr.m_captureWindow == popup && GetCapture() == g_hMainWnd,
+                "whisper scrollbar must capture its thumb");
+        };
+        pressThumb();
+        const LPARAM outside = MAKELPARAM(combo.track.right + 50, combo.track.top - 80);
+        WindowProc(g_hMainWnd, WM_MOUSEMOVE, MK_LBUTTON, outside);
+        combo = chat->GetSourceComboDisplay();
+        Require(!combo.rows.empty() && combo.rows.front() == "Alpha",
+            ("outside thumb motion did not reach the start of whisper history: "
+                + (combo.rows.empty() ? std::string("(closed)") : combo.rows.front())).c_str());
+        WindowProc(g_hMainWnd, WM_LBUTTONUP, 0, outside);
+        combo = chat->GetSourceComboDisplay();
+        Require(chat->GetSourceCombo() == popup, "outside whisper thumb release selected a recipient or closed the popup");
+        Require(!g_windowMgr.m_captureWindow && GetCapture() == nullptr,
+            "outside whisper thumb release retained capture");
+        adapter.syncChat();
+        Frames(app, view);
+        auto* thumb = Find(view.rootObject(), "sourceChatComboScrollThumb");
+        Require(thumb && thumb->isVisible()
+            && qRound(thumb->mapToScene(QPointF(0, 0)).y()) == combo.thumb.top,
+            "passive Qt whisper thumb differs from native geometry");
+        pressThumb();
+        WindowProc(g_hMainWnd, WM_CANCELMODE, 0, 0);
+        Require(chat->GetSourceCombo() == popup && !g_windowMgr.m_captureWindow && GetCapture() == nullptr,
+            "cancel mode must retire whisper scrollbar capture without selecting a recipient");
+        g_windowMgr.OnKeyDown(VK_ESCAPE);
         mode.m_skillUseInfo = oldSkill;
         g_session.m_talkType = oldTalkType;
     }
@@ -329,22 +384,6 @@ void CheckChatWindowStateUi(QGuiApplication& app, QQuickView& view, QtUiState* s
     Require(qtAux.save(output + "/chat-detached.qml.png")
         && nativeAux.save(output + "/chat-detached.native.png"), "save detached frames failed");
 #if RO_PLATFORM_WINDOWS
-    // Real OS capture and the native WindowProc route, using hidden fixture HWNDs.
-    struct HiddenCaptureWindows {
-        HWND previous = g_hMainWnd;
-        HWND first = CreateWindowExA(0, "STATIC", "chat capture fixture", WS_POPUP,
-            0, 0, 1280, 720, nullptr, nullptr, GetModuleHandle(nullptr), nullptr);
-        HWND second = CreateWindowExA(0, "STATIC", "capture replacement fixture", WS_POPUP,
-            0, 0, 32, 32, nullptr, nullptr, GetModuleHandle(nullptr), nullptr);
-        ~HiddenCaptureWindows() {
-            if (GetCapture() == first || GetCapture() == second) ReleaseCapture();
-            g_hMainWnd = previous;
-            if (second) DestroyWindow(second);
-            if (first) DestroyWindow(first);
-        }
-    } captureWindows;
-    Require(captureWindows.first && captureWindows.second, "hidden native capture fixture creation failed");
-    g_hMainWnd = captureWindows.first;
     const auto point = [](int x, int y) { return MAKELPARAM(static_cast<WORD>(x), static_cast<WORD>(y)); };
     WindowProc(captureWindows.first, WM_LBUTTONDOWN, MK_LBUTTON, point(30, 268));
     Require(GetCapture() == captureWindows.first && g_windowMgr.m_captureWindow == st,

@@ -48,6 +48,7 @@ struct ChatComboDisplay {
     RECT bounds{};
     std::vector<std::string> rows;
     int selection = -1;
+    RECT track{}, thumb{}, up{}, down{};
 };
 
 class UINewChatWnd : public UIWindow {

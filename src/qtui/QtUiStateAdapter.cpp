@@ -2514,8 +2514,21 @@ void PopulateChatWindowState(QtUiState* state)
         for (const auto& row : combo.rows) {
             rows.push_back(ToQString(row));
         }
-        chatUi.insert("sourceCombo", QVariantMap{{"bounds", rectMap(combo.bounds)},
-            {"rows", rows}, {"selection", combo.selection}});
+        QVariantMap data{{"bounds", rectMap(combo.bounds)}, {"rows", rows}, {"selection", combo.selection}};
+        if (combo.track.right > combo.track.left) {
+            const auto local = [&](RECT rect) {
+                rect.left -= combo.bounds.left;
+                rect.right -= combo.bounds.left;
+                rect.top -= combo.bounds.top;
+                rect.bottom -= combo.bounds.top;
+                return rectMap(rect);
+            };
+            data.insert("track", local(combo.track));
+            data.insert("thumb", local(combo.thumb));
+            data.insert("up", local(combo.up));
+            data.insert("down", local(combo.down));
+        }
+        chatUi.insert("sourceCombo", data);
     }
     chatUi.insert("talkType", g_session.m_talkType);
 
