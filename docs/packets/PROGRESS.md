@@ -5579,3 +5579,9 @@ Commit subject `test(PK46.04): verify delayed mail replies across mode handoff`.
 The equipment action reports a failed request through the system chat channel. The production replay invokes the same action on a closed socket and after reconnect. It checks one failure notice, the exact selected 012A frame, and server-owned cart visibility and presence. All 213 application checks, 484 standalone checks, and the plan validator passed. Live Remove Option acceptance remains open. [Remove Option evidence](evidence/PK46.02-map-cart-off-request-012A.md#equipment-action-and-failed-send)
 
 Commit subject `packet(PK46.04): report Remove Option send failure`. Next is the selected mounted and cart-only option reply sequence.
+
+## 2026-11-29 — PK46.04 Remove Option response order
+
+The production replay verifies that the mounted response clears riding while the cart stays visible and populated. A second request clears the cart option through 0229 before 012B closes the cart and removes its contents. Packet stream, world-entry handoff, commerce item detail render, and plan consistency checks passed. Live acceptance remains open. [Response order](evidence/PK46.02-map-cart-off-request-012A.md#selected-mounted-and-cart-only-responses)
+
+Commit subject `test(PK46.04): verify mounted and cart-only Remove Option replies`. Next is the silent vending browse case.

@@ -7922,27 +7922,58 @@ void CartOffProductionSendReplay()
     const ro::net::MapGameplaySendProfile& profile = ro::net::GetActiveMapGameplaySendProfile();
     Require(profile.id == ro::net::MapGameplaySendProfileId::PacketVer23 && profile.cartOff == 0x012A,
         "replay fixture requires the default PacketVer23 cart-off profile");
+    CPlayer player;
+    CWorld world;
     CGameMode mode;
+    player.m_gid = 0x12345678u;
+    player.m_isPc = 1;
+    player.m_job = 7;
+    world.m_player = &player;
+    mode.m_world = &world;
     UIEquipWnd equipment;
     struct RestoreCartOff {
+        CGameMode& mode;
         CMode* previousMode = SkillPacketReplayAccess::Current();
         int previousModeType = SkillPacketReplayAccess::CurrentType();
-        bool hadCart = ro::commerce::state.hasCart;
-        bool cartVisible = ro::commerce::state.cart.visible;
+        bool hadCart = IsKnownLocalCartActive();
+        ro::commerce::State commerce = ro::commerce::state;
         std::vector<UIChatEvent> notices = g_windowMgr.GetChatEvents();
         ~RestoreCartOff()
         {
+            mode.m_world = nullptr;
             SkillPacketReplayAccess::Restore(previousMode, previousModeType);
-            ro::commerce::state.hasCart = hadCart;
-            ro::commerce::state.cart.visible = cartVisible;
+            PrimeLocalCartStateFromEffectState(hadCart ? 8 : 0);
+            ro::commerce::state = std::move(commerce);
             g_windowMgr.ClearChatEvents();
             for (const auto& notice : notices) {
                 g_windowMgr.PushChatEvent(notice.text.c_str(), notice.color, notice.channel, notice.tick, notice.source);
             }
         }
-    } restore;
+    } restore{mode};
     SkillPacketReplayAccess::SetCurrent(&mode);
-    ro::commerce::state.hasCart = ro::commerce::state.cart.visible = true;
+    ro::commerce::Reset();
+    TestConnection incoming;
+    CGameModePacketRouter router;
+    RegisterDefaultGameModePacketHandlers(router);
+    const auto dispatch = [&](const std::vector<u8>& frame) {
+        Require(incoming.QueueBytes(frame)
+            && ProcessGameModePacketLoop(mode, incoming, router, 1).packetsDispatched == 1,
+            "Remove Option response did not dispatch through the production packet loop");
+    };
+    constexpr u8 cart = 0x08;
+    constexpr u8 riding = 0x20;
+    const auto option = [&](u8 flags) {
+        dispatch({0x29, 2, 0x78, 0x56, 0x34, 0x12, 0, 0, 0, 0, flags, 0, 0, 0, 0});
+    };
+    option(cart | riding);
+    ro::commerce::state.cart.visible = true;
+    ITEM_INFO item{};
+    item.SetItemId(501);
+    item.m_itemIndex = 42;
+    item.m_num = 2;
+    ro::commerce::state.cartItems.emplace(item.m_itemIndex, item);
+    Require(player.m_effectState == (cart | riding) && ro::commerce::state.hasCart,
+        "mounted cart baseline did not load from the selected option packet");
     g_windowMgr.ClearChatEvents();
     constexpr int removeOptionButton = 138;
     const auto removeOption = [&] { return equipment.SendMsg(nullptr, 6, removeOptionButton, 0, 0); };
@@ -7960,6 +7991,22 @@ void CartOffProductionSendReplay()
         "production cart-off sender did not emit the selected server's 0x012A two-byte frame");
     Require(g_windowMgr.GetChatEvents().size() == 1 && ro::commerce::state.hasCart && ro::commerce::state.cart.visible,
         "successful request changed cart state or posted a second notice before the server result");
+
+    // pc_setoption emits the option update before any cart clear. The mounted
+    // branch preserves the cart bits, so it leaves the cart and its items in place.
+    option(cart);
+    Require(player.m_effectState == cart && ro::commerce::state.hasCart
+        && ro::commerce::state.cart.visible && ro::commerce::state.cartItems.count(42) == 1,
+        "dismount response removed the cart along with the riding option");
+    Require(removeOption() && peer.ReceiveExact(2) == captured && player.m_effectState == cart,
+        "cart-only Remove Option did not preserve the cart until its response");
+    option(0);
+    Require(!player.m_effectState && !IsKnownLocalCartActive() && !ro::commerce::state.hasCart,
+        "cart-only option response retained cart presence");
+    dispatch({0x2b, 1});
+    Require(ro::commerce::state.cartItems.empty() && !ro::commerce::state.cart.visible
+        && !ro::commerce::state.hasCart && !player.m_effectState && g_windowMgr.GetChatEvents().size() == 1,
+        "cart clear after the option update left stale cart UI or posted a send failure");
     connection->Disconnect();
     std::cout << "{\"case_id\":\"cart_off_production_send\",\"contract_id\":\"PK46.02\",\"fixture_id\":\"PK01.02-final-012a-removeoption\",\"captured_packet_hex\":\"" << Hex(captured) << "\",\"outcome\":\"PASS\"}" << std::endl;
 }
