@@ -6156,3 +6156,7 @@ Three Windows clients verified level rejection to the inviter, both declines, an
 ## 2026-11-29 — PK30.04 live wedding, partner recall and divorce
 
 Three Windows clients verified the wedding effect, recall refusal with the spouse's setting disabled, recall delivery and the caller bubble after enabling it, and divorce notices to both former spouses. SQL confirmed the cleared relationship and ring records. All three clients exited normally in two runs. A separate run reproduced the Vulkan shutdown crash after successful logout. Four Windows checks passed. PK30.04 is complete, with 238 completed steps and 25 open. [Live relationship evidence](evidence/PK30.01-relationship-wire.md#live-wedding-partner-recall-and-divorce)
+
+## 2026-11-29 — PK45.03 live remote movement and stop correction
+
+Two isolated Windows clients verified sustained remote walking, a server-issued 0088 that cleared the path while retaining the actor, independent observer movement, and fresh movement after the stop. Both clients also applied the selected server's 01FF followed by 0088 on knockback and exited after logout approval. Three focused Windows checks passed. The matching deployed movement run and independent model acceptance remain open. [Live actor movement](evidence/PK45.03-actor-position-correction.md#live-movement-and-correction-on-the-isolated-server)
