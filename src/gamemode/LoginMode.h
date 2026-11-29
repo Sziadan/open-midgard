@@ -186,6 +186,7 @@ private:
     bool SendExeHashCheck();
     void SendPasswordHashRequest();
     void SendPlainAccountLogin();
+    void SendSsoPasswordLogin();
     void SendLoginPcBang();
     void SendLogin4();
     void SendLoginChannel();

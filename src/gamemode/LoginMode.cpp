@@ -604,6 +604,7 @@ enum class AccountLoginPacketKind {
     LoginPcBang,
     Login3,
     Login4,
+    SsoPassword,
 };
 
 AccountLoginPacketKind ResolveAccountLoginPacketKind()
@@ -628,6 +629,9 @@ AccountLoginPacketKind ResolveAccountLoginPacketKind()
         }
         if (overrideValue == "27c" || overrideValue == "0x27c" || overrideValue == "login4") {
             return AccountLoginPacketKind::Login4;
+        }
+        if (overrideValue == "0825" || overrideValue == "0x0825" || overrideValue == "sso-password") {
+            return AccountLoginPacketKind::SsoPassword;
         }
 
         DbgError("[Login] Ignoring invalid AccountLoginPacket override '%s'\n", overrideValue.c_str());
@@ -660,7 +664,9 @@ bool UsesLoginChannelPacket()
 
 bool ShouldRequestPasswordHashOnConnect()
 {
-    if (ResolveAccountLoginPacketKind() == AccountLoginPacketKind::Login3) {
+    const auto kind = ResolveAccountLoginPacketKind();
+    if (kind == AccountLoginPacketKind::SsoPassword) return false;
+    if (kind == AccountLoginPacketKind::Login3) {
         return true;
     }
 
@@ -2800,6 +2806,9 @@ void CLoginMode::SendPasswordHashRequest()
 void CLoginMode::SendPlainAccountLogin()
 {
     switch (ResolveAccountLoginPacketKind()) {
+    case AccountLoginPacketKind::SsoPassword:
+        SendSsoPasswordLogin();
+        return;
     case AccountLoginPacketKind::LoginChannel:
         SendLoginChannel();
         return;
@@ -2893,6 +2902,34 @@ void CLoginMode::SendLogin4()
            pkt.ID,
            pkt.Version,
            static_cast<unsigned int>(pkt.clienttype));
+    WaitForAccountLoginReply();
+}
+
+void CLoginMode::SendSsoPasswordLogin()
+{
+    constexpr size_t prefixSize = 92;
+    constexpr size_t usernameCapacity = 24;
+    constexpr size_t passwordCapacity = 33; // Selected server's PASSWD_LENGTH, including its terminator.
+    const std::string_view username(m_userId, strnlen(m_userId, sizeof(m_userId)));
+    const std::string_view password(m_userPassword, strnlen(m_userPassword, sizeof(m_userPassword)));
+    if (username.empty() || username.size() >= usernameCapacity || password.empty() || password.size() >= passwordCapacity) {
+        FailAccountLogin("Login: account name or password does not fit the configured 0825 request.");
+        return;
+    }
+
+    std::array<u8, prefixSize + passwordCapacity> packet{0x25, 0x08};
+    const auto size = static_cast<u16>(prefixSize + password.size() + 1);
+    const u32 version = ResolveAccountLoginVersion();
+    std::memcpy(packet.data() + 2, &size, sizeof(size));
+    std::memcpy(packet.data() + 4, &version, sizeof(version));
+    packet[8] = ResolveAccountClientType();
+    std::memcpy(packet.data() + 9, username.data(), username.size());
+    // The selected parser authenticates the trailing value as the account password.
+    std::memcpy(packet.data() + prefixSize, password.data(), password.size());
+    if (!CRagConnection::instance()->SendPacket(reinterpret_cast<const char*>(packet.data()), size)) {
+        FailAccountLogin("Login: failed to send the configured 0825 account request.");
+        return;
+    }
     WaitForAccountLoginReply();
 }
 

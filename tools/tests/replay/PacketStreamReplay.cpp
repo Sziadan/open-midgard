@@ -2583,6 +2583,47 @@ void LoginAccountAuxRequestReplay(bool channel)
     std::cout << "{\"case_id\":\"login_auxiliary_hash_fallback\",\"fixture_id\":\"" << timeoutFixture
         << "\",\"raw_request_bytes\":" << packetSize << ",\"same_connection\":true,"
         "\"late_challenge_ignored\":true,\"outcome\":\"PASS\"}\n";
+
+    if (channel) return;
+    SetCase("login_account_0825_password", "PK44.LOGIN-REQUESTS", "PK44-0825-selected-password",
+        "BeginAccountAuthentication -> explicit 0825 password request");
+    {
+        std::ofstream settings(settingsDirectory / "open-midgard.ini", std::ios::binary | std::ios::trunc);
+        settings << "[Login]\nAccountLoginPacket=0825\nClientDateOverride=20080910\nClientTypeOverride=1\n"
+                    "ForcePasswordHashRequest=1\nSendConnectInfoChanged=0\n";
+        settings.close();
+        Require(settings.good(), "could not write the isolated 0825 option");
+    }
+    {
+        LoopbackPeer ssoPeer(*connection);
+        LoginModeReplayAccess::RunAccountAuthentication(mode);
+        std::vector<u8> expectedSso(92 + sizeof(password), 0);
+        expectedSso[0] = 0x25;
+        expectedSso[1] = 0x08;
+        expectedSso[2] = static_cast<u8>(expectedSso.size());
+        expectedSso[4] = 0x0e;
+        expectedSso[5] = 0x69;
+        expectedSso[6] = 0x32;
+        expectedSso[7] = 0x01;
+        expectedSso[8] = 1;
+        std::memcpy(expectedSso.data() + 9, user, sizeof(user));
+        std::memcpy(expectedSso.data() + 92, password, sizeof(password));
+        Require(ssoPeer.ReceiveExact(expectedSso.size()) == expectedSso && mode.WaitingForAccountLoginReply(),
+            "0825 must use the selected variable frame and enter the ordinary reply wait without a hash challenge");
+        connection->Disconnect();
+    }
+    {
+        LoopbackPeer rejectedPeer(*connection);
+        std::string oversizedPassword(33, 'x');
+        mode.SendMsg(CLoginMode::LoginMsg_SetPassword, reinterpret_cast<msgparam_t>(oversizedPassword.data()), 0, 0);
+        LoginModeReplayAccess::RunAccountAuthentication(mode);
+        Require(!connection->IsOpen() && !mode.WaitingForAccountLoginReply()
+            && g_windowMgr.GetLoginStatus() == "Login: account name or password does not fit the configured 0825 request.",
+            "0825 silently truncated an oversized password or remained in the login wait state");
+    }
+    std::cout << "{\"case_id\":\"login_account_0825_password\",\"fixed_prefix\":92,"
+                 "\"password_in_trailing_field\":true,\"challenge_bypassed\":true,"
+                 "\"oversized_credential_rejected\":true,\"outcome\":\"PASS\"}\n";
 }
 
 void Login4AccountRequestReplay()
