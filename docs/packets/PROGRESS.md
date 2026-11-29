@@ -5804,3 +5804,8 @@ Traced ten later inputs and their dated shuffle assignments. Reconciled the sele
 ## 2026-11-29 — PK47.04 guarded 0884 through 08AD
 
 Reconciled 29 later registration identities, including selected client routes and per-ID shuffle counts. Recorded the early `0890` framing identity separately from the later direction request and kept later original-client reachability open. The full packet replay, PacketVer22 zone-entry and legacy actor and time checks passed.
+
+
+## 2026-11-29 — PK47.04 guarded 08C7 through 08EB
+
+Reviewed 13 later registry entries through the active skill-unit writer, cash-shop list handler, battleground no-op and booking callbacks. Recorded selected `011F`, NPC cash shop and booking register/delete paths. Kept unsupported framing identities and the later booking-search length mismatch open. The full packet replay and focused firewall skill-unit lifecycle check passed.
