@@ -6200,3 +6200,7 @@ Moved audio shutdown ahead of resource unload after the faulting playback thread
 ## 2026-11-29 — PK45.02 live critical hit with both players disguised
 
 The selected server emitted one-hit `02E1` type `10` with the same disguised SELF-copy rules as an ordinary hit. Both clients applied one action to canonical target `2001011`. The target lost exactly 215 HP, and both clients exited normally. [Critical-hit evidence](evidence/PK45.02-actor-action-notify.md#live-single-critical-hit)
+
+## 2026-11-29 — PK45.02 live two-hit Double Attack
+
+The selected server emitted `02E1` type `8` with hit count `2` and total damage `92`. Both clients dispatched one action to the canonical target with both hits accounted for, and the target lost exactly 92 HP. Both clients exited normally. [Double Attack evidence](evidence/PK45.02-actor-action-notify.md#live-two-hit-double-attack)
