@@ -2048,7 +2048,7 @@
         "docs/packets/evidence/PK47.04-later-c2s-profiles.md",
         "docs/packets/evidence/PK47.04-later-map-notices.md"
       ],
-      "commit_subject": "docs(PK47.04): trace repair and character replies through 0B72"
+      "commit_subject": "docs(PK47.04): trace commerce guild and companion variants through 0B8C"
     },
     "PK48.01": {
       "status": "COMPLETED",

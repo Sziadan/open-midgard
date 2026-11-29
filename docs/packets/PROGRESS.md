@@ -5949,3 +5949,8 @@ Crosswalked 11 historical identities. Verified expanded barter offer sizing and 
 ## 2026-11-29 — PK47.04 repair and character replies through 0B72
 
 Crosswalked nine identities. Distinguished modern repair registration and parser gates, traced the party pickup and cash-shop layouts, and verified that the checked numeric effect writer selects `0284` explicitly. Traced three character replies through their separate character-server writers. The full selected packet stream replay passed. Original-client behavior remains open. Continue with soul energy, homunculus properties, and commerce and guild variants.
+
+
+## 2026-11-29 — PK47.04 commerce, guild, and companion variants through 0B8C
+
+Crosswalked ten historical identities covering soul energy, homunculus properties, modern commerce, guild and NPC BGM. A compile-only probe confirmed that `0B79` changes its fixed offer portion from 32 to 36 bytes at Main `20250402` while retaining the opcode. The full selected packet stream replay passed. Original-client behavior remains open. Continue with item reform, recipient lookup, and the enchant interface.
