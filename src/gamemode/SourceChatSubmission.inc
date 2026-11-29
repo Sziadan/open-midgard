@@ -408,6 +408,8 @@ msgresult_t CGameMode::ProcessSourceTalk(int type,const std::array<std::string,3
         enabled=!enabled;
         g_windowMgr.SendMsg(3,0,0,0);
         SourceChatNotice(toggle.onMessage+(enabled?0:1),enabled?toggle.onText:toggle.offText,6619135);
+        RefreshSourceOptions();
+        g_session.SaveSourceSnapOptions();
         return 1;
     }
     case 54:

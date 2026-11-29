@@ -272,6 +272,7 @@ public:
     bool m_isItemSnap=false;
     void LoadSourceCommandOptions();
     bool SaveSourceCommandOptions() const;
+    bool SaveSourceSnapOptions() const;
     void InitializeSourceCommandFlags(bool bgmPaused,int soundOn,bool tipPresent);
     void SetTextType(u8 shorten,u8 bold);
 

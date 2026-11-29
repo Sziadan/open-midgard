@@ -24,6 +24,13 @@
             && !snapshot.m_isFixedCamera && snapshot.m_monsterSnapOnSkill
             && !snapshot.m_monsterSnapOnAttack && !snapshot.m_isItemSnap,
             "missing source preferences did not use selected defaults or reset unrelated state");
+        Require(SaveSettingsIniInt("OptionWnd","SkillSnap",0) && SaveSettingsIniInt("OptionWnd","AttackSnap",1)
+            && SaveSettingsIniInt("OptionWnd","ItemSnap",1),"legacy snap option setup failed");
+        snapshot.LoadSourceCommandOptions();
+        Require(!snapshot.m_monsterSnapOnSkill && snapshot.m_monsterSnapOnAttack && snapshot.m_isItemSnap,
+            "legacy snap options were discarded before migration");
+        Require(SaveSettingsIniInt("OptionWnd","SkillSnap",1) && SaveSettingsIniInt("OptionWnd","AttackSnap",0)
+            && SaveSettingsIniInt("OptionWnd","ItemSnap",0),"conflicting legacy snap option setup failed");
         Require(SaveSettingsIniInt("Option","isEffectOn",-7) && SaveSettingsIniInt("Option","m_bMakeMissEffect",0)
             && SaveSettingsIniInt("Option","m_isNoCtrl",9) && SaveSettingsIniInt("OptionWnd","NoCtrl",0)
             && SaveSettingsIniInt("OptionWnd","FogOn",0) && SaveSettingsIniInt("Option","g_isFixedCamera",-1)

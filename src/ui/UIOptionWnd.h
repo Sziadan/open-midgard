@@ -243,9 +243,6 @@ private:
     int m_bgmEnabled;
     int m_soundEnabled;
     int m_noCtrl;
-    int m_attackSnap;
-    int m_skillSnap;
-    int m_itemSnap;
     int m_fogEnabled;
     int m_guiScalePercent;
     int m_appliedGuiScalePercent;

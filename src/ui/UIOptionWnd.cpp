@@ -51,9 +51,6 @@ constexpr char kOptionWndSoundVolumeValue[] = "SoundVolume";
 constexpr char kOptionWndBgmOnValue[] = "BgmOn";
 constexpr char kOptionWndSoundOnValue[] = "SoundOn";
 constexpr char kOptionWndNoCtrlValue[] = "NoCtrl";
-constexpr char kOptionWndAttackSnapValue[] = "AttackSnap";
-constexpr char kOptionWndSkillSnapValue[] = "SkillSnap";
-constexpr char kOptionWndItemSnapValue[] = "ItemSnap";
 constexpr char kOptionWndFogOnValue[] = "FogOn";
 constexpr char kOptionWndCollapsedValue[] = "Collapsed";
 constexpr char kOptionWndTabValue[] = "Tab";
@@ -606,9 +603,6 @@ UIOptionWnd::UIOptionWnd()
       m_bgmEnabled(1),
       m_soundEnabled(1),
       m_noCtrl(0),
-      m_attackSnap(0),
-      m_skillSnap(0),
-      m_itemSnap(0),
       m_fogEnabled(1),
             m_guiScalePercent(GetConfiguredUiScalePercent()),
             m_appliedGuiScalePercent(GetConfiguredUiScalePercent()),
@@ -845,9 +839,6 @@ void UIOptionWnd::LoadSettings()
     m_orgHeight = LoadSettingsIniInt(kOptionWndSection, kOptionWndOrgHValue, m_orgHeight);
     m_show = LoadSettingsIniInt(kOptionWndSection, kOptionWndShowValue, m_show);
     m_noCtrl = g_session.m_isNoCtrl != 0;
-    m_attackSnap = LoadSettingsIniInt(kOptionWndSection, kOptionWndAttackSnapValue, m_attackSnap);
-    m_skillSnap = LoadSettingsIniInt(kOptionWndSection, kOptionWndSkillSnapValue, m_skillSnap);
-    m_itemSnap = LoadSettingsIniInt(kOptionWndSection, kOptionWndItemSnapValue, m_itemSnap);
     m_fogEnabled = g_session.m_fogOn;
     m_collapsed = LoadSettingsIniInt(kOptionWndSection, kOptionWndCollapsedValue, m_collapsed);
     m_activeTab = LoadSettingsIniInt(kOptionWndSection, kOptionWndTabValue, m_activeTab);
@@ -887,9 +878,6 @@ void UIOptionWnd::LoadSettings()
     }
 
     m_noCtrl = (m_noCtrl != 0) ? 1 : 0;
-    m_attackSnap = (m_attackSnap != 0) ? 1 : 0;
-    m_skillSnap = (m_skillSnap != 0) ? 1 : 0;
-    m_itemSnap = (m_itemSnap != 0) ? 1 : 0;
     m_fogEnabled = (m_fogEnabled != 0) ? 1 : 0;
     m_guiScalePercent = ClampUiScalePercent(m_guiScalePercent);
     m_appliedGuiScalePercent = ClampUiScalePercent(m_appliedGuiScalePercent);
@@ -937,9 +925,7 @@ void UIOptionWnd::SaveSettings() const
     SaveSettingsIniInt(kOptionWndSection, kOptionWndSoundOnValue, m_soundEnabled != 0 ? 1 : 0);
     SaveSettingsIniInt(kOptionWndSection, kOptionWndNoCtrlValue, m_noCtrl != 0 ? 1 : 0);
     SaveSettingsIniInt("Option", "m_isNoCtrl", g_session.m_isNoCtrl);
-    SaveSettingsIniInt(kOptionWndSection, kOptionWndAttackSnapValue, m_attackSnap != 0 ? 1 : 0);
-    SaveSettingsIniInt(kOptionWndSection, kOptionWndSkillSnapValue, m_skillSnap != 0 ? 1 : 0);
-    SaveSettingsIniInt(kOptionWndSection, kOptionWndItemSnapValue, m_itemSnap != 0 ? 1 : 0);
+    g_session.SaveSourceSnapOptions();
     SaveSettingsIniInt(kOptionWndSection, kOptionWndFogOnValue, m_fogEnabled != 0 ? 1 : 0);
     SaveSettingsIniInt(kOptionWndSection, kOptionWndCollapsedValue, m_collapsed != 0 ? 1 : 0);
     SaveSettingsIniInt(kOptionWndSection, kOptionWndTabValue, m_activeTab);
@@ -1027,19 +1013,19 @@ void UIOptionWnd::LayoutControls()
         const RECT toggleRect = GetGameToggleRect(1);
         m_attackSnapCheckBox->Move(toggleRect.left, toggleRect.top);
         m_attackSnapCheckBox->SetShow(showGame ? 1 : 0);
-        m_attackSnapCheckBox->SetCheck(m_attackSnap);
+        m_attackSnapCheckBox->SetCheck(g_session.m_monsterSnapOnAttack);
     }
     if (m_skillSnapCheckBox) {
         const RECT toggleRect = GetGameToggleRect(2);
         m_skillSnapCheckBox->Move(toggleRect.left, toggleRect.top);
         m_skillSnapCheckBox->SetShow(showGame ? 1 : 0);
-        m_skillSnapCheckBox->SetCheck(m_skillSnap);
+        m_skillSnapCheckBox->SetCheck(g_session.m_monsterSnapOnSkill);
     }
     if (m_itemSnapCheckBox) {
         const RECT toggleRect = GetGameToggleRect(3);
         m_itemSnapCheckBox->Move(toggleRect.left, toggleRect.top);
         m_itemSnapCheckBox->SetShow(showGame ? 1 : 0);
-        m_itemSnapCheckBox->SetCheck(m_itemSnap);
+        m_itemSnapCheckBox->SetCheck(g_session.m_isItemSnap);
     }
     if (m_fogCheckBox) {
         const RECT toggleRect = GetFogToggleRect();
@@ -1625,9 +1611,9 @@ void UIOptionWnd::OnCreate(int cx, int cy)
         m_bgmOnCheckBox = makeCheckBox(kCheckIdBgm, m_bgmEnabled == 0);
         m_soundOnCheckBox = makeCheckBox(kCheckIdSound, m_soundEnabled == 0);
         m_noCtrlCheckBox = makeCheckBox(kCheckIdNoCtrl, m_noCtrl);
-        m_attackSnapCheckBox = makeCheckBox(kCheckIdAttack, m_attackSnap);
-        m_skillSnapCheckBox = makeCheckBox(kCheckIdSkill, m_skillSnap);
-        m_itemSnapCheckBox = makeCheckBox(kCheckIdItem, m_itemSnap);
+        m_attackSnapCheckBox = makeCheckBox(kCheckIdAttack, g_session.m_monsterSnapOnAttack);
+        m_skillSnapCheckBox = makeCheckBox(kCheckIdSkill, g_session.m_monsterSnapOnSkill);
+        m_itemSnapCheckBox = makeCheckBox(kCheckIdItem, g_session.m_isItemSnap);
         m_fogCheckBox = makeCheckBox(kCheckIdFog, m_fogEnabled);
     }
 
@@ -2091,21 +2077,24 @@ bool UIOptionWnd::HandleQtToggleClick(int x, int y)
         return false;
     }
 
-    int* gameToggleValues[] = {
-        &m_noCtrl,
-        &m_attackSnap,
-        &m_skillSnap,
-        &m_itemSnap,
+    bool* snapToggleValues[] = {
+        &g_session.m_monsterSnapOnAttack,
+        &g_session.m_monsterSnapOnSkill,
+        &g_session.m_isItemSnap,
     };
 
-    for (int index = 0; index < static_cast<int>(std::size(gameToggleValues)); ++index) {
+    for (int index = 0; index <= static_cast<int>(std::size(snapToggleValues)); ++index) {
         if (!PointInRectXY(GetGameToggleRect(index), x, y)) {
             continue;
         }
 
-        int* const value = gameToggleValues[index];
-        *value = (*value != 0) ? 0 : 1;
-        if (index == 0) g_session.m_isNoCtrl = m_noCtrl;
+        if (index == 0) {
+            m_noCtrl = !m_noCtrl;
+            g_session.m_isNoCtrl = m_noCtrl;
+        } else {
+            auto& enabled = *snapToggleValues[index-1];
+            enabled = !enabled;
+        }
         LayoutControls();
         Invalidate();
         SaveSettings();
@@ -2150,11 +2139,11 @@ msgresult_t UIOptionWnd::SendMsg(UIWindow* sender, int msg, msgparam_t wparam, m
         m_noCtrl = (lparam != 0) ? 1 : 0;
         g_session.m_isNoCtrl = m_noCtrl;
     } else if (sender == m_attackSnapCheckBox) {
-        m_attackSnap = (lparam != 0) ? 1 : 0;
+        g_session.m_monsterSnapOnAttack = lparam != 0;
     } else if (sender == m_skillSnapCheckBox) {
-        m_skillSnap = (lparam != 0) ? 1 : 0;
+        g_session.m_monsterSnapOnSkill = lparam != 0;
     } else if (sender == m_itemSnapCheckBox) {
-        m_itemSnap = (lparam != 0) ? 1 : 0;
+        g_session.m_isItemSnap = lparam != 0;
     } else if (sender == m_fogCheckBox) {
         m_fogEnabled = (lparam != 0) ? 1 : 0;
     } else {
@@ -2341,9 +2330,9 @@ bool UIOptionWnd::GetDisplayDataForQt(DisplayData* outData) const
             };
             const ToggleDef toggleDefs[] = {
                 { 0, m_noCtrl != 0, "Auto attack without Ctrl" },
-                { 1, m_attackSnap != 0, "Attack target snap" },
-                { 2, m_skillSnap != 0, "Skill target snap" },
-                { 3, m_itemSnap != 0, "Item target snap" },
+                { 1, g_session.m_monsterSnapOnAttack, "Attack target snap" },
+                { 2, g_session.m_monsterSnapOnSkill, "Skill target snap" },
+                { 3, g_session.m_isItemSnap, "Item target snap" },
             };
             for (const ToggleDef& def : toggleDefs) {
                 const RECT toggleRect = GetGameToggleRect(def.index);

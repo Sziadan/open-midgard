@@ -525,6 +525,51 @@ void CheckCommandWindowUi(QGuiApplication& app,QQuickView& view,QtUiState* state
         end();
         g_session.m_isWindow = savedWindowSetting;
     }
+    {
+        auto* option = static_cast<UIOptionWnd*>(g_windowMgr.MakeWindow(UIWindowMgr::WID_OPTIONWND));
+        Require(option,"snap preference fixture could not open Options");
+        option->Move(430,140);
+        UIOptionWnd::DisplayData display;
+        Require(option->GetDisplayDataForQt(&display),"Options display state missing");
+        if (display.collapsed) option->OnLBtnDblClk(option->m_x+3,option->m_y+3);
+        Require(option->GetDisplayDataForQt(&display),"expanded Options display state missing");
+        const auto gameTab = std::find_if(display.tabs.begin(),display.tabs.end(),
+            [](const auto& tab) { return tab.label == "Game"; });
+        Require(gameTab!=display.tabs.end(),"Game tab is missing");
+        option->OnLBtnDown(gameTab->x+3,gameTab->y+3);
+        option->OnLBtnUp(gameTab->x+3,gameTab->y+3);
+        struct SnapOption {
+            bool CSession::* setting;
+            const char* command;
+            const char* key;
+        };
+        const SnapOption options[] = {
+            {&CSession::m_monsterSnapOnAttack,"/snap","m_monsterSnapOn_NoSkill"},
+            {&CSession::m_monsterSnapOnSkill,"/skillsnap","m_monsterSnapOn_Skill"},
+            {&CSession::m_isItemSnap,"/itemsnap","m_isItemSnap"},
+        };
+        for (size_t index=0; index<std::size(options); ++index) {
+            const auto& entry = options[index];
+            const bool initial = g_session.*entry.setting;
+            Require(option->GetDisplayDataForQt(&display) && display.toggles.size()==4,
+                "Game tab did not expose the three snap checkboxes");
+            const auto toggle = display.toggles[index+1];
+            Require(toggle.checked==initial,"native Options checkbox did not reflect the shared snap preference");
+            option->OnLBtnDown(toggle.x+2,toggle.y+2);
+            option->OnLBtnUp(toggle.x+2,toggle.y+2);
+            Require((g_session.*entry.setting)!=initial && LoadSettingsIniInt("Option",entry.key,-1)==!initial,
+                "native Options checkbox did not update and save the shared snap preference");
+            Require(mode.SubmitSourceChat(entry.command,{},nullptr) && (g_session.*entry.setting)==initial
+                && LoadSettingsIniInt("Option",entry.key,-1)==initial,
+                "snap alias did not restore and save the checkbox preference");
+            Require(adapter.syncGameplay(mode,RenderBackendType::LegacyDirect3D7,
+                RenderBackendType::LegacyDirect3D7,0,0),"Options snap projection failed");
+            const auto rows = state->optionData().value("toggles").toList();
+            Require(rows.size()==4 && rows[static_cast<qsizetype>(index+1)].toMap().value("checked").toBool()==initial,
+                "passive Qt checkbox did not refresh after the snap alias");
+        }
+        g_windowMgr.DeleteWindow(option);
+    }
     Require(results.open(QIODevice::WriteOnly),"command render result file open failed");
     results.write(QJsonDocument(QJsonObject{{"frames",frames},{"source_key_synthetic_bitmaps",true},
         {"native_manager_windowproc_input",true},{"paired_native_qml_artwork_samples",true},

@@ -3775,9 +3775,16 @@ void CSession::LoadSourceCommandOptions()
     // Source auto-attack owner; the options view reads this live field.
     m_isNoCtrl=LoadSettingsIniInt("Option","m_isNoCtrl",0)!=0;
     m_isFixedCamera=LoadSettingsIniInt("Option","g_isFixedCamera",0)!=0;
-    m_monsterSnapOnSkill=LoadSettingsIniInt("Option","m_monsterSnapOn_Skill",1)!=0;
-    m_monsterSnapOnAttack=LoadSettingsIniInt("Option","m_monsterSnapOn_NoSkill",0)!=0;
-    m_isItemSnap=LoadSettingsIniInt("Option","m_isItemSnap",0)!=0;
+    const auto loadSnap = [](const char* key, const char* legacyKey, bool enabledByDefault) {
+        int value = 0;
+        if (TryLoadSettingsIniInt("Option",key,&value) || TryLoadSettingsIniInt("OptionWnd",legacyKey,&value)) {
+            return value != 0;
+        }
+        return enabledByDefault;
+    };
+    m_monsterSnapOnSkill=loadSnap("m_monsterSnapOn_Skill","SkillSnap",true);
+    m_monsterSnapOnAttack=loadSnap("m_monsterSnapOn_NoSkill","AttackSnap",false);
+    m_isItemSnap=loadSnap("m_isItemSnap","ItemSnap",false);
     m_fogOn=LoadSettingsIniInt("OptionWnd","FogOn",1)!=0;
 }
 
@@ -3787,10 +3794,17 @@ bool CSession::SaveSourceCommandOptions() const
     saved=SaveSettingsIniInt("Option","m_bMakeMissEffect",m_bMakeMissEffect) && saved;
     saved=SaveSettingsIniInt("Option","m_isNoCtrl",m_isNoCtrl) && saved;
     saved=SaveSettingsIniInt("Option","g_isFixedCamera",m_isFixedCamera) && saved;
-    saved=SaveSettingsIniInt("Option","m_monsterSnapOn_Skill",m_monsterSnapOnSkill) && saved;
-    saved=SaveSettingsIniInt("Option","m_monsterSnapOn_NoSkill",m_monsterSnapOnAttack) && saved;
-    saved=SaveSettingsIniInt("Option","m_isItemSnap",m_isItemSnap) && saved;
+    saved=SaveSourceSnapOptions() && saved;
     return SaveSettingsIniInt("OptionWnd","FogOn",m_fogOn) && saved;
+}
+
+bool CSession::SaveSourceSnapOptions() const
+{
+    return SaveSettingsIniIntValues("Option", {
+        {"m_monsterSnapOn_Skill",m_monsterSnapOnSkill},
+        {"m_monsterSnapOn_NoSkill",m_monsterSnapOnAttack},
+        {"m_isItemSnap",m_isItemSnap},
+    });
 }
 
 void CSession::SetTextType(u8 shorten,u8 bold)
