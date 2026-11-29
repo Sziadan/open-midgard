@@ -7380,6 +7380,39 @@ void PartyRosterReplacementReplay()
             && retained->partyMaxHp == 0 && g_session.GetNumParty() == 2,
         "00FB replacement borrowed HP or position from another character on the account");
 
+    // Initial entry receives the roster before nearby actors' individual HP.
+    g_session.ClearParty();
+    g_session.m_aid = peer.AID;
+    std::snprintf(g_session.m_curMap, sizeof(g_session.m_curMap), "%s", "prontera");
+    dispatch(makeRoster({peer, self}), 1);
+    dispatch(makeMemberUpdate(peer), 1);
+    dispatch(Unhex("0701010000001b002400"), 1);
+    const auto* nearbyMember = g_session.FindPartyMemberByAid(self.AID);
+    Require(nearbyMember && nearbyMember->partyPositionValid && nearbyMember->partyMaxHp == 0,
+        "entry roster or position supplied an unexpected HP snapshot");
+    dispatch(Unhex("0601010000004b006400"), 1);
+    const auto* localMember = g_session.FindPartyMemberByAid(peer.AID);
+    Require(nearbyMember->partyHp == 75 && nearbyMember->partyMaxHp == 100
+        && localMember && localMember->partyMaxHp == 0,
+        "nearby-member HP on entry was not assigned to the existing party account");
+
+    // Existing members receive the entrant's HP independently of the map delta.
+    g_session.ClearParty();
+    g_session.m_aid = self.AID;
+    FRIEND_INFO beforeWarp = peer;
+    beforeWarp.mapName = "payon.gat";
+    dispatch(makeRoster({self, beforeWarp}), 1);
+    dispatch(hp, 1);
+    const auto* entrant = g_session.FindPartyMemberByAid(peer.AID);
+    Require(entrant && entrant->partyHp == 36 && entrant->partyMaxHp == 80
+        && !g_session.IsPartyMemberOnMap(*entrant, "prontera"),
+        "entrant HP was lost or shown while the peer's roster still named the old map");
+    dispatch(makeMemberUpdate(peer), 1);
+    entrant = g_session.FindPartyMemberByAid(peer.AID);
+    Require(entrant && entrant->partyHp == 36 && entrant->partyMaxHp == 80
+        && g_session.IsPartyMemberOnMap(*entrant, "prontera"),
+        "entrant map delta did not retain the fresh HP for the existing member");
+
     g_session.ClearParty();
     g_session.m_aid = savedAid;
     std::snprintf(g_session.m_curMap, sizeof(g_session.m_curMap), "%s", savedMap.c_str());

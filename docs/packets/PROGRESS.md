@@ -5531,3 +5531,9 @@ Commit subject `packet(PK45.03): keep cast recharge timing across clock rollover
 The movement requests and pre-engage paths now share an elapsed acknowledgment check. A successful skill approach write records its destination and arms the wait. A failed write leaves the approach available to retry. The production loopback replay verifies reconnect, the inclusive 1000 ms wrap boundary, and retransmission of the same destination at 1001 ms. The deployment-disabled build, all 213 application checks, and all 484 standalone checks passed. Live movement acceptance remains open. [Movement evidence](evidence/PK45.03-self-move-ack.md#movement-request-retry)
 
 Commit subject `packet(PK45.03): retry movement acknowledgments across clock rollover`. Next is the PK15.05 party map-entry source and replay review.
+
+## 2026-11-29 — PK15.05 party map-entry HP delivery
+
+The selected server sends entrant HP to nearby party members and sends visible peers' HP directly to the entrant during nearby-actor enumeration. Initial connection supplies the roster before that visibility pass. The production roster replay covers both audiences, including a fresh entrant HP update received while the peer still has the old map in its roster. The cache preserves the fresh HP and eligibility resumes with the map update. The packet stream, world-entry handoff, minimap render, party position and plan checks passed. Two-client live acceptance remains open. [Guild and party review](evidence/PK48.04-guild-and-party-leaf-audit.md#party-lifecycle)
+
+Commit subject `test(PK15.05): verify party map entry HP delivery`. Next is the PK12.05 guild outcome self-review.

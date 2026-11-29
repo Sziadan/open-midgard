@@ -554,7 +554,7 @@
     "PK15.05": {
       "status": "IN_PROGRESS",
       "evidence": ["docs/packets/evidence/PK48.04-guild-and-party-leaf-audit.md"],
-      "commit_subject": null
+      "commit_subject": "test(PK15.05): verify party map entry HP delivery"
     },
     "PK16.01": {
       "status": "COMPLETED",
