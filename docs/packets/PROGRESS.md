@@ -6148,3 +6148,7 @@ The selected Windows client verified capture refusal and success, hatch through 
 ## 2026-11-29 — PK27.04 live pet map-server re-entry
 
 The selected Windows client transferred a hatched Poring from the Prontera map server to Izlude. It bound the destination actor to the same egg, returned it to egg, and exited cleanly. SQL verified the exact pet row created at capture. Six Windows checks passed. PK27.04 is complete, with 237 completed steps and 26 open. [Live map-server re-entry](evidence/PK27.03-pet-map-ownership.md#live-re-entry-across-map-servers)
+
+## 2026-11-29 — PK30.04 live adoption consent and recipients
+
+Three Windows clients verified level rejection to the inviter, both declines, and final consent. The candidate retained job progress on conversion to job 4023. The server replaced the initial Cheer Up grant with a full skill list that omitted it. SQL confirmed the family and retained skill records. Three final runs and four Windows checks passed, with two earlier Vulkan shutdown crashes recorded. Wedding, partner recall and divorce remain open. [Live adoption evidence](evidence/PK30.01-relationship-wire.md#live-adoption-consent-and-recipients)
