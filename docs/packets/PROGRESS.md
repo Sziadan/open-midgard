@@ -6320,3 +6320,7 @@ The isolated server sent all four `0293` types across a tracked boss fight and a
 ## 2026-11-29 — PK47.04 longer boss respawn notice
 
 Live testing exposed an unsupported `%02d` in the selected boss notice. The client now formats two-digit hours and minutes without truncating larger timers. Two live clients verified the longer notice after a boss died and on initial mirror use during its respawn. [Longer respawn evidence](evidence/PK47.04-boss-map-info.md#live-longer-respawn-notice)
+
+## 2026-11-29 — PK13.04 two-client trade distance refusal
+
+The patched isolated server sent a matching `01F5` distance refusal to both clients after the requester moved away. The client now clears the old peer identity with the pending request. Both clients accepted a nearby retry and closed it through the server, and SQL verified the original items and wallets. PK13.04 is complete. [Live trade distance evidence](evidence/PK48.02-trade-guild-crosscheck.md#live-accept-time-distance-refusal)

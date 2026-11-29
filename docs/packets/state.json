@@ -488,9 +488,9 @@
       "commit_subject": "packet(PK13.03): verify trade timeout and repair commerce previews"
     },
     "PK13.04": {
-      "status": "IN_PROGRESS",
+      "status": "COMPLETED",
       "evidence": ["docs/packets/evidence/PK48.02-trade-guild-crosscheck.md", "docs/packets/evidence/PK13.03-rathena-trade-distance-reply.patch"],
-      "commit_subject": "packet(PK13.03): verify trade timeout and repair commerce previews"
+      "commit_subject": "fix(PK13.04): retire trade peer after live distance refusal"
     },
     "PK13.05": {
       "status": "IN_PROGRESS",

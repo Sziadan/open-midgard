@@ -10747,6 +10747,7 @@ void TradeRequestProductionSendReplay()
         && peer.ReceiveExact(6) == expected, "the previous failure prevented a new trade request");
     dispatch({0xf5, 1, 0, 0x44, 0x33, 0x22, 0x11, 10, 0});
     Require(!trade.tradeWaiting && !trade.tradeActive && !trade.trade.visible
+        && !trade.partnerId && trade.partner.empty() && !trade.tradeRequestTick
         && trade.status == "Trade failed: the other player is too far away.",
         "a matching accept-time distance failure did not retire the outgoing request");
     connection->Disconnect();

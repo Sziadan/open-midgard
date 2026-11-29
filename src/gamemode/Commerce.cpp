@@ -227,6 +227,9 @@ void showTransactionNotice(const char* message, u32 colorRef)
 }
 bool named(u16 op,const std::string& name,int size=26){if(name.empty()||name.size()>23)return false;auto p=packet(op,size);std::copy(name.begin(),name.end(),p.begin()+2);return send(p);}
 void tradeReset(){state.trade.width=380;state.trade.height=170;state.tradeIncoming=state.tradeActive=state.tradeWaiting=state.tradeOutgoingRequest=state.localLocked=state.remoteLocked=state.lockPending=state.commitPending=state.tradeAddPending=false;state.tradeCancellation=TradeCancellation::None;state.localOffer.clear();state.remoteOffer.clear();state.localZeny=state.remoteZeny=0;
+    state.partner.clear();
+    state.partnerId = 0;
+    state.tradeRequestTick = 0;
     state.tradePartnerLevel.reset();
 }
 bool tradeCancelPending(){return state.tradeCancellation != TradeCancellation::None;}
