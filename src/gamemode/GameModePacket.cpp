@@ -2895,6 +2895,13 @@ bool BuildStorageItemFromAddPacket(const PacketView& packet, ITEM_INFO& outItem)
         && outItem.GetItemId() && outItem.m_isIdentified <= 1 && outItem.m_isDamaged <= 1;
 }
 
+void RefreshStorageItemViews()
+{
+    if (g_windowMgr.m_storageWnd) g_windowMgr.m_storageWnd->Invalidate();
+    // A later packet in the same receive loop can reuse a just-cleared index.
+    if (g_windowMgr.m_itemInfoWnd) g_windowMgr.m_itemInfoWnd->OnStorageItemsChanged();
+}
+
 void HandleStorageStatus(CGameMode&, const PacketView& packet)
 {
     if (!packet.data || packet.packetLength != 6) {
@@ -2915,8 +2922,8 @@ void HandleStorageStatus(CGameMode&, const PacketView& packet)
     }
     const bool wasOpen = g_session.IsStorageOpen();
     g_session.OpenStorage(currentCount, maxCount);
+    RefreshStorageItemViews();
     if (wasOpen) {
-        if (g_windowMgr.m_storageWnd) g_windowMgr.m_storageWnd->Invalidate();
         return;
     }
     g_session.ClearNpcShopState(false);
@@ -2932,6 +2939,7 @@ void ApplyStorageList(const PacketView& packet, bool equipment)
     std::list<ITEM_INFO> items;
     if (StageSessionItemList(packet, equipment, true, items)) {
         g_session.ReplaceStorageCategory(equipment, std::move(items));
+        RefreshStorageItemViews();
     }
 }
 
@@ -2956,7 +2964,7 @@ void HandleStorageItemAdded(CGameMode&, const PacketView& packet)
             || existing->m_num > static_cast<int>(ro::item_snapshot::kMaxStackAmount) - itemInfo.m_num)) return;
 
     g_session.AddStorageItem(itemInfo);
-    if (g_windowMgr.m_storageWnd) g_windowMgr.m_storageWnd->Invalidate();
+    RefreshStorageItemViews();
     DbgLog("[GameMode] storage add pkt=0x%04X index=%u amount=%d item=%u type=%u\n",
         static_cast<unsigned int>(packet.packetId),
         static_cast<unsigned int>(itemInfo.m_itemIndex),
@@ -2983,7 +2991,7 @@ void HandleStorageItemRemoved(CGameMode&, const PacketView& packet)
     if (!item || item->m_num <= 0 || amount > static_cast<u32>(item->m_num)) return;
 
     g_session.RemoveStorageItem(itemIndex, static_cast<int>(amount));
-    if (g_windowMgr.m_storageWnd) g_windowMgr.m_storageWnd->Invalidate();
+    RefreshStorageItemViews();
     DbgLog("[GameMode] storage remove index=%u amount=%u\n",
         static_cast<unsigned int>(itemIndex),
         amount);

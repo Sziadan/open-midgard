@@ -99,6 +99,43 @@ void CheckRentalItemUi(QGuiApplication& app,QQuickView& view,QtUiState* state,CG
     Require(slot!=storageData.displaySlots.end(),"native rental storage slot missing");
     storage.OnRBtnDown(slot->x+slot->width/2,slot->y+slot->height/2);
     g_windowMgr.m_itemInfoWnd->Move(450,70);capture("storage-date","01/03 00:00");
+    const auto storageAdd = [&](u8 count) {
+        // Typed storage add preserves the equipment tab when the slot is recreated.
+        std::vector<u8> frame{0xc4,1,3,0,count,0,0,0,0xb1,4,5,1,0,0};
+        frame.resize(22);
+        Dispatch(mode, frame);
+    };
+    const auto storageRemove = [&](u8 count) {
+        Dispatch(mode, {0xf6,0,3,0,count,0,0,0});
+    };
+    const auto visibleQuantity = [&](const char* text) {
+        UIItemInfoWnd::DisplayData detail;
+        return state->itemInfoVisible() && g_windowMgr.m_itemInfoWnd->GetDisplayDataForQt(&detail)
+            && std::find(detail.detailLines.begin(),detail.detailLines.end(),text) != detail.detailLines.end();
+    };
+    storageAdd(2);
+    sync();
+    Require(visibleQuantity("Quantity: 3"), "storage add did not update the open detail count");
+    storageRemove(1);
+    storageRemove(0);
+    storageRemove(3);
+    sync();
+    Require(visibleQuantity("Quantity: 2"), "storage partial or rejected removal changed the wrong detail count");
+    storageRemove(2);
+    storageAdd(1);
+    sync();
+    Require(g_session.GetStorageItemByIndex(3) && g_session.GetStorageItemByIndex(3)->m_num == 1
+        && !state->itemInfoVisible() && !g_windowMgr.m_itemInfoWnd->HasItem(),
+        "same-ID storage replacement revived the fully withdrawn detail before the next frame");
+    storage.OnRBtnDown(slot->x+slot->width/2,slot->y+slot->height/2);
+    Require(g_windowMgr.m_itemInfoWnd->HasItem(), "storage replacement could not open a new detail");
+    Dispatch(mode, {0xf2,0,0,0,0x58,2});
+    storageAdd(1);
+    sync();
+    Require(g_session.GetStorageItemByIndex(3) && !state->itemInfoVisible(),
+        "empty storage status did not retire the old detail before index reuse");
+    storage.OnRBtnDown(slot->x+slot->width/2,slot->y+slot->height/2);
+    Require(g_windowMgr.m_itemInfoWnd->HasItem(), "storage add after empty status did not open a new detail");
     Dispatch(mode,{0xf8,0});sync();Require(!state->itemInfoVisible(),"closed storage retained bound expiry detail");
 
     // Selected NORMALITEM_INFO also carries HireExpireDate at row+18.
