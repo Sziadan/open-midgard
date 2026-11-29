@@ -5909,3 +5909,8 @@ Crosswalked 11 variants through `0A96`. A MinGW compile-only check confirmed the
 ## 2026-11-29 — PK47.04 refining and upgrade variants through 0AB9
 
 Crosswalked 12 historical identities for refining, guild roster, move failure, and Lapine upgrade. The refining open and material writers use an earlier gate than their packet declarations. No move-failure writer was found. The full selected packet stream replay passed. Original-client behavior remains open. Continue with later party, warp, login, and character packets.
+
+
+## 2026-11-29 — PK47.04 login and map variants through 0AE2
+
+Crosswalked ten historical identities. Traced the three later login and map endpoint variants to their distinct login, character, and map writers. Recorded the variable warp list, EXP call and writer thresholds, refining broadcast, debug declaration, actor name and UI open layouts. The full selected packet stream replay passed. Original-client behavior remains open. Continue with character name, auto spell choices, inspection, and inventory boundaries.
