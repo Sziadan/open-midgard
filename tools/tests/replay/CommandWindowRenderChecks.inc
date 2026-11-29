@@ -409,7 +409,7 @@ void CheckCommandWindowUi(QGuiApplication& app,QQuickView& view,QtUiState* state
     QFile results(output+"/command-window-render-results.json");
     {
         auto* basic = static_cast<UIFrameWnd*>(g_windowMgr.MakeWindow(UIWindowMgr::WID_BASICINFOWND));
-        auto* item = g_windowMgr.MakeWindow(UIWindowMgr::WID_ITEMWND);
+        auto* item = static_cast<UIItemWnd*>(g_windowMgr.MakeWindow(UIWindowMgr::WID_ITEMWND));
         auto* equipment = g_windowMgr.MakeWindow(UIWindowMgr::WID_EQUIPWND);
         Require(basic && item && equipment,"window snap fixture could not create the registered group");
         const int savedWindowSetting = g_session.m_isWindow;
@@ -464,6 +464,35 @@ void CheckCommandWindowUi(QGuiApplication& app,QQuickView& view,QtUiState* state
         Require(basic->m_y==260 && item->m_y==260 && equipment->m_y==260,
             "disabling peer alignment detached a linked frame");
         end();
+        const auto toggleMini = [&] { item->OnLBtnDblClk(item->m_x+3,item->m_y+3); };
+        if (item->IsMiniMode()) toggleMini();
+        item->ResizeInventory(280,166);
+        const int fullHeight = item->m_h;
+        const auto stackAt = [&](int equipmentY) {
+            equipment->Move(100,equipmentY);
+            item->Move(100,equipment->m_y-item->m_h);
+            basic->Move(100,item->m_y-basic->m_h);
+        };
+        stackAt(380);
+        const int freeTop = basic->m_y;
+        const int freeInventoryY = item->m_y;
+        toggleMini();
+        Require(basic->m_y==freeTop && item->m_y==freeInventoryY
+            && equipment->m_y==item->m_y+item->m_h,"inventory collapse did not pull the lower frame up");
+        toggleMini();
+        Require(item->m_h==fullHeight && equipment->m_y==380,"inventory expansion did not restore the lower frame");
+        RECT client{};
+        Require(GetClientRect(g_hMainWnd,&client),"window snap fixture could not read the client bounds");
+        const float scale = IsQtUiRuntimeEnabled() ? GetConfiguredUiScaleFactor() : 1.0f;
+        const int edgeY = static_cast<int>(std::floor(client.bottom/scale))-equipment->m_h;
+        stackAt(edgeY);
+        const int anchoredTop = basic->m_y;
+        toggleMini();
+        Require(equipment->m_y==edgeY && item->m_y+item->m_h==edgeY
+            && basic->m_y==anchoredTop+fullHeight-item->m_h,"bottom-anchored inventory collapse did not move the upper chain");
+        toggleMini();
+        Require(item->m_h==fullHeight && equipment->m_y==edgeY && basic->m_y==anchoredTop,
+            "bottom-anchored inventory expansion did not restore the upper chain");
         arrange();
         g_session.m_isWindow = 1;
         begin();

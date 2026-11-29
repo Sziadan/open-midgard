@@ -1428,8 +1428,10 @@ void UIItemWnd::ReleaseAssets()
 void UIItemWnd::SetMiniMode(bool miniMode)
 {
     if (miniMode == IsMiniMode()) return;
+    const int previousHeight = m_h;
     if (miniMode) m_fullHeight = m_h;
     Resize(m_w, miniMode ? kMiniHeight : m_fullHeight);
+    g_windowMgr.MoveSnapNeighborsAfterHeightChange(this, previousHeight);
     m_hoveredItemIndex = -1;
     m_hoverOverlayItem = nullptr;
     m_dragArmed = false;

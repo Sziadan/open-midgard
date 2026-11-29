@@ -1043,6 +1043,12 @@ void UIWindowMgr::SnapWindowToNearby(UIWindow* window, int* x, int* y,
 }
 
 namespace {
+std::vector<UIWindow*> RegisteredSnapWindows(const UIWindowMgr& manager)
+{
+    return {manager.m_basicInfoWnd, manager.m_itemWnd, manager.m_equipWnd, manager.m_statusWnd,
+        manager.m_optionWnd, manager.m_shortCutWnd, manager.m_questWnd};
+}
+
 std::vector<UIWindow*> CollectFrameSnapGroup(UIWindow* window, const std::vector<UIWindow*>& followers)
 {
     std::vector<UIWindow*> group{window};
@@ -1069,8 +1075,7 @@ void UIWindowMgr::BeginFrameDrag(UIWindow* window)
 {
     if (window != m_basicInfoWnd) return;
     // Existing attachments move even when the peer-alignment preference is off.
-    m_frameDragGroup = CollectFrameSnapGroup(window,
-        {m_itemWnd, m_equipWnd, m_statusWnd, m_optionWnd, m_shortCutWnd, m_questWnd});
+    m_frameDragGroup = CollectFrameSnapGroup(window, RegisteredSnapWindows(*this));
 }
 
 void UIWindowMgr::EndFrameDrag(UIWindow* window)
@@ -1114,6 +1119,49 @@ void UIWindowMgr::DragFrameWindow(UIWindow* window, int x, int y)
     ClampWindowToClient(&groupX, &groupY, right-left, bottom-top);
     const int dx = groupX-left, dy = groupY-top;
     for (auto* member : group) member->Move(member->m_x+dx, member->m_y+dy);
+}
+
+void UIWindowMgr::MoveSnapNeighborsAfterHeightChange(UIWindow* window, int previousHeight)
+{
+    const int delta = window->m_h - previousHeight;
+    if (!delta || window != m_itemWnd || !window->m_show) return;
+
+    const auto registered = RegisteredSnapWindows(*this);
+    const auto collectDirection = [&](bool below) {
+        std::vector<UIWindow*> chain{window};
+        for (size_t index = 0; index < chain.size(); ++index) {
+            const auto* current = chain[index];
+            const int bottom = current->m_y + (current == window ? previousHeight : current->m_h);
+            for (auto* candidate : registered) {
+                if (!candidate || !candidate->m_show || std::find(chain.begin(), chain.end(), candidate) != chain.end()) continue;
+                const bool touches = below ? candidate->m_y == bottom : candidate->m_y + candidate->m_h == current->m_y;
+                const bool overlaps = candidate->m_x < current->m_x + current->m_w
+                    && current->m_x < candidate->m_x + candidate->m_w;
+                if (touches && overlaps) chain.push_back(candidate);
+            }
+        }
+        return chain;
+    };
+    const auto below = collectDirection(true);
+    const auto above = collectDirection(false);
+    int bottom = window->m_y + previousHeight;
+    int top = window->m_y;
+    for (const auto* member : below) {
+        if (member != window) bottom = std::max(bottom, member->m_y + member->m_h);
+    }
+    for (const auto* member : above) top = std::min(top, member->m_y);
+    RECT client{};
+    GetUiLogicalClientRectForScale(IsQtUiRuntimeEnabled() ? GetConfiguredUiScaleFactor() : 1.0f, &client);
+
+    // A bottom-anchored stack grows or shrinks upward. Otherwise the resized
+    // frame keeps its top edge and propagates the change down the stack.
+    if (client.bottom > client.top && bottom == client.bottom && top != client.top) {
+        for (auto* member : above) member->Move(member->m_x, member->m_y - delta);
+    } else {
+        for (auto* member : below) {
+            if (member != window) member->Move(member->m_x, member->m_y + delta);
+        }
+    }
 }
 
 bool UIWindowMgr::IsChatAuxiliaryAtPoint(int x, int y) const

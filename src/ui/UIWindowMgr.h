@@ -319,6 +319,7 @@ public:
     void BeginFrameDrag(UIWindow* window);
     void DragFrameWindow(UIWindow* window, int x, int y);
     void EndFrameDrag(UIWindow* window);
+    void MoveSnapNeighborsAfterHeightChange(UIWindow* window, int previousHeight);
     void EnsureChatWindowVisible();
     bool HasActiveNpcDialog() const;
     bool CanRouteQtChatInput() const;
