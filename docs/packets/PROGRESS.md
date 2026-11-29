@@ -5844,3 +5844,8 @@ Reviewed 13 guarded entries across pet evolution, actor entry, shortcut rotation
 ## 2026-11-29 — PK47.04 guarded 0A14 through 0A35
 
 Reviewed 12 later entries across Rodex, roulette, achievements, titles and item identification. Recorded four outbound directions and kept the declarations for `0A1E` and `0A32` open because the checked source provides no active writer for them. The full packet replay and inventory mutation render check passed.
+
+
+## 2026-11-29 — PK47.04 guarded 0A44 through 0A7D
+
+Traced 11 later packet IDs across party rosters, private airship, UI and camera requests, and Rodex. Corrected five server-to-client directions. Kept the `0A4B` and `0A4C` framing identities open pending writer or parser evidence. The full packet replay and focused party-position check passed.
