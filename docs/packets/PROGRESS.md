@@ -5859,3 +5859,8 @@ Traced the 21 remaining guarded registrations from `0A97` through `0B93` and lin
 ## 2026-11-29 — PK47.04 declaration-only map writers
 
 Traced seven historical map writers against the current server headers. The selected pickup, cast-start, vending, and trade versions have production replay coverage. The selected build excludes the per-skill cooldown, NPC BGM, and store-search result writers. Original-client receipt remains open. The full packet stream replay passed with the MinGW and Qt runtime DLLs on PATH. Continue with the login refusal emitter and the adjacent map header variants.
+
+
+## 2026-11-29 — PK47.04 login refusal and adjacent map variants
+
+Traced six historical writers from `083E` through `08D1`. Classified `083E` as a login reply using the common header and documented its distinct map enum. Verified selected counterparts for equipment inspection, actor action, and unequip, and traced the separate selected NPC cash catalog route. Kept original-client questions open, including the historical login refusal start date and early equipment inspection prefix. The full packet stream replay passed with the MinGW and Qt runtime DLLs on PATH. Continue with character rename and the adjacent map writer variants.
