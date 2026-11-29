@@ -19,3 +19,11 @@ The selected rAthena server registers `0112` at `src/map/clif_packetdb.hpp:110` 
 The current local rAthena source selects MAIN 20080910. Both `clif_hominfo` in `src/map/clif.cpp:1826` and the legacy property struct in `src/map/packets_struct.hpp:2855` now accept MAIN 20050530 and later. The current source therefore emits the 71-byte `022E` snapshot with skill points after a successful upgrade. This source check supersedes the earlier suppression finding. The running server binary and live upgrade flow remain unverified.
 
 Replay clicks the upgrade control through window-manager input, captures the exact `0112` request, checks family and point gating, release outside, the pending request guard, and update-driven flag and row changes. It feeds the supported `022E` property and a refreshed list to verify point updates when the packet is available. All 164 application checks and 473 standalone checks passed. The player skill tree files and installed OldRO executable matched baseline. Live gameplay remains unverified.
+
+## Recovery after a silent rejection
+
+The selected server’s `hom_skillup` returns without a reply when the skill fails validation. The client now lets an unanswered request expire after five seconds. A subsequent click can send a new request. Rank and remaining points still come from the server, and a matching `0239` keeps the request pending until the `022E` points snapshot. The replay checks suppression before expiry, an explicit retry with the same skill after expiry, and continued suppression after the rank update until the points arrive.
+
+In the isolated `20080910` run, the fixture sent Lif a request for Filir's Fleeting Move and received no upgrade response. An immediate valid request was blocked while the first was pending. After the guard expired, a click in the existing companion skill list raised Lif's Healing Hands from rank 1 to 2. The database confirmed the new rank and one consumed point, and the client returned to the roster.
+
+The fixture used `RO_WORLD_FIXTURE_HOM_SKILL_UP=1` and `RO_WORLD_FIXTURE_HOM_SKILL_RETRY=1` with `probe.py --map --companions --standalone-exe`. Fixture SHA-256 `b368bc276062cb9e11a1289795694a7fdcbae1956590a6260347e562cc27bfe2`.

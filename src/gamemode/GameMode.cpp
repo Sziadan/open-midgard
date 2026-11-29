@@ -6179,7 +6179,15 @@ bool RequestUpgradeSkillLevel(u16 skillId)
 
     auto* mode = g_modeMgr.GetCurrentGameMode();
     const bool homunculusSkill = SKILL_INFO::IsHomunculusSkill(skillId);
-    if (homunculusSkill && mode && mode->m_homunSkillUpgrade.skillId) return false;
+    const u32 now = GetTickCount();
+    if (homunculusSkill && mode && mode->m_homunSkillUpgrade.skillId) {
+        // The server can reject a request silently. Release the guard for a
+        // later explicit click without changing the server-owned skill state.
+        constexpr u32 replyTimeoutMs = 5000;
+        auto& pending = mode->m_homunSkillUpgrade;
+        if (pending.awaitingPoints || now - pending.sentAt < replyTimeoutMs) return false;
+        pending = {};
+    }
     const ro::net::MapGameplaySendProfile& profile = ro::net::GetActiveMapGameplaySendProfile();
     PACKET_CZ_SKILLUP packet{};
     packet.PacketType = profile.skillUp;
@@ -6189,7 +6197,7 @@ bool RequestUpgradeSkillLevel(u16 skillId)
         reinterpret_cast<const char*>(&packet),
         static_cast<int>(sizeof(packet)));
     if (sent && mode) {
-        if (homunculusSkill) mode->m_homunSkillUpgrade = {skillId, false};
+        if (homunculusSkill) mode->m_homunSkillUpgrade = {skillId, false, now};
         else mode->m_isReqUpgradeSkillLevel = 1;
     }
 

@@ -6050,6 +6050,12 @@ void CompanionSkillListReplay()
     clickUpgrade();
     Require(SelectSocket(peer.peer.value, true, false, std::chrono::milliseconds(50)) == 0,
         "pending upgrade emitted a duplicate packet");
+    mode.m_homunSkillUpgrade.sentAt = GetTickCount() - 5000u;
+    clickUpgrade();
+    Require(peer.ReceiveExact(4) == std::vector<u8>{0x12, 0x01, 0x40, 0x1f}
+        && mode.m_homunSkillUpgrade.skillId == 8000 && !mode.m_homunSkillUpgrade.awaitingPoints
+        && g_session.m_homunStatus.skillPoints == 1 && homun->GetRows().front().level == 4,
+        "a silently rejected homunculus upgrade could not retry without changing local state");
     std::array<u8, 11> update{0x39, 0x02, 0x40, 0x1f, 5, 0, 11, 0, 1, 0, 1};
     PacketView updated{};
     int consumed = 0;
@@ -6067,6 +6073,7 @@ void CompanionSkillListReplay()
         && homun->GetRows().front().level == 5 && homun->GetRows().front().spCost == 11
         && mode.m_homunSkillUpgrade.awaitingPoints && mode.m_isReqUpgradeSkillLevel
         && merc->GetRows().front().level == 4, "companion update did not acknowledge only the matching row");
+    mode.m_homunSkillUpgrade.sentAt = GetTickCount() - 5000u;
     clickUpgrade();
     Require(SelectSocket(peer.peer.value, true, false, std::chrono::milliseconds(50)) == 0,
         "upgrade was sent before the authoritative points snapshot");

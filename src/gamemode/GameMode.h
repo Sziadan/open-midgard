@@ -287,6 +287,7 @@ public:
     struct {
         u16 skillId = 0;
         bool awaitingPoints = false;
+        u32 sentAt = 0;
     } m_homunSkillUpgrade;
     int m_exchangeItemCnt;
     int m_isWaitingCancelExchangeItem;

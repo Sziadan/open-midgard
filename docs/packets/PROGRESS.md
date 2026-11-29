@@ -6058,3 +6058,7 @@ Fixed leftover companion status after a map transition. The re-entry replay now 
 ## 2026-11-29 — PK28.03 live Homunculus hunger warnings
 
 Live hunger deltas now trigger the same threshold warnings as full snapshots. The selected server drove Lif through hunger 10, 5, and 1, and the client posted one warning at each threshold. [Hunger delta evidence](evidence/PK28-companion-status-windows.md#live-homunculus-hunger-warnings)
+
+## 2026-11-29 — PK28.03 Homunculus upgrade retry
+
+An unanswered upgrade request now expires after five seconds. The isolated server silently rejected a skill from another Homunculus class, then accepted a native-list upgrade to Healing Hands after the guard expired. Replay covers suppression, retry, and the points snapshot. [Skill upgrade evidence](evidence/PK28-homunculus-skill-upgrade.md#recovery-after-a-silent-rejection)
