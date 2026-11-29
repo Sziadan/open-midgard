@@ -6368,3 +6368,7 @@ The isolated selected server hosted real player targets from the owner's and a r
 ## 2026-11-30 — PK29.04 siege entry protection
 
 Server diagnostics traced the initial no-damage cast to Prontera Castle's 10-second entry protection. The original server then passed the full nine-case siege matrix with the fixture waiting for protection to expire. All five rival casts dealt damage, the ordinary guildmate click sent nothing, and all three modifier override requests against the guildmate produced no damage. [Castle entry protection](evidence/PK28-pending-companion-actor-skills.md#castle-entry-protection)
+
+## 2026-11-30 — PK09.04 and PK35.03 live two-player repair
+
+A Blacksmith repaired another player's Knife against the isolated selected server. The caster submitted the live repair offer through the existing chooser. The owner received success, and SQL verified the saved repair and one Iron Ore debit. The caster returned to the roster. [Live repair evidence](evidence/PK35.03-repair-verification.md#live-two-player-repair)
