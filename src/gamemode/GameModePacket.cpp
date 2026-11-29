@@ -8504,6 +8504,9 @@ void ApplyRuntimeActorFixPosition(CGameMode& mode, u32 gid, int tileX, int tileY
 
 void SnapRuntimeActorPosition(CGameMode& mode, CGameActor& actor, int tileX, int tileY, bool resetAction)
 {
+    if (mode.m_world) {
+        mode.m_world->m_rootNode.RemoveActor(&actor);
+    }
     actor.UnRegisterPos();
     actor.m_moveSrcX = tileX;
     actor.m_moveSrcY = tileY;
@@ -8512,6 +8515,7 @@ void SnapRuntimeActorPosition(CGameMode& mode, CGameActor& actor, int tileX, int
     actor.m_lastTlvertX = tileX;
     actor.m_lastTlvertY = tileY;
     actor.m_path.Reset();
+    actor.m_pathStartCell = -1;
 
     const float worldX = TileToWorldCoordX(mode.m_world, tileX);
     const float worldZ = TileToWorldCoordZ(mode.m_world, tileY);

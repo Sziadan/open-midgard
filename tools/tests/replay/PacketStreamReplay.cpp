@@ -15049,6 +15049,64 @@ void SelectedActorWalkingAndRemovalReplay()
     Require(actor->m_isMoving && actor->m_moveStartTime >= 1000u && actor->m_moveStartTime < 1250u,
         "expired remote walk was not rebuilt after rollover");
 
+    {
+        CPlayer player;
+        player.m_isWaitingMoveAck = 1;
+        player.m_moveReqTick = 23;
+        mode.m_lastMoveRequestCellX = 4;
+        mode.m_lastMoveRequestCellY = 5;
+        mode.m_lastMoveRequestTick = 23;
+        const int localX = g_session.m_playerPosX;
+        const int localY = g_session.m_playerPosY;
+        Require(!g_world.m_rootNode.m_child[0], "remote correction requires an isolated scene graph");
+        struct RestoreWorld {
+            CGameMode& mode;
+            CWorld* previousWorld = mode.m_world;
+            C3dAttr* previousTerrain = g_world.m_attr;
+            CPlayer* previousPlayer = g_world.m_player;
+            ~RestoreWorld() {
+                g_world.m_attr = previousTerrain;
+                g_world.ResetSceneGraph();
+                g_world.m_player = previousPlayer;
+                mode.m_world = previousWorld;
+            }
+        } restore{mode};
+        mode.m_world = &g_world;
+        g_world.m_attr = &attr;
+        g_world.m_player = &player;
+        g_world.RebuildSceneGraph();
+        const auto at = [&](float x, float z) {
+            const auto* actors = g_world.GetActorsAtWorldPos(x, z);
+            return std::count(actors->begin(), actors->end(), actor);
+        };
+        const auto stop = [&](u8 x, u8 y) {
+            receive({0x88, 0, 0x89, 0x67, 0x45, 0x23, x, 0, y, 0});
+            const auto& cell = mode.m_actorPosList.at(gid);
+            Require(mode.m_runtimeActors.at(gid) == actor && actor->m_path.m_cells.empty()
+                && actor->m_pathStartCell == -1 && !actor->m_isMoving && actor->m_stateId == 0
+                && actor->m_moveSrcX == x && actor->m_moveDestX == x
+                && actor->m_moveSrcY == y && actor->m_moveDestY == y
+                && cell.x == x && cell.y == y && at(actor->m_pos.x, actor->m_pos.z) == 1,
+                "remote stop did not clear the walk and register the corrected cell");
+            Require(player.m_isWaitingMoveAck && player.m_moveReqTick == 23
+                && mode.m_lastMoveRequestCellX == 4 && mode.m_lastMoveRequestCellY == 5
+                && mode.m_lastMoveRequestTick == 23
+                && g_session.m_playerPosX == localX && g_session.m_playerPosY == localY,
+                "remote stop consumed the local movement acknowledgment");
+        };
+        const auto previousPosition = actor->m_pos;
+        Require(at(previousPosition.x, previousPosition.z) == 1, "walking actor had no initial scene leaf");
+        stop(5, 3);
+        Require(actor->m_pos.x == previousPosition.x && actor->m_pos.z == previousPosition.z,
+            "same-cell remote stop changed a centered pose");
+        receive(staleWalk);
+        Require(actor->m_isMoving, "remote actor did not begin a new walk before the second stop");
+        stop(8, 6);
+        Require(actor->m_pos.x == 35.0f && actor->m_pos.z == 15.0f
+            && at(previousPosition.x, previousPosition.z) == 0,
+            "changed-cell remote stop retained a pointer in the previous scene leaf");
+    }
+
     struct Removal { u8 reason; bool hidden; int effect; };
     const Removal removals[]{{0, false, -1}, {2, false, 314}, {3, false, 304},
         {3, true, -1}, {4, false, -1}};

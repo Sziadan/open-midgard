@@ -5627,3 +5627,9 @@ Commit subject `test(PK45.02): verify remote walking through tick rollover`. Nex
 The living renderer now selects the reference X rotation by model name and applies it to both vertices and lighting normals. The native Vulkan fixture verifies projected treasurebox and guardian geometry and advances a real guardian attack through idle. Native corpse previews for both models, full packet stream, world-entry handoff, and plan validation passed. Deployed combat acceptance remains open. [Model evidence](evidence/PK45.02-gr2-live-model.md)
 
 Commit subject `packet(PK45.02): correct living GR2 model rotation`. Next is the remote 0088 correction during a selected 02EC walk.
+
+## 2026-11-29 — PK45.03 remote stop scene relocation
+
+Selected 0088 now retires the old scene entry when it stops and relocates a walking actor. The loopback checks same-cell and changed-leaf stops, idle and cleared path state, and local movement acknowledgment isolation. The deployment-disabled application built. Packet stream, world-entry handoff, actor resource ordering, and plan validation passed. Live movement acceptance remains open. [Remote stop evidence](evidence/PK45.03-actor-position-correction.md#remote-stop-during-a-selected-walk)
+
+Commit subject `packet(PK45.03): relocate stopped actors in the scene tree`. Next is the PK45.04 actor and map self-review.
