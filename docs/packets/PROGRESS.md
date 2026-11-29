@@ -6168,3 +6168,7 @@ The selected isolated server spawned both living GR2 models. Two Vulkan client r
 ## 2026-11-29 — PK45.02 captured selected walking frame
 
 A live Prontera observer received a 67-byte 02EC with weapon look 70196, level 73, and font 7. The captured bytes are now a production socket replay for new actor creation, appearance, movement timing, and path. The existing synthetic replay remains the coverage for rollover and removal. Matching deployed-server acceptance remains open. [Walking evidence](evidence/PK45.02-server-walking-20080910.md#captured-selected-server-frame)
+
+## 2026-11-29 — PK45.02 captured selected spawn and idle frames
+
+The selected isolated server sent 02ED as a standing player returned to sight and 02EE when the observer returned to the sitting player. Both captured frames carry the full weapon look, level, font, and position. The production replay applies them in order and checks actor reuse and preservation of a separate shield. Live fallback and matching deployed-server acceptance remain open. [Spawn and idle evidence](evidence/PK45.02-server-spawn-20080910-font-pair.md#captured-server-spawn-and-sitting-idle)

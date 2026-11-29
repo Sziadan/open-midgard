@@ -16275,7 +16275,7 @@ void SelectedActorWalkingAndRemovalReplay()
     std::cout << "{\"case_id\":\"selected_actor_walking_and_removal\",\"outcome\":\"PASS\"}\n";
 }
 
-void CapturedSelectedActorWalkReplay()
+void CapturedSelectedActorEntryReplay()
 {
     SetCase("captured_selected_actor_walk", "PK45.02", "rathena-20080910-02ec",
         "captured remote walk -> production map receiver -> actor appearance and path");
@@ -16311,10 +16311,13 @@ void CapturedSelectedActorWalkReplay()
     RegisterDefaultGameModePacketHandlers(router);
     TestConnection connection;
     LoopbackPeer peer(connection);
-    peer.Send(walk);
-    WaitKernelPending(connection, static_cast<int>(walk.size()));
-    Require(mode.ProcessNetworkUpdate(connection, router, 8, GetTickCount()) && connection.BufferedBytes() == 0,
-        "captured 02EC did not dispatch as one full frame");
+    const auto receive = [&](const std::vector<u8>& frame) {
+        peer.Send(frame);
+        WaitKernelPending(connection, static_cast<int>(frame.size()));
+        Require(mode.ProcessNetworkUpdate(connection, router, 8, GetTickCount()) && connection.BufferedBytes() == 0,
+            "captured actor frame did not dispatch in full");
+    };
+    receive(walk);
     const auto entry = mode.m_runtimeActors.find(walkerId);
     const auto* walker = entry == mode.m_runtimeActors.end() ? nullptr : dynamic_cast<const CPc*>(entry->second);
     Require(walker != nullptr, "captured 02EC did not create the remote player");
@@ -16325,6 +16328,47 @@ void CapturedSelectedActorWalkReplay()
             && walker->m_path.m_cells.front().x == 150 && walker->m_path.m_cells.front().y == 150
             && walker->m_path.m_cells.back().x == 157 && walker->m_path.m_cells.back().y == 145,
         "captured 02EC lost the selected walking path or timestamp");
+    std::cout << "{\"case_id\":\"captured_selected_actor_walk\",\"outcome\":\"PASS\"}\n";
+
+    SetCase("captured_selected_actor_spawn_and_idle", "PK45.02", "rathena-20080910-02ed-02ee",
+        "captured actor entry -> production map receiver -> posture and appearance");
+    // Unmodified frames for the same fixture character standing and sitting.
+    const std::vector<u8> spawn{
+        0xed, 0x02, 0x72, 0x88, 0x1e, 0x00, 0x96, 0x00, 0x00, 0x00, 0x00, 0x00,
+        0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x34, 0x12, 0x01, 0x00,
+        0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00,
+        0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00,
+        0x00, 0x01, 0x25, 0x89, 0x60, 0x05, 0x05, 0x49, 0x00, 0x07, 0x00,
+    };
+    const std::vector<u8> idle{
+        0xee, 0x02, 0x72, 0x88, 0x1e, 0x00, 0x96, 0x00, 0x00, 0x00, 0x00, 0x00,
+        0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x34, 0x12, 0x01, 0x00,
+        0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00,
+        0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00,
+        0x00, 0x01, 0x25, 0x89, 0x60, 0x05, 0x05, 0x02, 0x49, 0x00, 0x07, 0x00,
+    };
+    receive({0x80, 0x00, 0x72, 0x88, 0x1e, 0x00, 0});
+    Require(!mode.m_runtimeActors.count(walkerId), "out-of-sight removal retained the walking actor");
+    receive(spawn);
+    const auto spawnEntry = mode.m_runtimeActors.find(walkerId);
+    auto* spawned = spawnEntry == mode.m_runtimeActors.end() ? nullptr : dynamic_cast<CPc*>(spawnEntry->second);
+    Require(spawned && !spawned->m_isSitting && !spawned->m_isMoving
+            && spawned->m_weapon == 70196 && spawned->m_shield == 0
+            && spawned->m_clevel == 73 && spawned->m_charfont == 7
+            && spawned->m_moveDestX == 150 && spawned->m_moveDestY == 150,
+        "captured 02ED failed to establish the standing actor's position or appearance");
+    spawned->m_shield = 2101;
+    const auto objectCount = world.m_gameObjectList.size();
+    receive(idle);
+    const auto idleEntry = mode.m_runtimeActors.find(walkerId);
+    Require(idleEntry != mode.m_runtimeActors.end() && idleEntry->second == spawned
+            && world.m_gameObjectList.size() == objectCount,
+        "captured 02EE replaced or duplicated the existing actor");
+    Require(spawned->m_isSitting && !spawned->m_isMoving
+            && spawned->m_weapon == 70196 && spawned->m_shield == 2101
+            && spawned->m_clevel == 73 && spawned->m_charfont == 7
+            && spawned->m_moveDestX == 150 && spawned->m_moveDestY == 150,
+        "captured 02EE failed to apply the sitting state or preserve the separate shield");
     connection.Disconnect();
     g_pathFinder.SetMap(nullptr);
     world.ClearFixedObjects();
@@ -16332,7 +16376,7 @@ void CapturedSelectedActorWalkReplay()
     g_session.m_aid = oldAccountId;
     g_session.m_gid = oldCharacterId;
     g_session.SetServerTime(oldTime + 72);
-    std::cout << "{\"case_id\":\"captured_selected_actor_walk\",\"outcome\":\"PASS\"}\n";
+    std::cout << "{\"case_id\":\"captured_selected_actor_spawn_and_idle\",\"outcome\":\"PASS\"}\n";
 }
 
 #include "ChatWindowStateReplay.inc"
@@ -16900,7 +16944,7 @@ int main(int argc,char** argv){try{
     RentalItemPacketReplay();
     CorpsePacketReplay();
     SelectedActorWalkingAndRemovalReplay();
-    CapturedSelectedActorWalkReplay();
+    CapturedSelectedActorEntryReplay();
     ChatWindowStateReplay();
     ChatNoticeRoutingReplay();
     ChatNoticeProducerReplay();
