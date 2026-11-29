@@ -5809,3 +5809,8 @@ Reconciled 29 later registration identities, including selected client routes an
 ## 2026-11-29 — PK47.04 guarded 08C7 through 08EB
 
 Reviewed 13 later registry entries through the active skill-unit writer, cash-shop list handler, battleground no-op and booking callbacks. Recorded selected `011F`, NPC cash shop and booking register/delete paths. Kept unsupported framing identities and the later booking-search length mismatch open. The full packet replay and focused firewall skill-unit lifecycle check passed.
+
+
+## 2026-11-29 — PK47.04 guarded 08EC through 091D
+
+Reviewed 21 guarded entries. Preserved unknown directions and payloads for `08EC` through `08FB`, which have length-only entries or null callbacks. Traced the later spawn, walking and standing writers and their selected fixed layouts. Recorded the later party invite and booking registration aliases. The full packet replay and actor-resource ordering check passed.
