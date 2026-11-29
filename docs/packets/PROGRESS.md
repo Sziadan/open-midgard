@@ -5990,3 +5990,7 @@ Verified zero-target `0233` for Lif and Mina while both were walking toward atta
 ## 2026-11-29 — PK28.04 and PK29.04 live cancellation after attacks land
 
 Repeated each companion's target click after the server registered damage. Zero-target `0233` cleared server combat targets, both targets' HP stabilized, and fresh same-target clicks resumed damage. Full packet replay and character-select return passed. Explicit Follow while fighting remains open. [Live combat cancellation](evidence/PK48.04-world-entry-and-companion-candidate.md#live-companion-cancellation-after-attacks-land)
+
+## 2026-11-29 — PK28.04 and PK29.04 live Follow and defense
+
+Verified both Follow menu actions during active combat on the selected server. Both companions left combat, redirected while walking, and caught up when the owner moved again. Toggle-off restored automatic defense, and manual cancellation allowed both to reacquire an attacker that kept targeting the owner. Full packet replay, character-select return, and legacy item and movement checks passed. [Live Follow evidence](evidence/PK48.04-world-entry-and-companion-candidate.md#live-forced-follow-from-combat)
