@@ -414,14 +414,27 @@ void CheckCommandWindowUi(QGuiApplication& app,QQuickView& view,QtUiState* state
         Require(basic && item && equipment,"window snap fixture could not create the registered group");
         const int savedWindowSetting = g_session.m_isWindow;
         g_session.m_isWindow = 1;
-        const auto arrange = [&] {
+        const auto arrange = [&](bool released = true) {
             basic->Move(100,220);
             item->Move(basic->m_x+basic->m_w,220);
             equipment->Move(item->m_x+item->m_w,220);
+            if (released) g_windowMgr.EndFrameDrag(item);
         };
         const auto begin = [&] { basic->UIFrameWnd::OnLBtnDown(basic->m_x+3,basic->m_y+3); };
         const auto move = [&](int delta) { basic->UIFrameWnd::OnMouseMove(103,223+delta); };
         const auto end = [&] { basic->UIFrameWnd::OnLBtnUp(basic->m_x+3,basic->m_y+3); };
+        basic->Move(100,220);
+        item->Move(700,440);
+        equipment->Move(300,440);
+        g_windowMgr.EndFrameDrag(item);
+        arrange(false);
+        g_session.m_isWindow = 0;
+        begin();
+        move(30);
+        Require(basic->m_y==250 && item->m_y==220 && equipment->m_y==220,
+            "programmatic contact created links before a drag release");
+        end();
+        g_session.m_isWindow = 1;
         arrange();
         begin();
         move(30);
@@ -464,6 +477,30 @@ void CheckCommandWindowUi(QGuiApplication& app,QQuickView& view,QtUiState* state
         Require(basic->m_y==260 && item->m_y==260 && equipment->m_y==260,
             "disabling peer alignment detached a linked frame");
         end();
+        arrange();
+        begin();
+        item->SetShow(0);
+        move(30);
+        Require(basic->m_y==250 && !item->m_show && item->m_y==250 && equipment->m_y==250,
+            "hiding a registered frame broke its snap links or stopped its followers");
+        end();
+        arrange(false);
+        item->SetShow(1);
+        begin();
+        move(40);
+        Require(basic->m_y==260 && item->m_show && item->m_y==260 && equipment->m_y==260,
+            "showing a registered frame failed to restore its linked placement");
+        end();
+        item->Move(450,275);
+        equipment->Move(900,500);
+        item->SetShow(0);
+        g_session.m_isWindow = 1;
+        int peerX = item->m_x-basic->m_w+4;
+        int peerY = item->m_y+32;
+        g_windowMgr.SnapWindowToNearby(basic,&peerX,&peerY);
+        Require(peerX==item->m_x-basic->m_w,"hidden registered frame was removed from peer alignment");
+        g_session.m_isWindow = 0;
+        item->SetShow(1);
         const auto toggleMini = [&] { item->OnLBtnDblClk(item->m_x+3,item->m_y+3); };
         if (item->IsMiniMode()) toggleMini();
         item->ResizeInventory(280,166);
@@ -472,6 +509,7 @@ void CheckCommandWindowUi(QGuiApplication& app,QQuickView& view,QtUiState* state
             equipment->Move(100,equipmentY);
             item->Move(100,equipment->m_y-item->m_h);
             basic->Move(100,item->m_y-basic->m_h);
+            g_windowMgr.EndFrameDrag(item);
         };
         stackAt(380);
         const int freeTop = basic->m_y;
@@ -493,6 +531,17 @@ void CheckCommandWindowUi(QGuiApplication& app,QQuickView& view,QtUiState* state
         toggleMini();
         Require(item->m_h==fullHeight && equipment->m_y==edgeY && basic->m_y==anchoredTop,
             "bottom-anchored inventory expansion did not restore the upper chain");
+        stackAt(380);
+        toggleMini();
+        equipment->Move(100,380);
+        g_windowMgr.EndFrameDrag(item);
+        toggleMini();
+        Require(item->m_y+item->m_h==equipment->m_y,"inventory expansion did not create contact with its lower peer");
+        g_windowMgr.BeginFrameDrag(basic);
+        g_windowMgr.DragFrameWindow(basic,120,basic->m_y);
+        Require(basic->m_x==120 && item->m_x==120 && equipment->m_x==120,
+            "inventory expansion did not reorganize its snap links");
+        g_windowMgr.EndFrameDrag(basic);
         std::array<UIWindow*,4> resizeOwners{
             basic,equipment,g_windowMgr.MakeWindow(UIWindowMgr::WID_STATUSWND),
             g_windowMgr.MakeWindow(UIWindowMgr::WID_OPTIONWND)
@@ -504,6 +553,7 @@ void CheckCommandWindowUi(QGuiApplication& app,QQuickView& view,QtUiState* state
             }
             root->Move(100,60);
             item->Move(root->m_x,root->m_y+root->m_h);
+            g_windowMgr.EndFrameDrag(item);
             const int firstHeight = root->m_h;
             const int firstFollowerY = item->m_y;
             root->OnLBtnDblClk(root->m_x+3,root->m_y+3);
@@ -517,6 +567,20 @@ void CheckCommandWindowUi(QGuiApplication& app,QQuickView& view,QtUiState* state
         g_windowMgr.DeleteWindow(resizeOwners[3]);
         arrange();
         g_session.m_isWindow = 1;
+        const int itemDragX = item->m_x+3;
+        item->UIFrameWnd::OnLBtnDown(itemDragX,223);
+        item->UIFrameWnd::OnMouseMove(itemDragX,443);
+        item->UIFrameWnd::OnLBtnUp(itemDragX,443);
+        const int detachedY = item->m_y;
+        Require(detachedY>basic->m_y+basic->m_h,"follower detach fixture failed to break contact");
+        g_session.m_isWindow = 0;
+        begin();
+        move(40);
+        Require(basic->m_y==260 && item->m_y==detachedY && equipment->m_y==220,
+            ("independent follower drag release did not break the chain (master " + std::to_string(basic->m_y)
+                + ", inventory " + std::to_string(item->m_y) + ", equipment " + std::to_string(equipment->m_y) + ")").c_str());
+        end();
+        arrange();
         begin();
         g_windowMgr.DeleteWindow(item);
         move(50);

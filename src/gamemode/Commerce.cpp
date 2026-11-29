@@ -810,6 +810,7 @@ bool Receive(CGameMode&,const PacketView& v){
         state.equipmentOwner = text(p + 4, 24);
         state.viewedEquipment = std::move(items);
         state.equipment.visible = true;
+        g_windowMgr.RegisterRemoteEquipmentSnap();
         return true;
     }
     case 0x240:
@@ -916,10 +917,17 @@ bool Action(const Command& c){
         if(auto* w=window(c.to)){w->x=std::max(0,c.x);w->y=std::max(0,c.y);return true;}
         if(c.to=="inventory" && g_windowMgr.m_itemWnd){
             g_windowMgr.m_itemWnd->Move(std::max(0,c.x),std::max(0,c.y));
-            if(c.amount)g_windowMgr.m_itemWnd->StoreInfo();
+            if(c.amount){
+                g_windowMgr.EndFrameDrag(g_windowMgr.m_itemWnd);
+                g_windowMgr.m_itemWnd->StoreInfo();
+            }
             return true;
         }
         return false;
+    }
+    if(c.action=="finishWindowDrag" && c.to=="equipment" && state.equipment.visible){
+        g_windowMgr.EndRemoteEquipmentDrag();
+        return true;
     }
     if(c.action=="inventoryTab"){
         if(g_windowMgr.m_itemWnd)g_windowMgr.m_itemWnd->SetCurrentTab(c.tab);

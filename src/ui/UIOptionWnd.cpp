@@ -2034,6 +2034,7 @@ void UIOptionWnd::OnLBtnUp(int x, int y)
     if (m_dragMode != DragMode_None) {
         SaveSettings();
     }
+    if (m_dragMode == DragMode_Window) g_windowMgr.EndFrameDrag(this);
     m_dragMode = DragMode_None;
 }
 

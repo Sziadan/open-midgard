@@ -375,6 +375,7 @@ void CheckCommerceItemDetails(QGuiApplication& app,QQuickView& view,QtUiState* u
             HWND viewport = nullptr;
             int setting = g_session.m_isWindow;
             ~RestoreInspectionSnap() {
+                g_windowMgr.UnregisterFrameSnapWindow(master);
                 g_windowMgr.m_children.remove(master);
                 g_windowMgr.m_basicInfoWnd = previous;
                 g_hMainWnd = previousWindow;
@@ -392,6 +393,7 @@ void CheckCommerceItemDetails(QGuiApplication& app,QQuickView& view,QtUiState* u
         g_windowMgr.m_children.push_back(&master);
         master.Move(60,100);
         master.SetShow(1);
+        g_windowMgr.RegisterFrameSnapWindow(&master);
         const int linkedX = master.m_x + master.m_w;
         state.equipment.x = linkedX + 55;
         state.equipment.y = 100;

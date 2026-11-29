@@ -501,6 +501,7 @@ void UIShortCutWnd::OnLBtnUp(int x, int y)
 
     if (m_isDragging != 0) {
         m_isDragging = 0;
+        g_windowMgr.EndFrameDrag(this);
         StoreInfo();
     }
 }

@@ -1028,8 +1028,11 @@ void UIWindowMgr::SnapWindowToNearby(UIWindow* window, int* x, int* y,
                 considerY(otherBottom - window->m_h);
             }
         };
+        // Hiding a registered frame leaves its geometry in the snap manager.
         for (UIWindow* other : m_children) {
-            if (other && other->m_show && !other->m_parent && other->IsFrameWnd()) {
+            if (other && !other->m_parent && other->IsFrameWnd()
+                && (other->m_show || std::find(m_frameSnapWindows.begin(), m_frameSnapWindows.end(), other)
+                    != m_frameSnapWindows.end())) {
                 considerPeer(other, other->m_x, other->m_y, other->m_w, other->m_h);
             }
         }
@@ -1044,33 +1047,54 @@ void UIWindowMgr::SnapWindowToNearby(UIWindow* window, int* x, int* y,
     if (!movingGroup) ClampWindowToClient(x, y, window->m_w, window->m_h);
 }
 
-namespace {
-std::vector<UIWindow*> RegisteredSnapWindows(const UIWindowMgr& manager, UIWindow* remoteEquipment)
+void UIWindowMgr::AddFrameSnapLink(UIWindow* first, UIWindow* second)
 {
-    return {manager.m_basicInfoWnd, manager.m_itemWnd, manager.m_equipWnd, manager.m_statusWnd,
-        manager.m_optionWnd, manager.m_shortCutWnd, manager.m_questWnd, remoteEquipment};
+    const int firstRight = first->m_x + first->m_w, secondRight = second->m_x + second->m_w;
+    const int firstBottom = first->m_y + first->m_h, secondBottom = second->m_y + second->m_h;
+    if (RangesOverlapWithMargin(first->m_y, firstBottom, second->m_y, secondBottom, 0)) {
+        if (first->m_x == secondRight) { m_frameSnapLinks.push_back({first, second, SnapSide::Left}); return; }
+        if (firstRight == second->m_x) { m_frameSnapLinks.push_back({first, second, SnapSide::Right}); return; }
+    }
+    if (RangesOverlapWithMargin(first->m_x, firstRight, second->m_x, secondRight, 0)) {
+        if (first->m_y == secondBottom) m_frameSnapLinks.push_back({first, second, SnapSide::Above});
+        else if (firstBottom == second->m_y) m_frameSnapLinks.push_back({first, second, SnapSide::Below});
+    }
 }
 
-std::vector<UIWindow*> CollectFrameSnapGroup(UIWindow* window, const std::vector<UIWindow*>& followers)
+std::vector<UIWindow*> UIWindowMgr::CollectFrameSnapGroup(UIWindow* window,
+    const std::vector<UIWindow*>& candidates, const SnapSide* direction) const
 {
     std::vector<UIWindow*> group{window};
     for (size_t index = 0; index < group.size(); ++index) {
-        const auto* current = group[index];
-        const int right = current->m_x + current->m_w;
-        const int bottom = current->m_y + current->m_h;
-        for (auto* candidate : followers) {
-            if (!candidate || !candidate->m_show || std::find(group.begin(), group.end(), candidate) != group.end()) continue;
-            const int candidateRight = candidate->m_x + candidate->m_w;
-            const int candidateBottom = candidate->m_y + candidate->m_h;
-            const bool side = (right == candidate->m_x || candidateRight == current->m_x)
-                && RangesOverlapWithMargin(current->m_y, bottom, candidate->m_y, candidateBottom, 0);
-            const bool stacked = (bottom == candidate->m_y || candidateBottom == current->m_y)
-                && RangesOverlapWithMargin(current->m_x, right, candidate->m_x, candidateRight, 0);
-            if (side || stacked) group.push_back(candidate);
+        for (const auto& link : m_frameSnapLinks) {
+            const bool forward = link.first == group[index];
+            if (!forward && link.second != group[index]) continue;
+            const auto side = forward ? link.side : static_cast<SnapSide>((static_cast<int>(link.side)+2)%4);
+            if (direction && side != *direction) continue;
+            auto* neighbor = forward ? link.second : link.first;
+            if (std::find(group.begin(),group.end(),neighbor)==group.end()
+                && std::find(candidates.begin(),candidates.end(),neighbor)!=candidates.end()) group.push_back(neighbor);
         }
     }
     return group;
 }
+
+void UIWindowMgr::RegisterFrameSnapWindow(UIWindow* window)
+{
+    if (!window || std::find(m_frameSnapWindows.begin(),m_frameSnapWindows.end(),window)!=m_frameSnapWindows.end()) return;
+    SyncRemoteEquipmentSnapFrame();
+    for (auto* other : m_frameSnapWindows) AddFrameSnapLink(window, other);
+    m_frameSnapWindows.push_back(window);
+}
+
+void UIWindowMgr::UnregisterFrameSnapWindow(UIWindow* window)
+{
+    m_frameSnapWindows.erase(std::remove(m_frameSnapWindows.begin(),m_frameSnapWindows.end(),window),m_frameSnapWindows.end());
+    m_frameSnapLinks.erase(std::remove_if(m_frameSnapLinks.begin(),m_frameSnapLinks.end(),[window](const auto& link) {
+        return link.first == window || link.second == window;
+    }),m_frameSnapLinks.end());
+    if (window == m_basicInfoWnd) m_frameDragGroup.clear();
+    else m_frameDragGroup.erase(std::remove(m_frameDragGroup.begin(),m_frameDragGroup.end(),window),m_frameDragGroup.end());
 }
 
 void UIWindowMgr::BeginFrameDrag(UIWindow* window)
@@ -1078,7 +1102,7 @@ void UIWindowMgr::BeginFrameDrag(UIWindow* window)
     if (window != m_basicInfoWnd) return;
     SyncRemoteEquipmentSnapFrame();
     // Existing attachments move even when the peer-alignment preference is off.
-    m_frameDragGroup = CollectFrameSnapGroup(window, RegisteredSnapWindows(*this, &m_remoteEquipmentSnapFrame));
+    m_frameDragGroup = CollectFrameSnapGroup(window, m_frameSnapWindows);
 }
 
 void UIWindowMgr::RemoteEquipmentSnapFrame::Move(int x, int y)
@@ -1110,17 +1134,40 @@ bool UIWindowMgr::DragRemoteEquipmentWindow(int x, int y)
 
 void UIWindowMgr::ForgetRemoteEquipmentSnap()
 {
-    m_frameDragGroup.erase(std::remove(m_frameDragGroup.begin(), m_frameDragGroup.end(),
-        &m_remoteEquipmentSnapFrame), m_frameDragGroup.end());
+    UnregisterFrameSnapWindow(&m_remoteEquipmentSnapFrame);
+}
+
+void UIWindowMgr::RegisterRemoteEquipmentSnap()
+{
+    RegisterFrameSnapWindow(&m_remoteEquipmentSnapFrame);
+}
+
+void UIWindowMgr::EndRemoteEquipmentDrag()
+{
+    EndFrameDrag(&m_remoteEquipmentSnapFrame);
 }
 
 void UIWindowMgr::EndFrameDrag(UIWindow* window)
 {
-    if (window != m_basicInfoWnd) return;
-    for (auto* member : m_frameDragGroup) {
-        if (member != window && member->m_show) member->StoreInfo();
+    if (std::find(m_frameSnapWindows.begin(), m_frameSnapWindows.end(), window) == m_frameSnapWindows.end()) return;
+    if (window == m_basicInfoWnd) {
+        for (auto* member : m_frameDragGroup) {
+            if (member != window) member->StoreInfo();
+        }
+        m_frameDragGroup.clear();
     }
-    m_frameDragGroup.clear();
+    RebuildFrameSnapLinks();
+}
+
+void UIWindowMgr::RebuildFrameSnapLinks()
+{
+    SyncRemoteEquipmentSnapFrame();
+    m_frameSnapLinks.clear();
+    for (size_t index = 0; index < m_frameSnapWindows.size(); ++index) {
+        for (size_t other = 0; other < index; ++other) {
+            AddFrameSnapLink(m_frameSnapWindows[index], m_frameSnapWindows[other]);
+        }
+    }
 }
 
 void UIWindowMgr::DragFrameWindow(UIWindow* window, int x, int y)
@@ -1160,30 +1207,15 @@ void UIWindowMgr::DragFrameWindow(UIWindow* window, int x, int y)
 
 void UIWindowMgr::MoveSnapNeighborsAfterHeightChange(UIWindow* window, int previousHeight)
 {
-    if (!window || !window->m_show) return;
+    if (std::find(m_frameSnapWindows.begin(), m_frameSnapWindows.end(), window) == m_frameSnapWindows.end()) return;
     const int delta = window->m_h - previousHeight;
     if (!delta) return;
 
     SyncRemoteEquipmentSnapFrame();
-    const auto registered = RegisteredSnapWindows(*this, &m_remoteEquipmentSnapFrame);
-    if (std::find(registered.begin(), registered.end(), window) == registered.end()) return;
-    const auto collectDirection = [&](bool below) {
-        std::vector<UIWindow*> chain{window};
-        for (size_t index = 0; index < chain.size(); ++index) {
-            const auto* current = chain[index];
-            const int bottom = current->m_y + (current == window ? previousHeight : current->m_h);
-            for (auto* candidate : registered) {
-                if (!candidate || !candidate->m_show || std::find(chain.begin(), chain.end(), candidate) != chain.end()) continue;
-                const bool touches = below ? candidate->m_y == bottom : candidate->m_y + candidate->m_h == current->m_y;
-                const bool overlaps = candidate->m_x < current->m_x + current->m_w
-                    && current->m_x < candidate->m_x + candidate->m_w;
-                if (touches && overlaps) chain.push_back(candidate);
-            }
-        }
-        return chain;
-    };
-    const auto below = collectDirection(true);
-    const auto above = collectDirection(false);
+    const auto belowSide = SnapSide::Below;
+    const auto aboveSide = SnapSide::Above;
+    const auto below = CollectFrameSnapGroup(window, m_frameSnapWindows, &belowSide);
+    const auto above = CollectFrameSnapGroup(window, m_frameSnapWindows, &aboveSide);
     int bottom = window->m_y + previousHeight;
     int top = window->m_y;
     for (const auto* member : below) {
@@ -1202,6 +1234,7 @@ void UIWindowMgr::MoveSnapNeighborsAfterHeightChange(UIWindow* window, int previ
             if (member != window) member->Move(member->m_x, member->m_y + delta);
         }
     }
+    RebuildFrameSnapLinks();
 }
 
 bool UIWindowMgr::IsChatAuxiliaryAtPoint(int x, int y) const
@@ -1578,6 +1611,7 @@ UIWindow* UIWindowMgr::MakeWindow(int windowId)
             m_children.insert(std::find(m_children.begin(), m_children.end(), m_modalWindow), m_questWnd);
         }
         m_questWnd->SetShow(1);
+        RegisterFrameSnapWindow(m_questWnd);
         return m_questWnd;
     case WID_INSTANCWND:
         if (g_session.m_instanceStatus.name.empty()) return nullptr;
@@ -1714,6 +1748,7 @@ UIWindow* UIWindowMgr::MakeWindow(int windowId)
         ShowChatWindow(rememberedChatShow);
         // Ref case0 reconstructs remembered inventory after map teardown.
         if (GetInventoryWindowShowState()) MakeWindow(WID_ITEMWND);
+        RegisterFrameSnapWindow(m_basicInfoWnd);
         return m_basicInfoWnd;
     }
 
@@ -1725,6 +1760,7 @@ UIWindow* UIWindowMgr::MakeWindow(int windowId)
         m_children.remove(m_statusWnd);
         m_children.push_back(m_statusWnd);
         m_statusWnd->SetShow(1);
+        RegisterFrameSnapWindow(m_statusWnd);
         return m_statusWnd;
 
     case WID_NPCMENUWND:
@@ -1840,6 +1876,7 @@ UIWindow* UIWindowMgr::MakeWindow(int windowId)
         m_children.remove(m_shortCutWnd);
         m_children.push_back(m_shortCutWnd);
         m_shortCutWnd->SetShow(1);
+        RegisterFrameSnapWindow(m_shortCutWnd);
         return m_shortCutWnd;
 
     case WID_NOTIFYLEVELUPWND:
@@ -1871,6 +1908,7 @@ UIWindow* UIWindowMgr::MakeWindow(int windowId)
         m_children.push_back(m_itemWnd);
         m_itemWnd->SetShow(1);
         SetInventoryWindowShowState(true);
+        RegisterFrameSnapWindow(m_itemWnd);
         return m_itemWnd;
 
     case WID_ITEMINFOWND:
@@ -1969,6 +2007,7 @@ UIWindow* UIWindowMgr::MakeWindow(int windowId)
         m_children.remove(m_equipWnd);
         m_children.push_back(m_equipWnd);
         m_equipWnd->SetShow(1);
+        RegisterFrameSnapWindow(m_equipWnd);
         return m_equipWnd;
 
     case WID_SELECTCARTWND:
@@ -2108,6 +2147,7 @@ UIWindow* UIWindowMgr::MakeWindow(int windowId)
         m_children.remove(m_optionWnd);
         m_children.push_back(m_optionWnd);
         m_optionWnd->SetShow(1);
+        RegisterFrameSnapWindow(m_optionWnd);
         return m_optionWnd;
 
     default:
@@ -2270,9 +2310,7 @@ void UIWindowMgr::DeleteWindowImpl(UIWindow* window, bool preserveInventoryShow)
     if (!window) {
         return;
     }
-    if (window == m_basicInfoWnd) m_frameDragGroup.clear();
-    else m_frameDragGroup.erase(std::remove(m_frameDragGroup.begin(), m_frameDragGroup.end(), window),
-        m_frameDragGroup.end());
+    UnregisterFrameSnapWindow(window);
 
     if(m_roomMessageBox && m_roomMessageBox!=window && m_roomMessageBox->GetSourceOwner()==window)
         DeleteWindow(m_roomMessageBox);
@@ -2486,6 +2524,8 @@ void UIWindowMgr::DeleteWindowImpl(UIWindow* window, bool preserveInventoryShow)
 void UIWindowMgr::RemoveAllWindows()
 {
     m_frameDragGroup.clear();
+    m_frameSnapLinks.clear();
+    m_frameSnapWindows.clear();
     if (m_chatWnd) {
         m_chatInputHistory = m_chatWnd->GetInputHistory();
         m_chatWhisperTargetText = m_chatWnd->GetWhisperTargetText();

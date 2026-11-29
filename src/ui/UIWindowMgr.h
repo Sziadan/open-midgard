@@ -319,8 +319,12 @@ public:
     void BeginFrameDrag(UIWindow* window);
     void DragFrameWindow(UIWindow* window, int x, int y);
     void EndFrameDrag(UIWindow* window);
+    void RegisterFrameSnapWindow(UIWindow* window);
+    void UnregisterFrameSnapWindow(UIWindow* window);
     void MoveSnapNeighborsAfterHeightChange(UIWindow* window, int previousHeight);
     bool DragRemoteEquipmentWindow(int x, int y);
+    void RegisterRemoteEquipmentSnap();
+    void EndRemoteEquipmentDrag();
     void ForgetRemoteEquipmentSnap();
     void EnsureChatWindowVisible();
     bool HasActiveNpcDialog() const;
@@ -451,6 +455,14 @@ private:
         void Move(int x, int y) override;
     } m_remoteEquipmentSnapFrame;
     void SyncRemoteEquipmentSnapFrame();
+    enum class SnapSide { Left, Above, Right, Below };
+    struct FrameSnapLink { UIWindow* first; UIWindow* second; SnapSide side; };
+    void AddFrameSnapLink(UIWindow* first, UIWindow* second);
+    void RebuildFrameSnapLinks();
+    std::vector<UIWindow*> CollectFrameSnapGroup(UIWindow* window, const std::vector<UIWindow*>& candidates,
+        const SnapSide* direction = nullptr) const;
+    std::vector<UIWindow*> m_frameSnapWindows;
+    std::vector<FrameSnapLink> m_frameSnapLinks;
     std::vector<UIWindow*> m_frameDragGroup;
     std::vector<UIWindow*> m_postedQuits;
     void InitializeInventoryWindowInfo();

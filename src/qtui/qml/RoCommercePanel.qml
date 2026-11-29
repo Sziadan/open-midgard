@@ -28,7 +28,10 @@ RoFrame {
         property point origin
         onPressed: function(mouse) { start = mapToItem(panel.parent, mouse.x, mouse.y); origin = Qt.point(panel.x, panel.y) }
         onPositionChanged: function(mouse) { if (pressed) { var p = mapToItem(panel.parent, mouse.x, mouse.y); uiState.commerceAction("moveWindow", {to: panel.kind, x: origin.x + p.x - start.x, y: origin.y + p.y - start.y}) } }
-        onReleased: if(panel.inventoryPanel)uiState.commerceAction("moveWindow",{to:panel.kind,x:panel.x,y:panel.y,amount:1})
+        onReleased: {
+            if (panel.inventoryPanel) uiState.commerceAction("moveWindow", {to: panel.kind, x: panel.x, y: panel.y, amount: 1})
+            else if (panel.kind === "equipment") uiState.commerceAction("finishWindowDrag", {to: panel.kind})
+        }
     }
     Text { anchors.right: parent.right; anchors.rightMargin: panel.inventoryPanel ? 5 : 12; y: panel.inventoryPanel ? -2 : 5; text: "×"; color: theme.titleText; font.pixelSize: 18
         objectName: panel.inventoryPanel ? "commerceInventoryClose" : ""
