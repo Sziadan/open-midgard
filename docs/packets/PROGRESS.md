@@ -6344,3 +6344,7 @@ Windows Shift-clicks through the normal input queue verified Arrow Shower ground
 ## 2026-11-29 — PK10.04 stock Windows release world entry
 
 The uninstrumented Windows release candidate signed in to the isolated selected server through the normal UI. Probe Alpha moved with both companions following, returned to the three-character roster, and re-entered Prontera at the saved position. Both map handshakes completed and the client exited cleanly. The installed OldRO binary has a different hash. [Stock client world entry](evidence/PK48.04-world-entry-and-companion-candidate.md#stock-windows-release-login-and-roster-return)
+
+## 2026-11-29 — PK10.04 installed OldRO binary loopback comparison
+
+A byte-for-byte copy of the installed OldRO binary entered Prontera with both companions, returned to character selection, and entered a second time against the isolated selected server. The reported failure did not reproduce in loopback. Verification against the deployed server and character data remains open. [Installed binary loopback comparison](evidence/PK48.04-world-entry-and-companion-candidate.md#installed-oldro-binary-on-the-isolated-server)
