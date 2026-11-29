@@ -6360,3 +6360,7 @@ The uninstrumented release opened the mercenary status and skill list through no
 ## 2026-11-30 — PK29.04 offensive mercenary targeting in siege
 
 Corrected the shared cursor and click eligibility for a same-guild siege PC. An unmodified offensive skill click now follows the source gate. Shift and NoShift keep their override behavior, and the opposing-guild route still queues the skill. The new production replay covers all four cases. [Siege PC evidence](evidence/PK28-pending-companion-actor-skills.md#offensive-mercenary-skills-on-siege-players)
+
+## 2026-11-30 — PK29.04 live siege player targets
+
+The isolated selected server hosted real player targets from the owner's and a rival guild. The ordinary guildmate click was blocked locally. The three guildmate override requests caused no damage. The rival accepted all five requests, with four damage results and one initial cast announcement only. The fixture returned to the character roster. [Live siege PC evidence](evidence/PK28-pending-companion-actor-skills.md#live-siege-player-targets)

@@ -38,4 +38,12 @@ The selected executable's PC actor path seeds offensive eligibility from Shift. 
 
 The mercenary cursor and click share the corrected gate. Replay checks a same-guild siege PC with NoShift off, verifies Shift still reserves the command, verifies NoShift still permits the ordinary click, and confirms an opposing guild's PC accepts the ordinary click. The existing guardian and ordinary monster cases continue to run.
 
-The original mercenary PC emission branch covers 8200 through 8237. The selected server's Kyrie Eleison, Blessing and Increase Agility fall outside that range. Their support recipient behavior follows the selected server contract and existing reserved-cast evidence. Devotion's owner-only rule also remains in force. A live siege PC test for the corrected offensive gate remains open.
+The original mercenary PC emission branch covers 8200 through 8237. The selected server's Kyrie Eleison, Blessing and Increase Agility fall outside that range. Their support recipient behavior follows the selected server contract and existing reserved-cast evidence. Devotion's owner-only rule also remains in force. The live siege PC check below covers the corrected offensive gate.
+
+#### Live siege player targets
+
+The isolated selected `20080910` server loaded the owner and two other player characters in `prtg_cas01`. One target shared the owner's guild, and the other belonged to a rival guild. The client checked nine Double Strafe cursor and click cases with the test fixture supplying cursor coordinates and Shift. The game handled `/noshift` through its chat command.
+
+An ordinary click on the guildmate with NoShift off showed the forbidden cursor and sent no `0438`. Shift or NoShift enabled the cursor and sent the request, but none of the three guildmate requests produced damage. All five opponent clicks sent one rank-2 request each. The first produced a cast announcement with no damage result. The later four, including an ordinary click after turning NoShift off again, produced server damage of 181, 177, 172, and 183. The client returned to the three-character roster. The cause of the first opponent's missing damage result remains unverified.
+
+The local run used `RO_WORLD_FIXTURE_MERC_SIEGE=pc` with `probe.py --map --companions --standalone-exe`. The isolated server used a fixed 100% hit rate and zero spawn invincibility to control those variables. Fixture SHA-256 `F94A6AE8F10597033DE1721AD1EFF8E57D0FC636FA97B4A60C2C2FAC7A25354A`. Map-server SHA-256 `DACAF5B4B2361A508F596B64F26595DB8973C3BBB3D5255DDA45D515F2E25232`.
