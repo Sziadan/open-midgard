@@ -6034,3 +6034,7 @@ The selected server confirmed Filir's rank-2 Fleeting Move from the skill-list h
 ## 2026-11-29 — PK29.04 live mercenary Remove Trap
 
 The selected server confirmed direct and Shift-reserved Remove Trap against two distinct visible Land Mines. Clara stood five cells away, the owner stood two cells away, and both traps disappeared without a movement request. The isolated fixture supplied Shift. [Live Remove Trap evidence](evidence/PK48.04-world-entry-and-companion-candidate.md#live-mercenary-remove-trap)
+
+## 2026-11-29 — PK29.04 live mercenary support targeting
+
+Nathan linked to its eligible owner and refused the adjacent second player at the cursor and click. The server’s default policy denied mercenary Blessing on a homunculus. Allowing it in the isolated server raised homunculus HIT. Increase Agility raised mercenary FLEE in both server configurations. [Live support evidence](evidence/PK48.04-world-entry-and-companion-candidate.md#live-mercenary-support-recipients)
