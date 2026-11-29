@@ -20,21 +20,25 @@
             {10,120},{0,121},{-1,107},{0,60},{11,164},{12,166}};
         Require(snapshot.m_cmdOnOffSet==live,"source23 live values/inversion/raw integers or fixed-zero entries differ");
         snapshot.LoadSourceCommandOptions();
-        Require(snapshot.m_isEffectOn && snapshot.m_bMakeMissEffect==1 && snapshot.m_isNoCtrl==0 && snapshot.m_isBattle==5,
+        Require(snapshot.m_isEffectOn && snapshot.m_bMakeMissEffect==1 && snapshot.m_isNoCtrl==0 && snapshot.m_isBattle==5
+            && !snapshot.m_isFixedCamera,
             "missing source preferences did not use selected defaults or reset unrelated state");
         Require(SaveSettingsIniInt("Option","isEffectOn",-7) && SaveSettingsIniInt("Option","m_bMakeMissEffect",0)
             && SaveSettingsIniInt("Option","m_isNoCtrl",9) && SaveSettingsIniInt("OptionWnd","NoCtrl",0)
-            && SaveSettingsIniInt("OptionWnd","FogOn",0),"source flag settings setup failed");
+            && SaveSettingsIniInt("OptionWnd","FogOn",0) && SaveSettingsIniInt("Option","g_isFixedCamera",-1),
+            "source flag settings setup failed");
         snapshot.LoadSourceCommandOptions();
-        Require(snapshot.m_isEffectOn && snapshot.m_bMakeMissEffect==0 && snapshot.m_isNoCtrl==1 && !snapshot.m_fogOn,
+        Require(snapshot.m_isEffectOn && snapshot.m_bMakeMissEffect==0 && snapshot.m_isNoCtrl==1 && !snapshot.m_fogOn
+            && snapshot.m_isFixedCamera,
             "source option normalization/ownership differs from reference");
         snapshot.m_isEffectOn=false;snapshot.m_bMakeMissEffect=7;snapshot.m_isNoCtrl=-3;
         Require(snapshot.SaveSourceCommandOptions(),"source command option save failed");
         CSession reloaded;reloaded.LoadSourceCommandOptions();
-        Require(!reloaded.m_isEffectOn && reloaded.m_bMakeMissEffect==1 && reloaded.m_isNoCtrl==1 && !reloaded.m_fogOn,
+        Require(!reloaded.m_isEffectOn && reloaded.m_bMakeMissEffect==1 && reloaded.m_isNoCtrl==1 && !reloaded.m_fogOn
+            && reloaded.m_isFixedCamera && LoadSettingsIniInt("Option","g_isFixedCamera",0)==1,
             "source command option roundtrip lost live fog or bool normalization");
         struct RestoreFlags {
-            bool effect=g_session.m_isEffectOn,fog=g_session.m_fogOn;
+            bool effect=g_session.m_isEffectOn,fog=g_session.m_fogOn,fixedCamera=g_session.m_isFixedCamera;
             int miss=g_session.m_bMakeMissEffect,noCtrl=g_session.m_isNoCtrl,sound=g_isSoundOn,soundMode=g_soundMode;
             bool paused=CAudio::GetInstance()->IsBgmPaused();
             float volume=CAudio::GetInstance()->GetVolume();int bgm=CAudio::GetInstance()->GetBgmVolume();
@@ -46,6 +50,7 @@
                 if(ownedCommands)g_windowMgr.DeleteWindow(ownedCommands);
                 g_windowMgr.m_tipOfTheDayWnd=tip;g_windowMgr.m_commandListWnd=commands;
                 g_session.m_isEffectOn=effect;g_session.m_fogOn=fog;g_session.m_bMakeMissEffect=miss;g_session.m_isNoCtrl=noCtrl;
+                g_session.m_isFixedCamera=fixedCamera;
                 g_isSoundOn=sound;g_soundMode=soundMode;g_session.m_cmdOnOffSet=std::move(flags);
                 CAudio::GetInstance()->SetBgmPaused(paused);CAudio::GetInstance()->SetVolume(volume);CAudio::GetInstance()->SetBgmVolume(bgm);
             }

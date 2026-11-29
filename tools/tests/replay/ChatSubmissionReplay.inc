@@ -46,6 +46,7 @@ void ChatSubmissionReplay()
         decltype(g_serverType) server=g_serverType;ServiceType service=g_serviceType;
         int folder=g_readFolderFirst,codePage=g_codePage,talk=g_session.m_talkType;
         bool battle=g_session.m_isBattleChat,minimum=g_session.m_isMinEffect,oldMinimum=g_session.m_isMinEffectOld,autoReply=g_session.m_onAutoMSG;
+        bool fixedCamera=g_session.m_isFixedCamera;
         std::vector<std::pair<int,int>> flags=g_session.m_cmdOnOffSet;
         std::list<FRIEND_INFO> party=g_session.GetPartyList();ro::guild::WindowState guild=g_session.m_guildWindow;
         ro::MannerFilter filter=ro::GetMannerFilter();std::vector<ACTIVE_STATUS_ICON> icons=g_session.GetActiveStatusIcons();
@@ -63,7 +64,8 @@ void ChatSubmissionReplay()
             g_windowMgr.m_commandListWnd=nullptr;g_windowMgr.RemoveAllWindows();g_windowMgr.ClearChatEvents();CRagConnection::instance()->Disconnect();
             SkillPacketReplayAccess::Restore(current,type);g_serverType=server;g_serviceType=service;g_readFolderFirst=folder;g_codePage=codePage;
             g_session.m_talkType=talk;g_session.m_isBattleChat=battle;g_session.m_isMinEffect=minimum;g_session.m_isMinEffectOld=oldMinimum;
-            g_session.m_onAutoMSG=autoReply;g_session.m_cmdOnOffSet=std::move(flags);g_session.m_partyList=std::move(party);g_session.m_guildWindow=std::move(guild);
+            g_session.m_onAutoMSG=autoReply;g_session.m_isFixedCamera=fixedCamera;
+            g_session.m_cmdOnOffSet=std::move(flags);g_session.m_partyList=std::move(party);g_session.m_guildWindow=std::move(guild);
             ro::GetMannerFilter()=std::move(filter);g_windowMgr.SetChatMsg(pending);
             g_windowMgr.m_chatInputHistory=std::move(cachedHistory);g_windowMgr.m_chatWhisperTargetText=cachedTarget;g_windowMgr.m_chatInputText=cachedInput;
             g_windowMgr.m_chatActiveInputField=cachedActive;g_windowMgr.m_chatScrollLineOffset=cachedScroll;
@@ -93,7 +95,7 @@ void ChatSubmissionReplay()
         {175,"Did you know?"},{176,"Show tips at startup"},{187,"NOWHERE"},{294,"ONLY PARTY MASTER"},
         {306,"WEIGHT NO RECOVER"},{307,"WEIGHT NO ATTACK"},{308,"WEIGHT RECOVER RESTORED"},{309,"WEIGHT ATTACK RESTORED"},
         {23,"EFFECT ON"},{24,"EFFECT OFF"},{27,"T27"},{28,"T28"},{29,"SKIP ON"},{30,"SKIP OFF"},
-        {31,"T31"},{32,"T32"},{317,"T317"},{318,"T318"},{701,"T701"},{702,"T702"},
+        {31,"T31"},{32,"T32"},{317,"T317"},{318,"T318"},{319,"CAMERA ON"},{320,"CAMERA OFF"},{701,"T701"},{702,"T702"},
         {711,"T711"},{712,"T712"},{717,""},{718,"T718"},{722,"T722"},{723,"T723"},{730,"T730"},{731,"T731"},
         {733,"T733"},{734,"T734"},{765,"T765"},{766,"T766"},{768,"T768"},{769,"T769"},{785,"T785"},{786,"T786"},
         {790,"First prayer line"},{793,"Last prayer line"},
@@ -633,6 +635,51 @@ void ChatSubmissionReplay()
     Require(skipNotices.size()==2 && skipNotices[0].text=="SKIP OFF" && skipNotices[1].text=="SKIP ON"
         && skipNotices[0].color==0xffff64 && skipNotices[1].color==0xffff64,"/skip notice order, ID, or color differs");
     Require(SelectSocket(peer.peer.value,true,false,std::chrono::milliseconds(20))==0,"/skip emitted a network request");
+    {
+        CPlayer cameraPlayer;
+        CWorld cameraWorld;
+        cameraWorld.m_player = &cameraPlayer;
+        CView camera;
+        camera.SetWorld(&cameraWorld);
+        camera.SetInitialCamera(0,-45,500);
+        cameraPlayer.m_pos = {0,0,0};
+        camera.OnCalcViewInfo();
+        const auto requireTarget = [&](vector3d at) {
+            // A fresh view at the expected position initializes its target without damping.
+            const auto saved = cameraPlayer.m_pos;
+            cameraPlayer.m_pos = at;
+            CView expected;
+            expected.SetWorld(&cameraWorld);
+            expected.SetInitialCamera(camera.GetCameraLongitude(),camera.GetCameraLatitude(),camera.GetCameraDistance());
+            expected.OnCalcViewInfo();
+            cameraPlayer.m_pos = saved;
+            for (int column=0; column<3; ++column) {
+                Require(std::fabs(camera.GetViewMatrix().m[3][column]-expected.GetViewMatrix().m[3][column])<0.01f,
+                    "/camera changed the view matrix at the wrong target");
+            }
+        };
+        g_session.m_isFixedCamera=false;
+        g_windowMgr.ShowChatWindow(false);
+        g_windowMgr.ClearChatEvents();
+        Require(submit("/camera") && g_session.m_isFixedCamera && g_windowMgr.m_chatWndShow,
+            "/camera did not enable fixed follow or reveal chat");
+        cameraPlayer.m_pos = {100,30,-50};
+        camera.AddLongitude(60);
+        camera.AddLatitude(20);
+        camera.AddDistance(100);
+        camera.OnCalcViewInfo();
+        requireTarget(cameraPlayer.m_pos);
+        Require(std::fabs(camera.GetCameraLongitude()-6.0f)<0.01f && std::fabs(camera.GetCameraLatitude()+43.0f)<0.01f
+            && std::fabs(camera.GetCameraDistance()-510.0f)<0.01f,"fixed follow stopped angle or zoom interpolation");
+        Require(submit("/camera") && !g_session.m_isFixedCamera,"/camera did not restore damped follow");
+        cameraPlayer.m_pos = {160,40,-10};
+        camera.OnCalcViewInfo();
+        requireTarget({106,31,-46});
+        const auto& cameraNotices = g_windowMgr.GetChatEvents();
+        Require(cameraNotices.size()==2 && cameraNotices[0].text=="CAMERA ON" && cameraNotices[1].text=="CAMERA OFF"
+            && cameraNotices[0].color==0xffff64 && cameraNotices[1].color==0xffff64,"/camera notice order, ID, or color differs");
+        Require(SelectSocket(peer.peer.value,true,false,std::chrono::milliseconds(20))==0,"/camera emitted a network request");
+    }
 #include "WhereCommandReplay.inc"
 #include "CommandWindowReplay.inc"
 #include "PetRequestReplay.inc"

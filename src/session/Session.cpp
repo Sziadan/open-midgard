@@ -3774,6 +3774,7 @@ void CSession::LoadSourceCommandOptions()
     m_bMakeMissEffect=LoadSettingsIniInt("Option","m_bMakeMissEffect",1)!=0;
     // Source auto-attack owner; the options view reads this live field.
     m_isNoCtrl=LoadSettingsIniInt("Option","m_isNoCtrl",0)!=0;
+    m_isFixedCamera=LoadSettingsIniInt("Option","g_isFixedCamera",0)!=0;
     m_fogOn=LoadSettingsIniInt("OptionWnd","FogOn",1)!=0;
 }
 
@@ -3782,6 +3783,7 @@ bool CSession::SaveSourceCommandOptions() const
     bool saved=SaveSettingsIniInt("Option","isEffectOn",m_isEffectOn);
     saved=SaveSettingsIniInt("Option","m_bMakeMissEffect",m_bMakeMissEffect) && saved;
     saved=SaveSettingsIniInt("Option","m_isNoCtrl",m_isNoCtrl) && saved;
+    saved=SaveSettingsIniInt("Option","g_isFixedCamera",m_isFixedCamera) && saved;
     return SaveSettingsIniInt("OptionWnd","FogOn",m_fogOn) && saved;
 }
 

@@ -391,6 +391,12 @@ msgresult_t CGameMode::ProcessSourceTalk(int type,const std::array<std::string,3
     case 11:
         g_isSoundOn=InvertSourceCommandInt(g_isSoundOn);
         SourceChatNotice(g_isSoundOn?27:28,"",6619135);RefreshSourceOptions();return 1;
+    case 54:
+        g_session.m_isFixedCamera=!g_session.m_isFixedCamera;
+        g_windowMgr.SendMsg(3,0,0,0);
+        SourceChatNotice(g_session.m_isFixedCamera?319:320,
+            g_session.m_isFixedCamera?"Fixed camera on":"Fixed camera off",6619135);
+        return 1;
     case 60: {
         g_session.m_fogOn=!g_session.m_fogOn;MakeFog(g_session.m_fogOn?1:0);
         const char* text=g_session.m_fogOn?"Fog On":"Fog Off";

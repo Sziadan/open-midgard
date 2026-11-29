@@ -786,9 +786,13 @@ void CView::InterpolateViewInfo()
         m_cur.longitude = ClampLongitude(m_cur.longitude);
     }
 
-    m_cur.at.x += (m_dest.at.x - m_cur.at.x) * kRefInterpolateViewFactor;
-    m_cur.at.y += (m_dest.at.y - m_cur.at.y) * kRefInterpolateViewFactor;
-    m_cur.at.z += (m_dest.at.z - m_cur.at.z) * kRefInterpolateViewFactor;
+    if (g_session.m_isFixedCamera) {
+        m_cur.at = m_dest.at;
+    } else {
+        m_cur.at.x += (m_dest.at.x - m_cur.at.x) * kRefInterpolateViewFactor;
+        m_cur.at.y += (m_dest.at.y - m_cur.at.y) * kRefInterpolateViewFactor;
+        m_cur.at.z += (m_dest.at.z - m_cur.at.z) * kRefInterpolateViewFactor;
+    }
     m_cur.latitude += (m_dest.latitude - m_cur.latitude) * kRefInterpolateViewFactor;
     m_cur.distance += (m_dest.distance - m_cur.distance) * kRefInterpolateViewFactor;
     ClampCameraState(&m_cur);
