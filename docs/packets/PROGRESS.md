@@ -6002,3 +6002,7 @@ Verified that both blocked pursuits retry once and clear their attack selections
 ## 2026-11-29 — PK28.04 and PK29.04 Windows companion mouse routes
 
 Verified both active companions through six Windows mouse events. Ordinary right-click opened the companion menu. Modified clicks routed independent actor and ground orders and reserved a mercenary attack without replacing either active selection. The fixture supplied Alt and Shift. The server accepted both ground moves, and the client returned to the roster. [Live Windows mouse routes](evidence/PK48.04-world-entry-and-companion-candidate.md#windows-mouse-routes-with-both-companions-active)
+
+## 2026-11-29 — PK28.04 and PK29.04 single-companion mouse routes
+
+Verified selected-server attacks and ground walks with Lif alone and Mina alone. Opposite-button actor picks preserved the current companion attack. With Lif alone, Alt+left on empty ground sent the ordinary player walk. With Mina alone, Alt+right used the ordinary right-button path. The fixture supplied Alt. Both runs returned to the roster. [Live single-companion routes](evidence/PK48.04-world-entry-and-companion-candidate.md#live-single-companion-mouse-routing)
