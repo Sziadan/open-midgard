@@ -6340,3 +6340,7 @@ Isolated Windows testing exercised the stock modifier reader through queued inpu
 ## 2026-11-29 — PK28.04 and PK29.04 Windows armed skill clicks
 
 Windows Shift-clicks through the normal input queue verified Arrow Shower ground reservation and Double Strafe actor reservation with NoShift on. With NoShift off, Shift-clicking queued no Double Strafe. The selected server applied damage for both allowed skills. Repeating either gesture with the mercenary out of sight sent no skill or owner input, and both runs returned to the character roster. [Windows armed skill evidence](evidence/PK28-PK29-native-companion-ai.md#windows-shift-clicks-with-armed-companion-skills)
+
+## 2026-11-29 — PK10.04 stock Windows release world entry
+
+The uninstrumented Windows release candidate signed in to the isolated selected server through the normal UI. Probe Alpha moved with both companions following, returned to the three-character roster, and re-entered Prontera at the saved position. Both map handshakes completed and the client exited cleanly. The installed OldRO binary has a different hash. [Stock client world entry](evidence/PK48.04-world-entry-and-companion-candidate.md#stock-windows-release-login-and-roster-return)
