@@ -108,6 +108,7 @@ public:
     void SetQtInputText(int field, const std::string& text);
     const std::string& GetWhisperTargetText() const;
     void RememberWhisperTarget(const std::string& target);
+    void SelectWhisperTarget(const std::string& target);
     const std::vector<std::string>& GetWhisperTargets() const { return m_whisperTargets; }
     int GetWhisperTargetHistoryIndex() const { return m_whisperTargetHistoryIndex; }
     const std::string& GetInputText() const;

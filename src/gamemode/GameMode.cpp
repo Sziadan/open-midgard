@@ -27,6 +27,7 @@
 #include "ui/UIChatRoomWnd.h"
 #include "ui/UIChatRoomSettingsWnd.h"
 #include "ui/UIChatRoomEntry.h"
+#include "ui/UINewChatWnd.h"
 #include "ui/UINpcInputWnd.h"
 #include "ui/UIItemPurchaseWnd.h"
 #include "ui/UICompanionStatusWnd.h"
@@ -3607,16 +3608,19 @@ bool TrySelectPcTargetFromScreenPoint(CGameMode& mode, int screenX, int screenY)
 void UpdateGameplayCursor(CGameMode& mode)
 {
     if (mode.m_canRotateView) {
+        mode.UpdateHoveredWhisperName(nullptr);
         SetModeCursorAction(mode, CursorAction::CameraPan);
         return;
     }
 
     if (!mode.m_world || !mode.m_view) {
+        mode.UpdateHoveredWhisperName(nullptr);
         SetModeCursorAction(mode, CursorAction::Arrow);
         return;
     }
 
     if (IsWorldHoverBlockedByUi(mode.m_oldMouseX, mode.m_oldMouseY)) {
+        mode.UpdateHoveredWhisperName(nullptr);
         SetModeCursorAction(mode, CursorAction::Arrow);
         return;
     }
@@ -3635,6 +3639,7 @@ void UpdateGameplayCursor(CGameMode& mode)
         nullptr,
         HasPendingSkillUse(mode)
             && ResolvePendingSkillUseMode(mode) == ShortcutSkillUseMode::ActorTarget);
+    mode.UpdateHoveredWhisperName(hasHoveredActor ? hoveredActor : nullptr);
 
     if (HasPendingSkillUse(mode)) {
         const ShortcutSkillUseMode skillUseMode = ResolvePendingSkillUseMode(mode);
@@ -10958,6 +10963,27 @@ void CGameMode::SynchronizePlayerSkillProceed(CPlayer* player,bool retire)
     }
 }
 
+void CGameMode::UpdateHoveredWhisperName(const CGameActor* actor)
+{
+    if (!m_copyHoveredPlayerName) return;
+    if (!IsPcLikeHoverActor(actor) || !actor->m_gid || actor->m_job == 45 || !IsGravityAid(g_session.m_aid)) {
+        m_copiedHoverGid = 0;
+        return;
+    }
+    if (actor->m_gid == m_copiedHoverGid || !g_windowMgr.m_chatWnd) return;
+
+    const auto cached = m_actorNameListByGID.find(actor->m_gid);
+    const char* name = nullptr;
+    if (actor->m_gid == g_session.m_gid) name = g_session.GetPlayerName();
+    else if (cached != m_actorNameListByGID.end()) name = cached->second.name.c_str();
+    if (!name || !*name) {
+        SendActorNameRequest(*this, actor->m_gid);
+        return;
+    }
+    m_copiedHoverGid = actor->m_gid;
+    g_windowMgr.m_chatWnd->SelectWhisperTarget(name);
+}
+
 #if defined(RO_PACKET_REPLAY_TESTS)
 std::string ReplayResolveHoveredActorName(CGameMode& mode, CGameActor& actor)
 {
@@ -11461,6 +11487,8 @@ void CGameMode::UpdateNpcProgress(CRagConnection& connection, u32 now)
 }
 
 void CGameMode::OnInit(const char* worldName) {
+    m_copyHoveredPlayerName = false;
+    m_copiedHoverGid = 0;
     ro::lighting::g_objectLightmapsEnabled = true;
     g_session.m_digitClock.ResetStaticLifetime();
     g_session.SetTextType(static_cast<u8>(g_session.m_isShowNameTypeOld),static_cast<u8>(g_session.m_isShowNameTypeOld));

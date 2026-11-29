@@ -4202,13 +4202,59 @@ void Login3ClientInfoHashRequestReplay()
     Require(clientInfo.is_open(), "could not write isolated login3 client-info fixture");
     clientInfo << "<clientinfo><servicetype>america</servicetype><servertype>primary</servertype>"
                   "<connection><address>127.0.0.1</address><port>6900</port><version>18</version><langtype>1</langtype></connection>"
-                  "<connection><address>127.0.0.1</address><port>6901</port><version>18</version><langtype>1</langtype></connection>"
+                  "<connection><address>127.0.0.1</address><port>6901</port><version>18</version><langtype>1</langtype>"
+                  "<aid><admin>2001234</admin></aid></connection>"
                   "</clientinfo>";
     clientInfo.close();
     Require(clientInfo.good(), "could not finish isolated login3 client-info fixture");
     Require(InitClientInfo(clientInfoPath.string().c_str()), "could not parse isolated login3 client-info fixture");
     SelectClientInfo(1);
     Require(GetSelectedClientInfoIndex() == 1, "login3 client-info fixture did not select profile index one");
+
+    {
+        UINewChatWnd chat;
+        struct RestoreCopyNameFixture {
+            u32 aid = g_session.m_aid;
+            UINewChatWnd* chat = g_windowMgr.m_chatWnd;
+            UIWindow* edit = g_windowMgr.m_editWindow;
+            ~RestoreCopyNameFixture() {
+                g_session.m_aid = aid;
+                g_windowMgr.m_chatWnd = chat;
+                g_windowMgr.m_editWindow = edit;
+            }
+        } restoreCopyName;
+        CGameMode mode;
+        CGameActor actor;
+        actor.m_gid = 2002345;
+        actor.m_isPc = 1;
+        actor.m_job = 0;
+        mode.m_actorNameListByGID[actor.m_gid].name = "Replay Player";
+        g_windowMgr.m_chatWnd = &chat;
+        g_session.m_aid = 2001234;
+        g_windowMgr.ClearChatEvents();
+        Require(mode.SubmitSourceChat("/cn", ""), "/cn did not enable the selected Gravity AID route");
+        mode.UpdateHoveredWhisperName(&actor);
+        Require(chat.GetWhisperTargetText() == "Replay Player" && chat.IsMessageInputActive()
+            && chat.GetWhisperTargets() == std::vector<std::string>{"Replay Player"},
+            "/cn did not select the cached player name in whisper history");
+        chat.SetQtInputText(UINewChatWnd::InputField_WhisperTarget, "Manual");
+        mode.UpdateHoveredWhisperName(&actor);
+        Require(chat.GetWhisperTargetText() == "Manual", "stationary hover overwrote the edited target");
+        mode.UpdateHoveredWhisperName(nullptr);
+        mode.UpdateHoveredWhisperName(&actor);
+        Require(chat.GetWhisperTargetText() == "Replay Player" && chat.GetWhisperTargets().size() == 1,
+            "returning to a hovered name duplicated history or failed to select it");
+        Require(mode.SubmitSourceChat("/cn", ""), "/cn did not disable the route");
+        const auto& notices = g_windowMgr.GetChatEvents();
+        Require(notices.size() == 2 && notices[0].text == "Copy_Name_On!!" && notices[1].text == "Copy_Name_Off!!",
+            "/cn notice order differs from the selected branch");
+        chat.SetQtInputText(UINewChatWnd::InputField_WhisperTarget, "Manual");
+        mode.UpdateHoveredWhisperName(&actor);
+        g_session.m_aid = 2001235;
+        Require(!mode.SubmitSourceChat("/cn", "") && chat.GetWhisperTargetText() == "Manual",
+            "disabled or unprivileged /cn changed the current whisper target");
+        g_windowMgr.ClearChatEvents();
+    }
 
     SocketOwner listener(socket(AF_INET, SOCK_STREAM, IPPROTO_TCP));
     Require(listener.value != INVALID_SOCKET, "login3 mock account listener socket creation failed");

@@ -635,6 +635,14 @@ msgresult_t CGameMode::ProcessSourceTalk(int type,const std::array<std::string,3
             g_modeMgr.SendMsg(47, child, 0, 0);
         }
         return 1;
+    case 180: { // /cn
+        if (!IsGravityAid(g_session.m_aid)) return 0;
+        m_copyHoveredPlayerName = !m_copyHoveredPlayerName;
+        m_copiedHoverGid = 0;
+        const char* notice = m_copyHoveredPlayerName ? "Copy_Name_On!!" : "Copy_Name_Off!!";
+        g_windowMgr.SendMsg(1, reinterpret_cast<msgparam_t>(notice), 6619135);
+        return 1;
+    }
     default:
         // Retained open cases are tracked as missing implementations. Never
         // leak a recognized/unknown slash command into ordinary global chat.

@@ -137,6 +137,7 @@ public:
     void ClearAdoptionInvitation();
     bool CanRequestAdoption(u32 candidate) const;
     bool OpenPlayerContextMenu(u32 targetAid, const std::string& targetName, int x, int y);
+    void UpdateHoveredWhisperName(const CGameActor* actor);
     void UpdateGmAccountNameRequests(u32 now);
     void ClearGmAccountNameRequests();
     bool ApplyGmAccountNameReply(u32 aid, std::string name);
@@ -296,6 +297,8 @@ public:
     std::map<u32, NamePair> m_actorNameList;
     std::map<u32, u32> m_actorNameReqTimer;
     std::map<u32, NamePair> m_actorNameListByGID;
+    bool m_copyHoveredPlayerName = false;
+    u32 m_copiedHoverGid = 0;
     std::map<u32, u32> m_actorNameByGIDReqTimer;
     std::map<u32, std::string> m_characterNameCache;
     std::map<u32, u32> m_characterNameReqTimer;

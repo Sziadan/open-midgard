@@ -717,10 +717,7 @@ void UINewChatWnd::OpenSourceCombo(int button)
     }
     const auto select = [this, button](int index, const std::string& target) {
         if (button == kWhisperComboButton) {
-            SetQtInputText(InputField_WhisperTarget, target);
-            m_whisperTargetHistoryIndex = target.empty() ? static_cast<int>(m_whisperTargets.size()) : index;
-            SetActiveInputField(InputField_Message);
-            g_windowMgr.m_editWindow = this;
+            SelectWhisperTarget(target);
         } else {
             g_session.m_talkType = index;
         }
@@ -2108,6 +2105,16 @@ void UINewChatWnd::RememberWhisperTarget(const std::string& target)
     if(std::find(m_whisperTargets.begin(),m_whisperTargets.end(),target)!=m_whisperTargets.end())return;
     m_whisperTargets.push_back(target);
     if(m_whisperTargetHistoryIndex>=static_cast<int>(m_whisperTargets.size())-1)m_whisperTargetHistoryIndex=static_cast<int>(m_whisperTargets.size());
+}
+
+void UINewChatWnd::SelectWhisperTarget(const std::string& target)
+{
+    if (!target.empty()) RememberWhisperTarget(target);
+    const auto selected = std::find(m_whisperTargets.begin(), m_whisperTargets.end(), target);
+    m_whisperTargetHistoryIndex = static_cast<int>(selected - m_whisperTargets.begin());
+    SetQtInputText(InputField_WhisperTarget, target);
+    SetActiveInputField(InputField_Message);
+    g_windowMgr.m_editWindow = this;
 }
 
 msgresult_t UINewChatWnd::SendMsg(UIWindow* sender, int msg, msgparam_t value, msgparam_t detail, msgparam_t extra)
