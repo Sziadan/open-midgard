@@ -5651,3 +5651,9 @@ Commit subject `docs(PK45.03): resolve map receive routes by profile`. Next is c
 Verified the local MinGW client and native replay artifact hashes and the isolated 20080910 login, character and map Release builds. The client imports and staged Qt platform plugin were checked. Full packet stream, return to character selection, Profile 22 zone entry and world-entry handoff passed. The OldRO executable still differs and live acceptance requires a matching running service and test-account session. [Candidate and live checks](evidence/PK48.04-world-entry-and-companion-candidate.md)
 
 Commit subject `docs(PK48.04): record world entry and companion candidate`. Next is reconciling the remaining acceptance leaves and their explicit gates.
+
+## 2026-11-29 — PK48.04 remaining acceptance reconciliation
+
+The audit covers all 33 open steps. PK03.03 and PK03.04 can advance with the current mode fixture. PK47.04 can proceed with per-identity source review. The two storage-password steps retain their external profile gate. Restored the original evidence links on nine guild and party steps after earlier tracker edits attached unrelated evidence. Three focused mode and login CTests and plan validation passed. [Remaining acceptance](evidence/PK48.04-remaining-acceptance.md)
+
+Commit subject `docs(PK48.04): reconcile open acceptance gates`. Next is the visible disconnect chooser loopback through its acknowledgment.

@@ -1,5 +1,7 @@
 # Open decisions and external gates
 
+**Current tracker reconciliation**. PK03.03, PK03.04 and PK47.04 can advance locally through the existing mode fixture or per-identity source review. PK36.02 and PK36.03 retain the active storage-password profile gate. [Remaining acceptance](evidence/PK48.04-remaining-acceptance.md)
+
 **PK44 optional SSO and OTP**. The ordinary login replay reaches world entry. The `0825` server length validation patch is verified in the isolated build. An authoritative server release and a supported credential negotiation flow remain open. The separate `0ACF`/`0AE3` OTP exchange is a stub. [Login request boundary](contracts/PK44.LOGIN-REQUESTS.md#selected-sso-review) [Isolated server build](evidence/PK44.04-server-integration.md)
 
 **PK36.02 and PK36.03** need a server profile with an active storage password challenge, a working parser, and evidence of its credential transform. The selected profile's parser is empty. Ordinary storage and selected-profile replay can proceed independently. [Evidence](evidence/PK36.01-storage-password-applicability.md)

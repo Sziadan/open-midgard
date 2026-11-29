@@ -125,7 +125,7 @@
       "commit_subject": "packet(PK03.02): replay production packet stream framing"
     },
     "PK03.03": {
-      "status": "BLOCKED",
+      "status": "IN_PROGRESS",
       "evidence": [
         "docs/packets/evidence/PK03.03-outbound-transport.md",
         "docs/packets/evidence/PK03.03-outbound-transport.jsonl",
@@ -135,7 +135,7 @@
       "commit_subject": "packet(PK03.03): replay reviewed 0437 action sender"
     },
     "PK03.04": {
-      "status": "BLOCKED",
+      "status": "IN_PROGRESS",
       "evidence": [
         "docs/packets/evidence/PK03.04-replay-audit.md",
         "docs/packets/evidence/PK03.04-global-router-refusal.jsonl",
@@ -446,40 +446,30 @@
     },
     "PK12.01": {
       "status": "COMPLETED",
-      "evidence": ["docs/packets/evidence/PK48.04-guild-and-party-leaf-audit.md",
-        "docs/packets/evidence/PK48.04-login-and-character-leaf-audit.md",
-        "docs/packets/evidence/PK48.04-world-entry-and-companion-candidate.md"],
+      "evidence": ["docs/packets/evidence/PK48.04-guild-and-party-leaf-audit.md"],
       "commit_subject": "packet(PK48.04): reconcile guild and party leaf evidence"
     },
     "PK12.02": {
       "status": "COMPLETED",
-      "evidence": ["docs/packets/evidence/PK48.04-guild-and-party-leaf-audit.md",
-        "docs/packets/evidence/PK48.04-login-and-character-leaf-audit.md",
-        "docs/packets/evidence/PK48.04-world-entry-and-companion-candidate.md"],
+      "evidence": ["docs/packets/evidence/PK48.04-guild-and-party-leaf-audit.md"],
       "commit_subject": "packet(PK46.02): verify guild administration requests"
     },
     "PK12.03": {
       "status": "COMPLETED",
-      "evidence": ["docs/packets/evidence/PK48.04-guild-and-party-leaf-audit.md",
-        "docs/packets/evidence/PK48.04-login-and-character-leaf-audit.md",
-        "docs/packets/evidence/PK48.04-world-entry-and-companion-candidate.md"],
+      "evidence": ["docs/packets/evidence/PK48.04-guild-and-party-leaf-audit.md"],
       "commit_subject": "packet(PK46.02): connect selected guild relation actions"
     },
     "PK12.04": {
       "status": "COMPLETED",
       "evidence": [
         "docs/packets/evidence/PK48.04-guild-and-party-leaf-audit.md",
-        "docs/packets/evidence/PK48.04-login-and-character-leaf-audit.md",
-        "docs/packets/evidence/PK48.04-world-entry-and-companion-candidate.md",
         "docs/packets/evidence/PK12.04-guild-departure-confirmation.md"
       ],
       "commit_subject": "packet(PK12.04): verify Qt guild management confirmation"
     },
     "PK12.05": {
       "status": "IN_PROGRESS",
-      "evidence": ["docs/packets/evidence/PK48.04-guild-and-party-leaf-audit.md",
-        "docs/packets/evidence/PK48.04-login-and-character-leaf-audit.md",
-        "docs/packets/evidence/PK48.04-world-entry-and-companion-candidate.md"],
+      "evidence": ["docs/packets/evidence/PK48.04-guild-and-party-leaf-audit.md"],
       "commit_subject": "test(PK12.05): verify guild expulsion and roster ordering"
     },
     "PK13.01": {
@@ -543,23 +533,17 @@
     },
     "PK15.01": {
       "status": "COMPLETED",
-      "evidence": ["docs/packets/evidence/PK48.04-guild-and-party-leaf-audit.md",
-        "docs/packets/evidence/PK48.04-login-and-character-leaf-audit.md",
-        "docs/packets/evidence/PK48.04-world-entry-and-companion-candidate.md"],
+      "evidence": ["docs/packets/evidence/PK48.04-guild-and-party-leaf-audit.md"],
       "commit_subject": "packet(PK48.04): reconcile guild and party leaf evidence"
     },
     "PK15.02": {
       "status": "COMPLETED",
-      "evidence": ["docs/packets/evidence/PK48.04-guild-and-party-leaf-audit.md",
-        "docs/packets/evidence/PK48.04-login-and-character-leaf-audit.md",
-        "docs/packets/evidence/PK48.04-world-entry-and-companion-candidate.md"],
+      "evidence": ["docs/packets/evidence/PK48.04-guild-and-party-leaf-audit.md"],
       "commit_subject": "packet(PK15.02): scope party overhead HP to the current map"
     },
     "PK15.03": {
       "status": "COMPLETED",
-      "evidence": ["docs/packets/evidence/PK48.04-guild-and-party-leaf-audit.md",
-        "docs/packets/evidence/PK48.04-login-and-character-leaf-audit.md",
-        "docs/packets/evidence/PK48.04-world-entry-and-companion-candidate.md"],
+      "evidence": ["docs/packets/evidence/PK48.04-guild-and-party-leaf-audit.md"],
       "commit_subject": "packet(PK45.03): verify party invitation preference"
     },
     "PK15.04": {
@@ -569,9 +553,7 @@
     },
     "PK15.05": {
       "status": "IN_PROGRESS",
-      "evidence": ["docs/packets/evidence/PK48.04-guild-and-party-leaf-audit.md",
-        "docs/packets/evidence/PK48.04-login-and-character-leaf-audit.md",
-        "docs/packets/evidence/PK48.04-world-entry-and-companion-candidate.md"],
+      "evidence": ["docs/packets/evidence/PK48.04-guild-and-party-leaf-audit.md"],
       "commit_subject": "test(PK15.05): verify party map entry HP delivery"
     },
     "PK16.01": {
@@ -2058,7 +2040,7 @@
       "commit_subject": "packet(PK47.03): aggregate historical identity adjudication"
     },
     "PK47.04": {
-      "status": "BLOCKED",
+      "status": "IN_PROGRESS",
       "evidence": [
         "docs/packets/evidence/PK47.04-boundary.md"
       ],
@@ -2167,9 +2149,10 @@
         "docs/packets/evidence/PK48.04-headline-acceptance-audit.md",
         "docs/packets/evidence/PK48.04-guild-and-party-leaf-audit.md",
         "docs/packets/evidence/PK48.04-login-and-character-leaf-audit.md",
-        "docs/packets/evidence/PK48.04-world-entry-and-companion-candidate.md"
+        "docs/packets/evidence/PK48.04-world-entry-and-companion-candidate.md",
+        "docs/packets/evidence/PK48.04-remaining-acceptance.md"
       ],
-      "commit_subject": "docs(PK48.04): record world entry and companion candidate"
+      "commit_subject": "docs(PK48.04): reconcile open acceptance gates"
     },
     "PK49.01": {
       "status": "NOT_STARTED",
