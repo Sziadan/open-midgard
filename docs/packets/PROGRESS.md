@@ -5959,3 +5959,8 @@ Crosswalked ten historical identities covering soul energy, homunculus propertie
 ## 2026-11-29 — PK47.04 reform, enchant, and dialogue through 0BA3
 
 Crosswalked 14 historical identities. Traced item reform state, the Rodex recipient lookup registration, distinct enchant request and writer gates, and later NPC dialogue controls. The full selected packet stream replay passed. Original-client behavior remains open. Continue with homunculus properties and parameter deltas and later dialogue packets.
+
+
+## 2026-11-29 — PK47.04 declaration-only source links
+
+Traced the final 16 non-guarded identities without discovery parents. A CSV join verified PK47.04 evidence links for all 208 declaration-only identities. Original-client behavior and several missing or divergent writer routes remain open. The selected packet stream replay passed. Next, reconcile the guarded ledger with the historical CSV, where 219 guarded identities still lack PK47.04 links.
