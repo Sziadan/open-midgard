@@ -5184,7 +5184,7 @@ public:
                                         m_pipelineLayout(VK_NULL_HANDLE), m_postPipelineLayout(VK_NULL_HANDLE), m_postPipeline(VK_NULL_HANDLE), m_postSsaoPipeline(VK_NULL_HANDLE), m_postSmaaEdgePipeline(VK_NULL_HANDLE), m_postSmaaBlendWeightPipeline(VK_NULL_HANDLE), m_postSmaaNeighborhoodPipeline(VK_NULL_HANDLE), m_vertexShaderTlModule(VK_NULL_HANDLE),
                                                                                 m_vertexShaderLmModule(VK_NULL_HANDLE), m_fragmentShaderModule(VK_NULL_HANDLE), m_postVertexShaderModule(VK_NULL_HANDLE), m_postFxaaFragmentShaderModule(VK_NULL_HANDLE), m_postSmaaEdgeFragmentShaderModule(VK_NULL_HANDLE), m_postSmaaBlendWeightFragmentShaderModule(VK_NULL_HANDLE), m_postSmaaNeighborhoodFragmentShaderModule(VK_NULL_HANDLE), m_postSsaoFragmentShaderModule(VK_NULL_HANDLE),
                     m_commandPool(VK_NULL_HANDLE), m_immediateCommandPool(VK_NULL_HANDLE), m_pendingImmediateUploadCommandBuffer(VK_NULL_HANDLE),
-          m_imageAvailableSemaphore(VK_NULL_HANDLE), m_renderFinishedSemaphore(VK_NULL_HANDLE),
+          m_imageAvailableSemaphore(VK_NULL_HANDLE),
           m_inFlightFence(VK_NULL_HANDLE), m_immediateFence(VK_NULL_HANDLE), m_graphicsQueueFamilyIndex(kInvalidQueueFamilyIndex),
           m_presentQueueFamilyIndex(kInvalidQueueFamilyIndex), m_currentImageIndex(0),
                     m_frameBegun(false), m_renderPassActive(false), m_pendingDepthClear(false), m_verticalSyncEnabled(false), m_overlayPassPrepared(false),
@@ -5387,10 +5387,6 @@ public:
             vkDestroySemaphore(m_device, m_imageAvailableSemaphore, nullptr);
             m_imageAvailableSemaphore = VK_NULL_HANDLE;
         }
-        if (m_device != VK_NULL_HANDLE && m_renderFinishedSemaphore != VK_NULL_HANDLE) {
-            vkDestroySemaphore(m_device, m_renderFinishedSemaphore, nullptr);
-            m_renderFinishedSemaphore = VK_NULL_HANDLE;
-        }
         if (m_device != VK_NULL_HANDLE && m_inFlightFence != VK_NULL_HANDLE) {
             vkDestroyFence(m_device, m_inFlightFence, nullptr);
             m_inFlightFence = VK_NULL_HANDLE;
@@ -5576,6 +5572,8 @@ public:
             return -1;
         }
 
+        // Reacquiring this image orders reuse of its previous presentation wait.
+        const VkSemaphore renderFinished = m_renderFinishedSemaphores[m_currentImageIndex];
         const VkPipelineStageFlags waitStage = VK_PIPELINE_STAGE_COLOR_ATTACHMENT_OUTPUT_BIT;
         VkSubmitInfo submitInfo{};
         submitInfo.sType = VK_STRUCTURE_TYPE_SUBMIT_INFO;
@@ -5586,7 +5584,7 @@ public:
         submitInfo.commandBufferCount = 1;
         submitInfo.pCommandBuffers = &commandBuffer;
         submitInfo.signalSemaphoreCount = 1;
-        submitInfo.pSignalSemaphores = &m_renderFinishedSemaphore;
+        submitInfo.pSignalSemaphores = &renderFinished;
 
         const double submitStartMs = VulkanNowMs();
         VkResult result = vkQueueSubmit(m_graphicsQueue, 1, &submitInfo, m_inFlightFence);
@@ -5619,7 +5617,7 @@ public:
         VkPresentInfoKHR presentInfo{};
         presentInfo.sType = VK_STRUCTURE_TYPE_PRESENT_INFO_KHR;
         presentInfo.waitSemaphoreCount = 1;
-        presentInfo.pWaitSemaphores = &m_renderFinishedSemaphore;
+        presentInfo.pWaitSemaphores = &renderFinished;
         presentInfo.swapchainCount = 1;
         presentInfo.pSwapchains = &m_swapChain;
         presentInfo.pImageIndices = &m_currentImageIndex;
@@ -8360,9 +8358,6 @@ private:
 
         VkResult result = vkCreateSemaphore(m_device, &semaphoreInfo, nullptr, &m_imageAvailableSemaphore);
         if (result == VK_SUCCESS) {
-            result = vkCreateSemaphore(m_device, &semaphoreInfo, nullptr, &m_renderFinishedSemaphore);
-        }
-        if (result == VK_SUCCESS) {
             result = vkCreateFence(m_device, &fenceInfo, nullptr, &m_inFlightFence);
         }
         if (result == VK_SUCCESS) {
@@ -8806,8 +8801,27 @@ private:
             }
         }
 
+        VkSemaphoreCreateInfo semaphoreInfo{};
+        semaphoreInfo.sType = VK_STRUCTURE_TYPE_SEMAPHORE_CREATE_INFO;
+        std::vector<VkSemaphore> newRenderFinishedSemaphores;
+        newRenderFinishedSemaphores.reserve(newImages.size());
+        for (size_t i = 0; i < newImages.size(); ++i) {
+            VkSemaphore semaphore = VK_NULL_HANDLE;
+            result = vkCreateSemaphore(m_device, &semaphoreInfo, nullptr, &semaphore);
+            if (result != VK_SUCCESS) {
+                m_bootstrap.initHr = static_cast<int>(result);
+                DbgError("[Render] Vulkan present semaphore creation failed (vk=%d).\n", static_cast<int>(result));
+                break;
+            }
+            newRenderFinishedSemaphores.push_back(semaphore);
+        }
+
         std::vector<VkCommandBuffer> newCommandBuffers;
-        if (!AllocateCommandBuffers(static_cast<uint32_t>(newFramebuffers.size()), &newCommandBuffers)) {
+        if (result != VK_SUCCESS
+            || !AllocateCommandBuffers(static_cast<uint32_t>(newFramebuffers.size()), &newCommandBuffers)) {
+            for (VkSemaphore semaphore : newRenderFinishedSemaphores) {
+                vkDestroySemaphore(m_device, semaphore, nullptr);
+            }
             if (newSceneFramebuffer != VK_NULL_HANDLE) {
                 vkDestroyFramebuffer(m_device, newSceneFramebuffer, nullptr);
             }
@@ -8840,6 +8854,7 @@ private:
         DestroySwapChainResources();
         m_swapChain = newSwapChain;
         m_swapChainImages = std::move(newImages);
+        m_renderFinishedSemaphores = std::move(newRenderFinishedSemaphores);
         m_swapChainImageLayouts.assign(m_swapChainImages.size(), VK_IMAGE_LAYOUT_UNDEFINED);
         m_swapChainImageViews = std::move(newImageViews);
         m_swapChainFormat = surfaceFormat.format;
@@ -9260,6 +9275,10 @@ private:
             vkDestroySwapchainKHR(m_device, m_swapChain, nullptr);
             m_swapChain = VK_NULL_HANDLE;
         }
+        for (VkSemaphore semaphore : m_renderFinishedSemaphores) {
+            vkDestroySemaphore(m_device, semaphore, nullptr);
+        }
+        m_renderFinishedSemaphores.clear();
         m_swapChainImages.clear();
         m_swapChainImageLayouts.clear();
         m_overlayPassPrepared = false;
@@ -9677,7 +9696,6 @@ private:
     VkCommandPool m_immediateCommandPool;
     VkCommandBuffer m_pendingImmediateUploadCommandBuffer;
     VkSemaphore m_imageAvailableSemaphore;
-    VkSemaphore m_renderFinishedSemaphore;
     VkFence m_inFlightFence;
     VkFence m_immediateFence;
     uint32_t m_graphicsQueueFamilyIndex;
@@ -9699,6 +9717,7 @@ private:
 #endif
     std::vector<CTexture*> m_liveTextures;
     std::vector<VkImage> m_swapChainImages;
+    std::vector<VkSemaphore> m_renderFinishedSemaphores;
     std::vector<VkImageLayout> m_swapChainImageLayouts;
     std::vector<VkImageView> m_swapChainImageViews;
     std::vector<VkFramebuffer> m_framebuffers;
