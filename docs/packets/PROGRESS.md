@@ -5752,3 +5752,10 @@ Replayed configured PC-bang 0277 and LoginChannel 02B0 on their original connect
 ## 2026-11-29 — PK10.02 historical cross-map reconnect
 
 Armed raw account-echo validation for both historical 0072 reconnect requests. A raw mismatch returns to sign-in with the identity-specific status, and historical 0074 can refuse a pending reconnect. The six focused tests passed, including fragmented echoes and coalesced 0073 plus destination traffic, which the incoming mode dispatches exactly once. The application built locally and the compiled map crosswalk now records 357 identities. Live server acceptance remains open. Continue with the PK46.04 party option evidence reconciliation. [Reconnect evidence](evidence/PK10.02-0283-transition-boundary.md#historical-cross-map-reconnect-gap--2026-11-29)
+
+
+## 2026-11-29 — PK46.04 party options and PK47.04 GM lookup
+
+Reconciled the six-byte `0102` EXP-only sender and pinned parser. The `0101` response controls the confirmed EXP option and preserves the creation-time loot options. Packet stream replay, friend and party options, and party-position checks all passed. Rendered Qt interaction and live server acceptance remain open.
+
+Traced the selected `01DF` blank reply and the separate server account-info flow. The focused GM context replay passed. Traced the original viewer's three actions, role checks and mutable menu target through the manner dispatcher.

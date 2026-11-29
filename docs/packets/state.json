@@ -2017,7 +2017,7 @@
       "evidence": [
         "docs/packets/evidence/PK46.04-bounded-self-review.md"
       ],
-      "commit_subject": "packet(PK46.04): allow vending browse retry after a silent reply"
+      "commit_subject": "docs(PK46.04): reconcile party option and GM lookup evidence"
     },
     "PK47.01": {
       "status": "COMPLETED",
