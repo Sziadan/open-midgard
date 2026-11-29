@@ -6376,3 +6376,7 @@ A Blacksmith repaired another player's Knife against the isolated selected serve
 ## 2026-11-30 — PK47.04 later party recruit request directions
 
 Pinned Hercules map receiver registrations and size entries establish the client-to-server direction of six later party recruit opcodes. Both ledgers now reflect that evidence. The receiver is logging-only. The original-client send paths and payloads remain open, along with 23 unresolved directions in the guarded ledger. [Direction evidence](evidence/PK47.04-boundary.md#later-party-recruit-request-directions)
+
+## 2026-11-30 — PK46.02 live Exit to Windows retry
+
+The selected server refused the Windows game menu's first `018A` while the character was hiding. The same client sent a fresh request after Hiding cleared and honored `018B` success. The client exited cleanly and the map server recorded logout. [Live exit evidence](evidence/PK46.02-map-exit-to-windows-request.md#live-exit-refusal-and-retry)
