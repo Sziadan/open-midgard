@@ -251,6 +251,41 @@ void CheckCommerceItemDetails(QGuiApplication& app,QQuickView& view,QtUiState* u
     rightClick("commerceDetail_trade-remote_0",1202,true,"trade-remote-row0");
     rightClick("commerceDetail_trade-remote_1",1201,false,"trade-remote-row1");
 
+    // The send path is covered by the stream replay. Start at its pending offer state.
+    hidePanels();
+    SelectInventoryFixtureTab(0);
+    std::vector<u8> tradePickup{0xd4,2,97,0,3,0,0xf5,1,1};
+    tradePickup.resize(29);
+    Dispatch(mode,tradePickup);
+    const auto reserveTradeStock = [&](u32 amount) {
+        const auto* stock = g_session.GetInventoryItemByIndex(97);
+        Require(stock && stock->GetItemId()==501,"trade detail fixture lost its inventory row");
+        state.pendingTrade = {*stock,amount};
+        state.tradeAddPending = true;
+        Dispatch(mode,{0xea,0,97,0,0});
+    };
+    rightClick("commerceTile_inventory_97",501,true,"inventory-before-trade-reservation");
+    reserveTradeStock(1);
+    sync();
+    UIItemInfoWnd::DisplayData reservedDetail;
+    Require(uiState->itemInfoVisible() && g_windowMgr.m_itemInfoWnd->GetDisplayDataForQt(&reservedDetail)
+        && std::find(reservedDetail.detailLines.begin(),reservedDetail.detailLines.end(),"Quantity: 2") != reservedDetail.detailLines.end(),
+        "partial trade reservation did not refresh the open detail");
+    reserveTradeStock(2);
+    Require(!g_session.GetInventoryItemByIndex(97),"trade reservation did not remove the available stack");
+    state.commitPending = true;
+    write16(tradePickup,4,1);
+    Dispatch(mode,tradePickup);
+    sync();
+    Require(g_session.GetInventoryItemByIndex(97) && g_session.GetInventoryItemByIndex(97)->m_num==1
+        && !uiState->itemInfoVisible() && !g_windowMgr.m_itemInfoWnd->HasItem(),
+        "same-ID item received during trade revived the reserved stack detail");
+    rightClick("commerceTile_inventory_97",501,true,"inventory-after-trade-pickup");
+    Dispatch(mode,{0xf0,0,0});
+    Dispatch(mode,{0xaf,0,97,0,1,0});
+    SelectInventoryFixtureTab(1);
+    cases.push_back(QJsonObject{{"case","trade reservation retires inventory detail before a same-slot pickup"},{"outcome","PASS"}});
+
     // A single item can appear once per worn slot in the server snapshot.
     hidePanels();
     state.partner = "TradePeer";

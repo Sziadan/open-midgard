@@ -688,25 +688,31 @@ bool Receive(CGameMode&,const PacketView& v){
             const auto offered = std::find_if(state.localOffer.begin(), state.localOffer.end(), [&](const auto& row) {
                 return row.item.m_itemIndex == index;
             });
+            u32 accepted = 0;
             if (offered != state.localOffer.end() && offered->item.GetItemId() == pending.item.GetItemId()
                 && (!inventoryItem || inventoryItem->GetItemId() == pending.item.GetItemId())) {
                 // The selected server clamps the repeated offer against current stock.
                 // A deduction can exhaust the available units or shrink the previous reservation.
                 const auto available = inventoryItem ? static_cast<u32>(inventoryItem->m_num) : 0u;
-                const auto accepted = std::min(pending.amount, available);
+                accepted = std::min(pending.amount, available);
                 offered->amount -= offered->reservedItemShortfall;
                 offered->reservedItemShortfall = 0;
                 offered->amount += accepted;
-                if (accepted) g_session.RemoveInventoryItem(index, static_cast<int>(accepted));
                 if (!offered->amount) state.localOffer.erase(offered);
             } else if (offered == state.localOffer.end() && inventoryItem && inventoryItem->GetItemId()==pending.item.GetItemId()
                 && inventoryItem->m_num>0 && pending.amount<=static_cast<u32>(inventoryItem->m_num)) {
                 state.localOffer.push_back(pending);
                 // Cancellation returns this amount through inventory-add. The
                 // selected commit path suppresses a second outgoing deletion.
-                g_session.RemoveInventoryItem(index, static_cast<int>(pending.amount));
+                accepted = pending.amount;
             } else {
                 state.status = "Trade offer no longer matches the inventory.";
+            }
+            if (accepted) {
+                g_session.RemoveInventoryItem(index, static_cast<int>(accepted));
+                if (auto* detail = g_windowMgr.m_itemInfoWnd) {
+                    detail->OnBoundOwnerItemsChanged(ItemInfoSource::Inventory);
+                }
             }
         } else if (p[4] == 1) {
             state.status = "The other player cannot carry the offered items.";
