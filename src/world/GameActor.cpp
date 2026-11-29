@@ -6721,7 +6721,7 @@ void CGameActor::SendMsg(CGameObject* src, int msg, msgparam_t par1, msgparam_t 
         return;
     }
     case 89:
-        SpawnMissEffect(*this);
+        if (g_session.m_bMakeMissEffect) SpawnMissEffect(*this);
         return;
     case 92:
         SpawnCriticalEffect(*this);

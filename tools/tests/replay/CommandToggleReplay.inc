@@ -47,6 +47,32 @@
                 Require(std::string(g_windowMgr.GetChatMsg())=="toggle retained buffer","toggle cleared source manager buffer");
             }
         }
+        {
+            CGameActor target;
+            target.m_gid=0xf0040001;
+            struct RestoreCombatEffects {
+                CGameActor& actor;
+                ~RestoreCombatEffects() {
+                    while (!actor.m_msgEffectList.empty()) {
+                        auto* effect=actor.m_msgEffectList.front();
+                        actor.m_msgEffectList.pop_front();
+                        g_world.m_gameObjectList.remove(effect);
+                        delete effect;
+                    }
+                }
+            } restoreCombatEffects{target};
+            g_session.m_bMakeMissEffect=1;
+            Require(submit("/miss") && !g_session.m_bMakeMissEffect,"/miss did not disable new miss effects");
+            target.SendMsg(nullptr,89,0,0,0);
+            Require(target.m_msgEffectList.empty(),"disabled /miss still spawned a miss effect");
+            target.SendMsg(nullptr,88,42,0xffffffffu,0);
+            Require(target.m_msgEffectList.size()==1 && target.m_msgEffectList.back()->m_msgEffectType!=13,
+                "disabling miss effects suppressed the damage number");
+            Require(submit("/miss") && g_session.m_bMakeMissEffect,"/miss did not re-enable new miss effects");
+            target.SendMsg(nullptr,89,0,0,0);
+            Require(target.m_msgEffectList.size()==2 && target.m_msgEffectList.back()->m_msgEffectType==13,
+                "enabled /miss did not spawn and attach the miss message");
+        }
         // SetTextType writes raw bytes only in four source-selected logical services.
         for(ServiceType service:{ServiceKorea,ServiceIndonesia,ServiceGermany,ServiceBrazil,ServiceAmerica,ServiceVietnam}){
             g_serviceType=service;NameBalloonShorten=2;NameBalloonfontBold=3;g_session.SetTextType(7,9);
