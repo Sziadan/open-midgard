@@ -6348,3 +6348,7 @@ The uninstrumented Windows release candidate signed in to the isolated selected 
 ## 2026-11-29 — PK10.04 installed OldRO binary loopback comparison
 
 A byte-for-byte copy of the installed OldRO binary entered Prontera with both companions, returned to character selection, and entered a second time against the isolated selected server. The reported failure did not reproduce in loopback. Verification against the deployed server and character data remains open. [Installed binary loopback comparison](evidence/PK48.04-world-entry-and-companion-candidate.md#installed-oldro-binary-on-the-isolated-server)
+
+## 2026-11-29 — PK28.04 and PK29.04 Windows Stand By menu release
+
+The stock Windows client sent both companion attacks, but the shared native popup dropped Mina's Stand By click in the Qt chat auxiliary capture path. Keeping the popup on native pointer dispatch restored both companion menu clicks. The isolated server verified active targets and damage before the menus and no active target for either companion afterward. [Stock Windows companion menus](evidence/PK28-PK29-native-companion-ai.md#stock-windows-companion-attack-and-stand-by)

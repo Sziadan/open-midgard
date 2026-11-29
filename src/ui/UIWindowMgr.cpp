@@ -1298,8 +1298,13 @@ void UIWindowMgr::MoveSnapNeighborsAfterHeightChange(UIWindow* window, int previ
 
 bool UIWindowMgr::IsChatAuxiliaryAtPoint(int x, int y) const
 {
+    // Context menus use native pointer dispatch. The auxiliary route takes its own capture.
     const auto* hit = HitTestWindow(x, y);
-    return hit && (hit == m_subChatWndST || hit == m_subChatWndBT || hit == m_subChatMiniWnd || hit == m_battleMsgOptionWnd || hit == m_chatRoomWnd || hit == m_chatRoomPasswordWnd || hit==m_chatRoomMakeWnd || hit==m_chatRoomChangeWnd || hit==m_roomMessageBox || hit==m_chatRoomMenuWnd || hit==m_autoMessageWnd || IsWhisperPreferenceInputWindow(hit) || dynamic_cast<const UIWhisperWnd*>(hit));
+    return hit && (hit == m_subChatWndST || hit == m_subChatWndBT || hit == m_subChatMiniWnd
+        || hit == m_battleMsgOptionWnd || hit == m_chatRoomWnd || hit == m_chatRoomPasswordWnd
+        || hit == m_chatRoomMakeWnd || hit == m_chatRoomChangeWnd || hit == m_roomMessageBox
+        || hit == m_autoMessageWnd || IsWhisperPreferenceInputWindow(hit)
+        || dynamic_cast<const UIWhisperWnd*>(hit));
 }
 bool UIWindowMgr::IsWhisperPreferenceInputWindow(const UIWindow* window) const
 {

@@ -20,6 +20,9 @@
         const auto ExpectFrame=[&](decltype(peer.peer.value),std::initializer_list<u8> expected){Require(peer.ReceiveExact(expected.size())==std::vector<u8>(expected),"pet context request frame differs");};
         const auto select=[&](int row){open();auto* menu=g_windowMgr.m_chatRoomMenuWnd;g_windowMgr.OnLBtnDown(menu->m_x+3,menu->m_y+row*14+2);g_windowMgr.OnLBtnUp(menu->m_x+3,menu->m_y+row*14+2);};
         open();auto* menu=g_windowMgr.m_chatRoomMenuWnd;
+        Require(g_windowMgr.HasNativePopupAtPoint(menu->m_x + 3, menu->m_y + 3)
+            && !g_windowMgr.IsChatAuxiliaryAtPoint(menu->m_x + 3, menu->m_y + 3),
+            "shared actor popup must keep native pointer ownership");
         Require(mode.m_menuIdList==std::vector<int>({33,29,30,32,31}) && menu->GetItems().size()==5
             && menu->m_x==124 && menu->m_y==235 && menu->m_h==70 && mode.m_menuTargetAID==actor.m_gid,
             "source pet menu rows/order/position/target differ");
