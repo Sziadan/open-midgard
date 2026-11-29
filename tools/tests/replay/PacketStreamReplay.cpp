@@ -204,6 +204,10 @@ struct LoginModeReplayAccess : CLoginMode {
     static void SendHashRequest(LoginModeReplayAccess& mode) {
         mode.SendPasswordHashRequest();
     }
+    static void RunAccountAuthentication(LoginModeReplayAccess& mode) {
+        mode.m_isConnected = 1;
+        mode.BeginAccountAuthentication();
+    }
     static void RunPlainAccountLogin(LoginModeReplayAccess& mode) {
         mode.CLoginMode::SendPlainAccountLogin();
     }
@@ -2482,7 +2486,7 @@ void LoginConnectInfoGateReplay()
     g_passwordEncrypt = 0;
 
     const auto runConnect = [&](bool sendConnectInfo, const char* hashOverride, bool forcePasswordHash,
-        bool useHashSourceExe, bool useLoginControls = false) {
+        bool useHashSourceExe, bool useLoginControls = false, const char* setupFailure = nullptr) {
         if (useHashSourceExe) {
             std::ofstream hashSource(settingsDirectory / "synthetic-client.exe", std::ios::binary | std::ios::trunc);
             Require(hashSource.is_open(), "could not create synthetic executable-hash source");
@@ -2502,6 +2506,20 @@ void LoginConnectInfoGateReplay()
                  << "ClientTypeOverride=1\n";
         settings.close();
         Require(settings.good(), "could not finish isolated login-settings fixture");
+
+        if (setupFailure) {
+            auto* connection = CRagConnection::instance();
+            connection->Disconnect();
+            LoginModeReplayAccess mode;
+            LoginModeReplayAccess::PrepareHandshakeOnly(mode);
+            LoginModeReplayAccess::RunAccountAuthentication(mode);
+            Require(!connection->IsOpen() && LoginModeReplayAccess::DisconnectStateCleared(mode)
+                && LoginModeReplayAccess::HandshakeCleared(mode)
+                && mode.NextSubMode() == CLoginMode::LoginSubMode_Login
+                && LoginModeReplayAccess::DeferredStatus(mode) == setupFailure,
+                "failed optional send continued to the next account request");
+            return std::string{};
+        }
 
         SocketOwner listener(socket(AF_INET, SOCK_STREAM, IPPROTO_TCP));
         Require(listener.value != INVALID_SOCKET, "mock account listener socket creation failed");
@@ -2642,6 +2660,11 @@ void LoginConnectInfoGateReplay()
     const std::string hashOverrideStream = runConnect(false, "00112233445566778899aabbccddeeff", false, false);
     const std::string passwordHashRequestStream = runConnect(false, nullptr, true, false);
     const std::string hashSourceExeStream = runConnect(false, nullptr, false, true);
+    const char* digest = "00112233445566778899aabbccddeeff";
+    runConnect(true, digest, false, false);
+    runConnect(true, digest, true, false);
+    runConnect(true, digest, false, false, false, "Login: failed to send account connection information.");
+    runConnect(false, digest, true, false, false, "Login: failed to send the executable hash.");
     SetCase("login_account_controls", "PK46.03", "PK46.03-account-login-send-gates",
         "UILoginWnd pointer controls -> CLoginMode::OnRun -> account connection -> CRagConnection");
     Require(runConnect(false, nullptr, false, false, true) == disabledStream,

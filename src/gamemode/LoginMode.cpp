@@ -1951,15 +1951,7 @@ void CLoginMode::OnChangeState(int newState) {
             break;
         }
 
-        if (ShouldSendConnectInfoChangedOnLogin()) {
-            SendConnectInfoChanged();
-        }
-        SendExeHashCheck();
-        if (ShouldRequestPasswordHashOnConnect()) {
-            SendPasswordHashRequest();
-        } else {
-            SendPlainAccountLogin();
-        }
+        BeginAccountAuthentication();
         break;
     }
 
@@ -2478,10 +2470,27 @@ void CLoginMode::UpdateZoneEntryTimeout(u32 now)
     FailZoneEntry("Map server did not confirm world entry. Sign in again to retry.");
 }
 
-void CLoginMode::SendExeHashCheck()
+void CLoginMode::BeginAccountAuthentication()
+{
+    if (ShouldSendConnectInfoChangedOnLogin() && !SendConnectInfoChanged()) {
+        FailAccountLogin("Login: failed to send account connection information.");
+        return;
+    }
+    if (!SendExeHashCheck()) {
+        FailAccountLogin("Login: failed to send the executable hash.");
+        return;
+    }
+    if (ShouldRequestPasswordHashOnConnect()) {
+        SendPasswordHashRequest();
+    } else {
+        SendPlainAccountLogin();
+    }
+}
+
+bool CLoginMode::SendExeHashCheck()
 {
     if (!ShouldSendExeHash()) {
-        return;
+        return true;
     }
 
     PACKET_CA_EXE_HASHCHECK pkt{};
@@ -2491,13 +2500,13 @@ void CLoginMode::SendExeHashCheck()
         DbgError("[Login] CA_EXE_HASHCHECK skipped: no valid hash payload for serviceType=%d serverType=%d\n",
                static_cast<int>(g_serviceType),
                static_cast<int>(g_serverType));
-        return;
+        return true;
     }
     std::memcpy(pkt.HashValue, digest.data(), digest.size());
 
     if (!CRagConnection::instance()->SendPacket(reinterpret_cast<const char*>(&pkt), static_cast<int>(sizeof(pkt)))) {
         DbgError("[Login] CA_EXE_HASHCHECK send failed\n");
-        return;
+        return false;
     }
 
     char hashText[33] = {};
@@ -2506,9 +2515,10 @@ void CLoginMode::SendExeHashCheck()
            hashText,
            static_cast<int>(g_serviceType),
            static_cast<int>(g_serverType));
+    return true;
 }
 
-void CLoginMode::SendConnectInfoChanged()
+bool CLoginMode::SendConnectInfoChanged()
 {
     PACKET_CA_CONNECT_INFO_CHANGED pkt{};
     pkt.PacketType = ro::net::GetActiveAccountLoginPacketProfile().connectInfoChanged;
@@ -2516,10 +2526,11 @@ void CLoginMode::SendConnectInfoChanged()
 
     if (!CRagConnection::instance()->SendPacket(reinterpret_cast<const char*>(&pkt), static_cast<int>(sizeof(pkt)))) {
         DbgError("[Login] CA_CONNECT_INFO_CHANGED send failed: user='%s'\n", pkt.ID);
-        return;
+        return false;
     }
 
     DbgLog("[Login] CA_CONNECT_INFO_CHANGED sent: user='%s'\n", pkt.ID);
+    return true;
 }
 
 void CLoginMode::SendPasswordHashRequest()

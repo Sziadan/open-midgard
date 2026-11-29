@@ -5727,3 +5727,8 @@ Added isolated legacy coverage for 007D load-end, 0112 skill upgrade and 011B wa
 ## 2026-11-29 — PK46.03 current character request crosswalk
 
 Reconciled selected immediate and scheduled deletion against current isolated CTest and source evidence. Both immediate deletion profiles, both historical zone layouts, the default packet stream and world-entry handoff passed, six cases total. Confirmed the legacy 0068 layout in the eAthena reference. The crosswalk records separate resume gates for rename eligibility, slot movement, local paging, SSO credentials and unsupported account controls. Continue with the configured pre-auth send sequence and failure paths. [Current crosswalk](evidence/PK46.03-login-character-crosswalk.md)
+
+
+## 2026-11-29 — PK46.03 configured account pre-authentication
+
+The account connection now stops on an attempted 0200 or 0204 transport send failure and returns to sign-in with the matching status. The selected rAthena source treats 0200 as keepalive and records 0204 for configured hash enforcement. Loopback replays capture both prefix packets before direct login and before the optional challenge, and the closed-transport cases verify failure cleanup. All three focused tests passed, the app built locally and the plan checker passed. The next replay combines both prefix packets with the full Login3 challenge response. [Account send gates](evidence/PK46.03-account-login-send-gates.md#configured-pre-authentication-sends)

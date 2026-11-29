@@ -164,8 +164,9 @@ private:
     CharacterRequest m_characterRequest = CharacterRequest::None;
     u32 m_characterRequestSentAt = 0;
     u32 m_characterRequestGid = 0;
-    void SendConnectInfoChanged();
-    void SendExeHashCheck();
+    void BeginAccountAuthentication();
+    bool SendConnectInfoChanged();
+    bool SendExeHashCheck();
     void SendPasswordHashRequest();
     void SendPlainAccountLogin();
     void SendLoginPcBang();
