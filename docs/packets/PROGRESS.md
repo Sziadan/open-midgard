@@ -5774,3 +5774,8 @@ Restored the three local result dialogs for positive manner actions and kept jou
 ## 2026-11-29 — PK47.04 guarded 0361 through 0363 inputs
 
 Verified that the selected registry excludes these later IDs. Recorded their changing parser assignments and reran the full packet stream replay, which verified the selected direction, pickup and drop production sends.
+
+
+## 2026-11-29 — PK47.04 guarded 0364 through 0369 and early later registrations
+
+Recorded the guarded storage, ground-skill and name inputs and their selected equivalents. Added an exact production socket fixture for the ordinary `0113` ground cast. Recorded selected inactivity and the later parser boundaries for `043E` and `0444` through `044A`. The full packet stream replay, text-skill serializer and two legacy skill checks passed. The plan checker passed.

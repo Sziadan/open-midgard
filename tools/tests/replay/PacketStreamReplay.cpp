@@ -823,7 +823,7 @@ void RejectFragmentedUnframedInput(const std::vector<u8>& first,const std::vecto
 void ProtocolErrorReconnectReset(const std::vector<u8>& fixed){SetCase("protocol_error_reconnect_reset");TestConnection c;{LoopbackPeer peer(c);peer.Send({0xff,0xff});std::vector<u8> out;const auto deadline=Clock::now()+kTimeout;while(c.IsOpen()){if(Receive(c,out))throw std::runtime_error("unknown packet emitted before reconnect check");if(c.IsOpen())WaitReadable(c,deadline);}Require(c.GetLastReceiveError()==CRagConnection::ReceiveError::UnknownOpcode,"unknown opcode error was not retained after disconnect");}LoopbackPeer reconnect(c);Require(c.GetLastReceiveError()==CRagConnection::ReceiveError::None,"reconnect retained stale receive error");reconnect.Send(fixed);const auto packet=PumpUntilPacket(c);Require(packet==fixed,"valid framing did not resume after protocol-error reconnect");Report("protocol_error_reconnect_reset",kFixedFixture,kFixedSha,{fixed},Hex(fixed),Hex(packet),0,c.BufferedBytes(),c);std::cout<<"{\"case_id\":\"protocol_error_reconnect_reset_error\",\"contract_id\":\"PK05.UNKNOWN-OPCODE\",\"error_before_reconnect\":\"UnknownOpcode\",\"error_after_reconnect\":\""<<ReceiveErrorName(c.GetLastReceiveError())<<"\",\"reconnected_packet_hex\":\""<<Hex(packet)<<"\",\"outcome\":\"PASS\"}\n";}
 void EofCase(const std::vector<u8>& bytes,size_t count,const char* id,const char* fixture,const char* sha){SetCase(id);TestConnection c;LoopbackPeer p(c);if(count){p.Send(std::vector<u8>(bytes.begin(),bytes.begin()+count));PumpUntilBuffered(c,static_cast<int>(count));}std::vector<u8> out;if(count)Require(!Receive(c,out),"truncated packet returned at EOF case");CloseSocket(p.peer.value);p.peer.value=INVALID_SOCKET;WaitReadable(c,Clock::now()+kTimeout);Require(!Receive(c,out),"EOF should not return a packet");Require(!c.IsOpen()&&c.BufferedBytes()==0,"EOF did not close socket and clear partial queue");Report(id,fixture,sha,{std::vector<u8>(bytes.begin(),bytes.begin()+count)},"",Hex(out),0,c.BufferedBytes(),c,"closed");}
 void OutboundTransportCapture(const std::vector<u8>& frame){SetCase("outbound_transport_capture");TestConnection c;LoopbackPeer p(c);Require(!c.SendPacket(nullptr,static_cast<int>(frame.size())),"null outbound buffer was accepted");Require(!c.SendPacket(reinterpret_cast<const char*>(frame.data()),0),"zero-length outbound packet was accepted");Require(c.SendPacket(reinterpret_cast<const char*>(frame.data()),static_cast<int>(frame.size())),"production SendPacket rejected structural sample");auto captured=p.ReceiveExact(frame.size());Require(captured==frame,"mock peer captured different outbound bytes");std::cout<<"{\"case_id\":\"outbound_transport_capture\",\"contract_id\":\"PK03.03.transport-only\",\"fixture_id\":\"PK03.02-map-006c-synthetic\",\"expected_fixture_sha256\":\"a8649967f8ca13630d18e21c07eaad14b309a54534f1cd9f633b692c3b2f341f\","<<ConfiguredSourceProvenanceJson()<<",\"production_entry\":\"CRagConnection::SendPacket -> CConnection::Send/FlushSendQueue\",\"expected_packet_hex\":\""<<Hex(frame)<<"\",\"captured_packet_hex\":\""<<Hex(captured)<<"\",\"invalid_null_rejected\":true,\"invalid_empty_rejected\":true,\"outcome\":\"PASS\"}\n";}
-void GroundSkillTextRequestReplay(bool legacy = false){
+void GroundSkillRequestsReplay(bool legacy = false){
     constexpr std::string_view fixtureHex="7e00000000030000002301006400000000000000c8006669787475726500000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000";
     auto expected = legacy ? Unhex("9001030023016400c80066697874757265") : Unhex(fixtureHex);
     if (legacy) expected.resize(90, 0);
@@ -851,6 +851,19 @@ void GroundSkillTextRequestReplay(bool legacy = false){
     const std::vector<u8> captured=peer.ReceiveExact(expected.size());
     Require(captured==expected,"captured production ground-skill request differs from independent server fixture");
     Require(SelectSocket(peer.peer.value,true,false,std::chrono::milliseconds(50))==0,"ground-skill sender emitted unexpected trailing bytes");
+    if (!legacy) {
+        SetCase("selected_ground_skill_request", "PK47.04", "selected-0113-ground-skill",
+            "game mode ground command -> selected sender -> loopback TCP");
+        const std::array<int, 4> cast{0x0123, 100, 200, 3};
+        const auto expectedCast = Unhex("1301000000030000002301006400000000000000c800");
+        mode.SendMsg(77, reinterpret_cast<msgparam_t>(&cast), 0, 0);
+        const auto capturedCast = peer.ReceiveExact(expectedCast.size());
+        Require(capturedCast == expectedCast
+            && SelectSocket(peer.peer.value, true, false, std::chrono::milliseconds(30)) == 0,
+            "ordinary ground skill differed from the selected 0113 layout");
+        std::cout << "{\"case_id\":\"selected_ground_skill_request\",\"captured_packet_hex\":\""
+            << Hex(capturedCast) << "\",\"outcome\":\"PASS\"}\n";
+    }
     {
         SetCase("ground_skill_text_prompt_send", legacy ? "PK46.02" : "PK01.P05.007E",
             legacy ? "PK46.02-0190-legacy-ground-skill-text" : "P05-skill-ground-text-synthetic",
@@ -15780,7 +15793,7 @@ int main(int argc,char** argv){try{
         return 0;
     }
     if (argc > 1 && std::string_view(argv[1]) == "--legacy-ground-skill-text") {
-        GroundSkillTextRequestReplay(true);
+        GroundSkillRequestsReplay(true);
         CConnection::Cleanup();
         return 0;
     }
@@ -15987,7 +16000,7 @@ int main(int argc,char** argv){try{
     DisconnectAckRefusalDispatchReplay(PendingDisconnectAction::ReturnToCharSelect,"disconnect_ack_refuses_return_to_char_select");
     DisconnectAckRefusalDispatchReplay(PendingDisconnectAction::ExitToWindows,"disconnect_ack_refuses_exit_to_windows");
     OutboundTransportCapture(fixed);
-    GroundSkillTextRequestReplay();
+    GroundSkillRequestsReplay();
     ActionRequestBuilderReplay();
     LockedAttackStopProductionReplay();
     DisconnectAckDecisionReplay();
