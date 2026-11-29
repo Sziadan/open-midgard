@@ -6152,3 +6152,7 @@ The selected Windows client transferred a hatched Poring from the Prontera map s
 ## 2026-11-29 — PK30.04 live adoption consent and recipients
 
 Three Windows clients verified level rejection to the inviter, both declines, and final consent. The candidate retained job progress on conversion to job 4023. The server replaced the initial Cheer Up grant with a full skill list that omitted it. SQL confirmed the family and retained skill records. Three final runs and four Windows checks passed, with two earlier Vulkan shutdown crashes recorded. Wedding, partner recall and divorce remain open. [Live adoption evidence](evidence/PK30.01-relationship-wire.md#live-adoption-consent-and-recipients)
+
+## 2026-11-29 — PK30.04 live wedding, partner recall and divorce
+
+Three Windows clients verified the wedding effect, recall refusal with the spouse's setting disabled, recall delivery and the caller bubble after enabling it, and divorce notices to both former spouses. SQL confirmed the cleared relationship and ring records. All three clients exited normally in two runs. A separate run reproduced the Vulkan shutdown crash after successful logout. Four Windows checks passed. PK30.04 is complete, with 238 completed steps and 25 open. [Live relationship evidence](evidence/PK30.01-relationship-wire.md#live-wedding-partner-recall-and-divorce)

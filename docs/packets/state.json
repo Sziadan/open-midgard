@@ -1189,9 +1189,9 @@
       "commit_subject": "packet(PK30.03): verify adoption consent completion paths"
     },
     "PK30.04": {
-      "status": "IN_PROGRESS",
+      "status": "COMPLETED",
       "evidence": ["docs/packets/evidence/PK30.01-relationship-wire.md"],
-      "commit_subject": "packet(PK30.04): verify rendered parent adoption menu"
+      "commit_subject": "test(PK30.04): verify live relationship notices"
     },
     "PK31.01": {
       "status": "COMPLETED",
