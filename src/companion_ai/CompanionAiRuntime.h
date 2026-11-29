@@ -16,6 +16,7 @@ struct Position {
 };
 
 enum class SkillSendResult { Invalid, Retry, Sent };
+enum class TraceToggleResult { Enabled, Disabled, Failed };
 
 class Runtime {
 public:
@@ -24,6 +25,7 @@ public:
     Kind kind() const { return m_kind; }
 
     void Trace(const char* text) const;
+    static TraceToggleResult ToggleTrace();
 
     u32 OwnerId() const;
     Position GetPosition(u32 id) const;

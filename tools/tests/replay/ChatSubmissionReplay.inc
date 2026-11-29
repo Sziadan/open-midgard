@@ -103,6 +103,7 @@ void ChatSubmissionReplay()
         {790,"First prayer line"},{793,"Last prayer line"},
         {805,"T805"},{806,"T806"},{850,"T850"},{851,"T851"},{908,"T908"},{909,"T909"},{1044,"T1044"},{1045,"T1045"},{1108,"T1108"},{1109,"T1109"},
         {687,"MIN ON"},{688,"MIN OFF"},{698,"/tiny"},{940,"Default"},{943,"Auto off"},{944,"Configure"},
+        {956,"TRACE ON"},{957,"TRACE OFF"},
         {407,"Name"},{408,"Level"},{584,"Pet Info"},{585,"Hunger"},{586,"Intimacy"},
         {592,"Feed"},{593,"Performance"},{594,"Return Egg"},{595,"Accessory Off"},{596,"Pet Info"},{597,"Accessory"},{598,"Equipped"},{600,"Unequipped"},{601,"Feed now?"},
         {667,"Very hungry"},{668,"Hungry"},{669,"Normal"},{670,"Full"},{671,"Very full"},{672,"Very awkward"},{673,"Awkward"},{674,"Friendly"},{675,"Very friendly"},{676,"Unknown"},
@@ -637,6 +638,30 @@ void ChatSubmissionReplay()
     Require(skipNotices.size()==2 && skipNotices[0].text=="SKIP OFF" && skipNotices[1].text=="SKIP ON"
         && skipNotices[0].color==0xffff64 && skipNotices[1].color==0xffff64,"/skip notice order, ID, or color differs");
     Require(SelectSocket(peer.peer.value,true,false,std::chrono::milliseconds(20))==0,"/skip emitted a network request");
+    {
+        const auto tracePath = GetOpenMidgardIniPath().parent_path() / "TraceAI.txt";
+        std::filesystem::create_directories(tracePath.parent_path());
+        std::ofstream(tracePath) << "previous trace\n";
+        const companion_ai::Runtime homunculus(companion_ai::Kind::Homunculus);
+        const companion_ai::Runtime mercenary(companion_ai::Kind::Mercenary);
+        g_windowMgr.ClearChatEvents();
+        Require(submit("/traceai") && std::filesystem::file_size(tracePath) == 0,
+            "/traceai did not start a fresh trace");
+        homunculus.Trace("follow");
+        mercenary.Trace("attack");
+        Require(submit("/traceai"), "/traceai did not stop the trace");
+        homunculus.Trace("disabled");
+        std::ifstream input(tracePath);
+        const std::string trace{std::istreambuf_iterator<char>{input}, {}};
+        Require(trace == "[Homunculus] follow\n[Mercenary] attack\n",
+            "trace crossed its enabled interval or lost companion identity");
+        const auto& traceNotices = g_windowMgr.GetChatEvents();
+        Require(traceNotices.size() == 2 && traceNotices[0].text == "TRACE ON"
+            && traceNotices[1].text == "TRACE OFF" && traceNotices[0].color == 0xffff64
+            && traceNotices[1].color == 0xffff64, "/traceai changed the selected notices");
+        Require(SelectSocket(peer.peer.value, true, false, std::chrono::milliseconds(20)) == 0,
+            "/traceai emitted a network request");
+    }
     {
         const auto previousScreens = g_loadingScreenList;
         g_loadingScreenList = {"fixture-loading-a.jpg", "fixture-loading-b.jpg"};

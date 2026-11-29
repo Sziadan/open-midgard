@@ -3,6 +3,7 @@
 #include "DebugLog.h"
 #include "GameActor.h"
 #include "World.h"
+#include "core/SettingsIni.h"
 #include "gamemode/GameMode.h"
 #include "gamemode/Mode.h"
 #include "network/Connection.h"
@@ -14,11 +15,13 @@
 #include <array>
 #include <cmath>
 #include <cstdlib>
+#include <fstream>
 
 namespace companion_ai {
 namespace {
 
 constexpr int kEffectStateHidingMask = 0x0004;
+std::ofstream g_traceFile;
 constexpr int kEffectStateSpecialHidingMask = 0x0040;
 constexpr int kEffectStateBurrowMask = 0x0002;
 constexpr int kNpcObjectType = 1;
@@ -74,9 +77,23 @@ Runtime::Runtime(Kind kind)
 
 void Runtime::Trace(const char* text) const
 {
-    if (text) {
-        DbgLog("[CompanionAI] %s\n", text);
+    if (!text) return;
+    DbgLog("[CompanionAI] %s\n", text);
+    if (g_traceFile.is_open()) {
+        g_traceFile << (m_kind == Kind::Homunculus ? "[Homunculus] " : "[Mercenary] ") << text << '\n';
     }
+}
+
+TraceToggleResult Runtime::ToggleTrace()
+{
+    if (g_traceFile.is_open()) {
+        g_traceFile.close();
+        return TraceToggleResult::Disabled;
+    }
+
+    const auto path = GetOpenMidgardIniPath().parent_path() / "TraceAI.txt";
+    g_traceFile.open(path, std::ios::out | std::ios::trunc);
+    return g_traceFile.is_open() ? TraceToggleResult::Enabled : TraceToggleResult::Failed;
 }
 
 u32 Runtime::OwnerId() const

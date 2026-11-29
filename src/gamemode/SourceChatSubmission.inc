@@ -601,6 +601,18 @@ msgresult_t CGameMode::ProcessSourceTalk(int type,const std::array<std::string,3
         return 1;
     }
     case 152:return ToggleSourceAutoMessage()?1:0;
+    case 161: {
+        const auto trace = companion_ai::Runtime::ToggleTrace();
+        g_windowMgr.SendMsg(3, 0, 0, 0);
+        if (trace == companion_ai::TraceToggleResult::Failed) {
+            g_windowMgr.SendMsg(1, reinterpret_cast<msgparam_t>("Could not open TraceAI.txt."), 6619135);
+            return 0;
+        }
+        const bool enabled = trace == companion_ai::TraceToggleResult::Enabled;
+        SourceChatNotice(enabled ? 956 : 957,
+            enabled ? "Companion AI tracing is on." : "Companion AI tracing is off.", 6619135);
+        return 1;
+    }
     case 162:return SendMsg(204, 0, 0, 0); // /hw
     default:
         // Retained open cases are tracked as missing implementations. Never
