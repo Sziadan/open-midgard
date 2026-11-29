@@ -5615,3 +5615,9 @@ Commit subject `test(PK46.03): verify selected character-server roster handoff`.
 The selected login and character controls now have current ledger descriptions. All eleven unresolved rows have actionable acceptance gates for rename, SSO, slot moves, paging and OTP. The isolated server binary hashes and the separate OldRO client hash were checked. Six login and character CTests passed. No packet classification changed. [Leaf audit](evidence/PK48.04-login-and-character-leaf-audit.md)
 
 Commit subject `docs(PK48.04): reconcile login and character acceptance`. Next is PK45.02 actor and map acceptance reconciliation.
+
+## 2026-11-29 — PK45.02 sustained remote interpolation
+
+The selected 02EC loopback steps a remote actor through three 150 ms segments across clock rollover and verifies idle at the exact destination. The timing fixture uses centered subcells because the encoded starting subcell affects the first segment duration. The historical 022C check retains an off-center subcell. Full packet stream, world-entry handoff, and plan validation passed. Live movement and native model acceptance remain open. [Walking evidence](evidence/PK45.02-server-walking-20080910.md#sustained-remote-interpolation)
+
+Commit subject `test(PK45.02): verify remote walking through tick rollover`. Next is the separate live GR2 transform and state-2 attack check.

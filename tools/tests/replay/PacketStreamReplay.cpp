@@ -14964,19 +14964,19 @@ void SelectedActorWalkingAndRemovalReplay()
     };
 
     constexpr u32 gid = 0x23456789u;
-    constexpr u32 moveTick = 0x34567890u;
+    constexpr u32 moveTick = 0xffffff20u;
     const auto oldTime = g_session.GetServerTime();
     const bool oldEffects = g_session.m_isEffectOn;
     g_session.m_isEffectOn = true;
-    g_session.SetServerTime(moveTick);
+    g_session.SetServerTime(moveTick + 72u);
     const std::vector<u8> walk{
         0xec, 0x02, 0, 0x89, 0x67, 0x45, 0x23, 150, 0,   // PC type, GID, speed
         0, 0, 0, 0, 0, 0, 0, 0, 7, 0, 12, 0,            // States, job, hair
         0x34, 0x12, 0x01, 0, 0, 0,                       // 32-bit weapon, bottom accessory
-        0x90, 0x78, 0x56, 0x34,                          // Movement tick
+        0x20, 0xff, 0xff, 0xff,                          // Movement tick before rollover
         0, 0, 0, 0, 0, 0, 0, 0, 0, 0,                    // Accessories, palettes, head direction
         0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,       // Guild, emblem, honor, virtue, PK, sex
-        0, 0x80, 0x30, 0x14, 3, 0x6c, 5, 5, 90, 0, 0x34, 0x12,
+        0, 0x80, 0x30, 0x14, 3, 0x88, 5, 5, 90, 0, 0x34, 0x12,
     };
     Require(walk.size() == 67, "selected walking test frame is not 67 bytes");
     receive({walk.begin(), walk.begin() + 46});
@@ -14986,8 +14986,8 @@ void SelectedActorWalkingAndRemovalReplay()
     Require(actor && actor->m_weapon == 0x11234 && actor->m_shield == 0 && actor->m_charfont == 0x1234,
         "walking entry lost weapon width or font, or invented a shield");
     const auto& path = actor->m_path.m_cells;
-    Require(actor->m_isMoving && path.size() >= 2 && actor->m_moveStartTime == moveTick
-            && actor->m_moveEndTime > moveTick && path.front().x == 2 && path.front().y == 3
+    Require(actor->m_isMoving && path.size() == 4 && actor->m_moveStartTime == moveTick
+            && actor->m_moveEndTime - moveTick == 450u && path.front().x == 2 && path.front().y == 3
             && path.back().x == 5 && path.back().y == 3 && mode.m_actorPosList.at(gid).x == 2
             && mode.m_actorPosList.at(gid).y == 3 && actor->m_pos.x < actor->m_moveEndPos.x,
         "walking entry did not place the actor at its source and initialize its timed path");
@@ -14999,6 +14999,7 @@ void SelectedActorWalkingAndRemovalReplay()
 
     std::vector<u8> compatibilityWalk(walk.begin(), walk.end() - 2);
     compatibilityWalk[0] = 0x2c;
+    compatibilityWalk[60] = 0x6c;
     auto walkingBatch = compatibilityWalk;
     walkingBatch.insert(walkingBatch.end(), walk.begin(), walk.end());
     peer.Send(walkingBatch);
@@ -15011,6 +15012,32 @@ void SelectedActorWalkingAndRemovalReplay()
     Require(ProcessGameModePacketLoop(mode, connection, router, 1).packetsDispatched == 1
         && connection.BufferedBytes() == 0 && actor->m_charfont == 0x1234,
         "022C consumed the following selected walking entry");
+
+    {
+        struct RestoreTerrain {
+            C3dAttr* previous = g_world.m_attr;
+            ~RestoreTerrain() { g_world.m_attr = previous; }
+        } terrain;
+        g_world.m_attr = &attr;
+        const auto source = actor->m_moveStartPos;
+        const auto destination = actor->m_moveEndPos;
+        float previousX = actor->m_pos.x;
+        for (const u32 elapsed : {75u, 225u, 375u}) {
+            g_session.SetServerTime(moveTick + elapsed + 72u);
+            actor->ProcessState();
+            const float expectedX = source.x + (destination.x - source.x) * (elapsed / 450.0f);
+            Require(actor->m_isMoving && actor->m_pos.x > previousX
+                && std::abs(actor->m_pos.x - expectedX) < 1.0f && std::abs(actor->m_pos.z - source.z) < 0.01f
+                && actor->m_pathStartCell == static_cast<int>(elapsed / 150u),
+                "02EC actor did not interpolate through all three path segments across tick rollover");
+            previousX = actor->m_pos.x;
+        }
+        g_session.SetServerTime(moveTick + 450u + 72u);
+        actor->ProcessState();
+        Require(!actor->m_isMoving && actor->m_stateId == 0
+            && actor->m_pos.x == destination.x && actor->m_pos.z == destination.z,
+            "02EC actor did not settle at its destination on arrival");
+    }
 
     auto staleWalk = walk;
     staleWalk[27] = 0x80;
