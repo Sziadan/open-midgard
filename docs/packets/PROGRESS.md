@@ -6232,3 +6232,7 @@ The production window accepted two draft allocations from three clicks and sent 
 ## 2026-11-29 — PK37.03 live trade cancellation and commit after refresh
 
 Both players offered items and Zeny. A server-driven inventory refresh left each reservation and wallet intact. Cancellation restored both inventories and wallets. A separate run committed after the same refresh and transferred each offered item and the agreed Zeny exactly once. All six clients exited normally, SQL matched both outcomes, and the Windows packet-stream and commerce render checks passed. [Live trade evidence](evidence/PK37.03-trade-cancellation.md#isolated-live-item-and-zeny-cancellation)
+
+## 2026-11-29 — PK37.02 live vending capacity and retry
+
+The selected server silently declined a bargain when the buyer had 100 occupied slots. A fresh browse after freeing one slot returned unchanged stock. The same purchase bytes then transferred two potions and 50 Zeny exactly once. Both clients exited normally, SQL matched both wallets and inventories, and two focused Windows tests passed. [Live vending evidence](evidence/PK37.02-vending-snapshots.md#live-full-inventory-refusal-and-retry)
