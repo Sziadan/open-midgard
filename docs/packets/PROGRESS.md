@@ -5769,3 +5769,8 @@ Wired Append, Erase and Reduce through the existing signed manner request. The v
 ## 2026-11-29 — PK47.04 prohibition history result feedback
 
 Restored the three local result dialogs for positive manner actions and kept journal scope on the selected account and server. The focused replay verified three outcomes, failed sends and Qt dialog visibility. The full packet stream replay, Windows Qt build and plan consistency check passed. Live moderation and reload remain open.
+
+
+## 2026-11-29 — PK47.04 guarded 0361 through 0363 inputs
+
+Verified that the selected registry excludes these later IDs. Recorded their changing parser assignments and reran the full packet stream replay, which verified the selected direction, pickup and drop production sends.

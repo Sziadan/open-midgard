@@ -2044,9 +2044,10 @@
       "status": "IN_PROGRESS",
       "evidence": [
         "docs/packets/evidence/PK47.04-boundary.md",
-        "docs/packets/evidence/PK47.04-gm-account-name.md"
+        "docs/packets/evidence/PK47.04-gm-account-name.md",
+        "docs/packets/evidence/PK47.04-later-c2s-profiles.md"
       ],
-      "commit_subject": "packet(PK47.04): show prohibition history results"
+      "commit_subject": "docs(PK47.04): reconcile guarded 0361-0363 input profiles"
     },
     "PK48.01": {
       "status": "COMPLETED",
