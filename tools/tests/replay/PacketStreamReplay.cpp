@@ -8035,6 +8035,86 @@ void SkillTargetProductionSendReplay(bool packetVer22 = false)
     connection->Disconnect();
 }
 
+void LegacySkillInputReplay()
+{
+    SetCase("legacy_target_skill_input", "PK46.02", "PK46.02-0113-legacy-skill-target",
+        "resolved actor click -> player skill proceed -> game mode sender");
+    const auto& profile = ro::net::GetActiveMapGameplaySendProfile();
+    Require(profile.id == ro::net::MapGameplaySendProfileId::Legacy && profile.useSkillToId == 0x0113,
+        "legacy targeted-skill settings did not select the 0113 sender");
+
+    C3dAttr attr;
+    attr.m_width = attr.m_height = 64;
+    attr.m_zoom = 10;
+    attr.m_cells.resize(64 * 64);
+    CWorld world;
+    CPlayer player;
+    CGameActor target;
+    CGameMode mode;
+    struct Restore {
+        CGameMode& mode;
+        CMode* previous = SkillPacketReplayAccess::Current();
+        int previousType = SkillPacketReplayAccess::CurrentType();
+        ~Restore()
+        {
+            mode.m_runtimeActors.clear();
+            mode.m_world = nullptr;
+            SkillPacketReplayAccess::Restore(previous, previousType);
+        }
+    } restore{mode};
+
+    world.m_attr = &attr;
+    world.m_player = &player;
+    player.m_stateId = 0;
+    player.m_pos = {0, 0, 0};
+    target.m_gid = 0x55667788;
+    target.m_job = 1002;
+    target.m_pos = {5, 0, 0};
+    mode.m_world = &world;
+    mode.m_runtimeActors.emplace(target.m_gid, &target);
+    SkillPacketReplayAccess::SetCurrent(&mode);
+
+    auto& connection = *CRagConnection::instance();
+    connection.Disconnect();
+    LoopbackPeer peer(connection);
+    mode.m_skillUseInfo = {19, 7, 5, 2};
+    Require(ReplayTrySourceSkillOnActor(mode, &target, false, false, false)
+        && mode.m_hasSkillChase && mode.m_skillChaseTargetGid == target.m_gid,
+        "actor input did not arm the legacy targeted skill");
+    Require(SelectSocket(peer.peer.value, true, false, std::chrono::milliseconds(20)) == 0,
+        "actor input emitted a request before the pending skill was processed");
+    const u32 now = GetTickCount();
+    ReplayPumpSkillChaseAt(mode, now);
+    const std::vector<u8> expected{0x13, 0x01, 7, 0, 19, 0, 0x88, 0x77, 0x66, 0x55};
+    const auto captured = peer.ReceiveExact(expected.size());
+    Require(captured == expected && !mode.m_hasSkillChase && player.m_proceedType.type == 0,
+        "legacy targeted-skill send differed from the historical layout or retained its proceed");
+    ReplayPumpSkillChaseAt(mode, now + 1);
+    Require(SelectSocket(peer.peer.value, true, false, std::chrono::milliseconds(30)) == 0,
+        "legacy targeted skill sent extra bytes or repeated its request");
+    std::cout << "{\"case_id\":\"legacy_target_skill_input\",\"contract_id\":\"PK46.02\","
+        "\"captured_packet_hex\":\"" << Hex(captured) << "\",\"outcome\":\"PASS\"}\n";
+
+    SetCase("legacy_ground_skill_input", "PK46.02", "PK46.02-0116-legacy-skill-ground",
+        "resolved ground click -> player skill proceed -> game mode sender");
+    mode.GetClientCoor(32, 33, player.m_pos.x, player.m_pos.z);
+    mode.m_skillUseInfo = {89, 3, 5, 1};
+    Require(ReplayRequestPendingGroundSkill(mode, 32, 33, false)
+        && player.m_proceedType.type == 4,
+        "ground input did not arm the legacy skill");
+    ReplayPumpSkillChaseAt(mode, now + 2);
+    const std::vector<u8> expectedGround{0x16, 0x01, 3, 0, 89, 0, 32, 0, 33, 0};
+    const auto capturedGround = peer.ReceiveExact(expectedGround.size());
+    Require(capturedGround == expectedGround && player.m_proceedType.type == 0,
+        "legacy ground-skill send differed from the historical layout or retained its proceed");
+    ReplayPumpSkillChaseAt(mode, now + 3);
+    Require(SelectSocket(peer.peer.value, true, false, std::chrono::milliseconds(30)) == 0,
+        "legacy ground skill sent extra bytes or repeated its request");
+    std::cout << "{\"case_id\":\"legacy_ground_skill_input\",\"contract_id\":\"PK46.02\","
+        "\"captured_packet_hex\":\"" << Hex(capturedGround) << "\",\"outcome\":\"PASS\"}\n";
+    connection.Disconnect();
+}
+
 void TakeItemProductionSendReplay()
 {
     SetCase("take_item_production_send", "PK46.02", "PK46.02-00f5-packetver23-take-item",
@@ -15262,6 +15342,11 @@ int main(int argc,char** argv){try{
     if (argc > 1 && std::string_view(argv[1]) == "--combat-send-22") {
         LockedAttackStopProductionReplay(true);
         SkillTargetProductionSendReplay(true);
+        CConnection::Cleanup();
+        return 0;
+    }
+    if (argc > 1 && std::string_view(argv[1]) == "--legacy-skill-input") {
+        LegacySkillInputReplay();
         CConnection::Cleanup();
         return 0;
     }

@@ -6292,8 +6292,17 @@ bool DispatchSourceGroundSkill(const std::array<int,4>& values)
 {
     int level=values[3];
     if(!level){const auto* row=g_session.GetSkillItemBySkillId(values[0]);level=row?row->level:0;}
+    const auto& profile = ro::net::GetActiveMapGameplaySendProfile();
+    if (profile.id == ro::net::MapGameplaySendProfileId::Legacy) {
+        // The compact 0116 parser reads level, skill ID, X and Y consecutively.
+        const std::array<u16, 5> packet{
+            profile.useSkillToPos, static_cast<u16>(level), static_cast<u16>(values[0]),
+            static_cast<u16>(values[1]), static_cast<u16>(values[2])};
+        return CRagConnection::instance()->SendPacket(reinterpret_cast<const char*>(packet.data()),
+            static_cast<int>(packet.size() * sizeof(u16)));
+    }
     PACKET_CZ_USESKILLTOPOS packet{};
-    packet.PacketType=ro::net::GetActiveMapGameplaySendProfile().useSkillToPos;
+    packet.PacketType=profile.useSkillToPos;
     packet.SkillId=static_cast<u16>(values[0]);packet.SkillLevel=static_cast<u16>(level);
     packet.X=static_cast<u16>(values[1]);packet.Y=static_cast<u16>(values[2]);
     return CRagConnection::instance()->SendPacket(reinterpret_cast<const char*>(&packet),sizeof(packet));

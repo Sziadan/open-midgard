@@ -5692,3 +5692,8 @@ Rechecked the 0072 targeted-skill, 009B zone-entry, 009F item-use and 0190 actio
 ## 2026-11-29 — PK46.02 Qt moderation menu
 
 Restored Disconnect Character, positive and negative manner adjustments, and prohibition history in the Qt player context menu. The existing native dispatch rechecks permission and owns the captured actor ID. The kick acknowledgment now reaches the visible transcript. The rendered test waits for Qt to lay out the menu and verifies that each click selects the intended action before inspecting traffic. Packet stream, GM context, character selection and world-entry replays passed, and the application built locally with deployment disabled. Live two-account outcomes on the patched server remain open. The next local action is a production capture for the legacy 0113 targeted-skill send. [GM request evidence](evidence/PK46.02-gm-player-context.md)
+
+
+## 2026-11-29 — PK46.02 legacy skill request framing
+
+Captured the legacy 0113 targeted-skill frame through the resolved actor click and production proceed. Fixed the corresponding legacy ground-skill path to send the compact 10-byte 0116 request. The isolated replay captures both frames and checks for extra bytes and repeat sends. All four focused CTest cases passed, the application built locally with deployment disabled, and the plan checker passed. Live early-protocol server acceptance remains open. Next, extend the inventory-drop replay to cover the legacy six-byte 00A2 branch. [Legacy skill evidence](evidence/PK46.02-inventory-link-audit-2026-11-05.md#legacy-targeted-and-ground-skill-requests)
