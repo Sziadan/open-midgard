@@ -1828,7 +1828,8 @@
         "docs/packets/evidence/PK45.03-map-change-receive.md",
         "docs/packets/evidence/PK45.03-map-handler-index-crosswalk.md",
         "docs/packets/evidence/PK45.03-map-receive-crosswalk.md",
-        "docs/packets/evidence/PK45.03-map-receive-crosswalk.csv"
+        "docs/packets/evidence/PK45.03-map-receive-crosswalk.csv",
+        "docs/packets/evidence/PK48.04-world-entry-and-companion-candidate.md"
       ],
       "commit_subject": "docs(PK45.03): resolve map receive routes by profile"
     },
