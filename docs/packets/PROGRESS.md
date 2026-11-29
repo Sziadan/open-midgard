@@ -6136,3 +6136,7 @@ The selected client changed equipment visibility, recall refusal, and party-invi
 ## 2026-11-29 — PK48.04 live friend presence
 
 Two reciprocal friends verified the selected 0201 snapshot and 0206 login and logout transitions from separate maps on one map server. The roster updated with notices both enabled and disabled, and SQL preserved both friend rows. [Live friend presence](evidence/PK34.02-friend-snapshot.md#live-reciprocal-friend-presence)
+
+## 2026-11-29 — PK27.04 live feeding and owner follow
+
+The selected server accepted one confirmed feed, consumed Apple Juice, then rejected the next feed with no food while preserving pet state. The owned Poring followed the owner after a world ground click, and SQL confirmed the updated pet and inventory after logout. Five Windows packet checks passed. Capture, hatch, and pet ownership across warp or return to egg remain open. [Live pet feeding](evidence/PK27.02-pet-feed-action.md#live-feed-and-missing-food-refusal) [Live pet follow](evidence/PK27.03-pet-follow-and-warp.md#live-owner-follow)
