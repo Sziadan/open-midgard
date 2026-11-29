@@ -408,9 +408,8 @@ bool UIItemInfoWnd::RefreshBoundItem()
         m_refineRefresh.reset();
     }
     if (!current || current->GetItemId() != m_item.GetItemId() || !matchesRefineRefresh) {
-        m_refineRefresh.reset();
-        m_item = ITEM_INFO{};m_hasItem = false;m_source = ItemInfoSource::Snapshot;
-        SetShow(0);Invalidate();return false;
+        OnBoundOwnerReset(m_source);
+        return false;
     }
     const auto fields=[](const ITEM_INFO& i){return std::tie(i.m_itemType,i.m_location,i.m_itemIndex,i.m_wearLocation,
         i.m_num,i.m_price,i.m_realPrice,i.m_itemName,i.m_isIdentified,i.m_isDamaged,i.m_refiningLevel,i.m_isYours,i.m_deleteTime);};
@@ -424,6 +423,17 @@ bool UIItemInfoWnd::RefreshBoundItem()
 void UIItemInfoWnd::OnBoundOwnerItemsChanged(ItemInfoSource source)
 {
     if (m_source == source) RefreshBoundItem();
+}
+
+void UIItemInfoWnd::OnBoundOwnerReset(ItemInfoSource source)
+{
+    if (source == ItemInfoSource::Snapshot || m_source != source) return;
+    m_refineRefresh.reset();
+    m_item = ITEM_INFO{};
+    m_hasItem = false;
+    m_source = ItemInfoSource::Snapshot;
+    SetShow(0);
+    Invalidate();
 }
 
 void UIItemInfoWnd::OnInventoryRefineResult(unsigned int itemIndex, bool refreshExpected)

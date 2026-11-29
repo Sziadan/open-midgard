@@ -281,6 +281,19 @@ void CheckInventoryMutationUi(QGuiApplication& app,QQuickView& view,QtUiState* u
     Dispatch(mode,{0xaf,0,3,0,1,0});
     expectRefineName(QStringLiteral("+4"));
     refineDetail->SetShow(0);
+    Dispatch(mode,refineSeed);
+    const auto* beforeRefineReset = g_session.GetInventoryItemByIndex(3);
+    Require(beforeRefineReset,"map reset refine fixture lost its starting equipment");
+    g_windowMgr.ShowItemInfoWindow(*beforeRefineReset,500,250,ItemInfoSource::Inventory,ItemInfoAction::ForceUpdate);
+    Dispatch(mode,{0x88,1,0,0,3,0,5,0});
+    Dispatch(mode,{0xaf,0,3,0,1,0});
+    expectRefineName(QStringLiteral("+5"));
+    ro::commerce::ResetForMapEntry(false);
+    Dispatch(mode,{0xd4,2,3,0,1,0,0xb1,4,1,0,5,0,0,0,0,
+        0,0,0,0,2,0,5,0,0,0,0,0,0,0});
+    sync();
+    Require(g_session.GetInventoryItemByIndex(3) && !refineDetail->HasItem() && !uiState->itemInfoVisible(),
+        "map-entry clear let a pending refine detail attach to the replacement inventory row");
     Dispatch(mode,Equipment(0xd0,true,0));
     cases.push_back(QJsonObject{{"case","npc-refine-inventory-detail-refresh"},{"outcome","PASS"}});
 

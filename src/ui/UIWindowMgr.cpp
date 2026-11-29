@@ -1250,6 +1250,7 @@ void UIWindowMgr::CloseNpcShopQuantityPrompt()
 
 void UIWindowMgr::CloseStorageWindows()
 {
+    if (m_itemInfoWnd) m_itemInfoWnd->OnBoundOwnerReset(ItemInfoSource::Storage);
     if (m_npcInputWnd && (m_npcInputWnd->IsGameNumberPromptFor(CGameMode::GameMsg_RequestStorageStoreItem)
         || m_npcInputWnd->IsGameNumberPromptFor(CGameMode::GameMsg_RequestStorageWithdrawItem)
         || m_npcInputWnd->IsGameNumberPromptFor(CGameMode::GameMsg_RequestStorageToCart))) {

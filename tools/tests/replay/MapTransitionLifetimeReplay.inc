@@ -1104,6 +1104,16 @@ void MapTransitionLifetimeReplay()
         trade.tradeActive = trade.trade.visible = true;
         trade.partnerId = 77;
         trade.remoteZeny = 9;
+        ITEM_INFO preWarpItem{};
+        preWarpItem.m_itemIndex = 42;
+        preWarpItem.SetItemId(985);
+        preWarpItem.m_itemType = 3;
+        preWarpItem.m_num = 1;
+        preWarpItem.m_isIdentified = 1;
+        g_session.SetInventoryItem(preWarpItem);
+        g_windowMgr.ShowItemInfoWindow(preWarpItem,500,250,ItemInfoSource::Inventory,ItemInfoAction::ForceUpdate);
+        Require(g_windowMgr.m_itemInfoWnd && g_windowMgr.m_itemInfoWnd->HasItem(),
+            "same-map warp fixture could not open its inventory detail");
         g_session.m_mapTypeInfo.Clear();
         g_session.m_isMinEffectOld = false;
         cellThenWarp.insert(cellThenWarp.end(), kLegacyMapRuleFrames.begin(), kLegacyMapRuleFrames.end());
@@ -1114,6 +1124,8 @@ void MapTransitionLifetimeReplay()
         const GameModePacketLoopResult loop = ProcessGameModePacketLoop(mode, mapInput, router, 8);
         Require(loop.packetsDispatched == 6 && !loop.modeOperationRequested,
             "same-map warp did not stay on the loaded map");
+        Require(!g_windowMgr.m_itemInfoWnd || !g_windowMgr.m_itemInfoWnd->HasItem(),
+            "same-map warp did not retire the inventory detail at reset");
         Require(!trade.tradeActive && !trade.trade.visible && !trade.partnerId && !trade.remoteZeny,
             "server trade cancellation before the warp left an actionable trade");
         Require(!g_windowMgr.m_chatRoomPasswordWnd && mode.m_chatRoomListings.empty()
@@ -1263,6 +1275,8 @@ void MapTransitionLifetimeReplay()
             "post-warp auction inventory did not dispatch");
         const auto stagedCount = g_session.GetInventoryItemByIndex(42);
         Require(stagedCount && stagedCount->m_num == 1, "post-warp snapshot made the reserved unit available twice");
+        Require(!g_windowMgr.m_itemInfoWnd || !g_windowMgr.m_itemInfoWnd->HasItem(),
+            "same-map warp inventory replacement revived a detail from before the reset");
         Require(mapInput.QueueBytes({0x5f, 2, 0, 0, 0, 0})
             && ProcessGameModePacketLoop(mode, mapInput, router, 1).packetsDispatched == 1,
             "auction window could not reopen after the warp");

@@ -294,6 +294,9 @@ void ResetForMapEntry(bool preserveVendingCancellation)
     // Server snapshots omit empty categories. Ref Initialize clears item and
     // merchant/transaction lists before the load-end acknowledgement.
     g_session.ClearInventoryItems();
+    if (auto* detail = g_windowMgr.m_itemInfoWnd) {
+        detail->OnBoundOwnerReset(ItemInfoSource::Inventory);
+    }
     g_session.CloseStorage();
     g_windowMgr.CloseStorageWindows();
     const Window previous[] = {state.cart, state.vending, state.trade,

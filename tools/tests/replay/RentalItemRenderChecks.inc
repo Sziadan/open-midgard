@@ -176,7 +176,34 @@ void CheckRentalItemUi(QGuiApplication& app,QQuickView& view,QtUiState* state,CG
         "empty storage status did not retire the old detail before index reuse");
     storage.OnRBtnDown(slot->x+slot->width/2,slot->y+slot->height/2);
     Require(g_windowMgr.m_itemInfoWnd->HasItem(), "storage add after empty status did not open a new detail");
+    Dispatch(mode,{0xf8,0});
+    Require(!g_windowMgr.m_itemInfoWnd->HasItem(), "storage close did not retire its detail at the packet boundary");
+    // The fixture windows are stack-owned. A new storage session should use the
+    // production window manager without adopting either stack window.
+    g_windowMgr.m_itemWnd = nullptr;
+    g_windowMgr.m_storageWnd = nullptr;
+    Dispatch(mode,{0xf2,0,1,0,0x58,2});
+    storageAdd(1);
+    sync();
+    Require(g_session.IsStorageOpen() && g_session.GetStorageItemByIndex(3)
+        && !state->itemInfoVisible() && !g_windowMgr.m_itemInfoWnd->HasItem(),
+        "storage close and reopen revived the old detail before the next frame");
+    auto* reopened = g_windowMgr.m_storageWnd;
+    Require(reopened, "storage reopen did not create its managed window");
+    reopened->OnLBtnDown(reopened->m_x+5,reopened->m_y+58);
+    reopened->OnLBtnUp(reopened->m_x+5,reopened->m_y+58);
+    UIStorageWnd::DisplayData reopenedData;
+    Require(reopened->GetDisplayDataForQt(&reopenedData), "reopened storage detail fixture missing");
+    const auto reopenedSlot = std::find_if(reopenedData.displaySlots.begin(),reopenedData.displaySlots.end(),
+        [](const auto& cell) { return cell.occupied; });
+    Require(reopenedSlot != reopenedData.displaySlots.end(), "reopened storage item is missing");
+    reopened->OnRBtnDown(reopenedSlot->x+reopenedSlot->width/2,reopenedSlot->y+reopenedSlot->height/2);
+    Require(g_windowMgr.m_itemInfoWnd->HasItem(), "reopened storage could not show a fresh detail");
     Dispatch(mode,{0xf8,0});sync();Require(!state->itemInfoVisible(),"closed storage retained bound expiry detail");
+    g_windowMgr.DeleteWindow(reopened);
+    g_windowMgr.DeleteWindow(g_windowMgr.m_itemWnd);
+    g_windowMgr.m_storageWnd = &storage;
+    g_windowMgr.m_itemWnd = &inventory;
 
     // Selected NORMALITEM_INFO also carries HireExpireDate at row+18.
     std::vector<u8> normal={0xe8,2,26,0,3,0,0xf5,1,0,1,2,0,0,0,0,0,0,0,0,0,0,0,0x80,0,0x92,0x65};

@@ -53,6 +53,7 @@
 #include "ui/UIItemShopWnd.h"
 #include "ui/UIItemCompositionWnd.h"
 #include "ui/UIItemIdentifyWnd.h"
+#include "ui/UIItemInfoWnd.h"
 #include "ui/UIItemPurchaseWnd.h"
 #include "ui/UIItemSellWnd.h"
 #include "ui/UIStorageWnd.h"
