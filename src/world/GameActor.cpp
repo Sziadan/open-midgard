@@ -4978,8 +4978,6 @@ void CAbleToMakeEffect::SendMsg(CGameObject* sender, int msg, msgparam_t par1, m
     , m_merchantShopTitle(nullptr)
     , m_skillRechargeGage(nullptr)
     , m_petEmotionStartTick(0)
-    , m_skillRechargeEndTick(timeGetTime() - 5000)
-    , m_skillRechargeStartTick(timeGetTime() - 10000)
     , m_chatWidth(0)
     , m_chatHeight(0)
     , m_nameWidth(0)
@@ -5520,7 +5518,7 @@ u8 CGameActor::ProcessState() {
             }
             m_isMotionFreezed = 1;
         }
-        if (timeGetTime() >= m_skillRechargeEndTick) {
+        if (HasSkillRechargeEnded(timeGetTime())) {
             m_isCounter = 0;
             m_isMotionFreezed = 0;
             SetState(0);
@@ -7453,44 +7451,40 @@ void CGameActor::DestroySkillRechargeGage()
         m_skillRechargeGage = nullptr;
     }
     m_skillRechargeStartTick = 0;
-    m_skillRechargeEndTick = 0;
+    m_skillRechargeEndTick.reset();
+}
+
+bool CGameActor::HasSkillRechargeEnded(u32 now) const
+{
+    return !m_skillRechargeEndTick || ro::timer::TickDelta(now, *m_skillRechargeEndTick) >= 0;
 }
 
 void CGameActor::ProcessSkillRechargeGageOverlay(int screenCenterX, int screenTopY)
 {
-    if (!m_skillRechargeGage || m_skillRechargeEndTick == 0 || m_skillRechargeStartTick == 0) {
+    if (!m_skillRechargeGage || !m_skillRechargeEndTick) {
         return;
     }
 
-    const u32 now = timeGetTime();
-    const int total = static_cast<int>(m_skillRechargeEndTick - m_skillRechargeStartTick);
+    const int remaining = ro::timer::TickDelta(*m_skillRechargeEndTick, timeGetTime());
+    if (remaining < 0) {
+        // The progress estimate finishing does not change the casting pose.
+        SendMsg(this, 83, 0, 0, 0);
+        return;
+    }
+
+    const int total = ro::timer::TickDelta(*m_skillRechargeEndTick, m_skillRechargeStartTick);
     if (total <= 0) {
         return;
     }
 
-    if (now <= m_skillRechargeEndTick) {
-        // screenTopY is already the top of the sprite. The bar is drawn in raw
-        // screen pixels, outside the scaled UI layer, so a resolution or UI-scale
-        // multiplier here would lift it off the head.
-        constexpr int kGapAboveHeadPx = 2;
-        const int barWidth = m_skillRechargeGage->m_w > 0 ? m_skillRechargeGage->m_w : 60;
-        const int barHeight = m_skillRechargeGage->m_h > 0 ? m_skillRechargeGage->m_h : 6;
-        const int barX = screenCenterX - barWidth / 2;
-        const int barY = screenTopY - barHeight - kGapAboveHeadPx;
-        m_skillRechargeGage->Move(barX, barY);
-        int elapsed = static_cast<int>(now - m_skillRechargeStartTick);
-        if (elapsed < 0) {
-            elapsed = 0;
-        }
-        if (elapsed > total) {
-            elapsed = total;
-        }
-        m_skillRechargeGage->SetAmount(elapsed, total);
-    } else {
-        SendMsg(this, 83, 0, 0, 0);
-        // The progress estimate finishing is not a skill result. The server's
-        // completion/cancel/failure packet owns the casting pose transition.
-    }
+    // The bar uses raw screen pixels. screenTopY is already the sprite's top.
+    constexpr int kGapAboveHeadPx = 2;
+    const int barWidth = m_skillRechargeGage->m_w > 0 ? m_skillRechargeGage->m_w : 60;
+    const int barHeight = m_skillRechargeGage->m_h > 0 ? m_skillRechargeGage->m_h : 6;
+    const int barX = screenCenterX - barWidth / 2;
+    const int barY = screenTopY - barHeight - kGapAboveHeadPx;
+    m_skillRechargeGage->Move(barX, barY);
+    m_skillRechargeGage->SetAmount((std::max)(0, total - remaining), total);
 }
 
 void CGameActor::MakeSpecialAttackEffect(unsigned int targetGid, float hideTime)

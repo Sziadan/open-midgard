@@ -310,7 +310,8 @@ public:
     UIChatRoomTitle* m_chatTitle;
     UIMerchantShopTitle* m_merchantShopTitle;
     UIRechargeGage* m_skillRechargeGage = nullptr;
-    u32 m_petEmotionStartTick, m_skillRechargeEndTick = 0, m_skillRechargeStartTick = 0;
+    u32 m_petEmotionStartTick, m_skillRechargeStartTick = 0;
+    std::optional<u32> m_skillRechargeEndTick;
     int m_chatWidth, m_chatHeight, m_nameWidth, m_xSize, m_ySize, m_headType;
     int m_doesLaunchEffect;
     float m_x1, m_z1, m_x2, m_z2;
@@ -384,6 +385,7 @@ public:
     CMsgEffect* SpawnMsgSprite(int processType, const char* spritePath, const char* actPath, int action, float zoom);
     void DeleteMatchingEffect(CMsgEffect* effect);
     void DeleteTotalNumber(int kind);
+    bool HasSkillRechargeEnded(u32 now) const;
     void ProcessSkillRechargeGageOverlay(int screenCenterX, int screenTopY);
     void DestroySkillRechargeGage();
 

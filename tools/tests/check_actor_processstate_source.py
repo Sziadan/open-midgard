@@ -176,7 +176,7 @@ current_anchors = {
     "state 8 periodically faces target without recharge handling": (8, r"m_targetGid[\s\S]*?%\s*34[\s\S]*?std::atan2[\s\S]*?m_roty\s*=\s*static_cast<float>\(rotation\)"),
     "state 10 clears counter only": (10, r"m_isCounter\s*=\s*0"),
     "state 11 repeats state after motion finishes": (11, r"ProcessMotion\(\)[\s\S]*?SetState\(11\)"),
-    "state 13 selects attack action, freezes, then completes recharge": (13, r"IsSecondAttack\([\s\S]*?SetAction\(secondAttack\s*\?\s*88\s*:\s*80[\s\S]*?m_isMotionFreezed\s*=\s*1[\s\S]*?m_skillRechargeEndTick[\s\S]*?SendMsg\(this,\s*83"),
+    "state 13 selects attack action, freezes, then completes recharge": (13, r"IsSecondAttack\([\s\S]*?SetAction\(secondAttack\s*\?\s*88\s*:\s*80[\s\S]*?m_isMotionFreezed\s*=\s*1[\s\S]*?HasSkillRechargeEnded\(timeGetTime\(\)\)[\s\S]*?SendMsg\(this,\s*83"),
     "states 16-28 and 30-42 clear counter and process motion": (*range(16, 29), *range(30, 43), r"m_isCounter\s*=\s*0[\s\S]*?ProcessMotion\(\)"),
 }
 for description, entry in current_anchors.items():

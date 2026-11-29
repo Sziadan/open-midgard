@@ -1543,7 +1543,8 @@ void ReplayGroundScopeCastAck(const std::string& path)
         [](CGameObject* object) { return dynamic_cast<CGroundScope*>(object) != nullptr; });
     Require(scopeIt != fixture.world.m_gameObjectList.end() && (*scopeIt)->OnProcess() != 0,
         "new ground scope was not active immediately after cast ACK");
-    Require(fixture.source.m_skillRechargeEndTick - fixture.source.m_skillRechargeStartTick == 1600,
+    Require(fixture.source.m_skillRechargeEndTick
+        && *fixture.source.m_skillRechargeEndTick - fixture.source.m_skillRechargeStartTick == 1600,
         "ground ACK did not start the selected cast interval");
     dispatch(packets[1], 6);
     Require(!fixture.source.m_beginSpellEffect && !fixture.source.m_skillRechargeGage,
@@ -1602,7 +1603,8 @@ void ReplaySkillCastAck(const std::string& path)
     Require(sourceBeginEffect, "skill cast acknowledgement did not launch begin effect 12");
     Require(fixture.source.m_targetGid == fixture.target.m_gid,
         "skill cast acknowledgement did not set the source target AID");
-    Require(fixture.source.m_skillRechargeEndTick - fixture.source.m_skillRechargeStartTick == 1600,
+    Require(fixture.source.m_skillRechargeEndTick
+        && *fixture.source.m_skillRechargeEndTick - fixture.source.m_skillRechargeStartTick == 1600,
         "skill cast acknowledgement did not set the 1600ms recharge interval");
     Require(fixture.target.m_magicTargetEffect != nullptr,
         "skill cast acknowledgement did not create the target magic effect");

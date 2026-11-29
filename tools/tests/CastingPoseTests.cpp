@@ -4,6 +4,7 @@
 #include <cassert>
 #include <cstdint>
 #include <iostream>
+#include <optional>
 using u8=std::uint8_t;using u16=std::uint16_t;using u32=std::uint32_t;
 constexpr int kAttackStateId=2,kSecondAttackStateId=9,kDeathStateId=3,kMoveStateId=1;
 constexpr int kGameActorCastingStateId=8,kGameActorCastingLoopStateId=13;
@@ -19,13 +20,15 @@ struct UIRechargeGage {
 } gage;
 struct CGameActor {
     int m_stateId=8,m_isMoving=0,m_isMotionFreezed=0,stateChanges=0;
-    u32 m_stateStartTick=100,m_vanishTime=0,m_skillRechargeStartTick=100,m_skillRechargeEndTick=10100;
+    u32 m_stateStartTick=100,m_vanishTime=0,m_skillRechargeStartTick=100;
+    std::optional<u32> m_skillRechargeEndTick=10100;
     bool castFreezeArmed=false;
     float m_attackMotion=-1,m_motionSpeed=1;
     UIRechargeGage* m_skillRechargeGage=&gage;
     void SetState(int state){m_stateId=state;++stateChanges;}
     void ClearCastMotionFreeze(){castFreezeArmed=false;}
-    void SendMsg(CGameActor*,int message,int,int,int){if(message==83)m_skillRechargeGage=nullptr;}
+    void SendMsg(CGameActor*,int message,int,int,int){if(message==83){m_skillRechargeGage=nullptr;m_skillRechargeEndTick.reset();}}
+    bool HasSkillRechargeEnded(u32 tick) const;
     void ProcessSkillRechargeGageOverlay(int,int);
 } actor;
 struct World {
@@ -46,6 +49,32 @@ int main(){
         assert(actor.m_stateId==8&&actor.stateChanges==0);
     }
     assert(actor.m_skillRechargeGage==nullptr); // bar estimate ended, pose did not
+
+    actor.m_skillRechargeStartTick = 0xfffffff0u;
+    actor.m_skillRechargeEndTick = 0;
+    actor.m_skillRechargeGage = &gage;
+    now = 0xfffffff8u;
+    actor.ProcessSkillRechargeGageOverlay(200, 100);
+    assert(gage.amount == 8 && gage.total == 16);
+    now = 0xffffffffu;
+    assert(!actor.HasSkillRechargeEnded(now));
+    actor.ProcessSkillRechargeGageOverlay(200, 100);
+    assert(gage.amount == 15 && gage.total == 16);
+    now = 0;
+    assert(actor.HasSkillRechargeEnded(now));
+    actor.ProcessSkillRechargeGageOverlay(200, 100);
+    assert(actor.m_skillRechargeGage == &gage && gage.amount == 16 && gage.total == 16);
+    now = 1;
+    actor.ProcessSkillRechargeGageOverlay(200, 100);
+    assert(!actor.m_skillRechargeGage && !actor.m_skillRechargeEndTick && actor.m_stateId == 8);
+
+    actor.m_skillRechargeStartTick = 0;
+    actor.m_skillRechargeEndTick = 16;
+    actor.m_skillRechargeGage = &gage;
+    now = 8;
+    actor.ProcessSkillRechargeGageOverlay(200, 100);
+    assert(gage.amount == 8 && gage.total == 16 && !actor.HasSkillRechargeEnded(now));
+
     // A successful use changes state: attack/use poses retain their clip timeout.
     actor.SetState(7);
     assert(!IsTransientActionActive(actor,&resource,96));

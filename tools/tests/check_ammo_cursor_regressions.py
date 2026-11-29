@@ -116,6 +116,7 @@ def main():
         subprocess.run([str(click_executable)], check=True, env=environment)
         (build / 'CastingPoseBodies.inc').write_text('\n'.join([
             function(actor, 'bool IsTransientActionActive('),
+            function(actor, 'bool CGameActor::HasSkillRechargeEnded('),
             function(actor, 'void CGameActor::ProcessSkillRechargeGageOverlay('),
             function(packet, 'void HandleSkillCastCancel(')]), encoding='utf-8')
         cast_source = str(ROOT / 'tools/tests/CastingPoseTests.cpp')

@@ -5519,3 +5519,9 @@ Commit subject `packet(PK45.03): evaluate actor vanish deadlines across clock ro
 The production stream replay covers homunculus rest, mercenary contract end, and both changed-GID identity routes with a reserved cast on the retired companion and a reserved move on the other. It verifies cursor cleanup, preservation of an unrelated player skill chase, and that restoring the original identity does not revive the cast. The stream and world-entry handoff replays passed. Live companion acceptance remains open. [Native companion evidence](evidence/PK28-PK29-native-companion-ai.md)
 
 Commit subject `test(PK28.04): verify reserved companion orders retire by family`. Next is rollover-safe cast recharge timing.
+
+## 2026-11-29 — PK45.03 cast recharge rollover
+
+The packet-driven recharge timer tracks tick zero as an active deadline. The state 13 cast pose expires at equality. The overlay fills at equality and closes after it, leaving ordinary cast-pose completion to its existing server result path. The extracted production checks cover a start at zero and a deadline across rollover. The deployment-disabled application build, all 213 application checks, all 484 standalone checks, and the plan validator passed. Live cast presentation acceptance remains open. [Cast acknowledgment evidence](evidence/PK45.03-skill-cast-ack-deferred.md#cast-recharge-deadline)
+
+Commit subject `packet(PK45.03): keep cast recharge timing across clock rollover`. Next is the movement acknowledgment retry audit.
