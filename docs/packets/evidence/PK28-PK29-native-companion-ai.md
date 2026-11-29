@@ -98,6 +98,10 @@ The same-map `0092` server move replay now starts with both companions active an
 
 Verified from `674ff4cc` with `cmake --preset mingw-qt-x64 -DRO_ENABLE_DEV_DEPLOY=OFF` and `cmake --build build-mingw-preset --target packet_stream_replay_checks -j 4`. The replay binary was rebuilt at `2026-11-21 14:35:37 UTC` with SHA-256 `de0cb5667fcb5b1d79868e4e289196333adb060921c4d1324e1c3e74d083ffe6`. CTest passed `packet_stream_replay_checks`, `packet_skill_choice_lifecycle_checks` and `packet_world_entry_handoff_checks` (3/3, 14.83 seconds). `python tools/check_packet_plan.py` passed.
 
+## Actor-targeted cast range
+
+The C++ controller waits when a walking companion reaches the exact range of an actor-targeted skill. A companion can cast when it advances inside the range or stops at the boundary. Basic attacks continue to use their own range check. The production replay exercises the companion approach, verifies a quiet socket while walking on the boundary, and checks the `0438` request after the companion stops. [Selected server Double Strafe run](PK48.04-world-entry-and-companion-candidate.md#live-actor-targeted-cast-range)
+
 ## PK29.04 Mercenary Remove Trap
 
 The selected `db/pre-re/skill_db.yml:32325–32338` defines `MA_REMOVETRAP` (`8213`) as a rank-one trap target with base range two. `db/mercenary_db.yml:621–654` grants it to Clara. The mercenary skill list serializes the skill target type (`clif.cpp:18339`). The selected `0438` parser routes the cast to the mercenary and clamps the rank to its learned skill (`clif_packetdb.hpp:1150`, `clif.cpp:12817–12838`). The `MA_REMOVETRAP` branch checks range from the owner (`unit.cpp:2359–2361`) and the result handler removes a target unit whose skill is marked as a trap (`skills/mercenary/mercenary_removetrap.cpp:11–22`).
@@ -118,7 +122,7 @@ Verification from `af22b301` used `cmake --preset mingw-qt-x64 -DRO_ENABLE_DEV_D
 
 Death, inactivity and replacement now cancel an in-progress drag from the retiring companion's skill list. The same controller cleanup already clears its immediate and reserved orders and its targeting cursor. A drag from the other companion's list can continue, as can a drag started on a persistent shortcut. A same-GID mercenary refresh leaves the active controller and its skill-list drag in place. The production lifecycle replay exercises homunculus death, vaporize and deletion, same-GID mercenary refresh, mercenary replacement and fresh orders after reactivation.
 
-Live follow, cast delivery, dismissal and map transfer still require a selected-server session. The existing server executables were present during review, with no login, character or map server process running and no isolated launcher found.
+Later selected-server runs cover follow, cast delivery, dismissal and map transfer. See the [world entry and companion acceptance evidence](PK48.04-world-entry-and-companion-candidate.md) for the individual runs and installed-client acceptance scope.
 
 The deployment-disabled MinGW client and replay build passed. Full packet replay, corpse lifecycle and world-entry handoff passed in 17.48 seconds. The focused skill-choice lifecycle replay also passed.
 

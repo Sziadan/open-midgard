@@ -599,8 +599,12 @@ bool Runtime::IsInAttackSight(u32 id1, u32 id2, int skillId) const
         return false;
     }
     const int d = GetDistance(a.x, a.y, b.x, b.y);
-    const int range = (skillId == 0) ? GetAttackRange(id1) : GetSkillAttackRange(id1, skillId);
-    return range >= d;
+    if (skillId == 0) {
+        return d <= GetAttackRange(id1);
+    }
+    const int range = GetSkillAttackRange(id1, skillId);
+    // The rendered companion can be a walking cell ahead of the server.
+    return d < range || (d == range && GetMotion(id1) != MOTION_MOVE);
 }
 
 } // namespace companion_ai

@@ -6721,6 +6721,26 @@ void PendingCompanionActorSkillReplay()
     tickCompanion(mercenary);
     Require(SelectSocket(peer.peer.value, true, false, std::chrono::milliseconds(30)) == 0,
         "expired actor approach continued to emit requests");
+
+    mode.m_skillUseInfo = {8201, 3, 1, 2};
+    Require(ReplayTrySourceSkillOnActor(mode, &target, false, false, false),
+        "failed to arm the actor skill at the range boundary");
+    mode.m_skillUseInfo = {};
+    tickCompanion(mercenary);
+    Require(peer.ReceiveExact(9) == approachRequest, "actor skill did not send its approach");
+    mode.GetClientCoor(15, 10, mercenary.m_pos.x, mercenary.m_pos.z);
+    mercenary.m_stateId = companion_ai::MOTION_MOVE;
+    tickCompanion(mercenary);
+    tickCompanion(mercenary);
+    Require(SelectSocket(peer.peer.value, true, false, std::chrono::milliseconds(30)) == 0,
+        "mercenary sent an actor skill from the moving edge of its cast range");
+    mercenary.m_stateId = companion_ai::MOTION_STAND;
+    tickCompanion(mercenary);
+    tickCompanion(mercenary);
+    Require(peer.ReceiveExact(10) == std::vector<u8>{0x38, 0x04, 3, 0, 0x09, 0x20, 0x78, 0x56, 0x34, 0x12},
+        "mercenary did not send the actor skill after settling at its cast range");
+    mode.GetClientCoor(11, 10, mercenary.m_pos.x, mercenary.m_pos.z);
+
     companion_ai::Msg2Ai manualMove;
     manualMove.command = companion_ai::MOVE_CMD;
     manualMove.x = 16;

@@ -6062,3 +6062,7 @@ Live hunger deltas now trigger the same threshold warnings as full snapshots. Th
 ## 2026-11-29 — PK28.03 Homunculus upgrade retry
 
 An unanswered upgrade request now expires after five seconds. The isolated server silently rejected a skill from another Homunculus class, then accepted a native-list upgrade to Healing Hands after the guard expired. Replay covers suppression, retry, and the points snapshot. [Skill upgrade evidence](evidence/PK28-homunculus-skill-upgrade.md#recovery-after-a-silent-rejection)
+
+## 2026-11-29 — PK28.04 and PK29.04 actor-targeted cast range
+
+The native controller holds actor-targeted skills at the exact range boundary while the companion is walking. The production replay covers the range boundary and checks the request after the mercenary stops. In the isolated selected-server run, Mina cast Double Strafe one cell inside its range while still walking. The server reported 448 damage and spent 12 SP, and the client returned to the character roster. [Actor-targeted cast evidence](evidence/PK48.04-world-entry-and-companion-candidate.md#live-actor-targeted-cast-range)
