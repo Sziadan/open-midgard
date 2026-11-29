@@ -6244,3 +6244,7 @@ A competing buyer reduced the shop's stock from five to two. The selected server
 ## 2026-11-29 — PK37.02 live changed-shop refusal and recovery
 
 The seller reopened at a different price while the buyer held the original quote. The selected server returned `0135` result `6` without charging the buyer. The fresh quote used the replacement price and settled exactly one purchase. Both clients exited normally and SQL verified the wallets and stock. [Changed-shop evidence](evidence/PK37.02-vending-snapshots.md#live-changed-shop-refusal-and-recovery)
+
+## 2026-11-29 — PK37.02 live autotrade and restart restoration
+
+The seller returned to login on `0081` result `15` while the shop remained available. A buyer purchased part of the stock, and a fresh map-server process restored the remaining items at the original price. The final purchase delivered the items before removing the board. SQL confirmed both wallets, the completed inventory transfer, and the removal of the shop records. [Autotrade evidence](evidence/PK37.02-vending-snapshots.md#live-autotrade-detach-and-sell-out)
