@@ -5969,3 +5969,8 @@ Traced the final 16 non-guarded identities without discovery parents. A CSV join
 ## 2026-11-29 — PK47.04 guarded history reconciliation
 
 Matched all 234 guarded registrations against the historical CSV, carrying over 219 missing source links and 183 directions. A source trace then identified `0446` as a server-to-client quest marker in both the retained server reference and the current checkout. Verified that the ledgers agree on all guarded stages and directions and that all 442 historical rows without discovery parents have source links. The plan checker passed. Historical direction remains open for 35 guarded IDs.
+
+
+## 2026-11-29 — PK47.04 character-stage reuse and acceptance status
+
+Checked exact hexadecimal references for the 35 unresolved map opcodes in the current client and server and retained eAthena source. The retained character dispatchers confirm `07E5` and `07E7` requests and the `07E9` response on their own connection. The map identities retain unresolved direction. Four null callbacks now record their retained offsets. The acceptance summary was reconciled with the 232 completed and 31 open tracker steps, including completed local disconnect verification. Continue local implementation with PK09.21.
