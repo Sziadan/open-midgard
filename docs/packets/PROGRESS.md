@@ -6264,3 +6264,7 @@ The selected server returned `00CA` result `2` for an overweight order and resul
 ## 2026-11-29 — PK37.02 live script-attached NPC shop
 
 Two clients opened a script-attached shop through the ordinary NPC packets. The script settled a purchase and sale using items as currency and refused a second buyer. Both purchases returned `00CA` result `0`. Script notices and SQL balances confirmed the different outcomes. [Script-attached shop evidence](evidence/PK37.09-npc-transactions.md#live-script-attached-shop)
+
+## 2026-11-29 — PK40.03 live dedicated item and point shops
+
+Two clients verified the selected cash-shop packets with item and point balances. The item shop refused a stale balance with `0289` result `8`. The point shop refused an overweight order with result `3`. Smaller retries succeeded and SQL confirmed the remaining currency and awarded potions. [Dedicated shop verification](evidence/PK40.03-npc-cash-shop.md#live-dedicated-item-and-point-shops)
