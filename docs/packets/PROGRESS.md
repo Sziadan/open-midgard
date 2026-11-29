@@ -6388,3 +6388,7 @@ The Windows chooser sent the selected `00B2` request from a living character and
 ## 2026-11-30 — PK46.02 live battleground respawn
 
 The Windows chooser sent `00B2` type zero from a dead battleground member. The selected server returned the player to the configured team cemetery on `bat_a01`. The client observed the player alive 31 ms after death, before the server's one-second automatic respawn delay. SQL confirmed the cemetery coordinates and positive HP and SP. [Live battleground evidence](evidence/PK46.02-map-return-save-point-request.md#live-battleground-save-point-request)
+
+## 2026-11-30 — PK46.02 live save-point fallbacks
+
+A dead member of a battleground team without a cemetery returned to the personal Izlude save point. A separate character with an invalid save map received `0148` and revived in place in Prontera. Both Windows chooser runs sent one `00B2` type-zero frame, exited cleanly, and had their destinations and positive HP confirmed by SQL. [Battleground fallback evidence](evidence/PK46.02-map-return-save-point-request.md#live-battleground-fallback-to-personal-save-point) [Rejected warp evidence](evidence/PK46.02-map-return-save-point-request.md#live-revival-after-a-rejected-save-point-warp)
