@@ -954,6 +954,15 @@ void UISkillSelectWnd::StoreInfo()
     SaveUiWindowPlacement("SkillSelectWnd", m_x, m_y);
 }
 
+msgresult_t UISkillSelectWnd::SendMsg(UIWindow* sender, int msg, msgparam_t wparam, msgparam_t lparam, msgparam_t extra)
+{
+    if (IsWarpSelection() && (msg == 18 || msg == 19)) {
+        HandleKeyDown(msg == 18 ? VK_UP : VK_DOWN);
+        return 0;
+    }
+    return UIFrameWnd::SendMsg(sender, msg, wparam, lparam, extra);
+}
+
 bool UISkillSelectWnd::HandleKeyDown(int virtualKey)
 {
     if (m_show == 0) {

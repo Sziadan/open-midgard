@@ -80,6 +80,7 @@ public:
     void CancelMaterialDrag();
     void StoreInfo() override;
     bool HandleKeyDown(int virtualKey);
+    msgresult_t SendMsg(UIWindow* sender, int msg, msgparam_t wparam, msgparam_t lparam, msgparam_t extra) override;
 
     void SetWarpDestinations(unsigned short skillId, const std::vector<std::string>& mapNames);
     void SetMakingArrowItems(const std::vector<unsigned int>& itemIds);

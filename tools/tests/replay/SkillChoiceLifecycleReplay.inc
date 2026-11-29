@@ -60,6 +60,34 @@ void SkillChoiceLifecycleProductionReplay()
         "warp offer did not present both destinations");
     Require(!display.rows[0].label.empty() && !display.rows[1].label.empty(),
         "warp destinations were not labeled");
+    {
+        auto* commands = static_cast<UICommandListWnd*>(g_windowMgr.MakeWindow(UIWindowMgr::WID_COMMANDLISTWND));
+        Require(commands, "warp Up replay needs the source command list");
+        commands->GetTab()->SendMsg(nullptr, 13, 2, 0, 0);
+        const auto rows = commands->GetVisibleRows();
+        const auto merchant = std::find_if(rows.begin(), rows.end(),
+            [](const auto& row) { return row.value == 87; });
+        Require(merchant != rows.end(), "warp Up replay needs the Merchant row");
+        SkillChoiceClick(*window, display.rows[1]);
+        const auto pending = mode.m_skillUseInfo;
+        mode.m_skillUseInfo.useType = 2;
+        mode.m_skillUseInfo.id = 0;
+        Require(g_windowMgr.OnQtKeyDown(VK_UP, false, false, false)
+            && window->GetDisplayDataForQt(&display) && display.rows[1].selected,
+            "Pending skill mode must claim Up ahead of the warp chooser");
+        mode.m_skillUseInfo = pending;
+        commands->OnLBtnDown(commands->m_x + merchant->x + 5, commands->m_y + merchant->y + 5);
+        Require(window->GetDisplayDataForQt(&display) && display.rows[0].selected,
+            "Merchant Up must move the warp selection to the previous destination");
+        g_windowMgr.OnKeyDown(VK_UP);
+        Require(window->GetDisplayDataForQt(&display) && display.rows[0].selected,
+            "Native Up must clamp the first warp destination");
+        SkillChoiceClick(*window, display.rows[1]);
+        Require(g_windowMgr.OnQtKeyDown(VK_UP, false, false, false)
+            && window->GetDisplayDataForQt(&display) && display.rows[0].selected,
+            "Qt Up must reach the same warp owner");
+        g_windowMgr.DeleteWindow(commands);
+    }
     Require(!mode.SendWarpMapSelection("payon"), "warp sender accepted a map absent from offer");
     SkillChoiceClick(*window, display.rows[1]);
     SkillChoiceClick(*window, display.okButton);
