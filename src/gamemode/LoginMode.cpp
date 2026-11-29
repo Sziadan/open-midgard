@@ -1657,6 +1657,32 @@ msgresult_t CLoginMode::SendMsg(int msg, msgparam_t wparam, msgparam_t lparam, m
         return 1;
     }
 
+    case LoginMsg_MoveCharacterSlot: {
+        constexpr int selectedSlotCount = 9;
+        if (!CanChangeCharacterSlots() || wparam < 0 || wparam >= selectedSlotCount
+            || lparam < 0 || lparam >= selectedSlotCount || wparam == lparam) return 0;
+        auto* end = m_charInfo + m_numChar;
+        const auto* source = std::find_if(m_charInfo, end, [wparam](const auto& entry) {
+            return entry.CharNum == wparam;
+        });
+        const auto* target = std::find_if(m_charInfo, end, [lparam](const auto& entry) {
+            return entry.CharNum == lparam;
+        });
+        if (source == end || !source->GID || source->GID != static_cast<u32>(extra)
+            || m_scheduledDeletions.count(source->GID)
+            || (target != end && m_scheduledDeletions.count(target->GID))) return 0;
+        // The selected server reads only the two slot numbers and owns the move counter.
+        const char request[] = {static_cast<char>(0xD4), 0x08, static_cast<char>(wparam), 0,
+            static_cast<char>(lparam), 0, 0, 0};
+        if (!CRagConnection::instance()->SendPacket(request, sizeof(request))) return 0;
+        m_characterRequestGid = source->GID;
+        m_slotMoveTarget = static_cast<int>(lparam);
+        m_characterRequest = CharacterRequest::SlotMove;
+        m_characterRequestSentAt = GetTickCount();
+        SetLoginStatus("Login: waiting for the character slot move.");
+        return 1;
+    }
+
     case LoginMsg_SelectCharacter:
         if (!m_isConnected || m_subMode != LoginSubMode_CharSelect || m_nextSubMode != -1
             || m_characterRequest != CharacterRequest::None) return 0;
@@ -2273,6 +2299,13 @@ bool CLoginMode::LoadClientInfoCandidates()
 // ---------------------------------------------------------------------------
 // Network polling  – called each frame while the socket is open
 // ---------------------------------------------------------------------------
+bool CLoginMode::CanChangeCharacterSlots() const
+{
+    return m_isConnected && m_subMode == LoginSubMode_CharSelect && m_nextSubMode == -1
+        && m_characterRequest == CharacterRequest::None && !m_pendingDeleteCharGid
+        && ResolveAccountLoginVersion() == PacketProfile::PacketVer23LoginChain::kClientDate;
+}
+
 void CLoginMode::PollNetwork()
 {
     std::vector<u8> pkt;
@@ -2285,7 +2318,12 @@ void CLoginMode::PollNetwork()
             OnCharacterRosterPage(pkt);
             continue;
         }
-        if (id == 0x006B && m_characterRequest == CharacterRequest::RosterRefresh) continue;
+        if (id == 0x08D5) {
+            OnCharacterSlotMoveReply(pkt);
+            continue;
+        }
+        if (id == 0x006B && (m_characterRequest == CharacterRequest::RosterRefresh
+            || m_characterRequest == CharacterRequest::SlotMove)) continue;
         if (id == 0x0828 || id == 0x082A || id == 0x082C) {
             HandleScheduledDeletionReply(id, pkt);
             continue;
@@ -2425,6 +2463,7 @@ void CLoginMode::ReturnToSignIn(const char* message)
     m_characterKeepaliveTick.reset();
     m_characterRequest = CharacterRequest::None;
     m_threeCharacterRosterPage.clear();
+    m_slotMoveTarget = -1;
     m_pendingDeleteCharGid = 0;
     m_pendingDeleteCharSlot = -1;
     ResetScheduledDeletion();
@@ -2470,6 +2509,10 @@ void CLoginMode::UpdateCharacterRequestTimeout(u32 now)
         return;
     }
     switch (m_characterRequest) {
+    case CharacterRequest::SlotMove:
+    case CharacterRequest::SlotMoveRoster:
+        ReturnToSignIn("Login: slot move could not be confirmed. Sign in again to check the roster.");
+        break;
     case CharacterRequest::RosterRefresh:
         ReturnToSignIn("Login: no complete character roster refresh received. Sign in again to retry.");
         break;
@@ -3005,10 +3048,25 @@ void CLoginMode::OnAcceptChar(const std::vector<u8>& raw)
             return;
         }
     }
+    const bool slotMove = m_characterRequest == CharacterRequest::SlotMoveRoster;
+    if (slotMove && std::none_of(decoded, decoded + characterRecordCount, [&](const auto& entry) {
+        return entry.GID == m_characterRequestGid && entry.CharNum == m_slotMoveTarget;
+    })) {
+        ReturnToSignIn("Login: the refreshed roster did not confirm the moved character.");
+        return;
+    }
     std::copy(std::begin(decoded), std::end(decoded), m_charInfo);
     m_numChar = static_cast<int>(characterRecordCount);
     m_characterListRequestedAt.reset();
     m_characterKeepaliveTick = GetTickCount();
+    if (slotMove) {
+        if (auto* chooser = g_windowMgr.m_selectCharWnd) chooser->SetInitialSelection(m_slotMoveTarget);
+        m_slotMoveTarget = -1;
+        m_characterRequestGid = 0;
+        m_characterRequest = CharacterRequest::None;
+        SetLoginStatus("Login: character slot moved.");
+        return;
+    }
 
     if (layout == CharListLayout::Expanded) {
         DbgLog("[Login] HC_ACCEPT_ENTER: numChar=%d (pktLen=%u header=%zu total=%u premium_start=%u premium_end=%u)\n",
@@ -3070,6 +3128,26 @@ void CLoginMode::OnAcceptChar(const std::vector<u8>& raw)
 }
 
 // ---------------------------------------------------------------------------
+void CLoginMode::OnCharacterSlotMoveReply(const std::vector<u8>& pkt)
+{
+    if (m_subMode != LoginSubMode_CharSelect || m_nextSubMode != -1
+        || m_characterRequest != CharacterRequest::SlotMove) return;
+    if (pkt.size() != 8 || pkt[2] != 8 || pkt[3] != 0 || pkt[4] > 1 || pkt[5] != 0) {
+        ReturnToSignIn("Login: invalid character slot move result.");
+        return;
+    }
+    if (pkt[4] == 1) {
+        m_slotMoveTarget = -1;
+        m_characterRequestGid = 0;
+        m_characterRequest = CharacterRequest::None;
+        SetLoginStatus("Login: the server declined the character slot move.");
+        return;
+    }
+    m_characterRequest = CharacterRequest::SlotMoveRoster;
+    m_characterRequestSentAt = GetTickCount();
+    SetLoginStatus("Login: waiting for the updated character roster.");
+}
+
 void CLoginMode::OnCharacterRosterPage(const std::vector<u8>& pkt)
 {
     if (m_subMode != LoginSubMode_CharSelect || m_nextSubMode != -1

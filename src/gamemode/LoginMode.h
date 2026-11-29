@@ -56,7 +56,8 @@ public:
         LoginMsg_ReturnToCharSelect = 10038,
         LoginMsg_SelectClientInfo = 10039,
         LoginMsg_SelectCharacterServer = 10040,
-        LoginMsg_RefreshCharacterRoster = 10041
+        LoginMsg_RefreshCharacterRoster = 10041,
+        LoginMsg_MoveCharacterSlot = 10042
     };
 
     enum LoginSubMode {
@@ -92,6 +93,7 @@ public:
     CHARACTER_INFO* GetCharInfo() { return m_charInfo; }
     const CHARACTER_INFO* GetCharInfo() const { return m_charInfo; }
     int GetCharCount() const { return m_numChar; }
+    bool CanChangeCharacterSlots() const;
     enum class ScheduledDeleteAction { Reserve, Confirm, Cancel };
     bool RequestScheduledDeletion(ScheduledDeleteAction action, u32 gid, std::string_view birthDate = {});
     const std::map<u32, u32>& GetScheduledDeletions() const { return m_scheduledDeletions; }
@@ -165,10 +167,11 @@ private:
     std::optional<u32> m_zoneEntrySentAt;
     std::optional<u32> m_characterListRequestedAt;
     std::optional<u32> m_characterKeepaliveTick;
-    enum class CharacterRequest { None, Select, Create, Delete, ScheduledDelete, RosterRefresh };
+    enum class CharacterRequest { None, Select, Create, Delete, ScheduledDelete, RosterRefresh, SlotMove, SlotMoveRoster };
     CharacterRequest m_characterRequest = CharacterRequest::None;
     u32 m_characterRequestSentAt = 0;
     u32 m_characterRequestGid = 0;
+    int m_slotMoveTarget = -1;
     std::vector<u8> m_threeCharacterRosterPage;
     bool OpenAccountConnection();
     void BeginAccountAuthentication(bool allowChallenge = true);
@@ -186,6 +189,7 @@ private:
     void OnRefuseLogin(const std::vector<u8>& pkt);   // 0x006A
     void OnAcceptChar(const std::vector<u8>& pkt);    // 0x006B
     void OnCharacterRosterPage(const std::vector<u8>& pkt); // 0x099D
+    void OnCharacterSlotMoveReply(const std::vector<u8>& pkt); // 0x08D5
     void OnRefuseChar(const std::vector<u8>& pkt);    // 0x006C
     void OnAcceptMakeChar(const std::vector<u8>& pkt); // 0x006D
     void OnRefuseMakeChar(const std::vector<u8>& pkt); // 0x006E

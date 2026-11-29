@@ -887,8 +887,8 @@ AUDIT-0x08C5,0x08C5,login/char,C2S,PK44,PK01;PK02;PK47;PK48;PK46,"PIN handlers, 
 AUDIT-0x08CA,0x08CA,map,S2C,PK40,PK01;PK02;PK47;PK48,Scheduler list emitter only reachable through later 08C9 parser,INACTIVE_FOR_SELECTED_SOURCE_CONFIG,PK40.05-SELECTED-VERIFICATION
 AUDIT-0x08CF,0x08CF,map,S2C,PK24,PK01;PK02;PK47;PK48,Spirit charm attribute emitters require PACKETVER 20111102,INACTIVE_FOR_SELECTED_SOURCE_CONFIG,PK47.04-LATER-08XX-NOTICES
 AUDIT-0x08D2,0x08D2,map,S2C,PK47,PK01;PK02;PK48,Selected Snap uses 0117 and all 08D2 sends have zero registered length,INACTIVE_FOR_SELECTED_SOURCE_CONFIG,PK47.04-FASTMOVE
-AUDIT-0x08D4,0x08D4,char,C2S,PK44,PK01;PK02;PK47;PK48;PK46,Selected request and chooser boundary traced. Supported action and authoritative server fix remain open.,UNREVIEWED,PK44.CHAR-SLOT-MOVE
-AUDIT-0x08D5,0x08D5,char,S2C,PK44,PK01;PK02;PK47;PK48,Server bounds patch verified against selected writer in isolation. Authoritative release and client route remain open.,UNREVIEWED,PK44.CHAR-SLOT-MOVE
+AUDIT-0x08D4,0x08D4,char,C2S,PK44,PK01;PK02;PK47;PK48;PK46,Production chooser sends the selected slot pair after explicit confirmation. Cancellation emits no request.,C2S_ONLY,PK44.CHAR-SLOT-MOVE
+AUDIT-0x08D5,0x08D5,char,S2C,PK44,PK01;PK02;PK47;PK48,Production loopback verifies refusal and authoritative roster commit after a successful result. Live patched service remains open.,APPLICABLE_AND_FULLY_IMPLEMENTED_VERIFIED,PK44.CHAR-SLOT-MOVE
 AUDIT-0x08D6,0x08D6,map,S2C,PK25,PK01;PK02;PK47;PK48,Selected direct six-byte writer and dialogue ownership replay pass. Live display remains open.,APPLICABLE_AND_FULLY_IMPLEMENTED_VERIFIED,PK25-CLEAR-DIALOG
 AUDIT-0x08D7,0x08D7,map,C2S,PK41,PK01;PK02;PK47;PK48;PK46,Queue application requires the later queue registry,INACTIVE_FOR_SELECTED_SOURCE_CONFIG,PK41.04-SELECTED-BATTLEGROUND-VERIFICATION
 AUDIT-0x08D8,0x08D8,map,S2C,PK41,PK01;PK02;PK47;PK48,Queue reply or reset absent from the selected registry,INACTIVE_FOR_SELECTED_SOURCE_CONFIG,PK41.04-SELECTED-BATTLEGROUND-VERIFICATION

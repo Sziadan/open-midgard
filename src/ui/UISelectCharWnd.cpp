@@ -1456,6 +1456,35 @@ void UISelectCharWnd::ActivateDelete()
     g_modeMgr.SendMsg(CLoginMode::LoginMsg_RequestDeleteCharacter, m_selectedSlot, charIndex, 0);
 }
 
+void UISelectCharWnd::BeginSlotMove()
+{
+    if (m_moveSourceGid) return;
+    auto* login = g_modeMgr.GetCurrentLoginMode();
+    if (!login || !login->CanChangeCharacterSlots()) return;
+    const int index = FindCharacterIndexForSlot(m_selectedSlot);
+    if (index < 0 || m_selectedSlot >= kExtendedSlotCount) {
+        g_windowMgr.SetLoginStatus("Select an occupied character slot before pressing M.");
+        return;
+    }
+    m_moveSourceGid = login->GetCharInfo()[index].GID;
+    m_moveSourceSlot = m_selectedSlot;
+    g_windowMgr.SetLoginStatus("Choose a destination for the move or swap. Press Enter to confirm or Esc to cancel.");
+}
+
+void UISelectCharWnd::ConfirmSlotMove()
+{
+    if (m_selectedSlot == m_moveSourceSlot || m_selectedSlot >= kExtendedSlotCount) {
+        g_windowMgr.SetLoginStatus("Choose a different destination within the first nine slots.");
+        return;
+    }
+    if (!g_modeMgr.SendMsg(CLoginMode::LoginMsg_MoveCharacterSlot, m_moveSourceSlot,
+            m_selectedSlot, m_moveSourceGid)) {
+        g_windowMgr.SetLoginStatus("The character slot move is unavailable.");
+    }
+    m_moveSourceGid = 0;
+    m_moveSourceSlot = -1;
+}
+
 void UISelectCharWnd::BuildPreviewForSlot(int visibleIndex, const CHARACTER_INFO& info)
 {
     LOG_SELECT_CHAR("[SelectChar] BuildPreviewForSlot start visibleIndex=%d job=%d head=%d bodyPal=%d headPal=%d weapon=%d shield=%d accBottom=%d accMid=%d accTop=%d\n",
@@ -1704,6 +1733,17 @@ msgresult_t UISelectCharWnd::SendMsg(UIWindow* sender, int msg, msgparam_t wpara
     if (msg != 6) {
         return 0;
     }
+    if (m_moveSourceGid) {
+        switch (wparam) {
+        case 119:
+            m_moveSourceGid = 0;
+            m_moveSourceSlot = -1;
+            g_windowMgr.SetLoginStatus("Character slot move canceled.");
+            return 1;
+        case 118: case 137: case 145: case 218:
+            return 1;
+        }
+    }
 
     switch (wparam) {
     case 118:
@@ -1739,7 +1779,10 @@ void UISelectCharWnd::OnKeyDown(int virtualKey)
 {
     switch (virtualKey) {
     case VK_F5:
-        g_modeMgr.SendMsg(CLoginMode::LoginMsg_RefreshCharacterRoster, 0, 0, 0);
+        if (!m_moveSourceGid) g_modeMgr.SendMsg(CLoginMode::LoginMsg_RefreshCharacterRoster, 0, 0, 0);
+        break;
+    case 'M':
+        BeginSlotMove();
         break;
     case VK_LEFT:
         MoveSelection(-1);
@@ -1754,7 +1797,8 @@ void UISelectCharWnd::OnKeyDown(int virtualKey)
         ChangePage(1);
         break;
     case VK_RETURN:
-        SendMsg(nullptr, 6, m_defPushId, 0, 0);
+        if (m_moveSourceGid) ConfirmSlotMove();
+        else SendMsg(nullptr, 6, 118, 0, 0);
         break;
     case VK_DELETE:
         SendMsg(nullptr, 6, 145, 0, 0);

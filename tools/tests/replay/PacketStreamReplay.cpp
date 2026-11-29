@@ -1912,6 +1912,46 @@ void LoginAcceptCharacterListReplay()
             && chooser->GetVisibleSlotDisplay(2, &slot) && slot.occupied && slot.name == "Spare",
             "roster refresh did not atomically update the chooser and retain its selected slot");
 
+        chooser->OnKeyDown('M');
+        chooser->OnKeyDown(VK_LEFT);
+        chooser->OnKeyDown(VK_ESCAPE);
+        Require(SelectSocket(peer.peer.value, true, false, std::chrono::milliseconds(50)) == 0,
+            "canceling the pending destination transmitted a slot move");
+        chooser->SetInitialSelection(8);
+        chooser->OnKeyDown('M');
+        chooser->OnKeyDown(VK_LEFT);
+        chooser->OnKeyDown(VK_RETURN);
+        Require(peer.ReceiveExact(8) == std::vector<u8>({0xd4, 0x08, 8, 0, 7, 0, 0, 0}),
+            "move to an empty slot did not send the selected slot pair");
+        awaitReply(mode, peer, {0xd5, 0x08, 8, 0, 1, 0, 1, 0},
+            "Login: the server declined the character slot move.");
+        Require(mode.GetCharInfo()[2].GID == 108 && mode.GetCharInfo()[2].CharNum == 8,
+            "slot move rejection changed the roster");
+
+        chooser->SetInitialSelection(6);
+        chooser->OnKeyDown('M');
+        chooser->SetInitialSelection(8);
+        chooser->OnKeyDown(VK_RETURN);
+        Require(peer.ReceiveExact(8) == std::vector<u8>({0xd4, 0x08, 6, 0, 8, 0, 0, 0}),
+            "explicit swap did not send both occupied slots");
+        awaitReply(mode, peer, {0xd5, 0x08, 8, 0, 0, 0, 0, 0},
+            "Login: waiting for the updated character roster.");
+        Require(mode.GetCharInfo()[1].CharNum == 6 && mode.GetCharInfo()[2].CharNum == 8,
+            "slot move acknowledgement optimistically changed the roster");
+        chooser->OnKeyDown(VK_RETURN);
+        Require(mode.NextSubMode() == -1, "chooser started character entry before the authoritative roster");
+        std::vector<u8> swappedRoster(kHeaderLength, 0);
+        swappedRoster.insert(swappedRoster.end(), refreshPage.begin() + 4, refreshPage.end());
+        swappedRoster[0] = 0x6b;
+        swappedRoster[2] = static_cast<u8>(swappedRoster.size());
+        swappedRoster[3] = static_cast<u8>(swappedRoster.size() >> 8);
+        swappedRoster[kHeaderLength + kCharacterRecordLength + 104] = 8;
+        swappedRoster[kHeaderLength + 2 * kCharacterRecordLength + 104] = 6;
+        awaitReply(mode, peer, swappedRoster, "Login: character slot moved.");
+        Require(chooser->GetSelectedSlotNumber() == 8 && mode.GetCharInfo()[1].GID == 106
+            && mode.GetCharInfo()[1].CharNum == 8 && mode.GetCharInfo()[2].CharNum == 6,
+            "authoritative roster did not publish the swap and preserve the moved selection");
+
         chooser->OnKeyDown(VK_RETURN);
         Require(mode.NextSubMode() == CLoginMode::LoginSubMode_SelectChar,
             "native chooser did not schedule the selected occupied slot");

@@ -132,6 +132,10 @@ private:
     void ActivateSelectedSlot();
     void ActivateCreate();
     void ActivateDelete();
+    void BeginSlotMove();
+    void ConfirmSlotMove();
+    u32 m_moveSourceGid = 0;
+    int m_moveSourceSlot = -1;
     void EnsureResourceCache();
     void EnsureButtons();
     void UpdateActionButtons();
