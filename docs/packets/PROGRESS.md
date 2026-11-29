@@ -6116,3 +6116,7 @@ Two Windows clients on the isolated selected server verified ordinary member den
 ## 2026-11-29 — PK12.05 live guild dissolution
 
 The selected server refused dissolution while two offline members remained and accepted it with the master alone. Both requests used the guild's typed name and waited for the authoritative result. Client state and SQL agreed in each case. Live relation outcomes and WoE policy remain open. [Dissolution evidence](evidence/PK48.04-guild-and-party-leaf-audit.md#live-dissolution)
+
+## 2026-11-29 — PK12.05 live guild relations and selected self-review
+
+Two Windows clients verified alliance decline and approval, reciprocal removal, and one-way opposition and removal. During WoE the server blocked alliance creation, removal, and conversion to opposition. It allowed fresh opposition. SQL verified each relation state after the scheduled save. Four Windows packet checks passed. PK12.05 is complete and the tracker now has 234 completed steps and 29 open. [Live relation evidence](evidence/PK48.04-guild-and-party-leaf-audit.md#live-guild-relations-and-woe)
