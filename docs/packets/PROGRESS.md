@@ -5978,3 +5978,7 @@ Checked exact hexadecimal references for the 35 unresolved map opcodes in the cu
 ## 2026-11-29 — PK47.04 selected-server moderation acceptance
 
 Verified the matching blank `01E0` reply and the live history viewer with two isolated accounts. Append and Reduce left the target's public chat blocked. Erase restored it and removed the persisted journal row. The target received both selected manner notice types. The GM context and full packet-stream replays passed. Deployed eligibility and original-skin comparison remain open. [Acceptance evidence](evidence/PK47.04-gm-account-name.md#selected-server-moderation-acceptance)
+
+## 2026-11-29 — PK28.04 and PK29.04 live visibility re-entry
+
+Verified both active companions across a scripted same-map visibility gap on the selected service. The open status windows and active IDs persisted, hidden clicks kept command selection clear, and the first post-entry click for each family produced the intended server attack. The client returned to the roster. Full packet replay and character-select return passed. [Live visibility evidence](evidence/PK48.04-world-entry-and-companion-candidate.md#live-companion-visibility-re-entry)
