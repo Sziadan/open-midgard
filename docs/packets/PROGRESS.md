@@ -6236,3 +6236,7 @@ Both players offered items and Zeny. A server-driven inventory refresh left each
 ## 2026-11-29 — PK37.02 live vending capacity and retry
 
 The selected server silently declined a bargain when the buyer had 100 occupied slots. A fresh browse after freeing one slot returned unchanged stock. The same purchase bytes then transferred two potions and 50 Zeny exactly once. Both clients exited normally, SQL matched both wallets and inventories, and two focused Windows tests passed. [Live vending evidence](evidence/PK37.02-vending-snapshots.md#live-full-inventory-refusal-and-retry)
+
+## 2026-11-29 — PK37.02 live stale stock and recovery
+
+A competing buyer reduced the shop's stock from five to two. The selected server declined the original buyer's request for four with `0135` result `4`. The fresh quote displayed two, the old quote ID sent nothing, and the new quote settled one purchase. All three clients exited normally and SQL matched all three wallets and item counts. [Stale-stock evidence](evidence/PK37.02-vending-snapshots.md#live-stale-stock-and-recovery)
