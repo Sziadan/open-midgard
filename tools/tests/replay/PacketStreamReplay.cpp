@@ -14148,6 +14148,9 @@ void GlobalChatProductionSendReplay()
 #include "MapReceivePreambleReplay.inc"
 #include "MapTransitionLifetimeReplay.inc"
 #include "ModeLoopHandoffReplay.inc"
+#if RO_ENABLE_QT6_UI && RO_PLATFORM_WINDOWS
+#include "DisconnectChooserRenderReplay.inc"
+#endif
 #include "CartItemWireFieldsReplay.inc"
 #include "InventoryMapEntryReplay.inc"
 
@@ -15221,6 +15224,13 @@ int main(int argc,char** argv){try{
     (void)argc;(void)argv;
 #endif
     Require(CConnection::Startup(),"socket startup failed");
+#if RO_ENABLE_QT6_UI && RO_PLATFORM_WINDOWS
+    if (argc>1 && std::string_view(argv[1])=="--disconnect-chooser-render-only") {
+        DisconnectChooserRenderReplay(app);
+        CConnection::Cleanup();
+        return 0;
+    }
+#endif
     if (argc > 1 && std::string_view(argv[1]) == "--item-use-22") {
         UseItemProductionSendReplay(true);
         CConnection::Cleanup();

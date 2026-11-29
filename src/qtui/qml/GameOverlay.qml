@@ -550,6 +550,7 @@ Item {
     }
 
     RoFrame {
+        objectName: "disconnectChooser"
         showTitle: false
         x: uiState.chooseMenuX
         y: uiState.chooseMenuY
@@ -562,6 +563,7 @@ Item {
             delegate: Rectangle {
                 required property int index
                 required property var modelData
+                objectName: "disconnectChooserRow" + index
                 x: (parent.width - 221) / 2
                 y: 12 + index * 23
                 width: 221

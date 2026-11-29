@@ -5657,3 +5657,9 @@ Commit subject `docs(PK48.04): record world entry and companion candidate`. Next
 The audit covers all 33 open steps. PK03.03 and PK03.04 can advance with the current mode fixture. PK47.04 can proceed with per-identity source review. The two storage-password steps retain their external profile gate. Restored the original evidence links on nine guild and party steps after earlier tracker edits attached unrelated evidence. Three focused mode and login CTests and plan validation passed. [Remaining acceptance](evidence/PK48.04-remaining-acceptance.md)
 
 Commit subject `docs(PK48.04): reconcile open acceptance gates`. Next is the visible disconnect chooser loopback through its acknowledgment.
+
+## 2026-11-29 — PK03.03 visible character-select chooser
+
+The rendered Qt Character Select row now has production pointer-to-wire evidence. A refused 00B3 delivers its notice and preserves the map, then retry sends the same 00B2 and the accepted response reaches character selection through the real mode manager and loopback roster. Full packet replay, world-entry handoff, the new Windows Qt chooser CTest, and plan validation passed. [Visible chooser evidence](evidence/PK03.03-boundary.md#visible-character-select-control)
+
+Commit subject `test(PK03.03): replay the visible character-select chooser`. Next is the visible Exit To Windows acknowledgment path.

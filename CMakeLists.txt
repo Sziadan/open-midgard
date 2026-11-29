@@ -456,6 +456,12 @@ if(RO_BUILD_PACKET_REPLAY_TESTS)
     add_test(NAME packet_world_entry_handoff_checks COMMAND packet_stream_replay_checks --world-entry-handoff-only)
     set_tests_properties(packet_world_entry_handoff_checks PROPERTIES TIMEOUT 30
         ENVIRONMENT "OPEN_MIDGARD_DATA_DIR=${CMAKE_CURRENT_BINARY_DIR}/packet-world-entry-handoff-settings")
+    if(WIN32 AND RO_ENABLE_QT6_UI)
+        add_test(NAME packet_disconnect_chooser_render_checks
+            COMMAND packet_stream_replay_checks --disconnect-chooser-render-only)
+        set_tests_properties(packet_disconnect_chooser_render_checks PROPERTIES TIMEOUT 30
+            ENVIRONMENT "OPEN_MIDGARD_DATA_DIR=${CMAKE_CURRENT_BINARY_DIR}/packet-disconnect-chooser-settings")
+    endif()
     set_tests_properties(packet_auto_message_checks PROPERTIES TIMEOUT 30
         ENVIRONMENT "OPEN_MIDGARD_DATA_DIR=${CMAKE_CURRENT_BINARY_DIR}/packet-auto-message-settings")
     add_test(NAME packet_whisper_checks COMMAND packet_stream_replay_checks --whisper-only)

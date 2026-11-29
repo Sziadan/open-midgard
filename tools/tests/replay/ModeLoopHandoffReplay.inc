@@ -1,4 +1,4 @@
-void MapToLoginModeHandoffReplay()
+void MapToLoginModeHandoffReplay(const std::function<void(CGameMode&, LoopbackPeer&)>& chooseReturn = {})
 {
     SetCase("map_to_login_mode_handoff", "PK10.04", "PK10.04-return-and-reconnect-refusal",
         "production map router -> CModeMgr::Run -> CLoginMode::OnInit -> login or character UI");
@@ -72,8 +72,10 @@ void MapToLoginModeHandoffReplay()
         const auto driveMap = [&](CGameMode& mode) {
             Require(++outgoingFrames == 1, "the terminal game mode ran again before login");
             if (returning) {
-                Require(mode.SendMsg(CGameMode::GameMsg_RequestReturnToCharSelect, 0, 0, 0) != 0
-                    && mapPeer.ReceiveExact(3) == std::vector<u8>{0xb2, 0x00, 0x01},
+                if (chooseReturn) chooseReturn(mode, mapPeer);
+                else Require(mode.SendMsg(CGameMode::GameMsg_RequestReturnToCharSelect, 0, 0, 0) != 0,
+                    "could not activate the return-to-character request");
+                Require(mapPeer.ReceiveExact(3) == std::vector<u8>{0xb2, 0x00, 0x01},
                     "could not issue the production return-to-character request");
             } else {
                 mode.m_mapLoadingStage = CGameMode::MapLoading_AwaitReconnect;

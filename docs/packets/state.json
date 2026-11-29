@@ -132,7 +132,7 @@
         "docs/packets/evidence/PK03.03-0437-contract-review.md",
         "docs/packets/evidence/PK03.03-boundary.md"
       ],
-      "commit_subject": "packet(PK03.03): replay reviewed 0437 action sender"
+      "commit_subject": "test(PK03.03): replay the visible character-select chooser"
     },
     "PK03.04": {
       "status": "IN_PROGRESS",
