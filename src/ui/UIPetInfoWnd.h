@@ -60,6 +60,7 @@ public:
     void OnLBtnDown(int,int) override {}
     void OnLBtnUp(int x,int y) override;
     void OnKeyDown(int key) override;
+    msgresult_t SendMsg(UIWindow* sender, int msg, msgparam_t wparam, msgparam_t lparam, msgparam_t extra) override;
     bool CanReceiveKeyInput() const override {return true;}
 private:
     void Activate(int index);

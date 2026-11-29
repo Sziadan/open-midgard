@@ -82,6 +82,7 @@ class UISayDialogWnd;
 class UINpcMenuWnd;
 class UIPlayerContextMenuWnd;
 class UIPetInfoWnd;
+class UIPetCommandMenu;
 class UICompanionStatusWnd;
 class UIAuctionWnd;
 class UIInstanceWnd;
@@ -453,6 +454,7 @@ private:
     bool HandlePhysicalSourceUp(int virtualKey, bool hasFrontMenuUi);
     bool RouteSourceUpSkill();
     bool RouteSourceUpDialog();
+    UIPetCommandMenu* GetPetSourceCombo() const;
     void RouteSourceUpWindows();
     void LoadShortcutKeyBindings();
     bool HasBlockingUiForGameplayHotkeys(bool allowSourceUpDialogs = false) const;

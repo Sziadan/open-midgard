@@ -3666,6 +3666,12 @@ namespace {
 constexpr int kSourceMoveUp = 18;
 }
 
+UIPetCommandMenu* UIWindowMgr::GetPetSourceCombo() const
+{
+    auto* menu = m_petInfoWnd && m_petInfoWnd->m_show ? m_petInfoWnd->GetCommandMenu() : nullptr;
+    return menu && menu->m_show ? menu : nullptr;
+}
+
 bool UIWindowMgr::RouteSourceUpDialog()
 {
     // NPC owners are retained while hidden in this client.
@@ -3675,6 +3681,10 @@ bool UIWindowMgr::RouteSourceUpDialog()
     }
     if (m_sayDialogWnd && m_sayDialogWnd->m_show) {
         m_sayDialogWnd->SendMsg(nullptr, kSourceMoveUp, 0, 0, 0);
+        return true;
+    }
+    if (auto* combo = GetPetSourceCombo()) {
+        combo->SendMsg(nullptr, kSourceMoveUp, 0, 0, 0);
         return true;
     }
     if (m_skillSelectWnd && m_skillSelectWnd->m_show && m_skillSelectWnd->SupportsSourceListNavigation()) {
@@ -3708,7 +3718,7 @@ bool UIWindowMgr::HandlePhysicalSourceUp(int virtualKey, bool hasFrontMenuUi)
 {
     if (virtualKey != VK_UP || hasFrontMenuUi || !g_modeMgr.GetCurrentMode()
         || HasBlockingUiForGameplayHotkeys(true)
-        || (m_editWindow && m_editWindow != m_chatWnd)) {
+        || (m_editWindow && m_editWindow != m_chatWnd && m_editWindow != GetPetSourceCombo())) {
         return false;
     }
     if (RouteSourceUpSkill() || RouteSourceUpDialog()) {
@@ -3805,7 +3815,12 @@ void UIWindowMgr::OnKeyDown(int virtualKey)
         return;
     }
 
-    if(auto* menu=dynamic_cast<UIPetCommandMenu*>(m_editWindow)){menu->OnKeyDown(virtualKey);return;}
+    if (auto* menu = dynamic_cast<UIPetCommandMenu*>(m_editWindow)) {
+        if (!HandlePhysicalSourceUp(virtualKey, hasFrontMenuUi)) {
+            menu->OnKeyDown(virtualKey);
+        }
+        return;
+    }
     if (GetFocusedCompanionNameEdit()) return; // The native character event owns text and Backspace.
     if(m_petInfoWnd && m_editWindow){
         for(auto* focus=m_editWindow;focus;focus=focus->m_parent)if(focus==m_petInfoWnd){m_editWindow->OnKeyDown(virtualKey);return;}

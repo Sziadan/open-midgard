@@ -323,6 +323,15 @@ void UIPetCommandMenu::Activate(int index){auto* owner=m_owner;g_windowMgr.Delet
 void UIPetCommandMenu::OnLBtnUp(int x,int y){if(x>=m_x && x<m_x+m_w && y>=m_y && y<m_y+m_h)Activate((y-m_y)/16);}
 void UIPetCommandMenu::OnMouseMove(int x,int y){const int index=x>=m_x && x<m_x+m_w && y>=m_y && y<m_y+m_h?(y-m_y)/16:-1;if(index!=m_selection){m_selection=index;Invalidate();}}
 void UIPetCommandMenu::OnKeyDown(int key){if(key==VK_ESCAPE){Activate(-1);return;}if(key==VK_RETURN){Activate(m_selection);return;}if(key==VK_UP || key==VK_DOWN){m_selection=(std::max)(0,(std::min)(3,m_selection+(key==VK_UP?-1:1)));Invalidate();}}
+msgresult_t UIPetCommandMenu::SendMsg(UIWindow* sender, int msg, msgparam_t wparam, msgparam_t lparam, msgparam_t extra)
+{
+    if (m_show && (msg == 18 || msg == 19)) {
+        OnKeyDown(msg == 18 ? VK_UP : VK_DOWN);
+        return 0;
+    }
+    return UIWindow::SendMsg(sender, msg, wparam, lparam, extra);
+}
+
 void UIPetCommandMenu::OnDraw()
 {
     auto dc=AcquireDrawTarget();if(!dc)return;const int saved=SaveDC(dc);IntersectClipRect(dc,m_x,m_y,m_x+m_w,m_y+m_h);shopui::FillRectColor(dc,{m_x,m_y,m_x+m_w,m_y+m_h},RGB(240,240,240));

@@ -48,6 +48,39 @@
             "server property with an unlocked rename flag did not restore the editor and button");
         window->ShowCommandMenu();auto* menu=window->GetCommandMenu();Require(menu && menu->m_w==110 && menu->m_h==64,"actual four-row pet menu missing");
         Require(menu->GetLabels()[2]=="Accessory Off" && menu->GetLabels()[3]=="Return Egg","source pet menu insertion order differs");
+        {
+            const auto priorSkill = mode.m_skillUseInfo;
+            mode.m_skillUseInfo.useType = 0;
+            auto* commands = static_cast<UICommandListWnd*>(g_windowMgr.MakeWindow(UIWindowMgr::WID_COMMANDLISTWND));
+            Require(commands, "pet combo Up replay needs the command list");
+            commands->GetTab()->SendMsg(nullptr, 13, 2, 0, 0);
+            const auto rows = commands->GetVisibleRows();
+            const auto merchant = std::find_if(rows.begin(), rows.end(),
+                [](const auto& row) { return row.value == 87; });
+            Require(merchant != rows.end(), "pet combo Up replay needs the Merchant row");
+
+            menu->SendMsg(nullptr, 19, 0, 0, 0);
+            menu->SendMsg(nullptr, 19, 0, 0, 0);
+            Require(menu->GetSelection() == 1, "pet combo source Down must move one row");
+            commands->OnLBtnDown(commands->m_x + merchant->x + 5, commands->m_y + merchant->y + 5);
+            Require(menu->GetSelection() == 0, "Merchant must move the pet combo selection without choosing it");
+            g_windowMgr.OnKeyDown(VK_UP);
+            Require(menu->GetSelection() == 0, "Native Up must clamp the pet combo at its first entry");
+
+            menu->OnKeyDown(VK_DOWN);
+            mode.m_skillUseInfo.useType = 2;
+            mode.m_skillUseInfo.id = 0;
+            Require(g_windowMgr.OnQtKeyDown(VK_UP, false, false, false) && menu->GetSelection() == 1,
+                "The pending skill must take priority over the pet combo");
+            mode.m_skillUseInfo.useType = 0;
+            Require(g_windowMgr.OnQtKeyDown(VK_UP, false, false, false) && menu->GetSelection() == 0,
+                "Qt Up must move the same pet combo selection");
+            Require(window->GetCommandMenu() == menu
+                && SelectSocket(peer.peer.value, true, false, std::chrono::milliseconds(20)) == 0,
+                "Pet combo navigation must leave the popup open and send no request");
+            mode.m_skillUseInfo = priorSkill;
+            g_windowMgr.DeleteWindow(commands);
+        }
         const auto select=[&](int index){window->ShowCommandMenu();auto* item=window->GetCommandMenu();g_windowMgr.OnLBtnDown(item->m_x+3,item->m_y+index*16+3);g_windowMgr.OnLBtnUp(item->m_x+3,item->m_y+index*16+3);};
         select(0);Require(!window->GetCommandMenu() && g_windowMgr.m_roomMessageBox && g_windowMgr.m_roomMessageBox->GetMessageId()==601,"feed skipped source confirmation");
         g_windowMgr.OnKeyDown(VK_ESCAPE);Require(SelectSocket(peer.peer.value,true,false,std::chrono::milliseconds(20))==0,"cancelled feed emitted a request");
