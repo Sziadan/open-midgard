@@ -6396,3 +6396,7 @@ A dead member of a battleground team without a cemetery returned to the personal
 ## 2026-11-30 — PK46.02 live save-point routing failure and movement
 
 Izlude remained a valid save map in the isolated server's index while its map-server route was absent. The selected server revived the dead player in place with `0148`. It accepted a subsequent ground click and confirmed the walk with `0087`. The unindexed save-map control behaved the same way. SQL saved the moved position with positive HP in both runs. [Routing failure evidence](evidence/PK46.02-map-return-save-point-request.md#live-revival-and-walking-after-a-save-point-routing-failure)
+
+## 2026-11-30 — PK45.03 and PK46.02 live Return to Character Select retry
+
+The Windows chooser sent `00B2` type one while the character was hiding. The server refused with `018B` result 1 and the map remained active. A second menu action after Hiding cleared received `00B3` result 1 and showed the fresh three-character roster. [Character-select retry evidence](evidence/PK45.03-return-character-select-ack.md#live-refusal-retry-and-roster-return)
