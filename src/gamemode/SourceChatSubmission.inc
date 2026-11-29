@@ -614,6 +614,11 @@ msgresult_t CGameMode::ProcessSourceTalk(int type,const std::array<std::string,3
         return 1;
     }
     case 162:return SendMsg(204, 0, 0, 0); // /hw
+    case 165: // /set3
+        for (const int child : {112, 107, 108, 140, 164, 134, 166}) {
+            g_modeMgr.SendMsg(47, child, 0, 0);
+        }
+        return 1;
     default:
         // Retained open cases are tracked as missing implementations. Never
         // leak a recognized/unknown slash command into ordinary global chat.

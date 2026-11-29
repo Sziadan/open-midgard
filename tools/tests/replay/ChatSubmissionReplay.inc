@@ -639,6 +639,47 @@ void ChatSubmissionReplay()
         && skipNotices[0].color==0xffff64 && skipNotices[1].color==0xffff64,"/skip notice order, ID, or color differs");
     Require(SelectSocket(peer.peer.value,true,false,std::chrono::milliseconds(20))==0,"/skip emitted a network request");
     {
+        const std::array<int CSession::*, 7> settings{
+            &CSession::m_isSkillFail, &CSession::m_isShowNameTypeOld, &CSession::m_isNoCtrl, &CSession::m_isWindow,
+            &CSession::m_isLogInOut, &CSession::m_isBattle, &CSession::m_isShopping
+        };
+        const auto priorFlags = g_session.m_cmdOnOffSet;
+        const std::array<int, 7> initial{0, 1, 1, 0, 1, 0, 0};
+        std::array<int, 7> previous{};
+        for (std::size_t i = 0; i < settings.size(); ++i) {
+            previous[i] = g_session.*settings[i];
+            g_session.*settings[i] = initial[i];
+        }
+        g_session.m_cmdOnOffSet = {{0, 165}, {0, 112}, {1, 107}, {1, 108}, {0, 140},
+            {1, 164}, {0, 134}, {0, 166}, {1, 53}};
+        const auto initialFlags = g_session.m_cmdOnOffSet;
+        g_windowMgr.ClearChatEvents();
+        Require(submit("/set3"), "/set3 did not dispatch through chat");
+        for (std::size_t i = 0; i < settings.size(); ++i) {
+            Require(g_session.*settings[i] == 1 - initial[i], "/set3 did not toggle a selected setting");
+        }
+        const std::array<std::string_view, 7> expected{"T730", "T723", "T718", "T850", "T1045", "T785", "T1108"};
+        const auto& notices = g_windowMgr.GetChatEvents();
+        Require(notices.size() == expected.size(), "/set3 emitted an incorrect number of notices");
+        for (std::size_t i = 0; i < expected.size(); ++i) {
+            Require(notices[i].text == expected[i] && notices[i].color == 0xffff64,
+                "/set3 notice order or color differs from the selected sequence");
+            Require(g_session.m_cmdOnOffSet[i].first == 1 - initialFlags[i].first,
+                "/set3 skipped the command flag prelude");
+        }
+        Require(g_session.m_cmdOnOffSet[7].first == 1 && g_session.m_cmdOnOffSet[8] == initialFlags[8],
+            "/set3 missed Shopping or changed an unrelated flag");
+        Require(submit("/set3") && g_session.m_cmdOnOffSet == initialFlags, "/set3 did not restore its command flags");
+        for (std::size_t i = 0; i < settings.size(); ++i) {
+            Require(g_session.*settings[i] == initial[i], "second /set3 did not restore its setting");
+            g_session.*settings[i] = previous[i];
+        }
+        g_session.SetTextType(static_cast<u8>(previous[1]), static_cast<u8>(previous[1]));
+        g_session.m_cmdOnOffSet = priorFlags;
+        Require(SelectSocket(peer.peer.value, true, false, std::chrono::milliseconds(20)) == 0,
+            "/set3 emitted a network request");
+    }
+    {
         const auto tracePath = GetOpenMidgardIniPath().parent_path() / "TraceAI.txt";
         std::filesystem::create_directories(tracePath.parent_path());
         std::ofstream(tracePath) << "previous trace\n";
