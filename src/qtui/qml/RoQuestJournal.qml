@@ -15,9 +15,17 @@ Rectangle {
 
     Rectangle {
         width: parent.width
-        height: 18
+        height: Math.min(18, parent.height)
         color: "#dee6f1"
         Text { x: 8; anchors.verticalCenter: parent.verticalCenter; text: "Quest Journal"; font.pixelSize: 12 }
+        Text {
+            x: parent.width - 36
+            width: 18
+            anchors.verticalCenter: parent.verticalCenter
+            horizontalAlignment: Text.AlignHCenter
+            text: window.journal.collapsed ? "+" : "-"
+            font.pixelSize: 12
+        }
         Text {
             x: parent.width - 18
             width: 18
@@ -31,7 +39,7 @@ Rectangle {
     Rectangle {
         y: 18
         width: 205
-        height: parent.height - y
+        height: Math.max(0, parent.height - y)
         color: "#f3f6fa"
 
         Column {

@@ -1676,6 +1676,7 @@ UIWindow* UIWindowMgr::MakeWindowImpl(int windowId)
         if (!m_questWnd) {
             m_questWnd = new UIQuestWnd(windowId);
             m_children.insert(std::find(m_children.begin(), m_children.end(), m_modalWindow), m_questWnd);
+            m_questWnd->RestorePlacement();
         }
         m_questWnd->SetShow(1);
         RegisterFrameSnapWindow(m_questWnd);
@@ -2408,7 +2409,10 @@ void UIWindowMgr::DeleteWindowImpl(UIWindow* window, bool preserveInventoryShow)
     if (window == m_homunInfoWnd) m_homunInfoWnd = nullptr;
     if (window == m_auctionWnd) m_auctionWnd = nullptr;
     if (window == m_instanceWnd) m_instanceWnd = nullptr;
-    if (window == m_questWnd) m_questWnd = nullptr;
+    if (window == m_questWnd) {
+        m_questWnd->StoreInfo();
+        m_questWnd = nullptr;
+    }
     if (window == m_merInfoWnd) m_merInfoWnd = nullptr;
     if (window == m_homunSkillListWnd) m_homunSkillListWnd = nullptr;
     if (window == m_merSkillListWnd) m_merSkillListWnd = nullptr;

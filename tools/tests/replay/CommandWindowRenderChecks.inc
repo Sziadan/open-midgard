@@ -776,6 +776,39 @@ void CheckCommandWindowUi(QGuiApplication& app,QQuickView& view,QtUiState* state
         chat->SendMsg(nullptr,34,0,0,0);
         Require(chat->m_x==0 && chat->m_y==450,"chat message 34 did not snap the restored position");
         g_windowMgr.RemoveAllWindows();
+
+        Require(SaveSettingsIniIntValues("QuestWndInfo", {{"X", 6}, {"Y", 150}, {"Height", 17}}),
+            "could not seed quest journal placement");
+        auto* quest = static_cast<UIQuestWnd*>(g_windowMgr.MakeWindow(UIWindowMgr::WID_QUESTWND));
+        Require(quest && quest->IsCollapsed() && quest->m_x == 0 && quest->m_y == 150,
+            "quest journal did not restore its collapsed frame before placement");
+        const auto checkQuestProjection = [&] {
+            state->setUiScale(GetConfiguredUiScaleFactor());
+            adapter.syncChat();
+            app.processEvents();
+            auto* owner = Find(view.rootObject(), "questJournalWindow");
+            Require(owner && owner->isVisible() && owner->height() == quest->m_h
+                && owner->x() == quest->m_x && owner->y() == quest->m_y,
+                "Qt quest journal did not use the native height and placement");
+        };
+        checkQuestProjection();
+        const int toggleX = quest->m_x + quest->m_w - 27;
+        const int toggleY = quest->m_y + 8;
+        click(toggleX, toggleY);
+        Require(!quest->IsCollapsed() && quest->m_h == 300, "quest journal did not restore its full height");
+        checkQuestProjection();
+        const int dragY = quest->m_y + 8;
+        pointer(WM_LBUTTONDOWN, 28, dragY);
+        pointer(WM_MOUSEMOVE, 58, dragY);
+        pointer(WM_LBUTTONUP, 58, dragY);
+        const auto restoredPosition = POINT{quest->m_x, quest->m_y};
+        Require(restoredPosition.x == 30 && LoadSettingsIniInt("QuestWndInfo", "X", -1) == restoredPosition.x,
+            "quest journal drag did not store its screen position");
+        g_windowMgr.DeleteWindow(quest);
+        quest = static_cast<UIQuestWnd*>(g_windowMgr.MakeWindow(UIWindowMgr::WID_QUESTWND));
+        Require(quest && !quest->IsCollapsed() && quest->m_x == restoredPosition.x
+            && quest->m_y == restoredPosition.y, "recreated quest journal lost its saved geometry");
+        g_windowMgr.RemoveAllWindows();
         g_session.m_isWindow = savedWindowSetting;
     }
     Require(results.open(QIODevice::WriteOnly),"command render result file open failed");

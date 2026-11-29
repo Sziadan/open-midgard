@@ -2272,7 +2272,8 @@ void PopulateChatAuxiliaryState(QtUiState* state, QVariantMap& chatUi)
         QVariantList objectives;
         for (const auto& row : display.objectives) objectives.push_back(ToQString(row));
         questJournal = {{"layer", SourceManagedWindowLayer(window)}, {"x", window->m_x}, {"y", window->m_y},
-            {"width", window->m_w}, {"height", window->m_h}, {"rows", rows}, {"title", ToQString(display.title)},
+            {"width", window->m_w}, {"height", window->m_h}, {"collapsed", window->IsCollapsed()},
+            {"rows", rows}, {"title", ToQString(display.title)},
             {"description", ToQString(display.description)}, {"expiry", ToQString(display.expiry)},
             {"objectives", objectives}, {"action", ToQString(display.action)},
             {"previous", display.previous}, {"next", display.next}};

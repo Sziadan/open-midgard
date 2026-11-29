@@ -27,6 +27,9 @@ public:
     };
 
     explicit UIQuestWnd(int windowId);
+    void RestorePlacement();
+    void StoreInfo() override;
+    bool IsCollapsed() const;
     Display GetDisplay() const;
     Display GetDisplay(u64 now) const;
     void OnDraw() override;
