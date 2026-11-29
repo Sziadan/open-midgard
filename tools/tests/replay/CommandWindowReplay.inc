@@ -159,6 +159,34 @@
             say->AppendText(42, std::string(36, 'X'));
             Require(say->GetVisibleText() == std::string(35, 'X') + "\r\nX",
                 "Say viewer clear must reset its offset and color and split by source byte width");
+            Require(say->GetScrollBar().maximum == 0, "A short say page must hide its rail");
+            say->AppendText(42, "One\r\nTwo\r\nThree\r\nFour\r\nFive\r\nSix\r\nSeven");
+            const RECT rail = say->GetScrollRect();
+            const int scrollX = rail.left + 1;
+            auto bar = say->GetScrollBar();
+            Require(bar.maximum == 6 && bar.position == 0, "Long say page must expose its row range");
+            const auto clickRail = [&](int y) {
+                say->OnLBtnDown(scrollX, y);
+                say->OnLBtnUp(scrollX, y);
+            };
+            clickRail(rail.bottom - 1);
+            Require(say->GetScrollBar().position == 1, "Say scrollbar down arrow must advance one row");
+            clickRail(rail.bottom - 14);
+            Require(say->GetScrollBar().position == 3, "Say scrollbar track must advance one page less one row");
+
+            const auto pressThumb = [&] {
+                const auto current = say->GetScrollBar();
+                say->OnLBtnDown(scrollX, rail.top + current.ThumbStart() + 1);
+                Require(g_windowMgr.m_captureWindow == say, "Say thumb must own pointer capture");
+            };
+            pressThumb();
+            g_windowMgr.OnMouseMove(rail.right + 40, rail.bottom + 80);
+            Require(say->GetScrollBar().position == 6, "Captured say thumb must clamp outside its window");
+            g_windowMgr.OnLBtnUp(rail.right + 40, rail.bottom + 80);
+            Require(!g_windowMgr.m_captureWindow, "Outside release must retire say thumb capture");
+            pressThumb();
+            say->SetShow(0);
+            Require(!g_windowMgr.m_captureWindow, "Hiding the say viewer must cancel thumb capture");
             g_windowMgr.DeleteWindow(say);
         }
         auto* close=window->GetButtons()[1];g_windowMgr.ProcessSourceHoverFrame(close->m_x+1,close->m_y+1);

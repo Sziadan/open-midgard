@@ -92,6 +92,7 @@ class QtUiState : public QObject {
     Q_PROPERTY(bool sayDialogActionHovered READ sayDialogActionHovered NOTIFY sayDialogActionChanged)
     Q_PROPERTY(bool sayDialogActionPressed READ sayDialogActionPressed NOTIFY sayDialogActionChanged)
     Q_PROPERTY(QVariantMap sayDialogActionButton READ sayDialogActionButton NOTIFY sayDialogActionChanged)
+    Q_PROPERTY(QVariantMap sayDialogScroll READ sayDialogScroll NOTIFY sayDialogScrollChanged)
     Q_PROPERTY(bool npcInputVisible READ npcInputVisible NOTIFY npcInputVisibleChanged)
     Q_PROPERTY(int npcInputX READ npcInputX NOTIFY npcInputGeometryChanged)
     Q_PROPERTY(int npcInputY READ npcInputY NOTIFY npcInputGeometryChanged)
@@ -398,6 +399,7 @@ public:
     bool sayDialogActionHovered() const { return m_sayDialogActionHovered; }
     bool sayDialogActionPressed() const { return m_sayDialogActionPressed; }
     const QVariantMap& sayDialogActionButton() const { return m_sayDialogActionButton; }
+    const QVariantMap& sayDialogScroll() const { return m_sayDialogScroll; }
     bool npcInputVisible() const { return m_npcInputVisible; }
     int npcInputX() const { return m_npcInputX; }
     int npcInputY() const { return m_npcInputY; }
@@ -1051,6 +1053,14 @@ public:
         }
         m_sayDialogActionButton = value;
         emit sayDialogActionChanged();
+    }
+
+    void setSayDialogScroll(const QVariantMap& value) {
+        if (m_sayDialogScroll == value) {
+            return;
+        }
+        m_sayDialogScroll = value;
+        emit sayDialogScrollChanged();
     }
 
     void setNpcInputVisible(bool value) {
@@ -2067,6 +2077,7 @@ signals:
     void sayDialogVisibleChanged();
     void sayDialogGeometryChanged();
     void sayDialogTextChanged();
+    void sayDialogScrollChanged();
     void sayDialogActionChanged();
     void npcInputVisibleChanged();
     void npcInputGeometryChanged();
@@ -2268,6 +2279,7 @@ private:
     bool m_sayDialogActionHovered = false;
     bool m_sayDialogActionPressed = false;
     QVariantMap m_sayDialogActionButton;
+    QVariantMap m_sayDialogScroll;
     bool m_npcInputVisible = false;
     int m_npcInputX = 0;
     int m_npcInputY = 0;

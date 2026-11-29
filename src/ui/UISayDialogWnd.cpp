@@ -1,6 +1,7 @@
 #include "UISayDialogWnd.h"
 
 #include "NpcDialogColoredText.h"
+#include "ChatScrollBarUi.h"
 #include "render/DC.h"
 #include "UIWindowMgr.h"
 #include "gamemode/GameMode.h"
@@ -29,6 +30,7 @@ constexpr int kButtonWidth = 68;
 constexpr int kButtonHeight = 22;
 constexpr int kViewerBottomInset = 30;
 constexpr int kViewerRowHeight = 14;
+constexpr int kScrollWidth = 13;
 constexpr int kCornerRadius = 10;
 
 HFONT GetNpcDialogFont()
@@ -150,15 +152,32 @@ UISayDialogWnd::UISayDialogWnd()
     UIWindow::SetShow(0);
 }
 
-UISayDialogWnd::~UISayDialogWnd() = default;
+UISayDialogWnd::~UISayDialogWnd()
+{
+    CancelPointerCapture();
+}
 
 void UISayDialogWnd::SetShow(int show)
 {
     UIWindow::SetShow(show);
     if (show == 0) {
-        m_isDragging = 0;
-        m_hoverAction = false;
-        m_pressAction = false;
+        CancelPointerCapture();
+    }
+}
+
+void UISayDialogWnd::CancelPointerCapture()
+{
+    const bool releaseScroll = m_scrollDragging &&
+        (!g_windowMgr.m_captureWindow || g_windowMgr.m_captureWindow == this);
+    m_scrollDragging = false;
+    m_isDragging = 0;
+    m_hoverAction = false;
+    m_pressAction = false;
+    if (g_windowMgr.m_captureWindow == this) {
+        g_windowMgr.m_captureWindow = nullptr;
+    }
+    if (releaseScroll && g_hMainWnd && GetCapture() == g_hMainWnd) {
+        ReleaseCapture();
     }
 }
 
@@ -287,7 +306,15 @@ void UISayDialogWnd::OnDraw()
     if (!hdc) {
         return;
     }
+    DrawNativeFrame(hdc);
+    ReleaseDrawTarget(hdc);
+}
 
+void UISayDialogWnd::DrawNativeFrame(HDC hdc) const
+{
+    if (!hdc || !m_show) {
+        return;
+    }
     RECT outer = MakeRect(m_x, m_y, m_w, m_h);
     RECT inner = MakeRect(m_x + kBorder, m_y + kBorder, m_w - 2 * kBorder, m_h - 2 * kBorder);
     FillRoundedRect(hdc, outer, RGB(130, 130, 130), RGB(130, 130, 130), kCornerRadius);
@@ -296,6 +323,12 @@ void UISayDialogWnd::OnDraw()
     HFONT oldFont = static_cast<HFONT>(SelectObject(hdc, GetNpcDialogFont()));
     RECT textRect = GetTextRect();
     SetBkMode(hdc, TRANSPARENT);
+    const auto bar = GetScrollBar();
+    if (bar.maximum > 0) {
+        const RECT rail = GetScrollRect();
+        textRect.right = rail.left;
+        ro::chat::DrawScrollBar(hdc, rail, ro::chat::ScrollLayout(rail, bar).thumb, bar.button);
+    }
     const size_t end = (std::min)(m_textLines.size(), m_textOffset + GetViewerRowCount());
     for (size_t index = m_textOffset; index < end; ++index) {
         const int top = textRect.top + static_cast<int>(index - m_textOffset) * kViewerRowHeight;
@@ -307,7 +340,6 @@ void UISayDialogWnd::OnDraw()
     }
 
     SelectObject(hdc, oldFont);
-    ReleaseDrawTarget(hdc);
 }
 
 void UISayDialogWnd::AppendText(u32 npcId, const std::string& text)
@@ -377,6 +409,9 @@ void UISayDialogWnd::HideConversation()
 
 void UISayDialogWnd::ClearViewer()
 {
+    if (m_scrollDragging) {
+        CancelPointerCapture();
+    }
     m_textLines.clear();
     m_textColor.clear();
     m_textOffset = 0;
@@ -387,9 +422,29 @@ size_t UISayDialogWnd::GetViewerRowCount() const
     return static_cast<size_t>((std::max)(0, m_h - kPadding - kViewerBottomInset) / kViewerRowHeight);
 }
 
+ro::chat::ScrollBar UISayDialogWnd::GetScrollBar() const
+{
+    ro::chat::ScrollBar bar;
+    bar.axis = (std::max)(0, m_h - kPadding - kViewerBottomInset);
+    bar.page = static_cast<int>(GetViewerRowCount());
+    bar.total = static_cast<int>(m_textLines.size());
+    bar.maximum = (std::max)(0, bar.total - bar.page);
+    bar.position = static_cast<int>(m_textOffset);
+    return bar;
+}
+
+RECT UISayDialogWnd::GetScrollRect() const
+{
+    const RECT text = GetTextRect();
+    return {text.right - kScrollWidth, text.top, text.right, text.bottom};
+}
+
 void UISayDialogWnd::Resize(int w, int h)
 {
     UIFrameWnd::Resize(w, h);
+    if (m_scrollDragging) {
+        CancelPointerCapture();
+    }
     ScrollText(0);
 }
 
@@ -466,6 +521,21 @@ void UISayDialogWnd::OnLBtnDown(int x, int y)
         return;
     }
 
+    const auto bar = GetScrollBar();
+    const auto rail = GetScrollRect();
+    const auto hit = bar.Hit(x - rail.left, y - rail.top);
+    if (hit != ro::chat::ScrollHit::None) {
+        if (hit == ro::chat::ScrollHit::Thumb && bar.Travel() > 0) {
+            m_scrollDragging = true;
+            m_scrollDrag.Begin(y);
+            g_windowMgr.m_captureWindow = this;
+            if (g_hMainWnd) SetCapture(g_hMainWnd);
+        } else {
+            ScrollText(bar.Step(hit));
+        }
+        return;
+    }
+
     if (m_actionButton != ActionButton::None && IsPointInRect(GetActionRect(), x, y)) {
         m_pressAction = true;
         Invalidate();
@@ -479,6 +549,12 @@ void UISayDialogWnd::OnLBtnDown(int x, int y)
 
 void UISayDialogWnd::OnMouseMove(int x, int y)
 {
+    if (m_scrollDragging) {
+        const auto bar = GetScrollBar();
+        ScrollText(m_scrollDrag.Request(y, bar));
+        m_scrollDrag.Applied(bar.position, static_cast<int>(m_textOffset));
+        return;
+    }
     if (m_isDragging != 0) {
         int snappedX = m_orgX + (x - m_startGlobalX);
         int snappedY = m_orgY + (y - m_startGlobalY);
@@ -497,6 +573,11 @@ void UISayDialogWnd::OnMouseMove(int x, int y)
 void UISayDialogWnd::OnLBtnUp(int x, int y)
 {
     if (m_show == 0) {
+        return;
+    }
+
+    if (m_scrollDragging) {
+        CancelPointerCapture();
         return;
     }
 

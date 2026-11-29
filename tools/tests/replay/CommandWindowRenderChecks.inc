@@ -1,4 +1,5 @@
 #include "ui/UICommandListWnd.h"
+#include "ui/UISayDialogWnd.h"
 #include "ui/UICompanionSkillListWnd.h"
 #include "ui/UITransBalloonText.h"
 #include "core/SourceCommandListTables.h"
@@ -203,6 +204,65 @@ void CheckCommandWindowUi(QGuiApplication& app,QQuickView& view,QtUiState* state
 
     SetRuntimeUiScalePercent(100);
     state->setUiScale(1.0);
+    {
+        auto* say = static_cast<UISayDialogWnd*>(g_windowMgr.MakeWindow(UIWindowMgr::WID_SAYDIALOGWND));
+        Require(say, "say scrollbar render needs the real dialogue owner");
+        // Keep the pixel sample clear of the fixture's chat and cart overlays.
+        say->Move(30, 160);
+        say->Resize(360, 110);
+        say->AppendText(42, "One\r\nTwo\r\nThree\r\nFour\r\nFive\r\nSix\r\nSeven");
+        const RECT rail = say->GetScrollRect();
+        const int thumbX = rail.left + 5;
+        const auto pressSayThumb = [&] {
+            pointer(WM_LBUTTONDOWN, thumbX, rail.top + say->GetScrollBar().ThumbStart() + 1);
+            Require(g_windowMgr.m_captureWindow == say && GetCapture() == g_hMainWnd,
+                "say thumb must acquire manager and Windows capture");
+        };
+        pressSayThumb();
+        pointer(WM_MOUSEMOVE, thumbX, rail.bottom + 80);
+        pointer(WM_LBUTTONUP, thumbX, rail.bottom + 80);
+        Require(!g_windowMgr.m_captureWindow && GetCapture() != g_hMainWnd
+            && say->GetScrollBar().position == say->GetScrollBar().maximum,
+            "say thumb must clamp and release outside the viewer");
+        pressSayThumb();
+        WindowProc(g_hMainWnd, WM_CANCELMODE, 0, 0);
+        Require(!g_windowMgr.m_captureWindow && GetCapture() != g_hMainWnd,
+            "say thumb must release on native cancel");
+
+        Require(adapter.syncGameplay(mode, RenderBackendType::LegacyDirect3D7,
+            RenderBackendType::LegacyDirect3D7, 0, 0), "say render state sync failed");
+        view.requestUpdate();
+        for (int i = 0; i < 6; ++i) {
+            app.processEvents();
+            QThread::msleep(20);
+        }
+        auto* thumb = Find(view.rootObject(), "sayDialogScrollThumb");
+        Require(thumb && thumb->isVisible(), "passive Qt say scrollbar is missing its thumb");
+        const QPoint pixel(thumbX, rail.top + say->GetScrollBar().ThumbStart() + 2);
+        ArgbDibSurface sayDib;
+        Require(sayDib.EnsureSize(view.width(), view.height()), "say native DIB allocation failed");
+        std::fill_n(sayDib.GetPixels(), view.width() * view.height(), 0xff181b20u);
+        say->DrawNativeFrame(sayDib.GetDC());
+        const QImage nativeSay = QImage(reinterpret_cast<uchar*>(sayDib.GetPixels()), view.width(),
+            view.height(), view.width() * 4, QImage::Format_RGB32);
+        const QImage qtSay = view.grabWindow().convertToFormat(QImage::Format_RGB32);
+        Require(nativeSay.save(output + "/say-scroll.native.png") && qtSay.save(output + "/say-scroll.qml.png"),
+            "say scrollbar capture pair could not be saved");
+        const auto projectedThumb = thumb->mapRectToScene(thumb->boundingRect());
+        Require(projectedThumb.contains(pixel), "Qt say thumb is offset from native geometry");
+        const std::string colors = nativeSay.pixelColor(pixel).name().toStdString() + " / "
+            + qtSay.pixelColor(pixel).name().toStdString();
+        Require(nativeSay.rect().contains(pixel) && qtSay.rect().contains(pixel)
+            && nativeSay.pixelColor(pixel) == QColor("#b8b8b8") && qtSay.pixelColor(pixel) == QColor("#b8b8b8"),
+            ("native and Qt must paint the say thumb at the same source position, got " + colors).c_str());
+        pressSayThumb();
+        g_windowMgr.DeleteWindow(say);
+        Require(!g_windowMgr.m_captureWindow && GetCapture() != g_hMainWnd,
+            "deleting the captured say owner must release Windows capture");
+        adapter.syncGameplay(mode, RenderBackendType::LegacyDirect3D7, RenderBackendType::LegacyDirect3D7, 0, 0);
+        Require(state->sayDialogScroll().isEmpty(), "retired say owner retained its Qt scrollbar");
+    }
+
     const auto savedSkills = g_session.GetHomunSkillItems();
     g_session.ClearHomunSkillItems();
     for (int id : {8001, 8002, 8003}) {

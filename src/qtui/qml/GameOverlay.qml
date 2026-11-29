@@ -469,10 +469,19 @@ Item {
         width: uiState.sayDialogWidth
         height: uiState.sayDialogHeight
         visible: uiState.sayDialogVisible
+        RoSourceScrollBar {
+            id: sayScrollBar
+            arrowPrefix: "sayDialogScroll"
+            shown: !!uiState.sayDialogScroll.track
+            trackBounds: uiState.sayDialogScroll.track || ({})
+            thumbBounds: uiState.sayDialogScroll.thumb || ({})
+            upBounds: uiState.sayDialogScroll.up || ({})
+            downBounds: uiState.sayDialogScroll.down || ({})
+        }
         Text {
             x: 10
             y: 10
-            width: parent.width - 20
+            width: Math.max(0, parent.width - 20 - (sayScrollBar.shown ? sayScrollBar.width : 0))
             height: Math.max(0, parent.height - 40)
             text: uiState.sayDialogText
             textFormat: Text.RichText

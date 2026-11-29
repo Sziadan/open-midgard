@@ -1301,6 +1301,7 @@ void UIWindowMgr::ShowRoomValidationMessage(int messageId)
 void UIWindowMgr::ShowOkMessage(std::string text, int messageId)
 {
     if(m_modalWindow)return;
+    if (m_sayDialogWnd) m_sayDialogWnd->CancelPointerCapture();
     if(m_autoMessageWnd)m_autoMessageWnd->CancelPointerCapture();
     if(m_friendOptionWnd)m_friendOptionWnd->CancelPointerCapture();
     if(auto* tip=dynamic_cast<UITipOfTheDayWnd*>(m_tipOfTheDayWnd))tip->CancelPointerCapture();

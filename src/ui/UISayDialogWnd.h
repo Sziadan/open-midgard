@@ -1,6 +1,7 @@
 #pragma once
 
 #include "UIFrameWnd.h"
+#include "core/ChatScrollBar.h"
 
 #include <string>
 #include <vector>
@@ -15,6 +16,7 @@ public:
     void Move(int x, int y) override;
     void StoreInfo() override;
     void OnDraw() override;
+    void DrawNativeFrame(HDC hdc) const;
     void OnLBtnDown(int x, int y) override;
     void OnMouseMove(int x, int y) override;
     void OnLBtnUp(int x, int y) override;
@@ -36,6 +38,9 @@ public:
     bool IsHoveringAction() const;
     bool IsPressingAction() const;
     bool GetActionRectForQt(RECT* outRect) const;
+    ro::chat::ScrollBar GetScrollBar() const;
+    RECT GetScrollRect() const;
+    void CancelPointerCapture();
 
 private:
     void SubmitAction();
@@ -60,6 +65,8 @@ private:
     std::vector<std::string> m_textLines;
     std::string m_textColor;
     size_t m_textOffset = 0;
+    ro::chat::ScrollDrag m_scrollDrag;
+    bool m_scrollDragging = false;
     ActionButton m_actionButton;
     bool m_clearOnNextText;
     bool m_hoverAction;

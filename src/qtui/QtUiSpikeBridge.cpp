@@ -25,6 +25,7 @@
 #include "ui/UISelectServerWnd.h"
 #include "ui/UIShopCommon.h"
 #include "ui/UIWindowMgr.h"
+#include "ui/UISayDialogWnd.h"
 #include "ui/UISkillSelectWnd.h"
 #include "ui/UIGuildWnd.h"
 #include "world/GameActor.h"
@@ -1164,6 +1165,7 @@ public:
         switch (msg) {
         case WM_CAPTURECHANGED:
         case WM_CANCELMODE:
+            if (g_windowMgr.m_sayDialogWnd) g_windowMgr.m_sayDialogWnd->CancelPointerCapture();
             if (g_windowMgr.m_chatWnd) g_windowMgr.m_chatWnd->CancelPointerCapture();
             if (g_windowMgr.m_subChatWndST) g_windowMgr.m_subChatWndST->CancelPointerCapture();
             if (g_windowMgr.m_subChatWndBT) g_windowMgr.m_subChatWndBT->CancelPointerCapture();

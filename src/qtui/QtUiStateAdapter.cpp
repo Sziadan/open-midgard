@@ -236,6 +236,7 @@ void ClearGameplayUiState(QtUiState* state)
     state->setSayDialogText(QString());
     state->setSayDialogAction(false, QString(), false, false);
     state->setSayDialogActionButton(QVariantMap{});
+    state->setSayDialogScroll({});
 
     state->setNpcInputVisible(false);
     state->setNpcInputGeometry(0, 0, 0, 0);
@@ -1384,6 +1385,7 @@ void PopulateSayDialogState(QtUiState* state)
         state->setSayDialogText(QString());
         state->setSayDialogAction(false, QString(), false, false);
         state->setSayDialogActionButton(QVariantMap{});
+        state->setSayDialogScroll({});
         return;
     }
 
@@ -1407,6 +1409,23 @@ void PopulateSayDialogState(QtUiState* state)
         actionButton.insert(QStringLiteral("visible"), dialogWnd->HasActionButton());
     }
     state->setSayDialogActionButton(actionButton);
+    const auto bar = dialogWnd->GetScrollBar();
+    QVariantMap scroll;
+    if (bar.maximum > 0) {
+        const RECT rail = dialogWnd->GetScrollRect();
+        const auto parts = ro::chat::ScrollLayout(rail, bar);
+        const auto localRect = [dialogWnd](RECT rect) -> QVariantMap {
+            return {
+                {"x", static_cast<int>(rect.left - dialogWnd->m_x)},
+                {"y", static_cast<int>(rect.top - dialogWnd->m_y)},
+                {"width", static_cast<int>(rect.right - rect.left)},
+                {"height", static_cast<int>(rect.bottom - rect.top)}
+            };
+        };
+        scroll = {{"track", localRect(rail)}, {"thumb", localRect(parts.thumb)},
+            {"up", localRect(parts.up)}, {"down", localRect(parts.down)}};
+    }
+    state->setSayDialogScroll(scroll);
 }
 
 void PopulateNpcInputState(QtUiState* state)

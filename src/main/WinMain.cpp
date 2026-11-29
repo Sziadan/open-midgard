@@ -3,6 +3,7 @@
 #include <imm.h>
 #include "ui/UITipOfTheDayWnd.h"
 #include "ui/UICommandListWnd.h"
+#include "ui/UISayDialogWnd.h"
 #include "ui/UIPetInfoWnd.h"
 #include "ui/UIPetEggListWnd.h"
 #include "core/TipOfTheDay.h"
@@ -533,6 +534,7 @@ LRESULT CALLBACK WindowProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam)
 {
     if(msg==WM_UNICHAR && wParam==UNICODE_NOCHAR)return TRUE;
     if (msg == WM_CAPTURECHANGED || msg == WM_CANCELMODE) {
+        if (g_windowMgr.m_sayDialogWnd) g_windowMgr.m_sayDialogWnd->CancelPointerCapture();
         if (g_windowMgr.m_chatWnd) g_windowMgr.m_chatWnd->CancelPointerCapture();
         if (g_windowMgr.m_chatRoomWnd) g_windowMgr.m_chatRoomWnd->CancelPointerCapture();
         if (g_windowMgr.m_autoMessageWnd)g_windowMgr.m_autoMessageWnd->CancelPointerCapture();
