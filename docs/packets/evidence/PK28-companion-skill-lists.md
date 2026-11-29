@@ -1,5 +1,7 @@
 # Companion skill lists
 
+The installed Basic Skin check used live companion skill lists with more rows than fit at their default height. Both renderers matched archive pixels in each frame, the six scrollbar pieces, and the resize grip. [Installed Basic Skin comparison](PK48.04-world-entry-and-companion-candidate.md#installed-basic-skin-companion-windows)
+
 Companion rows with level-use metadata show the selected and learned levels and the corresponding SP cost. The decrease and increase controls follow the reference row positions and clamp the family-specific saved value to 1 through the learned level. The companion window uses the displayed level for casts and shortcut drags. The shared skill dispatcher retains its existing raw-level behavior for other callers.
 
 The companion list uses the existing title, side, footer, scrollbar, and resize bitmaps through the game-data resolver. Native drawing and the Qt overlay share the same bitmap geometry. The original list creates Base, Mini, and Close with IDs 134, 136, and 135 in `Ref/UIItemWnd.cpp:15521`. Its action switch handles Close and has no Base or Mini branch. Replay clicks Mini through the window manager and checks that the list stays open at its current height. Live visual comparison and original pressed scrollbar art remain open.

@@ -270,7 +270,7 @@ While a zero-target `0233` awaits a successful local send, the C++ controller ho
 
 PK30.04 replays post-adoption job, experience and skill changes and captures both candidate prompts and parent-menu eligibility in native and Qt. The selected live adoption flow and independent review remain open. PK34 still owns the inventory, equipment, cart, and storage slices. [Relationship contract](evidence/PK30.01-relationship-wire.md)
 
-PK28.04 covers companion skill level controls and the native/Qt bitmap frame. Replay verifies cast and drag levels, both bounds, SP display, and release outside. Installed-skin comparison and live UI verification remain open. Preserve the player skill tree window. [Companion list evidence](evidence/PK28-companion-skill-lists.md)
+PK28.04 covers companion skill level controls and the native/Qt bitmap frame. Replay verifies cast and drag levels, both bounds, SP display, and release outside. The installed Basic Skin comparison passed for both companion status and skill-list windows. Physical modifier verification remains open. Preserve the player skill tree window. [Companion list evidence](evidence/PK28-companion-skill-lists.md)
 
 PK29.04 replay verifies same-GID mercenary refresh, replacement cleanup, actor entry after identity, and companion window cleanup on same-map warp. The selected server uses `029D` for refresh. `029E` is registered without an active sender. Live same-contract refresh and visibility re-entry passed. Independent review remains open. [Mercenary refresh evidence](evidence/PK29.04-mercenary-refresh.md) and [map reset evidence](evidence/PK28.03-companion-map-reset.md)
 

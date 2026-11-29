@@ -6022,3 +6022,7 @@ Both companions reached the first and second cells of a long manual route on ope
 ## 2026-11-29 — PK28.04 and PK29.04 blocked approaches and ground cast timing
 
 Verified one retry and reserved movement when the first waypoint was blocked for both basic chases and Arrow Shower. Fixed a fresh ground cast being sent too early when interpolation showed the moving mercenary at the range boundary. Added the moving-edge check to the production replay. [Blocked approach and range evidence](evidence/PK48.04-world-entry-and-companion-candidate.md#live-blocked-long-approaches-and-ground-cast-range)
+
+## 2026-11-29 — PK28.04 installed Basic Skin comparison
+
+Both companion status and skill-list windows matched sampled archive art in native and Qt captures after loading into the selected server. The run returned to the three-character roster. Packet replay, command window rendering, and character-select return passed. [Installed Basic Skin evidence](evidence/PK48.04-world-entry-and-companion-candidate.md#installed-basic-skin-companion-windows)
