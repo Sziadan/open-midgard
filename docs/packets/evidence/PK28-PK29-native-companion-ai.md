@@ -140,4 +140,10 @@ Lif and Mina attacked separate stationary Porings on the isolated `20080910` ser
 
 The Windows fixture dispatched a right-button message for Lif and a left-button message for Mina through the native game window, with Alt supplied by the fixture. Both clicks picked the original target. The first `0233` sent by each companion after the click carried its original target ID. The trace contained no zero-target stop after either click. The isolated server confirmed that both companions resumed their attacks. The targets' HP fell from 99,945 to 99,824 and from 99,353 to 98,250.
 
-The client returned to the three-character roster. The fixture SHA-256 was `E762C2824CD1463E49EC1FF57439BED6CBDDB9EDB272747D9E7BCB2ACB7B1AF9` and the map-server SHA-256 was `DACAF5B4B2361A508F596B64F26595DB8973C3BBB3D5255DDA45D515F2E25232`. Physical Alt and Shift handling remains open.
+The client returned to the three-character roster. The fixture SHA-256 was `E762C2824CD1463E49EC1FF57439BED6CBDDB9EDB272747D9E7BCB2ACB7B1AF9` and the map-server SHA-256 was `DACAF5B4B2361A508F596B64F26595DB8973C3BBB3D5255DDA45D515F2E25232`.
+
+### Windows input queue modifier check
+
+The isolated fixture used Windows `SendInput` while the game window was in the foreground. The client read Alt and Shift through its normal `GetAsyncKeyState` path. After Follow, Alt+right for Lif and Alt+left for Mina sent fresh targeted `0233` orders to their original Porings. Neither order was followed by a zero-target stop. Alt+Shift with each button reserved a different target while both active server targets stayed unchanged. SQL recorded damage on the original targets, from 99,952 to 99,835 and from 99,344 to 98,096. The client returned to the three-character roster and exited successfully.
+
+The local fixture used `RO_WORLD_FIXTURE_COMPANION_COMBAT_FOLLOW=1`, `RO_WORLD_FIXTURE_FOLLOW_RECLICK=1`, `RO_WORLD_FIXTURE_FOLLOW_WINDOWS_INPUT=1` and `RO_WORLD_FIXTURE_FOLLOW_WINDOWS_SHIFT=1` with `probe.py --map --companions --standalone-exe`. Fixture SHA-256 `B8288874C320FF66AA9C6B0C6640EC0DBFCE945CA912C31F5C45C3EE856067C3`. Map-server SHA-256 `DACAF5B4B2361A508F596B64F26595DB8973C3BBB3D5255DDA45D515F2E25232`. This run used injected input. Manual hardware input, the armed actor and ground skill modifier gestures, and matching deployed verification remain open.

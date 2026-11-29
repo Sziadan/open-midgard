@@ -6332,3 +6332,7 @@ Both invitation timers settled successfully in isolated two-client runs. The req
 ## 2026-11-29 — PK28.04 and PK29.04 live attack clicks after Follow
 
 The isolated Windows run verified that Lif and Mina clear their attack selections when Follow takes over. Native clicks on the same targets then produced fresh targeted `0233` requests and resumed server damage. The fixture supplied Alt. [Live same-target evidence](evidence/PK28-PK29-native-companion-ai.md#live-native-same-target-clicks-after-follow)
+
+## 2026-11-29 — PK28.04 and PK29.04 Windows modifier input
+
+Isolated Windows testing exercised the stock modifier reader through queued input. Alt+right and Alt+left restarted both companion attacks after Follow. Alt+Shift with either button reserved a new target while damage continued on both original targets. The client returned to the three-character roster. The remaining modifier gestures and matching deployed verification are open. [Windows input evidence](evidence/PK28-PK29-native-companion-ai.md#windows-input-queue-modifier-check)
