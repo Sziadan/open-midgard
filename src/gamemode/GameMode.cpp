@@ -5491,7 +5491,8 @@ bool ResolveMoveSourceTile(const CGameMode& mode, int* outTileX, int* outTileY)
     return true;
 }
 
-bool TryRequestMoveToCell(CGameMode& mode, int sourceTileX, int sourceTileY, int attrX, int attrY, bool allowRepeatDestination = false)
+bool TryRequestMoveToCell(CGameMode& mode, int sourceTileX, int sourceTileY, int attrX, int attrY,
+    bool allowRepeatDestination = false, u32 requestTick = GetTickCount())
 {
     if (!mode.m_view || !mode.m_world || !mode.m_world->m_player || mode.m_canRotateView) {
         return false;
@@ -5507,7 +5508,7 @@ bool TryRequestMoveToCell(CGameMode& mode, int sourceTileX, int sourceTileY, int
         return false;
     }
 
-    if (!SendMoveRequestPacket(attrX, attrY)) {
+    if (!SendMoveRequestPacket(attrX, attrY, requestTick)) {
         return false;
     }
 
@@ -7743,13 +7744,12 @@ bool ShouldPreserveCurrentHeldMove(const CGameMode& mode)
     return compatibleHeadingX && compatibleHeadingY;
 }
 
-void PumpHeldMoveRequest(CGameMode& mode)
+void PumpHeldMoveRequest(CGameMode& mode, u32 now = GetTickCount())
 {
     if (!mode.m_isLeftButtonHeld || !mode.m_hasHeldMoveTarget) {
         return;
     }
 
-    const u32 now = GetTickCount();
     if (LocalPlayerHasPendingMoveAck(mode, now)) {
         return;
     }
@@ -7762,7 +7762,15 @@ void PumpHeldMoveRequest(CGameMode& mode)
         return;
     }
 
-    if (TryRequestMoveToCell(mode, mode.m_heldMoveTargetCellX, mode.m_heldMoveTargetCellY)) {
+    int sourceTileX = -1;
+    int sourceTileY = -1;
+    if (!ResolveMoveSourceTile(mode, &sourceTileX, &sourceTileY)) {
+        return;
+    }
+    // The pending check above rejected any acknowledgment still within its wait window.
+    const bool retryUnacknowledged = mode.m_world->m_player->m_isWaitingMoveAck != 0;
+    if (TryRequestMoveToCell(mode, sourceTileX, sourceTileY,
+            mode.m_heldMoveTargetCellX, mode.m_heldMoveTargetCellY, retryUnacknowledged, now)) {
         mode.m_lastMoveRequestTick = now;
     }
 }
@@ -10985,6 +10993,11 @@ void ReplayClearSkillChase(CGameMode& mode){ClearSkillChase(mode);}
 bool ReplaySendMapMoveRequestPacket(int dstX, int dstY)
 {
     return SendMoveRequestPacket(dstX, dstY);
+}
+
+void ReplayPumpHeldMoveAt(CGameMode& mode, u32 now)
+{
+    PumpHeldMoveRequest(mode, now);
 }
 bool ReplayRequestUseInventoryItem(u16 itemIndex)
 {

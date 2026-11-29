@@ -7494,6 +7494,7 @@ void PartyMarkerGameModeExitReplay()
 }
 
 bool ReplaySendMapMoveRequestPacket(int dstX, int dstY);
+void ReplayPumpHeldMoveAt(CGameMode& mode, u32 now);
 void ReplayPumpSkillChaseAt(CGameMode& mode, u32 now);
 bool ReplayRequestUseInventoryItem(u16 itemIndex);
 bool ReplaySendUseSkillToIdPacket(u16 skillId, u16 skillLevel, u32 targetGid);
@@ -7513,18 +7514,26 @@ void MapMovementProductionSendReplay()
     CPlayer player;
     CGameActor target;
     CWorld world;
+    CView view;
     CGameMode mode;
     world.m_attr = &attr;
     world.m_player = &player;
     mode.m_world = &world;
+    mode.m_view = &view;
     struct RestoreMoveMode {
         CGameMode& mode;
         CMode* previous = SkillPacketReplayAccess::Current();
         int previousType = SkillPacketReplayAccess::CurrentType();
+        int previousX = g_session.m_playerPosX;
+        int previousY = g_session.m_playerPosY;
         ~RestoreMoveMode()
         {
             mode.m_runtimeActors.clear();
             mode.m_world = nullptr;
+            mode.m_view = nullptr;
+            g_pathFinder.SetMap(nullptr);
+            g_session.m_playerPosX = previousX;
+            g_session.m_playerPosY = previousY;
             SkillPacketReplayAccess::Restore(previous, previousType);
         }
     } restore{mode};
@@ -7546,6 +7555,46 @@ void MapMovementProductionSendReplay()
     Require(captured[5] == 0x55 && captured[6] == 0x6A && captured[7] == 0xB0,
         "production movement destination differs from the selected server's byte-5 coordinate field");
 
+    // Start at the held-input pump, which owns path validation and destination deduplication.
+    connection->Disconnect();
+    player.m_isWaitingMoveAck = 0;
+    mode.GetClientCoor(20, 20, player.m_pos.x, player.m_pos.z);
+    g_session.m_playerPosX = g_session.m_playerPosY = 20;
+    mode.m_isLeftButtonHeld = 1;
+    mode.m_hasHeldMoveTarget = 1;
+    mode.m_heldMoveTargetCellX = 24;
+    mode.m_heldMoveTargetCellY = 23;
+    constexpr u32 firstAttempt = 0xfffffe0cu;
+    ReplayPumpHeldMoveAt(mode, firstAttempt);
+    Require(!player.m_isWaitingMoveAck && mode.m_lastMoveRequestTick == 0
+        && mode.m_lastMoveRequestCellX == -1 && mode.m_lastMoveRequestCellY == -1,
+        "failed held movement write recorded a destination or acknowledgment");
+    {
+        LoopbackPeer heldPeer(*connection);
+        const auto verifyHeldFrame = [&](u32 tick) {
+            const auto frame = heldPeer.ReceiveExact(8);
+            Require(frame[0] == 0xa7 && frame[1] == 0 && frame[5] == 6 && frame[6] == 1 && frame[7] == 0x70
+                && player.m_isWaitingMoveAck && player.m_moveReqTick == tick
+                && mode.m_lastMoveRequestTick == tick && mode.m_lastMoveRequestCellX == 24
+                && mode.m_lastMoveRequestCellY == 23,
+                "held movement did not send the requested cell and arm its acknowledgment");
+        };
+        ReplayPumpHeldMoveAt(mode, firstAttempt);
+        verifyHeldFrame(firstAttempt);
+        ReplayPumpHeldMoveAt(mode, firstAttempt + 1000u);
+        Require(SelectSocket(heldPeer.peer.value, true, false, std::chrono::milliseconds(20)) == 0,
+            "held movement retried inside its wrapped acknowledgment window");
+        ReplayPumpHeldMoveAt(mode, firstAttempt + 1001u);
+        verifyHeldFrame(firstAttempt + 1001u);
+        player.m_isWaitingMoveAck = 0; // The receive replay covers the 0087 flag transition.
+        ReplayPumpHeldMoveAt(mode, firstAttempt + 2002u);
+        Require(SelectSocket(heldPeer.peer.value, true, false, std::chrono::milliseconds(20)) == 0,
+            "held movement resent an acknowledged destination");
+        connection->Disconnect();
+    }
+    mode.m_isLeftButtonHeld = 0;
+    mode.m_hasHeldMoveTarget = 0;
+
     connection->Disconnect();
     player.m_isWaitingMoveAck = 0;
     player.m_destCellX = player.m_destCellZ = -1;
@@ -7561,7 +7610,6 @@ void MapMovementProductionSendReplay()
     player.m_skillAttackRange = 5;
     mode.SynchronizePlayerSkillProceed(&player, false);
 
-    constexpr u32 firstAttempt = 0xfffffe0cu;
     ReplayPumpSkillChaseAt(mode, firstAttempt);
     Require(!player.m_isWaitingMoveAck && player.m_destCellX == -1 && player.m_destCellZ == -1,
         "failed skill approach write consumed its destination or armed an acknowledgment");

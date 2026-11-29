@@ -5549,3 +5549,9 @@ Commit subject `test(PK12.05): verify guild expulsion and roster ordering`. Next
 The Vulkan input preview now clicks the production context-menu request, captures 00E4, accepts the selected loopback 01F5 response through the production packet loop, and renders the expected peer. The targeted driver run passed and captured the panel with level 37. Full packet stream, commerce item-detail rendering, and recovery rendering passed on the serial rerun. Local build and replay availability is established. Live commerce acceptance remains open. [Commerce evidence](evidence/PK45.04-commerce-self-review-replay-blocker.md#current-runtime-evidence)
 
 Commit subject `test(PK45.04): verify trade activation through the rendered socket path`. Next is the PK46.04 outbound source and replay review.
+
+## 2026-11-29 — PK46.04 held movement and outbound review
+
+Held movement now retries an unacknowledged destination after the inclusive timeout and preserves the acknowledged-destination deduplication. The production pump replay checks failed write ownership, successful reconnect, and the same packed destination at 1001 ms across rollover. The outbound review also reconciles the selected movement, commerce, and guild request evidence. NPC Buy and Sell now enter the replay from the native chooser before the exact seven-byte C5 capture. The held-movement build passed all 213 application checks and all 484 standalone checks. The final stream, world-entry handoff, NPC shop render, and plan checks passed. Live movement and NPC server behavior remain open. [Outbound self-review](evidence/PK46.04-bounded-self-review.md#movement-commerce-and-guild-pass)
+
+Commit subject `packet(PK46.04): retry held movement after an expired acknowledgment`. Next is the mail and auction outbound slice.

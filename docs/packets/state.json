@@ -2012,7 +2012,7 @@
       "evidence": [
         "docs/packets/evidence/PK46.04-bounded-self-review.md"
       ],
-      "commit_subject": null
+      "commit_subject": "packet(PK46.04): retry held movement after an expired acknowledgment"
     },
     "PK47.01": {
       "status": "COMPLETED",

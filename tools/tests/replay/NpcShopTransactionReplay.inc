@@ -1,7 +1,7 @@
 void NpcShopTransactionReplay()
 {
     SetCase("npc_shop_transaction_replay", "PK37.09", "selected-20080910-shop-c5-c8-c9-ca-cb",
-        "CGameMode::SendMsg -> NPC shop production sender; production packet router -> NPC shop handlers");
+        "UIChooseSellBuyWnd or CGameMode::SendMsg -> NPC shop production sender; production packet router -> NPC shop handlers");
     // PacketStreamReplay main owns the one process-wide Qt application.
 
     CGameMode mode;
@@ -62,6 +62,17 @@ void NpcShopTransactionReplay()
     };
     const auto sendMsg = [&](int message, msgparam_t first = 0) {
         return mode.SendMsg(message, first, 0, 0) != 0;
+    };
+    const auto clickChoice = [&](UIChooseSellBuyWnd::ButtonId button) {
+        auto* chooser = g_windowMgr.m_chooseSellBuyWnd;
+        Require(chooser && chooser->m_show, "NPC shop choice click requires a visible chooser");
+        const int x = chooser->m_x + (button == UIChooseSellBuyWnd::ButtonBuy ? 20 : 96);
+        const int y = chooser->m_y + 52;
+        chooser->OnLBtnDown(x, y);
+        Require(chooser->GetPressedButton() == button, "NPC shop chooser hit the wrong choice");
+        chooser->OnLBtnUp(x, y);
+        Require(g_session.m_shopChoicePending && !chooser->m_show,
+            "accepted NPC shop choice click did not hand ownership to the pending request");
     };
     const auto noOutbound = [&]() {
         Require(SelectSocket(peer.peer.value, true, false, std::chrono::milliseconds(40)) == 0,
@@ -164,7 +175,7 @@ void NpcShopTransactionReplay()
         << ",\"c7_cleared_choice_pending\":true,\"outcome\":\"PASS\"}\n";
     // Start over with a fresh chooser; C4 invalidates a prior unresolved choice/result.
     choose(0x11223344u);
-    Require(sendMsg(CGameMode::GameMsg_RequestShopDealType, 0), "valid buy choice was rejected");
+    clickChoice(UIChooseSellBuyWnd::ButtonBuy);
     const std::vector<u8> c5Buy=peer.ReceiveExact(7);
     Require(c5Buy==std::vector<u8>({0xc5,0,0x44,0x33,0x22,0x11,0}),"buy C5 type bytes differ");
     addBuyQuote();
@@ -229,7 +240,7 @@ void NpcShopTransactionReplay()
 
     // Sell must be validated against the unchanged C7 quote and current inventory snapshot.
     choose(0x55667788u);
-    Require(sendMsg(CGameMode::GameMsg_RequestShopDealType, 1), "valid sell choice was rejected");
+    clickChoice(UIChooseSellBuyWnd::ButtonSell);
     (void)peer.ReceiveExact(7);
     addSellQuote();
     Require(g_session.AdjustNpcShopDealBySourceRow(0, 2), "could not add a quoted sell row");
