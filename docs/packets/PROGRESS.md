@@ -6380,3 +6380,7 @@ Pinned Hercules map receiver registrations and size entries establish the client
 ## 2026-11-30 — PK46.02 live Exit to Windows retry
 
 The selected server refused the Windows game menu's first `018A` while the character was hiding. The same client sent a fresh request after Hiding cleared and honored `018B` success. The client exited cleanly and the map server recorded logout. [Live exit evidence](evidence/PK46.02-map-exit-to-windows-request.md#live-exit-refusal-and-retry)
+
+## 2026-11-30 — PK46.02 live Return to Save Point
+
+The Windows chooser sent the selected `00B2` request from a living character and again after death. The server ignored the first request and sent the dead player to the configured Izlude save point. The recovered character moved and the server saved the new location. [Live save-point evidence](evidence/PK46.02-map-return-save-point-request.md#live-save-point-respawn)
