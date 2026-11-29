@@ -1,4 +1,5 @@
 #include "UICommandListWnd.h"
+#include "UiSkin.h"
 #include "ChatScrollBarUi.h"
 #include "UIWindowMgr.h"
 #include "core/Globals.h"
@@ -8,7 +9,6 @@
 #include "session/Session.h"
 #include <algorithm>
 #include <cstring>
-#include <cstdio>
 #if RO_ENABLE_QT6_UI
 #include <QFont>
 #include <QImage>
@@ -50,11 +50,23 @@ std::pair<const ro::chat::CommandListEntry*,std::size_t> Table(int state)
 }
 }
 
-UICommandListTab::UICommandListTab()
+UICommandListTab::UICommandListTab(const std::string& skin)
 {
     m_id=117;Create(20,132);m_state=0;
-    for(int i=0;i<3;++i){char name[64];std::snprintf(name,sizeof(name),"basic_interface\\tab_cmd_%02d.bmp",i+1);
-        m_bitmaps[i]=LoadChatRoomSkinBitmap(name,false);m_uris[i]=ChatRoomBitmapUri(m_bitmaps[i]);}
+    RefreshSkin(skin);
+}
+void UICommandListTab::RefreshSkin(const std::string& skin)
+{
+    const char* names[] = {
+        "basic_interface\\tab_cmd_01.bmp",
+        "basic_interface\\tab_cmd_02.bmp",
+        "basic_interface\\tab_cmd_03.bmp",
+    };
+    for (std::size_t i = 0; i < m_bitmaps.size(); ++i) {
+        m_bitmaps[i] = LoadUiSkinBitmap(skin, names[i], false);
+        m_uris[i] = ChatRoomBitmapUri(m_bitmaps[i]);
+    }
+    Invalidate();
 }
 const shopui::BitmapPixels& UICommandListTab::GetBitmap() const
 {
@@ -99,15 +111,36 @@ void UICommandListScrollBar::OnDraw()
 UICommandListWnd::UICommandListWnd()
 {
     m_id=112;m_defPushId=117;m_defCancelPushId=117;Create(250,200);
-    m_tab=new UICommandListTab();m_tab->Move(0,17);AddChild(m_tab);
+    const auto skin=ReadSelectedUiSkin();
+    m_tab=new UICommandListTab(skin);m_tab->Move(0,17);AddChild(m_tab);
     m_scroll=new UICommandListScrollBar(this);m_scroll->Move(m_w-15,14);AddChild(m_scroll);
     const char* names[]={"base","close"};
     for(int i=0;i<2;++i){const auto base=std::string("basic_interface\\sys_")+names[i];
-        m_buttons[i]=new UIFriendOptionButton(134+i,(base+"_off.bmp").c_str(),(base+"_on.bmp").c_str(),(base+"_on.bmp").c_str(),11,11);
+        m_buttons[i]=new UIFriendOptionButton(134+i,(base+"_off.bmp").c_str(),(base+"_on.bmp").c_str(),(base+"_on.bmp").c_str(),11,11,skin);
         m_buttons[i]->Move(i?m_w-14:3,3);m_buttons[i]->SetToolTip(i?"Alt+Y":"");AddChild(m_buttons[i]);}
-    for(int i=0;i<2;++i){m_indicators[i]=LoadChatRoomSkinBitmap(i?"basic_interface\\grp_online.bmp":"basic_interface\\grp_offline.bmp");m_indicatorUris[i]=ChatRoomBitmapUri(m_indicators[i]);}
-    const char* frame[]={"titlebar_left.bmp","titlebar_mid.bmp","titlebar_right.bmp","itemwin_left.bmp","itemwin_right.bmp","btnbar_left.bmp","btnbar_mid.bmp","btnbar_right.bmp"};
-    for(int i=0;i<8;++i){m_frame[i]=LoadChatRoomSkinBitmap((std::string("basic_interface\\")+frame[i]).c_str(),false);m_frameUris[i]=ChatRoomBitmapUri(m_frame[i]);}
+    RefreshFrameSkin(skin);
+}
+void UICommandListWnd::RefreshSkin(const std::string& skin)
+{
+    m_tab->RefreshSkin(skin);
+    for(auto* button:m_buttons)button->RefreshSkin(skin);
+    RefreshFrameSkin(skin);
+    Invalidate();
+}
+void UICommandListWnd::RefreshFrameSkin(const std::string& skin)
+{
+    const char* indicators[] = {"basic_interface\\grp_offline.bmp", "basic_interface\\grp_online.bmp"};
+    for (std::size_t i = 0; i < m_indicators.size(); ++i) {
+        m_indicators[i] = LoadUiSkinBitmap(skin, indicators[i]);
+        m_indicatorUris[i] = ChatRoomBitmapUri(m_indicators[i]);
+    }
+    const char* frame[] = {"titlebar_left.bmp", "titlebar_mid.bmp", "titlebar_right.bmp",
+        "itemwin_left.bmp", "itemwin_right.bmp", "btnbar_left.bmp", "btnbar_mid.bmp", "btnbar_right.bmp"};
+    for (std::size_t i = 0; i < m_frame.size(); ++i) {
+        const std::string name = std::string("basic_interface\\") + frame[i];
+        m_frame[i] = LoadUiSkinBitmap(skin, name.c_str(), false);
+        m_frameUris[i] = ChatRoomBitmapUri(m_frame[i]);
+    }
 }
 void UICommandListWnd::Move(int x,int y)
 {

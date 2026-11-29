@@ -179,14 +179,21 @@ void CheckOptionSkinComboUi(QGuiApplication& app, QQuickView& view, CGameMode& m
     for (const auto* skin : {"A", "B", "C", "D", "E", "F"}) {
         Require(QDir().mkpath(output + "/skin/" + skin), "create options skin fixture failed");
     }
-    const auto skinPath = output + "/skin/B/basic_interface/";
+    const auto skinRoot = output + "/skin/B/";
+    const auto skinPath = skinRoot + "basic_interface/";
     Require(QDir().mkpath(skinPath), "create skin B bitmap directory failed");
-    QImage whisperBitmap(8, 18, QImage::Format_RGB32);
-    whisperBitmap.fill(0xff8946aau);
-    QImage titleBitmap(20, 16, QImage::Format_RGB32);
-    titleBitmap.fill(0xff305c94u);
-    Require(whisperBitmap.save(skinPath + "dialog_btn0.bmp") && titleBitmap.save(skinPath + "titlebar_fix.bmp"),
-        "write live interface skin fixture failed");
+    const auto saveBitmap = [](const QString& path, int width, int height, QRgb color) {
+        QImage bitmap(width, height, QImage::Format_RGB32);
+        bitmap.fill(color);
+        Require(bitmap.save(path), "write live interface skin fixture failed");
+    };
+    saveBitmap(skinPath + "dialog_btn0.bmp", 8, 18, 0xff8946aau);
+    saveBitmap(skinPath + "titlebar_fix.bmp", 20, 16, 0xff305c94u);
+    saveBitmap(skinRoot + "checkbox_1.bmp", 10, 10, 0xff6652a1u);
+    saveBitmap(skinPath + "sys_close_off.bmp", 12, 12, 0xff369da2u);
+    saveBitmap(skinPath + "tab_cmd_02.bmp", 20, 132, 0xff8d4d39u);
+    saveBitmap(skinPath + "titlebar_left.bmp", 12, 17, 0xff417196u);
+    saveBitmap(skinPath + "grp_online.bmp", 8, 8, 0xffa74767u);
 
     Require(SaveSettingsIniString("Graphics", "SkinName", "C"), "save initial skin fixture failed");
     g_windowMgr.EnsureChatWindowVisible();
@@ -202,13 +209,27 @@ void CheckOptionSkinComboUi(QGuiApplication& app, QQuickView& view, CGameMode& m
     room->Move(940, 460);
     room->SetTitleText("Skin change draft");
     const std::string basicRoomTitle = room->GetFrameUri(true);
-    auto* option = static_cast<UIOptionWnd*>(g_windowMgr.MakeWindow(UIWindowMgr::WID_OPTIONWND));
-    Require(option != nullptr, "options factory did not produce its window");
-    option->Move(220, 180);
+    auto* friends = static_cast<UIFriendOptionWnd*>(g_windowMgr.MakeWindow(UIWindowMgr::WID_FRIENDOPTIONWND));
+    auto* commands = static_cast<UICommandListWnd*>(g_windowMgr.MakeWindow(UIWindowMgr::WID_COMMANDLISTWND));
+    Require(friends && commands, "friend options or command list missing before skin change");
+    friends->Move(30, 515);
+    commands->Move(945, 60);
     const auto click = [](int x, int y) {
         g_windowMgr.OnLBtnDown(x, y);
         g_windowMgr.OnLBtnUp(x, y);
     };
+    auto* check = friends->GetCheckBox(0);
+    if (!check->IsChecked()) click(check->m_x + 1, check->m_y + 1);
+    click(commands->m_x + 5, commands->m_y + 62);
+    commands->OnWheel(-120);
+    const int commandOffset = commands->GetOffset();
+    Require(check->IsChecked() && commands->GetTab()->m_state == 1 && commandOffset > 0,
+        "live skin fixture could not set friend preference and command viewport");
+    const auto basicCheck = check->GetBitmapUri();
+    const auto basicCommandTab = commands->GetTab()->GetBitmapUri();
+    auto* option = static_cast<UIOptionWnd*>(g_windowMgr.MakeWindow(UIWindowMgr::WID_OPTIONWND));
+    Require(option != nullptr, "options factory did not produce its window");
+    option->Move(220, 180);
     UIOptionWnd::DisplayData display;
     Require(option->GetDisplayDataForQt(&display) && !display.collapsed, "options fixture not expanded");
     const auto graphics = std::find_if(display.tabs.begin(), display.tabs.end(),
@@ -264,6 +285,18 @@ void CheckOptionSkinComboUi(QGuiApplication& app, QQuickView& view, CGameMode& m
     Require(rooms.size() == 1, "Qt room settings projection missing after skin change");
     verifyImage(whisper.value("image").toString(), 0xff8946aau);
     verifyImage(rooms.front().toMap().value("titlebar").toString(), 0xff305c94u);
+    const auto friendUi = chatUi.value("friendOptions").toMap();
+    const auto commandUi = chatUi.value("commandList").toMap();
+    const auto firstCheck = friendUi.value("checks").toList().value(0).toMap();
+    Require(firstCheck.value("checked").toBool() && check->IsChecked()
+        && commands->GetTab()->m_state == 1 && commands->GetOffset() == commandOffset,
+        "skin refresh reset the friend preference or command viewport");
+    verifyImage(firstCheck.value("artwork").toString(), 0xff6652a1u);
+    verifyImage(friendUi.value("close").toMap().value("artwork").toString(), 0xff369da2u);
+    verifyImage(commandUi.value("tab").toMap().value("artwork").toString(), 0xff8d4d39u);
+    verifyImage(commandUi.value("buttons").toList().value(1).toMap().value("artwork").toString(), 0xff369da2u);
+    verifyImage(commandUi.value("indicatorOn").toString(), 0xffa74767u);
+    verifyImage(commandUi.value("framePieces").toList().value(0).toMap().value("artwork").toString(), 0xff417196u);
     open();
     click(-1, -1);
     Require(!option->GetSkinCombo() && TryLoadSettingsIniString("Graphics", "SkinName", &saved) && saved == "B",
@@ -274,6 +307,8 @@ void CheckOptionSkinComboUi(QGuiApplication& app, QQuickView& view, CGameMode& m
         "clicking Basic Skin did not clear the named skin");
     Require(chat->GetLayoutDisplay().whisperComboUri == basicWhisper && room->GetFrameUri(true) == basicRoomTitle
         && room->GetTitleText() == "Skin change draft", "Basic Skin did not restore originally loaded art");
+    Require(check->GetBitmapUri() == basicCheck && commands->GetTab()->GetBitmapUri() == basicCommandTab
+        && check->IsChecked() && commands->GetOffset() == commandOffset, "Basic Skin did not restore friend and command art");
     open();
     option->SetShow(0);
     Require(!option->GetSkinCombo(), "hiding options left a detached skin combo");

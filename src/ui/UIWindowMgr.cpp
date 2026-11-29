@@ -3468,6 +3468,8 @@ void UIWindowMgr::RefreshInterfaceSkins()
 {
     const auto skin = ReadSelectedUiSkin();
     if (m_chatWnd) m_chatWnd->RefreshSkin(skin);
+    if (m_friendOptionWnd) m_friendOptionWnd->RefreshSkin(skin);
+    if (auto* commands = dynamic_cast<UICommandListWnd*>(m_commandListWnd)) commands->RefreshSkin(skin);
     for (auto* settings : {m_chatRoomMakeWnd, m_chatRoomChangeWnd}) {
         if (settings) settings->RefreshSkin(skin);
     }

@@ -21,6 +21,7 @@
 #include "ui/UIItemInfoWnd.h"
 #include "ui/UINewChatWnd.h"
 #include "ui/UIChatRoomSettingsWnd.h"
+#include "ui/UICommandListWnd.h"
 #include "ui/UIOptionWnd.h"
 #include "ui/UISourceCombo.h"
 #include "core/SettingsIni.h"

@@ -7,7 +7,8 @@
 class UICommandListWnd;
 class UICommandListTab : public UIWindow {
 public:
-    UICommandListTab();
+    explicit UICommandListTab(const std::string& skin);
+    void RefreshSkin(const std::string& skin);
     const shopui::BitmapPixels& GetBitmap() const;
     std::string GetBitmapUri() const;
     void OnDraw() override;
@@ -44,6 +45,7 @@ struct CommandListFramePiece {
 class UICommandListWnd : public UIFrameWnd {
 public:
     UICommandListWnd();
+    void RefreshSkin(const std::string& skin);
     UICommandListTab* GetTab() const {return m_tab;}
     UICommandListScrollBar* GetScrollControl() const {return m_scroll;}
     const std::array<UIFriendOptionButton*,2>& GetButtons() const {return m_buttons;}
@@ -68,6 +70,7 @@ public:
     bool CanReceiveKeyInput() const override {return true;}
     msgresult_t SendMsg(UIWindow*,int,msgparam_t,msgparam_t,msgparam_t) override;
 private:
+    void RefreshFrameSkin(const std::string& skin);
     int Scroll(msgparam_t delta);
     std::string HoverHelp(int index) const;
     UICommandListTab* m_tab;

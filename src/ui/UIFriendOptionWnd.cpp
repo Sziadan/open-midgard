@@ -1,4 +1,5 @@
 #include "UIFriendOptionWnd.h"
+#include "UiSkin.h"
 #include "UIWindowMgr.h"
 #include "core/Globals.h"
 #include "core/UiMessageStrings.h"
@@ -28,12 +29,28 @@ void Text(HDC dc,RECT r,const std::string& text,u32 rgb=0,bool centeredVerticall
 #endif
 }
 }
-UIFriendOptionButton::UIFriendOptionButton(int id,const char* normal,const char* hover,const char* pressed,int width,int height)
+UIFriendOptionButton::UIFriendOptionButton(int id,const char* normal,const char* hover,const char* pressed,
+    int width,int height,const std::string& skin)
+    : m_skinNames{normal,hover,pressed},m_defaultWidth(width),m_defaultHeight(height)
 {
-    m_id=id;m_button.id=id;const char* names[]={normal,hover,pressed};int loadedWidth=0,loadedHeight=0;
-    for(int i=0;i<3;++i){m_button.bitmaps[i]=LoadChatRoomSkinBitmap(names[i]);m_button.uris[i]=ChatRoomBitmapUri(m_button.bitmaps[i]);
-        if(m_button.bitmaps[i].IsValid()){loadedWidth=(std::max)(loadedWidth,m_button.bitmaps[i].width);loadedHeight=(std::max)(loadedHeight,m_button.bitmaps[i].height);}}
-    Create(loadedWidth?loadedWidth:width,loadedHeight?loadedHeight:height);
+    m_id=id;
+    m_button.id=id;
+    RefreshSkin(skin);
+}
+void UIFriendOptionButton::RefreshSkin(const std::string& skin)
+{
+    int loadedWidth=0,loadedHeight=0;
+    for(std::size_t i=0;i<m_skinNames.size();++i){
+        auto& bitmap=m_button.bitmaps[i];
+        bitmap=LoadUiSkinBitmap(skin,m_skinNames[i].c_str());
+        m_button.uris[i]=ChatRoomBitmapUri(bitmap);
+        if(bitmap.IsValid()){
+            loadedWidth=(std::max)(loadedWidth,bitmap.width);
+            loadedHeight=(std::max)(loadedHeight,bitmap.height);
+        }
+    }
+    Resize(loadedWidth?loadedWidth:m_defaultWidth,loadedHeight?loadedHeight:m_defaultHeight);
+    Invalidate();
 }
 void UIFriendOptionButton::CancelPointerCapture(){m_pressed=false;Invalidate();}
 void UIFriendOptionButton::OnLBtnDown(int x,int y){if(!m_isDisabled && In(*this,x,y)){m_pressed=true;m_hover=true;Invalidate();}}
@@ -58,14 +75,22 @@ void UIFriendOptionButton::OnDraw()
     else {const int shade=m_pressed?180:210;shopui::FillRectColor(dc,{m_x,m_y,m_x+m_w,m_y+m_h},RGB(shade,shade,shade));Text(dc,{m_x,m_y,m_x+m_w,m_y+m_h},m_text.empty()?(m_id==135?"x":"*"):m_text);}
     ReleaseDrawTarget(dc);
 }
-UIFriendOptionCheckBox::UIFriendOptionCheckBox(std::string label,bool checked,int maximumWidth):m_checked(checked)
+UIFriendOptionCheckBox::UIFriendOptionCheckBox(std::string label,bool checked,int maximumWidth,
+    const std::string& skin):m_checked(checked)
 {
     m_id=147;m_text=std::move(label);int width=static_cast<int>(m_text.size())*6;
 #if RO_ENABLE_QT6_UI
     QFont font("Segoe UI");font.setPixelSize(12);width=QFontMetrics(font).horizontalAdvance(QString::fromUtf8(m_text.c_str()));
 #endif
-    Create((std::min)(width+12,maximumWidth),12);m_on=LoadChatRoomSkinBitmap("checkbox_1.bmp");m_off=LoadChatRoomSkinBitmap("checkbox_0.bmp");
+    Create((std::min)(width+12,maximumWidth),12);
+    RefreshSkin(skin);
+}
+void UIFriendOptionCheckBox::RefreshSkin(const std::string& skin)
+{
+    m_on=LoadUiSkinBitmap(skin,"checkbox_1.bmp");
+    m_off=LoadUiSkinBitmap(skin,"checkbox_0.bmp");
     m_onUri=ChatRoomBitmapUri(m_on);m_offUri=ChatRoomBitmapUri(m_off);
+    Invalidate();
 }
 void UIFriendOptionCheckBox::OnLBtnDown(int,int)
 {
@@ -87,9 +112,16 @@ UIFriendOptionWnd::UIFriendOptionWnd()
     m_id=68;Create(280,120);ro::UiMessageStrings table;table.Load();m_caption=table.Get(355,"Friend settings");
     const int ids[]={361,359,362};const char* fallback[]={"Open private windows","Open friend private windows","Play private-window sound"};
     const bool values[]={g_session.m_isShowWhisperWnd,g_session.m_isShowWhisperWnd_Friend,g_session.m_isPlayWhisperOpenSound};
-    for(int i=0;i<3;++i){m_rows[i]=new UIFriendOptionCheckBox(table.Get(ids[i],fallback[i]),values[i]);m_rows[i]->Move(6,21+16*i);AddChild(m_rows[i]);}
-    m_close=new UIFriendOptionButton(135,"basic_interface\\sys_close_off.bmp","basic_interface\\sys_close_on.bmp","basic_interface\\sys_close_on.bmp",12,12);
+    const auto skin=ReadSelectedUiSkin();
+    for(int i=0;i<3;++i){m_rows[i]=new UIFriendOptionCheckBox(table.Get(ids[i],fallback[i]),values[i],265,skin);m_rows[i]->Move(6,21+16*i);AddChild(m_rows[i]);}
+    m_close=new UIFriendOptionButton(135,"basic_interface\\sys_close_off.bmp","basic_interface\\sys_close_on.bmp","basic_interface\\sys_close_on.bmp",12,12,skin);
     m_close->Move(266,3);m_close->SetToolTip("Alt+I");AddChild(m_close);
+}
+void UIFriendOptionWnd::RefreshSkin(const std::string& skin)
+{
+    for(auto* row:m_rows)row->RefreshSkin(skin);
+    m_close->RefreshSkin(skin);
+    Invalidate();
 }
 void UIFriendOptionWnd::Move(int x,int y)
 {
