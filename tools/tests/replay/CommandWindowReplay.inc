@@ -187,6 +187,14 @@
             pressThumb();
             say->SetShow(0);
             Require(!g_windowMgr.m_captureWindow, "Hiding the say viewer must cancel thumb capture");
+            say->ClearText();
+            say->AppendText(42, "Unknown ^nItemID^2147483647!");
+            Require(say->GetDisplayText() == "Unknown \r\n \r\n!",
+                "Missing item metadata must occupy one blank source row");
+            say->ClearText();
+            say->AppendText(42, "Zero ^nItemID^F!\r\nMalformed ^nItemID^?");
+            Require(say->GetDisplayText() == "Zero \r\n!\r\nMalformed ^nItemID^?",
+                "Decimal zero must skip the item row and a marker without hex digits must stay literal");
             g_windowMgr.DeleteWindow(say);
         }
         auto* close=window->GetButtons()[1];g_windowMgr.ProcessSourceHoverFrame(close->m_x+1,close->m_y+1);

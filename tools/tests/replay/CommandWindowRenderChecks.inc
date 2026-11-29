@@ -79,7 +79,11 @@ void CheckCommandWindowUi(QGuiApplication& app,QQuickView& view,QtUiState* state
         for(int i=0;i<=787;++i)messages<<(i==787?"COMMAND HOVER HELP FIXTURE":"")<<"#\r\n";
         Require(messages.good(),"command help fixture message table failed");
     }
-    std::filesystem::current_path(assets);g_readFolderFirst=1;g_codePage=65001;g_serviceType=ServiceKorea;
+    g_readFolderFirst = 1;
+    const auto* potion = g_ttemmgr.GetMetadata(501);
+    Require(potion && potion->identifiedDisplayName == "Red Potion",
+        "command render fixture must load the identified item table before changing the asset folder");
+    std::filesystem::current_path(assets);g_codePage=65001;g_serviceType=ServiceKorea;
     SetRuntimeUiScalePercent(100);
     g_session.m_cmdOnOffSet.clear();
     for(const auto& item:ro::chat::SourceCommandToggles)g_session.m_cmdOnOffSet.push_back({item.value==134?1:0,item.value});
@@ -210,6 +214,16 @@ void CheckCommandWindowUi(QGuiApplication& app,QQuickView& view,QtUiState* state
         // Keep the pixel sample clear of the fixture's chat and cart overlays.
         say->Move(30, 160);
         say->Resize(360, 110);
+        say->AppendText(42, "^112233Find ^nItemID^501A now");
+        const auto itemRows = say->GetDisplayText();
+        Require(itemRows == "^112233Find \r\n^112233Red Potion\r\n^112233 now",
+            ("say marker resolved unexpected rows: " + itemRows).c_str());
+        Require(adapter.syncGameplay(mode, RenderBackendType::LegacyDirect3D7,
+            RenderBackendType::LegacyDirect3D7, 0, 0)
+            && state->sayDialogText().contains(QStringLiteral("Red Potion"))
+            && !state->sayDialogText().contains(QStringLiteral("^nItemID^")),
+            "Qt say projection must receive the resolved item row");
+        say->ClearText();
         say->AppendText(42, "One\r\nTwo\r\nThree\r\nFour\r\nFive\r\nSix\r\nSeven");
         const RECT rail = say->GetScrollRect();
         const int thumbX = rail.left + 5;

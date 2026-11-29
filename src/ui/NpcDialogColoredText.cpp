@@ -1,7 +1,12 @@
 #include "NpcDialogColoredText.h"
 
 #include "core/Globals.h"
+#include "item/Item.h"
 #include "render/DC.h"
+
+#include <algorithm>
+#include <charconv>
+#include <string_view>
 
 #if RO_ENABLE_QT6_UI
 #include <QFont>
@@ -472,56 +477,85 @@ static int LayoutNpcSayDialogColoredText(HDC hdc, const RECT& textRect, const st
 std::vector<std::string> SplitNpcSayDialogRows(const std::string& text, std::string& carriedColor)
 {
     constexpr size_t rowBytes = 35;
+    constexpr std::string_view itemMarker = "^nItemID^";
     std::vector<std::string> rows;
-    size_t start = 0;
-    while (start < text.size()) {
-        size_t cursor = start;
-        size_t visibleBytes = 0;
-        size_t lastSpace = start;
-        while (cursor < text.size() && text[cursor] != '\r' && text[cursor] != '\n') {
-            if (IsColorCodeAt(text, cursor)) {
-                cursor += 7;
-                continue;
-            }
-
-            size_t next = NextTextBoundary(text, cursor, g_codePage == 65001);
+    const auto advance = [](const std::string& bytes, size_t at) {
 #if RO_PLATFORM_WINDOWS
-            if (g_codePage != 65001) {
-                next = static_cast<size_t>(CharNextExA(static_cast<WORD>(g_codePage), text.c_str() + cursor, 0) - text.c_str());
-                next = (std::max)(cursor + 1, (std::min)(next, text.size()));
-            }
+        if (g_codePage != 65001) {
+            const auto* next = CharNextExA(static_cast<WORD>(g_codePage), bytes.c_str() + at, 0);
+            return std::clamp(static_cast<size_t>(next - bytes.c_str()), at + 1, bytes.size());
+        }
 #endif
-            visibleBytes += next - cursor;
-            cursor = next;
-            if (cursor < text.size() && text[cursor] == ' ') {
-                do {
-                    ++cursor;
-                    ++visibleBytes;
-                } while (cursor < text.size() && text[cursor] == ' ');
-                lastSpace = cursor;
-            }
-            if (visibleBytes >= rowBytes) {
-                if (lastSpace > start) {
-                    cursor = lastSpace;
-                }
-                break;
-            }
-        }
+        return NextTextBoundary(bytes, at, g_codePage == 65001);
+    };
 
-        rows.push_back(carriedColor + text.substr(start, cursor - start));
-        for (size_t i = start; i < cursor; ++i) {
-            if (IsColorCodeAt(text, i)) {
-                carriedColor = text.substr(i, 7);
-                i += 6;
+    const auto appendRow = [&](const std::string& row) {
+        rows.push_back(carriedColor + row);
+        for (size_t i = 0; i < row.size();) {
+            if (IsColorCodeAt(row, i)) {
+                carriedColor = row.substr(i, 7);
+                i += 7;
+            } else {
+                i = advance(row, i);
             }
         }
-        start = cursor;
-        if (start < text.size() && text[start] == '\r') {
-            ++start;
+    };
+
+    size_t start = 0;
+    size_t cursor = 0;
+    size_t lastSpace = 0;
+    size_t limit = rowBytes;
+    while (cursor < text.size()) {
+        if (text[cursor] == '\r' || text[cursor] == '\n') {
+            appendRow(text.substr(start, cursor - start));
+            if (text[cursor++] == '\r') {
+                while (cursor < text.size() && text[cursor] == '\n') {
+                    ++cursor;
+                }
+            }
+            start = cursor;
+            limit = start + rowBytes;
+            continue;
         }
-        if (start < text.size() && text[start] == '\n') {
-            ++start;
+        if (IsColorCodeAt(text, cursor)) {
+            cursor += 7;
+            limit += 7;
+        } else if (text.compare(cursor, itemMarker.size(), itemMarker) == 0
+            && cursor + itemMarker.size() < text.size() && IsHexDigit(text[cursor + itemMarker.size()])) {
+            const size_t digits = cursor + itemMarker.size();
+            size_t end = digits;
+            while (end < text.size() && IsHexDigit(text[end])) {
+                ++end;
+            }
+            // The source recognizes a hex run, then converts its decimal prefix.
+            appendRow(text.substr(start, cursor - start));
+            int itemId = 0;
+            const auto parsed = std::from_chars(text.data() + digits, text.data() + end, itemId);
+            if (parsed.ec == std::errc{} && itemId > 0) {
+                const auto* item = g_ttemmgr.GetMetadata(static_cast<unsigned int>(itemId));
+                appendRow(item && !item->identifiedDisplayName.empty() ? item->identifiedDisplayName : " ");
+            }
+            limit += end - cursor;
+            start = end;
+            cursor = end;
+        } else {
+            cursor = advance(text, cursor);
         }
+        if (cursor < text.size() && text[cursor] == ' ') {
+            do {
+                ++cursor;
+            } while (cursor < text.size() && text[cursor] == ' ');
+            lastSpace = cursor;
+        }
+        if (cursor >= limit) {
+            const size_t end = lastSpace > start ? lastSpace : cursor;
+            appendRow(text.substr(start, end - start));
+            start = end;
+            limit = start + rowBytes;
+        }
+    }
+    if (start < cursor) {
+        appendRow(text.substr(start, cursor - start));
     }
     return rows;
 }
