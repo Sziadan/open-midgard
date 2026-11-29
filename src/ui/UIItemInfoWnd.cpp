@@ -421,9 +421,9 @@ bool UIItemInfoWnd::RefreshBoundItem()
     return true;
 }
 
-void UIItemInfoWnd::OnStorageItemsChanged()
+void UIItemInfoWnd::OnBoundOwnerItemsChanged(ItemInfoSource source)
 {
-    if (m_source == ItemInfoSource::Storage) RefreshBoundItem();
+    if (m_source == source) RefreshBoundItem();
 }
 
 void UIItemInfoWnd::OnInventoryRefineResult(unsigned int itemIndex, bool refreshExpected)

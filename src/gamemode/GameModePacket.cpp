@@ -2899,7 +2899,7 @@ void RefreshStorageItemViews()
 {
     if (g_windowMgr.m_storageWnd) g_windowMgr.m_storageWnd->Invalidate();
     // A later packet in the same receive loop can reuse a just-cleared index.
-    if (g_windowMgr.m_itemInfoWnd) g_windowMgr.m_itemInfoWnd->OnStorageItemsChanged();
+    if (g_windowMgr.m_itemInfoWnd) g_windowMgr.m_itemInfoWnd->OnBoundOwnerItemsChanged(ItemInfoSource::Storage);
 }
 
 void HandleStorageStatus(CGameMode&, const PacketView& packet)

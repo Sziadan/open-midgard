@@ -76,7 +76,7 @@ public:
     bool HasPetSummary() const { return m_petSummaryLevel != -1; }
     bool HasContent() const { return m_hasItem || HasPetSummary(); }
     bool RefreshBoundItem();
-    void OnStorageItemsChanged();
+    void OnBoundOwnerItemsChanged(ItemInfoSource source);
     void OnInventoryRefineResult(unsigned int itemIndex, bool refreshExpected);
     void OnInventoryRefineRemoval(unsigned int itemIndex);
     void OnInventoryItemReceived(unsigned int itemIndex);

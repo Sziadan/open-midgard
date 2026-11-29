@@ -87,10 +87,55 @@ void CheckRentalItemUi(QGuiApplication& app,QQuickView& view,QtUiState* state,CG
     SetRentalTestZone("UTC0");
 
     // Same numeric index in another owner must not follow inventory deletion.
+    const auto visibleQuantity = [&](const char* text) {
+        UIItemInfoWnd::DisplayData detail;
+        return state->itemInfoVisible() && g_windowMgr.m_itemInfoWnd->GetDisplayDataForQt(&detail)
+            && std::find(detail.detailLines.begin(),detail.detailLines.end(),text) != detail.detailLines.end();
+    };
     Dispatch(mode,equip(0xd0,1704067200));PopulateCommerceUi(state,mode,false);openQt("cart");capture("cart-date","01/04 00:00");
     Dispatch(mode,{0x99,2,3,0,0xb1,4});capture("cart-survives-inventory-expiry","01/04 00:00");
     Dispatch(mode,{0xaf,0,3,0,1,0});sync();Require(state->itemInfoVisible(),"inventory follow-up closed cart detail");
-    Dispatch(mode,{0xd2,2,4,0});sync();Require(!state->itemInfoVisible() && !g_windowMgr.m_itemInfoWnd->HasItem(),"cart snapshot removal left stale detail");
+    const auto cartAdd = [&](u8 count) {
+        std::vector<u8> frame{0xc5,1,3,0,count,0,0,0,0xb1,4,5,1,0,0};
+        frame.resize(22);
+        Dispatch(mode, frame);
+    };
+    const auto cartRemove = [&](u8 count) {
+        Dispatch(mode, {0x25,1,3,0,count,0,0,0});
+    };
+    cartAdd(2);
+    sync();
+    Require(visibleQuantity("Quantity: 3"), "cart add did not update the open detail count");
+    cartRemove(1);
+    cartRemove(0);
+    cartRemove(3);
+    sync();
+    Require(visibleQuantity("Quantity: 2"), "cart partial or rejected removal changed the wrong detail count");
+    cartRemove(2);
+    cartAdd(1);
+    sync();
+    Require(ro::commerce::state.cartItems.at(3).m_num == 1
+        && !state->itemInfoVisible() && !g_windowMgr.m_itemInfoWnd->HasItem(),
+        "same-ID cart replacement revived the fully withdrawn detail before the next frame");
+    openQt("cart");
+    Dispatch(mode,{0xd2,2,4,0});
+    cartAdd(1);
+    sync();
+    Require(ro::commerce::state.cartItems.at(3).m_num == 1
+        && !state->itemInfoVisible() && !g_windowMgr.m_itemInfoWnd->HasItem(),
+        "empty cart category replacement revived the old detail before the next frame");
+    openQt("cart");
+    Dispatch(mode,{0x21,1,0,0,100,0,0,0,0,0,0,0,0,0});
+    cartAdd(1);
+    sync();
+    Require(ro::commerce::state.cartItems.at(3).m_num == 1
+        && !state->itemInfoVisible() && !g_windowMgr.m_itemInfoWnd->HasItem(),
+        "zero cart status followed by index reuse left the old detail open");
+    openQt("cart");
+    Dispatch(mode,{0x2b,1});
+    sync();
+    Require(!state->itemInfoVisible() && !g_windowMgr.m_itemInfoWnd->HasItem(),
+        "cart-off left the old detail open");
 
     // Open the storage owner through its real native right-click entry.
     storage.OnLBtnDown(storage.m_x+5,storage.m_y+58);storage.OnLBtnUp(storage.m_x+5,storage.m_y+58);
@@ -107,11 +152,6 @@ void CheckRentalItemUi(QGuiApplication& app,QQuickView& view,QtUiState* state,CG
     };
     const auto storageRemove = [&](u8 count) {
         Dispatch(mode, {0xf6,0,3,0,count,0,0,0});
-    };
-    const auto visibleQuantity = [&](const char* text) {
-        UIItemInfoWnd::DisplayData detail;
-        return state->itemInfoVisible() && g_windowMgr.m_itemInfoWnd->GetDisplayDataForQt(&detail)
-            && std::find(detail.detailLines.begin(),detail.detailLines.end(),text) != detail.detailLines.end();
     };
     storageAdd(2);
     sync();

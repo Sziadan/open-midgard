@@ -6,6 +6,7 @@
 #include "network/Connection.h"
 #include "session/Session.h"
 #include "ui/UIWindowMgr.h"
+#include "ui/UIItemInfoWnd.h"
 #include "ui/UIItemWnd.h"
 #include "ui/UIPlayerContextMenuWnd.h"
 #include "ui/UINewChatWnd.h"
@@ -16,9 +17,18 @@
 namespace ro::commerce {
 State state;
 
+namespace {
+void RefreshCartItemDetail()
+{
+    // Retire a removed row before another packet can reuse its index.
+    if (g_windowMgr.m_itemInfoWnd) g_windowMgr.m_itemInfoWnd->OnBoundOwnerItemsChanged(ItemInfoSource::Cart);
+}
+}
+
 void ClearCartContents()
 {
     state.cartItems.clear();
+    RefreshCartItemDetail();
     state.cartListRows = {};
     state.cart.visible = false;
     state.vending.visible = false;
@@ -306,6 +316,7 @@ void ResetForMapEntry(bool preserveVendingCancellation)
     const int inventoryTab = g_windowMgr.m_itemWnd
         ? g_windowMgr.m_itemWnd->GetCurrentTab() : g_windowMgr.GetInventoryTabSelection();
     Reset();
+    RefreshCartItemDetail();
     state.vendingOpenCanceled = vendingOpenCanceled;
     Window* windows[] = {&state.cart, &state.vending, &state.trade,
         &state.shop, &state.mail, &state.equipment, &state.mailInbox};
@@ -332,6 +343,7 @@ void CloseTransactions(bool preserveVendingCancellation)
     if (!preserveVendingCancellation) state.vendingOpenCanceled=false;
     state.shopBoards.clear();
     state.cartItems.clear();
+    RefreshCartItemDetail();
     state.cartListRows = {};
 }
 void UpdateTradeContext(u32 now,std::map<u32,TradePeer> peers){
@@ -369,6 +381,7 @@ bool Receive(CGameMode&,const PacketView& v){
         }
         state.cartItems.swap(next);
         state.hasCart = true;
+        RefreshCartItemDetail();
         return true;
     }
     switch(op){
@@ -406,6 +419,7 @@ bool Receive(CGameMode&,const PacketView& v){
             }
         }
         state.cartListRows = {};
+        RefreshCartItemDetail();
         return true;
     }
     // ZC_CARTOFF clears the contents/window, not cart entitlement or status counters.
@@ -426,6 +440,7 @@ bool Receive(CGameMode&,const PacketView& v){
             item.m_num+=count;
             state.cartListRows = {};
             state.hasCart=true;
+            RefreshCartItemDetail();
             return true;
         }
         ITEM_INFO i;i.m_itemIndex=index;i.m_num=count;
@@ -434,7 +449,9 @@ bool Receive(CGameMode&,const PacketView& v){
         for(int k=0;k<4;++k)i.m_slot[k]=read(p+13+shift+k*2);
         state.cartItems.emplace(index,std::move(i));
         state.cartListRows = {};
-        state.hasCart=true;return true;
+        state.hasCart=true;
+        RefreshCartItemDetail();
+        return true;
     }
     case 0x125:{
         if(n!=8)return false;
@@ -448,6 +465,7 @@ bool Receive(CGameMode&,const PacketView& v){
         if(count==existing->second.m_num)state.cartItems.erase(existing);
         else existing->second.m_num-=count;
         state.cartListRows = {};
+        RefreshCartItemDetail();
         return true;
     }
     case 0x12c:if(n<3||p[2]>1)return false;note(p[2]==0?"Cart transfer failed: cart weight limit.":"Cart transfer failed: cart item capacity limit.");return true;
