@@ -2357,6 +2357,23 @@ u32 CSession::GetNpcShopUnitPrice(const NPC_SHOP_ROW& row) const
     return row.secondaryPrice;
 }
 
+std::optional<u64> CSession::GetNpcShopCappedSellPayout() const
+{
+    const auto* character = GetSelectedCharacterInfo();
+    if (m_shopMode != NpcShopMode::Sell || !character || character->money < 0) {
+        return std::nullopt;
+    }
+
+    // The NPC quote prices the items. The server credits at most the room
+    // remaining in the character's signed 32-bit Zeny balance.
+    constexpr u64 zenyCap = std::numeric_limits<s32>::max();
+    const u64 remaining = zenyCap - static_cast<u64>(character->money);
+    if (m_shopDealTotal > remaining) {
+        return remaining;
+    }
+    return std::nullopt;
+}
+
 void CSession::ClearParty()
 {
     InvalidatePartyPositions();

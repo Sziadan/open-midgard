@@ -469,6 +469,7 @@ public:
     bool AdjustNpcShopDealBySourceRow(size_t sourceRowIndex, int deltaQuantity);
     bool AdjustNpcShopDealByDealRow(size_t dealRowIndex, int deltaQuantity);
     u32 GetNpcShopUnitPrice(const NPC_SHOP_ROW& row) const;
+    std::optional<u64> GetNpcShopCappedSellPayout() const;
     void ClearParty();
     unsigned int GetNumParty() const;
     void AddMemberToParty(const FRIEND_INFO& info);

@@ -93,6 +93,36 @@ void CheckNpcShopAmounts(QGuiApplication& app,QQuickView& view,QtUiState* uiStat
         &&g_session.m_shopDealRows[0].quantity==3,"sell quantity exceeded available stock or overflowed");
     capture("npc-shop-amount-wide-sell",g_windowMgr.m_itemSellWnd);mark("literal C7 production adjustment computes 4500000000");
 
+    // The selected server consumes the item and caps the wallet credit.
+    const auto* originalCharacter = g_session.GetSelectedCharacterInfo();
+    const CHARACTER_INFO savedCharacter = originalCharacter ? *originalCharacter : CHARACTER_INFO{};
+    g_session.SetSelectedCharacterAppearance(savedCharacter);
+    const auto setWallet = [&](u32 money) {
+        std::vector<u8> packet{0xb1, 0, 20, 0, 0, 0, 0, 0};
+        write32(packet, 4, money);
+        Dispatch(mode, packet);
+        sync();
+    };
+    g_session.ClearNpcShopState();
+    g_session.ClearInventoryItems();
+    stock(2);
+    open(0x12345a07);
+    Dispatch(mode, sellList(3, 25, 28));
+    Require(g_session.AdjustNpcShopDealBySourceRow(0, 1), "capped NPC sell quote did not stage");
+    setWallet(2147483642u);
+    Require(g_session.m_shopDealTotal == 28, "Zeny cap changed the NPC quote total");
+    label("npcShopSellAmount_0", QStringLiteral("28"));
+    label("npcShopSellTotalLabel", QStringLiteral("Payout (cap)"));
+    label("npcShopSellTotal", QStringLiteral("5"));
+    capture("npc-shop-amount-capped-sell", g_windowMgr.m_itemSellWnd);
+    setWallet(2147483647u);
+    label("npcShopSellTotal", QStringLiteral("0"));
+    setWallet(2147483619u);
+    label("npcShopSellTotalLabel", QStringLiteral("Total"));
+    label("npcShopSellTotal", QStringLiteral("28"));
+    g_session.SetSelectedCharacterAppearance(savedCharacter);
+    mark("NPC sell payout follows authoritative wallet headroom without changing the quote");
+
     // Synthetic C6 source rows stress aggregate precision beyond JavaScript's
     // exact integer range. Wire fixture prices are uint32; each quantity is capped at 30000.
     g_session.ClearNpcShopState();open(0x12345a04);std::vector<std::pair<u8,u16>> many;many.reserve(100);

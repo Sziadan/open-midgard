@@ -1736,13 +1736,14 @@ void PopulateItemSellState(QtUiState* state)
     }
 
     state->setItemSellGeometry(sellWnd->m_x, sellWnd->m_y, sellWnd->m_w, sellWnd->m_h);
-    state->setItemSellTotal(QString::number(g_session.m_shopDealTotal));
+    const auto cappedPayout = g_session.GetNpcShopCappedSellPayout();
+    state->setItemSellTotal(QString::number(cappedPayout.value_or(g_session.m_shopDealTotal)));
     QVariantMap sellData;
     sellData.insert(QStringLiteral("title"), QStringLiteral("Sell"));
     sellData.insert(QStringLiteral("nameLabel"), QStringLiteral("Item"));
     sellData.insert(QStringLiteral("quantityLabel"), QStringLiteral("Qty"));
     sellData.insert(QStringLiteral("amountLabel"), QStringLiteral("Gain"));
-    sellData.insert(QStringLiteral("totalLabel"), QStringLiteral("Total"));
+    sellData.insert(QStringLiteral("totalLabel"), cappedPayout ? QStringLiteral("Payout (cap)") : QStringLiteral("Total"));
     state->setItemSellData(sellData);
 
     QVariantList rows;

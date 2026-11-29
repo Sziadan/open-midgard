@@ -1047,6 +1047,7 @@ Item {
         Text {
             x: 10
             y: parent.height - 75
+            objectName: "npcShopSellTotalLabel"
             text: uiState.itemSellData.totalLabel || ""
             color: theme.ink
             font.family: theme.fontFamily

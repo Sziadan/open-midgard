@@ -6252,3 +6252,7 @@ The seller returned to login on `0081` result `15` while the shop remained avail
 ## 2026-11-29 — PK37.02 live NPC shop prices and settlement
 
 The isolated server settled the quoted discount and overcharge and preserved the buyer's state on insufficient funds. A fresh affordable purchase succeeded. A second run confirmed that a 28-Zeny sale credits only five when the wallet is five below the cap. SQL matched the final balances and stock. All four sessions exited normally, and the packet-stream and NPC quantity render checks passed. [NPC shop evidence](evidence/PK37.09-npc-transactions.md#isolated-live-npc-prices-and-settlement)
+
+## 2026-11-29 — PK37.02 NPC sell payout preview at the Zeny cap
+
+Native and Qt sell windows now show the expected payout when the quote exceeds the room in the wallet. Render checks covered a five-Zeny payout, zero payout at the cap, and a sale that fits exactly. The isolated server again credited the displayed five Zeny and SQL confirmed the item removal. [Payout evidence](evidence/PK37.09-npc-transactions.md#npc-sell-payout-at-the-zeny-cap)
