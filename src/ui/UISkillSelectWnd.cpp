@@ -956,7 +956,7 @@ void UISkillSelectWnd::StoreInfo()
 
 msgresult_t UISkillSelectWnd::SendMsg(UIWindow* sender, int msg, msgparam_t wparam, msgparam_t lparam, msgparam_t extra)
 {
-    if (IsWarpSelection() && (msg == 18 || msg == 19)) {
+    if (SupportsSourceListNavigation() && (msg == 18 || msg == 19)) {
         HandleKeyDown(msg == 18 ? VK_UP : VK_DOWN);
         return 0;
     }

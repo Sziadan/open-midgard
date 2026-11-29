@@ -3677,7 +3677,7 @@ bool UIWindowMgr::RouteSourceUpDialog()
         m_sayDialogWnd->SendMsg(nullptr, kSourceMoveUp, 0, 0, 0);
         return true;
     }
-    if (m_skillSelectWnd && m_skillSelectWnd->m_show && m_skillSelectWnd->IsWarpSelection()) {
+    if (m_skillSelectWnd && m_skillSelectWnd->m_show && m_skillSelectWnd->SupportsSourceListNavigation()) {
         m_skillSelectWnd->SendMsg(nullptr, kSourceMoveUp, 0, 0, 0);
         return true;
     }
@@ -3735,7 +3735,7 @@ bool UIWindowMgr::HasBlockingUiForGameplayHotkeys(bool allowSourceUpDialogs) con
         || (m_chooseWnd && m_chooseWnd->m_show != 0)
         || (m_optionWnd && m_optionWnd->m_show != 0)
         || (m_skillSelectWnd && m_skillSelectWnd->m_show != 0
-            && (!allowSourceUpDialogs || !m_skillSelectWnd->IsWarpSelection()));
+            && (!allowSourceUpDialogs || !m_skillSelectWnd->SupportsSourceListNavigation()));
 }
 
 bool UIWindowMgr::OnQtKeyDown(int virtualKey, bool isAltDown, bool isCtrlDown, bool isShiftDown)

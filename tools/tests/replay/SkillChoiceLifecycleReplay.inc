@@ -152,6 +152,10 @@ void SkillChoiceLifecycleProductionReplay()
         "making-arrow offer did not filter zero ID or present the materials");
     Require(display.rows[0].itemId == 0x1234 && display.rows[1].itemId == 0x5678,
         "making-arrow items did not retain wire order");
+    Require(!window->SupportsSourceListNavigation()
+        && !g_windowMgr.OnQtKeyDown(VK_UP, false, false, false)
+        && window->GetDisplayDataForQt(&display) && !display.rows[0].selected,
+        "making-arrow list must retain its own Up handling");
     Require(!mode.SendWarpMapSelection("prontera") && mode.m_warpMapDestinations.empty(),
         "making-arrow offer left a stale warp selection");
     std::vector<u8> emptyWarp(68, 0);

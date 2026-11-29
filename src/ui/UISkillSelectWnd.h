@@ -102,6 +102,7 @@ public:
     bool IsStarPlaceConfirmation(u8 which) const;
     bool IsAutoSpellSelection() const { return m_kind == Kind::AutoSpell; }
     bool IsWarpSelection() const { return m_kind == Kind::Warp; }
+    bool SupportsSourceListNavigation() const { return m_kind == Kind::Warp || m_kind == Kind::Production; }
     bool IsMakingArrowSelection() const { return m_kind == Kind::Arrow; }
     bool GetDisplayDataForQt(DisplayData* outData) const;
 

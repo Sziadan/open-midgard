@@ -1,5 +1,6 @@
 #include "ui/UISkillSelectWnd.h"
 #include "ui/UIItemCompositionWnd.h"
+#include "ui/UICommandListWnd.h"
 
 void CheckCraftingChoices(QGuiApplication& app, QQuickView& view, QtUiState* state,
     CGameMode& mode, QtUiStateAdapter& adapter, const QString& output)
@@ -60,6 +61,51 @@ void CheckCraftingChoices(QGuiApplication& app, QQuickView& view, QtUiState* sta
             && qt.save(output + "/" + name + ".qml.png"), "crafting choice capture failed");
     };
 
+    Dispatch(mode, {0x8d, 1, 20, 0,
+        0xb1, 4, 0, 0, 0, 0, 0, 0,
+        0xf5, 1, 0, 0, 0, 0, 0, 0});
+    {
+        auto* list = g_windowMgr.m_skillSelectWnd;
+        Require(list && list->SupportsSourceListNavigation(), "018D must open the source production target list");
+        const auto priorPending = mode.m_skillUseInfo;
+        mode.m_skillUseInfo.useType = 0;
+        auto* commands = static_cast<UICommandListWnd*>(g_windowMgr.MakeWindow(UIWindowMgr::WID_COMMANDLISTWND));
+        Require(commands, "production Up replay needs the command list");
+        commands->GetTab()->SendMsg(nullptr, 13, 2, 0, 0);
+        const auto rows = commands->GetVisibleRows();
+        const auto merchant = std::find_if(rows.begin(), rows.end(),
+            [](const auto& row) { return row.value == 87; });
+        Require(merchant != rows.end(), "production Up replay needs the Merchant row");
+        const auto selectSecond = [&] {
+            list->SendMsg(nullptr, 19, 0, 0, 0);
+            UISkillSelectWnd::DisplayData selection;
+            Require(list->GetDisplayDataForQt(&selection) && selection.rows.size() == 2,
+                "production Up replay needs two wire destinations");
+            if (!selection.rows[1].selected) {
+                list->SendMsg(nullptr, 19, 0, 0, 0);
+            }
+            Require(list->GetDisplayDataForQt(&selection) && selection.rows[1].selected,
+                "source Down must select the second production target");
+        };
+        const auto requireFirst = [&] {
+            UISkillSelectWnd::DisplayData selection;
+            Require(list->GetDisplayDataForQt(&selection) && selection.rows[0].selected
+                && selection.rows[0].itemId == 1201, "Up must select the first production target");
+        };
+
+        selectSecond();
+        commands->OnLBtnDown(commands->m_x + merchant->x + 5, commands->m_y + merchant->y + 5);
+        requireFirst();
+        selectSecond();
+        g_windowMgr.OnKeyDown(VK_UP);
+        requireFirst();
+        selectSecond();
+        Require(g_windowMgr.OnQtKeyDown(VK_UP, false, false, false), "Qt must route Up to the production list");
+        requireFirst();
+        g_windowMgr.DeleteWindow(commands);
+        mode.m_skillUseInfo = priorPending;
+    }
+
     Dispatch(mode, {0x8d, 1, 12, 0, 0xb1, 4, 0, 0, 0, 0, 0, 0});
     capture("craft-production", 1201);
     auto* production = g_windowMgr.m_skillSelectWnd;
@@ -72,6 +118,10 @@ void CheckCraftingChoices(QGuiApplication& app, QQuickView& view, QtUiState* sta
         "production confirmation did not display the full recipe description");
     UISkillSelectWnd::DisplayData display;
     Require(production->GetDisplayDataForQt(&display), "production confirmation did not project its slots");
+    Require(!production->SupportsSourceListNavigation()
+        && !g_windowMgr.OnQtKeyDown(VK_UP, false, false, false)
+        && production->GetDisplayDataForQt(&display) && display.productionConfirmation,
+        "production confirmation must retain its own Up handling");
     ITEM_INFO material{};
     material.SetItemId(1000);
     material.m_itemIndex = 99;
