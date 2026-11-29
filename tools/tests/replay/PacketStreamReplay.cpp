@@ -5599,6 +5599,7 @@ void CompanionCommandReplay()
     g_session.m_homunStatus = {};
     g_session.m_homunStatus.job = 6001;
     g_session.m_homunStatus.alive = true;
+    g_session.m_homunStatus.name = "Original";
     g_session.m_merStatus.job = 6017;
     g_session.m_merStatus.alive = true;
     auto* homun = static_cast<UICompanionStatusWnd*>(g_windowMgr.MakeWindow(UIWindowMgr::WID_HOMUNINFOWND));
@@ -5642,9 +5643,17 @@ void CompanionCommandReplay()
     Require(homun->GetNameEdit() == edit && !g_session.m_homunStatus.nameModified,
         "cancelled rename consumed the one-time editor");
     confirm(homun, 118, true);
-    Require(peer.ReceiveExact(26) == shortPacket && !homun->GetNameEdit()
-        && g_session.m_homunStatus.name == shortName && g_session.m_homunStatus.nameModified,
-        "confirmed rename did not send and consume the one-time editor");
+    Require(peer.ReceiveExact(26) == shortPacket && homun->GetNameEdit() == edit
+        && std::string_view(edit->GetText()) == shortName
+        && g_session.m_homunStatus.name == "Original" && !g_session.m_homunStatus.nameModified,
+        "sending a rename changed server-owned state or removed the retryable editor");
+    std::array<u8, 71> renamed{0x2e, 0x02};
+    std::copy_n(shortName, sizeof(shortName), renamed.begin() + 2);
+    renamed[26] = 0x05; // Active with the server's rename lock set.
+    Require(GetProductionGameModePacketRouter().Dispatch(mode, PacketView{0x022E, 71, renamed.data()})
+        && !homun->GetNameEdit() && g_session.m_homunStatus.name == shortName
+        && g_session.m_homunStatus.nameModified,
+        "accepted rename snapshot did not update the name and close the one-time editor");
     Require(homun->SendMsg(nullptr, 6, 223, 0, 0) && g_windowMgr.m_homunSkillListWnd,
         "homunculus skill button did not open its own list");
     confirm(homun, 225, true);

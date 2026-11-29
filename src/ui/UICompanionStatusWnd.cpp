@@ -337,13 +337,8 @@ void UICompanionStatusWnd::ApplyConfirmedAction(msgparam_t action)
         if (!GetNameEdit()) return;
         const std::string name = m_nameEdit->GetText();
         if (name.size() >= 24) return;
-        if (!g_modeMgr.SendMsg(199, reinterpret_cast<msgparam_t>(name.c_str()), 0, 0)) return;
-        g_session.m_homunStatus.name = name;
-        g_session.m_homunStatus.nameModified = 1;
-        if (auto* mode = g_modeMgr.GetCurrentGameMode(); mode && g_session.m_homunGID != 0) {
-            mode->m_actorNameListByGID[g_session.m_homunGID].name = name;
-        }
-        RefreshReceivedName();
+        // The property response carries the accepted name and the one-time rename flag.
+        g_modeMgr.SendMsg(199, reinterpret_cast<msgparam_t>(name.c_str()), 0, 0);
     } else if (action == kFeed) {
         g_modeMgr.SendMsg(198, 1, 0, 0);
     } else {
