@@ -5404,12 +5404,30 @@ void CompanionIdentityReplay()
 
     const auto oldElemental = g_session.m_elementalStatus;
     g_session.m_elementalStatus = {0x12345678, 1, 2, 3, 4};
-    g_session.m_homunStatus.stateId = HomunculusStatus::kFeedState;
-    g_session.m_homunStatus.feedStartedAt = 100;
+    auto& outgoingHomun = g_session.m_homunStatus;
+    outgoingHomun.name = "Outgoing Homunculus";
+    outgoingHomun.nameModified = 1;
+    outgoingHomun.combat.maxHp = 5000;
+    outgoingHomun.hunger = 10;
+    outgoingHomun.lastWarnedHunger = 10;
+    outgoingHomun.skillPoints = 4;
+    outgoingHomun.stateId = HomunculusStatus::kFeedState;
+    outgoingHomun.feedStartedAt = 100;
+    auto& outgoingMerc = g_session.m_merStatus;
+    outgoingMerc.name = "Outgoing Mercenary";
+    outgoingMerc.combat.maxSp = 600;
+    outgoingMerc.expiresAt = 1000;
+    outgoingMerc.calls = 12;
     g_session.ResetCompanionMapState();
     Require(g_session.m_elementalStatus.gid == 0 && g_session.m_elementalStatus.maxSp == 0,
         "companion map reset retained the previous elemental snapshot");
     Require(!hs.stateId && !hs.feedStartedAt, "companion map reset retained the outgoing feed presentation");
+    Require(hs.name.empty() && hs.nameModified == 0 && hs.combat.maxHp == 0
+        && hs.skillPoints == 0
+        && ms.name.empty() && ms.combat.maxSp == 0 && ms.expiresAt == 0,
+        "companion map reset retained outgoing status snapshots");
+    Require(hs.hunger == 10 && hs.lastWarnedHunger == 10 && ms.calls == 12,
+        "companion map reset discarded the handoff's retained hunger or call count");
     g_session.m_elementalStatus = oldElemental;
     mode.m_world = &g_world;
     constexpr u32 reentryHomun = 0xf1000041u;
@@ -5427,6 +5445,8 @@ void CompanionIdentityReplay()
     std::array<u8, 12> reentryHomunIdentity{0x30, 0x02};
     putGid(reentryHomunIdentity.data() + 4, reentryHomun);
     dispatchActor(reentryHomunIdentity);
+    Require(hs.name.empty() && hs.nameModified == 0 && hs.combat.maxHp == 0 && hs.skillPoints == 0,
+        "the new homunculus inherited status before its first snapshot");
     std::array<u8, 80> reentryMercIdentity{0x9b, 0x02};
     putGid(reentryMercIdentity.data() + 2, reentryMerc);
     dispatchActor(reentryMercIdentity);

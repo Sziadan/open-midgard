@@ -1701,11 +1701,16 @@ void CSession::ResetCompanionMapState()
     m_elementalStatus = {};
     m_homunGID = 0;
     m_merGID = 0;
-    m_homunStatus.alive = false;
-    m_homunStatus.ClearFeed();
-    m_merStatus.alive = false;
-    m_homunStatus.job = -1;
-    m_merStatus.job = -1;
+    // The map handoff retains the last hunger reading and the owner's call
+    // count until the destination sends fresh values.
+    const int hunger = m_homunStatus.hunger;
+    const int lastWarnedHunger = m_homunStatus.lastWarnedHunger;
+    const int mercenaryCalls = m_merStatus.calls;
+    m_homunStatus = {};
+    m_merStatus = {};
+    m_homunStatus.hunger = hunger;
+    m_homunStatus.lastWarnedHunger = lastWarnedHunger;
+    m_merStatus.calls = mercenaryCalls;
     ClearHomunSkillItems();
     ClearMercSkillItems();
     m_homunTarget = {};

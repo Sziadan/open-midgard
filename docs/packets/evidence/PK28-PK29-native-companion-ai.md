@@ -121,3 +121,11 @@ Death, inactivity and replacement now cancel an in-progress drag from the retiri
 Live follow, cast delivery, dismissal and map transfer still require a selected-server session. The existing server executables were present during review, with no login, character or map server process running and no isolated launcher found.
 
 The deployment-disabled MinGW client and replay build passed. Full packet replay, corpse lifecycle and world-entry handoff passed in 17.48 seconds. The focused skill-choice lifecycle replay also passed.
+
+## Companion status snapshots at map transfer
+
+Map teardown now clears companion names, combat stats, rename state, contract expiry, and other actor data alongside the IDs, commands, selections, and skills. It retains the last hunger reading and warning marker and the owner-level mercenary call count until fresh values arrive. Previously the homunculus identity could arrive after the old ID had been cleared and reuse the outgoing name, combat stats, or rename lock until a new status snapshot arrived. The map reset leaves both job values at the existing unknown default. Same-map homunculus rest and same-contract mercenary refresh retain their existing lifecycle behavior.
+
+The production replay seeds outgoing names, stats, hunger and its warning marker, skill points, feed state, rename lock, and contract expiry. It verifies that reset discards the actor data and retains the hunger and call fields required by the map handoff. The next homunculus identity starts with an empty name, combat stats, and rename lock before its snapshot arrives. The isolated selected server sent fresh status for both families after the client entered Izlude. The fixture checked that outgoing actor data was cleared at destination initialization, then waited for both live status snapshots before issuing fresh movement and returning to the roster.
+
+The transfer probe used `RO_WORLD_FIXTURE_TRANSFER=1`, `RO_WORLD_FIXTURE_TRANSFER_STATUS=1`, and `RO_WORLD_FIXTURE_ATTACK_ORDERS=1` with `probe.py --map --companions --standalone-exe`. Fixture SHA-256 `8f333c944333d84f8a7dda4553995a87c310c8d4655e8fa365d33bf2d2feb742`. Both the same-server warp and a second run with `RO_WORLD_FIXTURE_TWO_MAP_SERVERS=1` passed.

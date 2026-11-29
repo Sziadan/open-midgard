@@ -6050,3 +6050,7 @@ The Linux Qt host now carries mouse and keyboard modifiers through gameplay disp
 ## 2026-11-29 — PK28.04 Windows desktop Homunculus rename
 
 Windows keyboard and mouse events exercised the rename editor and both confirmations. The server refused the first name and preserved the editor, then accepted the corrected name and stored the one-time lock. The client returned to the roster. [Desktop rename evidence](evidence/PK48.04-world-entry-and-companion-candidate.md#windows-desktop-homunculus-rename)
+
+## 2026-11-29 — PK28.04 and PK29.04 companion snapshot retirement
+
+Fixed leftover companion status after a map transition. The re-entry replay now verifies that the next identity cannot inherit the outgoing Homunculus name, stats, or rename lock, and the selected-server fixture verifies that both companion snapshots return from fresh packets. [Map transfer evidence](evidence/PK28-PK29-native-companion-ai.md#companion-status-snapshots-at-map-transfer)
