@@ -166,6 +166,7 @@ struct LoginModeReplayAccess : CLoginMode {
         OnChangeState(m_subMode);
     }
     int NextSubMode() const { return m_nextSubMode; }
+    bool HasCharacterBlock(u32 gid) const { return m_characterBlocks.count(gid) != 0; }
     void AdvanceCharacterRequestTimeout(u32 elapsed) {
         UpdateCharacterRequestTimeout(m_characterRequestSentAt + elapsed);
     }
@@ -16083,6 +16084,91 @@ void SelectedActorWalkingAndRemovalReplay()
 #include "PetFeedActionReplay.inc"
 #include "PetFollowWireReplay.inc"
 
+void PairedLoginServicesReplay(std::string_view date, std::string_view port)
+{
+    const bool alternate = date == "20100623";
+    Require(alternate || date == "20080910", "unsupported paired login profile");
+    Require(!port.empty() && port.size() <= 5 && port.find_first_not_of("0123456789") == std::string_view::npos,
+        "paired login requires a valid loopback port");
+    const int loginPort = std::stoi(std::string(port));
+    Require(loginPort > 0 && loginPort <= 65535, "paired login requires a valid loopback port");
+    g_accountAddr = "127.0.0.1";
+    g_accountPort = port;
+    g_version = alternate ? 20100623 : 20080910;
+    g_serviceType = ServiceAmerica;
+
+    LoginModeReplayAccess mode;
+    SkillPacketReplayAccess::Restore(&mode, 0);
+    mode.SetLoginPhaseForReplay(CLoginMode::LoginSubMode_Login);
+    char username[] = "pk44_packet_probe";
+    char password[] = "pk44_game_local";
+    mode.SendMsg(CLoginMode::LoginMsg_SetUserId, reinterpret_cast<msgparam_t>(username), 0, 0);
+    mode.SendMsg(CLoginMode::LoginMsg_SetPassword, reinterpret_cast<msgparam_t>(password), 0, 0);
+    Require(mode.SendMsg(CLoginMode::LoginMsg_RequestConnect, 0, 0, 0) != 0,
+        "the login mode rejected the connect action");
+    mode.EnterPendingSubModeForReplay();
+
+    const auto pollUntil = [&](auto ready, const char* operation) {
+        const auto deadline = Clock::now() + std::chrono::seconds(5);
+        while (Clock::now() < deadline) {
+            LoginModeReplayAccess::RunPollNetwork(mode);
+            if (ready()) return;
+            if (!CRagConnection::instance()->IsOpen()) break;
+            std::this_thread::sleep_for(std::chrono::milliseconds(10));
+        }
+        Require(false, std::string(operation) + " did not succeed: " + g_windowMgr.GetLoginStatus());
+    };
+    pollUntil([&] { return mode.NextSubMode() == CLoginMode::LoginSubMode_ConnectChar; }, "account login");
+    mode.EnterPendingSubModeForReplay();
+    pollUntil([&] { return mode.NextSubMode() == CLoginMode::LoginSubMode_CharSelect; }, "character entry");
+    mode.EnterPendingSubModeForReplay();
+    auto* chooser = g_windowMgr.m_selectCharWnd;
+    Require(chooser && mode.GetCharCount() == 3, "the actual server roster did not open the chooser");
+
+    const auto indexOf = [&](u32 gid) {
+        const auto* start = mode.GetCharInfo();
+        const auto* end = start + mode.GetCharCount();
+        const auto* entry = std::find_if(start, end, [gid](const auto& row) { return row.GID == gid; });
+        Require(entry != end, "the actual server roster omitted a seeded character");
+        return static_cast<int>(entry - start);
+    };
+    constexpr u32 alpha = 501001;
+    constexpr u32 beta = 501002;
+    if (alternate) {
+        pollUntil([&] { return mode.HasCharacterBlock(beta); }, "character block snapshot");
+        Require(mode.SendMsg(CLoginMode::LoginMsg_SelectCharacter, indexOf(beta), 0, 0) == 0
+            && g_windowMgr.GetLoginStatus().find("Login: this character is blocked until ") == 0,
+            "the chooser allowed a character blocked by the actual server");
+        Require(mode.CanRenameCharacter(indexOf(alpha)), "the actual server roster did not enable rename");
+        mode.confirmRename = true;
+        chooser->SetInitialSelection(0);
+        mode.requestedRename = "Probe Beta";
+        chooser->OnKeyDown('R');
+        pollUntil([&] { return g_windowMgr.GetLoginStatus() == "Login: the server rejected the proposed name."; },
+            "duplicate-name refusal");
+        mode.requestedRename = "Probe Renamed";
+        chooser->OnKeyDown('R');
+        pollUntil([&] { return g_windowMgr.GetLoginStatus() == "Login: character renamed."; }, "rename commit");
+        Require(mode.confirmedRename == "Probe Renamed" && !mode.CanRenameCharacter(indexOf(alpha))
+            && std::strncmp(reinterpret_cast<const char*>(mode.GetCharInfo()[indexOf(alpha)].name), "Probe Renamed", 24) == 0,
+            "the chooser did not publish the server-confirmed rename");
+    } else {
+        chooser->OnKeyDown(VK_F5);
+        pollUntil([&] { return g_windowMgr.GetLoginStatus() == "Login: character list refreshed."; }, "roster refresh");
+        chooser->SetInitialSelection(0);
+        chooser->OnKeyDown('M');
+        chooser->SetInitialSelection(1);
+        chooser->OnKeyDown(VK_RETURN);
+        pollUntil([&] { return g_windowMgr.GetLoginStatus() == "Login: character slot moved."; }, "slot swap");
+        Require(mode.GetCharInfo()[indexOf(alpha)].CharNum == 1 && mode.GetCharInfo()[indexOf(beta)].CharNum == 0,
+            "the authoritative roster did not show the swapped slots");
+    }
+    CRagConnection::instance()->Disconnect();
+    g_windowMgr.RemoveAllWindows();
+    SkillPacketReplayAccess::Restore(nullptr, 0);
+    std::cout << "{\"case_id\":\"pk44_paired_services\",\"profile\":" << date << ",\"outcome\":\"PASS\"}\n";
+}
+
 int main(int argc,char** argv){try{
 #if RO_ENABLE_QT6_UI
     qputenv("QT_QPA_PLATFORM","offscreen");
@@ -16097,6 +16183,11 @@ int main(int argc,char** argv){try{
     (void)argc;(void)argv;
 #endif
     Require(CConnection::Startup(),"socket startup failed");
+    if (argc == 4 && std::string_view(argv[1]) == "--pk44-paired-services") {
+        PairedLoginServicesReplay(argv[2], argv[3]);
+        CConnection::Cleanup();
+        return 0;
+    }
 #if RO_ENABLE_QT6_UI && RO_PLATFORM_WINDOWS
     if (argc>1 && std::string_view(argv[1])=="--disconnect-chooser-render-only") {
         DisconnectChooserRenderReplay(app);
