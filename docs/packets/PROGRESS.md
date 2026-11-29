@@ -5899,3 +5899,8 @@ Crosswalked eight historical variants from `0A2B` through `0A3F`. The later cash
 ## 2026-11-29 — PK47.04 item synthesis, Rodex lookup, and macro detector
 
 Crosswalked 17 historical identities covering the Lapine synthesis window, request, result and close, the extended Rodex recipient reply, and the macro-detector upload, application, and answer flows. Recorded the symbolic request registrations separately from the outgoing writer gates. The selected 20080910 build excludes the traced variants. The full selected packet stream replay passed. Original-client behavior remains open. Continue with macro-detector preview and area selection, camera, and guild information.
+
+
+## 2026-11-29 — PK47.04 preview, camera, guild, and trade variants
+
+Crosswalked 11 variants through `0A96`. A MinGW compile-only check confirmed the 94-byte guild summary and 44-byte expulsion row layouts for Main `20161019` and RE `20160921`. The early RE expulsion writer guard references a field absent from its selected row. The full selected packet stream replay passed. Original-client behavior remains open. Continue with refining, guild member list, move failure, and item upgrade packets.
