@@ -5894,3 +5894,8 @@ Crosswalked eight variants covering Rodex recipient lookup, PC cafe points, dyna
 ## 2026-11-29 — PK47.04 cash shop and character variants through 0A3F
 
 Crosswalked eight historical variants from `0A2B` through `0A3F`. The later cash-shop header has a tab field that its writer leaves zero until the next header revision. The later creation request uses a symbolic character-server registration and carries job and sex. Found only a declaration for the card slot update. The full selected packet stream replay passed. Original-client behavior remains open. Continue with random item combination, Rodex recipient reply, and adjacent variants.
+
+
+## 2026-11-29 — PK47.04 item synthesis, Rodex lookup, and macro detector
+
+Crosswalked 17 historical identities covering the Lapine synthesis window, request, result and close, the extended Rodex recipient reply, and the macro-detector upload, application, and answer flows. Recorded the symbolic request registrations separately from the outgoing writer gates. The selected 20080910 build excludes the traced variants. The full selected packet stream replay passed. Original-client behavior remains open. Continue with macro-detector preview and area selection, camera, and guild information.

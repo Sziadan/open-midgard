@@ -2048,7 +2048,7 @@
         "docs/packets/evidence/PK47.04-later-c2s-profiles.md",
         "docs/packets/evidence/PK47.04-later-map-notices.md"
       ],
-      "commit_subject": "docs(PK47.04): trace cash shop and character variants through 0A3F"
+      "commit_subject": "docs(PK47.04): reconcile synthesis Rodex and macro detector packets"
     },
     "PK48.01": {
       "status": "COMPLETED",
