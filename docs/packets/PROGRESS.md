@@ -6112,3 +6112,7 @@ The two clients retained party membership across Prontera and Izlude, cleared of
 ## 2026-11-29 — PK12.05 live guild expulsion
 
 Two Windows clients on the isolated selected server verified ordinary member denial and one master expulsion. The master received the reason and refreshed roster in server order. The expelled member lost affiliation and guild UI access, and SQL confirmed the surviving membership. Full stream and three focused guild checks passed. Live dissolution, relation outcomes, and delegated authority remain open. [Live guild evidence](evidence/PK48.04-guild-and-party-leaf-audit.md#live-master-expulsion)
+
+## 2026-11-29 — PK12.05 live guild dissolution
+
+The selected server refused dissolution while two offline members remained and accepted it with the master alone. Both requests used the guild's typed name and waited for the authoritative result. Client state and SQL agreed in each case. Live relation outcomes and WoE policy remain open. [Dissolution evidence](evidence/PK48.04-guild-and-party-leaf-audit.md#live-dissolution)
