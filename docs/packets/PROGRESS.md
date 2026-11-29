@@ -6160,3 +6160,7 @@ Three Windows clients verified the wedding effect, recall refusal with the spous
 ## 2026-11-29 — PK45.03 live remote movement and stop correction
 
 Two isolated Windows clients verified sustained remote walking, a server-issued 0088 that cleared the path while retaining the actor, independent observer movement, and fresh movement after the stop. Both clients also applied the selected server's 01FF followed by 0088 on knockback and exited after logout approval. Three focused Windows checks passed. The matching deployed movement run and independent model acceptance remain open. [Live actor movement](evidence/PK45.03-actor-position-correction.md#live-movement-and-correction-on-the-isolated-server)
+
+## 2026-11-29 — PK45.02 live GR2 combat
+
+The selected isolated server spawned both living GR2 models. Two Vulkan client runs verified the guardian's live 02E1 attack and return to idle. The repeat run observed the renderer completion flag before idle. The native model projection fixture and four focused Windows CTests passed. The matching deployed combat run remains open. [Live model evidence](evidence/PK45.02-gr2-live-model.md#isolated-server-combat)
