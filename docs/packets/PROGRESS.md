@@ -5799,3 +5799,8 @@ Traced the later GM, cash-shop, floor-drop and gameplay assignments. Corrected t
 ## 2026-11-29 — PK47.04 guarded 0868 through 0881
 
 Traced ten later inputs and their dated shuffle assignments. Reconciled the selected map connection, storage, invitation, direction, booking and walking routes. The full packet replay, PacketVer22 zone-entry and friend-options checks passed.
+
+
+## 2026-11-29 — PK47.04 guarded 0884 through 08AD
+
+Reconciled 29 later registration identities, including selected client routes and per-ID shuffle counts. Recorded the early `0890` framing identity separately from the later direction request and kept later original-client reachability open. The full packet replay, PacketVer22 zone-entry and legacy actor and time checks passed.
