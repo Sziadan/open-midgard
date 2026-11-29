@@ -13011,6 +13011,36 @@ void VendingPurchaseProductionSendReplay()
         dispatch(listing);
         Require(shop.shop.visible && shop.sellerId==seller, "reopened board did not accept fresh stock");
 
+        const std::vector<u8> secondBrowse{0x30,1,0x55,0x33,0x22,0x11};
+        board[2]=0x55;
+        dispatch(board);
+        constexpr u32 silentBrowseTick = 0xfffffff0u;
+        ro::commerce::UpdateTradeContext(silentBrowseTick, {});
+        Require(ro::commerce::PlayerAction(8,seller,"First vendor")
+            && peer.ReceiveExact(6)==firstBrowse, "silent browse did not send");
+        ro::commerce::UpdateTradeContext(silentBrowseTick + 1u, {});
+        Require(ro::commerce::PlayerAction(8,replacementSeller,"Second vendor")
+            && peer.ReceiveExact(6)==secondBrowse, "alternate browse did not send");
+        ro::commerce::UpdateTradeContext(silentBrowseTick + 4999u, {});
+        Require(!ro::commerce::PlayerAction(8,seller,"First vendor")
+            && SelectSocket(peer.peer.value, true, false, std::chrono::milliseconds(25)) == 0,
+            "pending seller could be retried before the cooldown elapsed");
+        ro::commerce::UpdateTradeContext(silentBrowseTick + 5000u, {});
+        Require(!ro::commerce::PlayerAction(8,replacementSeller,"Second vendor"),
+            "one seller's elapsed cooldown unlocked a more recent browse");
+        Require(ro::commerce::PlayerAction(8,seller,"First vendor")
+            && peer.ReceiveExact(6)==firstBrowse, "silent seller could not be retried at rollover");
+        dispatch(replacement);
+        Require(!shop.shop.visible && shop.requestedSellerId==seller,
+            "delayed alternate stock displaced the retried seller");
+        dispatch(paidListing);
+        Require(shop.shop.visible && shop.sellerId==seller && shop.shopItems.front().price==25,
+            "retried seller did not receive its stock");
+        const u32 retryQuote = shop.shopQuoteId;
+        dispatch(listing);
+        Require(shop.shopQuoteId==retryQuote && shop.shopItems.front().price==25,
+            "a second reply for the retried seller replaced its accepted quote");
+
         auto ownerListing = listing;
         ownerListing[0] = 0x36;
         ownerListing[4] = 0x46;

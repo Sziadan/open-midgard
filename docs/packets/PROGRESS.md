@@ -5585,3 +5585,9 @@ Commit subject `packet(PK46.04): report Remove Option send failure`. Next is the
 The production replay verifies that the mounted response clears riding while the cart stays visible and populated. A second request clears the cart option through 0229 before 012B closes the cart and removes its contents. Packet stream, world-entry handoff, commerce item detail render, and plan consistency checks passed. Live acceptance remains open. [Response order](evidence/PK46.02-map-cart-off-request-012A.md#selected-mounted-and-cart-only-responses)
 
 Commit subject `test(PK46.04): verify mounted and cart-only Remove Option replies`. Next is the silent vending browse case.
+
+## 2026-11-29 — PK46.04 vending browse retry
+
+A selected server can ignore 0130 without replying. The client permits another manual browse of the same seller after five seconds. The loopback replay checks the retry boundary across clock rollover, independent seller cooldowns, and delayed stock ownership. Full packet stream, world-entry handoff, and commerce item detail render passed after rebuilding both test executables with deployment disabled. Live seller availability and permission outcomes remain open. [Vending evidence](evidence/PK37.02-vending-snapshots.md#overlapping-browse-requests)
+
+Commit subject `packet(PK46.04): allow vending browse retry after a silent reply`. Next is the PK46.03 character select and create UI-to-wire verification.

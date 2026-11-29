@@ -28,6 +28,7 @@ void ClearCartContents()
 }
 namespace {
 u32 lastShopQuoteId = 0;
+constexpr u32 kShopBrowseRetryMs = 5000;
 constexpr u32 kMailClaimWaitMs = 15000;
 constexpr u32 kMailReadWaitMs = 15000;
 constexpr u32 kMailRemovalWaitMs = 15000;
@@ -1268,14 +1269,16 @@ bool PlayerAction(int action,u32 target,const std::string& name){
         return true;
     case 8:{
         if(!target || !state.shopBoards.count(target) || busy())return false;
-        // Stock replies identify only the seller. Keep a superseded browse
-        // outstanding until its reply arrives or that seller's board closes.
-        if(state.pendingShopBrowses.count(target))return false;
+        // The server can silently ignore a request. Allow a manual retry
+        // after the cooldown while routing replies by seller ID.
+        const auto pending = state.pendingShopBrowses.find(target);
+        if(pending != state.pendingShopBrowses.end()
+            && state.clock - pending->second < kShopBrowseRetryMs)return false;
         auto p=packet(0x130,6);
         put(p,2,target,4);
         if(!send(p))return false;
         closeShopQuote();
-        state.pendingShopBrowses.insert(target);
+        state.pendingShopBrowses[target] = state.clock;
         state.requestedSellerId=target;
         return true;
     }

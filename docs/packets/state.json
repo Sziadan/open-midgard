@@ -2012,7 +2012,7 @@
       "evidence": [
         "docs/packets/evidence/PK46.04-bounded-self-review.md"
       ],
-      "commit_subject": "test(PK46.04): verify mounted and cart-only Remove Option replies"
+      "commit_subject": "packet(PK46.04): allow vending browse retry after a silent reply"
     },
     "PK47.01": {
       "status": "COMPLETED",

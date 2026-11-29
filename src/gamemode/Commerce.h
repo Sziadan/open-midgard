@@ -3,7 +3,6 @@
 #include <array>
 #include <map>
 #include <optional>
-#include <set>
 #include <vector>
 class CGameMode;
 struct PacketView;
@@ -86,7 +85,7 @@ struct State {
     u32 cartCount=0,cartCapacity=100,cartWeight=0,cartMaxWeight=0,vendingSlots=0,partnerId=0,sellerId=0;
     std::optional<u16> tradePartnerLevel;
     u32 requestedSellerId=0;
-    std::set<u32> pendingShopBrowses;
+    std::map<u32, u32> pendingShopBrowses;
     u32 shopQuoteId=0;
     u32 localZeny=0,remoteZeny=0;
     u32 clock=0,tradeRequestTick=0;
