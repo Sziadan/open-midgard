@@ -5,12 +5,12 @@
 #include "session/Session.h"
 
 UIGuildWnd::UIGuildWnd(){Create(720,470);m_id=UIWindowMgr::WID_GUILDWND;int x=40,y=65;LoadUiWindowPlacement("GuildWnd",&x,&y);g_windowMgr.ClampWindowToClient(&x,&y,m_w,m_h);Move(x,y);m_show=0;}
-UIGuildWnd::~UIGuildWnd(){CloseMemberRank();}
+UIGuildWnd::~UIGuildWnd(){CloseGuildCombo();}
 void UIGuildWnd::SetShow(int show)
 {
     const bool opening=show && !m_show;
     if (!show) {
-        CloseMemberRank();
+        CloseGuildCombo();
         rankEdits.Clear();
     }
     UIWindow::SetShow(show);
@@ -53,9 +53,22 @@ void UIGuildWnd::OpenMemberRank(u32 character, int x, int y)
     g_windowMgr.m_children.push_back(m_rankCombo);
     Invalidate();
 }
-void UIGuildWnd::CloseMemberRank()
+void UIGuildWnd::OpenEmblemChooser(std::vector<std::string> labels, std::function<void(int)> select)
 {
-    if (m_rankCombo) g_windowMgr.DeleteWindow(m_rankCombo);
+    if (!m_show || tab != 0 || labels.empty()) return;
+    g_windowMgr.CloseSourceCombo();
+    m_emblemCombo = new UISourceCombo(*this, m_emblemCombo, 160, std::move(labels), 0,
+        [select = std::move(select)](int row, const std::string&) { select(row); }, nullptr, 10);
+    int x = m_x + m_w - 162;
+    int y = m_y + 87;
+    g_windowMgr.ClampWindowToClient(&x, &y, m_emblemCombo->m_w, m_emblemCombo->m_h);
+    m_emblemCombo->Move(x, y);
+    g_windowMgr.m_children.push_back(m_emblemCombo);
+    Invalidate();
+}
+void UIGuildWnd::CloseGuildCombo()
+{
+    if (auto* combo = GetGuildCombo()) g_windowMgr.DeleteWindow(combo);
 }
 void UIGuildWnd::SendRefreshRequests(){
     const char permissions[2]={0x4d,0x01};CRagConnection::instance()->SendPacket(permissions,2);

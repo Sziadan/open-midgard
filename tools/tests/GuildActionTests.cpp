@@ -22,7 +22,7 @@ struct UIGuildWnd {
     int m_w=720,m_h=470,tab=0;bool shown=true;
     void SetShow(int value){shown=value;}void StoreInfo(){}void Move(int,int){}void Refresh();
     void OpenMemberRank(u32, int, int) {}
-    void CloseMemberRank() {}
+    void CloseGuildCombo() {}
     ro::guild::MemberRankEdits rankEdits;
     void SendRefreshRequests();
 } window;
@@ -42,6 +42,7 @@ struct {
 } g_session;
 int emblemPickers=0;
 void RequestGuildEmblemUpload(){++emblemPickers;}
+void RequestGuildEmblemList(UIGuildWnd&) {}
 QString ToQString(const std::string& text){return QString::fromStdString(text);}
 #include "GuildRefresh.inc"
 #include "GuildAction.inc"

@@ -3689,8 +3689,8 @@ UIWindow* UIWindowMgr::GetSourceComboOwner() const
     if (m_optionWnd && m_optionWnd->GetSkinCombo()) {
         return m_optionWnd->GetSkinCombo();
     }
-    if (m_guildWnd && m_guildWnd->GetRankCombo()) {
-        return m_guildWnd->GetRankCombo();
+    if (m_guildWnd && m_guildWnd->GetGuildCombo()) {
+        return m_guildWnd->GetGuildCombo();
     }
     for (auto* settings : {m_chatRoomChangeWnd, m_chatRoomMakeWnd}) {
         if (settings && settings->m_show && settings->GetPopupKind() >= 0) {

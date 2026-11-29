@@ -102,6 +102,7 @@
 #include <commdlg.h>
 #endif
 
+#include <QDir>
 #include <cstdio>
 #include <algorithm>
 #include <cstring>
@@ -130,7 +131,65 @@ bool ro::guild::SendEmblemUpload(CGameMode& mode, const QImage& image, QString& 
     return true;
 }
 
+extern char g_baseDir3[MAX_PATH];
+
 namespace {
+
+void UploadSelectedGuildEmblem(const QString& path, u32 guildId, u32 characterId)
+{
+    if (path.isEmpty()) return;
+    if (g_session.m_gid!=characterId || !g_session.m_localGuild.isMaster || g_session.m_localGuild.guildId!=guildId) return;
+    auto* mode=g_modeMgr.GetCurrentGameMode();
+    if (!mode || !CRagConnection::instance()->IsOpen()) {
+        g_windowMgr.PushChatEvent("Guild emblem was not uploaded: connection lost. Please reconnect and try again.",0x00FF4040u,6);
+        return;
+    }
+    QFile file(path);
+    if (!file.open(QIODevice::ReadOnly) || file.size() > 1024 * 1024) {
+        g_windowMgr.PushChatEvent("Unable to read emblem. Choose a BMP or PNG smaller than 1 MB.", 0x00FF4040u, 6);
+        return;
+    }
+    QImageReader reader(&file);
+    const auto format = reader.format().toLower();
+    if ((format != "bmp" && format != "png") || reader.size() != QSize(24, 24)) {
+        g_windowMgr.PushChatEvent("Choose a 24 x 24 pixel BMP or PNG guild emblem.", 0x00FF4040u, 6);
+        return;
+    }
+    QString error;
+    const QImage image = reader.read();
+    if (g_session.m_gid != characterId || g_session.m_localGuild.guildId != guildId) return;
+    if (!ro::guild::SendEmblemUpload(*mode, image, error)) {
+        g_windowMgr.PushChatEvent(error.toUtf8().constData(), 0x00FF4040u, 6);
+        return;
+    }
+    g_windowMgr.PushChatEvent("Guild emblem request sent; waiting for server confirmation.", 0x0080C0FFu, 6);
+}
+
+void RequestGuildEmblemList(UIGuildWnd& window)
+{
+    const auto& guild = g_session.m_localGuild;
+    if (!window.m_show || window.tab != 0 || !guild.guildId || !guild.isMaster) return;
+    const QDir root(g_baseDir3[0] ? QString::fromLocal8Bit(g_baseDir3) : QDir::currentPath());
+    const QDir directory(root.filePath(QStringLiteral("emblem")));
+    const auto files = directory.entryInfoList(QDir::Files | QDir::Readable | QDir::NoSymLinks,
+        QDir::Name | QDir::IgnoreCase);
+    QStringList paths;
+    std::vector<std::string> labels;
+    for (const auto& file : files) {
+        const auto extension = file.suffix().toLower();
+        if (extension != "bmp" && extension != "png") continue;
+        paths.push_back(file.absoluteFilePath());
+        labels.push_back(file.fileName().toUtf8().toStdString());
+    }
+    if (labels.empty()) {
+        g_windowMgr.PushChatEvent("No guild emblem images found in the emblem folder.", 0x0080C0FFu, 6);
+        return;
+    }
+    window.OpenEmblemChooser(std::move(labels),
+        [paths = std::move(paths), guildId = guild.guildId, characterId = g_session.m_gid](int row) {
+            UploadSelectedGuildEmblem(paths.at(row), guildId, characterId);
+        });
+}
 
 void RequestGuildEmblemUpload()
 {
@@ -159,32 +218,7 @@ void RequestGuildEmblemUpload()
         return ro::guild::EmblemSelection{selected?QString::fromWCharArray(path):QString(),failed};
     }, [guildId,characterId](const ro::guild::EmblemSelection& selection) {
         if (selection.failed) {g_windowMgr.PushChatEvent("Unable to open the guild emblem picker.",0x00FF4040u,6);return;}
-        if (selection.path.isEmpty()) return; // Cancel sends nothing.
-        if (g_session.m_gid!=characterId || !g_session.m_localGuild.isMaster || g_session.m_localGuild.guildId!=guildId) return;
-        auto* mode=g_modeMgr.GetCurrentGameMode();
-        if (!mode || !CRagConnection::instance()->IsOpen()) {
-            g_windowMgr.PushChatEvent("Guild emblem was not uploaded: connection lost. Please reconnect and try again.",0x00FF4040u,6);
-            return;
-        }
-        QFile file(selection.path);
-        if (!file.open(QIODevice::ReadOnly) || file.size() > 1024 * 1024) {
-            g_windowMgr.PushChatEvent("Unable to read emblem. Choose a BMP or PNG smaller than 1 MB.", 0x00FF4040u, 6);
-            return;
-        }
-        QImageReader reader(&file);
-        const auto format = reader.format().toLower();
-        if ((format != "bmp" && format != "png") || reader.size() != QSize(24, 24)) {
-            g_windowMgr.PushChatEvent("Choose a 24 x 24 pixel BMP or PNG guild emblem.", 0x00FF4040u, 6);
-            return;
-        }
-        QString error;
-        const QImage image = reader.read();
-        if (g_session.m_gid != characterId || g_session.m_localGuild.guildId != guildId) return;
-        if (!ro::guild::SendEmblemUpload(*mode, image, error)) {
-            g_windowMgr.PushChatEvent(error.toUtf8().constData(), 0x00FF4040u, 6);
-            return;
-        }
-        g_windowMgr.PushChatEvent("Guild emblem request sent; waiting for server confirmation.", 0x0080C0FFu, 6);
+        UploadSelectedGuildEmblem(selection.path, guildId, characterId);
     });
     if(!started)g_windowMgr.PushChatEvent("The guild emblem picker is already open.",0x0080C0FFu,6);
 #else
@@ -4497,6 +4531,9 @@ static void PopulateGuildWindow(QtUiState* state,CGameMode& mode)
     if (const auto* combo = window->GetRankCombo()) {
         data["rankChooser"] = SourceComboData(combo->Display());
     }
+    if (const auto* combo = window->GetEmblemCombo()) {
+        data["emblemChooser"] = SourceComboData(combo->Display());
+    }
     data["subject"]=ToQString(info.noticeTitle);data["notice"]=ToQString(info.notice);data["skillPoints"]=g_session.GetGuildSkillPoint();
     data["emblem"]=ResolveGuildEmblem(mode,mode.m_world?mode.m_world->m_player:nullptr);
     QVariantList members,positions,skills,relations,bans;
@@ -4538,7 +4575,7 @@ QtUiStateAdapter::QtUiStateAdapter()
             const u32 flags=g_session.m_guildWindow.menuFlags;
             const u32 required=tab==1?0x01u:tab==2?0x02u:tab==3?0x04u:tab==5?0x10u:0u;
             if(required==0 || (flags&required)!=0){
-                window->CloseMemberRank();
+                window->CloseGuildCombo();
                 window->tab=tab;
             }
             return;
@@ -4546,6 +4583,7 @@ QtUiStateAdapter::QtUiStateAdapter()
         if(action=="refresh"){window->Refresh();return;}
         const auto& guild=g_session.m_localGuild;if(!guild.guildId)return;
         if(action=="emblem" && guild.isMaster){RequestGuildEmblemUpload();return;}
+        if(action=="openEmblemList"){RequestGuildEmblemList(*window);return;}
         std::vector<u8> packet;
         auto put=[&](int at,u32 value){for(int i=0;i<4;++i)packet[at+i]=static_cast<u8>(value>>(8*i));};
         auto begin=[&](u16 op,int size){packet.assign(size,0);packet[0]=static_cast<u8>(op);packet[1]=static_cast<u8>(op>>8);};
@@ -4561,8 +4599,8 @@ QtUiStateAdapter::QtUiStateAdapter()
         } else if(action=="openMemberRank"){
             window->OpenMemberRank(args.value("character").toUInt(), args.value("x").toInt(), args.value("y").toInt());
             return;
-        } else if(action=="closeMemberRank"){
-            window->CloseMemberRank();
+        } else if(action=="closeGuildCombo"){
+            window->CloseGuildCombo();
             return;
         } else if(action=="applyMemberRanks"){
             packet = window->rankEdits.BuildPacket(g_session.m_guildWindow, guild.guildId, guild.isMaster);

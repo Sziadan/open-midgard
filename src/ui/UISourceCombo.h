@@ -18,7 +18,7 @@ public:
     using DrawLabel = void (*)(HDC, const RECT&, const std::string&);
 
     UISourceCombo(UIWindow& owner, UISourceCombo*& ownerSlot, int width, std::vector<std::string> rows,
-        int selection, SelectRow selectRow, DrawLabel drawLabel = nullptr);
+        int selection, SelectRow selectRow, DrawLabel drawLabel = nullptr, int maxVisibleRows = 5);
     ~UISourceCombo() override;
 
     SourceComboDisplay Display() const;
@@ -46,6 +46,7 @@ private:
     std::vector<std::string> m_rows;
     SelectRow m_selectRow;
     DrawLabel m_drawLabel;
+    int m_maxVisibleRows;
     int m_selection;
     int m_first = 0;
     ro::chat::ScrollDrag m_scrollDrag;

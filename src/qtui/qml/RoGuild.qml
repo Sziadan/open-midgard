@@ -23,7 +23,7 @@ RoFrame {
     onVisibleChanged: { confirmation = ""; feedback = ""; selectedCharacter = 0; expelTarget = null }
     focus: visible
     Keys.onEscapePressed: function(event) {
-        uiState.guildAction(panel.guildData.rankChooser ? "closeMemberRank" : "close", {})
+        uiState.guildAction(panel.guildData.rankChooser || panel.guildData.emblemChooser ? "closeGuildCombo" : "close", {})
         event.accepted = true
     }
 
@@ -95,12 +95,19 @@ RoFrame {
                             Image { anchors.centerIn: parent; width: 48; height: 48; source: panel.guildData.emblem || ""; smooth: false }
                             Text { anchors.centerIn: parent; visible: !panel.guildData.emblem; text: panel.guildData.isMaster ? "+\nEmblem" : "Emblem"; horizontalAlignment: Text.AlignHCenter; color: theme.muted; font.pixelSize: 11 }
                             MouseArea { id: emblemMouse; anchors.fill: parent; enabled: !!panel.guildData.isMaster; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
-                                onClicked: uiState.guildAction("emblem", {})
+                                onClicked: uiState.guildAction("openEmblemList", {})
                             }
-                            Text { visible: emblemMouse.containsMouse; anchors.top: parent.bottom; anchors.topMargin: 2; text: "Upload emblem"; color: theme.ink; font.pixelSize: 10 }
+                            Text { visible: emblemMouse.containsMouse; anchors.top: parent.bottom; anchors.topMargin: 2; text: "Choose local emblem"; color: theme.ink; font.pixelSize: 10 }
                         }
                         Column { spacing: 6
                             Text { text: panel.guildData.name || "Guild"; font.family: theme.fontFamily; font.pixelSize: 22; font.bold: true; color: theme.ink }
+                            GuildButton {
+                                objectName: "guildBrowseEmblem"
+                                visible: !!panel.guildData.isMaster
+                                label: "Browse emblems…"
+                                width: 130
+                                onClicked: uiState.guildAction("emblem", {})
+                            }
                             Text { text: "Level " + (panel.guildData.level || 0) + "   ·   " + (panel.guildData.online || 0) + " online / " + (panel.guildData.capacity || 0) + " members"; color: theme.muted; font.pixelSize: 12 }
                             Text { text: "Guild master: " + (panel.guildData.master || "—") + "     Average level: " + (panel.guildData.averageLevel || 0); color: theme.ink; font.pixelSize: 12 }
                         }

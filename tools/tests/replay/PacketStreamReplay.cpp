@@ -101,6 +101,8 @@
 #if RO_ENABLE_QT6_UI
 #include "render3d/RenderBackend.h"
 #include <QGuiApplication>
+#include <QDir>
+#include <QTemporaryDir>
 #include <QVariant>
 #endif
 #if !RO_PLATFORM_WINDOWS
@@ -13944,6 +13946,24 @@ void GuildEmblemProductionReplay()
     connection->Disconnect();
     QImage image(24, 24, QImage::Format_RGB32);
     image.fill(qRgb(20, 40, 60));
+    QTemporaryDir files;
+    const auto savedDirectory = QDir::currentPath();
+    Require(files.isValid() && QDir::setCurrent(files.path()) && QDir().mkpath("emblem"),
+        "could not create private guild emblem chooser fixture");
+    Require(image.save("emblem/02-valid.bmp") && image.scaled(23, 24).save("emblem/01-invalid.bmp"),
+        "could not save guild emblem chooser fixture bitmaps");
+    auto* guildWindow = static_cast<UIGuildWnd*>(g_windowMgr.MakeWindow(UIWindowMgr::WID_GUILDWND));
+    QtUiStateAdapter adapter;
+    auto* ui = qobject_cast<QtUiState*>(adapter.stateObject());
+    Require(guildWindow && ui, "could not open guild emblem chooser owner");
+    ui->guildAction("tab", {{"tab", 0}});
+    const auto openChooser = [&] {
+        ui->guildAction("openEmblemList", {});
+        return guildWindow->GetEmblemCombo();
+    };
+    auto* oldMode = SkillPacketReplayAccess::Current();
+    const int oldModeType = SkillPacketReplayAccess::CurrentType();
+    SkillPacketReplayAccess::SetCurrent(&mode);
     QString error;
     Require(!ro::guild::SendEmblemUpload(mode, image, error) && !mode.m_pendingEmblemGuild,
         "failed upload created a pending confirmation");
@@ -13958,12 +13978,25 @@ void GuildEmblemProductionReplay()
         Require(SelectSocket(peer.peer.value, true, false, std::chrono::milliseconds(25)) == 0,
             "emblem resolver repeated a throttled request");
         g_session.m_localGuild.isMaster = false;
-        Require(!ro::guild::SendEmblemUpload(mode, image, error) && !mode.m_pendingEmblemGuild,
+        Require(!openChooser() && !ro::guild::SendEmblemUpload(mode, image, error) && !mode.m_pendingEmblemGuild,
             "a non-master could upload an emblem");
         g_session.m_localGuild.isMaster = true;
-        Require(ro::guild::SendEmblemUpload(mode, image, error)
-                && mode.m_pendingEmblemGuild == 7 && mode.m_pendingEmblemVersion == 2,
-            "successful upload did not track its guild and version");
+        auto* chooser = openChooser();
+        Require(chooser && chooser->Display().rows == std::vector<std::string>({"01-invalid.bmp", "02-valid.bmp"}),
+            "local emblem chooser did not list the private fixture");
+        chooser->OnKeyDown(VK_ESCAPE);
+        Require(!guildWindow->GetEmblemCombo(), "cancelling the emblem popup left it active");
+        chooser = openChooser();
+        Require(chooser, "emblem chooser did not reopen");
+        chooser->OnKeyDown(VK_RETURN);
+        Require(!mode.m_pendingEmblemGuild && SelectSocket(peer.peer.value, true, false, std::chrono::milliseconds(25)) == 0,
+            "cancelling or selecting an invalid emblem emitted bytes");
+        chooser = openChooser();
+        Require(chooser, "emblem chooser did not reopen after an invalid file");
+        chooser->OnKeyDown(VK_DOWN);
+        chooser->OnKeyDown(VK_RETURN);
+        Require(!guildWindow->GetEmblemCombo() && mode.m_pendingEmblemGuild == 7 && mode.m_pendingEmblemVersion == 2,
+            "valid emblem selection did not upload or track its guild and version");
         const auto header = peer.ReceiveExact(4);
         const size_t length = header[2] | (size_t(header[3]) << 8);
         Require(header[0] == 0x53 && header[1] == 1 && length > 4 && length <= 2052,
@@ -14007,6 +14040,9 @@ void GuildEmblemProductionReplay()
             "another guild's emblem reply replaced the active guild emblem or identity");
     }
     connection->Disconnect();
+    g_windowMgr.DeleteWindow(guildWindow);
+    SkillPacketReplayAccess::Restore(oldMode, oldModeType);
+    Require(QDir::setCurrent(savedDirectory), "could not restore working directory after guild emblem fixture");
     g_session.m_localGuild = savedGuild;
 }
 

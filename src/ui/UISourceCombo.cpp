@@ -9,16 +9,16 @@
 
 namespace {
 constexpr int RowHeight = 16;
-constexpr int MaxVisibleRows = 5;
 constexpr int RailWidth = 13;
 }
 
 UISourceCombo::UISourceCombo(UIWindow& owner, UISourceCombo*& ownerSlot, int width, std::vector<std::string> rows,
-    int selection, SelectRow selectRow, DrawLabel drawLabel)
+    int selection, SelectRow selectRow, DrawLabel drawLabel, int maxVisibleRows)
     : m_owner(owner), m_ownerSlot(ownerSlot), m_rows(std::move(rows)), m_selectRow(std::move(selectRow)),
-      m_drawLabel(drawLabel), m_selection(m_rows.empty() ? -1 : std::clamp(selection, 0, int(m_rows.size()) - 1))
+      m_drawLabel(drawLabel), m_maxVisibleRows((std::max)(1, maxVisibleRows)),
+      m_selection(m_rows.empty() ? -1 : std::clamp(selection, 0, int(m_rows.size()) - 1))
 {
-    Create(width, RowHeight * (std::min)(MaxVisibleRows, static_cast<int>(m_rows.size())));
+    Create(width, RowHeight * PageSize());
     KeepSelectionVisible();
 }
 
@@ -163,7 +163,7 @@ void UISourceCombo::OnDraw()
     ReleaseDrawTarget(dc);
 }
 
-int UISourceCombo::PageSize() const { return (std::min)(MaxVisibleRows, static_cast<int>(m_rows.size())); }
+int UISourceCombo::PageSize() const { return (std::min)(m_maxVisibleRows, static_cast<int>(m_rows.size())); }
 
 ro::chat::ScrollBar UISourceCombo::GetScrollBar() const
 {

@@ -190,12 +190,31 @@ void CheckGuildRankUi(QGuiApplication& app, QQuickView& view, QtUiState* state, 
     auto* guild = static_cast<UIGuildWnd*>(g_windowMgr.MakeWindow(UIWindowMgr::WID_GUILDWND));
     Require(guild != nullptr, "guild rank render fixture could not create its window");
     guild->Move(240, 120);
-    state->guildAction("tab", {{"tab", 1}});
     const auto refresh = [&] {
         Require(adapter.syncGameplay(mode, RenderBackendType::LegacyDirect3D7,
             RenderBackendType::LegacyDirect3D7, -1, -1), "guild rank fixture could not sync gameplay");
         Frames(app, view);
     };
+    Require(QDir().mkpath("emblem"), "could not create emblem render directory");
+    QImage emblem(24, 24, QImage::Format_RGB32);
+    emblem.fill(0xff315464u);
+    for (int i = 0; i < 11; ++i) {
+        Require(emblem.save(QString("emblem/test-%1.bmp").arg(i, 2, 10, QChar('0'))),
+            "could not write emblem render fixture");
+    }
+    state->guildAction("tab", {{"tab", 0}});
+    refresh();
+    Click(app, view, Find(view.rootObject(), "guildEmblemButton"));
+    refresh();
+    auto* emblemCombo = guild->GetEmblemCombo();
+    auto* emblemPanel = Find(view.rootObject(), "sourceGuildEmblemCombo");
+    Require(emblemCombo && emblemPanel && emblemPanel->isVisible() && qRound(emblemPanel->width()) == 160
+        && qRound(emblemPanel->height()) == 160 && emblemCombo->Display().rows.size() == 10
+        && emblemCombo->Display().rows.front() == "test-00.bmp" && Find(emblemPanel, "sourceGuildEmblemComboScrollThumb"),
+        "Qt guild emblem button did not open the original-sized local list");
+    Require(g_windowMgr.OnQtKeyDown(VK_ESCAPE, false, false, false) && !guild->GetGuildCombo() && guild->m_show,
+        "Escape should dismiss the emblem list");
+    state->guildAction("tab", {{"tab", 1}});
     refresh();
     Click(app, view, Find(view.rootObject(), "guildMemberRank13"));
     refresh();
