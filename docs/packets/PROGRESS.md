@@ -6216,3 +6216,7 @@ The isolated server sent 31 primary and 18 secondary damage on `02E1`. Both clie
 ## 2026-11-29 — PK45 startup from a staged production build
 
 The regular Windows executable reached the Qt login window on Vulkan from a separate staging directory and exited with code `0`. The stage required the loose `data/luafiles514` files for bootstrap. The deployed world-entry and combat gates remain open. [Staging evidence](evidence/PK45.02-gr2-live-model.md#staged-production-executable-startup)
+
+## 2026-11-29 — PK46.02 live memo request and persistence
+
+The production `/memo` route sent `011D` on the selected isolated server. The clients verified `011E` success and both skill refusals, plus the `0189` restricted-map refusal. SQL confirmed that only the successful character acquired a saved point. All six client sessions exited normally, and both focused Windows replays passed. [Memo evidence](evidence/PK46.02-map-request-memo-011D.md#isolated-live-request-and-persistence)
