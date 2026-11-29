@@ -6240,3 +6240,7 @@ The selected server silently declined a bargain when the buyer had 100 occupied 
 ## 2026-11-29 — PK37.02 live stale stock and recovery
 
 A competing buyer reduced the shop's stock from five to two. The selected server declined the original buyer's request for four with `0135` result `4`. The fresh quote displayed two, the old quote ID sent nothing, and the new quote settled one purchase. All three clients exited normally and SQL matched all three wallets and item counts. [Stale-stock evidence](evidence/PK37.02-vending-snapshots.md#live-stale-stock-and-recovery)
+
+## 2026-11-29 — PK37.02 live changed-shop refusal and recovery
+
+The seller reopened at a different price while the buyer held the original quote. The selected server returned `0135` result `6` without charging the buyer. The fresh quote used the replacement price and settled exactly one purchase. Both clients exited normally and SQL verified the wallets and stock. [Changed-shop evidence](evidence/PK37.02-vending-snapshots.md#live-changed-shop-refusal-and-recovery)
