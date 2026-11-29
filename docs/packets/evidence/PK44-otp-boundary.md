@@ -8,6 +8,10 @@ The selected login server's `LoginPacketDatabase` registers `0ACF` as a fixed 68
 
 The source establishes a login-stage stub exchange. The handler does not derive a login result from the request body. The current client has no corresponding producer or receiver. Original client support and whether a deployed login server expects the exchange remain open. The selected gameplay registry does not describe this login path.
 
+## Running selected login service
+
+The isolated `20080910` login executable with SHA-256 `90e4e639c74f7b8a2ca32cfca0d3d1fa1665d4e517cec54cf2575745793f80f3` returned the same 34-byte `0AE3` after two 68-byte `0ACF` requests on one connection. The request bodies were 66 zero bytes and the sequence 0 through 65. The test verified the full response bytes and an unchanged account login count in the disposable database. An ordinary `0064` sign-in on that same connection then received the 79-byte `0069` for the fixture account and incremented the login count once. Run the local fixture with `probe.py --otp-stub`.
+
 ## Production client boundary
 
 The `login_unsolicited_otp_result` loopback case sends the captured `0AE3` frame during account login through `CRagConnection::RecvPacket` and `CLoginMode::OnUpdate`. The production unknown-opcode path closes the connection, clears the current login handshake, and preserves the account ID and mode-manager operation generation. The native error diagnosis survives reopening sign-in. The deployment-disabled MinGW `packet_stream_replay_checks` build and CTest passed in 18.43 seconds with the Qt and MinGW runtime directories on `PATH`. Replay executable SHA-256 was `9FC8512C2B267793CA91A2887A0D50ECCCBB852D94780704A8E05C6388A6C3D5`. This checks the unsupported-input boundary and leaves the 0ACF producer and 0AE3 result meaning open.

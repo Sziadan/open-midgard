@@ -6066,3 +6066,9 @@ An unanswered upgrade request now expires after five seconds. The isolated serve
 ## 2026-11-29 — PK28.04 and PK29.04 actor-targeted cast range
 
 The native controller holds actor-targeted skills at the exact range boundary while the companion is walking. The production replay covers the range boundary and checks the request after the mercenary stops. In the isolated selected-server run, Mina cast Double Strafe one cell inside its range while still walking. The server reported 448 damage and spent 12 SP, and the client returned to the character roster. [Actor-targeted cast evidence](evidence/PK48.04-world-entry-and-companion-candidate.md#live-actor-targeted-cast-range)
+
+## 2026-11-29 — PK44 Windows character rename and running OTP stub
+
+The Windows chooser rejected a duplicate, canceled a validated rename, and committed a confirmed rename against the isolated patched `20100623` character service. SQL verified the unchanged allowance after cancellation and the consumed allowance after confirmation. On `20080910`, R opened no editor because the legacy roster lacks rename eligibility. The running selected login service returned the identical `0AE3` result for two requests and only advanced the account login count after ordinary password sign-in. Selected-profile coverage for these six opcodes stays open. [Windows chooser evidence](evidence/PK44.04-server-integration.md#windows-character-chooser-rename) [OTP service evidence](evidence/PK44-otp-boundary.md#running-selected-login-service)
+
+The full packet replay, return-to-character-select, login error, and world-entry handoff checks passed. Plan validation passed for 51 packages and 263 steps.
