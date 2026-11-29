@@ -288,6 +288,14 @@ UIShortCutWnd::~UIShortCutWnd()
 void UIShortCutWnd::SetShow(int show)
 {
     UIWindow::SetShow(show);
+    if (show) g_windowMgr.PublishFrameSnapPeer(this);
+    else g_windowMgr.RemoveFrameSnapPeer(this);
+}
+
+void UIShortCutWnd::Move(int x, int y)
+{
+    UIWindow::Move(x, y);
+    g_windowMgr.PublishFrameSnapPeer(this);
 }
 
 bool UIShortCutWnd::IsUpdateNeed()

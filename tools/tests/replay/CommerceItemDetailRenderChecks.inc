@@ -375,6 +375,7 @@ void CheckCommerceItemDetails(QGuiApplication& app,QQuickView& view,QtUiState* u
             HWND viewport = nullptr;
             int setting = g_session.m_isWindow;
             ~RestoreInspectionSnap() {
+                g_windowMgr.RemoveFrameSnapPeer(master);
                 g_windowMgr.UnregisterFrameSnapWindow(master);
                 g_windowMgr.m_children.remove(master);
                 g_windowMgr.m_basicInfoWnd = previous;

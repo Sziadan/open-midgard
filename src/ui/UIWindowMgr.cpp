@@ -90,7 +90,6 @@
 #include <algorithm>
 #include <cctype>
 #include <cmath>
-#include <functional>
 #include <map>
 #include <memory>
 #include <optional>
@@ -648,6 +647,11 @@ bool RangesOverlap(LONG a0, LONG a1, LONG b0, LONG b1)
     return std::max(a0, b0) <= std::min(a1, b1);
 }
 
+RECT FrameSnapRect(const UIWindow& window)
+{
+    return {window.m_x, window.m_y, window.m_x + window.m_w, window.m_y + window.m_h};
+}
+
 std::optional<LONG> SnapEdgeCorrection(LONG first, LONG second)
 {
     if (std::abs(first) <= kWindowSnapDistance) return first;
@@ -1021,36 +1025,38 @@ POINT UIWindowMgr::GetFrameSnapCorrection(const UIWindow* window, int x, int y, 
     auto correction = SnapRectCorrection(clientRect, frame, true);
     if (!g_session.m_isWindow || (correction.x && correction.y)) return correction;
 
-    std::vector<std::pair<const UIWindow*, RECT>> peers;
-    const auto addPeer = [&](const UIWindow* other, const RECT& rect) {
-        if (other != window && std::find(linked.begin(), linked.end(), other) == linked.end()) {
-            peers.emplace_back(other, rect);
-        }
-    };
-    for (auto* other : m_children) {
-        // Hiding a registered frame leaves its geometry in the snap manager.
-        if (other && !other->m_parent && other->IsFrameWnd()
-            && (other->m_show || std::find(m_frameSnapWindows.begin(), m_frameSnapWindows.end(), other)
-                != m_frameSnapWindows.end())) {
-            addPeer(other, {other->m_x, other->m_y, other->m_x + other->m_w, other->m_y + other->m_h});
-        }
-    }
-    const auto& equipment = ro::commerce::state.equipment;
-    if (equipment.visible) {
-        addPeer(&m_remoteEquipmentSnapFrame,
-            {equipment.x, equipment.y, equipment.x + equipment.width, equipment.y + equipment.height});
-    }
     // The reference consumes the first nonzero correction on each unset axis in window-key order.
-    std::sort(peers.begin(), peers.end(), [](const auto& a, const auto& b) {
-        return std::less<const UIWindow*>{}(a.first, b.first);
-    });
-    for (const auto& peer : peers) {
-        const auto delta = SnapRectCorrection(peer.second, frame, false);
+    for (const auto& [other, rect] : m_frameSnapPeers) {
+        if (other == window || std::find(linked.begin(), linked.end(), other) != linked.end()) continue;
+        const auto delta = SnapRectCorrection(rect, frame, false);
         if (!correction.x) correction.x = delta.x;
         if (!correction.y) correction.y = delta.y;
         if (correction.x && correction.y) break;
     }
     return correction;
+}
+
+void UIWindowMgr::PublishFrameSnapPeer(UIWindow* window)
+{
+    // The shortcut has a source snap record and uses its own input routing.
+    if (!window || window->m_parent || (!window->IsFrameWnd() && window != m_shortCutWnd)) return;
+    if (auto existing = m_frameSnapPeers.find(window); existing != m_frameSnapPeers.end()) {
+        existing->second = FrameSnapRect(*window);
+    } else if (std::find(m_children.begin(), m_children.end(), window) != m_children.end()) {
+        m_frameSnapPeers.emplace(window, FrameSnapRect(*window));
+    }
+}
+
+void UIWindowMgr::RefreshFrameSnapPeer(const UIWindow* window)
+{
+    if (const auto peer = m_frameSnapPeers.find(window); peer != m_frameSnapPeers.end()) {
+        peer->second = FrameSnapRect(*window);
+    }
+}
+
+void UIWindowMgr::RemoveFrameSnapPeer(const UIWindow* window)
+{
+    m_frameSnapPeers.erase(window);
 }
 
 void UIWindowMgr::AddFrameSnapLink(UIWindow* first, UIWindow* second)
@@ -1088,6 +1094,7 @@ std::vector<UIWindow*> UIWindowMgr::CollectFrameSnapGroup(UIWindow* window,
 void UIWindowMgr::RegisterFrameSnapWindow(UIWindow* window)
 {
     if (!window || std::find(m_frameSnapWindows.begin(),m_frameSnapWindows.end(),window)!=m_frameSnapWindows.end()) return;
+    if (window->m_show) PublishFrameSnapPeer(window);
     SyncRemoteEquipmentSnapFrame();
     for (auto* other : m_frameSnapWindows) AddFrameSnapLink(window, other);
     m_frameSnapWindows.push_back(window);
@@ -1127,6 +1134,7 @@ void UIWindowMgr::SyncRemoteEquipmentSnapFrame()
     m_remoteEquipmentSnapFrame.m_w = equipment.width;
     m_remoteEquipmentSnapFrame.m_h = equipment.height;
     m_remoteEquipmentSnapFrame.m_show = equipment.visible;
+    RefreshFrameSnapPeer(&m_remoteEquipmentSnapFrame);
 }
 
 bool UIWindowMgr::DragRemoteEquipmentWindow(int x, int y)
@@ -1140,11 +1148,14 @@ bool UIWindowMgr::DragRemoteEquipmentWindow(int x, int y)
 
 void UIWindowMgr::ForgetRemoteEquipmentSnap()
 {
+    RemoveFrameSnapPeer(&m_remoteEquipmentSnapFrame);
     UnregisterFrameSnapWindow(&m_remoteEquipmentSnapFrame);
 }
 
 void UIWindowMgr::RegisterRemoteEquipmentSnap()
 {
+    SyncRemoteEquipmentSnapFrame();
+    m_frameSnapPeers[&m_remoteEquipmentSnapFrame] = FrameSnapRect(m_remoteEquipmentSnapFrame);
     RegisterFrameSnapWindow(&m_remoteEquipmentSnapFrame);
 }
 
@@ -1181,6 +1192,7 @@ void UIWindowMgr::DragFrameWindow(UIWindow* window, int x, int y)
     if (window != m_basicInfoWnd || m_frameDragGroup.size() < 2) {
         SnapWindowToNearby(window, &x, &y);
         window->Move(x, y);
+        PublishFrameSnapPeer(window);
         return;
     }
     SyncRemoteEquipmentSnapFrame();
@@ -1218,7 +1230,10 @@ void UIWindowMgr::DragFrameWindow(UIWindow* window, int x, int y)
     int groupY = top + desiredDy + correction.y;
     ClampWindowToClient(&groupX, &groupY, right-left, bottom-top);
     const int dx = groupX-left, dy = groupY-top;
-    for (auto* member : group) member->Move(member->m_x+dx, member->m_y+dy);
+    for (auto* member : group) {
+        member->Move(member->m_x+dx, member->m_y+dy);
+        PublishFrameSnapPeer(member);
+    }
 }
 
 void UIWindowMgr::MoveSnapNeighborsAfterHeightChange(UIWindow* window, int previousHeight)
@@ -1226,6 +1241,7 @@ void UIWindowMgr::MoveSnapNeighborsAfterHeightChange(UIWindow* window, int previ
     if (std::find(m_frameSnapWindows.begin(), m_frameSnapWindows.end(), window) == m_frameSnapWindows.end()) return;
     const int delta = window->m_h - previousHeight;
     if (!delta) return;
+    PublishFrameSnapPeer(window);
 
     SyncRemoteEquipmentSnapFrame();
     const auto belowSide = SnapSide::Below;
@@ -1244,10 +1260,15 @@ void UIWindowMgr::MoveSnapNeighborsAfterHeightChange(UIWindow* window, int previ
     // A bottom-anchored stack grows or shrinks upward. Otherwise the resized
     // frame keeps its top edge and propagates the change down the stack.
     if (client.bottom > client.top && bottom == client.bottom && top != client.top) {
-        for (auto* member : above) member->Move(member->m_x, member->m_y - delta);
+        for (auto* member : above) {
+            member->Move(member->m_x, member->m_y - delta);
+            PublishFrameSnapPeer(member);
+        }
     } else {
         for (auto* member : below) {
-            if (member != window) member->Move(member->m_x, member->m_y + delta);
+            if (member == window) continue;
+            member->Move(member->m_x, member->m_y + delta);
+            PublishFrameSnapPeer(member);
         }
     }
     RebuildFrameSnapLinks();
@@ -1496,6 +1517,7 @@ bool UIWindowMgr::Init() {
             m_loginWnd->SetWallpaperName(m_loginWallpaper);
         }
         m_children.push_back(m_loginWnd);
+        PublishFrameSnapPeer(m_loginWnd);
     }
 
     if (!m_chatWnd) {
@@ -1604,6 +1626,13 @@ bool UIWindowMgr::OpenChatRoomMake(bool toggle)
 }
 
 UIWindow* UIWindowMgr::MakeWindow(int windowId)
+{
+    auto* window = MakeWindowImpl(windowId);
+    if (window && window->m_show) PublishFrameSnapPeer(window);
+    return window;
+}
+
+UIWindow* UIWindowMgr::MakeWindowImpl(int windowId)
 {
     switch (windowId) {
     case WID_TALKBOXTRAPINPUTWND:case WID_GRAFFISTRBOXWND:{
@@ -2246,6 +2275,7 @@ void UIWindowMgr::AddWindowFront(UIWindow* window)
     m_children.remove(window);
     m_children.push_front(window);
     window->SetShow(1);
+    PublishFrameSnapPeer(window);
 }
 
 void UIWindowMgr::PostQuit(UIWindow* window)
@@ -2326,6 +2356,7 @@ void UIWindowMgr::DeleteWindowImpl(UIWindow* window, bool preserveInventoryShow)
     if (!window) {
         return;
     }
+    RemoveFrameSnapPeer(window);
     UnregisterFrameSnapWindow(window);
 
     if(m_roomMessageBox && m_roomMessageBox!=window && m_roomMessageBox->GetSourceOwner()==window)
@@ -2539,6 +2570,7 @@ void UIWindowMgr::DeleteWindowImpl(UIWindow* window, bool preserveInventoryShow)
 
 void UIWindowMgr::RemoveAllWindows()
 {
+    m_frameSnapPeers.clear();
     m_frameDragGroup.clear();
     m_frameSnapLinks.clear();
     m_frameSnapWindows.clear();

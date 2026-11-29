@@ -315,6 +315,8 @@ public:
     void ClampWindowToClient(int* x, int* y, int w, int h) const;
     void RepositionManagedWindowsForUiScale(int previousPercent, int nextPercent);
     void SnapWindowToNearby(UIWindow* window, int* x, int* y) const;
+    void PublishFrameSnapPeer(UIWindow* window);
+    void RemoveFrameSnapPeer(const UIWindow* window);
     void BeginFrameDrag(UIWindow* window);
     void DragFrameWindow(UIWindow* window, int x, int y);
     void EndFrameDrag(UIWindow* window);
@@ -449,6 +451,9 @@ public:
     std::array<ShortcutKeyBinding, kShortcutKeyBindingCount> m_shortcutKeyBindings{};
 
 private:
+    friend class UIWindow;
+    UIWindow* MakeWindowImpl(int windowId);
+    void RefreshFrameSnapPeer(const UIWindow* window);
     class RemoteEquipmentSnapFrame : public UIWindow {
     public:
         void Move(int x, int y) override;
@@ -463,6 +468,7 @@ private:
     std::vector<UIWindow*> CollectFrameSnapGroup(UIWindow* window, const std::vector<UIWindow*>& candidates,
         const SnapSide* direction = nullptr) const;
     std::vector<UIWindow*> m_frameSnapWindows;
+    std::map<const UIWindow*, RECT> m_frameSnapPeers;
     std::vector<FrameSnapLink> m_frameSnapLinks;
     std::vector<UIWindow*> m_frameDragGroup;
     std::vector<UIWindow*> m_postedQuits;

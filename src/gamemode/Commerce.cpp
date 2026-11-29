@@ -288,7 +288,7 @@ ITEM_INFO item(const u8* p,bool equip,int size){
 }
 Window* window(const std::string& name){if(name=="cart")return &state.cart;if(name=="vending")return &state.vending;if(name=="trade")return &state.trade;if(name=="shop")return &state.shop;if(name=="mail")return &state.mail;if(name=="equipment")return &state.equipment;if(name=="mailInbox")return &state.mailInbox;return nullptr;}
 }
-void Reset(){state=State{};state.vending.x=800;state.trade.x=360;state.trade.width=380;state.trade.height=170;state.shop.x=420;state.mail.x=480;state.equipment.x=480;}
+void Reset(){g_windowMgr.ForgetRemoteEquipmentSnap();state=State{};state.vending.x=800;state.trade.x=360;state.trade.width=380;state.trade.height=170;state.shop.x=420;state.mail.x=480;state.equipment.x=480;}
 void ResetForMapEntry(bool preserveVendingCancellation)
 {
     g_windowMgr.ForgetRemoteEquipmentSnap();

@@ -13,6 +13,7 @@ public:
     ~UIShortCutWnd() override;
 
     void SetShow(int show) override;
+    void Move(int x, int y) override;
     bool IsUpdateNeed() override;
     void DragAndDrop(int x, int y, const DRAG_INFO* const info) override;
     void StoreInfo() override;

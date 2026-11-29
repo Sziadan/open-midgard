@@ -381,15 +381,16 @@ void CheckCommandWindowUi(QGuiApplication& app,QQuickView& view,QtUiState* state
             UIWindow* second;
             int windowSetting=g_session.m_isWindow;
             ~RestoreSnapFixture() {
+                g_windowMgr.RemoveFrameSnapPeer(first);
+                g_windowMgr.RemoveFrameSnapPeer(second);
                 g_windowMgr.m_children.remove(first);
                 g_windowMgr.m_children.remove(second);
                 g_session.m_isWindow=windowSetting;
             }
         } restoreSnap{&neighbor,&second};
-        g_windowMgr.m_children.push_back(&neighbor);
         neighbor.Resize(100,80);
         neighbor.Move(600,220);
-        neighbor.SetShow(1);
+        g_windowMgr.AddWindowFront(&neighbor);
         frame.Resize(80,80);
         frame.SetShow(1);
         const auto dragTo = [&](int x) {
@@ -422,7 +423,7 @@ void CheckCommandWindowUi(QGuiApplication& app,QQuickView& view,QtUiState* state
         neighbor.Move(600,220);
         second.Resize(100,80);
         second.Move(594,220);
-        g_windowMgr.m_children.push_front(&second);
+        g_windowMgr.AddWindowFront(&second);
         dragTo(513);
         Require(frame.m_x==520,"a closer peer displaced the first nonzero peer correction");
     }
@@ -484,18 +485,18 @@ void CheckCommandWindowUi(QGuiApplication& app,QQuickView& view,QtUiState* state
                 UIWindow* first;
                 UIWindow* second;
                 ~RestoreDragPeers() {
+                    g_windowMgr.RemoveFrameSnapPeer(first);
+                    g_windowMgr.RemoveFrameSnapPeer(second);
                     g_windowMgr.m_children.remove(first);
                     g_windowMgr.m_children.remove(second);
                 }
             } restoreDragPeers{&itemPeer,&equipmentPeer};
             itemPeer.Resize(40,80);
             itemPeer.Move(item->m_x+45,165);
-            itemPeer.SetShow(1);
             equipmentPeer.Resize(40,80);
             equipmentPeer.Move(equipment->m_x+45,177);
-            equipmentPeer.SetShow(1);
-            g_windowMgr.m_children.push_back(&itemPeer);
-            g_windowMgr.m_children.push_back(&equipmentPeer);
+            g_windowMgr.AddWindowFront(&itemPeer);
+            g_windowMgr.AddWindowFront(&equipmentPeer);
             begin();
             move(30);
             Require(basic->m_y==257 && item->m_y==257 && equipment->m_y==257,
@@ -676,6 +677,54 @@ void CheckCommandWindowUi(QGuiApplication& app,QQuickView& view,QtUiState* state
                 "passive Qt checkbox did not refresh after the snap alias");
         }
         g_windowMgr.DeleteWindow(option);
+    }
+    {
+        g_windowMgr.RemoveAllWindows();
+        const int savedWindowSetting = g_session.m_isWindow;
+        g_session.m_isWindow = 1;
+        auto* basic = g_windowMgr.MakeWindow(UIWindowMgr::WID_BASICINFOWND);
+        auto* shortcut = g_windowMgr.MakeWindow(UIWindowMgr::WID_SHORTCUTWND);
+        Require(basic && shortcut && g_windowMgr.m_chatWnd,"peer lifecycle fixture could not create managed frames");
+        g_windowMgr.ShowChatWindow(true);
+        auto* chat = g_windowMgr.m_chatWnd;
+        chat->Move(520,400);
+        basic->Move(40,60);
+        shortcut->Move(basic->m_x+basic->m_w,60);
+        g_windowMgr.EndFrameDrag(shortcut);
+
+        UIFrameWnd probe;
+        probe.Resize(40,18);
+        const auto probeX = [&](int x, int y) {
+            g_windowMgr.SnapWindowToNearby(&probe,&x,&y);
+            return x;
+        };
+        const int shortcutEdge = shortcut->m_x+shortcut->m_w;
+        Require(probeX(shortcutEdge+5,65)==shortcutEdge,"shown shortcut did not publish its peer rect");
+        shortcut->SetShow(0);
+        Require(probeX(shortcutEdge+5,65)==shortcutEdge+5,"hidden shortcut retained its original peer rect");
+        basic->OnLBtnDown(70,63);
+        basic->OnMouseMove(70,88);
+        basic->OnLBtnUp(70,88);
+        Require(basic->m_y==85 && shortcut->m_y==85 && !shortcut->m_show,
+            "hiding the shortcut detached it from the registered master");
+        Require(probeX(shortcutEdge+5,90)==shortcutEdge,"master drag did not republish the hidden shortcut peer");
+        g_windowMgr.DeleteWindow(shortcut);
+        Require(probeX(shortcutEdge+5,90)==shortcutEdge+5,"closing the shortcut left a peer rect behind");
+
+        Require(probeX(485,410)==480,"programmatic chat placement did not refresh its peer rect");
+        g_windowMgr.ShowChatWindow(false);
+        Require(probeX(485,410)==485,"hiding chat retained its peer rect");
+        g_windowMgr.ShowChatWindow(true);
+        Require(probeX(485,410)==480,"showing chat did not restore its peer rect");
+        auto* purchase = g_windowMgr.MakeWindow(UIWindowMgr::WID_ITEMPURCHASEWND);
+        Require(purchase,"peer lifecycle fixture could not create the purchase frame");
+        purchase->Move(620,155);
+        Require(probeX(585,160)==580,"shown purchase frame did not publish its peer rect");
+        purchase->SetShow(0);
+        Require(probeX(585,160)==585,"hidden purchase frame retained its peer rect");
+        g_windowMgr.RemoveAllWindows();
+        Require(probeX(485,410)==485,"bulk window teardown retained a peer rect");
+        g_session.m_isWindow = savedWindowSetting;
     }
     Require(results.open(QIODevice::WriteOnly),"command render result file open failed");
     results.write(QJsonDocument(QJsonObject{{"frames",frames},{"source_key_synthetic_bitmaps",true},

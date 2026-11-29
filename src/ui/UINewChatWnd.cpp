@@ -2060,12 +2060,15 @@ void UINewChatWnd::SetShow(int show)
         if (g_hMainWnd && GetCapture() == g_hMainWnd) ReleaseCapture();
     }
     UIWindow::SetShow(show);
+    if (show) g_windowMgr.PublishFrameSnapPeer(this);
+    else g_windowMgr.RemoveFrameSnapPeer(this);
     if (g_windowMgr.m_chatWnd == this) StickOnOff(g_windowMgr.m_chatWndStickOn);
 }
 
 void UINewChatWnd::Move(int x, int y)
 {
     UIWindow::Move(x, y);
+    g_windowMgr.PublishFrameSnapPeer(this);
     if (g_windowMgr.m_chatWnd == this) g_windowMgr.UpdateChatAuxiliaryVisibility();
 }
 

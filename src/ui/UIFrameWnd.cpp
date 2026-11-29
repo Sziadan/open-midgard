@@ -15,6 +15,12 @@ msgresult_t UIFrameWnd::SendMsg(UIWindow* sender, int msg, msgparam_t wparam, ms
     return 0;
 }
 
+void UIFrameWnd::Move(int x, int y)
+{
+    UIWindow::Move(x, y);
+    g_windowMgr.PublishFrameSnapPeer(this);
+}
+
 void UIFrameWnd::OnLBtnDown(int x, int y)
 {
     constexpr int kTitleBarHeight = uiMetrics::titleHeight;

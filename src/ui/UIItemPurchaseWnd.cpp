@@ -73,6 +73,7 @@ void UIItemPurchaseWnd::SetShow(int show)
     UIWindow::SetShow(show);
     if (opening) m_viewOffset = 0;
     if (show == 0) {
+        g_windowMgr.RemoveFrameSnapPeer(this);
         m_dragArmed = false;
         m_hoverRow = -1;
         m_hoverButton = ButtonNone;
@@ -86,6 +87,7 @@ void UIItemPurchaseWnd::SetShow(int show)
         g_windowMgr.ClampWindowToClient(&savedX, &savedY, m_w, m_h);
         Move(savedX, savedY);
     }
+    g_windowMgr.PublishFrameSnapPeer(this);
 }
 
 bool UIItemPurchaseWnd::IsUpdateNeed()

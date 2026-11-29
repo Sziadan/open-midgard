@@ -1,4 +1,5 @@
 #include "UIWindow.h"
+#include "UIWindowMgr.h"
 
 #include "audio/Audio.h"
 #include "core/File.h"
@@ -475,6 +476,7 @@ void UIWindow::Resize(int w, int h)
     if (m_w != w || m_h != h) {
         m_w = w;
         m_h = h;
+        g_windowMgr.RefreshFrameSnapPeer(this);
         Invalidate();
     }
 }
@@ -485,6 +487,7 @@ void UIWindow::Move(int x, int y)
     if (m_x != x || m_y != y) {
         m_x = x;
         m_y = y;
+        g_windowMgr.RefreshFrameSnapPeer(this);
         Invalidate();
     }
 }
@@ -500,6 +503,7 @@ void UIWindow::MoveDelta(int dx, int dy)
     if (dx != 0 || dy != 0) {
         m_x += dx;
         m_y += dy;
+        g_windowMgr.RefreshFrameSnapPeer(this);
         Invalidate();
     }
 }
@@ -508,6 +512,7 @@ void UIWindow::SetShow(int show)
 {
     if (m_show != show) {
         m_show = show;
+        if (show && !m_parent) g_windowMgr.PublishFrameSnapPeer(this);
         Invalidate();
     }
 }
