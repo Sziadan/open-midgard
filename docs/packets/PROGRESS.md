@@ -6176,3 +6176,7 @@ The selected isolated server sent 02ED as a standing player returned to sight an
 ## 2026-11-29 — PK45.02 captured fallback entries
 
 The selected server sent 007C for a Treasure Box spawn and 0078 with the same actor ID when the observer returned to sight. Both entries rendered the GR2 model. The exact frames now exercise production replay of the fallback layout, out-of-sight removal, idle re-entry, and duplicate suppression. Matching deployed acceptance and historical layouts remain open. [Fallback evidence](evidence/PK45.02-server-spawn-20080910-font-pair.md#captured-fallback-model-entries)
+
+## 2026-11-29 — PK45.02 live actor names
+
+The isolated server answered the client's 008C actor-name requests with 0195 for a player and 0095 for an NPC. The client applied the party name, normalized the NPC script suffix, and kept both lookups in the actor namespace. The Qt cold-hover check retrieved the NPC name again. The player leaving sight cleared only the player's name. Four focused Windows regressions passed. The live self-disguise alias and matching deployment remain open. [Actor-name evidence](evidence/PK45.02-actor-name-ack.md#live-player-and-npc-name-requests)
