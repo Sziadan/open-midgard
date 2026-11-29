@@ -162,10 +162,9 @@ const ro::gr2::Animation* Animation(const CpuAsset& asset,int state)
     if(found!=asset.animations.end())return &found->second;
     return asset.model.animations.empty()?nullptr:&asset.model.animations.front();
 }
-vector3d Rotate(vector3d point,float rotation) {
-    // Ref/GameActor3d.cpp RenderNormal: 90-degree X rotation for *90_*.gr2,
-    // then Y(rotation+180), then translate by actor position minus (2,0,2).
-    point={point.x,-point.z,point.y};
+vector3d Rotate(vector3d point,float rotation,bool halfTurn) {
+    // Ref RenderNormal/RenderGuildMark choose the X rotation from the model name.
+    point=halfTurn ? vector3d{point.x,-point.y,-point.z} : vector3d{point.x,-point.z,point.y};
     const float angle=(rotation+180)*0.017453292519943295f,c=std::cos(angle),s=std::sin(angle);
     return {point.x*c+point.z*s,point.y,-point.x*s+point.z*c};
 }
@@ -238,6 +237,7 @@ bool RenderGr2Instance(const Gr2MonsterState& state,const matrix& view,Instance&
     else if(!state.frozen)instance.clock+=elapsed*0.002f/factor;
     instance.lastTick=now;
     const auto& cpu=*asset->cpu;
+    const bool halfTurn = !std::strstr(Gr2MonsterModel(state.job), "90");
     const auto* animation=Animation(cpu,state.state);
     // Source GetAnimation/ActAnimation returns null for a missing death bank;
     // it does not substitute the embedded idle animation for a corpse.
@@ -273,17 +273,12 @@ bool RenderGr2Instance(const Gr2MonsterState& state,const matrix& view,Instance&
         instance.projected.resize(mesh.vertices.size());instance.valid.assign(mesh.vertices.size(),0);
         for(size_t index=0;index<mesh.vertices.size();++index) {
             const auto& vertex=mesh.vertices[index];const auto& p=instance.positions[index];const auto& n=instance.normals[index];
-            vector3d point;
-            if(corpse && !std::strstr(Gr2MonsterModel(state.job),"90")) {
-                // Non-*90* resources use source X180, then Y(rotation+180).
-                const float angle=(instance.facing+180)*0.017453292519943295f,c=std::cos(angle),s=std::sin(angle);
-                point={p[0]*c-p[2]*s,-p[1],-p[0]*s-p[2]*c};
-            } else point=Rotate({p[0],p[1],p[2]},instance.facing);
+            vector3d point=Rotate({p[0],p[1],p[2]},instance.facing,halfTurn);
             const float scale=corpse?1.0f:(state.zoom>0?state.zoom:1);
             const float offset=corpse?0.0f:2.0f;
             point={point.x*scale+state.pos.x-offset,point.y*scale+state.pos.y,point.z*scale+state.pos.z-offset};
             auto& out=instance.projected[index];instance.valid[index]=Project(point,view,out,corpse);if(!instance.valid[index])continue;
-            const vector3d normal=Rotate({n[0],n[1],n[2]},instance.facing);
+            const vector3d normal=Rotate({n[0],n[1],n[2]},instance.facing,halfTurn);
             const float lit=(std::max)(0.0f,-(normal.x*state.light.x+normal.y*state.light.y+normal.z*state.light.z));
             const auto channel=[&](float ambient,float diffuse,int shift) {
                 return static_cast<u32>((std::max)(0.0f,(std::min)(1.0f,ambient+diffuse*lit))*((state.color>>shift)&255));
@@ -374,14 +369,41 @@ bool ReplayGr2ReplacementWithPendingLoad(int oldJob, u32 gid, const std::functio
 }
 #endif
 
-bool RenderGr2Monster(const Gr2MonsterState& state,const matrix& view)
+static bool RenderGr2MonsterAt(const Gr2MonsterState& state,const matrix& view,u32 now)
 {
     Asset* asset=GetAsset(state.job);if(!asset)return false;
     auto& item=instances[state.gid];
     if(!item || item->asset!=asset) {
         item=std::make_unique<Instance>();item->asset=asset;item->facing=180-state.rotation;
     }
-    return RenderGr2Instance(state,view,*item,false,timeGetTime());
+    return RenderGr2Instance(state,view,*item,false,now);
+}
+
+#ifdef RO_GR2_PACKET_REPLAY_HOOK
+bool ReplayGr2MonsterAt(const Gr2MonsterState& state,const matrix& view,u32 now,
+    vector3d& raw,tlvertex3d& projected,float& attackDuration,bool& resumedIdle)
+{
+    if (!RenderGr2MonsterAt(state,view,now)) return false;
+    const auto& instance=*instances.at(state.gid);
+    const auto& animations=instance.asset->cpu->animations;
+    const auto attack=animations.find(2);
+    attackDuration=attack==animations.end() ? 0.0f : attack->second.duration;
+    resumedIdle=instance.resumedIdle;
+    for (size_t index=0;index<instance.valid.size();++index) {
+        const auto& p=instance.positions[index];
+        if (instance.valid[index] && std::abs(p[1]-p[2])>1.0f) {
+            raw={p[0],p[1],p[2]};
+            projected=instance.projected[index];
+            return true;
+        }
+    }
+    return false;
+}
+#endif
+
+bool RenderGr2Monster(const Gr2MonsterState& state,const matrix& view)
+{
+    return RenderGr2MonsterAt(state,view,timeGetTime());
 }
 
 struct Gr2CorpseModel::Impl {

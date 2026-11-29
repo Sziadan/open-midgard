@@ -299,7 +299,68 @@ void CorpsePacketReplay(bool modelNative=false)
     std::cout<<"{\"case_id\":\"corpse_packet_lifecycle\",\"contract_id\":\"PK45.06\",\"status\":\"PASS\",\"source_expiry_ms\":6120,\"eligibility_cases\":12,\"original_assets\":true}\n";
 }
 
-void CorpseNativePacketReplay()
+void Gr2LiveNativeReplay()
+{
+    SetCase("gr2_live_transform_and_attack", "PK45.02", "original-model-resources",
+        "GR2 live vertex projection and actor motion completion");
+    matrix view{};
+    view.m[0][0]=view.m[1][1]=view.m[2][2]=view.m[3][3]=1.0f;
+    view.m[3][2]=500.0f;
+    g_renderer.m_hpc=g_renderer.m_vpc=1750;
+    g_renderer.m_xoffset=320;
+    g_renderer.m_yoffset=240;
+
+    constexpr u32 start=1000;
+    vector3d raw{};
+    tlvertex3d vertex{};
+    float clipDuration=0.0f;
+    bool resumedIdle=false;
+    const auto sample=[&](const Gr2MonsterState& state,u32 now) {
+        Require(ReplayGr2MonsterAt(state,view,now,raw,vertex,clipDuration,resumedIdle),
+            "live GR2 asset did not submit a projected vertex");
+    };
+    const auto verifyProjection=[&](float y,float z) {
+        const float depth=498.0f+z;
+        Require(std::abs(vertex.x-(320.0f+(raw.x-2.0f)*1750.0f/depth))<0.01f
+            && std::abs(vertex.y-(240.0f+y*1750.0f/depth))<0.01f
+            && std::abs(vertex.oow-1.0f/depth)<0.000001f,
+            "live GR2 vertex did not use its model's reference X rotation");
+    };
+    Gr2MonsterState treasure{31001,1324,0,start,{0,0,0},0,1,false,0xFFFFFFFFu,
+        {0,-1,0},{1,1,1},{0.5f,0.5f,0.5f}};
+    PreloadGr2Monsters();
+    WaitForGr2Monsters();
+    sample(treasure,start);
+    verifyProjection(-raw.y,-raw.z);
+
+    constexpr u32 guardianGid=31002;
+    auto guardian=treasure;
+    guardian.gid=guardianGid;
+    guardian.job=1286;
+    sample(guardian,start);
+    verifyProjection(-raw.z,raw.y);
+    Require(clipDuration>0.0f && std::isfinite(clipDuration),"guardian attack bank was not loaded");
+
+    CGameActor actor;
+    actor.m_gid=guardianGid;
+    actor.m_job=guardian.job;
+    actor.SetState(2);
+    actor.m_stateStartTick=start;
+    guardian.state=2;
+    const u32 durationMs=static_cast<u32>(std::ceil(clipDuration*500.0f));
+    sample(guardian,start+durationMs/2);
+    actor.ProcessState();
+    Require(!resumedIdle && actor.m_stateId==2,"live guardian completed attack before the clip ended");
+    sample(guardian,start+durationMs+1u);
+    Require(resumedIdle && Gr2MonsterMotionFinished(guardianGid,2,start),
+        "live guardian animation did not complete and resume idle");
+    actor.ProcessState();
+    Require(actor.m_stateId==0,"actor did not return to idle after its live GR2 attack");
+    std::cout<<"{\"case_id\":\"gr2_live_transform_and_attack\",\"attack_duration_ms\":"
+        <<durationMs<<",\"outcome\":\"PASS\"}\n";
+}
+
+void CorpseNativePacketReplay(bool liveModel=false)
 {
     Require(GetRequestedRenderBackend()==RenderBackendType::Vulkan,"native corpse proof requires explicit Vulkan backend");
     HWND window=CreateWindowExA(0,"STATIC","Packet corpse fixture",WS_POPUP,0,0,640,480,nullptr,nullptr,GetModuleHandleA(nullptr),nullptr);
@@ -312,5 +373,6 @@ void CorpseNativePacketReplay()
     Require(GetRenderDevice().Initialize(window,&result)&&result.backend==RenderBackendType::Vulkan,
         "native corpse Vulkan initialization failed");
     g_renderer.Init();g_renderer.SetSize(640,480);
-    CorpsePacketReplay(true);
+    if(liveModel) Gr2LiveNativeReplay();
+    else CorpsePacketReplay(true);
 }

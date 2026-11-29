@@ -5621,3 +5621,9 @@ Commit subject `docs(PK48.04): reconcile login and character acceptance`. Next i
 The selected 02EC loopback steps a remote actor through three 150 ms segments across clock rollover and verifies idle at the exact destination. The timing fixture uses centered subcells because the encoded starting subcell affects the first segment duration. The historical 022C check retains an off-center subcell. Full packet stream, world-entry handoff, and plan validation passed. Live movement and native model acceptance remain open. [Walking evidence](evidence/PK45.02-server-walking-20080910.md#sustained-remote-interpolation)
 
 Commit subject `test(PK45.02): verify remote walking through tick rollover`. Next is the separate live GR2 transform and state-2 attack check.
+
+## 2026-11-29 — PK45.02 living GR2 model and attack
+
+The living renderer now selects the reference X rotation by model name and applies it to both vertices and lighting normals. The native Vulkan fixture verifies projected treasurebox and guardian geometry and advances a real guardian attack through idle. Native corpse previews for both models, full packet stream, world-entry handoff, and plan validation passed. Deployed combat acceptance remains open. [Model evidence](evidence/PK45.02-gr2-live-model.md)
+
+Commit subject `packet(PK45.02): correct living GR2 model rotation`. Next is the remote 0088 correction during a selected 02EC walk.

@@ -1699,9 +1699,10 @@
         "docs/packets/evidence/PK45.02-actor-action-notify.md",
         "docs/packets/evidence/PK45.02-spawn-variant-boundary.md",
         "docs/packets/evidence/PK45.02-server-spawn-20080910-font-pair.md",
-        "docs/packets/evidence/PK45.02-server-walking-20080910.md"
+        "docs/packets/evidence/PK45.02-server-walking-20080910.md",
+        "docs/packets/evidence/PK45.02-gr2-live-model.md"
       ],
-      "commit_subject": "test(PK45.02): verify remote walking through tick rollover"
+      "commit_subject": "packet(PK45.02): correct living GR2 model rotation"
     },
     "PK45.03": {
       "status": "IN_PROGRESS",

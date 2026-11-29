@@ -338,6 +338,8 @@ struct LoginModeReplayAccess : CLoginMode {
 };
 
 bool ReplayGr2ReplacementWithPendingLoad(int oldJob, u32 gid, const std::function<void()>& replace);
+bool ReplayGr2MonsterAt(const Gr2MonsterState& state,const matrix& view,u32 now,
+    vector3d& raw,tlvertex3d& projected,float& attackDuration,bool& resumedIdle);
 
 namespace {
 using Clock=std::chrono::steady_clock;
@@ -15202,6 +15204,7 @@ int main(int argc,char** argv){try{
     if(argc>1 && std::string(argv[1])=="--server-sound-only") {ServerSoundReplay();CConnection::Cleanup();return 0;}
     if(argc>1 && std::string(argv[1])=="--siege-emblem-only") {SiegeActorEmblemReplay();CConnection::Cleanup();return 0;}
     if(argc>1 && std::string(argv[1])=="--corpse-gr2-native") { CorpseNativePacketReplay();CConnection::Cleanup();return 0; }
+    if(argc>1 && std::string(argv[1])=="--gr2-live-native") { CorpseNativePacketReplay(true);CConnection::Cleanup();return 0; }
     if(argc>1 && std::string(argv[1])=="--whisper-only") {WhisperReplay();CConnection::Cleanup();return 0;}
     if(argc>1 && std::string(argv[1])=="--auto-message-only") {AutoMessageReplay();CConnection::Cleanup();return 0;}
     if(argc>1 && std::string(argv[1])=="--chat-submission-only") {ChatSubmissionReplay();CConnection::Cleanup();return 0;}
