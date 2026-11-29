@@ -11,4 +11,6 @@ The confirmed rename uses the selected 26-byte `0231` request. The local name an
 
 The selected `hom_change_name_ack` normalizes the accepted name and publishes the result through property snapshots. Rejection can be a generic text notice or a silent parser return. A refused server-side rename remains a separate acceptance case from a failed local send.
 
+The isolated selected peer verified Feed, permanent Homunculus deletion, and mercenary dismissal through the native status buttons and their confirmation callbacks. SQL confirmed the food debit and both removals after roster return. [Live companion status buttons](PK48.04-world-entry-and-companion-candidate.md#live-companion-status-buttons)
+
 The client and replay targets rebuilt with deployment disabled. Stream replay, corpse lifecycle, skill-choice lifecycle and world-entry handoff passed in 17.38 seconds.

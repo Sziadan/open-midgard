@@ -6,7 +6,7 @@ An isolated MinGW probe compiled the selected `0235` and `0239` declarations, `c
 
 The client now tracks the homunculus request by skill ID. A wrong-family update leaves the pending upgrade and all skill rows untouched. A matching `0239` updates the row, and the following `022E` releases the request after its authoritative points arrive. Map and homunculus teardown clear the request. The selected server has silent rejection branches, with no explicit result for the client to correlate in those cases.
 
-The production replay checks the companion window click, packet capture, family isolation, duplicate suppression across separately delivered result and points, and full-list replacement. Live deployment remains open.
+The production replay checks the companion window click, packet capture, family isolation, duplicate suppression across separately delivered result and points, and full-list replacement. The isolated selected peer verified the native companion upgrade control for Healing Hands, including the client and database level and point updates. Acceptance in the installed client remains open. [Live skill upgrade](PK48.04-world-entry-and-companion-candidate.md#live-homunculus-skill-upgrade)
 
 The MinGW Qt build ran with deployment disabled. All 11 selected CTests passed, including the aggregate skill-up and companion-window replays. The packet plan validator passed.
 
