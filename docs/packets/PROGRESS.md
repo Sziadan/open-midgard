@@ -6100,3 +6100,7 @@ Two production Windows clients joined the same party on the isolated selected se
 ## 2026-11-29 — PK09.21 selected party create controls
 
 Two isolated `20080910` runs verified the managed create window's independent pickup and distribution choices in the 28-byte `01E8` request, client state, and SQL. The pickup run requested even EXP after creation. The distribution run kept individual EXP and sent no follow-up. [Selected creation evidence](evidence/PK46.02-map-party-create-request.md#selected-01e8-settings-window)
+
+## 2026-11-29 — PK15.05 live party HP and disband
+
+The entrant and observer each received the other player's current HP and activated their actor gauges. During leader disband, both clients cleared party membership and gauges while both players were still visible. Both returned to their rosters, and SQL confirmed the party was removed. Map-change acceptance remains open. [Live party HP evidence](evidence/PK45.03-party-hp-update.md#live-entry-and-disband)
