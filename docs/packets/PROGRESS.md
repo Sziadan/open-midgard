@@ -5561,3 +5561,9 @@ Commit subject `packet(PK46.04): retry held movement after an expired acknowledg
 The production registration sender emits 024D before an in-server 0091 warp. The replacement mode inherits the active registration and its send tick, processes a two-unit inventory snapshot and a delayed 0250 fee refusal, issues one reservation release, and leaves one available unit. A repeated result preserves the settled inventory and state. The separate buffered search-page case remains covered. The focused world-entry handoff check, full packet stream replay, and plan validator passed. Live auction acceptance remains open. [Auction evidence](evidence/PK40.05-selected-verification.md#registration-refusal-after-a-snapshot)
 
 Commit subject `test(PK46.04): verify delayed auction registration across mode handoff`. Next is the bid result and server-pushed page across the same handoff.
+
+## 2026-11-29 — PK46.04 auction bid across mode handoff
+
+The production 024F bid is sent before the 0091 warp. The replacement keeps the bid pending through an unrelated loss notice, then consumes the delayed 0250 success as a bid and drains the server-pushed nonempty Own Bids page while the old window is closed. The wire capture also checks that the replacement sends no separate list request. The final full packet stream replay, focused world-entry handoff, and plan validator passed. Live auction acceptance remains open. [Auction bid evidence](evidence/PK46.04-bounded-self-review.md#auction-bid-across-mode-replacement)
+
+Commit subject `test(PK46.04): verify delayed auction bids across mode handoff`. Next is the mail reply case across an actual mode replacement.
