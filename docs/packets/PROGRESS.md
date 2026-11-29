@@ -6180,3 +6180,7 @@ The selected server sent 007C for a Treasure Box spawn and 0078 with the same ac
 ## 2026-11-29 — PK45.02 live actor names
 
 The isolated server answered the client's 008C actor-name requests with 0195 for a player and 0095 for an NPC. The client applied the party name, normalized the NPC script suffix, and kept both lookups in the actor namespace. The Qt cold-hover check retrieved the NPC name again. The player leaving sight cleared only the player's name. Four focused Windows regressions passed. The live self-disguise alias and matching deployment remain open. [Actor-name evidence](evidence/PK45.02-actor-name-ack.md#live-player-and-npc-name-requests)
+
+## 2026-11-29 — PK45.02 live self-disguise alias
+
+The selected server showed the Poring disguise to the observer under the player's ordinary account actor ID. A fixture-triggered 008C through the production resolver returned 0195 under the negative self alias. The client kept the local identity and character-name cache separate and retired the alias on the server's 0080. The selected non-player spawn path supplied no separate self-spawn frame. [Disguise evidence](evidence/PK45.02-actor-name-ack.md#live-self-disguise-alias)
