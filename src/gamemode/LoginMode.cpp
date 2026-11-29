@@ -1933,17 +1933,12 @@ void CLoginMode::OnChangeState(int newState) {
     }
 
     case LoginSubMode_ConnectAccount: {
-        const int port = g_accountPort.empty() ? 6900 : std::atoi(g_accountPort.c_str());
         m_wndWait = static_cast<UIWaitWnd*>(g_windowMgr.MakeWindow(UIWindowMgr::WID_WAITWND));
         if (m_wndWait) {
             m_wndWait->SetMsg("Connecting to account server...", 16, 1);
         }
 
-        m_isConnected = CRagConnection::instance()->Connect(
-            g_accountAddr.empty() ? "127.0.0.1" : g_accountAddr.c_str(),
-            port > 0 ? port : 6900) ? 1 : 0;
-
-        if (!m_isConnected) {
+        if (!OpenAccountConnection()) {
             CRagConnection::instance()->Disconnect();
             SetLoginStatus("Login: account server connection failed.");
             ShowConnectionFailedDialog("account server");
@@ -2373,12 +2368,22 @@ void CLoginMode::UpdateAccountHashTimeout(u32 now)
         || !m_waitingForPasswordHash || now - m_syncRequestTime < kPasswordHashFallbackDelayMs) {
         return;
     }
-    if (ResolveAccountLoginPacketKind() == AccountLoginPacketKind::Login3) {
+    const auto packetKind = ResolveAccountLoginPacketKind();
+    if (packetKind == AccountLoginPacketKind::Login3) {
         FailAccountLogin("Login: account server did not return the required hash challenge.");
         return;
     }
     DbgLog("[Login] password hash challenge timed out, sending configured direct login\n");
     ResetAccountLoginHandshake();
+    if (packetKind == AccountLoginPacketKind::Login4) {
+        // The peer can have installed its challenge salt even if 01DC is still in flight.
+        if (!OpenAccountConnection()) {
+            FailAccountLogin("Login: failed to reconnect for direct account login.");
+            return;
+        }
+        BeginAccountAuthentication(false);
+        return;
+    }
     SendPlainAccountLogin();
 }
 
@@ -2470,7 +2475,15 @@ void CLoginMode::UpdateZoneEntryTimeout(u32 now)
     FailZoneEntry("Map server did not confirm world entry. Sign in again to retry.");
 }
 
-void CLoginMode::BeginAccountAuthentication()
+bool CLoginMode::OpenAccountConnection()
+{
+    const int port = g_accountPort.empty() ? 6900 : std::atoi(g_accountPort.c_str());
+    m_isConnected = CRagConnection::instance()->Connect(
+        g_accountAddr.empty() ? "127.0.0.1" : g_accountAddr.c_str(), port > 0 ? port : 6900);
+    return m_isConnected != 0;
+}
+
+void CLoginMode::BeginAccountAuthentication(bool allowChallenge)
 {
     if (ShouldSendConnectInfoChangedOnLogin() && !SendConnectInfoChanged()) {
         FailAccountLogin("Login: failed to send account connection information.");
@@ -2480,7 +2493,7 @@ void CLoginMode::BeginAccountAuthentication()
         FailAccountLogin("Login: failed to send the executable hash.");
         return;
     }
-    if (ShouldRequestPasswordHashOnConnect()) {
+    if (allowChallenge && ShouldRequestPasswordHashOnConnect()) {
         SendPasswordHashRequest();
     } else {
         SendPlainAccountLogin();

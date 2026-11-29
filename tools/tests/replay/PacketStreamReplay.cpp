@@ -2430,6 +2430,122 @@ void Login4AccountRequestReplay()
         "configured 0x027C login sender did not publish its production status");
     std::cout << "{\"case_id\":\"login_account_027c_request\",\"contract_id\":\"PK44.LOGIN-REQUESTS\",\"fixture_id\":\"PK44-027c-current-client-md5-mac-login\",\"production_entry\":\"CLoginMode::SendPlainAccountLogin -> SendLogin4 -> CRagConnection::SendPacket\",\"expected_packet_hex\":\"" << Hex(expected)
               << "\",\"captured_packet_hex\":\"" << Hex(captured) << "\",\"frame_length\":60,\"opcode\":\"0x027C\",\"client_version\":20080910,\"username\":\"packet-user\",\"password_md5\":\"b5d24b16372774b2dc522d70491ef78f\",\"client_type\":1,\"mac_field\":\"111111111111\",\"zero_initialized_padding\":true,\"synthetic_packet_override\":true,\"deployed_profile_intent_unverified\":true,\"ref_mac_behavior_review_pending\":true,\"outcome\":\"PASS\"}\n";
+    connection->Disconnect();
+
+    SetCase("login4_hash_fallback", "PK46.03", "PK46.03-login4-fresh-session-fallback",
+        "configured account connection -> optional challenge -> salted response or fresh direct login");
+    {
+        std::ofstream settings(settingsDirectory / "open-midgard.ini", std::ios::binary | std::ios::trunc);
+        settings << "[Login]\nAccountLoginPacket=login4\nClientDateOverride=20080910\nClientTypeOverride=1\n"
+                    "ForcePasswordHashRequest=1\nSendConnectInfoChanged=1\n"
+                    "ClientHashOverrideMd5=00112233445566778899aabbccddeeff\n";
+        settings.close();
+        Require(settings.good(), "could not enable the Login4 challenge fixture");
+    }
+    struct RestoreEndpoint {
+        std::string address = g_accountAddr;
+        std::string port = g_accountPort;
+        int passwordEncrypt2 = g_passwordEncrypt2;
+        ~RestoreEndpoint() {
+            g_accountAddr = address;
+            g_accountPort = port;
+            g_passwordEncrypt2 = passwordEncrypt2;
+        }
+    } restoreEndpoint;
+    g_passwordEncrypt2 = 0;
+    SocketOwner listener(socket(AF_INET, SOCK_STREAM, IPPROTO_TCP));
+    Require(listener.value != INVALID_SOCKET, "Login4 fixture could not create a listener");
+    sockaddr_in address{};
+    address.sin_family = AF_INET;
+    address.sin_addr.s_addr = htonl(INADDR_LOOPBACK);
+    Require(bind(listener.value, reinterpret_cast<sockaddr*>(&address), sizeof(address)) == 0
+        && listen(listener.value, 1) == 0, "Login4 fixture could not bind a listener");
+    socklen_t addressLength = sizeof(address);
+    Require(getsockname(listener.value, reinterpret_cast<sockaddr*>(&address), &addressLength) == 0,
+        "Login4 fixture could not query its listener port");
+    g_accountAddr = "127.0.0.1";
+    g_accountPort = std::to_string(ntohs(address.sin_port));
+
+    std::vector<u8> prefix(26, 0);
+    prefix[1] = 2;
+    std::memcpy(prefix.data() + 2, user, sizeof(user) - 1);
+    const auto executableHash = Unhex("040200112233445566778899aabbccddeeff");
+    prefix.insert(prefix.end(), executableHash.begin(), executableHash.end());
+    auto withChallenge = prefix;
+    withChallenge.insert(withChallenge.end(), {0xdb, 1});
+    auto withDirectLogin = prefix;
+    withDirectLogin.insert(withDirectLogin.end(), expected.begin(), expected.end());
+    const auto acceptClient = [&] {
+        Require(SelectSocket(listener.value, true, false, std::chrono::milliseconds(2000)) > 0,
+            "Login4 listener did not receive the production connection");
+        SocketOwner accepted(accept(listener.value, nullptr, nullptr));
+        Require(accepted.value != INVALID_SOCKET, "Login4 listener could not accept the client");
+        return accepted.release();
+    };
+    const auto startChallenge = [&] {
+        mode.OnChangeState(CLoginMode::LoginSubMode_ConnectAccount);
+        SocketOwner accepted(acceptClient());
+        Require(ReceiveExactSocket(accepted.value, withChallenge.size()) == withChallenge
+            && g_windowMgr.GetLoginStatus() == "Login: waiting for account hash challenge...",
+            "forced Login4 did not send its configured challenge prefix");
+        return accepted.release();
+    };
+    const auto challenge = Unhex("dc011800202122232425262728292a2b2c2d2e2f30313233");
+    {
+        SocketOwner timely(startChallenge());
+        Require(send(timely.value, reinterpret_cast<const char*>(challenge.data()),
+            static_cast<int>(challenge.size()), 0) == static_cast<int>(challenge.size()),
+            "Login4 fixture could not send the challenge");
+        WaitKernelPending(PacketStreamReplayAccess::Native(*connection), static_cast<int>(challenge.size()));
+        LoginModeReplayAccess::RunPollNetwork(mode);
+        std::vector<u8> expectedResponse(expected.begin(), expected.begin() + 47);
+        expectedResponse[0] = 0xdd;
+        expectedResponse[1] = 1;
+        const auto digest = Unhex("38316480a5c58cb4c29c49cb6b061a87");
+        std::copy(digest.begin(), digest.end(), expectedResponse.begin() + 30);
+        Require(ReceiveExactSocket(timely.value, expectedResponse.size()) == expectedResponse
+            && mode.WaitingForAccountLoginReply()
+            && SelectSocket(timely.value, true, false, std::chrono::milliseconds(25)) == 0,
+            "timely Login4 challenge did not send exactly one salted 01DD response");
+        connection->Disconnect();
+    }
+    {
+        SocketOwner delayed(startChallenge());
+        constexpr int partialSize = 7;
+        Require(send(delayed.value, reinterpret_cast<const char*>(challenge.data()), partialSize, 0) == partialSize,
+            "Login4 fixture could not send the delayed challenge prefix");
+        WaitKernelPending(PacketStreamReplayAccess::Native(*connection), partialSize);
+        LoginModeReplayAccess::RunPollNetwork(mode);
+        mode.AdvanceAccountHashTimeout(1499);
+        Require(connection->IsOpen() && !mode.WaitingForAccountLoginReply()
+            && SelectSocket(delayed.value, true, false, std::chrono::milliseconds(25)) == 0,
+            "partial Login4 challenge emitted a response before its deadline");
+        mode.AdvanceAccountHashTimeout(1500);
+        char unexpected = 0;
+        Require(SelectSocket(delayed.value, true, false, std::chrono::milliseconds(2000)) > 0
+            && recv(delayed.value, &unexpected, 1, 0) == 0,
+            "Login4 timeout left the challenged connection open or sent credentials on it");
+        SocketOwner fresh(acceptClient());
+        Require(ReceiveExactSocket(fresh.value, withDirectLogin.size()) == withDirectLogin
+            && mode.WaitingForAccountLoginReply() && PacketStreamReplayAccess::BufferedBytes(*connection) == 0,
+            "fresh Login4 connection did not send the pre-auth prefix and unsalted 027C");
+        mode.AdvanceAccountHashTimeout(1500);
+        Require(SelectSocket(fresh.value, true, false, std::chrono::milliseconds(25)) == 0,
+            "Login4 fallback sent another challenge or direct request");
+        connection->Disconnect();
+    }
+    {
+        SocketOwner unavailable(startChallenge());
+        CloseSocket(listener.release());
+        mode.AdvanceAccountHashTimeout(1500);
+        Require(!connection->IsOpen() && LoginModeReplayAccess::DisconnectStateCleared(mode)
+            && mode.NextSubMode() == CLoginMode::LoginSubMode_Login
+            && LoginModeReplayAccess::DeferredStatus(mode) == "Login: failed to reconnect for direct account login.",
+            "failed Login4 fallback reconnect did not return to sign-in");
+    }
+    g_windowMgr.RemoveAllWindows();
+    std::cout << "{\"case_id\":\"login4_hash_fallback\",\"contract_id\":\"PK46.03\","
+        "\"timely_response\":\"01dd\",\"fresh_fallback\":\"027c\",\"failed_reconnect\":true,\"outcome\":\"PASS\"}\n";
 }
 
 void LoginConnectInfoGateReplay()

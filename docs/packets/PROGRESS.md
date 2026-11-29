@@ -5737,3 +5737,8 @@ The account connection now stops on an attempted 0200 or 0204 transport send fai
 ## 2026-11-29 — PK46.03 combined Login3 exchange
 
 Captured the configured 0200, 0204 and 01DB prefix on a single production connection. Verified that a fragmented 01DC waits for completion, the 48-byte 01FA digest response matches the independent fixture, and a duplicate challenge sends no second request. The three focused tests and plan checker passed. Source review for the next leaf found that the selected server installs a salt before sending 01DC, so the Login4 timeout's unsalted 027C can fail if sent on that same connection. [Login3 evidence](evidence/PK46.03-account-login-send-gates.md#configured-pre-authentication-sends) [Login4 boundary](evidence/PK44.04-login-027c-request.md#configured-challenge-boundary--2026-11-29)
+
+
+## 2026-11-29 — PK46.03 Login4 challenge timeout
+
+Fixed the optional Login4 challenge timeout to close the salted session, repeat configured pre-authentication on a fresh connection and send one direct 027C. The loopback replay covers timely salted 01DD, a partial challenge at the deadline, the fresh direct request and failed reconnect cleanup. The fixture writes complete settings because the loader can rewrite an incomplete INI with default sections. All three focused tests passed, the app built locally and the plan checker passed. Continue with the configured raw PC-bang and LoginChannel timeout paths on the existing connection. [Login4 evidence](evidence/PK44.04-login-027c-request.md#configured-challenge-boundary--2026-11-29)
