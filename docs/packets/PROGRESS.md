@@ -6364,3 +6364,7 @@ Corrected the shared cursor and click eligibility for a same-guild siege PC. An 
 ## 2026-11-30 — PK29.04 live siege player targets
 
 The isolated selected server hosted real player targets from the owner's and a rival guild. The ordinary guildmate click was blocked locally. The three guildmate override requests caused no damage. The rival accepted all five requests, with four damage results and one initial cast announcement only. The fixture returned to the character roster. [Live siege PC evidence](evidence/PK28-pending-companion-actor-skills.md#live-siege-player-targets)
+
+## 2026-11-30 — PK29.04 siege entry protection
+
+Server diagnostics traced the initial no-damage cast to Prontera Castle's 10-second entry protection. The original server then passed the full nine-case siege matrix with the fixture waiting for protection to expire. All five rival casts dealt damage, the ordinary guildmate click sent nothing, and all three modifier override requests against the guildmate produced no damage. [Castle entry protection](evidence/PK28-pending-companion-actor-skills.md#castle-entry-protection)
