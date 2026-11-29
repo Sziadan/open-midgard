@@ -535,9 +535,6 @@ bool C3dNode::AssignModel(const C3dNodeRes& nodeRes, const C3dModelRes& modelRes
     m_colorInfo.clear();
     if (m_mesh && m_mesh->m_numFace > 0) {
         m_colorInfo.resize(static_cast<size_t>(m_mesh->m_numFace));
-        for (FaceColor& faceColor : m_colorInfo) {
-            faceColor.color = { 0xFFFFFFFFu, 0xFFFFFFFFu, 0xFFFFFFFFu };
-        }
     }
 
     for (C3dNode* child : m_children) {
@@ -652,7 +649,8 @@ void C3dNode::UpdateVertexColor(const matrix& parentWorld,
                 if (g_world.m_ground) {
                     g_world.m_ground->GetBrightObjColor(worldVertex.x, worldVertex.z, brightRed, brightGreen, brightBlue);
                 }
-                colorInfo.color[corner] = AddBrightObjColor(litColor, brightRed, brightGreen, brightBlue);
+                colorInfo.baseColor[corner] = litColor;
+                colorInfo.lightmapColor[corner] = AddBrightObjColor(litColor, brightRed, brightGreen, brightBlue);
             }
         }
     }
@@ -721,7 +719,11 @@ void C3dNode::Render(const matrix& parentWorld, const matrix& viewMatrix, bool f
                     projected[corner].tv = 0.0f;
                 }
 
-                const u32 baseColor=faceIndex < m_colorInfo.size()?m_colorInfo[faceIndex].color[corner]:0xFFFFFFFFu;
+                u32 baseColor = 0xFFFFFFFFu;
+                if (faceIndex < m_colorInfo.size()) {
+                    const auto& colors = m_colorInfo[faceIndex];
+                    baseColor = (ro::lighting::g_objectLightmapsEnabled ? colors.lightmapColor : colors.baseColor)[corner];
+                }
                 projected[corner].color=ro::lighting::Tint(baseColor,environment);
             }
 

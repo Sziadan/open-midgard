@@ -445,6 +445,10 @@ msgresult_t CGameMode::ProcessSourceTalk(int type,const std::array<std::string,3
         }
         return 0;
     }
+    case 118: // /lightmap
+        ro::lighting::g_lightmapsEnabled = !ro::lighting::g_lightmapsEnabled;
+        ro::lighting::g_objectLightmapsEnabled = ro::lighting::g_lightmapsEnabled;
+        return 1;
     case 114:case 121:case 137: {
         const int set1[]={112,107,108,140},q3[]={119,120},set2[]={112,107,108,119,120,140};
         const int* first=type==114?set1:type==121?q3:set2;const int count=type==114?4:type==121?2:6;

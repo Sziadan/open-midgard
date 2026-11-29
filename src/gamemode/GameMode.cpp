@@ -45,6 +45,7 @@
 #include "GuildCreation.h"
 #include "pathfinder/PathFinder.h"
 #include "core/ClientInfoLocale.h"
+#include "world/MapLighting.h"
 #include "core/File.h"
 #include "core/Globals.h"
 #include "core/Timer.h"
@@ -9659,6 +9660,11 @@ bool LoadRswWorldInfo(const std::string& dataPath, BootstrapWorldCache::RswInfo*
     info.lightLatitude = worldRes->m_lightLatitude;
     info.diffuseCol = worldRes->m_diffuseCol;
     info.ambientCol = worldRes->m_ambientCol;
+    if (!ro::lighting::g_lightmapsEnabled) {
+        info.ambientCol.x = (std::min)(1.0f, info.ambientCol.x * 1.5f);
+        info.ambientCol.y = (std::min)(1.0f, info.ambientCol.y * 1.5f);
+        info.ambientCol.z = (std::min)(1.0f, info.ambientCol.z * 1.5f);
+    }
     info.lightDir = worldRes->m_lightDir;
     info.lightFromFile = worldRes->m_lightFromFile;
     info.groundTop = worldRes->m_groundTop;
@@ -11455,6 +11461,7 @@ void CGameMode::UpdateNpcProgress(CRagConnection& connection, u32 now)
 }
 
 void CGameMode::OnInit(const char* worldName) {
+    ro::lighting::g_objectLightmapsEnabled = true;
     g_session.m_digitClock.ResetStaticLifetime();
     g_session.SetTextType(static_cast<u8>(g_session.m_isShowNameTypeOld),static_cast<u8>(g_session.m_isShowNameTypeOld));
     m_terminalNetworkHandled = false;

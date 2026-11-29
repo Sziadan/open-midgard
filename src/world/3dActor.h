@@ -12,7 +12,8 @@ class CTexture;
 class C3dNode {
 public:
     struct FaceColor {
-        std::array<u32, 3> color;
+        std::array<u32, 3> baseColor{0xFFFFFFFFu, 0xFFFFFFFFu, 0xFFFFFFFFu};
+        std::array<u32, 3> lightmapColor = baseColor;
     };
 
     C3dNode();

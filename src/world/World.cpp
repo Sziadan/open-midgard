@@ -108,7 +108,6 @@ constexpr bool kDebugGroundFlatColors = false;
 constexpr bool kDebugGroundCanonicalUvs = false;
 constexpr bool kDebugGroundTestTexture = false;
 constexpr bool kRejectOversizedGroundFaces = false;
-constexpr bool kUseGroundLightmaps = true;
 constexpr bool kLogGnd = false;
 constexpr bool kLogGround = false;
 constexpr unsigned int kGroundLightmapUpscaleFactor = 2u;
@@ -5113,7 +5112,8 @@ void C3dGround::GetActorLightIntensity(float worldX, float worldZ, float& red, f
     red = 1.0f;
     green = 1.0f;
     blue = 1.0f;
-    if (m_actorLmRgb.empty() || !m_attr || m_attr->m_zoom <= 0 || m_attr->m_width <= 0 || m_attr->m_height <= 0) {
+    if (!ro::lighting::g_lightmapsEnabled || m_actorLmRgb.empty()
+        || !m_attr || m_attr->m_zoom <= 0 || m_attr->m_width <= 0 || m_attr->m_height <= 0) {
         return;
     }
 
@@ -5426,7 +5426,7 @@ void C3dGround::FlushGround(const matrix& viewMatrix)
             diffuseTexture = GetDebugGroundTestTexture();
         }
 
-        const bool useLightmap = kUseGroundLightmaps && !kDebugGroundFlatColors && surface->lmtex != nullptr;
+        const bool useLightmap = ro::lighting::g_lightmapsEnabled && !kDebugGroundFlatColors && surface->lmtex != nullptr;
         RPLmQuadFace* lmFace = useLightmap ? g_renderer.BorrowLmQuadRP() : nullptr;
         RPFace* face = useLightmap ? nullptr : g_renderer.BorrowNullRP();
         tlvertex3d* verts = nullptr;

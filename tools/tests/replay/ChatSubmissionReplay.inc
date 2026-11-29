@@ -639,6 +639,29 @@ void ChatSubmissionReplay()
         && skipNotices[0].color==0xffff64 && skipNotices[1].color==0xffff64,"/skip notice order, ID, or color differs");
     Require(SelectSocket(peer.peer.value,true,false,std::chrono::milliseconds(20))==0,"/skip emitted a network request");
     {
+        C3dAttr attr{};
+        attr.m_width = 1;
+        attr.m_height = 1;
+        attr.m_zoom = 5;
+        C3dGround ground{};
+        ground.m_attr = &attr;
+        ground.m_actorLmRgb = {0.25f, 0.5f, 0.75f};
+        const auto sample = [&] {
+            std::array<float, 3> intensity{};
+            ground.GetActorLightIntensity(0.0f, 0.0f, intensity[0], intensity[1], intensity[2]);
+            return intensity;
+        };
+        const std::array<float, 3> lit{0.25f, 0.5f, 0.75f};
+        const std::array<float, 3> neutral{1.0f, 1.0f, 1.0f};
+        g_windowMgr.ClearChatEvents();
+        Require(sample() == lit && submit("/lightmap") && sample() == neutral,
+            "/lightmap did not disable sprite lightmap sampling");
+        Require(submit("/lightmap") && sample() == lit, "/lightmap did not restore sprite lightmap sampling");
+        Require(g_windowMgr.GetChatEvents().empty()
+            && SelectSocket(peer.peer.value, true, false, std::chrono::milliseconds(20)) == 0,
+            "/lightmap unexpectedly produced chat or network output");
+    }
+    {
         const std::array<int CSession::*, 7> settings{
             &CSession::m_isSkillFail, &CSession::m_isShowNameTypeOld, &CSession::m_isNoCtrl, &CSession::m_isWindow,
             &CSession::m_isLogInOut, &CSession::m_isBattle, &CSession::m_isShopping

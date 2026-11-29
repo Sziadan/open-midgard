@@ -4,6 +4,9 @@
 #include <cmath>
 
 namespace ro::lighting {
+inline bool g_lightmapsEnabled = true;
+inline bool g_objectLightmapsEnabled = true;
+
 inline float Unit(float value) {return (std::max)(0.0f,(std::min)(1.0f,value));}
 
 // Ref transforms authored normals through the node matrix, then normalizes.
