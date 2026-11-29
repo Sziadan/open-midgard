@@ -15649,6 +15649,11 @@ int main(int argc,char** argv){try{
     }
     if(argc>1 && std::string(argv[1])=="--pet-lifecycle-only") {PetLifecycleReplay();CConnection::Cleanup();return 0;}
     if(argc>1 && std::string(argv[1])=="--pet-status-22") {PetStatusProfile22Replay();CConnection::Cleanup();return 0;}
+    if (argc > 1 && std::string_view(argv[1]) == "--legacy-map-reconnect") {
+        MapReconnectAccountEchoReplay(true);
+        CConnection::Cleanup();
+        return 0;
+    }
     if (argc > 1 && std::string_view(argv[1]) == "--world-entry-handoff-only") {
         MapReconnectAccountEchoReplay();
         ModeLoopHandoffReplay();

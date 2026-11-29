@@ -526,9 +526,14 @@ void StandingResurrectionReplay()
     std::cout << "{\"case_id\":\"standing_resurrection\",\"contract_id\":\"PK19.03\",\"outcome\":\"PASS\"}" << std::endl;
 }
 
-void MapReconnectAccountEchoReplay()
+void MapReconnectAccountEchoReplay(bool legacy = false)
 {
-    SetCase("map_reconnect_account_echo", "PK10.02", "PK10.02-map-reconnect-0092-0283-02eb",
+    const auto& profile = ro::net::GetActiveZonePacketProfile();
+    const bool padded = profile.wantToConnectionLayout == ro::net::ZoneConnectPacketLayout::Padded22;
+    const auto fixture = legacy ? (padded ? "legacy-0072-padded-reconnect" : "legacy-0072-compact-reconnect")
+                                : "PK10.02-map-reconnect-0092-0283-02eb";
+    Require(profile.wantToConnection == (legacy ? 0x0072 : 0x0436), "wrong map reconnect zone profile");
+    SetCase("map_reconnect_account_echo", "PK10.02", fixture,
         "map transfer -> production reconnect -> authentication wait -> destination mode");
     MapTransitionLifetimeSnapshot saved;
     const CModeMgr savedManager = g_modeMgr;
@@ -545,9 +550,15 @@ void MapReconnectAccountEchoReplay()
         WaitKernelPending(PacketStreamReplayAccess::Native(connection), static_cast<int>(frame.size()));
     };
 
-    enum class Reply { Accept, AcceptLegacy, AcceptCoalesced, WrongId, Refuse, RejectRequest, Close, Silence };
+    auto legacyAcceptance = kSelectedMapAcceptance;
+    legacyAcceptance[0] = 0x73;
+    legacyAcceptance[1] = 0;
+    legacyAcceptance.resize(11);
+    const auto& coalescedAcceptance = legacy ? legacyAcceptance : kSelectedMapAcceptance;
+    enum class Reply { Accept, AcceptLegacy, AcceptCoalesced, WrongId, Refuse, RefuseLegacy, RejectRequest, Close, Silence };
     for (const Reply reply : {Reply::Accept, Reply::AcceptLegacy, Reply::AcceptCoalesced, Reply::WrongId,
-            Reply::Refuse, Reply::RejectRequest, Reply::Close, Reply::Silence}) {
+            Reply::Refuse, Reply::RefuseLegacy, Reply::RejectRequest, Reply::Close, Reply::Silence}) {
+        if ((legacy && reply == Reply::Accept) || (!legacy && reply == Reply::RefuseLegacy)) continue;
         connection.Disconnect();
         LoopbackPeer previousPeer(connection);
         SocketOwner listener(socket(AF_INET, SOCK_STREAM, IPPROTO_TCP));
@@ -578,6 +589,7 @@ void MapReconnectAccountEchoReplay()
             const auto transfer = MapChangeFrame(0x0092, "geffen", 61, 72, 0x0100007fu, ntohs(address.sin_port));
             previousPeer.Send(transfer);
             WaitKernelPending(PacketStreamReplayAccess::Native(connection), static_cast<int>(transfer.size()));
+            const u32 beforeReconnect = timeGetTime();
             Require(mode.ProcessNetworkUpdate(connection, router, 8, GetTickCount(), &loop)
                 && loop.packetsDispatched == 1 && !loop.modeOperationRequested
                 && mode.IsAwaitingMapReconnect() && connection.IsOpen(),
@@ -586,13 +598,22 @@ void MapReconnectAccountEchoReplay()
                 "destination did not receive the production reconnect");
             destination.value = accept(listener.value, nullptr, nullptr);
             Require(destination.value != INVALID_SOCKET, "destination could not accept the reconnect");
-            const auto request = ReceiveExactSocket(destination.value, 19);
-            const std::vector<u8> expectedPrefix{0x36, 0x04, 0x10, 0x10, 0x10, 0x10,
+            const auto request = ReceiveExactSocket(destination.value, padded ? 22 : 19);
+            const std::array<u8, 12> identity{0x10, 0x10, 0x10, 0x10,
                 0x20, 0x20, 0x20, 0x20, 0x60, 0x50, 0x40, 0x30};
-            Require(std::equal(expectedPrefix.begin(), expectedPrefix.end(), request.begin()) && request[18] == 1,
-                "reconnect did not send the selected zone-entry request with the session credentials");
+            const size_t identityOffset = padded ? 5 : 2;
+            const size_t tickOffset = identityOffset + identity.size();
+            u32 clientTick = 0;
+            for (unsigned i = 0; i < 4; ++i) clientTick |= u32(request[tickOffset + i]) << (8 * i);
+            Require(request[0] == static_cast<u8>(profile.wantToConnection)
+                && request[1] == static_cast<u8>(profile.wantToConnection >> 8)
+                && std::equal(identity.begin(), identity.end(), request.begin() + identityOffset)
+                && clientTick - beforeReconnect <= timeGetTime() - beforeReconnect && request.back() == 1
+                && SelectSocket(destination.value, true, false, std::chrono::milliseconds(25)) == 0,
+                "reconnect did not send exactly one profile-specific zone-entry frame");
         };
-        std::vector<u8> echo{0x83, 0x02, 0x10, 0x10, 0x10, 0x10};
+        std::vector<u8> echo = legacy ? std::vector<u8>{0x10, 0x10, 0x10, 0x10}
+                                      : std::vector<u8>{0x83, 0x02, 0x10, 0x10, 0x10, 0x10};
         if (reply == Reply::AcceptCoalesced) {
             [[maybe_unused]] ReplayModeQuitQueue quitQueue;
             const auto nextMapPacket = MapChangeFrame(0x0091, "prontera", 1, 2);
@@ -605,11 +626,11 @@ void MapReconnectAccountEchoReplay()
                     && mode.IsAwaitingMapReconnect() && PacketStreamReplayAccess::BufferedBytes(connection) == 3,
                     "partial map account echo advanced reconnect or lost its prefix");
                 std::vector<u8> remaining(echo.begin() + 3, echo.end());
-                remaining.insert(remaining.end(), kSelectedMapAcceptance.begin(), kSelectedMapAcceptance.end());
+                remaining.insert(remaining.end(), coalescedAcceptance.begin(), coalescedAcceptance.end());
                 remaining.insert(remaining.end(), nextMapPacket.begin(), nextMapPacket.end());
                 sendReply(destination.value, remaining);
                 Require(!mode.ProcessNetworkUpdate(connection, router, 8, startedAt + 15000, &loop)
-                    && loop.packetsDispatched == 2 && loop.modeOperationRequested
+                    && loop.packetsDispatched == (legacy ? 1 : 2) && loop.modeOperationRequested
                     && g_modeMgr.GetRequestedModeType() == 1 && connection.IsOpen()
                     && g_session.m_curMap == std::string("geffen") && g_session.m_playerPosX == 156
                     && g_session.m_playerPosY == 184,
@@ -674,11 +695,11 @@ void MapReconnectAccountEchoReplay()
         beginReconnect(mode);
         const u32 startedAt = mode.m_mapLoadingStartTick;
         const auto update = [&](u32 tick) { return mode.ProcessNetworkUpdate(connection, router, 8, tick, &loop); };
-        if (reply != Reply::WrongId && reply != Reply::RejectRequest) {
+        if (reply != Reply::WrongId && reply != Reply::RejectRequest && !(legacy && reply == Reply::Refuse)) {
             sendReply(destination.value, echo);
-            Require(update(startedAt + 1) && loop.packetsDispatched == 1 && !loop.modeOperationRequested
+            Require(update(startedAt + 1) && loop.packetsDispatched == (legacy ? 0 : 1) && !loop.modeOperationRequested
                 && mode.IsAwaitingMapReconnect() && g_session.m_playerPosX == 61 && g_session.m_playerPosY == 72,
-                "matching 0x0283 advanced the transfer before acceptance");
+                "matching account echo advanced the transfer before acceptance");
         }
         if (reply == Reply::Accept || reply == Reply::AcceptLegacy) {
             sendReply(destination.value, MapChangeFrame(0x0091, "prontera", 1, 2));
@@ -689,9 +710,7 @@ void MapReconnectAccountEchoReplay()
                 "client sent a gameplay or load packet before authentication");
             auto acceptance = kSelectedMapAcceptance;
             if (reply == Reply::AcceptLegacy) {
-                acceptance[0] = 0x73;
-                acceptance[1] = 0;
-                acceptance.resize(11);
+                acceptance = legacyAcceptance;
             } else {
                 acceptance[11] = 0x78;
                 acceptance[12] = 0x56;
@@ -709,14 +728,17 @@ void MapReconnectAccountEchoReplay()
         const char* expectedStatus = nullptr;
         u32 updateTick = startedAt + 2;
         if (reply == Reply::WrongId) {
-            echo[2] = 0x11;
-            echo.insert(echo.end(), kSelectedMapAcceptance.begin(), kSelectedMapAcceptance.end());
+            echo[legacy ? 0 : 2] = 0x11;
+            echo.insert(echo.end(), coalescedAcceptance.begin(), coalescedAcceptance.end());
             sendReply(destination.value, echo);
             expectedStatus = "Map server replied with a different account ID. Sign in again to retry.";
         } else if (reply == Reply::Refuse) {
             sendReply(destination.value, {0x81, 0x00, 0x00});
             CloseSocket(destination.release());
             expectedStatus = "Map server denied world authentication (code 0). Sign in again to retry.";
+        } else if (reply == Reply::RefuseLegacy) {
+            sendReply(destination.value, {0x74, 0x00, 0x03});
+            expectedStatus = "Map server rejected the world-entry request (code 3). Sign in again to retry.";
         } else if (reply == Reply::RejectRequest) {
             std::vector<u8> refusal(23);
             refusal[0] = 0x6a;
@@ -737,7 +759,8 @@ void MapReconnectAccountEchoReplay()
         Require(!update(updateTick) && !connection.IsOpen() && g_modeMgr.GetRequestedModeType() == 0
             && g_session.m_pendingReturnToCharSelect == 0 && g_session.m_playerPosX == 61 && g_session.m_playerPosY == 72,
             "failed reconnect did not stop before applying authenticated game state");
-        const int expectedDispatches = reply == Reply::Close || reply == Reply::Silence ? 0 : 1;
+        const int expectedDispatches = reply == Reply::Close || reply == Reply::Silence
+            || (legacy && reply == Reply::WrongId) ? 0 : 1;
         Require(loop.packetsDispatched == expectedDispatches, "failed reconnect dispatched unexpected traffic");
         std::string status;
         AdoptPendingLoginStatus(status);
@@ -746,7 +769,8 @@ void MapReconnectAccountEchoReplay()
 
     saved.Restore();
     SetPendingLoginStatus(previousStatus.c_str());
-    std::cout << "{\"case_id\":\"map_reconnect_account_echo\",\"outcome\":\"PASS\",\"destination_0091_dispatches\":1}" << std::endl;
+    std::cout << "{\"case_id\":\"map_reconnect_account_echo\",\"fixture_id\":\"" << fixture
+        << "\",\"outcome\":\"PASS\",\"destination_0091_dispatches\":1}\n";
 }
 
 void MapDisconnectTerminalOrderReplay()

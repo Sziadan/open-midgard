@@ -5747,3 +5747,8 @@ Fixed the optional Login4 challenge timeout to close the salted session, repeat 
 ## 2026-11-29 — PK46.03 raw account challenge timeouts
 
 Replayed configured PC-bang 0277 and LoginChannel 02B0 on their original connections after the optional challenge timeout. Both use the exact raw request fixture and ignore a complete late challenge after sending the fallback. All three focused tests and the plan checker passed. The next source review found that historical 0072 cross-map reconnect still omits the raw echo gate already used during initial entry. [Raw account evidence](evidence/PK46.03-account-login-send-gates.md#raw-auxiliary-login-timeout) [Reconnect gap](evidence/PK10.02-0283-transition-boundary.md#historical-cross-map-reconnect-gap--2026-11-29)
+
+
+## 2026-11-29 — PK10.02 historical cross-map reconnect
+
+Armed raw account-echo validation for both historical 0072 reconnect requests. A raw mismatch returns to sign-in with the identity-specific status, and historical 0074 can refuse a pending reconnect. The six focused tests passed, including fragmented echoes and coalesced 0073 plus destination traffic, which the incoming mode dispatches exactly once. The application built locally and the compiled map crosswalk now records 357 identities. Live server acceptance remains open. Continue with the PK46.04 party option evidence reconciliation. [Reconnect evidence](evidence/PK10.02-0283-transition-boundary.md#historical-cross-map-reconnect-gap--2026-11-29)

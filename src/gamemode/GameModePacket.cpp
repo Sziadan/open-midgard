@@ -5257,6 +5257,10 @@ bool ReconnectForServerMove(const MapChangeInfo& info)
     }
 
     const u16 enterOpcode = static_cast<u16>(enterPacket[0]) | (static_cast<u16>(enterPacket[1]) << 8);
+    if (enterOpcode == PacketProfile::LegacyMapServerSend::kWantToConnection
+        && !CRagConnection::instance()->ExpectRawAccountIdEcho(g_session.m_aid, true)) {
+        return false;
+    }
     const bool sent = CRagConnection::instance()->SendPacket(
         reinterpret_cast<const char*>(enterPacket.data()),
         enterPacketLength);
@@ -10933,8 +10937,10 @@ void HandleLoginRefuse(CGameMode& mode, const PacketView& packet)
         }
         return;
     }
-    g_session.m_authCode = 0;
-    g_session.m_aid = 0;
+    if (packet.packetId == 0x006A) {
+        g_session.m_authCode = 0;
+        g_session.m_aid = 0;
+    }
 }
 
 void HandleMapChange(CGameMode& mode, const PacketView& packet)
@@ -11796,6 +11802,7 @@ void RegisterDefaultGameModePacketHandlers(CGameModePacketRouter& router)
     // Login/session bootstrap.
     router.Register(0x0069, HandleLoginAccept);
     router.Register(0x006A, HandleLoginRefuse);
+    router.Register(0x0074, HandleLoginRefuse);
 
     // Map-change skeleton hooks.
     RegisterHandlerIfValid(router, receiveProfile.mapChangeBasic, HandleMapChange);

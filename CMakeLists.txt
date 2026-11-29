@@ -451,6 +451,10 @@ if(RO_BUILD_PACKET_REPLAY_TESTS)
             COMMAND packet_stream_replay_checks --zone-entry-legacy-${legacy_zone_layout})
         set_tests_properties(packet_zone_entry_legacy_${legacy_zone_layout}_checks PROPERTIES TIMEOUT 30
             ENVIRONMENT "OPEN_MIDGARD_DATA_DIR=${legacy_zone_settings}")
+        add_test(NAME packet_map_reconnect_legacy_${legacy_zone_layout}_checks
+            COMMAND packet_stream_replay_checks --legacy-map-reconnect)
+        set_tests_properties(packet_map_reconnect_legacy_${legacy_zone_layout}_checks PROPERTIES TIMEOUT 30
+            ENVIRONMENT "OPEN_MIDGARD_DATA_DIR=${legacy_zone_settings}")
     endforeach()
     add_test(NAME packet_pet_status_22_checks COMMAND packet_stream_replay_checks --pet-status-22)
     set_tests_properties(packet_pet_status_22_checks PROPERTIES TIMEOUT 30

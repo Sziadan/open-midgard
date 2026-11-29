@@ -12214,7 +12214,8 @@ GameModePacketLoopResult ProcessGameModePacketLoop(
         ++result.packetsProcessed;
         if (mode.IsAwaitingMapReconnect()) {
             const auto& profile = ro::net::GetActiveMapReceiveProfile();
-            if (packet.packetId != 0x0283 && packet.packetId != 0x0081 && packet.packetId != 0x006A
+            if (packet.packetId != 0x0283 && packet.packetId != 0x0081
+                && packet.packetId != 0x006A && packet.packetId != 0x0074
                 && packet.packetId != profile.acceptEnterLegacy && packet.packetId != profile.acceptEnterModern) {
                 continue;
             }
@@ -12261,7 +12262,9 @@ bool CGameMode::ProcessNetworkUpdate(CRagConnection& connection, CGameModePacket
         ClearPendingDisconnectAction();
         g_session.m_pendingReturnToCharSelect = 0;
         const auto error = connection.GetLastReceiveError();
-        const char* status = error == CRagConnection::ReceiveError::UnknownOpcode
+        const char* status = error == CRagConnection::ReceiveError::AccountIdEchoMismatch
+            ? "Map server replied with a different account ID. Sign in again to retry."
+            : error == CRagConnection::ReceiveError::UnknownOpcode
             ? "Login error: server sent an unknown packet; connection closed."
             : error == CRagConnection::ReceiveError::InvalidVariableLength
                 ? "Login error: server sent a malformed variable-length packet; connection closed."
