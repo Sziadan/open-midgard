@@ -11,12 +11,15 @@ public:
     ~UISayDialogWnd() override;
 
     void SetShow(int show) override;
+    void Resize(int w, int h) override;
     void Move(int x, int y) override;
     void StoreInfo() override;
     void OnDraw() override;
     void OnLBtnDown(int x, int y) override;
     void OnMouseMove(int x, int y) override;
     void OnLBtnUp(int x, int y) override;
+    void OnWheel(int delta) override;
+    msgresult_t SendMsg(UIWindow* sender, int msg, msgparam_t wparam, msgparam_t lparam, msgparam_t extra) override;
 
     void AppendText(u32 npcId, const std::string& text);
     void ShowNext(u32 npcId);
@@ -27,6 +30,7 @@ public:
     bool HandleKeyDown(int virtualKey);
     u32 GetNpcId() const;
     std::string GetDisplayText() const;
+    std::string GetVisibleText() const;
     bool HasActionButton() const;
     bool IsNextAction() const;
     bool IsHoveringAction() const;
@@ -47,10 +51,15 @@ private:
     void StartDragging(int x, int y);
     void StopDragging();
     void DrawActionButton(HDC hdc, const RECT& rect) const;
-    std::string BuildDisplayText() const;
+    std::string BuildDisplayText(size_t first, size_t count) const;
+    size_t GetViewerRowCount() const;
+    void ScrollText(int rows);
+    void ClearViewer();
 
     u32 m_npcId;
     std::vector<std::string> m_textLines;
+    std::string m_textColor;
+    size_t m_textOffset = 0;
     ActionButton m_actionButton;
     bool m_clearOnNextText;
     bool m_hoverAction;

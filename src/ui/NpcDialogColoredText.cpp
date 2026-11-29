@@ -1,5 +1,6 @@
 #include "NpcDialogColoredText.h"
 
+#include "core/Globals.h"
 #include "render/DC.h"
 
 #if RO_ENABLE_QT6_UI
@@ -466,6 +467,63 @@ static int LayoutNpcSayDialogColoredText(HDC hdc, const RECT& textRect, const st
     }
     return y+lineHeight-textRect.top+verticalOffset;
 #endif
+}
+
+std::vector<std::string> SplitNpcSayDialogRows(const std::string& text, std::string& carriedColor)
+{
+    constexpr size_t rowBytes = 35;
+    std::vector<std::string> rows;
+    size_t start = 0;
+    while (start < text.size()) {
+        size_t cursor = start;
+        size_t visibleBytes = 0;
+        size_t lastSpace = start;
+        while (cursor < text.size() && text[cursor] != '\r' && text[cursor] != '\n') {
+            if (IsColorCodeAt(text, cursor)) {
+                cursor += 7;
+                continue;
+            }
+
+            size_t next = NextTextBoundary(text, cursor, g_codePage == 65001);
+#if RO_PLATFORM_WINDOWS
+            if (g_codePage != 65001) {
+                next = static_cast<size_t>(CharNextExA(static_cast<WORD>(g_codePage), text.c_str() + cursor, 0) - text.c_str());
+                next = (std::max)(cursor + 1, (std::min)(next, text.size()));
+            }
+#endif
+            visibleBytes += next - cursor;
+            cursor = next;
+            if (cursor < text.size() && text[cursor] == ' ') {
+                do {
+                    ++cursor;
+                    ++visibleBytes;
+                } while (cursor < text.size() && text[cursor] == ' ');
+                lastSpace = cursor;
+            }
+            if (visibleBytes >= rowBytes) {
+                if (lastSpace > start) {
+                    cursor = lastSpace;
+                }
+                break;
+            }
+        }
+
+        rows.push_back(carriedColor + text.substr(start, cursor - start));
+        for (size_t i = start; i < cursor; ++i) {
+            if (IsColorCodeAt(text, i)) {
+                carriedColor = text.substr(i, 7);
+                i += 6;
+            }
+        }
+        start = cursor;
+        if (start < text.size() && text[start] == '\r') {
+            ++start;
+        }
+        if (start < text.size() && text[start] == '\n') {
+            ++start;
+        }
+    }
+    return rows;
 }
 
 void DrawNpcSayDialogColoredText(HDC hdc, const RECT& textRect, const std::string& text, int verticalOffset, bool utf8)

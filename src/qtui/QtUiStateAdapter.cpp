@@ -1388,7 +1388,7 @@ void PopulateSayDialogState(QtUiState* state)
     }
 
     state->setSayDialogGeometry(dialogWnd->m_x, dialogWnd->m_y, dialogWnd->m_w, dialogWnd->m_h);
-    state->setSayDialogText(NpcColorCodesToHtml(dialogWnd->GetDisplayText()));
+    state->setSayDialogText(NpcColorCodesToHtml(dialogWnd->GetVisibleText()));
     state->setSayDialogAction(
         dialogWnd->HasActionButton(),
         dialogWnd->IsNextAction() ? QStringLiteral("Next") : QStringLiteral("Close"),

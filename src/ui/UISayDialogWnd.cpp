@@ -8,6 +8,7 @@
 #include "main/WinMain.h"
 #include "qtui/QtUiRuntime.h"
 
+#include <algorithm>
 #include <windows.h>
 
 #if RO_ENABLE_QT6_UI
@@ -26,6 +27,8 @@ constexpr int kBorder = 1;
 constexpr int kPadding = 10;
 constexpr int kButtonWidth = 68;
 constexpr int kButtonHeight = 22;
+constexpr int kViewerBottomInset = 30;
+constexpr int kViewerRowHeight = 14;
 constexpr int kCornerRadius = 10;
 
 HFONT GetNpcDialogFont()
@@ -70,26 +73,6 @@ RECT MakeRect(int left, int top, int width, int height)
 {
     RECT rect{ left, top, left + width, top + height };
     return rect;
-}
-
-std::string NormalizeDialogNewlines(const std::string& text)
-{
-    std::string normalized;
-    normalized.reserve(text.size() + 8);
-    for (size_t i = 0; i < text.size(); ++i) {
-        const char ch = text[i];
-        if (ch == '\r') {
-            if (i + 1 < text.size() && text[i + 1] == '\n') {
-                ++i;
-            }
-            normalized += "\r\n";
-        } else if (ch == '\n') {
-            normalized += "\r\n";
-        } else {
-            normalized += ch;
-        }
-    }
-    return normalized;
 }
 
 #if RO_ENABLE_QT6_UI
@@ -197,7 +180,12 @@ u32 UISayDialogWnd::GetNpcId() const
 
 std::string UISayDialogWnd::GetDisplayText() const
 {
-    return BuildDisplayText();
+    return BuildDisplayText(0, m_textLines.size());
+}
+
+std::string UISayDialogWnd::GetVisibleText() const
+{
+    return BuildDisplayText(m_textOffset, GetViewerRowCount());
 }
 
 bool UISayDialogWnd::HasActionButton() const
@@ -239,11 +227,10 @@ RECT UISayDialogWnd::GetActionRect() const
 
 RECT UISayDialogWnd::GetTextRect() const
 {
-    const int bottomInset = (m_actionButton == ActionButton::None) ? kPadding : (kPadding + kButtonHeight + 8);
     return MakeRect(m_x + kPadding,
         m_y + kPadding,
         m_w - kPadding * 2,
-        m_h - kPadding - bottomInset);
+        (std::max)(0, m_h - kPadding - kViewerBottomInset));
 }
 
 bool UISayDialogWnd::IsPointInRect(const RECT& rect, int x, int y) const
@@ -309,7 +296,11 @@ void UISayDialogWnd::OnDraw()
     HFONT oldFont = static_cast<HFONT>(SelectObject(hdc, GetNpcDialogFont()));
     RECT textRect = GetTextRect();
     SetBkMode(hdc, TRANSPARENT);
-    DrawNpcSayDialogColoredText(hdc, textRect, BuildDisplayText());
+    const size_t end = (std::min)(m_textLines.size(), m_textOffset + GetViewerRowCount());
+    for (size_t index = m_textOffset; index < end; ++index) {
+        const int top = textRect.top + static_cast<int>(index - m_textOffset) * kViewerRowHeight;
+        DrawNpcMenuOptionColoredText(hdc, {textRect.left, top, textRect.right, top + kViewerRowHeight}, m_textLines[index]);
+    }
 
     if (m_actionButton != ActionButton::None) {
         DrawActionButton(hdc, GetActionRect());
@@ -323,10 +314,13 @@ void UISayDialogWnd::AppendText(u32 npcId, const std::string& text)
 {
     m_npcId = npcId;
     if (m_clearOnNextText) {
-        m_textLines.clear();
+        ClearViewer();
         m_clearOnNextText = false;
     }
-    m_textLines.push_back(NormalizeDialogNewlines(text));
+    auto rows = SplitNpcSayDialogRows(text, m_textColor);
+    for (auto& row : rows) {
+        m_textLines.push_back(std::move(row));
+    }
     SetShow(1);
     Invalidate();
 }
@@ -364,7 +358,7 @@ void UISayDialogWnd::ClearAction()
 
 void UISayDialogWnd::ClearText()
 {
-    m_textLines.clear();
+    ClearViewer();
     m_clearOnNextText = false;
     ClearAction();
     Invalidate();
@@ -373,7 +367,7 @@ void UISayDialogWnd::ClearText()
 void UISayDialogWnd::HideConversation()
 {
     m_npcId = 0;
-    m_textLines.clear();
+    ClearViewer();
     m_actionButton = ActionButton::None;
     m_clearOnNextText = false;
     m_hoverAction = false;
@@ -381,11 +375,58 @@ void UISayDialogWnd::HideConversation()
     SetShow(0);
 }
 
-std::string UISayDialogWnd::BuildDisplayText() const
+void UISayDialogWnd::ClearViewer()
+{
+    m_textLines.clear();
+    m_textColor.clear();
+    m_textOffset = 0;
+}
+
+size_t UISayDialogWnd::GetViewerRowCount() const
+{
+    return static_cast<size_t>((std::max)(0, m_h - kPadding - kViewerBottomInset) / kViewerRowHeight);
+}
+
+void UISayDialogWnd::Resize(int w, int h)
+{
+    UIFrameWnd::Resize(w, h);
+    ScrollText(0);
+}
+
+void UISayDialogWnd::ScrollText(int rows)
+{
+    const size_t page = GetViewerRowCount();
+    const size_t maximum = m_textLines.size() > page ? m_textLines.size() - page : 0;
+    const auto next = static_cast<long long>(m_textOffset) + rows;
+    const size_t offset = static_cast<size_t>(std::clamp(next, 0LL, static_cast<long long>(maximum)));
+    if (offset != m_textOffset) {
+        m_textOffset = offset;
+        Invalidate();
+    }
+}
+
+void UISayDialogWnd::OnWheel(int delta)
+{
+    if (m_show && delta != 0) {
+        ScrollText(delta > 0 ? -1 : 1);
+    }
+}
+
+msgresult_t UISayDialogWnd::SendMsg(UIWindow* sender, int msg, msgparam_t wparam, msgparam_t lparam, msgparam_t extra)
+{
+    if (msg == 18 || msg == 19) {
+        ScrollText(msg == 18 ? -1 : 1);
+        return 0;
+    }
+    return UIFrameWnd::SendMsg(sender, msg, wparam, lparam, extra);
+}
+
+std::string UISayDialogWnd::BuildDisplayText(size_t first, size_t count) const
 {
     std::string combined;
-    for (size_t i = 0; i < m_textLines.size(); ++i) {
-        if (i != 0) {
+    const size_t end = (std::min)(m_textLines.size(), first + count);
+    for (size_t i = first; i < end; ++i) {
+        if (i != first) {
             combined += "\r\n";
         }
         combined += m_textLines[i];
@@ -397,6 +438,11 @@ bool UISayDialogWnd::HandleKeyDown(int virtualKey)
 {
     if (m_show == 0) {
         return false;
+    }
+
+    if (virtualKey == VK_UP || virtualKey == VK_DOWN) {
+        SendMsg(nullptr, virtualKey == VK_UP ? 18 : 19, 0, 0, 0);
+        return true;
     }
 
     if (virtualKey == VK_RETURN && m_actionButton == ActionButton::Next && m_npcId != 0) {

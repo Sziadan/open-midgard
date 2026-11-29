@@ -473,12 +473,15 @@ Item {
             x: 10
             y: 10
             width: parent.width - 20
-            height: uiState.sayDialogHasAction ? (parent.height - 10 - 10 - 22 - 8) : (parent.height - 20)
+            height: Math.max(0, parent.height - 40)
             text: uiState.sayDialogText
             textFormat: Text.RichText
             font.family: theme.fontFamily
             font.pixelSize: 12
-            wrapMode: Text.WordWrap
+            wrapMode: Text.NoWrap
+            lineHeightMode: Text.FixedHeight
+            lineHeight: 14
+            clip: true
             verticalAlignment: Text.AlignTop
         }
 

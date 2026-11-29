@@ -135,6 +135,31 @@
             Require(g_windowMgr.OnQtKeyDown(VK_UP, false, false, false) && menu->GetSelectedIndex() == 0,
                 "Qt Up must move the NPC choice when the skill route is idle");
             g_windowMgr.DeleteWindow(menu);
+
+            auto* say = static_cast<UISayDialogWnd*>(g_windowMgr.MakeWindow(UIWindowMgr::WID_SAYDIALOGWND));
+            Require(say, "Merchant replay needs a say-dialog owner");
+            say->Resize(360, 82); // Three 14-pixel viewer rows.
+            say->AppendText(42, "^112233First\r\nSecond\r\nThird\r\nFourth");
+            Require(say->GetVisibleText() == "^112233First\r\n^112233Second\r\n^112233Third",
+                "Say viewer must show its first page and carry row colors");
+            g_windowMgr.OnKeyDown(VK_DOWN);
+            Require(say->GetVisibleText() == "^112233Second\r\n^112233Third\r\n^112233Fourth",
+                "Say viewer Down must advance one row");
+            say->AppendText(42, "Fifth");
+            Require(say->GetVisibleText().find("Second") != std::string::npos,
+                "Say viewer append must preserve the first visible row");
+            clickMerchant();
+            Require(say->GetVisibleText().find("First") != std::string::npos,
+                "Merchant Up must scroll the say viewer");
+            say->OnWheel(-120);
+            Require(g_windowMgr.OnQtKeyDown(VK_UP, false, false, false)
+                && say->GetVisibleText().find("First") != std::string::npos,
+                "Qt Up must scroll the same say viewer offset");
+            say->ClearText();
+            say->AppendText(42, std::string(36, 'X'));
+            Require(say->GetVisibleText() == std::string(35, 'X') + "\r\nX",
+                "Say viewer clear must reset its offset and color and split by source byte width");
+            g_windowMgr.DeleteWindow(say);
         }
         auto* close=window->GetButtons()[1];g_windowMgr.ProcessSourceHoverFrame(close->m_x+1,close->m_y+1);
         Require(mode.GetHelpBalloon()->GetLines().front()=="Alt+Y" && mode.GetHelpBalloon()->m_x==close->m_x
