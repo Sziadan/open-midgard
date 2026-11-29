@@ -174,9 +174,13 @@ void CharacterNameReplyIsolationReplay()
     std::cout<<"{\"case_id\":\"character_name_reply_isolation\",\"contract_id\":\"PK45.05\",\"opcode\":\"0194\",\"outcome\":\"PASS\"}"<<std::endl;
 }
 
-void CharacterNameRequestReplyReplay()
+void CharacterNameRequestReplyReplay(bool legacy = false)
 {
-    SetCase("character_name_request_reply", "PK45.05", "selected-20080910-00a2-15-cid11-0194",
+    const u16 opcode = legacy ? 0x0193 : 0x00a2;
+    const int frameSize = legacy ? 6 : 15;
+    const int idOffset = legacy ? 2 : 11;
+    SetCase("character_name_request_reply", "PK45.05",
+        legacy ? "legacy-0193-6-cid2-0194" : "selected-20080910-00a2-15-cid11-0194",
         "CGameMode::ResolveCharacterName -> active builder -> CRagConnection::SendPacket; production receive loop");
     constexpr u32 cid=0x92345678;
     auto* connection=CRagConnection::instance();connection->Disconnect();
@@ -184,25 +188,29 @@ void CharacterNameRequestReplyReplay()
     Require(mode.ResolveCharacterName(cid).empty() && mode.m_characterNameReqTimer.empty(),
         "failed character lookup send suppressed a later retry");
     const auto& profile=ro::net::GetActiveMapGameplaySendProfile();
-    Require(profile.characterNameRequest==0x00a2 && profile.characterNameRequestLength==15
-        && profile.characterNameRequestIdOffset==11,"selected name lookup differs from final server registration");
+    Require(profile.characterNameRequest == opcode && profile.characterNameRequestLength == frameSize
+        && profile.characterNameRequestIdOffset == idOffset, "name lookup differs from the profile registration");
     std::array<u8,15> guard;guard.fill(0xa5);int length=99;
-    Require(!ro::net::BuildActiveCharacterNameRequestPacket(cid,guard.data(),14,&length) && length==0
+    Require(!ro::net::BuildActiveCharacterNameRequestPacket(cid,guard.data(),frameSize-1,&length) && length==0
         && std::all_of(guard.begin(),guard.end(),[](u8 b){return b==0xa5;}),"short name buffer was mutated/accepted");
     Require(!ro::net::BuildActiveCharacterNameRequestPacket(0,guard.data(),15,&length),"zero character ID was sent");
     LoopbackPeer peer(*connection);
     Require(mode.ResolveCharacterName(cid).empty() && mode.m_characterNameReqTimer.count(cid)==1,
         "unknown character did not enter pending state after a successful send");
-    const auto captured=peer.ReceiveExact(15);
-    Require(captured[0]==0xa2 && captured[1]==0 && captured[11]==0x78 && captured[12]==0x56
-        && captured[13]==0x34 && captured[14]==0x92,"captured request differs from server opcode/length/CID offset");
+    const auto matchesRequest = [&](const std::vector<u8>& frame) {
+        constexpr std::array<u8, 4> idBytes{0x78, 0x56, 0x34, 0x92};
+        return frame[0] == static_cast<u8>(opcode) && frame[1] == static_cast<u8>(opcode >> 8)
+            && std::equal(idBytes.begin(), idBytes.end(), frame.begin() + idOffset);
+    };
+    const auto captured = peer.ReceiveExact(frameSize);
+    Require(matchesRequest(captured),"captured request differs from server opcode/length/CID offset");
     Require(mode.ResolveCharacterName(cid).empty(),"pending lookup invented a name");
     Require(SelectSocket(peer.peer.value,true,false,std::chrono::milliseconds(40))==0,"pending lookup flooded duplicate requests");
     // Expire the production timer without a wall-clock sleep, including wrap-safe subtraction.
     mode.m_characterNameReqTimer[cid]=GetTickCount()-2500u;
     Require(mode.ResolveCharacterName(cid).empty(),"retry invented a name");
-    const auto retry=peer.ReceiveExact(15);
-    Require(retry[0]==0xa2 && retry[11]==0x78 && retry[14]==0x92,"expired lookup did not retry selected request");
+    const auto retry = peer.ReceiveExact(frameSize);
+    Require(matchesRequest(retry),"expired lookup did not retry the registered request");
     TestConnection input;
     auto& router=GetProductionGameModePacketRouter();router.Clear();RegisterDefaultGameModePacketHandlers(router);
     const std::vector<u8> reply={0x94,1,0x78,0x56,0x34,0x92,'S','m','i','t','h',0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0};
@@ -214,6 +222,12 @@ void CharacterNameRequestReplyReplay()
     Require(mode.m_runtimeActors.empty() && mode.m_actorNameList.empty() && mode.m_actorNameListByGID.empty(),
         "character lookup created actor state");
     connection->Disconnect();
+    if (legacy) {
+        std::cout << "{\"case_id\":\"character_name_request_reply\",\"contract_id\":\"PK45.05\","
+            "\"request_opcode\":\"0193\",\"length\":6,\"character_id_offset\":2,\"captured_packet_hex\":\""
+            << Hex(captured) << "\",\"outcome\":\"PASS\"}\n";
+        return;
+    }
     std::cout<<"{\"case_id\":\"character_name_request_reply\",\"contract_id\":\"PK45.05\",\"request_opcode\":\"00A2\",\"length\":15,\"character_id_offset\":11,\"captured_hex\":\""<<Hex(captured)
         <<"\",\"padding\":\"ignored bytes 2..10 vary with tick\",\"outcome\":\"PASS\"}"<<std::endl;
 }

@@ -5702,3 +5702,8 @@ Captured the legacy 0113 targeted-skill frame through the resolved actor click a
 ## 2026-11-29 — PK46.02 legacy drop and ground-skill text
 
 Corrected legacy 00A2 inventory drop to the six-byte form and implemented the legacy 90-byte 0190 ground-skill text request. The drop replay exercises the quantity prompt, acknowledgment and inventory update. The ground-skill replay exercises the public sender and confirms both existing in-game text prompts. The default packet-stream replay still covers selected 0116 drop and 007E ground-skill text. All six focused CTest cases passed and the client built locally with deployment disabled. Live early-protocol server acceptance remains open. Next, extend the existing item-use replay for legacy 00A7. [Drop evidence](evidence/PK46.02-map-drop-item-request.md#legacy-gameplay-profile) [Ground-skill text evidence](evidence/PK46.02-inventory-link-audit-2026-11-05.md#legacy-ground-skill-text-request)
+
+
+## 2026-11-29 — PK46.02 legacy items, movement and character names
+
+Captured legacy 00A7 item use, 0085 movement and 009F pickup through the production senders. The item replay verifies the historical basic rejection and extended success paths. Verified from eAthena's player initialization that the extended acknowledgment uses the account ID. Configured the missing 0193 character-ID lookup and captured its six-byte frame. The replay checks failure recovery, retry and the 0194 reply cache. All five focused CTest cases passed, the client built with deployment disabled, and the plan checker passed. Next, extend the on-screen actor-name replay for legacy 0094. [Legacy send evidence](evidence/PK46.02-inventory-link-audit-2026-11-05.md#legacy-movement-pickup-and-item-use)

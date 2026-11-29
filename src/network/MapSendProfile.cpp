@@ -186,6 +186,7 @@ MapGameplaySendProfile MakeLegacyGameplayProfile()
         PacketProfile::LegacyMapServerSend::kGetCharNameRequest,
         PacketProfile::LegacyMapServerSend::kWhisper,
         PacketProfile::LegacyMapServerSend::kGlobalMessage,
+        0x0193, 6, 2, // baseline clif_parse_SolveCharName registration
     };
 }
 

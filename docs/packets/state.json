@@ -1994,7 +1994,7 @@
         "docs/packets/evidence/PK27-prompt-skin-zip.md",
         "docs/packets/evidence/PK27-prompt-picker.md"
       ],
-      "commit_subject": "packet(PK46.02): complete legacy drop and ground skill text sends"
+      "commit_subject": "packet(PK46.02): wire legacy character name requests and verify gameplay sends"
     },
     "PK46.03": {
       "status": "IN_PROGRESS",

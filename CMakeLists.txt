@@ -454,6 +454,12 @@ if(RO_BUILD_PACKET_REPLAY_TESTS)
     add_test(NAME packet_legacy_item_drop_checks COMMAND packet_stream_replay_checks --legacy-item-drop)
     set_tests_properties(packet_legacy_item_drop_checks PROPERTIES TIMEOUT 30
         ENVIRONMENT "OPEN_MIDGARD_DATA_DIR=${legacy_skill_settings}")
+    add_test(NAME packet_legacy_item_and_movement_checks COMMAND packet_stream_replay_checks --legacy-item-and-movement)
+    set_tests_properties(packet_legacy_item_and_movement_checks PROPERTIES TIMEOUT 30
+        ENVIRONMENT "OPEN_MIDGARD_DATA_DIR=${legacy_skill_settings}")
+    add_test(NAME packet_legacy_character_name_checks COMMAND packet_stream_replay_checks --legacy-character-name)
+    set_tests_properties(packet_legacy_character_name_checks PROPERTIES TIMEOUT 30
+        ENVIRONMENT "OPEN_MIDGARD_DATA_DIR=${legacy_skill_settings}")
     add_test(NAME packet_legacy_ground_skill_text_checks COMMAND packet_stream_replay_checks --legacy-ground-skill-text)
     set_tests_properties(packet_legacy_ground_skill_text_checks PROPERTIES TIMEOUT 30
         ENVIRONMENT "OPEN_MIDGARD_DATA_DIR=${legacy_skill_settings}")

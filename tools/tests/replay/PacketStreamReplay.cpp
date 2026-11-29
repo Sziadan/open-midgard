@@ -7679,13 +7679,18 @@ bool ReplayRequestUseInventoryItem(u16 itemIndex);
 bool ReplaySendUseSkillToIdPacket(u16 skillId, u16 skillLevel, u32 targetGid);
 bool ReplaySendTakeItemRequestPacket(u32 objectAid);
 
-void MapMovementProductionSendReplay()
+void MapMovementProductionSendReplay(bool legacy = false)
 {
-    SetCase("map_movement_production_send", "PK46.02", "PK01.02-final-00a7-walktoxy",
+    using ro::net::MapGameplaySendProfileId;
+    const char* fixtureId = legacy ? "PK46.02-0085-legacy-walktoxy" : "PK01.02-final-00a7-walktoxy";
+    const u8 opcode = legacy ? 0x85 : 0xa7;
+    const size_t destinationOffset = legacy ? 2 : 5;
+    const size_t frameSize = destinationOffset + 3;
+    SetCase("map_movement_production_send", "PK46.02", fixtureId,
         "TryRequestMoveToCell -> SendMoveRequestPacket -> CRagConnection::SendPacket");
     const ro::net::MapGameplaySendProfile& profile = ro::net::GetActiveMapGameplaySendProfile();
-    Require(profile.id == ro::net::MapGameplaySendProfileId::PacketVer23 && profile.walkToXY == 0x00A7,
-        "replay fixture requires the default PacketVer23 movement profile");
+    Require(profile.id == (legacy ? MapGameplaySendProfileId::Legacy : MapGameplaySendProfileId::PacketVer23)
+        && profile.walkToXY == opcode, "movement replay selected the wrong gameplay profile");
     C3dAttr attr;
     attr.m_width = attr.m_height = 64;
     attr.m_zoom = 10;
@@ -7728,11 +7733,12 @@ void MapMovementProductionSendReplay()
     Require(player.HasPendingMoveAck(player.m_moveReqTick)
         && player.m_moveReqTick - beforeSend <= GetTickCount() - beforeSend,
         "successful movement write did not arm an acknowledgment on the movement clock");
-    const std::vector<u8> captured = peer.ReceiveExact(8);
-    Require(captured.size() == 8 && captured[0] == 0xA7 && captured[1] == 0x00,
-        "production movement sender did not emit the selected server's 0x00A7 eight-byte frame");
-    Require(captured[5] == 0x55 && captured[6] == 0x6A && captured[7] == 0xB0,
-        "production movement destination differs from the selected server's byte-5 coordinate field");
+    const std::vector<u8> captured = peer.ReceiveExact(frameSize);
+    Require(captured[0] == opcode && captured[1] == 0
+        && captured[destinationOffset] == 0x55 && captured[destinationOffset + 1] == 0x6a
+        && captured[destinationOffset + 2] == 0xb0
+        && SelectSocket(peer.peer.value, true, false, std::chrono::milliseconds(25)) == 0,
+        "production movement frame differed from the registered layout");
 
     // Start at the held-input pump, which owns path validation and destination deduplication.
     connection->Disconnect();
@@ -7751,8 +7757,9 @@ void MapMovementProductionSendReplay()
     {
         LoopbackPeer heldPeer(*connection);
         const auto verifyHeldFrame = [&](u32 tick) {
-            const auto frame = heldPeer.ReceiveExact(8);
-            Require(frame[0] == 0xa7 && frame[1] == 0 && frame[5] == 6 && frame[6] == 1 && frame[7] == 0x70
+            const auto frame = heldPeer.ReceiveExact(frameSize);
+            Require(frame[0] == opcode && frame[1] == 0 && frame[destinationOffset] == 6
+                && frame[destinationOffset + 1] == 1 && frame[destinationOffset + 2] == 0x70
                 && player.m_isWaitingMoveAck && player.m_moveReqTick == tick
                 && mode.m_lastMoveRequestTick == tick && mode.m_lastMoveRequestCellX == 24
                 && mode.m_lastMoveRequestCellY == 23,
@@ -7794,8 +7801,8 @@ void MapMovementProductionSendReplay()
         "failed skill approach write consumed its destination or armed an acknowledgment");
     LoopbackPeer retryPeer(*connection);
     ReplayPumpSkillChaseAt(mode, firstAttempt);
-    const auto firstApproach = retryPeer.ReceiveExact(8);
-    Require(firstApproach[0] == 0xa7 && firstApproach[1] == 0
+    const auto firstApproach = retryPeer.ReceiveExact(frameSize);
+    Require(firstApproach[0] == opcode && firstApproach[1] == 0
         && player.m_isWaitingMoveAck && player.m_moveReqTick == firstAttempt,
         "skill approach could not retry the unsent destination after reconnect");
     ReplayPumpSkillChaseAt(mode, firstAttempt + 999u);
@@ -7804,23 +7811,31 @@ void MapMovementProductionSendReplay()
         && SelectSocket(retryPeer.peer.value, true, false, std::chrono::milliseconds(20)) == 0,
         "skill approach retried inside the wrapped 1000 ms acknowledgment window");
     ReplayPumpSkillChaseAt(mode, firstAttempt + 1001u);
-    const auto retriedApproach = retryPeer.ReceiveExact(8);
+    const auto retriedApproach = retryPeer.ReceiveExact(frameSize);
     Require(player.m_moveReqTick == firstAttempt + 1001u
-        && std::equal(firstApproach.begin() + 5, firstApproach.end(), retriedApproach.begin() + 5),
+        && retriedApproach[0] == opcode && retriedApproach[1] == 0
+        && std::equal(firstApproach.begin() + destinationOffset, firstApproach.end(),
+            retriedApproach.begin() + destinationOffset),
         "expired movement acknowledgment did not retry the same destination");
 
     connection->Disconnect();
-    std::cout << "{\"case_id\":\"map_movement_production_send\",\"contract_id\":\"PK46.02\",\"fixture_id\":\"PK01.02-final-00a7-walktoxy\",\"captured_packet_hex\":\"" << Hex(captured) << "\",\"length\":8,\"destination_offset\":5,\"closed_connection_rejected\":true,\"outcome\":\"PASS\"}\n";
+    std::cout << "{\"case_id\":\"map_movement_production_send\",\"contract_id\":\"PK46.02\",\"fixture_id\":\""
+        << fixtureId << "\",\"captured_packet_hex\":\"" << Hex(captured) << "\",\"length\":" << frameSize
+        << ",\"destination_offset\":" << destinationOffset << ",\"closed_connection_rejected\":true,\"outcome\":\"PASS\"}\n";
 }
 
-void UseItemProductionSendReplay(bool packetVer22 = false)
+void UseItemProductionSendReplay(ro::net::MapGameplaySendProfileId expectedProfile = ro::net::MapGameplaySendProfileId::PacketVer23)
 {
-    const char* const fixtureId = packetVer22 ? "PK46.02-009f-packetver22-use-item" : "PK46.02-0439-packetver23-use-item";
+    using ro::net::MapGameplaySendProfileId;
+    const bool legacy = expectedProfile == MapGameplaySendProfileId::Legacy;
+    const bool packetVer22 = expectedProfile == MapGameplaySendProfileId::PacketVer22;
+    const char* fixtureId = legacy ? "PK46.02-00a7-legacy-use-item"
+        : packetVer22 ? "PK46.02-009f-packetver22-use-item" : "PK46.02-0439-packetver23-use-item";
+    const u16 opcode = legacy ? 0x00a7 : packetVer22 ? 0x009f : 0x0439;
     SetCase("use_item_production_send", "PK46.02", fixtureId,
         "RequestUseInventoryItem -> BuildActiveUseItemPacket -> CRagConnection::SendPacket");
     const ro::net::MapGameplaySendProfile& profile = ro::net::GetActiveMapGameplaySendProfile();
-    Require(profile.id == (packetVer22 ? ro::net::MapGameplaySendProfileId::PacketVer22 : ro::net::MapGameplaySendProfileId::PacketVer23)
-        && profile.useItem == (packetVer22 ? 0x009f : 0x0439), "replay fixture did not select its item-use profile");
+    Require(profile.id == expectedProfile && profile.useItem == opcode, "replay fixture did not select its item-use profile");
 
     constexpr u16 itemIndex = 101;
     constexpr u32 targetAid = 0x11223344;
@@ -7857,7 +7872,7 @@ void UseItemProductionSendReplay(bool packetVer22 = false)
             "production item-use sender rejected an open loopback connection");
         const std::vector<u8> expected = packetVer22
             ? std::vector<u8>{0x9f, 0, 0, 0, 0x65, 0, 0, 0, 0, 0, 0x44, 0x33, 0x22, 0x11}
-            : std::vector<u8>{0x39, 0x04, 0x65, 0x00, 0x44, 0x33, 0x22, 0x11};
+            : std::vector<u8>{static_cast<u8>(opcode), static_cast<u8>(opcode >> 8), 0x65, 0, 0x44, 0x33, 0x22, 0x11};
         const std::vector<u8> captured = peer.ReceiveExact(expected.size());
         auto fixedFields = captured;
         if (packetVer22) {
@@ -7878,7 +7893,13 @@ void UseItemProductionSendReplay(bool packetVer22 = false)
         Require(g_session.GetInventoryItemByIndex(itemIndex)->m_num == 3
             && mode.m_waitingUseItemAck == itemIndex && mode.m_lastCardItemIndex == 100,
             "remote, malformed, or stale item-use reply changed local use or card state");
-        dispatch({0xc8, 0x01, 101, 0, 0xf5, 1, 0x44, 0x33, 0x22, 0x11, 0, 0, 0});
+        if (legacy) {
+            dispatch({0xa8, 0, 100, 0, 0, 0, 0});
+            Require(mode.m_waitingUseItemAck == itemIndex, "unrelated basic rejection cleared the pending use");
+            dispatch({0xa8, 0, 101, 0, 0, 0, 0});
+        } else {
+            dispatch({0xc8, 0x01, 101, 0, 0xf5, 1, 0x44, 0x33, 0x22, 0x11, 0, 0, 0});
+        }
         Require(g_session.GetInventoryItemByIndex(itemIndex)->m_num == 3 && !mode.m_waitingUseItemAck,
             "item-use rejection changed quantity or left its request waiting");
         dispatch({0xc8, 0x01, 101, 0, 0xf5, 1, 0x44, 0x33, 0x22, 0x11, 2, 0, 1});
@@ -8142,13 +8163,15 @@ void LegacySkillInputReplay()
     connection.Disconnect();
 }
 
-void TakeItemProductionSendReplay()
+void TakeItemProductionSendReplay(bool legacy = false)
 {
-    SetCase("take_item_production_send", "PK46.02", "PK46.02-00f5-packetver23-take-item",
+    using ro::net::MapGameplaySendProfileId;
+    const char* fixtureId = legacy ? "PK46.02-009f-legacy-take-item" : "PK46.02-00f5-packetver23-take-item";
+    SetCase("take_item_production_send", "PK46.02", fixtureId,
         "SendTakeItemRequestPacket -> BuildActiveTakeItemPacket -> CRagConnection::SendPacket");
     const ro::net::MapGameplaySendProfile& profile = ro::net::GetActiveMapGameplaySendProfile();
-    Require(profile.id == ro::net::MapGameplaySendProfileId::PacketVer23 && profile.takeItem == 0x00F5,
-        "replay fixture requires the PacketVer23 0x00F5 take-item profile");
+    Require(profile.id == (legacy ? MapGameplaySendProfileId::Legacy : MapGameplaySendProfileId::PacketVer23)
+        && profile.takeItem == (legacy ? 0x009f : 0x00f5), "take-item replay selected the wrong gameplay profile");
 
     CRagConnection* const connection = CRagConnection::instance();
     connection->Disconnect();
@@ -8159,11 +8182,14 @@ void TakeItemProductionSendReplay()
         LoopbackPeer peer(*connection);
         Require(ReplaySendTakeItemRequestPacket(0x11223344),
             "production take-item sender rejected an open loopback connection");
-        const std::vector<u8> expected{0xF5, 0x00, 0x00, 0x00, 0x44, 0x33, 0x22, 0x11};
+        const std::vector<u8> expected = legacy
+            ? std::vector<u8>{0x9f, 0, 0x44, 0x33, 0x22, 0x11}
+            : std::vector<u8>{0xf5, 0, 0, 0, 0x44, 0x33, 0x22, 0x11};
         const std::vector<u8> captured = peer.ReceiveExact(expected.size());
-        Require(captured == expected,
-            "production take-item sender did not emit the selected eight-byte 0x00F5 frame");
-        std::cout << "{\"case_id\":\"take_item_production_send\",\"contract_id\":\"PK46.02\",\"fixture_id\":\"PK46.02-00f5-packetver23-take-item\",\"captured_packet_hex\":\"" << Hex(captured) << "\",\"outcome\":\"PASS\"}\n";
+        Require(captured == expected && SelectSocket(peer.peer.value, true, false, std::chrono::milliseconds(25)) == 0,
+            "production take-item sender did not emit the registered frame");
+        std::cout << "{\"case_id\":\"take_item_production_send\",\"contract_id\":\"PK46.02\",\"fixture_id\":\""
+            << fixtureId << "\",\"captured_packet_hex\":\"" << Hex(captured) << "\",\"outcome\":\"PASS\"}\n";
     }
     connection->Disconnect();
 }
@@ -15341,7 +15367,7 @@ int main(int argc,char** argv){try{
     }
 #endif
     if (argc > 1 && std::string_view(argv[1]) == "--item-use-22") {
-        UseItemProductionSendReplay(true);
+        UseItemProductionSendReplay(ro::net::MapGameplaySendProfileId::PacketVer22);
         CConnection::Cleanup();
         return 0;
     }
@@ -15379,6 +15405,18 @@ int main(int argc,char** argv){try{
     }
     if (argc > 1 && std::string_view(argv[1]) == "--legacy-item-drop") {
         DropItemProductionReplay(true);
+        CConnection::Cleanup();
+        return 0;
+    }
+    if (argc > 1 && std::string_view(argv[1]) == "--legacy-item-and-movement") {
+        UseItemProductionSendReplay(ro::net::MapGameplaySendProfileId::Legacy);
+        MapMovementProductionSendReplay(true);
+        TakeItemProductionSendReplay(true);
+        CConnection::Cleanup();
+        return 0;
+    }
+    if (argc > 1 && std::string_view(argv[1]) == "--legacy-character-name") {
+        CharacterNameRequestReplyReplay(true);
         CConnection::Cleanup();
         return 0;
     }
