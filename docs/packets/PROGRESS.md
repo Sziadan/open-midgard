@@ -6384,3 +6384,7 @@ The selected server refused the Windows game menu's first `018A` while the chara
 ## 2026-11-30 — PK46.02 live Return to Save Point
 
 The Windows chooser sent the selected `00B2` request from a living character and again after death. The server ignored the first request and sent the dead player to the configured Izlude save point. The recovered character moved and the server saved the new location. [Live save-point evidence](evidence/PK46.02-map-return-save-point-request.md#live-save-point-respawn)
+
+## 2026-11-30 — PK46.02 live battleground respawn
+
+The Windows chooser sent `00B2` type zero from a dead battleground member. The selected server returned the player to the configured team cemetery on `bat_a01`. The client observed the player alive 31 ms after death, before the server's one-second automatic respawn delay. SQL confirmed the cemetery coordinates and positive HP and SP. [Live battleground evidence](evidence/PK46.02-map-return-save-point-request.md#live-battleground-save-point-request)
