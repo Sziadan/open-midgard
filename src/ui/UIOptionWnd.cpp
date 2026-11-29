@@ -622,6 +622,7 @@ UIOptionWnd::UIOptionWnd()
     m_defCancelPushId = 135;
     Create(kDefaultWidth, kDefaultHeight);
     LoadSettings();
+    g_windowMgr.PlaceRestoredFrame(*this, m_x, m_y);
 }
 
 UIOptionWnd::~UIOptionWnd()

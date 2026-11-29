@@ -416,13 +416,12 @@ UIBasicInfoWnd::UIBasicInfoWnd()
       m_pressedButtonId(0)
 {
     Create(BasicFullWidth(), BasicFullHeight());
-    Move(0, 0);
-    int savedX = m_x;
-    int savedY = m_y;
+    int savedX = 0;
+    int savedY = 0;
     if (LoadUiWindowPlacement("BasicInfoWnd", &savedX, &savedY)) {
         g_windowMgr.ClampWindowToClient(&savedX, &savedY, m_w, m_h);
-        Move(savedX, savedY);
     }
+    g_windowMgr.PlaceRestoredFrame(*this, savedX, savedY);
 }
 
 UIBasicInfoWnd::~UIBasicInfoWnd()

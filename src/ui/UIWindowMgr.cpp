@@ -90,6 +90,7 @@
 #include <algorithm>
 #include <cctype>
 #include <cmath>
+#include <limits>
 #include <map>
 #include <memory>
 #include <optional>
@@ -647,25 +648,31 @@ bool RangesOverlap(LONG a0, LONG a1, LONG b0, LONG b1)
     return std::max(a0, b0) <= std::min(a1, b1);
 }
 
-RECT FrameSnapRect(const UIWindow& window)
+LONG SnapCoordinate(int64_t value)
 {
-    return {window.m_x, window.m_y, window.m_x + window.m_w, window.m_y + window.m_h};
+    return static_cast<LONG>(std::clamp<int64_t>(value, (std::numeric_limits<LONG>::min)(),
+        (std::numeric_limits<LONG>::max)()));
 }
 
-std::optional<LONG> SnapEdgeCorrection(LONG first, LONG second)
+RECT FrameSnapRect(const UIWindow& window, int x, int y)
 {
-    if (std::abs(first) <= kWindowSnapDistance) return first;
-    if (std::abs(second) <= kWindowSnapDistance) return second;
+    return {x, y, SnapCoordinate(int64_t(x) + window.m_w), SnapCoordinate(int64_t(y) + window.m_h)};
+}
+
+std::optional<LONG> SnapEdgeCorrection(int64_t first, int64_t second)
+{
+    if (std::abs(first) <= kWindowSnapDistance) return static_cast<LONG>(first);
+    if (std::abs(second) <= kWindowSnapDistance) return static_cast<LONG>(second);
     return std::nullopt;
 }
 
 POINT SnapRectCorrection(const RECT& target, const RECT& frame, bool screen)
 {
     // The screen uses inward-facing edges and retains the original overlap intervals.
-    const LONG left = screen ? target.right : target.left;
-    const LONG right = screen ? target.left : target.right;
-    const LONG top = screen ? target.bottom : target.top;
-    const LONG bottom = screen ? target.top : target.bottom;
+    const int64_t left = screen ? target.right : target.left;
+    const int64_t right = screen ? target.left : target.right;
+    const int64_t top = screen ? target.bottom : target.top;
+    const int64_t bottom = screen ? target.top : target.bottom;
 
     POINT correction{};
     if (RangesOverlap(target.top, target.bottom, frame.top, frame.bottom)) {
@@ -1005,23 +1012,36 @@ void UIWindowMgr::RepositionManagedWindowsForUiScale(int previousPercent, int ne
 void UIWindowMgr::SnapWindowToNearby(UIWindow* window, int* x, int* y) const
 {
     if (!window || !x || !y) return;
+    const auto correction = GetFrameSnapCorrection(window, *x, *y);
+    *x = SnapCoordinate(int64_t(*x) + correction.x);
+    *y = SnapCoordinate(int64_t(*y) + correction.y);
+    ClampWindowToClient(x, y, window->m_w, window->m_h);
+}
 
+void UIWindowMgr::PlaceRestoredFrame(UIWindow& window, int x, int y)
+{
+    // The owner has already validated its saved rectangle and applied its size.
+    // Restoring uses the reference snap delta without the additional drag clamp.
+    const auto correction = GetFrameSnapCorrection(&window, x, y);
+    window.Move(SnapCoordinate(int64_t(x) + correction.x), SnapCoordinate(int64_t(y) + correction.y));
+    PublishFrameSnapPeer(&window);
+}
+
+POINT UIWindowMgr::GetFrameSnapCorrection(UIWindow* window, int x, int y) const
+{
     RECT clientRect{};
     GetUiLogicalClientRectForScale(
         IsQtUiRuntimeEnabled() ? GetConfiguredUiScaleFactor() : 1.0f,
         &clientRect);
     const auto linked = window == m_basicInfoWnd && g_session.m_isWindow
         ? CollectFrameSnapGroup(window, m_frameSnapWindows) : std::vector<UIWindow*>{};
-    const auto correction = GetFrameSnapCorrection(window, *x, *y, clientRect, linked);
-    *x += correction.x;
-    *y += correction.y;
-    ClampWindowToClient(x, y, window->m_w, window->m_h);
+    return GetFrameSnapCorrection(window, x, y, clientRect, linked);
 }
 
 POINT UIWindowMgr::GetFrameSnapCorrection(const UIWindow* window, int x, int y, const RECT& clientRect,
     const std::vector<UIWindow*>& linked) const
 {
-    const RECT frame{x, y, x + window->m_w, y + window->m_h};
+    const RECT frame = FrameSnapRect(*window, x, y);
     auto correction = SnapRectCorrection(clientRect, frame, true);
     if (!g_session.m_isWindow || (correction.x && correction.y)) return correction;
 
@@ -1041,16 +1061,16 @@ void UIWindowMgr::PublishFrameSnapPeer(UIWindow* window)
     // The shortcut has a source snap record and uses its own input routing.
     if (!window || window->m_parent || (!window->IsFrameWnd() && window != m_shortCutWnd)) return;
     if (auto existing = m_frameSnapPeers.find(window); existing != m_frameSnapPeers.end()) {
-        existing->second = FrameSnapRect(*window);
+        existing->second = FrameSnapRect(*window, window->m_x, window->m_y);
     } else if (std::find(m_children.begin(), m_children.end(), window) != m_children.end()) {
-        m_frameSnapPeers.emplace(window, FrameSnapRect(*window));
+        m_frameSnapPeers.emplace(window, FrameSnapRect(*window, window->m_x, window->m_y));
     }
 }
 
 void UIWindowMgr::RefreshFrameSnapPeer(const UIWindow* window)
 {
     if (const auto peer = m_frameSnapPeers.find(window); peer != m_frameSnapPeers.end()) {
-        peer->second = FrameSnapRect(*window);
+        peer->second = FrameSnapRect(*window, window->m_x, window->m_y);
     }
 }
 
@@ -1061,15 +1081,15 @@ void UIWindowMgr::RemoveFrameSnapPeer(const UIWindow* window)
 
 void UIWindowMgr::AddFrameSnapLink(UIWindow* first, UIWindow* second)
 {
-    const int firstRight = first->m_x + first->m_w, secondRight = second->m_x + second->m_w;
-    const int firstBottom = first->m_y + first->m_h, secondBottom = second->m_y + second->m_h;
-    if (RangesOverlap(first->m_y, firstBottom, second->m_y, secondBottom)) {
-        if (first->m_x == secondRight) { m_frameSnapLinks.push_back({first, second, SnapSide::Left}); return; }
-        if (firstRight == second->m_x) { m_frameSnapLinks.push_back({first, second, SnapSide::Right}); return; }
+    const RECT a = FrameSnapRect(*first, first->m_x, first->m_y);
+    const RECT b = FrameSnapRect(*second, second->m_x, second->m_y);
+    if (RangesOverlap(a.top, a.bottom, b.top, b.bottom)) {
+        if (a.left == b.right) { m_frameSnapLinks.push_back({first, second, SnapSide::Left}); return; }
+        if (a.right == b.left) { m_frameSnapLinks.push_back({first, second, SnapSide::Right}); return; }
     }
-    if (RangesOverlap(first->m_x, firstRight, second->m_x, secondRight)) {
-        if (first->m_y == secondBottom) m_frameSnapLinks.push_back({first, second, SnapSide::Above});
-        else if (firstBottom == second->m_y) m_frameSnapLinks.push_back({first, second, SnapSide::Below});
+    if (RangesOverlap(a.left, a.right, b.left, b.right)) {
+        if (a.top == b.bottom) m_frameSnapLinks.push_back({first, second, SnapSide::Above});
+        else if (a.bottom == b.top) m_frameSnapLinks.push_back({first, second, SnapSide::Below});
     }
 }
 
@@ -1155,7 +1175,8 @@ void UIWindowMgr::ForgetRemoteEquipmentSnap()
 void UIWindowMgr::RegisterRemoteEquipmentSnap()
 {
     SyncRemoteEquipmentSnapFrame();
-    m_frameSnapPeers[&m_remoteEquipmentSnapFrame] = FrameSnapRect(m_remoteEquipmentSnapFrame);
+    m_frameSnapPeers[&m_remoteEquipmentSnapFrame] = FrameSnapRect(m_remoteEquipmentSnapFrame,
+        m_remoteEquipmentSnapFrame.m_x, m_remoteEquipmentSnapFrame.m_y);
     RegisterFrameSnapWindow(&m_remoteEquipmentSnapFrame);
 }
 
@@ -1788,12 +1809,12 @@ UIWindow* UIWindowMgr::MakeWindowImpl(int windowId)
         m_children.remove(m_basicInfoWnd);
         m_children.push_front(m_basicInfoWnd);
         m_basicInfoWnd->SetShow(1);
+        RegisterFrameSnapWindow(m_basicInfoWnd);
+        // Ref case0 reconstructs remembered inventory after registering the master.
+        if (GetInventoryWindowShowState()) MakeWindow(WID_ITEMWND);
         // Source basic UI also recreates chat even when its saved show is0.
         const bool rememberedChatShow=m_chatWndShow!=0;
         ShowChatWindow(rememberedChatShow);
-        // Ref case0 reconstructs remembered inventory after map teardown.
-        if (GetInventoryWindowShowState()) MakeWindow(WID_ITEMWND);
-        RegisterFrameSnapWindow(m_basicInfoWnd);
         return m_basicInfoWnd;
     }
 

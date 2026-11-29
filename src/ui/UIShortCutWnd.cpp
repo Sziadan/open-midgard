@@ -277,7 +277,7 @@ UIShortCutWnd::UIShortCutWnd()
         x = (std::max)(0, (static_cast<int>(clientRect.right) - m_w) / 2);
         y = (std::max)(0, static_cast<int>(clientRect.bottom) - m_h - 96);
     }
-    Move(x, y);
+    g_windowMgr.PlaceRestoredFrame(*this, x, y);
 }
 
 UIShortCutWnd::~UIShortCutWnd()

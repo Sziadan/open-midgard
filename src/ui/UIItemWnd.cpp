@@ -588,7 +588,7 @@ UIItemWnd::UIItemWnd()
     Create(kWindowWidth, kWindowHeight);
     ResizeInventory(info.width, info.originalHeight);
     if (info.height != info.originalHeight) SetMiniMode(true);
-    Move(info.x, info.y);
+    g_windowMgr.PlaceRestoredFrame(*this, info.x, info.y);
     SetCurrentTab(info.tab);
 }
 

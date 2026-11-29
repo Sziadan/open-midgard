@@ -1057,13 +1057,12 @@ UIEquipWnd::UIEquipWnd()
       m_hasVisualStateToken(false)
 {
     Create(kWindowWidth, kWindowHeight);
-    Move(281, 121);
-    int savedX = m_x;
-    int savedY = m_y;
+    int savedX = 281;
+    int savedY = 121;
     if (LoadUiWindowPlacement("EquipWnd", &savedX, &savedY)) {
         g_windowMgr.ClampWindowToClient(&savedX, &savedY, m_w, m_h);
-        Move(savedX, savedY);
     }
+    g_windowMgr.PlaceRestoredFrame(*this, savedX, savedY);
 }
 
 UIEquipWnd::~UIEquipWnd()

@@ -302,13 +302,12 @@ UIStatusWnd::UIStatusWnd()
       m_hasDrawStateToken(false)
 {
     Create(kWindowWidth, kWindowHeight);
-    Move(185, 300);
-    int savedX = m_x;
-    int savedY = m_y;
+    int savedX = 185;
+    int savedY = 300;
     if (LoadUiWindowPlacement("StatusWnd", &savedX, &savedY)) {
         g_windowMgr.ClampWindowToClient(&savedX, &savedY, m_w, m_h);
-        Move(savedX, savedY);
     }
+    g_windowMgr.PlaceRestoredFrame(*this, savedX, savedY);
 }
 
 UIStatusWnd::~UIStatusWnd()

@@ -11,9 +11,9 @@ void ChatWindowRestoreReplay()
             g_windowMgr.m_chatWndHeight=h;g_windowMgr.m_chatWndStatus=status;}
     } restore;
     g_windowMgr.m_chatWndHeight=123;g_windowMgr.m_chatWndStatus=4;
-    g_windowMgr.m_chatWndX=35;g_windowMgr.m_chatWndY=200;
+    g_windowMgr.m_chatWndX=25;g_windowMgr.m_chatWndY=200;
     UINewChatWnd main;
-    Require(main.m_x==35 && main.m_y==185 && main.m_h==138 && main.GetExpansionState()==4,
+    Require(main.m_x==25 && main.m_y==185 && main.m_h==138 && main.GetExpansionState()==4,
         "cached height was normalized before source placement");
     const auto client=g_windowMgr.GetChatClientRect();
     // Placement fits the old123px height even though138px would overflow.
@@ -73,10 +73,10 @@ void ChatWindowSettingsProcess(bool write)
         // Inspect physical restore independently from the source sticky toggle.
         g_windowMgr.m_chatWndStickOn=true;g_windowMgr.MakeWindow(UIWindowMgr::WID_BASICINFOWND);
         auto* main=g_windowMgr.m_chatWnd;auto* st=g_windowMgr.m_subChatWndST;auto* bt=g_windowMgr.m_subChatWndBT;
-        if(main->m_h!=180 || main->m_x!=30 || main->m_y!=138) std::cerr<<"restore actual x/y/h/status: "<<main->m_x<<","<<main->m_y<<","<<main->m_h<<","<<main->GetExpansionState()<<"\n";
+        const int snappedX = g_windowMgr.GetChatClientRect().right - main->m_w;
         Require(!main->m_show && !g_windowMgr.m_chatWndShow,"basic UI ignored remembered hidden chat");
-        Require(main->m_h==180 && main->m_x==30 && main->m_y==138,
-            "fresh process did not apply default state7 after cached24px placement");
+        Require(main->m_h==180 && main->m_x==snappedX && main->m_y==138,
+            "fresh process did not apply default state7 and the right-edge snap after cached24px placement");
         Require(st && bt && st->m_x==25 && st->m_y==30 && st->m_w==333 && st->m_h==111
             && bt->m_x==285 && bt->m_y==40 && bt->m_w==345 && bt->m_h==113,
             "fresh process quantized or lost detached geometry");

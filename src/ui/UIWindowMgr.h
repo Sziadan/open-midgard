@@ -315,6 +315,7 @@ public:
     void ClampWindowToClient(int* x, int* y, int w, int h) const;
     void RepositionManagedWindowsForUiScale(int previousPercent, int nextPercent);
     void SnapWindowToNearby(UIWindow* window, int* x, int* y) const;
+    void PlaceRestoredFrame(UIWindow& window, int x, int y);
     void PublishFrameSnapPeer(UIWindow* window);
     void RemoveFrameSnapPeer(const UIWindow* window);
     void BeginFrameDrag(UIWindow* window);
@@ -459,6 +460,7 @@ private:
         void Move(int x, int y) override;
     } m_remoteEquipmentSnapFrame;
     void SyncRemoteEquipmentSnapFrame();
+    POINT GetFrameSnapCorrection(UIWindow* window, int x, int y) const;
     POINT GetFrameSnapCorrection(const UIWindow* window, int x, int y, const RECT& clientRect,
         const std::vector<UIWindow*>& linked) const;
     enum class SnapSide { Left, Above, Right, Below };

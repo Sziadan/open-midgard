@@ -2021,7 +2021,7 @@ void UINewChatWnd::RestoreSourcePlacement()
     }
     Move(x,y);
     SetState(g_windowMgr.m_chatWndStatus);
-    Move(m_x,m_y);
+    g_windowMgr.PlaceRestoredFrame(*this, m_x, m_y);
 }
 
 void UINewChatWnd::StoreInfo()

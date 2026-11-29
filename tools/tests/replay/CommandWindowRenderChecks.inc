@@ -726,6 +726,58 @@ void CheckCommandWindowUi(QGuiApplication& app,QQuickView& view,QtUiState* state
         Require(probeX(485,410)==485,"bulk window teardown retained a peer rect");
         g_session.m_isWindow = savedWindowSetting;
     }
+    {
+        g_windowMgr.RemoveAllWindows();
+        const int savedWindowSetting = g_session.m_isWindow;
+        g_session.m_isWindow = 1;
+        SetRuntimeUiScalePercent(100);
+        SaveSettingsIniInt("UIWindows","BasicInfoWndX",6);
+        SaveSettingsIniInt("UIWindows","BasicInfoWndY",80);
+        auto* basic = g_windowMgr.MakeWindow(UIWindowMgr::WID_BASICINFOWND);
+        Require(basic && basic->m_x==0 && basic->m_y==80,"basic-info restore did not snap to the left edge");
+        g_windowMgr.ShowChatWindow(false);
+        g_windowMgr.CloseInventoryWindow();
+        const InventoryWindowInfo savedInventory{5,basic->m_y+basic->m_h+6,280,134,134,0,3,3,4};
+        g_windowMgr.StoreInventoryWindowInfo(savedInventory);
+        g_session.m_isWindow = 0;
+        auto* item = g_windowMgr.MakeWindow(UIWindowMgr::WID_ITEMWND);
+        Require(item && item->m_x==0 && item->m_y==savedInventory.y,
+            "disabled peer alignment changed the restored inventory gap or lost its screen snap");
+        g_windowMgr.CloseInventoryWindow();
+        g_windowMgr.StoreInventoryWindowInfo(savedInventory);
+        g_session.m_isWindow = 1;
+        item = g_windowMgr.MakeWindow(UIWindowMgr::WID_ITEMWND);
+        Require(item && item->m_x==0 && item->m_y==basic->m_y+basic->m_h,
+            "inventory open did not snap to both the screen and the master");
+        g_windowMgr.RemoveAllWindows();
+        g_windowMgr.StoreInventoryWindowInfo(savedInventory);
+        basic = g_windowMgr.MakeWindow(UIWindowMgr::WID_BASICINFOWND);
+        item = g_windowMgr.m_itemWnd;
+        Require(basic && item && item->m_x==0 && item->m_y==basic->m_y+basic->m_h,
+            "bootstrap did not restore inventory against the master");
+        const int itemY = item->m_y;
+        g_session.m_isWindow = 0;
+        basic->OnLBtnDown(30,83);
+        basic->OnMouseMove(30,108);
+        basic->OnLBtnUp(30,108);
+        Require(basic->m_y==105 && item->m_y==itemY+25,"restored inventory contact did not create a master link");
+        g_session.m_isWindow = 1;
+
+        SaveSettingsIniInt("UIWindows","ShortCutWndX",7);
+        SaveSettingsIniInt("UIWindows","ShortCutWndY",365);
+        auto* shortcut = g_windowMgr.MakeWindow(UIWindowMgr::WID_SHORTCUTWND);
+        Require(shortcut && shortcut->m_x==0,"shortcut restore did not snap to the left edge");
+        g_windowMgr.ShowChatWindow(true);
+        auto* chat = g_windowMgr.m_chatWnd;
+        chat->SetState(4);
+        g_windowMgr.m_chatWndStatus=chat->GetExpansionState();
+        g_windowMgr.m_chatWndX=8;
+        g_windowMgr.m_chatWndY=450;
+        chat->SendMsg(nullptr,34,0,0,0);
+        Require(chat->m_x==0 && chat->m_y==450,"chat message 34 did not snap the restored position");
+        g_windowMgr.RemoveAllWindows();
+        g_session.m_isWindow = savedWindowSetting;
+    }
     Require(results.open(QIODevice::WriteOnly),"command render result file open failed");
     results.write(QJsonDocument(QJsonObject{{"frames",frames},{"source_key_synthetic_bitmaps",true},
         {"native_manager_windowproc_input",true},{"paired_native_qml_artwork_samples",true},
