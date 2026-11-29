@@ -6204,3 +6204,7 @@ The selected server emitted one-hit `02E1` type `10` with the same disguised SEL
 ## 2026-11-29 — PK45.02 live two-hit Double Attack
 
 The selected server emitted `02E1` type `8` with hit count `2` and total damage `92`. Both clients dispatched one action to the canonical target with both hits accounted for, and the target lost exactly 92 HP. Both clients exited normally. [Double Attack evidence](evidence/PK45.02-actor-action-notify.md#live-two-hit-double-attack)
+
+## 2026-11-29 — PK45.02 live single-hit and two-hit Endure
+
+The isolated target confirmed the Endure status before each attack. The selected server emitted type `4` for one hit and type `9` for two hits. The owner of each SELF copy received the expected damage field, and each client dispatched one canonical action. The target lost 54 HP and 108 HP respectively. All four clients exited normally. The Windows packet stream replay and actor resource ordering checks passed in 22.29 seconds. [Endure evidence](evidence/PK45.02-actor-action-notify.md#live-endure)
