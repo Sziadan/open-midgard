@@ -1116,11 +1116,25 @@ void CheckChatWindowStateUi(QGuiApplication& app, QQuickView& view, QtUiState* s
     auto* quest = g_windowMgr.m_questWnd;
     Require(quest && quest->m_show, "quest launcher did not open the managed journal");
     quest->Move(100, 75);
+    const auto selectQuestTab = [](int index) {
+        const auto click = MAKELPARAM(UiScaleLogicalToRawCoordinate(134 + index * 68),
+            UiScaleLogicalToRawCoordinate(101));
+        WindowProc(g_hMainWnd, WM_LBUTTONDOWN, MK_LBUTTON, click);
+        WindowProc(g_hMainWnd, WM_LBUTTONUP, 0, click);
+    };
+    selectQuestTab(0);
+    Require(quest->GetDisplay().rows.size() == 1 && quest->GetDisplay().rows.front().active,
+        "active tab did not filter the quest rows");
+    selectQuestTab(1);
+    Require(quest->GetDisplay().rows.size() == 1 && !quest->GetDisplay().rows.front().active,
+        "inactive tab did not filter the quest rows");
+    selectQuestTab(2);
     adapter.syncChat();
     Frames(app, view);
     auto* panel = Find(view.rootObject(), "questJournalWindow");
     const auto objectives = state->chatWindowUi().value("questJournal").toMap().value("objectives").toList();
     Require(panel && panel->isVisible() && panel->width() == quest->m_w
+        && state->chatWindowUi().value("questJournal").toMap().value("tab").toInt() == 2
         && objectives.size() == 1 && objectives.front().toString() == QStringLiteral("Poring  3 / 8"),
         "quest journal projection did not reach the gameplay QML panel");
     Require(view.grabWindow().save(output + "/quest-journal.qml.png"), "quest journal capture failed");

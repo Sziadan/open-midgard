@@ -6076,3 +6076,7 @@ The full packet replay, return-to-character-select, login error, and world-entry
 ## 2026-11-29 — PK09.21 quest journal frame lifecycle
 
 The quest journal restores position and collapsed height before snap registration. The close button queues frame deletion, and Q and the Basic Info Quest button release the old frame on close. Reopening restores its geometry. The production replay also confirms that a new character's quest snapshot leaves the frame closed. Four focused Windows checks and plan validation passed. [Quest journal evidence](evidence/PK09.21-command-actions.md#window-snap-command)
+
+## 2026-11-29 — PK09.21 quest journal activity tabs
+
+Active, Inactive, and All filter the journal by the server's confirmed quest state. Active is the default, and reopening restores the saved tab. The production replay verifies movement between tabs after the server acknowledgement. Native and Qt renders agree on the selected tab. The expanded size and resize grip remain open. [Quest journal evidence](evidence/PK09.21-command-actions.md#window-snap-command)

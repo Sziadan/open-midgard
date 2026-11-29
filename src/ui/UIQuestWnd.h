@@ -22,6 +22,7 @@ public:
         std::string expiry;
         std::vector<std::string> objectives;
         std::string action;
+        int tab = 0;
         bool previous = false;
         bool next = false;
     };
@@ -39,12 +40,16 @@ public:
     void OnWheel(int delta) override;
 
 private:
+    enum class Tab { Active, Inactive, All };
     int Hit(int x, int y) const;
-    u32 SelectedId() const;
-    std::size_t PageOffset() const;
+    std::vector<u32> QuestIds() const;
+    u32 SelectedId(const std::vector<u32>& ids) const;
+    u32 RowId(const std::vector<u32>& ids, int row) const;
+    std::size_t PageOffset(std::size_t size) const;
     std::string Title(u32 id) const;
 
     ro::QuestDisplayCatalog m_catalog;
+    Tab m_tab = Tab::Active;
     u32 m_selectedId = 0;
     u32 m_pressedId = 0;
     std::size_t m_offset = 0;

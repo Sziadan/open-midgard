@@ -42,6 +42,24 @@ Rectangle {
         height: Math.max(0, parent.height - y)
         color: "#f3f6fa"
 
+        Row {
+            Repeater {
+                model: ["Active", "Inactive", "All"]
+                delegate: Rectangle {
+                    required property int index
+                    required property string modelData
+                    width: 68
+                    height: 16
+                    color: window.journal.tab === index ? "#d7e6f5" : "transparent"
+                    Text {
+                        anchors.centerIn: parent
+                        text: parent.modelData
+                        font.pixelSize: 12
+                    }
+                }
+            }
+        }
+
         Column {
             x: 4
             y: 16

@@ -12323,8 +12323,15 @@ void QuestWindowProductionReplay()
     Require(g_windowMgr.OnQtKeyDown('Q', false, false, false) && g_windowMgr.m_questWnd
             && g_windowMgr.m_questWnd->m_show, "Q did not open the managed journal");
     auto* window = g_windowMgr.m_questWnd;
+    const auto selectTab = [&](int index) {
+        const int tabX = window->m_x + 34 + index * 68;
+        const int tabY = window->m_y + 26;
+        g_windowMgr.OnLBtnDown(tabX, tabY);
+        g_windowMgr.OnLBtnUp(tabX, tabY);
+    };
+    selectTab(0);
     const auto initial = window->GetDisplay();
-    Require(initial.rows.size() == 1 && initial.rows[0].selected && initial.rows[0].active
+    Require(initial.tab == 0 && initial.rows.size() == 1 && initial.rows[0].selected && initial.rows[0].active
             && initial.action == "Deactivate" && initial.objectives == std::vector<std::string>{"Poring  3 / 9"},
         "journal did not display selected quest and progress");
     const auto beforeExpiry = window->GetDisplay(mission.expiresAt - 1);
@@ -12345,8 +12352,11 @@ void QuestWindowProductionReplay()
     CGameModePacketRouter router;
     RegisterDefaultGameModePacketHandlers(router);
     const std::array<u8, 7> response{0xB7, 2, 0x44, 0x33, 0x22, 0x11, 0};
-    Require(router.Dispatch(mode, {0x02B7, 7, response.data()})
-            && window->GetDisplay().action == "Activate", "server confirmation did not update journal action");
+    Require(router.Dispatch(mode, {0x02B7, 7, response.data()}) && window->GetDisplay().rows.empty(),
+        "server confirmation did not remove the quest from the active tab");
+    selectTab(1);
+    Require(window->GetDisplay().tab == 1 && window->GetDisplay().action == "Activate",
+        "inactive tab did not expose the server-confirmed quest action");
     const std::array<u8, 6> completion{0xB4, 2, 0x44, 0x33, 0x22, 0x11};
     g_windowMgr.OnLBtnDown(x, y);
     Require(router.Dispatch(mode, {0x02B4, 6, completion.data()}), "quest removal did not dispatch");
@@ -12356,6 +12366,9 @@ void QuestWindowProductionReplay()
         "completed quest retained visible controls or emitted a stale activation");
     Require(g_windowMgr.OnQtKeyDown('Q', false, false, false) && !g_windowMgr.m_questWnd,
         "Q did not retire the journal window");
+    Require(g_windowMgr.OnQtKeyDown('Q', false, false, false) && g_windowMgr.m_questWnd
+        && g_windowMgr.m_questWnd->GetDisplay().tab == 1, "reopened journal lost its selected tab");
+    g_windowMgr.DeleteWindow(g_windowMgr.m_questWnd);
     connection->Disconnect();
     SkillPacketReplayAccess::Restore(oldMode, oldModeType);
     journal = std::move(saved);
@@ -12396,6 +12409,10 @@ void QuestReconnectProductionReplay()
     Require(!g_windowMgr.m_questWnd, "quest snapshot opened the journal before the player requested it");
     auto* window = static_cast<UIQuestWnd*>(g_windowMgr.MakeWindow(UIWindowMgr::WID_QUESTWND));
     Require(window != nullptr, "new character could not reopen the journal");
+    const int tabX = window->m_x + 102;
+    const int tabY = window->m_y + 26;
+    g_windowMgr.OnLBtnDown(tabX, tabY);
+    g_windowMgr.OnLBtnUp(tabX, tabY);
     const auto display = window->GetDisplay();
     Require(display.rows.size() == 1 && display.rows.front().id == 2 && display.action == "Activate"
             && display.expiry.empty(), "new character journal retained an old quest or expiry");

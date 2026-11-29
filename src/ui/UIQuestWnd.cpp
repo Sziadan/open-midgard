@@ -10,7 +10,6 @@
 
 #include <algorithm>
 #include <ctime>
-#include <iterator>
 
 namespace {
 constexpr int kWidth = 540;
@@ -28,6 +27,9 @@ constexpr int kPrevious = -2;
 constexpr int kNext = -3;
 constexpr int kActivity = -4;
 constexpr int kToggleSize = -5;
+constexpr int kFirstTab = -6;
+constexpr int kTabWidth = kListWidth / 3;
+constexpr const char* kTabLabels[] = {"Active", "Inactive", "All"};
 constexpr char kPlacementSection[] = "QuestWndInfo";
 
 std::string QuestText(const std::string& text)
@@ -55,6 +57,7 @@ UIQuestWnd::UIQuestWnd(int windowId)
 
 void UIQuestWnd::RestorePlacement()
 {
+    m_tab = static_cast<Tab>(std::clamp(LoadSettingsIniInt(kPlacementSection, "Tab", 0), 0, 2));
     if (LoadSettingsIniInt(kPlacementSection, "Height", kHeight) == kCollapsedHeight) {
         Resize(kWidth, kCollapsedHeight);
     }
@@ -68,7 +71,8 @@ void UIQuestWnd::RestorePlacement()
 
 void UIQuestWnd::StoreInfo()
 {
-    SaveSettingsIniIntValues(kPlacementSection, {{"X", m_x}, {"Y", m_y}, {"Height", m_h}});
+    SaveSettingsIniIntValues(kPlacementSection,
+        {{"X", m_x}, {"Y", m_y}, {"Height", m_h}, {"Tab", static_cast<int>(m_tab)}});
 }
 
 bool UIQuestWnd::IsCollapsed() const
@@ -76,17 +80,36 @@ bool UIQuestWnd::IsCollapsed() const
     return m_h == kCollapsedHeight;
 }
 
-std::size_t UIQuestWnd::PageOffset() const
+std::vector<u32> UIQuestWnd::QuestIds() const
 {
-    const auto size = g_session.m_questJournal.states.size();
+    std::vector<u32> ids;
+    for (const auto& [id, state] : g_session.m_questJournal.states) {
+        const auto stateTab = state == ro::quest::State::Active ? Tab::Active : Tab::Inactive;
+        if (m_tab == Tab::All || m_tab == stateTab) {
+            ids.push_back(id);
+        }
+    }
+    return ids;
+}
+
+std::size_t UIQuestWnd::PageOffset(std::size_t size) const
+{
     return size ? (std::min)(m_offset, (size - 1) / kRows * kRows) : 0;
 }
 
-u32 UIQuestWnd::SelectedId() const
+u32 UIQuestWnd::SelectedId(const std::vector<u32>& ids) const
 {
-    const auto& states = g_session.m_questJournal.states;
-    if (states.count(m_selectedId)) return m_selectedId;
-    return states.empty() ? 0 : std::next(states.begin(), PageOffset())->first;
+    if (ids.empty()) return 0;
+    const auto offset = PageOffset(ids.size());
+    const auto first = ids.begin() + offset;
+    const auto end = first + (std::min<std::size_t>)(kRows, ids.size() - offset);
+    return std::find(first, end, m_selectedId) != end ? m_selectedId : *first;
+}
+
+u32 UIQuestWnd::RowId(const std::vector<u32>& ids, int row) const
+{
+    const auto index = PageOffset(ids.size()) + row - 1;
+    return index < ids.size() ? ids[index] : 0;
 }
 
 std::string UIQuestWnd::Title(u32 id) const
@@ -103,15 +126,16 @@ UIQuestWnd::Display UIQuestWnd::GetDisplay() const
 UIQuestWnd::Display UIQuestWnd::GetDisplay(u64 now) const
 {
     const auto& journal = g_session.m_questJournal;
-    const auto offset = PageOffset();
-    const u32 selected = SelectedId();
+    const auto ids = QuestIds();
+    const auto offset = PageOffset(ids.size());
+    const u32 selected = SelectedId(ids);
     Display display;
+    display.tab = static_cast<int>(m_tab);
     display.previous = offset > 0;
-    display.next = offset + kRows < journal.states.size();
-    const auto first = std::next(journal.states.begin(), offset);
-    for (auto it = first; it != journal.states.end() && display.rows.size() < kRows; ++it) {
-        display.rows.push_back({it->first, Title(it->first), it->second == ro::quest::State::Active,
-            it->first == selected});
+    display.next = offset + kRows < ids.size();
+    for (std::size_t index = offset; index < ids.size() && index < offset + kRows; ++index) {
+        const auto id = ids[index];
+        display.rows.push_back({id, Title(id), journal.states.at(id) == ro::quest::State::Active, id == selected});
     }
     if (!selected) {
         display.title = "No quests";
@@ -170,6 +194,11 @@ void UIQuestWnd::OnDraw()
     }
     const auto display = GetDisplay();
     fill({0, kTitleHeight, kListWidth, m_h}, RGB(243, 246, 250));
+    for (int index = 0; index < 3; ++index) {
+        const RECT bounds{index * kTabWidth, kTitleHeight, (index + 1) * kTabWidth, kFirstRow};
+        if (display.tab == index) fill(bounds, RGB(215, 230, 245));
+        draw(kTabLabels[index], bounds, single | DT_CENTER);
+    }
     int y = kFirstRow;
     for (const auto& row : display.rows) {
         if (row.selected) fill({4, y, kListWidth - 4, y + kRowHeight}, RGB(215, 230, 245));
@@ -202,6 +231,9 @@ int UIQuestWnd::Hit(int x, int y) const
     if (y < kTitleHeight && x >= kWidth - 36) {
         return x >= kWidth - 18 ? kClose : kToggleSize;
     }
+    if (y >= kTitleHeight && y < kFirstRow && x < 3 * kTabWidth) {
+        return kFirstTab - x / kTabWidth;
+    }
     if (x < kListWidth && y >= kFirstRow && y < kFirstRow + kRows * kRowHeight)
         return (y - kFirstRow) / kRowHeight + 1;
     if (y < kFooter || y >= 294) return 0;
@@ -214,9 +246,13 @@ int UIQuestWnd::Hit(int x, int y) const
 void UIQuestWnd::OnLBtnDown(int x, int y)
 {
     m_pressed = Hit(x, y);
-    m_pressedId = m_pressed == kActivity ? SelectedId() : 0;
-    if (m_pressedId) {
-        m_requestedActive = g_session.m_questJournal.states.at(m_pressedId) == ro::quest::State::Inactive;
+    m_pressedId = 0;
+    if (m_pressed == kActivity || m_pressed > 0) {
+        const auto ids = QuestIds();
+        m_pressedId = m_pressed == kActivity ? SelectedId(ids) : RowId(ids, m_pressed);
+        if (m_pressed == kActivity && m_pressedId) {
+            m_requestedActive = g_session.m_questJournal.states.at(m_pressedId) == ro::quest::State::Inactive;
+        }
     }
     if (!m_pressed) UIFrameWnd::OnLBtnDown(x, y);
 }
@@ -238,23 +274,36 @@ void UIQuestWnd::OnLBtnUp(int x, int y)
         StoreInfo();
         return;
     }
+    if (pressed <= kFirstTab) {
+        const auto tab = static_cast<Tab>(kFirstTab - pressed);
+        if (tab != m_tab) {
+            m_tab = tab;
+            m_offset = 0;
+            m_selectedId = 0;
+            StoreInfo();
+        }
+        return;
+    }
     if (pressed == kPrevious) OnWheel(1);
     if (pressed == kNext) OnWheel(-1);
-    const auto& states = g_session.m_questJournal.states;
-    if (pressed > 0 && PageOffset() + pressed <= states.size()) {
-        m_selectedId = std::next(states.begin(), PageOffset() + pressed - 1)->first;
-    }
-    if (pressed == kActivity && m_pressedId && m_pressedId == SelectedId()) {
-        g_modeMgr.SendMsg(CGameMode::GameMsg_RequestQuestActive, m_pressedId, m_requestedActive, 0);
+    if (m_pressedId && (pressed == kActivity || pressed > 0)) {
+        const auto ids = QuestIds();
+        if (pressed > 0 && m_pressedId == RowId(ids, pressed)) {
+            m_selectedId = m_pressedId;
+        }
+        if (pressed == kActivity && m_pressedId == SelectedId(ids)) {
+            g_modeMgr.SendMsg(CGameMode::GameMsg_RequestQuestActive, m_pressedId, m_requestedActive, 0);
+        }
     }
 }
 
 void UIQuestWnd::OnWheel(int delta)
 {
     if (IsCollapsed()) return;
-    const auto offset = PageOffset();
+    const auto size = QuestIds().size();
+    const auto offset = PageOffset(size);
     if (delta > 0 && offset >= kRows) m_offset = offset - kRows;
-    else if (delta < 0 && offset + kRows < g_session.m_questJournal.states.size()) m_offset = offset + kRows;
+    else if (delta < 0 && offset + kRows < size) m_offset = offset + kRows;
     else return;
     m_selectedId = 0;
 }
