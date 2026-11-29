@@ -135,9 +135,15 @@ Item {
             width: modelData.width || 0
             height: modelData.height || 0
             visible: width > 0 && height > 0
-            color: "#e8e8e8"
+            color: modelData.image ? "transparent" : "#e8e8e8"
+            Image {
+                anchors.fill: parent
+                source: modelData.image || ""
+                smooth: false
+            }
             Text {
                 anchors.centerIn: parent
+                visible: !modelData.image
                 text: "v"
                 color: "#241e15"
                 font.pixelSize: 11

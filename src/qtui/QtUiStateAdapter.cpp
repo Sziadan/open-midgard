@@ -2502,8 +2502,13 @@ void PopulateChatWindowState(QtUiState* state)
     sourceRects.insert("scrollUp",rectMap(layout.scrollUp));sourceRects.insert("scrollDown",rectMap(layout.scrollDown));
     sourceRects.insert(QStringLiteral("whisper"), rectMap(layout.whisperInput));
     sourceRects.insert(QStringLiteral("message"), rectMap(layout.messageInput));
-    sourceRects.insert("whisperComboButton", rectMap(layout.whisperComboButton));
-    sourceRects.insert("destinationComboButton", rectMap(layout.destinationComboButton));
+    const auto comboButton = [&](RECT bounds, const char* uri) {
+        auto button = rectMap(bounds);
+        button.insert("image", QString::fromLatin1(uri));
+        return button;
+    };
+    sourceRects.insert("whisperComboButton", comboButton(layout.whisperComboButton, layout.whisperComboUri));
+    sourceRects.insert("destinationComboButton", comboButton(layout.destinationComboButton, layout.destinationComboUri));
     sourceRects.insert(QStringLiteral("gear"), rectMap(layout.gearButton));
     sourceRects.insert(QStringLiteral("battleOption"),rectMap(layout.battleOptionButton));
     sourceRects.insert(QStringLiteral("stick"), rectMap(layout.stickButton));

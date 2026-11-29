@@ -298,6 +298,7 @@ int main(int argc,char** argv) {
             QFile target(output+"/data/idnum2itemdesctable.txt");Require(target.open(QIODevice::WriteOnly) && target.write(bytes)==bytes.size(),"copy rental description failed");
         }
         if(chatState) {
+            WriteChatComboButtonFixtures(output);
             const QByteArray recipe("1201#\n1 Iron\n10 Jellopy\n#\n");
             QFile target(output + "/data/metalprocessitemlist.txt");
             Require(target.open(QIODevice::WriteOnly) && target.write(recipe) == recipe.size(),

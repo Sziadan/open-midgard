@@ -173,6 +173,25 @@ void CheckBroadcastNoticeUi(QGuiApplication& app, QQuickView& view, QtUiState* s
     Require(!notice->isVisible(), "expired formatted broadcast remained visible in the gameplay notice");
 }
 
+constexpr QRgb WhisperButtonColors[]{0xff2c76a0u, 0xff3f9268u, 0xffa06d32u};
+constexpr QRgb DestinationButtonColors[]{0xff6e388bu, 0xffb76773u};
+
+void WriteChatComboButtonFixtures(const QString& output)
+{
+    const auto dir = output + "/basic_interface/";
+    Require(QDir().mkpath(dir), "create chat button fixture directory failed");
+    const auto save = [&](const QString& name, int width, int height, QRgb color) {
+        QImage bitmap(width, height, QImage::Format_RGB32);
+        bitmap.fill(color);
+        Require(bitmap.save(dir + name + ".bmp"), "write chat button bitmap fixture failed");
+    };
+    for (int i = 0; i < 3; ++i) {
+        save("dialog_btn" + QString::number(i), 8, 18, WhisperButtonColors[i]);
+    }
+    save("sys_base_off", 11, 11, DestinationButtonColors[0]);
+    save("sys_base_on", 11, 11, DestinationButtonColors[1]);
+}
+
 void CheckChatWindowStateUi(QGuiApplication& app, QQuickView& view, QtUiState* state,
     CGameMode& mode, QtUiStateAdapter& adapter, const QString& output)
 {
@@ -218,6 +237,58 @@ void CheckChatWindowStateUi(QGuiApplication& app, QQuickView& view, QtUiState* s
             WindowProc(g_hMainWnd, WM_LBUTTONUP, 0, point);
         };
         const auto layout = chat->GetLayoutDisplay();
+        Require(layout.whisperComboButton.right - layout.whisperComboButton.left == 8
+            && layout.whisperComboButton.bottom - layout.whisperComboButton.top == 18
+            && layout.destinationComboButton.right - layout.destinationComboButton.left == 11
+            && layout.destinationComboButton.bottom - layout.destinationComboButton.top == 11,
+            "chat combo button hit bounds differ from source bitmap dimensions");
+        const auto buttonPoint = [&](RECT button) {
+            return QPoint(chat->m_x + button.left + 3, chat->m_y + button.top + 3);
+        };
+        const auto pointer = [&](UINT message, WPARAM flags, const QPoint& point) {
+            WindowProc(g_hMainWnd, message, flags, MAKELPARAM(point.x(), point.y()));
+        };
+        ArgbDibSurface buttonSurface;
+        Require(buttonSurface.EnsureSize(view.width(), view.height()), "native chat button DIB failed");
+        const auto syncOpaqueChat = [&] {
+            adapter.syncChat();
+            auto chatUi = state->chatWindowUi();
+            chatUi.insert("windowOpacityPercent", 100);
+            chatUi.insert("idleOpacityPercent", 100);
+            state->setChatWindowUi(chatUi);
+        };
+        syncOpaqueChat();
+        Frames(app, view);
+        Frames(app, view);
+        const auto checkButton = [&](const QPoint& sample, QRgb color) {
+            chat->DrawNativeToHdc(buttonSurface.GetDC());
+            const QImage native(reinterpret_cast<uchar*>(buttonSurface.GetPixels()), view.width(),
+                view.height(), view.width() * 4, QImage::Format_RGB32);
+            Require(native.pixel(sample) == color, "native chat button painted the wrong bitmap state");
+            syncOpaqueChat();
+            Frames(app, view);
+            const auto pixel = view.grabWindow().convertToFormat(QImage::Format_RGB32).pixel(sample);
+            Require(pixel == color, QString("Qt chat button pixel %1 differs from %2")
+                .arg(pixel, 8, 16, QChar('0')).arg(color, 8, 16, QChar('0')).toUtf8().constData());
+        };
+        const auto whisperPoint = buttonPoint(layout.whisperComboButton);
+        const auto destinationPoint = buttonPoint(layout.destinationComboButton);
+        const auto offButton = whisperPoint + QPoint(18, 0);
+        chat->OnMouseHover(-1, -1);
+        checkButton(whisperPoint, WhisperButtonColors[0]);
+        checkButton(destinationPoint, DestinationButtonColors[0]);
+        pointer(WM_MOUSEMOVE, 0, whisperPoint);
+        checkButton(whisperPoint, WhisperButtonColors[1]);
+        pointer(WM_LBUTTONDOWN, MK_LBUTTON, whisperPoint);
+        checkButton(whisperPoint, WhisperButtonColors[2]);
+        pointer(WM_MOUSEMOVE, MK_LBUTTON, offButton);
+        checkButton(whisperPoint, WhisperButtonColors[0]);
+        pointer(WM_MOUSEMOVE, MK_LBUTTON, whisperPoint);
+        checkButton(whisperPoint, WhisperButtonColors[2]);
+        pointer(WM_LBUTTONUP, 0, offButton);
+        Require(!chat->GetSourceCombo(), "outside chat button release opened the whisper popup");
+        pointer(WM_MOUSEMOVE, 0, destinationPoint);
+        checkButton(destinationPoint, DestinationButtonColors[1]);
         hitButton(layout.whisperComboButton);
         auto combo = chat->GetSourceComboDisplay();
         Require(combo.rows == std::vector<std::string>({"Alpha", "Beta", ""}) && combo.selection == 2,

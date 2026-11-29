@@ -42,6 +42,8 @@ struct ChatWindowLayoutDisplay {
     std::array<RECT, 4> tabs{};
     RECT scrollTrack{}, scrollThumb{}, battleOptionButton{}, scrollUp{}, scrollDown{};
     RECT whisperComboButton{}, destinationComboButton{};
+    const char* whisperComboUri = "";
+    const char* destinationComboUri = "";
 };
 
 struct ChatComboDisplay {
@@ -69,6 +71,7 @@ public:
     void OnLBtnDown(int x, int y) override;
     void OnLBtnDblClk(int x, int y) override;
     void OnMouseMove(int x, int y) override;
+    void OnMouseHover(int x, int y) override;
     void OnLBtnUp(int x, int y) override;
     void OnWheel(int delta) override;
     void StoreInfo() override;
@@ -143,6 +146,16 @@ private:
     void OpenSourceCombo(int button);
     SourceCombo* m_sourceCombo = nullptr;
     int m_comboPressed = 0;
+    int m_comboHovered = 0;
+    struct ComboButtonArt {
+        shopui::BitmapPixels bitmap;
+        std::string uri;
+    };
+    std::array<ComboButtonArt, 3> m_whisperComboArt;
+    std::array<ComboButtonArt, 2> m_destinationComboArt;
+    int ComboButtonAt(int x, int y) const;
+    void SetComboHover(int button);
+    const ComboButtonArt& GetComboButtonArt(int button) const;
     void LoadSettings(int* outWindowWidth, int* outWindowHeight);
     void SaveSettings() const;
     void Layout();

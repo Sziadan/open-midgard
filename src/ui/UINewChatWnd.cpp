@@ -2,6 +2,7 @@
 #include "ChatScrollBarUi.h"
 #include "ChatText.h"
 #include "ChatWindowState.h"
+#include "UIChatRoomEntry.h"
 #include "core/Globals.h"
 #include "core/UiMessageStrings.h"
 #include "session/Session.h"
@@ -463,8 +464,8 @@ ChatLayoutRects BuildChatLayoutRects(int x, int y, int w, int h, int titleWidth,
     // field while retaining the original30px right control band.
     rects.whisperInput = {x + 6, y + h - 20, x + 96, y + h - 4};
     rects.messageInput = {x + 110, y + h - 20, x + w - 30, y + h - 4};
-    rects.whisperComboButton = {x + 97, y + h - 21, x + 110, y + h - 5};
-    rects.destinationComboButton = {x + w - 28, y + h - 17, x + w - 15, y + h - 4};
+    rects.whisperComboButton = {x + 97, y + h - 21, x + 105, y + h - 3};
+    rects.destinationComboButton = {x + w - 28, y + h - 17, x + w - 17, y + h - 6};
     rects.history = {x + 5, y + (expanded ? 18 : 0), x + w - 3, y + (expanded ? 18 + historyHeight : 0)};
 
     const RECT clientRect = GetChatLogicalClientRect();
@@ -817,6 +818,20 @@ UINewChatWnd::UINewChatWnd()
       m_transparencyDragActive(0),
       m_tabChannelMasks{}
 {
+    const auto loadButtonArt = [](const char* name) {
+        auto bitmap = LoadChatRoomSkinBitmap(name);
+        auto uri = ChatRoomBitmapUri(bitmap);
+        return ComboButtonArt{std::move(bitmap), std::move(uri)};
+    };
+    m_whisperComboArt = {
+        loadButtonArt("basic_interface\\dialog_btn0.bmp"),
+        loadButtonArt("basic_interface\\dialog_btn1.bmp"),
+        loadButtonArt("basic_interface\\dialog_btn2.bmp"),
+    };
+    m_destinationComboArt = {
+        loadButtonArt("basic_interface\\sys_base_off.bmp"),
+        loadButtonArt("basic_interface\\sys_base_on.bmp"),
+    };
     ro::UiMessageStrings sourceLabels;
     if (sourceLabels.Load()) {
         m_sourceTabLabels[0] = sourceLabels.Get(1291, "ST");
@@ -846,6 +861,30 @@ UIWindow* UINewChatWnd::GetSourceCombo() const { return m_sourceCombo; }
 ChatComboDisplay UINewChatWnd::GetSourceComboDisplay() const
 {
     return m_sourceCombo ? m_sourceCombo->Display() : ChatComboDisplay{};
+}
+
+int UINewChatWnd::ComboButtonAt(int x, int y) const
+{
+    const auto layout = BuildChatLayoutRects(m_x, m_y, m_w, m_h, m_sourceTitleWidth, m_sourceViewHeights[m_sourceTab]);
+    if (PointInRectXY(layout.whisperComboButton, x, y)) return kWhisperComboButton;
+    if (PointInRectXY(layout.destinationComboButton, x, y)) return kDestinationComboButton;
+    return 0;
+}
+
+void UINewChatWnd::SetComboHover(int button)
+{
+    if (m_comboHovered == button) return;
+    m_comboHovered = button;
+    Invalidate();
+}
+
+const UINewChatWnd::ComboButtonArt& UINewChatWnd::GetComboButtonArt(int button) const
+{
+    if (button == kDestinationComboButton) {
+        return m_destinationComboArt[m_comboHovered == button];
+    }
+    if (m_comboHovered != button) return m_whisperComboArt[0];
+    return m_whisperComboArt[m_comboPressed == button ? 2 : 1];
 }
 
 void UINewChatWnd::OpenSourceCombo(int button)
@@ -1348,11 +1387,18 @@ void UINewChatWnd::DrawNativeToHdc(HDC hdc)
     SetBkMode(hdc, TRANSPARENT);
     const auto display = GetLayoutDisplay();
     const auto comboBrush = CreateSolidBrush(RGB(232, 232, 232));
-    for (RECT button : {layout.whisperComboButton, layout.destinationComboButton}) {
+    const auto drawComboButton = [&](int id, RECT button) {
+        const auto& bitmap = GetComboButtonArt(id).bitmap;
+        if (bitmap.IsValid()) {
+            shopui::DrawBitmapPixelsTransparent(hdc, bitmap, button);
+            return;
+        }
         FillRect(hdc, &button, comboBrush);
         SetTextColor(hdc, RGB(0, 0, 0));
         DrawTextA(hdc, "v", 1, &button, DT_CENTER | DT_VCENTER | DT_SINGLELINE);
-    }
+    };
+    drawComboButton(kWhisperComboButton, layout.whisperComboButton);
+    drawComboButton(kDestinationComboButton, layout.destinationComboButton);
     DeleteObject(comboBrush);
     if (m_expansionState!=0) {
         RECT button=display.battleOptionButton;
@@ -1573,8 +1619,10 @@ bool UINewChatWnd::HandlePointerDown(int x, int y)
         return true;
     }
 
-    if (PointInRectXY(layout.whisperComboButton, x, y) || PointInRectXY(layout.destinationComboButton, x, y)) {
-        m_comboPressed = PointInRectXY(layout.whisperComboButton, x, y) ? kWhisperComboButton : kDestinationComboButton;
+    if (const int button = ComboButtonAt(x, y)) {
+        m_comboPressed = button;
+        SetComboHover(button);
+        Invalidate();
         return true;
     }
 
@@ -1630,6 +1678,8 @@ bool UINewChatWnd::HandlePointerDown(int x, int y)
 
 bool UINewChatWnd::HandlePointerMove(int x, int y)
 {
+    SetComboHover(ComboButtonAt(x, y));
+    if (m_comboPressed) return true;
     if (m_sourceScrollDragging) {
         const auto bar=GetSourceScrollBar(m_sourceScrollTab);
         auto& view=m_sourceViews[m_sourceScrollTab];
@@ -1734,8 +1784,9 @@ bool UINewChatWnd::HandlePointerUp(int x, int y)
     if (m_comboPressed) {
         const int button = m_comboPressed;
         m_comboPressed = 0;
-        const auto layout = BuildChatLayoutRects(m_x, m_y, m_w, m_h, m_sourceTitleWidth, m_sourceViewHeights[m_sourceTab]);
-        if (PointInRectXY(button == kWhisperComboButton ? layout.whisperComboButton : layout.destinationComboButton, x, y)) {
+        SetComboHover(ComboButtonAt(x, y));
+        Invalidate();
+        if (button == m_comboHovered) {
             SendMsg(this, 6, button, 0, 0);
         }
         return true;
@@ -1800,6 +1851,11 @@ void UINewChatWnd::OnLBtnDblClk(int x, int y)
 void UINewChatWnd::OnMouseMove(int x, int y)
 {
     HandlePointerMove(x, y);
+}
+
+void UINewChatWnd::OnMouseHover(int x, int y)
+{
+    SetComboHover(ComboButtonAt(x, y));
 }
 
 void UINewChatWnd::OnLBtnUp(int x, int y)
@@ -2219,6 +2275,7 @@ void UINewChatWnd::CancelPointerCapture()
         m_sourceCombo->CancelPointerCapture();
     }
     m_comboPressed = 0;
+    SetComboHover(0);
     m_dragArmed = m_isDragging = m_transparencyDragActive = 0;
     m_historyPointerDown = m_sourceScrollDragging = false;
     m_sourceScrollTab=-1;
@@ -2283,6 +2340,8 @@ ChatWindowLayoutDisplay UINewChatWnd::GetLayoutDisplay() const
     ChatWindowLayoutDisplay display{rects.header, rects.history, rects.whisperInput, rects.messageInput, rects.gearButton, rects.stickButton, rects.tabs};
     display.whisperComboButton = rects.whisperComboButton;
     display.destinationComboButton = rects.destinationComboButton;
+    display.whisperComboUri = GetComboButtonArt(kWhisperComboButton).uri.c_str();
+    display.destinationComboUri = GetComboButtonArt(kDestinationComboButton).uri.c_str();
     if (m_expansionState!=0) display.battleOptionButton={2*m_sourceTitleWidth+19,4,2*m_sourceTitleWidth+31,16};
     const auto state = GetScrollBarState();
     if (state.visible) {
