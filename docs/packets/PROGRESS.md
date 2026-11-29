@@ -5591,3 +5591,9 @@ Commit subject `test(PK46.04): verify mounted and cart-only Remove Option replie
 A selected server can ignore 0130 without replying. The client permits another manual browse of the same seller after five seconds. The loopback replay checks the retry boundary across clock rollover, independent seller cooldowns, and delayed stock ownership. Full packet stream, world-entry handoff, and commerce item detail render passed after rebuilding both test executables with deployment disabled. Live seller availability and permission outcomes remain open. [Vending evidence](evidence/PK37.02-vending-snapshots.md#overlapping-browse-requests)
 
 Commit subject `packet(PK46.04): allow vending browse retry after a silent reply`. Next is the PK46.03 character select and create UI-to-wire verification.
+
+## 2026-11-29 — PK46.03 character chooser and creation controls
+
+The Windows production pointer replay confirms that the occupied slot action queues selection and the next login mode tick sends 0066 for the selected slot. The empty slot action opens creation and its confirmation sends the full 37-byte 0067 with the edit control value. A closed socket drives both actions to the sign-in recovery path. Full packet stream replay, world-entry handoff, and plan validation passed. Live character-service acceptance remains open. [Control replay evidence](evidence/PK46.03-loginmode-character-send-paths.md#windows-production-control-replay)
+
+Commit subject `test(PK46.03): verify character control requests over loopback`. Next is account sign-in from the production login controls.

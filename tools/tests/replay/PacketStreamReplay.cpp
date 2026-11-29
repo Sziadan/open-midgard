@@ -38,6 +38,7 @@
 #include "ui/UIChooseWnd.h"
 #include "ui/UILoginWnd.h"
 #include "ui/UISelectCharWnd.h"
+#include "ui/UIMakeCharWnd.h"
 #include "ui/UIPlayerContextMenuWnd.h"
 #include "ui/UIProhibitionHistoryWnd.h"
 #include "ui/UIPartyOptionWnd.h"
@@ -1979,6 +1980,114 @@ void LoginSelectCharacterRequestReplay()
         "unanswered character selection did not return to login");
     std::cout << "{\"case_id\":\"login_select_character_request\",\"contract_id\":\"PK44.CHAR-LIST-ENTRY\",\"fixture_id\":\"PK44-0066-select-character-selected-source\",\"production_entry\":\"CLoginMode::SendMsg(LoginMsg_SelectCharacter) -> OnChangeState(SelectChar) -> CRagConnection::SendPacket\",\"expected_packet_hex\":\"660007\",\"captured_packet_hex\":\"" << Hex(captured) << "\",\"frame_length\":3,\"opcode\":\"0x0066\",\"selected_slot\":7,\"selection_message_accepted\":true,\"next_submode_select_char\":true,\"production_framing_dispatch\":true,\"onrun_state_dispatch_not_exercised\":true,\"qt_click_lifecycle_not_exercised\":true,\"outcome\":\"PASS\"}\n";
 }
+
+#if RO_PLATFORM_WINDOWS
+void LoginCharacterControlsReplay()
+{
+    SetCase("login_character_controls", "PK46.03", "PK46.03-loginmode-character-send-paths",
+        "character chooser and creation pointer controls -> CLoginMode::OnRun -> CRagConnection");
+    struct Restore {
+        HWND previous = g_hMainWnd;
+        CMode* mode = SkillPacketReplayAccess::Current();
+        int type = SkillPacketReplayAccess::CurrentType();
+        HWND window = CreateWindowExA(0, "STATIC", "character controls replay", WS_POPUP,
+            0, 0, 1024, 768, nullptr, nullptr, GetModuleHandleA(nullptr), nullptr);
+        ~Restore() {
+            g_windowMgr.RemoveAllWindows();
+            SkillPacketReplayAccess::Restore(mode, type);
+            g_hMainWnd = previous;
+            if (window) DestroyWindow(window);
+        }
+    } restore;
+    Require(restore.window != nullptr, "could not create a character controls viewport");
+    g_hMainWnd = restore.window;
+    auto& connection = *CRagConnection::instance();
+
+    const auto openChooser = [&](LoginModeReplayAccess& mode, int slot) {
+        SkillPacketReplayAccess::Restore(&mode, 0);
+        mode.EnterCharacterSelectionForReplay();
+        LoginModeReplayAccess::SeedCharacterForSelection(mode, 1);
+        auto* chooser = static_cast<UISelectCharWnd*>(g_windowMgr.MakeWindow(UIWindowMgr::WID_SELECTCHARWND));
+        Require(chooser != nullptr, "could not create the production chooser");
+        chooser->SetShow(1);
+        chooser->OnCreate(1024, 768);
+        chooser->SetInitialSelection(slot);
+        return chooser;
+    };
+    const auto clickPrimary = [](UISelectCharWnd& chooser, int id) {
+        UISelectCharWnd::QtButtonDisplay button;
+        Require(chooser.GetQtActionButtonDisplayForQt(2, &button) && button.visible && button.id == id,
+            "character chooser displayed the wrong primary action");
+        const int x = button.x + button.width / 2;
+        const int y = button.y + button.height / 2;
+        Require(chooser.HandleQtMouseDown(x, y) && chooser.HandleQtMouseUp(x, y),
+            "character chooser did not handle its primary pointer action");
+    };
+
+    for (const bool sendSucceeds : {true, false}) {
+        LoopbackPeer peer(connection);
+        LoginModeReplayAccess mode;
+        auto* chooser = openChooser(mode, 1);
+        clickPrimary(*chooser, 118);
+        Require(mode.NextSubMode() == CLoginMode::LoginSubMode_SelectChar
+            && SelectSocket(peer.peer.value, true, false, std::chrono::milliseconds(25)) == 0,
+            "chooser did not defer selection until the login mode tick");
+        if (!sendSucceeds) connection.Disconnect();
+        mode.OnRun();
+        if (sendSucceeds) {
+            Require(peer.ReceiveExact(3) == std::vector<u8>({0x66, 0, 1}),
+                "chooser selected the list index instead of the character slot");
+        } else {
+            Require(mode.NextSubMode() == CLoginMode::LoginSubMode_Login
+                && LoginModeReplayAccess::DeferredStatus(mode).find("failed to send character selection") != std::string::npos,
+                "failed chooser send did not return to sign-in");
+        }
+        g_windowMgr.RemoveAllWindows();
+        SkillPacketReplayAccess::Restore(restore.mode, restore.type);
+        connection.Disconnect();
+    }
+
+    for (const bool sendSucceeds : {true, false}) {
+        LoopbackPeer peer(connection);
+        LoginModeReplayAccess mode;
+        auto* chooser = openChooser(mode, 2);
+        clickPrimary(*chooser, 137);
+        mode.OnRun();
+        auto* creation = g_windowMgr.m_makeCharWnd;
+        Require(creation != nullptr && creation->m_show,
+            "empty-slot Make action did not open the creation window");
+        creation->OnCreate(1024, 768);
+        auto* edit = dynamic_cast<UIEditCtrl*>(g_windowMgr.m_editWindow);
+        Require(edit != nullptr, "creation window did not expose its name edit control");
+        edit->SetText("RuneB");
+        UIMakeCharWnd::QtButtonDisplay button;
+        Require(creation->GetQtButtonDisplayForQt(9, &button) && button.id == 118,
+            "creation window did not display its confirmation control");
+        const int x = button.x + button.width / 2;
+        const int y = button.y + button.height / 2;
+        if (!sendSucceeds) connection.Disconnect();
+        Require(creation->HandleQtMouseDown(x, y) && creation->HandleQtMouseUp(x, y),
+            "creation window did not handle the confirmation click");
+        if (sendSucceeds) {
+            std::vector<u8> expected(37, 0);
+            expected[0] = 0x67;
+            std::memcpy(expected.data() + 2, "RuneB", 5);
+            std::fill_n(expected.begin() + 26, 6, 5);
+            expected[32] = 2;
+            expected[35] = 1;
+            Require(peer.ReceiveExact(expected.size()) == expected,
+                "creation control did not send the selected slot, name and defaults");
+        } else {
+            Require(mode.NextSubMode() == CLoginMode::LoginSubMode_Login
+                && LoginModeReplayAccess::DeferredStatus(mode).find("failed to send character creation") != std::string::npos,
+                "failed creation control send did not return to sign-in");
+        }
+        g_windowMgr.RemoveAllWindows();
+        SkillPacketReplayAccess::Restore(restore.mode, restore.type);
+        connection.Disconnect();
+    }
+}
+#endif
 
 void LoginSelectCharacterRejectInvalidIndexReplay()
 {
@@ -15215,6 +15324,9 @@ int main(int argc,char** argv){try{
     LoginAcceptReplyReplay();
     LoginAcceptCharacterListReplay();
     LoginSelectCharacterRequestReplay();
+#if RO_PLATFORM_WINDOWS
+    LoginCharacterControlsReplay();
+#endif
     LoginSelectCharacterRejectInvalidIndexReplay();
     LoginCreateCharacterRequestReplay();
     LoginAccountRequestReplay();
