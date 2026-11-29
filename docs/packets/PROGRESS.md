@@ -5597,3 +5597,9 @@ Commit subject `packet(PK46.04): allow vending browse retry after a silent reply
 The Windows production pointer replay confirms that the occupied slot action queues selection and the next login mode tick sends 0066 for the selected slot. The empty slot action opens creation and its confirmation sends the full 37-byte 0067 with the edit control value. A closed socket drives both actions to the sign-in recovery path. Full packet stream replay, world-entry handoff, and plan validation passed. Live character-service acceptance remains open. [Control replay evidence](evidence/PK46.03-loginmode-character-send-paths.md#windows-production-control-replay)
 
 Commit subject `test(PK46.03): verify character control requests over loopback`. Next is account sign-in from the production login controls.
+
+## 2026-11-29 — PK46.03 production account sign-in controls
+
+The production login form now has a loopback replay from the account and password edit controls through the Connect button and login mode tick. It captures the selected 55-byte 0064, verifies that no auxiliary request is sent under the plain profile, and checks sign-in recovery after a silent account service. The test uses synthetic credentials and a disposable settings directory. Full packet stream, world-entry handoff, and plan validation passed. Live account-service acceptance remains open. [Account control evidence](evidence/PK46.03-account-login-send-gates.md#production-sign-in-control-replay)
+
+Commit subject `test(PK46.03): verify account sign-in controls over loopback`. Next is verifying character-server choice against multiple offered endpoints.

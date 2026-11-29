@@ -2450,7 +2450,8 @@ void LoginConnectInfoGateReplay()
     g_serviceType = ServiceAmerica;
     g_passwordEncrypt = 0;
 
-    const auto runConnect = [&](bool sendConnectInfo, const char* hashOverride, bool forcePasswordHash, bool useHashSourceExe) {
+    const auto runConnect = [&](bool sendConnectInfo, const char* hashOverride, bool forcePasswordHash,
+        bool useHashSourceExe, bool useLoginControls = false) {
         if (useHashSourceExe) {
             std::ofstream hashSource(settingsDirectory / "synthetic-client.exe", std::ios::binary | std::ios::trunc);
             Require(hashSource.is_open(), "could not create synthetic executable-hash source");
@@ -2491,13 +2492,47 @@ void LoginConnectInfoGateReplay()
         LoginModeReplayAccess mode;
         const char user[] = "packet-user";
         const char password[] = "packet-pass";
-        Require(mode.SendMsg(CLoginMode::LoginMsg_SetUserId,
-                reinterpret_cast<msgparam_t>(const_cast<char*>(user)), 0, 0) != 0,
-            "connect-account username message was rejected");
-        Require(mode.SendMsg(CLoginMode::LoginMsg_SetPassword,
-                reinterpret_cast<msgparam_t>(const_cast<char*>(password)), 0, 0) != 0,
-            "connect-account password message was rejected");
-        mode.OnChangeState(CLoginMode::LoginSubMode_ConnectAccount);
+        if (useLoginControls) {
+            struct RestoreMode {
+                CMode* mode = SkillPacketReplayAccess::Current();
+                int type = SkillPacketReplayAccess::CurrentType();
+                ~RestoreMode() { SkillPacketReplayAccess::Restore(mode, type); }
+            } restoreMode;
+            SkillPacketReplayAccess::Restore(&mode, 0);
+            mode.SetLoginPhaseForReplay(CLoginMode::LoginSubMode_Login);
+            auto* window = static_cast<UILoginWnd*>(g_windowMgr.MakeWindow(UIWindowMgr::WID_LOGINWND));
+            Require(window != nullptr, "could not open the production login form");
+            window->SetShow(1);
+            window->OnCreate(1024, 768);
+            const auto layout = window->GetQtLayout();
+            const auto enterField = [&](const loginLayout::Rect& field, const char* value) {
+                Require(window->HandleQtMouseDown(window->m_x + field.x + field.width / 2,
+                    window->m_y + field.y + field.height / 2), "login field pointer action failed");
+                auto* editor = dynamic_cast<UIEditCtrl*>(g_windowMgr.m_editWindow);
+                Require(editor != nullptr, "login field did not receive edit focus");
+                editor->SetText(value);
+            };
+            enterField(layout.account, user);
+            enterField(layout.password, password);
+            Require(std::string(window->GetLoginText()) == user && window->IsPasswordFocused()
+                && window->GetPasswordLength() == sizeof(password) - 1 && !window->IsSaveAccountChecked(),
+                "login form did not retain its isolated input state");
+            UILoginWnd::QtButtonDisplay connect;
+            Require(window->GetQtButtonDisplayForQt(0, &connect) && connect.id == 120
+                && window->HandleQtMouseDown(connect.x + connect.width / 2, connect.y + connect.height / 2),
+                "login form did not handle its Connect button");
+            Require(mode.NextSubMode() == CLoginMode::LoginSubMode_ConnectAccount && !connection->IsOpen(),
+                "Connect did not queue account connection on the next mode tick");
+            mode.OnRun();
+        } else {
+            Require(mode.SendMsg(CLoginMode::LoginMsg_SetUserId,
+                    reinterpret_cast<msgparam_t>(const_cast<char*>(user)), 0, 0) != 0,
+                "connect-account username message was rejected");
+            Require(mode.SendMsg(CLoginMode::LoginMsg_SetPassword,
+                    reinterpret_cast<msgparam_t>(const_cast<char*>(password)), 0, 0) != 0,
+                "connect-account password message was rejected");
+            mode.OnChangeState(CLoginMode::LoginSubMode_ConnectAccount);
+        }
         Require(connection->IsOpen() && LoginModeReplayAccess::IsConnected(mode),
             "ConnectAccount production state did not connect to the local mock listener");
         Require(SelectSocket(listener.value, true, false,
@@ -2576,6 +2611,10 @@ void LoginConnectInfoGateReplay()
     const std::string hashOverrideStream = runConnect(false, "00112233445566778899aabbccddeeff", false, false);
     const std::string passwordHashRequestStream = runConnect(false, nullptr, true, false);
     const std::string hashSourceExeStream = runConnect(false, nullptr, false, true);
+    SetCase("login_account_controls", "PK46.03", "PK46.03-account-login-send-gates",
+        "UILoginWnd pointer controls -> CLoginMode::OnRun -> account connection -> CRagConnection");
+    Require(runConnect(false, nullptr, false, false, true) == disabledStream,
+        "production login controls differed from the selected plain login stream");
     std::cout << "{\"case_id\":\"login_connect_info_gate\",\"contract_id\":\"PK44.LOGIN-REQUESTS\",\"fixture_id\":\"PK44-0200-connect-info-0204-hash-source-and-01db-password-hash-gates\",\"production_entry\":\"CLoginMode::OnChangeState(ConnectAccount) -> SendConnectInfoChanged -> SendExeHashCheck -> SendPasswordHashRequest/SendPlainAccountLogin\",\"disabled_stream_hex\":\"" << disabledStream << "\",\"enabled_stream_hex\":\"" << enabledStream << "\",\"synthetic_hash_override_stream_hex\":\"" << hashOverrideStream << "\",\"password_hash_request_stream_hex\":\"" << passwordHashRequestStream << "\",\"synthetic_hash_source_exe_stream_hex\":\"" << hashSourceExeStream << "\",\"disabled_gate_sends_only_0064\":true,\"enabled_gate_sends_0200_then_0064\":true,\"default_america_without_hash_source_omits_0204\":true,\"synthetic_hash_override_sends_0204_then_0064\":true,\"relative_synthetic_source_exe_sends_independent_abc_md5\":true,\"default_no_hash_request_sends_0064\":true,\"forced_hash_request_sends_01db_and_waits_for_challenge\":true,\"connect_account_path_uses_local_mock\":true,\"isolated_settings_fixture_removed\":true,\"no_live_credentials_or_server\":true,\"outcome\":\"PASS\"}\n";
 }
 
