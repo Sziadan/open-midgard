@@ -115,11 +115,25 @@
             clickMerchant();
             Require(mode.m_skillUseInfo.level == 4 && menu->GetSelectedIndex() == 1,
                 "Merchant must cap the learned level and keep the mode's priority");
+
+            mode.m_skillUseInfo.level = 1;
+            g_windowMgr.OnKeyDown(VK_UP);
+            Require(mode.m_skillUseInfo.level == 2 && menu->GetSelectedIndex() == 1,
+                "Native Up must give the pending skill priority over NPC choices");
+            Require(g_windowMgr.OnQtKeyDown(VK_UP, false, false, false)
+                && mode.m_skillUseInfo.level == 3 && menu->GetSelectedIndex() == 1,
+                "Qt Up must take the same skill route exactly once");
+
             mode.m_skillUseInfo.useType = 0;
             clickMerchant();
             Require(menu->GetSelectedIndex() == 0, "Merchant must move the NPC choice up");
             clickMerchant();
             Require(menu->GetSelectedIndex() == 0, "Merchant must clamp the first NPC choice");
+            g_windowMgr.OnKeyDown(VK_UP);
+            Require(menu->GetSelectedIndex() == 0, "Native Up must clamp the first NPC choice");
+            menu->HandleKeyDown(VK_DOWN);
+            Require(g_windowMgr.OnQtKeyDown(VK_UP, false, false, false) && menu->GetSelectedIndex() == 0,
+                "Qt Up must move the NPC choice when the skill route is idle");
             g_windowMgr.DeleteWindow(menu);
         }
         auto* close=window->GetButtons()[1];g_windowMgr.ProcessSourceHoverFrame(close->m_x+1,close->m_y+1);

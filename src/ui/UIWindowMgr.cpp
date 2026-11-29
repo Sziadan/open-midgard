@@ -2054,30 +2054,13 @@ bool UIWindowMgr::ProcessSourceCommandWindowKey(int key)
         if(m_basicInfoWnd){if(m_petInfoWnd)DeleteWindow(m_petInfoWnd);else MakeWindow(WID_PETINFOWND);}return true;
     case 87: {
         // The selected key preamble maps Merchant to Up.
-        auto* mode = g_modeMgr.GetCurrentMode();
-        if (!mode) {
+        if (!g_modeMgr.GetCurrentMode()) {
             return false;
         }
-        if (mode->SendMsg(CGameMode::GameMsg_QueryPendingSkillUseType, 0, 0, 0)) {
-            mode->SendMsg(CGameMode::GameMsg_IncreasePendingSkillLevel, 1, 0, 0);
+        if (RouteSourceUpSkill()) {
             return true;
         }
-
-        constexpr int moveUp = 18;
-        // NPC owners are retained while hidden in this client.
-        if (m_npcMenuWnd && m_npcMenuWnd->m_show) {
-            m_npcMenuWnd->SendMsg(nullptr, moveUp, 0, 0, 0);
-        } else if (m_sayDialogWnd && m_sayDialogWnd->m_show) {
-            m_sayDialogWnd->SendMsg(nullptr, moveUp, 0, 0, 0);
-        } else if (m_editWindow) {
-            m_editWindow->SendMsg(nullptr, moveUp, 0, 0, 0);
-        } else {
-            for (auto* window : m_children) {
-                if (window->IsFrameWnd()) {
-                    window->SendMsg(nullptr, moveUp, 0, 0, 0);
-                }
-            }
-        }
+        RouteSourceUpWindows();
         return false;
     }
     case 68:
@@ -3648,19 +3631,85 @@ bool UIWindowMgr::HandleHotkeyAfterFocusedUi(int virtualKey, bool isAltDown, boo
         return true;
     }
 
+    if (virtualKey == VK_UP && !hasFrontMenuUi && !m_editWindow && g_modeMgr.GetCurrentMode()) {
+        RouteSourceUpWindows();
+        return true;
+    }
+
     return false;
 }
 
-bool UIWindowMgr::HasBlockingUiForGameplayHotkeys() const
+bool UIWindowMgr::RouteSourceUpSkill()
+{
+    auto* mode = g_modeMgr.GetCurrentMode();
+    if (!mode || !mode->SendMsg(CGameMode::GameMsg_QueryPendingSkillUseType, 0, 0, 0)) {
+        return false;
+    }
+    mode->SendMsg(CGameMode::GameMsg_IncreasePendingSkillLevel, 1, 0, 0);
+    return true;
+}
+
+namespace {
+constexpr int kSourceMoveUp = 18;
+}
+
+bool UIWindowMgr::RouteSourceUpDialog()
+{
+    // NPC owners are retained while hidden in this client.
+    if (m_npcMenuWnd && m_npcMenuWnd->m_show) {
+        m_npcMenuWnd->SendMsg(nullptr, kSourceMoveUp, 0, 0, 0);
+        return true;
+    }
+    if (m_sayDialogWnd && m_sayDialogWnd->m_show) {
+        m_sayDialogWnd->SendMsg(nullptr, kSourceMoveUp, 0, 0, 0);
+        return true;
+    }
+    return false;
+}
+
+void UIWindowMgr::RouteSourceUpWindows()
+{
+    if (RouteSourceUpDialog()) {
+        return;
+    }
+    if (m_editWindow) {
+        if (m_chatWnd && m_editWindow == m_chatWnd) {
+            m_chatWnd->HandleKeyDown(VK_UP);
+        } else {
+            m_editWindow->SendMsg(nullptr, kSourceMoveUp, 0, 0, 0);
+        }
+        return;
+    }
+    for (auto* window : m_children) {
+        if (window->IsFrameWnd()) {
+            window->SendMsg(nullptr, kSourceMoveUp, 0, 0, 0);
+        }
+    }
+}
+
+bool UIWindowMgr::HandlePhysicalSourceUp(int virtualKey, bool hasFrontMenuUi)
+{
+    if (virtualKey != VK_UP || hasFrontMenuUi || !g_modeMgr.GetCurrentMode()
+        || HasBlockingUiForGameplayHotkeys(true)
+        || (m_editWindow && m_editWindow != m_chatWnd)) {
+        return false;
+    }
+    if (RouteSourceUpSkill() || RouteSourceUpDialog()) {
+        return true;
+    }
+    return m_chatWnd && m_chatWnd->m_show && m_chatWnd->HandleKeyDown(VK_UP);
+}
+
+bool UIWindowMgr::HasBlockingUiForGameplayHotkeys(bool allowSourceUpDialogs) const
 {
     return (GroundSkillTextOwner(m_editWindow) && GroundSkillTextOwner(m_editWindow)->m_show)
         || (m_autoMessageWnd && m_autoMessageWnd->m_show != 0)
         || (m_chatRoomPasswordWnd && m_chatRoomPasswordWnd->m_show != 0 && m_editWindow==m_chatRoomPasswordWnd)
         || (m_npcInputWnd && m_npcInputWnd->m_show != 0)
         || (m_joinPartyAcceptWnd && m_joinPartyAcceptWnd->m_show != 0)
-        || (m_npcMenuWnd && m_npcMenuWnd->m_show != 0)
+        || (!allowSourceUpDialogs && m_npcMenuWnd && m_npcMenuWnd->m_show != 0)
         || (m_playerContextMenuWnd && m_playerContextMenuWnd->m_show != 0)
-        || (m_sayDialogWnd && m_sayDialogWnd->m_show != 0)
+        || (!allowSourceUpDialogs && m_sayDialogWnd && m_sayDialogWnd->m_show != 0)
         || (m_itemPurchaseWnd && m_itemPurchaseWnd->m_show != 0)
         || (m_itemSellWnd && m_itemSellWnd->m_show != 0)
         || (m_itemShopWnd && m_itemShopWnd->m_show != 0)
@@ -3705,6 +3754,9 @@ bool UIWindowMgr::OnQtKeyDown(int virtualKey, bool isAltDown, bool isCtrlDown, b
     }
     if(m_chatRoomWnd && m_chatRoomWnd->m_show && m_editWindow==m_chatRoomWnd){
         if(!isAltDown && !isCtrlDown)m_chatRoomWnd->OnKeyDown(virtualKey);
+        return true;
+    }
+    if (HandlePhysicalSourceUp(virtualKey, hasFrontMenuUi)) {
         return true;
     }
     if (HasBlockingUiForGameplayHotkeys()) {
@@ -3759,6 +3811,10 @@ void UIWindowMgr::OnKeyDown(int virtualKey)
 
     if (m_joinPartyAcceptWnd && m_joinPartyAcceptWnd->m_show != 0) {
         m_joinPartyAcceptWnd->HandleKeyDown(virtualKey);
+        return;
+    }
+
+    if (HandlePhysicalSourceUp(virtualKey, hasFrontMenuUi)) {
         return;
     }
 

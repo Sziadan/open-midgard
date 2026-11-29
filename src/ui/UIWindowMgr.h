@@ -448,8 +448,12 @@ private:
     bool HasFrontMenuUiVisible() const;
     bool HandleHotkeyBeforeFocusedUi(int virtualKey, bool isAltDown, bool isCtrlDown, bool hasFrontMenuUi);
     bool HandleHotkeyAfterFocusedUi(int virtualKey, bool isAltDown, bool isCtrlDown, bool isShiftDown, bool hasFrontMenuUi);
+    bool HandlePhysicalSourceUp(int virtualKey, bool hasFrontMenuUi);
+    bool RouteSourceUpSkill();
+    bool RouteSourceUpDialog();
+    void RouteSourceUpWindows();
     void LoadShortcutKeyBindings();
-    bool HasBlockingUiForGameplayHotkeys() const;
+    bool HasBlockingUiForGameplayHotkeys(bool allowSourceUpDialogs = false) const;
     void ReleaseComposeSurface();
     bool EnsureComposeSurface(int width, int height);
 };

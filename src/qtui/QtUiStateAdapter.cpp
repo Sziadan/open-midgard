@@ -4535,8 +4535,11 @@ QtUiStateAdapter::QtUiStateAdapter()
         syncChat();
     });
     QObject::connect(m_state, &QtUiState::chatKeyRequested, [this](int key) {
-        if(key==VK_ESCAPE && g_windowMgr.m_battleMsgOptionWnd
-            && g_windowMgr.OnQtKeyDown(key,false,false,false)){syncChat();return;}
+        if ((key == VK_UP || (key == VK_ESCAPE && g_windowMgr.m_battleMsgOptionWnd))
+            && g_windowMgr.OnQtKeyDown(key, false, false, false)) {
+            syncChat();
+            return;
+        }
         if(auto* chat=g_windowMgr.m_chatWnd)chat->HandleKeyDown(key);
         syncChat();
     });
