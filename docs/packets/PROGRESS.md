@@ -6308,3 +6308,7 @@ Retrying a Yggdrasil Berry during cooldown produced one self-only `07E2` and pre
 ## 2026-11-29 — PK47.04 remaining-time billing packet reconciliation
 
 The historical crosswalk now records the original billing request `01C0` and the distinct `01C1` reply and `01C2` notice. All three are inactive on the selected server, whose registry preserves the lengths but has no billing parser or reply writers. The historical crosswalk now has 1,377 unresolved dispositions. [Remaining-time evidence](evidence/PK47.04-map-notice-continuation.md#pk4704-remain-time)
+
+## 2026-11-29 — PK47.04 live book notifications
+
+An isolated script sent two `0294` book notices. The attached client consumed both and continued the dialogue without opening a book window. The other client received neither frame. The historical crosswalk now includes the verified book and item cooldown paths. [Live book evidence](evidence/PK47.04-map-notice-continuation.md#live-book-notifications)
