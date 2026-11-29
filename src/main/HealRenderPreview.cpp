@@ -1163,7 +1163,23 @@ void RunHealRenderPreview()
                     result=staged && shown && remove && !commerceState.mailAttachment.staged
                         && inventoryItem && inventoryItem->m_num==8;
                     DbgLog("[CommerceInputPreview] mailStage=%d mailShown=%d mailRemove=%d\n",staged,shown,remove);
-                }else if(type=="context")result=click("commerceContext1")&&commerceState.tradeWaiting;
+                }else if(type=="context"){
+                    const bool requested = click("commerceContext1") && commerceState.tradeWaiting
+                        && !commerceState.tradeActive;
+                    const u32 start = GetTickCount();
+                    while (requested && commerceState.tradeWaiting && GetTickCount() - start < 3000u) {
+                        ProcessGameModePacketLoop(mode, *CRagConnection::instance(), router, 4);
+                        if (commerceState.tradeWaiting) Sleep(5);
+                    }
+                    render();
+                    const auto* panel = item("commerce_trade");
+                    const auto* heading = item("commerceTradeHeading_remote");
+                    result = requested && !commerceState.tradeWaiting && commerceState.tradeActive
+                        && commerceState.partnerId == 999 && commerceState.tradePartnerLevel == 37
+                        && panel && heading && heading->property("text").toString().contains("Other Player");
+                    DbgLog("[CommerceInputPreview] tradeRequested=%d tradeActivated=%d peerRendered=%d\n",
+                        requested, commerceState.tradeActive, heading != nullptr);
+                }
                 else if(type=="prompt")result=click("commercePromptAccept")&&commerceState.promptKind.empty();
                 else if(type=="shopboard"){
                     const bool browsed=click("commerceShopBoard_999");

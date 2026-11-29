@@ -11,7 +11,8 @@ env=dict(os.environ);env['PATH']=str(compiler.parent)+os.pathsep+env.get('PATH',
 mail_only = sys.argv[1:] == ['--mail-only']
 storage_transfer_only = sys.argv[1:] == ['--storage-transfer-only']
 party_hp_only = sys.argv[1:] == ['--party-hp-only']
-if not (mail_only or storage_transfer_only or party_hp_only):
+trade_activation_only = sys.argv[1:] == ['--trade-activation-only']
+if not (mail_only or storage_transfer_only or party_hp_only or trade_activation_only):
     source=(root/'src/gamemode/Commerce.cpp').read_text(encoding='utf-8')
     (build/'Commerce.inc').write_text(source[source.index('namespace ro::commerce {'):])
     exe=build/'protocol.exe'
@@ -30,7 +31,7 @@ def client_log(pid):
 render_cases = ('inventory','vending','trade','incoming','mail','equipment','context','prompt','shopboard')
 if mail_only:
     render_cases = ('mail',)
-elif storage_transfer_only:
+elif storage_transfer_only or trade_activation_only:
     render_cases = ()
 elif party_hp_only:
     render_cases = ('shopboard',)
@@ -83,11 +84,14 @@ if mail_only:
     expected = {'mail': expected['mail']}
 elif storage_transfer_only:
     expected = {'storage-transfer': expected['storage-transfer']}
+elif trade_activation_only:
+    expected = {'context': expected['context']}
 for case,wire in expected.items():
     target=build/(case+'-input');target.mkdir(exist_ok=True)
     (target/'open-midgard.ini').write_text('[Graphics]\nWidth=1280\nHeight=800\nSSAO=0\nRenderScale=100\nTextureUpscale=1\nWindowMode=0\n[Renderer]\nBackend=3\n')
     listener=socket.socket();listener.bind(('127.0.0.1',0));listener.listen(1);listener.settimeout(15)
     captured=bytearray()
+    reply_sent = threading.Event()
     def collect():
         with listener:
             conn,_=listener.accept()
@@ -98,6 +102,10 @@ for case,wire in expected.items():
                     except ConnectionResetError:break # Fixture process shuts down Winsock.
                     if not data:break
                     captured.extend(data)
+                    if case == 'context' and not reply_sent.is_set() and wire in captured:
+                        # Selected 01F5 success for account 999, base level 37.
+                        conn.sendall(bytes.fromhex('f50103e70300002500'))
+                        reply_sent.set()
     thread=threading.Thread(target=collect,daemon=True);thread.start()
     runenv={k:v for k,v in os.environ.items() if not k.startswith('RO_HEAL_PREVIEW_')}
     runenv.update(OPEN_MIDGARD_DATA_DIR=str(target),RO_HEAL_PREVIEW_OUT=str(target/'frame.bmp'),RO_HEAL_PREVIEW_ASSETS='D:/Spel/OldRO',RO_HEAL_PREVIEW_SELF_HOVER='1',RO_HEAL_PREVIEW_COMMERCE=case,RO_HEAL_PREVIEW_COMMERCE_INPUT=case,RO_HEAL_PREVIEW_COMMERCE_PORT=str(listener.getsockname()[1]))
@@ -108,6 +116,10 @@ for case,wire in expected.items():
     (target/'client.log').write_text(log)
     input_log = '\n'.join(line for line in log.splitlines() if '[CommerceInputPreview]' in line)
     assert f'[CommerceInputPreview] case={case} passed=1' in input_log, (input_log, captured.hex())
+    if case == 'context':
+        assert reply_sent.is_set() and 'tradeRequested=1 tradeActivated=1 peerRendered=1' in input_log
+        frame = Image.open(target/'frame.bmp').convert('RGB')
+        frame.save(target/'frame.png')
     # The hover fixture can also request its actor name using packetver23's
     # padded 11-byte 008c. Inspect every frame; exclude only that known request.
     at=0;commerce_wire=bytearray();sizes={0x8c:11,0x126:8,0x127:8,0x128:8,0x129:8,0xe8:8,0xeb:2,0xef:2,0xe4:6,0x130:6,0x134:12,0x16b:10,0x247:8}

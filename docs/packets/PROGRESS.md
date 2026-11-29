@@ -5543,3 +5543,9 @@ Commit subject `test(PK15.05): verify party map entry HP delivery`. Next is the 
 The selected withdrawal callback sends the expulsion notice before a refreshed roster for the selected online recipient. The production stream replay separates the frames with a one-packet budget and checks removal, a single notice, preserved local authority, and a later legitimate rejoin. The selected withdrawal and dissolution callbacks check current server ownership before sending. The full stream, world-entry handoff and three focused guild checks passed. Live guild acceptance remains open. [Guild evidence](evidence/PK48.04-guild-and-party-leaf-audit.md#guild-outcome-ordering)
 
 Commit subject `test(PK12.05): verify guild expulsion and roster ordering`. Next is the PK45.04 commerce UI self-review.
+
+## 2026-11-29 — PK45.04 rendered trade activation
+
+The Vulkan input preview now clicks the production context-menu request, captures 00E4, accepts the selected loopback 01F5 response through the production packet loop, and renders the expected peer. The targeted driver run passed and captured the panel with level 37. Full packet stream, commerce item-detail rendering, and recovery rendering passed on the serial rerun. Local build and replay availability is established. Live commerce acceptance remains open. [Commerce evidence](evidence/PK45.04-commerce-self-review-replay-blocker.md#current-runtime-evidence)
+
+Commit subject `test(PK45.04): verify trade activation through the rendered socket path`. Next is the PK46.04 outbound source and replay review.

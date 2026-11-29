@@ -1834,7 +1834,7 @@
         "docs/packets/evidence/PK45.04-invitation-family-self-review.md",
         "docs/packets/evidence/PK45.04-party-list-boundary-self-review.md"
       ],
-      "commit_subject": null
+      "commit_subject": "test(PK45.04): verify trade activation through the rendered socket path"
     },
     "PK46.01": {
       "status": "COMPLETED",
