@@ -5864,3 +5864,8 @@ Traced seven historical map writers against the current server headers. The sele
 ## 2026-11-29 — PK47.04 login refusal and adjacent map variants
 
 Traced six historical writers from `083E` through `08D1`. Classified `083E` as a login reply using the common header and documented its distinct map enum. Verified selected counterparts for equipment inspection, actor action, and unequip, and traced the separate selected NPC cash catalog route. Kept original-client questions open, including the historical login refusal start date and early equipment inspection prefix. The full packet stream replay passed with the MinGW and Qt runtime DLLs on PATH. Continue with character rename and the adjacent map writer variants.
+
+
+## 2026-11-29 — PK47.04 character and map declarations through 0973
+
+Traced the later character rename and creation variants through the character-server dispatcher. Verified the equipment inspection successor and all three merge packet layouts, and found only declarations for the two extended dialogue headers in the checked source. The selected rename chooser remains closed pending eligibility evidence and live verification. The full packet stream replay passed with the MinGW and Qt runtime DLLs on PATH. Continue with personal rates, status, clan, and item variants.
