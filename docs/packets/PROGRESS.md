@@ -5839,3 +5839,8 @@ Reviewed 14 later guarded entries. Traced the early Rodex callbacks and their se
 ## 2026-11-29 — PK47.04 guarded 09FB through 0A13
 
 Reviewed 13 guarded entries across pet evolution, actor entry, shortcut rotation, later battleground HP and Rodex composition. Recorded the selected fixed actor and shortcut paths, local pet lifecycle and legacy attachment routes. Corrected six server notice directions. The full packet replay, actor-resource ordering and focused pet lifecycle checks passed.
+
+
+## 2026-11-29 — PK47.04 guarded 0A14 through 0A35
+
+Reviewed 12 later entries across Rodex, roulette, achievements, titles and item identification. Recorded four outbound directions and kept the declarations for `0A1E` and `0A32` open because the checked source provides no active writer for them. The full packet replay and inventory mutation render check passed.
