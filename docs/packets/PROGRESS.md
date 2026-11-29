@@ -5742,3 +5742,8 @@ Captured the configured 0200, 0204 and 01DB prefix on a single production connec
 ## 2026-11-29 — PK46.03 Login4 challenge timeout
 
 Fixed the optional Login4 challenge timeout to close the salted session, repeat configured pre-authentication on a fresh connection and send one direct 027C. The loopback replay covers timely salted 01DD, a partial challenge at the deadline, the fresh direct request and failed reconnect cleanup. The fixture writes complete settings because the loader can rewrite an incomplete INI with default sections. All three focused tests passed, the app built locally and the plan checker passed. Continue with the configured raw PC-bang and LoginChannel timeout paths on the existing connection. [Login4 evidence](evidence/PK44.04-login-027c-request.md#configured-challenge-boundary--2026-11-29)
+
+
+## 2026-11-29 — PK46.03 raw account challenge timeouts
+
+Replayed configured PC-bang 0277 and LoginChannel 02B0 on their original connections after the optional challenge timeout. Both use the exact raw request fixture and ignore a complete late challenge after sending the fallback. All three focused tests and the plan checker passed. The next source review found that historical 0072 cross-map reconnect still omits the raw echo gate already used during initial entry. [Raw account evidence](evidence/PK46.03-account-login-send-gates.md#raw-auxiliary-login-timeout) [Reconnect gap](evidence/PK10.02-0283-transition-boundary.md#historical-cross-map-reconnect-gap--2026-11-29)

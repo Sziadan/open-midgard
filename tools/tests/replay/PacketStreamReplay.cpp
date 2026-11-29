@@ -2280,14 +2280,19 @@ void LoginAccountAuxRequestReplay(bool channel)
     Require(setenv("OPEN_MIDGARD_DATA_DIR", settingsDirectory.string().c_str(), 1) == 0,
         "could not point account-variant replay settings at the isolated temporary directory");
 #endif
-    {
+    const auto writeSettings = [&](bool withChallenge) {
         std::ofstream settings(settingsDirectory / "open-midgard.ini", std::ios::binary | std::ios::trunc);
         Require(settings.is_open(), "could not write isolated account-variant settings fixture");
         settings << "[Login]\nAccountLoginPacket=" << (channel ? "channel" : "pcbang")
                  << "\nClientDateOverride=20080910\nClientTypeOverride=1\n";
+        if (withChallenge) {
+            settings << "ForcePasswordHashRequest=1\nSendConnectInfoChanged=1\n"
+                        "ClientHashOverrideMd5=00112233445566778899aabbccddeeff\n";
+        }
         settings.close();
         Require(settings.good(), "could not finish isolated account-variant settings fixture");
-    }
+    };
+    writeSettings(false);
 
     const ServiceType originalService = g_serviceType;
     struct RestoreServiceType { ServiceType value; ~RestoreServiceType() { g_serviceType = value; } } restoreService{originalService};
@@ -2351,6 +2356,50 @@ void LoginAccountAuxRequestReplay(bool channel)
               << ",\"opcode\":\"" << (channel ? "0x02B0" : "0x0277") << "\",\"client_version\":20080910,\"client_type\":1"
               << ",\"ip_field_valid_ipv4\":true,\"mac_field\":\"111111111111\",\"gravity_flag\":" << (channel ? "0" : "null")
               << ",\"synthetic_packet_override\":true,\"live_credentials_not_used\":true,\"deployed_profile_intent_unverified\":true,\"outcome\":\"PASS\"}\n";
+    connection->Disconnect();
+
+    const char* timeoutFixture = channel ? "PK46.03-02b0-raw-hash-timeout" : "PK46.03-0277-raw-hash-timeout";
+    SetCase("login_auxiliary_hash_fallback", "PK46.03", timeoutFixture,
+        "configured pre-authentication -> optional challenge timeout -> raw login on the existing connection");
+    writeSettings(true);
+    LoopbackPeer timeoutPeer(*connection);
+    LoginModeReplayAccess::RunAccountAuthentication(mode);
+    std::vector<u8> expectedPrefix(26, 0);
+    expectedPrefix[1] = 2;
+    std::memcpy(expectedPrefix.data() + 2, user, sizeof(user) - 1);
+    const auto hashAndRequest = Unhex("040200112233445566778899aabbccddeeffdb01");
+    expectedPrefix.insert(expectedPrefix.end(), hashAndRequest.begin(), hashAndRequest.end());
+    Require(timeoutPeer.ReceiveExact(expectedPrefix.size()) == expectedPrefix
+        && g_windowMgr.GetLoginStatus() == "Login: waiting for account hash challenge...",
+        "configured raw login did not send its pre-authentication and challenge prefix");
+
+    const auto challenge = Unhex("dc011800202122232425262728292a2b2c2d2e2f30313233");
+    constexpr int fragmentLength = 7;
+    timeoutPeer.Send({challenge.begin(), challenge.begin() + fragmentLength});
+    WaitKernelPending(PacketStreamReplayAccess::Native(*connection), fragmentLength);
+    LoginModeReplayAccess::RunPollNetwork(mode);
+    mode.AdvanceAccountHashTimeout(1499);
+    Require(!mode.WaitingForAccountLoginReply() && connection->IsOpen()
+        && SelectSocket(timeoutPeer.peer.value, true, false, std::chrono::milliseconds(25)) == 0,
+        "partial auxiliary challenge emitted a request before the deadline");
+    mode.AdvanceAccountHashTimeout(1500);
+    Require(timeoutPeer.ReceiveExact(expected.size()) == expected
+        && mode.WaitingForAccountLoginReply() && connection->IsOpen(),
+        "auxiliary challenge timeout did not send the exact raw request on the same connection");
+
+    timeoutPeer.Send({challenge.begin() + fragmentLength, challenge.end()});
+    WaitKernelPending(PacketStreamReplayAccess::Native(*connection),
+        static_cast<int>(challenge.size()) - fragmentLength);
+    LoginModeReplayAccess::RunPollNetwork(mode);
+    mode.AdvanceAccountHashTimeout(1500);
+    Require(mode.WaitingForAccountLoginReply() && connection->IsOpen()
+        && PacketStreamReplayAccess::BufferedBytes(*connection) == 0
+        && SelectSocket(timeoutPeer.peer.value, true, false, std::chrono::milliseconds(25)) == 0,
+        "late auxiliary challenge sent another request or interrupted the direct reply wait");
+    connection->Disconnect();
+    std::cout << "{\"case_id\":\"login_auxiliary_hash_fallback\",\"fixture_id\":\"" << timeoutFixture
+        << "\",\"raw_request_bytes\":" << packetSize << ",\"same_connection\":true,"
+        "\"late_challenge_ignored\":true,\"outcome\":\"PASS\"}\n";
 }
 
 void Login4AccountRequestReplay()
