@@ -453,11 +453,11 @@ private:
     bool HasFrontMenuUiVisible() const;
     bool HandleHotkeyBeforeFocusedUi(int virtualKey, bool isAltDown, bool isCtrlDown, bool hasFrontMenuUi);
     bool HandleHotkeyAfterFocusedUi(int virtualKey, bool isAltDown, bool isCtrlDown, bool isShiftDown, bool hasFrontMenuUi);
-    bool HandlePhysicalSourceUp(int virtualKey, bool hasFrontMenuUi);
-    bool RouteSourceUpSkill();
-    bool RouteSourceUpDialog();
+    bool HandlePhysicalSourceVertical(int virtualKey, bool hasFrontMenuUi);
+    bool RouteSourceVerticalSkill(int key);
+    bool RouteSourceVerticalDialog(int key);
     UIWindow* GetSourceComboOwner() const;
-    void RouteSourceUpWindows();
+    void RouteSourceVerticalWindows(int key);
     void LoadShortcutKeyBindings();
     bool HasBlockingUiForGameplayHotkeys(bool allowSourceUpDialogs = false) const;
     void ReleaseComposeSurface();

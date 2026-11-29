@@ -123,6 +123,15 @@
             Require(g_windowMgr.OnQtKeyDown(VK_UP, false, false, false)
                 && mode.m_skillUseInfo.level == 3 && menu->GetSelectedIndex() == 1,
                 "Qt Up must take the same skill route exactly once");
+            g_windowMgr.OnKeyDown(VK_DOWN);
+            Require(mode.m_skillUseInfo.level == 2 && menu->GetSelectedIndex() == 1,
+                "Native Down must decrease the pending skill before the NPC choice");
+            Require(g_windowMgr.OnQtKeyDown(VK_DOWN, false, false, false)
+                && mode.m_skillUseInfo.level == 1 && menu->GetSelectedIndex() == 1,
+                "Qt Down must decrease the pending skill exactly once");
+            g_windowMgr.OnKeyDown(VK_DOWN);
+            Require(mode.m_skillUseInfo.level == 1 && menu->GetSelectedIndex() == 1,
+                "Down must clamp the pending level at one without moving the NPC choice");
 
             mode.m_skillUseInfo.useType = 0;
             clickMerchant();
@@ -131,6 +140,11 @@
             Require(menu->GetSelectedIndex() == 0, "Merchant must clamp the first NPC choice");
             g_windowMgr.OnKeyDown(VK_UP);
             Require(menu->GetSelectedIndex() == 0, "Native Up must clamp the first NPC choice");
+            g_windowMgr.OnKeyDown(VK_DOWN);
+            Require(menu->GetSelectedIndex() == 1, "Native Down must move to the next NPC choice");
+            Require(g_windowMgr.OnQtKeyDown(VK_DOWN, false, false, false) && menu->GetSelectedIndex() == 1,
+                "Qt Down must clamp the last NPC choice");
+            g_windowMgr.OnKeyDown(VK_UP);
             menu->HandleKeyDown(VK_DOWN);
             Require(g_windowMgr.OnQtKeyDown(VK_UP, false, false, false) && menu->GetSelectedIndex() == 0,
                 "Qt Up must move the NPC choice when the skill route is idle");

@@ -4660,7 +4660,7 @@ QtUiStateAdapter::QtUiStateAdapter()
     });
     QObject::connect(m_state, &QtUiState::chatKeyRequested, [this](int key) {
         const bool combo = g_windowMgr.m_chatWnd && g_windowMgr.m_chatWnd->GetSourceCombo();
-        if ((combo || key == VK_UP || (key == VK_ESCAPE && g_windowMgr.m_battleMsgOptionWnd))
+        if ((combo || key == VK_UP || key == VK_DOWN || (key == VK_ESCAPE && g_windowMgr.m_battleMsgOptionWnd))
             && g_windowMgr.OnQtKeyDown(key, false, false, false)) {
             syncChat();
             return;

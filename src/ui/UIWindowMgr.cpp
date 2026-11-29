@@ -2058,10 +2058,10 @@ bool UIWindowMgr::ProcessSourceCommandWindowKey(int key)
         if (!g_modeMgr.GetCurrentMode()) {
             return false;
         }
-        if (RouteSourceUpSkill()) {
+        if (RouteSourceVerticalSkill(VK_UP)) {
             return true;
         }
-        RouteSourceUpWindows();
+        RouteSourceVerticalWindows(VK_UP);
         return false;
     }
     case 68:
@@ -3659,26 +3659,28 @@ bool UIWindowMgr::HandleHotkeyAfterFocusedUi(int virtualKey, bool isAltDown, boo
         return true;
     }
 
-    if (virtualKey == VK_UP && !hasFrontMenuUi && !m_editWindow && g_modeMgr.GetCurrentMode()) {
-        RouteSourceUpWindows();
+    if ((virtualKey == VK_UP || virtualKey == VK_DOWN) && !hasFrontMenuUi && !m_editWindow && g_modeMgr.GetCurrentMode()) {
+        RouteSourceVerticalWindows(virtualKey);
         return true;
     }
 
     return false;
 }
 
-bool UIWindowMgr::RouteSourceUpSkill()
+bool UIWindowMgr::RouteSourceVerticalSkill(int key)
 {
     auto* mode = g_modeMgr.GetCurrentMode();
     if (!mode || !mode->SendMsg(CGameMode::GameMsg_QueryPendingSkillUseType, 0, 0, 0)) {
         return false;
     }
-    mode->SendMsg(CGameMode::GameMsg_IncreasePendingSkillLevel, 1, 0, 0);
+    mode->SendMsg(key == VK_UP ? CGameMode::GameMsg_IncreasePendingSkillLevel
+        : CGameMode::GameMsg_DecreasePendingSkillLevel, 1, 0, 0);
     return true;
 }
 
 namespace {
 constexpr int kSourceMoveUp = 18;
+constexpr int kSourceMoveDown = 19;
 }
 
 UIWindow* UIWindowMgr::GetSourceComboOwner() const
@@ -3734,59 +3736,61 @@ void UIWindowMgr::CancelSourceComboCapture()
     }
 }
 
-bool UIWindowMgr::RouteSourceUpDialog()
+bool UIWindowMgr::RouteSourceVerticalDialog(int key)
 {
+    const int message = key == VK_UP ? kSourceMoveUp : kSourceMoveDown;
     // NPC owners are retained while hidden in this client.
     if (m_npcMenuWnd && m_npcMenuWnd->m_show) {
-        m_npcMenuWnd->SendMsg(nullptr, kSourceMoveUp, 0, 0, 0);
+        m_npcMenuWnd->SendMsg(nullptr, message, 0, 0, 0);
         return true;
     }
     if (m_sayDialogWnd && m_sayDialogWnd->m_show) {
-        m_sayDialogWnd->SendMsg(nullptr, kSourceMoveUp, 0, 0, 0);
+        m_sayDialogWnd->SendMsg(nullptr, message, 0, 0, 0);
         return true;
     }
     if (auto* combo = GetSourceComboOwner()) {
-        combo->SendMsg(nullptr, kSourceMoveUp, 0, 0, 0);
+        combo->SendMsg(nullptr, message, 0, 0, 0);
         return true;
     }
     if (m_skillSelectWnd && m_skillSelectWnd->m_show && m_skillSelectWnd->SupportsSourceListNavigation()) {
-        m_skillSelectWnd->SendMsg(nullptr, kSourceMoveUp, 0, 0, 0);
+        m_skillSelectWnd->SendMsg(nullptr, message, 0, 0, 0);
         return true;
     }
     return false;
 }
 
-void UIWindowMgr::RouteSourceUpWindows()
+void UIWindowMgr::RouteSourceVerticalWindows(int key)
 {
-    if (RouteSourceUpDialog()) {
+    if (RouteSourceVerticalDialog(key)) {
         return;
     }
+    const int message = key == VK_UP ? kSourceMoveUp : kSourceMoveDown;
     if (m_editWindow) {
         if (m_chatWnd && m_editWindow == m_chatWnd) {
-            m_chatWnd->HandleKeyDown(VK_UP);
+            m_chatWnd->HandleKeyDown(key);
         } else {
-            m_editWindow->SendMsg(nullptr, kSourceMoveUp, 0, 0, 0);
+            m_editWindow->SendMsg(nullptr, message, 0, 0, 0);
         }
         return;
     }
     for (auto* window : m_children) {
         if (window->IsFrameWnd()) {
-            window->SendMsg(nullptr, kSourceMoveUp, 0, 0, 0);
+            window->SendMsg(nullptr, message, 0, 0, 0);
         }
     }
 }
 
-bool UIWindowMgr::HandlePhysicalSourceUp(int virtualKey, bool hasFrontMenuUi)
+bool UIWindowMgr::HandlePhysicalSourceVertical(int virtualKey, bool hasFrontMenuUi)
 {
-    if (virtualKey != VK_UP || hasFrontMenuUi || !g_modeMgr.GetCurrentMode()
+    if ((virtualKey != VK_UP && virtualKey != VK_DOWN) || hasFrontMenuUi || !g_modeMgr.GetCurrentMode()
         || HasBlockingUiForGameplayHotkeys(true)
         || (m_editWindow && m_editWindow != m_chatWnd && m_editWindow != GetSourceComboOwner())) {
         return false;
     }
-    if (RouteSourceUpSkill() || RouteSourceUpDialog()) {
+    if (RouteSourceVerticalSkill(virtualKey) || RouteSourceVerticalDialog(virtualKey)) {
         return true;
     }
-    return m_chatWnd && m_chatWnd->m_show && m_chatWnd->HandleKeyDown(VK_UP);
+    return m_chatWnd && m_chatWnd->m_show && m_chatWnd->HandleKeyDown(virtualKey);
 }
 
 bool UIWindowMgr::HasBlockingUiForGameplayHotkeys(bool allowSourceUpDialogs) const
@@ -3824,7 +3828,7 @@ bool UIWindowMgr::OnQtKeyDown(int virtualKey, bool isAltDown, bool isCtrlDown, b
 
     if (auto* combo = dynamic_cast<UISourceCombo*>(GetSourceComboOwner())) {
         if (virtualKey == VK_UP || virtualKey == VK_DOWN || virtualKey == VK_RETURN || virtualKey == VK_ESCAPE) {
-            if (!HandlePhysicalSourceUp(virtualKey, hasFrontMenuUi)) {
+            if (!HandlePhysicalSourceVertical(virtualKey, hasFrontMenuUi)) {
                 combo->OnKeyDown(virtualKey);
             }
             return true;
@@ -3846,7 +3850,7 @@ bool UIWindowMgr::OnQtKeyDown(int virtualKey, bool isAltDown, bool isCtrlDown, b
     if(auto* whisper=dynamic_cast<UIWhisperWnd*>(m_editWindow)){if(whisper->m_show){if(!isAltDown && !isCtrlDown)whisper->OnKeyDown(virtualKey);return true;}}
     if(auto* settings=dynamic_cast<UIChatRoomSettingsWnd*>(m_editWindow)){
         if (settings->m_show) {
-            if (!isAltDown && !isCtrlDown && !HandlePhysicalSourceUp(virtualKey, hasFrontMenuUi)) {
+            if (!isAltDown && !isCtrlDown && !HandlePhysicalSourceVertical(virtualKey, hasFrontMenuUi)) {
                 settings->OnKeyDown(virtualKey);
             }
             return true;
@@ -3860,7 +3864,7 @@ bool UIWindowMgr::OnQtKeyDown(int virtualKey, bool isAltDown, bool isCtrlDown, b
         if(!isAltDown && !isCtrlDown)m_chatRoomWnd->OnKeyDown(virtualKey);
         return true;
     }
-    if (HandlePhysicalSourceUp(virtualKey, hasFrontMenuUi)) {
+    if (HandlePhysicalSourceVertical(virtualKey, hasFrontMenuUi)) {
         return true;
     }
     if (HasBlockingUiForGameplayHotkeys()) {
@@ -3893,7 +3897,7 @@ void UIWindowMgr::OnKeyDown(int virtualKey)
 
     if (auto* combo = dynamic_cast<UISourceCombo*>(GetSourceComboOwner())) {
         if (virtualKey == VK_UP || virtualKey == VK_DOWN || virtualKey == VK_RETURN || virtualKey == VK_ESCAPE) {
-            if (!HandlePhysicalSourceUp(virtualKey, hasFrontMenuUi)) {
+            if (!HandlePhysicalSourceVertical(virtualKey, hasFrontMenuUi)) {
                 combo->OnKeyDown(virtualKey);
             }
             return;
@@ -3901,7 +3905,7 @@ void UIWindowMgr::OnKeyDown(int virtualKey)
     }
 
     if (auto* menu = dynamic_cast<UIPetCommandMenu*>(m_editWindow)) {
-        if (!HandlePhysicalSourceUp(virtualKey, hasFrontMenuUi)) {
+        if (!HandlePhysicalSourceVertical(virtualKey, hasFrontMenuUi)) {
             menu->OnKeyDown(virtualKey);
         }
         return;
@@ -3932,7 +3936,7 @@ void UIWindowMgr::OnKeyDown(int virtualKey)
         return;
     }
 
-    if (HandlePhysicalSourceUp(virtualKey, hasFrontMenuUi)) {
+    if (HandlePhysicalSourceVertical(virtualKey, hasFrontMenuUi)) {
         return;
     }
 

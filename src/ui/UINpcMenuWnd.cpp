@@ -383,11 +383,13 @@ void UINpcMenuWnd::SubmitSelection(u8 choice)
 
 msgresult_t UINpcMenuWnd::SendMsg(UIWindow* sender, int msg, msgparam_t wparam, msgparam_t lparam, msgparam_t extra)
 {
-    if (msg != 18) {
+    if (msg != 18 && msg != 19) {
         return UIFrameWnd::SendMsg(sender, msg, wparam, lparam, extra);
     }
-    if (m_selectedIndex > 0 && !m_options.empty()) {
-        --m_selectedIndex;
+    const int next = msg == 18 ? (std::max)(0, m_selectedIndex - 1)
+        : (std::min)(static_cast<int>(m_options.size()) - 1, m_selectedIndex + 1);
+    if (!m_options.empty() && (msg == 19 || m_selectedIndex > 0) && next != m_selectedIndex) {
+        m_selectedIndex = next;
         Invalidate();
     }
     return 0;
