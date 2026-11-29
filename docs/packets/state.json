@@ -2048,7 +2048,7 @@
         "docs/packets/evidence/PK47.04-later-c2s-profiles.md",
         "docs/packets/evidence/PK47.04-later-map-notices.md"
       ],
-      "commit_subject": "test(PK47.04): verify selected party leadership updates"
+      "commit_subject": "docs(PK47.04): reconcile guarded storage, EXP and buying-store packets"
     },
     "PK48.01": {
       "status": "COMPLETED",

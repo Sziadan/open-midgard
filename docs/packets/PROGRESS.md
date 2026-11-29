@@ -5784,3 +5784,8 @@ Recorded the guarded storage, ground-skill and name inputs and their selected eq
 ## 2026-11-29 — PK47.04 party leadership and later item-list identities
 
 Reconciled `07D8` through `07DA` with the selected options, shortcuts and roster routes. Extended the selected roster replay to check that leadership transfers away from the local account and back. Corrected the audited directions for the later party-option and shortcut replies. Traced `07E3` and `07E4` through the later item-list skill operation and recorded the remaining framing-only boundaries. The full packet replay, friend and party options check, party position check and plan checker passed. Live party leadership transfer remains open.
+
+
+## 2026-11-29 — PK47.04 later storage, EXP and store requests
+
+Traced `07EC`, `07F5` and `07F6`, corrected the EXP notice to server-to-client, and recorded selected storage and running EXP equivalents. Audited the later buying-store and store-search guards and kept the `0820` payload unresolved. The full packet replay and focused status-resource widths check passed.
