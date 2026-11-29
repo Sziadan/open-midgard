@@ -575,9 +575,9 @@
       "commit_subject": "packet(PK16.03): prevent misattributed whisper results"
     },
     "PK16.04": {
-      "status": "IN_PROGRESS",
+      "status": "COMPLETED",
       "evidence": ["docs/packets/evidence/PK16.04-verification-boundary.md"],
-      "commit_subject": "packet(PK16.04): verify equipment controls after privacy layout change"
+      "commit_subject": "test(PK16.04): verify live privacy and friend snapshot restoration"
     },
     "PK17.01": {
       "status": "COMPLETED",

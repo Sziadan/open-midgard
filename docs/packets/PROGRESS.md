@@ -6128,3 +6128,7 @@ The selected server granted, revoked, and restored expulsion authority through t
 ## 2026-11-29 — PK16.04 live whispers and ignore settings
 
 Two Windows clients verified delivery, named refusal, global refusal, delivery after restoring acceptance, and a missing recipient. The production main chat sent all requests and displayed the server results. Five focused Windows checks passed. Equipment and recall privacy and friend state across map changes and fresh connections remain open. [Live social verification](evidence/PK16.04-verification-boundary.md#live-whisper-delivery-and-refusal)
+
+## 2026-11-29 — PK16.04 live privacy and friend roster restoration
+
+The selected client changed equipment visibility, recall refusal, and party-invite refusal independently. A transfer from Prontera to the separate Izlude map server and a fresh login each restored all three settings and the saved friend roster. SQL matched the transfer and the later reset. Three Windows packet and entry checks passed. PK16.04 is complete, with 236 completed steps and 27 open. [Live restoration evidence](evidence/PK16.04-verification-boundary.md#live-privacy-and-friend-snapshot-across-map-servers)
