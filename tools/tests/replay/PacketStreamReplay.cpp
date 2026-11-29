@@ -1579,31 +1579,31 @@ void LoginAcceptReplyReplay()
     Require(LoginModeReplayAccess::HandshakeCleared(mode), "0x0069 acceptance did not clear login handshake state");
 
     SocketOwner charListener(socket(AF_INET, SOCK_STREAM, IPPROTO_TCP));
-    Require(charListener.value != INVALID_SOCKET, "0x0069 transition mock char-server socket creation failed");
-    sockaddr_in charAddress{};
-    charAddress.sin_family = AF_INET;
-    charAddress.sin_addr.s_addr = htonl(INADDR_LOOPBACK);
-    charAddress.sin_port = 0;
-    Require(bind(charListener.value, reinterpret_cast<sockaddr*>(&charAddress), sizeof(charAddress)) == 0,
-        "0x0069 transition mock char-server bind failed");
-    socklen_t charAddressLength = sizeof(charAddress);
-    Require(getsockname(charListener.value, reinterpret_cast<sockaddr*>(&charAddress), &charAddressLength) == 0,
-        "0x0069 transition mock char-server port query failed");
-    Require(listen(charListener.value, 1) == 0,
-        "0x0069 transition mock char-server listen failed");
+    SocketOwner unselectedListener(socket(AF_INET, SOCK_STREAM, IPPROTO_TCP));
+    const auto listenForCharacterEntry = [](SOCKET listener) {
+        sockaddr_in address{};
+        address.sin_family = AF_INET;
+        address.sin_addr.s_addr = htonl(INADDR_LOOPBACK);
+        Require(listener != INVALID_SOCKET
+            && bind(listener, reinterpret_cast<sockaddr*>(&address), sizeof(address)) == 0
+            && listen(listener, 1) == 0, "0x0069 transition mock character listener setup failed");
+        socklen_t length = sizeof(address);
+        Require(getsockname(listener, reinterpret_cast<sockaddr*>(&address), &length) == 0,
+            "0x0069 transition mock character listener port query failed");
+        return ntohs(address.sin_port);
+    };
     std::vector<u8> transitionPacket = packet;
     transitionPacket.resize(kAcceptLoginPrefixLength + 9 * kServerRecordLength);
     transitionPacket[2] = static_cast<u8>(transitionPacket.size());
     transitionPacket[3] = static_cast<u8>(transitionPacket.size() >> 8);
     const size_t chosenServerOffset = kAcceptLoginPrefixLength + 8 * kServerRecordLength;
     std::copy(backupServerRecord.begin(), backupServerRecord.end(), transitionPacket.begin() + chosenServerOffset);
-    transitionPacket[chosenServerOffset] = 127;
-    transitionPacket[chosenServerOffset + 1] = 0;
-    transitionPacket[chosenServerOffset + 2] = 0;
-    transitionPacket[chosenServerOffset + 3] = 1;
-    const u16 charPort = ntohs(charAddress.sin_port);
-    transitionPacket[chosenServerOffset + 4] = static_cast<u8>(charPort & 0xff);
-    transitionPacket[chosenServerOffset + 5] = static_cast<u8>(charPort >> 8);
+    const auto setEndpoint = [&](size_t offset, u16 port) {
+        const std::array<u8, 6> endpoint{127, 0, 0, 1, static_cast<u8>(port), static_cast<u8>(port >> 8)};
+        std::copy(endpoint.begin(), endpoint.end(), transitionPacket.begin() + offset);
+    };
+    setEndpoint(kAcceptLoginPrefixLength, listenForCharacterEntry(unselectedListener.value));
+    setEndpoint(chosenServerOffset, listenForCharacterEntry(charListener.value));
     connection->Disconnect();
     LoopbackPeer transitionPeer(*connection);
     LoginModeReplayAccess transitionMode;
@@ -1621,10 +1621,13 @@ void LoginAcceptReplyReplay()
     Require(g_windowMgr.GetLoginStatus() == "Login: account accepted by server."
             && transitionMode.NextSubMode() == CLoginMode::LoginSubMode_ServerSelect,
         "production 0x0069 acceptance did not schedule the character-server picker");
-    auto* oldMode = SkillPacketReplayAccess::Current();
-    const auto oldType = SkillPacketReplayAccess::CurrentType();
+    struct RestoreMode {
+        CMode* mode = SkillPacketReplayAccess::Current();
+        int type = SkillPacketReplayAccess::CurrentType();
+        ~RestoreMode() { SkillPacketReplayAccess::Restore(mode, type); }
+    } restoreMode;
     SkillPacketReplayAccess::Restore(&transitionMode, 0);
-    transitionMode.EnterPendingSubModeForReplay();
+    transitionMode.OnRun();
     auto* picker = g_windowMgr.m_selectServerWnd;
     Require(picker && picker->m_show && picker->IsCharacterServerPicker()
         && picker->GetEntry(0).label == "char-main" && picker->GetEntry(8).label == "More servers",
@@ -1635,10 +1638,9 @@ void LoginAcceptReplyReplay()
         && picker->GetEntry(1).label == "Previous servers",
         "the character-server picker did not reveal the next page");
     picker->OnLBtnDown(picker->m_x + 20, picker->m_y + 36);
-    Require(transitionMode.NextSubMode() == CLoginMode::LoginSubMode_ConnectChar,
+    Require(transitionMode.NextSubMode() == CLoginMode::LoginSubMode_ConnectChar && !connection->IsOpen(),
         "the character-server picker did not confirm the selected endpoint");
-    transitionMode.EnterPendingSubModeForReplay();
-    SkillPacketReplayAccess::Restore(oldMode, oldType);
+    transitionMode.OnRun();
     Require(connection->IsOpen() && LoginModeReplayAccess::IsConnected(transitionMode),
         "accepted 0x0069 character-server endpoint did not establish the production connection");
     Require(SelectSocket(charListener.value, true, false,
@@ -1653,10 +1655,27 @@ void LoginAcceptReplyReplay()
     const std::vector<u8> capturedEnter = ReceiveExactSocket(acceptedChar.value, expectedEnter.size());
     Require(capturedEnter == expectedEnter,
         "accepted 0x0069 endpoint did not send the selected-source 17-byte CA_ENTER frame");
+    Require(SelectSocket(unselectedListener.value, true, false, std::chrono::milliseconds(25)) == 0,
+        "the character-server chooser also connected to the unselected first server");
     Require(g_windowMgr.GetLoginStatus() == "Login: waiting for character list...",
         "accepted 0x0069 endpoint did not enter the character-list wait state");
+    std::vector<u8> roster(4 + 24, 0);
+    std::copy_n(expectedEnter.begin() + 2, 4, roster.begin());
+    roster[4] = 0x6b;
+    roster[6] = 24;
+    Require(send(acceptedChar.value, reinterpret_cast<const char*>(roster.data()),
+        static_cast<int>(roster.size()), 0) == static_cast<int>(roster.size()),
+        "chosen character server could not send the raw AID and empty roster");
+    WaitKernelPending(PacketStreamReplayAccess::Native(*connection), roster.size());
+    transitionMode.OnRun();
+    Require(transitionMode.NextSubMode() == CLoginMode::LoginSubMode_CharSelect && transitionMode.GetCharCount() == 0,
+        "chosen character server did not advance from its raw AID into the roster");
+    transitionMode.OnRun();
+    Require(g_windowMgr.m_selectCharWnd && g_windowMgr.m_selectCharWnd->m_show,
+        "the selected character server's roster did not open the character chooser");
     connection->Disconnect();
     g_windowMgr.RemoveAllWindows();
+    SkillPacketReplayAccess::Restore(restoreMode.mode, restoreMode.type);
     std::cout << "{\"case_id\":\"login_accept_to_char_server_transition\",\"contract_id\":\"PK44.LOGIN-REPLIES\",\"fixture_id\":\"PK44-0069-accept-to-0065-loopback-transition\",\"production_entry\":\"CRagConnection::RecvPacket -> CLoginMode::PollNetwork -> OnAcceptLogin -> OnChangeState(ConnectChar) -> Connect/SendPacket\",\"login_frame_hex\":\"" << Hex(transitionPacket) << "\",\"char_enter_expected_hex\":\"" << Hex(expectedEnter) << "\",\"char_enter_captured_hex\":\"" << Hex(capturedEnter) << "\",\"server_endpoint_from_0069_reached\":true,\"char_server_connected\":true,\"character_list_wait_status\":true,\"visible_acceptance_ui_not_verified\":true,\"network_scope\":\"loopback mock char server only\",\"outcome\":\"PASS\"}\n";
 
     std::vector<u8> partialRecordPacket(packet.begin(), packet.begin() + kAcceptLoginPrefixLength + kServerRecordLength);

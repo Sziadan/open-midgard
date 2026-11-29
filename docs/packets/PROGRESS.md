@@ -5603,3 +5603,9 @@ Commit subject `test(PK46.03): verify character control requests over loopback`.
 The production login form now has a loopback replay from the account and password edit controls through the Connect button and login mode tick. It captures the selected 55-byte 0064, verifies that no auxiliary request is sent under the plain profile, and checks sign-in recovery after a silent account service. The test uses synthetic credentials and a disposable settings directory. Full packet stream, world-entry handoff, and plan validation passed. Live account-service acceptance remains open. [Account control evidence](evidence/PK46.03-account-login-send-gates.md#production-sign-in-control-replay)
 
 Commit subject `test(PK46.03): verify account sign-in controls over loopback`. Next is verifying character-server choice against multiple offered endpoints.
+
+## 2026-11-29 — PK46.03 selected character-server roster handoff
+
+The server picker now has a production replay from 0069 to the selected second-page endpoint. Two endpoints listen on loopback. Only the selected peer receives the 17-byte 0065, then its raw AID and framed empty 006B open the character chooser through the normal login ticks. Full packet stream, world-entry handoff, and plan validation passed. Live server acceptance remains open. [Endpoint replay evidence](evidence/PK46.03-character-server-entry-path.md#selected-endpoint-and-roster-replay)
+
+Commit subject `test(PK46.03): verify selected character-server roster handoff`. Next is the PK48.04 audit of the remaining login and character rows.
