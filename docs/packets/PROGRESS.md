@@ -6046,3 +6046,7 @@ Verified the offensive cursor and click matrix against a Poring and an allied gu
 ## 2026-11-29 — PK28.04 and PK29.04 Linux Qt modifier dispatch
 
 The Linux Qt host now carries mouse and keyboard modifiers through gameplay dispatch. The Linux replay verified immediate and reserved companion moves, armed actor and ground skill reservation, and clearing modifiers on focus loss. The Linux release linked, and Windows packet replay and roster return passed. [Linux Qt evidence](evidence/PK48.04-world-entry-and-companion-candidate.md#linux-qt-companion-modifier-dispatch)
+
+## 2026-11-29 — PK28.04 Windows desktop Homunculus rename
+
+Windows keyboard and mouse events exercised the rename editor and both confirmations. The server refused the first name and preserved the editor, then accepted the corrected name and stored the one-time lock. The client returned to the roster. [Desktop rename evidence](evidence/PK48.04-world-entry-and-companion-candidate.md#windows-desktop-homunculus-rename)
