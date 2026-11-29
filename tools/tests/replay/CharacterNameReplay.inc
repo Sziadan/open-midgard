@@ -1,8 +1,16 @@
 std::string ReplayResolveHoveredActorName(CGameMode& mode, CGameActor& actor);
 
-void ActorNameRequestReplyReplay()
+void ActorNameRequestReplyReplay(bool legacy = false)
 {
-    SetCase("actor_name_request_reply", "PK46.02", "selected-008c-0095-0195",
+    using ro::net::MapGameplaySendProfileId;
+    const char* fixture = legacy ? "legacy-0094-0095-0195" : "selected-008c-0095-0195";
+    const u8 opcode = legacy ? 0x94 : 0x8c;
+    const size_t idOffset = legacy ? 2 : 7;
+    const size_t frameSize = idOffset + 4;
+    const auto& profile = ro::net::GetActiveMapGameplaySendProfile();
+    Require(profile.id == (legacy ? MapGameplaySendProfileId::Legacy : MapGameplaySendProfileId::PacketVer23)
+        && profile.getCharNameRequest == opcode, "actor name replay selected the wrong gameplay profile");
+    SetCase("actor_name_request_reply", "PK46.02", fixture,
         "production hover label and sender -> loopback -> actor-name handler");
     constexpr u32 npcId = 0x12345678;
     constexpr u32 playerId = npcId + 1;
@@ -21,20 +29,25 @@ void ActorNameRequestReplyReplay()
     Require(ReplayResolveHoveredActorName(mode, npc) == "NPC" && mode.m_actorNameByGIDReqTimer.empty(),
         "offline hover armed the actor name retry timer");
     LoopbackPeer peer(*connection);
-    const auto expectRequest = [&](CGameActor& actor, u8 firstIdByte) {
+    const auto expectRequest = [&](CGameActor& actor) {
         ReplayResolveHoveredActorName(mode, actor);
-        auto bytes = peer.ReceiveExact(11);
-        std::fill_n(bytes.begin() + 2, 5, 0);
-        Require(bytes == std::vector<u8>{0x8c, 0, 0, 0, 0, 0, 0, firstIdByte, 0x56, 0x34, 0x12},
-            "hover name request differs from selected registry");
+        const auto captured = peer.ReceiveExact(frameSize);
+        const std::array<u8, 4> id{
+            static_cast<u8>(actor.m_gid), static_cast<u8>(actor.m_gid >> 8),
+            static_cast<u8>(actor.m_gid >> 16), static_cast<u8>(actor.m_gid >> 24)};
+        Require(captured[0] == opcode && captured[1] == 0
+            && std::equal(id.begin(), id.end(), captured.begin() + idOffset)
+            && SelectSocket(peer.peer.value, true, false, std::chrono::milliseconds(25)) == 0,
+            "hover name request differs from the profile registry");
+        return captured;
     };
-    expectRequest(npc, 0x78);
+    const auto npcRequest = expectRequest(npc);
     ReplayResolveHoveredActorName(mode, npc);
     Require(SelectSocket(peer.peer.value, true, false, std::chrono::milliseconds(30)) == 0,
         "hover name request flooded during the cooldown");
     mode.m_actorNameByGIDReqTimer[npcId] = GetTickCount() - 1000u;
-    expectRequest(npc, 0x78);
-    expectRequest(player, 0x79);
+    expectRequest(npc);
+    expectRequest(player);
 
     TestConnection input;
     CGameModePacketRouter router;
@@ -94,19 +107,16 @@ void ActorNameRequestReplyReplay()
 
     auto aliasReply = playerReply;
     std::vector<u8> aliasVanish{0x80, 0, 0, 0, 0, 0, 0};
-    std::vector<u8> expectedRequest{0x8c, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0};
     for (unsigned byte = 0; byte < 4; ++byte) {
         const auto value = static_cast<u8>(ownAlias >> (8 * byte));
-        aliasReply[2 + byte] = aliasVanish[2 + byte] = expectedRequest[7 + byte] = value;
+        aliasReply[2 + byte] = aliasVanish[2 + byte] = value;
     }
     dispatch(aliasReply);
     Require(mode.m_actorNameListByGID.count(ownAlias) == 0,
         "an unresolved disguise alias accepted an unsolicited name reply");
-    ReplayResolveHoveredActorName(mode, shadow);
-    auto aliasRequest = peer.ReceiveExact(expectedRequest.size());
-    std::fill_n(aliasRequest.begin() + 2, 5, 0);
-    Require(aliasRequest == expectedRequest && mode.m_actorNameByGIDReqTimer.count(ownAlias) == 1,
-        "self-disguise name request lost its selected wire alias");
+    expectRequest(shadow);
+    Require(mode.m_actorNameByGIDReqTimer.count(ownAlias) == 1,
+        "self-disguise name request lost its pending wire alias");
     dispatch(aliasReply);
     Require(ReplayResolveHoveredActorName(mode, shadow) == "Trader"
             && mode.m_actorNameListByGID.at(ownAlias).guildTitle == "Officer"
@@ -123,6 +133,8 @@ void ActorNameRequestReplyReplay()
     g_session.m_gid = savedGid;
     mode.m_runtimeActors.clear();
     connection->Disconnect();
+    std::cout << "{\"case_id\":\"actor_name_request_reply\",\"fixture_id\":\"" << fixture
+        << "\",\"captured_packet_hex\":\"" << Hex(npcRequest) << "\",\"outcome\":\"PASS\"}\n";
 }
 
 void CharacterNameReplyIsolationReplay()

@@ -8196,25 +8196,34 @@ void TakeItemProductionSendReplay(bool legacy = false)
 
 bool ReplaySendChangeDirectionPacket(u8 headDir, u8 dir);
 
-void ChangeDirectionProductionSendReplay()
+void ChangeDirectionProductionSendReplay(bool legacy = false)
 {
-    SetCase("change_direction_production_send", "PK46.02", "PK01.02-final-0085-changedir",
+    using ro::net::MapGameplaySendProfileId;
+    const char* fixture = legacy ? "legacy-009b-changedir" : "PK01.02-final-0085-changedir";
+    const u8 opcode = legacy ? 0x9b : 0x85;
+    const size_t headDirOffset = legacy ? 2 : 7;
+    const size_t dirOffset = legacy ? 4 : 10;
+    const size_t frameSize = dirOffset + 1;
+    SetCase("change_direction_production_send", "PK46.02", fixture,
         "TryRequestChangeDirFromScreenPoint -> SendChangeDirRequestPacket -> CRagConnection::SendPacket");
     const ro::net::MapGameplaySendProfile& profile = ro::net::GetActiveMapGameplaySendProfile();
-    Require(profile.id == ro::net::MapGameplaySendProfileId::PacketVer23 && profile.changeDir == 0x0085,
-        "replay fixture requires the default PacketVer23 change-direction profile");
+    Require(profile.id == (legacy ? MapGameplaySendProfileId::Legacy : MapGameplaySendProfileId::PacketVer23)
+        && profile.changeDir == opcode, "direction replay selected the wrong gameplay profile");
     CRagConnection* const connection = CRagConnection::instance();
     connection->Disconnect();
     Require(!ReplaySendChangeDirectionPacket(0x23, 6), "change-direction sender reported success without an open connection");
     LoopbackPeer peer(*connection);
     Require(ReplaySendChangeDirectionPacket(0x23, 6), "production change-direction sender rejected an open loopback connection");
-    const std::vector<u8> captured = peer.ReceiveExact(11);
-    Require(captured.size() == 11 && captured[0] == 0x85 && captured[1] == 0x00,
-        "production change-direction sender did not emit the selected server's 0x0085 eleven-byte frame");
-    Require(captured[7] == 0x23 && captured[8] == 0x00 && captured[10] == 0x06,
-        "production direction fields differ from the selected server's byte-7/byte-10 positions");
+    const auto captured = peer.ReceiveExact(frameSize);
+    Require(captured[0] == opcode && captured[1] == 0 && captured[headDirOffset] == 0x23
+        && captured[headDirOffset + 1] == 0 && captured[dirOffset] == 6
+        && SelectSocket(peer.peer.value, true, false, std::chrono::milliseconds(25)) == 0,
+        "production direction frame differs from the profile registry");
     connection->Disconnect();
-    std::cout << "{\"case_id\":\"change_direction_production_send\",\"contract_id\":\"PK46.02\",\"fixture_id\":\"PK01.02-final-0085-changedir\",\"captured_packet_hex\":\"" << Hex(captured) << "\",\"length\":11,\"head_dir_offset\":7,\"dir_offset\":10,\"closed_connection_rejected\":true,\"outcome\":\"PASS\"}\n";
+    std::cout << "{\"case_id\":\"change_direction_production_send\",\"contract_id\":\"PK46.02\",\"fixture_id\":\""
+        << fixture << "\",\"captured_packet_hex\":\"" << Hex(captured) << "\",\"length\":" << frameSize
+        << ",\"head_dir_offset\":" << headDirOffset << ",\"dir_offset\":" << dirOffset
+        << ",\"closed_connection_rejected\":true,\"outcome\":\"PASS\"}\n";
 }
 
 void CartOffProductionSendReplay()
@@ -14999,9 +15008,17 @@ void SelectedLocalMovementReplay()
     std::cout << "{\"case_id\":\"selected_local_movement\",\"outcome\":\"PASS\"}\n";
 }
 
-void ServerTimeNotificationReplay()
+void ServerTimeNotificationReplay(bool legacy = false)
 {
-    SetCase("server_time_notification", "PK45.03", "selected-0089-007f",
+    using ro::net::MapGameplaySendProfileId;
+    const char* fixture = legacy ? "legacy-007e-007f" : "selected-0089-007f";
+    const u8 opcode = legacy ? 0x7e : 0x89;
+    const size_t tickOffset = legacy ? 2 : 4;
+    const size_t frameSize = tickOffset + 4;
+    const auto& profile = ro::net::GetActiveMapGameplaySendProfile();
+    Require(profile.id == (legacy ? MapGameplaySendProfileId::Legacy : MapGameplaySendProfileId::PacketVer23)
+        && profile.tickSend == opcode, "time replay selected the wrong gameplay profile");
+    SetCase("server_time_notification", "PK45.03", fixture,
         "SendTimeSyncRequest -> CRagConnection -> production map router and clock");
     CSession clock;
     clock.SetServerTime(0xffff0000u);
@@ -15041,19 +15058,25 @@ void ServerTimeNotificationReplay()
             && !mode.m_receiveSyneRequestTime && g_session.GetAveragePingTime() == 6,
         "unpaired time notification did not initialize the clock without affecting ping");
 
-    Require(mode.SendTimeSyncRequest(true), "could not send selected time request");
-    const auto sent = peer.ReceiveExact(8);
-    const u32 tick = mode.m_syncRequestTime;
-    Require(sent[0] == 0x89 && sent[1] == 0 && sent[4] == static_cast<u8>(tick)
-            && sent[5] == static_cast<u8>(tick >> 8) && sent[6] == static_cast<u8>(tick >> 16)
-            && sent[7] == static_cast<u8>(tick >> 24),
-        "selected time request differs from the server registry's opcode, length, or tick offset");
+    const auto expectTimeRequest = [&] {
+        const auto captured = peer.ReceiveExact(frameSize);
+        const u32 tick = mode.m_syncRequestTime;
+        const std::array<u8, 4> tickBytes{static_cast<u8>(tick), static_cast<u8>(tick >> 8),
+            static_cast<u8>(tick >> 16), static_cast<u8>(tick >> 24)};
+        Require(captured[0] == opcode && captured[1] == 0
+            && std::equal(tickBytes.begin(), tickBytes.end(), captured.begin() + tickOffset)
+            && SelectSocket(peer.peer.value, true, false, std::chrono::milliseconds(25)) == 0,
+            "time request differs from the profile registry");
+        return captured;
+    };
+    Require(mode.SendTimeSyncRequest(true), "could not send time request");
+    const auto sent = expectTimeRequest();
     const u64 first = mode.m_syncRequestId;
     mode.m_syncRequestTime = timeGetTime() - 1500;
     Require(!mode.SendTimeSyncRequest(false), "time sync retried before the outstanding request expired");
     mode.m_syncRequestTime = timeGetTime() - 4000;
     Require(mode.SendTimeSyncRequest(false) && mode.m_syncRequestId > first, "time sync did not retry a pending request");
-    peer.ReceiveExact(8);
+    expectTimeRequest();
     mode.m_syncRequestTime = timeGetTime() - 300;
     receive(reply);
     Require(!mode.m_receiveSyneRequestTime && g_session.GetAveragePingTime() == 6,
@@ -15065,10 +15088,11 @@ void ServerTimeNotificationReplay()
     Require(!mode.SendTimeSyncRequest(false), "answered time sync used the three-second retry interval");
     mode.m_syncRequestTime = timeGetTime() - 13000;
     Require(mode.SendTimeSyncRequest(false), "regular time sync did not resume after twelve seconds");
-    peer.ReceiveExact(8);
+    expectTimeRequest();
     connection.Disconnect();
     Require(connection.ConsumeTimeSyncReply() == 0, "socket close retained pending time-sync replies");
-    std::cout << "{\"case_id\":\"server_time_notification\",\"outcome\":\"PASS\"}\n";
+    std::cout << "{\"case_id\":\"server_time_notification\",\"fixture_id\":\"" << fixture
+        << "\",\"captured_packet_hex\":\"" << Hex(sent) << "\",\"outcome\":\"PASS\"}\n";
 }
 #include "InventoryMutationAckReplay.inc"
 #include "ItemUseFeedbackReplay.inc"
@@ -15417,6 +15441,13 @@ int main(int argc,char** argv){try{
     }
     if (argc > 1 && std::string_view(argv[1]) == "--legacy-character-name") {
         CharacterNameRequestReplyReplay(true);
+        CConnection::Cleanup();
+        return 0;
+    }
+    if (argc > 1 && std::string_view(argv[1]) == "--legacy-actor-and-time") {
+        ActorNameRequestReplyReplay(true);
+        ChangeDirectionProductionSendReplay(true);
+        ServerTimeNotificationReplay(true);
         CConnection::Cleanup();
         return 0;
     }

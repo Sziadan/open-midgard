@@ -5707,3 +5707,8 @@ Corrected legacy 00A2 inventory drop to the six-byte form and implemented the le
 ## 2026-11-29 — PK46.02 legacy items, movement and character names
 
 Captured legacy 00A7 item use, 0085 movement and 009F pickup through the production senders. The item replay verifies the historical basic rejection and extended success paths. Verified from eAthena's player initialization that the extended acknowledgment uses the account ID. Configured the missing 0193 character-ID lookup and captured its six-byte frame. The replay checks failure recovery, retry and the 0194 reply cache. All five focused CTest cases passed, the client built with deployment disabled, and the plan checker passed. Next, extend the on-screen actor-name replay for legacy 0094. [Legacy send evidence](evidence/PK46.02-inventory-link-audit-2026-11-05.md#legacy-movement-pickup-and-item-use)
+
+
+## 2026-11-29 — PK46.02 legacy actor names, direction and time sync
+
+Extended the production replays to verify legacy 0094 actor names, 009B direction and 007E time requests. The actor replay covers both reply forms, retry and cache isolation. The clock replay covers a fragmented 007F reply, rollover and retry ownership. All four focused CTest cases passed, including the default packet stream and world-entry handoff, and the plan checker passed. Next, capture both historical 0072 zone-entry layouts through the production login handoff. [Legacy actor and clock evidence](evidence/PK46.02-inventory-link-audit-2026-11-05.md#legacy-actor-names-direction-and-time-sync)
