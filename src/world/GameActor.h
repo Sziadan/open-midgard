@@ -574,6 +574,11 @@ public:
 
     void BeginPreMove(int destCellX, int destCellZ);
     void ProcessPreMove();
+    bool HasPendingMoveAck(u32 now) const
+    {
+        constexpr u32 kMoveAckTimeoutMs = 1000;
+        return m_isWaitingMoveAck && now - m_moveReqTick <= kMoveAckTimeoutMs;
+    }
 
     int m_destCellX, m_destCellZ;
     u32 m_attackReqTime, m_preMoveStartTick;

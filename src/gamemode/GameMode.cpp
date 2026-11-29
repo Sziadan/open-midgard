@@ -4838,7 +4838,6 @@ constexpr u32 kHeldMoveRequestIntervalMs = 75;
 constexpr int kHeldMoveRetargetThresholdCells = 2;
 constexpr int kHeldMoveDirectionalExtensionCells = 4;
 constexpr u32 kHeldMoveDirectionalRetargetNearEndMs = 80;
-constexpr u32 kMoveAckTimeoutMs = 1000;
 constexpr u32 kAttackChaseRequestIntervalMs = 1200;
 constexpr u32 kAttackRetryIntervalMs = 1200;
 constexpr u32 kTimeSyncIntervalMs = 12000;
@@ -5296,7 +5295,7 @@ bool IsValidMoveCell(const CGameMode& mode,
     return CanFindMovePath(mode, sourceTileX, sourceTileY, requestedTileX, requestedTileY, candidateTileX, candidateTileY);
 }
 
-bool SendMoveRequestPacket(int dstX, int dstY)
+bool SendMoveRequestPacket(int dstX, int dstY, u32 requestTick = GetTickCount())
 {
     const ro::net::MapGameplaySendProfile& profile = ro::net::GetActiveMapGameplaySendProfile();
     bool sent = false;
@@ -5327,7 +5326,7 @@ bool SendMoveRequestPacket(int dstX, int dstY)
         if (CGameMode* gameMode = g_modeMgr.GetCurrentGameMode()) {
             if (gameMode->m_world && gameMode->m_world->m_player) {
                 gameMode->m_world->m_player->m_isWaitingMoveAck = 1;
-                gameMode->m_world->m_player->m_moveReqTick = GetTickCount();
+                gameMode->m_world->m_player->m_moveReqTick = requestTick;
             }
         }
     }
@@ -5407,11 +5406,7 @@ bool LocalPlayerHasPendingMoveAck(const CGameMode& mode, u32 now)
     }
 
     const CPlayer* player = mode.m_world->m_player;
-    if (!player->m_isWaitingMoveAck) {
-        return false;
-    }
-
-    return now - player->m_moveReqTick <= kMoveAckTimeoutMs;
+    return player->HasPendingMoveAck(now);
 }
 
 bool SendGlobalChatMessage(const char* playerName, const std::string& message)
@@ -7772,7 +7767,16 @@ void PumpHeldMoveRequest(CGameMode& mode)
     }
 }
 
-void PumpSkillChaseRequest(CGameMode& mode)
+bool SkillApproachNeedsMove(const CPlayer& player, int tileX, int tileY, u32 now)
+{
+    if (player.HasPendingMoveAck(now)) {
+        return false;
+    }
+    // A destination with an expired acknowledgment can be retried.
+    return player.m_isWaitingMoveAck || player.m_destCellX != tileX || player.m_destCellZ != tileY;
+}
+
+void PumpSkillChaseRequest(CGameMode& mode, u32 now)
 {
     if (!mode.m_world || !mode.m_world->m_player) {
         return;
@@ -7856,19 +7860,16 @@ void PumpSkillChaseRequest(CGameMode& mode)
             return;
         }
 
-        if (player->m_destCellX == approachTileX && player->m_destCellZ == approachTileY) {
+        if (!SkillApproachNeedsMove(*player, approachTileX, approachTileY, now)) {
             return;
         }
         if (player->m_stateId == 2) {
             return;
         }
 
-        player->m_destCellX = approachTileX;
-        player->m_destCellZ = approachTileY;
-        if (!player->m_isWaitingMoveAck || timeGetTime() > player->m_moveReqTick + 1000) {
-            player->m_isWaitingMoveAck = 1;
-            player->m_moveReqTick = timeGetTime();
-            SendMoveRequestPacket(approachTileX, approachTileY);
+        if (SendMoveRequestPacket(approachTileX, approachTileY, now)) {
+            player->m_destCellX = approachTileX;
+            player->m_destCellZ = approachTileY;
         }
         return;
     }
@@ -7964,7 +7965,7 @@ void PumpSkillChaseRequest(CGameMode& mode)
             return;
         }
 
-        if (player->m_destCellX == approachTileX && player->m_destCellZ == approachTileY) {
+        if (!SkillApproachNeedsMove(*player, approachTileX, approachTileY, now)) {
             return;
         }
         const bool specialSkillUnitJob = target->m_job == 141 || target->m_job == 143 || target->m_job == 152;
@@ -7972,12 +7973,9 @@ void PumpSkillChaseRequest(CGameMode& mode)
             return;
         }
 
-        player->m_destCellX = approachTileX;
-        player->m_destCellZ = approachTileY;
-        if (!player->m_isWaitingMoveAck || timeGetTime() > player->m_moveReqTick + 1000) {
-            player->m_isWaitingMoveAck = 1;
-            player->m_moveReqTick = timeGetTime();
-            SendMoveRequestPacket(approachTileX, approachTileY);
+        if (SendMoveRequestPacket(approachTileX, approachTileY, now)) {
+            player->m_destCellX = approachTileX;
+            player->m_destCellZ = approachTileY;
         }
         return;
     }
@@ -8085,17 +8083,12 @@ void PumpSkillChaseRequest(CGameMode& mode)
         return;
     }
 
-    if (player->m_destCellX == chaseTileX && player->m_destCellZ == chaseTileY) {
+    if (!SkillApproachNeedsMove(*player, chaseTileX, chaseTileY, now)) {
         return;
     }
     if (player->m_stateId == 2) {
         return;
     }
-
-    // Ref stores the requested approach cell before message 91. CPlayer::SendMsg
-    // then applies its strict one-second resend gate before message 151.
-    player->m_destCellX = chaseTileX;
-    player->m_destCellZ = chaseTileY;
 
     int moveTileX = chaseTileX;
     int moveTileY = chaseTileY;
@@ -8134,10 +8127,9 @@ void PumpSkillChaseRequest(CGameMode& mode)
         }
     }
 
-    if (!player->m_isWaitingMoveAck || timeGetTime() > player->m_moveReqTick + 1000) {
-        player->m_isWaitingMoveAck = 1;
-        player->m_moveReqTick = timeGetTime();
-        SendMoveRequestPacket(moveTileX, moveTileY);
+    if (SendMoveRequestPacket(moveTileX, moveTileY, now)) {
+        player->m_destCellX = chaseTileX;
+        player->m_destCellZ = chaseTileY;
     }
 }
 
@@ -10987,7 +10979,8 @@ bool ReplayRequestPendingMercenaryTrap(CGameMode& mode, const CSkill& unit, bool
 {
     return RequestPendingMercenaryTrap(mode, unit, shift);
 }
-void ReplayPumpSkillChase(CGameMode& mode){PumpSkillChaseRequest(mode);}
+void ReplayPumpSkillChase(CGameMode& mode){PumpSkillChaseRequest(mode, GetTickCount());}
+void ReplayPumpSkillChaseAt(CGameMode& mode, u32 now){PumpSkillChaseRequest(mode, now);}
 void ReplayClearSkillChase(CGameMode& mode){ClearSkillChase(mode);}
 bool ReplaySendMapMoveRequestPacket(int dstX, int dstY)
 {
@@ -12454,7 +12447,7 @@ void CGameMode::OnUpdate() {
     const DWORD ensureViewEnd = GetTickCount();
 
     const DWORD heldMoveStart = GetTickCount();
-    PumpSkillChaseRequest(*this);
+    PumpSkillChaseRequest(*this, GetTickCount());
     UpdateAttackChase();
     PumpPendingPickupRequest(*this);
     PumpHeldMoveRequest(*this);

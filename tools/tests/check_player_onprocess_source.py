@@ -76,6 +76,6 @@ assert "void CPlayer::ProcessPreMove()" in CURRENT
 assert "void CPlayer::BeginPreMove(int destCellX, int destCellZ)" in CURRENT
 assert "CPlayer::ProcessProceed" not in CURRENT  # modern route is in GameMode.cpp
 GAME_MODE = (ROOT / "src/gamemode/GameMode.cpp").read_text(encoding="utf-8", errors="replace")
-assert "PumpSkillChaseRequest(*this)" in GAME_MODE
+assert "PumpSkillChaseRequest(*this, GetTickCount())" in GAME_MODE
 assert "localPlayer->ProcessPreMove()" in GAME_MODE
 print("AUDIT PASS: source OnProcess branches map to shared state/audio, delayed pre-move and modern skill-proceed routes; legacy chat-balloon UI is excluded")

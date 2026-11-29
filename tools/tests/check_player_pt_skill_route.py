@@ -146,16 +146,15 @@ ordered_current = (
     "if (distance <= static_cast<double>(5 * skillRange) + 5.5 || destinationIsPlayerCell)",
     "player->SendMsg(nullptr,42,0,0,0)",
     "player->SendMsg(nullptr,13,0,0,0)",
-    "player->m_destCellX == chaseTileX && player->m_destCellZ == chaseTileY",
+    "if (!SkillApproachNeedsMove(*player, chaseTileX, chaseTileY, now))",
     "player->m_stateId == 2",
     "std::atan2(static_cast<long double>(target->m_pos.x - player->m_pos.x)",
-    "timeGetTime() > player->m_moveReqTick + 1000",
-    "player->m_isWaitingMoveAck = 1",
-    "player->m_moveReqTick = timeGetTime()",
-    "SendMoveRequestPacket(moveTileX, moveTileY)",
+    "if (SendMoveRequestPacket(moveTileX, moveTileY, now))",
+    "player->m_destCellX = chaseTileX",
+    "player->m_destCellZ = chaseTileY",
 )
 positions = [targeted_pump_route.find(token) for token in ordered_current]
-assert all(position >= 0 for position in positions), "missing current PT_SKILL route operation"
+assert all(position >= 0 for position in positions), f"missing current PT_SKILL route operation: {[token for token, position in zip(ordered_current, positions) if position < 0]}"
 assert positions == sorted(positions), "current PT_SKILL source operations changed order"
 dispatch_pos = targeted_pump_route.find("player->SendMsg(nullptr,42,0,0,0)")
 assert dispatch_pos >= 0 and targeted_pump_route.find("ClearSkillChase(mode);", dispatch_pos) > dispatch_pos
@@ -176,6 +175,22 @@ assert "const float normalizedDirectionX = static_cast<float>(inverseLength * de
 assert "const float projectedOffsetX = static_cast<float>(static_cast<double>(5 * skillRange) * normalizedDirectionX)" in targeted_pump_route
 assert "const float projectedOffsetZ = static_cast<float>(static_cast<double>(5 * skillRange) * (inverseLength * deltaZ))" in targeted_pump_route
 assert "TryRequestMoveToCell" not in targeted_pump_route, "source PT_SKILL must not route through generalized path candidate selection"
+assert pump_route.count("SkillApproachNeedsMove(*player,") == 3, \
+    "all three source PT_SKILL approach branches must share the elapsed ACK gate"
+assert pump_route.count("SendMoveRequestPacket(approachTileX, approachTileY, now)") == 2 \
+    and pump_route.count("SendMoveRequestPacket(moveTileX, moveTileY, now)") == 1, \
+    "all source PT_SKILL approach sends must pass the sampled tick to the success-only writer"
+
+# All player movement ACK gates share elapsed-time semantics; only a successful
+# socket send arms the common ACK state and stamps the caller's sampled tick.
+player_header = (ROOT / "src/world/GameActor.h").read_text(encoding="utf-8", errors="replace")
+assert re.search(r"bool HasPendingMoveAck\(u32 now\) const[\s\S]*?return m_isWaitingMoveAck && now - m_moveReqTick <= kMoveAckTimeoutMs;", player_header), \
+    "shared move-ACK helper must keep the inclusive, wrap-safe elapsed-time boundary"
+move_sender = extract_definition(ROOT / "src/gamemode/GameMode.cpp", "bool SendMoveRequestPacket(")
+mode_cpp = (ROOT / "src/gamemode/GameMode.cpp").read_text(encoding="utf-8", errors="replace")
+assert re.search(r"bool SendMoveRequestPacket\(int dstX, int dstY, u32 requestTick = GetTickCount\(\)\)", mode_cpp)
+assert re.search(r"if \(sent\)[\s\S]*?m_isWaitingMoveAck = 1;[\s\S]*?m_moveReqTick = requestTick;", move_sender), \
+    "common movement sender must arm and stamp ACK state only after a successful send"
 
 normalized_pump = normalize(targeted_pump_route)
 expected_neighbors = "{{1, 0}}, {{1, 1}}, {{1, -1}}, {{-1, 0}}, {{-1, 1}}, {{-1, -1}}, {{0, 1}}, {{0, -1}}"

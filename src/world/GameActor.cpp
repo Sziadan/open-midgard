@@ -9526,9 +9526,10 @@ void CPlayer::SetState(int state)
 
         // Ref routes message 91 through CPlayer::SendMsg. Its gameplay state
         // updates are retained here; the following CMode message 151 is a no-op.
-        if (!m_isWaitingMoveAck || timeGetTime() > m_moveReqTick + 1000) {
+        const u32 now = GetTickCount();
+        if (!HasPendingMoveAck(now)) {
             m_isWaitingMoveAck = 1;
-            m_moveReqTick = timeGetTime();
+            m_moveReqTick = now;
         }
     }
 

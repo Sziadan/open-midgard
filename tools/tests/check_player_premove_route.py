@@ -124,10 +124,10 @@ assert fallback_pos < second_path_pos < current_premove.index("m_moveDestY = req
 for token in (
     "localPlayer->ProcessPreMove()",
     "m_world->m_player->ProcessState()",
-    "PumpSkillChaseRequest(*this)",
+    "PumpSkillChaseRequest(*this, GetTickCount())",
 ):
     assert token in update_body, f"missing modern OnUpdate stage: {token}"
 assert update_body.index("localPlayer->ProcessPreMove()") < update_body.index("m_world->m_player->ProcessState()")
-assert update_body.index("localPlayer->ProcessPreMove()") < update_body.index("PumpSkillChaseRequest(*this)")
+assert update_body.index("localPlayer->ProcessPreMove()") < update_body.index("PumpSkillChaseRequest(*this, GetTickCount())")
 
 print("The modern ordinary-click route arms and processes the Ref delayed pre-move before skill pursuit.")

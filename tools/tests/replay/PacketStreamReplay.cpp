@@ -7461,6 +7461,7 @@ void PartyMarkerGameModeExitReplay()
 }
 
 bool ReplaySendMapMoveRequestPacket(int dstX, int dstY);
+void ReplayPumpSkillChaseAt(CGameMode& mode, u32 now);
 bool ReplayRequestUseInventoryItem(u16 itemIndex);
 bool ReplaySendUseSkillToIdPacket(u16 skillId, u16 skillLevel, u32 targetGid);
 bool ReplaySendTakeItemRequestPacket(u32 objectAid);
@@ -7472,16 +7473,82 @@ void MapMovementProductionSendReplay()
     const ro::net::MapGameplaySendProfile& profile = ro::net::GetActiveMapGameplaySendProfile();
     Require(profile.id == ro::net::MapGameplaySendProfileId::PacketVer23 && profile.walkToXY == 0x00A7,
         "replay fixture requires the default PacketVer23 movement profile");
+    C3dAttr attr;
+    attr.m_width = attr.m_height = 64;
+    attr.m_zoom = 10;
+    attr.m_cells.resize(64 * 64);
+    CPlayer player;
+    CGameActor target;
+    CWorld world;
+    CGameMode mode;
+    world.m_attr = &attr;
+    world.m_player = &player;
+    mode.m_world = &world;
+    struct RestoreMoveMode {
+        CGameMode& mode;
+        CMode* previous = SkillPacketReplayAccess::Current();
+        int previousType = SkillPacketReplayAccess::CurrentType();
+        ~RestoreMoveMode()
+        {
+            mode.m_runtimeActors.clear();
+            mode.m_world = nullptr;
+            SkillPacketReplayAccess::Restore(previous, previousType);
+        }
+    } restore{mode};
+    SkillPacketReplayAccess::SetCurrent(&mode);
+
     CRagConnection* const connection = CRagConnection::instance();
     connection->Disconnect();
     Require(!ReplaySendMapMoveRequestPacket(341, 683), "movement sender reported success without an open connection");
+    Require(!player.m_isWaitingMoveAck, "failed movement write armed an acknowledgment");
     LoopbackPeer peer(*connection);
+    const u32 beforeSend = GetTickCount();
     Require(ReplaySendMapMoveRequestPacket(341, 683), "production movement sender rejected an open loopback connection");
+    Require(player.HasPendingMoveAck(player.m_moveReqTick)
+        && player.m_moveReqTick - beforeSend <= GetTickCount() - beforeSend,
+        "successful movement write did not arm an acknowledgment on the movement clock");
     const std::vector<u8> captured = peer.ReceiveExact(8);
     Require(captured.size() == 8 && captured[0] == 0xA7 && captured[1] == 0x00,
         "production movement sender did not emit the selected server's 0x00A7 eight-byte frame");
     Require(captured[5] == 0x55 && captured[6] == 0x6A && captured[7] == 0xB0,
         "production movement destination differs from the selected server's byte-5 coordinate field");
+
+    connection->Disconnect();
+    player.m_isWaitingMoveAck = 0;
+    player.m_destCellX = player.m_destCellZ = -1;
+    mode.GetClientCoor(20, 20, player.m_pos.x, player.m_pos.z);
+    mode.GetClientCoor(40, 40, target.m_pos.x, target.m_pos.z);
+    target.m_gid = 0x77000001;
+    target.m_job = 1002;
+    mode.m_runtimeActors.emplace(target.m_gid, &target);
+    player.m_proceedType.type = 3;
+    player.m_proceedTargetGid = target.m_gid;
+    player.m_skillId = 28;
+    player.m_skillUseLevel = 1;
+    player.m_skillAttackRange = 5;
+    mode.SynchronizePlayerSkillProceed(&player, false);
+
+    constexpr u32 firstAttempt = 0xfffffe0cu;
+    ReplayPumpSkillChaseAt(mode, firstAttempt);
+    Require(!player.m_isWaitingMoveAck && player.m_destCellX == -1 && player.m_destCellZ == -1,
+        "failed skill approach write consumed its destination or armed an acknowledgment");
+    LoopbackPeer retryPeer(*connection);
+    ReplayPumpSkillChaseAt(mode, firstAttempt);
+    const auto firstApproach = retryPeer.ReceiveExact(8);
+    Require(firstApproach[0] == 0xa7 && firstApproach[1] == 0
+        && player.m_isWaitingMoveAck && player.m_moveReqTick == firstAttempt,
+        "skill approach could not retry the unsent destination after reconnect");
+    ReplayPumpSkillChaseAt(mode, firstAttempt + 999u);
+    ReplayPumpSkillChaseAt(mode, firstAttempt + 1000u);
+    Require(player.m_moveReqTick == firstAttempt
+        && SelectSocket(retryPeer.peer.value, true, false, std::chrono::milliseconds(20)) == 0,
+        "skill approach retried inside the wrapped 1000 ms acknowledgment window");
+    ReplayPumpSkillChaseAt(mode, firstAttempt + 1001u);
+    const auto retriedApproach = retryPeer.ReceiveExact(8);
+    Require(player.m_moveReqTick == firstAttempt + 1001u
+        && std::equal(firstApproach.begin() + 5, firstApproach.end(), retriedApproach.begin() + 5),
+        "expired movement acknowledgment did not retry the same destination");
+
     connection->Disconnect();
     std::cout << "{\"case_id\":\"map_movement_production_send\",\"contract_id\":\"PK46.02\",\"fixture_id\":\"PK01.02-final-00a7-walktoxy\",\"captured_packet_hex\":\"" << Hex(captured) << "\",\"length\":8,\"destination_offset\":5,\"closed_connection_rejected\":true,\"outcome\":\"PASS\"}\n";
 }

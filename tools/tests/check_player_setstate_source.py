@@ -71,7 +71,7 @@ _, impl = body(IMPL, impl_marker)
 impl_requirements = [
     r"previousState\s*==\s*3[\s\S]*?return",
     r"state\s*!=\s*1[\s\S]*?m_destCellX\s*=\s*-1[\s\S]*?m_destCellZ\s*=\s*-1",
-    r"m_isPreengageStateOfMove[\s\S]*?previousState\s*==\s*2\s*\|\|\s*previousState\s*==\s*5\s*\|\|\s*previousState\s*==\s*6[\s\S]*?m_preengageXOfMove\s*=\s*-1[\s\S]*?m_preengageYOfMove\s*=\s*-1[\s\S]*?m_isPreengageStateOfMove\s*=\s*0[\s\S]*?!m_isWaitingMoveAck\s*\|\|\s*timeGetTime\(\)\s*>\s*m_moveReqTick\s*\+\s*1000[\s\S]*?m_isWaitingMoveAck\s*=\s*1[\s\S]*?m_moveReqTick\s*=\s*timeGetTime\(\)",
+    r"m_isPreengageStateOfMove[\s\S]*?previousState\s*==\s*2\s*\|\|\s*previousState\s*==\s*5\s*\|\|\s*previousState\s*==\s*6[\s\S]*?m_preengageXOfMove\s*=\s*-1[\s\S]*?m_preengageYOfMove\s*=\s*-1[\s\S]*?m_isPreengageStateOfMove\s*=\s*0[\s\S]*?const u32 now = GetTickCount\(\);[\s\S]*?if \(!HasPendingMoveAck\(now\)\)[\s\S]*?m_isWaitingMoveAck\s*=\s*1[\s\S]*?m_moveReqTick\s*=\s*now",
     r"state\s*==\s*3[\s\S]*?PlaceEffect\(m_pos,\s*372,\s*300,\s*0\)[\s\S]*?nextState\s*=\s*3",
     r"CPc::SetState\(nextState\)",
 ]
@@ -82,5 +82,8 @@ for pattern in impl_requirements:
     cursor += match.end()
 assert "g_checkBOT" not in impl and not re.search(r"\bg_se_go\s*=", impl), "anti-cheat or legacy full-screen post-process state entered gameplay port"
 assert "SendMsg(GameMode, 5" not in impl and "SendMsg(151" not in impl, "source-confirmed no-op base mode messages should not acquire fabricated behavior"
+player_header = (ROOT / "src/world/GameActor.h").read_text(encoding="utf-8", errors="replace")
+assert re.search(r"bool HasPendingMoveAck\(u32 now\) const[\s\S]*?return m_isWaitingMoveAck && now - m_moveReqTick <= kMoveAckTimeoutMs;", player_header), \
+    "shared move-ACK helper must preserve inclusive, wrap-safe timeout semantics"
 print("PASS current implementation: source-ordered branch guards, move-ack gate, effect 372 launch, and CPc delegation")
 print("Scope exclusions: anti-cheat g_checkBOT and legacy renderer full-screen g_se_go; CMode messages 5/151 are source no-ops")

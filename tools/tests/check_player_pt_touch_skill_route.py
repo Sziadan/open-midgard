@@ -161,14 +161,14 @@ ordered = (
     "if (specialSkillUnitJob && skillId == 0)",
     "player->SendMsg(nullptr,29,0,0,0)",
     "player->SendMsg(nullptr,42,0,0,0)",
-    "player->m_destCellX == approachTileX && player->m_destCellZ == approachTileY",
+    "if (!SkillApproachNeedsMove(*player, approachTileX, approachTileY, now))",
     "player->m_stateId == 2 && !specialSkillUnitJob",
+    "if (SendMoveRequestPacket(approachTileX, approachTileY, now))",
     "player->m_destCellX = approachTileX",
-    "timeGetTime() > player->m_moveReqTick + 1000",
-    "SendMoveRequestPacket(approachTileX, approachTileY)",
+    "player->m_destCellZ = approachTileY",
 )
 positions = [touch_pump.find(token) for token in ordered]
-assert all(position >= 0 for position in positions), "missing current PT_TOUCH_SKILL route operation"
+assert all(position >= 0 for position in positions), f"missing current PT_TOUCH_SKILL route operation: {[token for token, position in zip(ordered, positions) if position < 0]}"
 assert positions == sorted(positions), "current PT_TOUCH_SKILL operation order changed"
 assert touch_pump.find("player->SendMsg(nullptr,13,0,0,0)",touch_pump.index("player->SendMsg(nullptr,42,0,0,0)"))>=0
 assert "serverInRange" not in touch_pump

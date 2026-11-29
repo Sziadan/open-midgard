@@ -5525,3 +5525,9 @@ Commit subject `test(PK28.04): verify reserved companion orders retire by family
 The packet-driven recharge timer tracks tick zero as an active deadline. The state 13 cast pose expires at equality. The overlay fills at equality and closes after it, leaving ordinary cast-pose completion to its existing server result path. The extracted production checks cover a start at zero and a deadline across rollover. The deployment-disabled application build, all 213 application checks, all 484 standalone checks, and the plan validator passed. Live cast presentation acceptance remains open. [Cast acknowledgment evidence](evidence/PK45.03-skill-cast-ack-deferred.md#cast-recharge-deadline)
 
 Commit subject `packet(PK45.03): keep cast recharge timing across clock rollover`. Next is the movement acknowledgment retry audit.
+
+## 2026-11-29 — PK45.03 movement acknowledgment retry
+
+The movement requests and pre-engage paths now share an elapsed acknowledgment check. A successful skill approach write records its destination and arms the wait. A failed write leaves the approach available to retry. The production loopback replay verifies reconnect, the inclusive 1000 ms wrap boundary, and retransmission of the same destination at 1001 ms. The deployment-disabled build, all 213 application checks, and all 484 standalone checks passed. Live movement acceptance remains open. [Movement evidence](evidence/PK45.03-self-move-ack.md#movement-request-retry)
+
+Commit subject `packet(PK45.03): retry movement acknowledgments across clock rollover`. Next is the PK15.05 party map-entry source and replay review.
