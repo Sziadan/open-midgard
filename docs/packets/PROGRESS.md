@@ -6092,3 +6092,7 @@ The command-list render check compares all 79 defined table entries with the rev
 ## 2026-11-29 — PK09.21 party master EXP confirmation
 
 The live selected server accepted one EXP-only request from the party settings window, returned the confirmed value, and preserved the party's item setting in SQL. Confirming the current value closed the window without a repeat request. Replay covers failed-send retry, a server update during selection, and party departure. [Party option evidence](evidence/PK46.02-map-party-option-change-request.md#party-master-confirmation)
+
+## 2026-11-29 — PK09.21 paired party option delivery
+
+Two production Windows clients joined the same party on the isolated selected server. The member's read-only confirmation closed without a request. Both clients applied the leader's confirmed EXP change and returned to their rosters. SQL recorded the new EXP flag and preserved the item option. [Two-client party evidence](evidence/PK46.02-map-party-option-change-request.md#two-online-party-members)
