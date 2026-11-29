@@ -5669,3 +5669,9 @@ Commit subject `test(PK03.03): replay the visible character-select chooser`. Nex
 The Qt Exit To Windows row sends the selected 018A, remains in the map after refusal, and can retry. The fragmented accepted response keeps the exit pending until its final byte, then closes the socket and retires the mode exactly once. The fixture verifies the mode operation and outcome and lets the queue guard handle native quit-message cleanup. Packet stream, world-entry handoff, and rendered chooser checks passed. PK03.03 is complete for the bounded mock-service step. [Visible exit evidence](evidence/PK03.03-boundary.md#visible-exit-control)
 
 Commit subject `test(PK03.03): verify visible exit acknowledgment`. Next is the PK03.04 timeout and rendered feedback review.
+
+## 2026-11-29 — PK03.04 disconnect timeout and visible feedback
+
+Both refusal handlers now publish their notice to the primary chat transcript. The Qt fixture attaches chat before receiving the reply and verifies the visible text. The real network update keeps both requests pending at 14,999 ms across rollover, then switches to login at 15,000 ms and preserves the timeout notice through the appropriate character or sign-in screen. The deployment-disabled application build and all three targeted checks passed. [Current lifecycle review](evidence/PK03.04-replay-audit.md#current-disconnect-field-and-lifecycle-review)
+
+Commit subject `packet(PK03.04): surface disconnect refusal and verify timeout`. PK03.04 local verification is complete. Next is the missing authorized action in the Qt player context menu.

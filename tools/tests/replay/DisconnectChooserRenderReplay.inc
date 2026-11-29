@@ -85,6 +85,13 @@ void DisconnectChooserRenderReplay(QGuiApplication& app)
                 "native pointer input on the Qt chooser failed to send and hide");
         };
 
+        g_windowMgr.EnsureChatWindowVisible();
+        auto* chat=g_windowMgr.m_chatWnd;
+        Require(chat!=nullptr,"could not attach the game chat transcript before refusal");
+        chat->SetState(7);
+        chat->Move(20,530);
+        chat->Resize(650,220);
+        chat->SelectSourceTab(0);
         selectAction();
         Require(peer.ReceiveExact(request.size())==request,"Qt chooser sent the wrong disconnect request");
         peer.Send(refusal);
@@ -100,6 +107,19 @@ void DisconnectChooserRenderReplay(QGuiApplication& app)
         Require(!g_windowMgr.GetChatEvents().empty()
             && g_windowMgr.GetChatEvents().back().text==notice,
             "Qt chooser refusal did not publish the expected result");
+        sync();
+        const auto* state=qobject_cast<QtUiState*>(adapter.stateObject());
+        Require(state!=nullptr,"disconnect refusal lost the Qt state adapter");
+        const auto lines=state->chatWindowLines();
+        bool visibleNotice=false;
+        for(qsizetype index=0;index<lines.size();++index) {
+            const auto* row=find(find,view.rootObject(),QStringLiteral("sourceChatRow%1").arg(index));
+            if(row && row->isVisible() && row->property("text").toString()==QString::fromLatin1(notice)) {
+                visibleNotice=true;
+                break;
+            }
+        }
+        Require(visibleNotice,"disconnect refusal did not appear in the visible Qt transcript");
         selectAction();
     };
     MapToLoginModeHandoffReplay([&](CGameMode& mode,LoopbackPeer& peer) {

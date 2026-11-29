@@ -143,7 +143,7 @@
         "docs/packets/evidence/PK45.03-disconnect-ack.md",
         "docs/packets/evidence/PK47.04-cross-stage-legacy.md"
       ],
-      "commit_subject": "packet(PK03.04): exercise shared timeout preamble"
+      "commit_subject": "packet(PK03.04): surface disconnect refusal and verify timeout"
     },
     "PK04.01": {
       "status": "COMPLETED",

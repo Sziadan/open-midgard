@@ -1,6 +1,9 @@
-void MapToLoginModeHandoffReplay(const std::function<void(CGameMode&, LoopbackPeer&)>& chooseReturn = {})
+void MapToLoginModeHandoffReplay(const std::function<void(CGameMode&, LoopbackPeer&)>& chooseReturn = {},
+    bool disconnectTimeouts = false)
 {
-    SetCase("map_to_login_mode_handoff", "PK10.04", "PK10.04-return-and-reconnect-refusal",
+    SetCase(disconnectTimeouts ? "disconnect_timeout_mode_handoff" : "map_to_login_mode_handoff",
+        disconnectTimeouts ? "PK03.04" : "PK10.04",
+        disconnectTimeouts ? "PK03.04-wrapped-network-timeout" : "PK10.04-return-and-reconnect-refusal",
         "production map router -> CModeMgr::Run -> CLoginMode::OnInit -> login or character UI");
     MapTransitionLifetimeSnapshot saved;
     const CModeMgr manager = g_modeMgr;
@@ -77,9 +80,30 @@ void MapToLoginModeHandoffReplay(const std::function<void(CGameMode&, LoopbackPe
                     "could not activate the return-to-character request");
                 Require(mapPeer.ReceiveExact(3) == std::vector<u8>{0xb2, 0x00, 0x01},
                     "could not issue the production return-to-character request");
+            } else if (disconnectTimeouts) {
+                Require(mode.SendMsg(CGameMode::GameMsg_RequestExitToWindows, 0, 0, 0) != 0
+                    && mapPeer.ReceiveExact(4) == std::vector<u8>{0x8a, 0x01, 0, 0},
+                    "could not issue the production exit request for timeout");
             } else {
                 mode.m_mapLoadingStage = CGameMode::MapLoading_AwaitReconnect;
                 mode.m_mapLoadingStartTick = GetTickCount();
+            }
+            if (disconnectTimeouts) {
+                const auto action = returning ? PendingDisconnectAction::ReturnToCharSelect
+                    : PendingDisconnectAction::ExitToWindows;
+                constexpr u32 start = 0xffffff00u;
+                MarkPendingDisconnectActionSent(start);
+                const auto generation = g_modeMgr.GetOperationGeneration();
+                Require(mode.ProcessNetworkUpdate(connection, router, 8, start + 14999u)
+                    && connection.IsOpen() && GetPendingDisconnectAction() == action
+                    && g_modeMgr.GetOperationGeneration() == generation,
+                    "disconnect expired before its true network update deadline");
+                Require(!mode.ProcessNetworkUpdate(connection, router, 8, start + 15000u)
+                    && !connection.IsOpen() && GetPendingDisconnectAction() == PendingDisconnectAction::None
+                    && g_modeMgr.GetOperationGeneration() == generation + 1
+                    && g_modeMgr.GetLastOperation() == ModeOperationKind::Switch,
+                    "disconnect did not switch to login at the network update deadline");
+                return;
             }
             const std::vector<u8> reply = returning ? std::vector<u8>{0xb3, 0x00, 0x01}
                 : std::vector<u8>{0x81, 0x00, 0x08};
@@ -117,10 +141,16 @@ void MapToLoginModeHandoffReplay(const std::function<void(CGameMode&, LoopbackPe
                 mode.CLoginMode::OnRun();
                 Require(g_windowMgr.m_selectCharWnd && g_windowMgr.m_selectCharWnd->m_show && !g_windowMgr.m_loginWnd,
                     "character selection window did not open after the character reply");
+                if (disconnectTimeouts) {
+                    Require(g_windowMgr.GetLoginStatus() == "Login: disconnect timed out."
+                        && LoginModeReplayAccess::DeferredStatus(mode).empty(),
+                        "return timeout notice did not survive the transient character reconnect");
+                }
             } else {
                 Require(!connection.IsOpen() && g_windowMgr.m_loginWnd && g_windowMgr.m_loginWnd->m_show
                     && !g_windowMgr.m_selectCharWnd
-                    && g_windowMgr.GetLoginStatus() == "Map server denied world authentication (code 8). Sign in again to retry."
+                    && g_windowMgr.GetLoginStatus() == (disconnectTimeouts ? "Login: disconnect timed out."
+                        : "Map server denied world authentication (code 8). Sign in again to retry.")
                     && LoginModeReplayAccess::DeferredStatus(mode).empty(),
                     "sign-in window did not consume and display the map authentication failure");
             }

@@ -10860,10 +10860,10 @@ void HandleDisconnectCharacterAck(CGameMode&, const PacketView& packet)
     const PendingDisconnectAction pendingAction = GetPendingDisconnectAction();
     if (pendingAction == PendingDisconnectAction::ReturnToCharSelect && packet.data[2] == 0) {
         ClearPendingDisconnectAction();
-        g_windowMgr.PushChatEvent(
+        g_windowMgr.PushSourceChatEvent(
             "The character server refused the character-select request.",
             0x00FF4040u,
-            kChatChannelSystem);
+            kChatChannelSystem, ro::chat::NoticeRoute::Normal, ro::chat::NoticeType::None);
         return;
     }
     if (!IsReturnToCharSelectAck(pendingAction, packet.data[2])) {
@@ -10891,10 +10891,10 @@ void HandleDisconnectAck(CGameMode&, const PacketView& packet)
     switch (DecideDisconnectAck(action, result)) {
     case DisconnectAckDecision::Refused:
         ClearPendingDisconnectAction();
-        g_windowMgr.PushChatEvent(
+        g_windowMgr.PushSourceChatEvent(
             "The server refused the disconnect request.",
             0x00FF4040u,
-            kChatChannelSystem);
+            kChatChannelSystem, ro::chat::NoticeRoute::Normal, ro::chat::NoticeType::None);
         break;
     case DisconnectAckDecision::ExitToWindows:
         ClearPendingDisconnectAction();

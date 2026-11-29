@@ -15252,6 +15252,7 @@ int main(int argc,char** argv){try{
         MapReconnectAccountEchoReplay();
         ModeLoopHandoffReplay();
         MapToLoginModeHandoffReplay();
+        MapToLoginModeHandoffReplay({},true);
         CConnection::Cleanup();
         return 0;
     }
