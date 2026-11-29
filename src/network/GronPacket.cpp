@@ -48,6 +48,7 @@ void FillPacketSizeTable(PacketSizeTable& packetSizeTable)
     SetPacketSize(0x0071, 28);
     SetPacketSize(0x0072, 25);
     SetPacketSize(0x0073, 11);
+    SetPacketSize(0x0074, 3);               // ZC_REFUSE_ENTER
     SetPacketSize(0x0078, 55);
     SetPacketSize(0x0079, 53);
     SetPacketSize(0x007A, 58);

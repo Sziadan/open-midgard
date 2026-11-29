@@ -439,6 +439,19 @@ if(RO_BUILD_PACKET_REPLAY_TESTS)
     add_test(NAME packet_zone_entry_22_checks COMMAND packet_stream_replay_checks --zone-entry-22)
     set_tests_properties(packet_zone_entry_22_checks PROPERTIES TIMEOUT 30
         ENVIRONMENT "OPEN_MIDGARD_DATA_DIR=${item_use_22_settings}")
+    foreach(legacy_zone_layout IN ITEMS compact padded)
+        set(legacy_zone_settings "${CMAKE_CURRENT_BINARY_DIR}/packet-zone-entry-legacy-${legacy_zone_layout}")
+        set(legacy_zone_profile legacy0072)
+        if(legacy_zone_layout STREQUAL "padded")
+            set(legacy_zone_profile legacy0072padded22)
+        endif()
+        file(GENERATE OUTPUT "${legacy_zone_settings}/open-midgard.ini"
+            CONTENT "[Packets]\nMapSendProfile=packetver22\nZoneConnectProfile=${legacy_zone_profile}\n")
+        add_test(NAME packet_zone_entry_legacy_${legacy_zone_layout}_checks
+            COMMAND packet_stream_replay_checks --zone-entry-legacy-${legacy_zone_layout})
+        set_tests_properties(packet_zone_entry_legacy_${legacy_zone_layout}_checks PROPERTIES TIMEOUT 30
+            ENVIRONMENT "OPEN_MIDGARD_DATA_DIR=${legacy_zone_settings}")
+    endforeach()
     add_test(NAME packet_pet_status_22_checks COMMAND packet_stream_replay_checks --pet-status-22)
     set_tests_properties(packet_pet_status_22_checks PROPERTIES TIMEOUT 30
         ENVIRONMENT "OPEN_MIDGARD_DATA_DIR=${item_use_22_settings}")

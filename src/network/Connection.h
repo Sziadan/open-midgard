@@ -78,6 +78,7 @@ public:
         None,
         UnknownOpcode,
         InvalidVariableLength,
+        AccountIdEchoMismatch,
     };
 
     CRagConnection();
@@ -101,7 +102,7 @@ public:
     bool IsWaitingForPetCaptureResult() const { return m_waitingForPetCaptureResult; }
     bool ConsumePetCaptureResult();
     bool RecvPacket(char* buffer);
-    bool ExpectRawAccountIdEcho(u32 expectedAccountId);
+    bool ExpectRawAccountIdEcho(u32 expectedAccountId, bool allowZoneRefusal = false);
 
 protected:
     void OnConnect() override;
@@ -110,6 +111,7 @@ protected:
 private:
     friend struct PacketStreamReplayAccess;
     bool m_waitingForRawAccountIdEcho = false;
+    bool m_allowZoneRefusalBeforeRawEcho = false;
     bool m_waitingForPetCaptureResult = false;
     u64 m_timeSyncRequestsSent = 0;
     u64 m_timeSyncRepliesReceived = 0;

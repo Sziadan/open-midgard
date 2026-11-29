@@ -1454,8 +1454,10 @@ void CLoginMode::OnUpdate() {
         if (m_isConnected && !CRagConnection::instance()->IsOpen()) {
             const CRagConnection::ReceiveError receiveError = CRagConnection::instance()->GetLastReceiveError();
             if (m_zoneEntrySentAt) {
-                const char* message = receiveError == CRagConnection::ReceiveError::UnknownOpcode
-                    ? "Map server sent an unknown packet before world entry. Sign in again to retry."
+                const char* message = receiveError == CRagConnection::ReceiveError::AccountIdEchoMismatch
+                    ? "Map server replied with a different account ID. Sign in again to retry."
+                    : receiveError == CRagConnection::ReceiveError::UnknownOpcode
+                        ? "Map server sent an unknown packet before world entry. Sign in again to retry."
                     : receiveError == CRagConnection::ReceiveError::InvalidVariableLength
                         ? "Map server sent a malformed packet before world entry. Sign in again to retry."
                         : "Map server closed the connection before world entry. Sign in again to retry.";
@@ -2182,6 +2184,11 @@ void CLoginMode::OnChangeState(int newState) {
         }
 
         const u16 zoneOpcode = static_cast<u16>(zonePacket[0]) | (static_cast<u16>(zonePacket[1]) << 8);
+        if (zoneOpcode == PacketProfile::LegacyMapServerSend::kWantToConnection
+            && !CRagConnection::instance()->ExpectRawAccountIdEcho(g_session.m_aid, true)) {
+            FailZoneEntry("Map server closed the connection before world entry. Sign in again to retry.");
+            break;
+        }
         if (!CRagConnection::instance()->SendPacket(
                 reinterpret_cast<const char*>(zonePacket.data()), zonePacketLength)) {
             CRagConnection::instance()->Disconnect();
@@ -2314,7 +2321,7 @@ void CLoginMode::PollNetwork()
             }
             continue;
         }
-        if (m_zoneEntrySentAt && (id == 0x006A || id == 0x0081)) {
+        if (m_zoneEntrySentAt && (id == 0x006A || id == 0x0074 || id == 0x0081)) {
             const unsigned code = pkt[2];
             char message[128]{};
             if (id == 0x0081 && code == 1) {
@@ -2322,7 +2329,7 @@ void CLoginMode::PollNetwork()
             } else if (id == 0x0081 && code == 8) {
                 FailZoneEntry("Map server still recognizes the previous session. Sign in again to retry.");
             } else {
-                const char* reason = id == 0x006A ? "rejected the world-entry request" : "denied world authentication";
+                const char* reason = id == 0x0081 ? "denied world authentication" : "rejected the world-entry request";
                 std::snprintf(message, sizeof(message), "Map server %s (code %u). Sign in again to retry.",
                     reason, code);
                 FailZoneEntry(message);

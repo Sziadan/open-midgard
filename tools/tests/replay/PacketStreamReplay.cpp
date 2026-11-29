@@ -2989,8 +2989,25 @@ void LoginCharacterRefusalReplay()
     std::cout << "{\"case_id\":\"login_character_refusal\",\"contract_id\":\"PK44.CHAR-LIST-ENTRY\",\"fixture_id\":\"PK44-006c-refuse-enter-selected-source\",\"production_entry\":\"CRagConnection::RecvPacket -> CLoginMode::PollNetwork -> OnRefuseChar -> ShowLoginErrorDialog -> Disconnect -> Login\",\"input_frame_hex\":\"" << Hex(packet) << "\",\"frame_length\":3,\"result\":0,\"status\":\"Character server denied entry. Sign in again to retry.\",\"connected_state_cleared\":true,\"returns_to_login\":true,\"connection_closed\":true,\"native_dialog_controls_verified\":" << (RO_PLATFORM_WINDOWS ? "true" : "false") << ",\"outcome\":\"PASS\"}\n";
 }
 
-void LoginZoneServerNotificationReplay(bool packetVer22 = false)
+enum class ZoneEntryFixture { Selected, PacketVer22, LegacyCompact, LegacyPadded };
+
+void LoginZoneServerNotificationReplay(ZoneEntryFixture fixture = ZoneEntryFixture::Selected)
 {
+    using namespace ro::net;
+    const bool packetVer22 = fixture == ZoneEntryFixture::PacketVer22;
+    const bool padded = fixture == ZoneEntryFixture::LegacyPadded;
+    const bool legacy = padded || fixture == ZoneEntryFixture::LegacyCompact;
+    const auto layout = padded ? ZoneConnectPacketLayout::Padded22
+        : packetVer22 ? ZoneConnectPacketLayout::Legacy26 : ZoneConnectPacketLayout::Compact19;
+    const auto& zone = GetActiveZonePacketProfile();
+    const u16 opcode = legacy ? 0x0072 : packetVer22 ? 0x009b : 0x0436;
+    Require(zone.wantToConnectionLayout == layout && zone.wantToConnection == opcode, "wrong zone profile");
+    if (legacy) {
+        Require(GetActiveMapReceiveProfile().id == PacketVersionId::PacketVer22
+            && GetActiveMapGameplaySendProfile().id == (padded ? MapGameplaySendProfileId::PacketVer22
+                                                              : MapGameplaySendProfileId::Legacy),
+            "historical zone override selected the wrong gameplay or receive profile");
+    }
     SetCase("login_zone_server_notification", "PK44.CHAR-LIST-ENTRY", "PK44-0071-zonesvr-selected-source", "CRagConnection::RecvPacket -> CLoginMode::PollNetwork -> OnNotifyZonesvr");
     CRagConnection* const connection = CRagConnection::instance();
     connection->Disconnect();
@@ -3072,9 +3089,10 @@ void LoginZoneServerNotificationReplay(bool packetVer22 = false)
     const int oldX = g_session.m_playerPosX;
     const int oldY = g_session.m_playerPosY;
     const int oldDir = g_session.m_playerDir;
-    g_session.m_aid = 0x11223344;
+    g_session.m_aid = legacy ? 0x11220081 : 0x11223344;
     g_session.m_authCode = 0x55667788;
     g_session.m_sex = 1;
+    const u32 beforeZoneConnect = timeGetTime();
     mode.EnterPendingSubModeForReplay();
     Require(connection->IsOpen() && LoginModeReplayAccess::IsConnected(mode),
         "ZoneConnect did not open the endpoint from 0x0071");
@@ -3085,23 +3103,28 @@ void LoginZoneServerNotificationReplay(bool packetVer22 = false)
         "zone listener did not receive the production connection");
     SocketOwner zonePeer(accept(zoneListener.value, nullptr, nullptr));
     Require(zonePeer.value != INVALID_SOCKET, "zone listener could not accept the production connection");
-    const auto request = ReceiveExactSocket(zonePeer.value, packetVer22 ? 26 : 19);
-    const std::vector<u8> prefix{0x36, 0x04, 0x44, 0x33, 0x22, 0x11, 0x40, 0x30, 0x20, 0x10,
+    const auto request = ReceiveExactSocket(zonePeer.value, packetVer22 ? 26 : padded ? 22 : 19);
+    const std::array<u8, 12> identity{legacy ? u8{0x81} : u8{0x44}, legacy ? u8{0} : u8{0x33},
+        0x22, 0x11, 0x40, 0x30, 0x20, 0x10,
         0x88, 0x77, 0x66, 0x55};
     const auto matchesField = [&](size_t expectedOffset, size_t wireOffset) {
-        return std::equal(prefix.begin() + expectedOffset, prefix.begin() + expectedOffset + 4,
+        return std::equal(identity.begin() + expectedOffset, identity.begin() + expectedOffset + 4,
             request.begin() + wireOffset);
     };
-    if (packetVer22) {
-        Require(request[0] == 0x9b && request[1] == 0 && matchesField(2, 4) && matchesField(6, 9)
-            && matchesField(10, 17) && request[25] == 1, "PacketVer22 zone request fields differ");
-    } else {
-        Require(std::equal(prefix.begin(), prefix.end(), request.begin()) && request[18] == 1,
-            "PacketVer23 zone request fields differ");
-    }
+    const size_t aidOffset = packetVer22 ? 4 : padded ? 5 : 2;
+    const size_t gidOffset = packetVer22 || padded ? 9 : 6;
+    const size_t authOffset = packetVer22 ? 17 : padded ? 13 : 10;
+    const size_t tickOffset = authOffset + 4;
+    u32 clientTick = 0;
+    for (unsigned i = 0; i < 4; ++i) clientTick |= u32(request[tickOffset + i]) << (8 * i);
+    Require(request[0] == static_cast<u8>(opcode) && request[1] == static_cast<u8>(opcode >> 8)
+        && matchesField(0, aidOffset) && matchesField(4, gidOffset) && matchesField(8, authOffset)
+        && clientTick - beforeZoneConnect <= timeGetTime() - beforeZoneConnect
+        && request.back() == 1, "zone request fields differ from the profile registry");
     Require(SelectSocket(zonePeer.value, true, false, std::chrono::milliseconds(30)) == 0,
         "selected zone request exceeded its registered frame length");
-    const std::array<u8, 6> aidEcho{0x83, 0x02, 0x44, 0x33, 0x22, 0x11};
+    const std::vector<u8> aidEcho = legacy ? std::vector<u8>{0x81, 0, 0x22, 0x11}
+        : std::vector<u8>{0x83, 0x02, 0x44, 0x33, 0x22, 0x11};
     const auto sendZoneBytes = [](SOCKET peer, const u8* data, int length) {
         Require(::send(peer, reinterpret_cast<const char*>(data), length, 0) == length,
             "mock zone peer could not send its reply");
@@ -3112,14 +3135,16 @@ void LoginZoneServerNotificationReplay(bool packetVer22 = false)
     Require(mode.WaitingForZoneEntry() && PacketStreamReplayAccess::BufferedBytes(*connection) == 3,
         "fragmented map account echo changed world-entry state");
     std::vector<u8> echoRemainder(aidEcho.begin() + 3, aidEcho.end());
-    echoRemainder.insert(echoRemainder.end(), aidEcho.begin(), aidEcho.end());
+    if (!legacy) echoRemainder.insert(echoRemainder.end(), aidEcho.begin(), aidEcho.end());
     sendZoneBytes(zonePeer.value, echoRemainder.data(), static_cast<int>(echoRemainder.size()));
     WaitKernelPending(PacketStreamReplayAccess::Native(*connection), static_cast<int>(echoRemainder.size()));
     LoginModeReplayAccess::RunPollNetwork(mode);
     Require(mode.WaitingForZoneEntry() && !PacketStreamReplayAccess::BufferedBytes(*connection)
         && g_modeMgr.GetOperationGeneration() == oldModeManager.GetOperationGeneration(),
-        "duplicate matching account echoes opened the world before authentication");
-    const std::array<u8, 13> acceptEnter{0xeb, 0x02, 0x78, 0x56, 0x34, 0x12, 0x27, 0x0b, 0x86, 5, 5, 0x34, 0x12};
+        "matching account echo opened the world before authentication");
+    const std::vector<u8> acceptEnter = legacy
+        ? std::vector<u8>{0x73, 0, 0x78, 0x56, 0x34, 0x12, 0x27, 0x0b, 0x86, 5, 5}
+        : std::vector<u8>{0xeb, 0x02, 0x78, 0x56, 0x34, 0x12, 0x27, 0x0b, 0x86, 5, 5, 0x34, 0x12};
     Require(::send(zonePeer.value, reinterpret_cast<const char*>(acceptEnter.data()),
         static_cast<int>(acceptEnter.size()), 0) == static_cast<int>(acceptEnter.size()),
         "mock zone peer could not send acceptance");
@@ -3133,7 +3158,7 @@ void LoginZoneServerNotificationReplay(bool packetVer22 = false)
     Require(g_modeMgr.GetOperationGeneration() != oldModeManager.GetOperationGeneration()
         && g_modeMgr.GetRequestedModeType() == 1 && g_session.m_playerPosX == 156
         && g_session.m_playerPosY == 184 && g_session.m_playerDir == 6 && connection->IsOpen()
-        && !mode.WaitingForZoneEntry() && g_session.m_playerFont == 0x1234,
+        && !mode.WaitingForZoneEntry() && g_session.m_playerFont == (legacy ? 0 : 0x1234),
         "selected zone acceptance did not schedule GameMode with the accepted position and font");
     connection->Disconnect();
     g_modeMgr = oldModeManager;
@@ -3144,11 +3169,13 @@ void LoginZoneServerNotificationReplay(bool packetVer22 = false)
         {EntryFailure::DuplicateSession, 0x81, 8, "Map server still recognizes the previous session. Sign in again to retry."},
         {EntryFailure::UnknownBan, 0x81, 3, "Map server denied world authentication (code 3). Sign in again to retry."},
         {EntryFailure::Refusal, 0x6a, 3, "Map server rejected the world-entry request (code 3). Sign in again to retry."},
+        {EntryFailure::Refusal, 0x74, 3, "Map server rejected the world-entry request (code 3). Sign in again to retry."},
         {EntryFailure::EchoMismatch, 0, 0, "Map server replied with a different account ID. Sign in again to retry."},
         {EntryFailure::Eof, 0, 0, "Map server closed the connection before world entry. Sign in again to retry."},
         {EntryFailure::Timeout, 0, 0, "Map server did not confirm world entry. Sign in again to retry."},
     };
     for (const auto& sample : failures) {
+        if (sample.opcode == 0x74 && !legacy) continue;
 #if RO_PLATFORM_WINDOWS
         RefusalDialogProbe dialogProbe(sample.expected);
 #endif
@@ -3162,16 +3189,17 @@ void LoginZoneServerNotificationReplay(bool packetVer22 = false)
         ReceiveExactSocket(failedPeer.value, request.size());
         if (sample.failure == EntryFailure::EchoMismatch) {
             std::vector<u8> badEcho(aidEcho.begin(), aidEcho.end());
-            badEcho[2] ^= 0xff;
+            badEcho[legacy ? 0 : 2] ^= 0xff;
             badEcho.insert(badEcho.end(), acceptEnter.begin(), acceptEnter.end());
             sendZoneBytes(failedPeer.value, badEcho.data(), static_cast<int>(badEcho.size()));
             WaitKernelPending(PacketStreamReplayAccess::Native(*connection), static_cast<int>(badEcho.size()));
-            LoginModeReplayAccess::RunPollNetwork(attempt);
+            attempt.OnUpdate();
         } else if (sample.opcode != 0) {
             std::vector<u8> refusal(sample.opcode == 0x6a ? 23 : 3, 0);
             refusal[0] = sample.opcode;
             refusal[2] = sample.result;
-            std::vector<u8> replies(aidEcho.begin(), aidEcho.end());
+            std::vector<u8> replies;
+            if (!legacy || sample.opcode == 0x74) replies = aidEcho;
             replies.insert(replies.end(), refusal.begin(), refusal.end());
             sendZoneBytes(failedPeer.value, replies.data(), static_cast<int>(replies.size()));
             const auto deadline = Clock::now() + kTimeout;
@@ -3265,7 +3293,8 @@ void LoginZoneServerNotificationReplay(bool packetVer22 = false)
     g_session.m_guildWindow = oldGuildWindow;
     g_windowMgr.RemoveAllWindows();
     std::cout << "{\"case_id\":\"login_zone_entry_selected\",\"contract_id\":\"PK46.02\",\"captured_packet_hex\":\""
-        << Hex(request) << "\",\"accept_enter_opcode\":\"02eb\",\"outcome\":\"PASS\"}\n";
+        << Hex(request) << "\",\"accept_enter_opcode\":\"" << (legacy ? "0073" : "02eb")
+        << "\",\"zone_profile\":\"" << zone.name << "\",\"outcome\":\"PASS\"}\n";
     std::cout << "{\"case_id\":\"login_zone_server_notification\",\"contract_id\":\"PK44.CHAR-LIST-ENTRY\","
         << "\"fixture_id\":\"PK44-0071-zonesvr-selected-source\",\"input_frame_hex\":\"" << Hex(packet)
         << "\",\"zone_ip\":\"127.0.0.1\",\"zone_port\":" << zonePort
@@ -15415,7 +15444,21 @@ int main(int argc,char** argv){try{
         CConnection::Cleanup();
         return 0;
     }
-    if(argc>1 && std::string(argv[1])=="--zone-entry-22") {LoginZoneServerNotificationReplay(true);CConnection::Cleanup();return 0;}
+    if (argc > 1 && std::string_view(argv[1]) == "--zone-entry-22") {
+        LoginZoneServerNotificationReplay(ZoneEntryFixture::PacketVer22);
+        CConnection::Cleanup();
+        return 0;
+    }
+    if (argc > 1 && std::string_view(argv[1]) == "--zone-entry-legacy-compact") {
+        LoginZoneServerNotificationReplay(ZoneEntryFixture::LegacyCompact);
+        CConnection::Cleanup();
+        return 0;
+    }
+    if (argc > 1 && std::string_view(argv[1]) == "--zone-entry-legacy-padded") {
+        LoginZoneServerNotificationReplay(ZoneEntryFixture::LegacyPadded);
+        CConnection::Cleanup();
+        return 0;
+    }
     if (argc > 1 && std::string_view(argv[1]) == "--combat-send-22") {
         LockedAttackStopProductionReplay(true);
         SkillTargetProductionSendReplay(true);

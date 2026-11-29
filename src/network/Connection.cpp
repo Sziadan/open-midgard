@@ -485,6 +485,7 @@ CRagConnection* CRagConnection::instance()
 void CRagConnection::OnConnect()
 {
     m_waitingForRawAccountIdEcho = false;
+    m_allowZoneRefusalBeforeRawEcho = false;
     m_waitingForPetCaptureResult = false;
     m_expectedRawAccountIdEcho = 0;
     m_lastReceiveError = ReceiveError::None;
@@ -493,6 +494,7 @@ void CRagConnection::OnConnect()
 void CRagConnection::OnClose()
 {
     m_waitingForRawAccountIdEcho = false;
+    m_allowZoneRefusalBeforeRawEcho = false;
     m_waitingForPetCaptureResult = false;
     m_expectedRawAccountIdEcho = 0;
     m_timeSyncRequestsSent = 0;
@@ -521,13 +523,14 @@ u64 CRagConnection::ConsumeTimeSyncReply()
     return m_timeSyncRepliesReceived < m_timeSyncRequestsSent ? ++m_timeSyncRepliesReceived : 0;
 }
 
-bool CRagConnection::ExpectRawAccountIdEcho(u32 expectedAccountId)
+bool CRagConnection::ExpectRawAccountIdEcho(u32 expectedAccountId, bool allowZoneRefusal)
 {
     if (!IsOpen()) {
         return false;
     }
     m_expectedRawAccountIdEcho = expectedAccountId;
     m_waitingForRawAccountIdEcho = true;
+    m_allowZoneRefusalBeforeRawEcho = allowZoneRefusal;
     return true;
 }
 
@@ -568,28 +571,36 @@ bool CRagConnection::RecvPacket(std::vector<u8>& outPacket)
     const auto extractBufferedPacket = [&]() {
         while (true) {
             if (m_waitingForRawAccountIdEcho) {
-                if (m_recvQueue.GetSize() < 4) {
+                u8 rawAccountId[4]{};
+                const auto available = (std::min)(m_recvQueue.GetSize(), 4);
+                if (available < 2 || !m_recvQueue.Peek(reinterpret_cast<char*>(rawAccountId), available)) {
                     return false;
                 }
 
-                u8 rawAccountId[4] = {};
-                if (!m_recvQueue.Pop(reinterpret_cast<char*>(rawAccountId), 4)) {
+                const u32 expectedAccountId = m_expectedRawAccountIdEcho;
+                bool matchesEchoPrefix = true;
+                for (int i = 0; i < available; ++i) {
+                    matchesEchoPrefix &= rawAccountId[i] == static_cast<u8>(expectedAccountId >> (8 * i));
+                }
+                const bool zoneRefusal = m_allowZoneRefusalBeforeRawEcho && !matchesEchoPrefix
+                    && rawAccountId[1] == 0
+                    && (rawAccountId[0] == 0x6a || rawAccountId[0] == 0x74 || rawAccountId[0] == 0x81);
+                // A fragmented echo can start with the same bytes as a refusal opcode.
+                if (!zoneRefusal && available < 4) {
                     return false;
                 }
-                const u32 receivedAccountId = static_cast<u32>(rawAccountId[0])
-                    | (static_cast<u32>(rawAccountId[1]) << 8)
-                    | (static_cast<u32>(rawAccountId[2]) << 16)
-                    | (static_cast<u32>(rawAccountId[3]) << 24);
-                const u32 expectedAccountId = m_expectedRawAccountIdEcho;
-                m_waitingForRawAccountIdEcho = false;
-                m_expectedRawAccountIdEcho = 0;
-                if (receivedAccountId != expectedAccountId) {
-                    DbgError("[Net] raw character-server account echo mismatch: expected=%u received=%u\n",
-                           expectedAccountId, receivedAccountId);
+
+                if (!zoneRefusal && !matchesEchoPrefix) {
+                    m_lastReceiveError = ReceiveError::AccountIdEchoMismatch;
                     Disconnect();
                     return false;
                 }
-                DbgLog("[Net] raw character-server account echo accepted: account=%u\n", receivedAccountId);
+                if (!zoneRefusal && !m_recvQueue.Pop(reinterpret_cast<char*>(rawAccountId), 4)) {
+                    return false;
+                }
+                m_waitingForRawAccountIdEcho = false;
+                m_allowZoneRefusalBeforeRawEcho = false;
+                m_expectedRawAccountIdEcho = 0;
             }
 
             if (m_recvQueue.GetSize() < 2) {
