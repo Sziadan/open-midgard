@@ -315,6 +315,139 @@
         Require(SelectSocket(peer.peer.value,true,false,std::chrono::milliseconds(20))==0,"non-master party route emitted an option packet");
         Require(g_windowMgr.ProcessSourceCommandWindowKey(80) && g_windowMgr.m_partyOptionWnd,"party settings did not reopen after source confirm");
         g_session.m_partyList.clear();Require(g_windowMgr.ProcessSourceCommandWindowKey(80) && !g_windowMgr.m_partyOptionWnd,"party deletion must precede current party-size guard");
+        const auto clickCommandIndex = [&](int index) {
+            const int offset = (std::max)(0, index / 2 - window->GetVisibleRowCount() + 1);
+            window->SendMsg(nullptr, 7, offset - window->GetOffset(), 0, 0);
+            window->OnLBtnDown(window->m_x + (index % 2 ? 150 : 50), window->m_y + 22 + 20 * (index / 2 - offset));
+            Require(window->GetCurrentItem() == index, "command route audit selected a different index");
+        };
+        {
+            struct CommandModeProbe final : CGameMode {
+                std::vector<std::pair<int, int>> messages;
+                bool greetingHasEmptyParameters = false;
+                msgresult_t SendMsg(int message, msgparam_t value, msgparam_t parameter, msgparam_t) override {
+                    messages.emplace_back(message, value);
+                    if (message == 47 && value == 150 && parameter) {
+                        const auto& values = *reinterpret_cast<const std::array<std::string, 3>*>(parameter);
+                        greetingHasEmptyParameters = std::all_of(values.begin(), values.end(),
+                            [](const auto& text) { return text.empty(); });
+                    }
+                    return 1;
+                }
+            } probe;
+            struct RestoreMode {
+                CMode* owner = SkillPacketReplayAccess::Current();
+                int type = SkillPacketReplayAccess::CurrentType();
+                ~RestoreMode() { SkillPacketReplayAccess::Restore(owner, type); }
+            } restoreMode;
+            SkillPacketReplayAccess::SetCurrent(&probe);
+            const auto checkDispatch = [&](int tab, const auto& table) {
+                window->GetTab()->SendMsg(nullptr, 13, tab, 0, 0);
+                for (std::size_t index = 0; index < std::size(table); ++index) {
+                    probe.messages.clear();
+                    clickCommandIndex(static_cast<int>(index));
+                    Require(probe.messages.size() == 1 && probe.messages.front() == std::pair{47, table[index].value},
+                        "command toggle/action row did not deliver its reviewed mode value exactly once");
+                }
+            };
+            checkDispatch(0, ro::chat::SourceCommandToggles);
+            checkDispatch(1, ro::chat::SourceCommandActions);
+            Require(probe.greetingHasEmptyParameters, "greeting row lost its three empty parameters");
+        }
+        {
+            struct BasicInfoProbe final : UIBasicInfoWnd {
+                std::vector<std::pair<int, int>> messages;
+                msgresult_t SendMsg(UIWindow*, int message, msgparam_t value, msgparam_t, msgparam_t) override {
+                    messages.emplace_back(message, value);
+                    return 1;
+                }
+            } probe;
+            struct RestoreBasicInfo {
+                UIBasicInfoWnd* owner = g_windowMgr.m_basicInfoWnd;
+                ~RestoreBasicInfo() { g_windowMgr.m_basicInfoWnd = owner; }
+            } restoreBasicInfo;
+            g_windowMgr.m_basicInfoWnd = &probe;
+            constexpr int keys[]{67, 65, 68, 79, 69, 87, 83, 81, 86, 71, 80, 73, 90, 72, 77, 76, 74};
+            constexpr int basicButtons[]{0, 126, 0, 127, 128, 0, 130, 129, 136, 0, 0, 0, 0, 0, 0, 0, 0};
+            window->GetTab()->SendMsg(nullptr, 13, 2, 0, 0);
+            for (const auto service : {ServiceAmerica, ServiceBrazil}) {
+                g_serviceType = service;
+                g_codePage = service == ServiceBrazil ? 1252 : 65001;
+                for (int index = 0; index < static_cast<int>(std::size(keys)); ++index) {
+                    const int key = keys[index];
+                    if (key == 87 || key == 71 || key == 80 || key == 74) continue;
+                    probe.messages.clear();
+                    const auto windows = g_windowMgr.m_children.size();
+                    const auto notices = g_windowMgr.GetChatEvents().size();
+                    clickCommandIndex(index);
+                    const int expected = basicButtons[index];
+                    Require(expected ? (probe.messages.size() == 1 && probe.messages.front() == std::pair{6, expected})
+                        : probe.messages.empty(), "regional window row delivered an unexpected Basic Info message");
+                    Require(g_windowMgr.m_children.size() == windows && g_windowMgr.GetChatEvents().size() == notices,
+                        "regional window row bypassed its Basic Info route or activated a selected no-op");
+                }
+            }
+            Require(SelectSocket(peer.peer.value, true, false, std::chrono::milliseconds(20)) == 0,
+                "regional window audit emitted an unexpected map packet");
+        }
+        {
+            struct RestoreRegionalContext {
+                CGameMode& mode;
+                decltype(mode.m_skillUseInfo) pending = mode.m_skillUseInfo;
+                decltype(g_session.m_guildWindow.id) guildId = g_session.m_guildWindow.id;
+                decltype(g_session.m_localGuild.guildId) localGuildId = g_session.m_localGuild.guildId;
+                int petJob = g_session.m_petStatus.job;
+                ~RestoreRegionalContext() {
+                    mode.m_skillUseInfo = pending;
+                    g_session.m_guildWindow.id = guildId;
+                    g_session.m_localGuild.guildId = localGuildId;
+                    g_session.m_petStatus.job = petJob;
+                }
+            } restoreRegionalContext{mode};
+            Require(!g_windowMgr.m_guildWnd && !g_windowMgr.m_partyOptionWnd && !g_windowMgr.m_petInfoWnd
+                && !g_windowMgr.m_npcMenuWnd, "regional window audit requires fresh recipient windows");
+            mode.m_skillUseInfo = {};
+            for (const auto service : {ServiceAmerica, ServiceBrazil}) {
+                g_serviceType = service;
+                g_codePage = service == ServiceBrazil ? 1252 : 65001;
+                auto* menu = static_cast<UINpcMenuWnd*>(g_windowMgr.MakeWindow(UIWindowMgr::WID_NPCMENUWND));
+                Require(menu != nullptr, "regional Merchant row requires an NPC choice owner");
+                menu->SetMenu(42, {"First", "Second"}, {1, 2});
+                menu->HandleKeyDown(VK_DOWN);
+                const auto* cart = g_windowMgr.m_selectCartWnd;
+                clickCommandIndex(5);
+                Require(menu->GetSelectedIndex() == 0 && g_windowMgr.m_selectCartWnd == cart,
+                    "regional Merchant row did not reach the source Up route");
+                g_windowMgr.DeleteWindow(menu);
+
+                g_session.m_guildWindow.id = g_session.m_localGuild.guildId = 1;
+                clickCommandIndex(9);
+                Require(g_windowMgr.m_guildWnd, "regional guild row did not open its owner");
+                std::vector<u8> guildRequests{0x4d, 0x01};
+                for (u8 tab = 0; tab <= 4; ++tab) {
+                    guildRequests.insert(guildRequests.end(), {0x4f, 0x01, tab, 0, 0, 0});
+                }
+                Require(peer.ReceiveExact(guildRequests.size()) == guildRequests,
+                    "regional guild row did not send the owner refresh sequence");
+                clickCommandIndex(9);
+                Require(!g_windowMgr.m_guildWnd, "regional guild row did not close its owner");
+
+                g_session.m_partyList = {member};
+                clickCommandIndex(10);
+                Require(g_windowMgr.m_partyOptionWnd, "regional party row did not open settings");
+                g_session.m_partyList.clear();
+                clickCommandIndex(10);
+                Require(!g_windowMgr.m_partyOptionWnd, "regional party row did not close settings");
+
+                g_session.m_petStatus.job = 1002;
+                clickCommandIndex(16);
+                Require(g_windowMgr.m_petInfoWnd, "regional pet row did not open its owner");
+                clickCommandIndex(16);
+                Require(!g_windowMgr.m_petInfoWnd, "regional pet row did not close its owner");
+            }
+            Require(SelectSocket(peer.peer.value, true, false, std::chrono::milliseconds(20)) == 0,
+                "regional window activation left an unexpected map request");
+        }
         window->SendMsg(nullptr,6,134,0,0);window->OnKeyDown(VK_RETURN);window->OnKeyDown(VK_ESCAPE);
         Require(g_windowMgr.m_commandListWnd==window,"base/default key IDs gained command close behavior");
         g_windowMgr.m_captureWindow=window->GetScrollControl();window->SendMsg(nullptr,6,135,0,0);

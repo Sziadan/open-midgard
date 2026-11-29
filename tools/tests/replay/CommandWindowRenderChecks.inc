@@ -178,6 +178,53 @@ void CheckCommandWindowUi(QGuiApplication& app,QQuickView& view,QtUiState* state
         "Brazil window-tab title/state fixture differs");
     render("command-brazil-windows");
 
+    const auto checkRows = [&](int tab, const auto& table) {
+        click(windowX + 5, windowY + 17 + tab * 45 + 1);
+        Require(window->GetTab()->m_state == tab, "command row audit did not select its tab");
+        for (const int offset : {0, 4}) {
+            window->SendMsg(nullptr, 7, offset - window->GetOffset(), 0, 0);
+            adapter.syncChat();
+            app.processEvents();
+            const auto rows = window->GetVisibleRows();
+            const auto projected = state->chatWindowUi().value("commandList").toMap().value("rows").toList();
+            const auto expectedCount = (std::min)(std::size_t{16}, std::size(table) - 2 * offset);
+            Require(window->GetOffset() == offset && rows.size() == expectedCount
+                && projected.size() == static_cast<qsizetype>(expectedCount),
+                "command row audit found a missing or padded row");
+            auto* panel = Find(view.rootObject(), "sourceCommandList");
+            Require(panel != nullptr, "command row audit lost its QML panel");
+            for (std::size_t position = 0; position < expectedCount; ++position) {
+                const auto index = 2 * offset + position;
+                const auto& expected = table[index];
+                const auto& row = rows[position];
+                const QString caption = QString::fromLatin1(expected.caption);
+                const auto projection = projected[static_cast<qsizetype>(position)].toMap();
+                Require(row.index == static_cast<int>(index) && row.value == expected.value
+                    && QString::fromStdString(row.caption) == caption
+                    && projection.value("index").toInt() == row.index
+                    && projection.value("value").toInt() == expected.value
+                    && projection.value("caption").toString() == caption,
+                    "native or projected command row disagreed with the reviewed order or caption");
+                auto* delegate = Find(panel, QStringLiteral("sourceCommandListRow%1").arg(row.index));
+                Require(delegate && delegate->isVisible() && delegate->x() == row.x && delegate->y() == row.y,
+                    "QML command row did not preserve native placement");
+                const auto children = delegate->childItems();
+                Require(std::any_of(children.begin(), children.end(), [&](auto* item) {
+                    return item->isVisible() && item->property("text").toString() == caption;
+                }), "QML command row did not render its reviewed caption");
+            }
+        }
+    };
+    g_serviceType = ServiceAmerica;
+    g_codePage = 65001;
+    checkRows(0, ro::chat::SourceCommandToggles);
+    checkRows(1, ro::chat::SourceCommandActions);
+    checkRows(2, ro::chat::SourceCommandWindows);
+    g_serviceType = ServiceBrazil;
+    g_codePage = 1252;
+    checkRows(2, ro::chat::SourceCommandWindowsBrazil);
+    window->SendMsg(nullptr, 7, -window->GetOffset(), 0, 0);
+
     mode.ProcessHelpBalloon(mode.GetHelpBalloonTick()+100);g_windowMgr.OnProcess();
     click(windowX+5,windowY+17+1);
     wheel(windowX+window->m_w-8,windowY+30,120);

@@ -6084,3 +6084,7 @@ Active, Inactive, and All filter the journal by the server's confirmed quest sta
 ## 2026-11-29 — PK09.21 quest journal sizing
 
 The quest journal now saves its width and expanded height and restores them across collapse and reopening. Its resize grip changes the page capacity and moves the footer with the frame. The existing two-pane layout sets the expanded size limits and row steps used by both renderers. [Quest journal evidence](evidence/PK09.21-command-actions.md#window-snap-command)
+
+## 2026-11-29 — PK09.21 command-list rows and activation
+
+The command-list render check compares all 79 defined table entries with the reviewed captions, values, and order across the native rows and Qt delegates. The replay checks command delivery, the regional window routes, the selected no-ops, and the guild refresh frames. DetailLevel still requires its campaign screen owner. The next local recipient check covers party master confirmation through the actual settings window. [Command-list evidence](evidence/PK09.21-command-controller.md#all-three-tabs-and-regional-tables)
