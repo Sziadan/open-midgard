@@ -228,8 +228,7 @@ void UIQuestWnd::OnLBtnUp(int x, int y)
     UIFrameWnd::OnLBtnUp(x, y);
     if (pressed != Hit(x, y)) return;
     if (pressed == kClose) {
-        SetShow(0);
-        StoreInfo();
+        g_windowMgr.PostQuit(this);
         return;
     }
     if (pressed == kToggleSize) {

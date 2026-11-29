@@ -2225,6 +2225,11 @@ UIWindow* UIWindowMgr::MakeWindowImpl(int windowId)
 
 bool UIWindowMgr::ToggleWindow(int windowId)
 {
+    if (windowId == WID_QUESTWND) {
+        if (!m_questWnd) return MakeWindow(windowId) != nullptr;
+        DeleteWindow(m_questWnd);
+        return false;
+    }
     if (windowId == WID_HOMUNSKILLLISTWND || windowId == WID_MERSKILLLISTWND) {
         auto* window = windowId == WID_HOMUNSKILLLISTWND ? m_homunSkillListWnd : m_merSkillListWnd;
         if (!window) return MakeWindow(windowId) != nullptr;
@@ -2237,9 +2242,6 @@ bool UIWindowMgr::ToggleWindow(int windowId)
     }
     UIWindow* window = nullptr;
     switch (windowId) {
-    case WID_QUESTWND:
-        window = m_questWnd;
-        break;
     case WID_STATUSWND:
         window = m_statusWnd;
         break;

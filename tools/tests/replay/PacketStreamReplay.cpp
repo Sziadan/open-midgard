@@ -12354,9 +12354,8 @@ void QuestWindowProductionReplay()
     Require(window->GetDisplay().rows.empty() && window->GetDisplay().action.empty()
             && SelectSocket(peer.peer.value, true, false, std::chrono::milliseconds(30)) == 0,
         "completed quest retained visible controls or emitted a stale activation");
-    Require(g_windowMgr.OnQtKeyDown('Q', false, false, false) && !window->m_show,
-        "Q did not close the journal");
-    g_windowMgr.DeleteWindow(window);
+    Require(g_windowMgr.OnQtKeyDown('Q', false, false, false) && !g_windowMgr.m_questWnd,
+        "Q did not retire the journal window");
     connection->Disconnect();
     SkillPacketReplayAccess::Restore(oldMode, oldModeType);
     journal = std::move(saved);
@@ -12394,6 +12393,7 @@ void QuestReconnectProductionReplay()
     WaitKernelPending(connection, static_cast<int>(list.size()));
     Require(fresh.ProcessNetworkUpdate(connection, router, 8, GetTickCount()),
         "new character did not process its quest snapshot");
+    Require(!g_windowMgr.m_questWnd, "quest snapshot opened the journal before the player requested it");
     auto* window = static_cast<UIQuestWnd*>(g_windowMgr.MakeWindow(UIWindowMgr::WID_QUESTWND));
     Require(window != nullptr, "new character could not reopen the journal");
     const auto display = window->GetDisplay();

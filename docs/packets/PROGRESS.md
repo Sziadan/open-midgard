@@ -6072,3 +6072,7 @@ The native controller holds actor-targeted skills at the exact range boundary wh
 The Windows chooser rejected a duplicate, canceled a validated rename, and committed a confirmed rename against the isolated patched `20100623` character service. SQL verified the unchanged allowance after cancellation and the consumed allowance after confirmation. On `20080910`, R opened no editor because the legacy roster lacks rename eligibility. The running selected login service returned the identical `0AE3` result for two requests and only advanced the account login count after ordinary password sign-in. Selected-profile coverage for these six opcodes stays open. [Windows chooser evidence](evidence/PK44.04-server-integration.md#windows-character-chooser-rename) [OTP service evidence](evidence/PK44-otp-boundary.md#running-selected-login-service)
 
 The full packet replay, return-to-character-select, login error, and world-entry handoff checks passed. Plan validation passed for 51 packages and 263 steps.
+
+## 2026-11-29 — PK09.21 quest journal frame lifecycle
+
+The quest journal restores position and collapsed height before snap registration. The close button queues frame deletion, and Q and the Basic Info Quest button release the old frame on close. Reopening restores its geometry. The production replay also confirms that a new character's quest snapshot leaves the frame closed. Four focused Windows checks and plan validation passed. [Quest journal evidence](evidence/PK09.21-command-actions.md#window-snap-command)

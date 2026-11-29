@@ -804,8 +804,15 @@ void CheckCommandWindowUi(QGuiApplication& app,QQuickView& view,QtUiState* state
         const auto restoredPosition = POINT{quest->m_x, quest->m_y};
         Require(restoredPosition.x == 30 && LoadSettingsIniInt("QuestWndInfo", "X", -1) == restoredPosition.x,
             "quest journal drag did not store its screen position");
-        g_windowMgr.DeleteWindow(quest);
-        quest = static_cast<UIQuestWnd*>(g_windowMgr.MakeWindow(UIWindowMgr::WID_QUESTWND));
+        click(quest->m_x + quest->m_w - 9, quest->m_y + 8);
+        g_windowMgr.OnProcess();
+        Require(!g_windowMgr.m_questWnd, "quest journal close button did not retire its window");
+        adapter.syncChat();
+        app.processEvents();
+        auto* closed = Find(view.rootObject(), "questJournalWindow");
+        Require(closed && !closed->isVisible(), "closed quest journal remained visible in Qt");
+        Require(g_windowMgr.OnQtKeyDown('Q', false, false, false), "Q did not handle journal reopen");
+        quest = g_windowMgr.m_questWnd;
         Require(quest && !quest->IsCollapsed() && quest->m_x == restoredPosition.x
             && quest->m_y == restoredPosition.y, "recreated quest journal lost its saved geometry");
         g_windowMgr.RemoveAllWindows();
