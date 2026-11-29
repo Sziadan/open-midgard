@@ -414,7 +414,7 @@
     },
     "PK10.04": {
       "status": "IN_PROGRESS",
-      "evidence": ["docs/packets/evidence/PK10.04-login-mode-handoff.md"],
+      "evidence": ["docs/packets/evidence/PK10.04-login-mode-handoff.md", "docs/packets/evidence/PK48.04-world-entry-and-companion-candidate.md"],
       "commit_subject": "packet(PK10.04): reconcile OldRO world-entry deployment provenance"
     },
     "PK11.01": {
@@ -1117,7 +1117,8 @@
         "docs/packets/evidence/PK28-companion-actor-targets.md",
         "docs/packets/evidence/PK28.03-companion-map-reset.md",
         "docs/packets/evidence/PK28-companion-skill-lists.md",
-        "docs/packets/evidence/PK28-PK29-native-companion-ai.md"
+        "docs/packets/evidence/PK28-PK29-native-companion-ai.md",
+        "docs/packets/evidence/PK48.04-world-entry-and-companion-candidate.md"
       ],
       "commit_subject": "test(PK28.04): verify reserved companion orders retire by family"
     },
@@ -1161,7 +1162,8 @@
       "status": "IN_PROGRESS",
       "evidence": [
         "docs/packets/evidence/PK29.04-mercenary-refresh.md",
-        "docs/packets/evidence/PK28-PK29-native-companion-ai.md"
+        "docs/packets/evidence/PK28-PK29-native-companion-ai.md",
+        "docs/packets/evidence/PK48.04-world-entry-and-companion-candidate.md"
       ],
       "commit_subject": "test(PK28.04): verify reserved companion orders retire by family"
     },
