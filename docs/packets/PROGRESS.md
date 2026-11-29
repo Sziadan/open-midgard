@@ -6026,3 +6026,7 @@ Verified one retry and reserved movement when the first waypoint was blocked for
 ## 2026-11-29 — PK28.04 installed Basic Skin comparison
 
 Both companion status and skill-list windows matched sampled archive art in native and Qt captures after loading into the selected server. The run returned to the three-character roster. Packet replay, command window rendering, and character-select return passed. [Installed Basic Skin evidence](evidence/PK48.04-world-entry-and-companion-candidate.md#installed-basic-skin-companion-windows)
+
+## 2026-11-29 — PK28.04 and PK29.04 live companion self-target skills
+
+The selected server confirmed Filir's rank-2 Fleeting Move from the skill-list handler and Thierry's rank-3 Parry from a shortcut. Both consumed SP on the correct companion without a movement request, and the client returned to the roster. Packet stream and character-select return replays passed. [Live self-cast evidence](evidence/PK48.04-world-entry-and-companion-candidate.md#live-companion-self-target-skills)
