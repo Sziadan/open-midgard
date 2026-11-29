@@ -5939,3 +5939,8 @@ Crosswalked ten historical identities. Traced the item-ID removal in the later h
 ## 2026-11-29 — PK47.04 modern item layout gates through 0B4E
 
 Crosswalked eight historical variants. A compile-only check verified the five modern item layouts for Main `20200916`, RE `20200723`, and Zero `20221024`. Recorded where pickup, trade, preview, and cart populate fields later than the header declares them. The selected packet stream and inventory mutation render replays passed. Original-client behavior remains open. Continue with expanded barter and grade enchant.
+
+
+## 2026-11-29 — PK47.04 expanded barter and grade enchant through 0B64
+
+Crosswalked 11 historical identities. Verified expanded barter offer sizing and the six grade-enchant layouts with compile-only checks. Distinguished declaration gates from registration and writer gates, and traced later Rodex read and store-search records. The full selected packet stream replay passed. Original-client behavior remains open. Continue with repair, party pickup, effect, and cash shop variants.
