@@ -5929,3 +5929,8 @@ Crosswalked 11 identities. Traced the expansion prompt, confirmation, result, ca
 ## 2026-11-29 — PK47.04 guild and shortcut variants through 0B2E
 
 Crosswalked 11 variants covering guild emblems and affiliation, tabbed shortcuts, fourth-job parameters, and castle requests and replies. The later emblem request changes width under one opcode and has no checked registration or parser. The castle request and response gates differ. The full selected packet stream replay passed. Original-client behavior remains open. Continue with homunculus properties, skill information, and adjacent map identities.
+
+
+## 2026-11-29 — PK47.04 companion, skill, and commerce variants through 0B40
+
+Crosswalked ten historical identities. Traced the item-ID removal in the later homunculus property snapshot, the separate selected and later skill writers, the emblem declaration without a matching writer, and the modern inspection, vending and attachment layouts. The full selected packet stream replay passed. Original-client behavior remains open. Continue with modern item updates and adjacent guild variants.
