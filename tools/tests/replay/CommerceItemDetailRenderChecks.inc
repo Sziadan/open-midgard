@@ -283,8 +283,47 @@ void CheckCommerceItemDetails(QGuiApplication& app,QQuickView& view,QtUiState* u
     rightClick("commerceTile_inventory_97",501,true,"inventory-after-trade-pickup");
     Dispatch(mode,{0xf0,0,0});
     Dispatch(mode,{0xaf,0,97,0,1,0});
-    SelectInventoryFixtureTab(1);
     cases.push_back(QJsonObject{{"case","trade reservation retires inventory detail before a same-slot pickup"},{"outcome","PASS"}});
+
+    auto mailPickup = tradePickup;
+    write16(mailPickup,2,98);
+    write16(mailPickup,4,2);
+    Dispatch(mode,mailPickup);
+    state.mail.visible = true;
+    rightClick("commerceTile_inventory_98",501,true,"inventory-before-mail-attachment");
+    const auto acknowledgeAttachment = [&](u32 amount) {
+        const auto* stock = g_session.GetInventoryItemByIndex(98);
+        Require(stock && stock->GetItemId()==501,"mail attachment detail fixture lost its inventory row");
+        state.mailAttachment.pending = Offer{*stock,amount};
+        Dispatch(mode,{0x55,2,98,0,0});
+        sync();
+        const auto* available = g_session.GetInventoryItemByIndex(98);
+        UIItemInfoWnd::DisplayData detail;
+        Require(available && available->m_num==2 && !state.mailAttachment.pending
+            && state.mailAttachment.staged.has_value()==(amount!=0)
+            && uiState->itemInfoVisible() && g_windowMgr.m_itemInfoWnd->GetDisplayDataForQt(&detail)
+            && std::find(detail.detailLines.begin(),detail.detailLines.end(),"Quantity: 2") != detail.detailLines.end(),
+            "mail attachment acknowledgement changed the inventory detail or left the wrong draft state");
+    };
+    // Start from the pending states whose outgoing requests the stream replay captures.
+    acknowledgeAttachment(2);
+    acknowledgeAttachment(0);
+    acknowledgeAttachment(2);
+    state.mailPending = true;
+    Dispatch(mode,{0xaf,0,98,0,2,0});
+    Dispatch(mode,{0x49,2,0});
+    write16(mailPickup,4,1);
+    Dispatch(mode,mailPickup);
+    sync();
+    const auto* afterMail = g_session.GetInventoryItemByIndex(98);
+    Require(afterMail && afterMail->m_num==1 && afterMail->GetItemId()==501
+        && !state.mailPending && !state.mail.visible && !state.mailAttachment.staged
+        && !uiState->itemInfoVisible() && !g_windowMgr.m_itemInfoWnd->HasItem(),
+        "mail attachment debit left the old detail attached to a new pickup");
+    rightClick("commerceTile_inventory_98",501,true,"inventory-after-mail-debit");
+    Dispatch(mode,{0xaf,0,98,0,1,0});
+    SelectInventoryFixtureTab(1);
+    cases.push_back(QJsonObject{{"case","mail attachment detail survives staging and clear and retires on send debit"},{"outcome","PASS"}});
 
     // A single item can appear once per worn slot in the server snapshot.
     hidePanels();
