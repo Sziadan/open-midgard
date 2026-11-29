@@ -6372,3 +6372,7 @@ Server diagnostics traced the initial no-damage cast to Prontera Castle's 10-sec
 ## 2026-11-30 — PK09.04 and PK35.03 live two-player repair
 
 A Blacksmith repaired another player's Knife against the isolated selected server. The caster submitted the live repair offer through the existing chooser. The owner received success, and SQL verified the saved repair and one Iron Ore debit. The caster returned to the roster. [Live repair evidence](evidence/PK35.03-repair-verification.md#live-two-player-repair)
+
+## 2026-11-30 — PK47.04 later party recruit request directions
+
+Pinned Hercules map receiver registrations and size entries establish the client-to-server direction of six later party recruit opcodes. Both ledgers now reflect that evidence. The receiver is logging-only. The original-client send paths and payloads remain open, along with 23 unresolved directions in the guarded ledger. [Direction evidence](evidence/PK47.04-boundary.md#later-party-recruit-request-directions)
