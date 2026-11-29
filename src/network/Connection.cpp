@@ -484,6 +484,7 @@ CRagConnection* CRagConnection::instance()
 
 void CRagConnection::OnConnect()
 {
+    m_characterCreationReplySize = 0;
     m_waitingForRawAccountIdEcho = false;
     m_allowZoneRefusalBeforeRawEcho = false;
     m_waitingForPetCaptureResult = false;
@@ -493,6 +494,7 @@ void CRagConnection::OnConnect()
 
 void CRagConnection::OnClose()
 {
+    m_characterCreationReplySize = 0;
     m_waitingForRawAccountIdEcho = false;
     m_allowZoneRefusalBeforeRawEcho = false;
     m_waitingForPetCaptureResult = false;
@@ -616,7 +618,8 @@ bool CRagConnection::RecvPacket(std::vector<u8>& outPacket)
                 static_cast<unsigned char>(hdr[0]) |
                 (static_cast<u16>(static_cast<unsigned char>(hdr[1])) << 8));
 
-            const s16 knownSize = ro::net::GetPacketSize(packetId);
+            const s16 knownSize = packetId == 0x006D && m_characterCreationReplySize
+                ? m_characterCreationReplySize : ro::net::GetPacketSize(packetId);
             if (packetId == 0x0077) {
                 LogFirstSeenRecvPacket0077(m_recvQueue.GetSize(), knownSize, m_recvQueue);
             }

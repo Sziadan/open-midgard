@@ -103,6 +103,7 @@ public:
     bool ConsumePetCaptureResult();
     bool RecvPacket(char* buffer);
     bool ExpectRawAccountIdEcho(u32 expectedAccountId, bool allowZoneRefusal = false);
+    void SetCharacterCreationReplySize(u16 size) { m_characterCreationReplySize = size; }
 
 protected:
     void OnConnect() override;
@@ -118,5 +119,6 @@ private:
     u64 m_pendingWhisperReplies = 0;
     WhisperReply m_whisperReply;
     u32 m_expectedRawAccountIdEcho = 0;
+    u16 m_characterCreationReplySize = 0;
     ReceiveError m_lastReceiveError = ReceiveError::None;
 };

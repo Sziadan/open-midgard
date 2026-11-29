@@ -3277,6 +3277,7 @@ void CLoginMode::OnAcceptChar(const std::vector<u8>& raw)
     std::copy(std::begin(decoded), std::end(decoded), m_charInfo);
     m_numChar = static_cast<int>(characterRecordCount);
     m_rosterCarriesRenameEligibility = renameRoster;
+    CRagConnection::instance()->SetCharacterCreationReplySize(renameRoster ? sizeof(u16) + kRenameRosterRecordSize : 0);
     m_characterListRequestedAt.reset();
     m_characterKeepaliveTick = GetTickCount();
     if (slotMove) {
@@ -3504,14 +3505,19 @@ void CLoginMode::OnRefuseChar(const std::vector<u8>& raw)
 // ---------------------------------------------------------------------------
 void CLoginMode::OnAcceptMakeChar(const std::vector<u8>& raw)
 {
-    if (raw.size() < sizeof(PACKET_HC_ACCEPT_MAKECHAR)) {
+    const size_t expectedSize = m_rosterCarriesRenameEligibility
+        ? sizeof(u16) + kRenameRosterRecordSize : sizeof(PACKET_HC_ACCEPT_MAKECHAR);
+    if (raw.size() != expectedSize) {
         ReturnToSignIn("Login: incomplete character creation result. Sign in again to refresh the character list.");
         return;
     }
 
     CHARACTER_INFO created{};
     int slot = 0;
-    if (ResolveAccountLoginVersion() < 20090225u) {
+    if (m_rosterCarriesRenameEligibility) {
+        created = DecodeRenameRosterRecord(raw.data() + sizeof(u16));
+        slot = created.CharNum;
+    } else if (ResolveAccountLoginVersion() < 20090225u) {
         LEGACY_CHARACTER_INFO_108 legacy{};
         std::memcpy(&legacy, raw.data() + sizeof(u16), sizeof(legacy));
         slot = legacy.CharNum;

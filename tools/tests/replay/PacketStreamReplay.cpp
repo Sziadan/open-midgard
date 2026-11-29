@@ -407,6 +407,7 @@ public:SOCKET Native()const{return m_socket;}int BufferedBytes()const{return m_r
 bool Receive(TestConnection& c,std::vector<u8>& out){++g_recvInvocations;return c.RecvPacket(out);}
 struct LoopbackPeer{
     SocketOwner peer;
+    explicit LoopbackPeer(SOCKET accepted) : peer(accepted) { ConfigurePeer(); }
     explicit LoopbackPeer(CRagConnection& connection){
         SocketOwner listener(socket(AF_INET,SOCK_STREAM,IPPROTO_TCP));Require(listener.value!=INVALID_SOCKET,"listener socket failed");
         sockaddr_in addr{};addr.sin_family=AF_INET;addr.sin_addr.s_addr=htonl(INADDR_LOOPBACK);addr.sin_port=0;
@@ -420,7 +421,11 @@ struct LoopbackPeer{
         Require(getsockname(listener.value,reinterpret_cast<sockaddr*>(&addr),&addrLen)==0,"getsockname failed");
         Require(connection.Connect("127.0.0.1",ntohs(addr.sin_port)),std::string("production Connect failed: ")+connection.GetLastConnectError());
         Require(SelectSocket(listener.value,true,false,std::chrono::duration_cast<std::chrono::milliseconds>(kTimeout))>0,"accept timed out");
-        SOCKET accepted=accept(listener.value,nullptr,nullptr);Require(accepted!=INVALID_SOCKET,"loopback accept failed");peer.value=accepted;
+        peer.value=accept(listener.value,nullptr,nullptr);
+        ConfigurePeer();
+    }
+    void ConfigurePeer() {
+        Require(peer.value!=INVALID_SOCKET,"loopback accept failed");
 #if RO_PLATFORM_WINDOWS
         u_long nonblocking=1;Require(ioctlsocket(peer.value,FIONBIO,&nonblocking)==0,"peer nonblocking setup failed");
 #else
@@ -1977,18 +1982,26 @@ void LoginAcceptCharacterListReplay()
         LoginModeReplayAccess renameMode;
         struct RestoreRenameFixture {
             int version = g_version;
-            u32 aid = g_session.m_aid;
+            ServiceType service = g_serviceType;
+            u32 aid = g_session.m_aid, authCode = g_session.m_authCode, userLevel = g_session.m_userLevel;
+            int sex = g_session.m_sex;
+            std::string away = g_session.m_strAutoMSG;
             CMode* mode = SkillPacketReplayAccess::Current();
             int type = SkillPacketReplayAccess::CurrentType();
             ~RestoreRenameFixture() {
                 g_windowMgr.RemoveAllWindows();
                 g_version = version;
+                g_serviceType = service;
                 g_session.m_aid = aid;
+                g_session.m_authCode = authCode;
+                g_session.m_userLevel = userLevel;
+                g_session.m_sex = sex;
+                g_session.m_strAutoMSG = std::move(away);
                 SkillPacketReplayAccess::Restore(mode, type);
             }
         } restore;
         g_version = 20100623;
-        g_session.m_aid = 0x10203040u;
+        g_serviceType = ServiceAmerica;
         constexpr size_t header = 27, record = 112;
         std::vector<u8> renameRoster(header + 2 * record, 0);
         renameRoster[0] = 0x6b;
@@ -2002,10 +2015,49 @@ void LoginAcceptCharacterListReplay()
         renameRoster[header + record + 108] = 3;
         renameRoster[header + record + 110] = 1; // The used rename allowance closes the action.
 
-        LoopbackPeer peer(*connection);
-        renameMode.AwaitCharacterListForReplay();
-        awaitReply(renameMode, peer, renameRoster, "Login: character list received from char server.");
+        SocketOwner listener(socket(AF_INET, SOCK_STREAM, IPPROTO_TCP));
+        sockaddr_in endpoint{};
+        endpoint.sin_family = AF_INET;
+        endpoint.sin_addr.s_addr = htonl(INADDR_LOOPBACK);
+        Require(listener.value != INVALID_SOCKET && bind(listener.value, reinterpret_cast<sockaddr*>(&endpoint), sizeof(endpoint)) == 0
+            && listen(listener.value, 1) == 0, "20100623 character listener setup failed");
+        socklen_t addressSize = sizeof(endpoint);
+        Require(getsockname(listener.value, reinterpret_cast<sockaddr*>(&endpoint), &addressSize) == 0,
+            "20100623 character listener port query failed");
+        const u16 port = ntohs(endpoint.sin_port);
+        LoopbackPeer account(*connection);
+        renameMode.SetLoginPhaseForReplay(CLoginMode::LoginSubMode_ConnectAccount);
+        char username[] = "roster-fixture";
+        char password[] = "fixture-password";
+        renameMode.SendMsg(CLoginMode::LoginMsg_SetUserId, reinterpret_cast<msgparam_t>(username), 0, 0);
+        renameMode.SendMsg(CLoginMode::LoginMsg_SetPassword, reinterpret_cast<msgparam_t>(password), 0, 0);
+        LoginModeReplayAccess::RunPlainAccountLogin(renameMode);
+        const auto accountRequest = account.ReceiveExact(55);
+        Require(accountRequest[0] == 0x64 && accountRequest[1] == 0
+            && accountRequest[2] == static_cast<u8>(g_version) && accountRequest[3] == static_cast<u8>(g_version >> 8)
+            && accountRequest[4] == static_cast<u8>(g_version >> 16) && accountRequest[5] == static_cast<u8>(g_version >> 24),
+            "ordinary account login did not carry the alternate login date");
+        std::vector<u8> acceptAccount(79, 0);
+        acceptAccount[0] = 0x69;
+        acceptAccount[2] = static_cast<u8>(acceptAccount.size());
+        const std::array<u8, 4> aid{0x40, 0x30, 0x20, 0x10};
+        std::copy(aid.begin(), aid.end(), acceptAccount.begin() + 8);
+        acceptAccount[47] = 127;
+        acceptAccount[50] = 1;
+        acceptAccount[51] = static_cast<u8>(port);
+        acceptAccount[52] = static_cast<u8>(port >> 8);
+        awaitReply(renameMode, account, acceptAccount, "Login: account accepted by server.");
         SkillPacketReplayAccess::Restore(&renameMode, 0);
+        renameMode.EnterPendingSubModeForReplay();
+        Require(SelectSocket(listener.value, true, false, std::chrono::duration_cast<std::chrono::milliseconds>(kTimeout)) > 0,
+            "accepted account endpoint did not start the alternate character connection");
+        LoopbackPeer peer(accept(listener.value, nullptr, nullptr));
+        const auto charEnter = peer.ReceiveExact(17);
+        Require(charEnter[0] == 0x65 && charEnter[1] == 0 && std::equal(aid.begin(), aid.end(), charEnter.begin() + 2),
+            "alternate character connection did not use the accepted account identity");
+        std::vector<u8> echoedRoster(aid.begin(), aid.end());
+        echoedRoster.insert(echoedRoster.end(), renameRoster.begin(), renameRoster.end());
+        awaitReply(renameMode, peer, echoedRoster, "Login: character list received from char server.");
         renameMode.EnterPendingSubModeForReplay();
         auto* chooser = g_windowMgr.m_selectCharWnd;
         Require(chooser && renameMode.CanRenameCharacter(0) && !renameMode.CanRenameCharacter(1)
@@ -2050,9 +2102,34 @@ void LoginAcceptCharacterListReplay()
         awaitReply(renameMode, peer, {0x90, 2, 0, 0}, "Login: character renamed.");
         Require(std::memcmp(renameMode.GetCharInfo()[0].name, "Rune New", 8) == 0 && !renameMode.CanRenameCharacter(0),
             "rename success failed to publish the name and consume eligibility");
+        Require(renameMode.SendMsg(CLoginMode::LoginMsg_RequestMakeCharacter, 1, 0, 0) != 0,
+            "alternate roster could not open normal character creation");
+        renameMode.EnterPendingSubModeForReplay();
+        Require(renameMode.SendMsg(CLoginMode::LoginMsg_CreateCharacter, 0, 0, 0) != 0,
+            "alternate roster could not submit the classic creation frame");
+        const auto make = peer.ReceiveExact(37);
+        Require(make[0] == 0x67 && make[1] == 0 && make[32] == 1,
+            "alternate roster character creation changed the classic request or selected slot");
+        std::vector<u8> created(2 + record, 0);
+        created[0] = 0x6d;
+        created[2] = 77;
+        std::memcpy(created.data() + 2 + 78, "New Character", 13);
+        created[2 + 108] = 1;
+        created[2 + 110] = 1;
+        peer.Send({created.begin(), created.begin() + 110});
+        WaitKernelPending(PacketStreamReplayAccess::Native(*connection), 110);
+        LoginModeReplayAccess::RunPollNetwork(renameMode);
+        Require(renameMode.GetCharCount() == 2 && renameMode.NextSubMode() == -1 && connection->IsOpen(),
+            "alternate character creation consumed the shorter 20080910 reply boundary");
+        awaitReply(renameMode, peer, {created.begin() + 110, created.end()}, "Login: character created successfully.");
+        renameMode.EnterPendingSubModeForReplay();
+        Require(renameMode.GetCharCount() == 3 && renameMode.GetCharInfo()[2].GID == 77
+            && renameMode.GetCharInfo()[2].CharNum == 1 && !renameMode.CanRenameCharacter(2),
+            "alternate creation failed to preserve the complete record and eligibility");
         std::cout << "{\"case_id\":\"login_20100623_eligible_character_rename\",\"contract_id\":\"PK44.CHAR-RENAME\","
                      "\"eligibility_gated\":true,\"validation_rejection\":true,\"confirmation_cancel\":true,"
-                     "\"commit_refusal\":true,\"confirmed_name_updated\":true,\"outcome\":\"PASS\"}\n";
+                     "\"commit_refusal\":true,\"confirmed_name_updated\":true,"
+                     "\"account_to_roster\":true,\"wide_creation_reply\":true,\"outcome\":\"PASS\"}\n";
         connection->Disconnect();
     }
 
