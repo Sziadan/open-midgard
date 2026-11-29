@@ -5779,3 +5779,8 @@ Verified that the selected registry excludes these later IDs. Recorded their cha
 ## 2026-11-29 — PK47.04 guarded 0364 through 0369 and early later registrations
 
 Recorded the guarded storage, ground-skill and name inputs and their selected equivalents. Added an exact production socket fixture for the ordinary `0113` ground cast. Recorded selected inactivity and the later parser boundaries for `043E` and `0444` through `044A`. The full packet stream replay, text-skill serializer and two legacy skill checks passed. The plan checker passed.
+
+
+## 2026-11-29 — PK47.04 party leadership and later item-list identities
+
+Reconciled `07D8` through `07DA` with the selected options, shortcuts and roster routes. Extended the selected roster replay to check that leadership transfers away from the local account and back. Corrected the audited directions for the later party-option and shortcut replies. Traced `07E3` and `07E4` through the later item-list skill operation and recorded the remaining framing-only boundaries. The full packet replay, friend and party options check, party position check and plan checker passed. Live party leadership transfer remains open.

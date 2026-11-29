@@ -7740,6 +7740,21 @@ void PartyRosterReplacementReplay()
     Require(retained && retained->partyPositionValid && retained->partyX == 50 && retained->partyY == 70,
         "fresh position did not restore marker after incremental offline/online transition");
 
+    FRIEND_INFO localLeader = peer;
+    localLeader.role = 0;
+    FRIEND_INFO remoteMember = self;
+    remoteMember.role = 1;
+    Require(localLeader.AID == g_session.m_aid && g_session.m_amIPartyMaster,
+        "selected roster transfer fixture needs a local leader");
+    dispatch(makeRoster({peer, self}), 1);
+    const auto* leader = g_session.FindPartyMemberByAid(self.AID);
+    Require(leader && leader->role == 0 && !g_session.m_amIPartyMaster
+        && g_session.m_partyExpShare && g_session.m_itemCollectType && !g_session.m_itemDivType,
+        "selected roster did not transfer leader authority or preserve party options");
+    dispatch(makeRoster({localLeader, remoteMember}), 1);
+    Require(g_session.m_amIPartyMaster,
+        "selected roster did not restore local authority when the leader returned");
+
     FRIEND_INFO moved = peer;
     moved.mapName = "payon.gat";
     moved.role = 0;

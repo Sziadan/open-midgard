@@ -2045,9 +2045,10 @@
       "evidence": [
         "docs/packets/evidence/PK47.04-boundary.md",
         "docs/packets/evidence/PK47.04-gm-account-name.md",
-        "docs/packets/evidence/PK47.04-later-c2s-profiles.md"
+        "docs/packets/evidence/PK47.04-later-c2s-profiles.md",
+        "docs/packets/evidence/PK47.04-later-map-notices.md"
       ],
-      "commit_subject": "test(PK47.04): verify selected routes for guarded 0364-0369"
+      "commit_subject": "test(PK47.04): verify selected party leadership updates"
     },
     "PK48.01": {
       "status": "COMPLETED",
