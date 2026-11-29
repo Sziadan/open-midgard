@@ -77,12 +77,14 @@ void CheckPetWindowUi(QGuiApplication& app,QQuickView& view,QtUiState* state,
         int playerJob=g_session.m_playerJob,scale=GetConfiguredUiScalePercent();
         int folder=g_readFolderFirst,codePage=g_codePage;
         std::filesystem::path cwd=std::filesystem::current_path();
+        std::string skin=LoadSettingsIniString("Graphics","SkinName","");
         ~Restore(){
             if(g_windowMgr.m_petInfoWnd)g_windowMgr.DeleteWindow(g_windowMgr.m_petInfoWnd);
             if(g_windowMgr.m_roomMessageBox)g_windowMgr.DeleteWindow(g_windowMgr.m_roomMessageBox);
             g_session.m_petStatus=std::move(pet);g_session.m_playerJob=playerJob;
             g_windowMgr.m_petInfoWindowInfo=geometry;SetRuntimeUiScalePercent(scale);
             g_readFolderFirst=folder;g_codePage=codePage;std::filesystem::current_path(cwd);
+            SaveSettingsIniString("Graphics","SkinName",skin);
         }
     } restore;
 
@@ -171,6 +173,23 @@ void CheckPetWindowUi(QGuiApplication& app,QQuickView& view,QtUiState* state,
     }
 
     std::filesystem::current_path(assets);g_readFolderFirst=1;g_codePage=65001;
+    Require(SaveSettingsIniString("Graphics","SkinName",""), "reset pet skin fixture failed");
+    const QString skinDir = QStringLiteral("skin/PacketPetRefresh/");
+    Require(QDir().mkpath(skinDir + "basic_interface"), "create pet skin directory failed");
+    const auto writeSkinBitmap = [&](const QString& name, int width, int height, QRgb color) {
+        QImage bitmap(width,height,QImage::Format_RGB32);
+        bitmap.fill(color);
+        Require(bitmap.save(skinDir + name), "write pet skin bitmap failed");
+    };
+    const QColor alternateTitle("#478f73");
+    writeSkinBitmap("basic_interface/titlebar_left.bmp",12,17,alternateTitle.rgb());
+    writeSkinBitmap("btn_rewrite.bmp",40,20,0xff5774a4u);
+    writeSkinBitmap("btn_ok.bmp",42,20,0xff7253a1u);
+    const auto switchPetSkin = [](bool selected) {
+        Require(SaveSettingsIniString("Graphics","SkinName",selected ? "PacketPetRefresh" : ""),
+            "save pet artwork refresh setting failed");
+        g_windowMgr.RefreshInterfaceSkins();
+    };
     SetRuntimeUiScalePercent(100);
     g_session.m_playerJob=4051;
     g_session.m_petStatus={};g_session.m_petStatus.valid=true;g_session.m_petStatus.name="Poring";
@@ -215,7 +234,7 @@ void CheckPetWindowUi(QGuiApplication& app,QQuickView& view,QtUiState* state,
     };
     const auto click=[&](int x,int y){pointer(WM_LBUTTONDOWN,x,y);pointer(WM_LBUTTONUP,x,y);};
     int frames=0;
-    const auto capture=[&](const QString& stem,bool modal){
+    const auto capture=[&](const QString& stem,bool modal,const QColor& titleColor = QColor("#d24240")){
         state->setUiScale(GetConfiguredUiScaleFactor());adapter.syncChat();
         view.requestUpdate();for(int i=0;i<6;++i){app.processEvents();QThread::msleep(20);}
         auto* owner=Find(view.rootObject(),"sourcePetInfo");
@@ -266,7 +285,7 @@ void CheckPetWindowUi(QGuiApplication& app,QQuickView& view,QtUiState* state,
                     +native.pixelColor(p).name().toStdString()+" qml="+qml.pixelColor(p).name().toStdString()
                     +" expected="+expected.name().toStdString()).c_str());
         };
-        same(sample(window->m_x+1,window->m_y+1),QColor("#d24240"),"title-left source art");
+        same(sample(window->m_x+1,window->m_y+1),titleColor,"title-left source art");
         same(sample(window->m_x+60,window->m_y+30),QColor("white"),"body fill");
         if(g_session.m_petStatus.job==1002){
             same(sample(window->m_x+5,window->m_y+87),QColor("#00ff00"),"fallback portrait left clamp");
@@ -303,6 +322,23 @@ void CheckPetWindowUi(QGuiApplication& app,QQuickView& view,QtUiState* state,
     };
 
     capture("pet-unmodified-editor",false);
+    {
+        const auto& portrait = window->GetPortrait();
+        const auto* portraitPixels = portrait.bitmap.pixels.data();
+        const auto basicFrame = window->GetFramePieces().front().uri;
+        window->GetNameEdit()->SetText("Skin draft");
+        switchPetSkin(true);
+        const auto& rewrite = window->GetButtons()[1]->GetButton().bitmaps[0];
+        Require(g_windowMgr.m_petInfoWnd == window && window->GetEditDisplayText() == "Skin draft"
+            && window->GetPortrait().bitmap.pixels.data() == portraitPixels
+            && window->GetFramePieces().front().uri != basicFrame && rewrite.IsValid()
+            && rewrite.pixels.front() == 0xff5774a4u, "pet skin change lost interface art, portrait, or edit draft");
+        capture("pet-skin-refreshed",false,alternateTitle);
+        switchPetSkin(false);
+        Require(window->GetFramePieces().front().uri == basicFrame
+            && window->GetEditDisplayText() == "Skin draft", "pet Basic Skin did not restore the frame");
+        window->RefreshReceivedName();
+    }
     {
         const auto put16=[](std::vector<u8>& bytes,u16 value){bytes.push_back(static_cast<u8>(value));bytes.push_back(static_cast<u8>(value>>8));};
         const auto put32=[](std::vector<u8>& bytes,u32 value){for(int i=0;i<4;++i)bytes.push_back(static_cast<u8>(value>>(8*i)));};

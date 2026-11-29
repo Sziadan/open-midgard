@@ -41,7 +41,7 @@
     const auto initialSnapshot=egg->GetItems()[0];
     Require(egg->GetTitle()=="Pet Egg List" && egg->GetFramePieces().size()==27,"egg source title or six frame assets missing");
     auto* sourceList=Find(view.rootObject(),"sourcePetEggList");
-    const auto captureEgg=[&](const QString& stem){
+    const auto captureEgg=[&](const QString& stem,const QColor& titleColor = QColor("#d24240")){
         state->setUiScale(GetConfiguredUiScaleFactor());
         Require(adapter.syncGameplay(mode,RenderBackendType::LegacyDirect3D7,
             RenderBackendType::LegacyDirect3D7,-1,-1),"pet egg gameplay projection failed");
@@ -84,7 +84,7 @@
             if(native.pixelColor(p)!=color||qml.pixelColor(p)!=color)
                 throw std::runtime_error((std::string("pet egg ")+name+" native/QML pixel mismatch").c_str());
         };
-        same(point(egg->m_x+1,egg->m_y+1),QColor("#d24240"),"source title-left art");
+        same(point(egg->m_x+1,egg->m_y+1),titleColor,"source title-left art");
         same(point(egg->m_x+100,egg->m_y+25),QColor("#f5f2ea"),"body fill");
         if(egg->GetCurrentItem()>=egg->GetOffset()&&egg->GetCurrentItem()<egg->GetOffset()+4){
             const int local=egg->GetCurrentItem()-egg->GetOffset();
@@ -119,6 +119,25 @@
     click(egg->m_x+191,egg->m_y+34+138);
     Require(egg->GetOffset()==1 && egg->GetCurrentItem()==1,"actual scrollbar arrow click did not scroll source list");
     captureEgg("scrolled");
+    {
+        const auto basicFrame = egg->GetFramePieces().front().uri;
+        const auto basicButton = egg->GetButtons()[0]->GetButton().uris[0];
+        const auto selected = egg->GetVisibleRows().front();
+        const POINT position{egg->m_x,egg->m_y};
+        switchPetSkin(true);
+        const auto refreshed = egg->GetVisibleRows().front();
+        const auto& ok = egg->GetButtons()[0]->GetButton().bitmaps[0];
+        Require(g_windowMgr.m_petEggListWnd == egg && egg->m_x == position.x && egg->m_y == position.y
+            && egg->GetCurrentItem() == 1 && egg->GetOffset() == 1 && refreshed.selected
+            && refreshed.itemId == selected.itemId && refreshed.itemIndex == selected.itemIndex
+            && refreshed.artwork == selected.artwork && refreshed.bitmap.pixels == selected.bitmap.pixels
+            && egg->GetFramePieces().front().uri != basicFrame && ok.IsValid() && ok.pixels.front() == 0xff7253a1u,
+            "egg skin refresh changed the selected item or failed to reload the frame and button");
+        captureEgg("skin-refreshed",alternateTitle);
+        switchPetSkin(false);
+        Require(egg->GetFramePieces().front().uri == basicFrame && egg->GetButtons()[0]->GetButton().uris[0] == basicButton,
+            "egg Basic Skin did not restore the frame and button");
+    }
 
     auto replacement=*g_session.GetInventoryItemByIndex(20);replacement.SetItemId(9999);replacement.m_num=88;
     g_session.SetInventoryItem(replacement);

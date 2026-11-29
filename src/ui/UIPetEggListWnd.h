@@ -35,6 +35,7 @@ struct PetEggDisplayRow {
 class UIPetEggListWnd : public UIFrameWnd {
 public:
     UIPetEggListWnd();
+    void RefreshSkin(const std::string& skin);
     void Move(int x,int y) override;
     void OnDraw() override;
     void OnLBtnDown(int x,int y) override;
@@ -54,6 +55,7 @@ public:
     int ScrollBy(int delta);
     void CancelPointerCapture();
 private:
+    void RefreshFrameSkin(const std::string& skin);
     void SubmitSelection();
     int m_current=-1,m_offset=0;
     std::vector<ITEM_INFO> m_items;

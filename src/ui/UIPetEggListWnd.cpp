@@ -1,4 +1,5 @@
 #include "UIPetEggListWnd.h"
+#include "UiSkin.h"
 #include "UIWindowMgr.h"
 #include "UIItemWnd.h"
 #include "ChatScrollBarUi.h"
@@ -74,14 +75,29 @@ void UIPetEggScrollBar::OnDraw()
 UIPetEggListWnd::UIPetEggListWnd()
 {
     m_id=90;m_defPushId=118;m_defCancelPushId=117;Create(200,200);
+    const auto skin=ReadSelectedUiSkin();
     m_scroll=new UIPetEggScrollBar(this);m_scroll->Move(185,34);AddChild(m_scroll);
-    m_buttons[0]=new UIFriendOptionButton(118,"btn_ok.bmp","btn_ok_a.bmp","btn_ok_b.bmp",42,20);
-    m_buttons[1]=new UIFriendOptionButton(119,"btn_cancel.bmp","btn_cancel_a.bmp","btn_cancel_b.bmp",42,20);
+    m_buttons[0]=new UIFriendOptionButton(118,"btn_ok.bmp","btn_ok_a.bmp","btn_ok_b.bmp",42,20,skin);
+    m_buttons[1]=new UIFriendOptionButton(119,"btn_cancel.bmp","btn_cancel_a.bmp","btn_cancel_b.bmp",42,20,skin);
     for(int i=0;i<2;++i){m_buttons[i]->m_text=i?"Cancel":"OK";m_buttons[i]->Move(108+46*i,176);AddChild(m_buttons[i]);}
-    const char* names[]={"basic_interface\\titlebar_left.bmp","basic_interface\\titlebar_right.bmp","basic_interface\\titlebar_mid.bmp",
-        "basic_interface\\btnbar_left2.bmp","basic_interface\\btnbar_right2.bmp","basic_interface\\btnbar_mid2.bmp"};
-    for(int i=0;i<6;++i){m_frame[i]=LoadChatRoomSkinBitmap(names[i]);m_frameUris[i]=ChatRoomBitmapUri(m_frame[i]);}
+    RefreshFrameSkin(skin);
     const auto client=g_windowMgr.GetChatClientRect();Move(200+(client.right-640)/2,200*client.bottom/480);
+}
+void UIPetEggListWnd::RefreshSkin(const std::string& skin)
+{
+    for (auto* button : m_buttons) button->RefreshSkin(skin);
+    RefreshFrameSkin(skin);
+    Invalidate();
+}
+void UIPetEggListWnd::RefreshFrameSkin(const std::string& skin)
+{
+    const char* pieces[] = {"basic_interface\\titlebar_left.bmp", "basic_interface\\titlebar_right.bmp",
+        "basic_interface\\titlebar_mid.bmp", "basic_interface\\btnbar_left2.bmp",
+        "basic_interface\\btnbar_right2.bmp", "basic_interface\\btnbar_mid2.bmp"};
+    for (std::size_t i = 0; i < m_frame.size(); ++i) {
+        m_frame[i] = LoadUiSkinBitmap(skin, pieces[i]);
+        m_frameUris[i] = ChatRoomBitmapUri(m_frame[i]);
+    }
 }
 void UIPetEggListWnd::Move(int x,int y)
 {

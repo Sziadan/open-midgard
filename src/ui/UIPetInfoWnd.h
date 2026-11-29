@@ -8,6 +8,7 @@ struct PetInfoArtwork {int x=0,y=0;shopui::BitmapPixels bitmap;std::string uri;i
 class UIPetInfoWnd : public UIFrameWnd {
 public:
     UIPetInfoWnd();
+    void RefreshSkin(const std::string& skin);
     static void LoadStoredInfo(SubChatWindowInfo& info);
     ~UIPetInfoWnd() override;
     UIEditCtrl* GetNameEdit() const {return m_nameEdit;}
@@ -34,6 +35,7 @@ public:
     void OnDraw() override;
     msgresult_t SendMsg(UIWindow*,int,msgparam_t,msgparam_t,msgparam_t) override;
 private:
+    void RefreshFrameSkin(const std::string& skin);
     void ShowMessage(int id,const std::string& text,std::function<void(bool)> action={});
     UIEditCtrl* m_nameEdit;
     std::array<UIFriendOptionButton*,3> m_buttons{};

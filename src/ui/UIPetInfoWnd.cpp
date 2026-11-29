@@ -1,4 +1,5 @@
 #include "UIPetInfoWnd.h"
+#include "UiSkin.h"
 #include "UIWindowMgr.h"
 #include "UIItemWnd.h"
 #include "core/Globals.h"
@@ -108,20 +109,36 @@ public:
 UIPetInfoWnd::UIPetInfoWnd()
 {
     m_id=88;m_defPushId=m_defCancelPushId=117;Create(280,160);
-    m_buttons[0]=new UIFriendOptionButton(135,"basic_interface\\sys_close_off.bmp","basic_interface\\sys_close_on.bmp","basic_interface\\sys_close_on.bmp",11,11);
+    const auto skin=ReadSelectedUiSkin();
+    m_buttons[0]=new UIFriendOptionButton(135,"basic_interface\\sys_close_off.bmp","basic_interface\\sys_close_on.bmp","basic_interface\\sys_close_on.bmp",11,11,skin);
     m_buttons[0]->Move(m_w-14,3);m_buttons[0]->SetToolTip("Close");AddChild(m_buttons[0]);
     m_nameEdit=new PetNameEdit();m_nameEdit->Create(80,16);m_nameEdit->m_maxchar=50;m_nameEdit->SetFrameColor(232,232,232);
     auto& pet=g_session.m_petStatus;
     if(pet.job!=-1 && pet.name.empty())pet.name=g_session.GetJobName(pet.job);
     AddChild(m_nameEdit);
-    m_buttons[1]=new UIFriendOptionButton(118,"btn_rewrite.bmp","btn_rewrite_a.bmp","btn_rewrite_b.bmp",40,20);
+    m_buttons[1]=new UIFriendOptionButton(118,"btn_rewrite.bmp","btn_rewrite_a.bmp","btn_rewrite_b.bmp",40,20,skin);
     AddChild(m_buttons[1]);
     auto* menuHit=new PetMenuHit();menuHit->Create(120,18);menuHit->Move(150,44);menuHit->m_id=202;AddChild(menuHit);
-    m_buttons[2]=new UIFriendOptionButton(202,"basic_interface\\txtbox_btn_a.bmp","basic_interface\\txtbox_btn_b.bmp","basic_interface\\txtbox_btn_c.bmp",13,18);
+    m_buttons[2]=new UIFriendOptionButton(202,"basic_interface\\txtbox_btn_a.bmp","basic_interface\\txtbox_btn_b.bmp","basic_interface\\txtbox_btn_c.bmp",13,18,skin);
     m_buttons[2]->Move(270-m_buttons[2]->m_w,44);m_buttons[2]->SetToolTip("Pet Command");AddChild(m_buttons[2]);
-    const char* pieces[]={"basic_interface\\titlebar_left.bmp","basic_interface\\titlebar_right.bmp","basic_interface\\titlebar_mid.bmp","sysboxs_ld.bmp","sysboxs_rd.bmp"};
-    for(int i=0;i<5;++i){m_frame[i]=LoadChatRoomSkinBitmap(pieces[i],false);m_frameUris[i]=ChatRoomBitmapUri(m_frame[i]);}
+    RefreshFrameSkin(skin);
     RefreshReceivedName();
+}
+void UIPetInfoWnd::RefreshSkin(const std::string& skin)
+{
+    for (auto* button : m_buttons) button->RefreshSkin(skin);
+    m_buttons[2]->Move(m_x + 270 - m_buttons[2]->m_w, m_y + 44);
+    RefreshFrameSkin(skin);
+    Invalidate();
+}
+void UIPetInfoWnd::RefreshFrameSkin(const std::string& skin)
+{
+    const char* pieces[] = {"basic_interface\\titlebar_left.bmp", "basic_interface\\titlebar_right.bmp",
+        "basic_interface\\titlebar_mid.bmp", "sysboxs_ld.bmp", "sysboxs_rd.bmp"};
+    for (std::size_t i = 0; i < m_frame.size(); ++i) {
+        m_frame[i] = LoadUiSkinBitmap(skin, pieces[i], false);
+        m_frameUris[i] = ChatRoomBitmapUri(m_frame[i]);
+    }
 }
 UIPetInfoWnd::~UIPetInfoWnd(){CloseCommandMenu();}
 void UIPetInfoWnd::LoadStoredInfo(SubChatWindowInfo& info)
