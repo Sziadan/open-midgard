@@ -6124,3 +6124,7 @@ Two Windows clients verified alliance decline and approval, reciprocal removal, 
 ## 2026-11-29 — PK11.04 live guild rank and confirmation
 
 The selected server granted, revoked, and restored expulsion authority through three live rank changes. The member's open confirmation disabled on revocation, and a direct retry sent nothing. After restoration one delegated request removed the intended member. Both clients and SQL agreed. The Vulkan guild window and four packet checks passed. PK11.04 is complete, with 235 completed steps and 28 open. [Live guild rank evidence](evidence/PK11.03-menu-flags.md#live-delegated-authority)
+
+## 2026-11-29 — PK16.04 live whispers and ignore settings
+
+Two Windows clients verified delivery, named refusal, global refusal, delivery after restoring acceptance, and a missing recipient. The production main chat sent all requests and displayed the server results. Five focused Windows checks passed. Equipment and recall privacy and friend state across map changes and fresh connections remain open. [Live social verification](evidence/PK16.04-verification-boundary.md#live-whisper-delivery-and-refusal)
