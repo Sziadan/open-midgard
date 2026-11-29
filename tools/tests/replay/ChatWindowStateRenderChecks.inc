@@ -185,6 +185,54 @@ void CheckChatWindowStateUi(QGuiApplication& app, QQuickView& view, QtUiState* s
     auto* chat = g_windowMgr.m_chatWnd;
     chat->Resize(600, chat->m_h);
     chat->SetWindowFocused(true);
+    {
+        const auto oldSkill = mode.m_skillUseInfo;
+        const int oldTalkType = g_session.m_talkType;
+        mode.m_skillUseInfo.useType = 0;
+        g_session.m_talkType = 0;
+        chat->SetState(7);
+        chat->Move(25, 300);
+        chat->RememberWhisperTarget("Alpha");
+        chat->RememberWhisperTarget("Beta");
+        const auto hitButton = [&](RECT bounds) {
+            const LPARAM point = MAKELPARAM(chat->m_x + bounds.left + 3, chat->m_y + bounds.top + 3);
+            WindowProc(g_hMainWnd, WM_LBUTTONDOWN, MK_LBUTTON, point);
+            WindowProc(g_hMainWnd, WM_LBUTTONUP, 0, point);
+        };
+        const auto layout = chat->GetLayoutDisplay();
+        hitButton(layout.whisperComboButton);
+        auto combo = chat->GetSourceComboDisplay();
+        Require(combo.rows == std::vector<std::string>({"Alpha", "Beta", ""}) && combo.selection == 2,
+            "source whisper popup must include remembered targets and the blank row");
+        g_windowMgr.ProcessSourceCommandWindowKey(87);
+        combo = chat->GetSourceComboDisplay();
+        Require(combo.selection == 1, "Merchant must highlight the preceding whisper target");
+        adapter.syncChat();
+        Frames(app, view);
+        auto* panel = Find(view.rootObject(), "sourceChatCombo");
+        Require(panel && panel->isVisible() && qRound(panel->width()) == 112,
+            "Qt did not display the managed whisper popup");
+        const auto frame = view.grabWindow().convertToFormat(QImage::Format_RGB32);
+        const QPoint sample(combo.bounds.right - 3, combo.bounds.top + combo.selection * 16 + 1);
+        Require(frame.pixelColor(sample) == QColor("#32c8c8"), "Qt did not paint the selected whisper target");
+        state->chatKey(VK_RETURN);
+        Require(!chat->GetSourceCombo() && chat->GetWhisperTargetText() == "Beta" && chat->IsMessageInputActive(),
+            "whisper popup confirmation must update the target and focus the message editor");
+        hitButton(layout.whisperComboButton);
+        g_windowMgr.OnKeyDown(VK_DOWN);
+        g_windowMgr.OnKeyDown(VK_RETURN);
+        Require(!chat->GetSourceCombo() && chat->GetWhisperTargetText().empty(),
+            "whisper popup blank row must clear the target");
+        hitButton(layout.destinationComboButton);
+        Require(chat->GetSourceComboDisplay().rows.size() == 3, "source destination popup needs three routes");
+        Require(g_windowMgr.OnQtKeyDown(VK_DOWN, false, false, false)
+            && g_windowMgr.OnQtKeyDown(VK_DOWN, false, false, false), "Qt destination navigation was not consumed");
+        state->chatKey(VK_RETURN);
+        Require(!chat->GetSourceCombo() && g_session.m_talkType == 2,
+            "destination confirmation must update the existing guild route");
+        mode.m_skillUseInfo = oldSkill;
+        g_session.m_talkType = oldTalkType;
+    }
     chat->SetQtInputText(UINewChatWnd::InputField_WhisperTarget, "SourceTarget");
     chat->SetQtInputText(UINewChatWnd::InputField_Message, "compact editor remains available");
     g_windowMgr.ClearChatEvents();

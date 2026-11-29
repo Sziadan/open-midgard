@@ -40,6 +40,8 @@
 #endif
 
 namespace {
+constexpr int kWhisperComboButton = 159;
+constexpr int kDestinationComboButton = 172;
 constexpr char kChatWndSection[] = "ChatWnd";
 constexpr char kChatFontSizeValue[] = "FontPixelSize";
 constexpr char kChatWindowOpacityValue[] = "OpacityPercent";
@@ -172,6 +174,8 @@ struct ChatLayoutRects {
     RECT history;
     RECT whisperInput;
     RECT messageInput;
+    RECT whisperComboButton;
+    RECT destinationComboButton;
     RECT configPanel;
     std::array<RECT, kChatTabCount> configTabs;
     RECT fontMinusButton;
@@ -459,6 +463,8 @@ ChatLayoutRects BuildChatLayoutRects(int x, int y, int w, int h, int titleWidth,
     // field while retaining the original30px right control band.
     rects.whisperInput = {x + 6, y + h - 20, x + 96, y + h - 4};
     rects.messageInput = {x + 110, y + h - 20, x + w - 30, y + h - 4};
+    rects.whisperComboButton = {x + 97, y + h - 21, x + 110, y + h - 5};
+    rects.destinationComboButton = {x + w - 28, y + h - 17, x + w - 15, y + h - 4};
     rects.history = {x + 5, y + (expanded ? 18 : 0), x + w - 3, y + (expanded ? 18 + historyHeight : 0)};
 
     const RECT clientRect = GetChatLogicalClientRect();
@@ -572,6 +578,135 @@ ChatLayoutRects BuildChatLayoutRects(int x, int y, int w, int h, int titleWidth,
 
 } // namespace
 
+class UINewChatWnd::SourceCombo final : public UIWindow {
+public:
+    SourceCombo(UINewChatWnd* owner, int button, std::vector<std::string> rows, int selection)
+        : m_owner(owner), m_button(button), m_rows(std::move(rows)),
+          m_selection(std::clamp(selection, 0, static_cast<int>(m_rows.size()) - 1))
+    {
+        Create(112, 16 * (std::min)(5, static_cast<int>(m_rows.size())));
+        Move(owner->m_x + (button == kWhisperComboButton ? 1 : owner->m_w - 114),
+            owner->m_y + owner->m_h - 23 - m_h);
+        KeepSelectionVisible();
+    }
+
+    ~SourceCombo() override
+    {
+        m_owner->m_sourceCombo = nullptr;
+        m_owner->Invalidate();
+    }
+
+    ChatComboDisplay Display() const
+    {
+        const auto first = m_rows.begin() + m_first;
+        return {{m_x, m_y, m_x + m_w, m_y + m_h},
+            std::vector<std::string>(first, first + PageSize()), m_selection - m_first};
+    }
+
+    msgresult_t SendMsg(UIWindow*, int msg, msgparam_t, msgparam_t, msgparam_t) override
+    {
+        if (msg == 18 || msg == 19) {
+            m_selection = std::clamp(m_selection + (msg == 18 ? -1 : 1), 0, static_cast<int>(m_rows.size()) - 1);
+            KeepSelectionVisible();
+            Invalidate();
+        }
+        return 0;
+    }
+
+    void OnKeyDown(int key) override
+    {
+        switch (key) {
+        case VK_UP: SendMsg(nullptr, 18, 0, 0, 0); break;
+        case VK_DOWN: SendMsg(nullptr, 19, 0, 0, 0); break;
+        case VK_RETURN: Choose(m_selection); break;
+        case VK_ESCAPE: g_windowMgr.DeleteWindow(this); break;
+        }
+    }
+
+    void OnLBtnUp(int x, int y) override { Choose(RowAt(x, y)); }
+    void OnMouseMove(int x, int y) override
+    {
+        if (const int selection = RowAt(x, y); selection != m_selection) {
+            m_selection = selection;
+            Invalidate();
+        }
+    }
+    void OnMouseHover(int x, int y) override { OnMouseMove(x, y); }
+    void OnWheel(int delta) override
+    {
+        if (delta) {
+            m_first = std::clamp(m_first + (delta < 0 ? 1 : -1), 0, static_cast<int>(m_rows.size()) - PageSize());
+            Invalidate();
+        }
+    }
+
+    void OnDraw() override
+    {
+        const auto dc = AcquireDrawTarget();
+        if (!dc) {
+            return;
+        }
+        const int saved = SaveDC(dc);
+        IntersectClipRect(dc, m_x, m_y, m_x + m_w, m_y + m_h);
+        RECT bounds{m_x, m_y, m_x + m_w, m_y + m_h};
+        FillRect(dc, &bounds, static_cast<HBRUSH>(GetStockObject(WHITE_BRUSH)));
+        SetBkMode(dc, TRANSPARENT);
+        SetTextColor(dc, RGB(0, 0, 0));
+        const auto selectedBrush = CreateSolidBrush(RGB(50, 200, 200));
+        for (int i = 0; i < PageSize(); ++i) {
+            RECT row{m_x, m_y + i * 16, m_x + m_w, m_y + (i + 1) * 16};
+            if (m_first + i == m_selection) {
+                FillRect(dc, &row, selectedBrush);
+            }
+            row.left += 2;
+            const auto& label = m_rows[m_first + i];
+#if RO_ENABLE_QT6_UI
+            DrawChatTextQt(dc, row, label, RGB(0, 0, 0), false, 12);
+#else
+            DrawTextA(dc, label.c_str(), -1, &row, DT_SINGLELINE | DT_VCENTER | DT_NOPREFIX);
+#endif
+        }
+        DeleteObject(selectedBrush);
+        RestoreDC(dc, saved);
+        ReleaseDrawTarget(dc);
+    }
+
+private:
+    int PageSize() const { return m_h / 16; }
+    void KeepSelectionVisible()
+    {
+        m_first = std::clamp(m_first, (std::max)(0, m_selection - PageSize() + 1),
+            (std::min)(m_selection, static_cast<int>(m_rows.size()) - PageSize()));
+    }
+    int RowAt(int x, int y) const
+    {
+        return x >= m_x && x < m_x + m_w && y >= m_y && y < m_y + m_h ? m_first + (y - m_y) / 16 : -1;
+    }
+    void Choose(int index)
+    {
+        if (index >= 0) {
+            if (m_button == kWhisperComboButton) {
+                const auto& target = m_rows[index];
+                m_owner->SetQtInputText(InputField_WhisperTarget, target);
+                m_owner->m_whisperTargetHistoryIndex = target.empty()
+                    ? static_cast<int>(m_owner->m_whisperTargets.size()) : index;
+                m_owner->SetActiveInputField(InputField_Message);
+                g_windowMgr.m_editWindow = m_owner;
+            } else {
+                g_session.m_talkType = index;
+            }
+            m_owner->Invalidate();
+        }
+        g_windowMgr.DeleteWindow(this);
+    }
+
+    UINewChatWnd* m_owner;
+    int m_button;
+    std::vector<std::string> m_rows;
+    int m_selection;
+    int m_first = 0;
+};
+
 UINewChatWnd::UINewChatWnd()
     : m_lastDrawTick(0),
       m_activeInputField(InputField_None),
@@ -613,7 +748,47 @@ UINewChatWnd::UINewChatWnd()
     RestoreSourcePlacement();
 }
 
-UINewChatWnd::~UINewChatWnd() = default;
+UINewChatWnd::~UINewChatWnd()
+{
+    if (m_sourceCombo) {
+        g_windowMgr.DeleteWindow(m_sourceCombo);
+    }
+}
+
+UIWindow* UINewChatWnd::GetSourceCombo() const { return m_sourceCombo; }
+
+ChatComboDisplay UINewChatWnd::GetSourceComboDisplay() const
+{
+    return m_sourceCombo ? m_sourceCombo->Display() : ChatComboDisplay{};
+}
+
+void UINewChatWnd::OpenSourceCombo(int button)
+{
+    g_windowMgr.CloseSourceCombo();
+    ro::UiMessageStrings messages;
+    messages.Load();
+    if (button == kWhisperComboButton && m_whisperTargets.empty()) {
+        const auto notice = messages.Get(192, "No whisper targets.");
+        g_windowMgr.SendMsg(3, 0, 0);
+        g_windowMgr.SendMsg(1, reinterpret_cast<msgparam_t>(notice.c_str()), 255);
+        return;
+    }
+
+    std::vector<std::string> rows;
+    int selection;
+    if (button == kWhisperComboButton) {
+        rows = m_whisperTargets;
+        rows.emplace_back();
+        selection = m_whisperTargetHistoryIndex;
+    } else {
+        rows = {messages.Get(85, "Send to all"), messages.Get(86, "Send to party"),
+            messages.Get(437, "Send to guild")};
+        selection = g_session.m_talkType;
+    }
+    m_sourceCombo = new SourceCombo(this, button, std::move(rows), selection);
+    g_windowMgr.m_children.push_back(m_sourceCombo);
+    Invalidate();
+}
 
 bool UINewChatWnd::WriteChatToFile()
 {
@@ -822,7 +997,8 @@ bool UINewChatWnd::IsQtMainPanelPoint(int x, int y) const
 
 bool UINewChatWnd::IsQtPointerCaptured() const
 {
-    return m_dragArmed != 0 || m_isDragging != 0 || m_transparencyDragActive != 0 || m_historyPointerDown || m_sourceScrollDragging;
+    return m_dragArmed != 0 || m_isDragging != 0 || m_transparencyDragActive != 0
+        || m_historyPointerDown || m_sourceScrollDragging || m_comboPressed != 0;
 }
 
 void UINewChatWnd::ClearInputFocus()
@@ -1085,6 +1261,13 @@ void UINewChatWnd::DrawNativeToHdc(HDC hdc)
     RestoreDC(hdc, historyClipDc);
     SetBkMode(hdc, TRANSPARENT);
     const auto display = GetLayoutDisplay();
+    const auto comboBrush = CreateSolidBrush(RGB(232, 232, 232));
+    for (RECT button : {layout.whisperComboButton, layout.destinationComboButton}) {
+        FillRect(hdc, &button, comboBrush);
+        SetTextColor(hdc, RGB(0, 0, 0));
+        DrawTextA(hdc, "v", 1, &button, DT_CENTER | DT_VCENTER | DT_SINGLELINE);
+    }
+    DeleteObject(comboBrush);
     if (m_expansionState!=0) {
         RECT button=display.battleOptionButton;
         button.left+=m_x;button.right+=m_x;button.top+=m_y;button.bottom+=m_y;
@@ -1144,9 +1327,11 @@ void UINewChatWnd::DrawNativeToHdc(HDC hdc)
 #endif
 
     RECT messageTextRc = { messageInputRc.left + 4, messageInputRc.top + 2, messageInputRc.right - 2, messageInputRc.bottom - 2 };
-    SetTextColor(hdc, RGB(16, 16, 16));
+    const auto messageColor = g_session.m_talkType == 1 ? RGB(128, 0, 128)
+        : g_session.m_talkType == 2 ? RGB(0, 128, 128) : RGB(16, 16, 16);
+    SetTextColor(hdc, messageColor);
 #if RO_ENABLE_QT6_UI
-    DrawChatTextQt(hdc, messageTextRc, messageDrawText, RGB(16, 16, 16), false, m_fontPixelSize);
+    DrawChatTextQt(hdc, messageTextRc, messageDrawText, messageColor, false, m_fontPixelSize);
 #else
     DrawTextA(hdc, messageDrawText.c_str(), -1, &messageTextRc, DT_LEFT | DT_VCENTER | DT_SINGLELINE);
 #endif
@@ -1299,6 +1484,11 @@ bool UINewChatWnd::HandlePointerDown(int x, int y)
         SetActiveInputField(InputField_WhisperTarget);
         m_dragArmed = 0;
         m_isDragging = 0;
+        return true;
+    }
+
+    if (PointInRectXY(layout.whisperComboButton, x, y) || PointInRectXY(layout.destinationComboButton, x, y)) {
+        m_comboPressed = PointInRectXY(layout.whisperComboButton, x, y) ? kWhisperComboButton : kDestinationComboButton;
         return true;
     }
 
@@ -1455,6 +1645,15 @@ bool UINewChatWnd::HandlePointerMove(int x, int y)
 
 bool UINewChatWnd::HandlePointerUp(int x, int y)
 {
+    if (m_comboPressed) {
+        const int button = m_comboPressed;
+        m_comboPressed = 0;
+        const auto layout = BuildChatLayoutRects(m_x, m_y, m_w, m_h, m_sourceTitleWidth, m_sourceViewHeights[m_sourceTab]);
+        if (PointInRectXY(button == kWhisperComboButton ? layout.whisperComboButton : layout.destinationComboButton, x, y)) {
+            SendMsg(this, 6, button, 0, 0);
+        }
+        return true;
+    }
     if (m_historyPointerDown || m_sourceScrollDragging) {
         m_historyPointerDown = m_sourceScrollDragging = false;
         m_sourceScrollTab=-1;
@@ -1894,6 +2093,9 @@ void UINewChatWnd::StickOnOff(bool sticky)
 
 void UINewChatWnd::SetShow(int show)
 {
+    if (!show && m_sourceCombo) {
+        g_windowMgr.DeleteWindow(m_sourceCombo);
+    }
     if (!show && (IsQtPointerCaptured() || g_windowMgr.m_captureWindow == this)) {
         CancelPointerCapture();
         if (g_hMainWnd && GetCapture() == g_hMainWnd) ReleaseCapture();
@@ -1927,6 +2129,7 @@ void UINewChatWnd::SetState(int requested)
 
 void UINewChatWnd::CancelPointerCapture()
 {
+    m_comboPressed = 0;
     m_dragArmed = m_isDragging = m_transparencyDragActive = 0;
     m_historyPointerDown = m_sourceScrollDragging = false;
     m_sourceScrollTab=-1;
@@ -1954,6 +2157,10 @@ msgresult_t UINewChatWnd::SendMsg(UIWindow* sender, int msg, msgparam_t value, m
             static_cast<ro::chat::NoticeType>(extra));
         return 0;
     case 6:
+        if (value == kWhisperComboButton || value == kDestinationComboButton) {
+            OpenSourceCombo(static_cast<int>(value));
+            return 0;
+        }
         if (value==127) {g_windowMgr.ToggleWindow(UIWindowMgr::WID_BATTLEMSGOPTION);return 0;}
         if (value == 281 && detail) {
             const std::string target(reinterpret_cast<const char*>(detail));
@@ -1985,6 +2192,8 @@ ChatWindowLayoutDisplay UINewChatWnd::GetLayoutDisplay() const
 {
     const auto rects = BuildChatLayoutRects(0, 0, m_w, m_h, m_sourceTitleWidth, m_sourceViewHeights[m_sourceTab]);
     ChatWindowLayoutDisplay display{rects.header, rects.history, rects.whisperInput, rects.messageInput, rects.gearButton, rects.stickButton, rects.tabs};
+    display.whisperComboButton = rects.whisperComboButton;
+    display.destinationComboButton = rects.destinationComboButton;
     if (m_expansionState!=0) display.battleOptionButton={2*m_sourceTitleWidth+19,4,2*m_sourceTitleWidth+31,16};
     const auto state = GetScrollBarState();
     if (state.visible) {

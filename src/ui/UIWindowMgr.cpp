@@ -3066,15 +3066,7 @@ void UIWindowMgr::PushChatEvent(const char* text, u32 color, u8 channel, u32 tic
 
 void UIWindowMgr::OnLBtnDown(int x, int y)
 {
-    if (auto* settings = dynamic_cast<UIChatRoomSettingsWnd*>(GetSourceComboOwner())) {
-        if (!settings->IsPopupAtPoint(x, y)) {
-            settings->DismissPopup();
-        }
-    }
-    if(m_petInfoWnd && m_petInfoWnd->GetCommandMenu()){
-        const auto* menu=m_petInfoWnd->GetCommandMenu();
-        if(x<menu->m_x || x>=menu->m_x+menu->m_w || y<menu->m_y || y>=menu->m_y+menu->m_h)m_petInfoWnd->CloseCommandMenu();
-    }
+    DismissSourceComboOutside(x, y);
     UIWindow* hit = HitTestWindow(x, y);
 
     if (m_playerContextMenuWnd && m_playerContextMenuWnd->m_show != 0) {
@@ -3440,6 +3432,8 @@ bool UIWindowMgr::HasGameplayInputModal(bool allowProductionInventory) const
 }
 bool UIWindowMgr::HasNativePopupAtPoint(int x,int y) const
 {
+    if (m_chatWnd && m_chatWnd->GetSourceCombo()
+        && HitTestWindow(x, y) == m_chatWnd->GetSourceCombo()) return true;
     if (m_skillSelectWnd && m_skillSelectWnd->IsProductionConfirmation()
         && HitTestWindow(x, y) == m_skillSelectWnd) return true;
     const UIWindow* windows[]={m_itemInfoWnd,m_cardInfoWnd,m_skillDescribeWnd,m_chatRoomMenuWnd};
@@ -3673,6 +3667,9 @@ constexpr int kSourceMoveUp = 18;
 
 UIWindow* UIWindowMgr::GetSourceComboOwner() const
 {
+    if (m_chatWnd && m_chatWnd->GetSourceCombo()) {
+        return m_chatWnd->GetSourceCombo();
+    }
     for (auto* settings : {m_chatRoomChangeWnd, m_chatRoomMakeWnd}) {
         if (settings && settings->m_show && settings->GetPopupKind() >= 0) {
             return settings;
@@ -3680,6 +3677,19 @@ UIWindow* UIWindowMgr::GetSourceComboOwner() const
     }
     auto* menu = m_petInfoWnd && m_petInfoWnd->m_show ? m_petInfoWnd->GetCommandMenu() : nullptr;
     return menu && menu->m_show ? menu : nullptr;
+}
+
+void UIWindowMgr::DismissSourceComboOutside(int x, int y)
+{
+    const auto* owner = GetSourceComboOwner();
+    if (auto* settings = dynamic_cast<const UIChatRoomSettingsWnd*>(owner)) {
+        if (!settings->IsPopupAtPoint(x, y)) {
+            CloseSourceCombo();
+        }
+    } else if (owner && (x < owner->m_x || x >= owner->m_x + owner->m_w
+        || y < owner->m_y || y >= owner->m_y + owner->m_h)) {
+        CloseSourceCombo();
+    }
 }
 
 void UIWindowMgr::CloseSourceCombo()
@@ -3780,6 +3790,15 @@ bool UIWindowMgr::OnQtKeyDown(int virtualKey, bool isAltDown, bool isCtrlDown, b
         return true;
     }
 
+    if (auto* combo = m_chatWnd ? m_chatWnd->GetSourceCombo() : nullptr) {
+        if (virtualKey == VK_UP || virtualKey == VK_DOWN || virtualKey == VK_RETURN || virtualKey == VK_ESCAPE) {
+            if (!HandlePhysicalSourceUp(virtualKey, hasFrontMenuUi)) {
+                combo->OnKeyDown(virtualKey);
+            }
+            return true;
+        }
+    }
+
     if (auto* edit = GetFocusedCompanionNameEdit(); edit && virtualKey == VK_BACK) {
         edit->OnKeyDown(virtualKey);
         return true;
@@ -3838,6 +3857,15 @@ void UIWindowMgr::OnKeyDown(int virtualKey)
 
     if (HandleHotkeyBeforeFocusedUi(virtualKey, isAltDown, isCtrlDown, hasFrontMenuUi)) {
         return;
+    }
+
+    if (auto* combo = m_chatWnd ? m_chatWnd->GetSourceCombo() : nullptr) {
+        if (virtualKey == VK_UP || virtualKey == VK_DOWN || virtualKey == VK_RETURN || virtualKey == VK_ESCAPE) {
+            if (!HandlePhysicalSourceUp(virtualKey, hasFrontMenuUi)) {
+                combo->OnKeyDown(virtualKey);
+            }
+            return;
+        }
     }
 
     if (auto* menu = dynamic_cast<UIPetCommandMenu*>(m_editWindow)) {

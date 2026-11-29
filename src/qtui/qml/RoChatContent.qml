@@ -63,7 +63,9 @@ Item {
             anchors.leftMargin: 8
             anchors.rightMargin: 8
             verticalAlignment: TextInput.AlignVCenter
-            color: "#241e15"
+            color: field.fieldId !== 2 ? "#241e15"
+                : (uiState.chatWindowUi.talkType === 1 ? "#800080"
+                : uiState.chatWindowUi.talkType === 2 ? "#008080" : "#241e15")
             font.family: "Noto Sans"
             font.pixelSize: chat.fontPixelSize
             font.contextFontMerging: true
@@ -123,5 +125,23 @@ Item {
         height: chat.sourceRects.message ? chat.sourceRects.message.height : 28
         sourceText: uiState.chatWindowInputText
         inputActive: uiState.chatWindowMessageInputActive
+    }
+    Repeater {
+        model: [chat.sourceRects.whisperComboButton || ({}), chat.sourceRects.destinationComboButton || ({})]
+        delegate: Rectangle {
+            required property var modelData
+            x: modelData.x || 0
+            y: modelData.y || 0
+            width: modelData.width || 0
+            height: modelData.height || 0
+            visible: width > 0 && height > 0
+            color: "#e8e8e8"
+            Text {
+                anchors.centerIn: parent
+                text: "v"
+                color: "#241e15"
+                font.pixelSize: 11
+            }
+        }
     }
 }

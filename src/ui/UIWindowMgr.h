@@ -200,6 +200,7 @@ public:
     void ShowOkMessage(std::string text, int messageId = 0);
     bool OpenChatRoomMake(bool toggle=false);
     void CloseSourceCombo();
+    void DismissSourceComboOutside(int x, int y);
     bool OpenWhisperWindow(const std::string& name,const char* label=nullptr);
     bool AddWhisperChatToWhisperWnd(const std::string& name,const std::string& text,u32 colorRef);
     void AddWhisperCharName(const std::string& name);

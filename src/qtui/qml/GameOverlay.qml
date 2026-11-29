@@ -1288,6 +1288,42 @@ Item {
         anchors.fill: parent
     }
 
+    Rectangle {
+        id: sourceChatCombo
+        objectName: "sourceChatCombo"
+        readonly property var combo: uiState.chatWindowUi.sourceCombo || ({})
+        readonly property var bounds: combo.bounds || ({})
+        x: bounds.x || 0
+        y: bounds.y || 0
+        width: bounds.width || 0
+        height: bounds.height || 0
+        visible: uiState.chatWindowVisible && !!combo.rows
+        z: 2000
+        color: "white"
+        clip: true
+        Repeater {
+            model: sourceChatCombo.combo.rows || []
+            delegate: Rectangle {
+                required property var modelData
+                required property int index
+                y: index * 16
+                width: sourceChatCombo.width
+                height: 16
+                color: index === sourceChatCombo.combo.selection ? "#32c8c8" : "white"
+                Text {
+                    x: 2
+                    width: parent.width - 2
+                    height: parent.height
+                    clip: true
+                    text: parent.modelData
+                    textFormat: Text.PlainText
+                    verticalAlignment: Text.AlignVCenter
+                    font.pixelSize: 12
+                }
+            }
+        }
+    }
+
     RoFrame {
         showTitle: false
         visible: uiState.chatWindowVisible && (uiState.chatWindowUi.configVisible || false)

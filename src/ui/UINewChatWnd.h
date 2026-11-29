@@ -41,6 +41,13 @@ struct ChatWindowLayoutDisplay {
     RECT header{}, history{}, whisperInput{}, messageInput{}, gearButton{}, stickButton{};
     std::array<RECT, 4> tabs{};
     RECT scrollTrack{}, scrollThumb{}, battleOptionButton{}, scrollUp{}, scrollDown{};
+    RECT whisperComboButton{}, destinationComboButton{};
+};
+
+struct ChatComboDisplay {
+    RECT bounds{};
+    std::vector<std::string> rows;
+    int selection = -1;
 };
 
 class UINewChatWnd : public UIWindow {
@@ -76,6 +83,8 @@ public:
     void ScrollSourceHistory(int rows);
     int GetSourceSelectedRow() const { return m_sourceViews[m_sourceTab].selected; }
     ChatWindowLayoutDisplay GetLayoutDisplay() const;
+    UIWindow* GetSourceCombo() const;
+    ChatComboDisplay GetSourceComboDisplay() const;
 
     void AddChatLine(const char* text, u32 color, u8 channel, u32 tick);
     bool WriteChatToFile();
@@ -129,6 +138,10 @@ public:
         int scrollLineOffset);
 
 private:
+    class SourceCombo;
+    void OpenSourceCombo(int button);
+    SourceCombo* m_sourceCombo = nullptr;
+    int m_comboPressed = 0;
     void LoadSettings(int* outWindowWidth, int* outWindowHeight);
     void SaveSettings() const;
     void Layout();

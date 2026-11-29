@@ -1227,6 +1227,9 @@ public:
             pointerY = UiScaleRawToLogicalCoordinate(point.y);
         }
 #endif
+        if (msg == WM_LBUTTONDOWN || msg == WM_LBUTTONDBLCLK) {
+            g_windowMgr.DismissSourceComboOutside(pointerX, pointerY);
+        }
         const bool chatTarget = pointerMessage && g_windowMgr.IsQtChatPointerTarget(pointerX, pointerY);
         const bool chatCaptured = g_windowMgr.m_chatWnd && g_windowMgr.m_chatWnd->IsQtPointerCaptured();
         const bool chatPointerEnabled = !g_windowMgr.m_captureWindow && chatTarget;

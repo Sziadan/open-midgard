@@ -2502,10 +2502,22 @@ void PopulateChatWindowState(QtUiState* state)
     sourceRects.insert("scrollUp",rectMap(layout.scrollUp));sourceRects.insert("scrollDown",rectMap(layout.scrollDown));
     sourceRects.insert(QStringLiteral("whisper"), rectMap(layout.whisperInput));
     sourceRects.insert(QStringLiteral("message"), rectMap(layout.messageInput));
+    sourceRects.insert("whisperComboButton", rectMap(layout.whisperComboButton));
+    sourceRects.insert("destinationComboButton", rectMap(layout.destinationComboButton));
     sourceRects.insert(QStringLiteral("gear"), rectMap(layout.gearButton));
     sourceRects.insert(QStringLiteral("battleOption"),rectMap(layout.battleOptionButton));
     sourceRects.insert(QStringLiteral("stick"), rectMap(layout.stickButton));
     chatUi.insert(QStringLiteral("sourceRects"), sourceRects);
+    const auto combo = chatWnd->GetSourceComboDisplay();
+    if (!combo.rows.empty()) {
+        QVariantList rows;
+        for (const auto& row : combo.rows) {
+            rows.push_back(ToQString(row));
+        }
+        chatUi.insert("sourceCombo", QVariantMap{{"bounds", rectMap(combo.bounds)},
+            {"rows", rows}, {"selection", combo.selection}});
+    }
+    chatUi.insert("talkType", g_session.m_talkType);
 
     chatUi.insert(QStringLiteral("expansionState"), chatWnd->GetExpansionState());
     chatUi.insert(QStringLiteral("expanded"), chatWnd->GetExpansionState() != 0);
@@ -4557,7 +4569,8 @@ QtUiStateAdapter::QtUiStateAdapter()
         syncChat();
     });
     QObject::connect(m_state, &QtUiState::chatKeyRequested, [this](int key) {
-        if ((key == VK_UP || (key == VK_ESCAPE && g_windowMgr.m_battleMsgOptionWnd))
+        const bool combo = g_windowMgr.m_chatWnd && g_windowMgr.m_chatWnd->GetSourceCombo();
+        if ((combo || key == VK_UP || (key == VK_ESCAPE && g_windowMgr.m_battleMsgOptionWnd))
             && g_windowMgr.OnQtKeyDown(key, false, false, false)) {
             syncChat();
             return;
