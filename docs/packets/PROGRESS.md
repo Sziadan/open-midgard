@@ -5645,3 +5645,9 @@ Commit subject `docs(PK45.04): review actor and map acceptance`. Next is the pro
 The compiled router crosswalk covers 356 identities across PacketVer23 and PacketVer22. Every route has a ledger owner and contract, and every locally verified map-stage S2C row appears in the crosswalk. It records the unframed 0145, the opposite-direction 025D layouts, ignored routes and the two profile differences. The CSV reproduced byte-for-byte and the original packet audit ran in an isolated output directory. No classification changed. [Map receive crosswalk](evidence/PK45.03-map-receive-crosswalk.md)
 
 Commit subject `docs(PK45.03): resolve map receive routes by profile`. Next is candidate provenance and the world-entry and companion live acceptance gates.
+
+## 2026-11-29 — PK48.04 world entry and companion candidate
+
+Verified the local MinGW client and native replay artifact hashes and the isolated 20080910 login, character and map Release builds. The client imports and staged Qt platform plugin were checked. Full packet stream, return to character selection, Profile 22 zone entry and world-entry handoff passed. The OldRO executable still differs and live acceptance requires a matching running service and test-account session. [Candidate and live checks](evidence/PK48.04-world-entry-and-companion-candidate.md)
+
+Commit subject `docs(PK48.04): record world entry and companion candidate`. Next is reconciling the remaining acceptance leaves and their explicit gates.

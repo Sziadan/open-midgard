@@ -10,7 +10,7 @@
 
 **Full regression rerun**. The deployment-disabled MinGW application and standalone suites passed 213 and 484 checks after fixture and source-check corrections. Independent contract review and live acceptance remain open. [Regression evidence](evidence/PK48.03-local-regression.md#full-mingw-rerun)
 
-**World entry and native companions**. A fresh deployment-disabled application build passed the four focused MinGW CTests. Replay covers the world-entry handoff, Profile 22 zone entry, return to character selection, and native companion command and lifecycle assertions. The executable in the existing OldRO deployment has a different hash. Live verification remains open. [Regression evidence](evidence/PK48.03-local-regression.md#world-entry-and-native-companion-recheck)
+**World entry and native companions**. Four focused MinGW checks passed on the local client candidate. All three isolated 20080910 server targets built and have recorded hashes. OldRO still runs a different executable when launched. A matching running service and authenticated acceptance remain open. [Candidate and scenarios](evidence/PK48.04-world-entry-and-companion-candidate.md)
 
 **Login OTP boundary and server build**. The selected `0ACF` stub returns a constant `0AE3` frame. Production replay verifies that an unsolicited reply returns to sign-in without authentication. The combined SSO, rename, and slot-move patches build together for 20080910. [OTP evidence](evidence/PK44-otp-boundary.md) [Server build](evidence/PK44.04-server-integration.md)
 
