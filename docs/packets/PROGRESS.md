@@ -6014,3 +6014,7 @@ Selected-server Arrow Shower took priority over Alt+left ground movement. Double
 ## 2026-11-29 — PK28.04 and PK29.04 live reserved ground movement
 
 Verified Alt+Shift ground clicks with both basic attacks active. Each reserved move waited for its own target to fall. Lif walked to her chosen cell while Mina's attack remained active, then Mina reached her cell after her own target fell. The owner stayed in place. Full packet replay, character-select return, and legacy item and movement checks passed. [Live reserved ground moves](evidence/PK48.04-world-entry-and-companion-candidate.md#live-reserved-companion-ground-moves)
+
+## 2026-11-29 — PK28.04 and PK29.04 live long companion waypoints
+
+Both companions reached the first and second cells of a long manual route on open terrain. When the second cell was blocked, each retried it once and completed a queued move instead. Open long chases produced both server attacks, and a long Arrow Shower approached through a waypoint and dealt damage. Full packet replay, character-select return, and legacy item and movement checks passed. [Live long waypoints](evidence/PK48.04-world-entry-and-companion-candidate.md#live-long-companion-waypoints)
