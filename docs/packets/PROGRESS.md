@@ -5849,3 +5849,8 @@ Reviewed 12 later entries across Rodex, roulette, achievements, titles and item 
 ## 2026-11-29 — PK47.04 guarded 0A44 through 0A7D
 
 Traced 11 later packet IDs across party rosters, private airship, UI and camera requests, and Rodex. Corrected five server-to-client directions. Kept the `0A4B` and `0A4C` framing identities open pending writer or parser evidence. The full packet replay and focused party-position check passed.
+
+
+## 2026-11-29 — PK47.04 guarded packet evidence crosswalk
+
+Traced the 21 remaining guarded registrations from `0A97` through `0B93` and linked 19 earlier rows to their existing or updated evidence. All 234 guarded rows now point to PK47.04 evidence. The crosswalk retains later wire ambiguities, including the `0A98` width boundary and the unverified later original-client routes. The full packet replay, legacy skill-input check and inventory mutation render check passed.
