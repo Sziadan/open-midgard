@@ -6212,3 +6212,7 @@ The isolated target confirmed the Endure status before each attack. The selected
 ## 2026-11-29 — PK45.02 live dual-wield damage
 
 The isolated server sent 31 primary and 18 secondary damage on `02E1`. Both clients dispatched those fields once to the canonical target despite the attacker's two `-1` values in its SELF copy. The target lost the combined 49 HP, and both clients exited normally. [Dual-wield evidence](evidence/PK45.02-actor-action-notify.md#live-secondary-hand-damage)
+
+## 2026-11-29 — PK45 startup from a staged production build
+
+The regular Windows executable reached the Qt login window on Vulkan from a separate staging directory and exited with code `0`. The stage required the loose `data/luafiles514` files for bootstrap. The deployed world-entry and combat gates remain open. [Staging evidence](evidence/PK45.02-gr2-live-model.md#staged-production-executable-startup)
