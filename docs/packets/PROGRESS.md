@@ -6260,3 +6260,7 @@ Native and Qt sell windows now show the expected payout when the quote exceeds t
 ## 2026-11-29 — PK37.02 live NPC purchase weight and capacity refusals
 
 The selected server returned `00CA` result `2` for an overweight order and result `3` for a full inventory. Both clients showed the matching notice and kept their money and items. A smaller order and a retry after freeing one slot each succeeded. Both clients exited normally and SQL confirmed settlement. [NPC purchase limits](evidence/PK37.09-npc-transactions.md#live-weight-and-inventory-limits)
+
+## 2026-11-29 — PK37.02 live script-attached NPC shop
+
+Two clients opened a script-attached shop through the ordinary NPC packets. The script settled a purchase and sale using items as currency and refused a second buyer. Both purchases returned `00CA` result `0`. Script notices and SQL balances confirmed the different outcomes. [Script-attached shop evidence](evidence/PK37.09-npc-transactions.md#live-script-attached-shop)
