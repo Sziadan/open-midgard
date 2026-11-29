@@ -596,6 +596,7 @@ msgresult_t CGameMode::ProcessSourceTalk(int type,const std::array<std::string,3
         return 1;
     }
     case 152:return ToggleSourceAutoMessage()?1:0;
+    case 162:return SendMsg(204, 0, 0, 0); // /hw
     default:
         // Retained open cases are tracked as missing implementations. Never
         // leak a recognized/unknown slash command into ordinary global chat.

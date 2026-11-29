@@ -13124,6 +13124,13 @@ msgresult_t CGameMode::SendMsg(int msg, msgparam_t wparam, msgparam_t lparam, ms
         const u8 packet[] = {0x9f, 0x02, static_cast<u8>(wparam)};
         return CRagConnection::instance()->SendPacket(reinterpret_cast<const char*>(packet), sizeof(packet)) ? 1 : 0;
     }
+    case 204: {
+        companion_ai::Msg2Ai msg;
+        msg.command = companion_ai::FOLLOW_CMD;
+        if (!companion_ai::Runtime::QueueCommand(companion_ai::Kind::Homunculus, msg, false)) return 0;
+        g_session.m_homunTarget = {};
+        return 1;
+    }
     case 77:
         if(wparam)DispatchSourceGroundSkill(*reinterpret_cast<const std::array<int,4>*>(wparam));
         return 0;
@@ -13259,14 +13266,9 @@ msgresult_t CGameMode::SendMsg(int msg, msgparam_t wparam, msgparam_t lparam, ms
             g_windowMgr.m_editWindow = nullptr;
             break;
         }
-        case 39: { // MENUID_HOMUN_FOLLOW
-            companion_ai::Msg2Ai msg;
-            msg.command = companion_ai::FOLLOW_CMD;
-            if (companion_ai::Runtime::QueueCommand(companion_ai::Kind::Homunculus, msg, false)) {
-                g_session.m_homunTarget = {};
-            }
+        case 39: // MENUID_HOMUN_FOLLOW
+            SendMsg(204, 0, 0, 0);
             break;
-        }
         case 40: // MENUID_MER_SHOWINFO
             SendMsg(200, 1, 0, 0);
             if (g_windowMgr.m_merInfoWnd) {

@@ -6273,6 +6273,7 @@ void PendingCompanionActorSkillReplay()
         && !g_session.m_homunTarget.moving && g_session.m_merTarget.gid == 17
         && !g_session.m_merTarget.attacking && !g_session.m_merTarget.moving,
         "missing companion changed selection despite having no order mailbox");
+    Require(!mode.SubmitSourceChat("/hw", ""), "missing homunculus accepted the follow command");
     world.RegisterActor(&homunculus);
     world.RegisterActor(&mercenary);
     mode.m_skillUseInfo = {5, 1, 10, 2};
@@ -6290,6 +6291,11 @@ void PendingCompanionActorSkillReplay()
     Require(homunculus.m_homunMsg.command == companion_ai::ATTACK_OBJECT_CMD
         && mercenary.m_merMsg.command == companion_ai::ATTACK_OBJECT_CMD,
         "first post-entry click canceled an attack that never queued");
+    Require(mode.SubmitSourceChat("/hw", "") && homunculus.m_homunMsg.command == companion_ai::FOLLOW_CMD
+        && !g_session.m_homunTarget.gid && !g_session.m_homunTarget.attacking
+        && mercenary.m_merMsg.command == companion_ai::ATTACK_OBJECT_CMD && g_session.m_merTarget.gid == target.m_gid
+        && SelectSocket(peer.peer.value, true, false, std::chrono::milliseconds(20)) == 0,
+        "homunculus follow command fell through to chat or changed the mercenary order");
     homunculus.m_homunMsg.Clear();
     mercenary.m_merMsg.Clear();
     g_session.m_homunTarget = {};
