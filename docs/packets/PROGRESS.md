@@ -5964,3 +5964,8 @@ Crosswalked 14 historical identities. Traced item reform state, the Rodex recipi
 ## 2026-11-29 — PK47.04 declaration-only source links
 
 Traced the final 16 non-guarded identities without discovery parents. A CSV join verified PK47.04 evidence links for all 208 declaration-only identities. Original-client behavior and several missing or divergent writer routes remain open. The selected packet stream replay passed. Next, reconcile the guarded ledger with the historical CSV, where 219 guarded identities still lack PK47.04 links.
+
+
+## 2026-11-29 — PK47.04 guarded history reconciliation
+
+Matched all 234 guarded registrations against the historical CSV, carrying over 219 missing source links and 183 directions. A source trace then identified `0446` as a server-to-client quest marker in both the retained server reference and the current checkout. Verified that the ledgers agree on all guarded stages and directions and that all 442 historical rows without discovery parents have source links. The plan checker passed. Historical direction remains open for 35 guarded IDs.
