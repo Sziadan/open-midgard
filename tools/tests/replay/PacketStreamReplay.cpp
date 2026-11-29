@@ -16084,10 +16084,11 @@ void SelectedActorWalkingAndRemovalReplay()
 #include "PetFeedActionReplay.inc"
 #include "PetFollowWireReplay.inc"
 
-void PairedLoginServicesReplay(std::string_view date, std::string_view port)
+void PairedLoginServicesReplay(std::string_view date, std::string_view port, bool enterWorld)
 {
     const bool alternate = date == "20100623";
     Require(alternate || date == "20080910", "unsupported paired login profile");
+    Require(!enterWorld || !alternate, "paired world entry requires the selected map-server profile");
     Require(!port.empty() && port.size() <= 5 && port.find_first_not_of("0123456789") == std::string_view::npos,
         "paired login requires a valid loopback port");
     const int loginPort = std::stoi(std::string(port));
@@ -16163,10 +16164,25 @@ void PairedLoginServicesReplay(std::string_view date, std::string_view port)
         Require(mode.GetCharInfo()[indexOf(alpha)].CharNum == 1 && mode.GetCharInfo()[indexOf(beta)].CharNum == 0,
             "the authoritative roster did not show the swapped slots");
     }
+    if (enterWorld) {
+        chooser->SetInitialSelection(1);
+        chooser->OnKeyDown(VK_RETURN);
+        Require(mode.NextSubMode() == CLoginMode::LoginSubMode_SelectChar,
+            "the chooser did not select the moved character for world entry");
+        mode.EnterPendingSubModeForReplay();
+        pollUntil([&] { return mode.NextSubMode() == CLoginMode::LoginSubMode_ZoneConnect; }, "map endpoint handoff");
+        Require(g_session.m_gid == alpha && std::string_view(g_session.m_curMap) == "prontera",
+            "the char server supplied the wrong character or map for world entry");
+        mode.EnterPendingSubModeForReplay();
+        pollUntil([] { return g_modeMgr.GetRequestedModeType() == 1; }, "map authentication");
+        Require(!mode.WaitingForZoneEntry() && g_session.m_playerPosX == 150 && g_session.m_playerPosY == 150,
+            "map authentication did not publish the configured position and request GameMode");
+    }
     CRagConnection::instance()->Disconnect();
     g_windowMgr.RemoveAllWindows();
     SkillPacketReplayAccess::Restore(nullptr, 0);
-    std::cout << "{\"case_id\":\"pk44_paired_services\",\"profile\":" << date << ",\"outcome\":\"PASS\"}\n";
+    std::cout << "{\"case_id\":\"pk44_paired_services\",\"profile\":" << date
+        << ",\"world_handoff\":" << (enterWorld ? "true" : "false") << ",\"outcome\":\"PASS\"}\n";
 }
 
 int main(int argc,char** argv){try{
@@ -16183,8 +16199,10 @@ int main(int argc,char** argv){try{
     (void)argc;(void)argv;
 #endif
     Require(CConnection::Startup(),"socket startup failed");
-    if (argc == 4 && std::string_view(argv[1]) == "--pk44-paired-services") {
-        PairedLoginServicesReplay(argv[2], argv[3]);
+    if (argc > 1 && std::string_view(argv[1]) == "--pk44-paired-services") {
+        Require(argc == 4 || (argc == 5 && std::string_view(argv[4]) == "--world"),
+            "paired services requires a profile date, login port, and optional --world");
+        PairedLoginServicesReplay(argv[2], argv[3], argc == 5);
         CConnection::Cleanup();
         return 0;
     }
