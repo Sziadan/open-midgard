@@ -5794,3 +5794,8 @@ Traced `07EC`, `07F5` and `07F6`, corrected the EXP notice to server-to-client, 
 ## 2026-11-29 — PK47.04 guarded 0842 through 0865
 
 Traced the later GM, cash-shop, floor-drop and gameplay assignments. Corrected the later `0849` cash result and `084B` floor-drop directions. Recorded selected routes including the booking registration present under the literal server guard. The full packet replay and legacy item-drop check passed.
+
+
+## 2026-11-29 — PK47.04 guarded 0868 through 0881
+
+Traced ten later inputs and their dated shuffle assignments. Reconciled the selected map connection, storage, invitation, direction, booking and walking routes. The full packet replay, PacketVer22 zone-entry and friend-options checks passed.
