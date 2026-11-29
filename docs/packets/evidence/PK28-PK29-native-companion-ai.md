@@ -1,5 +1,11 @@
 # Native homunculus and mercenary AI
 
+## Reserved orders during retirement and replacement
+
+The production lifecycle replay reserves a skill for one companion and a move for the other. Homunculus rest `022E`, mercenary contract-end notice `0291`, and each family's changed-GID identity packet clear that companion's reserved skill and armed cursor. The other companion keeps its move and the player keeps an unrelated actor-target skill chase. Restoring the original identity does not restore the retired cast.
+
+The inspected selected server spawn and revival paths send `0230` state 0 before the homunculus `022E` snapshots. Rest and deletion update the current identity. The changed-GID homunculus case exercises receiver cleanup for replacement.
+
 Commit `a40a4c01` introduced the C++ companion controller. `TickOwnedCompanionActor` activates the controller for the matching owned actor GID while its session status is alive. `CompanionAiBrain.cpp` manages command order, movement, and target selection. `CompanionAiRuntime.cpp` reads actor state and sends the selected map-server requests.
 
 The selected rAthena `src/map/clif.cpp` routes `0233` through `clif_parse_HomAttack`. It resolves the actor as the sender's active homunculus or mercenary before passing the target GID to `unit_attack`. The client now excludes dead, hidden, and owned actors from basic attack selection and uses the chase sight limit during automatic scans. Skill targeting still allows support skills to select the owner. `PendingCompanionActorSkillReplay` checks the 11-byte attack request for an aggressive homunculus and for mercenary owner defense with a closer corpse present.

@@ -6347,6 +6347,67 @@ void PendingCompanionActorSkillReplay()
     tickCompanion(homunculus);
     Require(stopRetryPeer.ReceiveExact(11) == homunculusAttack,
         "homunculus Follow left the old basic attack interval active");
+
+    using CompanionKind = companion_ai::Kind;
+    player.m_proceedType.type = 3;
+    player.m_proceedTargetGid = target.m_gid;
+    player.m_skillId = 28;
+    player.m_skillUseLevel = 2;
+    player.m_skillAttackRange = 5;
+    mode.SynchronizePlayerSkillProceed(&player, false);
+    for (const auto retiringKind : {CompanionKind::Homunculus, CompanionKind::Mercenary}) {
+        const bool isHomunculus = retiringKind == CompanionKind::Homunculus;
+        const auto otherKind = isHomunculus ? CompanionKind::Mercenary : CompanionKind::Homunculus;
+        auto& retiredOrder = isHomunculus ? homunculus.m_homunResMsg : mercenary.m_merResMsg;
+        auto& otherOrder = isHomunculus ? mercenary.m_merResMsg : homunculus.m_homunResMsg;
+        const int retiredSkill = isHomunculus ? 8004 : 8201;
+        const companion_ai::Msg2Ai reservedSkill{
+            companion_ai::SKILL_OBJECT_CMD, 0, 0, 1, retiredSkill, target.m_gid};
+        for (const bool replacesActor : {false, true}) {
+            Require(companion_ai::Runtime::QueueCommand(retiringKind, reservedSkill, true)
+                && companion_ai::Runtime::QueueCommand(otherKind, manualMove, true),
+                "could not reserve both companion orders before retirement");
+            mode.m_skillUseInfo = {retiredSkill, 1, 5, 2};
+
+            if (isHomunculus) {
+                if (replacesActor) {
+                    auto newHomunIdentity = homunIdentity;
+                    newHomunIdentity[4] = 0x44;
+                    dispatch(newHomunIdentity);
+                } else {
+                    resting[26] = 0x06;
+                    dispatch(resting);
+                }
+            } else if (replacesActor) {
+                dispatch(replacementIdentity);
+            } else {
+                const std::array<u8, 4> contractEnded{0x91, 0x02, 0xf2, 0x04};
+                dispatch(contractEnded);
+            }
+
+            Require(retiredOrder.command == companion_ai::NONE_CMD
+                && !mode.m_skillUseInfo.id && !mode.m_skillUseInfo.useType,
+                "companion retirement retained its reserved skill or armed cursor");
+            Require(otherOrder.command == companion_ai::MOVE_CMD
+                && otherOrder.x == manualMove.x && otherOrder.y == manualMove.y,
+                "companion retirement changed the other companion's reserved move");
+            Require(player.m_proceedType.type == 3 && player.m_proceedTargetGid == target.m_gid
+                && mode.m_hasSkillChase && mode.m_skillChaseTargetGid == target.m_gid
+                && mode.m_skillChaseSkillId == 28 && mode.m_skillChaseSkillLevel == 2,
+                "companion retirement interrupted an unrelated player skill chase");
+
+            if (isHomunculus) {
+                dispatch(homunIdentity);
+            } else {
+                dispatch(mercIdentity);
+            }
+            Require(retiredOrder.command == companion_ai::NONE_CMD,
+                "restoring the original companion resurrected a reserved cast");
+        }
+    }
+    player.m_proceedType.type = 0;
+    player.m_proceedTargetGid = 0;
+    mode.SynchronizePlayerSkillProceed(&player, true);
     world.m_attr = nullptr;
 
     world.UnregisterActor(&target);

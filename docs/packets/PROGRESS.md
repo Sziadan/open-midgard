@@ -5513,3 +5513,9 @@ Commit subject `packet(PK45.03): expire packet cast freezes across clock rollove
 Actor updates, death-motion activity, sprite and GR2 rendering, and runtime retirement now compare vanish deadlines across clock rollover. The actor message still arms the reference 510 ms timer and maps a zero deadline to tick one. At equality the death motion ends, rendering reaches zero alpha, and retirement can proceed when effects have drained. The corpse replay and extracted death-motion check cover ticks on both sides of rollover. The full suite exposed a cast-announcement replay that inspected the old shared freeze flag. It now checks that each of skills 57 and 62 arms a cast freeze without announcing it. The deployment-disabled application build, all 213 application checks, all 484 standalone checks, and the plan validator passed. [Actor vanish evidence](evidence/PK45.02-actor-vanish.md#pk4503-vanish-deadline-rollover)
 
 Commit subject `packet(PK45.03): evaluate actor vanish deadlines across clock rollover`. Next is selected-server companion lifecycle and offline reserved-order ownership verification.
+
+## 2026-11-29 — PK28.04 and PK29.04 reserved order ownership
+
+The production stream replay covers homunculus rest, mercenary contract end, and both changed-GID identity routes with a reserved cast on the retired companion and a reserved move on the other. It verifies cursor cleanup, preservation of an unrelated player skill chase, and that restoring the original identity does not revive the cast. The stream and world-entry handoff replays passed. Live companion acceptance remains open. [Native companion evidence](evidence/PK28-PK29-native-companion-ai.md)
+
+Commit subject `test(PK28.04): verify reserved companion orders retire by family`. Next is rollover-safe cast recharge timing.
