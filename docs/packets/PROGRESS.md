@@ -6030,3 +6030,7 @@ Both companion status and skill-list windows matched sampled archive art in nati
 ## 2026-11-29 — PK28.04 and PK29.04 live companion self-target skills
 
 The selected server confirmed Filir's rank-2 Fleeting Move from the skill-list handler and Thierry's rank-3 Parry from a shortcut. Both consumed SP on the correct companion without a movement request, and the client returned to the roster. Packet stream and character-select return replays passed. [Live self-cast evidence](evidence/PK48.04-world-entry-and-companion-candidate.md#live-companion-self-target-skills)
+
+## 2026-11-29 — PK29.04 live mercenary Remove Trap
+
+The selected server confirmed direct and Shift-reserved Remove Trap against two distinct visible Land Mines. Clara stood five cells away, the owner stood two cells away, and both traps disappeared without a movement request. The isolated fixture supplied Shift. [Live Remove Trap evidence](evidence/PK48.04-world-entry-and-companion-candidate.md#live-mercenary-remove-trap)
