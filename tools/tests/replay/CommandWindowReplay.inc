@@ -262,6 +262,17 @@
             && mode.GetHelpBalloon()->m_y==close->m_y-20,"source button tooltip anchor/text changed");
         auto* basic=g_windowMgr.m_basicInfoWnd;if(!basic)basic=static_cast<UIBasicInfoWnd*>(g_windowMgr.MakeWindow(UIWindowMgr::WID_BASICINFOWND));
         Require(basic,"command recipient basic-info fixture absent");
+        const std::array<int, 5> ownerKeys{'A', 'O', 'E', 'Q', 'S'};
+        g_windowMgr.m_basicInfoWnd = nullptr;
+        const bool bypassedOwner = std::any_of(ownerKeys.begin(), ownerKeys.end(), [](int key) {
+            return g_windowMgr.OnQtKeyDown(key, true, false, false);
+        });
+        g_windowMgr.m_basicInfoWnd = basic;
+        Require(!bypassedOwner, "Alt shortcut bypassed the selected Basic Info owner");
+        Require(g_windowMgr.OnQtKeyDown('E', true, false, false) && g_windowMgr.m_itemWnd,
+            "Alt+E did not open inventory through Basic Info");
+        Require(g_windowMgr.ProcessSourceCommandWindowKey('E') && !g_windowMgr.m_itemWnd,
+            "command-list E used a different inventory recipient than Alt+E");
         const bool originalMiniMode = basic->IsMiniMode();
         Require(g_windowMgr.OnQtKeyDown('V', true, false, false) && basic->IsMiniMode() != originalMiniMode,
             "Alt+V did not toggle the selected basic-info recipient");

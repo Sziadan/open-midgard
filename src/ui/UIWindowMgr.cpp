@@ -3873,22 +3873,13 @@ bool UIWindowMgr::HandleHotkeyBeforeFocusedUi(int virtualKey, bool isAltDown, bo
             SetInstanceWindowVisible(!g_session.m_instanceStatus.showWindow);
             return true;
         case 'O':
-            ToggleWindow(WID_OPTIONWND);
-            return true;
+        case 'A':
+        case 'E':
+        case 'Q':
+        case 'S':
+            return ProcessSourceCommandWindowKey(virtualKey);
         case 'C':
             OpenChatRoomMake(true);
-            return true;
-        case 'A':
-            ToggleWindow(WID_STATUSWND);
-            return true;
-        case 'E':
-            ToggleWindow(WID_ITEMWND);
-            return true;
-        case 'Q':
-            ToggleWindow(WID_EQUIPWND);
-            return true;
-        case 'S':
-            ToggleWindow(WID_SKILLLISTWND);
             return true;
         case 'Z':
             ToggleWindow(WID_MESSENGERGROUPWND);
