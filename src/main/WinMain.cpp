@@ -1091,15 +1091,16 @@ int __stdcall WinMain(HINSTANCE hInstance, HINSTANCE /*hPrevInstance*/,
     ClearGr2Monsters();
     ShutdownQtUiRuntime();
     DbgLog("[Shutdown] Qt UI runtime shutdown done\n");
+    // Miniaudio one-shot decoders borrow WAV bytes from the resource manager.
+    DbgLog("[Shutdown] Audio shutdown start\n");
+    UnInitMSS();
+    DbgLog("[Shutdown] Audio shutdown done\n");
     DbgLog("[Shutdown] Resource manager unload start\n");
     g_resMgr.Reset();
     DbgLog("[Shutdown] Resource manager unload done\n");
     DbgLog("[Shutdown] Render device shutdown start\n");
     GetRenderDevice().Shutdown();
     DbgLog("[Shutdown] Render device shutdown done\n");
-    DbgLog("[Shutdown] Audio shutdown start\n");
-    UnInitMSS();
-    DbgLog("[Shutdown] Audio shutdown done\n");
 
     DbgLog("[Shutdown] CoUninitialize start\n");
     CoUninitialize();

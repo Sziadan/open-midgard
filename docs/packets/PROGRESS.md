@@ -6191,4 +6191,8 @@ Two isolated Windows clients verified a selected 02E1 damaging hit and lucky dod
 
 ## 2026-11-29 — PK45.02 live pet attack speech
 
-A live attack sent the pet's 01A9 speech and emotion and the server broadcast both 01AA packets. Fixed the observer's remote pet speech lookup to use the actor name from 0095. The owner and observer both displayed the bubble in two corrected runs. Five focused Windows checks passed. The owner's Vulkan shutdown access violation recurred after successful logout. [Pet attack evidence](evidence/PK45.02-actor-action-notify.md#live-local-pet-attack-reaction)
+A live attack sent the pet's 01A9 speech and emotion and the server broadcast both 01AA packets. Fixed the observer's remote pet speech lookup to use the actor name from 0095. The owner and observer both displayed the bubble in two corrected runs. Five focused Windows checks passed. The owner hit an access violation after successful logout. [Pet attack evidence](evidence/PK45.02-actor-action-notify.md#live-local-pet-attack-reaction)
+
+## 2026-11-29 — Live logout after pet combat and relationship checks
+
+Moved audio shutdown ahead of resource unload after the faulting playback thread was traced to a WAV memory read. The rebuilt Windows fixture passed pet combat, wedding and divorce, and adoption. All eight client processes exited normally. Vulkan validation also confirmed the per-swapchain-image semaphore fix. The separate image-layout error remains open. [Logout evidence](evidence/PK45.02-actor-action-notify.md#logout-follow-up)
