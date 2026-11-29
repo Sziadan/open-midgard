@@ -154,7 +154,7 @@ void MapToLoginModeHandoffReplay()
     SetPendingLoginStatus(pendingStatus.c_str());
 }
 
-void ModeLoopHandoffReplay()
+void ModeLoopHandoffReplayCase(bool registering)
 {
     SetCase("same_world_mode_handoff","PK05.05","deployed-world-entry-regression","actual0091 -> terminal receive guard -> real CModeMgr::Run -> replacement mode drains tail");
     MapTransitionLifetimeSnapshot session;
@@ -172,16 +172,30 @@ void ModeLoopHandoffReplay()
     bool oldModeRepeated=false;
     router.Register(0x007f,[&](CGameMode&,const PacketView&){++tailPackets;});
     std::vector<u8> packet(22);packet[0]=0x91;std::copy_n("prontera",8,packet.begin()+2);packet[18]=156;packet[20]=184;
-    packet.insert(packet.end(), {0x52, 2, 12, 0, 1, 0, 0, 0, 0, 0, 0, 0});
+    if (registering) {
+        // Normal inventory snapshot with two units at slot 42, then fee refusal.
+        packet.insert(packet.end(), {0xe8, 2, 26, 0, 42, 0, 0xd9, 3, 0, 1, 2, 0,
+            0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0});
+        packet.insert(packet.end(), {0x50, 2, 5, 0x50, 2, 5});
+    } else {
+        packet.insert(packet.end(), {0x52, 2, 12, 0, 1, 0, 0, 0, 0, 0, 0, 0});
+    }
     packet.insert(packet.end(), {0x89, 2, 20, 0, 0, 0, 30, 0, 0, 0, 0, 0});
     packet.insert(packet.end(), {0xca, 0, 0});
-    packet.insert(packet.end(),{0x7f,0,0x12,0x34,0x56,0x78});peer.Send(packet);
+    packet.insert(packet.end(),{0x7f,0,0x12,0x34,0x56,0x78});
+    u32 registrationTick = 0;
     MapTransitionServices mapServices;mapServices.presentLoading=[&](const char*,float){++presented;};
     struct ProbeMode : CGameMode {
         CRagConnection& connection;CGameModePacketRouter& router;int ordinal;
         int& initialized;int& exited;int& firstRuns;int& replacementRuns;int& tailPackets;bool& oldModeRepeated;
-        ProbeMode(CRagConnection& c,CGameModePacketRouter& r,int n,int& i,int& e,int& f,int& replacement,int& tails,bool& repeated)
-            :connection(c),router(r),ordinal(n),initialized(i),exited(e),firstRuns(f),replacementRuns(replacement),tailPackets(tails),oldModeRepeated(repeated){}
+        bool registering;
+        u32& registrationTick;
+        LoopbackPeer& peer;
+        const std::vector<u8>& packet;
+        ProbeMode(CRagConnection& c,CGameModePacketRouter& r,int n,int& i,int& e,int& f,int& replacement,int& tails,bool& repeated,
+            bool registerCase, u32& sentAt, LoopbackPeer& server, const std::vector<u8>& bytes)
+            :connection(c),router(r),ordinal(n),initialized(i),exited(e),firstRuns(f),replacementRuns(replacement),tailPackets(tails),oldModeRepeated(repeated),
+            registering(registerCase),registrationTick(sentAt),peer(server),packet(bytes){}
         void OnInit(const char* name) override {
             Require(std::string(name)=="prontera.rsw","same-world handoff changed requested world");
             std::snprintf(m_rswName,sizeof(m_rswName),"%s",name);m_mapLoadingStage=MapLoading_PresentScreen;++initialized;
@@ -195,9 +209,17 @@ void ModeLoopHandoffReplay()
                 m_auctionStaging.stagedIndex = 42;
                 m_auctionStaging.stagedItemId = 985;
                 m_auctionSearch.open = true;
-                m_auctionSearch.awaitingReply = true;
-                m_auctionSearch.sentAt = 100;
-                m_auctionSearch.rows.emplace_back();
+                if (registering) {
+                    Require(RequestAuctionRegistration(100, 200, 2), "pre-warp auction registration did not send");
+                    Require(peer.ReceiveExact(12) == Unhex("4d0264000000c80000000200"),
+                        "pre-warp registration request differed from selected 024D");
+                    registrationTick = m_auctionTransactionSentAt;
+                } else {
+                    m_auctionSearch.awaitingReply = true;
+                    m_auctionSearch.sentAt = 100;
+                    m_auctionSearch.rows.emplace_back();
+                }
+                peer.Send(packet);
             }
         }
         void OnExit() override {
@@ -213,19 +235,33 @@ void ModeLoopHandoffReplay()
                 Require(g_session.m_cashShopPending && !g_session.m_shopUsesCash,
                     "warp discarded pending cash reply ownership or kept the old quote open");
             }else {
-                Require(connection.IsOpen() && m_auctionStaging.stagedIndex == 42
-                    && m_auctionStaging.stagedItemId == 985 && !m_auctionSearch.open
-                    && m_auctionSearch.awaitingReply == (replacementRuns == 0)
-                    && m_auctionSearch.discardReply == (replacementRuns == 0)
-                    && m_auctionSearch.sentAt == 100 && m_auctionSearch.rows.empty(),
-                    "replacement mode lost auction reply ownership or kept stale auction UI state");
+                Require(connection.IsOpen() && !m_auctionSearch.open && m_auctionSearch.rows.empty(),
+                    "replacement mode lost the connection or kept stale auction UI state");
+                if (registering) {
+                    const bool pending = replacementRuns == 0;
+                    Require(m_auctionTransaction == (pending ? AuctionTransaction::Register : AuctionTransaction::None)
+                        && m_auctionStaging.stagedIndex == (pending ? 42 : 0)
+                        && (!pending || (m_auctionStaging.stagedItemId == 985 && m_auctionTransactionSentAt == registrationTick)),
+                        "registration ownership was lost or carried twice through the replacement");
+                } else {
+                    Require(m_auctionStaging.stagedIndex == 42 && m_auctionStaging.stagedItemId == 985
+                        && m_auctionSearch.awaitingReply == (replacementRuns == 0)
+                        && m_auctionSearch.discardReply == (replacementRuns == 0) && m_auctionSearch.sentAt == 100,
+                        "replacement mode lost ownership of the old search page");
+                }
                 Require(g_session.m_cashShopPending == (replacementRuns == 0),
                     "replacement mode did not inherit the pending cash reply exactly once");
                 Require(g_session.GetNpcShopPendingResult() == (replacementRuns == 0 ? NpcShopMode::Buy : NpcShopMode::None),
                     "replacement mode lost ownership of the pending NPC purchase");
                 Require(ProcessNetworkUpdate(connection,router,128,GetTickCount(),&result),"replacement mode inherited terminal generation latch");
                 Require(!m_auctionSearch.awaitingReply && m_auctionSearch.rows.empty(),
-                    "replacement mode did not drain the old auction page");
+                    "replacement mode retained stale auction search state");
+                if (registering) {
+                    const auto* item = g_session.GetInventoryItemByIndex(42);
+                    Require(m_auctionTransaction == AuctionTransaction::None && !m_auctionStaging.stagedIndex
+                        && !m_auctionStaging.registrationSnapshotItemId && item && item->GetItemId() == 985 && item->m_num == 1,
+                        "delayed registration refusal did not reconcile the snapshot exactly once");
+                }
                 Require(!g_session.m_cashShopPending && !g_session.m_cashShopPoints && !g_session.m_kafraShopPoints,
                     "old cash reply updated a retired shop quote");
                 Require(g_session.GetNpcShopPendingResult() == NpcShopMode::None,
@@ -239,13 +275,26 @@ void ModeLoopHandoffReplay()
     int created=0;ModeRunServices services;
     services.createMode=[&](int type)->CMode* {
         Require(type==1 && created<3,"same-world mode request restarted continuously");
-        auto* mode=new ProbeMode(*connection,router,++created,initialized,exited,firstRuns,replacementRuns,tailPackets,oldModeRepeated);
+        auto* mode=new ProbeMode(*connection,router,++created,initialized,exited,firstRuns,replacementRuns,tailPackets,oldModeRepeated,
+            registering,registrationTick,peer,packet);
         mode->SetMapTransitionServices(&mapServices);return mode;
     };
     services.presentLoading=[&](const char*,float){++presented;};
     g_modeMgr.Run(1,"prontera.rsw",&services);
+    if (registering) {
+        Require(peer.ReceiveExact(4) == Unhex("4b020100")
+            && SelectSocket(peer.peer.value, true, false, std::chrono::milliseconds(20)) == 0,
+            "registration refusal released the staged item more than once");
+        std::cout << "{\"case_id\":\"auction_registration_mode_handoff\",\"contract_id\":\"PK46.04\",\"outcome\":\"PASS\"}\n";
+    }
     Require(!oldModeRepeated && created==2 && initialized==2 && exited==2 && firstRuns==1 && replacementRuns==2
         && tailPackets==1 && presented==2,"same-world handoff lifecycle counts: created="+std::to_string(created)+" init="+std::to_string(initialized)
             +" exit="+std::to_string(exited)+" first="+std::to_string(firstRuns)+" replacement="+std::to_string(replacementRuns)+" tail="+std::to_string(tailPackets)+" loading="+std::to_string(presented));
     std::cout<<"{\"case_id\":\"same_world_mode_handoff\",\"contract_id\":\"PK05.05\",\"actual0091\":true,\"real_mode_loop\":true,\"same_world_reinitialized_once\":true,\"terminal_mode_retired\":true,\"queued_tail_resumed\":true,\"outcome\":\"PASS\"}\n";
+}
+
+void ModeLoopHandoffReplay()
+{
+    ModeLoopHandoffReplayCase(false);
+    ModeLoopHandoffReplayCase(true);
 }

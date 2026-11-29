@@ -5555,3 +5555,9 @@ Commit subject `test(PK45.04): verify trade activation through the rendered sock
 Held movement now retries an unacknowledged destination after the inclusive timeout and preserves the acknowledged-destination deduplication. The production pump replay checks failed write ownership, successful reconnect, and the same packed destination at 1001 ms across rollover. The outbound review also reconciles the selected movement, commerce, and guild request evidence. NPC Buy and Sell now enter the replay from the native chooser before the exact seven-byte C5 capture. The held-movement build passed all 213 application checks and all 484 standalone checks. The final stream, world-entry handoff, NPC shop render, and plan checks passed. Live movement and NPC server behavior remain open. [Outbound self-review](evidence/PK46.04-bounded-self-review.md#movement-commerce-and-guild-pass)
 
 Commit subject `packet(PK46.04): retry held movement after an expired acknowledgment`. Next is the mail and auction outbound slice.
+
+## 2026-11-29 — PK46.04 auction registration across mode handoff
+
+The production registration sender emits 024D before an in-server 0091 warp. The replacement mode inherits the active registration and its send tick, processes a two-unit inventory snapshot and a delayed 0250 fee refusal, issues one reservation release, and leaves one available unit. A repeated result preserves the settled inventory and state. The separate buffered search-page case remains covered. The focused world-entry handoff check, full packet stream replay, and plan validator passed. Live auction acceptance remains open. [Auction evidence](evidence/PK40.05-selected-verification.md#registration-refusal-after-a-snapshot)
+
+Commit subject `test(PK46.04): verify delayed auction registration across mode handoff`. Next is the bid result and server-pushed page across the same handoff.
