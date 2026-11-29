@@ -5722,3 +5722,8 @@ Fixed the map connection to consume the historical raw account echo for both 007
 ## 2026-11-29 — PK46.02 legacy load-end and skill requests
 
 Added isolated legacy coverage for 007D load-end, 0112 skill upgrade and 011B warp selection. Fixed the standalone fixture to select the character before populating learned skills. All five focused CTest cases passed, including both historical 0072 variants and default world-entry coverage. The plan checker passed. The 02CF review confirmed the status emitters write the shared definition name rather than runtime identity. Keep the action gated pending a server-backed target contract. Continue with the PK46.03 login and character crosswalk. [Legacy send evidence](evidence/PK46.02-inventory-link-audit-2026-11-05.md#legacy-load-end-skill-upgrade-and-warp-selection) [Instance target evidence](evidence/PK42.04-instance-target-ownership.md#pk4204-instance-command)
+
+
+## 2026-11-29 — PK46.03 current character request crosswalk
+
+Reconciled selected immediate and scheduled deletion against current isolated CTest and source evidence. Both immediate deletion profiles, both historical zone layouts, the default packet stream and world-entry handoff passed, six cases total. Confirmed the legacy 0068 layout in the eAthena reference. The crosswalk records separate resume gates for rename eligibility, slot movement, local paging, SSO credentials and unsupported account controls. Continue with the configured pre-auth send sequence and failure paths. [Current crosswalk](evidence/PK46.03-login-character-crosswalk.md)
