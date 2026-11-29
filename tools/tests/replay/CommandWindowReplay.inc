@@ -262,6 +262,15 @@
             && mode.GetHelpBalloon()->m_y==close->m_y-20,"source button tooltip anchor/text changed");
         auto* basic=g_windowMgr.m_basicInfoWnd;if(!basic)basic=static_cast<UIBasicInfoWnd*>(g_windowMgr.MakeWindow(UIWindowMgr::WID_BASICINFOWND));
         Require(basic,"command recipient basic-info fixture absent");
+        const bool originalMiniMode = basic->IsMiniMode();
+        Require(g_windowMgr.OnQtKeyDown('V', true, false, false) && basic->IsMiniMode() != originalMiniMode,
+            "Alt+V did not toggle the selected basic-info recipient");
+        Require(g_windowMgr.OnQtKeyDown('V', false, true, false) && basic->IsMiniMode() == originalMiniMode,
+            "Ctrl+V did not toggle the selected basic-info recipient back");
+        Require(g_windowMgr.ProcessSourceCommandWindowKey('V') && basic->IsMiniMode() != originalMiniMode,
+            "command-list V recipient did not share the basic-info toggle");
+        Require(g_windowMgr.ProcessSourceCommandWindowKey('V') && basic->IsMiniMode() == originalMiniMode,
+            "command-list V recipient did not restore the original size");
         for(int key:{67,73,90,72,77,76})Require(!g_windowMgr.ProcessSourceCommandWindowKey(key),"selected default window key acquired an action");
         FRIEND_INFO member{};member.isValid=true;member.characterName="CommandParty";g_session.m_partyList={member};g_session.m_amIPartyMaster=false;
         Require(g_windowMgr.ProcessSourceCommandWindowKey(80) && g_windowMgr.m_partyOptionWnd && !g_windowMgr.m_partyOptionWnd->CanEditSettings(),"party command did not open source configure/authority state");

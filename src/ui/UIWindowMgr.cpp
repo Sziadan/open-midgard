@@ -3853,6 +3853,9 @@ bool UIWindowMgr::HandleHotkeyBeforeFocusedUi(int virtualKey, bool isAltDown, bo
         if (handled) return true;
     }
     if(isAltDown && virtualKey=='J' && !hasFrontMenuUi)return ProcessSourceCommandWindowKey(74);
+    if (virtualKey == 'V' && isAltDown && !hasFrontMenuUi) {
+        return ProcessSourceCommandWindowKey('V');
+    }
     if (virtualKey==VK_ESCAPE && !hasFrontMenuUi && m_battleMsgOptionWnd && m_battleMsgOptionWnd->m_show
         && !HasGameplayInputModal() && CanRouteQtChatInput()) {
         m_battleMsgOptionWnd->SendMsg(nullptr,6,135,0,0);
@@ -3916,6 +3919,10 @@ bool UIWindowMgr::HandleHotkeyAfterFocusedUi(int virtualKey, bool isAltDown, boo
             g_modeMgr.SendMsg(CGameMode::GameMsg_RequestShortcutUse, slot, 0, 0);
             return true;
         }
+    }
+
+    if (virtualKey == 'V' && isCtrlDown && !hasFrontMenuUi && !HasGameplayInputModal()) {
+        return ProcessSourceCommandWindowKey('V');
     }
 
     if (virtualKey == 'Q' && !isAltDown && !isCtrlDown && !isShiftDown && !hasFrontMenuUi && !m_editWindow) {

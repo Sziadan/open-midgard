@@ -475,7 +475,7 @@ msgresult_t UIBasicInfoWnd::SendMsg(UIWindow* sender, int msg, msgparam_t wparam
         SetMiniMode(false);
         return 1;
     case kButtonIdMini:
-        SetMiniMode(true);
+        SetMiniMode(!IsMiniMode());
         return 1;
     case kButtonIdItems:
         g_windowMgr.ToggleWindow(UIWindowMgr::WID_ITEMWND);
