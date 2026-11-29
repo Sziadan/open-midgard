@@ -9156,11 +9156,15 @@ std::optional<std::string> FormatLocalizedNotice(std::string_view format, Notice
         if (++i == format.size()) {
             return std::nullopt;
         }
+        const bool paddedDecimal = format.substr(i, 3) == "02d";
+        if (paddedDecimal) i += 2;
         const char type = format[i];
         if (type == '%') {
             message += '%';
         } else if (argument != arguments.end()
             && (type == argument->first || (type == 'u' && argument->first == 'd'))) {
+            if (paddedDecimal && argument->second.size() == 1 && argument->second.front() >= '0'
+                && argument->second.front() <= '9') message += '0';
             message += argument->second;
             ++argument;
         } else {
@@ -9333,7 +9337,8 @@ void HandleBossInfo(CGameMode& mode, const PacketView& packet)
     if (type == 0) notice = strings.Get(1223, "There is no boss on this map.");
     else if (type == 2) notice = format(1225, "%s is marked on the minimap.", {{'s', name}});
     else if (hours == "0" && minutes == "1") notice = format(1261, "%s will appear in less than a minute.", {{'s', name}});
-    else notice = format(1224, "%s will appear in %d hour(s) and %d minute(s).", {{'s', name}, {'d', hours}, {'d', minutes}});
+    else notice = format(1224, "Boss Monster, '%s' will appear in %02d hour(s) and %02d minute(s).",
+        {{'s', name}, {'d', hours}, {'d', minutes}});
     g_windowMgr.SendMsg(3, 0, 0);
     RecordChat(mode, notice, 0x00ffffff, kChatChannelSystem,
         {ro::chat::NoticeRoute::NormalAndCommand, ro::chat::NoticeType::None, {}});

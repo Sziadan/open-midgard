@@ -157,10 +157,17 @@ void CompassMarkerReplay()
     boss[13] = 17;
     FeedCompassReplayPacket(mode, boss);
     requireBossNotices(4);
-    const auto& respawnNotice = g_windowMgr.GetChatEvents().back().text;
-    Require(respawnNotice.find("Golden Thief Bug") != std::string::npos
-        && respawnNotice.find("258") != std::string::npos && respawnNotice.find("17") != std::string::npos,
-        "0293 long respawn notice lost the boss name or 16-bit timer fields");
+    Require(g_windowMgr.GetChatEvents().back().text
+            == "Boss Monster, 'Golden Thief Bug' will appear in 258 hour(s) and 17 minute(s).",
+        "0293 long respawn notice lost the boss name or truncated the 16-bit timer");
+    boss[11] = 1;
+    boss[12] = 0;
+    boss[13] = 2;
+    FeedCompassReplayPacket(mode, boss);
+    requireBossNotices(5);
+    Require(g_windowMgr.GetChatEvents().back().text
+            == "Boss Monster, 'Golden Thief Bug' will appear in 01 hour(s) and 02 minute(s).",
+        "0293 long respawn notice did not zero-pad the one-digit timer fields");
 
     mode.m_waitingUseItemAck = 1;
     g_windowMgr.EnsureChatWindowVisible();

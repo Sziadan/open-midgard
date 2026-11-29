@@ -6316,3 +6316,7 @@ An isolated script sent two `0294` book notices. The attached client consumed bo
 ## 2026-11-29 — PK47.04 live Convex Mirror
 
 The isolated server sent all four `0293` types across a tracked boss fight and a no-boss control. The client cleared the marker on defeat and restored it after respawn. In both runs, SQL confirmed that only the client that received boss information consumed a mirror. [Live boss-map evidence](evidence/PK47.04-boss-map-info.md#live-convex-mirror)
+
+## 2026-11-29 — PK47.04 longer boss respawn notice
+
+Live testing exposed an unsupported `%02d` in the selected boss notice. The client now formats two-digit hours and minutes without truncating larger timers. Two live clients verified the longer notice after a boss died and on initial mirror use during its respawn. [Longer respawn evidence](evidence/PK47.04-boss-map-info.md#live-longer-respawn-notice)
