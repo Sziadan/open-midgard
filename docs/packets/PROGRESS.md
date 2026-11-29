@@ -5884,3 +5884,8 @@ Traced eight variants covering Crimson Marker, non-damaging skills, market purch
 ## 2026-11-29 — PK47.04 shortcuts and item updates through 0A0E
 
 Traced eight historical variants covering shortcut persistence and rotation, Rodex attachment acknowledgment, trade, storage, cart, pickup, and battleground HP. The current cart writer starts populating options later than its header declares them. A compile-only check verified all five item frame sizes for Main `20150513`. The selected packet stream and inventory mutation render replays passed. Continue with name checking, PC cafe points, dynamic NPC creation, and later map entry.
+
+
+## 2026-11-29 — PK47.04 Rodex and map variants through 0A27
+
+Crosswalked eight variants covering Rodex recipient lookup, PC cafe points, dynamic NPC creation, map acceptance, roulette close, and recovery. Verified the source path that emits the dynamic NPC duplicate result and kept the incoming request open. The selected stream replay passed, including the 13-byte map acceptance and transition into the world. Original-client behavior for the later variants remains open. Continue with cash shop, equipment inspection, actor names, pickup, UI open, and character creation.
