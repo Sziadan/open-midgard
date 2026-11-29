@@ -6392,3 +6392,7 @@ The Windows chooser sent `00B2` type zero from a dead battleground member. The s
 ## 2026-11-30 — PK46.02 live save-point fallbacks
 
 A dead member of a battleground team without a cemetery returned to the personal Izlude save point. A separate character with an invalid save map received `0148` and revived in place in Prontera. Both Windows chooser runs sent one `00B2` type-zero frame, exited cleanly, and had their destinations and positive HP confirmed by SQL. [Battleground fallback evidence](evidence/PK46.02-map-return-save-point-request.md#live-battleground-fallback-to-personal-save-point) [Rejected warp evidence](evidence/PK46.02-map-return-save-point-request.md#live-revival-after-a-rejected-save-point-warp)
+
+## 2026-11-30 — PK46.02 live save-point routing failure and movement
+
+Izlude remained a valid save map in the isolated server's index while its map-server route was absent. The selected server revived the dead player in place with `0148`. It accepted a subsequent ground click and confirmed the walk with `0087`. The unindexed save-map control behaved the same way. SQL saved the moved position with positive HP in both runs. [Routing failure evidence](evidence/PK46.02-map-return-save-point-request.md#live-revival-and-walking-after-a-save-point-routing-failure)
