@@ -1001,33 +1001,35 @@ void UIWindowMgr::SnapWindowToNearby(UIWindow* window, int* x, int* y) const
     considerY(clientRect.top);
     considerY(clientRect.bottom - window->m_h);
 
-    const int proposedLeft = *x;
-    const int proposedRight = *x + window->m_w;
-    const int proposedTop = *y;
-    const int proposedBottom = *y + window->m_h;
+    if (g_session.m_isWindow) {
+        const int proposedLeft = *x;
+        const int proposedRight = *x + window->m_w;
+        const int proposedTop = *y;
+        const int proposedBottom = *y + window->m_h;
 
-    for (UIWindow* other : m_children) {
-        if (!other || other == window || other->m_show == 0 || other->m_parent != nullptr || !other->IsFrameWnd()) {
-            continue;
-        }
+        for (UIWindow* other : m_children) {
+            if (!other || other == window || other->m_show == 0 || other->m_parent != nullptr || !other->IsFrameWnd()) {
+                continue;
+            }
 
-        const int otherLeft = other->m_x;
-        const int otherRight = other->m_x + other->m_w;
-        const int otherTop = other->m_y;
-        const int otherBottom = other->m_y + other->m_h;
+            const int otherLeft = other->m_x;
+            const int otherRight = other->m_x + other->m_w;
+            const int otherTop = other->m_y;
+            const int otherBottom = other->m_y + other->m_h;
 
-        if (RangesOverlapWithMargin(proposedTop, proposedBottom, otherTop, otherBottom, kWindowSnapDistance)) {
-            considerX(otherLeft - window->m_w);
-            considerX(otherRight);
-            considerX(otherLeft);
-            considerX(otherRight - window->m_w);
-        }
+            if (RangesOverlapWithMargin(proposedTop, proposedBottom, otherTop, otherBottom, kWindowSnapDistance)) {
+                considerX(otherLeft - window->m_w);
+                considerX(otherRight);
+                considerX(otherLeft);
+                considerX(otherRight - window->m_w);
+            }
 
-        if (RangesOverlapWithMargin(proposedLeft, proposedRight, otherLeft, otherRight, kWindowSnapDistance)) {
-            considerY(otherTop - window->m_h);
-            considerY(otherBottom);
-            considerY(otherTop);
-            considerY(otherBottom - window->m_h);
+            if (RangesOverlapWithMargin(proposedLeft, proposedRight, otherLeft, otherRight, kWindowSnapDistance)) {
+                considerY(otherTop - window->m_h);
+                considerY(otherBottom);
+                considerY(otherTop);
+                considerY(otherBottom - window->m_h);
+            }
         }
     }
 

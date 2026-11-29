@@ -371,11 +371,46 @@ void CheckCommandWindowUi(QGuiApplication& app,QQuickView& view,QtUiState* state
     g_windowMgr.CloseCompanionWindows(true);
     g_session.ClearHomunSkillItems();
     for (const auto& skill : savedSkills) g_session.SetHomunSkillItem(skill);
+    {
+        UIFrameWnd frame;
+        UIFrameWnd neighbor;
+        struct RestoreSnapFixture {
+            UIWindow* neighbor;
+            int windowSetting=g_session.m_isWindow;
+            ~RestoreSnapFixture() {
+                g_windowMgr.m_children.remove(neighbor);
+                g_session.m_isWindow=windowSetting;
+            }
+        } restoreSnap{&neighbor};
+        g_windowMgr.m_children.push_back(&neighbor);
+        neighbor.Resize(100,80);
+        neighbor.Move(600,220);
+        neighbor.SetShow(1);
+        frame.Resize(80,80);
+        frame.SetShow(1);
+        const auto dragTo = [&](int x) {
+            frame.Move(400,225);
+            frame.OnLBtnDown(403,228);
+            frame.OnMouseMove(x+3,228);
+            frame.OnLBtnUp(x+3,228);
+        };
+        g_session.m_isWindow=1;
+        Require(mode.SubmitSourceChat("/window",{},nullptr) && !g_session.m_isWindow,
+            "/window did not disable peer alignment");
+        dragTo(513);
+        Require(frame.m_x==513 && frame.m_y==225,"disabled peer alignment still pulled the frame toward its neighbor");
+        dragTo(7);
+        Require(frame.m_x==0,"/window disabled the separate screen-edge snap");
+        Require(mode.SubmitSourceChat("/window",{},nullptr) && g_session.m_isWindow,
+            "/window did not re-enable peer alignment");
+        dragTo(513);
+        Require(frame.m_x==520 && frame.m_y==220,"enabled peer alignment did not snap the frame to its neighbor");
+    }
     QFile results(output+"/command-window-render-results.json");
     Require(results.open(QIODevice::WriteOnly),"command render result file open failed");
     results.write(QJsonDocument(QJsonObject{{"frames",frames},{"source_key_synthetic_bitmaps",true},
         {"native_manager_windowproc_input",true},{"paired_native_qml_artwork_samples",true},
         {"tab0_selected_first_toggle",true},{"scrolled_action_tab",true},{"brazil_window_tab",true},
         {"native_hover_help_owner",true},{"scale125",true},{"native_thumb_capture_outside_release",true},
-        {"cancel_and_captured_owner_delete",true},{"outcome","PASS"}}).toJson(QJsonDocument::Compact));
+        {"cancel_and_captured_owner_delete",true},{"peer_window_drag_toggle",true},{"outcome","PASS"}}).toJson(QJsonDocument::Compact));
 }
