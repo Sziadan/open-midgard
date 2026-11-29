@@ -2116,8 +2116,12 @@ void UIOptionWnd::OnLBtnDblClk(int x, int y)
 
 msgresult_t UIOptionWnd::SendMsg(UIWindow* sender, int msg, msgparam_t wparam, msgparam_t lparam, msgparam_t extra)
 {
-    (void)wparam;
     (void)extra;
+
+    if (msg == 6 && wparam == 136) {
+        SetCollapsed(!m_collapsed);
+        return 1;
+    }
 
     if (msg == 60) {
         RefreshSourceControls();

@@ -1118,7 +1118,7 @@ msgresult_t UIEquipWnd::SendMsg(UIWindow* sender, int msg, msgparam_t wparam, ms
         SetMiniMode(false);
         return 1;
     case kButtonIdMini:
-        SetMiniMode(true);
+        SetMiniMode(!IsMiniMode());
         return 1;
     case kButtonIdCompact:
         m_compactMode = !m_compactMode;

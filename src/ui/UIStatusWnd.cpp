@@ -359,7 +359,7 @@ msgresult_t UIStatusWnd::SendMsg(UIWindow* sender, int msg, msgparam_t wparam, m
         SetMiniMode(false);
         return 1;
     case kButtonIdMini:
-        SetMiniMode(true);
+        SetMiniMode(!IsMiniMode());
         return 1;
     case kButtonIdClose:
         SetShow(0);

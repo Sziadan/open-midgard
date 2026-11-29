@@ -3912,8 +3912,22 @@ bool UIWindowMgr::HandleHotkeyAfterFocusedUi(int virtualKey, bool isAltDown, boo
         }
     }
 
-    if (virtualKey == 'V' && isCtrlDown && !hasFrontMenuUi && !HasGameplayInputModal()) {
-        return ProcessSourceCommandWindowKey('V');
+    if (isCtrlDown && !isAltDown && !hasFrontMenuUi && !dynamic_cast<UIEditCtrl*>(m_editWindow)) {
+        if (virtualKey == 'O' && m_optionWnd && m_optionWnd->m_show) {
+            return m_optionWnd->SendMsg(nullptr, 6, 136, 0, 0) != 0;
+        }
+        if (!HasGameplayInputModal()) {
+            UIWindow* recipient = nullptr;
+            switch (virtualKey) {
+            case 'A': recipient = m_statusWnd; break;
+            case 'E': recipient = m_itemWnd; break;
+            case 'Q': recipient = m_equipWnd; break;
+            case 'V': return ProcessSourceCommandWindowKey('V');
+            }
+            if (recipient && recipient->m_show) {
+                return recipient->SendMsg(nullptr, 6, 136, 0, 0) != 0;
+            }
+        }
     }
 
     if (virtualKey == 'Q' && !isAltDown && !isCtrlDown && !isShiftDown && !hasFrontMenuUi && !m_editWindow) {
@@ -4095,7 +4109,7 @@ bool UIWindowMgr::HandleSourceVerticalAlias(int virtualKey, bool isAltDown, bool
     return true;
 }
 
-bool UIWindowMgr::HasBlockingUiForGameplayHotkeys(bool allowSourceUpDialogs) const
+bool UIWindowMgr::HasBlockingUiForGameplayHotkeys(bool allowSourceUpDialogs, bool allowOptions) const
 {
     return (GroundSkillTextOwner(m_editWindow) && GroundSkillTextOwner(m_editWindow)->m_show)
         || (m_autoMessageWnd && m_autoMessageWnd->m_show != 0)
@@ -4111,7 +4125,7 @@ bool UIWindowMgr::HasBlockingUiForGameplayHotkeys(bool allowSourceUpDialogs) con
         || (m_storageWnd && m_storageWnd->m_show != 0)
         || (m_chooseSellBuyWnd && m_chooseSellBuyWnd->m_show != 0)
         || (m_chooseWnd && m_chooseWnd->m_show != 0)
-        || (m_optionWnd && m_optionWnd->m_show != 0)
+        || (!allowOptions && m_optionWnd && m_optionWnd->m_show != 0)
         || (m_skillSelectWnd && m_skillSelectWnd->m_show != 0
             && (!allowSourceUpDialogs || !m_skillSelectWnd->SupportsSourceListNavigation()));
 }
@@ -4172,7 +4186,8 @@ bool UIWindowMgr::OnQtKeyDown(int virtualKey, bool isAltDown, bool isCtrlDown, b
     if (HandlePhysicalSourceVertical(virtualKey, hasFrontMenuUi)) {
         return true;
     }
-    if (HasBlockingUiForGameplayHotkeys()) {
+    const bool resizingOptions = virtualKey == 'O' && isCtrlDown && !isAltDown;
+    if (HasBlockingUiForGameplayHotkeys(false, resizingOptions)) {
         return false;
     }
 
@@ -4323,7 +4338,7 @@ void UIWindowMgr::OnKeyDown(int virtualKey)
         return;
     }
 
-    if (m_optionWnd && m_optionWnd->m_show != 0) {
+    if (m_optionWnd && m_optionWnd->m_show != 0 && !(virtualKey == 'O' && isCtrlDown && !isAltDown)) {
         m_optionWnd->OnKeyDown(virtualKey);
         return;
     }

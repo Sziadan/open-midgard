@@ -495,7 +495,7 @@ private:
     UIWindow* GetSourceComboOwner() const;
     void RouteSourceVerticalWindows(int key);
     void LoadShortcutKeyBindings();
-    bool HasBlockingUiForGameplayHotkeys(bool allowSourceUpDialogs = false) const;
+    bool HasBlockingUiForGameplayHotkeys(bool allowSourceUpDialogs = false, bool allowOptions = false) const;
     void ReleaseComposeSurface();
     bool EnsureComposeSurface(int width, int height);
 };

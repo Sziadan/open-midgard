@@ -282,6 +282,27 @@
             "command-list V recipient did not share the basic-info toggle");
         Require(g_windowMgr.ProcessSourceCommandWindowKey('V') && basic->IsMiniMode() == originalMiniMode,
             "command-list V recipient did not restore the original size");
+        const std::array<std::pair<int, int>, 4> resizeShortcuts{{
+            {'A', UIWindowMgr::WID_STATUSWND}, {'O', UIWindowMgr::WID_OPTIONWND},
+            {'E', UIWindowMgr::WID_ITEMWND}, {'Q', UIWindowMgr::WID_EQUIPWND}
+        }};
+        g_windowMgr.EnsureChatWindowVisible();
+        Require(g_windowMgr.m_chatWnd, "window resize replay requires a chat editor");
+        for (const auto& [key, windowId] : resizeShortcuts) {
+            auto* recipient = g_windowMgr.MakeWindow(windowId);
+            Require(recipient && recipient->m_show, "window resize shortcut recipient did not open");
+            const int originalHeight = recipient->m_h;
+            g_windowMgr.m_chatWnd->FocusQtInput(2);
+            const bool interceptedEdit = g_windowMgr.OnQtKeyDown(key, false, true, false);
+            g_windowMgr.m_chatWnd->ClearInputFocus();
+            Require(!interceptedEdit && recipient->m_h == originalHeight,
+                "window resize shortcut took input from the chat editor");
+            Require(g_windowMgr.OnQtKeyDown(key, false, true, false) && recipient->m_h != originalHeight,
+                "Ctrl shortcut did not resize its existing window");
+            Require(g_windowMgr.OnQtKeyDown(key, false, true, false) && recipient->m_h == originalHeight,
+                "second Ctrl shortcut did not restore its window size");
+            g_windowMgr.DeleteWindow(recipient);
+        }
         for(int key:{67,73,90,72,77,76})Require(!g_windowMgr.ProcessSourceCommandWindowKey(key),"selected default window key acquired an action");
         FRIEND_INFO member{};member.isValid=true;member.characterName="CommandParty";g_session.m_partyList={member};g_session.m_amIPartyMaster=false;
         Require(g_windowMgr.ProcessSourceCommandWindowKey(80) && g_windowMgr.m_partyOptionWnd && !g_windowMgr.m_partyOptionWnd->CanEditSettings(),"party command did not open source configure/authority state");
