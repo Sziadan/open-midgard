@@ -6196,3 +6196,7 @@ A live attack sent the pet's 01A9 speech and emotion and the server broadcast bo
 ## 2026-11-29 — Live logout after pet combat and relationship checks
 
 Moved audio shutdown ahead of resource unload after the faulting playback thread was traced to a WAV memory read. The rebuilt Windows fixture passed pet combat, wedding and divorce, and adoption. All eight client processes exited normally. Vulkan validation also confirmed the per-swapchain-image semaphore fix. The separate image-layout error remains open. [Logout evidence](evidence/PK45.02-actor-action-notify.md#logout-follow-up)
+
+## 2026-11-29 — PK45.02 live critical hit with both players disguised
+
+The selected server emitted one-hit `02E1` type `10` with the same disguised SELF-copy rules as an ordinary hit. Both clients applied one action to canonical target `2001011`. The target lost exactly 215 HP, and both clients exited normally. [Critical-hit evidence](evidence/PK45.02-actor-action-notify.md#live-single-critical-hit)
