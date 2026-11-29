@@ -5663,3 +5663,9 @@ Commit subject `docs(PK48.04): reconcile open acceptance gates`. Next is the vis
 The rendered Qt Character Select row now has production pointer-to-wire evidence. A refused 00B3 delivers its notice and preserves the map, then retry sends the same 00B2 and the accepted response reaches character selection through the real mode manager and loopback roster. Full packet replay, world-entry handoff, the new Windows Qt chooser CTest, and plan validation passed. [Visible chooser evidence](evidence/PK03.03-boundary.md#visible-character-select-control)
 
 Commit subject `test(PK03.03): replay the visible character-select chooser`. Next is the visible Exit To Windows acknowledgment path.
+
+## 2026-11-29 — PK03.03 visible exit acknowledgment
+
+The Qt Exit To Windows row sends the selected 018A, remains in the map after refusal, and can retry. The fragmented accepted response keeps the exit pending until its final byte, then closes the socket and retires the mode exactly once. The fixture verifies the mode operation and outcome and lets the queue guard handle native quit-message cleanup. Packet stream, world-entry handoff, and rendered chooser checks passed. PK03.03 is complete for the bounded mock-service step. [Visible exit evidence](evidence/PK03.03-boundary.md#visible-exit-control)
+
+Commit subject `test(PK03.03): verify visible exit acknowledgment`. Next is the PK03.04 timeout and rendered feedback review.
