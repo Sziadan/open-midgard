@@ -6108,3 +6108,7 @@ The entrant and observer each received the other player's current HP and activat
 ## 2026-11-29 — PK15.05 live map reunion and selected self-review
 
 The two clients retained party membership across Prontera and Izlude, cleared off-map gauges and marker positions, and restored them with the latest coordinates and HP on reunion. The selected self-review now closes PK15.05. Four Windows checks passed, and the tracker records 233 completed steps and 30 open. [Live map evidence](evidence/PK45.03-party-hp-update.md#live-map-change-and-reunion)
+
+## 2026-11-29 — PK12.05 live guild expulsion
+
+Two Windows clients on the isolated selected server verified ordinary member denial and one master expulsion. The master received the reason and refreshed roster in server order. The expelled member lost affiliation and guild UI access, and SQL confirmed the surviving membership. Full stream and three focused guild checks passed. Live dissolution, relation outcomes, and delegated authority remain open. [Live guild evidence](evidence/PK48.04-guild-and-party-leaf-audit.md#live-master-expulsion)
