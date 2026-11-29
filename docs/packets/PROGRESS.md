@@ -5854,3 +5854,8 @@ Traced 11 later packet IDs across party rosters, private airship, UI and camera 
 ## 2026-11-29 — PK47.04 guarded packet evidence crosswalk
 
 Traced the 21 remaining guarded registrations from `0A97` through `0B93` and linked 19 earlier rows to their existing or updated evidence. All 234 guarded rows now point to PK47.04 evidence. The crosswalk retains later wire ambiguities, including the `0A98` width boundary and the unverified later original-client routes. The full packet replay, legacy skill-input check and inventory mutation render check passed.
+
+
+## 2026-11-29 — PK47.04 declaration-only map writers
+
+Traced seven historical map writers against the current server headers. The selected pickup, cast-start, vending, and trade versions have production replay coverage. The selected build excludes the per-skill cooldown, NPC BGM, and store-search result writers. Original-client receipt remains open. The full packet stream replay passed with the MinGW and Qt runtime DLLs on PATH. Continue with the login refusal emitter and the adjacent map header variants.
