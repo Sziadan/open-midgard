@@ -6280,3 +6280,7 @@ The patched server restored a staged unit after cancellation and sent both autho
 ## 2026-11-29 — PK40.05 live auction bid and seller stop
 
 The server accepted a 150-Zeny bid, deducted it from the buyer's wallet, and refreshed own bids. The seller ended the auction and both lists cleared. SQL confirmed settlement by mail, with 150 Zeny for the seller and one Jellopy for the buyer. [Live auction settlement](evidence/PK40.05-selected-verification.md#live-auction-bid-and-seller-stop)
+
+## 2026-11-29 — PK40.05 live asynchronous auction refund
+
+The character server refused a sixth listing after the map server provisionally debited its fee and item. The receipt, pickup, inventory lists, and wallet update restored one Jellopy and 100 Zeny. SQL confirmed five listings and the restored inventory and wallet. [Live registration refund](evidence/PK40.05-selected-verification.md#live-sixth-listing-rejection-and-refund)

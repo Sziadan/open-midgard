@@ -232,7 +232,7 @@
 
 **Battleground review**. PK41.04 verifies all five selected receives locally, including visible team chat and scores, camp rendering, minimap markers and teammate HP. Live acceptance and independent review remain open. Continue local review at PK42.04. [Battleground evidence](evidence/PK41.04-selected-battleground-verification.md#selected-receive-sources-and-presentation)
 
-**Auction and cash-shop review**. PK40.05 verifies all seven selected rows locally. Auction notices, cash-shop balances, the native auction list, staging and editable fields have rendered checks. Live acceptance remains open. Continue local review at PK41.04. [Verification evidence](evidence/PK40.05-selected-verification.md#native-auction-window-and-staging)
+**Auction and cash-shop review**. PK40.05 verifies all seven selected rows locally. The isolated patched server also verified auction registration, staging cancellation, insufficient-fee restoration, bidding, seller stop, the asynchronous registration refund, and the Cash and Kafra Points split. Matching deployed verification remains open. [Auction verification](evidence/PK40.05-selected-verification.md) [Cash-shop verification](evidence/PK40.03-npc-cash-shop.md#live-cash-and-kafra-points-split)
 
 **MVP, ranking, PvP and manner review**. PK39.04 verifies all 16 selected receives locally. Qt covers the chat notices, and replay covers the account-keyed MVP effect, PvP badge, actor honor and colored speech routing. Live checks and independent review remain open. Continue local review at PK40.05. [Verification evidence](evidence/PK39.04-selected-verification.md#pvp-and-manner-receipts)
 
