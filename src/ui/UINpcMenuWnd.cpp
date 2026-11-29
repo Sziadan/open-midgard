@@ -381,6 +381,18 @@ void UINpcMenuWnd::SubmitSelection(u8 choice)
     PlayUiButtonSound();
 }
 
+msgresult_t UINpcMenuWnd::SendMsg(UIWindow* sender, int msg, msgparam_t wparam, msgparam_t lparam, msgparam_t extra)
+{
+    if (msg != 18) {
+        return UIFrameWnd::SendMsg(sender, msg, wparam, lparam, extra);
+    }
+    if (m_selectedIndex > 0 && !m_options.empty()) {
+        --m_selectedIndex;
+        Invalidate();
+    }
+    return 0;
+}
+
 bool UINpcMenuWnd::HandleKeyDown(int virtualKey)
 {
     if (m_show == 0) {

@@ -153,6 +153,8 @@ public:
     };
 
     enum GameInputMessage {
+        GameMsg_IncreasePendingSkillLevel = 106,
+        GameMsg_QueryPendingSkillUseType = 108,
         GameMsg_LButtonDown = 20000,
         GameMsg_LButtonUp = 20001,
         GameMsg_MouseMove = 20002,

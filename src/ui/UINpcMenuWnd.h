@@ -22,6 +22,7 @@ public:
         const std::vector<std::string>& options,
         const std::vector<u8>& optionChoices);
     void HideMenu();
+    msgresult_t SendMsg(UIWindow* sender, int msg, msgparam_t wparam, msgparam_t lparam, msgparam_t extra) override;
     bool HandleKeyDown(int virtualKey);
     u32 GetNpcId() const;
     const std::vector<std::string>& GetOptions() const;

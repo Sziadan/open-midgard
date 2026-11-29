@@ -2052,9 +2052,36 @@ bool UIWindowMgr::ProcessSourceCommandWindowKey(int key)
         return true;
     case 74:
         if(m_basicInfoWnd){if(m_petInfoWnd)DeleteWindow(m_petInfoWnd);else MakeWindow(WID_PETINFOWND);}return true;
-    case 68:case 87:
-        // These selected recipients still require their real screen/Up
-        // owners. In particular87 remaps to38; it must never open cart181.
+    case 87: {
+        // The selected key preamble maps Merchant to Up.
+        auto* mode = g_modeMgr.GetCurrentMode();
+        if (!mode) {
+            return false;
+        }
+        if (mode->SendMsg(CGameMode::GameMsg_QueryPendingSkillUseType, 0, 0, 0)) {
+            mode->SendMsg(CGameMode::GameMsg_IncreasePendingSkillLevel, 1, 0, 0);
+            return true;
+        }
+
+        constexpr int moveUp = 18;
+        // NPC owners are retained while hidden in this client.
+        if (m_npcMenuWnd && m_npcMenuWnd->m_show) {
+            m_npcMenuWnd->SendMsg(nullptr, moveUp, 0, 0, 0);
+        } else if (m_sayDialogWnd && m_sayDialogWnd->m_show) {
+            m_sayDialogWnd->SendMsg(nullptr, moveUp, 0, 0, 0);
+        } else if (m_editWindow) {
+            m_editWindow->SendMsg(nullptr, moveUp, 0, 0, 0);
+        } else {
+            for (auto* window : m_children) {
+                if (window->IsFrameWnd()) {
+                    window->SendMsg(nullptr, moveUp, 0, 0, 0);
+                }
+            }
+        }
+        return false;
+    }
+    case 68:
+        // The campaign owns the selected save-slot and travel-map screens.
         DbgLog("[SourceCommandWindow] key=%d awaits source recipient integration\n",key);return false;
     default:return false;
     }

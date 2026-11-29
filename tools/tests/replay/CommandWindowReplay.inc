@@ -72,6 +72,56 @@
         window->OnMouseHover(window->m_x+50,window->m_y+22);Require(mode.GetHelpBalloon()->GetLines()==oldHelp,"TAEKWON no-help unexpectedly replaced balloon");
         window->GetTab()->SendMsg(nullptr,13,2,0,0);window->OnMouseHover(window->m_x+50,window->m_y+22);
         Require(mode.GetHelpBalloon()->GetLines().front()=="Alt + C","window shortcut hover spacing changed");
+        {
+            const auto previousSkills = g_session.GetSkillItems();
+            const auto previousPending = mode.m_skillUseInfo;
+            struct RestoreMerchant {
+                std::function<void()> restore;
+                ~RestoreMerchant() { restore(); }
+            } restoreMerchant{[&] {
+                g_session.ClearSkillItems();
+                for (const auto& skill : previousSkills) {
+                    g_session.SetSkillItem(skill);
+                }
+                mode.m_skillUseInfo = previousPending;
+            }};
+            auto* menu = static_cast<UINpcMenuWnd*>(g_windowMgr.MakeWindow(UIWindowMgr::WID_NPCMENUWND));
+            Require(menu, "Merchant replay needs an NPC choice owner");
+            menu->SetMenu(42, {"First", "Second"}, {1, 2});
+            menu->HandleKeyDown(VK_DOWN);
+            Require(menu->GetSelectedIndex() == 1, "Merchant replay needs a non-first choice");
+            const auto windowRows = window->GetVisibleRows();
+            const auto merchant = std::find_if(windowRows.begin(), windowRows.end(),
+                [](const auto& row) { return row.value == 87; });
+            Require(merchant != windowRows.end(), "Merchant replay needs the visible Merchant row");
+            const auto clickMerchant = [&] {
+                window->OnLBtnDown(window->m_x + merchant->x + 5, window->m_y + merchant->y + 5);
+                Require(window->GetCurrentItem() == merchant->index, "Merchant replay missed its window-tab row");
+            };
+
+            PLAYER_SKILL_INFO skill{};
+            skill.SKID = 30;
+            skill.level = 4;
+            skill.m_isValid = 1;
+            g_session.SetSkillItem(skill);
+            g_skillMgr.EnsureLoaded();
+            Require(g_skillMgr.IsLevelUseSkill(skill.SKID), "Merchant replay needs a level-use skill");
+            mode.m_skillUseInfo.id = skill.SKID;
+            mode.m_skillUseInfo.useType = 2;
+            mode.m_skillUseInfo.level = 3;
+            clickMerchant();
+            Require(mode.m_skillUseInfo.level == 4 && menu->GetSelectedIndex() == 1,
+                "Merchant must increase the pending skill before considering the NPC choice");
+            clickMerchant();
+            Require(mode.m_skillUseInfo.level == 4 && menu->GetSelectedIndex() == 1,
+                "Merchant must cap the learned level and keep the mode's priority");
+            mode.m_skillUseInfo.useType = 0;
+            clickMerchant();
+            Require(menu->GetSelectedIndex() == 0, "Merchant must move the NPC choice up");
+            clickMerchant();
+            Require(menu->GetSelectedIndex() == 0, "Merchant must clamp the first NPC choice");
+            g_windowMgr.DeleteWindow(menu);
+        }
         auto* close=window->GetButtons()[1];g_windowMgr.ProcessSourceHoverFrame(close->m_x+1,close->m_y+1);
         Require(mode.GetHelpBalloon()->GetLines().front()=="Alt+Y" && mode.GetHelpBalloon()->m_x==close->m_x
             && mode.GetHelpBalloon()->m_y==close->m_y-20,"source button tooltip anchor/text changed");

@@ -13154,6 +13154,20 @@ msgresult_t CGameMode::SendMsg(int msg, msgparam_t wparam, msgparam_t lparam, ms
         g_isGoodSkillHanging=SKILL_INFO::IsGoodSkillForActor(row.SKID);
         return 0;
     }
+    case GameMsg_IncreasePendingSkillLevel: {
+        g_skillMgr.EnsureLoaded();
+        if (!g_skillMgr.IsLevelUseSkill(m_skillUseInfo.id)) {
+            return 0;
+        }
+        const auto* learned = g_session.GetSkillItemBySkillId(m_skillUseInfo.id);
+        if (learned && learned->m_isValid) {
+            const auto nextLevel = static_cast<long long>(m_skillUseInfo.level) + static_cast<int>(wparam);
+            m_skillUseInfo.level = static_cast<int>(std::clamp(nextLevel, 1LL, std::max(1LL, static_cast<long long>(learned->level))));
+        }
+        return 0;
+    }
+    case GameMsg_QueryPendingSkillUseType:
+        return m_skillUseInfo.useType;
     case 126: {
         if(!wparam)return 0;
         const auto& row=*reinterpret_cast<const PLAYER_SKILL_INFO*>(wparam);
