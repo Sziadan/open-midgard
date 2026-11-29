@@ -291,6 +291,7 @@ Window* window(const std::string& name){if(name=="cart")return &state.cart;if(na
 void Reset(){state=State{};state.vending.x=800;state.trade.x=360;state.trade.width=380;state.trade.height=170;state.shop.x=420;state.mail.x=480;state.equipment.x=480;}
 void ResetForMapEntry(bool preserveVendingCancellation)
 {
+    g_windowMgr.ForgetRemoteEquipmentSnap();
     // Server snapshots omit empty categories. Ref Initialize clears item and
     // merchant/transaction lists before the load-end acknowledgement.
     g_session.ClearInventoryItems();
@@ -336,6 +337,7 @@ void ResetForMapEntry(bool preserveVendingCancellation)
 void CloseTransactions(bool preserveVendingCancellation)
 {
     closeShopQuote();
+    g_windowMgr.ForgetRemoteEquipmentSnap();
     state.cart.visible=state.vending.visible=state.trade.visible=state.mail.visible=state.equipment.visible=state.mailInbox.visible=false;
     state.promptKind.clear();
     state.promptName.clear();
@@ -910,6 +912,7 @@ bool Action(const Command& c){
         return true;
     }
     if(c.action=="moveWindow"){
+        if (c.to=="equipment") return g_windowMgr.DragRemoteEquipmentWindow(c.x,c.y);
         if(auto* w=window(c.to)){w->x=std::max(0,c.x);w->y=std::max(0,c.y);return true;}
         if(c.to=="inventory" && g_windowMgr.m_itemWnd){
             g_windowMgr.m_itemWnd->Move(std::max(0,c.x),std::max(0,c.y));
@@ -960,7 +963,12 @@ bool Action(const Command& c){
             state.vendingActive=state.vendingPending=false;
             state.draft.clear();
         }
-        if(auto* w=window(c.to)){w->visible=false;return true;}return false;
+        if(auto* w=window(c.to)){
+            if (c.to=="equipment") g_windowMgr.ForgetRemoteEquipmentSnap();
+            w->visible=false;
+            return true;
+        }
+        return false;
     }
     if(c.action=="use"){if(busy())return false;const auto* i=g_session.GetInventoryItemByIndex(c.index);if(!i)return false;return g_modeMgr.SendMsg(i->m_wearLocation?CGameMode::GameMsg_RequestUnequipInventoryItem:i->m_location?CGameMode::GameMsg_RequestEquipInventoryItem:CGameMode::GameMsg_RequestUseInventoryItem,c.index,i->m_location,0)!=0;}
     if(c.action=="transfer"){

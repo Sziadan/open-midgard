@@ -1008,18 +1008,11 @@ void UIWindowMgr::SnapWindowToNearby(UIWindow* window, int* x, int* y,
         const int proposedTop = *y;
         const int proposedBottom = *y + window->m_h;
 
-        for (UIWindow* other : m_children) {
-            if (!other || other == window || other->m_show == 0 || other->m_parent != nullptr || !other->IsFrameWnd()) {
-                continue;
-            }
-            if (movingGroup && std::find(movingGroup->begin(), movingGroup->end(), other) != movingGroup->end()) {
-                continue;
-            }
-
-            const int otherLeft = other->m_x;
-            const int otherRight = other->m_x + other->m_w;
-            const int otherTop = other->m_y;
-            const int otherBottom = other->m_y + other->m_h;
+        const auto considerPeer = [&](const UIWindow* other, int otherLeft, int otherTop, int width, int height) {
+            if (other == window || (movingGroup && std::find(movingGroup->begin(), movingGroup->end(), other)
+                != movingGroup->end())) return;
+            const int otherRight = otherLeft + width;
+            const int otherBottom = otherTop + height;
 
             if (RangesOverlapWithMargin(proposedTop, proposedBottom, otherTop, otherBottom, kWindowSnapDistance)) {
                 considerX(otherLeft - window->m_w);
@@ -1034,6 +1027,15 @@ void UIWindowMgr::SnapWindowToNearby(UIWindow* window, int* x, int* y,
                 considerY(otherTop);
                 considerY(otherBottom - window->m_h);
             }
+        };
+        for (UIWindow* other : m_children) {
+            if (other && other->m_show && !other->m_parent && other->IsFrameWnd()) {
+                considerPeer(other, other->m_x, other->m_y, other->m_w, other->m_h);
+            }
+        }
+        const auto& equipment = ro::commerce::state.equipment;
+        if (equipment.visible) {
+            considerPeer(&m_remoteEquipmentSnapFrame, equipment.x, equipment.y, equipment.width, equipment.height);
         }
     }
 
@@ -1043,10 +1045,10 @@ void UIWindowMgr::SnapWindowToNearby(UIWindow* window, int* x, int* y,
 }
 
 namespace {
-std::vector<UIWindow*> RegisteredSnapWindows(const UIWindowMgr& manager)
+std::vector<UIWindow*> RegisteredSnapWindows(const UIWindowMgr& manager, UIWindow* remoteEquipment)
 {
     return {manager.m_basicInfoWnd, manager.m_itemWnd, manager.m_equipWnd, manager.m_statusWnd,
-        manager.m_optionWnd, manager.m_shortCutWnd, manager.m_questWnd};
+        manager.m_optionWnd, manager.m_shortCutWnd, manager.m_questWnd, remoteEquipment};
 }
 
 std::vector<UIWindow*> CollectFrameSnapGroup(UIWindow* window, const std::vector<UIWindow*>& followers)
@@ -1074,8 +1076,42 @@ std::vector<UIWindow*> CollectFrameSnapGroup(UIWindow* window, const std::vector
 void UIWindowMgr::BeginFrameDrag(UIWindow* window)
 {
     if (window != m_basicInfoWnd) return;
+    SyncRemoteEquipmentSnapFrame();
     // Existing attachments move even when the peer-alignment preference is off.
-    m_frameDragGroup = CollectFrameSnapGroup(window, RegisteredSnapWindows(*this));
+    m_frameDragGroup = CollectFrameSnapGroup(window, RegisteredSnapWindows(*this, &m_remoteEquipmentSnapFrame));
+}
+
+void UIWindowMgr::RemoteEquipmentSnapFrame::Move(int x, int y)
+{
+    UIWindow::Move(x, y);
+    ro::commerce::state.equipment.x = x;
+    ro::commerce::state.equipment.y = y;
+}
+
+void UIWindowMgr::SyncRemoteEquipmentSnapFrame()
+{
+    const auto& equipment = ro::commerce::state.equipment;
+    // This frame represents geometry only. The commerce panel owns rendering and input.
+    m_remoteEquipmentSnapFrame.m_x = equipment.x;
+    m_remoteEquipmentSnapFrame.m_y = equipment.y;
+    m_remoteEquipmentSnapFrame.m_w = equipment.width;
+    m_remoteEquipmentSnapFrame.m_h = equipment.height;
+    m_remoteEquipmentSnapFrame.m_show = equipment.visible;
+}
+
+bool UIWindowMgr::DragRemoteEquipmentWindow(int x, int y)
+{
+    SyncRemoteEquipmentSnapFrame();
+    if (!m_remoteEquipmentSnapFrame.m_show) return false;
+    SnapWindowToNearby(&m_remoteEquipmentSnapFrame, &x, &y);
+    m_remoteEquipmentSnapFrame.Move(x, y);
+    return true;
+}
+
+void UIWindowMgr::ForgetRemoteEquipmentSnap()
+{
+    m_frameDragGroup.erase(std::remove(m_frameDragGroup.begin(), m_frameDragGroup.end(),
+        &m_remoteEquipmentSnapFrame), m_frameDragGroup.end());
 }
 
 void UIWindowMgr::EndFrameDrag(UIWindow* window)
@@ -1094,6 +1130,7 @@ void UIWindowMgr::DragFrameWindow(UIWindow* window, int x, int y)
         window->Move(x, y);
         return;
     }
+    SyncRemoteEquipmentSnapFrame();
     m_frameDragGroup = CollectFrameSnapGroup(window, m_frameDragGroup);
     const auto& group = m_frameDragGroup;
     const int desiredDx = x - window->m_x;
@@ -1126,7 +1163,8 @@ void UIWindowMgr::MoveSnapNeighborsAfterHeightChange(UIWindow* window, int previ
     const int delta = window->m_h - previousHeight;
     if (!delta || window != m_itemWnd || !window->m_show) return;
 
-    const auto registered = RegisteredSnapWindows(*this);
+    SyncRemoteEquipmentSnapFrame();
+    const auto registered = RegisteredSnapWindows(*this, &m_remoteEquipmentSnapFrame);
     const auto collectDirection = [&](bool below) {
         std::vector<UIWindow*> chain{window};
         for (size_t index = 0; index < chain.size(); ++index) {

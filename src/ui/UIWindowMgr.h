@@ -320,6 +320,8 @@ public:
     void DragFrameWindow(UIWindow* window, int x, int y);
     void EndFrameDrag(UIWindow* window);
     void MoveSnapNeighborsAfterHeightChange(UIWindow* window, int previousHeight);
+    bool DragRemoteEquipmentWindow(int x, int y);
+    void ForgetRemoteEquipmentSnap();
     void EnsureChatWindowVisible();
     bool HasActiveNpcDialog() const;
     bool CanRouteQtChatInput() const;
@@ -444,6 +446,11 @@ public:
     std::array<ShortcutKeyBinding, kShortcutKeyBindingCount> m_shortcutKeyBindings{};
 
 private:
+    class RemoteEquipmentSnapFrame : public UIWindow {
+    public:
+        void Move(int x, int y) override;
+    } m_remoteEquipmentSnapFrame;
+    void SyncRemoteEquipmentSnapFrame();
     std::vector<UIWindow*> m_frameDragGroup;
     std::vector<UIWindow*> m_postedQuits;
     void InitializeInventoryWindowInfo();

@@ -1,3 +1,5 @@
+#include "ui/UIBasicInfoWnd.h"
+
 void CheckCommerceItemDetails(QGuiApplication& app,QQuickView& view,QtUiState* uiState,CGameMode& mode,
     QtUiStateAdapter& adapter,const QString& output)
 {
@@ -364,7 +366,73 @@ void CheckCommerceItemDetails(QGuiApplication& app,QQuickView& view,QtUiState* u
     Dispatch(mode,localPickup);
     Require(g_session.GetInventoryItemByIndex(42) && g_session.GetInventoryItemByIndex(42)->GetItemId()==1202,
         "viewed equipment fixture lacks a matching local item and slot");
-    rightClick("commerceDetail_equipment_42", 1202, true, "viewed-equipment");
+    {
+        UIBasicInfoWnd master;
+        struct RestoreInspectionSnap {
+            UIBasicInfoWnd* master;
+            UIBasicInfoWnd* previous = g_windowMgr.m_basicInfoWnd;
+            HWND previousWindow = g_hMainWnd;
+            HWND viewport = nullptr;
+            int setting = g_session.m_isWindow;
+            ~RestoreInspectionSnap() {
+                g_windowMgr.m_children.remove(master);
+                g_windowMgr.m_basicInfoWnd = previous;
+                g_hMainWnd = previousWindow;
+                if (viewport) DestroyWindow(viewport);
+                g_session.m_isWindow = setting;
+            }
+        } restoreSnap{&master};
+#if RO_PLATFORM_WINDOWS
+        restoreSnap.viewport = CreateWindowExA(0,"STATIC","equipment snap fixture",WS_POPUP,
+            0,0,Width,Height,nullptr,nullptr,GetModuleHandleA(nullptr),nullptr);
+        Require(restoreSnap.viewport,"remote snap fixture could not create its native viewport");
+        g_hMainWnd = restoreSnap.viewport;
+#endif
+        g_windowMgr.m_basicInfoWnd = &master;
+        g_windowMgr.m_children.push_back(&master);
+        master.Move(60,100);
+        master.SetShow(1);
+        const int linkedX = master.m_x + master.m_w;
+        state.equipment.x = linkedX + 55;
+        state.equipment.y = 100;
+        g_session.m_isWindow = 1;
+        sync();
+        const auto title = equipmentPanel->mapToScene(QPointF(24,20));
+        const auto moved = title + QPointF(-49,0);
+        Mouse(app,view,title);
+        QMouseEvent dragStart(QEvent::MouseButtonPress,title,view.mapToGlobal(title.toPoint()),
+            Qt::LeftButton,Qt::LeftButton,Qt::NoModifier);
+        QMouseEvent dragMove(QEvent::MouseMove,moved,view.mapToGlobal(moved.toPoint()),
+            Qt::NoButton,Qt::LeftButton,Qt::NoModifier);
+        QMouseEvent dragEnd(QEvent::MouseButtonRelease,moved,view.mapToGlobal(moved.toPoint()),
+            Qt::LeftButton,Qt::NoButton,Qt::NoModifier);
+        QCoreApplication::sendEvent(&view,&dragStart);
+        QCoreApplication::sendEvent(&view,&dragMove);
+        QCoreApplication::sendEvent(&view,&dragEnd);
+        sync();
+        if (state.equipment.x!=linkedX || equipmentPanel->x()!=linkedX) {
+            const auto error = "remote equipment title drag expected x=" + std::to_string(linkedX)
+                + ", model x=" + std::to_string(state.equipment.x)
+                + ", panel x=" + std::to_string(equipmentPanel->x());
+            throw std::runtime_error(error);
+        }
+        rightClick("commerceDetail_equipment_42", 1202, true, "viewed-equipment");
+        g_session.m_isWindow = 0;
+        master.UIFrameWnd::OnLBtnDown(63,103);
+        master.UIFrameWnd::OnMouseMove(63,133);
+        sync();
+        Require(master.m_y==130 && state.equipment.y==130 && equipmentPanel->y()==130
+            && state.viewedEquipment.size()==2 && state.equipmentOwner=="DetailPeer" && uiState->itemInfoVisible(),
+            "linked native drag lost the remote equipment position, snapshot, or item detail");
+        uiState->commerceAction("close",QVariantMap{{"to","equipment"}});
+        Dispatch(mode,equipment);
+        master.UIFrameWnd::OnMouseMove(63,153);
+        master.UIFrameWnd::OnLBtnUp(63,153);
+        sync();
+        Require(master.m_y==150 && state.equipment.y==130 && state.equipment.visible,
+            "reopened remote inspection inherited the old captured snap link");
+        cases.push_back(QJsonObject{{"case","remote inspection snaps and follows native drag until closed"},{"outcome","PASS"}});
+    }
     Dispatch(mode,{0xaf,0,42,0,1,0});
     write16(localPickup,6,1201);
     Dispatch(mode,localPickup);
