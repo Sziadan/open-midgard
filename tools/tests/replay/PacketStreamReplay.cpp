@@ -68,6 +68,7 @@
 #include "ui/UIFriendOptionWnd.h"
 #include "ui/UINewChatWnd.h"
 #include "ui/UIGuildWnd.h"
+#include "ui/UISourceCombo.h"
 #include "ui/UIMinimapWnd.h"
 #include "ui/UIStatusWnd.h"
 #include "ui/UISkillSelectWnd.h"
@@ -14019,8 +14020,14 @@ void GuildAdminProductionSendReplay()
     const auto savedCid = g_session.m_gid;
     g_session.m_localGuild.guildId = 7;
     g_session.m_localGuild.isMaster = true;
-    g_session.m_guildWindow.menuFlags = 0x82;
-    g_session.m_guildWindow.members = {{11, 13, 0, 3, 0, 0, false, "Member"}};
+    g_session.m_guildWindow.id = 7;
+    g_session.m_guildWindow.menuFlags = 0x83;
+    g_session.m_guildWindow.members = {
+        {11, 13, 0, 1, 0, 0, false, "Member"}, {12, 14, 0, 2, 0, 0, false, "Member II"},
+        {17, 19, 0, 0, 0, 0, false, "Master"},
+    };
+    g_session.m_guildWindow.positions = {{0, {0, 0, 0, "Master"}}, {1, {1, 0, 0, "Member"}},
+        {2, {2, 0, 0, "Veteran"}}, {3, {3, 0, 0, "Officer"}}};
     g_session.m_guildWindow.master = "Master";
     g_session.m_aid = 17;
     g_session.m_gid = 19;
@@ -14053,10 +14060,35 @@ void GuildAdminProductionSendReplay()
         rank.resize(44);
         Require(peer.ReceiveExact(rank.size()) == rank, "guild rank wire fields differ");
 
-        ui->guildAction("memberPosition", {{"character", 99}, {"position", 3}});
-        ui->guildAction("memberPosition", {{"character", 13}, {"position", 3}});
-        Require(peer.ReceiveExact(16) == std::vector<u8>{0x55, 1, 16, 0, 11, 0, 0, 0, 13, 0, 0, 0, 3, 0, 0, 0},
-            "guild member rank wire fields differ");
+        auto* guildWindow = g_windowMgr.m_guildWnd;
+        ui->guildAction("tab", {{"tab", 1}});
+        const auto openRank = [&](u32 character) {
+            ui->guildAction("openMemberRank", {{"character", character}, {"x", 100}, {"y", 100}});
+            return guildWindow->GetRankCombo();
+        };
+        Require(!openRank(99) && !openRank(19), "guild rank chooser accepted unknown or master member");
+        const auto stageRank = [&](u32 character, int row) {
+            auto* combo = openRank(character);
+            Require(combo && combo->m_w == 150 && combo->Display().selection == 0
+                && combo->Display().rows == std::vector<std::string>({"Master", "Member", "Veteran", "Officer"}),
+                "guild rank chooser did not list position names in ID order");
+            for (int i = 0; i < row; ++i) combo->OnKeyDown(VK_DOWN);
+            combo->OnKeyDown(VK_RETURN);
+            Require(!guildWindow->GetRankCombo(), "confirming a rank left its chooser open");
+        };
+        stageRank(13, 3);
+        stageRank(14, 1);
+        g_session.m_localGuild.isMaster = false;
+        Require(!ui->guildAction("applyMemberRanks", {}), "guild rank apply sent after losing guild authority");
+        g_session.m_localGuild.isMaster = true;
+        Require(ui->guildAction("applyMemberRanks", {}), "guild rank batch could not send over loopback");
+        Require(peer.ReceiveExact(28) == std::vector<u8>{0x55, 1, 28, 0,
+            11, 0, 0, 0, 13, 0, 0, 0, 3, 0, 0, 0, 12, 0, 0, 0, 14, 0, 0, 0, 1, 0, 0, 0},
+            "guild Apply did not emit one batch with both rank changes");
+        Require(!ui->guildAction("applyMemberRanks", {}), "confirmed guild rank batch was sent twice");
+        Require(g_session.m_guildWindow.members[0].position == 1 && g_session.m_guildWindow.members[1].position == 2,
+            "guild Apply overwrote the authoritative roster before a server update");
+        g_session.m_guildWindow.members.resize(1);
         const auto expel = [&](u32 guildId, u32 account, bool confirmed) {
             ui->guildAction("expel", {{"guildId", guildId}, {"account", account},
                 {"character", 13}, {"confirmed", confirmed}, {"reason", "Bye"}});

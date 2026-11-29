@@ -22,7 +22,10 @@ RoFrame {
     z: 30
     onVisibleChanged: { confirmation = ""; feedback = ""; selectedCharacter = 0; expelTarget = null }
     focus: visible
-    Keys.onEscapePressed: function(event) { uiState.guildAction("close", {}); event.accepted = true }
+    Keys.onEscapePressed: function(event) {
+        uiState.guildAction(panel.guildData.rankChooser ? "closeMemberRank" : "close", {})
+        event.accepted = true
+    }
 
     component GuildButton: RoTextButton {
         signal clicked()
@@ -124,6 +127,7 @@ RoFrame {
                     }
                     Repeater { model: panel.guildData.members || []
                         Rectangle { required property var modelData; required property int index
+                            readonly property bool rankEditable: !!panel.guildData.canChangeMemberRank && modelData.position > 0 && modelData.name !== panel.guildData.master
                             objectName: "guildMemberRow" + modelData.character
                             width: content.width; height: 40; radius: 4; color: panel.selectedCharacter === modelData.character ? theme.rowSelected : index % 2 ? theme.rowAlt : theme.bodyTop
                             Row { anchors.fill: parent; anchors.margins: 6; spacing: 6
@@ -131,20 +135,32 @@ RoFrame {
                                     Text { text: modelData.name; color: theme.ink; font.pixelSize: 12; font.bold: true }
                                     Text { text: modelData.job; color: theme.muted; font.pixelSize: 10 }
                                 }
-                                Text { width: 166; text: modelData.rank; elide: Text.ElideRight; color: theme.ink; font.pixelSize: 12 }
+                                Text { width: 166; text: modelData.rank + (parent.parent.rankEditable ? " ▾" : ""); elide: Text.ElideRight; color: modelData.rankPending ? theme.focus : theme.ink; font.pixelSize: 12 }
                                 Text { width: 44; text: modelData.level; color: theme.ink; font.pixelSize: 12 }
                                 Text { width: 72; text: modelData.online ? "Online" : "Offline"; color: modelData.online ? "#237a51" : theme.muted; font.pixelSize: 12 }
                                 Text { text: modelData.exp; color: theme.ink; font.pixelSize: 12 }
                             }
                             MouseArea { anchors.fill: parent; onClicked: panel.selectedCharacter = modelData.character }
+                            MouseArea {
+                                objectName: "guildMemberRank" + modelData.character
+                                x: 228; width: 166; height: parent.height
+                                enabled: parent.rankEditable
+                                cursorShape: Qt.PointingHandCursor
+                                onClicked: {
+                                    panel.selectedCharacter = modelData.character
+                                    const point = mapToItem(panel.parent, 0, height)
+                                    uiState.guildAction("openMemberRank", {character: modelData.character, x: Math.round(point.x), y: Math.round(point.y)})
+                                }
+                            }
                         }
                     }
-                    Row { visible: !!panel.guildData.isMaster; spacing: 8; height: 36
-                        Text { text: "Assign selected member to rank #"; color: theme.muted; anchors.verticalCenter: parent.verticalCenter; font.pixelSize: 12 }
-                        RoField { width: 44; height: 26
-                            TextInput { id: memberRank; anchors.centerIn: parent; width: 32; text: "1"; validator: IntValidator { bottom: 0; top: 19 } color: theme.ink; selectByMouse: true }
-                        }
-                        GuildButton { label: "Assign rank"; enabled: panel.selectedCharacter !== 0 && !!panel.guildData.isMaster && !!(panel.guildData.menuFlags & 0x02); onClicked: uiState.guildAction("memberPosition", {character: panel.selectedCharacter, position: Number(memberRank.text)}) }
+                    GuildButton {
+                        objectName: "guildApplyRanks"
+                        visible: !!panel.guildData.canChangeMemberRank
+                        width: 150
+                        label: "Apply rank changes"
+                        enabled: !!panel.guildData.canApplyMemberRanks
+                        onClicked: uiState.guildAction("applyMemberRanks", {})
                     }
                     GuildButton {
                         objectName: "guildExpelButton"

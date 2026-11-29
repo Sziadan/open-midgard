@@ -24,6 +24,7 @@
 #include "ui/UICommandListWnd.h"
 #include "ui/UIAutoMessageWnd.h"
 #include "ui/UICompanionStatusWnd.h"
+#include "ui/UIGuildWnd.h"
 #include "ui/UIMessengerGroupWnd.h"
 #include "ui/UITipOfTheDayWnd.h"
 #include "ui/UIOptionWnd.h"
@@ -467,6 +468,7 @@ int main(int argc,char** argv) {
         }
         if(chatState) {
             CheckChatWindowStateUi(app,view,state,mode,adapter,output);
+            CheckGuildRankUi(app, view, state, mode, adapter);
             CheckOptionSkinComboUi(app, view, mode, adapter, output);
             Require(errors==0,"chat state UI emitted QML warnings/errors");
             view.hide();g_windowMgr.RemoveAllWindows();g_windowMgr.m_itemWnd=nullptr;g_windowMgr.m_storageWnd=nullptr;

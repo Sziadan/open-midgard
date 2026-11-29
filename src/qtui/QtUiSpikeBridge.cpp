@@ -1273,6 +1273,12 @@ public:
         }
         const bool nativePointerCapture=chatCaptured || g_windowMgr.m_captureWindow;
         const bool nativePopup=pointerMessage && g_windowMgr.HasNativePopupAtPoint(pointerX,pointerY);
+        if (guildEnabled && g_windowMgr.m_guildWnd && g_windowMgr.m_guildWnd->GetRankCombo()
+            && (msg == WM_KEYDOWN || msg == WM_SYSKEYDOWN)
+            && (wParam == VK_UP || wParam == VK_DOWN || wParam == VK_RETURN || wParam == VK_ESCAPE)) {
+            g_windowMgr.OnKeyDown(static_cast<int>(wParam));
+            return true;
+        }
         if(!(nativePopup && !m_chatInput.pointerCaptured()) && !(nativePointerCapture && pointerMessage) && m_chatInput.handle(m_mainWindow,msg,wParam,lParam,chatEnabled,guildEnabled,chatPointerEnabled)) {
             if(m_stateAdapter)m_stateAdapter->syncChat();
             return true;

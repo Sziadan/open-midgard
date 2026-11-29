@@ -4491,13 +4491,21 @@ static void PopulateGuildWindow(QtUiState* state,CGameMode& mode)
     data["joined"]=guild.guildId!=0;data["guildId"]=guild.guildId;data["name"]=ToQString(guild.name);data["master"]=ToQString(info.master);data["isMaster"]=guild.isMaster;data["menuFlags"]=info.menuFlags;data["permissions"]=guild.permissions;
     data["loaded"]=info.loaded;data["level"]=info.level;data["online"]=info.online;data["capacity"]=info.capacity;data["averageLevel"]=info.averageLevel;
     data["exp"]=info.exp;data["nextExp"]=info.nextExp;data["territory"]=ToQString(info.territory);
+    const bool canChangeRank = ro::guild::MemberRankEdits::CanEdit(info, guild.guildId, guild.isMaster);
+    data["canChangeMemberRank"] = canChangeRank;
+    data["canApplyMemberRanks"] = canChangeRank && !window->rankEdits.BuildPacket(info, guild.guildId, guild.isMaster).empty();
+    if (const auto* combo = window->GetRankCombo()) {
+        data["rankChooser"] = SourceComboData(combo->Display());
+    }
     data["subject"]=ToQString(info.noticeTitle);data["notice"]=ToQString(info.notice);data["skillPoints"]=g_session.GetGuildSkillPoint();
     data["emblem"]=ResolveGuildEmblem(mode,mode.m_world?mode.m_world->m_player:nullptr);
     QVariantList members,positions,skills,relations,bans;
     for(const auto& m:info.members){
         QVariantMap row;row["name"]=ToQString(m.name);row["character"]=m.character;row["account"]=m.account;row["job"]=ToQString(g_session.GetJobDisplayName(m.job));
+        const u32 memberRank = canChangeRank ? window->rankEdits.Position(info, guild.guildId, m) : m.position;
         row["level"]=m.level;row["exp"]=m.exp;row["position"]=m.position;PopulateGuildMemberPresenceData(row,m);
-        const auto pos=info.positions.find(m.position);row["rank"]=pos==info.positions.end()?QString():ToQString(pos->second.name);members.push_back(row);
+        row["rankPending"] = memberRank != m.position;
+        const auto pos=info.positions.find(memberRank);row["rank"]=pos==info.positions.end()?QString():ToQString(pos->second.name);members.push_back(row);
     }
     for(const auto& entry:info.positions){const auto& p=entry.second;QVariantMap row;row["id"]=p.id;row["name"]=ToQString(p.name);row["tax"]=p.tax;row["invite"]=(p.mode&1)!=0;row["expel"]=(p.mode&16)!=0;positions.push_back(row);}
     static const char* const skillNames[]={"Official Guild Approval","Kafra Contract","Guardian Research","Strengthen Guardians","Guild Extension","Guild's Glory","Great Leadership","Glorious Wounds","Cold Heart","Sharp Gaze","Battle Orders","Regeneration","Restoration","Urgent Call","Permanent Development","Item Emergency Call"};
@@ -4529,7 +4537,10 @@ QtUiStateAdapter::QtUiStateAdapter()
             const int tab=std::clamp(args.value("tab").toInt(),0,5);
             const u32 flags=g_session.m_guildWindow.menuFlags;
             const u32 required=tab==1?0x01u:tab==2?0x02u:tab==3?0x04u:tab==5?0x10u:0u;
-            if(required==0 || (flags&required)!=0)window->tab=tab;
+            if(required==0 || (flags&required)!=0){
+                window->CloseMemberRank();
+                window->tab=tab;
+            }
             return;
         }
         if(action=="refresh"){window->Refresh();return;}
@@ -4547,11 +4558,15 @@ QtUiStateAdapter::QtUiStateAdapter()
         } else if(action=="skill" && guild.isMaster && (g_session.m_guildWindow.menuFlags&0x04u) && g_session.GetGuildSkillPoint()>0){
             const int id=args.value("id").toInt();bool allowed=false;for(const auto& skill:g_session.GetGuildSkillItems())if(skill.SKID==id&&skill.upgradable)allowed=true;
             if(!allowed)return;begin(0x112,4);packet[2]=static_cast<u8>(id);packet[3]=static_cast<u8>(id>>8);
-        } else if(action=="memberPosition" && guild.isMaster && (g_session.m_guildWindow.menuFlags&0x02u)){
-            const u32 cid=args.value("character").toUInt(),position=args.value("position").toUInt();
-            if(position>=20)return;
-            const auto& members=g_session.m_guildWindow.members;const auto found=std::find_if(members.begin(),members.end(),[&](const auto& m){return m.character==cid;});
-            if(found==members.end())return;begin(0x155,16);packet[2]=16;put(4,found->account);put(8,cid);put(12,position);
+        } else if(action=="openMemberRank"){
+            window->OpenMemberRank(args.value("character").toUInt(), args.value("x").toInt(), args.value("y").toInt());
+            return;
+        } else if(action=="closeMemberRank"){
+            window->CloseMemberRank();
+            return;
+        } else if(action=="applyMemberRanks"){
+            packet = window->rankEdits.BuildPacket(g_session.m_guildWindow, guild.guildId, guild.isMaster);
+            if (packet.empty()) return;
         } else if(action=="disband" && guild.isMaster){
             if (!args.value("confirmed").toBool() || args.value("guildId").toUInt() != guild.guildId
                 || guild.name.empty() || args.value("name").toString() != ToQString(guild.name)) return;
@@ -4585,6 +4600,7 @@ QtUiStateAdapter::QtUiStateAdapter()
             begin(0x159,54);put(2,guild.guildId);put(6,g_session.m_aid);put(10,g_session.m_gid);if(!text(14,40,args.value("reason").toString()))return;
         } else return;
         sent = CRagConnection::instance()->SendPacket(reinterpret_cast<const char*>(packet.data()), static_cast<int>(packet.size()));
+        if (sent && action=="applyMemberRanks") window->rankEdits.Clear();
         if (!sent) g_windowMgr.PushChatEvent("Unable to send guild request.", 0x00FF4040u, 6);
     }, Qt::DirectConnection);
     QObject::connect(m_state, &QtUiState::chatFocusRequested, [this](int field) {

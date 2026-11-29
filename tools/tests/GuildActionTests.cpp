@@ -1,4 +1,5 @@
 #include "core/GuildState.h"
+#include "core/GuildRankEdits.h"
 #include "qtui/GuildEmblemUpload.h"
 #include "qtui/GuildEmblemPicker.h"
 #include <QCoreApplication>
@@ -20,6 +21,9 @@ struct CRagConnection {
 struct UIGuildWnd {
     int m_w=720,m_h=470,tab=0;bool shown=true;
     void SetShow(int value){shown=value;}void StoreInfo(){}void Move(int,int){}void Refresh();
+    void OpenMemberRank(u32, int, int) {}
+    void CloseMemberRank() {}
+    ro::guild::MemberRankEdits rankEdits;
     void SendRefreshRequests();
 } window;
 struct {
@@ -121,12 +125,17 @@ int main(int argc,char** argv){
     const auto& p=sent.back();assert(p.size()==44&&p[0]==0x61&&p[2]==44&&ro::guild::Read(p.data()+4)==2&&ro::guild::Read(p.data()+8)==17&&ro::guild::Read(p.data()+16)==25&&ro::guild::Text(p.data()+20,24)=="Officer");
     const auto count=sent.size();GuildAction("position",{{"id",20}});GuildAction("notice",{{"subject",QString(60,'x')}});assert(sent.size()==count);
     GuildAction("skill",{{"id",10000}});assert(sent.back()==std::vector<u8>({0x12,1,0x10,0x27}));
-    g_session.m_guildWindow.members.push_back({101,202,0,0,0,0,true,"Player"});
-    GuildAction("memberPosition",{{"character",202},{"position",3}});
+    auto& ranks = g_session.m_guildWindow;
+    ranks.id = 77;
+    ranks.members.push_back({101,202,0,1,0,0,true,"Player"});
+    ranks.positions[3] = {3,0,0,"Officer"};
+    window.rankEdits.Stage(ranks, 77, true, 202, 3);
+    assert(GuildAction("applyMemberRanks",{}));
     assert(sent.back().size()==16&&sent.back()[0]==0x55&&ro::guild::Read(sent.back().data()+4)==101&&ro::guild::Read(sent.back().data()+8)==202&&ro::guild::Read(sent.back().data()+12)==3);
     g_session.m_localGuild.isMaster=false;const auto before=sent.size();
     GuildAction("emblem",{});assert(emblemPickers==1);
-    GuildAction("notice",{{"subject","Unauthorized"}});GuildAction("position",{{"id",1}});GuildAction("skill",{{"id",10000}});GuildAction("memberPosition",{{"character",202},{"position",3}});
+    window.rankEdits.Stage(ranks, 77, true, 202, 3);
+    GuildAction("notice",{{"subject","Unauthorized"}});GuildAction("position",{{"id",1}});GuildAction("skill",{{"id",10000}});GuildAction("applyMemberRanks",{});
     assert(!GuildAction("leave",{{"guildId",77},{"confirmed",false}}) && sent.size()==before);
     assert(!GuildAction("leave",{{"guildId",78},{"confirmed",true}}) && sent.size()==before);
     assert(GuildAction("leave",{{"guildId",77},{"confirmed",true},{"reason","Goodbye"}}));

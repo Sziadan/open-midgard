@@ -173,6 +173,50 @@ void CheckBroadcastNoticeUi(QGuiApplication& app, QQuickView& view, QtUiState* s
     Require(!notice->isVisible(), "expired formatted broadcast remained visible in the gameplay notice");
 }
 
+void CheckGuildRankUi(QGuiApplication& app, QQuickView& view, QtUiState* state, CGameMode& mode, QtUiStateAdapter& adapter)
+{
+    const auto savedGuild = g_session.m_localGuild;
+    const auto savedWindow = g_session.m_guildWindow;
+    g_session.m_localGuild.guildId = 77;
+    g_session.m_localGuild.isMaster = true;
+    auto& info = g_session.m_guildWindow;
+    info = {};
+    info.id = 77;
+    info.menuFlags = 3;
+    info.master = "Master";
+    info.members = {{11, 13, 0, 1, 0, 1, false, "Member"}};
+    info.positions = {{0, {0, 0, 0, "Master"}}, {1, {1, 0, 0, "Member"}}, {2, {2, 0, 0, "Officer"}},
+        {3, {3, 0, 0, "Veteran"}}, {4, {4, 0, 0, "Recruit"}}, {5, {5, 0, 0, "Guest"}}};
+    auto* guild = static_cast<UIGuildWnd*>(g_windowMgr.MakeWindow(UIWindowMgr::WID_GUILDWND));
+    Require(guild != nullptr, "guild rank render fixture could not create its window");
+    guild->Move(240, 120);
+    state->guildAction("tab", {{"tab", 1}});
+    const auto refresh = [&] {
+        Require(adapter.syncGameplay(mode, RenderBackendType::LegacyDirect3D7,
+            RenderBackendType::LegacyDirect3D7, -1, -1), "guild rank fixture could not sync gameplay");
+        Frames(app, view);
+    };
+    refresh();
+    Click(app, view, Find(view.rootObject(), "guildMemberRank13"));
+    refresh();
+    auto* combo = guild->GetRankCombo();
+    auto* panel = Find(view.rootObject(), "sourceGuildRankCombo");
+    Require(combo && panel && panel->isVisible() && qRound(panel->width()) == 150 && qRound(panel->height()) == 80
+        && Find(panel, "sourceGuildRankComboScrollThumb"), "Qt guild rank hit did not open the native chooser with a rail");
+    Require(g_windowMgr.OnQtKeyDown(VK_DOWN, false, false, false) && g_windowMgr.OnQtKeyDown(VK_DOWN, false, false, false)
+        && g_windowMgr.OnQtKeyDown(VK_RETURN, false, false, false) && !guild->GetRankCombo(),
+        "guild rank keyboard confirmation did not reach the native chooser");
+    refresh();
+    const auto member = state->guildWindow().value("members").toList().value(0).toMap();
+    Require(member.value("rank").toString() == "Officer" && member.value("rankPending").toBool()
+        && info.members.front().position == 1 && state->guildWindow().value("canApplyMemberRanks").toBool(),
+        "guild ranks did not stage separately from the server rank");
+    g_windowMgr.DeleteWindow(guild);
+    g_session.m_localGuild = savedGuild;
+    g_session.m_guildWindow = savedWindow;
+    refresh();
+}
+
 void CheckOptionSkinComboUi(QGuiApplication& app, QQuickView& view, CGameMode& mode,
     QtUiStateAdapter& adapter, const QString& output)
 {
