@@ -6010,3 +6010,7 @@ Verified selected-server attacks and ground walks with Lif alone and Mina alone.
 ## 2026-11-29 — PK28.04 and PK29.04 live armed companion skill input
 
 Selected-server Arrow Shower took priority over Alt+left ground movement. Double Strafe preserved both basic-attack selections. Both skills dealt damage and consumed mercenary SP. Repeating each armed click after visibility removal sent neither a skill nor a move. Full packet replay, skill choice lifecycle, and character-select return passed. [Live armed skill evidence](evidence/PK48.04-world-entry-and-companion-candidate.md#live-armed-companion-skills-with-alt-click)
+
+## 2026-11-29 — PK28.04 and PK29.04 live reserved ground movement
+
+Verified Alt+Shift ground clicks with both basic attacks active. Each reserved move waited for its own target to fall. Lif walked to her chosen cell while Mina's attack remained active, then Mina reached her cell after her own target fell. The owner stayed in place. Full packet replay, character-select return, and legacy item and movement checks passed. [Live reserved ground moves](evidence/PK48.04-world-entry-and-companion-candidate.md#live-reserved-companion-ground-moves)
