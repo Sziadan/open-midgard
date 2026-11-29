@@ -412,6 +412,7 @@ void CheckCommerceItemDetails(QGuiApplication& app,QQuickView& view,QtUiState* u
         QCoreApplication::sendEvent(&view,&dragMove);
         QCoreApplication::sendEvent(&view,&dragEnd);
         sync();
+        const int attachedY = state.equipment.y;
         if (state.equipment.x!=linkedX || equipmentPanel->x()!=linkedX) {
             const auto error = "remote equipment title drag expected x=" + std::to_string(linkedX)
                 + ", model x=" + std::to_string(state.equipment.x)
@@ -423,17 +424,23 @@ void CheckCommerceItemDetails(QGuiApplication& app,QQuickView& view,QtUiState* u
         master.UIFrameWnd::OnLBtnDown(63,103);
         master.UIFrameWnd::OnMouseMove(63,133);
         sync();
-        Require(master.m_y==130 && state.equipment.y==130 && equipmentPanel->y()==130
-            && state.viewedEquipment.size()==2 && state.equipmentOwner=="DetailPeer" && uiState->itemInfoVisible(),
-            "linked native drag lost the remote equipment position, snapshot, or item detail");
+        if (master.m_y!=130 || state.equipment.y!=attachedY+30 || equipmentPanel->y()!=attachedY+30
+            || state.viewedEquipment.size()!=2 || state.equipmentOwner!="DetailPeer" || !uiState->itemInfoVisible()) {
+            throw std::runtime_error("linked remote equipment drag started at y=" + std::to_string(attachedY)
+                + ", ended at model y=" + std::to_string(state.equipment.y)
+                + ", panel y=" + std::to_string(equipmentPanel->y()) + ", master y=" + std::to_string(master.m_y)
+                + ", with " + std::to_string(state.viewedEquipment.size()) + " items and visible detail="
+                + std::to_string(uiState->itemInfoVisible()));
+        }
         uiState->commerceAction("close",QVariantMap{{"to","equipment"}});
         Dispatch(mode,equipment);
         master.UIFrameWnd::OnMouseMove(63,153);
         master.UIFrameWnd::OnLBtnUp(63,153);
         sync();
-        Require(master.m_y==150 && state.equipment.y==130 && state.equipment.visible,
+        Require(master.m_y==150 && state.equipment.y==attachedY+30 && state.equipment.visible,
             "reopened remote inspection inherited the old captured snap link");
-        cases.push_back(QJsonObject{{"case","remote inspection snaps and follows native drag until closed"},{"outcome","PASS"}});
+        cases.push_back(QJsonObject{{"case","remote inspection snaps and follows native drag until closed"},
+            {"attachedY",attachedY},{"outcome","PASS"}});
     }
     Dispatch(mode,{0xaf,0,42,0,1,0});
     write16(localPickup,6,1201);

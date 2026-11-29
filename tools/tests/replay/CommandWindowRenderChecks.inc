@@ -373,15 +373,19 @@ void CheckCommandWindowUi(QGuiApplication& app,QQuickView& view,QtUiState* state
     for (const auto& skill : savedSkills) g_session.SetHomunSkillItem(skill);
     {
         UIFrameWnd frame;
-        UIFrameWnd neighbor;
+        UIFrameWnd peers[2];
+        auto& neighbor = peers[0];
+        auto& second = peers[1];
         struct RestoreSnapFixture {
-            UIWindow* neighbor;
+            UIWindow* first;
+            UIWindow* second;
             int windowSetting=g_session.m_isWindow;
             ~RestoreSnapFixture() {
-                g_windowMgr.m_children.remove(neighbor);
+                g_windowMgr.m_children.remove(first);
+                g_windowMgr.m_children.remove(second);
                 g_session.m_isWindow=windowSetting;
             }
-        } restoreSnap{&neighbor};
+        } restoreSnap{&neighbor,&second};
         g_windowMgr.m_children.push_back(&neighbor);
         neighbor.Resize(100,80);
         neighbor.Move(600,220);
@@ -405,6 +409,22 @@ void CheckCommandWindowUi(QGuiApplication& app,QQuickView& view,QtUiState* state
             "/window did not re-enable peer alignment");
         dragTo(513);
         Require(frame.m_x==520 && frame.m_y==220,"enabled peer alignment did not snap the frame to its neighbor");
+        dragTo(510);
+        Require(frame.m_x==520,"peer snapping excluded its ten-pixel threshold");
+        dragTo(509);
+        Require(frame.m_x==509 && frame.m_y==225,"peer snapping reached beyond ten pixels");
+        neighbor.Move(600,307);
+        dragTo(513);
+        Require(frame.m_x==513 && frame.m_y==225,"side snapping bridged a gap on the perpendicular axis");
+        neighbor.Move(89,220);
+        dragTo(7);
+        Require(frame.m_x==0 && frame.m_y==220,"closer peer overrode the screen edge or failed to fill the free axis");
+        neighbor.Move(600,220);
+        second.Resize(100,80);
+        second.Move(594,220);
+        g_windowMgr.m_children.push_front(&second);
+        dragTo(513);
+        Require(frame.m_x==520,"a closer peer displaced the first nonzero peer correction");
     }
     QFile results(output+"/command-window-render-results.json");
     {
@@ -436,6 +456,21 @@ void CheckCommandWindowUi(QGuiApplication& app,QQuickView& view,QtUiState* state
         end();
         g_session.m_isWindow = 1;
         arrange();
+        equipment->Move(900,500);
+        g_windowMgr.EndFrameDrag(item);
+        const int followerX = item->m_x;
+        item->UIFrameWnd::OnLBtnDown(followerX+3,223);
+        item->UIFrameWnd::OnMouseMove(followerX+9,223);
+        item->UIFrameWnd::OnLBtnUp(followerX+9,223);
+        Require(item->m_x==followerX && basic->m_y==220,
+            "independent follower drag did not use its linked master as an alignment peer");
+        arrange();
+        begin();
+        move(7);
+        Require(basic->m_y==227 && item->m_y==227 && equipment->m_y==227,
+            "master or follower snapped to another moving frame's original rectangle");
+        end();
+        arrange();
         begin();
         move(30);
         Require(basic->m_y==250 && item->m_y==250 && equipment->m_y==250,
@@ -454,10 +489,10 @@ void CheckCommandWindowUi(QGuiApplication& app,QQuickView& view,QtUiState* state
                 }
             } restoreDragPeers{&itemPeer,&equipmentPeer};
             itemPeer.Resize(40,80);
-            itemPeer.Move(item->m_x+45,245);
+            itemPeer.Move(item->m_x+45,165);
             itemPeer.SetShow(1);
             equipmentPeer.Resize(40,80);
-            equipmentPeer.Move(equipment->m_x+45,257);
+            equipmentPeer.Move(equipment->m_x+45,177);
             equipmentPeer.SetShow(1);
             g_windowMgr.m_children.push_back(&itemPeer);
             g_windowMgr.m_children.push_back(&equipmentPeer);
@@ -465,8 +500,15 @@ void CheckCommandWindowUi(QGuiApplication& app,QQuickView& view,QtUiState* state
             move(30);
             Require(basic->m_y==257 && item->m_y==257 && equipment->m_y==257,
                 "drag group did not use the strongest follower snap correction");
-            Require(itemPeer.m_y==245 && equipmentPeer.m_y==257,
+            Require(itemPeer.m_y==165 && equipmentPeer.m_y==177,
                 "drag group moved an unlinked peer");
+            end();
+            arrange();
+            itemPeer.Move(basic->m_x+45,163);
+            begin();
+            move(30);
+            Require(basic->m_y==257 && item->m_y==257 && equipment->m_y==257,
+                "equal master and follower snap corrections did not retain the follower correction");
             end();
         }
         arrange();
@@ -493,6 +535,7 @@ void CheckCommandWindowUi(QGuiApplication& app,QQuickView& view,QtUiState* state
         end();
         item->Move(450,275);
         equipment->Move(900,500);
+        g_windowMgr.EndFrameDrag(item);
         item->SetShow(0);
         g_session.m_isWindow = 1;
         int peerX = item->m_x-basic->m_w+4;

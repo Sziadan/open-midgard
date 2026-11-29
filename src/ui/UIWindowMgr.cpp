@@ -90,8 +90,10 @@
 #include <algorithm>
 #include <cctype>
 #include <cmath>
+#include <functional>
 #include <map>
 #include <memory>
+#include <optional>
 #include <vector>
 
 namespace {
@@ -176,7 +178,7 @@ std::string ShortcutBindingLabel(const ShortcutKeyBinding& binding)
 constexpr int kUiChatEventMsg = 101;
 constexpr size_t kMaxChatEvents = 256;
 constexpr bool kLogWallpaperLoad = false;
-constexpr int kWindowSnapDistance = 14;
+constexpr int kWindowSnapDistance = 10;
 
 #define LOG_WALLPAPER_LOAD(...) do { if constexpr (kLogWallpaperLoad) { DbgLog(__VA_ARGS__); } } while (0)
 
@@ -641,9 +643,40 @@ void ClearDirtyWindowRecursive(UIWindow* window)
     }
 }
 
-bool RangesOverlapWithMargin(int a0, int a1, int b0, int b1, int margin)
+bool RangesOverlap(LONG a0, LONG a1, LONG b0, LONG b1)
 {
-    return std::max(a0, b0) <= std::min(a1, b1) + margin;
+    return std::max(a0, b0) <= std::min(a1, b1);
+}
+
+std::optional<LONG> SnapEdgeCorrection(LONG first, LONG second)
+{
+    if (std::abs(first) <= kWindowSnapDistance) return first;
+    if (std::abs(second) <= kWindowSnapDistance) return second;
+    return std::nullopt;
+}
+
+POINT SnapRectCorrection(const RECT& target, const RECT& frame, bool screen)
+{
+    // The screen uses inward-facing edges and retains the original overlap intervals.
+    const LONG left = screen ? target.right : target.left;
+    const LONG right = screen ? target.left : target.right;
+    const LONG top = screen ? target.bottom : target.top;
+    const LONG bottom = screen ? target.top : target.bottom;
+
+    POINT correction{};
+    if (RangesOverlap(target.top, target.bottom, frame.top, frame.bottom)) {
+        if (const auto dx = SnapEdgeCorrection(left - frame.right, right - frame.left)) {
+            correction.x = *dx;
+            correction.y = SnapEdgeCorrection(top - frame.top, bottom - frame.bottom).value_or(0);
+        }
+    }
+    if (RangesOverlap(target.left, target.right, frame.left, frame.right)) {
+        if (const auto dy = SnapEdgeCorrection(top - frame.bottom, bottom - frame.top)) {
+            correction.y = *dy;
+            correction.x = SnapEdgeCorrection(left - frame.left, right - frame.right).value_or(correction.x);
+        }
+    }
+    return correction;
 }
 
 float NormalizeUiScaleFactor(float scaleFactor)
@@ -965,97 +998,70 @@ void UIWindowMgr::RepositionManagedWindowsForUiScale(int previousPercent, int ne
     }
 }
 
-void UIWindowMgr::SnapWindowToNearby(UIWindow* window, int* x, int* y,
-    const std::vector<UIWindow*>* movingGroup) const
+void UIWindowMgr::SnapWindowToNearby(UIWindow* window, int* x, int* y) const
 {
-    if (!window || !x || !y) {
-        return;
-    }
-
-    int snappedX = *x;
-    int snappedY = *y;
-    int bestXDistance = kWindowSnapDistance + 1;
-    int bestYDistance = kWindowSnapDistance + 1;
+    if (!window || !x || !y) return;
 
     RECT clientRect{};
     GetUiLogicalClientRectForScale(
         IsQtUiRuntimeEnabled() ? GetConfiguredUiScaleFactor() : 1.0f,
         &clientRect);
+    const auto linked = window == m_basicInfoWnd && g_session.m_isWindow
+        ? CollectFrameSnapGroup(window, m_frameSnapWindows) : std::vector<UIWindow*>{};
+    const auto correction = GetFrameSnapCorrection(window, *x, *y, clientRect, linked);
+    *x += correction.x;
+    *y += correction.y;
+    ClampWindowToClient(x, y, window->m_w, window->m_h);
+}
 
-    const auto considerX = [&](int candidateX) {
-        const int distance = std::abs(*x - candidateX);
-        if (distance < bestXDistance && distance <= kWindowSnapDistance) {
-            bestXDistance = distance;
-            snappedX = candidateX;
+POINT UIWindowMgr::GetFrameSnapCorrection(const UIWindow* window, int x, int y, const RECT& clientRect,
+    const std::vector<UIWindow*>& linked) const
+{
+    const RECT frame{x, y, x + window->m_w, y + window->m_h};
+    auto correction = SnapRectCorrection(clientRect, frame, true);
+    if (!g_session.m_isWindow || (correction.x && correction.y)) return correction;
+
+    std::vector<std::pair<const UIWindow*, RECT>> peers;
+    const auto addPeer = [&](const UIWindow* other, const RECT& rect) {
+        if (other != window && std::find(linked.begin(), linked.end(), other) == linked.end()) {
+            peers.emplace_back(other, rect);
         }
     };
-    const auto considerY = [&](int candidateY) {
-        const int distance = std::abs(*y - candidateY);
-        if (distance < bestYDistance && distance <= kWindowSnapDistance) {
-            bestYDistance = distance;
-            snappedY = candidateY;
-        }
-    };
-
-    considerX(clientRect.left);
-    considerX(clientRect.right - window->m_w);
-    considerY(clientRect.top);
-    considerY(clientRect.bottom - window->m_h);
-
-    if (g_session.m_isWindow) {
-        const int proposedLeft = *x;
-        const int proposedRight = *x + window->m_w;
-        const int proposedTop = *y;
-        const int proposedBottom = *y + window->m_h;
-
-        const auto considerPeer = [&](const UIWindow* other, int otherLeft, int otherTop, int width, int height) {
-            if (other == window || (movingGroup && std::find(movingGroup->begin(), movingGroup->end(), other)
-                != movingGroup->end())) return;
-            const int otherRight = otherLeft + width;
-            const int otherBottom = otherTop + height;
-
-            if (RangesOverlapWithMargin(proposedTop, proposedBottom, otherTop, otherBottom, kWindowSnapDistance)) {
-                considerX(otherLeft - window->m_w);
-                considerX(otherRight);
-                considerX(otherLeft);
-                considerX(otherRight - window->m_w);
-            }
-
-            if (RangesOverlapWithMargin(proposedLeft, proposedRight, otherLeft, otherRight, kWindowSnapDistance)) {
-                considerY(otherTop - window->m_h);
-                considerY(otherBottom);
-                considerY(otherTop);
-                considerY(otherBottom - window->m_h);
-            }
-        };
+    for (auto* other : m_children) {
         // Hiding a registered frame leaves its geometry in the snap manager.
-        for (UIWindow* other : m_children) {
-            if (other && !other->m_parent && other->IsFrameWnd()
-                && (other->m_show || std::find(m_frameSnapWindows.begin(), m_frameSnapWindows.end(), other)
-                    != m_frameSnapWindows.end())) {
-                considerPeer(other, other->m_x, other->m_y, other->m_w, other->m_h);
-            }
-        }
-        const auto& equipment = ro::commerce::state.equipment;
-        if (equipment.visible) {
-            considerPeer(&m_remoteEquipmentSnapFrame, equipment.x, equipment.y, equipment.width, equipment.height);
+        if (other && !other->m_parent && other->IsFrameWnd()
+            && (other->m_show || std::find(m_frameSnapWindows.begin(), m_frameSnapWindows.end(), other)
+                != m_frameSnapWindows.end())) {
+            addPeer(other, {other->m_x, other->m_y, other->m_x + other->m_w, other->m_y + other->m_h});
         }
     }
-
-    *x = snappedX;
-    *y = snappedY;
-    if (!movingGroup) ClampWindowToClient(x, y, window->m_w, window->m_h);
+    const auto& equipment = ro::commerce::state.equipment;
+    if (equipment.visible) {
+        addPeer(&m_remoteEquipmentSnapFrame,
+            {equipment.x, equipment.y, equipment.x + equipment.width, equipment.y + equipment.height});
+    }
+    // The reference consumes the first nonzero correction on each unset axis in window-key order.
+    std::sort(peers.begin(), peers.end(), [](const auto& a, const auto& b) {
+        return std::less<const UIWindow*>{}(a.first, b.first);
+    });
+    for (const auto& peer : peers) {
+        const auto delta = SnapRectCorrection(peer.second, frame, false);
+        if (!correction.x) correction.x = delta.x;
+        if (!correction.y) correction.y = delta.y;
+        if (correction.x && correction.y) break;
+    }
+    return correction;
 }
 
 void UIWindowMgr::AddFrameSnapLink(UIWindow* first, UIWindow* second)
 {
     const int firstRight = first->m_x + first->m_w, secondRight = second->m_x + second->m_w;
     const int firstBottom = first->m_y + first->m_h, secondBottom = second->m_y + second->m_h;
-    if (RangesOverlapWithMargin(first->m_y, firstBottom, second->m_y, secondBottom, 0)) {
+    if (RangesOverlap(first->m_y, firstBottom, second->m_y, secondBottom)) {
         if (first->m_x == secondRight) { m_frameSnapLinks.push_back({first, second, SnapSide::Left}); return; }
         if (firstRight == second->m_x) { m_frameSnapLinks.push_back({first, second, SnapSide::Right}); return; }
     }
-    if (RangesOverlapWithMargin(first->m_x, firstRight, second->m_x, secondRight, 0)) {
+    if (RangesOverlap(first->m_x, firstRight, second->m_x, secondRight)) {
         if (first->m_y == secondBottom) m_frameSnapLinks.push_back({first, second, SnapSide::Above});
         else if (firstBottom == second->m_y) m_frameSnapLinks.push_back({first, second, SnapSide::Below});
     }
@@ -1182,24 +1188,34 @@ void UIWindowMgr::DragFrameWindow(UIWindow* window, int x, int y)
     const auto& group = m_frameDragGroup;
     const int desiredDx = x - window->m_x;
     const int desiredDy = y - window->m_y;
-    int correctionX = 0, correctionY = 0;
+    RECT clientRect{};
+    GetUiLogicalClientRectForScale(IsQtUiRuntimeEnabled() ? GetConfiguredUiScaleFactor() : 1.0f, &clientRect);
+    // The master and each moving follower both exclude the live master component from peer snapping.
+    const auto linked = g_session.m_isWindow ? CollectFrameSnapGroup(window, m_frameSnapWindows)
+        : std::vector<UIWindow*>{};
+    POINT correction{};
+    for (auto* follower : m_frameSnapWindows) {
+        if (follower == window || std::find(group.begin(), group.end(), follower) == group.end()) continue;
+        const auto delta = GetFrameSnapCorrection(follower, follower->m_x + desiredDx,
+            follower->m_y + desiredDy, clientRect, linked);
+        if (std::abs(delta.x) > std::abs(correction.x)) correction.x = delta.x;
+        if (std::abs(delta.y) > std::abs(correction.y)) correction.y = delta.y;
+    }
+    // Equal corrections keep the follower's result, as in GetDeltaDrag followed by the master comparison.
+    const auto masterDelta = GetFrameSnapCorrection(window, x, y, clientRect, linked);
+    if (std::abs(masterDelta.x) > std::abs(correction.x)) correction.x = masterDelta.x;
+    if (std::abs(masterDelta.y) > std::abs(correction.y)) correction.y = masterDelta.y;
+
     int left = window->m_x, top = window->m_y;
     int right = left + window->m_w, bottom = top + window->m_h;
     for (auto* member : group) {
-        const int proposedX = member->m_x + desiredDx;
-        const int proposedY = member->m_y + desiredDy;
-        int snappedX = proposedX, snappedY = proposedY;
-        SnapWindowToNearby(member, &snappedX, &snappedY, &group);
-        // The reference takes the strongest correction per axis across the master and its followers.
-        if (std::abs(snappedX - proposedX) > std::abs(correctionX)) correctionX = snappedX - proposedX;
-        if (std::abs(snappedY - proposedY) > std::abs(correctionY)) correctionY = snappedY - proposedY;
         left = std::min(left, member->m_x);
         top = std::min(top, member->m_y);
         right = std::max(right, member->m_x + member->m_w);
         bottom = std::max(bottom, member->m_y + member->m_h);
     }
-    int groupX = left + desiredDx + correctionX;
-    int groupY = top + desiredDy + correctionY;
+    int groupX = left + desiredDx + correction.x;
+    int groupY = top + desiredDy + correction.y;
     ClampWindowToClient(&groupX, &groupY, right-left, bottom-top);
     const int dx = groupX-left, dy = groupY-top;
     for (auto* member : group) member->Move(member->m_x+dx, member->m_y+dy);

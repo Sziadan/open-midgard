@@ -314,8 +314,7 @@ public:
     bool HasNativePopupAtPoint(int x,int y) const;
     void ClampWindowToClient(int* x, int* y, int w, int h) const;
     void RepositionManagedWindowsForUiScale(int previousPercent, int nextPercent);
-    void SnapWindowToNearby(UIWindow* window, int* x, int* y,
-        const std::vector<UIWindow*>* movingGroup = nullptr) const;
+    void SnapWindowToNearby(UIWindow* window, int* x, int* y) const;
     void BeginFrameDrag(UIWindow* window);
     void DragFrameWindow(UIWindow* window, int x, int y);
     void EndFrameDrag(UIWindow* window);
@@ -455,6 +454,8 @@ private:
         void Move(int x, int y) override;
     } m_remoteEquipmentSnapFrame;
     void SyncRemoteEquipmentSnapFrame();
+    POINT GetFrameSnapCorrection(const UIWindow* window, int x, int y, const RECT& clientRect,
+        const std::vector<UIWindow*>& linked) const;
     enum class SnapSide { Left, Above, Right, Below };
     struct FrameSnapLink { UIWindow* first; UIWindow* second; SnapSide side; };
     void AddFrameSnapLink(UIWindow* first, UIWindow* second);
