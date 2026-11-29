@@ -135,7 +135,7 @@
       "commit_subject": "test(PK03.03): verify visible exit acknowledgment"
     },
     "PK03.04": {
-      "status": "IN_PROGRESS",
+      "status": "COMPLETED",
       "evidence": [
         "docs/packets/evidence/PK03.04-replay-audit.md",
         "docs/packets/evidence/PK03.04-global-router-refusal.jsonl",
