@@ -5889,3 +5889,8 @@ Traced eight historical variants covering shortcut persistence and rotation, Rod
 ## 2026-11-29 — PK47.04 Rodex and map variants through 0A27
 
 Crosswalked eight variants covering Rodex recipient lookup, PC cafe points, dynamic NPC creation, map acceptance, roulette close, and recovery. Verified the source path that emits the dynamic NPC duplicate result and kept the incoming request open. The selected stream replay passed, including the 13-byte map acceptance and transition into the world. Original-client behavior for the later variants remains open. Continue with cash shop, equipment inspection, actor names, pickup, UI open, and character creation.
+
+
+## 2026-11-29 — PK47.04 cash shop and character variants through 0A3F
+
+Crosswalked eight historical variants from `0A2B` through `0A3F`. The later cash-shop header has a tab field that its writer leaves zero until the next header revision. The later creation request uses a symbolic character-server registration and carries job and sex. Found only a declaration for the card slot update. The full selected packet stream replay passed. Original-client behavior remains open. Continue with random item combination, Rodex recipient reply, and adjacent variants.
