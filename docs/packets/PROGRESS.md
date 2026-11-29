@@ -5789,3 +5789,8 @@ Reconciled `07D8` through `07DA` with the selected options, shortcuts and roster
 ## 2026-11-29 — PK47.04 later storage, EXP and store requests
 
 Traced `07EC`, `07F5` and `07F6`, corrected the EXP notice to server-to-client, and recorded selected storage and running EXP equivalents. Audited the later buying-store and store-search guards and kept the `0820` payload unresolved. The full packet replay and focused status-resource widths check passed.
+
+
+## 2026-11-29 — PK47.04 guarded 0842 through 0865
+
+Traced the later GM, cash-shop, floor-drop and gameplay assignments. Corrected the later `0849` cash result and `084B` floor-drop directions. Recorded selected routes including the booking registration present under the literal server guard. The full packet replay and legacy item-drop check passed.
