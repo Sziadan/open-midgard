@@ -6120,3 +6120,7 @@ The selected server refused dissolution while two offline members remained and a
 ## 2026-11-29 — PK12.05 live guild relations and selected self-review
 
 Two Windows clients verified alliance decline and approval, reciprocal removal, and one-way opposition and removal. During WoE the server blocked alliance creation, removal, and conversion to opposition. It allowed fresh opposition. SQL verified each relation state after the scheduled save. Four Windows packet checks passed. PK12.05 is complete and the tracker now has 234 completed steps and 29 open. [Live relation evidence](evidence/PK48.04-guild-and-party-leaf-audit.md#live-guild-relations-and-woe)
+
+## 2026-11-29 — PK11.04 live guild rank and confirmation
+
+The selected server granted, revoked, and restored expulsion authority through three live rank changes. The member's open confirmation disabled on revocation, and a direct retry sent nothing. After restoration one delegated request removed the intended member. Both clients and SQL agreed. The Vulkan guild window and four packet checks passed. PK11.04 is complete, with 235 completed steps and 28 open. [Live guild rank evidence](evidence/PK11.03-menu-flags.md#live-delegated-authority)
