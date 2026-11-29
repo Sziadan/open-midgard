@@ -6324,3 +6324,7 @@ Live testing exposed an unsupported `%02d` in the selected boss notice. The clie
 ## 2026-11-29 — PK13.04 two-client trade distance refusal
 
 The patched isolated server sent a matching `01F5` distance refusal to both clients after the requester moved away. The client now clears the old peer identity with the pending request. Both clients accepted a nearby retry and closed it through the server, and SQL verified the original items and wallets. PK13.04 is complete. [Live trade distance evidence](evidence/PK48.02-trade-guild-crosscheck.md#live-accept-time-distance-refusal)
+
+## 2026-11-29 — PK13.05 live trade timeout self-review
+
+Both invitation timers settled successfully in isolated two-client runs. The requester used `00ED`; the recipient used `00E6` decision `4`. A decline and a crossed cancel also cleared both peers. Both runs accepted a fresh trade and preserved items and wallets. PK13.05 is complete. [Trade timeout evidence](evidence/PK48.02-trade-guild-crosscheck.md#live-outgoing-and-incoming-invitation-timeouts)

@@ -24,7 +24,7 @@
 
 **Guild speech**. A selected writer probe verified ordinary and maximum-size `017F` frames. Native replay and the Qt group chat fixture verify independent battle-history filters and history export. Live delivery and server permission checks remain open. [Guild evidence](evidence/PK17.04-group-chat-history.md)
 
-**Trade results**. The selected `01F5` result carries the correlated partner's base level and, where applicable, the account code into the exchange window. Both clients on the patched isolated server received the accept-time distance refusal, cleared the old trade identity, and successfully retried nearby. Matching deployed verification remains open. [Trade evidence](evidence/PK45.03-commerce-trade-lifecycle.md#selected-trade-result-ownership) · [Live distance refusal](evidence/PK48.02-trade-guild-crosscheck.md#live-accept-time-distance-refusal)
+**Trade results**. The selected `01F5` result carries the correlated partner's base level and, where applicable, the account code into the exchange window. Both clients on the patched isolated server recovered from a distance refusal and from either side's invitation timeout. Matching deployed verification remains open. [Live distance refusal](evidence/PK48.02-trade-guild-crosscheck.md#live-accept-time-distance-refusal) · [Live trade timeouts](evidence/PK48.02-trade-guild-crosscheck.md#live-outgoing-and-incoming-invitation-timeouts)
 
 **Room membership and ownership**. The selected writers and production replay verify join confirmation, arrival, departure, metadata, and role changes. The replay covers a kicked member and a truncated departure. [Room evidence](evidence/PK09.21-room.md#selected-membership-and-metadata-writers)
 
