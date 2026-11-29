@@ -5914,3 +5914,8 @@ Crosswalked 12 historical identities for refining, guild roster, move failure, a
 ## 2026-11-29 — PK47.04 login and map variants through 0AE2
 
 Crosswalked ten historical identities. Traced the three later login and map endpoint variants to their distinct login, character, and map writers. Recorded the variable warp list, EXP call and writer thresholds, refining broadcast, debug declaration, actor name and UI open layouts. The full selected packet stream replay passed. Original-client behavior remains open. Continue with character name, auto spell choices, inspection, and inventory boundaries.
+
+
+## 2026-11-29 — PK47.04 inventory boundaries and map variants through 0B12
+
+Crosswalked ten historical identities. Verified three RE inventory boundary layouts and the variable-prefix Main and Zero examples with a MinGW compile-only check. Traced character names, Auto Spell, equipment inspection, standard barter, and sustained skill requests. The selected packet stream and inventory mutation render replays passed. Original-client behavior remains open. Continue with item option changes, inventory capacity, and cast acknowledgment.
