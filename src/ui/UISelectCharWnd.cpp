@@ -1784,6 +1784,11 @@ void UISelectCharWnd::OnKeyDown(int virtualKey)
     case 'M':
         BeginSlotMove();
         break;
+    case 'R':
+        if (!m_moveSourceGid) {
+            g_modeMgr.SendMsg(CLoginMode::LoginMsg_RenameCharacter, FindCharacterIndexForSlot(m_selectedSlot), 0, 0);
+        }
+        break;
     case VK_LEFT:
         MoveSelection(-1);
         break;

@@ -1,6 +1,6 @@
 # Packet implementation status
 
-**Login and character acceptance**. PK48.04 credits the selected sign-in, endpoint choice, and character controls through production loopback. Six focused checks passed. Explicit roster refresh and slot moves now close four routes in the local ledger. Seven rows retain client, profile, or server gates. [Login and character leaf audit](evidence/PK48.04-login-and-character-leaf-audit.md)
+**Login and character acceptance**. PK48.04 credits the selected sign-in, endpoint choice, and character controls through production loopback. Six focused checks passed. Explicit roster refresh and slot moves now close four routes in the local ledger. Seven rows retain selected-profile or service gates. The four rename packets now have local replay coverage on the eligibility-capable 20100623 roster. [Login and character leaf audit](evidence/PK48.04-login-and-character-leaf-audit.md)
 
 **Final acceptance audit**. PK48.04 recorded all 21 headline findings and the fresh deployment-disabled results, 213 application and 484 standalone checks. The guild and party leaf audit credited the verified local work and removed the stale incoming party leave route. The remaining package audit, seven unreviewed rows, and live acceptance stay open. [Guild and party leaf audit](evidence/PK48.04-guild-and-party-leaf-audit.md)
 

@@ -143,6 +143,14 @@ struct LoginModeReplayAccess : CLoginMode {
         return deleteChoice;
     }
     bool ConfirmCharacterDeletion(const CHARACTER_INFO&) override { return confirmDelete; }
+    std::string requestedRename;
+    std::string confirmedRename;
+    bool confirmRename = false;
+    std::string PromptCharacterRename() override { return requestedRename; }
+    bool ConfirmCharacterRename(const std::string& name) override {
+        confirmedRename = name;
+        return confirmRename;
+    }
     void EnterCharacterSelectionForReplay() {
         m_subMode = LoginSubMode_CharSelect;
         m_nextSubMode = -1;
@@ -1883,6 +1891,7 @@ void LoginAcceptCharacterListReplay()
         mode.EnterPendingSubModeForReplay();
         auto* chooser = g_windowMgr.m_selectCharWnd;
         Require(chooser && chooser->m_show != 0, "0x006B did not open the native character chooser");
+        Require(!mode.CanRenameCharacter(0), "the selected 20080910 record enabled rename without an eligibility word");
         chooser->SetInitialSelection(4);
         chooser->OnKeyDown(VK_NEXT);
         UISelectCharWnd::VisibleSlotDisplay slot;
@@ -1963,6 +1972,89 @@ void LoginAcceptCharacterListReplay()
                      "\"page_navigation_network_silent\":true,\"selection_frame_hex\":\"660008\",\"outcome\":\"PASS\"}\n";
     }
     connection->Disconnect();
+
+    {
+        LoginModeReplayAccess renameMode;
+        struct RestoreRenameFixture {
+            int version = g_version;
+            u32 aid = g_session.m_aid;
+            CMode* mode = SkillPacketReplayAccess::Current();
+            int type = SkillPacketReplayAccess::CurrentType();
+            ~RestoreRenameFixture() {
+                g_windowMgr.RemoveAllWindows();
+                g_version = version;
+                g_session.m_aid = aid;
+                SkillPacketReplayAccess::Restore(mode, type);
+            }
+        } restore;
+        g_version = 20100623;
+        g_session.m_aid = 0x10203040u;
+        constexpr size_t header = 27, record = 112;
+        std::vector<u8> renameRoster(header + 2 * record, 0);
+        renameRoster[0] = 0x6b;
+        renameRoster[2] = static_cast<u8>(renameRoster.size());
+        const std::array<u8, 4> cid{0x78, 0x56, 0x34, 0x12};
+        std::copy(cid.begin(), cid.end(), renameRoster.begin() + header);
+        renameRoster[header + 44] = 1; // 65,536 HP saturates for the legacy display.
+        std::memcpy(renameRoster.data() + header + 78, "Old Name", 8);
+        renameRoster[header + 108] = 2;
+        renameRoster[header + record] = 99;
+        renameRoster[header + record + 108] = 3;
+        renameRoster[header + record + 110] = 1; // The used rename allowance closes the action.
+
+        LoopbackPeer peer(*connection);
+        renameMode.AwaitCharacterListForReplay();
+        awaitReply(renameMode, peer, renameRoster, "Login: character list received from char server.");
+        SkillPacketReplayAccess::Restore(&renameMode, 0);
+        renameMode.EnterPendingSubModeForReplay();
+        auto* chooser = g_windowMgr.m_selectCharWnd;
+        Require(chooser && renameMode.CanRenameCharacter(0) && !renameMode.CanRenameCharacter(1)
+            && renameMode.GetCharInfo()[0].hp == 32767,
+            "20100623 roster did not decode the wide HP and authoritative rename flag");
+        renameMode.requestedRename = "  Rune   New ";
+        chooser->SetInitialSelection(3);
+        chooser->OnKeyDown('R');
+        Require(SelectSocket(peer.peer.value, true, false, std::chrono::milliseconds(50)) == 0,
+            "ineligible character emitted a rename validation request");
+        chooser->SetInitialSelection(2);
+        std::vector<u8> expectedValidation{0x8d, 0x02, 0x40, 0x30, 0x20, 0x10, 0x78, 0x56, 0x34, 0x12};
+        expectedValidation.insert(expectedValidation.end(), {'R','u','n','e',' ','N','e','w'});
+        expectedValidation.resize(34, 0);
+        chooser->OnKeyDown('R');
+        Require(peer.ReceiveExact(34) == expectedValidation, "rename validation request used the wrong account, character or normalized name");
+        awaitReply(renameMode, peer, {0x8e, 2, 1, 0}, "Login: character rename canceled.");
+        Require(renameMode.confirmedRename == "Rune New"
+            && SelectSocket(peer.peer.value, true, false, std::chrono::milliseconds(50)) == 0,
+            "canceling the server-validated name emitted a commit");
+
+        renameMode.confirmRename = true;
+        chooser->OnKeyDown('R');
+        Require(peer.ReceiveExact(34) == expectedValidation, "rename retry did not revalidate its own proposed name");
+        awaitReply(renameMode, peer, {0x8e, 2, 0, 0}, "Login: the server rejected the proposed name.");
+        Require(SelectSocket(peer.peer.value, true, false, std::chrono::milliseconds(50)) == 0,
+            "a rejected name emitted a commit");
+        chooser->OnKeyDown('R');
+        Require(peer.ReceiveExact(34) == expectedValidation, "a rejected name kept the request in flight");
+        awaitReply(renameMode, peer, {0x8e, 2, 1, 0}, "Login: waiting for the character rename.");
+        Require(peer.ReceiveExact(6) == std::vector<u8>({0x8f, 2, 0x78, 0x56, 0x34, 0x12})
+            && std::memcmp(renameMode.GetCharInfo()[0].name, "Old Name", 8) == 0,
+            "confirmed commit used the wrong character or changed the roster before the server result");
+        awaitReply(renameMode, peer, {0x90, 2, 6, 0}, "Login: this server requires leaving the party before renaming.");
+        Require(std::memcmp(renameMode.GetCharInfo()[0].name, "Old Name", 8) == 0 && renameMode.CanRenameCharacter(0),
+            "commit refusal changed the name or locally consumed the allowance");
+        chooser->OnKeyDown('R');
+        Require(peer.ReceiveExact(34) == expectedValidation, "commit refusal did not allow a fresh validation");
+        awaitReply(renameMode, peer, {0x8e, 2, 1, 0}, "Login: waiting for the character rename.");
+        Require(peer.ReceiveExact(6) == std::vector<u8>({0x8f, 2, 0x78, 0x56, 0x34, 0x12}),
+            "rename retry did not commit the same character after a fresh check");
+        awaitReply(renameMode, peer, {0x90, 2, 0, 0}, "Login: character renamed.");
+        Require(std::memcmp(renameMode.GetCharInfo()[0].name, "Rune New", 8) == 0 && !renameMode.CanRenameCharacter(0),
+            "rename success failed to publish the name and consume eligibility");
+        std::cout << "{\"case_id\":\"login_20100623_eligible_character_rename\",\"contract_id\":\"PK44.CHAR-RENAME\","
+                     "\"eligibility_gated\":true,\"validation_rejection\":true,\"confirmation_cancel\":true,"
+                     "\"commit_refusal\":true,\"confirmed_name_updated\":true,\"outcome\":\"PASS\"}\n";
+        connection->Disconnect();
+    }
 
     std::vector<u8> emptyPacket(kHeaderLength, 0);
     emptyPacket[0] = 0x6b;

@@ -17,6 +17,7 @@
 #include "core/UiMessageStrings.h"
 #include "core/MainLoopWatchdog.h"
 #include "core/SettingsIni.h"
+#include "core/SourceTextCodec.h"
 #include "cipher/Md5.h"
 #include "main/WinMain.h"
 #include "network/Connection.h"
@@ -51,6 +52,8 @@ constexpr u32 kZoneEntryTimeoutMs = 15000;
 constexpr size_t kCompactCharListHeaderSize = 4;
 constexpr size_t kLegacyCharListHeaderSize = 24;
 constexpr size_t kExpandedCharListHeaderSize = 27;
+constexpr u32 kRenameRosterDate = 20100623;
+constexpr size_t kRenameRosterRecordSize = 112;
 std::string g_pendingLoginStatus;
 
 void FormatPacketBytes(const u8* data, int len, char* out, size_t outSize)
@@ -290,6 +293,38 @@ CHARACTER_INFO ExpandLegacyCharacterInfo(const LEGACY_CHARACTER_INFO_108& legacy
     // The selected legacy server layout has no rename flag; match the existing compact conversion default.
     info.bIsChangedCharName = 1;
     return info;
+}
+
+CHARACTER_INFO DecodeRenameRosterRecord(const u8* record)
+{
+    constexpr size_t hpOffset = offsetof(CHARACTER_INFO, hp);
+    constexpr size_t spOffset = offsetof(CHARACTER_INFO, sp);
+    static_assert(hpOffset == 42 && spOffset == 46 && sizeof(CHARACTER_INFO) == 108);
+    static_assert(kRenameRosterRecordSize == sizeof(CHARACTER_INFO) + 4);
+    CHARACTER_INFO info{};
+    std::memcpy(&info, record, hpOffset);
+    s32 hp = 0, maxHp = 0;
+    std::memcpy(&hp, record + hpOffset, sizeof(hp));
+    std::memcpy(&maxHp, record + hpOffset + sizeof(hp), sizeof(maxHp));
+    info.hp = static_cast<s16>(std::clamp<s32>(hp, 0, INT16_MAX));
+    info.maxhp = static_cast<s16>(std::clamp<s32>(maxHp, 0, INT16_MAX));
+    std::memcpy(reinterpret_cast<u8*>(&info) + spOffset, record + spOffset + 4, sizeof(info) - spOffset);
+    return info;
+}
+
+std::string NormalizeRenameName(std::string_view raw)
+{
+    constexpr std::string_view trim = "\xad\xa0\x1a\t\n\r ";
+    std::string name;
+    std::size_t word = raw.find_first_not_of(trim);
+    while (word != std::string_view::npos) {
+        const auto end = raw.find_first_of(trim, word);
+        if (!name.empty()) name += ' ';
+        name += raw.substr(word, end == std::string_view::npos ? end : end - word);
+        if (end == std::string_view::npos) break;
+        word = raw.find_first_not_of(trim, end);
+    }
+    return name;
 }
 
 std::string NormalizeAsciiLower(std::string value)
@@ -1683,6 +1718,36 @@ msgresult_t CLoginMode::SendMsg(int msg, msgparam_t wparam, msgparam_t lparam, m
         return 1;
     }
 
+    case LoginMsg_RenameCharacter: {
+        if (wparam < 0 || wparam >= m_numChar || !CanRenameCharacter(static_cast<int>(wparam))) return 0;
+        const int index = static_cast<int>(wparam);
+        const u32 cid = m_charInfo[index].GID;
+        auto name = NormalizeRenameName(PromptCharacterRename());
+        if (name.empty() || !CanRenameCharacter(index) || m_charInfo[index].GID != cid) return 0;
+        if (name.size() >= sizeof(m_charInfo[index].name) || name.find('\0') != std::string::npos) {
+            SetLoginStatus("Login: the character name exceeds the server's name field.");
+            return 0;
+        }
+        const auto& current = m_charInfo[index].name;
+        const auto* oldName = reinterpret_cast<const char*>(current);
+        const auto oldLength = std::find(std::begin(current), std::end(current), '\0') - std::begin(current);
+        if (name == std::string_view(oldName, oldLength)) {
+            SetLoginStatus("Login: the character already has that name.");
+            return 0;
+        }
+        std::array<u8, 34> request{0x8d, 0x02};
+        std::memcpy(request.data() + 2, &g_session.m_aid, sizeof(g_session.m_aid));
+        std::memcpy(request.data() + 6, &cid, sizeof(cid));
+        std::memcpy(request.data() + 10, name.data(), name.size());
+        if (!CRagConnection::instance()->SendPacket(reinterpret_cast<const char*>(request.data()), request.size())) return 0;
+        m_characterRequestGid = cid;
+        m_pendingCharacterName = std::move(name);
+        m_characterRequest = CharacterRequest::RenameValidation;
+        m_characterRequestSentAt = GetTickCount();
+        SetLoginStatus("Login: validating the proposed character name.");
+        return 1;
+    }
+
     case LoginMsg_SelectCharacter:
         if (!m_isConnected || m_subMode != LoginSubMode_CharSelect || m_nextSubMode != -1
             || m_characterRequest != CharacterRequest::None) return 0;
@@ -1935,6 +2000,84 @@ bool CLoginMode::ConfirmCharacterDeletion(const CHARACTER_INFO& character)
     return MessageBoxA(g_hMainWnd, message, "Delete character", MB_YESNO | MB_ICONWARNING | MB_DEFBUTTON2) == IDYES;
 #else
     return MessageBoxA(g_hMainWnd, message, "Delete character", MB_YESNO) == IDYES;
+#endif
+}
+
+std::string CLoginMode::PromptCharacterRename()
+{
+#if RO_PLATFORM_WINDOWS
+    constexpr WORD editId = 101;
+    std::wstring entered;
+    std::vector<WORD> words;
+    const auto append = [&](DWORD value) { words.insert(words.end(), {LOWORD(value), HIWORD(value)}); };
+    const auto label = [&](const wchar_t* value) {
+        while (*value) words.push_back(*value++);
+        words.push_back(0);
+    };
+    append(WS_POPUP | WS_CAPTION | WS_SYSMENU | DS_MODALFRAME | DS_CENTER | DS_SETFONT);
+    append(0);
+    words.insert(words.end(), {4, 0, 0, 200, 66, 0, 0});
+    label(L"Rename character");
+    words.push_back(9);
+    label(L"Segoe UI");
+    const auto item = [&](WORD id, WORD kind, DWORD style, WORD x, WORD y, WORD w, WORD h, const wchar_t* title) {
+        if (words.size() % 2) words.push_back(0);
+        append(WS_CHILD | WS_VISIBLE | style);
+        append(0);
+        words.insert(words.end(), {x, y, w, h, id, 0xffff, kind});
+        label(title);
+        words.push_back(0);
+    };
+    item(0xffff, 0x82, 0, 8, 7, 183, 12, L"New character name");
+    item(editId, 0x81, WS_TABSTOP | WS_BORDER | ES_AUTOHSCROLL, 8, 20, 184, 14, L"");
+    item(IDOK, 0x80, WS_TABSTOP | BS_DEFPUSHBUTTON, 82, 45, 52, 14, L"Validate");
+    item(IDCANCEL, 0x80, WS_TABSTOP, 140, 45, 52, 14, L"Cancel");
+    const auto callback = +[](HWND dialog, UINT message, WPARAM key, LPARAM parameter) -> INT_PTR {
+        if (message == WM_INITDIALOG) {
+            SetWindowLongPtrW(dialog, DWLP_USER, parameter);
+            SendDlgItemMessageW(dialog, editId, EM_LIMITTEXT, 23, 0);
+            return TRUE;
+        }
+        if (message == WM_CLOSE || (message == WM_COMMAND && LOWORD(key) == IDCANCEL)) {
+            EndDialog(dialog, IDCANCEL);
+            return TRUE;
+        }
+        if (message != WM_COMMAND || LOWORD(key) != IDOK) return FALSE;
+        wchar_t name[24]{};
+        const int length = GetDlgItemTextW(dialog, editId, name, std::size(name));
+        auto* result = reinterpret_cast<std::wstring*>(GetWindowLongPtrW(dialog, DWLP_USER));
+        result->assign(name, length);
+        EndDialog(dialog, IDOK);
+        return TRUE;
+    };
+    const auto result = DialogBoxIndirectParamW(GetModuleHandleW(nullptr),
+        reinterpret_cast<const DLGTEMPLATE*>(words.data()), g_hMainWnd, callback, reinterpret_cast<LPARAM>(&entered));
+    if (result == IDOK && !entered.empty()) {
+        char utf8[24 * 4]{};
+        const int length = WideCharToMultiByte(CP_UTF8, WC_ERR_INVALID_CHARS, entered.data(),
+            static_cast<int>(entered.size()), utf8, std::size(utf8), nullptr, nullptr);
+        if (length > 0) {
+            if (auto encoded = ro::EncodeSourceText(std::string_view(utf8, length), ro::SelectedSourceTextCodePage())) {
+                return std::move(*encoded);
+            }
+        }
+        SetLoginStatus("Login: the proposed name cannot be encoded for this server.");
+    }
+#endif
+    return {};
+}
+
+bool CLoginMode::ConfirmCharacterRename(const std::string& name)
+{
+#if RO_PLATFORM_WINDOWS
+    wchar_t wide[24]{};
+    if (!MultiByteToWideChar(ro::SelectedSourceTextCodePage(), 0, name.data(),
+            static_cast<int>(name.size()), wide, std::size(wide) - 1)) return false;
+    const std::wstring prompt = std::wstring(L"Use the name \"") + wide + L"\" for this character?";
+    return MessageBoxW(g_hMainWnd, prompt.c_str(), L"Confirm character rename",
+        MB_YESNO | MB_ICONQUESTION | MB_DEFBUTTON2) == IDYES;
+#else
+    return false;
 #endif
 }
 
@@ -2306,6 +2449,15 @@ bool CLoginMode::CanChangeCharacterSlots() const
         && ResolveAccountLoginVersion() == PacketProfile::PacketVer23LoginChain::kClientDate;
 }
 
+bool CLoginMode::CanRenameCharacter(int index) const
+{
+    return m_rosterCarriesRenameEligibility && m_isConnected && g_session.m_aid
+        && m_subMode == LoginSubMode_CharSelect && m_nextSubMode == -1
+        && m_characterRequest == CharacterRequest::None && !m_pendingDeleteCharGid
+        && index >= 0 && index < m_numChar && m_charInfo[index].GID
+        && m_charInfo[index].bIsChangedCharName == 0 && !m_scheduledDeletions.count(m_charInfo[index].GID);
+}
+
 void CLoginMode::PollNetwork()
 {
     std::vector<u8> pkt;
@@ -2321,6 +2473,16 @@ void CLoginMode::PollNetwork()
         if (id == 0x08D5) {
             OnCharacterSlotMoveReply(pkt);
             continue;
+        }
+        if (id == 0x028E || id == 0x0290) {
+            OnCharacterRenameReply(id, pkt);
+            continue;
+        }
+        if (id == 0x006B && (m_characterRequest == CharacterRequest::RenameValidation
+            || m_characterRequest == CharacterRequest::RenameConfirmation
+            || m_characterRequest == CharacterRequest::RenameCommit)) {
+            ReturnToSignIn("Login: roster changed during rename. Sign in again to check the character name.");
+            return;
         }
         if (id == 0x006B && (m_characterRequest == CharacterRequest::RosterRefresh
             || m_characterRequest == CharacterRequest::SlotMove)) continue;
@@ -2464,6 +2626,8 @@ void CLoginMode::ReturnToSignIn(const char* message)
     m_characterRequest = CharacterRequest::None;
     m_threeCharacterRosterPage.clear();
     m_slotMoveTarget = -1;
+    m_rosterCarriesRenameEligibility = false;
+    m_pendingCharacterName.clear();
     m_pendingDeleteCharGid = 0;
     m_pendingDeleteCharSlot = -1;
     ResetScheduledDeletion();
@@ -2509,6 +2673,12 @@ void CLoginMode::UpdateCharacterRequestTimeout(u32 now)
         return;
     }
     switch (m_characterRequest) {
+    case CharacterRequest::RenameValidation:
+    case CharacterRequest::RenameCommit:
+        ReturnToSignIn("Login: rename could not be confirmed. Sign in again to check the character name.");
+        break;
+    case CharacterRequest::RenameConfirmation:
+        break;
     case CharacterRequest::SlotMove:
     case CharacterRequest::SlotMoveRoster:
         ReturnToSignIn("Login: slot move could not be confirmed. Sign in again to check the roster.");
@@ -2991,7 +3161,16 @@ void CLoginMode::OnAcceptChar(const std::vector<u8>& raw)
     CharListLayout layout = CharListLayout::Legacy;
     size_t headerSize = 0;
     size_t charInfoSize = 0;
-    if (!TryResolveCharListLayout(pktLen, &layout, &headerSize, &charInfoSize)) {
+    const u32 accountVersion = ResolveAccountLoginVersion();
+    const bool renameRoster = accountVersion == kRenameRosterDate
+        && LoadCharListLayoutOverride() == CharListLayoutOverride::Auto
+        && pktLen >= kExpandedCharListHeaderSize
+        && (pktLen - kExpandedCharListHeaderSize) % kRenameRosterRecordSize == 0;
+    if (renameRoster) {
+        layout = CharListLayout::Expanded;
+        headerSize = kExpandedCharListHeaderSize;
+        charInfoSize = kRenameRosterRecordSize;
+    } else if (!TryResolveCharListLayout(pktLen, &layout, &headerSize, &charInfoSize)) {
         DbgError("[Login] HC_ACCEPT_ENTER: unsupported packet length=%u for CHARACTER_INFO sizes=%zu/%zu\n",
                pktLen,
                sizeof(CHARACTER_INFO),
@@ -3017,13 +3196,16 @@ void CLoginMode::OnAcceptChar(const std::vector<u8>& raw)
         ReturnToSignIn("Login error: incomplete character list.");
         return;
     }
-    const bool legacy108 = layout == CharListLayout::Legacy && ResolveAccountLoginVersion() < 20090225u;
+    const bool legacy108 = layout == CharListLayout::Legacy && accountVersion < 20090225u;
     decltype(m_charInfo) decoded{};
     for (size_t index = 0; index < characterRecordCount; ++index) {
         const auto* record = p + headerSize + index * charInfoSize;
         auto& character = decoded[index];
         int slot = 0;
-        if (layout == CharListLayout::CompactLegacy) {
+        if (renameRoster) {
+            character = DecodeRenameRosterRecord(record);
+            slot = character.CharNum;
+        } else if (layout == CharListLayout::CompactLegacy) {
             LEGACY_CHARACTER_INFO_106 legacy{};
             std::memcpy(&legacy, record, sizeof(legacy));
             slot = legacy.CharNum;
@@ -3057,6 +3239,7 @@ void CLoginMode::OnAcceptChar(const std::vector<u8>& raw)
     }
     std::copy(std::begin(decoded), std::end(decoded), m_charInfo);
     m_numChar = static_cast<int>(characterRecordCount);
+    m_rosterCarriesRenameEligibility = renameRoster;
     m_characterListRequestedAt.reset();
     m_characterKeepaliveTick = GetTickCount();
     if (slotMove) {
@@ -3146,6 +3329,78 @@ void CLoginMode::OnCharacterSlotMoveReply(const std::vector<u8>& pkt)
     m_characterRequest = CharacterRequest::SlotMoveRoster;
     m_characterRequestSentAt = GetTickCount();
     SetLoginStatus("Login: waiting for the updated character roster.");
+}
+
+void CLoginMode::ClearCharacterRename()
+{
+    m_characterRequest = CharacterRequest::None;
+    m_characterRequestGid = 0;
+    m_pendingCharacterName.clear();
+}
+
+void CLoginMode::OnCharacterRenameReply(u16 opcode, const std::vector<u8>& pkt)
+{
+    const bool validation = opcode == 0x028E;
+    const auto expected = validation ? CharacterRequest::RenameValidation : CharacterRequest::RenameCommit;
+    if (m_subMode != LoginSubMode_CharSelect || m_nextSubMode != -1 || m_characterRequest != expected) return;
+    if (pkt.size() != 4 || (validation && (pkt[2] > 1 || pkt[3] != 0))) {
+        ReturnToSignIn("Login: invalid character rename result.");
+        return;
+    }
+    if (validation) {
+        if (pkt[2] == 0) {
+            ClearCharacterRename();
+            SetLoginStatus("Login: the server rejected the proposed name.");
+            return;
+        }
+        m_characterRequest = CharacterRequest::RenameConfirmation;
+        const auto name = m_pendingCharacterName;
+        const bool confirmed = ConfirmCharacterRename(name);
+        if (m_characterRequest != CharacterRequest::RenameConfirmation || !m_isConnected
+            || m_subMode != LoginSubMode_CharSelect || m_nextSubMode != -1) return;
+        if (!confirmed) {
+            ClearCharacterRename();
+            SetLoginStatus("Login: character rename canceled.");
+            return;
+        }
+        std::array<u8, 6> request{0x8f, 0x02};
+        std::memcpy(request.data() + 2, &m_characterRequestGid, sizeof(m_characterRequestGid));
+        if (!CRagConnection::instance()->SendPacket(reinterpret_cast<const char*>(request.data()), request.size())) {
+            ReturnToSignIn("Login: rename request failed. Sign in again to check the character name.");
+            return;
+        }
+        m_characterRequest = CharacterRequest::RenameCommit;
+        m_characterRequestSentAt = GetTickCount();
+        SetLoginStatus("Login: waiting for the character rename.");
+        return;
+    }
+    if (pkt[2] != 0 || pkt[3] != 0) {
+        const u16 result = static_cast<u16>(pkt[2]) | (static_cast<u16>(pkt[3]) << 8);
+        ClearCharacterRename();
+        switch (result) {
+        case 1: SetLoginStatus("Login: this character has no rename allowance remaining."); break;
+        case 2: SetLoginStatus("Login: the server could not find a prepared rename for this character."); break;
+        case 3: SetLoginStatus("Login: the server could not save the new character name."); break;
+        case 4: SetLoginStatus("Login: the proposed name is no longer available."); break;
+        case 5: SetLoginStatus("Login: this server requires leaving the guild before renaming."); break;
+        case 6: SetLoginStatus("Login: this server requires leaving the party before renaming."); break;
+        case 8: SetLoginStatus("Login: the server rejected the proposed name at commit."); break;
+        default: SetLoginStatus("Login: the server declined the character rename."); break;
+        }
+        return;
+    }
+    auto* end = m_charInfo + m_numChar;
+    auto* entry = std::find_if(m_charInfo, end, [&](const auto& character) { return character.GID == m_characterRequestGid; });
+    if (entry == end) {
+        ReturnToSignIn("Login: renamed character is missing from the roster.");
+        return;
+    }
+    std::memset(entry->name, 0, sizeof(entry->name));
+    std::memcpy(entry->name, m_pendingCharacterName.data(), m_pendingCharacterName.size());
+    entry->bIsChangedCharName = 1;
+    if (auto* chooser = g_windowMgr.m_selectCharWnd) chooser->SetInitialSelection(chooser->GetSelectedSlotNumber());
+    ClearCharacterRename();
+    SetLoginStatus("Login: character renamed.");
 }
 
 void CLoginMode::OnCharacterRosterPage(const std::vector<u8>& pkt)
