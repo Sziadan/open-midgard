@@ -5682,3 +5682,8 @@ Commit subject `packet(PK03.04): surface disconnect refusal and verify timeout`.
 Matched all 177 request inventory rows against the frozen PK01.02 registry by opcode, sequence, source line, length, parser and field positions. Reconciled the canonical ownership columns for 013F, 017E and 02D6. Confirmed that the only direction-level classification difference is 025D, where the request inventory covers C2S and the canonical ledger covers the separate verified reply as well. All evidence links and coverage row numbers resolved. This leaves profile branches and production send paths for the remaining self-review. The next targeted pass can start with the PacketVer22 rows.
 
 The packet plan checker passed 51 packages, 263 steps and 990 discovery owners. [Selected registration and ownership recheck](evidence/PK46.02-inventory-link-audit-2026-11-05.md#selected-registration-and-ownership-recheck--2026-11-29)
+
+
+## 2026-11-29 — PK46.02 PacketVer22 sends
+
+Rechecked the 0072 targeted-skill, 009B zone-entry, 009F item-use and 0190 action branches against the frozen selected registry. The three focused CTest cases for combat, item use and zone entry passed. The named legacy gameplay profile's compact 0113 targeted-skill send requires historical registry evidence because the selected registry uses 0113 for a different request. Keep the existing profile behavior pending that comparison. [PacketVer22 production replay](evidence/PK46.02-inventory-link-audit-2026-11-05.md#packetver22-production-replay)
