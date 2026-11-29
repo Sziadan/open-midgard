@@ -5879,3 +5879,8 @@ Traced eight historical variants from `097B` through `099A`. Verified the symbol
 ## 2026-11-29 — PK47.04 map writers through 09F7
 
 Traced eight variants covering Crimson Marker, non-damaging skills, market purchase results, whispers, vending reports, Rodex reading and homunculus properties. A MinGW compile-only check of the current `09F7` declaration confirmed 75 bytes for Main `20141016` and 77 bytes for Main `20181121`, both using opcode `09F7`. The selected full packet stream replay passed. Original-client behavior and later framing remain open. Continue with shortcut, Rodex attachment, and item variants from `0A00`.
+
+
+## 2026-11-29 — PK47.04 shortcuts and item updates through 0A0E
+
+Traced eight historical variants covering shortcut persistence and rotation, Rodex attachment acknowledgment, trade, storage, cart, pickup, and battleground HP. The current cart writer starts populating options later than its header declares them. A compile-only check verified all five item frame sizes for Main `20150513`. The selected packet stream and inventory mutation render replays passed. Continue with name checking, PC cafe points, dynamic NPC creation, and later map entry.
