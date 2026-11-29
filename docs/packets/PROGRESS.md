@@ -6328,3 +6328,7 @@ The patched isolated server sent a matching `01F5` distance refusal to both clie
 ## 2026-11-29 — PK13.05 live trade timeout self-review
 
 Both invitation timers settled successfully in isolated two-client runs. The requester used `00ED`; the recipient used `00E6` decision `4`. A decline and a crossed cancel also cleared both peers. Both runs accepted a fresh trade and preserved items and wallets. PK13.05 is complete. [Trade timeout evidence](evidence/PK48.02-trade-guild-crosscheck.md#live-outgoing-and-incoming-invitation-timeouts)
+
+## 2026-11-29 — PK28.04 and PK29.04 live attack clicks after Follow
+
+The isolated Windows run verified that Lif and Mina clear their attack selections when Follow takes over. Native clicks on the same targets then produced fresh targeted `0233` requests and resumed server damage. The fixture supplied Alt. [Live same-target evidence](evidence/PK28-PK29-native-companion-ai.md#live-native-same-target-clicks-after-follow)

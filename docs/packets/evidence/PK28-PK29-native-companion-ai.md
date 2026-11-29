@@ -133,3 +133,11 @@ Map teardown now clears companion names, combat stats, rename state, contract ex
 The production replay seeds outgoing names, stats, hunger and its warning marker, skill points, feed state, rename lock, and contract expiry. It verifies that reset discards the actor data and retains the hunger and call fields required by the map handoff. The next homunculus identity starts with an empty name, combat stats, and rename lock before its snapshot arrives. The isolated selected server sent fresh status for both families after the client entered Izlude. The fixture checked that outgoing actor data was cleared at destination initialization, then waited for both live status snapshots before issuing fresh movement and returning to the roster.
 
 The transfer probe used `RO_WORLD_FIXTURE_TRANSFER=1`, `RO_WORLD_FIXTURE_TRANSFER_STATUS=1`, and `RO_WORLD_FIXTURE_ATTACK_ORDERS=1` with `probe.py --map --companions --standalone-exe`. Fixture SHA-256 `8f333c944333d84f8a7dda4553995a87c310c8d4655e8fa365d33bf2d2feb742`. Both the same-server warp and a second run with `RO_WORLD_FIXTURE_TWO_MAP_SERVERS=1` passed.
+
+## Live native same-target clicks after Follow
+
+Lif and Mina attacked separate stationary Porings on the isolated `20080910` server. The owner moved away and invoked both Follow menu actions. Follow cleared the old selections, and the server's sample confirmed neither companion retained a target. Both followed the owner back into range of the original Porings.
+
+The Windows fixture dispatched a right-button message for Lif and a left-button message for Mina through the native game window, with Alt supplied by the fixture. Both clicks picked the original target. The first `0233` sent by each companion after the click carried its original target ID. The trace contained no zero-target stop after either click. The isolated server confirmed that both companions resumed their attacks. The targets' HP fell from 99,945 to 99,824 and from 99,353 to 98,250.
+
+The client returned to the three-character roster. The fixture SHA-256 was `E762C2824CD1463E49EC1FF57439BED6CBDDB9EDB272747D9E7BCB2ACB7B1AF9` and the map-server SHA-256 was `DACAF5B4B2361A508F596B64F26595DB8973C3BBB3D5255DDA45D515F2E25232`. Physical Alt and Shift handling remains open.
