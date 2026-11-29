@@ -5107,7 +5107,7 @@ bool CanTargetMercenaryActorSkill(const CGameMode& mode, const CGameActor& targe
     }
     if (kind == PetCaptureActorKind::Pc) {
         return support || IsPcAttackEligibleForMap(mode, target, shift)
-            || g_session.m_isNoShift == 1 || mode.m_world->m_isSiegeMode;
+            || g_session.m_isNoShift == 1;
     }
     return support && (kind == PetCaptureActorKind::Homun || kind == PetCaptureActorKind::Companion);
 }

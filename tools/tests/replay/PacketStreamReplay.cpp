@@ -6455,7 +6455,33 @@ void PendingCompanionActorSkillReplay()
     g_session.m_isNoShift = 0;
     mode.m_actorNameListByGID.erase(target.m_gid);
     g_session.m_localGuild = oldLocalGuild;
+    target.m_job = 7;
+    const auto oldTargetIsPc = target.m_isPc;
+    target.m_isPc = 1;
+    target.m_gdid = player.m_gdid;
+    const auto checkSiegePc = [&](bool shift, bool expected) {
+        Require(ReplayTrySourceSkillOnActor(mode, &target, shift, false, false),
+            "mercenary siege PC skill fell through to the player route");
+        const auto& command = shift ? mercenary.m_merResMsg : mercenary.m_merMsg;
+        if (expected) {
+            Require(command.command == companion_ai::SKILL_OBJECT_CMD && command.targetId == target.m_gid,
+                "eligible siege PC did not receive the mercenary skill order");
+        } else {
+            Require(command.command == companion_ai::NONE_CMD,
+                "same-guild siege PC accepted an offensive mercenary order without an override");
+        }
+        mercenary.m_merMsg.Clear();
+        mercenary.m_merResMsg.Clear();
+    };
+    checkSiegePc(false, false);
+    checkSiegePc(true, true);
+    g_session.m_isNoShift = 1;
+    checkSiegePc(false, true);
+    g_session.m_isNoShift = 0;
+    target.m_gdid = 78;
+    checkSiegePc(false, true);
     target.m_job = oldTargetJob;
+    target.m_isPc = oldTargetIsPc;
     world.m_isSiegeMode = false;
     player.m_gdid = target.m_gdid = 0;
     g_session.m_isNoShift = 1;

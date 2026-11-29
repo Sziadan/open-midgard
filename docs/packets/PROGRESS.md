@@ -6356,3 +6356,7 @@ The stock Windows client sent both companion attacks, but the shared native popu
 ## 2026-11-30 — PK29.04 Windows mercenary skill list casts
 
 The uninstrumented release opened the mercenary status and skill list through normal Windows input. Both skills armed from their learned rows. Arrow Shower cast at the clicked cell. Double Strafe was refused with NoShift off and cast after entering `/noshift`. The selected server confirmed rank-2 damage and the status windows showed the SP costs. [Stock skill list casts](evidence/PK28-PK29-native-companion-ai.md#stock-windows-mercenary-skill-list-casts)
+
+## 2026-11-30 — PK29.04 offensive mercenary targeting in siege
+
+Corrected the shared cursor and click eligibility for a same-guild siege PC. An unmodified offensive skill click now follows the source gate. Shift and NoShift keep their override behavior, and the opposing-guild route still queues the skill. The new production replay covers all four cases. [Siege PC evidence](evidence/PK28-pending-companion-actor-skills.md#offensive-mercenary-skills-on-siege-players)
