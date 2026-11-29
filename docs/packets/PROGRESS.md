@@ -5954,3 +5954,8 @@ Crosswalked nine identities. Distinguished modern repair registration and parser
 ## 2026-11-29 — PK47.04 commerce, guild, and companion variants through 0B8C
 
 Crosswalked ten historical identities covering soul energy, homunculus properties, modern commerce, guild and NPC BGM. A compile-only probe confirmed that `0B79` changes its fixed offer portion from 32 to 36 bytes at Main `20250402` while retaining the opcode. The full selected packet stream replay passed. Original-client behavior remains open. Continue with item reform, recipient lookup, and the enchant interface.
+
+
+## 2026-11-29 — PK47.04 reform, enchant, and dialogue through 0BA3
+
+Crosswalked 14 historical identities. Traced item reform state, the Rodex recipient lookup registration, distinct enchant request and writer gates, and later NPC dialogue controls. The full selected packet stream replay passed. Original-client behavior remains open. Continue with homunculus properties and parameter deltas and later dialogue packets.
