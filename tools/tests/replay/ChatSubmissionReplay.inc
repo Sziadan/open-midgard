@@ -353,6 +353,26 @@ void ChatSubmissionReplay()
     monsterFrame.resize(26);
     Require(submit("/monster Poring") && peer.ReceiveExact(26) == monsterFrame,
         "monster did not use the shared selected frame");
+    const auto legacyCreateFrame = [](std::string_view payload) {
+        std::vector<u8> frame{0x3f, 0x01};
+        frame.insert(frame.end(), payload.begin(), payload.end());
+        frame.resize(26);
+        return frame;
+    };
+    const auto level = legacyCreateFrame("LEVEL");
+    const auto skillPoints = legacyCreateFrame("SPPOINT");
+    const auto jobLevel = legacyCreateFrame("JOBLEVEL");
+    Require(submit("/lv"), "/lv did not submit its selected item-create sequence");
+    for (int i = 0; i < 32; ++i) {
+        Require(peer.ReceiveExact(26) == level, "/lv changed a LEVEL frame");
+    }
+    Require(submit("/sp"), "/sp did not submit its selected item-create sequence");
+    for (int i = 0; i < 5; ++i) {
+        Require(peer.ReceiveExact(26) == skillPoints && peer.ReceiveExact(26) == jobLevel,
+            "/sp changed the alternating SPPOINT and JOBLEVEL frames");
+    }
+    Require(SelectSocket(peer.peer.value, true, false, std::chrono::milliseconds(20)) == 0,
+        "legacy training commands emitted extra frames");
     Require(submit("/killall") && peer.ReceiveExact(2) == std::vector<u8>{0xce, 0},
         "killall did not send the selected disconnect-all request");
     for (const auto& sample : std::array<std::tuple<const char*, bool, const char*>, 6>{{

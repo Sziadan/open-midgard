@@ -587,6 +587,18 @@ msgresult_t CGameMode::ProcessSourceTalk(int type,const std::array<std::string,3
         return sent?1:0;
     }
     case 104:return ToggleSourceChatAutoSave()?1:0;
+    case 148: // /lv
+        for (int i = 0; i < 32; ++i) {
+            if (!SendMsg(104, reinterpret_cast<msgparam_t>("LEVEL"), 0, 0)) return 0;
+        }
+        return 1;
+    case 149: // /sp
+        for (int i = 0; i < 5; ++i) {
+            for (const char* payload : {"SPPOINT", "JOBLEVEL"}) {
+                if (!SendMsg(104, reinterpret_cast<msgparam_t>(payload), 0, 0)) return 0;
+            }
+        }
+        return 1;
     case 150: {
         const bool defaultGreeting=parameters[0].empty();
         const std::string displayed(g_windowMgr.GetChatMsg());
