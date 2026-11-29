@@ -5732,3 +5732,8 @@ Reconciled selected immediate and scheduled deletion against current isolated CT
 ## 2026-11-29 — PK46.03 configured account pre-authentication
 
 The account connection now stops on an attempted 0200 or 0204 transport send failure and returns to sign-in with the matching status. The selected rAthena source treats 0200 as keepalive and records 0204 for configured hash enforcement. Loopback replays capture both prefix packets before direct login and before the optional challenge, and the closed-transport cases verify failure cleanup. All three focused tests passed, the app built locally and the plan checker passed. The next replay combines both prefix packets with the full Login3 challenge response. [Account send gates](evidence/PK46.03-account-login-send-gates.md#configured-pre-authentication-sends)
+
+
+## 2026-11-29 — PK46.03 combined Login3 exchange
+
+Captured the configured 0200, 0204 and 01DB prefix on a single production connection. Verified that a fragmented 01DC waits for completion, the 48-byte 01FA digest response matches the independent fixture, and a duplicate challenge sends no second request. The three focused tests and plan checker passed. Source review for the next leaf found that the selected server installs a salt before sending 01DC, so the Login4 timeout's unsalted 027C can fail if sent on that same connection. [Login3 evidence](evidence/PK46.03-account-login-send-gates.md#configured-pre-authentication-sends) [Login4 boundary](evidence/PK44.04-login-027c-request.md#configured-challenge-boundary--2026-11-29)

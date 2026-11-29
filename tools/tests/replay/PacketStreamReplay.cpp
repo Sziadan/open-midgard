@@ -3695,7 +3695,8 @@ void Login3ClientInfoHashRequestReplay()
 #endif
     std::ofstream settings(settingsDirectory / "open-midgard.ini", std::ios::binary | std::ios::trunc);
     Require(settings.is_open(), "could not write isolated login3 settings");
-    settings << "[Login]\nAccountLoginPacket=login3\nClientDateOverride=20080910\n";
+    settings << "[Login]\nAccountLoginPacket=login3\nClientDateOverride=20080910\n"
+        "SendConnectInfoChanged=1\nClientHashOverrideMd5=00112233445566778899aabbccddeeff\n";
     settings.close();
     Require(settings.good(), "could not finish isolated login3 settings");
     const std::filesystem::path clientInfoPath = settingsDirectory / "clientinfo.xml";
@@ -3761,17 +3762,32 @@ void Login3ClientInfoHashRequestReplay()
     SocketOwner accepted(accept(listener.value, nullptr, nullptr));
     Require(accepted.value != INVALID_SOCKET, "login3 mock account accept failed");
     const std::vector<u8> expectedHashRequest{0xdb, 0x01};
-    const std::vector<u8> capturedHashRequest = ReceiveExactSocket(accepted.value, expectedHashRequest.size());
-    Require(capturedHashRequest == expectedHashRequest,
-        "explicit login3 profile did not automatically request the password-hash challenge");
+    std::vector<u8> expectedPrefix(26, 0);
+    expectedPrefix[1] = 0x02;
+    std::memcpy(expectedPrefix.data() + 2, username, sizeof(username) - 1);
+    const auto exeHash = Unhex("040200112233445566778899aabbccddeeff");
+    expectedPrefix.insert(expectedPrefix.end(), exeHash.begin(), exeHash.end());
+    expectedPrefix.insert(expectedPrefix.end(), expectedHashRequest.begin(), expectedHashRequest.end());
+    const auto capturedPrefix = ReceiveExactSocket(accepted.value, expectedPrefix.size());
+    Require(capturedPrefix == expectedPrefix && !mode.WaitingForAccountLoginReply()
+        && g_windowMgr.GetLoginStatus() == "Login: waiting for account hash challenge..."
+        && SelectSocket(accepted.value, true, false, std::chrono::milliseconds(30)) == 0,
+        "Login3 did not send 0200, 0204 and 01DB in order before waiting for its challenge");
     const std::vector<u8> challenge{
         0xdc, 0x01, 0x18, 0x00,
         0x20, 0x21, 0x22, 0x23, 0x24, 0x25, 0x26, 0x27, 0x28, 0x29,
         0x2a, 0x2b, 0x2c, 0x2d, 0x2e, 0x2f, 0x30, 0x31, 0x32, 0x33};
-    const int challengeBytes = send(accepted.value, reinterpret_cast<const char*>(challenge.data()),
-        static_cast<int>(challenge.size()), 0);
-    Require(challengeBytes == static_cast<int>(challenge.size()),
-        "login3 mock account server did not send the full selected-source challenge");
+    constexpr int fragmentSize = 7;
+    Require(send(accepted.value, reinterpret_cast<const char*>(challenge.data()), fragmentSize, 0) == fragmentSize,
+        "Login3 mock could not send the first challenge fragment");
+    WaitKernelPending(PacketStreamReplayAccess::Native(*connection), fragmentSize);
+    LoginModeReplayAccess::RunPollNetwork(mode);
+    Require(!mode.WaitingForAccountLoginReply()
+        && SelectSocket(accepted.value, true, false, std::chrono::milliseconds(30)) == 0,
+        "incomplete Login3 challenge emitted a response");
+    const int remainder = static_cast<int>(challenge.size()) - fragmentSize;
+    Require(send(accepted.value, reinterpret_cast<const char*>(challenge.data() + fragmentSize),
+        remainder, 0) == remainder, "Login3 mock could not complete the challenge");
     const auto responseDeadline = Clock::now() + kTimeout;
     while (!mode.WaitingForAccountLoginReply() && Clock::now() < responseDeadline) {
         LoginModeReplayAccess::RunPollNetwork(mode);
@@ -3795,6 +3811,7 @@ void Login3ClientInfoHashRequestReplay()
     Require(send(accepted.value, reinterpret_cast<const char*>(challenge.data()),
             static_cast<int>(challenge.size()), 0) == static_cast<int>(challenge.size()),
         "login3 mock could not repeat its challenge");
+    WaitKernelPending(PacketStreamReplayAccess::Native(*connection), static_cast<int>(challenge.size()));
     LoginModeReplayAccess::RunPollNetwork(mode);
     Require(SelectSocket(accepted.value, true, false, std::chrono::milliseconds(50)) == 0,
         "a duplicate challenge sent a second login request");
@@ -3852,7 +3869,7 @@ void Login3ClientInfoHashRequestReplay()
                 && LoginModeReplayAccess::DeferredStatus(retry).find("invalid hash challenge") != std::string::npos,
             "empty challenge did not terminate account authentication");
     }
-    std::cout << "{\"case_id\":\"login3_clientinfo_hash_request\",\"contract_id\":\"PK44.LOGIN-REQUESTS\",\"fixture_id\":\"PK44-01fa-md5-clientinfo-selected-source\",\"production_entry\":\"ConnectAccount -> 0x01DB -> 0x01DC -> OnAckHash -> 0x01FA\",\"request_01db_hex\":\"" << Hex(capturedHashRequest) << "\",\"challenge_hex\":\"" << Hex(challenge) << "\",\"expected_01fa_hex\":\"" << Hex(expectedLogin) << "\",\"captured_01fa_hex\":\"" << Hex(capturedLogin) << "\",\"clientinfo_from_selected_profile\":1,\"challenge_digest_matches_independent_vector\":true,\"challenge_request_automatic_for_login3\":true,\"handshake_cleared\":true,\"network_scope\":\"loopback mock account server only\",\"outcome\":\"PASS\"}\n";
+    std::cout << "{\"case_id\":\"login3_clientinfo_hash_request\",\"contract_id\":\"PK44.LOGIN-REQUESTS\",\"fixture_id\":\"PK44-01fa-md5-clientinfo-selected-source\",\"production_entry\":\"ConnectAccount -> 0x01DB -> 0x01DC -> OnAckHash -> 0x01FA\",\"request_01db_hex\":\"" << Hex(expectedHashRequest) <<  "\",\"captured_pre_auth_sequence_hex\":\"" << Hex(capturedPrefix) << "\",\"challenge_hex\":\"" << Hex(challenge) << "\",\"expected_01fa_hex\":\"" << Hex(expectedLogin) << "\",\"captured_01fa_hex\":\"" << Hex(capturedLogin) << "\",\"clientinfo_from_selected_profile\":1,\"challenge_digest_matches_independent_vector\":true,\"challenge_request_automatic_for_login3\":true,\"handshake_cleared\":true,\"network_scope\":\"loopback mock account server only\",\"outcome\":\"PASS\"}\n";
 }
 
 void ElementalSnapshotReplay()

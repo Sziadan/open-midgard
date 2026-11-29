@@ -2010,7 +2010,7 @@
         "docs/packets/evidence/PK46.03-character-server-entry-path.md",
         "docs/packets/evidence/REVIEW-2026-11-05.md"
       ],
-      "commit_subject": "packet(PK46.03): stop login after pre-auth transport failure"
+      "commit_subject": "test(PK46.03): replay the configured Login3 exchange"
     },
     "PK46.04": {
       "status": "IN_PROGRESS",
