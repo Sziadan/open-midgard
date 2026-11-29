@@ -5874,3 +5874,8 @@ Traced the later character rename and creation variants through the character-se
 ## 2026-11-29 — PK47.04 rates, status, clan, and equipment declarations
 
 Traced eight historical variants from `097B` through `099A`. Verified the symbolic equip request registration, the distinct equipment reply version gates and result values, and the selected pickup and inspection counterparts. The selected build excludes the later personal rates, EFST entry, and clan information writers. The full packet stream and inventory mutation render replays passed. Original-client verification remains open. Continue with map marker, skill result, market result, and whisper variants.
+
+
+## 2026-11-29 — PK47.04 map writers through 09F7
+
+Traced eight variants covering Crimson Marker, non-damaging skills, market purchase results, whispers, vending reports, Rodex reading and homunculus properties. A MinGW compile-only check of the current `09F7` declaration confirmed 75 bytes for Main `20141016` and 77 bytes for Main `20181121`, both using opcode `09F7`. The selected full packet stream replay passed. Original-client behavior and later framing remain open. Continue with shortcut, Rodex attachment, and item variants from `0A00`.
