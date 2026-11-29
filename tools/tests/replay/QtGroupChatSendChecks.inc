@@ -7,6 +7,9 @@ void CheckQtGroupChatSend(QGuiApplication& app, QQuickView& view, QtUiState* sta
     QtUiStateAdapter& adapter)
 {
     struct Restore {
+        CGameMode& mode;
+        int whisperSetting = mode.m_isWaitingWhisperSetting;
+        std::string refuseName = mode.m_refuseWhisperName;
         std::list<FRIEND_INFO> party = g_session.GetPartyList();
         u32 accountId = g_session.m_aid;
         u32 guild = g_session.m_guildWindow.id;
@@ -21,6 +24,8 @@ void CheckQtGroupChatSend(QGuiApplication& app, QQuickView& view, QtUiState* sta
         SOCKET peer = INVALID_SOCKET;
         ~Restore()
         {
+            mode.m_isWaitingWhisperSetting = whisperSetting;
+            mode.m_refuseWhisperName = std::move(refuseName);
             CRagConnection::instance()->Disconnect();
             if (peer != INVALID_SOCKET) closesocket(peer);
             if (listener != INVALID_SOCKET) closesocket(listener);
@@ -38,7 +43,7 @@ void CheckQtGroupChatSend(QGuiApplication& app, QQuickView& view, QtUiState* sta
             g_session.m_isSaveChat = saveChat;
             std::snprintf(g_session.m_playerName, sizeof(g_session.m_playerName), "%s", name.c_str());
         }
-    } restore;
+    } restore{mode};
     Require(CConnection::Startup(), "could not initialize sockets for Qt group chat");
     restore.listener = socket(AF_INET, SOCK_STREAM, IPPROTO_TCP);
     Require(restore.listener != INVALID_SOCKET, "could not create group chat listener");
@@ -100,12 +105,8 @@ void CheckQtGroupChatSend(QGuiApplication& app, QQuickView& view, QtUiState* sta
         timeval timeout{timeoutMicros / 1000000, timeoutMicros % 1000000};
         return select(0, &readers, nullptr, nullptr, &timeout);
     };
-    const auto requireFrame = [&](u8 opcodeLow, const std::string& text) {
-        const auto length = text.size() + 5;
-        std::vector<u8> expected{opcodeLow, 1, static_cast<u8>(length), static_cast<u8>(length >> 8)};
-        expected.insert(expected.end(), text.begin(), text.end());
-        expected.push_back(0);
-        std::vector<u8> actual(length);
+    const auto requirePacket = [&](const std::vector<u8>& expected) {
+        std::vector<u8> actual(expected.size());
         for (size_t offset = 0; offset < actual.size();) {
             Require(readable(2000000) == 1, "Qt group chat frame did not reach the socket");
             const int count = recv(restore.peer, reinterpret_cast<char*>(actual.data() + offset),
@@ -114,6 +115,13 @@ void CheckQtGroupChatSend(QGuiApplication& app, QQuickView& view, QtUiState* sta
             offset += count;
         }
         Require(actual == expected, "Qt group chat emitted a different opcode or payload");
+    };
+    const auto requireFrame = [&](u8 opcodeLow, const std::string& text) {
+        const auto length = text.size() + 5;
+        std::vector<u8> expected{opcodeLow, 1, static_cast<u8>(length), static_cast<u8>(length >> 8)};
+        expected.insert(expected.end(), text.begin(), text.end());
+        expected.push_back(0);
+        requirePacket(expected);
     };
     submit("%party patrol");
     requireFrame(0x08, "QtGroup : party patrol");
@@ -134,6 +142,19 @@ void CheckQtGroupChatSend(QGuiApplication& app, QQuickView& view, QtUiState* sta
     g_session.m_isNoTalkMsg2 = 0;
     g_session.m_isSaveChat = false;
     const auto toggle = [&](int row) { click(options->m_x + 50, options->m_y + 17 + 20 * row); };
+    const auto receivePacket = [&](const std::vector<u8>& frame) {
+        Require(send(restore.peer, reinterpret_cast<const char*>(frame.data()), static_cast<int>(frame.size()), 0)
+            == static_cast<int>(frame.size()), "mock map did not send its chat frame");
+        auto& connection = *CRagConnection::instance();
+        auto& router = GetProductionGameModePacketRouter();
+        const auto started = GetTickCount();
+        do {
+            const auto result = ProcessGameModePacketLoop(mode, connection, router, 1);
+            if (result.packetsDispatched == 1) return;
+            Sleep(1);
+        } while (GetTickCount() - started < 2000 && connection.IsOpen());
+        Require(false, "production map router did not dispatch the chat frame");
+    };
     const auto receive = [&](u16 opcode, const std::string& text) {
         const size_t header = opcode == 0x0109 ? 8 : opcode == 0x02dc ? 32 : 4;
         std::vector<u8> frame(header + text.size() + 1);
@@ -149,17 +170,7 @@ void CheckQtGroupChatSend(QGuiApplication& app, QQuickView& view, QtUiState* sta
             std::copy(sender.begin(), sender.end(), frame.begin() + 8);
         }
         std::copy(text.begin(), text.end(), frame.begin() + header);
-        Require(send(restore.peer, reinterpret_cast<const char*>(frame.data()), static_cast<int>(frame.size()), 0)
-            == static_cast<int>(frame.size()), "mock map did not send a group speech frame");
-        auto& connection = *CRagConnection::instance();
-        auto& router = GetProductionGameModePacketRouter();
-        const auto started = GetTickCount();
-        do {
-            const auto result = ProcessGameModePacketLoop(mode, connection, router, 1);
-            if (result.packetsDispatched == 1) return;
-            Sleep(1);
-        } while (GetTickCount() - started < 2000 && connection.IsOpen());
-        Require(false, "production map router did not dispatch group speech");
+        receivePacket(frame);
     };
     const auto requireBattleRows = [&](const QStringList& expected) {
         adapter.syncChat();
@@ -230,6 +241,67 @@ void CheckQtGroupChatSend(QGuiApplication& app, QQuickView& view, QtUiState* sta
     g_session.m_talkType = 2;
     submit("guild mode without membership");
     Require(readable(40000) == 0, "unavailable group chat leaked to another channel");
+    {
+        QTemporaryDir messages;
+        Require(messages.isValid(), "could not isolate ignore notice resources");
+        struct RestoreResources {
+            std::filesystem::path cwd = std::filesystem::current_path();
+            int readFolderFirst = g_readFolderFirst;
+            ~RestoreResources() { std::filesystem::current_path(cwd); g_readFolderFirst = readFolderFirst; }
+        } resources;
+        std::ofstream table(std::filesystem::path(messages.path().toStdString()) / "msgstringtable.txt", std::ios::binary);
+        for (int index = 0; index <= 193; ++index) {
+            const char* label = index == 58 ? "All whispers refused" : index == 63 ? "Ignored characters"
+                : index == 193 ? " is ignored" : "";
+            table << label << "#\r\n";
+        }
+        table.close();
+        Require(table.good(), "could not write ignore notice resources");
+        std::filesystem::current_path(messages.path().toStdString());
+        g_readFolderFirst = 1;
+        g_session.m_talkType = 0;
+        chat->SelectSourceTab(0);
+        const auto requireNotice = [&](const QString& text, QColor color) {
+            adapter.syncChat();
+            Frames(app, view);
+            const auto rows = state->chatWindowLines();
+            for (int index = 0; index < rows.size(); ++index) {
+                if (rows[index].toMap().value("text").toString() != text) continue;
+                const auto* row = Find(view.rootObject(), QString("sourceChatRow%1").arg(index));
+                Require(row && row->isVisible() && row->property("text").toString() == text
+                    && row->property("color").value<QColor>() == color,
+                    "Qt rendered the ignore notice with the wrong text, color, or visibility");
+                return;
+            }
+            Require(false, "ignore notice was missing from the native chat projection");
+        };
+        submit("/ex Peer");
+        std::vector<u8> ignore(27, 0);
+        ignore[0] = 0xcf;
+        std::copy_n("Peer", 4, ignore.begin() + 2);
+        requirePacket(ignore);
+        Require(mode.m_isWaitingWhisperSetting && mode.m_refuseWhisperName == "Peer",
+            "Qt named ignore did not stage its reply state");
+        submit("/ex");
+        requirePacket({0xd3, 0});
+        chat->SetShow(0);
+        std::vector<u8> list(28, 0);
+        list[0] = 0xd4;
+        list[2] = 28;
+        std::copy_n("ExistingPeer", 12, list.begin() + 4);
+        receivePacket(list);
+        Require(mode.m_isWaitingWhisperSetting && chat->m_show, "ignore list settled the pending setting or left chat hidden");
+        requireNotice("Ignored characters", QColor("#00ffff"));
+        requireNotice("ExistingPeer", QColor("#00ffff"));
+        receivePacket({0xd1, 0, 0, 0});
+        Require(!mode.m_isWaitingWhisperSetting, "named ignore reply did not settle the pending setting");
+        requireNotice("Peer is ignored", QColor("#ffff00"));
+        submit("/exall");
+        requirePacket({0xd0, 0, 0});
+        receivePacket({0xd2, 0, 0, 0});
+        Require(!mode.m_isWaitingWhisperSetting, "global ignore reply did not settle the pending setting");
+        requireNotice("All whispers refused", QColor("#ffff00"));
+    }
     g_session.AddMemberToParty(member);
     CRagConnection::instance()->Disconnect();
     submit("%disconnected party");
