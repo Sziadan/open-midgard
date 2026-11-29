@@ -5869,3 +5869,8 @@ Traced six historical writers from `083E` through `08D1`. Classified `083E` as a
 ## 2026-11-29 — PK47.04 character and map declarations through 0973
 
 Traced the later character rename and creation variants through the character-server dispatcher. Verified the equipment inspection successor and all three merge packet layouts, and found only declarations for the two extended dialogue headers in the checked source. The selected rename chooser remains closed pending eligibility evidence and live verification. The full packet stream replay passed with the MinGW and Qt runtime DLLs on PATH. Continue with personal rates, status, clan, and item variants.
+
+
+## 2026-11-29 — PK47.04 rates, status, clan, and equipment declarations
+
+Traced eight historical variants from `097B` through `099A`. Verified the symbolic equip request registration, the distinct equipment reply version gates and result values, and the selected pickup and inspection counterparts. The selected build excludes the later personal rates, EFST entry, and clan information writers. The full packet stream and inventory mutation render replays passed. Original-client verification remains open. Continue with map marker, skill result, market result, and whisper variants.
