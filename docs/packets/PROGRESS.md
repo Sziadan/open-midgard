@@ -5974,3 +5974,7 @@ Matched all 234 guarded registrations against the historical CSV, carrying over 
 ## 2026-11-29 — PK47.04 character-stage reuse and acceptance status
 
 Checked exact hexadecimal references for the 35 unresolved map opcodes in the current client and server and retained eAthena source. The retained character dispatchers confirm `07E5` and `07E7` requests and the `07E9` response on their own connection. The map identities retain unresolved direction. Four null callbacks now record their retained offsets. The acceptance summary was reconciled with the 232 completed and 31 open tracker steps, including completed local disconnect verification. Continue local implementation with PK09.21.
+
+## 2026-11-29 — PK47.04 selected-server moderation acceptance
+
+Verified the matching blank `01E0` reply and the live history viewer with two isolated accounts. Append and Reduce left the target's public chat blocked. Erase restored it and removed the persisted journal row. The target received both selected manner notice types. The GM context and full packet-stream replays passed. Deployed eligibility and original-skin comparison remain open. [Acceptance evidence](evidence/PK47.04-gm-account-name.md#selected-server-moderation-acceptance)

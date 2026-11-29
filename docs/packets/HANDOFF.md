@@ -130,7 +130,7 @@ PK47 restores the selected `0293` boss-map feed, its static `bossmonster.bmp` ma
 
 PK47 now routes all four `01B1` digit clock modes into the gameplay HUD. Use a live `showdigit` script to check presentation and map-transition behavior. [Digit clock evidence](evidence/PK47.04-digit-clock.md)
 
-PK47 now sends `01DF` from the GM player menu, matches `01E0` by AID and shows the saved prohibition history. Verify the menu, blank assignment, positive and negative moderation actions, and reload on a GM test character. The viewer exposes Append, Erase and Reduce. Verify the local history dialog after live Erase and Reduce and compare the original skin. [GM account-name evidence](evidence/PK47.04-gm-account-name.md)
+PK47 verified the `01DF` lookup and matching blank `01E0` reply against the selected server. Append, Reduce, and Erase reached the connected target and produced the expected local journal, target notices, and chat restrictions. Verify configured GM eligibility and compare the original skin on the deployed client. [GM account-name evidence](evidence/PK47.04-gm-account-name.md#selected-server-moderation-acceptance)
 
 The legacy couple flow `01E2`–`01E5` is dormant on the selected server. `01EC` is a historical guild map-change notice. The selected server uses `01EB` with negative coordinates for guild marker removal. Active relationship notifications remain under PK30. [Legacy couple and guild evidence](evidence/PK47.04-legacy-couple.md)
 
