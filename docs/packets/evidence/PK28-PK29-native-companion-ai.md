@@ -166,3 +166,12 @@ The uninstrumented Windows release candidate signed in through its normal UI aga
 The shared popup now stays on the native pointer path. After rebuilding, both Alt attack clicks again hit their respective Porings. The server's pre-menu sample recorded target IDs `110012325` and `110012326` with HP at 99,945 and 99,540. Right-clicking each companion and choosing Stand By stopped both attacks. A second sample found both server target IDs at zero. Both companions visibly moved to the owner. Alt-clicking the original Porings again restored the same server targets and resumed damage. HP fell from 99,757 to 99,684 and from 98,454 to 97,760. The client exited with code 0. The existing pet context menu replay also checks that the shared popup stays on the native pointer path.
 
 The live run used injected Windows keyboard and mouse input without fixture hooks in the client. A server-side sample command and disposable data supplied the target and HP evidence. Fixed candidate SHA-256 `99A0FEEFF47A917ACECFACC7E7BF29825C22877273BBD73CAFD3BB059FCD8B20`. Manual hardware input and matching deployed verification remain open.
+
+### Stock Windows mercenary skill list casts
+
+The standard Windows release candidate opened mercenary status with Ctrl+R and the learned skill list with its Skill button. Each cast was armed by double-clicking a learned row, then aimed with Shift+left click through the normal input queue. The selected `20080910` server supplied the two test contracts and their respective rank-2 skills.
+
+- Dororu's Arrow Shower spent 15 SP (70 to 55). The server's `01DE` result reported 270 damage.
+- Mina's Double Strafe left SP at 200 on the first Shift-click with `NoShift` off. After entering `/noshift` through the game chat and arming the row again, Shift-click sent the skill once. The server's `01DE` result reported 494 damage and the status window showed the 12 SP debit.
+
+The C++ controller trace recorded one matching command and one damage result in each run. Both clients exited cleanly. Candidate SHA-256 `99A0FEEFF47A917ACECFACC7E7BF29825C22877273BBD73CAFD3BB059FCD8B20`. The server fixture supplied the stationary Porings, and injected Windows input drove the production status and skill windows. Manual hardware input and verification against the deployed service remain open.

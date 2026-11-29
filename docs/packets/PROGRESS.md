@@ -6352,3 +6352,7 @@ A byte-for-byte copy of the installed OldRO binary entered Prontera with both co
 ## 2026-11-29 — PK28.04 and PK29.04 Windows Stand By menu release
 
 The stock Windows client sent both companion attacks, but the shared native popup dropped Mina's Stand By click in the Qt chat auxiliary capture path. Keeping the popup on native pointer dispatch restored both companion menu clicks. The isolated server verified active targets and damage before the menus and no active target for either companion afterward. [Stock Windows companion menus](evidence/PK28-PK29-native-companion-ai.md#stock-windows-companion-attack-and-stand-by)
+
+## 2026-11-30 — PK29.04 Windows mercenary skill list casts
+
+The uninstrumented release opened the mercenary status and skill list through normal Windows input. Both skills armed from their learned rows. Arrow Shower cast at the clicked cell. Double Strafe was refused with NoShift off and cast after entering `/noshift`. The selected server confirmed rank-2 damage and the status windows showed the SP costs. [Stock skill list casts](evidence/PK28-PK29-native-companion-ai.md#stock-windows-mercenary-skill-list-casts)
