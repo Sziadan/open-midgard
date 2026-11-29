@@ -5919,3 +5919,8 @@ Crosswalked ten historical identities. Traced the three later login and map endp
 ## 2026-11-29 — PK47.04 inventory boundaries and map variants through 0B12
 
 Crosswalked ten historical identities. Verified three RE inventory boundary layouts and the variable-prefix Main and Zero examples with a MinGW compile-only check. Traced character names, Auto Spell, equipment inspection, standard barter, and sustained skill requests. The selected packet stream and inventory mutation render replays passed. Original-client behavior remains open. Continue with item option changes, inventory capacity, and cast acknowledgment.
+
+
+## 2026-11-29 — PK47.04 expansion and connection variants through 0B1D
+
+Crosswalked 11 identities. Traced the expansion prompt, confirmation, result, capacity, and cancellation sequence. Verified the cast-start layout and kept the intermediate liveness writer gate open. The selected packet stream and inventory mutation render replays passed. Original-client behavior remains open. Continue with guild emblem, shortcuts, and castle variants.
