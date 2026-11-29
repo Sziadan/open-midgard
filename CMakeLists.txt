@@ -476,6 +476,9 @@ if(RO_BUILD_PACKET_REPLAY_TESTS)
     add_test(NAME packet_legacy_actor_and_time_checks COMMAND packet_stream_replay_checks --legacy-actor-and-time)
     set_tests_properties(packet_legacy_actor_and_time_checks PROPERTIES TIMEOUT 30
         ENVIRONMENT "OPEN_MIDGARD_DATA_DIR=${legacy_skill_settings}")
+    add_test(NAME packet_legacy_load_and_skills_checks COMMAND packet_stream_replay_checks --legacy-load-and-skills)
+    set_tests_properties(packet_legacy_load_and_skills_checks PROPERTIES TIMEOUT 30
+        ENVIRONMENT "OPEN_MIDGARD_DATA_DIR=${legacy_skill_settings}")
     add_test(NAME packet_legacy_ground_skill_text_checks COMMAND packet_stream_replay_checks --legacy-ground-skill-text)
     set_tests_properties(packet_legacy_ground_skill_text_checks PROPERTIES TIMEOUT 30
         ENVIRONMENT "OPEN_MIDGARD_DATA_DIR=${legacy_skill_settings}")

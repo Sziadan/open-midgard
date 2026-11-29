@@ -5717,3 +5717,8 @@ Extended the production replays to verify legacy 0094 actor names, 009B directio
 ## 2026-11-29 — PK46.02 historical 0072 zone entry
 
 Fixed the map connection to consume the historical raw account echo for both 0072 request layouts and route early refusals. The production replay captures the 19-byte and 22-byte requests after the character server redirects, checks the fragmented echo and 0073 handoff, and verifies refusal, mismatch, EOF and timeout outcomes. All five focused cases passed, the application built locally with development deployment disabled, and the plan checker passed. Next, run the legacy load-end, skill-upgrade and warp-selection replays. [Historical zone-entry evidence](evidence/PK46.02-map-zone-entry-request.md#historical-0072-account-echo)
+
+
+## 2026-11-29 — PK46.02 legacy load-end and skill requests
+
+Added isolated legacy coverage for 007D load-end, 0112 skill upgrade and 011B warp selection. Fixed the standalone fixture to select the character before populating learned skills. All five focused CTest cases passed, including both historical 0072 variants and default world-entry coverage. The plan checker passed. The 02CF review confirmed the status emitters write the shared definition name rather than runtime identity. Keep the action gated pending a server-backed target contract. Continue with the PK46.03 login and character crosswalk. [Legacy send evidence](evidence/PK46.02-inventory-link-audit-2026-11-05.md#legacy-load-end-skill-upgrade-and-warp-selection) [Instance target evidence](evidence/PK42.04-instance-target-ownership.md#pk4204-instance-command)

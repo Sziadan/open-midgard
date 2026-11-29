@@ -8662,13 +8662,15 @@ void ReturnToSavePointProductionSendReplay()
 
 bool ReplayRequestUpgradeSkillLevel(u16 skillId);
 
-void SkillUpgradeProductionSendReplay()
+void SkillUpgradeProductionSendReplay(bool legacy = false)
 {
-    SetCase("skill_upgrade_production_send", "PK46.02", "PK01.02-final-0112-skillup",
+    const char* fixture = legacy ? "legacy-0112-skillup" : "PK01.02-final-0112-skillup";
+    SetCase("skill_upgrade_production_send", "PK46.02", fixture,
         "UISkillListWnd/QtSkillTree -> GameMsg_RequestUpgradeSkillLevel -> RequestUpgradeSkillLevel -> CRagConnection::SendPacket");
     const ro::net::MapGameplaySendProfile& profile = ro::net::GetActiveMapGameplaySendProfile();
-    Require(profile.id == ro::net::MapGameplaySendProfileId::PacketVer23 && profile.skillUp == 0x0112,
-        "replay fixture requires the default PacketVer23 skill-up profile");
+    Require(profile.id == (legacy ? ro::net::MapGameplaySendProfileId::Legacy
+                                  : ro::net::MapGameplaySendProfileId::PacketVer23) && profile.skillUp == 0x0112,
+        "skill-up replay selected the wrong gameplay profile");
     CRagConnection* const connection = CRagConnection::instance();
     connection->Disconnect();
     Require(!ReplayRequestUpgradeSkillLevel(0x1234),
@@ -8688,6 +8690,12 @@ void SkillUpgradeProductionSendReplay()
     const int previousType = SkillPacketReplayAccess::CurrentType();
     SkillPacketReplayAccess::SetCurrent(&mode);
     const auto savedSkills = g_session.GetSkillItems();
+    auto* character = g_session.GetMutableSelectedCharacterInfo();
+    if (!character) {
+        g_session.SetSelectedCharacterAppearance({});
+        character = g_session.GetMutableSelectedCharacterInfo();
+    }
+    Require(character != nullptr, "skill upgrade replay could not select its fixture character");
     g_session.ClearSkillItems();
     PLAYER_SKILL_INFO skill{};
     skill.SKID = 28;
@@ -8695,17 +8703,12 @@ void SkillUpgradeProductionSendReplay()
     skill.type = 2;
     skill.m_isValid = 1;
     g_session.SetSkillItem(skill);
-    auto* character = g_session.GetMutableSelectedCharacterInfo();
-    if (!character) {
-        g_session.SetSelectedCharacterAppearance({});
-        character = g_session.GetMutableSelectedCharacterInfo();
-    }
-    Require(character != nullptr, "skill upgrade replay could not select its fixture character");
     const auto previousPoints = character->jobpoint;
     character->jobpoint = 2;
     Require(mode.SendMsg(CGameMode::GameMsg_RequestUpgradeSkillLevel, 28, 0, 0)
         && peer.ReceiveExact(4) == std::vector<u8>{0x12, 1, 28, 0}
-        && mode.m_isReqUpgradeSkillLevel && g_session.GetSkillItemBySkillId(28)->level == 1,
+        && mode.m_isReqUpgradeSkillLevel && g_session.GetSkillItemBySkillId(28)
+        && g_session.GetSkillItemBySkillId(28)->level == 1,
         "player skill request changed the learned level before server reply");
     TestConnection input;
     CGameModePacketRouter router;
@@ -8721,9 +8724,9 @@ void SkillUpgradeProductionSendReplay()
         0xb0, 0, 12, 0, 1, 0, 0, 0})
         && ProcessGameModePacketLoop(mode, input, router, 2).packetsDispatched == 2,
         "player skill result and skill point update did not reach the production router");
-    Require(!mode.m_isReqUpgradeSkillLevel && g_session.GetSkillItemBySkillId(28)->level == 2
-        && character->jobpoint == 1, "accepted skill result did not update the learned level and points");
     const auto* learned = g_session.GetSkillItemBySkillId(28);
+    Require(!mode.m_isReqUpgradeSkillLevel && learned && learned->level == 2
+        && character->jobpoint == 1, "accepted skill result did not update the learned level and points");
     Require(learned->type == 2 && learned->spcost == 14 && learned->attackRange == 9 && learned->upgradable == 1,
         "010E did not apply its wire fields while preserving existing skill type");
     character->jobpoint = previousPoints;
@@ -8731,7 +8734,7 @@ void SkillUpgradeProductionSendReplay()
     for (const auto& saved : savedSkills) g_session.SetSkillItem(saved);
     SkillPacketReplayAccess::Restore(previousMode, previousType);
     connection->Disconnect();
-    std::cout << "{\"case_id\":\"skill_upgrade_production_send\",\"contract_id\":\"PK46.02\",\"fixture_id\":\"PK01.02-final-0112-skillup\",\"captured_packet_hex\":\"" << Hex(captured) << "\",\"zero_skill_rejected\":true,\"outcome\":\"PASS\"}" << std::endl;
+    std::cout << "{\"case_id\":\"skill_upgrade_production_send\",\"contract_id\":\"PK46.02\",\"fixture_id\":\"" << fixture << "\",\"captured_packet_hex\":\"" << Hex(captured) << "\",\"zero_skill_rejected\":true,\"outcome\":\"PASS\"}" << std::endl;
 }
 
 bool ReplayRequestIdentifyInventoryItem(s16 itemIndex);
@@ -10823,9 +10826,10 @@ void MailInboxProductionReplay()
     std::cout << "{\"case_id\":\"mail_inbox_production\",\"contract_id\":\"PK32.02\",\"outcome\":\"PASS\"}\n";
 }
 
-void MapLoadEndAckProductionSendReplay()
+void MapLoadEndAckProductionSendReplay(bool legacy = false)
 {
-    SetCase("map_load_end_ack_production_send", "PK46.02", "PK46.02-007d-selected-server-literal",
+    const char* fixture = legacy ? "legacy-007d-loadendack" : "PK46.02-007d-selected-server-literal";
+    SetCase("map_load_end_ack_production_send", "PK46.02", fixture,
         "HandleMapChange -> SendLoadEndAckPacket -> CRagConnection::SendPacket");
     CRagConnection* const connection = CRagConnection::instance();
     connection->Disconnect();
@@ -10873,7 +10877,7 @@ void MapLoadEndAckProductionSendReplay()
         "repeated load acknowledgment failure did not return to sign-in");
     g_modeMgr = manager;
     SetPendingLoginStatus(previousStatus.c_str());
-    std::cout << "{\"case_id\":\"map_load_end_ack_production_send\",\"contract_id\":\"PK46.02\",\"fixture_id\":\"PK46.02-007d-selected-server-literal\",\"expected_packet_hex\":\"7d00\",\"captured_packet_hex\":\"" << Hex(captured) << "\",\"closed_connection_rejected\":true,\"outcome\":\"PASS\"}\n";
+    std::cout << "{\"case_id\":\"map_load_end_ack_production_send\",\"contract_id\":\"PK46.02\",\"fixture_id\":\"" << fixture << "\",\"expected_packet_hex\":\"7d00\",\"captured_packet_hex\":\"" << Hex(captured) << "\",\"closed_connection_rejected\":true,\"outcome\":\"PASS\"}\n";
 }
 
 void AttackChaseProductionReplay()
@@ -13003,9 +13007,10 @@ void TradeAddItemProductionSendReplay()
     std::cout << "{\"case_id\":\"trade_add_item_production_send\",\"contract_id\":\"PK46.02\",\"fixture_id\":\"PK01.02-final-00e8-trade-item\",\"outcome\":\"PASS\",\"assertions\":\"failed send does not pend; valid offer emits eight bytes and records item; duplicate while pending suppressed\"}" << std::endl;
 }
 
-void WarpSkillSelectionProductionSendReplay()
+void WarpSkillSelectionProductionSendReplay(bool legacy = false)
 {
-    SetCase("warp_skill_selection_production_send", "PK46.02", "PK01.02-final-011b-use-skill-map",
+    const char* fixture = legacy ? "legacy-011b-use-skill-map" : "PK01.02-final-011b-use-skill-map";
+    SetCase("warp_skill_selection_production_send", "PK46.02", fixture,
         "CGameMode::SendWarpMapSelection -> production SendUseSkillMapPacket");
     CGameMode mode;
     mode.m_warpSkillId = 0x1234;
@@ -13020,6 +13025,9 @@ void WarpSkillSelectionProductionSendReplay()
 
     {
         LoopbackPeer peer(*connection);
+        Require(!mode.SendWarpMapSelection("geffen") && mode.m_warpSkillId == 0x1234
+            && SelectSocket(peer.peer.value, true, false, std::chrono::milliseconds(25)) == 0,
+            "unlisted destination emitted a request or cleared the pending selection");
         Require(mode.SendWarpMapSelection("prontera") && mode.m_warpSkillId == 0
             && mode.m_warpMapDestinations.empty(),
             "successful warp-map send did not clear the pending skill selection");
@@ -13033,7 +13041,7 @@ void WarpSkillSelectionProductionSendReplay()
             "warp-skill selection did not emit the selected 20-byte frame");
     }
     connection->Disconnect();
-    std::cout << "{\"case_id\":\"warp_skill_selection_production_send\",\"contract_id\":\"PK46.02\",\"fixture_id\":\"PK01.02-final-011b-use-skill-map\",\"outcome\":\"PASS\",\"assertions\":\"failed send and invalid destination preserve pending selection; valid 20-byte send clears it\"}" << std::endl;
+    std::cout << "{\"case_id\":\"warp_skill_selection_production_send\",\"contract_id\":\"PK46.02\",\"fixture_id\":\"" << fixture << "\",\"outcome\":\"PASS\",\"assertions\":\"failed send and invalid destination preserve pending selection; valid 20-byte send clears it\"}" << std::endl;
 }
 
 void CloseVendingProductionSendReplay()
@@ -15484,6 +15492,13 @@ int main(int argc,char** argv){try{
     }
     if (argc > 1 && std::string_view(argv[1]) == "--legacy-character-name") {
         CharacterNameRequestReplyReplay(true);
+        CConnection::Cleanup();
+        return 0;
+    }
+    if (argc > 1 && std::string_view(argv[1]) == "--legacy-load-and-skills") {
+        SkillUpgradeProductionSendReplay(true);
+        WarpSkillSelectionProductionSendReplay(true);
+        MapLoadEndAckProductionSendReplay(true);
         CConnection::Cleanup();
         return 0;
     }
