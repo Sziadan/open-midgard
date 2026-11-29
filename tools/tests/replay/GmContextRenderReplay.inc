@@ -180,6 +180,14 @@ void GmContextRenderReplay(QGuiApplication& app)
     input->HandleKeyDown(VK_RETURN);
     Require(peer.ReceiveExact(9) == std::vector<u8>{0x49,1,0x44,0x33,0x22,0x11,0,1,0},
         "Qt positive manner lost the captured target, type or amount");
+    sync();
+    const auto* result = FindReplayOverlayItem(view.rootObject(), "sourceRoomValidationText");
+    Require(result && result->isVisible()
+        && result->property("text").toString() == QStringLiteral("There is no chat restriction record to remove."),
+        "Qt did not display the history result");
+    g_windowMgr.m_roomMessageBox->OnKeyDown(VK_RETURN);
+    sync();
+    Require(!g_windowMgr.m_modalWindow && !result->isVisible(), "Qt history result did not dismiss");
 
     open("Target");
     click(negative);

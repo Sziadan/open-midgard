@@ -12344,9 +12344,20 @@ bool CGameMode::SendMannerAdjustment(u32 targetAid, msgparam_t amount, bool nega
             g_session.m_prohibitionHistory.Append(targetAid, actor->m_gid, static_cast<u32>(amount),
                 g_session.m_charServerName, character, FindGmAccountName(targetAid));
             SaveProhibitionHistory();
-        } else if (g_session.m_prohibitionHistory.RemoveLatest(targetAid, g_session.m_charServerName,
-                       static_cast<u32>(amount))) {
-            SaveProhibitionHistory();
+        } else {
+            switch (g_session.m_prohibitionHistory.RemoveLatest(targetAid, g_session.m_charServerName,
+                        static_cast<u32>(amount))) {
+            case ProhibitionHistory::RemovalResult::Removed:
+                SaveProhibitionHistory();
+                g_windowMgr.ShowOkMessage("The chat restriction record was removed.");
+                break;
+            case ProhibitionHistory::RemovalResult::Missing:
+                g_windowMgr.ShowOkMessage("There is no chat restriction record to remove.");
+                break;
+            case ProhibitionHistory::RemovalResult::InsufficientDuration:
+                g_windowMgr.ShowOkMessage("The reduction is shorter than the recorded restriction. The record was kept.");
+                break;
+            }
         }
     }
     return true;

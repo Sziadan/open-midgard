@@ -1291,20 +1291,25 @@ bool UIWindowMgr::Init() {
 
 void UIWindowMgr::ShowRoomValidationMessage(int messageId)
 {
+    ro::UiMessageStrings table;table.Load();
+    const char* fallback=messageId==13?"Please enter a room title.":messageId==14?"That title cannot be used.":messageId==15?"Please enter a password."
+        :messageId==16?"Please enter at least four password characters.":messageId==190?"Only English text is allowed."
+        :messageId==191?"Not supported yet.":messageId==661?"You cannot create a room while playing dead.":"You cannot create a chat room while a shop is open.";
+    ShowOkMessage(table.Get(messageId,fallback), messageId);
+}
+
+void UIWindowMgr::ShowOkMessage(std::string text, int messageId)
+{
     if(m_modalWindow)return;
     if(m_autoMessageWnd)m_autoMessageWnd->CancelPointerCapture();
     if(m_friendOptionWnd)m_friendOptionWnd->CancelPointerCapture();
     if(auto* tip=dynamic_cast<UITipOfTheDayWnd*>(m_tipOfTheDayWnd))tip->CancelPointerCapture();
     if(m_messengerGroupWnd)m_messengerGroupWnd->CancelSourcePointerCapture();
     for(const auto& entry:m_whisperWindows)entry.second->CancelPointerCapture();
-    ro::UiMessageStrings table;table.Load();
-    const char* fallback=messageId==13?"Please enter a room title.":messageId==14?"That title cannot be used.":messageId==15?"Please enter a password."
-        :messageId==16?"Please enter at least four password characters.":messageId==190?"Only English text is allowed."
-        :messageId==191?"Not supported yet.":messageId==661?"You cannot create a room while playing dead.":"You cannot create a chat room while a shop is open.";
     if(auto* settings=dynamic_cast<UIChatRoomSettingsWnd*>(m_captureWindow))settings->CancelPointerCapture();
     if(m_chatWnd)m_chatWnd->CancelPointerCapture();
     if(g_hMainWnd && GetCapture()==g_hMainWnd)ReleaseCapture();
-    m_roomMessageBox=new UIChatRoomMessageBox(table.Get(messageId,fallback),messageId);m_children.push_back(m_roomMessageBox);
+    m_roomMessageBox=new UIChatRoomMessageBox(std::move(text),messageId);m_children.push_back(m_roomMessageBox);
     m_captureWindow=nullptr;m_editWindow=nullptr;m_modalWindow=m_roomMessageBox;
 }
 

@@ -197,6 +197,7 @@ public:
     bool Init();
     RECT GetChatClientRect() const;
     void ShowRoomValidationMessage(int messageId);
+    void ShowOkMessage(std::string text, int messageId = 0);
     bool OpenChatRoomMake(bool toggle=false);
     bool OpenWhisperWindow(const std::string& name,const char* label=nullptr);
     bool AddWhisperChatToWhisperWnd(const std::string& name,const std::string& text,u32 colorRef);

@@ -9328,10 +9328,18 @@ void GmPlayerContextReplay()
     Require(choose(CGameMode::PlayerContext_GivePositiveManner), "positive manner prompt did not open");
     auto* input = g_windowMgr.m_npcInputWnd;
     Require(input && input->IsGameNumberPromptFor(CGameMode::GameMsg_ConfirmMannerAdjustment), "wrong manner prompt owner");
+    const auto dismissHistoryResult = [](std::string_view expected) {
+        auto* box = g_windowMgr.m_roomMessageBox;
+        Require(box && g_windowMgr.m_modalWindow == box && !box->HasCancel() && box->GetText() == expected,
+            "manner adjustment did not display the matching history outcome");
+        box->OnKeyDown(VK_RETURN);
+        Require(!g_windowMgr.m_roomMessageBox && !g_windowMgr.m_modalWindow, "history outcome did not dismiss");
+    };
     mode.m_menuTargetAID = 0;
     input->HandleKeyDown(VK_RETURN);
     Require(peer.ReceiveExact(9) == std::vector<u8>{0x49, 1, 0x44, 0x33, 0x22, 0x11, 0, 1, 0},
         "positive manner lost its captured target or type");
+    dismissHistoryResult("There is no chat restriction record to remove.");
     Require(choose(CGameMode::PlayerContext_GiveNegativeManner), "negative manner prompt did not open");
     input->GetEditCtrl()->SetText("30000");
     input->HandleKeyDown(VK_RETURN);
@@ -9386,22 +9394,32 @@ void GmPlayerContextReplay()
     clickHistoryAction(440);
     Require(input->IsGameNumberPromptFor(CGameMode::GameMsg_ConfirmProhibitionAdjustment),
         "history reduce did not open for the Gravity account");
+    input->GetEditCtrl()->SetText("6");
+    input->HandleKeyDown(VK_RETURN);
+    Require(peer.ReceiveExact(9) == std::vector<u8>{0x49, 1, 0x44, 0x33, 0x22, 0x11, 0, 6, 0}
+        && g_session.m_prohibitionHistory.Rows().size() == 2
+        && g_session.m_prohibitionHistory.Rows().back().duration == 7,
+        "short history reduction did not preserve the latest row");
+    dismissHistoryResult("The reduction is shorter than the recorded restriction. The record was kept.");
+    clickHistoryAction(440);
     input->GetEditCtrl()->SetText("7");
     input->HandleKeyDown(VK_RETURN);
     disk = {};
     Require(peer.ReceiveExact(9) == std::vector<u8>{0x49, 1, 0x44, 0x33, 0x22, 0x11, 0, 7, 0}
         && disk.Load(logFile) && disk.Rows().size() == 1 && disk.Rows().front().duration == 30000,
         "history reduce lost its captured target or removed the wrong row");
+    dismissHistoryResult("The chat restriction record was removed.");
     s_dwYellowAID = {g_session.m_aid};
     auto& history = g_session.m_prohibitionHistory;
     history.Append(target.m_gid, target.m_gid, 10, "Other World", "Target", nullptr);
     Require(history.Assign(target.m_gid, "Other World", "")
         && history.Rows().front().account == std::string(24, 'N') && history.Rows().back().account.empty()
-        && !history.RemoveLatest(target.m_gid, "Test World", 29999) && history.Save(),
+        && history.Save(),
         "history update crossed server ownership or duration guard");
     clickHistoryAction(280);
     Require(peer.ReceiveExact(9) == std::vector<u8>{0x49, 1, 0x44, 0x33, 0x22, 0x11, 0, 0x30, 0x75},
         "history erase lost its captured target or maximum amount");
+    dismissHistoryResult("The chat restriction record was removed.");
     g_windowMgr.m_prohibitionHistoryWnd->OnKeyDown(VK_ESCAPE);
     Require(!g_windowMgr.m_prohibitionHistoryWnd, "history viewer remained managed after close");
     ProhibitionHistory reloaded;
@@ -9428,7 +9446,9 @@ void GmPlayerContextReplay()
     target.m_job = 0;
     connection->Disconnect();
     Require(!mode.SendMsg(CGameMode::GameMsg_ConfirmMannerAdjustment, target.m_gid, 1, 1)
-        && g_session.m_prohibitionHistory.Rows().size() == 1, "failed send changed local history");
+        && !mode.SendMsg(CGameMode::GameMsg_ConfirmMannerAdjustment, target.m_gid, 1, 0)
+        && !g_windowMgr.m_roomMessageBox && g_session.m_prohibitionHistory.Rows().size() == 1,
+        "failed send changed local history or showed an outcome");
     LoopbackPeer recoveredPeer(*connection);
     world.UnregisterActor(&target);
     Require(!choose(CGameMode::PlayerContext_DisconnectCharacter)

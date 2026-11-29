@@ -5764,3 +5764,8 @@ Traced the selected `01DF` blank reply and the separate server account-info flow
 ## 2026-11-29 — PK47.04 prohibition viewer moderation
 
 Wired Append, Erase and Reduce through the existing signed manner request. The viewer owns the account and server across selection and confirmation. The focused GM replay, full packet stream replay, Windows Qt build and plan consistency check passed. Live moderation and the original history result messages remain open.
+
+
+## 2026-11-29 — PK47.04 prohibition history result feedback
+
+Restored the three local result dialogs for positive manner actions and kept journal scope on the selected account and server. The focused replay verified three outcomes, failed sends and Qt dialog visibility. The full packet stream replay, Windows Qt build and plan consistency check passed. Live moderation and reload remain open.

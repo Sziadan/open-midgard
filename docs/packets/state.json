@@ -2046,7 +2046,7 @@
         "docs/packets/evidence/PK47.04-boundary.md",
         "docs/packets/evidence/PK47.04-gm-account-name.md"
       ],
-      "commit_subject": "packet(PK47.04): wire prohibition viewer moderation actions"
+      "commit_subject": "packet(PK47.04): show prohibition history results"
     },
     "PK48.01": {
       "status": "COMPLETED",

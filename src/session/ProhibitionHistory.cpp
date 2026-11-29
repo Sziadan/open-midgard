@@ -98,16 +98,16 @@ void ProhibitionHistory::Append(u32 aid, u32 gid, u32 duration, std::string serv
         server.substr(0, 31), aid, gid, duration, date, time});
 }
 
-bool ProhibitionHistory::RemoveLatest(u32 aid, const std::string& server, u32 duration)
+ProhibitionHistory::RemovalResult ProhibitionHistory::RemoveLatest(u32 aid, const std::string& server, u32 duration)
 {
     for (auto row = m_rows.end(); row != m_rows.begin();) {
         --row;
         if (row->aid != aid || row->server != server) continue;
-        if (row->duration > duration) return false;
+        if (row->duration > duration) return RemovalResult::InsufficientDuration;
         m_rows.erase(row);
-        return true;
+        return RemovalResult::Removed;
     }
-    return false;
+    return RemovalResult::Missing;
 }
 
 bool ProhibitionHistory::Assign(u32 aid, const std::string& server, const std::string& account)
