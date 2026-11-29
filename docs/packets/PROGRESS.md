@@ -5814,3 +5814,8 @@ Reviewed 13 later registry entries through the active skill-unit writer, cash-sh
 ## 2026-11-29 — PK47.04 guarded 08EC through 091D
 
 Reviewed 21 guarded entries. Preserved unknown directions and payloads for `08EC` through `08FB`, which have length-only entries or null callbacks. Traced the later spawn, walking and standing writers and their selected fixed layouts. Recorded the later party invite and booking registration aliases. The full packet replay and actor-resource ordering check passed.
+
+
+## 2026-11-29 — PK47.04 guarded 0922 through 096A
+
+Reconciled 18 later inputs and their selected equivalents. Recorded the pickup and buying-store reuse at `0938`, actor and character lookup distinctions, and absent selected password, item selection and store routes. The full packet replay, PacketVer22 zone-entry, legacy skill input and legacy actor and time checks passed.
