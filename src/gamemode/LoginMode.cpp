@@ -1644,6 +1644,19 @@ msgresult_t CLoginMode::SendMsg(int msg, msgparam_t wparam, msgparam_t lparam, m
     case LoginMsg_GetCharCount:
         return m_numChar;
 
+    case LoginMsg_RefreshCharacterRoster: {
+        if (!m_isConnected || m_subMode != LoginSubMode_CharSelect || m_nextSubMode != -1
+            || m_characterRequest != CharacterRequest::None
+            || ResolveAccountLoginVersion() != PacketProfile::PacketVer23LoginChain::kClientDate) return 0;
+        const char request[] = {static_cast<char>(0xA1), 0x09};
+        if (!CRagConnection::instance()->SendPacket(request, sizeof(request))) return 0;
+        m_threeCharacterRosterPage.clear();
+        m_characterRequest = CharacterRequest::RosterRefresh;
+        m_characterRequestSentAt = GetTickCount();
+        SetLoginStatus("Login: refreshing the character list.");
+        return 1;
+    }
+
     case LoginMsg_SelectCharacter:
         if (!m_isConnected || m_subMode != LoginSubMode_CharSelect || m_nextSubMode != -1
             || m_characterRequest != CharacterRequest::None) return 0;
@@ -2268,6 +2281,11 @@ void CLoginMode::PollNetwork()
         if (pkt.size() < 2) continue;
 
         const u16 id = static_cast<u16>(pkt[0]) | (static_cast<u16>(pkt[1]) << 8);
+        if (id == 0x099D) {
+            OnCharacterRosterPage(pkt);
+            continue;
+        }
+        if (id == 0x006B && m_characterRequest == CharacterRequest::RosterRefresh) continue;
         if (id == 0x0828 || id == 0x082A || id == 0x082C) {
             HandleScheduledDeletionReply(id, pkt);
             continue;
@@ -2406,6 +2424,7 @@ void CLoginMode::ReturnToSignIn(const char* message)
     m_characterListRequestedAt.reset();
     m_characterKeepaliveTick.reset();
     m_characterRequest = CharacterRequest::None;
+    m_threeCharacterRosterPage.clear();
     m_pendingDeleteCharGid = 0;
     m_pendingDeleteCharSlot = -1;
     ResetScheduledDeletion();
@@ -2451,6 +2470,9 @@ void CLoginMode::UpdateCharacterRequestTimeout(u32 now)
         return;
     }
     switch (m_characterRequest) {
+    case CharacterRequest::RosterRefresh:
+        ReturnToSignIn("Login: no complete character roster refresh received. Sign in again to retry.");
+        break;
     case CharacterRequest::Create:
         ReturnToSignIn("Login: no character creation result. Sign in again to check whether the character was created.");
         break;
@@ -3048,6 +3070,51 @@ void CLoginMode::OnAcceptChar(const std::vector<u8>& raw)
 }
 
 // ---------------------------------------------------------------------------
+void CLoginMode::OnCharacterRosterPage(const std::vector<u8>& pkt)
+{
+    if (m_subMode != LoginSubMode_CharSelect || m_nextSubMode != -1
+        || m_characterRequest != CharacterRequest::RosterRefresh) return;
+
+    constexpr size_t header = 4;
+    constexpr size_t recordSize = sizeof(LEGACY_CHARACTER_INFO_108);
+    if (pkt.size() < header || (pkt.size() - header) % recordSize != 0
+        || (pkt.size() - header) / recordSize > std::size(m_charInfo)
+        || (!m_threeCharacterRosterPage.empty() && pkt.size() != header)) {
+        ReturnToSignIn("Login: invalid character roster refresh.");
+        return;
+    }
+
+    const auto& page = m_threeCharacterRosterPage.empty() ? pkt : m_threeCharacterRosterPage;
+    const size_t count = (page.size() - header) / recordSize;
+    decltype(m_charInfo) decoded{};
+    for (size_t i = 0; i < count; ++i) {
+        LEGACY_CHARACTER_INFO_108 legacy{};
+        std::memcpy(&legacy, page.data() + header + i * recordSize, recordSize);
+        decoded[i] = ExpandLegacyCharacterInfo(legacy);
+        const auto& entry = decoded[i];
+        if (!entry.GID || static_cast<size_t>(entry.CharNum) >= std::size(m_charInfo)
+            || std::any_of(decoded, decoded + i, [&](const auto& previous) {
+                return previous.GID == entry.GID || previous.CharNum == entry.CharNum;
+            })) {
+            ReturnToSignIn("Login: invalid character identity or slot in roster refresh.");
+            return;
+        }
+    }
+    // The selected writer sends an empty terminator after exactly three records.
+    if (count == 3 && m_threeCharacterRosterPage.empty()) {
+        m_threeCharacterRosterPage = pkt;
+        return;
+    }
+    m_threeCharacterRosterPage.clear();
+    std::copy(std::begin(decoded), std::end(decoded), m_charInfo);
+    m_numChar = static_cast<int>(count);
+    m_characterRequest = CharacterRequest::None;
+    if (auto* chooser = g_windowMgr.m_selectCharWnd) {
+        chooser->SetInitialSelection(chooser->GetSelectedSlotNumber());
+    }
+    SetLoginStatus("Login: character list refreshed.");
+}
+
 // 0x006C  HC_REFUSE_ENTER  – char server refused entry
 // ---------------------------------------------------------------------------
 void CLoginMode::OnRefuseChar(const std::vector<u8>& raw)

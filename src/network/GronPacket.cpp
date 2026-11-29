@@ -37,6 +37,7 @@ void FillPacketSizeTable(PacketSizeTable& packetSizeTable)
     SetPacketSize(0x0069, kVariablePacketSize); // AC_ACCEPT_LOGIN (variable, has PacketLength)
     SetPacketSize(0x006A, 23);              // AC_REFUSE_LOGIN
     SetPacketSize(0x006B, kVariablePacketSize); // HC_ACCEPT_ENTER (variable char list)
+    SetPacketSize(0x099D, kVariablePacketSize); // HC_ACK_CHARINFO_PER_PAGE (requested roster refresh)
     SetPacketSize(0x006C, 3);               // HC_REFUSE_ENTER
     SetPacketSize(0x006D, 110);             // HC_ACCEPT_MAKECHAR
     SetPacketSize(0x006E, 3);               // HC_REFUSE_MAKECHAR

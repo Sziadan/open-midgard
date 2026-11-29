@@ -55,7 +55,8 @@ public:
         LoginMsg_CreateCharacter = 10037,
         LoginMsg_ReturnToCharSelect = 10038,
         LoginMsg_SelectClientInfo = 10039,
-        LoginMsg_SelectCharacterServer = 10040
+        LoginMsg_SelectCharacterServer = 10040,
+        LoginMsg_RefreshCharacterRoster = 10041
     };
 
     enum LoginSubMode {
@@ -164,10 +165,11 @@ private:
     std::optional<u32> m_zoneEntrySentAt;
     std::optional<u32> m_characterListRequestedAt;
     std::optional<u32> m_characterKeepaliveTick;
-    enum class CharacterRequest { None, Select, Create, Delete, ScheduledDelete };
+    enum class CharacterRequest { None, Select, Create, Delete, ScheduledDelete, RosterRefresh };
     CharacterRequest m_characterRequest = CharacterRequest::None;
     u32 m_characterRequestSentAt = 0;
     u32 m_characterRequestGid = 0;
+    std::vector<u8> m_threeCharacterRosterPage;
     bool OpenAccountConnection();
     void BeginAccountAuthentication(bool allowChallenge = true);
     bool SendConnectInfoChanged();
@@ -183,6 +185,7 @@ private:
     void OnAcceptLogin(const std::vector<u8>& pkt);   // 0x0069
     void OnRefuseLogin(const std::vector<u8>& pkt);   // 0x006A
     void OnAcceptChar(const std::vector<u8>& pkt);    // 0x006B
+    void OnCharacterRosterPage(const std::vector<u8>& pkt); // 0x099D
     void OnRefuseChar(const std::vector<u8>& pkt);    // 0x006C
     void OnAcceptMakeChar(const std::vector<u8>& pkt); // 0x006D
     void OnRefuseMakeChar(const std::vector<u8>& pkt); // 0x006E

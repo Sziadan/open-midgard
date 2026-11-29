@@ -1895,6 +1895,23 @@ void LoginAcceptCharacterListReplay()
             "local paging did not retain the last selected-profile slot");
         Require(SelectSocket(peer.peer.value, true, false, std::chrono::milliseconds(50)) == 0,
             "local character paging unexpectedly sent a request to the character server");
+
+        chooser->OnKeyDown(VK_F5);
+        Require(peer.ReceiveExact(2) == std::vector<u8>({0xa1, 0x09}),
+            "explicit roster refresh did not use the selected character connection");
+        std::vector<u8> refreshPage{0x9d, 0x09, 0x48, 0x01};
+        refreshPage.insert(refreshPage.end(), fullRoster.end() - 3 * kCharacterRecordLength, fullRoster.end());
+        peer.Send(refreshPage);
+        LoginModeReplayAccess::RunPollNetwork(mode);
+        Require(mode.GetCharCount() == 9, "three-record roster became visible before the terminator");
+        chooser->OnKeyDown(VK_F5);
+        Require(SelectSocket(peer.peer.value, true, false, std::chrono::milliseconds(50)) == 0,
+            "roster refresh sent a second request before the terminator");
+        awaitReply(mode, peer, {0x9d, 0x09, 0x04, 0x00}, "Login: character list refreshed.");
+        Require(mode.GetCharCount() == 3 && chooser->GetSelectedSlotNumber() == 8
+            && chooser->GetVisibleSlotDisplay(2, &slot) && slot.occupied && slot.name == "Spare",
+            "roster refresh did not atomically update the chooser and retain its selected slot");
+
         chooser->OnKeyDown(VK_RETURN);
         Require(mode.NextSubMode() == CLoginMode::LoginSubMode_SelectChar,
             "native chooser did not schedule the selected occupied slot");

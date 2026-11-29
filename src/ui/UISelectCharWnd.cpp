@@ -1738,6 +1738,9 @@ msgresult_t UISelectCharWnd::SendMsg(UIWindow* sender, int msg, msgparam_t wpara
 void UISelectCharWnd::OnKeyDown(int virtualKey)
 {
     switch (virtualKey) {
+    case VK_F5:
+        g_modeMgr.SendMsg(CLoginMode::LoginMsg_RefreshCharacterRoster, 0, 0, 0);
+        break;
     case VK_LEFT:
         MoveSelection(-1);
         break;
