@@ -6224,3 +6224,7 @@ The production `/memo` route sent `011D` on the selected isolated server. The cl
 ## 2026-11-29 — PK46.02 live player skill upgrade and refusal
 
 On the selected server, `0112` for a maxed skill and `0112` with zero points each left state unchanged without a reply. An explicit valid upgrade after refusal raised Heal to level two and consumed the remaining point. Both clients exited cleanly, SQL matched the observed levels and points, and two Windows replay checks passed. [Skill-up evidence](evidence/PK46.02-map-skill-up-request.md#isolated-live-upgrade-and-silent-refusal)
+
+## 2026-11-29 — PK46.02 live Qt skill-tree Apply queue
+
+The production window accepted two draft allocations from three clicks and sent only one queue despite repeated Apply. The queue waited for both server updates between requests. Zero points blocked drafting, and a real silent refusal with a deliberately stale local balance timed out with one request and no retry. All four clients exited normally, SQL verified the persisted levels, and the model and catalog checks passed. [Qt input evidence](evidence/PK46.02-map-skill-up-request.md#live-qt-skill-tree-input)

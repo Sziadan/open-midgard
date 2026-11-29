@@ -89,6 +89,17 @@ int main()
     assert(model.Learned(28)==1&&model.draft.empty());model.Reset();assert(model.Learned(28)==1);
     state.points=4;model.Sync(state);assert(apply.Poll(model,{28},8003)==0&&!apply.balanceUncertain);
 
+    // The selected server can refuse an upgrade without sending any reply.
+    model = Acolyte(2);
+    assert(model.Stage(28) && model.Stage(28));
+    apply = {};
+    assert(apply.Begin(model, 0));
+    assert(apply.Poll(model, {28}, 1) == 28);
+    assert(apply.Poll(model, {28}, 7001) == 0 && apply.active);
+    assert(apply.Poll(model, {28}, 7002) == 0 && !apply.active && !apply.balanceUncertain);
+    assert(model.draft.empty() && model.Learned(28) == 0 && model.Remaining() == 2);
+    assert(apply.Poll(model, {28}, 8000) == 0);
+
     model=Acolyte();assert(model.Stage(30));apply={};assert(apply.Begin(model,0));
     assert(apply.Poll(model,{},8001)==0&&!apply.active&&model.draft.empty());
     model=Acolyte();assert(model.Stage(30));apply={};assert(apply.Begin(model,0));
