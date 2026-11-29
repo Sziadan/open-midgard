@@ -552,9 +552,12 @@
       "commit_subject": "packet(PK15.04): make party leave outbound-only"
     },
     "PK15.05": {
-      "status": "IN_PROGRESS",
-      "evidence": ["docs/packets/evidence/PK48.04-guild-and-party-leaf-audit.md"],
-      "commit_subject": "test(PK15.05): verify party map entry HP delivery"
+      "status": "COMPLETED",
+      "evidence": [
+        "docs/packets/evidence/PK48.04-guild-and-party-leaf-audit.md",
+        "docs/packets/evidence/PK45.03-party-hp-update.md"
+      ],
+      "commit_subject": "test(PK15.05): close selected party lifecycle verification"
     },
     "PK16.01": {
       "status": "COMPLETED",

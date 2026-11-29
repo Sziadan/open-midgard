@@ -6104,3 +6104,7 @@ Two isolated `20080910` runs verified the managed create window's independent pi
 ## 2026-11-29 — PK15.05 live party HP and disband
 
 The entrant and observer each received the other player's current HP and activated their actor gauges. During leader disband, both clients cleared party membership and gauges while both players were still visible. Both returned to their rosters, and SQL confirmed the party was removed. Map-change acceptance remains open. [Live party HP evidence](evidence/PK45.03-party-hp-update.md#live-entry-and-disband)
+
+## 2026-11-29 — PK15.05 live map reunion and selected self-review
+
+The two clients retained party membership across Prontera and Izlude, cleared off-map gauges and marker positions, and restored them with the latest coordinates and HP on reunion. The selected self-review now closes PK15.05. Four Windows checks passed, and the tracker records 233 completed steps and 30 open. [Live map evidence](evidence/PK45.03-party-hp-update.md#live-map-change-and-reunion)
