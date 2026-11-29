@@ -6132,3 +6132,7 @@ Two Windows clients verified delivery, named refusal, global refusal, delivery a
 ## 2026-11-29 — PK16.04 live privacy and friend roster restoration
 
 The selected client changed equipment visibility, recall refusal, and party-invite refusal independently. A transfer from Prontera to the separate Izlude map server and a fresh login each restored all three settings and the saved friend roster. SQL matched the transfer and the later reset. Three Windows packet and entry checks passed. PK16.04 is complete, with 236 completed steps and 27 open. [Live restoration evidence](evidence/PK16.04-verification-boundary.md#live-privacy-and-friend-snapshot-across-map-servers)
+
+## 2026-11-29 — PK48.04 live friend presence
+
+Two reciprocal friends verified the selected 0201 snapshot and 0206 login and logout transitions from separate maps on one map server. The roster updated with notices both enabled and disabled, and SQL preserved both friend rows. [Live friend presence](evidence/PK34.02-friend-snapshot.md#live-reciprocal-friend-presence)
