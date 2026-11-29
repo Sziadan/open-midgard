@@ -314,6 +314,21 @@ void NpcDialogueActionsReplay()
         Require(SelectSocket(peer.peer.value, true, false, std::chrono::milliseconds(50)) == 0,
             "local shop cancel emitted a script-menu cancel or close packet");
         g_session.ClearNpcShopState();
+
+        struct RestoreNpcLocale {
+            ServiceType service = g_serviceType;
+            bool multi = g_multiLang;
+            int page = g_codePage;
+            ~RestoreNpcLocale() { g_serviceType = service; g_multiLang = multi; g_codePage = page; }
+        } restoreLocale;
+        g_serviceType = ServiceGermany;
+        g_multiLang = true;
+        g_codePage = 1252;
+        std::fill(textFrame.begin() + 8, textFrame.end(), 0);
+        textFrame[8] = 0xf0; // CP1254 g-breve, distinct from CP1252 eth.
+        FeedNpcDialoguePacket(mode, peer, textFrame);
+        Require(g_windowMgr.m_sayDialogWnd && g_windowMgr.m_sayDialogWnd->GetVisibleText() == "\xC4\x9F",
+            "German service must apply the Turkish charset marker before layout");
     }
 
     connection->Disconnect();

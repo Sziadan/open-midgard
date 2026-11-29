@@ -332,7 +332,7 @@ void UISayDialogWnd::DrawNativeFrame(HDC hdc) const
     const size_t end = (std::min)(m_textLines.size(), m_textOffset + GetViewerRowCount());
     for (size_t index = m_textOffset; index < end; ++index) {
         const int top = textRect.top + static_cast<int>(index - m_textOffset) * kViewerRowHeight;
-        DrawNpcMenuOptionColoredText(hdc, {textRect.left, top, textRect.right, top + kViewerRowHeight}, m_textLines[index]);
+        DrawNpcMenuOptionColoredText(hdc, {textRect.left, top, textRect.right, top + kViewerRowHeight}, m_textLines[index], true);
     }
 
     if (m_actionButton != ActionButton::None) {

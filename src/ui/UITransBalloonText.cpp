@@ -1,5 +1,6 @@
 #include "UITransBalloonText.h"
 #include "core/Globals.h"
+#include "core/SourceLanguageCharset.h"
 #include "gamemode/Mode.h"
 #include <algorithm>
 #include <cstring>
@@ -24,9 +25,7 @@ int Hex(char c){return c>='0' && c<='9'?c-'0':c>='a' && c<='f'?c-'a'+10:c>='A' &
 bool Marker(const std::string& s,std::size_t at){return g_multiLang && at+2<s.size() && s[at]=='|' && Hex(s[at+1])>=0 && Hex(s[at+2])>=0;}
 unsigned Page(int charset)
 {
-    switch(charset){case 128:return 932;case 129:return 949;case 134:return 936;case 136:return 950;case 161:return 1253;case 162:return 1254;
-    case 163:return 1258;case 177:return 1255;case 178:return 1256;case 186:return 1257;case 204:return 1251;case 222:return 874;case 238:return 1250;
-    default:return g_codePage>0?static_cast<unsigned>(g_codePage):0;}
+    return static_cast<unsigned>(ro::chat::SourceCodePageForCharset(charset, (std::max)(0, g_codePage)));
 }
 std::string Utf8(const std::string& bytes,unsigned page)
 {

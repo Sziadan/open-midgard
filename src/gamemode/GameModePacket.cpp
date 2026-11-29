@@ -16,6 +16,7 @@
 #include "PacketPadding.h"
 #include "core/Globals.h"
 #include "core/ClientInfoLocale.h"
+#include "core/SourceLanguageCharset.h"
 #include "Types.h"
 #include "core/File.h"
 #include "pathfinder/PathFinder.h"
@@ -4037,7 +4038,11 @@ void HandleNpcDialogText(CGameMode& mode, const PacketView& packet)
     if (!sayWnd) {
         return;
     }
-    sayWnd->AppendText(npcId, ExtractPacketString(packet, 8));
+    auto text = ExtractPacketString(packet, 8);
+    if (g_serviceType == ServiceGermany) {
+        text.insert(0, ro::chat::SourceCharsetPrefix(true, 0x1f));
+    }
+    sayWnd->AppendText(npcId, text);
 }
 
 void HandleNpcDialogClear(CGameMode& mode, const PacketView& packet)

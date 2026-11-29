@@ -24,11 +24,12 @@ void CheckCommandWindowUi(QGuiApplication& app,QQuickView& view,QtUiState* state
     struct Restore {
         int scale=GetConfiguredUiScalePercent(),folder=g_readFolderFirst,codePage=g_codePage;
         int battle=g_session.m_isBattle;
+        bool multi=g_multiLang;
         ServiceType service=g_serviceType;
         decltype(g_session.m_cmdOnOffSet) flags=g_session.m_cmdOnOffSet;
         std::filesystem::path cwd=std::filesystem::current_path();
         ~Restore(){g_windowMgr.RemoveAllWindows();g_session.m_cmdOnOffSet=std::move(flags);g_serviceType=service;
-            g_readFolderFirst=folder;g_codePage=codePage;g_session.m_isBattle=battle;SetRuntimeUiScalePercent(scale);std::filesystem::current_path(cwd);}
+            g_readFolderFirst=folder;g_codePage=codePage;g_multiLang=multi;g_session.m_isBattle=battle;SetRuntimeUiScalePercent(scale);std::filesystem::current_path(cwd);}
     } restore;
 
     const auto assets=std::filesystem::path(output.toStdString())/"command-window-assets";
@@ -223,6 +224,15 @@ void CheckCommandWindowUi(QGuiApplication& app,QQuickView& view,QtUiState* state
             && state->sayDialogText().contains(QStringLiteral("Red Potion"))
             && !state->sayDialogText().contains(QStringLiteral("^nItemID^")),
             "Qt say projection must receive the resolved item row");
+        say->ClearText();
+        g_multiLang = true;
+        say->AppendText(42, "|a2\xF0");
+        g_multiLang = restore.multi;
+        Require(adapter.syncGameplay(mode, RenderBackendType::LegacyDirect3D7,
+            RenderBackendType::LegacyDirect3D7, 0, 0)
+            && state->sayDialogText().contains(QString::fromUtf8("\xC4\x9F"))
+            && !state->sayDialogText().contains(QStringLiteral("|a2")),
+            "Qt say projection must receive the decoded Turkish character without its marker");
         say->ClearText();
         say->AppendText(42, "One\r\nTwo\r\nThree\r\nFour\r\nFive\r\nSix\r\nSeven");
         const RECT rail = say->GetScrollRect();

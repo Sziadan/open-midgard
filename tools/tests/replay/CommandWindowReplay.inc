@@ -195,6 +195,29 @@
             say->AppendText(42, "Zero ^nItemID^F!\r\nMalformed ^nItemID^?");
             Require(say->GetDisplayText() == "Zero \r\n!\r\nMalformed ^nItemID^?",
                 "Decimal zero must skip the item row and a marker without hex digits must stay literal");
+            const bool priorMultiLang = g_multiLang;
+            const int priorCodePage = g_codePage;
+            g_multiLang = true;
+            g_codePage = 1252;
+            say->ClearText();
+            say->AppendText(42, "^112233|cc" + std::string(33, '\xCF'));
+            std::string firstRow = "^112233";
+            for (int i = 0; i < 32; ++i) {
+                firstRow += "\xD0\x9F"; // U+041F, decoded from CP1251.
+            }
+            Require(say->GetVisibleText() == firstRow + "\r\n^112233\xD0\x9F",
+                "Say viewer must count the charset marker in the byte limit and carry its code page to the next row");
+            say->ClearText();
+            say->AppendText(42, std::string(34, 'A') + "|cc\xCF");
+            Require(say->GetVisibleText() == std::string(34, 'A') + "|\r\ncc\xD0\x9F",
+                "Say viewer must use source byte boundaries when a marker crosses the wrap point");
+            g_multiLang = false;
+            say->ClearText();
+            say->AppendText(42, "Keep |cc literal");
+            Require(say->GetVisibleText() == "Keep |cc literal",
+                "Disabled multilingual mode must keep the marker literal");
+            g_multiLang = priorMultiLang;
+            g_codePage = priorCodePage;
             g_windowMgr.DeleteWindow(say);
         }
         auto* close=window->GetButtons()[1];g_windowMgr.ProcessSourceHoverFrame(close->m_x+1,close->m_y+1);

@@ -3,6 +3,27 @@
 #include <string>
 
 namespace ro::chat {
+// GetCodePageFromCharset in Ref/Language.cpp.
+inline int SourceCodePageForCharset(unsigned charset, int fallback = 1252)
+{
+    switch (charset) {
+    case 128: return 932;
+    case 129: return 949;
+    case 134: return 936;
+    case 136: return 950;
+    case 161: return 1253;
+    case 162: return 1254;
+    case 163: return 1258;
+    case 177: return 1255;
+    case 178: return 1256;
+    case 186: return 1257;
+    case 204: return 1251;
+    case 222: return 874;
+    case 238: return 1250;
+    default: return fallback;
+    }
+}
+
 // CLanguage::GetLanguageCharset4FE720 uses the Windows primary/sublanguage IDs.
 inline unsigned SourceCharsetForLanguage(std::uint16_t language)
 {

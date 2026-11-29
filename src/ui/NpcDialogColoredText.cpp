@@ -1,6 +1,8 @@
 #include "NpcDialogColoredText.h"
 
 #include "core/Globals.h"
+#include "core/SourceLanguageCharset.h"
+#include "core/SourceTextCodec.h"
 #include "item/Item.h"
 #include "render/DC.h"
 
@@ -48,6 +50,42 @@ bool IsColorCodeAt(const std::string& t, size_t i)
         }
     }
     return true;
+}
+
+bool IsCharsetAt(std::string_view text, size_t at)
+{
+    return g_multiLang && at + 2 < text.size() && text[at] == '|'
+        && IsHexDigit(text[at + 1]) && IsHexDigit(text[at + 2]);
+}
+
+int MarkerCodePage(std::string_view text, size_t at)
+{
+    return ro::chat::SourceCodePageForCharset(HexValue(text[at + 1]) * 16 + HexValue(text[at + 2]));
+}
+
+std::string DecodeDialogueRow(std::string_view row, int page)
+{
+    std::string display;
+    const auto append = [&](std::string_view bytes) {
+        if (const auto decoded = ro::DecodeSourceText(bytes, page)) {
+            display += *decoded;
+        } else {
+            display += bytes;
+        }
+    };
+    size_t start = 0;
+    for (size_t i = 0; i < row.size();) {
+        if (IsCharsetAt(row, i)) {
+            append(row.substr(start, i - start));
+            page = MarkerCodePage(row, i);
+            i += 3;
+            start = i;
+        } else {
+            ++i;
+        }
+    }
+    append(row.substr(start));
+    return display;
 }
 
 bool TryConsumeColorCode(const std::string& t, size_t& i, COLORREF& out)
@@ -479,6 +517,14 @@ std::vector<std::string> SplitNpcSayDialogRows(const std::string& text, std::str
     constexpr size_t rowBytes = 35;
     constexpr std::string_view itemMarker = "^nItemID^";
     std::vector<std::string> rows;
+    const int basePage = ro::SelectedSourceTextCodePage();
+    int continuedPage = basePage;
+    for (size_t i = 0; i < text.size(); ++i) {
+        if (IsCharsetAt(text, i)) {
+            continuedPage = MarkerCodePage(text, i);
+            break;
+        }
+    }
     const auto advance = [](const std::string& bytes, size_t at) {
 #if RO_PLATFORM_WINDOWS
         if (g_codePage != 65001) {
@@ -489,14 +535,15 @@ std::vector<std::string> SplitNpcSayDialogRows(const std::string& text, std::str
         return NextTextBoundary(bytes, at, g_codePage == 65001);
     };
 
-    const auto appendRow = [&](const std::string& row) {
+    const auto appendRow = [&](const std::string& rawRow) {
+        const auto row = DecodeDialogueRow(rawRow, rows.empty() ? basePage : continuedPage);
         rows.push_back(carriedColor + row);
         for (size_t i = 0; i < row.size();) {
             if (IsColorCodeAt(row, i)) {
                 carriedColor = row.substr(i, 7);
                 i += 7;
             } else {
-                i = advance(row, i);
+                i = NextTextBoundary(row, i, true);
             }
         }
     };
@@ -576,7 +623,7 @@ int MeasureNpcSayDialogColoredTextHeight(HDC hdc, int width, const std::string& 
     return LayoutNpcSayDialogColoredText(hdc,RECT{0,0,width,1},text,0,true,utf8);
 }
 
-void DrawNpcMenuOptionColoredText(HDC hdc, const RECT& textRect, const std::string& text)
+void DrawNpcMenuOptionColoredText(HDC hdc, const RECT& textRect, const std::string& text, bool utf8)
 {
 #if RO_ENABLE_QT6_UI
     const int width = textRect.right - textRect.left;
@@ -622,10 +669,10 @@ void DrawNpcMenuOptionColoredText(HDC hdc, const RECT& textRect, const std::stri
         }
 
         const std::string seg = text.substr(start, i - start);
-        const int segWidth = MeasureTextWidth(metrics, seg, false);
+        const int segWidth = MeasureTextWidth(metrics, seg, utf8);
         const int avail = width - x;
         if (segWidth > avail) {
-            const QString elided = metrics.elidedText(ToQtText(seg, false), Qt::ElideRight, avail);
+            const QString elided = metrics.elidedText(ToQtText(seg, utf8), Qt::ElideRight, avail);
             if (!elided.isEmpty()) {
                 painter.setPen(QColor(GetRValue(color), GetGValue(color), GetBValue(color)));
                 painter.drawText(x, yBase + metrics.ascent(), elided);
@@ -633,7 +680,7 @@ void DrawNpcMenuOptionColoredText(HDC hdc, const RECT& textRect, const std::stri
             break;
         }
 
-        DrawTextRun(painter, metrics, x, yBase, color, seg, false);
+        DrawTextRun(painter, metrics, x, yBase, color, seg, utf8);
         x += segWidth;
     }
 
@@ -670,6 +717,16 @@ void DrawNpcMenuOptionColoredText(HDC hdc, const RECT& textRect, const std::stri
         const std::string seg = text.substr(start, i - start);
         SetTextColor(hdc, color);
         SIZE sz{};
+#if defined(_WIN32)
+        if (utf8) {
+            const auto wide = Utf8ToWide(seg);
+            const int count = static_cast<int>(wide.size());
+            GetTextExtentPoint32W(hdc, wide.data(), count, &sz);
+            ExtTextOutW(hdc, x, yBase, ETO_CLIPPED, &textRect, wide.data(), count, nullptr);
+            x += sz.cx;
+            continue;
+        }
+#endif
         GetTextExtentPoint32A(hdc, seg.c_str(), static_cast<int>(seg.size()), &sz);
         const int avail = textRect.right - x;
         if (sz.cx > avail) {
