@@ -5998,3 +5998,7 @@ Verified both Follow menu actions during active combat on the selected server. B
 ## 2026-11-29 — PK28.04 and PK29.04 live retry after a stalled chase
 
 Verified that both blocked pursuits retry once and clear their attack selections. After reopening both cells, the first Alt+right and Alt+left game-mode clicks used the real actor picker and produced new server attacks on the same visible targets. The fixture supplied the Alt state. Full packet replay, character-select return, and legacy item and movement checks passed. [Live stalled pursuit evidence](evidence/PK48.04-world-entry-and-companion-candidate.md#live-fresh-click-after-stalled-pursuit)
+
+## 2026-11-29 — PK28.04 and PK29.04 Windows companion mouse routes
+
+Verified both active companions through six Windows mouse events. Ordinary right-click opened the companion menu. Modified clicks routed independent actor and ground orders and reserved a mercenary attack without replacing either active selection. The fixture supplied Alt and Shift. The server accepted both ground moves, and the client returned to the roster. [Live Windows mouse routes](evidence/PK48.04-world-entry-and-companion-candidate.md#windows-mouse-routes-with-both-companions-active)
