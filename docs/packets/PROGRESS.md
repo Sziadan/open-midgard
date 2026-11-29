@@ -5609,3 +5609,9 @@ Commit subject `test(PK46.03): verify account sign-in controls over loopback`. N
 The server picker now has a production replay from 0069 to the selected second-page endpoint. Two endpoints listen on loopback. Only the selected peer receives the 17-byte 0065, then its raw AID and framed empty 006B open the character chooser through the normal login ticks. Full packet stream, world-entry handoff, and plan validation passed. Live server acceptance remains open. [Endpoint replay evidence](evidence/PK46.03-character-server-entry-path.md#selected-endpoint-and-roster-replay)
 
 Commit subject `test(PK46.03): verify selected character-server roster handoff`. Next is the PK48.04 audit of the remaining login and character rows.
+
+## 2026-11-29 — PK48.04 login and character leaf audit
+
+The selected login and character controls now have current ledger descriptions. All eleven unresolved rows have actionable acceptance gates for rename, SSO, slot moves, paging and OTP. The isolated server binary hashes and the separate OldRO client hash were checked. Six login and character CTests passed. No packet classification changed. [Leaf audit](evidence/PK48.04-login-and-character-leaf-audit.md)
+
+Commit subject `docs(PK48.04): reconcile login and character acceptance`. Next is PK45.02 actor and map acceptance reconciliation.
