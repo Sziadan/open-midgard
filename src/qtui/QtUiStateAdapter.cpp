@@ -237,6 +237,7 @@ void ClearGameplayUiState(QtUiState* state)
     state->setSayDialogAction(false, QString(), false, false);
     state->setSayDialogActionButton(QVariantMap{});
     state->setSayDialogScroll({});
+    state->setSayDialogAboveChat(false);
 
     state->setNpcInputVisible(false);
     state->setNpcInputGeometry(0, 0, 0, 0);
@@ -1380,6 +1381,7 @@ void PopulateSayDialogState(QtUiState* state)
     const UISayDialogWnd* const dialogWnd = g_windowMgr.m_sayDialogWnd;
     const bool visible = IsGameplayWindowVisible(state, dialogWnd);
     state->setSayDialogVisible(visible);
+    state->setSayDialogAboveChat(visible && g_windowMgr.IsSayDialogAboveChat());
     if (!visible) {
         state->setSayDialogGeometry(0, 0, 0, 0);
         state->setSayDialogText(QString());
@@ -4580,7 +4582,13 @@ QObject* QtUiStateAdapter::stateObject() const
     return m_state;
 }
 
-void QtUiStateAdapter::syncChat() { PopulateChatWindowState(m_state); }
+void QtUiStateAdapter::syncChat()
+{
+    PopulateChatWindowState(m_state);
+    if (m_state) {
+        m_state->setSayDialogAboveChat(m_state->sayDialogVisible() && g_windowMgr.IsSayDialogAboveChat());
+    }
+}
 void QtUiStateAdapter::syncMessenger() { PopulateFriendPartyState(m_state); }
 
 void QtUiStateAdapter::setLastInput(const QString& value)

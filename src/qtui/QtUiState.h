@@ -82,6 +82,7 @@ class QtUiState : public QObject {
     Q_PROPERTY(QVariantList npcMenuOptions READ npcMenuOptions NOTIFY npcMenuOptionsChanged)
     Q_PROPERTY(QVariantList npcMenuButtons READ npcMenuButtons NOTIFY npcMenuButtonsChanged)
     Q_PROPERTY(bool sayDialogVisible READ sayDialogVisible NOTIFY sayDialogVisibleChanged)
+    Q_PROPERTY(bool sayDialogAboveChat READ sayDialogAboveChat NOTIFY sayDialogAboveChatChanged)
     Q_PROPERTY(int sayDialogX READ sayDialogX NOTIFY sayDialogGeometryChanged)
     Q_PROPERTY(int sayDialogY READ sayDialogY NOTIFY sayDialogGeometryChanged)
     Q_PROPERTY(int sayDialogWidth READ sayDialogWidth NOTIFY sayDialogGeometryChanged)
@@ -389,6 +390,7 @@ public:
     const QVariantList& npcMenuOptions() const { return m_npcMenuOptions; }
     const QVariantList& npcMenuButtons() const { return m_npcMenuButtons; }
     bool sayDialogVisible() const { return m_sayDialogVisible; }
+    bool sayDialogAboveChat() const { return m_sayDialogAboveChat; }
     int sayDialogX() const { return m_sayDialogX; }
     int sayDialogY() const { return m_sayDialogY; }
     int sayDialogWidth() const { return m_sayDialogWidth; }
@@ -1061,6 +1063,14 @@ public:
         }
         m_sayDialogScroll = value;
         emit sayDialogScrollChanged();
+    }
+
+    void setSayDialogAboveChat(bool value) {
+        if (m_sayDialogAboveChat == value) {
+            return;
+        }
+        m_sayDialogAboveChat = value;
+        emit sayDialogAboveChatChanged();
     }
 
     void setNpcInputVisible(bool value) {
@@ -2077,6 +2087,7 @@ signals:
     void sayDialogVisibleChanged();
     void sayDialogGeometryChanged();
     void sayDialogTextChanged();
+    void sayDialogAboveChatChanged();
     void sayDialogScrollChanged();
     void sayDialogActionChanged();
     void npcInputVisibleChanged();
@@ -2280,6 +2291,7 @@ private:
     bool m_sayDialogActionPressed = false;
     QVariantMap m_sayDialogActionButton;
     QVariantMap m_sayDialogScroll;
+    bool m_sayDialogAboveChat = false;
     bool m_npcInputVisible = false;
     int m_npcInputX = 0;
     int m_npcInputY = 0;

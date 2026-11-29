@@ -279,6 +279,39 @@ void CheckCommandWindowUi(QGuiApplication& app,QQuickView& view,QtUiState* state
         Require(nativeSay.rect().contains(pixel) && qtSay.rect().contains(pixel)
             && nativeSay.pixelColor(pixel) == QColor("#b8b8b8") && qtSay.pixelColor(pixel) == QColor("#b8b8b8"),
             ("native and Qt must paint the say thumb at the same source position, got " + colors).c_str());
+
+        g_windowMgr.EnsureChatWindowVisible();
+        auto* chat = g_windowMgr.m_chatWnd;
+        chat->SetState(7);
+        chat->Move(say->m_x + 40, say->m_y - 10);
+        chat->SetWindowFocused(true);
+        const auto checkOverlap = [&](bool sayOnTop) {
+            Require(adapter.syncGameplay(mode, RenderBackendType::LegacyDirect3D7,
+                RenderBackendType::LegacyDirect3D7, pixel.x(), pixel.y()), "say overlap state sync failed");
+            Require(state->sayDialogAboveChat() == sayOnTop
+                && g_windowMgr.IsQtChatPointerTarget(pixel.x(), pixel.y()) == !sayOnTop,
+                "say overlap paint order and chat pointer gate must agree");
+            view.requestUpdate();
+            for (int i = 0; i < 10; ++i) {
+                app.processEvents();
+                QThread::msleep(20);
+            }
+            const auto frame = view.grabWindow();
+            Require(frame.rect().contains(pixel)
+                && (frame.pixelColor(pixel) == QColor("#b8b8b8")) == sayOnTop,
+                "the overlap pixel must show the thumb exactly when the say viewer is on top");
+            Require(frame.save(output + (sayOnTop ? "/say-stack.dialog.png" : "/say-stack.chat.png")),
+                "say overlap capture could not be saved");
+        };
+        checkOverlap(false);
+        click(say->m_x + 5, say->m_y + 5);
+        checkOverlap(true);
+        pressSayThumb();
+        pointer(WM_LBUTTONUP, thumbX, pixel.y());
+        click(say->m_x + say->m_w + 20, pixel.y());
+        checkOverlap(false);
+        g_windowMgr.DeleteWindow(chat);
+
         pressSayThumb();
         g_windowMgr.DeleteWindow(say);
         Require(!g_windowMgr.m_captureWindow && GetCapture() != g_hMainWnd,

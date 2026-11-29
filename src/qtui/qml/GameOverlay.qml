@@ -462,7 +462,17 @@ Item {
         }
     }
 
+    Item {
+        id: sayDialogBackLayer
+        anchors.fill: parent
+    }
+
     RoFrame {
+        id: sayDialog
+        readonly property bool overlapsChat: chatWindowChrome.visible
+            && x < chatWindowChrome.x + chatWindowChrome.width && x + width > chatWindowChrome.x
+            && y < chatWindowChrome.y + chatWindowChrome.height && y + height > chatWindowChrome.y
+        parent: uiState.sayDialogAboveChat && overlapsChat ? sayDialogFrontLayer : sayDialogBackLayer
         showTitle: false
         x: uiState.sayDialogX
         y: uiState.sayDialogY
@@ -1271,6 +1281,11 @@ Item {
             sourceRects: chatWindowChrome.chatUi.sourceRects || ({})
             expanded: chatWindowChrome.chatUi.expanded !== false
         }
+    }
+
+    Item {
+        id: sayDialogFrontLayer
+        anchors.fill: parent
     }
 
     RoFrame {

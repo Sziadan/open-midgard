@@ -1166,8 +1166,7 @@ void UIWindowMgr::EnsureChatWindowVisible()
             m_chatScrollLineOffset);
     }
 
-    m_children.remove(m_chatWnd);
-    m_children.push_back(m_chatWnd);
+    RaiseWindow(m_chatWnd);
     m_chatWndShow=1;
     m_chatWnd->SetShow(1);
 }
@@ -1906,8 +1905,7 @@ UIWindow* UIWindowMgr::MakeWindow(int windowId)
             m_sayDialogWnd = new UISayDialogWnd();
             m_children.push_back(m_sayDialogWnd);
         }
-        m_children.remove(m_sayDialogWnd);
-        m_children.push_back(m_sayDialogWnd);
+        RaiseWindow(m_sayDialogWnd);
         m_sayDialogWnd->SetShow(1);
         return m_sayDialogWnd;
 
@@ -3095,11 +3093,7 @@ void UIWindowMgr::OnLBtnDown(int x, int y)
         }
         if (topLevel) {
             if(dynamic_cast<UITipOfTheDayWnd*>(topLevel)){m_editWindow=topLevel;if(m_chatWnd)m_chatWnd->ClearInputFocus();}
-            auto found = std::find(m_children.begin(), m_children.end(), topLevel);
-            if (found != m_children.end() && std::next(found) != m_children.end()) {
-                m_children.erase(found);
-                m_children.push_back(topLevel);
-            }
+            RaiseWindow(topLevel);
         }
 
         // Ground prompts handle their own focus transition.
@@ -3397,6 +3391,24 @@ UIWindow* UIWindowMgr::HitTestWindow(int x, int y) const
 bool UIWindowMgr::HasWindowAtPoint(int x, int y) const
 {
     return (m_modalWindow && m_modalWindow->m_show) || ro::commerce::HitTest(x,y) || HitTestWindow(x, y) != nullptr;
+}
+
+bool UIWindowMgr::IsSayDialogAboveChat() const
+{
+    if (!m_sayDialogWnd || !m_sayDialogWnd->m_show || !m_chatWnd || !m_chatWnd->m_show) {
+        return false;
+    }
+    const auto chat = std::find(m_children.rbegin(), m_children.rend(), m_chatWnd);
+    return chat != m_children.rend() && std::find(m_children.rbegin(), chat, m_sayDialogWnd) != chat;
+}
+
+void UIWindowMgr::RaiseWindow(UIWindow* window)
+{
+    const auto found = std::find(m_children.begin(), m_children.end(), window);
+    if (found != m_children.end() && std::next(found) != m_children.end()) {
+        m_children.splice(m_children.end(), m_children, found);
+        window->Invalidate();
+    }
 }
 
 bool UIWindowMgr::IsQtChatPointerTarget(int x, int y) const

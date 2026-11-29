@@ -1230,6 +1230,9 @@ public:
         const bool chatTarget = pointerMessage && g_windowMgr.IsQtChatPointerTarget(pointerX, pointerY);
         const bool chatCaptured = g_windowMgr.m_chatWnd && g_windowMgr.m_chatWnd->IsQtPointerCaptured();
         const bool chatPointerEnabled = !g_windowMgr.m_captureWindow && chatTarget;
+        if (chatPointerEnabled && !HasFrontMenuUiVisible() && (msg == WM_LBUTTONDOWN || msg == WM_LBUTTONDBLCLK)) {
+            g_windowMgr.RaiseWindow(g_windowMgr.m_chatWnd);
+        }
         const bool commerceEnabled=!HasFrontMenuUiVisible() && !g_windowMgr.HasGameplayInputModal(pointerMessage) && ro::commerce::HasInput();
         const bool guildEnabled=commerceEnabled || (!HasFrontMenuUiVisible() && !g_windowMgr.HasGameplayInputModal() && g_windowMgr.CanRouteQtChatInput() && g_windowMgr.m_guildWnd && g_windowMgr.m_guildWnd->m_show!=0);
         if(g_windowMgr.m_guildWnd && guildEnabled && (msg==WM_LBUTTONDOWN || msg==WM_LBUTTONDBLCLK) && g_windowMgr.m_chatWnd) {
