@@ -5986,3 +5986,7 @@ Verified both active companions across a scripted same-map visibility gap on the
 ## 2026-11-29 — PK28.04 and PK29.04 live pursuit cancellation
 
 Verified zero-target `0233` for Lif and Mina while both were walking toward attack targets on the selected server. Each finished its existing walk, sent no pursuit retry or attack, and followed the owner back once idle. Server positions and attack targets confirmed the outcome. Full packet replay and character-select return passed. [Live cancellation evidence](evidence/PK48.04-world-entry-and-companion-candidate.md#live-companion-pursuit-cancellation)
+
+## 2026-11-29 — PK28.04 and PK29.04 live cancellation after attacks land
+
+Repeated each companion's target click after the server registered damage. Zero-target `0233` cleared server combat targets, both targets' HP stabilized, and fresh same-target clicks resumed damage. Full packet replay and character-select return passed. Explicit Follow while fighting remains open. [Live combat cancellation](evidence/PK48.04-world-entry-and-companion-candidate.md#live-companion-cancellation-after-attacks-land)
