@@ -6164,3 +6164,7 @@ Two isolated Windows clients verified sustained remote walking, a server-issued 
 ## 2026-11-29 — PK45.02 live GR2 combat
 
 The selected isolated server spawned both living GR2 models. Two Vulkan client runs verified the guardian's live 02E1 attack and return to idle. The repeat run observed the renderer completion flag before idle. The native model projection fixture and four focused Windows CTests passed. The matching deployed combat run remains open. [Live model evidence](evidence/PK45.02-gr2-live-model.md#isolated-server-combat)
+
+## 2026-11-29 — PK45.02 captured selected walking frame
+
+A live Prontera observer received a 67-byte 02EC with weapon look 70196, level 73, and font 7. The captured bytes are now a production socket replay for new actor creation, appearance, movement timing, and path. The existing synthetic replay remains the coverage for rollover and removal. Matching deployed-server acceptance remains open. [Walking evidence](evidence/PK45.02-server-walking-20080910.md#captured-selected-server-frame)

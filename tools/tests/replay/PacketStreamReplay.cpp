@@ -16274,6 +16274,67 @@ void SelectedActorWalkingAndRemovalReplay()
     g_session.SetServerTime(oldTime + 72);
     std::cout << "{\"case_id\":\"selected_actor_walking_and_removal\",\"outcome\":\"PASS\"}\n";
 }
+
+void CapturedSelectedActorWalkReplay()
+{
+    SetCase("captured_selected_actor_walk", "PK45.02", "rathena-20080910-02ec",
+        "captured remote walk -> production map receiver -> actor appearance and path");
+    // Unmodified 67-byte frame from the isolated Prontera observer.
+    const std::vector<u8> walk{
+        0xec, 0x02, 0x00, 0x72, 0x88, 0x1e, 0x00, 0xf4, 0x01, 0x00, 0x00, 0x00,
+        0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x34, 0x12, 0x01,
+        0x00, 0x00, 0x00, 0xeb, 0xce, 0x1d, 0x11, 0x00, 0x00, 0x00, 0x00, 0x00,
+        0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00,
+        0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x01, 0x25, 0x89, 0x62, 0x74, 0x91,
+        0x88, 0x05, 0x05, 0x49, 0x00, 0x07, 0x00,
+    };
+    constexpr u32 walkerId = 2001010;
+    constexpr u32 walkTick = 0x111dceebu;
+    C3dAttr attr;
+    attr.m_width = attr.m_height = 170;
+    attr.m_zoom = 10;
+    attr.m_cells.resize(attr.m_width * attr.m_height);
+    CWorld world;
+    world.m_attr = &attr;
+    CGameMode mode;
+    mode.m_world = &world;
+    CMode* const oldMode = SkillPacketReplayAccess::Current();
+    const int oldModeType = SkillPacketReplayAccess::CurrentType();
+    SkillPacketReplayAccess::SetCurrent(&mode);
+    const auto oldTime = g_session.GetServerTime();
+    const u32 oldAccountId = g_session.m_aid;
+    const u32 oldCharacterId = g_session.m_gid;
+    g_session.m_aid = 2001011;
+    g_session.m_gid = 501004;
+    g_session.SetServerTime(walkTick + 72u);
+    CGameModePacketRouter router;
+    RegisterDefaultGameModePacketHandlers(router);
+    TestConnection connection;
+    LoopbackPeer peer(connection);
+    peer.Send(walk);
+    WaitKernelPending(connection, static_cast<int>(walk.size()));
+    Require(mode.ProcessNetworkUpdate(connection, router, 8, GetTickCount()) && connection.BufferedBytes() == 0,
+        "captured 02EC did not dispatch as one full frame");
+    const auto entry = mode.m_runtimeActors.find(walkerId);
+    const auto* walker = entry == mode.m_runtimeActors.end() ? nullptr : dynamic_cast<const CPc*>(entry->second);
+    Require(walker != nullptr, "captured 02EC did not create the remote player");
+    Require(walker->m_weapon == 70196 && walker->m_shield == 0, "captured 02EC changed the full weapon look");
+    Require(walker->m_charfont == 7 && walker->m_clevel == 73 && walker->m_speed == 500,
+        "captured 02EC lost the font, level or speed");
+    Require(walker->m_isMoving && !walker->m_path.m_cells.empty() && walker->m_moveStartTime == walkTick
+            && walker->m_path.m_cells.front().x == 150 && walker->m_path.m_cells.front().y == 150
+            && walker->m_path.m_cells.back().x == 157 && walker->m_path.m_cells.back().y == 145,
+        "captured 02EC lost the selected walking path or timestamp");
+    connection.Disconnect();
+    g_pathFinder.SetMap(nullptr);
+    world.ClearFixedObjects();
+    SkillPacketReplayAccess::Restore(oldMode, oldModeType);
+    g_session.m_aid = oldAccountId;
+    g_session.m_gid = oldCharacterId;
+    g_session.SetServerTime(oldTime + 72);
+    std::cout << "{\"case_id\":\"captured_selected_actor_walk\",\"outcome\":\"PASS\"}\n";
+}
+
 #include "ChatWindowStateReplay.inc"
 #include "ChatNoticeRoutingReplay.inc"
 #include "ui/UIAuctionWnd.h"
@@ -16839,6 +16900,7 @@ int main(int argc,char** argv){try{
     RentalItemPacketReplay();
     CorpsePacketReplay();
     SelectedActorWalkingAndRemovalReplay();
+    CapturedSelectedActorWalkReplay();
     ChatWindowStateReplay();
     ChatNoticeRoutingReplay();
     ChatNoticeProducerReplay();
