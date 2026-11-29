@@ -945,7 +945,7 @@ void MapTransitionLifetimeReplay()
         LoopbackPeer ackPeer(*singleton);
         CWorld world;
         CPlayer player;
-        player.m_gid = g_session.m_gid;
+        player.m_gid = g_session.m_aid;
         CView view;
         C3dAttr attr;
         attr.m_width = 3;
@@ -961,6 +961,7 @@ void MapTransitionLifetimeReplay()
         CGameMode mode;
         mode.m_world = &world;
         mode.m_view = &view;
+        mode.m_runtimeActors.emplace(player.m_gid, &player);
         mode.m_mapLoadingStage = CGameMode::MapLoading_None;
         constexpr u32 previousRoomId = 0x11223344u;
         mode.m_chatRoomListings[previousRoomId].info.roomId = previousRoomId;
@@ -1235,8 +1236,9 @@ void MapTransitionLifetimeReplay()
             && world.m_isEventPVPMode && g_session.m_curMapType == 19 && g_session.m_isMinEffect,
             "same-map reuse lost the active map rules");
         Require(mode.m_characterNameCache.empty() && mode.m_characterNameReqTimer.empty(),"same-map reuse retained character-name state");
-        Require(mode.m_partyPosList.empty() && mode.m_runtimeActors.at(g_session.m_gid) == &player,
-            "same-map reuse did not clear legacy dots while retaining the player");
+        Require(mode.m_partyPosList.empty() && mode.m_runtimeActors.size() == 1
+            && mode.m_runtimeActors.count(g_session.m_aid) && mode.m_runtimeActors.at(g_session.m_aid) == &player,
+            "same-map reuse did not retain exactly one owning player entry under the account ID");
 
         // clif_refresh_storagewindow sends only populated categories, then 00F2.
         // The pre-warp equipment row must remain gone when only the normal list arrives.

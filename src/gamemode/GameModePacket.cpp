@@ -4671,17 +4671,17 @@ void PrepareSameMapWarpReuse(CGameMode& mode)
 
     for (auto it = mode.m_runtimeActors.begin(); it != mode.m_runtimeActors.end(); ) {
         CGameActor* actor = it->second;
-        if (!actor || actor == player || it->first == g_session.m_gid || it->first == g_session.m_aid) {
+        if (actor == player && it->first == player->m_gid) {
             ++it;
             continue;
         }
 
-        if (mode.m_world) {
+        if (actor && actor != player) {
             mode.m_world->NotifyActorDeleted(actor);
             mode.m_world->UnregisterActor(actor);
+            actor->UnRegisterPos();
+            delete actor;
         }
-        actor->UnRegisterPos();
-        delete actor;
         it = mode.m_runtimeActors.erase(it);
     }
 
@@ -4738,7 +4738,9 @@ void PrepareSameMapWarpReuse(CGameMode& mode)
         pc->InvalidateBillboard();
     }
 
-    mode.m_runtimeActors[g_session.m_gid] = player;
+    // The runtime map owns the player by its map actor ID, which is normally
+    // the account ID. A second entry under the character ID would delete it twice.
+    mode.m_runtimeActors[player->m_gid] = player;
     mode.m_actorPosList[g_session.m_gid] = CellPos{ g_session.m_playerPosX, g_session.m_playerPosY };
     mode.m_aidList[g_session.m_gid] = GetTickCount();
     mode.m_lastPcGid = g_session.m_gid;

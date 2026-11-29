@@ -6140,3 +6140,7 @@ Two reciprocal friends verified the selected 0201 snapshot and 0206 login and lo
 ## 2026-11-29 — PK27.04 live feeding and owner follow
 
 The selected server accepted one confirmed feed, consumed Apple Juice, then rejected the next feed with no food while preserving pet state. The owned Poring followed the owner after a world ground click, and SQL confirmed the updated pet and inventory after logout. Five Windows packet checks passed. Capture, hatch, and pet ownership across warp or return to egg remain open. [Live pet feeding](evidence/PK27.02-pet-feed-action.md#live-feed-and-missing-food-refusal) [Live pet follow](evidence/PK27.03-pet-follow-and-warp.md#live-owner-follow)
+
+## 2026-11-29 — PK27.04 live capture, hatch, same-map warp and return
+
+The selected Windows client verified capture refusal and success, hatch through the egg list, refreshed pet ownership after a same-map warp, and return to the same egg. Fixed a logout crash caused by the same-map warp registering the player twice under distinct account and character IDs. The rebuilt client exited cleanly and SQL confirmed the returned egg. Pet re-entry on a different map server remains open. [Live lifecycle and crash evidence](evidence/PK27.03-pet-map-ownership.md#live-capture-hatch-warp-and-return-to-egg)
