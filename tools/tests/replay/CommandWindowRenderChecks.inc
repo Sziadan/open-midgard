@@ -428,6 +428,34 @@ void CheckCommandWindowUi(QGuiApplication& app,QQuickView& view,QtUiState* state
         Require(basic->m_y==250 && item->m_y==250 && equipment->m_y==250,
             "basic-info drag did not carry the direct and transitive followers");
         end();
+        {
+            arrange();
+            UIFrameWnd itemPeer;
+            UIFrameWnd equipmentPeer;
+            struct RestoreDragPeers {
+                UIWindow* first;
+                UIWindow* second;
+                ~RestoreDragPeers() {
+                    g_windowMgr.m_children.remove(first);
+                    g_windowMgr.m_children.remove(second);
+                }
+            } restoreDragPeers{&itemPeer,&equipmentPeer};
+            itemPeer.Resize(40,80);
+            itemPeer.Move(item->m_x+45,245);
+            itemPeer.SetShow(1);
+            equipmentPeer.Resize(40,80);
+            equipmentPeer.Move(equipment->m_x+45,257);
+            equipmentPeer.SetShow(1);
+            g_windowMgr.m_children.push_back(&itemPeer);
+            g_windowMgr.m_children.push_back(&equipmentPeer);
+            begin();
+            move(30);
+            Require(basic->m_y==257 && item->m_y==257 && equipment->m_y==257,
+                "drag group did not use the strongest follower snap correction");
+            Require(itemPeer.m_y==245 && equipmentPeer.m_y==257,
+                "drag group moved an unlinked peer");
+            end();
+        }
         arrange();
         Require(mode.SubmitSourceChat("/window",{},nullptr) && !g_session.m_isWindow,
             "linked window fixture could not disable peer links");

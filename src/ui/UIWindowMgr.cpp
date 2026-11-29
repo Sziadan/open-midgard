@@ -1039,7 +1039,7 @@ void UIWindowMgr::SnapWindowToNearby(UIWindow* window, int* x, int* y,
 
     *x = snappedX;
     *y = snappedY;
-    ClampWindowToClient(x, y, window->m_w, window->m_h);
+    if (!movingGroup) ClampWindowToClient(x, y, window->m_w, window->m_h);
 }
 
 namespace {
@@ -1091,17 +1091,26 @@ void UIWindowMgr::DragFrameWindow(UIWindow* window, int x, int y)
     }
     m_frameDragGroup = CollectFrameSnapGroup(window, m_frameDragGroup);
     const auto& group = m_frameDragGroup;
-    SnapWindowToNearby(window, &x, &y, &group);
+    const int desiredDx = x - window->m_x;
+    const int desiredDy = y - window->m_y;
+    int correctionX = 0, correctionY = 0;
     int left = window->m_x, top = window->m_y;
     int right = left + window->m_w, bottom = top + window->m_h;
-    for (const auto* member : group) {
+    for (auto* member : group) {
+        const int proposedX = member->m_x + desiredDx;
+        const int proposedY = member->m_y + desiredDy;
+        int snappedX = proposedX, snappedY = proposedY;
+        SnapWindowToNearby(member, &snappedX, &snappedY, &group);
+        // The reference takes the strongest correction per axis across the master and its followers.
+        if (std::abs(snappedX - proposedX) > std::abs(correctionX)) correctionX = snappedX - proposedX;
+        if (std::abs(snappedY - proposedY) > std::abs(correctionY)) correctionY = snappedY - proposedY;
         left = std::min(left, member->m_x);
         top = std::min(top, member->m_y);
         right = std::max(right, member->m_x + member->m_w);
         bottom = std::max(bottom, member->m_y + member->m_h);
     }
-    int groupX = left + x - window->m_x;
-    int groupY = top + y - window->m_y;
+    int groupX = left + desiredDx + correctionX;
+    int groupY = top + desiredDy + correctionY;
     ClampWindowToClient(&groupX, &groupY, right-left, bottom-top);
     const int dx = groupX-left, dy = groupY-top;
     for (auto* member : group) member->Move(member->m_x+dx, member->m_y+dy);
