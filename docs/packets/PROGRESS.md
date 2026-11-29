@@ -5904,3 +5904,8 @@ Crosswalked 17 historical identities covering the Lapine synthesis window, reque
 ## 2026-11-29 — PK47.04 preview, camera, guild, and trade variants
 
 Crosswalked 11 variants through `0A96`. A MinGW compile-only check confirmed the 94-byte guild summary and 44-byte expulsion row layouts for Main `20161019` and RE `20160921`. The early RE expulsion writer guard references a field absent from its selected row. The full selected packet stream replay passed. Original-client behavior remains open. Continue with refining, guild member list, move failure, and item upgrade packets.
+
+
+## 2026-11-29 — PK47.04 refining and upgrade variants through 0AB9
+
+Crosswalked 12 historical identities for refining, guild roster, move failure, and Lapine upgrade. The refining open and material writers use an earlier gate than their packet declarations. No move-failure writer was found. The full selected packet stream replay passed. Original-client behavior remains open. Continue with later party, warp, login, and character packets.
