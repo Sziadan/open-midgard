@@ -984,6 +984,7 @@ void CheckInventoryMutationUi(QGuiApplication& app,QQuickView& view,QtUiState* u
     ITEM_INFO auctionItem{};
     auctionItem.m_itemIndex=42;
     auctionItem.SetItemId(1201);
+    auctionItem.m_itemType=5;
     auctionItem.m_num=2;
     auctionItem.m_isIdentified=1;
     g_session.SetInventoryItem(auctionItem);
@@ -1017,6 +1018,39 @@ void CheckInventoryMutationUi(QGuiApplication& app,QQuickView& view,QtUiState* u
     Require(stagedAuction.save(output+"/inventory-mutation-auction-staged.native.png"),"native auction stage save failed");
     ++frames;
     Require(std::string_view(focusAuctionEdit(396)->GetText())=="24","auction hours lost their default");
+
+    // The stream replay captures the outgoing commands. Start from the
+    // corresponding pending states and drive the real receive handlers.
+    mode.m_auctionTransaction=CGameMode::AuctionTransaction::Register;
+    Dispatch(mode,{0x50,2,1});
+    Require(mode.m_auctionStaging.stagedIndex==0,"accepted registration did not settle the first unit");
+    g_windowMgr.ShowItemInfoWindow(*reserved,500,250,ItemInfoSource::Inventory,ItemInfoAction::ForceUpdate);
+    sync();
+    UIItemInfoWnd::DisplayData auctionDetail;
+    Require(uiState->itemInfoVisible() && g_windowMgr.m_itemInfoWnd->GetDisplayDataForQt(&auctionDetail)
+        && auctionDetail.itemId==1201,"auction fixture did not open the remaining inventory unit");
+    mode.m_auctionStaging.pendingIndex=42;
+    mode.m_auctionStaging.pendingItemId=1201;
+    Dispatch(mode,{0x56,2,42,0,0});
+    Require(!g_session.GetInventoryItemByIndex(42) && mode.m_auctionStaging.stagedIndex==42,
+        "auction stage acceptance did not reserve the last unit");
+    mode.m_auctionTransaction=CGameMode::AuctionTransaction::Register;
+    Dispatch(mode,{0x50,2,4});
+    std::vector<u8> auctionRefund{0xd4,2,42,0,1,0,0xb1,4,1,0,0,0,0,0,0,0,0,0,0,2,0,5};
+    auctionRefund.resize(29);
+    Dispatch(mode,auctionRefund);
+    sync();
+    const auto* refunded=g_session.GetInventoryItemByIndex(42);
+    Require(refunded && refunded->GetItemId()==1201 && refunded->m_num==1
+        && !g_windowMgr.m_itemInfoWnd->HasItem() && !uiState->itemInfoVisible(),
+        "same-slot auction refund revived the detail of the reserved unit");
+    g_windowMgr.ShowItemInfoWindow(*refunded,500,250,ItemInfoSource::Inventory,ItemInfoAction::ForceUpdate);
+    sync();
+    Require(uiState->itemInfoVisible() && g_windowMgr.m_itemInfoWnd->GetDisplayDataForQt(&auctionDetail)
+        && auctionDetail.itemId==1201,"refunded auction unit could not open a fresh detail");
+    g_windowMgr.m_itemInfoWnd->SetShow(0);
+    cases.push_back(QJsonObject{{"case","auction staging retires detail before same-slot registration refund"},{"outcome","PASS"}});
+
     Dispatch(mode,{0x5f,2,1,0,0,0});
     Dispatch(mode,auctionPage);
     Require(!g_windowMgr.m_auctionWnd && !g_windowMgr.m_editWindow && !mode.m_auctionSearch.open
