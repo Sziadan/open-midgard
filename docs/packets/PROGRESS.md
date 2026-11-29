@@ -6256,3 +6256,7 @@ The isolated server settled the quoted discount and overcharge and preserved the
 ## 2026-11-29 — PK37.02 NPC sell payout preview at the Zeny cap
 
 Native and Qt sell windows now show the expected payout when the quote exceeds the room in the wallet. Render checks covered a five-Zeny payout, zero payout at the cap, and a sale that fits exactly. The isolated server again credited the displayed five Zeny and SQL confirmed the item removal. [Payout evidence](evidence/PK37.09-npc-transactions.md#npc-sell-payout-at-the-zeny-cap)
+
+## 2026-11-29 — PK37.02 live NPC purchase weight and capacity refusals
+
+The selected server returned `00CA` result `2` for an overweight order and result `3` for a full inventory. Both clients showed the matching notice and kept their money and items. A smaller order and a retry after freeing one slot each succeeded. Both clients exited normally and SQL confirmed settlement. [NPC purchase limits](evidence/PK37.09-npc-transactions.md#live-weight-and-inventory-limits)
