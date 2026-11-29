@@ -200,6 +200,29 @@ void CheckInventoryMutationUi(QGuiApplication& app,QQuickView& view,QtUiState* u
     Require(emptyNative.save(output+"/inventory-mutation-stack-removed.native.png"),"save removed-stack native frame failed");++frames;
     cases.push_back(QJsonObject{{"case","00AF zero preserves, positive count decrements and full removal clears bound detail"},{"outcome","PASS"}});
 
+    // These packet pairs intentionally dispatch before any UI refresh.
+    Dispatch(mode,pickup);
+    const std::array<std::vector<u8>,3> removals{{
+        {0xaf,0,2,0,2,0},
+        {0xa8,0,2,0,0,0,1},
+        {0xe8,2,4,0}
+    }};
+    for (const auto& removal : removals) {
+        potion = g_session.GetInventoryItemByIndex(2);
+        Require(potion && potion->GetItemId()==501 && potion->m_num==2,
+            "inventory detail reuse fixture lost its starting stack");
+        g_windowMgr.ShowItemInfoWindow(*potion,500,250,ItemInfoSource::Inventory,ItemInfoAction::ForceUpdate);
+        checkDetail(2);
+        Dispatch(mode,removal);
+        Dispatch(mode,pickup);
+        sync();
+        const auto message = "same-ID inventory replacement opened the old detail after packet " + std::to_string(removal[0]);
+        Require(rowCount(2,2) && tileCount(2,2) && !detail->HasItem()
+            && !Find(view.rootObject(),"itemInfoWindow")->isVisible(), message.c_str());
+    }
+    Dispatch(mode,removals.front());
+    cases.push_back(QJsonObject{{"case","ordinary inventory withdrawals and empty snapshots retire detail before same-ID reuse"},{"outcome","PASS"}});
+
     // The NPC refine script sends a presentation removal and re-add after
     // success or downgrade. Render between frames as TCP may split that pair.
     auto refineSeed = Equipment(0xd0,true,0);
