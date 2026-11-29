@@ -125,7 +125,7 @@
       "commit_subject": "packet(PK03.02): replay production packet stream framing"
     },
     "PK03.03": {
-      "status": "IN_PROGRESS",
+      "status": "COMPLETED",
       "evidence": [
         "docs/packets/evidence/PK03.03-outbound-transport.md",
         "docs/packets/evidence/PK03.03-outbound-transport.jsonl",
