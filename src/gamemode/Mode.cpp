@@ -2,7 +2,6 @@
 #include "LoginMode.h"
 #include "GameMode.h"
 #include "DebugLog.h"
-#include "core/ClientInfoLocale.h"
 #include "core/MainLoopWatchdog.h"
 #include "qtui/QtUiRuntime.h"
 #include "render/Renderer.h"
@@ -20,19 +19,6 @@
 #include <windows.h>
 
 namespace {
-
-std::string ChooseRandomLoadingWallpaper()
-{
-    RefreshDefaultLoadingScreenList();
-    const std::vector<std::string>& loadingScreens = GetLoadingScreenList();
-    if (loadingScreens.empty()) {
-        return {};
-    }
-
-    const DWORD tick = GetTickCount();
-    const size_t index = static_cast<size_t>(tick % static_cast<DWORD>(loadingScreens.size()));
-    return loadingScreens[index];
-}
 
 bool QueueFullScreenOverlayQuad(CTexture* texture, int width, int height, float sortKey)
 {
@@ -108,8 +94,7 @@ bool QueueLoadingMenuOverlayQuad(int width, int height)
 
 void DrawLoadingScreenFrame(const char* message, float progress)
 {
-    const std::string wallpaperName = ChooseRandomLoadingWallpaper();
-    g_windowMgr.ShowLoadingScreen(wallpaperName, message ? message : "Loading...", progress);
+    g_windowMgr.ShowLoadingScreen(message ? message : "Loading...", progress);
     g_windowMgr.OnProcess();
     const bool hasLegacyDevice = GetRenderDevice().GetLegacyDevice() != nullptr;
     if (!hasLegacyDevice && IsQtUiRuntimeEnabled() && g_hMainWnd) {

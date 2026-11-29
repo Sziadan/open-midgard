@@ -1,5 +1,6 @@
 #include "UIGroundSkillTextWnd.h"
 #include "UIWindowMgr.h"
+#include "core/ClientInfoLocale.h"
 #include "gamemode/Commerce.h"
 #include "network/Connection.h"
 #include "UILoadingWnd.h"
@@ -3222,11 +3223,10 @@ bool UIWindowMgr::SetWallpaperFromGameData(const std::string& wallpaperName) {
     return false;
 }
 
-void UIWindowMgr::ShowLoadingScreen(const std::string& wallpaperName, const std::string& message, float progress)
+void UIWindowMgr::ShowLoadingScreen(const std::string& message, float progress)
 {
-    const bool loadingAlreadyVisible = IsLoadingScreenVisible(*this);
-    if (!wallpaperName.empty() && !loadingAlreadyVisible) {
-        SetWallpaperFromGameData(wallpaperName);
+    if (!IsLoadingScreenVisible(*this)) {
+        SetWallpaperFromGameData(ChooseLoadingScreen());
     }
 
     UILoadingWnd* loadingWnd = m_loadingWnd ? m_loadingWnd : static_cast<UILoadingWnd*>(MakeWindow(WID_LOADINGWND));

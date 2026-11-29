@@ -16,6 +16,8 @@ namespace {
 
 std::vector<ClientInfoConnection> g_clientInfoConnections;
 int g_selectedClientInfoIndex = 0;
+bool g_randomLoadingScreens = true;
+std::size_t g_nextLoadingScreen = 0;
 
 std::string ToLowerAscii(std::string value)
 {
@@ -476,8 +478,23 @@ const std::vector<std::string>& GetLoadingScreenList() {
     return g_loadingScreenList;
 }
 
-void RefreshDefaultLoadingScreenList() {
-    EnsureDefaultLoadingScreens();
+std::string ChooseLoadingScreen() {
+    const auto& screens = GetLoadingScreenList();
+    if (g_randomLoadingScreens && !screens.empty()) {
+        return screens[static_cast<std::size_t>(std::rand()) % screens.size()];
+    }
+    if (!g_randomLoadingScreens && g_nextLoadingScreen < screens.size()) {
+        return screens[g_nextLoadingScreen++];
+    }
+    g_nextLoadingScreen = 0;
+    return "data\\texture\\"
+        "\xC0\xAF\xC0\xFA\xC0\xCE\xC5\xCD\xC6\xE4\xC0\xCC\xBD\xBA"
+        "\\loading00.jpg";
+}
+
+bool ToggleRandomLoadingScreens() {
+    g_randomLoadingScreens = !g_randomLoadingScreens;
+    return g_randomLoadingScreens;
 }
 
 const std::vector<ClientInfoConnection>& GetClientInfoConnections()

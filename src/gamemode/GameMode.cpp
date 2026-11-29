@@ -4597,19 +4597,6 @@ void NormalizeSessionMapName(char* mapName)
     }
 }
 
-std::string ChooseRandomLoadingWallpaper()
-{
-    RefreshDefaultLoadingScreenList();
-    const std::vector<std::string>& loadingScreens = GetLoadingScreenList();
-    if (loadingScreens.empty()) {
-        return {};
-    }
-
-    const DWORD tick = GetTickCount();
-    const size_t index = static_cast<size_t>(tick % static_cast<DWORD>(loadingScreens.size()));
-    return loadingScreens[index];
-}
-
 void UpdateMapLoadingUi(CGameMode& mode, const char* message, float progress)
 {
     g_windowMgr.UpdateLoadingScreen(message ? message : "Loading...", progress);
@@ -11537,8 +11524,7 @@ void CGameMode::OnInit(const char* worldName) {
     g_windowMgr.RemoveAllWindows();
     g_windowMgr.SetLoginStatus("");
     g_windowMgr.OpenSourceStartupTip();
-    m_loadingWallpaperName = ChooseRandomLoadingWallpaper();
-    g_windowMgr.ShowLoadingScreen(m_loadingWallpaperName, "Preparing loading screen...", 0.02f);
+    g_windowMgr.ShowLoadingScreen("Preparing loading screen...", 0.02f);
 
     m_cursorActNum = 0;
     m_cursorMotNum = 0;
@@ -11840,7 +11826,6 @@ void CGameMode::OnExit() {
     m_mapLoadingStartTick = 0;
     m_mapLoadingAckTick = 0;
     m_lastActorBootstrapPacketTick = 0;
-    m_loadingWallpaperName.clear();
 }
 void CGameMode::PruneCompassMarkers(u32 now)
 {

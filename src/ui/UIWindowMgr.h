@@ -243,7 +243,7 @@ public:
     void DrawWallpaperToDC(HDC targetDC, int width, int height);
     void SetWallpaper(CBitmapRes* bitmap);
     bool SetWallpaperFromGameData(const std::string& wallpaperName);
-    void ShowLoadingScreen(const std::string& wallpaperName, const std::string& message, float progress);
+    void ShowLoadingScreen(const std::string& message, float progress);
     void UpdateLoadingScreen(const std::string& message, float progress);
     void HideLoadingScreen();
     void SendMsg(int msg, msgparam_t wparam, msgparam_t lparam, msgparam_t noticeType = 0, msgparam_t talker = 0);

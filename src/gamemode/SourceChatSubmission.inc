@@ -561,6 +561,11 @@ msgresult_t CGameMode::ProcessSourceTalk(int type,const std::array<std::string,3
             packet[6+i]=static_cast<u8>(static_cast<u32>(g_session.m_gid)>>(8*i));}
         return CRagConnection::instance()->SendPacket(reinterpret_cast<const char*>(packet.data()),static_cast<int>(packet.size()))?1:0;
     }
+    case 144: {
+        const char* notice = ToggleRandomLoadingScreens() ? "RANDOM LOADING SCREEN ON" : "RANDOM LOADING SCREEN OFF";
+        g_windowMgr.SendMsg(1, reinterpret_cast<msgparam_t>(notice), 0x6e96ff);
+        return 1;
+    }
     case 109: case 110: {
         if(!m_world || !m_world->m_player || !std::isfinite(m_world->m_player->m_roty))return 0;
         auto* actor=m_world->m_player;auto* pc=dynamic_cast<CPc*>(actor);if(!pc)return 0;

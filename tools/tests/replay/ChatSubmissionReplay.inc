@@ -638,6 +638,40 @@ void ChatSubmissionReplay()
         && skipNotices[0].color==0xffff64 && skipNotices[1].color==0xffff64,"/skip notice order, ID, or color differs");
     Require(SelectSocket(peer.peer.value,true,false,std::chrono::milliseconds(20))==0,"/skip emitted a network request");
     {
+        const auto previousScreens = g_loadingScreenList;
+        g_loadingScreenList = {"fixture-loading-a.jpg", "fixture-loading-b.jpg"};
+        const auto screens = GetLoadingScreenList();
+        const std::string fallback = "data\\texture\\"
+            "\xC0\xAF\xC0\xFA\xC0\xCE\xC5\xCD\xC6\xE4\xC0\xCC\xBD\xBA"
+            "\\loading00.jpg";
+        g_windowMgr.ClearChatEvents();
+        Require(submit("/loading"), "/loading did not enable ordered wallpaper selection");
+        for (int cycle = 0; cycle < 2; ++cycle) {
+            auto first = screens.begin();
+            if (cycle == 0) {
+                g_windowMgr.ShowLoadingScreen("Preparing", 0.1f);
+                g_windowMgr.ShowLoadingScreen("Loading", 0.5f);
+                g_windowMgr.HideLoadingScreen();
+                ++first;
+            }
+            for (auto screen = first; screen != screens.end(); ++screen) {
+                Require(ChooseLoadingScreen() == *screen, "/loading changed the ordered wallpaper sequence");
+            }
+            Require(ChooseLoadingScreen() == fallback, "/loading did not present the default wallpaper at the wrap");
+        }
+        Require(submit("/loading"), "/loading did not restore random selection");
+        const auto random = ChooseLoadingScreen();
+        Require(std::find(screens.begin(), screens.end(), random) != screens.end(),
+            "random wallpaper selection left the configured list");
+        const auto& notices = g_windowMgr.GetChatEvents();
+        Require(notices.size() == 2 && notices[0].text == "RANDOM LOADING SCREEN OFF"
+            && notices[1].text == "RANDOM LOADING SCREEN ON" && notices[0].color == 0xff966e
+            && notices[1].color == 0xff966e, "/loading notice order, text, or color differs");
+        Require(SelectSocket(peer.peer.value, true, false, std::chrono::milliseconds(20)) == 0,
+            "/loading emitted a network request");
+        g_loadingScreenList = previousScreens;
+    }
+    {
         CPlayer cameraPlayer;
         CWorld cameraWorld;
         cameraWorld.m_player = &cameraPlayer;

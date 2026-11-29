@@ -556,7 +556,6 @@ public:
     float m_worldProcessTickMs;
     bool m_worldTickPerfEnabled;
     u32 m_lastHoverRefreshTick;
-    std::string m_loadingWallpaperName;
     bool m_pendingPartyCreateExpShare;
     std::string m_pendingPartyCreateName;
     std::vector<CGameActor*> m_deferredActorDeletes;
