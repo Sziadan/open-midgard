@@ -5675,3 +5675,10 @@ Commit subject `test(PK03.03): verify visible exit acknowledgment`. Next is the 
 Both refusal handlers now publish their notice to the primary chat transcript. The Qt fixture attaches chat before receiving the reply and verifies the visible text. The real network update keeps both requests pending at 14,999 ms across rollover, then switches to login at 15,000 ms and preserves the timeout notice through the appropriate character or sign-in screen. The deployment-disabled application build and all three targeted checks passed. [Current lifecycle review](evidence/PK03.04-replay-audit.md#current-disconnect-field-and-lifecycle-review)
 
 Commit subject `packet(PK03.04): surface disconnect refusal and verify timeout`. PK03.04 local verification is complete. Next is the missing authorized action in the Qt player context menu.
+
+
+## 2026-11-29 — PK46.02 selected registry ownership recheck
+
+Matched all 177 request inventory rows against the frozen PK01.02 registry by opcode, sequence, source line, length, parser and field positions. Reconciled the canonical ownership columns for 013F, 017E and 02D6. Confirmed that the only direction-level classification difference is 025D, where the request inventory covers C2S and the canonical ledger covers the separate verified reply as well. All evidence links and coverage row numbers resolved. This leaves profile branches and production send paths for the remaining self-review. The next targeted pass can start with the PacketVer22 rows.
+
+The packet plan checker passed 51 packages, 263 steps and 990 discovery owners. [Selected registration and ownership recheck](evidence/PK46.02-inventory-link-audit-2026-11-05.md#selected-registration-and-ownership-recheck--2026-11-29)
