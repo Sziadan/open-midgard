@@ -6272,3 +6272,7 @@ Two clients verified the selected cash-shop packets with item and point balances
 ## 2026-11-29 — PK40.03 live Cash and Kafra Points split
 
 The selected server charged 100 Cash Points and 100 Kafra Points after the buyer entered a contribution of 149. A second buyer's stale Cash Point balance caused an `0289` result `6` and refreshed both balances. Its smaller retry succeeded. SQL confirmed both purchases and all four account balances. [Split-payment verification](evidence/PK40.03-npc-cash-shop.md#live-cash-and-kafra-points-split)
+
+## 2026-11-29 — PK40.05 live auction staging and registration
+
+The patched server restored a staged unit after cancellation and sent both authoritative inventory categories. It accepted a fresh registration for one unit and charged the 100-Zeny fee. A second seller received the insufficient-fee result and recovered the staged unit without a charge. SQL confirmed both inventories and wallets and the single listing. [Live auction registration](evidence/PK40.05-selected-verification.md#live-auction-staging-and-registration)
