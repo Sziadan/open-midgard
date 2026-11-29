@@ -204,4 +204,111 @@
                 {"zero_level_consumed",true},{"negative_level_retained",true},{"incoming_range_snapshot",true},
                 {"temporary_duplicate_range_retained",true},{"miss_consumed_without_move",true}}).toJson(QJsonDocument::Compact));
         }
+
+        auto& connection = *CRagConnection::instance();
+        connection.Disconnect();
+        Require(CConnection::Startup(), "NPC contact fixture could not initialize sockets");
+        struct NpcContactSockets {
+            CRagConnection& connection;
+            SOCKET listener = INVALID_SOCKET;
+            SOCKET peer = INVALID_SOCKET;
+            ~NpcContactSockets()
+            {
+                connection.Disconnect();
+                for (const SOCKET handle : {listener, peer}) {
+                    if (handle == INVALID_SOCKET) continue;
+#if RO_PLATFORM_WINDOWS
+                    closesocket(handle);
+#else
+                    close(handle);
+#endif
+                }
+                CConnection::Cleanup();
+            }
+        } sockets{connection};
+        sockets.listener = socket(AF_INET, SOCK_STREAM, IPPROTO_TCP);
+        sockaddr_in address{};
+        address.sin_family = AF_INET;
+        address.sin_addr.s_addr = htonl(INADDR_LOOPBACK);
+#if RO_PLATFORM_WINDOWS
+        int addressLength = sizeof(address);
+#else
+        socklen_t addressLength = sizeof(address);
+#endif
+        Require(sockets.listener != INVALID_SOCKET
+            && bind(sockets.listener, reinterpret_cast<sockaddr*>(&address), sizeof(address)) == 0
+            && listen(sockets.listener, 1) == 0
+            && getsockname(sockets.listener, reinterpret_cast<sockaddr*>(&address), &addressLength) == 0
+            && connection.Connect("127.0.0.1", ntohs(address.sin_port)),
+            "NPC contact fixture could not open a loopback connection");
+        sockets.peer = accept(sockets.listener, nullptr, nullptr);
+        Require(sockets.peer != INVALID_SOCKET, "NPC contact fixture could not accept its loopback connection");
+        const auto socketReadable = [&](long micros) {
+            fd_set readable;
+            FD_ZERO(&readable);
+            FD_SET(sockets.peer, &readable);
+            timeval timeout{micros / 1000000, micros % 1000000};
+            const int ready = select(static_cast<int>(sockets.peer + 1), &readable, nullptr, nullptr, &timeout);
+            Require(ready >= 0, "NPC contact fixture could not poll its loopback connection");
+            return ready != 0;
+        };
+        const auto noContact = [&] { return !socketReadable(50000); };
+        const auto clickActor = [&] {
+            WindowProc(g_hMainWnd, WM_LBUTTONDOWN, MK_LBUTTON, MAKELPARAM(clickX, clickY));
+            WindowProc(g_hMainWnd, WM_LBUTTONUP, 0, MAKELPARAM(clickX, clickY));
+        };
+        player.SendMsg(nullptr, 13, 0, 0, 0);
+        // Reuse the projected billboard with the selected profile's NPC job.
+        monster.m_job = 90;
+        monster.m_objectType = 6;
+        CGameActor* npcHit = nullptr;
+        Require(world.FindHoveredActorScreen(camera.GetViewMatrix(), camera.GetCameraLongitude(), clickX, clickY,
+            &npcHit, nullptr, nullptr) && npcHit == &monster, "NPC contact fixture lost the projected billboard");
+        mode.m_canRotateView = 1;
+        clickActor();
+        Require(noContact(), "rotating the view let the NPC click send a request");
+        mode.m_canRotateView = 0;
+        mode.m_view = nullptr;
+        mode.SendMsg(CGameMode::GameMsg_LButtonDown, clickX, clickY, 0);
+        Require(noContact(), "a missing view let the NPC click send a request");
+        mode.m_view = &camera;
+        CGameActor* miss = nullptr;
+        Require(!world.FindHoveredActorScreen(camera.GetViewMatrix(), camera.GetCameraLongitude(), -1, -1,
+            &miss, nullptr, nullptr), "NPC contact screen miss unexpectedly hit an actor");
+        // Keep the normal ground fallback from issuing a second walk during this miss.
+        player.m_isWaitingMoveAck = 1;
+        player.m_moveReqTick = GetTickCount();
+        mode.SendMsg(CGameMode::GameMsg_LButtonDown, -1, -1, 0);
+        mode.SendMsg(CGameMode::GameMsg_LButtonUp, -1, -1, 0);
+        Require(noContact(), "a screen miss let the NPC click send a request");
+        player.m_isWaitingMoveAck = 0;
+        monster.m_isPc = 1;
+        Require(world.FindHoveredActorScreen(camera.GetViewMatrix(), camera.GetCameraLongitude(), clickX, clickY,
+            &npcHit, nullptr, nullptr) && npcHit == &monster, "NPC contact player guard fixture missed the actor");
+        clickActor();
+        Require(noContact(), "a player with the NPC object type sent a contact request");
+        monster.m_isPc = 0;
+        mode.m_isOnQuest = 1;
+        clickActor();
+        Require(noContact(), "a pending NPC interaction let another contact through");
+        mode.m_isOnQuest = 0;
+
+        mode.m_lastMonGid = monster.m_gid;
+        mode.m_lastLockOnMonGid = monster.m_gid;
+        mode.m_isAutoMoveClickOn = 1;
+        clickActor();
+        const std::array<u8, 7> contact{0x90, 0, 0x02, 0, 0x33, 0, 1};
+        std::array<u8, 7> captured{};
+        for (size_t offset = 0; offset < captured.size();) {
+            Require(socketReadable(1000000), "NPC billboard click contact frame did not arrive");
+            const int count = recv(sockets.peer, reinterpret_cast<char*>(captured.data() + offset),
+                static_cast<int>(captured.size() - offset), 0);
+            Require(count > 0, "NPC contact fixture could not read the frame");
+            offset += count;
+        }
+        Require(captured == contact && noContact(),
+            "NPC billboard click did not send exactly one selected contact frame");
+        Require(!mode.m_lastMonGid && !mode.m_lastLockOnMonGid && !mode.m_isAutoMoveClickOn
+            && !mode.m_isLeftButtonHeld && !mode.m_hasHeldMoveTarget,
+            "NPC contact did not clear attack and movement intent");
     }

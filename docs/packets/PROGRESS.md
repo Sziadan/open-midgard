@@ -6284,3 +6284,7 @@ The server accepted a 150-Zeny bid, deducted it from the buyer's wallet, and ref
 ## 2026-11-29 — PK40.05 live asynchronous auction refund
 
 The character server refused a sixth listing after the map server provisionally debited its fee and item. The receipt, pickup, inventory lists, and wallet update restored one Jellopy and 100 Zeny. SQL confirmed five listings and the restored inventory and wallet. [Live registration refund](evidence/PK40.05-selected-verification.md#live-sixth-listing-rejection-and-refund)
+
+## 2026-11-29 — PK46.02 NPC contact from a native world click
+
+The render replay clicked a projected NPC billboard through the Windows input path. Loopback captured one seven-byte `0090` request with the actor's ID. A rotated or missing view, an actor miss, a player hit, and an active NPC interaction sent no packet. [NPC contact evidence](evidence/PK46.02-map-npc-contact-request.md#native-world-click-replay-2026-11-29)
