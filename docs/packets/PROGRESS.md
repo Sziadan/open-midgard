@@ -6532,3 +6532,7 @@ The stock selected server rejected cart appearance 2 at base level 40 and applie
 ## 2026-11-30 — PK37.02 live vending capacity
 
 The buyer's full-inventory refusal and one-slot retry passed again on the isolated server. A separate level 10 Vending run reached 12 listings, rejected the 13th draft row, matched buyer and seller snapshots, and cleared the board and quote on close. Both clients logged out, and SQL confirmed the seller kept all 13 items. [Vending capacity evidence](evidence/PK37.02-vending-snapshots.md#live-seller-listing-limit)
+
+## 2026-11-30 — PK37.02 cart appearance guards
+
+Live loopback verified the four appearance cutoffs, the Change Cart skill requirement, and the two-step removal of a falcon and cart. It also captured a stock-server appearance change while NPC dialogue was active. Compare that behavior with a source-pinned build before resolving the conditional busy guard. [Cart guard evidence](evidence/PK46.02-map-change-cart-request.md#higher-level-boundaries-and-skill-requirement)
