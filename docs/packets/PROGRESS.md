@@ -6596,3 +6596,7 @@ An authorized level 2 GM disconnected an ordinary peer. The level 99 GM stayed c
 ## 2026-11-30 — PK46.02 live GM broadcast scopes
 
 The authorized issuer's three global broadcasts reached both map servers. Its three local broadcasts reached Prontera only. An ordinary issuer sent the same requests and neither peer received a broadcast. The stock interserver relay added a literal `blue` prefix to all three global messages. [Broadcast evidence](evidence/PK46.02-unmatched-registered-request-paths.md#live-broadcast-permissions-and-delivery)
+
+## 2026-11-30 — PK46.02 server broadcast relay color flags
+
+The isolated two-server build preserved the original text of all three global variants and rechecked local scope and permission refusal. Explicit server blue and WoE broadcasts retained their single intended prefix across both maps. [Patch and live evidence](evidence/PK46.02-unmatched-registered-request-paths.md#interserver-color-flag-correction)

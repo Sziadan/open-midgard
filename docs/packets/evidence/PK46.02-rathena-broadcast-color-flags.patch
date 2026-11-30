@@ -1,0 +1,24 @@
+diff --git a/src/map/intif.cpp b/src/map/intif.cpp
+--- a/src/map/intif.cpp
++++ b/src/map/intif.cpp
+@@ -209,7 +209,7 @@
+ 	if (len < 2)
+ 		return 0;
+ 
+-	int32 lp = (type|BC_COLOR_MASK) ? 4 : 0;
++	int32 lp = (type & BC_COLOR_MASK) ? 4 : 0;
+ 
+ 	// Send to the local players
+ 	clif_broadcast(nullptr, mes, len, type, ALL_CLIENT);
+@@ -228,9 +228,9 @@
+ 	WFIFOW(inter_fd,10) = 0; // fontSize not used with standard broadcast
+ 	WFIFOW(inter_fd,12) = 0; // fontAlign not used with standard broadcast
+ 	WFIFOW(inter_fd,14) = 0; // fontY not used with standard broadcast
+-	if (type|BC_BLUE)
++	if (type & BC_BLUE)
+ 		WFIFOL(inter_fd,16) = 0x65756c62; //If there's "blue" at the beginning of the message, game client will display it in blue instead of yellow.
+-	else if (type|BC_WOE)
++	else if (type & BC_WOE)
+ 		WFIFOL(inter_fd,16) = 0x73737373; //If there's "ssss", game client will recognize message as 'WoE broadcast'.
+ 	safestrncpy(WFIFOCP(inter_fd,16 + lp), mes, len);
+ 	WFIFOSET(inter_fd, WFIFOW(inter_fd,2));
