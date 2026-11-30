@@ -6508,3 +6508,7 @@ Ordinary-click movement prediction now waits the full half-ping interval across 
 ## 2026-11-30 — PK45.02 hit tint clock rollover
 
 Hit tint now lasts through the 100 ms boundary across clock rollover and expires on the next tick. The standalone regression reproduced the early expiry before the fix. [Tint evidence](evidence/PK45.02-actor-action-notify.md#hit-tint-across-clock-rollover)
+
+## 2026-11-30 — PK37.02 live rental sale policies
+
+The isolated NPC quoted and sold a rental Knife for 25 Zeny under the default settings, accepted a zero-Zeny sale under the zero-value setting, and omitted the Knife when rental sales were disabled. SQL verified all three outcomes after logout. [Rental sale evidence](evidence/PK37.09-npc-transactions.md#live-rental-item-sale-policies)
