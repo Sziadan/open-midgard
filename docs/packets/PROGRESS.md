@@ -6428,3 +6428,7 @@ The selected server offers `Random.gat`. The client now recognizes that sole des
 ## 2026-11-30 — PK26.02 and PK46.02 live Create Arrow
 
 The Archer cancelled the first Create Arrow chooser and kept the Empty Bottle. Recasting and confirming used the bottle and created two Iron Arrows. A final cast returned an empty `01AD`, and the chooser stayed closed. SQL confirmed the two Iron Arrows after logout. [Live Create Arrow evidence](evidence/PK26.02-warp-arrow-lifecycle.md#live-create-arrow-cancellation-crafting-and-empty-list)
+
+## 2026-11-30 — PK46.02 live locked attack target switch
+
+Each locked monster click sent `0118` before the selected `0437` repeat attack. The second click moved the client lock to the second monster, and subsequent player attack notifications targeted that monster. [Live stop-attack evidence](evidence/PK46.02-map-stop-attack-0118.md#live-locked-attack-target-switch)
