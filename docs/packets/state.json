@@ -2173,7 +2173,11 @@
     },
     "PK49.01": {
       "status": "IN_PROGRESS",
-      "evidence": ["docs/packets/evidence/PK49.01-acceptance-contract.md", "docs/packets/evidence/PK49.01-current-inputs.json"],
+      "evidence": [
+        "docs/packets/evidence/PK49.01-acceptance-contract.md",
+        "docs/packets/evidence/PK49.01-current-inputs.json",
+        "docs/packets/evidence/PK49.01-isolated-server-patch-set.json"
+      ],
       "commit_subject": "docs(PK49.01): record release acceptance contract and current inputs"
     },
     "PK49.02": {

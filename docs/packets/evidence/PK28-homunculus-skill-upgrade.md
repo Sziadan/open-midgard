@@ -20,6 +20,8 @@ The current local rAthena source selects MAIN 20080910. Both `clif_hominfo` in `
 
 Replay clicks the upgrade control through window-manager input, captures the exact `0112` request, checks family and point gating, release outside, the pending request guard, and update-driven flag and row changes. It feeds the supported `022E` property and a refreshed list to verify point updates when the packet is available. All 164 application checks and 473 standalone checks passed. The player skill tree files and installed OldRO executable matched baseline. Live gameplay remains unverified.
 
+The selected source copy's two guard changes are preserved as a patch against the pinned PK01.02 files. The isolated server patch record verifies both baseline hashes and the resulting source files. [Legacy property packet patch](PK28-rathena-legacy-homunculus-property.patch) [Isolated server patch record](PK49.01-isolated-server-patch-set.json)
+
 ## Recovery after a silent rejection
 
 The selected server’s `hom_skillup` returns without a reply when the skill fails validation. The client now lets an unanswered request expire after five seconds. A subsequent click can send a new request. Rank and remaining points still come from the server, and a matching `0239` keeps the request pending until the `022E` points snapshot. The replay checks suppression before expiry, an explicit retry with the same skill after expiry, and continued suppression after the rank update until the points arrive.

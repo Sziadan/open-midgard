@@ -1,0 +1,164 @@
+{
+  "schema": 1,
+  "packet_version": 20080910,
+  "scope": "Observed isolated build and binaries. Source patch round trip over touched files.",
+  "selected_baseline": "docs/packets/source-baseline.json",
+  "source_line_endings_for_hashes": "LF",
+  "patches_in_application_order": [
+    {
+      "path": "docs/packets/evidence/PK28-rathena-legacy-homunculus-property.patch",
+      "sha256_lf": "c51276be26178239a99eec4f4b780570ae3aef27d0d11a53695b7843b328f25a"
+    },
+    {
+      "path": "docs/packets/evidence/PK09.20-rathena-recovery-overflow.patch",
+      "sha256_lf": "9a2369f12956b661b7c498b278aa741863bc9c325729da7b2bc00427473749a4"
+    },
+    {
+      "path": "docs/packets/evidence/PK13.03-rathena-trade-distance-reply.patch",
+      "sha256_lf": "716cd9ddf855ef77c6d9cd1ac83135a4f536982e661be798445147f18d0c6048"
+    },
+    {
+      "path": "docs/packets/evidence/PK32.03-rathena-legacy-mail-claim-capacity.patch",
+      "sha256_lf": "17aaddb32d4197c5a60c32b502487dc70210b6be5c22a14c70e0d44d9c6dba18"
+    },
+    {
+      "path": "docs/packets/evidence/PK32.04-rathena-legacy-mail-inventory.patch",
+      "sha256_lf": "5f6eb2c8fec15355b2632c53505b60b5e58f2a13183472954c4ca74cc0b9c06b"
+    },
+    {
+      "path": "docs/packets/evidence/PK33.05-rathena-immediate-rental-removal.patch",
+      "sha256_lf": "bbe983b299d99844f78bdae7303dc6e612cd773fcd18f011bdc6c9a7c03a5b0f"
+    },
+    {
+      "path": "docs/packets/evidence/PK40.05-rathena-auction-inventory.patch",
+      "sha256_lf": "63e0e1c8e564f839bab0ba348d7472970cd15fb3f6a1fdc472b8d31f395fab94"
+    },
+    {
+      "path": "docs/packets/evidence/PK41.04-rathena-battleground-leave-roster.patch",
+      "sha256_lf": "fe0de8ad6a990fc7fdc09c2ba22c0c5af352c6d1158b592132840021d90bf077"
+    },
+    {
+      "path": "docs/packets/evidence/PK44.04-rathena-rename-ownership.patch",
+      "sha256_lf": "fd31084040e1ca38a39e6335ed157500e42027fe23dd9279d2a880f54d768423"
+    },
+    {
+      "path": "docs/packets/evidence/PK44.04-rathena-slot-move-bounds.patch",
+      "sha256_lf": "b3c891247cd3e1094549ed08dc24d6f9db0f3b6369ec37e3eef150fc52b5b401"
+    },
+    {
+      "path": "docs/packets/evidence/PK44.04-rathena-sso-frame-bounds.patch",
+      "sha256_lf": "a68aa71cfdcb60a819a9c0fdd1a2e89d3e28916b17909b7a3489ae355cd83eef"
+    },
+    {
+      "path": "docs/packets/evidence/PK46.02-rathena-gm-kick-ack.patch",
+      "sha256_lf": "4ae3ab6d9c274bbd028cffa1de728d63ce8b0ca1d557f75adf6df32964edb4d9"
+    },
+    {
+      "path": "docs/packets/evidence/PK32.04-rathena-mail-return-title.patch",
+      "sha256_lf": "54da27e2d8a0123bd3dece9403f8774c9daccfbc4eb1327fc98c7d7ebdd9654f"
+    },
+    {
+      "path": "docs/packets/evidence/PK32.04-rathena-atomic-mail-return.patch",
+      "sha256_lf": "cbc4399cb34766dae798db8627ce81d59ee869c48a57b9cf291eec68650dfba8"
+    }
+  ],
+  "touched_source_files": {
+    "src/char/char.cpp": {
+      "baseline_sha256": "1ea07e91f935abd08c0f76b53ed8499ff5cf6edb1ed56344cdca97282e9ba8cc",
+      "isolated_sha256": "fcc42223e54d7bddc7701c01d29a45e2af9e3514e92d8bc006246105d3f5e03f",
+      "baseline_identity": "Matching local reference source"
+    },
+    "src/char/char.hpp": {
+      "baseline_sha256": "f1b194e931f3284548d0a16bb2496bdf72619d7ed1887649fa03b86530554e67",
+      "isolated_sha256": "2db513f8dfc0345c913d2c40103d0fe367acc278b9209aaad4fdff4d68f1544f",
+      "baseline_identity": "Matching local reference source"
+    },
+    "src/char/char_clif.cpp": {
+      "baseline_sha256": "5fcc31adcf30d0192be8e2dbb825efa1a0a0cde74eae5ebe9b0f7615ee3175d7",
+      "isolated_sha256": "87e34b753354f798ce955144148cc20ce3c8d73ea80f8b86d02a3a45138460b4",
+      "baseline_identity": "PK01.02 source hash"
+    },
+    "src/char/int_mail.cpp": {
+      "baseline_sha256": "65ccbc42e2004ce61958d3a16a9aed8fff7a9707689975513e6afb99cd30631d",
+      "isolated_sha256": "cac532f5e26894a1cc30a5a8554c32934698fb1fc3a16991fbf5782b1eea2aff",
+      "baseline_identity": "Matching local reference source"
+    },
+    "src/common/packets.hpp": {
+      "baseline_sha256": "07b47b66a41ed05433f852e399ba1d714ba728074f76633ad77bc2f7720d79ef",
+      "isolated_sha256": "be2e9d032d01fddd148564952f44954d7bcfea71ffdd8f47de786f440841c31d",
+      "baseline_identity": "PK01.02 source hash"
+    },
+    "src/login/loginclif.cpp": {
+      "baseline_sha256": "a0eea56f5a41286674ae27caad5b57e192b298e20c0fddc38f015b0c2ece5e3f",
+      "isolated_sha256": "9850c81fe1f4455d460456f31b80a2ddcea1bf9b53c8006a1d5cd73b86207e55",
+      "baseline_identity": "PK01.02 source hash"
+    },
+    "src/map/battleground.cpp": {
+      "baseline_sha256": "5c9b8b163aef9837fcd6a3897811716e30d05d33fbf4ebf9e3cf6c0cbcec1038",
+      "isolated_sha256": "d74c4a298749df77f445c8994e66b6fa37d259232a765cc81efa460f67dc0f50",
+      "baseline_identity": "Matching local reference source"
+    },
+    "src/map/clif.cpp": {
+      "baseline_sha256": "e00eddae72d4569f126efc91ed645cad0d99b4d0b6460790a441354e4b1afa69",
+      "isolated_sha256": "1eec6668e44503fac092670433d47f2c3729e8df71364554def20383f2c5a36d",
+      "baseline_identity": "PK01.02 source hash"
+    },
+    "src/map/clif.hpp": {
+      "baseline_sha256": "4be8d550c203378b4444655922927fa309e5c513bd43819b1877ad7f24c27c5d",
+      "isolated_sha256": "6fc4b6ca7045c767b182806a080f272ace770ed81d0505f31aa6cf0334808586",
+      "baseline_identity": "Matching local reference source"
+    },
+    "src/map/intif.cpp": {
+      "baseline_sha256": "d2b2d980230237d6a03c714b50d911c3b21bdc7f52a8c334b2d949b5edc37ac0",
+      "isolated_sha256": "cc9f044891c1d8791da331e50967b89f5c5cc6de3ed22beed56f94fa01fc1494",
+      "baseline_identity": "PK01.02 source hash"
+    },
+    "src/map/mail.cpp": {
+      "baseline_sha256": "00cb44a098584c8b9623e02077e64ea5c3fbb16ca5afc85e5c90f047d4cf3d30",
+      "isolated_sha256": "019eb5ecf445a3cba2c8a0e8219460f2d33eb7108b3022bdd318dc266d86b8aa",
+      "baseline_identity": "Matching local reference source"
+    },
+    "src/map/packets_struct.hpp": {
+      "baseline_sha256": "9390aff3739c343361af14c987dda58da99080a48d774efb142f6b8661212ae3",
+      "isolated_sha256": "e384afdc8957dbf1ba40b4ccc334d77cff951e8c3f23b3a52b6c6261e532ebb5",
+      "baseline_identity": "PK01.02 source hash"
+    },
+    "src/map/pc.cpp": {
+      "baseline_sha256": "e94af5e1b173cc442ee0b14f69ebd402f5703deea1d51fca36df8f9a69244a4e",
+      "isolated_sha256": "88286b88eff1cb6a210387f563de0d1f259610cc0d4c30220c58042ebc00fb1c",
+      "baseline_identity": "Matching local reference source"
+    },
+    "src/map/trade.cpp": {
+      "baseline_sha256": "a989bf38399d7b14bb0c822e6825385e00ec812d2c438695b1387c12f976f30e",
+      "isolated_sha256": "3e5c48bae3fb6f29afd3e056f6026ca7922eec46b78f7544245b27dae0994f0d",
+      "baseline_identity": "Matching local reference source"
+    }
+  },
+  "isolated_binaries": {
+    "login-server.exe": {
+      "build_output": "build-pk44-server-check/source/Release/login-server.exe",
+      "isolated_run_copy": "build-pk44-server-check/runtime-acceptance/rathena/login-server.exe",
+      "sha256": "90e4e639c74f7b8a2ca32cfca0d3d1fa1665d4e517cec54cf2575745793f80f3"
+    },
+    "char-server.exe": {
+      "build_output": "build-pk44-server-check/source/Release/char-server.exe",
+      "isolated_run_copy": "build-pk44-server-check/runtime-acceptance/rathena/char-server.exe",
+      "sha256": "f52e63f63a6f4c4726f204fa72d586f7c85a9dec05b158f149fd0400d4ae4095"
+    },
+    "map-server.exe": {
+      "build_output": "build-pk44-server-check/source/Release/map-server.exe",
+      "isolated_run_copy": "build-pk44-server-check/runtime-acceptance/rathena/map-server.exe",
+      "sha256": "2aff8aa753b61dfed6eff5711b163f79738932ad91dd41d1f3955fc963e4dab6"
+    }
+  },
+  "patch_artifacts_outside_isolated_source": [
+    {
+      "path": "docs/packets/evidence/PK37.02-rathena-legacy-cart-capacity.patch",
+      "evidence": "docs/packets/evidence/PK37.01-cart-transfer-results.md"
+    },
+    {
+      "path": "docs/packets/evidence/PK46.02-rathena-broadcast-color-flags.patch",
+      "evidence": "docs/packets/evidence/PK46.02-unmatched-registered-request-paths.md"
+    }
+  ]
+}
