@@ -6564,3 +6564,7 @@ Safety Wall consumed a gemstone after the caster reserved the entire two-gemston
 ## 2026-11-30 — PK37.03 repeated trade offers after reagent use
 
 A live repeat after consumption increased the reserved gemstone offer to three. A separate request queued before consumption arrived after the last available gem was consumed and produced a zero increment. Both clients kept the correct offer, then canceled and logged out with the expected stock and Zeny in SQL. [Repeated offer evidence](evidence/PK37.03-trade-cancellation.md#live-repeated-offers-after-safety-wall)
+
+## 2026-11-30 — PK37.03 selected trade audit complete
+
+A diagnostic reagent cost exercised the negative peer count on the stock 20080910 executable. The receiver sent one cancel request, both peers reached the terminal result, and SQL matched the remaining inventory and both wallets. Existing replay covers cancellation send failure and retry. Together with the live settlement, reservation, refresh, and timeout evidence, this completes the selected trade audit. [Live negative-count evidence](evidence/PK37.03-trade-cancellation.md#live-cancellation-on-a-negative-peer-count) [Timeout evidence](evidence/PK48.02-trade-guild-crosscheck.md)

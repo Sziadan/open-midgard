@@ -1347,9 +1347,9 @@
       "commit_subject": "test(PK37.02): verify live cart refusals and complete commerce audit"
     },
     "PK37.03": {
-      "status": "IN_PROGRESS",
+      "status": "COMPLETED",
       "evidence": ["docs/packets/evidence/PK37.03-trade-cancellation.md"],
-      "commit_subject": "test(PK37.03): verify live repeated trade offers"
+      "commit_subject": "test(PK37.03): verify negative peer cancellation and complete trade audit"
     },
     "PK37.04": {
       "status": "COMPLETED",
