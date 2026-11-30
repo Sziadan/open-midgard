@@ -6520,3 +6520,7 @@ The production deal handler capped the Knife at one and kept both requested Red 
 ## 2026-11-30 — PK37.02 live cart transfer round trip
 
 The selected server verified both bag/cart directions and both cart/storage directions. SQL confirmed inventory 3, cart 1 and storage 1 after logout. A separate fresh activation at Pushcart 10 returned a zero-capacity status and refused the move. [Cart evidence](evidence/PK37.01-cart-transfer-results.md#live-transfer-round-trip)
+
+## 2026-11-30 — PK37.02 fresh legacy cart capacity
+
+The isolated map-server patch initializes legacy cart capacity at activation. New carts passed all four transfers at Pushcart levels 9 and 10 and recovered the remaining contents after reactivation. The same fixture reproduced zero capacity on the stock binary. [Patch and live evidence](evidence/PK37.01-cart-transfer-results.md#fresh-legacy-cart-capacity)

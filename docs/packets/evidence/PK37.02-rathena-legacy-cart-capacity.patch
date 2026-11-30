@@ -1,0 +1,15 @@
+diff --git a/src/map/pc.cpp b/src/map/pc.cpp
+--- a/src/map/pc.cpp
++++ b/src/map/pc.cpp
+@@ -11191,6 +11191,10 @@ void pc_setoption(map_session_data *sd,int32 type, int32 subtype)
+ #ifndef NEW_CARTS
+ 	if( type&OPTION_CART && !( p_type&OPTION_CART ) ) { //Cart On
+ 		clif_cartlist(sd);
+-		clif_updatestatus(*sd, SP_CARTINFO);
++		const int32 previous_cart_weight_max = sd->cart_weight_max;
++		status_calc_cart_weight(sd, (e_status_calc_weight_opt)(CALCWT_ITEM|CALCWT_MAXBONUS|CALCWT_CARTSTATE));
++		// The calculation already publishes cart status if capacity changed.
++		if (sd->cart_weight_max == previous_cart_weight_max)
++			clif_updatestatus(*sd, SP_CARTINFO);
+ 		if(pc_checkskill(sd, MC_PUSHCART) < 10)
+ 			status_calc_pc(sd,SCO_NONE); //Apply speed penalty.
