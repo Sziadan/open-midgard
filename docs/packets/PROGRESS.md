@@ -6464,3 +6464,7 @@ An isolated live feed returned only an emotion at low intimacy and returned spee
 ## 2026-11-30 — PK46.02 live pet rename
 
 Pet Info cancellation sent nothing. The selected server rejected a spaces-only name and restored the editor. It normalized and accepted the retry. Both Pet Info and the server blocked a second rename under the default configuration. SQL verified the new name and the rename flags on the pet and its egg. [Rename evidence](evidence/PK46.02-pet-request-crosswalk.md#live-rename-refusal-retry-and-persistence)
+
+## 2026-11-30 — PK46.02 live repeat rename and pet commands
+
+With `pet_rename: yes`, the server kept the rename control available and persisted the second confirmed name. The Performance command started the Poring's action 40. Accessory Off cleared its appearance and returned one Backpack to inventory. Repeating the command produced no additional item. [Rename override](evidence/PK46.02-pet-request-crosswalk.md#live-rename-refusal-retry-and-persistence) [Pet command evidence](evidence/PK46.02-pet-request-crosswalk.md#live-performance-and-accessory-off)
