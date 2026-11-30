@@ -1,3 +1,4 @@
+#include "core/Timer.h"
 #include "item/ItemTab.h"
 #include <algorithm>
 #include <array>
@@ -137,6 +138,48 @@ void check() {
 }
 }
 
+namespace queued_hit {
+using msgparam_t = std::intptr_t;
+u32 now = 0;
+u32 timeGetTime() { return now; }
+
+struct WBA {
+    u32 time;
+    int message;
+};
+
+struct CGameActor {
+    std::list<WBA> m_willBeAttackedList;
+    std::vector<int> delivered;
+
+    void ProcessWillBeAttacked();
+    void SendMsg(CGameActor* sender, int message, msgparam_t param, int, int)
+    {
+        const auto* hit = reinterpret_cast<const WBA*>(param);
+        assert(sender == nullptr && hit->message == message);
+        assert(std::any_of(m_willBeAttackedList.begin(), m_willBeAttackedList.end(),
+            [&](const WBA& queued) { return &queued == hit; }));
+        delivered.push_back(message);
+    }
+};
+#include "QueuedHitBody.inc"
+
+void check()
+{
+    CGameActor actor;
+    actor.m_willBeAttackedList = {{0xfffffffdu, 1}, {1u, 2}, {0xfffffffcu, 3}, {0u, 4}, {0xffffffffu, 5}};
+    now = 0xfffffffdu;
+    actor.ProcessWillBeAttacked();
+    assert((actor.delivered == std::vector<int>{1, 3}) && actor.m_willBeAttackedList.size() == 3);
+    now = 0;
+    actor.ProcessWillBeAttacked();
+    assert((actor.delivered == std::vector<int>{1, 3, 4, 5}) && actor.m_willBeAttackedList.size() == 1);
+    now = 1;
+    actor.ProcessWillBeAttacked();
+    assert((actor.delivered == std::vector<int>{1, 3, 4, 5, 2}) && actor.m_willBeAttackedList.empty());
+}
+}
+
 namespace inventory {
 struct ITEM_INFO { int m_itemType,m_wearLocation,m_itemIndex;unsigned int id;unsigned int GetItemId() const { return id; } };
 struct Session { std::list<ITEM_INFO> items;const std::list<ITEM_INFO>& GetInventoryItems() const { return items; } } g_session;
@@ -155,6 +198,6 @@ void check() {
 }
 }
 int main() {
-    falcon::check();monk::check();units::check();inventory::check();
+    falcon::check();monk::check();units::check();queued_hit::check();inventory::check();
     std::cout << "Production checks passed: falcon idle/dive and world scaling, monk origin/target rendering, server-owned wall/trap persistence, equipped ammo in ETC\n";
 }

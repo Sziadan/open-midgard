@@ -1702,7 +1702,7 @@
         "docs/packets/evidence/PK45.02-server-walking-20080910.md",
         "docs/packets/evidence/PK45.02-gr2-live-model.md"
       ],
-      "commit_subject": "packet(PK45.02): correct living GR2 model rotation"
+      "commit_subject": "fix(PK45.02): preserve queued hit timing across clock rollover"
     },
     "PK45.03": {
       "status": "IN_PROGRESS",

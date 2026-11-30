@@ -44,7 +44,7 @@ print("PASS source deadline, iteration order, sender, payload identity, and eras
 
 # Current branch mapping must preserve those semantics without a stack copy.
 assert len(re.findall(r"timeGetTime\s*\(\)", impl)) == 1
-assert re.search(r"if \(now < it->time\)\s*\{\s*\+\+it;\s*continue;\s*\}", impl)
+assert re.search(r"if \(ro::timer::TickDelta\(it->time, now\) > 0\)\s*\{\s*\+\+it;\s*continue;\s*\}", impl)
 dispatch = re.search(r"SendMsg\(nullptr,\s*it->message,\s*reinterpret_cast<msgparam_t>\(&\*it\),\s*0,\s*0\);", impl)
 erase = re.search(r"it\s*=\s*m_willBeAttackedList\.erase\(it\);", impl)
 assert dispatch and erase and dispatch.start() < erase.start(), "current due-item dispatch must precede erasure of that same list node"

@@ -7557,7 +7557,7 @@ void CGameActor::ProcessWillBeAttacked()
 {
     const u32 now = timeGetTime();
     for (auto it = m_willBeAttackedList.begin(); it != m_willBeAttackedList.end(); ) {
-        if (now < it->time) {
+        if (ro::timer::TickDelta(it->time, now) > 0) {
             ++it;
             continue;
         }
