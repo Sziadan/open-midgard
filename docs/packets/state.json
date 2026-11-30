@@ -415,7 +415,7 @@
     "PK10.04": {
       "status": "IN_PROGRESS",
       "evidence": ["docs/packets/evidence/PK10.04-login-mode-handoff.md", "docs/packets/evidence/PK48.04-world-entry-and-companion-candidate.md"],
-      "commit_subject": "packet(PK10.04): reconcile OldRO world-entry deployment provenance"
+      "commit_subject": "test(PK10.04): verify stock candidate character switching"
     },
     "PK11.01": {
       "status": "COMPLETED",

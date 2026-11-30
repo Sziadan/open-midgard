@@ -6488,3 +6488,7 @@ The full production packet replay verified that Lif and the mercenary chose the 
 ## 2026-11-30 — PK28.04 and PK29.04 live defense priority
 
 Separate selected-server runs confirmed that Lif and the mercenary learned both threats from `02E1`, attacked the owner's threat first, then switched to their own attacker when the first threat was removed. The companion still in Follow sent no attack request. [Live defense evidence](evidence/PK28-PK29-native-companion-ai.md#live-defense-priority)
+
+## 2026-11-30 — PK10.04 stock candidate character switching
+
+The current Windows candidate entered Prontera as Alpha, returned to the roster, entered as Beta, and switched back to Alpha. Beta carried no companion snapshots. Alpha returned to his saved tile and received both companions again. The client and server completed clean logout. [Stock candidate evidence](evidence/PK10.04-login-mode-handoff.md#november-30-candidate-character-switching)
