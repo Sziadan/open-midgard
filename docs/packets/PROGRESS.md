@@ -6576,3 +6576,7 @@ The isolated character service preserved a pending reservation across reconnect,
 ## 2026-11-30 — PK46.03 Windows scheduled deletion
 
 The production chooser and native dialog passed scheduling, early refusal, reconnect, cancellation, wrong-date refusal, and successful confirmation. The captured dialog shows the UTC deadline and controls, and the final result removed only the disposable character from the chooser and SQL. [Windows evidence](evidence/PK46.03-scheduled-deletion-controls.md#windows-chooser-and-native-dialog)
+
+## 2026-11-30 — PK44.04 Windows roster refresh and slot move
+
+The selected chooser passed F5 refresh, local move cancellation, an occupied-slot swap, and server refusal after the source exhausted its move allowance. The packet trace matched both refreshes and both move requests. SQL confirmed the successful swap and the unchanged roster after refusal. [Windows evidence](evidence/PK44.04-server-integration.md#live-windows-roster-refresh-and-slot-move)

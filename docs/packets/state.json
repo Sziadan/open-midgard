@@ -1681,7 +1681,7 @@
         "docs/packets/evidence/PK44-otp-boundary.md",
         "docs/packets/evidence/PK44.04-server-integration.md"
       ],
-      "commit_subject": "packet(PK44.04): verify OTP boundary and patched server build"
+      "commit_subject": "test(PK44.04): verify Windows roster refresh and slot move"
     },
     "PK45.01": {
       "status": "COMPLETED",
