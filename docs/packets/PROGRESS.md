@@ -6588,3 +6588,7 @@ GM and ordinary accounts sent identical selected `013F` requests through chat. T
 ## 2026-11-30 — PK46.02 live disconnect-all permissions
 
 The authorized issuer's `00CE` disconnected both ordinary peers with reason 15 while the issuer stayed online. An ordinary issuer sent the same frame, and both peers stayed connected and could chat afterward. [Disconnect-all evidence](evidence/PK46.02-unmatched-registered-request-paths.md#live-disconnect-all-permissions)
+
+## 2026-11-30 — PK46.02 disconnect-all group-level guard
+
+An authorized level 2 GM disconnected an ordinary peer. The level 99 GM stayed connected and could still chat. The test used a temporary permission in the isolated group configuration, which was restored after the run. [Group-level evidence](evidence/PK46.02-unmatched-registered-request-paths.md#higher-level-gm-peer)
