@@ -1098,10 +1098,14 @@ void RunHealRenderPreview()
                                 mouse(WM_MOUSEMOVE, 0, from);
                                 mouse(WM_LBUTTONDOWN, MK_LBUTTON, from);
                                 mouse(WM_MOUSEMOVE, MK_LBUTTON, from + QPoint(6, 0));
+                                const auto* activeMode = g_modeMgr.GetCurrentGameMode();
+                                const bool nativeDrag = activeMode
+                                    && activeMode->m_dragType != static_cast<int>(DragType::None);
                                 for (int step = 1; step <= 5; ++step)
                                     mouse(WM_MOUSEMOVE, MK_LBUTTON, from + (to - from) * step / 5);
                                 mouse(WM_LBUTTONUP, 0, to);
                                 render();
+                                return nativeDrag;
                             };
                             const auto hasNativePrompt = [] {
                                 const auto* prompt = g_windowMgr.m_npcInputWnd;
@@ -1122,15 +1126,23 @@ void RunHealRenderPreview()
                             const bool singleImmediate = !hasNativePrompt();
                             windowDrag(cartPosition, stackPosition);
                             const bool reverseConfirmed = quantity();
+                            auto* cartPanel = item("commerce_cart");
+                            if (!cartPanel) return;
+                            const auto cartBodyOrigin = cartPanel->mapToScene(QPointF(0, 30)).toPoint();
+                            const QRect cartBody(cartBodyOrigin, QSize(int(cartPanel->width()), int(cartPanel->height()) - 30));
+                            const QRect storageBounds(storage->m_x, storage->m_y, storage->m_w, storage->m_h);
+                            const QRect overlap = cartBody.intersected(storageBounds);
+                            const bool overlapKeptStorage = !overlap.isEmpty()
+                                && windowDrag(stackPosition, overlap.center()) && !hasNativePrompt();
                             const auto* stackItem = g_session.GetStorageItemByIndex(7);
                             const auto* singleItem = g_session.GetStorageItemByIndex(8);
                             const auto cartEntry = commerceState.cartItems.find(2);
                             const bool unchanged = stackItem && stackItem->m_num == 8
                                 && singleItem && singleItem->m_num == 1
                                 && cartEntry != commerceState.cartItems.end() && cartEntry->second.m_num == 20;
-                            result = stackConfirmed && singleImmediate && reverseConfirmed && unchanged;
-                            DbgLog("[CommerceInputPreview] storageStack=%d storageSingle=%d cartToStorage=%d unchanged=%d\n",
-                                stackConfirmed, singleImmediate, reverseConfirmed, unchanged);
+                            result = stackConfirmed && singleImmediate && reverseConfirmed && overlapKeptStorage && unchanged;
+                            DbgLog("[CommerceInputPreview] storageStack=%d storageSingle=%d cartToStorage=%d overlapKeptStorage=%d unchanged=%d\n",
+                                stackConfirmed, singleImmediate, reverseConfirmed, overlapKeptStorage, unchanged);
                         };
                         return previewMode;
                     };

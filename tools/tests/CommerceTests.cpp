@@ -1,6 +1,7 @@
 #include "gamemode/Commerce.h"
 #include "gamemode/ItemSnapshot.h"
 #include "core/SourceTextCodec.h"
+#include "ui/ItemInfoSource.h"
 #include <cassert>
 #include <algorithm>
 #include <cstring>
@@ -23,7 +24,17 @@ struct CGameMode {
 struct {bool SendMsg(int,unsigned int,int,int){return true;}} g_modeMgr;
 struct Window {int m_show=0,tab=0;void Move(int,int){}void SetShow(int n){m_show=n;}void SetQtInputText(int,const std::string&){}void FocusQtInput(int){}
     int GetCurrentTab() const{return tab;}void SetCurrentTab(int n){tab=n;}void ResizeInventory(int,int){}void StoreInfo(){}int SendMsg(void*,int,int,int,int){return 1;}};
+struct ItemInfoWindow {
+    void OnBoundOwnerItemsChanged(ItemInfoSource) {}
+    void OnBoundOwnerReset(ItemInfoSource) {}
+};
 struct {Window* m_itemWnd=nullptr;Window* m_chatWnd=nullptr;Window* m_playerContextMenuWnd=nullptr;std::string lastChat;int tab=0;
+    ItemInfoWindow* m_itemInfoWnd = nullptr;
+    void EndFrameDrag(Window*) {}
+    bool DragRemoteEquipmentWindow(int, int) { return false; }
+    void RegisterRemoteEquipmentSnap() {}
+    void EndRemoteEquipmentDrag() {}
+    void ForgetRemoteEquipmentSnap() {}
     void PushChatEvent(const char* text,u32,int){lastChat=text;}
     void SendMsg(int message,msgparam_t text,msgparam_t){if(message==1)lastChat=reinterpret_cast<const char*>(text);}
     void CloseStorageWindows(){}void CloseInventoryWindow(){m_itemWnd->SetShow(0);}

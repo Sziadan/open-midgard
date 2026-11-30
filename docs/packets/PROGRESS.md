@@ -6540,3 +6540,7 @@ Live loopback verified the four appearance cutoffs, the Change Cart skill requir
 ## 2026-11-30 — PK37.02 Change Cart busy guard
 
 A fresh pre-Renewal map-server build reproduced the stock result during NPC dialogue. Enabling Renewal caused the same request to return `MSI_BUSY`, and a separate timed progress lock returned the same receipt. The chooser worked after each restriction cleared. Both Renewal runs passed Cart Off, logout, and SQL item-retention checks. [Build and runtime evidence](evidence/PK46.02-map-change-cart-request.md#renewal-npc-and-progress-guards)
+
+## 2026-11-30 — PK37.02 Qt cart and storage drag routing
+
+Windows input routing passed in both directions with exact request bytes. The overlap check confirmed that a storage-owned drop over the cart sends no transfer. Updated the isolated protocol fixture for the current item detail and equipment window interfaces. The full commerce script passed along with the packet stream, world entry and commerce item detail checks. [Drag and socket evidence](evidence/PK37.01-cart-transfer-results.md#current-windows-drag-and-overlapping-windows)

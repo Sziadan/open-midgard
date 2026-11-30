@@ -1344,7 +1344,7 @@
     "PK37.02": {
       "status": "IN_PROGRESS",
       "evidence": ["docs/packets/evidence/PK37.02-vending-snapshots.md", "docs/packets/evidence/PK37.02-npc-choice-recovery.md", "docs/packets/evidence/PK37.01-cart-transfer-results.md", "docs/packets/evidence/PK37.09-npc-transactions.md", "docs/packets/evidence/PK46.02-map-change-cart-request.md"],
-      "commit_subject": "test(PK37.02): verify the Renewal cart busy guard"
+      "commit_subject": "test(PK37.02): verify cart and storage drag routing"
     },
     "PK37.03": {
       "status": "IN_PROGRESS",
