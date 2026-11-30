@@ -6440,3 +6440,7 @@ Teleport sent `0438` during a locked attack. Attacks continued and no Teleport l
 ## 2026-11-30 — PK46.02 pinned self-skill dispatch
 
 The pinned HighPriest skill-list action dispatches a player self-skill through modes 126 and 76, sends `0072`, and resets the skill-use type through mode 79. This path has no pre-cast stop frame. The separate `dhxj` session's explicit `03F8` cancel is a different route. [Pinned dispatch evidence](evidence/PK46.02-map-stop-attack-0118.md#pinned-highpriest-self-skill-dispatch)
+
+## 2026-11-30 — PK46.02 live emotion block and retry
+
+The selected server refused `/!` while its emotion block was active. The client cleared the pending request without creating a sprite effect. After the block cleared, retry received `00C0`, created the local sprite effect and let it expire before clean logout. [Live emotion evidence](evidence/PK46.02-map-emotion-request.md#live-emotion-block-retry-and-sprite-lifecycle)
