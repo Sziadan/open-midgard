@@ -6492,3 +6492,7 @@ Separate selected-server runs confirmed that Lif and the mercenary learned both 
 ## 2026-11-30 — PK10.04 stock candidate character switching
 
 The current Windows candidate entered Prontera as Alpha, returned to the roster, entered as Beta, and switched back to Alpha. Beta carried no companion snapshots. Alpha returned to his saved tile and received both companions again. The client and server completed clean logout. [Stock candidate evidence](evidence/PK10.04-login-mode-handoff.md#november-30-candidate-character-switching)
+
+## 2026-11-30 — PK09.04 inventory detail on forced disconnect
+
+Forced disconnect now clears the open inventory detail with the inventory. The production replay caught the stale detail before gameplay teardown and verified the fix with a Character Select request and with an Exit to Windows request pending. [Terminal packet evidence](evidence/PK10.04-login-mode-handoff.md#inventory-detail-at-forced-disconnect)

@@ -826,6 +826,18 @@ void MapDisconnectTerminalOrderReplay()
         const std::vector<u8> returnAck{0xb3, 0x00, 0x01};
         const std::vector<u8> exitAck{0x8b, 0x01, 0x00, 0x00};
         const std::vector<u8> forcedDisconnect{0x81, 0x00, 0x0f};
+        if (!acceptedReturn) {
+            ITEM_INFO item{};
+            item.m_itemIndex = 42;
+            item.SetItemId(985);
+            item.m_itemType = 3;
+            item.m_num = 1;
+            item.m_isIdentified = 1;
+            g_session.SetInventoryItem(item);
+            g_windowMgr.ShowItemInfoWindow(item, 500, 250, ItemInfoSource::Inventory, ItemInfoAction::ForceUpdate);
+            Require(g_windowMgr.m_itemInfoWnd && g_windowMgr.m_itemInfoWnd->HasItem(),
+                "forced disconnect fixture could not open inventory detail");
+        }
         auto frames = acceptedReturn ? returnAck : forcedDisconnect;
         const auto& trailing = acceptedReturn ? forcedDisconnect : exiting ? exitAck : returnAck;
         frames.insert(frames.end(), trailing.begin(), trailing.end());
@@ -836,6 +848,10 @@ void MapDisconnectTerminalOrderReplay()
             && g_modeMgr.GetLastOperation() == ModeOperationKind::Switch && g_modeMgr.GetRequestedModeType() == 0
             && g_session.m_pendingReturnToCharSelect == (acceptedReturn ? 1 : 0),
             "terminal reply did not own the handoff ahead of the queued competing reply");
+        if (!acceptedReturn) {
+            Require(!g_session.GetInventoryItemByIndex(42) && (!g_windowMgr.m_itemInfoWnd || !g_windowMgr.m_itemInfoWnd->HasItem()),
+                "forced disconnect retained inventory detail after clearing its owner");
+        }
         const auto handoff = g_modeMgr.GetOperationGeneration();
         Require(!mode.ProcessNetworkUpdate(connection, router, 8, GetTickCount() + 15000)
             && g_modeMgr.GetOperationGeneration() == handoff, "old game mode scheduled a second handoff");

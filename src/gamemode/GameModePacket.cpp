@@ -10753,6 +10753,9 @@ void ReturnToLoginMode(const MapTransitionServices* services = nullptr)
 {
     ClearPendingDisconnectAction();
     g_session.ClearInventoryItems();
+    if (auto* detail = g_windowMgr.m_itemInfoWnd) {
+        detail->OnBoundOwnerReset(ItemInfoSource::Inventory);
+    }
     g_windowMgr.ClearChatEvents();
     CRagConnection::instance()->Disconnect();
     RequestTransitionMode(services, 0, "");

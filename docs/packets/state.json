@@ -373,9 +373,10 @@
         "docs/packets/evidence/PK09.04-bag-projection.md",
         "docs/packets/evidence/PK09.04-bag-projection.json",
         "docs/packets/evidence/PK35.02-refine-production-verification.md",
-        "docs/packets/evidence/PK35.03-repair-verification.md"
+        "docs/packets/evidence/PK35.03-repair-verification.md",
+        "docs/packets/evidence/PK10.04-login-mode-handoff.md"
       ],
-      "commit_subject": "packet(PK09.04): verify repair detail ownership for caster and owner"
+      "commit_subject": "fix(PK09.04): retire inventory detail on forced disconnect"
     },
     "PK09.05": {
       "status": "COMPLETED",
