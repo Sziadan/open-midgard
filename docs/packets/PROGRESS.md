@@ -6432,3 +6432,7 @@ The Archer cancelled the first Create Arrow chooser and kept the Empty Bottle. R
 ## 2026-11-30 — PK46.02 live locked attack target switch
 
 Each locked monster click sent `0118` before the selected `0437` repeat attack. The second click moved the client lock to the second monster, and subsequent player attack notifications targeted that monster. [Live stop-attack evidence](evidence/PK46.02-map-stop-attack-0118.md#live-locked-attack-target-switch)
+
+## 2026-11-30 — PK46.02 live Teleport during locked attack
+
+Teleport sent `0438` during a locked attack. Attacks continued and no Teleport list arrived. An isolated control sent `0118`, cleared the local lock, and repeated the same cast. The server opened the chooser, and cancellation left the attack stopped. The selected reference skill interruption producer still needs evidence. [Live comparison](evidence/PK46.02-map-stop-attack-0118.md#live-teleport-during-a-locked-attack)
