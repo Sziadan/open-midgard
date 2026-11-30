@@ -6476,3 +6476,7 @@ Ordinary emotes now render at the world position captured when the packet arrive
 ## 2026-11-30 — PK48.03 full candidate regression
 
 The deployment-disabled Windows candidate passed all 226 application checks. The standalone suite passed all 484 after correcting the stale instant-cast fixture to exercise the player's homunculus and mercenary. The candidate and installed executable hashes differ. [Commands, hashes and results](evidence/PK48.03-local-regression.md#november-30-candidate-and-deployment-comparison)
+
+## 2026-11-30 — PK47.04 historical framing cross-check
+
+Preprocessed the pinned Hercules tables for the dates of the 23 historical identities with open directions. All 27 framing assertions passed. The check confirmed the one-day `0448` guard difference and separated the older `0445` and `0890` variants from later named receive paths. [Historical framing evidence](evidence/PK47.04-boundary.md#date-specific-framing-cross-check)
