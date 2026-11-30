@@ -6452,3 +6452,7 @@ The nearby observer received one `00C0` for the sender's successful `/!` retry. 
 ## 2026-11-30 — PK46.02 live emotion policies
 
 The client blocked an immediate `/dice` repeat. The isolated server refused a direct duplicate and accepted later casts, rerolling several faces. A separate run refused `/!` at Basic Skill level one and accepted it at level two. [Dice and rate limits](evidence/PK46.02-map-emotion-request.md#live-dice-reroll-and-rate-limits) [Basic Skill requirement](evidence/PK46.02-map-emotion-request.md#live-basic-skill-requirement)
+
+## 2026-11-30 — PK46.02 live mute-emote refusal and rendering
+
+The isolated server refused reserved emotion ID 34 without broadcasting a sprite. A subsequent `/!` received `00C0`, displayed an overhead sprite in the foreground client, and let it expire before clean logout. [Live evidence and screenshots](evidence/PK46.02-map-emotion-request.md#live-mute-emote-refusal-and-rendered-sprite)
