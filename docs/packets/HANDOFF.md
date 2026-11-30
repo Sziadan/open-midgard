@@ -162,9 +162,9 @@ PK46.02 connects the six selected GM broadcast aliases to global `0099` and map-
 
 PK46.02 connects `/mapmove` and `/mm` to the selected `0140` GM request. The server controls permission, map and coordinates. Verify same-server and cross-server moves and permission denials live. [Map-move request](evidence/PK46.02-map-move-alternate-0140.md#pk4602-gm-map-move)
 
-PK46.02 connects `/changemaptype` and `/cmt` to the selected GM map-cell request. Terrain updates are applied from the server's `0192` broadcast. Verify map-cell permission and propagation to a second client live. [Map-cell command evidence](evidence/PK46.02-map-production-reset-gm-gaps.md#pk4602-map-cell-command)
+PK46.02 connects `/changemaptype` and `/cmt` to the selected GM map-cell request. Terrain updates are applied from the server's `0192` broadcast. Live verification confirmed permissions, application at the issuer, and propagation to the nearby peer. [Map-cell command evidence](evidence/PK46.02-map-production-reset-gm-gaps.md#pk4602-map-cell-command)
 
-PK46.02 connects the selected `/hide` command to `019D`. The server owns permission and visibility, and the client applies the resulting actor option update. Verify allowed and denied commands and visibility from a second client live. [Hide request evidence](evidence/PK46.02-map-production-reset-gm-gaps.md#pk4602-gm-hide)
+PK46.02 connects the selected `/hide` command to `019D`. The server owns permission and visibility, and the client applies the resulting actor option update. The isolated runs verified both permission outcomes and the nearby peer's actor option updates. [Hide request evidence](evidence/PK46.02-map-production-reset-gm-gaps.md#pk4602-gm-hide)
 
 PK46.02 connects the selected stat and skill reset commands to `0197`. The isolated server applied each reset for a GM account and preserved both allocations for an ordinary account. SQL confirmed both outcomes after logout. [Character reset evidence](evidence/PK46.02-map-production-reset-gm-gaps.md#live-stat-and-skill-reset-permissions)
 

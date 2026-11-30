@@ -2004,7 +2004,7 @@
         "docs/packets/evidence/PK27-prompt-skin-zip.md",
         "docs/packets/evidence/PK27-prompt-picker.md"
       ],
-      "commit_subject": "test(PK46.02): verify live character reset permissions"
+      "commit_subject": "test(PK46.02): verify live hide and terrain permissions"
     },
     "PK46.03": {
       "status": "IN_PROGRESS",

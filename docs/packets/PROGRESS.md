@@ -6604,3 +6604,7 @@ The isolated two-server build preserved the original text of all three global va
 ## 2026-11-30 — PK46.02 live character reset permissions
 
 The isolated server applied the stat and skill reset selectors independently for a GM account and preserved both allocations for an ordinary account. The outbound ledger also now reflects prior live auction and cash-shop evidence. [Reset evidence](evidence/PK46.02-map-production-reset-gm-gaps.md#live-stat-and-skill-reset-permissions)
+
+## 2026-11-30 — PK46.02 live visibility and terrain permissions
+
+The GM toggled invisibility on and off and blocked and restored a Prontera tile. A nearby peer received the expected actor and cell updates. The ordinary account's matching requests changed neither state. [Live GM command evidence](evidence/PK46.02-map-production-reset-gm-gaps.md#live-visibility-and-map-cell-permissions)
