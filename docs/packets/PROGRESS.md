@@ -6408,3 +6408,7 @@ The Merchant's Item Appraisal received `0177`, cancelled through the chooser's `
 ## 2026-11-30 — PK38.03 and PK46.02 live Magnifier
 
 The inventory double-click triggered `0439`, temporary Item Appraisal `0147`, and the self-cast `0438`. The selected server consumed a Magnifier before opening either chooser. Cancelling did not refund it. With nothing left to identify, the server consumed the last Magnifier without opening a chooser. SQL confirmed zero Magnifiers and the identified Knife. [Live Magnifier evidence](evidence/PK38.03-item-identification.md#live-magnifier-consumption-with-no-unidentified-items)
+
+## 2026-11-30 — PK38.03 native Identify Item composition
+
+Paired captures during live Item Appraisal exposed the native chooser bypassing the compositor's draw target. The chooser now paints into the supplied device context. Native and Qt captures verify the offered row, selected state and OK control. The live retry also identified the item and persisted it in SQL. [Render evidence](evidence/PK38.03-item-identification.md#native-and-qt-chooser-rendering)

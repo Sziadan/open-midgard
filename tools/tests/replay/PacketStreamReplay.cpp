@@ -9540,6 +9540,19 @@ void IdentifyItemSelectionProductionSendReplay()
     Require(chooser && chooser->GetDisplayDataForQt(&display) && display.rows.size() == 1,
         "valid identify list did not create the chooser and its row");
     const auto row = display.rows.front();
+#if RO_PLATFORM_WINDOWS
+    ArgbDibSurface surface;
+    Require(surface.EnsureSize(chooser->m_x + chooser->m_w, chooser->m_y + chooser->m_h),
+        "could not allocate the identify chooser draw target");
+    constexpr COLORREF background = RGB(23, 41, 62);
+    const int sampleX = row.x + row.width - 5;
+    const int sampleY = row.y + row.height - 5;
+    Require(SetPixel(surface.GetDC(), sampleX, sampleY, background) != CLR_INVALID,
+        "identify chooser row falls outside the draw target");
+    chooser->DrawToHdc(surface.GetDC());
+    Require(GetPixel(surface.GetDC(), sampleX, sampleY) == RGB(249, 247, 243),
+        "native identify chooser did not paint its row into the supplied draw target");
+#endif
     chooser->OnLBtnDblClk(row.x + 1, row.y + 1);
     Require(g_windowMgr.m_itemIdentifyWnd == chooser, "identify send failure closed the chooser");
 
