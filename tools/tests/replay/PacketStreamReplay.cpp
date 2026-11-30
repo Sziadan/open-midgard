@@ -13753,6 +13753,11 @@ void TradeNegativePeerOfferReplay()
         LoopbackPeer peer(*connection);
         seed();
         Require(state.trade.visible && offersIntact(),"positive peer offers did not retain their separate rows");
+        std::vector<u8> zeroIncrement{0xe9,0,0,0,0,0,0xf5,1,1,0,0};
+        zeroIncrement.resize(19);
+        dispatch(zeroIncrement);
+        Require(offersIntact() && state.tradeActive && state.tradeCancellation == TradeCancellation::None,
+            "zero increment changed the accepted offer or started cancellation");
         dispatch(negative);
         Require(peer.ReceiveExact(2) == std::vector<u8>{0xed,0}
             && state.tradeCancellation == TradeCancellation::Cancel && !state.trade.visible && offersIntact(),

@@ -6560,3 +6560,7 @@ Two clients committed entire potion stacks and Zeny after an inventory refresh. 
 ## 2026-11-30 — PK37.03 live reagent deduction
 
 Safety Wall consumed a gemstone after the caster reserved the entire two-gemstone stack in a trade. The server's cancellation receipt returned two units virtually, and the client restored the one unit that remained. SQL confirmed the deduction, the peer's unchanged stock, and both original wallets. [Live reagent evidence](evidence/PK37.03-trade-cancellation.md#live-safety-wall-reagent-deduction)
+
+## 2026-11-30 — PK37.03 repeated trade offers after reagent use
+
+A live repeat after consumption increased the reserved gemstone offer to three. A separate request queued before consumption arrived after the last available gem was consumed and produced a zero increment. Both clients kept the correct offer, then canceled and logged out with the expected stock and Zeny in SQL. [Repeated offer evidence](evidence/PK37.03-trade-cancellation.md#live-repeated-offers-after-safety-wall)
