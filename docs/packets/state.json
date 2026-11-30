@@ -1126,7 +1126,7 @@
         "docs/packets/evidence/PK28-PK29-native-companion-ai.md",
         "docs/packets/evidence/PK48.04-world-entry-and-companion-candidate.md"
       ],
-      "commit_subject": "test(PK28.04): verify reserved companion orders retire by family"
+      "commit_subject": "test(PK28.04): verify live companion defense priority"
     },
     "PK29.01": {
       "status": "COMPLETED",
@@ -1171,7 +1171,7 @@
         "docs/packets/evidence/PK28-PK29-native-companion-ai.md",
         "docs/packets/evidence/PK48.04-world-entry-and-companion-candidate.md"
       ],
-      "commit_subject": "test(PK28.04): verify reserved companion orders retire by family"
+      "commit_subject": "test(PK28.04): verify live companion defense priority"
     },
     "PK30.01": {
       "status": "COMPLETED",

@@ -6484,3 +6484,7 @@ Preprocessed the pinned Hercules tables for the dates of the 23 historical ident
 ## 2026-11-30 — PK28.04 and PK29.04 competing defense targets
 
 The full production packet replay verified that Lif and the mercenary chose the owner's attacker over a closer monster attacking themselves. Each family targeted its own attacker when the owner's threat was removed. The replay checked the target ID in each `0233` request. [Reference and replay evidence](evidence/PK28-PK29-native-companion-ai.md#defense-priority-with-competing-threats)
+
+## 2026-11-30 — PK28.04 and PK29.04 live defense priority
+
+Separate selected-server runs confirmed that Lif and the mercenary learned both threats from `02E1`, attacked the owner's threat first, then switched to their own attacker when the first threat was removed. The companion still in Follow sent no attack request. [Live defense evidence](evidence/PK28-PK29-native-companion-ai.md#live-defense-priority)

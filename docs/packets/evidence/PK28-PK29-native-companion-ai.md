@@ -4,9 +4,17 @@
 
 The retained homunculus and mercenary AI scripts look for an attacker targeting the owner before looking for an attacker targeting the companion (`Ref/dhxj/AI/AI.lua:245–270` and `Ref/dhxj/AI/AI_M.lua:245–270`). The C++ controller follows that order.
 
-The production packet replay seeds two living monsters. One targets the owner and the closer one targets the companion. A fresh native controller for Lif and another for the mercenary each sent the eleven-byte `0233` attack request for the owner's attacker. With the owner's threat removed, fresh controllers for both families sent `0233` for the remaining attacker. This verifies C++ target selection and the resulting wire target from seeded actor state. It leaves a two-threat live server scenario open.
+The production packet replay seeds two living monsters. One targets the owner and the closer one targets the companion. A fresh native controller for Lif and another for the mercenary each sent the eleven-byte `0233` attack request for the owner's attacker. With the owner's threat removed, fresh controllers for both families sent `0233` for the remaining attacker. This verifies C++ target selection and the resulting wire target from seeded actor state.
 
 The deployment-disabled Windows `packet_stream_replay_checks` build passed the complete production packet replay in 22.52 seconds with the matching MinGW and Qt runtimes on `PATH`.
+
+### Live defense priority
+
+Two separate runs on the isolated `20080910` server used Lif and the mercenary in turn. Both companions initially stayed in Follow while the server fixture sent one Poring after the player and a second after the selected companion. The fixture waited for the player's three-second map-entry protection to expire before starting combat. The client received `02E1` for both attackers and learned both targets from those packets. The player's attacker was two cells from the companion. The companion's attacker was on its cell.
+
+Toggling Follow off for the selected companion produced an eleven-byte `0233` targeting the player's attacker first. The server confirmed that target in `02E1`. Removing the player's attacker through the isolated server fixture left the companion's attacker in place. The controller then sent `0233` for that attacker and received a matching `02E1`. The other companion remained in Follow with no attack request. Both clients exited cleanly.
+
+The runs used `RO_WORLD_FIXTURE_DEFENSE_PRIORITY=hom` and `mer` with `probe.py --map --companions --standalone-exe`. Fixture SHA-256 `6BBED427278E1C24C65942BA764067B1E4C8EC9EF526DF9C11A00FAEF64F52DA`. Selected map-server SHA-256 `DACAF5B4B2361A508F596B64F26595DB8973C3BBB3D5255DDA45D515F2E25232`. Deployed verification remains open.
 
 ## Reserved orders during retirement and replacement
 
