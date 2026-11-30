@@ -6448,3 +6448,7 @@ The selected server refused `/!` while its emotion block was active. The client 
 ## 2026-11-30 — PK46.02 live remote emotion delivery
 
 The nearby observer received one `00C0` for the sender's successful `/!` retry. The observer attached the sprite effect to the remote sender and let it expire. The refusal reached only the sender. Both clients exited cleanly. [Observer evidence](evidence/PK46.02-map-emotion-request.md#live-delivery-to-a-nearby-observer)
+
+## 2026-11-30 — PK46.02 live emotion policies
+
+The client blocked an immediate `/dice` repeat. The isolated server refused a direct duplicate and accepted later casts, rerolling several faces. A separate run refused `/!` at Basic Skill level one and accepted it at level two. [Dice and rate limits](evidence/PK46.02-map-emotion-request.md#live-dice-reroll-and-rate-limits) [Basic Skill requirement](evidence/PK46.02-map-emotion-request.md#live-basic-skill-requirement)
