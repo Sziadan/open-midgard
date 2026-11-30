@@ -6412,3 +6412,7 @@ The inventory double-click triggered `0439`, temporary Item Appraisal `0147`, an
 ## 2026-11-30 — PK38.03 native Identify Item composition
 
 Paired captures during live Item Appraisal exposed the native chooser bypassing the compositor's draw target. The chooser now paints into the supplied device context. Native and Qt captures verify the offered row, selected state and OK control. The live retry also identified the item and persisted it in SQL. [Render evidence](evidence/PK38.03-item-identification.md#native-and-qt-chooser-rendering)
+
+## 2026-11-30 — PK38.03 and PK46.02 live card composition
+
+The selected server offered an unequipped Knife for a Drops Card. Cancelling preserved both items. The retry sent one `017C`, received `017D` success, and saved the card in the Knife. A separate run began with the Knife equipped and received no `017B`. The time reply released the outstanding list request, and unequipping the Knife made the retry eligible. [Live card composition](evidence/PK38.03-card-composition.md#live-composition-cancellation-and-retry) [Empty-list recovery](evidence/PK38.03-card-composition.md#live-equipped-item-refusal-and-recovery)
