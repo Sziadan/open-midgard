@@ -1239,6 +1239,7 @@
       "status": "COMPLETED",
       "evidence": [
         "docs/packets/evidence/PK32.04-mail-removal-compose-verification.md",
+        "docs/packets/evidence/PK32.04-rathena-mail-return-title.patch",
         "docs/packets/work-items/PK32.04.md"
       ],
       "commit_subject": "packet(PK32.04): correlate overlapping mail reads and returns"
