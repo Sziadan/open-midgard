@@ -6528,3 +6528,7 @@ The isolated map-server patch initializes legacy cart capacity at activation. Ne
 ## 2026-11-30 — PK37.02 live cart appearance and removal
 
 The stock selected server rejected cart appearance 2 at base level 40 and applied it when selected through the client chooser at level 41. Cart Off cleared the equipped cart in both cases. SQL confirmed both characters kept the stored item after logout. [Cart appearance and removal evidence](evidence/PK46.02-map-change-cart-request.md#live-level-boundary-and-cart-off)
+
+## 2026-11-30 — PK37.02 live vending capacity
+
+The buyer's full-inventory refusal and one-slot retry passed again on the isolated server. A separate level 10 Vending run reached 12 listings, rejected the 13th draft row, matched buyer and seller snapshots, and cleared the board and quote on close. Both clients logged out, and SQL confirmed the seller kept all 13 items. [Vending capacity evidence](evidence/PK37.02-vending-snapshots.md#live-seller-listing-limit)
