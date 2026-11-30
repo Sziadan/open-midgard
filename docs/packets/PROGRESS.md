@@ -6456,3 +6456,7 @@ The client blocked an immediate `/dice` repeat. The isolated server refused a di
 ## 2026-11-30 — PK46.02 live mute-emote refusal and rendering
 
 The isolated server refused reserved emotion ID 34 without broadcasting a sprite. A subsequent `/!` received `00C0`, displayed an overhead sprite in the foreground client, and let it expire before clean logout. [Live evidence and screenshots](evidence/PK46.02-map-emotion-request.md#live-mute-emote-refusal-and-rendered-sprite)
+
+## 2026-11-30 — PK46.02 pet feed reactions and player emotion placement
+
+An isolated live feed returned only an emotion at low intimacy and returned speech followed by emotion at high intimacy. Both missing-food refusals left the pet unchanged and sent no reaction. The pinned player-emotion action and lifetime agree with the rebuild. The rebuilt renderer uses the actor's projected head marker where the reference starts from a world-coordinate offset, so visual parity remains open. [Pet feed evidence](evidence/PK46.02-pet-request-crosswalk.md#live-feed-reactions-at-two-intimacy-levels) [Player emotion comparison](evidence/PK46.02-map-emotion-request.md#reference-action-timing-and-placement)
