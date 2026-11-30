@@ -6436,3 +6436,7 @@ Each locked monster click sent `0118` before the selected `0437` repeat attack. 
 ## 2026-11-30 — PK46.02 live Teleport during locked attack
 
 Teleport sent `0438` during a locked attack. Attacks continued and no Teleport list arrived. An isolated control sent `0118`, cleared the local lock, and repeated the same cast. The server opened the chooser, and cancellation left the attack stopped. The selected reference skill interruption producer still needs evidence. [Live comparison](evidence/PK46.02-map-stop-attack-0118.md#live-teleport-during-a-locked-attack)
+
+## 2026-11-30 — PK46.02 pinned self-skill dispatch
+
+The pinned HighPriest skill-list action dispatches a player self-skill through modes 126 and 76, sends `0072`, and resets the skill-use type through mode 79. This path has no pre-cast stop frame. The separate `dhxj` session's explicit `03F8` cancel is a different route. [Pinned dispatch evidence](evidence/PK46.02-map-stop-attack-0118.md#pinned-highpriest-self-skill-dispatch)
