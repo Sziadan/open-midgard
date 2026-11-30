@@ -6416,3 +6416,7 @@ Paired captures during live Item Appraisal exposed the native chooser bypassing 
 ## 2026-11-30 — PK38.03 and PK46.02 live card composition
 
 The selected server offered an unequipped Knife for a Drops Card. Cancelling preserved both items. The retry sent one `017C`, received `017D` success, and saved the card in the Knife. A separate run began with the Knife equipped and received no `017B`. The time reply released the outstanding list request, and unequipping the Knife made the retry eligible. [Live card composition](evidence/PK38.03-card-composition.md#live-composition-cancellation-and-retry) [Empty-list recovery](evidence/PK38.03-card-composition.md#live-equipped-item-refusal-and-recovery)
+
+## 2026-11-30 — PK26.02 and PK46.02 live Warp Portal
+
+The first Warp Portal chooser sent `011B` with `cancel` and left all three Blue Gemstones. The second selected Izlude, created a portal at the clicked Prontera cell, and let the caster walk through. SQL confirmed the Izlude save-point cell and one gemstone consumed. [Live Warp Portal evidence](evidence/PK46.02-map-warp-skill-selection-request.md#live-warp-portal-cancellation-and-entry)
