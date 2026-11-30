@@ -6472,3 +6472,7 @@ With `pet_rename: yes`, the server kept the rename control available and persist
 ## 2026-11-30 — PK46.02 reference emotion placement
 
 Ordinary emotes now render at the world position captured when the packet arrived, with the reference's vertical offset. The live `/!` fixture confirmed that shifting the actor left the effect bounds in place. The sprite rendered and expired before logout. [Live evidence and screenshots](evidence/PK46.02-map-emotion-request.md#world-coordinate-placement-restored)
+
+## 2026-11-30 — PK48.03 full candidate regression
+
+The deployment-disabled Windows candidate passed all 226 application checks. The standalone suite passed all 484 after correcting the stale instant-cast fixture to exercise the player's homunculus and mercenary. The candidate and installed executable hashes differ. [Commands, hashes and results](evidence/PK48.03-local-regression.md#november-30-candidate-and-deployment-comparison)
