@@ -6552,3 +6552,7 @@ Windows input routing passed in both directions with exact request bytes. The ov
 - Vending evidence covers setup and closure, the 12-row shop limit, quote ownership, buyer capacity and stale stock, seller proceeds, and autotrade restoration. [Vending](evidence/PK37.02-vending-snapshots.md)
 
 PK37.03 still owns trade verification. PK49 retains deployed acceptance.
+
+## 2026-11-30 — PK37.03 live full-stack trade
+
+Two clients committed entire potion stacks and Zeny after an inventory refresh. The observer received its incoming stack in the same wire slot as its outgoing stack. A second run canceled both full-stack reservations and restored both inventories and wallets. SQL verified both outcomes. [Live full-stack trade evidence](evidence/PK37.03-trade-cancellation.md#live-full-stacks-slot-reuse-and-cancellation)
