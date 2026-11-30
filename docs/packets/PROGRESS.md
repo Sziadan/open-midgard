@@ -6460,3 +6460,7 @@ The isolated server refused reserved emotion ID 34 without broadcasting a sprite
 ## 2026-11-30 — PK46.02 pet feed reactions and player emotion placement
 
 An isolated live feed returned only an emotion at low intimacy and returned speech followed by emotion at high intimacy. Both missing-food refusals left the pet unchanged and sent no reaction. The pinned player-emotion action and lifetime agree with the rebuild. The rebuilt renderer uses the actor's projected head marker where the reference starts from a world-coordinate offset, so visual parity remains open. [Pet feed evidence](evidence/PK46.02-pet-request-crosswalk.md#live-feed-reactions-at-two-intimacy-levels) [Player emotion comparison](evidence/PK46.02-map-emotion-request.md#reference-action-timing-and-placement)
+
+## 2026-11-30 — PK46.02 live pet rename
+
+Pet Info cancellation sent nothing. The selected server rejected a spaces-only name and restored the editor. It normalized and accepted the retry. Both Pet Info and the server blocked a second rename under the default configuration. SQL verified the new name and the rename flags on the pet and its egg. [Rename evidence](evidence/PK46.02-pet-request-crosswalk.md#live-rename-refusal-retry-and-persistence)
