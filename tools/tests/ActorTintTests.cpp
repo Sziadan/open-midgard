@@ -19,6 +19,13 @@ int main()
         "single-color timeout keeps the source strict greater-than boundary");
     check(ro::actor::IsSingleColorExpired(true, 1000u, [] { return 1101u; }),
         "single-color timeout expires one tick after 100 ms");
+    constexpr std::uint32_t wrapStart = 0xffffffc0u;
+    check(!ro::actor::IsSingleColorExpired(true, wrapStart, [] { return 0xffffffd0u; }),
+        "single-color tint stays active before the clock wraps");
+    check(!ro::actor::IsSingleColorExpired(true, wrapStart, [] { return 36u; }),
+        "single-color tint stays active at the wrapped 100 ms boundary");
+    check(ro::actor::IsSingleColorExpired(true, wrapStart, [] { return 37u; }),
+        "single-color tint expires after the wrapped 100 ms boundary");
     bool sampledInactiveClock = false;
     check(!ro::actor::IsSingleColorExpired(false, 1000u, [&] {
               sampledInactiveClock = true;

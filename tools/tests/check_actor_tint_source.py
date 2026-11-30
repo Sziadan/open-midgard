@@ -78,7 +78,7 @@ assert advance.index("if (fixed)") < advance.index("alpha = AdvanceTintChannel")
 for channel in ("alpha", "red", "green", "blue"):
     assert f"{channel} = AdvanceTintChannel({channel}, 8)" in advance
 assert "(std::max)(0, (std::min)(255, advanced))" in TINT_HEADER
-assert "tickProvider() > startTick + 100u" in TINT_HEADER
+assert "static_cast<std::uint32_t>(tickProvider()) - startTick > 100u" in TINT_HEADER
 
 _, render_tint = body(CURRENT_ACTOR, "u32 CRenderObject::GetRenderTint() const")
 assert "m_bladeStop == BladeStopPresentation::None" in render_tint

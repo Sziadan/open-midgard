@@ -6504,3 +6504,7 @@ Queued attacks now reach their impact deadline across the 32-bit clock wrap. The
 ## 2026-11-30 — PK45.03 movement prediction clock rollover
 
 Ordinary-click movement prediction now waits the full half-ping interval across clock rollover. The regression checks that pathfinding starts once, on the first tick after the boundary. [Movement timing evidence](evidence/PK45.03-actor-position-correction.md#delayed-local-movement-across-clock-rollover)
+
+## 2026-11-30 — PK45.02 hit tint clock rollover
+
+Hit tint now lasts through the 100 ms boundary across clock rollover and expires on the next tick. The standalone regression reproduced the early expiry before the fix. [Tint evidence](evidence/PK45.02-actor-action-notify.md#hit-tint-across-clock-rollover)

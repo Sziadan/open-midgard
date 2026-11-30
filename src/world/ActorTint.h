@@ -9,7 +9,7 @@ template<typename TickProvider>
 inline bool IsSingleColorExpired(bool active, std::uint32_t startTick,
     TickProvider tickProvider)
 {
-    return active && tickProvider() > startTick + 100u;
+    return active && static_cast<std::uint32_t>(tickProvider()) - startTick > 100u;
 }
 
 inline std::uint8_t AdvanceTintChannel(std::uint8_t channel, int amount)
