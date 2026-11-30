@@ -6592,3 +6592,7 @@ The authorized issuer's `00CE` disconnected both ordinary peers with reason 15 w
 ## 2026-11-30 — PK46.02 disconnect-all group-level guard
 
 An authorized level 2 GM disconnected an ordinary peer. The level 99 GM stayed connected and could still chat. The test used a temporary permission in the isolated group configuration, which was restored after the run. [Group-level evidence](evidence/PK46.02-unmatched-registered-request-paths.md#higher-level-gm-peer)
+
+## 2026-11-30 — PK46.02 live GM broadcast scopes
+
+The authorized issuer's three global broadcasts reached both map servers. Its three local broadcasts reached Prontera only. An ordinary issuer sent the same requests and neither peer received a broadcast. The stock interserver relay added a literal `blue` prefix to all three global messages. [Broadcast evidence](evidence/PK46.02-unmatched-registered-request-paths.md#live-broadcast-permissions-and-delivery)

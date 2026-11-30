@@ -2004,7 +2004,7 @@
         "docs/packets/evidence/PK27-prompt-skin-zip.md",
         "docs/packets/evidence/PK27-prompt-picker.md"
       ],
-      "commit_subject": "test(PK46.02): verify disconnect-all group-level guard"
+      "commit_subject": "test(PK46.02): verify live GM broadcast scopes and permissions"
     },
     "PK46.03": {
       "status": "IN_PROGRESS",
