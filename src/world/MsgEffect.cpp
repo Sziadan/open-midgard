@@ -2073,8 +2073,9 @@ u8 CMsgEffect::OnProcess()
         break;
     }
     case 1: {
-        if (m_masterActor) { m_pos = m_masterActor->m_pos; m_orgPos = m_pos; }
         if (m_masterActor && m_masterActor->m_chatProhibitEffect == this) {
+            m_pos = m_masterActor->m_pos;
+            m_orgPos = m_pos;
             m_spriteMotionIndex = 15;
             m_colorArgb = 0xFFFA5050u;
             break;
@@ -2415,7 +2416,10 @@ void CMsgEffect::Render(matrix* viewMatrix)
         draw.colorArgb = m_colorArgb;
         draw.alpha = m_alpha;
         draw.zoom = m_zoom;
-        if (m_masterActor && IsOverheadMsgEffect(m_msgEffectType)) {
+        // MakeEmotion uses the world position captured by effect message 14.
+        const bool worldEmotion = m_msgEffectType == 1
+            && !(m_masterActor && m_masterActor->m_chatProhibitEffect == this);
+        if (!worldEmotion && m_masterActor && IsOverheadMsgEffect(m_msgEffectType)) {
             int headX=0, headTop=0;
             CGameMode* mode = g_modeMgr.GetCurrentGameMode();
             const float longitude = mode && mode->m_view ? mode->m_view->GetCameraLongitude() : 0.0f;
@@ -2432,7 +2436,7 @@ void CMsgEffect::Render(matrix* viewMatrix)
             draw.anchorAboveHead = true;
             draw.normalizeEmotionAnchor = m_msgEffectType == 1 || m_msgEffectType == 10;
         }
-        if (m_msgEffectType == 18 || m_msgEffectType == 5) {
+        if (worldEmotion || m_msgEffectType == 18 || m_msgEffectType == 5) {
             // Ref CRenderObject::RenderBody uses zoom * GetPixelRatio(oow).
             // Preserve ACT clip offsets below; these are world sprites.
             draw.useReferencePixelRatio = true;
