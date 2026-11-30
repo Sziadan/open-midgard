@@ -1231,6 +1231,7 @@
       "status": "COMPLETED",
       "evidence": [
         "docs/packets/evidence/PK32.03-mail-claim-verification.md",
+        "docs/packets/evidence/PK32.03-rathena-legacy-mail-claim-capacity.patch",
         "docs/packets/work-items/PK32.03.md"
       ],
       "commit_subject": "packet(PK32.03): verify authoritative mail attachment delivery"
