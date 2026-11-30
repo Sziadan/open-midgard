@@ -6544,3 +6544,11 @@ A fresh pre-Renewal map-server build reproduced the stock result during NPC dial
 ## 2026-11-30 — PK37.02 Qt cart and storage drag routing
 
 Windows input routing passed in both directions with exact request bytes. The overlap check confirmed that a storage-owned drop over the cart sends no transfer. Updated the isolated protocol fixture for the current item detail and equipment window interfaces. The full commerce script passed along with the packet stream, world entry and commerce item detail checks. [Drag and socket evidence](evidence/PK37.01-cart-transfer-results.md#current-windows-drag-and-overlapping-windows)
+
+## 2026-11-30 — PK37.02 selected commerce audit complete
+
+- NPC shop evidence covers direct and mode-choice quotes, price and payout handling, successful purchases and sales, script shops, and capacity and rental policies. [NPC choice recovery](evidence/PK37.02-npc-choice-recovery.md) [NPC transactions](evidence/PK37.09-npc-transactions.md)
+- Cart evidence covers all four transfer successes, Windows drag routing in both storage directions, and both live capacity refusals. The refusals preserved storage, cart, and the bag item at the colliding wire index. Both retries succeeded once space was available. [Cart transfers](evidence/PK37.01-cart-transfer-results.md) [Cart option guards](evidence/PK46.02-map-change-cart-request.md)
+- Vending evidence covers setup and closure, the 12-row shop limit, quote ownership, buyer capacity and stale stock, seller proceeds, and autotrade restoration. [Vending](evidence/PK37.02-vending-snapshots.md)
+
+PK37.03 still owns trade verification. PK49 retains deployed acceptance.
