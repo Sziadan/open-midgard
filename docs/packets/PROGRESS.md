@@ -6400,3 +6400,7 @@ Izlude remained a valid save map in the isolated server's index while its map-se
 ## 2026-11-30 — PK45.03 and PK46.02 live Return to Character Select retry
 
 The Windows chooser sent `00B2` type one while the character was hiding. The server refused with `018B` result 1 and the map remained active. A second menu action after Hiding cleared received `00B3` result 1 and showed the fresh three-character roster. [Character-select retry evidence](evidence/PK45.03-return-character-select-ack.md#live-refusal-retry-and-roster-return)
+
+## 2026-11-30 — PK38.03 and PK46.02 live Item Appraisal
+
+The Merchant's Item Appraisal received `0177`, cancelled through the chooser's `0178` index `0xFFFF`, reopened with a fresh list, and submitted the Knife. The selected server returned `0179` success, and the client and SQL both confirmed the identified item. [Live appraisal evidence](evidence/PK38.03-item-identification.md#live-item-appraisal-cancellation-and-retry)
