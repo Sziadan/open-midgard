@@ -6512,3 +6512,7 @@ Hit tint now lasts through the 100 ms boundary across clock rollover and expires
 ## 2026-11-30 — PK37.02 live rental sale policies
 
 The isolated NPC quoted and sold a rental Knife for 25 Zeny under the default settings, accepted a zero-Zeny sale under the zero-value setting, and omitted the Knife when rental sales were disabled. SQL verified all three outcomes after logout. [Rental sale evidence](evidence/PK37.09-npc-transactions.md#live-rental-item-sale-policies)
+
+## 2026-11-30 — PK37.02 live mixed NPC purchase
+
+The production deal handler capped the Knife at one and kept both requested Red Potions. The selected server refused the unaffordable two-row basket and settled the smaller retry with both items. SQL confirmed the final 85-Zeny balance. [Mixed purchase evidence](evidence/PK37.09-npc-transactions.md#live-mixed-equipment-and-consumable-purchase)
