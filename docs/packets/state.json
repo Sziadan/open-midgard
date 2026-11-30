@@ -1344,7 +1344,7 @@
     "PK37.02": {
       "status": "IN_PROGRESS",
       "evidence": ["docs/packets/evidence/PK37.02-vending-snapshots.md", "docs/packets/evidence/PK37.02-npc-choice-recovery.md", "docs/packets/evidence/PK37.01-cart-transfer-results.md", "docs/packets/evidence/PK37.09-npc-transactions.md"],
-      "commit_subject": "test(PK37.02): verify live mixed NPC purchases"
+      "commit_subject": "test(PK37.02): verify live cart transfer round trip"
     },
     "PK37.03": {
       "status": "IN_PROGRESS",
