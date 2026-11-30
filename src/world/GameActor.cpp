@@ -9567,7 +9567,7 @@ void CPlayer::ProcessPreMove()
         return;
     }
 
-    if (timeGetTime() <= (g_session.GetAveragePingTime() >> 1) + m_preMoveStartTick) {
+    if (timeGetTime() - m_preMoveStartTick <= (g_session.GetAveragePingTime() >> 1)) {
         return;
     }
 

@@ -6500,3 +6500,7 @@ Forced disconnect now clears the open inventory detail with the inventory. The p
 ## 2026-11-30 — PK45.02 queued hit clock rollover
 
 Queued attacks now reach their impact deadline across the 32-bit clock wrap. The regression checks due, future, and overdue hits in one queue and confirms that delivery uses the original node. Standalone and packet replays passed. [Combat timing evidence](evidence/PK45.02-actor-action-notify.md#queued-hit-deadlines-across-clock-rollover)
+
+## 2026-11-30 — PK45.03 movement prediction clock rollover
+
+Ordinary-click movement prediction now waits the full half-ping interval across clock rollover. The regression checks that pathfinding starts once, on the first tick after the boundary. [Movement timing evidence](evidence/PK45.03-actor-position-correction.md#delayed-local-movement-across-clock-rollover)

@@ -1,4 +1,6 @@
+#include "core/Timer.h"
 #include <cassert>
+#include <cmath>
 #include <cstdint>
 #include <iostream>
 #include <map>
@@ -15,6 +17,8 @@ struct CGameActor {
     int m_isVisible=0,m_moveSrcX=0,m_moveSrcY=0,m_moveDestX=0,m_moveDestY=0,
         m_lastTlvertX=0,m_lastTlvertY=0,m_isMoving=0,m_isWaitingMoveAck=1,m_isSitting=0,state=1;
     int m_pathStartCell=0;
+    int m_preMoveOn = 0, m_destCellX = 0, m_destCellZ = 0;
+    u32 m_preMoveStartTick = 0, m_speed = 0;
     u32 m_gid=42,m_moveStartTime=0,m_moveEndTime=999;
     vector3d m_pos,m_moveStartPos,m_moveEndPos;
     CPathInfo m_path;
@@ -22,9 +26,11 @@ struct CGameActor {
     void RegisterPos() {}
     void ReapplyConcealmentVisibility() {}
     void SetState(int value) { state=value; }
+    void BeginPreMove(int destCellX, int destCellZ);
+    void ProcessPreMove();
 };
 using CPlayer = CGameActor;
-struct C3dAttr { int m_width=128,m_height=128; };
+struct C3dAttr { int m_width=128,m_height=128,m_zoom=5; };
 struct World {
     CPlayer* m_player=nullptr;
     C3dAttr* m_attr=nullptr;
@@ -42,6 +48,8 @@ struct CGameMode {
 };
 struct Session {
     int m_playerPosX=90,m_playerPosY=80,m_playerDir=3;
+    u32 m_speed = 150;
+    u32 GetAveragePingTime() const { return 10; }
     u32 GetServerTime() { return 1200; }
     void SetPlayerPosDir(int x,int y,int dir) { m_playerPosX=x;m_playerPosY=y;m_playerDir=dir; }
 } g_session;
@@ -61,6 +69,44 @@ Profile GetActiveMapReceiveProfile() { return {}; }
 bool IsActiveActorSetPositionPacket(unsigned short id) { return id==0x88 || id==0x1ff; }
 }
 #include "SkillWalkStopBodies.inc"
+
+u32 wallTick = 0;
+u32 timeGetTime() { return wallTick; }
+struct {
+    CGameMode* mode = nullptr;
+    CGameMode* GetCurrentGameMode() { return mode; }
+} g_modeMgr;
+struct {
+    int calls = 0;
+    bool FindPath(u32, int, int, int, int, int, int, int, CPathInfo*)
+    {
+        ++calls;
+        return true;
+    }
+} g_pathFinder;
+#include "PlayerPreMoveBodies.inc"
+
+void CheckPreMoveAcrossRollover(CGameMode& mode, CPlayer& player)
+{
+    C3dAttr attr;
+    world.m_attr = &attr;
+    g_modeMgr.mode = &mode;
+    player.m_isWaitingMoveAck = 1;
+    wallTick = 0xfffffffdu;
+    player.BeginPreMove(12, 21);
+    for (u32 tick : {0xfffffffeu, 0u, 2u}) {
+        wallTick = tick;
+        player.ProcessPreMove();
+        assert(player.m_preMoveOn && player.m_isWaitingMoveAck && g_pathFinder.calls == 0);
+    }
+    wallTick = 3;
+    player.ProcessPreMove();
+    assert(!player.m_preMoveOn && !player.m_isWaitingMoveAck && g_pathFinder.calls == 1);
+    assert(player.m_moveDestX == 12 && player.m_moveDestY == 21 && player.state == 1);
+    player.ProcessPreMove();
+    assert(g_pathFinder.calls == 1);
+}
+
 int main() {
     CGameMode mode; CGameActor player; world.m_player=&player;
     // The stop is at a cell on/behind the currently displayed segment, while
@@ -89,5 +135,6 @@ int main() {
     HandleActorSetPosition(mode,{bytes,9,0x88});
     HandleActorSetPosition(mode,{bytes,10,0x99});
     assert(player.m_pos.x==55);
+    CheckPreMoveAcrossRollover(mode, player);
     std::cout << "Production stop packet resets the walk to the server cell, including a cell behind the visible segment\n";
 }
