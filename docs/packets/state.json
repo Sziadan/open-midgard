@@ -2020,7 +2020,7 @@
         "docs/packets/evidence/PK46.03-character-server-entry-path.md",
         "docs/packets/evidence/REVIEW-2026-11-05.md"
       ],
-      "commit_subject": "test(PK46.03): verify live scheduled character deletion"
+      "commit_subject": "test(PK46.03): verify Windows scheduled deletion"
     },
     "PK46.04": {
       "status": "IN_PROGRESS",

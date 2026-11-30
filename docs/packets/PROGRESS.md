@@ -6572,3 +6572,7 @@ A diagnostic reagent cost exercised the negative peer count on the stock 2008091
 ## 2026-11-30 — PK46.03 live scheduled deletion
 
 The isolated character service preserved a pending reservation across reconnect, rejected early and wrong-date confirmation, and cleared the deadline on cancel. An expired reservation accepted the correct birth date. SQL and a fresh roster confirmed deletion of just the disposable fixture character. [Scheduled deletion evidence](evidence/PK46.03-scheduled-deletion-controls.md#live-scheduled-deletion-on-the-isolated-character-service)
+
+## 2026-11-30 — PK46.03 Windows scheduled deletion
+
+The production chooser and native dialog passed scheduling, early refusal, reconnect, cancellation, wrong-date refusal, and successful confirmation. The captured dialog shows the UTC deadline and controls, and the final result removed only the disposable character from the chooser and SQL. [Windows evidence](evidence/PK46.03-scheduled-deletion-controls.md#windows-chooser-and-native-dialog)
