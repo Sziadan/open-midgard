@@ -6524,3 +6524,7 @@ The selected server verified both bag/cart directions and both cart/storage dire
 ## 2026-11-30 — PK37.02 fresh legacy cart capacity
 
 The isolated map-server patch initializes legacy cart capacity at activation. New carts passed all four transfers at Pushcart levels 9 and 10 and recovered the remaining contents after reactivation. The same fixture reproduced zero capacity on the stock binary. [Patch and live evidence](evidence/PK37.01-cart-transfer-results.md#fresh-legacy-cart-capacity)
+
+## 2026-11-30 — PK37.02 live cart appearance and removal
+
+The stock selected server rejected cart appearance 2 at base level 40 and applied it when selected through the client chooser at level 41. Cart Off cleared the equipped cart in both cases. SQL confirmed both characters kept the stored item after logout. [Cart appearance and removal evidence](evidence/PK46.02-map-change-cart-request.md#live-level-boundary-and-cart-off)
