@@ -6444,3 +6444,7 @@ The pinned HighPriest skill-list action dispatches a player self-skill through m
 ## 2026-11-30 — PK46.02 live emotion block and retry
 
 The selected server refused `/!` while its emotion block was active. The client cleared the pending request without creating a sprite effect. After the block cleared, retry received `00C0`, created the local sprite effect and let it expire before clean logout. [Live emotion evidence](evidence/PK46.02-map-emotion-request.md#live-emotion-block-retry-and-sprite-lifecycle)
+
+## 2026-11-30 — PK46.02 live remote emotion delivery
+
+The nearby observer received one `00C0` for the sender's successful `/!` retry. The observer attached the sprite effect to the remote sender and let it expire. The refusal reached only the sender. Both clients exited cleanly. [Observer evidence](evidence/PK46.02-map-emotion-request.md#live-delivery-to-a-nearby-observer)
