@@ -2004,7 +2004,7 @@
         "docs/packets/evidence/PK27-prompt-skin-zip.md",
         "docs/packets/evidence/PK27-prompt-picker.md"
       ],
-      "commit_subject": "fix(PK46.02): preserve interserver broadcast color flags"
+      "commit_subject": "test(PK46.02): verify live character reset permissions"
     },
     "PK46.03": {
       "status": "IN_PROGRESS",

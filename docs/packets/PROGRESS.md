@@ -6600,3 +6600,7 @@ The authorized issuer's three global broadcasts reached both map servers. Its th
 ## 2026-11-30 — PK46.02 server broadcast relay color flags
 
 The isolated two-server build preserved the original text of all three global variants and rechecked local scope and permission refusal. Explicit server blue and WoE broadcasts retained their single intended prefix across both maps. [Patch and live evidence](evidence/PK46.02-unmatched-registered-request-paths.md#interserver-color-flag-correction)
+
+## 2026-11-30 — PK46.02 live character reset permissions
+
+The isolated server applied the stat and skill reset selectors independently for a GM account and preserved both allocations for an ordinary account. The outbound ledger also now reflects prior live auction and cash-shop evidence. [Reset evidence](evidence/PK46.02-map-production-reset-gm-gaps.md#live-stat-and-skill-reset-permissions)
