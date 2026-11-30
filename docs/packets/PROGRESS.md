@@ -6568,3 +6568,7 @@ A live repeat after consumption increased the reserved gemstone offer to three. 
 ## 2026-11-30 — PK37.03 selected trade audit complete
 
 A diagnostic reagent cost exercised the negative peer count on the stock 20080910 executable. The receiver sent one cancel request, both peers reached the terminal result, and SQL matched the remaining inventory and both wallets. Existing replay covers cancellation send failure and retry. Together with the live settlement, reservation, refresh, and timeout evidence, this completes the selected trade audit. [Live negative-count evidence](evidence/PK37.03-trade-cancellation.md#live-cancellation-on-a-negative-peer-count) [Timeout evidence](evidence/PK48.02-trade-guild-crosscheck.md)
+
+## 2026-11-30 — PK46.03 live scheduled deletion
+
+The isolated character service preserved a pending reservation across reconnect, rejected early and wrong-date confirmation, and cleared the deadline on cancel. An expired reservation accepted the correct birth date. SQL and a fresh roster confirmed deletion of just the disposable fixture character. [Scheduled deletion evidence](evidence/PK46.03-scheduled-deletion-controls.md#live-scheduled-deletion-on-the-isolated-character-service)
