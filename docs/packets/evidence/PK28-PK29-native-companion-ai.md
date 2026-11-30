@@ -1,5 +1,13 @@
 # Native homunculus and mercenary AI
 
+## Defense priority with competing threats
+
+The retained homunculus and mercenary AI scripts look for an attacker targeting the owner before looking for an attacker targeting the companion (`Ref/dhxj/AI/AI.lua:245–270` and `Ref/dhxj/AI/AI_M.lua:245–270`). The C++ controller follows that order.
+
+The production packet replay seeds two living monsters. One targets the owner and the closer one targets the companion. A fresh native controller for Lif and another for the mercenary each sent the eleven-byte `0233` attack request for the owner's attacker. With the owner's threat removed, fresh controllers for both families sent `0233` for the remaining attacker. This verifies C++ target selection and the resulting wire target from seeded actor state. It leaves a two-threat live server scenario open.
+
+The deployment-disabled Windows `packet_stream_replay_checks` build passed the complete production packet replay in 22.52 seconds with the matching MinGW and Qt runtimes on `PATH`.
+
 ## Reserved orders during retirement and replacement
 
 The production lifecycle replay reserves a skill for one companion and a move for the other. Homunculus rest `022E`, mercenary contract-end notice `0291`, and each family's changed-GID identity packet clear that companion's reserved skill and armed cursor. The other companion keeps its move and the player keeps an unrelated actor-target skill chase. Restoring the original identity does not restore the retired cast.

@@ -6919,6 +6919,36 @@ void PendingCompanionActorSkillReplay()
     Require(SelectSocket(peer.peer.value, true, false, std::chrono::milliseconds(30)) == 0,
         "automatic companion targeting emitted an extra request");
 
+    CGameActor companionAttacker;
+    companionAttacker.m_gid = 0x1234567a;
+    companionAttacker.m_job = target.m_job;
+    companionAttacker.m_objectType = 5;
+    world.RegisterActor(&companionAttacker);
+    const int previousHomunculusJob = homunculus.m_job;
+    homunculus.m_job = 6001; // Lif acquires attackers without the aggressive wild-monster fallback.
+    for (auto kind : {companion_ai::Kind::Homunculus, companion_ai::Kind::Mercenary}) {
+        auto& caster = kind == companion_ai::Kind::Homunculus ? homunculus : mercenary;
+        companionAttacker.m_pos = caster.m_pos;
+        companionAttacker.m_targetGid = caster.m_gid;
+        const auto requireAttack = [&](bool ownerUnderAttack, u8 expectedTarget) {
+            target.m_targetGid = ownerUnderAttack ? player.m_gid : 0;
+            companion_ai::Brain brain(kind);
+            for (int tick = 0; tick < 3; ++tick) {
+                companionTime += 16;
+                brain.Tick(caster.m_gid, companionTime);
+            }
+            Require(peer.ReceiveExact(11) == std::vector<u8>{0x33, 0x02, static_cast<u8>(caster.m_gid),
+                0, 0, 0xf1, expectedTarget, 0x56, 0x34, 0x12, 0},
+                ownerUnderAttack ? "closer self-defense target displaced the owner threat"
+                                 : "companion did not fall back to its own attacker");
+        };
+        requireAttack(true, 0x78);
+        requireAttack(false, 0x7a);
+    }
+    homunculus.m_job = previousHomunculusJob;
+    target.m_targetGid = player.m_gid;
+    world.UnregisterActor(&companionAttacker);
+
     const auto clickMercenaryTarget = [&] {
         Require(g_session.ApplyCompanionActorClick(companion_ai::Kind::Mercenary, target.m_gid, false),
             "mercenary actor order was not consumed");

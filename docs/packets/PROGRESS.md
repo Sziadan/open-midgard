@@ -6480,3 +6480,7 @@ The deployment-disabled Windows candidate passed all 226 application checks. The
 ## 2026-11-30 — PK47.04 historical framing cross-check
 
 Preprocessed the pinned Hercules tables for the dates of the 23 historical identities with open directions. All 27 framing assertions passed. The check confirmed the one-day `0448` guard difference and separated the older `0445` and `0890` variants from later named receive paths. [Historical framing evidence](evidence/PK47.04-boundary.md#date-specific-framing-cross-check)
+
+## 2026-11-30 — PK28.04 and PK29.04 competing defense targets
+
+The full production packet replay verified that Lif and the mercenary chose the owner's attacker over a closer monster attacking themselves. Each family targeted its own attacker when the owner's threat was removed. The replay checked the target ID in each `0233` request. [Reference and replay evidence](evidence/PK28-PK29-native-companion-ai.md#defense-priority-with-competing-threats)
