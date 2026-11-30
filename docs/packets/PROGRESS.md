@@ -6556,3 +6556,7 @@ PK37.03 still owns trade verification. PK49 retains deployed acceptance.
 ## 2026-11-30 — PK37.03 live full-stack trade
 
 Two clients committed entire potion stacks and Zeny after an inventory refresh. The observer received its incoming stack in the same wire slot as its outgoing stack. A second run canceled both full-stack reservations and restored both inventories and wallets. SQL verified both outcomes. [Live full-stack trade evidence](evidence/PK37.03-trade-cancellation.md#live-full-stacks-slot-reuse-and-cancellation)
+
+## 2026-11-30 — PK37.03 live reagent deduction
+
+Safety Wall consumed a gemstone after the caster reserved the entire two-gemstone stack in a trade. The server's cancellation receipt returned two units virtually, and the client restored the one unit that remained. SQL confirmed the deduction, the peer's unchanged stock, and both original wallets. [Live reagent evidence](evidence/PK37.03-trade-cancellation.md#live-safety-wall-reagent-deduction)
