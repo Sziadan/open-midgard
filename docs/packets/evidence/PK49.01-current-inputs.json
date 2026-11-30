@@ -1,0 +1,304 @@
+{
+  "schema": 1,
+  "scope": "Provisional PK49 inputs. The deployed executable was identified by hash only.",
+  "candidate": {
+    "commit": "a7e31f58a08f1ad56c7bef5b11a1cf4cb735e568",
+    "tree": "5dd853644f7f14e20564ad7dc33ff7a07eea104b",
+    "application_cache": {
+      "CMAKE_BUILD_TYPE": "Release",
+      "CMAKE_CXX_COMPILER": "C:/Qt/Tools/mingw1310_64/bin/g++.exe",
+      "CMAKE_GENERATOR": "MinGW Makefiles",
+      "CMAKE_MAKE_PROGRAM": "C:/Qt/Tools/mingw1310_64/bin/mingw32-make.exe",
+      "CMAKE_C_COMPILER": "C:/Qt/Tools/mingw1310_64/bin/gcc.exe",
+      "CMAKE_CXX_STANDARD": "17",
+      "CMAKE_CXX_STANDARD_REQUIRED": "ON",
+      "CMAKE_CXX_EXTENSIONS": "OFF",
+      "RO_ENABLE_DEV_DEPLOY": "OFF",
+      "RO_ENABLE_QT6_UI": "ON",
+      "RO_ENABLE_QT6_UI_SPIKE": "ON",
+      "RO_QT_UI_SPIKE_DEFAULT_ENABLED": "ON",
+      "Qt6_DIR": "C:/Qt/6.11.0/mingw_64/lib/cmake/Qt6"
+    },
+    "standalone_cache": {
+      "CMAKE_BUILD_TYPE": "Release",
+      "CMAKE_CXX_COMPILER": "C:/Qt/Tools/mingw1310_64/bin/g++.exe",
+      "CMAKE_GENERATOR": "MinGW Makefiles",
+      "CMAKE_MAKE_PROGRAM": "C:/Qt/Tools/mingw1310_64/bin/mingw32-make.exe"
+    },
+    "cmake": "cmake version 4.3.0-rc3",
+    "compiler": "13.1.0",
+    "qt": "6.11.0",
+    "executables": [
+      {
+        "path": "build-pk48-acceptance/open-midgard.exe",
+        "sha256": "df3d72a31334ba8c47ddd95c10d1808e973e36a69730601c394575eec3a8db3e",
+        "bytes": 21929321
+      },
+      {
+        "path": "build-pk48-acceptance/packet_stream_replay_checks.exe",
+        "sha256": "cd2a7bd14dab3709752f8af116a27bfb56c624d061ea591a0ac161ee063dfaf1",
+        "bytes": 25033287
+      }
+    ],
+    "colocated_runtime": [
+      {
+        "path": "build-pk48-acceptance/libgcc_s_seh-1.dll",
+        "sha256": "5e27589147caa6d7a30f4cc058a14c455dc62233901ffff9a1797ede425e9f86",
+        "bytes": 109056
+      },
+      {
+        "path": "build-pk48-acceptance/libstdc++-6.dll",
+        "sha256": "8013488c5528bad7966ca07f3ea2e7a9b743cacb258fe76b46a326f821cc83b0",
+        "bytes": 2243072
+      },
+      {
+        "path": "build-pk48-acceptance/libwinpthread-1.dll",
+        "sha256": "c7c7dced65fff71c7bb61f80c771c562f533d26d72722d9d6091129a3b03d5ce",
+        "bytes": 53248
+      },
+      {
+        "path": "build-pk48-acceptance/Qt6Core.dll",
+        "sha256": "28741e6f2b2f6531c003c83d4da4eb926ee02be0e2727ff37034d4a57ff204c8",
+        "bytes": 11292000
+      },
+      {
+        "path": "build-pk48-acceptance/Qt6Gui.dll",
+        "sha256": "a32fd504bf5647419538ad3b414bf745333aecf81bd32828ba0f53e5ae7525ab",
+        "bytes": 11463512
+      },
+      {
+        "path": "build-pk48-acceptance/Qt6Qml.dll",
+        "sha256": "d8b674fa9fe25a6f378ada1f09892a53a4074c9dec2eaf0c40d997db5fb0d80d",
+        "bytes": 6182744
+      },
+      {
+        "path": "build-pk48-acceptance/Qt6Quick.dll",
+        "sha256": "15e6cdeaf49f92e3d5180fe3b3cf67e2c71370c494fc75d8ef9175e7aa5ec013",
+        "bytes": 7461208
+      }
+    ],
+    "qt_platform_plugin": {
+      "path": "C:/Qt/6.11.0/mingw_64/plugins/platforms/qwindows.dll",
+      "sha256": "9e1b7bfe6b992f380ac9a59a5f4ad1ab6c81dd1767ec133cce239a0e4150a24b",
+      "bytes": 1266536
+    }
+  },
+  "installed_executable_comparison": {
+    "path": "D:/Spel/OldRO/open-midgard.exe",
+    "sha256": "ee5643c0aba64113751f744a7b009ed3e54662d85e2c4f6def523f6a71fdbccc",
+    "bytes": 21602437
+  },
+  "isolated_selected_reference": {
+    "packetver": 20080910,
+    "executables": [
+      {
+        "path": "build-pk44-server-check/source/Release/login-server.exe",
+        "sha256": "90e4e639c74f7b8a2ca32cfca0d3d1fa1665d4e517cec54cf2575745793f80f3",
+        "bytes": 144896
+      },
+      {
+        "path": "build-pk44-server-check/source/Release/char-server.exe",
+        "sha256": "b7949c9265b28b0790382dbae71e945f141d3bc7f59a8cb4ed8067c872b054df",
+        "bytes": 528896
+      },
+      {
+        "path": "build-pk44-server-check/source/Release/map-server.exe",
+        "sha256": "dacaf5b4b2361a508f596b64f26595db8973c3bbb3d5255dda45d515f2e25232",
+        "bytes": 4585472
+      }
+    ],
+    "profile_sources": [
+      {
+        "path": "build-pk44-server-check/source/src/custom/defines_pre.hpp",
+        "sha256": "0a18ff8845d1e6465c6f0213a3f62aa269d0380337c79e9fce961ec312e41cfb",
+        "bytes": 439
+      },
+      {
+        "path": "build-pk44-server-check/source/src/config/renewal.hpp",
+        "sha256": "b12685514fd1b2a40f80f104e2b4d35409403615c0fc7172c4ddf557db71d168",
+        "bytes": 2681
+      },
+      {
+        "path": "build-pk44-server-check/source/src/map/clif_packetdb.hpp",
+        "sha256": "7195306b619d50a2f9d71e20ea06a65743ca2f6484c7551706a6938bcfa5518b",
+        "bytes": 79587
+      },
+      {
+        "path": "build-pk44-server-check/source/src/map/intif.cpp",
+        "sha256": "f66326d9a3baf114868045d30d188bad40d307f38257dc6886eaebc8c65e9bf5",
+        "bytes": 108454
+      }
+    ],
+    "notes": "Historical isolated or patched runs retain the identities in their own evidence. The reference binaries do not participate in the local CTest suites."
+  },
+  "tracked_inputs": [
+    {
+      "path": "docs/PACKET_IMPLEMENTATION_PLAN.md",
+      "sha256": "a0c3e610374dcd21faad2c77edaf5e0d1a383aeb8140c59eec1c5081514bd3e7",
+      "bytes": 18864
+    },
+    {
+      "path": "docs/packets/state.json",
+      "sha256": "046590cd4ec6cd9a937a71a3395c342adf27f9616f6edd2a70361cd5469a5aae",
+      "bytes": 123056
+    },
+    {
+      "path": "docs/packets/coverage.csv",
+      "sha256": "1fa4fde883ac7caadfc0fc9d43eecedd26d9e81b0129693e04ed3c9cdb9ed178",
+      "bytes": 202990
+    },
+    {
+      "path": "docs/packets/evidence/PK47.03.001-guarded-map-registration-audit.csv",
+      "sha256": "c59ae61c1f6c24b6b8cb53098291d886c33cd7b2fe1de6a413b092b9eabc3af6",
+      "bytes": 158522
+    },
+    {
+      "path": "docs/packets/evidence/PK46.02-c2s-map-request-inventory.csv",
+      "sha256": "a330c86e3cec607f2db6760c3aef6417d9762380045024227f6b015299a8292c",
+      "bytes": 46049
+    },
+    {
+      "path": "docs/packets/evidence/PK48.04-remaining-acceptance.md",
+      "sha256": "3a0a399ef303b9a5264d15ae28052e238de0824d2dd69c3e0e8a26a93b5bb42b",
+      "bytes": 13921
+    }
+  ],
+  "baseline_open_steps": {
+    "PK09.04": "IN_PROGRESS",
+    "PK10.04": "IN_PROGRESS",
+    "PK28.04": "IN_PROGRESS",
+    "PK29.04": "IN_PROGRESS",
+    "PK36.02": "BLOCKED",
+    "PK36.03": "BLOCKED",
+    "PK40.05": "IN_PROGRESS",
+    "PK44.04": "IN_PROGRESS",
+    "PK45.02": "IN_PROGRESS",
+    "PK45.03": "IN_PROGRESS",
+    "PK45.04": "IN_PROGRESS",
+    "PK46.02": "IN_PROGRESS",
+    "PK46.03": "IN_PROGRESS",
+    "PK46.04": "IN_PROGRESS",
+    "PK47.04": "IN_PROGRESS",
+    "PK48.04": "IN_PROGRESS",
+    "PK49.01": "NOT_STARTED",
+    "PK49.02": "NOT_STARTED",
+    "PK49.03": "NOT_STARTED",
+    "PK49.04": "NOT_STARTED",
+    "PK09.21": "IN_PROGRESS"
+  },
+  "unreviewed_selected_discovery_ids": [
+    "AUDIT-0x028D",
+    "AUDIT-0x028E",
+    "AUDIT-0x028F",
+    "AUDIT-0x0290",
+    "AUDIT-0x0ACF",
+    "AUDIT-0x0AE3"
+  ],
+  "unresolved_historical_direction_ids": [
+    "HIST-0x0445",
+    "HIST-0x0448",
+    "HIST-0x07e5",
+    "HIST-0x07e7",
+    "HIST-0x07e8",
+    "HIST-0x07e9",
+    "HIST-0x0890",
+    "HIST-0x08dc",
+    "HIST-0x08de",
+    "HIST-0x08e3",
+    "HIST-0x08e6",
+    "HIST-0x08e8",
+    "HIST-0x08ea",
+    "HIST-0x08ec",
+    "HIST-0x08ed",
+    "HIST-0x08ee",
+    "HIST-0x08f2",
+    "HIST-0x08f3",
+    "HIST-0x08f4",
+    "HIST-0x08f6",
+    "HIST-0x08f7",
+    "HIST-0x08f8",
+    "HIST-0x08fa"
+  ],
+  "test_runs": [
+    {
+      "suite": "application",
+      "commit": "a7e31f58a08f1ad56c7bef5b11a1cf4cb735e568",
+      "tree": "5dd853644f7f14e20564ad7dc33ff7a07eea104b",
+      "path_prefix": [
+        "build-pk48-acceptance",
+        "C:/Qt/Tools/mingw1310_64/bin",
+        "C:/Qt/6.11.0/mingw_64/bin"
+      ],
+      "commands": [
+        "cmake --build build-pk48-acceptance --parallel 4",
+        "ctest --test-dir build-pk48-acceptance --output-on-failure --output-junit \"D:/Spel/RoRebuild/Ragnarok___Win32_HighPriest2008_Release/build-pk48-acceptance/pk49-current-ctest.xml\""
+      ],
+      "ctest_exit_code": 0,
+      "report": "build-pk48-acceptance/pk49-current-ctest.xml",
+      "report_sha256": "2f7dd9703a5ca534846346980fc6215d0630591d1da2b51638feb7ac49d93fbd",
+      "counts": {
+        "tests": 226,
+        "failures": 0,
+        "disabled": 0,
+        "skipped": 0,
+        "passed": 226
+      },
+      "failing_tests": [],
+      "duration_seconds": 295
+    },
+    {
+      "suite": "standalone",
+      "commit": "a7e31f58a08f1ad56c7bef5b11a1cf4cb735e568",
+      "tree": "5dd853644f7f14e20564ad7dc33ff7a07eea104b",
+      "path_prefix": [
+        "build-pk48-acceptance",
+        "C:/Qt/Tools/mingw1310_64/bin",
+        "C:/Qt/6.11.0/mingw_64/bin"
+      ],
+      "commands": [
+        "cmake -S tools/tests -B build-mingw-preset/standalone",
+        "cmake --build build-mingw-preset/standalone --parallel 4",
+        "ctest --test-dir build-mingw-preset/standalone --output-on-failure --output-junit \"D:/Spel/RoRebuild/Ragnarok___Win32_HighPriest2008_Release/build-mingw-preset/standalone/pk49-current-ctest.xml\""
+      ],
+      "ctest_exit_code": 8,
+      "report": "build-mingw-preset/standalone/pk49-current-ctest.xml",
+      "report_sha256": "d0bd0cb427d01c85977df2859d644150679c5b0484108c44e1a6075cd30fca5d",
+      "counts": {
+        "tests": 484,
+        "failures": 1,
+        "disabled": 0,
+        "skipped": 0,
+        "passed": 483
+      },
+      "failing_tests": [
+        "wba_acceptance_trace_check"
+      ],
+      "duration_seconds": 66
+    },
+    {
+      "suite": "standalone",
+      "commit": "c76afe59d7e36c77b72c4ad90b94e295595ad184",
+      "tree": "48d3f12cce1d4e23a86727eea6e6cf856bdac143",
+      "path_prefix": [
+        "build-pk48-acceptance",
+        "C:/Qt/Tools/mingw1310_64/bin",
+        "C:/Qt/6.11.0/mingw_64/bin"
+      ],
+      "commands": [
+        "ctest --test-dir build-mingw-preset/standalone --output-on-failure --output-junit \"D:/Spel/RoRebuild/Ragnarok___Win32_HighPriest2008_Release/build-mingw-preset/standalone/pk49-corrected-ctest.xml\""
+      ],
+      "ctest_exit_code": 0,
+      "report": "build-mingw-preset/standalone/pk49-corrected-ctest.xml",
+      "report_sha256": "290d348e51bcc595a68d8dd3e08e903c5329d0c85ec7fc5c01d9dbf7e3a30714",
+      "counts": {
+        "tests": 484,
+        "failures": 0,
+        "disabled": 0,
+        "skipped": 0,
+        "passed": 484
+      },
+      "failing_tests": [],
+      "duration_seconds": 66
+    }
+  ]
+}

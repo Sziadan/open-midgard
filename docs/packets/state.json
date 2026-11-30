@@ -2169,9 +2169,9 @@
       "commit_subject": "docs(PK48.04): reconcile open acceptance gates"
     },
     "PK49.01": {
-      "status": "NOT_STARTED",
-      "evidence": [],
-      "commit_subject": null
+      "status": "IN_PROGRESS",
+      "evidence": ["docs/packets/evidence/PK49.01-acceptance-contract.md", "docs/packets/evidence/PK49.01-current-inputs.json"],
+      "commit_subject": "docs(PK49.01): record release acceptance contract and current inputs"
     },
     "PK49.02": {
       "status": "NOT_STARTED",
