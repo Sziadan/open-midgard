@@ -34,7 +34,11 @@ def main():
     actor = (ROOT / 'src/world/GameActor.cpp').read_text(encoding='utf-8')
     # Instant announcements cannot launch a local pose/effect before a result.
     cast = function(packet, 'void HandleSkillCastAck(')
-    guard = cast.index('if (castTimeMs <= 0 && mode.m_world && sourceActor == mode.m_world->m_player)')
+    ownership = cast.split('const bool ownedCaster = ', 1)[1].split(';', 1)[0]
+    assert 'mode.m_world && sourceActor == mode.m_world->m_player' in ownership
+    assert 'srcGid == g_session.m_homunGID' in ownership
+    assert 'srcGid == g_session.m_merGID' in ownership
+    guard = cast.index('if (castTimeMs <= 0 && ownedCaster)')
     assert cast.index('return;', guard) < cast.index('sourceActor->SetState(')
     assert 'router.Register(0x013B, HandleActionFailure);' in packet
     assert 'router.Register(0x013C, HandleEquipAmmo);' in packet

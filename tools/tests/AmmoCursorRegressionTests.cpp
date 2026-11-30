@@ -32,6 +32,7 @@ struct PLAYER_SKILL_INFO {int level=10,m_isValid=1;};
 struct Session {
     std::vector<ITEM_INFO> items;
     int m_playerJob=11;u32 m_aid=2000000;
+    u32 m_homunGID = 0, m_merGID = 0;
     const ITEM_INFO* GetInventoryItemByIndex(unsigned i)const{
         for(const auto& item:items)if(item.m_itemIndex==i)return &item;return nullptr;
     }
@@ -150,7 +151,8 @@ u32 ResolveSelfSkillTargetId(){return 0;}
 #include "AmmoPacketBodies.inc"
 #include "AmmoRequestBodies.inc"
 u32 timeGetTime(){return 1000;}
-CGameActor* ResolveSkillPacketActor(CGameMode&,u32){return &player;}
+CGameActor otherCaster;
+CGameActor* ResolveSkillPacketActor(CGameMode&, u32 gid){return gid == 0 ? &player : &otherCaster;}
 void GetSkillActionInfo2(int,int& effect,int& motion,int,int){effect=16;motion=8;}
 bool IsMonsterSkillActor(CGameActor*){return false;}
 void FaceActorTowardPosition(CGameActor*,vector3d){}
@@ -261,6 +263,17 @@ int main(){
     assert(player.stateCalls==0);
     cast[20]=200;HandleSkillCastAck(mode,{cast.data(),24,0x13e});
     assert(player.stateCalls==1&&player.state==8); // real wind-up still starts
+    g_session.m_homunGID = 1;
+    g_session.m_merGID = 2;
+    cast[20] = 0;
+    for (u8 ownedId : {u8{1}, u8{2}}) {
+        cast[2] = ownedId;
+        HandleSkillCastAck(mode,{cast.data(),24,0x13e});
+        assert(otherCaster.stateCalls == 0);
+    }
+    cast[2] = 3;
+    HandleSkillCastAck(mode,{cast.data(),24,0x13e});
+    assert(otherCaster.stateCalls == 1);
     for(auto* scope:world.m_gameObjectList)delete scope;
     // New raw input between pick and draw cannot break the frame's snap.
     mode.m_hasCursorSnap=true;mode.m_cursorSnapRawX=210;mode.m_cursorSnapRawY=220;
