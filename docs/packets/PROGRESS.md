@@ -6420,3 +6420,7 @@ The selected server offered an unequipped Knife for a Drops Card. Cancelling pre
 ## 2026-11-30 — PK26.02 and PK46.02 live Warp Portal
 
 The first Warp Portal chooser sent `011B` with `cancel` and left all three Blue Gemstones. The second selected Izlude, created a portal at the clicked Prontera cell, and let the caster walk through. SQL confirmed the Izlude save-point cell and one gemstone consumed. [Live Warp Portal evidence](evidence/PK46.02-map-warp-skill-selection-request.md#live-warp-portal-cancellation-and-entry)
+
+## 2026-11-30 — PK26.02 and PK46.02 live Teleport
+
+The selected server offers `Random.gat`. The client now recognizes that sole destination and sends its original token without opening a chooser. The live run verified automatic level-one travel plus level-two cancellation, Random, and the Izlude save point. [Live Teleport evidence](evidence/PK46.02-map-warp-skill-selection-request.md#live-teleport-cancellation-random-travel-and-save-point)

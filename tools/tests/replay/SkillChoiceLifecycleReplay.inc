@@ -126,6 +126,12 @@ void SkillChoiceLifecycleProductionReplay()
     Require(peer.ReceiveExact(20) == expectedRandom && g_windowMgr.m_skillSelectWnd == nullptr,
         "random-only teleport did not send automatically");
 
+    std::memcpy(randomWarp.data() + 4, "Random.gat", 10);
+    std::memcpy(expectedRandom.data() + 4, "Random.gat", 10);
+    DispatchSkillChoiceFrame(router, mode, randomWarp, 0x011C);
+    Require(peer.ReceiveExact(20) == expectedRandom && g_windowMgr.m_skillSelectWnd == nullptr,
+        "selected server's Random.gat teleport did not auto-send the original destination");
+
     std::vector<u8> arrows = {0xAD, 0x01, 0x0A, 0x00, 0x34, 0x12, 0, 0, 0x78, 0x56};
     const std::vector<u8> emptyArrows{0xad, 1, 4, 0};
     DispatchSkillChoiceFrame(router, mode, emptyArrows, 0x01AD);

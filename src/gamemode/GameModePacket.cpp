@@ -6077,7 +6077,11 @@ bool IsRandomOnlyTeleport(u16 skillId, const std::vector<std::string>& destinati
     if (skillId != 26 || destinations.size() != 1) {
         return false;
     }
-    const std::string& name = destinations.front();
+    const std::string& destination = destinations.front();
+    std::string_view name = destination;
+    if (EndsWithMapExtension(destination, ".gat")) {
+        name.remove_suffix(4);
+    }
     return name.size() == 6
         && (name[0] == 'R' || name[0] == 'r')
         && (name[1] == 'A' || name[1] == 'a')
