@@ -6536,3 +6536,7 @@ The buyer's full-inventory refusal and one-slot retry passed again on the isolat
 ## 2026-11-30 — PK37.02 cart appearance guards
 
 Live loopback verified the four appearance cutoffs, the Change Cart skill requirement, and the two-step removal of a falcon and cart. It also captured a stock-server appearance change while NPC dialogue was active. Compare that behavior with a source-pinned build before resolving the conditional busy guard. [Cart guard evidence](evidence/PK46.02-map-change-cart-request.md#higher-level-boundaries-and-skill-requirement)
+
+## 2026-11-30 — PK37.02 Change Cart busy guard
+
+A fresh pre-Renewal map-server build reproduced the stock result during NPC dialogue. Enabling Renewal caused the same request to return `MSI_BUSY`, and a separate timed progress lock returned the same receipt. The chooser worked after each restriction cleared. Both Renewal runs passed Cart Off, logout, and SQL item-retention checks. [Build and runtime evidence](evidence/PK46.02-map-change-cart-request.md#renewal-npc-and-progress-guards)
