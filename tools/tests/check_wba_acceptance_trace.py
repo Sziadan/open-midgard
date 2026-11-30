@@ -60,6 +60,9 @@ assert "attackedSpeedFactor" not in enqueue
 assert "const float speed = hit.attackedSpeedFactor;" in handle
 assert "m_willBeAttackedList.push_back(*hit)" in enqueue, "queued WBA must preserve diagnostic skill metadata"
 process = body(ACTOR, "void CGameActor::ProcessWillBeAttacked()")
-assert re.search(r"now\s*<\s*it->time[\s\S]*?SendMsg\(nullptr,\s*it->message[\s\S]*?it\s*=\s*m_willBeAttackedList\.erase\(it\)", process), \
-    "WBA delivery must retain the source tick gate before dispatch"
+assert re.search(
+    r"if\s*\(ro::timer::TickDelta\(it->time,\s*now\)\s*>\s*0\)\s*\{\s*\+\+it;\s*continue;\s*\}"
+    r"[\s\S]*?SendMsg\(nullptr,\s*it->message[\s\S]*?it\s*=\s*m_willBeAttackedList\.erase\(it\)",
+    process,
+), "WBA delivery must keep a future hit queued across clock rollover"
 print("PASS queued WBA metadata reaches delivery after the scheduled-time gate")
