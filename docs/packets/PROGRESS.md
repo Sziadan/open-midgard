@@ -6584,3 +6584,7 @@ The selected chooser passed F5 refresh, local move cancellation, an occupied-slo
 ## 2026-11-30 — PK46.02 live item and monster permissions
 
 GM and ordinary accounts sent identical selected `013F` requests through chat. The GM received the item addition and a Poring spawn. The ordinary account's stock and actors stayed unchanged. SQL confirmed both item counts after logout. [Live command evidence](evidence/PK46.02-map-gm-item-monster-013F.md#live-authorized-and-ordinary-accounts)
+
+## 2026-11-30 — PK46.02 live disconnect-all permissions
+
+The authorized issuer's `00CE` disconnected both ordinary peers with reason 15 while the issuer stayed online. An ordinary issuer sent the same frame, and both peers stayed connected and could chat afterward. [Disconnect-all evidence](evidence/PK46.02-unmatched-registered-request-paths.md#live-disconnect-all-permissions)
