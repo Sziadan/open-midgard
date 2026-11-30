@@ -6424,3 +6424,7 @@ The first Warp Portal chooser sent `011B` with `cancel` and left all three Blue 
 ## 2026-11-30 — PK26.02 and PK46.02 live Teleport
 
 The selected server offers `Random.gat`. The client now recognizes that sole destination and sends its original token without opening a chooser. The live run verified automatic level-one travel plus level-two cancellation, Random, and the Izlude save point. [Live Teleport evidence](evidence/PK46.02-map-warp-skill-selection-request.md#live-teleport-cancellation-random-travel-and-save-point)
+
+## 2026-11-30 — PK26.02 and PK46.02 live Create Arrow
+
+The Archer cancelled the first Create Arrow chooser and kept the Empty Bottle. Recasting and confirming used the bottle and created two Iron Arrows. A final cast returned an empty `01AD`, and the chooser stayed closed. SQL confirmed the two Iron Arrows after logout. [Live Create Arrow evidence](evidence/PK26.02-warp-arrow-lifecycle.md#live-create-arrow-cancellation-crafting-and-empty-list)
