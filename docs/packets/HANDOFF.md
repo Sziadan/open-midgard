@@ -2,6 +2,8 @@
 
 ## Next packet checkpoint
 
+PK46.04 MVP tomb expiry and player credit are verified on the isolated selected server. Keep expiry local to the matching class-565 conversation and preserve scripted NPC dialogue on ordinary visibility loss. Other `0090` refusal cases and deployed verification remain in the NPC contact checkpoint. [NPC contact evidence](evidence/PK46.02-map-npc-contact-request.md#selected-subtype-routes-and-mvp-tomb-contact)
+
 PK46.04 NPC contact now covers an asset-missing MVP tomb through the normal Windows click and dialog close path. Preserve the actor GID and regular world hit test. The remaining contact refusal gates and matching deployed run stay open. [NPC contact evidence](evidence/PK46.02-map-npc-contact-request.md#selected-subtype-routes-and-mvp-tomb-contact)
 
 PK46.04 now has live evidence for the four GM warp aliases and `/rc`. Preserve the character-name interpretation and issuer versus target ownership. Numeric character IDs, map restrictions, autotrade and matching deployed verification remain open. [Live command evidence](evidence/PK46.02-map-gm-shift-gaps.md#selected-live-warp-and-manner-commands)

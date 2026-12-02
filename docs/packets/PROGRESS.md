@@ -6668,3 +6668,7 @@ The isolated probes verified all four GM warp aliases and `/rc`. Windows input p
 ## 2026-12-02 — PK46.04 MVP tomb contact
 
 The isolated stock client reproduced an invisible class-565 tomb when its sprite was missing. The fallback marker uses the original actor GID and the ordinary world hit test. The updated Windows client opened, closed, and reopened the server dialogue. All 226 application tests passed. [NPC contact evidence](evidence/PK46.02-map-npc-contact-request.md#selected-subtype-routes-and-mvp-tomb-contact)
+
+## 2026-12-02 — PK46.04 MVP tomb expiry
+
+The stock Windows client credited Probe Alpha after a normal player kill and removed the open tomb dialogue and marker on the boss's respawn. Replay verifies the matching removal, the absence of an outbound NPC action, and preservation of scripted dialogue. All 226 application tests passed. [NPC contact evidence](evidence/PK46.02-map-npc-contact-request.md#selected-subtype-routes-and-mvp-tomb-contact)

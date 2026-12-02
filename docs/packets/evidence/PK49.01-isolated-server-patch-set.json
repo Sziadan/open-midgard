@@ -726,6 +726,56 @@
       }
     }
   },
+  "mvp_tomb_expiry": {
+    "client_build_commit": "c02194f0595d4fe1653457c75237516b1a99e252",
+    "client_build_tree": "3ee6345955d7cc15b9b0e68910813cea31f0d2a4",
+    "server_build": "combined_map_build",
+    "packet_version": 20080910,
+    "client": {
+      "path": "build-pk49-current/vending-browse-fixture/open-midgard-npc-tomb-expiry.exe",
+      "sha256": "5ca2d249cbad716cb19735c6709f6ad776b46a63e76acc0676d7ed3bc0b1d9c5"
+    },
+    "map_server": {
+      "path": "build-pk49-diagnostics/run/map-server.exe",
+      "sha256": "aefe89817fa2238e50981daa75d54dcf640ac4654671b0b43e4370ef688d467f"
+    },
+    "fixture_probe": {
+      "path": "build-pk49-current/verify-npc-tomb-expiry-client.py",
+      "sha256": "b62ee149864435c4eec41730772ae108ec4a5e5ed1f1448db852e91032abaf24"
+    },
+    "window_driver": {
+      "path": "build-pk49-current/npc-tomb-expiry-window-driver.py",
+      "sha256": "df5597dedd9d622cf86f75420393e417b7ca47793b2c187b2bc6a838e4c56c23"
+    },
+    "desktop_report": {
+      "path": "build-pk49-current/npc-tomb-expiry-world.log",
+      "sha256": "51fd3239593b1f48c94cd0c9e26b3d0b429660f06f8d77a5f4ac81dc3a5e6c7c"
+    },
+    "desktop_trace": {
+      "path": "build-pk49-current/vending-browse-fixture/debug_hp_23996.log",
+      "sha256": "8616a06572a4d3435b2d2dfa91dbb2f9d01b8b8454f76eca7a7d6e9e2be77ccb"
+    },
+    "credited_dialogue_view": {
+      "path": "build-pk49-current/npc-tomb-expiry-before.png",
+      "sha256": "526bc929f9959f1277ab0aefee026a924065d63fc8ea479563ceb8b6c017755e"
+    },
+    "respawn_view": {
+      "path": "build-pk49-current/npc-tomb-expiry-after.png",
+      "sha256": "416afa2b0d8bfe3c7f7fe28bd94e7a36f72d25547bf449cbea2a5a5aead877be"
+    },
+    "ctest_report": {
+      "path": "build-pk48-acceptance/pk46-npc-tomb-expiry-ctest.log",
+      "sha256": "e9b6b0334c747e40a7d403a25598ca8a4e822fe81e123841f04de456e7198717"
+    },
+    "fixture_exit_code": 0,
+    "ctest_exit_code": 0,
+    "verified": [
+      "Normal player attack killed the fixture MVP and its tomb dialogue credited Probe Alpha.",
+      "At boss respawn the server sent 0080 reason 0 for GID 110014771; the open dialogue and marker disappeared.",
+      "Replay verifies no outbound NPC action on tomb removal and preservation of ordinary scripted dialogue.",
+      "All 226 application CTests passed with local deployment disabled."
+    ]
+  },
   "mvp_tomb_contact": {
     "client_build_commit": "e75963f5ed1d8d81bfac58a047b958744831646b",
     "client_build_tree": "6d1e9e7cf80c0db6fb93ca84fae92b80b2e9ec70",

@@ -1,5 +1,7 @@
 # Packet implementation status
 
+**MVP tomb lifecycle.** A normal player kill on the isolated selected server produced the credited killer. The Windows client closed the tomb's open dialogue when the boss respawned and the server removed the tomb. [NPC contact evidence](evidence/PK46.02-map-npc-contact-request.md#selected-subtype-routes-and-mvp-tomb-contact)
+
 **MVP tomb contact.** The fallback marker lets the stock Windows client click a tomb when the sprite is unavailable. The isolated selected server produced the tomb dialogue, and the same marker could be reopened after Close. [NPC contact evidence](evidence/PK46.02-map-npc-contact-request.md#selected-subtype-routes-and-mvp-tomb-contact)
 
 **GM warp and manner commands.** Windows chat invoked all four warp aliases and `/rc`. The selected-server probe verified account and rank boundaries. SQL confirmed the expected coordinates and the one targeted manner change. [Live command evidence](evidence/PK46.02-map-gm-shift-gaps.md#selected-live-warp-and-manner-commands)
