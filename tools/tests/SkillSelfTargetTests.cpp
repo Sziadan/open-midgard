@@ -10,9 +10,15 @@ struct matrix {};
 struct CGameActor {
     virtual ~CGameActor() = default;
     bool m_isVisible = true;
+    bool m_isVisibleBody = true;
     bool m_isPc = false;
     int m_job = 0;
     int m_objectType = 0;
+
+    bool IsNpcActor() const
+    {
+        return !m_isPc && (m_objectType == 6 || (m_job >= 45 && m_job < 1000));
+    }
 };
 struct CPc : CGameActor { bool dead=false, monster=false; };
 struct Ground { float m_zoom=5; };
@@ -69,6 +75,14 @@ int main()
     world.m_billboardFrameEntries.push_back({&other,150,170,60,100,160,100});
     assert(world.FindHoveredActorScreen(view,0,160,80,&target,nullptr,nullptr,true)&&target==&other);
     assert(world.FindHoveredActorScreen(view,0,160,80,&target,nullptr,nullptr)&&target==&other);
+
+    CPc npc;
+    npc.m_objectType = 6;
+    world.m_billboardFrameEntries.push_back({&npc, 150, 170, 60, 100, 160, 100});
+    assert(world.FindHoveredActorScreen(view, 0, 160, 80, &target, nullptr, nullptr) && target == &npc);
+    npc.m_isVisibleBody = false;
+    assert(world.FindHoveredActorScreen(view, 0, 160, 80, &target, nullptr, nullptr) && target == &other);
+
     world.m_player=nullptr;
     assert(!world.FindHoveredActorScreen(view,0,100,80,&target,nullptr,nullptr,true));
     std::cout<<"Production skill self-target picker checks passed\n";
