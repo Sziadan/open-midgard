@@ -2,6 +2,10 @@
 
 ## Next packet checkpoint
 
+PK46.04 has isolated Windows evidence for two-NPC dialogue ownership. The native-input replay covers plain, Shift and Ctrl clicks. The `mail_writing` guard belongs to the later RODEX session, whose begin-write packet starts at `20150513`. Continue with the remaining selected-profile refusal cases and matching deployed verification. [NPC contact evidence](evidence/PK46.02-map-npc-contact-request.md#active-dialogue-click-modifiers-and-mail-profile)
+
+The next `0090` refusal case can use `setpcblock` on an isolated fixture character. With `PCBLOCK_NPCCLICK` set, click the placed NPC and verify the `0291` busy notice and absence of dialogue. Clear the flag and click the same NPC to verify recovery. The earlier cannot-act and progress refusals use different server branches. [NPC contact evidence](evidence/PK46.02-map-npc-contact-request.md#contact-while-an-npc-is-busy)
+
 PK46.04 contact while a placed NPC has an unattached progress script now has isolated Windows evidence. The active interval is silent at `20080910`, and the same NPC accepts a later click. Other refusal cases and matching deployment remain open. Preserve the dead player's world-input lock when retiring NPC dialogue. [NPC contact evidence](evidence/PK46.02-map-npc-contact-request.md#contact-while-an-npc-is-busy)
 
 PK46.04 MVP tomb expiry and player credit are verified on the isolated selected server. Keep expiry local to the matching class-565 conversation and preserve scripted NPC dialogue on ordinary visibility loss. Other `0090` refusal cases and deployed verification remain in the NPC contact checkpoint. [NPC contact evidence](evidence/PK46.02-map-npc-contact-request.md#selected-subtype-routes-and-mvp-tomb-contact)

@@ -726,6 +726,66 @@
       }
     }
   },
+  "npc_contact_owner": {
+    "client_build_commit": "82ac3f7f07ffefd098480eed54a7e8d874e9e3e3",
+    "client_build_tree": "a72b064546c8d8ea11fc727b17b5d6aab167c55a",
+    "replay_build_commit": "c6fd6b1a7f6b3817babcbbbcaaa3a0a86463fac0",
+    "replay_build_tree": "b5ad15b617150f28e59091a4b91d1a4bb4d62474",
+    "server_build": "combined_map_build",
+    "packet_version": 20080910,
+    "npc_gids": [
+      110012323,
+      110012324
+    ],
+    "client": {
+      "path": "build-pk49-current/vending-browse-fixture/open-midgard-npc-contact-owner.exe",
+      "sha256": "9e18e885b1de8f9625981a946048847707338f76bd378ae3e116c4541f3a7441"
+    },
+    "map_server": {
+      "path": "build-pk49-diagnostics/run/map-server.exe",
+      "sha256": "aefe89817fa2238e50981daa75d54dcf640ac4654671b0b43e4370ef688d467f"
+    },
+    "fixture_probe": {
+      "path": "build-pk49-current/verify-npc-contact-owner-client.py",
+      "sha256": "853c44b798578448f2548710e3daab2fac4578de76a5421d52683c26b4b28d5f"
+    },
+    "window_driver": {
+      "path": "build-pk49-current/npc-contact-owner-window-driver.py",
+      "sha256": "77efbcfd8d7127a8c68fc954db82443feb1306c30325c8902f0e06a28267bbe8"
+    },
+    "desktop_report": {
+      "path": "build-pk49-current/npc-contact-owner-world.log",
+      "sha256": "de3ee331421edc90c4f727aad9bce86c32ad4ba62d6d9e9c10fee261b8e52d54"
+    },
+    "desktop_trace": {
+      "path": "build-pk49-current/vending-browse-fixture/debug_hp_52480.log",
+      "sha256": "828091c9604dbfaf5c99a5cdced09d40b1e59c5e305486cbdd94b955b6f42add"
+    },
+    "retained_dialogue_view": {
+      "path": "build-pk49-current/npc-contact-owner-locked.png",
+      "sha256": "91fcf72a863961197672792c79feaca631279e2f980f6897ba4bc93b3a0b2b1e"
+    },
+    "second_dialogue_view": {
+      "path": "build-pk49-current/npc-contact-owner-second.png",
+      "sha256": "b6207d960fce86007e2ef50456490ac6e9689bf638e029e9e4164f53c0b1a92f"
+    },
+    "focused_ctest_report": {
+      "path": "build-pk48-acceptance/pk46-npc-modifiers-ctest.log",
+      "sha256": "7a820ab1202decf184bc1eed6722e92a7e52c339d4f54c02b7c7dfb522632831"
+    },
+    "fixture_exit_code": 0,
+    "focused_ctest_exit_code": 0,
+    "ctest_report": {
+      "path": "build-pk48-acceptance/pk46-npc-owner-ctest.log",
+      "sha256": "2b27d01fbd7fc57cacb75002313f99d0afd4a25d9138fb0fa576806ca3f9f22c"
+    },
+    "ctest_exit_code": 0,
+    "verified": [
+      "Click on the second NPC during the first dialogue left the first dialogue open and emitted no second contact.",
+      "After Close, a click on the second NPC sent its 0090 and opened that NPC's distinct text. Both contacts and closes are ordered by GID in the trace.",
+      "The production Windows input replay captures one 11-byte 0085 on Shift-click and one 7-byte 0090 each on Ctrl-click and plain click."
+    ]
+  },
   "npc_contact_progress": {
     "client_build_commit": "c02194f0595d4fe1653457c75237516b1a99e252",
     "client_build_tree": "3ee6345955d7cc15b9b0e68910813cea31f0d2a4",

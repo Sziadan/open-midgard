@@ -6676,3 +6676,7 @@ The stock Windows client credited Probe Alpha after a normal player kill and rem
 ## 2026-12-02 — PK46.04 NPC contact during progress
 
 The Windows client sent a normal click while the selected server was running an unattached progress event on the placed NPC. The server refused it silently and accepted a later click on the same actor. NPC dialogue retirement preserves the dead player's input lock in replay. All 226 application tests passed. [NPC contact evidence](evidence/PK46.02-map-npc-contact-request.md#contact-while-an-npc-is-busy)
+
+## 2026-12-02 — PK46.04 active NPC dialogue and click modifiers
+
+The Windows client kept the first NPC's dialogue open when the player clicked the second NPC. The same second click succeeded after Close. The production input replay covers the selected Shift direction request and exact Ctrl and plain contact requests. The legacy mail path leaves the later RODEX mail-writing flag unset. [NPC contact evidence](evidence/PK46.02-map-npc-contact-request.md#active-dialogue-click-modifiers-and-mail-profile)
