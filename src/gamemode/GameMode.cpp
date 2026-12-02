@@ -4669,6 +4669,9 @@ void FinishMapLoading(CGameMode& mode)
         mode.m_actorPosList.size(),
         mode.m_runtimeActors.size());
     mode.m_mapLoadingStage = CGameMode::MapLoading_None;
+    if (mode.m_auctionStaging.cancelAfterMapLoad) {
+        mode.CancelAuctionStaging();
+    }
 }
 
 void AdvanceMapLoading(CGameMode& mode, u32 now)
@@ -10690,6 +10693,7 @@ bool CGameMode::RequestAuctionSearch(const AuctionSearchQuery& query)
     m_auctionStaging.stagedIndex = 0;
     m_auctionStaging.stagedItemId = 0;
     m_auctionStaging.discardReply = m_auctionStaging.pendingIndex != 0;
+    m_auctionStaging.cancelAfterMapLoad = false;
     return true;
 }
 
@@ -10728,7 +10732,11 @@ bool CGameMode::CancelAuctionStaging()
 {
     if (m_auctionTransaction == AuctionTransaction::Register) return true;
     auto& staging = m_auctionStaging;
-    if (!staging.stagedIndex && (!staging.pendingIndex || staging.discardReply)) return true;
+    if (!staging.stagedIndex && (!staging.pendingIndex || staging.discardReply)) {
+        staging.cancelAfterMapLoad = false;
+        return true;
+    }
+    if (staging.cancelAfterMapLoad && m_mapLoadingStage != MapLoading_None) return true;
 
     const u8 packet[] = {0x4b, 0x02, 1, 0};
     const bool sent = CRagConnection::instance()->SendPacket(reinterpret_cast<const char*>(packet), sizeof(packet));
@@ -10736,6 +10744,7 @@ bool CGameMode::CancelAuctionStaging()
         staging.stagedIndex = 0;
         staging.stagedItemId = 0;
         staging.discardReply = staging.pendingIndex != 0;
+        staging.cancelAfterMapLoad = false;
     }
     return sent;
 }
@@ -10856,8 +10865,9 @@ bool CGameMode::ApplyAuctionTransactionResult(u16 opcode, u16 result)
         else {
             // These refusals occur before registration consumes the staged unit.
             auto& staged = m_auctionStaging;
+            const bool refusedBeforeDebit = result == 2 || result == 5;
             const u32 snapshotItemId = staged.registrationSnapshotItemId;
-            if (snapshotItemId && (result == 2 || result == 5)) {
+            if (snapshotItemId && refusedBeforeDebit) {
                 const auto* item = g_session.GetInventoryItemByIndex(staged.stagedIndex);
                 if (item && item->GetItemId() == snapshotItemId && item->m_num > 0) {
                     g_session.RemoveInventoryItem(staged.stagedIndex, 1);
@@ -10865,7 +10875,13 @@ bool CGameMode::ApplyAuctionTransactionResult(u16 opcode, u16 result)
                 }
             }
             staged.registrationSnapshotItemId = 0;
-            CancelAuctionStaging();
+            if (refusedBeforeDebit && m_mapLoadingStage != MapLoading_None) {
+                // Keep the reservation through the entry snapshot. The map server
+                // can only process its release after the load-end acknowledgment.
+                staged.cancelAfterMapLoad = true;
+            } else {
+                CancelAuctionStaging();
+            }
         }
     }
     // The selected map server pushes a fresh own list after a successful bid or stop.

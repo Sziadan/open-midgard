@@ -438,6 +438,7 @@ public:
         u16 stagedIndex = 0;
         u32 stagedItemId = 0;
         bool discardReply = false;
+        bool cancelAfterMapLoad = false;
         u32 registrationSnapshotItemId = 0;
         u32 sentAt = 0;
     } m_auctionStaging;

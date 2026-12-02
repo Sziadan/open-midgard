@@ -207,10 +207,11 @@ void ModeLoopHandoffReplayCase(AuctionHandoffCase scenario)
     router.Register(0x007f,[&](CGameMode&,const PacketView&){++tailPackets;});
     std::vector<u8> packet(22);packet[0]=0x91;std::copy_n("prontera",8,packet.begin()+2);packet[18]=156;packet[20]=184;
     if (scenario == AuctionHandoffCase::Registration) {
-        // Normal inventory snapshot with two units at slot 42, then fee refusal.
-        packet.insert(packet.end(), {0xe8, 2, 26, 0, 42, 0, 0xd9, 3, 0, 1, 2, 0,
-            0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0});
+        // The pre-refusal and entry snapshots both contain the still-reserved item.
+        const std::array<u8, 26> stock{0xe8, 2, 26, 0, 42, 0, 0xd9, 3, 0, 1, 2, 0};
+        packet.insert(packet.end(), stock.begin(), stock.end());
         packet.insert(packet.end(), {0x50, 2, 5, 0x50, 2, 5});
+        packet.insert(packet.end(), stock.begin(), stock.end());
     } else if (scenario == AuctionHandoffCase::Bid) {
         // An unrelated loss notification precedes the owned bid result.
         packet.insert(packet.end(), {0x50, 2, 7, 0x50, 2, 1});
@@ -367,6 +368,22 @@ void ModeLoopHandoffReplayCase(AuctionHandoffCase scenario)
                     "replacement mode retained stale auction search state");
                 if (scenario == AuctionHandoffCase::Registration) {
                     const auto* item = g_session.GetInventoryItemByIndex(42);
+                    if (replacementRuns == 0) {
+                        Require(m_auctionTransaction == AuctionTransaction::None && m_auctionStaging.stagedIndex == 42
+                            && m_auctionStaging.cancelAfterMapLoad && item && item->m_num == 1
+                            && SelectSocket(peer.peer.value, true, false, std::chrono::milliseconds(20)) == 0,
+                            "registration refusal released or duplicated the reservation during map loading");
+                        const u32 now = GetTickCount();
+                        m_mapLoadingStage = MapLoading_SendLoadAck;
+                        ReplayAdvanceMapLoading(*this, now);
+                        Require(peer.ReceiveExact(2) == Unhex("7d00")
+                            && SelectSocket(peer.peer.value, true, false, std::chrono::milliseconds(20)) == 0,
+                            "auction release was sent before the entry inventory settled");
+                        m_receiveSyneRequestTime = now;
+                        ReplayAdvanceMapLoading(*this, now + 4000);
+                        Require(m_mapLoadingStage == MapLoading_None && !m_auctionStaging.cancelAfterMapLoad,
+                            "map loading did not release the deferred auction reservation");
+                    }
                     Require(m_auctionTransaction == AuctionTransaction::None && !m_auctionStaging.stagedIndex
                         && !m_auctionStaging.registrationSnapshotItemId && item && item->GetItemId() == 985 && item->m_num == 1,
                         "delayed registration refusal did not reconcile the snapshot exactly once");
