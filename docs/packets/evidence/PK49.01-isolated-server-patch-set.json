@@ -1393,6 +1393,53 @@
       "All 226 application CTests passed."
     ]
   },
+  "windows_immediate_deletion": {
+    "client_build_commit": "794cec317f209ade48e86ab7e21bb11f4a67574e",
+    "client_build_tree": "269f2410dd6060ae8031702c86d60c2e5c7a3763",
+    "packet_version": 20080910,
+    "fixture_character_id": 501003,
+    "slot": 2,
+    "char_del_option": 1,
+    "char_del_delay": 0,
+    "client": {
+      "path": "build-pk49-current/vending-browse-fixture/open-midgard-immediate-delete.exe",
+      "sha256": "bd0fb47ee1360c4303bfa30f4f96abed44cac177d3c01e094d24c64e07eea7dc"
+    },
+    "char_server": {
+      "path": "build-pk49-diagnostics/run/char-server.exe",
+      "sha256": "8f743d4cc5d6b3ec84278d5f2095e574db5ea14694ae1b15f808dfb0097680f7"
+    },
+    "client_trace": {
+      "path": "build-pk49-current/character-immediate-delete-client.log",
+      "sha256": "5dbc875fd068ef5e211611722ce9262836439a22813d4ba109869c4b59d94e3e"
+    },
+    "char_trace": {
+      "path": "build-pk49-current/character-immediate-delete-char.log",
+      "sha256": "6b40b077ee81c5889211f15c189db4ae89278ed7b7ce04decfa98bf539c39ba2"
+    },
+    "sql_verification": {
+      "path": "build-pk49-current/character-immediate-delete-world.log",
+      "sha256": "770115d1da9cbc1ca87acd16f04e33e08952e9a3bbfceec13bc2f3b6c1e9c8df"
+    },
+    "desktop_probe": {
+      "path": "build-pk49-current/verify-character-immediate-delete-client.py",
+      "sha256": "2fd2b90d63438ec89a10d2f81036dcb09fa7d4c388cd62ce3c98be37be950796"
+    },
+    "window_driver": {
+      "path": "build-pk49-current/character-immediate-delete-window-driver.py",
+      "sha256": "f031b9abb680489d009ba54b299a904a785f8fdeecfee9973f09b850fc437f1f"
+    },
+    "ctest": {
+      "path": "build-pk48-acceptance/pk46-immediate-verified-ctest.log",
+      "sha256": "3cfdca43c412a5c4602ccf71319da78ef20f1f7f3ef542535902f7569b8a6338",
+      "passed": 226
+    },
+    "observations": [
+      "Incorrect email returned 0070 and preserved the selected character.",
+      "No at confirmation sent no deletion. Correct email and Yes returned 006F and focused the empty slot.",
+      "A surviving character entered Prontera. Returning refreshed the roster with two records, matching SQL."
+    ]
+  },
   "windows_character_creation": {
     "client_build_commit": "f813e70c1b2a9239a0c2630c7cd855810ee48694",
     "client_build_tree": "3de497c2a7a61a566e359d584caaf93085fb52c0",

@@ -6712,3 +6712,7 @@ The selected server returned a local refusal ahead of an earlier remote result. 
 ## 2026-12-02 — PK44.04 live Windows character creation
 
 The Windows chooser verified duplicate-name refusal, same-slot retry, immediate roster publication and normal starting-map entry for the new character. Returning to the roster preserved it, and cancelling a later Make left that slot empty. Three focused application CTests and the standalone create widget check passed. [Windows creation evidence](evidence/PK44.04-server-integration.md#live-windows-character-creation-and-retry)
+
+## 2026-12-02 — PK46.03 live Windows immediate character deletion
+
+The Windows chooser now sends the entered email with the immediate deletion request. The isolated selected server refused a wrong email and accepted the right one after named confirmation. Cancelling confirmation preserved the character. A surviving character entered Prontera, and the refreshed roster matched the two surviving SQL rows. All 226 application CTests passed. Deployed acceptance and independent review remain open. [Windows deletion evidence](evidence/PK46.03-character-delete-selected-replay.md#selected-windows-immediate-deletion)

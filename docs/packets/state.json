@@ -2026,7 +2026,7 @@
         "docs/packets/evidence/PK46.03-character-server-entry-path.md",
         "docs/packets/evidence/REVIEW-2026-11-05.md"
       ],
-      "commit_subject": "test(PK46.03): verify Windows scheduled deletion"
+      "commit_subject": "packet(PK46.03): send the entered immediate deletion key"
     },
     "PK46.04": {
       "status": "IN_PROGRESS",
