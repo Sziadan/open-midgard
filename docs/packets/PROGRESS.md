@@ -6648,3 +6648,7 @@ A two-client Windows fixture on the isolated `20080910` server verified a Qt boa
 ## 2026-12-02 — PK47.04 historical reply and receive boundaries
 
 The pinned PE tables and original send branch establish a November 2010 map `0866` to two-byte `0890` exchange. The November 2011 client replies to the same map opcode with `0360`. Both ledgers also record the dated `0445` and `08F4` receive defaults. The guarded directions stay open. [Dated variant evidence](evidence/PK47.04-2010-2011-original-client-routing.md#two-byte-0890-reply-in-november-2010)
+
+## 2026-12-02 — PK46.04 server-configured stat caps
+
+The status panel now follows the server-provided cost above STR 99. The stock Windows client reached STR 100 on the isolated selected server and persisted its one remaining point. A raw request burst confirmed a single success and three ordered refusals. The deployment-disabled build passed all 226 application tests. Matching deployed verification remains open. [Status increase evidence](evidence/PK46.02-map-status-increase-request.md#server-configured-cap-and-live-windows-acceptance)

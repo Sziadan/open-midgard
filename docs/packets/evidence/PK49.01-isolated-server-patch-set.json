@@ -726,6 +726,71 @@
       }
     }
   },
+  "status_point_configured_cap": {
+    "client_build_commit": "0ea92a174e577f4c20fb69c9f7885173ccf679d1",
+    "client_build_tree": "818247f625a4247237f2f901a7724dcc6283fe91",
+    "packet_version": 20080910,
+    "server_build": "combined_map_build",
+    "fixture_change": "max_parameter: 100 in isolated conf/battle/player.conf",
+    "client": {
+      "path": "build-pk49-current/vending-browse-fixture/open-midgard.exe",
+      "sha256": "8ce7585da76ed16d5f7e8daf5371b0af12dc65339a58673d0e3190f57f9d7bf6"
+    },
+    "map_server": {
+      "path": "build-pk49-diagnostics/run/map-server.exe",
+      "sha256": "aefe89817fa2238e50981daa75d54dcf640ac4654671b0b43e4370ef688d467f"
+    },
+    "desktop_probe": {
+      "path": "build-pk49-current/verify-status-cap.py",
+      "sha256": "683184fae58ce34194c875034ac660bad9c5d27d97b0502ca4c1c15e12a05c85"
+    },
+    "desktop_driver": {
+      "path": "build-pk49-current/status-cap-window-driver.py",
+      "sha256": "36ff5803bf05e2e97f886f12f1d5bd985a5edc6e8f6ea4ad0a6218ecfb814c14"
+    },
+    "desktop_report": {
+      "path": "build-pk49-current/status-cap-world.log",
+      "sha256": "0dd367aca86b39f66e6339a81793690f88fd4d1df5c3c7722fc806d779de29c1"
+    },
+    "desktop_trace": {
+      "path": "build-pk49-current/vending-browse-fixture/debug_hp_49900.log",
+      "sha256": "1d42afa5e9d2160442c100b3f4fe0144e1688322c4fdb11adf2de226c39887a0"
+    },
+    "before": {
+      "path": "build-pk49-current/status-cap-before.png",
+      "sha256": "976f73f9557c80e963ba3246d27c7efd04b14af8e8f6d668ba71317c0e92b43f"
+    },
+    "after": {
+      "path": "build-pk49-current/status-cap-after.png",
+      "sha256": "885a253b6a42f7cc1910c7f8fe92e13a943192ca97eebdba198a34923a490727"
+    },
+    "burst_probe": {
+      "path": "build-pk49-current/verify-status-cap-burst.py",
+      "sha256": "905946566f45b54ad33f69138bb5ca401a2f91f45cb79888daf16eba3cd1a6db"
+    },
+    "burst_report": {
+      "path": "build-pk49-current/status-cap-burst.log",
+      "sha256": "e6aa23b6199e991bf5f763da48e5ebc00f75e874ece069decb855bece1f9abd8"
+    },
+    "app_replay": {
+      "path": "build-pk48-acceptance/packet_stream_replay_checks.exe",
+      "sha256": "71df121498a09952a87e24d7086524b5e5440d7b5b793215437e37c011bf99b4"
+    },
+    "ctest_report": {
+      "path": "build-pk48-acceptance/pk46-status-cap-ctest.log",
+      "sha256": "9c746c4e461c928a7f9a632b44b7d85a30f0ece3d3d521a7fad4b5b67c2846e0"
+    },
+    "exit_codes": {
+      "desktop_probe": 0,
+      "burst_probe": 0,
+      "ctest": 0
+    },
+    "verified": [
+      "A stock Windows status button sent one STR request at STR 99, cost 11 and 12 unspent points. At STR 100 the server sent zero cost and the display showed one unspent point. STR and AGI disabled-button clicks sent no request.",
+      "The separate four-request burst received 00BE cost zero and 00B0 points one before the first successful 00BC. The next three 00BC frames refused capped STR, unaffordable AGI and invalid ID 19.",
+      "The SQL state after logout in both runs was STR 100, AGI 1 and one unspent point. All 226 application CTests passed."
+    ]
+  },
   "vending_browse_recovery": {
     "client_build_commit": "c721a40e8a469cd9ce70204ccb51d6ac524e8e09",
     "client_build_tree": "7f1b5d0d719c90b7dca13015b3ffb408f60bf7fc",
