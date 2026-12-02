@@ -6688,3 +6688,7 @@ The Windows baseline received the selected busy packet and left chat blank. The 
 The same run series verified silent refusal while Kafra Storage was open and successful contact after its close acknowledgement. [Storage contact evidence](evidence/PK46.02-map-npc-contact-request.md#contact-while-storage-is-open)
 
 The Star Skill replay exposed a fixture error during parallel testing. Its invalid-selector sample used selector 2, which correctly selects Stars. The fixture now uses out-of-range selector 3 and checks that invalid packets preserve the visible notice text as well as its identity and tick.
+
+## 2026-12-02 — PK46.04 and PK19.03 NPC dialogue and revival
+
+Closing the server's death-time dialogue prompt now preserves the world-input lock. The Windows client suppressed contact while dead and opened the second NPC after in-place revival. The same-map save-point path restores the standing pose, contact and movement. [NPC contact evidence](evidence/PK46.02-map-npc-contact-request.md#contact-after-dialogue-closes-on-death)

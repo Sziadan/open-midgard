@@ -726,6 +726,146 @@
       }
     }
   },
+  "npc_contact_death": {
+    "server_build": "combined_map_build",
+    "packet_version": 20080910,
+    "local_gid": 2001010,
+    "npc_gids": [
+      110012323,
+      110012324
+    ],
+    "map_server": {
+      "path": "build-pk49-diagnostics/run/map-server.exe",
+      "sha256": "aefe89817fa2238e50981daa75d54dcf640ac4654671b0b43e4370ef688d467f"
+    },
+    "fixture_probe": {
+      "path": "build-pk49-current/verify-npc-contact-death-client.py",
+      "sha256": "757183e0204c8550c9d8ca94b96218f875c202b2296ef668318edff93e1ebad3"
+    },
+    "window_driver": {
+      "path": "build-pk49-current/npc-contact-death-window-driver.py",
+      "sha256": "572d29113a2c490d3b810bdfe1a1c0c014cfc29b06d60299f6be0adc24a70071"
+    },
+    "desktop_trace": {
+      "path": "build-pk49-current/vending-browse-fixture/debug_hp_18516.log",
+      "sha256": "7c5a5baccaa57b3ce7518199765faf06456490f7f9a260f6aabca7d27bedd0ea"
+    },
+    "fixture_exit_code": 0,
+    "client_build_commit": "3054e2943ea925f066a91faa188007ced91f3b89",
+    "client_build_tree": "4205467316f8990d61c7d2e9f3255f705a877231",
+    "client": {
+      "path": "build-pk49-current/vending-browse-fixture/open-midgard-npc-contact-death.exe",
+      "sha256": "185b16a4644894b702a0c07b940b83d3739ddcb44a8ab27368d5dfa42c3d124f"
+    },
+    "baseline_client": {
+      "path": "build-pk49-current/vending-browse-fixture/open-midgard-npc-contact-busy.exe",
+      "sha256": "b36fba48b88dddcc4cf1fc0d8535fc6ae14f496a2a0adcbfbe6ed1ed8fb0cd8e"
+    },
+    "desktop_report": {
+      "path": "build-pk49-current/npc-contact-death-lock-world.log",
+      "sha256": "f8b7061ca7c627667986283b14ad1901a5566bcdcd76a8c67bd89990ce4216cd"
+    },
+    "map_log": {
+      "path": "build-pk49-current/npc-contact-death-lock-map.log",
+      "sha256": "8537783de31ef22d245ebbb1f49aed9bbe1e751893239f80b4f839e51a6cb4c1"
+    },
+    "baseline_trace": {
+      "path": "build-pk49-current/vending-browse-fixture/debug_hp_53260.log",
+      "sha256": "696e32b6f6dc3dd76c537477b2e4e2003dbb34b4179d01010de5ccf3c5e0cb6b"
+    },
+    "baseline_dead_close_view": {
+      "path": "build-pk49-current/npc-contact-death-baseline-active-dead.png",
+      "sha256": "c7a875512e22b4f74d7fbcd188c016e7ada60e119866231cacf0d6ecc0e6f346"
+    },
+    "dead_contact_view": {
+      "path": "build-pk49-current/npc-contact-death-fixed-dead.png",
+      "sha256": "9de89a51ac9968844180fdeca70a8b5266c8a05754fe7bf11d86964edf544304"
+    },
+    "revival_view": {
+      "path": "build-pk49-current/npc-contact-death-fixed-revival.png",
+      "sha256": "f87723b030009f490135b6acf0fea9913f0e2143ed49cfe000f704ca7a608cb8"
+    },
+    "focused_ctest_report": {
+      "path": "build-pk48-acceptance/pk46-npc-death-focused.log",
+      "sha256": "2badbb0b20e5824e638eecb1fcdf8dd4a36522f8c3f1879dab76ec91c630241e"
+    },
+    "ctest_report": {
+      "path": "build-pk48-acceptance/pk46-npc-death-ctest.log",
+      "sha256": "914bedf0c5b62a893c86fd0fa9236371efc3b7286c63d2c2890a8dddbcc0c08b"
+    },
+    "focused_ctest_exit_code": 0,
+    "ctest_exit_code": 0,
+    "verified": [
+      "Baseline acknowledged the server Close, sent 0090 for the second NPC while dead, and received another self-death 0080.",
+      "Updated client acknowledged the Close and suppressed contact while dead. A click on the second NPC after in-place 0148 revival opened its dialogue.",
+      "The production dialogue replay covered those state transitions and exact outbound frames. All 226 application CTests passed."
+    ]
+  },
+  "npc_contact_savepoint": {
+    "server_build": "combined_map_build",
+    "packet_version": 20080910,
+    "local_gid": 2001010,
+    "npc_gids": [
+      110012323,
+      110012324
+    ],
+    "map_server": {
+      "path": "build-pk49-diagnostics/run/map-server.exe",
+      "sha256": "aefe89817fa2238e50981daa75d54dcf640ac4654671b0b43e4370ef688d467f"
+    },
+    "fixture_probe": {
+      "path": "build-pk49-current/verify-npc-contact-death-client.py",
+      "sha256": "757183e0204c8550c9d8ca94b96218f875c202b2296ef668318edff93e1ebad3"
+    },
+    "window_driver": {
+      "path": "build-pk49-current/npc-contact-death-window-driver.py",
+      "sha256": "572d29113a2c490d3b810bdfe1a1c0c014cfc29b06d60299f6be0adc24a70071"
+    },
+    "desktop_trace": {
+      "path": "build-pk49-current/vending-browse-fixture/debug_hp_51448.log",
+      "sha256": "a8f2a9c4205a884e11c24b2848e6b6e15a9b977c3561bac70328e51582fadc0e"
+    },
+    "fixture_exit_code": 0,
+    "client_build_commit": "a669a33275a946214364ef7f0ef50c118d1845b8",
+    "client_build_tree": "8d8c39fe50b45a4d67ba3eed444bab9996524d23",
+    "client": {
+      "path": "build-pk49-current/vending-browse-fixture/open-midgard-npc-contact-savepoint.exe",
+      "sha256": "dfb014cf74c91266b9b40040056236112a7ba1472b2d91bd1c6ae97e227d3f5d"
+    },
+    "desktop_report": {
+      "path": "build-pk49-current/npc-contact-death-world.log",
+      "sha256": "167316374ffe381d79cce2c84da9dcb3d9cf3446a016d8d2994669ef79303274"
+    },
+    "map_log": {
+      "path": "build-pk49-current/npc-contact-savepoint-map.log",
+      "sha256": "0fb70c144f02a35581d00d62bb2417525021b69ce7e873797e09dbae61d4a461"
+    },
+    "baseline_corpse_dialogue_view": {
+      "path": "build-pk49-current/npc-contact-death-fixed-savepoint.png",
+      "sha256": "a47fb278f6fe4cb747def8a8230e7041edc357ac8b7546ee5679ffa037aee6ee"
+    },
+    "baseline_corpse_movement_view": {
+      "path": "build-pk49-current/npc-contact-death-fixed-savepoint-walk.png",
+      "sha256": "49c73a073562c0f03082cba312f12377de3b62879b3b7d5d814f014be6a94ac2"
+    },
+    "standing_dialogue_view": {
+      "path": "build-pk49-current/npc-contact-savepoint-standing.png",
+      "sha256": "4407afaf1288f180ee55e1b74cc90bd61505c95e7eb17a2722621d3db58c2629"
+    },
+    "standing_movement_view": {
+      "path": "build-pk49-current/npc-contact-savepoint-walk.png",
+      "sha256": "016bbad1298a115c777bed5c13f802fef122a4180ed04305069c8115cd3cb73b"
+    },
+    "ctest_report": {
+      "path": "build-pk48-acceptance/pk46-npc-savepoint-ctest.log",
+      "sha256": "083cc17d95a88caf432d710e19d77c94d07b1dfac5a5752eab8e3f07ffe7e267"
+    },
+    "ctest_exit_code": 0,
+    "verified": [
+      "Return To Save Point produced same-map 0091 and restored the local actor to its standing state.",
+      "The native click opened the second NPC. The next ground click moved the standing character from 150,150 to 153,149."
+    ]
+  },
   "npc_contact_busy_notice": {
     "client_build_commit": "3fbcc1c339836534e25ef563c9a8df665dee7b99",
     "client_build_tree": "9a6c97eeb116ccfe41d904a19609ee3bdd1f15e3",

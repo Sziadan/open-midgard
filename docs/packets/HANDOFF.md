@@ -2,6 +2,10 @@
 
 ## Next packet checkpoint
 
+PK46.04 and PK19.03 now have isolated Windows evidence for NPC Close during death, contact after in-place revival, and contact and movement after same-map **Return To Save Point**. Keep the Close acknowledgement available during death and retire the reused actor's death pose during same-map recovery. Continue the NPC contact audit with target availability gates and matching deployed verification. [NPC contact evidence](evidence/PK46.02-map-npc-contact-request.md#contact-after-dialogue-closes-on-death)
+
+For the next target-availability check, use a placed NPC on the isolated server. Disable and re-enable it while the player remains nearby. Verify the removal and respawn for the same GID, an ordinary click at the old location, and successful contact after re-enable. Record the client-side hit test separately from the server's target checks.
+
 PK46.04 has isolated Windows evidence for two-NPC dialogue ownership. The native-input replay covers plain, Shift and Ctrl clicks. The `mail_writing` guard belongs to the later RODEX session, whose begin-write packet starts at `20150513`. Continue with the remaining selected-profile refusal cases and matching deployed verification. [NPC contact evidence](evidence/PK46.02-map-npc-contact-request.md#active-dialogue-click-modifiers-and-mail-profile)
 
 The explicit `PCBLOCK_NPCCLICK` refusal now has Windows evidence for `0291` message 1923, no dialogue, and successful retry after clearing the flag. Preserve the message-table entry when present and the fallback when absent. Open Kafra Storage separately verifies the silent `pc_cant_act2` early return and retry after `00F8`. Remaining cases include the local death and revival sequence, target availability gates and matching deployed verification. [NPC contact evidence](evidence/PK46.02-map-npc-contact-request.md#explicit-busy-notice)
