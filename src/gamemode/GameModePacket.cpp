@@ -10505,9 +10505,10 @@ void HandleInstanceStatus(CGameMode&, const PacketView& packet)
     using Phase = CSession::InstanceStatus::Phase;
     const auto phase = idleDeadline ? Phase::Ready : Phase::Active;
     const auto& previous = g_session.m_instanceStatus;
-    const bool show = previous.phase != phase || phase != Phase::Active || previous.showWindow;
+    auto name = ExtractFixedPacketString(packet, 2, 61);
+    const bool show = previous.name != name || previous.phase != phase || phase != Phase::Active || previous.showWindow;
     g_session.m_instanceStatus = {phase,
-        ExtractFixedPacketString(packet, 2, 61), 0, ReadLE32(packet.data + 63), idleDeadline};
+        std::move(name), 0, ReadLE32(packet.data + 63), idleDeadline};
     g_windowMgr.SetInstanceWindowVisible(show);
 }
 

@@ -391,10 +391,20 @@ void InstanceStatusReplay()
     Require(!status.showWindow && !instanceWindow->m_show, "close button did not hide the managed window");
     dispatch({0xce, 2, 0, 0, 0, 0, 0, 0, 0, 0});
     Require(!instanceWindow->m_show, "repeated active update reopened a hidden window");
+    auto activeRefresh = active;
+    std::fill(activeRefresh.begin() + 67, activeRefresh.end(), 0);
+    dispatch(activeRefresh);
+    Require(!instanceWindow->m_show, "same-name active snapshot reopened a hidden window");
     Require(g_windowMgr.OnQtKeyDown('B', true, false, false) && instanceWindow->m_show,
         "Alt+B did not reopen the active instance window");
+    Require(g_windowMgr.OnQtKeyDown('B', true, false, false) && !instanceWindow->m_show,
+        "Alt+B did not hide the active instance window");
+    std::memcpy(activeRefresh.data() + 2, "Memorial", 8);
+    dispatch(activeRefresh);
+    Require(status.name == "Memorial" && status.showWindow && instanceWindow->m_show,
+        "newly named active instance inherited the previous snapshot's hidden window");
     Require(SelectSocket(peer.peer.value, true, false, std::chrono::milliseconds(30)) == 0,
-        "closing or reopening the instance status sent a request");
+        "closing or replacing the instance status sent a request");
     connection->Disconnect();
     dispatch({0xce, 2, 0, 0, 0, 0, 1, 2, 3, 4});
     Require(status.phase == Phase::Ready && status.idleDeadline == 0x04030201, "idle timer update did not restore ready phase");
