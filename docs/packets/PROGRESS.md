@@ -6708,3 +6708,7 @@ Windows chat verified all four aliases with numeric character IDs. Isolated sele
 ## 2026-12-02 — PK45.03 and PK46.02 split-server whispers
 
 The selected server returned a local refusal ahead of an earlier remote result. Windows kept the two outstanding results generic and resumed named feedback after both arrived. The sender now rejects a 24-byte recipient locally. All 226 application tests passed. [Whisper result evidence](evidence/PK45.03-whisper-flow.md#split-server-ordering-and-result-ownership)
+
+## 2026-12-02 — PK44.04 live Windows character creation
+
+The Windows chooser verified duplicate-name refusal, same-slot retry, immediate roster publication and normal starting-map entry for the new character. Returning to the roster preserved it, and cancelling a later Make left that slot empty. Three focused application CTests and the standalone create widget check passed. [Windows creation evidence](evidence/PK44.04-server-integration.md#live-windows-character-creation-and-retry)

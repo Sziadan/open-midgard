@@ -1393,6 +1393,91 @@
       "All 226 application CTests passed."
     ]
   },
+  "windows_character_creation": {
+    "client_build_commit": "f813e70c1b2a9239a0c2630c7cd855810ee48694",
+    "client_build_tree": "3de497c2a7a61a566e359d584caaf93085fb52c0",
+    "packet_version": 20080910,
+    "slot": 3,
+    "fixture_character_id": 501012,
+    "client": {
+      "path": "build-pk49-current/vending-browse-fixture/open-midgard-whisper-split.exe",
+      "sha256": "60105ef0e1f9de60d670d6b7520751e6f47f1b03b9ce1eba8a133c378088c400"
+    },
+    "map_server": {
+      "path": "build-pk49-diagnostics/run/map-server.exe",
+      "sha256": "aefe89817fa2238e50981daa75d54dcf640ac4654671b0b43e4370ef688d467f"
+    },
+    "char_server": {
+      "path": "build-pk49-diagnostics/run/char-server.exe",
+      "sha256": "8f743d4cc5d6b3ec84278d5f2095e574db5ea14694ae1b15f808dfb0097680f7"
+    },
+    "desktop_trace": {
+      "path": "build-pk49-current/vending-browse-fixture/debug_hp_49696.log",
+      "sha256": "93a44844acd47e7cb24e85135025183afc45b4cb2252ae8ac43810c1bc1c3630"
+    },
+    "desktop_exit_code": 0,
+    "focused_ctest_exit_code": 0,
+    "widget_exit_code": 0,
+    "desktop_probe": {
+      "path": "build-pk49-current/verify-character-create-client.py",
+      "sha256": "f673f2b842d4b1087adef5e82e48cebd152da66f9b288863bec978f324a73f29"
+    },
+    "window_driver": {
+      "path": "build-pk49-current/character-create-window-driver.py",
+      "sha256": "50350737404b2570027cd58c6dc1cdd7cbe205da2f7914535916363f989a4ddd"
+    },
+    "desktop_report": {
+      "path": "build-pk49-current/character-create-world.log",
+      "sha256": "732bcd02430d4129aa20ea089900676e9f6903b167327325d13c46ed5574a630"
+    },
+    "char_log": {
+      "path": "build-pk49-current/character-create-char.log",
+      "sha256": "ff362e04323e3b38f4de55b6d8734373e6a0e1f0c75b84498fb0a7294e11f59c"
+    },
+    "map_log": {
+      "path": "build-pk49-current/character-create-map.log",
+      "sha256": "05f5c8d9a718ab2ac7b3057bfadb3091e3b9e4a8bbcb4747ba00e8f2632b7b9a"
+    },
+    "duplicate_name_modal": {
+      "path": "build-pk49-current/character-create-refusal.png",
+      "sha256": "ce31574b6181dd1369ce7523dd9d6f48a5104bacfd8b3ff2c346eeb4ad16ba0d"
+    },
+    "same_slot_retry_view": {
+      "path": "build-pk49-current/character-create-retry.png",
+      "sha256": "68dc962805d9761b4db01ff2d260af0bde1fdf2f35ae740f0b3b66b7692cb524"
+    },
+    "published_roster_view": {
+      "path": "build-pk49-current/character-create-published.png",
+      "sha256": "50fcd703ea73034b84f2904c50832ef67373f7ccf5511e5795afe753bdd635e9"
+    },
+    "new_character_world_view": {
+      "path": "build-pk49-current/character-create-world-entry.png",
+      "sha256": "88b2ec7bc9c631e92b9f884f1c34adefa3cb35a48adc59bde2f803f066820045"
+    },
+    "fresh_roster_view": {
+      "path": "build-pk49-current/character-create-roster-return.png",
+      "sha256": "56a18cb6d354afd9296bb63a662e5cd0ef0a220dc0f0235efcac014ab80b7e6b"
+    },
+    "cancelled_slot_view": {
+      "path": "build-pk49-current/character-create-cancelled.png",
+      "sha256": "e3707608bcb6d3955cab0529a5ce0427f484624fdb99764e08d0959e29109977"
+    },
+    "focused_ctest_report": {
+      "path": "build-pk48-acceptance/pk44-live-create-focused.log",
+      "sha256": "b6981d8a63d3f6c711e17d4919ff206ad3e156394b4497eb462808a8487ed21a"
+    },
+    "widget_check_report": {
+      "path": "build-pk48-acceptance/pk44-live-create-widget.log",
+      "sha256": "797fff405a465235cbba3e65a4f3ee2d1209c6ff1d2eb27b10336241b8c6df9a"
+    },
+    "verified": [
+      "An empty-slot 0067 received duplicate-name 006E code 0 and a visible refusal dialog.",
+      "The chooser returned to slot 3. After reopening Make, editing the draft and changing the hairstyle, 006D published the accepted character.",
+      "The new character entered new_3-1, returned to a fresh four-character 006B roster and re-entered.",
+      "Cancelling Make in the next empty slot produced no creation frame. SQL confirmed the only added record, slot, hair and base stats.",
+      "The three focused application CTests and the standalone widget source check passed."
+    ]
+  },
   "whisper_split_order": {
     "client_build_commit": "f813e70c1b2a9239a0c2630c7cd855810ee48694",
     "client_build_tree": "3de497c2a7a61a566e359d584caaf93085fb52c0",

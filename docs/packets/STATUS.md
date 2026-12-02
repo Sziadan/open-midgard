@@ -1,5 +1,7 @@
 # Packet implementation status
 
+**Character creation.** The isolated Windows chooser showed a duplicate-name refusal, accepted a retry in the same slot, and entered the starting map with the new character. The fresh roster retained the character on return. [Windows creation evidence](evidence/PK44.04-server-integration.md#live-windows-character-creation-and-retry)
+
 **Split-server whispers.** The selected server returned a local refusal before an earlier remote success. The Windows client kept both overlapping results generic and resumed named feedback on the next single request. A 24-byte recipient no longer leaves a request waiting for an acknowledgement. [Whisper result evidence](evidence/PK45.03-whisper-flow.md#split-server-ordering-and-result-ownership)
 
 **GM warp restrictions.** Windows chat verified all four aliases with numeric character IDs. The selected server enforced source and destination map flags and blocked recalls of a detached vendor while allowing the issuer to jump to it. [Live command evidence](evidence/PK46.02-map-gm-shift-gaps.md#numeric-targets-and-map-restrictions)

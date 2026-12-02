@@ -2,6 +2,8 @@
 
 ## Next packet checkpoint
 
+PK44.04 now has isolated Windows evidence for duplicate-name refusal, same-slot retry, cancellation, roster publication and starting-map entry for a new character. Preserve the refusal's slot and draft ownership, and publish the server-confirmed character before another list fetch. Matching deployed verification remains open. [Windows creation evidence](evidence/PK44.04-server-integration.md#live-windows-character-creation-and-retry)
+
 PK45.03 and PK46.02 now have isolated split-server evidence for reversed whisper replies and generic Windows feedback during overlap. Keep the 23-byte recipient limit and generic attribution until all outstanding replies arrive. A valid NPC whisper can omit `0098`, so that case can stay generic until reconnect. Matching deployed verification remains open. [Whisper result evidence](evidence/PK45.03-whisper-flow.md#split-server-ordering-and-result-ownership)
 
 The selected `0090` Windows runs cover visibility across the 24-tile boundary, event-driven floating dialogue, personal NPC ownership, silent progress and storage refusals, and explicit busy `0291`. The extra server contact tile and direct floating or stale-ID branches retain source evidence. The `mail_writing` guard belongs to the later RODEX session. Matching deployed verification remains open. [NPC contact evidence](evidence/PK46.02-map-npc-contact-request.md#range-floating-scripts-and-personal-npcs)
