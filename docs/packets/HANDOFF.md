@@ -2,6 +2,8 @@
 
 ## Next packet checkpoint
 
+The exact staged Windows candidate completed the Alpha, Beta, Alpha roster cycle with fresh companion data on both Alpha entries. The acceptance results now map all six checklist scenarios to their isolated evidence and remaining deployed checks. [Acceptance results](evidence/PK49.03-release-acceptance-results.md)
+
 The staged `20080910` release candidate now pairs the full Qt runtime with the services built from 17 ordered patches. Its isolated Windows run entered Prontera and acknowledged movement. The room wire fixture passed against the same services. Use the checklist for the remaining deployed and feature acceptance work and keep each recorded scenario tied to its exact binaries. [Combined server build](evidence/PK49.01-isolated-server-patch-set.json) [Live acceptance checklist](evidence/PK49.02-live-acceptance-checklist.md)
 
 PK49.01 pins the current local candidate, both test reports, and the matched combined service binaries under the build commit. The current Windows candidate loaded Prontera and moved on the selected services. The alternate `20100623` path has a separate matched-service rename and world-entry record. The release input record pins 21 open steps, six selected discovery rows, and the historical ledger as recorded at staging. The current ledger has seven unresolved directions after verifying the 2009 `0448` roster route. [Historical direction evidence](evidence/PK47.04-2009-sakexe-roster-routing.md) Use each isolated scenario's exact server identity for release acceptance. [Local release inputs](evidence/PK49.01-current-inputs.json) [Acceptance contract](evidence/PK49.01-acceptance-contract.md#current-inputs)
