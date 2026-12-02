@@ -726,6 +726,49 @@
       }
     }
   },
+  "npc_shop_choice_recovery": {
+    "client_build_commit": "6248a0b7dbac41dae2c13895fa11f519f4ebc924",
+    "client_build_tree": "92d1504702c0ee2fa6ba285634f5e1b268a80538",
+    "server_build": "combined_map_build",
+    "packet_version": 20080910,
+    "client": {
+      "path": "build-pk49-current/shop-choice-client/open-midgard.exe",
+      "sha256": "3db5527ec91ba480b9d1da4a830c88ff4823e6e99ce5f1cd53615a51ba197f05"
+    },
+    "probe": {
+      "path": "build-pk49-current/verify-shop-choice.py",
+      "sha256": "6d8a8d41494c56d37a29c8a7a7195943af8ca38f5376dadca206d534a03634dc"
+    },
+    "window_driver": {
+      "path": "build-pk49-current/shop-choice-window-driver.py",
+      "sha256": "7aec05b7cc7c3efd76fab14764e63a275832196c630b7ca5d9d70802255ebf9c"
+    },
+    "report": {
+      "path": "build-pk49-current/shop-choice-world.log",
+      "sha256": "a6bb6b484d3a6fd7d8864114fe4a6e1e79a3b0c5897dbea373bd32841a8176eb"
+    },
+    "map_log": {
+      "path": "build-pk49-current/shop-choice-map.log",
+      "sha256": "0c5b78852b1e4c318e2ca975fd493bd6caadd0b8537a2f9c4d09cc720038899b"
+    },
+    "client_trace": {
+      "path": "build-pk49-current/shop-choice-client/debug_hp_50868.log",
+      "sha256": "04adcead2b09c6361fa5cba3e4bded08c4a20023d3858a13dabae3490c7c513e"
+    },
+    "refusal_view": {
+      "path": "build-pk49-current/shop-after-silent-refusal.png",
+      "sha256": "8ab26213f5b7831fc1e9ab9d7da670b9e528e84c4980b8708b234d122c249108"
+    },
+    "retry_view": {
+      "path": "build-pk49-current/shop-after-retry.png",
+      "sha256": "bf469d792269c8e6395b53900436b99fbc513aab7a6b499a8d7e2bed6bca3e73"
+    },
+    "exit_code": 0,
+    "verified": [
+      "A Buy choice after the server disabled the NPC was followed by the selected time request and reply. The chooser and Buy list were closed.",
+      "After the same NPC was re-enabled, a second Buy choice opened the 100 Zeny list and the client exited normally."
+    ]
+  },
   "guild_chat_affiliation": {
     "client_build_commit": "50b34c3311dbd9b6122a6c00c0dc6db2a3a8c674",
     "client_build_tree": "b9a50bfd4c44d3262e24a584ff0c8b3664f4d276",

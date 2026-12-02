@@ -375,9 +375,10 @@
         "docs/packets/evidence/PK35.02-refine-production-verification.md",
         "docs/packets/evidence/PK35.03-repair-verification.md",
         "docs/packets/evidence/PK10.04-login-mode-handoff.md",
-        "docs/packets/evidence/PK09.17-inventory-acks.md"
+        "docs/packets/evidence/PK09.17-inventory-acks.md",
+        "docs/packets/evidence/PK37.09-npc-transactions.md"
       ],
-      "commit_subject": "test(PK09.04): verify open detail during identification and compounding"
+      "commit_subject": "fix(PK37.09): recover silently refused NPC shop choices"
     },
     "PK09.05": {
       "status": "COMPLETED",
