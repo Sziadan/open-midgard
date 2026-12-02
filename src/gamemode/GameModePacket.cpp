@@ -4051,7 +4051,8 @@ void RememberNpcConversation(CGameMode& mode, u32 npcId)
 
 void ReleaseNpcConversationLock(CGameMode& mode)
 {
-    mode.m_isOnQuest = 0;
+    // The local death handler also uses this flag to suppress world input.
+    mode.m_isOnQuest = mode.m_isPlayerDead ? 1 : 0;
 }
 
 void HandleNpcDialogText(CGameMode& mode, const PacketView& packet)

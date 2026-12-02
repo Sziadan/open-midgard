@@ -372,6 +372,15 @@ void NpcDialogueActionsReplay()
         Require(!g_world.GetGameActorByAID(tombId) && !g_windowMgr.m_sayDialogWnd->m_show
                 && mode.m_isOnQuest == 0 && mode.m_lastNaid == 0,
             "tomb disappearance retained dialogue or interaction lock");
+
+        spawnNpc(tombId, 565);
+        openDialogue(tombId);
+        mode.m_isPlayerDead = 1;
+        FeedNpcDialoguePacket(mode, peer, NpcIdFrame(0x0080, 2, tombId, 7));
+        Require(!g_world.GetGameActorByAID(tombId) && !g_windowMgr.m_sayDialogWnd->m_show
+                && mode.m_isOnQuest != 0 && mode.m_lastNaid == 0,
+            "tomb disappearance cleared the dead player's world input lock");
+        mode.m_isPlayerDead = 0;
         Require(SelectSocket(peer.peer.value, true, false, std::chrono::milliseconds(30)) == 0,
             "tomb disappearance emitted an NPC action packet");
     }
