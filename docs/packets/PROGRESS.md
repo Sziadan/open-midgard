@@ -6728,3 +6728,7 @@ The isolated server emitted the exact sparse 30-byte `01CD` after the Sage's sel
 ## 2026-12-02 — PK10.04 Vulkan world and skill chooser readback
 
 The Vulkan swapchain showed Prontera and the gameplay UI while the Windows window capture stayed white. The overlay bypass and clear-color control reproduced the capture discrepancy. Readback then showed the resolved Auto Spell labels and the presentation call returned success. The same session selected Fire Bolt and the server applied its status. All 226 application CTests passed after removing the temporary readback changes and rebuilding. [World frame diagnostic](evidence/PK10.04-login-mode-handoff.md#vulkan-world-frame-and-windows-capture)
+
+## 2026-12-02 — PK46.04 selected equipment inspection and privacy
+
+The isolated character and map services verified ordinary refusal for private gear, permission override, public access, off-map and offline silence, and preference restoration after reconnect. The Windows player menu opened the intended owner and showed one `+4 Dexterous Slayer [2]` row from the server's two identical records. All 226 application CTests passed after removing the readback diagnostics and rebuilding. Deployed acceptance remains open. [Equipment inspection evidence](evidence/PK46.02-map-view-player-equipment-request.md#selected-live-privacy-and-window-acceptance)

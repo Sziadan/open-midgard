@@ -1393,6 +1393,44 @@
       "All 226 application CTests passed."
     ]
   },
+  "selected_equipment_inspection": {
+    "source_commit": "fa4f6916962f67fa3a4b0c815ed1a1397cc1896a",
+    "packet_version": 20080910,
+    "target_aid": 2001997,
+    "target_cid": 501997,
+    "diagnostic_client": {
+      "path": "build-pk49-current/client-copy/open-midgard-equipment-inspection.exe",
+      "sha256": "0c1a82a04d41fe9b772d3f8059772d087ad95b2265b12b07bc51f03b0027733b"
+    },
+    "diagnostic_patch": {
+      "path": "build-pk49-current/equipment-inspection-diagnostic-only.patch",
+      "sha256": "dec4482efc9be8bf35aaef1e86e92c18457180eae9987ff775972b29ce7c7f3e"
+    },
+    "wire_probe": {
+      "path": "build-pk49-current/verify-equipped-privacy-wire.py",
+      "sha256": "aac5fc3638bc0484e57896675d3284f9673ca4c6fefaf53609a99d4cb8bebd9f"
+    },
+    "wire_results": {
+      "path": "build-pk49-current/equipped-privacy-wire.log",
+      "sha256": "d6c5bb421dbef072570809fc6863ce8c5d707775b3da27cbc811ed304a5d03e6"
+    },
+    "desktop_probe": {
+      "path": "build-pk49-current/verify-equipped-privacy-client.py",
+      "sha256": "52a68bb0d55cb8c10a94088a04a41aad1f9a046aab54124ed7f645cdaddcaf7b"
+    },
+    "desktop_trace": {
+      "path": "build-pk49-current/equipment-inspection-client.log",
+      "sha256": "5636a2f20f6f24569131a6a73ab77572ecdc4ed51c9a9e142663a7d2a24d57da"
+    },
+    "context_gpu_readback": {
+      "path": "build-pk49-current/equipment-inspection-menu.png",
+      "sha256": "0832fcdf5d7c8d4df12ec2e3ac8a591e5d369487f45a88e60fe50ec9b8ee7fbc"
+    },
+    "equipment_gpu_readback": {
+      "path": "build-pk49-current/equipment-inspection-result.png",
+      "sha256": "937f98a566a7309075ce9158d568fe830a1c6d36640db5206356635534902e75"
+    }
+  },
   "vulkan_world_readback": {
     "source_commit": "939688e92ad111f716d78c557619938158ec89d3",
     "packet_version": 20080910,

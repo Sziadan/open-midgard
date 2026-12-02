@@ -2,6 +2,8 @@
 
 ## Next packet checkpoint
 
+Selected equipment inspection now has live evidence for privacy refusal, permission override, public access, and off-map or offline silence. The Windows context menu opened the named owner's equipment and displayed one carded, refined weapon from the server's two identical rows. Preserve the AID target and per-index deduplication. [Equipment inspection](evidence/PK46.02-map-view-player-equipment-request.md#selected-live-privacy-and-window-acceptance)
+
 The selected `0438 → 01CD → 01CE` Auto Spell path has raw wire and Windows keyboard evidence, including Escape and server status. A Vulkan swapchain readback shows the world and chooser even though the window capture is white. Use GPU readback to validate client rendering when the window capture is blank. Keep physical display and deployed acceptance separate. [World frame diagnostic](evidence/PK10.04-login-mode-handoff.md#vulkan-world-frame-and-windows-capture) [Auto Spell verification](evidence/PK45.03-auto-spell-list.md#selected-server-and-windows-keyboard-verification)
 
 PK44.04 now has isolated Windows evidence for duplicate-name refusal, same-slot retry, cancellation, roster publication and starting-map entry for a new character. Preserve the refusal's slot and draft ownership, and publish the server-confirmed character before another list fetch. Matching deployed verification remains open. [Windows creation evidence](evidence/PK44.04-server-integration.md#live-windows-character-creation-and-retry)

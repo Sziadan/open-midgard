@@ -2036,9 +2036,10 @@
         "docs/packets/evidence/PK46.02-map-gm-shift-gaps.md",
         "docs/packets/evidence/PK46.02-map-npc-contact-request.md",
         "docs/packets/evidence/PK37.02-vending-snapshots.md",
-        "docs/packets/evidence/PK42.04-instance-target-ownership.md"
+        "docs/packets/evidence/PK42.04-instance-target-ownership.md",
+        "docs/packets/evidence/PK46.02-map-view-player-equipment-request.md"
       ],
-      "commit_subject": "packet(PK46.04): show a newly named instance status"
+      "commit_subject": "test(PK46.04): verify equipment inspection and privacy"
     },
     "PK47.01": {
       "status": "COMPLETED",
