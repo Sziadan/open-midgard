@@ -253,9 +253,27 @@
             return ready != 0;
         };
         const auto noContact = [&] { return !socketReadable(50000); };
-        const auto clickActor = [&] {
-            WindowProc(g_hMainWnd, WM_LBUTTONDOWN, MK_LBUTTON, MAKELPARAM(clickX, clickY));
-            WindowProc(g_hMainWnd, WM_LBUTTONUP, 0, MAKELPARAM(clickX, clickY));
+        const auto clickActor = [&](WPARAM modifiers = 0) {
+            WindowProc(g_hMainWnd, WM_LBUTTONDOWN, MK_LBUTTON | modifiers, MAKELPARAM(clickX, clickY));
+            WindowProc(g_hMainWnd, WM_LBUTTONUP, modifiers, MAKELPARAM(clickX, clickY));
+        };
+        const auto clickActorWithKey = [&](int key, WPARAM modifier) {
+            std::array<BYTE, 256> saved{};
+            Require(GetKeyboardState(saved.data()), "could not read keyboard state for NPC click");
+            auto pressed = saved;
+            pressed[key] |= 0x80;
+            Require(SetKeyboardState(pressed.data()), "could not set keyboard state for NPC click");
+            clickActor(modifier);
+            Require(SetKeyboardState(saved.data()), "could not restore keyboard state after NPC click");
+        };
+        const auto receiveFrame = [&](auto& frame) {
+            for (size_t offset = 0; offset < frame.size();) {
+                Require(socketReadable(1000000), "NPC click frame did not arrive");
+                const int count = recv(sockets.peer, reinterpret_cast<char*>(frame.data() + offset),
+                    static_cast<int>(frame.size() - offset), 0);
+                Require(count > 0, "NPC contact fixture could not read the frame");
+                offset += count;
+            }
         };
         player.SendMsg(nullptr, 13, 0, 0, 0);
         // Reuse the projected billboard with the selected profile's NPC job.
@@ -293,19 +311,24 @@
         Require(noContact(), "a pending NPC interaction let another contact through");
         mode.m_isOnQuest = 0;
 
+        clickActorWithKey(VK_SHIFT, MK_SHIFT);
+        std::array<u8, 11> direction{};
+        receiveFrame(direction);
+        Require(direction[0] == 0x85 && direction[1] == 0 && noContact(),
+            "Shift-click on an NPC did not use only the selected turn request");
+
+        const std::array<u8, 7> contact{0x90, 0, 0x02, 0, 0x33, 0, 1};
+        std::array<u8, 7> captured{};
+        clickActorWithKey(VK_CONTROL, MK_CONTROL);
+        receiveFrame(captured);
+        Require(captured == contact && noContact(),
+            "Ctrl-click on an NPC did not send exactly one selected contact frame");
+
         mode.m_lastMonGid = monster.m_gid;
         mode.m_lastLockOnMonGid = monster.m_gid;
         mode.m_isAutoMoveClickOn = 1;
         clickActor();
-        const std::array<u8, 7> contact{0x90, 0, 0x02, 0, 0x33, 0, 1};
-        std::array<u8, 7> captured{};
-        for (size_t offset = 0; offset < captured.size();) {
-            Require(socketReadable(1000000), "NPC billboard click contact frame did not arrive");
-            const int count = recv(sockets.peer, reinterpret_cast<char*>(captured.data() + offset),
-                static_cast<int>(captured.size() - offset), 0);
-            Require(count > 0, "NPC contact fixture could not read the frame");
-            offset += count;
-        }
+        receiveFrame(captured);
         Require(captured == contact && noContact(),
             "NPC billboard click did not send exactly one selected contact frame");
         Require(!mode.m_lastMonGid && !mode.m_lastLockOnMonGid && !mode.m_isAutoMoveClickOn
