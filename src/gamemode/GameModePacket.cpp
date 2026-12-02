@@ -4736,7 +4736,10 @@ void PrepareSameMapWarpReuse(CGameMode& mode)
     player->m_moveStartPos = player->m_pos;
     player->m_moveEndPos = player->m_pos;
     player->m_roty = PacketDirToRotationDegrees(g_session.m_playerDir);
-    if (CPc* pc = dynamic_cast<CPc*>(player)) {
+    if (mode.m_isPlayerDead) {
+        // A save-point warp on the loaded map reuses the corpse actor.
+        player->SendMsg(player, 98, 0, 0, 0);
+    } else if (CPc* pc = dynamic_cast<CPc*>(player)) {
         pc->InvalidateBillboard();
     }
 

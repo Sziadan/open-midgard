@@ -1007,6 +1007,9 @@ void MapTransitionLifetimeReplay()
             "could not seed the real NPC progress gauge before same-map warp");
         mode.m_isOnQuest = 1;
         mode.m_isPlayerDead = 1;
+        player.m_isLieOnGround = 1;
+        player.m_isMotionFreezed = 1;
+        player.m_shouldAddPickInfo = 0;
         std::snprintf(mode.m_rswName, sizeof(mode.m_rswName), "%s", "prontera.rsw");
         mode.m_partyPosList[0x30303030u].x = 25;
         mode.m_partyPosList[0x30303030u].y = 35;
@@ -1205,6 +1208,9 @@ void MapTransitionLifetimeReplay()
             "same-map reuse discarded the loaded world/view");
         Require(!mode.m_isPlayerDead && !mode.m_isOnQuest,
             "same-map reuse retained the previous death state");
+        Require(!player.m_isLieOnGround && !player.m_isMotionFreezed && player.m_shouldAddPickInfo
+                && player.m_stateId == 0,
+            "same-map revival retained the dead player pose or its disabled hit test");
         Require(mode.m_compassPosList.empty(), "same-map reuse retained a compass marker");
         Require(!g_session.m_isBattleChat && !player.m_camp && !mode.m_battlegroundCamp && !mode.m_battlegroundScoreA
             && !mode.m_battlegroundScoreB && mode.m_battlegroundPosList.empty(),
