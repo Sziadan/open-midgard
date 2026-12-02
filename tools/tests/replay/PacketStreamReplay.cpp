@@ -137,9 +137,9 @@ struct LoginModeReplayAccess : CLoginMode {
     using DeleteChoice = CharacterDeleteChoice;
     bool confirmDelete = false;
     DeleteChoice deleteChoice = DeleteChoice::Immediate;
-    std::string deleteBirthDate;
-    DeleteChoice ChooseCharacterDeletion(const CHARACTER_INFO&, std::string& birthDate) override {
-        birthDate = deleteBirthDate;
+    std::string deleteKey;
+    DeleteChoice ChooseCharacterDeletion(const CHARACTER_INFO&, std::string& deletionKey) override {
+        deletionKey = deleteKey;
         return deleteChoice;
     }
     bool ConfirmCharacterDeletion(const CHARACTER_INFO&) override { return confirmDelete; }
@@ -3856,6 +3856,12 @@ void LoginCharacterDeletionReplay()
     std::vector<u8> expected = {u8(selected ? 0xfb : 0x68), u8(selected ? 1 : 0), 0x78, 0x56, 0x34, 0x12};
     expected.insert(expected.end(), key.begin(), key.end());
     expected.resize(selected ? 56 : 46, 0);
+    auto expectedRefusalRequest = expected;
+    if (selected) {
+        mode.deleteKey = "entered@example.test";
+        std::fill(expectedRefusalRequest.begin() + 6, expectedRefusalRequest.end(), 0);
+        std::copy(mode.deleteKey.begin(), mode.deleteKey.end(), expectedRefusalRequest.begin() + 6);
+    }
     struct Refusal { u8 code; const char* message; };
     const Refusal refusals[] = {
         {0, "Character deletion failed. The server reported a delete-key, eligibility, or database failure."},
@@ -3866,7 +3872,8 @@ void LoginCharacterDeletionReplay()
     for (const auto& refusal : refusals) {
         Require(request() && !request(), "duplicate deletion was not suppressed");
         mode.EnterPendingSubModeForReplay();
-        Require(peer.ReceiveExact(expected.size()) == expected, "deletion refusal retry sent a different character or key");
+        Require(peer.ReceiveExact(expectedRefusalRequest.size()) == expectedRefusalRequest,
+            "deletion refusal retry sent a different character or key");
 #if RO_PLATFORM_WINDOWS
         RefusalDialogProbe dialogProbe(refusal.message);
 #endif
@@ -3883,6 +3890,7 @@ void LoginCharacterDeletionReplay()
                 && g_windowMgr.GetLoginStatus() == refusal.message && connection->IsOpen(),
             "character selection lost the attempted slot or failed to keep the refusal reason");
     }
+    mode.deleteKey.clear();
     Require(request(), "refusal prevented a subsequent confirmed request");
     mode.EnterPendingSubModeForReplay();
     Require(peer.ReceiveExact(expected.size()) == expected, "retry changed the pending character");
@@ -3933,7 +3941,7 @@ void LoginScheduledDeletionReplay()
     constexpr u32 gid = 0x12345678;
     const auto request = [&](Action action, std::string_view birthDate = {}) {
         mode.deleteChoice = action;
-        mode.deleteBirthDate = birthDate;
+        mode.deleteKey = birthDate;
         return mode.SendMsg(CLoginMode::LoginMsg_RequestDeleteCharacter, 2, 0, 0) != 0;
     };
     const auto reply = [&](const std::vector<u8>& bytes, const char* expected) {

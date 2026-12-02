@@ -116,6 +116,7 @@ public:
     int m_selectedCharSlot;
     u32 m_pendingDeleteCharGid;
     int m_pendingDeleteCharSlot;
+    std::string m_pendingDeleteCharKey;
     u32 m_subModeStartTime;
     SERVER_ADDR m_serverInfo[100];
     CHARACTER_INFO m_charInfo[12];
@@ -135,7 +136,7 @@ public:
 
 protected:
     enum class CharacterDeleteChoice { Close, Immediate, Reserve, Cancel, Confirm };
-    virtual CharacterDeleteChoice ChooseCharacterDeletion(const CHARACTER_INFO& character, std::string& birthDate);
+    virtual CharacterDeleteChoice ChooseCharacterDeletion(const CHARACTER_INFO& character, std::string& deletionKey);
     virtual bool ConfirmCharacterDeletion(const CHARACTER_INFO& character);
     virtual std::string PromptCharacterRename();
     virtual bool ConfirmCharacterRename(const std::string& name);

@@ -41,6 +41,7 @@
 #include <cstdio>
 #include <string>
 #include <string_view>
+#include <utility>
 
 namespace {
 
@@ -257,6 +258,12 @@ std::string ChooseLoginWallpaperName()
     }
 
     return "title.bmp";
+}
+
+bool IsCompactDeleteBirthDate(std::string_view value)
+{
+    return value.size() == 6 &&
+        std::all_of(value.begin(), value.end(), [](char c) { return c >= '0' && c <= '9'; });
 }
 
 void CopyCString(char* dst, size_t dstSize, const char* src)
@@ -1536,6 +1543,7 @@ void CLoginMode::OnUpdate() {
             m_characterRequest = CharacterRequest::None;
             m_pendingDeleteCharGid = 0;
             m_pendingDeleteCharSlot = -1;
+            m_pendingDeleteCharKey.clear();
             ResetScheduledDeletion();
             ResetAccountLoginHandshake();
             m_nextSubMode = LoginSubMode_Login;
@@ -1635,6 +1643,7 @@ msgresult_t CLoginMode::SendMsg(int msg, msgparam_t wparam, msgparam_t lparam, m
         m_characterRequest = CharacterRequest::None;
         m_pendingDeleteCharGid = 0;
         m_pendingDeleteCharSlot = -1;
+        m_pendingDeleteCharKey.clear();
         CRagConnection::instance()->Disconnect();
         m_isConnected = 0;
         m_nextSubMode = LoginSubMode_Login;
@@ -1812,8 +1821,8 @@ msgresult_t CLoginMode::SendMsg(int msg, msgparam_t wparam, msgparam_t lparam, m
                 && m_characterRequest == CharacterRequest::None && !m_pendingDeleteCharGid && deleteIndex < m_numChar
                 && m_charInfo[deleteIndex].CharNum == requestedSlot && m_charInfo[deleteIndex].GID == gid;
         };
-        std::string birthDate;
-        const auto choice = ChooseCharacterDeletion(m_charInfo[deleteIndex], birthDate);
+        std::string deletionKey;
+        const auto choice = ChooseCharacterDeletion(m_charInfo[deleteIndex], deletionKey);
         if (!stillSelected()) {
             return 0;
         }
@@ -1824,7 +1833,7 @@ msgresult_t CLoginMode::SendMsg(int msg, msgparam_t wparam, msgparam_t lparam, m
             return RequestScheduledDeletion(ScheduledDeleteAction::Cancel, gid);
         case CharacterDeleteChoice::Confirm:
             if (!ConfirmCharacterDeletion(m_charInfo[deleteIndex]) || !stillSelected()) return 0;
-            return RequestScheduledDeletion(ScheduledDeleteAction::Confirm, gid, birthDate);
+            return RequestScheduledDeletion(ScheduledDeleteAction::Confirm, gid, deletionKey);
         case CharacterDeleteChoice::Immediate:
             if (!ConfirmCharacterDeletion(m_charInfo[deleteIndex])) return 0;
             break;
@@ -1837,6 +1846,7 @@ msgresult_t CLoginMode::SendMsg(int msg, msgparam_t wparam, msgparam_t lparam, m
         m_selectedCharSlot = static_cast<int>(m_charInfo[deleteIndex].CharNum);
         m_pendingDeleteCharGid = m_charInfo[deleteIndex].GID;
         m_pendingDeleteCharSlot = m_selectedCharSlot;
+        m_pendingDeleteCharKey = std::move(deletionKey);
         m_nextSubMode = LoginSubMode_DeleteChar;
         return 1;
     }
@@ -1895,16 +1905,17 @@ msgresult_t CLoginMode::SendMsg(int msg, msgparam_t wparam, msgparam_t lparam, m
 }
 
 CLoginMode::CharacterDeleteChoice CLoginMode::ChooseCharacterDeletion(
-    const CHARACTER_INFO& character, std::string& birthDate)
+    const CHARACTER_INFO& character, std::string& deletionKey)
 {
 #if RO_PLATFORM_WINDOWS
     if (ro::net::GetActiveCharacterPacketProfile().id == ro::net::PacketVersionId::PacketVer23) {
         struct DialogData {
             std::wstring name;
             std::wstring status;
-            std::string& birthDate;
+            std::string& deletionKey;
         };
-        constexpr WORD nameId = 100, statusId = 101, dateId = 102;
+        constexpr WORD nameId = 100, statusId = 101, keyId = 102;
+        constexpr int keyBufferSize = 40;
         constexpr WORD immediateId = 103, reserveId = 104, cancelId = 105, confirmId = 106;
         const auto reservation = m_scheduledDeletions.find(character.GID);
         std::wstring status = L"Reservation status unavailable. The server can check or cancel an existing reservation.";
@@ -1923,7 +1934,7 @@ CLoginMode::CharacterDeleteChoice CLoginMode::ChooseCharacterDeletion(
         const auto* rawName = reinterpret_cast<const char*>(character.name);
         const int nameLength = static_cast<int>(std::find(rawName, rawName + sizeof(character.name), '\0') - rawName);
         if (nameLength) MultiByteToWideChar(CP_ACP, 0, rawName, nameLength, name, static_cast<int>(std::size(name)) - 1);
-        DialogData data{std::wstring(L"Character: ") + name, std::move(status), birthDate};
+        DialogData data{std::wstring(L"Character: ") + name, std::move(status), deletionKey};
 
         // DialogBoxIndirect requires DWORD alignment for each item.
         std::vector<WORD> words;
@@ -1951,8 +1962,8 @@ CLoginMode::CharacterDeleteChoice CLoginMode::ChooseCharacterDeletion(
         };
         item(nameId, 0x82, SS_NOPREFIX, 8, 7, 246, 12, L"");
         item(statusId, 0x82, SS_NOPREFIX, 8, 22, 246, 22, L"");
-        item(0xffff, 0x82, 0, 8, 49, 113, 12, L"Birth date (YYMMDD):");
-        item(dateId, 0x81, WS_TABSTOP | WS_BORDER | ES_NUMBER | ES_AUTOHSCROLL, 123, 47, 57, 14, L"");
+        item(0xffff, 0x82, 0, 8, 49, 151, 12, L"Email (immediate) or birth date (YYMMDD):");
+        item(keyId, 0x81, WS_TABSTOP | WS_BORDER | ES_AUTOHSCROLL, 161, 47, 93, 14, L"");
         item(reserveId, 0x80, WS_TABSTOP, 8, 68, 82, 14, L"Schedule deletion");
         item(cancelId, 0x80, WS_TABSTOP, 96, 68, 78, 14, L"Cancel reservation");
         item(confirmId, 0x80, WS_TABSTOP, 180, 68, 74, 14, L"Confirm deletion");
@@ -1964,7 +1975,7 @@ CLoginMode::CharacterDeleteChoice CLoginMode::ChooseCharacterDeletion(
                 SetWindowLongPtrW(dialog, DWLP_USER, parameter);
                 SetDlgItemTextW(dialog, nameId, state->name.c_str());
                 SetDlgItemTextW(dialog, statusId, state->status.c_str());
-                SendDlgItemMessageW(dialog, dateId, EM_LIMITTEXT, 6, 0);
+                SendDlgItemMessageW(dialog, keyId, EM_LIMITTEXT, keyBufferSize - 1, 0);
                 SetFocus(GetDlgItem(dialog, IDCANCEL));
                 return FALSE;
             }
@@ -1974,16 +1985,17 @@ CLoginMode::CharacterDeleteChoice CLoginMode::ChooseCharacterDeletion(
             }
             if (message != WM_COMMAND) return FALSE;
             const WORD id = LOWORD(key);
-            if (id == confirmId) {
-                char date[7]{};
-                if (GetDlgItemTextA(dialog, dateId, date, 7) != 6) {
+            if (id == confirmId || id == immediateId) {
+                char input[keyBufferSize]{};
+                const int length = GetDlgItemTextA(dialog, keyId, input, keyBufferSize);
+                if (id == confirmId && !IsCompactDeleteBirthDate(std::string_view(input, length))) {
                     SetDlgItemTextW(dialog, statusId, L"Enter six digits for the birth date before confirming deletion.");
-                    SetFocus(GetDlgItem(dialog, dateId));
+                    SetFocus(GetDlgItem(dialog, keyId));
                     return TRUE;
                 }
                 auto* state = reinterpret_cast<DialogData*>(GetWindowLongPtrW(dialog, DWLP_USER));
-                state->birthDate.assign(date, 6);
-            } else if (id != reserveId && id != cancelId && id != immediateId && id != IDCANCEL) {
+                state->deletionKey.assign(input, length);
+            } else if (id != reserveId && id != cancelId && id != IDCANCEL) {
                 return FALSE;
             }
             EndDialog(dialog, id);
@@ -2279,6 +2291,8 @@ void CLoginMode::OnChangeState(int newState) {
     }
 
     case LoginSubMode_DeleteChar: {
+        const auto pendingKey = std::exchange(m_pendingDeleteCharKey, {});
+        const char* key = pendingKey.empty() ? m_emaiAddress : pendingKey.c_str();
         if (!m_isConnected) {
             m_pendingDeleteCharGid = 0;
             m_pendingDeleteCharSlot = -1;
@@ -2301,7 +2315,7 @@ void CLoginMode::OnChangeState(int newState) {
         const auto send = [&](auto pkt) {
             pkt.PacketType = profile.deleteCharacter;
             pkt.GID = m_pendingDeleteCharGid;
-            CopyCString(pkt.key, sizeof(pkt.key), m_emaiAddress);
+            CopyCString(pkt.key, sizeof(pkt.key), key);
             return CRagConnection::instance()->SendPacket(reinterpret_cast<const char*>(&pkt), static_cast<int>(sizeof(pkt)));
         };
         const bool sent = profile.id == ro::net::PacketVersionId::PacketVer23
@@ -2309,7 +2323,7 @@ void CLoginMode::OnChangeState(int newState) {
         DbgLog("[Login] CH_DELETE_CHAR sent: gid=%u slot=%d keyProvided=%d sent=%d\n",
                m_pendingDeleteCharGid,
                m_pendingDeleteCharSlot,
-               m_emaiAddress[0] != '\0' ? 1 : 0,
+               key[0] != '\0' ? 1 : 0,
                sent ? 1 : 0);
 
         if (!sent) {
@@ -2319,7 +2333,7 @@ void CLoginMode::OnChangeState(int newState) {
         m_characterRequest = CharacterRequest::Delete;
         m_characterRequestSentAt = GetTickCount();
 
-        if (m_emaiAddress[0] != '\0') {
+        if (key[0] != '\0') {
             SetLoginStatus("Login: waiting for delete-character response...");
         } else {
             SetLoginStatus("Login: delete request sent without an email/delete key; server may refuse it.");
@@ -2651,6 +2665,7 @@ void CLoginMode::ReturnToSignIn(const char* message)
     m_pendingCharacterName.clear();
     m_pendingDeleteCharGid = 0;
     m_pendingDeleteCharSlot = -1;
+    m_pendingDeleteCharKey.clear();
     ResetScheduledDeletion();
     CRagConnection::instance()->Disconnect();
     m_isConnected = 0;
@@ -3645,8 +3660,7 @@ bool CLoginMode::RequestScheduledDeletion(ScheduledDeleteAction action, u32 gid,
         opcode = 0x082B;
         break;
     case ScheduledDeleteAction::Confirm:
-        if (birthDate.size() != 6 || !std::all_of(birthDate.begin(), birthDate.end(),
-                [](char c) { return c >= '0' && c <= '9'; })) return false;
+        if (!IsCompactDeleteBirthDate(birthDate)) return false;
         opcode = 0x0829;
         size = bytes.size();
         std::copy(birthDate.begin(), birthDate.end(), bytes.begin() + 6);
