@@ -1,10 +1,10 @@
 {
   "schema": 1,
-  "scope": "Local PK49 input snapshot. The installed client was identified by hash only. This snapshot records local tests and staged files rather than deployed acceptance.",
-  "recorded_utc": "2026-12-02T19:19:20+00:00",
+  "scope": "Local PK49 input snapshot. The installed client was identified by hash only. This snapshot records local tests and staged files. Deployment acceptance is pending.",
+  "recorded_utc": "2026-12-02T20:17:44+00:00",
   "candidate": {
-    "commit": "225029c1a96a65a1c003616c7e9460f53ec95a23",
-    "tree": "dc25656b29f9d40b9a00e3a4351ddfb198ceea2c",
+    "commit": "7d063393dd8025b987a04190746ea7b6cb8952b5",
+    "tree": "9cdbf9767fa1eb65c4a29cb58cc33101b4cb8b3e",
     "application_cache": {
       "CMAKE_BUILD_TYPE": "Release",
       "CMAKE_CXX_COMPILER": "C:/Qt/Tools/mingw1310_64/bin/g++.exe",
@@ -33,116 +33,116 @@
     "qt": "6.11.0",
     "executables": [
       {
-        "path": "build-pk49-current/release-inputs-225029c1/candidate/open-midgard.exe",
-        "sha256": "9efdd747624a06243d782d61c22e2b11d9a55cc291c2a4ab378acda9306cef38",
-        "bytes": 21934888
+        "path": "build-pk49-current/release-inputs-7d063393/candidate/open-midgard.exe",
+        "sha256": "16c2327b9bd430ef3a5a1001fd2e7500fc8cfdb8c59198ea04f50ff9c774f446",
+        "bytes": 21932380
       },
       {
-        "path": "build-pk49-current/release-inputs-225029c1/candidate/packet_stream_replay_checks.exe",
-        "sha256": "dc7139bb3cc8fb6fdbc3576f3e537ac8ce76895a19b031c0b3d9e6d14eb9480a",
-        "bytes": 25065183
+        "path": "build-pk49-current/release-inputs-7d063393/candidate/packet_stream_replay_checks.exe",
+        "sha256": "713f1a263a4bff6a58097ca7ff14baca44b848ec41aa43b1a9e5d6bf014f8a7e",
+        "bytes": 25063111
       }
     ],
     "colocated_runtime": [
       {
-        "path": "build-pk49-current/release-inputs-225029c1/candidate/D3Dcompiler_47.dll",
+        "path": "build-pk49-current/release-inputs-7d063393/candidate/D3Dcompiler_47.dll",
         "sha256": "e994847e01a6f1e4cbdc5a864616ac262f67ee4f14db194984661a8d927ab7f4",
         "bytes": 4173928
       },
       {
-        "path": "build-pk49-current/release-inputs-225029c1/candidate/dxcompiler.dll",
+        "path": "build-pk49-current/release-inputs-7d063393/candidate/dxcompiler.dll",
         "sha256": "5474eda4f2d177ba20fb9c63c9c48d3d20788fd5b7d2278c6608ab761f9f5c47",
         "bytes": 21349816
       },
       {
-        "path": "build-pk49-current/release-inputs-225029c1/candidate/libgcc_s_seh-1.dll",
+        "path": "build-pk49-current/release-inputs-7d063393/candidate/libgcc_s_seh-1.dll",
         "sha256": "5e27589147caa6d7a30f4cc058a14c455dc62233901ffff9a1797ede425e9f86",
         "bytes": 109056
       },
       {
-        "path": "build-pk49-current/release-inputs-225029c1/candidate/libstdc++-6.dll",
+        "path": "build-pk49-current/release-inputs-7d063393/candidate/libstdc++-6.dll",
         "sha256": "8013488c5528bad7966ca07f3ea2e7a9b743cacb258fe76b46a326f821cc83b0",
         "bytes": 2243072
       },
       {
-        "path": "build-pk49-current/release-inputs-225029c1/candidate/libwinpthread-1.dll",
+        "path": "build-pk49-current/release-inputs-7d063393/candidate/libwinpthread-1.dll",
         "sha256": "c7c7dced65fff71c7bb61f80c771c562f533d26d72722d9d6091129a3b03d5ce",
         "bytes": 53248
       },
       {
-        "path": "build-pk49-current/release-inputs-225029c1/candidate/opengl32sw.dll",
+        "path": "build-pk49-current/release-inputs-7d063393/candidate/opengl32sw.dll",
         "sha256": "b04de4541863bc7d8879040a78889c4849c1b1da2784c4630f734c146c2998ce",
         "bytes": 20639888
       },
       {
-        "path": "build-pk49-current/release-inputs-225029c1/candidate/Qt6Core.dll",
+        "path": "build-pk49-current/release-inputs-7d063393/candidate/Qt6Core.dll",
         "sha256": "28741e6f2b2f6531c003c83d4da4eb926ee02be0e2727ff37034d4a57ff204c8",
         "bytes": 11292000
       },
       {
-        "path": "build-pk49-current/release-inputs-225029c1/candidate/Qt6Gui.dll",
+        "path": "build-pk49-current/release-inputs-7d063393/candidate/Qt6Gui.dll",
         "sha256": "a32fd504bf5647419538ad3b414bf745333aecf81bd32828ba0f53e5ae7525ab",
         "bytes": 11463512
       },
       {
-        "path": "build-pk49-current/release-inputs-225029c1/candidate/Qt6Network.dll",
+        "path": "build-pk49-current/release-inputs-7d063393/candidate/Qt6Network.dll",
         "sha256": "f0003d03dd09dfa04cf39f3adf938f2cb6a5ec9d269576b6b8ddce4e5780c685",
         "bytes": 1986904
       },
       {
-        "path": "build-pk49-current/release-inputs-225029c1/candidate/Qt6OpenGL.dll",
+        "path": "build-pk49-current/release-inputs-7d063393/candidate/Qt6OpenGL.dll",
         "sha256": "a72d2e043e90325e4f0b66270a3684eff09547fbf9fa7717dbaaae81400d10a0",
         "bytes": 605528
       },
       {
-        "path": "build-pk49-current/release-inputs-225029c1/candidate/Qt6Qml.dll",
+        "path": "build-pk49-current/release-inputs-7d063393/candidate/Qt6Qml.dll",
         "sha256": "d8b674fa9fe25a6f378ada1f09892a53a4074c9dec2eaf0c40d997db5fb0d80d",
         "bytes": 6182744
       },
       {
-        "path": "build-pk49-current/release-inputs-225029c1/candidate/Qt6QmlMeta.dll",
+        "path": "build-pk49-current/release-inputs-7d063393/candidate/Qt6QmlMeta.dll",
         "sha256": "e3a560a1d87e867810307ab86b5a67e622d6e7ea651e3e3d2036b7887cb4e1f0",
         "bytes": 174936
       },
       {
-        "path": "build-pk49-current/release-inputs-225029c1/candidate/Qt6QmlModels.dll",
+        "path": "build-pk49-current/release-inputs-7d063393/candidate/Qt6QmlModels.dll",
         "sha256": "283fed434eac1b8ea58bc34e5b6349939429f87f500889998e81a18a773ae697",
         "bytes": 1097048
       },
       {
-        "path": "build-pk49-current/release-inputs-225029c1/candidate/Qt6QmlWorkerScript.dll",
+        "path": "build-pk49-current/release-inputs-7d063393/candidate/Qt6QmlWorkerScript.dll",
         "sha256": "f436b8adcfe946f0d1eae1d53284321188900fa339af11da9554648aa210e41f",
         "bytes": 88408
       },
       {
-        "path": "build-pk49-current/release-inputs-225029c1/candidate/Qt6Quick.dll",
+        "path": "build-pk49-current/release-inputs-7d063393/candidate/Qt6Quick.dll",
         "sha256": "15e6cdeaf49f92e3d5180fe3b3cf67e2c71370c494fc75d8ef9175e7aa5ec013",
         "bytes": 7461208
       },
       {
-        "path": "build-pk49-current/release-inputs-225029c1/candidate/Qt6Quick3DUtils.dll",
+        "path": "build-pk49-current/release-inputs-7d063393/candidate/Qt6Quick3DUtils.dll",
         "sha256": "b27520c5219226cc7aac78f8de9af7c327349d5d8d6b9c1b16013fb8b6fd9192",
         "bytes": 518488
       },
       {
-        "path": "build-pk49-current/release-inputs-225029c1/candidate/Qt6Svg.dll",
+        "path": "build-pk49-current/release-inputs-7d063393/candidate/Qt6Svg.dll",
         "sha256": "9bffd503dd7a269f1b74afd8d9074256b4a67be885c4a440cefa5256eb07b157",
         "bytes": 633176
       }
     ],
     "qt_runtime_config": {
-      "path": "build-pk49-current/release-inputs-225029c1/candidate/qt.conf",
+      "path": "build-pk49-current/release-inputs-7d063393/candidate/qt.conf",
       "sha256": "20ab6c4c32a5077c39a34b10b9236921aeee94609108cf2b98b29c2046db92ce",
       "bytes": 109
     },
     "qt_platform_plugin": {
-      "path": "build-pk49-current/release-inputs-225029c1/candidate/thirdparty/qt/platforms/qwindows.dll",
+      "path": "build-pk49-current/release-inputs-7d063393/candidate/thirdparty/qt/platforms/qwindows.dll",
       "sha256": "9e1b7bfe6b992f380ac9a59a5f4ad1ab6c81dd1767ec133cce239a0e4150a24b",
       "bytes": 1266536
     },
     "standalone_picker": {
-      "path": "build-pk49-current/release-inputs-225029c1/standalone/skill_self_target_checks.exe",
-      "sha256": "d52222b3e6934743a0578a7d3d3503e573864ec84a617cbf27ed8377e0cb0d8e",
+      "path": "build-pk49-current/release-inputs-7d063393/standalone/skill_self_target_checks.exe",
+      "sha256": "7b2a4bfe6036992821f15a0ae63cbac0f53c760577f56ff716aa295ee8461cd0",
       "bytes": 2523704
     }
   },
@@ -156,48 +156,48 @@
     "packetver": 20080910,
     "executables": [
       {
-        "path": "build-pk49-current/release-inputs-225029c1/selected-services/login-server.exe",
+        "path": "build-pk49-current/release-inputs-7d063393/selected-services/login-server.exe",
         "sha256": "ae059a20cebe0c999a4e88f26cc9fecb24c2be3c29d9f9ea207b12a571727bf4",
         "bytes": 144896
       },
       {
-        "path": "build-pk49-current/release-inputs-225029c1/selected-services/char-server.exe",
+        "path": "build-pk49-current/release-inputs-7d063393/selected-services/char-server.exe",
         "sha256": "8f743d4cc5d6b3ec84278d5f2095e574db5ea14694ae1b15f808dfb0097680f7",
         "bytes": 528896
       },
       {
-        "path": "build-pk49-current/release-inputs-225029c1/selected-services/map-server.exe",
+        "path": "build-pk49-current/release-inputs-7d063393/selected-services/map-server.exe",
         "sha256": "aefe89817fa2238e50981daa75d54dcf640ac4654671b0b43e4370ef688d467f",
         "bytes": 4585472
       }
     ],
     "profile_sources": [
       {
-        "path": "build-pk49-current/release-inputs-225029c1/selected-services/profile/src/custom/defines_pre.hpp",
+        "path": "build-pk49-current/release-inputs-7d063393/selected-services/profile/src/custom/defines_pre.hpp",
         "sha256": "0a18ff8845d1e6465c6f0213a3f62aa269d0380337c79e9fce961ec312e41cfb",
         "bytes": 439,
         "source_path": "build-pk49-diagnostics/s/src/custom/defines_pre.hpp"
       },
       {
-        "path": "build-pk49-current/release-inputs-225029c1/selected-services/profile/src/config/packets.hpp",
+        "path": "build-pk49-current/release-inputs-7d063393/selected-services/profile/src/config/packets.hpp",
         "sha256": "180f7ddaf5c978af0db7ed26215388265d51f59957ac7173d617870e2cc0964d",
         "bytes": 2956,
         "source_path": "build-pk49-diagnostics/s/src/config/packets.hpp"
       },
       {
-        "path": "build-pk49-current/release-inputs-225029c1/selected-services/profile/src/config/renewal.hpp",
+        "path": "build-pk49-current/release-inputs-7d063393/selected-services/profile/src/config/renewal.hpp",
         "sha256": "b12685514fd1b2a40f80f104e2b4d35409403615c0fc7172c4ddf557db71d168",
         "bytes": 2681,
         "source_path": "build-pk49-diagnostics/s/src/config/renewal.hpp"
       },
       {
-        "path": "build-pk49-current/release-inputs-225029c1/selected-services/profile/src/map/clif_packetdb.hpp",
+        "path": "build-pk49-current/release-inputs-7d063393/selected-services/profile/src/map/clif_packetdb.hpp",
         "sha256": "7195306b619d50a2f9d71e20ea06a65743ca2f6484c7551706a6938bcfa5518b",
         "bytes": 79587,
         "source_path": "build-pk49-diagnostics/s/src/map/clif_packetdb.hpp"
       },
       {
-        "path": "build-pk49-current/release-inputs-225029c1/selected-services/profile/src/map/intif.cpp",
+        "path": "build-pk49-current/release-inputs-7d063393/selected-services/profile/src/map/intif.cpp",
         "sha256": "9ce3b39974b1472f0b7231c503976afdec185d82c97a5db432c69669f726fc31",
         "bytes": 108460,
         "source_path": "build-pk49-diagnostics/s/src/map/intif.cpp"
@@ -207,8 +207,8 @@
   },
   "isolated_patched_scenario_manifest": {
     "path": "docs/packets/evidence/PK49.01-isolated-server-patch-set.json",
-    "sha256": "584a8dbf300cb777458d26caf3d0ead605d9c6ddefd110dce0e96436807e80ea",
-    "bytes": 112322
+    "sha256": "393d90d4b041c647c37cd0ac6da18266b3ca3a3115bf6615cf8fa92ef2463c93",
+    "bytes": 128723
   },
   "previous_reference_path_drift": [
     {
@@ -235,8 +235,8 @@
     },
     {
       "path": "docs/packets/coverage.csv",
-      "sha256": "45d6b021af0a4a9cc8e93c9021b993ea4acc3c8bf939b9bb794880302754cf53",
-      "bytes": 204037
+      "sha256": "fc6cddc76b1f0215e8f63f52f50e64b8b1b5a185487b1796fbcf4e23cac6ea8b",
+      "bytes": 204054
     },
     {
       "path": "docs/packets/evidence/PK47.03.001-guarded-map-registration-audit.csv",
@@ -245,8 +245,8 @@
     },
     {
       "path": "docs/packets/evidence/PK46.02-c2s-map-request-inventory.csv",
-      "sha256": "5a20c1b6f31b38e0bcf49c2be83820af80909611a386326bfb13ad91659c1cff",
-      "bytes": 47918
+      "sha256": "fc705e02ac76a5dc77f42a0a8167e7045fd532f13aa9d3ee78f5bf568640d38d",
+      "bytes": 47935
     },
     {
       "path": "docs/packets/evidence/PK48.04-remaining-acceptance.md",
@@ -299,8 +299,8 @@
   "test_runs": [
     {
       "suite": "application",
-      "commit": "225029c1a96a65a1c003616c7e9460f53ec95a23",
-      "tree": "dc25656b29f9d40b9a00e3a4351ddfb198ceea2c",
+      "commit": "7d063393dd8025b987a04190746ea7b6cb8952b5",
+      "tree": "9cdbf9767fa1eb65c4a29cb58cc33101b4cb8b3e",
       "path_prefix": [
         "C:/Qt/Tools/mingw1310_64/bin",
         "C:/Qt/6.11.0/mingw_64/bin"
@@ -308,41 +308,41 @@
       "commands": [
         "cmake -S . -B build-pk48-acceptance -DRO_ENABLE_DEV_DEPLOY=OFF",
         "cmake --build build-pk48-acceptance --parallel 6",
-        "ctest --test-dir build-pk48-acceptance -j 3 --output-on-failure --output-junit build-pk49-current/release-inputs-225029c1/application-ctest.xml"
+        "ctest --test-dir build-pk48-acceptance -j 3 --output-on-failure --output-junit build-pk49-current/release-inputs-7d063393/application-ctest.xml"
       ],
       "ctest_exit_code": 0,
-      "report": "build-pk49-current/release-inputs-225029c1/application-ctest.xml",
-      "report_sha256": "dbaf6a1b216ca8809d72e0824c91e13a718d03cfcbc99905cdda67b399f776af",
+      "report": "build-pk49-current/release-inputs-7d063393/application-ctest.xml",
+      "report_sha256": "7e0651d72fbbdf2e3aae6547b61cef63ae31986e1405e132acb99142fb43c0c0",
       "output": {
-        "path": "build-pk49-current/release-inputs-225029c1/application-ctest.log",
-        "sha256": "7a64698da75fc7adaff9345e9c8adb5666f236fb51d3e3f5787450996ce6520a",
-        "bytes": 39204
+        "path": "build-pk49-current/release-inputs-7d063393/application-ctest.log",
+        "sha256": "1ff0eb4324dc1b5b016b326d2932acfb4ac8267255d45b70d106d3d8fa37410a",
+        "bytes": 39368
       },
       "configure_output": {
-        "path": "build-pk49-current/release-inputs-225029c1/application-configure.log",
-        "sha256": "c18b0365320db91f33c5d493ac6782d2111acb0b497bf7738f7cc829bfc48cab",
+        "path": "build-pk49-current/release-inputs-7d063393/application-configure.log",
+        "sha256": "49ba6b2dc83f6e871b3de70b3d0c6e6e39a322e62c02cae8d75ef0e7bcc20280",
         "bytes": 1900
       },
       "build_output": {
-        "path": "build-pk49-current/release-inputs-225029c1/application-build.log",
-        "sha256": "14cbaae9be2f4a7af88fad2622afc3d88ff7c995966493188371a229b5fcd75e",
+        "path": "build-pk49-current/release-inputs-7d063393/application-build.log",
+        "sha256": "074ee3ffa5eedeb625a58968db3007ee8041085bbe9d6f21e21ff4faeaac5305",
         "bytes": 4316
       },
       "counts": {
-        "tests": 226,
+        "tests": 227,
         "failures": 0,
         "disabled": 0,
         "skipped": 0,
         "errors": 0,
-        "passed": 226
+        "passed": 227
       },
       "failing_tests": [],
-      "duration_seconds": 96.0
+      "duration_seconds": 95.0
     },
     {
       "suite": "standalone",
-      "commit": "225029c1a96a65a1c003616c7e9460f53ec95a23",
-      "tree": "dc25656b29f9d40b9a00e3a4351ddfb198ceea2c",
+      "commit": "7d063393dd8025b987a04190746ea7b6cb8952b5",
+      "tree": "9cdbf9767fa1eb65c4a29cb58cc33101b4cb8b3e",
       "path_prefix": [
         "C:/Qt/Tools/mingw1310_64/bin",
         "C:/Qt/6.11.0/mingw_64/bin"
@@ -350,24 +350,24 @@
       "commands": [
         "cmake -S tools/tests -B build-mingw-preset/standalone",
         "cmake --build build-mingw-preset/standalone --parallel 6",
-        "ctest --test-dir build-mingw-preset/standalone -j 4 --output-on-failure --output-junit build-pk49-current/release-inputs-225029c1/standalone-ctest.xml"
+        "ctest --test-dir build-mingw-preset/standalone -j 1 --output-on-failure --output-junit build-pk49-current/release-inputs-7d063393/standalone-ctest.xml"
       ],
       "ctest_exit_code": 0,
-      "report": "build-pk49-current/release-inputs-225029c1/standalone-ctest.xml",
-      "report_sha256": "c26d451abd1fb1c7aae5d887c4dbacbd2761c1dacee2b9fdc69358217a58098f",
+      "report": "build-pk49-current/release-inputs-7d063393/standalone-ctest.xml",
+      "report_sha256": "b41bca3a589b12d06012a30c52d09c1b155d9885350aa79225454c07ac68fa99",
       "output": {
-        "path": "build-pk49-current/release-inputs-225029c1/standalone-ctest.log",
-        "sha256": "e2d7f58c3f9bd6304ad5430be8048b1cd610b865ab2551b289baf8cc8906d227",
+        "path": "build-pk49-current/release-inputs-7d063393/standalone-ctest.log",
+        "sha256": "b52f9144ff4808c51fb43e14d350a81aa2ec24babd2f9488530a7ae0ca85f948",
         "bytes": 72146
       },
       "configure_output": {
-        "path": "build-pk49-current/release-inputs-225029c1/standalone-configure.log",
-        "sha256": "b2fc6b690f1fcd9ce7d9d95495882446330fec120d268ab8a5a013894acfeb3f",
+        "path": "build-pk49-current/release-inputs-7d063393/standalone-configure.log",
+        "sha256": "517068ecd1af687d109561a272abfbe1ba735e7f71f085d3eee2f22a174dbf74",
         "bytes": 181
       },
       "build_output": {
-        "path": "build-pk49-current/release-inputs-225029c1/standalone-build.log",
-        "sha256": "42008c71e6f53072e6b25859e3d4f9e751fa5b10f03f0b46bc57606e6b685db4",
+        "path": "build-pk49-current/release-inputs-7d063393/standalone-build.log",
+        "sha256": "af7b41bda465af657eabdc5ccd7ccc4516ab2e50c27c389df40c4ad83310671a",
         "bytes": 9139
       },
       "counts": {
@@ -379,7 +379,37 @@
         "passed": 484
       },
       "failing_tests": [],
-      "duration_seconds": 18.0
+      "duration_seconds": 67.0
+    }
+  ],
+  "standalone_prior_attempts": [
+    {
+      "workers": 3,
+      "exit_code": 8,
+      "report": {
+        "path": "build-pk49-current/release-inputs-7d063393/standalone-ctest-first-attempt.xml",
+        "sha256": "d2d284436e03763acc77024f6a725be517d8d6ce63e7268b198e8c7ad8b82a7a",
+        "bytes": 207735
+      },
+      "output": {
+        "path": "build-pk49-current/release-inputs-7d063393/standalone-ctest-first-attempt.log",
+        "sha256": "01748d446ff39c2598127d63d4bd144feff44c7a06b64a71a2b171034d207193",
+        "bytes": 72298
+      }
+    },
+    {
+      "workers": 3,
+      "exit_code": 8,
+      "report": {
+        "path": "build-pk49-current/release-inputs-7d063393/standalone-ctest-second-attempt.xml",
+        "sha256": "ebe4cdfc22ee62d1fafdb69b91efa5ba22a21ad0847dad226386298525d8ea2e",
+        "bytes": 207707
+      },
+      "output": {
+        "path": "build-pk49-current/release-inputs-7d063393/standalone-ctest-second-attempt.log",
+        "sha256": "29d99286ad51bc78fd29793c04d3ba84bf241133212a558342c53531f15ec944",
+        "bytes": 72299
+      }
     }
   ]
 }

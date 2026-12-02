@@ -6756,3 +6756,7 @@ The selected Windows client verified Iron success and failure with effects off, 
 ## 2026-12-02 — PK44.04 matched 20100623 world entry after rename
 
 The matched alternate server chain accepted the renamed character into Prontera. The Windows run exposed an unknown `07D9` snapshot. Commit `f47e607c` gives the explicit alternate profile its 268-byte framing. The new Windows run completed the rename, loaded the world, and received the walk acknowledgment. All 227 application checks and 484 standalone checks passed. [Matched profile evidence](evidence/PK48.02-character-rename-and-slot-move-review.md#matched-20100623-rename-and-world-entry)
+
+## 2026-12-02 — PK49.01 current candidate and selected world entry
+
+The refreshed release inputs pin the current client and runtime, matched selected service binaries, test reports and remaining gates. The isolated Windows candidate loaded Prontera, applied the selected 191-byte shortcut snapshot and received a walk acknowledgment. The installed executable has a different hash. [Local release inputs](evidence/PK49.01-current-inputs.json) [Live trace identity](evidence/PK49.01-isolated-server-patch-set.json)

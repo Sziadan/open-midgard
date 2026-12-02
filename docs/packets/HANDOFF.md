@@ -2,7 +2,7 @@
 
 ## Next packet checkpoint
 
-PK49.01 pins the current local candidate, both test reports, and the matched combined service binaries under the build commit. The standalone picker now covers a hidden NPC overlapping another visible actor. Carry forward the 21 open steps, six selected discovery rows, and eight unresolved historical directions from the current input record. Use each isolated scenario's exact server identity for release acceptance. [Local release inputs](evidence/PK49.01-current-inputs.json) [Acceptance contract](evidence/PK49.01-acceptance-contract.md#current-inputs)
+PK49.01 pins the current local candidate, both test reports, and the matched combined service binaries under the build commit. The current Windows candidate loaded Prontera and moved on the selected services. The alternate `20100623` path has a separate matched-service rename and world-entry record. Carry forward the 21 open steps, six selected discovery rows, and eight unresolved historical directions from the current input record. Use each isolated scenario's exact server identity for release acceptance. [Local release inputs](evidence/PK49.01-current-inputs.json) [Acceptance contract](evidence/PK49.01-acceptance-contract.md#current-inputs)
 
 Selected equipment inspection now has live evidence for privacy refusal, permission override, public access, and off-map or offline silence. The Windows context menu opened the named owner's equipment and displayed one carded, refined weapon from the server's two identical rows. Preserve the AID target and per-index deduplication. [Equipment inspection](evidence/PK46.02-map-view-player-equipment-request.md#selected-live-privacy-and-window-acceptance)
 

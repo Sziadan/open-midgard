@@ -1453,6 +1453,42 @@
       "sha256": "182c99ca6b9ee501f3f3162ce4388127a521be2d351ef38c8b61fbfbecd8f4f6"
     }
   },
+  "selected_current_world_entry": {
+    "source_commit": "7d063393dd8025b987a04190746ea7b6cb8952b5",
+    "packet_version": 20080910,
+    "client": {
+      "path": "build-pk49-current/client-copy/open-midgard-selected-current.exe",
+      "sha256": "16c2327b9bd430ef3a5a1001fd2e7500fc8cfdb8c59198ea04f50ff9c774f446"
+    },
+    "desktop_probe": {
+      "path": "build-pk49-current/verify-selected-current-world.py",
+      "sha256": "a3cbfb6627bb15cf189573decec6c4364b530ea2467b7c0ebbaf3a6bdc0ea93f"
+    },
+    "desktop_driver": {
+      "path": "build-pk49-current/selected-current-world-driver.py",
+      "sha256": "1ab3664849d57dc370cfe04aa413562a35b4afda5097a6a8f08eee528e939a99"
+    },
+    "desktop_results": {
+      "path": "build-pk49-current/selected-current-world.log",
+      "sha256": "78cc32db597a1b09e72b918089474c0f8ff7c9c67d1dfae9e499711c4933b740"
+    },
+    "desktop_trace": {
+      "path": "build-pk49-current/selected-current-world-client.log",
+      "sha256": "9170c6d2ed4971cb60bf5c26c0c8c83659ee4c692cd2ffb12e85f746b4ffa973"
+    },
+    "login-server": {
+      "path": "build-pk49-diagnostics/run/login-server.exe",
+      "sha256": "ae059a20cebe0c999a4e88f26cc9fecb24c2be3c29d9f9ea207b12a571727bf4"
+    },
+    "char-server": {
+      "path": "build-pk49-diagnostics/run/char-server.exe",
+      "sha256": "8f743d4cc5d6b3ec84278d5f2095e574db5ea14694ae1b15f808dfb0097680f7"
+    },
+    "map-server": {
+      "path": "build-pk49-diagnostics/run/map-server.exe",
+      "sha256": "aefe89817fa2238e50981daa75d54dcf640ac4654671b0b43e4370ef688d467f"
+    }
+  },
   "matched_20100623_rename_world": {
     "source_commit": "f47e607ccf25f502fb2cf230f95a01fd40a9afe0",
     "packet_version": 20100623,
