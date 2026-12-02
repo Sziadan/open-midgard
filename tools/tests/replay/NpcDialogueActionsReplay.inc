@@ -136,7 +136,8 @@ void NpcDialogueActionsReplay()
         Require(!menu->m_show && mode.m_isOnQuest == 0 && mode.m_lastNaid == 0,
             "successful menu cancel did not close the menu and release NPC state");
 
-        std::vector<u8> sparseMenuFrame(8 + 12, 0);
+        constexpr char kSparseMenu[] = ":::Alpha::Beta::";
+        std::vector<u8> sparseMenuFrame(8 + sizeof(kSparseMenu), 0);
         sparseMenuFrame[0] = 0xb7;
         sparseMenuFrame[2] = static_cast<u8>(sparseMenuFrame.size());
         sparseMenuFrame[3] = static_cast<u8>(sparseMenuFrame.size() >> 8);
@@ -144,16 +145,16 @@ void NpcDialogueActionsReplay()
         sparseMenuFrame[5] = static_cast<u8>(kDialogueNpcId >> 8);
         sparseMenuFrame[6] = static_cast<u8>(kDialogueNpcId >> 16);
         sparseMenuFrame[7] = static_cast<u8>(kDialogueNpcId >> 24);
-        std::memcpy(sparseMenuFrame.data() + 8, "Alpha::Beta", 12);
+        std::memcpy(sparseMenuFrame.data() + 8, kSparseMenu, sizeof(kSparseMenu));
         FeedNpcDialoguePacket(mode, peer, sparseMenuFrame);
         UINpcMenuWnd* const sparseMenu = g_windowMgr.m_npcMenuWnd;
-        Require(sparseMenu && sparseMenu->GetOptions().size() == 2,
-            "sparse menu did not preserve two visible choices across an empty source slot");
+        Require(sparseMenu && sparseMenu->GetOptions() == std::vector<std::string>({"Alpha", "Beta"}),
+            "sparse menu did not display only its two nonempty choices");
         sparseMenu->HandleKeyDown(VK_DOWN);
         sparseMenu->HandleKeyDown(VK_RETURN);
         const std::vector<u8> sparseChoice = peer.ReceiveExact(7);
-        Require(sparseChoice == std::vector<u8>({0xb8,0x00,0x44,0x33,0x22,0x11,0x03}),
-            "visible second sparse-menu choice did not preserve source ordinal 3 on the wire");
+        Require(sparseChoice == std::vector<u8>({0xb8,0x00,0x44,0x33,0x22,0x11,0x02}),
+            "visible second sparse-menu choice did not send compact server choice 2");
         Require(!sparseMenu->m_show && mode.m_isOnQuest != 0 && mode.m_lastNaid == kDialogueNpcId,
             "successful sparse-menu choice did not close only the menu while retaining the interaction");
 

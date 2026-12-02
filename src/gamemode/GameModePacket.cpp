@@ -4011,27 +4011,21 @@ void HandleUpdateMapInfo(CGameMode& mode, const PacketView& packet)
         static_cast<s16>(ReadLE16(packet.data + 4)), static_cast<s16>(ReadLE16(packet.data + 6)));
 }
 
-struct NpcMenuOption {
-    std::string text;
-    u8 choice = 0;
-};
-
-std::vector<NpcMenuOption> SplitNpcMenuOptions(const std::string& text)
+std::vector<std::string> SplitNpcMenuOptions(const std::string& text)
 {
-    std::vector<NpcMenuOption> options;
+    std::vector<std::string> options;
     size_t start = 0;
-    int choice = 1;
-    while (start <= text.size()) {
+    // The server counts only nonempty options. Choice 0xFF is reserved for cancel.
+    while (start < text.size() && options.size() < 0xFE) {
         const size_t separator = text.find(':', start);
         const size_t end = (separator == std::string::npos) ? text.size() : separator;
-        if (end > start && choice <= 0xFE) {
-            options.push_back(NpcMenuOption{ text.substr(start, end - start), static_cast<u8>(choice) });
+        if (end > start) {
+            options.push_back(text.substr(start, end - start));
         }
         if (separator == std::string::npos) {
             break;
         }
         start = separator + 1;
-        ++choice;
     }
     return options;
 }
@@ -4134,15 +4128,7 @@ void HandleNpcDialogMenu(CGameMode& mode, const PacketView& packet)
     const u32 npcId = ReadLE32(packet.data + 4);
     RememberNpcConversation(mode, npcId);
     const std::string menuText = ExtractPacketString(packet, 8);
-    const std::vector<NpcMenuOption> parsedOptions = SplitNpcMenuOptions(menuText);
-    std::vector<std::string> options;
-    std::vector<u8> optionChoices;
-    options.reserve(parsedOptions.size());
-    optionChoices.reserve(parsedOptions.size());
-    for (const NpcMenuOption& option : parsedOptions) {
-        options.push_back(option.text);
-        optionChoices.push_back(option.choice);
-    }
+    const std::vector<std::string> options = SplitNpcMenuOptions(menuText);
     if (g_windowMgr.m_sayDialogWnd) {
         g_windowMgr.m_sayDialogWnd->ClearAction();
     }
@@ -4157,7 +4143,7 @@ void HandleNpcDialogMenu(CGameMode& mode, const PacketView& packet)
 
     auto* menuWnd = static_cast<UINpcMenuWnd*>(g_windowMgr.MakeWindow(UIWindowMgr::WID_NPCMENUWND));
     if (menuWnd) {
-        menuWnd->SetMenu(npcId, options, optionChoices);
+        menuWnd->SetMenu(npcId, options);
     }
 }
 

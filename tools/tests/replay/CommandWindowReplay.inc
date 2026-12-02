@@ -87,7 +87,7 @@
             }};
             auto* menu = static_cast<UINpcMenuWnd*>(g_windowMgr.MakeWindow(UIWindowMgr::WID_NPCMENUWND));
             Require(menu, "Merchant replay needs an NPC choice owner");
-            menu->SetMenu(42, {"First", "Second"}, {1, 2});
+            menu->SetMenu(42, {"First", "Second"});
             menu->HandleKeyDown(VK_DOWN);
             Require(menu->GetSelectedIndex() == 1, "Merchant replay needs a non-first choice");
             const auto windowRows = window->GetVisibleRows();
@@ -412,7 +412,7 @@
                 g_codePage = service == ServiceBrazil ? 1252 : 65001;
                 auto* menu = static_cast<UINpcMenuWnd*>(g_windowMgr.MakeWindow(UIWindowMgr::WID_NPCMENUWND));
                 Require(menu != nullptr, "regional Merchant row requires an NPC choice owner");
-                menu->SetMenu(42, {"First", "Second"}, {1, 2});
+                menu->SetMenu(42, {"First", "Second"});
                 menu->HandleKeyDown(VK_DOWN);
                 const auto* cart = g_windowMgr.m_selectCartWnd;
                 clickCommandIndex(5);

@@ -18,9 +18,7 @@ public:
     void OnMouseMove(int x, int y) override;
     void OnLBtnUp(int x, int y) override;
 
-    void SetMenu(u32 npcId,
-        const std::vector<std::string>& options,
-        const std::vector<u8>& optionChoices);
+    void SetMenu(u32 npcId, const std::vector<std::string>& options);
     void HideMenu();
     msgresult_t SendMsg(UIWindow* sender, int msg, msgparam_t wparam, msgparam_t lparam, msgparam_t extra) override;
     bool HandleKeyDown(int virtualKey);
@@ -53,7 +51,6 @@ private:
 
     u32 m_npcId;
     std::vector<std::string> m_options;
-    std::vector<u8> m_optionChoices;
     int m_selectedIndex;
     int m_hoverIndex;
     ClickTarget m_pressedTarget;
