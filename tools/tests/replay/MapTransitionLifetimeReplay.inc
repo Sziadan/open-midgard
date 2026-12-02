@@ -1326,6 +1326,83 @@ void MapTransitionLifetimeReplay()
             && ProcessGameModePacketLoop(mode, mapInput, router, 1).packetsDispatched == 1
             && !mode.m_auctionSearch.awaitingReply, "post-warp auction search did not settle");
 
+        const auto dispatchMail = [&](const std::vector<u8>& packet) {
+            Require(mapInput.QueueBytes(packet)
+                && ProcessGameModePacketLoop(mode, mapInput, router, 1).packetsDispatched == 1,
+                "mail inbox packet was not dispatched");
+        };
+        constexpr u8 mailId = 7;
+        const auto startMailAction = [&](const char* name, bool attachment) {
+            ro::commerce::Reset();
+            trade.mailInbox.visible = true;
+            trade.inbox.selectedId = mailId;
+            trade.inbox.headers.emplace(mailId, ro::commerce::MailHeader{});
+            auto& detail = trade.inbox.details[mailId];
+            detail.senderWire[0] = 'A';
+            detail.zeny = attachment ? 10 : 0;
+            ro::commerce::Command command{name};
+            command.target = mailId;
+            Require(ro::commerce::Action(command), "could not send a mail action before the warp");
+        };
+        const auto warpWithMailPending = [&] {
+            dispatchMail(frame);
+            Require(ackPeer.ReceiveExact(2) == ack && !trade.mailInbox.visible,
+                "same-map warp did not acknowledge the map and close the old inbox");
+        };
+
+        for (u8 result : {0, 1}) {
+            startMailAction("claimMail", true);
+            Require(ackPeer.ReceiveExact(6) == std::vector<u8>{0x44, 0x02, mailId, 0, 0, 0},
+                "mail claim sent an unexpected request");
+            warpWithMailPending();
+            dispatchMail({0x45, 0x02, result});
+            dispatchMail({0x45, 0x02, static_cast<u8>(1 - result)});
+            Require(ackPeer.ReceiveExact(6) == std::vector<u8>{0x41, 0x02, mailId, 0, 0, 0}
+                && trade.inbox.claim && trade.inbox.claim->refusal == result,
+                "post-warp claim did not request the intended readback");
+            std::vector<u8> detail(101, 0);
+            detail[0] = 0x42;
+            detail[1] = 0x02;
+            detail[2] = 101;
+            detail[4] = mailId + 1;
+            dispatchMail(detail);
+            Require(trade.inbox.pendingReadId == mailId && trade.inbox.claim,
+                "an unrelated detail settled the pending claim");
+            detail[4] = mailId;
+            detail[76] = result == 0 ? 0 : 10;
+            dispatchMail(detail);
+            Require(!trade.inbox.claim && !trade.inbox.pendingReadId
+                && trade.inbox.details.at(mailId).zeny == detail[76]
+                && trade.status == (result == 0 ? "Mail attachments received."
+                    : "Attachment claim refused. The Zeny limit would be exceeded."),
+                "claim readback did not settle the correct post-warp outcome");
+        }
+
+        for (bool returning : {false, true}) {
+            startMailAction(returning ? "returnMail" : "deleteMail", false);
+            std::vector<u8> request{static_cast<u8>(returning ? 0x73 : 0x43), 0x02, mailId, 0, 0, 0};
+            if (returning) {
+                request.resize(30);
+                request[6] = 'A';
+            }
+            Require(ackPeer.ReceiveExact(request.size()) == request,
+                "mail removal sent an unexpected request");
+            warpWithMailPending();
+            const u8 reply = returning ? 0x74 : 0x57;
+            dispatchMail({static_cast<u8>(returning ? 0x57 : 0x74), 0x02, mailId, 0, 0, 0, 0, 0});
+            dispatchMail({reply, 0x02, mailId + 1, 0, 0, 0, 0, 0});
+            Require(trade.inbox.removal && trade.inbox.headers.count(mailId),
+                "unrelated removal reply settled the post-warp request");
+            dispatchMail({reply, 0x02, mailId, 0, 0, 0, 0, 0});
+            dispatchMail({reply, 0x02, mailId, 0, 0, 0, 1, 0});
+            Require(!trade.inbox.removal && !trade.inbox.headers.count(mailId)
+                && !trade.inbox.details.count(mailId)
+                && trade.status == (returning ? "Message returned." : "Message deleted."),
+                "post-warp removal did not settle once");
+        }
+        Require(SelectSocket(ackPeer.peer.value, true, false, std::chrono::milliseconds(30)) == 0,
+            "mail replies after same-map warp emitted an extra request");
+
         CRagConnection::instance()->Disconnect();
         inputPeer.Send(frame);
         WaitKernelPending(mapInput, static_cast<int>(frame.size()));
