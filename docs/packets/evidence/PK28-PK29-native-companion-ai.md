@@ -8,6 +8,14 @@ The production packet replay issues automatic follow, places the mercenary next 
 
 For Windows acceptance, let automatic follow bring the companion back within three cells, start an attack on a nearby target, and invoke Follow from the companion menu while the attack is still active. Record the first `0234` and confirm that the selected server clears the companion's attack target. Repeat for both companion types with their native Alt-click bindings on the staged build.
 
+### Selected service cancellation near the owner
+
+Two loopback runs used the three `20080910` service binaries whose hashes are pinned by PK49.01. The owner was at `(128,140)` in Izlude and each companion attacked from `(128,138)`. The wire fixture sent `0233` with action `1` to establish a continuous server-side attack against a stationary target. It confirmed an assigned target and a `02E1` damage notification bearing the companion's source ID before sending the six-byte `0234`.
+
+The server cleared both companions' target IDs. Each stayed at target zero for at least two seconds and emitted no new `02E1` with that companion and target. A hit announced before cancellation could still apply afterwards, so the check used the target ID and new damage notifications alongside HP samples. The production replay above covers the client's separate `0233` action `0` and immediate Follow send. The staged Windows Alt-click sequence still needs live observation.
+
+The local fixture is `build-pk49-current/verify-release-follow-near-owner-wire.py` with SHA-256 `e3375f3683a93b5ee05b218cbe133d993f6f485b9b0b7a2953d2f204ec0e154b`. The first run's log is `build-pk49-current/companion-follow-near-owner-wire.log` with SHA-256 `f6fc11853001c8c9f610414069f0fa20231f8cb1951e591a4f92ec6a58e2ae38`.
+
 ## Defense priority with competing threats
 
 The retained homunculus and mercenary AI scripts look for an attacker targeting the owner before looking for an attacker targeting the companion (`Ref/dhxj/AI/AI.lua:245–270` and `Ref/dhxj/AI/AI_M.lua:245–270`). The C++ controller follows that order.
