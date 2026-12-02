@@ -2,6 +2,8 @@
 
 ## Next packet checkpoint
 
+PK46.04 now has live evidence for the four GM warp aliases and `/rc`. Preserve the character-name interpretation and issuer versus target ownership. Numeric character IDs, map restrictions, autotrade and matching deployed verification remain open. [Live command evidence](evidence/PK46.02-map-gm-shift-gaps.md#selected-live-warp-and-manner-commands)
+
 PK46.04 `/check` now uses one pending name until `0214` or the matching ordered map-time reply. Keep the name and five status lines together and preserve the no-result path on a silent refusal. [Character check evidence](evidence/PK46.02-map-gm-novice-adopt-repair-friend-gaps.md#character-check-result-ownership)
 
 PK45.03 status now retains exact `0141` bases and signed bonuses. Preserve the capped `00BC` and `00BD` behavior, the roster compatibility byte and the character selection reset. Live verified the stock Windows 255-to-256 upgrade and status after re-entry. The remaining map-receive and deployed checks stay open. [Full-width status evidence](evidence/PK45.03-status-point-cost.md#full-width-base-stats-and-signed-bonuses)

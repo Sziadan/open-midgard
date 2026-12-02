@@ -726,6 +726,75 @@
       }
     }
   },
+  "gm_warp_and_manner": {
+    "client_build_commit": "f464e4b4326f2e6c8f563607bf0eda06ee13b9e3",
+    "client_build_tree": "efec9bb0097ca95bf36834340c20dc0b4338e679",
+    "server_build": "combined_map_build",
+    "packet_version": 20080910,
+    "client": {
+      "path": "build-pk49-current/vending-browse-fixture/open-midgard-gm-check-notice.exe",
+      "sha256": "b4495693af80b8f777d1c59f3172e8aa6924164136b0039abd63ade342beb598"
+    },
+    "map_server": {
+      "path": "build-pk49-current/gm-warp-run/map-server.exe",
+      "sha256": "aefe89817fa2238e50981daa75d54dcf640ac4654671b0b43e4370ef688d467f"
+    },
+    "raw_probe": {
+      "path": "build-pk49-current/gm-warp-live-raw.py",
+      "sha256": "892d48e46dad5419cd7a758057432f79c39ad67604794aca85f45b79e41ed16e"
+    },
+    "raw_report": {
+      "path": "build-pk49-current/gm-warp-live-raw.log",
+      "sha256": "850d8a13e162cab3eb0472ebd03e7302b3fef00fc94db39f1991f510f0c8790a"
+    },
+    "raw_map_log": {
+      "path": "build-pk49-current/gm-warp-live-raw-map.log",
+      "sha256": "97784f4d910042927619dde073a79882a7e517366cd507e525555d6bcd1c1fc6"
+    },
+    "desktop_probe": {
+      "path": "build-pk49-current/verify-gm-warp-client.py",
+      "sha256": "7c52b1cc1bfecbdc204324051b02a23d5590ed88949a3be299105f8c7d01e03c"
+    },
+    "window_driver": {
+      "path": "build-pk49-current/gm-warp-window-driver.py",
+      "sha256": "4c3af22af49d271815afa83332a5d7ce1d832f837e8a3b1a9c15291480366c2a"
+    },
+    "desktop_report": {
+      "path": "build-pk49-current/gm-warp-world.log",
+      "sha256": "3846f945f54ef3bf3395e90d6d3c5c8a62f936f925358399b1ca3447d51d7f65"
+    },
+    "desktop_map_log": {
+      "path": "build-pk49-current/gm-warp-world-map.log",
+      "sha256": "b5c153b030447f781a47a45c764a38ac7a2f8257be3fc1cb68b472cf98d8527e"
+    },
+    "desktop_trace": {
+      "path": "build-pk49-current/vending-browse-fixture/debug_hp_8740.log",
+      "sha256": "1a5abc86d2eff22a8e0c0684d75b99c1eb930e7587eb170ce00f3a1b88daad74"
+    },
+    "issuer_jump_view": {
+      "path": "build-pk49-current/gm-warp-remove.png",
+      "sha256": "a4f303f24649ebd155543fdc51007232d753d2a8b3b4f1757863c7d33f520454"
+    },
+    "command_results_view": {
+      "path": "build-pk49-current/gm-warp-results.png",
+      "sha256": "f04612259a1cc421029af884d0e0ed0db23e572480930bfcbb4f78efa49135a1"
+    },
+    "packet_replay_report": {
+      "path": "build-pk48-acceptance/pk46-gm-warp-ctest.log",
+      "sha256": "d81056033e21b3d91df0d2845ded7dcd9d91a5ef547fbf0b502a66adb75975b8"
+    },
+    "exit_codes": {
+      "raw": 0,
+      "desktop": 0,
+      "ctest": 0
+    },
+    "verified": [
+      "01BA/01BB moved the authorized issuer to the named target. 01BC/01BD moved eligible lower-rank targets to the issuer.",
+      "Ordinary-account attempts, warp aliases addressed to a login name, and higher-rank recall or mute attempts completed without the corresponding effect.",
+      "0212 produced issuer 014A type 0 and target 014A type 5 plus 014B type 1. SQL verified manner -60 for only the named target.",
+      "The stock Windows chat editor submitted all five commands. Both recalled peers acknowledged their new map position. SQL confirmed all final positions and the targeted manner change."
+    ]
+  },
   "gm_character_check": {
     "client_build_commit": "f464e4b4326f2e6c8f563607bf0eda06ee13b9e3",
     "client_build_tree": "efec9bb0097ca95bf36834340c20dc0b4338e679",

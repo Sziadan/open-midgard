@@ -6660,3 +6660,7 @@ The status panel now displays the full map base and signed bonus from `0141`. Th
 ## 2026-12-02 — PK46.04 character check reply ownership
 
 The client now puts the requested name and `0214` status lines together. A matching ordered time reply releases silent refusals. The stock Windows candidate showed the successful report and the missing-target notice in Regular Message. The isolated raw probe confirmed missing and higher-rank refusals and a lower-rank success. The same source chat route displays the NPC shop and vending retry notices. All 226 application tests passed. [Character check evidence](evidence/PK46.02-map-gm-novice-adopt-repair-friend-gaps.md#character-check-result-ownership)
+
+## 2026-12-02 — PK46.04 live GM warp and manner commands
+
+The isolated probes verified all four GM warp aliases and `/rc`. Windows input produced both issuer jumps, both target recalls and the manner success notice. Raw requests verified refusal for ordinary accounts, login-name rejection, and higher-rank recall and mute refusals. SQL confirmed positions and manner −60 for the named target alone. The production packet stream replay passed. [Live command evidence](evidence/PK46.02-map-gm-shift-gaps.md#selected-live-warp-and-manner-commands)
