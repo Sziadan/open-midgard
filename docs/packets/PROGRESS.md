@@ -6616,3 +6616,7 @@ The inventory-owned detail refreshes in place on successful identification and c
 ## 2026-12-02 — PK47.04 historical status duration
 
 The retained `043F` receiver preserves indefinite status icons and counts timed icons down across local clock rollover. It rejects invalid flags before changing the active status. [Status duration evidence](evidence/PK45.03-timed-status-icon-043f.md#historical-status-duration-and-expiry)
+
+## 2026-12-02 — PK46.02 live ground skill request
+
+The Windows candidate cast Safety Wall at the selected cell on the isolated `20080910` server. The wall rendered and expired, and the server persisted the Blue Gemstone debit. A second cast reported the missing reagent and placed no new wall. [Ground skill evidence](evidence/PK27-ground-proceed.md#live-safety-wall-on-the-selected-server)

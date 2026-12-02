@@ -624,6 +624,37 @@
         "sha256": "8d94890dfb78fb94dece0025333bba83fd44f5f9186cf2c79835cf6bcd461714"
       }
     },
+    "ground_safety_wall": {
+      "command": "python build-pk49-current/verify-ground-skill.py",
+      "exit_code": 0,
+      "ground_cast": {"skill_id": 12, "level": 10, "x": 152, "y": 145},
+      "second_cast_refusal": {"skill_id": 12, "cause": 8, "x": 153, "y": 146},
+      "saved_reagent_count": 0,
+      "probe": {
+        "path": "build-pk49-current/verify-ground-skill.py",
+        "sha256": "7a99fcab7afe2dcc169bc80ebe29da5c6646ffd508faa2b68e5ef83f8e8a410b"
+      },
+      "report": {
+        "path": "build-pk49-current/ground-world.log",
+        "sha256": "5a064ef57dbd8589818f850a7032f6cb0f3f9e7c01a71d9c99b644ef5fad09f5"
+      },
+      "client_trace": {
+        "path": "build-pk49-current/client-copy/debug_hp_54212.log",
+        "sha256": "e45acd88c384ea5c7357a8fb704dd21ed0a2f2fba1ff6a87f3c6ae08ecffdff5"
+      },
+      "server_map_trace": {
+        "path": "build-pk49-current/ground-world-map.log",
+        "sha256": "457fc8e67130b2e8f259435408f1bd80ce2ae4bab9771e31052568207465ac4c"
+      },
+      "cast_view": {
+        "path": "build-pk49-current/ground-safety-wall.png",
+        "sha256": "777d6320db91e782d0875f3073ff65aee72539cd68f1f569e2a0dd74e49ff2b2"
+      },
+      "expired_view": {
+        "path": "build-pk49-current/ground-unit-retired.png",
+        "sha256": "44a08e1174939cd6ea4cc4070e3c465947f79ac08eef0a7536420cf2190f6bbb"
+      }
+    },
     "standing_resurrection": {
       "command": "python build-pk49-current/verify-standing-revive.py",
       "exit_code": 0,
