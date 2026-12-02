@@ -1,5 +1,7 @@
 # Packet implementation status
 
+**NPC contact during progress.** The isolated selected server silently refused the Windows click during NPC progress and opened the dialogue after a later click. Replay verifies that tomb expiry preserves a dead player's world-input lock. [NPC contact evidence](evidence/PK46.02-map-npc-contact-request.md#contact-while-an-npc-is-busy)
+
 **MVP tomb lifecycle.** A normal player kill on the isolated selected server produced the credited killer. The Windows client closed the tomb's open dialogue when the boss respawned and the server removed the tomb. [NPC contact evidence](evidence/PK46.02-map-npc-contact-request.md#selected-subtype-routes-and-mvp-tomb-contact)
 
 **MVP tomb contact.** The fallback marker lets the stock Windows client click a tomb when the sprite is unavailable. The isolated selected server produced the tomb dialogue, and the same marker could be reopened after Close. [NPC contact evidence](evidence/PK46.02-map-npc-contact-request.md#selected-subtype-routes-and-mvp-tomb-contact)

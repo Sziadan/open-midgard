@@ -2,6 +2,8 @@
 
 ## Next packet checkpoint
 
+PK46.04 contact while a placed NPC has an unattached progress script now has isolated Windows evidence. The active interval is silent at `20080910`, and the same NPC accepts a later click. Other refusal cases and matching deployment remain open. Preserve the dead player's world-input lock when retiring NPC dialogue. [NPC contact evidence](evidence/PK46.02-map-npc-contact-request.md#contact-while-an-npc-is-busy)
+
 PK46.04 MVP tomb expiry and player credit are verified on the isolated selected server. Keep expiry local to the matching class-565 conversation and preserve scripted NPC dialogue on ordinary visibility loss. Other `0090` refusal cases and deployed verification remain in the NPC contact checkpoint. [NPC contact evidence](evidence/PK46.02-map-npc-contact-request.md#selected-subtype-routes-and-mvp-tomb-contact)
 
 PK46.04 NPC contact now covers an asset-missing MVP tomb through the normal Windows click and dialog close path. Preserve the actor GID and regular world hit test. The remaining contact refusal gates and matching deployed run stay open. [NPC contact evidence](evidence/PK46.02-map-npc-contact-request.md#selected-subtype-routes-and-mvp-tomb-contact)

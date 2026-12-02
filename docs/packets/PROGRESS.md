@@ -6672,3 +6672,7 @@ The isolated stock client reproduced an invisible class-565 tomb when its sprite
 ## 2026-12-02 — PK46.04 MVP tomb expiry
 
 The stock Windows client credited Probe Alpha after a normal player kill and removed the open tomb dialogue and marker on the boss's respawn. Replay verifies the matching removal, the absence of an outbound NPC action, and preservation of scripted dialogue. All 226 application tests passed. [NPC contact evidence](evidence/PK46.02-map-npc-contact-request.md#selected-subtype-routes-and-mvp-tomb-contact)
+
+## 2026-12-02 — PK46.04 NPC contact during progress
+
+The Windows client sent a normal click while the selected server was running an unattached progress event on the placed NPC. The server refused it silently and accepted a later click on the same actor. NPC dialogue retirement preserves the dead player's input lock in replay. All 226 application tests passed. [NPC contact evidence](evidence/PK46.02-map-npc-contact-request.md#contact-while-an-npc-is-busy)

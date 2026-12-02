@@ -726,6 +726,67 @@
       }
     }
   },
+  "npc_contact_progress": {
+    "client_build_commit": "c02194f0595d4fe1653457c75237516b1a99e252",
+    "client_build_tree": "3ee6345955d7cc15b9b0e68910813cea31f0d2a4",
+    "replay_build_commit": "82ac3f7f07ffefd098480eed54a7e8d874e9e3e3",
+    "replay_build_tree": "a72b064546c8d8ea11fc727b17b5d6aab167c55a",
+    "server_build": "combined_map_build",
+    "packet_version": 20080910,
+    "npc_gid": 110012323,
+    "client": {
+      "path": "build-pk49-current/vending-browse-fixture/open-midgard-npc-tomb-expiry.exe",
+      "sha256": "5ca2d249cbad716cb19735c6709f6ad776b46a63e76acc0676d7ed3bc0b1d9c5"
+    },
+    "map_server": {
+      "path": "build-pk49-diagnostics/run/map-server.exe",
+      "sha256": "aefe89817fa2238e50981daa75d54dcf640ac4654671b0b43e4370ef688d467f"
+    },
+    "fixture_probe": {
+      "path": "build-pk49-current/verify-npc-contact-progress-client.py",
+      "sha256": "6b170584b063a8bb5d58b4c717585e41c29f30a0cf65fdad787a0a110d645b8f"
+    },
+    "window_driver": {
+      "path": "build-pk49-current/npc-contact-progress-window-driver.py",
+      "sha256": "e73e94b520f8caf965b0493fa12773989a74081e71573407729ee6b4d911b756"
+    },
+    "desktop_report": {
+      "path": "build-pk49-current/npc-contact-progress-world.log",
+      "sha256": "f64840860d1563b70dfc7b1d2590635d3993f9a595ab3b50652d688fbfd60951"
+    },
+    "map_log": {
+      "path": "build-pk49-current/npc-contact-progress-map.log",
+      "sha256": "2afab429b9b2f4ce44df2efa855b5a23166d6bc669258f752c99df756cd1a0f1"
+    },
+    "desktop_trace": {
+      "path": "build-pk49-current/vending-browse-fixture/debug_hp_43480.log",
+      "sha256": "87db32f157f6233ce7971d4d3a77e14a8d7c1fd8a4c02b243bc924cee795f5fb"
+    },
+    "normal_contact_view": {
+      "path": "build-pk49-current/npc-contact-progress-baseline.png",
+      "sha256": "845e43c4cbb1055981121fc195e8788e29bcaeebb8118e6c060a0d5af753665f"
+    },
+    "refused_contact_view": {
+      "path": "build-pk49-current/npc-contact-progress-refusal.png",
+      "sha256": "267dc111f50a813855b5b8cbf521c51e405b9ebe3a834cff9dc6d96b6a649135"
+    },
+    "retry_view": {
+      "path": "build-pk49-current/npc-contact-progress-retry.png",
+      "sha256": "0c0c2d6fe583708f530a17641449288d28fdf8eb51f111777ab1fc454af41b16"
+    },
+    "ctest_report": {
+      "path": "build-pk48-acceptance/pk46-npc-contact-guard-ctest.log",
+      "sha256": "5f2e36664dad1f245df2469cd1c7aace18a47f2aa6a7799a3745ca6b893e25f9"
+    },
+    "fixture_exit_code": 0,
+    "ctest_exit_code": 0,
+    "verified": [
+      "The stock Windows click opened and closed the placed script NPC before progress.",
+      "The map debug log recorded the unattached event start and end on GID 110012323; the contact during progress opened no dialogue.",
+      "The later contact for the same GID opened dialogue, and Close and normal exit succeeded.",
+      "The new replay preserves the dead player's world input lock when an open tomb dialogue retires. All 226 application CTests passed."
+    ]
+  },
   "mvp_tomb_expiry": {
     "client_build_commit": "c02194f0595d4fe1653457c75237516b1a99e252",
     "client_build_tree": "3ee6345955d7cc15b9b0e68910813cea31f0d2a4",
