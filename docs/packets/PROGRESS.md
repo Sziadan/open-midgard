@@ -6644,3 +6644,7 @@ The ordinary NPC shop audit confirmed that the primary client shows the standard
 ## 2026-12-02 — PK46.04 live Windows vending permission and retry
 
 A two-client Windows fixture on the isolated `20080910` server verified a Qt board click under a trade restriction, the `008E` refusal notice and release of the pending browse. With trade enabled, an active NPC dialog provoked a silent refusal. After closing the dialog, the buyer clicked the same board and got an authoritative stock list. The subsequent purchase, logout and SQL checks passed. Matching deployment verification remains open. [Live permissions and retry](evidence/PK37.02-vending-snapshots.md#live-permission-and-silent-browse-recovery)
+
+## 2026-12-02 — PK47.04 historical reply and receive boundaries
+
+The pinned PE tables and original send branch establish a November 2010 map `0866` to two-byte `0890` exchange. The November 2011 client replies to the same map opcode with `0360`. Both ledgers also record the dated `0445` and `08F4` receive defaults. The guarded directions stay open. [Dated variant evidence](evidence/PK47.04-2010-2011-original-client-routing.md#two-byte-0890-reply-in-november-2010)
