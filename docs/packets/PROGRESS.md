@@ -6630,3 +6630,7 @@ The November 2010 and November 2011 clients verify the 132- and 144-byte charact
 ## 2026-12-02 — PK29.04 live mercenary kill threshold
 
 Mina killed an eligible Poporing with Double Strafe on the isolated selected server. The open mercenary status window advanced from 49 kills and 5 faith to 50 kills and 6 faith, and both counts persisted on logout. [Threshold evidence](evidence/PK29.04-mercenary-refresh.md#live-kill-counter-and-faith-threshold)
+
+## 2026-12-02 — PK09.21 guild affiliation and chat routing
+
+The client uses `016C` membership for guild chat and guild-window activation. The isolated Windows run delivered one guild message to the guildmate and zero to the nearby nonmember. Both peers received the public control. All 226 client CTests passed. [Guild routing evidence](evidence/PK17.02-guild-chat-receive.md#live-delivery-before-guild-window-data)

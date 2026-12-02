@@ -726,6 +726,61 @@
       }
     }
   },
+  "guild_chat_affiliation": {
+    "client_build_commit": "50b34c3311dbd9b6122a6c00c0dc6db2a3a8c674",
+    "client_build_tree": "b9a50bfd4c44d3262e24a584ff0c8b3664f4d276",
+    "client": {
+      "path": "build-pk49-current/guild-client-fix/open-midgard.exe",
+      "sha256": "8fe1c6d5ff113b5d8afddfeb54d581e9cac0e8aaadac66ec8da026d1f9071792"
+    },
+    "server_build": "combined_map_build",
+    "packet_version": 20080910,
+    "command": "python build-pk49-current/verify-guild-chat.py build-pk49-current/guild-client-fix/open-midgard.exe",
+    "exit_code": 0,
+    "verified": {
+      "guildmate_017F_frames": 1,
+      "nearby_nonmember_017F_frames": 0,
+      "peers_receiving_008D_control": 2
+    },
+    "probe": {
+      "path": "build-pk49-current/verify-guild-chat.py",
+      "sha256": "135835db9ca6258513fe3196f29b3145c16787d98a97f4fc1637cdd228510a33"
+    },
+    "report": {
+      "path": "build-pk49-current/guild-world.log",
+      "sha256": "43ca4894cc21201fb4e5ebe8236ad011d4b0051a29e319180ab876f0231b3013"
+    },
+    "client_trace": {
+      "path": "build-pk49-current/guild-client-fix/debug_hp_45264.log",
+      "sha256": "7b78868963d8071e5db416c5460ebf4244d668e5f5dafd71cf7ea8364b069383"
+    },
+    "sender_view": {
+      "path": "build-pk49-current/guild-after-fix.png",
+      "sha256": "5994202b757b2727cfd765f35ed2841e2698d79d11e2c83520462675df84f4f8"
+    },
+    "baseline": {
+      "build": "current_stock_windows",
+      "exit_code": 1,
+      "report": {
+        "path": "build-pk49-current/guild-before-fix.log",
+        "sha256": "b3c195061a25e5a0095c9e9b01c39b1966c35619c649516ba678f2587bfc38fa"
+      },
+      "client_trace": {
+        "path": "build-pk49-current/client-copy/debug_hp_26108.log",
+        "sha256": "a5492f8a6e1d8e48c708dfe2005a8c9c997042fd4a3334519aa14f0de07b8d18"
+      },
+      "sender_view": {
+        "path": "build-pk49-current/guild-before-fix.png",
+        "sha256": "09220ce8693697d14abd354bec37da49fda4eb85d894d5a228278dfa6d9218df"
+      }
+    },
+    "ctest": {
+      "path": "build-pk48-acceptance/pk09-guild-authority-ctest.log",
+      "sha256": "ec81b5b4f50e1e70d8d7a52bb89b237fd6823e0ff63a6c8a02dad928d7dec577",
+      "passed": 226,
+      "failed": 0
+    }
+  },
   "alternate_rename_build": {
     "base": "clean_release_build",
     "scope": "Isolated 20100623 login and character build with matched 20080910 controls.",

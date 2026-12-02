@@ -2626,7 +2626,7 @@
         "docs/packets/evidence/PK27-prompt-picker.md",
         "docs/packets/evidence/PK27-companion-identity.md"
       ],
-      "commit_subject": "packet(PK09.21): cancel Qt editor grabs on native capture loss"
+      "commit_subject": "fix(PK09.21): route guild chat from authoritative affiliation"
     }
   }
 }

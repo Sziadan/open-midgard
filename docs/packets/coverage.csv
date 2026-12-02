@@ -280,7 +280,7 @@ AUDIT-0x017B,0x017B,map,S2C,PK38,PK01;PK02;PK47;PK48;PK45,Selected composition l
 AUDIT-0x017C,0x017C,map,C2S,PK38,PK01;PK02;PK47;PK48;PK46,Selected card composition selection,C2S_ONLY,PK38.01-ITEM-ACTION-INVENTORY
 AUDIT-0x017D,0x017D,map,S2C,PK38,PK01;PK02;PK47;PK48;PK45,Owned composition receipts apply the card transition and render the result notice,APPLICABLE_AND_FULLY_IMPLEMENTED_VERIFIED,PK38.04-ITEM-ACTION-VERIFICATION
 AUDIT-0x017E,0x017E,map,C2S,PK12,PK01;PK02;PK47;PK48;PK46;PK17,Selected guild chat captured through the Qt editor in PK17.03,C2S_ONLY,PK46.02-CHAT-REQUESTS
-AUDIT-0x017F,0x017F,map,S2C,PK17,PK01;PK02;PK47;PK48;PK45;PK09,Selected guild writer and production receive verified. Independent filter and history export verified by Qt replay. Live verification remains open.,APPLICABLE_AND_FULLY_IMPLEMENTED_VERIFIED,PK17.02-GUILD-CHAT
+AUDIT-0x017F,0x017F,map,S2C,PK17,PK01;PK02;PK47;PK48;PK45;PK09,Selected guild writer and production receive verified. Qt replay covers filtering and export. Isolated live delivery reached the sender and guildmate. A nearby nonmember received only the public control.,APPLICABLE_AND_FULLY_IMPLEMENTED_VERIFIED,PK17.02-GUILD-CHAT
 AUDIT-0x0180,0x0180,map,C2S,PK12,PK01;PK02;PK47;PK48;PK46,Selected player-context opposition request captured,C2S_ONLY,PK46.02-GUILD-RELATION-REQUESTS
 AUDIT-0x0181,0x0181,map,S2C,PK12,PK01;PK02;PK47;PK48;PK45,Selected opposition feedback verified by probe and replay without changing guild relations,APPLICABLE_AND_FULLY_IMPLEMENTED_VERIFIED,PK12.GUILD-OPPOSITION-RESULT
 AUDIT-0x0182,0x0182,map,unresolved,PK12,PK01;PK02;PK47;PK48;PK45,Size-only entry with no selected sender. Client compatibility schema unverified.,INACTIVE_FOR_SELECTED_SOURCE_CONFIG,PK12.GUILD-MEMBER-RECORD
