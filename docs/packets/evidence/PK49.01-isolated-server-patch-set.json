@@ -1453,6 +1453,86 @@
       "sha256": "182c99ca6b9ee501f3f3162ce4388127a521be2d351ef38c8b61fbfbecd8f4f6"
     }
   },
+  "selected_chat_room_password_and_ownership": {
+    "source_commit": "4955efa0d78311bad16651752bf280e864b2f8d7",
+    "packet_version": 20080910,
+    "map_server": {
+      "path": "build-pk49-current/chat-room-password-map.exe",
+      "sha256": "e20ff37d4606f33319052c062f04906eb58e33b65fcc32ac24f965462a332561"
+    },
+    "map_server_build_log": {
+      "path": "build-pk49-current/chat-room-password-map-build.log",
+      "sha256": "30707271a2f6ac67f355c28cb743c8fc9be4e4e6893a2fc2a54f9d0f76deb6ee"
+    },
+    "wire_probe": {
+      "path": "build-pk49-current/verify-chat-room-password-wire.py",
+      "sha256": "4e0df48601264f2223759658c0a0dc274f1bc8615555c00b16a9e8598e700332"
+    },
+    "wire_results": {
+      "path": "build-pk49-current/chat-room-password-wire.log",
+      "sha256": "5eee96c8114db118329205b131559ab11b54f9c5c61da9d7d0bbdeb9b4c2d313"
+    },
+    "desktop_probe": {
+      "path": "build-pk49-current/verify-chat-room-desktop.py",
+      "sha256": "27f28b83765fea26418a23816d2a9f8e9c3bfef8ea280331a938603c5e12996f"
+    },
+    "desktop_driver": {
+      "path": "build-pk49-current/chat-room-window-driver.py",
+      "sha256": "ba5592d37de80ffa7e4296c545ac2eec24044f907acb7008f1364c95d15350a2"
+    },
+    "desktop_results": {
+      "path": "build-pk49-current/chat-room-desktop-world.log",
+      "sha256": "c76d1ba42fd3bdb299aea1da01fe4acff3ee4fad97d0601c8afbc5240fcbe6d8"
+    },
+    "desktop_trace": {
+      "path": "build-pk49-current/chat-room-desktop-client.log",
+      "sha256": "f65c365c431fb7ebd2cc93a3752c1156716fc71eb3a715ba38cd426169eb83ff"
+    },
+    "diagnostic_client": {
+      "path": "build-pk49-current/client-copy/open-midgard-chat-room.exe",
+      "sha256": "b42ed9217197acceebe69557e50faac5659be74d48aab33bd0f164eca7b9453e"
+    },
+    "diagnostic_client_patch": {
+      "path": "build-pk49-current/npc-refine-diagnostic-only.patch",
+      "sha256": "f2533c30a77d6c975435d6c71732a7d60c6d610950180573c8ca916c200672ef"
+    },
+    "wrong_password_readback": {
+      "path": "build-pk49-current/chat-room-live-wrong.png",
+      "sha256": "964974bdfc65d1070f6717206940564ada661e53f59b1b3373bc835fb386aba6"
+    },
+    "room_speech_readback": {
+      "path": "build-pk49-current/chat-room-live-speech.png",
+      "sha256": "98864d6d97f248f84186f4e554b67b304390dfe48b7c4f884b783bb44dd060e6"
+    },
+    "owner_menu_readback": {
+      "path": "build-pk49-current/chat-room-live-menu.png",
+      "sha256": "d2722c08c43a14fcdbbb74b8cb7f2965f7967c8babe44a2361fdd73878a195e4"
+    },
+    "member_removal_readback": {
+      "path": "build-pk49-current/chat-room-live-kick.png",
+      "sha256": "39d1c74944f9098d77add1e413d5e43c720d14a6cf0965e3e7bdf9cb6925769d"
+    },
+    "last_leave_readback": {
+      "path": "build-pk49-current/chat-room-live-leave.png",
+      "sha256": "d8b4701bbcbcf63f0311ad7525bedcd91db0ce57d26cbdfbe103598d2ed72247"
+    },
+    "application_build_log": {
+      "path": "build-pk49-current/chat-room-clean-build.log",
+      "sha256": "032b1c0f034656fe2b38ab0532becc373d32dc590d7188eca0c7a76d57e6ef9b"
+    },
+    "application_ctest_results": {
+      "path": "build-pk49-current/chat-room-ctest.log",
+      "sha256": "14ecd1fb9bac637830840a406cc66ee42a52b7a0edcf8bfd76ec2aaca80297d3"
+    },
+    "password_patch": {
+      "path": "docs/packets/evidence/PK31.04-rathena-room-password.patch",
+      "sha256": "385209c52707943033f345876afdb473f4deb0e591201a06cc56f887f1a83209"
+    },
+    "base_map_server": {
+      "path": "build-pk49-diagnostics/s/Release/map-server.exe",
+      "sha256": "aefe89817fa2238e50981daa75d54dcf640ac4654671b0b43e4370ef688d467f"
+    }
+  },
   "selected_auction_release_after_map_load": {
     "source_commit": "1e4804fdb0d7b46947798aa95658e38dd8190ce1",
     "packet_version": 20080910,

@@ -1,5 +1,7 @@
 # Packet implementation status
 
+**Private chat rooms.** The selected Windows client joined with a full-width password, displayed private room speech, received ownership, removed the former owner, and closed the room. The selected server's compatibility patch bounds the password comparison to the packet field. [Live room evidence](evidence/PK31.04-room-verification.md#live-private-room-on-the-selected-server)
+
 **Auction registration.** The client now defers the staging cancellation for a pre-debit refusal until the replacement map finishes loading. The isolated Windows client verified the fee refusal and sixth-listing refund across a game-mode replacement. The sixth refund also settled after a same-map warp. Reopening Own Sales showed the five accepted listings. [Auction overlap evidence](evidence/PK40.05-selected-verification.md#live-registration-with-intervening-inventory-and-warp)
 
 **Matched character rename and world entry.** The isolated `20100623` Windows client renamed a character, loaded Prontera and received a walk acknowledgment. The alternate profile now frames the server's 268-byte shortcut snapshot. The selected `20080910` roster still lacks rename eligibility. [Matched profile evidence](evidence/PK48.02-character-rename-and-slot-move-review.md#matched-20100623-rename-and-world-entry)

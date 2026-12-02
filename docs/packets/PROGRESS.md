@@ -6768,3 +6768,7 @@ The isolated Windows fixtures verified inventory snapshots before a fee refusal 
 ## 2026-12-02 — PK40.05 auction release after map load
 
 The cross-map Windows fixture reproduced an early fee refusal that left staging unsettled. Commit `1e4804fd` defers the release for pre-debit refusals until map loading finishes. The live rerun verified the cancel order, exact counts and balances, and reopening Own Sales. The separate asynchronous refund continued to settle in the replacement mode. [Regression evidence](evidence/PK40.05-selected-verification.md#live-fee-refusal-across-game-mode-replacement)
+
+## 2026-12-02 — PK31.04 selected private chat room
+
+The map-server join patch corrects full-width password handling. Three live peers verified public listing, private speech, ownership and moderation. The isolated Windows client rejected a wrong password, joined with the correct one, received room speech, became owner, removed the former owner, and closed the room. Packet-stream replay and the chat-state render check passed. [Live room evidence](evidence/PK31.04-room-verification.md#live-private-room-on-the-selected-server)

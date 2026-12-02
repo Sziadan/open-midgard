@@ -68,11 +68,11 @@ PK33.04 verifies the rental and notice lifecycles, including actual Qt chat rows
 
 PK32.05 verifies the complete selected legacy mail inventory through production replay, rendered inbox input and local composer input. Live character-service delivery and independent review remain open. [Aggregate mail verification](evidence/PK32.05-mail-verification.md)
 
-PK31.04 records the selected room packet review and verifies fragmented and coalesced room traffic, room lifecycle and rendered room controls. Live join, speech and leave remain open under PK47, with independent review under PK48. [Room verification](evidence/PK31.04-room-verification.md)
+PK31.04 records the selected room packet review and verifies fragmented and coalesced room traffic, room lifecycle and rendered room controls. The selected live wire and Windows checks cover private join, room-only speech, ownership transfer, removal and last leave. Carry forward the bounded password copy in the map-server join handler. [Live private room evidence](evidence/PK31.04-room-verification.md#live-private-room-on-the-selected-server) [Room verification](evidence/PK31.04-room-verification.md)
 
 PK09.21 keeps room member and settings updates bound to confirmed membership. The first status after creation can supply the room ID. Replay covers stale updates after exit and verifies world speech stays in the main history. [Room update evidence](evidence/PK09.21-room.md#room-updates-and-membership-ownership)
 
-PK09.21 opens a confirmed chat room even if its owner actor or title is unavailable. Replay covers cached and missing listings, later metadata updates, and self-exit. Live join, room speech and leave remain open. [Room join evidence](evidence/PK09.21-room.md#join-confirmation-when-the-owner-is-unavailable)
+PK09.21 opens a confirmed chat room even if its owner actor or title is unavailable. Replay covers cached and missing listings, later metadata updates, and self-exit. The selected Windows run verified private join, room speech and leave. [Live room evidence](evidence/PK31.04-room-verification.md#live-private-room-on-the-selected-server) [Room join evidence](evidence/PK09.21-room.md#join-confirmation-when-the-owner-is-unavailable)
 
 PK17.04 replays group sends, replies, independent Party and Guild BT filtering, and the reference client's `/savechat` copy of both source histories. Live group delivery and server permission checks remain open. [Group history evidence](evidence/PK17.04-group-chat-history.md)
 
