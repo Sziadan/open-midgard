@@ -6656,3 +6656,7 @@ The status panel now follows the server-provided cost above STR 99. The stock Wi
 ## 2026-12-02 — PK45.03 full-width status and signed bonuses
 
 The status panel now displays the full map base and signed bonus from `0141`. The stock Windows client reached STR 256 with a −7 modifier on the isolated selected server and restored both values after roster return. SQL confirmed the full base and point debit. The deployment-disabled build passed all 226 application checks, including a replay that keeps the full value through a capped acknowledgement. [Full-width status evidence](evidence/PK45.03-status-point-cost.md#full-width-base-stats-and-signed-bonuses)
+
+## 2026-12-02 — PK46.04 character check reply ownership
+
+The client now puts the requested name and `0214` status lines together. A matching ordered time reply releases silent refusals. The stock Windows candidate showed the successful report and the missing-target notice in Regular Message. The isolated raw probe confirmed missing and higher-rank refusals and a lower-rank success. The same source chat route displays the NPC shop and vending retry notices. All 226 application tests passed. [Character check evidence](evidence/PK46.02-map-gm-novice-adopt-repair-friend-gaps.md#character-check-result-ownership)

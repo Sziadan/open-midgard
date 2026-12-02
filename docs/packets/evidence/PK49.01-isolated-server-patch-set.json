@@ -726,6 +726,76 @@
       }
     }
   },
+  "gm_character_check": {
+    "client_build_commit": "f464e4b4326f2e6c8f563607bf0eda06ee13b9e3",
+    "client_build_tree": "efec9bb0097ca95bf36834340c20dc0b4338e679",
+    "server_build": "combined_map_build",
+    "packet_version": 20080910,
+    "client": {
+      "path": "build-pk49-current/vending-browse-fixture/open-midgard-gm-check-notice.exe",
+      "sha256": "b4495693af80b8f777d1c59f3172e8aa6924164136b0039abd63ade342beb598"
+    },
+    "map_server": {
+      "path": "build-pk49-diagnostics/run/map-server.exe",
+      "sha256": "aefe89817fa2238e50981daa75d54dcf640ac4654671b0b43e4370ef688d467f"
+    },
+    "desktop_probe": {
+      "path": "build-pk49-current/verify-gm-check-client.py",
+      "sha256": "7225ad623435a6c600e07469454baa6f90df982187e251cf9904fb5c44c7df65"
+    },
+    "window_driver": {
+      "path": "build-pk49-current/gm-check-window-driver.py",
+      "sha256": "f7f63eedd4e7b977c07b5e1d0399a62b3433f4bc7ad8c1b5c4ec4d30576da3e9"
+    },
+    "desktop_trace": {
+      "path": "build-pk49-current/vending-browse-fixture/debug_hp_42636.log",
+      "sha256": "522bc665b6108efdc5d1955445712fc8b1922f0319ee79fbe8c800413178bb02"
+    },
+    "desktop_report": {
+      "path": "build-pk49-current/gm-check-world.log",
+      "sha256": "d7eb9f0f2bda8743b7ba2a478ced2169c9f42453a8812fd10584aa3144f7cbac"
+    },
+    "success_view": {
+      "path": "build-pk49-current/gm-check-success.png",
+      "sha256": "e5b265f3c66daba83a19b0848f6ca289a3e8f8bdfbd1f8cc4945442766293913"
+    },
+    "no_result_view": {
+      "path": "build-pk49-current/gm-check-no-result.png",
+      "sha256": "a4f7102f12756e9f7f0342373e1f0f6c011c0a18f0c6736bd6873fae4152cfd8"
+    },
+    "raw_probe": {
+      "path": "build-pk49-current/gm-check-live-raw.py",
+      "sha256": "e0f960ea37c4edaa31837dbe067fa54e26b468b00c4b589d5c187337b0ca424f"
+    },
+    "raw_report": {
+      "path": "build-pk49-current/gm-check-live-raw.log",
+      "sha256": "b2265ed48560b42c8496a90a5092264b8c73eae43ca6a84455136497084e54c9"
+    },
+    "raw_map_log": {
+      "path": "build-pk49-current/gm-check-live-raw-map.log",
+      "sha256": "1ce1c151785c86d1312a157b2a9351e4acd67370e7a59e7a9356bb178bdb3377"
+    },
+    "raw_fixture_env": "RO_WORLD_FIXTURE_GM_CHECK_RAW=verify",
+    "replay_binary": {
+      "path": "build-pk48-acceptance/packet_stream_replay_checks.exe",
+      "sha256": "be5a8f02c35cb6f9db271027bf0951d34e7681d0fc80574a140da49f7e6cc1b3"
+    },
+    "ctest_report": {
+      "path": "build-pk48-acceptance/pk46-gm-status-chat-ctest.log",
+      "sha256": "5cf79e57caad70c9db1f0bab041b5374e6a25f90b2bb25e23f3a9d11862a7c3b"
+    },
+    "exit_codes": {
+      "desktop": 0,
+      "raw": 0,
+      "ctest": 0
+    },
+    "verified": [
+      "The stock Windows account with inspect permission displayed the Status Witness heading and five 0214 lines on Regular Message.",
+      "A missing target displayed a no-result notice on the same tab. The client exited normally.",
+      "The raw group-10 issuer with use_check received 007F with no 0214 for a missing target and a group-99 target. A group-0 target returned one 42-byte 0214 before 007F.",
+      "The source_chat_submission replay verified one outstanding target, older acknowledgement isolation, target header, and the regular chat history refusal message. All 226 application tests passed."
+    ]
+  },
   "full_width_primary_stats": {
     "client_build_commit": "27bbce179f6c30ee1860a2633fd7438c510cbf81",
     "client_build_tree": "0954c7f080abf872c7134e5d6b9ec0ac9d348891",
