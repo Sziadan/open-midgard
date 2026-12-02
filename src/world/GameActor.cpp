@@ -130,6 +130,7 @@ struct MoveStallTraceState {
 
 std::map<u32, MoveStallTraceState> g_moveStallTraceByGid;
 constexpr int kJobHiddenWarpNpc = 0x8B;
+constexpr int kJobMvpTomb = 565;
 constexpr const char* kLegacyMonsterSpriteRoot = "data\\sprite\\\xB8\xF3\xBD\xBA\xC5\xCD\\";
 constexpr float kDefaultMotionDelay = 4.0f;
 constexpr float kDefaultMotionSpeedFactor = 1.0f;
@@ -3692,6 +3693,29 @@ bool DrawMercenaryBillboard(BillboardComposeSurface& bitmap,
     return true;
 }
 
+bool DrawMvpTombFallback(BillboardComposeSurface& bitmap, int anchorX, int anchorY, int* outJob)
+{
+    auto* pixels = bitmap.GetImageData();
+    const int width = static_cast<int>(bitmap.GetWidth());
+    const int height = static_cast<int>(bitmap.GetHeight());
+    if (!pixels || anchorX < 16 || anchorX + 16 >= width || anchorY < 34 || anchorY + 2 >= height) {
+        return false;
+    }
+
+    // Opaque pixels keep the marker selectable through the normal billboard hit test.
+    for (int y = -34; y <= 2; ++y) {
+        const int halfWidth = y >= -3 ? 16 : (std::min)(12, 8 + y + 34);
+        auto* row = pixels + static_cast<std::size_t>(anchorY + y) * width + anchorX;
+        std::fill_n(row - halfWidth, halfWidth * 2 + 1, 0xff3d4347u);
+        if (y > -33 && y < 2) {
+            std::fill_n(row - halfWidth + 2, halfWidth * 2 - 3, 0xff9aa2a6u);
+        }
+        if (y == -21 || y == -16) std::fill_n(row - 6, 13, 0xff646c70u);
+    }
+    if (outJob) *outJob = kJobMvpTomb;
+    return true;
+}
+
 bool DrawNonPcBillboard(BillboardComposeSurface& bitmap,
     const CPc& actor,
     int drawX,
@@ -3708,6 +3732,9 @@ bool DrawNonPcBillboard(BillboardComposeSurface& bitmap,
     CSprRes* sprRes = nullptr;
     const CMotion* spriteMotion = nullptr;
     if (!ResolveNonPcBillboardMotion(actor, bodyAction, motion, &actRes, &sprRes, &spriteMotion)) {
+        if (ResolveDisplayJob(actor) == kJobMvpTomb) {
+            return DrawMvpTombFallback(bitmap, drawX, drawY, outJob);
+        }
         if (IsPortalFallbackJob(actor.m_job)) {
             return false;
         }
