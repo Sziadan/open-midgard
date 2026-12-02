@@ -36,7 +36,7 @@ For actor visibility, start from the retained PK45 source evidence and compare t
 
 PK43.04 verifies selected `0803` framing and pending registration ownership. Live register, duplicate, delete, and re-register acceptance remains open. Treat selected deletion as a request submission because the registry supplies no confirmation. [Independent review](evidence/PK48.02-instance-and-booking-review.md)
 
-PK42.04 verifies the four selected instance replies and source recipient scopes. Live acceptance remains open. Preserve the `02CF` target guard because the server selects the instance independently of the displayed snapshot. [Independent review](evidence/PK48.02-instance-and-booking-review.md)
+PK42.04 verifies the four selected instance replies and their recipient scopes. The isolated `02CF` probe showed a party snapshot while the request removed the leader's personal instance. Keep the Destroy action gated until a server-backed exchange binds the displayed runtime ID to the request and checks the owner at execution. A differently named active `02CD` now reopens a hidden window. [Live target mismatch](evidence/PK42.04-instance-target-ownership.md#live-force-command-target-mismatch) [Independent review](evidence/PK48.02-instance-and-booking-review.md)
 
 PK41.04 verifies five battleground replies. The selected scripted leave patch removes stale server team members. Its isolated map-server build passed. Live acceptance still requires checking marker removal and notice delivery on both connections during a no-warp leave. The patched path supplies no departing-client camp or score reset. [Independent review and server patch](evidence/PK48.02-battleground-receive-and-leave-review.md)
 

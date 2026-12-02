@@ -1393,6 +1393,43 @@
       "All 226 application CTests passed."
     ]
   },
+  "instance_command_target": {
+    "client_replay_commit": "b4454f8c8ab4f2e263c7e6e06a5612a1d5beb816",
+    "packet_version": 20080910,
+    "instance_block_invite": false,
+    "map_server": {
+      "path": "build-pk49-diagnostics/run/map-server.exe",
+      "sha256": "aefe89817fa2238e50981daa75d54dcf640ac4654671b0b43e4370ef688d467f"
+    },
+    "probe": {
+      "path": "build-pk49-current/verify-instance-command-target.py",
+      "sha256": "95de4343df6279837701aafa156f81ec12222e20df9ce4fe53004250e7af49a2"
+    },
+    "probe_trace": {
+      "path": "build-pk49-current/instance-command-target.log",
+      "sha256": "3b8d6f988a08f8fdf537b73ebc8589c976ab6925ccc1d704316929f8b49edd19"
+    },
+    "map_trace": {
+      "path": "build-pk49-current/instance-command-target-map.log",
+      "sha256": "e73fb384d1d1f486ca9663517f89ec7977efce348c50af9ee285ab6a56c3e023"
+    },
+    "packet_replay": {
+      "path": "build-pk48-acceptance/packet_stream_replay_checks.exe",
+      "sha256": "0176df88130984f07aa8121af619b2821e5decb6cc096a36786134feea79de4c"
+    },
+    "ctest": {
+      "command": "ctest --test-dir build-pk48-acceptance -j 3 --output-on-failure",
+      "path": "build-pk48-acceptance/pk42-instance-refresh-verified-ctest.log",
+      "sha256": "d9ba6fa615f843fd967b03c5a570d66e73c6f53e025779c8ac7c83a593514f8d",
+      "passed": 226,
+      "exit_code": 0
+    },
+    "observations": [
+      "A second player joined a party that already owned an instance. Both connections received the party 02CD.",
+      "The leader sent the six-byte 02CF force command and received 02CE reason 3. Personal runtime ID 2 was destroyed and party runtime ID 1 survived.",
+      "Production replay shows a differently named active snapshot, keeps a same-name refresh hidden, and emits no request."
+    ]
+  },
   "windows_immediate_deletion": {
     "client_build_commit": "794cec317f209ade48e86ab7e21bb11f4a67574e",
     "client_build_tree": "269f2410dd6060ae8031702c86d60c2e5c7a3763",

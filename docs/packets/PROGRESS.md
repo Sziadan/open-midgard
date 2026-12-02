@@ -6716,3 +6716,7 @@ The Windows chooser verified duplicate-name refusal, same-slot retry, immediate 
 ## 2026-12-02 — PK46.03 live Windows immediate character deletion
 
 The Windows chooser now sends the entered email with the immediate deletion request. The isolated selected server refused a wrong email and accepted the right one after named confirmation. Cancelling confirmation preserved the character. A surviving character entered Prontera, and the refreshed roster matched the two surviving SQL rows. All 226 application CTests passed. Deployed acceptance and independent review remain open. [Windows deletion evidence](evidence/PK46.03-character-delete-selected-replay.md#selected-windows-immediate-deletion)
+
+## 2026-12-02 — PK46.04 instance status and destroy target
+
+The selected loopback map server returned `02CE` reason 3 and removed the leader's personal instance after sending a party instance snapshot to both party members. The raw fixture confirmed both runtime IDs before and after the command. The client now opens a differently named active `02CD` snapshot while preserving the player's visibility choice for a same-name refresh. All 226 application CTests passed on the full rerun. Destroy remains gated until a server-backed request can name the instance the player confirmed. [Instance command evidence](evidence/PK42.04-instance-target-ownership.md#live-force-command-target-mismatch)
