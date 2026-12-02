@@ -98,7 +98,7 @@ void StarSkillProductionReplay()
     // replacing an already visible notice.
     UITransBalloonText* const lastNotice = mode.m_starSkillNotice;
     const u32 lastNoticeTick = mode.m_starSkillNoticeTick;
-    for (const auto invalid : {std::pair<u8, u8>{0, 3}, {2, 0}}) {
+    for (const auto invalid : {std::pair<u8, u8>{0, 3}, {3, 0}}) {
         std::vector<u8> frame(32, 0);
         frame[0] = 0x0E; frame[1] = 0x02;
         frame[30] = invalid.first;
@@ -106,6 +106,11 @@ void StarSkillProductionReplay()
         DispatchStarReplayFrame(router, mode, frame, 0x020E);
         Require(mode.m_starSkillNotice == lastNotice && mode.m_starSkillNoticeTick == lastNoticeTick,
             "invalid Star result/selector replaced the active notice");
+        std::string noticeText;
+        for (const auto& line : mode.m_starSkillNotice->GetLines()) {
+            noticeText += line;
+        }
+        Require(noticeText == previousNoticeText, "invalid Star result/selector changed the active notice text");
     }
     mode.UpdateStarSkillNotice(lastNoticeTick + 20000u);
     Require(mode.m_starSkillNotice == lastNotice, "Star notice expired at the 20-second boundary");
