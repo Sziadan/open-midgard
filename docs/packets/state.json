@@ -2202,7 +2202,7 @@
     "PK49.03": {
       "status": "IN_PROGRESS",
       "evidence": ["docs/packets/evidence/PK49.03-release-acceptance-results.md"],
-      "commit_subject": "test(PK49.03): verify staged Windows auction registration and refusal"
+      "commit_subject": "test(PK49.03): verify staged Windows mail delivery"
     },
     "PK49.04": {
       "status": "NOT_STARTED",
