@@ -1453,6 +1453,70 @@
       "sha256": "182c99ca6b9ee501f3f3162ce4388127a521be2d351ef38c8b61fbfbecd8f4f6"
     }
   },
+  "selected_auction_release_after_map_load": {
+    "source_commit": "1e4804fdb0d7b46947798aa95658e38dd8190ce1",
+    "packet_version": 20080910,
+    "baseline_failed_world_log": {
+      "path": "build-pk49-current/auction-release-before-fix-world.log",
+      "sha256": "4b49de7f82189f235286d67e95bd282871c65840c61866db492363c92342b838"
+    },
+    "baseline_failed_fee_trace": {
+      "path": "build-pk49-current/auction-release-before-fix-client.log",
+      "sha256": "9f6c6a734a41b0496b819d7e936344d200f4c56aa5013e1cdac1b92570d17b83"
+    },
+    "diagnostic_patch": {
+      "path": "build-pk49-current/auction-crossmap-both-diagnostic.patch",
+      "sha256": "d2f27f2e403054a7089d2ead2b1590aa7facf09101df9c16a7dac7939685834b"
+    },
+    "diagnostic_map_server": {
+      "path": "build-pk49-current/auction-crossmap-both-map.exe",
+      "sha256": "986085fb0d394363279335b1a47d4f6eeb0e93f4f940bf142c7c8e3397a69cdd"
+    },
+    "desktop_probe": {
+      "path": "build-pk49-current/verify-auction-release-after-load.py",
+      "sha256": "1d475414ad3c6ee01fdbfe9affecd9141d8b11e36114038a81739cdb802401d1"
+    },
+    "client_fixture_hooks": {
+      "path": "build-pk49-current/auction-release-after-load-fixture/auction-cancel-fixture-hooks.inc",
+      "sha256": "49f054865dc28acf3b6b2d1cdee623ea44fd1c1ff41b272e5dc7aacc00ecaa2d"
+    },
+    "client_fixture": {
+      "path": "build-pk49-current/auction-release-after-load-fixture/open-midgard-auction-cancel-fixture.exe",
+      "sha256": "c81f6bdcb2127b19470b614cd8c4d3143381220a12e583837c430564c31853b1"
+    },
+    "client_fixture_build_log": {
+      "path": "build-pk49-current/auction-release-after-load-client-build.log",
+      "sha256": "e9ac9ac2163e1c71f9815bb133cd93af8600482a33646b10134576d48e2ba317"
+    },
+    "desktop_results": {
+      "path": "build-pk49-current/auction-release-after-load-world.log",
+      "sha256": "bc80424f6b61e5d0b1d32d21b86b1d9625863ba6ed3d95aed956242f415206a7"
+    },
+    "fee_client_trace": {
+      "path": "build-pk49-current/auction-release-after-load-fee-client.log",
+      "sha256": "5c88f43c526faec729d2308a9306d8c26ea1fa4c4dc654d8e5fc1749acd99afc"
+    },
+    "cap_client_trace": {
+      "path": "build-pk49-current/auction-release-after-load-cap-client.log",
+      "sha256": "b85393b03e22e2952730659a29ad6a57cf0d3f592eac886ac1813766e8b40f95"
+    },
+    "server_trace": {
+      "path": "build-pk49-current/auction-release-after-load-map.log",
+      "sha256": "a44ede2aad076bd74c4494dac57c6d07899c2c33c877930a2f1b2af190eaa4f8"
+    },
+    "application": {
+      "path": "build-pk49-current/open-midgard-auction-release-after-load.exe",
+      "sha256": "eb258e5e3c7d4b524d40cb908d1cc4f20a8492f1ae1a863d67b0d2fe00a8c893"
+    },
+    "application_build_log": {
+      "path": "build-pk49-current/auction-release-after-load-final-build.log",
+      "sha256": "c9b3824f7f3c0e7b6b802f42465ba84e500c3dc2d27bc6744e4d8d65b9e4dd90"
+    },
+    "application_ctest": {
+      "path": "build-pk49-current/auction-release-after-load-final-ctest.log",
+      "sha256": "bbd3d0718fd64c210ff680de3d70c61ef9776d297d2a1e07f2320fde2f8dc745"
+    }
+  },
   "selected_auction_intervening_inventory_and_warp": {
     "source_commit": "2c58f1b39ed62ec257377fd9340ce91d01c6f29e",
     "packet_version": 20080910,

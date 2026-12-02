@@ -6764,3 +6764,7 @@ The refreshed release inputs pin the current client and runtime, matched selecte
 ## 2026-12-02 — PK40.05 auction registration overlap
 
 The isolated Windows fixtures verified inventory snapshots before a fee refusal and after the auction debit, the sixth-listing refund through a same-map warp, and reopening the five-listing seller view. The server saved the warp position and both sellers' expected stock and balances. Three focused CTest checks passed. [Live auction evidence](evidence/PK40.05-selected-verification.md#live-registration-with-intervening-inventory-and-warp)
+
+## 2026-12-02 — PK40.05 auction release after map load
+
+The cross-map Windows fixture reproduced an early fee refusal that left staging unsettled. Commit `1e4804fd` defers the release for pre-debit refusals until map loading finishes. The live rerun verified the cancel order, exact counts and balances, and reopening Own Sales. The separate asynchronous refund continued to settle in the replacement mode. [Regression evidence](evidence/PK40.05-selected-verification.md#live-fee-refusal-across-game-mode-replacement)
