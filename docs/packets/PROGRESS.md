@@ -6700,3 +6700,7 @@ The Windows baseline sent contact from a hidden NPC's cached hit area. The updat
 ## 2026-12-02 — PK46.04 NPC range and ownership
 
 The isolated selected server exposed the placed NPC at the 24-tile view edge and removed it on a normal walk out. Returning nearby restored contact. Two Windows clients verified owner-only personal NPC visibility, and a floating script accepted Next and Close. The extra click-range tile and direct parser branches retain source evidence. Both focused application tests passed. [NPC contact evidence](evidence/PK46.02-map-npc-contact-request.md#range-floating-scripts-and-personal-npcs)
+
+## 2026-12-02 — PK46.04 numeric GM warp targets and restrictions
+
+Windows chat verified all four aliases with numeric character IDs. Isolated selected-server probes covered source and destination map flags, the administrator override, same-cell recall, and detached vending. SQL confirmed the positions and the retained vendor listing. Both focused application tests passed. [Live command evidence](evidence/PK46.02-map-gm-shift-gaps.md#numeric-targets-and-map-restrictions)

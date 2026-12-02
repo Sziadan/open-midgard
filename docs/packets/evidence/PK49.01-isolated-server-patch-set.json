@@ -1393,6 +1393,94 @@
       "All 226 application CTests passed."
     ]
   },
+  "gm_warp_limits": {
+    "client_build_commit": "719734286ce94b2d10ff1fe1e05ae1f42ca26d5d",
+    "client_build_tree": "0717739c2abf60d940036edf58eb653ef2f7041e",
+    "server_build": "combined_map_build",
+    "packet_version": 20080910,
+    "client": {
+      "path": "build-pk49-current/vending-browse-fixture/open-midgard-npc-contact-availability.exe",
+      "sha256": "51fb127a00ac457bee8d5718281f9617e0b5faf8a688de95cb74d0b407017ecb"
+    },
+    "map_server": {
+      "path": "build-pk49-diagnostics/run/map-server.exe",
+      "sha256": "aefe89817fa2238e50981daa75d54dcf640ac4654671b0b43e4370ef688d467f"
+    },
+    "raw_fixture_map_server": {
+      "path": "build-pk49-current/gm-warp-run/map-server.exe",
+      "sha256": "aefe89817fa2238e50981daa75d54dcf640ac4654671b0b43e4370ef688d467f"
+    },
+    "desktop_trace": {
+      "path": "build-pk49-current/vending-browse-fixture/debug_hp_55096.log",
+      "sha256": "90ef01fd68724b3beb0f5201c759d9ff43ea31e5a0803c035fc049dc3017eae8"
+    },
+    "desktop_exit_code": 0,
+    "restrictions_exit_code": 0,
+    "autotrade_exit_code": 0,
+    "focused_ctest_exit_code": 0,
+    "desktop_probe": {
+      "path": "build-pk49-current/verify-gm-warp-client.py",
+      "sha256": "7c52b1cc1bfecbdc204324051b02a23d5590ed88949a3be299105f8c7d01e03c"
+    },
+    "window_driver": {
+      "path": "build-pk49-current/gm-warp-numeric-window-driver.py",
+      "sha256": "6f70b053da8579a967532d0c7b118eaf6167ecd20a5638810eec7c79da276ef0"
+    },
+    "desktop_report": {
+      "path": "build-pk49-current/gm-warp-numeric-world.log",
+      "sha256": "3a77735ad7cb749fd07603493a39d10f3f1b4000f90b6800cb1b2e3f9c6130e3"
+    },
+    "desktop_map_log": {
+      "path": "build-pk49-current/gm-warp-numeric-map.log",
+      "sha256": "b5c153b030447f781a47a45c764a38ac7a2f8257be3fc1cb68b472cf98d8527e"
+    },
+    "desktop_result_view": {
+      "path": "build-pk49-current/gm-warp-numeric-results.png",
+      "sha256": "634f0af24d408304912502f17979420ad16557d940217d2ab2a10dd2a66472ef"
+    },
+    "restrictions_probe": {
+      "path": "build-pk49-current/gm-warp-limits-raw.py",
+      "sha256": "667b0e1426b9ab76076f6c35b1863bb9ad8121396fc6194235ba03799e0372bb"
+    },
+    "restrictions_report": {
+      "path": "build-pk49-current/gm-warp-limits-raw.log",
+      "sha256": "4d1a50b84fd8b96fe38b5e894ed49ef3f46069e49bb47f751b7414b4d6f079e1"
+    },
+    "restrictions_map_log": {
+      "path": "build-pk49-current/gm-warp-limits-raw-map.log",
+      "sha256": "04fe1e5761dba8ee8367e613997ecad078888abdd29012d9f60aa0c306ddb49b"
+    },
+    "autotrade_probe": {
+      "path": "build-pk49-current/gm-warp-autotrade-raw.py",
+      "sha256": "f78a34382bbecad0b9b9b0e9d764c48e2b58d6b6f591475146d4dd071df1ee9d"
+    },
+    "autotrade_report": {
+      "path": "build-pk49-current/gm-warp-autotrade-raw.log",
+      "sha256": "2d74694ee7638dc2a02ad86ebfbb05945607fc8cdd8326167983b803e8d75184"
+    },
+    "autotrade_map_log": {
+      "path": "build-pk49-current/gm-warp-autotrade-raw-map.log",
+      "sha256": "078fe8cfb15016eafa507f784b4af258d532043c6414c4a4f9972591dffe9a3a"
+    },
+    "focused_ctest_report": {
+      "path": "build-pk48-acceptance/pk46-gm-warp-limits-focused.log",
+      "sha256": "21be64fc32e28b9bd3f9254131801a01bdc82a178dabbc9e83f71fe27ffacc73"
+    },
+    "desktop_commands": [
+      "/remove 501004",
+      "/shift 501005",
+      "/summon 501004",
+      "/recall 501009",
+      "/rc \"Warp Witness\""
+    ],
+    "verified": [
+      "Windows submitted four decimal character IDs and confirmed both issuer jumps and both target recalls. SQL confirmed expected positions.",
+      "All four aliases refused an online account ID. Both map flags refused all four aliases for the officer without any_warp.",
+      "The administrator jumped while both flags were active. The officer moved after flag removal and same-cell recall produced no map change.",
+      "A detached vendor refused both recall aliases. The issuer could jump to the seller, whose listing and cell stayed intact.",
+      "Both focused application CTests passed."
+    ]
+  },
   "gm_warp_and_manner": {
     "client_build_commit": "f464e4b4326f2e6c8f563607bf0eda06ee13b9e3",
     "client_build_tree": "efec9bb0097ca95bf36834340c20dc0b4338e679",

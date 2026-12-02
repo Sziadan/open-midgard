@@ -1,5 +1,7 @@
 # Packet implementation status
 
+**GM warp restrictions.** Windows chat verified all four aliases with numeric character IDs. The selected server enforced source and destination map flags and blocked recalls of a detached vendor while allowing the issuer to jump to it. [Live command evidence](evidence/PK46.02-map-gm-shift-gaps.md#numeric-targets-and-map-restrictions)
+
 **NPC target availability.** The isolated Windows client verified contact after leaving and re-entering the server's actor view. Two clients verified that the personal NPC appears only to its owner. Floating scripts retained their ordinary Next and Close actions. [NPC contact evidence](evidence/PK46.02-map-npc-contact-request.md#range-floating-scripts-and-personal-npcs)
 
 **Hidden NPC contact.** The Windows client skips hidden NPCs in the world hit test and restores contact when they return. A placed NPC can disappear while its script dialogue continues to accept Next and Close. [NPC contact evidence](evidence/PK46.02-map-npc-contact-request.md#hidden-and-disabled-placed-npcs)
