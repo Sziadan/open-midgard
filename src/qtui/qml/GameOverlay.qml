@@ -400,6 +400,7 @@ Item {
     }
 
     RoFrame {
+        z: 5000
         showTitle: false
         x: uiState.npcMenuX
         y: uiState.npcMenuY
