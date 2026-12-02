@@ -592,5 +592,119 @@
         "sha256": "b5d5ddaaabd7bd2d88d149168c97588ebd58a3d110f794fa6dbcb97efb2092ee"
       }
     }
+  },
+  "alternate_rename_build": {
+    "base": "clean_release_build",
+    "scope": "Isolated 20100623 login and character build with matched 20080910 controls.",
+    "packet_version": 20100623,
+    "compared_source_files": 2755,
+    "profile_definitions": {
+      "path": "build-pk49-rename/s/src/custom/defines_pre.hpp",
+      "sha256": "f5bf8c62f032734a9f7990e83d7744039512b7b524b3487a8ffcc3b1e514824d"
+    },
+    "configure_command": "cmake -S build-pk49-rename/s -B build-pk49-rename/b -G \"Visual Studio 17 2022\" -A x64 -DPACKETVER=20100623",
+    "build_command": "cmake --build build-pk49-rename/b --config Release --target login-server char-server --parallel 4",
+    "configure_exit_code": 0,
+    "build_exit_code": 0,
+    "services": {
+      "login-server.exe": {
+        "build_output": {
+          "path": "build-pk49-rename/s/Release/login-server.exe",
+          "sha256": "c21d1d8c3ff72ead00c70cc8ab6aca962bb10ba976480b567dd148b54f5c92d5"
+        },
+        "run_copy": {
+          "path": "build-pk49-rename/run/login-server.exe",
+          "sha256": "c21d1d8c3ff72ead00c70cc8ab6aca962bb10ba976480b567dd148b54f5c92d5"
+        }
+      },
+      "char-server.exe": {
+        "build_output": {
+          "path": "build-pk49-rename/s/Release/char-server.exe",
+          "sha256": "cce9e00ab74febec08f7b0cb23597b9c3f91dac989a533efab791cfec8ab40ed"
+        },
+        "run_copy": {
+          "path": "build-pk49-rename/run/char-server.exe",
+          "sha256": "cce9e00ab74febec08f7b0cb23597b9c3f91dac989a533efab791cfec8ab40ed"
+        }
+      }
+    },
+    "selected_control_services": {
+      "login-server.exe": {
+        "path": "build-pk49-rename/run-selected/login-server.exe",
+        "sha256": "ae059a20cebe0c999a4e88f26cc9fecb24c2be3c29d9f9ea207b12a571727bf4"
+      },
+      "char-server.exe": {
+        "path": "build-pk49-rename/run-selected/char-server.exe",
+        "sha256": "8f743d4cc5d6b3ec84278d5f2095e574db5ea14694ae1b15f808dfb0097680f7"
+      }
+    },
+    "reports": [
+      {
+        "path": "build-pk49-rename/configure.log",
+        "sha256": "96da8a416e5611ab226a30fae541e1f2f85739f89582cb616e2a16df124a0f5f"
+      },
+      {
+        "path": "build-pk49-rename/build.log",
+        "sha256": "f0bd8ae40f48b87eb2e01eb712571a0e3d230d27ea293f429e971c7ea74e82a1"
+      }
+    ],
+    "fixture": {
+      "path": "build-pk44-server-check/runtime-acceptance/standalone/open-midgard-pk49-fixture.exe",
+      "sha256": "de01cc12d957d1c4a2d13eac9e9de7f8d7dc48db0f833269a3bccba5f16ad165"
+    },
+    "probe": {
+      "path": "build-pk44-server-check/runtime-acceptance/pk49-rename-probe.py",
+      "sha256": "82f2ae087b35f327495ccae0ed336770e5584576552ab30fa645c7e1dd782ca0"
+    },
+    "live_checks": [
+      {
+        "scenario": "selected-rename",
+        "packet_version": 20080910,
+        "command": "python build-pk44-server-check/runtime-acceptance/pk49-rename-probe.py --rename-unavailable --standalone-exe build-pk44-server-check/runtime-acceptance/standalone/open-midgard-pk49-fixture.exe",
+        "exit_code": 0,
+        "report": {
+          "path": "build-pk49-rename/selected-rename.log",
+          "sha256": "66e21a3b8995c3b5bfa927f2f05dbfc4e9dbc92d9dc55073f0ef6054ff0e7540"
+        },
+        "client_trace": {
+          "path": "build-pk44-server-check/runtime-acceptance/standalone/debug_hp_23476.log",
+          "sha256": "f43e7090e8c98e66ed88f8c5e4bc8c208029546feda3ac47ab18547ca498b696"
+        }
+      },
+      {
+        "scenario": "selected-otp",
+        "packet_version": 20080910,
+        "command": "python build-pk44-server-check/runtime-acceptance/pk49-rename-probe.py --otp-stub",
+        "exit_code": 0,
+        "report": {
+          "path": "build-pk49-rename/selected-otp.log",
+          "sha256": "f2377bd4c3e7de522e293cbfb4c6c1229add1aecba53377ef354f9a3b9392a4e"
+        }
+      },
+      {
+        "scenario": "alternate-block",
+        "packet_version": 20100623,
+        "command": "python build-pk44-server-check/runtime-acceptance/pk49-rename-probe.py --rename --block",
+        "exit_code": 0,
+        "report": {
+          "path": "build-pk49-rename/alternate-block.log",
+          "sha256": "2f99553124228dd9f4eb5c1e4a0a61062fcb7dd91220231d41a7bedce59bd51b"
+        }
+      },
+      {
+        "scenario": "alternate-chooser",
+        "packet_version": 20100623,
+        "command": "python build-pk44-server-check/runtime-acceptance/pk49-rename-probe.py --rename --standalone-exe build-pk44-server-check/runtime-acceptance/standalone/open-midgard-pk49-fixture.exe",
+        "exit_code": 0,
+        "report": {
+          "path": "build-pk49-rename/alternate-chooser.log",
+          "sha256": "9ce902ca5b6b6ee059a3d75df4947721d5f3fbc63383b9c1dce111ce6ab6db5b"
+        },
+        "client_trace": {
+          "path": "build-pk44-server-check/runtime-acceptance/standalone/debug_hp_11136.log",
+          "sha256": "7a53d0dea3193541e6fe445785cc479ec1e33b49b965941af40f5df1ccb139f6"
+        }
+      }
+    ]
   }
 }

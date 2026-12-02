@@ -18,3 +18,7 @@ The `login_unsolicited_otp_result` loopback case sends the captured `0AE3` frame
 ## Remaining acceptance
 
 Keep `0ACF` and `0AE3` open until a supported login profile supplies a credential issuer and authoritative success and refusal behavior. Capture the request and result schema from that profile first. Then verify that the production login flow sends the credential only for that profile, advances only after an authoritative success, and returns safely to sign-in on refusal or an unsolicited result. The selected `20080910` service's fixed reply is evidence for the stub and the unsolicited-result regression check.
+
+## Clean selected login control
+
+The rebuilt `20080910` login executable repeated the two constant `0AE3` replies. SQL showed that the subsequent `0064` password sign-in was the only request to advance the login count. The supported credential exchange remains open. [Selected service identity and control](PK49.01-isolated-server-patch-set.json)
