@@ -13093,7 +13093,7 @@ msgresult_t CGameMode::SendMsg(int msg, msgparam_t wparam, msgparam_t lparam, ms
         const std::string_view name(reinterpret_cast<const char*>(wparam));
         if (name.empty() || name.size() > 23) return 0;
         if (msg == 191 && !m_gmStatusRequest.name.empty()) {
-            g_windowMgr.PushChatEvent("Wait for the current character check to finish.", 7273115, 6);
+            g_windowMgr.SendMsg(1, reinterpret_cast<msgparam_t>("Wait for the current character check to finish."), 7273115);
             return 0;
         }
         const u16 opcode = msg == 104 ? 0x013f : msg == 191 ? 0x0213 : msg == 192 ? 0x0212 : 0x01ba + msg - 169;

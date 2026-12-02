@@ -391,6 +391,9 @@ void ChatSubmissionReplay()
     Require(mode.m_gmStatusRequest.name.empty()
         && g_windowMgr.GetChatEvents().back().text == "No status was returned for Target.",
         "silent refusal did not release and report the check");
+    Require(!chat->GetSourceHistory(false).empty()
+        && chat->GetSourceHistory(false).back().text == "No status was returned for Target.",
+        "check refusal was missing from the visible chat history");
     auto rcFrame = checkFrame;
     rcFrame[0] = 0x12;
     Require(submit("/rc Target") && peer.ReceiveExact(26) == rcFrame,

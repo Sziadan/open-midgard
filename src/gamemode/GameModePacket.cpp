@@ -3890,15 +3890,18 @@ void HandleNotifyTime(CGameMode& mode, const PacketView& packet)
     }
     if (reply && g_session.m_shopChoicePending && reply == g_session.m_shopChoiceCompletionSync
         && mode.SendMsg(CGameMode::GameMsg_RequestShopCancel, 0, 0, 0)) {
-        g_windowMgr.PushChatEvent("The shop did not respond. Speak to the shopkeeper again.", kSystemNoticeColor, 6);
+        g_windowMgr.PushSourceChatEvent("The shop did not respond. Speak to the shopkeeper again.",
+            kSystemNoticeColor, 6, ro::chat::NoticeRoute::Normal, ro::chat::NoticeType::None);
     }
     if (ro::commerce::CompleteUnansweredShopBrowses(reply)) {
-        g_windowMgr.PushChatEvent("The seller's shop did not respond. Select the shop again.", kSystemNoticeColor, 6);
+        g_windowMgr.PushSourceChatEvent("The seller's shop did not respond. Select the shop again.",
+            kSystemNoticeColor, 6, ro::chat::NoticeRoute::Normal, ro::chat::NoticeType::None);
     }
     if (reply && reply == mode.m_gmStatusRequest.completionSync) {
         const auto notice = "No status was returned for " + mode.m_gmStatusRequest.name + ".";
         mode.m_gmStatusRequest = {};
-        g_windowMgr.PushChatEvent(notice.c_str(), kSystemNoticeColor, 6);
+        g_windowMgr.PushSourceChatEvent(notice.c_str(), kSystemNoticeColor, 6,
+            ro::chat::NoticeRoute::Normal, ro::chat::NoticeType::None);
     }
     ++mode.m_numNotifyTime;
     if (reply && reply == mode.m_syncRequestId) {
