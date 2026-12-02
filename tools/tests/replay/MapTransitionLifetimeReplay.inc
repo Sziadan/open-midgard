@@ -1350,16 +1350,32 @@ void MapTransitionLifetimeReplay()
                 "same-map warp did not acknowledge the map and close the old inbox");
         };
 
-        for (u8 result : {0, 1}) {
+        struct ClaimOutcome {
+            u8 result;
+            bool replyBeforeWarp;
+        };
+        constexpr ClaimOutcome claimOutcomes[]{{0, false}, {1, false}, {1, true}};
+        const auto expectClaimReadback = [&] {
+            Require(ackPeer.ReceiveExact(6) == std::vector<u8>{0x41, 0x02, mailId, 0, 0, 0},
+                "claim did not request the intended readback");
+        };
+        for (const auto [result, replyBeforeWarp] : claimOutcomes) {
             startMailAction("claimMail", true);
             Require(ackPeer.ReceiveExact(6) == std::vector<u8>{0x44, 0x02, mailId, 0, 0, 0},
                 "mail claim sent an unexpected request");
+            if (replyBeforeWarp) {
+                dispatchMail({0x45, 0x02, result});
+                expectClaimReadback();
+            }
             warpWithMailPending();
-            dispatchMail({0x45, 0x02, result});
+            if (!replyBeforeWarp) {
+                dispatchMail({0x45, 0x02, result});
+                expectClaimReadback();
+            }
             dispatchMail({0x45, 0x02, static_cast<u8>(1 - result)});
-            Require(ackPeer.ReceiveExact(6) == std::vector<u8>{0x41, 0x02, mailId, 0, 0, 0}
-                && trade.inbox.claim && trade.inbox.claim->refusal == result,
-                "post-warp claim did not request the intended readback");
+            Require(trade.inbox.pendingReadId == mailId && trade.inbox.claim
+                && trade.inbox.claim->refusal == result,
+                "wrong claim or readback owner after the warp");
             std::vector<u8> detail(101, 0);
             detail[0] = 0x42;
             detail[1] = 0x02;
