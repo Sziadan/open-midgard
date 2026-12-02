@@ -6724,3 +6724,7 @@ The selected loopback map server returned `02CE` reason 3 and removed the leader
 ## 2026-12-02 — PK45.03 selected Auto Spell exchange
 
 The isolated server emitted the exact sparse 30-byte `01CD` after the Sage's selected `0438` cast. The raw and Windows keyboard selections both activated level 4 Auto Spell with level 3 Fire Bolt. A separate Windows Escape sample stayed inactive. Three focused CTests passed. Visual acceptance remains open after a white Vulkan gameplay frame in the fixture. [Selected exchange](evidence/PK45.03-auto-spell-list.md#selected-server-and-windows-keyboard-verification)
+
+## 2026-12-02 — PK10.04 Vulkan world and skill chooser readback
+
+The Vulkan swapchain showed Prontera and the gameplay UI while the Windows window capture stayed white. The overlay bypass and clear-color control reproduced the capture discrepancy. Readback then showed the resolved Auto Spell labels and the presentation call returned success. The same session selected Fire Bolt and the server applied its status. All 226 application CTests passed after removing the temporary readback changes and rebuilding. [World frame diagnostic](evidence/PK10.04-login-mode-handoff.md#vulkan-world-frame-and-windows-capture)

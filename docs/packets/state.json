@@ -418,7 +418,7 @@
     "PK10.04": {
       "status": "IN_PROGRESS",
       "evidence": ["docs/packets/evidence/PK10.04-login-mode-handoff.md", "docs/packets/evidence/PK48.04-world-entry-and-companion-candidate.md"],
-      "commit_subject": "test(PK10.04): verify stock candidate character switching"
+      "commit_subject": "test(PK10.04): verify Vulkan world and skill chooser readback"
     },
     "PK11.01": {
       "status": "COMPLETED",

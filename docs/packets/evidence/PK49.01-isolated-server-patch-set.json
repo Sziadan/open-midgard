@@ -1393,6 +1393,47 @@
       "All 226 application CTests passed."
     ]
   },
+  "vulkan_world_readback": {
+    "source_commit": "939688e92ad111f716d78c557619938158ec89d3",
+    "packet_version": 20080910,
+    "diagnostic_client": {
+      "path": "build-pk49-current/client-copy/open-midgard-white-frame-diagnostic.exe",
+      "sha256": "721d3890296cfdfa502ce7cbf83a7d149303c4aa524ad7bff355e2040318d99a"
+    },
+    "diagnostic_patch": {
+      "path": "build-pk49-current/white-frame-diagnostic-only.patch",
+      "sha256": "fbede7e3d2a8602e8f5c80d5d39ae83fd1a7b433323697a123c34b2c64d6043c"
+    },
+    "diagnostic_driver": {
+      "path": "build-pk49-current/white-frame-drive-diagnostic.py",
+      "sha256": "798aabd77bd1ef76fd37433e7e202d1afadfc636b0a886f0590137db026ff917"
+    },
+    "control_results": {
+      "path": "build-pk49-current/white-frame-diagnostic-results.log",
+      "sha256": "93181adfcefb4a02177770339cf84b741321e240ea2fc05eccd26cdb1dd51d7d"
+    },
+    "world_gpu_readback": {
+      "path": "build-pk49-current/white-frame-normal-readback.png",
+      "sha256": "8b527c20df5c455329f33550d2a0a4508e804ac5ea6f9ebaabca361856d160d4"
+    },
+    "world_window_capture": {
+      "path": "build-pk49-current/white-frame-normal-window.png",
+      "sha256": "e52ae68d052db9f6f16fb6b5d2498e83b09545c9daaf4579e6c406a5713ad11f"
+    },
+    "autospell_gpu_readback": {
+      "path": "build-pk49-current/white-frame-autospell-readback.png",
+      "sha256": "e1b31a6108412e3878c8904559628cb3e9884e1ca53097fbb8ca507bb0de4b21"
+    },
+    "autospell_client_trace": {
+      "path": "build-pk49-current/white-frame-autospell-client.log",
+      "sha256": "c844398962bd1e807b63fa575183674fbb84e39d478264f8ea4653e7e3d52a09"
+    },
+    "autospell_status": {
+      "path": "build-pk49-current/autospell-visual-diagnostic-world.log",
+      "sha256": "87a24924eba2fd17d72c4b42934b4043269b71657d9396e92eb23449ea423667"
+    },
+    "captured_frame_present_result": 0
+  },
   "selected_autospell": {
     "client_build_commit": "21dccee1e5c0bedbc8845652085a841ef34d5f2a",
     "client_build_tree": "b27c045b9c42913c38ac9311e1a2f28741056a2b",
