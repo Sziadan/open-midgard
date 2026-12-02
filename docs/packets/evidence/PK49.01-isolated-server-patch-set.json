@@ -160,5 +160,166 @@
       "path": "docs/packets/evidence/PK46.02-rathena-broadcast-color-flags.patch",
       "evidence": "docs/packets/evidence/PK46.02-unmatched-registered-request-paths.md"
     }
-  ]
+  ],
+  "clean_release_build": {
+    "client_workspace_commit": "3654e145d96e0cda725cd032cf7ad4d7e8ad222e",
+    "scope": "Fresh isolated three-service build and two live fixture checks.",
+    "source_assembly": {
+      "path": "build-pk49-server/s",
+      "src_file_count": 2755,
+      "src_tree_sha256_lf": "a0ca158202dae6bf8862fb188b3bef100ed944a24285fa12aaf279e75e62d724",
+      "vendor_file_count": 454,
+      "vendor_tree_sha256": "e5f242b4589beae694a172e1bed2c5f827cbc8d0467893b7bfa494df05205dcd",
+      "tree_digest_format": "SHA-256 of UTF-8 lines containing each file hash, two spaces, relative POSIX path, and LF in sorted order",
+      "root_inputs": [
+        {
+          "path": "build-pk49-server/s/CMakeLists.txt",
+          "sha256": "dc315f372523ff1ba922da4ba99a2420ad795fa56dbf4ea346059bc285520056"
+        },
+        {
+          "path": "build-pk49-server/s/LICENSE",
+          "sha256": "8ceb4b9ee5adedde47b31e975c1d90c73ad27b6b165a1dcd80c7c545eb65b903"
+        }
+      ],
+      "source_comparison": "All src files match the earlier isolated source after LF normalization."
+    },
+    "configure_command": "cmake -S build-pk49-server/s -B build-pk49-server/b -G \"Visual Studio 17 2022\" -A x64 -DPACKETVER=20080910",
+    "build_command": "cmake --build build-pk49-server/b --config Release --target login-server char-server map-server --parallel 4",
+    "configure_exit_code": 0,
+    "build_exit_code": 0,
+    "toolchain": {
+      "cmake": "4.3.0-rc3",
+      "msvc": "19.44.35230.0",
+      "windows_sdk": "10.0.26100.0"
+    },
+    "effective_cmake_settings": {
+      "BUILD_SERVERS": "ON",
+      "CMAKE_CONFIGURATION_TYPES": "Debug;Release;MinSizeRel;RelWithDebInfo",
+      "ENABLE_WEB_SERVER": "ON",
+      "PACKETVER": "20080910",
+      "WITH_CPACK": "ON",
+      "WITH_LOCAL_MYSQL": "ON",
+      "WITH_LOCAL_PCRE": "ON",
+      "WITH_LOCAL_ZLIB": "ON",
+      "WITH_MYSQL": "ON",
+      "WITH_PCRE": "ON",
+      "WITH_ZLIB": "ON",
+      "CMAKE_GENERATOR": "Visual Studio 17 2022",
+      "CMAKE_GENERATOR_PLATFORM": "x64"
+    },
+    "reports": [
+      {
+        "path": "build-pk49-server/configure.log",
+        "sha256": "f79e93e8ab3d5d269277211bb36ae08c16210f71e7ce58b183b0024c8387f21b"
+      },
+      {
+        "path": "build-pk49-server/build.log",
+        "sha256": "8b57a33e82c270f8b2434a02e50ffca65ee9cfcfcde06107eaf0a828e6612cca"
+      },
+      {
+        "path": "build-pk49-server/profile-map.log",
+        "sha256": "dfed9fc03a144fcb20da22db40954f5f06fbe898148d85982a59049f74d38443"
+      }
+    ],
+    "services": {
+      "login-server.exe": {
+        "build_output": {
+          "path": "build-pk49-server/s/Release/login-server.exe",
+          "sha256": "ae059a20cebe0c999a4e88f26cc9fecb24c2be3c29d9f9ea207b12a571727bf4"
+        },
+        "run_copy": {
+          "path": "build-pk49-server/run/login-server.exe",
+          "sha256": "ae059a20cebe0c999a4e88f26cc9fecb24c2be3c29d9f9ea207b12a571727bf4"
+        },
+        "previous_isolated_sha256": "90e4e639c74f7b8a2ca32cfca0d3d1fa1665d4e517cec54cf2575745793f80f3"
+      },
+      "char-server.exe": {
+        "build_output": {
+          "path": "build-pk49-server/s/Release/char-server.exe",
+          "sha256": "8f743d4cc5d6b3ec84278d5f2095e574db5ea14694ae1b15f808dfb0097680f7"
+        },
+        "run_copy": {
+          "path": "build-pk49-server/run/char-server.exe",
+          "sha256": "8f743d4cc5d6b3ec84278d5f2095e574db5ea14694ae1b15f808dfb0097680f7"
+        },
+        "previous_isolated_sha256": "f52e63f63a6f4c4726f204fa72d586f7c85a9dec05b158f149fd0400d4ae4095"
+      },
+      "map-server.exe": {
+        "build_output": {
+          "path": "build-pk49-server/s/Release/map-server.exe",
+          "sha256": "33ab67492da4e2f3c47d63d41a428b52191d48bd6733e00bfe684427102b8504"
+        },
+        "run_copy": {
+          "path": "build-pk49-server/run/map-server.exe",
+          "sha256": "33ab67492da4e2f3c47d63d41a428b52191d48bd6733e00bfe684427102b8504"
+        },
+        "previous_isolated_sha256": "2aff8aa753b61dfed6eff5711b163f79738932ad91dd41d1f3955fc963e4dab6"
+      }
+    },
+    "server_runtime_libraries": [
+      {
+        "path": "build-pk49-server/run/libmysql.dll",
+        "sha256": "543b10adcc1b73cfd092042c8c5775b345ccb04dc3bdff4fc78020a981553c96"
+      },
+      {
+        "path": "build-pk49-server/run/pcre8.dll",
+        "sha256": "2b8e27c6426ca6e9ea70a574df7135349e4fc6b594f47b2a2c1555b2bb2427f3"
+      },
+      {
+        "path": "build-pk49-server/run/zlib.dll",
+        "sha256": "12d6974a65e801665b6d1c494f9ea18b498a01f50b3c4a587141a4db4b5e6fa4"
+      }
+    ],
+    "live_checks": [
+      {
+        "scenario": "homunculus-upgrade",
+        "command": "python build-pk44-server-check/runtime-acceptance/pk49-probe.py --map --companions --standalone-exe build-pk44-server-check/runtime-acceptance/standalone/open-midgard-pk49-fixture.exe",
+        "scenario_environment": {
+          "RO_WORLD_FIXTURE_HOM_SKILL_UP": "verify"
+        },
+        "probe": {
+          "path": "build-pk44-server-check/runtime-acceptance/pk49-probe.py",
+          "sha256": "7427ae9eb8e08be3e7e2096c9410951ca2d341765fb487b7c00b8ca5c08c05a4"
+        },
+        "fixture": {
+          "path": "build-pk44-server-check/runtime-acceptance/standalone/open-midgard-pk49-fixture.exe",
+          "sha256": "de01cc12d957d1c4a2d13eac9e9de7f8d7dc48db0f833269a3bccba5f16ad165"
+        },
+        "exit_code": 0,
+        "report": {
+          "path": "build-pk49-server/homunculus-upgrade.log",
+          "sha256": "e55e391b54566760b1a3fd839d389fab19be31bfc11a9a22fe8acd345923ec75"
+        },
+        "client_trace": {
+          "path": "build-pk44-server-check/runtime-acceptance/standalone/debug_hp_47624.log",
+          "sha256": "0538428e1a239dc1c92e03d15009b4c6b6ce35e363990af64b4ce8adf7c8e5a7"
+        }
+      },
+      {
+        "scenario": "mail-claim",
+        "command": "python build-pk44-server-check/runtime-acceptance/pk49-mail-claim-probe.py --map --standalone-exe build-pk44-server-check/runtime-acceptance/standalone/open-midgard-mail-claim-fixture.exe",
+        "scenario_environment": {
+          "RO_WORLD_FIXTURE_MAIL_CLAIM": "verify"
+        },
+        "probe": {
+          "path": "build-pk44-server-check/runtime-acceptance/pk49-mail-claim-probe.py",
+          "sha256": "09d36b94c70c6981c9d73709da88a22c9df56d843de9a6922f24aab03370f218"
+        },
+        "fixture": {
+          "path": "build-pk44-server-check/runtime-acceptance/standalone/open-midgard-mail-claim-fixture.exe",
+          "sha256": "b160cd577549dfcc6337eee599456a6cd9be6bd054dc8231413d32b30fb93851"
+        },
+        "exit_code": 0,
+        "report": {
+          "path": "build-pk49-server/mail-claim.log",
+          "sha256": "49ba3129e300536e93b9e536e2f5e0306fdd86c439be888743534fd6fcc30567"
+        },
+        "client_trace": {
+          "path": "build-pk44-server-check/runtime-acceptance/standalone/debug_hp_50292.log",
+          "sha256": "500e70250215617a5529fa70894f7a697e2d029eee451a61e593ab25c3c83162"
+        }
+      }
+    ],
+    "client_application_build_reference": "a7e31f58a08f1ad56c7bef5b11a1cf4cb735e568"
+  }
 }
