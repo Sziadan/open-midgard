@@ -497,6 +497,10 @@ public:
         bool awaitingReply = false;
         u64 completionSync = 0;
     } m_itemCompositionList;
+    struct GmStatusRequest {
+        std::string name;
+        u64 completionSync = 0;
+    } m_gmStatusRequest;
     unsigned m_pendingIdentifyIndex = 0;
     unsigned m_pendingIdentifyItemId = 0;
     struct ItemCompositionRequest {

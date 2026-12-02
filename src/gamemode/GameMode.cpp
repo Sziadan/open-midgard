@@ -4856,8 +4856,9 @@ bool SendTimeSyncRequest(CGameMode& mode, bool syncNow)
     // Both selected shop-list handlers send any list on this socket before the time reply.
     const bool needsShopChoiceSync = g_session.m_shopChoicePending && !g_session.m_shopChoiceCompletionSync;
     const bool needsShopBrowseSync = ro::commerce::NeedsShopBrowseCompletionSync();
+    const bool needsGmStatusSync = !mode.m_gmStatusRequest.name.empty() && !mode.m_gmStatusRequest.completionSync;
     if (!syncNow && !needsCompositionSync && !needsCompositionListSync && !needsShopChoiceSync
-        && !needsShopBrowseSync && mode.m_syncRequestId != 0
+        && !needsShopBrowseSync && !needsGmStatusSync && mode.m_syncRequestId != 0
         && now - mode.m_syncRequestTime <= intervalMs) {
         return false;
     }
@@ -4885,6 +4886,7 @@ bool SendTimeSyncRequest(CGameMode& mode, bool syncNow)
         if (needsCompositionListSync) mode.m_itemCompositionList.completionSync = mode.m_syncRequestId;
         if (needsShopChoiceSync) g_session.m_shopChoiceCompletionSync = mode.m_syncRequestId;
         if (needsShopBrowseSync) ro::commerce::MarkShopBrowsesForCompletion(mode.m_syncRequestId);
+        if (needsGmStatusSync) mode.m_gmStatusRequest.completionSync = mode.m_syncRequestId;
     }
     DbgLog("[GameMode] time sync request opcode=0x%04X tick=%u sent=%d\n",
         profile.tickSend,
@@ -11830,6 +11832,7 @@ void CGameMode::OnExit() {
     ClearCraftingSelection();
     ClearItemComposition();
     ClearItemIdentification();
+    m_gmStatusRequest = {};
     ro::commerce::CloseTransactions(m_preserveCommerceRepliesOnMapReload);
     g_session.m_showEquipmentToOthers = false;
     g_session.m_refuseRecall = false;
@@ -13089,15 +13092,16 @@ msgresult_t CGameMode::SendMsg(int msg, msgparam_t wparam, msgparam_t lparam, ms
         if (!wparam) return 0;
         const std::string_view name(reinterpret_cast<const char*>(wparam));
         if (name.empty() || name.size() > 23) return 0;
+        if (msg == 191 && !m_gmStatusRequest.name.empty()) {
+            g_windowMgr.PushChatEvent("Wait for the current character check to finish.", 7273115, 6);
+            return 0;
+        }
         const u16 opcode = msg == 104 ? 0x013f : msg == 191 ? 0x0213 : msg == 192 ? 0x0212 : 0x01ba + msg - 169;
         std::array<u8, 26> packet{static_cast<u8>(opcode), static_cast<u8>(opcode >> 8)};
         std::copy(name.begin(), name.end(), packet.begin() + 2);
         if (!CRagConnection::instance()->SendPacket(reinterpret_cast<const char*>(packet.data()),
                 static_cast<int>(packet.size()))) return 0;
-        if (msg == 191) {
-            const auto line = std::string("[ ") + std::string(name) + " ]";
-            g_windowMgr.SendMsg(1, reinterpret_cast<msgparam_t>(line.c_str()), 7273115);
-        }
+        if (msg == 191) m_gmStatusRequest.name = name;
         return 1;
     }
     case 158: {

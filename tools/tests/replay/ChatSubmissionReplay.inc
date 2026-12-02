@@ -352,9 +352,45 @@ void ChatSubmissionReplay()
         "empty or oversized GM query name emitted a request");
     std::vector<u8> checkFrame{0x13, 2, 'T', 'a', 'r', 'g', 'e', 't'};
     checkFrame.resize(26);
+    const auto statusReply = [&](const std::vector<u8>& frame) {
+        Require(bookingInput.QueueBytes(frame)
+            && ProcessGameModePacketLoop(mode, bookingInput, bookingRouter, 1).packetsDispatched == 1,
+            "check response did not reach the packet router");
+    };
+    const auto readStatusTick = [&] {
+        const auto bytes = peer.ReceiveExact(ro::net::IsLegacyMapGameplaySendProfile() ? 6 : 8);
+        Require(bytes[0] == u8(profile.tickSend) && bytes[1] == u8(profile.tickSend >> 8),
+            "check recovery sent an unexpected tick opcode");
+    };
+    Require(mode.SendTimeSyncRequest(true), "could not send an earlier time request");
+    readStatusTick();
+    const auto beforeCheck = g_windowMgr.GetChatEvents().size();
     Require(submit("/check Target") && peer.ReceiveExact(26) == checkFrame
-        && g_windowMgr.GetChatEvents().back().text == "[ Target ]",
-        "check did not send the selected frame and display the target header");
+        && g_windowMgr.GetChatEvents().size() == beforeCheck,
+        "check failed to send or displayed a target header before the reply");
+    Require(!submit("/check Other") && SelectSocket(peer.peer.value, true, false, std::chrono::milliseconds(30)) == 0,
+        "an overlapping check sent a request for a second character");
+    Require(mode.SendTimeSyncRequest(false), "pending check did not send an ordered tick");
+    readStatusTick();
+    const std::vector<u8> checkTickReply{0x7f, 0, 1, 0, 0, 0};
+    statusReply(checkTickReply);
+    Require(mode.m_gmStatusRequest.name == "Target", "older tick retired the current check");
+    std::vector<u8> summary{0x14, 2, 19};
+    summary.resize(42);
+    const auto beforeSummary = g_windowMgr.GetChatEvents().size();
+    statusReply(summary);
+    Require(g_windowMgr.GetChatEvents().size() == beforeSummary + 6
+        && g_windowMgr.GetChatEvents()[beforeSummary].text == "[ Target ]"
+        && mode.m_gmStatusRequest.name.empty(), "status reply did not display its own target header");
+    statusReply(checkTickReply);
+    Require(g_windowMgr.GetChatEvents().size() == beforeSummary + 6, "acknowledged check reported a refusal");
+    Require(submit("/check Target") && peer.ReceiveExact(26) == checkFrame
+        && mode.SendTimeSyncRequest(false), "could not send a second check and its ordered tick");
+    readStatusTick();
+    statusReply(checkTickReply);
+    Require(mode.m_gmStatusRequest.name.empty()
+        && g_windowMgr.GetChatEvents().back().text == "No status was returned for Target.",
+        "silent refusal did not release and report the check");
     auto rcFrame = checkFrame;
     rcFrame[0] = 0x12;
     Require(submit("/rc Target") && peer.ReceiveExact(26) == rcFrame,

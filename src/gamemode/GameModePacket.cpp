@@ -3629,7 +3629,7 @@ void UpdateStatusPointCost(u32 statusType, int value)
     }
 }
 
-void HandleGmStatusSummary(CGameMode&, const PacketView& packet)
+void HandleGmStatusSummary(CGameMode& mode, const PacketView& packet)
 {
     if (!packet.data || packet.packetLength != 42) {
         return;
@@ -3643,6 +3643,11 @@ void HandleGmStatusSummary(CGameMode&, const PacketView& packet)
     };
 
     // Ref Zc_Ack_Status_GM prints the inspected character's stats to chat.
+    if (!mode.m_gmStatusRequest.name.empty()) {
+        const auto header = "[ " + mode.m_gmStatusRequest.name + " ]";
+        mode.m_gmStatusRequest = {};
+        sendLine(7273115, "%s", header.c_str());
+    }
     sendLine(0xffff, "             STR=%3d      AGI=%3d      VIT=%3d      INT=%3d      DEX=%3d      LUK=%d",
         packet.data[2], packet.data[4], packet.data[6], packet.data[8], packet.data[10], packet.data[12]);
     sendLine(65335, "standard STR=%3d      AGI=%3d      VIT=%3d      INT=%3d      DEX=%3d      LUK=%2d",
@@ -3889,6 +3894,11 @@ void HandleNotifyTime(CGameMode& mode, const PacketView& packet)
     }
     if (ro::commerce::CompleteUnansweredShopBrowses(reply)) {
         g_windowMgr.PushChatEvent("The seller's shop did not respond. Select the shop again.", kSystemNoticeColor, 6);
+    }
+    if (reply && reply == mode.m_gmStatusRequest.completionSync) {
+        const auto notice = "No status was returned for " + mode.m_gmStatusRequest.name + ".";
+        mode.m_gmStatusRequest = {};
+        g_windowMgr.PushChatEvent(notice.c_str(), kSystemNoticeColor, 6);
     }
     ++mode.m_numNotifyTime;
     if (reply && reply == mode.m_syncRequestId) {
@@ -11002,6 +11012,7 @@ void HandleMapChange(CGameMode& mode, const PacketView& packet)
     mode.ClearCraftingSelection();
     mode.ClearItemComposition();
     mode.ClearItemIdentification();
+    mode.m_gmStatusRequest = {};
     mode.m_waitingItemThrowAck = 0;
     mode.m_waitingWearEquipAck = 0;
     mode.m_waitingTakeoffEquipAck = 0;
