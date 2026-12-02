@@ -6620,3 +6620,7 @@ The retained `043F` receiver preserves indefinite status icons and counts timed 
 ## 2026-12-02 — PK46.02 live ground skill request
 
 The Windows candidate cast Safety Wall at the selected cell on the isolated `20080910` server. The wall rendered and expired, and the server persisted the Blue Gemstone debit. A second cast reported the missing reagent and placed no new wall. [Ground skill evidence](evidence/PK27-ground-proceed.md#live-safety-wall-on-the-selected-server)
+
+## 2026-12-02 — PK47.04 dated client routes
+
+The April 2012 client supplies 13 map receive routes and one recruitment sender. The October 2014 client routes the 149-byte `08E3` to the character roster. Both ledgers record those results, leaving eight guarded map directions open. [Dated client analysis](evidence/PK47.04-20120410-original-map-routing.md)
