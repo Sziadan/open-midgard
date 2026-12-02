@@ -1,5 +1,7 @@
 # Packet implementation status
 
+**MVP tomb contact.** The fallback marker lets the stock Windows client click a tomb when the sprite is unavailable. The isolated selected server produced the tomb dialogue, and the same marker could be reopened after Close. [NPC contact evidence](evidence/PK46.02-map-npc-contact-request.md#selected-subtype-routes-and-mvp-tomb-contact)
+
 **GM warp and manner commands.** Windows chat invoked all four warp aliases and `/rc`. The selected-server probe verified account and rank boundaries. SQL confirmed the expected coordinates and the one targeted manner change. [Live command evidence](evidence/PK46.02-map-gm-shift-gaps.md#selected-live-warp-and-manner-commands)
 
 **Character checks.** `/check` displays the requested name with the status reply. A silent refusal releases the request after the ordered time reply, allowing a new check. [Character check evidence](evidence/PK46.02-map-gm-novice-adopt-repair-friend-gaps.md#character-check-result-ownership)

@@ -6664,3 +6664,7 @@ The client now puts the requested name and `0214` status lines together. A match
 ## 2026-12-02 — PK46.04 live GM warp and manner commands
 
 The isolated probes verified all four GM warp aliases and `/rc`. Windows input produced both issuer jumps, both target recalls and the manner success notice. Raw requests verified refusal for ordinary accounts, login-name rejection, and higher-rank recall and mute refusals. SQL confirmed positions and manner −60 for the named target alone. The production packet stream replay passed. [Live command evidence](evidence/PK46.02-map-gm-shift-gaps.md#selected-live-warp-and-manner-commands)
+
+## 2026-12-02 — PK46.04 MVP tomb contact
+
+The isolated stock client reproduced an invisible class-565 tomb when its sprite was missing. The fallback marker uses the original actor GID and the ordinary world hit test. The updated Windows client opened, closed, and reopened the server dialogue. All 226 application tests passed. [NPC contact evidence](evidence/PK46.02-map-npc-contact-request.md#selected-subtype-routes-and-mvp-tomb-contact)

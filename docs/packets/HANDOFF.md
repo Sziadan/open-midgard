@@ -2,6 +2,8 @@
 
 ## Next packet checkpoint
 
+PK46.04 NPC contact now covers an asset-missing MVP tomb through the normal Windows click and dialog close path. Preserve the actor GID and regular world hit test. The remaining contact refusal gates and matching deployed run stay open. [NPC contact evidence](evidence/PK46.02-map-npc-contact-request.md#selected-subtype-routes-and-mvp-tomb-contact)
+
 PK46.04 now has live evidence for the four GM warp aliases and `/rc`. Preserve the character-name interpretation and issuer versus target ownership. Numeric character IDs, map restrictions, autotrade and matching deployed verification remain open. [Live command evidence](evidence/PK46.02-map-gm-shift-gaps.md#selected-live-warp-and-manner-commands)
 
 PK46.04 `/check` now uses one pending name until `0214` or the matching ordered map-time reply. Keep the name and five status lines together and preserve the no-result path on a silent refusal. [Character check evidence](evidence/PK46.02-map-gm-novice-adopt-repair-friend-gaps.md#character-check-result-ownership)

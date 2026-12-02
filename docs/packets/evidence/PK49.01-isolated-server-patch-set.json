@@ -726,6 +726,70 @@
       }
     }
   },
+  "mvp_tomb_contact": {
+    "client_build_commit": "e75963f5ed1d8d81bfac58a047b958744831646b",
+    "client_build_tree": "6d1e9e7cf80c0db6fb93ca84fae92b80b2e9ec70",
+    "server_build": "combined_map_build",
+    "packet_version": 20080910,
+    "client": {
+      "path": "build-pk49-current/vending-browse-fixture/open-midgard-npc-tomb.exe",
+      "sha256": "e5b4e148231d300bb00da757c517ea393d78d397d8c1e2e40a138db04c505d26"
+    },
+    "map_server": {
+      "path": "build-pk49-diagnostics/run/map-server.exe",
+      "sha256": "aefe89817fa2238e50981daa75d54dcf640ac4654671b0b43e4370ef688d467f"
+    },
+    "fixture_probe": {
+      "path": "build-pk49-current/verify-npc-tomb-client.py",
+      "sha256": "5800ac6f47adbdc193e0e9bd5988d3df83c625fbeab7a338c630d2e4a5c4fb64"
+    },
+    "window_driver": {
+      "path": "build-pk49-current/npc-tomb-window-driver.py",
+      "sha256": "1b717ba3626b4964bf10ed5e33caa2c6d67a8cf8a8bc736ae8ef8f279aa4d93b"
+    },
+    "desktop_report": {
+      "path": "build-pk49-current/npc-tomb-world.log",
+      "sha256": "77edcdc1cff00ee94b4f78ec6c01b66e52f5d13b513c239ab360f230f5ae2bef"
+    },
+    "map_log": {
+      "path": "build-pk49-current/npc-tomb-map.log",
+      "sha256": "30b4b8d3fffd3eafcb00617f5bd0ac16fb13de5d0075bd523cd5f93100d2967a"
+    },
+    "desktop_trace": {
+      "path": "build-pk49-current/vending-browse-fixture/debug_hp_43192.log",
+      "sha256": "97335984252b9660b852d11f35392f99e7f9893a626787f88843dc4c56df55e1"
+    },
+    "baseline_trace": {
+      "path": "build-pk49-current/vending-browse-fixture/debug_hp_25008.log",
+      "sha256": "51f2946fd5f221c72ca52ed783ca75b7ce52b0905b4ef365771d8f8c6e9e557f"
+    },
+    "marker_view": {
+      "path": "build-pk49-current/npc-tomb-marker.png",
+      "sha256": "24477bdf3308b3a45ebfdc69915216162526620f34c787c470d12dfeba8393fe"
+    },
+    "dialog_view": {
+      "path": "build-pk49-current/npc-tomb-dialog.png",
+      "sha256": "e9a437a621821add63cd3c6fe58855787397bb52ce31b36584b8bc9e066e22a9"
+    },
+    "reopened_view": {
+      "path": "build-pk49-current/npc-tomb-reopen.png",
+      "sha256": "952a6d0b6a27ee5c7c33e49cdd5f936154b3f2074fa0193590bf94111964d46e"
+    },
+    "ctest_report": {
+      "path": "build-pk48-acceptance/pk46-npc-tomb-ctest.log",
+      "sha256": "aab0c0aa510ab5b33579a84c6bbd2dc29eb0c0fa722043303ca563a8091ac272"
+    },
+    "exit_codes": {
+      "desktop": 0,
+      "ctest": 0
+    },
+    "verified": [
+      "The baseline decoded the selected 0078 tomb spawn and name but reported missing class-565 sprite assets and no billboard.",
+      "The stock Windows candidate showed the fallback marker after the isolated boss defeat. Clicking it opened the selected server dialogue with the same actor GID.",
+      "The trace records two successful contact sends and two close sends for the same GID. The scripted fixture produced the Unknown killer label.",
+      "All 226 application CTests passed."
+    ]
+  },
   "gm_warp_and_manner": {
     "client_build_commit": "f464e4b4326f2e6c8f563607bf0eda06ee13b9e3",
     "client_build_tree": "efec9bb0097ca95bf36834340c20dc0b4338e679",
