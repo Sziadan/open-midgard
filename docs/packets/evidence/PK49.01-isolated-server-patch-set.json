@@ -1393,6 +1393,66 @@
       "All 226 application CTests passed."
     ]
   },
+  "selected_npc_refine": {
+    "source_commit": "50a8a0173e012746afc14e3c37e9671d9ebd884a",
+    "packet_version": 20080910,
+    "map_server": {
+      "path": "build-pk49-diagnostics/run/map-server.exe",
+      "sha256": "aefe89817fa2238e50981daa75d54dcf640ac4654671b0b43e4370ef688d467f"
+    },
+    "diagnostic_client": {
+      "path": "build-pk49-current/client-copy/open-midgard-npc-refine.exe",
+      "sha256": "f9c69819b3314d9cc8191d2624fb14e6a635b4d030189eeaf2334aacd22f2480"
+    },
+    "diagnostic_patch": {
+      "path": "build-pk49-current/npc-refine-diagnostic-only.patch",
+      "sha256": "f2533c30a77d6c975435d6c71732a7d60c6d610950180573c8ca916c200672ef"
+    },
+    "wire_probe": {
+      "path": "build-pk49-current/verify-npc-refine-wire.py",
+      "sha256": "97fb213a2aa5c251600263d0ce0df2347e6fbc514b217492802dfe67e39a943f"
+    },
+    "wire_results": {
+      "path": "build-pk49-current/npc-refine-wire.log",
+      "sha256": "ad827820e39249fd7ece1724d4b5e93d917d7e83c9fc244e6c9bccf598cbea4b"
+    },
+    "desktop_probe": {
+      "path": "build-pk49-current/verify-npc-refine-client.py",
+      "sha256": "77d4647fb206da8c4bd0b524784baab6095205cb5bbdd563320b2108361432b1"
+    },
+    "desktop_driver": {
+      "path": "build-pk49-current/npc-refine-window-driver.py",
+      "sha256": "5db5854e2aaa18b6a46877ef9f5906dd71b60d5919bda8b57817dd7f91aaedf1"
+    },
+    "desktop_results": {
+      "path": "build-pk49-current/npc-refine-world.log",
+      "sha256": "5968f93324da945aa97de302f520fce98c5cb9be2f022c6aff828043b1f91a91"
+    },
+    "desktop_trace": {
+      "path": "build-pk49-current/npc-refine-client.log",
+      "sha256": "c3d874fec6a7d05f4bf6912901985678dc2c4bf7adbfcb0df5d83c95304e7fea"
+    },
+    "baseline_gpu_readback": {
+      "path": "build-pk49-current/npc-refine-options.png",
+      "sha256": "56b975b3d9afdfce44a2fe071f9cd775eb1bd9ae987d156c36f7916c50668dd1"
+    },
+    "menu_gpu_readback": {
+      "path": "build-pk49-current/npc-refine-fixed-menu.png",
+      "sha256": "3da266486f17d91c712b7688e3c309ab04a78dfbe2e27e9dcd7fb822b742883e"
+    },
+    "success_gpu_readback": {
+      "path": "build-pk49-current/npc-refine-fixed-success.png",
+      "sha256": "59aeaf270758d150025c022f3d8e3a383dc440e578fe922441c84793c18bb17c"
+    },
+    "downgrade_gpu_readback": {
+      "path": "build-pk49-current/npc-refine-fixed-downgrade.png",
+      "sha256": "dba8fd202b4692f78a7620dd3215eec1642ca0d6f3724d77b693eeed8fadd597"
+    },
+    "break_gpu_readback": {
+      "path": "build-pk49-current/npc-refine-fixed-broken.png",
+      "sha256": "ccf1539b4b94b9b72ff15e695dd06a0d0107fa9a5231839285b23c493890ed2f"
+    }
+  },
   "selected_equipment_inspection": {
     "source_commit": "fa4f6916962f67fa3a4b0c815ed1a1397cc1896a",
     "packet_version": 20080910,

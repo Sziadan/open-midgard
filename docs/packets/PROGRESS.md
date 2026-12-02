@@ -6736,3 +6736,7 @@ The isolated character and map services verified ordinary refusal for private ge
 ## 2026-12-02 — PK49.01 local input refresh and standalone picker
 
 The refreshed standalone build caught a fixture that lacked the NPC body-visibility state used by the production picker. Commit `225029c1` restores the build and verifies an overlapping hidden NPC falls through to the visible actor. All 226 application and 484 standalone tests passed. The manifest pins the candidate and combined services and records the former reference path mismatches. It carries forward the six unreviewed discovery rows, eight unknown historical directions, and 21 open steps. [Local release inputs](evidence/PK49.01-current-inputs.json)
+
+## 2026-12-02 — PK46.04 selected NPC refine
+
+The Windows fixture reproduced NPC choices hidden under Equipment. Commit `50a8a017` raised the menu to the NPC input layer. The isolated server, wire probe and Windows readback verified success, downgrade and break with an equipped carded weapon and its detail displayed. [NPC refine evidence](evidence/PK35.02-refine-production-verification.md#live-npc-refine-with-equipped-item-detail)
