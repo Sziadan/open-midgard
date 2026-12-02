@@ -1,5 +1,7 @@
 # Packet implementation status
 
+**Full-width status.** On the isolated selected server, the stock Windows client showed STR 256 and its separate −7 equipment modifier after a successful upgrade and after returning from the roster. A map status update retains the exact base through capped acknowledgements. [Full-width status evidence](evidence/PK45.03-status-point-cost.md#full-width-base-stats-and-signed-bonuses)
+
 **Status point allocation.** The status controls follow the server's cost and points. Stock Windows verified an upgrade from STR 99 to 100, a zero cost at the cap and one remaining point after logout. A raw burst verified rejection at the cap, with insufficient points and for an invalid stat ID. [Status increase evidence](evidence/PK46.02-map-status-increase-request.md#server-configured-cap-and-live-windows-acceptance)
 
 **Ordinary shop and vending recovery.** The client now releases a silent NPC shop choice or vending browse when the ordered map-time reply arrives. The isolated Windows client recovered from an NPC refusal and reopened the same shop. A paired isolated Windows run verified the vending permission notice, silent refusal during an NPC dialog and a Qt board retry that opened the same quote. Production replay covers overlapping sellers and board removal and reappearance. Matching deployed verification remains open. [NPC transactions](evidence/PK37.09-npc-transactions.md#recovery-after-a-silent-choice-refusal) [Vending browses](evidence/PK37.02-vending-snapshots.md#overlapping-browse-requests)

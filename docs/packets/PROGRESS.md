@@ -6652,3 +6652,7 @@ The pinned PE tables and original send branch establish a November 2010 map `086
 ## 2026-12-02 — PK46.04 server-configured stat caps
 
 The status panel now follows the server-provided cost above STR 99. The stock Windows client reached STR 100 on the isolated selected server and persisted its one remaining point. A raw request burst confirmed a single success and three ordered refusals. The deployment-disabled build passed all 226 application tests. Matching deployed verification remains open. [Status increase evidence](evidence/PK46.02-map-status-increase-request.md#server-configured-cap-and-live-windows-acceptance)
+
+## 2026-12-02 — PK45.03 full-width status and signed bonuses
+
+The status panel now displays the full map base and signed bonus from `0141`. The stock Windows client reached STR 256 with a −7 modifier on the isolated selected server and restored both values after roster return. SQL confirmed the full base and point debit. The deployment-disabled build passed all 226 application checks, including a replay that keeps the full value through a capped acknowledgement. [Full-width status evidence](evidence/PK45.03-status-point-cost.md#full-width-base-stats-and-signed-bonuses)

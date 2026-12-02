@@ -726,6 +726,75 @@
       }
     }
   },
+  "full_width_primary_stats": {
+    "client_build_commit": "27bbce179f6c30ee1860a2633fd7438c510cbf81",
+    "client_build_tree": "0954c7f080abf872c7134e5d6b9ec0ac9d348891",
+    "packet_version": 20080910,
+    "server_build": "combined_map_build",
+    "fixture_changes": [
+      "isolated max_parameter: 256",
+      "fixture Knife bonus bStr,-7",
+      "initial STR 255 and 30 points"
+    ],
+    "client": {
+      "path": "build-pk49-current/vending-browse-fixture/open-midgard-full-stat.exe",
+      "sha256": "07633034555f61b662f057451967afed44ecfd8d5b45e8bba6f6652a8e13a265"
+    },
+    "map_server": {
+      "path": "build-pk49-diagnostics/run/map-server.exe",
+      "sha256": "aefe89817fa2238e50981daa75d54dcf640ac4654671b0b43e4370ef688d467f"
+    },
+    "probe": {
+      "path": "build-pk49-current/verify-full-stat.py",
+      "sha256": "80867addff9b02b43d5e39f5ab1207eeda9bd635333b6116f93a32b28fee4ca5"
+    },
+    "window_driver": {
+      "path": "build-pk49-current/full-stat-window-driver.py",
+      "sha256": "6ba5d2fb13fb26b1ecf2cf44754d65012d96469ac179f7cc25196604a2ad1700"
+    },
+    "report": {
+      "path": "build-pk49-current/full-stat-world.log",
+      "sha256": "049b0185d41c6486bffb72b01633a21764c3e665cdfb618d1403c9c6fe5ead34"
+    },
+    "trace": {
+      "path": "build-pk49-current/vending-browse-fixture/debug_hp_46380.log",
+      "sha256": "394c35b9612d9cd6c6d0792353621cf3ae281d3d54afb8d98a6e9a9f3b2bb2e3"
+    },
+    "before": {
+      "path": "build-pk49-current/full-stat-before.png",
+      "sha256": "46ae852c2454b890829ee16e57da86787207b81b9eeba2d93cde0b8bdbfbdbe2"
+    },
+    "after": {
+      "path": "build-pk49-current/full-stat-after.png",
+      "sha256": "28fc150af5bb068327c4fe737b37fb54aa6431e86dfdb482052b6767816473f5"
+    },
+    "roster": {
+      "path": "build-pk49-current/full-stat-roster.png",
+      "sha256": "f22a1614a87f693d59419e6c00efd406cdea6bc818750d9ab654107dc9f9f4cc"
+    },
+    "reentry": {
+      "path": "build-pk49-current/full-stat-reentry.png",
+      "sha256": "45377675faad00d17ca908d0ecfb0a4b15e009e8b18e0e68ed04d87da827bafd"
+    },
+    "replay_binary": {
+      "path": "build-pk48-acceptance/packet_stream_replay_checks.exe",
+      "sha256": "0594e2cf82c034d0cd5f53aa5bc0e018cf64f7070dc16f61a01f7dad9104f773"
+    },
+    "ctest_report": {
+      "path": "build-pk48-acceptance/pk45-full-stat-ctest.log",
+      "sha256": "e03c335be4521b9e848532ecb8fbb66930f05289d6e25798498716c1914f90eb"
+    },
+    "exit_codes": {
+      "probe": 0,
+      "ctest": 0
+    },
+    "verified": [
+      "A stock Windows status button sent the one STR request at STR 255 with a -7 equipment modifier, cost 27 and 30 points.",
+      "The world displayed exact STR 256 and the -7 modifier after the successful allocation and kept three points.",
+      "The roster displayed its capped STR 255. Re-entering the same character restored the world status display STR 256 with the -7 modifier.",
+      "SQL after normal exit recorded STR 256, AGI 1 and three remaining points. All 226 application CTests passed."
+    ]
+  },
   "status_point_configured_cap": {
     "client_build_commit": "0ea92a174e577f4c20fb69c9f7885173ccf679d1",
     "client_build_tree": "818247f625a4247237f2f901a7724dcc6283fe91",

@@ -1713,6 +1713,7 @@
       "status": "IN_PROGRESS",
       "evidence": [
         "docs/packets/evidence/PK45.03-map-info-semantics.md",
+        "docs/packets/evidence/PK45.03-status-point-cost.md",
         "docs/packets/evidence/PK45.03-npc-number-input.md",
         "docs/packets/evidence/PK45.03-npc-string-input.md",
         "docs/packets/evidence/PK45.03-npc-menu-input.md",
@@ -1843,7 +1844,7 @@
         "docs/packets/evidence/PK45.03-map-receive-crosswalk.csv",
         "docs/packets/evidence/PK48.04-world-entry-and-companion-candidate.md"
       ],
-      "commit_subject": "fix(PK45.03): preserve movement prediction delay across rollover"
+      "commit_subject": "packet(PK45.03): preserve full-width primary stats"
     },
     "PK45.04": {
       "status": "IN_PROGRESS",
