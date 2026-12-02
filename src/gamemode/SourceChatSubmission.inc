@@ -246,7 +246,7 @@ bool CGameMode::SendBufferedSourceChat(int operation,const std::string& target)
     const bool whisper=operation==11;
     std::string text(g_windowMgr.GetChatMsg());
     if(text.empty() || g_session.IsStatusIconActive(107) || (operation==72 && !g_session.GetNumParty())
-        || (operation==142 && !g_session.m_guildWindow.id))return false;
+        || (operation==142 && !g_session.m_localGuild.guildId))return false;
     if(whisper && text.size()>222)text.resize(222);
     auto& filter=ro::GetMannerFilter();filter.EnsureLoaded();
     const auto reject=[&](int id,const char* fallback){
@@ -301,7 +301,7 @@ msgresult_t CGameMode::ProcessSourceTalk(int type,const std::array<std::string,3
             ?m_sourceChatInputServices->readModifiers()
             :ro::chat::SourceChatModifiers{IsSourceModifierDown(VK_CONTROL),IsSourceModifierDown(VK_MENU)};
         const int operation=ro::chat::SourceChatRoute(type,text,g_session.m_talkType,g_session.m_isBattleChat,
-            g_session.GetNumParty()!=0,g_session.m_guildWindow.id!=0,keys);
+            g_session.GetNumParty()!=0,g_session.m_localGuild.guildId!=0,keys);
         g_windowMgr.SetChatMsg(text);
         return operation?SendMsg(operation,0,0,0):0;
     }

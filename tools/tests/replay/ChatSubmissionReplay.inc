@@ -49,6 +49,7 @@ void ChatSubmissionReplay()
         bool fixedCamera=g_session.m_isFixedCamera;
         std::vector<std::pair<int,int>> flags=g_session.m_cmdOnOffSet;
         std::list<FRIEND_INFO> party=g_session.GetPartyList();ro::guild::WindowState guild=g_session.m_guildWindow;
+        decltype(g_session.m_localGuild) affiliation=g_session.m_localGuild;
         ro::MannerFilter filter=ro::GetMannerFilter();std::vector<ACTIVE_STATUS_ICON> icons=g_session.GetActiveStatusIcons();
         std::string pending=g_windowMgr.GetChatMsg();std::array<char,25> name{};
         std::vector<std::string> cachedHistory=g_windowMgr.m_chatInputHistory;
@@ -66,6 +67,7 @@ void ChatSubmissionReplay()
             g_session.m_talkType=talk;g_session.m_isBattleChat=battle;g_session.m_isMinEffect=minimum;g_session.m_isMinEffectOld=oldMinimum;
             g_session.m_onAutoMSG=autoReply;g_session.m_isFixedCamera=fixedCamera;
             g_session.m_cmdOnOffSet=std::move(flags);g_session.m_partyList=std::move(party);g_session.m_guildWindow=std::move(guild);
+            g_session.m_localGuild=std::move(affiliation);
             ro::GetMannerFilter()=std::move(filter);g_windowMgr.SetChatMsg(pending);
             g_windowMgr.m_chatInputHistory=std::move(cachedHistory);g_windowMgr.m_chatWhisperTargetText=cachedTarget;g_windowMgr.m_chatInputText=cachedInput;
             g_windowMgr.m_chatActiveInputField=cachedActive;g_windowMgr.m_chatScrollLineOffset=cachedScroll;
@@ -251,7 +253,16 @@ void ChatSubmissionReplay()
     Require(submit(" /am","Peer"),"leading space should select whisper11");whispered("Peer"," /am");Require(!g_session.m_onAutoMSG,"main source caller trimmed before slash predicate");
     FRIEND_INFO member{};member.AID=99;member.isValid=true;member.characterName="Member";g_session.m_partyList.push_back(member);
     Require(submit("%party"),"percent party route failed");named(profile.partyMessage,"party");
-    g_session.m_guildWindow.id=42;Require(submit("$guild"),"dollar guild route failed");named(profile.guildMessage,"guild");
+    g_session.m_localGuild={};
+    g_session.m_guildWindow={};
+    std::array<u8,43> guildAffiliation{0x6c,0x01,42};
+    PacketView guildPacket{};
+    int guildBytes=0;
+    Require(TryReadPacket(guildAffiliation.data(),guildAffiliation.size(),guildPacket,guildBytes)
+        && guildBytes==guildAffiliation.size() && bookingRouter.Dispatch(mode,guildPacket)
+        && g_session.m_localGuild.guildId==42 && !g_session.m_guildWindow.id,
+        "selected guild affiliation did not establish membership before guild window data");
+    Require(submit("$guild"),"dollar guild route required a guild window summary");named(profile.guildMessage,"guild");
     const std::string maxGroupBody(254, 'g');
     const std::string oversizedGroupBody(255, 'x');
     for (const auto& [operation, opcode] : {std::pair{72, profile.partyMessage}, std::pair{142, profile.guildMessage}}) {
@@ -280,7 +291,13 @@ void ChatSubmissionReplay()
     Require(!submit("%repeat") && g_windowMgr.GetChatEvents().back().text=="REPEAT" && std::string(g_windowMgr.GetChatMsg()).empty(),"shared source repeat state did not reject/clear across public/private/party");
     Require(!submit("forbidden") && g_windowMgr.GetChatEvents().back().text=="MANNER" && std::string(g_windowMgr.GetChatMsg()).empty(),"manner rejection did not own manager clear");
     g_session.SetActiveStatusIcon(107,true,0);Require(!submit("berserk") && std::string(g_windowMgr.GetChatMsg())=="berserk","Berserk should retain source message");g_session.SetActiveStatusIcon(107,false,0);
-    g_session.m_guildWindow.id=0;Require(!submit("/gc stale guild") && std::string(g_windowMgr.GetChatMsg())=="stale guild","guild guard should retain parser-owned tail");
+    guildAffiliation[2]=0;
+    Require(bookingRouter.Dispatch(mode,guildPacket) && !g_session.m_localGuild.guildId,
+        "selected guild affiliation did not clear membership");
+    g_session.m_guildWindow.id=42;
+    Require(!submit("/gc stale guild") && std::string(g_windowMgr.GetChatMsg())=="stale guild",
+        "a stale guild window summary authorized direct guild chat");
+    Require(!submit("$stale guild prefix"),"a stale guild window summary authorized a guild prefix");
     Require(!submit("%") && std::string(g_windowMgr.GetChatMsg())=="%","empty percent prefix should not clear source message");
     Require(SelectSocket(peer.peer.value,true,false,std::chrono::milliseconds(20))==0,"rejected source messages leaked packets");
     const bool previousMinEffect = g_session.m_isMinEffect;

@@ -420,7 +420,8 @@
                     "regional Merchant row did not reach the source Up route");
                 g_windowMgr.DeleteWindow(menu);
 
-                g_session.m_guildWindow.id = g_session.m_localGuild.guildId = 1;
+                g_session.m_guildWindow.id = 0;
+                g_session.m_localGuild.guildId = 1;
                 clickCommandIndex(9);
                 Require(g_windowMgr.m_guildWnd, "regional guild row did not open its owner");
                 std::vector<u8> guildRequests{0x4d, 0x01};

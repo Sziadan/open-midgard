@@ -2332,7 +2332,7 @@ bool UIWindowMgr::ProcessSourceCommandWindowKey(int key)
     case 81:button=129;break;case 83:button=130;break;case 86:button=136;break;
     case 67:case 73:case 90:case 72:case 77:case 76:return false; // Selected defaults, not missing routes.
     case 71:
-        if(m_basicInfoWnd && g_session.m_guildWindow.id){if(m_guildWnd)DeleteWindow(m_guildWnd);else MakeWindow(WID_GUILDWND);}return true;
+        if(m_basicInfoWnd && g_session.m_localGuild.guildId){if(m_guildWnd)DeleteWindow(m_guildWnd);else MakeWindow(WID_GUILDWND);}return true;
     case 80:
         if(m_basicInfoWnd){if(m_partyOptionWnd)DeleteWindow(m_partyOptionWnd);
             else if(g_session.GetNumParty()!=0){auto* window=static_cast<UIPartyOptionWnd*>(MakeWindow(WID_PARTYOPTIONWND));if(window)window->OpenConfigureDialog();}}

@@ -12,7 +12,7 @@ void CheckQtGroupChatSend(QGuiApplication& app, QQuickView& view, QtUiState* sta
         std::string refuseName = mode.m_refuseWhisperName;
         std::list<FRIEND_INFO> party = g_session.GetPartyList();
         u32 accountId = g_session.m_aid;
-        u32 guild = g_session.m_guildWindow.id;
+        u32 guild = g_session.m_localGuild.guildId;
         int talk = g_session.m_talkType;
         bool battle = g_session.m_isBattleChat;
         std::array<bool, 13> battleFilters = g_session.m_battleMsgOnOffSet;
@@ -34,7 +34,7 @@ void CheckQtGroupChatSend(QGuiApplication& app, QQuickView& view, QtUiState* sta
             g_session.ClearParty();
             for (const auto& member : party) g_session.AddMemberToParty(member);
             g_session.m_aid = accountId;
-            g_session.m_guildWindow.id = guild;
+            g_session.m_localGuild.guildId = guild;
             g_session.m_talkType = talk;
             g_session.m_isBattleChat = battle;
             g_session.m_battleMsgOnOffSet = battleFilters;
@@ -70,7 +70,7 @@ void CheckQtGroupChatSend(QGuiApplication& app, QQuickView& view, QtUiState* sta
     member.isValid = true;
     member.characterName = "Peer";
     g_session.AddMemberToParty(member);
-    g_session.m_guildWindow.id = 42;
+    g_session.m_localGuild.guildId = 42;
     g_session.m_talkType = 2;
     g_session.m_isBattleChat = true;
     std::snprintf(g_session.m_playerName, sizeof(g_session.m_playerName), "%s", "QtGroup");
@@ -231,7 +231,7 @@ void CheckQtGroupChatSend(QGuiApplication& app, QQuickView& view, QtUiState* sta
     requireBattleRows({"QtGroup : party patrol", "Mate : guild only", "Peer : party combined", "Mate : guild combined"});
 
     g_session.ClearParty();
-    g_session.m_guildWindow.id = 0;
+    g_session.m_localGuild.guildId = 0;
     submit("%private party");
     submit("$private guild");
     submit("%");
