@@ -2062,9 +2062,10 @@
         "docs/packets/evidence/PK47.04-later-c2s-profiles.md",
         "docs/packets/evidence/PK47.04-later-map-notices.md",
         "docs/packets/evidence/PK45.03-timed-status-icon-043f.md",
-        "docs/packets/evidence/PK47.04-20120410-original-map-routing.md"
+        "docs/packets/evidence/PK47.04-20120410-original-map-routing.md",
+        "docs/packets/evidence/PK47.04-2010-2011-original-client-routing.md"
       ],
-      "commit_subject": "docs(PK47.04): resolve fifteen historical packet routes"
+      "commit_subject": "docs(PK47.04): pin 2010 and 2011 character routes and map defaults"
     },
     "PK48.01": {
       "status": "COMPLETED",
