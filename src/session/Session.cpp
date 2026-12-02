@@ -1451,6 +1451,7 @@ void CSession::SetPlayerPosDir(int x, int y, int dir)
 void CSession::SetSelectedCharacterAppearance(const CHARACTER_INFO& info)
 {
     m_selectedCharacterInfo = info;
+    m_mapPrimaryStatBases = {};
     m_playerFont = 0;
     // Character-list speed belongs to the selected character. Do not retain
     // another character's buffed speed when returning to character selection.

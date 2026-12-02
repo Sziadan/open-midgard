@@ -1690,30 +1690,19 @@ const PrimaryStatFields* FindPrimaryStat(u32 statusType)
     return &kPrimaryStatFields[statusType - kStatusStr];
 }
 
-void ApplyPrimaryStatBase(CGameMode& mode, const PrimaryStatFields& fields, s32 base)
+void ApplyPrimaryStatBase(CGameMode& mode, std::size_t index, s32 base, bool capped)
 {
+    const auto& fields = kPrimaryStatFields[index];
+    auto& previous = g_session.m_mapPrimaryStatBases[index];
+    // Both 00BD and 00BC cap the base byte at 255. 0141 supplies the exact value.
+    if (capped && base == 0xff && previous.value_or(0) > 0xff) base = *previous;
+    base = (std::max)(base, 0);
+    previous = base;
     if (auto* character = g_session.GetMutableSelectedCharacterInfo()) {
-        character->*fields.cardBase = static_cast<u8>(std::clamp<s32>(base, 0, 0xff));
+        character->*fields.cardBase = static_cast<u8>((std::min)(base, 0xff));
     }
     if (auto* player = mode.m_world ? mode.m_world->m_player : nullptr) {
         player->*fields.actorTotal = ClampPrimaryStatTotal(base, g_session.*fields.bonus);
-    }
-}
-
-void SyncLocalPlayerPrimaryStatsFromSession(CGameMode& mode)
-{
-    CPlayer* player = mode.m_world ? mode.m_world->m_player : nullptr;
-    if (!player) {
-        return;
-    }
-
-    const CHARACTER_INFO* info = g_session.GetSelectedCharacterInfo();
-    if (!info) {
-        return;
-    }
-
-    for (const auto& fields : kPrimaryStatFields) {
-        player->*fields.actorTotal = ClampPrimaryStatTotal(info->*fields.cardBase, g_session.*fields.bonus);
     }
 }
 
@@ -1773,13 +1762,8 @@ void ApplyStatusBaseAndCostSummary(CGameMode& mode,
     const std::array<int, 6>& statCosts)
 {
     g_session.SetStatusPoints(statusPoint);
-    if (CHARACTER_INFO* info = g_session.GetMutableSelectedCharacterInfo()) {
-        info->Str = static_cast<u8>((std::min)(baseStats[0], 0xFF));
-        info->Agi = static_cast<u8>((std::min)(baseStats[1], 0xFF));
-        info->Vit = static_cast<u8>((std::min)(baseStats[2], 0xFF));
-        info->Int = static_cast<u8>((std::min)(baseStats[3], 0xFF));
-        info->Dex = static_cast<u8>((std::min)(baseStats[4], 0xFF));
-        info->Luk = static_cast<u8>((std::min)(baseStats[5], 0xFF));
+    for (std::size_t index = 0; index < baseStats.size(); ++index) {
+        ApplyPrimaryStatBase(mode, index, baseStats[index], true);
     }
 
     g_session.m_standardStr = (std::max)(0, statCosts[0]);
@@ -1788,7 +1772,6 @@ void ApplyStatusBaseAndCostSummary(CGameMode& mode,
     g_session.m_standardInt = (std::max)(0, statCosts[3]);
     g_session.m_standardDex = (std::max)(0, statCosts[4]);
     g_session.m_standardLuk = (std::max)(0, statCosts[5]);
-    SyncLocalPlayerPrimaryStatsFromSession(mode);
 }
 
 bool ApplySelfStatusUpdateToSession(u32 statusType, u32 value)
@@ -3605,7 +3588,7 @@ bool ApplySelfStatUpdate(CGameMode& mode, u32 statusType, s32 baseValue, s32 plu
     if (!fields) return false;
 
     g_session.*fields->bonus = plusValue;
-    ApplyPrimaryStatBase(mode, *fields, baseValue);
+    ApplyPrimaryStatBase(mode, statusType - kStatusStr, baseValue, false);
     return true;
 }
 
@@ -3858,8 +3841,8 @@ void HandleStatusChangeAck(CGameMode& mode, const PacketView& packet)
         return;
     }
 
-    if (const auto* fields = FindPrimaryStat(statusType)) {
-        ApplyPrimaryStatBase(mode, *fields, value);
+    if (FindPrimaryStat(statusType)) {
+        ApplyPrimaryStatBase(mode, statusType - kStatusStr, value, true);
     }
     InvalidateStatusWindows();
 }

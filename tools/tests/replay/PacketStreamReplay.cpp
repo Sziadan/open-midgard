@@ -9179,6 +9179,7 @@ void StatusIncreaseProductionSendReplay()
     const int oldCost = g_session.m_standardStr;
     const int oldBonus = g_session.m_plusStr;
     if (!g_session.GetSelectedCharacterInfo()) g_session.SetSelectedCharacterAppearance({});
+    const auto oldMapStatBases = g_session.m_mapPrimaryStatBases;
     auto* character = g_session.GetMutableSelectedCharacterInfo();
     const u8 oldStrength = character ? character->Str : 0;
     g_session.SetStatusPoints(12);
@@ -9203,17 +9204,24 @@ void StatusIncreaseProductionSendReplay()
     reply({0xbc, 0, 13, 0, 1, 255});
     reply({0x41, 0x01, 13, 0, 0, 0, 0x04, 0x01, 0, 0, 3, 0, 0, 0});
     Require(player.m_Str == 263, "full-width stat update did not replace the capped acknowledgment");
+    UIStatusWnd status;
+    status.SetShow(1);
+    UIStatusWnd::DisplayData display;
+    reply({0xbc, 0, 13, 0, 1, 255});
+    Require(status.GetDisplayDataForQt(&display) && display.baseStats[0] == 260 && display.plusStats[0] == 3
+        && character->Str == 255 && player.m_Str == 263,
+        "capped acknowledgement replaced the full-width status display or actor total");
     reply(Unhex("41010d00000064000000f9ffffff"));
     Require(player.m_Str == 93 && g_session.m_plusStr == -7 && (!character || character->Str == 100),
         "signed 0141 bonus did not reach the selected character and actor");
+    Require(status.GetDisplayDataForQt(&display) && display.baseStats[0] == 100 && display.plusStats[0] == -7,
+        "status display lost the signed 0141 bonus or retained the previous base");
     const auto oversized = Unhex("41010d000000010000000000000000");
     Require(router.Dispatch(mode, {0x0141, 15, oversized.data()}), "0141 stat route missing");
     reply(Unhex("41017f0000000100000000000000"));
     Require(player.m_Str == 93 && g_session.m_plusStr == -7 && (!character || character->Str == 100)
         && g_session.GetStatusPoints() == 7 && g_session.m_standardStr == 6,
         "malformed or unknown 0141 changed the strength, points or cost");
-    UIStatusWnd status;
-    status.SetShow(1);
     UIStatusWnd::QtButtonDisplay increaseStr;
     reply({0xbc, 0, 13, 0, 1, 99});
     Require(character && character->Str == 99 && status.GetQtIncrementButtonDisplayForQt(0, &increaseStr)
@@ -9229,6 +9237,7 @@ void StatusIncreaseProductionSendReplay()
     g_session.SetStatusPoints(oldPoints);
     g_session.m_standardStr = oldCost;
     g_session.m_plusStr = oldBonus;
+    g_session.m_mapPrimaryStatBases = oldMapStatBases;
     if (character) character->Str = oldStrength;
     mode.m_world = nullptr;
     world.m_player = nullptr;

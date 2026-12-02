@@ -312,6 +312,7 @@ public:
     std::array<bool, 13> m_battleMsgOnOffSet = {
         true, true, true, true, true, true, true, true, true, true, true, true, true
     };
+    std::array<std::optional<s32>, 6> m_mapPrimaryStatBases{};
     int m_plusStr = 0;
     int m_plusAgi = 0;
     int m_plusVit = 0;

@@ -469,8 +469,9 @@ void UIStatusWnd::OnDraw()
                 const int y = m_y + statusLayout::rowY(index) + 4;
                 DrawWindowText(hdc, m_x + 12, y, names[index], RGB(37,49,60));
                 DrawRightAlignedValue(hdc, m_x + 78, y, std::to_string(data.baseStats[index]));
-                DrawWindowText(hdc, m_x + 82, y, "+", RGB(98,110,120));
-                DrawRightAlignedValue(hdc, m_x + 132, y, std::to_string(data.plusStats[index]));
+                const auto bonus = static_cast<std::int64_t>(data.plusStats[index]);
+                DrawWindowText(hdc, m_x + 82, y, bonus < 0 ? "-" : "+", RGB(98,110,120));
+                DrawRightAlignedValue(hdc, m_x + 132, y, std::to_string(bonus < 0 ? -bonus : bonus));
                 DrawRightAlignedValue(hdc, m_x + 204, y, std::to_string(data.statCosts[index]));
             }
             const char* labels[] = {"Atk", "Def", "Matk", "Mdef", "Hit", "Flee", "Crit", "Aspd"};
@@ -746,12 +747,8 @@ UIStatusWnd::DisplayData UIStatusWnd::BuildDisplayData() const
     }
     data.statusPoint = g_session.GetStatusPoints();
 
-    data.plusStats[0] = (std::max)(0, g_session.m_plusStr);
-    data.plusStats[1] = (std::max)(0, g_session.m_plusAgi);
-    data.plusStats[2] = (std::max)(0, g_session.m_plusVit);
-    data.plusStats[3] = (std::max)(0, g_session.m_plusInt);
-    data.plusStats[4] = (std::max)(0, g_session.m_plusDex);
-    data.plusStats[5] = (std::max)(0, g_session.m_plusLuk);
+    data.plusStats = {g_session.m_plusStr, g_session.m_plusAgi, g_session.m_plusVit,
+        g_session.m_plusInt, g_session.m_plusDex, g_session.m_plusLuk};
 
     data.statCosts[0] = (std::max)(0, g_session.m_standardStr);
     data.statCosts[1] = (std::max)(0, g_session.m_standardAgi);
@@ -796,6 +793,9 @@ UIStatusWnd::DisplayData UIStatusWnd::BuildDisplayData() const
         }
     }
 
+    for (std::size_t index = 0; index < data.baseStats.size(); ++index) {
+        data.baseStats[index] = g_session.m_mapPrimaryStatBases[index].value_or(data.baseStats[index]);
+    }
     return data;
 }
 

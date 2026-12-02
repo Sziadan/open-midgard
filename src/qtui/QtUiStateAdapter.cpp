@@ -474,6 +474,9 @@ QString FormatBaseStatusText(int baseValue, int plusValue)
     if (plusValue > 0) {
         return QStringLiteral("%1+%2").arg(baseValue).arg(plusValue);
     }
+    if (plusValue < 0) {
+        return QStringLiteral("%1%2").arg(baseValue).arg(plusValue);
+    }
     return QString::number(baseValue);
 }
 
