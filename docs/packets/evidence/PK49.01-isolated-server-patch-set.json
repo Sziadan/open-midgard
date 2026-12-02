@@ -593,6 +593,63 @@
       }
     }
   },
+  "current_stock_windows": {
+    "client_build_commit": "eb0c5103a35e048a42c23d6bab71fab35858189f",
+    "client_build_tree": "a46fd8262cfb1cfdf1b6f531f35eaee8bf309fa7",
+    "client": {
+      "path": "build-pk49-current/client-copy/open-midgard.exe",
+      "sha256": "b78b5eb2e3f4cab7774ada03cb814ab9bc0612f05cb8b4e48442b7b8f702985a"
+    },
+    "server_build": "combined_map_build",
+    "packet_version": 20080910,
+    "client_receive_profile": "PacketVer23",
+    "companion_world_round_trip": {
+      "command": "python build-pk44-server-check/runtime-acceptance/pk49-diagnostics-probe.py --map --companions --standalone-exe build-pk49-current/client-copy/open-midgard.exe",
+      "scenario_environment": {"RO_WORLD_STOCK_CANDIDATE": "verify"},
+      "exit_code": 0,
+      "client_trace": {
+        "path": "build-pk49-current/client-copy/debug_hp_49484.log",
+        "sha256": "56ab04e1253ea0d6cce100d966eec85bc99dade3f49e96299383114c4aeef235"
+      },
+      "server_map_trace": {
+        "path": "build-pk49-current/stock-world-map.log",
+        "sha256": "70c9a546a9b7be83c220c406ae0acd41fe2b498d960c2e7aef2fc65d07e8a6d1"
+      },
+      "walk_view": {
+        "path": "build-pk49-current/stock-alpha-walk.png",
+        "sha256": "3bd323d11fd05e7a92d557ed0ae29ba39c98d1143ea5deb777d231af473eb80b"
+      },
+      "return_view": {
+        "path": "build-pk49-current/stock-alpha-return.png",
+        "sha256": "8d94890dfb78fb94dece0025333bba83fd44f5f9186cf2c79835cf6bcd461714"
+      }
+    },
+    "standing_resurrection": {
+      "command": "python build-pk49-current/verify-standing-revive.py",
+      "exit_code": 0,
+      "saved_state": {"hp": 40, "sp": 11, "token_count": 0},
+      "probe": {
+        "path": "build-pk49-current/verify-standing-revive.py",
+        "sha256": "dddcc73c9d6393fabdf6dd0df8c5c7be7ce0660f8af74b85da1b14d3139059d2"
+      },
+      "report": {
+        "path": "build-pk49-current/revive-world.log",
+        "sha256": "b12dd226dfd2dc235945f600eb54e6443d257fea7844338082bc40bd12ebed1f"
+      },
+      "client_trace": {
+        "path": "build-pk49-current/client-copy/debug_hp_15464.log",
+        "sha256": "c8ed5f16a4223ff3c9ccc5e10f489f80c40cc515f3bb8aab8b2327c780d14783"
+      },
+      "recovery_menu": {
+        "path": "build-pk49-current/revive-before.png",
+        "sha256": "a3afa9eb566d018d3f24b39c277feeded9320322b8e614595b70a8d26ba8d44e"
+      },
+      "recovery_view": {
+        "path": "build-pk49-current/revive-after.png",
+        "sha256": "68ff20bd3a917eba94e20796dc053c1c951eccd144abbf7e8bd41ce4c689055c"
+      }
+    }
+  },
   "alternate_rename_build": {
     "base": "clean_release_build",
     "scope": "Isolated 20100623 login and character build with matched 20080910 controls.",
