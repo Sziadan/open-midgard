@@ -704,6 +704,25 @@
           "path": "build-pk44-server-check/runtime-acceptance/standalone/debug_hp_11136.log",
           "sha256": "7a53d0dea3193541e6fe445785cc479ec1e33b49b965941af40f5df1ccb139f6"
         }
+      },
+      {
+        "scenario": "alternate-rename-lifecycle",
+        "packet_version": 20100623,
+        "command": "python build-pk49-rename/verify-rename-lifecycle.py",
+        "exit_code": 0,
+        "probe": {
+          "path": "build-pk49-rename/verify-rename-lifecycle.py",
+          "sha256": "0fd1c78250bd714a251ed729a5946bff880b5f901e4670a5ee22de00cfc9a3b4"
+        },
+        "report": {
+          "path": "build-pk49-rename/alternate-lifecycle.log",
+          "sha256": "d9511ad6d10881c5f54da0b4fdc9a22cff838c6a742b47cce17f6c1b5f6d3391"
+        },
+        "verified": [
+          "A roster refresh invalidated the prepared name. The queued confirmation returned 0290 result 2. SQL retained Probe Alpha and allowance 1.",
+          "Validation of Probe Alpha returned 028E result 0. SQL allowance remained 1.",
+          "A valid confirmation returned 0290 result 0. A duplicate returned result 2. The refreshed 099D row showed Probe Renamed and eligibility word 1, matching SQL allowance 0."
+        ]
       }
     ]
   }
