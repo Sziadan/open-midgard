@@ -6720,3 +6720,7 @@ The Windows chooser now sends the entered email with the immediate deletion requ
 ## 2026-12-02 — PK46.04 instance status and destroy target
 
 The selected loopback map server returned `02CE` reason 3 and removed the leader's personal instance after sending a party instance snapshot to both party members. The raw fixture confirmed both runtime IDs before and after the command. The client now opens a differently named active `02CD` snapshot while preserving the player's visibility choice for a same-name refresh. All 226 application CTests passed on the full rerun. Destroy remains gated until a server-backed request can name the instance the player confirmed. [Instance command evidence](evidence/PK42.04-instance-target-ownership.md#live-force-command-target-mismatch)
+
+## 2026-12-02 — PK45.03 selected Auto Spell exchange
+
+The isolated server emitted the exact sparse 30-byte `01CD` after the Sage's selected `0438` cast. The raw and Windows keyboard selections both activated level 4 Auto Spell with level 3 Fire Bolt. A separate Windows Escape sample stayed inactive. Three focused CTests passed. Visual acceptance remains open after a white Vulkan gameplay frame in the fixture. [Selected exchange](evidence/PK45.03-auto-spell-list.md#selected-server-and-windows-keyboard-verification)

@@ -1844,7 +1844,7 @@
         "docs/packets/evidence/PK45.03-map-receive-crosswalk.csv",
         "docs/packets/evidence/PK48.04-world-entry-and-companion-candidate.md"
       ],
-      "commit_subject": "packet(PK45.03): preserve full-width primary stats"
+      "commit_subject": "test(PK45.03): verify selected Auto Spell exchange"
     },
     "PK45.04": {
       "status": "IN_PROGRESS",

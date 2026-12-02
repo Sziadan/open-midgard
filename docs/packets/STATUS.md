@@ -1,5 +1,7 @@
 # Packet implementation status
 
+**Auto Spell.** The isolated selected server offered Napalm Beat and Fire Bolt. The Windows keyboard selected Fire Bolt and the server applied level 4 Auto Spell with Fire Bolt at cast level 3. Escape kept the status inactive. Visual acceptance remains open due to the white gameplay frame in the fixture. [Verification](evidence/PK45.03-auto-spell-list.md#selected-server-and-windows-keyboard-verification)
+
 **Character creation.** The isolated Windows chooser showed a duplicate-name refusal, accepted a retry in the same slot, and entered the starting map with the new character. The fresh roster retained the character on return. [Windows creation evidence](evidence/PK44.04-server-integration.md#live-windows-character-creation-and-retry)
 
 **Split-server whispers.** The selected server returned a local refusal before an earlier remote success. The Windows client kept both overlapping results generic and resumed named feedback on the next single request. A 24-byte recipient no longer leaves a request waiting for an acknowledgement. [Whisper result evidence](evidence/PK45.03-whisper-flow.md#split-server-ordering-and-result-ownership)

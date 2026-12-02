@@ -1393,6 +1393,53 @@
       "All 226 application CTests passed."
     ]
   },
+  "selected_autospell": {
+    "client_build_commit": "21dccee1e5c0bedbc8845652085a841ef34d5f2a",
+    "client_build_tree": "b27c045b9c42913c38ac9311e1a2f28741056a2b",
+    "packet_version": 20080910,
+    "client": {
+      "path": "build-pk49-current/client-copy/open-midgard-autospell.exe",
+      "sha256": "aaaa3f7a5c575faf66b92e4d8a8f5466a690c9778312dd29fe476b3aa9572748"
+    },
+    "map_server": {
+      "path": "build-pk49-diagnostics/run/map-server.exe",
+      "sha256": "aefe89817fa2238e50981daa75d54dcf640ac4654671b0b43e4370ef688d467f"
+    },
+    "raw_probe": {
+      "path": "build-pk49-current/verify-autospell-wire.py",
+      "sha256": "7c3093aa2f984215267d07100b2cc92774f297b2fd557e7c3b20156865a64a5d"
+    },
+    "raw_trace": {
+      "path": "build-pk49-current/autospell-wire.log",
+      "sha256": "dbf246d3ae7524bafe420777c2d25103d07854c03c65802f256c924042067733"
+    },
+    "select_trace": {
+      "path": "build-pk49-current/autospell-select-client.log",
+      "sha256": "340b2c4f13d5c5a75df0e6a70e02257664aca4c6f7e1139fff6cce5aefba7fdc"
+    },
+    "select_status": {
+      "path": "build-pk49-current/autospell-select-world.log",
+      "sha256": "4c95388617711e5f25ed989a809e8410eb4ee5d55c704c1966f768b4b0714330"
+    },
+    "cancel_trace": {
+      "path": "build-pk49-current/autospell-cancel-client.log",
+      "sha256": "7bf9dbeda4a44ebcdef0a576ceb33dd6a7571371b1d9967023e3d354d32a55e5"
+    },
+    "cancel_status": {
+      "path": "build-pk49-current/autospell-cancel-world.log",
+      "sha256": "00a5e220b0d838c4ffb17b039c730d569500c6c2881a7fdb71d6b9a5ca7b15e8"
+    },
+    "blank_world_capture": {
+      "path": "build-pk49-current/autospell-screen.png",
+      "sha256": "e52ae68d052db9f6f16fb6b5d2498e83b09545c9daaf4579e6c406a5713ad11f"
+    },
+    "focused_ctests": [
+      "packet_autospell_choice_checks",
+      "packet_skill_choice_lifecycle_checks",
+      "packet_chat_notice_checks"
+    ],
+    "focused_ctest_exit_code": 0
+  },
   "instance_command_target": {
     "client_replay_commit": "b4454f8c8ab4f2e263c7e6e06a5612a1d5beb816",
     "packet_version": 20080910,

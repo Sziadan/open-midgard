@@ -2,6 +2,8 @@
 
 ## Next packet checkpoint
 
+The selected `0438 → 01CD → 01CE` Auto Spell path now has raw wire and Windows keyboard evidence, including Escape and server status. The fixture reached map-ready on both tested executable builds and captured a white Vulkan gameplay frame. Trace the world and UI composite after `FinishMapLoading` before closing visual acceptance. [Auto Spell verification](evidence/PK45.03-auto-spell-list.md#selected-server-and-windows-keyboard-verification)
+
 PK44.04 now has isolated Windows evidence for duplicate-name refusal, same-slot retry, cancellation, roster publication and starting-map entry for a new character. Preserve the refusal's slot and draft ownership, and publish the server-confirmed character before another list fetch. Matching deployed verification remains open. [Windows creation evidence](evidence/PK44.04-server-integration.md#live-windows-character-creation-and-retry)
 
 PK45.03 and PK46.02 now have isolated split-server evidence for reversed whisper replies and generic Windows feedback during overlap. Keep the 23-byte recipient limit and generic attribution until all outstanding replies arrive. A valid NPC whisper can omit `0098`, so that case can stay generic until reconnect. Matching deployed verification remains open. [Whisper result evidence](evidence/PK45.03-whisper-flow.md#split-server-ordering-and-result-ownership)
