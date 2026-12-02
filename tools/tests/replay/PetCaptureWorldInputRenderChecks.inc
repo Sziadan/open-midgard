@@ -282,6 +282,27 @@
         CGameActor* npcHit = nullptr;
         Require(world.FindHoveredActorScreen(camera.GetViewMatrix(), camera.GetCameraLongitude(), clickX, clickY,
             &npcHit, nullptr, nullptr) && npcHit == &monster, "NPC contact fixture lost the projected billboard");
+
+        // The selected server hides a placed NPC with OPTION_HIDE in 0229.
+        std::array<u8, 15> npcOptions{0x29, 0x02, 0x02, 0, 0x33, 0};
+        npcOptions[10] = 2;
+        Require(router.Dispatch(mode, {0x0229, static_cast<u16>(npcOptions.size()), npcOptions.data()})
+                && monster.m_isVisible && !monster.m_isVisibleBody,
+            "NPC option packet did not hide the body while retaining the actor");
+        Require(!world.FindHoveredActorScreen(camera.GetViewMatrix(), camera.GetCameraLongitude(), clickX, clickY,
+                &npcHit, nullptr, nullptr),
+            "hidden NPC remained selectable through its cached billboard");
+        player.m_isWaitingMoveAck = 1;
+        player.m_moveReqTick = GetTickCount();
+        clickActor();
+        Require(noContact(), "click at a hidden NPC's position sent contact");
+        player.m_isWaitingMoveAck = 0;
+        npcOptions[10] = 0;
+        Require(router.Dispatch(mode, {0x0229, static_cast<u16>(npcOptions.size()), npcOptions.data()})
+                && world.FindHoveredActorScreen(camera.GetViewMatrix(), camera.GetCameraLongitude(), clickX, clickY,
+                    &npcHit, nullptr, nullptr) && npcHit == &monster,
+            "show option did not restore selection of the same NPC");
+
         mode.m_canRotateView = 1;
         clickActor();
         Require(noContact(), "rotating the view let the NPC click send a request");

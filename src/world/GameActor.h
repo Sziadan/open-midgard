@@ -372,6 +372,7 @@ public:
     bool IsHideFadeActive(u32 now) const;
     u32 GetHideFadeAlpha(u32 now) const;
     bool ShouldDrawSprite(u32 now) const;
+    bool IsNpcActor() const;
     void ReapplyConcealmentVisibility();
     void QueueWillBeAttacked(const WBA& hitInfo);
     void EnqueueWillBeAttacked(WBA* hit, int runningDamage, int forcedMessage);

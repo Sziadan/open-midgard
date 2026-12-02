@@ -7404,7 +7404,8 @@ bool CWorld::FindHoveredActorScreen(const matrix& viewMatrix,
     bool hasStickyCandidate = false;
     for (auto it = m_billboardFrameEntries.rbegin(); it != m_billboardFrameEntries.rend(); ++it) {
         CPc* liveActor = it->actor;
-        if (!liveActor || !liveActor->m_isVisible) {
+        if (!liveActor || !liveActor->m_isVisible
+            || (liveActor->IsNpcActor() && !liveActor->m_isVisibleBody)) {
             continue;
         }
 

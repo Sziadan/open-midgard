@@ -3331,16 +3331,7 @@ bool IsMonsterLikeHoverActor(const CGameActor* actor)
 
 bool IsNpcLikeHoverActor(const CGameActor* actor)
 {
-    if (!actor || actor->m_isPc) {
-        return false;
-    }
-
-    const int job = actor->m_job;
-    if (job >= 45 && job < 1000) {
-        return true;
-    }
-
-    return actor->m_objectType == 6;
+    return actor && actor->IsNpcActor();
 }
 
 bool IsPcLikeHoverActor(const CGameActor* actor)

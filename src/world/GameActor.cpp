@@ -5230,6 +5230,11 @@ bool CGameActor::ShouldDrawSprite(u32 now) const
     return m_isVisible != 0 && m_isVisibleBody != 0;
 }
 
+bool CGameActor::IsNpcActor() const
+{
+    return !m_isPc && (m_objectType == 6 || (m_job >= 45 && m_job < 1000));
+}
+
 void CGameActor::ReapplyConcealmentVisibility()
 {
     if (IsHideFadeActive(timeGetTime())) {
