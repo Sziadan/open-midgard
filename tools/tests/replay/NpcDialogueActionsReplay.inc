@@ -330,6 +330,51 @@ void NpcDialogueActionsReplay()
         Require(g_windowMgr.m_sayDialogWnd && g_windowMgr.m_sayDialogWnd->GetVisibleText() == "\xC4\x9F",
             "German service must apply the Turkish charset marker before layout");
     }
+    {
+        LoopbackPeer peer(*connection);
+        g_windowMgr.CloseNpcDialogWindows();
+        constexpr u32 tombId = kDialogueNpcId + 1;
+        constexpr u32 scriptedNpcId = kDialogueNpcId + 2;
+        auto spawnNpc = [&](u32 id, int job) {
+            auto frame = NpcIdFrame(0x02ee, 2, id, 60);
+            frame[16] = static_cast<u8>(job);
+            frame[17] = static_cast<u8>(job >> 8);
+            frame[50] = 1;
+            frame[52] = 0x40;
+            frame[53] = frame[54] = 5;
+            FeedNpcDialoguePacket(mode, peer, frame);
+            Require(g_world.GetGameActorByAID(id), "dialogue owner did not spawn");
+        };
+        auto openDialogue = [&](u32 id) {
+            constexpr char message[] = "Fixture dialogue";
+            auto frame = NpcIdFrame(0x00b4, 4, id, 8 + sizeof(message));
+            frame[2] = static_cast<u8>(frame.size());
+            std::memcpy(frame.data() + 8, message, sizeof(message));
+            FeedNpcDialoguePacket(mode, peer, frame);
+            FeedNpcDialoguePacket(mode, peer, NpcIdFrame(0x00b6, 2, id, 6));
+            Require(g_windowMgr.m_sayDialogWnd && g_windowMgr.m_sayDialogWnd->m_show
+                    && mode.m_isOnQuest && mode.m_lastNaid == id,
+                "dialogue did not activate for its owner");
+        };
+        spawnNpc(tombId, 565);
+        spawnNpc(scriptedNpcId, 111);
+        openDialogue(scriptedNpcId);
+        FeedNpcDialoguePacket(mode, peer, NpcIdFrame(0x0080, 2, scriptedNpcId, 7));
+        Require(g_windowMgr.m_sayDialogWnd->m_show && mode.m_isOnQuest && mode.m_lastNaid == scriptedNpcId,
+            "scripted NPC disappearance interrupted its dialogue");
+
+        g_windowMgr.CloseNpcDialogWindows();
+        openDialogue(tombId);
+        FeedNpcDialoguePacket(mode, peer, NpcIdFrame(0x0080, 2, scriptedNpcId, 7));
+        Require(g_windowMgr.m_sayDialogWnd->m_show && mode.m_isOnQuest && mode.m_lastNaid == tombId,
+            "unrelated actor disappearance interrupted tomb dialogue");
+        FeedNpcDialoguePacket(mode, peer, NpcIdFrame(0x0080, 2, tombId, 7));
+        Require(!g_world.GetGameActorByAID(tombId) && !g_windowMgr.m_sayDialogWnd->m_show
+                && mode.m_isOnQuest == 0 && mode.m_lastNaid == 0,
+            "tomb disappearance retained dialogue or interaction lock");
+        Require(SelectSocket(peer.peer.value, true, false, std::chrono::milliseconds(30)) == 0,
+            "tomb disappearance emitted an NPC action packet");
+    }
 
     connection->Disconnect();
     g_windowMgr.CloseNpcDialogWindows();

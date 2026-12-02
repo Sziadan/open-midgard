@@ -8581,6 +8581,15 @@ void SnapRuntimeActorPosition(CGameMode& mode, CGameActor& actor, int tileX, int
 
 void RemoveRuntimeActor(CGameMode& mode, u32 gid)
 {
+    if (gid && mode.m_lastNaid == gid) {
+        const auto* actor = FindRuntimeActorForVanish(mode, gid);
+        // Tomb messages do not start a server script. Their only owner is the visible tomb.
+        if (actor && actor->m_job == kMvpTombJob) {
+            g_windowMgr.CloseNpcDialogWindows();
+            ReleaseNpcConversationLock(mode);
+            mode.m_lastNaid = 0;
+        }
+    }
     if (auto* input = g_windowMgr.m_npcInputWnd; gid != 0 && input && input->m_show
         && input->GetInputMode() == UINpcInputWnd::InputMode::String && input->GetNpcId() == gid) {
         input->HideInput();

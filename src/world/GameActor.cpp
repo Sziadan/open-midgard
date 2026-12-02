@@ -130,7 +130,6 @@ struct MoveStallTraceState {
 
 std::map<u32, MoveStallTraceState> g_moveStallTraceByGid;
 constexpr int kJobHiddenWarpNpc = 0x8B;
-constexpr int kJobMvpTomb = 565;
 constexpr const char* kLegacyMonsterSpriteRoot = "data\\sprite\\\xB8\xF3\xBD\xBA\xC5\xCD\\";
 constexpr float kDefaultMotionDelay = 4.0f;
 constexpr float kDefaultMotionSpeedFactor = 1.0f;
@@ -3712,7 +3711,7 @@ bool DrawMvpTombFallback(BillboardComposeSurface& bitmap, int anchorX, int ancho
         }
         if (y == -21 || y == -16) std::fill_n(row - 6, 13, 0xff646c70u);
     }
-    if (outJob) *outJob = kJobMvpTomb;
+    if (outJob) *outJob = kMvpTombJob;
     return true;
 }
 
@@ -3732,7 +3731,7 @@ bool DrawNonPcBillboard(BillboardComposeSurface& bitmap,
     CSprRes* sprRes = nullptr;
     const CMotion* spriteMotion = nullptr;
     if (!ResolveNonPcBillboardMotion(actor, bodyAction, motion, &actRes, &sprRes, &spriteMotion)) {
-        if (ResolveDisplayJob(actor) == kJobMvpTomb) {
+        if (ResolveDisplayJob(actor) == kMvpTombJob) {
             return DrawMvpTombFallback(bitmap, drawX, drawY, outJob);
         }
         if (IsPortalFallbackJob(actor.m_job)) {
