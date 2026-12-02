@@ -1393,6 +1393,82 @@
       "All 226 application CTests passed."
     ]
   },
+  "selected_stock_refiner": {
+    "source_commit": "b6dab7a8b95d1bcf9ae4d0d37d2a0f9df3b404ec",
+    "packet_version": 20080910,
+    "wire_probe": {
+      "path": "build-pk49-current/verify-stock-refiner-wire.py",
+      "sha256": "43eba1ca247554f677f413c33bd1628f361667d8a6c75a952ece80d0cf23dd1f"
+    },
+    "wire_results": {
+      "path": "build-pk49-current/stock-refiner-wire.log",
+      "sha256": "9f832ce4ec5e0beda9c011e7f2ed60075905ba493b4eb3ecb9ad0c3d2afa47bc"
+    },
+    "old_choice_probe": {
+      "path": "build-pk49-current/verify-stock-refiner-source-ordinal.py",
+      "sha256": "59bd897d862023f1dab8fa1068357fd51ac457e0415a6b2da7ed679e1f9660c6"
+    },
+    "old_choice_results": {
+      "path": "build-pk49-current/stock-refiner-source-ordinal.log",
+      "sha256": "17f37dade3c2515ed85c9188b327565d2620a38e0de603e7d7acbbe3b7b94ebb"
+    },
+    "desktop_probe": {
+      "path": "build-pk49-current/verify-stock-refiner-client.py",
+      "sha256": "879bcf1215b1791bdece7cc1b22dab623b3b110fa392a354017d026ad4bdbd4e"
+    },
+    "desktop_driver": {
+      "path": "build-pk49-current/stock-refiner-window-driver.py",
+      "sha256": "7e398ad18dea8071581fac7924bc2379fa817b7a37f7d7f3526d52b46ddf55f1"
+    },
+    "desktop_results": {
+      "path": "build-pk49-current/stock-refiner-world.log",
+      "sha256": "10919cba2b3cd57b78753816679c4c42205805ca3c5f3af8c76dd56d00cbc537"
+    },
+    "desktop_trace": {
+      "path": "build-pk49-current/stock-refiner-client.log",
+      "sha256": "6abb13b49d643f1614a045ec331686e26ebf13cf0a5f4d573454c07980796865"
+    },
+    "diagnostic_client": {
+      "path": "build-pk49-current/client-copy/open-midgard-stock-refiner.exe",
+      "sha256": "10db8e37e9d2df57c124632796a2d22de7785a60fc637fbd9c6184183753a3e2"
+    },
+    "diagnostic_patch": {
+      "path": "build-pk49-current/npc-refine-diagnostic-only.patch",
+      "sha256": "f2533c30a77d6c975435d6c71732a7d60c6d610950180573c8ca916c200672ef"
+    },
+    "menu_gpu_readback": {
+      "path": "build-pk49-current/stock-refiner-sparse-menu.png",
+      "sha256": "0e36fbdafedabfc71dbb5a8e67ede608402fd77d4018992fe685ded7f282a81e"
+    },
+    "quote_gpu_readback": {
+      "path": "build-pk49-current/stock-refiner-quote.png",
+      "sha256": "4c203334f5899f8659ce751ba93bd620a208abf8bd73c014e03c4cafa490590d"
+    },
+    "success_gpu_readback": {
+      "path": "build-pk49-current/stock-refiner-success.png",
+      "sha256": "a359d1178838f3e2af30ec2be2b21bdef0a555fa4df6eac036eba9e3a581db87"
+    },
+    "ctest_results": {
+      "path": "build-pk48-acceptance/pk46-npc-menu-compact-ctest.log",
+      "sha256": "182c99ca6b9ee501f3f3162ce4388127a521be2d351ef38c8b61fbfbecd8f4f6"
+    }
+  },
+  "selected_production_result_wire": {
+    "source_commit": "b6dab7a8b95d1bcf9ae4d0d37d2a0f9df3b404ec",
+    "packet_version": 20080910,
+    "wire_probe": {
+      "path": "build-pk49-current/verify-production-results-wire.py",
+      "sha256": "07a9734a8cf5998c04c871815d2a4bca4a3b10e05a6a8eea667ffd797452e8a2"
+    },
+    "iron_wire_results": {
+      "path": "build-pk49-current/production-iron-wire.log",
+      "sha256": "352871b42c542daa889d093cdced3078447b5f0749555a4cbcc8fec494b1a6b2"
+    },
+    "red_potion_wire_results": {
+      "path": "build-pk49-current/production-potion-wire.log",
+      "sha256": "3a1fff173c3954689ec2372e5c0f24abe7528b149e52da18dc7b6ec278c281be"
+    }
+  },
   "selected_whitesmith_refine": {
     "source_commit": "50a8a0173e012746afc14e3c37e9671d9ebd884a",
     "packet_version": 20080910,

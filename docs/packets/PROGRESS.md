@@ -6744,3 +6744,7 @@ The Windows fixture reproduced NPC choices hidden under Equipment. Commit `50a8a
 ## 2026-12-02 — PK35.02 live Whitesmith weapon refine
 
 The selected Windows chooser offered an unequipped Knife, closed on Cancel, reopened and accepted the same row. The visible result showed success and the +1 item detail. The wire check confirmed the 32-bit cancel and selection, the material and equipment snapshots, and persistence of one Phracon and a +1 Knife. [Whitesmith refine evidence](evidence/PK35.02-refine-production-verification.md#live-whitesmith-weapon-refine)
+
+## 2026-12-02 — PK46.02 stock refiner menu and PK35.02 production wire
+
+The stock refiner exposed an invalid sparse menu reply. The client now numbers visible rows consecutively as required by the selected server. Windows verified the weapon row, material and price quote, and successful refine. The selected server also verified declining, two safe refinements, insufficient resources and character save. All 226 CTest checks passed. The separate production wire runs verified Iron and Red Potion success and failure, plus persisted materials and output. [Stock refine and production evidence](evidence/PK35.02-refine-production-verification.md#live-stock-refiner)
