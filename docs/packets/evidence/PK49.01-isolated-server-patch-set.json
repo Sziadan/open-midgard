@@ -655,6 +655,51 @@
         "sha256": "44a08e1174939cd6ea4cc4070e3c465947f79ac08eef0a7536420cf2190f6bbb"
       }
     },
+    "mercenary_kill_threshold": {
+      "command": "python build-pk49-current/verify-mercenary-kill.py",
+      "exit_code": 0,
+      "initial": {"kills": 49, "archer_faith": 5},
+      "saved_state": {"kills": 50, "archer_faith": 6},
+      "cast": {"skill_id": 8207, "level": 2, "target_class": 1031, "target_level": 14},
+      "first_attempt": {
+        "target_class": 1002,
+        "target_level": 1,
+        "owner_level_after_kill": 5,
+        "saved_state": {"kills": 49, "archer_faith": 5},
+        "report": {
+          "path": "build-pk49-current/merc-kill-first-attempt.log",
+          "sha256": "6d7dd0d4398b2e6cbcb339f6efeec26d28b5b3eeec666676b512f2f2d00d71d7"
+        },
+        "after_view": {
+          "path": "build-pk49-current/merc-kill-nonqualifying.png",
+          "sha256": "6069437911b96a358203e41ff5d587a9109a41729681151c15cca761a3230721"
+        }
+      },
+      "probe": {
+        "path": "build-pk49-current/verify-mercenary-kill.py",
+        "sha256": "a32e293c9a1c40f0f0379cc18d2b468113167c1098a98f46647ff3ac0f0a0715"
+      },
+      "report": {
+        "path": "build-pk49-current/merc-kill-world.log",
+        "sha256": "41059e02e60246faff3c81bcd842f37896552af2691126944b1db94deb4ad906"
+      },
+      "client_trace": {
+        "path": "build-pk49-current/client-copy/debug_hp_32152.log",
+        "sha256": "9b3828662a30dde927a03b5dd7ebc155064b099c97bbdd3a2d8a1eeccd288a12"
+      },
+      "server_map_trace": {
+        "path": "build-pk49-current/merc-kill-map.log",
+        "sha256": "24b5289b7560bf8f656d06481cd8fb38de872c55d25a12ce689d38c71635c2e9"
+      },
+      "before_view": {
+        "path": "build-pk49-current/merc-kill-before.png",
+        "sha256": "21ac956f1d418a6e0432ce44b5fe4c8ba1555dcd1d35ce231e32ae037e4be749"
+      },
+      "after_view": {
+        "path": "build-pk49-current/merc-kill-after.png",
+        "sha256": "542b8a936e84fa2221c0f059d447cc4888f42fbd5ce29c514c90968cdbed5c5e"
+      }
+    },
     "standing_resurrection": {
       "command": "python build-pk49-current/verify-standing-revive.py",
       "exit_code": 0,

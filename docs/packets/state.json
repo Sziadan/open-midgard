@@ -1173,7 +1173,7 @@
         "docs/packets/evidence/PK28-PK29-native-companion-ai.md",
         "docs/packets/evidence/PK48.04-world-entry-and-companion-candidate.md"
       ],
-      "commit_subject": "test(PK28.04): verify live companion defense priority"
+      "commit_subject": "test(PK29.04): verify live mercenary kill threshold"
     },
     "PK30.01": {
       "status": "COMPLETED",

@@ -6626,3 +6626,7 @@ The Windows candidate cast Safety Wall at the selected cell on the isolated `200
 The April 2012 client supplies 13 map receive routes and one recruitment sender. The October 2014 client routes the 149-byte `08E3` to the character roster. Both ledgers record those results, leaving eight guarded map directions open. [Dated client analysis](evidence/PK47.04-20120410-original-map-routing.md)
 
 The November 2010 and November 2011 clients verify the 132- and 144-byte character roster records in `0448` and the earlier 146-byte character receipt `08E3`. The November 2011 route tables leave the eight-byte `0890` sender as the next route to establish. [Earlier client routing](evidence/PK47.04-2010-2011-original-client-routing.md)
+
+## 2026-12-02 — PK29.04 live mercenary kill threshold
+
+Mina killed an eligible Poporing with Double Strafe on the isolated selected server. The open mercenary status window advanced from 49 kills and 5 faith to 50 kills and 6 faith, and both counts persisted on logout. [Threshold evidence](evidence/PK29.04-mercenary-refresh.md#live-kill-counter-and-faith-threshold)
