@@ -2,6 +2,8 @@
 
 ## Next packet checkpoint
 
+PK10.04 completed its local source, packet, and UI lifecycle self-review. All 227 application checks passed. The staged world-entry and quit evidence supports that lifecycle. Physical Windows display and target-deployment checks remain under PK48 and PK49. [PK10.04 self-review](evidence/PK10.04-login-mode-handoff.md#source-packet-and-ui-self-review)
+
 Native companion Follow now sends its initial cancellation even after a recent automatic follow request. The staged `86aafdfb` executable started and shut down cleanly, and the paired-services replay from the same commit passed map authentication on the selected services. The desktop tool captured a white game surface. Resume visible world entry and the live Alt-click and Follow sequence with both companions before updating the release pin. [Companion Follow evidence](evidence/PK28-PK29-native-companion-ai.md#explicit-follow-after-automatic-movement) [Package preflight](evidence/PK49.03-release-acceptance-results.md#companion-follow-candidate-preflight)
 
 Two selected-service wire runs verified that `0234` clears a continuous attack for each companion two cells from the owner. During Windows acceptance, sample the server's target and new `02E1` notifications. A hit that was announced before Follow can still apply afterwards. [Near-owner cancellation evidence](evidence/PK28-PK29-native-companion-ai.md#selected-service-cancellation-near-the-owner)

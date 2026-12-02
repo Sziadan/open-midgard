@@ -416,9 +416,9 @@
       "commit_subject": "packet(PK10.03): verify disconnect ownership and inactive dungeon notice"
     },
     "PK10.04": {
-      "status": "IN_PROGRESS",
+      "status": "COMPLETED",
       "evidence": ["docs/packets/evidence/PK10.04-login-mode-handoff.md", "docs/packets/evidence/PK48.04-world-entry-and-companion-candidate.md"],
-      "commit_subject": "test(PK10.04): verify Vulkan world and skill chooser readback"
+      "commit_subject": "test(PK10.04): close account echo and disconnect self-review"
     },
     "PK11.01": {
       "status": "COMPLETED",
