@@ -1174,7 +1174,7 @@
         "docs/packets/evidence/PK28-PK29-native-companion-ai.md",
         "docs/packets/evidence/PK48.04-world-entry-and-companion-candidate.md"
       ],
-      "commit_subject": "test(PK29.04): verify live mercenary kill threshold"
+      "commit_subject": "fix(PK29.04): send the first explicit companion Follow immediately"
     },
     "PK30.01": {
       "status": "COMPLETED",

@@ -7175,6 +7175,30 @@ void PendingCompanionActorSkillReplay()
     tickCompanion(mercenary, 1200);
     Require(peer.ReceiveExact(6) == followRequest, "automatic follow did not retry after its interval");
 
+    // Model arrival from that automatic request, then attack near the owner before it expires.
+    mode.GetClientCoor(9, 10, mercenary.m_pos.x, mercenary.m_pos.z);
+    mode.GetClientCoor(10, 10, target.m_pos.x, target.m_pos.z);
+    companion_ai::Msg2Ai closeAttack{};
+    closeAttack.command = companion_ai::ATTACK_OBJECT_CMD;
+    closeAttack.targetId = target.m_gid;
+    Require(companion_ai::Runtime::QueueCommand(companion_ai::Kind::Mercenary, closeAttack, false),
+        "could not queue a close-range mercenary attack");
+    tickCompanion(mercenary);
+    tickCompanion(mercenary);
+    Require(SelectSocket(peer.peer.value, true, false, std::chrono::milliseconds(200)) > 0,
+        "close-range attack did not send a packet");
+    Require(peer.ReceiveExact(11) == std::vector<u8>{0x33, 0x02, 0x42, 0, 0, 0xf1,
+        0x78, 0x56, 0x34, 0x12, 0}, "close-range attack did not reach the server");
+    orderFollow(companion_ai::Kind::Mercenary, false);
+    tickCompanion(mercenary);
+    Require(SelectSocket(peer.peer.value, true, false, std::chrono::milliseconds(200)) > 0,
+        "fresh Follow did not send an attack interruption");
+    Require(peer.ReceiveExact(6) == followRequest,
+        "fresh Follow inherited automatic pacing and left the nearby companion attacking");
+    tickCompanion(mercenary);
+    Require(SelectSocket(peer.peer.value, true, false, std::chrono::milliseconds(30)) == 0,
+        "Follow resent after interrupting the attack next to the owner");
+
     // Both long approaches start inside the AI's sight radius or at a picked
     // ground cell, but exceed the move sender's Manhattan distance limit.
     attr.m_width = attr.m_height = 64;

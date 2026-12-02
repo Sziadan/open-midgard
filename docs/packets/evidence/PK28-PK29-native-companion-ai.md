@@ -1,5 +1,13 @@
 # Native homunculus and mercenary AI
 
+## Explicit Follow after automatic movement
+
+The native controller shares a retry interval between automatic follow and an active Follow order. A fresh explicit Follow starts with its own immediate `0234`. This lets the selected server stop a companion's attack even when the companion has already reached its owner and the last automatic follow request is still recent. Recurring movement requests stay paced after that first send. If the owner is absent when the user gives the order, the first request waits for the owner's return.
+
+The production packet replay issues automatic follow, places the mercenary next to its owner, and starts a close-range attack with `0233`. It then invokes Follow before the automatic interval expires. The fixture requires a six-byte `0234` immediately and no repeat on the next tick. The preceding cases still check pacing while forced Follow is active and after toggling back to automatic behavior.
+
+For Windows acceptance, let automatic follow bring the companion back within three cells, start an attack on a nearby target, and invoke Follow from the companion menu while the attack is still active. Record the first `0234` and confirm that the selected server clears the companion's attack target. Repeat for both companion types with their native Alt-click bindings on the staged build.
+
 ## Defense priority with competing threats
 
 The retained homunculus and mercenary AI scripts look for an attacker targeting the owner before looking for an attacker targeting the companion (`Ref/dhxj/AI/AI.lua:245–270` and `Ref/dhxj/AI/AI_M.lua:245–270`). The C++ controller follows that order.

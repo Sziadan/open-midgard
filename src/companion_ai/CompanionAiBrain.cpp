@@ -226,13 +226,13 @@ void Brain::OnFOLLOW_CMD()
 {
     if (m_state != FOLLOW_CMD_ST) {
         m_state = FOLLOW_CMD_ST;
-        const Position owner = m_runtime.GetPosition(m_runtime.OwnerId());
-        if (owner.valid() && m_runtime.GetPosition(m_myId).valid()) {
-            RequestFollow(owner);
-        }
+        // A new Follow order interrupts the server's attack even when we are near the owner.
+        m_followDestination = {};
+        m_lastFollowRequest.reset();
         m_enemy = 0;
         m_skill = 0;
         m_runtime.Trace("OnFOLLOW_CMD");
+        OnFOLLOW_CMD_ST();
     } else {
         m_state = IDLE_ST;
         m_enemy = 0;
@@ -479,11 +479,16 @@ void Brain::OnFOLLOW_CMD_ST()
         return;
     }
 
+    if (!m_followDestination.valid()) {
+        RequestFollow(owner);
+        return;
+    }
+
     if (m_runtime.GetDistance(owner.x, owner.y, me.x, me.y) <= kFollowDistance) {
         return;
     }
 
-    if (m_runtime.GetMotion(m_myId) != MOTION_MOVE || !m_followDestination.valid()
+    if (m_runtime.GetMotion(m_myId) != MOTION_MOVE
         || m_runtime.GetDistance(owner.x, owner.y, m_followDestination.x, m_followDestination.y) > kFollowDistance) {
         RequestFollow(owner);
     }
