@@ -374,9 +374,10 @@
         "docs/packets/evidence/PK09.04-bag-projection.json",
         "docs/packets/evidence/PK35.02-refine-production-verification.md",
         "docs/packets/evidence/PK35.03-repair-verification.md",
-        "docs/packets/evidence/PK10.04-login-mode-handoff.md"
+        "docs/packets/evidence/PK10.04-login-mode-handoff.md",
+        "docs/packets/evidence/PK09.17-inventory-acks.md"
       ],
-      "commit_subject": "fix(PK09.04): retire inventory detail on forced disconnect"
+      "commit_subject": "test(PK09.04): verify open detail during identification and compounding"
     },
     "PK09.05": {
       "status": "COMPLETED",

@@ -6608,3 +6608,7 @@ The isolated server applied the stat and skill reset selectors independently for
 ## 2026-11-30 — PK46.02 live visibility and terrain permissions
 
 The GM toggled invisibility on and off and blocked and restored a Prontera tile. A nearby peer received the expected actor and cell updates. The ordinary account's matching requests changed neither state. [Live GM command evidence](evidence/PK46.02-map-production-reset-gm-gaps.md#live-visibility-and-map-cell-permissions)
+
+## 2026-12-02 — PK09.04 open detail during identification and compounding
+
+The inventory-owned detail refreshes in place on successful identification and card compounding. The replay verifies that refusals and a stale compounding result preserve the displayed state. The Qt capture shows the updated name and occupied slot. [Detail evidence](evidence/PK09.17-inventory-acks.md#identification-and-card-compounding-with-details-open)

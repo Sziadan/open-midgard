@@ -571,12 +571,39 @@ void CheckInventoryMutationUi(QGuiApplication& app,QQuickView& view,QtUiState* u
     Require(view.grabWindow().save(output+"/inventory-mutation-identify.qml.png"),"save identify chooser failed");
     ++frames;
     identify->SetShow(0);
+    g_windowMgr.ShowItemInfoWindow(*g_session.GetInventoryItemByIndex(3),500,250,
+        ItemInfoSource::Inventory,ItemInfoAction::ForceUpdate);
+    auto* const changedDetail = g_windowMgr.m_itemInfoWnd;
+    const auto readChangedDetail = [&] {
+        UIItemInfoWnd::DisplayData data{};
+        Require(changedDetail && g_windowMgr.m_itemInfoWnd == changedDetail
+            && changedDetail->GetDisplayDataForQt(&data) && data.itemId == 1201,
+            "inventory mutation replaced or closed the open knife detail");
+        return data;
+    };
+    const auto checkDetailName = [&](const UIItemInfoWnd::DisplayData& data) {
+        const auto* label = Find(view.rootObject(),"itemInfoName");
+        Require(uiState->itemInfoVisible() && label && label->isVisible()
+            && label->property("text").toString() == QString::fromStdString(data.name)
+            && uiState->itemInfoData().value(QStringLiteral("identified")).toBool() == data.identified,
+            "Qt item detail did not reflect the live window name and identification state");
+    };
+    const auto unidentifiedDetail = readChangedDetail();
+    Require(!unidentifiedDetail.identified,"identify fixture opened an already identified detail");
     Dispatch(mode,{0x79,1,3,0,1});
     Require(!g_session.GetInventoryItemByIndex(3)->m_isIdentified,"identify refusal changed the item");
+    const auto refusedIdentifyDetail = readChangedDetail();
+    Require(!refusedIdentifyDetail.identified && refusedIdentifyDetail.name == unidentifiedDetail.name,
+        "identify refusal changed the open detail");
     checkNotice(QStringLiteral("Item identification failed."),ro::chat::NoticeType::None,false);
+    checkDetailName(refusedIdentifyDetail);
     Dispatch(mode,{0x79,1,3,0,0});
     Require(g_session.GetInventoryItemByIndex(3)->m_isIdentified,"identify success did not identify the item");
+    const auto identifiedDetail = readChangedDetail();
+    Require(identifiedDetail.identified && identifiedDetail.name != unidentifiedDetail.name,
+        "identify success did not refresh the open detail at the packet boundary");
     checkNotice(QStringLiteral("Item has been identified."),ro::chat::NoticeType::None,false,0x0000ffffu,"identified");
+    checkDetailName(identifiedDetail);
     cases.push_back(QJsonObject{{"case","selected identify chooser preserves malformed lists and renders both result notices"},{"outcome","PASS"}});
 
     ITEM_INFO card{};
@@ -596,21 +623,40 @@ void CheckInventoryMutationUi(QGuiApplication& app,QQuickView& view,QtUiState* u
     Require(uiState->itemCompositionVisible() && compositionLabel && compositionLabel->isVisible()
         && compositionLabel->property("text").toString().contains("Knife"),"composition choice did not paint the equipment");
     composition->SetShow(0);
+    const auto checkCardSlot = [](const UIItemInfoWnd::DisplayData& data, unsigned int id) {
+        Require(!data.slotEntries.empty() && data.slotEntries.front().itemId == id
+            && data.slotEntries.front().occupied == (id != 0),
+            "composition result left incorrect card data in the open detail");
+    };
+    checkCardSlot(readChangedDetail(),0);
     const auto prepareComposition=[&] {mode.m_pendingItemComposition={8,3,4001,1201,{},0};};
     prepareComposition();
     Dispatch(mode,{0x7d,1,3,0,8,0,1});
     Require(g_session.GetInventoryItemByIndex(8)->m_num==2,"composition refusal consumed a card");
+    checkCardSlot(readChangedDetail(),0);
     checkNotice(QStringLiteral("Item compounding failed."),ro::chat::NoticeType::None,false);
     prepareComposition();
     mode.m_pendingItemComposition.equipmentId=1202;
     const auto noticesBefore=g_windowMgr.GetChatEvents().size();
     Dispatch(mode,{0x7d,1,3,0,8,0,0});
     Require(g_windowMgr.GetChatEvents().size()==noticesBefore,"stale composition emitted a success notice");
+    checkCardSlot(readChangedDetail(),0);
     prepareComposition();
     Dispatch(mode,{0x7d,1,3,0,8,0,0});
     Require(g_session.GetInventoryItemByIndex(8)->m_num==1 && g_session.GetInventoryItemByIndex(3)->m_slot[0]==4001,
         "composition success did not move a card into the equipped item's slot");
+    const auto compoundedDetail = readChangedDetail();
+    checkCardSlot(compoundedDetail,4001);
     checkNotice(QStringLiteral("Item compounding succeeded."),ro::chat::NoticeType::None,false,0x0000ffffu,"compounded");
+    checkDetailName(compoundedDetail);
+    const auto qtSlots = uiState->itemInfoData().value(QStringLiteral("slots")).toList();
+    Require(!qtSlots.empty() && qtSlots.front().toMap().value(QStringLiteral("itemId")).toUInt() == 4001
+        && qtSlots.front().toMap().value(QStringLiteral("occupied")).toBool(),
+        "Qt item detail did not project the compounded card");
+    Require(view.grabWindow().save(output+"/inventory-mutation-compounded-detail.qml.png"),
+        "save compounded item detail failed");
+    ++frames;
+    cases.push_back(QJsonObject{{"case","open item detail updates in place for successful identification and compounding only"},{"outcome","PASS"}});
     cases.push_back(QJsonObject{{"case","selected composition rows and owned result notices appear in Qt"},{"outcome","PASS"}});
 
     std::vector<u8> npcReward(32,0);
