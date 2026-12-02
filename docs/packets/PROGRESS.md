@@ -6752,3 +6752,7 @@ The stock refiner exposed an invalid sparse menu reply. The client now numbers v
 ## 2026-12-02 — PK35.02 Windows production effects and stock refine risk
 
 The selected Windows client verified Iron success and failure with effects off, potion success and failure with effects on, and same-ID potion removal with and without a replacement. The selected stock refiner's live wire run verified the destruction warning, final decline, +8 success and break with authoritative fees, material deductions and persistence. [Production and refine evidence](evidence/PK35.02-refine-production-verification.md#windows-production-effect-lifecycle)
+
+## 2026-12-02 — PK44.04 matched 20100623 world entry after rename
+
+The matched alternate server chain accepted the renamed character into Prontera. The Windows run exposed an unknown `07D9` snapshot. Commit `f47e607c` gives the explicit alternate profile its 268-byte framing. The new Windows run completed the rename, loaded the world, and received the walk acknowledgment. All 227 application checks and 484 standalone checks passed. [Matched profile evidence](evidence/PK48.02-character-rename-and-slot-move-review.md#matched-20100623-rename-and-world-entry)

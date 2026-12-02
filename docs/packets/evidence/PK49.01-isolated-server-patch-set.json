@@ -1453,6 +1453,70 @@
       "sha256": "182c99ca6b9ee501f3f3162ce4388127a521be2d351ef38c8b61fbfbecd8f4f6"
     }
   },
+  "matched_20100623_rename_world": {
+    "source_commit": "f47e607ccf25f502fb2cf230f95a01fd40a9afe0",
+    "packet_version": 20100623,
+    "login_server": {
+      "path": "build-pk49-rename/run-matched/login-server.exe",
+      "sha256": "c21d1d8c3ff72ead00c70cc8ab6aca962bb10ba976480b567dd148b54f5c92d5"
+    },
+    "character_server": {
+      "path": "build-pk49-rename/run-matched/char-server.exe",
+      "sha256": "cce9e00ab74febec08f7b0cb23597b9c3f91dac989a533efab791cfec8ab40ed"
+    },
+    "map_server": {
+      "path": "build-pk49-rename/run-matched/map-server.exe",
+      "sha256": "b1dbd37872ffc1d1e2f61411727d47f68f7e471e8ab107436acf3fbca8cb50a8"
+    },
+    "server_build_log": {
+      "path": "build-pk49-rename/matched-map-build.log",
+      "sha256": "88a2743995c1dcf67855e285af20ad822eebd906af7acd1cf93db8a92ac579bf"
+    },
+    "wire_probe": {
+      "path": "build-pk49-rename/verify-matched-map-rename.py",
+      "sha256": "1f878d6bf64eb046c7fe032d051a72aa375c4b81699cc65fff35fef8a21d92dd"
+    },
+    "wire_results": {
+      "path": "build-pk49-rename/matched-map-rename-wire.log",
+      "sha256": "d70c754e8f7ebc9fff28db3b10c48e814ecd471d634a4a35350542b394be9d79"
+    },
+    "wire_map_startup": {
+      "path": "build-pk49-rename/matched-map-initial-stream.bin",
+      "sha256": "0b586993b17ac5b84d085f56bc2d24459a5cca05518e81da4663ad10a50fb2aa"
+    },
+    "desktop_probe": {
+      "path": "build-pk49-rename/verify-matched-map-rename-client.py",
+      "sha256": "37b075b7673b489fdccf0d169636e107fed60e934e6e37e3ef1828be912648a8"
+    },
+    "desktop_driver": {
+      "path": "build-pk49-rename/matched-map-rename-driver.py",
+      "sha256": "c5843428e3ac3f4239cbb7449705ec868ba3d8de30e17d5e2937648791c6f6ce"
+    },
+    "desktop_results": {
+      "path": "build-pk49-rename/matched-map-rename-world.log",
+      "sha256": "61dbe36634f23ab6be6c2a9c5df9a432d685c9de0efe3bce1245c7554fd77214"
+    },
+    "desktop_trace": {
+      "path": "build-pk49-rename/matched-map-client.log",
+      "sha256": "8c40cb8dc7ac030119c72664090ebcb0416cbb96312e26c417f9b15d73dfbb05"
+    },
+    "baseline_failed_map_entry_trace": {
+      "path": "build-pk49-rename/matched-map-before-client.log",
+      "sha256": "8a546d36cbb3eea14d2e6e68dddf70a911681ebbca4bbd3b3a3f7d169958c687"
+    },
+    "standalone_ctest_results": {
+      "path": "build-pk49-rename/matched-map-standalone-rerun.log",
+      "sha256": "0456299623e590786382b9e3bd9fc79f9fbea9cad924b4eefffb7227194949a6"
+    },
+    "client": {
+      "path": "build-pk49-current/client-copy/open-midgard-renamed-map.exe",
+      "sha256": "16c2327b9bd430ef3a5a1001fd2e7500fc8cfdb8c59198ea04f50ff9c774f446"
+    },
+    "application_ctest_results": {
+      "path": "build-pk48-acceptance/pk44-matched-map-ctest.log",
+      "sha256": "14447321612afae7c95359590d2b6a6467cacedec53fe3a4296f616e6a49d321"
+    }
+  },
   "selected_production_result_windows": {
     "source_commit": "7dca410f2a7a47c8178cfbaef2b6758c66f605c7",
     "packet_version": 20080910,
