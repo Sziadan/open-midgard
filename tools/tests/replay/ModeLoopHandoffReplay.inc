@@ -327,6 +327,15 @@ void ModeLoopHandoffReplayCase(ModeHandoffCase scenario)
                 };
                 const auto refusedMailBefore = countNotice("Mail could not be sent.");
                 const auto sentMailBefore = countNotice("Mail sent.");
+                const char* mailText = scenario == ModeHandoffCase::MailRefusal
+                    ? "Mail could not be sent." : "Mail sent.";
+                const auto countHistoryNotice = [mailText]() -> std::ptrdiff_t {
+                    if (!g_windowMgr.m_chatWnd) return 0;
+                    const auto& history = g_windowMgr.m_chatWnd->GetSourceHistory(false);
+                    return std::count_if(history.begin(), history.end(),
+                        [mailText](const SubChatRow& row) { return row.text == mailText; });
+                };
+                const auto mailHistoryBefore = countHistoryNotice();
                 Require(connection.IsOpen() && !m_auctionSearch.open && m_auctionSearch.rows.empty(),
                     "replacement mode lost the connection or kept stale auction UI state");
                 if (scenario == ModeHandoffCase::Registration) {
@@ -397,8 +406,18 @@ void ModeLoopHandoffReplayCase(ModeHandoffCase scenario)
                     const bool refused = scenario == ModeHandoffCase::MailRefusal;
                     Require(!ro::commerce::state.mailPending && !ro::commerce::state.mail.visible
                         && countNotice("Mail could not be sent.") == refusedMailBefore + (firstDispatch && refused)
-                        && countNotice("Mail sent.") == sentMailBefore + (firstDispatch && !refused),
+                        && countNotice("Mail sent.") == sentMailBefore + (firstDispatch && !refused)
+                        && countHistoryNotice() == mailHistoryBefore + firstDispatch,
                         "delayed mail result did not settle its request exactly once");
+                    if (firstDispatch) {
+                        const auto& notices = g_windowMgr.GetChatEvents();
+                        const auto notice = std::find_if(notices.rbegin(), notices.rend(),
+                            [mailText](const UIChatEvent& event) { return event.text == mailText; });
+                        Require(notice != notices.rend()
+                            && notice->source.route == ro::chat::NoticeRoute::Normal
+                            && notice->color == (refused ? 0x00FF0000u : 0x00FFFFFFu),
+                            "delayed mail result did not use the normal source chat notice");
+                    }
                 }
                 Require(!g_session.m_cashShopPending && !g_session.m_cashShopPoints && !g_session.m_kafraShopPoints,
                     "old cash reply updated a retired shop quote");

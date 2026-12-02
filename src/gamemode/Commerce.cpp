@@ -897,7 +897,11 @@ bool Receive(CGameMode&,const PacketView& v){
             state.mailAttachment.staged.reset();
             state.mailAttachment.needsReset = false;
         }
-        note(p[2] ? "Mail could not be sent." : "Mail sent.");
+        state.status = p[2] ? "Mail could not be sent." : "Mail sent.";
+        // The reply can arrive after the load acknowledgment but before the new chat window exists.
+        if (!g_windowMgr.m_chatWnd) g_windowMgr.EnsureChatWindowVisible();
+        g_windowMgr.SendMsg(1, reinterpret_cast<msgparam_t>(state.status.c_str()),
+                            p[2] ? 0x000000FFu : 0x00FFFFFFu);
         if (!p[2]) state.mail.visible = false;
         return true;
     default:return false;
