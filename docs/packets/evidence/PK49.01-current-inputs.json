@@ -206,7 +206,7 @@
     "notes": "These copies match the recorded combined patched service hashes. The local CTest runs use their own loopback fixtures."
   },
   "isolated_patched_scenario_manifest": {
-    "path": "docs/packets/evidence/PK49.01-isolated-server-patch-set.json",
+    "path": "build-pk49-current/release-inputs-7d063393/PK49.01-isolated-server-patch-set.json",
     "sha256": "393d90d4b041c647c37cd0ac6da18266b3ca3a3115bf6615cf8fa92ef2463c93",
     "bytes": 128723
   },

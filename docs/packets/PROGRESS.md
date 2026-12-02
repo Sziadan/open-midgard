@@ -6760,3 +6760,7 @@ The matched alternate server chain accepted the renamed character into Prontera.
 ## 2026-12-02 — PK49.01 current candidate and selected world entry
 
 The refreshed release inputs pin the current client and runtime, matched selected service binaries, test reports and remaining gates. The isolated Windows candidate loaded Prontera, applied the selected 191-byte shortcut snapshot and received a walk acknowledgment. The installed executable has a different hash. [Local release inputs](evidence/PK49.01-current-inputs.json) [Live trace identity](evidence/PK49.01-isolated-server-patch-set.json)
+
+## 2026-12-02 — PK40.05 auction registration overlap
+
+The isolated Windows fixtures verified inventory snapshots before a fee refusal and after the auction debit, the sixth-listing refund through a same-map warp, and reopening the five-listing seller view. The server saved the warp position and both sellers' expected stock and balances. Three focused CTest checks passed. [Live auction evidence](evidence/PK40.05-selected-verification.md#live-registration-with-intervening-inventory-and-warp)

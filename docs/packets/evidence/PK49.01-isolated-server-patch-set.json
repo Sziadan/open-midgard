@@ -1453,6 +1453,94 @@
       "sha256": "182c99ca6b9ee501f3f3162ce4388127a521be2d351ef38c8b61fbfbecd8f4f6"
     }
   },
+  "selected_auction_intervening_inventory_and_warp": {
+    "source_commit": "2c58f1b39ed62ec257377fd9340ce91d01c6f29e",
+    "packet_version": 20080910,
+    "snapshot_diagnostic_patch": {
+      "path": "build-pk49-current/auction-intervening-snapshot-diagnostic.patch",
+      "sha256": "31743ba570ae7faad4e36aa620da849a7319e565111a951e8c80384485a1a311"
+    },
+    "snapshot_map_server": {
+      "path": "build-pk49-current/auction-intervening-snapshot-map.exe",
+      "sha256": "fc27ac25331e17e91e21534fb5ee235c76e5237022589054ff93427da473a694"
+    },
+    "snapshot_probe": {
+      "path": "build-pk49-current/verify-auction-intervening-snapshot.py",
+      "sha256": "3418c31263ccbabd088395b6c3bd9c57caacd0ce64bce3ad614271f0d23f1362"
+    },
+    "snapshot_results": {
+      "path": "build-pk49-current/auction-intervening-world.log",
+      "sha256": "8615832d38bd07c4ed57674541d5b93d5b00732ebd012c8541e7b9a349754956"
+    },
+    "snapshot_client_trace": {
+      "path": "build-pk49-current/auction-intervening-client.log",
+      "sha256": "da9237f3a6f7ef49a2fbb37ea2c2e95fda1af1111683caefb6bf348bb5de707a"
+    },
+    "snapshot_server_trace": {
+      "path": "build-pk49-current/auction-intervening-map.log",
+      "sha256": "0f3ab2eebae6e4afcf7524c7a540678b170867427756f6dbd7825063d80d6861"
+    },
+    "snapshot_client_fixture": {
+      "path": "build-pk49-current/auction-intervening-fixture/open-midgard-auction-cancel-fixture.exe",
+      "sha256": "c4ebcf5663e5ca5040971f01cae8e5cddf83e046c056ddf6477948c4b7161e65"
+    },
+    "snapshot_client_hooks": {
+      "path": "build-pk49-current/auction-intervening-fixture/auction-cancel-fixture-hooks.inc",
+      "sha256": "c04da473fe06ab917f62ac1a58d954e4068c5a8b188eb10a36de2b51c10d741c"
+    },
+    "fee_and_warp_diagnostic_patch": {
+      "path": "build-pk49-current/auction-intervening-fee-and-warp-diagnostic.patch",
+      "sha256": "dbeccdc20254b752a2c507c4cb4964d35580c7c2cab38eb30bd574a73af6b412"
+    },
+    "fee_and_warp_map_server": {
+      "path": "build-pk49-current/auction-intervening-fee-and-warp-map.exe",
+      "sha256": "c5800df7c8f45b1a8579c085cb9c1e15c15a625e5bf10ef02157743076ebd792"
+    },
+    "fee_and_warp_probe": {
+      "path": "build-pk49-current/verify-auction-intervening-fee-and-warp.py",
+      "sha256": "7a9667b1ce383421a62677cfd98c8ae3041b809200f62eac701755d166d8c23a"
+    },
+    "fee_and_warp_results": {
+      "path": "build-pk49-current/auction-intervening-fee-and-warp-world.log",
+      "sha256": "02e1825c2c2731aa17d2cea30938c744cff6a05120660e28bef22f157d028b51"
+    },
+    "fee_client_trace": {
+      "path": "build-pk49-current/auction-intervening-fee-client.log",
+      "sha256": "d0514474c8dfe434ef1a20591705e0c0a989fa3572f73bd02ba2e3b09e95f9e4"
+    },
+    "warp_client_trace": {
+      "path": "build-pk49-current/auction-intervening-fee-and-warp-client.log",
+      "sha256": "f5f1b6e9d40bc20c372ff14462586ed6aff32c5161ace538c10106a5f92bcce2"
+    },
+    "fee_and_warp_server_trace": {
+      "path": "build-pk49-current/auction-intervening-fee-and-warp-map.log",
+      "sha256": "0270812c8ccadca18a8af11f41f74403d45cc8667837095cb0b5028a0d1b6e02"
+    },
+    "fee_and_warp_client_fixture": {
+      "path": "build-pk49-current/auction-fee-and-warp-fixture/open-midgard-auction-cancel-fixture.exe",
+      "sha256": "cf6ad3aec7c6550cbc72fca85a313063bfa51250f7ec0ed69eae2c587fac8df2"
+    },
+    "fee_and_warp_client_hooks": {
+      "path": "build-pk49-current/auction-fee-and-warp-fixture/auction-cancel-fixture-hooks.inc",
+      "sha256": "9722e1bc4913bf04f071986e2d9477bf147459cd5bbec1f8ca2cbff81db3ee5c"
+    },
+    "focused_ctest_results": {
+      "path": "build-pk49-current/auction-intervening-regression.log",
+      "sha256": "7dfae89ca359b68d7ac17dd7fa592608f57d30208572870f156e8e9082099c9c"
+    },
+    "login_server": {
+      "path": "build-pk49-current/auction-intervening-fee-and-warp-run/login-server.exe",
+      "sha256": "ae059a20cebe0c999a4e88f26cc9fecb24c2be3c29d9f9ea207b12a571727bf4"
+    },
+    "character_server": {
+      "path": "build-pk49-current/auction-intervening-fee-and-warp-run/char-server.exe",
+      "sha256": "8f743d4cc5d6b3ec84278d5f2095e574db5ea14694ae1b15f808dfb0097680f7"
+    },
+    "server_build": {
+      "path": "build-pk49-current/auction-intervening-fee-and-warp-build.log",
+      "sha256": "0363de577fe42620f5b51109e0413acd3bad33eeab722300d335fc3d3a7a5669"
+    }
+  },
   "selected_current_world_entry": {
     "source_commit": "7d063393dd8025b987a04190746ea7b6cb8952b5",
     "packet_version": 20080910,
