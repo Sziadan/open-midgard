@@ -527,6 +527,70 @@
           "sha256": "ebe452c007660c0c6a2013e2113966a892726989e0a1c7057c14316a793b3dfb"
         }
       }
-    ]
+    ],
+    "stock_client_world_flow": {
+      "scope": "Unmodified Release client in a staged Windows copy against the combined isolated services.",
+      "client_build_commit": "a7e31f58a08f1ad56c7bef5b11a1cf4cb735e568",
+      "client": {
+        "path": "build-pk49-diagnostics/client-copy/open-midgard.exe",
+        "sha256": "df3d72a31334ba8c47ddd95c10d1808e973e36a69730601c394575eec3a8db3e"
+      },
+      "probe": {
+        "path": "build-pk44-server-check/runtime-acceptance/pk49-diagnostics-probe.py",
+        "sha256": "feb0c619fc1aa698dab6147f7678098e7b03051d255a2c027e0e7a4aaae49b16"
+      },
+      "command": "python build-pk44-server-check/runtime-acceptance/pk49-diagnostics-probe.py --map --standalone-exe build-pk49-diagnostics/client-copy/open-midgard.exe",
+      "scenario_environment": {
+        "RO_WORLD_STOCK_CANDIDATE": "verify"
+      },
+      "window_driver": {
+        "path": "build-pk49-diagnostics/stock-window-driver.py",
+        "sha256": "0738e34cf28ffa794831dfac6790ec62ae2b33bf9d30543d69e6cdb34c95df62"
+      },
+      "actions": [
+        "Submit sign-in",
+        "Select Probe Alpha",
+        "Open system menu and choose Character Select",
+        "Select Probe Beta from the returned roster",
+        "Open system menu and choose Exit To Windows"
+      ],
+      "world_entries": [
+        {
+          "character": "Probe Alpha",
+          "character_id": 501001,
+          "map": "prontera.rsw",
+          "x": 150,
+          "y": 150
+        },
+        {
+          "character": "Probe Beta",
+          "character_id": 501002,
+          "map": "prontera.rsw",
+          "x": 53,
+          "y": 111
+        }
+      ],
+      "exits_with_code": 0,
+      "report": {
+        "path": "build-pk49-diagnostics/stock-world.log",
+        "sha256": "36ce9478019c403302ceb664b23129e72228478c222890a910c11144141f8dcc"
+      },
+      "client_trace": {
+        "path": "build-pk49-diagnostics/client-copy/debug_hp_43772.log",
+        "sha256": "5ebdbba80b56aedfdf53ec0a11e9633799714ac6f454360303ff8d9c9e64334b"
+      },
+      "server_map_trace": {
+        "path": "build-pk49-diagnostics/stock-world-map.log",
+        "sha256": "29e8a3c5cc6b8736b91681bf47fb4121c0deaf6a32222b3e3292ce1cfa59b03d"
+      },
+      "returned_roster": {
+        "path": "build-pk49-diagnostics/stock-world-returned-roster.png",
+        "sha256": "54fcd9121d1b82ab294056acdab2713c3385cb1e3cf0232c770941ca6776d022"
+      },
+      "second_world_view": {
+        "path": "build-pk49-diagnostics/stock-world-beta.png",
+        "sha256": "b5d5ddaaabd7bd2d88d149168c97588ebd58a3d110f794fa6dbcb97efb2092ee"
+      }
+    }
   }
 }
