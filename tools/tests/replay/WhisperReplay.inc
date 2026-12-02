@@ -184,7 +184,11 @@ void WhisperReplay()
     g_session.m_isShowWhisperWnd=false;
     Require(mode.SendSourceWhisper("Recovered","three"),"whisper after drained overlap rejected");
     expectSend("Recovered","three");
+    Require(!mode.SendSourceWhisper(std::string(24,'N'),"unterminated recipient"),
+        "whisper filled the entire recipient field without a terminator");
     Require(!mode.SendSourceWhisper(std::string(25,'N'),"invalid"),"overlong recipient reached the wire");
+    Require(SelectSocket(peer.peer.value,true,false,std::chrono::milliseconds(20))==0,
+        "invalid whisper recipient emitted a frame");
     dispatch({0x98,0,0});
     Require(last().text=="( To Recovered ) : three","a failed send replaced a correlated reply");
     mode.m_sourceLastSubmittedChat.clear();mode.m_sourceSameChatRepeatCount=0;
@@ -200,7 +204,7 @@ void WhisperReplay()
     g_session.m_isShowWhisperWnd=true;g_session.m_onAutoMSG=true;g_session.m_strAutoMSG="Away";incoming("ReplyPeer","hello");expectSend("ReplyPeer","[AUTO] Away");
     incoming("ReplyPeer","[AUTO] already automatic");Require(SelectSocket(peer.peer.value,true,false,std::chrono::milliseconds(20))==0,"auto-prefix loop guard emitted reply");
     language(941);incoming("ReplyPeer","empty auto-prefix");Require(SelectSocket(peer.peer.value,true,false,std::chrono::milliseconds(20))==0,"known-empty auto prefix did not suppress reply");language();g_session.m_onAutoMSG=false;
-    const std::string target24(24,'N'),body221(221,'x');Require(mode.SendSourceWhisper(target24,body221),"maximum source body/name rejected");expectSend(target24,body221);
+    const std::string target23(23,'N'),body221(221,'x');Require(mode.SendSourceWhisper(target23,body221),"maximum source body/name rejected");expectSend(target23,body221);
     Require(!mode.SendSourceWhisper("TooLong",std::string(222,'x')) && mode.m_lastWhisper.size()==222,"source222-byte body rejection/pending order changed");
     // Five repeat requests, one automatic reply and one maximum-size request.
     for (int i=0;i<7;++i) dispatch({0x98,0,0});

@@ -5436,23 +5436,23 @@ bool SendGlobalChatMessage(const char* playerName, const std::string& message)
 
 bool SendWhisperChatMessage(const std::string& targetName, const std::string& message)
 {
-    if (targetName.empty() || targetName.size() > 24 || message.empty()) {
-        return false;
-    }
-
-    const size_t packetSize = 28 + message.size() + 1;
-    if (packetSize > 0xFFFFu) {
+    constexpr size_t targetFieldSize = 24;
+    constexpr size_t headerSize = 4 + targetFieldSize;
+    // The selected server counts the terminator against its 255-byte limit.
+    constexpr size_t maxMessageSize = 254;
+    if (targetName.empty() || targetName.size() >= targetFieldSize || targetName.find('\0') != std::string::npos
+        || message.empty() || message.size() > maxMessageSize || message.find('\0') != std::string::npos) {
         return false;
     }
 
     const ro::net::MapGameplaySendProfile& profile = ro::net::GetActiveMapGameplaySendProfile();
-    std::vector<u8> packet(packetSize, 0);
+    std::vector<u8> packet(headerSize + message.size() + 1, 0);
     packet[0] = static_cast<u8>(profile.whisper & 0xFFu);
     packet[1] = static_cast<u8>((profile.whisper >> 8) & 0xFFu);
-    packet[2] = static_cast<u8>(packetSize & 0xFFu);
-    packet[3] = static_cast<u8>((packetSize >> 8) & 0xFFu);
+    packet[2] = static_cast<u8>(packet.size() & 0xFFu);
+    packet[3] = static_cast<u8>((packet.size() >> 8) & 0xFFu);
     std::memcpy(packet.data() + 4, targetName.data(), targetName.size());
-    std::memcpy(packet.data() + 28, message.c_str(), message.size());
+    std::memcpy(packet.data() + headerSize, message.data(), message.size());
 
     const bool sent = CRagConnection::instance()->SendPacket(
         reinterpret_cast<const char*>(packet.data()), static_cast<int>(packet.size()));
