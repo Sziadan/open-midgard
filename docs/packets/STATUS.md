@@ -1,5 +1,7 @@
 # Packet implementation status
 
+**Split-server whispers.** The selected server returned a local refusal before an earlier remote success. The Windows client kept both overlapping results generic and resumed named feedback on the next single request. A 24-byte recipient no longer leaves a request waiting for an acknowledgement. [Whisper result evidence](evidence/PK45.03-whisper-flow.md#split-server-ordering-and-result-ownership)
+
 **GM warp restrictions.** Windows chat verified all four aliases with numeric character IDs. The selected server enforced source and destination map flags and blocked recalls of a detached vendor while allowing the issuer to jump to it. [Live command evidence](evidence/PK46.02-map-gm-shift-gaps.md#numeric-targets-and-map-restrictions)
 
 **NPC target availability.** The isolated Windows client verified contact after leaving and re-entering the server's actor view. Two clients verified that the personal NPC appears only to its owner. Floating scripts retained their ordinary Next and Close actions. [NPC contact evidence](evidence/PK46.02-map-npc-contact-request.md#range-floating-scripts-and-personal-npcs)

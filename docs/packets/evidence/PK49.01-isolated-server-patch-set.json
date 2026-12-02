@@ -1393,6 +1393,93 @@
       "All 226 application CTests passed."
     ]
   },
+  "whisper_split_order": {
+    "client_build_commit": "f813e70c1b2a9239a0c2630c7cd855810ee48694",
+    "client_build_tree": "3de497c2a7a61a566e359d584caaf93085fb52c0",
+    "packet_version": 20080910,
+    "zones": [
+      "prontera",
+      "izlude"
+    ],
+    "client": {
+      "path": "build-pk49-current/vending-browse-fixture/open-midgard-whisper-split.exe",
+      "sha256": "60105ef0e1f9de60d670d6b7520751e6f47f1b03b9ce1eba8a133c378088c400"
+    },
+    "map_server": {
+      "path": "build-pk49-diagnostics/run/map-server.exe",
+      "sha256": "aefe89817fa2238e50981daa75d54dcf640ac4654671b0b43e4370ef688d467f"
+    },
+    "raw_fixture_map_server": {
+      "path": "build-pk49-current/gm-warp-run/map-server.exe",
+      "sha256": "aefe89817fa2238e50981daa75d54dcf640ac4654671b0b43e4370ef688d467f"
+    },
+    "desktop_trace": {
+      "path": "build-pk49-current/vending-browse-fixture/debug_hp_38936.log",
+      "sha256": "2346fefe5e8fb86d25a24ffb3741d5c3216ad74a5daab28c77be46699fc381db"
+    },
+    "desktop_exit_code": 0,
+    "raw_exit_code": 0,
+    "focused_ctest_exit_code": 0,
+    "ctest_exit_code": 0,
+    "raw_probe": {
+      "path": "build-pk49-current/whisper-split-raw.py",
+      "sha256": "d6f4fe4e084cffd65d62d99f1a4307702ca1740bfd75b6a87a72f3b0effe8758"
+    },
+    "raw_report": {
+      "path": "build-pk49-current/whisper-split-raw.log",
+      "sha256": "c6d8d6440bff6ec3c4143248fcb3e515fff77a0d0c4f38da48c41bf2a00b4ac0"
+    },
+    "raw_prontera_map_log": {
+      "path": "build-pk49-current/whisper-split-raw-prontera.log",
+      "sha256": "c34bf098d74dd3ca52853145880d13de89c4b0828f5b32ad164f7c25d2f93f35"
+    },
+    "raw_izlude_map_log": {
+      "path": "build-pk49-current/whisper-split-raw-izlude.log",
+      "sha256": "3c7087271d65af5da3881a18dec55423631befc93b1af691a8d4d50ea4cbf0ee"
+    },
+    "desktop_probe": {
+      "path": "build-pk49-current/verify-whisper-split-client.py",
+      "sha256": "afbbcaec863b44adc888abba17a2e40e953aba7cdb2c153160bf1e788fdb10ab"
+    },
+    "window_driver": {
+      "path": "build-pk49-current/whisper-split-window-driver.py",
+      "sha256": "c13ab0f293b40ccbfb7d42f14c4eb1a10577aaa55e7160ca39449c0234c255cd"
+    },
+    "desktop_report": {
+      "path": "build-pk49-current/whisper-split-world.log",
+      "sha256": "6a433d9242b7d5fbe873046822dd581057cebb0a80d6b2def841bcf737614d58"
+    },
+    "desktop_prontera_map_log": {
+      "path": "build-pk49-current/whisper-split-desktop-prontera.log",
+      "sha256": "020858474ba8e285389cbafcb73d969131a483e256dcb0843d0b4179bcfe2108"
+    },
+    "desktop_izlude_map_log": {
+      "path": "build-pk49-current/whisper-split-desktop-izlude.log",
+      "sha256": "5336b16d22051c8bbc497fb4b17b5018aee7e052b703917795092e8f4d5f189f"
+    },
+    "overlap_view": {
+      "path": "build-pk49-current/whisper-split-results.png",
+      "sha256": "20699c8283bb8be1dac232716e94ec9fcc595337db73f64f966fceff891526da"
+    },
+    "named_follow_up_view": {
+      "path": "build-pk49-current/whisper-split-follow-up.png",
+      "sha256": "b75af7283f3ce97129f7b235ed8c1bbf277756ddc8fcb10b76b3fddd03337f02"
+    },
+    "focused_ctest_report": {
+      "path": "build-pk48-acceptance/pk45-whisper-order-focused.log",
+      "sha256": "69d39c1b9d3045ebcaf4933c6628d22b39deb98cc1f5ca1de52f55b3a8e500f4"
+    },
+    "ctest_report": {
+      "path": "build-pk48-acceptance/pk45-whisper-order-ctest.log",
+      "sha256": "887236b4bd1db5fb7b3f1a051000396b19e05c23bb2cae530e0cb6e39f3a601c"
+    },
+    "verified": [
+      "The raw local ignore-all reply overtook the earlier remote success. The Izlude peer received the first message.",
+      "A valid NPC whisper dispatched its event without 0098. The next ordinary remote whisper still delivered on the same connection.",
+      "Windows sent two whispers before the first result and displayed generic success and refusal. The next single whisper displayed named feedback.",
+      "The Windows attempt with an unterminatable 24-byte recipient produced no outgoing frame. All 226 application CTests passed."
+    ]
+  },
   "gm_warp_limits": {
     "client_build_commit": "719734286ce94b2d10ff1fe1e05ae1f42ca26d5d",
     "client_build_tree": "0717739c2abf60d940036edf58eb653ef2f7041e",

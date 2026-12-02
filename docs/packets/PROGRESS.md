@@ -6704,3 +6704,7 @@ The isolated selected server exposed the placed NPC at the 24-tile view edge and
 ## 2026-12-02 — PK46.04 numeric GM warp targets and restrictions
 
 Windows chat verified all four aliases with numeric character IDs. Isolated selected-server probes covered source and destination map flags, the administrator override, same-cell recall, and detached vending. SQL confirmed the positions and the retained vendor listing. Both focused application tests passed. [Live command evidence](evidence/PK46.02-map-gm-shift-gaps.md#numeric-targets-and-map-restrictions)
+
+## 2026-12-02 — PK45.03 and PK46.02 split-server whispers
+
+The selected server returned a local refusal ahead of an earlier remote result. Windows kept the two outstanding results generic and resumed named feedback after both arrived. The sender now rejects a 24-byte recipient locally. All 226 application tests passed. [Whisper result evidence](evidence/PK45.03-whisper-flow.md#split-server-ordering-and-result-ownership)

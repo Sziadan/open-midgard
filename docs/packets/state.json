@@ -2010,7 +2010,7 @@
         "docs/packets/evidence/PK27-prompt-skin-zip.md",
         "docs/packets/evidence/PK27-prompt-picker.md"
       ],
-      "commit_subject": "test(PK46.02): verify live ground skill completion and reagent refusal"
+      "commit_subject": "packet(PK46.02): validate selected whisper wire limits"
     },
     "PK46.03": {
       "status": "IN_PROGRESS",
