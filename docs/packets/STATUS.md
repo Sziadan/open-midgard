@@ -1,6 +1,6 @@
 # Packet implementation status
 
-**NPC refining.** The selected Windows client kept the refiner's choices visible over Equipment. The equipped weapon and its detail showed +4 after success and +3 after downgrade. Breaking the weapon cleared its equipment slot and closed its detail. The separate Blacksmith weapon-refine chooser and production checks still need live coverage. [NPC refine evidence](evidence/PK35.02-refine-production-verification.md#live-npc-refine-with-equipped-item-detail)
+**NPC refining.** The selected Windows client kept the refiner's choices visible over Equipment. The equipped weapon and its detail showed +4 after success and +3 after downgrade. Breaking the weapon cleared its equipment slot and closed its detail. The Whitesmith's separate Upgrade Weapon chooser passed cancellation and a successful retry. The Knife reached +1 and one Phracon remained after save. The production refiner and ordinary production effects still need live checks. [NPC refine evidence](evidence/PK35.02-refine-production-verification.md#live-npc-refine-with-equipped-item-detail)
 
 **Local release evidence.** The current input record pins the build and runtime identities, application and standalone reports, and the 21 open steps. The extracted standalone picker now verifies that hidden NPCs cannot take the hit from an overlapping visible actor. [Local release inputs](evidence/PK49.01-current-inputs.json)
 

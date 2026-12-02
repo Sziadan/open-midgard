@@ -1393,6 +1393,66 @@
       "All 226 application CTests passed."
     ]
   },
+  "selected_whitesmith_refine": {
+    "source_commit": "50a8a0173e012746afc14e3c37e9671d9ebd884a",
+    "packet_version": 20080910,
+    "wire_probe": {
+      "path": "build-pk49-current/verify-blacksmith-refine-wire.py",
+      "sha256": "d20593d4fd87a49e64e7125f5f89edb9a1833e7341147a83dddc37d103ad467a"
+    },
+    "wire_results": {
+      "path": "build-pk49-current/blacksmith-refine-wire.log",
+      "sha256": "637079cb8962b021eb714bb25ea2a55a4aab2a1fe25b2a11bc7dd935b060dfae"
+    },
+    "desktop_probe": {
+      "path": "build-pk49-current/verify-blacksmith-refine-client.py",
+      "sha256": "0f718cc34213a161174c5fd9f9b3f2df5cf0abd1a6a52bad0679ac91ba077105"
+    },
+    "desktop_driver": {
+      "path": "build-pk49-current/blacksmith-refine-window-driver.py",
+      "sha256": "b750e2deb1f875511c2c9971cf5ef406edcae0f1a27bf6e93044a8f6cf94b2f0"
+    },
+    "desktop_results": {
+      "path": "build-pk49-current/blacksmith-refine-world.log",
+      "sha256": "83340585f48c33b25b9f6b70a83dea19609e7e461ed3c60106015f0c367a45c9"
+    },
+    "desktop_trace": {
+      "path": "build-pk49-current/blacksmith-refine-client.log",
+      "sha256": "9f5753b12bbad42a89303b44ac1add9d339966b495f908f6ac36a752d3388eee"
+    },
+    "diagnostic_client": {
+      "path": "build-pk49-current/client-copy/open-midgard-npc-refine.exe",
+      "sha256": "f9c69819b3314d9cc8191d2624fb14e6a635b4d030189eeaf2334aacd22f2480"
+    },
+    "diagnostic_patch": {
+      "path": "build-pk49-current/npc-refine-diagnostic-only.patch",
+      "sha256": "f2533c30a77d6c975435d6c71732a7d60c6d610950180573c8ca916c200672ef"
+    },
+    "offer_gpu_readback": {
+      "path": "build-pk49-current/blacksmith-refine-first-chooser.png",
+      "sha256": "2c31a70b29c2cee294ec893b2104a61976892b6c17dd854ec5ebddb04a538e9e"
+    },
+    "cancel_gpu_readback": {
+      "path": "build-pk49-current/blacksmith-refine-cancelled.png",
+      "sha256": "57020c4a06f1d1e743c7855a75134916024ad7e96c61dcacf3342d219cc1636e"
+    },
+    "reopened_gpu_readback": {
+      "path": "build-pk49-current/blacksmith-refine-reopened.png",
+      "sha256": "e7e5b70b650a555b640c103517c6f67d82a50ac759c46b7a2d454a4cf4aad517"
+    },
+    "result_gpu_readback": {
+      "path": "build-pk49-current/blacksmith-refine-inventory.png",
+      "sha256": "9fe58dead4d0165c870a925bf5c28e5fe64e997900896816e2c5f78c85b8ae91"
+    },
+    "knife_gpu_readback": {
+      "path": "build-pk49-current/blacksmith-refine-knife-detail.png",
+      "sha256": "08f6a481ae7c9bc77fea79753da2ce005b82e50af82dba39f608028c78faa698"
+    },
+    "material_gpu_readback": {
+      "path": "build-pk49-current/blacksmith-refine-material.png",
+      "sha256": "47aeccfc7a7782ea0b21227262e2c289239e83db5dd7d7ce1621806b4639e342"
+    }
+  },
   "selected_npc_refine": {
     "source_commit": "50a8a0173e012746afc14e3c37e9671d9ebd884a",
     "packet_version": 20080910,

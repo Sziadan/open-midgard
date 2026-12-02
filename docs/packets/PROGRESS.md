@@ -6740,3 +6740,7 @@ The refreshed standalone build caught a fixture that lacked the NPC body-visibil
 ## 2026-12-02 — PK46.04 selected NPC refine
 
 The Windows fixture reproduced NPC choices hidden under Equipment. Commit `50a8a017` raised the menu to the NPC input layer. The isolated server, wire probe and Windows readback verified success, downgrade and break with an equipped carded weapon and its detail displayed. [NPC refine evidence](evidence/PK35.02-refine-production-verification.md#live-npc-refine-with-equipped-item-detail)
+
+## 2026-12-02 — PK35.02 live Whitesmith weapon refine
+
+The selected Windows chooser offered an unequipped Knife, closed on Cancel, reopened and accepted the same row. The visible result showed success and the +1 item detail. The wire check confirmed the 32-bit cancel and selection, the material and equipment snapshots, and persistence of one Phracon and a +1 Knife. [Whitesmith refine evidence](evidence/PK35.02-refine-production-verification.md#live-whitesmith-weapon-refine)
