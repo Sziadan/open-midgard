@@ -321,5 +321,212 @@
       }
     ],
     "client_application_build_reference": "a7e31f58a08f1ad56c7bef5b11a1cf4cb735e568"
+  },
+  "combined_map_build": {
+    "base": "clean_release_build",
+    "scope": "Isolated 20080910 map-server built with both diagnostic patches applied together.",
+    "additional_patches_in_order": [
+      {
+        "path": "docs/packets/evidence/PK37.02-rathena-legacy-cart-capacity.patch",
+        "sha256_lf": "d51f8d1fc0bd98a0e5320999a61877645e7737612df9037d97a3661cc0fc6be1"
+      },
+      {
+        "path": "docs/packets/evidence/PK46.02-rathena-broadcast-color-flags.patch",
+        "sha256_lf": "70b1e4bf02848c0d6d0e2a6f33771d1da1393dd458f266ce8f41f5b4edc4e243"
+      }
+    ],
+    "compared_source_files": 2755,
+    "changed_map_source_files": {
+      "map/intif.cpp": {
+        "clean_sha256_lf": "cc9f044891c1d8791da331e50967b89f5c5cc6de3ed22beed56f94fa01fc1494",
+        "combined_sha256_lf": "7f35608cbd98ad19337db352c3ffc5ab07b3bcec3e60deeb8586cf6719e05c7b"
+      },
+      "map/pc.cpp": {
+        "clean_sha256_lf": "88286b88eff1cb6a210387f563de0d1f259610cc0d4c30220c58042ebc00fb1c",
+        "combined_sha256_lf": "ab878082827e529ea68a47b856f204b70e925f1dd1041152a24e5e49d28a1e6d"
+      }
+    },
+    "configure_command": "cmake -S build-pk49-diagnostics/s -B build-pk49-diagnostics/b -G \"Visual Studio 17 2022\" -A x64 -DPACKETVER=20080910",
+    "build_command": "cmake --build build-pk49-diagnostics/b --config Release --target map-server --parallel 4",
+    "configure_exit_code": 0,
+    "build_exit_code": 0,
+    "services": {
+      "login-server.exe": {
+        "build_output": {
+          "path": "build-pk49-diagnostics/s/Release/login-server.exe",
+          "sha256": "ae059a20cebe0c999a4e88f26cc9fecb24c2be3c29d9f9ea207b12a571727bf4"
+        },
+        "run_copy": {
+          "path": "build-pk49-diagnostics/run/login-server.exe",
+          "sha256": "ae059a20cebe0c999a4e88f26cc9fecb24c2be3c29d9f9ea207b12a571727bf4"
+        }
+      },
+      "char-server.exe": {
+        "build_output": {
+          "path": "build-pk49-diagnostics/s/Release/char-server.exe",
+          "sha256": "8f743d4cc5d6b3ec84278d5f2095e574db5ea14694ae1b15f808dfb0097680f7"
+        },
+        "run_copy": {
+          "path": "build-pk49-diagnostics/run/char-server.exe",
+          "sha256": "8f743d4cc5d6b3ec84278d5f2095e574db5ea14694ae1b15f808dfb0097680f7"
+        }
+      },
+      "map-server.exe": {
+        "build_output": {
+          "path": "build-pk49-diagnostics/s/Release/map-server.exe",
+          "sha256": "aefe89817fa2238e50981daa75d54dcf640ac4654671b0b43e4370ef688d467f"
+        },
+        "run_copy": {
+          "path": "build-pk49-diagnostics/run/map-server.exe",
+          "sha256": "aefe89817fa2238e50981daa75d54dcf640ac4654671b0b43e4370ef688d467f"
+        }
+      }
+    },
+    "reports": [
+      {
+        "path": "build-pk49-diagnostics/configure.log",
+        "sha256": "c0f4e2f16361100b3735d9c8a47a63e014396682804871a48ec677ab90d7c093"
+      },
+      {
+        "path": "build-pk49-diagnostics/build.log",
+        "sha256": "62b4e80a1f8ef221a49cb78f3cf1cab6b3f15daab572cd3cd436618a859abd87"
+      },
+      {
+        "path": "build-pk49-diagnostics/profile-map.log",
+        "sha256": "03e8437a8c5fa3dffa3dbdb4318106e358aea414df270c4ab87476e36ba46291"
+      },
+      {
+        "path": "build-pk49-diagnostics/profile-map-izlude.log",
+        "sha256": "c787614de1ee58ce008a08c8f9dac775368e3150cefb824be975d4143e833f4b"
+      }
+    ],
+    "client_fixture": {
+      "path": "build-pk44-server-check/runtime-acceptance/standalone/open-midgard-pk49-fixture.exe",
+      "sha256": "de01cc12d957d1c4a2d13eac9e9de7f8d7dc48db0f833269a3bccba5f16ad165"
+    },
+    "probes": [
+      {
+        "path": "build-pk44-server-check/runtime-acceptance/pk49-probe.py",
+        "sha256": "7427ae9eb8e08be3e7e2096c9410951ca2d341765fb487b7c00b8ca5c08c05a4"
+      },
+      {
+        "path": "build-pk44-server-check/runtime-acceptance/pk49-diagnostics-probe.py",
+        "sha256": "feb0c619fc1aa698dab6147f7678098e7b03051d255a2c027e0e7a4aaae49b16"
+      }
+    ],
+    "live_checks": [
+      {
+        "scenario": "cart-clean-baseline",
+        "server_variant": "clean_release_build",
+        "command": "python build-pk44-server-check/runtime-acceptance/pk49-probe.py --map --standalone-exe build-pk44-server-check/runtime-acceptance/standalone/open-midgard-pk49-fixture.exe",
+        "scenario_environment": {
+          "RO_WORLD_FIXTURE_CART_MOVES": "fresh9"
+        },
+        "exit_code": 0,
+        "observed_result": "cart moves capacity at activation=80000",
+        "report": {
+          "path": "build-pk49-diagnostics/cart-clean-baseline.log",
+          "sha256": "c30b15b9bc5ab2e39de8872cd066aedff284c70b88061f9539c706991abb76d2"
+        },
+        "client_trace": {
+          "path": "build-pk44-server-check/runtime-acceptance/standalone/debug_hp_52348.log",
+          "sha256": "91d748b3e306f08af637f1215a22af1f986b2b21f2b8d6f4160e679c6b4c0738"
+        }
+      },
+      {
+        "scenario": "cart-clean-baseline-fresh10",
+        "server_variant": "clean_release_build",
+        "command": "python build-pk44-server-check/runtime-acceptance/pk49-probe.py --map --standalone-exe build-pk44-server-check/runtime-acceptance/standalone/open-midgard-pk49-fixture.exe",
+        "scenario_environment": {
+          "RO_WORLD_FIXTURE_CART_MOVES": "fresh10"
+        },
+        "exit_code": 1,
+        "observed_result": "cart advertised zero capacity",
+        "report": {
+          "path": "build-pk49-diagnostics/cart-clean-baseline-fresh10.log",
+          "sha256": "067280b36454f6ebed9abe4466bc769c5a896d440c0c0820d118ecde0f2b9433"
+        },
+        "client_trace": {
+          "path": "build-pk44-server-check/runtime-acceptance/standalone/debug_hp_13712.log",
+          "sha256": "31d8d5d01837ddfdea3e9760fe785b10d5aa64923017b27237a79c23e69e4b75"
+        }
+      },
+      {
+        "scenario": "cart-fresh9",
+        "server_variant": "combined_map_build",
+        "command": "python build-pk44-server-check/runtime-acceptance/pk49-diagnostics-probe.py --map --standalone-exe build-pk44-server-check/runtime-acceptance/standalone/open-midgard-pk49-fixture.exe",
+        "scenario_environment": {
+          "RO_WORLD_FIXTURE_CART_MOVES": "fresh9"
+        },
+        "exit_code": 0,
+        "observed_result": "cart moves capacity at activation=80000",
+        "report": {
+          "path": "build-pk49-diagnostics/cart-fresh9.log",
+          "sha256": "b3cb0c3ca2a07eedb633eba0c5b0ded9bf9716e8e5bb9236673dcdf03db19884"
+        },
+        "client_trace": {
+          "path": "build-pk44-server-check/runtime-acceptance/standalone/debug_hp_45604.log",
+          "sha256": "9885b8d0fd6d104cf3ed3e44383c5477bc5de6c7237e042b8e73505505869264"
+        }
+      },
+      {
+        "scenario": "cart-fresh10",
+        "server_variant": "combined_map_build",
+        "command": "python build-pk44-server-check/runtime-acceptance/pk49-diagnostics-probe.py --map --standalone-exe build-pk44-server-check/runtime-acceptance/standalone/open-midgard-pk49-fixture.exe",
+        "scenario_environment": {
+          "RO_WORLD_FIXTURE_CART_MOVES": "fresh10"
+        },
+        "exit_code": 0,
+        "observed_result": "cart moves capacity at activation=80000",
+        "report": {
+          "path": "build-pk49-diagnostics/cart-fresh10.log",
+          "sha256": "953edf76b7388fc6e0524e76dfcb5c18a8280179b86f346c46d44c512201e41f"
+        },
+        "client_trace": {
+          "path": "build-pk44-server-check/runtime-acceptance/standalone/debug_hp_49064.log",
+          "sha256": "070a253d3bd7ea58d8bb1f13274123c41a01020a9b92389ff275efad1c693eda"
+        }
+      },
+      {
+        "scenario": "broadcast-allow",
+        "server_variant": "combined_map_build",
+        "command": "python build-pk44-server-check/runtime-acceptance/pk49-diagnostics-probe.py --map --standalone-exe build-pk44-server-check/runtime-acceptance/standalone/open-midgard-pk49-fixture.exe",
+        "scenario_environment": {
+          "RO_WORLD_FIXTURE_TWO_MAP_SERVERS": "1",
+          "RO_WORLD_FIXTURE_GM_BROADCAST_PATCH": "1",
+          "RO_WORLD_FIXTURE_GM_BROADCAST": "allow"
+        },
+        "exit_code": 0,
+        "observed_result": "gm broadcast issuer verified",
+        "report": {
+          "path": "build-pk49-diagnostics/broadcast-allow.log",
+          "sha256": "54ae0224deb31bf6c62faffbf5107240229b8a535753f59963a6957b9367e968"
+        },
+        "client_trace": {
+          "path": "build-pk44-server-check/runtime-acceptance/standalone/debug_hp_43828.log",
+          "sha256": "5d2d6bd7512d1ae3d3a954c038dd34fadf0fdd5668e97cf612d2318e1c09d113"
+        }
+      },
+      {
+        "scenario": "broadcast-deny",
+        "server_variant": "combined_map_build",
+        "command": "python build-pk44-server-check/runtime-acceptance/pk49-diagnostics-probe.py --map --standalone-exe build-pk44-server-check/runtime-acceptance/standalone/open-midgard-pk49-fixture.exe",
+        "scenario_environment": {
+          "RO_WORLD_FIXTURE_TWO_MAP_SERVERS": "1",
+          "RO_WORLD_FIXTURE_GM_BROADCAST_PATCH": "1",
+          "RO_WORLD_FIXTURE_GM_BROADCAST": "deny"
+        },
+        "exit_code": 0,
+        "observed_result": "gm broadcast issuer verified",
+        "report": {
+          "path": "build-pk49-diagnostics/broadcast-deny.log",
+          "sha256": "e54bed6e6d2021fa37595b77f6b2712068df9c16715e39440e2e30b22bf24f7d"
+        },
+        "client_trace": {
+          "path": "build-pk44-server-check/runtime-acceptance/standalone/debug_hp_50804.log",
+          "sha256": "ebe452c007660c0c6a2013e2113966a892726989e0a1c7057c14316a793b3dfb"
+        }
+      }
+    ]
   }
 }
