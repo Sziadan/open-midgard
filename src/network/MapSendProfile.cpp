@@ -327,11 +327,21 @@ const PacketProfileSet& ResolveConfiguredProfile()
 {
     static const PacketProfileSet kPacketVer23 = MakePacketVer23PacketProfileSet();
     static const PacketProfileSet kPacketVer22 = MakePacketVer22PacketProfileSet();
+    static const PacketProfileSet kPacketVer20100623 = [] {
+        PacketProfileSet profile = MakePacketVer23PacketProfileSet();
+        profile.id = PacketVersionId::PacketVer20100623;
+        profile.name = "packetver20100623";
+        profile.login.clientDate = 20100623;
+        return profile;
+    }();
 
     const std::string configured = NormalizeProfileToken(
         LoadSettingsIniString("Packets", "MapSendProfile", kPacketVer23.name));
     if (configured == "packetver22" || configured == "22" || configured == "legacy" || configured == "pre20080910") {
         return kPacketVer22;
+    }
+    if (configured == kPacketVer20100623.name) {
+        return kPacketVer20100623;
     }
     return kPacketVer23;
 }

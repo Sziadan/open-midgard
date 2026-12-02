@@ -9693,7 +9693,7 @@ bool ReplayRequestShortcutSlotUse(int slot);
 bool ReplayHasPendingSkillUse(const CGameMode& mode);
 bool ReplayRequestShortcutSlotUpdate(int absoluteSlotIndex);
 
-void ShortcutKeyListProductionReplay()
+void ShortcutKeyListProductionReplay(u16 opcode = 0x02b9, u16 packetSize = 191)
 {
     SetCase("shortcut_key_list_production", "PK45.03", "PK45.03-02b9-shortcut-snapshot",
         "fragmented TCP shortcut snapshot -> production router -> session shortcut pages");
@@ -9722,9 +9722,10 @@ void ShortcutKeyListProductionReplay()
             "shortcut snapshot slot differs from the expected type, ID, or count");
     };
 
-    std::vector<u8> snapshot(191);
-    snapshot[0] = 0xb9;
-    snapshot[1] = 0x02;
+    Require(ro::net::GetPacketSize(opcode) == packetSize, "incorrect shortcut frame size for the active profile");
+    std::vector<u8> snapshot(packetSize);
+    snapshot[0] = static_cast<u8>(opcode);
+    snapshot[1] = static_cast<u8>(opcode >> 8);
     const auto writeSlot = [&](int index, const std::array<u8, 7>& record) {
         std::copy(record.begin(), record.end(), snapshot.begin() + 2 + index * record.size());
     };
@@ -9733,17 +9734,14 @@ void ShortcutKeyListProductionReplay()
     writeSlot(9, {1, 0x2c, 0x01, 0, 0, 0x34, 0x12});
     writeSlot(26, {1, 0x44, 0x33, 0x22, 0x11, 0x66, 0x55});
 
-    constexpr int split = 60;
+    const int split = packetSize - 1;
     peer.Send(std::vector<u8>(snapshot.begin(), snapshot.begin() + split));
     PumpUntilBuffered(connection, split);
     checkSlot(g_session.GetShortcutSlotByAbsoluteIndex(8), 0, 501, 7);
     auto tail = std::vector<u8>(snapshot.begin() + split, snapshot.end());
-    const std::vector<u8> emptySnapshot = [] {
-        std::vector<u8> bytes(191);
-        bytes[0] = 0xb9;
-        bytes[1] = 0x02;
-        return bytes;
-    }();
+    std::vector<u8> emptySnapshot(packetSize);
+    emptySnapshot[0] = snapshot[0];
+    emptySnapshot[1] = snapshot[1];
     tail.insert(tail.end(), emptySnapshot.begin(), emptySnapshot.end());
     peer.Send(tail);
     const auto received = PumpUntilPacket(connection);
@@ -9760,10 +9758,10 @@ void ShortcutKeyListProductionReplay()
 
     auto malformed = emptySnapshot;
     malformed.push_back(0);
-    for (const u16 length : {u16{190}, u16{192}}) {
+    for (const int length : {packetSize - 1, packetSize + 1}) {
         PacketView packet{};
-        packet.packetId = 0x02b9;
-        packet.packetLength = length;
+        packet.packetId = opcode;
+        packet.packetLength = static_cast<u16>(length);
         packet.data = malformed.data();
         Require(router.Dispatch(mode, packet), "shortcut handler is missing");
         checkSlot(g_session.GetShortcutSlotByAbsoluteIndex(0), 0, 0x12345678, 0x2143);
@@ -16757,6 +16755,13 @@ int main(int argc,char** argv){try{
 #endif
     if (argc > 1 && std::string_view(argv[1]) == "--item-use-22") {
         UseItemProductionSendReplay(ro::net::MapGameplaySendProfileId::PacketVer22);
+        CConnection::Cleanup();
+        return 0;
+    }
+    if (argc > 1 && std::string_view(argv[1]) == "--shortcut-20100623") {
+        Require(ro::net::GetActivePacketProfile().id == ro::net::PacketVersionId::PacketVer20100623,
+            "shortcut fixture did not select its 20100623 profile");
+        ShortcutKeyListProductionReplay(0x07d9, 268);
         CConnection::Cleanup();
         return 0;
     }

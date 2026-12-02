@@ -12,6 +12,7 @@ using PacketSizeTable = std::array<s16, 0x10000>;
 
 PacketSizeTable g_packetSizePacketVer23{};
 PacketSizeTable g_packetSizePacketVer22{};
+PacketSizeTable g_packetSizePacketVer20100623{};
 PacketSizeTable* g_buildPacketSizeTable = nullptr;
 std::once_flag g_initOnce;
 
@@ -494,9 +495,11 @@ void FillPacketSizeTable(PacketSizeTable& packetSizeTable)
 
 const PacketSizeTable& GetActivePacketSizeTable()
 {
-    switch (GetActiveMapReceiveProfile().id) {
+    switch (GetActivePacketProfile().id) {
     case PacketVersionId::PacketVer22:
         return g_packetSizePacketVer22;
+    case PacketVersionId::PacketVer20100623:
+        return g_packetSizePacketVer20100623;
     case PacketVersionId::PacketVer23:
     default:
         return g_packetSizePacketVer23;
@@ -512,6 +515,9 @@ void InitializePacketSize()
         FillPacketSizeTable(g_packetSizePacketVer22);
         // Selected rAthena sends this fixed snapshot for a persisted elemental.
         g_packetSizePacketVer23[0x081D] = 22;
+        g_packetSizePacketVer20100623 = g_packetSizePacketVer23;
+        // The June 23 client receives 38 seven-byte shortcut entries.
+        g_packetSizePacketVer20100623[0x07D9] = 2 + 38 * 7;
         // The 20080910 contract selects profile 23. Keep profile 22's prior
         // framing until its independent historical layout is verified.
         g_packetSizePacketVer22[0x01A2] = 37;

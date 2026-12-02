@@ -2723,10 +2723,10 @@ void HandlePlayerSkillAdd(CGameMode&, const PacketView& packet)
 
 void HandleShortcutKeyList(CGameMode&, const PacketView& packet)
 {
-    constexpr size_t kShortcutEntrySize = 7;
-    constexpr size_t kShortcutPayloadSize = static_cast<size_t>(kShortcutSlotCount) * kShortcutEntrySize;
-    constexpr size_t kExpectedPacketSize = 2 + kShortcutPayloadSize;
-    if (!packet.data || packet.packetLength != kExpectedPacketSize) {
+    constexpr int kShortcutEntrySize = 7;
+    constexpr int kMinimumPacketSize = 2 + kShortcutSlotCount * kShortcutEntrySize;
+    const int expectedSize = ro::net::GetPacketSize(packet.packetId);
+    if (!packet.data || expectedSize < kMinimumPacketSize || packet.packetLength != expectedSize) {
         return;
     }
 
@@ -12125,6 +12125,7 @@ void RegisterDefaultGameModePacketHandlers(CGameModePacketRouter& router)
     router.Register(0x02B7, HandleQuestStatus);
     router.Register(0x02B8, HandlePartyItemPickup);
     router.Register(0x02B9, HandleShortcutKeyList);
+    router.Register(0x07D9, HandleShortcutKeyList);
     router.Register(0x02BB, HandleDamagedEquipment);
     router.Register(0x02D3, HandleBindOnEquip);
     router.Register(0x02D5, HandleIgnorePacket);

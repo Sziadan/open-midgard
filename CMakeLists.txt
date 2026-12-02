@@ -444,6 +444,12 @@ if(RO_BUILD_PACKET_REPLAY_TESTS)
     add_test(NAME packet_item_use_22_checks COMMAND packet_stream_replay_checks --item-use-22)
     set_tests_properties(packet_item_use_22_checks PROPERTIES TIMEOUT 30
         ENVIRONMENT "OPEN_MIDGARD_DATA_DIR=${item_use_22_settings}")
+    set(shortcut_20100623_settings "${CMAKE_CURRENT_BINARY_DIR}/packet-shortcut-20100623-settings")
+    file(GENERATE OUTPUT "${shortcut_20100623_settings}/open-midgard.ini"
+        CONTENT "[Packets]\nMapSendProfile=packetver20100623\n")
+    add_test(NAME packet_shortcut_20100623_checks COMMAND packet_stream_replay_checks --shortcut-20100623)
+    set_tests_properties(packet_shortcut_20100623_checks PROPERTIES TIMEOUT 30
+        ENVIRONMENT "OPEN_MIDGARD_DATA_DIR=${shortcut_20100623_settings}")
     add_test(NAME packet_zone_entry_22_checks COMMAND packet_stream_replay_checks --zone-entry-22)
     set_tests_properties(packet_zone_entry_22_checks PROPERTIES TIMEOUT 30
         ENVIRONMENT "OPEN_MIDGARD_DATA_DIR=${item_use_22_settings}")

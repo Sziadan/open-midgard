@@ -10,6 +10,7 @@ namespace ro::net {
 enum class PacketVersionId : u8 {
     PacketVer23 = 0,
     PacketVer22 = 1,
+    PacketVer20100623 = 2,
 };
 
 enum class MapGameplaySendProfileId : u8 {
