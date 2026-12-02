@@ -2202,7 +2202,7 @@
     "PK49.03": {
       "status": "IN_PROGRESS",
       "evidence": ["docs/packets/evidence/PK49.03-release-acceptance-results.md"],
-      "commit_subject": "test(PK49.03): verify staged Windows stop and resume"
+      "commit_subject": "test(PK49.03): verify staged Windows companion transfer"
     },
     "PK49.04": {
       "status": "NOT_STARTED",
