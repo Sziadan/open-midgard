@@ -726,6 +726,64 @@
       }
     }
   },
+  "vending_browse_recovery": {
+    "client_build_commit": "c721a40e8a469cd9ce70204ccb51d6ac524e8e09",
+    "client_build_tree": "7f1b5d0d719c90b7dca13015b3ffb408f60bf7fc",
+    "fixture": {
+      "path": "build-pk49-current/vending-browse-fixture/open-midgard-pk49-fixture.exe",
+      "sha256": "8423241b52105be7fb9abfe806abc807b7834e1a7020d59367dd3001ea52461c"
+    },
+    "fixture_preparation": {
+      "path": "build-pk49-current/prepare-vending-browse-fixture.py",
+      "sha256": "195308bcecb176f71e7d2b39e019b3dedbae4973a679c4d123fc25892acb78eb"
+    },
+    "fixture_hooks_base": {
+      "path": "build-pk44-server-check/runtime-acceptance/standalone/bg-chat-fixture-hooks.inc",
+      "sha256": "26274ea3508c1ceb3bdfe05ff5e66f04f4d03f044731495d3885fee74fb23d6b"
+    },
+    "probe": {
+      "path": "build-pk49-current/verify-vending-browse-live.py",
+      "sha256": "026ab2067ea5c3bc61d1702d18d575f33de2a01eda7aab34b3c96f01d62388c1"
+    },
+    "probe_base": {
+      "path": "build-pk44-server-check/runtime-acceptance/pk49-diagnostics-probe.py",
+      "sha256": "feb0c619fc1aa698dab6147f7678098e7b03051d255a2c027e0e7a4aaae49b16"
+    },
+    "server_build": "combined_map_build",
+    "map_server": {
+      "path": "build-pk49-diagnostics/run/map-server.exe",
+      "sha256": "aefe89817fa2238e50981daa75d54dcf640ac4654671b0b43e4370ef688d467f"
+    },
+    "packet_version": 20080910,
+    "commands": [
+      "python build-pk49-current/prepare-vending-browse-fixture.py",
+      "python build-pk44-server-check/runtime-acceptance/standalone/build-pk49-fixture.py <absolute path to build-pk49-current/vending-browse-fixture/>",
+      "python build-pk49-current/verify-vending-browse-live.py"
+    ],
+    "exit_code": 0,
+    "report": {
+      "path": "build-pk49-current/vending-browse-live.log",
+      "sha256": "b887f451b8f48d4247b16764ca2c2c07d30b6f3d32f5a76c11edcd6098e91dff"
+    },
+    "map_log": {
+      "path": "build-pk49-current/vending-browse-live-map.log",
+      "sha256": "cbfcec8a844a7d5525d43440764392c0105415d526235bdd761b3161041a9039"
+    },
+    "buyer_trace": {
+      "path": "build-pk49-current/vending-browse-fixture/debug_hp_54916.log",
+      "sha256": "968e06bba5ac454f8fd5b0e7920ac817e5ac4c7a07e2632ba95519189fd6ac23"
+    },
+    "seller_trace": {
+      "path": "build-pk49-current/vending-browse-fixture/debug_hp_17128.log",
+      "sha256": "dcb1bd9f1ff518ad81c2d45171dc8c42ae7ce5a3a874a9b2ab07c29a127d63bc"
+    },
+    "verified": [
+      "A Qt board click while trade was restricted returned the 008E permission notice and no 0133. The next ordered time reply released the request.",
+      "After restoring permission, browsing while the accepted NPC dialog was open returned no 0133 and no server refusal notice. The next ordered time reply released the request and preserved the dialog.",
+      "Closing the dialog with Enter and clicking the same Qt board returned the 30-byte 0133 with five Red Potions at 25 Zeny each.",
+      "After the later full-bag refusal, freeing a slot allowed the two-potion purchase. Both clients logged out and SQL confirmed buyer wallet 950, seller wallet 2050, buyer stock two and seller stock three."
+    ]
+  },
   "npc_shop_choice_recovery": {
     "client_build_commit": "6248a0b7dbac41dae2c13895fa11f519f4ebc924",
     "client_build_tree": "92d1504702c0ee2fa6ba285634f5e1b268a80538",

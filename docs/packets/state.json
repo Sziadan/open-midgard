@@ -2033,7 +2033,7 @@
         "docs/packets/evidence/PK46.04-bounded-self-review.md",
         "docs/packets/evidence/PK37.02-vending-snapshots.md"
       ],
-      "commit_subject": "packet(PK46.04): recover silent vending browse refusals"
+      "commit_subject": "test(PK46.04): verify live Windows vending browse recovery"
     },
     "PK47.01": {
       "status": "COMPLETED",
