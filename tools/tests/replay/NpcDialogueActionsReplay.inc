@@ -383,6 +383,39 @@ void NpcDialogueActionsReplay()
         mode.m_isPlayerDead = 0;
         Require(SelectSocket(peer.peer.value, true, false, std::chrono::milliseconds(30)) == 0,
             "tomb disappearance emitted an NPC action packet");
+
+        CPlayer localPlayer;
+        constexpr u32 localGid = 0x22113344;
+        localPlayer.m_gid = localGid;
+        struct RestoreWorldPlayer {
+            CWorld& world;
+            CPlayer* player;
+            ~RestoreWorldPlayer() { world.m_player = player; }
+        } restorePlayer{g_world, g_world.m_player};
+        g_world.m_player = &localPlayer;
+
+        openDialogue(scriptedNpcId);
+        auto death = NpcIdFrame(0x0080, 2, localGid, 7);
+        death[6] = 1;
+        FeedNpcDialoguePacket(mode, peer, death);
+        Require(mode.m_isPlayerDead && mode.m_isOnQuest, "local death did not lock world input");
+        FeedNpcDialoguePacket(mode, peer, NpcIdFrame(0x00b6, 2, scriptedNpcId, 6));
+        Require(g_windowMgr.m_sayDialogWnd->HandleKeyDown(VK_RETURN),
+            "dead player could not acknowledge the server's NPC close");
+        Require(peer.ReceiveExact(6) == NpcIdFrame(0x0146, 2, scriptedNpcId, 6)
+                && !g_windowMgr.m_sayDialogWnd->m_show && mode.m_lastNaid == 0 && mode.m_isOnQuest,
+            "NPC close while dead failed to acknowledge or released the death lock");
+        Require(!mode.SendMsg(CGameMode::GameMsg_RequestNpcContact, scriptedNpcId, 0, 0)
+                && SelectSocket(peer.peer.value, true, false, std::chrono::milliseconds(30)) == 0,
+            "dead player sent NPC contact after acknowledging Close");
+
+        FeedNpcDialoguePacket(mode, peer, NpcIdFrame(0x0148, 2, localGid, 8));
+        Require(!mode.m_isPlayerDead && !mode.m_isOnQuest
+                && mode.SendMsg(CGameMode::GameMsg_RequestNpcContact, scriptedNpcId, 0, 0),
+            "local revival failed to restore NPC contact");
+        auto contact = NpcIdFrame(0x0090, 2, scriptedNpcId, 7);
+        contact[6] = 1;
+        Require(peer.ReceiveExact(7) == contact, "NPC contact after revival used the wrong frame");
     }
 
     connection->Disconnect();

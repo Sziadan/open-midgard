@@ -4050,12 +4050,6 @@ void RememberNpcConversation(CGameMode& mode, u32 npcId)
     mode.m_isOnQuest = 1;
 }
 
-void ReleaseNpcConversationLock(CGameMode& mode)
-{
-    // The local death handler also uses this flag to suppress world input.
-    mode.m_isOnQuest = mode.m_isPlayerDead ? 1 : 0;
-}
-
 void HandleNpcDialogText(CGameMode& mode, const PacketView& packet)
 {
     if (!packet.data || packet.packetLength < 8) {
@@ -4127,7 +4121,7 @@ void HandleNpcDialogClose(CGameMode& mode, const PacketView& packet)
         return;
     }
 
-    ReleaseNpcConversationLock(mode);
+    mode.ReleaseNpcConversationLock();
     g_windowMgr.CloseNpcDialogWindows();
 }
 
@@ -8588,7 +8582,7 @@ void RemoveRuntimeActor(CGameMode& mode, u32 gid)
         // Tomb messages do not start a server script. Their only owner is the visible tomb.
         if (actor && actor->m_job == kMvpTombJob) {
             g_windowMgr.CloseNpcDialogWindows();
-            ReleaseNpcConversationLock(mode);
+            mode.ReleaseNpcConversationLock();
             mode.m_lastNaid = 0;
         }
     }
@@ -8596,7 +8590,7 @@ void RemoveRuntimeActor(CGameMode& mode, u32 gid)
         && input->GetInputMode() == UINpcInputWnd::InputMode::String && input->GetNpcId() == gid) {
         input->HideInput();
         if (mode.m_lastNaid == gid) {
-            ReleaseNpcConversationLock(mode);
+            mode.ReleaseNpcConversationLock();
             mode.m_lastNaid = 0;
         }
     }

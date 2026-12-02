@@ -6856,7 +6856,7 @@ bool RequestNpcMenuSelection(u32 npcId, u8 choice)
         static_cast<int>(sizeof(packet)));
     if (sent && choice == 0xFF) {
         if (CGameMode* gameMode = g_modeMgr.GetCurrentGameMode()) {
-            gameMode->m_isOnQuest = 0;
+            gameMode->ReleaseNpcConversationLock();
             gameMode->m_lastNaid = 0;
         }
     }
@@ -6962,7 +6962,7 @@ bool RequestNpcCloseDialog(u32 npcId)
         static_cast<int>(sizeof(packet)));
     if (sent) {
         if (CGameMode* gameMode = g_modeMgr.GetCurrentGameMode()) {
-            gameMode->m_isOnQuest = 0;
+            gameMode->ReleaseNpcConversationLock();
             gameMode->m_lastNaid = 0;
         }
     }
@@ -7063,7 +7063,7 @@ void FinishNpcShopInteraction(NpcShopMode pendingResult)
     g_session.ClearNpcShopState(false);
     g_session.QueueNpcShopResult(pendingResult);
     if (CGameMode* gameMode = g_modeMgr.GetCurrentGameMode()) {
-        gameMode->m_isOnQuest = 0;
+        gameMode->ReleaseNpcConversationLock();
         if (gameMode->m_dragType == static_cast<int>(DragType::ShopItem)) {
             gameMode->m_dragType = 0;
             gameMode->m_dragInfo = DRAG_INFO{};
@@ -11636,6 +11636,12 @@ bool CGameMode::CanRequestStandingResurrection() const
     });
 }
 
+void CGameMode::ReleaseNpcConversationLock()
+{
+    // The local death handler also uses this flag to suppress world input.
+    m_isOnQuest = m_isPlayerDead ? 1 : 0;
+}
+
 namespace {
 constexpr int kFriendInvitationMessageId = 818;
 constexpr int kAdoptionInvitationMessageId = 794;
@@ -13365,7 +13371,7 @@ msgresult_t CGameMode::SendMsg(int msg, msgparam_t wparam, msgparam_t lparam, ms
             m_isLeftButtonHeld=0;m_hasHeldMoveTarget=0;
             return 1;
         }
-        if (m_isOnQuest || g_windowMgr.HasActiveNpcDialog()) {
+        if (m_isPlayerDead || m_isOnQuest || g_windowMgr.HasActiveNpcDialog()) {
             m_isLeftButtonHeld = 0;
             m_hasHeldMoveTarget = 0;
             m_lastMoveRequestCellX = -1;
@@ -13596,7 +13602,7 @@ msgresult_t CGameMode::SendMsg(int msg, msgparam_t wparam, msgparam_t lparam, ms
         return RequestIncreaseStatus(static_cast<u16>(wparam)) ? 1 : 0;
 
     case GameMsg_RequestNpcContact:
-        return RequestNpcContact(static_cast<u32>(wparam)) ? 1 : 0;
+        return !m_isPlayerDead && RequestNpcContact(static_cast<u32>(wparam)) ? 1 : 0;
 
     case GameMsg_RequestNpcSelectMenu:
         return RequestNpcMenuSelection(static_cast<u32>(wparam), static_cast<u8>(lparam)) ? 1 : 0;

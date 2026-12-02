@@ -254,6 +254,7 @@ public:
     virtual void OnChangeState(int newState) override;
     void MakeFog(int fogOn);
     bool CanRequestStandingResurrection() const;
+    void ReleaseNpcConversationLock();
     // Ref/GameMode.cpp:11527. hideTime is in 24 Hz frames.
     void MakeArrowEffectPos(const vector3d& sourcePos, const vector3d& targetPos, float hideTime);
     void MakeArrowEffect(const vector3d& sourcePos, unsigned int targetGid, float hideTime, int job);
