@@ -6680,3 +6680,11 @@ The Windows client sent a normal click while the selected server was running an 
 ## 2026-12-02 — PK46.04 active NPC dialogue and click modifiers
 
 The Windows client kept the first NPC's dialogue open when the player clicked the second NPC. The same second click succeeded after Close. The production input replay covers the selected Shift direction request and exact Ctrl and plain contact requests. The legacy mail path leaves the later RODEX mail-writing flag unset. [NPC contact evidence](evidence/PK46.02-map-npc-contact-request.md#active-dialogue-click-modifiers-and-mail-profile)
+
+## 2026-12-02 — PK46.04 explicit NPC busy notice
+
+The Windows baseline received the selected busy packet and left chat blank. The updated client shows fallback text when the localized table lacks message 1923. Clearing the fixture flag allowed the same NPC to open on retry. The production replay covers both chat routes and preserves the conversation lock. [NPC contact evidence](evidence/PK46.02-map-npc-contact-request.md#explicit-busy-notice)
+
+The same run series verified silent refusal while Kafra Storage was open and successful contact after its close acknowledgement. [Storage contact evidence](evidence/PK46.02-map-npc-contact-request.md#contact-while-storage-is-open)
+
+The Star Skill replay exposed a fixture error during parallel testing. Its invalid-selector sample used selector 2, which correctly selects Stars. The fixture now uses out-of-range selector 3 and checks that invalid packets preserve the visible notice text as well as its identity and tick.

@@ -726,6 +726,139 @@
       }
     }
   },
+  "npc_contact_busy_notice": {
+    "client_build_commit": "3fbcc1c339836534e25ef563c9a8df665dee7b99",
+    "client_build_tree": "9a6c97eeb116ccfe41d904a19609ee3bdd1f15e3",
+    "server_build": "combined_map_build",
+    "packet_version": 20080910,
+    "npc_gid": 110012323,
+    "client": {
+      "path": "build-pk49-current/vending-browse-fixture/open-midgard-npc-contact-busy.exe",
+      "sha256": "b36fba48b88dddcc4cf1fc0d8535fc6ae14f496a2a0adcbfbe6ed1ed8fb0cd8e"
+    },
+    "map_server": {
+      "path": "build-pk49-diagnostics/run/map-server.exe",
+      "sha256": "aefe89817fa2238e50981daa75d54dcf640ac4654671b0b43e4370ef688d467f"
+    },
+    "desktop_trace": {
+      "path": "build-pk49-current/vending-browse-fixture/debug_hp_53316.log",
+      "sha256": "3e85c648c320524017f91968530c722e7b1d14bba7d38222ddf6b4db37f4f0e1"
+    },
+    "fixture_exit_code": 0,
+    "fixture_probe": {
+      "path": "build-pk49-current/verify-npc-contact-busy-client.py",
+      "sha256": "c0a87cee94ed02ccf9e3a2c418e5287a40a0f772551d8c8881efcbbc66b5b3d8"
+    },
+    "window_driver": {
+      "path": "build-pk49-current/npc-contact-busy-window-driver.py",
+      "sha256": "8734d4e5d6938dfe4c5e8cd2599bacb4e258a6701e0d66e19157c3c2a8a60ea1"
+    },
+    "desktop_report": {
+      "path": "build-pk49-current/npc-contact-busy-world.log",
+      "sha256": "aa94431b118d0bc82dd6bffbbf448df745804a76aa43cd2f02238caa890c4c3d"
+    },
+    "map_log": {
+      "path": "build-pk49-current/npc-contact-busy-map.log",
+      "sha256": "63b2ec760cd6867ad500f9b45aabff413d5dff7f5afc9ca6de13611157ad4150"
+    },
+    "baseline_client": {
+      "path": "build-pk49-current/vending-browse-fixture/open-midgard-npc-contact-owner.exe",
+      "sha256": "9e18e885b1de8f9625981a946048847707338f76bd378ae3e116c4541f3a7441"
+    },
+    "baseline_trace": {
+      "path": "build-pk49-current/vending-browse-fixture/debug_hp_696.log",
+      "sha256": "088e87e1550c77353bb8f8aa4132c6d825997da1666ceb8631b04aa563436f65"
+    },
+    "baseline_refusal_view": {
+      "path": "build-pk49-current/npc-contact-busy-baseline.png",
+      "sha256": "c11b22d187d9e7ac1b285e724526025948cbc01ce8b54b267521ce224063110c"
+    },
+    "refusal_view": {
+      "path": "build-pk49-current/npc-contact-busy-refusal.png",
+      "sha256": "53f833907a7856954ea4da3abf65d691c7e3279da123beb4400365722062562b"
+    },
+    "retry_view": {
+      "path": "build-pk49-current/npc-contact-busy-retry.png",
+      "sha256": "1b080f930a973d583cae8b274e346ccaa95c7cfd69e608eec0663b74ccb6ee50"
+    },
+    "first_ctest_report": {
+      "path": "build-pk48-acceptance/pk46-npc-busy-ctest.log",
+      "sha256": "147af5892bb284a9fd4fac8bd66ec77ac62aba81c275f4f285e95f444fef3499"
+    },
+    "star_skill_focused_rerun": {
+      "path": "build-pk48-acceptance/pk46-npc-busy-star-retry.log",
+      "sha256": "9eb6e581c47652cb38d7076fea9c5301e892733c0ad2602333fcab5045306951"
+    },
+    "second_ctest_report_before_fixture_fix": {
+      "path": "build-pk48-acceptance/pk46-npc-busy-ctest-final.log",
+      "sha256": "b9aa80b24018ca23b5c30b584a29843f1fe97a86741d38371bfde7e83b86df87"
+    },
+    "star_skill_replay_commit": "a161ce65b5e4f075a25cf79a38713067f5a735b0",
+    "star_skill_replay_tree": "8cf876442ec6ad0e9f7bd8c13a4a0e78d6e20914",
+    "star_skill_focused_after_fixture_fix": {
+      "path": "build-pk48-acceptance/pk46-npc-busy-star-fixed-focused.log",
+      "sha256": "16db7c907f5dd2495f6b34054e6b6e6ae334c84c8d3aae94a905fabc3c611c62"
+    },
+    "ctest_report": {
+      "path": "build-pk48-acceptance/pk46-npc-busy-star-fixed-ctest.log",
+      "sha256": "d0b343671dd92af236f13dda27915b2fd9781882ee35af21c04c93fd2ec30ed4"
+    },
+    "ctest_exit_code": 0,
+    "verified": [
+      "With PCBLOCK_NPCCLICK set, the baseline and updated clients received four-byte 0291 after contacting the same placed NPC.",
+      "The baseline chat stayed blank and the updated client displayed the selected busy notice fallback; both refused dialogue.",
+      "Clearing the flag permitted normal contact, dialogue, Close and client exit.",
+      "The Star Skill replay failed once in the initial parallel suite and passed ten consecutive focused runs."
+    ]
+  },
+  "npc_contact_storage": {
+    "client_build_commit": "3fbcc1c339836534e25ef563c9a8df665dee7b99",
+    "client_build_tree": "9a6c97eeb116ccfe41d904a19609ee3bdd1f15e3",
+    "server_build": "combined_map_build",
+    "packet_version": 20080910,
+    "npc_gid": 110012323,
+    "client": {
+      "path": "build-pk49-current/vending-browse-fixture/open-midgard-npc-contact-busy.exe",
+      "sha256": "b36fba48b88dddcc4cf1fc0d8535fc6ae14f496a2a0adcbfbe6ed1ed8fb0cd8e"
+    },
+    "map_server": {
+      "path": "build-pk49-diagnostics/run/map-server.exe",
+      "sha256": "aefe89817fa2238e50981daa75d54dcf640ac4654671b0b43e4370ef688d467f"
+    },
+    "desktop_trace": {
+      "path": "build-pk49-current/vending-browse-fixture/debug_hp_46644.log",
+      "sha256": "54314e040d75f05a4aee5622558ebcdd83b18744690ce737510ad9f5410e0209"
+    },
+    "fixture_exit_code": 0,
+    "fixture_probe": {
+      "path": "build-pk49-current/verify-npc-contact-storage-client.py",
+      "sha256": "165d5df2c3d4d7464408fc364f57bced578c94b3a3d4edf0f6da2da39fbf1dfe"
+    },
+    "window_driver": {
+      "path": "build-pk49-current/npc-contact-storage-window-driver.py",
+      "sha256": "1d2eb2e1a8000e9f90fb890fd89786cd3ba07c0f0ae9193778d5a4a0c09c62a7"
+    },
+    "desktop_report": {
+      "path": "build-pk49-current/npc-contact-storage-world.log",
+      "sha256": "822da817b5aa8d28619cabb746a6dc222e1aec4bb8933cc978dc0a4eadce5a57"
+    },
+    "map_log": {
+      "path": "build-pk49-current/npc-contact-storage-map.log",
+      "sha256": "9e974cb688c54bdab675c93a8656c62b35e66b41dbbca2b26afab3eea72cbc84"
+    },
+    "refusal_view": {
+      "path": "build-pk49-current/npc-contact-storage-refusal.png",
+      "sha256": "e51d61ab4a7c3c6ccd942998c634c84b81b4dc698956d531fa9e8bfbed8ebb1a"
+    },
+    "retry_view": {
+      "path": "build-pk49-current/npc-contact-storage-retry.png",
+      "sha256": "fa6a9b06dd919f5fa48e4237ae45f5401e3d39f183913969c2fc8daeb7a3eaf6"
+    },
+    "verified": [
+      "The isolated selected server silently refused the 0090 contact while Kafra Storage was open.",
+      "After the storage close request and acknowledgement, the same GID opened its dialogue and closed normally."
+    ]
+  },
   "npc_contact_owner": {
     "client_build_commit": "82ac3f7f07ffefd098480eed54a7e8d874e9e3e3",
     "client_build_tree": "a72b064546c8d8ea11fc727b17b5d6aab167c55a",
