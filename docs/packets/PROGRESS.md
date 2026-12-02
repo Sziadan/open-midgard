@@ -6692,3 +6692,7 @@ The Star Skill replay exposed a fixture error during parallel testing. Its inval
 ## 2026-12-02 — PK46.04 and PK19.03 NPC dialogue and revival
 
 Closing the server's death-time dialogue prompt now preserves the world-input lock. The Windows client suppressed contact while dead and opened the second NPC after in-place revival. The same-map save-point path restores the standing pose, contact and movement. [NPC contact evidence](evidence/PK46.02-map-npc-contact-request.md#contact-after-dialogue-closes-on-death)
+
+## 2026-12-02 — PK46.04 hidden and disabled NPC contact
+
+The Windows baseline sent contact from a hidden NPC's cached hit area. The updated picker excludes the hidden NPC and restores contact after show. Disable during script dialogue preserved Next and Close, and re-enable restored contact with the same GID. [NPC contact evidence](evidence/PK46.02-map-npc-contact-request.md#hidden-and-disabled-placed-npcs)

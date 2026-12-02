@@ -726,6 +726,86 @@
       }
     }
   },
+  "npc_contact_availability": {
+    "client_build_commit": "719734286ce94b2d10ff1fe1e05ae1f42ca26d5d",
+    "client_build_tree": "0717739c2abf60d940036edf58eb653ef2f7041e",
+    "server_build": "combined_map_build",
+    "packet_version": 20080910,
+    "npc_gid": 110012323,
+    "map_server": {
+      "path": "build-pk49-diagnostics/run/map-server.exe",
+      "sha256": "aefe89817fa2238e50981daa75d54dcf640ac4654671b0b43e4370ef688d467f"
+    },
+    "client": {
+      "path": "build-pk49-current/vending-browse-fixture/open-midgard-npc-contact-availability.exe",
+      "sha256": "51fb127a00ac457bee8d5718281f9617e0b5faf8a688de95cb74d0b407017ecb"
+    },
+    "baseline_client": {
+      "path": "build-pk49-current/vending-browse-fixture/open-midgard-npc-contact-savepoint.exe",
+      "sha256": "dfb014cf74c91266b9b40040056236112a7ba1472b2d91bd1c6ae97e227d3f5d"
+    },
+    "desktop_trace": {
+      "path": "build-pk49-current/vending-browse-fixture/debug_hp_47428.log",
+      "sha256": "d8a101845ede7314a49ec72dfb7c60f983a0c166b2f8e269b417936739f28a43"
+    },
+    "baseline_trace": {
+      "path": "build-pk49-current/vending-browse-fixture/debug_hp_50840.log",
+      "sha256": "e45f159fa00f4492ea6a9de8a77d8beca32e9b43f060ecb3ed5ef19a04f80eb8"
+    },
+    "fixture_exit_code": 0,
+    "fixture_probe": {
+      "path": "build-pk49-current/verify-npc-contact-availability-client.py",
+      "sha256": "070c9e4956982d5af7458366fd9c1a2d9cf83f33a72ef6e34326dd8000e3f8da"
+    },
+    "window_driver": {
+      "path": "build-pk49-current/npc-contact-availability-window-driver.py",
+      "sha256": "9c49df75b3d8a2eb0add321b97f8f7ec7540c5da77f4ac60f9b05940a871c079"
+    },
+    "desktop_report": {
+      "path": "build-pk49-current/npc-contact-availability-world.log",
+      "sha256": "3f1ea2de712b32b714c51a36593c21987346db31b46d732de654ff1a3da2d52a"
+    },
+    "map_log": {
+      "path": "build-pk49-current/npc-contact-availability-map.log",
+      "sha256": "2355751239ff9e1d02573dacbee0bcd48dce0e0830958baae52f254f8df2b0bf"
+    },
+    "hidden_ground_view": {
+      "path": "build-pk49-current/npc-contact-availability-fixed-hidden.png",
+      "sha256": "07d07415b54edcc60d24273b96e512a0712c3f6a3fb493d02519483900e26afa"
+    },
+    "shown_dialogue_view": {
+      "path": "build-pk49-current/npc-contact-availability-fixed-shown.png",
+      "sha256": "a9dc937ccd90c25a94a473cb397d390cef16776ad0bfa6cffe2d44ac90e44331"
+    },
+    "disabled_dialogue_view": {
+      "path": "build-pk49-current/npc-contact-availability-fixed-active.png",
+      "sha256": "778f11b49b74b0f2bc17efd5ab4b02e0880eaa8889d3599925e46ae51511731f"
+    },
+    "continued_dialogue_view": {
+      "path": "build-pk49-current/npc-contact-availability-fixed-continued.png",
+      "sha256": "df4edfb4773891cda9c02ccca21ed1612b472e861f66003a1d8f88dccb5ab365"
+    },
+    "enabled_dialogue_view": {
+      "path": "build-pk49-current/npc-contact-availability-fixed-enabled.png",
+      "sha256": "3346ac8eb9e7e56398d2ad95c44e4336ad663bfb4215eb199c0acc42ff575337"
+    },
+    "focused_ctest_report": {
+      "path": "build-pk48-acceptance/pk46-npc-availability-focused.log",
+      "sha256": "a2ffdc0092bdd082217f87a8b3f17c50523e78ac5dac716115f503dea74ed30f"
+    },
+    "focused_ctest_exit_code": 0,
+    "ctest_report": {
+      "path": "build-pk48-acceptance/pk46-npc-availability-ctest.log",
+      "sha256": "4f160e84fa341135a313e810cad7a394a464b739028586a539fc7cadda9d979a"
+    },
+    "ctest_exit_code": 0,
+    "verified": [
+      "After 0229 hide, the baseline sent 0090 for the invisible NPC. The updated client sends a ground request at that location and opens the same NPC after show.",
+      "Disable during an active conversation produced 0080 reason 0. Next and Close still went to the same GID and the following click used ground input.",
+      "Re-enable restored the same GID and ordinary contact opened dialogue again.",
+      "Production Windows input replay applies the selected 0229 hide and show and checks the projected hit and outbound behavior."
+    ]
+  },
   "npc_contact_death": {
     "server_build": "combined_map_build",
     "packet_version": 20080910,

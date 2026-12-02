@@ -1,5 +1,7 @@
 # Packet implementation status
 
+**Hidden NPC contact.** The Windows client skips hidden NPCs in the world hit test and restores contact when they return. A placed NPC can disappear while its script dialogue continues to accept Next and Close. [NPC contact evidence](evidence/PK46.02-map-npc-contact-request.md#hidden-and-disabled-placed-npcs)
+
 **NPC dialogue and revival.** The Windows client acknowledges a server-requested NPC Close while dead and suppresses further NPC contact until revival. Same-map save-point recovery now restores the standing pose, contact and movement. [NPC contact evidence](evidence/PK46.02-map-npc-contact-request.md#contact-after-dialogue-closes-on-death)
 
 **NPC contact refusals.** The Windows client displays the selected server's `0291` busy reply when the legacy message table lacks ID 1923. Open storage has a separate silent refusal. Closing storage or clearing the explicit contact block allows the same NPC to open normally. [NPC contact evidence](evidence/PK46.02-map-npc-contact-request.md#explicit-busy-notice)

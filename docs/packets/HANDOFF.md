@@ -4,7 +4,7 @@
 
 PK46.04 and PK19.03 now have isolated Windows evidence for NPC Close during death, contact after in-place revival, and contact and movement after same-map **Return To Save Point**. Keep the Close acknowledgement available during death and retire the reused actor's death pose during same-map recovery. Continue the NPC contact audit with target availability gates and matching deployed verification. [NPC contact evidence](evidence/PK46.02-map-npc-contact-request.md#contact-after-dialogue-closes-on-death)
 
-For the next target-availability check, use a placed NPC on the isolated server. Disable and re-enable it while the player remains nearby. Verify the removal and respawn for the same GID, an ordinary click at the old location, and successful contact after re-enable. Record the client-side hit test separately from the server's target checks.
+The placed-NPC hide/show and disable/re-enable checks now have isolated Windows evidence. Keep hidden bodies out of the hit test and keep an existing script dialogue usable when its actor is disabled. Next audit the remaining target cases, including range, floating NPCs and per-character visibility, and distinguish the client hit test from the server's contact checks. [NPC contact evidence](evidence/PK46.02-map-npc-contact-request.md#hidden-and-disabled-placed-npcs)
 
 PK46.04 has isolated Windows evidence for two-NPC dialogue ownership. The native-input replay covers plain, Shift and Ctrl clicks. The `mail_writing` guard belongs to the later RODEX session, whose begin-write packet starts at `20150513`. Continue with the remaining selected-profile refusal cases and matching deployed verification. [NPC contact evidence](evidence/PK46.02-map-npc-contact-request.md#active-dialogue-click-modifiers-and-mail-profile)
 
