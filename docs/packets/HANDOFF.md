@@ -2,6 +2,8 @@
 
 ## Next packet checkpoint
 
+PK49.01 pins the current local candidate, both test reports, and the matched combined service binaries under the build commit. The standalone picker now covers a hidden NPC overlapping another visible actor. Carry forward the 21 open steps, six selected discovery rows, and eight unresolved historical directions from the current input record. Use each isolated scenario's exact server identity for release acceptance. [Local release inputs](evidence/PK49.01-current-inputs.json) [Acceptance contract](evidence/PK49.01-acceptance-contract.md#current-inputs)
+
 Selected equipment inspection now has live evidence for privacy refusal, permission override, public access, and off-map or offline silence. The Windows context menu opened the named owner's equipment and displayed one carded, refined weapon from the server's two identical rows. Preserve the AID target and per-index deduplication. [Equipment inspection](evidence/PK46.02-map-view-player-equipment-request.md#selected-live-privacy-and-window-acceptance)
 
 The selected `0438 → 01CD → 01CE` Auto Spell path has raw wire and Windows keyboard evidence, including Escape and server status. A Vulkan swapchain readback shows the world and chooser even though the window capture is white. Use GPU readback to validate client rendering when the window capture is blank. Keep physical display and deployed acceptance separate. [World frame diagnostic](evidence/PK10.04-login-mode-handoff.md#vulkan-world-frame-and-windows-capture) [Auto Spell verification](evidence/PK45.03-auto-spell-list.md#selected-server-and-windows-keyboard-verification)

@@ -6732,3 +6732,7 @@ The Vulkan swapchain showed Prontera and the gameplay UI while the Windows windo
 ## 2026-12-02 — PK46.04 selected equipment inspection and privacy
 
 The isolated character and map services verified ordinary refusal for private gear, permission override, public access, off-map and offline silence, and preference restoration after reconnect. The Windows player menu opened the intended owner and showed one `+4 Dexterous Slayer [2]` row from the server's two identical records. All 226 application CTests passed after removing the readback diagnostics and rebuilding. Deployed acceptance remains open. [Equipment inspection evidence](evidence/PK46.02-map-view-player-equipment-request.md#selected-live-privacy-and-window-acceptance)
+
+## 2026-12-02 — PK49.01 local input refresh and standalone picker
+
+The refreshed standalone build caught a fixture that lacked the NPC body-visibility state used by the production picker. Commit `225029c1` restores the build and verifies an overlapping hidden NPC falls through to the visible actor. All 226 application and 484 standalone tests passed. The manifest pins the candidate and combined services and records the former reference path mismatches. It carries forward the six unreviewed discovery rows, eight unknown historical directions, and 21 open steps. [Local release inputs](evidence/PK49.01-current-inputs.json)

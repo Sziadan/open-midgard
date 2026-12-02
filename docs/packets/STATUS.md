@@ -1,5 +1,7 @@
 # Packet implementation status
 
+**Local release evidence.** The current input record pins the build and runtime identities, application and standalone reports, and the 21 open steps. The extracted standalone picker now verifies that hidden NPCs cannot take the hit from an overlapping visible actor. [Local release inputs](evidence/PK49.01-current-inputs.json)
+
 **Equipment inspection.** The isolated server verified privacy changes, permission override, and off-map or offline silence. The Windows player menu displayed the correct owner and one row for the two-handed weapon. The owner's public setting survived reconnect. Deployed acceptance remains open. [Equipment inspection](evidence/PK46.02-map-view-player-equipment-request.md#selected-live-privacy-and-window-acceptance)
 
 **Auto Spell.** The isolated selected server offered Napalm Beat and Fire Bolt. Windows keyboard selection applied level 4 Auto Spell with Fire Bolt at cast level 3. Escape kept the status inactive. Vulkan swapchain readback verified both chooser rows over the world. The physical display and deployed run remain unverified. [Verification](evidence/PK45.03-auto-spell-list.md#selected-server-and-windows-keyboard-verification)
