@@ -6218,6 +6218,23 @@ void LocalizedSystemNoticeReplay()
         && chat->GetSourceHistory(false).back().text == events[6].text
         && chat->GetSourceHistory(true).back().text == events[6].text,
         "item cooldown notice lost the signed value or chat destinations");
+
+    constexpr u32 npcId = 0x11223344;
+    mode.m_lastNaid = npcId;
+    mode.m_isOnQuest = 1;
+    const std::array<u8, 4> busyNotice{0x91, 0x02, 0x83, 0x07}; // Selected MSI_BUSY, 1923.
+    Require(TryReadPacket(busyNotice.data(), static_cast<int>(busyNotice.size()), view, consumed)
+        && consumed == 4 && router.Dispatch(mode, view), "busy notice did not frame and dispatch");
+    ro::UiMessageStrings messages;
+    messages.Load();
+    const auto busyText = messages.Get(1923, "Finish your current activity and try again.");
+    Require(events.size() == 9 && events[7].text == busyText && events[8].text == busyText
+        && events[7].source.route == ro::chat::NoticeRoute::Normal
+        && events[8].source.route == ro::chat::NoticeRoute::Command,
+        "busy notice lost its text or chat destinations");
+    Require(mode.m_isOnQuest && mode.m_lastNaid == npcId,
+        "busy notice cleared an existing NPC dialogue lock");
+
     g_session.m_merStatus = oldMerc;
     g_session.m_merGID = oldGid;
     g_session.m_merTarget = oldTarget;
