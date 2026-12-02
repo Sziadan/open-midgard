@@ -1453,6 +1453,78 @@
       "sha256": "182c99ca6b9ee501f3f3162ce4388127a521be2d351ef38c8b61fbfbecd8f4f6"
     }
   },
+  "selected_production_result_windows": {
+    "source_commit": "7dca410f2a7a47c8178cfbaef2b6758c66f605c7",
+    "packet_version": 20080910,
+    "desktop_probe": {
+      "path": "build-pk49-current/verify-production-results-client.py",
+      "sha256": "39b91b38c19e3436860f6cc406bba5797b3ebb4584738b87cb2f6f2830fbd1b0"
+    },
+    "desktop_driver": {
+      "path": "build-pk49-current/production-window-driver.py",
+      "sha256": "3a487703e3afb26d4e1d000dbdd246cc84f9394c7ef476954585b0297bbac4a2"
+    },
+    "trace_audit": {
+      "path": "build-pk49-current/audit-production-results-trace.py",
+      "sha256": "c28c49b56e945f5c5d63bd682a91ac7ef92cdc3afe2a0ee93b3be7ae683ea919"
+    },
+    "diagnostic_patch": {
+      "path": "build-pk49-current/production-effects-diagnostic-only.patch",
+      "sha256": "7fd87e4b9a3bdb917624f64a4cad5f8421d80155bc4de5b48817929be7074e17"
+    },
+    "diagnostic_client": {
+      "path": "build-pk49-current/client-copy/open-midgard-production-effects.exe",
+      "sha256": "0abf451fbffb825a35a690aba93d0293d8bd90c6eb928f1f5616cd280bb87029"
+    },
+    "iron_trace": {
+      "path": "build-pk49-current/production-iron-client.log",
+      "sha256": "df68eb277917210c2b9e6aba83885abb9d4c96d222cbd6aea3e19a5cf4e290ec"
+    },
+    "iron_trace_audit": {
+      "path": "build-pk49-current/production-iron-client-audit.log",
+      "sha256": "043a0ed3af699dce355cea5a2e31452374c5ed0f0ff03a1b2acf5b8f0bef388f"
+    },
+    "potion_trace": {
+      "path": "build-pk49-current/production-potion-client.log",
+      "sha256": "4014131484f7d99e577d7be4d11fe6d4226964eb2da0707b1575256a4a2cf5fd"
+    },
+    "potion_trace_audit": {
+      "path": "build-pk49-current/production-potion-client-audit.log",
+      "sha256": "851b650e52a7dbc964f39caf5ba8cc7ea9734732562776bd14e603e5c6f2f0c4"
+    },
+    "iron_confirmation_gpu_readback": {
+      "path": "build-pk49-current/production-iron-ironconfirm.png",
+      "sha256": "91961d80dc5a3529f03aca78da48f590913813dc384749c00336fe5c04fcacaa"
+    },
+    "iron_success_gpu_readback": {
+      "path": "build-pk49-current/production-iron-ironresulta.png",
+      "sha256": "4156069054441272fde6a368c24ed33d135ad64944da19a80de272101351a523"
+    },
+    "iron_failure_gpu_readback": {
+      "path": "build-pk49-current/production-iron-ironresultb.png",
+      "sha256": "4d72c0555e9123b5f9faf4c3549840b4c682ee3a6118b6cdae4f0c686044997f"
+    },
+    "potion_confirmation_gpu_readback": {
+      "path": "build-pk49-current/production-potion-potionconfirm.png",
+      "sha256": "ea8226854bae37f7740874b2db14b3c6c97b744469659b0fec903a1f11e35930"
+    },
+    "potion_enabled_gpu_readback": {
+      "path": "build-pk49-current/production-potion-potionresulta.png",
+      "sha256": "f3acb200f8cfc6ef9eb5fee92697a52dbb22b6bb6cdad751b72c67456a24b907"
+    }
+  },
+  "selected_stock_refine_risk": {
+    "source_commit": "7dca410f2a7a47c8178cfbaef2b6758c66f605c7",
+    "packet_version": 20080910,
+    "wire_probe": {
+      "path": "build-pk49-current/verify-stock-refiner-chance-wire.py",
+      "sha256": "fd04e4b42788ab557afce50980dbd006ff63fca41905310bc0bffc719b88f9ea"
+    },
+    "wire_results": {
+      "path": "build-pk49-current/stock-refiner-chance-wire.log",
+      "sha256": "1aa3edfed2901099f30c3edebc384539282266160d2d9d8cf069c22058b482e6"
+    }
+  },
   "selected_production_result_wire": {
     "source_commit": "b6dab7a8b95d1bcf9ae4d0d37d2a0f9df3b404ec",
     "packet_version": 20080910,

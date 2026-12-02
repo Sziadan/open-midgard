@@ -6748,3 +6748,7 @@ The selected Windows chooser offered an unequipped Knife, closed on Cancel, reop
 ## 2026-12-02 — PK46.02 stock refiner menu and PK35.02 production wire
 
 The stock refiner exposed an invalid sparse menu reply. The client now numbers visible rows consecutively as required by the selected server. Windows verified the weapon row, material and price quote, and successful refine. The selected server also verified declining, two safe refinements, insufficient resources and character save. All 226 CTest checks passed. The separate production wire runs verified Iron and Red Potion success and failure, plus persisted materials and output. [Stock refine and production evidence](evidence/PK35.02-refine-production-verification.md#live-stock-refiner)
+
+## 2026-12-02 — PK35.02 Windows production effects and stock refine risk
+
+The selected Windows client verified Iron success and failure with effects off, potion success and failure with effects on, and same-ID potion removal with and without a replacement. The selected stock refiner's live wire run verified the destruction warning, final decline, +8 success and break with authoritative fees, material deductions and persistence. [Production and refine evidence](evidence/PK35.02-refine-production-verification.md#windows-production-effect-lifecycle)
