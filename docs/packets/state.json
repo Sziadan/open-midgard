@@ -378,7 +378,7 @@
         "docs/packets/evidence/PK09.17-inventory-acks.md",
         "docs/packets/evidence/PK37.09-npc-transactions.md"
       ],
-      "commit_subject": "fix(PK37.09): recover silently refused NPC shop choices"
+      "commit_subject": "test(PK09.04): verify NPC purchase cleanup after connection loss"
     },
     "PK09.05": {
       "status": "COMPLETED",

@@ -450,3 +450,142 @@ void NpcShopTransactionReplay()
         << ",\"choice_buy_sell_cancel_outbound_bytes\":0,\"offline_submit_preserved_deal_ui_quest\":true"
         << ",\"offline_cancel_succeeded\":true,\"outcome\":\"PASS\"}\n";
 }
+
+void NpcShopConnectionLossReplay()
+{
+    SetCase("npc_shop_connection_loss", "PK09.04", "selected-20080910-shop-post-send-eof",
+        "NPC purchase -> map socket EOF -> CModeMgr::Run -> login -> new map connection");
+    MapTransitionLifetimeSnapshot saved;
+    const CModeMgr manager = g_modeMgr;
+    struct Restore {
+        MapTransitionLifetimeSnapshot& saved;
+        const CModeMgr& manager;
+        std::string pendingStatus;
+        std::string loginStatus = g_windowMgr.GetLoginStatus();
+        std::string accountAddr = g_accountAddr;
+        std::string accountPort = g_accountPort;
+        bool multiLang = g_multiLang;
+        decltype(g_session.m_petStatus) petStatus = g_session.m_petStatus;
+        decltype(g_session.m_digitClock) digitClock = g_session.m_digitClock;
+        ~Restore() {
+            std::string discarded;
+            AdoptPendingLoginStatus(discarded);
+            SetPendingLoginStatus(pendingStatus.c_str());
+            g_windowMgr.RemoveAllWindows();
+            g_windowMgr.SetLoginStatus(loginStatus);
+            g_accountAddr = accountAddr;
+            g_accountPort = accountPort;
+            g_multiLang = multiLang;
+            g_session.m_petStatus = petStatus;
+            g_session.m_digitClock = digitClock;
+            saved.Restore();
+            g_modeMgr = manager;
+        }
+    } restore{saved, manager, {}};
+    AdoptPendingLoginStatus(restore.pendingStatus);
+    [[maybe_unused]] ReplayModeQuitQueue quitQueue;
+    g_windowMgr.RemoveAllWindows();
+    SkillPacketReplayAccess::SetCurrent(nullptr);
+    g_session.ClearNpcShopState();
+    CRagConnection& connection = *CRagConnection::instance();
+    connection.Disconnect();
+
+    struct ShopMode final : CGameMode {
+        std::function<void(CGameMode&)> drive;
+        explicit ShopMode(std::function<void(CGameMode&)> frame) : drive(std::move(frame)) {}
+        void OnInit(const char*) override { g_windowMgr.RemoveAllWindows(); }
+        int OnRun() override { drive(*this); return 1; }
+    };
+    struct SignInMode final : LoginModeReplayAccess {
+        std::function<void()> verify;
+        explicit SignInMode(std::function<void()> frame) : verify(std::move(frame)) {}
+        int OnRun() override { verify(); return 1; }
+    };
+
+    int mapEntries = 0;
+    int signIns = 0;
+    ModeRunServices services;
+    services.createMode = [&](int type) -> CMode* {
+        if (type == 0) {
+            return new SignInMode([&] {
+                Require(++signIns == 1 && g_windowMgr.m_loginWnd
+                    && g_windowMgr.GetLoginStatus() == "Login: connection to map server lost.",
+                    "shop connection loss did not return to sign-in");
+                Require(!connection.IsOpen() && g_session.GetNpcShopPendingResult() == NpcShopMode::None
+                    && g_session.m_shopMode == NpcShopMode::None && !g_session.m_shopNpcId
+                    && !g_session.m_shopChoicePending
+                    && g_session.m_shopRows.empty() && g_session.m_shopDealRows.empty()
+                    && !g_windowMgr.m_itemShopWnd && !g_windowMgr.m_itemPurchaseWnd,
+                    "retired map left shop transaction state or windows in sign-in");
+                g_modeMgr.Switch(1, "prontera.rsw");
+            });
+        }
+        Require(type == 1 && mapEntries < 2, "shop connection loss requested an unexpected mode");
+        return new ShopMode([&](CGameMode& mode) {
+            const bool freshConnection = ++mapEntries == 2;
+            LoopbackPeer peer(connection);
+            auto& router = GetProductionGameModePacketRouter();
+            router.Clear();
+            RegisterDefaultGameModePacketHandlers(router);
+            const auto receive = [&](const std::vector<u8>& frame) {
+                peer.Send(frame);
+                WaitKernelPending(PacketStreamReplayAccess::Native(connection), static_cast<int>(frame.size()));
+                GameModePacketLoopResult result{};
+                Require(mode.ProcessNetworkUpdate(connection, router, 1, GetTickCount(), &result)
+                    && result.packetsDispatched == 1, "shop reply did not reach the live packet router");
+            };
+            const auto countPurchaseNotices = [] {
+                const auto& events = g_windowMgr.GetChatEvents();
+                return std::count_if(events.begin(), events.end(), [](const UIChatEvent& event) {
+                    return event.text == "The deal has successfully completed.";
+                });
+            };
+            const auto noticesBefore = countPurchaseNotices();
+            if (freshConnection) {
+                Require(SelectSocket(peer.peer.value, true, false, std::chrono::milliseconds(20)) == 0,
+                    "the replacement map connection resent the retired purchase");
+                receive({0xca, 0, 0});
+                Require(g_session.GetNpcShopPendingResult() == NpcShopMode::None
+                    && countPurchaseNotices() == noticesBefore,
+                    "an unowned result completed the retired purchase on the new connection");
+            }
+
+            receive({0xc4, 0, 0x44, 0x33, 0x22, 0x11});
+            Require(mode.SendMsg(CGameMode::GameMsg_RequestShopDealType, 0, 0, 0)
+                && peer.ReceiveExact(7) == Unhex("c5004433221100"),
+                "NPC shop did not send the selected buy choice");
+            receive({0xc6, 0, 15, 0, 100, 0, 0, 0, 77, 0, 0, 0, 0, 0xf5, 1});
+            Require(g_session.AdjustNpcShopDealBySourceRow(0, 1)
+                && mode.SendMsg(CGameMode::GameMsg_RequestShopBuyList, 0, 0, 0)
+                && peer.ReceiveExact(8) == Unhex("c80008000100f501")
+                && g_session.GetNpcShopPendingResult() == NpcShopMode::Buy,
+                "NPC shop did not send and retain ownership of the purchase");
+
+            if (freshConnection) {
+                receive({0xca, 0, 0});
+                Require(g_session.GetNpcShopPendingResult() == NpcShopMode::None
+                    && countPurchaseNotices() == noticesBefore + 1,
+                    "new purchase did not settle once on the new connection");
+                Require(SelectSocket(peer.peer.value, true, false, std::chrono::milliseconds(20)) == 0,
+                    "the result caused the client to emit another purchase");
+                g_modeMgr.Quit();
+                return;
+            }
+
+            CloseSocket(peer.peer.release());
+            Require(SelectSocket(PacketStreamReplayAccess::Native(connection), true, false, kTimeout) > 0,
+                "map socket did not receive EOF after the purchase");
+            const auto generation = g_modeMgr.GetOperationGeneration();
+            GameModePacketLoopResult result{};
+            Require(!mode.ProcessNetworkUpdate(connection, router, 8, GetTickCount(), &result)
+                && !connection.IsOpen() && result.packetsDispatched == 0
+                && g_modeMgr.GetOperationGeneration() == generation + 1
+                && g_modeMgr.GetRequestedModeType() == 0,
+                "map socket EOF did not request one transition to sign-in while the purchase was pending");
+        });
+    };
+    services.presentLoading = [](const char*, float) {};
+    g_modeMgr.Run(1, "prontera.rsw", &services);
+    Require(mapEntries == 2 && signIns == 1, "shop connection loss skipped or repeated a mode");
+    std::cout << "{\"case_id\":\"npc_shop_connection_loss\",\"contract_id\":\"PK09.04\",\"outcome\":\"PASS\"}\n";
+}
