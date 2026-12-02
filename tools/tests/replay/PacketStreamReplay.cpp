@@ -9178,6 +9178,7 @@ void StatusIncreaseProductionSendReplay()
     const int oldPoints = g_session.GetStatusPoints();
     const int oldCost = g_session.m_standardStr;
     const int oldBonus = g_session.m_plusStr;
+    if (!g_session.GetSelectedCharacterInfo()) g_session.SetSelectedCharacterAppearance({});
     auto* character = g_session.GetMutableSelectedCharacterInfo();
     const u8 oldStrength = character ? character->Str : 0;
     g_session.SetStatusPoints(12);
@@ -9211,6 +9212,20 @@ void StatusIncreaseProductionSendReplay()
     Require(player.m_Str == 93 && g_session.m_plusStr == -7 && (!character || character->Str == 100)
         && g_session.GetStatusPoints() == 7 && g_session.m_standardStr == 6,
         "malformed or unknown 0141 changed the strength, points or cost");
+    UIStatusWnd status;
+    status.SetShow(1);
+    UIStatusWnd::QtButtonDisplay increaseStr;
+    reply({0xbc, 0, 13, 0, 1, 99});
+    Require(character && character->Str == 99 && status.GetQtIncrementButtonDisplayForQt(0, &increaseStr)
+        && increaseStr.visible && increaseStr.active,
+        "legacy stat cap hid an affordable server-authorized increase at base 99");
+    reply({0xbe, 0, 32, 0, 8});
+    Require(status.GetQtIncrementButtonDisplayForQt(0, &increaseStr) && !increaseStr.active,
+        "increase button ignored the server cost and unspent points");
+    reply({0xbe, 0, 32, 0, 0});
+    reply({0xbc, 0, 13, 0, 1, 100});
+    Require(character->Str == 100 && status.GetQtIncrementButtonDisplayForQt(0, &increaseStr) && !increaseStr.active,
+        "zero server cost did not disable an increase at the configured cap");
     g_session.SetStatusPoints(oldPoints);
     g_session.m_standardStr = oldCost;
     g_session.m_plusStr = oldBonus;

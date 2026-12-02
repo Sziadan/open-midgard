@@ -72,6 +72,13 @@ constexpr const char* kExternalSkinDir = "D:\\Spel\\OldRO\\skin\\default\\basic_
 constexpr int kQtButtonWidth = 12;
 constexpr int kQtButtonHeight = 11;
 
+bool CanAffordStatIncrease(const UIStatusWnd::DisplayData& data, size_t index)
+{
+    // At the configured cap the server publishes zero as the next increase cost.
+    const int cost = data.statCosts[index];
+    return cost > 0 && cost <= data.statusPoint;
+}
+
 RECT MakeStatusRect(int x, int y, int left, int top, int width, int height)
 {
     RECT rect{ x + left, y + top, x + left + width, y + top + height };
@@ -545,9 +552,7 @@ void UIStatusWnd::OnLBtnUp(int x, int y)
         if (m_h > kMiniHeight) {
             const DisplayData data = BuildDisplayData();
             for (size_t index = 0; index < kIncrementButtonIds.size(); ++index) {
-                if (data.statCosts[index] <= 0
-                    || data.baseStats[index] >= 99
-                    || data.statCosts[index] > data.statusPoint) {
+                if (!CanAffordStatIncrease(data, index)) {
                     continue;
                 }
 
@@ -661,11 +666,7 @@ bool UIStatusWnd::GetQtIncrementButtonDisplayForQt(int index, QtButtonDisplay* o
     out->height = statusLayout::increaseSize;
     out->label = "+";
     out->visible = !IsMiniMode();
-    out->active =
-        !IsMiniMode()
-        && data.statCosts[static_cast<size_t>(index)] > 0
-        && data.baseStats[static_cast<size_t>(index)] < 99
-        && data.statCosts[static_cast<size_t>(index)] <= data.statusPoint;
+    out->active = out->visible && CanAffordStatIncrease(data, static_cast<size_t>(index));
     return true;
 }
 
@@ -716,12 +717,7 @@ void UIStatusWnd::RefreshIncrementButtons()
             continue;
         }
 
-        const bool canIncrease =
-            m_show != 0 &&
-            m_h > kMiniHeight &&
-            data.statCosts[index] > 0 &&
-            data.baseStats[index] < 99 &&
-            data.statCosts[index] <= data.statusPoint;
+        const bool canIncrease = m_show != 0 && !IsMiniMode() && CanAffordStatIncrease(data, index);
         button->SetShow(canIncrease ? 1 : 0);
     }
 }
