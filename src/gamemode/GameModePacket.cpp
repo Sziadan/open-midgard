@@ -3900,6 +3900,10 @@ void HandleNotifyTime(CGameMode& mode, const PacketView& packet)
         mode.ClearItemComposition();
         g_windowMgr.PushChatEvent("Item compounding did not complete. Select the card and try again.", kSystemNoticeColor, 6);
     }
+    if (reply && g_session.m_shopChoicePending && reply == g_session.m_shopChoiceCompletionSync
+        && mode.SendMsg(CGameMode::GameMsg_RequestShopCancel, 0, 0, 0)) {
+        g_windowMgr.PushChatEvent("The shop did not respond. Speak to the shopkeeper again.", kSystemNoticeColor, 6);
+    }
     ++mode.m_numNotifyTime;
     if (reply && reply == mode.m_syncRequestId) {
         mode.m_receiveSyneRequestTime = 1;

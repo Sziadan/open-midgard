@@ -4853,7 +4853,9 @@ bool SendTimeSyncRequest(CGameMode& mode, bool syncNow)
         && !mode.m_pendingItemComposition.completionSync;
     const bool needsCompositionListSync = mode.m_itemCompositionList.awaitingReply
         && !mode.m_itemCompositionList.completionSync;
-    if (!syncNow && !needsCompositionSync && !needsCompositionListSync && mode.m_syncRequestId != 0
+    // The selected server sends the shop list synchronously or refuses the choice silently.
+    const bool needsShopChoiceSync = g_session.m_shopChoicePending && !g_session.m_shopChoiceCompletionSync;
+    if (!syncNow && !needsCompositionSync && !needsCompositionListSync && !needsShopChoiceSync && mode.m_syncRequestId != 0
         && now - mode.m_syncRequestTime <= intervalMs) {
         return false;
     }
@@ -4879,6 +4881,7 @@ bool SendTimeSyncRequest(CGameMode& mode, bool syncNow)
         mode.m_syncRequestId = CRagConnection::instance()->RecordTimeSyncRequest();
         if (needsCompositionSync) mode.m_pendingItemComposition.completionSync = mode.m_syncRequestId;
         if (needsCompositionListSync) mode.m_itemCompositionList.completionSync = mode.m_syncRequestId;
+        if (needsShopChoiceSync) g_session.m_shopChoiceCompletionSync = mode.m_syncRequestId;
     }
     DbgLog("[GameMode] time sync request opcode=0x%04X tick=%u sent=%d\n",
         profile.tickSend,

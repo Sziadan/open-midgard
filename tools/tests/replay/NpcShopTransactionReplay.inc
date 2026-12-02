@@ -380,6 +380,42 @@ void NpcShopTransactionReplay()
     Require(g_session.AdjustNpcShopDealBySourceRow(0, 1), "sell cancel fixture deal setup failed");
     Require(sendMsg(CGameMode::GameMsg_RequestShopCancel), "sell transaction cancellation failed");
     noOutbound();
+
+    const auto receiveTimeRequest = [&] {
+        const auto opcode = ro::net::GetActiveMapGameplaySendProfile().tickSend;
+        const auto bytes = peer.ReceiveExact(ro::net::IsLegacyMapGameplaySendProfile() ? 6 : 8);
+        Require(bytes[0] == u8(opcode) && bytes[1] == u8(opcode >> 8), "shop recovery sent the wrong time request");
+    };
+    const std::vector<u8> timeReply{0x7f,0,1,0,0,0};
+    Require(mode.SendTimeSyncRequest(true), "could not send the earlier unrelated time request");
+    receiveTimeRequest();
+    choose(0x01020304u);
+    clickChoice(UIChooseSellBuyWnd::ButtonBuy);
+    (void)peer.ReceiveExact(7);
+    Require(mode.SendTimeSyncRequest(false), "pending shop choice did not send an ordered time request");
+    receiveTimeRequest();
+    dispatch(timeReply);
+    Require(g_session.m_shopChoicePending && mode.m_isOnQuest,
+        "an earlier time reply retired the pending shop choice");
+    dispatch(timeReply);
+    Require(!g_session.m_shopChoicePending && !g_session.m_shopNpcId && !mode.m_isOnQuest
+        && !g_windowMgr.GetChatEvents().empty()
+        && g_windowMgr.GetChatEvents().back().text == "The shop did not respond. Speak to the shopkeeper again.",
+        "silent shop refusal left the client stuck in its interaction");
+    noOutbound();
+
+    choose(0x01020304u);
+    clickChoice(UIChooseSellBuyWnd::ButtonBuy);
+    (void)peer.ReceiveExact(7);
+    Require(mode.SendTimeSyncRequest(false), "retried shop choice did not send an ordered time request");
+    receiveTimeRequest();
+    addBuyQuote();
+    dispatch(timeReply);
+    Require(g_session.m_shopMode == NpcShopMode::Buy && mode.m_isOnQuest,
+        "ordered time reply closed a shop whose list already arrived");
+    Require(sendMsg(CGameMode::GameMsg_RequestShopCancel), "successful retry left the shop unclosable");
+    noOutbound();
+
     g_session.SetNpcShopChoice(0x01020304u);
     NPC_SHOP_ROW disconnectedQuote{};
     disconnectedQuote.itemInfo.SetItemId(501);

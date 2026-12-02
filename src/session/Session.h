@@ -347,6 +347,7 @@ public:
     u32 m_cashShopQuote = 0;
     u32 m_cashShopPendingQuote = 0;
     bool m_shopChoicePending = false;
+    u64 m_shopChoiceCompletionSync = 0;
     int m_shopSelectedSourceRow = -1;
     int m_shopSelectedDealRow = -1;
     unsigned long long m_shopDealTotal = 0;

@@ -2323,6 +2323,7 @@ bool CSession::SaveSkillUseLevels(int characterSlot) const
 void CSession::ClearNpcShopState(bool clearPendingResults)
 {
     m_shopChoicePending = false;
+    m_shopChoiceCompletionSync = 0;
     if (clearPendingResults) m_shopPendingResults.clear();
     if (clearPendingResults) m_cashShopPending = false;
     m_shopUsesCash = false;
@@ -2347,6 +2348,7 @@ void CSession::SetNpcShopRows(u32 npcId, NpcShopMode mode, const std::vector<NPC
 {
     m_shopUsesCash = false;
     m_shopChoicePending = false;
+    m_shopChoiceCompletionSync = 0;
     m_shopNpcId = npcId;
     m_shopMode = mode;
     m_shopRows = rows;
