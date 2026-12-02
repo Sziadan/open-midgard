@@ -71,7 +71,7 @@ void ChatSubmissionReplay()
             g_windowMgr.m_chatActiveInputField=cachedActive;g_windowMgr.m_chatScrollLineOffset=cachedScroll;
             g_windowMgr.m_chatWndShow=chatShow;g_windowMgr.m_chatWndStatus=chatStatus;g_windowMgr.m_chatWndHeight=chatHeight;g_windowMgr.m_chatWndX=chatX;g_windowMgr.m_chatWndY=chatY;
             g_windowMgr.m_whisperWindowInfo=privateInfo;g_windowMgr.m_chatRoomWindowInfo=roomInfo;
-            g_session.SetActiveStatusIcon(107,false,0);for(const auto& icon:icons)if(icon.statusType==107){const s32 remaining=static_cast<s32>(icon.expireServerTime-g_session.GetServerTime());
+            g_session.SetActiveStatusIcon(107,false,0);for(const auto& icon:icons)if(icon.statusType==107){const u32 remaining=icon.RemainingMs(GetTickCount());
                 if(!icon.hasTimer || remaining>0)g_session.SetActiveStatusIcon(107,true,icon.hasTimer?static_cast<u32>(remaining):0);}
             std::copy(name.begin(),name.end(),std::begin(g_session.m_playerName));CAudio::GetInstance()->SetVolume(volume);CAudio::GetInstance()->SetBgmVolume(bgm);
             std::filesystem::current_path(cwd);

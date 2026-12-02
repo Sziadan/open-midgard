@@ -6612,3 +6612,7 @@ The GM toggled invisibility on and off and blocked and restored a Prontera tile.
 ## 2026-12-02 — PK09.04 open detail during identification and compounding
 
 The inventory-owned detail refreshes in place on successful identification and card compounding. The replay verifies that refusals and a stale compounding result preserve the displayed state. The Qt capture shows the updated name and occupied slot. [Detail evidence](evidence/PK09.17-inventory-acks.md#identification-and-card-compounding-with-details-open)
+
+## 2026-12-02 — PK47.04 historical status duration
+
+The retained `043F` receiver preserves indefinite status icons and counts timed icons down across local clock rollover. It rejects invalid flags before changing the active status. [Status duration evidence](evidence/PK45.03-timed-status-icon-043f.md#historical-status-duration-and-expiry)

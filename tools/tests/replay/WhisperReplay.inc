@@ -34,7 +34,7 @@ void WhisperReplay()
             s_dwAdminAID=std::move(admins);g_session.m_exNameList=std::move(excluded);g_session.m_exAidList=std::move(excludedAids);
             g_session.m_friendList=std::move(friends);g_session.m_guildWindow=std::move(guild);g_session.m_battleMsgOnOffSet=options;
             g_session.SetActiveStatusIcon(107,false,0);
-            for(const auto& icon:icons)if(icon.statusType==107){const s32 remaining=static_cast<s32>(icon.expireServerTime-g_session.GetServerTime());
+            for(const auto& icon:icons)if(icon.statusType==107){const u32 remaining=icon.RemainingMs(GetTickCount());
                 if(!icon.hasTimer || remaining>0)g_session.SetActiveStatusIcon(107,true,icon.hasTimer?static_cast<u32>(remaining):0);}
             ro::GetMannerFilter()=std::move(filter);g_windowMgr.m_whisperWindowInfo=geometry;
             ro::commerce::state=std::move(commerce);

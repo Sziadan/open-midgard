@@ -4058,7 +4058,7 @@ void PopulateStatusIconsState(QtUiState* state, int mouseX, int mouseY)
         return;
     }
 
-    const u32 now = g_session.GetServerTime();
+    const u32 now = GetTickCount();
     g_session.PruneExpiredStatusIcons(now);
 
     QVariantList icons;
@@ -4098,9 +4098,7 @@ void PopulateStatusIconsState(QtUiState* state, int mouseX, int mouseY)
         const ACTIVE_STATUS_ICON& entry = *iconPtr;
         const qtui::StatusIconCatalogEntry* const catalogEntry = qtui::FindStatusIconCatalogEntry(entry.statusType);
         const int skillId = catalogEntry ? catalogEntry->skillId : 0;
-        const u32 remainingMs = (entry.hasTimer && entry.expireServerTime > now)
-            ? (entry.expireServerTime - now)
-            : 0;
+        const u32 remainingMs = entry.RemainingMs(now);
         const QString label = ResolveStatusIconLabel(entry.statusType, skillId);
 
         QVariantMap icon;

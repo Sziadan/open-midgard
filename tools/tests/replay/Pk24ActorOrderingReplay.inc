@@ -318,6 +318,53 @@ void Pk24ActorOrderingReplay()
     dispatch(std::array<u8, 9>{0x96, 1, 34, 0, 1, 0, 0, 0, 0}, 0x0196);
     Require(!g_session.IsStatusIconActive(34), "Hallucination did not end through its selected status route");
 
+    // Historical 043F remains framed by the client but is inactive on 20080910.
+    const auto timedStatus = [&](u32 duration, u8 flag) {
+        std::array<u8, 25> packet{0x3f, 4, 34, 0, 1, 0, 0, 0, flag};
+        for (u32 byte = 0; byte < 4; ++byte) {
+            packet[9 + byte] = static_cast<u8>(duration >> (byte * 8));
+        }
+        dispatch(packet, 0x043f);
+    };
+    const auto& icons = g_session.GetActiveStatusIcons();
+    const auto hallucinationIcon = [&] {
+        return std::find_if(icons.begin(), icons.end(), [](const ACTIVE_STATUS_ICON& icon) {
+            return icon.statusType == 34;
+        });
+    };
+    const u32 beforeTimedStatus = GetTickCount();
+    timedStatus(12000, 1);
+    auto activeIcon = hallucinationIcon();
+    Require(activeIcon != icons.end() && activeIcon->hasTimer
+            && activeIcon->expireTick - beforeTimedStatus >= 12000
+            && activeIcon->expireTick - GetTickCount() <= 12000,
+        "historical status did not start a timer in local milliseconds");
+    const u32 deadline = activeIcon->expireTick;
+    timedStatus(9999, 2);
+    activeIcon = hallucinationIcon();
+    Require(activeIcon != icons.end() && activeIcon->hasTimer && activeIcon->expireTick == deadline,
+        "malformed historical status replaced a live timer");
+    g_session.PruneExpiredStatusIcons(deadline - 1);
+    activeIcon = hallucinationIcon();
+    Require(activeIcon != icons.end() && activeIcon->RemainingMs(deadline - 1) == 1,
+        "historical status expired before its deadline");
+    g_session.PruneExpiredStatusIcons(deadline);
+    Require(hallucinationIcon() == icons.end(), "historical status survived its deadline");
+
+    for (const u32 indefiniteDuration : {9999u, 0xffffffffu, 0u}) {
+        timedStatus(indefiniteDuration, 1);
+        activeIcon = hallucinationIcon();
+        Require(activeIcon != icons.end() && !activeIcon->hasTimer,
+            "an indefinite historical status started a timer");
+        timedStatus(0, 0);
+        Require(hallucinationIcon() == icons.end(), "historical status removal left its icon");
+    }
+
+    const ACTIVE_STATUS_ICON wrappedStatus{34, true, 0};
+    Require(wrappedStatus.RemainingMs(0xfffffff0u) == 16 && wrappedStatus.RemainingMs(0xffffffffu) == 1
+            && wrappedStatus.RemainingMs(0) == 0 && wrappedStatus.RemainingMs(1) == 0,
+        "historical status did not count down across rollover to a zero deadline");
+
     const auto directEffectCount = player.m_effectList.size();
     const auto directNumberCount = player.numbers.size();
     dispatch(std::array<u8, 10>{0xf3, 1, 1, 0, 0, 0, 154, 0, 0, 0}, 0x01f3);

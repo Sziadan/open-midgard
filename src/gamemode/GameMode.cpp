@@ -964,16 +964,14 @@ std::uint64_t ComputeGameplayOverlayStateToken(
         HashTokenValue(&hash, static_cast<std::uint64_t>(static_cast<std::uint32_t>(player->m_Sp)));
         HashTokenValue(&hash, static_cast<std::uint64_t>(static_cast<std::uint32_t>(player->m_MaxSp)));
 
-        const u32 statusNow = g_session.GetServerTime();
+        const u32 statusNow = GetTickCount();
         const std::vector<ACTIVE_STATUS_ICON>& activeStatusIcons = g_session.GetActiveStatusIcons();
         HashTokenValue(&hash, static_cast<std::uint64_t>(activeStatusIcons.size()));
         for (const ACTIVE_STATUS_ICON& statusIcon : activeStatusIcons) {
             HashTokenValue(&hash, static_cast<std::uint64_t>(static_cast<std::uint32_t>(statusIcon.statusType)));
             HashTokenValue(&hash, statusIcon.hasTimer ? 1ull : 0ull);
             if (statusIcon.hasTimer) {
-                const u32 remainingMs = statusIcon.expireServerTime > statusNow
-                    ? (statusIcon.expireServerTime - statusNow)
-                    : 0u;
+                const u32 remainingMs = statusIcon.RemainingMs(statusNow);
                 HashTokenValue(&hash, static_cast<std::uint64_t>(remainingMs / 1000u));
             }
         }
@@ -4624,7 +4622,7 @@ void ReplayPersistedStatusVisuals(CGameMode& mode)
         return;
     }
 
-    g_session.PruneExpiredStatusIcons(g_session.GetServerTime());
+    g_session.PruneExpiredStatusIcons(GetTickCount());
     const std::vector<ACTIVE_STATUS_ICON>& icons = g_session.GetActiveStatusIcons();
     DbgLog("[GameMode] replay status visuals gid=%u count=%zu\n",
         actor->m_gid,

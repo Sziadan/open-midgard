@@ -1201,15 +1201,18 @@ void HandlePacket0196(CGameMode& mode, const PacketView& packet)
 
 void HandlePacket043F(CGameMode& mode, const PacketView& packet)
 {
-    if (!packet.data || packet.packetLength < 25) {
+    if (!packet.data || packet.packetLength != 25 || packet.data[8] > 1) {
         return;
     }
 
     const int statusType = static_cast<int>(ReadLE16(packet.data + 2));
     const u32 actorId = ReadLE32(packet.data + 4);
+    if (statusType == 0xffff || actorId == 0) return;
     const int flag = static_cast<int>(packet.data[8]);
-    const u32 remainingMs = ReadLE32(packet.data + 9);
-    const bool local = actorId != 0 && (actorId == g_session.m_aid || actorId == g_session.m_gid);
+    const s32 wireDuration = static_cast<s32>(ReadLE32(packet.data + 9));
+    // The historical client treats 9999 as the indefinite-status marker.
+    const u32 remainingMs = wireDuration > 0 && wireDuration != 9999 ? static_cast<u32>(wireDuration) : 0;
+    const bool local = actorId == g_session.m_aid || actorId == g_session.m_gid;
     ApplyStatusIconPacket(mode, statusType, actorId, flag, remainingMs, local);
 }
 

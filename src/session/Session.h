@@ -148,7 +148,9 @@ struct SHORTCUT_SLOT {
 struct ACTIVE_STATUS_ICON {
     int statusType = 0;
     bool hasTimer = false;
-    u32 expireServerTime = 0;
+    u32 expireTick = 0;
+
+    u32 RemainingMs(u32 now) const;
 };
 
 struct SessionFogParameter {
@@ -499,7 +501,7 @@ public:
     void ClearShortcutSlots();
     void ClearActiveStatusIcons();
     void SetActiveStatusIcon(int statusType, bool active, u32 remainingMs);
-    void PruneExpiredStatusIcons(u32 serverTime);
+    void PruneExpiredStatusIcons(u32 now);
     int GetShortcutPage() const;
     void SetShortcutPage(int page);
     int GetShortcutSlotAbsoluteIndex(int visibleSlot) const;

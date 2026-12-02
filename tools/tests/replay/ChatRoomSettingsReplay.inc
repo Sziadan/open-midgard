@@ -19,7 +19,7 @@ void ChatRoomSettingsReplay()
             SkillPacketReplayAccess::Restore(current,type);g_readFolderFirst=folder;g_codePage=codePage;g_serviceType=service;
             ro::GetMannerFilter()=std::move(filter);ro::commerce::state=std::move(commerce);
             g_session.SetActiveStatusIcon(29,false,0);
-            for(const auto& icon:icons)if(icon.statusType==29)g_session.SetActiveStatusIcon(29,true,icon.hasTimer?(std::max)(1u,icon.expireServerTime-g_session.GetServerTime()):0);
+            for(const auto& icon:icons)if(icon.statusType==29)g_session.SetActiveStatusIcon(29,true,icon.hasTimer?(std::max)(1u,icon.RemainingMs(GetTickCount())):0);
             g_windowMgr.m_chatRoomWindowInfo=geometry;std::copy(name.begin(),name.end(),std::begin(g_session.m_playerName));
             std::filesystem::current_path(cwd);if(!resource.empty())std::filesystem::remove_all(resource);}
     } restore;

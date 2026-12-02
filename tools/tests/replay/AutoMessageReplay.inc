@@ -21,7 +21,7 @@ void AutoMessageReplay()
             g_session.m_isShowWhisperWnd=base;g_session.m_isShowWhisperWnd_Friend=friendWindows;g_session.m_isPlayWhisperOpenSound=sound;g_session.m_strAutoMSG=message;
             g_session.m_aid=aid;g_session.m_authCode=auth;g_session.m_userLevel=level;g_session.m_sex=sex;
             ro::GetMannerFilter()=std::move(filter);g_session.SetActiveStatusIcon(107,false,0);
-            for(const auto& icon:icons)if(icon.statusType==107){const s32 remaining=static_cast<s32>(icon.expireServerTime-g_session.GetServerTime());
+            for(const auto& icon:icons)if(icon.statusType==107){const u32 remaining=icon.RemainingMs(GetTickCount());
                 if(!icon.hasTimer || remaining>0)g_session.SetActiveStatusIcon(107,true,icon.hasTimer?static_cast<u32>(remaining):0);}
             g_session.m_friendList=std::move(friends);g_session.m_guildWindow=std::move(guild);g_session.m_exNameList=std::move(excluded);g_windowMgr.m_whisperWindowInfo=geometry;
             std::copy(name.begin(),name.end(),std::begin(g_session.m_playerName));std::filesystem::current_path(cwd);

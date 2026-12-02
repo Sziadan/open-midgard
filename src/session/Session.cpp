@@ -1,6 +1,7 @@
 #include "core/WhisperNames.h"
 #include "world/Gr2Monster.h"
 #include "Session.h"
+#include "core/Timer.h"
 #include "gamemode/ItemSnapshot.h"
 #include "companion_ai/CompanionAiRuntime.h"
 #include "core/Globals.h"
@@ -1664,7 +1665,7 @@ void CSession::SetActiveStatusIcon(int statusType, bool active, u32 remainingMs)
     ACTIVE_STATUS_ICON icon;
     icon.statusType = statusType;
     icon.hasTimer = remainingMs > 0;
-    icon.expireServerTime = icon.hasTimer ? (GetServerTime() + remainingMs) : 0;
+    icon.expireTick = icon.hasTimer ? (GetTickCount() + remainingMs) : 0;
 
     if (it != m_activeStatusIcons.end()) {
         *it = icon;
@@ -1674,20 +1675,25 @@ void CSession::SetActiveStatusIcon(int statusType, bool active, u32 remainingMs)
     m_activeStatusIcons.push_back(icon);
 }
 
-void CSession::PruneExpiredStatusIcons(u32 serverTime)
+u32 ACTIVE_STATUS_ICON::RemainingMs(u32 now) const
+{
+    return hasTimer ? static_cast<u32>((std::max)(ro::timer::TickDelta(expireTick, now), 0)) : 0;
+}
+
+void CSession::PruneExpiredStatusIcons(u32 now)
 {
     m_activeStatusIcons.erase(
         std::remove_if(m_activeStatusIcons.begin(), m_activeStatusIcons.end(), [&](const ACTIVE_STATUS_ICON& entry) {
-            return entry.hasTimer && entry.expireServerTime <= serverTime;
+            return entry.hasTimer && entry.RemainingMs(now) == 0;
         }),
         m_activeStatusIcons.end());
 }
 
 bool CSession::IsStatusIconActive(int statusType) const
 {
-    const u32 now=GetServerTime();
+    const u32 now=GetTickCount();
     return std::any_of(m_activeStatusIcons.begin(),m_activeStatusIcons.end(),[&](const ACTIVE_STATUS_ICON& icon) {
-        return icon.statusType==statusType && (!icon.hasTimer || icon.expireServerTime>now);
+        return icon.statusType==statusType && (!icon.hasTimer || icon.RemainingMs(now) != 0);
     });
 }
 
