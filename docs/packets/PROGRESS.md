@@ -6772,3 +6772,7 @@ The cross-map Windows fixture reproduced an early fee refusal that left staging 
 ## 2026-12-02 — PK31.04 selected private chat room
 
 The map-server join patch corrects full-width password handling. Three live peers verified public listing, private speech, ownership and moderation. The isolated Windows client rejected a wrong password, joined with the correct one, received room speech, became owner, removed the former owner, and closed the room. Packet-stream replay and the chat-state render check passed. [Live room evidence](evidence/PK31.04-room-verification.md#live-private-room-on-the-selected-server)
+
+## 2026-12-02 — PK49.02 staged release candidate
+
+Reassembled the selected 17-patch source set and rebuilt the three services. The room wire fixture passed, and the staged Windows client loaded Prontera, applied the shortcut snapshot, and received the walk acknowledgment with package-local Qt and MinGW modules. The fresh runs passed 227 application and 484 standalone checks. The checklist remains open for deploy-specific results. [Release inputs](evidence/PK49.01-current-inputs.json) [Live acceptance checklist](evidence/PK49.02-live-acceptance-checklist.md)

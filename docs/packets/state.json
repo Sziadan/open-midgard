@@ -2193,9 +2193,9 @@
       "commit_subject": "test(PK49.01): refresh local packet release inputs"
     },
     "PK49.02": {
-      "status": "NOT_STARTED",
-      "evidence": [],
-      "commit_subject": null
+      "status": "IN_PROGRESS",
+      "evidence": ["docs/packets/evidence/PK49.02-live-acceptance-checklist.md"],
+      "commit_subject": "test(PK49.02): stage combined packet release candidate and live checklist"
     },
     "PK49.03": {
       "status": "NOT_STARTED",

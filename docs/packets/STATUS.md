@@ -1,5 +1,7 @@
 # Packet implementation status
 
+**Staged release candidate.** The selected `20080910` services rebuilt from the ordered 17-patch source set. The packaged Windows client loaded Prontera, applied 27 shortcuts, and received a walk acknowledgment with Qt and MinGW modules loaded from the package. The fresh runs passed 227 application and 484 standalone checks. PK49.02 has a live acceptance checklist. [Local release inputs](evidence/PK49.01-current-inputs.json) [Live acceptance checklist](evidence/PK49.02-live-acceptance-checklist.md)
+
 **Private chat rooms.** The selected Windows client joined with a full-width password, displayed private room speech, received ownership, removed the former owner, and closed the room. The selected server's compatibility patch bounds the password comparison to the packet field. [Live room evidence](evidence/PK31.04-room-verification.md#live-private-room-on-the-selected-server)
 
 **Auction registration.** The client now defers the staging cancellation for a pre-debit refusal until the replacement map finishes loading. The isolated Windows client verified the fee refusal and sixth-listing refund across a game-mode replacement. The sixth refund also settled after a same-map warp. Reopening Own Sales showed the five accepted listings. [Auction overlap evidence](evidence/PK40.05-selected-verification.md#live-registration-with-intervening-inventory-and-warp)

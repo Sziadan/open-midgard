@@ -593,6 +593,114 @@
       }
     }
   },
+  "combined_room_password_build": {
+    "scope": "Isolated selected-profile release candidate with the combined prior patch set and bounded private room passwords.",
+    "packet_version": 20080910,
+    "configure": "cmake -S build-pk49-rc/s -B build-pk49-rc/b -G \"Visual Studio 17 2022\" -A x64 -DPACKETVER=20080910",
+    "build": "cmake --build build-pk49-rc/b --config Release --target login-server char-server map-server --parallel 4",
+    "services": {
+      "login-server.exe": {
+        "build_output": {
+          "path": "build-pk49-rc/s/Release/login-server.exe",
+          "sha256": "9506cfae4c5ddfd7a11a210c70f35eb65d1d121182edb46fd9af32b1f43ff80b",
+          "bytes": 144896
+        },
+        "run_copy": {
+          "path": "build-pk49-rc/run/login-server.exe",
+          "sha256": "9506cfae4c5ddfd7a11a210c70f35eb65d1d121182edb46fd9af32b1f43ff80b",
+          "bytes": 144896
+        }
+      },
+      "char-server.exe": {
+        "build_output": {
+          "path": "build-pk49-rc/s/Release/char-server.exe",
+          "sha256": "84d912ae62215a8050f8c2ee21b888de71bd26faab2a7412296f24980a942054",
+          "bytes": 528896
+        },
+        "run_copy": {
+          "path": "build-pk49-rc/run/char-server.exe",
+          "sha256": "84d912ae62215a8050f8c2ee21b888de71bd26faab2a7412296f24980a942054",
+          "bytes": 528896
+        }
+      },
+      "map-server.exe": {
+        "build_output": {
+          "path": "build-pk49-rc/s/Release/map-server.exe",
+          "sha256": "b59ac28db2510d5a34663fcfd1a3059cfa9fa3aeb65c09e650c1845ca96eb620",
+          "bytes": 4585472
+        },
+        "run_copy": {
+          "path": "build-pk49-rc/run/map-server.exe",
+          "sha256": "b59ac28db2510d5a34663fcfd1a3059cfa9fa3aeb65c09e650c1845ca96eb620",
+          "bytes": 4585472
+        }
+      }
+    },
+    "run_libraries": [
+      {
+        "path": "build-pk49-current/release-inputs-a1d6179c/selected-services/libmysql.dll",
+        "sha256": "543b10adcc1b73cfd092042c8c5775b345ccb04dc3bdff4fc78020a981553c96",
+        "bytes": 5482496
+      },
+      {
+        "path": "build-pk49-current/release-inputs-a1d6179c/selected-services/pcre8.dll",
+        "sha256": "2b8e27c6426ca6e9ea70a574df7135349e4fc6b594f47b2a2c1555b2bb2427f3",
+        "bytes": 371200
+      },
+      {
+        "path": "build-pk49-current/release-inputs-a1d6179c/selected-services/zlib.dll",
+        "sha256": "12d6974a65e801665b6d1c494f9ea18b498a01f50b3c4a587141a4db4b5e6fa4",
+        "bytes": 81408
+      }
+    ],
+    "evidence": {
+      "source_assembly": {
+        "path": "build-pk49-current/release-inputs-a1d6179c/combined-room-password/source-assembly.json",
+        "sha256": "c684c9e76117b475aee39fa5728c182bb14aa8eb9fd76ffcb10a9d1c1f0dc64d",
+        "bytes": 4263
+      },
+      "source_assembly_log": {
+        "path": "build-pk49-current/release-inputs-a1d6179c/combined-room-password/source-assembly.log",
+        "sha256": "2a3bdd2de6344d33de768deed8f171ff07048c6a8aba3fc96858a4de7def6329",
+        "bytes": 1663
+      },
+      "configure_log": {
+        "path": "build-pk49-current/release-inputs-a1d6179c/combined-room-password/configure.log",
+        "sha256": "e556a6d3eaa6e28facb3062a68d331c43cc63c16eb07a12148a5bb8f52538ff7",
+        "bytes": 5478
+      },
+      "build_log": {
+        "path": "build-pk49-current/release-inputs-a1d6179c/combined-room-password/build.log",
+        "sha256": "c3ab8869d940faad962fdd0faa430d8464cd57b0fb3b3886fcab5b64b66375e9",
+        "bytes": 31125
+      },
+      "room_wire_log": {
+        "path": "build-pk49-current/release-inputs-a1d6179c/combined-room-password/room-wire.log",
+        "sha256": "5eee96c8114db118329205b131559ab11b54f9c5c61da9d7d0bbdeb9b4c2d313",
+        "bytes": 650
+      },
+      "client_loaded_modules": {
+        "path": "build-pk49-current/release-inputs-a1d6179c/combined-room-password/client-loaded-modules.log",
+        "sha256": "bc6647e782a2f9ed00359b913fb30b91b5ce76c55a99e710b3b344ede8a959cb",
+        "bytes": 236
+      },
+      "client_world_probe": {
+        "path": "build-pk49-current/release-inputs-a1d6179c/combined-room-password/release-world.log",
+        "sha256": "6c1fa3864d220a43ca45f39de774c279bd6fcae2b2aa2b4b95824398ed14ffed",
+        "bytes": 346
+      },
+      "client_world_trace": {
+        "path": "build-pk49-current/release-inputs-a1d6179c/combined-room-password/release-world-client.log",
+        "sha256": "cda70daa5c3978fd0aea69f5fec8b1d81ad013dc149c18588aaca415406d600c",
+        "bytes": 601062
+      }
+    },
+    "source_assembly_tool": {
+      "path": "build-pk49-current/release-inputs-a1d6179c/combined-room-password/assemble-packet-release-server.py",
+      "sha256": "2a43a29c6a924c74577d53f7733a9a442463b49afa19d7338e39e94de66b217c",
+      "bytes": 3757
+    }
+  },
   "current_stock_windows": {
     "client_build_commit": "eb0c5103a35e048a42c23d6bab71fab35858189f",
     "client_build_tree": "a46fd8262cfb1cfdf1b6f531f35eaee8bf309fa7",
