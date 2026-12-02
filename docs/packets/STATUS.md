@@ -1,5 +1,7 @@
 # Packet implementation status
 
+**NPC target availability.** The isolated Windows client verified contact after leaving and re-entering the server's actor view. Two clients verified that the personal NPC appears only to its owner. Floating scripts retained their ordinary Next and Close actions. [NPC contact evidence](evidence/PK46.02-map-npc-contact-request.md#range-floating-scripts-and-personal-npcs)
+
 **Hidden NPC contact.** The Windows client skips hidden NPCs in the world hit test and restores contact when they return. A placed NPC can disappear while its script dialogue continues to accept Next and Close. [NPC contact evidence](evidence/PK46.02-map-npc-contact-request.md#hidden-and-disabled-placed-npcs)
 
 **NPC dialogue and revival.** The Windows client acknowledges a server-requested NPC Close while dead and suppresses further NPC contact until revival. Same-map save-point recovery now restores the standing pose, contact and movement. [NPC contact evidence](evidence/PK46.02-map-npc-contact-request.md#contact-after-dialogue-closes-on-death)

@@ -726,6 +726,85 @@
       }
     }
   },
+  "npc_contact_target_scope": {
+    "client_build_commit": "719734286ce94b2d10ff1fe1e05ae1f42ca26d5d",
+    "client_build_tree": "0717739c2abf60d940036edf58eb653ef2f7041e",
+    "server_build": "combined_map_build",
+    "packet_version": 20080910,
+    "area_size": 24,
+    "placed_gid": 110012323,
+    "personal_gid": 110014762,
+    "floating_dialogue_id": 110012325,
+    "map_server": {
+      "path": "build-pk49-diagnostics/run/map-server.exe",
+      "sha256": "aefe89817fa2238e50981daa75d54dcf640ac4654671b0b43e4370ef688d467f"
+    },
+    "client": {
+      "path": "build-pk49-current/vending-browse-fixture/open-midgard-npc-contact-availability.exe",
+      "sha256": "51fb127a00ac457bee8d5718281f9617e0b5faf8a688de95cb74d0b407017ecb"
+    },
+    "owner_trace": {
+      "path": "build-pk49-current/vending-browse-fixture/debug_hp_54756.log",
+      "sha256": "253c897a163bcd412f8c3b715c3b2450b164147d7d65619870b48311136704a0"
+    },
+    "observer_trace": {
+      "path": "build-pk49-current/vending-browse-fixture/debug_hp_740.log",
+      "sha256": "30c3ae338351d29243e9ab413f3fcd1d0148501996fb6812db8e09d9e02bacb5"
+    },
+    "fixture_exit_code": 0,
+    "fixture_probe": {
+      "path": "build-pk49-current/verify-npc-contact-target-client.py",
+      "sha256": "50937291f907c451c0a16e5fa5088fb5a3ac0a6d24be2ded71b670382b88f3f4"
+    },
+    "window_driver": {
+      "path": "build-pk49-current/npc-contact-target-window-driver.py",
+      "sha256": "7847086af27e1300b75ba4961db73493d051317107eae0531e02d75f25ff80aa"
+    },
+    "desktop_report": {
+      "path": "build-pk49-current/npc-contact-target-world.log",
+      "sha256": "b6ba1dda1e6eac6452e6cfd9d516c8d0fe64d85294f6d430a4ff499577cd7502"
+    },
+    "map_log": {
+      "path": "build-pk49-current/npc-contact-target-map.log",
+      "sha256": "98005347bb266473cc0de134320a7a5f93e381807adb88965450ff4f9a46e088"
+    },
+    "personal_owner_view": {
+      "path": "build-pk49-current/npc-contact-target-personal-owner.png",
+      "sha256": "9ad9694c991a74207e2ff2fbabe704252114db2c87a695716cce06d07c756c79"
+    },
+    "personal_observer_view": {
+      "path": "build-pk49-current/npc-contact-target-personal-observer.png",
+      "sha256": "19f52c3b09b081001a28d40f50785711e6f8cd24ad06d1cad048f09ea35fdb8d"
+    },
+    "floating_dialogue_view": {
+      "path": "build-pk49-current/npc-contact-target-floating-continued.png",
+      "sha256": "160f19699bf208c57bb0422d2681fd0b0e14774f6f02db686c3b16fe14078ef3"
+    },
+    "edge_view": {
+      "path": "build-pk49-current/npc-contact-target-edge.png",
+      "sha256": "4609e8a47f5e0d0e0a2f6b0e53499b52f769ea6a5610389df5070b8cd74dcb25"
+    },
+    "outside_view": {
+      "path": "build-pk49-current/npc-contact-target-outside.png",
+      "sha256": "8fb55f7a75865da739c0a42a1e5226c0a5074f59f5dc5cfa156f0ee3ab716e1c"
+    },
+    "restored_contact_view": {
+      "path": "build-pk49-current/npc-contact-target-return.png",
+      "sha256": "a809aa41d939e3e4e4a7a6c2ccb87fc52d1d4288b4e303c9399cf745a5d4c30f"
+    },
+    "focused_ctest_report": {
+      "path": "build-pk48-acceptance/pk46-npc-target-focused.log",
+      "sha256": "1e6b4ba8619dc99ca147b21609f8430010fa3187f1f656589db00a9c75e51698"
+    },
+    "focused_ctest_exit_code": 0,
+    "verified": [
+      "At y=173 the NPC at y=149 was in actor view. Walking to y=176 produced 0080 reason 0. Map entry at y=174 produced no NPC actor.",
+      "Returning to the nearby cell restored ordinary contact with the placed NPC.",
+      "A floating script event produced working Next and Close without a contact frame.",
+      "A script-created personal NPC spawned and opened for its owner. The observer received no copy of that GID and clicked the ground.",
+      "Both Windows clients exited normally and both focused application CTests passed."
+    ]
+  },
   "npc_contact_availability": {
     "client_build_commit": "719734286ce94b2d10ff1fe1e05ae1f42ca26d5d",
     "client_build_tree": "0717739c2abf60d940036edf58eb653ef2f7041e",
