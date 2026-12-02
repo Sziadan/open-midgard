@@ -14284,10 +14284,12 @@ void VendingPurchaseProductionSendReplay()
         Require(ro::commerce::PlayerAction(8,seller,"First vendor")
             && peer.ReceiveExact(6)==firstBrowse, "late first reply did not release its own browse");
         dispatch({0x32,1,0x44,0x33,0x22,0x11});
-        dispatch(listing);
-        Require(!shop.shop.visible, "late reply reopened a removed board");
         board[2]=0x44;
         dispatch(board);
+        Require(!ro::commerce::PlayerAction(8,seller,"First vendor"),
+            "same seller's reappearing board made its old reply ambiguous");
+        dispatch(listing);
+        Require(!shop.shop.visible, "late reply from a removed board opened a quote");
         Require(ro::commerce::PlayerAction(8,seller,"First vendor")
             && peer.ReceiveExact(6)==firstBrowse, "reopened board could not be browsed after removal");
         dispatch(listing);
@@ -14296,32 +14298,57 @@ void VendingPurchaseProductionSendReplay()
         const std::vector<u8> secondBrowse{0x30,1,0x55,0x33,0x22,0x11};
         board[2]=0x55;
         dispatch(board);
-        constexpr u32 silentBrowseTick = 0xfffffff0u;
-        ro::commerce::UpdateTradeContext(silentBrowseTick, {});
+        const auto chatBeforeBrowse = g_windowMgr.GetChatEvents();
+        const auto receiveTimeRequest = [&] {
+            const auto opcode = ro::net::GetActiveMapGameplaySendProfile().tickSend;
+            const auto bytes = peer.ReceiveExact(ro::net::IsLegacyMapGameplaySendProfile() ? 6 : 8);
+            Require(bytes[0] == u8(opcode) && bytes[1] == u8(opcode >> 8), "vending browse sent the wrong time request");
+        };
+        const std::vector<u8> timeReply{0x7f,0,1,0,0,0};
+        Require(mode.SendTimeSyncRequest(true), "could not send an earlier unrelated time request");
+        receiveTimeRequest();
         Require(ro::commerce::PlayerAction(8,seller,"First vendor")
             && peer.ReceiveExact(6)==firstBrowse, "silent browse did not send");
-        ro::commerce::UpdateTradeContext(silentBrowseTick + 1u, {});
+        Require(mode.SendTimeSyncRequest(false), "first pending browse did not send ordered time request");
+        receiveTimeRequest();
         Require(ro::commerce::PlayerAction(8,replacementSeller,"Second vendor")
             && peer.ReceiveExact(6)==secondBrowse, "alternate browse did not send");
-        ro::commerce::UpdateTradeContext(silentBrowseTick + 4999u, {});
+        Require(mode.SendTimeSyncRequest(false), "second pending browse did not send ordered time request");
+        receiveTimeRequest();
+        dispatch(timeReply);
         Require(!ro::commerce::PlayerAction(8,seller,"First vendor")
+            && !ro::commerce::PlayerAction(8,replacementSeller,"Second vendor")
             && SelectSocket(peer.peer.value, true, false, std::chrono::milliseconds(25)) == 0,
-            "pending seller could be retried before the cooldown elapsed");
-        ro::commerce::UpdateTradeContext(silentBrowseTick + 5000u, {});
-        Require(!ro::commerce::PlayerAction(8,replacementSeller,"Second vendor"),
-            "one seller's elapsed cooldown unlocked a more recent browse");
+            "earlier time reply released one of the pending sellers");
+        dispatch(timeReply);
+        Require(shop.pendingShopBrowses.count(seller)==0 && shop.requestedSellerId==replacementSeller
+            && !ro::commerce::PlayerAction(8,replacementSeller,"Second vendor")
+            && g_windowMgr.GetChatEvents().size() == chatBeforeBrowse.size(),
+            "first seller's time reply released or reported the more recent browse");
+        dispatch(timeReply);
+        Require(!shop.requestedSellerId && shop.pendingShopBrowses.empty() && !shop.shop.visible
+            && g_windowMgr.GetChatEvents().size() == chatBeforeBrowse.size() + 1
+            && g_windowMgr.GetChatEvents().back().text == "The seller's shop did not respond. Select the shop again.",
+            "second seller's silent refusal did not release its browse");
         Require(ro::commerce::PlayerAction(8,seller,"First vendor")
-            && peer.ReceiveExact(6)==firstBrowse, "silent seller could not be retried at rollover");
+            && peer.ReceiveExact(6)==firstBrowse, "silent seller could not be retried immediately after its time reply");
+        Require(mode.SendTimeSyncRequest(false), "retried browse did not send ordered time request");
+        receiveTimeRequest();
         dispatch(replacement);
         Require(!shop.shop.visible && shop.requestedSellerId==seller,
             "delayed alternate stock displaced the retried seller");
         dispatch(paidListing);
-        Require(shop.shop.visible && shop.sellerId==seller && shop.shopItems.front().price==25,
-            "retried seller did not receive its stock");
+        dispatch(timeReply);
+        Require(shop.shop.visible && shop.sellerId==seller && shop.shopItems.front().price==25
+            && g_windowMgr.GetChatEvents().size() == chatBeforeBrowse.size() + 1,
+            "retried seller's accepted stock did not survive its time reply");
         const u32 retryQuote = shop.shopQuoteId;
         dispatch(listing);
         Require(shop.shopQuoteId==retryQuote && shop.shopItems.front().price==25,
             "a second reply for the retried seller replaced its accepted quote");
+        g_windowMgr.ClearChatEvents();
+        for (const auto& event : chatBeforeBrowse)
+            g_windowMgr.PushChatEvent(event.text.c_str(), event.color, event.channel, event.tick);
 
         auto ownerListing = listing;
         ownerListing[0] = 0x36;

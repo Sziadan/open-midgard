@@ -85,7 +85,7 @@ struct State {
     u32 cartCount=0,cartCapacity=100,cartWeight=0,cartMaxWeight=0,vendingSlots=0,partnerId=0,sellerId=0;
     std::optional<u16> tradePartnerLevel;
     u32 requestedSellerId=0;
-    std::map<u32, u32> pendingShopBrowses;
+    std::map<u32, u64> pendingShopBrowses;
     u32 shopQuoteId=0;
     u32 localZeny=0,remoteZeny=0;
     u32 clock=0,tradeRequestTick=0;
@@ -118,6 +118,9 @@ bool MailRemovalTimedOut(u32 now);
 bool MailStageTimedOut(u32 now);
 bool SendFriendInvitationReply(u32 aid, u32 cid, bool accept);
 bool PlayerAction(int action,u32 target,const std::string& name);
+bool NeedsShopBrowseCompletionSync();
+void MarkShopBrowsesForCompletion(u64 sync);
+bool CompleteUnansweredShopBrowses(u64 sync);
 bool HasInput();
 bool HitTest(int x,int y);
 void UpdateTradeContext(u32 now,std::map<u32,TradePeer> peers);

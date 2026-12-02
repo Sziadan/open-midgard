@@ -38,7 +38,6 @@ void ClearCartContents()
 }
 namespace {
 u32 lastShopQuoteId = 0;
-constexpr u32 kShopBrowseRetryMs = 5000;
 constexpr u32 kMailClaimWaitMs = 15000;
 constexpr u32 kMailReadWaitMs = 15000;
 constexpr u32 kMailRemovalWaitMs = 15000;
@@ -584,7 +583,7 @@ bool Receive(CGameMode&,const PacketView& v){
         const auto seller=read(p+2,4);
         if(!seller)return false;
         state.shopBoards.erase(seller);
-        state.pendingShopBrowses.erase(seller);
+        // A board can reappear before the server processes this seller's outstanding browse.
         if(seller==state.sellerId || seller==state.requestedSellerId)closeShopQuote();
         if(seller==g_session.m_aid){state.vendingActive=false;state.vendingPending=false;}
         return true;
@@ -1314,21 +1313,45 @@ bool PlayerAction(int action,u32 target,const std::string& name){
         state.mail.visible = true;
         return true;
     case 8:{
-        if(!target || !state.shopBoards.count(target) || busy())return false;
-        // The server can silently ignore a request. Allow a manual retry
-        // after the cooldown while routing replies by seller ID.
-        const auto pending = state.pendingShopBrowses.find(target);
-        if(pending != state.pendingShopBrowses.end()
-            && state.clock - pending->second < kShopBrowseRetryMs)return false;
+        if(!target || !state.shopBoards.count(target) || busy() || state.pendingShopBrowses.count(target))return false;
         auto p=packet(0x130,6);
         put(p,2,target,4);
         if(!send(p))return false;
         closeShopQuote();
-        state.pendingShopBrowses[target] = state.clock;
+        state.pendingShopBrowses.emplace(target, 0);
         state.requestedSellerId=target;
         return true;
     }
     default:return false;
     }
+}
+
+bool NeedsShopBrowseCompletionSync()
+{
+    return std::any_of(state.pendingShopBrowses.begin(), state.pendingShopBrowses.end(),
+        [](const auto& browse) { return browse.second == 0; });
+}
+
+void MarkShopBrowsesForCompletion(u64 sync)
+{
+    for (auto& [seller, completionSync] : state.pendingShopBrowses) {
+        if (!completionSync) completionSync = sync;
+    }
+}
+
+bool CompleteUnansweredShopBrowses(u64 sync)
+{
+    if (!sync) return false;
+    bool latestRefused = false;
+    for (auto browse = state.pendingShopBrowses.begin(); browse != state.pendingShopBrowses.end();) {
+        if (browse->second != sync) {
+            ++browse;
+            continue;
+        }
+        if (browse->first == state.requestedSellerId) latestRefused = true;
+        browse = state.pendingShopBrowses.erase(browse);
+    }
+    if (latestRefused) state.requestedSellerId = 0;
+    return latestRefused;
 }
 }

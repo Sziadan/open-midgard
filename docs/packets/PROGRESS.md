@@ -6634,3 +6634,9 @@ Mina killed an eligible Poporing with Double Strafe on the isolated selected ser
 ## 2026-12-02 — PK09.21 guild affiliation and chat routing
 
 The client uses `016C` membership for guild chat and guild-window activation. The isolated Windows run delivered one guild message to the guildmate and zero to the nearby nonmember. Both peers received the public control. All 226 client CTests passed. [Guild routing evidence](evidence/PK17.02-guild-chat-receive.md#live-delivery-before-guild-window-data)
+
+## 2026-12-02 — PK46.04 vending browse recovery
+
+The matching map-time reply now releases an unanswered `0130` browse for immediate retry. A disappearing and reappearing board cannot reuse its outstanding reply. The isolated `20080910` server returned `007F` without `0133` for two absent-seller browses. The production replay covered overlap, seller ownership, and retry. The deployment-disabled build passed all 226 application tests. Live Windows silent browse and permission checks remain open. [Vending evidence](evidence/PK37.02-vending-snapshots.md#overlapping-browse-requests)
+
+The ordinary NPC shop audit confirmed that the primary client shows the standard success notice for result zero and that the selected server sends the same result for a script refusal and a grant. Preserve the standard receipt and script feedback. [Script-attached shops](evidence/PK37.09-npc-transactions.md#live-script-attached-shop)
