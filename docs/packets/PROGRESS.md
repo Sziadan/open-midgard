@@ -6842,3 +6842,9 @@ Commit subject `test(PK49.01): complete release input specification and restage`
 Verified the pinned `332e10f1` client, configuration and game archives, Qt runtime, selected service identities and ordered source patches, and the 227 application and 484 standalone reports. The read-only verifier also rejected a same-size modified fixture. The deployed checklist now records target identities, one result per scenario outcome, and the last confirmed stage for failed world entry. This completes preparation for PK49.02. Actual deployed and physical input results remain open under PK49.03, with independent review tracked in PK48.04. [Deployed checklist](evidence/PK49.02-live-acceptance-checklist.md)
 
 Commit subject `test(PK49.02): verify release inputs and complete the live checklist`.
+
+## 2026-12-03 — PK49.03 restage chat and storage handoff fixes
+
+Pinned source `714789cd`, the Windows Release package, and fresh 227 application and 484 standalone test results. The packaged client signed in, entered Prontera, received both companion snapshots, walked, and exited cleanly on the selected services. The archived manifest retains the prior `332e10f1` package and its America and Taiwan disconnect results. This advances local release evidence for PK49.03. Deployed and physical input acceptance remain open. [Release inputs](evidence/PK49.01-current-inputs.json) [Isolated stage results](evidence/PK49.03-release-acceptance-results.md#chat-and-storage-handoff-stage)
+
+Commit subject `test(PK49.03): restage chat and storage handoff candidate`.
