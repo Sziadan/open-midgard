@@ -8863,25 +8863,6 @@ void HandleGuildNotification(CGameMode& mode,const PacketView& packet){
         state.promptName = std::move(guildName);
         return;
     }
-    std::string message;
-    if(op==0x15f){if(n!=42)return;message="Guild disbanded: "+ExtractFixedPacketString(packet,2,40);}
-    else if(op==0x15e){
-        if (n != 6) return;
-        const u32 result = ReadLE32(p + 2);
-        if (result > 2) return;
-        if(!result){
-            if (g_session.m_localGuild.guildId == 0) return;
-            ClearGuildAlliancePrompt();
-            g_session.m_localGuild={};g_session.m_guildWindow={};g_session.ClearGuildSkillItems();mode.m_guildPosList.clear();
-            g_session.SetGuildSkillPoint(0);
-            mode.m_pendingGuildWindow = {};
-            CancelPendingGuildEmblemUpload(mode);
-            for(auto& entry:mode.m_actorNameListByGID){if(entry.first==g_session.m_gid||entry.first==g_session.m_aid){entry.second.guildName.clear();entry.second.guildTitle.clear();}}
-            if(mode.m_world&&mode.m_world->m_player){mode.m_world->m_player->m_gdid=0;mode.m_world->m_player->m_emblemVersion=0;}
-            message="Guild disbanded.";
-        }else message=result==1?"Cannot disband guild: the guild name is incorrect.":"Cannot disband guild while it still has members.";
-    }
-    if(!message.empty())RecordChat(mode,message,0x0080C0FFu,kChatChannelSystem);
 }
 
 #include "ChatRoomPacketHandlers.inc"
@@ -9565,6 +9546,65 @@ void HandleGuildInviteAck(CGameMode& mode, const PacketView& packet)
     ro::commerce::state.status = text;
     RecordChat(mode, text, color, kChatChannelSystem,
         {ro::chat::NoticeRoute::Normal, ro::chat::NoticeType::Guild, {}});
+}
+
+void HandleGuildDisbandResult(CGameMode& mode, const PacketView& packet)
+{
+    if (!packet.data || packet.packetLength != 6) return;
+
+    const u32 result = ReadLE32(packet.data + 2);
+    if (result > 2) return;
+    if (result == 0) {
+        if (g_session.m_localGuild.guildId == 0) return;
+
+        ClearGuildAlliancePrompt();
+        g_session.m_localGuild = {};
+        g_session.m_guildWindow = {};
+        g_session.ClearGuildSkillItems();
+        g_session.SetGuildSkillPoint(0);
+        mode.m_guildPosList.clear();
+        mode.m_pendingGuildWindow = {};
+        CancelPendingGuildEmblemUpload(mode);
+        for (u32 id : {g_session.m_gid, g_session.m_aid}) {
+            if (const auto entry = mode.m_actorNameListByGID.find(id); entry != mode.m_actorNameListByGID.end()) {
+                entry->second.guildName.clear();
+                entry->second.guildTitle.clear();
+            }
+        }
+        if (mode.m_world && mode.m_world->m_player) {
+            mode.m_world->m_player->m_gdid = 0;
+            mode.m_world->m_player->m_emblemVersion = 0;
+            mode.m_world->InvalidateBillboardFrameCache();
+        }
+        g_windowMgr.DeleteWindow(g_windowMgr.m_guildWnd);
+    }
+
+    constexpr const char* messages[] = {
+        "Guild disbanded.",
+        "Cannot disband guild: the guild name is incorrect.",
+        "Cannot disband guild while it still has members.",
+    };
+    ro::UiMessageStrings strings;
+    strings.Load();
+    const auto type = result == 1 ? ro::chat::NoticeType::None : ro::chat::NoticeType::Guild;
+    RecordChat(mode, strings.Get(400 + result, messages[result]), ro::chat::ColorRefToUiRgb(0x0000FFFFu),
+        kChatChannelSystem, {ro::chat::NoticeRoute::Normal, type, {}});
+}
+
+void HandleGuildDisbandReason(CGameMode& mode, const PacketView& packet)
+{
+    if (!packet.data || packet.packetLength != 42) return;
+
+    constexpr const char* fallback = "Guild disbanded: %s";
+    const NoticeArguments arguments{{'s', ExtractFixedPacketString(packet, 2, 40)}};
+    ro::UiMessageStrings strings;
+    strings.Load();
+    auto text = FormatLocalizedNotice(strings.Get(367, fallback), arguments);
+    if (!text) text = FormatLocalizedNotice(fallback, arguments);
+    if (text) {
+        RecordChat(mode, *text, ro::chat::ColorRefToUiRgb(0x0000FFFFu), kChatChannelSystem,
+            {ro::chat::NoticeRoute::Normal, ro::chat::NoticeType::Guild, {}});
+    }
 }
 
 void HandleGuildRelationAck(CGameMode& mode, const PacketView& packet)
@@ -12118,7 +12158,9 @@ void RegisterDefaultGameModePacketHandlers(CGameModePacketRouter& router)
     router.Register(0x0284, HandleNotifyEffect3);
     router.Register(0x0191, HandleTalkboxChatContents);
     router.Register(0x01B4, HandleChangeGuild);
-    for(u16 id:{0x01eb,0x017f,0x0171,0x015e,0x015f})router.Register(id,HandleGuildNotification);
+    for(u16 id:{0x01eb,0x017f,0x0171})router.Register(id,HandleGuildNotification);
+    router.Register(0x015E, HandleGuildDisbandResult);
+    router.Register(0x015F, HandleGuildDisbandReason);
     router.Register(0x0173, HandleGuildRelationAck);
     router.Register(0x0181, HandleGuildRelationAck);
     router.Register(0x0152, HandleGuildEmblem);

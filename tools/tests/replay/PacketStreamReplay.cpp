@@ -10656,30 +10656,82 @@ void GuildRankAndDisbandReplay()
     positionChange[8] = 17;
     receive(positionChange);
 
+    constexpr std::size_t guildNoticeFilter = 3;
+    const bool savedFilter = g_session.m_battleMsgOnOffSet[guildNoticeFilter];
+    const int priorChatShow = g_windowMgr.m_chatWndShow;
+    g_session.m_battleMsgOnOffSet[guildNoticeFilter] = true;
+    g_windowMgr.ShowChatWindow(true);
+    auto* const chat = g_windowMgr.m_chatWnd;
+    Require(chat, "guild dissolution replay could not create chat");
+    g_windowMgr.ShowChatWindow(false);
+    auto* const guildWnd = g_windowMgr.MakeWindow(UIWindowMgr::WID_GUILDWND);
+    Require(guildWnd, "guild dissolution replay could not open the managed window");
+    ro::UiMessageStrings strings;
+    strings.Load();
+    const auto checkNotice = [&](const std::string& expected, ro::chat::NoticeType type) {
+        const auto segments = ro::chat::SplitNotice(expected);
+        const auto matches = [&](const auto& rows) {
+            return rows.size() == segments.size()
+                && std::equal(rows.begin(), rows.end(), segments.begin(), [](const auto& row, const auto& text) {
+                    return row.text == text && row.color == 0x00FFFF00u;
+                });
+        };
+        const auto& events = g_windowMgr.GetChatEvents();
+        Require(!chat->m_show && events.size() == 1 && events.back().text == expected
+            && events.back().color == 0x00FFFF00u && events.back().source.type == type
+            && matches(chat->GetSourceHistory(false))
+            && (type == ro::chat::NoticeType::Guild ? matches(chat->GetSourceHistory(true)) : chat->GetSourceHistory(true).empty()),
+            "guild dissolution notice lost its source color, routing or chat visibility");
+    };
     mode.m_pendingEmblemGuild = 77;
     mode.m_pendingEmblemData = {1};
+    mode.m_guildPosList[300] = {10, 20, 0x0080ff80};
+    mode.m_actorNameListByGID[200].name = "Self";
+    mode.m_actorNameListByGID[200].guildName = "Old Guild";
+    mode.m_actorNameListByGID[200].guildTitle = "Coordinator";
+    mode.m_actorNameListByGID[300].guildName = "Other Guild";
     const auto oversized = Unhex("5e010000000000");
     Require(router.Dispatch(mode, {0x015E, 7, oversized.data()}), "guild disband route missing");
     receive(Unhex("5e0103000000"));
+    receive(Unhex("5e0100000100"));
     Require(g_windowMgr.GetChatEvents().empty() && mode.m_pendingEmblemGuild == 77 && local.guildId == 77
-        && g_session.GetGuildSkillPoint() == 7, "invalid disband result changed guild state or chat");
+        && g_session.GetGuildSkillPoint() == 7 && g_windowMgr.m_guildWnd == guildWnd,
+        "invalid disband result changed guild state or chat");
+    receive(Unhex("5e0101000000"));
+    checkNotice(strings.Get(401, "Cannot disband guild: the guild name is incorrect."), ro::chat::NoticeType::None);
+    g_windowMgr.ClearChatEvents();
     receive(Unhex("5e0102000000"));
-    Require(g_windowMgr.GetChatEvents().size() == 1 && local.guildId == 77 && window.members.size() == 2
-        && local.permissions == 17 && mode.m_pendingEmblemGuild == 77,
+    checkNotice(strings.Get(402, "Cannot disband guild while it still has members."), ro::chat::NoticeType::Guild);
+    Require(local.guildId == 77 && window.members.size() == 2 && local.permissions == 17
+        && mode.m_pendingEmblemGuild == 77 && g_windowMgr.m_guildWnd == guildWnd,
         "disband refusal cleared the guild, rank or pending upload");
-    auto legacy = Unhex("5f014f6c64204775696c64");
-    legacy.resize(42);
+    g_windowMgr.ClearChatEvents();
+    std::vector<u8> legacy{0x5f, 1};
+    const std::string reason(40, 'R');
+    legacy.insert(legacy.end(), reason.begin(), reason.end());
+    auto malformedReason = legacy;
+    malformedReason.push_back('X');
+    Require(router.Dispatch(mode, {0x015F, 43, malformedReason.data()}) && g_windowMgr.GetChatEvents().empty(),
+        "oversized legacy disband notice reached chat");
     receive(legacy);
-    Require(g_windowMgr.GetChatEvents().size() == 2
-        && g_windowMgr.GetChatEvents().back().text == "Guild disbanded: Old Guild"
-        && local.guildId == 77 && window.members.size() == 2,
+    auto expectedReason = strings.Get(367, "Guild disbanded: %s");
+    const auto substitution = expectedReason.find("%s");
+    if (substitution == std::string::npos) expectedReason = "Guild disbanded: " + reason;
+    else expectedReason.replace(substitution, 2, reason);
+    checkNotice(expectedReason, ro::chat::NoticeType::Guild);
+    Require(local.guildId == 77 && window.members.size() == 2 && g_windowMgr.m_guildWnd == guildWnd,
         "legacy disband notice changed the active guild");
+    g_windowMgr.ClearChatEvents();
     receive(Unhex("5e0100000000"));
+    checkNotice(strings.Get(400, "Guild disbanded."), ro::chat::NoticeType::Guild);
     Require(local.guildId == 0 && window.members.empty() && g_session.GetGuildSkillPoint() == 0
-        && !mode.m_pendingEmblemGuild, "successful disband retained guild-owned state");
+        && !mode.m_pendingEmblemGuild && !g_windowMgr.m_guildWnd && mode.m_guildPosList.empty()
+        && mode.m_actorNameListByGID[200].name == "Self" && mode.m_actorNameListByGID[200].guildName.empty()
+        && mode.m_actorNameListByGID[200].guildTitle.empty() && mode.m_actorNameListByGID[300].guildName == "Other Guild",
+        "successful disband retained guild-owned state or affected another actor");
     mode.m_pendingGuildWindow.id = 88;
     receive(Unhex("5e0100000000"));
-    Require(mode.m_pendingGuildWindow.id == 88 && g_windowMgr.GetChatEvents().size() == 3,
+    Require(mode.m_pendingGuildWindow.id == 88 && g_windowMgr.GetChatEvents().size() == 1,
         "duplicate disband acknowledgement cleared provisional data or repeated its notice");
 
     local = savedLocal;
@@ -10688,6 +10740,8 @@ void GuildRankAndDisbandReplay()
     g_session.m_gid = savedGid;
     g_session.SetGuildSkillPoint(savedPoints);
     for (const auto& skill : savedSkills) g_session.SetGuildSkillItem(skill);
+    g_session.m_battleMsgOnOffSet[guildNoticeFilter] = savedFilter;
+    g_windowMgr.ShowChatWindow(priorChatShow != 0);
     g_windowMgr.ClearChatEvents();
 }
 
@@ -15191,11 +15245,11 @@ void GuildAdminProductionSendReplay()
             "guild disband refusal cleared membership");
         Require(router.Dispatch(mode, {0x015e, 6, accepted.data()}) && !g_session.m_localGuild.guildId,
             "guild disband success did not clear membership");
+        Require(!g_windowMgr.m_guildWnd, "guild disband success left its managed window in place");
         Require(SelectSocket(peer.peer.value, true, false, std::chrono::milliseconds(25)) == 0,
             "guild admin actions emitted extra bytes");
     }
     connection->Disconnect();
-    g_windowMgr.DeleteWindow(window);
     g_session.m_localGuild = savedGuild;
     g_session.m_guildWindow = savedWindow;
     g_session.m_aid = savedAid;
