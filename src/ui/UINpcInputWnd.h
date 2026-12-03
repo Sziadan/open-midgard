@@ -30,6 +30,7 @@ public:
         const char* placeholder = nullptr, msgparam_t extra = 0, bool allowZero = false);
     void HideInput();
     bool IsGameNumberPromptFor(int gameMessage) const;
+    void RefreshInventoryTransferPrompt();
     void RefreshStorageTransferPrompt();
     bool HandleKeyDown(int virtualKey);
     UIEditCtrl* GetEditCtrl() const;

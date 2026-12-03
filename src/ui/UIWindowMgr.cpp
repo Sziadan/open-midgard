@@ -1527,6 +1527,12 @@ void UIWindowMgr::CloseStorageWindows()
     }
 }
 
+void UIWindowMgr::RefreshInventoryItemBindings()
+{
+    if (m_itemInfoWnd) m_itemInfoWnd->OnBoundOwnerItemsChanged(ItemInfoSource::Inventory);
+    if (m_npcInputWnd) m_npcInputWnd->RefreshInventoryTransferPrompt();
+}
+
 void UIWindowMgr::ReleaseComposeSurface()
 {
     m_uiComposeSurface.Release();

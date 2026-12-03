@@ -184,10 +184,16 @@ void CheckInventoryMutationUi(QGuiApplication& app,QQuickView& view,QtUiState* u
     use[4]=1;use[5]=0;use[6]=0;Dispatch(mode,use);sync();
     Require(g_session.GetInventoryItemByIndex(2)->m_num==3&&rowCount(2,3),"failed 00A8 changed authoritative inventory count");
     checkDetail(3);cases.push_back(QJsonObject{{"case","failed 00A8 leaves quantity and detail unchanged"},{"outcome","PASS"}});
+    auto* quantityPrompt = static_cast<UINpcInputWnd*>(g_windowMgr.MakeWindow(UIWindowMgr::WID_NPCINPUTWND));
+    Require(quantityPrompt, "could not create the inventory quantity prompt");
+    quantityPrompt->OpenGameNumberPrompt("Enter amount to drop",
+        CGameMode::GameMsg_RequestDropInventoryItem, 2, 3, 3, nullptr, 501);
     auto drop=std::vector<u8>{0xaf,0,2,0,0,0};Dispatch(mode,drop);sync();
-    Require(g_session.GetInventoryItemByIndex(2)&&g_session.GetInventoryItemByIndex(2)->m_num==3&&rowCount(2,3),"00AF zero acknowledgement deleted stack");
+    Require(g_session.GetInventoryItemByIndex(2)&&g_session.GetInventoryItemByIndex(2)->m_num==3&&rowCount(2,3)
+        && uiState->npcInputVisible(), "00AF zero acknowledgement deleted the stack or closed its prompt");
     put16(drop,4,1);Dispatch(mode,drop);sync();
-    Require(g_session.GetInventoryItemByIndex(2)&&g_session.GetInventoryItemByIndex(2)->m_num==2,"positive 00AF did not decrement stack");
+    Require(g_session.GetInventoryItemByIndex(2)&&g_session.GetInventoryItemByIndex(2)->m_num==2
+        && uiState->npcInputVisible(), "partial 00AF did not decrement the stack or retain its prompt");
     put16(drop,4,2);Dispatch(mode,drop);sync();
     Require(!g_session.GetInventoryItemByIndex(2)&&!Find(view.rootObject(),"commerceTile_inventory_2"),"full 00AF removal left inventory tile");
     detail->RefreshBoundItem();sync();
@@ -202,6 +208,9 @@ void CheckInventoryMutationUi(QGuiApplication& app,QQuickView& view,QtUiState* u
 
     // These packet pairs intentionally dispatch before any UI refresh.
     Dispatch(mode,pickup);
+    sync();
+    Require(!uiState->npcInputVisible() && !quantityPrompt->IsGameNumberPromptFor(CGameMode::GameMsg_RequestDropInventoryItem),
+        "same-ID inventory replacement retained the fully removed drop prompt");
     const std::array<std::vector<u8>,3> removals{{
         {0xaf,0,2,0,2,0},
         {0xa8,0,2,0,0,0,1},
@@ -213,12 +222,17 @@ void CheckInventoryMutationUi(QGuiApplication& app,QQuickView& view,QtUiState* u
             "inventory detail reuse fixture lost its starting stack");
         g_windowMgr.ShowItemInfoWindow(*potion,500,250,ItemInfoSource::Inventory,ItemInfoAction::ForceUpdate);
         checkDetail(2);
+        quantityPrompt->OpenGameNumberPrompt("Enter amount to store",
+            CGameMode::GameMsg_RequestStorageStoreItem, 2, 2, 2, nullptr, 501);
         Dispatch(mode,removal);
         Dispatch(mode,pickup);
         sync();
         const auto message = "same-ID inventory replacement opened the old detail after packet " + std::to_string(removal[0]);
         Require(rowCount(2,2) && tileCount(2,2) && !detail->HasItem()
             && !Find(view.rootObject(),"itemInfoWindow")->isVisible(), message.c_str());
+        Require(!uiState->npcInputVisible()
+            && !quantityPrompt->IsGameNumberPromptFor(CGameMode::GameMsg_RequestStorageStoreItem),
+            "same-ID inventory replacement retained the inventory-to-storage prompt");
     }
     Dispatch(mode,removals.front());
     cases.push_back(QJsonObject{{"case","ordinary inventory withdrawals and empty snapshots retire detail before same-ID reuse"},{"outcome","PASS"}});

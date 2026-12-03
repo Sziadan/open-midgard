@@ -337,6 +337,7 @@ public:
     void CloseNpcShopWindows();
     void CloseNpcShopQuantityPrompt();
     void CloseStorageWindows();
+    void RefreshInventoryItemBindings();
     void ShowItemInfoWindow(const ITEM_INFO& item, int preferredX, int preferredY,
         ItemInfoSource source = ItemInfoSource::Snapshot, ItemInfoAction action = ItemInfoAction::Select);
     void ShowItemCollectionWindow(const ITEM_INFO& item, int preferredX, int preferredY);

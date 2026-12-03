@@ -905,6 +905,10 @@ void MapDisconnectTerminalOrderReplay()
             g_windowMgr.ShowItemInfoWindow(item, 500, 250, ItemInfoSource::Inventory, ItemInfoAction::ForceUpdate);
             Require(g_windowMgr.m_itemInfoWnd && g_windowMgr.m_itemInfoWnd->HasItem(),
                 "forced disconnect fixture could not open inventory detail");
+            auto* prompt = static_cast<UINpcInputWnd*>(g_windowMgr.MakeWindow(UIWindowMgr::WID_NPCINPUTWND));
+            Require(prompt, "forced disconnect fixture could not create the inventory prompt");
+            prompt->OpenGameNumberPrompt("Enter amount to drop",
+                CGameMode::GameMsg_RequestDropInventoryItem, 42, 1, 1, nullptr, 985);
         }
         auto frames = acceptedReturn ? returnAck : forcedDisconnect;
         const auto& trailing = acceptedReturn ? forcedDisconnect : exiting ? exitAck : returnAck;
@@ -919,6 +923,9 @@ void MapDisconnectTerminalOrderReplay()
         if (!acceptedReturn) {
             Require(!g_session.GetInventoryItemByIndex(42) && (!g_windowMgr.m_itemInfoWnd || !g_windowMgr.m_itemInfoWnd->HasItem()),
                 "forced disconnect retained inventory detail after clearing its owner");
+            Require(!g_windowMgr.m_npcInputWnd
+                || !g_windowMgr.m_npcInputWnd->IsGameNumberPromptFor(CGameMode::GameMsg_RequestDropInventoryItem),
+                "forced disconnect retained the inventory prompt before the deferred login mode switch");
         }
         g_windowMgr.m_chatWnd->OnProcess();
         Require(g_windowMgr.GetChatEvents().empty()

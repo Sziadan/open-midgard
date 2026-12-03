@@ -300,6 +300,7 @@ void ResetForMapEntry(bool preserveVendingCancellation)
     if (auto* detail = g_windowMgr.m_itemInfoWnd) {
         detail->OnBoundOwnerReset(ItemInfoSource::Inventory);
     }
+    g_windowMgr.RefreshInventoryItemBindings();
     g_session.CloseStorage();
     g_windowMgr.CloseStorageWindows();
     const Window previous[] = {state.cart, state.vending, state.trade,
@@ -717,9 +718,7 @@ bool Receive(CGameMode&,const PacketView& v){
             }
             if (accepted) {
                 g_session.RemoveInventoryItem(index, static_cast<int>(accepted));
-                if (auto* detail = g_windowMgr.m_itemInfoWnd) {
-                    detail->OnBoundOwnerItemsChanged(ItemInfoSource::Inventory);
-                }
+                g_windowMgr.RefreshInventoryItemBindings();
             }
         } else if (p[4] == 1) {
             state.status = "The other player cannot carry the offered items.";

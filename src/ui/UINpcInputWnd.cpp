@@ -475,6 +475,19 @@ bool UINpcInputWnd::IsGameNumberPromptFor(int gameMessage) const
     return m_submitAction == SubmitAction::GameMessage && m_submitGameMessage == gameMessage;
 }
 
+void UINpcInputWnd::RefreshInventoryTransferPrompt()
+{
+    if (!IsGameNumberPromptFor(CGameMode::GameMsg_RequestDropInventoryItem)
+        && !IsGameNumberPromptFor(CGameMode::GameMsg_RequestStorageStoreItem)) {
+        return;
+    }
+
+    const auto* item = g_session.GetInventoryItemByIndex(static_cast<unsigned>(m_submitWparam));
+    if (!item || item->GetItemId() != static_cast<u32>(m_submitExtra)) {
+        HideInput();
+    }
+}
+
 void UINpcInputWnd::RefreshStorageTransferPrompt()
 {
     if (!IsGameNumberPromptFor(CGameMode::GameMsg_RequestStorageWithdrawItem)
