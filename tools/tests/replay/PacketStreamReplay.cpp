@@ -15435,19 +15435,55 @@ void GuildReplyProductionSendReplay(bool alliance = false)
                 "Player already belongs to a guild.", "Guild invitation declined.",
                 "Guild invitation accepted.", "Guild invitation failed: guild is full.",
             };
+            constexpr std::size_t guildNoticeFilter = 3;
+            const bool savedFilter = g_session.m_battleMsgOnOffSet[guildNoticeFilter];
+            const int priorChatShow = g_windowMgr.m_chatWndShow;
+            g_windowMgr.ShowChatWindow(true);
+            auto* const chat = g_windowMgr.m_chatWnd;
+            Require(chat, "guild invitation reply replay could not create chat");
+            g_windowMgr.ClearChatEvents();
+            g_windowMgr.ShowChatWindow(false);
+            ro::UiMessageStrings strings;
+            strings.Load();
+            TestConnection responses;
             for (u8 result = 0; result < results.size(); ++result) {
-                const std::array<u8, 3> ack{0x69, 1, result};
-                Require(router.Dispatch(mode, {0x0169, 3, ack.data()})
-                    && ro::commerce::state.status == results[result] && !g_session.m_localGuild.guildId
+                const bool battle = result == 2;
+                g_session.m_battleMsgOnOffSet[guildNoticeFilter] = battle;
+                Require(responses.QueueBytes({0x69, 1})
+                    && ProcessGameModePacketLoop(mode, responses, router, 1).packetsProcessed == 0
+                    && !chat->m_show && g_windowMgr.GetChatEvents().empty(),
+                    "partial guild invitation reply changed chat");
+                const auto expected = strings.Get(378 + result, results[result]);
+                Require(responses.QueueBytes({result})
+                    && ProcessGameModePacketLoop(mode, responses, router, 1).packetsDispatched == 1
+                    && ro::commerce::state.status == expected && !g_session.m_localGuild.guildId
                     && ro::commerce::state.promptId == 0x11223345,
                     "inviter feedback changed membership or its pending prompt");
+                const u32 color = result == 2 ? 0x0000FFFFu : 0x00FF0000u;
+                const auto& events = g_windowMgr.GetChatEvents();
+                const auto segments = ro::chat::SplitNotice(expected);
+                const auto matches = [&](const auto& rows) {
+                    return rows.size() == segments.size()
+                        && std::equal(rows.begin(), rows.end(), segments.begin(), [&](const auto& row, const auto& text) {
+                            return row.text == text && row.color == color;
+                        });
+                };
+                Require(chat->m_show && events.size() == 1 && events.back().text == expected && events.back().color == color
+                    && events.back().source.type == ro::chat::NoticeType::Guild && matches(chat->GetSourceHistory(false))
+                    && (battle ? matches(chat->GetSourceHistory(true)) : chat->GetSourceHistory(true).empty()),
+                    "guild invitation result lost source chat visibility, color or filter routing");
+                g_windowMgr.ClearChatEvents();
+                g_windowMgr.ShowChatWindow(false);
             }
             const std::array<u8, 3> unknown{0x69, 1, 9};
             const std::array<u8, 4> oversized{0x69, 1, 1, 0};
-            Require(router.Dispatch(mode, {0x0169, 3, unknown.data()})
-                && router.Dispatch(mode, {0x0169, 4, oversized.data()})
-                && ro::commerce::state.status == results.back(),
-                "malformed invitation feedback replaced the accepted status");
+            Require(router.Dispatch(mode, {0x0169, 4, oversized.data()}) && !chat->m_show
+                && g_windowMgr.GetChatEvents().empty(), "oversized invitation reply changed chat");
+            Require(router.Dispatch(mode, {0x0169, 3, unknown.data()}) && chat->m_show
+                && g_windowMgr.GetChatEvents().empty() && ro::commerce::state.status == strings.Get(381, results.back()),
+                "complete unknown invitation reply did more than open chat");
+            g_session.m_battleMsgOnOffSet[guildNoticeFilter] = savedFilter;
+            g_windowMgr.ShowChatWindow(priorChatShow != 0);
             receiveInvitation();
         } else {
             auto replacement = invitation;

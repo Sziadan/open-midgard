@@ -826,10 +826,6 @@ bool Receive(CGameMode&,const PacketView& v){
         state.promptName = name;
         return true;
     }
-    case 0x169:
-        if (n != 3 || p[2] > 3) return false;
-        note(p[2]==2?"Guild invitation accepted.":p[2]==3?"Guild invitation failed: guild is full.":p[2]==0?"Player already belongs to a guild.":"Guild invitation declined.");
-        return true;
     case 0x2d7: {
         constexpr int headerSize = 43;
         constexpr int rowSize = 26;

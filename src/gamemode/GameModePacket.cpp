@@ -9566,6 +9566,29 @@ void HandleGuildDeparture(CGameMode& mode, const PacketView& packet)
     }
 }
 
+void HandleGuildInviteAck(CGameMode& mode, const PacketView& packet)
+{
+    if (!packet.data || packet.packetLength != 3) return;
+
+    g_windowMgr.SendMsg(3, 0, 0, 0, 0);
+    const u8 result = packet.data[2];
+    constexpr const char* fallback[] = {
+        "Player already belongs to a guild.",
+        "Guild invitation declined.",
+        "Guild invitation accepted.",
+        "Guild invitation failed: guild is full.",
+    };
+    if (result >= std::size(fallback)) return;
+
+    ro::UiMessageStrings strings;
+    strings.Load();
+    const auto text = strings.Get(378 + result, fallback[result]);
+    const auto color = ro::chat::ColorRefToUiRgb(result == 2 ? 0x00FFFF00u : 0x000000FFu);
+    ro::commerce::state.status = text;
+    RecordChat(mode, text, color, kChatChannelSystem,
+        {ro::chat::NoticeRoute::Normal, ro::chat::NoticeType::Guild, {}});
+}
+
 void HandleGuildCreateAck(CGameMode& mode, const PacketView& packet)
 {
     if (!packet.data || packet.packetLength != 3 || packet.data[2] > 3) return;
@@ -12087,9 +12110,10 @@ void RegisterDefaultGameModePacketHandlers(CGameModePacketRouter& router)
     for(u16 id:{0x0122,0x0123,0x01ef,0x0297,0x02d2,0x02e9,0x0124,0x01c5,0x0125,0x012c,
         0x012d,0x0131,0x0132,0x0133,0x0135,0x0136,0x0137,0x0138,
         0x00e5,0x01f4,0x00e7,0x01f5,0x00e9,0x00ea,0x00ec,0x00ee,0x00f0,0x00f1,
-        0x016a,0x0169,0x0240,0x0242,0x0245,0x0249,0x024a,0x0255,0x0257,0x0260,0x0274,0x02d7})
+        0x016a,0x0240,0x0242,0x0245,0x0249,0x024a,0x0255,0x0257,0x0260,0x0274,0x02d7})
         router.Register(id,[](CGameMode& mode,const PacketView& packet){ro::commerce::Receive(mode,packet);});
     router.Register(0x0167, HandleGuildCreateAck);
+    router.Register(0x0169, HandleGuildInviteAck);
     router.Register(0x016C, HandleGuildBelong);
     router.Register(0x015A,HandleGuildDeparture);
     router.Register(0x015C,HandleGuildDeparture);
