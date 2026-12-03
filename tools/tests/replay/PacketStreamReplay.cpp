@@ -10558,11 +10558,12 @@ void GuildSummaryAndRosterReplay()
     Require(input.QueueBytes(withdrawal)
         && ProcessGameModePacketLoop(mode, input, router, 1).packetsDispatched == 1
         && window.members.size() == 1 && window.online == 1
-        && !mode.m_guildPosList.count(departingAid) && g_windowMgr.GetChatEvents().size() == beforeNotice + 1,
+        && !mode.m_guildPosList.count(departingAid) && g_windowMgr.GetChatEvents().size() == beforeNotice + 2
+        && window.bans.size() == 1 && window.bans.front().name == "Departing" && window.bans.front().reason.empty(),
         "guild expulsion did not take effect before the refreshed roster");
     Require(ProcessGameModePacketLoop(mode, input, router, 1).packetsDispatched == 1
         && window.members.size() == 1 && window.members.front().character == 200 && window.online == 1
-        && local.guildId == 77 && g_windowMgr.GetChatEvents().size() == beforeNotice + 1,
+        && local.guildId == 77 && g_windowMgr.GetChatEvents().size() == beforeNotice + 2 && window.bans.size() == 1,
         "guild roster following expulsion did not preserve authority or repeated the notice");
     receive(twoMemberRoster);
     Require(window.members.size() == 2 && window.members.back().character == departingCid,

@@ -9498,7 +9498,8 @@ void HandleGuildDeparture(CGameMode& mode, const PacketView& packet)
         g_windowMgr.DeleteWindow(g_windowMgr.m_guildWnd);
         RecordChat(mode, strings.Get(expelled ? 490 : 489, expelled
             ? "You were expelled from the guild." : "You have left the guild."),
-            0x00FF0000u, kChatChannelSystem);
+            ro::chat::ColorRefToUiRgb(0x000000FFu), kChatChannelSystem,
+            {ro::chat::NoticeRoute::Normal, ro::chat::NoticeType::Guild, {}});
         return;
     }
 
@@ -9510,19 +9511,23 @@ void HandleGuildDeparture(CGameMode& mode, const PacketView& packet)
     }
     guild.members.erase(std::remove_if(guild.members.begin(), guild.members.end(),
         [&name](const auto& member) { return member.name == name; }), guild.members.end());
+    const std::string reason = ExtractFixedPacketString(packet, 26, 40);
+    if (expelled && g_session.m_localGuild.guildId != 0) {
+        guild.bans.push_back({name, reason});
+    }
     if (g_windowMgr.m_guildWnd) g_windowMgr.m_guildWnd->Invalidate();
 
     const auto notice = [&](unsigned id, const char* fallback, const std::string& value) {
         const NoticeArguments arguments{{'s', value}};
         auto message = FormatLocalizedNotice(strings.Get(id, fallback), arguments);
         if (!message) message = FormatLocalizedNotice(fallback, arguments);
-        if (message) RecordChat(mode, *message, 0x00FFFF00u, kChatChannelSystem);
+        if (message) {
+            RecordChat(mode, *message, ro::chat::ColorRefToUiRgb(0x0000FFFFu), kChatChannelSystem,
+                {ro::chat::NoticeRoute::Normal, ro::chat::NoticeType::Guild, {}});
+        }
     };
     notice(expelled ? 370 : 364, expelled ? "%s was expelled from the guild." : "%s left the guild.", name);
-    const std::string reason = ExtractFixedPacketString(packet, 26, 40);
-    if (!reason.empty()) {
-        notice(expelled ? 371 : 365, "Reason: %s", reason);
-    }
+    notice(expelled ? 371 : 365, "Reason: %s", reason);
 }
 
 void HandleGuildInviteAck(CGameMode& mode, const PacketView& packet)
