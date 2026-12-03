@@ -2196,7 +2196,7 @@
         "docs/packets/evidence/PK49.01-current-inputs.json",
         "docs/packets/evidence/PK49.01-isolated-server-patch-set.json"
       ],
-      "commit_subject": "test(PK49.01): restage the auction and ground placement fixes"
+      "commit_subject": "test(PK49.01): restage the floor-item trajectory build"
     },
     "PK49.02": {
       "status": "IN_PROGRESS",

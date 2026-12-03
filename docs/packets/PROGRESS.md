@@ -6800,3 +6800,9 @@ Commit subject `test(PK45.03): trace packaged floor item placement to rendering`
 Restored the original elapsed-time trajectory for `009E`. The reference client starts 15 units above the ground and clamps at landing. The source-body test verifies the 421 ms landing boundary, repeat updates at the same timestamp, and clock wrap. The rebuilt Windows client submitted the same live drop in flight, descending and at terrain height on the isolated selected services. The release manifest retains separate executable identities for the original placement run and this trajectory check. [Ground-item evidence](evidence/PK45.03-ground-item-entry.md#drop-trajectory-and-landing)
 
 Commit subject `fix(PK45.03): restore elapsed-time floor item drops`.
+
+## 2026-12-03 — PK49.01 floor-item trajectory restage
+
+Pinned the `dad01bb4` package and its 227 application and 484 standalone passes. A fresh isolated run verified packaged startup, both companion snapshots after `007D`, movement and clean exit on the exact trajectory executable. The archived `a105deed` manifest retains its separate scenario records and earlier stage linkage. Matching deployed and physical input acceptance remain open. [Current release inputs](evidence/PK49.01-current-inputs.json) [Isolated world smoke](evidence/PK49.03-release-acceptance-results.md#floor-item-trajectory-stage)
+
+Commit subject `test(PK49.01): restage the floor-item trajectory build`.
