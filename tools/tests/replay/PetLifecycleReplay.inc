@@ -113,7 +113,15 @@ void PetLifecycleReplay()
         && path!=g_session.GetPetAccActName(10002),"source accessory default mapping differs");
     dispatch(change(3,actor.m_gid,0));Require(pet.accessoryItemId==0 && actor.m_petAccessoryActName.empty()
         && !actor.m_petAccessoryActRes && accessoryAct->m_lockCnt==locks-1,"accessory removal retained forced ACT/lock");
-    dispatch(change(4,actor.m_gid,2));Require(actor.requestedState==0 && actor.requestedPk==2,"pet performance did not enter real state0 with source PK action");
+    // The loyal Poring capture sent each of these values to its owner and an observer.
+    constexpr std::array<int, 4> performanceActions{40, 48, 56, 64};
+    for (std::size_t index = 0; index < performanceActions.size(); ++index) {
+        const auto value = static_cast<u32>(index + 1);
+        dispatch(change(4, actor.m_gid, value));
+        Require(actor.requestedState == 0 && actor.requestedPk == static_cast<int>(value)
+            && actor.m_curAction == performanceActions[index],
+            "pet performance did not select the action for its incoming value");
+    }
     dispatch(change(5,actor.m_gid,0));Require(actor.m_headType==100,"source pet head marker missing");
     const auto saved=pet;dispatch(change(255,actor.m_gid,0));Require(pet.relationship==saved.relationship && pet.job==saved.job && pet.actorId==saved.actorId,"unknown pet subtype changed session");
     auto malformed=change(1,actor.m_gid,0);malformed.pop_back();

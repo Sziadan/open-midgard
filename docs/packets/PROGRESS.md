@@ -7086,3 +7086,9 @@ Commit subject `docs(PK46.02): record missing Windows Pet Info command release`.
 The Windows procedure preserves capture when a capture-change notification names the game window and that window still owns capture. This restores the native Pet Command menu. Both full-bag settings passed through Windows input with real `01A1` requests and saved outcomes. The focused pet render and Qt chat routing checks passed. [Windows input evidence](evidence/PK46.02-pet-request-crosswalk.md#windows-pet-info-command-input)
 
 Commit subject `fix(PK46.02): preserve native capture for Pet Command`.
+
+## 2026-12-03 — PK46.02 loyal pet Performance
+
+The muted Windows client sent 12 native Performance requests for a Poring at intimacy 950. The owner and a nearby observer received identical results, covering all four performance values. The focused lifecycle replay checks each incoming value against its actor action. [Live performance evidence](evidence/PK46.02-pet-request-crosswalk.md#loyal-poring-performance-values)
+
+Commit subject `test(PK46.02): verify loyal pet performance variants`.
