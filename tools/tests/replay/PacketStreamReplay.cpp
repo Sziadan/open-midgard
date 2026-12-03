@@ -15324,11 +15324,46 @@ void GuildAdminProductionSendReplay()
             "guild leave wire fields or server-owned membership differ");
         g_session.m_localGuild.isMaster = true;
         g_session.m_localGuild.name = "Test Guild";
+        const auto savedChatShow = g_windowMgr.m_chatWndShow;
+        const auto savedGuildFilter = g_session.m_battleMsgOnOffSet[3];
+        g_session.m_battleMsgOnOffSet[3] = true;
+        g_windowMgr.ShowChatWindow(true);
+        auto* const chat = g_windowMgr.m_chatWnd;
+        g_windowMgr.ClearChatEvents();
+        g_windowMgr.ShowChatWindow(false);
+        constexpr char command[] = "/breakguild \"Test Guild\"";
+        g_session.m_localGuild.isMaster = false;
+        Require(!mode.SubmitSourceChat(command, "") && g_windowMgr.GetChatEvents().empty(),
+            "non-master guild break was accepted");
+        g_session.m_localGuild.isMaster = true;
+        Require(!mode.SubmitSourceChat("/breakguild Wrong", ""), "incorrect guild name was accepted");
+        ro::UiMessageStrings strings;
+        strings.Load();
+        const auto expectedFailure = strings.Get(366, "You have failed to disband the guild.");
+        const auto& events = g_windowMgr.GetChatEvents();
+        Require(events.size() == 1 && events.back().text == expectedFailure
+            && events.back().source.type == ro::chat::NoticeType::Guild && events.back().color == 0x00FF0000u
+            && !chat->m_show && chat->GetSourceHistory(false).size() == 1
+            && chat->GetSourceHistory(true).size() == 1,
+            "invalid guild key did not publish the source notice through the guild filter");
+        Require(SelectSocket(peer.peer.value, true, false, std::chrono::milliseconds(25)) == 0,
+            "non-master or wrong-name command sent a guild disband request");
+        g_session.m_battleMsgOnOffSet[3] = savedGuildFilter;
+        g_windowMgr.ShowChatWindow(savedChatShow != 0);
+        g_windowMgr.ClearChatEvents();
+
+        std::vector<u8> disband{0x5d, 1, 'T','e','s','t',' ','G','u','i','l','d'};
+        disband.resize(42);
+        Require(mode.SubmitSourceChat(command, "") && peer.ReceiveExact(disband.size()) == disband
+            && g_session.m_localGuild.guildId == 7,
+            "chat guild disband did not send the exact key or changed membership early");
+        auto* const previousMode = SkillPacketReplayAccess::Current();
+        const int previousModeType = SkillPacketReplayAccess::CurrentType();
+        SkillPacketReplayAccess::SetCurrent(&mode);
         ui->guildAction("disband", {{"confirmed", true}, {"guildId", 8}, {"name", "Test Guild"}});
         ui->guildAction("disband", {{"confirmed", true}, {"guildId", 7}, {"name", "Wrong"}});
         ui->guildAction("disband", {{"confirmed", true}, {"guildId", 7}, {"name", "Test Guild"}});
-        std::vector<u8> disband{0x5d, 1, 'T','e','s','t',' ','G','u','i','l','d'};
-        disband.resize(42);
+        SkillPacketReplayAccess::Restore(previousMode, previousModeType);
         Require(peer.ReceiveExact(42) == disband && g_session.m_localGuild.guildId == 7,
             "guild disband sent the wrong key or cleared membership before a reply");
         const std::array<u8, 6> refused{0x5e, 1, 2, 0, 0, 0};

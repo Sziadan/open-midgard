@@ -4621,10 +4621,11 @@ QtUiStateAdapter::QtUiStateAdapter()
         } else if(action=="disband" && guild.isMaster){
             if (!args.value("confirmed").toBool() || args.value("guildId").toUInt() != guild.guildId
                 || guild.name.empty() || args.value("name").toString() != ToQString(guild.name)) return;
-            begin(0x15d, 42);
             // The server compares the key with the guild's original wire name.
-            if (guild.name.size() >= 40) return;
-            std::copy(guild.name.begin(), guild.name.end(), packet.begin() + 2);
+            auto* mode = g_modeMgr.GetCurrentGameMode();
+            sent = mode && mode->SendMsg(119, reinterpret_cast<msgparam_t>(guild.name.c_str()), 0, 0) != 0;
+            if (!sent) g_windowMgr.PushChatEvent("Unable to send guild request.", 0x00FF4040u, 6);
+            return;
         } else if(action=="expel" && (guild.isMaster || (guild.permissions & 0x10u))){
             const auto account = args.value("account").toUInt();
             const auto character = args.value("character").toUInt();

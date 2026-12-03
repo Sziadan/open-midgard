@@ -620,6 +620,8 @@ msgresult_t CGameMode::ProcessSourceTalk(int type,const std::array<std::string,3
         const auto packet=ro::guild::CreatePacket(g_session.m_gid,name);
         return CRagConnection::instance()->SendPacket(reinterpret_cast<const char*>(packet.data()),static_cast<int>(packet.size()))?1:0;
     }
+    case 56: // /breakguild
+        return SendMsg(119,reinterpret_cast<msgparam_t>(parameters[0].c_str()),0,0);
     case 57:g_windowMgr.SetChatMsg(parameters[0]);return SendMsg(142,0,0,0);
     case 111: {
         if(!m_world || !m_world->m_player || !std::isfinite(m_world->m_player->m_roty))return 0;

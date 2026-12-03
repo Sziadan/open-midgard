@@ -13107,6 +13107,26 @@ msgresult_t CGameMode::SendMsg(int msg, msgparam_t wparam, msgparam_t lparam, ms
         return CRagConnection::instance()->SendPacket(reinterpret_cast<const char*>(packet.data()),
             static_cast<int>(packet.size())) ? 1 : 0;
     }
+    case 119: {
+        const auto& guild = g_session.m_localGuild;
+        if (m_mapLoadingStage != MapLoading_None || !guild.guildId || !guild.isMaster
+            || guild.name.empty() || !wparam) {
+            return 0;
+        }
+        if (guild.name != reinterpret_cast<const char*>(wparam)) {
+            const auto notice = SourceChatLabel(366, "You have failed to disband the guild.");
+            g_windowMgr.SendMsg(1, reinterpret_cast<msgparam_t>(notice.c_str()), 255,
+                static_cast<msgparam_t>(ro::chat::NoticeType::Guild));
+            return 0;
+        }
+        std::array<u8, 42> packet{0x5d, 0x01};
+        if (guild.name.size() >= packet.size() - 2) {
+            return 0;
+        }
+        std::copy(guild.name.begin(), guild.name.end(), packet.begin() + 2);
+        return CRagConnection::instance()->SendPacket(
+            reinterpret_cast<const char*>(packet.data()), static_cast<int>(packet.size()));
+    }
     case 262:
         // The selected server retains the 0279 length without a hunting-list parser.
         return 0;
