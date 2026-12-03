@@ -4,6 +4,6 @@ The selected 71-byte `022E` snapshot stores homunculus name, combat stats, HP, S
 
 The 80-byte `029B` snapshot stores mercenary combat stats, name, level, 32-bit HP and SP, lifetime, faith, calls, kills, and range. The 8-byte `02A2` parameter update uses the alive gate and selectors in `Zc_Mer_Par_Change` at `0x5AF340`. The registered replay verifies the selected frame widths, signed fields, 24-byte name bounds, unknown selector handling, and the alive gate. All 164 application checks and 473 standalone checks passed.
 
-The actor lifecycle and sprite reset, homunculus `022F` feed result, hunger notice, and companion UI refresh remain open. The selected companion Lua VM entry points remain inactive. The skill tree source and catalog match the baseline and the OldRO executable hash is unchanged.
+The [lifecycle review](PK28-companion-lifecycle.md#pk2804-local-self-review) covers actor lifecycle, sprite reset, and companion UI refresh. The [live companion evidence](PK48.04-world-entry-and-companion-candidate.md#live-feed-and-dismissal) covers the `022F` feed result and hunger notice. The selected companion Lua VM entry points remain inactive. The skill tree source and catalog match the baseline and the OldRO executable hash is unchanged.
 
 [Selected identity evidence](PK27-companion-identity.md), [server registry ledger](PK01.02-server-registry-assignments.txt).
