@@ -7178,3 +7178,9 @@ Commit subject `packet(PK45.03): verify live Talkie Box lifecycle`.
 The staged Windows baseline could submit ASCII NPC replies but dropped an accented draft. The NPC string editor now stores UTF-8 while the `01D5` sender uses the selected service code page. The isolated Windows fixture verified accented echo, one Backspace for a supplementary character, draft retention above the 70-byte limit, and retry and cancellation. The focused dialogue replay passed. [NPC string verification](evidence/PK45.03-npc-string-input.md#live-windows-unicode-input-and-retry)
 
 Commit subject `fix(PK45.03): preserve Unicode NPC string input`.
+
+## 2026-12-03 — PK45.03 PvP clicks and diagonal chase
+
+Restored basic-attack routing for a permitted click on another player. With a range-five Bow, the muted Windows archer hit one diagonal target from the starting cell. The other target caused `0139`, followed by one acknowledged walk and the resumed hit. `packet_combat_send_22_checks` also passed. [Selected live PvP evidence](evidence/PK45.03-attack-distance-hint.md#live-pvp-clicks-and-diagonal-chase)
+
+Commit subject `fix(PK45.03): restore PvP attack clicks`.

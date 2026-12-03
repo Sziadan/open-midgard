@@ -7648,11 +7648,25 @@ bool TryRequestPetCaptureOnActor(CGameMode& mode,CGameActor* target,bool shift,b
 
 bool TryRequestAttackOnActor(CGameMode& mode, CGameActor* actor, bool shift, bool alt, bool control)
 {
-    if (!mode.m_world || !IsMonsterLikeHoverActor(actor) || !actor->m_gid) {
+    if (!mode.m_world || !actor || !actor->m_gid) {
         return false;
     }
-    if (alt || !IsMonsterAttackEligibleForMap(mode, *actor, !shift)) {
-        return true;
+    if (IsPcLikeHoverActor(actor)) {
+        if (alt || actor == mode.m_world->m_player || actor->m_gid == g_session.m_aid || actor->m_stateId == 3
+            || (g_session.m_isNoShift != 1 && !IsPcAttackEligibleForMap(mode, *actor, shift))) {
+            return false;
+        }
+        if (ro::stats::SourceWeightPercent(g_session.m_weight, g_session.m_maxWeight) >= 90) {
+            ro::UiMessageStrings table;
+            table.Load();
+            const auto notice = table.Get(307, "You cannot attack while overweight.");
+            g_windowMgr.SendMsg(3, 0, 0, 0);
+            g_windowMgr.SendMsg(1, reinterpret_cast<msgparam_t>(notice.c_str()), 255, 0, 0);
+            return true;
+        }
+    } else {
+        if (!IsMonsterLikeHoverActor(actor)) return false;
+        if (alt || !IsMonsterAttackEligibleForMap(mode, *actor, !shift)) return true;
     }
 
     const bool locked = !mode.m_world->m_isSiegeMode && (control || g_session.m_isNoCtrl == 1);

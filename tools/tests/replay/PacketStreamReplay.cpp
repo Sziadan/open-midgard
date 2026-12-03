@@ -6406,6 +6406,25 @@ void LockedAttackStopProductionReplay(bool packetVer22 = false)
     world.m_isSiegeMode = true;
     Require(ReplayTryRequestAttackOnActor(mode, &target, false, false, true)
             && matchesAttack(peer.ReceiveExact(attack.size()), false), "siege click did not preserve the ordinary attack path");
+
+    world.m_isSiegeMode = false;
+    g_session.m_isNoCtrl = 0;
+    target.m_isPc = 1;
+    target.m_job = 1;
+    Require(!ReplayTryRequestAttackOnActor(mode, &target, false, false, false)
+            && SelectSocket(peer.peer.value, true, false, std::chrono::milliseconds(30)) == 0,
+        "ordinary player click outside PvP sent an attack instead of falling through to selection");
+    world.m_isPKZone = true;
+    target.m_stateId = 3;
+    Require(!ReplayTryRequestAttackOnActor(mode, &target, false, false, false)
+            && SelectSocket(peer.peer.value, true, false, std::chrono::milliseconds(30)) == 0,
+        "PvP click sent an attack for a dead player");
+    target.m_stateId = 0;
+    const auto savedWeight = g_session.m_weight;
+    g_session.m_weight = 0;
+    Require(ReplayTryRequestAttackOnActor(mode, &target, false, false, false)
+            && matchesAttack(peer.ReceiveExact(attack.size()), false), "PvP player click did not send the selected attack frame");
+    g_session.m_weight = savedWeight;
     connection->Disconnect();
     mode.m_world = nullptr;
     g_session.m_isNoCtrl = savedNoCtrl;
