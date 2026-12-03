@@ -154,6 +154,18 @@ def verify_world_smoke(manifest, client):
     modules = evidence["modules"].read_text(encoding="utf-8-sig").splitlines()
     require(len(modules) >= 5 and all(Path(module).is_relative_to(client.parent) for module in modules),
             "world-entry run did not load the staged Qt and MinGW modules")
+    if "guild_chat_result" in evidence:
+        guild = json.loads(evidence["guild_chat_result"].read_text(encoding="utf-8"))
+        request = bytes.fromhex(guild["request"])
+        result = bytes.fromhex(guild["result"])
+        require(len(request) == 42 and request[:2] == b"\x5d\x01"
+                and evidence["c2s_bin"].read_bytes().count(request) == 1
+                and result == bytes.fromhex("5e0100000000") and result in evidence["s2c_bin"].read_bytes()
+                and "trace recv id=0x015E len=6" in trace,
+                "packaged guild chat capture did not show an exact request and successful result")
+        require(all(guild[field] == 0 for field in
+                    ("persisted_character_guild", "remaining_guild_rows", "remaining_member_rows")),
+                "packaged guild chat run left persisted affiliation or guild records")
 
 
 def main():
