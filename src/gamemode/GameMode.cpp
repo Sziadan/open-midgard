@@ -4815,7 +4815,8 @@ void AdvanceMapLoading(CGameMode& mode, u32 now)
 
         const float settleProgress = (std::min)(1.0f, static_cast<float>(sinceAck) / static_cast<float>(kLoadingPostAckWaitMs));
         UpdateMapLoadingUi(mode, "Waiting for map actors...", 0.86f + settleProgress * 0.14f);
-        const bool quietWindowSatisfied = visibleFor >= kLoadingScreenMinShowMs
+        const bool quietWindowSatisfied = (!needsRetry || sinceAck >= kLoadingAckRetryDelayMs)
+            && visibleFor >= kLoadingScreenMinShowMs
             && sinceAck >= kLoadingPostAckWaitMs
             && sinceActor >= kLoadingActorQuietMs;
         const bool fallbackWaitSatisfied = sinceAck >= kLoadingActorFallbackMs;

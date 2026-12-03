@@ -7480,3 +7480,7 @@ On the isolated selected services, the Windows client handled a map-server `006A
 ## 2026-12-04 — Selected duplicate map session
 
 The isolated selected map server returned `0081` reason 8 while the fixture held a prior accepted map connection. Windows showed the previous-session message and returned to sign-in. After the fixture released that connection, the first fresh sign-in reached Prontera. [Duplicate-session evidence](evidence/PK46.02-map-zone-entry-request.md#selected-windows-duplicate-map-session)
+
+## 2026-12-04 — Selected load-end resend and actor initialization
+
+The client now keeps the loading screen active through the `007D` resend window when the server has yet to reply. In the isolated Windows run, the second `007D` arrived after 906 ms, and the map server's `0078` created the NPC before loading finished. The control run used one acknowledgment. [Load-end evidence](evidence/PK46.02-map-load-end-ack.md#selected-windows-resend-and-actor-initialization--2026-12-04)

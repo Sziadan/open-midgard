@@ -12142,6 +12142,24 @@ void MapLoadEndAckProductionSendReplay(bool legacy = false)
     Require(captured == expected, "production load-end acknowledgement differs from the selected server literal 0x007D frame");
     connection->Disconnect();
 
+    {
+        LoopbackPeer silent(*connection);
+        CGameMode resend;
+        resend.m_mapLoadingStage = CGameMode::MapLoading_SendLoadAck;
+        resend.m_mapLoadingStartTick = 100;
+        ReplayAdvanceMapLoading(resend, 100);
+        Require(silent.ReceiveExact(2) == expected && resend.m_sentLoadEndAck == 1,
+            "initial load acknowledgment was not queued on the silent connection");
+        ReplayAdvanceMapLoading(resend, 999);
+        Require(resend.m_mapLoadingStage == CGameMode::MapLoading_AwaitActors
+            && SelectSocket(silent.peer.value, true, false, std::chrono::milliseconds(30)) == 0,
+            "silent server let loading finish or triggered an early resend");
+        ReplayAdvanceMapLoading(resend, 1000);
+        Require(silent.ReceiveExact(2) == expected && resend.m_sentLoadEndAck == 2,
+            "silent server did not trigger a load acknowledgment resend at 900 ms");
+        connection->Disconnect();
+    }
+
     CGameMode retry;
     retry.m_mapLoadingStage = CGameMode::MapLoading_SendLoadAck;
     retry.m_mapLoadingStartTick = 100;
@@ -17617,6 +17635,7 @@ int main(int argc,char** argv){try{
     }
     if (argc > 1 && std::string_view(argv[1]) == "--world-entry-handoff-only") {
         MapReconnectAccountEchoReplay();
+        MapLoadEndAckProductionSendReplay();
         ModeLoopHandoffReplay();
         MapToLoginModeHandoffReplay();
         MapToLoginModeHandoffReplay({},true);
