@@ -6984,3 +6984,9 @@ Commit subject `fix(PK46.02): deliver the second press for Qt double-clicks`.
 The production replay verifies all six `00BE` selectors in the status display and checks both byte limits and unknown selectors. The isolated selected map server emitted the six corresponding costs after ordinary stat allocations and persisted all stats and the point balance on logout. [Stat-point cost evidence](evidence/PK45.03-status-point-cost.md#all-six-cost-selectors)
 
 Commit subject `test(PK45.03): verify all stat-point cost selectors`.
+
+## 2026-12-03 — PK09.21 room confirmation after owner withdrawal
+
+The isolated Windows client opened the private room from the selected server's confirmed roster after the relay removed the owner actor. It retained the cached title and capacity, exchanged room speech, and closed the room after leaving. [Windows room evidence](evidence/PK09.21-room.md#windows-join-after-owner-withdrawal)
+
+Commit subject `test(PK09.21): verify room join after owner withdrawal`.
