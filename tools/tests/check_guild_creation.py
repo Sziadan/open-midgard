@@ -18,12 +18,15 @@ build.mkdir(exist_ok=True)
 cpp = build / 'check.cpp'
 cpp.write_text(r'''
 #include "gamemode/GuildCreation.h"
+#include "core/ChatNotice.h"
+#include "core/UiMessageStrings.h"
 #include <cassert>
 #include <cstring>
 #include <iostream>
 #include <map>
 #include <vector>
 using u8=std::uint8_t;using u32=std::uint32_t;
+bool ro::UiMessageStrings::Load(){return false;}
 struct {u32 m_gid=0x12345678;struct {u32 guildId=0;} m_localGuild;} g_session;
 struct {std::vector<std::string> messages;
     void PushChatEvent(const char* text,u32,int){messages.emplace_back(text);}
@@ -43,7 +46,11 @@ struct CGameMode {
 };
 struct PacketView {int packetId=0,packetLength=0;const u8* data=nullptr;};
 constexpr u8 kChatChannelSystem=6;
-void RecordChat(CGameMode&,const std::string& text,u32,u8 channel){assert(channel==6);g_windowMgr.messages.push_back(text);}
+void RecordChat(CGameMode&,const std::string& text,u32 color,u8 channel,ro::chat::NoticeSource source){
+    assert(channel==6 && source.route==ro::chat::NoticeRoute::Normal && source.type==ro::chat::NoticeType::Guild);
+    assert(color==(text==ro::guild::CreateResultMessage(0) ? 0x0000ffffu : 0x00ffff00u));
+    g_windowMgr.messages.push_back(text);
+}
 ''' + ack + '\nstruct Submitter:CGameMode { int Submit(const char* text) {\n' + route + r'''
     return -1;
 }};
@@ -65,15 +72,18 @@ int main(){
     socket->last.clear();assert(mode.Submit("/guild \"bad\" extra")==0 && socket->last.empty());
     assert(mode.Submit("ordinary chat")==-1 && socket->last.empty());
     socket->accept=false;assert(mode.Submit("/guild Valid")==0 && socket->last.empty());socket->accept=true;
-    for(u8 result:{0,1,2,3,99}){
+    for(u8 result:{0,1,2,3}){
         mode.m_actorNameListByGID[g_session.m_gid]=1;mode.m_actorNameByGIDReqTimer[g_session.m_gid]=1;
         const u8 reply[]={0x67,1,result};const auto old=g_windowMgr.messages.size();
         HandleGuildCreateAck(mode,{0x167,2,reply});assert(g_windowMgr.messages.size()==old);
         HandleGuildCreateAck(mode,{0x167,3,reply});
-        assert(g_windowMgr.messages.back()==ro::guild::CreateResultMessage(result));
+        assert(g_windowMgr.messages.size()==old+1 && g_windowMgr.messages.back()==ro::guild::CreateResultMessage(result));
         assert(mode.m_actorNameListByGID.count(g_session.m_gid)==(result==0?0:1));
     }
+    const u8 unknown[]={0x67,1,99};const auto old=g_windowMgr.messages.size();
+    HandleGuildCreateAck(mode,{0x167,3,unknown});
     HandleGuildCreateAck(mode,{0x167,3,nullptr});
+    assert(g_windowMgr.messages.size()==old);
     std::cout<<"PASS: /guild quoting/limits/case, exact 30-byte request, no public-chat fallthrough, send failure, all creation replies and self-hover refresh\n";
 }
 ''', encoding='utf-8')

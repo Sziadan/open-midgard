@@ -15187,33 +15187,78 @@ void GuildCreationProductionSendReplay()
             "guild creation sent wrong fields or assigned membership early");
         CGameModePacketRouter router;
         RegisterDefaultGameModePacketHandlers(router);
+        TestConnection replies;
+        const auto receive = [&](const std::vector<u8>& frame) {
+            Require(replies.QueueBytes(frame)
+                && ProcessGameModePacketLoop(mode, replies, router, 1).packetsDispatched == 1,
+                "guild creation reply did not dispatch from the packet loop");
+        };
+        constexpr std::size_t guildNoticeFilter = 3;
+        const bool savedFilter = g_session.m_battleMsgOnOffSet[guildNoticeFilter];
+        const int priorChatShow = g_windowMgr.m_chatWndShow;
+        g_windowMgr.ShowChatWindow(true);
+        auto* const chat = g_windowMgr.m_chatWnd;
+        Require(chat, "guild creation result replay could not create chat");
+        g_windowMgr.ClearChatEvents();
+        g_windowMgr.ShowChatWindow(false);
         mode.m_actorNameListByGID[g_session.m_gid] = {};
         mode.m_actorNameByGIDReqTimer[g_session.m_gid] = 42;
         mode.m_actorNameListByGID[99] = {};
         mode.m_actorNameByGIDReqTimer[99] = 43;
-        const auto before = g_windowMgr.GetChatEvents().size();
         const std::array<u8, 3> unknown{0x67, 1, 4};
         const std::array<u8, 4> oversized{0x67, 1, 0, 0};
         Require(router.Dispatch(mode, {0x0167, 3, unknown.data()})
             && router.Dispatch(mode, {0x0167, 4, oversized.data()})
-            && g_windowMgr.GetChatEvents().size() == before, "malformed guild creation result posted feedback");
+            && g_windowMgr.GetChatEvents().empty() && !chat->m_show
+            && chat->GetSourceHistory(false).empty() && chat->GetSourceHistory(true).empty(),
+            "malformed guild creation result changed chat");
         const std::array<const char*, 4> results{"Guild has been created.",
             "You are already in a guild.", "That guild name already exists.",
             "You need the required item (Emperium) to create a guild."};
+        constexpr std::array<unsigned, 4> messageIds{374, 375, 376, 405};
+        ro::UiMessageStrings strings;
+        strings.Load();
+        const auto checkNotice = [&](u8 result, bool battle) {
+            const auto expected = strings.Get(messageIds[result], results[result]);
+            const u32 color = result == 0 ? 0x0000FFFFu : 0x00FFFF00u;
+            const auto& events = g_windowMgr.GetChatEvents();
+            Require(!chat->m_show && events.size() == 1 && events.back().text == expected
+                && events.back().color == color && events.back().source.route == ro::chat::NoticeRoute::Normal
+                && events.back().source.type == ro::chat::NoticeType::Guild,
+                "guild creation result changed chat visibility or lost its localized notice");
+            const auto segments = ro::chat::SplitNotice(expected);
+            const auto matches = [&](const auto& history) {
+                return history.size() == segments.size()
+                    && std::equal(history.begin(), history.end(), segments.begin(), [&](const auto& row, const auto& text) {
+                        return row.text == text && row.color == color;
+                    });
+            };
+            Require(matches(chat->GetSourceHistory(false))
+                && (battle ? matches(chat->GetSourceHistory(true)) : chat->GetSourceHistory(true).empty()),
+                "guild creation notice did not follow ST and the guild BT filter");
+            g_windowMgr.ClearChatEvents();
+        };
         for (u8 result = 1; result < results.size(); ++result) {
-            const std::array<u8, 3> failure{0x67, 1, result};
-            Require(router.Dispatch(mode, {0x0167, 3, failure.data()})
-                && g_windowMgr.GetChatEvents().back().text == results[result],
-                "guild creation failure did not report its specific result");
+            const bool battle = result == 2;
+            g_session.m_battleMsgOnOffSet[guildNoticeFilter] = battle;
+            receive({0x67, 1, result});
+            checkNotice(result, battle);
         }
         Require(mode.m_actorNameListByGID.count(g_session.m_gid)
             && mode.m_actorNameByGIDReqTimer.count(g_session.m_gid), "failed creation refreshed the local name");
-        const std::array<u8, 3> ack{0x67, 1, 0};
-        Require(router.Dispatch(mode, {0x0167, 3, ack.data()}) && !g_session.m_localGuild.guildId
-            && g_windowMgr.GetChatEvents().back().text == results[0]
+        g_session.m_battleMsgOnOffSet[guildNoticeFilter] = true;
+        Require(replies.QueueBytes({0x67, 1})
+            && ProcessGameModePacketLoop(mode, replies, router, 1).packetsProcessed == 0
+            && g_windowMgr.GetChatEvents().empty() && mode.m_actorNameByGIDReqTimer.count(g_session.m_gid),
+            "partial guild creation reply altered chat or the self lookup cache");
+        receive({0});
+        checkNotice(0, true);
+        Require(!g_session.m_localGuild.guildId
             && !mode.m_actorNameListByGID.count(g_session.m_gid) && !mode.m_actorNameByGIDReqTimer.count(g_session.m_gid)
             && mode.m_actorNameListByGID.count(99) && mode.m_actorNameByGIDReqTimer.count(99),
             "creation success changed membership or refreshed more than the local name");
+        g_session.m_battleMsgOnOffSet[guildNoticeFilter] = savedFilter;
+        g_windowMgr.ShowChatWindow(priorChatShow != 0);
         g_session.m_localGuild.guildId = 7;
         Require(!mode.SubmitSourceChat("/guild Another", ""), "guild member could request creation");
         Require(SelectSocket(peer.peer.value, true, false, std::chrono::milliseconds(25)) == 0,

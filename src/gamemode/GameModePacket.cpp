@@ -9566,12 +9566,18 @@ void HandleGuildDeparture(CGameMode& mode, const PacketView& packet)
     }
 }
 
-void HandleGuildCreateAck(CGameMode& mode,const PacketView& packet)
+void HandleGuildCreateAck(CGameMode& mode, const PacketView& packet)
 {
     if (!packet.data || packet.packetLength != 3 || packet.data[2] > 3) return;
-    const u8 result=packet.data[2];
-    RecordChat(mode,ro::guild::CreateResultMessage(result),result==0?0x0000C000u:0x00FF4040u,kChatChannelSystem);
-    if(result==0) {
+    const u8 result = packet.data[2];
+    constexpr unsigned messageIds[] = {374, 375, 376, 405};
+    ro::UiMessageStrings strings;
+    strings.Load();
+    const auto text = strings.Get(messageIds[result], ro::guild::CreateResultMessage(result));
+    const auto color = ro::chat::ColorRefToUiRgb(result == 0 ? 0x00FFFF00u : 0x0000FFFFu);
+    RecordChat(mode, text, color, kChatChannelSystem,
+        {ro::chat::NoticeRoute::Normal, ro::chat::NoticeType::Guild, {}});
+    if (result == 0) {
         // Membership/ID comes from ZC_UPDATE_GDID, not this acknowledgement.
         // Refresh the full name reply so self-hover gets the new guild/rank.
         mode.m_actorNameListByGID.erase(g_session.m_gid);
