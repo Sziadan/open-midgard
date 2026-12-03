@@ -2075,7 +2075,7 @@
         "docs/packets/evidence/PK47.04-2009-sakexe-roster-routing.md",
         "docs/packets/evidence/PK47.04-adjacent-0890-routing.md"
       ],
-      "commit_subject": "docs(PK47.04): eliminate misleading historical opcode references"
+      "commit_subject": "docs(PK47.04): verify 0445 routing in three adjacent client builds"
     },
     "PK48.01": {
       "status": "COMPLETED",
