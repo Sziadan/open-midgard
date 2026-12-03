@@ -4414,6 +4414,20 @@ QVariantMap MakeCenteredAnchor(const QString& text,
     return anchor;
 }
 
+QVariantMap MakeActorNameplate(CGameMode& mode, CGameActor* actor, const QString& label, int x, int y)
+{
+    const auto lines = label.split('\n');
+    auto anchor = MakeCenteredAnchor(lines.value(0), x, y, ResolveHoverBackground(actor), ResolveHoverForeground(actor));
+    anchor.insert(QStringLiteral("centerX"), x);
+    if (lines.size() > 1) {
+        anchor.insert(QStringLiteral("guildText"), lines.mid(1).join('\n'));
+        if (g_session.m_emblemState) {
+            anchor.insert(QStringLiteral("emblemSource"), ResolveGuildEmblem(mode, actor));
+        }
+    }
+    return anchor;
+}
+
 QVariantMap MakeSpeechBubbleAnchor(const QString& text,
     int centerX,
     int bottomY)
@@ -4940,18 +4954,8 @@ bool QtUiStateAdapter::syncGameplay(CGameMode& mode,
                 } else {
                     anchorY += kQtActorLabelVerticalOffset;
                 }
-                const QStringList lines=ToQString(ResolveActorLabel(mode,hoveredActor)).split('\n');
-                auto nameplate=MakeCenteredAnchor(lines.value(0),
-                    anchorX,
-                    anchorY,
-                    ResolveHoverBackground(hoveredActor),
-                    ResolveHoverForeground(hoveredActor));
-                nameplate.insert(QStringLiteral("centerX"),anchorX);
-                if(lines.size()>1) {
-                    nameplate.insert(QStringLiteral("guildText"),lines.mid(1).join('\n'));
-                    nameplate.insert(QStringLiteral("emblemSource"),ResolveGuildEmblem(mode,hoveredActor));
-                }
-                anchors.push_back(nameplate);
+                anchors.push_back(MakeActorNameplate(mode, hoveredActor,
+                    ToQString(ResolveActorLabel(mode, hoveredActor)), anchorX, anchorY));
             }
         } else if (!blocksGameplayHover) {
             CItem* hoveredItem = nullptr;
@@ -4990,11 +4994,8 @@ bool QtUiStateAdapter::syncGameplay(CGameMode& mode,
                             false,
                             20,
                             true));
-                        anchors.push_back(MakeCenteredAnchor(lockLabel,
-                            labelX,
-                            labelY + kQtActorLabelVerticalOffset,
-                            ResolveHoverBackground(actorIt->second),
-                            ResolveHoverForeground(actorIt->second)));
+                        anchors.push_back(MakeActorNameplate(mode, actorIt->second, lockLabel,
+                            labelX, labelY + kQtActorLabelVerticalOffset));
                     }
                 }
             }

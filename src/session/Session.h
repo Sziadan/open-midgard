@@ -264,6 +264,7 @@ public:
     ro::SourceMapTypeTable m_mapTypeInfo;
     int m_talkType=0;
     bool m_isBattleChat=false;
+    bool m_emblemState = true;
     std::vector<std::pair<int,int>> m_cmdOnOffSet;
     int m_isBattle=0,m_isNoTrade=0,m_isNoShift=0,m_isNoCtrl=0;
     int m_isWindow=0,m_bMakeMissEffect=1,m_isQuickSpell=0,m_isQuickSpell2=0;

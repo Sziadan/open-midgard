@@ -15198,6 +15198,27 @@ void GuildEmblemProductionReplay()
         Require(mode.m_guildEmblems.at(8).version == 3 && mode.m_guildEmblems.at(7).version == 3
             && g_session.m_localGuild.guildId == 7,
             "another guild's emblem reply replaced the active guild emblem or identity");
+
+        const bool savedEmblemState = g_session.m_emblemState;
+        const int savedChatShow = g_windowMgr.m_chatWndShow;
+        g_session.m_emblemState = true;
+        g_windowMgr.ShowChatWindow(true);
+        const auto* chat = g_windowMgr.m_chatWnd;
+        g_windowMgr.ClearChatEvents();
+        g_windowMgr.ShowChatWindow(false);
+        Require(mode.SubmitSourceChat("/emblem", "") && !g_session.m_emblemState
+            && mode.SubmitSourceChat("/emblem", "") && g_session.m_emblemState,
+            "emblem command did not toggle the source display preference");
+        const auto& st = chat->GetSourceHistory(false);
+        Require(!chat->m_show && st.size() == 2 && st[0].text == "Guild Emblem Off"
+            && st[1].text == "Guild Emblem On" && st[0].color == 0x00FFFF00u
+            && st[1].color == 0x00FFFF00u && chat->GetSourceHistory(true).empty()
+            && mode.m_guildEmblems.at(7).version == 3 && !mode.m_emblemRequestTicks.count(7)
+            && SelectSocket(peer.peer.value, true, false, std::chrono::milliseconds(25)) == 0,
+            "emblem command changed visibility, cache or wire activity, or lost its source notices");
+        g_session.m_emblemState = savedEmblemState;
+        g_windowMgr.ShowChatWindow(savedChatShow != 0);
+        g_windowMgr.ClearChatEvents();
     }
     connection->Disconnect();
     g_windowMgr.DeleteWindow(guildWindow);

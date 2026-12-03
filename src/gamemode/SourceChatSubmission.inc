@@ -623,6 +623,12 @@ msgresult_t CGameMode::ProcessSourceTalk(int type,const std::array<std::string,3
     case 56: // /breakguild
         return SendMsg(119,reinterpret_cast<msgparam_t>(parameters[0].c_str()),0,0);
     case 57:g_windowMgr.SetChatMsg(parameters[0]);return SendMsg(142,0,0,0);
+    case 64: { // /emblem
+        g_session.m_emblemState = !g_session.m_emblemState;
+        const char* text = g_session.m_emblemState ? "Guild Emblem On" : "Guild Emblem Off";
+        g_windowMgr.SendMsg(1, reinterpret_cast<msgparam_t>(text), 0xFFFF);
+        return 1;
+    }
     case 111: {
         if(!m_world || !m_world->m_player || !std::isfinite(m_world->m_player->m_roty))return 0;
         auto* player=m_world->m_player;
