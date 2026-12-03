@@ -133,7 +133,8 @@ void InventoryMutationAckReplay()
             "dropped floor item rendered with the wrong fields");
         Require(dropped->m_pos.x == -59.5f && dropped->m_pos.z == -85.0f,
             "dropped item did not use its own subcell fields in world space");
-        Require(dropped->m_isJumping && !stagedDrop->second.pendingDropAnimation,
+        Require(dropped->m_isJumping && dropped->m_dropHeightOffset == -15.0f
+                && !stagedDrop->second.pendingDropAnimation,
             "world update did not start the queued drop animation");
         auto invalidDrop = floorDrop;
         invalidDrop[15] = 0;

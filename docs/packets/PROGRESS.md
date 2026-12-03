@@ -6794,3 +6794,9 @@ Commit subject `test(PK49.03): verify packaged mail inbox actions`.
 On the pinned `a105deed` stage, the selected isolated service sent one existing `009D` entry and one new `009E` drop. The live debugger captured both matching AIDs at the Vulkan textured quad submission. Their world coordinates matched the tile and subcell fields and the active map dimensions. The client exited cleanly. The manifest pins the streams, trace, and exact executable. Pixel comparisons, animation timing, and matching deployed acceptance remain open. [Ground-item evidence](evidence/PK45.03-ground-item-entry.md#packaged-windows-render-submission)
 
 Commit subject `test(PK45.03): trace packaged floor item placement to rendering`.
+
+## 2026-12-03 — PK45.03 floor item drop trajectory
+
+Restored the original elapsed-time trajectory for `009E`. The reference client starts 15 units above the ground and clamps at landing. The source-body test verifies the 421 ms landing boundary, repeat updates at the same timestamp, and clock wrap. The rebuilt Windows client submitted the same live drop in flight, descending and at terrain height on the isolated selected services. The release manifest retains separate executable identities for the original placement run and this trajectory check. [Ground-item evidence](evidence/PK45.03-ground-item-entry.md#drop-trajectory-and-landing)
+
+Commit subject `fix(PK45.03): restore elapsed-time floor item drops`.

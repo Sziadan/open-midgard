@@ -64,12 +64,13 @@ struct CItem {
         m_billboardAnchorX=50,m_billboardAnchorY=50;
     RECT m_billboardOpaqueBounds{40,30,60,55};
     int m_isJumping=0,m_isSingleColor=0,m_curMotion=0;
-    u32 m_stateStartTick=0;
-    float m_sPosY=0,m_sfallingSpeed=0;
+    u32 m_stateStartTick=0,m_dropStartTick=0;
+    float m_dropHeightOffset=0;
     bool EnsureBillboardTexture() { return true; }
     void ProcessMotion() {}
     vector3d GetBillboardPosition() const;
     u8 OnProcess();
+    void TriggerDropAnimation();
 };
 bool ResolveItemResources(CItem&) { return false; }
 #include "GroundItemPresentationBodies.inc"
@@ -78,9 +79,23 @@ void check() {
     assert(GetGroundItemScreenRect(view,item,&rect,&x,&top,&label,&depth));
     assert(x==100 && top==148 && label==148);
     assert(rect.left==84 && rect.right==116 && rect.bottom==188);
-    item.m_sPosY=-10;
+    now = static_cast<u32>(-100);
+    item.TriggerDropAnimation();
+    assert(item.GetBillboardPosition().y == -35.0f);
     assert(GetGroundItemScreenRect(view,item,&rect,&x,&top,&label,&depth));
-    assert(x==100 && top==138 && label==138);
+    assert(x==100 && top==133 && label==133);
+    const auto checkDropHeight = [&](u32 elapsed, float height, bool active) {
+        now = item.m_dropStartTick + elapsed;
+        assert(item.OnProcess() == 1);
+        assert(std::abs(item.m_dropHeightOffset - height) < 0.0001f);
+        assert(static_cast<bool>(item.m_isJumping) == active);
+    };
+    checkDropHeight(72, -16.053f, true);
+    checkDropHeight(240, -12.7f, true);
+    checkDropHeight(240, -12.7f, true);
+    checkDropHeight(420, -0.08125f, true);
+    checkDropHeight(421, 0.0f, false);
+    checkDropHeight(800, 0.0f, false);
     item.m_isVisible=0;
     assert(!GetGroundItemScreenRect(view,item,&rect,&x,&top,&label,&depth));
     // Exact reference cadence: two highlight ticks in every 92 (24 ms ticks).

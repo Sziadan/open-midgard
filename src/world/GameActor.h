@@ -733,7 +733,8 @@ public:
     u8 m_subX;
     u8 m_subY;
     int m_isJumping;
-    float m_sfallingSpeed, m_sPosY;
+    u32 m_dropStartTick;
+    float m_dropHeightOffset;
     CTexture* m_billboardTexture;
     int m_billboardTextureOwned;
     int m_billboardTextureWidth;

@@ -241,8 +241,8 @@
     },
     {
       "path": "docs/packets/state.json",
-      "sha256": "18bd5ee8d8c8cfe3aa4eb44733b7eebafaeee12bc072dc35b061a32d57d78809",
-      "bytes": 127696
+      "sha256": "4c632982ab5d219396108b194bd56653f4410be79c7fbfdb97949766178fa890",
+      "bytes": 127684
     },
     {
       "path": "docs/packets/coverage.csv",
@@ -771,5 +771,144 @@
         "bytes": 842
       }
     }
+  },
+  "isolated_ground_drop_trajectory": {
+    "source_base_commit": "3671142d664200bbb3fbbea956d47c7a39151219",
+    "source_paths": [
+      {
+        "path": "src/world/GameActor.cpp",
+        "sha256": "3bec6b2c77ed44fd11a52a2e936cc4a0b1e42cd15b72cd23f4c8625dd3eaf7cc",
+        "bytes": 345841
+      },
+      {
+        "path": "src/world/GameActor.h",
+        "sha256": "38bb4288e9c7d0348bf94e624ee8009687a9c5f0a8788e55a8b337f95b75d6d1",
+        "bytes": 23405
+      },
+      {
+        "path": "tools/tests/CMakeLists.txt",
+        "sha256": "96ab7cdd5eff9a6de8be120a499d4f50a4f7b0674ccb55397f63d59812335836",
+        "bytes": 181423
+      },
+      {
+        "path": "tools/tests/PresentationRegressionTests.cpp",
+        "sha256": "6a4c1745cdd8763ea2dd6135b597eb7a9151616c342de1803db387793179f85f",
+        "bytes": 5152
+      },
+      {
+        "path": "tools/tests/replay/InventoryMutationAckReplay.inc",
+        "sha256": "c324dc2e7ce8ac6cc944ab73edd14f1434a06e89218e6d6bc10e4ad210eef38d",
+        "bytes": 27399
+      }
+    ],
+    "client": {
+      "path": "build-pk49-current/release-inputs-drop-trajectory/candidate/open-midgard.exe",
+      "sha256": "f7c75aa8011b245d43050f677ff51174dc30402dfce8a634f3489b60760f43df",
+      "bytes": 21937881
+    },
+    "effective_map_send_profile": "packetver23",
+    "result": "Live selected 009E traversed the elapsed-time drop arc and settled at terrain height.",
+    "samples": [
+      {
+        "object_id": 53,
+        "item_id": 935,
+        "active": true,
+        "height_offset": -15.795813,
+        "screen_top": 200.561
+      },
+      {
+        "object_id": 53,
+        "item_id": 935,
+        "active": true,
+        "height_offset": -7.627773,
+        "screen_top": 233.228
+      },
+      {
+        "object_id": 53,
+        "item_id": 935,
+        "active": false,
+        "height_offset": 0.0,
+        "screen_top": 263.048
+      }
+    ],
+    "evidence": {
+      "fixture": {
+        "path": "build-pk49-current/release-inputs-drop-trajectory/ground-drop/release-ground-drop-trajectory-world.log",
+        "sha256": "f98503ad266d260fffbf3cdc8bc494d8ca5b2de38887ed09a242103689e19d45",
+        "bytes": 208
+      },
+      "client_trace": {
+        "path": "build-pk49-current/release-inputs-drop-trajectory/ground-drop/client.log",
+        "sha256": "3c7539f8236eeb12cefefd570bddf5748228876e1dafe7c78af8ef68c20131d0",
+        "bytes": 738881
+      },
+      "modules": {
+        "path": "build-pk49-current/release-inputs-drop-trajectory/ground-drop/client-loaded-modules.log",
+        "sha256": "6c7b802da620c721e12e7401667ea9e940e63b64290058bf361209d6433aed8a",
+        "bytes": 1770
+      },
+      "c2s_bin": {
+        "path": "build-pk49-current/release-inputs-drop-trajectory/ground-drop/wire-0-c2s.bin",
+        "sha256": "638ebece55c00f490ed300d7276cbc9dba293577dd6b1622dd2f55e0dc714268",
+        "bytes": 72
+      },
+      "c2s_jsonl": {
+        "path": "build-pk49-current/release-inputs-drop-trajectory/ground-drop/wire-0-c2s.jsonl",
+        "sha256": "8042c342ba023738197e2786047189e0f496dc48e1f05f40221a9e25c78c219b",
+        "bytes": 287
+      },
+      "s2c_bin": {
+        "path": "build-pk49-current/release-inputs-drop-trajectory/ground-drop/wire-0-s2c.bin",
+        "sha256": "0986451ab17731202d80b7d12b627c778dd47220ae5ec150734fd13ab3eee19e",
+        "bytes": 1461
+      },
+      "s2c_jsonl": {
+        "path": "build-pk49-current/release-inputs-drop-trajectory/ground-drop/wire-0-s2c.jsonl",
+        "sha256": "41a83318d564179e4cc9d80de18c94848f68a5d4bbf7352acfac643b942c1b9d",
+        "bytes": 413
+      },
+      "debugger": {
+        "path": "build-pk49-current/release-inputs-drop-trajectory/ground-drop/debugger.log",
+        "sha256": "367c23eabf5d92b61aebe546a697f2fa06504aa076bd789f11c5ceb769d31bdd",
+        "bytes": 2075
+      },
+      "debugger_script": {
+        "path": "build-pk49-current/release-inputs-drop-trajectory/ground-drop/debugger.gdb",
+        "sha256": "ebe73dc238971f6769a2c36419f581f57b808924fe9e8ad142e09c6b8ab925b9",
+        "bytes": 751
+      }
+    },
+    "test_runs": [
+      {
+        "suite": "application",
+        "ctest_command": "ctest --test-dir build-pk48-acceptance -C Release -j 3 --output-on-failure",
+        "passed": 227,
+        "report": {
+          "path": "build-pk49-current/release-inputs-drop-trajectory/application-ctest.xml",
+          "sha256": "5edd2be83c9d5409c5f6cb989410cecebc32fe049392a737ba312ffb4b1190fd",
+          "bytes": 82680
+        },
+        "output": {
+          "path": "build-pk49-current/release-inputs-drop-trajectory/application-ctest.log",
+          "sha256": "3a2df1d108d8281d938e1f71fc62c722ac33362a0e0048c7dfc24a2c8d97f5db",
+          "bytes": 39368
+        }
+      },
+      {
+        "suite": "standalone",
+        "ctest_command": "ctest --test-dir build-pk48-acceptance/standalone -C Release -j 2 --output-on-failure",
+        "passed": 484,
+        "report": {
+          "path": "build-pk49-current/release-inputs-drop-trajectory/standalone-ctest.xml",
+          "sha256": "975123bf9d079bf9c2125a6a12444ec4a4dc20c38ea3828e10b52c20023e5673",
+          "bytes": 207755
+        },
+        "output": {
+          "path": "build-pk49-current/release-inputs-drop-trajectory/standalone-ctest.log",
+          "sha256": "3781fa4946e4d6dd54850c71dda27cf66c679749e757f30921808ab84c1b5196",
+          "bytes": 72149
+        }
+      }
+    ]
   }
 }

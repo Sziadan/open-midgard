@@ -1848,7 +1848,7 @@
         "docs/packets/evidence/PK45.03-map-receive-crosswalk.csv",
         "docs/packets/evidence/PK48.04-world-entry-and-companion-candidate.md"
       ],
-      "commit_subject": "test(PK45.03): trace packaged floor item placement to rendering"
+      "commit_subject": "fix(PK45.03): restore elapsed-time floor item drops"
     },
     "PK45.04": {
       "status": "IN_PROGRESS",

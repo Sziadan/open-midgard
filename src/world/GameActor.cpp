@@ -8306,8 +8306,8 @@ CItem::CItem()
     , m_subX(0)
     , m_subY(0)
     , m_isJumping(0)
-    , m_sfallingSpeed(0.0f)
-    , m_sPosY(0.0f)
+    , m_dropStartTick(0)
+    , m_dropHeightOffset(0.0f)
     , m_billboardTexture(nullptr)
     , m_billboardTextureOwned(0)
     , m_billboardTextureWidth(0)
@@ -8343,21 +8343,15 @@ CItem::~CItem()
 u8 CItem::OnProcess()
 {
     // HighPriest.exe.c CItem::OnProcess (0x5ce5e0), Ref/Item.cpp:63.
-    const double ticks = static_cast<double>(timeGetTime() - m_stateStartTick) * 0.041666668;
+    const u32 now = timeGetTime();
+    const double ticks = static_cast<double>(now - m_stateStartTick) * 0.041666668;
     m_isSingleColor = static_cast<int>(static_cast<long long>(ticks)) % 92 >= 90;
     if (m_isJumping) {
-        m_sfallingSpeed += 0.18f;
-        m_sPosY -= m_sfallingSpeed;
-        if (m_sPosY <= 0.0f) {
-            if (m_sfallingSpeed > 0.45f) {
-                m_sPosY = -m_sPosY * 0.35f;
-                m_sfallingSpeed = -m_sfallingSpeed * 0.45f;
-            } else {
-                m_sPosY = 0.0f;
-                m_sfallingSpeed = 0.0f;
-                m_isJumping = 0;
-            }
-        }
+        // The original uses 24 ms units and world Y increases toward the ground.
+        const double elapsed = static_cast<double>(now - m_dropStartTick) * 0.041666668f;
+        const double heightOffset = (elapsed * 0.083f - 0.6f) * elapsed - 15.0f;
+        m_dropHeightOffset = static_cast<float>(std::min(heightOffset, 0.0));
+        m_isJumping = heightOffset < 0.0;
     }
 
     if (ResolveItemResources(*this)) {
@@ -8375,7 +8369,7 @@ vector3d CItem::GetBillboardPosition() const
     if (g_world.m_attr) {
         base.y = g_world.m_attr->GetHeight(base.x, base.z);
     }
-    base.y += m_sPosY;
+    base.y += m_dropHeightOffset;
     return base;
 }
 
@@ -8474,8 +8468,8 @@ void CItem::InvalidateBillboard()
 void CItem::TriggerDropAnimation()
 {
     m_isJumping = 1;
-    m_sPosY = 2.2f;
-    m_sfallingSpeed = -0.28f;
+    m_dropStartTick = timeGetTime();
+    m_dropHeightOffset = -15.0f;
 }
 
 CPc::CPc()
