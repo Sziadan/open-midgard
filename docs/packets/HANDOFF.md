@@ -4,7 +4,7 @@
 
 ## Next packet checkpoint
 
-**Disguised skill routes.** The paired captures and muted Windows caster run cover Fire Bolt, Heal, Arrow Shower and disguise removal. For remaining visual evidence, run an observer client beside the caster and verify the observer's `007C` monster sprite and `02ED` restoration. For the caster, capture the individual Arrow Shower projectiles if visible. The selected legacy spawn writer excludes the caster from the disguise sprite packet. Keep the candidate's packaged `qt.conf`. [Live capture](evidence/PK45.03-live-disguised-skills.md)
+**Disguised skill routes.** The paired captures and muted Windows caster run cover Fire Bolt, Heal, Arrow Shower and disguise removal. The observer run verified the `007C` Poporing sprite and `02ED` restoration. The selected legacy spawn writer excludes the caster from the disguise sprite packet. The caster's individual Arrow Shower projectiles still need a Windows frame sequence around the `0117` arrival. Keep the candidate's packaged `qt.conf`. [Live capture](evidence/PK45.03-live-disguised-skills.md)
 
 The staged `e385c6c3` package keeps both chat histories when entering a different map. The isolated Windows fixture sends one broadcast in Prontera and one in Izlude, then verifies both exports. [Map transfer evidence](evidence/PK49.03-release-acceptance-results.md#chat-history-release-stage)
 

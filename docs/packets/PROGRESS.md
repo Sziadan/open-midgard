@@ -7038,3 +7038,9 @@ Commit subject `test(PK45.03): capture selected live disguise skill routes`.
 The Windows caster entered Prontera and displayed the Fire Bolt cast bar, exactly three 40-damage hits per cast, a single 352 Heal, and Arrow Shower's cast feedback and target reaction. The selected legacy writer explained the caster's unchanged local sprite. Observer-side sprite rendering and individual Arrow Shower projectiles remain unverified in Windows. [Windows caster evidence](evidence/PK45.03-live-disguised-skills.md#muted-windows-caster-run)
 
 Commit subject `test(PK45.03): verify Windows disguise skill effects`.
+
+## 2026-12-03 — PK45.03 Windows disguise observer sprite
+
+The muted Windows observer rendered the Hunter, the Poporing disguise, and the restored Hunter at the same spot. The selected server capture contains the ordinary actor withdrawal, `007C` monster sprite, and `02ED` player restoration. [Observer evidence](evidence/PK45.03-live-disguised-skills.md#muted-windows-observer-run)
+
+Commit subject `test(PK45.03): verify observer disguise and restoration`.
