@@ -1,3 +1,8 @@
+#ifdef NDEBUG
+#undef NDEBUG
+#endif
+
+#include "core/ChatNotice.h"
 #include "core/UiMessageStrings.h"
 
 #include <array>
@@ -30,13 +35,16 @@ struct ChatEvent {
     std::string text;
     u32 color;
     u8 channel;
+    ro::chat::NoticeRoute route;
+    ro::chat::NoticeType type;
 };
 
 class UIWindowMgr {
 public:
-    void PushChatEvent(const char* text, u32 color, u8 channel)
+    void PushSourceChatEvent(const char* text, u32 color, u8 channel,
+        ro::chat::NoticeRoute route, ro::chat::NoticeType type)
     {
-        events.push_back({text ? text : "", color, channel});
+        events.push_back({text ? text : "", color, channel, route, type});
     }
 
     std::vector<ChatEvent> events;
@@ -81,8 +89,10 @@ int main()
         HandleSkillMessage(mode, packet);
         assert(g_windowMgr.events.size() == 1);
         assert(g_windowMgr.events.back().text == expectedText);
-        assert(g_windowMgr.events.back().color == 10198015u);
+        assert(g_windowMgr.events.back().color == 0x00FF9B9Bu);
         assert(g_windowMgr.events.back().channel == 7);
+        assert(g_windowMgr.events.back().route == ro::chat::NoticeRoute::Normal);
+        assert(g_windowMgr.events.back().type == ro::chat::NoticeType::Status);
         g_windowMgr.events.clear();
     }
 
