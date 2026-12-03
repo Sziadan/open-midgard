@@ -7484,3 +7484,7 @@ The isolated selected map server returned `0081` reason 8 while the fixture held
 ## 2026-12-04 — Selected load-end resend and actor initialization
 
 The client now keeps the loading screen active through the `007D` resend window when the server has yet to reply. In the isolated Windows run, the second `007D` arrived after 906 ms, and the map server's `0078` created the NPC before loading finished. The control run used one acknowledgment. [Load-end evidence](evidence/PK46.02-map-load-end-ack.md#selected-windows-resend-and-actor-initialization--2026-12-04)
+
+## 2026-12-04 — PK49.03 staged world-entry and load-end verification
+
+Two clean builds of `9fc2467f` produced identical Windows executables. The staged client entered Prontera with one `007D` in the control run and with a 906 ms resend when the relay held the first acknowledgment. The release manifest pins the specific build and live evidence. [Package evidence](evidence/PK49.04-independent-windows-build.md#world-entry-and-load-end-windows-candidate)

@@ -1388,6 +1388,48 @@ def verify_isolated_actor_whisper_reproduction(record, selected_services):
     verify_wire_sequence(evidence["server_wire"], [name_reply, *acknowledgements], "actor and whisper replies")
 
 
+def verify_isolated_load_end_reproduction(record, selected_services):
+    build, _ = verify_staged_windows_reproduction(record)
+    inventory = verify_file(build["reference_inputs"])
+    references = json.loads(inventory.read_text(encoding="utf-8-sig"))
+    for variant in ("a", "b"):
+        for item in references:
+            verify_file(item, inventory.parent / f"source-{variant}" / "Ref")
+
+    runs = build["isolated_load_end"]
+    require(set(runs) == {"normal", "resend"}, "expected load-end control and resend runs")
+    accept = ("map accepted", "02EB", 13)
+    send = ("client load end", "007D", 2)
+    actor = ("server actor bootstrap", "0078", 55)
+    handoff = {
+        "normal": [accept, send, ("forward initial load end", "007D", 2)],
+        "resend": [accept, send, send, ("forward client resend", "007D", 2)],
+    }
+    for name, run in runs.items():
+        client_hash = verify_file(run["executable_sha256"]).read_text(encoding="ascii").strip()
+        services = json.loads(verify_file(run["observed_services"]).read_text(encoding="utf-8"))
+        require(client_hash == build["candidate"]["sha256"] and services == selected_services["executables"],
+                f"load-end {name} capture used different client or server binaries")
+        events = json.loads(verify_file(run["wire_events"]).read_text(encoding="utf-8"))
+        frames = [(row["event"], row["opcode"], row["length"]) for row in events]
+        boundary = len(handoff[name])
+        require(frames[:boundary] == handoff[name] and len(frames) > boundary
+                and all(frame == actor for frame in frames[boundary:]),
+                f"load-end {name} wire sequence differs")
+        ticks = [row["ms"] for row in events]
+        require(ticks == sorted(ticks), f"load-end {name} wire timestamps are out of sequence")
+        if name == "resend":
+            require(900 <= ticks[2] - ticks[1] < 1650, "load-end resend missed its observed retry window")
+        trace = verify_file(run["client_trace"]).read_bytes()
+        require(trace.count(b"load end ack opcode=0x007D sent=1") == (2 if name == "resend" else 1)
+                and (b"retry load end ack sent=1" in trace) == (name == "resend")
+                and b"active map gameplay send profile=packetver23" in trace
+                and 0 <= trace.find(b"decoded actor pkt=0x0078")
+                < trace.find(b"map loading finished world='prontera.rsw'")
+                < trace.find(b"WinMain returning 0"),
+                f"load-end {name} trace lacks the expected acknowledgments, actor, or clean exit")
+
+
 def main():
     manifest = json.loads(MANIFEST.read_text(encoding="utf-8"))
     require(manifest["schema"] == 1, "unsupported release input schema")
@@ -1458,6 +1500,9 @@ def main():
     if "isolated_actor_whisper_reproduction" in manifest:
         verify_isolated_actor_whisper_reproduction(
             manifest["isolated_actor_whisper_reproduction"], manifest["isolated_selected_reference"])
+    if "isolated_load_end_reproduction" in manifest:
+        verify_isolated_load_end_reproduction(
+            manifest["isolated_load_end_reproduction"], manifest["isolated_selected_reference"])
     for record in manifest["tracked_inputs"]:
         verify_file(record)
     tracker = json.loads((ROOT / "docs/packets/state.json").read_text(encoding="utf-8"))
@@ -1491,6 +1536,8 @@ def main():
         print("Verified the reproducible Windows candidate and its isolated guild emblem and party booking cases.")
     if "isolated_actor_whisper_reproduction" in manifest:
         print("Verified the reproducible Windows candidate and its isolated actor lookup and whisper cases.")
+    if "isolated_load_end_reproduction" in manifest:
+        print("Verified the reproducible Windows candidate and its isolated load-end resend and control runs.")
     if "independent_windows_reproduction" in manifest:
         counts = verify_independent_windows_build(manifest["independent_windows_reproduction"], candidate)
         print(f"Verified the independent Windows builds and their regression reports. {counts}")
