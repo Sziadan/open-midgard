@@ -7464,3 +7464,7 @@ After the real account-ID echo, the isolated Windows client returned to sign-in 
 ## 2026-12-04 — Character-server entry send failure
 
 The production replay now forces a local write failure after connecting and verifies that the client closes the socket, returns to sign-in, and accepts a roster on retry. [Send-failure evidence](evidence/PK46.03-character-server-entry-path.md#local-character-entry-send-failure)
+
+## 2026-12-04 — Selected character choice with no map server
+
+The isolated character server returned `0081` reason 1 when no map server was available. Windows now reports the map-service error and returns to sign-in. Restoring the isolated map service let the same client select its character and enter Prontera. [Map-unavailable evidence](evidence/PK46.03-loginmode-character-send-paths.md#selected-windows-map-unavailable-refusal)

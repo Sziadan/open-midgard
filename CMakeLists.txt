@@ -398,6 +398,9 @@ if(RO_BUILD_PACKET_REPLAY_TESTS)
     add_test(NAME packet_character_server_entry_checks COMMAND packet_stream_replay_checks --character-server-entry-only)
     set_tests_properties(packet_character_server_entry_checks PROPERTIES TIMEOUT 30
         ENVIRONMENT "OPEN_MIDGARD_DATA_DIR=${CMAKE_CURRENT_BINARY_DIR}/packet-character-server-entry-settings")
+    add_test(NAME packet_character_selection_checks COMMAND packet_stream_replay_checks --character-selection-only)
+    set_tests_properties(packet_character_selection_checks PROPERTIES TIMEOUT 30
+        ENVIRONMENT "OPEN_MIDGARD_DATA_DIR=${CMAKE_CURRENT_BINARY_DIR}/packet-character-selection-settings")
     add_test(NAME packet_pet_follow_wire_checks COMMAND packet_stream_replay_checks --pet-follow-wire-only)
     set_tests_properties(packet_npc_show_efst_checks PROPERTIES TIMEOUT 30
         ENVIRONMENT "OPEN_MIDGARD_DATA_DIR=${CMAKE_CURRENT_BINARY_DIR}/packet-npc-show-efst-settings")

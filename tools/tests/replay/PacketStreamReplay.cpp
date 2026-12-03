@@ -2324,6 +2324,36 @@ void LoginSelectCharacterRequestReplay()
     Require(!connection->IsOpen() && mode.NextSubMode() == CLoginMode::LoginSubMode_Login
             && LoginModeReplayAccess::DeferredStatus(mode).find("no character selection result") != std::string::npos,
         "unanswered character selection did not return to login");
+
+    mode.EnterPendingSubModeForReplay();
+    LoopbackPeer unavailableMap(*connection);
+    mode.EnterCharacterSelectionForReplay();
+    LoginModeReplayAccess::SeedCharacterForSelection(mode, 7);
+    Require(mode.SendMsg(CLoginMode::LoginMsg_SelectCharacter, 0, 0, 0) != 0,
+        "could not retry character selection");
+    mode.EnterPendingSubModeForReplay();
+    Require(unavailableMap.ReceiveExact(expected.size()) == expected,
+        "retried selection did not send the same character slot");
+    constexpr auto mapUnavailable = "Map server is unavailable. Sign in again to retry.";
+#if RO_PLATFORM_WINDOWS
+    RefusalDialogProbe dialogProbe(mapUnavailable);
+#endif
+    unavailableMap.Send({0x81, 0x00, 0x01});
+    Require(SelectSocket(PacketStreamReplayAccess::Native(*connection), true, false,
+            std::chrono::duration_cast<std::chrono::milliseconds>(kTimeout)) > 0,
+        "the live socket did not receive the character server's map refusal");
+    LoginModeReplayAccess::RunPollNetwork(mode);
+    Require(!connection->IsOpen() && mode.NextSubMode() == CLoginMode::LoginSubMode_Login
+            && g_windowMgr.GetLoginStatus() == mapUnavailable,
+        "0x0081 during selection did not report the unavailable map and return to sign-in");
+#if RO_PLATFORM_WINDOWS
+    Require(g_refusalDialogMatched, "the native selection refusal dialog omitted the map error");
+#endif
+    mode.EnterPendingSubModeForReplay();
+    Require(g_windowMgr.m_loginWnd && g_windowMgr.m_loginWnd->m_show
+            && g_windowMgr.GetLoginStatus() == mapUnavailable,
+        "the unavailable-map refusal was lost after returning to sign-in");
+    g_windowMgr.RemoveAllWindows();
     std::cout << "{\"case_id\":\"login_select_character_request\",\"contract_id\":\"PK44.CHAR-LIST-ENTRY\",\"fixture_id\":\"PK44-0066-select-character-selected-source\",\"production_entry\":\"CLoginMode::SendMsg(LoginMsg_SelectCharacter) -> OnChangeState(SelectChar) -> CRagConnection::SendPacket\",\"expected_packet_hex\":\"660007\",\"captured_packet_hex\":\"" << Hex(captured) << "\",\"frame_length\":3,\"opcode\":\"0x0066\",\"selected_slot\":7,\"selection_message_accepted\":true,\"next_submode_select_char\":true,\"production_framing_dispatch\":true,\"onrun_state_dispatch_not_exercised\":true,\"qt_click_lifecycle_not_exercised\":true,\"outcome\":\"PASS\"}\n";
 }
 
@@ -17755,6 +17785,13 @@ int main(int argc,char** argv){try{
     if(argc>1 && std::string(argv[1])=="--pet-feed-action-only") { PetFeedActionReplay();CConnection::Cleanup();return 0; }
     if(argc>1 && std::string(argv[1])=="--monster-attack-speech-only") { MonsterAttackSpeechReplay();CConnection::Cleanup();return 0; }
     if(argc>1 && std::string(argv[1])=="--character-server-entry-only") { LoginCharacterServerEntryRequestReplay();CConnection::Cleanup();return 0; }
+    if(argc>1 && std::string(argv[1])=="--character-selection-only") {
+        LoginSelectCharacterRequestReplay();
+        LoginDisconnectResultReplay();
+        LoginZoneServerNotificationReplay();
+        CConnection::Cleanup();
+        return 0;
+    }
     if(argc>1 && std::string(argv[1])=="--return-character-select-only") { LoginCharacterServerEntryRequestReplay(true);CConnection::Cleanup();return 0; }
     if(argc>1 && std::string(argv[1])=="--pet-follow-wire-only") { PetFollowWireReplay();CConnection::Cleanup();return 0; }
     if (argc > 1 && std::string(argv[1]) == "--npc-show-efst-map-exit") {

@@ -48,6 +48,7 @@ namespace {
 constexpr u32 kPasswordHashFallbackDelayMs = 1500;
 constexpr u32 kAccountLoginTimeoutMs = 15000;
 constexpr u32 kCharacterRequestTimeoutMs = 15000;
+constexpr char kMapServerUnavailableLoginStatus[] = "Map server is unavailable. Sign in again to retry.";
 constexpr u32 kCharacterKeepaliveIntervalMs = 12000;
 constexpr u32 kZoneEntryTimeoutMs = 15000;
 constexpr size_t kCompactCharListHeaderSize = 4;
@@ -2552,7 +2553,7 @@ void CLoginMode::PollNetwork()
             const unsigned code = pkt[2];
             char message[128]{};
             if (id == 0x0081 && code == 1) {
-                FailZoneEntry("Map server is unavailable. Sign in again to retry.");
+                FailZoneEntry(kMapServerUnavailableLoginStatus);
             } else if (id == 0x0081 && code == 8) {
                 FailZoneEntry("Map server still recognizes the previous session. Sign in again to retry.");
             } else {
@@ -3944,8 +3945,10 @@ void CLoginMode::OnZcAcceptEnter(const std::vector<u8>& raw)
 void CLoginMode::OnDisconnectMsg(const std::vector<u8>& raw)
 {
     ResetAccountLoginHandshake();
-    const std::string message = FormatLoginDisconnectMessage(raw);
     const u8 code = (raw.size() > 2) ? raw[2] : 0;
+    // The character server can refuse selection before it hands off to a map.
+    const std::string message = code == 1 && m_characterRequest == CharacterRequest::Select
+        ? kMapServerUnavailableLoginStatus : FormatLoginDisconnectMessage(raw);
     DbgLog("[Login] SC_NOTIFY_BAN: code=%d\n", (int)code);
     ReturnToSignIn(message.c_str());
     ShowLoginErrorDialog(message.c_str());
