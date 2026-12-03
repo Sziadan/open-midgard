@@ -166,6 +166,32 @@ def verify_world_smoke(manifest, client):
         require(all(guild[field] == 0 for field in
                     ("persisted_character_guild", "remaining_guild_rows", "remaining_member_rows")),
                 "packaged guild chat run left persisted affiliation or guild records")
+    if "emotion_command_result" in evidence:
+        emotion = json.loads(evidence["emotion_command_result"].read_text(encoding="utf-8"))
+        ids = [605, 548, *range(555, 574), *range(772, 784)]
+        require(emotion["client_sha256"] == client_record["sha256"] and emotion["message_ids"] == ids,
+                "emotion list evidence belongs to a different executable or message list")
+        for role, expected in (("emotion_normal_export", 1), ("emotion_battle_export", 0)):
+            lines = evidence[role].read_bytes().splitlines(keepends=True)
+            matches = sum(hashlib.sha256(b"".join(lines[i:i + len(ids)])).hexdigest()
+                          == emotion["message_list_sha256"] for i in range(len(lines) - len(ids) + 1))
+            require(matches == expected, f"unexpected emotion list count in {role}")
+        outgoing = evidence["c2s_bin"].read_bytes()
+        before = b"emotion-probe-before\0"
+        after = b"emotion-probe-after\0"
+        require(outgoing.count(before) == outgoing.count(after) == 1,
+                "packaged emotion capture is missing its public chat markers")
+        first_start = outgoing.rfind(b"\xf3\x00", 0, outgoing.index(before))
+        first_end = outgoing.index(before) + len(before)
+        require(first_start >= 0 and first_start + int.from_bytes(outgoing[first_start + 2:first_start + 4], "little")
+                == first_end, "invalid leading chat frame in the packaged emotion capture")
+        last_end = outgoing.index(after) + len(after)
+        last_start = outgoing.rfind(b"\xf3\x00", first_end, last_end)
+        require(last_start >= first_end and last_start + int.from_bytes(outgoing[last_start + 2:last_start + 4], "little")
+                == last_end, "invalid trailing chat frame in the packaged emotion capture")
+        between = outgoing[first_end:last_start]
+        require(len(between) % 8 == 0 and all(between[i:i + 2] == b"\x89\x00" for i in range(0, len(between), 8)),
+                "packaged emotion command emitted a packet other than normal time sync")
 
 
 def main():
