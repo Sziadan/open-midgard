@@ -13087,6 +13087,13 @@ msgresult_t CGameMode::SendMsg(int msg, msgparam_t wparam, msgparam_t lparam, ms
         const u8 packet[]={0x00,0x01};
         return CRagConnection::instance()->SendPacket(reinterpret_cast<const char*>(packet),sizeof(packet))?1:0;
     }
+    case 68: {
+        const auto* name = reinterpret_cast<const char*>(wparam);
+        if (m_mapLoadingStage != MapLoading_None || !name || !*name) {
+            return 0;
+        }
+        return RequestRemovePartyMember(g_session.GetMemberAidFromParty(name), name);
+    }
     case 105: {
         if (!wparam || lparam < 0 || lparam > 0xffff || extra < 0 || extra > 0xffff) return 0;
         const std::string_view map(reinterpret_cast<const char*>(wparam));

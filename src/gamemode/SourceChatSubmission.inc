@@ -599,6 +599,8 @@ msgresult_t CGameMode::ProcessSourceTalk(int type,const std::array<std::string,3
     case 24:return SendMsg(53,0,0,0);
     case 26:return SendMsg(GameMsg_RequestPartyCreate,reinterpret_cast<msgparam_t>(parameters[0].c_str()),0,0);
     case 27:return SendMsg(67,0,0,0);
+    case 28: // /expel
+        return SendMsg(68,reinterpret_cast<msgparam_t>(parameters[0].c_str()),0,0);
     case 51:case 52:case 115:case 116:
         g_windowMgr.SendMsg(type==51?6:type==52?7:type==115?17:18,0,0,0);return 1;
     case 55: {

@@ -13172,22 +13172,29 @@ void PartyDisbandProductionSendReplay()
     leader.characterName = "Leader";
     FRIEND_INFO member{};
     member.AID = 0x11223344;
-    member.characterName = "Target";
+    member.characterName = "Target Member";
     FRIEND_INFO invalid{};
     invalid.characterName = "Invalid";
     g_session.m_partyList.push_back(leader);
     g_session.m_partyList.push_back(member);
     g_session.m_partyList.push_back(invalid);
     g_session.m_amIPartyMaster = false;
+    constexpr char expel[] = "/expel \"Target Member\"";
+    Require(!mode.SubmitSourceChat(expel, ""), "non-master /expel was accepted");
     Require(mode.SendMsg(CGameMode::GameMsg_RequestPartyDisband, 0, 0, 0) == 0,
         "non-master party disband was accepted");
     Require(SelectSocket(peer.peer.value, true, false, std::chrono::milliseconds(50)) == 0,
         "non-master party disband emitted bytes");
 
     g_session.m_amIPartyMaster = true;
-    Require(mode.SendMsg(CGameMode::GameMsg_RequestPartyDisband, 0, 0, 0) != 0,
-        "master party disband failed with a valid member");
-    std::vector<u8> expected(32, 0);
+    Require(!mode.SubmitSourceChat("/expel Missing", ""), "/expel accepted a name outside the roster");
+    mode.m_mapLoadingStage = CGameMode::MapLoading_AwaitActors;
+    Require(!mode.SubmitSourceChat(expel, ""), "/expel sent during map loading");
+    mode.m_mapLoadingStage = CGameMode::MapLoading_None;
+    Require(SelectSocket(peer.peer.value, true, false, std::chrono::milliseconds(50)) == 0,
+        "invalid /expel emitted bytes");
+
+    std::vector<u8> expected(30, 0);
     expected[0] = 0x03;
     expected[1] = 0x01;
     expected[2] = 0x44;
@@ -13195,7 +13202,15 @@ void PartyDisbandProductionSendReplay()
     expected[4] = 0x22;
     expected[5] = 0x11;
     std::copy(member.characterName.begin(), member.characterName.end(), expected.begin() + 6);
-    expected[31] = 0x01;
+    Require(mode.SubmitSourceChat(expel, "") && peer.ReceiveExact(expected.size()) == expected,
+        "leader /expel did not send the exact 0103 for the quoted member name");
+    Require(g_session.GetNumParty() == 3 && g_session.m_amIPartyMaster
+        && SelectSocket(peer.peer.value, true, false, std::chrono::milliseconds(50)) == 0,
+        "leader /expel changed local state early or sent an additional request");
+    Require(mode.SendMsg(CGameMode::GameMsg_RequestPartyDisband, 0, 0, 0) != 0,
+        "master party disband failed with a valid member");
+    expected.push_back(0);
+    expected.push_back(1);
     const std::vector<u8> captured = peer.ReceiveExact(expected.size());
     Require(captured == expected,
         "master disband did not send the valid member removal followed by 0x0100 leave");
