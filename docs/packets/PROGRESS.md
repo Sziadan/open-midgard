@@ -7492,3 +7492,7 @@ Two clean builds of `9fc2467f` produced identical Windows executables. The stage
 ## 2026-12-04 — PK09.21 command-list keyboard behavior
 
 The reference frame maps Enter and Escape to the inert button ID 117 and dispatches destination rows on mouse press. The focused Windows check opened Options by clicking its row, then verified that Enter, Escape, Up, and Down preserve the command list's tab, selected row, and scroll offset through both input routes. [Command-list evidence](evidence/PK09.21-command-controller.md#selected-command-list-keyboard-behavior)
+
+## 2026-12-04 — PK45.03 live disguised direction recipients
+
+The staged Windows client sent one `0085` turn without walking. The isolated selected server sent the observer one `009C` with the public actor ID and sent the player one with the disguised self ID. Both frames carried the same body direction. [Direction evidence](evidence/PK45.03-actor-direction.md#live-disguised-direction-recipients)
