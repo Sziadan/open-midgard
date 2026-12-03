@@ -7154,3 +7154,9 @@ Starting from `a6867360`, the isolated selected service exposed a stale destinat
 `packet_npc_progress_checks` and `packet_npc_progress_render_checks` both passed on the rebuilt candidate.
 
 Commit subject `fix(PK21.04): allow retry after progress abort`.
+
+## 2026-12-03 — PK49.03 staged NPC progress acceptance
+
+Packaged `57b80fdf` with the pinned client runtime, assets and selected `20080910` services. The muted Windows run passed character selection, world entry, all three NPC progress cases, and normal exit. Both focused tests passed. The manifest binds the executable and package inventory to the client trace, paired packet streams and focused report. [Release acceptance evidence](evidence/PK49.03-release-acceptance-results.md#npc-progress-release-candidate)
+
+Commit subject `packet(PK49.03): pin staged NPC progress acceptance`.

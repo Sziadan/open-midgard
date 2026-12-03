@@ -283,13 +283,13 @@
     },
     {
       "path": "docs/packets/evidence/PK49.02-live-acceptance-checklist.md",
-      "sha256": "cec80b60494b25adb81ec625143f23396290563d2c86a24b09538510fb638d45",
-      "bytes": 9454
+      "sha256": "937498a52eb0fb631d7de9e84b88289f2d970f113f40a5a2dcb418bb5ad02c2b",
+      "bytes": 9988
     },
     {
       "path": "tools/check_packet_release_inputs.py",
-      "sha256": "a9127f14d4d342ca9e351e2c3cb7820826f9a861af1f2747330b8522b2d9cd15",
-      "bytes": 69338
+      "sha256": "0a88211d3cfde95238b59cf9ab74db5851e6d8eebbdbf39493f6b9f6c0fcf8d9",
+      "bytes": 73669
     }
   ],
   "baseline_open_steps": [
@@ -5730,6 +5730,48 @@
         "path": "build-pk49-current/cursed-circle-release-66636d51/candidate/debug_hp_26752.log",
         "sha256": "5667a620f2fb3463ad0b89f044f2fd1aa2b07836c64a8cf0193ef047842bb1e6",
         "bytes": 2712933
+      }
+    }
+  },
+  "isolated_npc_progress": {
+    "commit": "57b80fdf490bd683fb6cdc2f05b6c4dfe6552b47",
+    "tree": "41f1d748d6ceebf0b80b4a866a1aaebb2f0767e3",
+    "packetver": 20080910,
+    "client": {
+      "path": "build-pk49-current/release-inputs-57b80fdf/candidate/open-midgard.exe",
+      "bytes": 21942612,
+      "sha256": "b72faced4799a031b897f3e8a81c2b15655cd629ca81c5590e97ec6b9b73b6b9"
+    },
+    "package_inventory": {
+      "path": "build-pk49-current/release-inputs-57b80fdf/package-inventory.json",
+      "bytes": 16492,
+      "sha256": "dd1855300dc112581cf6e76dbaa30ad3edea678bac91043cc24d12a84bce3676"
+    },
+    "evidence": {
+      "client_trace": {
+        "path": "build-pk49-current/release-inputs-57b80fdf/candidate/debug_hp_35536.log",
+        "bytes": 3197291,
+        "sha256": "4a1867884e5ed9a50bf166105fe23e3b842438f26fa31478f42c649c89aa4a03"
+      },
+      "client_stream": {
+        "path": "build-pk49-current/release-inputs-57b80fdf/client-to-map.jsonl",
+        "bytes": 1414,
+        "sha256": "a1ee3cf5bb5fb67b1b9d1a4d23cfb464673bffc74cd2d2287481e41e3ad081a5"
+      },
+      "server_stream": {
+        "path": "build-pk49-current/release-inputs-57b80fdf/map-to-client.jsonl",
+        "bytes": 11994,
+        "sha256": "c67d2b64091c5dc6fc7aa9a79b52674c0bb925f75c81810d3b8459bf2ee24bc3"
+      },
+      "contact_sheet": {
+        "path": "build-pk49-current/release-inputs-57b80fdf/progress-live-sheet.png",
+        "bytes": 710830,
+        "sha256": "a938582ef2aefa40f62248b7b5651d46cdee09923cff8e010d377225dfe044b0"
+      },
+      "focused_tests": {
+        "path": "build-pk49-current/release-inputs-57b80fdf/npc-progress-ctest.xml",
+        "bytes": 855,
+        "sha256": "ebeba91fe6bc73da38380d5c92319e686179b11146ec68676518d9affbf54bd2"
       }
     }
   }

@@ -1037,6 +1037,73 @@ def verify_cursed_circle(record):
             "Cursed Circle observer did not load the world and exit cleanly")
 
 
+def verify_npc_progress_stage(record):
+    tree = subprocess.check_output(
+        ["git", "rev-parse", "--verify", f"{record['commit']}^{{tree}}"], cwd=ROOT, text=True
+    ).strip()
+    require(tree == record["tree"] and record["packetver"] == 20080910,
+            "NPC progress stage has an unexpected source tree or packet profile")
+    client = verify_file(record["client"])
+    inventory = verify_file(record["package_inventory"])
+    for artifact in json.loads(inventory.read_text(encoding="utf-8")):
+        verify_file(artifact, client.parent.parent)
+    evidence = {role: verify_file(item) for role, item in record["evidence"].items()}
+
+    trace = evidence["client_trace"].read_bytes()
+    require(0 <= trace.find(b"LoginSubMode_CharSelect ready")
+            < trace.find(b"OnInit world='prontera.rsw'")
+            < trace.find(b"map loading finished world='izlude.rsw'")
+            < trace.find(b"WinMain returning 0"), "NPC progress stage lacks a complete Windows session")
+
+    def captured_packets(path):
+        with path.open(encoding="ascii") as stream:
+            for line in stream:
+                row = json.loads(line)
+                yield bytes.fromhex(row["bytes"]), row["monotonic"]
+
+    server = list(captured_packets(evidence["server_stream"]))
+    starts = [(packet, tick) for packet, tick in server if packet[:2] == b"\xf0\x02"]
+    require([struct.unpack("<HII", packet)[2] for packet, _ in starts] == [3, 6, 6],
+            "NPC progress stage has unexpected gauge durations")
+    first, second, third = [tick for _, tick in starts]
+    abort, = [tick for packet, tick in server if packet == b"\xf2\x02"]
+    completed, = [tick for packet, tick in server if b"Fixture progress completed" in packet]
+    accepted_walk, = [tick for packet, tick in server if packet[:2] == b"\x87\x00"]
+    warp, = [tick for packet, tick in server if packet.startswith(b"\x91\x00izlude.gat\0")]
+    require(all(b"unexpectedly resumed" not in packet for packet, _ in server),
+            "The interrupted script resumed after the map transition")
+
+    lengths = {0x0436: 19, 0x007D: 2, 0x008C: 11, 0x0089: 8, 0x00A7: 8, 0x02F1: 2}
+    buffer = bytearray()
+    client = []
+    for segment, tick in captured_packets(evidence["client_stream"]):
+        buffer.extend(segment)
+        while len(buffer) >= 2:
+            opcode, = struct.unpack_from("<H", buffer)
+            require(opcode in lengths, f"Unexpected NPC progress stage request {opcode:04X}")
+            length = lengths[opcode]
+            if len(buffer) < length:
+                break
+            client.append((opcode, bytes(buffer[:length]), tick))
+            del buffer[:length]
+    require(not buffer, "NPC progress stage client stream ends with a partial request")
+    require([opcode for opcode, _, _ in client[:2]] == [0x0436, 0x007D],
+            "NPC progress stage is missing map authentication or loaded acknowledgment")
+    finish_ack, abort_ack = [tick for opcode, _, tick in client if opcode == 0x02F1]
+    (first_walk, attempt), (retry_walk, retry) = [(packet, tick) for opcode, packet, tick in client if opcode == 0x00A7]
+    require(first_walk[-3:] == retry_walk[-3:], "NPC progress retry did not use the same tile")
+    require(first + 3 <= finish_ack <= completed < second < attempt <= abort <= abort_ack
+            < retry <= accepted_walk < third < warp < third + 6 <= server[-1][1],
+            "NPC progress stage timestamps do not prove completion, abort, retry and silent map teardown")
+
+    report = ElementTree.parse(evidence["focused_tests"]).getroot()
+    require(report.get("tests") == "2" and report.get("failures") == "0"
+            and report.get("disabled") == "0" and report.get("skipped") == "0"
+            and {case.attrib["name"] for case in report.findall("testcase") if case.get("status") == "run"}
+            == {"packet_npc_progress_checks", "packet_npc_progress_render_checks"},
+            "NPC progress stage is missing one of its two passing focused checks")
+
+
 def main():
     manifest = json.loads(MANIFEST.read_text(encoding="utf-8"))
     require(manifest["schema"] == 1, "unsupported release input schema")
@@ -1091,6 +1158,8 @@ def main():
         verify_isolated_card_composition(manifest["isolated_card_composition"], candidate)
     if "isolated_cursed_circle" in manifest:
         verify_cursed_circle(manifest["isolated_cursed_circle"])
+    if "isolated_npc_progress" in manifest:
+        verify_npc_progress_stage(manifest["isolated_npc_progress"])
     for record in manifest["tracked_inputs"]:
         verify_file(record)
     tracker = json.loads((ROOT / "docs/packets/state.json").read_text(encoding="utf-8"))
@@ -1110,6 +1179,8 @@ def main():
     print("Verified packaged world-entry evidence and replay source provenance.")
     if "isolated_cursed_circle" in manifest:
         print("Verified the separately staged Cursed Circle package and paired expiry captures.")
+    if "isolated_npc_progress" in manifest:
+        print("Verified the separately staged NPC progress package, Windows session and two focused checks.")
     if "independent_windows_reproduction" in manifest:
         counts = verify_independent_windows_build(manifest["independent_windows_reproduction"], candidate)
         print(f"Verified the independent Windows builds and their regression reports. {counts}")
