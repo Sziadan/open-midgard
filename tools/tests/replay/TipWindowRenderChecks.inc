@@ -227,6 +227,97 @@ void CheckTipWindowUi(QGuiApplication& app,QQuickView& view,QtUiState* state,
     g_ttemmgr = std::move(oldItems);
     g_windowMgr.DeleteWindow(tip);
 
+    const auto artworkArchive = qEnvironmentVariable("RO_TIP_ARTWORK_ARCHIVE");
+    if (!artworkArchive.isEmpty()) {
+        const auto archiveDirectory = assets / "archive-artwork";
+        std::filesystem::create_directories(archiveDirectory);
+        std::filesystem::current_path(archiveDirectory);
+        g_readFolderFirst = 0;
+        g_codePage = 1252;
+        g_serviceType = ServiceAmerica;
+        g_multiLang = false;
+        g_fileMgr.AddPak(artworkArchive.toLocal8Bit().constData());
+        const auto readArtwork = [&](const std::string& name) {
+            const auto key = sourceDirectory + "\\" + name;
+            auto bitmap = shopui::LoadBitmapPixelsFromGameData(key, true);
+            if (!bitmap.IsValid()) bitmap = shopui::LoadBitmapPixelsFromGameData("data\\" + key, true);
+            Require(bitmap.IsValid(), ("Tip archive artwork is missing: " + name).c_str());
+            return bitmap;
+        };
+        g_showTipsAtStartup = 1;
+        Require(mode.SendMsg(47, 42, 0, 0), "Tip artwork render did not open");
+        tip = dynamic_cast<UITipOfTheDayWnd*>(g_windowMgr.m_tipOfTheDayWnd);
+        Require(tip != nullptr, "Tip artwork owner is missing");
+        const CTipOfTheDay::Tip sample{"Archive artwork check"};
+        tip->SendMsg(nullptr, 29, reinterpret_cast<msgparam_t>(&sample), 0, 0);
+
+        const auto compareBitmap = [&](const shopui::BitmapPixels& bitmap, int x, int y, const std::string& key) {
+            render();
+            const auto error = "Tip native/QML artwork differed from archive bitmap " + key;
+            int opaquePixels = 0;
+            for (int row = 0; row < bitmap.height; ++row) {
+                for (int column = 0; column < bitmap.width; ++column) {
+                    const auto pixel = bitmap.pixels[static_cast<std::size_t>(row) * bitmap.width + column];
+                    if (qAlpha(pixel) != 255) continue;
+                    ++opaquePixels;
+                    const QPoint point(x + column, y + row);
+                    Require(native.rect().contains(point) && qt.rect().contains(point)
+                        && native.pixel(point) == pixel && qt.pixel(point) == pixel,
+                        error.c_str());
+                }
+            }
+            Require(opaquePixels > 20, "Tip archive bitmap fixture has too few opaque pixels");
+        };
+        SetRuntimeUiScalePercent(100);
+        const std::array bases{"btn_back", "btn_next", "btn_close"};
+        for (std::size_t i = 0; i < bases.size(); ++i) {
+            const std::string base = bases[i];
+            auto* button = tip->GetButtons()[i];
+            const auto checkState = [&](int expected, const std::string& key) {
+                Require(button->GetVisualState() == expected, ("Tip real artwork input did not reach " + key).c_str());
+                const auto bitmap = readArtwork(key);
+                Require(button->GetButton().bitmaps[expected].pixels == bitmap.pixels,
+                    ("Tip controls did not load from the archive: " + key).c_str());
+                compareBitmap(bitmap, button->m_x, button->m_y, key);
+            };
+            pointer(WM_MOUSEMOVE, 0, 0);
+            checkState(0, base + ".bmp");
+            pointer(WM_MOUSEMOVE, button->m_x + 4, button->m_y + 4);
+            checkState(1, base + "_a.bmp");
+            pointer(WM_LBUTTONDOWN, button->m_x + 4, button->m_y + 4);
+            checkState(2, base + "_b.bmp");
+            pointer(WM_LBUTTONUP, 0, 0);
+        }
+        const auto* check = tip->GetStartupCheckBox();
+        for (const bool checked : {true, false}) {
+            const std::string key = checked ? "checkbox_1.bmp" : "checkbox_0.bmp";
+            const auto bitmap = readArtwork(key);
+            Require(check->GetBitmap().pixels == bitmap.pixels, ("Tip startup control did not load " + key).c_str());
+            compareBitmap(bitmap, check->m_x, check->m_y + (check->m_h - bitmap.height) / 2, key);
+            if (checked) {
+                pointer(WM_LBUTTONDOWN, check->m_x + 3, check->m_y + 3);
+                pointer(WM_LBUTTONUP, check->m_x + 3, check->m_y + 3);
+            }
+        }
+        const QRect caption(check->m_x + 11, check->m_y - 2, check->m_w - 11, check->m_h + 4);
+        const auto captionBounds = [&](const QImage& frame) {
+            QRect ink;
+            for (int y = caption.top(); y <= caption.bottom(); ++y) {
+                for (int x = caption.left(); x <= caption.right(); ++x) {
+                    if (qGray(frame.pixel(x, y)) < 85) ink |= QRect(x, y, 1, 1);
+                }
+            }
+            return ink;
+        };
+        const QRect nativeCaption = captionBounds(native);
+        const QRect qtCaption = captionBounds(qt);
+        Require(!nativeCaption.isEmpty() && nativeCaption.top() == qtCaption.top()
+            && nativeCaption.bottom() == qtCaption.bottom(), "Tip Qt startup caption clipped part of the text");
+        Require(native.save(output + "/tip-archive-controls.native.png")
+            && qt.save(output + "/tip-archive-controls.qml.png"), "Tip archive artwork save failed");
+        g_windowMgr.DeleteWindow(tip);
+    }
+
     QFile result(output+"/tip-window-results.json");Require(result.open(QIODevice::WriteOnly),"Tip results open failed");
     result.write(QJsonDocument(QJsonObject{{"frames",frames},{"source_viewer_height",125},{"complete_rows",6},{"actual_native_input",true},{"scale125",true},{"source_child_order",true},{"captured_owner_teardown",true},{"archive_cr_advance",gap},{"outcome","PASS"}}).toJson());
 }

@@ -56,10 +56,28 @@ Rectangle {
     Item {
         readonly property var check: tip.tipData.check || ({})
         objectName: "sourceTipStartup"
-        x: check.x || 0; y: check.y || 0; width: check.width || 0; height: check.height || 0; clip: true
-        Image { y: Math.trunc((12-(parent.check.imageHeight || 0))/2); width: parent.check.imageWidth || 0; height: parent.check.imageHeight || 0; source: parent.check.artwork || ""; smooth: false }
-        Rectangle { width: 10; height: 10; color: "white"; visible: !parent.check.artwork; Text { text: parent.parent.check.checked?"x":""; color: "black"; font.pixelSize: 12; font.family: "Segoe UI" } }
-        Text { x: 11; width: parent.width-11; height: 12; clip: true; text: parent.check.label || ""; color: "black"; textFormat: Text.PlainText; font.family: "Segoe UI"; font.pixelSize: 12 }
+        id: startup
+        x: check.x || 0; y: check.y || 0; width: check.width || 0; height: check.height || 0
+        Item {
+            anchors.fill: parent
+            clip: true
+            Image {
+                y: Math.trunc((startup.height - height) / 2)
+                width: startup.check.imageWidth || 0; height: startup.check.imageHeight || 0
+                source: startup.check.artwork || ""; smooth: false
+            }
+            Rectangle {
+                width: 10; height: 10; color: "white"; visible: !startup.check.artwork
+                Text { text: startup.check.checked ? "x" : ""; color: "black"; font.pixelSize: 12; font.family: "Segoe UI" }
+            }
+        }
+        Text {
+            objectName: "sourceTipStartupLabel"
+            x: 11; y: -2; width: parent.width - 11; height: parent.height + 4
+            clip: true; verticalAlignment: Text.AlignVCenter
+            text: startup.check.label || ""; color: "black"; textFormat: Text.PlainText
+            font.family: "Segoe UI"; font.pixelSize: 12
+        }
     }
 
 }

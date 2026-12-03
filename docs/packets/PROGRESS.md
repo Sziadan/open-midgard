@@ -7420,3 +7420,7 @@ The exact package verified per-name and global blocks, server list queries and d
 ## 2026-12-03 — PK09.21 Thai Tip glyphs
 
 The actual Tip views now use a font that renders the decoded Thai glyphs. The focused test scrolled to the tagged text and resolved item row, then checked both Qt and native captures. See the [Thai Tip evidence](evidence/PK09.21-tip-window.md#thai-tip-glyphs-after-scrolling).
+
+## 2026-12-03 — PK09.21 Tip artwork from the Windows package
+
+The focused Tip window check loaded the real button and checkbox bitmaps from the staged package. Both renderers matched them through pointer and checkbox state changes. The Qt startup caption now displays its full height. See the [packaged controls evidence](evidence/PK09.21-tip-window.md#packaged-control-artwork).
