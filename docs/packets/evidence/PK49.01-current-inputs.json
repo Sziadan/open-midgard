@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "scope": "Local Windows release input snapshot. The build reuses the recorded MinGW and Qt configuration with deployment disabled. Installed executable comparison is read-only. Independent review, deployed acceptance, and the inconsistent companion startup trace remain open.",
+  "scope": "Local Windows release input snapshot. The build reuses the recorded MinGW and Qt configuration with deployment disabled. Installed executable comparison is read-only. Independent review, deployed acceptance and physical companion input remain open.",
   "recorded_utc": "2026-12-03T01:04:29+00:00",
   "candidate": {
     "commit": "247d9a103230b09c7acd79a49fdab896e1d898f2",
@@ -409,7 +409,7 @@
     "client_sha256": "47928c92df910bb821cf74ca16edd7ae3e4883cdc870e09bb4c57c3db5e37c14",
     "effective_map_send_profile": "packetver23",
     "path": "System32",
-    "result": "World entry, self movement and clean exit on all three launches. All four expected companion receives appeared together on one launch. Companion startup acceptance remains open.",
+    "result": "World entry, self movement and clean exit on all three launches. Live client log polling gave incomplete packet records. The companion wire capture follow-up verified all three initial snapshots in five fresh runs.",
     "evidence": {
       "fixture_output": {
         "path": "build-pk49-current/release-inputs-247d9a10/world-smoke/retry/fixture.log",
@@ -434,7 +434,6 @@
         "companion_receives": [
           "02A2"
         ],
-        "full_companion_expectation_met": false,
         "evidence": {
           "fixture_output": {
             "path": "build-pk49-current/release-inputs-247d9a10/world-smoke/initial/fixture.log",
@@ -456,7 +455,8 @@
             "sha256": "1a82a1535df347b5eb5e4f039f0b06a775b4d5987d024d9ea5603978be8e804d",
             "bytes": 1679
           }
-        }
+        },
+        "old_trace_assertion_met": false
       },
       {
         "name": "retry",
@@ -467,7 +467,6 @@
           "029D",
           "02A2"
         ],
-        "full_companion_expectation_met": true,
         "evidence": {
           "fixture_output": {
             "path": "build-pk49-current/release-inputs-247d9a10/world-smoke/retry/fixture.log",
@@ -489,7 +488,8 @@
             "sha256": "1a82a1535df347b5eb5e4f039f0b06a775b4d5987d024d9ea5603978be8e804d",
             "bytes": 1679
           }
-        }
+        },
+        "old_trace_assertion_met": true
       },
       {
         "name": "repeat",
@@ -499,7 +499,6 @@
           "029B",
           "029D"
         ],
-        "full_companion_expectation_met": false,
         "evidence": {
           "fixture_output": {
             "path": "build-pk49-current/release-inputs-247d9a10/world-smoke/repeat/fixture.log",
@@ -516,8 +515,26 @@
             "sha256": "e216cc3f1f24deb043075cd3940fb86fd4ba7998b022ee5aa9eea47a28174070",
             "bytes": 1431778
           }
-        }
+        },
+        "old_trace_assertion_met": false
       }
     ]
+  },
+  "companion_startup_wire_capture": {
+    "client_sha256": "47928c92df910bb821cf74ca16edd7ae3e4883cdc870e09bb4c57c3db5e37c14",
+    "runs": 5,
+    "full_initial_snapshots": 5,
+    "startup_opcodes": [
+      "022E",
+      "029B",
+      "029D"
+    ],
+    "earlier_delta_opcode": "02A2",
+    "unpolled_client_logs_with_all_four_opcodes": 2,
+    "timeline": {
+      "path": "build-pk49-current/release-inputs-247d9a10/companion-startup-wire/timeline.json",
+      "bytes": 28497,
+      "sha256": "a0abc0c3853cb10a7d8aaf263ca6ec0c8ad6d10b1f09c378e346fce73cc5614b"
+    }
   }
 }

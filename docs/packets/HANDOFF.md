@@ -2,7 +2,7 @@
 
 ## Next packet checkpoint
 
-The Windows package from `247d9a10` passed 227 application and 484 standalone checks. Three isolated launches entered Prontera, acknowledged movement and exited normally. One launch met the full companion packet expectation. Investigate the other two traces around `0091` and `007D` by comparing the paired service sends with client receipt before closing companion acceptance. The installed executable hash differs from the staged package. [Release inputs](evidence/PK49.01-current-inputs.json) [Smoke results](evidence/PK49.03-release-acceptance-results.md#public-chat-candidate-and-companion-startup)
+The Windows package from `247d9a10` passed 227 application and 484 standalone checks. Five isolated wire captures verified both companion snapshots after `007D` and movement in Prontera. The `02A2` deltas preceded load-end in these runs. Use socket evidence or read client logs after exit for acceptance because live log polling can prevent trace writes. Matching deployed and physical input acceptance remain open. The installed executable hash differs from the staged package. [Release inputs](evidence/PK49.01-current-inputs.json) [Smoke results](evidence/PK49.03-release-acceptance-results.md#public-chat-candidate-and-companion-startup)
 
 PK09.21 restored the selected public chat rate and strike checks. The request uses the local account ID and the selected server ignores its self-mute type. Keep public, private, party, guild, and battleground delivery on their established routes. [Public chat evidence](evidence/PK09.21-chat-submission.md#public-chat-history-and-strikes)
 
