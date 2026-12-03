@@ -90,9 +90,11 @@ public:
     int GetSelectedRow() const { return m_view.selected; }
     int GetFirstRow() const { return m_view.first; }
     void ScrollRows(int delta);
+    bool IsDraggingTitle() const { return m_dragging; }
     msgresult_t SendMsg(UIWindow*,int,msgparam_t,msgparam_t,msgparam_t) override;
     void OnDraw() override;
     void OnLBtnDown(int x,int y) override;
+    void OnLBtnDblClk(int x,int y) override;
     void OnMouseHover(int x,int y) override;
     void OnMouseMove(int x,int y) override;
     void OnLBtnUp(int,int) override;

@@ -138,6 +138,11 @@ void CheckChatBattleOptionsUi(QGuiApplication& app,QQuickView& view,QtUiState* s
     pointer(options->m_x+50,options->m_y+17);
     Require(!g_session.m_battleMsgOnOffSet[0] && options->GetSelectedRow()==0
         && LoadSettingsIniInt("ChatOption","0",-1)==1,"actual row toggle changed wrong filter or persisted early");
+    const LPARAM firstOption = MAKELPARAM(options->m_x + 50, options->m_y + 17);
+    WindowProc(g_hMainWnd, WM_LBUTTONDBLCLK, MK_LBUTTON, firstOption);
+    WindowProc(g_hMainWnd, WM_LBUTTONUP, 0, firstOption);
+    Require(!g_session.m_battleMsgOnOffSet[0] && !GetCapture(),
+        "double-clicking an option toggled it a second time or left pointer capture active");
     capture("chat-options-unchecked");
     auto bar=options->GetLayout();
     const int thumbX=options->m_x+bar.scrollThumb.left+2,thumbY=options->m_y+bar.scrollThumb.top+2;
@@ -174,7 +179,21 @@ void CheckChatBattleOptionsUi(QGuiApplication& app,QQuickView& view,QtUiState* s
     WindowProc(g_hMainWnd,WM_MOUSEMOVE,MK_LBUTTON,MAKELPARAM(oldX+100,oldY+80));
     Require(!GetCapture() && !g_windowMgr.m_captureWindow && options->m_x==oldX && options->m_y==oldY,
         "options canceled title capture kept dragging");
+    const LPARAM baseButton = MAKELPARAM(oldX + 8, oldY + 8);
+    WindowProc(g_hMainWnd, WM_LBUTTONDBLCLK, MK_LBUTTON, baseButton);
+    Require(!GetCapture(), "double-clicking the frame button started a title drag");
+    WindowProc(g_hMainWnd, WM_LBUTTONUP, 0, baseButton);
+    const LPARAM title = MAKELPARAM(oldX + 70, oldY + 8);
+    WindowProc(g_hMainWnd, WM_LBUTTONDBLCLK, MK_LBUTTON, title);
+    Require(GetCapture() == g_hMainWnd && g_windowMgr.m_captureWindow == options,
+        "Battle Message options did not capture the pointer on title double-click");
+    WindowProc(g_hMainWnd, WM_MOUSEMOVE, MK_LBUTTON, MAKELPARAM(oldX + 100, oldY + 20));
+    WindowProc(g_hMainWnd, WM_LBUTTONUP, 0, MAKELPARAM(-20, -20));
+    Require(!GetCapture() && !g_windowMgr.m_captureWindow
+        && options->m_x == oldX + 30 && options->m_y == oldY + 12,
+        "title double-click did not start a drag or release it outside the window");
     // Source dimensions remain logical when the QML scene changes scale.
+    adapter.syncChat();
     state->setUiScale(1.25);Frames(app,view);
     auto* scaled=Find(view.rootObject(),"chatBattleOptionsWindow");
     const auto scaledRect=scaled->mapRectToScene(scaled->boundingRect());

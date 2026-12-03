@@ -3486,6 +3486,10 @@ void UIWindowMgr::OnLBtnDblClk(int x, int y)
         m_editWindow = hit;
     }
     hit->OnLBtnDblClk(x, y);
+    if (g_hMainWnd && m_captureWindow == hit && hit == m_battleMsgOptionWnd
+        && m_battleMsgOptionWnd->IsDraggingTitle()) {
+        SetCapture(g_hMainWnd);
+    }
 }
 
 void UIWindowMgr::OnLBtnUp(int x, int y)

@@ -7298,3 +7298,9 @@ Commit subject `packet(PK44.04): verify Windows login retry after unsolicited re
 The selected executable's Battle Message options hover handler at `0x4A1110` updates the highlighted row as the pointer moves. The rebuilt window now does the same for the shared native and Qt state and clears the highlight when the pointer leaves. Hovering keeps the filter values intact. The chat render fixture checks row entry, movement, exit and the corresponding Qt row state.
 
 Commit subject `fix(PK09.21): restore Battle Message option hover`.
+
+## 2026-12-03 — PK09.21 Battle Message options double-click
+
+The selected executable's options handler at `0x4A10F0` sends title events to the frame's press handler and consumes row double-clicks. The rebuilt options window now uses the normal title drag path on a double-click and captures the pointer until release. The chat render fixture checks that a filter toggles only once and a drag can finish with the pointer outside the window.
+
+Commit subject `fix(PK09.21): route Battle Message title double-clicks`.

@@ -443,6 +443,12 @@ void UIBattleMsgOptionWnd::OnLBtnDown(int x,int y)
     if(m_view.selected>=0)g_session.m_battleMsgOnOffSet[m_view.selected]=!g_session.m_battleMsgOnOffSet[m_view.selected];
     Invalidate();
 }
+void UIBattleMsgOptionWnd::OnLBtnDblClk(int x,int y)
+{
+    if (y - m_y < 17) {
+        OnLBtnDown(x,y);
+    }
+}
 void UIBattleMsgOptionWnd::OnMouseHover(int x,int y)
 {
     const bool leftWindow = x == -1 && y == -1;
