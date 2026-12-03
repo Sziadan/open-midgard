@@ -266,6 +266,11 @@ def verify_independent_windows_build(record, candidate):
         for item in evidence.values():
             verify_file(item)
     verify_file(build["reference_fixture_inventory"])
+    for role in ("application_reference_fixture_inventory", "standalone_reference_fixture_inventory"):
+        if role in build:
+            fixtures = verify_file(build[role])
+            for item in json.loads(fixtures.read_text(encoding="utf-8")):
+                verify_file(item, fixtures.parent / "source-a")
     for artifacts in build["packaged_runtime_and_archives"].values():
         for item in artifacts:
             verify_file(item)
@@ -528,6 +533,35 @@ def verify_chat_map_handoff(record, candidate):
             "chat map handoff did not enter the destination and exit cleanly")
 
 
+def verify_public_chat_charset(record, candidate):
+    client = candidate["executables"][0]
+    require(record["client"] == client,
+            "multilingual chat capture belongs to different release inputs")
+    evidence = {role: verify_file(item) for role, item in record["evidence"].items()}
+    result = json.loads(evidence["result"].read_text(encoding="utf-8"))
+    require(result["client_sha256"] == client["sha256"],
+            "multilingual chat was recorded with a different executable")
+
+    export_line = "Probe Alpha : Café in Prontera"
+    payload = b"Probe Alpha : |00Caf\xe9 in Prontera\0"
+    headers = {
+        "send": ("sender_c2s", struct.pack("<HH", 0x00F3, len(payload) + 4)),
+        "echo": ("sender_s2c", struct.pack("<HH", 0x008E, len(payload) + 4)),
+        "nearby": ("observer_s2c", struct.pack("<HHI", 0x008D, len(payload) + 8, 2001010)),
+    }
+    for role, (stream, header) in headers.items():
+        frame = header + payload
+        require(result[role] == frame.hex() and evidence[stream].read_bytes().count(frame) == 1,
+                f"multilingual chat {role} differs from the expected Windows-1252 packet")
+    lines = evidence["normal_export"].read_bytes().splitlines()
+    require(result["export_line"] == export_line and lines.count(export_line.encode("utf-8")) == 1,
+            "multilingual chat export lacks the decoded UTF-8 line")
+    trace = evidence["client_trace"].read_bytes()
+    require(b"active packet profile=packetver23" in trace
+            and b"map loading finished world='prontera.rsw'" in trace and b"WinMain returning 0" in trace,
+            "multilingual chat fixture lacked world entry or clean exit")
+
+
 def main():
     manifest = json.loads(MANIFEST.read_text(encoding="utf-8"))
     require(manifest["schema"] == 1, "unsupported release input schema")
@@ -556,6 +590,8 @@ def main():
         verify_mvp(manifest["isolated_mvp"])
     if "isolated_chat_map_handoff" in manifest:
         verify_chat_map_handoff(manifest["isolated_chat_map_handoff"], candidate)
+    if "isolated_public_chat_charset" in manifest:
+        verify_public_chat_charset(manifest["isolated_public_chat_charset"], candidate)
     for record in manifest["tracked_inputs"]:
         verify_file(record)
     tracker = json.loads((ROOT / "docs/packets/state.json").read_text(encoding="utf-8"))

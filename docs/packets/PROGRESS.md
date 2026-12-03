@@ -6878,3 +6878,9 @@ Commit subject `fix(PK09.21): preserve chat history across map transfers`.
 Restored the selected public message charset marker, legacy body encoding and 246-byte payload limit. Fixed the login handoff so the selected service can activate multilingual chat. The isolated Windows fixture verified exact `00F3` transmission, `008E` echo, `008D` delivery and the UTF-8 chat export. [Public chat evidence](evidence/PK09.21-chat-submission.md#multilingual-public-chat-framing)
 
 Commit subject `fix(PK09.21): restore multilingual public chat framing`.
+
+## 2026-12-03 — PK49.03 reproducible multilingual chat candidate
+
+Two clean builds produced the same `6ce1ce81` executable. Seven isolated Windows scenarios verified the promoted executable, including the tagged public-chat round trip, chat transfer, companion startup and skills, and alternate roster refresh. The selected rename and OTP discovery rows remain open under their existing evidence gates. [Staged inputs](evidence/PK49.01-current-inputs.json) [Acceptance record](evidence/PK49.03-release-acceptance-results.md#multilingual-public-chat-release-stage)
+
+Commit subject `packet(PK49.03): stage reproducible multilingual chat fix`.
