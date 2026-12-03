@@ -8864,29 +8864,7 @@ void HandleGuildNotification(CGameMode& mode,const PacketView& packet){
         return;
     }
     std::string message;
-    if (op == 0x0173) {
-        if (n != 3 || p[2] > 5) return;
-        const char* messages[] = {
-            "Guilds are already allied.",
-            "Guild alliance invitation was not accepted.",
-            "Guild alliance invitation accepted.",
-            "Guild alliance could not be formed.",
-            "Your guild has too many alliances.",
-            "Guild alliance request is unavailable.",
-        };
-        message = messages[p[2]];
-    }
-    else if (op == 0x0181) {
-        if (n != 3 || p[2] > 3) return;
-        const char* messages[] = {
-            "Guild opposition registered.",
-            "Your guild has too many opposing guilds.",
-            "Guild opposition is already registered.",
-            "Guild opposition is disabled.",
-        };
-        message = messages[p[2]];
-    }
-    else if(op==0x15f){if(n!=42)return;message="Guild disbanded: "+ExtractFixedPacketString(packet,2,40);}
+    if(op==0x15f){if(n!=42)return;message="Guild disbanded: "+ExtractFixedPacketString(packet,2,40);}
     else if(op==0x15e){
         if (n != 6) return;
         const u32 result = ReadLE32(p + 2);
@@ -9586,6 +9564,41 @@ void HandleGuildInviteAck(CGameMode& mode, const PacketView& packet)
     const auto color = ro::chat::ColorRefToUiRgb(result == 2 ? 0x00FFFF00u : 0x000000FFu);
     ro::commerce::state.status = text;
     RecordChat(mode, text, color, kChatChannelSystem,
+        {ro::chat::NoticeRoute::Normal, ro::chat::NoticeType::Guild, {}});
+}
+
+void HandleGuildRelationAck(CGameMode& mode, const PacketView& packet)
+{
+    if (!packet.data || packet.packetLength != 3) return;
+
+    constexpr const char* allianceMessages[] = {
+        "Guilds are already allied.",
+        "Guild alliance invitation was not accepted.",
+        "Guild alliance invitation accepted.",
+        "Guild alliance could not be formed.",
+        "Your guild has too many alliances.",
+        "Guild alliance request is unavailable.",
+    };
+    constexpr const char* oppositionMessages[] = {
+        "Guild opposition registered.",
+        "Your guild has too many opposing guilds.",
+        "Guild opposition is already registered.",
+        "Guild opposition is disabled.",
+    };
+    const bool alliance = packet.packetId == 0x0173;
+    const auto result = packet.data[2];
+    const auto count = alliance ? std::size(allianceMessages) : std::size(oppositionMessages);
+    if (result >= count) return;
+
+    const auto* fallback = alliance ? allianceMessages[result] : oppositionMessages[result];
+    const auto firstId = alliance ? 394u : 495u;
+    // The selected server adds a disabled result beyond each source message table.
+    ro::UiMessageStrings strings;
+    strings.Load();
+    const auto text = result + 1u < count ? strings.Get(firstId + result, fallback) : fallback;
+    const auto refusalColorRef = alliance ? 0x0000FFFFu : 0x000000FFu;
+    const auto colorRef = result == (alliance ? 2 : 0) ? 0x00FFFF00u : refusalColorRef;
+    RecordChat(mode, text, ro::chat::ColorRefToUiRgb(colorRef), kChatChannelSystem,
         {ro::chat::NoticeRoute::Normal, ro::chat::NoticeType::Guild, {}});
 }
 
@@ -12105,7 +12118,9 @@ void RegisterDefaultGameModePacketHandlers(CGameModePacketRouter& router)
     router.Register(0x0284, HandleNotifyEffect3);
     router.Register(0x0191, HandleTalkboxChatContents);
     router.Register(0x01B4, HandleChangeGuild);
-    for(u16 id:{0x01eb,0x017f,0x0171,0x0173,0x0181,0x015e,0x015f})router.Register(id,HandleGuildNotification);
+    for(u16 id:{0x01eb,0x017f,0x0171,0x015e,0x015f})router.Register(id,HandleGuildNotification);
+    router.Register(0x0173, HandleGuildRelationAck);
+    router.Register(0x0181, HandleGuildRelationAck);
     router.Register(0x0152, HandleGuildEmblem);
     for(u16 id:{0x0122,0x0123,0x01ef,0x0297,0x02d2,0x02e9,0x0124,0x01c5,0x0125,0x012c,
         0x012d,0x0131,0x0132,0x0133,0x0135,0x0136,0x0137,0x0138,

@@ -10265,23 +10265,64 @@ void GuildRelationsAndMenuReplay()
         && router.Dispatch(mode, {0x014E, 7, oversizedMenu.data()})
         && window.relations.size() == 2 && window.relations[1].id == 99 && window.menuFlags == 0x57,
         "malformed guild replies replaced accepted relationships or permissions");
-    g_windowMgr.ClearChatEvents();
-    const std::array<const char*, 4> oppositionMessages{
-        "Guild opposition registered.", "Your guild has too many opposing guilds.",
-        "Guild opposition is already registered.", "Guild opposition is disabled.",
+    constexpr std::size_t guildNoticeFilter = 3;
+    const bool savedFilter = g_session.m_battleMsgOnOffSet[guildNoticeFilter];
+    const int priorChatShow = g_windowMgr.m_chatWndShow;
+    g_windowMgr.ShowChatWindow(true);
+    auto* const chat = g_windowMgr.m_chatWnd;
+    Require(chat, "guild relation replay could not create chat");
+    g_windowMgr.ShowChatWindow(false);
+    ro::UiMessageStrings strings;
+    strings.Load();
+    struct RelationNotice {
+        u8 opcode;
+        u8 result;
+        unsigned messageId;
+        const char* text;
+        u32 color;
     };
-    for (u8 result = 0; result < oppositionMessages.size(); ++result) {
-        receive({0x81, 1, result});
-        Require(g_windowMgr.GetChatEvents().size() == result + 1
-            && g_windowMgr.GetChatEvents().back().text == oppositionMessages[result]
+    constexpr RelationNotice notices[] = {
+        {0x73, 0, 394, "Guilds are already allied.", 0x00FFFF00u},
+        {0x73, 1, 395, "Guild alliance invitation was not accepted.", 0x00FFFF00u},
+        {0x73, 2, 396, "Guild alliance invitation accepted.", 0x0000FFFFu},
+        {0x73, 3, 397, "Guild alliance could not be formed.", 0x00FFFF00u},
+        {0x73, 4, 398, "Your guild has too many alliances.", 0x00FFFF00u},
+        {0x73, 5, 0, "Guild alliance request is unavailable.", 0x00FFFF00u},
+        {0x81, 0, 495, "Guild opposition registered.", 0x0000FFFFu},
+        {0x81, 1, 496, "Your guild has too many opposing guilds.", 0x00FF0000u},
+        {0x81, 2, 497, "Guild opposition is already registered.", 0x00FF0000u},
+        {0x81, 3, 0, "Guild opposition is disabled.", 0x00FF0000u},
+    };
+    for (const auto& notice : notices) {
+        g_windowMgr.ClearChatEvents();
+        const bool battle = notice.color == 0x0000FFFFu;
+        g_session.m_battleMsgOnOffSet[guildNoticeFilter] = battle;
+        receive({notice.opcode, 1, notice.result});
+        const auto expected = notice.messageId ? strings.Get(notice.messageId, notice.text) : notice.text;
+        const auto segments = ro::chat::SplitNotice(expected);
+        const auto matches = [&](const auto& rows) {
+            return rows.size() == segments.size()
+                && std::equal(rows.begin(), rows.end(), segments.begin(), [&](const auto& row, const auto& text) {
+                    return row.text == text && row.color == notice.color;
+                });
+        };
+        const auto& events = g_windowMgr.GetChatEvents();
+        Require(!chat->m_show && events.size() == 1 && events.back().text == expected
+            && events.back().color == notice.color && events.back().source.type == ro::chat::NoticeType::Guild
+            && matches(chat->GetSourceHistory(false))
+            && (battle ? matches(chat->GetSourceHistory(true)) : chat->GetSourceHistory(true).empty())
             && window.relations.size() == 2 && local.guildId == 77 && local.permissions == 5,
-            "opposition feedback changed relations or reported the wrong result");
+            "guild relation reply changed visibility or ownership or lost its source chat notice");
     }
+    g_windowMgr.ClearChatEvents();
+    receive(Unhex("730106"));
     receive(Unhex("810104"));
     const auto oversizedResult = Unhex("81010000");
     Require(router.Dispatch(mode, {0x0181, 4, oversizedResult.data()})
-        && g_windowMgr.GetChatEvents().size() == oppositionMessages.size(),
-        "invalid opposition result posted feedback");
+        && g_windowMgr.GetChatEvents().empty() && !chat->m_show,
+        "invalid guild relation reply changed chat");
+    g_session.m_battleMsgOnOffSet[guildNoticeFilter] = savedFilter;
+    g_windowMgr.ShowChatWindow(priorChatShow != 0);
 
     receive(Unhex("84016300000000000000")); // The same ID is active only as an enemy.
     receive(Unhex("84016300000002000000"));
@@ -15500,13 +15541,15 @@ void GuildReplyProductionSendReplay(bool alliance = false)
                 "Guild alliance invitation accepted.", "Guild alliance could not be formed.",
                 "Your guild has too many alliances.", "Guild alliance request is unavailable.",
             };
+            ro::UiMessageStrings strings;
+            strings.Load();
             g_windowMgr.ClearChatEvents();
             for (u8 result = 0; result < results.size(); ++result) {
                 const std::array<u8, 3> ack{0x73, 1, result};
                 const auto before = g_windowMgr.GetChatEvents().size();
                 Require(router.Dispatch(mode, {0x0173, 3, ack.data()})
                     && g_windowMgr.GetChatEvents().size() == before + 1
-                    && g_windowMgr.GetChatEvents().back().text == results[result],
+                    && g_windowMgr.GetChatEvents().back().text == (result == 5 ? results[result] : strings.Get(394 + result, results[result])),
                     "alliance feedback did not report the selected result");
             }
             const auto before = g_windowMgr.GetChatEvents().size();
