@@ -100,6 +100,7 @@ public:
 
     void OpenCreateDialog();
     void OpenConfigureDialog();
+    void ApplyServerExpShare();
     bool GetDisplayDataForQt(DisplayData* outData) const;
     bool CanEditSettings() const;
 

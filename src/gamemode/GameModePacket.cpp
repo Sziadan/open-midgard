@@ -9801,12 +9801,25 @@ void HandlePartyOptionChanged(CGameMode& mode, const PacketView& packet)
     if (expOption > 2) {
         return;
     }
-    if (expOption == 2) {
-        RecordChat(mode, "Cannot change EXP sharing right now.", 0x00FF4040, kChatChannelSystem);
-    } else {
+    if (expOption != 2) {
         g_session.m_partyExpShare = expOption != 0;
     }
+    if (auto* options = g_windowMgr.m_partyOptionWnd) {
+        options->ApplyServerExpShare();
+    }
 
+    g_windowMgr.SendMsg(3, 0, 0, 0, 0);
+    ro::UiMessageStrings strings;
+    strings.Load();
+    std::string notice;
+    if (expOption == 2) {
+        notice = strings.Get(373, "Cannot change EXP sharing right now.");
+    } else {
+        const auto choice = expOption ? strings.Get(288, "Even Share") : strings.Get(287, "Each Take");
+        notice = strings.Get(291, "Party Settings") + " - " + strings.Get(292, "How to share EXP") + " : " + choice;
+    }
+    RecordChat(mode, notice, ro::chat::ColorRefToUiRgb(0x0000FFFFu), kChatChannelSystem,
+        {ro::chat::NoticeRoute::Normal, ro::chat::NoticeType::PartySetup, {}});
     g_session.RefreshPartyUI();
 }
 

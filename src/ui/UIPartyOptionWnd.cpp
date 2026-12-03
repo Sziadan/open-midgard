@@ -482,6 +482,16 @@ void UIPartyOptionWnd::OpenConfigureDialog()
     Invalidate();
 }
 
+void UIPartyOptionWnd::ApplyServerExpShare()
+{
+    if (m_mode == ModeCreate) {
+        CloseDialog();
+        return;
+    }
+    m_expShareOption = g_session.m_partyExpShare ? 1 : 0;
+    Invalidate();
+}
+
 bool UIPartyOptionWnd::CanEditSettings() const {return g_session.GetNumParty()==0 || g_session.m_amIPartyMaster;}
 
 bool UIPartyOptionWnd::CanEditChoice(int groupId) const

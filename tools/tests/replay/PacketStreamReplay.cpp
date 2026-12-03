@@ -13166,10 +13166,69 @@ void PartyOptionChangeResultProductionReceiveReplay()
     const bool savedExpShare = g_session.m_partyExpShare;
     const bool savedItemCollectType = g_session.m_itemCollectType;
     const bool savedItemDivType = g_session.m_itemDivType;
+    constexpr std::size_t partySetupFilter = 10;
+    const bool savedFilter = g_session.m_battleMsgOnOffSet[partySetupFilter];
+    const bool savedMaster = g_session.m_amIPartyMaster;
+    const int priorChatShow = g_windowMgr.m_chatWndShow;
     g_session.m_partyExpShare = true;
     g_session.m_itemCollectType = false;
     g_session.m_itemDivType = true;
+    g_session.m_amIPartyMaster = true;
+    g_session.m_battleMsgOnOffSet[partySetupFilter] = false;
+    g_windowMgr.ShowChatWindow(true);
+    auto* const chat = g_windowMgr.m_chatWnd;
     g_windowMgr.ClearChatEvents();
+    g_windowMgr.ShowChatWindow(false);
+    auto* const settings = static_cast<UIPartyOptionWnd*>(g_windowMgr.MakeWindow(UIWindowMgr::WID_PARTYOPTIONWND));
+    Require(chat && settings, "party option result replay could not create the managed windows");
+    settings->OpenConfigureDialog();
+    const auto choices = [&]() {
+        UIPartyOptionWnd::DisplayData display;
+        Require(g_windowMgr.m_partyOptionWnd == settings && settings->GetDisplayDataForQt(&display),
+            "party settings closed unexpectedly on confirmation");
+        return display.choices;
+    };
+    const auto checkConfirmedChoices = [&](int expChoice) {
+        const auto rows = choices();
+        const auto selected = [&](int group, int option) {
+            return std::any_of(rows.begin(), rows.end(), [&](const auto& row) {
+                return row.groupId == group && row.optionId == option && row.selected;
+            });
+        };
+        Require(selected(UIPartyOptionWnd::GroupExpShare, expChoice)
+            && selected(UIPartyOptionWnd::GroupItemShare, 0) && selected(UIPartyOptionWnd::GroupItemSharingType, 1),
+            "party settings did not reflect the confirmed EXP value and retained loot choices");
+    };
+    ro::UiMessageStrings strings;
+    strings.Load();
+    const std::string expLabel = strings.Get(291, "Party Settings") + " - " + strings.Get(292, "How to share EXP") + " : ";
+    const auto checkNotice = [&](const std::string& expected, bool battle) {
+        const auto& events = g_windowMgr.GetChatEvents();
+        Require(chat->m_show && events.size() == 1 && events.back().text == expected
+            && events.back().color == 0x00FFFF00u && events.back().source.route == ro::chat::NoticeRoute::Normal
+            && events.back().source.type == ro::chat::NoticeType::PartySetup,
+            "party option acknowledgement did not open chat and post the expected party setup notice");
+        const auto segments = ro::chat::SplitNotice(expected);
+        const auto matches = [&](const auto& history) {
+            return history.size() == segments.size()
+                && std::equal(history.begin(), history.end(), segments.begin(), [](const auto& row, const auto& text) {
+                    return row.text == text && row.color == 0x00FFFF00u;
+                });
+        };
+        Require(matches(chat->GetSourceHistory(false))
+            && (battle ? matches(chat->GetSourceHistory(true)) : chat->GetSourceHistory(true).empty()),
+            "party setup notice did not follow ST and the BT filter");
+        g_windowMgr.ClearChatEvents();
+        g_windowMgr.ShowChatWindow(false);
+    };
+    const auto draftRows = choices();
+    const auto draft = std::find_if(draftRows.begin(), draftRows.end(), [](const auto& row) {
+        return row.groupId == UIPartyOptionWnd::GroupExpShare && row.optionId == 0;
+    });
+    Require(draft != draftRows.end() && draft->enabled, "cannot select a test EXP draft");
+    settings->OnLBtnDown(draft->x + 1, draft->y + 1);
+    settings->OnLBtnUp(draft->x + 1, draft->y + 1);
+    checkConfirmedChoices(0);
     CGameMode mode;
     TestConnection connection;
     CGameModePacketRouter& router = GetProductionGameModePacketRouter();
@@ -13182,30 +13241,34 @@ void PartyOptionChangeResultProductionReceiveReplay()
     Require(deniedResult.packetsProcessed == 1 && deniedResult.packetsDispatched == 1
         && g_session.m_partyExpShare && !g_session.m_itemCollectType && g_session.m_itemDivType,
         "denied party-option result changed the local option cache");
-    Require(g_windowMgr.GetChatEvents().size() == 1
-        && g_windowMgr.GetChatEvents().back().text == "Cannot change EXP sharing right now.",
-        "denied party-option result did not queue its system notice");
+    checkConfirmedChoices(1);
+    checkNotice(strings.Get(373, "Cannot change EXP sharing right now."), false);
 
     const std::vector<u8> disabled{0x01,0x01,0x00,0x00,0x00,0x00};
     Require(connection.QueueBytes(std::vector<u8>(disabled.begin(), disabled.begin() + 5)),
         "could not queue partial party-option result");
     const GameModePacketLoopResult partial = ProcessGameModePacketLoop(mode, connection, router, 1);
-    Require(partial.packetsProcessed == 0 && g_session.m_partyExpShare,
+    Require(partial.packetsProcessed == 0 && g_session.m_partyExpShare && !chat->m_show && g_windowMgr.GetChatEvents().empty(),
         "partial party-option result mutated EXP state");
+    g_session.m_battleMsgOnOffSet[partySetupFilter] = true;
     Require(connection.QueueBytes(std::vector<u8>(disabled.begin() + 5, disabled.end())),
         "could not complete party-option result");
     const GameModePacketLoopResult disabledResult = ProcessGameModePacketLoop(mode, connection, router, 1);
     Require(disabledResult.packetsProcessed == 1 && !g_session.m_partyExpShare
         && !g_session.m_itemCollectType && g_session.m_itemDivType,
         "six-byte party-option success did not update EXP while retaining item cache");
+    checkConfirmedChoices(0);
+    checkNotice(expLabel + strings.Get(287, "Each Take"), true);
 
     const std::array<u8, 7> oversizedOption{1, 1, 1, 0, 0, 0};
     Require(router.Dispatch(mode, {0x0101, 7, oversizedOption.data()}),
         "party option result handler is missing");
     Require(connection.QueueBytes({1, 1, 3, 0, 0, 0})
         && ProcessGameModePacketLoop(mode, connection, router, 1).packetsDispatched == 1
-        && !g_session.m_partyExpShare && !g_session.m_itemCollectType && g_session.m_itemDivType,
+        && !g_session.m_partyExpShare && !g_session.m_itemCollectType && g_session.m_itemDivType
+        && !chat->m_show && g_windowMgr.GetChatEvents().empty(),
         "invalid party option response changed server-confirmed options");
+    checkConfirmedChoices(0);
 
     const std::vector<u8> enabled{0x01,0x01,0x01,0x00,0x00,0x00};
     Require(connection.QueueBytes(enabled), "could not queue successful party-option result");
@@ -13213,10 +13276,22 @@ void PartyOptionChangeResultProductionReceiveReplay()
     Require(enabledResult.packetsProcessed == 1 && g_session.m_partyExpShare
         && !g_session.m_itemCollectType && g_session.m_itemDivType,
         "party-option EXP enable result changed the unrelated item cache");
+    checkConfirmedChoices(1);
+    checkNotice(expLabel + strings.Get(288, "Even Share"), true);
+
+    settings->OpenCreateDialog();
+    Require(connection.QueueBytes(enabled)
+        && ProcessGameModePacketLoop(mode, connection, router, 1).packetsDispatched == 1
+        && !g_windowMgr.m_partyOptionWnd,
+        "valid party option reply did not retire the separate create layout");
+    checkNotice(expLabel + strings.Get(288, "Even Share"), true);
 
     g_session.m_partyExpShare = savedExpShare;
     g_session.m_itemCollectType = savedItemCollectType;
     g_session.m_itemDivType = savedItemDivType;
+    g_session.m_amIPartyMaster = savedMaster;
+    g_session.m_battleMsgOnOffSet[partySetupFilter] = savedFilter;
+    g_windowMgr.ShowChatWindow(priorChatShow != 0);
     g_windowMgr.ClearChatEvents();
     std::cout << "{\"case_id\":\"party_option_change_result_production_receive\",\"contract_id\":\"PK46.02\",\"fixture_id\":\"PK46.02-map-party-option-change-request\",\"denial_keeps_cache\":true,\"partial_frame_buffered\":true,\"six_byte_response_updates_exp_only\":true,\"outcome\":\"PASS\"}" << std::endl;
 }
