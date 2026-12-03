@@ -1,0 +1,11 @@
+diff --git a/db/pre-re/skill_db.yml b/db/pre-re/skill_db.yml
+--- a/db/pre-re/skill_db.yml
++++ b/db/pre-re/skill_db.yml
+@@ -23642,6 +23642,7 @@
+           Amount: -4
+         - Level: 5
+           Amount: -5
++    Status: CursedCircle_Target
+   - Id: 2335
+     Name: SR_LIGHTNINGWALK
+     Description: Lightning Walk

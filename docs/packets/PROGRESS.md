@@ -7128,3 +7128,9 @@ Commit subject `fix(PK45.03): hold live Blade Stop through release`.
 The selected Swoo and Ska expiry snapshots exposed a missing scale in the billboard renderer. The same geometry now drives the rendered sprite and targeting bounds. The muted Windows observer saw the Poring shrink to half width, restore on clear, and return at full size after leaving during a second active effect. Three focused checks passed. [Live ShowEFST evidence](evidence/PK22.02-showefst-shared-visuals.md#live-swoo-scale-and-map-transition)
 
 Commit subject `fix(PK22.02): apply ShowEFST scale to actor billboards`.
+
+## 2026-12-03 — PK45.03 live Cursed Circle target expiry
+
+Two tracked server patches restore the pre-renewal binding and count actual targets. The isolated Windows observer verified that the first `0196` clear released only one target. The caster pose and second target held until the reversed final `01D1`. Four focused checks passed. [Live Cursed Circle](evidence/PK45.03-blade-stop.md#live-cursed-circle-with-two-targets)
+
+Commit subject `fix(PK45.03): verify Cursed Circle staged release`.

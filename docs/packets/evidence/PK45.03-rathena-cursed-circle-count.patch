@@ -1,0 +1,23 @@
+diff --git a/src/map/skills/acolyte/cursedcircle.cpp b/src/map/skills/acolyte/cursedcircle.cpp
+--- a/src/map/skills/acolyte/cursedcircle.cpp
++++ b/src/map/skills/acolyte/cursedcircle.cpp
+@@ -29,7 +29,18 @@
+ 	}
+ 
+ 	clif_skill_damage(*src, *target, tick, status_get_amotion(src), 0, DMGVAL_IGNORE, 1, getSkillId(), skill_lv, DMG_SINGLE);
+-	int32 count = map_forcountinrange(skill_area_sub, src, skill_get_splash(getSkillId(), skill_lv), (sd) ? sd->spiritball_old : 15, // Assume 15 spiritballs in non-characters
++	// skill_area_sub returns the no-damage handler result, which is zero for this skill.
++	// Count actual applied bindings so the sphere cost and last-target release agree.
++	const int32 count = map_forcountinrange([](block_list* victim, va_list args) -> int32 {
++		va_list caster_args;
++		va_copy(caster_args, args);
++		const auto* caster = va_arg(caster_args, block_list*);
++		va_end(caster_args);
++		skill_area_sub(victim, args);
++		const status_change* statuses = status_get_sc(victim);
++		const status_change_entry* binding = statuses ? statuses->getSCE(SC_CURSEDCIRCLE_TARGET) : nullptr;
++		return binding && binding->val2 == caster->id;
++	}, src, skill_get_splash(getSkillId(), skill_lv), sd ? sd->spiritball_old : 15,
+ 		BL_CHAR, src, getSkillId(), skill_lv, tick, flag | BCT_ENEMY | 1, skill_castend_nodamage_id);
+ 	if (sd)
+ 		pc_delspiritball(sd, count, 0);

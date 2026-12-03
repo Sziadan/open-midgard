@@ -121,6 +121,11 @@ void BladeStopReplay()
     Require(!first->IsMotionFrozen() && second->IsMotionFrozen()
             && player.GetRenderTint() == gray && player.m_forceStateEndTick == playerDeadline,
         "Cursed Circle status expiry failed to release only the expiring target");
+    player.SetAction(0, 4, 0);
+    int heldAction = 0, heldMotion = 0;
+    Require(!player.m_isForceState && player.GetBladeStopPose(heldAction, heldMotion)
+            && heldAction == 96 + player.Get8Dir(player.m_roty) && heldMotion == 4,
+        "post-cast idle reset dropped a Cursed Circle pose while a target remained bound");
     second->SetShowEfst(0x20);
     dispatch(frame(secondAid, accountAid, 0));
     status(accountAid, 416, false);

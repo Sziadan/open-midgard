@@ -4496,7 +4496,9 @@ void CRenderObject::SetPacketBladeStop(bool source, bool target)
 
 bool CRenderObject::GetBladeStopPose(int& action, int& motion)
 {
-    if (m_bladeStop != BladeStopPresentation::Pose && !HasBladeStopForceAnimation()) {
+    // A normal post-cast motion can reset the force state while the pair is still active.
+    const bool packetHold = m_packetBladeStopSource && !m_isForceState && !m_isForceState2 && !m_isForceState3;
+    if (m_bladeStop != BladeStopPresentation::Pose && !HasBladeStopForceAnimation() && !packetHold) {
         return false;
     }
     action = 96 + Get8Dir(m_roty);
