@@ -1150,6 +1150,40 @@ def verify_focused_windows_reproduction(record):
                 f"{name} lacks Windows world entry or clean exit")
 
 
+def verify_isolated_pickup_reproduction(record):
+    build = verify_windows_reproduction_files(record)
+    for artifacts in build["independent_build_output"].values():
+        arguments = (ROOT / artifacts["configure_arguments"]["path"]).read_text(encoding="utf-8-sig")
+        require("-DRO_ENABLE_DEV_DEPLOY=OFF" in arguments.splitlines(),
+                "pickup reproduction had development deployment enabled")
+
+    client_dir = (ROOT / build["candidate"]["path"]).parent
+    inventory = verify_file(build["package_inputs"])
+    for item in json.loads(inventory.read_text(encoding="utf-8")):
+        verify_file(item, client_dir)
+
+    run = build["isolated_pickup"]
+    require(run["client"]["sha256"] == build["candidate"]["sha256"],
+            "isolated pickup used a different client executable")
+    evidence = {name: verify_file(item).read_bytes() for name, item in run.items()
+                if name != "client"}
+    verify_file(run["client"])
+    trace = evidence["client_trace"]
+    require(b"[PacketProfile] active map gameplay send profile=packetver23" in trace
+            and 0 <= trace.find(b"OnInit world='prontera.rsw'") < trace.find(b"WinMain returning 0")
+            and b"unknown recv packet; disconnecting" not in trace,
+            "isolated pickup lacks selected-profile world entry and normal exit")
+    require(evidence["wire_send"].count(struct.pack("<HHI", 0x00F5, 0, 34)) == 1
+            and evidence["wire_send"].count(struct.pack("<HHI", 0x00F5, 0, 35)) == 1
+            and evidence["wire_receive"].count(bytes.fromhex("b802488c1e00a20f0100000000000000000000020006")) == 1
+            and b"Packaged Windows party loot passed" in evidence["run_log"],
+            "isolated pickup is missing the two clicks or the member's loot notice")
+    notice = b"Fixture Loot Member has acquired Fabre Card."
+    require(evidence["battle_chat"].count(notice) == 1 and notice not in evidence["normal_chat"]
+            and evidence["normal_chat"].count(b"You got Pupa Card (1).") == 1,
+            "isolated pickup chat exports have the wrong recipients")
+
+
 def main():
     manifest = json.loads(MANIFEST.read_text(encoding="utf-8"))
     require(manifest["schema"] == 1, "unsupported release input schema")
@@ -1208,6 +1242,8 @@ def main():
         verify_npc_progress_stage(manifest["isolated_npc_progress"])
     if "focused_windows_reproduction" in manifest:
         verify_focused_windows_reproduction(manifest["focused_windows_reproduction"])
+    if "isolated_pickup_reproduction" in manifest:
+        verify_isolated_pickup_reproduction(manifest["isolated_pickup_reproduction"])
     for record in manifest["tracked_inputs"]:
         verify_file(record)
     tracker = json.loads((ROOT / "docs/packets/state.json").read_text(encoding="utf-8"))
@@ -1231,6 +1267,8 @@ def main():
         print("Verified the separately staged NPC progress package, Windows session and two focused checks.")
     if "focused_windows_reproduction" in manifest:
         print("Verified the newer reproducible Windows candidate and its focused dialogue and combat evidence.")
+    if "isolated_pickup_reproduction" in manifest:
+        print("Verified the reproducible Windows candidate for isolated world entry and shared pickup.")
     if "independent_windows_reproduction" in manifest:
         counts = verify_independent_windows_build(manifest["independent_windows_reproduction"], candidate)
         print(f"Verified the independent Windows builds and their regression reports. {counts}")

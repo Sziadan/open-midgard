@@ -7274,3 +7274,9 @@ Commit subject `packet(PK45.03): verify remote Windows shield rendering`.
 Vulkan framebuffer captures confirmed that the selected server's shared Fabre Card notice appeared in cyan under Battle Message and that the local Pupa Card award appeared under Regular Message. Both ground clicks, the party-only recipient scope, the chat exports and the saved inventories passed again with sound effects muted.
 
 Commit subject `packet(PK46.02): verify rendered Windows party loot notice`.
+
+## 2026-12-03 — PK49.04 reproducible Windows shared pickup candidate
+
+Two clean builds produced the same deployment-disabled Windows executable. The exact package entered Prontera and passed the shared pickup workflow with sound effects muted. The release-input checker verifies this focused candidate alongside the previous snapshots. The OldRO installation still has the earlier executable and reports `packetver23`.
+
+Commit subject `packet(PK49.04): pin reproducible shared pickup candidate`.

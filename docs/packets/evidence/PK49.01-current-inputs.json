@@ -268,18 +268,18 @@
     },
     {
       "path": "docs/packets/evidence/PK47.03.001-guarded-map-registration-audit.csv",
-      "sha256": "2120d764021ca1eb3f7252749f03b345aa7833355ee89797af2f5c02e751addf",
-      "bytes": 166842
+      "sha256": "ca43d3352540c456908c06033776646ffbefcba52925cd81cad50ba67ce69ef6",
+      "bytes": 167004
     },
     {
       "path": "docs/packets/evidence/PK46.02-c2s-map-request-inventory.csv",
-      "sha256": "e823a305a2f5fc0114ccfe283b6cdd44aadc6b0d163bcad3d365eff5c4fa0fa7",
-      "bytes": 49401
+      "sha256": "eadc413767f557b6c50a12f58bf79d67a1e530458e5bef8fbcafa2180013fed7",
+      "bytes": 49616
     },
     {
       "path": "docs/packets/evidence/PK48.04-remaining-acceptance.md",
-      "sha256": "150eb2bbda3f590806585700b11ca7de2b3783820d681e93ba58ee8c9b59a0bc",
-      "bytes": 16777
+      "sha256": "d92d7d62bedc941293e3dc97510026078cf918faf4376533e362716d6c30aa1d",
+      "bytes": 16831
     },
     {
       "path": "docs/packets/evidence/PK49.02-live-acceptance-checklist.md",
@@ -288,8 +288,8 @@
     },
     {
       "path": "tools/check_packet_release_inputs.py",
-      "sha256": "e56ff3cf4d355f3fc538c2b56330c17455fbb2c9bc3237025c5d184a9a4c675d",
-      "bytes": 76770
+      "sha256": "a1caff478213295952105a11609a7593ea527d4925e436ebf39889abcbd7c2e3",
+      "bytes": 79184
     }
   ],
   "baseline_open_steps": [
@@ -5779,5 +5779,10 @@
     "path": "build-pk49-current/release-inputs-6ad27067/focused-reproduction.json",
     "bytes": 9292,
     "sha256": "b2868442762ee95620e24037867c063bba76a44e0f731fe1393bf7af91bc72d0"
+  },
+  "isolated_pickup_reproduction": {
+    "path": "build-pk49-current/release-inputs-8b744073/candidate-reproduction.json",
+    "bytes": 335131,
+    "sha256": "a56909dd2bc50725dda0fde9632fee7bca8f9d4f144cfc5422822c2e5fbd020b"
   }
 }
