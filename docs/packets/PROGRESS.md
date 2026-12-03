@@ -7056,3 +7056,9 @@ Commit subject `test(PK45.03): capture live Arrow Shower projectiles`.
 The patched selected server accepted a three-item expired stack from cart and sent the acquisition, the rental expiry notice, the full-count inventory deletion, and the cart deletion. The muted Windows client displayed acquisition and expiry. Logout persistence contained only the permanent controls, and the focused rental render replay passed. [Live rental expiry evidence](evidence/PK33.05-rental-expiry.md#selected-live-expired-cart-stack)
 
 Commit subject `test(PK33.05): verify live expired rental stack removal`.
+
+## 2026-12-03 — PK33.05 live Cart panel expiry
+
+The muted Windows client dragged the expired stack from Cart into Inventory and confirmed quantity three. Its own `0127` triggered the full selected expiry sequence. Both UI grids showed only the permanent controls afterward, and logout persisted the same contents. [Cart panel evidence](evidence/PK33.05-rental-expiry.md#windows-cart-panel-end-to-end)
+
+Commit subject `test(PK33.05): verify expired rental through Cart panel`.
