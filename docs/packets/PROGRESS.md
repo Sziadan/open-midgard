@@ -7220,3 +7220,9 @@ Commit subject `packet(PK47.04): trace historical recruitment field origins`.
 The eight-byte November 2 `0890` occupies the canonical battlefield join request slot. The pinned November 2010 client registers that slot as `07EC` between the battlefield list and join replies. The April 10 and April 18 clients use `08A2` and `0363` in the same slot. The registration comparison supports client-to-map direction and the canonical battlefield-number and team-selection layout. The exact November send site, reachable trigger and field bytes on the wire remain open. The new checker verifies the pinned registration sequence and the sampled battlefield reply defaults. [Comparison and reproduction command](evidence/PK47.04-adjacent-0890-routing.md#eight-byte-battlefield-join-registration)
 
 Commit subject `packet(PK47.04): identify the November battlefield join slot`.
+
+## 2026-12-03 — PK47.04 recruitment window and 08F4 boundaries
+
+The February 29 and May 25 clients contain the additional party recruitment windows and dispatch four surrounding recruitment packets. The February 14 and June 5 builds lack those window types and take the map default for the four packets. All four clients register `08F4` as six bytes and take the map default. The separate May 25 effect switch uses numeric `08F4` for `effect/enervation.wav`. Direction, payload and final disposition for the wire packet remain open. [Comparison and reproduction command](evidence/PK47.04-adjacent-0890-routing.md#recruitment-window-comparison)
+
+Commit subject `packet(PK47.04): bracket historical recruitment routing`.
