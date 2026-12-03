@@ -4,7 +4,7 @@
 
 ## Next packet checkpoint
 
-**Latest staged Windows build.** Two clean builds of `6f5d96cb` matched. The exact package entered Prontera and passed focused live party booking and emblem picker checks on the selected isolated services. The full regression reports remain pinned to `9d370580`. [Current package evidence](evidence/PK49.04-independent-windows-build.md#guild-and-booking-windows-candidate) [Forced-pose evidence](evidence/PK49.04-independent-windows-build.md#forced-pose-windows-candidate) [Deployed checklist](evidence/PK49.02-live-acceptance-checklist.md)
+**Latest staged Windows build.** Two clean builds of `b091adb0` matched. The exact package entered Prontera and verified actor lookup, typed whisper delivery, and player-menu whisper delivery on the isolated selected services. The most recent full regression reports cover `9d370580`. [Current package evidence](evidence/PK49.04-independent-windows-build.md#actor-and-whisper-windows-candidate) [Guild and booking evidence](evidence/PK49.04-independent-windows-build.md#guild-and-booking-windows-candidate) [Deployed checklist](evidence/PK49.02-live-acceptance-checklist.md)
 
 **Party booking.** The selected isolated client verified registration, duplicate refusal, unacknowledged deletion and successful re-registration in one map session. [Booking evidence](evidence/PK43.03-selected-party-booking.md#isolated-windows-booking-lifecycle)
 

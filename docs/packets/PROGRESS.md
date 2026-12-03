@@ -7440,3 +7440,7 @@ The isolated French Windows client displayed the accented name from the selected
 ## 2026-12-03 — Native Vulkan world entry and actor hover
 
 The Qt-disabled Windows client now presents the loading frame and enters Prontera on the isolated selected server. Once in the map, the Russian client renders `Ветер` on a Windows system using a different ANSI code page. [World entry evidence](evidence/PK05.05-world-entry.md#native-windows-loading-frame-on-vulkan) [Actor lookup evidence](evidence/PK46.02-map-actor-name-request.md#native-windows-hover-name)
+
+## 2026-12-03 — Staged Windows actor and whisper candidate
+
+Two independent builds reproduced `b091adb0` byte for byte. The staged Qt package entered Prontera, displayed the accented actor name, and delivered both typed and player-menu whispers on the isolated selected services. [Package evidence](evidence/PK49.04-independent-windows-build.md#actor-and-whisper-windows-candidate)

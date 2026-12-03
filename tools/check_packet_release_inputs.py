@@ -1348,6 +1348,46 @@ def verify_isolated_guild_booking_reproduction(record, selected_services):
             "emblem capture lacks the accepted bitmap or the server refusal")
 
 
+def verify_isolated_actor_whisper_reproduction(record, selected_services):
+    build, _ = verify_staged_windows_reproduction(record)
+    inventory = verify_file(build["reference_inputs"])
+    references = json.loads(inventory.read_text(encoding="utf-8-sig"))
+    for variant in ("a", "b"):
+        for item in references:
+            verify_file(item, inventory.parent / f"source-{variant}" / "Ref")
+
+    evidence = {name: verify_file(item) for name, item in build["isolated_actor_whisper"].items()}
+    result = json.loads(evidence["result"].read_text(encoding="utf-8"))
+    require(result["executable_sha256"] == build["candidate"]["sha256"]
+            and result["services"] == selected_services["executables"],
+            "actor and whisper capture used different client or server binaries")
+    trace = evidence["client_trace"].read_bytes()
+    require(b"active map gameplay send profile=packetver23" in trace
+            and 0 <= trace.find(b"map loading finished world='prontera.rsw'") < trace.find(b"WinMain returning 0"),
+            "actor and whisper capture lacks selected world entry or clean exit")
+
+    name = b"Whisp\xe9r".ljust(24, b"\0")
+    actor_id = (2001998).to_bytes(4, "little")
+    name_request = bytes.fromhex(result["actor_request"])
+    name_reply = bytes.fromhex(result["actor_reply"])
+    require(len(name_request) == 11 and name_request[:2] == b"\x8c\x00"
+            and name_request[7:] == actor_id
+            and len(name_reply) == 102 and name_reply[:30] == b"\x95\x01" + actor_id + name,
+            "actor lookup did not preserve the selected profile and raw recipient")
+
+    bodies = (b"Recipient typed message\0", b"Recipient context message\0")
+    sent = [bytes.fromhex(frame) for frame in result["requests"]]
+    delivered = [bytes.fromhex(frame) for frame in result["peer_deliveries"]]
+    expected = [b"\x96\x00" + (28 + len(body)).to_bytes(2, "little") + name + body for body in bodies]
+    require(sent == expected and result["replies"] == ["980000", "980000"]
+            and len(delivered) == len(bodies)
+            and all(frame[:2] == b"\x97\x00" and frame[28:] == body for frame, body in zip(delivered, bodies)),
+            "both accented whispers must reach the peer and receive success replies")
+    verify_wire_sequence(evidence["client_wire"], [name_request, *sent], "actor and whisper requests")
+    acknowledgements = [bytes.fromhex(frame) for frame in result["replies"]]
+    verify_wire_sequence(evidence["server_wire"], [name_reply, *acknowledgements], "actor and whisper replies")
+
+
 def main():
     manifest = json.loads(MANIFEST.read_text(encoding="utf-8"))
     require(manifest["schema"] == 1, "unsupported release input schema")
@@ -1415,6 +1455,9 @@ def main():
     if "isolated_guild_booking_reproduction" in manifest:
         verify_isolated_guild_booking_reproduction(
             manifest["isolated_guild_booking_reproduction"], manifest["isolated_selected_reference"])
+    if "isolated_actor_whisper_reproduction" in manifest:
+        verify_isolated_actor_whisper_reproduction(
+            manifest["isolated_actor_whisper_reproduction"], manifest["isolated_selected_reference"])
     for record in manifest["tracked_inputs"]:
         verify_file(record)
     tracker = json.loads((ROOT / "docs/packets/state.json").read_text(encoding="utf-8"))
@@ -1446,6 +1489,8 @@ def main():
         print("Verified the reproducible Windows candidate and its isolated Chain Combo and Combo Finish poses.")
     if "isolated_guild_booking_reproduction" in manifest:
         print("Verified the reproducible Windows candidate and its isolated guild emblem and party booking cases.")
+    if "isolated_actor_whisper_reproduction" in manifest:
+        print("Verified the reproducible Windows candidate and its isolated actor lookup and whisper cases.")
     if "independent_windows_reproduction" in manifest:
         counts = verify_independent_windows_build(manifest["independent_windows_reproduction"], candidate)
         print(f"Verified the independent Windows builds and their regression reports. {counts}")
