@@ -273,8 +273,8 @@
     },
     {
       "path": "docs/packets/evidence/PK47.03.001-guarded-map-registration-audit.csv",
-      "sha256": "092dda75d3e6ba4699331a0fa2000abb4807288e943298fb366ffea91699bd17",
-      "bytes": 164638
+      "sha256": "57f28dc1ef972a4b6b31edc96246d71f361b6f72b938692d1567600bdab577a4",
+      "bytes": 164963
     },
     {
       "path": "docs/packets/evidence/PK46.02-c2s-map-request-inventory.csv",

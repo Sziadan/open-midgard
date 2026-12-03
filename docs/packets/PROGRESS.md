@@ -6848,3 +6848,9 @@ Commit subject `test(PK49.02): verify release inputs and complete the live check
 Pinned source `714789cd`, the Windows Release package, and fresh 227 application and 484 standalone test results. The packaged client signed in, entered Prontera, received both companion snapshots, walked, and exited cleanly on the selected services. The archived manifest retains the prior `332e10f1` package and its America and Taiwan disconnect results. This advances local release evidence for PK49.03. Deployed and physical input acceptance remain open. [Release inputs](evidence/PK49.01-current-inputs.json) [Isolated stage results](evidence/PK49.03-release-acceptance-results.md#chat-and-storage-handoff-stage)
 
 Commit subject `test(PK49.03): restage chat and storage handoff candidate`.
+
+## 2026-12-03 — PK47.04 historical character routes
+
+Verified the 30-byte `08FC` rename request, six-byte `08FD` result, and 146-byte `08E3` character record in the November 2011 and April 2012 archived clients. The April receive tables take the default branch for `08F4` in both modes. The guarded directions and the historical `08E3` server writers remain open. [Character route evidence](evidence/PK47.04-2011-2012-character-routes.md)
+
+Commit subject `test(PK47.04): verify historical character routes`.
