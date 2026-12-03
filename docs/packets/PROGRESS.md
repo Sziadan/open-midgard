@@ -7346,3 +7346,9 @@ Commit subject `packet(PK49.04): verify full staged Windows regression gate`.
 The selected server sent a 762 ms combo duration. The previous Windows build rendered the follow-up pose for 47 ms. The fixed renderer held the same pose for 766 ms, then returned to idle. Both application replays and three standalone checks passed. Skill 273 Combo Finish playback remains open. [Live verification and captures](evidence/PK45.03-combo-delay.md#isolated-windows-skill-272-pose-playback)
 
 Commit subject `fix(PK45.03): keep forced poses through the motion deadline`.
+
+## 2026-12-03 — PK45.03 live Combo Finish pose
+
+The corrected Windows client displayed Combo Finish for 93 ms after two server combo windows of 762 ms. The selected server recorded the full three-skill chain, one spirit sphere spent and 323 damage on the final hit. The timed Windows capture confirmed native playback. [Combo Finish evidence](evidence/PK45.03-combo-delay.md#isolated-windows-skill-273-pose-playback)
+
+Commit subject `packet(PK45.03): verify isolated Combo Finish playback`.
