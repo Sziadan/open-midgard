@@ -70,8 +70,12 @@ void UIGuildWnd::CloseGuildCombo()
 {
     if (auto* combo = GetGuildCombo()) g_windowMgr.DeleteWindow(combo);
 }
-void UIGuildWnd::SendRefreshRequests(){
+void UIGuildWnd::RequestMenuFlags()
+{
     const char permissions[2]={0x4d,0x01};CRagConnection::instance()->SendPacket(permissions,2);
+}
+void UIGuildWnd::SendRefreshRequests(){
+    RequestMenuFlags();
     if(!g_session.m_localGuild.guildId)return;
     for(unsigned char type=0;type<=4;++type){const char request[6]={0x4f,0x01,static_cast<char>(type),0,0,0};CRagConnection::instance()->SendPacket(request,6);}
 }

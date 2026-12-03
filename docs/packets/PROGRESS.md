@@ -7382,3 +7382,7 @@ Commit subject `packet(PK45.03): verify isolated spirit-sphere rendering`.
 The selected isolated server sent `01B4` when a character joined a guild, when the emblem version changed and when the character left. The packaged observer requested both bitmap versions, displayed each on the same actor and cleared the nameplate emblem on departure. The focused guild-join presence replay and Change Guild check passed. [Live lifecycle](evidence/PK45.03-actor-guild-change.md#isolated-windows-actor-emblem-lifecycle)
 
 Commit subject `packet(PK45.03): verify live actor emblem lifecycle`.
+
+## 2026-12-03 — PK46.02 live guild leadership transfer
+
+The Qt rank chooser now stages position zero as a separate transfer action. An isolated Windows run with sound effects muted captured the single-row request, the selected server's summary, roster and role updates, and the former leader's menu refresh. The open window lost rank controls, the promoted wire participant received the master bit, and both new ranks persisted. See the [guild administration evidence](evidence/PK46.02-guild-admin-crosswalk.md#isolated-windows-leadership-transfer).

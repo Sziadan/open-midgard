@@ -4555,6 +4555,7 @@ static void PopulateGuildWindow(QtUiState* state,CGameMode& mode)
     const bool canChangeRank = ro::guild::MemberRankEdits::CanEdit(info, guild.guildId, guild.isMaster);
     data["canChangeMemberRank"] = canChangeRank;
     data["canApplyMemberRanks"] = canChangeRank && !window->rankEdits.BuildPacket(info, guild.guildId, guild.isMaster).empty();
+    data["rankTransferTarget"] = canChangeRank ? window->rankEdits.TransferTarget(info, guild.guildId) : 0;
     if (const auto* combo = window->GetRankCombo()) {
         data["rankChooser"] = SourceComboData(combo->Display());
     }
@@ -4611,6 +4612,7 @@ QtUiStateAdapter::QtUiStateAdapter()
         const auto& guild=g_session.m_localGuild;if(!guild.guildId)return;
         if(action=="emblem" && guild.isMaster){RequestGuildEmblemUpload();return;}
         if(action=="openEmblemList"){RequestGuildEmblemList(*window);return;}
+        u32 rankTransferTarget = 0;
         std::vector<u8> packet;
         auto put=[&](int at,u32 value){for(int i=0;i<4;++i)packet[at+i]=static_cast<u8>(value>>(8*i));};
         auto begin=[&](u16 op,int size){packet.assign(size,0);packet[0]=static_cast<u8>(op);packet[1]=static_cast<u8>(op>>8);};
@@ -4630,7 +4632,10 @@ QtUiStateAdapter::QtUiStateAdapter()
             window->CloseGuildCombo();
             return;
         } else if(action=="applyMemberRanks"){
-            packet = window->rankEdits.BuildPacket(g_session.m_guildWindow, guild.guildId, guild.isMaster);
+            const auto& info = g_session.m_guildWindow;
+            rankTransferTarget = window->rankEdits.TransferTarget(info, guild.guildId);
+            if (args.value("transferTarget").toUInt() != rankTransferTarget) return;
+            packet = window->rankEdits.BuildPacket(info, guild.guildId, guild.isMaster);
             if (packet.empty()) return;
         } else if(action=="disband" && guild.isMaster){
             if (!args.value("confirmed").toBool() || args.value("guildId").toUInt() != guild.guildId
@@ -4666,7 +4671,7 @@ QtUiStateAdapter::QtUiStateAdapter()
             begin(0x159,54);put(2,guild.guildId);put(6,g_session.m_aid);put(10,g_session.m_gid);if(!text(14,40,args.value("reason").toString()))return;
         } else return;
         sent = CRagConnection::instance()->SendPacket(reinterpret_cast<const char*>(packet.data()), static_cast<int>(packet.size()));
-        if (sent && action=="applyMemberRanks") window->rankEdits.Clear();
+        if (sent && action=="applyMemberRanks") window->rankEdits.ClearSent(rankTransferTarget);
         if (!sent) g_windowMgr.PushChatEvent("Unable to send guild request.", 0x00FF4040u, 6);
     }, Qt::DirectConnection);
     QObject::connect(m_state, &QtUiState::chatFocusRequested, [this](int field) {

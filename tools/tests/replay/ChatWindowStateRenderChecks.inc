@@ -218,6 +218,7 @@ void CheckGuildRankUi(QGuiApplication& app, QQuickView& view, QtUiState* state, 
 {
     const auto savedGuild = g_session.m_localGuild;
     const auto savedWindow = g_session.m_guildWindow;
+    g_session.m_localGuild.characterId = g_session.m_gid;
     g_session.m_localGuild.guildId = 77;
     g_session.m_localGuild.isMaster = true;
     auto& info = g_session.m_guildWindow;
@@ -271,6 +272,37 @@ void CheckGuildRankUi(QGuiApplication& app, QQuickView& view, QtUiState* state, 
     Require(member.value("rank").toString() == "Officer" && member.value("rankPending").toBool()
         && info.members.front().position == 1 && state->guildWindow().value("canApplyMemberRanks").toBool(),
         "guild ranks did not stage separately from the server rank");
+    Click(app, view, Find(view.rootObject(), "guildMemberRank13"));
+    refresh();
+    Require(g_windowMgr.OnQtKeyDown(VK_RETURN, false, false, false) && !guild->GetRankCombo(),
+        "guild rank chooser did not select the leadership rank");
+    refresh();
+    const auto* apply = Find(view.rootObject(), "guildApplyRanks");
+    Require(apply && apply->property("label").toString() == "Transfer leadership"
+        && state->guildWindow().value("rankTransferTarget").toUInt() == 13
+        && info.members.front().position == 1 && g_session.m_localGuild.isMaster,
+        "leadership draft did not expose a distinct action or changed the server state");
+    Click(app, view, Find(view.rootObject(), "guildMemberRank13"));
+    Require(guild->GetRankCombo(), "could not reopen the guild rank chooser");
+    const auto dispatch = [&](u16 opcode, const auto& bytes) {
+        Require(GetProductionGameModePacketRouter().Dispatch(mode,
+            {opcode, static_cast<u16>(sizeof(bytes)), bytes}), "guild fixture missed the production packet router");
+    };
+    u8 affiliation[43] = {0x6c, 1, 77};
+    dispatch(0x016c, affiliation);
+    const u8 memberMenu[] = {0x4e, 1, 0x57, 0, 0, 0};
+    dispatch(0x014e, memberMenu);
+    refresh();
+    Require(guild->m_show && !guild->GetRankCombo() && !state->guildWindow().value("canChangeMemberRank").toBool(),
+        "confirmed leadership loss left a rank control enabled or closed the guild window");
+    affiliation[14] = 1;
+    dispatch(0x016c, affiliation);
+    const u8 masterMenu[] = {0x4e, 1, 0xd7, 0, 0, 0};
+    dispatch(0x014e, masterMenu);
+    refresh();
+    Require(guild->m_show && state->guildWindow().value("canChangeMemberRank").toBool()
+        && !state->guildWindow().value("canApplyMemberRanks").toBool(),
+        "confirmed promotion did not restore rank controls or restored a previous draft");
     g_windowMgr.DeleteWindow(guild);
     g_session.m_localGuild = savedGuild;
     g_session.m_guildWindow = savedWindow;

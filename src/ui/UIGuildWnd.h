@@ -18,6 +18,7 @@ public:
     UISourceCombo* GetRankCombo() const { return m_rankCombo; }
     UISourceCombo* GetEmblemCombo() const { return m_emblemCombo; }
     ro::guild::MemberRankEdits rankEdits;
+    static void RequestMenuFlags();
     static void SendRefreshRequests();
     int tab=0;
 private:

@@ -13,6 +13,7 @@
 #include <cstring>
 #include <iostream>
 using u8=unsigned char;using u16=unsigned short;using u32=std::uint32_t;
+using msgparam_t = std::intptr_t;
 struct CRagConnection {
     std::vector<std::vector<u8>> sent;
     static CRagConnection* instance(){static CRagConnection connection;return &connection;}
@@ -24,6 +25,7 @@ struct UIGuildWnd {
     void OpenMemberRank(u32, int, int) {}
     void CloseGuildCombo() {}
     ro::guild::MemberRankEdits rankEdits;
+    static void RequestMenuFlags();
     void SendRefreshRequests();
 } window;
 struct {
@@ -31,6 +33,12 @@ struct {
     void ClampWindowToClient(int*,int*,int,int){}
     void PushChatEvent(const char*,u32,int){}
 } g_windowMgr;
+struct TestMode {
+    int SendMsg(int, msgparam_t, msgparam_t, msgparam_t) { return 0; }
+};
+struct {
+    TestMode* GetCurrentGameMode() { return nullptr; }
+} g_modeMgr;
 struct TestSkill {int SKID=10000,upgradable=1;};
 struct {
     struct {u32 guildId=77;bool isMaster=true;u32 permissions=0;std::string name="Guild";} m_localGuild;
@@ -133,6 +141,27 @@ int main(int argc,char** argv){
     window.rankEdits.Stage(ranks, 77, true, 202, 3);
     assert(GuildAction("applyMemberRanks",{}));
     assert(sent.back().size()==16&&sent.back()[0]==0x55&&ro::guild::Read(sent.back().data()+4)==101&&ro::guild::Read(sent.back().data()+8)==202&&ro::guild::Read(sent.back().data()+12)==3);
+
+    ranks.master = "Guild Leader";
+    ranks.members.push_back({102,203,0,2,0,0,false,"Candidate"});
+    ranks.members.push_back({103,204,0,0,0,0,true,"Guild Leader"});
+    ranks.positions[0] = {0,0,0,"Master"};
+    window.rankEdits.Stage(ranks, 77, true, 202, 3);
+    window.rankEdits.Stage(ranks, 77, true, 203, 0);
+    window.rankEdits.Stage(ranks, 77, true, 204, 0);
+    const auto beforeTransfer = sent.size();
+    assert(!GuildAction("applyMemberRanks", {}) && sent.size() == beforeTransfer);
+    assert(!GuildAction("applyMemberRanks", {{"transferTarget",202}}) && sent.size() == beforeTransfer);
+    ranks.members[1].account = 104;
+    assert(!GuildAction("applyMemberRanks", {{"transferTarget",203}}) && sent.size() == beforeTransfer);
+    ranks.members[1].account = 102;
+    assert(GuildAction("applyMemberRanks", {{"transferTarget",203}}));
+    assert(sent.back() == std::vector<u8>({0x55,1,16,0,102,0,0,0,203,0,0,0,0,0,0,0}));
+    assert(ranks.members[1].position == 2 && ranks.master == "Guild Leader" && g_session.m_localGuild.isMaster);
+    assert(!GuildAction("applyMemberRanks", {{"transferTarget",203}}));
+    assert(GuildAction("applyMemberRanks", {}));
+    assert(sent.back() == std::vector<u8>({0x55,1,16,0,101,0,0,0,202,0,0,0,3,0,0,0}));
+
     g_session.m_localGuild.isMaster=false;const auto before=sent.size();
     GuildAction("emblem",{});assert(emblemPickers==1);
     window.rankEdits.Stage(ranks, 77, true, 202, 3);

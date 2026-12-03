@@ -6521,6 +6521,7 @@ void HandleGuildBelong(CGameMode& mode, const PacketView& packet)
     const u32 guildId=ReadLE32(packet.data+2);
     if (guildId && packet.data[14] > 1) return;
     const bool changesAffiliation = guild.characterId != g_session.m_gid || guild.guildId != guildId;
+    const bool changesLeadership = guildId && !changesAffiliation && guild.isMaster != (packet.data[14] != 0);
     if (changesAffiliation || !guildId) {
         ClearGuildAlliancePrompt();
         guild={};
@@ -6537,6 +6538,11 @@ void HandleGuildBelong(CGameMode& mode, const PacketView& packet)
         guild.name=ExtractFixedPacketString(packet,19,24);
         guild.permissions=ReadLE32(packet.data+10);
         guild.isMaster=packet.data[14]!=0;
+    }
+    if (auto* window = g_windowMgr.m_guildWnd; window && (changesAffiliation || changesLeadership)) {
+        window->CloseGuildCombo();
+        window->rankEdits.Clear();
+        if (changesLeadership && window->m_show) window->RequestMenuFlags();
     }
     auto& commerce = ro::commerce::state;
     if (guildId && commerce.promptKind == "guild") {

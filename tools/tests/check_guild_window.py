@@ -31,7 +31,8 @@ window=(root/'src/ui/UIGuildWnd.cpp').read_text(encoding='utf-8')
 (build/'GuildAction.inc').write_text('void GuildAction(const QString& action,const QVariantMap& args,bool& sent)'+body(adapter,'&QtUiState::guildActionRequested,'))
 (build/'GuildRefresh.inc').write_text('\n'.join(
     signature + body(window, signature)
-    for signature in ('void UIGuildWnd::Refresh()', 'void UIGuildWnd::SendRefreshRequests()')
+    for signature in ('void UIGuildWnd::Refresh()', 'void UIGuildWnd::RequestMenuFlags()',
+                      'void UIGuildWnd::SendRefreshRequests()')
 ))
 qt=Path('C:/Qt/6.11.0/mingw_64')
 actions=build/'actions.exe'

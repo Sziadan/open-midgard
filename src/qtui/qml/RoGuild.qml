@@ -165,9 +165,10 @@ RoFrame {
                         objectName: "guildApplyRanks"
                         visible: !!panel.guildData.canChangeMemberRank
                         width: 150
-                        label: "Apply rank changes"
+                        label: panel.guildData.rankTransferTarget ? "Transfer leadership" : "Apply rank changes"
                         enabled: !!panel.guildData.canApplyMemberRanks
-                        onClicked: uiState.guildAction("applyMemberRanks", {})
+                        onClicked: uiState.guildAction("applyMemberRanks",
+                            {transferTarget: panel.guildData.rankTransferTarget || 0})
                     }
                     GuildButton {
                         objectName: "guildExpelButton"
