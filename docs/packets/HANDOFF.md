@@ -2,6 +2,8 @@
 
 ## Next packet checkpoint
 
+The selected services emitted `02E1` pickup, sit, and stand to the actor and a nearby observer. Replay uses the captured frames and verifies that the pickup action retires the matching request before floor removal. Types 5 and 6 were observed on the separate `01DE` skill-damage path. [Actor-action evidence](evidence/PK45.02-actor-action-notify.md#selected-pickup-and-posture-on-matching-services)
+
 `02EF` updates the local font or an existing remote actor. The replay verifies remote notifications before entry and after removal, and the matching services confirmed nearby delivery and the updated font on `02ED` re-entry. [Actor font evidence](evidence/PK45.03-actor-appearance-font.md#font-notification-across-actor-visibility)
 
 The additional December 2008 and March and June 2009 patched clients all route `0445` to the default map and character receive handlers. The two 2009 files also store length ten. Keep the six-byte cash-shop sender separate from the guarded ten-byte row. Its direction remains open pending a matching sender, active parser, or wire capture. [Historical client evidence](evidence/PK47.04-2009-sakexe-roster-routing.md#adjacent-patched-clients-around-the-january-2009-guard)

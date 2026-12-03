@@ -183,14 +183,23 @@ void InventoryMutationAckReplay()
     pickupPlayer.m_isPc = 1;
     pickupWorld.m_player = &pickupPlayer;
     mode.m_world = &pickupWorld;
-    auto pickupAction = frame(0x02E1,33);
+    // The selected server sent the pickup motion before the floor removal.
+    constexpr u32 capturedFloorId = 52;
+    dispatch(Unhex("9e00340000008d0301950095000c090100"), "captured floor drop");
+    Require(mode.m_groundItemList.at(capturedFloorId).itemId == 909,
+        "captured floor drop did not establish the pickup target");
+    mode.m_pickupReqItemNaidList.front() = capturedFloorId;
+    auto pickupAction = Unhex("e10272881e00340000000000000000000000000000000000000000000100000000");
     put32(pickupAction,2,g_session.m_aid);
-    put32(pickupAction,6,0x11112222);
-    pickupAction[28] = 1;
     dispatch(pickupAction,"ground pickup action");
     Require(mode.m_pickupReqItemNaidList == std::list<u32>{0x33334444}
-        && pickupPlayer.m_stateId == kGameActorPickupStateId,
+        && pickupPlayer.m_stateId == kGameActorPickupStateId
+        && mode.m_groundItemList.count(capturedFloorId),
         "floor action did not animate the picker or retired an unrelated pickup");
+    dispatch(Unhex("a10034000000"), "captured floor removal");
+    Require(!mode.m_groundItemList.count(capturedFloorId)
+        && mode.m_pickupReqItemNaidList == std::list<u32>{0x33334444},
+        "floor removal retained the collected item or cleared another pickup");
     put32(pickupAction,6,0x33334444);
     dispatch(pickupAction,"matching ground pickup action");
     Require(mode.m_pickupReqItemNaidList.empty() && !mode.m_lastPickupRequestTick,

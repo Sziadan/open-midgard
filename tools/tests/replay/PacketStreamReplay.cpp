@@ -15684,8 +15684,11 @@ void SelectedActorActionReplay()
     receive(action(0x100009u, remote.m_gid, 0, 10, 0, 1));
     Require(local.actions.size() == 1 && remote.actions.empty() && mode.m_runtimeActors.empty(),
         "suppressed damage or an absent source dispatched an action or created an actor");
-    auto sit = action(local.m_gid, 0, 2, 0, 0, 0);
-    auto stand = action(local.m_gid, 0, 3, 0, 0, 0);
+    // Selected server observer frames, with the source rebound to this fixture's player.
+    auto sit = Unhex("e10272881e00000000000000000000000000000000000000000000000200000000");
+    auto stand = Unhex("e10272881e00000000000000000000000000000000000000000000000300000000");
+    put(sit, 2, local.m_gid, 4);
+    put(stand, 2, local.m_gid, 4);
     sit.insert(sit.end(), stand.begin(), stand.end());
     receive(sit);
     Require(local.actions.size() == 3 && local.actions[1][2] == 2 && local.actions[2][2] == 3

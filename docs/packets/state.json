@@ -1708,7 +1708,7 @@
         "docs/packets/evidence/PK45.02-gr2-live-model.md",
         "docs/packets/evidence/PK45.03-actor-appearance-font.md"
       ],
-      "commit_subject": "fix(PK45.02): keep font notices bound to existing actors"
+      "commit_subject": "test(PK45.02): verify selected pickup and posture action frames"
     },
     "PK45.03": {
       "status": "IN_PROGRESS",
