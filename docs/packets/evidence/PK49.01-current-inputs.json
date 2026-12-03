@@ -288,8 +288,8 @@
     },
     {
       "path": "tools/check_packet_release_inputs.py",
-      "sha256": "39fd853890567bfe25b7816f9a74638e453cac7853465ec855f22f1f711390ec",
-      "bytes": 80898
+      "sha256": "ce74b2dde31e633361bbd951310dcdf234dbfb952655509b719247402d7ece96",
+      "bytes": 82894
     }
   ],
   "baseline_open_steps": [
@@ -5787,7 +5787,7 @@
   },
   "isolated_companion_reproduction": {
     "path": "build-pk49-current/release-inputs-9d370580/candidate-reproduction.json",
-    "bytes": 334826,
-    "sha256": "421b9f6a6f38ec62adde068ff7062a33e6a18835c44a8acac6e618dc4b5b44b2"
+    "bytes": 339833,
+    "sha256": "4fcc8a1c06d38150511bfe2ec9a1abb6e572ddc3a77416826d8d722e543597e5"
   }
 }

@@ -7334,3 +7334,9 @@ Commit subject `fix(PK28): consume the right-click skill cancellation gesture`.
 Two clean Windows builds of the current fixes matched byte for byte. The exact staged executable entered Prontera, cancelled the mercenary aim, and cast rank-2 Double Strafe after rearming. The runtime evidence records one cast, 536 damage, and the 12 SP debit with sound effects muted.
 
 Commit subject `packet(PK49.04): pin updated companion input candidate`.
+
+## 2026-12-03 — PK49.04 full local regression for the staged Windows candidate
+
+The clean application build matched the `9d370580` staged executable and passed all 230 checks with sound effects muted. The standalone checkout passed all 484. The release-input manifest pins the reports, inventories and application executable. The deployed scenarios remain open. The next local PK45.03 check is selected-server Chain Combo pose playback. [Regression evidence](evidence/PK49.04-independent-windows-build.md#full-local-regression-for-the-companion-input-candidate) [Playback setup](evidence/PK45.03-combo-delay.md#selected-server-setup-for-skill-272-playback)
+
+Commit subject `packet(PK49.04): verify full staged Windows regression gate`.

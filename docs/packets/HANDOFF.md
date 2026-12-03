@@ -4,9 +4,9 @@
 
 ## Next packet checkpoint
 
-**Latest staged Windows build.** Two clean builds of `9d370580` produced the same executable. The isolated Windows check covered sign-in, world entry, mercenary skill cancellation, and a fresh rank-2 Double Strafe cast. Use its recorded hash for subsequent staged checks. The final regression suites and deployed acceptance remain open. [Candidate evidence](evidence/PK49.04-independent-windows-build.md#companion-input-candidate)
+**Latest staged Windows build.** The reproducible `9d370580` executable entered the world and cast rank-2 Double Strafe after rearming a cancelled aim. The clean release regression passed 230 application and 484 standalone checks. Use the recorded executable hash when collecting target-deployment observations. Continue the independent actor/map review with selected-server Chain Combo pose playback. [Candidate and regression evidence](evidence/PK49.04-independent-windows-build.md#full-local-regression-for-the-companion-input-candidate) [Chain Combo setup](evidence/PK45.03-combo-delay.md#selected-server-setup-for-skill-272-playback) [Deployed checklist](evidence/PK49.02-live-acceptance-checklist.md)
 
-**Reproducible Windows candidate.** The `6ad27067` candidate reproduced byte for byte from two clean builds. It passed the isolated muted Windows NPC reply and PvP chase flows and both focused replays. Use the recorded executable SHA when matching deployed observations. The final full-suite run remains open. [Build and package evidence](evidence/PK49.04-independent-windows-build.md#npc-reply-and-pvp-windows-candidate)
+**Earlier NPC reply and PvP candidate.** The `6ad27067` candidate reproduced byte for byte from two clean builds. Its isolated NPC reply and PvP chase captures and both focused replays remain pinned to that executable. [Build and package evidence](evidence/PK49.04-independent-windows-build.md#npc-reply-and-pvp-windows-candidate)
 
 **NPC progress.** The muted Windows run on the isolated selected service verified expiry, walk abort, a successful retry on the same tile, and silent cleanup on map transition. Include these cases in the next matching deployment acceptance run. [NPC progress evidence](evidence/PK21.04-npc-progress-verification.md#live-progress-completion-walk-abort-and-map-transition)
 

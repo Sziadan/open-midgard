@@ -1208,6 +1208,45 @@ def verify_isolated_companion_reproduction(record):
     run_log = verify_file(build["run_log"])
     require(b"Packaged mercenary cast used learned rank 2" in run_log.read_bytes(),
             "isolated companion fixture did not finish")
+    if "regression_reports" in build:
+        verify_staged_regression_reports(build)
+
+
+def verify_staged_regression_reports(build):
+    reports = build["regression_reports"]
+    application = reports["application"]
+    standalone = reports["standalone"]
+    require(application["suite"] == "application" and standalone["suite"] == "standalone",
+            "staged regression reports have the wrong suite identities")
+    executable = reports["application_executable"]
+    verify_file(executable)
+    require(executable["sha256"] == build["candidate"]["sha256"],
+            "application regression executable differs from the staged candidate")
+
+    counts = {}
+    for run in (application, standalone):
+        suite = run["suite"]
+        commit = run["commit"]
+        tree = subprocess.check_output(
+            ["git", "rev-parse", "--verify", f"{commit}^{{tree}}"], cwd=ROOT, text=True,
+        ).strip()
+        changes = subprocess.check_output(
+            ["git", "diff", "--name-only", build["source_commit"], commit, "--"], cwd=ROOT, text=True,
+        ).splitlines()
+        require(all(path.startswith(("docs/", "tools/tests/")) or path == "tools/check_packet_release_inputs.py"
+                    for path in changes),
+                f"{suite} regression source differs from the release candidate outside tests and evidence")
+        counts[suite] = verify_report(run, {"commit": commit, "tree": tree})
+        for inventory in run["reference_inputs"]:
+            references = verify_file(inventory["inventory"])
+            source = ROOT / inventory["source"]
+            for record in json.loads(references.read_text(encoding="utf-8-sig")):
+                verify_file(record, source)
+
+    application_count = counts["application"]
+    standalone_count = counts["standalone"]
+    print(f"Verified the updated candidate's regression reports. Application {application_count} passed, "
+          f"standalone {standalone_count} passed.")
 
 
 def main():
