@@ -241,8 +241,8 @@
     },
     {
       "path": "docs/packets/state.json",
-      "sha256": "018e58f4620b2ac0504a493696babe9979a62986bf4d86332937d51d49eed7de",
-      "bytes": 127692
+      "sha256": "aad1f252ef9f8fe17aeece663ba955a1925718118a180ed05db959ffa77aeb19",
+      "bytes": 127688
     },
     {
       "path": "docs/packets/coverage.csv",
@@ -1206,5 +1206,207 @@
     ],
     "staged_commit": "325372578908d03a65a87acd020ddd1be80f87aa",
     "staged_tree": "b95b003917e68840fc8b1432c426907bf822c837"
+  },
+  "isolated_map_disconnect_dialog": {
+    "source_base_commit": "bab103dec71b6b638214cbdbb2aedd5f9ae7216d",
+    "source_paths": [
+      {
+        "path": "src/gamemode/GameModePacket.cpp",
+        "sha256": "7ae77cd53df0ef0509db3d6092427fb32710f740745f659484b131c4e30ff118",
+        "bytes": 483131
+      },
+      {
+        "path": "src/gamemode/LoginMode.cpp",
+        "sha256": "189aef83fe39c8e8e57001fd63712ec065816cf369e8fd3da515ec9de6c09a44",
+        "bytes": 165091
+      },
+      {
+        "path": "src/gamemode/LoginMode.h",
+        "sha256": "6f63126576a6c9672f963404f0795c8f1b6531a5e63f6d7489aacdf53d606c08",
+        "bytes": 9076
+      },
+      {
+        "path": "tools/tests/replay/MapTransitionLifetimeReplay.inc",
+        "sha256": "541a20570468a642cb37acfeca72fe80cb09ff23983822ce52900d9b1934603b",
+        "bytes": 98550
+      }
+    ],
+    "client": {
+      "path": "build-pk49-current/release-inputs-map-disconnect-dialog-america/candidate/open-midgard.exe",
+      "sha256": "4bd1b61c5ba8c92c4cbec0cd7621854ef4eec595f0fa7816823e6f5bd103abb9",
+      "bytes": 21938971
+    },
+    "effective_map_send_profile": "packetver23",
+    "result": "Selected 0081 code 15 preserved sign-in status under both service settings. Taiwan acknowledged one dialog.",
+    "scenarios": [
+      {
+        "service_type": "taiwan",
+        "connection_language_type": 5,
+        "client": {
+          "path": "build-pk49-current/release-inputs-map-disconnect-dialog-taiwan/candidate/open-midgard.exe",
+          "sha256": "4bd1b61c5ba8c92c4cbec0cd7621854ef4eec595f0fa7816823e6f5bd103abb9",
+          "bytes": 21938971
+        },
+        "client_info": {
+          "path": "build-pk49-current/release-inputs-map-disconnect-dialog-taiwan/candidate/data/clientinfo.xml",
+          "sha256": "fd75d1001bbb6eb77adfb01c4f2be3d8e6b21cfeece103837f716099607a8beb",
+          "bytes": 427
+        },
+        "packet_reason": 15,
+        "dialog_acknowledged": true,
+        "evidence": {
+          "fixture": {
+            "path": "build-pk49-current/release-inputs-map-disconnect-dialog-taiwan/disconnect/release-map-disconnect-dialog-taiwan-world.log",
+            "sha256": "fee0d6ef0f1b79e733ce1a12cd2e192f6ad68968ed3e6952f3f0caba839d647e",
+            "bytes": 215
+          },
+          "client_trace": {
+            "path": "build-pk49-current/release-inputs-map-disconnect-dialog-taiwan/disconnect/client.log",
+            "sha256": "8dc20793dcf2e378164addd60fc9f502c2081990b1968b921d409d5b4f3aadac",
+            "bytes": 733042
+          },
+          "modules": {
+            "path": "build-pk49-current/release-inputs-map-disconnect-dialog-taiwan/disconnect/client-loaded-modules.log",
+            "sha256": "2e341637763f465586a0f5d5ac146a5c80abc2125bca14a8bd87c0b52c896b22",
+            "bytes": 1939
+          },
+          "c2s_bin": {
+            "path": "build-pk49-current/release-inputs-map-disconnect-dialog-taiwan/disconnect/wire-0-c2s.bin",
+            "sha256": "1181dce49c94ed587c4b4e48862321f3920706423a792bb3b97567e3d82d0609",
+            "bytes": 76
+          },
+          "c2s_jsonl": {
+            "path": "build-pk49-current/release-inputs-map-disconnect-dialog-taiwan/disconnect/wire-0-c2s.jsonl",
+            "sha256": "75853edd533bcfdaf0afe65a4109336c2f4ae39df6d2f07efc266061059fc266",
+            "bytes": 287
+          },
+          "s2c_bin": {
+            "path": "build-pk49-current/release-inputs-map-disconnect-dialog-taiwan/disconnect/wire-0-s2c.bin",
+            "sha256": "c8f6dacfef9c197b20e96a2187bfdbbab24ba99804f6074fa1d95f0259e8930b",
+            "bytes": 1915
+          },
+          "s2c_jsonl": {
+            "path": "build-pk49-current/release-inputs-map-disconnect-dialog-taiwan/disconnect/wire-0-s2c.jsonl",
+            "sha256": "981251b041397b861aa9961d7bdb69cc13742c3f0d9a82925dd95001f20b1ba7",
+            "bytes": 413
+          },
+          "sign_in_title": {
+            "path": "build-pk49-current/release-inputs-map-disconnect-dialog-taiwan/disconnect/sign-in-title.log",
+            "sha256": "0051dc672a1feaca87222db73684f27ec18c29a06b988032d75e25b0d542363b",
+            "bytes": 78
+          },
+          "window_observation": {
+            "path": "build-pk49-current/release-inputs-map-disconnect-dialog-taiwan/disconnect/dialog-observation.log",
+            "sha256": "f36046009c57163bf03c84d29480352ff287a6a7df42562b594cfe6fa3852eb4",
+            "bytes": 88
+          },
+          "observer": {
+            "path": "build-pk49-current/release-inputs-map-disconnect-dialog-taiwan/disconnect/observe-disconnect-dialog.py",
+            "sha256": "e85f1808b57edef85eafb500a1c4173722be0b9d1e9d2e92fdc4396b301cab95",
+            "bytes": 3363
+          }
+        }
+      },
+      {
+        "service_type": "america",
+        "connection_language_type": 1,
+        "client": {
+          "path": "build-pk49-current/release-inputs-map-disconnect-dialog-america/candidate/open-midgard.exe",
+          "sha256": "4bd1b61c5ba8c92c4cbec0cd7621854ef4eec595f0fa7816823e6f5bd103abb9",
+          "bytes": 21938971
+        },
+        "client_info": {
+          "path": "build-pk49-current/release-inputs-map-disconnect-dialog-america/candidate/data/clientinfo.xml",
+          "sha256": "8e8162c93891fabfc3c5ce69d02599233875d1f5341b2928a8e37985923dd0a6",
+          "bytes": 428
+        },
+        "packet_reason": 15,
+        "dialog_acknowledged": false,
+        "evidence": {
+          "fixture": {
+            "path": "build-pk49-current/release-inputs-map-disconnect-dialog-america/disconnect/release-map-disconnect-dialog-america-world.log",
+            "sha256": "64e68a6fd3106d0f6a82ea3eb256e20257a434e3afa2e05b3584b3e429b55e96",
+            "bytes": 215
+          },
+          "client_trace": {
+            "path": "build-pk49-current/release-inputs-map-disconnect-dialog-america/disconnect/client.log",
+            "sha256": "a34436cba756153dfcd54e81cfa283952ddd551d15c6f0b5dcbb583a8fb1ddd4",
+            "bytes": 601484
+          },
+          "modules": {
+            "path": "build-pk49-current/release-inputs-map-disconnect-dialog-america/disconnect/client-loaded-modules.log",
+            "sha256": "d490c5a2528affee304d2c4075e4d406ed65cebfde4b82787e71d9a734dc740d",
+            "bytes": 1952
+          },
+          "c2s_bin": {
+            "path": "build-pk49-current/release-inputs-map-disconnect-dialog-america/disconnect/wire-0-c2s.bin",
+            "sha256": "42e27560a005f7b7ea7d0497d34352b9f512dad8da9c71f196e83fbabdf14a53",
+            "bytes": 76
+          },
+          "c2s_jsonl": {
+            "path": "build-pk49-current/release-inputs-map-disconnect-dialog-america/disconnect/wire-0-c2s.jsonl",
+            "sha256": "dae3d04649be08720084c9ca12a6550997a9cc1c4d6ddd46663481428902c0be",
+            "bytes": 287
+          },
+          "s2c_bin": {
+            "path": "build-pk49-current/release-inputs-map-disconnect-dialog-america/disconnect/wire-0-s2c.bin",
+            "sha256": "2de9fcc7129b303b92d8ad0522bd1bbea93b442ec15afa8f83f776eccc99492a",
+            "bytes": 1915
+          },
+          "s2c_jsonl": {
+            "path": "build-pk49-current/release-inputs-map-disconnect-dialog-america/disconnect/wire-0-s2c.jsonl",
+            "sha256": "ca533b800d8c569b20e823eaf0fc0d102ce789aa3850a22a9a96bfffb5dd0ab6",
+            "bytes": 413
+          },
+          "sign_in_title": {
+            "path": "build-pk49-current/release-inputs-map-disconnect-dialog-america/disconnect/sign-in-title.log",
+            "sha256": "e6f3f6a0a538855e6bce102693f9291699b7c0218dc104cd6d0dbd2343c9b2b8",
+            "bytes": 77
+          },
+          "window_observation": {
+            "path": "build-pk49-current/release-inputs-map-disconnect-dialog-america/disconnect/dialog-observation.log",
+            "sha256": "535989d4e1aae71ba91307fd8647754c0e57f3f2a1368a8ef725f4c6fb40cee9",
+            "bytes": 67
+          },
+          "observer": {
+            "path": "build-pk49-current/release-inputs-map-disconnect-dialog-america/disconnect/observe-disconnect-dialog.py",
+            "sha256": "e85f1808b57edef85eafb500a1c4173722be0b9d1e9d2e92fdc4396b301cab95",
+            "bytes": 3363
+          }
+        }
+      }
+    ],
+    "test_runs": [
+      {
+        "suite": "application",
+        "ctest_command": "ctest --test-dir build-pk48-acceptance -C Release -j 3 --output-on-failure",
+        "passed": 227,
+        "report": {
+          "path": "build-pk49-current/release-inputs-map-disconnect-dialog-america/application-ctest.xml",
+          "sha256": "07247f5055236907d254ef1bd5fc15d8b3bcda982702687d1386492996c04a4e",
+          "bytes": 82665
+        },
+        "output": {
+          "path": "build-pk49-current/release-inputs-map-disconnect-dialog-america/application-ctest.log",
+          "sha256": "ba92686bda91668d3d5efe99717db570cc299f0710361aed8be2d2f6a104a2a4",
+          "bytes": 39368
+        }
+      },
+      {
+        "suite": "standalone",
+        "ctest_command": "ctest --test-dir build-pk48-acceptance/standalone -C Release -j 2 --output-on-failure",
+        "passed": 484,
+        "report": {
+          "path": "build-pk49-current/release-inputs-map-disconnect-dialog-america/standalone-ctest.xml",
+          "sha256": "2a8f342d6cef8e2679901e4a6503b7f7c7622a67b6b55fd7d296ee44a9362983",
+          "bytes": 207758
+        },
+        "output": {
+          "path": "build-pk49-current/release-inputs-map-disconnect-dialog-america/standalone-ctest.log",
+          "sha256": "dbb7b257b20c7c50a0c11b8453afd8a21c78e839cefb1a80afa83247d352615e",
+          "bytes": 72149
+        }
+      }
+    ]
   }
 }

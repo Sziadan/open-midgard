@@ -56,6 +56,7 @@ constexpr size_t kExpandedCharListHeaderSize = 27;
 constexpr u32 kRenameRosterDate = 20100623;
 constexpr size_t kRenameRosterRecordSize = 112;
 std::string g_pendingLoginStatus;
+bool g_pendingLoginErrorDialog = false;
 
 void FormatPacketBytes(const u8* data, int len, char* out, size_t outSize)
 {
@@ -1369,17 +1370,19 @@ bool QueueMenuCursorOverlayQuad(int cursorActNum, u32 mouseAnimStartTick)
 
 } // namespace
 
-void SetPendingLoginStatus(const char* status)
+void SetPendingLoginStatus(const char* status, bool showErrorDialog)
 {
     g_pendingLoginStatus = status ? status : "";
+    g_pendingLoginErrorDialog = showErrorDialog && !g_pendingLoginStatus.empty();
 }
 
-void AdoptPendingLoginStatus(std::string& deferredStatus)
+bool AdoptPendingLoginStatus(std::string& deferredStatus)
 {
     if (!g_pendingLoginStatus.empty()) {
         deferredStatus.swap(g_pendingLoginStatus);
     }
     g_pendingLoginStatus.clear();
+    return std::exchange(g_pendingLoginErrorDialog, false);
 }
 
 std::string ConsumeDeferredLoginStatus(std::string& deferredStatus, const char* normalStatus)
@@ -1418,7 +1421,7 @@ CLoginMode::~CLoginMode() {
 void CLoginMode::OnInit(const char* worldName) {
     (void)worldName;
 
-    AdoptPendingLoginStatus(m_deferredLoginStatus);
+    m_deferredLoginErrorDialog = AdoptPendingLoginStatus(m_deferredLoginStatus);
     m_loopCond = 1;
     m_isConnected = 0;
     m_nextSubMode = -1;
@@ -2137,6 +2140,9 @@ void CLoginMode::OnChangeState(int newState) {
         SetLoginStatus(normalStatus);
         const std::string stableStatus = ConsumeDeferredLoginStatus(m_deferredLoginStatus, normalStatus);
         SetLoginStatus(stableStatus.c_str());
+        if (std::exchange(m_deferredLoginErrorDialog, false)) {
+            ShowLoginErrorDialog(stableStatus.c_str());
+        }
         break;
     }
 
@@ -2252,6 +2258,7 @@ void CLoginMode::OnChangeState(int newState) {
         SetLoginStatus("");
         const std::string stableStatus = ConsumeDeferredLoginStatus(m_deferredLoginStatus, "");
         SetLoginStatus(stableStatus.c_str());
+        m_deferredLoginErrorDialog = false;
         DbgLog("[Login] LoginSubMode_CharSelect ready\n");
         break;
     }

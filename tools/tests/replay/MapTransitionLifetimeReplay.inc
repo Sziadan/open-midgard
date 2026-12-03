@@ -779,7 +779,8 @@ void MapDisconnectStatusReplay()
         "CRagConnection -> CGameMode::ProcessNetworkUpdate -> deferred sign-in status");
     MapTransitionLifetimeSnapshot saved;
     std::string previousStatus;
-    AdoptPendingLoginStatus(previousStatus);
+    const bool previousErrorDialog = AdoptPendingLoginStatus(previousStatus);
+    const auto previousService = g_serviceType;
     CRagConnection& connection = *CRagConnection::instance();
     connection.Disconnect();
     ClearPendingDisconnectAction();
@@ -790,6 +791,7 @@ void MapDisconnectStatusReplay()
     struct ReasonCase {
         u8 reason;
         const char* expected;
+        bool taiwan = false;
     };
     const ReasonCase cases[] = {
         {1, "Disconnected by map server: the server is closed."},
@@ -801,9 +803,11 @@ void MapDisconnectStatusReplay()
         {9, "Disconnected by map server: too many connections from this IP address."},
         {10, "Disconnected by map server: the account's paid time ran out."},
         {15, "Forced disconnect by map server (code 15)."},
+        {15, "Forced disconnect by map server (code 15).", true},
         {108, "Disconnected by map server (code 108)."},
     };
     for (const auto& test : cases) {
+        g_serviceType = test.taiwan ? ServiceTaiwan : ServiceKorea;
         LoopbackPeer peer(connection);
         CGameMode mode;
         peer.Send({0x81, 0x00, test.reason});
@@ -814,13 +818,17 @@ void MapDisconnectStatusReplay()
                 && !connection.IsOpen() && g_modeMgr.GetRequestedModeType() == 0,
             "map disconnect reason did not produce the terminal sign-in handoff");
         std::string status;
-        AdoptPendingLoginStatus(status);
+        const bool showErrorDialog = AdoptPendingLoginStatus(status);
         Require(ConsumeDeferredLoginStatus(status, "Login: ready.") == test.expected && status.empty(),
             "sign-in did not consume the selected map disconnect reason");
+        Require(showErrorDialog == (test.reason != 15 || test.taiwan)
+                && !AdoptPendingLoginStatus(status) && status.empty(),
+            "map disconnect dialog routing or one-shot ownership differed");
     }
 
     saved.Restore();
-    SetPendingLoginStatus(previousStatus.c_str());
+    g_serviceType = previousService;
+    SetPendingLoginStatus(previousStatus.c_str(), previousErrorDialog);
 }
 
 void MapDisconnectTerminalOrderReplay()

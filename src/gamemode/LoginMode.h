@@ -10,8 +10,8 @@
 // Forward declarations
 class UIWaitWnd;
 
-void SetPendingLoginStatus(const char* status);
-void AdoptPendingLoginStatus(std::string& deferredStatus);
+void SetPendingLoginStatus(const char* status, bool showErrorDialog = false);
+bool AdoptPendingLoginStatus(std::string& deferredStatus);
 std::string ConsumeDeferredLoginStatus(std::string& deferredStatus, const char* normalStatus);
 
 // Internal account-list entry used by the login UI (distinct from session::accountInfo).
@@ -153,6 +153,7 @@ private:
     static std::string FormatLoginDisconnectMessage(const std::vector<u8>& packet);
     static std::string FormatLoginRefusalMessage(const std::vector<u8>& packet);
     std::string m_deferredLoginStatus;
+    bool m_deferredLoginErrorDialog = false;
     std::optional<int> m_characterSlotToShow;
     bool LoadClientInfoCandidates();
 

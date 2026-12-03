@@ -6824,3 +6824,9 @@ Commit subject `fix(PK45.03): preserve map disconnect reasons at sign-in`.
 Pinned the `32537257` package and its 227 application and 484 standalone passes. Fresh isolated startup verified Prontera entry, both companion snapshots, self movement and clean exit. The same executable retired one expired floor item inside the receive handler and separately preserved the selected code 15 at sign-in. The archived `dad01bb4` manifest retains its separate scenario records. Matching deployed and physical input acceptance remain open. [Current release inputs](evidence/PK49.01-current-inputs.json) [Isolated stage results](evidence/PK49.03-release-acceptance-results.md#floor-retirement-and-disconnect-stage)
 
 Commit subject `test(PK49.01): restage the floor-retirement and disconnect fixes`.
+
+## 2026-12-03 — PK45.03 map disconnect acknowledgment
+
+The gameplay disconnect handler now carries dialog intent with the deferred sign-in status and consumes it once. The same Windows executable received selected reason 15 in two isolated runs. Taiwan displayed and dismissed one native Error dialog and America showed the sign-in status alone. The terminal-order and service-routing replays passed in the full 227 application and 484 standalone suites. The manifest preserves the earlier stage and pins this build separately. [Disconnect evidence](evidence/PK45.03-ban-notification.md#gameplay-disconnect-reason-at-sign-in)
+
+Commit subject `fix(PK45.03): acknowledge map disconnects at sign-in`.

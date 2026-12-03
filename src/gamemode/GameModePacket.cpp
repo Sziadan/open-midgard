@@ -10916,13 +10916,16 @@ void HandleBanDisconnect(CGameMode& mode, const PacketView& packet)
     case 15: status = "Forced disconnect by map server (code 15)."; break;
     }
 
+    // The reference acknowledges forced disconnects with a dialog only for Taiwan.
+    const bool showErrorDialog = reason != 15 || g_serviceType == ServiceTaiwan;
     if (status) {
-        ReturnToLoginModeWithStatus(status);
+        SetPendingLoginStatus(status, showErrorDialog);
     } else {
         const auto fallback = "Disconnected by map server (code "
             + std::to_string(static_cast<unsigned int>(reason)) + ").";
-        ReturnToLoginModeWithStatus(fallback.c_str());
+        SetPendingLoginStatus(fallback.c_str(), showErrorDialog);
     }
+    ReturnToLoginMode();
 }
 
 void HandleDisconnectCharacterAck(CGameMode&, const PacketView& packet)
