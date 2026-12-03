@@ -37,7 +37,7 @@ Rectangle {
                             required property var modelData
                             width: implicitWidth + (modelData.blankAdvance || 0)
                             text: modelData.text; color: modelData.color; textFormat: Text.PlainText
-                            font.family: "Segoe UI"; font.pixelSize: 12
+                            font.family: modelData.fontFamily; font.pixelSize: 12
                         }
                     }
                 }

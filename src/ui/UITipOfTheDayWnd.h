@@ -6,6 +6,9 @@ struct TipTextSpan {
     std::string text;
     u32 color = 0;
     int blankAdvance = 0;
+    int codePage = 0;
+
+    const char* FontFamily() const { return codePage == 874 ? "Tahoma" : "Segoe UI"; }
 };
 using TipTextRow=std::vector<TipTextSpan>;
 

@@ -2095,7 +2095,10 @@ void PopulateChatAuxiliaryState(QtUiState* state, QVariantMap& chatUi)
                 {"width",button->m_w},{"height",button->m_h},{"label",ToQString(button->m_text)},{"state",status},
                 {"artwork",QString::fromStdString(art.uris[status])},{"imageWidth",bitmap.width},{"imageHeight",bitmap.height}});}
         for(int i=viewer->GetOffset();i<static_cast<int>(viewer->GetRows().size()) && i<viewer->GetOffset()+bar.page;++i){QVariantList spans;
-            for(const auto& span:viewer->GetRows()[i])spans.push_back(QVariantMap{{"text",ToQString(span.text)},{"color",QString("#%1").arg(span.color,6,16,QChar('0'))},{"blankAdvance",span.blankAdvance}});
+            for (const auto& span : viewer->GetRows()[i]) {
+                spans.push_back(QVariantMap{{"text", ToQString(span.text)}, {"color", QString("#%1").arg(span.color, 6, 16, QChar('0'))},
+                    {"blankAdvance", span.blankAdvance}, {"fontFamily", QString::fromLatin1(span.FontFamily())}});
+            }
             rows.push_back(QVariantMap{{"spans",spans}});}
         const auto* check=window->GetStartupCheckBox();const auto& checkArt=check->GetBitmap();
         const auto rect=[](RECT r){return QVariantMap{{"x",int(r.left)},{"y",int(r.top)},{"width",int(r.right-r.left)},{"height",int(r.bottom-r.top)}};};

@@ -10,6 +10,8 @@
 
 **Whisper exclusions.** The exact `6f5d96cb` Windows package verified named and global blocking, the populated and empty exclusion lists, and actual whisper delivery after unblocking. The selected server preserves named exclusions when `/inall` turns off an active global block. [Live exclusions evidence](evidence/PK46.02-map-private-message-ignore-requests.md#isolated-windows-whisper-exclusions)
 
+**Tip.** The Thai glyph fix passed focused native and Qt render checks after scrolling to a wrapped row and an adjacent resolved item name. The staged package predates this fix. Remaining Tip work includes text-layout cases and skin artwork. [Thai Tip evidence](evidence/PK09.21-tip-window.md#thai-tip-glyphs-after-scrolling)
+
 **Historical battlefield routing.** The November 2, 2011 client registers an eight-byte `0890` in the battlefield join slot. Its initialized-data word matches resolve to pointers. The window using the battlefield help asset sends the separate party-search packet `0804`. Continue the historical check from an independently established join trigger or a dated client capture. [Variant evidence](evidence/PK47.04-adjacent-0890-routing.md#november-2-data-and-window-routes)
 
 **Guild administration.** The muted isolated Qt client verified leadership transfer, typed dissolution, rank and notice edits, alliance and opposition controls, and emblem upload through the Windows file picker. A server rejection preserved the previous emblem. [Guild administration crosswalk](evidence/PK46.02-guild-admin-crosswalk.md) [Actor-emblem lifecycle](evidence/PK45.03-actor-guild-change.md#isolated-windows-actor-emblem-lifecycle)

@@ -3,6 +3,7 @@
 #include "core/TipOfTheDay.h"
 #include "item/Item.h"
 #include <QByteArray>
+#include <QRawFont>
 
 void CheckTipWindowUi(QGuiApplication& app,QQuickView& view,QtUiState* state,
     CGameMode& mode,QtUiStateAdapter& adapter,const QString& output)
@@ -178,16 +179,51 @@ void CheckTipWindowUi(QGuiApplication& app,QQuickView& view,QtUiState* state,
         && viewer->GetRows()[5].front().text == u8"Тест" && viewer->GetRows()[5].front().color == 0x00ff00,
         "Tip marker rows did not decode into the expected names and colors");
     capture("tip-marked-rows", true);
-    const auto hasLabel = [&](const char* rowName, const QString& expected) {
+    const auto hasLabel = [&](const char* rowName, const QString& expected, const QString& family = {}) {
         const auto* row = Find(view.rootObject(), rowName);
         if (!row) return false;
         const auto children = row->childItems();
         return std::any_of(children.begin(), children.end(), [&](QQuickItem* child) {
-            return child->isVisible() && child->property("text").toString() == expected;
+            return child->isVisible() && child->property("text").toString() == expected
+                && (family.isEmpty() || child->property("font").value<QFont>().family() == family);
         });
     };
     Require(hasLabel("sourceTipRow2", QStringLiteral("Fixture Tonic"))
         && hasLabel("sourceTipRow5", QString::fromUtf8(u8"Тест")), "Tip QML did not display the resolved item and decoded wrapped text");
+
+    g_serviceType = ServiceThai;
+    g_codePage = 874;
+    const std::string rawThai = "\xA1\xE8\xD2";
+    const CTipOfTheDay::Tip thai{
+        "First", "Second", "Third", "Fourth", "Fifth", "Sixth",
+        "^FF0000|DE" + rawThai + " ^nItemID^501A tail",
+        "^FF0000|DE" + std::string(35, 'A') + "^00FF00" + rawThai,
+    };
+    tip->SendMsg(nullptr, 29, reinterpret_cast<msgparam_t>(&thai), 0, 0);
+    const auto& thaiRows = viewer->GetRows();
+    Require(viewer->GetOffset() == 0 && thaiRows.size() == 12
+        && !thaiRows[7].empty() && thaiRows[7].front().text == u8"ก่า "
+        && !thaiRows[8].empty() && thaiRows[8].front().text == "Fixture Tonic"
+        && !thaiRows[11].empty() && thaiRows[11].front().text == u8"ก่า"
+        && thaiRows[11].front().color == 0x00ff00,
+        "Thai Tip changed the wrapped text, inherited charset, or separate item row");
+    g_windowMgr.OnWheel(viewer->m_x+8, viewer->m_y+8, -120);
+    g_windowMgr.OnWheel(viewer->m_x+8, viewer->m_y+8, -120);
+    Require(viewer->GetOffset() == 6, "Thai Tip did not scroll through its actual viewer");
+    const auto thaiFamily = QString::fromLatin1(thaiRows[11].front().FontFamily());
+    // The test uses Qt's offscreen platform, which does not expose all Windows fonts.
+    const auto windowsFonts = QDir(qEnvironmentVariable("WINDIR")).filePath("Fonts");
+    Require(QFontDatabase::addApplicationFont(QDir(windowsFonts).filePath("tahoma.ttf")) >= 0,
+        "could not load Windows Tahoma in the offscreen Tip test");
+    const auto thaiFont = QRawFont::fromFont(QFont(thaiFamily));
+    Require(thaiFont.supportsCharacter(0x0e01) && thaiFont.supportsCharacter(0x0e48)
+        && thaiFont.supportsCharacter(0x0e32), "Thai Tip uses a font without the required glyphs");
+    capture("tip-thai-scrolled", true);
+    Require(hasLabel("sourceTipRow1", QString::fromUtf8(u8"ก่า "), thaiFamily)
+        && hasLabel("sourceTipRow2", QStringLiteral("Fixture Tonic"))
+        && hasLabel("sourceTipRow5", QString::fromUtf8(u8"ก่า"), thaiFamily),
+        "Thai Tip did not show the wrapped text and item when scrolled into view");
+
     g_ttemmgr = std::move(oldItems);
     g_windowMgr.DeleteWindow(tip);
 

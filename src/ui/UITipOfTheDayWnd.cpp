@@ -106,13 +106,17 @@ void DrawRow(HDC dc,RECT rect,const TipTextRow& row)
     if(rect.right<=rect.left || rect.bottom<=rect.top)return;
 #if RO_ENABLE_QT6_UI
     QImage image(rect.right-rect.left,rect.bottom-rect.top,QImage::Format_ARGB32_Premultiplied);image.fill(Qt::transparent);
-    QPainter painter(&image);QFont font("Segoe UI");font.setPixelSize(12);painter.setFont(font);const QFontMetrics metrics(font);int x=0;
+    QPainter painter(&image);
+    int x = 0;
     for (const auto& span : row) {
         if (!span.text.empty()) {
+            QFont font(QString::fromLatin1(span.FontFamily()));
+            font.setPixelSize(12);
+            painter.setFont(font);
             painter.setPen(QColor::fromRgb(span.color));
             const auto text = QString::fromUtf8(span.text.c_str());
             painter.drawText(QRect(x, 0, image.width()-x, image.height()), Qt::AlignLeft|Qt::AlignTop|Qt::TextSingleLine, text);
-            x += metrics.horizontalAdvance(text);
+            x += QFontMetrics(font).horizontalAdvance(text);
         }
         x += span.blankAdvance;
         if (x >= image.width()) break;
@@ -167,7 +171,7 @@ void UITipTextViewer::SetLines(const std::vector<std::string>& lines)
             TipTextRow row;
             std::size_t start = 0;
             const auto appendText = [&](std::size_t end) {
-                if (end > start) row.push_back({Utf8(std::string_view(item).substr(start, end-start), page), color});
+                if (end > start) row.push_back({Utf8(std::string_view(item).substr(start, end-start), page), color, 0, page});
             };
             for (std::size_t i = 0; i < item.size();) {
                 u32 next;
