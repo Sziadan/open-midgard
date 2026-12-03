@@ -121,8 +121,18 @@ void NpcProgressReplay()
             && adapter.stateObject()->property("rechargeGaugeTotal").toInt() == 4000,
             "Qt projection did not select the local NPC progress gauge");
 #endif
+        Require(ReplaySendMapMoveRequestPacket(156, 149), "progress walk did not reach the server");
+        const auto frameSize = ro::net::IsLegacyMapGameplaySendProfile()
+            ? sizeof(PACKET_CZ_REQUEST_MOVE_LEGACY) : sizeof(PACKET_CZ_REQUEST_MOVE2);
+        peer.ReceiveExact(frameSize);
+        mode.m_lastMoveRequestCellX = 156;
+        mode.m_lastMoveRequestCellY = 149;
+        mode.m_lastMoveRequestTick = player.m_moveReqTick;
         FeedNpcProgressPacket(mode, peer, {0xf2, 0x02});
         Require(mode.GetNpcProgressGauge() == nullptr, "0x02f2 did not clear active progress gauge");
+        Require(!player.m_isWaitingMoveAck && mode.m_lastMoveRequestCellX == -1
+            && mode.m_lastMoveRequestCellY == -1 && mode.m_lastMoveRequestTick == 0,
+            "0x02f2 kept the rejected walk pending and suppressed retrying its destination");
         Require(player.m_skillRechargeGage == castGauge, "NPC abort cleared an ordinary casting gauge");
         player.SendMsg(&player, 83, 0, 0, 0);
         Require(peer.ReceiveExact(2) == std::vector<u8>({0xf1, 0x02}),
@@ -130,6 +140,13 @@ void NpcProgressReplay()
         mode.UpdateNpcProgress(*connection, 20000);
         Require(!SelectSocket(peer.peer.value, true, false, std::chrono::milliseconds(0)),
             "cancelled NPC progress emitted a duplicate acknowledgement");
+        Require(ReplaySendMapMoveRequestPacket(156, 149), "ordinary walk did not reach the server");
+        peer.ReceiveExact(frameSize);
+        mode.StartNpcProgress(2, 25000);
+        FeedNpcProgressPacket(mode, peer, {0xf2, 0x02});
+        Require(player.m_isWaitingMoveAck && peer.ReceiveExact(2) == std::vector<u8>({0xf1, 0x02}),
+            "progress abort discarded a walk sent before the gauge started");
+        player.m_isWaitingMoveAck = 0;
         mode.StartNpcProgress(2, 30000);
         mode.ClearNpcProgress();
         Require(mode.GetNpcProgressGauge() == nullptr, "silent progress clear left an active gauge");

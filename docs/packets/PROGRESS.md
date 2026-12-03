@@ -7146,3 +7146,11 @@ Commit subject `packet(PK49.03): pin Cursed Circle staged expiry`.
 The selected pre-renewal compatibility patch restores level-one NPC Cursed Circle and counts actual bindings. A live Poring cast held two players. The first target cleared independently. The final target's natural expiry sent the reversed pair release without a caster icon, and the muted Windows observer restored both remaining actors. The focused Blade Stop replay passed. [NPC Cursed Circle evidence](evidence/PK45.03-blade-stop.md#live-npc-cursed-circle-without-a-caster-icon)
 
 Commit subject `fix(PK45.03): restore selected NPC Cursed Circle`.
+
+## 2026-12-03 — PK21.04 live NPC progress
+
+Starting from `a6867360`, the isolated selected service exposed a stale destination guard when a walk triggered `02F2`. The client now releases the rejected walk while preserving a walk that was already pending before progress started. The muted Windows run verified natural completion, one abort acknowledgment, a successful retry on the same tile, and silent cleanup on the Izlude transition beyond the old deadline. Matching deployment acceptance remains open. [NPC progress evidence](evidence/PK21.04-npc-progress-verification.md#live-progress-completion-walk-abort-and-map-transition)
+
+`packet_npc_progress_checks` and `packet_npc_progress_render_checks` both passed on the rebuilt candidate.
+
+Commit subject `fix(PK21.04): allow retry after progress abort`.

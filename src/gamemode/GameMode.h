@@ -242,6 +242,8 @@ public:
         int packetBudget, u32 nowTick, GameModePacketLoopResult* outResult = nullptr);
     bool IsAwaitingMapReconnect() const { return m_mapLoadingStage == MapLoading_AwaitReconnect; }
     void StartNpcProgress(u32 seconds, u32 now);
+    void RecordWalkRequest(u32 requestTick);
+    void CancelNpcProgress(CRagConnection& connection);
     void FinishNpcProgress(CRagConnection& connection);
     void UpdateNpcProgress(CRagConnection& connection, u32 now);
     void ClearNpcProgress();
@@ -603,6 +605,7 @@ private:
     UIRechargeGage* m_npcProgressGauge = nullptr;
     u32 m_npcProgressStartTick = 0;
     u32 m_npcProgressDuration = 0;
+    bool m_npcProgressWalkSent = false;
     bool m_terminalNetworkHandled = false;
     u64 m_networkModeOperationGeneration = 0;
     const MapTransitionServices* m_mapTransitionServices = nullptr;

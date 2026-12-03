@@ -4447,7 +4447,7 @@ void HandleNpcProgress(CGameMode& mode, const PacketView& packet)
 void HandleNpcProgressCancel(CGameMode& mode, const PacketView& packet)
 {
     if (packet.data && packet.packetLength == 2) {
-        mode.FinishNpcProgress(*CRagConnection::instance());
+        mode.CancelNpcProgress(*CRagConnection::instance());
     }
 }
 

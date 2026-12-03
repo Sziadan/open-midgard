@@ -5355,10 +5355,7 @@ bool SendMoveRequestPacket(int dstX, int dstY, u32 requestTick = GetTickCount())
         sent ? 1 : 0);
     if (sent) {
         if (CGameMode* gameMode = g_modeMgr.GetCurrentGameMode()) {
-            if (gameMode->m_world && gameMode->m_world->m_player) {
-                gameMode->m_world->m_player->m_isWaitingMoveAck = 1;
-                gameMode->m_world->m_player->m_moveReqTick = requestTick;
-            }
+            gameMode->RecordWalkRequest(requestTick);
         }
     }
     return sent;
@@ -11488,6 +11485,15 @@ void CGameMode::UpdateStarSkillNotice(u32 now)
     }
 }
 
+void CGameMode::RecordWalkRequest(u32 requestTick)
+{
+    if (m_world && m_world->m_player) {
+        m_world->m_player->m_isWaitingMoveAck = 1;
+        m_world->m_player->m_moveReqTick = requestTick;
+        m_npcProgressWalkSent = m_npcProgressGauge != nullptr;
+    }
+}
+
 void CGameMode::StartNpcProgress(u32 seconds, u32 now)
 {
     if (!m_world || !m_world->m_player || seconds > 0x7fffffffu / 1000u) {
@@ -11501,7 +11507,20 @@ void CGameMode::StartNpcProgress(u32 seconds, u32 now)
     }
     m_npcProgressStartTick = now;
     m_npcProgressDuration = seconds * 1000u;
+    m_npcProgressWalkSent = false;
     m_npcProgressGauge->SetAmount(0, static_cast<int>(m_npcProgressDuration));
+}
+
+void CGameMode::CancelNpcProgress(CRagConnection& connection)
+{
+    if (m_npcProgressWalkSent && m_world && m_world->m_player && m_world->m_player->m_isWaitingMoveAck) {
+        // The server cancels progress instead of acknowledging a walk sent during the gauge.
+        m_world->m_player->m_isWaitingMoveAck = 0;
+        m_lastMoveRequestCellX = -1;
+        m_lastMoveRequestCellY = -1;
+        m_lastMoveRequestTick = 0;
+    }
+    FinishNpcProgress(connection);
 }
 
 void CGameMode::ClearNpcProgress()
@@ -11513,6 +11532,7 @@ void CGameMode::ClearNpcProgress()
     m_npcProgressGauge = nullptr;
     m_npcProgressStartTick = 0;
     m_npcProgressDuration = 0;
+    m_npcProgressWalkSent = false;
     if (g_windowMgr.ContainsWindow(gauge)) {
         g_windowMgr.DeleteWindow(gauge);
     }
