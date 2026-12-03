@@ -43,6 +43,29 @@ def check_sequence(path, digest, start, join_opcode, register):
     return read
 
 
+def check_november_2011_party_search(read):
+    # The window that loads the battlefield help asset uses the party search vtable.
+    expect(read, 0x7BBF98, "a4 3e 7f 00")
+    expect(read, 0x7F3EB0, "38 32 83 00")
+    type_name = b".?AVUISeekPartyListWnd@@\0"
+    assert read(0x833240, len(type_name)) == type_name
+    assert read(0x7BBFD4, 4) == pack("<I", 0x4EBC00)
+    assert read(0x7BC020, 4) == pack("<I", 0x4E59C0)
+    expect(read, 0x4ECBCF, "68 10 bd 7b 00")
+    help_asset = b"\\battle_field\\btn_help\0"
+    assert read(0x7BBD1E, len(help_asset)) == help_asset
+
+    assert target(read, 0x4E644C, 0x4E6464, 0) == 0x4E5A9F  # message 6
+    for button in (0x13E, 0x14D):
+        assert target(read, 0x4E64C4, 0x4E64E0, button - 0x9A) == 0x4E5B25
+    expect(read, 0x4E5B25, "b9 04 08 00 00 66 89 4c 24 18")
+    assert call_destination(read, 0x4E5D41) == 0x425620  # registered packet length
+    assert call_destination(read, 0x4E5D4E) == 0x425A80  # frame send
+    expect(read, 0x5B4FD0, "6a 00 6a 0e 6a 0e 68 04 08 00 00 8b ce")
+    assert call_destination(read, 0x5B4FDD) == 0x5B1240
+    assert target(read, 0x6E85D0, 0x6E8778, 0x0805 - 0x07D8) == 0x6E7B3A
+
+
 def check(originals, comparisons):
     november_2010 = check_2010(originals / "2010-11-24aRagexeRE.exe")
     november_2011 = check_sequence(
@@ -50,6 +73,7 @@ def check(originals, comparisons):
         "ce6258c5ced130b6e8d4a0551f9caca2490859c3f49e3ed5d73c8e2d3a665889",
         0x5B4E20, 0x0890, 0x5B1240,
     )
+    check_november_2011_party_search(november_2011)
     april_10 = check_sequence(
         originals / "2012-04-10aRagexeRE.exe",
         "d3b0d1b5d868e4733614867b19db70cbd63bf70af1e637c0b99f2d2ff5e491da",
@@ -76,4 +100,4 @@ if __name__ == "__main__":
     parser.add_argument("comparisons", type=Path, help="directory containing the pinned April 18 client")
     args = parser.parse_args()
     check(args.originals, args.comparisons)
-    print("Battlefield registration order and map receive defaults verified")
+    print("Battlefield registration order, map receive defaults and November 2011 party search verified")
