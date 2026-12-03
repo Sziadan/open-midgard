@@ -6818,3 +6818,9 @@ Commit subject `fix(PK45.03): retire floor items during packet dispatch`.
 Preserved the reason from `0081` through the deferred sign-in status. The production replay verifies selected reason mappings, numeric fallback, single consumption, and terminal ordering while a disconnect or roster return is pending. The rebuilt Windows package entered Prontera, received code 15 from the selected server, displayed the forced disconnect status in its sign-in title, and exited normally. The reconnect authentication path retains its separate wording. [Map disconnect evidence](evidence/PK45.03-ban-notification.md#gameplay-disconnect-reason-at-sign-in)
 
 Commit subject `fix(PK45.03): preserve map disconnect reasons at sign-in`.
+
+## 2026-12-03 — PK49.01 floor-retirement and disconnect restage
+
+Pinned the `32537257` package and its 227 application and 484 standalone passes. Fresh isolated startup verified Prontera entry, both companion snapshots, self movement and clean exit. The same executable retired one expired floor item inside the receive handler and separately preserved the selected code 15 at sign-in. The archived `dad01bb4` manifest retains its separate scenario records. Matching deployed and physical input acceptance remain open. [Current release inputs](evidence/PK49.01-current-inputs.json) [Isolated stage results](evidence/PK49.03-release-acceptance-results.md#floor-retirement-and-disconnect-stage)
+
+Commit subject `test(PK49.01): restage the floor-retirement and disconnect fixes`.
