@@ -1,14 +1,18 @@
 #include "UITipOfTheDayWnd.h"
 #include "UiSkin.h"
 #include "ChatScrollBarUi.h"
+#include "NpcDialogColoredText.h"
 #include "UIWindowMgr.h"
 #include "core/Globals.h"
+#include "core/SourceLanguageCharset.h"
+#include "core/SourceTextCodec.h"
 #include "core/TipOfTheDay.h"
 #include "core/UiMessageStrings.h"
 #include <algorithm>
 #include <climits>
 #include <cstdlib>
 #include <cstring>
+#include <string_view>
 #if RO_ENABLE_QT6_UI
 #include <QFont>
 #include <QFontMetrics>
@@ -56,41 +60,46 @@ bool ColorMark(const std::string& text,std::size_t at,u32* color=nullptr)
     for(std::size_t i=1;i<7;++i){const int digit=Hex(text[at+i]);if(digit<0)return false;value=value*16+digit;}
     if(color)*color=value;return true;
 }
-std::size_t Next(const std::string& text,std::size_t at)
+std::size_t Next(const std::string& text, std::size_t at, int codePage)
 {
-    if(g_codePage==65001){auto next=at+1;while(next<text.size() && (static_cast<u8>(text[next])&0xc0)==0x80)++next;return next;}
+    if(codePage==65001){auto next=at+1;while(next<text.size() && (static_cast<u8>(text[next])&0xc0)==0x80)++next;return next;}
 #if RO_PLATFORM_WINDOWS
-    return (std::min)(text.size(),static_cast<std::size_t>(CharNextExA(static_cast<WORD>(g_codePage),text.c_str()+at,0)-text.c_str()));
+    const auto* next = CharNextExA(static_cast<WORD>(codePage), text.c_str()+at, 0);
+    return std::clamp(static_cast<std::size_t>(next-text.c_str()), at+1, text.size());
 #else
     return at+1;
 #endif
 }
-std::vector<std::string> CutTipLine(const std::string& raw)
+bool CharsetMark(std::string_view text, std::size_t at)
 {
-    // UISys::CutStringWithColor ordinary text path, maxNumCharLine38/readCR0.
-    // Input is source bytes; only rendering converts the selected byte segments.
-    const std::string text(raw.c_str());std::vector<std::string> rows;
-    std::size_t start=0,cursor=0,lastSpace=0,limit=38;
-    while(cursor<text.size()){
-        if(ColorMark(text,cursor)){cursor+=7;limit+=7;}
-        else cursor=Next(text,cursor);
-        if(cursor<text.size() && text[cursor]==' '){do{++cursor;lastSpace=cursor;}while(cursor<text.size() && text[cursor]==' ');}
-        if(cursor>=limit){const auto end=lastSpace>start?lastSpace:cursor;rows.push_back(text.substr(start,end-start));start=end;limit=start+38;}
-    }
-    if(start<cursor)rows.push_back(text.substr(start,cursor-start));return rows;
+    return g_multiLang && at + 2 < text.size() && text[at] == '|'
+        && Hex(text[at+1]) >= 0 && Hex(text[at+2]) >= 0;
 }
-std::string Utf8(const std::string& raw)
+std::size_t FirstCharsetMark(std::string_view text)
 {
+    for (std::size_t at = text.find('|'); at != std::string_view::npos; at = text.find('|', at+1)) {
+        if (CharsetMark(text, at)) return at;
+    }
+    return std::string_view::npos;
+}
+int MarkerCodePage(std::string_view text, std::size_t at)
+{
+    return ro::chat::SourceCodePageForCharset(Hex(text[at+1]) * 16 + Hex(text[at+2]));
+}
+std::string Utf8(std::string_view raw, int codePage)
+{
+    if (codePage == 65001) return std::string(raw);
+    if (const auto decoded = ro::DecodeSourceText(raw, codePage)) return *decoded;
 #if RO_PLATFORM_WINDOWS
-    if(g_codePage!=65001 && !raw.empty()){
-        const UINT page=g_codePage>0?static_cast<UINT>(g_codePage):CP_ACP;
+    if(!raw.empty() && raw.size() <= INT_MAX){
+        const UINT page=codePage>0?static_cast<UINT>(codePage):CP_ACP;
         const int n=MultiByteToWideChar(page,0,raw.data(),static_cast<int>(raw.size()),nullptr,0);
         if(n>0){std::wstring wide(n,L'\0');MultiByteToWideChar(page,0,raw.data(),static_cast<int>(raw.size()),wide.data(),n);
             const int size=WideCharToMultiByte(CP_UTF8,0,wide.data(),n,nullptr,0,nullptr,nullptr);
             std::string out(size,'\0');WideCharToMultiByte(CP_UTF8,0,wide.data(),n,out.data(),size,nullptr,nullptr);return out;}
     }
 #endif
-    return raw;
+    return std::string(raw);
 }
 void DrawRow(HDC dc,RECT rect,const TipTextRow& row)
 {
@@ -109,25 +118,30 @@ void DrawRow(HDC dc,RECT rect,const TipTextRow& row)
         if (x >= image.width()) break;
     }
     painter.end();AlphaBlendArgbToHdc(dc,rect.left,rect.top,image.width(),image.height(),reinterpret_cast<const unsigned int*>(image.constBits()),image.width(),image.height());
-#else
-    int x=rect.left;
-#if RO_PLATFORM_WINDOWS
-    HGDIOBJ oldFont = SelectObject(dc, shopui::GetUiFont());
-#endif
+#elif RO_PLATFORM_WINDOWS
+    const int saved = SaveDC(dc);
+    if (!saved) return;
+    SelectObject(dc, shopui::GetUiFont());
+    SetBkMode(dc, TRANSPARENT);
+    int x = rect.left;
     for (const auto& span : row) {
         if (!span.text.empty()) {
-            shopui::DrawWindowTextRect(dc, {x,rect.top,rect.right,rect.bottom}, span.text,
-                RGB((span.color>>16)&255,(span.color>>8)&255,span.color&255), DT_LEFT|DT_TOP|DT_SINGLELINE|DT_NOPREFIX);
-            SIZE size{};
-            GetTextExtentPoint32A(dc, span.text.c_str(), static_cast<int>(span.text.size()), &size);
-            x += size.cx;
+            const int bytes = static_cast<int>(span.text.size());
+            const int count = MultiByteToWideChar(CP_UTF8, 0, span.text.data(), bytes, nullptr, 0);
+            if (count > 0) {
+                std::wstring text(count, L'\0');
+                MultiByteToWideChar(CP_UTF8, 0, span.text.data(), bytes, text.data(), count);
+                SetTextColor(dc, RGB((span.color>>16)&255, (span.color>>8)&255, span.color&255));
+                ExtTextOutW(dc, x, rect.top, ETO_CLIPPED, &rect, text.data(), count, nullptr);
+                SIZE size{};
+                GetTextExtentPoint32W(dc, text.data(), count, &size);
+                x += size.cx;
+            }
         }
         x += span.blankAdvance;
         if (x >= rect.right) break;
     }
-#if RO_PLATFORM_WINDOWS
-    if (oldFont && oldFont != HGDI_ERROR) SelectObject(dc, oldFont);
-#endif
+    RestoreDC(dc, saved);
 #endif
 }
 }
@@ -136,26 +150,52 @@ UITipTextViewer::UITipTextViewer(){Create(260,125);}
 void UITipTextViewer::SetLines(const std::vector<std::string>& lines)
 {
     m_items.clear();m_rows.clear();m_offset=0;m_scrollPressed=false;u32 color=0;
-    for(const auto& line:lines)for(auto& item:CutTipLine(line)){
-        TipTextRow row;std::size_t start=0;
-        for (std::size_t i = 0; i < item.size();) {
-            u32 next;
-            if (ColorMark(item, i, &next)) {
-                if (i > start) row.push_back({Utf8(item.substr(start, i-start)), color});
-                color = next;
-                i += 7;
-                start = i;
-            } else if (item[i] == '\r') {
-                // The original TextOutW draws one baseline and advances past CR without ink.
-                if (i > start) row.push_back({Utf8(item.substr(start, i-start)), color});
-                row.push_back({{}, color, TipCarriageReturnAdvance()});
-                start = ++i;
-            } else {
-                i = Next(item, i);
+    for (const auto& line : lines) {
+        const std::string text(line.c_str());
+        auto items = SplitSourceColoredRows(text, 38, false);
+        const auto firstMark = FirstCharsetMark(text);
+        if (firstMark != std::string_view::npos) {
+            for (std::size_t i = 1; i < items.size(); ++i) {
+                const std::size_t at = ColorMark(items[i], 0) ? 7 : 0;
+                items[i].insert(at, text, firstMark, 3);
             }
         }
-        if(start<item.size())row.push_back({Utf8(item.substr(start)),color});
-        m_items.push_back(std::move(item));m_rows.push_back(std::move(row));
+        for (auto& item : items) {
+            const auto marker = FirstCharsetMark(item);
+            const int defaultPage = marker == std::string_view::npos ? g_codePage : MarkerCodePage(item, marker);
+            int page = defaultPage;
+            TipTextRow row;
+            std::size_t start = 0;
+            const auto appendText = [&](std::size_t end) {
+                if (end > start) row.push_back({Utf8(std::string_view(item).substr(start, end-start), page), color});
+            };
+            for (std::size_t i = 0; i < item.size();) {
+                u32 next;
+                if (ColorMark(item, i, &next)) {
+                    appendText(i);
+                    color = next;
+                    // TextOutWithDecoration reapplies the row's first tag to each color run.
+                    page = defaultPage;
+                    i += 7;
+                    start = i;
+                } else if (CharsetMark(item, i)) {
+                    appendText(i);
+                    page = MarkerCodePage(item, i);
+                    i += 3;
+                    start = i;
+                } else if (item[i] == '\r') {
+                    // The original TextOutW draws one baseline and advances past CR without ink.
+                    appendText(i);
+                    row.push_back({{}, color, TipCarriageReturnAdvance()});
+                    start = ++i;
+                } else {
+                    i = Next(item, i, page);
+                }
+            }
+            appendText(item.size());
+            m_items.push_back(std::move(item));
+            m_rows.push_back(std::move(row));
+        }
     }
     Invalidate();
 }
@@ -206,7 +246,7 @@ UITipOfTheDayWnd::UITipOfTheDayWnd()
     for(int i=0;i<3;++i){const auto base=std::string(bases[i]);m_buttons[i]=new UIFriendOptionButton(ids[i],(base+".bmp").c_str(),(base+"_a.bmp").c_str(),(base+"_b.bmp").c_str(),42,20,skin);
         m_buttons[i]->m_text=labels[i];m_buttons[i]->Move(144+45*i,156);AddChild(m_buttons[i]);}
     m_viewer=new UITipTextViewer();m_viewer->Move(10,22);AddChild(m_viewer);
-    m_startup=new UIFriendOptionCheckBox(Utf8(table.Get(176,"")),g_showTipsAtStartup!=0,INT_MAX,skin);m_startup->Move(10,164);AddChild(m_startup);
+    m_startup=new UIFriendOptionCheckBox(Utf8(table.Get(176,""),g_codePage),g_showTipsAtStartup!=0,INT_MAX,skin);m_startup->Move(10,164);AddChild(m_startup);
     const auto count=g_tipOfTheDay.GetNumTip();if(count){m_index=static_cast<int>(static_cast<std::size_t>(std::rand())%count);ShowCurrentTip();}
 }
 void UITipOfTheDayWnd::RefreshSkin(const std::string& skin)

@@ -7364,3 +7364,9 @@ Commit subject `packet(PK49.04): pin reproducible forced-pose candidate`.
 The Tip now preserves the raw carriage-return bytes for wrapping and uses a blank horizontal advance in the native and QML renderers. The focused chat replay and archived Tip render check passed. The native and QML captures both show a one-pixel advance on the same baseline. [Tip rendering evidence](evidence/PK09.21-tip-window.md#retained-carriage-return-rendering)
 
 Commit subject `fix(PK09.21): preserve Tip carriage-return spacing`.
+
+## 2026-12-03 — PK09.21 Tip item and charset markers
+
+The Tip shares the selected item-row splitter with the NPC viewer. It resolves identified item names and carries the first charset tag across split rows. Three focused Windows checks passed, and the native and QML captures show the identified name and wrapped Cyrillic row. [Tip marker evidence](evidence/PK09.21-tip-window.md#item-name-rows-and-charset-markers)
+
+Commit subject `fix(PK09.21): route Tip item and charset markers`.

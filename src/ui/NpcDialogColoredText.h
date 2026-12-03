@@ -2,6 +2,7 @@
 
 #include <string>
 #include <vector>
+#include <cstddef>
 
 #include "platform/WindowsCompat.h"
 
@@ -12,4 +13,5 @@
 void DrawNpcSayDialogColoredText(HDC hdc, const RECT& textRect, const std::string& text, int verticalOffset = 0, bool utf8 = false);
 int MeasureNpcSayDialogColoredTextHeight(HDC hdc, int width, const std::string& text, bool utf8 = false);
 void DrawNpcMenuOptionColoredText(HDC hdc, const RECT& textRect, const std::string& text, bool utf8 = false);
+std::vector<std::string> SplitSourceColoredRows(const std::string& text, std::size_t rowBytes, bool breakOnNewline);
 std::vector<std::string> SplitNpcSayDialogRows(const std::string& text, std::string& carriedColor);

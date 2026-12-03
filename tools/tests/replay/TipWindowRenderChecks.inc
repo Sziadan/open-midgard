@@ -1,6 +1,7 @@
 #include "ui/UITipOfTheDayWnd.h"
 #include "core/File.h"
 #include "core/TipOfTheDay.h"
+#include "item/Item.h"
 #include <QByteArray>
 
 void CheckTipWindowUi(QGuiApplication& app,QQuickView& view,QtUiState* state,
@@ -10,10 +11,10 @@ void CheckTipWindowUi(QGuiApplication& app,QQuickView& view,QtUiState* state,
     g_windowMgr.RemoveAllWindows();
     struct Restore {
         CTipOfTheDay tips=g_tipOfTheDay;int startup=g_showTipsAtStartup,scale=GetConfiguredUiScalePercent(),folder=g_readFolderFirst,code=g_codePage;
-        ServiceType service=g_serviceType;bool checked=g_windowMgr.m_tipStartupChecked;
+        ServiceType service=g_serviceType;bool checked=g_windowMgr.m_tipStartupChecked, multi=g_multiLang;
         decltype(g_session.m_cmdOnOffSet) flags=g_session.m_cmdOnOffSet;std::filesystem::path cwd=std::filesystem::current_path();
         ~Restore(){g_windowMgr.RemoveAllWindows();g_tipOfTheDay=std::move(tips);g_showTipsAtStartup=startup;g_serviceType=service;g_codePage=code;
-            g_readFolderFirst=folder;g_windowMgr.m_tipStartupChecked=checked;g_session.m_cmdOnOffSet=std::move(flags);SetRuntimeUiScalePercent(scale);std::filesystem::current_path(cwd);}
+            g_readFolderFirst=folder;g_windowMgr.m_tipStartupChecked=checked;g_multiLang=multi;g_session.m_cmdOnOffSet=std::move(flags);SetRuntimeUiScalePercent(scale);std::filesystem::current_path(cwd);}
     } restore;
     const auto assets=std::filesystem::path(output.toStdString())/"tip-assets";std::filesystem::create_directories(assets/"source-bitmaps");
     const std::string sourceDirectory="texture\\\xC0\xAF\xC0\xFA\xC0\xCE\xC5\xCD\xC6\xE4\xC0\xCC\xBD\xBA";
@@ -159,6 +160,35 @@ void CheckTipWindowUi(QGuiApplication& app,QQuickView& view,QtUiState* state,
     const QPoint nativeControl = firstGreen(native), qtControl = firstGreen(qt);
     Require(nativeControl.x() >= 0 && qtControl.x() >= 0 && nativeCr == nativeControl + QPoint(gap, 0)
         && qtCr == qtControl + QPoint(gap, 0), "Tip native/QML did not advance retained CR on the same baseline");
+
+    auto oldItems = g_ttemmgr;
+    g_ttemmgr = CItemMgr();
+    std::ofstream("idnum2itemdisplaynametable.txt", std::ios::binary) << "501#Fixture Tonic#\r\n";
+    std::ofstream("num2itemdisplaynametable.txt", std::ios::binary) << "501#Unidentified Fixture#\r\n";
+    std::ofstream("itemslotcounttable.txt", std::ios::binary) << "501#3#\r\n";
+    g_codePage = 1252;
+    g_multiLang = true;
+    const std::string rawCyrillic = "\xD2\xE5\xF1\xF2";
+    const auto taggedPrefix = "^FF0000|CC" + std::string(35, 'A');
+    const CTipOfTheDay::Tip marked{"^FF0000|CCBefore ^nItemID^501A after", taggedPrefix + "^00FF00" + rawCyrillic};
+    tip->SendMsg(nullptr, 29, reinterpret_cast<msgparam_t>(&marked), 0, 0);
+    Require(viewer->GetItems() == std::vector<std::string>{"Did you know?", "^FF0000|CCBefore ", "|CCFixture Tonic",
+                "|CC after", taggedPrefix, "^00FF00|CC" + rawCyrillic}, "Tip marker rows changed source placement or identified name");
+    Require(viewer->GetRows()[2].front().text == "Fixture Tonic" && viewer->GetRows()[2].front().color == 0xff0000
+        && viewer->GetRows()[5].front().text == u8"Тест" && viewer->GetRows()[5].front().color == 0x00ff00,
+        "Tip marker rows did not decode into the expected names and colors");
+    capture("tip-marked-rows", true);
+    const auto hasLabel = [&](const char* rowName, const QString& expected) {
+        const auto* row = Find(view.rootObject(), rowName);
+        if (!row) return false;
+        const auto children = row->childItems();
+        return std::any_of(children.begin(), children.end(), [&](QQuickItem* child) {
+            return child->isVisible() && child->property("text").toString() == expected;
+        });
+    };
+    Require(hasLabel("sourceTipRow2", QStringLiteral("Fixture Tonic"))
+        && hasLabel("sourceTipRow5", QString::fromUtf8(u8"Тест")), "Tip QML did not display the resolved item and decoded wrapped text");
+    g_ttemmgr = std::move(oldItems);
     g_windowMgr.DeleteWindow(tip);
 
     QFile result(output+"/tip-window-results.json");Require(result.open(QIODevice::WriteOnly),"Tip results open failed");

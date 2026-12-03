@@ -1,9 +1,9 @@
     {
         struct RestoreTipWindow {
             CTipOfTheDay data=g_tipOfTheDay;int startup=g_showTipsAtStartup,code=g_codePage;ServiceType service=g_serviceType;
-            bool checked=g_windowMgr.m_tipStartupChecked;
+            bool checked=g_windowMgr.m_tipStartupChecked,multi=g_multiLang;
             ~RestoreTipWindow(){if(g_windowMgr.m_tipOfTheDayWnd)g_windowMgr.DeleteWindow(g_windowMgr.m_tipOfTheDayWnd);
-                g_tipOfTheDay=std::move(data);g_showTipsAtStartup=startup;g_serviceType=service;g_codePage=code;g_windowMgr.m_tipStartupChecked=checked;}
+                g_tipOfTheDay=std::move(data);g_showTipsAtStartup=startup;g_serviceType=service;g_codePage=code;g_windowMgr.m_tipStartupChecked=checked;g_multiLang=multi;}
         } restoreTipWindow;
         g_codePage=65001;g_serviceType=ServiceKorea;
         std::string tip="^FF0000RED ROW\n";for(int i=0;i<14;++i)tip+="line"+std::to_string(i)+"\n";tip+="#SECOND TIP#";
@@ -33,6 +33,29 @@
         Require(wrapped.GetOffset()==1,"hidden scrollbar wheel must not move direct-message state");wrapped.SendMsg(nullptr,9,0,0,0);wrapped.SendMsg(nullptr,10,0,0,0);
         Require(wrapped.GetOffset()==5,"direct short-list page message was normalized to a hidden-bar clamp");
         g_codePage=1252;wrapped.SetLines({std::string("caf")+char(0xe9)});Require(wrapped.GetRows()[0][0].text==u8"café","Tip raw resource display did not decode selected codepage");g_codePage=65001;
+        wrapped.SetLines({"Unknown ^nItemID^2147483647!", "Zero ^nItemID^F!", "Literal ^nItemID^?"});
+        Require(wrapped.GetItems() == std::vector<std::string>{"Unknown ", " ", "!", "Zero ", "!", "Literal ^nItemID^?"},
+            "Tip item markers changed missing-name, zero, or malformed handling");
+        g_multiLang = true;
+        g_codePage = 1252;
+        const std::string rustext = "\xD2\xE5\xF1\xF2";
+        const auto firstTaggedRow = "^FF0000|CC" + std::string(35, 'A');
+        wrapped.SetLines({firstTaggedRow + "^00FF00" + rustext});
+        Require(wrapped.GetItems() == std::vector<std::string>{firstTaggedRow, "^00FF00|CC" + rustext}
+            && wrapped.GetRows()[1].size() == 1 && wrapped.GetRows()[1][0].text == u8"Тест"
+            && wrapped.GetRows()[1][0].color == 0x00ff00, "Tip wrapped row lost the charset tag after its leading color");
+        wrapped.SetLines({"|CC\xD2|00\xE9^00FF00\xD2"});
+        const auto& mixed = wrapped.GetRows().front();
+        Require(mixed.size() == 3 && mixed[0].text == u8"Т" && mixed[1].text == u8"é"
+            && mixed[2].text == u8"Т" && mixed[2].color == 0x00ff00,
+            "Tip mixed charset run did not restore the row tag after a color switch");
+        wrapped.SetLines({rustext + "|CC"});
+        Require(wrapped.GetRows().front().front().text == u8"Тест", "Tip first tag did not set the row's starting code page");
+        g_multiLang = false;
+        wrapped.SetLines({"|CCmarker"});
+        Require(wrapped.GetRows().front().front().text == "|CCmarker", "Tip stripped tags with multilingual mode off");
+        g_multiLang = restoreTipWindow.multi;
+        g_codePage = 65001;
         g_windowMgr.m_tipStartupChecked=false;g_showTipsAtStartup=0;
         Require(!g_windowMgr.OpenSourceStartupTip() && g_windowMgr.m_tipStartupChecked && !g_windowMgr.m_tipOfTheDayWnd,"startup OFF/once guard differs");
         g_showTipsAtStartup=1;Require(!g_windowMgr.OpenSourceStartupTip(),"changing flag bypassed already-consumed startup guard");

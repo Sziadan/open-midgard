@@ -512,19 +512,10 @@ static int LayoutNpcSayDialogColoredText(HDC hdc, const RECT& textRect, const st
 #endif
 }
 
-std::vector<std::string> SplitNpcSayDialogRows(const std::string& text, std::string& carriedColor)
+std::vector<std::string> SplitSourceColoredRows(const std::string& text, size_t rowBytes, bool breakOnNewline)
 {
-    constexpr size_t rowBytes = 35;
     constexpr std::string_view itemMarker = "^nItemID^";
     std::vector<std::string> rows;
-    const int basePage = ro::SelectedSourceTextCodePage();
-    int continuedPage = basePage;
-    for (size_t i = 0; i < text.size(); ++i) {
-        if (IsCharsetAt(text, i)) {
-            continuedPage = MarkerCodePage(text, i);
-            break;
-        }
-    }
     const auto advance = [](const std::string& bytes, size_t at) {
 #if RO_PLATFORM_WINDOWS
         if (g_codePage != 65001) {
@@ -535,26 +526,13 @@ std::vector<std::string> SplitNpcSayDialogRows(const std::string& text, std::str
         return NextTextBoundary(bytes, at, g_codePage == 65001);
     };
 
-    const auto appendRow = [&](const std::string& rawRow) {
-        const auto row = DecodeDialogueRow(rawRow, rows.empty() ? basePage : continuedPage);
-        rows.push_back(carriedColor + row);
-        for (size_t i = 0; i < row.size();) {
-            if (IsColorCodeAt(row, i)) {
-                carriedColor = row.substr(i, 7);
-                i += 7;
-            } else {
-                i = NextTextBoundary(row, i, true);
-            }
-        }
-    };
-
     size_t start = 0;
     size_t cursor = 0;
     size_t lastSpace = 0;
     size_t limit = rowBytes;
     while (cursor < text.size()) {
-        if (text[cursor] == '\r' || text[cursor] == '\n') {
-            appendRow(text.substr(start, cursor - start));
+        if (breakOnNewline && (text[cursor] == '\r' || text[cursor] == '\n')) {
+            rows.push_back(text.substr(start, cursor - start));
             if (text[cursor++] == '\r') {
                 while (cursor < text.size() && text[cursor] == '\n') {
                     ++cursor;
@@ -575,12 +553,12 @@ std::vector<std::string> SplitNpcSayDialogRows(const std::string& text, std::str
                 ++end;
             }
             // The source recognizes a hex run, then converts its decimal prefix.
-            appendRow(text.substr(start, cursor - start));
+            rows.push_back(text.substr(start, cursor - start));
             int itemId = 0;
             const auto parsed = std::from_chars(text.data() + digits, text.data() + end, itemId);
             if (parsed.ec == std::errc{} && itemId > 0) {
                 const auto* item = g_ttemmgr.GetMetadata(static_cast<unsigned int>(itemId));
-                appendRow(item && !item->identifiedDisplayName.empty() ? item->identifiedDisplayName : " ");
+                rows.push_back(item && !item->identifiedDisplayName.empty() ? item->identifiedDisplayName : " ");
             }
             limit += end - cursor;
             start = end;
@@ -596,13 +574,42 @@ std::vector<std::string> SplitNpcSayDialogRows(const std::string& text, std::str
         }
         if (cursor >= limit) {
             const size_t end = lastSpace > start ? lastSpace : cursor;
-            appendRow(text.substr(start, end - start));
+            rows.push_back(text.substr(start, end - start));
             start = end;
             limit = start + rowBytes;
         }
     }
     if (start < cursor) {
-        appendRow(text.substr(start, cursor - start));
+        rows.push_back(text.substr(start, cursor - start));
+    }
+    return rows;
+}
+
+std::vector<std::string> SplitNpcSayDialogRows(const std::string& text, std::string& carriedColor)
+{
+    auto rows = SplitSourceColoredRows(text, 35, true);
+    const int basePage = ro::SelectedSourceTextCodePage();
+    int continuedPage = basePage;
+    for (size_t i = 0; i < text.size(); ++i) {
+        if (IsCharsetAt(text, i)) {
+            continuedPage = MarkerCodePage(text, i);
+            break;
+        }
+    }
+
+    int page = basePage;
+    for (auto& rawRow : rows) {
+        const auto row = DecodeDialogueRow(rawRow, page);
+        rawRow = carriedColor + row;
+        page = continuedPage;
+        for (size_t i = 0; i < row.size();) {
+            if (IsColorCodeAt(row, i)) {
+                carriedColor = row.substr(i, 7);
+                i += 7;
+            } else {
+                i = NextTextBoundary(row, i, true);
+            }
+        }
     }
     return rows;
 }
