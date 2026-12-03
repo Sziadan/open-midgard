@@ -7032,3 +7032,9 @@ Commit subject `fix(PK45.03): preserve disguised skill damage once`.
 The isolated 20080910 server emitted the disguise-specific caster and observer sequences for Fire Bolt, Heal, Arrow Shower and disguise removal. The capture verifies the selected writer's real damage and masked SELF copies, as well as the separate Heal and ground-skill routing. The rebuilt muted Windows client reached its sign-in screen. In-world Windows visuals remain pending. [Live disguise evidence](evidence/PK45.03-live-disguised-skills.md)
 
 Commit subject `test(PK45.03): capture selected live disguise skill routes`.
+
+## 2026-12-03 — PK45.03 muted Windows disguise skill effects
+
+The Windows caster entered Prontera and displayed the Fire Bolt cast bar, exactly three 40-damage hits per cast, a single 352 Heal, and Arrow Shower's cast feedback and target reaction. The selected legacy writer explained the caster's unchanged local sprite. Observer-side sprite rendering and individual Arrow Shower projectiles remain unverified in Windows. [Windows caster evidence](evidence/PK45.03-live-disguised-skills.md#muted-windows-caster-run)
+
+Commit subject `test(PK45.03): verify Windows disguise skill effects`.
