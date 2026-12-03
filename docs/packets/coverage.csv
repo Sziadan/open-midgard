@@ -104,11 +104,11 @@ AUDIT-0x00CB,0x00CB,map,S2C,PK37,PK01;PK02;PK47;PK48;PK45,Selected sell result a
 AUDIT-0x00CC,0x00CC,map,C2S,PK47,PK01;PK02;PK48;PK46,Selected GM context kick carries the picked actor ID,C2S_ONLY,PK46.02-GM-PLAYER-CONTEXT
 AUDIT-0x00CD,0x00CD,map,S2C,PK47,PK01;PK02;PK48,Selected low-byte acknowledgement and notices pass source and replay. Live server branches remain open.,APPLICABLE_AND_FULLY_IMPLEMENTED_VERIFIED,PK46.02-GM-PLAYER-CONTEXT
 AUDIT-0x00CE,0x00CE,map,C2S,PK47,PK01;PK02;PK48;PK46,Selected GM disconnect-all request captured from source chat,C2S_ONLY,PK46.02-GM-DISCONNECT-ALL
-AUDIT-0x00CF,0x00CF,map,C2S,PK16,PK01;PK02;PK47;PK48;PK46,Selected per-name deny and allow captured from context and chat commands with reply notices,C2S_ONLY,PK46.02-map-reject-whisper-request
-AUDIT-0x00D0,0x00D0,map,C2S,PK16,PK01;PK02;PK47;PK48;PK46,Selected three-byte global deny and allow captured from source chat commands with reply notices,C2S_ONLY,PK46.02-map-private-message-ignore-requests
+AUDIT-0x00CF,0x00CF,map,C2S,PK16,PK01;PK02;PK47;PK48;PK46,Selected per-name block and allow verified live with sender results and delivery,C2S_ONLY,PK46.02-map-reject-whisper-request
+AUDIT-0x00D0,0x00D0,map,C2S,PK16,PK01;PK02;PK47;PK48;PK46,Selected global block and allow verified live with named exclusions retained,C2S_ONLY,PK46.02-map-private-message-ignore-requests
 AUDIT-0x00D1,0x00D1,map,S2C,PK16,PK01;PK02;PK47;PK48;PK45,Selected per-name preference writer and result replay pass. Live acceptance remains open.,APPLICABLE_AND_FULLY_IMPLEMENTED_VERIFIED,PK16.04-verification-boundary
 AUDIT-0x00D2,0x00D2,map,S2C,PK16,PK01;PK02;PK47;PK48,Selected global preference writer and result replay pass. Live acceptance remains open.,APPLICABLE_AND_FULLY_IMPLEMENTED_VERIFIED,PK16.04-verification-boundary
-AUDIT-0x00D3,0x00D3,map,C2S,PK16,PK01;PK02;PK47;PK48;PK46,Selected two-byte exclusion list query captured from source chat and reply displayed,C2S_ONLY,PK46.02-map-private-message-ignore-requests
+AUDIT-0x00D3,0x00D3,map,C2S,PK16,PK01;PK02;PK47;PK48;PK46,Selected live exclusion list query displayed populated and empty replies,C2S_ONLY,PK46.02-map-private-message-ignore-requests
 AUDIT-0x00D4,0x00D4,map,S2C,PK16,PK01;PK02;PK47;PK48,Selected empty and full exclusion lists and display-only replay pass. Live acceptance remains open.,APPLICABLE_AND_FULLY_IMPLEMENTED_VERIFIED,PK16.04-verification-boundary
 AUDIT-0x00D5,0x00D5,map,C2S,PK31,PK01;PK02;PK47;PK48;PK46,Selected room creation captured,C2S_ONLY,PK46.02-CHAT-ROOM-REQUESTS
 AUDIT-0x00D6,0x00D6,map,S2C,PK31,PK01;PK02;PK47;PK48,Selected room create reply and pending draft replay pass. Live verification remains open.,APPLICABLE_AND_FULLY_IMPLEMENTED_VERIFIED,PK31.04-ROOM-VERIFICATION
