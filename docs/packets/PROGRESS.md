@@ -7202,3 +7202,9 @@ Commit subject `packet(PK49.04): pin reproducible dialogue and combat candidate`
 The muted Windows candidate sent `0085` through Shift-click and both seated head turns. A second player received matching `009C` notifications. Windows also rendered the second player's standing body turn and two seated head turns. The focused actor and time replay passed. [Direction packet evidence](evidence/PK45.03-actor-direction.md#live-standing-and-seated-direction)
 
 Commit subject `packet(PK45.03): verify live actor direction`.
+
+## 2026-12-03 — PK47.04 November 2011 shared receive path
+
+The pinned November 2 client uses one receive routine for account and character replies. Both `0890` and `08F4` take its default, which shares the map default's connection-buffer routine. The expanded immediate scan found only length initializers and references to static data or exception records. Both rows still need matching producer or capture evidence. [Dated client proof](evidence/PK47.04-adjacent-0890-routing.md#shared-account-and-character-receive-path)
+
+Commit subject `packet(PK47.04): verify shared November receive defaults`.
