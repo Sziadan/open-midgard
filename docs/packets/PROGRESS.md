@@ -7268,3 +7268,9 @@ Commit subject `fix(PK45.03): resolve original shield overlay assets`.
 The staged Windows observer received all four Sword and Guard appearance pairs from the selected server. Its idle billboard drew both overlays, drew the Guard alone after Sword removal, and restored the original unarmed texture after Guard removal. The observer test ran with sound effects muted.
 
 Commit subject `packet(PK45.03): verify remote Windows shield rendering`.
+
+## 2026-12-03 — PK46.02 rendered Windows party loot notice
+
+Vulkan framebuffer captures confirmed that the selected server's shared Fabre Card notice appeared in cyan under Battle Message and that the local Pupa Card award appeared under Regular Message. Both ground clicks, the party-only recipient scope, the chat exports and the saved inventories passed again with sound effects muted.
+
+Commit subject `packet(PK46.02): verify rendered Windows party loot notice`.
