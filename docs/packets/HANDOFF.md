@@ -4,7 +4,7 @@
 
 ## Next packet checkpoint
 
-**Disguised skill routes.** The `013E`, `0117`, `011A`, and `01DE` replays verify the selected server's disguised IDs. For live acceptance, use the isolated selected service and its `disguise` and `undisguise` script commands on a test character. Capture the ordinary and SELF copies from the caster and a nearby observer while casting and receiving a timed skill, Arrow Shower, Heal, and a damaging spell. Match them to the production replays and check the visible cast bar, ground effects, heal, damage number, and restoration after disguise removal. [Skill result audit](evidence/PK45.03-skill-result-notifications.md)
+**Disguised skill routes.** The `013E`, `0117`, `011A`, and `01DE` replays verify the disguise aliases. The isolated selected service now has a paired capture of Fire Bolt, Heal, Arrow Shower and disguise removal. Continue at the muted Windows sign-in in `build-pk49-current/disguise-skill-c585c33c`. Keep the packaged `qt.conf` in the candidate root. Repeat the fixture commands and verify the visible cast bar, ground effects, heal, damage number, and restoration after disguise removal. [Live capture](evidence/PK45.03-live-disguised-skills.md)
 
 The staged `e385c6c3` package keeps both chat histories when entering a different map. The isolated Windows fixture sends one broadcast in Prontera and one in Izlude, then verifies both exports. [Map transfer evidence](evidence/PK49.03-release-acceptance-results.md#chat-history-release-stage)
 

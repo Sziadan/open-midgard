@@ -7026,3 +7026,9 @@ Commit subject `fix(PK45.03): apply disguised no-damage results once`.
 The selected `01DE` handler now queues hits on the disguised local target and suppresses only an adjacent matching source copy. The replay confirms that the primary damage number survives, self-damage lands once, and a standalone masked copy still starts motion. Five focused skill result replays and two source checks passed. [Skill damage evidence](evidence/PK45.03-skill-result-notifications.md#selected-0x01de-disguise-recipient-sequences)
 
 Commit subject `fix(PK45.03): preserve disguised skill damage once`.
+
+## 2026-12-03 — PK45.03 selected live disguise packet capture
+
+The isolated 20080910 server emitted the disguise-specific caster and observer sequences for Fire Bolt, Heal, Arrow Shower and disguise removal. The capture verifies the selected writer's real damage and masked SELF copies, as well as the separate Heal and ground-skill routing. The rebuilt muted Windows client reached its sign-in screen. In-world Windows visuals remain pending. [Live disguise evidence](evidence/PK45.03-live-disguised-skills.md)
+
+Commit subject `test(PK45.03): capture selected live disguise skill routes`.
