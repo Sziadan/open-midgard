@@ -17176,6 +17176,7 @@ int main(int argc,char** argv){try{
     MapReceivePreambleReplay();
     MapTransitionLifetimeReplay();
     MapReconnectAccountEchoReplay();
+    MapDisconnectStatusReplay();
     MapDisconnectTerminalOrderReplay();
     StandingResurrectionReplay();
     SiegeActorEmblemReplay();

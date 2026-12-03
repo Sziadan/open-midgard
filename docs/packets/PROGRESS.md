@@ -6812,3 +6812,9 @@ Commit subject `test(PK49.01): restage the floor-item trajectory build`.
 Restored synchronous world-item removal on `00A1`. Playback verifies that a new `009D` with the same AID before world synchronization gets fresh drop state, repeated and unknown removals leave unrelated items alone, and inventory settlement survives floor removal. The isolated Windows fixture observed a 2.5-second expiry and a two-to-one list change inside the receive handler. The evidence pins the rebuilt executable separately from the previous stage. [Floor retirement evidence](evidence/PK45.03-ground-item-disappear.md#retirement-at-receive-time)
 
 Commit subject `fix(PK45.03): retire floor items during packet dispatch`.
+
+## 2026-12-03 — PK45.03 gameplay disconnect reason
+
+Preserved the reason from `0081` through the deferred sign-in status. The production replay verifies selected reason mappings, numeric fallback, single consumption, and terminal ordering while a disconnect or roster return is pending. The rebuilt Windows package entered Prontera, received code 15 from the selected server, displayed the forced disconnect status in its sign-in title, and exited normally. The reconnect authentication path retains its separate wording. [Map disconnect evidence](evidence/PK45.03-ban-notification.md#gameplay-disconnect-reason-at-sign-in)
+
+Commit subject `fix(PK45.03): preserve map disconnect reasons at sign-in`.

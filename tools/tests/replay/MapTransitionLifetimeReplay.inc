@@ -773,11 +773,63 @@ void MapReconnectAccountEchoReplay(bool legacy = false)
         << "\",\"outcome\":\"PASS\",\"destination_0091_dispatches\":1}\n";
 }
 
+void MapDisconnectStatusReplay()
+{
+    SetCase("map_disconnect_status", "PK45.03", "PK45.03-ban-notification",
+        "CRagConnection -> CGameMode::ProcessNetworkUpdate -> deferred sign-in status");
+    MapTransitionLifetimeSnapshot saved;
+    std::string previousStatus;
+    AdoptPendingLoginStatus(previousStatus);
+    CRagConnection& connection = *CRagConnection::instance();
+    connection.Disconnect();
+    ClearPendingDisconnectAction();
+    CGameModePacketRouter& router = GetProductionGameModePacketRouter();
+    router.Clear();
+    RegisterDefaultGameModePacketHandlers(router);
+
+    struct ReasonCase {
+        u8 reason;
+        const char* expected;
+    };
+    const ReasonCase cases[] = {
+        {1, "Disconnected by map server: the server is closed."},
+        {2, "Disconnected by map server: someone else signed in with this account."},
+        {3, "Disconnected by map server: the connection timed out."},
+        {4, "Disconnected by map server: the server is full."},
+        {5, "Disconnected by map server: this account does not meet the age requirement."},
+        {8, "Disconnected by map server: the previous session is still online."},
+        {9, "Disconnected by map server: too many connections from this IP address."},
+        {10, "Disconnected by map server: the account's paid time ran out."},
+        {15, "Forced disconnect by map server (code 15)."},
+        {108, "Disconnected by map server (code 108)."},
+    };
+    for (const auto& test : cases) {
+        LoopbackPeer peer(connection);
+        CGameMode mode;
+        peer.Send({0x81, 0x00, test.reason});
+        WaitKernelPending(PacketStreamReplayAccess::Native(connection), 3);
+        GameModePacketLoopResult loop{};
+        Require(!mode.ProcessNetworkUpdate(connection, router, 8, GetTickCount(), &loop)
+                && loop.packetsDispatched == 1 && loop.modeOperationRequested
+                && !connection.IsOpen() && g_modeMgr.GetRequestedModeType() == 0,
+            "map disconnect reason did not produce the terminal sign-in handoff");
+        std::string status;
+        AdoptPendingLoginStatus(status);
+        Require(ConsumeDeferredLoginStatus(status, "Login: ready.") == test.expected && status.empty(),
+            "sign-in did not consume the selected map disconnect reason");
+    }
+
+    saved.Restore();
+    SetPendingLoginStatus(previousStatus.c_str());
+}
+
 void MapDisconnectTerminalOrderReplay()
 {
     SetCase("map_disconnect_terminal_order", "PK10.03", "PK10.03-terminal-order",
         "GameMode::SendMsg -> production socket -> GameMode::ProcessNetworkUpdate");
     MapTransitionLifetimeSnapshot saved;
+    std::string previousStatus;
+    AdoptPendingLoginStatus(previousStatus);
     CRagConnection& connection = *CRagConnection::instance();
     connection.Disconnect();
     ClearPendingDisconnectAction();
@@ -852,6 +904,10 @@ void MapDisconnectTerminalOrderReplay()
             Require(!g_session.GetInventoryItemByIndex(42) && (!g_windowMgr.m_itemInfoWnd || !g_windowMgr.m_itemInfoWnd->HasItem()),
                 "forced disconnect retained inventory detail after clearing its owner");
         }
+        std::string status;
+        AdoptPendingLoginStatus(status);
+        Require(acceptedReturn ? status.empty() : status == "Forced disconnect by map server (code 15).",
+            "a competing terminal reply changed the first reply's sign-in status");
         const auto handoff = g_modeMgr.GetOperationGeneration();
         Require(!mode.ProcessNetworkUpdate(connection, router, 8, GetTickCount() + 15000)
             && g_modeMgr.GetOperationGeneration() == handoff, "old game mode scheduled a second handoff");
@@ -864,6 +920,7 @@ void MapDisconnectTerminalOrderReplay()
     }
 
     saved.Restore();
+    SetPendingLoginStatus(previousStatus.c_str());
 }
 
 void MapTransitionLifetimeReplay()

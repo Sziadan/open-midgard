@@ -241,8 +241,8 @@
     },
     {
       "path": "docs/packets/state.json",
-      "sha256": "d25f87125f386c7a99b0966662eb200be4c7ecbf453b2df864a0f36e5d2791f0",
-      "bytes": 127681
+      "sha256": "0b9b834bcd8283cb9fa76945490d97c713ac4c4748b0639a4f3e2b3ce80acb5d",
+      "bytes": 127682
     },
     {
       "path": "docs/packets/coverage.csv",
@@ -1033,6 +1033,109 @@
         "output": {
           "path": "build-pk49-current/release-inputs-floor-retirement/standalone-ctest.log",
           "sha256": "fb42e953fab8281645dbea6d408d7b8af7f563800214bfc952d1249686827a11",
+          "bytes": 72149
+        }
+      }
+    ]
+  },
+  "isolated_map_disconnect_status": {
+    "source_base_commit": "4575bc0717e6be9f40a64d035bb35ad085a98397",
+    "source_paths": [
+      {
+        "path": "src/gamemode/GameModePacket.cpp",
+        "sha256": "8d6099d76fb8a6056d21589ff46ff07319cee8fdd2aef4d7bacf20237cbdf393",
+        "bytes": 482916
+      },
+      {
+        "path": "tools/tests/replay/MapTransitionLifetimeReplay.inc",
+        "sha256": "6be6e7fa92b0c80546120a5d0b6ee771d828eafc0575d1ead981b8bd4174e7b2",
+        "bytes": 98001
+      },
+      {
+        "path": "tools/tests/replay/PacketStreamReplay.cpp",
+        "sha256": "09a06cbf12405684dfc5fcf179056447497effdce59d4343e43c1ef45b43becf",
+        "bytes": 1017401
+      }
+    ],
+    "client": {
+      "path": "build-pk49-current/release-inputs-map-disconnect-status/candidate/open-midgard.exe",
+      "sha256": "26c6ed191b9ba2ea079eb96e0e6e619eb146879c9832b9d6755caf5e906239bc",
+      "bytes": 21938905
+    },
+    "effective_map_send_profile": "packetver23",
+    "result": "Selected 0081 code 15 ended gameplay and reached the sign-in status in the same process.",
+    "packet_reason": 15,
+    "window_title": "open-midgard - Forced disconnect by map server (code 15). [Vulkan] - 62 FPS",
+    "evidence": {
+      "fixture": {
+        "path": "build-pk49-current/release-inputs-map-disconnect-status/disconnect/release-map-disconnect-status-final-world.log",
+        "sha256": "a6ecb98f840867d966bc091730e5c7d1fc91adba2cc23f8400933ea4a08ae86a",
+        "bytes": 215
+      },
+      "client_trace": {
+        "path": "build-pk49-current/release-inputs-map-disconnect-status/disconnect/client.log",
+        "sha256": "e4d175002fcd88ee98bc359f626c3b63cea3401d7c24c6650dea03fd39760c40",
+        "bytes": 735457
+      },
+      "modules": {
+        "path": "build-pk49-current/release-inputs-map-disconnect-status/disconnect/client-loaded-modules.log",
+        "sha256": "9a28e7bd5cedd8183b3a90f5a2e192ad3cd142da5d9f5cf57c0474c3c19a0926",
+        "bytes": 1848
+      },
+      "c2s_bin": {
+        "path": "build-pk49-current/release-inputs-map-disconnect-status/disconnect/wire-0-c2s.bin",
+        "sha256": "6ec9f50b43e8450bebcc156ab74b51ac8db8130bfbd264f7c39614b4e8bdf655",
+        "bytes": 76
+      },
+      "c2s_jsonl": {
+        "path": "build-pk49-current/release-inputs-map-disconnect-status/disconnect/wire-0-c2s.jsonl",
+        "sha256": "189b8a9c2009676a65ed171bf4638ed56e08c1ac8e74573d9a3a343760d04345",
+        "bytes": 287
+      },
+      "s2c_bin": {
+        "path": "build-pk49-current/release-inputs-map-disconnect-status/disconnect/wire-0-s2c.bin",
+        "sha256": "bd1358f0d11c689c36ba9e5ede05adc67a37fa704c0b552ef3d0b7f1ac72ede4",
+        "bytes": 1915
+      },
+      "s2c_jsonl": {
+        "path": "build-pk49-current/release-inputs-map-disconnect-status/disconnect/wire-0-s2c.jsonl",
+        "sha256": "b2611e175a72df2213e573b31ad672797ce49ca45766951d1441f0ecfc33ae45",
+        "bytes": 413
+      },
+      "sign_in_title": {
+        "path": "build-pk49-current/release-inputs-map-disconnect-status/disconnect/sign-in-title.log",
+        "sha256": "e5c766fb1cb0e248e40cca9c2b5235a31f8d60e1f376ac602420aad58ace2776",
+        "bytes": 77
+      }
+    },
+    "test_runs": [
+      {
+        "suite": "application",
+        "ctest_command": "ctest --test-dir build-pk48-acceptance -C Release -j 3 --output-on-failure",
+        "passed": 227,
+        "report": {
+          "path": "build-pk49-current/release-inputs-map-disconnect-status/application-ctest.xml",
+          "sha256": "c2a09399dc9a87fca5d64039249b99e99e0153356aca7201d2f6e0f620d2feec",
+          "bytes": 82679
+        },
+        "output": {
+          "path": "build-pk49-current/release-inputs-map-disconnect-status/application-ctest.log",
+          "sha256": "bdbf720aeb9937adfbfc323dcb36ddc7ddca4a84e3d767e7cacd877618ed0a27",
+          "bytes": 39368
+        }
+      },
+      {
+        "suite": "standalone",
+        "ctest_command": "ctest --test-dir build-pk48-acceptance/standalone -C Release -j 2 --output-on-failure",
+        "passed": 484,
+        "report": {
+          "path": "build-pk49-current/release-inputs-map-disconnect-status/standalone-ctest.xml",
+          "sha256": "d7201fcb369a0260c97abb087b7566de189d57a014aebec24c36625438a62e9a",
+          "bytes": 207756
+        },
+        "output": {
+          "path": "build-pk49-current/release-inputs-map-disconnect-status/standalone-ctest.log",
+          "sha256": "8182bf6aa5330135aaffffcf82ad7148cf12ede62622eaa28b9e0b1ab456e49f",
           "bytes": 72149
         }
       }

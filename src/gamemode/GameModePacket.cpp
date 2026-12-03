@@ -10900,7 +10900,29 @@ void HandleBanDisconnect(CGameMode& mode, const PacketView& packet)
         ReturnToLoginAfterMapRefusal(packet, "denied world authentication");
         return;
     }
-    ReturnToLoginMode();
+
+    const u8 reason = packet.data[2];
+    DbgLog("[GameMode] SC_NOTIFY_BAN: code=%u\n", static_cast<unsigned int>(reason));
+    const char* status = nullptr;
+    switch (reason) {
+    case 1: status = "Disconnected by map server: the server is closed."; break;
+    case 2: status = "Disconnected by map server: someone else signed in with this account."; break;
+    case 3: status = "Disconnected by map server: the connection timed out."; break;
+    case 4: status = "Disconnected by map server: the server is full."; break;
+    case 5: status = "Disconnected by map server: this account does not meet the age requirement."; break;
+    case 8: status = "Disconnected by map server: the previous session is still online."; break;
+    case 9: status = "Disconnected by map server: too many connections from this IP address."; break;
+    case 10: status = "Disconnected by map server: the account's paid time ran out."; break;
+    case 15: status = "Forced disconnect by map server (code 15)."; break;
+    }
+
+    if (status) {
+        ReturnToLoginModeWithStatus(status);
+    } else {
+        const auto fallback = "Disconnected by map server (code "
+            + std::to_string(static_cast<unsigned int>(reason)) + ").";
+        ReturnToLoginModeWithStatus(fallback.c_str());
+    }
 }
 
 void HandleDisconnectCharacterAck(CGameMode&, const PacketView& packet)
