@@ -1179,7 +1179,7 @@ void ReplaySkillDamageExtendedExtra(const std::string& path)
 void ReplaySelectedSkillDamage(const std::string& path)
 {
     const std::vector<ScenarioPacket> packets = LoadPacketSequence(path);
-    Require(packets.size() == 9, "selected damage fixture requires nine frames");
+    Require(packets.size() == 15, "selected damage fixture requires fifteen frames");
     Fixture fixture(path);
     CGameModePacketRouter router;
     RegisterDefaultGameModePacketHandlers(router);
@@ -1264,6 +1264,52 @@ void ReplaySelectedSkillDamage(const std::string& path)
     fixture.target.ProcessWillBeAttacked();
     Require(fixture.target.m_lastDamageNumberEffect == remoteNumber,
         "source unit produced a number for an animation-only hit");
+
+    dispatch(9, 0x01de, 33);
+    Require(fixture.source.m_willBeAttackedList.size() == 1
+        && fixture.source.m_willBeAttackedList.back().targetGid == 2
+        && fixture.source.m_willBeAttackedList.back().damage == 70000,
+        "target SELF copy did not queue the real hit on the disguised player");
+    fixture.source.m_willBeAttackedList.clear();
+
+    dispatch(0, 0x01de, 33);
+    dispatch(10, 0x01de, 33);
+    Require(fixture.target.m_willBeAttackedList.size() == 1
+        && fixture.target.m_willBeAttackedList.back().damage == 70000,
+        "source SELF copy duplicated or replaced the ordinary hit");
+    fixture.target.m_willBeAttackedList.back().time = 0;
+    fixture.target.ProcessWillBeAttacked();
+    Require(fixture.target.m_lastDamageNumberEffect && fixture.target.m_lastDamageNumberEffect->m_numberValue == 70000,
+        "paired frames did not display the real damage");
+
+    dispatch(11, 0x01de, 33);
+    dispatch(12, 0x01de, 33);
+    Require(fixture.source.m_willBeAttackedList.size() == 1
+        && fixture.source.m_willBeAttackedList.back().damage == 70000,
+        "paired SELF frames did not queue exactly one real self-hit");
+
+    fixture.source.SetState(0);
+    dispatch(10, 0x01de, 33);
+    Require(fixture.source.m_stateId != 0 && fixture.source.m_targetGid == 2
+        && fixture.target.m_willBeAttackedList.size() == 1
+        && fixture.target.m_willBeAttackedList.back().damage == -1,
+        "standalone source SELF copy lost the cast motion or changed the masked hit");
+    fixture.target.m_willBeAttackedList.clear();
+
+    dispatch(13, 0x01de, 33);
+    dispatch(14, 0x01de, 33);
+    Require(fixture.target.m_willBeAttackedList.size() == 1
+        && fixture.target.m_willBeAttackedList.back().damage == -30000,
+        "paired animation-only result did not leave exactly one hit");
+    fixture.target.m_willBeAttackedList.clear();
+
+    dispatch(0, 0x01de, 33);
+    dispatch(4, 0x011f, 16);
+    dispatch(10, 0x01de, 33);
+    Require(fixture.target.m_willBeAttackedList.size() == 2
+        && fixture.target.m_willBeAttackedList.front().damage == 70000
+        && fixture.target.m_willBeAttackedList.back().damage == -1,
+        "intervening packet did not break the damage copy match");
     std::cout << "SkillDamageSelected opcode=0x01DE localRemote=1 remoteLocal=1 unit=1 unresolved=2 divided=3 silent=3\n";
 }
 

@@ -542,6 +542,11 @@ public:
     std::optional<std::array<int, 10>> m_expectedDisguiseActionCopy;
     std::optional<std::array<u32, 5>> m_expectedDisguiseStateCopy;
     std::optional<std::array<u32, 4>> m_expectedDisguiseNoDamageCopy;
+    struct DisguiseSkillDamageCopy {
+        std::array<u32, 8> fields;
+        int damage;
+    };
+    std::optional<DisguiseSkillDamageCopy> m_expectedDisguiseSkillDamageCopy;
     u32 m_lastPickupRequestTick;
     u32 m_lastAttackChaseHintTick;
     u32 m_attackChaseTargetGid;

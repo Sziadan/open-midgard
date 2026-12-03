@@ -4647,6 +4647,7 @@ void PrepareSameMapWarpReuse(CGameMode& mode)
     mode.m_expectedDisguiseActionCopy.reset();
     mode.m_expectedDisguiseStateCopy.reset();
     mode.m_expectedDisguiseNoDamageCopy.reset();
+    mode.m_expectedDisguiseSkillDamageCopy.reset();
     mode.ResetCompanionMapState();
     g_windowMgr.CloseCompanionWindows(true);
     g_windowMgr.CloseCompanionWindows(false);
@@ -5654,16 +5655,16 @@ void LaunchGroundArrowShower(CGameMode& mode, CGameActor* source, int cellX, int
 
 void HandleSkillDamageNotify(CGameMode& mode, const PacketView& packet)
 {
-    if (!packet.data
-        || (!ro::net::IsActiveSkillDamageNotifyExtendedPacket(packet.packetId) && packet.packetLength < 31)
-        || (ro::net::IsActiveSkillDamageNotifyExtendedPacket(packet.packetId) && packet.packetLength < 33)) {
+    const auto expectedCopy = std::exchange(mode.m_expectedDisguiseSkillDamageCopy, std::nullopt);
+    const bool isLongDamage = ro::net::IsActiveSkillDamageNotifyExtendedPacket(packet.packetId);
+    if (!packet.data || packet.packetLength < (isLongDamage ? 33u : 31u)) {
         return;
     }
 
-    const bool isLongDamage = ro::net::IsActiveSkillDamageNotifyExtendedPacket(packet.packetId);
     const u16 skillId = ReadLE16(packet.data + 2);
-    const u32 srcGid = ReadLE32(packet.data + 4);
-    const u32 dstGid = ReadLE32(packet.data + 8);
+    u32 srcGid = ReadLE32(packet.data + 4);
+    u32 dstGid = ReadLE32(packet.data + 8);
+    const u32 startTime = ReadLE32(packet.data + 12);
     const int attackMT = static_cast<int>(ReadLE32(packet.data + 16));
     const int attackedMT = static_cast<int>(ReadLE32(packet.data + 20));
     const int damage = isLongDamage
@@ -5673,12 +5674,32 @@ void HandleSkillDamageNotify(CGameMode& mode, const PacketView& packet)
     const int div = static_cast<int>(static_cast<int16_t>(ReadLE16(packet.data + (isLongDamage ? 30 : 28))));
     const u8 actionType = packet.data[isLongDamage ? 32 : 30];
 
+    const u32 localAid = g_session.m_aid;
+    if (isLongDamage && localAid != 0 && mode.m_world != nullptr && mode.m_world->m_player != nullptr) {
+        const u32 disguiseId = u32{0} - localAid;
+        if (dstGid == disguiseId) {
+            dstGid = localAid;
+        }
+        const std::array<u32, 8> fields{dstGid, startTime, skillId, static_cast<u32>(attackMT),
+            static_cast<u32>(attackedMT), static_cast<u16>(level), static_cast<u16>(div), actionType};
+        if (srcGid == disguiseId) {
+            // The adjacent source SELF copy may hide positive damage from the original frame.
+            if (expectedCopy && expectedCopy->fields == fields
+                && (damage == expectedCopy->damage || (damage == -1 && expectedCopy->damage > 0))) {
+                return;
+            }
+            srcGid = localAid;
+        } else if (srcGid == localAid) {
+            mode.m_expectedDisguiseSkillDamageCopy = CGameMode::DisguiseSkillDamageCopy{fields, damage};
+        }
+    }
+
     SkillUseArgs args{};
     args.skillId = skillId;
     args.damage = damage;
     args.action = actionType;
     args.targetGid = dstGid;
-    args.startTime = ReadLE32(packet.data + 12);
+    args.startTime = startTime;
     args.level = level;
     args.count = div;
     args.cellX = -1;
@@ -12045,6 +12066,9 @@ bool CGameModePacketRouter::Dispatch(CGameMode& gameMode, const PacketView& pack
     if (gameMode.m_expectedDisguiseNoDamageCopy
         && packet.packetId != ro::net::GetActiveMapReceiveProfile().skillNoDamageNotify) {
         gameMode.m_expectedDisguiseNoDamageCopy.reset();
+    }
+    if (gameMode.m_expectedDisguiseSkillDamageCopy && !ro::net::IsActiveSkillDamageNotifyExtendedPacket(packet.packetId)) {
+        gameMode.m_expectedDisguiseSkillDamageCopy.reset();
     }
 
     const auto it = m_handlers.find(packet.packetId);

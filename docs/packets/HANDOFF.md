@@ -4,7 +4,7 @@
 
 ## Next packet checkpoint
 
-**Disguised skill routes.** The `013E`, `0117`, and `011A` replays verify the selected server's disguised IDs. For `01DE`, trace the full recipient sequence before resolving its aliases. Reproduce the ordinary positive damage frame followed by the masked source SELF copy, the disguised target SELF frame, and the standalone source SELF frame. Check queued hits, displayed damage, and the attack animation in each case. The damage copy can carry `-1` even when the ordinary frame carries positive damage. [Skill result audit](evidence/PK45.03-skill-result-notifications.md)
+**Disguised skill routes.** The `013E`, `0117`, `011A`, and `01DE` replays verify the selected server's disguised IDs. For live acceptance, use the isolated selected service and its `disguise` and `undisguise` script commands on a test character. Capture the ordinary and SELF copies from the caster and a nearby observer while casting and receiving a timed skill, Arrow Shower, Heal, and a damaging spell. Match them to the production replays and check the visible cast bar, ground effects, heal, damage number, and restoration after disguise removal. [Skill result audit](evidence/PK45.03-skill-result-notifications.md)
 
 The staged `e385c6c3` package keeps both chat histories when entering a different map. The isolated Windows fixture sends one broadcast in Prontera and one in Izlude, then verifies both exports. [Map transfer evidence](evidence/PK49.03-release-acceptance-results.md#chat-history-release-stage)
 

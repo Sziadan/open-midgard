@@ -7020,3 +7020,9 @@ Commit subject `fix(PK45.03): resolve disguised cast announcements`.
 The `011A` handler now applies Heal to the disguised local target and suppresses a matching second copy delivered to the caster. The production replay reproduces the lost target before the fix and verifies that a standalone SELF result still applies. Two focused replays and the source check passed. [Skill result evidence](evidence/PK45.03-skill-result-notifications.md#selected-0x011a-disguise-recipient-sequences)
 
 Commit subject `fix(PK45.03): apply disguised no-damage results once`.
+
+## 2026-12-03 — PK45.03 disguised skill damage
+
+The selected `01DE` handler now queues hits on the disguised local target and suppresses only an adjacent matching source copy. The replay confirms that the primary damage number survives, self-damage lands once, and a standalone masked copy still starts motion. Five focused skill result replays and two source checks passed. [Skill damage evidence](evidence/PK45.03-skill-result-notifications.md#selected-0x01de-disguise-recipient-sequences)
+
+Commit subject `fix(PK45.03): preserve disguised skill damage once`.
