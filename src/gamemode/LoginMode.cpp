@@ -2220,29 +2220,7 @@ void CLoginMode::OnChangeState(int newState) {
             break;
         }
 
-        if (!CRagConnection::instance()->ExpectRawAccountIdEcho(g_session.m_aid)) {
-            CRagConnection::instance()->Disconnect();
-            m_isConnected = 0;
-            SetLoginStatus("Login: could not initialize character-server authentication.");
-            m_nextSubMode = LoginSubMode_Login;
-            break;
-        }
-
-        // Send CA_ENTER (0x0065) to char server
-        PACKET_CA_ENTER ePkt{};
-        ePkt.PacketType = ro::net::GetActiveCharacterPacketProfile().charServerEnter;
-        ePkt.AID        = g_session.m_aid;
-        ePkt.AuthCode   = g_session.m_authCode;
-        ePkt.UserLevel  = g_session.m_userLevel;
-        ePkt.unused     = 0;
-        ePkt.Sex        = g_session.m_sex;
-        if (!CRagConnection::instance()->SendPacket(reinterpret_cast<const char*>(&ePkt), static_cast<int>(sizeof(ePkt)))) {
-            ReturnToSignIn("Login: failed to send the character-server entry request. Sign in again to retry.");
-            break;
-        }
-        m_characterListRequestedAt = GetTickCount();
-        DbgLog("[Login] CA_ENTER sent: aid=%u sex=%d\n", ePkt.AID, static_cast<int>(ePkt.Sex));
-        SetLoginStatus("Login: waiting for character list...");
+        BeginCharacterServerEntry();
         break;
     }
 
@@ -2688,6 +2666,32 @@ void CLoginMode::FailZoneEntry(const char* message)
 {
     ReturnToSignIn(message);
     ShowLoginErrorDialog(message);
+}
+
+void CLoginMode::BeginCharacterServerEntry()
+{
+    auto& connection = *CRagConnection::instance();
+    if (!connection.ExpectRawAccountIdEcho(g_session.m_aid)) {
+        connection.Disconnect();
+        m_isConnected = 0;
+        SetLoginStatus("Login: could not initialize character-server authentication.");
+        m_nextSubMode = LoginSubMode_Login;
+        return;
+    }
+
+    PACKET_CA_ENTER entry{};
+    entry.PacketType = ro::net::GetActiveCharacterPacketProfile().charServerEnter;
+    entry.AID = g_session.m_aid;
+    entry.AuthCode = g_session.m_authCode;
+    entry.UserLevel = g_session.m_userLevel;
+    entry.Sex = g_session.m_sex;
+    if (!connection.SendPacket(reinterpret_cast<const char*>(&entry), static_cast<int>(sizeof(entry)))) {
+        ReturnToSignIn("Login: failed to send the character-server entry request. Sign in again to retry.");
+        return;
+    }
+    m_characterListRequestedAt = GetTickCount();
+    DbgLog("[Login] CA_ENTER sent: aid=%u sex=%d\n", entry.AID, static_cast<int>(entry.Sex));
+    SetLoginStatus("Login: waiting for character list...");
 }
 
 void CLoginMode::UpdateCharacterListTimeout(u32 now)

@@ -7460,3 +7460,7 @@ The staged Windows client used the explicit Login3 profile on the isolated selec
 ## 2026-12-04 — Selected character-server roster recovery
 
 After the real account-ID echo, the isolated Windows client returned to sign-in at the 15-second deadline when the roster was withheld. The same client retried, received the real roster, and entered Prontera. [Character-server evidence](evidence/PK46.03-character-server-entry-path.md#isolated-windows-roster-timeout-and-retry)
+
+## 2026-12-04 — Character-server entry send failure
+
+The production replay now forces a local write failure after connecting and verifies that the client closes the socket, returns to sign-in, and accepts a roster on retry. [Send-failure evidence](evidence/PK46.03-character-server-entry-path.md#local-character-entry-send-failure)

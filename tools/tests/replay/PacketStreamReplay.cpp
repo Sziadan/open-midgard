@@ -82,6 +82,7 @@
 #include <array>
 #include <cerrno>
 #include <chrono>
+#include <csignal>
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
@@ -181,6 +182,10 @@ struct LoginModeReplayAccess : CLoginMode {
         UpdateCharacterListTimeout(m_characterListRequestedAt.value() + elapsed);
     }
     bool WaitingForCharacterList() const { return m_characterListRequestedAt.has_value(); }
+    void RunConnectedCharacterEntryForReplay() {
+        AwaitCharacterListForReplay();
+        BeginCharacterServerEntry();
+    }
     void AdvanceZoneEntryTimeout(u32 elapsed) {
         UpdateZoneEntryTimeout(*m_zoneEntrySentAt + elapsed);
     }
@@ -3269,6 +3274,39 @@ void LoginCharacterServerEntryRequestReplay(bool returnFromMap = false)
     LoginModeReplayAccess mode;
     CRagConnection* const connection = CRagConnection::instance();
     connection->Disconnect();
+    if (!returnFromMap) {
+        // A connected socket with its send side shut down rejects the real
+        // send deterministically, without racing a server-side close.
+        LoopbackPeer blockedWrite(*connection);
+#if RO_PLATFORM_WINDOWS
+        constexpr int sendSide = SD_SEND;
+#else
+        constexpr int sendSide = SHUT_WR;
+#endif
+        Require(shutdown(PacketStreamReplayAccess::Native(*connection), sendSide) == 0
+                && connection->IsOpen(),
+            "could not disable writes on the connected character-server socket");
+#if !RO_PLATFORM_WINDOWS
+        const auto previousSigpipe = std::signal(SIGPIPE, SIG_IGN);
+        Require(previousSigpipe != SIG_ERR, "could not mask SIGPIPE for the failed-send test");
+#endif
+        mode.RunConnectedCharacterEntryForReplay();
+#if !RO_PLATFORM_WINDOWS
+        std::signal(SIGPIPE, previousSigpipe);
+#endif
+        Require(!connection->IsOpen() && !LoginModeReplayAccess::IsConnected(mode)
+                && !mode.WaitingForCharacterList() && !mode.CharacterKeepaliveTick()
+                && mode.NextSubMode() == CLoginMode::LoginSubMode_Login
+                && g_windowMgr.GetLoginStatus() == "Login: failed to send the character-server entry request. Sign in again to retry.",
+            "failed character entry send did not close the socket and return to sign-in");
+        Require(SelectSocket(blockedWrite.peer.value, true, false,
+                std::chrono::duration_cast<std::chrono::milliseconds>(kTimeout)) > 0,
+            "failed-send peer did not observe the closed write side");
+        char byte = 0;
+        Require(recv(blockedWrite.peer.value, &byte, 1, 0) == 0,
+            "character entry bytes leaked onto the failed-send socket");
+        mode.EnterPendingSubModeForReplay();
+    }
     if (returnFromMap) {
         std::strcpy(g_session.m_charServerAddr, "127.0.0.1");
         g_session.m_charServerPort = charPort;
@@ -17716,6 +17754,7 @@ int main(int argc,char** argv){try{
     if(argc>1 && std::string(argv[1])=="--star-skill-only") { StarSkillProductionReplay();CConnection::Cleanup();return 0; }
     if(argc>1 && std::string(argv[1])=="--pet-feed-action-only") { PetFeedActionReplay();CConnection::Cleanup();return 0; }
     if(argc>1 && std::string(argv[1])=="--monster-attack-speech-only") { MonsterAttackSpeechReplay();CConnection::Cleanup();return 0; }
+    if(argc>1 && std::string(argv[1])=="--character-server-entry-only") { LoginCharacterServerEntryRequestReplay();CConnection::Cleanup();return 0; }
     if(argc>1 && std::string(argv[1])=="--return-character-select-only") { LoginCharacterServerEntryRequestReplay(true);CConnection::Cleanup();return 0; }
     if(argc>1 && std::string(argv[1])=="--pet-follow-wire-only") { PetFollowWireReplay();CConnection::Cleanup();return 0; }
     if (argc > 1 && std::string(argv[1]) == "--npc-show-efst-map-exit") {

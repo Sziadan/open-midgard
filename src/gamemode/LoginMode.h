@@ -165,6 +165,7 @@ private:
     void UpdateAccountLoginTimeout(u32 now);
     void WaitForAccountLoginReply();
     void UpdateCharacterListTimeout(u32 now);
+    void BeginCharacterServerEntry();
     void UpdateCharacterKeepalive(u32 now);
     void UpdateCharacterRequestTimeout(u32 now);
     void ReturnToSignIn(const char* message);
