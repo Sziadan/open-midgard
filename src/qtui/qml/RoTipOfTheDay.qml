@@ -35,6 +35,7 @@ Rectangle {
                         model: parent.modelData.spans || []
                         delegate: Text {
                             required property var modelData
+                            width: implicitWidth + (modelData.blankAdvance || 0)
                             text: modelData.text; color: modelData.color; textFormat: Text.PlainText
                             font.family: "Segoe UI"; font.pixelSize: 12
                         }

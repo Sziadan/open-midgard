@@ -2,7 +2,11 @@
 #include "UIFriendOptionWnd.h"
 #include "core/ChatScrollBar.h"
 
-struct TipTextSpan {std::string text;u32 color=0;};
+struct TipTextSpan {
+    std::string text;
+    u32 color = 0;
+    int blankAdvance = 0;
+};
 using TipTextRow=std::vector<TipTextSpan>;
 
 class UITipTextViewer : public UIWindow {

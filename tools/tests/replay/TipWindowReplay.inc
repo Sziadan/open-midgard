@@ -13,6 +13,21 @@
         Require(wrapped.GetItems().size()==4 && wrapped.GetRows()[0][0].text==std::string(38,'A') && wrapped.GetRows()[1][0].text=="Z"
             && wrapped.GetRows()[2][0].color==0xff0000 && wrapped.GetRows()[3][0].color==0x00ff00,"Tip viewer wrap/empty/color carry differs");
         wrapped.SetLines({"one "+std::string(40,'X')});Require(wrapped.GetItems()==std::vector<std::string>{"one ",std::string(38,'X'),"XX"},"Tip wrapping did not prefer previous space then hard-split");
+        const std::string beforeBreak = "^FF0000" + std::string(37, 'A');
+        wrapped.SetLines({beforeBreak + "\rB", "^00FF00C\rD"});
+        Require(wrapped.GetItems() == std::vector<std::string>{beforeBreak + "\r", "B", "^00FF00C\rD"},
+            "Tip retained CR did not count toward the source wrapping boundary");
+        const auto& wrappedRows = wrapped.GetRows();
+        Require(wrappedRows[0].size() == 2 && wrappedRows[0][0].text == std::string(37, 'A')
+            && wrappedRows[0][1].text.empty() && wrappedRows[1][0].color == 0xff0000,
+            "Tip retained CR reached the text renderer or lost color across a wrap");
+        Require(wrappedRows[2].size() == 3 && wrappedRows[2][0].text == "C" && wrappedRows[2][1].text.empty()
+            && wrappedRows[2][2].text == "D" && wrappedRows[2][2].color == 0x00ff00,
+            "Tip retained CR split its presentation row or reset the color");
+#if RO_PLATFORM_WINDOWS
+        Require(wrappedRows[0][1].blankAdvance > 0 && wrappedRows[0][1].blankAdvance == wrappedRows[2][1].blankAdvance,
+            "Tip retained CR did not consistently advance the Windows row");
+#endif
         wrapped.SetLines({"a","b"});Require(wrapped.SendMsg(nullptr,7,1,0,0)==1 && wrapped.GetOffset()==1 && wrapped.GetScrollBar().maximum==0,"direct short-list source scroll lost unsigned upper-bound behavior");
         Require(wrapped.SendMsg(nullptr,18,0,0,0)==0 && wrapped.GetOffset()==1,"hidden scrollbar message18 must do nothing and return0");wrapped.OnWheel(-120);
         Require(wrapped.GetOffset()==1,"hidden scrollbar wheel must not move direct-message state");wrapped.SendMsg(nullptr,9,0,0,0);wrapped.SendMsg(nullptr,10,0,0,0);

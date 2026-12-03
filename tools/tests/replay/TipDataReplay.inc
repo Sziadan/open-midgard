@@ -12,13 +12,13 @@
             && SourceTipLanguageFolder(0x041d)=="english\\","tip folders used service/keyboard rather than OS primary language");
         g_serviceType=ServiceKorea;CTipOfTheDay missing;
         Require(!missing.m_bTryLoading && missing.GetNumTip()==0 && missing.m_bTryLoading && missing.GetTip(0).empty(),"missing tip load/lazy/empty guard differs");
-        write("tipOfTheday.txt","first\r\nsecond#tail\r\nline#ignored final fragment");
+        write("tipOfTheday.txt","fi\rrst\r\nsecond#tail\r\nline#ignored final fragment");
         Require(missing.GetNumTip()==0,"lazy tip getter retried a failed load");
         Require(missing.Load(0x0407) && missing.GetNumTip()==2,"explicit tip retry did not load fallback file");
 #if RO_PLATFORM_WINDOWS
-        const CTipOfTheDay::Tip first{"first","second"},second{"tail","line"};
+        const CTipOfTheDay::Tip first{"fi\rrst","second"},second{"tail","line"};
 #else
-        const CTipOfTheDay::Tip first{"first\r","second"},second{"tail\r","line"};
+        const CTipOfTheDay::Tip first{"fi\rrst\r","second"},second{"tail\r","line"};
 #endif
         Require(missing.GetTip(0)==first && missing.GetTip(1)==second && missing.GetTip(-1)==first && missing.GetTip(INT_MAX)==first,
             "fallback CRT lines/delimiters/index fallback differ");

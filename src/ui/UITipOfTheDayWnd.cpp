@@ -17,6 +17,38 @@
 #endif
 
 namespace {
+int TipCarriageReturnAdvance()
+{
+#if RO_PLATFORM_WINDOWS
+    static const int advance = [] {
+        HDC dc = GetDC(nullptr);
+        if (!dc) return 0;
+#if RO_ENABLE_QT6_UI
+        HFONT font = CreateFontW(-12, 0, 0, 0, FW_NORMAL, FALSE, FALSE, FALSE, DEFAULT_CHARSET,
+            OUT_DEFAULT_PRECIS, CLIP_DEFAULT_PRECIS, DEFAULT_QUALITY, DEFAULT_PITCH, L"Segoe UI");
+#else
+        HFONT font = shopui::GetUiFont();
+#endif
+        SIZE size{};
+        if (font) {
+            HGDIOBJ oldFont = SelectObject(dc, font);
+            if (oldFont && oldFont != HGDI_ERROR) {
+                GetTextExtentPoint32W(dc, L"\r", 1, &size);
+                SelectObject(dc, oldFont);
+            }
+#if RO_ENABLE_QT6_UI
+            DeleteObject(font);
+#endif
+        }
+        ReleaseDC(nullptr, dc);
+        return static_cast<int>(size.cx);
+    }();
+    return advance;
+#else
+    return 0;
+#endif
+}
+
 int Hex(char c){return c>='0' && c<='9'?c-'0':c>='a' && c<='f'?c-'a'+10:c>='A' && c<='F'?c-'A'+10:-1;}
 bool ColorMark(const std::string& text,std::size_t at,u32* color=nullptr)
 {
@@ -66,14 +98,36 @@ void DrawRow(HDC dc,RECT rect,const TipTextRow& row)
 #if RO_ENABLE_QT6_UI
     QImage image(rect.right-rect.left,rect.bottom-rect.top,QImage::Format_ARGB32_Premultiplied);image.fill(Qt::transparent);
     QPainter painter(&image);QFont font("Segoe UI");font.setPixelSize(12);painter.setFont(font);const QFontMetrics metrics(font);int x=0;
-    for(const auto& span:row){painter.setPen(QColor::fromRgb(span.color));const auto text=QString::fromUtf8(span.text.c_str());
-        painter.drawText(QRect(x,0,image.width()-x,image.height()),Qt::AlignLeft|Qt::AlignTop|Qt::TextSingleLine,text);x+=metrics.horizontalAdvance(text);if(x>=image.width())break;}
+    for (const auto& span : row) {
+        if (!span.text.empty()) {
+            painter.setPen(QColor::fromRgb(span.color));
+            const auto text = QString::fromUtf8(span.text.c_str());
+            painter.drawText(QRect(x, 0, image.width()-x, image.height()), Qt::AlignLeft|Qt::AlignTop|Qt::TextSingleLine, text);
+            x += metrics.horizontalAdvance(text);
+        }
+        x += span.blankAdvance;
+        if (x >= image.width()) break;
+    }
     painter.end();AlphaBlendArgbToHdc(dc,rect.left,rect.top,image.width(),image.height(),reinterpret_cast<const unsigned int*>(image.constBits()),image.width(),image.height());
 #else
     int x=rect.left;
-    for(const auto& span:row){shopui::DrawWindowTextRect(dc,{x,rect.top,rect.right,rect.bottom},span.text,
-        RGB((span.color>>16)&255,(span.color>>8)&255,span.color&255),DT_LEFT|DT_TOP|DT_SINGLELINE|DT_NOPREFIX);
-        SIZE size{};GetTextExtentPoint32A(dc,span.text.c_str(),static_cast<int>(span.text.size()),&size);x+=size.cx;}
+#if RO_PLATFORM_WINDOWS
+    HGDIOBJ oldFont = SelectObject(dc, shopui::GetUiFont());
+#endif
+    for (const auto& span : row) {
+        if (!span.text.empty()) {
+            shopui::DrawWindowTextRect(dc, {x,rect.top,rect.right,rect.bottom}, span.text,
+                RGB((span.color>>16)&255,(span.color>>8)&255,span.color&255), DT_LEFT|DT_TOP|DT_SINGLELINE|DT_NOPREFIX);
+            SIZE size{};
+            GetTextExtentPoint32A(dc, span.text.c_str(), static_cast<int>(span.text.size()), &size);
+            x += size.cx;
+        }
+        x += span.blankAdvance;
+        if (x >= rect.right) break;
+    }
+#if RO_PLATFORM_WINDOWS
+    if (oldFont && oldFont != HGDI_ERROR) SelectObject(dc, oldFont);
+#endif
 #endif
 }
 }
@@ -84,9 +138,22 @@ void UITipTextViewer::SetLines(const std::vector<std::string>& lines)
     m_items.clear();m_rows.clear();m_offset=0;m_scrollPressed=false;u32 color=0;
     for(const auto& line:lines)for(auto& item:CutTipLine(line)){
         TipTextRow row;std::size_t start=0;
-        for(std::size_t i=0;i<item.size();){u32 next;
-            if(ColorMark(item,i,&next)){if(i>start)row.push_back({Utf8(item.substr(start,i-start)),color});color=next;i+=7;start=i;}
-            else i=Next(item,i);}
+        for (std::size_t i = 0; i < item.size();) {
+            u32 next;
+            if (ColorMark(item, i, &next)) {
+                if (i > start) row.push_back({Utf8(item.substr(start, i-start)), color});
+                color = next;
+                i += 7;
+                start = i;
+            } else if (item[i] == '\r') {
+                // The original TextOutW draws one baseline and advances past CR without ink.
+                if (i > start) row.push_back({Utf8(item.substr(start, i-start)), color});
+                row.push_back({{}, color, TipCarriageReturnAdvance()});
+                start = ++i;
+            } else {
+                i = Next(item, i);
+            }
+        }
         if(start<item.size())row.push_back({Utf8(item.substr(start)),color});
         m_items.push_back(std::move(item));m_rows.push_back(std::move(row));
     }

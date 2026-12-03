@@ -4,7 +4,7 @@
 
 ## Next packet checkpoint
 
-**Latest staged Windows build.** The reproducible `37b4e1cb` executable entered Prontera and verified both forced poses on the selected isolated services. The preceding `9d370580` candidate retains the 230 application and 484 standalone full-suite reports. Continue the independent review with the retained carriage-return rendering in the Tip window. [Current package evidence](evidence/PK49.04-independent-windows-build.md#forced-pose-windows-candidate) [Tip follow-up](evidence/PK09.21-tip-window.md#retained-carriage-return-follow-up) [Deployed checklist](evidence/PK49.02-live-acceptance-checklist.md)
+**Latest staged Windows build.** The reproducible `37b4e1cb` executable entered Prontera and verified both forced poses on the selected isolated services. The preceding `9d370580` candidate retains the 230 application and 484 standalone full-suite reports. The Tip carriage-return correction passed its focused replay and render checks. Continue with the Tip’s item-name rows and charset markers. [Current package evidence](evidence/PK49.04-independent-windows-build.md#forced-pose-windows-candidate) [Tip follow-up](evidence/PK09.21-tip-window.md#item-and-charset-follow-up) [Deployed checklist](evidence/PK49.02-live-acceptance-checklist.md)
 
 **Earlier NPC reply and PvP candidate.** The `6ad27067` candidate reproduced byte for byte from two clean builds. Its isolated NPC reply and PvP chase captures and both focused replays remain pinned to that executable. [Build and package evidence](evidence/PK49.04-independent-windows-build.md#npc-reply-and-pvp-windows-candidate)
 

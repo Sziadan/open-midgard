@@ -1,5 +1,7 @@
 #include "ui/UITipOfTheDayWnd.h"
+#include "core/File.h"
 #include "core/TipOfTheDay.h"
+#include <QByteArray>
 
 void CheckTipWindowUi(QGuiApplication& app,QQuickView& view,QtUiState* state,
     CGameMode& mode,QtUiStateAdapter& adapter,const QString& output)
@@ -96,6 +98,69 @@ void CheckTipWindowUi(QGuiApplication& app,QQuickView& view,QtUiState* state,
     // Long label deliberately overlaps buttons; geometry/clip checks are separate from art-state sample assertions.
     render();Require(native.save(output+"/tip-empty-long.native.png") && qt.save(output+"/tip-empty-long.qml.png"),"Tip long-label frames failed");++frames;
     g_windowMgr.DeleteWindow(tip);render();Require(!Find(view.rootObject(),"sourceTip")->isVisible(),"deleted Tip remained in actual Qt tree");
+
+    SetRuntimeUiScalePercent(100);
+    labels(false);
+    const QByteArray archivedTip = "^FF0000LEFT\rRIGHT^00FF00AFTER\r\nNEXT#";
+    const auto appendU32 = [](QByteArray& bytes, u32 value) {
+        for (int shift = 0; shift < 32; shift += 8) bytes.append(static_cast<char>(value >> shift));
+    };
+    QByteArray index("english\\tipofday.txt");
+    index.append('\0');
+    appendU32(index, archivedTip.size());
+    appendU32(index, archivedTip.size());
+    appendU32(index, archivedTip.size());
+    index.append('\0'); // Uncompressed entry at the start of the data block.
+    appendU32(index, 0);
+    const QByteArray compressedIndex = qCompress(index).mid(4);
+    QByteArray archive("Master of Magic");
+    archive.append(15, '\0');
+    appendU32(archive, archivedTip.size());
+    appendU32(archive, 0);
+    appendU32(archive, 8);
+    appendU32(archive, 0x200);
+    archive.append(archivedTip);
+    appendU32(archive, compressedIndex.size());
+    appendU32(archive, index.size());
+    archive.append(compressedIndex);
+    const auto archivePath = assets / "tip-retained-cr.grf";
+    {
+        std::ofstream file(archivePath, std::ios::binary);
+        file.write(archive.constData(), archive.size());
+        Require(file.good(), "Tip GRF fixture write failed");
+    }
+    g_fileMgr.AddPak(archivePath.string().c_str());
+    g_serviceType = ServiceAmerica;
+    g_tipOfTheDay = CTipOfTheDay{};
+    Require(g_tipOfTheDay.Load(9) && g_tipOfTheDay.GetTip(0) == CTipOfTheDay::Tip{"^FF0000LEFT\rRIGHT^00FF00AFTER\r", "NEXT"},
+        "Tip archive CFile path discarded an embedded or trailing CR");
+    Require(mode.SendMsg(47, 42, 0, 0), "Tip archive render did not open");
+    tip = dynamic_cast<UITipOfTheDayWnd*>(g_windowMgr.m_tipOfTheDayWnd);
+    Require(tip != nullptr, "Tip archive owner missing");
+    viewer = tip->GetViewer();
+    Require(viewer->GetRows().size() == 3 && viewer->GetRows()[1].size() == 5,
+        "Tip archive controls changed the displayed row or span count");
+    const int gap = viewer->GetRows()[1][1].blankAdvance;
+    const auto firstGreen = [&](const QImage& frame) {
+        const QRect row(viewer->m_x+3, viewer->m_y+22, viewer->m_w-16, 18);
+        for (int x = row.left(); x <= row.right(); ++x) {
+            for (int y = row.top(); y <= row.bottom(); ++y) {
+                const auto color = frame.pixelColor(x, y);
+                if (color.green() > 140 && color.red() < 100 && color.blue() < 100) return QPoint(x, y);
+            }
+        }
+        return QPoint(-1, -1);
+    };
+    capture("tip-archive-cr", true);
+    const QPoint nativeCr = firstGreen(native), qtCr = firstGreen(qt);
+    const CTipOfTheDay::Tip control{"^FF0000LEFT^FF0000RIGHT^00FF00AFTER", "NEXT"};
+    tip->SendMsg(nullptr, 29, reinterpret_cast<msgparam_t>(&control), 0, 0);
+    capture("tip-without-cr", true);
+    const QPoint nativeControl = firstGreen(native), qtControl = firstGreen(qt);
+    Require(nativeControl.x() >= 0 && qtControl.x() >= 0 && nativeCr == nativeControl + QPoint(gap, 0)
+        && qtCr == qtControl + QPoint(gap, 0), "Tip native/QML did not advance retained CR on the same baseline");
+    g_windowMgr.DeleteWindow(tip);
+
     QFile result(output+"/tip-window-results.json");Require(result.open(QIODevice::WriteOnly),"Tip results open failed");
-    result.write(QJsonDocument(QJsonObject{{"frames",frames},{"source_viewer_height",125},{"complete_rows",6},{"actual_native_input",true},{"scale125",true},{"source_child_order",true},{"captured_owner_teardown",true},{"outcome","PASS"}}).toJson());
+    result.write(QJsonDocument(QJsonObject{{"frames",frames},{"source_viewer_height",125},{"complete_rows",6},{"actual_native_input",true},{"scale125",true},{"source_child_order",true},{"captured_owner_teardown",true},{"archive_cr_advance",gap},{"outcome","PASS"}}).toJson());
 }

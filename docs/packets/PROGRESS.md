@@ -7358,3 +7358,9 @@ Commit subject `packet(PK45.03): verify isolated Combo Finish playback`.
 Two clean builds of `37b4e1cb` matched. The exact package entered Prontera and displayed the Chain Combo and Combo Finish poses for 750 ms and 94 ms. The release-input manifest pins the new build and capture. The final regression and deployed gates remain open. [Package evidence](evidence/PK49.04-independent-windows-build.md#forced-pose-windows-candidate)
 
 Commit subject `packet(PK49.04): pin reproducible forced-pose candidate`.
+
+## 2026-12-03 — PK09.21 Tip carriage-return rendering
+
+The Tip now preserves the raw carriage-return bytes for wrapping and uses a blank horizontal advance in the native and QML renderers. The focused chat replay and archived Tip render check passed. The native and QML captures both show a one-pixel advance on the same baseline. [Tip rendering evidence](evidence/PK09.21-tip-window.md#retained-carriage-return-rendering)
+
+Commit subject `fix(PK09.21): preserve Tip carriage-return spacing`.
