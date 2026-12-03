@@ -4,7 +4,7 @@
 
 ## Next packet checkpoint
 
-**Blade Stop and ShowEFST.** The isolated Windows observer verified the `01D1` Root hold and release and the two-target player Cursed Circle expiry. Include both Cursed Circle compatibility patches when staging a server for that check. A separate live run verified the `028A` Swoo scale, clear, and Prontera–Izlude–Prontera round trip with the final clear out of range. Keep visual scale and cached targeting bounds in sync. [Cursed Circle evidence](evidence/PK45.03-blade-stop.md#live-cursed-circle-with-two-targets) [ShowEFST evidence](evidence/PK22.02-showefst-shared-visuals.md#live-swoo-scale-and-map-transition)
+**Blade Stop and ShowEFST.** The isolated Windows observer verified the `01D1` Root hold and release. A separate PK49 package pins both Cursed Circle compatibility patches and the two-target run with natural final expiry. Use the staged records to identify the matching deployed map service and skill database. Another live run verified the `028A` Swoo scale, clear, and Prontera–Izlude–Prontera round trip with the final clear out of range. Keep visual scale and cached targeting bounds in sync. [Staged Cursed Circle evidence](evidence/PK45.03-blade-stop.md#natural-final-expiry-on-the-staged-package) [ShowEFST evidence](evidence/PK22.02-showefst-shared-visuals.md#live-swoo-scale-and-map-transition)
 
 **Windows Pet Info input.** The client now preserves a pressed control when Windows reports capture belonging to the game window itself. The muted Windows fixture opened the Pet Command menu and verified both selected full-bag accessory outcomes through native clicks. [Pet command evidence](evidence/PK46.02-pet-request-crosswalk.md#windows-pet-info-command-input)
 

@@ -7134,3 +7134,9 @@ Commit subject `fix(PK22.02): apply ShowEFST scale to actor billboards`.
 Two tracked server patches restore the pre-renewal binding and count actual targets. The isolated Windows observer verified that the first `0196` clear released only one target. The caster pose and second target held until the reversed final `01D1`. Four focused checks passed. [Live Cursed Circle](evidence/PK45.03-blade-stop.md#live-cursed-circle-with-two-targets)
 
 Commit subject `fix(PK45.03): verify Cursed Circle staged release`.
+
+## 2026-12-03 — PK49.03 packaged Cursed Circle natural expiry
+
+The staged Windows client and patched selected services verified the nonfinal icon release and the second target's natural expiry at seven seconds. The release manifest now binds the binaries, pre-renewal skill data, patches, and paired capture. The release checker also compares outstanding discovery rows with the current ledger. Earlier suite reports remain tied to their own build. [Staged scenario](evidence/PK45.03-blade-stop.md#natural-final-expiry-on-the-staged-package)
+
+Commit subject `packet(PK49.03): pin Cursed Circle staged expiry`.

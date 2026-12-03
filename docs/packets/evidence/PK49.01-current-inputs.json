@@ -258,13 +258,13 @@
     },
     {
       "path": "docs/packets/state.json",
-      "sha256": "97adad90d9bd246a78bc39ea4535d2b28222f5a5e387d50b876223fe9d23789f",
-      "bytes": 127957
+      "sha256": "c6ce6a3d29cb40bb240b60bf3d038259a8e4af503ce41ae19c05819461d8cd57",
+      "bytes": 128042
     },
     {
       "path": "docs/packets/coverage.csv",
-      "sha256": "3070b2b125ced5b374faae11c57784230d603934f7fd8a7c5409501958dd00fe",
-      "bytes": 204124
+      "sha256": "0b84d3157ed68ab8d0f117d88c81d2542a4c48384db78efe22e02111ebb2e3f9",
+      "bytes": 204218
     },
     {
       "path": "docs/packets/evidence/PK47.03.001-guarded-map-registration-audit.csv",
@@ -278,18 +278,18 @@
     },
     {
       "path": "docs/packets/evidence/PK48.04-remaining-acceptance.md",
-      "sha256": "582771279d39bcec27cee2985d536161da8d3c2296c152a57297bf8fd85c9fe9",
-      "bytes": 16637
+      "sha256": "150eb2bbda3f590806585700b11ca7de2b3783820d681e93ba58ee8c9b59a0bc",
+      "bytes": 16777
     },
     {
       "path": "docs/packets/evidence/PK49.02-live-acceptance-checklist.md",
-      "sha256": "d81890918ee65ee5c5b1a13fe02d3d1c063ce81ca6a47291143f453dd84bd0fd",
-      "bytes": 8921
+      "sha256": "cec80b60494b25adb81ec625143f23396290563d2c86a24b09538510fb638d45",
+      "bytes": 9454
     },
     {
       "path": "tools/check_packet_release_inputs.py",
-      "sha256": "e5b391b28162f03a08d7523eae5daa1786020889430850b6807c8f40737004c4",
-      "bytes": 64741
+      "sha256": "a9127f14d4d342ca9e351e2c3cb7820826f9a861af1f2747330b8522b2d9cd15",
+      "bytes": 69338
     }
   ],
   "baseline_open_steps": [
@@ -307,10 +307,6 @@
     "PK09.21"
   ],
   "unreviewed_selected_discovery_ids": [
-    "AUDIT-0x028D",
-    "AUDIT-0x028E",
-    "AUDIT-0x028F",
-    "AUDIT-0x0290",
     "AUDIT-0x0ACF",
     "AUDIT-0x0AE3"
   ],
@@ -5508,6 +5504,232 @@
         "path": "build-pk49-current/release-inputs-b9736e8d/card-composition/card-composition-b9736e8d-desktop.log",
         "sha256": "1b66228b9a3d9949f400563394fa3d08acbe2ecdbf9eca483e921a5e384f3366",
         "bytes": 259
+      }
+    }
+  },
+  "isolated_cursed_circle": {
+    "commit": "66636d51b60417c1e60dc8de005438a522d01393",
+    "tree": "05841274151123750e84aebea9b5bce3960da7ff",
+    "packetver": 20080910,
+    "caster_and_targets": [
+      2001010,
+      110014760,
+      110014761
+    ],
+    "services": [
+      {
+        "path": "build-pk49-current/cursed-circle-release-66636d51/services/login-server.exe",
+        "bytes": 144896,
+        "sha256": "178db837fb6ed37622036ea8c5ff714c809295de02313b5ae31b9501f31f6928"
+      },
+      {
+        "path": "build-pk49-current/cursed-circle-release-66636d51/services/char-server.exe",
+        "bytes": 528896,
+        "sha256": "1697fe4e1277dc4e47462a476ea58335dba9dff995d9c08982e2e6b886d00a24"
+      },
+      {
+        "path": "build-pk49-current/cursed-circle-release-66636d51/services/map-server.exe",
+        "bytes": 4585984,
+        "sha256": "aa3b5ce4188d03f6ea630ee4c37658938fcfdce47e0d0647faf801075f33800c"
+      }
+    ],
+    "client_files": [
+      {
+        "path": "build-pk49-current/cursed-circle-release-66636d51/candidate/D3Dcompiler_47.dll",
+        "bytes": 4173928,
+        "sha256": "e994847e01a6f1e4cbdc5a864616ac262f67ee4f14db194984661a8d927ab7f4"
+      },
+      {
+        "path": "build-pk49-current/cursed-circle-release-66636d51/candidate/data.grf",
+        "bytes": 1217196499,
+        "sha256": "b08ea4f608548b955d7eccc873d8cbc6dd04a2398830e54b8c1b738c99ed473c"
+      },
+      {
+        "path": "build-pk49-current/cursed-circle-release-66636d51/candidate/dxcompiler.dll",
+        "bytes": 21349816,
+        "sha256": "5474eda4f2d177ba20fb9c63c9c48d3d20788fd5b7d2278c6608ab761f9f5c47"
+      },
+      {
+        "path": "build-pk49-current/cursed-circle-release-66636d51/candidate/event.grf",
+        "bytes": 3424797,
+        "sha256": "f27ae4406879d5970936f46d70e7fa91a18114d8377d553bcd322599393f5551"
+      },
+      {
+        "path": "build-pk49-current/cursed-circle-release-66636d51/candidate/fdata.grf",
+        "bytes": 4416198,
+        "sha256": "9aa337ebdb937f3958ae01d23b5b5c90bcee718e379dd45713ffa5bcd565aaa7"
+      },
+      {
+        "path": "build-pk49-current/cursed-circle-release-66636d51/candidate/libgcc_s_seh-1.dll",
+        "bytes": 109056,
+        "sha256": "5e27589147caa6d7a30f4cc058a14c455dc62233901ffff9a1797ede425e9f86"
+      },
+      {
+        "path": "build-pk49-current/cursed-circle-release-66636d51/candidate/libstdc++-6.dll",
+        "bytes": 2243072,
+        "sha256": "8013488c5528bad7966ca07f3ea2e7a9b743cacb258fe76b46a326f821cc83b0"
+      },
+      {
+        "path": "build-pk49-current/cursed-circle-release-66636d51/candidate/libwinpthread-1.dll",
+        "bytes": 53248,
+        "sha256": "c7c7dced65fff71c7bb61f80c771c562f533d26d72722d9d6091129a3b03d5ce"
+      },
+      {
+        "path": "build-pk49-current/cursed-circle-release-66636d51/candidate/open-midgard.exe",
+        "bytes": 21941978,
+        "sha256": "6186e61f4a2778c84533d74a282b967ea617e645a86576ca23190e153bd11870"
+      },
+      {
+        "path": "build-pk49-current/cursed-circle-release-66636d51/candidate/open-midgard.ini",
+        "bytes": 26439,
+        "sha256": "9df53acb71b89343c727784fd4615a953704f713c84e0a974480dd921dc1b34b"
+      },
+      {
+        "path": "build-pk49-current/cursed-circle-release-66636d51/candidate/opengl32sw.dll",
+        "bytes": 20639888,
+        "sha256": "b04de4541863bc7d8879040a78889c4849c1b1da2784c4630f734c146c2998ce"
+      },
+      {
+        "path": "build-pk49-current/cursed-circle-release-66636d51/candidate/qt.conf",
+        "bytes": 109,
+        "sha256": "20ab6c4c32a5077c39a34b10b9236921aeee94609108cf2b98b29c2046db92ce"
+      },
+      {
+        "path": "build-pk49-current/cursed-circle-release-66636d51/candidate/Qt6Core.dll",
+        "bytes": 11292000,
+        "sha256": "28741e6f2b2f6531c003c83d4da4eb926ee02be0e2727ff37034d4a57ff204c8"
+      },
+      {
+        "path": "build-pk49-current/cursed-circle-release-66636d51/candidate/Qt6Gui.dll",
+        "bytes": 11463512,
+        "sha256": "a32fd504bf5647419538ad3b414bf745333aecf81bd32828ba0f53e5ae7525ab"
+      },
+      {
+        "path": "build-pk49-current/cursed-circle-release-66636d51/candidate/Qt6Network.dll",
+        "bytes": 1986904,
+        "sha256": "f0003d03dd09dfa04cf39f3adf938f2cb6a5ec9d269576b6b8ddce4e5780c685"
+      },
+      {
+        "path": "build-pk49-current/cursed-circle-release-66636d51/candidate/Qt6OpenGL.dll",
+        "bytes": 605528,
+        "sha256": "a72d2e043e90325e4f0b66270a3684eff09547fbf9fa7717dbaaae81400d10a0"
+      },
+      {
+        "path": "build-pk49-current/cursed-circle-release-66636d51/candidate/Qt6Qml.dll",
+        "bytes": 6182744,
+        "sha256": "d8b674fa9fe25a6f378ada1f09892a53a4074c9dec2eaf0c40d997db5fb0d80d"
+      },
+      {
+        "path": "build-pk49-current/cursed-circle-release-66636d51/candidate/Qt6QmlMeta.dll",
+        "bytes": 174936,
+        "sha256": "e3a560a1d87e867810307ab86b5a67e622d6e7ea651e3e3d2036b7887cb4e1f0"
+      },
+      {
+        "path": "build-pk49-current/cursed-circle-release-66636d51/candidate/Qt6QmlModels.dll",
+        "bytes": 1097048,
+        "sha256": "283fed434eac1b8ea58bc34e5b6349939429f87f500889998e81a18a773ae697"
+      },
+      {
+        "path": "build-pk49-current/cursed-circle-release-66636d51/candidate/Qt6QmlWorkerScript.dll",
+        "bytes": 88408,
+        "sha256": "f436b8adcfe946f0d1eae1d53284321188900fa339af11da9554648aa210e41f"
+      },
+      {
+        "path": "build-pk49-current/cursed-circle-release-66636d51/candidate/Qt6Quick.dll",
+        "bytes": 7461208,
+        "sha256": "15e6cdeaf49f92e3d5180fe3b3cf67e2c71370c494fc75d8ef9175e7aa5ec013"
+      },
+      {
+        "path": "build-pk49-current/cursed-circle-release-66636d51/candidate/Qt6Quick3DUtils.dll",
+        "bytes": 518488,
+        "sha256": "b27520c5219226cc7aac78f8de9af7c327349d5d8d6b9c1b16013fb8b6fd9192"
+      },
+      {
+        "path": "build-pk49-current/cursed-circle-release-66636d51/candidate/Qt6Svg.dll",
+        "bytes": 633176,
+        "sha256": "9bffd503dd7a269f1b74afd8d9074256b4a67be885c4a440cefa5256eb07b157"
+      },
+      {
+        "path": "build-pk49-current/cursed-circle-release-66636d51/candidate/data/clientinfo.xml",
+        "sha256": "8e8162c93891fabfc3c5ce69d02599233875d1f5341b2928a8e37985923dd0a6",
+        "bytes": 428
+      },
+      {
+        "path": "build-pk49-current/cursed-circle-release-66636d51/candidate/thirdparty/qt/platforms/qwindows.dll",
+        "sha256": "9e1b7bfe6b992f380ac9a59a5f4ad1ab6c81dd1767ec133cce239a0e4150a24b",
+        "bytes": 1266536
+      }
+    ],
+    "patches": [
+      {
+        "path": "docs/packets/evidence/PK45.03-rathena-cursed-circle-status.patch",
+        "sha256_lf": "9a5b7365f4764870905cffe5638e84c0def7574a496ea81597edd9b894733b91"
+      },
+      {
+        "path": "docs/packets/evidence/PK45.03-rathena-cursed-circle-count.patch",
+        "sha256_lf": "a3d2ebeb939686ba8710297c6549515b3985bf3b1bb27dbeac7ede8c0797efd6"
+      }
+    ],
+    "evidence": {
+      "baseline_skill_db": {
+        "path": "build-pk49-current/cursed-circle-release-66636d51/provenance/skill_db-baseline.yml",
+        "bytes": 648620,
+        "sha256": "761665f3005d3285dc7a5992c9b7db8c28b63c993292da0b63c05325ad804939"
+      },
+      "patched_skill_db": {
+        "path": "build-pk49-current/cursed-circle-release-66636d51/run/db/pre-re/skill_db.yml",
+        "bytes": 648652,
+        "sha256": "ed3ed79fd6fa104b2e5e1b7027d480711f97709dd88a3f712a73033959c4c91e"
+      },
+      "map_server_build_log": {
+        "path": "build-pk49-current/cursed-circle-release-66636d51/provenance/map-server-build.log",
+        "bytes": 4014,
+        "sha256": "113ac7413c5497cdf0235d6a84f1a7f1017e281aa051773b44203bd95095d306"
+      },
+      "observer": {
+        "path": "build-pk49-current/cursed-circle-release-66636d51/map-to-client.jsonl",
+        "bytes": 9348,
+        "sha256": "43b28fdea97dcd0eabe9b8adee44611480ff164e67e19cf6ed429f3365d291b0"
+      },
+      "caster": {
+        "path": "build-pk49-current/cursed-circle-release-66636d51/caster.jsonl",
+        "bytes": 1390,
+        "sha256": "5773ab6c96d6ccfe6e7a7d2ead306e123630710a11ec8547820d4c45cfb7204a"
+      },
+      "frame_sheet": {
+        "path": "build-pk49-current/cursed-circle-release-66636d51/circle-release-sheet.png",
+        "bytes": 413207,
+        "sha256": "9caf7343781ce527842a9b98226be95101be3af94ccfbdd7c00aa5b0869231d0"
+      },
+      "run_log": {
+        "path": "build-pk49-current/cursed-circle-release-66636d51/world.log",
+        "bytes": 589,
+        "sha256": "f82df91d79d01ac0e3c3c94106294a94c46f0b6a2a52885f59ffda475d4342bf"
+      },
+      "fixture": {
+        "path": "build-pk49-current/cursed-circle-release-66636d51/fixture.py",
+        "bytes": 4055,
+        "sha256": "482f6fd398ee33a05e7cc69671db96c1acd804013bc992f52f2567f3f8d9b22d"
+      },
+      "actions": {
+        "path": "build-pk49-current/cursed-circle-release-66636d51/live_action.txt",
+        "bytes": 5868,
+        "sha256": "b5c3a29fbb17d9ba10b0845b017d279553d1767e28e1598c528e2ce436b29b38"
+      },
+      "npc_script": {
+        "path": "build-pk49-current/cursed-circle-release-66636d51/circle-npc.txt",
+        "bytes": 1197,
+        "sha256": "cbcaaa2475108548eb55d474a2b5b5a8e9eb997c47d16d98dbe183f3f9136111"
+      },
+      "map_server_log": {
+        "path": "build-pk49-current/cursed-circle-release-66636d51/map.log",
+        "sha256": "c1baff7749f12e1bf62db4ae5e7e18e851dd671d5238bb0f67e81bb490d00244",
+        "bytes": 95400
+      },
+      "client_trace": {
+        "path": "build-pk49-current/cursed-circle-release-66636d51/candidate/debug_hp_26752.log",
+        "sha256": "5667a620f2fb3463ad0b89f044f2fd1aa2b07836c64a8cf0193ef047842bb1e6",
+        "bytes": 2712933
       }
     }
   }

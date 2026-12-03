@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Verify the current local PK49 Windows package and its pinned test inputs."""
 
+import csv
 import hashlib
 import json
 import struct
@@ -973,6 +974,69 @@ def verify_isolated_card_composition(record, candidate):
             "isolated card composition trace lacks world entry or clean exit")
 
 
+def verify_cursed_circle(record):
+    require(record["packetver"] == 20080910, "unexpected Cursed Circle server profile")
+    tree = subprocess.check_output(
+        ["git", "rev-parse", "--verify", f"{record['commit']}^{{tree}}"], cwd=ROOT, text=True
+    ).strip()
+    require(tree == record["tree"], "Cursed Circle client tree differs from the Git source")
+    services = [verify_file(service) for service in record["services"]]
+    require(len(services) == 3 and {service.name for service in services}
+            == {"login-server.exe", "char-server.exe", "map-server.exe"},
+            "Cursed Circle stage lacks one of the selected services")
+    for artifact in record["client_files"]:
+        verify_file(artifact)
+    for patch in record["patches"]:
+        normalized = (ROOT / patch["path"]).read_bytes().replace(b"\r\n", b"\n")
+        require(hashlib.sha256(normalized).hexdigest() == patch["sha256_lf"],
+                f"Cursed Circle patch SHA-256 mismatch for {patch['path']}")
+
+    evidence = {role: verify_file(item) for role, item in record["evidence"].items()}
+    original_db = evidence["baseline_skill_db"].read_bytes().replace(b"\r\n", b"\n")
+    patched_db = evidence["patched_skill_db"].read_bytes().replace(b"\r\n", b"\n")
+    start = original_db.index(b"  - Id: 2334\n    Name: SR_CURSEDCIRCLE\n")
+    boundary = original_db.index(b"  - Id: 2335\n", start)
+    require(patched_db == original_db[:boundary] + b"    Status: CursedCircle_Target\n" + original_db[boundary:],
+            "Cursed Circle skill data differs from the pinned one-line status mapping")
+
+    caster, first, final = record["caster_and_targets"]
+    def icon(which, actor, active):
+        return struct.pack("<HHIB", 0x0196, which, actor, active)
+
+    def pair(source, target, active):
+        return struct.pack("<HIII", 0x01D1, source, target, active)
+
+    def stream(path):
+        return [(bytes.fromhex(row["bytes"]), row["monotonic"])
+                for row in map(json.loads, path.read_text(encoding="ascii").splitlines())]
+
+    sequence = [
+        icon(417, first, 1), pair(caster, first, 1), icon(417, final, 1), pair(caster, final, 1),
+        icon(416, caster, 1), icon(417, first, 0), pair(final, caster, 0),
+        icon(417, final, 0), icon(416, caster, 0),
+    ]
+    prefixes = (b"\xd1\x01", b"\x96\x01\xa0\x01", b"\x96\x01\xa1\x01")
+    observer = [(packet, tick) for packet, tick in stream(evidence["observer"]) if packet.startswith(prefixes)]
+    source = stream(evidence["caster"])
+    require([packet for packet, _ in observer] == sequence
+            == [packet for packet, _ in source if packet.startswith(prefixes)],
+            "Cursed Circle staged activation or release differs between the two captures")
+    counts = [packet for packet, _ in source if packet.startswith(struct.pack("<HI", 0x01D0, caster))]
+    require(counts == [struct.pack("<HIH", 0x01D0, caster, count) for count in (1, 2, 0)],
+            "Cursed Circle sphere allocation or consumption differs from the capture")
+    initial, first_clear, final_clear = observer[0][1], observer[5][1], observer[-1][1]
+    require(1.7 < first_clear - initial < 2.5 and 6.7 < final_clear - initial < 7.3,
+            "Cursed Circle first release or natural final expiry fell outside the observed interval")
+    require(b"isolated Cursed Circle observer capture complete" in evidence["run_log"].read_bytes(),
+            "Cursed Circle observation did not finish cleanly")
+    require(b"db/pre-re/skill_db.yml" in evidence["map_server_log"].read_bytes(),
+            "Cursed Circle run did not load the staged pre-renewal skill database")
+    client_trace = evidence["client_trace"].read_bytes()
+    require(0 <= client_trace.find(b"map loading finished world='prontera.rsw'")
+            < client_trace.find(b"WinMain returning 0"),
+            "Cursed Circle observer did not load the world and exit cleanly")
+
+
 def main():
     manifest = json.loads(MANIFEST.read_text(encoding="utf-8"))
     require(manifest["schema"] == 1, "unsupported release input schema")
@@ -1025,11 +1089,17 @@ def main():
         verify_isolated_magnifier_appraisal(manifest["isolated_magnifier_appraisal"], candidate)
     if "isolated_card_composition" in manifest:
         verify_isolated_card_composition(manifest["isolated_card_composition"], candidate)
+    if "isolated_cursed_circle" in manifest:
+        verify_cursed_circle(manifest["isolated_cursed_circle"])
     for record in manifest["tracked_inputs"]:
         verify_file(record)
     tracker = json.loads((ROOT / "docs/packets/state.json").read_text(encoding="utf-8"))
     open_steps = {name for name, step in tracker["steps"].items() if step["status"] != "COMPLETED"}
     require(open_steps == set(manifest["baseline_open_steps"]), "manifest gate list differs from the packet tracker")
+    with (ROOT / "docs/packets/coverage.csv").open(encoding="utf-8", newline="") as stream:
+        unresolved = {row["discovery_id"] for row in csv.DictReader(stream) if row["classification"] == "UNREVIEWED"}
+    require(unresolved == set(manifest["unreviewed_selected_discovery_ids"]),
+            "manifest discovery gates differ from the packet coverage ledger")
     runs = manifest["test_runs"]
     require(len(runs) == 2 and {run["suite"] for run in runs} == {"application", "standalone"},
             "expected one application and one standalone test report")
@@ -1038,6 +1108,8 @@ def main():
     print(f"Source {candidate['commit']} and selected 20080910 services")
     print(", ".join(counts))
     print("Verified packaged world-entry evidence and replay source provenance.")
+    if "isolated_cursed_circle" in manifest:
+        print("Verified the separately staged Cursed Circle package and paired expiry captures.")
     if "independent_windows_reproduction" in manifest:
         counts = verify_independent_windows_build(manifest["independent_windows_reproduction"], candidate)
         print(f"Verified the independent Windows builds and their regression reports. {counts}")
