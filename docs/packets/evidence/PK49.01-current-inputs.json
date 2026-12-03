@@ -258,8 +258,8 @@
     },
     {
       "path": "docs/packets/state.json",
-      "sha256": "847842f4900e23402225cc2d7704feff9ab7bc1e24fac4e0d9d23edecefa53b9",
-      "bytes": 127983
+      "sha256": "1a4183db08e71f600b08dd89e2b5ac5c3f0bbe9362a578187b9b8015b70c623d",
+      "bytes": 127982
     },
     {
       "path": "docs/packets/coverage.csv",
@@ -278,7 +278,7 @@
     },
     {
       "path": "docs/packets/evidence/PK48.04-remaining-acceptance.md",
-      "sha256": "734bc769c5b96940fd13095e6c7e5b7688512448fa06df9d650bcac0cd9ec257",
+      "sha256": "1fe1996a37e2b19a9b33496f878fcbefbfb7e2399faa1b88a19e60d2317f59f6",
       "bytes": 16539
     },
     {

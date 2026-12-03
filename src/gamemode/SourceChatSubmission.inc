@@ -333,36 +333,25 @@ bool CGameMode::SendBufferedSourceChat(int operation,const std::string& target)
     if(whisper){
         m_lastWhisperName=std::string(target.c_str());
         if(m_lastWhisperName==g_session.GetPlayerName()){g_windowMgr.ClearChatMsg();return false;}
-        // The source reserves three bytes for the marker before copying the wire body.
-        if (g_multiLang) {
-            const u16 language = GetSourceChatLanguageId();
-            const int codePage = ro::chat::SourceCodePageForCharset(ro::chat::SourceCharsetForLanguage(language));
-            const auto body = ro::EncodeSourceText(text, codePage);
-            if (!body) {
-                g_windowMgr.ClearChatMsg();
-                return false;
-            }
-            m_lastWhisper = ro::chat::SourceCharsetPrefix(true, language) + body->substr(0, 219);
-        } else {
-            m_lastWhisper = text;
-        }
-        g_windowMgr.ClearChatMsg();
-        if(m_lastWhisper.size()>=222)return false;
-        return SendWhisperChatMessage(m_lastWhisperName,m_lastWhisper);
     }
     // Source clears before the length guard and network attempt.
     g_windowMgr.ClearChatMsg();
-    // The selected server checks the body plus its NUL against CHAT_SIZE_MAX - 1.
-    if ((operation == 72 || operation == 142) && text.size() > 254) return false;
+    const u16 language = g_multiLang ? GetSourceChatLanguageId() : 0;
+    const auto prefix = ro::chat::SourceCharsetPrefix(g_multiLang, language);
+    const int codePage = g_multiLang
+        ? ro::chat::SourceCodePageForCharset(ro::chat::SourceCharsetForLanguage(language)) : 65001;
+    auto body = g_multiLang ? ro::EncodeSourceText(text, codePage)
+                            : std::optional<std::string>{text};
+    if (!body) return false;
+    if (whisper) {
+        // The source reserves three bytes for the marker before copying the wire body.
+        if (g_multiLang && body->size() > 219) body->resize(219);
+        m_lastWhisper = prefix + *body;
+        if(m_lastWhisper.size()>=222)return false;
+        return SendWhisperChatMessage(m_lastWhisperName,m_lastWhisper);
+    }
     if (operation == 6) {
         const char* playerName = g_session.GetPlayerName();
-        const u16 language = g_multiLang ? GetSourceChatLanguageId() : 0;
-        const auto prefix = ro::chat::SourceCharsetPrefix(g_multiLang, language);
-        const int codePage = g_multiLang
-            ? ro::chat::SourceCodePageForCharset(ro::chat::SourceCharsetForLanguage(language)) : 65001;
-        auto body = g_multiLang ? ro::EncodeSourceText(text, codePage)
-                                : std::optional<std::string>{text};
-        if (!body) return false;
         const u32 now = GetSourceChatTick();
         CheckSourcePublicChatRate(*body, now);
         if (CRagConnection::instance()->IsOpen()) {
@@ -388,8 +377,10 @@ bool CGameMode::SendBufferedSourceChat(int operation,const std::string& target)
         }
         return SendGlobalChatMessage(playerName, prefix + *body);
     }
+    // Selected group parsers count the marker and terminal NUL as part of the message.
+    if (prefix.size() + body->size() > 254) return false;
     const auto& profile=ro::net::GetActiveMapGameplaySendProfile();
-    const auto payload=std::string(g_session.GetPlayerName())+" : "+text;
+    const auto payload=std::string(g_session.GetPlayerName())+" : "+prefix+*body;
     const u16 opcode=operation==72?profile.partyMessage:operation==142?profile.guildMessage:profile.battleMessage;
     const std::size_t length=payload.size()+5;
     if(length>0xffffu)return false;

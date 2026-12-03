@@ -392,28 +392,51 @@ void ChatSubmissionReplay()
 
         g_windowMgr.m_chatRoomWnd = nullptr;
         const auto receive = [&](u16 opcode, const std::string& payload, const std::string& expected) {
-            const size_t header = opcode == 0x008d ? 8 : 4;
+            const size_t header = opcode == 0x02dc ? 32 : (opcode == 0x008d || opcode == 0x0109 ? 8 : 4);
             std::vector<u8> bytes(header + payload.size() + 1, 0);
             bytes[0] = static_cast<u8>(opcode);
             bytes[1] = static_cast<u8>(opcode >> 8);
             bytes[2] = static_cast<u8>(bytes.size());
             bytes[3] = static_cast<u8>(bytes.size() >> 8);
-            if (header == 8) bytes[4] = 0x40;
+            if (header >= 8) bytes[4] = 0x40;
             std::copy(payload.begin(), payload.end(), bytes.begin() + header);
             const size_t before = g_windowMgr.GetChatEvents().size();
             TestConnection connection;
             Require(connection.QueueBytes(bytes)
                 && ProcessGameModePacketLoop(mode, connection, bookingRouter, 1).packetsDispatched == 1
-                && !connection.BufferedBytes(), "public reply did not frame and dispatch");
+                && !connection.BufferedBytes(), "chat reply did not frame and dispatch");
             Require(g_windowMgr.GetChatEvents().size() == before + 1
                 && g_windowMgr.GetChatEvents().back().text == expected,
-                "public reply did not preserve the speaker and decode only its tagged body");
+                "chat reply did not preserve the speaker and decode only its tagged body");
         };
         receive(0x008e, "SourceLocal : |cc" + encoded, "SourceLocal : " + cyrillic);
         receive(0x008d, "Peer : |CC" + encoded, "Peer : " + cyrillic);
         receive(0x008d, "Peer : |cgtext", "Peer : |cgtext");
+        submissionLanguage = 0x0419;
+        const auto previousGuildId = g_session.m_localGuild.guildId;
+        g_session.m_localGuild.guildId = 42;
+        std::string groupLimit;
+        for (size_t i = 0; i < 251; ++i) groupLimit += u8"Я";
+        for (const auto& [operation, sendOpcode, receiveOpcode] : std::array{
+                std::tuple{72, profile.partyMessage, u16{0x0109}},
+                std::tuple{142, profile.guildMessage, u16{0x017f}},
+                std::tuple{271, profile.battleMessage, u16{0x02dc}}}) {
+            g_windowMgr.SetChatMsg(cyrillic);
+            Require(mode.SendMsg(operation, 0, 0, 0) != 0, "multilingual group chat did not send");
+            named(sendOpcode, "|cc" + encoded);
+            receive(receiveOpcode, "Peer : |cc" + encoded, "Peer : " + cyrillic);
+            g_windowMgr.SetChatMsg(groupLimit);
+            Require(mode.SendMsg(operation, 0, 0, 0) != 0, "group chat rejected the encoded byte limit");
+            named(sendOpcode, "|cc" + std::string(251, '\xdf'));
+            g_windowMgr.SetChatMsg(groupLimit + u8"Я");
+            Require(mode.SendMsg(operation, 0, 0, 0) == 0 && std::string(g_windowMgr.GetChatMsg()).empty()
+                && SelectSocket(peer.peer.value, true, false, std::chrono::milliseconds(25)) == 0,
+                "oversized group text reached the socket or left the source buffer pending");
+        }
+        g_session.m_localGuild.guildId = previousGuildId;
         g_multiLang = false;
         receive(0x008e, "SourceLocal : |ccliteral", "SourceLocal : |ccliteral");
+        receive(0x0109, "Peer : |ccliteral", "Peer : |ccliteral");
         const std::string plainLimit(231, 'p');
         Require(submit(plainLimit + u8"é"), "public UTF-8 boundary did not send");
         named(0x00f3, plainLimit);

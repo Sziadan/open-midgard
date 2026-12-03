@@ -8840,6 +8840,8 @@ void RecordChat(CGameMode& mode, const std::string& text, u32 color, u8 channel,
     mode.m_recordChatTime[slot] = GetTickCount();
 }
 
+std::string DecodeNamedChatText(std::string text);
+
 // Guild notifications in the Ref/2008 protocol. Position removal is (-1,-1).
 void HandleGuildNotification(CGameMode& mode,const PacketView& packet){
     if(!packet.data)return;
@@ -8854,6 +8856,7 @@ void HandleGuildNotification(CGameMode& mode,const PacketView& packet){
             auto text = ExtractPacketString(packet, 4);
             // Original forces the final payload byte to NUL, including unterminated input.
             if (text.size() == n - 4 && !text.empty()) text.pop_back();
+            text = DecodeNamedChatText(std::move(text));
             RecordChat(mode, text, ro::chat::ColorRefToUiRgb(11861940u), kChatChannelGuild,
                 {ro::chat::NoticeRoute::Normal, ro::chat::NoticeType::Guild, {}});
             if (!text.empty()) mode.WriteSourceChat(text);
@@ -9003,7 +9006,7 @@ std::string DecodeTaggedChatText(std::string text, size_t marker)
     return text;
 }
 
-std::string DecodePublicChatText(std::string text)
+std::string DecodeNamedChatText(std::string text)
 {
     const size_t separator = text.find(" : ");
     if (separator == std::string::npos) return text;
@@ -9020,7 +9023,7 @@ void HandleNotifyChat(CGameMode& mode, const PacketView& packet)
     const u32 aid = ReadLE32(packet.data + 4);
     mode.m_aidList[aid] = GetTickCount();
     if (std::find(g_session.m_exAidList.begin(), g_session.m_exAidList.end(), aid) != g_session.m_exAidList.end()) return;
-    const auto text = DecodePublicChatText(ExtractPacketString(packet, 8));
+    const auto text = DecodeNamedChatText(ExtractPacketString(packet, 8));
     if (text.empty()) return;
     if (g_windowMgr.m_chatRoomWnd) {
         mode.m_lastChat = text;
@@ -9050,7 +9053,7 @@ void HandleNotifyPlayerChat(CGameMode& mode, const PacketView& packet)
         return;
     }
 
-    const auto text = DecodePublicChatText(ExtractPacketString(packet, 4));
+    const auto text = DecodeNamedChatText(ExtractPacketString(packet, 4));
     if (text.empty()) return;
     if (g_windowMgr.m_chatRoomWnd) {
         mode.m_lastChat = text;
@@ -9111,7 +9114,7 @@ void HandleNotifyChatParty(CGameMode& mode, const PacketView& packet)
     }
 
     const u32 aid = ReadLE32(packet.data + 4);
-    const std::string msg = ExtractPacketString(packet, headerSize);
+    const auto msg = DecodeNamedChatText(ExtractPacketString(packet, headerSize));
     if (aid == 0 || msg.empty()) {
         return;
     }
@@ -10692,7 +10695,7 @@ void HandleBattlefieldChat(CGameMode& mode, const PacketView& packet)
         return;
     }
 
-    const auto message = ExtractPacketString(packet, textOffset);
+    const auto message = DecodeNamedChatText(ExtractPacketString(packet, textOffset));
     if (message.empty()) {
         return;
     }

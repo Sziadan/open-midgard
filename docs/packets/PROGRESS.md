@@ -6908,3 +6908,9 @@ Commit subject `packet(PK49.03): stage whisper and NPC input fixes`.
 Reproduced stale search error text on the staged Windows client after the selected server's delayed `0252` page. The fixed build showed normal pagination after the same late reply and sent exactly one fresh search. All 227 application checks passed, including the native render regression. [Auction evidence](evidence/PK40.05-selected-verification.md#late-auction-page-while-the-window-stays-open)
 
 Commit subject `fix(PK46.04): keep auction retry status pending`.
+
+## 2026-12-03 — PK09.21 multilingual group chat
+
+Restored the original charset marker and legacy body encoding for party, guild and battleground chat. The isolated Windows fixtures verified exact receipts, the protected battleground audience, and UTF-8 exports. A fresh compiled map receive audit also matched all 358 checked-in route rows. [Group chat evidence](evidence/PK09.21-chat-submission.md#multilingual-party-guild-and-battleground-chat) [Receive review](evidence/PK45.04-actor-and-map-self-review.md#inventory-and-remaining-gates)
+
+Commit subject `fix(PK09.21): restore multilingual group chat framing`.
