@@ -9737,10 +9737,12 @@ void HandleGuildRelationAck(CGameMode& mode, const PacketView& packet)
 
     const auto* fallback = alliance ? allianceMessages[result] : oppositionMessages[result];
     const auto firstId = alliance ? 394u : 495u;
-    // The selected server adds a disabled result beyond each source message table.
+    // The server shares alliance result 3 between a declined invitation and a guild limit.
+    // The legacy message names only the guild limit.
+    const bool useSourceMessage = result + 1u < count && !(alliance && result == 3);
     ro::UiMessageStrings strings;
     strings.Load();
-    const auto text = result + 1u < count ? strings.Get(firstId + result, fallback) : fallback;
+    const auto text = useSourceMessage ? strings.Get(firstId + result, fallback) : fallback;
     const auto refusalColorRef = alliance ? 0x0000FFFFu : 0x000000FFu;
     const auto colorRef = result == (alliance ? 2 : 0) ? 0x00FFFF00u : refusalColorRef;
     RecordChat(mode, text, ro::chat::ColorRefToUiRgb(colorRef), kChatChannelSystem,

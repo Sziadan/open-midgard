@@ -10463,7 +10463,7 @@ void GuildRelationsAndMenuReplay()
         {0x73, 0, 394, "Guilds are already allied.", 0x00FFFF00u},
         {0x73, 1, 395, "Guild alliance invitation was not accepted.", 0x00FFFF00u},
         {0x73, 2, 396, "Guild alliance invitation accepted.", 0x0000FFFFu},
-        {0x73, 3, 397, "Guild alliance could not be formed.", 0x00FFFF00u},
+        {0x73, 3, 0, "Guild alliance could not be formed.", 0x00FFFF00u},
         {0x73, 4, 398, "Your guild has too many alliances.", 0x00FFFF00u},
         {0x73, 5, 0, "Guild alliance request is unavailable.", 0x00FFFF00u},
         {0x81, 0, 495, "Guild opposition registered.", 0x0000FFFFu},
@@ -15863,7 +15863,8 @@ void GuildReplyProductionSendReplay(bool alliance = false)
                 const auto before = g_windowMgr.GetChatEvents().size();
                 Require(router.Dispatch(mode, {0x0173, 3, ack.data()})
                     && g_windowMgr.GetChatEvents().size() == before + 1
-                    && g_windowMgr.GetChatEvents().back().text == (result == 5 ? results[result] : strings.Get(394 + result, results[result])),
+                    && g_windowMgr.GetChatEvents().back().text == (result == 3 || result == 5
+                        ? results[result] : strings.Get(394 + result, results[result])),
                     "alliance feedback did not report the selected result");
             }
             const auto before = g_windowMgr.GetChatEvents().size();
@@ -17680,6 +17681,11 @@ int main(int argc,char** argv){try{
     if(argc>1 && std::string(argv[1])=="--guild-join-presence-only") { GuildJoinPresenceReplay();CConnection::Cleanup();return 0; }
     if(argc>1 && std::string(argv[1])=="--npc-dialogue-actions-only") { NpcDialogueActionsReplay();CConnection::Cleanup();return 0; }
     if(argc>1 && std::string(argv[1])=="--guild-departure-only") { GuildDepartureReplay();CConnection::Cleanup();return 0; }
+    if (argc > 1 && std::string_view(argv[1]) == "--guild-relations-only") {
+        GuildRelationsAndMenuReplay();
+        CConnection::Cleanup();
+        return 0;
+    }
     if(argc>1 && std::string(argv[1])=="--npc-progress-only") { NpcProgressReplay();CConnection::Cleanup();return 0; }
     if(argc>1 && std::string(argv[1])=="--npc-show-efst-only") { NpcShowEfstReplay();CConnection::Cleanup();return 0; }
     if(argc>1 && std::string(argv[1])=="--status-summary-0214-only") { StatusSummary214Replay();CConnection::Cleanup();return 0; }
