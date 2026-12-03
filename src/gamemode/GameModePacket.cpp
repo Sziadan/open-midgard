@@ -4635,6 +4635,18 @@ bool IsSameMapAlreadyLoaded(const CGameMode& mode, const MapChangeInfo& info)
     return !currentMap.empty() && currentMap == targetMap;
 }
 
+void RetirePlayerActionsForMapChange(CGameMode& mode)
+{
+    mode.SendMsg(78, 0, 0, 0);
+    if (CPlayer* player = mode.m_world ? mode.m_world->m_player : nullptr) {
+        player->m_targetGid = 0;
+        player->m_proceedTargetGid = 0;
+        player->m_isAttackRequest = 0;
+        player->m_proceedType.type = 0;
+        mode.SynchronizePlayerSkillProceed(player, true);
+    }
+}
+
 void PrepareSameMapWarpReuse(CGameMode& mode)
 {
     mode.ClearChatRoomState();
@@ -4642,7 +4654,6 @@ void PrepareSameMapWarpReuse(CGameMode& mode)
     mode.CloseAuctionSearch();
     g_windowMgr.DeleteWindow(g_windowMgr.m_auctionWnd);
     mode.m_recallPartnerName.clear();
-    mode.SendMsg(78, 0, 0, 0);
     g_session.m_petStatus.ResetMapState();
     mode.m_expectedDisguiseActionCopy.reset();
     mode.m_expectedDisguiseStateCopy.reset();
@@ -4708,13 +4719,6 @@ void PrepareSameMapWarpReuse(CGameMode& mode)
         mode.m_world->m_itemList.clear();
     }
 
-    player->m_targetGid = 0;
-    player->m_proceedTargetGid = 0;
-    // The Ref same-map reload constructs a new player. The reused player
-    // must retire the action queued against actors from the old scene.
-    player->m_isAttackRequest = 0;
-    player->m_proceedType.type = 0;
-    mode.SynchronizePlayerSkillProceed(player, true);
     player->m_zoom = 1.0f;
     player->m_shadowOn = 1;
     player->m_shadowZoom = 1.0f;
@@ -11228,6 +11232,8 @@ void HandleMapChange(CGameMode& mode, const PacketView& packet)
         return;
     }
 
+    // Targets belong to the outgoing scene, including while a new map server authenticates.
+    RetirePlayerActionsForMapChange(mode);
     mode.ClearNpcProgress();
     mode.m_compassPosList.clear();
     mode.m_bossMapPosition = {-1, -1};

@@ -1133,6 +1133,16 @@ void MapTransitionLifetimeReplay()
         const auto savedMerSkills = g_session.GetMercSkillItems();
         CGameActor homunActor;
         CGameActor merActor;
+        const auto queueCapture = [&](CGameMode& activeMode) {
+            player.m_proceedType.type = 3;
+            player.m_proceedTargetGid = 0x66550003;
+            player.m_skillId = 10000;
+            player.m_skillUseLevel = 0;
+            player.m_skillAttackRange = 5;
+            activeMode.m_skillUseInfo = {10000, 0, 5, 2};
+            activeMode.SynchronizePlayerSkillProceed(&player);
+            Require(activeMode.m_hasSkillChase, "could not queue capture before map change");
+        };
         const auto stageCompanions = [&](CGameMode& activeMode) {
             g_session.m_homunGID = 0x66550010;
             g_session.m_merGID = 0x66550011;
@@ -1170,14 +1180,7 @@ void MapTransitionLifetimeReplay()
         g_session.m_petStatus.actorId = 0x66550002;
         g_session.m_petStatus.job = 1002;
         g_session.m_petStatus.eggIndex = 123;
-        player.m_proceedType.type = 3;
-        player.m_proceedTargetGid = 0x66550003;
-        player.m_skillId = 10000;
-        player.m_skillUseLevel = 0;
-        player.m_skillAttackRange = 5;
-        mode.m_skillUseInfo = {10000, 0, 5, 2};
-        mode.SynchronizePlayerSkillProceed(&player);
-        Require(mode.m_hasSkillChase, "could not stage a queued capture before same-map warp");
+        queueCapture(mode);
         UIPetInfoWnd::ConfirmFeed(nullptr);
         Require(g_windowMgr.m_roomMessageBox, "could not stage a pet feed confirmation before same-map warp");
         const auto frame = MapChangeFrame(0x0091, "prontera", 80, 90);
@@ -1540,19 +1543,24 @@ void MapTransitionLifetimeReplay()
         const u64 transferRevision = g_session.GetPartyPositionRevision();
         UIRoMapWnd::DisplayData transferBefore{};
         Require(minimap.GetDisplayDataForQt(&transferBefore), "could not capture same-map server-move token");
+        CGameMode transferMode;
         int sameMapReconnects = 0;
         services.reconnect = [&](u32 ip, u16 port) {
             ++sameMapReconnects;
             Require(ip == kMoveIp && port == kMovePort, "loaded same-map server move lost its endpoint");
+            Require(player.m_proceedType.type == 0 && player.m_proceedTargetGid == 0
+                && !transferMode.m_hasSkillChase && transferMode.m_skillChaseTargetGid == 0
+                && transferMode.m_skillUseInfo.id == 0 && transferMode.m_skillUseInfo.useType == 0,
+                "map-server transfer carried outgoing capture intent into reconnect");
             return true;
         };
-        CGameMode transferMode;
         transferMode.m_world = &world;
         transferMode.m_view = &view;
         transferMode.m_mapLoadingStage = CGameMode::MapLoading_None;
         std::snprintf(transferMode.m_rswName, sizeof(transferMode.m_rswName), "%s", "prontera.rsw");
         transferMode.SetMapTransitionServices(&services);
         stageCompanions(transferMode);
+        queueCapture(transferMode);
         const auto transfer = MapChangeFrame(0x0092, "prontera", 91, 92, kMoveIp, kMovePort);
         GameModePacketLoopResult transferLoop{};
         FeedProductionMapFrame(transferMode, router, transfer, transferLoop);
@@ -1766,5 +1774,5 @@ void MapTransitionLifetimeReplay()
     std::cout << "{\"case_id\":\"map_transition_lifetime\",\"contract_id\":\"PK14.06\",\"map_0091_literal\":\"" << Hex(mapChangeAtoB)
         << "\",\"map_0092_literal\":\"" << Hex(serverMove)
         << "\",\"zone_0071_literal\":\"" << Hex(characterChange)
-        << "\",\"outcome\":\"PASS\",\"assertions\":\"production framing/router, map A to B, same-map reuse ACK, server-move success/failure, invalid short/unknown inputs, actual character notification then login exit, membership/revision/token cleanup\"}\n";
+        << "\",\"outcome\":\"PASS\",\"assertions\":\"production framing/router, map A to B, same-map reuse ACK, server-move success/failure, capture retirement before reconnect, invalid short/unknown inputs, actual character notification then login exit, membership/revision/token cleanup\"}\n";
 }

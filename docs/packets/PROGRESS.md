@@ -7226,3 +7226,9 @@ Commit subject `packet(PK47.04): identify the November battlefield join slot`.
 The February 29 and May 25 clients contain the additional party recruitment windows and dispatch four surrounding recruitment packets. The February 14 and June 5 builds lack those window types and take the map default for the four packets. All four clients register `08F4` as six bytes and take the map default. The separate May 25 effect switch uses numeric `08F4` for `effect/enervation.wav`. Direction, payload and final disposition for the wire packet remain open. [Comparison and reproduction command](evidence/PK47.04-adjacent-0890-routing.md#recruitment-window-comparison)
 
 Commit subject `packet(PK47.04): bracket historical recruitment routing`.
+
+## 2026-12-03 — PK14.06 retire queued capture before map-server reconnect
+
+The production packet replay reproduced a queued capture surviving `0092` until reconnect. Valid `0091` and `0092` map changes now use the same local action cleanup before the map transition, including when a server move keeps the same map name. The focused case checks the capture target and armed skill in the reconnect callback and retains the local warp, map authentication and failure checks. [Replay and scope](evidence/PK14.06-marker-lifetime-repair.md#player-actions-at-the-map-server-reconnect-boundary)
+
+Commit subject `fix(PK14.06): retire player actions before the map handoff`.

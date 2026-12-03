@@ -17578,6 +17578,11 @@ int main(int argc,char** argv){try{
         return 0;
     }
     if(argc>1 && std::string(argv[1])=="--map-cell-load-only") {MapCellLoadLifecycleReplay();CConnection::Cleanup();return 0;}
+    if (argc > 1 && std::string_view(argv[1]) == "--map-transition-lifetime-only") {
+        MapTransitionLifetimeReplay();
+        CConnection::Cleanup();
+        return 0;
+    }
     if(argc>1 && std::string(argv[1])=="--standing-resurrection-only") {StandingResurrectionReplay();CConnection::Cleanup();return 0;}
     if(argc>1 && std::string(argv[1])=="--notify-effect-only") {NotifyEffectReplay();CConnection::Cleanup();return 0;}
     if(argc>1 && std::string(argv[1])=="--devotion-only") {DevotionReplay();CConnection::Cleanup();return 0;}
