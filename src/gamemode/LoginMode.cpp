@@ -1701,7 +1701,8 @@ msgresult_t CLoginMode::SendMsg(int msg, msgparam_t wparam, msgparam_t lparam, m
     case LoginMsg_RefreshCharacterRoster: {
         if (!m_isConnected || m_subMode != LoginSubMode_CharSelect || m_nextSubMode != -1
             || m_characterRequest != CharacterRequest::None
-            || ResolveAccountLoginVersion() != PacketProfile::PacketVer23LoginChain::kClientDate) return 0;
+            || (!m_rosterCarriesRenameEligibility
+                && ResolveAccountLoginVersion() != PacketProfile::PacketVer23LoginChain::kClientDate)) return 0;
         const char request[] = {static_cast<char>(0xA1), 0x09};
         if (!CRagConnection::instance()->SendPacket(request, sizeof(request))) return 0;
         m_threeCharacterRosterPage.clear();
@@ -3224,7 +3225,7 @@ std::string CLoginMode::FormatLoginRefusalMessage(const std::vector<u8>& packet)
 // 0x006B  HC_ACCEPT_ENTER  – char server returned character list
 // Legacy header:  type(2)+len(2)+extension[20] = 24 bytes before char data.
 // 2010 header:    type(2)+len(2)+total(1)+premium_start(1)+premium_end(1)+extension[20] = 27 bytes.
-// CHARACTER_INFO stays 108 bytes for the 2010-06-23 client window we are targeting here.
+// The matched 2010-06-23 profile carries 112-byte records with rename eligibility.
 // ---------------------------------------------------------------------------
 void CLoginMode::OnAcceptChar(const std::vector<u8>& raw)
 {
@@ -3503,7 +3504,8 @@ void CLoginMode::OnCharacterRosterPage(const std::vector<u8>& pkt)
         || m_characterRequest != CharacterRequest::RosterRefresh) return;
 
     constexpr size_t header = 4;
-    constexpr size_t recordSize = sizeof(LEGACY_CHARACTER_INFO_108);
+    const size_t recordSize = m_rosterCarriesRenameEligibility
+        ? kRenameRosterRecordSize : sizeof(LEGACY_CHARACTER_INFO_108);
     if (pkt.size() < header || (pkt.size() - header) % recordSize != 0
         || (pkt.size() - header) / recordSize > std::size(m_charInfo)
         || (!m_threeCharacterRosterPage.empty() && pkt.size() != header)) {
@@ -3515,9 +3517,14 @@ void CLoginMode::OnCharacterRosterPage(const std::vector<u8>& pkt)
     const size_t count = (page.size() - header) / recordSize;
     decltype(m_charInfo) decoded{};
     for (size_t i = 0; i < count; ++i) {
-        LEGACY_CHARACTER_INFO_108 legacy{};
-        std::memcpy(&legacy, page.data() + header + i * recordSize, recordSize);
-        decoded[i] = ExpandLegacyCharacterInfo(legacy);
+        const auto* record = page.data() + header + i * recordSize;
+        if (m_rosterCarriesRenameEligibility) {
+            decoded[i] = DecodeRenameRosterRecord(record);
+        } else {
+            LEGACY_CHARACTER_INFO_108 legacy{};
+            std::memcpy(&legacy, record, recordSize);
+            decoded[i] = ExpandLegacyCharacterInfo(legacy);
+        }
         const auto& entry = decoded[i];
         if (!entry.GID || static_cast<size_t>(entry.CharNum) >= std::size(m_charInfo)
             || std::any_of(decoded, decoded + i, [&](const auto& previous) {
@@ -3527,7 +3534,7 @@ void CLoginMode::OnCharacterRosterPage(const std::vector<u8>& pkt)
             return;
         }
     }
-    // The selected writer sends an empty terminator after exactly three records.
+    // Both supported writers send an empty terminator after exactly three records.
     if (count == 3 && m_threeCharacterRosterPage.empty()) {
         m_threeCharacterRosterPage = pkt;
         return;

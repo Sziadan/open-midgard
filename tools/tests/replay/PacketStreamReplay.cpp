@@ -2150,6 +2150,35 @@ void LoginAcceptCharacterListReplay()
         Require(renameMode.GetCharCount() == 3 && renameMode.GetCharInfo()[2].GID == 77
             && renameMode.GetCharInfo()[2].CharNum == 1 && !renameMode.CanRenameCharacter(2),
             "alternate creation failed to preserve the complete record and eligibility");
+        chooser = g_windowMgr.m_selectCharWnd;
+        Require(chooser, "alternate creation did not return to the character chooser");
+        chooser->SetInitialSelection(2);
+        chooser->OnKeyDown(VK_F5);
+        Require(peer.ReceiveExact(2) == std::vector<u8>({0xa1, 0x09}),
+            "rename-capable chooser did not request a roster refresh");
+        constexpr size_t pageHeader = 4;
+        std::vector<u8> rosterPage(pageHeader + 3 * record, 0);
+        rosterPage[0] = 0x9d;
+        rosterPage[1] = 0x09;
+        rosterPage[2] = static_cast<u8>(rosterPage.size());
+        rosterPage[3] = static_cast<u8>(rosterPage.size() >> 8);
+        std::copy(renameRoster.begin() + header, renameRoster.end(), rosterPage.begin() + pageHeader);
+        std::copy(created.begin() + 2, created.end(), rosterPage.begin() + pageHeader + 2 * record);
+        std::memcpy(rosterPage.data() + pageHeader + 78, "Rune New", 8);
+        rosterPage[pageHeader + 110] = 1;
+        rosterPage[pageHeader + 2 * record + 110] = 0;
+        peer.Send(rosterPage);
+        WaitKernelPending(PacketStreamReplayAccess::Native(*connection), rosterPage.size());
+        LoginModeReplayAccess::RunPollNetwork(renameMode);
+        Require(connection->IsOpen() && !renameMode.CanRenameCharacter(2)
+            && renameMode.GetCharInfo()[2].bIsChangedCharName == 1,
+            "three-record alternate roster published before its terminator");
+        awaitReply(renameMode, peer, {0x9d, 0x09, 4, 0}, "Login: character list refreshed.");
+        Require(chooser->GetSelectedSlotNumber() == 2 && renameMode.GetCharCount() == 3
+            && std::memcmp(renameMode.GetCharInfo()[0].name, "Rune New", 8) == 0
+            && renameMode.GetCharInfo()[0].hp == 32767 && !renameMode.CanRenameCharacter(0)
+            && renameMode.CanRenameCharacter(2),
+            "alternate roster refresh failed to publish the authoritative records or preserve selection");
         peer.Send(blockListEmpty);
         WaitKernelPending(PacketStreamReplayAccess::Native(*connection), blockListEmpty.size());
         LoginModeReplayAccess::RunPollNetwork(renameMode);
@@ -2161,7 +2190,8 @@ void LoginAcceptCharacterListReplay()
         std::cout << "{\"case_id\":\"login_20100623_eligible_character_rename\",\"contract_id\":\"PK44.CHAR-RENAME\","
                      "\"eligibility_gated\":true,\"validation_rejection\":true,\"confirmation_cancel\":true,"
                      "\"commit_refusal\":true,\"confirmed_name_updated\":true,"
-                     "\"account_to_roster\":true,\"wide_creation_reply\":true,\"block_snapshot\":true,\"outcome\":\"PASS\"}\n";
+                     "\"account_to_roster\":true,\"wide_creation_reply\":true,\"wide_roster_refresh\":true,"
+                     "\"block_snapshot\":true,\"outcome\":\"PASS\"}\n";
         connection->Disconnect();
     }
 
