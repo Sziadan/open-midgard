@@ -1,5 +1,6 @@
 #include "gamemode/GameModePacket.h"
 #include "network/GronPacket.h"
+#include "network/MapSendProfile.h"
 
 #include <cstdint>
 #include <array>
@@ -57,6 +58,12 @@ public:
     std::list<u32> m_pickupReqItemNaidList;
     u32 m_lastPickupRequestTick = 0;
     std::optional<std::array<int, 10>> m_expectedDisguiseActionCopy;
+    std::optional<std::array<u32, 4>> m_expectedDisguiseNoDamageCopy;
+    struct DisguiseSkillDamageCopy {
+        std::array<u32, 8> fields;
+        int damage;
+    };
+    std::optional<DisguiseSkillDamageCopy> m_expectedDisguiseSkillDamageCopy;
 };
 
 struct ReplaySession {
@@ -100,6 +107,22 @@ void TryMonsterAttackSpeech(CGameMode&, CGameActor&, u32, int)
 }
 
 namespace ro::net {
+const MapReceiveProfile& GetActiveMapReceiveProfile()
+{
+    static const MapReceiveProfile profile = [] {
+        MapReceiveProfile selected{};
+        selected.skillNoDamageNotify = 0x011A;
+        selected.skillDamageNotifyExtended = 0x01DE;
+        return selected;
+    }();
+    return profile;
+}
+
+bool IsActiveSkillDamageNotifyExtendedPacket(u16 packetId)
+{
+    return packetId == GetActiveMapReceiveProfile().skillDamageNotifyExtended;
+}
+
 s16 GetPacketSize(u16 packetId)
 {
     switch (packetId) {

@@ -20,6 +20,7 @@ struct UIRechargeGage {
 } gage;
 struct CGameActor {
     int m_stateId=8,m_isMoving=0,m_isMotionFreezed=0,stateChanges=0;
+    int m_motionType=0;
     u32 m_stateStartTick=100,m_vanishTime=0,m_skillRechargeStartTick=100;
     std::optional<u32> m_skillRechargeEndTick=10100;
     bool castFreezeArmed=false;

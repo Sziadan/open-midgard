@@ -189,8 +189,14 @@ assert re.search(r"bool HasPendingMoveAck\(u32 now\) const[\s\S]*?return m_isWai
 move_sender = extract_definition(ROOT / "src/gamemode/GameMode.cpp", "bool SendMoveRequestPacket(")
 mode_cpp = (ROOT / "src/gamemode/GameMode.cpp").read_text(encoding="utf-8", errors="replace")
 assert re.search(r"bool SendMoveRequestPacket\(int dstX, int dstY, u32 requestTick = GetTickCount\(\)\)", mode_cpp)
-assert re.search(r"if \(sent\)[\s\S]*?m_isWaitingMoveAck = 1;[\s\S]*?m_moveReqTick = requestTick;", move_sender), \
-    "common movement sender must arm and stamp ACK state only after a successful send"
+assert move_sender.count("RecordWalkRequest(requestTick)") == 1 and re.search(
+    r"if \(sent\)\s*\{\s*if \(CGameMode\* gameMode = g_modeMgr\.GetCurrentGameMode\(\)\)\s*\{\s*"
+    r"gameMode->RecordWalkRequest\(requestTick\);", move_sender
+), "movement sender must record the sampled tick only after a successful send"
+record_walk = extract_definition(ROOT / "src/gamemode/GameMode.cpp", "void CGameMode::RecordWalkRequest(")
+assert re.search(r"if \(m_world && m_world->m_player\)\s*\{\s*m_world->m_player->m_isWaitingMoveAck = 1;\s*"
+    r"m_world->m_player->m_moveReqTick = requestTick;", record_walk), \
+    "walk request bookkeeping must arm and stamp the current player's ACK state"
 
 normalized_pump = normalize(targeted_pump_route)
 expected_neighbors = "{{1, 0}}, {{1, 1}}, {{1, -1}}, {{-1, 0}}, {{-1, 1}}, {{-1, -1}}, {{0, 1}}, {{0, -1}}"

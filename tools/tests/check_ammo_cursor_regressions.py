@@ -74,7 +74,9 @@ def main():
             'bool RequestEquipInventoryItem(', 'bool RequestUnequipInventoryItem(',
             'bool RequestUseInventoryItem(', 'bool RequestShortcutSlotUse(']), encoding='utf-8')
         (build / 'CursorFrameBody.inc').write_text(function(cursor, 'bool GetModeCursorClientPos('), encoding='utf-8')
-        (build / 'InstantCastBody.inc').write_text(function(packet, 'void HandleSkillCastAck('), encoding='utf-8')
+        (build / 'InstantCastBody.inc').write_text(
+            function(packet, 'CGameActor* ResolveSkillAnnouncementSource(') + '\n'
+            + function(packet, 'void HandleSkillCastAck('), encoding='utf-8')
         slots_start = equip.index('constexpr std::array<EquipSlotDefLocal,')
         slots_end = equip.index('}};', slots_start) + 3
         (build / 'AmmoSlotBodies.inc').write_text(equip[slots_start:slots_end] + '\n' + equipment_filter + '\n'

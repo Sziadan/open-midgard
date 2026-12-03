@@ -29,6 +29,8 @@ class CAudio {
 public:
     float m_soundVolume = 1;
     std::unique_ptr<Backend> m_backend = std::make_unique<Backend>();
+    bool effectsMuted = false;
+    bool SoundEffectsMuted() const { return effectsMuted; }
     bool Init() { return true; }
     bool PlayWaveRelative(const char*, float, float, float, int, int, float);
 };
@@ -64,11 +66,15 @@ int main()
     check(!audio.PlayWaveRelative(name, 0, 0, 0, 250, 40, 1) && g_resMgr.gets == gets,
         "muted does not load or play");
     g_isSoundOn = 1;
+    audio.effectsMuted = true;
+    check(!audio.PlayWaveRelative(name, 0, 0, 0, 250, 40, 1) && g_resMgr.gets == gets,
+        "sound-effects mute does not load or play");
+    audio.effectsMuted = false;
     check(!audio.PlayWaveRelative(nullptr, 0, 0, 0, 250, 40, 1), "null name rejected");
     g_resMgr.wave.m_fileImage = nullptr;
     const int played = audio.m_backend->digital + audio.m_backend->spatial;
     check(!audio.PlayWaveRelative(name, 0, 0, 0, 250, 40, 1)
         && audio.m_backend->digital + audio.m_backend->spatial == played, "missing wave never reaches backend");
-    if (!failures) std::puts("8 playback-dispatch checks passed; silent backend used.");
+    if (!failures) std::puts("9 playback-dispatch checks passed; silent backend used.");
     return failures ? 1 : 0;
 }
