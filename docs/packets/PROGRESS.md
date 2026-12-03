@@ -6884,3 +6884,9 @@ Commit subject `fix(PK09.21): restore multilingual public chat framing`.
 Two clean builds produced the same `6ce1ce81` executable. Seven isolated Windows scenarios verified the promoted executable, including the tagged public-chat round trip, chat transfer, companion startup and skills, and alternate roster refresh. The selected rename and OTP discovery rows remain open under their existing evidence gates. [Staged inputs](evidence/PK49.01-current-inputs.json) [Acceptance record](evidence/PK49.03-release-acceptance-results.md#multilingual-public-chat-release-stage)
 
 Commit subject `packet(PK49.03): stage reproducible multilingual chat fix`.
+
+## 2026-12-03 — PK09.21 multilingual private chat
+
+Restored legacy encoding and the source byte limit for marked whispers. The isolated selected server delivered `0096` and `0097` in both directions and acknowledged the Windows send with `0098`. The Windows transcript preserved both accented messages as UTF-8. [Whisper evidence](evidence/PK09.21-whisper-workflow.md#multilingual-private-chat)
+
+Commit subject `fix(PK09.21): encode multilingual whispers on the wire`.

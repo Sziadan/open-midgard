@@ -316,7 +316,7 @@ bool CGameMode::SendBufferedSourceChat(int operation,const std::string& target)
     std::string text(g_windowMgr.GetChatMsg());
     if(text.empty() || g_session.IsStatusIconActive(107) || (operation==72 && !g_session.GetNumParty())
         || (operation==142 && !g_session.m_localGuild.guildId))return false;
-    if(whisper && text.size()>222)text.resize(222);
+    if(whisper && !g_multiLang && text.size()>222)text.resize(222);
     auto& filter=ro::GetMannerFilter();filter.EnsureLoaded();
     const auto reject=[&](int id,const char* fallback){
         g_windowMgr.SendMsg(3,0,0,0);SourceChatNotice(id,fallback,255);g_windowMgr.ClearChatMsg();return false;
@@ -333,8 +333,19 @@ bool CGameMode::SendBufferedSourceChat(int operation,const std::string& target)
     if(whisper){
         m_lastWhisperName=std::string(target.c_str());
         if(m_lastWhisperName==g_session.GetPlayerName()){g_windowMgr.ClearChatMsg();return false;}
-        // Original multilingual wire text reserves three bytes before the219-byte copy.
-        m_lastWhisper=g_multiLang?GetSourceChatCharset()+text.substr(0,219):text;
+        // The source reserves three bytes for the marker before copying the wire body.
+        if (g_multiLang) {
+            const u16 language = GetSourceChatLanguageId();
+            const int codePage = ro::chat::SourceCodePageForCharset(ro::chat::SourceCharsetForLanguage(language));
+            const auto body = ro::EncodeSourceText(text, codePage);
+            if (!body) {
+                g_windowMgr.ClearChatMsg();
+                return false;
+            }
+            m_lastWhisper = ro::chat::SourceCharsetPrefix(true, language) + body->substr(0, 219);
+        } else {
+            m_lastWhisper = text;
+        }
         g_windowMgr.ClearChatMsg();
         if(m_lastWhisper.size()>=222)return false;
         return SendWhisperChatMessage(m_lastWhisperName,m_lastWhisper);

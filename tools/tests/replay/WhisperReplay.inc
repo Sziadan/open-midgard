@@ -165,6 +165,60 @@ void WhisperReplay()
     Require(mode.m_hiddenWhisperAcknowledgements==1 && peerWindow->GetRows().back().text=="Local : echo","existing hidden owner did not precede success hidden-counter guard");mode.m_hiddenWhisperAcknowledgements=0;
     language(149);g_windowMgr.m_chatWnd->SetState(0);reply("NoOwner","echo",2);
     Require(last().text=="(NoOwner)" && last().source.talker.empty() && g_windowMgr.m_chatWnd->GetExpansionState()==0,"known-empty error label or no-expansion fallback changed");language();
+    {
+        const SourceChatInputServices russianKeyboard{nullptr, nullptr, []() -> u16 { return 0x0419; }};
+        const auto service = g_serviceType;
+        g_serviceType = ServiceGermany;
+        g_multiLang = true;
+        mode.SetSourceChatInputServices(&russianKeyboard);
+        const std::string utf8 = u8"Привет";
+        const std::string tagged = "|cc\xcf\xf0\xe8\xe2\xe5\xf2";
+
+        g_session.m_isShowWhisperWnd = true;
+        Require(mode.SendSourceWhisper("UnicodePeer", utf8), "multilingual whisper rejected Unicode input");
+        expectSend("UnicodePeer", tagged);
+        dispatch({0x98, 0, 0});
+        auto* unicodeWindow = g_windowMgr.m_whisperWindows.at("UnicodePeer");
+        Require(unicodeWindow->GetRows().back().text == "Local : " + utf8,
+            "whisper acknowledgement displayed the encoded wire body");
+        incoming("UnicodePeer", tagged);
+        Require(unicodeWindow->GetRows().back().text == "UnicodePeer : " + utf8,
+            "dedicated whisper did not decode incoming text");
+
+        g_session.m_isShowWhisperWnd = false;
+        incoming("UnicodeFallback", tagged);
+        Require(last().text == "( From UnicodeFallback ) : " + utf8,
+            "main chat fallback did not decode the whisper text");
+        incoming("UnicodeFallback", "|xxliteral");
+        Require(last().text == "( From UnicodeFallback ) : |xxliteral",
+            "malformed whisper marker disappeared");
+
+        std::string boundary(200, 'a');
+        for (int i = 0; i < 18; ++i) boundary += u8"Ж";
+        Require(mode.SendSourceWhisper("UnicodePeer", boundary), "218 encoded bytes exceeded the whisper limit");
+        expectSend("UnicodePeer", "|cc" + std::string(200, 'a') + std::string(18, '\xc6'));
+        const auto firstNewRow = unicodeWindow->GetRows().size();
+        dispatch({0x98, 0, 0});
+        const auto& wrappedRows = unicodeWindow->GetRows();
+        std::string rendered;
+        for (auto index = firstNewRow; index < wrappedRows.size(); ++index) rendered += wrappedRows[index].text;
+        Require(rendered == "Local : " + boundary, "wrapped whisper lost text after acknowledgement");
+        Require(!mode.SendSourceWhisper("UnicodePeer", boundary + u8"Ж")
+            && std::string(g_windowMgr.GetChatMsg()).empty(), "219 encoded bytes bypassed the whisper limit");
+
+        g_session.m_onAutoMSG = true;
+        incoming("UnicodeFallback", "|cc[AUTO] " + tagged.substr(3));
+        Require(SelectSocket(peer.peer.value, true, false, std::chrono::milliseconds(25)) == 0,
+            "tagged auto-message triggered a second auto-reply or an oversized frame escaped");
+        g_session.m_onAutoMSG = false;
+
+        g_multiLang = false;
+        incoming("UnicodeFallback", "|00literal");
+        Require(last().text == "( From UnicodeFallback ) : |00literal",
+            "ordinary whispers interpreted a literal charset marker");
+        mode.SetSourceChatInputServices(nullptr);
+        g_serviceType = service;
+    }
     g_session.m_isShowWhisperWnd=true;
     Require(mode.SendSourceWhisper("FirstTarget","one"),"first overlapping request rejected");
     expectSend("FirstTarget","one");

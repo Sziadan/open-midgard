@@ -8988,12 +8988,9 @@ void HandleShowScript(CGameMode& mode, const PacketView& packet)
     }
 }
 
-std::string DecodePublicChatText(std::string text)
+std::string DecodeTaggedChatText(std::string text, size_t marker)
 {
     if (!g_multiLang) return text;
-    const size_t separator = text.find(" : ");
-    if (separator == std::string::npos) return text;
-    const size_t marker = separator + 3;
     if (text.size() <= marker + 3 || text[marker] != '|') return text;
 
     unsigned charset = 0;
@@ -9004,6 +9001,13 @@ std::string DecodePublicChatText(std::string text)
         ro::chat::SourceCodePageForCharset(charset));
     if (decoded) text.replace(marker, std::string::npos, *decoded);
     return text;
+}
+
+std::string DecodePublicChatText(std::string text)
+{
+    const size_t separator = text.find(" : ");
+    if (separator == std::string::npos) return text;
+    return DecodeTaggedChatText(std::move(text), separator + 3);
 }
 
 void HandleNotifyChat(CGameMode& mode, const PacketView& packet)
@@ -9072,7 +9076,8 @@ void HandleWhisper(CGameMode& mode, const PacketView& packet)
     const auto name = ExtractFixedPacketString(packet, kNameOffset, kNameSize);
     if (name.empty()) return;
     if(g_session.IsExName(name.c_str()))return;
-    const std::string text(body, (std::min)(packet.packetLength - kTextOffset - 1, 255));
+    const auto text = DecodeTaggedChatText(
+        std::string(body, (std::min)(packet.packetLength - kTextOffset - 1, 255)), 0);
     const bool delivered=g_windowMgr.AddWhisperChatToWhisperWnd(name,name+" : "+text,0x222222);
     if(!delivered){
         const bool friendName=g_session.IsFriendName(name.c_str()),guild=g_session.IsGuildMember(name.c_str());
@@ -10809,10 +10814,11 @@ void HandleAckWhisper(CGameMode& mode, const PacketView& packet)
         return;
     }
     if(status==0){
-        const auto text=std::string(g_session.GetPlayerName())+" : "+reply->text;
+        const auto body = DecodeTaggedChatText(reply->text, 0);
+        const auto text=std::string(g_session.GetPlayerName())+" : "+body;
         if(g_windowMgr.AddWhisperChatToWhisperWnd(target,text,0x7800))return;
         const bool bracket=g_session.IsFriendName(target.c_str()) || g_session.IsGuildMember(target.c_str());
-        const auto message=std::string(bracket?"[ To ":"( To ")+target+(bracket?" ] : ":" ) : ")+reply->text;
+        const auto message=std::string(bracket?"[ To ":"( To ")+target+(bracket?" ] : ":" ) : ")+body;
         if(mode.m_hiddenWhisperAcknowledgements>0)--mode.m_hiddenWhisperAcknowledgements;
         else {g_windowMgr.SendMsg(3,0,0);
             RecordChat(mode,message,0xffff00,kChatChannelWhisper,{ro::chat::NoticeRoute::Normal,ro::chat::NoticeType::Whisper,target});}
