@@ -22,3 +22,11 @@ Keep `0ACF` and `0AE3` open until a supported login profile supplies a credentia
 ## Clean selected login control
 
 The rebuilt `20080910` login executable repeated the two constant `0AE3` replies. SQL showed that the subsequent `0064` password sign-in was the only request to advance the login count. The supported credential exchange remains open. [Selected service identity and control](PK49.01-isolated-server-patch-set.json)
+
+## Packaged Windows sign-in recovery
+
+The deployment-disabled Windows package from `8b744073` (SHA-256 `fb9095c6322f115c13ab75deadff75706be7c9f46fcfc1ea7f1e4e597c91fb4d`) ran with sound effects muted. The loopback login relay accepted the first ordinary `0825` request and returned the captured stub `0AE3`. The client closed that socket. The native dialog read “Login error: server sent an unknown packet; connection closed.”
+
+After dismissing the dialog, the tester submitted the same ordinary sign-in again. The relay passed the second `0825` to the isolated selected login service, which returned `0069`. The client accepted the account once, selected the character, entered Prontera and exited normally. The retry used the existing configured account login path. The original OTP credential issuer and supported OTP outcomes remain open.
+
+The local run in `build-pk49-current/selected-login-unknown-retry-confirmed` recorded the relay events and native dialog text without storing the login request bodies. The relay log SHA-256 is `3ac0ffa79378e342558822a034f8fd696ff502cb197233691512ff61c11ff5a1`. The client log SHA-256 is `d02a340f5990cccbae6404cb9ba7a77380384cf73b9e9db06f35284ca77394aa`. [Packaged executable identity](PK49.04-independent-windows-build.md#shared-pickup-candidate)

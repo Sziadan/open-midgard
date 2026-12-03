@@ -7286,3 +7286,9 @@ Commit subject `packet(PK49.04): pin reproducible shared pickup candidate`.
 Preprocessing the dated server profiles verified that the six recruitment requests have null callbacks under `20120410` and are absent under `20080910`. April 18 and July 16 clients also default for `08F4` in map receive. The April 18 second immediate is a text lookup used by `sprintf`. The original `08F4` direction and functional alternate recruitment server remain open.
 
 Commit subject `packet(PK47.04): verify recruitment framing and later 08F4 routes`.
+
+## 2026-12-03 — PK44.04 packaged sign-in recovery after unsolicited OTP stub
+
+The staged Windows client rejected the unsolicited `0AE3` stub result and displayed the unknown-packet login error. A new ordinary `0825` sign-in reached Prontera from the same Windows process. Sound effects were muted. The supported OTP workflow remains open.
+
+Commit subject `packet(PK44.04): verify Windows login retry after unsolicited result`.
