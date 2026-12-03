@@ -4,7 +4,7 @@
 
 ## Next packet checkpoint
 
-**Latest staged Windows build.** The reproducible `37b4e1cb` executable entered Prontera and verified both forced poses and the Monk’s `01D0` sphere creation, count changes and removal on the selected isolated services. The preceding `9d370580` candidate retains the 230 application and 484 standalone full-suite reports. The later Tip changes passed focused replay and native/QML render checks. [Current package evidence](evidence/PK49.04-independent-windows-build.md#forced-pose-windows-candidate) [Tip marker verification](evidence/PK09.21-tip-window.md#item-name-rows-and-charset-markers) [Spirit-sphere playback](evidence/PK45.03-spirits-01d0.md#isolated-windows-sphere-playback) [Deployed checklist](evidence/PK49.02-live-acceptance-checklist.md)
+**Latest staged Windows build.** Two clean builds of `6f5d96cb` matched. The exact package entered Prontera and passed focused live party booking and emblem picker checks on the selected isolated services. The full regression reports remain pinned to `9d370580`. [Current package evidence](evidence/PK49.04-independent-windows-build.md#guild-and-booking-windows-candidate) [Forced-pose evidence](evidence/PK49.04-independent-windows-build.md#forced-pose-windows-candidate) [Deployed checklist](evidence/PK49.02-live-acceptance-checklist.md)
 
 **Party booking.** The selected isolated client verified registration, duplicate refusal, unacknowledged deletion and successful re-registration in one map session. [Booking evidence](evidence/PK43.03-selected-party-booking.md#isolated-windows-booking-lifecycle)
 

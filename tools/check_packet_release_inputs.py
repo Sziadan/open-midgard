@@ -1300,6 +1300,54 @@ def verify_isolated_combo_reproduction(record, selected_services):
             "combo native capture differs from the measured pose frame")
 
 
+def verify_isolated_guild_booking_reproduction(record, selected_services):
+    build, _ = verify_staged_windows_reproduction(record)
+    inventory = verify_file(build["reference_inputs"])
+    references = json.loads(inventory.read_text(encoding="utf-8-sig"))
+    for variant in ("a", "b"):
+        for item in references:
+            verify_file(item, inventory.parent / f"source-{variant}" / "Ref")
+
+    client_sha = build["candidate"]["sha256"]
+    results = {}
+    for scenario in ("isolated_booking", "isolated_guild_emblem"):
+        run = build[scenario]
+        evidence = {name: verify_file(item) for name, item in run.items()}
+        result = json.loads(evidence["result"].read_text(encoding="utf-8"))
+        require(run["client"]["sha256"] == result["executable_sha256"] == client_sha
+                and result["services"] == selected_services["executables"],
+                f"{scenario} used different client or server binaries")
+        trace = evidence["client_trace"].read_bytes()
+        require(b"active map gameplay send profile=packetver23" in trace
+                and 0 <= trace.find(b"map loading finished world='prontera.rsw'") < trace.find(b"WinMain returning 0"),
+                f"{scenario} did not enter the selected map and exit cleanly")
+        results[scenario] = (result, evidence)
+
+    booking, evidence = results["isolated_booking"]
+    require(booking["replies"] == ["03080000", "03080200", "03080000"],
+            "booking did not succeed, refuse the duplicate and then succeed")
+    first, duplicate, delete, last = map(bytes.fromhex, booking["requests"])
+    require(first == duplicate and first[:2] == last[:2] == b"\x02\x08"
+            and len(first) == len(last) == 18 and last != first and delete == b"\x06\x08\x00\x00",
+            "booking did not exercise the actual registration and deletion layouts")
+    verify_wire_sequence(evidence["client_wire"], [first, duplicate, delete, last], "booking requests")
+    verify_wire_sequence(evidence["server_wire"], list(map(bytes.fromhex, booking["replies"])), "booking results")
+
+    emblem, evidence = results["isolated_guild_emblem"]
+    accepted = bytes.fromhex(emblem["accepted_request"])
+    rejected = bytes.fromhex(emblem["rejected_request"])
+    reply = bytes.fromhex(emblem["emblem_reply"])
+    require(accepted != rejected and accepted[:2] == rejected[:2] == b"\x53\x01"
+            and reply[:2] == b"\x52\x01" and reply[12:] == accepted[4:]
+            and struct.unpack_from("<I", reply, 8)[0] == emblem["version"]
+            and emblem["persisted"] == f"{emblem['version']}\t{len(reply) - 12}",
+            "emblem capture does not establish the retained approved bitmap")
+    verify_wire_sequence(evidence["client_wire"], [accepted, rejected], "emblem requests")
+    wire = evidence["server_wire"].read_bytes()
+    require(reply in wire and b"transparency" in wire.lower(),
+            "emblem capture lacks the accepted bitmap or the server refusal")
+
+
 def main():
     manifest = json.loads(MANIFEST.read_text(encoding="utf-8"))
     require(manifest["schema"] == 1, "unsupported release input schema")
@@ -1364,6 +1412,9 @@ def main():
         verify_isolated_companion_reproduction(manifest["isolated_companion_reproduction"])
     if "isolated_combo_reproduction" in manifest:
         verify_isolated_combo_reproduction(manifest["isolated_combo_reproduction"], manifest["isolated_selected_reference"])
+    if "isolated_guild_booking_reproduction" in manifest:
+        verify_isolated_guild_booking_reproduction(
+            manifest["isolated_guild_booking_reproduction"], manifest["isolated_selected_reference"])
     for record in manifest["tracked_inputs"]:
         verify_file(record)
     tracker = json.loads((ROOT / "docs/packets/state.json").read_text(encoding="utf-8"))
@@ -1393,6 +1444,8 @@ def main():
         print("Verified the newer reproducible Windows candidate and its isolated mercenary cast.")
     if "isolated_combo_reproduction" in manifest:
         print("Verified the reproducible Windows candidate and its isolated Chain Combo and Combo Finish poses.")
+    if "isolated_guild_booking_reproduction" in manifest:
+        print("Verified the reproducible Windows candidate and its isolated guild emblem and party booking cases.")
     if "independent_windows_reproduction" in manifest:
         counts = verify_independent_windows_build(manifest["independent_windows_reproduction"], candidate)
         print(f"Verified the independent Windows builds and their regression reports. {counts}")

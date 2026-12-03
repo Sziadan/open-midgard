@@ -5794,5 +5794,10 @@
     "path": "build-pk49-current/release-inputs-37b4e1cb/candidate-reproduction.json",
     "bytes": 4072,
     "sha256": "07bf917cb5619b71d4050bb3405f145c11652148897d2ce6d3c4b9adda2e3730"
+  },
+  "isolated_guild_booking_reproduction": {
+    "path": "build-pk49-current/release-inputs-6f5d96cb/candidate-reproduction.json",
+    "bytes": 5284,
+    "sha256": "35b22ede9deca10ac5596899deee2234e2022112ee2b38bb684898ff022e72b7"
   }
 }

@@ -7406,3 +7406,9 @@ The native chooser rejected an incorrectly sized bitmap locally, rendered the va
 ## 2026-12-03 — PK43 live party booking lifecycle
 
 The muted isolated Windows client registered a booking, received the duplicate refusal, submitted a deletion, then registered a different booking on the same character without reconnecting. The relay captured all four requests and the three registration results. See the [booking lifecycle evidence](evidence/PK43.03-selected-party-booking.md#isolated-windows-booking-lifecycle).
+
+## 2026-12-03 — Historical party search and matching Windows package
+
+The November 2011 client window using the battlefield help asset routes to the `0804` party-search sender. Sender attribution for the registered eight-byte battlefield slot remains open. See the [historical route evidence](evidence/PK47.04-adjacent-0890-routing.md#november-2-data-and-window-routes).
+
+Two independent builds of `6f5d96cb` matched. The exact isolated Windows package entered Prontera and passed focused live booking and emblem picker checks. See the [matching package evidence](evidence/PK49.04-independent-windows-build.md#guild-and-booking-windows-candidate).
