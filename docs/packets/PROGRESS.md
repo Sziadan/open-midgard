@@ -6990,3 +6990,9 @@ Commit subject `test(PK45.03): verify all stat-point cost selectors`.
 The isolated Windows client opened the private room from the selected server's confirmed roster after the relay removed the owner actor. It retained the cached title and capacity, exchanged room speech, and closed the room after leaving. [Windows room evidence](evidence/PK09.21-room.md#windows-join-after-owner-withdrawal)
 
 Commit subject `test(PK09.21): verify room join after owner withdrawal`.
+
+## 2026-12-03 — PK09.21 automatic room owner promotion
+
+When the owner left, the selected service promoted the remaining Windows member and withdrew the old listing for a nearby observer. The promoted member kept the room open, changed its title through Room Setup, and left normally. [Ownership and settings evidence](evidence/PK09.21-room.md#automatic-promotion-when-the-owner-leaves)
+
+Commit subject `test(PK09.21): verify automatic room owner promotion`.
