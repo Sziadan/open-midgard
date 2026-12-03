@@ -6944,3 +6944,9 @@ Commit subject `test(PK47.04): pin historical character receive defaults`.
 The staged Windows candidate cancelled the first Warp Portal, then placed and entered a second portal. The selected services deducted one Blue Gemstone and saved the character at the Izlude destination. The release manifest pins the packet captures, Windows screenshots, and focused chooser replay. [Warp Portal evidence](evidence/PK46.02-map-warp-skill-selection-request.md#staged-windows-warp-portal-cancellation-and-transfer)
 
 Commit subject `test(PK46.02): verify staged Warp Portal transfer`.
+
+## 2026-12-03 — PK46.02 staged magnifier appraisal
+
+The staged Windows candidate used all three Magnifiers through the item shortcut. The first chooser cancelled, the second identified the Knife, and the third consumed the last Magnifier after the list was empty. The release manifest pins the captures and saved inventory. [Appraisal evidence](evidence/PK38.03-item-identification.md#staged-windows-magnifier-appraisal)
+
+Commit subject `test(PK46.02): verify staged magnifier appraisal`.

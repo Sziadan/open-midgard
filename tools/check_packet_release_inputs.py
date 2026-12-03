@@ -876,6 +876,60 @@ def verify_isolated_warp_portal(record, candidate, *, effects_enabled=False):
                 "isolated Warp Portal effects run lacks the enabled option or the open portal effect")
 
 
+def verify_isolated_magnifier_appraisal(record, candidate):
+    client = candidate["executables"][0]
+    require(record["client"] == client, "isolated magnifier capture belongs to different release inputs")
+    evidence = {role: verify_file(item) for role, item in record["evidence"].items()}
+    result = json.loads(evidence["result"].read_text(encoding="utf-8"))
+    require(result["client_sha256"] == client["sha256"],
+            "isolated magnifier appraisal was recorded with a different executable")
+
+    account_id = 2001010
+    magnifier_index = result["magnifier_index"]
+    knife_index = result["knife_index"]
+    require(magnifier_index >= 2 and knife_index >= 2 and magnifier_index != knife_index,
+            "isolated magnifier and Knife must occupy distinct inventory indices")
+    use = struct.pack("<HHI", 0x0439, magnifier_index, account_id)
+    cast = struct.pack("<HHHI", 0x0438, 1, 40, account_id)
+    offer = struct.pack("<HHH", 0x0177, 6, knife_index)
+    cancel = struct.pack("<Hh", 0x0178, -1)
+    selection = struct.pack("<HH", 0x0178, knife_index)
+    success = struct.pack("<HHB", 0x0179, knife_index, 0)
+    require(result["use"] == use.hex() and result["cast"] == cast.hex()
+            and result["offer"] == offer.hex() and result["cancel"] == cancel.hex()
+            and result["selection"] == selection.hex() and result["result_ack"] == success.hex(),
+            "isolated magnifier result differs from the item use, appraisal, or selection")
+    require(result["magnifier_initial"] == 3 and result["magnifier_final"] == 0
+            and result["saved_knife"] == ["1201", "1", "1"],
+            "isolated magnifier result lacks the persisted identification or consumed stack")
+    grants = [bytes.fromhex(value) for value in result["grants"]]
+    require(len(grants) == 3 and all(len(grant) == 39 and grant[:4] == struct.pack("<HH", 0x0147, 40)
+                                    for grant in grants),
+            "isolated magnifier result lacks the three temporary appraisal grants")
+
+    stack_acks = [struct.pack("<HHHIHB", 0x01c8, magnifier_index, 611, account_id, amount, 1)
+                  for amount in (3, 2, 1)]
+    debit = struct.pack("<HHH", 0x00af, magnifier_index, 1)
+    expected_client = [use, cast, cancel, use, cast, selection, use, cast]
+    expected_server = [
+        stack_acks[0], grants[0], debit, offer,
+        stack_acks[1], grants[1], debit, offer, success,
+        stack_acks[2], grants[2], debit,
+    ]
+    for role, expected in (("sender_c2s", expected_client), ("sender_s2c", expected_server)):
+        capture = evidence[role].read_bytes()
+        require(all(capture.count(frame) == expected.count(frame) for frame in set(expected)),
+                f"isolated magnifier capture has incorrect frame counts in {role}")
+        offset = 0
+        for frame in expected:
+            position = capture.find(frame, offset)
+            require(position >= 0, f"isolated magnifier capture has frames out of order in {role}")
+            offset = position + len(frame)
+    trace = evidence["client_trace"].read_bytes()
+    require(0 <= trace.find(b"OnInit world='prontera.rsw'") < trace.find(b"WinMain returning 0"),
+            "isolated magnifier trace lacks world entry or clean exit")
+
+
 def main():
     manifest = json.loads(MANIFEST.read_text(encoding="utf-8"))
     require(manifest["schema"] == 1, "unsupported release input schema")
@@ -924,6 +978,8 @@ def main():
         verify_isolated_warp_portal(manifest["isolated_warp_portal"], candidate)
     if "isolated_warp_portal_effects" in manifest:
         verify_isolated_warp_portal(manifest["isolated_warp_portal_effects"], candidate, effects_enabled=True)
+    if "isolated_magnifier_appraisal" in manifest:
+        verify_isolated_magnifier_appraisal(manifest["isolated_magnifier_appraisal"], candidate)
     for record in manifest["tracked_inputs"]:
         verify_file(record)
     tracker = json.loads((ROOT / "docs/packets/state.json").read_text(encoding="utf-8"))

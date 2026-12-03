@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "scope": "Local Windows release input snapshot. The application and standalone reports use an independently built Release checkout. The retained 20080910 services are the hash-verified 18-patch assembly. The installed executable comparison is read-only. The executable matches two independently rebuilt copies. Deployed acceptance and the remaining packet plan gates remain open.",
-  "recorded_utc": "2026-12-03T11:58:51+00:00",
+  "recorded_utc": "2026-12-03T12:04:15+00:00",
   "candidate": {
     "commit": "9a057b89b9da94e7bfc8c5071bafe7463d83c30c",
     "tree": "3a554097eb728cc30212672084ca04e23823de7c",
@@ -258,8 +258,8 @@
     },
     {
       "path": "docs/packets/state.json",
-      "sha256": "06b5ecc240f14237cb82c0a49059d0060276e8f00bb0d7e382230ceaa3584c61",
-      "bytes": 127955
+      "sha256": "4060dbb78478b9f5278d29f16af5c41aaad9df08414168822fa45030108f05d9",
+      "bytes": 127954
     },
     {
       "path": "docs/packets/coverage.csv",
@@ -283,13 +283,13 @@
     },
     {
       "path": "docs/packets/evidence/PK49.02-live-acceptance-checklist.md",
-      "sha256": "999984c06f194747cdc45dce871b2a51b0e8a02b468282d2b6ce835d2a60ad9a",
-      "bytes": 8117
+      "sha256": "3a929d0dbb34204929880b2ec45e07ca06f17619ae4a837459d2f55234a79966",
+      "bytes": 8530
     },
     {
       "path": "tools/check_packet_release_inputs.py",
-      "sha256": "b26023ae61176fb629f7057e57ef45b710681fe3d46bdd170f8b433441433e98",
-      "bytes": 58435
+      "sha256": "98e90941a9ca5767db942299d3a5817e8225fb456fc1b0df37b18a3ed3752e1c",
+      "bytes": 61898
     }
   ],
   "baseline_open_steps": [
@@ -4584,6 +4584,90 @@
         "path": "build-pk49-current/release-inputs-9a057b89/warp-portal-effects/open-midgard.ini",
         "sha256": "9df53acb71b89343c727784fd4615a953704f713c84e0a974480dd921dc1b34b",
         "bytes": 26439
+      }
+    }
+  },
+  "isolated_magnifier_appraisal": {
+    "client": {
+      "path": "build-pk49-current/release-inputs-9a057b89/candidate/open-midgard.exe",
+      "sha256": "9aaa99e55e47b2e5a763ed202283ed6420dfc79964768a765bb896bbc79167b9",
+      "bytes": 21940718
+    },
+    "evidence": {
+      "result": {
+        "path": "build-pk49-current/release-inputs-9a057b89/magnifier-appraisal/magnifier-result.json",
+        "sha256": "86ffdf9159f8fd96fc9e6e83f2b96cf5e99fbe69cb38b7962a02f833ce4b7447",
+        "bytes": 707
+      },
+      "sender_c2s": {
+        "path": "build-pk49-current/release-inputs-9a057b89/magnifier-appraisal/wire-0-c2s.bin",
+        "sha256": "6d437e107cb7f9be6192bbf44d5f93c987fd81d36bffe1176b608c74b06a5f93",
+        "bytes": 102
+      },
+      "sender_s2c": {
+        "path": "build-pk49-current/release-inputs-9a057b89/magnifier-appraisal/wire-0-s2c.bin",
+        "sha256": "17567680b527a74976285434d91b214f1b871a9c0c613a55df7d1efb557ef482",
+        "bytes": 1621
+      },
+      "sender_c2s_chunks": {
+        "path": "build-pk49-current/release-inputs-9a057b89/magnifier-appraisal/wire-0-c2s.jsonl",
+        "sha256": "1d5b0978dc095321d11f377a26076f82e00f842765ed74edd5edac6df148fa3f",
+        "bytes": 688
+      },
+      "sender_s2c_chunks": {
+        "path": "build-pk49-current/release-inputs-9a057b89/magnifier-appraisal/wire-0-s2c.jsonl",
+        "sha256": "facb6b5ac71906b582792c7a0f3b92beebc017973ad8025fcfb6ed8ce753c50f",
+        "bytes": 831
+      },
+      "client_trace": {
+        "path": "build-pk49-current/release-inputs-9a057b89/magnifier-appraisal/client.log",
+        "sha256": "f9f4c7f8b7e75347c6484e03e4b3e2a8f32816f511b427742476d1656bad5cdf",
+        "bytes": 1006733
+      },
+      "map_log": {
+        "path": "build-pk49-current/release-inputs-9a057b89/magnifier-appraisal/map.log",
+        "sha256": "bf95625a10fff36a3dfc3af25350bd66899a9dac44bbe03b0642fbf00e0e1a64",
+        "bytes": 95156
+      },
+      "expanded_fixture": {
+        "path": "build-pk49-current/release-inputs-9a057b89/magnifier-appraisal/fixture-expanded.py",
+        "sha256": "e5ba9279a0da7b8e236ad9375c717cf7007fa8a9add0f0a6e750a0220e3a6157",
+        "bytes": 317743
+      },
+      "chooser_image": {
+        "path": "build-pk49-current/release-inputs-9a057b89/magnifier-appraisal/confirmed-first-offer.png",
+        "sha256": "c5660444e6622711618f633caf46c7ddb01e15eecb31c00d0e2ba639c53ceb3a",
+        "bytes": 1725498
+      },
+      "no_candidate_image": {
+        "path": "build-pk49-current/release-inputs-9a057b89/magnifier-appraisal/confirmed-no-candidate.png",
+        "sha256": "8255d74c9f287e152e1a93beef4abda0be5d707660b76aa5b9a49c02a5157672",
+        "bytes": 1775384
+      },
+      "fixture": {
+        "path": "build-pk49-current/release-inputs-9a057b89/magnifier-appraisal/verify-magnifier-appraisal-9a057b89-desktop.py",
+        "sha256": "3e1e1824f861b39dc511c99e5fc1d6bd20075b5647523319a8923a0844cb5285",
+        "bytes": 8230
+      },
+      "launcher": {
+        "path": "build-pk49-current/release-inputs-9a057b89/magnifier-appraisal/drive-magnifier-appraisal-9a057b89.ps1",
+        "sha256": "cc359d50fa9151981d4b6005526e2ce441910c3f5a432d1f7be87be69bd8f6aa",
+        "bytes": 3750
+      },
+      "driver": {
+        "path": "build-pk49-current/release-inputs-9a057b89/magnifier-appraisal/magnifier-appraisal-9a057b89-driver.py",
+        "sha256": "d0209b9b30b6fc0ae732857db73309be2a564397cde2e6f34026c2d26a232db7",
+        "bytes": 5619
+      },
+      "relay": {
+        "path": "build-pk49-current/release-inputs-9a057b89/magnifier-appraisal/magnifier-appraisal-9a057b89-relay.py",
+        "sha256": "dea315267ccabfe5e8c2dff3df9e96e4d2843935dfb0b247d79205f8b55ecd27",
+        "bytes": 1633
+      },
+      "fixture_output": {
+        "path": "build-pk49-current/release-inputs-9a057b89/magnifier-appraisal/magnifier-appraisal-9a057b89-desktop.log",
+        "sha256": "478cddad66e6ea16c52401835f625d6a536e196c8b1b51168784a836ad1d26ee",
+        "bytes": 396
       }
     }
   }
