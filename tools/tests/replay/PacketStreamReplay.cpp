@@ -15790,8 +15790,14 @@ void FriendReplyProductionSendReplay()
         };
         const auto noTrade = g_session.m_isNoTrade;
         const auto oldFriends = g_session.GetFriendList();
+        const auto savedBattleFilters = g_session.m_battleMsgOnOffSet;
+        const int priorChatShow = g_windowMgr.m_chatWndShow;
+        g_session.m_battleMsgOnOffSet.fill(true);
+        g_windowMgr.ShowChatWindow(true);
+        const auto* const chat = g_windowMgr.m_chatWnd;
         g_session.ClearFriend();
         g_windowMgr.ClearChatEvents();
+        g_windowMgr.ShowChatWindow(false);
         g_session.m_isNoTrade = 0;
         deliver();
         Require(g_windowMgr.m_roomMessageBox && g_windowMgr.m_roomMessageBox->HasCancel()
@@ -15806,6 +15812,19 @@ void FriendReplyProductionSendReplay()
         deliver();
         Require(ro::commerce::state.promptId == 11 && !ro::commerce::Action(reply),
             "stale reply was applied to the replacement invitation");
+        Require(!chat->m_show && g_windowMgr.GetChatEvents().empty()
+            && chat->GetSourceHistory(false).empty() && chat->GetSourceHistory(true).empty(),
+            "friend invitation changed main chat visibility or posted a notice");
+        const auto checkResultNotice = [&](std::size_t count, const char* text, u32 color) {
+            const auto& events = g_windowMgr.GetChatEvents();
+            const auto& history = chat->GetSourceHistory(false);
+            Require(chat->m_show && events.size() == count
+                && events.back().source.route == ro::chat::NoticeRoute::Normal
+                && events.back().source.type == ro::chat::NoticeType::None
+                && history.size() == count && history.back().text == text
+                && history.back().color == color && chat->GetSourceHistory(true).empty(),
+                "friend result lost its chat visibility, ST route, text or colour");
+        };
         auto* replacement = g_windowMgr.m_roomMessageBox;
         std::vector<u8> result(36, 0);
         result[0] = 9;
@@ -15817,10 +15836,12 @@ void FriendReplyProductionSendReplay()
         Require(g_session.GetNumFriend() == 1 && g_session.GetFriendList().front().AID == 9
             && g_windowMgr.m_roomMessageBox == replacement && ro::commerce::state.promptId == 11,
             "delayed success did not update its own friend independently of the replacement prompt");
+        checkResultNotice(1, "You have become friends with (A).", 0x0000FFFFu);
         result[12] = 'B';
         receive(result);
         Require(g_session.GetNumFriend() == 1 && g_session.GetFriendList().front().characterName == "B",
             "a refreshed success duplicated an existing friend identity");
+        checkResultNotice(2, "You have become friends with (B).", 0x0000FFFFu);
         const auto beforeInvalid = g_windowMgr.GetChatEvents().size();
         result[8] = 12; // Different character claiming the existing name.
         receive(result);
@@ -15830,11 +15851,18 @@ void FriendReplyProductionSendReplay()
         Require(g_session.GetNumFriend() == 1 && g_session.GetFriendList().front().characterName == "B"
             && g_windowMgr.GetChatEvents().size() == beforeInvalid,
             "malformed or conflicting 0x0209 success changed the roster or reported success");
-        for (const u8 status : {1, 2, 3, 4}) {
+        const std::array<const char*, 3> failureMessages{
+            "(C) does not want to be friends with you.", "Your Friend List is full.",
+            "(C)'s Friend List is full."};
+        for (u8 status = 1; status <= failureMessages.size(); ++status) {
+            g_windowMgr.ShowChatWindow(false);
             result[2] = status;
             result[12] = status == 2 ? 0 : 'C';
             receive(result);
+            checkResultNotice(beforeInvalid + status, failureMessages[status - 1], 0x00FF0000u);
         }
+        result[2] = 4;
+        receive(result);
         Require(g_session.GetNumFriend() == 1 && g_windowMgr.GetChatEvents().size() == beforeInvalid + 3
             && g_windowMgr.m_roomMessageBox == replacement && ro::commerce::state.promptId == 11,
             "friend failures changed membership, replaced the prompt, or lost a known result notice");
@@ -15859,6 +15887,8 @@ void FriendReplyProductionSendReplay()
         reply.promptAid = 13;
         Require(!ro::commerce::Action(reply), "a closed invitation remained actionable");
         g_session.ReplaceFriendList(oldFriends);
+        g_session.m_battleMsgOnOffSet = savedBattleFilters;
+        g_windowMgr.ShowChatWindow(priorChatShow != 0);
         connection->Disconnect();
         g_windowMgr.ClearChatEvents();
     }

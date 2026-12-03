@@ -10541,7 +10541,6 @@ void HandleFriendRequest(CGameMode& mode, const PacketView& packet)
     if (ro::commerce::Receive(mode, packet)) {
         mode.CloseFriendInvitation();
         mode.UpdateFriendInvitation();
-        RecordChat(mode, std::string("Friend request from ") + friendName + ".", 0x00FFFF00, kChatChannelSystem);
     }
 }
 
