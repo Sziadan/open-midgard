@@ -6962,3 +6962,13 @@ Commit subject `test(PK46.02): verify staged card composition`.
 The Qt inventory now sends cards to composition when their weapon compatibility mask is set. The native inventory uses the same card classification as the shortcut. The regression uses the staged card's reported mask and a native type-6 card without a local table entry. The correction awaits a matching release build and desktop acceptance. [Card composition evidence](evidence/PK38.03-card-composition.md#inventory-card-activation-correction)
 
 Commit subject `fix(PK46.02): route inventory cards to composition`.
+
+## 2026-12-03 — PK47.04 original party recruitment request producers
+
+The pinned `20120410a` client has reachable map send routines for six party recruitment requests. Five use six-byte frames, and `08F5` carries a length and a sequence of selected-row values. Both historical ledgers link the originating windows, send sites, and field layouts. The functional alternate receivers and final dispositions remain open. [Dated client evidence](evidence/PK47.04-20120410-original-map-routing.md#six-party-recruitment-request-producers)
+
+## 2026-12-03 — PK49.03 inventory card activation release stage
+
+The `b9736e8d` Windows candidate matched two independent builds and passed all 18 isolated desktop scenarios. The card fixture used F1, and production replay covered the Qt inventory route and native double-click. The physical Qt double-click and target deployment remain open. [Release acceptance](evidence/PK49.03-release-acceptance-results.md#inventory-card-activation-release-stage)
+
+Commit subject `packet(PK49.03): stage inventory card activation fix`.
