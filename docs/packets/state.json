@@ -2211,7 +2211,7 @@
     "PK49.03": {
       "status": "IN_PROGRESS",
       "evidence": ["docs/packets/evidence/PK49.03-release-acceptance-results.md"],
-      "commit_subject": "packet(PK49.03): stage reproducible multilingual chat fix"
+      "commit_subject": "packet(PK49.03): stage whisper and NPC input fixes"
     },
     "PK49.04": {
       "status": "IN_PROGRESS",

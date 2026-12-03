@@ -562,6 +562,80 @@ def verify_public_chat_charset(record, candidate):
             "multilingual chat fixture lacked world entry or clean exit")
 
 
+def verify_isolated_whisper_charset(record, candidate):
+    client = candidate["executables"][0]
+    require(record["client"] == client,
+            "isolated whisper capture belongs to different release inputs")
+    evidence = {role: verify_file(item) for role, item in record["evidence"].items()}
+    result = json.loads(evidence["result"].read_text(encoding="utf-8"))
+    require(result["client_sha256"] == client["sha256"],
+            "isolated whisper was recorded with a different executable")
+
+    local = b"Probe Alpha"
+    remote = b"Charset Observer"
+    outgoing_body = b"|00Caf\xe9 secret\0"
+    incoming_body = b"|00R\xe9ponse priv\xe9e\0"
+    frames = {
+        "send": ("sender_c2s", struct.pack("<HH24s", 0x0096, 28 + len(outgoing_body), remote) + outgoing_body),
+        "delivery": ("observer_s2c", struct.pack("<HH24s", 0x0097, 28 + len(outgoing_body), local) + outgoing_body),
+        "incoming": ("sender_s2c", struct.pack("<HH24s", 0x0097, 28 + len(incoming_body), remote) + incoming_body),
+        "ack": ("sender_s2c", struct.pack("<HB", 0x0098, 0)),
+    }
+    for role, (stream, frame) in frames.items():
+        require(result[role] == frame.hex() and evidence[stream].read_bytes().count(frame) == 1,
+                f"isolated whisper {role} differs from the expected typed frame")
+    observer_send = struct.pack("<HH24s", 0x0096, 28 + len(incoming_body), local) + incoming_body
+    require(evidence["observer_c2s"].read_bytes().count(observer_send) == 1,
+            "isolated whisper return message is missing the observer's request")
+    lines = evidence["normal_export"].read_bytes().splitlines()
+    expected_lines = ["( To Charset Observer ) : Café secret".encode("utf-8"),
+                      "( From Charset Observer ) : Réponse privée".encode("utf-8")]
+    require(result["export_lines"] == [line.decode("utf-8") for line in expected_lines]
+            and all(lines.count(line) == 1 for line in expected_lines),
+            "isolated whisper transcript differs from the expected exact export")
+    trace = evidence["client_trace"].read_bytes()
+    require(trace.count(b"whisper send opcode=0x0096 target='Charset Observer'") == 1
+            and b"map loading finished world='prontera.rsw'" in trace
+            and b"WinMain returning 0" in trace,
+            "isolated whisper client trace lacks the exact send, world entry, or clean exit")
+
+
+def verify_isolated_npc_number_boundary(record, candidate):
+    client = candidate["executables"][0]
+    require(record["client"] == client,
+            "NPC number boundary capture belongs to different release inputs")
+    evidence = {role: verify_file(item) for role, item in record["evidence"].items()}
+    result = json.loads(evidence["result"].read_text(encoding="utf-8"))
+    require(result["client_sha256"] == client["sha256"],
+            "NPC number boundary was recorded with a different executable")
+
+    expected = (2147483647, -2147483648, -27, 0)
+    cases = result["cases"]
+    require(len(cases) == len(expected), "NPC number boundary has the wrong number of cases")
+    prompt = bytes.fromhex(cases[0]["prompt"])
+    require(len(prompt) == 6 and prompt[:2] == struct.pack("<H", 0x0142),
+            "NPC number boundary has an invalid prompt frame")
+    npc_id, = struct.unpack_from("<I", prompt, 2)
+    replies = [struct.pack("<HIi", 0x0143, npc_id, value) for value in expected]
+    require(npc_id != 0 and cases == [
+        {"prompt": prompt.hex(), "reply": reply.hex(), "script_value": value}
+        for reply, value in zip(replies, expected)],
+        "NPC number boundary transcript differs from the exact signed 32-bit cases")
+    c2s = evidence["sender_c2s"].read_bytes()
+    s2c = evidence["sender_s2c"].read_bytes()
+    require(s2c.count(prompt) == len(expected) and all(c2s.count(reply) == 1 for reply in replies),
+            "NPC number prompts or replies differ from the expected typed frames")
+    for value in expected:
+        text = f"NPC boundary observed {value}\0".encode("ascii")
+        echo = struct.pack("<HHII", 0x02C1, 12 + len(text), 2001010, 0x00B5FFB5) + text
+        require(s2c.count(echo) == 1, f"selected server script did not echo NPC number {value}")
+    trace = evidence["client_trace"].read_bytes()
+    expected_trace = [f"npc input number npc={npc_id} value={value} sent=1".encode("ascii") for value in expected]
+    require(all(trace.count(line) == 1 for line in expected_trace)
+            and b"WinMain returning 0" in trace,
+            "NPC number client trace differs from the exact values or lacks a clean exit")
+
+
 def main():
     manifest = json.loads(MANIFEST.read_text(encoding="utf-8"))
     require(manifest["schema"] == 1, "unsupported release input schema")
@@ -592,6 +666,10 @@ def main():
         verify_chat_map_handoff(manifest["isolated_chat_map_handoff"], candidate)
     if "isolated_public_chat_charset" in manifest:
         verify_public_chat_charset(manifest["isolated_public_chat_charset"], candidate)
+    if "isolated_whisper_charset" in manifest:
+        verify_isolated_whisper_charset(manifest["isolated_whisper_charset"], candidate)
+    if "isolated_npc_number_boundary" in manifest:
+        verify_isolated_npc_number_boundary(manifest["isolated_npc_number_boundary"], candidate)
     for record in manifest["tracked_inputs"]:
         verify_file(record)
     tracker = json.loads((ROOT / "docs/packets/state.json").read_text(encoding="utf-8"))

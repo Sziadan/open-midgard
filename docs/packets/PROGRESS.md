@@ -6896,3 +6896,9 @@ Commit subject `fix(PK09.21): encode multilingual whispers on the wire`.
 Verified the original 12-byte number editor, selected initial zero, and 32-bit decimal conversion. Restored the `0143` input domain and preserved the no-send retry for an unavailable actor. Four isolated Windows script rounds verified the exact reply bytes and the values observed by the selected server. [Number-input evidence](evidence/PK45.03-npc-number-input.md#selected-windows-script-verification)
 
 Commit subject `fix(PK45.03): restore source NPC number submission`.
+
+## 2026-12-03 — PK49.03 reproducible whisper and NPC input candidate
+
+Staged `dc9daf48` after two clean builds produced identical Windows executables. All 711 application and standalone checks passed, and nine isolated Windows scenarios verified the promoted executable. The release checker verifies the exact whisper and NPC number frames, UTF-8 export lines and selected-server readbacks. [Release inputs](evidence/PK49.01-current-inputs.json) [Acceptance record](evidence/PK49.03-release-acceptance-results.md#whisper-and-npc-number-release-stage)
+
+Commit subject `packet(PK49.03): stage whisper and NPC input fixes`.
