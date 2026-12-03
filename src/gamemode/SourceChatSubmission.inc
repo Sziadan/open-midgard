@@ -117,15 +117,19 @@ u32 CGameMode::GetSourceChatTick() const
     return m_sourceChatInputServices && m_sourceChatInputServices->ticks?m_sourceChatInputServices->ticks():timeGetTime();
 }
 
-std::string CGameMode::GetSourceChatCharset() const
+u16 CGameMode::GetSourceChatLanguageId() const
 {
-    if(!g_multiLang)return {};
     u16 language=0;
     if(m_sourceChatInputServices && m_sourceChatInputServices->languageId)language=m_sourceChatInputServices->languageId();
 #if RO_PLATFORM_WINDOWS
     else language=static_cast<u16>(reinterpret_cast<std::uintptr_t>(GetKeyboardLayout(0)));
 #endif
-    return ro::chat::SourceCharsetPrefix(g_multiLang,language);
+    return language;
+}
+
+std::string CGameMode::GetSourceChatCharset() const
+{
+    return g_multiLang ? ro::chat::SourceCharsetPrefix(true, GetSourceChatLanguageId()) : std::string{};
 }
 
 bool CGameMode::SubmitSourceChat(const std::string& input,const std::string& target,UIWindow* origin)
@@ -335,20 +339,46 @@ bool CGameMode::SendBufferedSourceChat(int operation,const std::string& target)
         if(m_lastWhisper.size()>=222)return false;
         return SendWhisperChatMessage(m_lastWhisperName,m_lastWhisper);
     }
-    const auto& profile=ro::net::GetActiveMapGameplaySendProfile();
-    const auto payload=std::string(g_session.GetPlayerName())+" : "+text;
     // Source clears before the length guard and network attempt.
     g_windowMgr.ClearChatMsg();
     // The selected server checks the body plus its NUL against CHAT_SIZE_MAX - 1.
     if ((operation == 72 || operation == 142) && text.size() > 254) return false;
     if (operation == 6) {
+        const char* playerName = g_session.GetPlayerName();
+        const u16 language = g_multiLang ? GetSourceChatLanguageId() : 0;
+        const auto prefix = ro::chat::SourceCharsetPrefix(g_multiLang, language);
+        const int codePage = g_multiLang
+            ? ro::chat::SourceCodePageForCharset(ro::chat::SourceCharsetForLanguage(language)) : 65001;
+        auto body = g_multiLang ? ro::EncodeSourceText(text, codePage)
+                                : std::optional<std::string>{text};
+        if (!body) return false;
         const u32 now = GetSourceChatTick();
-        CheckSourcePublicChatRate(text, now);
+        CheckSourcePublicChatRate(*body, now);
         if (CRagConnection::instance()->IsOpen()) {
             CheckSuperNovicePrayer(text, now);
         }
-        return SendGlobalChatMessage(g_session.GetPlayerName(), text);
+
+        // The selected sender terminates the whole public payload at byte 246.
+        constexpr size_t maxPayloadBytes = 246;
+        const size_t headerBytes = std::strlen(playerName) + 3 + prefix.size();
+        if (headerBytes >= maxPayloadBytes) return false;
+        size_t bodyLimit = maxPayloadBytes - headerBytes;
+        if (body->size() > bodyLimit) {
+            if (g_multiLang) {
+                body->resize(bodyLimit);
+                // The tagged Windows code pages are single-byte or double-byte.
+                if (!ro::DecodeSourceText(*body, codePage)) body->pop_back();
+            } else {
+                while (bodyLimit && (static_cast<unsigned char>((*body)[bodyLimit]) & 0xC0) == 0x80) {
+                    --bodyLimit;
+                }
+                body->resize(bodyLimit);
+            }
+        }
+        return SendGlobalChatMessage(playerName, prefix + *body);
     }
+    const auto& profile=ro::net::GetActiveMapGameplaySendProfile();
+    const auto payload=std::string(g_session.GetPlayerName())+" : "+text;
     const u16 opcode=operation==72?profile.partyMessage:operation==142?profile.guildMessage:profile.battleMessage;
     const std::size_t length=payload.size()+5;
     if(length>0xffffu)return false;

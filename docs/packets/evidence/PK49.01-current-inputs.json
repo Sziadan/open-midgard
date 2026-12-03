@@ -258,8 +258,8 @@
     },
     {
       "path": "docs/packets/state.json",
-      "sha256": "f77e549a47b0e3349c12d34f09ccfd88bd1b788574d4cdb3e71363a0327ca3ca",
-      "bytes": 128001
+      "sha256": "64f744c582419528576e88b7a51f195c8d4b4409c1df48a02fa3e73fc82faf61",
+      "bytes": 127999
     },
     {
       "path": "docs/packets/coverage.csv",

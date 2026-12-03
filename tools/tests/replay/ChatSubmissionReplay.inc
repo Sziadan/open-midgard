@@ -367,6 +367,61 @@ void ChatSubmissionReplay()
         g_session.m_aid = previousAid;
         submissionTick = previousTick;
     }
+    {
+        const auto service = g_serviceType;
+        const auto previousLanguage = submissionLanguage;
+        g_serviceType = ServiceGermany;
+        g_multiLang = true;
+        submissionLanguage = 0x0419;
+        const std::string cyrillic = u8"Привет";
+        const std::string encoded = "\xcf\xf0\xe8\xe2\xe5\xf2";
+        Require(submit(cyrillic), "multilingual public text did not send");
+        named(0x00f3, "|cc" + encoded);
+        Require(mode.m_sourcePublicChatRate.history[0].text == encoded,
+            "public rate history did not use the legacy body bytes");
+
+        const std::string singleByteLimit(229, '\xdf');
+        std::string longCyrillic;
+        for (size_t i = 0; i < 230; ++i) longCyrillic += u8"Я";
+        Require(submit(longCyrillic), "public text at the selected payload boundary did not send");
+        named(0x00f3, "|cc" + singleByteLimit);
+        submissionLanguage = 0x0411;
+        const std::string japaneseLimit(228, 'x');
+        Require(submit(japaneseLimit + u8"あ"), "public double-byte boundary did not send");
+        named(0x00f3, "|80" + japaneseLimit);
+
+        g_windowMgr.m_chatRoomWnd = nullptr;
+        const auto receive = [&](u16 opcode, const std::string& payload, const std::string& expected) {
+            const size_t header = opcode == 0x008d ? 8 : 4;
+            std::vector<u8> bytes(header + payload.size() + 1, 0);
+            bytes[0] = static_cast<u8>(opcode);
+            bytes[1] = static_cast<u8>(opcode >> 8);
+            bytes[2] = static_cast<u8>(bytes.size());
+            bytes[3] = static_cast<u8>(bytes.size() >> 8);
+            if (header == 8) bytes[4] = 0x40;
+            std::copy(payload.begin(), payload.end(), bytes.begin() + header);
+            const size_t before = g_windowMgr.GetChatEvents().size();
+            TestConnection connection;
+            Require(connection.QueueBytes(bytes)
+                && ProcessGameModePacketLoop(mode, connection, bookingRouter, 1).packetsDispatched == 1
+                && !connection.BufferedBytes(), "public reply did not frame and dispatch");
+            Require(g_windowMgr.GetChatEvents().size() == before + 1
+                && g_windowMgr.GetChatEvents().back().text == expected,
+                "public reply did not preserve the speaker and decode only its tagged body");
+        };
+        receive(0x008e, "SourceLocal : |cc" + encoded, "SourceLocal : " + cyrillic);
+        receive(0x008d, "Peer : |CC" + encoded, "Peer : " + cyrillic);
+        receive(0x008d, "Peer : |cgtext", "Peer : |cgtext");
+        g_multiLang = false;
+        receive(0x008e, "SourceLocal : |ccliteral", "SourceLocal : |ccliteral");
+        const std::string plainLimit(231, 'p');
+        Require(submit(plainLimit + u8"é"), "public UTF-8 boundary did not send");
+        named(0x00f3, plainLimit);
+        g_windowMgr.m_chatRoomWnd = room;
+        g_serviceType = service;
+        submissionLanguage = previousLanguage;
+        mode.m_sourcePublicChatRate = {};
+    }
     const bool previousMinEffect = g_session.m_isMinEffect;
     Require(submit("/tiny") && g_session.m_isMinEffect != previousMinEffect
         && g_session.m_isMinEffectOld == g_session.m_isMinEffect,

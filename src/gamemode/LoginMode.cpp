@@ -1416,6 +1416,8 @@ CLoginMode::CLoginMode()
 
 CLoginMode::~CLoginMode() {
     g_multiLang=m_multiLang!=0;
+    // Login loads and selects clientinfo after saving the incoming language mode.
+    ApplySourceChatLanguageMode();
 }
 
 void CLoginMode::OnInit(const char* worldName) {

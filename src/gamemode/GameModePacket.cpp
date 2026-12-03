@@ -17,6 +17,8 @@
 #include "core/Globals.h"
 #include "core/ClientInfoLocale.h"
 #include "core/SourceLanguageCharset.h"
+#include "core/SourceTextCodec.h"
+#include <charconv>
 #include "Types.h"
 #include "core/File.h"
 #include "pathfinder/PathFinder.h"
@@ -8986,6 +8988,24 @@ void HandleShowScript(CGameMode& mode, const PacketView& packet)
     }
 }
 
+std::string DecodePublicChatText(std::string text)
+{
+    if (!g_multiLang) return text;
+    const size_t separator = text.find(" : ");
+    if (separator == std::string::npos) return text;
+    const size_t marker = separator + 3;
+    if (text.size() <= marker + 3 || text[marker] != '|') return text;
+
+    unsigned charset = 0;
+    const char* digits = text.data() + marker + 1;
+    const auto parsed = std::from_chars(digits, digits + 2, charset, 16);
+    if (parsed.ec != std::errc{} || parsed.ptr != digits + 2) return text;
+    const auto decoded = ro::DecodeSourceText(std::string_view(text).substr(marker + 3),
+        ro::chat::SourceCodePageForCharset(charset));
+    if (decoded) text.replace(marker, std::string::npos, *decoded);
+    return text;
+}
+
 void HandleNotifyChat(CGameMode& mode, const PacketView& packet)
 {
     // Ref: Zc_Notify_Chat (0x008D)
@@ -8996,7 +9016,7 @@ void HandleNotifyChat(CGameMode& mode, const PacketView& packet)
     const u32 aid = ReadLE32(packet.data + 4);
     mode.m_aidList[aid] = GetTickCount();
     if (std::find(g_session.m_exAidList.begin(), g_session.m_exAidList.end(), aid) != g_session.m_exAidList.end()) return;
-    const auto text = ExtractPacketString(packet, 8);
+    const auto text = DecodePublicChatText(ExtractPacketString(packet, 8));
     if (text.empty()) return;
     if (g_windowMgr.m_chatRoomWnd) {
         mode.m_lastChat = text;
@@ -9026,7 +9046,7 @@ void HandleNotifyPlayerChat(CGameMode& mode, const PacketView& packet)
         return;
     }
 
-    const auto text = ExtractPacketString(packet, 4);
+    const auto text = DecodePublicChatText(ExtractPacketString(packet, 4));
     if (text.empty()) return;
     if (g_windowMgr.m_chatRoomWnd) {
         mode.m_lastChat = text;

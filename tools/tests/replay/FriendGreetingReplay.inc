@@ -89,8 +89,15 @@
         for(const auto service:{ServiceIndia,ServiceBrazil,ServiceFrance,ServiceRussia,ServiceVietnam,ServiceChile}){
             g_multiLang=true;g_serviceType=service;ApplySourceChatLanguageMode();Require(!g_multiLang,"selected service must disable multi-language");}
         g_serverType=ServerInstantEvent;ApplySourceChatLanguageMode();Require(g_multiLang,"instant-event override must follow service disable");g_serverType=ServerNormal;
+        g_serviceType=ServiceAmerica;
         {CLoginMode login;Require(!g_multiLang,"login mode must temporarily suspend multi-language");}
         Require(g_multiLang,"login destruction must restore saved multi-language state");
+        g_multiLang=false;
+        {CLoginMode login;g_serviceType=ServiceGermany;}
+        Require(g_multiLang,"world entry must apply the multilingual service selected during login");
+        {CLoginMode login;g_serviceType=ServiceFrance;}
+        Require(!g_multiLang,"world entry must apply a service that disables multilingual chat");
+        g_multiLang=true;
         g_MessageHi=0;g_serviceType=ServiceAmerica;submissionLanguage=0x0412;
         g_session.m_friendList={member("LanguagePeer",false)};mode.m_sourceLastSubmittedChat.clear();mode.m_sourceSameChatRepeatCount=0;
         Require(submit("/hi language"),"multilingual greeting failed");expectWhisper("LanguagePeer","|81(Hi) language ");

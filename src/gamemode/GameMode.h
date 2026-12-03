@@ -357,6 +357,7 @@ public:
     std::size_t m_prayerSpeechCount = 0;
     int m_sourceAutoSaveChatCount=0;
     bool SendSourceWhisper(const std::string& target,const std::string& text);
+    u16 GetSourceChatLanguageId() const;
     std::string GetSourceChatCharset() const;
     bool SubmitSourceChat(const std::string& text,const std::string& target,UIWindow* origin=nullptr);
     msgresult_t ProcessSourceTalk(int type,const std::array<std::string,3>& parameters);

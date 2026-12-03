@@ -6872,3 +6872,9 @@ Commit subject `test(PK49.03): restage verified inventory and cart candidate`.
 The isolated Prontera-to-Izlude run reproduced lost history on the staged build and verified that the rebuilt client retains both broadcasts in each chat export. The replay verifies owner lifetime and terminal teardown. [Map transfer evidence](evidence/PK09.21-family.md#chat-owners-across-map-transfers)
 
 Commit subject `fix(PK09.21): preserve chat history across map transfers`.
+
+## 2026-12-03 — PK09.21 multilingual public chat
+
+Restored the selected public message charset marker, legacy body encoding and 246-byte payload limit. Fixed the login handoff so the selected service can activate multilingual chat. The isolated Windows fixture verified exact `00F3` transmission, `008E` echo, `008D` delivery and the UTF-8 chat export. [Public chat evidence](evidence/PK09.21-chat-submission.md#multilingual-public-chat-framing)
+
+Commit subject `fix(PK09.21): restore multilingual public chat framing`.
