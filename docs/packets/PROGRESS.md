@@ -6860,3 +6860,9 @@ Commit subject `test(PK47.04): verify historical character routes`.
 Completed source, production replay, render and lifecycle verification for `02E8`, `02D0`, `02E9`, and `02D2` on clean source `f35d089b`. All 227 application and 484 standalone checks passed. The tracker carries forward the independent and deployed acceptance gates and the open chat step. [Verification evidence](evidence/PK09.04-selected-list-acceptance.md)
 
 Commit subject `test(PK09.04): complete selected inventory and cart list verification`.
+
+## 2026-12-03 — PK49.03 restage selected inventory and cart fixes
+
+Pinned source `f35d089b`, both clean-source test reports, and a fresh isolated Windows world capture. The packaged client received the inventory snapshot and both companion snapshots, acknowledged movement, and exited cleanly. The archived manifest retains the preceding `714789cd` package. Deployed and physical input acceptance remain open. [Release inputs](evidence/PK49.01-current-inputs.json) [Isolated stage results](evidence/PK49.03-release-acceptance-results.md#selected-inventory-and-cart-stage)
+
+Commit subject `test(PK49.03): restage verified inventory and cart candidate`.
