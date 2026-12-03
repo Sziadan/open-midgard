@@ -8,6 +8,8 @@ PK47.04 verified the June 2009 Renewal `0446` quest marker receiver and classifi
 
 PK45.03 restored the selected sixteenth-cell placement for `009D` and `009E` and the reference elapsed-time drop trajectory. The `a105deed` stage captured placement for both variants. The current `dad01bb4` executable captured a live drop in flight, descending and at terrain height. [Ground-item evidence](evidence/PK45.03-ground-item-entry.md#drop-trajectory-and-landing)
 
+The `00A1` handler now retires the matching world item in the receive loop so a same-batch `009D` starts with fresh presentation state. Isolated Windows expiry showed the removed item vanish from the world list while the other floor item remained. Carry this fix into the next stage. [Floor-item retirement evidence](evidence/PK45.03-ground-item-disappear.md#retirement-at-receive-time)
+
 The current Windows package is `dad01bb4` and includes the reference drop animation. It passed 227 application and 484 standalone checks. A fresh isolated wire capture verified both companion snapshots after `007D` and movement in Prontera. Earlier captures remain pinned to `a105deed` and `247d9a10`. Read client logs after exit because live log polling can prevent trace writes. Matching deployed and physical input acceptance remain open. [Release inputs](evidence/PK49.01-current-inputs.json) [Smoke results](evidence/PK49.03-release-acceptance-results.md#floor-item-trajectory-stage)
 
 PK09.21 restored the selected public chat rate and strike checks. The request uses the local account ID and the selected server ignores its self-mute type. Keep public, private, party, guild, and battleground delivery on their established routes. [Public chat evidence](evidence/PK09.21-chat-submission.md#public-chat-history-and-strikes)

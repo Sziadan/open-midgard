@@ -241,8 +241,8 @@
     },
     {
       "path": "docs/packets/state.json",
-      "sha256": "a5cccab9c4dd579d01a1bf2cb3f105d1c526aaca6fdca39f4d195ea985c23238",
-      "bytes": 127677
+      "sha256": "d25f87125f386c7a99b0966662eb200be4c7ecbf453b2df864a0f36e5d2791f0",
+      "bytes": 127681
     },
     {
       "path": "docs/packets/coverage.csv",
@@ -922,5 +922,120 @@
         }
       }
     }
+  },
+  "isolated_floor_item_retirement": {
+    "source_base_commit": "266c9e2248588364b2fe2102916c5168e7ed2c0f",
+    "source_paths": [
+      {
+        "path": "src/gamemode/GameModePacket.cpp",
+        "sha256": "265325a3b76783d3f7397d08751c96a0f06d1d6ec6b449215863d366f39a97f4",
+        "bytes": 481636
+      },
+      {
+        "path": "tools/tests/replay/InventoryMutationAckReplay.inc",
+        "sha256": "9fa37f36f069c5a5eacd29780c166a555d124945480c6fce667f38024520f4bf",
+        "bytes": 28213
+      }
+    ],
+    "client": {
+      "path": "build-pk49-current/release-inputs-floor-retirement/candidate/open-midgard.exe",
+      "sha256": "f6ee05ab9daef4bbd3c5be69d2dc2fa2f883c5ae0a1f7d2c173992aa27956b27",
+      "bytes": 21937881
+    },
+    "effective_map_send_profile": "packetver23",
+    "result": "Selected 00A1 retired one expired floor item synchronously during packet dispatch.",
+    "server_floor_lifetime_ms": 2500,
+    "observed_drop_to_retirement_ms": 2500,
+    "retired_item": {
+      "object_id": 53,
+      "item_id": 935
+    },
+    "surviving_item": {
+      "object_id": 42,
+      "item_id": 909
+    },
+    "world_counts_before_and_after": [
+      2,
+      1
+    ],
+    "evidence": {
+      "fixture": {
+        "path": "build-pk49-current/release-inputs-floor-retirement/ground-retirement/release-ground-item-retirement-world.log",
+        "sha256": "d783a35097ff84f6a46b4942531b9111c5ea63d331418f7fed37fb815c450151",
+        "bytes": 205
+      },
+      "client_trace": {
+        "path": "build-pk49-current/release-inputs-floor-retirement/ground-retirement/client.log",
+        "sha256": "890f12450f78fe7fe2e80f4f2d674d261e0456d63cb367df18c246904538d11a",
+        "bytes": 937027
+      },
+      "modules": {
+        "path": "build-pk49-current/release-inputs-floor-retirement/ground-retirement/client-loaded-modules.log",
+        "sha256": "725cb8ef4543821e401b84c4bd41ffad4fc784ab9b7b641ce7b51f63a80fd0f3",
+        "bytes": 1783
+      },
+      "c2s_bin": {
+        "path": "build-pk49-current/release-inputs-floor-retirement/ground-retirement/wire-0-c2s.bin",
+        "sha256": "3f929512904332e7bfd780536a98faadccedefd573ac767dd08c467c5fb34328",
+        "bytes": 129
+      },
+      "c2s_jsonl": {
+        "path": "build-pk49-current/release-inputs-floor-retirement/ground-retirement/wire-0-c2s.jsonl",
+        "sha256": "a3678fd82e5d983883505231ce51ef16d262b3cbd5f4e6beb936ac489e73187c",
+        "bytes": 345
+      },
+      "s2c_bin": {
+        "path": "build-pk49-current/release-inputs-floor-retirement/ground-retirement/wire-0-s2c.bin",
+        "sha256": "081b0f95fef118349470932535dea636f5bfcbf34de7594faa93131284a70a61",
+        "bytes": 1503
+      },
+      "s2c_jsonl": {
+        "path": "build-pk49-current/release-inputs-floor-retirement/ground-retirement/wire-0-s2c.jsonl",
+        "sha256": "6db0a202a268fd61cc45bd890b9ab3be73909ff4df116c105a981e225d62b0ce",
+        "bytes": 532
+      },
+      "debugger": {
+        "path": "build-pk49-current/release-inputs-floor-retirement/ground-retirement/debugger.log",
+        "sha256": "ac5f124913623f32fcb7e979ca8f8159b114b035e453d552d913896c10529ca8",
+        "bytes": 2157
+      },
+      "debugger_script": {
+        "path": "build-pk49-current/release-inputs-floor-retirement/ground-retirement/debugger.gdb",
+        "sha256": "25111c1db9c22c564f3d9cd71b54601a4bc3b86486fb5cde016b786b303e314f",
+        "bytes": 679
+      }
+    },
+    "test_runs": [
+      {
+        "suite": "application",
+        "ctest_command": "ctest --test-dir build-pk48-acceptance -C Release -j 3 --output-on-failure",
+        "passed": 227,
+        "report": {
+          "path": "build-pk49-current/release-inputs-floor-retirement/application-ctest.xml",
+          "sha256": "8a5b9bd08996a3bfd7ce220da9a1d93925ef54c5cb7b445451ae86068ec850fc",
+          "bytes": 82670
+        },
+        "output": {
+          "path": "build-pk49-current/release-inputs-floor-retirement/application-ctest.log",
+          "sha256": "8c2581a74bce8c91afdf318bb2d1c3a8d1cdc11e506abc00cf2df1967516b6e4",
+          "bytes": 39368
+        }
+      },
+      {
+        "suite": "standalone",
+        "ctest_command": "ctest --test-dir build-pk48-acceptance/standalone -C Release -j 2 --output-on-failure",
+        "passed": 484,
+        "report": {
+          "path": "build-pk49-current/release-inputs-floor-retirement/standalone-ctest.xml",
+          "sha256": "e13688098f973f2769241e5dbe2df211648b764fe59f440dc2e7bcc4418e23bd",
+          "bytes": 207744
+        },
+        "output": {
+          "path": "build-pk49-current/release-inputs-floor-retirement/standalone-ctest.log",
+          "sha256": "fb42e953fab8281645dbea6d408d7b8af7f563800214bfc952d1249686827a11",
+          "bytes": 72149
+        }
+      }
+    ]
   }
 }

@@ -162,10 +162,23 @@ void InventoryMutationAckReplay()
         receive({0xa1,0,0x45,0x33,0x22,0x11});
         Require(mode.m_groundItemList.count(dropGid)==0 && mode.m_pickupReqItemNaidList.empty()
             && !mode.m_lastPickupRequestTick, "floor disappearance kept the pending pickup or packet state");
+        Require(world.m_itemList.size()==1 && world.m_itemList.front()==item,
+            "floor disappearance left a stale world item until synchronization");
+        auto replacementEntry = floorEntry;
+        put32(replacementEntry,2,dropGid);
+        receive(replacementEntry);
         update();
+        const auto replacement = std::find_if(world.m_itemList.begin(),world.m_itemList.end(),
+            [](const CItem* item) {return item && item->m_aid==dropGid;});
+        Require(replacement != world.m_itemList.end() && !(*replacement)->m_isJumping
+            && (*replacement)->m_dropHeightOffset == 0.0f,
+            "same-batch replacement inherited the retired item's drop animation");
+        receive({0xa1,0,0x45,0x33,0x22,0x11});
+        receive({0xa1,0,0x45,0x33,0x22,0x11});
         Require(world.m_itemList.size()==1 && world.m_itemList.front()==item
+            && mode.m_groundItemList.count(dropGid)==0
             && find(floorPickupSlot) && find(floorPickupSlot)->m_num==4,
-            "floor disappearance did not retire only the floor object and its pending pickup");
+            "repeated disappearance changed unrelated item state or inventory");
         receive({0xa1,0,0x44,0x33,0x22,0x11});
         update();
         Require(world.m_itemList.empty() && mode.m_groundItemList.empty(),"settled floor item did not retire");

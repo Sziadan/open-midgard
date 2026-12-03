@@ -3208,11 +3208,13 @@ void HandleGroundItemDisappear(CGameMode& mode, const PacketView& packet)
     const u16 amount = hadState ? stateIt->second.amount : 0;
     bool hadWorldItem = false;
     if (mode.m_world) {
-        for (CItem* item : mode.m_world->m_itemList) {
-            if (item && item->m_aid == objectId) {
-                hadWorldItem = true;
-                break;
-            }
+        auto& worldItems = mode.m_world->m_itemList;
+        const auto worldItem = std::find_if(worldItems.begin(), worldItems.end(),
+            [objectId](const CItem* item) { return item && item->m_aid == objectId; });
+        if (worldItem != worldItems.end()) {
+            hadWorldItem = true;
+            delete *worldItem;
+            worldItems.erase(worldItem);
         }
     }
     const bool matchedActor = mode.m_runtimeActors.find(objectId) != mode.m_runtimeActors.end();

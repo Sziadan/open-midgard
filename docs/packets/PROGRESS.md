@@ -6806,3 +6806,9 @@ Commit subject `fix(PK45.03): restore elapsed-time floor item drops`.
 Pinned the `dad01bb4` package and its 227 application and 484 standalone passes. A fresh isolated run verified packaged startup, both companion snapshots after `007D`, movement and clean exit on the exact trajectory executable. The archived `a105deed` manifest retains its separate scenario records and earlier stage linkage. Matching deployed and physical input acceptance remain open. [Current release inputs](evidence/PK49.01-current-inputs.json) [Isolated world smoke](evidence/PK49.03-release-acceptance-results.md#floor-item-trajectory-stage)
 
 Commit subject `test(PK49.01): restage the floor-item trajectory build`.
+
+## 2026-12-03 — PK45.03 floor-item retirement at receive time
+
+Restored synchronous world-item removal on `00A1`. Playback verifies that a new `009D` with the same AID before world synchronization gets fresh drop state, repeated and unknown removals leave unrelated items alone, and inventory settlement survives floor removal. The isolated Windows fixture observed a 2.5-second expiry and a two-to-one list change inside the receive handler. The evidence pins the rebuilt executable separately from the previous stage. [Floor retirement evidence](evidence/PK45.03-ground-item-disappear.md#retirement-at-receive-time)
+
+Commit subject `fix(PK45.03): retire floor items during packet dispatch`.
