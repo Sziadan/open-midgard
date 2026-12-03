@@ -2,6 +2,8 @@
 
 ## Next packet checkpoint
 
+The Windows package from `247d9a10` passed 227 application and 484 standalone checks. Three isolated launches entered Prontera, acknowledged movement and exited normally. One launch met the full companion packet expectation. Investigate the other two traces around `0091` and `007D` by comparing the paired service sends with client receipt before closing companion acceptance. The installed executable hash differs from the staged package. [Release inputs](evidence/PK49.01-current-inputs.json) [Smoke results](evidence/PK49.03-release-acceptance-results.md#public-chat-candidate-and-companion-startup)
+
 PK09.21 restored the selected public chat rate and strike checks. The request uses the local account ID and the selected server ignores its self-mute type. Keep public, private, party, guild, and battleground delivery on their established routes. [Public chat evidence](evidence/PK09.21-chat-submission.md#public-chat-history-and-strikes)
 
 PK40.05 completed local auction and cash-shop review. Windows production replay and both commerce render checks passed. The native auction test shows the overdue warning and clears it after a late page. Independent review, the live silent-reply check, and matching deployed commerce acceptance remain open. [Commerce review](evidence/PK40.05-selected-verification.md#pk4005-local-self-review)
