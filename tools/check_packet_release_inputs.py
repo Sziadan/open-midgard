@@ -122,7 +122,38 @@ def verify_report(run, candidate):
             f"{name} report has incomplete or failing results")
     require(all(case.find(tag) is None for case in cases for tag in ("error", "failure", "skipped")),
             f"{name} report contains an incomplete or failing test")
+    if name == "application":
+        replay, = [case for case in cases if case.attrib.get("name") == "packet_stream_replay_checks"]
+        transcript = replay.findtext("system-out", "")
+        require(f'"source_commit_at_configure":"{candidate["commit"]}"' in transcript
+                and '"source_tree_status_at_configure":"clean"' in transcript,
+                "packet replay was configured from a different or dirty source tree")
     return len(cases)
+
+
+def verify_world_smoke(manifest, client):
+    smoke = manifest["isolated_world_smoke"]
+    startup = manifest["companion_startup_wire_capture"]
+    client_record, = [record for record in manifest["candidate"]["executables"]
+                      if Path(record["path"]).name == client.name]
+    require(smoke["client_sha256"] == startup["client_sha256"] == client_record["sha256"],
+            "world-entry evidence belongs to a different executable")
+    evidence = {role: verify_file(record) for role, record in smoke["evidence"].items()}
+    timeline = json.loads(verify_file(startup["timeline"]).read_text(encoding="utf-8"))
+    require(timeline["client"] == client_record and timeline["run"]["evidence"] == smoke["evidence"],
+            "the companion timeline refers to a different world-entry capture")
+
+    trace = evidence["client_trace"].read_text(encoding="utf-8", errors="replace")
+    markers = ("active packet profile=packetver23", "map loading finished world='prontera.rsw'",
+               "trace recv id=0x02E8 len=26", "trace recv id=0x0087 len=12", "WinMain returning 0")
+    require(all(marker in trace for marker in markers)
+            and all(f"trace recv id=0x{opcode}" in trace
+                    for opcode in (*startup["startup_opcodes"], startup["earlier_delta_opcode"]))
+            and "unknown recv packet; disconnecting" not in trace,
+            "packaged client trace does not show successful world entry, companion startup and exit")
+    modules = evidence["modules"].read_text(encoding="utf-8-sig").splitlines()
+    require(len(modules) >= 5 and all(Path(module).is_relative_to(client.parent) for module in modules),
+            "world-entry run did not load the staged Qt and MinGW modules")
 
 
 def main():
@@ -131,6 +162,7 @@ def main():
     candidate = manifest["candidate"]
     client = verify_candidate(candidate)
     verify_selected_services(manifest)
+    verify_world_smoke(manifest, client)
     for record in manifest["tracked_inputs"]:
         verify_file(record)
     tracker = json.loads((ROOT / "docs/packets/state.json").read_text(encoding="utf-8"))
@@ -143,6 +175,7 @@ def main():
     print(f"Verified the local staged Windows executable {client.relative_to(ROOT)}")
     print(f"Source {candidate['commit']} and selected 20080910 services")
     print(", ".join(counts))
+    print("Verified packaged world-entry evidence and replay source provenance.")
     print("Deployed acceptance requires its own observations.")
 
 
