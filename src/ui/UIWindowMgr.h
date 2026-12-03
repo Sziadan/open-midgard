@@ -282,7 +282,7 @@ public:
     bool ContainsWindow(const UIWindow* window) const;
     bool ProcessSourceCommandWindowKey(int virtualKey);
     bool ToggleWindow(int windowId);
-    void RemoveAllWindows();
+    void RemoveAllWindows(bool preserveChat = false);
     void DeleteWindow(UIWindow* window);
     void CloseCompanionWindows(bool homunculus);
     void PostQuit(UIWindow* window);

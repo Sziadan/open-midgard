@@ -17539,7 +17539,7 @@ int main(int argc,char** argv){try{
     if(argc>1 && std::string(argv[1])=="--whisper-preferences-read") {WhisperPreferencesReplay("read");CConnection::Cleanup();return 0;}
     if(argc>1 && std::string(argv[1])=="--whisper-preferences-defaults") {WhisperPreferencesReplay("defaults");CConnection::Cleanup();return 0;}
     if(argc>1 && std::string(argv[1])=="--chat-room-only") {ChatRoomReplay();ChatRoomAckReplay();ChatRoomEntryReplay();ChatRoomSettingsReplay();ChatRoomActionsReplay();CConnection::Cleanup();return 0;}
-    if(argc>1 && std::string(argv[1])=="--chat-restore-only") {ChatWindowRestoreReplay();CConnection::Cleanup();return 0;}
+    if(argc>1 && std::string(argv[1])=="--chat-restore-only") {ChatWindowRestoreReplay();ChatMapHandoffReplay();CConnection::Cleanup();return 0;}
     if(argc>1 && std::string(argv[1])=="--chat-window-write") {ChatWindowSettingsProcess(true);CConnection::Cleanup();return 0;}
     if(argc>1 && std::string(argv[1])=="--chat-window-read") {ChatWindowSettingsProcess(false);CConnection::Cleanup();return 0;}
     if(argc>1 && std::string(argv[1])=="--chat-labels-only") {ChatSourceLabelsReplay();CConnection::Cleanup();return 0;}
@@ -17841,6 +17841,7 @@ int main(int argc,char** argv){try{
     ChatScrollBarReplay();
     ChatSourceLabelsReplay();
     ChatWindowRestoreReplay();
+    ChatMapHandoffReplay();
     ChatRoomReplay();
     ChatRoomAckReplay();
     ChatRoomEntryReplay();

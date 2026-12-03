@@ -2610,7 +2610,7 @@ void UIWindowMgr::DeleteWindowImpl(UIWindow* window, bool preserveInventoryShow)
     delete window;
 }
 
-void UIWindowMgr::RemoveAllWindows()
+void UIWindowMgr::RemoveAllWindows(bool preserveChat)
 {
     m_frameSnapPeers.clear();
     m_frameDragGroup.clear();
@@ -2630,11 +2630,28 @@ void UIWindowMgr::RemoveAllWindows()
         m_chatScrollLineOffset = m_chatWnd->GetScrollBarState().totalLines > 0 ? m_chatWnd->GetScrollBarState().totalLines - (m_chatWnd->GetScrollBarState().firstVisibleLine + m_chatWnd->GetScrollBarState().visibleLineCount) : 0;
     }
 
+    std::list<UIWindow*> retainedChat;
+    if (preserveChat && m_chatWnd) {
+        m_chatWnd->CancelPointerCapture();
+        if (m_subChatWndST) m_subChatWndST->CancelPointerCapture();
+        if (m_subChatWndBT) m_subChatWndBT->CancelPointerCapture();
+        for (auto it = m_children.begin(); it != m_children.end();) {
+            const auto entry = it++;
+            const auto* window = *entry;
+            if (window == m_chatWnd || window == m_subChatWndST
+                || window == m_subChatWndBT || window == m_subChatMiniWnd) {
+                retainedChat.splice(retainedChat.end(), m_children, entry);
+            }
+        }
+    }
+
     while (!m_children.empty()) {
         // Bulk teardown stores windows without the explicit close semantics
         // that clear inventory's remembered show bit in Ref case8.
         DeleteWindowImpl(m_children.front(),true);
     }
+    if (retainedChat.empty()) m_chatWnd = nullptr;
+    m_children.splice(m_children.end(), retainedChat);
 
     m_captureWindow = nullptr;
     m_editWindow = nullptr;
@@ -2659,7 +2676,6 @@ void UIWindowMgr::RemoveAllWindows()
     m_itemSellWnd = nullptr;
     m_storageWnd = nullptr;
     m_shortCutWnd = nullptr;
-    m_chatWnd = nullptr;
     m_basicInfoWnd = nullptr;
     m_notifyLevelUpWnd = nullptr;
     m_notifyJobLevelUpWnd = nullptr;

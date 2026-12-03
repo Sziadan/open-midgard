@@ -2645,7 +2645,7 @@
         "docs/packets/evidence/PK27-prompt-picker.md",
         "docs/packets/evidence/PK27-companion-identity.md"
       ],
-      "commit_subject": "fix(PK09.21): restore selected public chat rate checks"
+      "commit_subject": "fix(PK09.21): preserve chat history across map transfers"
     }
   }
 }

@@ -6866,3 +6866,9 @@ Commit subject `test(PK09.04): complete selected inventory and cart list verific
 Pinned source `f35d089b`, both clean-source test reports, and a fresh isolated Windows world capture. The packaged client received the inventory snapshot and both companion snapshots, acknowledged movement, and exited cleanly. The archived manifest retains the preceding `714789cd` package. Deployed and physical input acceptance remain open. [Release inputs](evidence/PK49.01-current-inputs.json) [Isolated stage results](evidence/PK49.03-release-acceptance-results.md#selected-inventory-and-cart-stage)
 
 Commit subject `test(PK49.03): restage verified inventory and cart candidate`.
+
+## 2026-12-03 — PK09.21 chat histories across a map transfer
+
+The isolated Prontera-to-Izlude run reproduced lost history on the staged build and verified that the rebuilt client retains both broadcasts in each chat export. The replay verifies owner lifetime and terminal teardown. [Map transfer evidence](evidence/PK09.21-family.md#chat-owners-across-map-transfers)
+
+Commit subject `fix(PK09.21): preserve chat history across map transfers`.

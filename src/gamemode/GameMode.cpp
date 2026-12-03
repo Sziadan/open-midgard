@@ -11611,7 +11611,8 @@ void CGameMode::OnInit(const char* worldName) {
     m_view = nullptr;
     m_mousePointer = nullptr;
 
-    g_windowMgr.RemoveAllWindows();
+    g_windowMgr.RemoveAllWindows(true);
+    if (g_windowMgr.m_chatWnd) g_windowMgr.m_chatWnd->SetShow(0);
     g_windowMgr.SetLoginStatus("");
     g_windowMgr.OpenSourceStartupTip();
     g_windowMgr.ShowLoadingScreen("Preparing loading screen...", 0.02f);
@@ -11886,7 +11887,7 @@ void CGameMode::OnExit() {
     g_renderer.FogSwitch(0);
     GetProductionGameModePacketRouter().Clear();
     ClearRuntimeActors(*this);
-    g_windowMgr.RemoveAllWindows();
+    g_windowMgr.RemoveAllWindows(g_modeMgr.IsModeSwitchPending() && g_modeMgr.GetRequestedModeType() == 1);
     if(const auto* selected=g_session.GetSelectedCharacterInfo())g_session.SaveSkillUseLevels(selected->CharNum);
     m_groundItemList.clear();
     m_playWaveList.clear();

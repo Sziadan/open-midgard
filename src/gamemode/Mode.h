@@ -105,6 +105,7 @@ public:
     u64 GetOperationGeneration() const { return m_operationGeneration; }
     ModeOperationKind GetLastOperation() const { return m_lastOperation; }
     int GetRequestedModeType() const { return m_nextModeType; }
+    bool IsModeSwitchPending() const { return m_switchPending; }
 
 private:
     u64 m_operationGeneration = 0;

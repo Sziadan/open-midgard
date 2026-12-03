@@ -36,6 +36,87 @@ void ChatWindowRestoreReplay()
     std::cout<<"{\"case_id\":\"chat_cached_height_restore\",\"cached_height\":123,\"state_height\":138,\"whole_rectangle_fallback\":true,\"outcome\":\"PASS\"}\n";
 }
 
+void ChatMapHandoffReplay()
+{
+    SetCase("chat_map_handoff", "PK09.21", "source-map-change-keeps-chat-windows",
+        "game mode exit -> game mode entry -> existing chat owners and histories");
+    MapTransitionLifetimeSnapshot saved;
+    const CModeMgr manager = g_modeMgr;
+    [[maybe_unused]] ReplayModeQuitQueue quitQueue;
+    g_windowMgr.RemoveAllWindows();
+    g_windowMgr.ClearChatEvents();
+    SkillPacketReplayAccess::SetCurrent(nullptr);
+    struct Restore {
+        std::array<bool, 13> filters = g_session.m_battleMsgOnOffSet;
+        ~Restore() { g_session.m_battleMsgOnOffSet = filters; }
+    } restore;
+
+    struct GameMode : CGameMode {
+        std::function<void()> run;
+        int OnRun() override { run(); return 1; }
+    };
+    UINewChatWnd* main = nullptr;
+    UISubChatHisWnd* normal = nullptr;
+    UISubChatHisWnd* battle = nullptr;
+    UISubChatMiniWnd* mini = nullptr;
+    unsigned long long generation = 0;
+    int worlds = 0;
+    constexpr char notice[] = "Chat history across the map boundary";
+    ModeRunServices services;
+    services.presentLoading = [](const char*, float) {};
+    services.createMode = [&](int type) -> CMode* {
+        Require(type == 1 && worlds < 2, "unexpected chat handoff mode");
+        auto* mode = new GameMode();
+        if (++worlds == 1) {
+            mode->run = [&] {
+                g_session.m_battleMsgOnOffSet.fill(true);
+                g_windowMgr.EnsureChatWindowVisible();
+                main = g_windowMgr.m_chatWnd;
+                normal = g_windowMgr.m_subChatWndST;
+                battle = g_windowMgr.m_subChatWndBT;
+                mini = g_windowMgr.m_subChatMiniWnd;
+                Require(main && normal && battle && mini, "initial chat owners missing");
+                generation = g_windowMgr.GetSourceChatGeneration();
+                g_windowMgr.PushSourceChatEvent(notice, 0x00ffff, 6,
+                    ro::chat::NoticeRoute::NormalAndCommand, ro::chat::NoticeType::Status, "");
+                Require(g_windowMgr.MakeWindow(UIWindowMgr::WID_BASICINFOWND), "old map window missing");
+                g_windowMgr.m_captureWindow = battle;
+                g_modeMgr.Switch(1, "izlude.rsw");
+            };
+        } else {
+            mode->run = [&] {
+                Require(g_windowMgr.m_chatWnd == main && g_windowMgr.m_subChatWndST == normal
+                    && g_windowMgr.m_subChatWndBT == battle && g_windowMgr.m_subChatMiniWnd == mini
+                    && g_windowMgr.GetSourceChatGeneration() == generation,
+                    "map handoff replaced a chat owner");
+                Require(!main->m_show && !g_windowMgr.m_basicInfoWnd && !g_windowMgr.m_captureWindow,
+                    "map entry retained an unrelated window or pointer capture");
+                g_windowMgr.EnsureChatWindowVisible();
+                const auto hasNotice = [&](const std::vector<SubChatRow>& rows) {
+                    return std::count_if(rows.begin(), rows.end(), [&](const SubChatRow& row) {
+                        return row.text == notice;
+                    }) == 1;
+                };
+                Require(main->m_show && hasNotice(main->GetSourceHistory(false))
+                    && hasNotice(main->GetSourceHistory(true))
+                    && hasNotice(normal->GetRows()) && hasNotice(battle->GetRows()),
+                    "map handoff lost or duplicated chat history");
+                g_modeMgr.Quit();
+            };
+        }
+        return mode;
+    };
+    g_modeMgr.Run(1, "prontera.rsw", &services);
+    Require(worlds == 2, "chat handoff did not enter both worlds");
+    Require(!g_windowMgr.m_chatWnd && !g_windowMgr.m_subChatWndST
+        && !g_windowMgr.m_subChatWndBT && !g_windowMgr.m_subChatMiniWnd,
+        "terminal game exit retained chat owners");
+    ConsumeReplayModeQuit();
+    saved.Restore();
+    g_modeMgr = manager;
+    std::cout << "{\"case_id\":\"chat_map_handoff\",\"outcome\":\"PASS\"}\n";
+}
+
 void ChatWindowSettingsProcess(bool write)
 {
     SetCase(write?"chat_window_settings_write":"chat_window_settings_read","PK09.21",
