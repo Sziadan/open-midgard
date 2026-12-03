@@ -2,6 +2,8 @@
 
 ## Next packet checkpoint
 
+PK09.21 restored the selected public chat rate and strike checks. The request uses the local account ID and the selected server ignores its self-mute type. Keep public, private, party, guild, and battleground delivery on their established routes. [Public chat evidence](evidence/PK09.21-chat-submission.md#public-chat-history-and-strikes)
+
 PK40.05 completed local auction and cash-shop review. Windows production replay and both commerce render checks passed. The native auction test shows the overdue warning and clears it after a late page. Independent review, the live silent-reply check, and matching deployed commerce acceptance remain open. [Commerce review](evidence/PK40.05-selected-verification.md#pk4005-local-self-review)
 
 PK28.04 and PK29.04 completed local companion review on production revision `464083ca`. Four Windows replay and lifecycle checks and the rebuilt Linux Qt modifier check passed. The independent review and matching deployed Windows verification remain in PK48 and PK49. [Homunculus review](evidence/PK28-companion-lifecycle.md#pk2804-local-self-review) [Mercenary and elemental review](evidence/PK29.04-mercenary-refresh.md#pk2904-local-self-review) [Remaining acceptance](evidence/PK48.04-remaining-acceptance.md)

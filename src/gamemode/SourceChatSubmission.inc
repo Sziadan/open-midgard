@@ -241,6 +241,71 @@ void CGameMode::CheckSuperNovicePrayer(const std::string& text, u32 now)
     }
 }
 
+void CGameMode::CheckSourcePublicChatRate(const std::string& text, u32 now)
+{
+    constexpr int lastSlot = 10;
+    constexpr u32 fastWindow = 10000;
+    constexpr u32 similarWindow = 30000;
+    constexpr u32 strikeWindow = 90000;
+    auto& rate = m_sourcePublicChatRate;
+    const auto flagChatRate = [&] {
+        rate.strikeCount = 0;
+        const u32 aid = g_session.m_aid;
+        if (aid == 0 || IsGravityAid(aid) || g_serverType == ServerInstantEvent) return;
+        const std::array<u8, 9> packet{0x49, 0x01, u8(aid), u8(aid >> 8), u8(aid >> 16), u8(aid >> 24), 2, 10, 0};
+        CRagConnection::instance()->SendPacket(reinterpret_cast<const char*>(packet.data()), packet.size());
+    };
+
+    if (rate.historyCount == lastSlot) {
+        std::move(rate.history.begin() + 1, rate.history.end(), rate.history.begin());
+    }
+    rate.history[rate.historyCount] = {text, now};
+    rate.historyCount = (std::min)(rate.historyCount + 1, lastSlot);
+
+    const u32 oldestAge = now - rate.history.front().tick;
+    if (oldestAge == 0) return;
+
+    // The selected client compares suffix edits of the current text against stored text.
+    const auto isSimilar = [&](std::string_view prior) {
+        const std::string_view current(text);
+        if (current.size() <= 6) return false;
+        if (prior == current) return true;
+        if (current.size() <= 244) {
+            if (prior == current.substr(0, current.size() - 1) || prior == current.substr(0, current.size() - 2)) return true;
+            if (prior.size() == current.size() + 1 && prior.substr(0, current.size()) == current
+                && prior.back() == current.back()) return true;
+        }
+        return current.size() <= 243 && prior.size() == current.size() + 2 && prior.substr(0, current.size()) == current
+            && prior.substr(current.size()) == current.substr(current.size() - 2);
+    };
+
+    int matches = 0;
+    for (int slot = 0; slot <= rate.historyCount; ++slot) {
+        if (slot == lastSlot) {
+            if (oldestAge < fastWindow) {
+                flagChatRate();
+                break;
+            }
+            if (oldestAge < similarWindow && std::all_of(rate.history.begin(), rate.history.begin() + lastSlot,
+                    [](const SourcePublicChatRate::Record& record) { return record.text.size() >= 20; })) {
+                g_windowMgr.SendMsg(1, reinterpret_cast<msgparam_t>("TOO FAST CHATTING!"), 0x6E96FF);
+                flagChatRate();
+            }
+        }
+        const auto& record = rate.history[slot];
+        if (now - record.tick >= similarWindow || !isSimilar(record.text) || ++matches < 3) continue;
+
+        if (rate.strikeCount == 3) {
+            rate.strikes[0] = rate.strikes[1];
+            rate.strikes[1] = rate.strikes[2];
+            rate.strikeCount = 2;
+        }
+        rate.strikes[rate.strikeCount++] = now;
+        if (rate.strikeCount == 3 && now - rate.strikes.front() < strikeWindow) flagChatRate();
+        break;
+    }
+}
+
 bool CGameMode::SendBufferedSourceChat(int operation,const std::string& target)
 {
     const bool whisper=operation==11;
@@ -277,8 +342,10 @@ bool CGameMode::SendBufferedSourceChat(int operation,const std::string& target)
     // The selected server checks the body plus its NUL against CHAT_SIZE_MAX - 1.
     if ((operation == 72 || operation == 142) && text.size() > 254) return false;
     if (operation == 6) {
+        const u32 now = GetSourceChatTick();
+        CheckSourcePublicChatRate(text, now);
         if (CRagConnection::instance()->IsOpen()) {
-            CheckSuperNovicePrayer(text, GetSourceChatTick());
+            CheckSuperNovicePrayer(text, now);
         }
         return SendGlobalChatMessage(g_session.GetPlayerName(), text);
     }

@@ -11372,7 +11372,7 @@ CGameMode::CGameMode()
       m_nameBalloonWidth(0), m_nameBalloonHeight(0), m_dragType(0),
       m_sameChatRepeatCnt(0), m_numNotifyTime(0), m_isCheckGndAlpha(0),
       m_lastCardItemIndex(0), m_SkillBallonSkillId(0), m_nameBalloonType(0),
-    m_showTimeStartTick(0), m_recordChatNum(0), m_strikeNum(0), m_isCtrlLock(0),
+    m_showTimeStartTick(0), m_recordChatNum(0), m_isCtrlLock(0),
     m_sentLoadEndAck(0), m_isLeftButtonHeld(0), m_lastMoveRequestCellX(-1), m_lastMoveRequestCellY(-1),
         m_heldMoveTargetCellX(-1), m_heldMoveTargetCellY(-1), m_hasHeldMoveTarget(0), m_lastMoveRequestTick(0), m_lastAttackRequestTick(0), m_lastPickupRequestTick(0),
         m_lastAttackChaseHintTick(0), m_attackChaseTargetGid(0), m_attackChaseTargetCellX(-1), m_attackChaseTargetCellY(-1),
@@ -11392,7 +11392,6 @@ CGameMode::CGameMode()
     std::memset(ViewPointData, 0, sizeof(ViewPointData));
     std::memset(&m_skillUseInfo, 0, sizeof(m_skillUseInfo));
     std::memset(m_recordChatTime, 0, sizeof(m_recordChatTime));
-    std::memset(m_strikeTime, 0, sizeof(m_strikeTime));
     std::memset(m_doritime, 0, sizeof(m_doritime));
 }
 

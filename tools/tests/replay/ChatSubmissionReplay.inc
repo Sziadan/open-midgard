@@ -300,6 +300,66 @@ void ChatSubmissionReplay()
     Require(!submit("$stale guild prefix"),"a stale guild window summary authorized a guild prefix");
     Require(!submit("%") && std::string(g_windowMgr.GetChatMsg())=="%","empty percent prefix should not clear source message");
     Require(SelectSocket(peer.peer.value,true,false,std::chrono::milliseconds(20))==0,"rejected source messages leaked packets");
+    {
+        const u32 previousAid = g_session.m_aid;
+        const u32 previousTick = submissionTick;
+        g_session.m_aid = 0x12345678;
+        const std::vector<u8> rateRequest{0x49, 0x01, 0x78, 0x56, 0x34, 0x12, 2, 10, 0};
+        auto& rate = mode.m_sourcePublicChatRate;
+        const auto publicMessage = [&](u32 tick, const std::string& text, bool rateFlag = false) {
+            submissionTick = tick;
+            Require(submit(text), "source public rate check stopped the original chat send");
+            if (rateFlag) Require(peer.ReceiveExact(rateRequest.size()) == rateRequest, "source self-mute frame differs");
+            named(profile.globalMessage, text);
+        };
+
+        rate = {};
+        publicMessage(1000, "example");
+        publicMessage(2000, "examplee");
+        Require(submit("other channel", "Peer"), "source whisper failed during public rate check");
+        whispered("Peer", "other channel");
+        const std::array<u8, 10> incomingParty{0x09, 0x01, 10, 0, 0x78, 0x56, 0x34, 0x12, 'x', 0};
+        PacketView partyPacket{};
+        int partyBytes = 0;
+        Require(TryReadPacket(incomingParty.data(), incomingParty.size(), partyPacket, partyBytes)
+            && partyBytes == incomingParty.size() && bookingRouter.Dispatch(mode, partyPacket),
+            "incoming party receipt failed during public rate check");
+        Require(rate.historyCount == 2 && mode.m_recordChatNum > 0 && mode.m_recordChat[mode.m_recordChatNum - 1] == "x",
+            "private sends or party receipts changed public rate history");
+        publicMessage(3000, "example");
+        Require(rate.strikeCount == 1, "suffix comparison did not record the first strike");
+        publicMessage(4000, "examplee");
+        Require(rate.strikeCount == 2, "suffix comparison did not record the second strike");
+        publicMessage(5000, "example", true);
+        Require(rate.strikeCount == 0, "third strike did not reset the strike count");
+
+        rate = {};
+        publicMessage(1000, "example");
+        publicMessage(29000, "examplee");
+        publicMessage(31000, "example");
+        Require(rate.strikeCount == 0, "comparison counted a message exactly 30 seconds old");
+
+        rate = {};
+        for (u32 i = 0; i < 10; ++i) {
+            const auto body = "message " + std::to_string(i);
+            publicMessage(0xfffff000u + i * 1000, body, i == 9);
+        }
+
+        rate = {};
+        for (u32 i = 0; i < 10; ++i) {
+            publicMessage(i == 9 ? 11000 : 1000 + i * 1000,
+                "distinct long message " + std::to_string(i), i == 9);
+        }
+        Require(g_windowMgr.GetChatEvents().back().text == "TOO FAST CHATTING!",
+            "ten long messages at the ten-second boundary did not show the source warning");
+        publicMessage(40000, "later public message");
+        Require(rate.historyCount == 10 && rate.history.front().text == "distinct long message 1"
+            && rate.history.back().text == "later public message", "public rate history did not advance its full window");
+
+        rate = {};
+        g_session.m_aid = previousAid;
+        submissionTick = previousTick;
+    }
     const bool previousMinEffect = g_session.m_isMinEffect;
     Require(submit("/tiny") && g_session.m_isMinEffect != previousMinEffect
         && g_session.m_isMinEffectOld == g_session.m_isMinEffect,
@@ -643,7 +703,10 @@ void ChatSubmissionReplay()
         prayerMode.m_world = &world;
         world.m_player = &player;
         const int oldJob = g_session.m_playerJob;
+        const u32 oldAid = g_session.m_aid;
+        g_session.m_aid = 0x12345678;
         const auto prayer = [&](int job, int state, u32 elapsed, bool expected) {
+            prayerMode.m_sourcePublicChatRate = {};
             g_session.m_playerJob = job;
             player.m_stateId = state;
             const u32 start = submissionTick + 1000;
@@ -652,6 +715,10 @@ void ChatSubmissionReplay()
                 const std::string line = index == 7 ? "First prayer line" : index == 9 ? "Last prayer line"
                     : "Prayer filler " + std::to_string(index);
                 Require(prayerMode.SubmitSourceChat(line, ""), "prayer fixture could not send public speech");
+                if (index == 9 && elapsed < 10000) {
+                    Require(peer.ReceiveExact(9) == std::vector<u8>{0x49, 0x01, 0x78, 0x56, 0x34, 0x12, 2, 10, 0},
+                        "rapid prayer speech did not send the source rate request");
+                }
                 if (index == 9 && expected) {
                     Require(peer.ReceiveExact(2) == std::vector<u8>{0xED, 1},
                         "prayer did not precede the final speech frame");
@@ -665,6 +732,7 @@ void ChatSubmissionReplay()
         prayer(23, 0, 10000, true);
         prayer(4045, 0, 10000, true);
         g_session.m_playerJob = oldJob;
+        g_session.m_aid = oldAid;
         prayerMode.m_world = nullptr;
         world.m_player = nullptr;
     }

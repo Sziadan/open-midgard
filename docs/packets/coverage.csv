@@ -226,7 +226,7 @@ AUDIT-0x0145,0x0145,map,S2C,PK45,PK01;PK02;PK47;PK48,Selected registry retains a
 AUDIT-0x0146,0x0146,map,C2S,PK25,PK01;PK02;PK47;PK48;PK46,Selected close action captured after offline retry from production dialogue UI,C2S_ONLY,PK46.02-map-npc-dialog-close-request
 AUDIT-0x0147,0x0147,map,S2C,PK45,PK01;PK02;PK47;PK48;PK38,Selected temporary grant writer and separate cast state verified by source probe and production replay,APPLICABLE_AND_FULLY_IMPLEMENTED_VERIFIED,PK38.04-ITEM-ACTION-VERIFICATION;PK27-AUTORUN-SKILL
 AUDIT-0x0148,0x0148,map,S2C,PK45,PK01;PK02;PK47;PK48,Selected 8-byte AREA resurrection is verified by the server emitter probe and production local and remote actor replays,APPLICABLE_AND_FULLY_IMPLEMENTED_VERIFIED,PK45.03-RESURRECTION
-AUDIT-0x0149,0x0149,map,C2S,PK47,PK01;PK02;PK48;PK46,Selected GM player context manner prompt carries captured AID type and amount,C2S_ONLY,PK46.02-GM-PLAYER-CONTEXT
+AUDIT-0x0149,0x0149,map,C2S,PK47,PK01;PK02;PK48;PK46,Selected GM prompts carry the target AID and type 0 or 1. Public chat rate checks carry the local AID and type 2 which the selected server ignores.,C2S_ONLY,PK46.02-GM-PLAYER-CONTEXT
 AUDIT-0x014A,0x014A,map,S2C,PK39,PK01;PK02;PK47;PK48,Selected acknowledgement shows the success text and consumes the quiet target result,APPLICABLE_AND_FULLY_IMPLEMENTED_VERIFIED,PK39.04
 AUDIT-0x014B,0x014B,map,S2C,PK39,PK01;PK02;PK47;PK48,Selected giver notice shows the bounded name for type zero and consumes type one quietly,APPLICABLE_AND_FULLY_IMPLEMENTED_VERIFIED,PK39.04
 AUDIT-0x014C,0x014C,map,S2C,PK12,PK01;PK02;PK47;PK48;PK45,Selected guild relationship writer and atomic snapshots verified by source probe and production replay,APPLICABLE_AND_FULLY_IMPLEMENTED_VERIFIED,PK12.GUILD-RELATIONS

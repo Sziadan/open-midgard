@@ -361,6 +361,7 @@ public:
     bool SubmitSourceChat(const std::string& text,const std::string& target,UIWindow* origin=nullptr);
     msgresult_t ProcessSourceTalk(int type,const std::array<std::string,3>& parameters);
     bool SendBufferedSourceChat(int operation,const std::string& target={});
+    void CheckSourcePublicChatRate(const std::string& text, u32 now);
     void CheckSuperNovicePrayer(const std::string& text, u32 now);
     u32 GetSourceChatTick() const;
     void SetSourceChatInputServices(const SourceChatInputServices* services) { m_sourceChatInputServices=services; }
@@ -516,8 +517,16 @@ public:
     int m_recordChatNum;
     std::string m_recordChat[11];
     u32 m_recordChatTime[11];
-    int m_strikeNum;
-    u32 m_strikeTime[3];
+    struct SourcePublicChatRate {
+        struct Record {
+            std::string text;
+            u32 tick = 0;
+        };
+        std::array<Record, 11> history{};
+        std::array<u32, 3> strikes{};
+        int historyCount = 0;
+        int strikeCount = 0;
+    } m_sourcePublicChatRate;
     u32 m_doritime[6];
     int m_isCtrlLock;
     int m_sentLoadEndAck;
