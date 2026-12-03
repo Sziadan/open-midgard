@@ -2901,6 +2901,7 @@ void RefreshStorageItemViews()
     if (g_windowMgr.m_storageWnd) g_windowMgr.m_storageWnd->Invalidate();
     // A later packet in the same receive loop can reuse a just-cleared index.
     if (g_windowMgr.m_itemInfoWnd) g_windowMgr.m_itemInfoWnd->OnBoundOwnerItemsChanged(ItemInfoSource::Storage);
+    if (g_windowMgr.m_npcInputWnd) g_windowMgr.m_npcInputWnd->RefreshStorageTransferPrompt();
 }
 
 void HandleStorageStatus(CGameMode&, const PacketView& packet)
@@ -2915,11 +2916,6 @@ void HandleStorageStatus(CGameMode&, const PacketView& packet)
     // An empty refresh has no category frames. The count still establishes emptiness.
     if (currentCount == 0) {
         g_session.ClearStorageItems();
-        UINpcInputWnd* const prompt = g_windowMgr.m_npcInputWnd;
-        if (prompt && (prompt->IsGameNumberPromptFor(CGameMode::GameMsg_RequestStorageWithdrawItem)
-            || prompt->IsGameNumberPromptFor(CGameMode::GameMsg_RequestStorageToCart))) {
-            prompt->HideInput();
-        }
     }
     const bool wasOpen = g_session.IsStorageOpen();
     g_session.OpenStorage(currentCount, maxCount);

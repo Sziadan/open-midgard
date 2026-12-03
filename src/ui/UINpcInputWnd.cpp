@@ -7,6 +7,7 @@
 #include "gamemode/Mode.h"
 #include "main/WinMain.h"
 #include "qtui/QtUiRuntime.h"
+#include "session/Session.h"
 
 #include <windows.h>
 
@@ -472,6 +473,19 @@ bool UINpcInputWnd::SubmitCurrentText()
 bool UINpcInputWnd::IsGameNumberPromptFor(int gameMessage) const
 {
     return m_submitAction == SubmitAction::GameMessage && m_submitGameMessage == gameMessage;
+}
+
+void UINpcInputWnd::RefreshStorageTransferPrompt()
+{
+    if (!IsGameNumberPromptFor(CGameMode::GameMsg_RequestStorageWithdrawItem)
+        && !IsGameNumberPromptFor(CGameMode::GameMsg_RequestStorageToCart)) {
+        return;
+    }
+
+    const auto* item = g_session.GetStorageItemByIndex(static_cast<unsigned>(m_submitWparam));
+    if (!g_session.IsStorageOpen() || !item || item->GetItemId() != static_cast<u32>(m_submitExtra)) {
+        HideInput();
+    }
 }
 
 void UINpcInputWnd::CancelInput()

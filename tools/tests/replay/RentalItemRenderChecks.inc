@@ -154,19 +154,38 @@ void CheckRentalItemUi(QGuiApplication& app,QQuickView& view,QtUiState* state,CG
         Dispatch(mode, {0xf6,0,3,0,count,0,0,0});
     };
     storageAdd(2);
+    auto* quantityPrompt = static_cast<UINpcInputWnd*>(g_windowMgr.MakeWindow(UIWindowMgr::WID_NPCINPUTWND));
+    Require(quantityPrompt, "could not create the storage quantity prompt");
+    quantityPrompt->OpenGameNumberPrompt("Enter amount to retrieve",
+        CGameMode::GameMsg_RequestStorageWithdrawItem, 3, 3, 3, nullptr, 1201);
     sync();
-    Require(visibleQuantity("Quantity: 3"), "storage add did not update the open detail count");
+    Require(visibleQuantity("Quantity: 3") && state->npcInputVisible(),
+        "storage add did not update the open detail count or open the quantity prompt");
     storageRemove(1);
     storageRemove(0);
     storageRemove(3);
     sync();
-    Require(visibleQuantity("Quantity: 2"), "storage partial or rejected removal changed the wrong detail count");
+    Require(visibleQuantity("Quantity: 2") && state->npcInputVisible(),
+        "storage partial or rejected removal changed the wrong detail count or closed the quantity prompt");
     storageRemove(2);
     storageAdd(1);
     sync();
     Require(g_session.GetStorageItemByIndex(3) && g_session.GetStorageItemByIndex(3)->m_num == 1
         && !state->itemInfoVisible() && !g_windowMgr.m_itemInfoWnd->HasItem(),
         "same-ID storage replacement revived the fully withdrawn detail before the next frame");
+    Require(!state->npcInputVisible()
+        && !quantityPrompt->IsGameNumberPromptFor(CGameMode::GameMsg_RequestStorageWithdrawItem),
+        "same-ID storage replacement retained the fully withdrawn quantity prompt");
+    quantityPrompt->OpenGameNumberPrompt("Enter amount to retrieve",
+        CGameMode::GameMsg_RequestStorageToCart, 3, 1, 1, nullptr, 1201);
+    sync();
+    Require(state->npcInputVisible(), "could not open the storage-to-cart quantity prompt");
+    Dispatch(mode, equip(0xd1, 0, 1202));
+    sync();
+    Require(g_session.GetStorageItemByIndex(3) && g_session.GetStorageItemByIndex(3)->GetItemId() == 1202
+        && !state->npcInputVisible() && !quantityPrompt->IsGameNumberPromptFor(CGameMode::GameMsg_RequestStorageToCart),
+        "storage snapshot replacement retained the old storage-to-cart quantity prompt");
+    Dispatch(mode, equip(0xd1, 0));
     storage.OnRBtnDown(slot->x+slot->width/2,slot->y+slot->height/2);
     Require(g_windowMgr.m_itemInfoWnd->HasItem(), "storage replacement could not open a new detail");
     Dispatch(mode, {0xf2,0,0,0,0x58,2});
