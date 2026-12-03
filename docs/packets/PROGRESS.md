@@ -6782,3 +6782,9 @@ Reassembled the selected 17-patch source set and rebuilt the three services. The
 Pinned `a105deed` after the auction compositor and ground-item placement fixes. The two Release reports verify 227 application and 484 standalone passes. The package loaded its own Qt and MinGW modules, entered Prontera, acknowledged movement and received both companion snapshots after load-end. The same executable reached the auction timeout warning on the isolated services. The archived prior manifest retains all five `247d9a10` companion startup runs. The installed executable observation comes from that prior stage. Matching deployed and physical input acceptance remain open. [Current release inputs](evidence/PK49.01-current-inputs.json) [Isolated results](evidence/PK49.03-release-acceptance-results.md#restaged-windows-world-entry-and-companion-startup)
 
 Commit subject `test(PK49.01): restage the auction and ground placement fixes`.
+
+## 2026-12-03 — PK49.03 packaged mail inbox
+
+The pinned `a105deed` client opened the inbox through the selected service, claimed 450 Zeny, confirmed an empty message deletion, and returned one 25-Zeny message. A second run held the real claim success in the relay until the destination `007D` on a same-connection warp. The client sent one readback, the returned detail showed zero attachment Zeny, and SQL confirmed the 450 Zeny credit persisted once. Both runs passed and exited cleanly. The manifest keeps the ordinary and delayed runs under the same exact executable identity. Matching deployed inbox acceptance remains open. [Packaged inbox evidence](evidence/PK49.03-release-acceptance-results.md#packaged-windows-mail-inbox-actions)
+
+Commit subject `test(PK49.03): verify packaged mail inbox actions`.

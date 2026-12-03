@@ -241,8 +241,8 @@
     },
     {
       "path": "docs/packets/state.json",
-      "sha256": "ff46cae114f3a58575b1a43b7ec95b6e6bd00be4e5ee6b0a8fbfeb5eeed52680",
-      "bytes": 127715
+      "sha256": "2917b1fb29fa03147f83943c763f77a61d51179dad356d3c65f14bb78958c57c",
+      "bytes": 127697
     },
     {
       "path": "docs/packets/coverage.csv",
@@ -564,5 +564,92 @@
         "bytes": 2110
       }
     }
+  },
+  "isolated_mail_inbox": {
+    "client_sha256": "9f554f7740574c4fc74ca15734e24121290d45de0a475884d9068550c3b4e88b",
+    "effective_map_send_profile": "packetver23",
+    "result": "Packaged inbox verified claim, delete and return. A separate claim settled after destination load-end on the same connection.",
+    "scenarios": [
+      {
+        "name": "ordinary inbox actions",
+        "evidence": {
+          "fixture": {
+            "path": "build-pk49-current/release-inputs-a105deed/mail-inbox/release-mail-inbox-a105deed-world.log",
+            "sha256": "de11cb4d32f1f7fa6b9a522ab6d1624b3dccd673dff6fc32f89feade0705515d",
+            "bytes": 216
+          },
+          "client_trace": {
+            "path": "build-pk49-current/release-inputs-a105deed/mail-inbox/client.log",
+            "sha256": "101772860feeb528a959a847c4f51bc9e241519fad16c99282ec1bf6c4db37ca",
+            "bytes": 2059782
+          },
+          "modules": {
+            "path": "build-pk49-current/release-inputs-a105deed/mail-inbox/client-loaded-modules.log",
+            "sha256": "1a4f00d44e8ca94cc7c52e2ee7edd76df904167ca1e727158b05ac2f95da2c89",
+            "bytes": 1679
+          },
+          "c2s_bin": {
+            "path": "build-pk49-current/release-inputs-a105deed/mail-inbox/wire-0-c2s.bin",
+            "sha256": "1ddd3d45a30dae89bda9ee3267d1346d3e911dea82daa638e5bfd7141ba27603",
+            "bytes": 143
+          },
+          "c2s_jsonl": {
+            "path": "build-pk49-current/release-inputs-a105deed/mail-inbox/wire-0-c2s.jsonl",
+            "sha256": "1852b438c7cdb9e53348649d72658842c2dea03173d4db90fef619100d212ab4",
+            "bytes": 803
+          },
+          "s2c_bin": {
+            "path": "build-pk49-current/release-inputs-a105deed/mail-inbox/wire-0-s2c.bin",
+            "sha256": "9dd1343060bb0d15082e1ed96bde055939e03c1cd45fd80d37a3ee94ef25f60a",
+            "bytes": 3808
+          },
+          "s2c_jsonl": {
+            "path": "build-pk49-current/release-inputs-a105deed/mail-inbox/wire-0-s2c.jsonl",
+            "sha256": "c6e3df149c8c6aa650846f6625cb2e97b1a8792c3b7a0b0eb326ff6601016b7a",
+            "bytes": 955
+          }
+        },
+        "persisted_balance": 950,
+        "remaining_attachment_zeny": 0,
+        "returned_attachment_zeny": 25
+      },
+      {
+        "name": "claim result held until destination load acknowledgment",
+        "evidence": {
+          "fixture": {
+            "path": "build-pk49-current/release-inputs-a105deed/mail-inbox-warp/release-mail-inbox-warp-a105deed-world.log",
+            "sha256": "16374bc66db7ee4a751bfb8a945e385f0d7a7a8f99dafc9f1f62b3a2b8263a0a",
+            "bytes": 227
+          },
+          "client_trace": {
+            "path": "build-pk49-current/release-inputs-a105deed/mail-inbox-warp/client.log",
+            "sha256": "245fdcb7ee21782daa424ecd7960f6d47222021457aaf936ace59b12befe0419",
+            "bytes": 1873074
+          },
+          "modules": {
+            "path": "build-pk49-current/release-inputs-a105deed/mail-inbox-warp/client-loaded-modules.log",
+            "sha256": "1a4f00d44e8ca94cc7c52e2ee7edd76df904167ca1e727158b05ac2f95da2c89",
+            "bytes": 1679
+          },
+          "relay_trace": {
+            "path": "build-pk49-current/release-inputs-a105deed/mail-inbox-warp/map-relay.log",
+            "sha256": "38ed55823748092ef2c705497afdfccd47ebf939605ffc6d1b1d9ed565bda7c2",
+            "bytes": 272
+          },
+          "c2s": {
+            "path": "build-pk49-current/release-inputs-a105deed/mail-inbox-warp/raw-client.bin",
+            "sha256": "2361a2037306c989cf16535ebe90eecedd793fe4081e351261b3e0517b2ea85f",
+            "bytes": 135
+          },
+          "s2c_before_hold": {
+            "path": "build-pk49-current/release-inputs-a105deed/mail-inbox-warp/raw-service.bin",
+            "sha256": "380e63c8be25d750b3e88c287f2c64a6609d617458eef6b39587ef86793b51c1",
+            "bytes": 3125
+          }
+        },
+        "persisted_balance": 950,
+        "remaining_attachment_zeny": 0
+      }
+    ]
   }
 }
