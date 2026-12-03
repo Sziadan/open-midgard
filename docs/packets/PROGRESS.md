@@ -7250,3 +7250,9 @@ Commit subject `packet(PK45.03): verify packaged Windows ammunition interaction`
 Three peers verified solo pickup, default and round-robin party distribution, receiver-only inventory awards, party-only notices to the other member, and area pickup animation followed by floor removal. Repeating a removed object's request produced a direct refusal. In each run the saved inventories matched the three successful awards. [Packet sequence and local fixture](evidence/PK46.02-map-take-item-request.md#live-selected-server-party-distribution)
 
 Commit subject `packet(PK46.02): verify live party loot distribution`.
+
+## 2026-12-03 — PK46.02 packaged Windows shared pickup
+
+The staged Windows client clicked both shared cards at their projected item positions. The capture verified both `00F5` requests and floor removals. The client handled its own award and the other member's loot notice, and `/savechat` placed the latter in Battle Message history. The saved inventories matched the assigned recipients. Sound effects were muted during the run. [Packaged test evidence](evidence/PK46.02-map-take-item-request.md#packaged-windows-shared-pickup)
+
+Commit subject `packet(PK46.02): verify packaged Windows shared pickup`.
