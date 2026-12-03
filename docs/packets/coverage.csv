@@ -246,7 +246,7 @@ AUDIT-0x0159,0x0159,map,C2S,PK12,PK01;PK02;PK47;PK48;PK46,Selected confirmed Qt 
 AUDIT-0x015A,0x015A,map,S2C,PK12,PK01;PK02;PK47;PK48;PK45,Selected guild leave reason and roster cleanup verified through producer probe and production replay,APPLICABLE_AND_FULLY_IMPLEMENTED_VERIFIED,PK12.GUILD-DEPARTURE
 AUDIT-0x015B,0x015B,map,C2S,PK12,PK01;PK02;PK47;PK48;PK46,Selected confirmed guild expulsion captured through the Qt member action,C2S_ONLY,PK46.02-GUILD-EXPULSION-REQUEST
 AUDIT-0x015C,0x015C,map,S2C,PK12,PK01;PK02;PK47;PK48;PK45,Selected guild expulsion reason and local cleanup verified through producer probe and production replay,APPLICABLE_AND_FULLY_IMPLEMENTED_VERIFIED,PK12.GUILD-DEPARTURE
-AUDIT-0x015D,0x015D,map,C2S,PK12,PK01;PK02;PK47;PK48;PK46,Selected typed guild dissolution captured through the Qt guild window action,C2S_ONLY,PK46.02-GUILD-CREATION-DISSOLUTION
+AUDIT-0x015D,0x015D,map,C2S,PK12,PK01;PK02;PK47;PK48;PK46,Qt typed guild dissolution verified live through refusal and success,C2S_ONLY,PK46.02-GUILD-CREATION-DISSOLUTION
 AUDIT-0x015E,0x015E,map,S2C,PK12,PK01;PK02;PK47;PK48;PK45,Selected disband result writer and guild-owned cleanup and refusal verified by probe and production replay,APPLICABLE_AND_FULLY_IMPLEMENTED_VERIFIED,PK12.GUILD-DISBAND
 AUDIT-0x015F,0x015F,map,S2C,PK12,PK01;PK02;PK47;PK48;PK45,Historical reason notice retained by client; no writer in selected server source,INACTIVE_FOR_SELECTED_SOURCE_CONFIG,PK12.GUILD-DISBAND
 AUDIT-0x0160,0x0160,map,S2C,PK11,PK01;PK02;PK47;PK48;PK45,Selected 20-slot position writer and atomic mode and tax snapshot verified by probe and replay,APPLICABLE_AND_FULLY_IMPLEMENTED_VERIFIED,PK11.GUILD-POSITIONS

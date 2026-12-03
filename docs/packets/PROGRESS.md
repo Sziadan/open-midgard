@@ -7386,3 +7386,7 @@ Commit subject `packet(PK45.03): verify live actor emblem lifecycle`.
 ## 2026-12-03 — PK46.02 live guild leadership transfer
 
 The Qt rank chooser now stages position zero as a separate transfer action. An isolated Windows run with sound effects muted captured the single-row request, the selected server's summary, roster and role updates, and the former leader's menu refresh. The open window lost rank controls, the promoted wire participant received the master bit, and both new ranks persisted. See the [guild administration evidence](evidence/PK46.02-guild-admin-crosswalk.md#isolated-windows-leadership-transfer).
+
+## 2026-12-03 — PK46.02 live typed guild dissolution
+
+The actual Qt confirmation blocked a wrong typed name. The selected server rejected the exact-name request while the disposable guild had another member, then accepted it after the member left. The client closed the Guild window on success, and SQL confirmed the deletion and cleared affiliation. See the [typed dissolution evidence](evidence/PK46.02-guild-admin-crosswalk.md#isolated-windows-typed-dissolution).
