@@ -5105,7 +5105,9 @@ void HandleSkillMessage(CGameMode&, const PacketView& packet)
     ro::UiMessageStrings strings;
     if (messageId) strings.Load();
     const std::string text = messageId ? strings.Get(messageId, message) : message;
-    g_windowMgr.PushChatEvent(text.c_str(), 10198015u, 7);
+    constexpr u32 statusColorRef = 0x009b9bffu;
+    g_windowMgr.PushSourceChatEvent(text.c_str(), ro::chat::ColorRefToUiRgb(statusColorRef), 7,
+        ro::chat::NoticeRoute::Normal, ro::chat::NoticeType::Status);
 }
 
 bool SessionIsAttack(int action)

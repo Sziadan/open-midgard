@@ -10,12 +10,14 @@ void ChatNoticeRoutingReplay()
         ServiceType service = g_serviceType;
         std::string name = g_session.GetPlayerName();
         bool sticky = g_windowMgr.m_chatWndStickOn;
+        int show = g_windowMgr.m_chatWndShow;
         ~Restore() {
             g_windowMgr.RemoveAllWindows(); g_windowMgr.ClearChatEvents();
             g_session.m_battleMsgOnOffSet = options;
             g_serviceType = service;
             std::snprintf(g_session.m_playerName, sizeof(g_session.m_playerName), "%s", name.c_str());
             g_windowMgr.m_chatWndStickOn = sticky;
+            g_windowMgr.m_chatWndShow = show;
         }
     } restore;
     g_windowMgr.RemoveAllWindows(); g_windowMgr.ClearChatEvents();
@@ -115,4 +117,49 @@ void ChatNoticeRoutingReplay()
         && chat->GetSourceHistory(true).front().text == "retained-120"
         && chat->GetSourceHistory(true).back().text == "retained-240", "main source history did not half-trim before append");
     std::cout << "{\"case_id\":\"chat_notice_routing\",\"status\":\"PASS\",\"types\":13,\"detached_unsplit_mirror\":true,\"backlog_replay\":false}\n";
+
+    SetCase("skill_status_chat_routing", "PK09.21", "selected-0215-gospel-and-coating",
+        "production packet loop -> main and detached chat histories");
+    g_windowMgr.RemoveAllWindows();
+    g_windowMgr.ClearChatEvents();
+    CGameMode mode;
+    TestConnection connection;
+    CGameModePacketRouter router;
+    RegisterDefaultGameModePacketHandlers(router);
+    const auto dispatch = [&](u8 message) {
+        Require(connection.QueueBytes({0x15, 2, message, 0, 0, 0})
+            && ProcessGameModePacketLoop(mode, connection, router, 1).packetsDispatched == 1,
+            "0215 did not dispatch through the production packet loop");
+    };
+    const auto before = g_windowMgr.GetSourceChatBacklog().size();
+    dispatch(0x15);
+    Require(!g_windowMgr.m_chatWnd && g_windowMgr.GetSourceChatBacklog().size() == before + 1
+        && g_windowMgr.GetSourceChatBacklog().back().color == 0xff9b9bu,
+        "0215 did not add its source text and colour to the absent-owner backlog");
+    const std::string gospel = g_windowMgr.GetSourceChatBacklog().back().text;
+
+    g_windowMgr.ClearChatEvents();
+    g_windowMgr.EnsureChatWindowVisible();
+    chat = g_windowMgr.m_chatWnd;
+    st = g_windowMgr.m_subChatWndST;
+    bt = g_windowMgr.m_subChatWndBT;
+    Require(chat && st && bt, "0215 fixture could not open both chat history owners");
+    g_session.m_battleMsgOnOffSet[6] = false;
+    dispatch(0x15);
+    dispatch(0x1a);
+    const auto& normalHistory = chat->GetSourceHistory(false);
+    const auto& battleHistory = chat->GetSourceHistory(true);
+    Require(normalHistory.size() == 1 && normalHistory.front().text == gospel && normalHistory.front().color == 0xff9b9bu
+        && battleHistory.empty() && st->GetRows().size() == 1 && bt->GetRows().empty()
+        && g_windowMgr.GetChatEvents().size() == 1
+        && g_windowMgr.GetChatEvents().front().source.type == ro::chat::NoticeType::Status,
+        "0215 did not follow the source Status route with BT disabled");
+
+    g_session.m_battleMsgOnOffSet[6] = true;
+    g_windowMgr.ShowChatWindow(false);
+    dispatch(0x28);
+    Require(!chat->m_show && normalHistory.size() == 2 && battleHistory.size() == 1
+        && battleHistory.front().text == normalHistory.back().text && battleHistory.front().color == 0xff9b9bu
+        && st->GetRows().size() == 2 && bt->GetRows().size() == 1,
+        "0215 did not add BT delivery with Status enabled while keeping chat hidden");
 }
