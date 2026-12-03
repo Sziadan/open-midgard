@@ -55,3 +55,9 @@ A diagnostic build of the selected map server traced the first opponent request 
 The selected `npc/pre-re/mapflag/invincible_time.txt:27` assigns `prtg_cas01` 10 seconds of entry protection. `pc_setinvincibletimer` uses a positive map-specific time before the global setting (`src/map/pc.cpp:834-846`). This explains the initial announcement without damage. The original map-server binary and source were restored after the diagnostic run.
 
 The rerun used the original map server and left the castle's entry protection enabled. The fixture waited 11 seconds after siege setup before targeting either player. All five rival clicks dealt damage (130, 206, 151, 205, and 202), including the first unmodified cast. The unmodified guildmate click still produced no request, and the three guildmate requests sent through modifier overrides produced no damage. The client returned to the character roster. Fixture SHA-256 `1DBDF6ED2779765BDE1BEFCFB12A532CF1DE2119B5053497FB83C47C1E051F9D`.
+
+## Right-click cancellation
+
+A right-click that cancels an armed targeting cursor or a queued skill approach now consumes the whole gesture. Its button release uses the existing consumed-gesture path and clears the camera double-click timer. The focused replay exercises an armed mercenary skill, cancellation during a skill approach, and the next ordinary right-click. It also checks that the cancellation emits no network traffic.
+
+Run `packet_stream_replay_checks.exe --companion-actor-skill-only` from the deployment-disabled build with the Qt and MinGW runtime directories on PATH.

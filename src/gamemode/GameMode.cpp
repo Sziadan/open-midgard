@@ -13603,6 +13603,8 @@ msgresult_t CGameMode::SendMsg(int msg, msgparam_t wparam, msgparam_t lparam, ms
         if (HasPendingSkillUse(*this) || m_hasSkillChase) {
             ClearPendingSkillUse(*this);
             ClearSkillChase(*this);
+            m_lastRButtonClickTick = 0;
+            m_rButtonDragged = 1;
             return 1;
         }
         const int mouseX = static_cast<int>(wparam);

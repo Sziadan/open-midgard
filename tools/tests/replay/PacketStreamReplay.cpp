@@ -6487,6 +6487,25 @@ void PendingCompanionActorSkillReplay()
     Require(SelectSocket(peer.peer.value, true, false, std::chrono::milliseconds(50)) == 0,
         "inactive companion actor skills emitted player network bytes");
 
+    const auto cancelTargeting = [&]() {
+        Require(mode.SendMsg(CGameMode::GameMsg_RButtonDown, 25, 30, 0) == 1
+            && mode.m_skillUseInfo.useType == 0 && !mode.m_hasSkillChase,
+            "right-click did not cancel pending skill targeting");
+        Require(mode.SendMsg(CGameMode::GameMsg_RButtonUp, 25, 30, 0) == 1
+            && mode.m_lastRButtonClickTick == 0,
+            "cancelling skill targeting counted as a right-click for the context menu or camera");
+    };
+    mode.m_skillUseInfo = {8201, 1, 10, 2};
+    cancelTargeting();
+    mode.m_hasSkillChase = 1;
+    cancelTargeting();
+    mode.SendMsg(CGameMode::GameMsg_RButtonDown, 26, 31, 0);
+    mode.SendMsg(CGameMode::GameMsg_RButtonUp, 26, 31, 0);
+    Require(mode.m_lastRButtonClickX == 26 && mode.m_lastRButtonClickY == 31,
+        "ordinary right-click after skill cancellation did not reach the click handler");
+    Require(SelectSocket(peer.peer.value, true, false, std::chrono::milliseconds(50)) == 0,
+        "right-click skill cancellation emitted network bytes");
+
     target.m_isPc = 0;
     target.m_job = 1002;
     target.m_stateId = companion_ai::MOTION_STAND;

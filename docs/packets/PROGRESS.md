@@ -7322,3 +7322,9 @@ Commit subject `packet(PK49.03): verify active companions across map servers`.
 The C++ companion runtime now waits through both casting states before resuming the basic attack. The focused actor-skill replay failed on the premature `0233` before the fix and passed afterward, including resumption and attack pacing.
 
 Commit subject `fix(PK28): defer companion attacks through the casting loop`.
+
+## 2026-12-03 — PK28 consume the right-click skill cancellation gesture
+
+Right-clicking to cancel a skill cursor or approach now suppresses context-menu and camera double-click handling on release. The focused companion replay checks both cancellation routes and the next ordinary right-click.
+
+Commit subject `fix(PK28): consume the right-click skill cancellation gesture`.
