@@ -7196,3 +7196,9 @@ Commit subject `packet(PK46.02): verify repeat Homunculus rename`.
 Two clean builds of `6ad27067` produced byte-identical Windows executables. The staged package passed the muted NPC reply and PvP desktop runs against the selected service, and both focused replays passed from the first clean build. The release-input verifier pins the copied GRF references, inputs, package and results. The final full-suite run and matching deployed acceptance remain open. [Build evidence](evidence/PK49.04-independent-windows-build.md#npc-reply-and-pvp-windows-candidate)
 
 Commit subject `packet(PK49.04): pin reproducible dialogue and combat candidate`.
+
+## 2026-12-03 — PK45.03 live actor direction
+
+The muted Windows candidate sent `0085` through Shift-click and both seated head turns. A second player received matching `009C` notifications. Windows also rendered the second player's standing body turn and two seated head turns. The focused actor and time replay passed. [Direction packet evidence](evidence/PK45.03-actor-direction.md#live-standing-and-seated-direction)
+
+Commit subject `packet(PK45.03): verify live actor direction`.
