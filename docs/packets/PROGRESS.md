@@ -7280,3 +7280,9 @@ Commit subject `packet(PK46.02): verify rendered Windows party loot notice`.
 Two clean builds produced the same deployment-disabled Windows executable. The exact package entered Prontera and passed the shared pickup workflow with sound effects muted. The release-input checker verifies this focused candidate alongside the previous snapshots. The OldRO installation still has the earlier executable and reports `packetver23`.
 
 Commit subject `packet(PK49.04): pin reproducible shared pickup candidate`.
+
+## 2026-12-03 — PK47.04 recruitment server framing and later 08F4 routes
+
+Preprocessing the dated server profiles verified that the six recruitment requests have null callbacks under `20120410` and are absent under `20080910`. April 18 and July 16 clients also default for `08F4` in map receive. The April 18 second immediate is a text lookup used by `sprintf`. The original `08F4` direction and functional alternate recruitment server remain open.
+
+Commit subject `packet(PK47.04): verify recruitment framing and later 08F4 routes`.

@@ -268,8 +268,8 @@
     },
     {
       "path": "docs/packets/evidence/PK47.03.001-guarded-map-registration-audit.csv",
-      "sha256": "ca43d3352540c456908c06033776646ffbefcba52925cd81cad50ba67ce69ef6",
-      "bytes": 167004
+      "sha256": "98b5c86d2d1857de8bb46659cce3f2aee0a23cd0586489e2811faff378941587",
+      "bytes": 168244
     },
     {
       "path": "docs/packets/evidence/PK46.02-c2s-map-request-inventory.csv",
@@ -278,8 +278,8 @@
     },
     {
       "path": "docs/packets/evidence/PK48.04-remaining-acceptance.md",
-      "sha256": "d92d7d62bedc941293e3dc97510026078cf918faf4376533e362716d6c30aa1d",
-      "bytes": 16831
+      "sha256": "9afbe4ecd2e8348459471a52234fc22a2c39bf42ac6eee0c874ca8849bf85eaa",
+      "bytes": 16906
     },
     {
       "path": "docs/packets/evidence/PK49.02-live-acceptance-checklist.md",
