@@ -59,7 +59,7 @@ add_test(NAME wave_math_checks COMMAND wave_math_checks)
 # Compile the production packet/update bodies against silent test doubles.
 # This exercises their actual control flow without creating a game or device.
 file(READ "../../src/gamemode/GameModePacket.cpp" packet_source)
-extract_body(skill_packet_actor_lookup "${packet_source}" "CGameActor* ResolveSkillPacketActor(CGameMode& mode, u32 aid)" "void HandleNpcShowEfstUpdate(")
+extract_body(skill_packet_actor_lookup "${packet_source}" "CGameActor* ResolveSkillPacketActor(CGameMode& mode, u32 aid)" "CGameActor* ResolveSkillAnnouncementSource(")
 extract_body(spirit_has_effect_state_flag "${packet_source}" "bool HasEffectStateFlag(int effectState, int mask)" "bool IsEffectStatePushCart(")
 extract_body(spirit_effect_exists "${packet_source}" "bool EffectExists(CAbleToMakeEffect* actor, int effectId)\n{" "CRagEffect* LaunchOn(")
 extract_body(spirit_handle_one "${packet_source}" "void HandleSpirits(CGameMode& mode, const PacketView& packet)" "void HandleSpirits2(")
@@ -271,16 +271,20 @@ extract_body(cast_motion_freeze_clear "${actor_source}"
 extract_body(cast_motion_freeze_expire "${actor_source}"
     "void CRenderObject::ExpireCastMotionFreeze(" "bool CRenderObject::IsMotionFrozen() const")
 extract_body(blade_stop_frozen "${actor_source}"
-    "bool CRenderObject::IsMotionFrozen() const" "void CRenderObject::SetPacketBladeStop(")
+    "bool CRenderObject::IsMotionFrozen() const" "bool CRenderObject::HasBladeStopForceAnimation() const")
+extract_body(blade_stop_force_pose "${actor_source}"
+    "bool CRenderObject::HasBladeStopForceAnimation() const" "void CRenderObject::SetPacketBladeStop(")
 extract_body(blade_stop_presentation "${actor_source}"
     "void CRenderObject::SetPacketBladeStop(bool source, bool target)" "bool CRenderObject::GetBladeStopPose(")
+extract_body(blade_stop_render_pose "${actor_source}"
+    "bool CRenderObject::GetBladeStopPose(" "u32 CRenderObject::GetRenderTint() const")
 extract_body(blade_stop_tint "${actor_source}"
     "u32 CRenderObject::GetRenderTint() const" "void CRenderObject::ProcessMotion()")
 file(WRITE "${CMAKE_CURRENT_BINARY_DIR}/BladeStopIntegrationBodies.inc"
     "${skill_packet_actor_lookup}\n${blade_stop_refresh}\n${blade_stop_handler}\n"
     "${blade_stop_force_animation}\n${combo_force_end_tick}\n"
     "${cast_motion_freeze_arm}\n${cast_motion_freeze_clear}\n${cast_motion_freeze_expire}\n"
-    "${blade_stop_frozen}\n${blade_stop_presentation}\n${blade_stop_tint}\n${motion_body}")
+    "${blade_stop_frozen}\n${blade_stop_force_pose}\n${blade_stop_presentation}\n${blade_stop_render_pose}\n${blade_stop_tint}\n${motion_body}")
 set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS
     ../../src/gamemode/GameModePacket.cpp ../../src/world/GameActor.cpp)
 add_executable(blade_stop_integration_checks BladeStopIntegrationTests.cpp)

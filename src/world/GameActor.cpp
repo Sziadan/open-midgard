@@ -4471,13 +4471,22 @@ bool CRenderObject::IsMotionFrozen() const
         || m_packetBladeStopTarget || m_castFreezeEndTick.has_value();
 }
 
+bool CRenderObject::HasBladeStopForceAnimation() const
+{
+    if (!m_isForceState || !m_forceStateEndTick || m_forceAct != 96 || m_forceStartMot != 4
+        || m_forceMaxMot != 4 || m_forceFinishedAct != 96 || m_forceFinishedMot != 4) {
+        return false;
+    }
+    // Other skills can select the same pose with a different duration.
+    const u32 duration = *m_forceStateEndTick - m_forceStateStartTick;
+    return duration == 0x5F5E0FFu || duration == 1u;
+}
+
 void CRenderObject::SetPacketBladeStop(bool source, bool target)
 {
     if (source != m_packetBladeStopSource) {
         // Preserve a newer forced animation when the packet's pose has already been replaced.
-        const bool hasBladeStopPose = m_isForceState && m_forceAct == 96 && m_forceStartMot == 4
-            && m_forceMaxMot == 4 && m_forceFinishedAct == 96 && m_forceFinishedMot == 4;
-        if (source || hasBladeStopPose) {
+        if (source || HasBladeStopForceAnimation()) {
             SetForceAnimation(96, 4, 4, 96, 4, 1, source ? 0x5F5E0FFu : 1u, 0);
         }
     }
@@ -4487,7 +4496,7 @@ void CRenderObject::SetPacketBladeStop(bool source, bool target)
 
 bool CRenderObject::GetBladeStopPose(int& action, int& motion)
 {
-    if (m_bladeStop != BladeStopPresentation::Pose) {
+    if (m_bladeStop != BladeStopPresentation::Pose && !HasBladeStopForceAnimation()) {
         return false;
     }
     action = 96 + Get8Dir(m_roty);
@@ -4633,6 +4642,8 @@ void CRenderObject::ProcessForcedMotion()
 {
     const u32 now = timeGetTime();
     const float stateCnt = static_cast<float>(static_cast<double>(now - m_stateStartTick) * 0.041666668);
+    // Actor resets leave the interval unset. Packet-driven poses can start before it is set again.
+    const u32 frameInterval = m_forceAnimSpeed ? m_forceAnimSpeed : 10;
     // Compare elapsed time with the original duration, even when the deadline wraps to zero.
     const bool deadlineReached = m_forceStateEndTick
         && now - m_forceStateStartTick >= *m_forceStateEndTick - m_forceStateStartTick;
@@ -4661,7 +4672,7 @@ void CRenderObject::ProcessForcedMotion()
             m_motionType = 1;
             m_isMotionFinished = 1;
         }
-        if (!m_isForceAnimFinish && !(m_forceStateCnt % m_forceAnimSpeed)) {
+        if (!m_isForceAnimFinish && !(m_forceStateCnt % frameInterval)) {
             ++m_forceStartMot;
         }
         if (m_forceStartMot <= m_forceMaxMot) {
@@ -4717,7 +4728,7 @@ void CRenderObject::ProcessForcedMotion()
         }
         m_BodyAni = 0;
     } else {
-        if (!m_isForceAnimFinish && !(m_forceStateCnt % m_forceAnimSpeed)) {
+        if (!m_isForceAnimFinish && !(m_forceStateCnt % frameInterval)) {
             if (m_isForceAnimLoop && !m_forceFinishedAct && m_forceFinishedMot) {
                 m_forceFinishedMot = 0;
                 --m_forceMot;

@@ -7116,3 +7116,9 @@ Commit subject `fix(PK46.02): preserve pet Performance frame timing`.
 The ledger now classifies all four legacy rename packets on the matched `20100623` profile using the pinned isolated Windows and SQL evidence. The focused roster CTest passed on a fresh replay build and confirms the `20080910` eligibility gate. The ledger has two unreviewed discovery rows for the login OTP stub. Twelve numbered steps remain open. [Rename disposition](evidence/PK48.02-character-rename-and-slot-move-review.md#discovery-disposition-for-the-matched-rename-flow)
 
 Commit subject `packet(PK44.04): classify verified character rename exchange`.
+
+## 2026-12-03 — PK45.03 live Blade Stop
+
+The selected server paired a Monk's Root with an adjacent Poring attack. The muted Windows observer exposed a divide-by-zero in the forced-motion clock and an early return to the idle pose. Both are fixed. The final observer held the pose and tint through the 60-second `01D1` pair, restored both actors on release, and exited cleanly. Five focused checks passed. [Live Blade Stop](evidence/PK45.03-blade-stop.md#live-windows-blade-stop-on-the-selected-server)
+
+Commit subject `fix(PK45.03): hold live Blade Stop through release`.

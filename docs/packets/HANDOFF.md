@@ -4,6 +4,8 @@
 
 ## Next packet checkpoint
 
+**Blade Stop and ShowEFST.** The selected Windows observer verified the complete `01D1` Root hold and release after fixes for a zero animation interval and early pose drop. Continue on the separate `028A` route. Trace Swoo and Ska's `NonPlayer` flags in the selected status database and the writer called at status end. Capture the selected start and clear frames and check actor presentation across a map transition. [Blade Stop live evidence](evidence/PK45.03-blade-stop.md#live-windows-blade-stop-on-the-selected-server) [ShowEFST contract](contracts/PK22.SHOWEFST-LIFETIME.md)
+
 **Windows Pet Info input.** The client now preserves a pressed control when Windows reports capture belonging to the game window itself. The muted Windows fixture opened the Pet Command menu and verified both selected full-bag accessory outcomes through native clicks. [Pet command evidence](evidence/PK46.02-pet-request-crosswalk.md#windows-pet-info-command-input)
 
 **Pet Performance.** The selected Windows owner and loopback observer received the same four loyal Poring performance values. The loot fixtures verified pet pickup, visible re-drop in both Windows views, and an empty-buffer repeat with no duplicate drop. The isolated Windows observer now plays every frame of all four actions with the pet idle and unobscured. Keep the one-shot frame under the actor's motion clock when the directional ACT delay differs from the base delay. [Observer evidence](evidence/PK46.02-pet-request-crosswalk.md#nearby-windows-observer-plays-all-four-variants)

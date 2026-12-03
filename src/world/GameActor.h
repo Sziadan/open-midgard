@@ -125,6 +125,7 @@ public:
     void ArmCastMotionFreeze(u32 duration, u32 now);
     void ClearCastMotionFreeze();
     void ExpireCastMotionFreeze(u32 now);
+    bool HasBladeStopForceAnimation() const;
     void SetPacketBladeStop(bool source, bool target);
     bool GetBladeStopPose(int& action, int& motion);
     u32 GetRenderTint() const;

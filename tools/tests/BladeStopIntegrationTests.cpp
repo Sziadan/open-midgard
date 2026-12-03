@@ -36,7 +36,9 @@ struct CRenderObject {
         int animate, u32 duration, int loop);
     void ProcessForcedMotion();
     void SetForceAnimEndTick(u32 tick);
+    bool HasBladeStopForceAnimation() const;
     void SetPacketBladeStop(bool source, bool target);
+    bool GetBladeStopPose(int& action, int& motion);
     bool IsMotionFrozen() const;
     void ArmCastMotionFreeze(u32 duration, u32 now);
     void ClearCastMotionFreeze();
@@ -69,6 +71,7 @@ int main() {
     };
     CGameActor self, target;
     self.m_gid = 100;
+    self.m_forceAnimSpeed = 0; // A freshly reset map actor can receive the pair immediately.
     target.m_gid = 42;
     CWorld world;
     world.m_player = &self;
@@ -100,35 +103,42 @@ int main() {
     check(self.m_curAction == 98 && self.m_curMotion == 4 && self.m_forceMot == 4
         && self.m_isForceState == 1,
         "Blade Stop forced-motion tick presents action96 motion4 while deadline remains live");
-    self.ProcessForcedMotion();
+    for (int tick = 1; tick < 10; ++tick) {
+        self.ProcessForcedMotion();
+    }
     check(self.m_curAction == 98 && self.m_curMotion == 4 && self.m_isForceAnimFinish == 1
         && self.m_forceStateEndTick > now,
         "Blade Stop forced pose clamps its final frame without ending before its deadline");
 
     now = 2000;
+    int action = 0, motion = 0;
+    check(self.GetBladeStopPose(action, motion) && action == 98 && motion == 4,
+        "billboard keeps the held source pose beyond ordinary action timing");
     writeLE32(2, 42);
     writeLE32(6, 100);
     writeLE32(10, 0);
     HandleBladeStop(mode, PacketView{packet.data(), static_cast<unsigned int>(packet.size())});
     check(self.m_isForceState == 1 && self.m_forceStateEndTick == 2001
-        && self.GetRenderTint() == 0xffffffffu,
+        && self.GetRenderTint() == 0xffffffffu && self.GetBladeStopPose(action, motion),
         "Blade Stop release restores source tint and schedules the one-tick pose tail");
     check(!target.IsMotionFrozen() && target.GetRenderTint() == 0xffffffffu,
         "Blade Stop release unfreezes and restores target tint");
     now = 2001;
     self.ProcessForcedMotion();
     check(self.m_isForceState == 0 && !self.m_forceStateEndTick
-        && self.m_isMotionFinished == 1 && self.m_motionType == 1,
+        && self.m_isMotionFinished == 1 && self.m_motionType == 1 && !self.GetBladeStopPose(action, motion),
         "Blade Stop pose exits at the release deadline through production forced-motion processing");
 
     writeLE32(2, 100);
     writeLE32(6, 42);
     writeLE32(10, 1);
     HandleBladeStop(mode, PacketView{packet.data(), static_cast<unsigned int>(packet.size())});
-    self.SetForceAnimation(80, 1, 2, 80, 2, 1, 250, 0);
+    self.SetForceAnimation(96, 4, 4, 96, 4, 1, 2000, 0);
+    check(!self.GetBladeStopPose(action, motion),
+        "an unrelated forced animation with the same pose retains its own timing");
     writeLE32(10, 0);
     HandleBladeStop(mode, PacketView{packet.data(), static_cast<unsigned int>(packet.size())});
-    check(self.m_forceAct == 80 && self.m_forceStateEndTick == now + 250 && !target.IsMotionFrozen(),
+    check(self.m_forceAct == 96 && self.m_forceStateEndTick == now + 2000 && !target.IsMotionFrozen(),
         "Blade Stop release preserves a newer forced animation");
 
     target.ArmCastMotionFreeze(16, 0xfffffff0u);

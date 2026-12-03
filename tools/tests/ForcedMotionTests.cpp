@@ -71,6 +71,15 @@ int main()
     check(actor.m_curAction == 52 && actor.m_curMotion == 5 && actor.m_isForceState2 == 0,
         "finished sequence uses slot four and releases");
     actor = CRenderObject{};
+    actor.m_isForceState2 = 1;
+    actor.m_forceStartMot = 1;
+    actor.m_forceStateCnt = 9;
+    actor.m_forceAnimSpeed = 0;
+    actor.ProcessForcedMotion();
+    check(actor.m_forceStartMot == 1, "reset sequence uses the default frame interval");
+    actor.ProcessForcedMotion();
+    check(actor.m_forceStartMot == 2, "reset sequence advances on the default interval");
+    actor = CRenderObject{};
     actor.m_isForceState3 = 1; actor.m_BodyAni = 2;
     actor.ProcessForcedMotion();
     check(actor.m_BodyAni == 3 && actor.m_forceMot == 0 && actor.m_forceStateCnt == 3,
