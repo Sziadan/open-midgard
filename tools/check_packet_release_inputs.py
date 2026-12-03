@@ -876,6 +876,17 @@ def verify_isolated_warp_portal(record, candidate, *, effects_enabled=False):
                 "isolated Warp Portal effects run lacks the enabled option or the open portal effect")
 
 
+def verify_wire_sequence(path, expected, description):
+    capture = path.read_bytes()
+    require(all(capture.count(frame) == expected.count(frame) for frame in set(expected)),
+            f"{description} has incorrect frame counts")
+    offset = 0
+    for frame in expected:
+        position = capture.find(frame, offset)
+        require(position >= 0, f"{description} has frames out of order")
+        offset = position + len(frame)
+
+
 def verify_isolated_magnifier_appraisal(record, candidate):
     client = candidate["executables"][0]
     require(record["client"] == client, "isolated magnifier capture belongs to different release inputs")
@@ -917,17 +928,49 @@ def verify_isolated_magnifier_appraisal(record, candidate):
         stack_acks[2], grants[2], debit,
     ]
     for role, expected in (("sender_c2s", expected_client), ("sender_s2c", expected_server)):
-        capture = evidence[role].read_bytes()
-        require(all(capture.count(frame) == expected.count(frame) for frame in set(expected)),
-                f"isolated magnifier capture has incorrect frame counts in {role}")
-        offset = 0
-        for frame in expected:
-            position = capture.find(frame, offset)
-            require(position >= 0, f"isolated magnifier capture has frames out of order in {role}")
-            offset = position + len(frame)
+        verify_wire_sequence(evidence[role], expected, f"isolated magnifier capture {role}")
     trace = evidence["client_trace"].read_bytes()
     require(0 <= trace.find(b"OnInit world='prontera.rsw'") < trace.find(b"WinMain returning 0"),
             "isolated magnifier trace lacks world entry or clean exit")
+
+
+def verify_isolated_card_composition(record, candidate):
+    client = candidate["executables"][0]
+    require(record["client"] == client, "isolated card composition capture belongs to different release inputs")
+    evidence = {role: verify_file(item) for role, item in record["evidence"].items()}
+    result = json.loads(evidence["result"].read_text(encoding="utf-8"))
+    require(result["client_sha256"] == client["sha256"],
+            "isolated card composition was recorded with a different executable")
+
+    card_index = result["card_index"]
+    knife_index = result["knife_index"]
+    require(card_index >= 2 and knife_index >= 2 and card_index != knife_index,
+            "isolated Drops Card and Knife must occupy distinct inventory indices")
+    request = struct.pack("<HH", 0x017a, card_index)
+    offer = struct.pack("<HHH", 0x017b, 6, knife_index)
+    compose = struct.pack("<HHH", 0x017c, card_index, knife_index)
+    ack = struct.pack("<HHHB", 0x017d, knife_index, card_index, 0)
+    unequip = struct.pack("<HH", 0x00ab, knife_index)
+    unequip_ack = struct.pack("<HHHB", 0x00ac, knife_index, 2, 1)
+    time_request = bytes.fromhex(result["time_request"])
+    time_reply = bytes.fromhex(result["time_reply"])
+    require(result["request"] == request.hex() and result["offer"] == offer.hex()
+            and result["compose"] == compose.hex() and result["ack"] == ack.hex()
+            and result["unequip"] == unequip.hex() and result["unequip_ack"] == unequip_ack.hex(),
+            "isolated card composition result differs from the card, target, or unequip frames")
+    require(len(time_request) == 8 and time_request[:2] == struct.pack("<H", 0x0089)
+            and len(time_reply) == 6 and time_reply[:2] == struct.pack("<H", 0x007f),
+            "isolated card composition result lacks the time-sync exchange after the silent request")
+    require(result["saved_inventory"] == ["1201", "1", "0", "4004", "0", "0", "0"],
+            "isolated card composition result lacks the persisted socketed Knife")
+
+    verify_wire_sequence(evidence["sender_c2s"], [request, time_request, unequip, request, request, compose],
+                         "isolated card composition client capture")
+    verify_wire_sequence(evidence["sender_s2c"], [time_reply, unequip_ack, offer, offer, ack],
+                         "isolated card composition server capture")
+    trace = evidence["client_trace"].read_bytes()
+    require(0 <= trace.find(b"OnInit world='prontera.rsw'") < trace.find(b"WinMain returning 0"),
+            "isolated card composition trace lacks world entry or clean exit")
 
 
 def main():
@@ -980,6 +1023,8 @@ def main():
         verify_isolated_warp_portal(manifest["isolated_warp_portal_effects"], candidate, effects_enabled=True)
     if "isolated_magnifier_appraisal" in manifest:
         verify_isolated_magnifier_appraisal(manifest["isolated_magnifier_appraisal"], candidate)
+    if "isolated_card_composition" in manifest:
+        verify_isolated_card_composition(manifest["isolated_card_composition"], candidate)
     for record in manifest["tracked_inputs"]:
         verify_file(record)
     tracker = json.loads((ROOT / "docs/packets/state.json").read_text(encoding="utf-8"))

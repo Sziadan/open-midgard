@@ -6950,3 +6950,9 @@ Commit subject `test(PK46.02): verify staged Warp Portal transfer`.
 The staged Windows candidate used all three Magnifiers through the item shortcut. The first chooser cancelled, the second identified the Knife, and the third consumed the last Magnifier after the list was empty. The release manifest pins the captures and saved inventory. [Appraisal evidence](evidence/PK38.03-item-identification.md#staged-windows-magnifier-appraisal)
 
 Commit subject `test(PK46.02): verify staged magnifier appraisal`.
+
+## 2026-12-03 — PK46.02 staged card composition
+
+The staged Windows candidate recovered from the unanswered request for an equipped Knife, cancelled the first eligible chooser, and completed one insertion on the second choice. The selected services saved the card in the Knife's first socket. [Card composition evidence](evidence/PK38.03-card-composition.md#staged-windows-card-composition)
+
+Commit subject `test(PK46.02): verify staged card composition`.

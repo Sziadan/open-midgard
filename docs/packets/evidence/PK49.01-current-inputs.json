@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "scope": "Local Windows release input snapshot. The application and standalone reports use an independently built Release checkout. The retained 20080910 services are the hash-verified 18-patch assembly. The installed executable comparison is read-only. The executable matches two independently rebuilt copies. Deployed acceptance and the remaining packet plan gates remain open.",
-  "recorded_utc": "2026-12-03T12:04:15+00:00",
+  "recorded_utc": "2026-12-03T12:14:11+00:00",
   "candidate": {
     "commit": "9a057b89b9da94e7bfc8c5071bafe7463d83c30c",
     "tree": "3a554097eb728cc30212672084ca04e23823de7c",
@@ -258,8 +258,8 @@
     },
     {
       "path": "docs/packets/state.json",
-      "sha256": "4060dbb78478b9f5278d29f16af5c41aaad9df08414168822fa45030108f05d9",
-      "bytes": 127954
+      "sha256": "0718d3b3f650e61fd2419cac8b695614b816e4d53fb875d6b37a8aad77403e5b",
+      "bytes": 127951
     },
     {
       "path": "docs/packets/coverage.csv",
@@ -283,13 +283,13 @@
     },
     {
       "path": "docs/packets/evidence/PK49.02-live-acceptance-checklist.md",
-      "sha256": "3a929d0dbb34204929880b2ec45e07ca06f17619ae4a837459d2f55234a79966",
-      "bytes": 8530
+      "sha256": "d81890918ee65ee5c5b1a13fe02d3d1c063ce81ca6a47291143f453dd84bd0fd",
+      "bytes": 8921
     },
     {
       "path": "tools/check_packet_release_inputs.py",
-      "sha256": "98e90941a9ca5767db942299d3a5817e8225fb456fc1b0df37b18a3ed3752e1c",
-      "bytes": 61898
+      "sha256": "e5b391b28162f03a08d7523eae5daa1786020889430850b6807c8f40737004c4",
+      "bytes": 64741
     }
   ],
   "baseline_open_steps": [
@@ -4668,6 +4668,100 @@
         "path": "build-pk49-current/release-inputs-9a057b89/magnifier-appraisal/magnifier-appraisal-9a057b89-desktop.log",
         "sha256": "478cddad66e6ea16c52401835f625d6a536e196c8b1b51168784a836ad1d26ee",
         "bytes": 396
+      }
+    }
+  },
+  "isolated_card_composition": {
+    "client": {
+      "path": "build-pk49-current/release-inputs-9a057b89/candidate/open-midgard.exe",
+      "sha256": "9aaa99e55e47b2e5a763ed202283ed6420dfc79964768a765bb896bbc79167b9",
+      "bytes": 21940718
+    },
+    "evidence": {
+      "result": {
+        "path": "build-pk49-current/release-inputs-9a057b89/card-composition/card-result.json",
+        "sha256": "d179c371b3d675f3ab58b8565518f1668cc3d0432827a8f13ba53dfacfd9245f",
+        "bytes": 485
+      },
+      "sender_c2s": {
+        "path": "build-pk49-current/release-inputs-9a057b89/card-composition/wire-0-c2s.bin",
+        "sha256": "daa757b6a4e1803d2ba7ccff2175be38c57682dce13f2ff6e658e0d13bcee8bd",
+        "bytes": 78
+      },
+      "sender_s2c": {
+        "path": "build-pk49-current/release-inputs-9a057b89/card-composition/wire-0-s2c.bin",
+        "sha256": "aeb2317818327966e1fd34b3f4e4448e5204804ee5133308d536e197ba906376",
+        "bytes": 1422
+      },
+      "sender_c2s_chunks": {
+        "path": "build-pk49-current/release-inputs-9a057b89/card-composition/wire-0-c2s.jsonl",
+        "sha256": "1ef8a1d81418d43d76f703b382b667c246ff13910e799f7b72b04c48ea403f31",
+        "bytes": 628
+      },
+      "sender_s2c_chunks": {
+        "path": "build-pk49-current/release-inputs-9a057b89/card-composition/wire-0-s2c.jsonl",
+        "sha256": "c19ebf0ae12db8b07452f83b6a1dbea40303a6cd3cfaf62d7492d460365a14c5",
+        "bytes": 827
+      },
+      "client_trace": {
+        "path": "build-pk49-current/release-inputs-9a057b89/card-composition/client.log",
+        "sha256": "93b8b2ad01b20ae5259d74d5bce45012528b391e512fdc2d66cd57c8554f100c",
+        "bytes": 1131285
+      },
+      "map_log": {
+        "path": "build-pk49-current/release-inputs-9a057b89/card-composition/map.log",
+        "sha256": "bf95625a10fff36a3dfc3af25350bd66899a9dac44bbe03b0642fbf00e0e1a64",
+        "bytes": 95156
+      },
+      "expanded_fixture": {
+        "path": "build-pk49-current/release-inputs-9a057b89/card-composition/fixture-expanded.py",
+        "sha256": "72d773bac9aaf71a004070673f50e47f42410a4706511679526e878170dfe629",
+        "bytes": 317561
+      },
+      "equipped_image": {
+        "path": "build-pk49-current/release-inputs-9a057b89/card-composition/confirmed-equipped.png",
+        "sha256": "224f3d21a76d547b599e7054a7f98c2f7af5d32fedc400dc0e98ec6abb213150",
+        "bytes": 1277406
+      },
+      "chooser_image": {
+        "path": "build-pk49-current/release-inputs-9a057b89/card-composition/confirmed-first-offer.png",
+        "sha256": "a4e944b7f370e40ed304676fbbf63acd9f188bf8e45c506c8698a69d783ec486",
+        "bytes": 1727955
+      },
+      "composed_image": {
+        "path": "build-pk49-current/release-inputs-9a057b89/card-composition/confirmed-composed.png",
+        "sha256": "8271202260077647eb16dd7fed1db0577076d2a7ddaf8efdf33288c21f39f8d2",
+        "bytes": 1702626
+      },
+      "fixture_settings": {
+        "path": "build-pk49-current/release-inputs-9a057b89/card-composition/fixture-settings.txt",
+        "sha256": "6ee1fd7ba8e4bfe40c2462c1347feb53263ec27344b9b07f239e5c0bb1c2bc60",
+        "bytes": 87
+      },
+      "fixture": {
+        "path": "build-pk49-current/release-inputs-9a057b89/card-composition/verify-card-composition-9a057b89-desktop.py",
+        "sha256": "0640275c9bea12027c6b49ae1ea9724cbbcc86c30fa2a55c831262465ad53cbb",
+        "bytes": 8042
+      },
+      "launcher": {
+        "path": "build-pk49-current/release-inputs-9a057b89/card-composition/drive-card-composition-9a057b89.ps1",
+        "sha256": "f6418c5f14a2873106f86d1838f86aa6c12e028ba96b6a81d22b28a355610307",
+        "bytes": 3989
+      },
+      "driver": {
+        "path": "build-pk49-current/release-inputs-9a057b89/card-composition/card-composition-9a057b89-driver.py",
+        "sha256": "e1bc20864163d5e68db4499e9d8b455b1c069a9efc45aefc31fc6b209bfad38a",
+        "bytes": 5985
+      },
+      "relay": {
+        "path": "build-pk49-current/release-inputs-9a057b89/card-composition/card-composition-9a057b89-relay.py",
+        "sha256": "dea315267ccabfe5e8c2dff3df9e96e4d2843935dfb0b247d79205f8b55ecd27",
+        "bytes": 1633
+      },
+      "fixture_output": {
+        "path": "build-pk49-current/release-inputs-9a057b89/card-composition/card-composition-9a057b89-desktop.log",
+        "sha256": "a39cdca9a9776c005fc7cee4170c754968b738a5a9d0011da0a69c15b361e045",
+        "bytes": 387
       }
     }
   }
