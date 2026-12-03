@@ -8,6 +8,8 @@
 
 **Party booking.** The selected isolated client verified registration, duplicate refusal, unacknowledged deletion and successful re-registration in one map session. [Booking evidence](evidence/PK43.03-selected-party-booking.md#isolated-windows-booking-lifecycle)
 
+**Historical battlefield routing.** The November 2, 2011 client registers an eight-byte `0890` in the battlefield join slot. The archived executable still needs a producer or workflow trace. A literal search found only registration and reused object offsets, with confirmed direct senders in the adjacent builds as controls. Continue by tracing runtime opcode selection or a dated client session. [Variant evidence](evidence/PK47.04-adjacent-0890-routing.md#november-2-literal-audit)
+
 **Guild administration.** The muted isolated Qt client verified leadership transfer, typed dissolution, rank and notice edits, alliance and opposition controls, and emblem upload through the Windows file picker. A server rejection preserved the previous emblem. [Guild administration crosswalk](evidence/PK46.02-guild-admin-crosswalk.md) [Actor-emblem lifecycle](evidence/PK45.03-actor-guild-change.md#isolated-windows-actor-emblem-lifecycle)
 
 **Earlier NPC reply and PvP candidate.** The `6ad27067` candidate reproduced byte for byte from two clean builds. Its isolated NPC reply and PvP chase captures and both focused replays remain pinned to that executable. [Build and package evidence](evidence/PK49.04-independent-windows-build.md#npc-reply-and-pvp-windows-candidate)
