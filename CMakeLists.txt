@@ -235,6 +235,7 @@ if(WIN32)
 
     if(MINGW)
         target_link_libraries(open_midgard PRIVATE msimg32)
+        target_link_options(open_midgard PRIVATE "LINKER:--no-insert-timestamp")
     else()
         target_link_libraries(open_midgard PRIVATE msimg32.lib)
     endif()

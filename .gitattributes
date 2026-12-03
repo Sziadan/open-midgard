@@ -1,2 +1,6 @@
 build-mingw-preset-debug/src/ui/libro_ui.a filter=lfs diff=lfs merge=lfs -text
 build-mingw-preset-debug/open-midgard.exe filter=lfs diff=lfs merge=lfs -text
+
+# Qt resource files are embedded byte for byte.
+src/qtui/qml/**/*.qml text eol=lf
+src/qtui/data/skill_tree_catalog.json text eol=lf

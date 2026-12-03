@@ -20,7 +20,6 @@
 #include <cstdlib>
 #include <cstring>
 #include <cstdio>
-#include <filesystem>
 #include <limits>
 #include <mmsystem.h>
 
@@ -937,32 +936,6 @@ int NormalizeHeadValue(int head, int job)
     return head;
 }
 
-std::filesystem::path MakeReferenceSpriteRoot()
-{
-#ifdef RO_SOURCE_ROOT
-    return std::filesystem::path(RO_SOURCE_ROOT) / "Ref" / "GRF-Content" / "data" / "sprite";
-#else
-    return std::filesystem::current_path() / "Ref" / "GRF-Content" / "data" / "sprite";
-#endif
-}
-
-std::string ExtractLowByteString(const std::wstring& value)
-{
-    if (value.empty()) {
-        return std::string();
-    }
-
-    std::string out;
-    out.reserve(value.size());
-    for (wchar_t ch : value) {
-        if ((static_cast<unsigned int>(ch) & ~0xFFu) != 0) {
-            return std::string();
-        }
-        out.push_back(static_cast<char>(ch & 0xFF));
-    }
-    return out;
-}
-
 bool IsDualWeaponJob(int job)
 {
     return job == 12 || job == 4013 || job == 4035;
@@ -1205,7 +1178,7 @@ CSession::CSession() : m_aid(0), m_authCode(0), m_sex(0), m_isEffectOn(true), m_
     m_playerAccessory3(0), m_serverTime(0), m_numLatePacket(0), m_averagePingTime(0), m_hasSelectedCharacterInfo(false), m_baseExpValue(0),
     m_nextBaseExpValue(0), m_jobExpValue(0), m_nextJobExpValue(0), m_hasBaseExpValue(false),
     m_hasNextBaseExpValue(false), m_hasJobExpValue(false), m_hasNextJobExpValue(false),
-    m_fogParameterTableLoaded(false), m_accessoryNameTableLoaded(false), m_GaugePacket(0)
+    m_fogParameterTableLoaded(false), m_GaugePacket(0)
 {
     std::memset(m_userId, 0, sizeof(m_userId));
     std::memset(m_userPassword, 0, sizeof(m_userPassword));
@@ -3067,50 +3040,6 @@ char* CSession::GetHeadSprName(int job, int* head, int sex, char* buf)
     return buf;
 }
 
-void CSession::EnsureAccessoryNameTableLoaded()
-{
-    if (m_accessoryNameTableLoaded) {
-        return;
-    }
-
-    m_accessoryNameTableLoaded = true;
-    m_accessoryNameTable.clear();
-    m_accessoryNameTable.emplace_back();
-
-    const std::filesystem::path directory = MakeReferenceSpriteRoot()
-        / std::filesystem::path(L"\x00BE\x00C7\x00BC\x00BC\x00BB\x00E7\x00B8\x00AE")
-        / std::filesystem::path(L"\x00B3\x00B2");
-    if (!std::filesystem::exists(directory) || !std::filesystem::is_directory(directory)) {
-        DbgError("[Session] accessory directory missing\n");
-        return;
-    }
-
-    std::vector<std::string> names;
-    const std::string prefix = std::string(kMaleSex) + "_";
-    std::error_code ec;
-    for (const std::filesystem::directory_entry& entry : std::filesystem::directory_iterator(directory, ec)) {
-        if (ec || !entry.is_regular_file()) {
-            continue;
-        }
-
-        std::string stem = ExtractLowByteString(entry.path().stem().wstring());
-        if (stem.size() <= prefix.size() || stem.compare(0, prefix.size(), prefix) != 0) {
-            continue;
-        }
-
-        stem.erase(0, prefix.size());
-        if (!stem.empty()) {
-            names.push_back(std::move(stem));
-        }
-    }
-
-    std::sort(names.begin(), names.end());
-    names.erase(std::unique(names.begin(), names.end()), names.end());
-    m_accessoryNameTable.insert(m_accessoryNameTable.end(), names.begin(), names.end());
-    DbgLog("[Session] accessory name table loaded count=%u\n",
-        static_cast<unsigned int>(m_accessoryNameTable.size()));
-}
-
 char* CSession::GetAccessoryActName(int job, int* head, int sex, int accessory, char* buf)
 {
     if (!buf) {
@@ -3126,9 +3055,8 @@ char* CSession::GetAccessoryActName(int job, int* head, int sex, int accessory, 
 
     const std::string resourceName = g_ttemmgr.GetVisibleHeadgearResourceNameByViewId(accessory);
     if (resourceName.empty()) {
-        DbgError("[Session] accessory act lookup failed accessory=%d tableSize=%u job=%d sex=%d head=%d\n",
+        DbgError("[Session] accessory act lookup failed accessory=%d job=%d sex=%d head=%d\n",
             accessory,
-            static_cast<unsigned int>(m_accessoryNameTable.size()),
             job,
             sex,
             head ? *head : 0);
@@ -3157,9 +3085,8 @@ char* CSession::GetAccessorySprName(int job, int* head, int sex, int accessory, 
 
     const std::string resourceName = g_ttemmgr.GetVisibleHeadgearResourceNameByViewId(accessory);
     if (resourceName.empty()) {
-        DbgError("[Session] accessory spr lookup failed accessory=%d tableSize=%u job=%d sex=%d head=%d\n",
+        DbgError("[Session] accessory spr lookup failed accessory=%d job=%d sex=%d head=%d\n",
             accessory,
-            static_cast<unsigned int>(m_accessoryNameTable.size()),
             job,
             sex,
             head ? *head : 0);

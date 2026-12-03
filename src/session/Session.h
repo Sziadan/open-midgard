@@ -566,7 +566,6 @@ private:
     std::deque<NpcShopMode> m_shopPendingResults;
     u64 m_partyPositionRevision = 0;
     void EnsureFogParameterTableLoaded();
-    void EnsureAccessoryNameTableLoaded();
     void InitJobHitWaveName();
     void InitWeaponHitWaveName();
     void InitWeaponSwingWaveName();
@@ -604,8 +603,6 @@ private:
     std::vector<ACTIVE_STATUS_ICON> m_activeStatusIcons;
     bool m_fogParameterTableLoaded;
     std::unordered_map<std::string, SessionFogParameter> m_fogParameterTable;
-    bool m_accessoryNameTableLoaded;
-    std::vector<std::string> m_accessoryNameTable;
     std::vector<std::string> m_jobHitWaveNameTable;
     std::vector<std::string> m_weaponHitWaveNameTable;
     std::vector<std::string> m_weaponSwingWaveNameTable;
