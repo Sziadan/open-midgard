@@ -1,3 +1,4 @@
+#include "ui/UIChooseWnd.h"
 #include "ui/UICommandListWnd.h"
 #include "ui/UISayDialogWnd.h"
 #include "ui/UICompanionSkillListWnd.h"
@@ -224,6 +225,36 @@ void CheckCommandWindowUi(QGuiApplication& app,QQuickView& view,QtUiState* state
     g_codePage = 1252;
     checkRows(2, ro::chat::SourceCommandWindowsBrazil);
     window->SendMsg(nullptr, 7, -window->GetOffset(), 0, 0);
+
+    auto* basicInfo = g_windowMgr.MakeWindow(UIWindowMgr::WID_BASICINFOWND);
+    Require(basicInfo && !g_windowMgr.m_optionWnd, "command destination fixture requires Basic Info and closed Options");
+    const auto windowRows = window->GetVisibleRows();
+    const auto option = std::find_if(windowRows.begin(), windowRows.end(), [](const auto& row) {
+        return row.value == 'O';
+    });
+    Require(option != windowRows.end(), "Options destination is missing from the regional window table");
+    click(window->m_x + option->x + 5, window->m_y + option->y + 5);
+    Require(g_windowMgr.m_optionWnd && window->GetCurrentItem() == option->index,
+        "clicking the Options row did not open its destination and select the row");
+    g_windowMgr.DeleteWindow(g_windowMgr.m_optionWnd);
+
+    const auto checkKeyboardState = [&] {
+        Require(g_windowMgr.m_commandListWnd == window && window->GetCurrentItem() == option->index
+            && window->GetTab()->m_state == 2 && window->GetOffset() == 0 && !g_windowMgr.m_optionWnd,
+            "keyboard input closed the command list, moved its row, or reopened Options");
+    };
+    for (const int key : {VK_RETURN, VK_ESCAPE, VK_UP, VK_DOWN}) {
+        window->OnKeyDown(key);
+        checkKeyboardState();
+        WindowProc(g_hMainWnd, WM_KEYDOWN, key, 1);
+        WindowProc(g_hMainWnd, WM_KEYUP, key, 0xc0000001);
+        checkKeyboardState();
+        g_windowMgr.DeleteWindow(g_windowMgr.m_chooseWnd);
+        g_windowMgr.OnQtKeyDown(key, false, false, false);
+        checkKeyboardState();
+        g_windowMgr.DeleteWindow(g_windowMgr.m_chooseWnd);
+    }
+    g_windowMgr.DeleteWindow(basicInfo);
 
     mode.ProcessHelpBalloon(mode.GetHelpBalloonTick()+100);g_windowMgr.OnProcess();
     click(windowX+5,windowY+17+1);
