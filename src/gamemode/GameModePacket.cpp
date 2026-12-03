@@ -623,6 +623,16 @@ CGameActor* ResolveSkillPacketActor(CGameMode& mode, u32 aid)
     return mode.m_world->GetGameActorByAID(aid);
 }
 
+CGameActor* ResolveSkillAnnouncementSource(CGameMode& mode, u32 aid)
+{
+    // Cast and ground-skill announcements use the negated account ID in the disguised SELF copy.
+    const u32 localAid = g_session.m_aid;
+    if (mode.m_world != nullptr && localAid != 0 && aid == (u32{0} - localAid)) {
+        return mode.m_world->m_player;
+    }
+    return ResolveSkillPacketActor(mode, aid);
+}
+
 void HandleNpcShowEfstUpdate(CGameMode& mode, const PacketView& packet)
 {
     // Ref ZC_NPC_SHOWEFST_UPDATE (0x028A): id.L@2, effectState.L@6,
@@ -5435,7 +5445,7 @@ void HandleSkillCastAck(CGameMode& mode, const PacketView& packet)
     const u32 property = ReadLE32(packet.data + 16);
     const int castTimeMs = static_cast<int>(ReadLE32(packet.data + 20));
 
-    CGameActor* sourceActor = ResolveSkillPacketActor(mode, srcGid);
+    CGameActor* sourceActor = ResolveSkillAnnouncementSource(mode, srcGid);
     if (sourceActor == nullptr) {
         DbgLog("[GameMode] skill cast ack unresolved src=%u dst=%u skill=%u\n",
             srcGid,
@@ -5757,10 +5767,7 @@ void HandleGroundSkillNotify(CGameMode& mode, const PacketView& packet)
     args.cellX = cellX;
     args.cellY = cellY;
 
-    // The server negates the account ID for the disguised caster's SELF copy.
-    const u32 localAid = g_session.m_aid;
-    CGameActor* sourceActor = localAid != 0 && srcGid == (u32{0} - localAid)
-        ? mode.m_world->m_player : ResolveSkillPacketActor(mode, srcGid);
+    CGameActor* sourceActor = ResolveSkillAnnouncementSource(mode, srcGid);
     if (sourceActor != nullptr) {
         sourceActor->SendMsg(sourceActor, 38, reinterpret_cast<msgparam_t>(&args), 0, 0);
     }

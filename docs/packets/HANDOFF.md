@@ -4,6 +4,8 @@
 
 ## Next packet checkpoint
 
+**Disguised skill routes.** The `013E` cast and `0117` ground-skill replays verify the selected server's disguised SELF source ID. For the selected `01DE` damage and `011A` no-damage results, trace the complete recipient sequence before changing lookup. The server may send both the ordinary area frame and a disguised SELF copy to the caster, and the damage copy can carry `-1` in the damage field. Use the existing [skill result audit](evidence/PK45.03-skill-result-notifications.md) as the framing baseline.
+
 The staged `e385c6c3` package keeps both chat histories when entering a different map. The isolated Windows fixture sends one broadcast in Prontera and one in Izlude, then verifies both exports. [Map transfer evidence](evidence/PK49.03-release-acceptance-results.md#chat-history-release-stage)
 
 The companion rank controls decrement from the displayed level. The skill metadata loader uses the game-data resolver, and the isolated Windows client repeated a rank 2 Caprice cast using the shipped archive. The current local Windows package includes both fixes and verifies Caprice through its companion window. Preserve the player skill tree window. [Bundled metadata evidence](evidence/PK28-companion-skill-lists.md#bundled-skill-metadata) [Companion rank and cast evidence](evidence/PK28-companion-skill-lists.md#first-rank-change-and-windows-casting)

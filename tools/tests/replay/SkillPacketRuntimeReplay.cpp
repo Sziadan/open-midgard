@@ -1572,6 +1572,8 @@ void ReplayGroundScopeCastAck(const std::string& path)
     Require(fixture.source.m_skillRechargeEndTick
         && *fixture.source.m_skillRechargeEndTick - fixture.source.m_skillRechargeStartTick == 1600,
         "ground ACK did not start the selected cast interval");
+    Require(fixture.source.m_beginSpellEffect && fixture.source.m_skillRechargeGage,
+        "ground ACK did not start the caster's begin effect and cast bar");
     dispatch(packets[1], 6);
     Require(!fixture.source.m_beginSpellEffect && !fixture.source.m_skillRechargeGage,
         "cancel did not clear the caster's begin effect and cast bar");

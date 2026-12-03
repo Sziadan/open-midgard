@@ -92,8 +92,13 @@ def main() -> None:
 
     # Source does lookup only. Assert both current endpoint resolutions do too,
     # preventing this packet from creating or upcasting actors.
-    assert "ResolveSkillPacketActor(mode, srcGid)" in current and "ResolveSkillPacketActor(mode, dstGid)" in current
-    assert "ResolveCombatActor" not in current and "EnsureRuntimeActor" not in current
+    announcement_lookup = code(body(current_path, "CGameActor* ResolveSkillAnnouncementSource("))
+    assert "ResolveSkillAnnouncementSource(mode, srcGid)" in current
+    assert "ResolveSkillPacketActor(mode, dstGid)" in current
+    assert "return mode.m_world->m_player" in announcement_lookup
+    assert "return ResolveSkillPacketActor(mode, aid)" in announcement_lookup
+    for lookup in (current, announcement_lookup):
+        assert "ResolveCombatActor" not in lookup and "EnsureRuntimeActor" not in lookup
     ordered(current, [
         "sourceActor->SetState(motionType)", "sourceActor->SendMsg(sourceActor, 85",
         "sourceActor->SendMsg(sourceActor, 82", "targetActor->SendMsg(targetActor, 86",

@@ -7008,3 +7008,9 @@ Commit subject `test(PK45.03): verify explicit high-ID skill grant`.
 The `0117` handler now resolves the selected server's disguised SELF copy to the local player. The regression replay reproduces the lost source on the previous handler and verifies that the local Arrow Shower produces nine effects after the fix. All five focused Arrow Shower and ground-wave replays passed. [Ground-skill evidence](evidence/PK45.03-ground-skill-notify-0117.md#disguised-local-caster)
 
 Commit subject `fix(PK45.03): resolve disguised ground-skill caster`.
+
+## 2026-12-03 — PK45.03 disguised cast start and cancellation
+
+The `013E` handler now resolves the selected server's disguised SELF source. The production replay verifies that an ordinary `01B9` clears the cast bar and begin effect while the ground scope runs to its own expiry. Seven focused replays and the cast-ack source check passed. [Cast acknowledgment evidence](evidence/PK45.03-skill-cast-ack-deferred.md#disguised-local-caster)
+
+Commit subject `fix(PK45.03): resolve disguised cast announcements`.

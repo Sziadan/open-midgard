@@ -977,6 +977,9 @@ if(RO_BUILD_SKILL_REPLAY_TESTS)
     add_test(NAME skill_packet_replay_cast_ack_ground_scope_checks
         COMMAND skill_packet_replay_runtime_checks
             "${CMAKE_CURRENT_SOURCE_DIR}/docs/skill/replay/cast_ack_ground_scope.tsv")
+    add_test(NAME skill_packet_replay_cast_ack_ground_scope_disguised_checks
+        COMMAND skill_packet_replay_runtime_checks
+            "${CMAKE_CURRENT_SOURCE_DIR}/docs/skill/replay/cast_ack_ground_scope_disguised.tsv")
     add_test(NAME skill_packet_replay_cast_announcement_checks
         COMMAND skill_packet_replay_runtime_checks --cast-announcements
             "${CMAKE_CURRENT_SOURCE_DIR}/docs/skill/replay/cast_ack013e.tsv")
@@ -1137,6 +1140,7 @@ if(RO_BUILD_SKILL_REPLAY_TESTS)
         skill_packet_replay_talkie_box_trigger_lifecycle_checks
         skill_packet_replay_cast_ack013e_checks
         skill_packet_replay_cast_ack_ground_scope_checks
+        skill_packet_replay_cast_ack_ground_scope_disguised_checks
         skill_packet_replay_cast_announcement_checks
         skill_packet_replay_arrow_shower47_checks
         skill_packet_replay_skill_damage2_662_checks
