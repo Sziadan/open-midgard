@@ -316,7 +316,7 @@
 
 **Quest journal**. PK50.02 receives character quest membership and mission details with atomic validation. PK50.03 applies incremental updates and opens the journal with Q or the Quest button in Basic Info in native and Qt gameplay. Installed-skin and live verification remain open. [Quest updates and UI evidence](evidence/PK50.03-quest-incremental.md)
 
-**Battleground chat**. PK41.03 verifies the command, selected send and receive paths, autosave and same-map reset in replay. Live team acceptance remains open. [Evidence](evidence/PK41.03-battleground-chat.md)
+**Battleground chat**. PK41.03 verifies the command, selected send and receive paths, autosave and same-map reset in replay. Paired Windows clients verify team delivery, opposing-team exclusion, ignored-sender suppression, and the same-map leave notice and end of team delivery. Target deployment acceptance remains open. [Evidence](evidence/PK41.03-battleground-chat.md#live-ignored-speech-and-same-map-departure)
 
 **Battleground state**. PK41.02 receives camp identity, scores, team HP and teammate minimap markers. The shared world renderer queues the original opposing-camp bitmap. Installed-client capture and live acceptance remain open. [Evidence](evidence/PK41.02-battleground-state.md)
 
