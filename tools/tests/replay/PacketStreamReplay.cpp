@@ -13225,6 +13225,8 @@ void PartyMemberRemovedProductionReceiveReplay()
 {
     SetCase("party_member_removed_production_receive", "PK46.02", "PK46.02-map-party-member-removal-notification",
         "ProcessGameModePacketLoop -> production packet router -> HandlePartyMemberRemoved -> CSession");
+    const int priorChatShow = g_windowMgr.m_chatWndShow;
+    const auto savedInstance = g_session.m_instanceStatus;
     const std::vector<FRIEND_INFO> savedMembers(g_session.GetPartyList().begin(), g_session.GetPartyList().end());
     const std::string savedPartyName = g_session.m_partyName;
     const std::string savedPlayerName = g_session.GetPlayerName();
@@ -13250,7 +13252,17 @@ void PartyMemberRemovedProductionReceiveReplay()
     member.mapName = "prontera.gat";
     member.partyPositionValid = true;
     g_session.m_partyList.push_back(member);
+    g_windowMgr.ShowChatWindow(true);
+    auto* const chat = g_windowMgr.m_chatWnd;
+    Require(chat, "party withdrawal replay could not create chat");
     g_windowMgr.ClearChatEvents();
+    g_windowMgr.ShowChatWindow(false);
+    auto* const option = g_windowMgr.MakeWindow(UIWindowMgr::WID_PARTYOPTIONWND);
+    using InstancePhase = CSession::InstanceStatus::Phase;
+    g_session.m_instanceStatus = {InstancePhase::Ready, "Replay Memorial", 0, 1000, 100, false};
+    g_windowMgr.SetInstanceWindowVisible(true);
+    auto* const instance = g_windowMgr.m_instanceWnd;
+    Require(option && instance, "party withdrawal replay could not open settings and instance windows");
     CGameMode mode;
     CPc peer;
     peer.m_gid = 77;
@@ -13288,12 +13300,14 @@ void PartyMemberRemovedProductionReceiveReplay()
     oversized.push_back(0);
     Require(router.Dispatch(mode, {0x0105, 32, oversized.data()}), "oversized withdrawal route missing");
     Require(g_session.GetNumParty() == 1 && g_session.m_partyName == "Replay party" && peer.m_gage
-        && g_session.FindPartyMemberByAid(77)->partyPositionValid && g_windowMgr.GetChatEvents().empty(),
+        && g_session.FindPartyMemberByAid(77)->partyPositionValid && g_windowMgr.GetChatEvents().empty()
+        && !chat->m_show && g_windowMgr.m_partyOptionWnd == option && g_windowMgr.m_instanceWnd == instance,
         "malformed or mismatched withdrawal changed membership, gauge, marker, or chat");
 
     receive(withdrawal(42, "Self", 2));
     receive(withdrawal(77, "Peer", 3));
-    Require(g_session.GetNumParty() == 1 && peer.m_gage && g_windowMgr.GetChatEvents().size() == 2,
+    Require(g_session.GetNumParty() == 1 && peer.m_gage && g_windowMgr.GetChatEvents().size() == 2
+        && g_windowMgr.m_partyOptionWnd == option && g_windowMgr.m_instanceWnd == instance,
         "withdrawal denials changed membership or omitted their system notices");
 
     receive(withdrawal(77, "Peer", 0));
@@ -13308,7 +13322,8 @@ void PartyMemberRemovedProductionReceiveReplay()
     bgHp[32] = 100;
     receive(bgHp);
     receive(withdrawal(77, "Peer", 1));
-    Require(g_session.GetNumParty() == 0 && peer.m_gage && peer.m_Hp == 60 && peer.m_MaxHp == 100,
+    Require(g_session.GetNumParty() == 0 && peer.m_gage && peer.m_Hp == 60 && peer.m_MaxHp == 100
+        && !chat->m_show && g_windowMgr.m_partyOptionWnd == option && g_windowMgr.m_instanceWnd == instance,
         "peer expulsion removed a gauge since updated by the battleground HP packet");
 
     g_session.m_partyList.push_back(member);
@@ -13318,6 +13333,30 @@ void PartyMemberRemovedProductionReceiveReplay()
         && !g_session.m_amIPartyMaster && !g_session.m_partyExpShare
         && !g_session.m_itemDivType && !g_session.m_itemCollectType,
         "local expulsion failed to clear the roster, options, and peer gauge");
+    ro::UiMessageStrings strings;
+    strings.Load();
+    const auto expected = strings.Get(84, "You have left the party.");
+    const auto checkCleanup = [&](std::size_t count) {
+        const auto& history = chat->GetSourceHistory(false);
+        Require(chat->m_show && g_windowMgr.GetChatEvents().size() == count + 2 && history.size() == count
+            && history.back().text == expected && history.back().color == 0x0000FFFFu
+            && chat->GetSourceHistory(true).empty(),
+            "successful self withdrawal failed to open chat and post the source ST notice");
+        Require(!g_windowMgr.m_partyOptionWnd && !g_windowMgr.m_instanceWnd
+            && !g_session.m_instanceStatus.showWindow && g_session.m_instanceStatus.phase == InstancePhase::Ready
+            && g_session.m_instanceStatus.name == "Replay Memorial",
+            "successful self withdrawal failed to close party UI or changed server-owned instance state");
+    };
+    checkCleanup(1);
+    receive(withdrawal(42, "Self", 1));
+    checkCleanup(1);
+    g_session.m_partyName = "Replay party";
+    g_session.m_partyList.push_back(member);
+    g_windowMgr.MakeWindow(UIWindowMgr::WID_PARTYOPTIONWND);
+    g_windowMgr.SetInstanceWindowVisible(true);
+    g_windowMgr.ShowChatWindow(false);
+    receive(withdrawal(42, "Self", 0));
+    checkCleanup(2);
 
     g_world.UnregisterActor(&peer);
     mode.m_runtimeActors.erase(peer.m_gid);
@@ -13332,6 +13371,9 @@ void PartyMemberRemovedProductionReceiveReplay()
     g_session.m_partyExpShare = savedExp;
     g_session.m_itemDivType = savedDiv;
     g_session.m_itemCollectType = savedCollect;
+    g_session.m_instanceStatus = savedInstance;
+    g_windowMgr.SetInstanceWindowVisible(savedInstance.showWindow);
+    g_windowMgr.ShowChatWindow(priorChatShow != 0);
     g_windowMgr.ClearChatEvents();
     std::cout << "{\"case_id\":\"party_member_removed_production_receive\",\"contract_id\":\"PK46.02\",\"fixture_id\":\"PK46.02-map-party-member-removal-notification\",\"outcome\":\"PASS\",\"assertions\":\"production route removes named member; cannot-leave result preserves membership and records system notice\"}" << std::endl;
 }

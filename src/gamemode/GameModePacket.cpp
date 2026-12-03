@@ -42,6 +42,7 @@
 #include "ui/UIQuestWnd.h"
 #include "core/SourceWeight.h"
 #include "ui/UIJoinPartyAcceptWnd.h"
+#include "ui/UIPartyOptionWnd.h"
 #include "ui/UISayDialogWnd.h"
 #include "ui/UINpcMenuWnd.h"
 #include "ui/UINpcInputWnd.h"
@@ -9832,10 +9833,21 @@ void HandlePartyMemberRemoved(CGameMode& mode, const PacketView& packet)
     }
 
     if (aid == g_session.m_aid && characterName == g_session.GetPlayerName()) {
+        if (g_session.GetNumParty() == 0 && g_session.m_partyName.empty()) {
+            return;
+        }
         for (const FRIEND_INFO& member : g_session.GetPartyList()) {
             ClearVisiblePartyHpGauge(mode, member.characterName);
         }
         g_session.ClearParty();
+        g_windowMgr.SendMsg(3, 0, 0, 0, 0);
+        ro::UiMessageStrings strings;
+        strings.Load();
+        RecordChat(mode, strings.Get(84, "You have left the party."), ro::chat::ColorRefToUiRgb(0x00FFFF00u),
+            kChatChannelSystem, {ro::chat::NoticeRoute::Normal, ro::chat::NoticeType::None, {}});
+        g_windowMgr.DeleteWindow(g_windowMgr.m_partyOptionWnd);
+        g_session.m_instanceStatus.showWindow = false;
+        g_windowMgr.DeleteWindow(g_windowMgr.m_instanceWnd);
     } else if (const FRIEND_INFO* member = g_session.FindPartyMemberByAid(aid);
         aid != g_session.m_aid && member && member->characterName == characterName) {
         ClearVisiblePartyHpGauge(mode, characterName);
