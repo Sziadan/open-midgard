@@ -236,7 +236,7 @@ AUDIT-0x014F,0x014F,map,C2S,PK50,PK01;PK02;PK47;PK48;PK46,Selected guild refresh
 AUDIT-0x0150,0x0150,map,S2C,PK12,PK01;PK02;PK47;PK48;PK45,Historical summary frame retained by client; selected writer compiles to 01B6,INACTIVE_FOR_SELECTED_SOURCE_CONFIG,PK12.GUILD-SUMMARY
 AUDIT-0x0151,0x0151,map,C2S,PK50,PK01;PK02;PK47;PK48;PK46,World emblem download and request throttle captured,C2S_ONLY,PK46.02-GUILD-EMBLEM-REQUESTS
 AUDIT-0x0152,0x0152,map,S2C,PK12,PK01;PK02;PK47;PK48;PK45,Selected emblem writer and version and guild isolation verified by source probe and production replay,APPLICABLE_AND_FULLY_IMPLEMENTED_VERIFIED,PK12.GUILD-EMBLEM
-AUDIT-0x0153,0x0153,map,C2S,PK12,PK01;PK02;PK47;PK48;PK46,Emblem upload frame and matching version confirmation captured,C2S_ONLY,PK46.02-GUILD-EMBLEM-REQUESTS
+AUDIT-0x0153,0x0153,map,C2S,PK12,PK01;PK02;PK47;PK48;PK46,Windows picker upload and selected rejection verified live,C2S_ONLY,PK46.02-GUILD-EMBLEM-REQUESTS
 AUDIT-0x0154,0x0154,map,S2C,PK12,PK01;PK02;PK47;PK48;PK45,Selected roster writer and validated atomic membership and affiliation replay pass,APPLICABLE_AND_FULLY_IMPLEMENTED_VERIFIED,PK12.GUILD-ROSTER
 AUDIT-0x0155,0x0155,map,C2S,PK12,PK01;PK02;PK47;PK48;PK46,Selected Qt guild rank batch replayed and leadership transfer verified live,C2S_ONLY,PK46.02-GUILD-ADMIN-REQUESTS
 AUDIT-0x0156,0x0156,map,S2C,PK11,PK01;PK02;PK47;PK48;PK45,Selected guild rank delta and local permission ownership verified by probe and production replay,APPLICABLE_AND_FULLY_IMPLEMENTED_VERIFIED,PK11.GUILD-MEMBER-POSITION

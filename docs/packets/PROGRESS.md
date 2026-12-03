@@ -7398,3 +7398,7 @@ The muted Qt Guild window saved a rank name, both permissions and the tax, then 
 ## 2026-12-03 — PK46.02 actual Qt guild relation controls
 
 The muted Windows client exercised the player context actions, alliance prompt and Relations tab. The selected server published the reciprocal ally and one-way opposition states and removed both relations. The client now reports the shared decline and alliance-limit code without attributing it to a specific cause. See the [live relation evidence](evidence/PK46.02-guild-admin-crosswalk.md#isolated-windows-guild-relations).
+
+## 2026-12-03 — PK46.02 live Windows guild emblem picker
+
+The native chooser rejected an incorrectly sized bitmap locally, rendered the valid bitmap returned by the selected server, and retained that bitmap after a server rejection. Picker feedback now appears in Qt chat. See the [emblem picker evidence](evidence/PK46.02-guild-admin-crosswalk.md#isolated-windows-emblem-picker).

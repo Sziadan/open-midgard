@@ -15236,6 +15236,13 @@ void GuildEmblemProductionReplay()
     auto* oldMode = SkillPacketReplayAccess::Current();
     const int oldModeType = SkillPacketReplayAccess::CurrentType();
     SkillPacketReplayAccess::SetCurrent(&mode);
+    const auto requireNotice = [](std::string_view text) {
+        const auto& events = g_windowMgr.GetChatEvents();
+        Require(!events.empty() && events.back().text == text
+            && events.back().source.route == ro::chat::NoticeRoute::Normal
+            && events.back().source.type == ro::chat::NoticeType::Guild,
+            "emblem feedback did not enter the source guild chat route");
+    };
     QString error;
     Require(!ro::guild::SendEmblemUpload(mode, image, error) && !mode.m_pendingEmblemGuild,
         "failed upload created a pending confirmation");
@@ -15263,12 +15270,14 @@ void GuildEmblemProductionReplay()
         chooser->OnKeyDown(VK_RETURN);
         Require(!mode.m_pendingEmblemGuild && SelectSocket(peer.peer.value, true, false, std::chrono::milliseconds(25)) == 0,
             "cancelling or selecting an invalid emblem emitted bytes");
+        requireNotice("Choose a 24 x 24 pixel BMP or PNG guild emblem.");
         chooser = openChooser();
         Require(chooser, "emblem chooser did not reopen after an invalid file");
         chooser->OnKeyDown(VK_DOWN);
         chooser->OnKeyDown(VK_RETURN);
         Require(!guildWindow->GetEmblemCombo() && mode.m_pendingEmblemGuild == 7 && mode.m_pendingEmblemVersion == 2,
             "valid emblem selection did not upload or track its guild and version");
+        requireNotice("Guild emblem request sent; waiting for server confirmation.");
         const auto header = peer.ReceiveExact(4);
         const size_t length = header[2] | (size_t(header[3]) << 8);
         Require(header[0] == 0x53 && header[1] == 1 && length > 4 && length <= 2052,
@@ -15305,6 +15314,7 @@ void GuildEmblemProductionReplay()
         Require(!mode.m_pendingEmblemGuild && mode.m_pendingEmblemData.empty()
                 && mode.m_guildEmblems.at(7).version == 3 && !mode.m_emblemRequestTicks.count(7),
             "matching emblem reply did not confirm the upload and refresh its cache");
+        requireNotice("Guild emblem updated by the server.");
         reply[4] = 8;
         receive();
         Require(mode.m_guildEmblems.at(8).version == 3 && mode.m_guildEmblems.at(7).version == 3
@@ -17681,6 +17691,13 @@ int main(int argc,char** argv){try{
     if(argc>1 && std::string(argv[1])=="--guild-join-presence-only") { GuildJoinPresenceReplay();CConnection::Cleanup();return 0; }
     if(argc>1 && std::string(argv[1])=="--npc-dialogue-actions-only") { NpcDialogueActionsReplay();CConnection::Cleanup();return 0; }
     if(argc>1 && std::string(argv[1])=="--guild-departure-only") { GuildDepartureReplay();CConnection::Cleanup();return 0; }
+#if RO_ENABLE_QT6_UI
+    if (argc > 1 && std::string_view(argv[1]) == "--guild-emblem-only") {
+        GuildEmblemProductionReplay();
+        CConnection::Cleanup();
+        return 0;
+    }
+#endif
     if (argc > 1 && std::string_view(argv[1]) == "--guild-relations-only") {
         GuildRelationsAndMenuReplay();
         CConnection::Cleanup();

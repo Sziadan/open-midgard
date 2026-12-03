@@ -135,34 +135,39 @@ extern char g_baseDir3[MAX_PATH];
 
 namespace {
 
+void PostGuildEmblemNotice(const char* text, u32 color)
+{
+    g_windowMgr.PushSourceChatEvent(text, color, 6, ro::chat::NoticeRoute::Normal, ro::chat::NoticeType::Guild);
+}
+
 void UploadSelectedGuildEmblem(const QString& path, u32 guildId, u32 characterId)
 {
     if (path.isEmpty()) return;
     if (g_session.m_gid!=characterId || !g_session.m_localGuild.isMaster || g_session.m_localGuild.guildId!=guildId) return;
     auto* mode=g_modeMgr.GetCurrentGameMode();
     if (!mode || !CRagConnection::instance()->IsOpen()) {
-        g_windowMgr.PushChatEvent("Guild emblem was not uploaded: connection lost. Please reconnect and try again.",0x00FF4040u,6);
+        PostGuildEmblemNotice("Guild emblem was not uploaded: connection lost. Please reconnect and try again.", 0x00FF4040u);
         return;
     }
     QFile file(path);
     if (!file.open(QIODevice::ReadOnly) || file.size() > 1024 * 1024) {
-        g_windowMgr.PushChatEvent("Unable to read emblem. Choose a BMP or PNG smaller than 1 MB.", 0x00FF4040u, 6);
+        PostGuildEmblemNotice("Unable to read emblem. Choose a BMP or PNG smaller than 1 MB.", 0x00FF4040u);
         return;
     }
     QImageReader reader(&file);
     const auto format = reader.format().toLower();
     if ((format != "bmp" && format != "png") || reader.size() != QSize(24, 24)) {
-        g_windowMgr.PushChatEvent("Choose a 24 x 24 pixel BMP or PNG guild emblem.", 0x00FF4040u, 6);
+        PostGuildEmblemNotice("Choose a 24 x 24 pixel BMP or PNG guild emblem.", 0x00FF4040u);
         return;
     }
     QString error;
     const QImage image = reader.read();
     if (g_session.m_gid != characterId || g_session.m_localGuild.guildId != guildId) return;
     if (!ro::guild::SendEmblemUpload(*mode, image, error)) {
-        g_windowMgr.PushChatEvent(error.toUtf8().constData(), 0x00FF4040u, 6);
+        PostGuildEmblemNotice(error.toUtf8().constData(), 0x00FF4040u);
         return;
     }
-    g_windowMgr.PushChatEvent("Guild emblem request sent; waiting for server confirmation.", 0x0080C0FFu, 6);
+    PostGuildEmblemNotice("Guild emblem request sent; waiting for server confirmation.", 0x0080C0FFu);
 }
 
 void RequestGuildEmblemList(UIGuildWnd& window)
@@ -182,7 +187,7 @@ void RequestGuildEmblemList(UIGuildWnd& window)
         labels.push_back(file.fileName().toUtf8().toStdString());
     }
     if (labels.empty()) {
-        g_windowMgr.PushChatEvent("No guild emblem images found in the emblem folder.", 0x0080C0FFu, 6);
+        PostGuildEmblemNotice("No guild emblem images found in the emblem folder.", 0x0080C0FFu);
         return;
     }
     window.OpenEmblemChooser(std::move(labels),
@@ -217,12 +222,15 @@ void RequestGuildEmblemUpload()
         if(SUCCEEDED(initialized))CoUninitialize();
         return ro::guild::EmblemSelection{selected?QString::fromWCharArray(path):QString(),failed};
     }, [guildId,characterId](const ro::guild::EmblemSelection& selection) {
-        if (selection.failed) {g_windowMgr.PushChatEvent("Unable to open the guild emblem picker.",0x00FF4040u,6);return;}
+        if (selection.failed) {
+            PostGuildEmblemNotice("Unable to open the guild emblem picker.", 0x00FF4040u);
+            return;
+        }
         UploadSelectedGuildEmblem(selection.path, guildId, characterId);
     });
-    if(!started)g_windowMgr.PushChatEvent("The guild emblem picker is already open.",0x0080C0FFu,6);
+    if (!started) PostGuildEmblemNotice("The guild emblem picker is already open.", 0x0080C0FFu);
 #else
-        g_windowMgr.PushChatEvent("Guild emblem file selection is unavailable on this platform.", 0x00FF4040u, 6);
+    PostGuildEmblemNotice("Guild emblem file selection is unavailable on this platform.", 0x00FF4040u);
 #endif
 }
 
@@ -4540,7 +4548,7 @@ void PopulateGuildMemberPresenceData(QVariantMap& row,const ro::guild::Member& m
 static void PopulateGuildWindow(QtUiState* state,CGameMode& mode)
 {
     if(mode.m_pendingEmblemGuild && (!CRagConnection::instance()->IsOpen() || GetTickCount()-mode.m_pendingEmblemTick>=15000)) {
-        g_windowMgr.PushChatEvent("Guild emblem update was not confirmed. Check the server message or reconnect and try again.",0x00FF4040u,6);
+        PostGuildEmblemNotice("Guild emblem update was not confirmed. Check the server message or reconnect and try again.", 0x00FF4040u);
         DbgLog("[GuildEmblem] unconfirmed guild=%u connected=%d\n",mode.m_pendingEmblemGuild,CRagConnection::instance()->IsOpen());
         mode.m_pendingEmblemGuild=0;mode.m_pendingEmblemData.clear();
     }

@@ -6499,7 +6499,8 @@ void HandleGuildEmblem(CGameMode& mode, const PacketView& packet)
         && mode.m_pendingEmblemData.size()==packet.packetLength-12
         && std::equal(mode.m_pendingEmblemData.begin(),mode.m_pendingEmblemData.end(),packet.data+12)) {
         CancelPendingGuildEmblemUpload(mode);
-        g_windowMgr.PushChatEvent("Guild emblem updated by the server.",0x0080C0FFu,6);
+        g_windowMgr.PushSourceChatEvent("Guild emblem updated by the server.", 0x0080C0FFu, 6,
+            ro::chat::NoticeRoute::Normal, ro::chat::NoticeType::Guild);
         DbgLog("[GuildEmblem] confirmed guild=%u version=%u\n",guild,version);
     }
 }
