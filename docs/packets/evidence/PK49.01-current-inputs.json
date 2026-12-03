@@ -288,8 +288,8 @@
     },
     {
       "path": "tools/check_packet_release_inputs.py",
-      "sha256": "35f6a3273f299488d879e577728e2cf3663a254fce77bffda6a84282279bbd67",
-      "bytes": 86624
+      "sha256": "4b07446af31ada80dfe9d4d2bae8dcdeaee8d5cddbe91800bda73f60dbe6c5fd",
+      "bytes": 90027
     }
   ],
   "baseline_open_steps": [
