@@ -290,6 +290,30 @@ def verify_independent_windows_build(record, candidate):
     return ", ".join(counts)
 
 
+def verify_who_count(record):
+    client = verify_file(record["client"])
+    evidence = {role: verify_file(item) for role, item in record["evidence"].items()}
+    result = json.loads(evidence["result"].read_text(encoding="utf-8"))
+    require(result["client_sha256"] == record["client"]["sha256"] and client.name == "open-midgard.exe",
+            "WHO capture belongs to a different Windows executable")
+    replies = [struct.pack("<HI", 0x00C2, count) for count in (1, 2)]
+    incoming = evidence["s2c"].read_bytes()
+    require(result["requests"] == ["c100", "c100"]
+            and result["replies"] == [reply.hex() for reply in replies]
+            and all(incoming.count(reply) == 1 for reply in replies)
+            and incoming.index(replies[0]) < incoming.index(replies[1])
+            and result["observer_reply_count"] == 0,
+            "WHO capture did not record two ordered requester-only count replies")
+    normal = [hashlib.sha256(line).hexdigest()
+              for line in evidence["normal_export"].read_bytes().splitlines(keepends=True)]
+    battle = {hashlib.sha256(line).hexdigest()
+              for line in evidence["battle_export"].read_bytes().splitlines(keepends=True)}
+    first, second = result["normal_lines_sha256"]
+    require(result["message_id"] == 178 and normal.count(first) == normal.count(second) == 1
+            and normal.index(first) < normal.index(second) and first not in battle and second not in battle,
+            "WHO notices were absent, out of order, or routed to battle chat")
+
+
 def main():
     manifest = json.loads(MANIFEST.read_text(encoding="utf-8"))
     require(manifest["schema"] == 1, "unsupported release input schema")
@@ -306,6 +330,8 @@ def main():
     if "archive_mercenary_ground_skill" in manifest:
         verify_archive_companion_skill(manifest, client, "archive_mercenary_ground_skill",
                                        8208, (8208,), bytes.fromhex("9b02"), sp_cost=15)
+    if "isolated_who_count" in manifest:
+        verify_who_count(manifest["isolated_who_count"])
     for record in manifest["tracked_inputs"]:
         verify_file(record)
     tracker = json.loads((ROOT / "docs/packets/state.json").read_text(encoding="utf-8"))

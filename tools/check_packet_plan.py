@@ -60,5 +60,26 @@ import re
 plan=(ROOT/'docs/PACKET_IMPLEMENTATION_PLAN.md').read_text(encoding='utf-8')
 for link in re.findall(r'\]\(([^)]+)\)',plan):
     if '://' not in link: require((ROOT/'docs'/link.split('#')[0]).exists(),'broken plan link '+link)
+
+with (D / 'evidence/PK01.02-server-registry-final.csv').open(encoding='utf-8-sig', newline='') as registry:
+    selected_requests = {row['opcode']: row for row in csv.DictReader(registry) if row['parser']}
+with (D / 'evidence/PK46.02-c2s-map-request-inventory.csv').open(encoding='utf-8-sig', newline='') as inventory:
+    documented_requests = list(csv.DictReader(inventory))
+documented_opcodes = {row['opcode'] for row in documented_requests}
+require(len(documented_opcodes) == len(documented_requests), 'duplicate selected outbound opcode')
+require(documented_opcodes == selected_requests.keys(),
+        'outbound inventory differs from the selected parser registry: '
+        + ', '.join(sorted(documented_opcodes ^ selected_requests.keys())))
+request_fields = (
+    ('registry_sequence', 'final_sequence'),
+    ('registry_source_line', 'source_line'),
+    ('accepted_length', 'length'),
+    ('parser', 'parser'),
+    ('parser_field_positions', 'field_positions'),
+)
+for request in documented_requests:
+    registration = selected_requests[request['opcode']]
+    require(all(request[left] == registration[right] for left, right in request_fields),
+            'outbound inventory framing or parser differs for ' + request['opcode'])
 print(f'PASS: {len(pkgs)} packages, {len(steps)} numbered steps, {len(cov)} discovery owners, {len(fo)} findings, {len(io)} ignored registrations; DAG/tracker/checkpoints/links valid.')
 print('Planning consistency only; no runtime parity or build certification.')

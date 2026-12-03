@@ -273,8 +273,8 @@
     },
     {
       "path": "docs/packets/evidence/PK46.02-c2s-map-request-inventory.csv",
-      "sha256": "883da2bf17ca606ffa7858a43ea0799460839aa34162ff9d1a8540644ca3d687",
-      "bytes": 48186
+      "bytes": 48279,
+      "sha256": "077f073dc9f39aa17928b7c65d9fe46c37dfaa79ce0d3449329fada62e9a3939"
     },
     {
       "path": "docs/packets/evidence/PK48.04-remaining-acceptance.md",
@@ -288,8 +288,8 @@
     },
     {
       "path": "tools/check_packet_release_inputs.py",
-      "sha256": "bcb98753a0fedddf7f97cec262f51d1cc2dcbcf1f99b46c0488f8989421b9ab7",
-      "bytes": 19744
+      "bytes": 21398,
+      "sha256": "6f3dbdb2e1604997a9b3b1e0f2f1a5dc5daa5cefdcc5c142e646842e65a8a031"
     }
   ],
   "baseline_open_steps": [
@@ -2119,5 +2119,94 @@
     "path": "build-pk49-current/release-inputs-464dc008/independent-build-evidence.json",
     "bytes": 14451,
     "sha256": "4b5b05f328adf7bafcb45e916a733b99ea94edfeb39ffb1bacc546ec84bf16d5"
+  },
+  "isolated_who_count": {
+    "client": {
+      "path": "build-pk49-current/release-inputs-464dc008/candidate/open-midgard.exe",
+      "sha256": "239ea6cbdc8d70c7ae73b5f2698947a70234f692b5c1c53f6036f50674197579",
+      "bytes": 21932649
+    },
+    "evidence": {
+      "result": {
+        "path": "build-pk49-current/release-inputs-464dc008/world-who-count/who-result.json",
+        "bytes": 435,
+        "sha256": "77ca8d98581fc6321983215985effd2192d43fcd59b87a94724b5cbb1a4155e1"
+      },
+      "client_trace": {
+        "path": "build-pk49-current/release-inputs-464dc008/world-who-count/client.log",
+        "bytes": 1727849,
+        "sha256": "83e1b5165a84247a664aa04274ede255c098c01eaba017a5dc33d6982e8b9e9d"
+      },
+      "c2s": {
+        "path": "build-pk49-current/release-inputs-464dc008/world-who-count/wire-0-c2s.bin",
+        "bytes": 70,
+        "sha256": "9391897047d4f9251d0aaf1178f1342c4459415d1d960837484b335ba0f5d213"
+      },
+      "s2c": {
+        "path": "build-pk49-current/release-inputs-464dc008/world-who-count/wire-0-s2c.bin",
+        "bytes": 1909,
+        "sha256": "2690d41b0b2f9ee2fe3ff792d7a3a78b75fb8facd072ab74b22712806299abba"
+      },
+      "c2s_frames": {
+        "path": "build-pk49-current/release-inputs-464dc008/world-who-count/wire-0-c2s.jsonl",
+        "bytes": 571,
+        "sha256": "ed08398728368c94d03400db9f6cbcda89ef2dfec7b8b6faae88ea13810e5e84"
+      },
+      "s2c_frames": {
+        "path": "build-pk49-current/release-inputs-464dc008/world-who-count/wire-0-s2c.jsonl",
+        "bytes": 830,
+        "sha256": "f688999ad2cff0dee63f4f5f226b6a5576381b06325979ef637825f0ad980562"
+      },
+      "observer_s2c": {
+        "path": "build-pk49-current/release-inputs-464dc008/world-who-count/wire-1-s2c.bin",
+        "bytes": 1080,
+        "sha256": "12b6ead2b4866be4ca89814516bcebdfec9e1525d7258da58703510e318878c8"
+      },
+      "observer_s2c_frames": {
+        "path": "build-pk49-current/release-inputs-464dc008/world-who-count/wire-1-s2c.jsonl",
+        "bytes": 294,
+        "sha256": "48ae962a219361685e7f564db7ac4f1cb4d30f347c3c2274adede59a66d84fb4"
+      },
+      "normal_export": {
+        "path": "build-pk49-current/release-inputs-464dc008/world-who-count/who-normal-export.txt",
+        "bytes": 84,
+        "sha256": "aa4dac96f077d3affff78cd4f7affef1e32d421f19a4317cf866ceec7115bd5b"
+      },
+      "battle_export": {
+        "path": "build-pk49-current/release-inputs-464dc008/world-who-count/who-battle-export.txt",
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "modules": {
+        "path": "build-pk49-current/release-inputs-464dc008/world-who-count/client-loaded-modules.log",
+        "bytes": 1653,
+        "sha256": "24a437984b3ac246f1be141e4b5d4ff5018038048cd5fd0339b0273ddbc2c91c"
+      },
+      "fixture_output": {
+        "path": "build-pk49-current/release-inputs-464dc008/world-who-count/packaged-who-464dc008-world.log",
+        "bytes": 269,
+        "sha256": "a07eeb2d0f4fc3e9b6a0e5cdae99dd1fea597dbcdbbc6c214e0745f288e7d897"
+      },
+      "launcher": {
+        "path": "build-pk49-current/release-inputs-464dc008/world-who-count/drive-packaged-who-464dc008.ps1",
+        "bytes": 2891,
+        "sha256": "c82ba231ee8f404ee3966d2df825e9888a2302369939b5616c7d676b5f552ce4"
+      },
+      "driver": {
+        "path": "build-pk49-current/release-inputs-464dc008/world-who-count/packaged-who-464dc008-driver.py",
+        "bytes": 5605,
+        "sha256": "f3253364dd39e9be6148a01d2938e4bb0c5b81cf9d839d8aa66f5fe82d0b4c0c"
+      },
+      "fixture": {
+        "path": "build-pk49-current/release-inputs-464dc008/world-who-count/verify-packaged-who-464dc008-desktop.py",
+        "bytes": 8456,
+        "sha256": "1f24679e2852cb83b71302969843de7806af4f335e0aebd17237cbec5f431051"
+      },
+      "relay": {
+        "path": "build-pk49-current/release-inputs-464dc008/world-who-count/packaged-who-464dc008-relay.py",
+        "bytes": 1633,
+        "sha256": "dea315267ccabfe5e8c2dff3df9e96e4d2843935dfb0b247d79205f8b55ecd27"
+      }
+    }
   }
 }
