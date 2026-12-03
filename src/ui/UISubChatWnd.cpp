@@ -443,6 +443,18 @@ void UIBattleMsgOptionWnd::OnLBtnDown(int x,int y)
     if(m_view.selected>=0)g_session.m_battleMsgOnOffSet[m_view.selected]=!g_session.m_battleMsgOnOffSet[m_view.selected];
     Invalidate();
 }
+void UIBattleMsgOptionWnd::OnMouseHover(int x,int y)
+{
+    const bool leftWindow = x == -1 && y == -1;
+    const int localX = x - m_x;
+    const int localY = y - m_y;
+    const int row = leftWindow || Contains(GetLayout().scrollTrack,localX,localY)
+        ? -1 : m_view.Hit(localX,localY,m_w);
+    if (row != m_view.selected) {
+        m_view.selected = row;
+        Invalidate();
+    }
+}
 void UIBattleMsgOptionWnd::OnMouseMove(int x,int y)
 {
     if(m_dragging)Move(x-m_grabX,y-m_grabY);
@@ -452,6 +464,7 @@ void UIBattleMsgOptionWnd::OnMouseMove(int x,int y)
         ScrollRows(m_scrollDrag.Request(y-m_y-layout.scrollTrack.top,GetScrollModel()));
         m_scrollDrag.Applied(before,m_view.first);
     }
+    else OnMouseHover(x,y);
 }
 void UIBattleMsgOptionWnd::OnLBtnUp(int,int){CancelPointerCapture();}
 void UIBattleMsgOptionWnd::OnWheel(int delta){ScrollRows(delta>=0?-3:3);}

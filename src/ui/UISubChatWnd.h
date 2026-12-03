@@ -93,6 +93,7 @@ public:
     msgresult_t SendMsg(UIWindow*,int,msgparam_t,msgparam_t,msgparam_t) override;
     void OnDraw() override;
     void OnLBtnDown(int x,int y) override;
+    void OnMouseHover(int x,int y) override;
     void OnMouseMove(int x,int y) override;
     void OnLBtnUp(int,int) override;
     void OnWheel(int delta) override;

@@ -118,6 +118,22 @@ void CheckChatBattleOptionsUi(QGuiApplication& app,QQuickView& view,QtUiState* s
     const auto tapOptionArrow=[&](RECT r){pointer(options->m_x+r.left+1,options->m_y+(r.top+r.bottom)/2);};
     tapOptionArrow(options->GetLayout().scrollDown);Require(options->GetFirstRow()==1,"actual options lower arrow differs");
     tapOptionArrow(options->GetLayout().scrollUp);Require(options->GetFirstRow()==0 && !GetCapture(),"actual options upper arrow/release differs");
+    const auto filtersBeforeHover = g_session.m_battleMsgOnOffSet;
+    const auto hoverOption = [&](int x, int y) {
+        WindowProc(g_hMainWnd, WM_MOUSEMOVE, 0, MAKELPARAM(options->m_x + x, options->m_y + y));
+    };
+    hoverOption(50, 25);
+    Require(options->GetSelectedRow() == 0, "pointer entry did not highlight the first option");
+    hoverOption(50, 45);
+    Require(options->GetSelectedRow() == 1, "moving within the options window did not move the highlight");
+    adapter.syncChat();
+    Frames(app,view);
+    auto* hoveredRow = Find(view.rootObject(),"battleOptionRow1");
+    Require(hoveredRow && hoveredRow->property("modelData").toMap().value("selected").toBool(),
+        "Qt did not display the option under the pointer");
+    hoverOption(-1, 45);
+    Require(options->GetSelectedRow() == -1 && g_session.m_battleMsgOnOffSet == filtersBeforeHover,
+        "pointer exit left an option highlighted or changed a filter");
     capture("chat-options-default");
     pointer(options->m_x+50,options->m_y+17);
     Require(!g_session.m_battleMsgOnOffSet[0] && options->GetSelectedRow()==0
