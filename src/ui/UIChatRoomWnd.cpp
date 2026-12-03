@@ -36,25 +36,8 @@ void Text(HDC dc,RECT r,const std::string& text,u32 rgb){
     QPainter paint(&image);QFont font("Segoe UI");font.setPixelSize(12);paint.setFont(font);
     paint.setPen(QColor::fromRgb(rgb));paint.drawText(image.rect(),Qt::AlignLeft|Qt::AlignTop|Qt::TextSingleLine,QString::fromUtf8(text.c_str()));paint.end();
     AlphaBlendArgbToHdc(dc,r.left,r.top,image.width(),image.height(),reinterpret_cast<const unsigned int*>(image.constBits()),image.width(),image.height());
-#elif RO_PLATFORM_WINDOWS
-    const UINT layout = DT_LEFT | DT_TOP | DT_SINGLELINE | DT_NOPREFIX;
-    const int size = static_cast<int>(text.size());
-    const int count = MultiByteToWideChar(CP_UTF8, MB_ERR_INVALID_CHARS, text.data(), size, nullptr, 0);
-    if (count > 0) {
-        std::wstring wide(count, L'\0');
-        MultiByteToWideChar(CP_UTF8, MB_ERR_INVALID_CHARS, text.data(), size, wide.data(), count);
-        const int saved = SaveDC(dc);
-        if (!saved) return;
-        SelectObject(dc, shopui::GetUiFont());
-        SetBkMode(dc, TRANSPARENT);
-        SetTextColor(dc, RGB((rgb>>16)&255,(rgb>>8)&255,rgb&255));
-        DrawTextW(dc, wide.data(), count, &r, layout);
-        RestoreDC(dc, saved);
-    } else {
-        shopui::DrawWindowTextRect(dc,r,text,RGB((rgb>>16)&255,(rgb>>8)&255,rgb&255),layout);
-    }
 #else
-    shopui::DrawWindowTextRect(dc,r,text,RGB((rgb>>16)&255,(rgb>>8)&255,rgb&255),DT_LEFT|DT_TOP|DT_SINGLELINE|DT_NOPREFIX);
+    shopui::DrawUtf8WindowTextRect(dc,r,text,RGB((rgb>>16)&255,(rgb>>8)&255,rgb&255),DT_LEFT|DT_TOP|DT_SINGLELINE|DT_NOPREFIX);
 #endif
 }
 }

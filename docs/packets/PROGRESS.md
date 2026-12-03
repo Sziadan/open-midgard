@@ -7448,3 +7448,7 @@ Two independent builds reproduced `b091adb0` byte for byte. The staged Qt packag
 ## 2026-12-03 — Selected chat-room roster names
 
 The isolated Qt client displayed the accented room owner and delivered a whisper selected from the roster. The native Windows client displayed the Cyrillic owner using the selected code page. [Roster evidence](evidence/PK09.21-room.md#accented-roster-names)
+
+## 2026-12-03 — Selected chat-room titles
+
+The corrected Windows Qt client displayed the advertised title, joined the room, and renamed it to `Salle été` after ownership transfer. The selected server and observer received the matching legacy title bytes. The native Windows pass verified a Cyrillic advertised title. [Room title evidence](evidence/PK09.21-room.md#accented-room-titles)

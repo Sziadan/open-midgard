@@ -85,10 +85,13 @@ void ChatRoomSettingsReplay()
     };
     reject(13);make->SetTitleText("xBADx");reject(14);g_serviceType=ServiceAmerica;make->SetTitleText(u8"é");reject(190);
     make->SetTitleText("Room");make->SetPrivate(true);reject(15);make->SetPasswordText("abc");reject(16);
+    g_serviceType = ServiceFrance;
+    g_codePage = 1252;
+    make->SetTitleText(u8"Café");
     make->SetPasswordText("abcd");make->ChoosePeople(0);mode.m_isWaitingEnterRoom=7;
     Require(make->SubmitInput() && !g_windowMgr.m_chatRoomMakeWnd && !g_windowMgr.m_chatRoomWnd,"valid make did not dispatch/close without optimistic ownership");
-    const std::vector<u8> create={0xd5,0,19,0,2,0,0,'a','b','c','d',0,0,0,0,'R','o','o','m'};
-    Require(peer.ReceiveExact(create.size())==create && mode.m_lastChatroomInfo.title=="Room" && mode.m_lastChatroomInfo.pass=="abcd"
+    const std::vector<u8> create={0xd5,0,19,0,2,0,0,'a','b','c','d',0,0,0,0,'C','a','f',0xe9};
+    Require(peer.ReceiveExact(create.size())==create && mode.m_lastChatroomInfo.title==u8"Café" && mode.m_lastChatroomInfo.pass=="abcd"
         && mode.m_lastChatroomInfo.numPeople==0 && mode.m_lastChatroomInfo.roomId==0xffffffffu && mode.m_isWaitingEnterRoom==7,
         "actual D5 or source pending-copy/count/id/wait ownership changed");
     connection->Disconnect();make=static_cast<UIChatRoomSettingsWnd*>(g_windowMgr.MakeWindow(UIWindowMgr::WID_CHATROOMMAKE));make->SetTitleText("Latest");
@@ -100,13 +103,15 @@ void ChatRoomSettingsReplay()
     auto* change=g_windowMgr.m_chatRoomChangeWnd;Require(change && change->GetPeople()==2 && change->GetPeopleLabel().find("20")==0
         && change->GetTitleText()=="Prior" && change->HasSelectedTitle(),"source pending prefill/last-label/selection quirks changed");
     change->OnChar('N');Require(change->GetTitleText()=="N","change prefill title was not selected for replacement");
+    change->SetTitleText(u8"Étage");
     LoopbackPeer changePeer(*connection);Require(change->SubmitInput() && !g_windowMgr.m_chatRoomChangeWnd,"change dispatch/close failed");
-    const std::vector<u8> changed={0xde,0,16,0,2,0,0,'a','b','c','d',0,0,0,0,'N'};
+    const std::vector<u8> changed={0xde,0,20,0,2,0,0,'a','b','c','d',0,0,0,0,0xc9,'t','a','g','e'};
     Require(changePeer.ReceiveExact(changed.size())==changed && room->GetInfo().title=="Active" && room->GetInfo().numPeople==9
-        && mode.m_lastChatroomInfo.title=="N" && mode.m_lastChatroomInfo.numPeople==0 && mode.m_lastChatroomInfo.roomId==0xffffffffu,
+        && mode.m_lastChatroomInfo.title==u8"Étage" && mode.m_lastChatroomInfo.numPeople==0 && mode.m_lastChatroomInfo.roomId==0xffffffffu,
         "DE optimistically changed active info or lost source pending-copy fields");
-    dispatch(RoomListingFrame(0xdf,0x55667788,0x11223344,5,4,1,"Server title"));
-    Require(room->GetInfo().title=="Server title" && room->GetInfo().numPeople==4 && mode.m_lastChatroomInfo.title=="N","DF active update overwrote pending metadata");
+    dispatch(RoomListingFrame(0xdf,0x55667788,0x11223344,5,4,1,"Caf\xe9 du port"));
+    Require(room->GetInfo().title==u8"Café du port" && room->GetInfo().numPeople==4
+        && mode.m_lastChatroomInfo.title==u8"Étage","DF active update lost its title or overwrote pending metadata");
     room->OpenMemberMenu(0,0);room->SendMsg(nullptr,48,0,0,0);change=g_windowMgr.m_chatRoomChangeWnd;change->SetTitleText("BAD");Require(!change->SubmitInput(),"change bad-title validation bypassed filter");
     dispatch({0xd8,0,0x44,0x33,0x22,0x11});Require(!g_windowMgr.m_chatRoomWnd && !g_windowMgr.m_chatRoomChangeWnd && g_windowMgr.m_roomMessageBox,
         "D8 did not remove settings/active owners while retaining the modal safely");

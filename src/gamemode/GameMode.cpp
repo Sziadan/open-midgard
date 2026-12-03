@@ -12974,9 +12974,10 @@ bool CGameMode::SendChatRoomSettings(const ro::chat::RoomInfo& info,bool change)
     // Original mode48/49 update pending metadata before attempting the send.
     m_lastChatroomInfo=info;std::array<std::uint8_t,8> password{};
     std::copy_n(info.pass.begin(),(std::min)(info.pass.size(),password.size()),password.begin());
+    const auto title = ro::EncodeSourceName(info.title).value_or(info.title);
     std::vector<std::uint8_t> packet;
-    const bool built=change?ro::chat::BuildRoomChangeRequest(static_cast<u16>(info.maxNumPeople),static_cast<u8>(info.roomType),password,info.title,packet)
-        :ro::chat::BuildRoomCreateRequest(static_cast<u16>(info.maxNumPeople),static_cast<u8>(info.roomType),password,info.title,packet);
+    const bool built=change?ro::chat::BuildRoomChangeRequest(static_cast<u16>(info.maxNumPeople),static_cast<u8>(info.roomType),password,title,packet)
+        :ro::chat::BuildRoomCreateRequest(static_cast<u16>(info.maxNumPeople),static_cast<u8>(info.roomType),password,title,packet);
     return built && CRagConnection::instance()->SendPacket(reinterpret_cast<const char*>(packet.data()),static_cast<int>(packet.size()));
 }
 

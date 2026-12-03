@@ -793,7 +793,10 @@ LRESULT CALLBACK WindowProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam)
         }
         const wchar_t character=static_cast<wchar_t>(wParam);
         char bytes[8]{};
-        const UINT codePage = g_windowMgr.GetFocusedCompanionNameEdit() ? ro::SelectedSourceTextCodePage() : CP_ACP;
+        const auto* roomSettings = dynamic_cast<const UIChatRoomSettingsWnd*>(g_windowMgr.m_editWindow);
+        const bool roomTitleFocused = roomSettings && roomSettings->m_show && !roomSettings->IsPasswordFocused();
+        const UINT codePage = roomTitleFocused ? CP_UTF8
+            : g_windowMgr.GetFocusedCompanionNameEdit() ? ro::SelectedSourceTextCodePage() : CP_ACP;
         const int count=WideCharToMultiByte(codePage,0,&character,1,bytes,sizeof(bytes),nullptr,nullptr);
         for(int i=0;i<count;++i)g_windowMgr.OnChar(bytes[i]);
         return 0;

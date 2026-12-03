@@ -42,6 +42,7 @@ void HandleRoomListing(CGameMode& mode,const PacketView& packet)
 {
     ro::chat::RoomListing listing;
     if(!ro::chat::ParseRoomListing(packet.data,packet.packetLength,listing))return;
+    listing.info.title = ro::DecodeSourceName(listing.info.title);
     const u32 roomId = listing.info.roomId;
     if (packet.packetId == 0x00df) {
         auto* room = g_windowMgr.m_chatRoomWnd;

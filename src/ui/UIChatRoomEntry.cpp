@@ -22,7 +22,7 @@ void PaintText(HDC dc,RECT r,const std::string& text)
     paint.drawText(image.rect(),Qt::AlignLeft|Qt::AlignTop|Qt::TextSingleLine,QString::fromUtf8(text.c_str()));paint.end();
     AlphaBlendArgbToHdc(dc,r.left,r.top,image.width(),image.height(),reinterpret_cast<const unsigned int*>(image.constBits()),image.width(),image.height());
 #else
-    shopui::DrawWindowTextRect(dc,r,text,RGB(0,0,0),DT_LEFT|DT_TOP|DT_SINGLELINE|DT_NOPREFIX);
+    shopui::DrawUtf8WindowTextRect(dc,r,text,RGB(0,0,0),DT_LEFT|DT_TOP|DT_SINGLELINE|DT_NOPREFIX);
 #endif
 }
 bool Contains(RECT r,int x,int y)

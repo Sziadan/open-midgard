@@ -346,6 +346,28 @@ inline void DrawWindowTextRect(HDC hdc, const RECT& rect, const std::string& tex
 #endif
 }
 
+inline void DrawUtf8WindowTextRect(HDC hdc, RECT rect, const std::string& text, COLORREF color, UINT format)
+{
+#if RO_PLATFORM_WINDOWS && !RO_ENABLE_QT6_UI
+    if (!hdc || text.empty() || rect.right <= rect.left || rect.bottom <= rect.top) return;
+    const int size = static_cast<int>(text.size());
+    const int count = MultiByteToWideChar(CP_UTF8, MB_ERR_INVALID_CHARS, text.data(), size, nullptr, 0);
+    if (count > 0) {
+        std::wstring wide(count, L'\0');
+        MultiByteToWideChar(CP_UTF8, MB_ERR_INVALID_CHARS, text.data(), size, wide.data(), count);
+        const int saved = SaveDC(hdc);
+        if (!saved) return;
+        SelectObject(hdc, GetUiFont());
+        SetBkMode(hdc, TRANSPARENT);
+        SetTextColor(hdc, color);
+        DrawTextW(hdc, wide.data(), count, &rect, format);
+        RestoreDC(hdc, saved);
+        return;
+    }
+#endif
+    DrawWindowTextRect(hdc, rect, text, color, format);
+}
+
 inline RECT MakeRect(int x, int y, int w, int h)
 {
     RECT rc = { x, y, x + w, y + h };

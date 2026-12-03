@@ -26,7 +26,7 @@ void Text(HDC dc,RECT r,const std::string& text,bool wrap=false,u32 rgb=0)
     painter.drawText(image.rect(),Qt::AlignLeft|Qt::AlignTop|(wrap?Qt::TextWordWrap:Qt::TextSingleLine),QString::fromUtf8(text.c_str()));painter.end();
     AlphaBlendArgbToHdc(dc,r.left,r.top,image.width(),image.height(),reinterpret_cast<const unsigned int*>(image.constBits()),image.width(),image.height());
 #else
-    shopui::DrawWindowTextRect(dc,r,text,RGB((rgb>>16)&255,(rgb>>8)&255,rgb&255),DT_LEFT|DT_TOP|DT_NOPREFIX|(wrap?DT_WORDBREAK:DT_SINGLELINE));
+    shopui::DrawUtf8WindowTextRect(dc,r,text,RGB((rgb>>16)&255,(rgb>>8)&255,rgb&255),DT_LEFT|DT_TOP|DT_NOPREFIX|(wrap?DT_WORDBREAK:DT_SINGLELINE));
 #endif
 }
 RoomSettingsButton Button(const std::string& skin,int id,int x,int y,const char* a,const char* b,const char* c)

@@ -130,6 +130,8 @@ void CheckChatRoomSettingsUi(QGuiApplication& app,QQuickView& view,QtUiState* st
     mode.m_lastChatroomInfo={"Prior","abcd",0,3,2,0x11223344};g_windowMgr.m_chatRoomWnd->AddMember(g_session.GetPlayerName(),0);g_windowMgr.m_chatRoomWnd->OpenMemberMenu(0,0);g_windowMgr.m_chatRoomWnd->SendMsg(nullptr,48,1,0,0);
     auto* change=g_windowMgr.m_chatRoomChangeWnd;Require(change && change->GetPeople()==2 && change->GetPeopleLabel().find("20")==0,"actual settings prefill quirks changed");
     WindowProc(g_hMainWnd,WM_CHAR,'N',0);Require(change->GetTitleText()=="N","native selected title was not replaced");
+    WindowProc(g_hMainWnd, WM_CHAR, 0x00e9, 0);
+    Require(change->GetTitleText() == u8"Né", "Windows character input did not preserve the accented title");
     SetRuntimeUiScalePercent(125);capture("chat-settings-change-125");
     change->SetTitleText("");WindowProc(g_hMainWnd,WM_KEYDOWN,VK_RETURN,0);capture("chat-settings-validation-125");
     g_windowMgr.DeleteWindow(change);WindowProc(g_hMainWnd,WM_KEYDOWN,VK_RETURN,0);
