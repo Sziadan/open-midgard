@@ -332,6 +332,58 @@ def verify_who_count(record):
             "WHO notices were absent, out of order, or routed to battle chat")
 
 
+def verify_rankings(record):
+    client = verify_file(record["client"])
+    evidence = {role: verify_file(item) for role, item in record["evidence"].items()}
+    result = json.loads(evidence["result"].read_text(encoding="utf-8"))
+    require(result["client_sha256"] == record["client"]["sha256"] and client.name == "open-midgard.exe",
+            "ranking capture belongs to a different Windows executable")
+
+    requests = evidence["c2s"].read_bytes()
+    replies = evidence["s2c"].read_bytes()
+    normal = evidence["normal_export"].read_bytes().splitlines()
+    battle = set(evidence["battle_export"].read_bytes().splitlines())
+    cases = (
+        (0x0217, 0x0219, "Blacksmith"),
+        (0x0218, 0x021A, "Alchemist"),
+        (0x0225, 0x0226, "Taekwon"),
+        (0x0237, 0x0238, "Killer"),
+    )
+    require(len(result["rankings"]) == len(cases), "expected four captured rankings")
+    previous_request = previous_reply = previous_heading = -1
+    for ranking, (request_opcode, reply_opcode, title) in zip(result["rankings"], cases):
+        request = struct.pack("<H", request_opcode)
+        request_offset = ranking["request_stream_offset"]
+        reply_offset = ranking["reply_stream_offset"]
+        reply = replies[reply_offset:reply_offset + 282]
+        require(request_offset > previous_request and reply_offset > previous_reply
+                and requests[request_offset:request_offset + 2] == request
+                and len(reply) == ranking["reply_length"] == 282
+                and reply[:2] == struct.pack("<H", reply_opcode),
+                f"{title} ranking request or reply differs from its capture")
+        previous_request, previous_reply = request_offset, reply_offset
+
+        rows = [
+            [reply[2 + 24 * index:26 + 24 * index].split(b"\0", 1)[0].decode("ascii"),
+             struct.unpack_from("<I", reply, 242 + 4 * index)[0]]
+            for index in range(10)
+        ]
+        require(rows == ranking["rows"], f"{title} ranking rows differ from the captured reply")
+        heading = f"--- {title} Rank ---".encode()
+        require(normal.count(heading) == 1, f"{title} ranking heading is missing or duplicated")
+        heading_index = normal.index(heading)
+        expected = [heading]
+        for index, (character, points) in enumerate(rows, 1):
+            prefix = "" if index == 10 else " "
+            expected.append(f"{prefix}[ {index} ] {character:>16}  :  {points:4} POINT".encode())
+        expected.append(b"--------------------")
+        require(heading_index > previous_heading
+                and normal[heading_index:heading_index + len(expected)] == expected
+                and battle.isdisjoint(expected),
+                f"{title} ranking was missing, out of order, or routed to battle chat")
+        previous_heading = heading_index
+
+
 def main():
     manifest = json.loads(MANIFEST.read_text(encoding="utf-8"))
     require(manifest["schema"] == 1, "unsupported release input schema")
@@ -350,6 +402,8 @@ def main():
                                        8208, (8208,), bytes.fromhex("9b02"), sp_cost=15)
     if "isolated_who_count" in manifest:
         verify_who_count(manifest["isolated_who_count"])
+    if "isolated_rankings" in manifest:
+        verify_rankings(manifest["isolated_rankings"])
     for record in manifest["tracked_inputs"]:
         verify_file(record)
     tracker = json.loads((ROOT / "docs/packets/state.json").read_text(encoding="utf-8"))

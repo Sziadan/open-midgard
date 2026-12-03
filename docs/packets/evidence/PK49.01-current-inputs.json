@@ -273,8 +273,8 @@
     },
     {
       "path": "docs/packets/evidence/PK46.02-c2s-map-request-inventory.csv",
-      "sha256": "077f073dc9f39aa17928b7c65d9fe46c37dfaa79ce0d3449329fada62e9a3939",
-      "bytes": 48279
+      "sha256": "b8453124dddaaee7f94ae67669eb0e4198ce541154dc43bcdb218386cb0e7307",
+      "bytes": 48807
     },
     {
       "path": "docs/packets/evidence/PK48.04-remaining-acceptance.md",
@@ -288,8 +288,8 @@
     },
     {
       "path": "tools/check_packet_release_inputs.py",
-      "sha256": "962d8c93727fdb683cbe81afa411e9593fc5aaaebaaaa88ad7b770ce0cd953a6",
-      "bytes": 22673
+      "sha256": "3707405128128d6a87dc672ec2d73987c1bdc3e840da19f7e54d36c92718b794",
+      "bytes": 25630
     }
   ],
   "baseline_open_steps": [
@@ -2298,6 +2298,85 @@
       },
       "relay": {
         "path": "build-pk49-current/release-inputs-464dc008/world-who-count/packaged-who-464dc008-relay.py",
+        "bytes": 1633,
+        "sha256": "dea315267ccabfe5e8c2dff3df9e96e4d2843935dfb0b247d79205f8b55ecd27"
+      }
+    }
+  },
+  "isolated_rankings": {
+    "client": {
+      "path": "build-pk49-current/release-inputs-ec4b3324/candidate/open-midgard.exe",
+      "bytes": 21933161,
+      "sha256": "fee1b3fe78618222ef032f44bf360e53bfba4f236c0bb075a7eb84ba5c447dbb"
+    },
+    "evidence": {
+      "result": {
+        "path": "build-pk49-current/release-inputs-ec4b3324/world-rankings/ranking-result.json",
+        "bytes": 3362,
+        "sha256": "e6962e563614a38f15e24593ae19eb6c3895178c3a90a909f6fbbbdb5c65c29e"
+      },
+      "client_trace": {
+        "path": "build-pk49-current/release-inputs-ec4b3324/world-rankings/client.log",
+        "bytes": 1851499,
+        "sha256": "86cda9ce894b2294def18c6f0307a06f5331dc48ec3a05a5a971ef97c1ede9ef"
+      },
+      "c2s": {
+        "path": "build-pk49-current/release-inputs-ec4b3324/world-rankings/wire-0-c2s.bin",
+        "bytes": 74,
+        "sha256": "4daa4d3691da6162ac915f88107ad4b42e147fc99cf47a183144d3e73703afd8"
+      },
+      "s2c": {
+        "path": "build-pk49-current/release-inputs-ec4b3324/world-rankings/wire-0-s2c.bin",
+        "bytes": 2964,
+        "sha256": "b23337cdc7fb4bff295af07ac01c6940eb4942ca84bd01a75e8107bb08e2b49a"
+      },
+      "c2s_chunks": {
+        "path": "build-pk49-current/release-inputs-ec4b3324/world-rankings/wire-0-c2s.jsonl",
+        "bytes": 685,
+        "sha256": "bf75103692b10a60e75707c0fffbe40a269e16a94274a5dd682847eace997df5"
+      },
+      "s2c_chunks": {
+        "path": "build-pk49-current/release-inputs-ec4b3324/world-rankings/wire-0-s2c.jsonl",
+        "bytes": 1014,
+        "sha256": "50c1f38d8b6d56a9afc8762a49429bb62a20f0d7a51790c86ba5875b83ba2791"
+      },
+      "normal_export": {
+        "path": "build-pk49-current/release-inputs-ec4b3324/world-rankings/ranking-normal-export.txt",
+        "bytes": 1783,
+        "sha256": "f343bda2a4968ec465334dbde785bba48891054a9bb4b4fc337acec19ff0acfd"
+      },
+      "battle_export": {
+        "path": "build-pk49-current/release-inputs-ec4b3324/world-rankings/ranking-battle-export.txt",
+        "bytes": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "seed": {
+        "path": "build-pk49-current/release-inputs-ec4b3324/world-rankings/fame-seed.tsv",
+        "bytes": 158,
+        "sha256": "37e3d5f9ff01b57511f5d05f3e826aa5eadaa9b644df2c06874573f6242e76ae"
+      },
+      "modules": {
+        "path": "build-pk49-current/release-inputs-ec4b3324/world-rankings/client-loaded-modules.log",
+        "bytes": 1718,
+        "sha256": "ea4d4eada280a7535d86ace14f4a30c58b56a45447798fccb35626876db7bcdd"
+      },
+      "fixture": {
+        "path": "build-pk49-current/release-inputs-ec4b3324/world-rankings/verify-packaged-rankings-ec4b3324-desktop.py",
+        "bytes": 9223,
+        "sha256": "a0853dbccbc4183aa1ddec1225a1ffd3fdde91373028e832bd1959e1842bf170"
+      },
+      "windows_driver": {
+        "path": "build-pk49-current/release-inputs-ec4b3324/world-rankings/drive-packaged-rankings-ec4b3324.ps1",
+        "bytes": 2893,
+        "sha256": "710d59a6f6c26958048b83b1045bfd5df07da28007fafe77fa00687cc0ad82e5"
+      },
+      "window_input": {
+        "path": "build-pk49-current/release-inputs-ec4b3324/world-rankings/packaged-rankings-ec4b3324-driver.py",
+        "bytes": 5610,
+        "sha256": "95980b07543c1914c2c0a9c527977926220657bc32f74d369b31e8fb743db92d"
+      },
+      "relay": {
+        "path": "build-pk49-current/release-inputs-ec4b3324/world-rankings/packaged-rankings-ec4b3324-relay.py",
         "bytes": 1633,
         "sha256": "dea315267ccabfe5e8c2dff3df9e96e4d2843935dfb0b247d79205f8b55ecd27"
       }
