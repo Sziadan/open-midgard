@@ -1,3 +1,4 @@
+#include <algorithm>
 #include <array>
 #include <cstdint>
 #include <cstdio>
@@ -11,6 +12,21 @@ struct vector3d { float x = 0, y = 0, z = 0; };
 
 u32 now = 1000;
 u32 timeGetTime() { return now; }
+namespace ro::timer {
+std::int32_t TickDelta(u32 lhs, u32 rhs) { return static_cast<std::int32_t>(lhs - rhs); }
+}
+
+constexpr float kDefaultMotionDelay = 4.0f;
+constexpr int kMoveStateId = 1;
+constexpr int kAttackStateId = 2;
+constexpr int kSecondAttackStateId = 9;
+constexpr int kDeathStateId = 3;
+constexpr int kGameActorCastingStateId = 8;
+
+struct CActRes {
+    int GetMotionCount(int action) const { return action == 102 ? 6 : 0; }
+    float GetDelay(int) const { return 1.0f; }
+};
 
 struct ForceAnimTick { u32 aid = 0, tick = 0; };
 struct CSession {
@@ -37,6 +53,9 @@ struct EffectEvent { const void* actor = nullptr; int effect = 0; };
 std::vector<EffectEvent> effectEvents;
 struct CGameActor : CRenderObject {
     u32 m_gid = 0;
+    u32 m_stateStartTick = 0, m_vanishTime = 0;
+    int m_stateId = 0, m_isMoving = 0, m_motionType = 0;
+    float m_attackMotion = 0.0f, m_motionSpeed = 1.0f;
     int forceAnimationCalls = 0;
     int lastAct = 0, lastMotion = 0, lastMaximum = 0;
     int lastFinishAct = 0, lastFinishMotion = 0, lastAnimate = 0, lastLoop = 0;
@@ -106,6 +125,21 @@ int main() {
         && effectEvents[2].actor == &target && effectEvents[2].effect == 273,
         "skill272 launches target262, self263, target273 in source order");
 
+    now = 2000;
+    actor.m_stateStartTick = now;
+    writeLE32(6, 762);
+    HandleComboDelay(mode, PacketView{packet.data(), static_cast<unsigned int>(packet.size())});
+    actor.ApplyComboSkill272(&target);
+    now += 500;
+    CActRes monkActions;
+    check(actor.m_forceStateEndTick == 2762 && IsTransientActionActive(actor, &monkActions, 102),
+        "billboard keeps Chain Combo past the underlying ordinary clip duration");
+    check(!IsTransientActionActive(actor, nullptr, 102),
+        "forced presentation still requires an action resource");
+    actor.m_isForceState = 0;
+    check(!IsTransientActionActive(actor, &monkActions, 102),
+        "billboard resumes ordinary clip timing once forced motion clears");
+
     now = 0xfffffff0u;
     writeLE32(6, 32);
     HandleComboDelay(mode, PacketView{packet.data(), static_cast<unsigned int>(packet.size())});
@@ -123,6 +157,6 @@ int main() {
     check(actor.m_forceStateEndTick == now && actor.m_forceStateStartTick == now,
         "skill272 with no cached delay expires on its first motion update");
 
-    if (failures == 0) std::puts("Combo delay to skill272 integration passed; no pose/render/input acceptance claimed.");
+    if (failures == 0) std::puts("Combo delay, skill 272 and billboard action selection checks passed.");
     return failures == 0 ? 0 : 1;
 }

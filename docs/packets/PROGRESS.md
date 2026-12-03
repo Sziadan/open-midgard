@@ -7340,3 +7340,9 @@ Commit subject `packet(PK49.04): pin updated companion input candidate`.
 The clean application build matched the `9d370580` staged executable and passed all 230 checks with sound effects muted. The standalone checkout passed all 484. The release-input manifest pins the reports, inventories and application executable. The deployed scenarios remain open. The next local PK45.03 check is selected-server Chain Combo pose playback. [Regression evidence](evidence/PK49.04-independent-windows-build.md#full-local-regression-for-the-companion-input-candidate) [Playback setup](evidence/PK45.03-combo-delay.md#selected-server-setup-for-skill-272-playback)
 
 Commit subject `packet(PK49.04): verify full staged Windows regression gate`.
+
+## 2026-12-03 — PK45.03 live Chain Combo forced pose
+
+The selected server sent a 762 ms combo duration. The previous Windows build rendered the follow-up pose for 47 ms. The fixed renderer held the same pose for 766 ms, then returned to idle. Both application replays and three standalone checks passed. Skill 273 Combo Finish playback remains open. [Live verification and captures](evidence/PK45.03-combo-delay.md#isolated-windows-skill-272-pose-playback)
+
+Commit subject `fix(PK45.03): keep forced poses through the motion deadline`.

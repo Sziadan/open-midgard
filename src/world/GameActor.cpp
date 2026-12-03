@@ -1711,6 +1711,12 @@ bool IsTransientActionActive(const CGameActor& actor, CActRes* actRes, int actio
         return false;
     }
 
+    // ProcessForcedMotion owns the lifetime of a forced pose. The ordinary
+    // state clock may belong to an earlier attack or to the idle animation.
+    if (actor.m_isForceState || actor.m_isForceState2 || actor.m_isForceState3) {
+        return ResolveAvailableActionIndex(actRes, action) >= 0;
+    }
+
     const int actionBand = action & ~7;
     if (actor.m_stateId == 0 && (actionBand == 0 || actionBand == 8 || actionBand == 16)) {
         return false;

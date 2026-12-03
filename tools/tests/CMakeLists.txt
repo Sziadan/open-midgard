@@ -127,6 +127,10 @@ extract_body(combo_force_animation "${combo_actor_impl_source}"
     "void CRenderObject::SetForceAnimation(" "void CRenderObject::SetForceAnimation2(")
 extract_body(combo_force_end_tick "${combo_actor_impl_source}"
     "void CRenderObject::SetForceAnimEndTick(" "void CGameActor::SetNpcState(")
+extract_body(combo_action_index "${combo_actor_impl_source}"
+    "int ResolveAvailableActionIndex(" "int ResolveTimedMotionIndex(")
+extract_body(combo_billboard_action "${combo_actor_impl_source}"
+    "bool IsTransientActionActive(" "CActRes* ResolveRuntimeActorActRes(")
 string(FIND "${combo_actor_source}" "void CGameActor::Am_Skill(const int* arg1)" combo_am_skill_start)
 if(combo_am_skill_start LESS 0)
     message(FATAL_ERROR "Could not locate production CGameActor::Am_Skill for combo-delay fixture")
@@ -141,7 +145,7 @@ math(EXPR combo_skill272_length "${combo_skill272_end} - ${combo_skill272_start}
 string(SUBSTRING "${combo_am_skill_source}" ${combo_skill272_start} ${combo_skill272_length} combo_skill272_case)
 file(WRITE "${CMAKE_CURRENT_BINARY_DIR}/ComboDelayIntegrationBodies.inc"
     "${skill_packet_actor_lookup}\n${combo_body}\n${combo_delay_packet_handler}\n"
-    "${combo_force_animation}\n${combo_force_end_tick}\n"
+    "${combo_force_animation}\n${combo_force_end_tick}\n${combo_action_index}\n${combo_billboard_action}\n"
     "void CGameActor::ApplyComboSkill272(CGameActor* target) { switch (272) {\n${combo_skill272_case}\ndefault: break; } }\n")
 set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS
     ../../src/gamemode/GameModePacket.cpp ../../src/session/Session.cpp
