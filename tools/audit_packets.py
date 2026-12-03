@@ -84,9 +84,13 @@ def probe_client_registry(profile=23):
 #include "network/GronPacket.h"
 namespace ro::net {
 ''' + '\n'.join(factories) + f'''
-const MapReceiveProfile& GetActiveMapReceiveProfile(){{
-    static const auto profile=MakePacketVer{profile}ReceiveProfile();
+const PacketProfileSet& GetActivePacketProfile(){{
+    static const PacketProfileSet profile{{PacketVersionId::PacketVer{profile}, nullptr,
+        {{}}, {{}}, {{}}, {{}}, MakePacketVer{profile}ReceiveProfile()}};
     return profile;
+}}
+const MapReceiveProfile& GetActiveMapReceiveProfile(){{
+    return GetActivePacketProfile().mapReceive;
 }}
 }}
 ''' + '''

@@ -340,6 +340,7 @@ opcode,profile23_size,profile23_handler,profile23_state,profile23_replaced_handl
 0x02F0,10,HandleNpcProgress,dispatchable,,10,HandleNpcProgress,dispatchable,,AUDIT-0x02F0,map,S2C,APPLICABLE_AND_FULLY_IMPLEMENTED_VERIFIED,PK21,PK01;PK02;PK47;PK48,PK21.04,,10,,973,0
 0x02F2,2,HandleNpcProgressCancel,dispatchable,,2,HandleNpcProgressCancel,dispatchable,,AUDIT-0x02F2,map,S2C,APPLICABLE_AND_FULLY_IMPLEMENTED_VERIFIED,PK21,PK01;PK02;PK47;PK48,PK21.04,,2,,975,0
 0x043F,25,HandlePacket043F,dispatchable,,25,HandlePacket043F,dispatchable,,AUDIT-0x043F,map,unresolved,INACTIVE_FOR_SELECTED_SOURCE_CONFIG,PK22,PK01;PK02;PK47;PK48;PK45,PK22.TIMED-STATUS-043F,,,,,
+0x07D9,0,HandleShortcutKeyList,unframed,,0,HandleShortcutKeyList,unframed,,,,,,,,,,,,,
 0x07E2,8,HandleLocalizedValueNotice,dispatchable,,8,HandleLocalizedValueNotice,dispatchable,,AUDIT-0x07E2,map,S2C,APPLICABLE_AND_FULLY_IMPLEMENTED_VERIFIED,PK47,PK01;PK02;PK48,PK47.04-LOCALIZED-VALUE,,,,,
 0x07F7,-1,HandleActorMoveSkeleton,dispatchable,,-1,HandleActorMoveSkeleton,dispatchable,,AUDIT-0x07F7,map,S2C,INACTIVE_FOR_SELECTED_SOURCE_CONFIG,PK45,PK01;PK02;PK47;PK48,PK47.04-LATER-ACTOR-07F7-07F9,,,,,
 0x07F8,-1,HandleActorSpawnSkeleton,dispatchable,,-1,HandleActorSpawnSkeleton,dispatchable,,AUDIT-0x07F8,map,S2C,INACTIVE_FOR_SELECTED_SOURCE_CONFIG,PK24,PK01;PK02;PK47;PK48;PK45,PK47.04-LATER-ACTOR-07F7-07F9,,,,,

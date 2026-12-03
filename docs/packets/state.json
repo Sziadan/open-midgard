@@ -1848,7 +1848,7 @@
         "docs/packets/evidence/PK45.03-map-receive-crosswalk.csv",
         "docs/packets/evidence/PK48.04-world-entry-and-companion-candidate.md"
       ],
-      "commit_subject": "test(PK45.03): verify selected Auto Spell exchange"
+      "commit_subject": "fix(PK45.03): verify ground item placement and restore map audit"
     },
     "PK45.04": {
       "status": "IN_PROGRESS",

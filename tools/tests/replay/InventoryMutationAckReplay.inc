@@ -75,12 +75,18 @@ void InventoryMutationAckReplay()
             && i->m_deleteTime==0x10203040 && i->m_isYours==1;
     };
 
-    const std::vector<u8> floorEntry{0x9d,0,0x44,0x33,0x22,0x11,0xf5,1,1,12,0,14,0,3,0,5,6};
+    const std::vector<u8> floorEntry{0x9d,0,0x44,0x33,0x22,0x11,0xf5,1,1,12,0,14,0,3,0,3,12};
     constexpr u32 floorGid = 0x11223344;
     constexpr u32 dropGid = 0x11223345;
-    const std::vector<u8> floorDrop{0x9e,0,0x45,0x33,0x22,0x11,0xf5,1,1,12,0,14,0,7,8,4,0};
+    const std::vector<u8> floorDrop{0x9e,0,0x45,0x33,0x22,0x11,0xf5,1,1,12,0,14,0,9,6,4,0};
     {
+        C3dAttr attr;
+        attr.m_width = 40;
+        attr.m_height = 50;
+        attr.m_zoom = 8;
+        attr.m_cells.resize(2000);
         CWorld world;
+        world.m_attr = &attr;
         mode.m_world = &world;
         const auto floorAid = g_session.m_aid;
         const auto floorGidBefore = g_session.m_gid;
@@ -101,8 +107,18 @@ void InventoryMutationAckReplay()
             "floor entry did not materialize one world item");
         const auto* item = world.m_itemList.front();
         Require(item->m_aid==floorGid && item->m_itemId==501 && item->m_amount==3 && item->m_identified==1
-            && item->m_tileX==12 && item->m_tileY==14 && item->m_subX==5 && item->m_subY==6
+            && item->m_tileX==12 && item->m_tileY==14 && item->m_subX==3 && item->m_subY==12
             && item->m_isVisible && !item->m_isJumping, "existing floor item fields differ");
+        Require(item->m_pos.x == -62.5f && item->m_pos.z == -82.0f,
+            "existing item did not use sixteenths from the cell edge");
+        auto refreshedEntry = floorEntry;
+        refreshedEntry[15] = 12;
+        refreshedEntry[16] = 3;
+        receive(refreshedEntry);
+        update();
+        Require(world.m_itemList.size() == 1 && world.m_itemList.front() == item
+            && item->m_pos.x == -58.0f && item->m_pos.z == -86.5f && !item->m_isJumping,
+            "floor entry refresh did not move the existing idle item to its updated subcell");
         receive(floorDrop);
         const auto stagedDrop=mode.m_groundItemList.find(dropGid);
         Require(stagedDrop!=mode.m_groundItemList.end() && stagedDrop->second.pendingDropAnimation,
@@ -113,8 +129,10 @@ void InventoryMutationAckReplay()
         Require(world.m_itemList.size()==2 && liveDrop!=world.m_itemList.end(),
             "floor drop did not materialize beside the existing item");
         const auto* dropped=*liveDrop;
-        Require(dropped->m_amount==4 && dropped->m_subX==7 && dropped->m_subY==8,
+        Require(dropped->m_amount==4 && dropped->m_subX==9 && dropped->m_subY==6,
             "dropped floor item rendered with the wrong fields");
+        Require(dropped->m_pos.x == -59.5f && dropped->m_pos.z == -85.0f,
+            "dropped item did not use its own subcell fields in world space");
         Require(dropped->m_isJumping && !stagedDrop->second.pendingDropAnimation,
             "world update did not start the queued drop animation");
         auto invalidDrop = floorDrop;

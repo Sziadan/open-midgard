@@ -8589,13 +8589,10 @@ bool WorldToAttrCell(const CWorld* world, float worldX, float worldZ, int* outTi
     return true;
 }
 
-float NormalizeGroundItemSubOffset(u8 value)
+float GroundItemSubcellOffsetFromCenter(u8 subcell, float zoom)
 {
-    if (value <= 5) {
-        return (static_cast<float>(value) - 2.0f) / 5.0f;
-    }
-
-    return static_cast<float>(value) / 255.0f - 0.5f;
+    // The packet measures the subcell from the cell edge in sixteenths.
+    return (static_cast<float>(subcell) / 16.0f - 0.5f) * zoom;
 }
 
 void SyncGroundItemsToWorld(CGameMode& mode)
@@ -8650,9 +8647,9 @@ void SyncGroundItemsToWorld(CGameMode& mode)
         liveItem->m_itemName = g_ttemmgr.GetDisplayName(state.itemId, state.identified != 0);
         liveItem->m_resourceName = g_ttemmgr.GetResourceName(state.itemId, state.identified != 0);
         liveItem->m_pos.x = TileToWorldCoordX(mode.m_world, state.tileX)
-            + NormalizeGroundItemSubOffset(state.subX) * zoom * 0.35f;
+            + GroundItemSubcellOffsetFromCenter(state.subX, zoom);
         liveItem->m_pos.z = TileToWorldCoordZ(mode.m_world, state.tileY)
-            + NormalizeGroundItemSubOffset(state.subY) * zoom * 0.35f;
+            + GroundItemSubcellOffsetFromCenter(state.subY, zoom);
         liveItem->m_pos.y = mode.m_world->m_attr
             ? mode.m_world->m_attr->GetHeight(liveItem->m_pos.x, liveItem->m_pos.z)
             : 0.0f;
