@@ -7140,3 +7140,9 @@ Commit subject `fix(PK45.03): verify Cursed Circle staged release`.
 The staged Windows client and patched selected services verified the nonfinal icon release and the second target's natural expiry at seven seconds. The release manifest now binds the binaries, pre-renewal skill data, patches, and paired capture. The release checker also compares outstanding discovery rows with the current ledger. Earlier suite reports remain tied to their own build. [Staged scenario](evidence/PK45.03-blade-stop.md#natural-final-expiry-on-the-staged-package)
 
 Commit subject `packet(PK49.03): pin Cursed Circle staged expiry`.
+
+## 2026-12-03 — PK45.03 NPC Cursed Circle expiry
+
+The selected pre-renewal compatibility patch restores level-one NPC Cursed Circle and counts actual bindings. A live Poring cast held two players. The first target cleared independently. The final target's natural expiry sent the reversed pair release without a caster icon, and the muted Windows observer restored both remaining actors. The focused Blade Stop replay passed. [NPC Cursed Circle evidence](evidence/PK45.03-blade-stop.md#live-npc-cursed-circle-without-a-caster-icon)
+
+Commit subject `fix(PK45.03): restore selected NPC Cursed Circle`.
