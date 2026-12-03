@@ -18,6 +18,7 @@
 #include "ui/UITransBalloonText.h"
 #include "ui/ChatScrollBarUi.h"
 #include "QtUiStateAdapter.h"
+#include "core/SourceTextCodec.h"
 
 #include "QtUiState.h"
 #include "QtCommerce.h"
@@ -4200,14 +4201,14 @@ std::string BuildHoverActorLabel(const std::string& actorName, const NamePair* c
         return std::string();
     }
 
-    std::string label = actorName;
+    std::string label = ro::DecodeSourceName(actorName);
     std::string partyName = cachedEntry ? cachedEntry->partyName : std::string();
     if (partyName.empty()) {
         partyName = ResolveFallbackPartyNameForHoverActor(actorName, actor);
     }
     if (!partyName.empty()) {
         label += " (";
-        label += partyName;
+        label += ro::DecodeSourceName(partyName);
         label += ")";
     }
 
@@ -4216,12 +4217,12 @@ std::string BuildHoverActorLabel(const std::string& actorName, const NamePair* c
     const std::string guildName = localGuild?g_session.m_localGuild.name:cachedEntry ? cachedEntry->guildName : std::string();
     if (!guildName.empty()) {
         label += "\n";
-        label += guildName;
+        label += ro::DecodeSourceName(guildName);
 
         const std::string guildTitle = localGuild?g_session.m_localGuild.title:cachedEntry ? cachedEntry->guildTitle : std::string();
         if (!guildTitle.empty()) {
             label += " [";
-            label += guildTitle;
+            label += ro::DecodeSourceName(guildTitle);
             label += "]";
         }
     }

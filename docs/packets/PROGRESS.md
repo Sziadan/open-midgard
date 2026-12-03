@@ -7432,3 +7432,7 @@ The French-client and Latin-1 server fixture exposed a wrong-byte exclusion that
 ## 2026-12-03 — Selected non-ASCII whisper recipients
 
 The same isolated configuration reproduced a character-not-found reply when the main editor sent a UTF-8 recipient name to the Latin-1 character database. The corrected client delivered both the typed and player-menu whispers using the correct recipient bytes. See the [accented recipient evidence](evidence/PK46.02-map-whisper-request.md#accented-recipient-names-in-the-windows-client).
+
+## 2026-12-03 — Selected actor hover name
+
+The isolated French Windows client displayed the accented name from the selected `0195` reply after the Qt label fix. Before and after traces show one `008C` request for the peer and the same raw name in the acknowledgement. See the [actor lookup evidence](evidence/PK46.02-map-actor-name-request.md#selected-windows-hover-name).

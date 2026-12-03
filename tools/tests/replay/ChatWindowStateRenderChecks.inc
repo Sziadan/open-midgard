@@ -16,7 +16,7 @@
 #include "QtGroupChatSendChecks.inc"
 #include "ui/UINewChatWnd.h"
 
-void CheckActorSpeechBubble(QGuiApplication& app, QQuickView& view, QtUiState* state,
+void CheckActorWorldLabels(QGuiApplication& app, QQuickView& view, QtUiState* state,
     CGameMode& mode, QtUiStateAdapter& adapter, const QString& output)
 {
     Require(mode.m_world && mode.m_view, "speech fixture has no world or camera");
@@ -36,14 +36,20 @@ void CheckActorSpeechBubble(QGuiApplication& app, QQuickView& view, QtUiState* s
         int x = g_renderer.m_xoffset;
         int y = g_renderer.m_yoffset;
         int mute = g_session.m_isNoTalkMsg;
+        int codePage = g_codePage;
+        u32 locked = mode.m_lastLockOnMonGid;
         ~RestoreSpeechFixture() {
             mode.m_world->UnregisterActor(&speaker);
             mode.m_runtimeActors.erase(speaker.m_gid);
             mode.m_aidList.erase(speaker.m_gid);
+            mode.m_actorNameList.erase(speaker.m_gid);
+            mode.m_actorNameListByGID.erase(speaker.m_gid);
+            mode.m_lastLockOnMonGid = locked;
             mode.m_view = previousView;
             g_renderer.m_xoffset = x;
             g_renderer.m_yoffset = y;
             g_session.m_isNoTalkMsg = mute;
+            g_codePage = codePage;
         }
     } restore{mode, speaker};
     g_windowMgr.RemoveAllWindows();
@@ -89,10 +95,11 @@ void CheckActorSpeechBubble(QGuiApplication& app, QQuickView& view, QtUiState* s
         }
         return QVariantMap{};
     };
-    const auto findLabel = [](auto&& self, QQuickItem* root, const QString& text) -> QQuickItem* {
-        if (root->objectName() == "hoverPlayerName" && root->property("text") == text) return root;
+    const auto findLabel = [](auto&& self, QQuickItem* root, const QString& text,
+                               const char* objectName = "hoverPlayerName") -> QQuickItem* {
+        if (root->objectName() == objectName && root->property("text") == text) return root;
         for (auto* child : root->childItems()) {
-            if (auto* match = self(self, child, text)) return match;
+            if (auto* match = self(self, child, text, objectName)) return match;
         }
         return nullptr;
     };
@@ -133,6 +140,31 @@ void CheckActorSpeechBubble(QGuiApplication& app, QQuickView& view, QtUiState* s
     Require(speechAnchor(partyText).isEmpty() && (!label || !label->isVisible())
         && PixelsNear(expired, textRect, 0xffffffffu) == 0
         && expired.save(output + "/actor-speech-expired.png"), "expired speech still painted in the Qt world view");
+
+    g_codePage = 1252;
+    std::vector<u8> nameReply(102);
+    nameReply[0] = 0x95;
+    nameReply[1] = 0x01;
+    for (int byte = 0; byte < 4; ++byte) nameReply[2 + byte] = u8(speaker.m_gid >> (byte * 8));
+    const std::string rawName = "Whisp\xe9r";
+    const std::string rawParty = "\xc9quipe";
+    const std::string rawGuild = u8"Café";
+    const std::string rawTitle = "Ma\xeetre";
+    std::copy(rawName.begin(), rawName.end(), nameReply.begin() + 6);
+    std::copy(rawParty.begin(), rawParty.end(), nameReply.begin() + 30);
+    std::copy(rawGuild.begin(), rawGuild.end(), nameReply.begin() + 54);
+    std::copy(rawTitle.begin(), rawTitle.end(), nameReply.begin() + 78);
+    Require(connection.Queue(nameReply) && ProcessGameModePacketLoop(mode, connection, router, 1).packetsDispatched == 1,
+        "actor name acknowledgement did not dispatch through production");
+    const auto& cached = mode.m_actorNameListByGID.at(speaker.m_gid);
+    Require(cached.name == rawName && cached.partyName == rawParty && cached.guildName == rawGuild
+        && cached.guildTitle == rawTitle, "name lookup changed the raw identity fields");
+    mode.m_lastLockOnMonGid = speaker.m_gid;
+    refresh();
+    const auto* name = findLabel(findLabel, view.rootObject(), QStringLiteral("Whispér (Équipe)"));
+    const auto* guild = findLabel(findLabel, view.rootObject(), QStringLiteral("Café [Maître]"), "hoverGuildName");
+    Require(name && name->isVisible(), "Qt hover did not render the decoded name and party");
+    Require(guild && guild->isVisible(), "Qt hover did not render the decoded guild and rank");
 }
 
 void CheckBroadcastNoticeUi(QGuiApplication& app, QQuickView& view, QtUiState* state,
@@ -1117,7 +1149,7 @@ void CheckChatWindowStateUi(QGuiApplication& app, QQuickView& view, QtUiState* s
     CheckAdoptionParentMenu(app,view,state,mode,output);
     CheckCraftingChoices(app,view,state,mode,adapter,output);
     CheckQtGroupChatSend(app, view, state, mode, adapter);
-    CheckActorSpeechBubble(app, view, state, mode, adapter, output);
+    CheckActorWorldLabels(app, view, state, mode, adapter, output);
 
     g_windowMgr.RemoveAllWindows();
     auto savedJournal = std::move(g_session.m_questJournal);
