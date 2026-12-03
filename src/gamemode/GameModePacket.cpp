@@ -5757,7 +5757,10 @@ void HandleGroundSkillNotify(CGameMode& mode, const PacketView& packet)
     args.cellX = cellX;
     args.cellY = cellY;
 
-    CGameActor* sourceActor = ResolveSkillPacketActor(mode, srcGid);
+    // The server negates the account ID for the disguised caster's SELF copy.
+    const u32 localAid = g_session.m_aid;
+    CGameActor* sourceActor = localAid != 0 && srcGid == (u32{0} - localAid)
+        ? mode.m_world->m_player : ResolveSkillPacketActor(mode, srcGid);
     if (sourceActor != nullptr) {
         sourceActor->SendMsg(sourceActor, 38, reinterpret_cast<msgparam_t>(&args), 0, 0);
     }

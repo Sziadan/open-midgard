@@ -7002,3 +7002,9 @@ Commit subject `test(PK09.21): verify automatic room owner promotion`.
 The selected server sent `0111` for an explicit Buying Store grant and replaced the skill snapshot with `010F` on revocation. A dedicated production replay verifies that `0111` accepts the grant's ID outside the legacy snapshot range and that the replacement snapshot removes it. [Skill-add evidence](evidence/PK45.03-player-skill-add.md#explicit-grant-outside-the-snapshot-range)
 
 Commit subject `test(PK45.03): verify explicit high-ID skill grant`.
+
+## 2026-12-03 — PK45.03 disguised ground-skill caster
+
+The `0117` handler now resolves the selected server's disguised SELF copy to the local player. The regression replay reproduces the lost source on the previous handler and verifies that the local Arrow Shower produces nine effects after the fix. All five focused Arrow Shower and ground-wave replays passed. [Ground-skill evidence](evidence/PK45.03-ground-skill-notify-0117.md#disguised-local-caster)
+
+Commit subject `fix(PK45.03): resolve disguised ground-skill caster`.

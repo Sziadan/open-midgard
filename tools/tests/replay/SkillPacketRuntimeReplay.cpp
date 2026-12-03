@@ -1432,6 +1432,32 @@ void ReplayMissingActorGroundSkill(const std::string& path)
             [](CGameObject* object) { return dynamic_cast<CArrowEffect*>(object) != nullptr; }),
         "Arrow Shower fan-out should return early when its source actor is missing");
     std::cout << "MissingActorGroundSkill skill=47 source=404 modeMsg99=(skill47,null,level5) arrowFanout=0 actorCreated=0\n";
+
+    // The server negates the caster's account ID for the disguised SELF copy.
+    for (const u32 aid : {u32{404}, g_session.m_aid}) {
+        std::vector<u8> bytes = packets[0].bytes;
+        const u32 disguiseId = u32{0} - aid;
+        for (int byte = 0; byte < 4; ++byte) {
+            bytes[4 + byte] = static_cast<u8>(disguiseId >> (8 * byte));
+        }
+        fixture.mode.sentMessages.clear();
+        Require(TryReadPacket(bytes.data(), static_cast<int>(bytes.size()), packet, consumed),
+            "production packet reader rejected disguised ground-skill packet");
+        Require(router.Dispatch(fixture.mode, packet), "default client router did not dispatch disguised ground-skill packet");
+
+        const bool localCaster = aid == g_session.m_aid;
+        CGameActor* expectedSource = localCaster ? &fixture.source : nullptr;
+        const auto disguiseMessage = std::find_if(fixture.mode.sentMessages.begin(), fixture.mode.sentMessages.end(),
+            [](const ReplayGameMode::SentMessage& message) { return message.id == 99; });
+        Require(disguiseMessage != fixture.mode.sentMessages.end()
+            && disguiseMessage->wparam == 47 && disguiseMessage->extra == 5
+            && disguiseMessage->lparam == reinterpret_cast<msgparam_t>(expectedSource),
+            "ground-skill notification did not resolve the expected source for the disguised ID");
+        const auto arrowCount = std::count_if(fixture.world.m_gameObjectList.begin(), fixture.world.m_gameObjectList.end(),
+            [](CGameObject* object) { return dynamic_cast<CArrowEffect*>(object) != nullptr; });
+        Require(arrowCount == (localCaster ? 9 : 0),
+            "ground-skill notification produced unexpected Arrow Shower fan-out for the disguised ID");
+    }
 }
 
 void ReplayMonsterGroundSkill(const std::string& path)
