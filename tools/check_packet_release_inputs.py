@@ -276,6 +276,12 @@ def verify_independent_windows_build(record, candidate):
     emotion = json.loads(artifacts["emotion-command-result.json"].read_text(encoding="utf-8"))
     require(emotion["client_sha256"] == build["candidate"]["sha256"],
             "independent build world capture belongs to a different executable")
+    if "isolated_chat_map_handoff" in build:
+        handoff = build["isolated_chat_map_handoff"]
+        require(handoff["client"] == build["candidate"],
+                "independent build chat capture belongs to a different executable")
+        verify_file(handoff["capture"])
+        verify_file(handoff["output"])
     if "alternate_roster_refresh" in build:
         selected = selected_trace.read_text(encoding="utf-8", errors="replace")
         require(selected.count("recv trace id=0x099D size=328") == 1
@@ -495,6 +501,33 @@ def verify_mvp(record):
             "MVP winner effect or clean exit is missing from the client trace")
 
 
+def verify_chat_map_handoff(record, candidate):
+    require(record["client"] == candidate["executables"][0],
+            "chat map handoff belongs to different release inputs")
+    evidence = {role: verify_file(item) for role, item in record["evidence"].items()}
+    result = json.loads(evidence["result"].read_text(encoding="utf-8"))
+    require(result["client_sha256"] == record["client"]["sha256"],
+            "chat map handoff was recorded with a different executable")
+
+    before = b"Chat handoff notice from Prontera"
+    after = b"Chat handoff notice from Izlude"
+    require(result["broadcasts"] == [before.decode(), after.decode()],
+            "chat map handoff did not record both expected broadcasts")
+    incoming = evidence["s2c"].read_bytes()
+    frames = [struct.pack("<HH", 0x009A, len(message) + 5) + message + b"\0"
+              for message in (before, after)]
+    require(all(incoming.count(frame) == 1 for frame in frames)
+            and incoming.find(frames[0]) < incoming.find(b"\x91\x00izlude.gat") < incoming.find(frames[1]),
+            "chat map handoff broadcasts were absent or out of order on the wire")
+    for role in ("normal_export", "battle_export"):
+        lines = evidence[role].read_bytes().splitlines()
+        require(lines.count(before) == lines.count(after) == 1 and lines.index(before) < lines.index(after),
+                f"chat map handoff lost or duplicated a broadcast in {role}")
+    trace = evidence["client_trace"].read_bytes()
+    require(b"OnInit world='izlude.rsw'" in trace and b"WinMain returning 0" in trace,
+            "chat map handoff did not enter the destination and exit cleanly")
+
+
 def main():
     manifest = json.loads(MANIFEST.read_text(encoding="utf-8"))
     require(manifest["schema"] == 1, "unsupported release input schema")
@@ -521,6 +554,8 @@ def main():
         verify_pvp(manifest["isolated_pvp"])
     if "isolated_mvp" in manifest:
         verify_mvp(manifest["isolated_mvp"])
+    if "isolated_chat_map_handoff" in manifest:
+        verify_chat_map_handoff(manifest["isolated_chat_map_handoff"], candidate)
     for record in manifest["tracked_inputs"]:
         verify_file(record)
     tracker = json.loads((ROOT / "docs/packets/state.json").read_text(encoding="utf-8"))
