@@ -9076,6 +9076,12 @@ std::string DecodeNamedChatText(std::string text)
     return DecodeTaggedChatText(std::move(text), separator + 3);
 }
 
+std::string DisplayWhisperName(const std::string& name)
+{
+    if (ro::DecodeSourceText(name, 65001)) return name;
+    return ro::DecodeSourceText(name, ro::SelectedSourceTextCodePage()).value_or(name);
+}
+
 void HandleNotifyChat(CGameMode& mode, const PacketView& packet)
 {
     // Ref: Zc_Notify_Chat (0x008D)
@@ -9142,9 +9148,10 @@ void HandleWhisper(CGameMode& mode, const PacketView& packet)
     const auto name = ExtractFixedPacketString(packet, kNameOffset, kNameSize);
     if (name.empty()) return;
     if(g_session.IsExName(name.c_str()))return;
+    const auto displayName = DisplayWhisperName(name);
     const auto text = DecodeTaggedChatText(
         std::string(body, (std::min)(packet.packetLength - kTextOffset - 1, 255)), 0);
-    const bool delivered=g_windowMgr.AddWhisperChatToWhisperWnd(name,name+" : "+text,0x222222);
+    const bool delivered=g_windowMgr.AddWhisperChatToWhisperWnd(name,displayName+" : "+text,0x222222);
     if(!delivered){
         const bool friendName=g_session.IsFriendName(name.c_str()),guild=g_session.IsGuildMember(name.c_str());
         if(!friendName && !guild){
@@ -9154,7 +9161,7 @@ void HandleWhisper(CGameMode& mode, const PacketView& packet)
                 g_windowMgr.SendMsg(20,reinterpret_cast<msgparam_t>(message.c_str()),65535);}
         }
         if(name!=g_session.GetPlayerName()){
-            const auto message=std::string(friendName?"[ Friend ":guild?"[ Member ":"( From ")+name+(friendName || guild?" ] : ":" ) : ")+text;
+            const auto message=std::string(friendName?"[ Friend ":guild?"[ Member ":"( From ")+displayName+(friendName || guild?" ] : ":" ) : ")+text;
             g_windowMgr.SendMsg(3,0,0);
             RecordChat(mode,message,0xffff00,kChatChannelWhisper,{ro::chat::NoticeRoute::Normal,ro::chat::NoticeType::Whisper,name});
             g_windowMgr.AddWhisperCharName(name);mode.WriteSourceChat(message);

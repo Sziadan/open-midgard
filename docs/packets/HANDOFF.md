@@ -8,7 +8,7 @@
 
 **Party booking.** The selected isolated client verified registration, duplicate refusal, unacknowledged deletion and successful re-registration in one map session. [Booking evidence](evidence/PK43.03-selected-party-booking.md#isolated-windows-booking-lifecycle)
 
-**Whisper exclusions.** The exact `6f5d96cb` Windows package verified named and global blocking, the populated and empty exclusion lists, and actual whisper delivery after unblocking. The selected server preserves named exclusions when `/inall` turns off an active global block. [Live exclusions evidence](evidence/PK46.02-map-private-message-ignore-requests.md#isolated-windows-whisper-exclusions)
+**Whisper exclusions.** The exact `6f5d96cb` Windows package verified named and global blocking, exclusion lists and whisper delivery after unblocking. A later French-locale fixture verified that typed exclusion names use the selected code page and accented names display correctly. Verify typed non-ASCII whisper recipients separately because that sender uses a different path. [Live exclusions evidence](evidence/PK46.02-map-private-message-ignore-requests.md#isolated-windows-whisper-exclusions) [Accented name check](evidence/PK46.02-map-private-message-ignore-requests.md#non-ascii-names-on-the-latin-1-fixture)
 
 **Tip.** The Thai glyph fix passed focused native and Qt render checks after scrolling to a wrapped row and an adjacent resolved item name. The archive-backed case verified all button and checkbox assets and fixed the clipped Qt startup caption. The staged package predates these fixes. [Thai Tip evidence](evidence/PK09.21-tip-window.md#thai-tip-glyphs-after-scrolling) [Packaged controls](evidence/PK09.21-tip-window.md#packaged-control-artwork)
 

@@ -7424,3 +7424,7 @@ The actual Tip views now use a font that renders the decoded Thai glyphs. The fo
 ## 2026-12-03 — PK09.21 Tip artwork from the Windows package
 
 The focused Tip window check loaded the real button and checkbox bitmaps from the staged package. Both renderers matched them through pointer and checkbox state changes. The Qt startup caption now displays its full height. See the [packaged controls evidence](evidence/PK09.21-tip-window.md#packaged-control-artwork).
+
+## 2026-12-03 — Selected non-ASCII whisper exclusions
+
+The French-client and Latin-1 server fixture exposed a wrong-byte exclusion that let whispers through. The corrected sender uses the selected name code page for typed exclusions. The isolated Windows client displayed the accented name and proved the block and allow behavior. See the [accented exclusion evidence](evidence/PK46.02-map-private-message-ignore-requests.md#non-ascii-names-on-the-latin-1-fixture).

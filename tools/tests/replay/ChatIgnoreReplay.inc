@@ -4,10 +4,11 @@
             CGameMode& mode;
             int waiting=mode.m_isWaitingWhisperSetting;
             std::string name=mode.m_refuseWhisperName;
+            int codePage=g_codePage;
             decltype(g_session.m_exNameList) names=g_session.m_exNameList;
             decltype(g_session.m_exAidList) aids=g_session.m_exAidList;
             decltype(g_session.m_cmdOnOffSet) flags=g_session.m_cmdOnOffSet;
-            ~RestoreIgnore(){mode.m_isWaitingWhisperSetting=waiting;mode.m_refuseWhisperName=name;
+            ~RestoreIgnore(){mode.m_isWaitingWhisperSetting=waiting;mode.m_refuseWhisperName=name;g_codePage=codePage;
                 g_session.m_exNameList=std::move(names);g_session.m_exAidList=std::move(aids);g_session.m_cmdOnOffSet=std::move(flags);}
         } restoreIgnore{mode};
         Require(ro::net::GetPacketSize(0xcf)==27 && ro::net::GetPacketSize(0xd0)==3
@@ -99,6 +100,29 @@
             && g_windowMgr.GetChatEvents()[before+1].text=="ListPeer" && g_windowMgr.GetChatEvents()[before+2].text==fullName
             && mode.m_isWaitingWhisperSetting==1 && g_session.m_exNameList==std::vector<std::string>{"LocalOnly"},
             "D4 count/24-byte names/ignored partial tail or non-mutating list semantics differ");
+        g_codePage = 1252;
+        const std::string displayName = u8"Whispér";
+        const std::string wireName = "Whisp\xe9r";
+        Require(submit("/ex " + displayName), "typed non-ASCII exclusion was rejected");
+        perPc(wireName, 0);
+        dispatch({0xd1, 0, 0, 0});
+        Require(g_windowMgr.GetChatEvents().back().text == displayName + " IGNORE OK",
+            "typed exclusion acknowledgement lost the display name");
+        std::vector<u8> encodedList(52, 0);
+        encodedList[0] = 0xd4;
+        encodedList[2] = 52;
+        std::copy(wireName.begin(), wireName.end(), encodedList.begin() + 4);
+        std::copy(displayName.begin(), displayName.end(), encodedList.begin() + 28);
+        before = g_windowMgr.GetChatEvents().size();
+        dispatch(encodedList);
+        Require(g_windowMgr.GetChatEvents().size() == before + 3
+            && g_windowMgr.GetChatEvents()[before + 1].text == displayName
+            && g_windowMgr.GetChatEvents()[before + 2].text == displayName,
+            "wire and UTF-8 exclusion names did not render as the same display text");
+        Require(!submit(u8"/ex Ω") && SelectSocket(ignorePeer.peer.value, true, false, std::chrono::milliseconds(20)) == 0,
+            "an unrepresentable exclusion name leaked a substituted name to the server");
+        g_codePage = restoreIgnore.codePage;
+        mode.m_isWaitingWhisperSetting = 1;
         std::vector<u8> partialList(27,0);partialList[0]=0xd4;partialList[2]=27;dispatch(partialList);
         Require(g_windowMgr.GetChatEvents().back().text=="EMPTY LIST","partial first list name should not count");
         // Direct handler boundary checks supplement the framed valid packet paths.

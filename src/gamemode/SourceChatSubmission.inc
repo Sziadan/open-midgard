@@ -629,10 +629,13 @@ msgresult_t CGameMode::ProcessSourceTalk(int type,const std::array<std::string,3
     case 18:case 19: {
         m_isWaitingWhisperSetting=1;
         m_refuseWhisperName.assign(parameters[0].c_str());
-        if(m_refuseWhisperName.size()>24)return 0;
+        const int codePage = ro::SelectedSourceTextCodePage();
+        const auto wireName = ro::EncodeSourceText(m_refuseWhisperName, codePage);
+        if (!wireName || wireName->size() > 24
+            || ro::DecodeSourceText(*wireName, codePage) != m_refuseWhisperName) return 0;
         // Fixed 24-byte field; deterministic zero padding replaces unused stack bytes.
         std::array<u8,27> packet{};packet[0]=0xcf;packet[26]=static_cast<u8>(type==19);
-        std::copy(m_refuseWhisperName.begin(),m_refuseWhisperName.end(),packet.begin()+2);
+        std::copy(wireName->begin(), wireName->end(), packet.begin()+2);
         return CRagConnection::instance()->SendPacket(reinterpret_cast<const char*>(packet.data()),static_cast<int>(packet.size()))?1:0;
     }
     case 21: case 22: {

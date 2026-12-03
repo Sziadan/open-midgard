@@ -41,7 +41,7 @@ void HandleWhisperExclusionList(CGameMode&,const PacketView& packet)
     for(int i=0;i<count;++i){
         const char* first=reinterpret_cast<const char*>(packet.data+4+i*24);
         const auto end=std::find(first,first+24,'\0');
-        const std::string name(first,end);
+        const std::string name = DisplayWhisperName(std::string(first, end));
         g_windowMgr.SendMsg(1,reinterpret_cast<msgparam_t>(name.c_str()),16776960);
     }
 }
