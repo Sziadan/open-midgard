@@ -10053,7 +10053,10 @@ void HandleFriendState(CGameMode& mode, const PacketView& packet)
         const NoticeArguments arguments{{'s', friendInfo->characterName}};
         auto message = FormatLocalizedNotice(strings.Get(offline ? 1042 : 1041, fallback), arguments);
         if (!message) message = FormatLocalizedNotice(fallback, arguments);
-        if (message) RecordChat(mode, *message, ro::chat::ColorRefToUiRgb(16776960u), kChatChannelSystem);
+        if (message) {
+            RecordChat(mode, *message, ro::chat::ColorRefToUiRgb(0x00FFFF00u), kChatChannelSystem,
+                {ro::chat::NoticeRoute::Normal, ro::chat::NoticeType::None, {}});
+        }
     }
     g_session.RefreshFriendUI();
 }

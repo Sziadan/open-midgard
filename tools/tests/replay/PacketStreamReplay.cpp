@@ -4902,6 +4902,24 @@ void FriendRemovalReplay()
         && messenger->GetDisplayDataForQt(&display) && display.selectedIndex == -1
         && display.rows.size() == 1 && display.rows.front().name == "N",
         "complete snapshot failed to replace the roster and reset selection");
+    const auto savedBattleFilters = g_session.m_battleMsgOnOffSet;
+    const int priorChatShow = g_windowMgr.m_chatWndShow;
+    g_session.m_battleMsgOnOffSet.fill(true);
+    g_windowMgr.ShowChatWindow(true);
+    const auto* const chat = g_windowMgr.m_chatWnd;
+    g_windowMgr.ClearChatEvents();
+    g_windowMgr.ShowChatWindow(false);
+    const auto checkPresenceNotice = [&](std::size_t count, const char* expected) {
+        const auto& events = g_windowMgr.GetChatEvents();
+        const auto& history = chat->GetSourceHistory(false);
+        Require(events.size() == count && events.back().text == expected
+            && events.back().source.route == ro::chat::NoticeRoute::Normal
+            && events.back().source.type == ro::chat::NoticeType::None
+            && history.size() == count && history.back().text == expected
+            && history.back().color == 0x0000FFFFu && chat->GetSourceHistory(true).empty()
+            && !chat->m_show,
+            "friend presence did not preserve the cyan ST notice route and chat visibility");
+    };
     auto presence = request;
     presence[0] = 6;
     presence.push_back(0);
@@ -4910,6 +4928,7 @@ void FriendRemovalReplay()
     receive(loginBatch, 2);
     Require(g_session.GetFriendList().front().state == 0 && mode.m_lastChat == "N has logged in.",
         "coalesced 0x0201 and 0x0206 did not publish the new friend's online state and notice");
+    checkPresenceNotice(1, "N has logged in.");
     const int onlineChatCount = mode.m_recordChatNum;
     presence.back() = 1;
     for (const int identityOffset : {2, 6}) {
@@ -4922,14 +4941,20 @@ void FriendRemovalReplay()
     receive(badStatus);
     Require(g_session.GetFriendList().front().state == 0 && mode.m_recordChatNum == onlineChatCount,
         "wrong friend identity or invalid status changed presence or displayed a notice");
+    checkPresenceNotice(1, "N has logged in.");
     receive(presence);
     Require(g_session.GetFriendList().front().state == 1 && mode.m_lastChat == "N has logged out.",
         "standalone 0x0206 did not mark the friend offline and show the notice");
+    checkPresenceNotice(2, "N has logged out.");
     g_session.m_isLogInOut = 0;
     presence.back() = 0;
     receive(presence);
     Require(g_session.GetFriendList().front().state == 0 && mode.m_lastChat == "N has logged out.",
         "disabled /loginout must suppress the notice while applying friend presence");
+    checkPresenceNotice(2, "N has logged out.");
+    g_session.m_battleMsgOnOffSet = savedBattleFilters;
+    g_windowMgr.ShowChatWindow(priorChatShow != 0);
+    g_windowMgr.ClearChatEvents();
     notice[2] ^= 1;
     receive(notice);
     Require(g_session.GetNumFriend() == 0, "matching account and character did not remove the friend");
