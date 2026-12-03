@@ -16518,6 +16518,10 @@ void CapturedSelectedActorEntryReplay()
         Require(mode.ProcessNetworkUpdate(connection, router, 8, GetTickCount()) && connection.BufferedBytes() == 0,
             "captured actor frame did not dispatch in full");
     };
+    const std::vector<u8> font{0xef, 0x02, 0x72, 0x88, 0x1e, 0x00, 0x02, 0x01};
+    receive(font);
+    Require(!mode.m_runtimeActors.count(walkerId) && !mode.m_aidList.count(walkerId),
+        "font notification created an actor before its entry");
     receive(walk);
     const auto entry = mode.m_runtimeActors.find(walkerId);
     const auto* walker = entry == mode.m_runtimeActors.end() ? nullptr : dynamic_cast<const CPc*>(entry->second);
@@ -16525,6 +16529,9 @@ void CapturedSelectedActorEntryReplay()
     Require(walker->m_weapon == 70196 && walker->m_shield == 0, "captured 02EC changed the full weapon look");
     Require(walker->m_charfont == 7 && walker->m_clevel == 73 && walker->m_speed == 500,
         "captured 02EC lost the font, level or speed");
+    receive(font);
+    Require(walker->m_charfont == 0x0102 && mode.m_runtimeActors.at(walkerId) == walker,
+        "font notification replaced the actor or truncated the font ID");
     Require(walker->m_isMoving && !walker->m_path.m_cells.empty() && walker->m_moveStartTime == walkTick
             && walker->m_path.m_cells.front().x == 150 && walker->m_path.m_cells.front().y == 150
             && walker->m_path.m_cells.back().x == 157 && walker->m_path.m_cells.back().y == 145,
@@ -16550,6 +16557,9 @@ void CapturedSelectedActorEntryReplay()
     };
     receive({0x80, 0x00, 0x72, 0x88, 0x1e, 0x00, 0});
     Require(!mode.m_runtimeActors.count(walkerId), "out-of-sight removal retained the walking actor");
+    receive(font);
+    Require(!mode.m_runtimeActors.count(walkerId) && !mode.m_aidList.count(walkerId),
+        "late font notification recreated the removed actor");
     receive(spawn);
     const auto spawnEntry = mode.m_runtimeActors.find(walkerId);
     auto* spawned = spawnEntry == mode.m_runtimeActors.end() ? nullptr : dynamic_cast<CPc*>(spawnEntry->second);

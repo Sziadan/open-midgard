@@ -11473,22 +11473,30 @@ namespace {
 
 void HandleActorFont(CGameMode& mode, const PacketView& packet)
 {
-    if (!packet.data || packet.packetLength < 8) {
+    if (!packet.data || packet.packetLength != 8) {
         return;
     }
 
     const u32 gid = ReadLE32(packet.data + 2);
+    if (gid == 0) {
+        return;
+    }
     const u16 fontId = ReadLE16(packet.data + 6);
 
-    if (gid != 0 && gid == g_session.m_aid) {
+    if (gid == g_session.m_aid) {
         g_session.m_playerFont = fontId;
         if (mode.m_world && mode.m_world->m_player) {
             mode.m_world->m_player->m_charfont = fontId;
         }
         return;
     }
-    mode.m_aidList[gid] = GetTickCount();
-    if (CGameActor* actor = EnsureRuntimeActor(mode, gid)) {
+    // Font notifications only update actors already known to the client.
+    CGameActor* actor = FindRuntimeActorForVanish(mode, gid);
+    if (!actor && mode.m_world) {
+        actor = mode.m_world->GetGameActorByAID(gid);
+    }
+    if (actor) {
+        mode.m_aidList[gid] = GetTickCount();
         actor->m_charfont = fontId;
     }
 }

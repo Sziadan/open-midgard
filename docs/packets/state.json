@@ -1705,9 +1705,10 @@
         "docs/packets/evidence/PK45.02-spawn-variant-boundary.md",
         "docs/packets/evidence/PK45.02-server-spawn-20080910-font-pair.md",
         "docs/packets/evidence/PK45.02-server-walking-20080910.md",
-        "docs/packets/evidence/PK45.02-gr2-live-model.md"
+        "docs/packets/evidence/PK45.02-gr2-live-model.md",
+        "docs/packets/evidence/PK45.03-actor-appearance-font.md"
       ],
-      "commit_subject": "fix(PK45.02): preserve hit tint lifetime across clock rollover"
+      "commit_subject": "fix(PK45.02): keep font notices bound to existing actors"
     },
     "PK45.03": {
       "status": "IN_PROGRESS",
