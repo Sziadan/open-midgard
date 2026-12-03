@@ -7468,3 +7468,7 @@ The production replay now forces a local write failure after connecting and veri
 ## 2026-12-04 — Selected character choice with no map server
 
 The isolated character server returned `0081` reason 1 when no map server was available. Windows now reports the map-service error and returns to sign-in. Restoring the isolated map service let the same client select its character and enter Prontera. [Map-unavailable evidence](evidence/PK46.03-loginmode-character-send-paths.md#selected-windows-map-unavailable-refusal)
+
+## 2026-12-04 — Selected map-entry echo and timeout
+
+The isolated Windows client kept the waiting message after the map server echoed the account ID, returned to sign-in after the 15-second confirmation timeout, and entered Prontera on retry. [Map-entry evidence](evidence/PK46.02-map-zone-entry-request.md#selected-windows-map-echo-and-timeout)

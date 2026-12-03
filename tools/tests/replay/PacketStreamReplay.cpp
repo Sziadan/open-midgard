@@ -3859,8 +3859,14 @@ void LoginZoneServerNotificationReplay(ZoneEntryFixture fixture = ZoneEntryFixtu
                 std::chrono::milliseconds(2000)) > 0, "zone EOF did not reach the receive socket");
             attempt.OnUpdate();
         } else {
+            const auto waitingStatus = g_windowMgr.GetLoginStatus();
+            sendZoneBytes(failedPeer.value, aidEcho.data(), static_cast<int>(aidEcho.size()));
+            WaitKernelPending(PacketStreamReplayAccess::Native(*connection), static_cast<int>(aidEcho.size()));
+            LoginModeReplayAccess::RunPollNetwork(attempt);
             attempt.AdvanceZoneEntryTimeout(14999);
-            Require(attempt.WaitingForZoneEntry() && connection->IsOpen(), "zone timeout fired early");
+            Require(attempt.WaitingForZoneEntry() && connection->IsOpen()
+                    && g_windowMgr.GetLoginStatus() == waitingStatus,
+                "account echo ended the map-entry wait or replaced its status");
             attempt.AdvanceZoneEntryTimeout(15000);
         }
         Require(!connection->IsOpen() && !attempt.WaitingForZoneEntry()

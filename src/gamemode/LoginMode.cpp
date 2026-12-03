@@ -2523,9 +2523,6 @@ void CLoginMode::PollNetwork()
             continue;
         }
         const ro::net::MapReceiveProfile& mapReceiveProfile = ro::net::GetActiveMapReceiveProfile();
-        char status[96];
-        std::snprintf(status, sizeof(status), "Login: received packet 0x%04X (%d bytes)", id, static_cast<int>(pkt.size()));
-        SetLoginStatus(status);
         if (id == 0x0283) {
             if (m_zoneEntrySentAt && pkt.size() == 6) {
                 const u32 aid = u32(pkt[2]) | (u32(pkt[3]) << 8) | (u32(pkt[4]) << 16) | (u32(pkt[5]) << 24);
@@ -2537,6 +2534,9 @@ void CLoginMode::PollNetwork()
             // The map server echoes the account ID before its authentication result.
             continue;
         }
+        char status[96];
+        std::snprintf(status, sizeof(status), "Login: received packet 0x%04X (%d bytes)", id, static_cast<int>(pkt.size()));
+        SetLoginStatus(status);
         if (id == loginProfile.passwordHashChallenge) {
             OnAckHash(pkt);
             continue;
