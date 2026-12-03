@@ -7092,3 +7092,9 @@ Commit subject `fix(PK46.02): preserve native capture for Pet Command`.
 The muted Windows client sent 12 native Performance requests for a Poring at intimacy 950. The owner and a nearby observer received identical results, covering all four performance values. The focused lifecycle replay checks each incoming value against its actor action. [Live performance evidence](evidence/PK46.02-pet-request-crosswalk.md#loyal-poring-performance-values)
 
 Commit subject `test(PK46.02): verify loyal pet performance variants`.
+
+## 2026-12-03 — PK46.02 live pet loot release
+
+The isolated selected Poring picked up a Red Potion. The muted Windows owner selected Performance and saw the item reappear under a new floor ID. The owner and observer captures matched across pickup, re-drop, and an empty-buffer repeat without a duplicate. The focused pet lifecycle check passed. [Pet loot evidence](evidence/PK46.02-pet-request-crosswalk.md#performance-releases-stored-pet-loot)
+
+Commit subject `test(PK46.02): verify live pet Performance loot release`.
