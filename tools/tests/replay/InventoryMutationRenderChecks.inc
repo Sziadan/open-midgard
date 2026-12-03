@@ -1028,11 +1028,31 @@ void CheckInventoryMutationUi(QGuiApplication& app,QQuickView& view,QtUiState* u
     auctionPage[48]=1;
     put32(auctionPage,59,123456);
     put32(auctionPage,63,256789);
-    mode.m_auctionSearch.awaitingReply=true;
+    constexpr auto auctionText = qRgb(25,39,61);
+    const QRect auctionStatus(8,232,464,23);
+    mode.m_auctionSearch.awaitingReply = true;
+    mode.m_auctionSearch.sentAt = GetTickCount();
+    auction->OnProcess();
+    const auto waitingAuction = drawAuction();
+    Require(Pixels(waitingAuction,auctionStatus,auctionText,&blankAuction)>8,
+        "native auction window did not paint the pending search status");
+
+    mode.m_auctionSearch.sentAt = GetTickCount() - 15000;
+    auction->OnProcess();
+    const auto overdueAuction = drawAuction();
+    Require(Pixels(overdueAuction,auctionStatus,auctionText,&waitingAuction)>8,
+        "native auction window did not replace the pending status when the search became overdue");
+    Require(overdueAuction.save(output+"/inventory-mutation-auction-overdue.native.png"),
+        "native auction overdue status save failed");
+    ++frames;
+
     Dispatch(mode,auctionPage);
     Require(mode.m_auctionSearch.rows.size()==1,"auction window did not receive its search page");
+    auction->OnProcess();
     const auto filledAuction=drawAuction();
-    constexpr auto auctionText=qRgb(25,39,61);
+    Require(Pixels(filledAuction,auctionStatus,auctionText,&overdueAuction)>8
+        && Pixels(overdueAuction,auctionStatus,auctionText,&filledAuction)>8,
+        "native auction window retained the overdue status after the reply");
     Require(Pixels(filledAuction,{198,101,114,20},auctionText,&blankAuction)>8
         && Pixels(filledAuction,{314,101,152,20},auctionText,&blankAuction)>8,
         "native auction row did not paint the seller and prices");
