@@ -7044,3 +7044,9 @@ Commit subject `test(PK45.03): verify Windows disguise skill effects`.
 The muted Windows observer rendered the Hunter, the Poporing disguise, and the restored Hunter at the same spot. The selected server capture contains the ordinary actor withdrawal, `007C` monster sprite, and `02ED` player restoration. [Observer evidence](evidence/PK45.03-live-disguised-skills.md#muted-windows-observer-run)
 
 Commit subject `test(PK45.03): verify observer disguise and restoration`.
+
+## 2026-12-03 — PK45.03 Arrow Shower live projectile timing
+
+The muted Windows caster rendered Arrow Shower's projectile fan shortly after the selected server's aliased `0117`. The frame sequence records the visible launch, and the two focused replays verify the ordinary and disguised projectile paths. [Projectile timing](evidence/PK45.03-live-disguised-skills.md#arrow-shower-projectile-timing)
+
+Commit subject `test(PK45.03): capture live Arrow Shower projectiles`.
