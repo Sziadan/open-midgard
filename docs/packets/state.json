@@ -2013,7 +2013,7 @@
       "commit_subject": "packet(PK46.02): validate selected whisper wire limits"
     },
     "PK46.03": {
-      "status": "IN_PROGRESS",
+      "status": "COMPLETED",
       "evidence": [
         "docs/packets/evidence/PK46.03-login-character-crosswalk.md",
         "docs/packets/evidence/PK46.03-character-delete-ui-mismatch.md",
@@ -2026,7 +2026,7 @@
         "docs/packets/evidence/PK46.03-character-server-entry-path.md",
         "docs/packets/evidence/REVIEW-2026-11-05.md"
       ],
-      "commit_subject": "packet(PK46.03): send the entered immediate deletion key"
+      "commit_subject": "test(PK46.03): close login and character outbound verification"
     },
     "PK46.04": {
       "status": "IN_PROGRESS",

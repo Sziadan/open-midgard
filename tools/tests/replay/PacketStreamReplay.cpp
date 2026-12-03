@@ -2488,6 +2488,27 @@ void LoginAccountRequestReplay()
     g_serviceType = ServiceAmerica;
 
     LoginModeReplayAccess mode;
+    {
+        struct RestoreMode {
+            CMode* mode = SkillPacketReplayAccess::Current();
+            int type = SkillPacketReplayAccess::CurrentType();
+            ~RestoreMode() { SkillPacketReplayAccess::Restore(mode, type); }
+        } restoreMode;
+        SkillPacketReplayAccess::Restore(&mode, 0);
+        mode.SetLoginPhaseForReplay(CLoginMode::LoginSubMode_Login);
+        UILoginWnd loginWindow;
+        const auto nextMode = mode.NextSubMode();
+        Require(loginWindow.SendMsg(nullptr, 6, 201, 0, 0) != 0
+            && g_windowMgr.GetLoginStatus() == "Login: account request flow not implemented yet.",
+            "account request did not report the unsupported action");
+        Require(loginWindow.SendMsg(nullptr, 6, 219, 0, 0) != 0
+            && g_windowMgr.GetLoginStatus() == "Login: intro action not implemented yet.",
+            "intro did not report the unsupported action");
+        Require(connection->IsOpen()
+            && mode.NextSubMode() == nextMode
+            && SelectSocket(peer.peer.value, true, false, std::chrono::milliseconds(30)) == 0,
+            "unsupported login buttons sent a packet or changed the connection or login mode");
+    }
     const char user[] = "packet-user";
     const char password[] = "packet-pass";
     Require(mode.SendMsg(CLoginMode::LoginMsg_SetUserId,
