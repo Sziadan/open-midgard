@@ -2,6 +2,8 @@
 
 ## Next packet checkpoint
 
+PK47.04 verified the June 2009 Renewal `0446` quest marker receiver and classified that identity as inactive for the selected profile. Five original client samples also establish the `043E` cooldown list layout. Its dated server writer or wire capture still needs evidence. [Historical receiver checks](evidence/PK47.04-2009-sakexe-roster-routing.md#cooldown-and-quest-marker-receivers)
+
 PK45.03 restored the selected sixteenth-cell placement for `009D` and `009E`. The floor replay checks the positions of existing and newly dropped items, plus a refresh of the same object. Include this runtime change in the next release stage. [Ground-item evidence](evidence/PK45.03-ground-item-entry.md#ground-item-subcell-placement)
 
 The Windows package from `247d9a10` passed 227 application and 484 standalone checks. Five isolated wire captures verified both companion snapshots after `007D` and movement in Prontera. The `02A2` deltas preceded load-end in these runs. Use socket evidence or read client logs after exit for acceptance because live log polling can prevent trace writes. Matching deployed and physical input acceptance remain open. The installed executable hash differs from the staged package. [Release inputs](evidence/PK49.01-current-inputs.json) [Smoke results](evidence/PK49.03-release-acceptance-results.md#public-chat-candidate-and-companion-startup)
