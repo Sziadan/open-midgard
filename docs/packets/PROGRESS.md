@@ -7262,3 +7262,9 @@ Commit subject `packet(PK46.02): verify packaged Windows shared pickup`.
 The selected server sent the correct Sword and Guard values, but the Windows renderer found no Guard overlay with the English filename suffix. The renderer now uses the original CP949 suffixes for the four shield families. The muted Windows rebuild verified the four equip and unequip transitions through local billboard composition, the observer's look receipts, and the final inventory save. The archive, actor resource ordering and world-entry handoff checks passed. [Live equipped appearance](evidence/PK45.03-actor-appearance-font.md#live-weapon-and-shield-appearance)
 
 Commit subject `fix(PK45.03): resolve original shield overlay assets`.
+
+## 2026-12-03 — PK45.03 remote Windows shield rendering
+
+The staged Windows observer received all four Sword and Guard appearance pairs from the selected server. Its idle billboard drew both overlays, drew the Guard alone after Sword removal, and restored the original unarmed texture after Guard removal. The observer test ran with sound effects muted.
+
+Commit subject `packet(PK45.03): verify remote Windows shield rendering`.
