@@ -7160,3 +7160,9 @@ Commit subject `fix(PK21.04): allow retry after progress abort`.
 Packaged `57b80fdf` with the pinned client runtime, assets and selected `20080910` services. The muted Windows run passed character selection, world entry, all three NPC progress cases, and normal exit. Both focused tests passed. The manifest binds the executable and package inventory to the client trace, paired packet streams and focused report. [Release acceptance evidence](evidence/PK49.03-release-acceptance-results.md#npc-progress-release-candidate)
 
 Commit subject `packet(PK49.03): pin staged NPC progress acceptance`.
+
+## 2026-12-03 — PK46.04 live map-move permission and routing
+
+The muted Windows candidate sent `0140` through `/mapmove` and `/mm`. The selected service moved the GM within Prontera and silently refused the ordinary peer. A GM request for Izlude failed while a server-issued control warp reached Izlude on the second map service. The focused chat submission replay passed. Matching deployed behavior remains open. [Map-move evidence](evidence/PK46.02-map-move-alternate-0140.md#live-permission-and-map-server-boundaries)
+
+Commit subject `packet(PK46.04): verify selected map-move permissions`.
