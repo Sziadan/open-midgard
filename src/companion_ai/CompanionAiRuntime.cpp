@@ -434,7 +434,8 @@ void Runtime::Attack(u32 id, u32 enemyId, u32 now)
         return;
     }
     const auto* actor = FindActor(id);
-    if (!actor || actor->m_stateId == kGameActorCastingStateId) {
+    if (!actor || actor->m_stateId == kGameActorCastingStateId
+        || actor->m_stateId == kGameActorCastingLoopStateId) {
         return;
     }
 

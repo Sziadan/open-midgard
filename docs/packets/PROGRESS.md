@@ -7316,3 +7316,9 @@ Commit subject `packet(PK14.06): verify queued capture across two map servers`.
 The packaged Windows client transferred with the mercenary still attacking in Prontera. Izlude supplied fresh companion snapshots with a new mercenary actor ID. Both target fields cleared and both C++ companions followed the owner after a fresh move. The isolated run used muted sound effects and exited normally.
 
 Commit subject `packet(PK49.03): verify active companions across map servers`.
+
+## 2026-12-03 — PK28/PK29 companion casting-loop attack pacing
+
+The C++ companion runtime now waits through both casting states before resuming the basic attack. The focused actor-skill replay failed on the premature `0233` before the fix and passed afterward, including resumption and attack pacing.
+
+Commit subject `fix(PK28): defer companion attacks through the casting loop`.

@@ -207,3 +207,9 @@ The standard Windows release candidate opened mercenary status with Ctrl+R and t
 - Mina's Double Strafe left SP at 200 on the first Shift-click with `NoShift` off. After entering `/noshift` through the game chat and arming the row again, Shift-click sent the skill once. The server's `01DE` result reported 494 damage and the status window showed the 12 SP debit.
 
 The C++ controller trace recorded one matching command and one damage result in each run. Both clients exited cleanly. Candidate SHA-256 `99A0FEEFF47A917ACECFACC7E7BF29825C22877273BBD73CAFD3BB059FCD8B20`. The server fixture supplied the stationary Porings, and injected Windows input drove the production status and skill windows. Manual hardware input and verification against the deployed service remain open.
+
+### Basic attack after the casting loop
+
+The C++ runtime deferred basic attacks during the cast startup animation but could send a fresh `0233` during the casting loop. The attack send now waits through both actor states. The focused replay reproduces the premature packet on the previous code, verifies silence in both casting states, and checks that the first standing tick can resume the same target. Subsequent ticks respect the configured attack interval.
+
+Run `packet_stream_replay_checks.exe --companion-actor-skill-only` from the deployment-disabled build with the Qt and MinGW runtime directories on PATH.

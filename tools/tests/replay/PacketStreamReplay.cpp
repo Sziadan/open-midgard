@@ -7404,6 +7404,10 @@ void PendingCompanionActorSkillReplay()
     tickCompanion(mercenary);
     Require(SelectSocket(stopRetryPeer.peer.value, true, false, std::chrono::milliseconds(30)) == 0,
         "offensive skill restarted the basic attack while the companion was casting");
+    mercenary.m_stateId = kGameActorCastingLoopStateId;
+    tickCompanion(mercenary);
+    Require(SelectSocket(stopRetryPeer.peer.value, true, false, std::chrono::milliseconds(30)) == 0,
+        "offensive skill restarted the basic attack during the companion's casting loop");
     mercenary.m_stateId = companion_ai::MOTION_STAND;
     tickCompanion(mercenary);
     Require(stopRetryPeer.ReceiveExact(11) == mercenaryAttack,
@@ -17578,6 +17582,11 @@ int main(int argc,char** argv){try{
         return 0;
     }
     if(argc>1 && std::string(argv[1])=="--map-cell-load-only") {MapCellLoadLifecycleReplay();CConnection::Cleanup();return 0;}
+    if (argc > 1 && std::string_view(argv[1]) == "--companion-actor-skill-only") {
+        PendingCompanionActorSkillReplay();
+        CConnection::Cleanup();
+        return 0;
+    }
     if (argc > 1 && std::string_view(argv[1]) == "--map-transition-lifetime-only") {
         MapTransitionLifetimeReplay();
         CConnection::Cleanup();
