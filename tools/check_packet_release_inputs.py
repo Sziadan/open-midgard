@@ -71,7 +71,8 @@ def verify_selected_services(manifest):
         verify_file(record)
     scenario_manifest = verify_file(manifest["isolated_patched_scenario_manifest"])
     patch_set = json.loads(scenario_manifest.read_text(encoding="utf-8"))
-    combined = patch_set["combined_room_password_build"]
+    named_assembly = selected.get("assembly")
+    combined = patch_set[named_assembly or "combined_room_password_build"]
     verify_file(combined["source_assembly_tool"])
     assembly = json.loads(verify_file(combined["evidence"]["source_assembly"]).read_text(encoding="utf-8"))
     require(assembly["packet_version"] == combined["packet_version"] == selected["packetver"],
@@ -83,10 +84,22 @@ def verify_selected_services(manifest):
                 f"patch SHA-256 mismatch for {path}")
     for record in selected["executables"]:
         name = Path(record["path"]).name
-        require(combined["services"][name]["run_copy"]["sha256"] == record["sha256"],
+        service = combined["services"][name]
+        require(service["run_copy"]["sha256"] == record["sha256"],
                 f"selected {name} differs from the verified server assembly")
+        if named_assembly:
+            require(service["run_copy"] == record and service["build_output"]["sha256"] == record["sha256"],
+                    f"selected {name} does not match the recorded build and staged copy")
+            verify_file(service["build_output"])
     for record in combined["run_libraries"]:
         verify_file(record)
+    if named_assembly:
+        evidence = combined["evidence"]
+        require({"source_assembly_log", "configure_log", "build_log"} <= evidence.keys(),
+                "named server assembly is missing its build evidence")
+        for role, record in evidence.items():
+            if role != "source_assembly":
+                verify_file(record)
 
 
 def verify_report(run, candidate):
