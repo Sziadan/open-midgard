@@ -247,7 +247,7 @@ def verify_archive_companion_skill(manifest, client, scenario, skill_id, damage_
             "archive companion skill run did not exit cleanly")
 
 
-def verify_independent_windows_build(record, candidate):
+def verify_windows_reproduction_files(record):
     build = json.loads(verify_file(record).read_text(encoding="utf-8"))
     commit_info = subprocess.check_output(
         ["git", "show", "-s", "--format=%T%n%ct", build["source_commit"]], cwd=ROOT, text=True
@@ -260,12 +260,17 @@ def verify_independent_windows_build(record, candidate):
     for item in [*executables, build["candidate"]]:
         require(item["sha256"] == build["candidate"]["sha256"], "reproduced Windows executables differ")
         verify_file(item)
-    if build["source_commit"] == candidate["commit"]:
-        release, = [item for item in candidate["executables"] if Path(item["path"]).name == "open-midgard.exe"]
-        require(release == build["candidate"], "current release differs from the independent build artifact")
     for evidence in build["independent_build_output"].values():
         for item in evidence.values():
             verify_file(item)
+    return build
+
+
+def verify_independent_windows_build(record, candidate):
+    build = verify_windows_reproduction_files(record)
+    if build["source_commit"] == candidate["commit"]:
+        release, = [item for item in candidate["executables"] if Path(item["path"]).name == "open-midgard.exe"]
+        require(release == build["candidate"], "current release differs from the independent build artifact")
     verify_file(build["reference_fixture_inventory"])
     for role in ("application_reference_fixture_inventory", "standalone_reference_fixture_inventory"):
         if role in build:
@@ -1104,6 +1109,47 @@ def verify_npc_progress_stage(record):
             "NPC progress stage is missing one of its two passing focused checks")
 
 
+def verify_focused_windows_reproduction(record):
+    build = verify_windows_reproduction_files(record)
+    require(set(build["independent_build_output"]) == {"a", "b"},
+            "focused Windows reproduction is missing one clean checkout's build record")
+    for artifacts in build["independent_build_output"].values():
+        configure_arguments = (ROOT / artifacts["configure_arguments"]["path"]).read_text(encoding="utf-8-sig")
+        require("-DRO_ENABLE_DEV_DEPLOY=OFF" in configure_arguments.splitlines(),
+                "focused Windows reproduction had development deployment enabled")
+        require((ROOT / artifacts["epoch"]["path"]).read_text().strip() == str(build["source_date_epoch"]),
+                "focused Windows reproduction used a different source epoch")
+    for artifacts in build["inventories"].values():
+        inventory = verify_file(artifacts)
+        for item in json.loads(inventory.read_text(encoding="utf-8")):
+            verify_file(item)
+
+    expected_cases = {"packet_combat_send_22_checks", "packet_npc_dialogue_actions_checks"}
+    replay = verify_file(build["focused_replay_executable"])
+    require(replay.parent == (ROOT / build["independent_executables"][0]["path"]).parent,
+            "focused replay did not use the first clean build directory")
+    report = ElementTree.parse(verify_file(build["focused_tests"])).getroot()
+    cases = report.findall("testcase")
+    require(len(cases) == len(expected_cases)
+            and {case.attrib["name"] for case in cases if case.get("status") == "run"} == expected_cases
+            and all(int(report.get(key, 0)) == 0 for key in ("errors", "failures", "disabled", "skipped"))
+            and all(case.find(tag) is None for case in cases for tag in ("error", "failure", "skipped")),
+            "focused Windows reproduction report is missing a passing combat or dialogue check")
+
+    markers = {
+        "npc_string": b"NPC string Windows capture complete",
+        "pvp_chase": b"Diagonal chase Windows capture complete",
+    }
+    for name, marker in markers.items():
+        case = build["isolated_cases"][name]
+        require(case["client"] == build["candidate"], f"{name} used a different Windows package")
+        evidence = {role: verify_file(item) for role, item in case["evidence"].items()}
+        require(marker in evidence["run_log"].read_bytes(), f"{name} did not complete its isolated run")
+        trace = evidence["client_trace"].read_bytes()
+        require(0 <= trace.find(b"OnInit world='prontera.rsw'") < trace.find(b"WinMain returning 0"),
+                f"{name} lacks Windows world entry or clean exit")
+
+
 def main():
     manifest = json.loads(MANIFEST.read_text(encoding="utf-8"))
     require(manifest["schema"] == 1, "unsupported release input schema")
@@ -1160,6 +1206,8 @@ def main():
         verify_cursed_circle(manifest["isolated_cursed_circle"])
     if "isolated_npc_progress" in manifest:
         verify_npc_progress_stage(manifest["isolated_npc_progress"])
+    if "focused_windows_reproduction" in manifest:
+        verify_focused_windows_reproduction(manifest["focused_windows_reproduction"])
     for record in manifest["tracked_inputs"]:
         verify_file(record)
     tracker = json.loads((ROOT / "docs/packets/state.json").read_text(encoding="utf-8"))
@@ -1181,6 +1229,8 @@ def main():
         print("Verified the separately staged Cursed Circle package and paired expiry captures.")
     if "isolated_npc_progress" in manifest:
         print("Verified the separately staged NPC progress package, Windows session and two focused checks.")
+    if "focused_windows_reproduction" in manifest:
+        print("Verified the newer reproducible Windows candidate and its focused dialogue and combat evidence.")
     if "independent_windows_reproduction" in manifest:
         counts = verify_independent_windows_build(manifest["independent_windows_reproduction"], candidate)
         print(f"Verified the independent Windows builds and their regression reports. {counts}")

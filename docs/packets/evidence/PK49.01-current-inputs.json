@@ -288,8 +288,8 @@
     },
     {
       "path": "tools/check_packet_release_inputs.py",
-      "sha256": "0a88211d3cfde95238b59cf9ab74db5851e6d8eebbdbf39493f6b9f6c0fcf8d9",
-      "bytes": 73669
+      "sha256": "e56ff3cf4d355f3fc538c2b56330c17455fbb2c9bc3237025c5d184a9a4c675d",
+      "bytes": 76770
     }
   ],
   "baseline_open_steps": [
@@ -5774,5 +5774,10 @@
         "sha256": "ebeba91fe6bc73da38380d5c92319e686179b11146ec68676518d9affbf54bd2"
       }
     }
+  },
+  "focused_windows_reproduction": {
+    "path": "build-pk49-current/release-inputs-6ad27067/focused-reproduction.json",
+    "bytes": 9292,
+    "sha256": "b2868442762ee95620e24037867c063bba76a44e0f731fe1393bf7af91bc72d0"
   }
 }

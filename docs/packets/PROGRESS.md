@@ -7190,3 +7190,9 @@ Commit subject `fix(PK45.03): restore PvP attack clicks`.
 The muted Windows client at `9b066017` accepted two Homunculus renames in one session under `hom_rename: yes`. Both `0231` requests matched the selected wire layout, both `022E` snapshots kept the editor unlocked, and the final name and saved flag persisted on the same actor. [Repeat-profile evidence](evidence/PK28-companion-status-actions.md#live-repeat-rename-profile)
 
 Commit subject `packet(PK46.02): verify repeat Homunculus rename`.
+
+## 2026-12-03 — PK49.04 reproducible NPC reply and PvP candidate
+
+Two clean builds of `6ad27067` produced byte-identical Windows executables. The staged package passed the muted NPC reply and PvP desktop runs against the selected service, and both focused replays passed from the first clean build. The release-input verifier pins the copied GRF references, inputs, package and results. The final full-suite run and matching deployed acceptance remain open. [Build evidence](evidence/PK49.04-independent-windows-build.md#npc-reply-and-pvp-windows-candidate)
+
+Commit subject `packet(PK49.04): pin reproducible dialogue and combat candidate`.

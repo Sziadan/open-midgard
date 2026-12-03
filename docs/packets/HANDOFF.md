@@ -4,6 +4,8 @@
 
 ## Next packet checkpoint
 
+**Reproducible Windows candidate.** The `6ad27067` candidate reproduced byte for byte from two clean builds. It passed the isolated muted Windows NPC reply and PvP chase flows and both focused replays. Use the recorded executable SHA when matching deployed observations. The final full-suite run remains open. [Build and package evidence](evidence/PK49.04-independent-windows-build.md#npc-reply-and-pvp-windows-candidate)
+
 **NPC progress.** The muted Windows run on the isolated selected service verified expiry, walk abort, a successful retry on the same tile, and silent cleanup on map transition. Include these cases in the next matching deployment acceptance run. [NPC progress evidence](evidence/PK21.04-npc-progress-verification.md#live-progress-completion-walk-abort-and-map-transition)
 
 **Blade Stop and ShowEFST.** The isolated Windows observer verified the `01D1` Root hold and release, and the player and NPC versions of staged Cursed Circle expiry. The PK49 player-skill package pins its two server patches. The separate NPC fixture adds the level-one NPC skill patch and verifies expiry without a caster icon. Use the recorded service and skill-data identities for matching acceptance. Another live run verified the `028A` Swoo scale, clear, and Prontera–Izlude–Prontera round trip. [NPC Cursed Circle evidence](evidence/PK45.03-blade-stop.md#live-npc-cursed-circle-without-a-caster-icon) [ShowEFST evidence](evidence/PK22.02-showefst-shared-visuals.md#live-swoo-scale-and-map-transition)
