@@ -6,7 +6,7 @@
 
 **Latest staged Windows build.** The reproducible `37b4e1cb` executable entered Prontera and verified both forced poses and the Monk’s `01D0` sphere creation, count changes and removal on the selected isolated services. The preceding `9d370580` candidate retains the 230 application and 484 standalone full-suite reports. The later Tip changes passed focused replay and native/QML render checks. [Current package evidence](evidence/PK49.04-independent-windows-build.md#forced-pose-windows-candidate) [Tip marker verification](evidence/PK09.21-tip-window.md#item-name-rows-and-charset-markers) [Spirit-sphere playback](evidence/PK45.03-spirits-01d0.md#isolated-windows-sphere-playback) [Deployed checklist](evidence/PK49.02-live-acceptance-checklist.md)
 
-**Next live checkpoint.** Verify selected party booking registration, duplicate handling, deletion and re-registration through the client. Check the visible result and the selected server’s booking state. Deletion uses an unacknowledged request, so verify removal independently. [Booking review](evidence/PK48.02-instance-and-booking-review.md)
+**Party booking.** The selected isolated client verified registration, duplicate refusal, unacknowledged deletion and successful re-registration in one map session. [Booking evidence](evidence/PK43.03-selected-party-booking.md#isolated-windows-booking-lifecycle)
 
 **Guild administration.** The muted isolated Qt client verified leadership transfer, typed dissolution, rank and notice edits, alliance and opposition controls, and emblem upload through the Windows file picker. A server rejection preserved the previous emblem. [Guild administration crosswalk](evidence/PK46.02-guild-admin-crosswalk.md) [Actor-emblem lifecycle](evidence/PK45.03-actor-guild-change.md#isolated-windows-actor-emblem-lifecycle)
 
@@ -110,7 +110,7 @@ Selected `01D4` verifies the hidden NPC announcement and the full prompt-to-repl
 
 For actor visibility, start from the retained PK45 source evidence and compare the current external checkout. `src/map/clif.cpp` and `src/map/packets_struct.hpp` currently differ from the PK01.02 hashes. [Pinned source](evidence/PK01.02.md)
 
-PK43.04 verifies selected `0803` framing and pending registration ownership. Live register, duplicate, delete, and re-register acceptance remains open. Treat selected deletion as a request submission because the registry supplies no confirmation. [Independent review](evidence/PK48.02-instance-and-booking-review.md)
+PK43.04 verifies selected `0803` framing and pending registration ownership. The isolated Windows run verified registration, duplicate refusal, deletion and re-registration. The client reports deletion as a request because the registry supplies no confirmation. [Independent review](evidence/PK48.02-instance-and-booking-review.md)
 
 PK42.04 verifies the four selected instance replies and their recipient scopes. The isolated `02CF` probe showed a party snapshot while the request removed the leader's personal instance. Keep the Destroy action gated until a server-backed exchange binds the displayed runtime ID to the request and checks the owner at execution. A differently named active `02CD` now reopens a hidden window. [Live target mismatch](evidence/PK42.04-instance-target-ownership.md#live-force-command-target-mismatch) [Independent review](evidence/PK48.02-instance-and-booking-review.md)
 

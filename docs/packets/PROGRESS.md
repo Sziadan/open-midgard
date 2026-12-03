@@ -7402,3 +7402,7 @@ The muted Windows client exercised the player context actions, alliance prompt a
 ## 2026-12-03 — PK46.02 live Windows guild emblem picker
 
 The native chooser rejected an incorrectly sized bitmap locally, rendered the valid bitmap returned by the selected server, and retained that bitmap after a server rejection. Picker feedback now appears in Qt chat. See the [emblem picker evidence](evidence/PK46.02-guild-admin-crosswalk.md#isolated-windows-emblem-picker).
+
+## 2026-12-03 — PK43 live party booking lifecycle
+
+The muted isolated Windows client registered a booking, received the duplicate refusal, submitted a deletion, then registered a different booking on the same character without reconnecting. The relay captured all four requests and the three registration results. See the [booking lifecycle evidence](evidence/PK43.03-selected-party-booking.md#isolated-windows-booking-lifecycle).
