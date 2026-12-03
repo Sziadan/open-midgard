@@ -2,6 +2,8 @@
 
 ## Next packet checkpoint
 
+PK45.02 completed the selected actor lifecycle review. The evidence maps all 18 active actor routes to their framing and ownership checks. `01D7` retains the local and state-established look paths and ignores absent remote actors. The native Vulkan GR2 projection, attack-state completion, and separate corpse checks passed. [Actor lifecycle review](evidence/PK45.04-actor-and-map-self-review.md#pk4502-selected-actor-review)
+
 The selected services emitted `02E1` pickup, sit, and stand to the actor and a nearby observer. Replay uses the captured frames and verifies that the pickup action retires the matching request before floor removal. Types 5 and 6 were observed on the separate `01DE` skill-damage path. [Actor-action evidence](evidence/PK45.02-actor-action-notify.md#selected-pickup-and-posture-on-matching-services)
 
 `02EF` updates the local font or an existing remote actor. The replay verifies remote notifications before entry and after removal, and the matching services confirmed nearby delivery and the updated font on `02ED` re-entry. [Actor font evidence](evidence/PK45.03-actor-appearance-font.md#font-notification-across-actor-visibility)

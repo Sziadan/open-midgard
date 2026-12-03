@@ -11546,22 +11546,23 @@ void HandleActorSpriteChange(CGameMode& mode, const PacketView& packet)
     const u16 value = ReadLE16(packet.data + 7);
     const u16 secondaryValue = ReadLE16(packet.data + 9);
 
-    mode.m_aidList[gid] = GetTickCount();
-
     CSkill* skillUnit = ResolveSkillPacketUnit(mode, gid);
     CGameActor* actor = ResolveSkillPacketActor(mode, gid);
     if (!actor && skillUnit) {
+        mode.m_aidList[gid] = GetTickCount();
         if (type == kLookBase) {
             skillUnit->SendMsg(skillUnit, 47, value, 0, 0);
         }
         return;
     }
-    if (!actor) {
+    if (!actor && (IsLocalPlayerActor(mode, gid) || mode.m_runtimeActors.count(gid) != 0)) {
+        // Keep local and state-established actors on the normal bootstrap path.
         actor = EnsureRuntimeActor(mode, gid, IsLikelyPlayerGid(gid));
     }
     if (!actor) {
         return;
     }
+    mode.m_aidList[gid] = GetTickCount();
 
     bool billboardDirty = false;
     switch (type) {

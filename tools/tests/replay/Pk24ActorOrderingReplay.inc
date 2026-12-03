@@ -63,6 +63,9 @@ void Pk24ActorOrderingReplay()
     dispatch(look(0x2b010203u, 11, 1, 0), 0x01d7);
     Require(!mode.m_runtimeActors.count(0x2b010203u) && !mode.m_aidList.count(0x2b010203u),
         "shoe or costume reset created an actor or presence entry");
+    dispatch(look(gid, 2, 0x3355, 2110), 0x01d7);
+    Require(!actorFor() && !mode.m_aidList.count(gid),
+        "weapon look created an actor before entry or state bootstrap");
 
     dispatch(std::array<u8, 8>{0xb0, 0, 5, 0, 1, 0, 0, 0x80}, 0x00b0);
     dispatch(std::array<u8, 8>{0xb0, 0, 7, 0, 2, 0, 0, 0x80}, 0x00b0);
@@ -207,6 +210,9 @@ void Pk24ActorOrderingReplay()
         "full-width actor names or affiliations crossed packet-field boundaries");
     mode.m_actorNameByGIDReqTimer[gid] = GetTickCount();
     dispatch(std::array<u8, 7>{0x80, 0, 0xcd, 0xab, 0x34, 0x12, 0}, 0x0080);
+    dispatch(look(gid, 2, 0x3355, 2110), 0x01d7);
+    Require(!actorFor() && !mode.m_aidList.count(gid),
+        "late weapon look recreated the vanished actor or its presence entry");
     Require(!actorFor() && worldCount() == 0 && spawned->m_effectList.empty()
         && mode.m_deferredActorDeletes.size() == 1,
         "vanish did not detach the effect and remove both actor lookups before deferred deletion");

@@ -1696,7 +1696,7 @@
       "commit_subject": "packet(PK45.01): scope actor handler audit"
     },
     "PK45.02": {
-      "status": "IN_PROGRESS",
+      "status": "COMPLETED",
       "evidence": [
         "docs/packets/evidence/PK45.02-actor-name-ack.md",
         "docs/packets/evidence/PK45.02-actor-vanish.md",
@@ -1706,9 +1706,10 @@
         "docs/packets/evidence/PK45.02-server-spawn-20080910-font-pair.md",
         "docs/packets/evidence/PK45.02-server-walking-20080910.md",
         "docs/packets/evidence/PK45.02-gr2-live-model.md",
-        "docs/packets/evidence/PK45.03-actor-appearance-font.md"
+        "docs/packets/evidence/PK45.03-actor-appearance-font.md",
+        "docs/packets/evidence/PK45.04-actor-and-map-self-review.md"
       ],
-      "commit_subject": "test(PK45.02): verify selected pickup and posture action frames"
+      "commit_subject": "fix(PK45.02): preserve look ownership and finish actor lifecycle review"
     },
     "PK45.03": {
       "status": "IN_PROGRESS",
