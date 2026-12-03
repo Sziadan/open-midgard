@@ -246,7 +246,7 @@ def verify_archive_companion_skill(manifest, client, scenario, skill_id, damage_
             "archive companion skill run did not exit cleanly")
 
 
-def verify_independent_windows_build(record):
+def verify_independent_windows_build(record, candidate):
     build = json.loads(verify_file(record).read_text(encoding="utf-8"))
     commit_info = subprocess.check_output(
         ["git", "show", "-s", "--format=%T%n%ct", build["source_commit"]], cwd=ROOT, text=True
@@ -259,6 +259,9 @@ def verify_independent_windows_build(record):
     for item in [*executables, build["candidate"]]:
         require(item["sha256"] == build["candidate"]["sha256"], "reproduced Windows executables differ")
         verify_file(item)
+    if build["source_commit"] == candidate["commit"]:
+        release, = [item for item in candidate["executables"] if Path(item["path"]).name == "open-midgard.exe"]
+        require(release == build["candidate"], "current release differs from the independent build artifact")
     for evidence in build["independent_build_output"].values():
         for item in evidence.values():
             verify_file(item)
@@ -317,8 +320,8 @@ def main():
     print(", ".join(counts))
     print("Verified packaged world-entry evidence and replay source provenance.")
     if "independent_windows_reproduction" in manifest:
-        counts = verify_independent_windows_build(manifest["independent_windows_reproduction"])
-        print(f"Verified the separate reproducible Windows build and its regression reports. {counts}")
+        counts = verify_independent_windows_build(manifest["independent_windows_reproduction"], candidate)
+        print(f"Verified the independent Windows builds and their regression reports. {counts}")
     print("Deployed acceptance requires its own observations.")
 
 
