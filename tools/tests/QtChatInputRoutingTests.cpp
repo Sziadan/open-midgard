@@ -4,8 +4,11 @@
 #undef NDEBUG
 #endif
 #include <cassert>
+#include <memory>
 
 #include <QGuiApplication>
+#include <QQmlComponent>
+#include <QQmlEngine>
 #include <QQuickItem>
 #include <QQuickWindow>
 
@@ -50,5 +53,34 @@ int main(int argc, char** argv)
     assert(input.handle(native, WM_LBUTTONUP, 0, MAKELPARAM(300, 300), true, false, false));
     assert(!input.pointerCaptured());
     assert(window.mouseEvents == 3);
+
+    QQmlEngine engine;
+    QQmlComponent commerce(&engine);
+    commerce.setData(R"qml(
+        import QtQuick
+        Item {
+            property bool nativeInteractive: true
+            property int activations: 0
+            width: 100; height: 60
+            MouseArea {
+                anchors.fill: parent
+                onDoubleClicked: parent.activations += 1
+            }
+        }
+    )qml", QUrl());
+    std::unique_ptr<QObject> commercePanel(commerce.create());
+    auto* commerceItem = qobject_cast<QQuickItem*>(commercePanel.get());
+    assert(commerceItem);
+    window.resize(320, 240);
+    commerceItem->setParentItem(root);
+    commerceItem->setPosition(QPointF(110, 40));
+
+    const LPARAM tile = MAKELPARAM(130, 55);
+    assert(input.handle(native, WM_LBUTTONDOWN, MK_LBUTTON, tile, false, true, false));
+    assert(input.handle(native, WM_LBUTTONUP, 0, tile, false, true, false));
+    assert(commerceItem->property("activations").toInt() == 0);
+    assert(input.handle(native, WM_LBUTTONDBLCLK, MK_LBUTTON, tile, false, true, false));
+    assert(input.handle(native, WM_LBUTTONUP, 0, tile, false, true, false));
+    assert(commerceItem->property("activations").toInt() == 1);
     DestroyWindow(native);
 }

@@ -161,6 +161,11 @@ bool QtChatInput::handle(RoNativeWindowHandle nativeWindow,RoWindowMessage msg,R
         const auto type=msg==WM_MOUSEMOVE?QEvent::MouseMove:(msg==WM_LBUTTONUP||msg==WM_RBUTTONUP)?QEvent::MouseButtonRelease:msg==WM_LBUTTONDBLCLK?QEvent::MouseButtonDblClick:QEvent::MouseButtonPress;
         const auto button=msg==WM_MOUSEMOVE?Qt::NoButton:(msg==WM_RBUTTONDOWN||msg==WM_RBUTTONUP)?Qt::RightButton:Qt::LeftButton;
         Qt::MouseButtons buttons=Qt::NoButton;if(wParam&MK_LBUTTON)buttons|=Qt::LeftButton;if(wParam&MK_RBUTTON)buttons|=Qt::RightButton;
+        if (type == QEvent::MouseButtonDblClick) {
+            // Qt Quick needs the second press to establish the mouse grab before the double-click.
+            QMouseEvent press(QEvent::MouseButtonPress, point, point, button, buttons, Modifiers());
+            QCoreApplication::sendEvent(m_window, &press);
+        }
         QMouseEvent event(type,point,point,button,buttons,Modifiers());
         QCoreApplication::sendEvent(m_window,&event);
         if(msg==WM_LBUTTONUP||msg==WM_RBUTTONUP) clearPointerGrab(true);

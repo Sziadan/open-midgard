@@ -6972,3 +6972,9 @@ The pinned `20120410a` client has reachable map send routines for six party recr
 The `b9736e8d` Windows candidate matched two independent builds and passed all 18 isolated desktop scenarios. The card fixture used F1, and production replay covered the Qt inventory route and native double-click. The physical Qt double-click and target deployment remain open. [Release acceptance](evidence/PK49.03-release-acceptance-results.md#inventory-card-activation-release-stage)
 
 Commit subject `packet(PK49.03): stage inventory card activation fix`.
+
+## 2026-12-03 — PK46.02 Qt inventory double-click input
+
+The Windows bridge now forwards the second press before the Qt double-click. The focused MouseArea regression failed before the change and passed after it. An isolated Windows run through the Inventory panel verified the unanswered request, cancellation, insertion, and saved Knife. [Windows Qt inventory evidence](evidence/PK38.03-card-composition.md#windows-qt-inventory-double-click)
+
+Commit subject `fix(PK46.02): deliver the second press for Qt double-clicks`.
