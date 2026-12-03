@@ -597,6 +597,17 @@ msgresult_t CGameMode::ProcessSourceTalk(int type,const std::array<std::string,3
     }
     case 23:return g_windowMgr.OpenChatRoomMake(false)?1:0;
     case 24:return SendMsg(53,0,0,0);
+    case 25: { // /deal
+        const auto& name = parameters[0];
+        if (m_mapLoadingStage != MapLoading_None || name.empty()) {
+            return 0;
+        }
+        const auto& peers = ro::commerce::state.tradePeers;
+        const auto target = std::find_if(peers.begin(), peers.end(), [&](const auto& peer) {
+            return peer.second.name == name;
+        });
+        return target != peers.end() && ro::commerce::PlayerAction(PlayerContext_RequestDeal, target->first, name);
+    }
     case 26:return SendMsg(GameMsg_RequestPartyCreate,reinterpret_cast<msgparam_t>(parameters[0].c_str()),0,0);
     case 27:return SendMsg(67,0,0,0);
     case 28: // /expel

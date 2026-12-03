@@ -11029,25 +11029,35 @@ void TradeRequestProductionSendReplay()
     const u32 targetAid = 0x11223344;
     g_session.m_aid = 0x55667788;
     ro::commerce::Reset();
-    ro::commerce::UpdateTradeContext(1234, {{targetAid, {"Target", 2}}});
+    constexpr char targetName[] = "Target Merchant";
+    constexpr char deal[] = "/deal \"Target Merchant\"";
+    ro::commerce::UpdateTradeContext(1234, {{targetAid, {targetName, 2}},
+        {0x11223345, {"Distant Merchant", 3}}});
 
     CRagConnection* const connection = CRagConnection::instance();
     connection->Disconnect();
-    Require(!ro::commerce::PlayerAction(CGameMode::PlayerContext_RequestDeal, targetAid, "Target"),
+    CGameMode mode;
+    Require(!mode.SubmitSourceChat(deal, ""),
         "trade request reported success without an open connection");
     Require(!ro::commerce::state.tradeWaiting && ro::commerce::state.tradeRequestTick == 0,
         "failed trade request entered the pending/waiting state");
     LoopbackPeer peer(*connection);
-    Require(ro::commerce::PlayerAction(CGameMode::PlayerContext_RequestDeal, targetAid, "Target"),
-        "production trade request rejected the server's maximum accepted distance");
+    Require(!mode.SubmitSourceChat("/deal Target", "") && !mode.SubmitSourceChat("/deal \"Distant Merchant\"", "")
+        && !ro::commerce::state.tradeWaiting
+        && SelectSocket(peer.peer.value, true, false, std::chrono::milliseconds(50)) == 0,
+        "trade command accepted a partial name or a distant player");
+    Require(mode.SubmitSourceChat(deal, ""),
+        "production trade command rejected the quoted name at the server's maximum accepted distance");
     const std::vector<u8> captured = peer.ReceiveExact(6);
     const std::vector<u8> expected{0xE4,0x00,0x44,0x33,0x22,0x11};
     Require(captured == expected,
         "production trade request bytes differ from the selected six-byte server frame");
     Require(ro::commerce::state.tradeWaiting && ro::commerce::state.partnerId == targetAid
-        && ro::commerce::state.partner == "Target",
+        && ro::commerce::state.partner == targetName,
         "successful trade request did not enter the expected pending state");
-    CGameMode mode;
+    Require(!mode.SubmitSourceChat(deal, "")
+        && SelectSocket(peer.peer.value, true, false, std::chrono::milliseconds(50)) == 0,
+        "a repeated trade command emitted a second request while waiting");
     CGameModePacketRouter router;
     RegisterDefaultGameModePacketHandlers(router);
     TestConnection input;
@@ -11066,7 +11076,7 @@ void TradeRequestProductionSendReplay()
         "an unassigned server failure did not retire the outgoing request");
     dispatch({0xf5, 1, 3, 0x44, 0x33, 0x22, 0x11, 10, 0});
     Require(!trade.tradeActive && !trade.trade.visible, "an orphan acceptance reopened the completed request");
-    Require(ro::commerce::PlayerAction(CGameMode::PlayerContext_RequestDeal, targetAid, "Target")
+    Require(ro::commerce::PlayerAction(CGameMode::PlayerContext_RequestDeal, targetAid, targetName)
         && peer.ReceiveExact(6) == expected, "the previous failure prevented a new trade request");
     dispatch({0xf5, 1, 0, 0x44, 0x33, 0x22, 0x11, 10, 0});
     Require(!trade.tradeWaiting && !trade.tradeActive && !trade.trade.visible
