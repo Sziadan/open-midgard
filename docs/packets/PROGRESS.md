@@ -7444,3 +7444,7 @@ The Qt-disabled Windows client now presents the loading frame and enters Pronter
 ## 2026-12-03 — Staged Windows actor and whisper candidate
 
 Two independent builds reproduced `b091adb0` byte for byte. The staged Qt package entered Prontera, displayed the accented actor name, and delivered both typed and player-menu whispers on the isolated selected services. [Package evidence](evidence/PK49.04-independent-windows-build.md#actor-and-whisper-windows-candidate)
+
+## 2026-12-03 — Selected chat-room roster names
+
+The isolated Qt client displayed the accented room owner and delivered a whisper selected from the roster. The native Windows client displayed the Cyrillic owner using the selected code page. [Roster evidence](evidence/PK09.21-room.md#accented-roster-names)

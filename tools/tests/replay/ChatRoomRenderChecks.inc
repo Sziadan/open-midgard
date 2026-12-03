@@ -8,21 +8,25 @@ void CheckChatRoomUi(QGuiApplication& app,QQuickView& view,QtUiState* state,
         std::map<u32,ro::chat::RoomListing> listings;
         ro::chat::RoomInfo lastRoom;
         std::string playerName=g_session.GetPlayerName();
+        int codePage = g_codePage;
         CGameMode& mode;
         explicit Restore(CGameMode& value):listings(value.m_chatRoomListings),lastRoom(value.m_lastChatroomInfo),mode(value){}
         ~Restore(){if(g_windowMgr.m_chatRoomWnd)g_windowMgr.DeleteWindow(g_windowMgr.m_chatRoomWnd);
             g_windowMgr.m_chatRoomWindowInfo=geometry;mode.m_chatRoomListings=listings;mode.m_lastChatroomInfo=lastRoom;
-            std::snprintf(g_session.m_playerName,sizeof(g_session.m_playerName),"%s",playerName.c_str());}
+            std::snprintf(g_session.m_playerName,sizeof(g_session.m_playerName),"%s",playerName.c_str());
+            g_codePage = codePage;}
     } restore(mode);
     if(g_windowMgr.m_chatRoomWnd)g_windowMgr.DeleteWindow(g_windowMgr.m_chatRoomWnd);
     g_windowMgr.m_chatRoomWindowInfo={40,300,280,120};
     const auto put16=[](std::vector<u8>& p,int at,u16 n){p[at]=u8(n);p[at+1]=u8(n>>8);};
     const auto put32=[](std::vector<u8>& p,int at,u32 n){for(int i=0;i<4;++i)p[at+i]=u8(n>>(8*i));};
     std::snprintf(g_session.m_playerName,sizeof(g_session.m_playerName),"%s","Local");
+    g_codePage = 1252;
+    const std::string owner = "Caf\xe9";
     const auto openRoom=[&](u32 id,const std::string& title){
         std::vector<u8> roster(8+2*28);
         put16(roster,0,0xdb);put16(roster,2,u16(roster.size()));put32(roster,4,id);
-        const std::string owner="Owner",local="Local";
+        const std::string local="Local";
         std::copy(owner.begin(),owner.end(),roster.begin()+12);
         put32(roster,36,1);std::copy(local.begin(),local.end(),roster.begin()+40);
         Dispatch(mode,roster);
@@ -34,7 +38,13 @@ void CheckChatRoomUi(QGuiApplication& app,QQuickView& view,QtUiState* state,
     Require(room && room->m_x==40 && room->m_y==300 && room->m_w==280 && room->m_h==120,
         "confirmed room did not use source room geometry");
     std::vector<u8> member(28);put16(member,0,0xdc);put16(member,2,3);
-    const std::string name="Guest";std::copy(name.begin(),name.end(),member.begin()+4);Dispatch(mode,member);
+    const std::string name="Invit\xe9";std::copy(name.begin(),name.end(),member.begin()+4);Dispatch(mode,member);
+    Require(room->GetRows().back().text.find(u8"Invité") != std::string::npos,
+        "room entry notice did not decode the member name");
+    adapter.syncChat();
+    const auto roster = state->chatWindowUi().value("room").toMap().value("memberRows").toList();
+    Require(!roster.empty() && roster.front().toMap().value("name").toString() == QStringLiteral("Café")
+        && room->GetMemberRows().front().name == owner, "room roster lost its decoded display or raw routing name");
     Require(room->GetSelectedMember()==-1,"confirmed roster retained an old member selection");
     const auto memberBounds=room->GetLayout().members;
     const auto firstMember=MAKELPARAM(room->m_x+memberBounds.left+2,room->m_y+memberBounds.top+2);

@@ -2441,7 +2441,7 @@ void PopulateChatAuxiliaryState(QtUiState* state, QVariantMap& chatUi)
         const auto& members=window->GetMemberRows();const int first=window->GetMemberFirst();
         for(int i=first;i<static_cast<int>(members.size()) && i<first+window->GetScrollModel(true).page;++i){
             if(i<0)continue;
-            rows.push_back(QVariantMap{{"name",ToQString(members[i].name)},{"role",static_cast<qulonglong>(members[i].role)},
+            rows.push_back(QVariantMap{{"name",ToQString(ro::DecodeSourceName(members[i].name))},{"role",static_cast<qulonglong>(members[i].role)},
                 {"selected",i==window->GetSelectedMember()},{"color",members[i].role?"#000000":"#008080"}});
         }
         room.insert("memberRows",rows);

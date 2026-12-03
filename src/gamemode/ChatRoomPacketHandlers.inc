@@ -6,7 +6,7 @@ std::string RoomMessage(int id,const char* fallback)
 std::string RoomMemberMessage(int id,const char* fallback,const std::string& name)
 {
     auto text=RoomMessage(id,fallback);const auto marker=text.find("%s");
-    if(marker!=std::string::npos)text.replace(marker,2,name);return text;
+    if(marker!=std::string::npos)text.replace(marker,2,ro::DecodeSourceName(name));return text;
 }
 void RoomMainNotice(int id,const char* fallback,u32 colorRef)
 {
