@@ -6932,3 +6932,9 @@ Commit subject `test(PK46.02): verify packaged Teleport recovery`.
 The staged Windows candidate continued repeat attacks after the first Teleport cast with the selected server's default delay reporting. A walk, retry, and save-point selection completed the Izlude transfer. The release checker verifies this capture separately from the diagnostic case. [Default settings evidence](evidence/PK46.02-map-stop-attack-0118.md#default-server-settings)
 
 Commit subject `test(PK46.02): verify default Teleport recovery`.
+
+## 2026-12-03 — PK47.04 dated character receive defaults
+
+The pinned November 2010 and November 2011 clients both take their character receive defaults for `07E5`, `07E7`, `07E8`, and `07E9`. Three November 2011 operands with matching values feed the text lookup. The eight-byte `0890` also selects the November 2011 character default. The historical ledger now records these route boundaries. The matching-date directions remain open. [Dated routing evidence](evidence/PK47.04-2010-2011-original-client-routing.md#captcha-opcode-check)
+
+Commit subject `test(PK47.04): pin historical character receive defaults`.
