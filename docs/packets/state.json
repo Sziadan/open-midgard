@@ -2015,7 +2015,7 @@
         "docs/packets/evidence/PK27-prompt-skin-zip.md",
         "docs/packets/evidence/PK27-prompt-picker.md"
       ],
-      "commit_subject": "test(PK46.02): verify staged card composition"
+      "commit_subject": "fix(PK46.02): route inventory cards to composition"
     },
     "PK46.03": {
       "status": "COMPLETED",

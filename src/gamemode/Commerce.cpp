@@ -1041,7 +1041,20 @@ bool Action(const Command& c){
         }
         return false;
     }
-    if(c.action=="use"){if(busy())return false;const auto* i=g_session.GetInventoryItemByIndex(c.index);if(!i)return false;return g_modeMgr.SendMsg(i->m_wearLocation?CGameMode::GameMsg_RequestUnequipInventoryItem:i->m_location?CGameMode::GameMsg_RequestEquipInventoryItem:CGameMode::GameMsg_RequestUseInventoryItem,c.index,i->m_location,0)!=0;}
+    if (c.action == "use") {
+        if (busy()) return false;
+        const auto* item = g_session.GetInventoryItemByIndex(c.index);
+        if (!item) return false;
+
+        auto action = CGameMode::GameMsg_RequestUseInventoryItem;
+        if (item->m_wearLocation) {
+            action = CGameMode::GameMsg_RequestUnequipInventoryItem;
+        } else if (item->m_location && !item->IsCard()) {
+            // A card's location mask identifies compatible equipment.
+            action = CGameMode::GameMsg_RequestEquipInventoryItem;
+        }
+        return g_modeMgr.SendMsg(action, c.index, item->m_location, 0) != 0;
+    }
     if(c.action=="transfer"){
         if (!state.hasCart || busy() || !c.index || c.index > 65535 || !c.amount || c.amount > 32767) return false;
         const bool usesStorage = c.from == "storage" || c.to == "storage";

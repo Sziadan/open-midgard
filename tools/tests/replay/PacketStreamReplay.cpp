@@ -51,6 +51,7 @@
 #include "ui/UINpcMenuWnd.h"
 #include "ui/UISayDialogWnd.h"
 #include "ui/UIItemShopWnd.h"
+#include "ui/UIItemWnd.h"
 #include "ui/UIItemCompositionWnd.h"
 #include "ui/UIItemIdentifyWnd.h"
 #include "ui/UIItemInfoWnd.h"

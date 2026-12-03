@@ -230,6 +230,7 @@ void ItemCompositionResultReplay()
     card.SetItemId(4001);
     card.m_num=2;
     card.m_itemType=6;
+    card.m_location=2;
     ITEM_INFO equipment{};
     equipment.m_itemIndex=101;
     equipment.SetItemId(1201);
@@ -248,8 +249,12 @@ void ItemCompositionResultReplay()
     auto* connection = CRagConnection::instance();
     connection->Disconnect();
     LoopbackPeer peer(*connection);
-    Require(mode.SendMsg(CGameMode::GameMsg_RequestUseInventoryItem,100,0,0)
-        && peer.ReceiveExact(4)==std::vector<u8>({0x7a,1,100,0}), "card use did not request the selected composition list");
+    ro::commerce::Command useCard;
+    useCard.action = "use";
+    useCard.index = card.m_itemIndex;
+    Require(ro::commerce::Action(useCard)
+        && peer.ReceiveExact(4)==std::vector<u8>({0x7a,1,100,0}),
+        "Qt inventory card use with a weapon compatibility mask did not request the composition list");
     Require(!mode.SendMsg(CGameMode::GameMsg_RequestUseInventoryItem,99,0,0),
         "a second card replaced the outstanding composition list owner");
     dispatch({0x7b,1,6,0,101,0});
@@ -325,6 +330,30 @@ void ItemCompositionResultReplay()
     g_session.RemoveInventoryItem(99,2);
     g_session.RemoveInventoryItem(100,1);
     g_session.RemoveInventoryItem(101,1);
+    ITEM_INFO typeOnlyCard = card;
+    typeOnlyCard.SetItemId(65000);
+    Require(!g_ttemmgr.IsCardItem(typeOnlyCard.GetItemId()), "native card fixture needs an item absent from the card table");
+    g_session.SetInventoryItem(typeOnlyCard);
+    UIItemWnd inventory;
+    inventory.ResizeInventory(280, 120);
+    inventory.SetShow(1);
+    inventory.SetCurrentTab(2);
+    UIItemWnd::DisplayData inventoryDisplay;
+    Require(inventory.GetDisplayDataForQt(&inventoryDisplay), "native card fixture could not open inventory");
+    const auto slot = std::find_if(inventoryDisplay.displaySlots.begin(), inventoryDisplay.displaySlots.end(),
+        [&](const UIItemWnd::DisplaySlot& entry) { return entry.itemId == typeOnlyCard.GetItemId(); });
+    Require(slot != inventoryDisplay.displaySlots.end(), "native card fixture could not find the type-6 card");
+    const int x = slot->x + slot->width / 2;
+    const int y = slot->y + slot->height / 2;
+    inventory.OnMouseHover(x, y);
+    inventory.OnLBtnDown(x, y);
+    inventory.OnLBtnUp(x, y);
+    inventory.OnLBtnDblClk(x, y);
+    Require(mode.m_itemCompositionList.awaitingReply
+        && peer.ReceiveExact(4)==std::vector<u8>({0x7a,1,100,0}),
+        "native inventory double-click did not request composition for the type-6 card");
+    mode.ClearItemComposition();
+    g_session.RemoveInventoryItem(typeOnlyCard.m_itemIndex, typeOnlyCard.m_num);
     g_windowMgr.ClearChatEvents();
     connection->Disconnect();
     SkillPacketReplayAccess::Restore(oldMode,oldModeType);

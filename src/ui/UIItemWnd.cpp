@@ -393,7 +393,7 @@ bool ItemBelongsToTab(const ITEM_INFO& item, int tabIndex)
 bool CanUseInventoryItemOnDoubleClick(const ITEM_INFO& item)
 {
     return ro::item::ItemTypeBelongsToTab(item.m_itemType, 0)
-        || g_ttemmgr.IsCardItem(item.GetItemId());
+        || item.IsCard();
 }
 
 std::string BuildShortItemLabel(const ITEM_INFO& item)

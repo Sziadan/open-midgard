@@ -6956,3 +6956,9 @@ Commit subject `test(PK46.02): verify staged magnifier appraisal`.
 The staged Windows candidate recovered from the unanswered request for an equipped Knife, cancelled the first eligible chooser, and completed one insertion on the second choice. The selected services saved the card in the Knife's first socket. [Card composition evidence](evidence/PK38.03-card-composition.md#staged-windows-card-composition)
 
 Commit subject `test(PK46.02): verify staged card composition`.
+
+## 2026-12-03 — PK46.02 inventory card activation
+
+The Qt inventory now sends cards to composition when their weapon compatibility mask is set. The native inventory uses the same card classification as the shortcut. The regression uses the staged card's reported mask and a native type-6 card without a local table entry. The correction awaits a matching release build and desktop acceptance. [Card composition evidence](evidence/PK38.03-card-composition.md#inventory-card-activation-correction)
+
+Commit subject `fix(PK46.02): route inventory cards to composition`.
