@@ -9484,7 +9484,8 @@ void NpcInputNumberProductionSendReplay()
     receive(prompt);
     auto* wnd = g_windowMgr.m_npcInputWnd;
     Require(wnd && wnd->GetNpcId() == npc.m_gid && wnd->GetInputMode() == UINpcInputWnd::InputMode::Number
-        && mode.m_lastNaid == npc.m_gid, "valid number prompt did not select the announced NPC");
+        && mode.m_lastNaid == npc.m_gid && std::string(wnd->GetInputText()) == "0",
+        "valid number prompt did not select the announced NPC and seed zero");
     wnd->GetEditCtrl()->SetText("2147483648");
     receive(Unhex("420155332211"));
     auto oversized = prompt;
@@ -9494,15 +9495,26 @@ void NpcInputNumberProductionSendReplay()
         && std::string(wnd->GetInputText()) == "2147483648" && mode.m_lastNaid == npc.m_gid,
         "invalid or unresolved prompt replaced the active NPC input");
     wnd->HandleKeyDown(VK_RETURN);
-    Require(wnd->GetNpcId() == npc.m_gid && std::string(wnd->GetInputText()) == "2147483648"
-        && SelectSocket(peer.peer.value, true, false, std::chrono::milliseconds(50)) == 0,
-        "numeric overflow sent a wrapped reply or discarded the prompt");
-    wnd->GetEditCtrl()->SetText("2147483647");
-    wnd->HandleKeyDown(VK_RETURN);
-    Require(peer.ReceiveExact(10) == Unhex("430144332211ffffff7f") && wnd->GetNpcId() == 0,
-        "valid maximum input did not send its NPC reply and close the prompt");
+    Require(peer.ReceiveExact(10) == Unhex("43014433221100000080") && wnd->GetNpcId() == 0,
+        "value above the signed limit did not send the original 32-bit pattern");
+    for (const auto& [draft, valueBytes] : std::array<std::pair<std::string_view, std::string_view>, 5>{{
+        {"2147483647", "ffffff7f"}, {"-2147483648", "00000080"}, {" +17trail", "11000000"},
+        {"text", "00000000"}, {"4294967296007", "00000000"}}}) {
+        receive(prompt);
+        for (char c : draft) g_windowMgr.OnChar(c);
+        Require(std::string_view(wnd->GetInputText()) == draft.substr(0, 12),
+            "NPC number editor did not replace its initial zero or apply its twelve-byte limit");
+        wnd->HandleKeyDown(VK_RETURN);
+        Require(peer.ReceiveExact(10) == Unhex("430144332211" + std::string(valueBytes)) && wnd->GetNpcId() == 0,
+            "NPC number draft did not send the source decimal-prefix value");
+    }
     receive(prompt);
-    wnd->GetEditCtrl()->SetText("0");
+    wnd->HandleKeyDown(VK_DELETE);
+    wnd->HandleKeyDown(VK_RETURN);
+    Require(wnd->GetNpcId() == npc.m_gid && std::string_view(wnd->GetInputText()).empty()
+        && SelectSocket(peer.peer.value, true, false, std::chrono::milliseconds(50)) == 0,
+        "cleared number prompt sent a reply instead of retaining the empty draft");
+    receive(prompt);
     world.UnregisterActor(&npc);
     wnd->HandleKeyDown(VK_RETURN);
     Require(wnd->GetNpcId() == npc.m_gid && SelectSocket(peer.peer.value, true, false, std::chrono::milliseconds(50)) == 0,

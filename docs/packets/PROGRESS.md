@@ -6890,3 +6890,9 @@ Commit subject `packet(PK49.03): stage reproducible multilingual chat fix`.
 Restored legacy encoding and the source byte limit for marked whispers. The isolated selected server delivered `0096` and `0097` in both directions and acknowledged the Windows send with `0098`. The Windows transcript preserved both accented messages as UTF-8. [Whisper evidence](evidence/PK09.21-whisper-workflow.md#multilingual-private-chat)
 
 Commit subject `fix(PK09.21): encode multilingual whispers on the wire`.
+
+## 2026-12-03 — PK45.03 NPC number entry and signed reply
+
+Verified the original 12-byte number editor, selected initial zero, and 32-bit decimal conversion. Restored the `0143` input domain and preserved the no-send retry for an unavailable actor. Four isolated Windows script rounds verified the exact reply bytes and the values observed by the selected server. [Number-input evidence](evidence/PK45.03-npc-number-input.md#selected-windows-script-verification)
+
+Commit subject `fix(PK45.03): restore source NPC number submission`.

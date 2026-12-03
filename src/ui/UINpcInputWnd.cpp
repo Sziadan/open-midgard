@@ -19,10 +19,52 @@
 #include <QString>
 #endif
 
-#include <charconv>
 #include <cstdlib>
+#include <cstring>
 
 namespace {
+
+class NpcPromptEditor final : public UIEditCtrl {
+public:
+    void ResetDraft(bool numberPrompt)
+    {
+        SetText(numberPrompt ? "0" : "");
+        m_defaultSelected = numberPrompt;
+    }
+
+    void OnChar(char c) override
+    {
+        if (c == '\b' || static_cast<unsigned char>(c) >= 0x20u) {
+            ReplaceDefault();
+        }
+        UIEditCtrl::OnChar(c);
+    }
+
+    void OnKeyDown(int virtualKey) override
+    {
+        if (virtualKey == VK_BACK || virtualKey == VK_DELETE) {
+            ReplaceDefault();
+        } else if (virtualKey == VK_LEFT || virtualKey == VK_RIGHT || virtualKey == VK_HOME || virtualKey == VK_END) {
+            m_defaultSelected = false;
+        }
+        UIEditCtrl::OnKeyDown(virtualKey);
+    }
+
+    void OnLBtnDown(int x, int y) override
+    {
+        m_defaultSelected = false;
+        UIEditCtrl::OnLBtnDown(x, y);
+    }
+
+private:
+    void ReplaceDefault()
+    {
+        if (m_defaultSelected && m_text == "0") SetText("");
+        m_defaultSelected = false;
+    }
+
+    bool m_defaultSelected = false;
+};
 
 constexpr int kInputWidth = 250;
 constexpr int kInputHeight = 96;
@@ -131,7 +173,7 @@ void DrawNpcInputText(HDC hdc, const RECT& rect, const char* text, COLORREF colo
 UINpcInputWnd::UINpcInputWnd()
     : m_npcId(0),
       m_mode(InputMode::String),
-      m_editCtrl(new UIEditCtrl()),
+      m_editCtrl(new NpcPromptEditor()),
     m_pressedTarget(ClickTarget::None),
     m_submitAction(SubmitAction::None),
     m_submitGameMessage(0),
@@ -356,9 +398,11 @@ void UINpcInputWnd::OpenForMode(u32 npcId, InputMode mode, SubmitAction action, 
     m_maxNumberValue = 0;
     m_dialogLabel = label ? label : ((mode == InputMode::Number) ? "Enter a number" : "Enter text");
     m_inputPlaceholder.clear();
-    m_editCtrl->SetText("");
-    m_editCtrl->m_type = (mode == InputMode::Number) ? 1 : 0;
-    m_editCtrl->m_maxchar = (mode == InputMode::Number) ? 10 : 0;
+    const bool npcNumber = action == SubmitAction::NpcNumber;
+    const bool gameAmount = mode == InputMode::Number && !npcNumber;
+    m_editCtrl->m_type = gameAmount ? 1 : 0;
+    m_editCtrl->m_maxchar = npcNumber ? 12 : gameAmount ? 10 : 0;
+    static_cast<NpcPromptEditor*>(m_editCtrl)->ResetDraft(npcNumber);
     m_editCtrl->m_hasFocus = true;
     m_pressedTarget = ClickTarget::None;
     SetShow(1);
@@ -448,12 +492,11 @@ bool UINpcInputWnd::SubmitCurrentText()
 
     bool sent = false;
     if (submitAction == SubmitAction::NpcNumber) {
-        s32 value = 0;
-        const char* end = textCopy.data() + textCopy.size();
-        const auto parsed = std::from_chars(textCopy.data(), end, value);
-        if (parsed.ec != std::errc{} || parsed.ptr != end || value < 0) {
-            return false;
-        }
+        // The original atoi accumulates in a 32-bit register. The editor's
+        // twelve-byte limit fits in a wide parse, then the wire keeps the low 32 bits.
+        const u32 bits = static_cast<u32>(std::strtoll(textCopy.c_str(), nullptr, 10));
+        s32 value;
+        std::memcpy(&value, &bits, sizeof(value));
         sent = g_modeMgr.SendMsg(CGameMode::GameMsg_RequestNpcInputNumber, npcId, value, 0) != 0;
     } else if (submitAction == SubmitAction::NpcString) {
         sent = g_modeMgr.SendMsg(CGameMode::GameMsg_RequestNpcInputString, npcId, reinterpret_cast<msgparam_t>(textCopy.c_str()), 0) != 0;
@@ -559,7 +602,7 @@ void UINpcInputWnd::OnLBtnDown(int x, int y)
     const RECT editRect = MakeRect(m_x + kPadding, m_y + kPadding + 16, m_w - kPadding * 2, kEditHeight);
     if (IsPointInRect(editRect, x, y)) {
         if (m_editCtrl) {
-            m_editCtrl->m_hasFocus = true;
+            m_editCtrl->OnLBtnDown(x, y);
             g_windowMgr.m_editWindow = m_editCtrl;
         }
         return;

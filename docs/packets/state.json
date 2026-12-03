@@ -1849,7 +1849,7 @@
         "docs/packets/evidence/PK45.03-map-receive-crosswalk.csv",
         "docs/packets/evidence/PK48.04-world-entry-and-companion-candidate.md"
       ],
-      "commit_subject": "fix(PK45.03): acknowledge map disconnects at sign-in"
+      "commit_subject": "fix(PK45.03): restore source NPC number submission"
     },
     "PK45.04": {
       "status": "IN_PROGRESS",
