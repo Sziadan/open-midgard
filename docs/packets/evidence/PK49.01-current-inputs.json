@@ -818,6 +818,56 @@
         "path": "build-pk49-current/release-inputs-1663e007/log-lock-control/drive-companion-active-transfer-log-lock-1663e007.ps1",
         "bytes": 3100,
         "sha256": "655c6b84fb12ec85fcbffae9feab9e62788da46a48bf2e431264ab6f3c3a3d9f"
+      },
+      "companion_menu_follow_wire_c2s": {
+        "path": "build-pk49-current/release-inputs-1663e007/companion-menu-follow/wire-0-c2s.bin",
+        "bytes": 589,
+        "sha256": "125f7d74d05fe9733fea1a64750e91b4527d275a5cd1d688bd66bab54d70e47c"
+      },
+      "companion_menu_follow_wire_s2c": {
+        "path": "build-pk49-current/release-inputs-1663e007/companion-menu-follow/wire-0-s2c.bin",
+        "bytes": 3858,
+        "sha256": "18ad331a220ca8c524e5110e6cb9ba2bcf82f7fe7eba37f665ac122dd06c5f8e"
+      },
+      "companion_menu_follow_wire_c2s_clock": {
+        "path": "build-pk49-current/release-inputs-1663e007/companion-menu-follow/wire-0-c2s.jsonl",
+        "bytes": 2863,
+        "sha256": "cdda111a3565669246503ee22e67c724c05221dc13f04ff93c2dffe937139d70"
+      },
+      "companion_menu_follow_wire_s2c_clock": {
+        "path": "build-pk49-current/release-inputs-1663e007/companion-menu-follow/wire-0-s2c.jsonl",
+        "bytes": 3339,
+        "sha256": "b79e47b7337f0bf24d042f207679af6670f914b25cc352758a1b7364b551e25b"
+      },
+      "companion_menu_follow_timeline": {
+        "path": "build-pk49-current/release-inputs-1663e007/companion-menu-follow/follow-timeline.json",
+        "bytes": 6326,
+        "sha256": "1266f70c1a3c54407f8e793873900af8983ff0691af7a8303fdf2a9fcf354020"
+      },
+      "companion_menu_follow_client_trace": {
+        "path": "build-pk49-current/release-inputs-1663e007/companion-menu-follow/client.log",
+        "bytes": 3137327,
+        "sha256": "bae6b74fd577b5e3d0e4d865d2ac684cde0a9b23eaeca3cb9ae73bff3edc67cf"
+      },
+      "companion_menu_follow_fixture_log": {
+        "path": "build-pk49-current/release-inputs-1663e007/companion-menu-follow/companion-menu-follow-1663e007-world.log",
+        "bytes": 798,
+        "sha256": "778762b0861dade3f3fcc245743105cdac12df731532a122d1af94161510786a"
+      },
+      "companion_menu_follow_fixture": {
+        "path": "build-pk49-current/release-inputs-1663e007/companion-menu-follow/verify-companion-menu-follow-1663e007.py",
+        "bytes": 10292,
+        "sha256": "b1e656af42efa20a681113034b206aa5de72a5b70e1f7ac18eb09ff239e1fc25"
+      },
+      "companion_menu_follow_input_driver": {
+        "path": "build-pk49-current/release-inputs-1663e007/companion-menu-follow/drive-companion-menu-follow-1663e007.py",
+        "bytes": 8209,
+        "sha256": "a3feb6e2bcb0ccfbaa2d44ea05a7b56bc7a51d7c993bab195394c6c11a7a85cd"
+      },
+      "companion_menu_follow_scenario_driver": {
+        "path": "build-pk49-current/release-inputs-1663e007/companion-menu-follow/drive-companion-menu-follow-1663e007.ps1",
+        "bytes": 3088,
+        "sha256": "66a5f8957dbbf9a3126fc54ece18d6b1e03d884a81b6a0dc62137ad8bbb84074"
       }
     },
     "attempts": [
@@ -937,8 +987,8 @@
     "unpolled_client_logs_with_all_four_opcodes": 1,
     "timeline": {
       "path": "build-pk49-current/release-inputs-1663e007/world-smoke/companion-timeline.json",
-      "bytes": 15978,
-      "sha256": "7e2dd7474da8a45fbe23950a26a1093ebc41a75537d2291d345ace040cdda24e"
+      "bytes": 18748,
+      "sha256": "85e4e98c7875c6ca176afa63af6fb5a7533fe5b460b8d2f3c9cdfdfee8f0e13e"
     }
   },
   "isolated_ground_drop_trajectory": {
