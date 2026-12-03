@@ -708,6 +708,116 @@
         "path": "build-pk49-current/release-inputs-1663e007/world-smoke/guild-chat-result.json",
         "sha256": "499eb63d1c1eefe0f387116fa15c70b0f0986d09dfdb08b7da9ad2d592a46ebc",
         "bytes": 232
+      },
+      "active_transfer_wire_c2s": {
+        "path": "build-pk49-current/release-inputs-1663e007/active-transfer/wire-0-c2s.bin",
+        "bytes": 582,
+        "sha256": "004e0911c43753072d3fbbbef7a2738501386d86ae27f70a4c2dca1a48c1b70d"
+      },
+      "active_transfer_wire_s2c": {
+        "path": "build-pk49-current/release-inputs-1663e007/active-transfer/wire-0-s2c.bin",
+        "bytes": 4723,
+        "sha256": "7b7e1c8db3dc75300790b265445ee1b6e21a426921c8296cc672f66adc752209"
+      },
+      "active_transfer_wire_c2s_clock": {
+        "path": "build-pk49-current/release-inputs-1663e007/active-transfer/wire-0-c2s.jsonl",
+        "bytes": 2927,
+        "sha256": "0c2b7b68d9e353f72dffd55aeca339828f969b19942d0a59a975097ea9e0b80c"
+      },
+      "active_transfer_wire_s2c_clock": {
+        "path": "build-pk49-current/release-inputs-1663e007/active-transfer/wire-0-s2c.jsonl",
+        "bytes": 3284,
+        "sha256": "20bc81542ed81e602e83050cd08fba1b528a17a73e67a4ea6ce248429542c71d"
+      },
+      "active_transfer_server_samples": {
+        "path": "build-pk49-current/release-inputs-1663e007/active-transfer/server-companion-samples.json",
+        "bytes": 598,
+        "sha256": "74ba041a56232f98a7d1e6586106df86d2fa7808b889fc04f4c96a2b248345d4"
+      },
+      "active_transfer_companion_orders": {
+        "path": "build-pk49-current/release-inputs-1663e007/active-transfer/modifier-move-frames.json",
+        "bytes": 1692,
+        "sha256": "c267073c5ce76f87f7de10b92d52de7ba1de26b54495c03e1d9a800577b83060"
+      },
+      "active_transfer_client_trace": {
+        "path": "build-pk49-current/release-inputs-1663e007/active-transfer/client.log",
+        "bytes": 2089438,
+        "sha256": "c21eefaecc3429e6f7049260929b92068a43452100a966ef8bc0aa9d47124ebf"
+      },
+      "active_transfer_fixture_log": {
+        "path": "build-pk49-current/release-inputs-1663e007/active-transfer/companion-active-transfer-1663e007-world.log",
+        "bytes": 573,
+        "sha256": "d15a256151d66205a17fd9a5df7430484c389410101033bfb385f7196e193397"
+      },
+      "active_transfer_fixture": {
+        "path": "build-pk49-current/release-inputs-1663e007/active-transfer/verify-companion-active-transfer-1663e007.py",
+        "bytes": 9741,
+        "sha256": "40137265b86d305d360d3a68b5af4edc634e590f10a16a1b4be1b8341174af3e"
+      },
+      "active_transfer_input_driver": {
+        "path": "build-pk49-current/release-inputs-1663e007/active-transfer/drive-companion-active-transfer-1663e007.py",
+        "bytes": 7627,
+        "sha256": "60013f6aa690c7c9448392925d00902b738109c0a20934cc94aac31ab98db75c"
+      },
+      "active_transfer_scenario_driver": {
+        "path": "build-pk49-current/release-inputs-1663e007/active-transfer/drive-companion-active-transfer-1663e007.ps1",
+        "bytes": 2482,
+        "sha256": "082d7f85570cac9b9d4825d437afdf5bdb4560bbb8adf08670522badc8af3e52"
+      },
+      "log_lock_control_wire_c2s": {
+        "path": "build-pk49-current/release-inputs-1663e007/log-lock-control/wire-0-c2s.bin",
+        "bytes": 582,
+        "sha256": "cb50707a0ec3b37eaf9b1cb3b7a1794179116d324b88186f75d1264f82153e3f"
+      },
+      "log_lock_control_wire_s2c": {
+        "path": "build-pk49-current/release-inputs-1663e007/log-lock-control/wire-0-s2c.bin",
+        "bytes": 4723,
+        "sha256": "54f1e839eaab5eb498b2d0ac06c1ba9f09c03aa22f55a75a189d81cc42914b6f"
+      },
+      "log_lock_control_wire_c2s_clock": {
+        "path": "build-pk49-current/release-inputs-1663e007/log-lock-control/wire-0-c2s.jsonl",
+        "bytes": 2927,
+        "sha256": "824abcde995898aca14c58cc9ed50daca89f658317579063dd590049985b4c86"
+      },
+      "log_lock_control_wire_s2c_clock": {
+        "path": "build-pk49-current/release-inputs-1663e007/log-lock-control/wire-0-s2c.jsonl",
+        "bytes": 3284,
+        "sha256": "57c39a0e2e138adf5de83ea821d246b35d0bd184d97d1ff4bd65fc105a6b2fd4"
+      },
+      "log_lock_control_server_samples": {
+        "path": "build-pk49-current/release-inputs-1663e007/log-lock-control/server-companion-samples.json",
+        "bytes": 598,
+        "sha256": "2f0d18cab5124e8acea0e7f80d45e558adc4c8c4b3115ebfa1aec6bd87200839"
+      },
+      "log_lock_control_companion_orders": {
+        "path": "build-pk49-current/release-inputs-1663e007/log-lock-control/modifier-move-frames.json",
+        "bytes": 1692,
+        "sha256": "f21483e37db9dd1dc8b6c6a372c51f951b37361c03d8f2facd7e9a2cb7a0d4e6"
+      },
+      "log_lock_control_client_trace": {
+        "path": "build-pk49-current/release-inputs-1663e007/log-lock-control/client.log",
+        "bytes": 1948282,
+        "sha256": "6d50bf05ef9879d4b6db597659ce36ecfa8fe071f433f935b23fd094313ad0e5"
+      },
+      "log_lock_control_fixture_log": {
+        "path": "build-pk49-current/release-inputs-1663e007/log-lock-control/companion-active-transfer-log-lock-1663e007-world.log",
+        "bytes": 580,
+        "sha256": "a57f7a518ee863e016af8219a715b1b207b172335104f5acab2908a64503d35d"
+      },
+      "log_lock_control_fixture": {
+        "path": "build-pk49-current/release-inputs-1663e007/log-lock-control/verify-companion-active-transfer-log-lock-1663e007.py",
+        "bytes": 9955,
+        "sha256": "483673887f270e456e33a939b44728721e996e1543f156207dc3a5256123a8da"
+      },
+      "log_lock_control_input_driver": {
+        "path": "build-pk49-current/release-inputs-1663e007/log-lock-control/drive-companion-active-transfer-log-lock-1663e007.py",
+        "bytes": 7636,
+        "sha256": "10f38d07ee75b22f49fa2b43cc4de9fb7c5557311ee0553adf6f895498ea82d0"
+      },
+      "log_lock_control_scenario_driver": {
+        "path": "build-pk49-current/release-inputs-1663e007/log-lock-control/drive-companion-active-transfer-log-lock-1663e007.ps1",
+        "bytes": 3100,
+        "sha256": "655c6b84fb12ec85fcbffae9feab9e62788da46a48bf2e431264ab6f3c3a3d9f"
       }
     },
     "attempts": [
@@ -827,8 +937,8 @@
     "unpolled_client_logs_with_all_four_opcodes": 1,
     "timeline": {
       "path": "build-pk49-current/release-inputs-1663e007/world-smoke/companion-timeline.json",
-      "sha256": "c5474cd2e5e147a485eab59faa1ba8c09f3cbe953dce95c16b34e6432ca1e4ba",
-      "bytes": 10022
+      "bytes": 15978,
+      "sha256": "7e2dd7474da8a45fbe23950a26a1093ebc41a75537d2291d345ace040cdda24e"
     }
   },
   "isolated_ground_drop_trajectory": {
