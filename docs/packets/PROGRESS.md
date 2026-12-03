@@ -6938,3 +6938,9 @@ Commit subject `test(PK46.02): verify default Teleport recovery`.
 The pinned November 2010 and November 2011 clients both take their character receive defaults for `07E5`, `07E7`, `07E8`, and `07E9`. Three November 2011 operands with matching values feed the text lookup. The eight-byte `0890` also selects the November 2011 character default. The historical ledger now records these route boundaries. The matching-date directions remain open. [Dated routing evidence](evidence/PK47.04-2010-2011-original-client-routing.md#captcha-opcode-check)
 
 Commit subject `test(PK47.04): pin historical character receive defaults`.
+
+## 2026-12-03 — PK46.02 staged Warp Portal
+
+The staged Windows candidate cancelled the first Warp Portal, then placed and entered a second portal. The selected services deducted one Blue Gemstone and saved the character at the Izlude destination. The release manifest pins the packet captures, Windows screenshots, and focused chooser replay. [Warp Portal evidence](evidence/PK46.02-map-warp-skill-selection-request.md#staged-windows-warp-portal-cancellation-and-transfer)
+
+Commit subject `test(PK46.02): verify staged Warp Portal transfer`.

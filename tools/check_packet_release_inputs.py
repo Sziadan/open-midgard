@@ -821,6 +821,61 @@ def verify_isolated_teleport_interval(record, candidate, *, silent=False):
             "isolated Teleport client trace lacks the refusal, chooser, transfer, or clean exit")
 
 
+def verify_isolated_warp_portal(record, candidate, *, effects_enabled=False):
+    client = candidate["executables"][0]
+    require(record["client"] == client, "isolated Warp Portal capture belongs to different release inputs")
+    evidence = {role: verify_file(item) for role, item in record["evidence"].items()}
+    result = json.loads(evidence["result"].read_text(encoding="utf-8"))
+    require(result["client_sha256"] == client["sha256"],
+            "isolated Warp Portal was recorded with a different executable")
+
+    x, y = result["cell"]
+    ground = struct.pack("<H3xH2xHxH6xH", 0x0113, 4, 27, x, y)
+    chooser = struct.pack("<HH16s16s16s16s", 0x011c, 27, b"izlude.gat", b"", b"", b"")
+    cancel = struct.pack("<HH16s", 0x011b, 27, b"cancel")
+    selection = struct.pack("<HH16s", 0x011b, 27, b"izlude.gat")
+    arrival = struct.pack("<H16sHH", 0x0091, b"izlude.gat", 128, 140)
+    gemstone_delta = struct.pack("<HHH", 0x00af, 2, 1)
+    require(result["ground_requests"] == [ground.hex(), ground.hex()]
+            and result["chooser"] == chooser.hex() and result["cancel"] == cancel.hex()
+            and result["selection"] == selection.hex() and result["arrival"] == arrival.hex(),
+            "isolated Warp Portal result differs from the casts, choices, or arrival")
+    require(result["gemstone_initial"] == 3 and result["gemstone_final"] == 2
+            and result["gemstone_delta"] == gemstone_delta.hex()
+            and result["saved_position"] == ["izlude", "128", "140"],
+            "isolated Warp Portal result lacks the persisted gemstone count or position")
+    portal = bytes.fromhex(result["portal"])
+    move = bytes.fromhex(result["entry_walk"])
+    require(len(portal) == 16 and portal[:2] == struct.pack("<H", 0x011f)
+            and struct.unpack_from("<I", portal, 2)[0] != 0
+            and portal[6:] == struct.pack("<IHHBB", 2001010, x, y, 0x81, 1)
+            and len(move) == 8 and move[:2] == struct.pack("<H", 0x00a7)
+            and ((move[5] << 2) | (move[6] >> 6), ((move[6] & 0x3f) << 4) | (move[7] >> 4)) == (x, y),
+            "isolated Warp Portal unit or entry walk differs from the ground target")
+    unit_id, = struct.unpack_from("<I", portal, 2)
+    activation = struct.pack("<HIBHH", 0x01d7, unit_id, 0, 0x80, 0)
+    require(result["activation"] == activation.hex(), "isolated Warp Portal result lacks the unit opening")
+
+    c2s = evidence["sender_c2s"].read_bytes()
+    s2c = evidence["sender_s2c"].read_bytes()
+    require(c2s.count(ground) == 2 and c2s.count(cancel) == c2s.count(selection) == c2s.count(move) == 1
+            and c2s.find(ground) < c2s.find(cancel) < c2s.rfind(ground) < c2s.find(selection) < c2s.find(move),
+            "isolated Warp Portal client capture lacks the cancel, recast, or entry walk")
+    require(s2c.count(chooser) == 2
+            and all(s2c.count(frame) == 1 for frame in (gemstone_delta, portal, activation, arrival))
+            and s2c.rfind(chooser) < s2c.find(gemstone_delta) < s2c.find(portal) < s2c.find(activation) < s2c.find(arrival),
+            "isolated Warp Portal server capture lacks the offer, single gemstone debit, opening, or transfer")
+    trace = evidence["client_trace"].read_bytes()
+    prontera = trace.find(b"OnInit world='prontera.rsw'")
+    izlude = trace.find(b"OnInit world='izlude.rsw'")
+    require(0 <= prontera < izlude < trace.find(b"WinMain returning 0"),
+            "isolated Warp Portal client trace lacks world entry, transfer, or clean exit")
+    if effects_enabled:
+        require(b"isEffectOn=1" in evidence["effects_config"].read_bytes().splitlines()
+                and f"LaunchEffect id=317 actor={unit_id}".encode("ascii") in trace,
+                "isolated Warp Portal effects run lacks the enabled option or the open portal effect")
+
+
 def main():
     manifest = json.loads(MANIFEST.read_text(encoding="utf-8"))
     require(manifest["schema"] == 1, "unsupported release input schema")
@@ -865,6 +920,10 @@ def main():
         verify_isolated_teleport_interval(manifest["isolated_teleport_interval"], candidate)
     if "isolated_teleport_silent" in manifest:
         verify_isolated_teleport_interval(manifest["isolated_teleport_silent"], candidate, silent=True)
+    if "isolated_warp_portal" in manifest:
+        verify_isolated_warp_portal(manifest["isolated_warp_portal"], candidate)
+    if "isolated_warp_portal_effects" in manifest:
+        verify_isolated_warp_portal(manifest["isolated_warp_portal_effects"], candidate, effects_enabled=True)
     for record in manifest["tracked_inputs"]:
         verify_file(record)
     tracker = json.loads((ROOT / "docs/packets/state.json").read_text(encoding="utf-8"))

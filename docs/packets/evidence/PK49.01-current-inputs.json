@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "scope": "Local Windows release input snapshot. The application and standalone reports use an independently built Release checkout. The retained 20080910 services are the hash-verified 18-patch assembly. The installed executable comparison is read-only. The executable matches two independently rebuilt copies. Deployed acceptance and the remaining packet plan gates remain open.",
-  "recorded_utc": "2026-12-03T11:39:50+00:00",
+  "recorded_utc": "2026-12-03T11:58:51+00:00",
   "candidate": {
     "commit": "9a057b89b9da94e7bfc8c5071bafe7463d83c30c",
     "tree": "3a554097eb728cc30212672084ca04e23823de7c",
@@ -258,8 +258,8 @@
     },
     {
       "path": "docs/packets/state.json",
-      "sha256": "024af4ff9bad29524153b9ef17c9c451bacfc8eb258745c95c1db0a29d745f3b",
-      "bytes": 127953
+      "sha256": "06b5ecc240f14237cb82c0a49059d0060276e8f00bb0d7e382230ceaa3584c61",
+      "bytes": 127955
     },
     {
       "path": "docs/packets/coverage.csv",
@@ -283,13 +283,13 @@
     },
     {
       "path": "docs/packets/evidence/PK49.02-live-acceptance-checklist.md",
-      "sha256": "c079c5b15d5cfc5cdd5584f393a93a95cd5195d3a54be3eda3b5514cfb78cebe",
-      "bytes": 7606
+      "sha256": "999984c06f194747cdc45dce871b2a51b0e8a02b468282d2b6ce835d2a60ad9a",
+      "bytes": 8117
     },
     {
       "path": "tools/check_packet_release_inputs.py",
-      "sha256": "49d58f91e427a7d406679fb3deedc29a6dc3952090968e91a8f6d7cba663b159",
-      "bytes": 54307
+      "sha256": "b26023ae61176fb629f7057e57ef45b710681fe3d46bdd170f8b433441433e98",
+      "bytes": 58435
     }
   ],
   "baseline_open_steps": [
@@ -4396,6 +4396,194 @@
         "path": "build-pk49-current/release-inputs-9a057b89/teleport-silent/teleport-silent-9a057b89-desktop.log",
         "sha256": "0b6b5e2420f0531e6f629045fdf9dd68170eae4e4a73edecc61a3b14f80c85a5",
         "bytes": 362
+      }
+    }
+  },
+  "isolated_warp_portal": {
+    "client": {
+      "path": "build-pk49-current/release-inputs-9a057b89/candidate/open-midgard.exe",
+      "sha256": "9aaa99e55e47b2e5a763ed202283ed6420dfc79964768a765bb896bbc79167b9",
+      "bytes": 21940718
+    },
+    "evidence": {
+      "result": {
+        "path": "build-pk49-current/release-inputs-9a057b89/warp-portal/warp-portal-result.json",
+        "sha256": "262f5a6daf39291231912aec0c4be18dd572e7f42e1982d872c0b2d01bc25153",
+        "bytes": 882
+      },
+      "sender_c2s": {
+        "path": "build-pk49-current/release-inputs-9a057b89/warp-portal/wire-0-c2s.bin",
+        "sha256": "3d636768bd51df757daa62204e9f5e7cde20d1c74424c0d26b7d454400b34c9b",
+        "bytes": 274
+      },
+      "sender_s2c": {
+        "path": "build-pk49-current/release-inputs-9a057b89/warp-portal/wire-0-s2c.bin",
+        "sha256": "ff96b39649d07a436f2a0a6bbefbbdf5380b46955bfb508d3e48c8a0f244758e",
+        "bytes": 2960
+      },
+      "sender_c2s_chunks": {
+        "path": "build-pk49-current/release-inputs-9a057b89/warp-portal/wire-0-c2s.jsonl",
+        "sha256": "e4674fa97af813b385b29d464aba47a8f85a80b35415f496be0b08ce519513ae",
+        "bytes": 1344
+      },
+      "sender_s2c_chunks": {
+        "path": "build-pk49-current/release-inputs-9a057b89/warp-portal/wire-0-s2c.jsonl",
+        "sha256": "52c35c9fcc80c5e08d23a65b875a36d0ffadf080f05f5761cf6754863583661e",
+        "bytes": 1852
+      },
+      "client_trace": {
+        "path": "build-pk49-current/release-inputs-9a057b89/warp-portal/client.log",
+        "sha256": "b24e97cb5de0414179a64c3b1cc6060ebd82425b019bf9b748c77bf26464b1da",
+        "bytes": 1591237
+      },
+      "map_log": {
+        "path": "build-pk49-current/release-inputs-9a057b89/warp-portal/map.log",
+        "sha256": "bf95625a10fff36a3dfc3af25350bd66899a9dac44bbe03b0642fbf00e0e1a64",
+        "bytes": 95156
+      },
+      "expanded_fixture": {
+        "path": "build-pk49-current/release-inputs-9a057b89/warp-portal/fixture-expanded.py",
+        "sha256": "253357ae3ac5fe7d9757d365d201e7577c37a5bbfdf87dc8913e38c9e331d911",
+        "bytes": 318657
+      },
+      "chooser_image": {
+        "path": "build-pk49-current/release-inputs-9a057b89/warp-portal/confirmed-first-offer.png",
+        "sha256": "ae0870fdc68a3d05f3f31fa2717c45b37ec8eb644f203a6b294387622a9889e6",
+        "bytes": 1713591
+      },
+      "portal_image": {
+        "path": "build-pk49-current/release-inputs-9a057b89/warp-portal/confirmed-portal-unit.png",
+        "sha256": "0a49c9ee2968892caf02c7ca564a9cee430d2e895b8c6b0022bcf889d6b816de",
+        "bytes": 1773552
+      },
+      "arrival_image": {
+        "path": "build-pk49-current/release-inputs-9a057b89/warp-portal/confirmed-arrival.png",
+        "sha256": "e9d4aea0cef5d575154a49fe6f74a1322bd7b711c6494da54e65c5a85d6caeb9",
+        "bytes": 1790404
+      },
+      "fixture": {
+        "path": "build-pk49-current/release-inputs-9a057b89/warp-portal/verify-warp-portal-9a057b89-desktop.py",
+        "sha256": "c8d63a03876ea2036c9590233e115a08de33a22fae13fdfb5a43bbf5a38a966f",
+        "bytes": 9128
+      },
+      "launcher": {
+        "path": "build-pk49-current/release-inputs-9a057b89/warp-portal/drive-warp-portal-9a057b89.ps1",
+        "sha256": "90fcb38f524b4049ada6662fdb7c8dfd697084af800fa34b68eb568e1c24eca6",
+        "bytes": 3873
+      },
+      "driver": {
+        "path": "build-pk49-current/release-inputs-9a057b89/warp-portal/warp-portal-9a057b89-driver.py",
+        "sha256": "239e29126e1605caa0f12ed8a880b7a4065b13870826f8607f5613fbfe405629",
+        "bytes": 5595
+      },
+      "relay": {
+        "path": "build-pk49-current/release-inputs-9a057b89/warp-portal/warp-portal-9a057b89-relay.py",
+        "sha256": "dea315267ccabfe5e8c2dff3df9e96e4d2843935dfb0b247d79205f8b55ecd27",
+        "bytes": 1633
+      },
+      "fixture_output": {
+        "path": "build-pk49-current/release-inputs-9a057b89/warp-portal/warp-portal-9a057b89-desktop.log",
+        "sha256": "4f545bb76a63006ea0daa33e3be7f0c5762c2384d29c38a2c2a827ffdfdcff7e",
+        "bytes": 389
+      },
+      "focused_replay": {
+        "path": "build-pk49-current/release-inputs-9a057b89/warp-portal/skill-choice-replay.log",
+        "sha256": "2cd65f2873ca39cafdd361baddcdac47b819110bf90a52834997a2a25df4bcb2",
+        "bytes": 448
+      }
+    }
+  },
+  "isolated_warp_portal_effects": {
+    "client": {
+      "path": "build-pk49-current/release-inputs-9a057b89/candidate/open-midgard.exe",
+      "sha256": "9aaa99e55e47b2e5a763ed202283ed6420dfc79964768a765bb896bbc79167b9",
+      "bytes": 21940718
+    },
+    "evidence": {
+      "result": {
+        "path": "build-pk49-current/release-inputs-9a057b89/warp-portal-effects/warp-portal-result.json",
+        "sha256": "c1089bce8d17f92f2c2ea336c46c2452c25ec505b8dff47437b3e94b41bf2290",
+        "bytes": 882
+      },
+      "sender_c2s": {
+        "path": "build-pk49-current/release-inputs-9a057b89/warp-portal-effects/wire-0-c2s.bin",
+        "sha256": "07592a15cf6deff7bf421ef5832d56455c0177cad1776609449bf8b77dd67082",
+        "bytes": 274
+      },
+      "sender_s2c": {
+        "path": "build-pk49-current/release-inputs-9a057b89/warp-portal-effects/wire-0-s2c.bin",
+        "sha256": "0dbce663015bfbedb4bc3f3dcb7d92a17e821ae4e26faf041a0c8e8024ba52b0",
+        "bytes": 2960
+      },
+      "sender_c2s_chunks": {
+        "path": "build-pk49-current/release-inputs-9a057b89/warp-portal-effects/wire-0-c2s.jsonl",
+        "sha256": "e144db2efeebe25c2ad38c5c7ec908c468a2539ab283987a51966a6d7a6f0355",
+        "bytes": 1344
+      },
+      "sender_s2c_chunks": {
+        "path": "build-pk49-current/release-inputs-9a057b89/warp-portal-effects/wire-0-s2c.jsonl",
+        "sha256": "3210bd0e6e9e1beb85a2302d36513db5a1c49c725df64ecdfd156040aef640e1",
+        "bytes": 1852
+      },
+      "client_trace": {
+        "path": "build-pk49-current/release-inputs-9a057b89/warp-portal-effects/client.log",
+        "sha256": "7c2740119822b9f41f7bf4b3677e1b21e3955d227248c73e6e30929a9b22f565",
+        "bytes": 1469518
+      },
+      "map_log": {
+        "path": "build-pk49-current/release-inputs-9a057b89/warp-portal-effects/map.log",
+        "sha256": "bf95625a10fff36a3dfc3af25350bd66899a9dac44bbe03b0642fbf00e0e1a64",
+        "bytes": 95156
+      },
+      "expanded_fixture": {
+        "path": "build-pk49-current/release-inputs-9a057b89/warp-portal-effects/fixture-expanded.py",
+        "sha256": "29f5fd6c0f9639660ad53a0e81db93756a6e581bc52f2d644600ac516f18a599",
+        "bytes": 318665
+      },
+      "chooser_image": {
+        "path": "build-pk49-current/release-inputs-9a057b89/warp-portal-effects/confirmed-first-offer.png",
+        "sha256": "2a7b62aadb5df4eb2e008d169ffcc7024e38b5810023ae39a71af41fec445f6b",
+        "bytes": 1708628
+      },
+      "portal_image": {
+        "path": "build-pk49-current/release-inputs-9a057b89/warp-portal-effects/confirmed-portal-unit.png",
+        "sha256": "fb946dbfae58f68a638673c392d2cbd30edacb38fb4d4dd7b41a5add9d8de89d",
+        "bytes": 1760275
+      },
+      "arrival_image": {
+        "path": "build-pk49-current/release-inputs-9a057b89/warp-portal-effects/confirmed-arrival.png",
+        "sha256": "26fa155e57314fe4c33329772303558f461894bd4604c7f88a05ae4fc214e1c0",
+        "bytes": 1790514
+      },
+      "fixture": {
+        "path": "build-pk49-current/release-inputs-9a057b89/warp-portal-effects/verify-warp-portal-effects-9a057b89-desktop.py",
+        "sha256": "28c72f7c22074719e034c512021d16d7622c4537f95688f9300d224e34c132f2",
+        "bytes": 9152
+      },
+      "launcher": {
+        "path": "build-pk49-current/release-inputs-9a057b89/warp-portal-effects/drive-warp-portal-effects-9a057b89.ps1",
+        "sha256": "9a05bfbad6f559ed3c965d009f0cfdfb3c668053906640630791079020efb749",
+        "bytes": 3937
+      },
+      "driver": {
+        "path": "build-pk49-current/release-inputs-9a057b89/warp-portal-effects/warp-portal-effects-9a057b89-driver.py",
+        "sha256": "7cce90e2c18394fbfe05d0e38e4559a2cb5195ff0ae43033c7a0d598af906789",
+        "bytes": 5619
+      },
+      "relay": {
+        "path": "build-pk49-current/release-inputs-9a057b89/warp-portal-effects/warp-portal-effects-9a057b89-relay.py",
+        "sha256": "dea315267ccabfe5e8c2dff3df9e96e4d2843935dfb0b247d79205f8b55ecd27",
+        "bytes": 1633
+      },
+      "fixture_output": {
+        "path": "build-pk49-current/release-inputs-9a057b89/warp-portal-effects/warp-portal-effects-9a057b89-desktop.log",
+        "sha256": "fd95f1025541328446aac6fb0ad8b7e23ae86aa792672e961e7cab79181f4818",
+        "bytes": 389
+      },
+      "effects_config": {
+        "path": "build-pk49-current/release-inputs-9a057b89/warp-portal-effects/open-midgard.ini",
+        "sha256": "9df53acb71b89343c727784fd4615a953704f713c84e0a974480dd921dc1b34b",
+        "bytes": 26439
       }
     }
   }

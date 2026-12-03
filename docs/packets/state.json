@@ -2015,7 +2015,7 @@
         "docs/packets/evidence/PK27-prompt-skin-zip.md",
         "docs/packets/evidence/PK27-prompt-picker.md"
       ],
-      "commit_subject": "test(PK46.02): verify default Teleport recovery"
+      "commit_subject": "test(PK46.02): verify staged Warp Portal transfer"
     },
     "PK46.03": {
       "status": "COMPLETED",
