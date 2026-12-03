@@ -6,6 +6,7 @@
 #include "UISourceCombo.h"
 #include "UiSkin.h"
 #include "core/Globals.h"
+#include "core/SourceTextCodec.h"
 #include "core/UiMessageStrings.h"
 #include "session/Session.h"
 
@@ -83,6 +84,7 @@ constexpr int kChatWindowOpacityMax = 100;
 constexpr int kChatWindowOpacityDefault = 84;
 constexpr int kChatWindowIdleOpacityDefault = 45;
 constexpr size_t kMaxWhisperTargetChars = 24;
+constexpr size_t kMaxWhisperTargetUtf8Bytes = kMaxWhisperTargetChars * 4;
 constexpr size_t kMaxInputChars = 180;
 constexpr size_t kMaxInputHistory = 30;
 constexpr int kChatWheelScrollLines = 3;
@@ -705,19 +707,21 @@ void UINewChatWnd::OpenSourceCombo(int button)
     }
 
     std::vector<std::string> rows;
+    std::vector<std::string> wireNames;
     int selection;
     if (button == kWhisperComboButton) {
-        rows = m_whisperTargets;
-        rows.emplace_back();
+        wireNames = m_whisperTargets;
+        wireNames.emplace_back();
+        for (const auto& name : wireNames) rows.push_back(ro::DecodeSourceName(name));
         selection = m_whisperTargetHistoryIndex;
     } else {
         rows = {messages.Get(85, "Send to all"), messages.Get(86, "Send to party"),
             messages.Get(437, "Send to guild")};
         selection = g_session.m_talkType;
     }
-    const auto select = [this, button](int index, const std::string& target) {
+    const auto select = [this, button, wireNames = std::move(wireNames)](int index, const std::string&) {
         if (button == kWhisperComboButton) {
-            SelectWhisperTarget(target);
+            SelectWhisperTarget(wireNames[static_cast<size_t>(index)]);
         } else {
             g_session.m_talkType = index;
         }
@@ -989,9 +993,15 @@ void UINewChatWnd::FocusQtInput(int field)
 
 void UINewChatWnd::SetQtInputText(int field,const std::string& text)
 {
-    if(field!=1 && field!=2)return;
-    auto& buffer=field==1?m_whisperTargetText:m_inputText;
-    buffer=ro::chat::CleanInput(text,field==1?kMaxWhisperTargetChars:kMaxInputChars,field==1?24:kMaxInputChars);
+    if (field == InputField_WhisperTarget) {
+        auto displayName = ro::chat::CleanInput(text, kMaxWhisperTargetChars, kMaxWhisperTargetUtf8Bytes);
+        if (displayName != m_whisperTargetText) m_whisperTargetWireName.clear();
+        m_whisperTargetText = std::move(displayName);
+    } else if (field == InputField_Message) {
+        m_inputText = ro::chat::CleanInput(text, kMaxInputChars, kMaxInputChars);
+    } else {
+        return;
+    }
     Invalidate();
 }
 
@@ -1760,6 +1770,7 @@ bool UINewChatWnd::HandleKeyDown(int virtualKey)
     if (virtualKey == VK_BACK && m_activeInputField != InputField_None) {
         if (std::string* const activeBuffer = GetActiveInputBuffer(); activeBuffer && !activeBuffer->empty()) {
             ro::chat::EraseLastCharacter(*activeBuffer);
+            if (m_activeInputField == InputField_WhisperTarget) m_whisperTargetWireName.clear();
             Invalidate();
         }
         return true;
@@ -1792,8 +1803,14 @@ bool UINewChatWnd::HandleChar(char c)
         return false;
     }
 
-    const size_t maxChars = (m_activeInputField == InputField_WhisperTarget) ? kMaxWhisperTargetChars : kMaxInputChars;
-    if (activeBuffer->size() >= maxChars) {
+    if (m_activeInputField == InputField_WhisperTarget) {
+        if (activeBuffer->size() >= kMaxWhisperTargetUtf8Bytes) return true;
+        if ((static_cast<unsigned char>(c) & 0xc0) != 0x80 &&
+            std::count_if(activeBuffer->begin(), activeBuffer->end(), [](unsigned char byte) {
+                return (byte & 0xc0) != 0x80;
+            }) >= static_cast<std::ptrdiff_t>(kMaxWhisperTargetChars)) return true;
+        m_whisperTargetWireName.clear();
+    } else if (activeBuffer->size() >= kMaxInputChars) {
         return true;
     }
 
@@ -1960,8 +1977,18 @@ bool UINewChatWnd::SubmitInput()
         ro::UiMessageStrings table;table.Load();const auto notice=table.Get(190,"Only English text is allowed.");
         g_windowMgr.SendMsg(1,reinterpret_cast<msgparam_t>(notice.c_str()),255);return false;
     }
+    std::string target;
+    if (text.front() != '/') {
+        if (!m_whisperTargetWireName.empty()) {
+            target = m_whisperTargetWireName;
+        } else if (!m_whisperTargetText.empty()) {
+            auto encoded = ro::EncodeSourceName(m_whisperTargetText);
+            if (!encoded) return false;
+            target = std::move(*encoded);
+        }
+    }
     return g_modeMgr.SendMsg(CGameMode::GameMsg_SubmitChat,reinterpret_cast<msgparam_t>(text.c_str()),
-        reinterpret_cast<msgparam_t>(m_whisperTargetText.c_str()),0)!=0;
+        reinterpret_cast<msgparam_t>(target.c_str()),0)!=0;
 }
 
 void UINewChatWnd::AddInputHistory(const std::string& text)
@@ -1985,13 +2012,15 @@ void UINewChatWnd::RestorePersistentState(const std::vector<std::string>& inputH
     const std::string& whisperTargetText,
     const std::string& inputText,
     int activeInputField,
-    int scrollLineOffset)
+    int scrollLineOffset,
+    const std::string& whisperTargetWireName)
 {
     m_inputHistory = inputHistory;
     if (m_inputHistory.size() > kMaxInputHistory) {
         m_inputHistory.resize(kMaxInputHistory);
     }
-    m_whisperTargetText = ro::chat::CleanInput(whisperTargetText,kMaxWhisperTargetChars,24);
+    m_whisperTargetText = ro::chat::CleanInput(whisperTargetText, kMaxWhisperTargetChars, kMaxWhisperTargetUtf8Bytes);
+    m_whisperTargetWireName = whisperTargetWireName;
     m_inputText = ro::chat::CleanInput(inputText,kMaxInputChars,kMaxInputChars);
     switch (activeInputField) {
     case InputField_WhisperTarget:
@@ -2119,7 +2148,8 @@ void UINewChatWnd::SelectWhisperTarget(const std::string& target)
     if (!target.empty()) RememberWhisperTarget(target);
     const auto selected = std::find(m_whisperTargets.begin(), m_whisperTargets.end(), target);
     m_whisperTargetHistoryIndex = static_cast<int>(selected - m_whisperTargets.begin());
-    SetQtInputText(InputField_WhisperTarget, target);
+    SetQtInputText(InputField_WhisperTarget, ro::DecodeSourceName(target));
+    m_whisperTargetWireName = target;
     SetActiveInputField(InputField_Message);
     g_windowMgr.m_editWindow = this;
 }
@@ -2144,8 +2174,7 @@ msgresult_t UINewChatWnd::SendMsg(UIWindow* sender, int msg, msgparam_t value, m
         if (value==127) {g_windowMgr.ToggleWindow(UIWindowMgr::WID_BATTLEMSGOPTION);return 0;}
         if (value == 281 && detail) {
             const std::string target(reinterpret_cast<const char*>(detail));
-            RememberWhisperTarget(target);
-            SetQtInputText(InputField_WhisperTarget, target);
+            SelectWhisperTarget(target);
             FocusQtInput(InputField_Message);
         }
         else if (value == 291) StickOnOff(true);

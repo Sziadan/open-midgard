@@ -59,6 +59,7 @@ void ChatSubmissionReplay()
         std::string pending=g_windowMgr.GetChatMsg();std::array<char,25> name{};
         std::vector<std::string> cachedHistory=g_windowMgr.m_chatInputHistory;
         std::string cachedTarget=g_windowMgr.m_chatWhisperTargetText,cachedInput=g_windowMgr.m_chatInputText;
+        std::string cachedWireName=g_windowMgr.m_chatWhisperTargetWireName;
         int cachedActive=g_windowMgr.m_chatActiveInputField,cachedScroll=g_windowMgr.m_chatScrollLineOffset;
         int chatShow=g_windowMgr.m_chatWndShow,chatStatus=g_windowMgr.m_chatWndStatus,chatHeight=g_windowMgr.m_chatWndHeight,chatX=g_windowMgr.m_chatWndX,chatY=g_windowMgr.m_chatWndY;
         SubChatWindowInfo privateInfo=g_windowMgr.m_whisperWindowInfo,roomInfo=g_windowMgr.m_chatRoomWindowInfo;
@@ -75,6 +76,7 @@ void ChatSubmissionReplay()
             g_session.m_localGuild=std::move(affiliation);
             ro::GetMannerFilter()=std::move(filter);g_windowMgr.SetChatMsg(pending);
             g_windowMgr.m_chatInputHistory=std::move(cachedHistory);g_windowMgr.m_chatWhisperTargetText=cachedTarget;g_windowMgr.m_chatInputText=cachedInput;
+            g_windowMgr.m_chatWhisperTargetWireName=cachedWireName;
             g_windowMgr.m_chatActiveInputField=cachedActive;g_windowMgr.m_chatScrollLineOffset=cachedScroll;
             g_windowMgr.m_chatWndShow=chatShow;g_windowMgr.m_chatWndStatus=chatStatus;g_windowMgr.m_chatWndHeight=chatHeight;g_windowMgr.m_chatWndX=chatX;g_windowMgr.m_chatWndY=chatY;
             g_windowMgr.m_whisperWindowInfo=privateInfo;g_windowMgr.m_chatRoomWindowInfo=roomInfo;
@@ -178,6 +180,55 @@ void ChatSubmissionReplay()
         && profile.partyMessage==0x0108 && profile.guildMessage==0x017e && profile.battleMessage==0x02db
         && profile.characterNameRequest==0x00a2 && profile.characterNameRequestLength==15 && profile.characterNameRequestIdOffset==11,
         "selected source chat profile IDs or preserved name-request layout differ from primary/server registration");
+    {
+        g_serviceType = ServiceFrance;
+        g_codePage = 1252;
+        int attempt = 0;
+        const auto sendWhisper = [&] {
+            chat->FocusQtInput(2);
+            chat->SetQtInputText(2, "Test" + std::to_string(++attempt));
+            Require(chat->HandleKeyDown(VK_RETURN), "chat editor did not consume whisper submission");
+        };
+        const auto expectRecipient = [&](const std::string& expected) {
+            Require(SelectSocket(peer.peer.value, true, false, std::chrono::milliseconds(300)) > 0,
+                "chat editor emitted no whisper frame for attempt " + std::to_string(attempt));
+            auto frame = peer.ReceiveExact(34);
+            Require(frame[0] == 0x96 && frame[1] == 0 && frame[2] == 34 && frame[3] == 0
+                && std::string(frame.begin() + 4, frame.begin() + 28) == expected + std::string(24 - expected.size(), '\0'),
+                "chat editor altered the whisper recipient on the wire");
+            const auto sent = connection->ConsumeWhisperReply();
+            Require(sent && sent->target == expected, "whisper acknowledgement lost the wire recipient");
+        };
+        chat->SetQtInputText(1, u8"Whispér");
+        sendWhisper();
+        expectRecipient("Whisp\xe9r");
+
+        const std::string selected = u8"Élan";
+        chat->SelectWhisperTarget(selected);
+        chat->RestorePersistentState(chat->GetInputHistory(), chat->GetWhisperTargetText(), "", 2, 0,
+            chat->GetWhisperTargetWireName());
+        chat->SetQtInputText(1, selected);
+        sendWhisper();
+        expectRecipient(selected);
+        chat->SetQtInputText(1, u8"Élane");
+        sendWhisper();
+        expectRecipient("\xc9lane");
+
+        std::string longName;
+        for (int i = 0; i < 23; ++i) longName += u8"é";
+        chat->SetQtInputText(1, longName);
+        sendWhisper();
+        expectRecipient(std::string(23, '\xe9'));
+        chat->SetQtInputText(1, longName + u8"é");
+        sendWhisper();
+        chat->SetQtInputText(1, u8"雪");
+        sendWhisper();
+        Require(SelectSocket(peer.peer.value, true, false, std::chrono::milliseconds(30)) == 0,
+            "an overlong or unrepresentable recipient emitted a chat packet");
+        chat->SetQtInputText(1, "");
+        g_serviceType = ServiceAmerica;
+        g_codePage = 65001;
+    }
     TestConnection bookingInput;
     CGameModePacketRouter bookingRouter;
     RegisterDefaultGameModePacketHandlers(bookingRouter);

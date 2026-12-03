@@ -7428,3 +7428,7 @@ The focused Tip window check loaded the real button and checkbox bitmaps from th
 ## 2026-12-03 — Selected non-ASCII whisper exclusions
 
 The French-client and Latin-1 server fixture exposed a wrong-byte exclusion that let whispers through. The corrected sender uses the selected name code page for typed exclusions. The isolated Windows client displayed the accented name and proved the block and allow behavior. See the [accented exclusion evidence](evidence/PK46.02-map-private-message-ignore-requests.md#non-ascii-names-on-the-latin-1-fixture).
+
+## 2026-12-03 — Selected non-ASCII whisper recipients
+
+The same isolated configuration reproduced a character-not-found reply when the main editor sent a UTF-8 recipient name to the Latin-1 character database. The corrected client delivered both the typed and player-menu whispers using the correct recipient bytes. See the [accented recipient evidence](evidence/PK46.02-map-whisper-request.md#accented-recipient-names-in-the-windows-client).

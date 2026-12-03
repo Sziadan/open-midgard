@@ -1,6 +1,7 @@
 #include "QtCommerce.h"
 #include "QtUiState.h"
 #include "core/Globals.h"
+#include "core/SourceTextCodec.h"
 #include "gamemode/Commerce.h"
 #include "gamemode/GameMode.h"
 #include "session/Session.h"
@@ -150,7 +151,8 @@ void PopulateCommerceUi(QtUiState* ui,CGameMode& gameMode,bool suppressed){
     data["promptKind"]=(suppressed || s.promptKind=="friend")?QString():str(s.promptKind);data["promptName"]=str(s.promptName);data["status"]=str(s.status);QVariantMap menu;
     data["promptId"] = s.promptId;
     if(auto* w=g_windowMgr.m_playerContextMenuWnd;w && w->m_show && !suppressed){
-        menu={{"visible",true},{"x",w->m_x},{"y",w->m_y},{"width",w->m_w},{"height",w->m_h},{"name",str(w->GetTargetName())},{"target",w->GetTargetAid()}};
+        menu={{"visible",true},{"x",w->m_x},{"y",w->m_y},{"width",w->m_w},{"height",w->m_h},
+            {"name",str(ro::DecodeSourceName(w->GetTargetName()))},{"target",w->GetTargetAid()}};
         const char* labels[]={"View equipment","Request trade","Invite to party","Invite to guild","Whisper","Add friend","Send mail","Block whispers"};QVariantList actions;
         const auto& entries = w->GetEntries();
         const bool kickOnly = entries.size() == 1 && entries.front().actionId == CGameMode::PlayerContext_DisconnectCharacter;

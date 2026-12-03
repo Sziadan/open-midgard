@@ -107,6 +107,7 @@ public:
     void FocusQtInput(int field);
     void SetQtInputText(int field, const std::string& text);
     const std::string& GetWhisperTargetText() const;
+    const std::string& GetWhisperTargetWireName() const { return m_whisperTargetWireName; }
     void RememberWhisperTarget(const std::string& target);
     void SelectWhisperTarget(const std::string& target);
     const std::vector<std::string>& GetWhisperTargets() const { return m_whisperTargets; }
@@ -137,7 +138,8 @@ public:
         const std::string& whisperTargetText,
         const std::string& inputText,
         int activeInputField,
-        int scrollLineOffset);
+        int scrollLineOffset,
+        const std::string& whisperTargetWireName = {});
 
 private:
     void OpenSourceCombo(int button);
@@ -191,6 +193,7 @@ private:
     std::vector<ChatLine> m_visibleLines;
     std::vector<std::string> m_inputHistory;
     std::string m_whisperTargetText;
+    std::string m_whisperTargetWireName;
     std::string m_inputText;
     std::string m_historyDraft;
     u32 m_lastDrawTick;

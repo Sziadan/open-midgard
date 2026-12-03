@@ -104,4 +104,18 @@ std::optional<std::string> DecodeSourceText(std::string_view bytes, int codePage
     return Convert(bytes, codePage, 65001);
 }
 
+std::optional<std::string> EncodeSourceName(std::string_view displayName)
+{
+    const int codePage = SelectedSourceTextCodePage();
+    auto encoded = EncodeSourceText(displayName, codePage);
+    if (!encoded || DecodeSourceText(*encoded, codePage) != displayName) return std::nullopt;
+    return encoded;
+}
+
+std::string DecodeSourceName(std::string_view wireName)
+{
+    if (auto utf8 = DecodeSourceText(wireName, 65001)) return std::move(*utf8);
+    return DecodeSourceText(wireName, SelectedSourceTextCodePage()).value_or(std::string(wireName));
+}
+
 }

@@ -8,7 +8,7 @@
 
 **Party booking.** The selected isolated client verified registration, duplicate refusal, unacknowledged deletion and successful re-registration in one map session. [Booking evidence](evidence/PK43.03-selected-party-booking.md#isolated-windows-booking-lifecycle)
 
-**Whisper exclusions.** The exact `6f5d96cb` Windows package verified named and global blocking, exclusion lists and whisper delivery after unblocking. A later French-locale fixture verified that typed exclusion names use the selected code page and accented names display correctly. Verify typed non-ASCII whisper recipients separately because that sender uses a different path. [Live exclusions evidence](evidence/PK46.02-map-private-message-ignore-requests.md#isolated-windows-whisper-exclusions) [Accented name check](evidence/PK46.02-map-private-message-ignore-requests.md#non-ascii-names-on-the-latin-1-fixture)
+**Whisper exclusions and recipients.** The exact `6f5d96cb` Windows package verified named and global blocking, exclusion lists and delivery after unblocking. The later French client and Latin-1 server verified accented exclusion names and delivery to the same accented recipient typed into the editor or selected from the player menu. [Live exclusions evidence](evidence/PK46.02-map-private-message-ignore-requests.md#isolated-windows-whisper-exclusions) [Accented recipient evidence](evidence/PK46.02-map-whisper-request.md#accented-recipient-names-in-the-windows-client)
 
 **Tip.** The Thai glyph fix passed focused native and Qt render checks after scrolling to a wrapped row and an adjacent resolved item name. The archive-backed case verified all button and checkbox assets and fixed the clipped Qt startup caption. The staged package predates these fixes. [Thai Tip evidence](evidence/PK09.21-tip-window.md#thai-tip-glyphs-after-scrolling) [Packaged controls](evidence/PK09.21-tip-window.md#packaged-control-artwork)
 
@@ -150,7 +150,7 @@ PK09.21 keeps room member and settings updates bound to confirmed membership. Th
 
 PK09.21 opens a confirmed chat room even if its owner actor or title is unavailable. Replay covers cached and missing listings, later metadata updates, and self-exit. The selected Windows run verified private join, room speech and leave. [Live room evidence](evidence/PK31.04-room-verification.md#live-private-room-on-the-selected-server) [Room join evidence](evidence/PK09.21-room.md#join-confirmation-when-the-owner-is-unavailable)
 
-PK17.04 replays group sends, replies, independent Party and Guild BT filtering, and the reference client's `/savechat` copy of both source histories. Live group delivery and server permission checks remain open. [Group history evidence](evidence/PK17.04-group-chat-history.md)
+PK17.04 replays group sends, replies, independent Party and Guild BT filtering, and the reference client's `/savechat` copy of both source histories. The selected-server sessions verified party and guild delivery, excluded a nearby nonmember, and verified battleground delivery only to the sender's team. [Group history evidence](evidence/PK17.04-group-chat-history.md) [Selected-server chat checks](evidence/PK09.21-chat-submission.md)
 
 PK17.03 routes explicit main-editor party and guild prefixes to their requested group and checks the selected server's body limit. The Qt replay presses Enter in the QML editor and captures the actual group frames. [Qt send evidence](evidence/PK17.03-qt-group-chat-send.md)
 

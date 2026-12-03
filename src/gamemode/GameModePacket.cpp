@@ -9076,12 +9076,6 @@ std::string DecodeNamedChatText(std::string text)
     return DecodeTaggedChatText(std::move(text), separator + 3);
 }
 
-std::string DisplayWhisperName(const std::string& name)
-{
-    if (ro::DecodeSourceText(name, 65001)) return name;
-    return ro::DecodeSourceText(name, ro::SelectedSourceTextCodePage()).value_or(name);
-}
-
 void HandleNotifyChat(CGameMode& mode, const PacketView& packet)
 {
     // Ref: Zc_Notify_Chat (0x008D)
@@ -9148,7 +9142,7 @@ void HandleWhisper(CGameMode& mode, const PacketView& packet)
     const auto name = ExtractFixedPacketString(packet, kNameOffset, kNameSize);
     if (name.empty()) return;
     if(g_session.IsExName(name.c_str()))return;
-    const auto displayName = DisplayWhisperName(name);
+    const auto displayName = ro::DecodeSourceName(name);
     const auto text = DecodeTaggedChatText(
         std::string(body, (std::min)(packet.packetLength - kTextOffset - 1, 255)), 0);
     const bool delivered=g_windowMgr.AddWhisperChatToWhisperWnd(name,displayName+" : "+text,0x222222);
@@ -10893,7 +10887,7 @@ void HandleAckWhisper(CGameMode& mode, const PacketView& packet)
         const auto text=std::string(g_session.GetPlayerName())+" : "+body;
         if(g_windowMgr.AddWhisperChatToWhisperWnd(target,text,0x7800))return;
         const bool bracket=g_session.IsFriendName(target.c_str()) || g_session.IsGuildMember(target.c_str());
-        const auto message=std::string(bracket?"[ To ":"( To ")+target+(bracket?" ] : ":" ) : ")+body;
+        const auto message=std::string(bracket?"[ To ":"( To ")+ro::DecodeSourceName(target)+(bracket?" ] : ":" ) : ")+body;
         if(mode.m_hiddenWhisperAcknowledgements>0)--mode.m_hiddenWhisperAcknowledgements;
         else {g_windowMgr.SendMsg(3,0,0);
             RecordChat(mode,message,0xffff00,kChatChannelWhisper,{ro::chat::NoticeRoute::Normal,ro::chat::NoticeType::Whisper,target});}
@@ -10902,7 +10896,7 @@ void HandleAckWhisper(CGameMode& mode, const PacketView& packet)
         if(status==1 && mode.m_hiddenWhisperAcknowledgements>0){--mode.m_hiddenWhisperAcknowledgements;return;}
         const int id=status==2?149:status==3?150:148;
         ro::UiMessageStrings table;table.Load();const auto label=table.Get(id,status==2?"Whispers are not accepted.":status==3?"All whispers are refused.":"Character not found.");
-        const auto message="("+target+")"+label;
+        const auto message="("+ro::DecodeSourceName(target)+")"+label;
         if(!g_windowMgr.AddWhisperChatToWhisperWnd(target,message,0x7800))
             RecordChat(mode,message,0xffff00,kChatChannelWhisper,{ro::chat::NoticeRoute::Normal,ro::chat::NoticeType::Whisper,{}});
         if(status>3)mode.WriteSourceChat(message);

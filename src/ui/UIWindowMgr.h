@@ -449,6 +449,7 @@ public:
     unsigned long long m_sourceChatGeneration = 0;
     std::vector<std::string> m_chatInputHistory;
     std::string m_chatWhisperTargetText;
+    std::string m_chatWhisperTargetWireName;
     std::string m_chatInputText;
     int m_chatActiveInputField;
     int m_chatScrollLineOffset;

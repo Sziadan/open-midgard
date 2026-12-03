@@ -1366,7 +1366,12 @@ bool PlayerAction(int action,u32 target,const std::string& name){
     case CGameMode::PlayerContext_InviteJoinGuild:{if(!g_session.m_localGuild.guildId||(!g_session.m_localGuild.isMaster && !(g_session.m_localGuild.permissions&1)))return false;auto p=packet(0x168,14);put(p,2,target,4);put(p,6,g_session.m_aid,4);put(p,10,g_session.m_gid,4);return send(p);}
     case CGameMode::PlayerContext_RegisterFriend:return named(0x202,name);
     case CGameMode::PlayerContext_CheckEquipmentInfo:{auto p=packet(0x2d6,6);put(p,2,target,4);return send(p);}
-    case CGameMode::PlayerContext_SendWhisper:if(g_windowMgr.m_chatWnd){g_windowMgr.m_chatWnd->SetShow(1);g_windowMgr.m_chatWnd->SetQtInputText(1,name);g_windowMgr.m_chatWnd->FocusQtInput(2);return true;}return false;
+    case CGameMode::PlayerContext_SendWhisper:
+        if (!g_windowMgr.m_chatWnd) return false;
+        g_windowMgr.m_chatWnd->SetShow(1);
+        g_windowMgr.m_chatWnd->SelectWhisperTarget(name);
+        g_windowMgr.m_chatWnd->FocusQtInput(2);
+        return true;
     case CGameMode::PlayerContext_RejectWhispering:
     case CGameMode::PlayerContext_AllowWhispering:{
         if(name.size()>23)return false;const bool allow=action==CGameMode::PlayerContext_AllowWhispering;

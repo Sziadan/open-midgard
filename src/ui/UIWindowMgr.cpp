@@ -1430,7 +1430,8 @@ void UIWindowMgr::EnsureChatWindowVisible()
             m_chatWhisperTargetText,
             m_chatInputText,
             m_chatActiveInputField,
-            m_chatScrollLineOffset);
+            m_chatScrollLineOffset,
+            m_chatWhisperTargetWireName);
     }
 
     RaiseWindow(m_chatWnd);
@@ -2619,6 +2620,7 @@ void UIWindowMgr::RemoveAllWindows(bool preserveChat)
     if (m_chatWnd) {
         m_chatInputHistory = m_chatWnd->GetInputHistory();
         m_chatWhisperTargetText = m_chatWnd->GetWhisperTargetText();
+        m_chatWhisperTargetWireName = m_chatWnd->GetWhisperTargetWireName();
         m_chatInputText = m_chatWnd->GetInputText();
         if (m_chatWnd->IsWhisperTargetActive()) {
             m_chatActiveInputField = UINewChatWnd::InputField_WhisperTarget;
@@ -2714,6 +2716,7 @@ void UIWindowMgr::Reset() {
     m_chatEvents.clear();
     m_chatInputHistory.clear();
     m_chatWhisperTargetText.clear();
+    m_chatWhisperTargetWireName.clear();
     m_chatInputText.clear();
     m_chatActiveInputField = 0;
     m_chatScrollLineOffset = 0;
