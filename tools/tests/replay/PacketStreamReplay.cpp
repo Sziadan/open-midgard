@@ -14543,6 +14543,19 @@ void CartTransferProductionSendReplay()
         Require(ro::commerce::Action(transfer)
                 && peer.ReceiveExact(8) == std::vector<u8>{0x27, 1, 37, 0, 2, 0, 0, 0},
             "cart-to-inventory transfer emitted the wrong request");
+        auto prompt = transfer;
+        prompt.action = "quantityStart";
+        prompt.itemId = 501;
+        Require(ro::commerce::Action(prompt), "could not open a quantity transfer for the cart stack");
+        ro::commerce::Command confirm{};
+        confirm.action = "quantityConfirm";
+        confirm.amount = 6;
+        Require(!ro::commerce::Action(confirm) && shop.quantityTransfer.has_value(),
+            "out-of-range confirmation did not preserve the current quantity transfer");
+        confirm.amount = 2;
+        Require(ro::commerce::Action(confirm) && !shop.quantityTransfer
+            && peer.ReceiveExact(8) == std::vector<u8>{0x27, 1, 37, 0, 2, 0, 0, 0},
+            "quantity confirmation did not emit the selected cart-to-inventory request");
         Require(g_session.GetInventoryItemByIndex(61)->m_num == 8 && shop.cartItems.at(37).m_num == 5,
             "cart transfer mutated local item counts before a server update");
 

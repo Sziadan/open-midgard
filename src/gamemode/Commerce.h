@@ -94,6 +94,7 @@ struct State {
     std::string partner,shopTitle,mailTo,status;
     MailInbox inbox;
     MailDraftAttachment mailAttachment;
+    std::optional<Command> quantityTransfer;
     std::map<u32,ITEM_INFO> cartItems;
     std::array<std::optional<std::size_t>, 2> cartListRows{};
     std::vector<Offer> draft,localOffer,remoteOffer,shopItems;
@@ -110,6 +111,8 @@ void Reset();
 void ResetForMapEntry(bool preserveVendingCancellation = false);
 void CloseTransactions(bool preserveVendingCancellation = false);
 void ClearCartContents();
+const ITEM_INFO* QuantityTransferItem();
+void RefreshQuantityTransfer();
 bool Receive(CGameMode&,const PacketView&);
 bool Action(const Command&);
 void UpdateMailInbox(u32 now);

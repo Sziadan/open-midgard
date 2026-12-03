@@ -94,6 +94,9 @@ void PopulateCommerceUi(QtUiState* ui,CGameMode& gameMode,bool suppressed){
     QVariantMap inv;if(auto* w=g_windowMgr.m_itemWnd)inv={{"visible",w->m_show!=0&&!suppressed},{"x",w->m_x},{"y",w->m_y},{"width",w->m_w},{"height",w->m_h}};
     if(auto* w=g_windowMgr.m_itemWnd)inv["mini"]=w->IsMiniMode();
     data["inventory"]=inv;data["inventoryItems"]=inventory;data["inventoryCount"]=inventoryCount;data["inventoryTab"]=s.inventoryTab;
+    if (const auto* item = QuantityTransferItem(); item && !suppressed) {
+        data["quantityTransfer"] = QVariantMap{{"item", row(*item)}, {"to", str(s.quantityTransfer->to)}};
+    }
     data["cart"]=geometry(s.cart,suppressed);data["cartItems"]=cart;data["hasCart"]=s.hasCart;data["cartCount"]=s.cartCount;data["cartCapacity"]=s.cartCapacity;data["cartWeight"]=s.cartWeight/10;data["cartMaxWeight"]=s.cartMaxWeight/10;
     data["vending"]=geometry(s.vending,suppressed);data["draft"]=offers(s.draft);data["vendingSlots"]=s.vendingSlots;data["vendingActive"]=s.vendingActive;data["vendingPending"]=s.vendingPending;
     data["trade"]=geometry(s.trade,suppressed);data["tradeIncoming"]=s.tradeIncoming;data["tradeActive"]=s.tradeActive;data["tradeWaiting"]=s.tradeWaiting;data["localLocked"]=s.localLocked;data["remoteLocked"]=s.remoteLocked;data["lockPending"]=s.lockPending;data["commitPending"]=s.commitPending;data["addPending"]=s.tradeAddPending;
@@ -230,7 +233,7 @@ void BindCommerceUi(QtUiState* ui){
             g_windowMgr.OnLBtnUp(c.x,c.y);return;
         }
         if(action=="describe"){DescribeCommerceItem(args);return;}
-        if (action == "transfer" || action == "stageMailItem") c.itemId = args.value("id").toUInt();
+        if (action == "transfer" || action == "stageMailItem" || action == "quantityStart") c.itemId = args.value("id").toUInt();
         if (action == "buy") c.shopQuoteId = args.value("shopQuoteId").toUInt();
         if (action == "prompt") c.target = args.value("id").toUInt();
         if (action == "readMail" || action == "claimMail" || action == "deleteMail" || action == "returnMail")

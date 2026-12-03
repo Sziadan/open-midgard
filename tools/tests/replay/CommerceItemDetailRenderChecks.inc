@@ -216,9 +216,18 @@ void CheckCommerceItemDetails(QGuiApplication& app,QQuickView& view,QtUiState* u
     write32(cartStatus,10,80009);
     receiveCart(cartStatus);
     expectCartFooter(QStringLiteral("1 / 100 slots · Weight 42 / 8000"));
+    auto* overlay = Find(view.rootObject(), "commerceOverlay");
+    auto* quantityDialog = Find(view.rootObject(), "commerceQuantityDialog");
+    Require(overlay && quantityDialog && QMetaObject::invokeMethod(overlay, "transfer", Qt::DirectConnection,
+        Q_ARG(QVariant, QVariant("cart")), Q_ARG(QVariant, QVariant("inventory")),
+        Q_ARG(QVariant, QVariant(QVariantMap{{"index", 101}, {"id", 501}, {"count", 3}, {"name", "Red Potion"}}))),
+        "could not open the cart quantity dialog through the QML transfer entry point");
+    sync();
+    Require(quantityDialog->isVisible(), "the cart quantity dialog did not open");
     receiveCart({0x25,1,101,0,1,0,0,0});
     Require(state.cartItems.at(101).m_num == 2,"cart delta did not update the open stack");
     expectCartFooter(QStringLiteral("1 / 100 slots · Weight 42 / 8000"));
+    Require(quantityDialog->isVisible(), "a partial cart removal retired the surviving stack's quantity dialog");
     write32(cartStatus,6,319);
     receiveCart(cartStatus);
     Require(state.cartWeight == 319 && state.cartMaxWeight == 80009,
@@ -226,6 +235,10 @@ void CheckCommerceItemDetails(QGuiApplication& app,QQuickView& view,QtUiState* u
     expectCartFooter(QStringLiteral("1 / 100 slots · Weight 31 / 8000"));
     receiveCart({0x25,1,101,0,2,0,0,0});
     Require(!state.cartItems.count(101),"cart delta did not remove the last stack");
+    receiveCart(cartNormal);
+    sync();
+    Require(!quantityDialog->isVisible(), "same-ID cart reuse retained the previous stack's quantity dialog");
+    receiveCart({0x25,1,101,0,3,0,0,0});
     expectCartFooter(QStringLiteral("1 / 100 slots · Weight 31 / 8000"));
     write16(cartStatus,2,0);
     write32(cartStatus,6,0);

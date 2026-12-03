@@ -1531,6 +1531,7 @@ void UIWindowMgr::RefreshInventoryItemBindings()
 {
     if (m_itemInfoWnd) m_itemInfoWnd->OnBoundOwnerItemsChanged(ItemInfoSource::Inventory);
     if (m_npcInputWnd) m_npcInputWnd->RefreshInventoryTransferPrompt();
+    ro::commerce::RefreshQuantityTransfer();
 }
 
 void UIWindowMgr::ReleaseComposeSurface()

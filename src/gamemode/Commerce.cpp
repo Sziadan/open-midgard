@@ -22,7 +22,31 @@ void RefreshCartItemDetail()
 {
     // Retire a removed row before another packet can reuse its index.
     if (g_windowMgr.m_itemInfoWnd) g_windowMgr.m_itemInfoWnd->OnBoundOwnerItemsChanged(ItemInfoSource::Cart);
+    RefreshQuantityTransfer();
 }
+
+const ITEM_INFO* FindQuantityTransferItem(const Command& transfer)
+{
+    const ITEM_INFO* item = nullptr;
+    if (transfer.from == "inventory") {
+        item = g_session.GetInventoryItemByIndex(transfer.index);
+    } else if (transfer.from == "cart") {
+        const auto row = state.cartItems.find(transfer.index);
+        if (row != state.cartItems.end()) item = &row->second;
+    }
+    return item && item->GetItemId() == transfer.itemId && item->m_num > 0 && !item->m_wearLocation
+        ? item : nullptr;
+}
+}
+
+const ITEM_INFO* QuantityTransferItem()
+{
+    return state.quantityTransfer ? FindQuantityTransferItem(*state.quantityTransfer) : nullptr;
+}
+
+void RefreshQuantityTransfer()
+{
+    if (state.quantityTransfer && !QuantityTransferItem()) state.quantityTransfer.reset();
 }
 
 void ClearCartContents()
@@ -345,6 +369,7 @@ void CloseTransactions(bool preserveVendingCancellation)
     state.promptKind.clear();
     state.promptName.clear();
     state.promptId=state.promptChar=0;
+    state.quantityTransfer.reset();
     tradeReset();
     state.draft.clear();
     state.vendingActive=state.vendingPending=false;
@@ -909,6 +934,27 @@ bool Receive(CGameMode&,const PacketView& v){
 
 bool Action(const Command& c){
     state.status.clear();
+    if (c.action == "quantityStart") {
+        const bool fromInventory = c.from == "inventory" && (c.to == "cart" || c.to == "trade" || c.to == "mail");
+        const bool fromCart = c.from == "cart" && (c.to == "inventory" || c.to == "storage");
+        const auto* item = FindQuantityTransferItem(c);
+        if ((!fromInventory && !fromCart) || !item || item->m_num < 2) return false;
+        auto& transfer = state.quantityTransfer.emplace(c);
+        transfer.action = c.to == "trade" ? "offerTrade" : c.to == "mail" ? "stageMailItem" : "transfer";
+        return true;
+    }
+    if (c.action == "quantityCancel") {
+        state.quantityTransfer.reset();
+        return true;
+    }
+    if (c.action == "quantityConfirm") {
+        const auto* item = QuantityTransferItem();
+        if (!item || !c.amount || c.amount > 32767 || c.amount > static_cast<u32>(item->m_num)) return false;
+        auto transfer = std::move(*state.quantityTransfer);
+        state.quantityTransfer.reset();
+        transfer.amount = c.amount;
+        return Action(transfer);
+    }
     if(c.action=="inventoryMini" && g_windowMgr.m_itemWnd){
         return g_windowMgr.m_itemWnd->SendMsg(nullptr,6,136,0,0)!=0;
     }

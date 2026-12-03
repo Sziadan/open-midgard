@@ -2,6 +2,7 @@ import QtQuick 2.15
 
 Item {
     id: hub
+    objectName: "commerceOverlay"
     anchors.fill: parent
     z: pending!==null || !!view.promptKind || !!(view.playerMenu&&view.playerMenu.visible) ? 3000 : 30
     RoTheme { id: theme }
@@ -9,7 +10,7 @@ Item {
     property var dragItem: ({})
     property string dragFrom: ""
     property bool dragging: false
-    property var pending: null
+    readonly property var pending: view.quantityTransfer || null
     property var hoverTile: null
     Rectangle {
         id: itemTooltip
@@ -53,7 +54,10 @@ Item {
         return "transfer"
     }
     function transfer(from, to, item) {
-        if (item.count > 1) { pending = {from:from, to:to, item:item}; quantity.text = "1"; Qt.callLater(function(){quantity.forceActiveFocus();quantity.selectAll()}) }
+        if (item.count > 1) {
+            quantity.text = "1"
+            send("quantityStart", {from:from, to:to, index:item.index, id:item.id})
+        }
         else send(transferAction(to), {from:from, to:to, index:item.index, id:item.id, amount:1})
     }
     function drop(to) {
@@ -526,15 +530,23 @@ Item {
         Image { anchors.centerIn:parent; width:32; height:32; source:hub.dragItem.id?hub.icon(hub.dragItem):"" }
     }
     Rectangle { anchors.fill:parent; visible:hub.pending!==null || !!hub.view.promptKind; z:2001; color:"#50000000"; property bool nativeInteractive:true; MouseArea { anchors.fill:parent } }
-    RoFrame { id:quantityDialog; property bool nativeInteractive:true; visible:hub.pending!==null; z:2002; width:320; height:160; anchors.centerIn:parent
+    RoFrame { id:quantityDialog; objectName:"commerceQuantityDialog"; property bool nativeInteractive:true; visible:hub.pending!==null; z:2002; width:320; height:160; anchors.centerIn:parent
         showTitle:false
         RoHeader { width:parent.width; height:32 }
-        Keys.onEscapePressed:hub.pending=null
+        onVisibleChanged: {
+            if (!visible) return
+            Qt.callLater(function() {
+                if (!quantityDialog.visible) return
+                quantity.forceActiveFocus()
+                quantity.selectAll()
+            })
+        }
+        Keys.onEscapePressed:hub.send("quantityCancel")
         Text { x:16; y:12; text:"Move items"; font.bold:true; font.pixelSize:14; color:theme.titleText }
         Text { x:16; y:42; width:288; text:hub.pending?hub.pending.item.name+" · up to "+hub.pending.item.count:""; color:theme.ink; font.pixelSize:12; elide:Text.ElideRight }
         TextInput { id:quantity; objectName:"commerceQuantity"; x:20; y:72; width:100; height:26; color:theme.ink; font.pixelSize:16; selectByMouse:true; validator:IntValidator { bottom:1; top:hub.pending?Math.min(32767,hub.pending.item.count):1 } }
-        Button { objectName:"commerceQuantityConfirm"; x:16; y:116; label:hub.pending && hub.pending.to==="mail"?"Attach":"Move"; primary:true; enabled:quantity.acceptableInput; onClicked:{var request=hub.pending;hub.pending=null;hub.send(hub.transferAction(request.to),{from:request.from,to:request.to,index:request.item.index,id:request.item.id,amount:Number(quantity.text)})} }
-        Button { x:126; y:116; label:"Cancel"; onClicked:hub.pending=null }
+        Button { objectName:"commerceQuantityConfirm"; x:16; y:116; label:hub.pending && hub.pending.to==="mail"?"Attach":"Move"; primary:true; enabled:quantity.acceptableInput; onClicked:hub.send("quantityConfirm", {amount:Number(quantity.text)}) }
+        Button { x:126; y:116; label:"Cancel"; onClicked:hub.send("quantityCancel") }
     }
     RoFrame { property bool nativeInteractive:true; visible:!!hub.view.promptKind; z:2003; width:280; height:132; anchors.centerIn:parent
         focus:visible
