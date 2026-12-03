@@ -6788,3 +6788,9 @@ Commit subject `test(PK49.01): restage the auction and ground placement fixes`.
 The pinned `a105deed` client opened the inbox through the selected service, claimed 450 Zeny, confirmed an empty message deletion, and returned one 25-Zeny message. A second run held the real claim success in the relay until the destination `007D` on a same-connection warp. The client sent one readback, the returned detail showed zero attachment Zeny, and SQL confirmed the 450 Zeny credit persisted once. Both runs passed and exited cleanly. The manifest keeps the ordinary and delayed runs under the same exact executable identity. Matching deployed inbox acceptance remains open. [Packaged inbox evidence](evidence/PK49.03-release-acceptance-results.md#packaged-windows-mail-inbox-actions)
 
 Commit subject `test(PK49.03): verify packaged mail inbox actions`.
+
+## 2026-12-03 — PK45.03 packaged floor item placement
+
+On the pinned `a105deed` stage, the selected isolated service sent one existing `009D` entry and one new `009E` drop. The live debugger captured both matching AIDs at the Vulkan textured quad submission. Their world coordinates matched the tile and subcell fields and the active map dimensions. The client exited cleanly. The manifest pins the streams, trace, and exact executable. Pixel comparisons, animation timing, and matching deployed acceptance remain open. [Ground-item evidence](evidence/PK45.03-ground-item-entry.md#packaged-windows-render-submission)
+
+Commit subject `test(PK45.03): trace packaged floor item placement to rendering`.

@@ -241,8 +241,8 @@
     },
     {
       "path": "docs/packets/state.json",
-      "sha256": "2917b1fb29fa03147f83943c763f77a61d51179dad356d3c65f14bb78958c57c",
-      "bytes": 127697
+      "sha256": "18bd5ee8d8c8cfe3aa4eb44733b7eebafaeee12bc072dc35b061a32d57d78809",
+      "bytes": 127696
     },
     {
       "path": "docs/packets/coverage.csv",
@@ -651,5 +651,125 @@
         "remaining_attachment_zeny": 0
       }
     ]
+  },
+  "isolated_ground_item_placement": {
+    "client_sha256": "9f554f7740574c4fc74ca15734e24121290d45de0a475884d9068550c3b4e88b",
+    "effective_map_send_profile": "packetver23",
+    "result": "Both live ground-item packet formats matched the Vulkan render submissions.",
+    "samples": [
+      {
+        "opcode": "009D",
+        "object_id": 42,
+        "item_id": 909,
+        "tile": [
+          151,
+          149
+        ],
+        "subcell": [
+          6,
+          3
+        ],
+        "world_xz": [
+          -23.125,
+          -234.0625
+        ],
+        "screen_rect": [
+          587.351,
+          270.416,
+          740.951,
+          424.016
+        ]
+      },
+      {
+        "opcode": "009E",
+        "object_id": 53,
+        "item_id": 935,
+        "tile": [
+          153,
+          149
+        ],
+        "subcell": [
+          12,
+          6
+        ],
+        "world_xz": [
+          -11.25,
+          -233.125
+        ],
+        "screen_rect": [
+          652.783,
+          266.727,
+          806.383,
+          420.327
+        ]
+      }
+    ],
+    "evidence": {
+      "fixture": {
+        "path": "build-pk49-current/release-inputs-a105deed/ground-subcells/release-ground-subcells-a105deed-world.log",
+        "sha256": "1fb5d557ea4e6639fa429016d82bd5a592e402222ba5cfbfd36a8b3dc8e6a62f",
+        "bytes": 210
+      },
+      "client_trace": {
+        "path": "build-pk49-current/release-inputs-a105deed/ground-subcells/client.log",
+        "sha256": "692cbc7d35732eb872f652d54249c7e05b489b4f3d53ee6d5eea3d4f79c3f015",
+        "bytes": 1068743
+      },
+      "modules": {
+        "path": "build-pk49-current/release-inputs-a105deed/ground-subcells/client-loaded-modules.log",
+        "sha256": "1a4f00d44e8ca94cc7c52e2ee7edd76df904167ca1e727158b05ac2f95da2c89",
+        "bytes": 1679
+      },
+      "c2s_bin": {
+        "path": "build-pk49-current/release-inputs-a105deed/ground-subcells/wire-0-c2s.bin",
+        "sha256": "a5145d0e838ea1135876fe03251835dc142b6c246315cab57ee7a717dce79be7",
+        "bytes": 72
+      },
+      "c2s_jsonl": {
+        "path": "build-pk49-current/release-inputs-a105deed/ground-subcells/wire-0-c2s.jsonl",
+        "sha256": "f2847c1a9194eb604d5426dc9cde5592659c0837adefb211f2fa03323bafd471",
+        "bytes": 287
+      },
+      "s2c_bin": {
+        "path": "build-pk49-current/release-inputs-a105deed/ground-subcells/wire-0-s2c.bin",
+        "sha256": "40073354bed5508e884a89e66250838a57fdd48ae1295d2ce5a277f16f9086f9",
+        "bytes": 1461
+      },
+      "s2c_jsonl": {
+        "path": "build-pk49-current/release-inputs-a105deed/ground-subcells/wire-0-s2c.jsonl",
+        "sha256": "c3de552c408b0c3f5bbb21a619c6511a7715df08b7e4c95681891623d428bcb3",
+        "bytes": 413
+      },
+      "debugger": {
+        "path": "build-pk49-current/release-inputs-a105deed/ground-subcells/ground-quad-debugger.log",
+        "sha256": "43a6998c93aadd50699a00059f4eef585d74b71ff178aacdfb21c022c147ada7",
+        "bytes": 1964
+      },
+      "debugger_errors": {
+        "path": "build-pk49-current/release-inputs-a105deed/ground-subcells/ground-quad-debugger-errors.log",
+        "sha256": "a0c7574acf045465568f698396dd64a9429da93d4a7fade6c7c8612911539586",
+        "bytes": 913
+      },
+      "drive-release-ground-subcells-a105deed.ps1": {
+        "path": "build-pk49-current/release-inputs-a105deed/ground-subcells/drive-release-ground-subcells-a105deed.ps1",
+        "sha256": "6f3cf32794b5d15ce623de7feb2c8f8baa6c3fc802cbfcbc6322703b62036c9c",
+        "bytes": 3567
+      },
+      "verify-release-ground-subcells-a105deed-desktop.py": {
+        "path": "build-pk49-current/release-inputs-a105deed/ground-subcells/verify-release-ground-subcells-a105deed-desktop.py",
+        "sha256": "f18cfb75cff9548570835a05b25700055214b817376b1b62847019b63beb26a6",
+        "bytes": 5467
+      },
+      "release-ground-subcells-a105deed-driver.py": {
+        "path": "build-pk49-current/release-inputs-a105deed/ground-subcells/release-ground-subcells-a105deed-driver.py",
+        "sha256": "bcd047933738e795336b4427cf6b3bbe97b8e46b65c5fc70d8b416ba294a9811",
+        "bytes": 5616
+      },
+      "ground-subcells-a105deed.gdb": {
+        "path": "build-pk49-current/release-inputs-a105deed/ground-subcells/ground-subcells-a105deed.gdb",
+        "sha256": "84c513d98c3e1d26f8540a72182b03000510e80f1c3da67ec7f57a2891cb03cf",
+        "bytes": 842
+      }
+    }
   }
 }
