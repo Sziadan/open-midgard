@@ -9639,52 +9639,47 @@ void HandlePartyInviteAck(CGameMode& mode, const PacketView& packet)
         return;
     }
 
-    const std::string nick = ExtractFixedPacketString(packet.data + 2, 24);
     const u32 result = extended ? ReadLE32(packet.data + 26) : packet.data[26];
-
-    switch (result) {
-    case 0:
-        RecordChat(mode, "Character is already in a party.", 0x00FF4040, kChatChannelSystem);
-        break;
-    case 1:
-        RecordChat(mode,
-            nick.empty() ? "Character rejected the party invitation." : nick + " rejected the party invitation.",
-            0x00FF4040,
-            kChatChannelSystem);
-        break;
-    case 2:
-        RecordChat(mode,
-            nick.empty() ? "Character accepted the party invitation." : nick + " accepted the party invitation.",
-            0x0000C000,
-            kChatChannelSystem);
-        break;
-    case 3:
-        RecordChat(mode, "Party is full.", 0x00FF4040, kChatChannelSystem);
-        break;
-    case 4:
-        RecordChat(mode, "A character from the same account already joined the party.", 0x00FF4040, kChatChannelSystem);
-        break;
-    case 5:
-        RecordChat(mode, "The character blocked party invitations.", 0x00FF4040, kChatChannelSystem);
-        break;
-    case 7:
-        RecordChat(mode, "Character is not online or does not exist.", 0x00FF4040, kChatChannelSystem);
-        break;
-    case 8:
-        RecordChat(mode, "Cannot invite this character to the party right now.", 0x00FF4040, kChatChannelSystem);
-        break;
-    case 9:
-        RecordChat(mode, "This map prohibits party joining.", 0x00FF4040, kChatChannelSystem);
-        break;
-    case 10:
-        if (extended) {
-            RecordChat(mode, "You cannot invite players while your party has an active instance.",
-                0x00FF4040, kChatChannelSystem);
-        }
-        break;
-    default:
-        break;
+    // The source opens or expands chat before interpreting the result.
+    g_windowMgr.SendMsg(3, 0, 0, 0, 0);
+    struct Notice {
+        int messageId;
+        const char* fallback;
+    };
+    constexpr Notice notices[] = {
+        {80, "Character is already in a party."},
+        {81, "Character rejected the party invitation."},
+        {82, "Character accepted the party invitation."},
+        {83, "Party is full."},
+        {608, "A character from the same account already joined the party."},
+        {1324, "The character blocked party invitations."},
+        {0, nullptr},
+        {71, "Character is not online or does not exist."},
+        {0, "Cannot invite this character to the party right now."},
+        {0, "This map prohibits party joining."},
+        {0, "You cannot invite players while your party has an active instance."},
+    };
+    if (result >= std::size(notices) || !notices[result].fallback || (result == 10 && !extended)) {
+        return;
     }
+
+    const auto& notice = notices[result];
+    std::string text = notice.fallback;
+    if (result == 1 || result == 2) {
+        const auto nick = ExtractFixedPacketString(packet.data + 2, 24);
+        if (!nick.empty()) {
+            text = nick + (result == 1 ? " rejected the party invitation." : " accepted the party invitation.");
+        }
+    }
+    u32 color = 0x00FF4040u;
+    if (notice.messageId) {
+        ro::UiMessageStrings strings;
+        strings.Load();
+        text = strings.Get(notice.messageId, text.c_str());
+        color = ro::chat::ColorRefToUiRgb(result == 2 ? 0x00FFFF00u : 0x000000FFu);
+    }
+    RecordChat(mode, text, color, kChatChannelSystem,
+        {ro::chat::NoticeRoute::Normal, ro::chat::NoticeType::None, {}});
 }
 
 void HandlePartyInviteRequest(CGameMode&, const PacketView& packet)

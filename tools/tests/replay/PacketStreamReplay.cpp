@@ -13020,6 +13020,9 @@ void PartyInviteResultProductionReceiveReplay()
     SetCase("party_invite_result_production_receive", "PK46.02", "PK46.02-map-party-invite-request",
         "ProcessGameModePacketLoop -> production packet router -> HandlePartyInviteAck");
     g_windowMgr.ClearChatEvents();
+    ro::UiMessageStrings strings;
+    strings.Load();
+    const int priorShow = g_windowMgr.m_chatWndShow;
     CGameMode mode;
     TestConnection connection;
     CGameModePacketRouter& router = GetProductionGameModePacketRouter();
@@ -13035,8 +13038,10 @@ void PartyInviteResultProductionReceiveReplay()
     Require(basicResult.packetsProcessed == 1 && basicResult.packetsDispatched == 1,
         "production router did not dispatch the 0x00FD party-invite result");
     const auto& basicEvents = g_windowMgr.GetChatEvents();
-    Require(basicEvents.size() == 1 && basicEvents.back().text == "Alice accepted the party invitation."
-        && basicEvents.back().color == 0x0000C000,
+    auto* chat = g_windowMgr.m_chatWnd;
+    Require(basicEvents.size() == 1 && basicEvents.back().text == strings.Get(82, "Alice accepted the party invitation.")
+        && basicEvents.back().color == 0x0000FFFF && chat && chat->m_show
+        && chat->GetSourceHistory(false).size() == 1 && chat->GetSourceHistory(true).empty(),
         "basic party-invite success result did not produce the expected system notice");
 
     std::vector<u8> extended(30, 0);
@@ -13055,8 +13060,9 @@ void PartyInviteResultProductionReceiveReplay()
     Require(extendedResult.packetsProcessed == 1 && extendedResult.packetsDispatched == 1,
         "production router did not dispatch the complete 0x02C5 party-invite result");
     const auto& resultEvents = g_windowMgr.GetChatEvents();
-    Require(resultEvents.size() == 2 && resultEvents.back().text == "The character blocked party invitations."
-        && resultEvents.back().color == 0x00FF4040,
+    Require(resultEvents.size() == 2 && resultEvents.back().text == strings.Get(1324, "The character blocked party invitations.")
+        && resultEvents.back().color == 0x00FF0000 && chat->GetSourceHistory(false).size() == 2
+        && chat->GetSourceHistory(true).empty(),
         "extended party-invite denial result did not produce the expected system notice");
 
     extended[26] = 10;
@@ -13064,15 +13070,16 @@ void PartyInviteResultProductionReceiveReplay()
     truncated.packetId = 0x02c5;
     truncated.packetLength = 27;
     truncated.data = extended.data();
-    Require(router.Dispatch(mode, truncated) && g_windowMgr.GetChatEvents().size() == 2,
-        "router applied a party-invite result with three missing bytes");
+    g_windowMgr.ShowChatWindow(false);
+    Require(router.Dispatch(mode, truncated) && g_windowMgr.GetChatEvents().size() == 2 && !chat->m_show,
+        "router changed chat for a party-invite result with three missing bytes");
     std::fill(extended.begin() + 2, extended.begin() + 26, 0);
     Require(connection.QueueBytes(extended), "could not queue the active-instance invitation denial");
     const auto instanceResult = ProcessGameModePacketLoop(mode, connection, router, 1);
     const auto& instanceEvents = g_windowMgr.GetChatEvents();
     Require(instanceResult.packetsDispatched == 1 && instanceEvents.size() == 3
         && instanceEvents.back().text == "You cannot invite players while your party has an active instance."
-        && instanceEvents.back().color == 0x00FF4040,
+        && instanceEvents.back().color == 0x00FF4040 && chat->GetSourceHistory(false).size() == 3 && chat->m_show,
         "selected active-instance denial did not produce the expected system notice");
 
     extended[27] = 1;
@@ -13084,11 +13091,41 @@ void PartyInviteResultProductionReceiveReplay()
     std::vector<u8> unknown(27, 0);
     unknown[0] = 0xFD;
     unknown[26] = 6;
+    g_windowMgr.ShowChatWindow(false);
     Require(connection.QueueBytes(unknown), "could not queue unknown party-invite result");
     const GameModePacketLoopResult unknownResult = ProcessGameModePacketLoop(mode, connection, router, 1);
     Require(unknownResult.packetsProcessed == 1 && unknownResult.packetsDispatched == 1
-        && g_windowMgr.GetChatEvents().size() == 3,
-        "unknown party-invite result fabricated a system notice");
+        && g_windowMgr.GetChatEvents().size() == 3 && chat->m_show,
+        "unknown party-invite result did not preserve the source show-only behavior");
+
+    struct ResultCase { u8 code; int messageId; const char* text; };
+    constexpr ResultCase otherResults[] = {
+        {0, 80, "Character is already in a party."},
+        {1, 81, "Alice rejected the party invitation."},
+        {2, 82, "Alice accepted the party invitation."},
+        {3, 83, "Party is full."},
+        {4, 608, "A character from the same account already joined the party."},
+        {7, 71, "Character is not online or does not exist."},
+        {8, 0, "Cannot invite this character to the party right now."},
+        {9, 0, "This map prohibits party joining."},
+    };
+    std::copy_n("Alice", 5, extended.begin() + 2);
+    extended[27] = 0;
+    for (const auto& result : otherResults) {
+        extended[26] = result.code;
+        const auto count = g_windowMgr.GetChatEvents().size();
+        Require(connection.QueueBytes(extended)
+            && ProcessGameModePacketLoop(mode, connection, router, 1).packetsDispatched == 1,
+            "additional 02C5 result did not reach the production handler");
+        const auto& events = g_windowMgr.GetChatEvents();
+        const std::string expected = result.messageId ? strings.Get(result.messageId, result.text) : result.text;
+        const u32 color = result.code == 2 ? 0x0000FFFFu : result.messageId ? 0x00FF0000u : 0x00FF4040u;
+        Require(events.size() == count + 1 && events.back().text == expected
+            && events.back().color == color
+            && chat->GetSourceHistory(false).size() == events.size() && chat->GetSourceHistory(true).empty(),
+            "additional 02C5 result lost its localized notice, colour or ST ownership");
+    }
+    g_windowMgr.ShowChatWindow(priorShow != 0);
     g_windowMgr.ClearChatEvents();
     std::cout << "{\"case_id\":\"party_invite_result_production_receive\",\"contract_id\":\"PK46.02\",\"fixture_id\":\"PK46.02-map-party-invite-request\",\"basic_success_notice\":true,\"extended_partial_frame_buffered\":true,\"extended_denial_notice\":true,\"unknown_result_ignored\":true,\"outcome\":\"PASS\"}" << std::endl;
 }
