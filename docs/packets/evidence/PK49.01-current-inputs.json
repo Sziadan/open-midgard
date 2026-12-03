@@ -288,8 +288,8 @@
     },
     {
       "path": "tools/check_packet_release_inputs.py",
-      "sha256": "22db885591ad1ab3cc90288b2e9647fca4d05420262ded4e19e20cda92b34bad",
-      "bytes": 15175
+      "bytes": 15993,
+      "sha256": "b766fa24ce3f66487eecbbd4a5d7478bbe249a6a890a86cd80633f07e6f2bba6"
     }
   ],
   "baseline_open_steps": [
@@ -1811,6 +1811,68 @@
       "path": "build-pk49-current/release-inputs-ce09c770/archive-companion-skill/drive-companion-archive-skill-ce09c770.ps1",
       "sha256": "19ae448751337fe035b8d531b9489f2cd80deb36880c26d0ad85d5a2ab45eece",
       "bytes": 2259
+    }
+  },
+  "archive_mercenary_skill": {
+    "result": {
+      "path": "build-pk49-current/release-inputs-ce09c770/archive-mercenary-skill/cast-result.json",
+      "bytes": 877,
+      "sha256": "b08ccc114816c6cca3f81ba6f59ced8b332c9405989014174f15c24b71a4af99"
+    },
+    "client_trace": {
+      "path": "build-pk49-current/release-inputs-ce09c770/archive-mercenary-skill/client.log",
+      "bytes": 855969,
+      "sha256": "38eb7edc0d09770d0dc037a4e91398e81baa3ad0ab20853e0c2b1e18144dd1cd"
+    },
+    "c2s_bin": {
+      "path": "build-pk49-current/release-inputs-ce09c770/archive-mercenary-skill/wire-0-c2s.bin",
+      "bytes": 182,
+      "sha256": "0fed097b7203d69e65a766a9cae4414fb02dafc16b74d23bb35f8f6651383720"
+    },
+    "s2c_bin": {
+      "path": "build-pk49-current/release-inputs-ce09c770/archive-mercenary-skill/wire-0-s2c.bin",
+      "bytes": 1952,
+      "sha256": "d0f99abb8051dd5c89b0439c76583542e4649ce9063ca7685a11c2b1bcb5bf09"
+    },
+    "c2s_jsonl": {
+      "path": "build-pk49-current/release-inputs-ce09c770/archive-mercenary-skill/wire-0-c2s.jsonl",
+      "bytes": 872,
+      "sha256": "5d15c2dba9503e19e6c43ab80efcfb830acf72142ac9a25abe2089a88a00b28f"
+    },
+    "s2c_jsonl": {
+      "path": "build-pk49-current/release-inputs-ce09c770/archive-mercenary-skill/wire-0-s2c.jsonl",
+      "bytes": 891,
+      "sha256": "81e65678c46234d075c5cec799665444a1c7253472fdc326c49bd008e1e4f98e"
+    },
+    "scenario_ui_settings": {
+      "path": "build-pk49-current/release-inputs-ce09c770/archive-mercenary-skill/scenario-ui-settings.txt",
+      "bytes": 78,
+      "sha256": "8c69d3554ceb838db4969f313dc300cb7e12a0f97baf0576b19fce4709f5d235"
+    },
+    "map_service_output": {
+      "path": "build-pk49-current/release-inputs-ce09c770/archive-mercenary-skill/map.log",
+      "bytes": 95156,
+      "sha256": "4c732ca0927d7757426a4491b618bcd0e8b70b762c9f67cfa61ab9fa026dd5fc"
+    },
+    "fixture_output": {
+      "path": "build-pk49-current/release-inputs-ce09c770/archive-mercenary-skill/companion-double-strafe-ce09c770-world.log",
+      "bytes": 339,
+      "sha256": "f8defde20bfb70d775a20f5d6ab8ef620361959bf1b8367a3b7747a940065399"
+    },
+    "launcher": {
+      "path": "build-pk49-current/release-inputs-ce09c770/archive-mercenary-skill/drive-companion-double-strafe-ce09c770.ps1",
+      "bytes": 2336,
+      "sha256": "7638e271aacd953e7e8d8d774d801eabdd8a9ec491ae62a6db55e7cdbe2ad4c8"
+    },
+    "driver": {
+      "path": "build-pk49-current/release-inputs-ce09c770/archive-mercenary-skill/drive-companion-double-strafe-ce09c770.py",
+      "bytes": 8682,
+      "sha256": "1a4470b57bfb2014dde1edcc45d7dfec88ed8f444264facd919dd7fe8b4f7b16"
+    },
+    "fixture": {
+      "path": "build-pk49-current/release-inputs-ce09c770/archive-mercenary-skill/verify-companion-double-strafe-ce09c770.py",
+      "bytes": 10367,
+      "sha256": "7fd29103009f4db30964d8c50fc24c4f27596c7bc068b1fbb11fdcacd8bc5ac7"
     }
   }
 }

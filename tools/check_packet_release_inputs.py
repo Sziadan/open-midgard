@@ -200,8 +200,8 @@ def verify_world_smoke(manifest, client):
                 "packaged emotion command emitted a packet other than normal time sync")
 
 
-def verify_archive_companion_skill(manifest, client):
-    evidence = {role: verify_file(record) for role, record in manifest["archive_companion_skill"].items()}
+def verify_archive_companion_skill(manifest, client, scenario, skill_id, damage_ids, source_prefix):
+    evidence = {role: verify_file(record) for role, record in manifest[scenario].items()}
     candidate = manifest["candidate"]
     client_record, = [record for record in candidate["executables"] if Path(record["path"]).name == client.name]
     archive_hashes = {Path(record["path"]).name: record["sha256"] for record in candidate["asset_archives"]}
@@ -212,18 +212,26 @@ def verify_archive_companion_skill(manifest, client):
     before, after = (result["server_samples"][sample] for sample in ("1", "2"))
     target = before[7].to_bytes(4, "little")
     cast = bytes.fromhex(result["cast"])
-    require(cast == bytes.fromhex("380402004d1f") + target
+    require(cast == bytes.fromhex("38040200") + skill_id.to_bytes(2, "little") + target
             and evidence["c2s_bin"].read_bytes().count(cast) == 1
-            and before[:8] == after[:8] and after[8] < before[8],
-            "archive companion skill run did not cast rank 2 Caprice at the sampled target")
+            and before[:6] == after[:6] and before[7] == after[7] and after[8] < before[8],
+            f"{scenario} did not cast the rank 2 skill at the sampled target")
     damage, = [bytes.fromhex(reply) for reply in result["damage_replies"]]
     incoming = evidence["s2c_bin"].read_bytes()
     require(len(damage) == 33 and damage[:2] == bytes.fromhex("de01")
-            and int.from_bytes(damage[2:4], "little") in (14, 19, 20, 90)
-            and bytes.fromhex("30020000") + damage[4:8] in incoming
+            and int.from_bytes(damage[2:4], "little") in damage_ids
+            and source_prefix + damage[4:8] in incoming
             and damage[8:12] == target and int.from_bytes(damage[24:28], "little", signed=True) > 0
             and damage[28:30] == b"\x02\x00" and incoming.count(damage) == 1,
-            "archive companion skill run did not record rank 2 damage from the homunculus")
+            f"{scenario} did not record rank 2 damage from the companion")
+    if scenario == "archive_mercenary_skill":
+        initial_sp = result["initial_sp"]
+        sp_updates = result["sp_updates"]
+        require(sp_updates and initial_sp - sp_updates[0] == 12
+                and bytes.fromhex("a2020700") + sp_updates[0].to_bytes(4, "little") in incoming,
+                f"{scenario} did not record the 12 SP debit")
+    else:
+        require(before[6] == after[6], f"{scenario} changed the mercenary target")
     trace = evidence["client_trace"].read_bytes()
     require(b"WinMain returning 0" in trace and b"unknown recv packet; disconnecting" not in trace,
             "archive companion skill run did not exit cleanly")
@@ -237,7 +245,11 @@ def main():
     verify_selected_services(manifest)
     verify_world_smoke(manifest, client)
     if "archive_companion_skill" in manifest:
-        verify_archive_companion_skill(manifest, client)
+        verify_archive_companion_skill(manifest, client, "archive_companion_skill",
+                                       8013, (14, 19, 20, 90), bytes.fromhex("30020000"))
+    if "archive_mercenary_skill" in manifest:
+        verify_archive_companion_skill(manifest, client, "archive_mercenary_skill",
+                                       8207, (8207,), bytes.fromhex("9b02"))
     for record in manifest["tracked_inputs"]:
         verify_file(record)
     tracker = json.loads((ROOT / "docs/packets/state.json").read_text(encoding="utf-8"))
