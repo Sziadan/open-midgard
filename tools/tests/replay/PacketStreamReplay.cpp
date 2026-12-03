@@ -7912,7 +7912,34 @@ void GuildMemberLoginNoticeReplay(){
     Require(ro::net::GetPacketSize(0x016d)==14,"legacy 0x016D receive size changed");
     const auto previousState=g_session.m_guildWindow;
     const int previousLoginOut = g_session.m_isLogInOut;
+    constexpr std::size_t guildNoticeFilter = 3;
+    const bool savedFilter = g_session.m_battleMsgOnOffSet[guildNoticeFilter];
+    const int priorChatShow = g_windowMgr.m_chatWndShow;
     g_session.m_isLogInOut = 1;
+    g_session.m_battleMsgOnOffSet[guildNoticeFilter] = true;
+    g_windowMgr.ShowChatWindow(true);
+    auto* const chat = g_windowMgr.m_chatWnd;
+    Require(chat, "guild presence replay could not create chat");
+    g_windowMgr.ClearChatEvents();
+    g_windowMgr.ShowChatWindow(false);
+    const auto checkNotice = [&](const std::string& expected, bool battle) {
+        const auto& events = g_windowMgr.GetChatEvents();
+        Require(!chat->m_show && events.size() == 1 && events.back().text == expected
+            && events.back().color == 0x0000FFFFu && events.back().source.route == ro::chat::NoticeRoute::Normal
+            && events.back().source.type == ro::chat::NoticeType::Guild,
+            "guild presence reply lost its source chat metadata or changed visibility");
+        const auto segments = ro::chat::SplitNotice(expected);
+        const auto matches = [&](const auto& rows) {
+            return rows.size() == segments.size()
+                && std::equal(rows.begin(), rows.end(), segments.begin(), [](const auto& row, const auto& text) {
+                    return row.text == text && row.color == 0x0000FFFFu;
+                });
+        };
+        Require(matches(chat->GetSourceHistory(false))
+            && (battle ? matches(chat->GetSourceHistory(true)) : chat->GetSourceHistory(true).empty()),
+            "guild presence notice did not follow ST and the guild BT filter");
+        g_windowMgr.ClearChatEvents();
+    };
     g_session.m_guildWindow={};
     ro::guild::Member target;target.account=0x11223344;target.character=0x55667788;target.online=false;
     ro::guild::Member other;other.account=0x01020304;other.character=0x05060708;other.online=true;
@@ -7935,6 +7962,7 @@ void GuildMemberLoginNoticeReplay(){
     Require(onlineMember.online&&onlineMember.gender==1&&onlineMember.hairStyle==0x1234&&onlineMember.hairColor==0x5678&&g_session.m_guildWindow.online==2,"0x01F2 online state or appearance fields decoded incorrectly");
     Require(mode.m_lastChat == "Guildsman Guild%sMate has connected.",
         "0x01F2 online notice did not display the cached name literally");
+    checkNotice(mode.m_lastChat, true);
     std::cout<<"{\"case_id\":\"guild_member_login_notice_01f2_online\",\"contract_id\":\"PK06.GUILD-MEMBER-LOGIN\",\"fixture_id\":\"PK06-01f2-selected-source-literal\",\"production_entry\":\"ProcessGameModePacketLoop -> CRagConnection::RecvPacket -> production router -> ReadWindowPacket\",\"input_frame_hex\":\""<<Hex(online)<<"\",\"packet_size\":20,\"member_online\":true,\"gender\":1,\"hair_style\":4660,\"hair_color\":22136,\"online_count\":2,\"outcome\":\"PASS\"}\n";
 
     const std::vector<u8> mapPosition{0xeb,0x01,0x44,0x33,0x22,0x11,0x05,0x00,0x06,0x00};
@@ -7956,6 +7984,7 @@ void GuildMemberLoginNoticeReplay(){
     Require(ProcessGameModePacketLoop(mode, connection, router, 1).packetsDispatched == 1
         && mode.m_guildPosList.count(0x11223344), "guild position update did not restore the marker");
     const std::vector<u8> offline{0xf2,0x01,0x44,0x33,0x22,0x11,0x88,0x77,0x66,0x55,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00,0x00};
+    g_session.m_battleMsgOnOffSet[guildNoticeFilter] = false;
     peer.Send(offline);
     WaitKernelPending(connection, static_cast<int>(offline.size()));
     const auto logoutResult=ProcessGameModePacketLoop(mode,connection,router,4);
@@ -7965,6 +7994,7 @@ void GuildMemberLoginNoticeReplay(){
     Require(g_session.m_guildWindow.members.size()==2&&g_session.m_guildWindow.members[1].online,"0x01F2 update changed an unrelated member or inserted a phantom member");
     Require(mode.m_lastChat == "Guildsman Guild%sMate has disconnected.",
         "0x01F2 offline notice did not display the cached name");
+    checkNotice(mode.m_lastChat, false);
     QVariantMap offlineRow;PopulateGuildMemberPresenceData(offlineRow,offlineMember);
     Require(!offlineRow.value("online").toBool()&&offlineRow.value("gender").toUInt()==0&&offlineRow.value("hairStyle").toUInt()==0&&offlineRow.value("hairColor").toUInt()==0,"offline member state did not propagate into the production Qt row model");
     std::cout<<"{\"case_id\":\"guild_member_login_notice_01f2_offline\",\"contract_id\":\"PK06.GUILD-MEMBER-LOGIN\",\"fixture_id\":\"PK06-01f2-selected-source-literal\",\"input_frame_hex\":\""<<Hex(offline)<<"\",\"member_online\":false,\"appearance_zeroed\":true,\"online_count\":1,\"other_member_unchanged\":true,\"map_position_removed\":true,\"qt_member_row_updated\":true,\"outcome\":\"PASS\"}\n";
@@ -7975,17 +8005,23 @@ void GuildMemberLoginNoticeReplay(){
             "0x01F2 option fixture did not dispatch");
     };
     const std::string lastNotice = mode.m_lastChat;
+    g_session.m_battleMsgOnOffSet[guildNoticeFilter] = true;
+    send(invalidStatus);
+    Require(!onlineMember.online && g_windowMgr.GetChatEvents().empty(),
+        "invalid guild status reached the roster or typed notice");
     g_session.m_isLogInOut = 0;
     send(online);
-    Require(onlineMember.online && mode.m_lastChat == lastNotice,
+    Require(onlineMember.online && mode.m_lastChat == lastNotice && g_windowMgr.GetChatEvents().empty(),
         "disabled /loginout must suppress the notice while updating guild presence");
     g_session.m_isLogInOut = 1;
     mode.m_actorNameListByGID.clear();
     send(offline);
-    Require(!offlineMember.online && mode.m_lastChat == lastNotice,
+    Require(!offlineMember.online && mode.m_lastChat == lastNotice && g_windowMgr.GetChatEvents().empty(),
         "an unresolved name must not produce an anonymous notice");
 
     g_session.m_isLogInOut = previousLoginOut;
+    g_session.m_battleMsgOnOffSet[guildNoticeFilter] = savedFilter;
+    g_windowMgr.ShowChatWindow(priorChatShow != 0);
     g_session.m_guildWindow=previousState;router.Clear();RegisterDefaultGameModePacketHandlers(router);
 }
 
@@ -8045,10 +8081,15 @@ void GuildJoinPresenceReplay()
             && mode.m_lastChat.empty(),
         "0x016D initial batch must clear the offline marker without anonymous chat");
 
-    mode.m_actorNameListByGID[arriving.character].name = "GuildMate";
+    g_windowMgr.ClearChatEvents();
+    mode.m_characterNameCache[arriving.character] = "GuildMate";
     send(Unhex("6d01010000000b00000000000000"), 1);
-    Require(guild.online == 0 && mode.m_lastChat == "Guildsman GuildMate has disconnected.",
-        "0x016D with known identity must show the legacy presence notice");
+    const auto& events = g_windowMgr.GetChatEvents();
+    Require(guild.online == 0 && mode.m_lastChat == "Guildsman GuildMate has disconnected."
+        && events.size() == 1 && events.back().source.type == ro::chat::NoticeType::Guild
+        && events.back().color == 0x0000FFFFu,
+        "0x016D with a resolved character name must show the legacy guild presence notice");
+    g_windowMgr.ClearChatEvents();
 
     g_session.m_isLogInOut = previousLoginOut;
     g_session.m_guildWindow = previousState;

@@ -9462,7 +9462,10 @@ void HandleGuildMemberPresence(CGameMode& mode, const PacketView& packet)
     const NoticeArguments arguments{{'s', name}};
     auto message = FormatLocalizedNotice(strings.Get(online ? 485 : 486, fallback), arguments);
     if (!message) message = FormatLocalizedNotice(fallback, arguments);
-    if (message) RecordChat(mode, *message, ro::chat::ColorRefToUiRgb(16776960u), kChatChannelSystem);
+    if (message) {
+        RecordChat(mode, *message, ro::chat::ColorRefToUiRgb(0x00FFFF00u), kChatChannelSystem,
+            {ro::chat::NoticeRoute::Normal, ro::chat::NoticeType::Guild, {}});
+    }
 }
 
 void HandleGuildDeparture(CGameMode& mode, const PacketView& packet)
