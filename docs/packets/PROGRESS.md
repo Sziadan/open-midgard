@@ -7050,3 +7050,9 @@ Commit subject `test(PK45.03): verify observer disguise and restoration`.
 The muted Windows caster rendered Arrow Shower's projectile fan shortly after the selected server's aliased `0117`. The frame sequence records the visible launch, and the two focused replays verify the ordinary and disguised projectile paths. [Projectile timing](evidence/PK45.03-live-disguised-skills.md#arrow-shower-projectile-timing)
 
 Commit subject `test(PK45.03): capture live Arrow Shower projectiles`.
+
+## 2026-12-03 — PK33.05 selected live expired rental stack
+
+The patched selected server accepted a three-item expired stack from cart and sent the acquisition, the rental expiry notice, the full-count inventory deletion, and the cart deletion. The muted Windows client displayed acquisition and expiry. Logout persistence contained only the permanent controls, and the focused rental render replay passed. [Live rental expiry evidence](evidence/PK33.05-rental-expiry.md#selected-live-expired-cart-stack)
+
+Commit subject `test(PK33.05): verify live expired rental stack removal`.
