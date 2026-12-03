@@ -7232,3 +7232,9 @@ Commit subject `packet(PK47.04): bracket historical recruitment routing`.
 The production packet replay reproduced a queued capture surviving `0092` until reconnect. Valid `0091` and `0092` map changes now use the same local action cleanup before the map transition, including when a server move keeps the same map name. The focused case checks the capture target and armed skill in the reconnect callback and retains the local warp, map authentication and failure checks. [Replay and scope](evidence/PK14.06-marker-lifetime-repair.md#player-actions-at-the-map-server-reconnect-boundary)
 
 Commit subject `fix(PK14.06): retire player actions before the map handoff`.
+
+## 2026-12-03 — PK45.03 live selected ammunition workflow
+
+The pinned selected server refused a bow attack without ammunition, confirmed the arrow index with `013C` before the `013B` success notice, and consumed one arrow when the Archer retried and defeated the target. A second peer received the hit and removal without receiving the Archer's ammo replies. The production replay remains the client-side evidence for notices and retry state. [Live packet sequence and reproduction command](evidence/PK45.03-action-failure.md#live-selected-server-ammunition-workflow)
+
+Commit subject `packet(PK45.03): verify live ammunition refusal and equip`.
