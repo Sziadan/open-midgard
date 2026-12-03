@@ -758,6 +758,52 @@ def verify_isolated_npc_number_boundary(record, candidate):
             "NPC number client trace differs from the exact values or lacks a clean exit")
 
 
+def verify_isolated_teleport_interval(record, candidate):
+    client = candidate["executables"][0]
+    require(record["client"] == client,
+            "isolated Teleport capture belongs to different release inputs")
+    evidence = {role: verify_file(item) for role, item in record["evidence"].items()}
+    result = json.loads(evidence["result"].read_text(encoding="utf-8"))
+    require(result["client_sha256"] == client["sha256"],
+            "isolated Teleport was recorded with a different executable")
+
+    account_id = 2001010
+    target_id = result["target"]
+    cast = struct.pack("<HHHI", 0x0438, 2, 26, account_id)
+    attack = struct.pack("<HIB", 0x0437, target_id, 7)
+    hit_header = struct.pack("<HII", 0x02e1, account_id, target_id)
+    failure = struct.pack("<HHHHBB", 0x0110, 26, 0, 0, 0, 4)
+    chooser = struct.pack("<HH16s16s16s16s", 0x011c, 26, b"Random.gat", b"izlude.gat", b"", b"")
+    selection = struct.pack("<HH16s", 0x011b, 26, b"izlude.gat")
+    arrival = struct.pack("<H16sHH", 0x0091, b"izlude.gat", 128, 140)
+    require(target_id != 0 and result["attack"] == attack.hex() and result["cast"] == cast.hex()
+            and result["failure"] == failure.hex() and result["chooser"] == chooser.hex()
+            and result["selection"] == selection.hex() and result["arrival"] == "izlude"
+            and 0 <= result["hit_to_cast_ms"] < result["retry_ms"],
+            "isolated Teleport result differs from the exact attack, refusal, or destination")
+
+    c2s = evidence["sender_c2s"].read_bytes()
+    s2c = evidence["sender_s2c"].read_bytes()
+    require(c2s.count(cast) == 2 and c2s.count(selection) == 1
+            and 0 <= c2s.find(attack) < c2s.find(cast) < c2s.rfind(cast) < c2s.find(selection),
+            "isolated Teleport client capture lacks the attack, retry, or save-point selection")
+    require(s2c.count(failure) == s2c.count(chooser) == s2c.count(arrival) == 1
+            and s2c[:s2c.find(failure)].count(hit_header) >= 2
+            and s2c.find(failure) < s2c.find(chooser) < s2c.find(arrival),
+            "isolated Teleport server capture lacks repeated hits, refusal, or Izlude entry")
+    trace = evidence["client_trace"].read_bytes()
+    expected = [
+        b"map loading finished world='prontera.rsw'",
+        b"skill fail ack opcode=0x0110 skill=26 reason=0 item=0 result=0 cause=4",
+        b"warp list window skill=26 destinations=2",
+        b"map loading finished world='izlude.rsw'",
+        b"WinMain returning 0",
+    ]
+    positions = [trace.find(line) for line in expected]
+    require(positions[0] >= 0 and positions == sorted(set(positions)),
+            "isolated Teleport client trace lacks the refusal, chooser, transfer, or clean exit")
+
+
 def main():
     manifest = json.loads(MANIFEST.read_text(encoding="utf-8"))
     require(manifest["schema"] == 1, "unsupported release input schema")
@@ -798,6 +844,8 @@ def main():
         verify_isolated_battle_chat_charset(manifest["isolated_battle_chat_charset"], candidate)
     if "isolated_auction_late_page" in manifest:
         verify_isolated_auction_late_page(manifest["isolated_auction_late_page"], candidate)
+    if "isolated_teleport_interval" in manifest:
+        verify_isolated_teleport_interval(manifest["isolated_teleport_interval"], candidate)
     for record in manifest["tracked_inputs"]:
         verify_file(record)
     tracker = json.loads((ROOT / "docs/packets/state.json").read_text(encoding="utf-8"))

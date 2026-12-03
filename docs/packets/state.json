@@ -2015,7 +2015,7 @@
         "docs/packets/evidence/PK27-prompt-skin-zip.md",
         "docs/packets/evidence/PK27-prompt-picker.md"
       ],
-      "commit_subject": "test(PK46.02): verify Teleport skill interval after repeat attacks"
+      "commit_subject": "test(PK46.02): verify packaged Teleport recovery"
     },
     "PK46.03": {
       "status": "COMPLETED",

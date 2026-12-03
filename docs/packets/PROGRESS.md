@@ -6920,3 +6920,9 @@ Commit subject `fix(PK09.21): restore multilingual group chat framing`.
 Two independent Windows builds of `9a057b89` produced matching executables. All 227 application and 484 standalone checks and the focused replay passed. Twelve isolated desktop scenarios passed with the matching candidate, including multilingual party, guild and battleground delivery and an auction page received after an overdue retry. The release manifest pins the exact captures to the executable. The actor/map review also reproduced the original handler-index count and linked it to the compiled crosswalk for active routes. Matching deployed acceptance remains open. [Release results](evidence/PK49.03-release-acceptance-results.md) [Handler-index reconciliation](evidence/PK45.03-map-handler-index-crosswalk.md)
 
 Commit subject `packet(PK49.03): stage group chat and auction fixes`.
+
+## 2026-12-03 — PK46.02 packaged Teleport recovery
+
+The staged Windows candidate received the diagnostic skill-interval refusal during a repeat attack. The ordinary movement control, a later Teleport shortcut, and the chooser completed a transfer to the Izlude save point. The release manifest pins the exact client trace and both directions of the capture. [Teleport evidence](evidence/PK46.02-map-stop-attack-0118.md#packaged-windows-recovery-and-save-point-transfer)
+
+Commit subject `test(PK46.02): verify packaged Teleport recovery`.
