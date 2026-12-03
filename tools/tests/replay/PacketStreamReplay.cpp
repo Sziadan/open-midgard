@@ -5970,6 +5970,26 @@ void PlayerSkillListSnapshotReplay()
         && callPartner && callPartner->type == 4 && callPartner->level == 1 && callPartner->spcost == 1
         && callPartner->attackRange == 9 && !callPartner->upgradable && mode.m_isReqUpgradeSkillLevel,
         "valid 0111 lost the snapshot row or request state, duplicated the grant, or changed its fields");
+
+    // The selected server explicitly granted ALL_BUYING_STORE (2535), outside the legacy 010F range.
+    const auto directGrant = Unhex(
+        "1101e70904000000010001000000"
+        "414c4c5f425559494e475f53544f5245000000000000000000");
+    Require(directGrant.size() == 39, "captured direct skill grant must contain one 37-byte record");
+    receive(directGrant);
+    const auto* buyingStore = g_session.GetSkillItemBySkillId(2535);
+    Require(g_session.GetSkillItems().size() == 3 && buyingStore && buyingStore->type == 4
+        && buyingStore->level == 1 && buyingStore->spcost == 1 && buyingStore->attackRange == 0
+        && !buyingStore->upgradable && mode.m_isReqUpgradeSkillLevel,
+        "explicit 0111 grant was filtered out or affected the pending upgrade");
+
+    const auto revoked = Unhex(
+        "0f012900010000000000000000000000"
+        "4e565f42415349430000000000000000000000000000000001");
+    Require(revoked.size() == 41, "captured revocation snapshot must contain one 37-byte record");
+    receive(revoked);
+    Require(g_session.GetSkillItems().size() == 1 && g_session.GetSkillItemBySkillId(1)
+        && !g_session.GetSkillItemBySkillId(2535), "010F revocation snapshot retained the explicit grant");
     SkillPacketReplayAccess::Restore(previousMode, previousType);
 
     receive(Unhex("0f010400"));
@@ -17607,6 +17627,7 @@ int main(int argc,char** argv){try{
     if(argc>1 && std::string(argv[1])=="--npc-show-efst-only") { NpcShowEfstReplay();CConnection::Cleanup();return 0; }
     if(argc>1 && std::string(argv[1])=="--status-summary-0214-only") { StatusSummary214Replay();CConnection::Cleanup();return 0; }
     if(argc>1 && std::string(argv[1])=="--status-resource-widths-only") { StatusResourceWidthsReplay();CConnection::Cleanup();return 0; }
+    if(argc>1 && std::string(argv[1])=="--player-skill-list-only") { PlayerSkillListSnapshotReplay();CConnection::Cleanup();return 0; }
     if(argc>1 && std::string(argv[1])=="--actor-resource-ordering-only") { Pk24ActorOrderingReplay();CConnection::Cleanup();return 0; }
     if(argc>1 && std::string(argv[1])=="--memo-result-only") { MemoPacketReplay();CConnection::Cleanup();return 0; }
     if(argc>1 && std::string(argv[1])=="--monster-estimate-only") { MonsterEstimateReplay();CConnection::Cleanup();return 0; }

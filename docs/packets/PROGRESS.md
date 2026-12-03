@@ -6996,3 +6996,9 @@ Commit subject `test(PK09.21): verify room join after owner withdrawal`.
 When the owner left, the selected service promoted the remaining Windows member and withdrew the old listing for a nearby observer. The promoted member kept the room open, changed its title through Room Setup, and left normally. [Ownership and settings evidence](evidence/PK09.21-room.md#automatic-promotion-when-the-owner-leaves)
 
 Commit subject `test(PK09.21): verify automatic room owner promotion`.
+
+## 2026-12-03 — PK45.03 explicit high-ID skill grant
+
+The selected server sent `0111` for an explicit Buying Store grant and replaced the skill snapshot with `010F` on revocation. A dedicated production replay verifies that `0111` accepts the grant's ID outside the legacy snapshot range and that the replacement snapshot removes it. [Skill-add evidence](evidence/PK45.03-player-skill-add.md#explicit-grant-outside-the-snapshot-range)
+
+Commit subject `test(PK45.03): verify explicit high-ID skill grant`.
