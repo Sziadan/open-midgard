@@ -6914,3 +6914,9 @@ Commit subject `fix(PK46.04): keep auction retry status pending`.
 Restored the original charset marker and legacy body encoding for party, guild and battleground chat. The isolated Windows fixtures verified exact receipts, the protected battleground audience, and UTF-8 exports. A fresh compiled map receive audit also matched all 358 checked-in route rows. [Group chat evidence](evidence/PK09.21-chat-submission.md#multilingual-party-guild-and-battleground-chat) [Receive review](evidence/PK45.04-actor-and-map-self-review.md#inventory-and-remaining-gates)
 
 Commit subject `fix(PK09.21): restore multilingual group chat framing`.
+
+## 2026-12-03 — PK49.03 group chat and auction release stage
+
+Two independent Windows builds of `9a057b89` produced matching executables. All 227 application and 484 standalone checks and the focused replay passed. Twelve isolated desktop scenarios passed with the matching candidate, including multilingual party, guild and battleground delivery and an auction page received after an overdue retry. The release manifest pins the exact captures to the executable. The actor/map review also reproduced the original handler-index count and linked it to the compiled crosswalk for active routes. Matching deployed acceptance remains open. [Release results](evidence/PK49.03-release-acceptance-results.md) [Handler-index reconciliation](evidence/PK45.03-map-handler-index-crosswalk.md)
+
+Commit subject `packet(PK49.03): stage group chat and auction fixes`.

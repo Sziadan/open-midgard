@@ -600,6 +600,128 @@ def verify_isolated_whisper_charset(record, candidate):
             "isolated whisper client trace lacks the exact send, world entry, or clean exit")
 
 
+def verify_isolated_group_chat_charset(record, candidate):
+    client = candidate["executables"][0]
+    require(record["client"] == client,
+            "isolated group chat capture belongs to different release inputs")
+    evidence = {role: verify_file(item) for role, item in record["evidence"].items()}
+    result = json.loads(evidence["result"].read_text(encoding="utf-8"))
+    require(result["client_sha256"] == client["sha256"],
+            "group chat charset capture was recorded with a different executable")
+
+    sender_c2s = evidence["sender_c2s"].read_bytes()
+    sender_s2c = evidence["sender_s2c"].read_bytes()
+    peer_s2c = evidence["peer_s2c"].read_bytes()
+    export = evidence["normal_export"].read_bytes().splitlines()
+    for channel, opcode in (("party", 0x0108), ("guild", 0x017e)):
+        item = result["channels"][channel]
+        text = (b"Probe Alpha : |00Caf\xe9 party\0" if channel == "party"
+                else b"Probe Alpha : |00R\xe9union de guilde\0")
+        expected = {"send": struct.pack("<HH", opcode, len(text) + 4) + text,
+                    "echo": (struct.pack("<HHI", opcode + 1, len(text) + 8, 2001010) + text
+                             if channel == "party" else
+                             struct.pack("<HH", opcode + 1, len(text) + 4) + text)}
+        require(item["send"] == expected["send"].hex()
+                and item["echo"] == expected["echo"].hex()
+                and item["delivery"] == expected["echo"].hex(),
+                f"group chat {channel} result differs from the exact frames")
+        require(sender_c2s.count(expected["send"]) == 1
+                and sender_s2c.count(expected["echo"]) == 1
+                and peer_s2c.count(expected["echo"]) == 1,
+                f"group chat {channel} frame is missing from a member wire capture")
+        line = f"Probe Alpha : {'Café party' if channel == 'party' else 'Réunion de guilde'}"
+        require(item["export_line"] == line
+                and export.count(line.encode("utf-8")) == 1,
+                f"group chat {channel} is absent from the UTF-8 export")
+    trace = evidence["client_trace"].read_bytes()
+    require(b"active map gameplay send profile=packetver23" in trace
+            and b"map loading finished world='prontera.rsw'" in trace
+            and b"WinMain returning 0" in trace,
+            "group chat charset client trace lacks world entry or clean exit")
+
+
+def verify_isolated_battle_chat_charset(record, candidate):
+    client = candidate["executables"][0]
+    require(record["client"] == client,
+            "isolated battle chat capture belongs to different release inputs")
+    evidence = {role: verify_file(item) for role, item in record["evidence"].items()}
+    result = json.loads(evidence["result"].read_text(encoding="utf-8"))
+    require(result["client_sha256"] == client["sha256"],
+            "battle chat charset capture was recorded with a different executable")
+    teammate = [bytes.fromhex(value) for value in result["teammate_frames"]]
+    opponent = [bytes.fromhex(value) for value in result["opponent_frames"]]
+    guild = b"Probe Alpha : |00\xc9quipe via guilde\0"
+    battle = b"Probe Alpha : |00Caf\xe9 de bataille\0"
+    control = b"Probe Alpha : |00Arena public control\0"
+    expected = [struct.pack("<HHI24s", 0x02dc, len(guild) + 32, 2001010, b"Probe Alpha") + guild,
+                struct.pack("<HHI24s", 0x02dc, len(battle) + 32, 2001010, b"Probe Alpha") + battle,
+                struct.pack("<HHI", 0x008d, len(control) + 8, 2001010) + control]
+    require(teammate == expected and opponent == [expected[2]],
+            "battle chat teammate or opponent frames differ from the exact transcript")
+    lines = ["Probe Alpha : Équipe via guilde", "Probe Alpha : Café de bataille"]
+    export = evidence["normal_export"].read_bytes().splitlines()
+    require(result["export_lines"] == lines
+            and all(export.count(line.encode("utf-8")) == 1 for line in lines),
+            "battle chat charset export differs from the exact UTF-8 lines")
+    trace = evidence["client_trace"].read_bytes()
+    require(b"active map gameplay send profile=packetver23" in trace
+            and b"map loading finished world='bat_a01.rsw'" in trace
+            and b"WinMain returning 0" in trace,
+            "battle chat client trace lacks selected-map entry or clean exit")
+
+
+def verify_isolated_auction_late_page(record, candidate):
+    client = candidate["executables"][0]
+    require(record["client"] == client,
+            "isolated auction capture belongs to different release inputs")
+    evidence = {role: verify_file(item) for role, item in record["evidence"].items()}
+    result = json.loads(evidence["result"].read_text(encoding="utf-8"))
+    require(result["client_sha256"] == client["sha256"],
+            "isolated auction was recorded with a different executable")
+
+    events = result["events"]
+    poll_order = [
+        ("search", 1), ("server_page", 1), ("delivered_page", 1),
+        ("search", 2), ("server_page", 2), ("held_page", 2), ("released_page", 2),
+        ("search", 3), ("server_page", 3), ("delivered_page", 3),
+    ]
+    require([(event["event"], event["number"]) for event in events] == poll_order,
+            "isolated auction retry sent an extra request or changed the page order")
+    ticks = [event["tick_ns"] for event in events]
+    require(ticks == sorted(ticks) and ticks[7] > ticks[6]
+            and ticks[6] - ticks[5] >= 15_000_000_000
+            and abs(result["held_seconds"] - (ticks[6] - ticks[5]) / 1e9) < 0.001,
+            "isolated auction page was released before the retry became overdue")
+    frames = [bytes.fromhex(event["frame"]) for event in events]
+    initial_query = struct.pack("<HHI24sH", 0x0251, 4, 0, b"", 1)
+    jellopy_query = struct.pack("<HHI24sH", 0x0251, 4, 0, b"Jellopy", 1)
+    require(frames[0] == initial_query and frames[3] == frames[7] == jellopy_query,
+            "isolated auction queries differ from the expected page-one requests")
+    require(frames[1] == frames[2] and frames[4] == frames[5] == frames[6]
+            and frames[8] == frames[9], "isolated auction relay changed a server page")
+    expected_row_header = struct.pack("<HHIII24sH", 0x0252, 95, 1, 1, 59603, b"Fixture Vendor", 909)
+    require(all(len(frames[i]) == 95 and frames[i].startswith(expected_row_header) for i in (1, 4, 8)),
+            "isolated auction reply differs from the seeded one-row Jellopy page")
+    for role, indices in (("raw_client", (0, 3, 7)), ("raw_server", (1, 4, 8)),
+                          ("delivered", (2, 6, 9))):
+        capture = evidence[role].read_bytes()
+        expected = [frames[index] for index in indices]
+        require(all(capture.count(frame) == expected.count(frame) for frame in set(expected)),
+                f"isolated auction replies or queries differ from the {role} capture")
+    overdue = evidence["overdue_draw"].read_bytes()
+    settled = evidence["settled_draw"].read_bytes()
+    require(b"AUCTION_STATUS_AT_DRAW" in overdue
+            and b'"No auction reply yet. Re-enter the world to refresh."' in overdue
+            and b'\t"Page 1 / 1"' in settled and b"AUCTION_STATUS_AFTER_PAGE" in settled
+            and result["status_after_page"] == "Page 1 / 1",
+            "isolated auction draw did not clear the overdue warning when the page arrived")
+    trace = evidence["client_trace"].read_bytes()
+    require(b"active map gameplay send profile=packetver23" in trace
+            and b"map loading finished world='prontera.rsw'" in trace
+            and b"WinMain returning 0" in trace,
+            "isolated auction client trace lacks selected-map entry or clean exit")
+
+
 def verify_isolated_npc_number_boundary(record, candidate):
     client = candidate["executables"][0]
     require(record["client"] == client,
@@ -670,6 +792,12 @@ def main():
         verify_isolated_whisper_charset(manifest["isolated_whisper_charset"], candidate)
     if "isolated_npc_number_boundary" in manifest:
         verify_isolated_npc_number_boundary(manifest["isolated_npc_number_boundary"], candidate)
+    if "isolated_group_chat_charset" in manifest:
+        verify_isolated_group_chat_charset(manifest["isolated_group_chat_charset"], candidate)
+    if "isolated_battle_chat_charset" in manifest:
+        verify_isolated_battle_chat_charset(manifest["isolated_battle_chat_charset"], candidate)
+    if "isolated_auction_late_page" in manifest:
+        verify_isolated_auction_late_page(manifest["isolated_auction_late_page"], candidate)
     for record in manifest["tracked_inputs"]:
         verify_file(record)
     tracker = json.loads((ROOT / "docs/packets/state.json").read_text(encoding="utf-8"))
