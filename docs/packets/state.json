@@ -364,7 +364,7 @@
       "commit_subject": "packet(PK09.03): verify four selected list routes"
     },
     "PK09.04": {
-      "status": "IN_PROGRESS",
+      "status": "COMPLETED",
       "evidence": [
         "docs/packets/evidence/PK09.04-cart-wire-fields.md",
         "docs/packets/evidence/PK09.04-cart-wire-fields.json",
@@ -376,9 +376,10 @@
         "docs/packets/evidence/PK35.03-repair-verification.md",
         "docs/packets/evidence/PK10.04-login-mode-handoff.md",
         "docs/packets/evidence/PK09.17-inventory-acks.md",
-        "docs/packets/evidence/PK37.09-npc-transactions.md"
+        "docs/packets/evidence/PK37.09-npc-transactions.md",
+        "docs/packets/evidence/PK09.04-selected-list-acceptance.md"
       ],
-      "commit_subject": "test(PK09.04): verify selected NPC shop range and visibility"
+      "commit_subject": "test(PK09.04): complete selected inventory and cart list verification"
     },
     "PK09.05": {
       "status": "COMPLETED",

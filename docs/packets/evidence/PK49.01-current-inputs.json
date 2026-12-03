@@ -263,8 +263,8 @@
     },
     {
       "path": "docs/packets/state.json",
-      "sha256": "318bbfaffd27f2276b8e133a0cd521ed07f194cb521fe66f45fafd7c6fdbf73d",
-      "bytes": 127807
+      "sha256": "93e97915aed2df9328fae4cd96ad676f8b745bf54f8d367737adbcfbb99e454d",
+      "bytes": 125233
     },
     {
       "path": "docs/packets/coverage.csv",
@@ -283,8 +283,8 @@
     },
     {
       "path": "docs/packets/evidence/PK48.04-remaining-acceptance.md",
-      "sha256": "d3aaaae7745f02ac69d08a93b8b850294dc4e88e7d30ca19b01af83c1d5271a3",
-      "bytes": 16392
+      "sha256": "99096cccef9f09dffb1a0c3a0bc8f47e716ad32872e49c6da58987855c14b5b2",
+      "bytes": 16433
     },
     {
       "path": "docs/packets/evidence/PK49.02-live-acceptance-checklist.md",
@@ -298,7 +298,6 @@
     }
   ],
   "baseline_open_steps": [
-    "PK09.04",
     "PK36.02",
     "PK36.03",
     "PK44.04",

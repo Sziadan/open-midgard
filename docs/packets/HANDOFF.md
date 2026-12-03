@@ -1,5 +1,7 @@
 # Packet continuation handoff
 
+**Selected inventory and cart lists.** PK09.04 completed local verification for `02E8`, `02D0`, `02E9`, and `02D2`. Use the recorded source, stream and render checks as the regression baseline. PK09.21 owns the remaining chat work. PK48.04 and PK49.03 retain the independent and deployed acceptance checks. [Selected list verification](evidence/PK09.04-selected-list-acceptance.md) [Remaining acceptance](evidence/PK48.04-remaining-acceptance.md)
+
 ## Next packet checkpoint
 
 PK46.02 isolated the selected server's Teleport refusal immediately after a repeat attack. The diagnostic reply is `0110` cause four. Sending `0118` before the cast still leaves the active delay in force, and retry after the delay opens the chooser. Preserve the original self-skill send order. [Selected skill-interval evidence](evidence/PK46.02-map-stop-attack-0118.md#selected-server-skill-interval-refusal)

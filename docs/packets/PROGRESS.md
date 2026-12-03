@@ -6854,3 +6854,9 @@ Commit subject `test(PK49.03): restage chat and storage handoff candidate`.
 Verified the 30-byte `08FC` rename request, six-byte `08FD` result, and 146-byte `08E3` character record in the November 2011 and April 2012 archived clients. The April receive tables take the default branch for `08F4` in both modes. The guarded directions and the historical `08E3` server writers remain open. [Character route evidence](evidence/PK47.04-2011-2012-character-routes.md)
 
 Commit subject `test(PK47.04): verify historical character routes`.
+
+## 2026-12-03 — PK09.04 selected list acceptance
+
+Completed source, production replay, render and lifecycle verification for `02E8`, `02D0`, `02E9`, and `02D2` on clean source `f35d089b`. All 227 application and 484 standalone checks passed. The tracker carries forward the independent and deployed acceptance gates and the open chat step. [Verification evidence](evidence/PK09.04-selected-list-acceptance.md)
+
+Commit subject `test(PK09.04): complete selected inventory and cart list verification`.
