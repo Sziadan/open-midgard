@@ -17483,6 +17483,11 @@ int main(int argc,char** argv){try{
         CConnection::Cleanup();
         return 0;
     }
+    if (argc > 1 && std::string_view(argv[1]) == "--character-roster-only") {
+        LoginAcceptCharacterListReplay();
+        CConnection::Cleanup();
+        return 0;
+    }
     if (argc > 1 && std::string_view(argv[1]) == "--world-entry-handoff-only") {
         MapReconnectAccountEchoReplay();
         ModeLoopHandoffReplay();

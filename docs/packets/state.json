@@ -1633,6 +1633,7 @@
       "status": "IN_PROGRESS",
       "evidence": [
         "docs/packets/evidence/PK44.04-self-review.md",
+        "docs/packets/evidence/PK48.02-character-rename-and-slot-move-review.md",
         "docs/packets/evidence/PK44.04-login-refusal-mapping.md",
         "docs/packets/evidence/PK44.04-login-refusal-mapping.jsonl",
         "docs/packets/evidence/PK44.04-login-disconnect-mapping.md",
@@ -1689,7 +1690,7 @@
         "docs/packets/evidence/PK44-otp-boundary.md",
         "docs/packets/evidence/PK44.04-server-integration.md"
       ],
-      "commit_subject": "test(PK44.04): verify Windows roster refresh and slot move"
+      "commit_subject": "packet(PK44.04): classify verified character rename exchange"
     },
     "PK45.01": {
       "status": "COMPLETED",

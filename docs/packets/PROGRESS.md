@@ -7110,3 +7110,9 @@ Commit subject `test(PK46.02): verify observer pet loot rendering`.
 The muted Windows observer exposed a restart in Performance value 1 when the directional ACT delay differed from the base delay. The billboard now uses the one-shot frame until the actor returns to idle. The observer trace advanced through every frame of all four variants across 12 requests. The focused render regression reproduced the restart before the fix and passed afterward. The pet lifecycle and follow-wire checks passed. [Observer animation evidence](evidence/PK46.02-pet-request-crosswalk.md#nearby-windows-observer-plays-all-four-variants)
 
 Commit subject `fix(PK46.02): preserve pet Performance frame timing`.
+
+## 2026-12-03 — PK44.04 character rename discovery disposition
+
+The ledger now classifies all four legacy rename packets on the matched `20100623` profile using the pinned isolated Windows and SQL evidence. The focused roster CTest passed on a fresh replay build and confirms the `20080910` eligibility gate. The ledger has two unreviewed discovery rows for the login OTP stub. Twelve numbered steps remain open. [Rename disposition](evidence/PK48.02-character-rename-and-slot-move-review.md#discovery-disposition-for-the-matched-rename-flow)
+
+Commit subject `packet(PK44.04): classify verified character rename exchange`.
