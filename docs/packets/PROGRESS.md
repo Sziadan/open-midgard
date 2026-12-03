@@ -7472,3 +7472,7 @@ The isolated character server returned `0081` reason 1 when no map server was av
 ## 2026-12-04 — Selected map-entry echo and timeout
 
 The isolated Windows client kept the waiting message after the map server echoed the account ID, returned to sign-in after the 15-second confirmation timeout, and entered Prontera on retry. [Map-entry evidence](evidence/PK46.02-map-zone-entry-request.md#selected-windows-map-echo-and-timeout)
+
+## 2026-12-04 — Selected map-entry refusal and authentication denial
+
+On the isolated selected services, the Windows client handled a map-server `006A` reason 3 and `0081` reason 0 with distinct messages. Both runs returned to sign-in and entered Prontera once the previous session had cleared. [Map-refusal evidence](evidence/PK46.02-map-zone-entry-request.md#selected-windows-map-refusal-and-retry)
