@@ -425,6 +425,21 @@ msgresult_t CGameMode::ProcessSourceTalk(int type,const std::array<std::string,3
         else if(std::rand()%3<2)show(kSourceHelpTailMessages[3]);
         return 1;
     }
+    case 86: { // /emotion
+        // Selected MsgStr order at 57C0E8 through the shared final notice.
+        static constexpr int messageIds[] = {
+            605, 548, 555, 556, 557, 558, 559, 560, 561, 562, 563,
+            564, 565, 566, 567, 568, 569, 570, 571, 572, 573,
+            772, 773, 774, 775, 776, 777, 778, 779, 780, 781, 782, 783,
+        };
+        ro::UiMessageStrings table;
+        table.Load();
+        for (const int id : messageIds) {
+            const auto text = table.Get(id, "");
+            g_windowMgr.SendMsg(1, reinterpret_cast<msgparam_t>(text.c_str()), 0xffff64);
+        }
+        return 1;
+    }
     case 6:return SendMsg(34,0,0,0);
     case 10:
         g_frameskip=!g_frameskip;

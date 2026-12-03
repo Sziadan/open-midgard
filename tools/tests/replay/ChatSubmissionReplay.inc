@@ -29,6 +29,11 @@ namespace {
 constexpr int expectedSourceHelpIds[]={177,33,34,35,36,37,38,39,40,41,42,43,44,45,46,107,132,133,134,135,
     137,138,139,48,108,140,141,142,154,155,156,157,158,173,211,275,313,757,321,349,736,852,907,727,728,
     710,715,771,735,724,767,784,918,804,787,788,795,796,924,923,849,729,732,700,716,770,1043,1107,925,1191};
+constexpr int expectedEmotionListIds[] = {
+    605, 548, 555, 556, 557, 558, 559, 560, 561, 562, 563,
+    564, 565, 566, 567, 568, 569, 570, 571, 572, 573,
+    772, 773, 774, 775, 776, 777, 778, 779, 780, 781, 782, 783,
+};
 ro::chat::SourceChatModifiers submissionKeys;
 u32 submissionTick=10000;
 u16 submissionLanguage=0x0409;
@@ -114,6 +119,8 @@ void ChatSubmissionReplay()
         for(int i=0;i<=1366;++i){const auto found=labels.find(i);if(found!=labels.end())file<<found->second;
             else if(std::find(std::begin(expectedSourceHelpIds),std::end(expectedSourceHelpIds),i)!=std::end(expectedSourceHelpIds)
                     || i==921 || i==922 || i==760 || i==789)file<<"HELP-"<<i;
+            else if (std::find(std::begin(expectedEmotionListIds), std::end(expectedEmotionListIds), i)
+                        != std::end(expectedEmotionListIds)) file << "EMOTION-" << i;
             file<<"#\r\n";}}
     {std::ofstream file("manner.txt");file<<"forbidden#\r\n";}
     g_readFolderFirst=1;g_codePage=65001;g_serviceType=ServiceAmerica;g_serverType=ServerNormal;
@@ -772,6 +779,24 @@ void ChatSubmissionReplay()
         }
         Require(seen==15,"HELP replay did not cover all four random-tail outcomes");
         Require(SelectSocket(peer.peer.value,true,false,std::chrono::milliseconds(20))==0,"HELP emitted a network request");
+    }
+    {
+        g_windowMgr.ShowChatWindow(true);
+        auto* const emotionChat = g_windowMgr.m_chatWnd;
+        Require(emotionChat != nullptr, "could not open the emotion list chat owner");
+        g_windowMgr.ClearChatEvents();
+        g_windowMgr.ShowChatWindow(false);
+        Require(submit("/emotion"), "source emotion list command failed");
+        const auto& normal = emotionChat->GetSourceHistory(false);
+        Require(!emotionChat->m_show && normal.size() == std::size(expectedEmotionListIds)
+            && emotionChat->GetSourceHistory(true).empty(),
+            "emotion list changed chat visibility or wrote to the wrong history");
+        for (std::size_t i = 0; i < normal.size(); ++i) {
+            Require(normal[i].text == "EMOTION-" + std::to_string(expectedEmotionListIds[i])
+                && normal[i].color == 0x64ffffu, "emotion list message order or color changed");
+        }
+        Require(SelectSocket(peer.peer.value, true, false, std::chrono::milliseconds(20)) == 0,
+            "emotion list emitted a network request");
     }
     g_frameskip=1;
     g_windowMgr.ShowChatWindow(false);
