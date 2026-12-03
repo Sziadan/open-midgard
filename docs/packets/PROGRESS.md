@@ -7304,3 +7304,9 @@ Commit subject `fix(PK09.21): restore Battle Message option hover`.
 The selected executable's options handler at `0x4A10F0` sends title events to the frame's press handler and consumes row double-clicks. The rebuilt options window now uses the normal title drag path on a double-click and captures the pointer until release. The chat render fixture checks that a filter toggles only once and a drag can finish with the pointer outside the window.
 
 Commit subject `fix(PK09.21): route Battle Message title double-clicks`.
+
+## 2026-12-03 — PK14.06 queued capture across two Windows map connections
+
+The isolated Windows client queued a Poring capture in Prontera and received a server-change packet before it reached the target. The queued action and target cleared before the new map connection authenticated. The old capture did not send, and the next ground click reached (130,159) in Izlude. Sound effects were muted.
+
+Commit subject `packet(PK14.06): verify queued capture across two map servers`.
