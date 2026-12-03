@@ -12708,6 +12708,21 @@ void PartyCreateProductionSendReplay()
 {
     SetCase("party_create_production_send", "PK46.02", "PK46.02-map-party-create-request",
         "UIPartyOptionWnd submit -> CGameMode::SendMsg -> RequestCreateParty -> CRagConnection::SendPacket");
+    const int priorShow = g_windowMgr.m_chatWndShow;
+    g_windowMgr.ShowChatWindow(true);
+    g_windowMgr.ClearChatEvents();
+    auto* const chat = g_windowMgr.m_chatWnd;
+    Require(chat, "party-create result replay could not create the chat window");
+    g_windowMgr.ShowChatWindow(false);
+    ro::UiMessageStrings strings;
+    strings.Load();
+    const auto checkNotice = [&](std::size_t count, const std::string& expected, u32 color) {
+        const auto& events = g_windowMgr.GetChatEvents();
+        Require(chat->m_show && events.size() == count && events.back().text == expected
+            && events.back().color == color && chat->GetSourceHistory(false).size() == count
+            && chat->GetSourceHistory(true).empty(),
+            "party-create result did not open chat and post exactly one correctly colored ST notice");
+    };
     const auto savedPartyList = g_session.m_partyList;
     const std::string savedPartyName = g_session.m_partyName;
     const bool savedMaster = g_session.m_amIPartyMaster;
@@ -12770,9 +12785,10 @@ void PartyCreateProductionSendReplay()
         "party creation result handler is missing");
     dispatch({0xfa, 0, 4});
     Require(mode.m_pendingPartyCreateName == pendingName && mode.m_pendingPartyCreateExpShare
-            && g_session.GetNumParty() == 0,
+            && g_session.GetNumParty() == 0 && !chat->m_show && g_windowMgr.GetChatEvents().empty(),
         "invalid party-create response consumed the pending request or published a party");
     dispatch({0xFA, 0x00, 1});
+    checkNotice(1, strings.Get(78, "Party name already exists."), 0x00FF0000u);
     Require(mode.m_pendingPartyCreateName.empty() && !mode.m_pendingPartyCreateExpShare
             && g_session.GetNumParty() == 0
             && SelectSocket(peer.peer.value, true, false, std::chrono::milliseconds(50)) == 0,
@@ -12794,12 +12810,25 @@ void PartyCreateProductionSendReplay()
     member[39] = 'L';
     member[79] = 1;
     dispatch(member);
+    g_windowMgr.ShowChatWindow(false);
     dispatch({0xFA, 0x00, 0});
+    checkNotice(2, strings.Get(77, "Party successfully organized."), 0x0000FFFFu);
     Require(peer.ReceiveExact(6) == std::vector<u8>({0x02, 0x01, 1, 0, 0, 0}),
         "successful party-create ACK did not send a separate EXP-only request");
     Require(mode.m_pendingPartyCreateName.empty() && !mode.m_pendingPartyCreateExpShare
             && !g_session.m_partyExpShare && g_session.m_itemCollectType && !g_session.m_itemDivType,
         "successful party-create ACK changed the server-provided options");
+    g_windowMgr.ShowChatWindow(false);
+    dispatch({0xFA, 0x00, 2});
+    checkNotice(3, strings.Get(79, "You are already in a party."), 0x00FF0000u);
+    g_windowMgr.ShowChatWindow(false);
+    dispatch({0xFA, 0x00, 3});
+    checkNotice(4, "Cannot organize a party on this map.", 0x00FF4040u);
+    Require(g_session.GetNumParty() == 1 && g_session.m_itemCollectType && !g_session.m_itemDivType
+            && SelectSocket(peer.peer.value, true, false, std::chrono::milliseconds(50)) == 0,
+        "party-create denial changed the authoritative party or sent an EXP change");
+    g_windowMgr.ShowChatWindow(priorShow != 0);
+    g_windowMgr.ClearChatEvents();
     connection->Disconnect();
     g_session.m_partyList = savedPartyList;
     g_session.m_partyName = savedPartyName;

@@ -9585,9 +9585,24 @@ void HandlePartyCreateAck(CGameMode& mode, const PacketView& packet)
     }
 
     const u8 result = packet.data[2];
-    switch (result) {
-    case 0:
-        RecordChat(mode, "Party successfully organized.", 0x0000C000, kChatChannelSystem);
+    g_windowMgr.SendMsg(3, 0, 0, 0, 0);
+    if (result == 3) {
+        RecordChat(mode, "Cannot organize a party on this map.", 0x00FF4040, kChatChannelSystem,
+            {ro::chat::NoticeRoute::Normal, ro::chat::NoticeType::None, {}});
+    } else {
+        constexpr const char* fallback[] = {
+            "Party successfully organized.",
+            "Party name already exists.",
+            "You are already in a party.",
+        };
+        ro::UiMessageStrings strings;
+        strings.Load();
+        const auto color = ro::chat::ColorRefToUiRgb(result == 0 ? 0x00FFFF00u : 0x000000FFu);
+        RecordChat(mode, strings.Get(77 + result, fallback[result]), color, kChatChannelSystem,
+            {ro::chat::NoticeRoute::Normal, ro::chat::NoticeType::None, {}});
+    }
+
+    if (result == 0) {
         if (g_session.GetNumParty() == 0 && !mode.m_pendingPartyCreateName.empty()) {
             FRIEND_INFO info{};
             info.isValid = 1;
@@ -9610,18 +9625,6 @@ void HandlePartyCreateAck(CGameMode& mode, const PacketView& packet)
         if (mode.m_pendingPartyCreateExpShare) {
             mode.SendMsg(CGameMode::GameMsg_RequestPartyChangeOptions, 1, 0, 0);
         }
-        break;
-    case 1:
-        RecordChat(mode, "Party name already exists.", 0x00FF4040, kChatChannelSystem);
-        break;
-    case 2:
-        RecordChat(mode, "You are already in a party.", 0x00FF4040, kChatChannelSystem);
-        break;
-    case 3:
-        RecordChat(mode, "Cannot organize a party on this map.", 0x00FF4040, kChatChannelSystem);
-        break;
-    default:
-        break;
     }
 
     mode.m_pendingPartyCreateExpShare = false;
