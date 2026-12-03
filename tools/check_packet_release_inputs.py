@@ -758,7 +758,7 @@ def verify_isolated_npc_number_boundary(record, candidate):
             "NPC number client trace differs from the exact values or lacks a clean exit")
 
 
-def verify_isolated_teleport_interval(record, candidate):
+def verify_isolated_teleport_interval(record, candidate, *, silent=False):
     client = candidate["executables"][0]
     require(record["client"] == client,
             "isolated Teleport capture belongs to different release inputs")
@@ -777,7 +777,7 @@ def verify_isolated_teleport_interval(record, candidate):
     selection = struct.pack("<HH16s", 0x011b, 26, b"izlude.gat")
     arrival = struct.pack("<H16sHH", 0x0091, b"izlude.gat", 128, 140)
     require(target_id != 0 and result["attack"] == attack.hex() and result["cast"] == cast.hex()
-            and result["failure"] == failure.hex() and result["chooser"] == chooser.hex()
+            and result["chooser"] == chooser.hex()
             and result["selection"] == selection.hex() and result["arrival"] == "izlude"
             and 0 <= result["hit_to_cast_ms"] < result["retry_ms"],
             "isolated Teleport result differs from the exact attack, refusal, or destination")
@@ -787,18 +787,35 @@ def verify_isolated_teleport_interval(record, candidate):
     require(c2s.count(cast) == 2 and c2s.count(selection) == 1
             and 0 <= c2s.find(attack) < c2s.find(cast) < c2s.rfind(cast) < c2s.find(selection),
             "isolated Teleport client capture lacks the attack, retry, or save-point selection")
-    require(s2c.count(failure) == s2c.count(chooser) == s2c.count(arrival) == 1
-            and s2c[:s2c.find(failure)].count(hit_header) >= 2
-            and s2c.find(failure) < s2c.find(chooser) < s2c.find(arrival),
-            "isolated Teleport server capture lacks repeated hits, refusal, or Izlude entry")
+    require(s2c.count(chooser) == s2c.count(arrival) == 1 and s2c.find(chooser) < s2c.find(arrival),
+            "isolated Teleport server capture lacks the chooser or Izlude entry")
     trace = evidence["client_trace"].read_bytes()
-    expected = [
+    expected = (
         b"map loading finished world='prontera.rsw'",
-        b"skill fail ack opcode=0x0110 skill=26 reason=0 item=0 result=0 cause=4",
         b"warp list window skill=26 destinations=2",
         b"map loading finished world='izlude.rsw'",
         b"WinMain returning 0",
-    ]
+    )
+    diagnostic = b"skill fail ack opcode=0x0110 skill=26 reason=0 item=0 result=0 cause=4"
+    if silent:
+        continued_hit = bytes.fromhex(result["continued_hit"])
+        walk = bytes.fromhex(result["walk_ack"])
+        require(len(continued_hit) == 33 and continued_hit.startswith(hit_header)
+                and len(walk) == 12 and walk.startswith(struct.pack("<H", 0x0087))
+                and 0 < result["cast_to_continued_hit_ms"] < result["retry_ms"],
+                "isolated silent Teleport result lacks a continued hit or walk acknowledgment")
+        require(failure not in s2c and diagnostic not in trace
+                and b"Skill delay failures are now shown" not in s2c
+                and attack in c2s[c2s.find(cast) + len(cast):c2s.rfind(cast)]
+                and 0 <= s2c.find(continued_hit) < s2c.find(walk) < s2c.find(chooser)
+                and s2c[:s2c.find(continued_hit)].count(hit_header) >= 2,
+                "isolated silent Teleport capture lacks continued attacks or recovery without diagnostics")
+    else:
+        require(result["failure"] == failure.hex() and s2c.count(failure) == 1
+                and s2c[:s2c.find(failure)].count(hit_header) >= 2
+                and s2c.find(failure) < s2c.find(chooser),
+                "isolated Teleport server capture lacks repeated hits or the diagnostic refusal")
+        expected = (expected[0], diagnostic, *expected[1:])
     positions = [trace.find(line) for line in expected]
     require(positions[0] >= 0 and positions == sorted(set(positions)),
             "isolated Teleport client trace lacks the refusal, chooser, transfer, or clean exit")
@@ -846,6 +863,8 @@ def main():
         verify_isolated_auction_late_page(manifest["isolated_auction_late_page"], candidate)
     if "isolated_teleport_interval" in manifest:
         verify_isolated_teleport_interval(manifest["isolated_teleport_interval"], candidate)
+    if "isolated_teleport_silent" in manifest:
+        verify_isolated_teleport_interval(manifest["isolated_teleport_silent"], candidate, silent=True)
     for record in manifest["tracked_inputs"]:
         verify_file(record)
     tracker = json.loads((ROOT / "docs/packets/state.json").read_text(encoding="utf-8"))

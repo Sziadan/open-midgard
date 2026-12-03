@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "scope": "Local Windows release input snapshot. The application and standalone reports use an independently built Release checkout. The retained 20080910 services are the hash-verified 18-patch assembly. The installed executable comparison is read-only. The executable matches two independently rebuilt copies. Deployed acceptance and the remaining packet plan gates remain open.",
-  "recorded_utc": "2026-12-03T11:36:07+00:00",
+  "recorded_utc": "2026-12-03T11:39:50+00:00",
   "candidate": {
     "commit": "9a057b89b9da94e7bfc8c5071bafe7463d83c30c",
     "tree": "3a554097eb728cc30212672084ca04e23823de7c",
@@ -258,8 +258,8 @@
     },
     {
       "path": "docs/packets/state.json",
-      "sha256": "8f3ba5bac731b74a147633042677b344b5c83a3717f1cf1846ab87a4054ab7ed",
-      "bytes": 127965
+      "sha256": "9a510c1d3d9449b43d2173a808fde99fdbc4c2cd9b261d23a2bec9bc3dcfa4d2",
+      "bytes": 127964
     },
     {
       "path": "docs/packets/coverage.csv",
@@ -288,8 +288,8 @@
     },
     {
       "path": "tools/check_packet_release_inputs.py",
-      "sha256": "c3ccbc9ce8ea9a0395dfb58e8873abd5bea80770b48d607b4e8fb879adb994ef",
-      "bytes": 52960
+      "sha256": "49d58f91e427a7d406679fb3deedc29a6dc3952090968e91a8f6d7cba663b159",
+      "bytes": 54307
     }
   ],
   "baseline_open_steps": [
@@ -4322,6 +4322,80 @@
         "path": "build-pk49-current/release-inputs-9a057b89/teleport-interval/teleport-interval-9a057b89-desktop.log",
         "bytes": 363,
         "sha256": "9d1a4c1d9127a9d5f09ab76eadbc6962353607a458b9361e2ba89492f28fb106"
+      }
+    }
+  },
+  "isolated_teleport_silent": {
+    "client": {
+      "path": "build-pk49-current/release-inputs-9a057b89/candidate/open-midgard.exe",
+      "sha256": "9aaa99e55e47b2e5a763ed202283ed6420dfc79964768a765bb896bbc79167b9",
+      "bytes": 21940718
+    },
+    "evidence": {
+      "result": {
+        "path": "build-pk49-current/release-inputs-9a057b89/teleport-silent/teleport-result.json",
+        "sha256": "39de14fa320b628af955f8df7d942bbc204ed5a3ec5c16f05ab5a7083113178a",
+        "bytes": 642
+      },
+      "sender_c2s": {
+        "path": "build-pk49-current/release-inputs-9a057b89/teleport-silent/wire-0-c2s.bin",
+        "sha256": "afd8faeac2d33528e94e5ac6eaf62abc8e3ac0e59bc5b92f675976958f385c04",
+        "bytes": 266
+      },
+      "sender_s2c": {
+        "path": "build-pk49-current/release-inputs-9a057b89/teleport-silent/wire-0-s2c.bin",
+        "sha256": "3bc662d21d842d485abf59d26c6d1150fcc12adfbc2b49abea954403392bd74f",
+        "bytes": 3015
+      },
+      "sender_c2s_chunks": {
+        "path": "build-pk49-current/release-inputs-9a057b89/teleport-silent/wire-0-c2s.jsonl",
+        "sha256": "2de6ad70d07b15942790b5102014e1155cc3c5bf3b90ea1bb79efc7256c692ab",
+        "bytes": 1570
+      },
+      "sender_s2c_chunks": {
+        "path": "build-pk49-current/release-inputs-9a057b89/teleport-silent/wire-0-s2c.jsonl",
+        "sha256": "2685f80999aa168d5f1b2e48d36b17b3244e88c687430e95e8fc149691b28a6c",
+        "bytes": 1854
+      },
+      "client_trace": {
+        "path": "build-pk49-current/release-inputs-9a057b89/teleport-silent/client.log",
+        "sha256": "5545eaca891f172bfc37f8873335df393d6967e8960be49c238f173f2cc3bc17",
+        "bytes": 1194867
+      },
+      "map_log": {
+        "path": "build-pk49-current/release-inputs-9a057b89/teleport-silent/map.log",
+        "sha256": "cc72cf1b73e63b166856315614e9e9d19593bab90392ae014c5712a1f092ee20",
+        "bytes": 95157
+      },
+      "expanded_fixture": {
+        "path": "build-pk49-current/release-inputs-9a057b89/teleport-silent/fixture-expanded.py",
+        "sha256": "e9721971eb7ae9991314404a0512ecdf425624423929ba73d00e9daefe88fecf",
+        "bytes": 318379
+      },
+      "fixture": {
+        "path": "build-pk49-current/release-inputs-9a057b89/teleport-silent/verify-teleport-silent-9a057b89-desktop.py",
+        "sha256": "959b456c6c0ad844cb62418a1e3f7132f77375173fb61b6fc412aef753d17cfc",
+        "bytes": 8858
+      },
+      "launcher": {
+        "path": "build-pk49-current/release-inputs-9a057b89/teleport-silent/drive-teleport-silent-9a057b89.ps1",
+        "sha256": "16a174bbbf7842f28539fb315d445c627ce88542aae606ef6301ec278897b6a0",
+        "bytes": 3443
+      },
+      "driver": {
+        "path": "build-pk49-current/release-inputs-9a057b89/teleport-silent/teleport-silent-9a057b89-driver.py",
+        "sha256": "b526c002bb6be98140e31f75e41161db64d1cef09b67ae3255f5baf5dfb7196b",
+        "bytes": 5607
+      },
+      "relay": {
+        "path": "build-pk49-current/release-inputs-9a057b89/teleport-silent/teleport-silent-9a057b89-relay.py",
+        "sha256": "dea315267ccabfe5e8c2dff3df9e96e4d2843935dfb0b247d79205f8b55ecd27",
+        "bytes": 1633
+      },
+      "fixture_output": {
+        "path": "build-pk49-current/release-inputs-9a057b89/teleport-silent/teleport-silent-9a057b89-desktop.log",
+        "sha256": "0b6b5e2420f0531e6f629045fdf9dd68170eae4e4a73edecc61a3b14f80c85a5",
+        "bytes": 362
       }
     }
   }

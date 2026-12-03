@@ -6926,3 +6926,9 @@ Commit subject `packet(PK49.03): stage group chat and auction fixes`.
 The staged Windows candidate received the diagnostic skill-interval refusal during a repeat attack. The ordinary movement control, a later Teleport shortcut, and the chooser completed a transfer to the Izlude save point. The release manifest pins the exact client trace and both directions of the capture. [Teleport evidence](evidence/PK46.02-map-stop-attack-0118.md#packaged-windows-recovery-and-save-point-transfer)
 
 Commit subject `test(PK46.02): verify packaged Teleport recovery`.
+
+## 2026-12-03 — PK46.02 Teleport with default delay reporting
+
+The staged Windows candidate continued repeat attacks after the first Teleport cast with the selected server's default delay reporting. A walk, retry, and save-point selection completed the Izlude transfer. The release checker verifies this capture separately from the diagnostic case. [Default settings evidence](evidence/PK46.02-map-stop-attack-0118.md#default-server-settings)
+
+Commit subject `test(PK46.02): verify default Teleport recovery`.
