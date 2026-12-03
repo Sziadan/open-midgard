@@ -7062,3 +7062,9 @@ Commit subject `test(PK33.05): verify live expired rental stack removal`.
 The muted Windows client dragged the expired stack from Cart into Inventory and confirmed quantity three. Its own `0127` triggered the full selected expiry sequence. Both UI grids showed only the permanent controls afterward, and logout persisted the same contents. [Cart panel evidence](evidence/PK33.05-rental-expiry.md#windows-cart-panel-end-to-end)
 
 Commit subject `test(PK33.05): verify expired rental through Cart panel`.
+
+## 2026-12-03 — PK46.02 live NPC contact boundary
+
+The isolated selected server accepted `0090` at 24 and 25 tiles and returned only the ordered reply at 26. The NPC was visible at 24 tiles, and direct contacts for a floating NPC and an unloaded NPC produced no dialogue. Two focused NPC checks passed. [Direct contact evidence](evidence/PK46.02-map-npc-contact-request.md#selected-live-direct-contact)
+
+Commit subject `test(PK46.02): verify live NPC contact boundaries`.
