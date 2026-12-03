@@ -7166,3 +7166,9 @@ Commit subject `packet(PK49.03): pin staged NPC progress acceptance`.
 The muted Windows candidate sent `0140` through `/mapmove` and `/mm`. The selected service moved the GM within Prontera and silently refused the ordinary peer. A GM request for Izlude failed while a server-issued control warp reached Izlude on the second map service. The focused chat submission replay passed. Matching deployed behavior remains open. [Map-move evidence](evidence/PK46.02-map-move-alternate-0140.md#live-permission-and-map-server-boundaries)
 
 Commit subject `packet(PK46.04): verify selected map-move permissions`.
+
+## 2026-12-03 — PK45.03 live Talkie Box trigger
+
+The muted staged Windows client cast Talkie Box through the existing prompt. A second player triggered it by walking onto the unit. Both peers received matching placement, text, look change and removal. Windows rendered the entered label. The three focused ground-text, render and skill lifecycle checks passed. [Talkie Box evidence](evidence/PK45.03-talkbox-chat-contents.md#live-talkie-box-placement-trigger-and-retirement)
+
+Commit subject `packet(PK45.03): verify live Talkie Box lifecycle`.
