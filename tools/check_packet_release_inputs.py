@@ -3,6 +3,7 @@
 
 import hashlib
 import json
+import struct
 import subprocess
 import sys
 from pathlib import Path
@@ -200,7 +201,7 @@ def verify_world_smoke(manifest, client):
                 "packaged emotion command emitted a packet other than normal time sync")
 
 
-def verify_archive_companion_skill(manifest, client, scenario, skill_id, damage_ids, source_prefix):
+def verify_archive_companion_skill(manifest, client, scenario, skill_id, damage_ids, source_prefix, sp_cost=None):
     evidence = {role: verify_file(record) for role, record in manifest[scenario].items()}
     candidate = manifest["candidate"]
     client_record, = [record for record in candidate["executables"] if Path(record["path"]).name == client.name]
@@ -212,7 +213,12 @@ def verify_archive_companion_skill(manifest, client, scenario, skill_id, damage_
     before, after = (result["server_samples"][sample] for sample in ("1", "2"))
     target = before[7].to_bytes(4, "little")
     cast = bytes.fromhex(result["cast"])
-    require(cast == bytes.fromhex("38040200") + skill_id.to_bytes(2, "little") + target
+    if scenario == "archive_mercenary_ground_skill":
+        cell_x, cell_y = result["ground_cell"]
+        expected_cast = struct.pack("<H3xH2xHxh6xh80x", 0x007E, 2, skill_id, cell_x, cell_y)
+    else:
+        expected_cast = struct.pack("<HHH", 0x0438, 2, skill_id) + target
+    require(cast == expected_cast
             and evidence["c2s_bin"].read_bytes().count(cast) == 1
             and before[:6] == after[:6] and before[7] == after[7] and after[8] < before[8],
             f"{scenario} did not cast the rank 2 skill at the sampled target")
@@ -224,12 +230,15 @@ def verify_archive_companion_skill(manifest, client, scenario, skill_id, damage_
             and damage[8:12] == target and int.from_bytes(damage[24:28], "little", signed=True) > 0
             and damage[28:30] == b"\x02\x00" and incoming.count(damage) == 1,
             f"{scenario} did not record rank 2 damage from the companion")
-    if scenario == "archive_mercenary_skill":
+    if scenario == "archive_mercenary_ground_skill":
+        confirmation = struct.pack("<HH4shhh", 0x0117, skill_id, damage[4:8], 2, cell_x, cell_y)
+        require(incoming.count(confirmation) == 1, f"{scenario} did not confirm the requested ground cell")
+    if sp_cost is not None:
         initial_sp = result["initial_sp"]
         sp_updates = result["sp_updates"]
-        require(sp_updates and initial_sp - sp_updates[0] == 12
+        require(sp_updates and initial_sp - sp_updates[0] == sp_cost
                 and bytes.fromhex("a2020700") + sp_updates[0].to_bytes(4, "little") in incoming,
-                f"{scenario} did not record the 12 SP debit")
+                f"{scenario} did not record the {sp_cost} SP debit")
     else:
         require(before[6] == after[6], f"{scenario} changed the mercenary target")
     trace = evidence["client_trace"].read_bytes()
@@ -249,7 +258,10 @@ def main():
                                        8013, (14, 19, 20, 90), bytes.fromhex("30020000"))
     if "archive_mercenary_skill" in manifest:
         verify_archive_companion_skill(manifest, client, "archive_mercenary_skill",
-                                       8207, (8207,), bytes.fromhex("9b02"))
+                                       8207, (8207,), bytes.fromhex("9b02"), sp_cost=12)
+    if "archive_mercenary_ground_skill" in manifest:
+        verify_archive_companion_skill(manifest, client, "archive_mercenary_ground_skill",
+                                       8208, (8208,), bytes.fromhex("9b02"), sp_cost=15)
     for record in manifest["tracked_inputs"]:
         verify_file(record)
     tracker = json.loads((ROOT / "docs/packets/state.json").read_text(encoding="utf-8"))

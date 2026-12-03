@@ -288,8 +288,8 @@
     },
     {
       "path": "tools/check_packet_release_inputs.py",
-      "bytes": 15993,
-      "sha256": "b766fa24ce3f66487eecbbd4a5d7478bbe249a6a890a86cd80633f07e6f2bba6"
+      "bytes": 16753,
+      "sha256": "bf3da61b33db4dbd7578f08f79bf1303c6c4ccbf7ba53d48ff047cadf05aa670"
     }
   ],
   "baseline_open_steps": [
@@ -1873,6 +1873,68 @@
       "path": "build-pk49-current/release-inputs-ce09c770/archive-mercenary-skill/verify-companion-double-strafe-ce09c770.py",
       "bytes": 10367,
       "sha256": "7fd29103009f4db30964d8c50fc24c4f27596c7bc068b1fbb11fdcacd8bc5ac7"
+    }
+  },
+  "archive_mercenary_ground_skill": {
+    "result": {
+      "path": "build-pk49-current/release-inputs-ce09c770/archive-mercenary-ground-skill/cast-result.json",
+      "bytes": 1105,
+      "sha256": "21f8fb951f6f51fbb219a907909d37e14a4de98aa8db173e915f300d85da558b"
+    },
+    "client_trace": {
+      "path": "build-pk49-current/release-inputs-ce09c770/archive-mercenary-ground-skill/client.log",
+      "bytes": 1063693,
+      "sha256": "d1ecd811a5e58e6421e9a9b9dd2c89fb7a7437787c98664f645c1014ac8c9a3c"
+    },
+    "c2s_bin": {
+      "path": "build-pk49-current/release-inputs-ce09c770/archive-mercenary-ground-skill/wire-0-c2s.bin",
+      "bytes": 197,
+      "sha256": "b1dc46c91a7d2e30de3072ea5b4dbb5ca23a74c8dc1bb1aff36882131eb9cd6f"
+    },
+    "s2c_bin": {
+      "path": "build-pk49-current/release-inputs-ce09c770/archive-mercenary-ground-skill/wire-0-s2c.bin",
+      "bytes": 1833,
+      "sha256": "ec3a78ec9d8115f51ccbba8ca12c82c93f2f21270eee236e23705695dfc52ea1"
+    },
+    "c2s_jsonl": {
+      "path": "build-pk49-current/release-inputs-ce09c770/archive-mercenary-ground-skill/wire-0-c2s.jsonl",
+      "bytes": 462,
+      "sha256": "51cfdadd111dd7d47e746a1f75f7fd07f41f9396918b109df798491dc6d991aa"
+    },
+    "s2c_jsonl": {
+      "path": "build-pk49-current/release-inputs-ce09c770/archive-mercenary-ground-skill/wire-0-s2c.jsonl",
+      "bytes": 651,
+      "sha256": "3356d70313ccd7d0fe5cee78bad28f18ece36cef6adfb0f752c0ae7981e81597"
+    },
+    "scenario_ui_settings": {
+      "path": "build-pk49-current/release-inputs-ce09c770/archive-mercenary-ground-skill/scenario-ui-settings.txt",
+      "bytes": 78,
+      "sha256": "8c69d3554ceb838db4969f313dc300cb7e12a0f97baf0576b19fce4709f5d235"
+    },
+    "map_service_output": {
+      "path": "build-pk49-current/release-inputs-ce09c770/archive-mercenary-ground-skill/map.log",
+      "bytes": 95156,
+      "sha256": "4c732ca0927d7757426a4491b618bcd0e8b70b762c9f67cfa61ab9fa026dd5fc"
+    },
+    "fixture_output": {
+      "path": "build-pk49-current/release-inputs-ce09c770/archive-mercenary-ground-skill/companion-arrow-shower-ce09c770-world.log",
+      "bytes": 360,
+      "sha256": "4394cd08d3b3a0200273126147dd5d14bb3ca5706128360ecb08f6725f659e46"
+    },
+    "launcher": {
+      "path": "build-pk49-current/release-inputs-ce09c770/archive-mercenary-ground-skill/drive-companion-arrow-shower-ce09c770.ps1",
+      "bytes": 2326,
+      "sha256": "5ff1726c366a95cc6fa0999866f2930c635f21c7ccd53df67e5fc3b348d9d971"
+    },
+    "driver": {
+      "path": "build-pk49-current/release-inputs-ce09c770/archive-mercenary-ground-skill/drive-companion-arrow-shower-ce09c770.py",
+      "bytes": 8777,
+      "sha256": "696a2655e28ce5a7d423ed8f86438fac1b0d1cddc39518a9a46962511d9a13d3"
+    },
+    "fixture": {
+      "path": "build-pk49-current/release-inputs-ce09c770/archive-mercenary-ground-skill/verify-companion-arrow-shower-ce09c770.py",
+      "bytes": 10791,
+      "sha256": "018fd24f173eb0a652bfa166052f9261e40a069579dbe639ec53c893a9277160"
     }
   }
 }
