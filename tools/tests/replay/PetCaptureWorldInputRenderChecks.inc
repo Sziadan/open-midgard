@@ -375,8 +375,17 @@
         monster.m_isPc = 1;
         Require(world.FindHoveredActorScreen(camera.GetViewMatrix(), camera.GetCameraLongitude(), clickX, clickY,
             &npcHit, nullptr, nullptr) && npcHit == &monster, "NPC contact player guard fixture missed the actor");
+        const u32 previousPcTarget = mode.m_selectedPcTargetGid;
+        const int previousNoShift = g_session.m_isNoShift;
+        // The earlier monster check enabled /noshift. Use normal PC selection here.
+        g_session.m_isNoShift = 0;
+        mode.m_selectedPcTargetGid = 0;
         clickActor();
-        Require(noContact(), "a player with the NPC object type sent a contact request");
+        Require(mode.m_selectedPcTargetGid == monster.m_gid,
+            "clicking a player with the NPC object type did not select the player");
+        Require(noContact(), "selecting a player with the NPC object type sent a packet");
+        mode.m_selectedPcTargetGid = previousPcTarget;
+        g_session.m_isNoShift = previousNoShift;
         monster.m_isPc = 0;
         mode.m_isOnQuest = 1;
         clickActor();
