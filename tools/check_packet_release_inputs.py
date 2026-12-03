@@ -463,6 +463,38 @@ def verify_pvp(record):
             "PvP marker, destination world, or clean exit is missing from the client trace")
 
 
+def verify_mvp(record):
+    verify_file(record["client"])
+    evidence = {role: verify_file(item) for role, item in record["evidence"].items()}
+    result = json.loads(evidence["result"].read_text(encoding="utf-8"))
+    require(result["client_sha256"] == record["client"]["sha256"],
+            "MVP capture belongs to a different Windows executable")
+    effect = struct.pack("<HI", 0x010C, 2001010)
+    rewards = [effect, struct.pack("<HI", 0x010B, 73), struct.pack("<HH", 0x010A, 501)]
+    winner = evidence["winner_s2c"].read_bytes()
+    observer = evidence["observer_s2c"].read_bytes()
+    require(result["reward_frames"] == [frame.hex() for frame in rewards]
+            and result["observer_frames"] == [effect.hex()]
+            and winner.startswith(struct.pack("<HI", 0x0283, 2001010))
+            and observer.startswith(struct.pack("<HI", 0x0283, 2001011))
+            and all(winner.count(frame) == 1 for frame in rewards)
+            and observer.count(effect) == 1 and all(frame not in observer for frame in rewards[1:]),
+            "MVP effect or direct reward delivery differs from the capture")
+    require(evidence["seed"].read_bytes().split() == [b"100", b"0"]
+            and evidence["persistence"].read_bytes().split() == [b"173", b"1", b"0"],
+            "MVP item and EXP were not persisted at logout")
+    experience, item = map(bytes.fromhex, result["notices_hex"])
+    normal = b"".join(evidence["normal_export"].read_bytes().splitlines())
+    battle = b"".join(evidence["battle_export"].read_bytes().splitlines())
+    require(normal.count(experience) == normal.count(item) == 1
+            and normal.index(experience) < normal.index(item)
+            and experience not in battle and item not in battle,
+            "MVP rewards differ from the packaged chat export")
+    trace = evidence["client_trace"].read_bytes()
+    require(trace.count(b"LaunchEffect id=68 actor=2001010") == 1 and b"WinMain returning 0" in trace,
+            "MVP winner effect or clean exit is missing from the client trace")
+
+
 def main():
     manifest = json.loads(MANIFEST.read_text(encoding="utf-8"))
     require(manifest["schema"] == 1, "unsupported release input schema")
@@ -487,6 +519,8 @@ def main():
         verify_fame_updates(manifest["isolated_fame_updates"])
     if "isolated_pvp" in manifest:
         verify_pvp(manifest["isolated_pvp"])
+    if "isolated_mvp" in manifest:
+        verify_mvp(manifest["isolated_mvp"])
     for record in manifest["tracked_inputs"]:
         verify_file(record)
     tracker = json.loads((ROOT / "docs/packets/state.json").read_text(encoding="utf-8"))

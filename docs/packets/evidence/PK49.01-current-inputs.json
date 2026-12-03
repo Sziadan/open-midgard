@@ -288,8 +288,8 @@
     },
     {
       "path": "tools/check_packet_release_inputs.py",
-      "sha256": "d69dbc91ed41e76fe24c359025194b91276190e1bd8bd712dbfee0f0f02017f8",
-      "bytes": 30454
+      "sha256": "c0354ca2474277de45a343262907a5b2f9c3f91b00f2c77df267849803032fa5",
+      "bytes": 32602
     }
   ],
   "baseline_open_steps": [
@@ -2733,6 +2733,130 @@
         "path": "build-pk49-current/release-inputs-ec4b3324/world-pvp/pvp-rank-reset.png",
         "sha256": "849844180083af2331360c932a0582982cbd226d1c431547d2272fad453b2515",
         "bytes": 1697164
+      }
+    }
+  },
+  "isolated_mvp": {
+    "client": {
+      "path": "build-pk49-current/release-inputs-ec4b3324/candidate/open-midgard.exe",
+      "sha256": "fee1b3fe78618222ef032f44bf360e53bfba4f236c0bb075a7eb84ba5c447dbb",
+      "bytes": 21933161
+    },
+    "evidence": {
+      "result": {
+        "path": "build-pk49-current/release-inputs-ec4b3324/world-mvp/mvp-result.json",
+        "sha256": "9befa253f936ed3a527415f10a009251ff4fb03045c280c786046f80f0c3d2f0",
+        "bytes": 550
+      },
+      "client_trace": {
+        "path": "build-pk49-current/release-inputs-ec4b3324/world-mvp/client.log",
+        "sha256": "dba2918ef98fca93cd843f673995028d3145d15aeba7244dbe22ef2c2a162298",
+        "bytes": 1623130
+      },
+      "map_log": {
+        "path": "build-pk49-current/release-inputs-ec4b3324/world-mvp/map.log",
+        "sha256": "efa5efe204a751ffdcba441a4c11b72e277b52b1524d94dfaf16544a32a1c81f",
+        "bytes": 95366
+      },
+      "winner_c2s": {
+        "path": "build-pk49-current/release-inputs-ec4b3324/world-mvp/wire-0-c2s.bin",
+        "sha256": "0b7850ed2aebe00a9ec9b5d567652bb4d9c046ff75890770eceb403bde5423b9",
+        "bytes": 95
+      },
+      "winner_s2c": {
+        "path": "build-pk49-current/release-inputs-ec4b3324/world-mvp/wire-0-s2c.bin",
+        "sha256": "3fd0f62de024e55acb6e5ef0721d221d3ca0c3cbe7fa710f985f7679af0bc51d",
+        "bytes": 2736
+      },
+      "winner_c2s_chunks": {
+        "path": "build-pk49-current/release-inputs-ec4b3324/world-mvp/wire-0-c2s.jsonl",
+        "sha256": "ea9de5fbf7b3d0473c9dbb5b31ded7b8af7c31cac4038325e0fb1dca0f6a9f2d",
+        "bytes": 458
+      },
+      "winner_s2c_chunks": {
+        "path": "build-pk49-current/release-inputs-ec4b3324/world-mvp/wire-0-s2c.jsonl",
+        "sha256": "7b54e52a8a70a55fe425fa94464578ab2cef6c57f6e9be1bbc694684510c44d4",
+        "bytes": 833
+      },
+      "observer_c2s": {
+        "path": "build-pk49-current/release-inputs-ec4b3324/world-mvp/wire-1-c2s.bin",
+        "sha256": "90e725943beb49871a7c9c2a1bf9accfd5e634f5c44d31286035593c45543daa",
+        "bytes": 21
+      },
+      "observer_s2c": {
+        "path": "build-pk49-current/release-inputs-ec4b3324/world-mvp/wire-1-s2c.bin",
+        "sha256": "e7ff8e47cd256f4a26f469d42ae4e555068c21ae35d277fc63d92463dd68a50a",
+        "bytes": 2319
+      },
+      "observer_s2c_chunks": {
+        "path": "build-pk49-current/release-inputs-ec4b3324/world-mvp/wire-1-s2c.jsonl",
+        "sha256": "b6e249bea00e55eea677e8e430ceab972abedfce860f1590a4136b446a9cca71",
+        "bytes": 594
+      },
+      "normal_export": {
+        "path": "build-pk49-current/release-inputs-ec4b3324/world-mvp/mvp-normal-export.txt",
+        "sha256": "52e417cae549159c83642ccd0a7dce9e0b137709a8489dc2da5415392434e23d",
+        "bytes": 167
+      },
+      "battle_export": {
+        "path": "build-pk49-current/release-inputs-ec4b3324/world-mvp/mvp-battle-export.txt",
+        "sha256": "8c6d26607289329221c671e52874e336c30378d217224ec11e8e8b38fd14a485",
+        "bytes": 25
+      },
+      "modules": {
+        "path": "build-pk49-current/release-inputs-ec4b3324/world-mvp/client-loaded-modules.log",
+        "sha256": "013b85322127c7b63e719ba00e39bd265375659b0f2388dda5016cfc2162fc21",
+        "bytes": 1653
+      },
+      "npc": {
+        "path": "build-pk49-current/release-inputs-ec4b3324/world-mvp/loopback_mvp_award.txt",
+        "sha256": "2e25f2080f303e0702b9cf72f2605f8ec7511238e1289b960b7ce5aba135350a",
+        "bytes": 249
+      },
+      "boss_data": {
+        "path": "build-pk49-current/release-inputs-ec4b3324/world-mvp/configured-mvp.yml",
+        "sha256": "d595aa45e26390be2cc981d9e5ff433e43ff1baaa0aa898fbc48ef712183acd3",
+        "bytes": 291
+      },
+      "seed": {
+        "path": "build-pk49-current/release-inputs-ec4b3324/world-mvp/reward-seed.tsv",
+        "sha256": "a23404413dd7fa41a235e80f4c81f980bf4794845a082e54565f67d25a7f6c71",
+        "bytes": 6
+      },
+      "persistence": {
+        "path": "build-pk49-current/release-inputs-ec4b3324/world-mvp/reward-persistence.tsv",
+        "sha256": "28586dab322f6f557f0881241abf3fa97daf25e038288b35e69f3393cae80d4c",
+        "bytes": 8
+      },
+      "fixture": {
+        "path": "build-pk49-current/release-inputs-ec4b3324/world-mvp/verify-packaged-mvp-ec4b3324-desktop.py",
+        "sha256": "0350ba7ccc12c6e8ae916a6510c2d2b2c07800392c667d90cfde20c77d94d982",
+        "bytes": 12207
+      },
+      "windows_driver": {
+        "path": "build-pk49-current/release-inputs-ec4b3324/world-mvp/drive-packaged-mvp-ec4b3324.ps1",
+        "sha256": "40c3bbf0075e6c44ad35ed9e1c1c1576289b8735eb78cb575a42dce0ce5f2fa0",
+        "bytes": 4270
+      },
+      "window_input": {
+        "path": "build-pk49-current/release-inputs-ec4b3324/world-mvp/packaged-mvp-ec4b3324-driver.py",
+        "sha256": "bc05e5610ec6bfcd4ff9b6c50cd768e6b94d6e36f9725e5789b65db859531924",
+        "bytes": 5598
+      },
+      "relay": {
+        "path": "build-pk49-current/release-inputs-ec4b3324/world-mvp/packaged-mvp-ec4b3324-relay.py",
+        "sha256": "dea315267ccabfe5e8c2dff3df9e96e4d2843935dfb0b247d79205f8b55ecd27",
+        "bytes": 1633
+      },
+      "before": {
+        "path": "build-pk49-current/release-inputs-ec4b3324/world-mvp/before-mvp.png",
+        "sha256": "e92cf3ac21e9296db538b91f159c6ed3ba164ee19b150953ab9c6d5879e03c31",
+        "bytes": 1683642
+      },
+      "rendered_effect": {
+        "path": "build-pk49-current/release-inputs-ec4b3324/world-mvp/mvp.png",
+        "sha256": "8ccfc896617a893548ee23dedf20ae7e52a371df0197976985c76e7211a65ff5",
+        "bytes": 1766657
       }
     }
   }
