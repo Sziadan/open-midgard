@@ -355,6 +355,9 @@ void ChatPrimarySpeechReplay()
     broadcast.insert(broadcast.end(), broadcastText.begin(), broadcastText.end());
     broadcast.push_back(0);
     broadcast[2] = static_cast<u8>(broadcast.size());
+    const auto stBeforeBroadcast = chatWnd->GetSourceHistory(false).size();
+    const auto btBeforeBroadcast = chatWnd->GetSourceHistory(true).size();
+    g_windowMgr.ShowChatWindow(false);
     dispatch(broadcast, "formatted broadcast");
     auto* const notice = mode.m_broadcastNotice;
     const auto noticeTick = mode.m_broadcastNoticeTick;
@@ -362,17 +365,23 @@ void ChatPrimarySpeechReplay()
         && notice->GetFontColor() == 0x145a9c && notice->GetFontPixels() == 18
         && notice->HasTransparentBackground() && notice->m_y == 51
         && g_windowMgr.GetChatEvents().back().text == "Narrator: gather"
-        && g_windowMgr.GetChatEvents().back().color == 0x145a9c,
+        && g_windowMgr.GetChatEvents().back().color == 0x145a9c && chatWnd->m_show
+        && chatWnd->GetSourceHistory(false).size() == stBeforeBroadcast + 1
+        && chatWnd->GetSourceHistory(true).size() == btBeforeBroadcast + 1
+        && chatWnd->GetSourceHistory(false).back().text == "Narrator: gather"
+        && chatWnd->GetSourceHistory(true).back().text == "Narrator: gather",
         "formatted broadcast lost the normalized text, color, font, or chat entry");
     const auto beforeBadBroadcast = g_windowMgr.GetChatEvents().size();
     broadcast[2] -= 2;
     Require(router.Dispatch(mode, {0x01c3, static_cast<u16>(broadcast.size()), broadcast.data()})
         && g_windowMgr.GetChatEvents().size() == beforeBadBroadcast && mode.m_broadcastNoticeTick == noticeTick
         && mode.m_broadcastNotice == notice, "mismatched broadcast length changed chat or the notice");
+    mode.m_broadcastNoticeTick = noticeTick - 100u;
     dispatch(variableFrame(0x009A, 4, std::string("Basic notice") + '\0'), "basic broadcast during formatted notice");
-    Require(mode.m_broadcastNoticeTick == noticeTick && mode.m_broadcastNotice == notice,
-        "unformatted broadcast refreshed the formatted notice");
-    const auto replacementTick = noticeTick + 100u;
+    Require(mode.m_broadcastNoticeTick != noticeTick - 100u && mode.m_broadcastNotice == notice
+        && notice->GetFontPixels() == 18 && notice->GetDisplayLines() == std::vector<std::string>{"Basic notice"},
+        "basic broadcast did not refresh the existing banner and preserve its font size");
+    const auto replacementTick = mode.m_broadcastNoticeTick + 100u;
     mode.ShowBroadcastNotice("Replacement", 0x123456, 24, replacementTick);
     Require(mode.m_broadcastNotice == notice && mode.m_broadcastNoticeTick == replacementTick
         && notice->GetFontPixels() == 24 && notice->GetDisplayLines() == std::vector<std::string>{"Replacement"},

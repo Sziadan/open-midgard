@@ -34,6 +34,7 @@
 #include "audio/Audio.h"
 #include "lua/LuaBridge.h"
 #include "ui/UIBasicInfoWnd.h"
+#include "ui/UITransBalloonText.h"
 #include "ui/UIGuildWnd.h"
 #include "ui/UIChatRoomWnd.h"
 #include "ui/UIChatRoomSettingsWnd.h"
@@ -4502,8 +4503,9 @@ struct ChatEntry {
 
 struct BroadcastPayload {
     std::string text;
-    u32 color;
+    u32 color = ro::chat::ColorRefToUiRgb(0x0000FFFFu);
     int fontPixels = 0;
+    bool siege = false;
 };
 
 struct MapChangeInfo {
@@ -5297,9 +5299,8 @@ bool ReconnectForServerMove(const MapChangeInfo& info)
 BroadcastPayload ParseBroadcastPayload(const PacketView& packet)
 {
     BroadcastPayload payload{};
-    payload.color = 0x0000FFFF;
 
-    if (!packet.data || packet.packetLength < 5) {
+    if (!packet.data || packet.packetLength < 5 || ReadLE16(packet.data + 2) != packet.packetLength) {
         return payload;
     }
 
@@ -5308,7 +5309,7 @@ BroadcastPayload ParseBroadcastPayload(const PacketView& packet)
     }
 
     if (ro::net::IsActiveColoredBroadcastPacket(packet.packetId)) {
-        if (packet.packetLength >= 18 && ReadLE16(packet.data + 2) == packet.packetLength) {
+        if (packet.packetLength >= 18) {
             payload.color = static_cast<u32>(packet.data[4]) |
                             (static_cast<u32>(packet.data[5]) << 8) |
                             (static_cast<u32>(packet.data[6]) << 16);
@@ -5355,8 +5356,14 @@ BroadcastPayload ParseBroadcastPayload(const PacketView& packet)
         payload.text = raw.substr(10);
         return payload;
     }
-    if (raw.size() > 4 && (raw.compare(0, 4, "blue") == 0 || raw.compare(0, 4, "ssss") == 0)) {
-        payload.color = 0x00FFFF00;
+    if (raw.size() > 4 && raw.compare(0, 4, "blue") == 0) {
+        payload.color = ro::chat::ColorRefToUiRgb(0x00FFFF00u);
+        payload.text = raw.substr(4);
+        return payload;
+    }
+
+    if (raw.size() > 4 && raw.compare(0, 4, "ssss") == 0) {
+        payload.siege = true;
         payload.text = raw.substr(4);
         return payload;
     }
@@ -10815,11 +10822,14 @@ void HandleBroadcast(CGameMode& mode, const PacketView& packet)
         return;
     }
 
+    g_windowMgr.SendMsg(3, 0, 0, 0, 0);
+    const int fontPixels = !ro::net::IsActiveColoredBroadcastPacket(packet.packetId) && mode.m_broadcastNotice
+        ? mode.m_broadcastNotice->GetFontPixels() : payload.fontPixels;
     mode.m_broadCastTick = GetTickCount();
-    if (ro::net::IsActiveColoredBroadcastPacket(packet.packetId)) {
-        mode.ShowBroadcastNotice(payload.text, payload.color, payload.fontPixels, timeGetTime());
-    }
-    RecordChat(mode, payload.text, payload.color, kChatChannelBroadcast);
+    mode.ShowBroadcastNotice(payload.text, payload.color, fontPixels, timeGetTime());
+    RecordChat(mode, payload.text, payload.color, kChatChannelBroadcast, payload.siege
+        ? ro::chat::NoticeSource{ro::chat::NoticeRoute::Normal, ro::chat::NoticeType::Siege, {}}
+        : ro::chat::NoticeSource{ro::chat::NoticeRoute::NormalAndCommand, ro::chat::NoticeType::None, {}});
 }
 
 void HandleSpecialItemObtain(CGameMode& mode, const PacketView& packet)

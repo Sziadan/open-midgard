@@ -1387,6 +1387,8 @@ void ChatNoticeProducerReplay()
     }
 
     g_windowMgr.ClearChatEvents();
+    g_windowMgr.ShowChatWindow(false);
+    g_session.m_battleMsgOnOffSet[12] = false;
     mode.m_broadCastTick = 0;
     const auto broadcast = [&](std::string_view message) {
         auto bytes = frame(0x009a, static_cast<int>(message.size()) + 5);
@@ -1398,7 +1400,8 @@ void ChatNoticeProducerReplay()
     Require(connection.QueueBytes({normalAnnouncement.begin(), normalAnnouncement.begin() + 6}),
         "could not queue broadcast prefix");
     Require(ProcessGameModePacketLoop(mode, connection, router, 1).packetsDispatched == 0
-        && mode.m_broadCastTick == 0 && g_windowMgr.GetChatEvents().empty(),
+        && mode.m_broadCastTick == 0 && !mode.m_broadcastNotice && !chatWnd->m_show
+        && g_windowMgr.GetChatEvents().empty(),
         "partial broadcast changed presentation");
     std::vector<u8> announcements(normalAnnouncement.begin() + 6, normalAnnouncement.end());
     for (const auto text : {"blueOcean", "ssssSiege", ""}) {
@@ -1409,10 +1412,23 @@ void ChatNoticeProducerReplay()
         && ProcessGameModePacketLoop(mode, connection, router, 4).packetsDispatched == 4
         && !connection.BufferedBytes(), "broadcast stream lost framing");
     const auto& broadcastEvents = g_windowMgr.GetChatEvents();
-    Require(mode.m_broadCastTick && broadcastEvents.size() == 3
-        && broadcastEvents[0].text == "Notice" && broadcastEvents[0].color == 0x0000ffff
-        && broadcastEvents[1].text == "Ocean" && broadcastEvents[1].color == 0x00ffff00
-        && broadcastEvents[2].text == "Siege" && broadcastEvents[2].color == 0x00ffff00,
-        "selected broadcasts lost text, color or presentation timing");
+    const auto& st = chatWnd->GetSourceHistory(false);
+    const auto& bt = chatWnd->GetSourceHistory(true);
+    Require(mode.m_broadCastTick && mode.m_broadcastNotice && chatWnd->m_show && broadcastEvents.size() == 3
+        && broadcastEvents[0].text == "Notice" && broadcastEvents[0].color == 0x00FFFF00
+        && broadcastEvents[1].text == "Ocean" && broadcastEvents[1].color == 0x0000FFFF
+        && broadcastEvents[2].text == "Siege" && broadcastEvents[2].color == 0x00FFFF00
+        && broadcastEvents[0].source.route == ro::chat::NoticeRoute::NormalAndCommand
+        && broadcastEvents[1].source.route == ro::chat::NoticeRoute::NormalAndCommand
+        && broadcastEvents[2].source.route == ro::chat::NoticeRoute::Normal
+        && broadcastEvents[2].source.type == ro::chat::NoticeType::Siege
+        && st.size() == 3 && st[0].text == "Notice" && st[1].text == "Ocean" && st[2].text == "Siege"
+        && bt.size() == 2 && bt[0].text == "Notice" && bt[1].text == "Ocean"
+        && mode.m_broadcastNotice->GetDisplayLines() == std::vector<std::string>{"Siege"},
+        "selected broadcasts lost source routes, colors, or banner presentation");
+    g_session.m_battleMsgOnOffSet[12] = true;
+    dispatch(broadcast("ssssSiege with filter"), "siege history filter enabled");
+    Require(st.size() == 4 && bt.size() == 3 && st.back().text == "Siege with filter"
+        && bt.back().text == st.back().text, "siege filter did not enable the battle history entry");
     std::cout << "{\"case_id\":\"chat_notice_producer_source_metadata\",\"contract_id\":\"PK09.21\",\"fixture_id\":\"PK09.21-selected-pickup-equip-notices\",\"production_entry\":\"ProcessGameModePacketLoop -> production router -> HandleItemPickupAck/HandleEquipItemAck -> PushSourceChatEvent\",\"pickup_route\":1,\"pickup_type\":5,\"equip_route\":1,\"equip_type\":6,\"failure_route\":1,\"failure_type\":0,\"failure_expansion_message\":3,\"known_empty_resource_case\":\"PASS isolated known-failure empty resource\",\"outcome\":\"PASS\"}\n";
 }
