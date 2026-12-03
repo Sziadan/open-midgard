@@ -7208,3 +7208,9 @@ Commit subject `packet(PK45.03): verify live actor direction`.
 The pinned November 2 client uses one receive routine for account and character replies. Both `0890` and `08F4` take its default, which shares the map default's connection-buffer routine. The expanded immediate scan found only length initializers and references to static data or exception records. Both rows still need matching producer or capture evidence. [Dated client proof](evidence/PK47.04-adjacent-0890-routing.md#shared-account-and-character-receive-path)
 
 Commit subject `packet(PK47.04): verify shared November receive defaults`.
+
+## 2026-12-03 — PK47.04 April 2012 recruitment request fields
+
+The original client trace links `08EF`, `08F1`, and `08FB` to a recruitment listing index, `08F0` to a filter entry key, `08F9` to a volunteer identifier, and `08F5` to the selected existing party members' account IDs. The pinned-image check verifies the roster and recruitment dispatch targets and instruction anchors for all six requests. Both ledgers record those field origins. Functional alternate server behavior and the final dispositions remain open. [Field traces and reproduction command](evidence/PK47.04-20120410-original-map-routing.md#request-field-origins)
+
+Commit subject `packet(PK47.04): trace historical recruitment field origins`.
