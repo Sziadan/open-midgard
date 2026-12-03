@@ -7496,3 +7496,7 @@ The reference frame maps Enter and Escape to the inert button ID 117 and dispatc
 ## 2026-12-04 — PK45.03 live disguised direction recipients
 
 The staged Windows client sent one `0085` turn without walking. The isolated selected server sent the observer one `009C` with the public actor ID and sent the player one with the disguised self ID. Both frames carried the same body direction. [Direction evidence](evidence/PK45.03-actor-direction.md#live-disguised-direction-recipients)
+
+## 2026-12-04 — PK45.03 live Priest Resurrection
+
+The isolated selected server sent `0148` to the caster and the target. The staged Windows target stood while its separately delivered HP update was held at the relay. The released update restored 1,701 HP, and a new walk received `0087`. The ordinary cast left SP at zero. [Resurrection evidence](evidence/PK45.03-actor-resurrection.md#live-priest-resurrection-and-target-hp)
