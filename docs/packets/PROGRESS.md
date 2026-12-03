@@ -7244,3 +7244,9 @@ Commit subject `packet(PK45.03): verify live ammunition refusal and equip`.
 The muted staged Windows client verified a bow attack refusal, equipped arrows by double-clicking the item in Inventory, and hit the same target on retry. It exported the refusal and the equip notice in order. The independent observer verified damage and self-only ammo results. Screen capture returned a blank frame, so visual notice rendering remains open. [Packaged ammunition evidence](evidence/PK45.03-action-failure.md#packaged-windows-ammunition-interaction)
 
 Commit subject `packet(PK45.03): verify packaged Windows ammunition interaction`.
+
+## 2026-12-03 — PK46.02 live selected party loot
+
+Three peers verified solo pickup, default and round-robin party distribution, receiver-only inventory awards, party-only notices to the other member, and area pickup animation followed by floor removal. Repeating a removed object's request produced a direct refusal. In each run the saved inventories matched the three successful awards. [Packet sequence and local fixture](evidence/PK46.02-map-take-item-request.md#live-selected-server-party-distribution)
+
+Commit subject `packet(PK46.02): verify live party loot distribution`.
