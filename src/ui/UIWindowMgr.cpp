@@ -2780,6 +2780,34 @@ void UIWindowMgr::ClearDirtyVisualStateExcludingRoMap()
 }
 
 #if RO_PLATFORM_WINDOWS
+bool UIWindowMgr::BuildAuctionOverlay(ArgbDibSurface& surface, RECT client, RECT& bounds)
+{
+    bounds = {};
+    if (!m_auctionWnd || !m_auctionWnd->m_show || HasGameplayInputModal()) return true;
+
+    const RECT frame{m_auctionWnd->m_x, m_auctionWnd->m_y,
+        m_auctionWnd->m_x + m_auctionWnd->m_w, m_auctionWnd->m_y + m_auctionWnd->m_h};
+    if (!IntersectRect(&bounds, &frame, &client)) return true;
+
+    const int width = bounds.right - bounds.left;
+    const int height = bounds.bottom - bounds.top;
+    if (!surface.EnsureSize(width, height)) return false;
+    const auto dc = surface.GetDC();
+    const int saved = SaveDC(dc);
+    if (!saved) return false;
+    SetViewportOrgEx(dc, -bounds.left, -bounds.top, nullptr);
+    m_auctionWnd->DrawToHdc(dc);
+    RestoreDC(dc, saved);
+    GdiFlush();
+
+    // The auction paints an opaque background. GDI leaves the DIB alpha channel unset.
+    auto* pixels = surface.GetPixels();
+    for (std::size_t i = 0, count = static_cast<std::size_t>(width) * height; i < count; ++i) {
+        pixels[i] |= 0xff000000u;
+    }
+    return true;
+}
+
 bool UIWindowMgr::BuildGroundSkillPromptOverlay(ArgbDibSurface& surface, RECT client, u32 tick, RECT& bounds,
     bool includeNativeHistory)
 {

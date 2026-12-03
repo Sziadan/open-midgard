@@ -994,13 +994,15 @@ void CheckInventoryMutationUi(QGuiApplication& app,QQuickView& view,QtUiState* u
     Require(g_windowMgr.m_auctionWnd==auction,"duplicate auction open replaced its window");
     const auto drawAuction=[&] {
         ArgbDibSurface surface;
-        Require(surface.EnsureSize(auction->m_w,auction->m_h),"auction DIB creation failed");
-        std::fill_n(surface.GetPixels(),auction->m_w*auction->m_h,0xff181b20u);
-        SetViewportOrgEx(surface.GetDC(),-auction->m_x,-auction->m_y,nullptr);
-        auction->DrawToHdc(surface.GetDC());
-        GdiFlush();
-        return QImage(reinterpret_cast<uchar*>(surface.GetPixels()),auction->m_w,auction->m_h,
-            auction->m_w*4,QImage::Format_RGB32).copy();
+        RECT bounds{};
+        Require(g_windowMgr.BuildAuctionOverlay(surface, {0,0,800,600}, bounds),
+            "gameplay auction overlay creation failed");
+        Require(bounds.left == auction->m_x && bounds.top == auction->m_y
+            && surface.GetWidth() == auction->m_w && surface.GetHeight() == auction->m_h,
+            "gameplay auction overlay did not cover the visible window");
+        Require((surface.GetPixels()[0] >> 24) == 255, "gameplay auction overlay is missing opaque alpha");
+        return QImage(reinterpret_cast<uchar*>(surface.GetPixels()),surface.GetWidth(),surface.GetHeight(),
+            surface.GetWidth()*4,QImage::Format_ARGB32).copy();
     };
     const auto blankAuction=drawAuction();
     const auto focusAuctionEdit=[&](int x) {

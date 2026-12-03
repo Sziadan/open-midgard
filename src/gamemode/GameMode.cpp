@@ -1033,33 +1033,34 @@ void SyncRendererToWindowSize()
 }
 
 #if RO_PLATFORM_WINDOWS
-RECT GroundPromptLogicalViewport(RECT client, bool scaled)
+RECT NativeOverlayLogicalViewport(RECT client, bool scaled)
 {
     if (!scaled) return client;
     return {0,0,UiScaleRawToLogicalCoordinate(client.right),UiScaleRawToLogicalCoordinate(client.bottom)};
 }
 
-RECT GroundPromptScreenBounds(RECT bounds, bool scaled)
+RECT NativeOverlayScreenBounds(RECT bounds, bool scaled)
 {
     if (!scaled) return bounds;
     return {UiScaleLogicalToRawCoordinate(bounds.left),UiScaleLogicalToRawCoordinate(bounds.top),
         UiScaleLogicalToRawCoordinate(bounds.right),UiScaleLogicalToRawCoordinate(bounds.bottom)};
 }
 
-bool QueueGroundSkillPromptOverlayQuad(RECT client, bool scaled)
+struct NativeOverlayTexture {
+    CTexture* texture = nullptr;
+    int width = 0;
+    int height = 0;
+};
+
+bool QueueNativeOverlayQuad(ArgbDibSurface& surface, RECT bounds, bool scaled, float sortKey,
+    NativeOverlayTexture& cache)
 {
-    static ArgbDibSurface surface;
-    RECT bounds{};
-    if (!g_windowMgr.BuildGroundSkillPromptOverlay(surface, GroundPromptLogicalViewport(client, scaled),
-            timeGetTime(), bounds, scaled)) return false;
     const int width = bounds.right - bounds.left;
     const int height = bounds.bottom - bounds.top;
     if (width <= 0 || height <= 0) return true;
 
-    static CTexture* texture = nullptr;
-    static int textureWidth = 0;
-    static int textureHeight = 0;
-    if (!texture || textureWidth != width || textureHeight != height) {
+    auto*& texture = cache.texture;
+    if (!texture || cache.width != width || cache.height != height) {
         delete texture;
         texture = new CTexture();
         if (!texture->Create(width, height, PF_A8R8G8B8, false)) {
@@ -1067,15 +1068,15 @@ bool QueueGroundSkillPromptOverlayQuad(RECT client, bool scaled)
             texture = nullptr;
             return false;
         }
-        textureWidth = width;
-        textureHeight = height;
+        cache.width = width;
+        cache.height = height;
     }
     if (!GetRenderDevice().UpdateTextureResource(texture, 0, 0, width, height, surface.GetPixels(),
             true, width * static_cast<int>(sizeof(unsigned)))) return false;
 
     auto* face = g_renderer.BorrowNullRP();
     if (!face) return false;
-    const auto screen = GroundPromptScreenBounds(bounds, scaled);
+    const auto screen = NativeOverlayScreenBounds(bounds, scaled);
     const float left = OverlayScreenEdge(screen.left);
     const float top = OverlayScreenEdge(screen.top);
     const float right = OverlayScreenEdge(screen.right);
@@ -1092,13 +1093,33 @@ bool QueueGroundSkillPromptOverlayQuad(RECT client, bool scaled)
     face->cullMode = D3DCULL_NONE;
     face->srcAlphaMode = D3DBLEND_ONE;
     face->destAlphaMode = D3DBLEND_INVSRCALPHA;
-    face->alphaSortKey = g_windowMgr.HasGameplayInputModal() ? 0.99f : 1.75f;
+    face->alphaSortKey = sortKey;
     face->m_verts[0] = {left,top,0.0f,1.0f,0xFFFFFFFFu,0xFF000000u,0.0f,0.0f};
     face->m_verts[1] = {right,top,0.0f,1.0f,0xFFFFFFFFu,0xFF000000u,maxU,0.0f};
     face->m_verts[2] = {left,bottom,0.0f,1.0f,0xFFFFFFFFu,0xFF000000u,0.0f,maxV};
     face->m_verts[3] = {right,bottom,0.0f,1.0f,0xFFFFFFFFu,0xFF000000u,maxU,maxV};
     g_renderer.AddRP(face, 1 | 8);
     return true;
+}
+
+bool QueueGroundSkillPromptOverlayQuad(RECT client, bool scaled)
+{
+    static ArgbDibSurface surface;
+    static NativeOverlayTexture texture;
+    RECT bounds{};
+    if (!g_windowMgr.BuildGroundSkillPromptOverlay(surface, NativeOverlayLogicalViewport(client, scaled),
+            timeGetTime(), bounds, scaled)) return false;
+    return QueueNativeOverlayQuad(surface, bounds, scaled,
+        g_windowMgr.HasGameplayInputModal() ? 0.99f : 1.75f, texture);
+}
+
+bool QueueAuctionOverlayQuad(RECT client)
+{
+    static ArgbDibSurface surface;
+    static NativeOverlayTexture texture;
+    RECT bounds{};
+    return g_windowMgr.BuildAuctionOverlay(surface, NativeOverlayLogicalViewport(client, true), bounds)
+        && QueueNativeOverlayQuad(surface, bounds, true, 1.65f, texture);
 }
 #endif
 
@@ -1369,7 +1390,12 @@ bool QueueModernOverlayQuad(CGameMode& mode, int cursorActNum, u32 mouseAnimStar
         g_renderer.AddRP(qtFace, 1 | 8);
     }
 #if RO_PLATFORM_WINDOWS
-    if (!mapLoadingActive) return QueueGroundSkillPromptOverlayQuad(clientRect, qtRuntimeEnabled);
+    if (!mapLoadingActive) {
+        const bool usesQtOverlay = s_qtOverlayTextureValid
+            || (qtRuntimeEnabled && GetRenderDevice().GetBackendType() != RenderBackendType::Vulkan);
+        const bool auctionReady = !usesQtOverlay || QueueAuctionOverlayQuad(clientRect);
+        return QueueGroundSkillPromptOverlayQuad(clientRect, qtRuntimeEnabled) && auctionReady;
+    }
 #endif
     return true;
 }
@@ -2664,9 +2690,16 @@ void DrawGameplayFallbackToWindow(
             if (GetClientRect(g_hMainWnd, &client)) {
                 static ArgbDibSurface surface;
                 RECT bounds{};
-                if (g_windowMgr.BuildGroundSkillPromptOverlay(surface, GroundPromptLogicalViewport(client, true),
+                const auto viewport = NativeOverlayLogicalViewport(client, true);
+                if (g_windowMgr.BuildAuctionOverlay(surface, viewport, bounds)
+                    && bounds.right > bounds.left && bounds.bottom > bounds.top) {
+                    const auto screen = NativeOverlayScreenBounds(bounds, true);
+                    AlphaBlendArgbToHdc(windowDc, screen.left, screen.top, screen.right-screen.left,
+                        screen.bottom-screen.top, surface.GetPixels(), surface.GetWidth(), surface.GetHeight());
+                }
+                if (g_windowMgr.BuildGroundSkillPromptOverlay(surface, viewport,
                         timeGetTime(), bounds, true) && bounds.right > bounds.left && bounds.bottom > bounds.top) {
-                    const auto screen = GroundPromptScreenBounds(bounds, true);
+                    const auto screen = NativeOverlayScreenBounds(bounds, true);
                     AlphaBlendArgbToHdc(windowDc, screen.left, screen.top, screen.right-screen.left,
                         screen.bottom-screen.top, surface.GetPixels(), surface.GetWidth(), surface.GetHeight());
                 }

@@ -2206,7 +2206,7 @@
     "PK49.03": {
       "status": "IN_PROGRESS",
       "evidence": ["docs/packets/evidence/PK49.03-release-acceptance-results.md"],
-      "commit_subject": "test(PK49.03): verify companion startup on the isolated wire"
+      "commit_subject": "fix(PK49.03): compose the auction window and verify silent searches"
     },
     "PK49.04": {
       "status": "NOT_STARTED",

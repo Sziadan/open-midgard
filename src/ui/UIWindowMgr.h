@@ -228,6 +228,7 @@ public:
     void InvalidateUpdateNeededUI();
     void DrawVisibleWindowsToHdc(HDC targetDC, bool includeRoMap, bool includeGroundPrompts = true);
 #if RO_PLATFORM_WINDOWS
+    bool BuildAuctionOverlay(ArgbDibSurface& surface, RECT client, RECT& bounds);
     bool BuildGroundSkillPromptOverlay(ArgbDibSurface& surface, RECT client, u32 tick, RECT& bounds,
         bool includeNativeHistory = false);
 #endif
