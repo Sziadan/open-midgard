@@ -7256,3 +7256,9 @@ Commit subject `packet(PK46.02): verify live party loot distribution`.
 The staged Windows client clicked both shared cards at their projected item positions. The capture verified both `00F5` requests and floor removals. The client handled its own award and the other member's loot notice, and `/savechat` placed the latter in Battle Message history. The saved inventories matched the assigned recipients. Sound effects were muted during the run. [Packaged test evidence](evidence/PK46.02-map-take-item-request.md#packaged-windows-shared-pickup)
 
 Commit subject `packet(PK46.02): verify packaged Windows shared pickup`.
+
+## 2026-12-03 — PK45.03 resolve shield overlay assets
+
+The selected server sent the correct Sword and Guard values, but the Windows renderer found no Guard overlay with the English filename suffix. The renderer now uses the original CP949 suffixes for the four shield families. The muted Windows rebuild verified the four equip and unequip transitions through local billboard composition, the observer's look receipts, and the final inventory save. The archive, actor resource ordering and world-entry handoff checks passed. [Live equipped appearance](evidence/PK45.03-actor-appearance-font.md#live-weapon-and-shield-appearance)
+
+Commit subject `fix(PK45.03): resolve original shield overlay assets`.

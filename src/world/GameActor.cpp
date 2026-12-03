@@ -2236,10 +2236,11 @@ constexpr const char* kWeaponTokenShotgun = "\xBC\xA6\xB0\xC7";
 constexpr const char* kWeaponTokenShuriken = "\xBC\xF6\xB8\xAE\xB0\xCB";
 constexpr const char* kWeaponTokenLightSuffix = "\xB0\xCB\xB1\xA4";
 
-constexpr const char* kShieldTokenGuard = "guard";
-constexpr const char* kShieldTokenBuckler = "buckler";
-constexpr const char* kShieldTokenShield = "shield";
-constexpr const char* kShieldTokenMirrorShield = "mirrorshield";
+// Shield filenames use the original CP949 names in the data archives.
+constexpr const char* kShieldTokenGuard = "\xB0\xA1\xB5\xE5";
+constexpr const char* kShieldTokenBuckler = "\xB9\xF6\xC5\xAC\xB7\xAF";
+constexpr const char* kShieldTokenShield = "\xBD\xAF\xB5\xE5";
+constexpr const char* kShieldTokenMirrorShield = "\xB9\xCC\xB7\xAF\xBD\xAF\xB5\xE5";
 
 const char* GetGenericWeaponToken(int weaponType)
 {
