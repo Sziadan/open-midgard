@@ -7074,3 +7074,9 @@ Commit subject `test(PK46.02): verify live NPC contact boundaries`.
 The isolated selected server reported inventory full under both `pet_unequip_destroy` settings. The default removed the equipped Backpack without placing it in inventory. The alternate setting kept the Backpack equipped and a retry returned it after freeing one slot. Both outcomes persisted and both focused pet checks passed. [Pet accessory evidence](evidence/PK46.02-pet-request-crosswalk.md#accessory-off-with-a-full-inventory)
 
 Commit subject `test(PK46.02): verify full-inventory pet accessory outcomes`.
+
+## 2026-12-03 — PK46.02 Windows Pet Info input gap
+
+The muted Windows client opened Pet Info and rendered the equipped state. Its command button did not open the popup. Native debugger traces narrow the gap to the path from the command child's accepted press to its release. The focused render fixture passed, and the tested Qt auxiliary-route change did not resolve the live failure. [Windows input evidence](evidence/PK46.02-pet-request-crosswalk.md#windows-pet-info-command-button-follow-up)
+
+Commit subject `docs(PK46.02): record missing Windows Pet Info command release`.
