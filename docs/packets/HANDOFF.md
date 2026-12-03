@@ -2,6 +2,8 @@
 
 ## Next packet checkpoint
 
+PK28.04 and PK29.04 completed local companion review on production revision `464083ca`. Four Windows replay and lifecycle checks and the rebuilt Linux Qt modifier check passed. The independent review and matching deployed Windows verification remain in PK48 and PK49. [Homunculus review](evidence/PK28-companion-lifecycle.md#pk2804-local-self-review) [Mercenary and elemental review](evidence/PK29.04-mercenary-refresh.md#pk2904-local-self-review) [Remaining acceptance](evidence/PK48.04-remaining-acceptance.md)
+
 PK45.02 completed the selected actor lifecycle review. The evidence maps all 18 active actor routes to their framing and ownership checks. `01D7` retains the local and state-established look paths and ignores absent remote actors. The native Vulkan GR2 projection, attack-state completion, and separate corpse checks passed. [Actor lifecycle review](evidence/PK45.04-actor-and-map-self-review.md#pk4502-selected-actor-review)
 
 The selected services emitted `02E1` pickup, sit, and stand to the actor and a nearby observer. Replay uses the captured frames and verifies that the pickup action retires the matching request before floor removal. Types 5 and 6 were observed on the separate `01DE` skill-damage path. [Actor-action evidence](evidence/PK45.02-actor-action-notify.md#selected-pickup-and-posture-on-matching-services)
