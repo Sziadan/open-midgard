@@ -5532,7 +5532,7 @@ public:
             m_verticalSyncEnabled = vertSync;
         }
 
-        if (m_sceneImage != VK_NULL_HANDLE && !m_overlayPassPrepared) {
+        if (m_sceneImage != VK_NULL_HANDLE && !m_overlayPassPrepared && !m_backBufferUploaded) {
             if (!PrepareOverlayPass()) {
                 m_frameBegun = false;
                 return -1;
@@ -5574,7 +5574,8 @@ public:
 
         // Reacquiring this image orders reuse of its previous presentation wait.
         const VkSemaphore renderFinished = m_renderFinishedSemaphores[m_currentImageIndex];
-        const VkPipelineStageFlags waitStage = VK_PIPELINE_STAGE_COLOR_ATTACHMENT_OUTPUT_BIT;
+        const VkPipelineStageFlags waitStage = m_backBufferUploaded
+            ? VK_PIPELINE_STAGE_TRANSFER_BIT : VK_PIPELINE_STAGE_COLOR_ATTACHMENT_OUTPUT_BIT;
         VkSubmitInfo submitInfo{};
         submitInfo.sType = VK_STRUCTURE_TYPE_SUBMIT_INFO;
         submitInfo.waitSemaphoreCount = 1;
@@ -5738,6 +5739,9 @@ public:
 
         m_pendingReleaseBuffers.push_back(stagingBuffer);
         m_pendingReleaseMemory.push_back(stagingMemory);
+        // The CPU-composed frame was copied directly to the acquired image.
+        // It has no scene render pass for Present to finish.
+        m_backBufferUploaded = true;
         g_vulkanPerfStats.backBufferUploads += 1;
         g_vulkanPerfStats.backBufferUploadMs += VulkanNowMs() - uploadStartMs;
         return true;
@@ -9422,6 +9426,7 @@ private:
         m_frameBegun = true;
         m_renderPassActive = true;
         m_overlayPassPrepared = false;
+        m_backBufferUploaded = false;
         return true;
     }
 
@@ -9446,6 +9451,7 @@ private:
 
     VkResult BeginFrame()
     {
+        m_backBufferUploaded = false;
         if (!FlushPendingImmediateUploadBatch()) {
             return static_cast<VkResult>(m_bootstrap.initHr);
         }
@@ -9706,6 +9712,7 @@ private:
     bool m_pendingDepthClear;
     bool m_verticalSyncEnabled;
     bool m_overlayPassPrepared;
+    bool m_backBufferUploaded = false;
     VkClearColorValue m_pendingClearColor;
     ModernFixedFunctionState m_pipelineState;
     CTexture* m_boundTextures[kModernTextureSlotCount];
