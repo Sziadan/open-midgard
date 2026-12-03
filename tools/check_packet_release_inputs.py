@@ -1249,6 +1249,57 @@ def verify_staged_regression_reports(build):
           f"standalone {standalone_count} passed.")
 
 
+def verify_isolated_combo_reproduction(record, selected_services):
+    build, package_inputs = verify_staged_windows_reproduction(record)
+    inventory = verify_file(build["reference_inputs"])
+    references = json.loads(inventory.read_text(encoding="utf-8-sig"))
+    for variant in ("a", "b"):
+        for item in references:
+            verify_file(item, inventory.parent / f"source-{variant}" / "Ref")
+
+    run = build["isolated_combo"]
+    evidence = {name: verify_file(item) for name, item in run.items()}
+    require(run["client"]["sha256"] == build["candidate"]["sha256"],
+            "isolated combo capture belongs to a different executable")
+    for item in package_inputs:
+        if item["path"] != "open-midgard.ini":
+            verify_file(item, evidence["client"].parent)
+    settings = evidence["settings"].read_bytes()
+    require(b"MapSendProfile=packetver23" in settings and b"ClientDateOverride=20080910" in settings,
+            "isolated combo fixture had the wrong packet profile or client date")
+    result = json.loads(evidence["result"].read_text(encoding="utf-8"))
+    expected_services = {Path(item["path"]).name: item["sha256"] for item in selected_services["executables"]}
+    require(result["client_sha256"] == run["client"]["sha256"] and result["services"] == expected_services,
+            "combo evidence belongs to different release inputs")
+    trace = evidence["client_trace"].read_bytes()
+    require(b"active map gameplay send profile=packetver23" in trace
+            and 0 <= trace.find(b"map loading finished world='prontera.rsw'") < trace.find(b"WinMain returning 0"),
+            "combo capture lacks selected-profile world entry and clean exit")
+
+    events = (json.loads(line) for line in evidence["wire"].read_text(encoding="ascii").splitlines())
+    ordered_frames = ((event["direction"], event["bytes"]) for event in events)
+    sequence = (("server", "triple_delay"), ("server", "triple_attack"), ("fixture", "chain_request"),
+                ("server", "chain_delay"), ("server", "chain_hit"), ("fixture", "finish_request"),
+                ("server", "finish_hit"))
+    for direction, name in sequence:
+        require((direction, result[name]) in ordered_frames, f"combo capture is missing the ordered {name} frame")
+    actor = result["actor"]
+    target = result["target"]
+    for skill, name in ((263, "triple_attack"), (272, "chain_hit"), (273, "finish_hit")):
+        hit = bytes.fromhex(result[name])
+        require(len(hit) == 33 and struct.unpack_from("<HHII", hit) == (0x01DE, skill, actor, target)
+                and struct.unpack_from("<i", hit, 24)[0] > 0, f"invalid selected combo damage for skill {skill}")
+    delay = bytes.fromhex(result["chain_delay"])
+    require(struct.unpack("<HII", delay) == (0x01D2, actor, result["chain_delay_ms"])
+            and abs(result["chain_rendered_hold_ms"] - result["chain_delay_ms"]) <= 45
+            and abs(result["rendered_hold_ms"] - 100) <= 45,
+            "combo poses did not match their separate server and client timers")
+    frame = result["frames"]["during"]
+    require(frame["sha256"] == run["native_frame"]["sha256"]
+            and result["entry_tick_ms_action_motion"][0] <= frame["tick_ms"] < result["exit_tick_ms_action_motion"][0],
+            "combo native capture differs from the measured pose frame")
+
+
 def main():
     manifest = json.loads(MANIFEST.read_text(encoding="utf-8"))
     require(manifest["schema"] == 1, "unsupported release input schema")
@@ -1311,6 +1362,8 @@ def main():
         verify_isolated_pickup_reproduction(manifest["isolated_pickup_reproduction"])
     if "isolated_companion_reproduction" in manifest:
         verify_isolated_companion_reproduction(manifest["isolated_companion_reproduction"])
+    if "isolated_combo_reproduction" in manifest:
+        verify_isolated_combo_reproduction(manifest["isolated_combo_reproduction"], manifest["isolated_selected_reference"])
     for record in manifest["tracked_inputs"]:
         verify_file(record)
     tracker = json.loads((ROOT / "docs/packets/state.json").read_text(encoding="utf-8"))
@@ -1338,6 +1391,8 @@ def main():
         print("Verified the reproducible Windows candidate for isolated world entry and shared pickup.")
     if "isolated_companion_reproduction" in manifest:
         print("Verified the newer reproducible Windows candidate and its isolated mercenary cast.")
+    if "isolated_combo_reproduction" in manifest:
+        print("Verified the reproducible Windows candidate and its isolated Chain Combo and Combo Finish poses.")
     if "independent_windows_reproduction" in manifest:
         counts = verify_independent_windows_build(manifest["independent_windows_reproduction"], candidate)
         print(f"Verified the independent Windows builds and their regression reports. {counts}")

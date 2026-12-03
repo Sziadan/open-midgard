@@ -7352,3 +7352,9 @@ Commit subject `fix(PK45.03): keep forced poses through the motion deadline`.
 The corrected Windows client displayed Combo Finish for 93 ms after two server combo windows of 762 ms. The selected server recorded the full three-skill chain, one spirit sphere spent and 323 damage on the final hit. The timed Windows capture confirmed native playback. [Combo Finish evidence](evidence/PK45.03-combo-delay.md#isolated-windows-skill-273-pose-playback)
 
 Commit subject `packet(PK45.03): verify isolated Combo Finish playback`.
+
+## 2026-12-03 — PK49.04 reproducible forced-pose candidate
+
+Two clean builds of `37b4e1cb` matched. The exact package entered Prontera and displayed the Chain Combo and Combo Finish poses for 750 ms and 94 ms. The release-input manifest pins the new build and capture. The final regression and deployed gates remain open. [Package evidence](evidence/PK49.04-independent-windows-build.md#forced-pose-windows-candidate)
+
+Commit subject `packet(PK49.04): pin reproducible forced-pose candidate`.
