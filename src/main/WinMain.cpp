@@ -1,5 +1,6 @@
 #include "ui/UIWhisperWnd.h"
 #include "ui/UIGroundSkillTextWnd.h"
+#include "ui/UINpcInputWnd.h"
 #include <imm.h>
 #include "ui/UITipOfTheDayWnd.h"
 #include "ui/UICommandListWnd.h"
@@ -777,8 +778,19 @@ LRESULT CALLBACK WindowProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam)
         return 0;
     }
 
+    case WM_IME_CHAR:
+        if (auto* input = g_windowMgr.GetFocusedNpcStringInput()) {
+            input->OnUtf16Character(static_cast<char16_t>(wParam));
+            return 0;
+        }
+        break;
+
     case WM_CHAR:
     {
+        if (auto* input = g_windowMgr.GetFocusedNpcStringInput()) {
+            input->OnUtf16Character(static_cast<char16_t>(wParam));
+            return 0;
+        }
         const wchar_t character=static_cast<wchar_t>(wParam);
         char bytes[8]{};
         const UINT codePage = g_windowMgr.GetFocusedCompanionNameEdit() ? ro::SelectedSourceTextCodePage() : CP_ACP;
@@ -789,6 +801,7 @@ LRESULT CALLBACK WindowProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam)
 
     case WM_KEYDOWN:
     case WM_SYSKEYDOWN:
+        if (msg == WM_KEYDOWN && wParam == VK_BACK && g_windowMgr.GetFocusedNpcStringInput()) return 0;
         g_windowMgr.OnKeyDown(static_cast<int>(wParam));
         return 0;
     }

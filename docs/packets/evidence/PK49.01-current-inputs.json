@@ -273,8 +273,8 @@
     },
     {
       "path": "docs/packets/evidence/PK46.02-c2s-map-request-inventory.csv",
-      "sha256": "1d1e517ae6da8dc7e20b5226bf095d97462d4291cdf08962110495808d1753ac",
-      "bytes": 49193
+      "sha256": "e028b0c31451d279f34d65ae1e4ea642cca9c628ae789b77abb2d7e0d97d1f46",
+      "bytes": 49218
     },
     {
       "path": "docs/packets/evidence/PK48.04-remaining-acceptance.md",

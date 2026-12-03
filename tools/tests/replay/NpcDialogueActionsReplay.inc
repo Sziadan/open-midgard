@@ -260,6 +260,23 @@ void NpcDialogueActionsReplay()
             "accepted 70-byte NPC string closed the interaction incorrectly");
 
         FeedNpcDialoguePacket(mode, peer, NpcIdFrame(0x01d4, 2, kDialogueNpcId, 6));
+        Require(g_windowMgr.GetFocusedNpcStringInput() == input,
+            "NPC string prompt did not own the UTF-16 input route");
+        for (const char16_t unit : std::u16string_view(u"caf\u00e9\U0001f600")) {
+            input->OnUtf16Character(unit);
+        }
+        input->OnUtf16Character(u'\b');
+        Require(std::string(input->GetInputText()) == "caf\xc3\xa9",
+            "NPC string prompt failed to remove a complete Unicode character");
+        const int previousCodePage = g_codePage;
+        g_codePage = 1252;
+        const bool handled = input->HandleKeyDown(VK_RETURN);
+        g_codePage = previousCodePage;
+        const std::vector<u8> expectedAccented{0xd5,0x01,0x0d,0x00,0x44,0x33,0x22,0x11,'c','a','f',0xe9,0x00};
+        Require(handled && peer.ReceiveExact(expectedAccented.size()) == expectedAccented,
+            "NPC string Unicode draft did not emit the selected code-page bytes");
+
+        FeedNpcDialoguePacket(mode, peer, NpcIdFrame(0x01d4, 2, kDialogueNpcId, 6));
         input->GetEditCtrl()->SetText("Stale");
         FeedNpcDialoguePacket(mode, peer, NpcIdFrame(0x0080, 2, kDialogueNpcId, 7));
         Require(!input->m_show && !g_world.GetGameActorByAID(kDialogueNpcId)

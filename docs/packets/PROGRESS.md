@@ -7172,3 +7172,9 @@ Commit subject `packet(PK46.04): verify selected map-move permissions`.
 The muted staged Windows client cast Talkie Box through the existing prompt. A second player triggered it by walking onto the unit. Both peers received matching placement, text, look change and removal. Windows rendered the entered label. The three focused ground-text, render and skill lifecycle checks passed. [Talkie Box evidence](evidence/PK45.03-talkbox-chat-contents.md#live-talkie-box-placement-trigger-and-retirement)
 
 Commit subject `packet(PK45.03): verify live Talkie Box lifecycle`.
+
+## 2026-12-03 — PK45.03 NPC string input encoding
+
+The staged Windows baseline could submit ASCII NPC replies but dropped an accented draft. The NPC string editor now stores UTF-8 while the `01D5` sender uses the selected service code page. The isolated Windows fixture verified accented echo, one Backspace for a supplementary character, draft retention above the 70-byte limit, and retry and cancellation. The focused dialogue replay passed. [NPC string verification](evidence/PK45.03-npc-string-input.md#live-windows-unicode-input-and-retry)
+
+Commit subject `fix(PK45.03): preserve Unicode NPC string input`.

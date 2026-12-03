@@ -3802,6 +3802,16 @@ UIGroundSkillTextWnd* UIWindowMgr::GetFocusedGroundSkillText() const
     return prompt && prompt->m_show ? prompt : nullptr;
 }
 
+UINpcInputWnd* UIWindowMgr::GetFocusedNpcStringInput() const
+{
+    if (m_npcInputWnd && m_npcInputWnd->m_show && !(m_modalWindow && m_modalWindow->m_show)
+        && m_npcInputWnd->GetInputMode() == UINpcInputWnd::InputMode::String
+        && m_npcInputWnd->GetEditCtrl() == m_editWindow) {
+        return m_npcInputWnd;
+    }
+    return nullptr;
+}
+
 UIEditCtrl* UIWindowMgr::GetFocusedCompanionNameEdit() const
 {
     if (!m_editWindow || !m_homunInfoWnd || !m_homunInfoWnd->m_show

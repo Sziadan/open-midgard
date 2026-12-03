@@ -299,6 +299,7 @@ public:
     bool OnWheel(int x, int y, int delta);
     void OnChar(char c);
     UIGroundSkillTextWnd* GetFocusedGroundSkillText() const;
+    UINpcInputWnd* GetFocusedNpcStringInput() const;
     UIEditCtrl* GetFocusedCompanionNameEdit() const;
     void RefreshInterfaceSkins();
     void OnKeyDown(int virtualKey);

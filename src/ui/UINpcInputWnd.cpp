@@ -26,14 +26,51 @@ namespace {
 
 class NpcPromptEditor final : public UIEditCtrl {
 public:
-    void ResetDraft(bool numberPrompt)
+    void ResetDraft(bool numberPrompt, bool utf8Text)
     {
         SetText(numberPrompt ? "0" : "");
         m_defaultSelected = numberPrompt;
+        m_utf8Text = utf8Text;
+        m_highSurrogate = 0;
+    }
+
+    void OnUtf16Character(char16_t character)
+    {
+        if (character >= 0xd800 && character <= 0xdbff) {
+            m_highSurrogate = character;
+            return;
+        }
+        const wchar_t units[]{static_cast<wchar_t>(m_highSurrogate), static_cast<wchar_t>(character)};
+        const bool hasHighSurrogate = m_highSurrogate != 0;
+        m_highSurrogate = 0;
+        if (character == '\b') {
+            OnChar('\b');
+            return;
+        }
+        if (character < 0x20 || character == 0x7f) return;
+
+        const bool isLowSurrogate = character >= 0xdc00 && character <= 0xdfff;
+        if (isLowSurrogate && !hasHighSurrogate) return;
+        char bytes[4];
+        const int count = WideCharToMultiByte(CP_UTF8, 0, units + (isLowSurrogate ? 0 : 1),
+            isLowSurrogate ? 2 : 1, bytes, sizeof(bytes), nullptr, nullptr);
+        if (count > 0) {
+            m_text.append(bytes, count);
+            Invalidate();
+        }
     }
 
     void OnChar(char c) override
     {
+        if (m_utf8Text && c == '\b') {
+            if (!m_text.empty()) {
+                auto start = m_text.size() - 1;
+                while (start && (static_cast<unsigned char>(m_text[start]) & 0xc0) == 0x80) --start;
+                m_text.resize(start);
+                Invalidate();
+            }
+            return;
+        }
         if (c == '\b' || static_cast<unsigned char>(c) >= 0x20u) {
             ReplaceDefault();
         }
@@ -42,6 +79,10 @@ public:
 
     void OnKeyDown(int virtualKey) override
     {
+        if (m_utf8Text && virtualKey == VK_BACK) {
+            OnChar('\b');
+            return;
+        }
         if (virtualKey == VK_BACK || virtualKey == VK_DELETE) {
             ReplaceDefault();
         } else if (virtualKey == VK_LEFT || virtualKey == VK_RIGHT || virtualKey == VK_HOME || virtualKey == VK_END) {
@@ -64,6 +105,7 @@ private:
     }
 
     bool m_defaultSelected = false;
+    char16_t m_highSurrogate = 0;
 };
 
 constexpr int kInputWidth = 250;
@@ -402,7 +444,7 @@ void UINpcInputWnd::OpenForMode(u32 npcId, InputMode mode, SubmitAction action, 
     const bool gameAmount = mode == InputMode::Number && !npcNumber;
     m_editCtrl->m_type = gameAmount ? 1 : 0;
     m_editCtrl->m_maxchar = npcNumber ? 12 : gameAmount ? 10 : 0;
-    static_cast<NpcPromptEditor*>(m_editCtrl)->ResetDraft(npcNumber);
+    static_cast<NpcPromptEditor*>(m_editCtrl)->ResetDraft(npcNumber, mode == InputMode::String);
     m_editCtrl->m_hasFocus = true;
     m_pressedTarget = ClickTarget::None;
     SetShow(1);
@@ -418,6 +460,13 @@ void UINpcInputWnd::OpenNumber(u32 npcId)
 void UINpcInputWnd::OpenString(u32 npcId)
 {
     OpenForMode(npcId, InputMode::String, SubmitAction::NpcString, "Enter text");
+}
+
+void UINpcInputWnd::OnUtf16Character(char16_t character)
+{
+    if (m_show && m_mode == InputMode::String) {
+        static_cast<NpcPromptEditor*>(m_editCtrl)->OnUtf16Character(character);
+    }
 }
 
 void UINpcInputWnd::OpenGameNumberPrompt(const char* label, int gameMessage, msgparam_t wparam, u32 initialValue,

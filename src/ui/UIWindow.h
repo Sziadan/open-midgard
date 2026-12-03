@@ -179,6 +179,9 @@ public:
     int m_type;
     bool m_hasFocus;
     std::string m_text;
+
+protected:
+    bool m_utf8Text = false;
 };
 
 class UICheckBox : public UIWindow {

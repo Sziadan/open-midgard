@@ -88,13 +88,13 @@ QFont BuildUiEditFontFromHdc(HDC hdc)
     return font;
 }
 
-void DrawUiEditTextQt(HDC hdc, const RECT& rect, const std::string& text, COLORREF color)
+void DrawUiEditTextQt(HDC hdc, const RECT& rect, const std::string& text, COLORREF color, bool utf8)
 {
     if (!hdc || rect.right <= rect.left || rect.bottom <= rect.top) {
         return;
     }
 
-    QString label = QString::fromLocal8Bit(text.c_str());
+    QString label = utf8 ? QString::fromUtf8(text.c_str()) : QString::fromLocal8Bit(text.c_str());
     const int width = rect.right - rect.left;
     const int height = rect.bottom - rect.top;
     const QFont font = BuildUiEditFontFromHdc(hdc);
@@ -878,9 +878,19 @@ void UIEditCtrl::DrawNativeToHdc(HDC hdc)
 
     RECT textRc = { m_x + m_xOffset, m_y + m_yOffset, m_x + m_w - 2, m_y + m_h - 2 };
 #if RO_ENABLE_QT6_UI
-    DrawUiEditTextQt(hdc, textRc, drawText, RGB(m_textR, m_textG, m_textB));
+    DrawUiEditTextQt(hdc, textRc, drawText, RGB(m_textR, m_textG, m_textB), m_utf8Text);
 #else
-    DrawTextA(hdc, drawText.c_str(), -1, &textRc, DT_LEFT | DT_VCENTER | DT_SINGLELINE | DT_END_ELLIPSIS);
+    constexpr UINT format = DT_LEFT | DT_VCENTER | DT_SINGLELINE | DT_END_ELLIPSIS;
+    if (m_utf8Text) {
+        const int length = MultiByteToWideChar(CP_UTF8, 0, drawText.c_str(), -1, nullptr, 0);
+        if (length > 0) {
+            std::wstring wide(length, L'\0');
+            MultiByteToWideChar(CP_UTF8, 0, drawText.c_str(), -1, wide.data(), length);
+            DrawTextW(hdc, wide.c_str(), -1, &textRc, format);
+        }
+    } else {
+        DrawTextA(hdc, drawText.c_str(), -1, &textRc, format);
+    }
 #endif
 
     DrawChildrenToHdc(hdc);

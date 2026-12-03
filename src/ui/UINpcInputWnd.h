@@ -33,6 +33,7 @@ public:
     void RefreshInventoryTransferPrompt();
     void RefreshStorageTransferPrompt();
     bool HandleKeyDown(int virtualKey);
+    void OnUtf16Character(char16_t character);
     UIEditCtrl* GetEditCtrl() const;
     u32 GetNpcId() const;
     InputMode GetInputMode() const;

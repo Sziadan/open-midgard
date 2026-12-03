@@ -7,6 +7,7 @@
 #include "ui/UIWindowMgr.h"
 #include "core/SourceTextCodec.h"
 #include "ui/UIGroundSkillTextWnd.h"
+#include "ui/UINpcInputWnd.h"
 
 #include <QCloseEvent>
 #include <QCoreApplication>
@@ -249,6 +250,17 @@ protected:
                 return true;
             }
         }
+        if (auto* input = g_windowMgr.GetFocusedNpcStringInput()) {
+            if (event->type() == QEvent::InputMethod) {
+                const auto& text = static_cast<QInputMethodEvent*>(event)->commitString();
+                for (const QChar unit : text) input->OnUtf16Character(unit.unicode());
+                return true;
+            }
+            if (event->type() == QEvent::InputMethodQuery) {
+                static_cast<QInputMethodQueryEvent*>(event)->setValue(Qt::ImEnabled, true);
+                return true;
+            }
+        }
         if (g_windowMgr.GetFocusedCompanionNameEdit() && event->type() == QEvent::InputMethod) {
             const auto& commit = static_cast<QInputMethodEvent*>(event)->commitString();
             if (const auto bytes = ro::EncodeSourceText(commit.toStdString(), ro::SelectedSourceTextCodePage()))
@@ -309,6 +321,19 @@ protected:
                 event->modifiers().testFlag(Qt::AltModifier),
                 event->modifiers().testFlag(Qt::ControlModifier),
                 event->modifiers().testFlag(Qt::ShiftModifier))) {
+            event->accept();
+            return;
+        }
+
+        if (auto* input = g_windowMgr.GetFocusedNpcStringInput()) {
+            if (virtualKey == VK_RETURN || virtualKey == VK_ESCAPE) {
+                input->HandleKeyDown(virtualKey);
+            } else if (virtualKey == VK_BACK) {
+                input->OnUtf16Character(u'\b');
+            } else if (!(event->modifiers() & (Qt::AltModifier | Qt::ControlModifier))
+                || event->modifiers().testFlag(Qt::GroupSwitchModifier)) {
+                for (const QChar unit : event->text()) input->OnUtf16Character(unit.unicode());
+            }
             event->accept();
             return;
         }
