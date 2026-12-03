@@ -1146,3 +1146,9 @@ if(RO_BUILD_SKILL_REPLAY_TESTS)
         skill_packet_replay_ground_skill_wave369_checks PROPERTIES
         WORKING_DIRECTORY "${CMAKE_CURRENT_BINARY_DIR}/skill_replay")
 endif()
+
+if(RO_BUILD_PACKET_REPLAY_TESTS OR RO_BUILD_SKILL_REPLAY_TESTS)
+    get_property(application_tests DIRECTORY PROPERTY TESTS)
+    set_property(TEST ${application_tests} APPEND PROPERTY
+        ENVIRONMENT "OPEN_MIDGARD_MUTE_SOUND_EFFECTS=1")
+endif()

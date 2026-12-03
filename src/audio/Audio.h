@@ -94,6 +94,7 @@ public:
     std::string ResolveMapBgmPath(const char* rswName);
 
 private:
+    static bool SoundEffectsMuted();
     bool EnsureMapBgmTableLoaded();
     static std::string CanonicalizeMapName(const char* rswName);
     static std::string NormalizeAudioPath(const char* path);

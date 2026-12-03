@@ -184,6 +184,8 @@ Useful starting points:
 - [Qt build and deployment notes](docs/qt_build_and_compliance.md)
 - [Standalone Qt UI preview tool](tools/qtui_preview/README.md)
 
+Run the CTest cases that exercise your change while developing, for example `ctest --test-dir build-mingw-preset -R '^packet_server_sound_01d3_checks$' --output-on-failure`. Run the full suite for final verification. CTest and the client render previews mute sound effects by default. For a manually launched test client, set `OPEN_MIDGARD_MUTE_SOUND_EFFECTS=1` in its environment. Background music and saved audio settings are unaffected.
+
 When reporting a bug, include the build/platform, renderer backend, steps to reproduce, and expected versus actual behavior. For gameplay issues, include the character's job, relevant skill/equipment, and server packet configuration when known. Windows builds write `debug_hp_<pid>.log`; if a crash produces files in `crash-dumps/`, include those alongside the matching log. Review logs and dumps for private information before sharing them.
 
 ## Repository layout

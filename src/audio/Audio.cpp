@@ -6,6 +6,7 @@
 #include <algorithm>
 #include <cctype>
 #include <cmath>
+#include <cstdlib>
 #include <cstring>
 #include <sstream>
 
@@ -84,9 +85,19 @@ void CAudio::Shutdown()
     m_bgmPath.clear();
 }
 
+bool CAudio::SoundEffectsMuted()
+{
+    static const bool muted = [] {
+        const char* value = std::getenv("OPEN_MIDGARD_MUTE_SOUND_EFFECTS");
+        return value ? std::strcmp(value, "1") == 0
+                     : std::getenv("RO_HEAL_PREVIEW_OUT") != nullptr;
+    }();
+    return muted;
+}
+
 bool CAudio::PlaySound(const char* fName, float vol)
 {
-    if (!fName || !*fName || !g_soundMode || !g_isSoundOn) {
+    if (SoundEffectsMuted() || !fName || !*fName || !g_soundMode || !g_isSoundOn) {
         return false;
     }
 

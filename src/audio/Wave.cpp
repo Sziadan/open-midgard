@@ -21,7 +21,7 @@ bool PlayWave(const char* name, float x, float y, float z,
 bool CAudio::PlayWaveRelative(const char* name, float x, float y, float z,
     int volumeMaxDist, int volumeMinDist, float vFactor)
 {
-    if (!g_soundMode || !g_isSoundOn || !name || !*name || !Init()) {
+    if (SoundEffectsMuted() || !g_soundMode || !g_isSoundOn || !name || !*name || !Init()) {
         return false;
     }
     // Ref/Wave.cpp:309 loads the wave before selecting the playback mode.
