@@ -7122,3 +7122,9 @@ Commit subject `packet(PK44.04): classify verified character rename exchange`.
 The selected server paired a Monk's Root with an adjacent Poring attack. The muted Windows observer exposed a divide-by-zero in the forced-motion clock and an early return to the idle pose. Both are fixed. The final observer held the pose and tint through the 60-second `01D1` pair, restored both actors on release, and exited cleanly. Five focused checks passed. [Live Blade Stop](evidence/PK45.03-blade-stop.md#live-windows-blade-stop-on-the-selected-server)
 
 Commit subject `fix(PK45.03): hold live Blade Stop through release`.
+
+## 2026-12-03 — PK22.02 live ShowEFST scale
+
+The selected Swoo and Ska expiry snapshots exposed a missing scale in the billboard renderer. The same geometry now drives the rendered sprite and targeting bounds. The muted Windows observer saw the Poring shrink to half width, restore on clear, and return at full size after leaving during a second active effect. Three focused checks passed. [Live ShowEFST evidence](evidence/PK22.02-showefst-shared-visuals.md#live-swoo-scale-and-map-transition)
+
+Commit subject `fix(PK22.02): apply ShowEFST scale to actor billboards`.

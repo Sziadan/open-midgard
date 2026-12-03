@@ -130,6 +130,28 @@
             Require(actorFrame >= 11 && keptActorFrame, "pet Performance renderer restarted the directional clip");
         }
         world.EnsureBillboardFrameCache(camera.GetViewMatrix(),camera.GetCameraLongitude());
+        const auto monsterBoundsWidth = [&] {
+            world.UpdateBillboardActorFingerprint();
+            world.SyncBillboardFrameCacheKey(0);
+            world.EnsureBillboardFrameCache(camera.GetViewMatrix(), camera.GetCameraLongitude());
+            const auto* bounds = world.FindBillboardFrameEntryByGid(monster.m_gid);
+            Require(bounds != nullptr, "scaled monster missing from billboard pick cache");
+            return bounds->right - bounds->left;
+        };
+        const float initialWidth = monsterBoundsWidth();
+        const int initialBodyLight = monster.m_BodyLight;
+        monster.m_BodyLight = initialBodyLight | 0x10;
+        monster.m_BodySin3 = 45;
+        const float shrunkWidth = monsterBoundsWidth();
+        Require(shrunkWidth > initialWidth * 0.45f && shrunkWidth < initialWidth * 0.55f,
+            "shrink effect did not halve cached monster bounds");
+        monster.m_BodyLight = initialBodyLight | 0x400;
+        monster.m_BodySin4 = 45;
+        const float enlargedWidth = monsterBoundsWidth();
+        Require(enlargedWidth > initialWidth * 1.4f && enlargedWidth < initialWidth * 1.6f,
+            "growth effect did not enlarge cached monster bounds");
+        monster.m_BodyLight = initialBodyLight;
+        Require(monsterBoundsWidth() == initialWidth, "cleared scale effect kept stale monster bounds");
         const auto entry=std::find_if(world.m_billboardFrameEntries.begin(),world.m_billboardFrameEntries.end(),
             [&](const CWorld::BillboardScreenEntry& candidate){return candidate.actor==&monster;});
         Require(entry!=world.m_billboardFrameEntries.end(),"synthetic job1002 billboard was not built for world pick");

@@ -3054,11 +3054,24 @@ bool BuildBillboardRenderEntry(CPc* actor,
         bottomPixels = (std::max)(bottomPixels, anchorY + 1.0f);
     }
 
+    // Effects 420–423 and their release phases drive the legacy actor pixel ratio.
+    float bodyScale = 1.0f;
+    if (actor->m_BodyLight & 0x10) {
+        bodyScale *= actor->m_BodySin3 >= 45
+            ? 0.5f
+            : 0.5f + 0.25f * (g_sinTable[90 + 4 * actor->m_BodySin3] + 1.0f);
+    }
+    if (actor->m_BodyLight & 0x400) {
+        bodyScale *= actor->m_BodySin4 >= 45
+            ? 1.5f
+            : 1.5f - 0.25f * (g_sinTable[90 + 4 * actor->m_BodySin4] + 1.0f);
+    }
+
     const float worldHeight = zoom * kPlayerBillboardWorldHeightScale;
     const float scaleAnchorY = actor->m_isPc != 0
         ? anchorY
         : kNonPcBillboardScaleAnchorY;
-    const float unitsPerPixel = worldHeight / (std::max)(1.0f, scaleAnchorY);
+    const float unitsPerPixel = worldHeight * bodyScale / (std::max)(1.0f, scaleAnchorY);
     const float leftUnits = (anchorX - leftPixels) * unitsPerPixel;
     const float rightUnits = (rightPixels - anchorX) * unitsPerPixel;
     const float topUnits = (anchorY - topPixels) * unitsPerPixel;
@@ -6057,6 +6070,12 @@ void CWorld::UpdateBillboardActorFingerprint()
         mix(static_cast<u64>(a->m_gid));
         mix(static_cast<u64>(static_cast<u32>(a->m_isMoving)));
         mix(static_cast<u64>(static_cast<u32>(a->m_curAction)));
+        const auto scaleFlags = a->m_BodyLight & 0x410;
+        if (scaleFlags) {
+            mix(scaleFlags);
+            mix((scaleFlags & 0x10) ? a->m_BodySin3 : 0);
+            mix((scaleFlags & 0x400) ? a->m_BodySin4 : 0);
+        }
     };
     for (CGameActor* actor : m_actorList) {
         if (actor && actor != m_player) {

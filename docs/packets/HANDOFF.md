@@ -4,7 +4,7 @@
 
 ## Next packet checkpoint
 
-**Blade Stop and ShowEFST.** The selected Windows observer verified the complete `01D1` Root hold and release after fixes for a zero animation interval and early pose drop. Continue on the separate `028A` route. Trace Swoo and Ska's `NonPlayer` flags in the selected status database and the writer called at status end. Capture the selected start and clear frames and check actor presentation across a map transition. [Blade Stop live evidence](evidence/PK45.03-blade-stop.md#live-windows-blade-stop-on-the-selected-server) [ShowEFST contract](contracts/PK22.SHOWEFST-LIFETIME.md)
+**Blade Stop and ShowEFST.** The selected Windows observer verified the complete `01D1` Root hold and release. A separate live run verified the `028A` Swoo scale, its clear, and a Prontera–Izlude–Prontera round trip with the final clear out of range. Keep visual scale and cached targeting bounds in sync. The staged Cursed Circle expiry still needs live verification across multiple targets. [Blade Stop evidence](evidence/PK45.03-blade-stop.md#live-windows-blade-stop-on-the-selected-server) [ShowEFST evidence](evidence/PK22.02-showefst-shared-visuals.md#live-swoo-scale-and-map-transition)
 
 **Windows Pet Info input.** The client now preserves a pressed control when Windows reports capture belonging to the game window itself. The muted Windows fixture opened the Pet Command menu and verified both selected full-bag accessory outcomes through native clicks. [Pet command evidence](evidence/PK46.02-pet-request-crosswalk.md#windows-pet-info-command-input)
 
