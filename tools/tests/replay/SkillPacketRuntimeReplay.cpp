@@ -1270,7 +1270,7 @@ void ReplaySelectedSkillDamage(const std::string& path)
 void ReplayNoDamageResultTargets(const std::string& path)
 {
     const auto packets = LoadPacketSequence(path);
-    Require(packets.size() == 9, "no-damage result fixture requires nine frames");
+    Require(packets.size() == 16, "no-damage result fixture requires sixteen frames");
     Fixture fixture(path);
     CGameModePacketRouter router;
     RegisterDefaultGameModePacketHandlers(router);
@@ -1330,6 +1330,30 @@ void ReplayNoDamageResultTargets(const std::string& path)
         "failed skill-unit result did not face its destination without applying the effect");
     dispatch(8, 0x011a, 15);
     Require(effectCount(*unit, 100) == 1, "successful Remove Trap did not apply effect to the skill unit");
+
+    dispatch(9, 0x011a, 15);
+    Require(effectCount(fixture.source, 7) == 1, "remote Heal missed the disguised local target");
+    dispatch(10, 0x011a, 15);
+    Require(effectCount(fixture.source, 7) == 2, "source-less Heal missed the disguised local target");
+    dispatch(11, 0x011a, 15);
+    dispatch(12, 0x011a, 15);
+    Require(effectCount(fixture.target, 7) == 3, "AREA and source SELF copies must apply Heal once");
+    dispatch(13, 0x011a, 15);
+    dispatch(14, 0x011a, 15);
+    Require(effectCount(fixture.source, 7) == 3, "two SELF copies must apply disguised self-Heal once");
+    dispatch(15, 0x011a, 15);
+    Require(effectCount(fixture.source, 7) == 3 && effectCount(fixture.target, 7) == 3,
+        "unrelated negative target ID applied Heal to an actor");
+
+    dispatch(11, 0x011a, 15);
+    dispatch(6, 0x011f, 16);
+    fixture.mode.sentMessages.clear();
+    dispatch(12, 0x011a, 15);
+    Require(effectCount(fixture.target, 7) == 5, "isolated source SELF copy did not apply Heal");
+    Require(std::any_of(fixture.mode.sentMessages.begin(), fixture.mode.sentMessages.end(), [&](const auto& message) {
+        return message.id == 99 && message.wparam == 28
+            && message.lparam == reinterpret_cast<msgparam_t>(&fixture.source) && message.extra == 199;
+    }), "isolated source SELF copy did not announce the local caster");
     std::cout << "NoDamageResultTargets opcode=0x011A actor=1 self=1 zeroSource=1 packedCell=1 skillUnit=1\n";
 }
 

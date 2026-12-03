@@ -4646,6 +4646,7 @@ void PrepareSameMapWarpReuse(CGameMode& mode)
     g_session.m_petStatus.ResetMapState();
     mode.m_expectedDisguiseActionCopy.reset();
     mode.m_expectedDisguiseStateCopy.reset();
+    mode.m_expectedDisguiseNoDamageCopy.reset();
     mode.ResetCompanionMapState();
     g_windowMgr.CloseCompanionWindows(true);
     g_windowMgr.CloseCompanionWindows(false);
@@ -5933,6 +5934,7 @@ void DeliverUseSkill(CGameMode& mode, u32 sourceGid, u32 targetGid, int skillId,
 
 void HandleSkillNoDamageNotify(CGameMode& mode, const PacketView& packet)
 {
+    const auto expectedCopy = std::exchange(mode.m_expectedDisguiseNoDamageCopy, std::nullopt);
     if (!packet.data || packet.packetLength != 15) {
         return;
     }
@@ -5943,11 +5945,30 @@ void HandleSkillNoDamageNotify(CGameMode& mode, const PacketView& packet)
 
     const u16 skillId = ReadLE16(packet.data + 2);
     const int rawLevel = static_cast<int>(static_cast<int16_t>(ReadLE16(packet.data + 4)));
-    const u32 dstGid = ReadLE32(packet.data + 6);
-    const u32 srcGid = ReadLE32(packet.data + 10);
+    u32 dstGid = ReadLE32(packet.data + 6);
+    u32 srcGid = ReadLE32(packet.data + 10);
     const u8 result = packet.data[14];
     if (result > 1) {
         return;
+    }
+
+    const u32 localAid = g_session.m_aid;
+    if (localAid != 0 && mode.m_world != nullptr && mode.m_world->m_player != nullptr) {
+        const u32 disguiseId = u32{0} - localAid;
+        const bool actorTarget = !UseSkillFacesCell(skillId) && skillId != 124 && skillId != 131;
+        if (actorTarget && dstGid == disguiseId) {
+            dstGid = localAid;
+        }
+        const std::array<u32, 4> resultFields{dstGid, skillId, static_cast<u16>(rawLevel), result};
+        if (srcGid == disguiseId) {
+            // The caster's SELF copy can directly follow the same result in AREA or target SELF.
+            if (expectedCopy == resultFields) {
+                return;
+            }
+            srcGid = localAid;
+        } else if (srcGid == localAid) {
+            mode.m_expectedDisguiseNoDamageCopy = resultFields;
+        }
     }
 
     if (skillId == 244 && result == 1 && srcGid != 0 && srcGid == g_session.m_aid) {
@@ -12021,6 +12042,11 @@ void CGameModePacketRouter::Register(u16 packetId, Handler handler)
 
 bool CGameModePacketRouter::Dispatch(CGameMode& gameMode, const PacketView& packet) const
 {
+    if (gameMode.m_expectedDisguiseNoDamageCopy
+        && packet.packetId != ro::net::GetActiveMapReceiveProfile().skillNoDamageNotify) {
+        gameMode.m_expectedDisguiseNoDamageCopy.reset();
+    }
+
     const auto it = m_handlers.find(packet.packetId);
     if (it == m_handlers.end()) {
         return false;

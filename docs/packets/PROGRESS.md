@@ -7014,3 +7014,9 @@ Commit subject `fix(PK45.03): resolve disguised ground-skill caster`.
 The `013E` handler now resolves the selected server's disguised SELF source. The production replay verifies that an ordinary `01B9` clears the cast bar and begin effect while the ground scope runs to its own expiry. Seven focused replays and the cast-ack source check passed. [Cast acknowledgment evidence](evidence/PK45.03-skill-cast-ack-deferred.md#disguised-local-caster)
 
 Commit subject `fix(PK45.03): resolve disguised cast announcements`.
+
+## 2026-12-03 — PK45.03 disguised no-damage skill results
+
+The `011A` handler now applies Heal to the disguised local target and suppresses a matching second copy delivered to the caster. The production replay reproduces the lost target before the fix and verifies that a standalone SELF result still applies. Two focused replays and the source check passed. [Skill result evidence](evidence/PK45.03-skill-result-notifications.md#selected-0x011a-disguise-recipient-sequences)
+
+Commit subject `fix(PK45.03): apply disguised no-damage results once`.
