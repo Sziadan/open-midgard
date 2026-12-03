@@ -387,7 +387,7 @@ void UIAuctionWnd::RunAction(Action action)
     }
     if (search) {
         if (mode->RequestAuctionSearch(query)) m_quote = {};
-        else m_status = "Could not send the search. Check the query and try again.";
+        else if (!mode->m_auctionSearch.awaitingReply) m_status = "Could not send the search. Check the query and try again.";
     }
     if (m_sell && (g_windowMgr.m_editWindow == m_query || g_windowMgr.m_editWindow == m_price)) {
         g_windowMgr.m_editWindow = nullptr;

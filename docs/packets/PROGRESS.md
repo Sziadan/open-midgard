@@ -6902,3 +6902,9 @@ Commit subject `fix(PK45.03): restore source NPC number submission`.
 Staged `dc9daf48` after two clean builds produced identical Windows executables. All 711 application and standalone checks passed, and nine isolated Windows scenarios verified the promoted executable. The release checker verifies the exact whisper and NPC number frames, UTF-8 export lines and selected-server readbacks. [Release inputs](evidence/PK49.01-current-inputs.json) [Acceptance record](evidence/PK49.03-release-acceptance-results.md#whisper-and-npc-number-release-stage)
 
 Commit subject `packet(PK49.03): stage whisper and NPC input fixes`.
+
+## 2026-12-03 — PK46.04 auction search retry and late page
+
+Reproduced stale search error text on the staged Windows client after the selected server's delayed `0252` page. The fixed build showed normal pagination after the same late reply and sent exactly one fresh search. All 227 application checks passed, including the native render regression. [Auction evidence](evidence/PK40.05-selected-verification.md#late-auction-page-while-the-window-stays-open)
+
+Commit subject `fix(PK46.04): keep auction retry status pending`.

@@ -2044,7 +2044,7 @@
         "docs/packets/evidence/PK42.04-instance-target-ownership.md",
         "docs/packets/evidence/PK46.02-map-view-player-equipment-request.md"
       ],
-      "commit_subject": "test(PK46.04): verify inbox warp ordering on selected services"
+      "commit_subject": "fix(PK46.04): keep auction retry status pending"
     },
     "PK47.01": {
       "status": "COMPLETED",

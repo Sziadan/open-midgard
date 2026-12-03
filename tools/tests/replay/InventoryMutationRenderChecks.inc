@@ -1075,6 +1075,17 @@ void CheckInventoryMutationUi(QGuiApplication& app,QQuickView& view,QtUiState* u
     Require(filledAuction.save(output+"/inventory-mutation-auction-list.native.png"),"native auction list save failed");
     ++frames;
 
+    mode.m_auctionSearch.awaitingReply = true;
+    mode.m_auctionSearch.sentAt = GetTickCount() - 15000;
+    auction->OnProcess();
+    auction->OnLBtnDown(auction->m_x+259, auction->m_y+62);
+    auction->OnLBtnUp(auction->m_x+259, auction->m_y+62);
+    Require(mode.m_auctionSearch.awaitingReply, "repeat Find displaced the pending auction search");
+    Dispatch(mode, auctionPage);
+    auction->OnProcess();
+    Require(drawAuction().copy(auctionStatus) == filledAuction.copy(auctionStatus),
+        "repeat Find left a stale error after the late auction page settled");
+
     g_session.ClearInventoryItems();
     ITEM_INFO auctionItem{};
     auctionItem.m_itemIndex=42;
