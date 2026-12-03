@@ -6836,3 +6836,9 @@ Commit subject `fix(PK45.03): acknowledge map disconnects at sign-in`.
 Pinned the `332e10f1` executable, runtime libraries, packaged client configuration and archived assets with the passing 227 application and 484 standalone reports. Fresh isolated startup verified Prontera entry, companion snapshots, self movement and clean exit on that executable. Both code 15 presentation runs share the executable with their service-specific configuration hashes. The manifest archives the `32537257` evidence separately and records 14 open steps. This completes the input contract and leaves independent review and deployed acceptance open. [Current release inputs](evidence/PK49.01-current-inputs.json) [Isolated stage results](evidence/PK49.03-release-acceptance-results.md#disconnect-acknowledgment-stage)
 
 Commit subject `test(PK49.01): complete release input specification and restage`.
+
+## 2026-12-03 — PK49.02 release input checks and deployed checklist
+
+Verified the pinned `332e10f1` client, configuration and game archives, Qt runtime, selected service identities and ordered source patches, and the 227 application and 484 standalone reports. The read-only verifier also rejected a same-size modified fixture. The deployed checklist now records target identities, one result per scenario outcome, and the last confirmed stage for failed world entry. This completes preparation for PK49.02. Actual deployed and physical input results remain open under PK49.03, with independent review tracked in PK48.04. [Deployed checklist](evidence/PK49.02-live-acceptance-checklist.md)
+
+Commit subject `test(PK49.02): verify release inputs and complete the live checklist`.

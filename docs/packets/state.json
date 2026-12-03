@@ -2199,9 +2199,13 @@
       "commit_subject": "test(PK49.01): complete release input specification and restage"
     },
     "PK49.02": {
-      "status": "IN_PROGRESS",
-      "evidence": ["docs/packets/evidence/PK49.02-live-acceptance-checklist.md"],
-      "commit_subject": "test(PK49.02): stage combined packet release candidate and live checklist"
+      "status": "COMPLETED",
+      "evidence": [
+        "docs/packets/evidence/PK49.02-live-acceptance-checklist.md",
+        "docs/packets/evidence/PK49.01-current-inputs.json",
+        "tools/check_packet_release_inputs.py"
+      ],
+      "commit_subject": "test(PK49.02): verify release inputs and complete the live checklist"
     },
     "PK49.03": {
       "status": "IN_PROGRESS",

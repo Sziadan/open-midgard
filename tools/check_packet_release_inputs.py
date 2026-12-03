@@ -1,0 +1,140 @@
+#!/usr/bin/env python3
+"""Verify the current local PK49 Windows package and its pinned test inputs."""
+
+import hashlib
+import json
+import subprocess
+import sys
+from pathlib import Path
+from xml.etree import ElementTree
+
+
+ROOT = Path(__file__).resolve().parents[1]
+MANIFEST = ROOT / "docs/packets/evidence/PK49.01-current-inputs.json"
+
+
+def require(condition, message):
+    if not condition:
+        raise ValueError(message)
+
+
+def sha256(path):
+    digest = hashlib.sha256()
+    with path.open("rb") as stream:
+        for chunk in iter(lambda: stream.read(1024 * 1024), b""):
+            digest.update(chunk)
+    return digest.hexdigest()
+
+
+def verify_file(record, root=ROOT):
+    path = root / record["path"]
+    require(path.is_file(), f"missing artifact {path}")
+    require(path.stat().st_size == record["bytes"], f"size mismatch for {path}")
+    require(sha256(path) == record["sha256"], f"SHA-256 mismatch for {path}")
+    return path
+
+
+def verify_candidate(candidate):
+    commit = candidate["commit"]
+    tree = subprocess.check_output(
+        ["git", "rev-parse", "--verify", f"{commit}^{{tree}}"], cwd=ROOT, text=True
+    ).strip()
+    require(tree == candidate["tree"], "candidate tree differs from the Git source")
+    require(candidate["application_cache"]["RO_ENABLE_DEV_DEPLOY"] == "OFF",
+            "candidate was configured with development deployment enabled")
+
+    executables = [verify_file(record) for record in candidate["executables"]]
+    client, = [path for path in executables if path.name == "open-midgard.exe"]
+    for role in ("qt_runtime_config", "client_info", "client_settings", "standalone_picker"):
+        verify_file(candidate[role])
+    for role in ("colocated_runtime", "asset_archives"):
+        for record in candidate[role]:
+            verify_file(record)
+
+    platform_plugin = verify_file(candidate["qt_platform_plugin"])
+    runtime_inventory = verify_file(candidate["qt_runtime_files"])
+    qt_root = client.parent / "thirdparty" / "qt"
+    require(platform_plugin.parent == qt_root / "platforms",
+            "platform DLL is outside the staged Qt plugins directory")
+    for record in json.loads(runtime_inventory.read_text(encoding="utf-8")):
+        verify_file(record, qt_root)
+    return client
+
+
+def verify_selected_services(manifest):
+    selected = manifest["isolated_selected_reference"]
+    require(selected["packetver"] == 20080910, "unexpected selected server packet date")
+    binaries = [verify_file(record) for record in selected["executables"]]
+    require({path.name for path in binaries} == {"login-server.exe", "char-server.exe", "map-server.exe"}
+            and len(binaries) == 3, "missing or duplicate selected service binaries")
+    for record in selected["profile_sources"]:
+        verify_file(record)
+    scenario_manifest = verify_file(manifest["isolated_patched_scenario_manifest"])
+    patch_set = json.loads(scenario_manifest.read_text(encoding="utf-8"))
+    combined = patch_set["combined_room_password_build"]
+    verify_file(combined["source_assembly_tool"])
+    assembly = json.loads(verify_file(combined["evidence"]["source_assembly"]).read_text(encoding="utf-8"))
+    require(assembly["packet_version"] == combined["packet_version"] == selected["packetver"],
+            "server assembly record has a different packet date")
+    for record in assembly["patches_in_order"]:
+        path = ROOT / record["path"]
+        normalized = path.read_bytes().replace(b"\r\n", b"\n")
+        require(hashlib.sha256(normalized).hexdigest() == record["sha256_lf"],
+                f"patch SHA-256 mismatch for {path}")
+    for record in selected["executables"]:
+        name = Path(record["path"]).name
+        require(combined["services"][name]["run_copy"]["sha256"] == record["sha256"],
+                f"selected {name} differs from the verified server assembly")
+    for record in combined["run_libraries"]:
+        verify_file(record)
+
+
+def verify_report(run, candidate):
+    name = run["suite"]
+    require((run["commit"], run["tree"]) == (candidate["commit"], candidate["tree"]),
+            f"{name} report belongs to a different source tree")
+    require(run["ctest_exit_code"] == 0 and not run["failing_tests"], f"{name} run did not pass")
+    verify_file(run["output"])
+    verify_file(run["build_output"])
+    if run["configure_output"]:
+        verify_file(run["configure_output"])
+    report = ROOT / run["report"]
+    require(sha256(report) == run["report_sha256"], f"JUnit SHA-256 mismatch for {report}")
+    suite = ElementTree.parse(report).getroot()
+    cases = list(suite.iter("testcase"))
+    require(len(cases) == run["counts"]["tests"] == run["counts"]["passed"] and cases,
+            f"{name} passed count differs from the JUnit report")
+    require(all(run["counts"][key] == 0 and int(suite.attrib.get(key, 0)) == 0
+                for key in ("errors", "failures", "disabled", "skipped")),
+            f"{name} report has incomplete or failing results")
+    require(all(case.find(tag) is None for case in cases for tag in ("error", "failure", "skipped")),
+            f"{name} report contains an incomplete or failing test")
+    return len(cases)
+
+
+def main():
+    manifest = json.loads(MANIFEST.read_text(encoding="utf-8"))
+    require(manifest["schema"] == 1, "unsupported release input schema")
+    candidate = manifest["candidate"]
+    client = verify_candidate(candidate)
+    verify_selected_services(manifest)
+    for record in manifest["tracked_inputs"]:
+        verify_file(record)
+    tracker = json.loads((ROOT / "docs/packets/state.json").read_text(encoding="utf-8"))
+    open_steps = {name for name, step in tracker["steps"].items() if step["status"] != "COMPLETED"}
+    require(open_steps == set(manifest["baseline_open_steps"]), "manifest gate list differs from the packet tracker")
+    runs = manifest["test_runs"]
+    require(len(runs) == 2 and {run["suite"] for run in runs} == {"application", "standalone"},
+            "expected one application and one standalone test report")
+    counts = [f'{run["suite"]} {verify_report(run, candidate)} passed' for run in runs]
+    print(f"Verified the local staged Windows executable {client.relative_to(ROOT)}")
+    print(f"Source {candidate['commit']} and selected 20080910 services")
+    print(", ".join(counts))
+    print("Deployed acceptance requires its own observations.")
+
+
+if __name__ == "__main__":
+    try:
+        main()
+    except (OSError, ValueError, KeyError, subprocess.CalledProcessError, ElementTree.ParseError) as exc:
+        sys.exit(f"Release input check failed: {exc}")

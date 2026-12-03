@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "scope": "Local Windows release input snapshot. The build reuses the recorded MinGW and Qt configuration with deployment disabled. Installed executable comparison is read-only. Independent review, deployed acceptance and physical companion input remain open.",
-  "recorded_utc": "2026-12-03T02:41:37+00:00",
+  "recorded_utc": "2026-12-03T02:46:25+00:00",
   "candidate": {
     "commit": "332e10f1a7d99cf3a3c8483bb1653e0c33b37b8e",
     "tree": "b01047e5919c62927fc13cbf0f4d4b81a761691a",
@@ -263,8 +263,8 @@
     },
     {
       "path": "docs/packets/state.json",
-      "sha256": "4e5558d69a1cd5009d18e6f09184c7fd5f42777f7171565b1dc57519b1723ae4",
-      "bytes": 127685
+      "sha256": "318bbfaffd27f2276b8e133a0cd521ed07f194cb521fe66f45fafd7c6fdbf73d",
+      "bytes": 127807
     },
     {
       "path": "docs/packets/coverage.csv",
@@ -283,8 +283,18 @@
     },
     {
       "path": "docs/packets/evidence/PK48.04-remaining-acceptance.md",
-      "sha256": "12dc7b3bf99277ed4af9f6f13818dff2f66de3c122ae1849b14dba0974e6c589",
-      "bytes": 16398
+      "sha256": "d3aaaae7745f02ac69d08a93b8b850294dc4e88e7d30ca19b01af83c1d5271a3",
+      "bytes": 16392
+    },
+    {
+      "path": "docs/packets/evidence/PK49.02-live-acceptance-checklist.md",
+      "sha256": "4d5a5e4026e601b4594f33ab5285df501e723d42cc73270da2b0c42e5e6217ef",
+      "bytes": 6248
+    },
+    {
+      "path": "tools/check_packet_release_inputs.py",
+      "sha256": "f51b2485927a341a3a92752aeecc666369f407cde23cbf18246784d8743d4ab6",
+      "bytes": 6553
     }
   ],
   "baseline_open_steps": [
@@ -298,7 +308,6 @@
     "PK46.04",
     "PK47.04",
     "PK48.04",
-    "PK49.02",
     "PK49.03",
     "PK49.04",
     "PK09.21"
