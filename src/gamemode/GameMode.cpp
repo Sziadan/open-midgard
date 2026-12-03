@@ -640,6 +640,18 @@ void DrawPlayerVitalsOverlay(CGameMode& mode, HDC hdc);
 void FillSolidRectArgb(unsigned int* pixels, int width, int height, const RECT& rect, COLORREF color);
 void DrawGameplayOverlayToHdc(CGameMode& mode, HDC targetDc);
 std::string ResolveHoveredActorName(CGameMode& mode, CGameActor* actor);
+#if RO_PLATFORM_WINDOWS
+std::wstring DecodeNativeActorName(const std::string& raw)
+{
+    const auto text = ro::DecodeSourceName(raw);
+    const int size = static_cast<int>(text.size());
+    const int length = MultiByteToWideChar(CP_UTF8, 0, text.data(), size, nullptr, 0);
+    if (length <= 0) return {};
+    std::wstring name(length, L'\0');
+    MultiByteToWideChar(CP_UTF8, 0, text.data(), size, name.data(), length);
+    return name;
+}
+#endif
 const char* UiKorPrefix();
 std::string ResolveDataPath(const std::string& fileName, const char* ext, const std::vector<std::string>& directPrefixes);
 double QpcNowMs();
@@ -1683,7 +1695,12 @@ bool QueueLockedTargetOverlayQuad(CGameMode& mode)
         }
         DrawDC drawDc(s_measureSurface.GetDC());
         drawDc.SetFont(FONT_DEFAULT, kHoverNameFontHeight, kHoverNameFontBold);
+#if RO_PLATFORM_WINDOWS
+        const auto name = DecodeNativeActorName(label);
+        GetTextExtentPoint32W(s_measureSurface.GetDC(), name.data(), static_cast<int>(name.size()), &textSize);
+#else
         drawDc.GetTextExtentPoint32A(label.c_str(), static_cast<int>(label.size()), &textSize);
+#endif
 #endif
         textX = centerX - (textSize.cx / 2);
         textY = labelY + kHoverNameTextPadding + kHoverNameVerticalOffset;
@@ -4020,6 +4037,31 @@ void DrawOutlinedScreenText(HDC hdc, int x, int y, const char* text, COLORREF co
     drawDc.TextOutA(x, y, text, textLen);
 }
 
+void DrawCenteredActorName(HDC hdc, int centerX, int y, const std::string& name, COLORREF color)
+{
+    DrawDC drawDc(hdc);
+    drawDc.SetFont(FONT_DEFAULT, kHoverNameFontHeight, kHoverNameFontBold);
+    SIZE textSize{};
+#if RO_PLATFORM_WINDOWS
+    const auto wideName = DecodeNativeActorName(name);
+    if (wideName.empty()) return;
+    const int length = static_cast<int>(wideName.size());
+    if (!GetTextExtentPoint32W(hdc, wideName.data(), length, &textSize)) return;
+    const int x = centerX - textSize.cx / 2;
+    SetBkMode(hdc, TRANSPARENT);
+    drawDc.SetTextColor(RGB(0, 0, 0));
+    TextOutW(hdc, x - 1, y, wideName.data(), length);
+    TextOutW(hdc, x + 1, y, wideName.data(), length);
+    TextOutW(hdc, x, y - 1, wideName.data(), length);
+    TextOutW(hdc, x, y + 1, wideName.data(), length);
+    drawDc.SetTextColor(color);
+    TextOutW(hdc, x, y, wideName.data(), length);
+#else
+    drawDc.GetTextExtentPoint32A(name.c_str(), static_cast<int>(name.size()), &textSize);
+    DrawOutlinedScreenText(hdc, centerX - textSize.cx / 2, y, name.c_str(), color);
+#endif
+}
+
 void DrawHoveredGroundItemName(CGameMode& mode, HDC hdc)
 {
     if (!hdc || !mode.m_world || !mode.m_view) {
@@ -4099,18 +4141,12 @@ void DrawHoveredActorName(CGameMode& mode, HDC hdc)
         return;
     }
 
-    DrawDC drawDc(hdc);
-    drawDc.SetFont(FONT_DEFAULT, kHoverNameFontHeight, kHoverNameFontBold);
-    SIZE textSize{};
-    drawDc.GetTextExtentPoint32A(label.c_str(), static_cast<int>(label.size()), &textSize);
-    const int textWidth = textSize.cx;
-    const int drawX = labelX - (textWidth / 2);
     int drawY = labelY + kHoverNameTextPadding + kHoverNameVerticalOffset;
     if (ActorHasPlayerStyleVitalsOverlay(hoveredActor)
         || hoveredActor == mode.m_world->m_player) {
         drawY += ResolvePlayerStyleVitalsNameOffsetY(mode.m_view);
     }
-    DrawOutlinedScreenText(hdc, drawX, drawY, label.c_str(), ResolveHoverNameColor(hoveredActor));
+    DrawCenteredActorName(hdc, labelX, drawY, label, ResolveHoverNameColor(hoveredActor));
 }
 
 void DrawLockedTargetName(CGameMode& mode, HDC hdc)
@@ -4141,13 +4177,8 @@ void DrawLockedTargetName(CGameMode& mode, HDC hdc)
         return;
     }
 
-    DrawDC drawDc(hdc);
-    drawDc.SetFont(FONT_DEFAULT, kHoverNameFontHeight, kHoverNameFontBold);
-    SIZE textSize{};
-    drawDc.GetTextExtentPoint32A(label.c_str(), static_cast<int>(label.size()), &textSize);
-    const int drawX = labelX - (textSize.cx / 2);
     const int drawY = labelY + kHoverNameTextPadding + kHoverNameVerticalOffset;
-    DrawOutlinedScreenText(hdc, drawX, drawY, label.c_str(), ResolveHoverNameColor(actorIt->second));
+    DrawCenteredActorName(hdc, labelX, drawY, label, ResolveHoverNameColor(actorIt->second));
 }
 
 void DrawFallbackLockedTargetArrow(HDC hdc, int centerX, int tipY)

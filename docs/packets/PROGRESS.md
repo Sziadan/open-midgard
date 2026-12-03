@@ -7436,3 +7436,7 @@ The same isolated configuration reproduced a character-not-found reply when the 
 ## 2026-12-03 — Selected actor hover name
 
 The isolated French Windows client displayed the accented name from the selected `0195` reply after the Qt label fix. Before and after traces show one `008C` request for the peer and the same raw name in the acknowledgement. See the [actor lookup evidence](evidence/PK46.02-map-actor-name-request.md#selected-windows-hover-name).
+
+## 2026-12-03 — Native Vulkan world entry and actor hover
+
+The Qt-disabled Windows client now presents the loading frame and enters Prontera on the isolated selected server. Once in the map, the Russian client renders `Ветер` on a Windows system using a different ANSI code page. [World entry evidence](evidence/PK05.05-world-entry.md#native-windows-loading-frame-on-vulkan) [Actor lookup evidence](evidence/PK46.02-map-actor-name-request.md#native-windows-hover-name)
