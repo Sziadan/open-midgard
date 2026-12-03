@@ -7214,3 +7214,9 @@ Commit subject `packet(PK47.04): verify shared November receive defaults`.
 The original client trace links `08EF`, `08F1`, and `08FB` to a recruitment listing index, `08F0` to a filter entry key, `08F9` to a volunteer identifier, and `08F5` to the selected existing party members' account IDs. The pinned-image check verifies the roster and recruitment dispatch targets and instruction anchors for all six requests. Both ledgers record those field origins. Functional alternate server behavior and the final dispositions remain open. [Field traces and reproduction command](evidence/PK47.04-20120410-original-map-routing.md#request-field-origins)
 
 Commit subject `packet(PK47.04): trace historical recruitment field origins`.
+
+## 2026-12-03 — PK47.04 November 2011 battlefield join registration
+
+The eight-byte November 2 `0890` occupies the canonical battlefield join request slot. The pinned November 2010 client registers that slot as `07EC` between the battlefield list and join replies. The April 10 and April 18 clients use `08A2` and `0363` in the same slot. The registration comparison supports client-to-map direction and the canonical battlefield-number and team-selection layout. The exact November send site, reachable trigger and field bytes on the wire remain open. The new checker verifies the pinned registration sequence and the sampled battlefield reply defaults. [Comparison and reproduction command](evidence/PK47.04-adjacent-0890-routing.md#eight-byte-battlefield-join-registration)
+
+Commit subject `packet(PK47.04): identify the November battlefield join slot`.
