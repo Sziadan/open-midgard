@@ -258,8 +258,8 @@
     },
     {
       "path": "docs/packets/state.json",
-      "sha256": "93e97915aed2df9328fae4cd96ad676f8b745bf54f8d367737adbcfbb99e454d",
-      "bytes": 125233
+      "bytes": 127999,
+      "sha256": "c67f71548e07269fc722ae358c4ca92daec80cf4c475fa9b5786965c508b6742"
     },
     {
       "path": "docs/packets/coverage.csv",
@@ -278,8 +278,8 @@
     },
     {
       "path": "docs/packets/evidence/PK48.04-remaining-acceptance.md",
-      "sha256": "99096cccef9f09dffb1a0c3a0bc8f47e716ad32872e49c6da58987855c14b5b2",
-      "bytes": 16433
+      "bytes": 16539,
+      "sha256": "734bc769c5b96940fd13095e6c7e5b7688512448fa06df9d650bcac0cd9ec257"
     },
     {
       "path": "docs/packets/evidence/PK49.02-live-acceptance-checklist.md",
@@ -288,8 +288,8 @@
     },
     {
       "path": "tools/check_packet_release_inputs.py",
-      "bytes": 16753,
-      "sha256": "bf3da61b33db4dbd7578f08f79bf1303c6c4ccbf7ba53d48ff047cadf05aa670"
+      "bytes": 19450,
+      "sha256": "07276e08b6fef024f8d125d43ef349d9ced78b504226961ba1c3b380905abc93"
     }
   ],
   "baseline_open_steps": [
@@ -1936,5 +1936,10 @@
       "bytes": 10791,
       "sha256": "018fd24f173eb0a652bfa166052f9261e40a069579dbe639ec53c893a9277160"
     }
+  },
+  "independent_windows_reproduction": {
+    "path": "build-pk49-current/release-inputs-464dc008/independent-build-evidence.json",
+    "bytes": 14451,
+    "sha256": "4b5b05f328adf7bafcb45e916a733b99ea94edfeb39ffb1bacc546ec84bf16d5"
   }
 }

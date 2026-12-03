@@ -246,6 +246,47 @@ def verify_archive_companion_skill(manifest, client, scenario, skill_id, damage_
             "archive companion skill run did not exit cleanly")
 
 
+def verify_independent_windows_build(record):
+    build = json.loads(verify_file(record).read_text(encoding="utf-8"))
+    commit_info = subprocess.check_output(
+        ["git", "show", "-s", "--format=%T%n%ct", build["source_commit"]], cwd=ROOT, text=True
+    ).splitlines()
+    require(commit_info == [build["source_tree"], str(build["source_date_epoch"])],
+            "independent build tree or timestamp differs from Git")
+    executables = build["independent_executables"]
+    require(len(executables) == 2 and len({Path(item["path"]).parent for item in executables}) == 2,
+            "expected executable outputs from two independent build directories")
+    for item in [*executables, build["candidate"]]:
+        require(item["sha256"] == build["candidate"]["sha256"], "reproduced Windows executables differ")
+        verify_file(item)
+    for evidence in build["independent_build_output"].values():
+        for item in evidence.values():
+            verify_file(item)
+    verify_file(build["reference_fixture_inventory"])
+    for artifacts in build["packaged_runtime_and_archives"].values():
+        for item in artifacts:
+            verify_file(item)
+    world = build["isolated_selected_world"]
+    verify_file(world["test_log"])
+    verify_file(world["client_trace"])
+    artifacts = {Path(item["path"]).name: verify_file(item) for item in world["artifacts"]}
+    emotion = json.loads(artifacts["emotion-command-result.json"].read_text(encoding="utf-8"))
+    require(emotion["client_sha256"] == build["candidate"]["sha256"],
+            "independent build world capture belongs to a different executable")
+
+    runs = build["regression_reports"]
+    require(len(runs) == 2 and {run["suite"] for run in runs} == {"application", "standalone"},
+            "independent build is missing an application or standalone regression suite")
+    source = {"commit": build["source_commit"], "tree": build["source_tree"]}
+    counts = [f'{run["suite"]} {verify_report(run, source)} passed' for run in runs]
+    normalized = build["normalized_regression"]
+    require(normalized["executable"]["sha256"] == build["candidate"]["sha256"],
+            "normalized regression executable differs from the clean builds")
+    verify_file(normalized["executable"])
+    require(verify_report(normalized["replay"], source) == 1, "expected the focused normalized packet replay")
+    return ", ".join(counts)
+
+
 def main():
     manifest = json.loads(MANIFEST.read_text(encoding="utf-8"))
     require(manifest["schema"] == 1, "unsupported release input schema")
@@ -275,6 +316,9 @@ def main():
     print(f"Source {candidate['commit']} and selected 20080910 services")
     print(", ".join(counts))
     print("Verified packaged world-entry evidence and replay source provenance.")
+    if "independent_windows_reproduction" in manifest:
+        counts = verify_independent_windows_build(manifest["independent_windows_reproduction"])
+        print(f"Verified the separate reproducible Windows build and its regression reports. {counts}")
     print("Deployed acceptance requires its own observations.")
 
 
