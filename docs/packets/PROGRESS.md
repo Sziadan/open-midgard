@@ -7500,3 +7500,7 @@ The staged Windows client sent one `0085` turn without walking. The isolated sel
 ## 2026-12-04 — PK45.03 live Priest Resurrection
 
 The isolated selected server sent `0148` to the caster and the target. The staged Windows target stood while its separately delivered HP update was held at the relay. The released update restored 1,701 HP, and a new walk received `0087`. The ordinary cast left SP at zero. [Resurrection evidence](evidence/PK45.03-actor-resurrection.md#live-priest-resurrection-and-target-hp)
+
+## 2026-12-04 — PK45.03 full recovery and monster disguise
+
+The staged Windows target with Osiris Card stood on `0148`, then applied 2,127 HP and 160 SP from separate `00B0` frames. With a monster disguise active, the caster also received a `007C` observer spawn for the public actor ID. Both Windows runs resumed walking after recovery. [Full recovery and disguise evidence](evidence/PK45.03-actor-resurrection.md#live-full-recovery-and-monster-disguise)
