@@ -1,10 +1,10 @@
 {
   "schema": 1,
   "scope": "Local Windows release input snapshot. The application and standalone reports use the clean staged source checkout and an existing Release cache. The retained 20080910 services are the hash-verified 18-patch assembly. The installed executable comparison is read-only. The executable matches two independently rebuilt copies. Deployed acceptance and the remaining packet plan gates remain open.",
-  "recorded_utc": "2026-12-03T08:51:37+00:00",
+  "recorded_utc": "2026-12-03T09:15:27+00:00",
   "candidate": {
-    "commit": "464dc008d8dd9ec8c6294b2aab3066f43ef96ac2",
-    "tree": "ed90ed36e6d6cf0ad9b1b670d6ed50195a31ebf6",
+    "commit": "ec4b3324998230130e24fc5f0f043af79875a797",
+    "tree": "84009114d02bc172dbb215098ecf0bd48bf26798",
     "application_cache": {
       "CMAKE_BUILD_TYPE": "Release",
       "CMAKE_CXX_COMPILER": "C:/Qt/Tools/mingw1310_64/bin/g++.exe",
@@ -33,146 +33,146 @@
     "qt": "6.11.0",
     "executables": [
       {
-        "path": "build-pk49-current/release-inputs-464dc008/candidate/open-midgard.exe",
-        "sha256": "239ea6cbdc8d70c7ae73b5f2698947a70234f692b5c1c53f6036f50674197579",
-        "bytes": 21932649
+        "path": "build-pk49-current/release-inputs-ec4b3324/candidate/open-midgard.exe",
+        "sha256": "fee1b3fe78618222ef032f44bf360e53bfba4f236c0bb075a7eb84ba5c447dbb",
+        "bytes": 21933161
       },
       {
-        "path": "build-pk49-current/release-inputs-464dc008/test-binaries/packet_stream_replay_checks.exe",
-        "sha256": "1321f3af73e21d05c14de888dcb87bb721bc7de406f5939d97f84a7528366e10",
-        "bytes": 25175308
+        "path": "build-pk49-current/release-inputs-ec4b3324/test-binaries/packet_stream_replay_checks.exe",
+        "sha256": "d51e91e01dfea6e51bb29093cac066b92b53bfd6c5581040046cae6c65a81b4b",
+        "bytes": 25176844
       }
     ],
     "colocated_runtime": [
       {
-        "path": "build-pk49-current/release-inputs-464dc008/candidate/D3Dcompiler_47.dll",
+        "path": "build-pk49-current/release-inputs-ec4b3324/candidate/D3Dcompiler_47.dll",
         "sha256": "e994847e01a6f1e4cbdc5a864616ac262f67ee4f14db194984661a8d927ab7f4",
         "bytes": 4173928
       },
       {
-        "path": "build-pk49-current/release-inputs-464dc008/candidate/dxcompiler.dll",
+        "path": "build-pk49-current/release-inputs-ec4b3324/candidate/dxcompiler.dll",
         "sha256": "5474eda4f2d177ba20fb9c63c9c48d3d20788fd5b7d2278c6608ab761f9f5c47",
         "bytes": 21349816
       },
       {
-        "path": "build-pk49-current/release-inputs-464dc008/candidate/libgcc_s_seh-1.dll",
+        "path": "build-pk49-current/release-inputs-ec4b3324/candidate/libgcc_s_seh-1.dll",
         "sha256": "5e27589147caa6d7a30f4cc058a14c455dc62233901ffff9a1797ede425e9f86",
         "bytes": 109056
       },
       {
-        "path": "build-pk49-current/release-inputs-464dc008/candidate/libstdc++-6.dll",
+        "path": "build-pk49-current/release-inputs-ec4b3324/candidate/libstdc++-6.dll",
         "sha256": "8013488c5528bad7966ca07f3ea2e7a9b743cacb258fe76b46a326f821cc83b0",
         "bytes": 2243072
       },
       {
-        "path": "build-pk49-current/release-inputs-464dc008/candidate/libwinpthread-1.dll",
+        "path": "build-pk49-current/release-inputs-ec4b3324/candidate/libwinpthread-1.dll",
         "sha256": "c7c7dced65fff71c7bb61f80c771c562f533d26d72722d9d6091129a3b03d5ce",
         "bytes": 53248
       },
       {
-        "path": "build-pk49-current/release-inputs-464dc008/candidate/opengl32sw.dll",
+        "path": "build-pk49-current/release-inputs-ec4b3324/candidate/opengl32sw.dll",
         "sha256": "b04de4541863bc7d8879040a78889c4849c1b1da2784c4630f734c146c2998ce",
         "bytes": 20639888
       },
       {
-        "path": "build-pk49-current/release-inputs-464dc008/candidate/Qt6Core.dll",
+        "path": "build-pk49-current/release-inputs-ec4b3324/candidate/Qt6Core.dll",
         "sha256": "28741e6f2b2f6531c003c83d4da4eb926ee02be0e2727ff37034d4a57ff204c8",
         "bytes": 11292000
       },
       {
-        "path": "build-pk49-current/release-inputs-464dc008/candidate/Qt6Gui.dll",
+        "path": "build-pk49-current/release-inputs-ec4b3324/candidate/Qt6Gui.dll",
         "sha256": "a32fd504bf5647419538ad3b414bf745333aecf81bd32828ba0f53e5ae7525ab",
         "bytes": 11463512
       },
       {
-        "path": "build-pk49-current/release-inputs-464dc008/candidate/Qt6Network.dll",
+        "path": "build-pk49-current/release-inputs-ec4b3324/candidate/Qt6Network.dll",
         "sha256": "f0003d03dd09dfa04cf39f3adf938f2cb6a5ec9d269576b6b8ddce4e5780c685",
         "bytes": 1986904
       },
       {
-        "path": "build-pk49-current/release-inputs-464dc008/candidate/Qt6OpenGL.dll",
+        "path": "build-pk49-current/release-inputs-ec4b3324/candidate/Qt6OpenGL.dll",
         "sha256": "a72d2e043e90325e4f0b66270a3684eff09547fbf9fa7717dbaaae81400d10a0",
         "bytes": 605528
       },
       {
-        "path": "build-pk49-current/release-inputs-464dc008/candidate/Qt6Qml.dll",
+        "path": "build-pk49-current/release-inputs-ec4b3324/candidate/Qt6Qml.dll",
         "sha256": "d8b674fa9fe25a6f378ada1f09892a53a4074c9dec2eaf0c40d997db5fb0d80d",
         "bytes": 6182744
       },
       {
-        "path": "build-pk49-current/release-inputs-464dc008/candidate/Qt6QmlMeta.dll",
+        "path": "build-pk49-current/release-inputs-ec4b3324/candidate/Qt6QmlMeta.dll",
         "sha256": "e3a560a1d87e867810307ab86b5a67e622d6e7ea651e3e3d2036b7887cb4e1f0",
         "bytes": 174936
       },
       {
-        "path": "build-pk49-current/release-inputs-464dc008/candidate/Qt6QmlModels.dll",
+        "path": "build-pk49-current/release-inputs-ec4b3324/candidate/Qt6QmlModels.dll",
         "sha256": "283fed434eac1b8ea58bc34e5b6349939429f87f500889998e81a18a773ae697",
         "bytes": 1097048
       },
       {
-        "path": "build-pk49-current/release-inputs-464dc008/candidate/Qt6QmlWorkerScript.dll",
+        "path": "build-pk49-current/release-inputs-ec4b3324/candidate/Qt6QmlWorkerScript.dll",
         "sha256": "f436b8adcfe946f0d1eae1d53284321188900fa339af11da9554648aa210e41f",
         "bytes": 88408
       },
       {
-        "path": "build-pk49-current/release-inputs-464dc008/candidate/Qt6Quick.dll",
+        "path": "build-pk49-current/release-inputs-ec4b3324/candidate/Qt6Quick.dll",
         "sha256": "15e6cdeaf49f92e3d5180fe3b3cf67e2c71370c494fc75d8ef9175e7aa5ec013",
         "bytes": 7461208
       },
       {
-        "path": "build-pk49-current/release-inputs-464dc008/candidate/Qt6Quick3DUtils.dll",
+        "path": "build-pk49-current/release-inputs-ec4b3324/candidate/Qt6Quick3DUtils.dll",
         "sha256": "b27520c5219226cc7aac78f8de9af7c327349d5d8d6b9c1b16013fb8b6fd9192",
         "bytes": 518488
       },
       {
-        "path": "build-pk49-current/release-inputs-464dc008/candidate/Qt6Svg.dll",
+        "path": "build-pk49-current/release-inputs-ec4b3324/candidate/Qt6Svg.dll",
         "sha256": "9bffd503dd7a269f1b74afd8d9074256b4a67be885c4a440cefa5256eb07b157",
         "bytes": 633176
       }
     ],
     "qt_runtime_config": {
-      "path": "build-pk49-current/release-inputs-464dc008/candidate/qt.conf",
+      "path": "build-pk49-current/release-inputs-ec4b3324/candidate/qt.conf",
       "sha256": "20ab6c4c32a5077c39a34b10b9236921aeee94609108cf2b98b29c2046db92ce",
       "bytes": 109
     },
     "qt_platform_plugin": {
-      "path": "build-pk49-current/release-inputs-464dc008/candidate/thirdparty/qt/platforms/qwindows.dll",
+      "path": "build-pk49-current/release-inputs-ec4b3324/candidate/thirdparty/qt/platforms/qwindows.dll",
       "sha256": "9e1b7bfe6b992f380ac9a59a5f4ad1ab6c81dd1767ec133cce239a0e4150a24b",
       "bytes": 1266536
     },
     "qt_runtime_files": {
-      "path": "build-pk49-current/release-inputs-464dc008/client-runtime-files.json",
+      "path": "build-pk49-current/release-inputs-ec4b3324/client-runtime-files.json",
       "sha256": "24ea34a931ac520624f4bce915a5a433ca8c8321a42934727b940e575f832f2e",
       "bytes": 10788
     },
     "standalone_picker": {
-      "path": "build-pk49-current/release-inputs-464dc008/standalone/skill_self_target_checks.exe",
-      "sha256": "eb2563f41ea8694bb0c9e59939ca7996ac61ebecfe1fa33a77b7018ff6598bea",
+      "path": "build-pk49-current/release-inputs-ec4b3324/standalone/skill_self_target_checks.exe",
+      "sha256": "41a040a6494a507c317c3de871323c9b073ac0d13266a516bafd7c65833654de",
       "bytes": 2523704
     },
     "client_settings": {
-      "path": "build-pk49-current/release-inputs-464dc008/candidate/open-midgard.ini",
+      "path": "build-pk49-current/release-inputs-ec4b3324/candidate/open-midgard.ini",
       "sha256": "bf9e6bada303ed1d25151351fde60329eef0c37d9d4aaf7e70deae8d932cc0a1",
       "bytes": 26439
     },
     "client_info": {
-      "path": "build-pk49-current/release-inputs-464dc008/candidate/data/clientinfo.xml",
+      "path": "build-pk49-current/release-inputs-ec4b3324/candidate/data/clientinfo.xml",
       "sha256": "8e8162c93891fabfc3c5ce69d02599233875d1f5341b2928a8e37985923dd0a6",
       "bytes": 428
     },
     "asset_archives": [
       {
-        "path": "build-pk49-current/release-inputs-464dc008/candidate/data.grf",
+        "path": "build-pk49-current/release-inputs-ec4b3324/candidate/data.grf",
         "sha256": "b08ea4f608548b955d7eccc873d8cbc6dd04a2398830e54b8c1b738c99ed473c",
         "bytes": 1217196499
       },
       {
-        "path": "build-pk49-current/release-inputs-464dc008/candidate/event.grf",
+        "path": "build-pk49-current/release-inputs-ec4b3324/candidate/event.grf",
         "sha256": "f27ae4406879d5970936f46d70e7fa91a18114d8377d553bcd322599393f5551",
         "bytes": 3424797
       },
       {
-        "path": "build-pk49-current/release-inputs-464dc008/candidate/fdata.grf",
+        "path": "build-pk49-current/release-inputs-ec4b3324/candidate/fdata.grf",
         "sha256": "9aa337ebdb937f3958ae01d23b5b5c90bcee718e379dd45713ffa5bcd565aaa7",
         "bytes": 4416198
       }
@@ -273,8 +273,8 @@
     },
     {
       "path": "docs/packets/evidence/PK46.02-c2s-map-request-inventory.csv",
-      "bytes": 48279,
-      "sha256": "077f073dc9f39aa17928b7c65d9fe46c37dfaa79ce0d3449329fada62e9a3939"
+      "sha256": "077f073dc9f39aa17928b7c65d9fe46c37dfaa79ce0d3449329fada62e9a3939",
+      "bytes": 48279
     },
     {
       "path": "docs/packets/evidence/PK48.04-remaining-acceptance.md",
@@ -288,8 +288,8 @@
     },
     {
       "path": "tools/check_packet_release_inputs.py",
-      "bytes": 21398,
-      "sha256": "6f3dbdb2e1604997a9b3b1e0f2f1a5dc5daa5cefdcc5c142e646842e65a8a031"
+      "sha256": "962d8c93727fdb683cbe81afa411e9593fc5aaaebaaaa88ad7b770ce0cd953a6",
+      "bytes": 22673
     }
   ],
   "baseline_open_steps": [
@@ -327,35 +327,35 @@
   "test_runs": [
     {
       "suite": "application",
-      "commit": "464dc008d8dd9ec8c6294b2aab3066f43ef96ac2",
-      "tree": "ed90ed36e6d6cf0ad9b1b670d6ed50195a31ebf6",
+      "commit": "ec4b3324998230130e24fc5f0f043af79875a797",
+      "tree": "84009114d02bc172dbb215098ecf0bd48bf26798",
       "path_prefix": [
         "C:/Qt/Tools/mingw1310_64/bin",
         "C:/Qt/6.11.0/mingw_64/bin"
       ],
       "commands": [
-        "$env:SOURCE_DATE_EPOCH=1796286988",
+        "$env:SOURCE_DATE_EPOCH=1796288870",
         "cmake -S . -B build-pk48-acceptance -DRO_ENABLE_DEV_DEPLOY=OFF",
-        "cmake --build build-pk48-acceptance --parallel 8",
-        "ctest --test-dir build-pk48-acceptance -j 4 --output-on-failure --output-junit \"D:\\Spel\\RoRebuild\\Ragnarok___Win32_HighPriest2008_Release\\build-pk49-current\\release-inputs-464dc008\\application-ctest.xml\""
+        "cmake --build build-pk48-acceptance --parallel 6",
+        "ctest --test-dir build-pk48-acceptance -j 4 --output-on-failure --output-junit \"D:\\Spel\\RoRebuild\\Ragnarok___Win32_HighPriest2008_Release\\build-pk49-current\\release-inputs-ec4b3324\\application-ctest.xml\""
       ],
       "ctest_exit_code": 0,
-      "report": "build-pk49-current/release-inputs-464dc008/application-ctest.xml",
-      "report_sha256": "63e4dc517b424ec96228ef30a9bc0fe191c29678bda8527a2b94b982a271828b",
+      "report": "build-pk49-current/release-inputs-ec4b3324/application-ctest.xml",
+      "report_sha256": "dc0471440fe280dbf7acc7dcd4f92b8ff18a470eec439e277348ac0b5551b8ca",
       "output": {
-        "path": "build-pk49-current/release-inputs-464dc008/application-ctest.log",
-        "sha256": "0c8f13c7b0d116b5a45e4810ed5126cd48144a3ddb37dcbb22547815d5ee6fc1",
+        "path": "build-pk49-current/release-inputs-ec4b3324/application-ctest.log",
+        "sha256": "f6efb42f6ec7762e467854e5e7271248c68e888597ff0f2dd047a118c04d259e",
         "bytes": 39368
       },
       "configure_output": {
-        "path": "build-pk49-current/release-inputs-464dc008/application-configure.log",
-        "sha256": "35778c913344219972e9ffd643fa6df20815123aaaa4a1ab6d8a27aa8f80c97e",
+        "path": "build-pk49-current/release-inputs-ec4b3324/application-configure.log",
+        "sha256": "48c5b960de5ba61392ccb2e068515bcacea397b35b56801a50857456bb095eba",
         "bytes": 1900
       },
       "build_output": {
-        "path": "build-pk49-current/release-inputs-464dc008/application-build.log",
-        "sha256": "c5577c377b884e0c11a35fb4074e1f2981ce23efe8e7a98765e5cfc7e36734f9",
-        "bytes": 21802
+        "path": "build-pk49-current/release-inputs-ec4b3324/application-build.log",
+        "sha256": "7bd985ed143617690547d8af70cbd7c438a809f02a1fc5b57f5c6ddf0a1a8db2",
+        "bytes": 2451
       },
       "counts": {
         "tests": 227,
@@ -366,39 +366,39 @@
         "passed": 227
       },
       "failing_tests": [],
-      "duration_seconds": 80.97,
+      "duration_seconds": 93.37,
       "reused_cache": true
     },
     {
       "suite": "standalone",
-      "commit": "464dc008d8dd9ec8c6294b2aab3066f43ef96ac2",
-      "tree": "ed90ed36e6d6cf0ad9b1b670d6ed50195a31ebf6",
+      "commit": "ec4b3324998230130e24fc5f0f043af79875a797",
+      "tree": "84009114d02bc172dbb215098ecf0bd48bf26798",
       "path_prefix": [
         "C:/Qt/Tools/mingw1310_64/bin",
         "C:/Qt/6.11.0/mingw_64/bin"
       ],
       "commands": [
-        "$env:SOURCE_DATE_EPOCH=1796286988",
+        "$env:SOURCE_DATE_EPOCH=1796288870",
         "cmake -S tools/tests -B build-pk48-acceptance/standalone",
         "cmake --build build-pk48-acceptance/standalone --parallel 4",
-        "ctest --test-dir build-pk48-acceptance/standalone -j 1 --output-on-failure --output-junit \"D:\\Spel\\RoRebuild\\Ragnarok___Win32_HighPriest2008_Release\\build-pk49-current\\release-inputs-464dc008\\standalone-ctest.xml\""
+        "ctest --test-dir build-pk48-acceptance/standalone -j 1 --output-on-failure --output-junit \"D:\\Spel\\RoRebuild\\Ragnarok___Win32_HighPriest2008_Release\\build-pk49-current\\release-inputs-ec4b3324\\standalone-ctest.xml\""
       ],
       "ctest_exit_code": 0,
-      "report": "build-pk49-current/release-inputs-464dc008/standalone-ctest.xml",
-      "report_sha256": "eba79679dea0f7f651360f33bf42fde45379646f26172712ade252eb0b678a04",
+      "report": "build-pk49-current/release-inputs-ec4b3324/standalone-ctest.xml",
+      "report_sha256": "acefc9bdafca59a38510fe3cbee6d54634691ae6467746f4940b0fc02a12f090",
       "output": {
-        "path": "build-pk49-current/release-inputs-464dc008/standalone-ctest.log",
-        "sha256": "c854d41306daeb3071d3245a3801c096b0cb0a98f30fdb278255d23fbb4e03e1",
+        "path": "build-pk49-current/release-inputs-ec4b3324/standalone-ctest.log",
+        "sha256": "7f1bd4c2bef04d96a037e70986726676354a90c8321818549ba27be3db10fb57",
         "bytes": 72149
       },
       "configure_output": {
-        "path": "build-pk49-current/release-inputs-464dc008/standalone-configure.log",
-        "sha256": "7da4189512f9b15360cb8091470265fe36855e97b51e5db55639220939cca63d",
+        "path": "build-pk49-current/release-inputs-ec4b3324/standalone-configure.log",
+        "sha256": "f989933b7b0d4d35db998dad4a62686582028e8bad72c8e1e65a524787405982",
         "bytes": 184
       },
       "build_output": {
-        "path": "build-pk49-current/release-inputs-464dc008/standalone-build.log",
-        "sha256": "59bfd0554854d2700f98b9c6fb616890bc39fdc187beef1e3838c0076f977ea7",
+        "path": "build-pk49-current/release-inputs-ec4b3324/standalone-build.log",
+        "sha256": "dc7330cc3a9df399920b5c6b3a21cd17e1043c8fe33b4798af5cc3cf29a7d540",
         "bytes": 9139
       },
       "counts": {
@@ -410,28 +410,28 @@
         "passed": 484
       },
       "failing_tests": [],
-      "duration_seconds": 73.99,
+      "duration_seconds": 102.17,
       "reused_cache": true
     }
   ],
   "superseded_client_stage": {
-    "commit": "ce09c770a02dd8f91514c50706bada14cfba7e15",
+    "commit": "464dc008d8dd9ec8c6294b2aab3066f43ef96ac2",
     "executables": [
       {
-        "path": "build-pk49-current/release-inputs-ce09c770/candidate/open-midgard.exe",
-        "sha256": "495e7c8985ba53ca06c02901ace732f115ae3093da4b38b72fb0707bdcaef816",
-        "bytes": 21947078
+        "path": "build-pk49-current/release-inputs-464dc008/candidate/open-midgard.exe",
+        "sha256": "239ea6cbdc8d70c7ae73b5f2698947a70234f692b5c1c53f6036f50674197579",
+        "bytes": 21932649
       },
       {
-        "path": "build-pk49-current/release-inputs-ce09c770/test-binaries/packet_stream_replay_checks.exe",
-        "sha256": "92845d94d425d2c322323f19ee9d6a904af8c4f0fd0860e288e423f8d81b1005",
-        "bytes": 25188207
+        "path": "build-pk49-current/release-inputs-464dc008/test-binaries/packet_stream_replay_checks.exe",
+        "sha256": "1321f3af73e21d05c14de888dcb87bb721bc7de406f5939d97f84a7528366e10",
+        "bytes": 25175308
       }
     ],
     "manifest": {
-      "path": "build-pk49-current/release-inputs-464dc008/prior-stage/PK49.01-current-inputs.json",
-      "sha256": "112599ac6806328ad70b94e04e92acda62c63953bb87e06e3a25e2ae7a13a8af",
-      "bytes": 87459
+      "path": "build-pk49-current/release-inputs-ec4b3324/prior-stage/PK49.01-current-inputs.json",
+      "sha256": "b5657ea1a87c3aae8c6883143fc52712d9102974ca09a1bc3772ad16cb1e4402",
+      "bytes": 100510
     },
     "isolated_selected_reference": {
       "packetver": 20080910,
@@ -487,75 +487,75 @@
       "bytes": 153672
     },
     "isolated_world_smoke": {
-      "client_sha256": "495e7c8985ba53ca06c02901ace732f115ae3093da4b38b72fb0707bdcaef816",
+      "client_sha256": "239ea6cbdc8d70c7ae73b5f2698947a70234f692b5c1c53f6036f50674197579",
       "effective_map_send_profile": "packetver23",
       "path": "System32",
       "result": "Packaged Windows sign-in, Prontera entry, self movement, solo guild dissolution, localized emotion list export, and clean exit on the isolated selected services.",
       "evidence": {
         "fixture": {
-          "path": "build-pk49-current/release-inputs-ce09c770/world-smoke/release-companion-startup-ce09c770-world.log",
-          "sha256": "7a998111206134fb651a81df7b17e6cb4c2183411a1315e58f0777e20174a77d",
+          "path": "build-pk49-current/release-inputs-464dc008/world-smoke/release-companion-startup-464dc008-world.log",
+          "sha256": "9664b7861aef91e5a737ca31d78c46a6a3e32e56d540c7fafe544829e7bb7619",
           "bytes": 477
         },
         "client_trace": {
-          "path": "build-pk49-current/release-inputs-ce09c770/world-smoke/client.log",
-          "sha256": "d62905b4b88a537be75453b8cf7ed2755149a84d0f5d0dc399c7b5b0fb6e3aba",
-          "bytes": 2006871
+          "path": "build-pk49-current/release-inputs-464dc008/world-smoke/client.log",
+          "sha256": "4301f922fd8b9d9989beb2c1c3cc703b3b6a2296e532aae24e692a5b9700b9dc",
+          "bytes": 1952560
         },
         "modules": {
-          "path": "build-pk49-current/release-inputs-ce09c770/world-smoke/client-loaded-modules.log",
-          "sha256": "c4c0a15127166884b53e203622a47665630e76909d6f80c2fa090990c9797060",
+          "path": "build-pk49-current/release-inputs-464dc008/world-smoke/client-loaded-modules.log",
+          "sha256": "bdf298324f319c3253360f668b35d905edc36e67197261dbc00a6572e5c28196",
           "bytes": 1679
         },
         "c2s_bin": {
-          "path": "build-pk49-current/release-inputs-ce09c770/world-smoke/wire-0-c2s.bin",
-          "sha256": "f336e507858f3aa537eb737877ac8d47ad9dde161bdf9ffd07cd71300554e9db",
+          "path": "build-pk49-current/release-inputs-464dc008/world-smoke/wire-0-c2s.bin",
+          "sha256": "3ad2dbf42ef3b09e55ba2c740cd854ffcc9e34721cb18d4c42dabdd17e2707aa",
           "bytes": 211
         },
         "c2s_jsonl": {
-          "path": "build-pk49-current/release-inputs-ce09c770/world-smoke/wire-0-c2s.jsonl",
-          "sha256": "c024f42f0173fc6ba2f16fd12a05e885515aa0f5b0c2d09f39153c2942af50b4",
+          "path": "build-pk49-current/release-inputs-464dc008/world-smoke/wire-0-c2s.jsonl",
+          "sha256": "cfa9c941a6b7c8e1347170d3672e9777d3662f708afa5fc39fb0fd4ee9f1f635",
           "bytes": 862
         },
         "s2c_bin": {
-          "path": "build-pk49-current/release-inputs-ce09c770/world-smoke/wire-0-s2c.bin",
-          "sha256": "b99d6b75a05e88b90e401868133010411cf98845545257a94a5483c72984ecfb",
+          "path": "build-pk49-current/release-inputs-464dc008/world-smoke/wire-0-s2c.bin",
+          "sha256": "796ab3b4f6ee80f5e3f9062af1ac0368e259e3960b2f828a1dd91a5c37ba2114",
           "bytes": 2967
         },
         "s2c_jsonl": {
-          "path": "build-pk49-current/release-inputs-ce09c770/world-smoke/wire-0-s2c.jsonl",
-          "sha256": "f4206c58221c8497fc77604caeeb3c708b57701465fd2ae988bf49d156487968",
+          "path": "build-pk49-current/release-inputs-464dc008/world-smoke/wire-0-s2c.jsonl",
+          "sha256": "1cf1e8593b7e759acf478fd0a105bcf24f01ef3ecbc2cc8411a04f284534b032",
           "bytes": 1312
         },
         "fixture_errors": {
-          "path": "build-pk49-current/release-inputs-ce09c770/world-smoke/errors.log",
+          "path": "build-pk49-current/release-inputs-464dc008/world-smoke/errors.log",
           "sha256": "1d581364d1c6e1859de03040ec90d3a6660c9850fe907b220dadfa903105447f",
           "bytes": 97
         },
         "emotion_command_result": {
-          "path": "build-pk49-current/release-inputs-ce09c770/world-smoke/emotion-command-result.json",
-          "sha256": "e05d2296a72b735201c1b7bae2a0a966fe9e38eb5143e5296819e58e31083d9a",
+          "path": "build-pk49-current/release-inputs-464dc008/world-smoke/emotion-command-result.json",
+          "sha256": "9563a24464fb1e21910e96e4dee238f915a5dea46c80ea85440f6a963a7e626f",
           "bytes": 720
         },
         "emotion_normal_export": {
-          "path": "build-pk49-current/release-inputs-ce09c770/world-smoke/emotion-normal-export.txt",
+          "path": "build-pk49-current/release-inputs-464dc008/world-smoke/emotion-normal-export.txt",
           "sha256": "26b5f2bca3dfc1eb135fd886d4b5520650722ecbcb4f33b8eb8a4712552d965f",
           "bytes": 320
         },
         "emotion_battle_export": {
-          "path": "build-pk49-current/release-inputs-ce09c770/world-smoke/emotion-battle-export.txt",
+          "path": "build-pk49-current/release-inputs-464dc008/world-smoke/emotion-battle-export.txt",
           "sha256": "26f5a121e87cbaa49667009431022858f3b35572f77659d263bfb81cb8cf36c4",
           "bytes": 110
         },
         "guild_chat_result": {
-          "path": "build-pk49-current/release-inputs-ce09c770/world-smoke/guild-chat-result.json",
+          "path": "build-pk49-current/release-inputs-464dc008/world-smoke/guild-chat-result.json",
           "sha256": "2f6ef2f60a1ba039e8b7fa214bd71de7124d4de588126845fc8a09ba74d0b489",
           "bytes": 332
         }
       },
       "attempts": [
         {
-          "name": "ce09c770",
+          "name": "464dc008",
           "world_entry_movement_clean_exit": true,
           "companion_receives": [
             "022E",
@@ -569,62 +569,62 @@
           ],
           "evidence": {
             "fixture": {
-              "path": "build-pk49-current/release-inputs-ce09c770/world-smoke/release-companion-startup-ce09c770-world.log",
-              "sha256": "7a998111206134fb651a81df7b17e6cb4c2183411a1315e58f0777e20174a77d",
+              "path": "build-pk49-current/release-inputs-464dc008/world-smoke/release-companion-startup-464dc008-world.log",
+              "sha256": "9664b7861aef91e5a737ca31d78c46a6a3e32e56d540c7fafe544829e7bb7619",
               "bytes": 477
             },
             "client_trace": {
-              "path": "build-pk49-current/release-inputs-ce09c770/world-smoke/client.log",
-              "sha256": "d62905b4b88a537be75453b8cf7ed2755149a84d0f5d0dc399c7b5b0fb6e3aba",
-              "bytes": 2006871
+              "path": "build-pk49-current/release-inputs-464dc008/world-smoke/client.log",
+              "sha256": "4301f922fd8b9d9989beb2c1c3cc703b3b6a2296e532aae24e692a5b9700b9dc",
+              "bytes": 1952560
             },
             "modules": {
-              "path": "build-pk49-current/release-inputs-ce09c770/world-smoke/client-loaded-modules.log",
-              "sha256": "c4c0a15127166884b53e203622a47665630e76909d6f80c2fa090990c9797060",
+              "path": "build-pk49-current/release-inputs-464dc008/world-smoke/client-loaded-modules.log",
+              "sha256": "bdf298324f319c3253360f668b35d905edc36e67197261dbc00a6572e5c28196",
               "bytes": 1679
             },
             "c2s_bin": {
-              "path": "build-pk49-current/release-inputs-ce09c770/world-smoke/wire-0-c2s.bin",
-              "sha256": "f336e507858f3aa537eb737877ac8d47ad9dde161bdf9ffd07cd71300554e9db",
+              "path": "build-pk49-current/release-inputs-464dc008/world-smoke/wire-0-c2s.bin",
+              "sha256": "3ad2dbf42ef3b09e55ba2c740cd854ffcc9e34721cb18d4c42dabdd17e2707aa",
               "bytes": 211
             },
             "c2s_jsonl": {
-              "path": "build-pk49-current/release-inputs-ce09c770/world-smoke/wire-0-c2s.jsonl",
-              "sha256": "c024f42f0173fc6ba2f16fd12a05e885515aa0f5b0c2d09f39153c2942af50b4",
+              "path": "build-pk49-current/release-inputs-464dc008/world-smoke/wire-0-c2s.jsonl",
+              "sha256": "cfa9c941a6b7c8e1347170d3672e9777d3662f708afa5fc39fb0fd4ee9f1f635",
               "bytes": 862
             },
             "s2c_bin": {
-              "path": "build-pk49-current/release-inputs-ce09c770/world-smoke/wire-0-s2c.bin",
-              "sha256": "b99d6b75a05e88b90e401868133010411cf98845545257a94a5483c72984ecfb",
+              "path": "build-pk49-current/release-inputs-464dc008/world-smoke/wire-0-s2c.bin",
+              "sha256": "796ab3b4f6ee80f5e3f9062af1ac0368e259e3960b2f828a1dd91a5c37ba2114",
               "bytes": 2967
             },
             "s2c_jsonl": {
-              "path": "build-pk49-current/release-inputs-ce09c770/world-smoke/wire-0-s2c.jsonl",
-              "sha256": "f4206c58221c8497fc77604caeeb3c708b57701465fd2ae988bf49d156487968",
+              "path": "build-pk49-current/release-inputs-464dc008/world-smoke/wire-0-s2c.jsonl",
+              "sha256": "1cf1e8593b7e759acf478fd0a105bcf24f01ef3ecbc2cc8411a04f284534b032",
               "bytes": 1312
             },
             "fixture_errors": {
-              "path": "build-pk49-current/release-inputs-ce09c770/world-smoke/errors.log",
+              "path": "build-pk49-current/release-inputs-464dc008/world-smoke/errors.log",
               "sha256": "1d581364d1c6e1859de03040ec90d3a6660c9850fe907b220dadfa903105447f",
               "bytes": 97
             },
             "emotion_command_result": {
-              "path": "build-pk49-current/release-inputs-ce09c770/world-smoke/emotion-command-result.json",
-              "sha256": "e05d2296a72b735201c1b7bae2a0a966fe9e38eb5143e5296819e58e31083d9a",
+              "path": "build-pk49-current/release-inputs-464dc008/world-smoke/emotion-command-result.json",
+              "sha256": "9563a24464fb1e21910e96e4dee238f915a5dea46c80ea85440f6a963a7e626f",
               "bytes": 720
             },
             "emotion_normal_export": {
-              "path": "build-pk49-current/release-inputs-ce09c770/world-smoke/emotion-normal-export.txt",
+              "path": "build-pk49-current/release-inputs-464dc008/world-smoke/emotion-normal-export.txt",
               "sha256": "26b5f2bca3dfc1eb135fd886d4b5520650722ecbcb4f33b8eb8a4712552d965f",
               "bytes": 320
             },
             "emotion_battle_export": {
-              "path": "build-pk49-current/release-inputs-ce09c770/world-smoke/emotion-battle-export.txt",
+              "path": "build-pk49-current/release-inputs-464dc008/world-smoke/emotion-battle-export.txt",
               "sha256": "26f5a121e87cbaa49667009431022858f3b35572f77659d263bfb81cb8cf36c4",
               "bytes": 110
             },
             "guild_chat_result": {
-              "path": "build-pk49-current/release-inputs-ce09c770/world-smoke/guild-chat-result.json",
+              "path": "build-pk49-current/release-inputs-464dc008/world-smoke/guild-chat-result.json",
               "sha256": "2f6ef2f60a1ba039e8b7fa214bd71de7124d4de588126845fc8a09ba74d0b489",
               "bytes": 332
             }
@@ -633,7 +633,7 @@
       ]
     },
     "companion_startup_wire_capture": {
-      "client_sha256": "495e7c8985ba53ca06c02901ace732f115ae3093da4b38b72fb0707bdcaef816",
+      "client_sha256": "239ea6cbdc8d70c7ae73b5f2698947a70234f692b5c1c53f6036f50674197579",
       "runs": 1,
       "full_initial_snapshots": 1,
       "startup_opcodes": [
@@ -644,273 +644,367 @@
       "earlier_delta_opcode": "02A2",
       "unpolled_client_logs_with_all_four_opcodes": 1,
       "timeline": {
-        "path": "build-pk49-current/release-inputs-ce09c770/world-smoke/companion-timeline.json",
-        "sha256": "ef290e259b306ec754d329319b6d287f2b0f68efca77cac81f925338593ba082",
+        "path": "build-pk49-current/release-inputs-464dc008/world-smoke/companion-timeline.json",
+        "sha256": "b6d0458e05ebdc9f3f61a519dc69576c0a88b0ccb301672b1490eaa91a1b4764",
         "bytes": 8941
       }
     },
     "archive_companion_skill": {
       "result": {
-        "path": "build-pk49-current/release-inputs-ce09c770/archive-companion-skill/cast-result.json",
-        "sha256": "dcd488fe902df14a65e25f5a689328f5493679455fe94fd0f277ca26bf2a8904",
+        "path": "build-pk49-current/release-inputs-464dc008/archive-companion-skill/cast-result.json",
+        "sha256": "b6ed70319c8ecf9bd55407b5e0e8e6c74466c777acf9fe3cfb3223a48ad960c6",
         "bytes": 829
       },
       "client_trace": {
-        "path": "build-pk49-current/release-inputs-ce09c770/archive-companion-skill/client.log",
-        "sha256": "adafed19e639d69740c988967cfc1748001639117bad93adaa267c22118ff0c6",
-        "bytes": 802598
+        "path": "build-pk49-current/release-inputs-464dc008/archive-companion-skill/client.log",
+        "sha256": "a4dbaa451bcfe92f3fc84bcae178046a40222234d957130038ddf7bb9da430b1",
+        "bytes": 828707
       },
       "c2s_bin": {
-        "path": "build-pk49-current/release-inputs-ce09c770/archive-companion-skill/wire-0-c2s.bin",
-        "sha256": "da5fc0f3c710da0b3120e219334ae0ad5a06ba270e02676e6cbb3899fc2c8bd4",
+        "path": "build-pk49-current/release-inputs-464dc008/archive-companion-skill/wire-0-c2s.bin",
+        "sha256": "e07adc972edebe38d97acf26143419afa437c8eaad61cbf37fdd7530eac02ca9",
         "bytes": 193
       },
       "s2c_bin": {
-        "path": "build-pk49-current/release-inputs-ce09c770/archive-companion-skill/wire-0-s2c.bin",
-        "sha256": "67da2590f6ce7e351e0163d9fbedf0958a151c09b209bbbf131f46fa16e7389b",
-        "bytes": 2218
+        "path": "build-pk49-current/release-inputs-464dc008/archive-companion-skill/wire-0-s2c.bin",
+        "sha256": "c49a4b36fb51caa9ad0bb0f6dc2bb884669305f4c225b3fcd688f1df44d12b96",
+        "bytes": 2228
       },
       "c2s_jsonl": {
-        "path": "build-pk49-current/release-inputs-ce09c770/archive-companion-skill/wire-0-c2s.jsonl",
-        "sha256": "0d1d12db2cb3e272e9cde89e1fd4498803b227afb469c189fce5d5c4cc139744",
+        "path": "build-pk49-current/release-inputs-464dc008/archive-companion-skill/wire-0-c2s.jsonl",
+        "sha256": "accc9882210e39a7341d60d3d2d4278defd309f7857635196377fa7d17980eb7",
         "bytes": 930
       },
       "s2c_jsonl": {
-        "path": "build-pk49-current/release-inputs-ce09c770/archive-companion-skill/wire-0-s2c.jsonl",
-        "sha256": "136f89cda65d40408e994e0c6d784cf1bdcdcdfa307efa786c17227895c43714",
+        "path": "build-pk49-current/release-inputs-464dc008/archive-companion-skill/wire-0-s2c.jsonl",
+        "sha256": "f218c1c421bf11d4a9a0e1c5f523311688c0ca4ce7164305ae25882d89b30a38",
         "bytes": 1072
       },
       "scenario_ui_settings": {
-        "path": "build-pk49-current/release-inputs-ce09c770/archive-companion-skill/scenario-ui-settings.txt",
-        "sha256": "e1048a9ec669b97415b793c6b2aeb3c396b9d0b22008cc42e4805e804a6600e6",
-        "bytes": 245
+        "path": "build-pk49-current/release-inputs-464dc008/archive-companion-skill/scenario-ui-settings.txt",
+        "sha256": "c9eadb5e91ee64415524808f21d624ba51b95c1d91a94115026232f0899da291",
+        "bytes": 103
       },
       "map_service_output": {
-        "path": "build-pk49-current/release-inputs-ce09c770/archive-companion-skill/map.log",
+        "path": "build-pk49-current/release-inputs-464dc008/archive-companion-skill/map.log",
         "sha256": "4c732ca0927d7757426a4491b618bcd0e8b70b762c9f67cfa61ab9fa026dd5fc",
         "bytes": 95156
       },
       "metadata_probe_output": {
-        "path": "build-pk49-current/release-inputs-ce09c770/archive-companion-skill/metadata-probe.log",
+        "path": "build-pk49-current/release-inputs-464dc008/archive-companion-skill/metadata-probe.log",
         "sha256": "87739c8395bb4da39bd53fcf06a08bf334a05a185a8fcb1532966f866312fbf9",
         "bytes": 96
       },
       "fixture_output": {
-        "path": "build-pk49-current/release-inputs-ce09c770/archive-companion-skill/companion-archive-skill-ce09c770-world.log",
-        "sha256": "a05be13e7506a7d475a978584570f9944c97b223c50ce33fcbd69a53f79d2521",
+        "path": "build-pk49-current/release-inputs-464dc008/archive-companion-skill/companion-archive-skill-464dc008-world.log",
+        "sha256": "190a2a190519f97adff55b02be2fbeb11fb6a90eef79d72d66abcc8ec27ba3f0",
         "bytes": 360
       },
       "fixture": {
-        "path": "build-pk49-current/release-inputs-ce09c770/archive-companion-skill/verify-companion-archive-skill-ce09c770.py",
-        "sha256": "1b4e7383f8f73a46bfc5320fc762cd43815b1c193c76d9b31093f398ef2a369b",
+        "path": "build-pk49-current/release-inputs-464dc008/archive-companion-skill/verify-companion-archive-skill-464dc008.py",
+        "sha256": "f4fd06529c31c68a365d92d78d43544fe4b1c287e9631ffc1419ba7c7f4dfab3",
         "bytes": 10381
       },
       "driver": {
-        "path": "build-pk49-current/release-inputs-ce09c770/archive-companion-skill/drive-companion-archive-skill-ce09c770.py",
-        "sha256": "07b2341dc2305696f1c92e79d049d604e7f8b8175cc4909b9173b98f38c3e964",
+        "path": "build-pk49-current/release-inputs-464dc008/archive-companion-skill/drive-companion-archive-skill-464dc008.py",
+        "sha256": "6419a2bebb2be87b3f3ca91189f90ead6b0f3bfe419b319025efb1786eb57e6d",
         "bytes": 8682
       },
       "launcher": {
-        "path": "build-pk49-current/release-inputs-ce09c770/archive-companion-skill/drive-companion-archive-skill-ce09c770.ps1",
-        "sha256": "19ae448751337fe035b8d531b9489f2cd80deb36880c26d0ad85d5a2ab45eece",
-        "bytes": 2259
+        "path": "build-pk49-current/release-inputs-464dc008/archive-companion-skill/drive-companion-archive-skill-464dc008.ps1",
+        "sha256": "f8c04ec995a694365678488cc6fcd1e63372d3e3bcb6891ae3a882a5705653a7",
+        "bytes": 2386
       }
     },
     "archive_mercenary_skill": {
       "result": {
-        "path": "build-pk49-current/release-inputs-ce09c770/archive-mercenary-skill/cast-result.json",
-        "bytes": 877,
-        "sha256": "b08ccc114816c6cca3f81ba6f59ced8b332c9405989014174f15c24b71a4af99"
+        "path": "build-pk49-current/release-inputs-464dc008/archive-mercenary-skill/cast-result.json",
+        "sha256": "deeed5c63671ad970f4d4c22a1bad6819a194de5dfafd72e684af0c7276ddab7",
+        "bytes": 877
       },
       "client_trace": {
-        "path": "build-pk49-current/release-inputs-ce09c770/archive-mercenary-skill/client.log",
-        "bytes": 855969,
-        "sha256": "38eb7edc0d09770d0dc037a4e91398e81baa3ad0ab20853e0c2b1e18144dd1cd"
+        "path": "build-pk49-current/release-inputs-464dc008/archive-mercenary-skill/client.log",
+        "sha256": "0dbab1abe463b7cae7f2b8a04451855474b309ff3dcb55595dc457aec83fae10",
+        "bytes": 777173
       },
       "c2s_bin": {
-        "path": "build-pk49-current/release-inputs-ce09c770/archive-mercenary-skill/wire-0-c2s.bin",
-        "bytes": 182,
-        "sha256": "0fed097b7203d69e65a766a9cae4414fb02dafc16b74d23bb35f8f6651383720"
+        "path": "build-pk49-current/release-inputs-464dc008/archive-mercenary-skill/wire-0-c2s.bin",
+        "sha256": "0d6543267131df1d2d513ca49e691da082c71615dba560ec85e4d0c87f65d0d9",
+        "bytes": 171
       },
       "s2c_bin": {
-        "path": "build-pk49-current/release-inputs-ce09c770/archive-mercenary-skill/wire-0-s2c.bin",
-        "bytes": 1952,
-        "sha256": "d0f99abb8051dd5c89b0439c76583542e4649ce9063ca7685a11c2b1bcb5bf09"
+        "path": "build-pk49-current/release-inputs-464dc008/archive-mercenary-skill/wire-0-s2c.bin",
+        "sha256": "a9a799728490946c7893a96a3c341384176b9db0ae65baada11d513a99ed42b3",
+        "bytes": 1903
       },
       "c2s_jsonl": {
-        "path": "build-pk49-current/release-inputs-ce09c770/archive-mercenary-skill/wire-0-c2s.jsonl",
-        "bytes": 872,
-        "sha256": "5d15c2dba9503e19e6c43ab80efcfb830acf72142ac9a25abe2089a88a00b28f"
+        "path": "build-pk49-current/release-inputs-464dc008/archive-mercenary-skill/wire-0-c2s.jsonl",
+        "sha256": "f3ed48a5fa03395f7d261de1866b5a5d2a0b647d53f79bd3b943a6bf61268caa",
+        "bytes": 813
       },
       "s2c_jsonl": {
-        "path": "build-pk49-current/release-inputs-ce09c770/archive-mercenary-skill/wire-0-s2c.jsonl",
-        "bytes": 891,
-        "sha256": "81e65678c46234d075c5cec799665444a1c7253472fdc326c49bd008e1e4f98e"
+        "path": "build-pk49-current/release-inputs-464dc008/archive-mercenary-skill/wire-0-s2c.jsonl",
+        "sha256": "952ab84c601c0665a5933afe28a4a00aed145089a0f4ecabdd9c5988cad5e412",
+        "bytes": 771
       },
       "scenario_ui_settings": {
-        "path": "build-pk49-current/release-inputs-ce09c770/archive-mercenary-skill/scenario-ui-settings.txt",
-        "bytes": 78,
-        "sha256": "8c69d3554ceb838db4969f313dc300cb7e12a0f97baf0576b19fce4709f5d235"
+        "path": "build-pk49-current/release-inputs-464dc008/archive-mercenary-skill/scenario-ui-settings.txt",
+        "sha256": "8c69d3554ceb838db4969f313dc300cb7e12a0f97baf0576b19fce4709f5d235",
+        "bytes": 78
       },
       "map_service_output": {
-        "path": "build-pk49-current/release-inputs-ce09c770/archive-mercenary-skill/map.log",
-        "bytes": 95156,
-        "sha256": "4c732ca0927d7757426a4491b618bcd0e8b70b762c9f67cfa61ab9fa026dd5fc"
+        "path": "build-pk49-current/release-inputs-464dc008/archive-mercenary-skill/map.log",
+        "sha256": "4c732ca0927d7757426a4491b618bcd0e8b70b762c9f67cfa61ab9fa026dd5fc",
+        "bytes": 95156
       },
       "fixture_output": {
-        "path": "build-pk49-current/release-inputs-ce09c770/archive-mercenary-skill/companion-double-strafe-ce09c770-world.log",
-        "bytes": 339,
-        "sha256": "f8defde20bfb70d775a20f5d6ab8ef620361959bf1b8367a3b7747a940065399"
-      },
-      "launcher": {
-        "path": "build-pk49-current/release-inputs-ce09c770/archive-mercenary-skill/drive-companion-double-strafe-ce09c770.ps1",
-        "bytes": 2336,
-        "sha256": "7638e271aacd953e7e8d8d774d801eabdd8a9ec491ae62a6db55e7cdbe2ad4c8"
-      },
-      "driver": {
-        "path": "build-pk49-current/release-inputs-ce09c770/archive-mercenary-skill/drive-companion-double-strafe-ce09c770.py",
-        "bytes": 8682,
-        "sha256": "1a4470b57bfb2014dde1edcc45d7dfec88ed8f444264facd919dd7fe8b4f7b16"
+        "path": "build-pk49-current/release-inputs-464dc008/archive-mercenary-skill/companion-double-strafe-464dc008-world.log",
+        "sha256": "3d990318deb20a18f81816ad5c7106d70102987813a054042e53992c855948ba",
+        "bytes": 339
       },
       "fixture": {
-        "path": "build-pk49-current/release-inputs-ce09c770/archive-mercenary-skill/verify-companion-double-strafe-ce09c770.py",
-        "bytes": 10367,
-        "sha256": "7fd29103009f4db30964d8c50fc24c4f27596c7bc068b1fbb11fdcacd8bc5ac7"
+        "path": "build-pk49-current/release-inputs-464dc008/archive-mercenary-skill/verify-companion-double-strafe-464dc008.py",
+        "sha256": "8c464c69fbe39585ac99fa8453c6aec6963e37570f8c23bb04ab338df6fdf87b",
+        "bytes": 10448
+      },
+      "driver": {
+        "path": "build-pk49-current/release-inputs-464dc008/archive-mercenary-skill/drive-companion-double-strafe-464dc008.py",
+        "sha256": "82fca064e561d1fb1e4358b09856bad80f4f6181a58d5f8f41bff92daf38c3b2",
+        "bytes": 8682
+      },
+      "launcher": {
+        "path": "build-pk49-current/release-inputs-464dc008/archive-mercenary-skill/drive-companion-double-strafe-464dc008.ps1",
+        "sha256": "96396ca28684cd9db4f610ee254974eb2cc4a340417f8e82fd8840ee325daf3a",
+        "bytes": 2363
       }
     },
     "archive_mercenary_ground_skill": {
       "result": {
-        "path": "build-pk49-current/release-inputs-ce09c770/archive-mercenary-ground-skill/cast-result.json",
-        "bytes": 1105,
-        "sha256": "21f8fb951f6f51fbb219a907909d37e14a4de98aa8db173e915f300d85da558b"
+        "path": "build-pk49-current/release-inputs-464dc008/archive-mercenary-ground-skill/cast-result.json",
+        "sha256": "0e331e179b80a74e7c76e260f85f8f83d50069f5e3d0cef5ca04c7c5307cd2be",
+        "bytes": 1105
       },
       "client_trace": {
-        "path": "build-pk49-current/release-inputs-ce09c770/archive-mercenary-ground-skill/client.log",
-        "bytes": 1063693,
-        "sha256": "d1ecd811a5e58e6421e9a9b9dd2c89fb7a7437787c98664f645c1014ac8c9a3c"
+        "path": "build-pk49-current/release-inputs-464dc008/archive-mercenary-ground-skill/client.log",
+        "sha256": "908002f2a26245a2d2f744140ffe0c0c5f46340fe8740f3956e645e0cbc0838c",
+        "bytes": 1121048
       },
       "c2s_bin": {
-        "path": "build-pk49-current/release-inputs-ce09c770/archive-mercenary-ground-skill/wire-0-c2s.bin",
-        "bytes": 197,
-        "sha256": "b1dc46c91a7d2e30de3072ea5b4dbb5ca23a74c8dc1bb1aff36882131eb9cd6f"
+        "path": "build-pk49-current/release-inputs-464dc008/archive-mercenary-ground-skill/wire-0-c2s.bin",
+        "sha256": "4a6c268211c1b1326976f9b9a61a6bc6d57c8330c1af3c615fc0e04cc5248280",
+        "bytes": 197
       },
       "s2c_bin": {
-        "path": "build-pk49-current/release-inputs-ce09c770/archive-mercenary-ground-skill/wire-0-s2c.bin",
-        "bytes": 1833,
-        "sha256": "ec3a78ec9d8115f51ccbba8ca12c82c93f2f21270eee236e23705695dfc52ea1"
+        "path": "build-pk49-current/release-inputs-464dc008/archive-mercenary-ground-skill/wire-0-s2c.bin",
+        "sha256": "1b237f2f65344ed0f1036c4e09a858afe65405012895cfabc104053bf08783a4",
+        "bytes": 1825
       },
       "c2s_jsonl": {
-        "path": "build-pk49-current/release-inputs-ce09c770/archive-mercenary-ground-skill/wire-0-c2s.jsonl",
-        "bytes": 462,
-        "sha256": "51cfdadd111dd7d47e746a1f75f7fd07f41f9396918b109df798491dc6d991aa"
+        "path": "build-pk49-current/release-inputs-464dc008/archive-mercenary-ground-skill/wire-0-c2s.jsonl",
+        "sha256": "67a0dac1e04557551716b39865f50d6aba61e1155f960eb5311ecd14539cb4aa",
+        "bytes": 462
       },
       "s2c_jsonl": {
-        "path": "build-pk49-current/release-inputs-ce09c770/archive-mercenary-ground-skill/wire-0-s2c.jsonl",
-        "bytes": 651,
-        "sha256": "3356d70313ccd7d0fe5cee78bad28f18ece36cef6adfb0f752c0ae7981e81597"
+        "path": "build-pk49-current/release-inputs-464dc008/archive-mercenary-ground-skill/wire-0-s2c.jsonl",
+        "sha256": "bbd3e7835841a1638bd92162d3849dc319bc0ec333284c318765c39a7313cd1f",
+        "bytes": 592
       },
       "scenario_ui_settings": {
-        "path": "build-pk49-current/release-inputs-ce09c770/archive-mercenary-ground-skill/scenario-ui-settings.txt",
-        "bytes": 78,
-        "sha256": "8c69d3554ceb838db4969f313dc300cb7e12a0f97baf0576b19fce4709f5d235"
+        "path": "build-pk49-current/release-inputs-464dc008/archive-mercenary-ground-skill/scenario-ui-settings.txt",
+        "sha256": "8c69d3554ceb838db4969f313dc300cb7e12a0f97baf0576b19fce4709f5d235",
+        "bytes": 78
       },
       "map_service_output": {
-        "path": "build-pk49-current/release-inputs-ce09c770/archive-mercenary-ground-skill/map.log",
-        "bytes": 95156,
-        "sha256": "4c732ca0927d7757426a4491b618bcd0e8b70b762c9f67cfa61ab9fa026dd5fc"
+        "path": "build-pk49-current/release-inputs-464dc008/archive-mercenary-ground-skill/map.log",
+        "sha256": "4c732ca0927d7757426a4491b618bcd0e8b70b762c9f67cfa61ab9fa026dd5fc",
+        "bytes": 95156
       },
       "fixture_output": {
-        "path": "build-pk49-current/release-inputs-ce09c770/archive-mercenary-ground-skill/companion-arrow-shower-ce09c770-world.log",
-        "bytes": 360,
-        "sha256": "4394cd08d3b3a0200273126147dd5d14bb3ca5706128360ecb08f6725f659e46"
-      },
-      "launcher": {
-        "path": "build-pk49-current/release-inputs-ce09c770/archive-mercenary-ground-skill/drive-companion-arrow-shower-ce09c770.ps1",
-        "bytes": 2326,
-        "sha256": "5ff1726c366a95cc6fa0999866f2930c635f21c7ccd53df67e5fc3b348d9d971"
-      },
-      "driver": {
-        "path": "build-pk49-current/release-inputs-ce09c770/archive-mercenary-ground-skill/drive-companion-arrow-shower-ce09c770.py",
-        "bytes": 8777,
-        "sha256": "696a2655e28ce5a7d423ed8f86438fac1b0d1cddc39518a9a46962511d9a13d3"
+        "path": "build-pk49-current/release-inputs-464dc008/archive-mercenary-ground-skill/companion-arrow-shower-464dc008-world.log",
+        "sha256": "3106958a5182c1641eeb4d9f2371f00abf0ee5eeb8ad3f5447fbb400ab4e571a",
+        "bytes": 359
       },
       "fixture": {
-        "path": "build-pk49-current/release-inputs-ce09c770/archive-mercenary-ground-skill/verify-companion-arrow-shower-ce09c770.py",
-        "bytes": 10791,
-        "sha256": "018fd24f173eb0a652bfa166052f9261e40a069579dbe639ec53c893a9277160"
+        "path": "build-pk49-current/release-inputs-464dc008/archive-mercenary-ground-skill/verify-companion-arrow-shower-464dc008.py",
+        "sha256": "1d685552efccbfa196ac8e7ef5c78eeee22631fdf62a6e1bb52926f967486cda",
+        "bytes": 10872
+      },
+      "driver": {
+        "path": "build-pk49-current/release-inputs-464dc008/archive-mercenary-ground-skill/drive-companion-arrow-shower-464dc008.py",
+        "sha256": "b39318da028dfdbf6aa16278a3279817a6fed83525152e9d47232e214365bed5",
+        "bytes": 8777
+      },
+      "launcher": {
+        "path": "build-pk49-current/release-inputs-464dc008/archive-mercenary-ground-skill/drive-companion-arrow-shower-464dc008.ps1",
+        "sha256": "e0a39eb3a4ad1a57011506b01036af49e79f78fd8d720a629fb6d234e1a0391b",
+        "bytes": 2355
       }
+    },
+    "isolated_who_count": {
+      "client": {
+        "path": "build-pk49-current/release-inputs-464dc008/candidate/open-midgard.exe",
+        "sha256": "239ea6cbdc8d70c7ae73b5f2698947a70234f692b5c1c53f6036f50674197579",
+        "bytes": 21932649
+      },
+      "evidence": {
+        "result": {
+          "path": "build-pk49-current/release-inputs-464dc008/world-who-count/who-result.json",
+          "bytes": 435,
+          "sha256": "77ca8d98581fc6321983215985effd2192d43fcd59b87a94724b5cbb1a4155e1"
+        },
+        "client_trace": {
+          "path": "build-pk49-current/release-inputs-464dc008/world-who-count/client.log",
+          "bytes": 1727849,
+          "sha256": "83e1b5165a84247a664aa04274ede255c098c01eaba017a5dc33d6982e8b9e9d"
+        },
+        "c2s": {
+          "path": "build-pk49-current/release-inputs-464dc008/world-who-count/wire-0-c2s.bin",
+          "bytes": 70,
+          "sha256": "9391897047d4f9251d0aaf1178f1342c4459415d1d960837484b335ba0f5d213"
+        },
+        "s2c": {
+          "path": "build-pk49-current/release-inputs-464dc008/world-who-count/wire-0-s2c.bin",
+          "bytes": 1909,
+          "sha256": "2690d41b0b2f9ee2fe3ff792d7a3a78b75fb8facd072ab74b22712806299abba"
+        },
+        "c2s_frames": {
+          "path": "build-pk49-current/release-inputs-464dc008/world-who-count/wire-0-c2s.jsonl",
+          "bytes": 571,
+          "sha256": "ed08398728368c94d03400db9f6cbcda89ef2dfec7b8b6faae88ea13810e5e84"
+        },
+        "s2c_frames": {
+          "path": "build-pk49-current/release-inputs-464dc008/world-who-count/wire-0-s2c.jsonl",
+          "bytes": 830,
+          "sha256": "f688999ad2cff0dee63f4f5f226b6a5576381b06325979ef637825f0ad980562"
+        },
+        "observer_s2c": {
+          "path": "build-pk49-current/release-inputs-464dc008/world-who-count/wire-1-s2c.bin",
+          "bytes": 1080,
+          "sha256": "12b6ead2b4866be4ca89814516bcebdfec9e1525d7258da58703510e318878c8"
+        },
+        "observer_s2c_frames": {
+          "path": "build-pk49-current/release-inputs-464dc008/world-who-count/wire-1-s2c.jsonl",
+          "bytes": 294,
+          "sha256": "48ae962a219361685e7f564db7ac4f1cb4d30f347c3c2274adede59a66d84fb4"
+        },
+        "normal_export": {
+          "path": "build-pk49-current/release-inputs-464dc008/world-who-count/who-normal-export.txt",
+          "bytes": 84,
+          "sha256": "aa4dac96f077d3affff78cd4f7affef1e32d421f19a4317cf866ceec7115bd5b"
+        },
+        "battle_export": {
+          "path": "build-pk49-current/release-inputs-464dc008/world-who-count/who-battle-export.txt",
+          "bytes": 0,
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+        },
+        "modules": {
+          "path": "build-pk49-current/release-inputs-464dc008/world-who-count/client-loaded-modules.log",
+          "bytes": 1653,
+          "sha256": "24a437984b3ac246f1be141e4b5d4ff5018038048cd5fd0339b0273ddbc2c91c"
+        },
+        "fixture_output": {
+          "path": "build-pk49-current/release-inputs-464dc008/world-who-count/packaged-who-464dc008-world.log",
+          "bytes": 269,
+          "sha256": "a07eeb2d0f4fc3e9b6a0e5cdae99dd1fea597dbcdbbc6c214e0745f288e7d897"
+        },
+        "launcher": {
+          "path": "build-pk49-current/release-inputs-464dc008/world-who-count/drive-packaged-who-464dc008.ps1",
+          "bytes": 2891,
+          "sha256": "c82ba231ee8f404ee3966d2df825e9888a2302369939b5616c7d676b5f552ce4"
+        },
+        "driver": {
+          "path": "build-pk49-current/release-inputs-464dc008/world-who-count/packaged-who-464dc008-driver.py",
+          "bytes": 5605,
+          "sha256": "f3253364dd39e9be6148a01d2938e4bb0c5b81cf9d839d8aa66f5fe82d0b4c0c"
+        },
+        "fixture": {
+          "path": "build-pk49-current/release-inputs-464dc008/world-who-count/verify-packaged-who-464dc008-desktop.py",
+          "bytes": 8456,
+          "sha256": "1f24679e2852cb83b71302969843de7806af4f335e0aebd17237cbec5f431051"
+        },
+        "relay": {
+          "path": "build-pk49-current/release-inputs-464dc008/world-who-count/packaged-who-464dc008-relay.py",
+          "bytes": 1633,
+          "sha256": "dea315267ccabfe5e8c2dff3df9e96e4d2843935dfb0b247d79205f8b55ecd27"
+        }
+      }
+    },
+    "independent_windows_reproduction": {
+      "path": "build-pk49-current/release-inputs-464dc008/independent-build-evidence.json",
+      "bytes": 14451,
+      "sha256": "4b5b05f328adf7bafcb45e916a733b99ea94edfeb39ffb1bacc546ec84bf16d5"
     }
   },
   "isolated_world_smoke": {
-    "client_sha256": "239ea6cbdc8d70c7ae73b5f2698947a70234f692b5c1c53f6036f50674197579",
+    "client_sha256": "fee1b3fe78618222ef032f44bf360e53bfba4f236c0bb075a7eb84ba5c447dbb",
     "effective_map_send_profile": "packetver23",
     "path": "System32",
-    "result": "Packaged Windows sign-in, Prontera entry, self movement, solo guild dissolution, localized emotion list export, and clean exit on the isolated selected services.",
+    "result": "Packaged Windows sign-in, character roster refresh, Prontera entry, self movement, solo guild dissolution, localized emotion list export, and clean exit on the isolated selected services.",
     "evidence": {
       "fixture": {
-        "path": "build-pk49-current/release-inputs-464dc008/world-smoke/release-companion-startup-464dc008-world.log",
-        "sha256": "9664b7861aef91e5a737ca31d78c46a6a3e32e56d540c7fafe544829e7bb7619",
+        "path": "build-pk49-current/release-inputs-ec4b3324/world-smoke/release-companion-startup-ec4b3324-world.log",
+        "sha256": "9e342cdbd5b11fedf9fd4d405676e10078ed456bcf500d8b6ffec42176b32fbc",
         "bytes": 477
       },
       "client_trace": {
-        "path": "build-pk49-current/release-inputs-464dc008/world-smoke/client.log",
-        "sha256": "4301f922fd8b9d9989beb2c1c3cc703b3b6a2296e532aae24e692a5b9700b9dc",
-        "bytes": 1952560
+        "path": "build-pk49-current/release-inputs-ec4b3324/world-smoke/client.log",
+        "sha256": "eab62ff4b03b7f437554f6d6d4f65828313a7648e06b75dcba468a88ac80731e",
+        "bytes": 1807700
       },
       "modules": {
-        "path": "build-pk49-current/release-inputs-464dc008/world-smoke/client-loaded-modules.log",
-        "sha256": "bdf298324f319c3253360f668b35d905edc36e67197261dbc00a6572e5c28196",
+        "path": "build-pk49-current/release-inputs-ec4b3324/world-smoke/client-loaded-modules.log",
+        "sha256": "a160684e4679fe978af7ef9c6171df2eaaf263386ee851a21205ec8698870c7c",
         "bytes": 1679
       },
       "c2s_bin": {
-        "path": "build-pk49-current/release-inputs-464dc008/world-smoke/wire-0-c2s.bin",
-        "sha256": "3ad2dbf42ef3b09e55ba2c740cd854ffcc9e34721cb18d4c42dabdd17e2707aa",
+        "path": "build-pk49-current/release-inputs-ec4b3324/world-smoke/wire-0-c2s.bin",
+        "sha256": "bd362f3a048340b47e2c64c7c0360ae6fdcc5803997680be4b668088d1285797",
         "bytes": 211
       },
       "c2s_jsonl": {
-        "path": "build-pk49-current/release-inputs-464dc008/world-smoke/wire-0-c2s.jsonl",
-        "sha256": "cfa9c941a6b7c8e1347170d3672e9777d3662f708afa5fc39fb0fd4ee9f1f635",
+        "path": "build-pk49-current/release-inputs-ec4b3324/world-smoke/wire-0-c2s.jsonl",
+        "sha256": "a2145b0c8f9ea26049de2e00a5c30698d04881afa1578c636ee0ca2ff89990ae",
         "bytes": 862
       },
       "s2c_bin": {
-        "path": "build-pk49-current/release-inputs-464dc008/world-smoke/wire-0-s2c.bin",
-        "sha256": "796ab3b4f6ee80f5e3f9062af1ac0368e259e3960b2f828a1dd91a5c37ba2114",
-        "bytes": 2967
+        "path": "build-pk49-current/release-inputs-ec4b3324/world-smoke/wire-0-s2c.bin",
+        "sha256": "861b38bbe0f4a6a845230300ca2b61e6482d92113958b29d9f7c6acc2d17ac29",
+        "bytes": 2900
       },
       "s2c_jsonl": {
-        "path": "build-pk49-current/release-inputs-464dc008/world-smoke/wire-0-s2c.jsonl",
-        "sha256": "1cf1e8593b7e759acf478fd0a105bcf24f01ef3ecbc2cc8411a04f284534b032",
-        "bytes": 1312
+        "path": "build-pk49-current/release-inputs-ec4b3324/world-smoke/wire-0-s2c.jsonl",
+        "sha256": "e4e6348de24b54d3ce7cb0d54792166481a14c4723d130ebe25592ab63b7ad4a",
+        "bytes": 1252
       },
       "fixture_errors": {
-        "path": "build-pk49-current/release-inputs-464dc008/world-smoke/errors.log",
+        "path": "build-pk49-current/release-inputs-ec4b3324/world-smoke/errors.log",
         "sha256": "1d581364d1c6e1859de03040ec90d3a6660c9850fe907b220dadfa903105447f",
         "bytes": 97
       },
       "emotion_command_result": {
-        "path": "build-pk49-current/release-inputs-464dc008/world-smoke/emotion-command-result.json",
-        "sha256": "9563a24464fb1e21910e96e4dee238f915a5dea46c80ea85440f6a963a7e626f",
+        "path": "build-pk49-current/release-inputs-ec4b3324/world-smoke/emotion-command-result.json",
+        "sha256": "131cb0c31017ca38a13203a19d0a76f5b10a92806931f31dda7fa678c956b3b4",
         "bytes": 720
       },
       "emotion_normal_export": {
-        "path": "build-pk49-current/release-inputs-464dc008/world-smoke/emotion-normal-export.txt",
+        "path": "build-pk49-current/release-inputs-ec4b3324/world-smoke/emotion-normal-export.txt",
         "sha256": "26b5f2bca3dfc1eb135fd886d4b5520650722ecbcb4f33b8eb8a4712552d965f",
         "bytes": 320
       },
       "emotion_battle_export": {
-        "path": "build-pk49-current/release-inputs-464dc008/world-smoke/emotion-battle-export.txt",
+        "path": "build-pk49-current/release-inputs-ec4b3324/world-smoke/emotion-battle-export.txt",
         "sha256": "26f5a121e87cbaa49667009431022858f3b35572f77659d263bfb81cb8cf36c4",
         "bytes": 110
       },
       "guild_chat_result": {
-        "path": "build-pk49-current/release-inputs-464dc008/world-smoke/guild-chat-result.json",
+        "path": "build-pk49-current/release-inputs-ec4b3324/world-smoke/guild-chat-result.json",
         "sha256": "2f6ef2f60a1ba039e8b7fa214bd71de7124d4de588126845fc8a09ba74d0b489",
         "bytes": 332
       }
     },
     "attempts": [
       {
-        "name": "464dc008",
+        "name": "ec4b3324",
         "world_entry_movement_clean_exit": true,
         "companion_receives": [
           "022E",
@@ -924,62 +1018,62 @@
         ],
         "evidence": {
           "fixture": {
-            "path": "build-pk49-current/release-inputs-464dc008/world-smoke/release-companion-startup-464dc008-world.log",
-            "sha256": "9664b7861aef91e5a737ca31d78c46a6a3e32e56d540c7fafe544829e7bb7619",
+            "path": "build-pk49-current/release-inputs-ec4b3324/world-smoke/release-companion-startup-ec4b3324-world.log",
+            "sha256": "9e342cdbd5b11fedf9fd4d405676e10078ed456bcf500d8b6ffec42176b32fbc",
             "bytes": 477
           },
           "client_trace": {
-            "path": "build-pk49-current/release-inputs-464dc008/world-smoke/client.log",
-            "sha256": "4301f922fd8b9d9989beb2c1c3cc703b3b6a2296e532aae24e692a5b9700b9dc",
-            "bytes": 1952560
+            "path": "build-pk49-current/release-inputs-ec4b3324/world-smoke/client.log",
+            "sha256": "eab62ff4b03b7f437554f6d6d4f65828313a7648e06b75dcba468a88ac80731e",
+            "bytes": 1807700
           },
           "modules": {
-            "path": "build-pk49-current/release-inputs-464dc008/world-smoke/client-loaded-modules.log",
-            "sha256": "bdf298324f319c3253360f668b35d905edc36e67197261dbc00a6572e5c28196",
+            "path": "build-pk49-current/release-inputs-ec4b3324/world-smoke/client-loaded-modules.log",
+            "sha256": "a160684e4679fe978af7ef9c6171df2eaaf263386ee851a21205ec8698870c7c",
             "bytes": 1679
           },
           "c2s_bin": {
-            "path": "build-pk49-current/release-inputs-464dc008/world-smoke/wire-0-c2s.bin",
-            "sha256": "3ad2dbf42ef3b09e55ba2c740cd854ffcc9e34721cb18d4c42dabdd17e2707aa",
+            "path": "build-pk49-current/release-inputs-ec4b3324/world-smoke/wire-0-c2s.bin",
+            "sha256": "bd362f3a048340b47e2c64c7c0360ae6fdcc5803997680be4b668088d1285797",
             "bytes": 211
           },
           "c2s_jsonl": {
-            "path": "build-pk49-current/release-inputs-464dc008/world-smoke/wire-0-c2s.jsonl",
-            "sha256": "cfa9c941a6b7c8e1347170d3672e9777d3662f708afa5fc39fb0fd4ee9f1f635",
+            "path": "build-pk49-current/release-inputs-ec4b3324/world-smoke/wire-0-c2s.jsonl",
+            "sha256": "a2145b0c8f9ea26049de2e00a5c30698d04881afa1578c636ee0ca2ff89990ae",
             "bytes": 862
           },
           "s2c_bin": {
-            "path": "build-pk49-current/release-inputs-464dc008/world-smoke/wire-0-s2c.bin",
-            "sha256": "796ab3b4f6ee80f5e3f9062af1ac0368e259e3960b2f828a1dd91a5c37ba2114",
-            "bytes": 2967
+            "path": "build-pk49-current/release-inputs-ec4b3324/world-smoke/wire-0-s2c.bin",
+            "sha256": "861b38bbe0f4a6a845230300ca2b61e6482d92113958b29d9f7c6acc2d17ac29",
+            "bytes": 2900
           },
           "s2c_jsonl": {
-            "path": "build-pk49-current/release-inputs-464dc008/world-smoke/wire-0-s2c.jsonl",
-            "sha256": "1cf1e8593b7e759acf478fd0a105bcf24f01ef3ecbc2cc8411a04f284534b032",
-            "bytes": 1312
+            "path": "build-pk49-current/release-inputs-ec4b3324/world-smoke/wire-0-s2c.jsonl",
+            "sha256": "e4e6348de24b54d3ce7cb0d54792166481a14c4723d130ebe25592ab63b7ad4a",
+            "bytes": 1252
           },
           "fixture_errors": {
-            "path": "build-pk49-current/release-inputs-464dc008/world-smoke/errors.log",
+            "path": "build-pk49-current/release-inputs-ec4b3324/world-smoke/errors.log",
             "sha256": "1d581364d1c6e1859de03040ec90d3a6660c9850fe907b220dadfa903105447f",
             "bytes": 97
           },
           "emotion_command_result": {
-            "path": "build-pk49-current/release-inputs-464dc008/world-smoke/emotion-command-result.json",
-            "sha256": "9563a24464fb1e21910e96e4dee238f915a5dea46c80ea85440f6a963a7e626f",
+            "path": "build-pk49-current/release-inputs-ec4b3324/world-smoke/emotion-command-result.json",
+            "sha256": "131cb0c31017ca38a13203a19d0a76f5b10a92806931f31dda7fa678c956b3b4",
             "bytes": 720
           },
           "emotion_normal_export": {
-            "path": "build-pk49-current/release-inputs-464dc008/world-smoke/emotion-normal-export.txt",
+            "path": "build-pk49-current/release-inputs-ec4b3324/world-smoke/emotion-normal-export.txt",
             "sha256": "26b5f2bca3dfc1eb135fd886d4b5520650722ecbcb4f33b8eb8a4712552d965f",
             "bytes": 320
           },
           "emotion_battle_export": {
-            "path": "build-pk49-current/release-inputs-464dc008/world-smoke/emotion-battle-export.txt",
+            "path": "build-pk49-current/release-inputs-ec4b3324/world-smoke/emotion-battle-export.txt",
             "sha256": "26f5a121e87cbaa49667009431022858f3b35572f77659d263bfb81cb8cf36c4",
             "bytes": 110
           },
           "guild_chat_result": {
-            "path": "build-pk49-current/release-inputs-464dc008/world-smoke/guild-chat-result.json",
+            "path": "build-pk49-current/release-inputs-ec4b3324/world-smoke/guild-chat-result.json",
             "sha256": "2f6ef2f60a1ba039e8b7fa214bd71de7124d4de588126845fc8a09ba74d0b489",
             "bytes": 332
           }
@@ -988,7 +1082,7 @@
     ]
   },
   "companion_startup_wire_capture": {
-    "client_sha256": "239ea6cbdc8d70c7ae73b5f2698947a70234f692b5c1c53f6036f50674197579",
+    "client_sha256": "fee1b3fe78618222ef032f44bf360e53bfba4f236c0bb075a7eb84ba5c447dbb",
     "runs": 1,
     "full_initial_snapshots": 1,
     "startup_opcodes": [
@@ -999,8 +1093,8 @@
     "earlier_delta_opcode": "02A2",
     "unpolled_client_logs_with_all_four_opcodes": 1,
     "timeline": {
-      "path": "build-pk49-current/release-inputs-464dc008/world-smoke/companion-timeline.json",
-      "sha256": "b6d0458e05ebdc9f3f61a519dc69576c0a88b0ccb301672b1490eaa91a1b4764",
+      "path": "build-pk49-current/release-inputs-ec4b3324/world-smoke/companion-timeline.json",
+      "sha256": "11926b66fe41967ae35ed0dff4e1a0be5197203b1ca2c55408170cc07d915df5",
       "bytes": 8941
     }
   },
@@ -1926,199 +2020,199 @@
   },
   "archive_companion_skill": {
     "result": {
-      "path": "build-pk49-current/release-inputs-464dc008/archive-companion-skill/cast-result.json",
-      "sha256": "b6ed70319c8ecf9bd55407b5e0e8e6c74466c777acf9fe3cfb3223a48ad960c6",
+      "path": "build-pk49-current/release-inputs-ec4b3324/archive-companion-skill/cast-result.json",
+      "sha256": "fe290b74fea6505bbc6c269c06cdb3912206d5d9a0240575ba5207542756b373",
       "bytes": 829
     },
     "client_trace": {
-      "path": "build-pk49-current/release-inputs-464dc008/archive-companion-skill/client.log",
-      "sha256": "a4dbaa451bcfe92f3fc84bcae178046a40222234d957130038ddf7bb9da430b1",
-      "bytes": 828707
+      "path": "build-pk49-current/release-inputs-ec4b3324/archive-companion-skill/client.log",
+      "sha256": "6a8f3d15d0c339417e57de08179d390f36cbb2caf0b157fc7eb4fc2bb02e7936",
+      "bytes": 820487
     },
     "c2s_bin": {
-      "path": "build-pk49-current/release-inputs-464dc008/archive-companion-skill/wire-0-c2s.bin",
-      "sha256": "e07adc972edebe38d97acf26143419afa437c8eaad61cbf37fdd7530eac02ca9",
+      "path": "build-pk49-current/release-inputs-ec4b3324/archive-companion-skill/wire-0-c2s.bin",
+      "sha256": "f4b31ca757674d75bb425301774864a4073314bd1390250efae1650fb81c9031",
       "bytes": 193
     },
     "s2c_bin": {
-      "path": "build-pk49-current/release-inputs-464dc008/archive-companion-skill/wire-0-s2c.bin",
-      "sha256": "c49a4b36fb51caa9ad0bb0f6dc2bb884669305f4c225b3fcd688f1df44d12b96",
+      "path": "build-pk49-current/release-inputs-ec4b3324/archive-companion-skill/wire-0-s2c.bin",
+      "sha256": "c34ddbaa95a145b898b400080e00e369056ff7cbedcfabbb65b9b76d57586baf",
       "bytes": 2228
     },
     "c2s_jsonl": {
-      "path": "build-pk49-current/release-inputs-464dc008/archive-companion-skill/wire-0-c2s.jsonl",
-      "sha256": "accc9882210e39a7341d60d3d2d4278defd309f7857635196377fa7d17980eb7",
+      "path": "build-pk49-current/release-inputs-ec4b3324/archive-companion-skill/wire-0-c2s.jsonl",
+      "sha256": "94423d1c0607b47fbd73b13192a7713fac3853a1b886ae75f0a19cdd177da910",
       "bytes": 930
     },
     "s2c_jsonl": {
-      "path": "build-pk49-current/release-inputs-464dc008/archive-companion-skill/wire-0-s2c.jsonl",
-      "sha256": "f218c1c421bf11d4a9a0e1c5f523311688c0ca4ce7164305ae25882d89b30a38",
+      "path": "build-pk49-current/release-inputs-ec4b3324/archive-companion-skill/wire-0-s2c.jsonl",
+      "sha256": "c8bc0deabd7741e4cdc3d3b85adef80c2619fb6533fa4a2871c3cd71c2b01e77",
       "bytes": 1072
     },
     "scenario_ui_settings": {
-      "path": "build-pk49-current/release-inputs-464dc008/archive-companion-skill/scenario-ui-settings.txt",
+      "path": "build-pk49-current/release-inputs-ec4b3324/archive-companion-skill/scenario-ui-settings.txt",
       "sha256": "c9eadb5e91ee64415524808f21d624ba51b95c1d91a94115026232f0899da291",
       "bytes": 103
     },
     "map_service_output": {
-      "path": "build-pk49-current/release-inputs-464dc008/archive-companion-skill/map.log",
+      "path": "build-pk49-current/release-inputs-ec4b3324/archive-companion-skill/map.log",
       "sha256": "4c732ca0927d7757426a4491b618bcd0e8b70b762c9f67cfa61ab9fa026dd5fc",
       "bytes": 95156
     },
     "metadata_probe_output": {
-      "path": "build-pk49-current/release-inputs-464dc008/archive-companion-skill/metadata-probe.log",
+      "path": "build-pk49-current/release-inputs-ec4b3324/archive-companion-skill/metadata-probe.log",
       "sha256": "87739c8395bb4da39bd53fcf06a08bf334a05a185a8fcb1532966f866312fbf9",
       "bytes": 96
     },
     "fixture_output": {
-      "path": "build-pk49-current/release-inputs-464dc008/archive-companion-skill/companion-archive-skill-464dc008-world.log",
-      "sha256": "190a2a190519f97adff55b02be2fbeb11fb6a90eef79d72d66abcc8ec27ba3f0",
-      "bytes": 360
+      "path": "build-pk49-current/release-inputs-ec4b3324/archive-companion-skill/companion-archive-skill-ec4b3324-world.log",
+      "sha256": "de9f4a5d4ad223e7451be816166ef575b69cd534056785c9112694b84bdc2586",
+      "bytes": 359
     },
     "fixture": {
-      "path": "build-pk49-current/release-inputs-464dc008/archive-companion-skill/verify-companion-archive-skill-464dc008.py",
-      "sha256": "f4fd06529c31c68a365d92d78d43544fe4b1c287e9631ffc1419ba7c7f4dfab3",
-      "bytes": 10381
+      "path": "build-pk49-current/release-inputs-ec4b3324/archive-companion-skill/verify-companion-archive-skill-ec4b3324.py",
+      "sha256": "b4e3faa53caaaacfba4008bf9c617974cf8ac6dd7079c4aaad4909ca46178deb",
+      "bytes": 10373
     },
     "driver": {
-      "path": "build-pk49-current/release-inputs-464dc008/archive-companion-skill/drive-companion-archive-skill-464dc008.py",
-      "sha256": "6419a2bebb2be87b3f3ca91189f90ead6b0f3bfe419b319025efb1786eb57e6d",
+      "path": "build-pk49-current/release-inputs-ec4b3324/archive-companion-skill/drive-companion-archive-skill-ec4b3324.py",
+      "sha256": "683cbaa5d67e29f6503de9e324fd455e98219f2d39dfa00d52f3ae1a444c3d2f",
       "bytes": 8682
     },
     "launcher": {
-      "path": "build-pk49-current/release-inputs-464dc008/archive-companion-skill/drive-companion-archive-skill-464dc008.ps1",
-      "sha256": "f8c04ec995a694365678488cc6fcd1e63372d3e3bcb6891ae3a882a5705653a7",
+      "path": "build-pk49-current/release-inputs-ec4b3324/archive-companion-skill/drive-companion-archive-skill-ec4b3324.ps1",
+      "sha256": "226ba8582c91e259c553a5ef63853626ebe640352b149691af72db72d193c84a",
       "bytes": 2386
     }
   },
   "archive_mercenary_skill": {
     "result": {
-      "path": "build-pk49-current/release-inputs-464dc008/archive-mercenary-skill/cast-result.json",
-      "sha256": "deeed5c63671ad970f4d4c22a1bad6819a194de5dfafd72e684af0c7276ddab7",
+      "path": "build-pk49-current/release-inputs-ec4b3324/archive-mercenary-skill/cast-result.json",
+      "sha256": "c2f52bf3c25821c0a736043c057eb3819e8e0debfad5245783df4488010eac64",
       "bytes": 877
     },
     "client_trace": {
-      "path": "build-pk49-current/release-inputs-464dc008/archive-mercenary-skill/client.log",
-      "sha256": "0dbab1abe463b7cae7f2b8a04451855474b309ff3dcb55595dc457aec83fae10",
-      "bytes": 777173
+      "path": "build-pk49-current/release-inputs-ec4b3324/archive-mercenary-skill/client.log",
+      "sha256": "5b20e43136335aea307aa9bbdad986f654b3d2b73b5d624c64c0e9a978b07e9d",
+      "bytes": 770417
     },
     "c2s_bin": {
-      "path": "build-pk49-current/release-inputs-464dc008/archive-mercenary-skill/wire-0-c2s.bin",
-      "sha256": "0d6543267131df1d2d513ca49e691da082c71615dba560ec85e4d0c87f65d0d9",
+      "path": "build-pk49-current/release-inputs-ec4b3324/archive-mercenary-skill/wire-0-c2s.bin",
+      "sha256": "a916e1c9716efdd412f76e41d85604ab3643aae357cc5d217571bb14958cdb9e",
       "bytes": 171
     },
     "s2c_bin": {
-      "path": "build-pk49-current/release-inputs-464dc008/archive-mercenary-skill/wire-0-s2c.bin",
-      "sha256": "a9a799728490946c7893a96a3c341384176b9db0ae65baada11d513a99ed42b3",
+      "path": "build-pk49-current/release-inputs-ec4b3324/archive-mercenary-skill/wire-0-s2c.bin",
+      "sha256": "66c016968e8e87f098a8d73072eeac28a9c8348b6b4d69653d670fdbd046e7e2",
       "bytes": 1903
     },
     "c2s_jsonl": {
-      "path": "build-pk49-current/release-inputs-464dc008/archive-mercenary-skill/wire-0-c2s.jsonl",
-      "sha256": "f3ed48a5fa03395f7d261de1866b5a5d2a0b647d53f79bd3b943a6bf61268caa",
+      "path": "build-pk49-current/release-inputs-ec4b3324/archive-mercenary-skill/wire-0-c2s.jsonl",
+      "sha256": "98baba2eb1e41adc461e1035a0a7dc49387d11d5edf2cbfbc39672f1aca0521c",
       "bytes": 813
     },
     "s2c_jsonl": {
-      "path": "build-pk49-current/release-inputs-464dc008/archive-mercenary-skill/wire-0-s2c.jsonl",
-      "sha256": "952ab84c601c0665a5933afe28a4a00aed145089a0f4ecabdd9c5988cad5e412",
+      "path": "build-pk49-current/release-inputs-ec4b3324/archive-mercenary-skill/wire-0-s2c.jsonl",
+      "sha256": "ec54f08f4bbacbe26d29123ea80bcf3a7b7900c6f19844949142122748c5c1d9",
       "bytes": 771
     },
     "scenario_ui_settings": {
-      "path": "build-pk49-current/release-inputs-464dc008/archive-mercenary-skill/scenario-ui-settings.txt",
+      "path": "build-pk49-current/release-inputs-ec4b3324/archive-mercenary-skill/scenario-ui-settings.txt",
       "sha256": "8c69d3554ceb838db4969f313dc300cb7e12a0f97baf0576b19fce4709f5d235",
       "bytes": 78
     },
     "map_service_output": {
-      "path": "build-pk49-current/release-inputs-464dc008/archive-mercenary-skill/map.log",
+      "path": "build-pk49-current/release-inputs-ec4b3324/archive-mercenary-skill/map.log",
       "sha256": "4c732ca0927d7757426a4491b618bcd0e8b70b762c9f67cfa61ab9fa026dd5fc",
       "bytes": 95156
     },
     "fixture_output": {
-      "path": "build-pk49-current/release-inputs-464dc008/archive-mercenary-skill/companion-double-strafe-464dc008-world.log",
-      "sha256": "3d990318deb20a18f81816ad5c7106d70102987813a054042e53992c855948ba",
+      "path": "build-pk49-current/release-inputs-ec4b3324/archive-mercenary-skill/companion-double-strafe-ec4b3324-world.log",
+      "sha256": "f875a34ee53d1b73372c0e7fe4105c53a8a6fc67a56b8bf822c7f4cd04e583b0",
       "bytes": 339
     },
     "fixture": {
-      "path": "build-pk49-current/release-inputs-464dc008/archive-mercenary-skill/verify-companion-double-strafe-464dc008.py",
-      "sha256": "8c464c69fbe39585ac99fa8453c6aec6963e37570f8c23bb04ab338df6fdf87b",
-      "bytes": 10448
+      "path": "build-pk49-current/release-inputs-ec4b3324/archive-mercenary-skill/verify-companion-double-strafe-ec4b3324.py",
+      "sha256": "c45c9b7b67aae93e05eb10e77959da860b59d5b35edbd9baf1c6b4455f9b85ae",
+      "bytes": 10400
     },
     "driver": {
-      "path": "build-pk49-current/release-inputs-464dc008/archive-mercenary-skill/drive-companion-double-strafe-464dc008.py",
-      "sha256": "82fca064e561d1fb1e4358b09856bad80f4f6181a58d5f8f41bff92daf38c3b2",
+      "path": "build-pk49-current/release-inputs-ec4b3324/archive-mercenary-skill/drive-companion-double-strafe-ec4b3324.py",
+      "sha256": "595a624cd0764deb713799ac9b2f49005b959c9301ee7b7644ef74c9bd2e3d46",
       "bytes": 8682
     },
     "launcher": {
-      "path": "build-pk49-current/release-inputs-464dc008/archive-mercenary-skill/drive-companion-double-strafe-464dc008.ps1",
-      "sha256": "96396ca28684cd9db4f610ee254974eb2cc4a340417f8e82fd8840ee325daf3a",
+      "path": "build-pk49-current/release-inputs-ec4b3324/archive-mercenary-skill/drive-companion-double-strafe-ec4b3324.ps1",
+      "sha256": "feb3c7219694a1ed8f3ff151c38ac2e13971566a22381a9a1926b5aecebf24d3",
       "bytes": 2363
     }
   },
   "archive_mercenary_ground_skill": {
     "result": {
-      "path": "build-pk49-current/release-inputs-464dc008/archive-mercenary-ground-skill/cast-result.json",
-      "sha256": "0e331e179b80a74e7c76e260f85f8f83d50069f5e3d0cef5ca04c7c5307cd2be",
+      "path": "build-pk49-current/release-inputs-ec4b3324/archive-mercenary-ground-skill/cast-result.json",
+      "sha256": "8ee79c6649f424ef43da0c9b6f89a456eb76c4dbe244716d2585758fa845ef97",
       "bytes": 1105
     },
     "client_trace": {
-      "path": "build-pk49-current/release-inputs-464dc008/archive-mercenary-ground-skill/client.log",
-      "sha256": "908002f2a26245a2d2f744140ffe0c0c5f46340fe8740f3956e645e0cbc0838c",
-      "bytes": 1121048
+      "path": "build-pk49-current/release-inputs-ec4b3324/archive-mercenary-ground-skill/client.log",
+      "sha256": "a0c49562603fb871184aeb3be0c35b4d651470677efe7a8f5ae7224f7cbcdf57",
+      "bytes": 1055208
     },
     "c2s_bin": {
-      "path": "build-pk49-current/release-inputs-464dc008/archive-mercenary-ground-skill/wire-0-c2s.bin",
-      "sha256": "4a6c268211c1b1326976f9b9a61a6bc6d57c8330c1af3c615fc0e04cc5248280",
+      "path": "build-pk49-current/release-inputs-ec4b3324/archive-mercenary-ground-skill/wire-0-c2s.bin",
+      "sha256": "ba2612ff7235bada286a0a0486c336a8038d573a8b54157f1653f5e013383cb9",
       "bytes": 197
     },
     "s2c_bin": {
-      "path": "build-pk49-current/release-inputs-464dc008/archive-mercenary-ground-skill/wire-0-s2c.bin",
-      "sha256": "1b237f2f65344ed0f1036c4e09a858afe65405012895cfabc104053bf08783a4",
-      "bytes": 1825
+      "path": "build-pk49-current/release-inputs-ec4b3324/archive-mercenary-ground-skill/wire-0-s2c.bin",
+      "sha256": "16ab3c7796efe03153fad354671b5a039150ae5a33462585349d46d44f971604",
+      "bytes": 1833
     },
     "c2s_jsonl": {
-      "path": "build-pk49-current/release-inputs-464dc008/archive-mercenary-ground-skill/wire-0-c2s.jsonl",
-      "sha256": "67a0dac1e04557551716b39865f50d6aba61e1155f960eb5311ecd14539cb4aa",
+      "path": "build-pk49-current/release-inputs-ec4b3324/archive-mercenary-ground-skill/wire-0-c2s.jsonl",
+      "sha256": "27d04fa5b867a93c997481ff79fe6dff92c93d8de1880208d3fa02f9d5160a51",
       "bytes": 462
     },
     "s2c_jsonl": {
-      "path": "build-pk49-current/release-inputs-464dc008/archive-mercenary-ground-skill/wire-0-s2c.jsonl",
-      "sha256": "bbd3e7835841a1638bd92162d3849dc319bc0ec333284c318765c39a7313cd1f",
-      "bytes": 592
+      "path": "build-pk49-current/release-inputs-ec4b3324/archive-mercenary-ground-skill/wire-0-s2c.jsonl",
+      "sha256": "b0fd02e29f204c70fb9ebff045886f474b5c6e8e71ed4ec7d35a80ca62247721",
+      "bytes": 651
     },
     "scenario_ui_settings": {
-      "path": "build-pk49-current/release-inputs-464dc008/archive-mercenary-ground-skill/scenario-ui-settings.txt",
+      "path": "build-pk49-current/release-inputs-ec4b3324/archive-mercenary-ground-skill/scenario-ui-settings.txt",
       "sha256": "8c69d3554ceb838db4969f313dc300cb7e12a0f97baf0576b19fce4709f5d235",
       "bytes": 78
     },
     "map_service_output": {
-      "path": "build-pk49-current/release-inputs-464dc008/archive-mercenary-ground-skill/map.log",
+      "path": "build-pk49-current/release-inputs-ec4b3324/archive-mercenary-ground-skill/map.log",
       "sha256": "4c732ca0927d7757426a4491b618bcd0e8b70b762c9f67cfa61ab9fa026dd5fc",
       "bytes": 95156
     },
     "fixture_output": {
-      "path": "build-pk49-current/release-inputs-464dc008/archive-mercenary-ground-skill/companion-arrow-shower-464dc008-world.log",
-      "sha256": "3106958a5182c1641eeb4d9f2371f00abf0ee5eeb8ad3f5447fbb400ab4e571a",
-      "bytes": 359
+      "path": "build-pk49-current/release-inputs-ec4b3324/archive-mercenary-ground-skill/companion-arrow-shower-ec4b3324-world.log",
+      "sha256": "2cb2cf7d97bf91e7543fca2eb9933a2fd34944044e8ff5fbd859d9405cf967ce",
+      "bytes": 360
     },
     "fixture": {
-      "path": "build-pk49-current/release-inputs-464dc008/archive-mercenary-ground-skill/verify-companion-arrow-shower-464dc008.py",
-      "sha256": "1d685552efccbfa196ac8e7ef5c78eeee22631fdf62a6e1bb52926f967486cda",
-      "bytes": 10872
+      "path": "build-pk49-current/release-inputs-ec4b3324/archive-mercenary-ground-skill/verify-companion-arrow-shower-ec4b3324.py",
+      "sha256": "430d9fb6ad0a2e100e8385de67de1c5961a7024107ba416df3ca9b9934050b3f",
+      "bytes": 10824
     },
     "driver": {
-      "path": "build-pk49-current/release-inputs-464dc008/archive-mercenary-ground-skill/drive-companion-arrow-shower-464dc008.py",
-      "sha256": "b39318da028dfdbf6aa16278a3279817a6fed83525152e9d47232e214365bed5",
+      "path": "build-pk49-current/release-inputs-ec4b3324/archive-mercenary-ground-skill/drive-companion-arrow-shower-ec4b3324.py",
+      "sha256": "b039e7103ce7d04ae3846abea86bc0ac8bb2dc316e7612eb798be6099a67852e",
       "bytes": 8777
     },
     "launcher": {
-      "path": "build-pk49-current/release-inputs-464dc008/archive-mercenary-ground-skill/drive-companion-arrow-shower-464dc008.ps1",
-      "sha256": "e0a39eb3a4ad1a57011506b01036af49e79f78fd8d720a629fb6d234e1a0391b",
+      "path": "build-pk49-current/release-inputs-ec4b3324/archive-mercenary-ground-skill/drive-companion-arrow-shower-ec4b3324.ps1",
+      "sha256": "4b84288b1603191414a5eee15ccc4436093492a04fedfbcbb9322c68e819442f",
       "bytes": 2355
     }
   },
   "independent_windows_reproduction": {
-    "path": "build-pk49-current/release-inputs-464dc008/independent-build-evidence.json",
-    "bytes": 14451,
-    "sha256": "4b5b05f328adf7bafcb45e916a733b99ea94edfeb39ffb1bacc546ec84bf16d5"
+    "path": "build-pk49-current/release-inputs-ec4b3324/independent-build-evidence.json",
+    "sha256": "6fa4a49d9ff3a64f640a12ad5b8a2248b16787bbfb1c3e6e6d0bdf76d5ea05f7",
+    "bytes": 14781
   },
   "isolated_who_count": {
     "client": {

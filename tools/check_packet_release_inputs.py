@@ -271,11 +271,29 @@ def verify_independent_windows_build(record, candidate):
             verify_file(item)
     world = build["isolated_selected_world"]
     verify_file(world["test_log"])
-    verify_file(world["client_trace"])
+    selected_trace = verify_file(world["client_trace"])
     artifacts = {Path(item["path"]).name: verify_file(item) for item in world["artifacts"]}
     emotion = json.loads(artifacts["emotion-command-result.json"].read_text(encoding="utf-8"))
     require(emotion["client_sha256"] == build["candidate"]["sha256"],
             "independent build world capture belongs to a different executable")
+    if "alternate_roster_refresh" in build:
+        selected = selected_trace.read_text(encoding="utf-8", errors="replace")
+        require(selected.count("recv trace id=0x099D size=328") == 1
+                and selected.count("recv trace id=0x099D size=4 ") == 1,
+                "selected client's 108-byte roster refresh is missing")
+        alternate = build["alternate_roster_refresh"]
+        require(alternate["client"] == build["candidate"] and alternate["packetver"] == 20100623,
+                "rename-capable roster capture belongs to different release inputs")
+        for service in alternate["services"]:
+            verify_file(service)
+        verify_file(alternate["output"])
+        trace = verify_file(alternate["trace"]).read_text(encoding="utf-8", errors="replace")
+        require(trace.count("recv trace id=0x099D size=340") == 2
+                and trace.count("recv trace id=0x099D size=4 ") == 2
+                and "trace recv id=0x07D9 len=268" in trace
+                and "map loading finished world='prontera.rsw'" in trace
+                and "trace recv id=0x0087 len=12" in trace and "WinMain returning 0" in trace,
+                "rename-capable client's refresh, map entry, or clean exit is missing")
 
     runs = build["regression_reports"]
     require(len(runs) == 2 and {run["suite"] for run in runs} == {"application", "standalone"},
