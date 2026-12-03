@@ -7370,3 +7370,9 @@ Commit subject `fix(PK09.21): preserve Tip carriage-return spacing`.
 The Tip shares the selected item-row splitter with the NPC viewer. It resolves identified item names and carries the first charset tag across split rows. Three focused Windows checks passed, and the native and QML captures show the identified name and wrapped Cyrillic row. [Tip marker evidence](evidence/PK09.21-tip-window.md#item-name-rows-and-charset-markers)
 
 Commit subject `fix(PK09.21): route Tip item and charset markers`.
+
+## 2026-12-03 — PK45.03 live spirit-sphere rendering
+
+The isolated selected server sent the Monk’s `01D0` counts from one through five and then zero on absorption. The packaged Windows client drew the positive counts and returned to a clear baseline after absorption. The visual-effects-off run received the same counts with no orbital glow. Three focused checks passed. [Sphere evidence](evidence/PK45.03-spirits-01d0.md#isolated-windows-sphere-playback)
+
+Commit subject `packet(PK45.03): verify isolated spirit-sphere rendering`.
