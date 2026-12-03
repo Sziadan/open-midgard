@@ -7238,3 +7238,9 @@ Commit subject `fix(PK14.06): retire player actions before the map handoff`.
 The pinned selected server refused a bow attack without ammunition, confirmed the arrow index with `013C` before the `013B` success notice, and consumed one arrow when the Archer retried and defeated the target. A second peer received the hit and removal without receiving the Archer's ammo replies. The production replay remains the client-side evidence for notices and retry state. [Live packet sequence and reproduction command](evidence/PK45.03-action-failure.md#live-selected-server-ammunition-workflow)
 
 Commit subject `packet(PK45.03): verify live ammunition refusal and equip`.
+
+## 2026-12-03 — PK45.03 packaged Windows ammunition interaction
+
+The muted staged Windows client verified a bow attack refusal, equipped arrows by double-clicking the item in Inventory, and hit the same target on retry. It exported the refusal and the equip notice in order. The independent observer verified damage and self-only ammo results. Screen capture returned a blank frame, so visual notice rendering remains open. [Packaged ammunition evidence](evidence/PK45.03-action-failure.md#packaged-windows-ammunition-interaction)
+
+Commit subject `packet(PK45.03): verify packaged Windows ammunition interaction`.
