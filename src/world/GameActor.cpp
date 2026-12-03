@@ -1732,6 +1732,12 @@ bool IsTransientActionActive(const CGameActor& actor, CActRes* actRes, int actio
         return false;
     }
 
+    // The idle state advances one-shot actions such as pet Performance with
+    // m_motionSpeed. Keep rendering those frames until it restores the idle action.
+    if (actor.m_stateId == 0 && actor.m_motionType == 1) {
+        return true;
+    }
+
     // Ref CPc::SetState(8) holds action 96; ProcessState(8) does not end it
     // when the clip finishes. Keep that pose until a server state transition.
     if (actor.m_stateId == kGameActorCastingStateId) {

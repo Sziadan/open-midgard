@@ -7104,3 +7104,9 @@ Commit subject `test(PK46.02): verify live pet Performance loot release`.
 The muted Windows observer saw the Poring pick up the first Red Potion and render the returned potion at a new position under a new floor ID. The observer's wire sequence matched the owner's, and the focused pet lifecycle check passed. The observer's Performance animation still needs a capture with the pet idle and unobscured. [Observer evidence](evidence/PK46.02-pet-request-crosswalk.md#nearby-windows-observer-sees-the-re-drop)
 
 Commit subject `test(PK46.02): verify observer pet loot rendering`.
+
+## 2026-12-03 — PK46.02 pet Performance frame timing
+
+The muted Windows observer exposed a restart in Performance value 1 when the directional ACT delay differed from the base delay. The billboard now uses the one-shot frame until the actor returns to idle. The observer trace advanced through every frame of all four variants across 12 requests. The focused render regression reproduced the restart before the fix and passed afterward. The pet lifecycle and follow-wire checks passed. [Observer animation evidence](evidence/PK46.02-pet-request-crosswalk.md#nearby-windows-observer-plays-all-four-variants)
+
+Commit subject `fix(PK46.02): preserve pet Performance frame timing`.

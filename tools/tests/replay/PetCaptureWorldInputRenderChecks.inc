@@ -100,6 +100,35 @@
                 +" action="+std::to_string(monster.m_curAction)+" base="+std::to_string(monster.m_baseAction)
                 +" job="+g_session.GetJobName(monster.m_job));
         }
+        {
+            auto* const idleAct = monster.m_cachedNonPcActRes;
+            const auto* const idleMotion = idleAct->GetMotion(0, 0);
+            Require(idleMotion != nullptr, "synthetic pet idle frame is missing");
+            const float idleRotation = monster.m_roty;
+            monster.m_roty = 180.0f;
+            constexpr int performanceBase = 40;
+            const int directionalAction = performanceBase + monster.Get8Dir(monster.m_roty);
+            Require(directionalAction != performanceBase, "pet timing fixture needs a directional action");
+            CActRes performanceAct;
+            performanceAct.actions = idleAct->actions;
+            performanceAct.actions.resize(performanceBase + 8);
+            performanceAct.m_delay.resize(performanceAct.actions.size(), 4.0f);
+            performanceAct.m_delay[directionalAction] = 2.5f;
+            performanceAct.actions[directionalAction].motions.assign(16, *idleMotion);
+            monster.m_cachedNonPcActRes = &performanceAct;
+            monster.m_pkState = 1;
+            monster.SetState(0);
+            monster.m_stateStartTick -= 1100;
+            monster.ProcessMotion();
+            const int actorFrame = monster.m_curMotion;
+            const bool keptActorFrame = monster.EnsureBillboardTexture(camera.GetCameraLongitude())
+                && monster.m_cachedBillboardBodyAction == directionalAction
+                && monster.m_cachedBillboardHeadMotion == actorFrame;
+            monster.m_cachedNonPcActRes = idleAct;
+            monster.m_roty = idleRotation;
+            monster.SetState(0);
+            Require(actorFrame >= 11 && keptActorFrame, "pet Performance renderer restarted the directional clip");
+        }
         world.EnsureBillboardFrameCache(camera.GetViewMatrix(),camera.GetCameraLongitude());
         const auto entry=std::find_if(world.m_billboardFrameEntries.begin(),world.m_billboardFrameEntries.end(),
             [&](const CWorld::BillboardScreenEntry& candidate){return candidate.actor==&monster;});
