@@ -15,3 +15,7 @@ target_include_directories(ro_network PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})
 target_link_libraries(ro_network PUBLIC
     ro_core
 )
+
+if(WIN32)
+    target_link_libraries(ro_network PRIVATE ws2_32)
+endif()
