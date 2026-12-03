@@ -2,6 +2,8 @@
 
 ## Next packet checkpoint
 
+PK46.02 isolated the selected server's Teleport refusal immediately after a repeat attack. The diagnostic reply is `0110` cause four. Sending `0118` before the cast still leaves the active delay in force, and retry after the delay opens the chooser. Preserve the original self-skill send order. [Selected skill-interval evidence](evidence/PK46.02-map-stop-attack-0118.md#selected-server-skill-interval-refusal)
+
 PK47.04 verified the June 2009 Renewal `0446` quest marker receiver and classified that identity as inactive for the selected profile. Five original client samples also establish the `043E` cooldown list layout. Its dated server writer or wire capture still needs evidence. [Historical receiver checks](evidence/PK47.04-2009-sakexe-roster-routing.md#cooldown-and-quest-marker-receivers)
 
 PK45.03 restored the selected sixteenth-cell placement for `009D` and `009E`. The floor replay checks the positions of existing and newly dropped items, plus a refresh of the same object. Include this runtime change in the next release stage. [Ground-item evidence](evidence/PK45.03-ground-item-entry.md#ground-item-subcell-placement)

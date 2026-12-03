@@ -2014,7 +2014,7 @@
         "docs/packets/evidence/PK27-prompt-skin-zip.md",
         "docs/packets/evidence/PK27-prompt-picker.md"
       ],
-      "commit_subject": "packet(PK46.02): validate selected whisper wire limits"
+      "commit_subject": "test(PK46.02): verify Teleport skill interval after repeat attacks"
     },
     "PK46.03": {
       "status": "COMPLETED",
