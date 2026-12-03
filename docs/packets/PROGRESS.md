@@ -7098,3 +7098,9 @@ Commit subject `test(PK46.02): verify loyal pet performance variants`.
 The isolated selected Poring picked up a Red Potion. The muted Windows owner selected Performance and saw the item reappear under a new floor ID. The owner and observer captures matched across pickup, re-drop, and an empty-buffer repeat without a duplicate. The focused pet lifecycle check passed. [Pet loot evidence](evidence/PK46.02-pet-request-crosswalk.md#performance-releases-stored-pet-loot)
 
 Commit subject `test(PK46.02): verify live pet Performance loot release`.
+
+## 2026-12-03 — PK46.02 nearby Windows pet loot observer
+
+The muted Windows observer saw the Poring pick up the first Red Potion and render the returned potion at a new position under a new floor ID. The observer's wire sequence matched the owner's, and the focused pet lifecycle check passed. The observer's Performance animation still needs a capture with the pet idle and unobscured. [Observer evidence](evidence/PK46.02-pet-request-crosswalk.md#nearby-windows-observer-sees-the-re-drop)
+
+Commit subject `test(PK46.02): verify observer pet loot rendering`.
