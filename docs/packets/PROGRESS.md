@@ -7328,3 +7328,9 @@ Commit subject `fix(PK28): defer companion attacks through the casting loop`.
 Right-clicking to cancel a skill cursor or approach now suppresses context-menu and camera double-click handling on release. The focused companion replay checks both cancellation routes and the next ordinary right-click.
 
 Commit subject `fix(PK28): consume the right-click skill cancellation gesture`.
+
+## 2026-12-03 — PK49.04 updated reproducible Windows candidate
+
+Two clean Windows builds of the current fixes matched byte for byte. The exact staged executable entered Prontera, cancelled the mercenary aim, and cast rank-2 Double Strafe after rearming. The runtime evidence records one cast, 536 damage, and the 12 SP debit with sound effects muted.
+
+Commit subject `packet(PK49.04): pin updated companion input candidate`.

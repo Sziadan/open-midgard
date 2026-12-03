@@ -1150,18 +1150,23 @@ def verify_focused_windows_reproduction(record):
                 f"{name} lacks Windows world entry or clean exit")
 
 
-def verify_isolated_pickup_reproduction(record):
+def verify_staged_windows_reproduction(record):
     build = verify_windows_reproduction_files(record)
     for artifacts in build["independent_build_output"].values():
         arguments = (ROOT / artifacts["configure_arguments"]["path"]).read_text(encoding="utf-8-sig")
         require("-DRO_ENABLE_DEV_DEPLOY=OFF" in arguments.splitlines(),
-                "pickup reproduction had development deployment enabled")
+                "staged Windows reproduction had development deployment enabled")
 
     client_dir = (ROOT / build["candidate"]["path"]).parent
     inventory = verify_file(build["package_inputs"])
-    for item in json.loads(inventory.read_text(encoding="utf-8")):
+    inputs = json.loads(inventory.read_text(encoding="utf-8"))
+    for item in inputs:
         verify_file(item, client_dir)
+    return build, inputs
 
+
+def verify_isolated_pickup_reproduction(record):
+    build, _ = verify_staged_windows_reproduction(record)
     run = build["isolated_pickup"]
     require(run["client"]["sha256"] == build["candidate"]["sha256"],
             "isolated pickup used a different client executable")
@@ -1182,6 +1187,27 @@ def verify_isolated_pickup_reproduction(record):
     require(evidence["battle_chat"].count(notice) == 1 and notice not in evidence["normal_chat"]
             and evidence["normal_chat"].count(b"You got Pupa Card (1).") == 1,
             "isolated pickup chat exports have the wrong recipients")
+
+
+def verify_isolated_companion_reproduction(record):
+    build, inputs = verify_staged_windows_reproduction(record)
+    fixture = verify_file(build["fixture_client"])
+    verify_file(build["fixture_settings"])
+    require(build["fixture_client"]["sha256"] == build["candidate"]["sha256"],
+            "isolated companion test ran a different client executable")
+    candidate = {
+        "executables": [build["candidate"]],
+        "asset_archives": [item for item in inputs if Path(item["path"]).suffix == ".grf"],
+    }
+    verify_archive_companion_skill(
+        {"candidate": candidate, "archive_mercenary_skill": build["archive_mercenary_skill"]},
+        fixture, "archive_mercenary_skill", 8207, {8207}, b"\x9b\x02", sp_cost=12)
+    result = json.loads(verify_file(build["archive_mercenary_skill"]["result"]).read_text(encoding="utf-8"))
+    require(result["cancelled_before_cast"] and result["server_samples"]["0"] == result["server_samples"]["1"],
+            "isolated companion cancellation changed the sampled server state")
+    run_log = verify_file(build["run_log"])
+    require(b"Packaged mercenary cast used learned rank 2" in run_log.read_bytes(),
+            "isolated companion fixture did not finish")
 
 
 def main():
@@ -1244,6 +1270,8 @@ def main():
         verify_focused_windows_reproduction(manifest["focused_windows_reproduction"])
     if "isolated_pickup_reproduction" in manifest:
         verify_isolated_pickup_reproduction(manifest["isolated_pickup_reproduction"])
+    if "isolated_companion_reproduction" in manifest:
+        verify_isolated_companion_reproduction(manifest["isolated_companion_reproduction"])
     for record in manifest["tracked_inputs"]:
         verify_file(record)
     tracker = json.loads((ROOT / "docs/packets/state.json").read_text(encoding="utf-8"))
@@ -1269,6 +1297,8 @@ def main():
         print("Verified the newer reproducible Windows candidate and its focused dialogue and combat evidence.")
     if "isolated_pickup_reproduction" in manifest:
         print("Verified the reproducible Windows candidate for isolated world entry and shared pickup.")
+    if "isolated_companion_reproduction" in manifest:
+        print("Verified the newer reproducible Windows candidate and its isolated mercenary cast.")
     if "independent_windows_reproduction" in manifest:
         counts = verify_independent_windows_build(manifest["independent_windows_reproduction"], candidate)
         print(f"Verified the independent Windows builds and their regression reports. {counts}")
