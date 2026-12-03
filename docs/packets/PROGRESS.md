@@ -6776,3 +6776,9 @@ The map-server join patch corrects full-width password handling. Three live peer
 ## 2026-12-02 — PK49.02 staged release candidate
 
 Reassembled the selected 17-patch source set and rebuilt the three services. The room wire fixture passed, and the staged Windows client loaded Prontera, applied the shortcut snapshot, and received the walk acknowledgment with package-local Qt and MinGW modules. The fresh runs passed 227 application and 484 standalone checks. The checklist remains open for deploy-specific results. [Release inputs](evidence/PK49.01-current-inputs.json) [Live acceptance checklist](evidence/PK49.02-live-acceptance-checklist.md)
+
+## 2026-12-03 — PK49.01 Windows restage
+
+Pinned `a105deed` after the auction compositor and ground-item placement fixes. The two Release reports verify 227 application and 484 standalone passes. The package loaded its own Qt and MinGW modules, entered Prontera, acknowledged movement and received both companion snapshots after load-end. The same executable reached the auction timeout warning on the isolated services. The archived prior manifest retains all five `247d9a10` companion startup runs. The installed executable observation comes from that prior stage. Matching deployed and physical input acceptance remain open. [Current release inputs](evidence/PK49.01-current-inputs.json) [Isolated results](evidence/PK49.03-release-acceptance-results.md#restaged-windows-world-entry-and-companion-startup)
+
+Commit subject `test(PK49.01): restage the auction and ground placement fixes`.
