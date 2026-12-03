@@ -1,5 +1,13 @@
 # Companion skill lists
 
+## First rank change and Windows casting
+
+In the Windows Vanilmirth fixture, rank 3 Caprice (`8013`) had an unset saved rank. The first minus click armed rank 1 in the packaged `bbb64090` client. The companion control now starts from the displayed effective rank, so the same click arms rank 2. The reference normalizes out-of-range saved ranks to the learned rank when loading the list (`Ref/UIItemWnd.cpp:6843` onward). Replay exercises the first decrement from both an unset rank and a saved rank above the learned limit.
+
+The fixed Windows build (SHA-256 `3d0c27028e30cec2cdf6c8c8077ee422cefc79740506be99ab992b81aedbcc5d`) sent `0438` with Caprice rank 2 and the selected target. The server replied with `01DE` for a rank 2 elemental bolt from the homunculus to that target. The isolated fixture retained the before and after frames under `build-pk49-current/release-inputs-bbb64090/companion-caprice-before-fix/` and `build-pk49-current/companion-caprice-bbb64090/`.
+
+The separate packaged Mina run opened the mercenary skill list and cast Double Strafe (`8207`) with Windows Alt+left. Its `0438` carried learned rank 2, the `01DE` reply reported 482 damage, and `02A2` moved SP from 200 to 188. The selected level-use table supplies no rank control for Double Strafe. The capture is under `build-pk49-current/companion-double-strafe-bbb64090/`.
+
 The installed Basic Skin check used live companion skill lists with more rows than fit at their default height. Both renderers matched archive pixels in each frame, the six scrollbar pieces, and the resize grip. [Installed Basic Skin comparison](PK48.04-world-entry-and-companion-candidate.md#installed-basic-skin-companion-windows)
 
 Companion rows with level-use metadata show the selected and learned levels and the corresponding SP cost. The decrease and increase controls follow the reference row positions and clamp the family-specific saved value to 1 through the learned level. The companion window uses the displayed level for casts and shortcut drags. The shared skill dispatcher retains its existing raw-level behavior for other callers.

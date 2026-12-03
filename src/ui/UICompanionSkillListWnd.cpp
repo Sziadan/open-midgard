@@ -420,8 +420,7 @@ void UICompanionSkillListWnd::OnLBtnUp(int x, int y)
         if (LevelControlAt(x, y) == delta) {
             const auto* row = SkillAt(x, y);
             if (row->SKID == id) {
-                const int level = static_cast<int>(std::clamp(static_cast<long long>(UseLevel(id)) + delta,
-                    1LL, static_cast<long long>(row->level)));
+                const int level = std::clamp(EffectiveUseLevel(*row) + delta, 1, static_cast<int>(row->level));
                 if (m_family == 1) g_session.SetHomunSkillUseLevel(id, level);
                 else g_session.SetMerSkillUseLevel(id, level);
                 Invalidate();

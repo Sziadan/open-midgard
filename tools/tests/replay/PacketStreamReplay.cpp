@@ -6052,6 +6052,13 @@ void CompanionSkillListReplay()
     };
     clickLevel(113, healLevelY - 18);
     Require(g_session.GetHomunSkillUseLevel(8001) == 4, "releasing outside changed the companion use level");
+    for (const int savedLevel : {0, 9}) {
+        g_session.SetHomunSkillUseLevel(8001, savedLevel);
+        Require(homun->GetRows()[1].useLevel == 4, "invalid saved rank did not display the learned level");
+        clickLevel(113, healLevelY);
+        Require(g_session.GetHomunSkillUseLevel(8001) == 3,
+            "companion level decrement did not start at the displayed rank");
+    }
     for (int i = 0; i < 4; ++i) clickLevel(113, healLevelY);
     const auto healRow = homun->GetRows()[1];
     Require(healRow.levelSelectable && healRow.useLevel == 1 && healRow.spCost == 13
