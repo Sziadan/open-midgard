@@ -1,12 +1,13 @@
 // Skill.cpp - Skill data and usage logic
 #include "Skill.h"
+#include "core/File.h"
 
 #include <algorithm>
 #include <cctype>
 #include <cstdlib>
-#include <filesystem>
-#include <fstream>
 #include <map>
+#include <memory>
+#include <sstream>
 #include <vector>
 
 namespace {
@@ -49,14 +50,17 @@ std::string ToLowerAscii(std::string value)
     return value;
 }
 
-bool ReadLines(const std::filesystem::path& path, std::vector<std::string>& outLines)
+bool ReadSkillLines(const char* path, std::vector<std::string>& outLines)
 {
     outLines.clear();
-    std::ifstream stream(path, std::ios::binary);
-    if (!stream) {
+    int size = 0;
+    const std::unique_ptr<unsigned char[]> bytes(g_fileMgr.GetData(path, &size));
+    if (!bytes || size <= 0) {
         return false;
     }
 
+    std::istringstream stream(std::string(reinterpret_cast<const char*>(bytes.get()),
+        static_cast<std::size_t>(size)));
     std::string line;
     while (std::getline(stream, line)) {
         if (!line.empty() && line.back() == '\r') {
@@ -66,15 +70,6 @@ bool ReadLines(const std::filesystem::path& path, std::vector<std::string>& outL
     }
 
     return true;
-}
-
-std::filesystem::path GetSkillDataRoot()
-{
-#ifdef RO_SOURCE_ROOT
-    return std::filesystem::path(RO_SOURCE_ROOT) / "Ref" / "GRF-Content" / "data";
-#else
-    return std::filesystem::current_path() / "Ref" / "GRF-Content" / "data";
-#endif
 }
 
 std::vector<std::string> SplitHashTokens(const std::string& line)
@@ -187,7 +182,7 @@ bool CSkillMgr::BuildSkillIdMapFromNameTable()
 void CSkillMgr::LoadSkillDisplayNames()
 {
     std::vector<std::string> lines;
-    if (!ReadLines(GetSkillDataRoot() / "skillnametable.txt", lines)) {
+    if (!ReadSkillLines("data\\skillnametable.txt", lines)) {
         return;
     }
 
@@ -216,7 +211,7 @@ void CSkillMgr::LoadSkillDisplayNames()
 void CSkillMgr::LoadSkillDescriptions()
 {
     std::vector<std::string> lines;
-    if (!ReadLines(GetSkillDataRoot() / "skilldesctable.txt", lines)) {
+    if (!ReadSkillLines("data\\skilldesctable.txt", lines)) {
         return;
     }
 
@@ -261,7 +256,7 @@ void CSkillMgr::LoadSkillDescriptions()
 void CSkillMgr::LoadSkillLevelSpCosts()
 {
     std::vector<std::string> lines;
-    if (!ReadLines(GetSkillDataRoot() / "leveluseskillspamount.txt", lines)) {
+    if (!ReadSkillLines("data\\leveluseskillspamount.txt", lines)) {
         return;
     }
 
@@ -289,14 +284,14 @@ void CSkillMgr::LoadSourceLevelUseFlags()
         return 0;
     };
     std::map<int,bool> descriptors;std::vector<std::string> lines;int hint=1;
-    ReadLines(GetSkillDataRoot()/"skillnametable.txt",lines);
+    ReadSkillLines("data\\skillnametable.txt", lines);
     for(const auto& line:lines){
         const auto tokens=SplitHashTokens(line);
         if(tokens.size()<2 || TrimAscii(line).rfind("//",0)==0)continue;
         hint=lookup(TrimAscii(tokens[0]),hint);descriptors[hint]=false;
     }
     bool nullHasCost=false;hint=1;
-    ReadLines(GetSkillDataRoot()/"leveluseskillspamount.txt",lines);
+    ReadSkillLines("data\\leveluseskillspamount.txt", lines);
     for(const auto& line:lines){
         if(TrimAscii(line).rfind("//",0)==0)continue;
         for(const auto& raw:SplitHashTokens(line)){

@@ -3058,6 +3058,7 @@ int main(int argc, char** argv)
 {
     SetDebugLogFlags(DebugLogInfo);
     try {
+        g_skillMgr.EnsureLoaded();
         const bool trapModelResourceReplay = argc == 3 && std::string(argv[1]) == "--trap-model-resource";
         const bool castAnnouncementReplay = argc == 3 && std::string(argv[1]) == "--cast-announcements";
         Require(argc == 2 || trapModelResourceReplay || castAnnouncementReplay,

@@ -17376,6 +17376,7 @@ int main(int argc,char** argv){try{
     (void)argc;(void)argv;
 #endif
     Require(CConnection::Startup(),"socket startup failed");
+    g_skillMgr.EnsureLoaded();
     if (argc > 1 && std::string_view(argv[1]) == "--pk44-paired-services") {
         Require(argc == 4 || (argc == 5 && std::string_view(argv[4]) == "--world"),
             "paired services requires a profile date, login port, and optional --world");

@@ -6,7 +6,6 @@ add_library(ro_skill STATIC
 )
 
 target_include_directories(ro_skill PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})
-target_compile_definitions(ro_skill PRIVATE RO_SOURCE_ROOT="${CMAKE_SOURCE_DIR}")
 target_link_libraries(ro_skill PUBLIC
     ro_core
 )

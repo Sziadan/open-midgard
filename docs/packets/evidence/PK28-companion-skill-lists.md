@@ -1,5 +1,13 @@
 # Companion skill lists
 
+## Bundled skill metadata
+
+The runtime resolves `skillnametable.txt`, `skilldesctable.txt`, and `leveluseskillspamount.txt` through the game-data resolver. `ro_skill` has no compiled reference-checkout path. The packet and skill replay builds stage their reference tables inside their test working directories and load them before entering scenarios that change directory.
+
+A Windows probe linked to the production resource and skill libraries started in an empty data directory. Before mounting the archive, it found the Caprice ID with no name, description, or SP cost. Mounting the staged `data.grf` exposed the names and descriptions and the Caprice SP costs `22`, `24`, `26`, `28`, and `30`. It also verified that Caprice permits rank changes and Double Strafe uses its learned rank.
+
+The rebuilt Windows client, SHA-256 `495e7c8985ba53ca06c02901ace732f115ae3093da4b38b72fb0707bdcaef816`, ran from an isolated directory containing the packaged GRFs and no loose copies of the skill tables. The ordinary controls reduced Caprice from learned rank 3 to rank 2. The selected server received `0438` with rank 2 and returned a matching rank 2 `01DE` hit. The metadata probe and Windows capture are under `build-pk49-current/companion-archive-skill-57029acb/`.
+
 ## First rank change and Windows casting
 
 In the Windows Vanilmirth fixture, rank 3 Caprice (`8013`) had an unset saved rank. The first minus click armed rank 1 in the packaged `bbb64090` client. The companion control now starts from the displayed effective rank, so the same click arms rank 2. The reference normalizes out-of-range saved ranks to the learned rank when loading the list (`Ref/UIItemWnd.cpp:6843` onward). Replay exercises the first decrement from both an unset rank and a saved rank above the learned limit.

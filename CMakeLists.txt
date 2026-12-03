@@ -267,6 +267,17 @@ if(RO_ENABLE_DEV_DEPLOY)
     ro_add_qt_runtime_deploy(open_midgard "D:/Spel/OldRO")
 endif()
 
+if(RO_BUILD_PACKET_REPLAY_TESTS OR RO_BUILD_SKILL_REPLAY_TESTS)
+    foreach(skill_table skillnametable.txt skilldesctable.txt leveluseskillspamount.txt)
+        configure_file("${CMAKE_CURRENT_SOURCE_DIR}/Ref/GRF-Content/data/${skill_table}"
+            "${CMAKE_CURRENT_BINARY_DIR}/data/${skill_table}" COPYONLY)
+        if(RO_BUILD_SKILL_REPLAY_TESTS)
+            configure_file("${CMAKE_CURRENT_SOURCE_DIR}/Ref/GRF-Content/data/${skill_table}"
+                "${CMAKE_CURRENT_BINARY_DIR}/skill_replay/data/${skill_table}" COPYONLY)
+        endif()
+    endforeach()
+endif()
+
 if(RO_BUILD_PACKET_REPLAY_TESTS)
     target_compile_definitions(ro_gamemode PRIVATE RO_PACKET_REPLAY_TESTS=1)
     enable_testing()
