@@ -126,6 +126,7 @@ Independent reviewer: `/root/pk01_p0_review` (gpt-6-astra, high reasoning). Revi
 | PK44.LOGIN.006A-S2C-REFUSE | Login-server authentication refusal and result codes | PK44; review PK48 | Source identity/layout; client result-code mismatch recorded |
 | PK44.LOGIN.0081-S2C-NOTIFY-BAN | Login-server operational refusal/disconnect result | PK44; review PK48 | Source identity/layout only |
 | PK44.LOGIN.01DC-S2C-ACK-HASH | Login-server variable salt response to X01DB | PK44; review PK48 | Source identity/layout only |
+| [PK44-OTP-BOUNDARY](../evidence/PK44-otp-boundary.md) | Login-server `0ACF` request and `0AE3` constant stub reply | PK44; review PK48 | Selected server and unsolicited-reply handling verified. Authenticated credential workflow remains open. |
 
 | PK44.CHAR-RAW-AID-HANDSHAKE | Character-stage raw four-byte account-ID echo (non-opcode; cross-package trace) | PK44; PK04 primary; review PK48 | Source identity and client receive gap; PK04 implementation/replay remains open |
 
@@ -135,7 +136,7 @@ Independent reviewer: `/root/pk01_p0_review` (gpt-6-astra, high reasoning). Revi
 
 | PK44.CHAR-DELETE | Legacy immediate and scheduled character deletion transactions | PK44; review PK48 | Server layouts/results traced; active client opcode mismatch and scheduled client reachability remain open |
 
-| PK44.CHAR-RENAME | Legacy two-step character name validation and rename | PK44; review PK48 | Server protocol traced; current-client reachability and request pairing remain open |
+| PK44.CHAR-RENAME | Legacy two-step character name validation and rename | PK44; review PK48 | Matched `20100623` chooser and patched service passed. The selected `20080910` roster lacks rename eligibility. |
 
 | PK44.CHAR-PINCODE | Character-server PIN challenge and update family | PK44; review PK48 | All assigned handlers/registrations compile out for selected PACKETVER=20080910 source config |
 
