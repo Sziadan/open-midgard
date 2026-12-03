@@ -7310,3 +7310,9 @@ Commit subject `fix(PK09.21): route Battle Message title double-clicks`.
 The isolated Windows client queued a Poring capture in Prontera and received a server-change packet before it reached the target. The queued action and target cleared before the new map connection authenticated. The old capture did not send, and the next ground click reached (130,159) in Izlude. Sound effects were muted.
 
 Commit subject `packet(PK14.06): verify queued capture across two map servers`.
+
+## 2026-12-03 — PK49.03 active companion transfer between two map servers
+
+The packaged Windows client transferred with the mercenary still attacking in Prontera. Izlude supplied fresh companion snapshots with a new mercenary actor ID. Both target fields cleared and both C++ companions followed the owner after a fresh move. The isolated run used muted sound effects and exited normally.
+
+Commit subject `packet(PK49.03): verify active companions across map servers`.
