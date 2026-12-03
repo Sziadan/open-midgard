@@ -8,13 +8,36 @@ void RentalItemPacketReplay()
         std::vector<ITEM_INFO> inventory{g_session.GetInventoryItems().begin(),g_session.GetInventoryItems().end()};
         std::vector<UIChatEvent> chat=g_windowMgr.GetChatEvents();
         UINewChatWnd* previousChat=g_windowMgr.m_chatWnd;
+        UISubChatHisWnd* previousNormal=g_windowMgr.m_subChatWndST;
+        UISubChatHisWnd* previousCommand=g_windowMgr.m_subChatWndBT;
         u32 aid = g_session.m_aid;
         ~Restore(){g_session.ClearInventoryItems();for(const auto& item:inventory)g_session.SetInventoryItem(item);
             g_session.m_aid = aid;
             if(!previousChat && g_windowMgr.m_chatWnd)g_windowMgr.DeleteWindow(g_windowMgr.m_chatWnd);
+            if(!previousNormal && g_windowMgr.m_subChatWndST)g_windowMgr.DeleteWindow(g_windowMgr.m_subChatWndST);
+            if(!previousCommand && g_windowMgr.m_subChatWndBT)g_windowMgr.DeleteWindow(g_windowMgr.m_subChatWndBT);
             g_windowMgr.ClearChatEvents();for(const auto& e:chat)g_windowMgr.PushChatEvent(e.text.c_str(),e.color,e.channel,e.tick);}
     } restore;
     g_session.ClearInventoryItems();g_windowMgr.ClearChatEvents();
+    g_windowMgr.EnsureChatWindowVisible();
+    if (!g_windowMgr.m_subChatWndST) g_windowMgr.MakeWindow(UIWindowMgr::WID_SUBCHATST);
+    if (!g_windowMgr.m_subChatWndBT) g_windowMgr.MakeWindow(UIWindowMgr::WID_SUBCHATBT);
+    Require(g_windowMgr.m_chatWnd && g_windowMgr.m_subChatWndST && g_windowMgr.m_subChatWndBT,
+        "rental notice fixture could not create the chat history owners");
+    const auto requireRentalHistories = [&] {
+        const auto& events = g_windowMgr.GetChatEvents();
+        const auto& normal = g_windowMgr.m_chatWnd->GetSourceHistory(false);
+        const auto& command = g_windowMgr.m_chatWnd->GetSourceHistory(true);
+        const auto& detachedNormal = g_windowMgr.m_subChatWndST->GetRows();
+        const auto& detachedCommand = g_windowMgr.m_subChatWndBT->GetRows();
+        for (const auto* history : {&normal, &command, &detachedNormal, &detachedCommand}) {
+            Require(history->size() == events.size(), "rental notices did not reach each chat history exactly once");
+            for (size_t index = 0; index < events.size(); ++index) {
+                Require(history->at(index).text == events[index].text && history->at(index).color == 0xffff00,
+                    "rental notice text or colour differed between the event queue and a chat history");
+            }
+        }
+    };
     ITEM_INFO item;item.SetItemId(1201);item.m_itemIndex=35;item.m_itemType=5;item.m_num=3;
     item.m_isIdentified=1;item.m_deleteTime=1704067200;g_session.SetInventoryItem(item);
     CGameMode mode;TestConnection connection;
@@ -37,6 +60,7 @@ void RentalItemPacketReplay()
             "rental counter did not use floored minutes or seconds");
         Require(events[before].text.find(seconds/60?"minutes":"seconds")!=std::string::npos,"rental units differ from primary");
         if(last)Require(events.back().text.find("1 minute")!=std::string::npos,"last-minute warning missing");
+        requireRentalHistories();
         Require(g_session.GetInventoryItemByIndex(35)->m_num==3
             && g_session.GetInventoryItemByIndex(35)->m_deleteTime==1704067200,"counter changed inventory quantity/absolute expiry");
     }
@@ -55,6 +79,7 @@ void RentalItemPacketReplay()
         "0299 did not apply primary one-item decrement");
     Require(g_windowMgr.GetChatEvents().back().text.find("deleted from the Inventory")!=std::string::npos,
         "rental deletion notice missing");
+    requireRentalHistories();
     // Selected pc_inventory_rentals then emits the full pre-deletion count via 00AF.
     dispatch({0xaf,0,0x23,0,3,0});
     Require(!g_session.GetInventoryItemByIndex(35),"rental follow-up full removal left stale inventory");

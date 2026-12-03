@@ -3253,10 +3253,12 @@ void HandleRentalItem(CGameMode&, const PacketView& packet)
         }
         messages.push_back(g_ttemmgr.GetRentalDeleteNotice(itemId));
     } else return;
-    // One system event fans out to the modern All/Info tabs. No actor/world state
-    // or absolute expiry timestamp is inferred from the warning's seconds field.
+    // Both rental handlers send separate source messages 1 and 20.
     g_windowMgr.EnsureChatWindowVisible();
-    for (const auto& message : messages) g_windowMgr.PushChatEvent(message.c_str(), 0x00ffff00u, 6);
+    for (const auto& message : messages) {
+        g_windowMgr.PushSourceChatEvent(message.c_str(), 0x00ffff00u, 6,
+            ro::chat::NoticeRoute::NormalAndCommand, ro::chat::NoticeType::None);
+    }
 }
 
 void HandleItemRemove(CGameMode& mode, const PacketView& packet)
