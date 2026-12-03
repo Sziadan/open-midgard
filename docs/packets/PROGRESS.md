@@ -7376,3 +7376,9 @@ Commit subject `fix(PK09.21): route Tip item and charset markers`.
 The isolated selected server sent the Monk’s `01D0` counts from one through five and then zero on absorption. The packaged Windows client drew the positive counts and returned to a clear baseline after absorption. The visual-effects-off run received the same counts with no orbital glow. Three focused checks passed. [Sphere evidence](evidence/PK45.03-spirits-01d0.md#isolated-windows-sphere-playback)
 
 Commit subject `packet(PK45.03): verify isolated spirit-sphere rendering`.
+
+## 2026-12-03 — PK45.03 and PK46.02 live actor-emblem lifecycle
+
+The selected isolated server sent `01B4` when a character joined a guild, when the emblem version changed and when the character left. The packaged observer requested both bitmap versions, displayed each on the same actor and cleared the nameplate emblem on departure. The focused guild-join presence replay and Change Guild check passed. [Live lifecycle](evidence/PK45.03-actor-guild-change.md#isolated-windows-actor-emblem-lifecycle)
+
+Commit subject `packet(PK45.03): verify live actor emblem lifecycle`.
