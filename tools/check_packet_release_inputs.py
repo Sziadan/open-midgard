@@ -384,6 +384,44 @@ def verify_rankings(record):
         previous_heading = heading_index
 
 
+def verify_fame_updates(record):
+    client = verify_file(record["client"])
+    cases = {
+        "blacksmith": (10, 0x021B, 901),
+        "alchemist": (18, 0x021C, 902),
+        "taekwon": (4046, 0x0224, 926),
+    }
+    require(set(record["captures"]) == set(cases) and client.name == "open-midgard.exe",
+            "expected one Windows fame capture for each selected class")
+    for name, (job, opcode, notice) in cases.items():
+        evidence = {role: verify_file(item) for role, item in record["captures"][name].items()}
+        result = json.loads(evidence["result"].read_text(encoding="utf-8"))
+        require(result["client_sha256"] == record["client"]["sha256"]
+                and result["job"] == job and result["notice_id"] == notice,
+                f"{name} fame capture belongs to different release inputs")
+        seed_job, initial = map(int, evidence["seed"].read_bytes().split())
+        saved_job, saved_total, online = map(int, evidence["persistence"].read_bytes().split())
+        require(seed_job == saved_job == job and initial == result["initial_fame"]
+                and saved_total == result["persisted_fame"] == initial + 26 and online == 0,
+                f"{name} fame award did not persist at logout")
+
+        incoming = evidence["s2c"].read_bytes()
+        award = struct.pack("<Hii", opcode, 37, initial + 37)
+        debit = struct.pack("<Hii", opcode, -11, saved_total)
+        first, second = result["replies"]
+        start, end = first["stream_offset"], second["stream_offset"]
+        require(0 <= start < end and incoming[start:start + 10] == award
+                and incoming[end:end + 10] == debit,
+                f"{name} fame award and debit differ from the captured packets")
+        normal = b"".join(evidence["normal_export"].read_bytes().splitlines())
+        battle = b"".join(evidence["battle_export"].read_bytes().splitlines())
+        awarded, debited = map(bytes.fromhex, result["lines_hex"])
+        require(normal.count(awarded) == normal.count(debited) == 1
+                and normal.index(awarded) < normal.index(debited)
+                and awarded not in battle and debited not in battle,
+                f"{name} fame notices were missing, out of order, or routed to battle chat")
+
+
 def main():
     manifest = json.loads(MANIFEST.read_text(encoding="utf-8"))
     require(manifest["schema"] == 1, "unsupported release input schema")
@@ -404,6 +442,8 @@ def main():
         verify_who_count(manifest["isolated_who_count"])
     if "isolated_rankings" in manifest:
         verify_rankings(manifest["isolated_rankings"])
+    if "isolated_fame_updates" in manifest:
+        verify_fame_updates(manifest["isolated_fame_updates"])
     for record in manifest["tracked_inputs"]:
         verify_file(record)
     tracker = json.loads((ROOT / "docs/packets/state.json").read_text(encoding="utf-8"))

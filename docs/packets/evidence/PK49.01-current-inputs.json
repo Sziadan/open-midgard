@@ -288,8 +288,8 @@
     },
     {
       "path": "tools/check_packet_release_inputs.py",
-      "sha256": "3707405128128d6a87dc672ec2d73987c1bdc3e840da19f7e54d36c92718b794",
-      "bytes": 25630
+      "sha256": "c23130f4836a34ba616a76145c9d1cf334faa75d8cf0062a40152d000057ff85",
+      "bytes": 28030
     }
   ],
   "baseline_open_steps": [
@@ -2379,6 +2379,261 @@
         "path": "build-pk49-current/release-inputs-ec4b3324/world-rankings/packaged-rankings-ec4b3324-relay.py",
         "bytes": 1633,
         "sha256": "dea315267ccabfe5e8c2dff3df9e96e4d2843935dfb0b247d79205f8b55ecd27"
+      }
+    }
+  },
+  "isolated_fame_updates": {
+    "client": {
+      "path": "build-pk49-current/release-inputs-ec4b3324/candidate/open-midgard.exe",
+      "sha256": "fee1b3fe78618222ef032f44bf360e53bfba4f236c0bb075a7eb84ba5c447dbb",
+      "bytes": 21933161
+    },
+    "captures": {
+      "blacksmith": {
+        "result": {
+          "path": "build-pk49-current/release-inputs-ec4b3324/world-fame-updates/blacksmith/fame-result.json",
+          "sha256": "1d3b13f92acf994e5615dcd92c89d5075d239404aef991c6c2ed84b1f0b4c0ff",
+          "bytes": 812
+        },
+        "client_trace": {
+          "path": "build-pk49-current/release-inputs-ec4b3324/world-fame-updates/blacksmith/client.log",
+          "sha256": "b485d1096fd6c608715936ff0a313d3536e21ec3213e17c63221ca20c18e3892",
+          "bytes": 1642883
+        },
+        "c2s": {
+          "path": "build-pk49-current/release-inputs-ec4b3324/world-fame-updates/blacksmith/wire-0-c2s.bin",
+          "sha256": "cba4ea11699770796a65525f81ecc8ff33ca9b5bc3ea9dc2c4a3a7a41338d444",
+          "bytes": 138
+        },
+        "s2c": {
+          "path": "build-pk49-current/release-inputs-ec4b3324/world-fame-updates/blacksmith/wire-0-s2c.bin",
+          "sha256": "7b6d138699d2e822c2520531d0b784c9358b845a1267b8ea13ea2308b7a6f12d",
+          "bytes": 1845
+        },
+        "c2s_chunks": {
+          "path": "build-pk49-current/release-inputs-ec4b3324/world-fame-updates/blacksmith/wire-0-c2s.jsonl",
+          "sha256": "76d35af9c0382668c004a0129a9612a0e53ad08bb5a859a4ea795b54f81e34d5",
+          "bytes": 574
+        },
+        "s2c_chunks": {
+          "path": "build-pk49-current/release-inputs-ec4b3324/world-fame-updates/blacksmith/wire-0-s2c.jsonl",
+          "sha256": "788b4a0e691f8eca6d99d9b38f70b2926f3295872ba95f9905cfec61b8649e20",
+          "bytes": 772
+        },
+        "normal_export": {
+          "path": "build-pk49-current/release-inputs-ec4b3324/world-fame-updates/blacksmith/fame-normal-export.txt",
+          "sha256": "7a5871e3e267008cdd0521aa749ecac5a25f933493191cc0e3054d7ecee21fb9",
+          "bytes": 179
+        },
+        "battle_export": {
+          "path": "build-pk49-current/release-inputs-ec4b3324/world-fame-updates/blacksmith/fame-battle-export.txt",
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "bytes": 0
+        },
+        "seed": {
+          "path": "build-pk49-current/release-inputs-ec4b3324/world-fame-updates/blacksmith/fame-seed.tsv",
+          "sha256": "8eef54e1721fcc0c864f5d894df49f2cf1cfd174d94c8e6ed616dbf1e00b6c23",
+          "bytes": 7
+        },
+        "persistence": {
+          "path": "build-pk49-current/release-inputs-ec4b3324/world-fame-updates/blacksmith/fame-persistence.tsv",
+          "sha256": "18b6e1ee5c6eebd36cbf8f00fe8b3a2a6c8869a2f11e798956dec4e08ff11a20",
+          "bytes": 9
+        },
+        "modules": {
+          "path": "build-pk49-current/release-inputs-ec4b3324/world-fame-updates/blacksmith/client-loaded-modules.log",
+          "sha256": "f5295a756ec6dc5d06220d3b99e1565a9f0b46501c5012a5289d9be98120d81d",
+          "bytes": 1809
+        },
+        "npc": {
+          "path": "build-pk49-current/release-inputs-ec4b3324/world-fame-updates/blacksmith/loopback_fame.txt",
+          "sha256": "94f23a1a42f2519271bce70dd6246ff2c0d3f9d524cc3c75e1b09b3473e7666f",
+          "bytes": 359
+        },
+        "fixture": {
+          "path": "build-pk49-current/release-inputs-ec4b3324/world-fame-updates/blacksmith/verify-packaged-fame-blacksmith-ec4b3324-desktop.py",
+          "sha256": "6d170166336a7769ebbc8e106a784ad9535f7041e20abde254366fb00e399d16",
+          "bytes": 9838
+        },
+        "windows_driver": {
+          "path": "build-pk49-current/release-inputs-ec4b3324/world-fame-updates/blacksmith/drive-packaged-fame-blacksmith-ec4b3324.ps1",
+          "sha256": "ea83ce515b98d3be0819d78ef615bfcaf2f4c2d4324354fd138136c6f2ce3834",
+          "bytes": 3893
+        },
+        "window_input": {
+          "path": "build-pk49-current/release-inputs-ec4b3324/world-fame-updates/blacksmith/packaged-fame-blacksmith-ec4b3324-driver.py",
+          "sha256": "58f7ba3cf8f427245ea87945277f7b1ed91cd6d4542dedab038c0084711644e9",
+          "bytes": 5617
+        },
+        "relay": {
+          "path": "build-pk49-current/release-inputs-ec4b3324/world-fame-updates/blacksmith/packaged-fame-blacksmith-ec4b3324-relay.py",
+          "sha256": "dea315267ccabfe5e8c2dff3df9e96e4d2843935dfb0b247d79205f8b55ecd27",
+          "bytes": 1633
+        }
+      },
+      "alchemist": {
+        "result": {
+          "path": "build-pk49-current/release-inputs-ec4b3324/world-fame-updates/alchemist/fame-result.json",
+          "sha256": "972a8c0d6d5392d6dcd5fdc893cb72f387dadf1f98465cb6967f91243b0cab51",
+          "bytes": 807
+        },
+        "client_trace": {
+          "path": "build-pk49-current/release-inputs-ec4b3324/world-fame-updates/alchemist/client.log",
+          "sha256": "4588cc48fde861f3c50905a6c5269ee8ceeb1d216eacac612ec55d0803169df9",
+          "bytes": 1591594
+        },
+        "c2s": {
+          "path": "build-pk49-current/release-inputs-ec4b3324/world-fame-updates/alchemist/wire-0-c2s.bin",
+          "sha256": "f68c876fe7318b303b0243f2c14ee718c409e5842fe2fcbc25fd45d40ca2ccf4",
+          "bytes": 138
+        },
+        "s2c": {
+          "path": "build-pk49-current/release-inputs-ec4b3324/world-fame-updates/alchemist/wire-0-s2c.bin",
+          "sha256": "f065583be3ebab9eb09d8cbdb064e62fb1931c400ed7727e0a913c0a7bd26cbd",
+          "bytes": 1831
+        },
+        "c2s_chunks": {
+          "path": "build-pk49-current/release-inputs-ec4b3324/world-fame-updates/alchemist/wire-0-c2s.jsonl",
+          "sha256": "ca00df1f019ef7584c1f5eff407815aea1096956f2622ad6a04ade9ae4c30c69",
+          "bytes": 574
+        },
+        "s2c_chunks": {
+          "path": "build-pk49-current/release-inputs-ec4b3324/world-fame-updates/alchemist/wire-0-s2c.jsonl",
+          "sha256": "bee239587190360fe64db8abd3278c117f9da650082d4aa7fbab26c4d60987c1",
+          "bytes": 772
+        },
+        "normal_export": {
+          "path": "build-pk49-current/release-inputs-ec4b3324/world-fame-updates/alchemist/fame-normal-export.txt",
+          "sha256": "be42f2a2ba2a5b7f65acd96b738268725cbb0b18efe4ae4fcce583c7461aa67e",
+          "bytes": 177
+        },
+        "battle_export": {
+          "path": "build-pk49-current/release-inputs-ec4b3324/world-fame-updates/alchemist/fame-battle-export.txt",
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "bytes": 0
+        },
+        "seed": {
+          "path": "build-pk49-current/release-inputs-ec4b3324/world-fame-updates/alchemist/fame-seed.tsv",
+          "sha256": "922143ec2955884b0c974840fb228a1187577d75e42841fdc6aaf8a2d0930a56",
+          "bytes": 7
+        },
+        "persistence": {
+          "path": "build-pk49-current/release-inputs-ec4b3324/world-fame-updates/alchemist/fame-persistence.tsv",
+          "sha256": "90e5e6210009e90ee542a9f7b62fb84d43b48cdae52772b7778396b28542c1df",
+          "bytes": 9
+        },
+        "modules": {
+          "path": "build-pk49-current/release-inputs-ec4b3324/world-fame-updates/alchemist/client-loaded-modules.log",
+          "sha256": "f197dd736b86f48d83bb468f9336ea5647bffe19f3d58c671261117492e8e715",
+          "bytes": 1796
+        },
+        "npc": {
+          "path": "build-pk49-current/release-inputs-ec4b3324/world-fame-updates/alchemist/loopback_fame.txt",
+          "sha256": "94f23a1a42f2519271bce70dd6246ff2c0d3f9d524cc3c75e1b09b3473e7666f",
+          "bytes": 359
+        },
+        "fixture": {
+          "path": "build-pk49-current/release-inputs-ec4b3324/world-fame-updates/alchemist/verify-packaged-fame-alchemist-ec4b3324-desktop.py",
+          "sha256": "bed9ebc2dc86f3efd6291a95f91195cdfa81702d229b718cc484872c95e51f37",
+          "bytes": 9833
+        },
+        "windows_driver": {
+          "path": "build-pk49-current/release-inputs-ec4b3324/world-fame-updates/alchemist/drive-packaged-fame-alchemist-ec4b3324.ps1",
+          "sha256": "4d6c9683f8e3e75e69d8b63fb8c950ece0356b335ade80602cf0a692f5d26177",
+          "bytes": 3882
+        },
+        "window_input": {
+          "path": "build-pk49-current/release-inputs-ec4b3324/world-fame-updates/alchemist/packaged-fame-alchemist-ec4b3324-driver.py",
+          "sha256": "65ac48e3bf1aab850ca24067cec4780b142850764d135a9e595538140c82462e",
+          "bytes": 5616
+        },
+        "relay": {
+          "path": "build-pk49-current/release-inputs-ec4b3324/world-fame-updates/alchemist/packaged-fame-alchemist-ec4b3324-relay.py",
+          "sha256": "dea315267ccabfe5e8c2dff3df9e96e4d2843935dfb0b247d79205f8b55ecd27",
+          "bytes": 1633
+        }
+      },
+      "taekwon": {
+        "result": {
+          "path": "build-pk49-current/release-inputs-ec4b3324/world-fame-updates/taekwon/fame-result.json",
+          "sha256": "265d702ef240e132e7f870db41b46b01180f961dcc84d29292e7ccf448f90eab",
+          "bytes": 835
+        },
+        "client_trace": {
+          "path": "build-pk49-current/release-inputs-ec4b3324/world-fame-updates/taekwon/client.log",
+          "sha256": "e1c889753dd08bcc6c03a14dd962277330b6eacce4068bdb45a1cb92558ad314",
+          "bytes": 1566370
+        },
+        "c2s": {
+          "path": "build-pk49-current/release-inputs-ec4b3324/world-fame-updates/taekwon/wire-0-c2s.bin",
+          "sha256": "dd1d05324a48c6d9a617558443c0c31269b8d6108fc4bca0c82476f882975f53",
+          "bytes": 138
+        },
+        "s2c": {
+          "path": "build-pk49-current/release-inputs-ec4b3324/world-fame-updates/taekwon/wire-0-s2c.bin",
+          "sha256": "5da511faeeaab9a02ec46acf16ff28a1454438400cd3beabb15de4a1ddc00e3b",
+          "bytes": 2198
+        },
+        "c2s_chunks": {
+          "path": "build-pk49-current/release-inputs-ec4b3324/world-fame-updates/taekwon/wire-0-c2s.jsonl",
+          "sha256": "fe9d8f68d726914428e130634a8253677d663b5af8ab85391006f8fa6fa2da3f",
+          "bytes": 574
+        },
+        "s2c_chunks": {
+          "path": "build-pk49-current/release-inputs-ec4b3324/world-fame-updates/taekwon/wire-0-s2c.jsonl",
+          "sha256": "466a49d6b00d35e0a4fea24e166fe16c9e20dfe7d6fd26060031c4cdbb7d9a3c",
+          "bytes": 893
+        },
+        "normal_export": {
+          "path": "build-pk49-current/release-inputs-ec4b3324/world-fame-updates/taekwon/fame-normal-export.txt",
+          "sha256": "75610bda5f679ef5467a17821b207a51a6f73f5baf0790921c13237c3c55b63a",
+          "bytes": 193
+        },
+        "battle_export": {
+          "path": "build-pk49-current/release-inputs-ec4b3324/world-fame-updates/taekwon/fame-battle-export.txt",
+          "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+          "bytes": 0
+        },
+        "seed": {
+          "path": "build-pk49-current/release-inputs-ec4b3324/world-fame-updates/taekwon/fame-seed.tsv",
+          "sha256": "2bdce004b63803a68dc256e9f4fa564bcff5372ca7f2cf59a54f5ef852aa1c0d",
+          "bytes": 9
+        },
+        "persistence": {
+          "path": "build-pk49-current/release-inputs-ec4b3324/world-fame-updates/taekwon/fame-persistence.tsv",
+          "sha256": "628b207af9a1658bfefd2a7f6f465d0f69498272b9f45bd40672bbfa0bf327c1",
+          "bytes": 11
+        },
+        "modules": {
+          "path": "build-pk49-current/release-inputs-ec4b3324/world-fame-updates/taekwon/client-loaded-modules.log",
+          "sha256": "957166402fb5d2f1ad5c58a734e348eea969b8a81840e4397b69f62ab692c828",
+          "bytes": 1770
+        },
+        "npc": {
+          "path": "build-pk49-current/release-inputs-ec4b3324/world-fame-updates/taekwon/loopback_fame.txt",
+          "sha256": "94f23a1a42f2519271bce70dd6246ff2c0d3f9d524cc3c75e1b09b3473e7666f",
+          "bytes": 359
+        },
+        "fixture": {
+          "path": "build-pk49-current/release-inputs-ec4b3324/world-fame-updates/taekwon/verify-packaged-fame-taekwon-ec4b3324-desktop.py",
+          "sha256": "dac7dfc32052182835ae51732f03f29975aeecf60118a0b710a9f46eece4eef7",
+          "bytes": 9847
+        },
+        "windows_driver": {
+          "path": "build-pk49-current/release-inputs-ec4b3324/world-fame-updates/taekwon/drive-packaged-fame-taekwon-ec4b3324.ps1",
+          "sha256": "604c4f294f70ae9b8a2c2e1373914f3f8556c41ea14ac24eba5d30ededfd53da",
+          "bytes": 3860
+        },
+        "window_input": {
+          "path": "build-pk49-current/release-inputs-ec4b3324/world-fame-updates/taekwon/packaged-fame-taekwon-ec4b3324-driver.py",
+          "sha256": "79c9d714ab8e4d121566a53b99b95810e4739e758b67901a1185940297b2a142",
+          "bytes": 5614
+        },
+        "relay": {
+          "path": "build-pk49-current/release-inputs-ec4b3324/world-fame-updates/taekwon/packaged-fame-taekwon-ec4b3324-relay.py",
+          "sha256": "dea315267ccabfe5e8c2dff3df9e96e4d2843935dfb0b247d79205f8b55ecd27",
+          "bytes": 1633
+        }
       }
     }
   }
