@@ -7184,3 +7184,9 @@ Commit subject `fix(PK45.03): preserve Unicode NPC string input`.
 Restored basic-attack routing for a permitted click on another player. With a range-five Bow, the muted Windows archer hit one diagonal target from the starting cell. The other target caused `0139`, followed by one acknowledged walk and the resumed hit. `packet_combat_send_22_checks` also passed. [Selected live PvP evidence](evidence/PK45.03-attack-distance-hint.md#live-pvp-clicks-and-diagonal-chase)
 
 Commit subject `fix(PK45.03): restore PvP attack clicks`.
+
+## 2026-12-03 — PK46.02 repeat Homunculus rename
+
+The muted Windows client at `9b066017` accepted two Homunculus renames in one session under `hom_rename: yes`. Both `0231` requests matched the selected wire layout, both `022E` snapshots kept the editor unlocked, and the final name and saved flag persisted on the same actor. [Repeat-profile evidence](evidence/PK28-companion-status-actions.md#live-repeat-rename-profile)
+
+Commit subject `packet(PK46.02): verify repeat Homunculus rename`.

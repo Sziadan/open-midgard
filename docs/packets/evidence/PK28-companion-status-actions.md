@@ -14,3 +14,11 @@ The selected `hom_change_name_ack` normalizes the accepted name and publishes th
 The isolated selected peer verified Feed, permanent Homunculus deletion, and mercenary dismissal through the native status buttons and their confirmation callbacks. SQL confirmed the food debit and both removals after roster return. [Live companion status buttons](PK48.04-world-entry-and-companion-candidate.md#live-companion-status-buttons)
 
 The client and replay targets rebuilt with deployment disabled. Stream replay, corpse lifecycle, skill-choice lifecycle and world-entry handoff passed in 17.38 seconds.
+
+## Live repeat rename profile
+
+The muted Windows client from `9b066017` signed in to the isolated selected `20080910` services. The scratch map service used `hom_rename: yes`. The SQL fixture started with Lif named `Probe Lif` and the saved rename flag already set. The first property snapshot advertised an unlocked editor.
+
+Alt+R opened the ordinary Homunculus status window. The user-facing Modify action and its confirmation sent two zero-padded, 26-byte `0231` requests in the same session, first for `Probe Bloom` and then for `Probe Grove`. The `022E` replies carried each accepted name with rename-lock bit zero. The editor and Modify button remained available, and SQL after logout confirmed `Probe Grove` with the saved rename flag set on the same Lif record. The original confirmation text still describes the default one-time rule.
+
+The capture checker, paired streams, screenshots and SQL result are in `build-pk49-current/homun-repeat-confirmed-9b066017/`. The request and reply logs hash to `000358803f30bc53ecb8f837b6e9c6bd7dd47284918a8135426992ea41bac84e` and `fd4de20c6e90e9813d3625d960f2cdb0d29bdb030733095e238ec60d16244fb1`. This supplements the default-profile refusal and successful rename evidence. Matching deployed verification remains open.
