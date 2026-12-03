@@ -7476,3 +7476,7 @@ The isolated Windows client kept the waiting message after the map server echoed
 ## 2026-12-04 — Selected map-entry refusal and authentication denial
 
 On the isolated selected services, the Windows client handled a map-server `006A` reason 3 and `0081` reason 0 with distinct messages. Both runs returned to sign-in and entered Prontera once the previous session had cleared. [Map-refusal evidence](evidence/PK46.02-map-zone-entry-request.md#selected-windows-map-refusal-and-retry)
+
+## 2026-12-04 — Selected duplicate map session
+
+The isolated selected map server returned `0081` reason 8 while the fixture held a prior accepted map connection. Windows showed the previous-session message and returned to sign-in. After the fixture released that connection, the first fresh sign-in reached Prontera. [Duplicate-session evidence](evidence/PK46.02-map-zone-entry-request.md#selected-windows-duplicate-map-session)
