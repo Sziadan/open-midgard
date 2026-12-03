@@ -6830,3 +6830,9 @@ Commit subject `test(PK49.01): restage the floor-retirement and disconnect fixes
 The gameplay disconnect handler now carries dialog intent with the deferred sign-in status and consumes it once. The same Windows executable received selected reason 15 in two isolated runs. Taiwan displayed and dismissed one native Error dialog and America showed the sign-in status alone. The terminal-order and service-routing replays passed in the full 227 application and 484 standalone suites. The manifest preserves the earlier stage and pins this build separately. [Disconnect evidence](evidence/PK45.03-ban-notification.md#gameplay-disconnect-reason-at-sign-in)
 
 Commit subject `fix(PK45.03): acknowledge map disconnects at sign-in`.
+
+## 2026-12-03 — PK49.01 release input specification complete
+
+Pinned the `332e10f1` executable, runtime libraries, packaged client configuration and archived assets with the passing 227 application and 484 standalone reports. Fresh isolated startup verified Prontera entry, companion snapshots, self movement and clean exit on that executable. Both code 15 presentation runs share the executable with their service-specific configuration hashes. The manifest archives the `32537257` evidence separately and records 14 open steps. This completes the input contract and leaves independent review and deployed acceptance open. [Current release inputs](evidence/PK49.01-current-inputs.json) [Isolated stage results](evidence/PK49.03-release-acceptance-results.md#disconnect-acknowledgment-stage)
+
+Commit subject `test(PK49.01): complete release input specification and restage`.
