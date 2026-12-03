@@ -6978,3 +6978,9 @@ Commit subject `packet(PK49.03): stage inventory card activation fix`.
 The Windows bridge now forwards the second press before the Qt double-click. The focused MouseArea regression failed before the change and passed after it. An isolated Windows run through the Inventory panel verified the unanswered request, cancellation, insertion, and saved Knife. [Windows Qt inventory evidence](evidence/PK38.03-card-composition.md#windows-qt-inventory-double-click)
 
 Commit subject `fix(PK46.02): deliver the second press for Qt double-clicks`.
+
+## 2026-12-03 — PK45.03 all six stat-point cost selectors
+
+The production replay verifies all six `00BE` selectors in the status display and checks both byte limits and unknown selectors. The isolated selected map server emitted the six corresponding costs after ordinary stat allocations and persisted all stats and the point balance on logout. [Stat-point cost evidence](evidence/PK45.03-status-point-cost.md#all-six-cost-selectors)
+
+Commit subject `test(PK45.03): verify all stat-point cost selectors`.

@@ -87,6 +87,28 @@ void StatusResourceWidthsReplay()
     UIStatusWnd::DisplayData display{};
     Require(statusWindow.GetDisplayDataForQt(&display) && display.statusPoint == 70000,
         "status display narrowed the full-width point total");
+
+    auto expectedCosts = display.statCosts;
+    const auto baseStats = display.baseStats;
+    const auto plusStats = display.plusStats;
+    constexpr std::array<u8, 6> costs{0, 1, 127, 128, 254, 255};
+    const auto requireCostDisplay = [&] {
+        Require(statusWindow.GetDisplayDataForQt(&display) && display.statCosts == expectedCosts
+            && display.baseStats == baseStats && display.plusStats == plusStats
+            && display.statusPoint == 70000,
+            "00BE affected another stat or lost a next-stat cost in the status display");
+    };
+    for (std::size_t index = 0; index < costs.size(); ++index) {
+        const auto selector = static_cast<u8>(32 + index);
+        dispatch(std::array<u8, 5>{0xbe, 0, selector, 0, costs[index]}, 0x00be);
+        expectedCosts[index] = costs[index];
+        requireCostDisplay();
+    }
+    dispatch(std::array<u8, 5>{0xbe, 0, 38, 0, 99}, 0x00be);
+    requireCostDisplay();
+    dispatch(std::array<u8, 5>{0xbe, 0, 32, 1, 99}, 0x00be);
+    requireCostDisplay();
+
     param(0x00b0, 9, static_cast<u32>(INT32_MAX));
     Require(statusWindow.GetDisplayDataForQt(&display) && display.statusPoint == INT32_MAX,
         "selected signed status-point ceiling did not reach the display");
