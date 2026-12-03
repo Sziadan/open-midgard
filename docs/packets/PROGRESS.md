@@ -7068,3 +7068,9 @@ Commit subject `test(PK33.05): verify expired rental through Cart panel`.
 The isolated selected server accepted `0090` at 24 and 25 tiles and returned only the ordered reply at 26. The NPC was visible at 24 tiles, and direct contacts for a floating NPC and an unloaded NPC produced no dialogue. Two focused NPC checks passed. [Direct contact evidence](evidence/PK46.02-map-npc-contact-request.md#selected-live-direct-contact)
 
 Commit subject `test(PK46.02): verify live NPC contact boundaries`.
+
+## 2026-12-03 — PK46.02 pet accessory return with a full inventory
+
+The isolated selected server reported inventory full under both `pet_unequip_destroy` settings. The default removed the equipped Backpack without placing it in inventory. The alternate setting kept the Backpack equipped and a retry returned it after freeing one slot. Both outcomes persisted and both focused pet checks passed. [Pet accessory evidence](evidence/PK46.02-pet-request-crosswalk.md#accessory-off-with-a-full-inventory)
+
+Commit subject `test(PK46.02): verify full-inventory pet accessory outcomes`.
