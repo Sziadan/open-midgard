@@ -18,11 +18,27 @@ namespace ro::commerce {
 State state;
 
 namespace {
-void RefreshCartItemDetail()
+const ITEM_INFO* FindVendingDraftItem(const Offer& offer)
+{
+    const auto row = state.cartItems.find(offer.item.m_itemIndex);
+    if (row == state.cartItems.end() || row->second.GetItemId() != offer.item.GetItemId()
+        || row->second.m_deleteTime || row->second.m_num <= 0) {
+        return nullptr;
+    }
+    return &row->second;
+}
+
+void RefreshCartItemBindings()
 {
     // Retire a removed row before another packet can reuse its index.
     if (g_windowMgr.m_itemInfoWnd) g_windowMgr.m_itemInfoWnd->OnBoundOwnerItemsChanged(ItemInfoSource::Cart);
     RefreshQuantityTransfer();
+    // Server-owned listings settle through 0136/0137, independently of cart deltas.
+    if (!state.vendingPending && !state.vendingActive) {
+        const auto stale = std::remove_if(state.draft.begin(), state.draft.end(),
+            [](const Offer& offer) { return !FindVendingDraftItem(offer); });
+        state.draft.erase(stale, state.draft.end());
+    }
 }
 
 const ITEM_INFO* FindQuantityTransferItem(const Command& transfer)
@@ -52,7 +68,7 @@ void RefreshQuantityTransfer()
 void ClearCartContents()
 {
     state.cartItems.clear();
-    RefreshCartItemDetail();
+    RefreshCartItemBindings();
     state.cartListRows = {};
     state.cart.visible = false;
     state.vending.visible = false;
@@ -347,7 +363,7 @@ void ResetForMapEntry(bool preserveVendingCancellation)
     const int inventoryTab = g_windowMgr.m_itemWnd
         ? g_windowMgr.m_itemWnd->GetCurrentTab() : g_windowMgr.GetInventoryTabSelection();
     Reset();
-    RefreshCartItemDetail();
+    RefreshCartItemBindings();
     state.vendingOpenCanceled = vendingOpenCanceled;
     Window* windows[] = {&state.cart, &state.vending, &state.trade,
         &state.shop, &state.mail, &state.equipment, &state.mailInbox};
@@ -376,7 +392,7 @@ void CloseTransactions(bool preserveVendingCancellation)
     if (!preserveVendingCancellation) state.vendingOpenCanceled=false;
     state.shopBoards.clear();
     state.cartItems.clear();
-    RefreshCartItemDetail();
+    RefreshCartItemBindings();
     state.cartListRows = {};
 }
 void UpdateTradeContext(u32 now,std::map<u32,TradePeer> peers){
@@ -414,7 +430,7 @@ bool Receive(CGameMode&,const PacketView& v){
         }
         state.cartItems.swap(next);
         state.hasCart = true;
-        RefreshCartItemDetail();
+        RefreshCartItemBindings();
         return true;
     }
     switch(op){
@@ -452,7 +468,7 @@ bool Receive(CGameMode&,const PacketView& v){
             }
         }
         state.cartListRows = {};
-        RefreshCartItemDetail();
+        RefreshCartItemBindings();
         return true;
     }
     // ZC_CARTOFF clears the contents/window, not cart entitlement or status counters.
@@ -473,7 +489,7 @@ bool Receive(CGameMode&,const PacketView& v){
             item.m_num+=count;
             state.cartListRows = {};
             state.hasCart=true;
-            RefreshCartItemDetail();
+            RefreshCartItemBindings();
             return true;
         }
         ITEM_INFO i;i.m_itemIndex=index;i.m_num=count;
@@ -483,7 +499,7 @@ bool Receive(CGameMode&,const PacketView& v){
         state.cartItems.emplace(index,std::move(i));
         state.cartListRows = {};
         state.hasCart=true;
-        RefreshCartItemDetail();
+        RefreshCartItemBindings();
         return true;
     }
     case 0x125:{
@@ -498,7 +514,7 @@ bool Receive(CGameMode&,const PacketView& v){
         if(count==existing->second.m_num)state.cartItems.erase(existing);
         else existing->second.m_num-=count;
         state.cartListRows = {};
-        RefreshCartItemDetail();
+        RefreshCartItemBindings();
         return true;
     }
     case 0x12c:if(n<3||p[2]>1)return false;note(p[2]==0?"Cart transfer failed: cart weight limit.":"Cart transfer failed: cart item capacity limit.");return true;
@@ -1067,14 +1083,27 @@ bool Action(const Command& c){
     if(c.action=="removeVend"||c.action=="editVend"){
         if(state.vendingActive||state.vendingPending)return false;
         auto found=std::find_if(state.draft.begin(),state.draft.end(),[&](const auto& o){return o.item.m_itemIndex==c.index;});if(found==state.draft.end())return false;
-        if(c.action=="removeVend"){state.draft.erase(found);return true;}const auto item=state.cartItems.find(c.index);
-        if(item==state.cartItems.end()||!c.amount||c.amount>u32(item->second.m_num)||c.amount>32767||!c.price||c.price>1000000000)return false;found->amount=c.amount;found->price=c.price;return true;
+        if(c.action=="removeVend"){state.draft.erase(found);return true;}
+        const auto* item = FindVendingDraftItem(*found);
+        if (!item || !c.amount || c.amount > static_cast<u32>(item->m_num)
+            || c.amount > 32767 || !c.price || c.price > 1000000000) return false;
+        found->amount = c.amount;
+        found->price = c.price;
+        return true;
     }
     if(c.action=="openVend"){
         if(!state.vending.visible||busy()||state.draft.empty()||state.draft.size()>state.vendingSlots
             ||c.text.empty()||c.text.size()>79||c.text.find('\0')!=std::string::npos)return false;
         auto p=packet(0x1b2,85+int(state.draft.size())*8);put(p,2,u32(p.size()));std::copy(c.text.begin(),c.text.end(),p.begin()+4);p[84]=1;
-        for(size_t k=0;k<state.draft.size();++k){const auto& o=state.draft[k];const auto i=state.cartItems.find(o.item.m_itemIndex);if(i==state.cartItems.end()||!o.amount||o.amount>u32(i->second.m_num)||!o.price)return false;put(p,85+int(k)*8,o.item.m_itemIndex);put(p,87+int(k)*8,o.amount);put(p,89+int(k)*8,o.price,4);}
+        for (size_t index = 0; index < state.draft.size(); ++index) {
+            const auto& offer = state.draft[index];
+            const auto* item = FindVendingDraftItem(offer);
+            if (!item || !offer.amount || offer.amount > static_cast<u32>(item->m_num) || !offer.price) return false;
+            const int offset = 85 + static_cast<int>(index) * 8;
+            put(p, offset, offer.item.m_itemIndex);
+            put(p, offset + 2, offer.amount);
+            put(p, offset + 4, offer.price, 4);
+        }
         if(!send(p))return false;state.vendingPending=true;state.shopTitle=c.text;state.status="Opening shop; waiting for server confirmation.";return true;
     }
     if(c.action=="tradeReply"){

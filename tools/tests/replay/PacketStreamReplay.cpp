@@ -14111,6 +14111,7 @@ void CloseVendingProductionSendReplay()
         ITEM_INFO item{};
         item.m_itemIndex = 2;
         item.m_num = 3;
+        item.SetItemId(501);
         shop.cartItems.emplace(item.m_itemIndex, item);
         ro::commerce::Command offer{};
         offer.index = item.m_itemIndex;
@@ -14122,9 +14123,20 @@ void CloseVendingProductionSendReplay()
             offer.action = "editVend";
             Require(ro::commerce::Action(offer), "vending setup rejected a valid quantity and price");
         };
-        stageOffer();
         ro::commerce::Command open{};
         open.action = "openVend";
+        open.text = "Shop";
+        stageOffer();
+        dispatch({0x25, 1, 2, 0, 1, 0, 0, 0});
+        Require(shop.draft.size() == 1 && shop.draft.front().amount == 3 && shop.draft.front().price == 300
+            && !ro::commerce::Action(open), "partial withdrawal changed the draft or accepted an excessive offer");
+        dispatch({0x25, 1, 2, 0, 2, 0, 0, 0});
+        const std::vector<u8> cartRestore{0xc5, 1, 2, 0, 3, 0, 0, 0, 0xf5, 1, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0};
+        dispatch(cartRestore);
+        Require(!ro::commerce::Action(open) && shop.draft.empty() && shop.cartItems.at(2).GetItemId() == 501
+            && SelectSocket(peer.peer.value, true, false, std::chrono::milliseconds(25)) == 0,
+            "same-ID cart reuse allowed a stale vending draft to open");
+        stageOffer();
         open.text = std::string("Shop\0Other", 10);
         Require(!ro::commerce::Action(open) && !shop.vendingPending,
             "vending accepted a title that the server would truncate");
@@ -14181,9 +14193,17 @@ void CloseVendingProductionSendReplay()
         stageOffer();
         Require(ro::commerce::Action(open) && peer.ReceiveExact(openFrame.size()) == openFrame,
             "fresh vending setup after failure did not permit a new request");
+        const std::vector<u8> fullCartRemoval{0x25, 1, 2, 0, 3, 0, 0, 0};
+        dispatch(fullCartRemoval);
+        Require(shop.vendingPending && shop.draft.size() == 1,
+            "cart removal retired a vending offer after submission");
+        dispatch(cartRestore);
         dispatch(listing);
         dispatch({0x38,1,1});
         Require(shop.vendingActive && shop.vending.visible, "legacy ack changed the newly active shop");
+        dispatch(fullCartRemoval);
+        Require(shop.vendingActive && shop.draft.size() == 1,
+            "cart removal retired a server-owned listing before the sale update");
         ro::commerce::CloseTransactions(true);
         dispatch(listing);
         Require(shop.vendingActive && shop.vending.visible && shop.draft.size()==1,
