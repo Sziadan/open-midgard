@@ -273,8 +273,8 @@
     },
     {
       "path": "docs/packets/evidence/PK46.02-c2s-map-request-inventory.csv",
-      "sha256": "b8453124dddaaee7f94ae67669eb0e4198ce541154dc43bcdb218386cb0e7307",
-      "bytes": 48807
+      "sha256": "c1d1d1f8d08181440c05bea9e03d26c048ae6f7ea54f84766b7c1a49b62e9604",
+      "bytes": 48926
     },
     {
       "path": "docs/packets/evidence/PK48.04-remaining-acceptance.md",
@@ -288,8 +288,8 @@
     },
     {
       "path": "tools/check_packet_release_inputs.py",
-      "sha256": "c23130f4836a34ba616a76145c9d1cf334faa75d8cf0062a40152d000057ff85",
-      "bytes": 28030
+      "sha256": "d69dbc91ed41e76fe24c359025194b91276190e1bd8bd712dbfee0f0f02017f8",
+      "bytes": 30454
     }
   ],
   "baseline_open_steps": [
@@ -2634,6 +2634,105 @@
           "sha256": "dea315267ccabfe5e8c2dff3df9e96e4d2843935dfb0b247d79205f8b55ecd27",
           "bytes": 1633
         }
+      }
+    }
+  },
+  "isolated_pvp": {
+    "client": {
+      "path": "build-pk49-current/release-inputs-ec4b3324/candidate/open-midgard.exe",
+      "sha256": "fee1b3fe78618222ef032f44bf360e53bfba4f236c0bb075a7eb84ba5c447dbb",
+      "bytes": 21933161
+    },
+    "evidence": {
+      "result": {
+        "path": "build-pk49-current/release-inputs-ec4b3324/world-pvp/pvp-result.json",
+        "sha256": "dcd4e185971d102d587991a3b1dd60c7d27aba4b70e3b7ff8ae30bdb036790d5",
+        "bytes": 1208
+      },
+      "client_trace": {
+        "path": "build-pk49-current/release-inputs-ec4b3324/world-pvp/client.log",
+        "sha256": "dcf153e0f868f7c754dd6acca54690d621eceff1f04cc82bdb0e48595dac222d",
+        "bytes": 2652820
+      },
+      "map_log": {
+        "path": "build-pk49-current/release-inputs-ec4b3324/world-pvp/map.log",
+        "sha256": "143d815a88342b7edacad22ce43b8e41abb09a8e6cde7cbe5d6728cd7b9d489c",
+        "bytes": 95226
+      },
+      "c2s": {
+        "path": "build-pk49-current/release-inputs-ec4b3324/world-pvp/wire-0-c2s.bin",
+        "sha256": "4a218fc2732b7c0083b9476ac96a34933de473f336ddd24ebdc3f12348df6bd2",
+        "bytes": 394
+      },
+      "s2c": {
+        "path": "build-pk49-current/release-inputs-ec4b3324/world-pvp/wire-0-s2c.bin",
+        "sha256": "2556089a60a22da5f50f3e3785bf78060e1c8ea43de1171211caebf087741762",
+        "bytes": 3497
+      },
+      "c2s_chunks": {
+        "path": "build-pk49-current/release-inputs-ec4b3324/world-pvp/wire-0-c2s.jsonl",
+        "sha256": "5274595e4cfcc491e6ad94a4b5b8a29ed16c5872eaea7b85f284adae3da52594",
+        "bytes": 1922
+      },
+      "s2c_chunks": {
+        "path": "build-pk49-current/release-inputs-ec4b3324/world-pvp/wire-0-s2c.jsonl",
+        "sha256": "290392648023ec14bee3812298a87923e584a295ecfa808323ff70052a6d85d4",
+        "bytes": 2446
+      },
+      "normal_export": {
+        "path": "build-pk49-current/release-inputs-ec4b3324/world-pvp/pvp-normal-export.txt",
+        "sha256": "080b0943e4566249c83a36e6d2ddc100cb70688888809a552e1ee0925b2fce3b",
+        "bytes": 152
+      },
+      "battle_export": {
+        "path": "build-pk49-current/release-inputs-ec4b3324/world-pvp/pvp-battle-export.txt",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "bytes": 0
+      },
+      "modules": {
+        "path": "build-pk49-current/release-inputs-ec4b3324/world-pvp/client-loaded-modules.log",
+        "sha256": "db26af59e91f60fc52adeffc3721d3cb31d47dfb26c907866b9aee200a4799ff",
+        "bytes": 1653
+      },
+      "npc": {
+        "path": "build-pk49-current/release-inputs-ec4b3324/world-pvp/loopback_pvp_points.txt",
+        "sha256": "75b71ab40384160e16839a75c39cddf55daa78b79ee2ba83fc4aed5abb182be8",
+        "bytes": 533
+      },
+      "fixture": {
+        "path": "build-pk49-current/release-inputs-ec4b3324/world-pvp/verify-packaged-pvp-ec4b3324-desktop.py",
+        "sha256": "af3fbcf44828fa36e0b7e1cf9444203e8dc68d2c63b62329662d7c6b080492a3",
+        "bytes": 11064
+      },
+      "windows_driver": {
+        "path": "build-pk49-current/release-inputs-ec4b3324/world-pvp/drive-packaged-pvp-ec4b3324.ps1",
+        "sha256": "c446562223ef50577300efa3fa296f7f9172ba0ead2f1e8385a7f465571043b7",
+        "bytes": 4687
+      },
+      "window_input": {
+        "path": "build-pk49-current/release-inputs-ec4b3324/world-pvp/packaged-pvp-ec4b3324-driver.py",
+        "sha256": "c0f0021e5a200ee9fa1152eb128271e460c408a8365d3f00f89c439fb85cae01",
+        "bytes": 5598
+      },
+      "relay": {
+        "path": "build-pk49-current/release-inputs-ec4b3324/world-pvp/packaged-pvp-ec4b3324-relay.py",
+        "sha256": "dea315267ccabfe5e8c2dff3df9e96e4d2843935dfb0b247d79205f8b55ecd27",
+        "bytes": 1633
+      },
+      "before": {
+        "path": "build-pk49-current/release-inputs-ec4b3324/world-pvp/pvp-before.png",
+        "sha256": "6c97dd7bc42eb849fcd0dada5be9dd59570cb9b855773ca64eab3da7d297e86e",
+        "bytes": 1691975
+      },
+      "rank_one": {
+        "path": "build-pk49-current/release-inputs-ec4b3324/world-pvp/pvp-rank-one.png",
+        "sha256": "cfaa0f7dd9784f31a572025e25a8aee365ef1d2d00d96c6b835afc744f29beb8",
+        "bytes": 1692246
+      },
+      "reset": {
+        "path": "build-pk49-current/release-inputs-ec4b3324/world-pvp/pvp-rank-reset.png",
+        "sha256": "849844180083af2331360c932a0582982cbd226d1c431547d2272fad453b2515",
+        "bytes": 1697164
       }
     }
   }

@@ -422,6 +422,47 @@ def verify_fame_updates(record):
                 f"{name} fame notices were missing, out of order, or routed to battle chat")
 
 
+def verify_pvp(record):
+    verify_file(record["client"])
+    evidence = {role: verify_file(item) for role, item in record["evidence"].items()}
+    result = json.loads(evidence["result"].read_text(encoding="utf-8"))
+    require(result["client_sha256"] == record["client"]["sha256"] and result["points_notice_id"] == 853,
+            "PvP capture belongs to different release inputs")
+
+    incoming = evidence["s2c"].read_bytes()
+    outgoing = evidence["c2s"].read_bytes()
+    captures = {}
+    for role, stream in (("requests", outgoing), ("replies", incoming),
+                         ("rank_updates", incoming), ("map_properties", incoming)):
+        captures[role] = []
+        previous = -1
+        for item in result[role]:
+            frame = bytes.fromhex(item["hex"])
+            start = item["offset"]
+            require(start > previous and stream[start:start + len(frame)] == frame,
+                    f"PvP {role} differ from the captured stream")
+            captures[role].append(frame)
+            previous = start
+    require(captures["requests"] == [struct.pack("<HII", 0x020F, 2001010, 501001)] * 2
+            and captures["replies"] == [struct.pack("<HIIiii", 0x0210, 501001, 2001010, 0, 0, 5)] * 2,
+            "PvP points exchange differs from the selected profile")
+    rank, reset = captures["rank_updates"]
+    require(rank == struct.pack("<HIii", 0x019A, 2001010, 1, 1)
+            and reset == struct.pack("<HIii", 0x019A, 2001010, 0, 0)
+            and b"\x99\x01\x00\x00" in captures["map_properties"]
+            and b"\x99\x01\x01\x00" in captures["map_properties"],
+            "PvP rank-one update or reset is missing")
+    notice = bytes.fromhex(result["points_notice_hex"])
+    normal = b"".join(evidence["normal_export"].read_bytes().splitlines())
+    battle = b"".join(evidence["battle_export"].read_bytes().splitlines())
+    require(normal.count(notice) == 2 and notice not in battle,
+            "PvP points notices differ from the packaged chat export")
+    trace = evidence["client_trace"].read_bytes()
+    require(trace.count(b"LaunchEffect id=159 actor=2001010") == 1
+            and b"OnInit world='izlude.rsw'" in trace and b"WinMain returning 0" in trace,
+            "PvP marker, destination world, or clean exit is missing from the client trace")
+
+
 def main():
     manifest = json.loads(MANIFEST.read_text(encoding="utf-8"))
     require(manifest["schema"] == 1, "unsupported release input schema")
@@ -444,6 +485,8 @@ def main():
         verify_rankings(manifest["isolated_rankings"])
     if "isolated_fame_updates" in manifest:
         verify_fame_updates(manifest["isolated_fame_updates"])
+    if "isolated_pvp" in manifest:
+        verify_pvp(manifest["isolated_pvp"])
     for record in manifest["tracked_inputs"]:
         verify_file(record)
     tracker = json.loads((ROOT / "docs/packets/state.json").read_text(encoding="utf-8"))
