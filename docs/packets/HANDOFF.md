@@ -10,7 +10,7 @@ The current local Windows package is `ce09c770`. It repeated isolated world entr
 
 PK46.02 isolated the selected server's Teleport refusal immediately after a repeat attack. The diagnostic reply is `0110` cause four. Sending `0118` before the cast still leaves the active delay in force, and retry after the delay opens the chooser. Preserve the original self-skill send order. [Selected skill-interval evidence](evidence/PK46.02-map-stop-attack-0118.md#selected-server-skill-interval-refusal)
 
-PK47.04 verified the June 2009 Renewal `0446` quest marker receiver and classified that identity as inactive for the selected profile. Five original client samples also establish the `043E` cooldown list layout. Its dated server writer or wire capture still needs evidence. [Historical receiver checks](evidence/PK47.04-2009-sakexe-roster-routing.md#cooldown-and-quest-marker-receivers)
+PK47.04 verified the June 2009 Renewal `0446` quest marker receiver and classified that identity as inactive for the selected profile. Five original client samples verify the fixed `043D` receiver and its matching dated writer. The selected profile excludes that packet. The same samples establish the `043E` cooldown list layout. Its dated server writer or wire capture still needs evidence. [Historical receiver checks](evidence/PK47.04-2009-sakexe-roster-routing.md#cooldown-and-quest-marker-receivers)
 
 PK45.03 restored the selected sixteenth-cell placement for `009D` and `009E` and the reference elapsed-time drop trajectory. The `a105deed` stage captured placement for both variants. The `dad01bb4` executable captured a live drop in flight, descending and at terrain height. [Ground-item evidence](evidence/PK45.03-ground-item-entry.md#drop-trajectory-and-landing)
 
