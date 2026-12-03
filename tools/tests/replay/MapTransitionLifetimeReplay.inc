@@ -886,6 +886,14 @@ void MapDisconnectTerminalOrderReplay()
         const std::vector<u8> returnAck{0xb3, 0x00, 0x01};
         const std::vector<u8> exitAck{0x8b, 0x01, 0x00, 0x00};
         const std::vector<u8> forcedDisconnect{0x81, 0x00, 0x0f};
+        g_windowMgr.EnsureChatWindowVisible();
+        g_windowMgr.PushSourceChatEvent("Previous world notice", 0xffffff, 0,
+            ro::chat::NoticeRoute::NormalAndCommand, ro::chat::NoticeType::None);
+        Require(!g_windowMgr.m_chatWnd->GetSourceHistory(false).empty()
+            && !g_windowMgr.m_chatWnd->GetSourceHistory(true).empty()
+            && g_windowMgr.m_subChatWndST && !g_windowMgr.m_subChatWndST->GetRows().empty()
+            && g_windowMgr.m_subChatWndBT && !g_windowMgr.m_subChatWndBT->GetRows().empty(),
+            "map disconnect fixture could not populate chat histories");
         if (!acceptedReturn) {
             ITEM_INFO item{};
             item.m_itemIndex = 42;
@@ -912,6 +920,14 @@ void MapDisconnectTerminalOrderReplay()
             Require(!g_session.GetInventoryItemByIndex(42) && (!g_windowMgr.m_itemInfoWnd || !g_windowMgr.m_itemInfoWnd->HasItem()),
                 "forced disconnect retained inventory detail after clearing its owner");
         }
+        g_windowMgr.m_chatWnd->OnProcess();
+        Require(g_windowMgr.GetChatEvents().empty()
+            && g_windowMgr.m_chatWnd->GetVisibleLines().empty()
+            && g_windowMgr.m_chatWnd->GetSourceHistory(false).empty()
+            && g_windowMgr.m_chatWnd->GetSourceHistory(true).empty()
+            && g_windowMgr.m_subChatWndST->GetRows().empty() && g_windowMgr.m_subChatWndST->GetVisualRows().empty()
+            && g_windowMgr.m_subChatWndBT->GetRows().empty() && g_windowMgr.m_subChatWndBT->GetVisualRows().empty(),
+            "map disconnect retained chat rows before the deferred login mode switch");
         std::string status;
         AdoptPendingLoginStatus(status);
         Require(acceptedReturn ? status.empty() : status == "Forced disconnect by map server (code 15).",

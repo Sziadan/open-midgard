@@ -1313,6 +1313,13 @@ void UINewChatWnd::RefreshVisibleLines(u32 nowTick)
 void UINewChatWnd::ClearLines()
 {
     m_lines.clear();
+    for (auto& history : m_sourceHistory) {
+        history.clear();
+    }
+    for (auto& view : m_sourceViews) {
+        view.Resize(view.rows, 0);
+        view.selected = -1;
+    }
     m_visibleLines.clear();
     m_scrollLineOffset = 0;
     m_firstVisibleLineIndex = 0;

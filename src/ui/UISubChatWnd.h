@@ -40,6 +40,7 @@ public:
     void RestoreInfo();
     void StoreInfo() override;
     void Append(const char* text, u32 color, const char* talker);
+    void ClearHistory();
     msgresult_t SendMsg(UIWindow*, int, msgparam_t, msgparam_t, msgparam_t) override;
     void OnDraw() override;
     void OnLBtnDown(int x, int y) override;

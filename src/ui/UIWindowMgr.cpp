@@ -4449,4 +4449,10 @@ void UIWindowMgr::ClearChatEvents() {
     if (m_chatWnd) {
         m_chatWnd->ClearLines();
     }
+    if (m_subChatWndST) {
+        m_subChatWndST->ClearHistory();
+    }
+    if (m_subChatWndBT) {
+        m_subChatWndBT->ClearHistory();
+    }
 }

@@ -130,6 +130,13 @@ void UISubChatHisWnd::Append(const char* text, u32 color, const char* talker)
     AppendVisual(m_rows.back());
     Invalidate();
 }
+void UISubChatHisWnd::ClearHistory()
+{
+    m_rows.clear();
+    RebuildVisual();
+    Invalidate();
+}
+
 void UISubChatHisWnd::ScrollHistory(int delta)
 {
     m_view.Scroll(delta,static_cast<int>(m_visualRows.size()));
