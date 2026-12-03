@@ -534,6 +534,10 @@ int ReadRegistry()
 LRESULT CALLBACK WindowProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam)
 {
     if(msg==WM_UNICHAR && wParam==UNICODE_NOCHAR)return TRUE;
+    if (msg == WM_CAPTURECHANGED && reinterpret_cast<HWND>(lParam) == hwnd && GetCapture() == hwnd) {
+        // The Qt window bridge can report capture acquisition as a notification to the same HWND.
+        return 0;
+    }
     if (msg == WM_CAPTURECHANGED || msg == WM_CANCELMODE) {
         g_windowMgr.CancelSourceComboCapture();
         if (g_windowMgr.m_sayDialogWnd) g_windowMgr.m_sayDialogWnd->CancelPointerCapture();

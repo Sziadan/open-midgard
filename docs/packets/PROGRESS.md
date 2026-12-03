@@ -7080,3 +7080,9 @@ Commit subject `test(PK46.02): verify full-inventory pet accessory outcomes`.
 The muted Windows client opened Pet Info and rendered the equipped state. Its command button did not open the popup. Native debugger traces narrow the gap to the path from the command child's accepted press to its release. The focused render fixture passed, and the tested Qt auxiliary-route change did not resolve the live failure. [Windows input evidence](evidence/PK46.02-pet-request-crosswalk.md#windows-pet-info-command-button-follow-up)
 
 Commit subject `docs(PK46.02): record missing Windows Pet Info command release`.
+
+## 2026-12-03 — PK46.02 Windows Pet Command release
+
+The Windows procedure preserves capture when a capture-change notification names the game window and that window still owns capture. This restores the native Pet Command menu. Both full-bag settings passed through Windows input with real `01A1` requests and saved outcomes. The focused pet render and Qt chat routing checks passed. [Windows input evidence](evidence/PK46.02-pet-request-crosswalk.md#windows-pet-info-command-input)
+
+Commit subject `fix(PK46.02): preserve native capture for Pet Command`.

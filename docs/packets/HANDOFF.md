@@ -4,7 +4,7 @@
 
 ## Next packet checkpoint
 
-**Windows Pet Info input.** Alt+J opens Pet Info in the full-bag fixture. The command area's mouse-down reaches the native child, but no child release or `01A1` follows. Trace native capture ownership through release in the real Windows gameplay window. The selected server's full-bag outcomes are already verified under both accessory settings. [Pet command evidence](evidence/PK46.02-pet-request-crosswalk.md#windows-pet-info-command-button-follow-up)
+**Windows Pet Info input.** The client now preserves a pressed control when Windows reports capture belonging to the game window itself. The muted Windows fixture opened the Pet Command menu and verified both selected full-bag accessory outcomes through native clicks. [Pet command evidence](evidence/PK46.02-pet-request-crosswalk.md#windows-pet-info-command-input)
 
 **Disguised skill routes.** The paired captures and muted Windows caster run cover Fire Bolt, Heal, Arrow Shower and disguise removal. The observer run verified the `007C` Poporing sprite and `02ED` restoration. The selected legacy spawn writer excludes the caster from the disguise sprite packet. The Windows Arrow Shower sequence captures the visible fan after the live `0117`, and the focused replay verifies the count. Keep the candidate's packaged `qt.conf`. [Live capture](evidence/PK45.03-live-disguised-skills.md)
 

@@ -374,7 +374,15 @@ void CheckPetWindowUi(QGuiApplication& app,QQuickView& view,QtUiState* state,
         capture("pet-sprite-fallback",false);g_session.m_petStatus.job=1011;
     }
     const int wx=window->m_x,wy=window->m_y;
-    click(window->GetButtons()[2]->m_x+6,window->GetButtons()[2]->m_y+8);
+    auto* command = window->GetButtons()[2];
+    const int commandX = command->m_x + 6;
+    const int commandY = command->m_y + 8;
+    pointer(WM_LBUTTONDOWN,commandX,commandY);
+    Require(g_windowMgr.m_captureWindow==command && GetCapture()==g_hMainWnd,
+        "pet command button did not capture the press");
+    WindowProc(g_hMainWnd,WM_CAPTURECHANGED,0,reinterpret_cast<LPARAM>(g_hMainWnd));
+    Require(g_windowMgr.m_captureWindow==command,"capture notification naming the game window cancelled the pet command press");
+    pointer(WM_LBUTTONUP,commandX,commandY);
     auto* menu=window->GetCommandMenu();
     Require(menu && menu->m_show && menu->m_x==wx+160 && menu->m_y==wy+44,
         "actual manager input did not open source pet command menu");
