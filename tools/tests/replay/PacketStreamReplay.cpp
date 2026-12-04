@@ -1039,17 +1039,18 @@ void LoginCharConnectionFailureReplay()
 }
 void LoginPollTransientStatusReplay()
 {
-    SetCase("login_poll_transient_status","disconnect_ack_contract","PK03.04-poll-0283-status-sample","CLoginMode::PollNetwork -> CRagConnection::RecvPacket -> CLoginMode::SetLoginStatus");
+    SetCase("login_poll_transient_status","disconnect_ack_contract","PK03.04-poll-0080-status-sample","CLoginMode::PollNetwork -> CRagConnection::RecvPacket -> CLoginMode::SetLoginStatus");
     CRagConnection* connection=CRagConnection::instance();
     connection->Disconnect();
     LoginModeReplayAccess mode;
     LoginModeReplayAccess::AdoptDeferredStatus(mode,"Login: disconnect timed out.");
     LoginModeReplayAccess::SetConnected(mode,true);
     LoopbackPeer peer(*connection);
-    const std::vector<u8> ignoredPacket{0x83,0x02,0x00,0x00,0x00,0x00};
+    // Actor vanish is framed by the connection and ignored by the login handler.
+    const std::vector<u8> ignoredPacket{0x80,0x00,0x72,0x88,0x1e,0x00,0x00};
     peer.Send(ignoredPacket);
     LoginModeReplayAccess::RunPollNetwork(mode);
-    const bool pollStatus=g_windowMgr.GetLoginStatus()=="Login: received packet 0x0283 (6 bytes)";
+    const bool pollStatus=g_windowMgr.GetLoginStatus()=="Login: received packet 0x0080 (7 bytes)";
     const bool noticePreserved=LoginModeReplayAccess::DeferredStatus(mode)=="Login: disconnect timed out.";
     Require(pollStatus,"production PollNetwork did not write its transient receive status");
     Require(noticePreserved,"production PollNetwork consumed the deferred timeout notice");
@@ -1062,7 +1063,7 @@ void LoginPollTransientStatusReplay()
     Require(timeoutDisplayed,"stable Login did not supersede actual PollNetwork status with the timeout notice");
     Require(noticeConsumed,"stable Login did not consume the notice after actual PollNetwork status");
     g_windowMgr.RemoveAllWindows();
-    std::cout<<"{\"case_id\":\"login_poll_transient_status\",\"contract_id\":\"PK03.04.DISCONNECT-ACK\",\"fixture_id\":\"PK03.04-poll-0283-status-sample\",\"production_entry\":\"CLoginMode::PollNetwork -> CRagConnection::RecvPacket -> CLoginMode::SetLoginStatus -> OnChangeState(Login)\",\"input_packet_hex\":\"830200000000\",\"fixture_provenance\":\"synthetic fixed-length receive sample; no server-emission or semantic claim\",\"poll_status_written\":true,\"deferred_notice_preserved\":true,\"stable_login_notice_displayed_and_consumed\":true,\"network_scope\":\"loopback mock peer only\",\"outcome\":\"PASS\"}\n";
+    std::cout<<"{\"case_id\":\"login_poll_transient_status\",\"contract_id\":\"PK03.04.DISCONNECT-ACK\",\"fixture_id\":\"PK03.04-poll-0080-status-sample\",\"production_entry\":\"CLoginMode::PollNetwork -> CRagConnection::RecvPacket -> CLoginMode::SetLoginStatus -> OnChangeState(Login)\",\"input_packet_hex\":\"830200000000\",\"fixture_provenance\":\"synthetic fixed-length receive sample; no server-emission or semantic claim\",\"poll_status_written\":true,\"deferred_notice_preserved\":true,\"stable_login_notice_displayed_and_consumed\":true,\"network_scope\":\"loopback mock peer only\",\"outcome\":\"PASS\"}\n";
 }
 void DisconnectTimeoutFallbackReplay()
 {
