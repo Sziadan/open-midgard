@@ -204,3 +204,9 @@ tools/tests/__pycache__/
 !tools/tests/check_prim2dcircle_render.py
 
 !tools/generate_source_chat_parser_data.py
+
+# Local implementation notes and agent plans stay on disk only.
+docs/
+doc/
+.cursor/plans/
+**/*.plan.md

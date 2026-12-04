@@ -3018,6 +3018,11 @@ void HandleStorageClose(CGameMode&, const PacketView& packet)
     DbgLog("[GameMode] storage close\n");
 }
 
+// Selected 20080910 rAthena registers 0x023A, 0x023B, and 0x023C, but
+// clif_parse_StoragePassword is an empty TODO, storage_changepass does
+// not exist, and neither emitter has a caller. The 16-byte password
+// fields have no defined transform. Drain the frames without prompting
+// or sending 0x023B.
 void HandleStoragePasswordRequest(CGameMode&, const PacketView& packet)
 {
     if (!packet.data || packet.packetLength != 4) {
