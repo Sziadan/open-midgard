@@ -7645,3 +7645,10 @@ Windows mouse input activated the Drops Card in the packaged Qt
 inventory. The selected server acknowledged the final composition
 and persisted the card in the Knife's first socket.
 [Desktop acceptance evidence](evidence/PK49.03-release-acceptance-results.md#windows-desktop-card-double-click)
+
+## 2026-12-04 — PK28 packaged homunculus feed motion
+
+The isolated packaged Windows client sent one Feed request for Lif.
+The capture shows the feed animation returning to idle, and the
+selected server saved the hunger gain and consumed the food.
+[Feed motion evidence](evidence/PK28-homun-feed.md#packaged-windows-feed-motion)
