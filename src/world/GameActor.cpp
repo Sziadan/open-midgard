@@ -46,6 +46,28 @@
 #include <set>
 #include <vector>
 
+constexpr int kBillboardComposesPerFrame = 2;
+int g_billboardComposeBudget = kBillboardComposesPerFrame;
+
+void ResetActorBillboardComposeBudget()
+{
+    g_billboardComposeBudget = kBillboardComposesPerFrame;
+}
+
+bool ActorBillboardComposeBudgetRemaining()
+{
+    return g_billboardComposeBudget > 0;
+}
+
+bool AllowActorBillboardCompose(bool required)
+{
+    if (g_billboardComposeBudget <= 0) {
+        return required;
+    }
+    --g_billboardComposeBudget;
+    return true;
+}
+
 namespace {
 
 // Effects are owned by the world object list. A pointer that is no longer in
@@ -256,6 +278,10 @@ const char* ResolveNonPcSpriteAlias(int job, const char* jobName)
     case 0x404: // JT_SOLDIER_SKELETON
     case 0x61A: // JT_G_SOLDIER_SKELETON
         return "skel_soldier";
+    case 0x41E: // JT_THIEF_BUG__ (job 1054, "Thief Bug Male")
+    case 0x648: // JT_G_THIEF_BUG__
+        // The job token is a disambiguator. The monster sprite on disk is thief_bug_male.
+        return "thief_bug_male";
     default:
         return jobName;
     }
@@ -1389,10 +1415,10 @@ std::map<SharedPlayerBillboardKey, SharedPlayerBillboardValue>& GetSharedPlayerB
     return cache;
 }
 
-std::set<SharedPlayerBillboardStripKey>& GetPrimedPlayerBillboardStrips()
+std::map<SharedPlayerBillboardStripKey, BillboardWarmupProgress>& GetPlayerBillboardWarmupProgress()
 {
-    static std::set<SharedPlayerBillboardStripKey> strips;
-    return strips;
+    static std::map<SharedPlayerBillboardStripKey, BillboardWarmupProgress> progress;
+    return progress;
 }
 
 SharedPlayerBillboardKey BuildSharedPlayerBillboardKey(const CPc& actor, int displayJob, int sex)
@@ -1497,18 +1523,20 @@ bool PopulateSharedPlayerBillboardFrame(CPc& actor,
     return true;
 }
 
-void PrimePlayerBillboardStrip(CPc& actor,
+bool PrimePlayerBillboardStrip(CPc& actor,
     const SharedPlayerBillboardKey& sharedPlayerKey,
     int displayJob,
     int sex,
-    int bodyAction)
+    int bodyAction,
+    int currentMotion)
 {
     char bodyAct[260] = {};
     const std::string bodyActName = g_session.GetJobActName(displayJob, sex, bodyAct);
     CActRes* bodyActRes = g_resMgr.GetAs<CActRes>(bodyActName.c_str());
     const int motionCount = bodyActRes ? bodyActRes->GetMotionCount(bodyAction) : 0;
-    if (motionCount <= 1 || motionCount > kSharedPlayerWarmupMotionLimit) {
-        return;
+    if (motionCount <= 1 || motionCount > kSharedPlayerWarmupMotionLimit
+        || currentMotion < -1 || currentMotion >= motionCount) {
+        return false;
     }
 
     SharedPlayerBillboardStripKey stripKey{
@@ -1525,20 +1553,27 @@ void PrimePlayerBillboardStrip(CPc& actor,
         bodyAction,
     };
 
-    std::set<SharedPlayerBillboardStripKey>& primedStrips = GetPrimedPlayerBillboardStrips();
-    const bool inserted = primedStrips.insert(stripKey).second;
-    if (!inserted) {
-        SharedPlayerBillboardKey firstFrameKey = sharedPlayerKey;
-        firstFrameKey.action = bodyAction;
-        firstFrameKey.motion = 0;
-        if (GetSharedPlayerBillboardCache().find(firstFrameKey) != GetSharedPlayerBillboardCache().end()) {
-            return;
+    auto& progress = GetPlayerBillboardWarmupProgress()[stripKey];
+    if (progress.motionCount != motionCount) {
+        progress.Start(motionCount, currentMotion);
+    }
+    auto& sharedCache = GetSharedPlayerBillboardCache();
+    const BillboardWarmupProgress saved = progress;
+    for (int motion = progress.Next(); motion >= 0; motion = progress.Next()) {
+        SharedPlayerBillboardKey frameKey = sharedPlayerKey;
+        frameKey.action = bodyAction;
+        frameKey.motion = motion;
+        if (sharedCache.find(frameKey) != sharedCache.end()) {
+            continue;
         }
+        if (!AllowActorBillboardCompose(false)) {
+            progress = saved;
+            return false;
+        }
+        PopulateSharedPlayerBillboardFrame(actor, sharedPlayerKey, displayJob, sex, bodyAction, motion);
+        return true;
     }
-
-    for (int motionIndex = 0; motionIndex < motionCount; ++motionIndex) {
-        PopulateSharedPlayerBillboardFrame(actor, sharedPlayerKey, displayJob, sex, bodyAction, motionIndex);
-    }
+    return false;
 }
 
 struct SharedItemBillboardKey {
@@ -3443,15 +3478,16 @@ void LogNonPcResourceResolvedOnce(int job, const char* jobName, const char* actP
         sprPath ? sprPath : "");
 }
 
-void LogNonPcResourceMissingOnce(int job, const char* jobName, const char* actPath, const char* sprPath, const void* actRes, const void* sprRes)
+void LogNonPcResourceMissingOnce(u32 gid, int job, const char* jobName, const char* actPath, const char* sprPath, const void* actRes, const void* sprRes)
 {
     static std::map<int, bool> loggedJobs;
     if (!loggedJobs.insert(std::make_pair(job, true)).second) {
         return;
     }
 
-    DbgError("[Actor] nonpc resources missing job=%d name='%s' act='%s' actRes=%p spr='%s' sprRes=%p\n",
+    DbgError("[Actor] monster not drawn job=%d gid=%u name='%s' act='%s' actRes=%p spr='%s' sprRes=%p\n",
         job,
+        static_cast<unsigned int>(gid),
         jobName ? jobName : "",
         actPath ? actPath : "",
         actRes,
@@ -3459,15 +3495,16 @@ void LogNonPcResourceMissingOnce(int job, const char* jobName, const char* actPa
         sprRes);
 }
 
-void LogNonPcBillboardFailureOnce(int job, const char* jobName, int bodyAction, int motion)
+void LogNonPcBillboardFailureOnce(u32 gid, int job, const char* jobName, int bodyAction, int motion)
 {
     static std::map<int, bool> loggedJobs;
     if (!loggedJobs.insert(std::make_pair(job, true)).second) {
         return;
     }
 
-    DbgError("[Actor] nonpc billboard draw failed job=%d name='%s' bodyAction=%d motion=%d\n",
+    DbgError("[Actor] monster not drawn job=%d gid=%u name='%s' bodyAction=%d motion=%d\n",
         job,
+        static_cast<unsigned int>(gid),
         jobName ? jobName : "",
         bodyAction,
         motion);
@@ -5658,6 +5695,11 @@ void CGameActor::ProcessEffectState() {
     }
     m_effectLaunchStep = g_effectLogicStep;
 
+    if (m_localAssumptioUntil != 0 && timeGetTime() >= m_localAssumptioUntil) {
+        m_localAssumptioUntil = 0;
+        RefreshShowEfstVisuals();
+    }
+
     if (m_effectState == 0) {
         m_effectLaunchCnt = 36000;
     } else {
@@ -5816,6 +5858,19 @@ bool CGameActor::ProcessStatusMsgEffectMessage(int msg)
     }
 }
 
+void CGameActor::BeginLocalAssumptioAura(int skillLevel)
+{
+    const int level = skillLevel < 1 ? 1 : (skillLevel > 10 ? 10 : skillLevel);
+    constexpr u32 kAssumptioMsPerLevel = 20000;
+    const u32 until = timeGetTime() + kAssumptioMsPerLevel * static_cast<u32>(level);
+    if (m_localAssumptioUntil == 0 || until > m_localAssumptioUntil) {
+        m_localAssumptioUntil = until;
+    }
+    // Claim effect 375 before the skill packet's own cast effects. A following
+    // status 110 removes unclaimed copies and must leave this one in place.
+    RefreshShowEfstVisuals();
+}
+
 void CGameActor::SetShowEfst(u32 opt3)
 {
     m_showEfst = opt3;
@@ -5867,11 +5922,15 @@ void CGameActor::RefreshShowEfstVisuals(bool status655Ending)
         if (findDesired(id) == desired.end()) desired.push_back({id, marker, option});
     };
 
-    const u32 opt3 = m_visibleShowEfst;
+    u32 opt3 = m_visibleShowEfst;
+    if (m_localAssumptioUntil != 0 && timeGetTime() < m_localAssumptioUntil) {
+        opt3 |= 0x800u;
+    }
     if (nonPc) {
         if (opt3 & 0x2u) request(420);
         if (opt3 & 0x4u) request(427);
         if (opt3 & 0x10u) request(254);
+        if (opt3 & 0x800u) request(375);
         if (opt3 & 0x10000u) request(655);
         if (opt3 & 0x8000u) request(667);
     } else {
@@ -8951,7 +9010,7 @@ bool ResolveCachedNonPcResourcesForActor(CPc& actor, CActRes** outActRes, CSprRe
         char sprPath[260] = {};
         const char* const jobName = g_session.GetJobName(displayJob);
         if (!ResolveNonPcSpritePaths(displayJob, actPath, sprPath)) {
-            LogNonPcResourceMissingOnce(displayJob, jobName, actPath, sprPath, nullptr, nullptr);
+            LogNonPcResourceMissingOnce(actor.m_gid, displayJob, jobName, actPath, sprPath, nullptr, nullptr);
             actor.m_cachedNonPcResourceJob = -1;
             actor.m_cachedNonPcActRes = nullptr;
             actor.m_cachedNonPcSprRes = nullptr;
@@ -8961,7 +9020,8 @@ bool ResolveCachedNonPcResourcesForActor(CPc& actor, CActRes** outActRes, CSprRe
         actor.m_cachedNonPcActRes = g_resMgr.GetAs<CActRes>(actor.m_petAccessoryActName.empty()?actPath:actor.m_petAccessoryActName.c_str());
         actor.m_cachedNonPcSprRes = g_resMgr.GetAs<CSprRes>(sprPath);
         if (!actor.m_cachedNonPcActRes || !actor.m_cachedNonPcSprRes) {
-            LogNonPcResourceMissingOnce(displayJob,
+            LogNonPcResourceMissingOnce(actor.m_gid,
+                displayJob,
                 jobName,
                 actPath,
                 sprPath,
@@ -9151,9 +9211,13 @@ bool CPc::EnsureBillboardTexture(float cameraLongitude)
         const SharedNonPcBillboardKey sharedKey{ displayJob, bodyAction, headMotion };
         auto& sharedCache = GetSharedNonPcBillboardCache();
         auto sharedIt = sharedCache.find(sharedKey);
-        if (sharedIt == sharedCache.end()
-            && PopulateSharedNonPcBillboardFrame(*this, displayJob, bodyAction, headMotion)) {
-            sharedIt = sharedCache.find(sharedKey);
+        if (sharedIt == sharedCache.end()) {
+            if (!AllowActorBillboardCompose(false)) {
+                return m_billboardTexture != nullptr;
+            }
+            if (PopulateSharedNonPcBillboardFrame(*this, displayJob, bodyAction, headMotion)) {
+                sharedIt = sharedCache.find(sharedKey);
+            }
         }
         if (sharedIt != sharedCache.end() && sharedIt->second.texture) {
             if (m_billboardTexture != sharedIt->second.texture) {
@@ -9180,13 +9244,21 @@ bool CPc::EnsureBillboardTexture(float cameraLongitude)
     }
 
     if (isVulkanBackend && !wantsAssumptioAura && usePlayerStyleBillboard) {
-        PrimePlayerBillboardStrip(*this, sharedPlayerKey, displayJob, sex, bodyAction);
-
         SharedPlayerBillboardKey sharedKey = sharedPlayerKey;
         sharedKey.action = bodyAction;
         sharedKey.motion = headMotion;
-        const auto& sharedCache = GetSharedPlayerBillboardCache();
-        const auto sharedIt = sharedCache.find(sharedKey);
+        auto& sharedCache = GetSharedPlayerBillboardCache();
+        auto sharedIt = sharedCache.find(sharedKey);
+        if (sharedIt == sharedCache.end()) {
+            // The local sprite has to update this frame. Everyone else keeps the
+            // previous pose when the compose budget is already spent.
+            if (!AllowActorBillboardCompose(isLocalPlayer)) {
+                return m_billboardTexture != nullptr;
+            }
+            if (PopulateSharedPlayerBillboardFrame(*this, sharedPlayerKey, displayJob, sex, bodyAction, headMotion)) {
+                sharedIt = sharedCache.find(sharedKey);
+            }
+        }
         if (sharedIt != sharedCache.end() && sharedIt->second.texture) {
             if (m_billboardTexture != sharedIt->second.texture) {
                 ReleaseActorBillboardTexture(*this);
@@ -9265,12 +9337,24 @@ bool CPc::EnsureBillboardTexture(float cameraLongitude)
             &resolvedJob);
     if (!drawOk) {
         if (!usePlayerStyleBillboard) {
-            LogNonPcBillboardFailureOnce(displayJob, g_session.GetJobName(displayJob), bodyAction, headMotion);
+            LogNonPcBillboardFailureOnce(m_gid, displayJob, g_session.GetJobName(displayJob), bodyAction, headMotion);
         }
         return false;
     }
 
-    if (wantsAssumptioAura && usePlayerStyleBillboard) {
+    if (wantsAssumptioAura && !usePlayerStyleBillboard) {
+        auto monsterAura = std::make_unique<BillboardComposeSurface>(composeWidth, composeHeight);
+        const size_t pixelCount = static_cast<size_t>(composeWidth) * static_cast<size_t>(composeHeight);
+        std::memcpy(monsterAura->GetImageData(), composeSurface.GetImageData(), pixelCount * sizeof(unsigned int));
+        auraSurfaces[0] = std::move(monsterAura);
+    }
+
+    // Replacing an unowned shared billboard calls ReleaseActorBillboardTexture,
+    // which frees these aura textures. Upload only after that release.
+    const auto uploadAssumptioAura = [&]() {
+        if (!wantsAssumptioAura) {
+            return;
+        }
         for (size_t layer = 0; layer < auraSurfaces.size(); ++layer) {
             tagRECT bounds{};
             const bool hasLayer = auraSurfaces[layer]
@@ -9304,7 +9388,7 @@ bool CPc::EnsureBillboardTexture(float cameraLongitude)
         m_assumptioAuraHeight = composeHeight;
         m_assumptioAuraBodyAction = bodyAction;
         m_assumptioAuraHeadMotion = headMotion;
-    }
+    };
 
     if (isLocalPlayer && DebugLogEnabled(DebugLogActors)) {
         static std::map<u32, u32> loggedBillboardCompose;
@@ -9343,6 +9427,9 @@ bool CPc::EnsureBillboardTexture(float cameraLongitude)
             static_cast<int>(composeSurface.GetWidth()),
             static_cast<int>(composeSurface.GetHeight()),
             &opaqueBounds)) {
+        if (!usePlayerStyleBillboard) {
+            LogNonPcBillboardFailureOnce(m_gid, displayJob, g_session.GetJobName(displayJob), bodyAction, headMotion);
+        }
         return false;
     }
 
@@ -9359,6 +9446,7 @@ bool CPc::EnsureBillboardTexture(float cameraLongitude)
             s_vulkanBillboardUploadsThisTick = 0;
         }
         if (s_vulkanBillboardUploadsThisTick >= 4u && !isTransientBillboard) {
+            uploadAssumptioAura();
             return m_billboardTexture != nullptr;
         }
         ++s_vulkanBillboardUploadsThisTick;
@@ -9396,6 +9484,7 @@ bool CPc::EnsureBillboardTexture(float cameraLongitude)
         pixels.data(),
         true,
         composeWidth * static_cast<int>(sizeof(unsigned int)));
+    uploadAssumptioAura();
 
     m_billboardAnchorX = composeAnchorX;
     m_billboardAnchorY = composeAnchorY;
@@ -9410,7 +9499,7 @@ bool CPc::EnsureBillboardTexture(float cameraLongitude)
     m_cachedBillboardWeapon = usePlayerStyleBillboard ? m_weapon : 0;
     m_cachedBillboardShield = usePlayerStyleBillboard ? m_shield : 0;
 
-    if (isVulkanBackend && !usePlayerStyleBillboard && m_billboardTexture) {
+    if (isVulkanBackend && !wantsAssumptioAura && !usePlayerStyleBillboard && m_billboardTexture) {
         SharedNonPcBillboardValue value{};
         value.texture = m_billboardTexture;
         value.opaqueBounds = opaqueBounds;
@@ -9471,20 +9560,40 @@ bool CPc::WarmupNonPcBillboardCache()
 
 void CPc::WarmupCommonBillboardCache()
 {
+    WarmupPlayerBillboardCache();
+}
+
+bool CPc::WarmupPlayerBillboardCache()
+{
     if (m_isPc == 0 || GetRenderDevice().GetBackendType() != RenderBackendType::Vulkan) {
-        return;
+        return false;
     }
 
     const int displayJob = ResolveDisplayJob(*this);
     const int sex = m_sex != 0 ? 1 : 0;
     const SharedPlayerBillboardKey sharedPlayerKey = BuildSharedPlayerBillboardKey(*this, displayJob, sex);
-    const std::array<int, 3> baseActions{ 0, 8, 16 };
-
-    for (const int baseAction : baseActions) {
+    const int bodyAction = m_cachedBillboardBodyAction;
+    if (bodyAction < 0) {
+        return false;
+    }
+    if (PrimePlayerBillboardStrip(*this, sharedPlayerKey, displayJob, sex, bodyAction, m_cachedBillboardHeadMotion)) {
+        return true;
+    }
+    // Once this facing's clip is ready, fill the other directions of the same
+    // action so the next turn is already in the cache.
+    if (bodyAction < 24) {
+        const int baseAction = bodyAction & ~7;
         for (int dir = 0; dir < 8; ++dir) {
-            PrimePlayerBillboardStrip(*this, sharedPlayerKey, displayJob, sex, baseAction + dir);
+            const int action = baseAction + dir;
+            if (action == bodyAction) {
+                continue;
+            }
+            if (PrimePlayerBillboardStrip(*this, sharedPlayerKey, displayJob, sex, action, -1)) {
+                return true;
+            }
         }
     }
+    return false;
 }
 
 CPlayer::CPlayer()

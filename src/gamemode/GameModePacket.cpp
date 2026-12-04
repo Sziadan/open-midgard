@@ -5981,6 +5981,9 @@ void DeliverUseSkill(CGameMode& mode, u32 sourceGid, u32 targetGid, int skillId,
     if (playsSkillPose) {
         MirrorLocalDisguiseSkillPose(mode, source);
     }
+    if (success && skillId == 361 && target != nullptr) {
+        target->BeginLocalAssumptioAura(rawLevel);
+    }
     if (success) {
         ApplyUseSkillEffects(mode, source, target, skillId, rawLevel, sourceGid, targetGid);
     }

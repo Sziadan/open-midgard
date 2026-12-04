@@ -385,6 +385,10 @@ public:
     void SetAttrState(int bodyState, int effectState, int healthState, bool changedNow);
     void SetShowEfst(u32 opt3);
     void RefreshShowEfstVisuals(bool status655Ending = false);
+    // Skill 361 lands the persistent outline. Servers often skip 0x028A for
+    // monsters, so this claim lasts the pre-renewal duration (20s per level)
+    // and is OR'd into the OPT3 Assumptio bit. Status 110 does not start it.
+    void BeginLocalAssumptioAura(int skillLevel);
     CMsgEffect* SpawnMsgSprite(int processType, const char* spritePath, const char* actPath, int action, float zoom);
     void DeleteMatchingEffect(CMsgEffect* effect);
     void DeleteTotalNumber(int kind);
@@ -395,6 +399,7 @@ public:
 private:
     u32 m_showEfst = 0;
     u32 m_visibleShowEfst = 0;
+    u32 m_localAssumptioUntil = 0;
     std::vector<int> m_showEfstIconClaims;
     struct ShowEfstInstance {
         CRagEffect* effect;
@@ -517,6 +522,11 @@ public:
     virtual void Render();
 };
 
+// New walk frames are composed on the render thread. Keep that to a couple
+// of sprites per frame so turning or meeting other actors does not stall.
+void ResetActorBillboardComposeBudget();
+bool ActorBillboardComposeBudgetRemaining();
+
 class CPc : public CGameActor {
 public:
     CPc();
@@ -528,6 +538,7 @@ public:
     void InvalidateBillboard();
     void ReplaceNpcClass(int job);
     bool EnsureBillboardTexture(float cameraLongitude);
+    bool WarmupPlayerBillboardCache();
     bool WarmupNonPcBillboardCache();
     void WarmupCommonBillboardCache();
 

@@ -7056,6 +7056,7 @@ void CWorld::RenderActors(const matrix& viewMatrix, float cameraLongitude)
         renderEntries.push_back(entry);
     };
 
+    ResetActorBillboardComposeBudget();
     enqueueRenderActor(m_player);
     for (CGameActor* actor : m_actorList) {
         if (!actor || actor == m_player) {
@@ -7069,9 +7070,19 @@ void CWorld::RenderActors(const matrix& viewMatrix, float cameraLongitude)
             enqueueRenderActor(blur);
         }
     }
-    for (const BillboardScreenEntry& entry : renderEntries) {
-        if (entry.actor && entry.actor->WarmupNonPcBillboardCache()) {
-            break;
+    if (ActorBillboardComposeBudgetRemaining()) {
+        bool warmed = false;
+        if (m_player) {
+            if (CPc* playerPc = dynamic_cast<CPc*>(m_player)) {
+                warmed = playerPc->WarmupPlayerBillboardCache();
+            }
+        }
+        if (!warmed) {
+            for (const BillboardScreenEntry& entry : renderEntries) {
+                if (entry.actor && entry.actor->WarmupNonPcBillboardCache()) {
+                    break;
+                }
+            }
         }
     }
     m_lastRenderStats.billboardBuildMs = WorldNowMs() - billboardBuildStartMs;
