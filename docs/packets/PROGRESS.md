@@ -7573,3 +7573,10 @@ effects muted. [Build and capture provenance](evidence/PK49.04-independent-windo
 Alt+Y now opens and closes the managed Command List in gameplay. Native and
 Qt checks passed, and the isolated Windows client used the Window tab to
 open Options. [Live command-list evidence](evidence/PK09.21-command-controller.md#alty-in-online-gameplay)
+
+## 2026-12-04 — PK46.02 named party invitation
+
+The staged Windows client sent quoted names through `02C4` and displayed
+the selected server's offline, blocked, declined and accepted results. The
+accepting peer received the roster and SQL confirmed membership after logout.
+[Live named invitation evidence](evidence/PK46.02-map-party-invite-request.md#named-invitation-through-windows-chat)
