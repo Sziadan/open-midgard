@@ -28,6 +28,7 @@ struct CGameActor {
     std::vector<Message> messages;
     std::vector<int> effectIds;
     bool effectLaunchOk=true;
+    int m_isPc=0;
     u32 m_gid=0,m_Hp=0,m_MaxHp=0,m_Sp=0,m_MaxSp=0;
     void SendMsg(CGameActor* sender,int id,msgparam_t a,msgparam_t b,msgparam_t c) {
         messages.push_back({sender,id,a,b,c});

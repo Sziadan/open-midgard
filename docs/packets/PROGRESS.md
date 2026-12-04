@@ -7508,3 +7508,7 @@ The staged Windows target with Osiris Card stood on `0148`, then applied 2,127 H
 ## 2026-12-04 — PK45.03 player-view disguise recovery
 
 The isolated player-view fixture verified the public and negated `02ED` spawn IDs after `0148`. Windows now draws only the disguise sprite while it is active and stands that sprite on resurrection before HP and SP arrive. The isolated run verified walking after recovery and the return of the ordinary sprite on undisguise. [Player-view disguise evidence](evidence/PK45.03-actor-resurrection.md#live-player-view-disguise-and-recovery)
+
+## 2026-12-04 — PK45.03 player-view disguise movement
+
+The client now turns and relocates the visible disguise with the gameplay actor on `009C`, `01FF`, and `0088`. The muted Windows run verified the turn in place and the selected server's slide and stop at (156,150). [Direction evidence](evidence/PK45.03-actor-direction.md#live-player-view-disguise-direction) [Position evidence](evidence/PK45.03-actor-position-correction.md#live-player-view-disguise-slide-and-stop)

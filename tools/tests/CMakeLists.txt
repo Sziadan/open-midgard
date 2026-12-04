@@ -72,11 +72,12 @@ extract_body(recovery_resolve_effect "${packet_source}" "int ResolveRecoveryEffe
 extract_body(recovery_resolve_color "${packet_source}" "u32 ResolveRecoveryNumberColor(" "void EmitRecoveryNumber(")
 extract_body(recovery_emit_number "${packet_source}" "void EmitRecoveryNumber(" "std::string ToLowerAsciiStatus(")
 extract_body(resurrection_local_actor "${packet_source}" "bool IsLocalPlayerActor(const CGameMode& mode, u32 gid)" "CGameActor* FindRuntimeActorForVanish(")
-extract_body(resurrection_find_actor "${packet_source}" "CGameActor* FindRuntimeActorForVanish(CGameMode& mode, u32 gid)" "void BeginActorDeath(")
+extract_body(resurrection_find_actor "${packet_source}" "CGameActor* FindRuntimeActorForVanish(CGameMode& mode, u32 gid)" "CGameActor* FindLocalPlayerViewDisguise(")
+extract_body(resurrection_find_disguise "${packet_source}" "CGameActor* FindLocalPlayerViewDisguise(" "void BeginActorDeath(")
 extract_body(recovery_handler "${packet_source}" "void HandleRecovery(CGameMode& mode, const PacketView& packet)" "void HandleAttackRange(")
 extract_body(resurrection_handler "${packet_source}" "void HandleActorResurrection(CGameMode& mode, const PacketView& packet)" "void LogActorPacketSample(")
 file(WRITE "${CMAKE_CURRENT_BINARY_DIR}/RecoveryResurrectionPacketBodies.inc"
-    "${recovery_resolve_effect}\n${recovery_resolve_color}\n${recovery_emit_number}\n${resurrection_local_actor}\n${resurrection_find_actor}\n${recovery_handler}\n${resurrection_handler}")
+    "${recovery_resolve_effect}\n${recovery_resolve_color}\n${recovery_emit_number}\n${resurrection_local_actor}\n${resurrection_find_actor}\n${resurrection_find_disguise}\n${recovery_handler}\n${resurrection_handler}")
 extract_body(skill_packet_unit_lookup "${packet_source}" "CSkill* ResolveSkillPacketUnit(CGameMode& mode, u32 aid)" "void HandleNotifyEffect(")
 # Framing moved into its own production translation unit. Extract its private
 # reader explicitly; retain single-function extraction guards for both bodies.
@@ -2176,7 +2177,7 @@ file(READ "${CMAKE_CURRENT_SOURCE_DIR}/../../src/world/GameActor.cpp" player_pre
 extract_body(skill_walk_fix "${skill_walk_packet_source}" "void ApplyRuntimeActorFixPosition(CGameMode& mode, u32 gid, int tileX, int tileY)\n{" "void SnapRuntimeActorPosition(")
 extract_body(skill_walk_snap "${skill_walk_packet_source}" "void SnapRuntimeActorPosition(CGameMode& mode, CGameActor& actor, int tileX, int tileY, bool resetAction)\n{" "void RemoveRuntimeActor(")
 extract_body(skill_walk_stop "${skill_walk_packet_source}" "void HandleActorSetPosition(" "void HandleActorVanish(")
-file(WRITE "${CMAKE_CURRENT_BINARY_DIR}/SkillWalkStopBodies.inc" "${skill_walk_snap}\n${skill_walk_fix}\n${skill_walk_stop}")
+file(WRITE "${CMAKE_CURRENT_BINARY_DIR}/SkillWalkStopBodies.inc" "${resurrection_find_disguise}\n${skill_walk_snap}\n${skill_walk_fix}\n${skill_walk_stop}")
 extract_body(player_premove_begin "${player_premove_source}" "void CPlayer::BeginPreMove(" "void CPlayer::ProcessPreMove()")
 extract_body(player_premove_process "${player_premove_source}" "void CPlayer::ProcessPreMove()" "// CGrannyPc implementation moved to Granny.cpp")
 file(WRITE "${CMAKE_CURRENT_BINARY_DIR}/PlayerPreMoveBodies.inc" "${player_premove_begin}\n${player_premove_process}")

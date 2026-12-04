@@ -16940,6 +16940,32 @@ void SelectedLocalMovementReplay()
     Require(player.m_headDir == 2 && g_session.m_playerDir == 7,
         "out-of-domain direction did not stay within the defensive head and body ranges");
 
+    CPc disguise;
+    disguise.m_gid = u32{0} - player.m_gid;
+    disguise.m_isPc = 1;
+    disguise.m_baseAction = 0;
+    mode.m_runtimeActors.emplace(disguise.m_gid, &disguise);
+    g_world.RegisterActor(&disguise);
+    receive(direction(disguise.m_gid, 1, 6));
+    Require(disguise.m_roty == 450.0f && disguise.m_headDir == 1 && disguise.m_curMotion == 1
+            && player.m_roty == disguise.m_roty && g_session.m_playerDir == 6,
+        "the visible disguise did not turn with the authenticated player");
+    disguise.m_isSitting = 1;
+    disguise.m_baseAction = 16;
+    disguise.m_path.m_cells.emplace_back();
+    receive(slide(disguise.m_gid));
+    Require(disguise.m_pos.x == player.m_pos.x && disguise.m_pos.z == player.m_pos.z
+            && disguise.m_isSitting && disguise.m_baseAction == 16 && !disguise.m_path.m_cells.empty()
+            && g_session.m_playerPosX == 3 && g_session.m_playerPosY == 4,
+        "sliding the visible disguise changed the session cell or lost its current path and pose");
+    receive(disguisedStop);
+    Require(disguise.m_moveDestX == 3 && disguise.m_moveDestY == 4 && !disguise.m_isSitting
+            && disguise.m_path.m_cells.empty() && disguise.m_pos.x == player.m_pos.x
+            && disguise.m_pos.z == player.m_pos.z && g_session.m_playerPosX == 3,
+        "the authoritative stop left the visible disguise at its old position or on its old path");
+    g_world.UnregisterActor(&disguise);
+    mode.m_runtimeActors.erase(disguise.m_gid);
+
     connection.Disconnect();
     g_pathFinder.SetMap(nullptr);
     g_world.UnregisterActor(&player);
@@ -17716,6 +17742,11 @@ int main(int argc,char** argv){try{
         return 0;
     }
     if(argc>1 && std::string(argv[1])=="--standing-resurrection-only") {StandingResurrectionReplay();CConnection::Cleanup();return 0;}
+    if (argc > 1 && std::string_view(argv[1]) == "--selected-movement-only") {
+        SelectedLocalMovementReplay();
+        CConnection::Cleanup();
+        return 0;
+    }
     if(argc>1 && std::string(argv[1])=="--notify-effect-only") {NotifyEffectReplay();CConnection::Cleanup();return 0;}
     if(argc>1 && std::string(argv[1])=="--devotion-only") {DevotionReplay();CConnection::Cleanup();return 0;}
     if(argc>1 && std::string(argv[1])=="--spirit-count-only") {SpiritCountReplay();CConnection::Cleanup();return 0;}

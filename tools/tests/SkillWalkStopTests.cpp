@@ -16,7 +16,7 @@ struct CPathInfo {
 struct CGameActor {
     int m_isVisible=0,m_moveSrcX=0,m_moveSrcY=0,m_moveDestX=0,m_moveDestY=0,
         m_lastTlvertX=0,m_lastTlvertY=0,m_isMoving=0,m_isWaitingMoveAck=1,m_isSitting=0,state=1;
-    int m_pathStartCell=0;
+    int m_pathStartCell=0,m_isPc=0;
     int m_preMoveOn = 0, m_destCellX = 0, m_destCellZ = 0;
     u32 m_preMoveStartTick = 0, m_speed = 0;
     u32 m_gid=42,m_moveStartTime=0,m_moveEndTime=999;
@@ -45,10 +45,11 @@ struct CGameMode {
     u32 m_lastActorBootstrapPacketTick=0,m_lastPcGid=0,m_lastMoveRequestTick=100;
     std::map<u32,u32> m_aidList;
     std::map<u32,CellPos> m_actorPosList;
+    std::map<u32,CGameActor*> m_runtimeActors;
 };
 struct Session {
     int m_playerPosX=90,m_playerPosY=80,m_playerDir=3;
-    u32 m_speed = 150;
+    u32 m_speed = 150, m_aid = 42;
     u32 GetAveragePingTime() const { return 10; }
     u32 GetServerTime() { return 1200; }
     void SetPlayerPosDir(int x,int y,int dir) { m_playerPosX=x;m_playerPosY=y;m_playerDir=dir; }

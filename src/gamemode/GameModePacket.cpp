@@ -7337,6 +7337,19 @@ CGameActor* FindRuntimeActorForVanish(CGameMode& mode, u32 gid)
     return nullptr;
 }
 
+CGameActor* FindLocalPlayerViewDisguise(CGameMode& mode)
+{
+    const u32 accountId = g_session.m_aid;
+    if (accountId == 0) {
+        return nullptr;
+    }
+    const auto disguise = mode.m_runtimeActors.find(u32{0} - accountId);
+    if (disguise == mode.m_runtimeActors.end() || !disguise->second || !disguise->second->m_isPc) {
+        return nullptr;
+    }
+    return disguise->second;
+}
+
 void BeginActorDeath(CGameMode& mode, CGameActor& actor, u32 gid)
 {
     RetirePacketBladeStopActor(mode, actor.m_gid);
@@ -7381,9 +7394,9 @@ void HandleActorResurrection(CGameMode& mode, const PacketView& packet)
         }
         // Resurrection uses the real account ID even when a separate
         // disguise actor owns the sprite currently shown to the player.
-        if (player && g_session.m_aid != 0) {
-            auto* const disguise = FindRuntimeActorForVanish(mode, u32{0} - g_session.m_aid);
-            if (disguise && disguise != actor && disguise != player && disguise->m_isPc) {
+        if (player) {
+            auto* const disguise = FindLocalPlayerViewDisguise(mode);
+            if (disguise && disguise != actor && disguise != player) {
                 disguise->SendMsg(disguise, 98, 0, 0, 0);
             }
         }
@@ -8206,28 +8219,31 @@ void HandleActorDirection(CGameMode& mode, const PacketView& packet)
     if (!actor) {
         return;
     }
-    mode.m_aidList[actor->m_gid] = GetTickCount();
-
-    actor->m_roty = PacketDirToRotationDegrees(dir);
-    if (actor->m_isSitting != 0) {
-        const int baseAction = (actor->m_isPc != 0) ? 16 : 0;
-        const int resolvedAction = baseAction + ((static_cast<int>(dir) + 4) & 7);
-        actor->m_baseAction = baseAction;
-        actor->m_curAction = resolvedAction;
-        actor->m_oldBaseAction = baseAction;
-        actor->m_oldMotion = actor->m_curMotion;
-    }
-
-    if (CPc* pc = dynamic_cast<CPc*>(actor)) {
-        pc->m_headDir = (std::max)(0, (std::min)(static_cast<int>(headDir), 2));
-        if (!pc->m_isMoving && (pc->m_isSitting != 0 || pc->m_baseAction == 0 || pc->m_baseAction == 16)) {
-            pc->m_curMotion = pc->m_headDir;
-            pc->m_oldMotion = pc->m_headDir;
+    const bool local = mode.m_world && actor == mode.m_world->m_player;
+    const auto applyFacing = [&](CGameActor& target) {
+        mode.m_aidList[target.m_gid] = GetTickCount();
+        target.m_roty = PacketDirToRotationDegrees(dir);
+        if (target.m_isSitting != 0) {
+            const int baseAction = target.m_isPc ? 16 : 0;
+            target.m_baseAction = baseAction;
+            target.m_curAction = baseAction + ((static_cast<int>(dir) + 4) & 7);
+            target.m_oldBaseAction = baseAction;
+            target.m_oldMotion = target.m_curMotion;
         }
-        pc->InvalidateBillboard();
-    }
-
-    if (mode.m_world && actor == mode.m_world->m_player) {
+        if (auto* pc = dynamic_cast<CPc*>(&target)) {
+            pc->m_headDir = (std::min)(static_cast<int>(headDir), 2);
+            if (!pc->m_isMoving && (pc->m_isSitting != 0 || pc->m_baseAction == 0 || pc->m_baseAction == 16)) {
+                pc->m_curMotion = pc->m_headDir;
+                pc->m_oldMotion = pc->m_headDir;
+            }
+            pc->InvalidateBillboard();
+        }
+    };
+    applyFacing(*actor);
+    if (local) {
+        if (auto* disguise = FindLocalPlayerViewDisguise(mode); disguise && disguise != actor) {
+            applyFacing(*disguise);
+        }
         g_session.SetPlayerPosDir(g_session.m_playerPosX, g_session.m_playerPosY, dir);
     }
 }
@@ -11566,16 +11582,23 @@ void HandleActorSetPosition(CGameMode& mode, const PacketView& packet)
         return;
     }
 
+    CGameActor* const disguise = actor == player ? FindLocalPlayerViewDisguise(mode) : nullptr;
     if (packet.packetId == ro::net::GetActiveMapReceiveProfile().actorSetPositionHighJump) {
         // A slide relocates the rendered actor while leaving its action and walk ownership intact.
-        if (mode.m_world) {
-            mode.m_world->m_rootNode.RemoveActor(actor);
-        }
-        actor->m_pos.x = TileToWorldCoordX(mode.m_world, x);
-        actor->m_pos.z = TileToWorldCoordZ(mode.m_world, y);
-        actor->m_pos.y = ResolveActorHeight(mode.m_world, actor->m_pos.x, actor->m_pos.z);
-        if (mode.m_world) {
-            mode.m_world->RegisterActor(actor);
+        const auto slide = [&](CGameActor& target) {
+            if (mode.m_world) {
+                mode.m_world->m_rootNode.RemoveActor(&target);
+            }
+            target.m_pos.x = TileToWorldCoordX(mode.m_world, x);
+            target.m_pos.z = TileToWorldCoordZ(mode.m_world, y);
+            target.m_pos.y = ResolveActorHeight(mode.m_world, target.m_pos.x, target.m_pos.z);
+            if (mode.m_world) {
+                mode.m_world->RegisterActor(&target);
+            }
+        };
+        slide(*actor);
+        if (disguise && disguise != actor) {
+            slide(*disguise);
         }
         return;
     }
@@ -11597,6 +11620,12 @@ void HandleActorSetPosition(CGameMode& mode, const PacketView& packet)
         player->m_isWaitingMoveAck = 0;
     }
     ApplyRuntimeActorFixPosition(mode, actorGid, x, y);
+    if (disguise && disguise != actor) {
+        mode.m_aidList[disguise->m_gid] = GetTickCount();
+        mode.m_actorPosList[disguise->m_gid] = CellPos{x, y};
+        disguise->m_isSitting = 0;
+        ApplyRuntimeActorFixPosition(mode, disguise->m_gid, x, y);
+    }
 }
 
 void HandleActorVanish(CGameMode& mode, const PacketView& packet)
