@@ -1551,6 +1551,26 @@ def verify_isolated_cutin_and_pickup_reproduction(record, selected_services):
             "pickup did not animate both canonical and visible actors once")
 
 
+def verify_isolated_command_and_tip_reproduction(record, selected_services):
+    build, inputs = verify_staged_windows_reproduction(record)
+    tip_name = "tipOfTheDay_e.txt"
+    tip_asset = next((item for item in inputs if item["path"] == tip_name), None)
+    require(tip_asset is not None, "command and Tip candidate is missing the installed tip text")
+    run = build["isolated_command_and_tip"]
+    trace = verify_staged_scenario("command and Tip", run, build, selected_services)
+    runtime_tip = verify_file(run["tip_text"])
+    require(runtime_tip.name == tip_name and run["tip_text"]["sha256"] == tip_asset["sha256"],
+            "Tip capture used different tip text")
+    wire = (json.loads(line) for line in verify_file(run["client_wire"]).read_text(encoding="utf-8").splitlines())
+    frames = [bytes.fromhex(row["bytes"]) for row in wire]
+    require(frames.count(b"\x7d\x00") == 1 and not any(frame.startswith((b"\xa7\x00", b"\xf3\x00"))
+                                                      for frame in frames)
+            and b"map loading finished world='prontera.rsw'" in trace,
+            "command and Tip scenario failed world entry or sent a walk or public chat packet")
+    for image in run["screenshots"]:
+        verify_file(image)
+
+
 def main():
     manifest = json.loads(MANIFEST.read_text(encoding="utf-8"))
     require(manifest["schema"] == 1, "unsupported release input schema")
@@ -1630,6 +1650,9 @@ def main():
     if "isolated_cutin_and_pickup_reproduction" in manifest:
         verify_isolated_cutin_and_pickup_reproduction(
             manifest["isolated_cutin_and_pickup_reproduction"], manifest["isolated_selected_reference"])
+    if "isolated_command_and_tip_reproduction" in manifest:
+        verify_isolated_command_and_tip_reproduction(
+            manifest["isolated_command_and_tip_reproduction"], manifest["isolated_selected_reference"])
     for record in manifest["tracked_inputs"]:
         verify_file(record)
     tracker = json.loads((ROOT / "docs/packets/state.json").read_text(encoding="utf-8"))
@@ -1668,7 +1691,9 @@ def main():
     if "isolated_roster_and_cast_reproduction" in manifest:
         print("Verified the Windows candidate's load-end, companion roster and disguise cast captures.")
     if "isolated_cutin_and_pickup_reproduction" in manifest:
-        print("Verified the current Windows candidate's cutin input and disguise pickup captures.")
+        print("Verified the Windows candidate's cutin input and disguise pickup captures.")
+    if "isolated_command_and_tip_reproduction" in manifest:
+        print("Verified the current Windows candidate's command-list and Tip captures.")
     if "independent_windows_reproduction" in manifest:
         counts = verify_independent_windows_build(manifest["independent_windows_reproduction"], candidate)
         print(f"Verified the independent Windows builds and their regression reports. {counts}")

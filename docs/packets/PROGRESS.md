@@ -7587,3 +7587,10 @@ The Tip window uses the shipped frame artwork, skin color chip and localized
 title. Native and Qt captures matched the archive and preserved the corners'
 transparency. The focused check also verified three-row scrolling at 125
 percent scale through a Windows wheel message. [Tip evidence](evidence/PK09.21-tip-window.md#packaged-frame-artwork-and-scaled-wheel)
+
+## 2026-12-04 — PK49.04 staged Command List and Tip
+
+Both deployment-disabled builds of `a07c85d0` matched byte for byte. The
+stage now includes the existing English tip text. Windows verified Alt+Y,
+Options priority, and Tip navigation on the selected services. The Tip's
+legacy symbols still need a decoding fix. [Build and capture provenance](evidence/PK49.04-independent-windows-build.md#command-list-and-tip-windows-candidate)
