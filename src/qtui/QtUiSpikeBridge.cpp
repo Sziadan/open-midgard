@@ -1284,7 +1284,11 @@ public:
             g_windowMgr.OnKeyDown(static_cast<int>(wParam));
             return true;
         }
-        if(!(nativePopup && !m_chatInput.pointerCaptured()) && !(nativePointerCapture && pointerMessage) && m_chatInput.handle(m_mainWindow,msg,wParam,lParam,chatEnabled,guildEnabled,chatPointerEnabled)) {
+        const bool cutinPointerEnabled = !HasFrontMenuUiVisible()
+            && !g_windowMgr.HasGameplayInputModal(false, true);
+        if (!(nativePopup && !m_chatInput.pointerCaptured()) && !(nativePointerCapture && pointerMessage)
+            && m_chatInput.handle(m_mainWindow, msg, wParam, lParam, chatEnabled, guildEnabled,
+                chatPointerEnabled, cutinPointerEnabled)) {
             if(m_stateAdapter)m_stateAdapter->syncChat();
             return true;
         }

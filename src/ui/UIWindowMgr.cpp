@@ -3776,9 +3776,10 @@ bool UIWindowMgr::IsQtChatPointerTarget(int x, int y) const
     return false;
 }
 
-bool UIWindowMgr::HasGameplayInputModal(bool allowProductionInventory) const
+bool UIWindowMgr::HasGameplayInputModal(bool allowProductionInventory, bool allowNpcDialog) const
 {
-    if((m_modalWindow && m_modalWindow->m_show) || HasActiveNpcDialog()||IsCapturingShortcutKeyBinding())return true;
+    if ((m_modalWindow && m_modalWindow->m_show) || (!allowNpcDialog && HasActiveNpcDialog())
+        || IsCapturingShortcutKeyBinding()) return true;
     if (m_skillSelectWnd && m_skillSelectWnd->m_show
         && !(allowProductionInventory && m_skillSelectWnd->IsProductionConfirmation())) return true;
     const UIWindow* windows[]={m_optionWnd,m_waitWnd,m_loadingWnd,m_joinPartyAcceptWnd,m_chooseSellBuyWnd};

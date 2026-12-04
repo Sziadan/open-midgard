@@ -15,7 +15,9 @@ public:
     QtChatInput& operator=(const QtChatInput&) = delete;
     void setScene(QQuickWindow* window,QQuickItem* root);
     bool pointerCaptured() const {return m_pointerWindow != nullptr;}
-    bool handle(RoNativeWindowHandle nativeWindow,RoWindowMessage message,RoWindowWParam wParam,RoWindowLParam lParam,bool enabled,bool guildEnabled=false,bool chatPointerEnabled=true);
+    bool handle(RoNativeWindowHandle nativeWindow, RoWindowMessage message, RoWindowWParam wParam,
+        RoWindowLParam lParam, bool enabled, bool guildEnabled = false, bool chatPointerEnabled = true,
+        bool cutinPointerEnabled = false);
 private:
     enum class ImeSession { Idle, Active, Abandoned };
     void abandonTextInput();
@@ -24,6 +26,7 @@ private:
     QQuickItem* m_root=nullptr;
     QMetaObject::Connection m_focusChanged;
     RoNativeWindowHandle m_pointerWindow=nullptr;
+    bool m_cutinPointerCaptured = false;
     bool m_composing=false;
     ImeSession m_imeSession=ImeSession::Idle;
     QChar m_highSurrogate;

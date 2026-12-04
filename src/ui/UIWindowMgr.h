@@ -312,7 +312,7 @@ public:
     bool IsQtChatPointerTarget(int x, int y) const;
     bool IsSayDialogAboveChat() const;
     void RaiseWindow(UIWindow* window);
-    bool HasGameplayInputModal(bool allowProductionInventory = false) const;
+    bool HasGameplayInputModal(bool allowProductionInventory = false, bool allowNpcDialog = false) const;
     bool HasNativePopupAtPoint(int x,int y) const;
     void ClampWindowToClient(int* x, int* y, int w, int h) const;
     void RepositionManagedWindowsForUiScale(int previousPercent, int nextPercent);

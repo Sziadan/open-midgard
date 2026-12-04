@@ -79,6 +79,7 @@ void QtChatInput::clearPointerGrab(bool releaseNative)
     const auto window = m_pointerWindow;
     if (!window) return;
     m_pointerWindow = nullptr;
+    m_cutinPointerCaptured = false;
     if (auto* item = m_window->mouseGrabberItem()) item->ungrabMouse();
 #if RO_PLATFORM_WINDOWS
     if (releaseNative && GetCapture() == window) ReleaseCapture();
@@ -87,7 +88,8 @@ void QtChatInput::clearPointerGrab(bool releaseNative)
 #endif
 }
 
-bool QtChatInput::handle(RoNativeWindowHandle nativeWindow,RoWindowMessage msg,RoWindowWParam wParam,RoWindowLParam lParam,bool enabled,bool guildEnabled,bool chatPointerEnabled)
+bool QtChatInput::handle(RoNativeWindowHandle nativeWindow, RoWindowMessage msg, RoWindowWParam wParam,
+    RoWindowLParam lParam, bool enabled, bool guildEnabled, bool chatPointerEnabled, bool cutinPointerEnabled)
 {
 #if RO_PLATFORM_WINDOWS
     if(!m_window || !m_root)return false;
@@ -100,10 +102,29 @@ bool QtChatInput::handle(RoNativeWindowHandle nativeWindow,RoWindowMessage msg,R
     // wheels would block source scrollbar arrows, paging, drag and wheel.
     const std::array<const char*,2> editors={"chatWhisperEditor","chatMessageEditor"};
     std::vector<QQuickItem*> panels;
-    std::function<void(QQuickItem*)> collect=[&](QQuickItem* item){if(item->isVisible() && item->property("nativeInteractive").toBool())panels.push_back(item);for(auto* child:item->childItems())collect(child);};
+    const auto isCutin = [](const QQuickItem* item) { return item->property("cutinPointerInput").toBool(); };
+    std::function<void(QQuickItem*)> collect = [&](QQuickItem* item) {
+        if (!item->isVisible()) return;
+        if (item->property("nativeInteractive").toBool() || isCutin(item)) panels.push_back(item);
+        for (auto* child : item->childItems()) collect(child);
+    };
     collect(m_root);
     auto inGuild=[&](QQuickItem* item){for(auto* parent=item;parent;parent=parent->parentItem())if(parent->isVisible() && parent->property("nativeInteractive").toBool())return true;return false;};
-    auto panelAt=[&](const QPointF& p)->QQuickItem*{QQuickItem* best=nullptr;double bestZ=-1e30;for(auto* item:panels)if(item->contains(item->mapFromScene(p))){double z=0;for(auto* parent=item;parent;parent=parent->parentItem())z+=parent->z();if(z>=bestZ){bestZ=z;best=item;}}return best;};
+    const auto panelAt = [&](const QPointF& point, bool includeCutin) {
+        QQuickItem* best = nullptr;
+        double bestZ = -1e30;
+        for (auto* item : panels) {
+            if (!(isCutin(item) ? includeCutin : guildEnabled)
+                || !item->contains(item->mapFromScene(point))) continue;
+            double z = 0;
+            for (auto* parent = item; parent; parent = parent->parentItem()) z += parent->z();
+            if (z >= bestZ) {
+                bestZ = z;
+                best = item;
+            }
+        }
+        return best;
+    };
     auto editor=[&](int index) {return m_root->findChild<QQuickItem*>(editors[index]);};
     auto focused=[&]() -> QQuickItem* {
         if(guildEnabled && inGuild(m_window->activeFocusItem()))return m_window->activeFocusItem();
@@ -127,18 +148,19 @@ bool QtChatInput::handle(RoNativeWindowHandle nativeWindow,RoWindowMessage msg,R
             return true;
         }
     }
-    if(!enabled && !guildEnabled) {
+    const QPointF point(static_cast<short>(lParam&0xFFFF),static_cast<short>((lParam>>16)&0xFFFF));
+    auto* panel = panelAt(point, cutinPointerEnabled);
+    const bool cutinHit = panel && isCutin(panel);
+    if (!enabled && !guildEnabled && !cutinHit && !(cutinPointerEnabled && m_cutinPointerCaptured)) {
         for(int i=0;i<2;++i)if(auto* item=editor(i))item->setFocus(false);
         clearPointerGrab(true);
         abandonTextInput();
         return false;
     }
-    const QPointF point(static_cast<short>(lParam&0xFFFF),static_cast<short>((lParam>>16)&0xFFFF));
     const std::array<const char*,2> regions={"chatWhisperField","chatMessageField"};
     int hit=-1;
     if(enabled && chatPointerEnabled)for(int i=0;i<2;++i)if(auto* item=m_root->findChild<QQuickItem*>(regions[i]);item && item->isVisible() && item->contains(item->mapFromScene(point)))hit=i;
-    auto* guild=guildEnabled?panelAt(point):nullptr;
-    if(guild)hit=2;
+    if(panel)hit=2;
     if(msg==WM_LBUTTONDOWN || msg==WM_LBUTTONDBLCLK || msg==WM_LBUTTONUP || msg==WM_MOUSEMOVE || msg==WM_RBUTTONDOWN || msg==WM_RBUTTONUP) {
         const bool down=msg==WM_LBUTTONDOWN || msg==WM_LBUTTONDBLCLK || msg==WM_RBUTTONDOWN;
         if(down && hit<0) {
@@ -153,10 +175,13 @@ bool QtChatInput::handle(RoNativeWindowHandle nativeWindow,RoWindowMessage msg,R
         }
         if(hit<0 && !pointerCaptured())return false;
         if(down) {
-            if(hit==2)guild->forceActiveFocus();
+            if(hit==2) {
+                if (!cutinHit) panel->forceActiveFocus();
+            }
             else if(auto* item=editor(hit))item->forceActiveFocus();
             SetCapture(nativeWindow);
             m_pointerWindow = nativeWindow;
+            m_cutinPointerCaptured = cutinHit;
         }
         const auto type=msg==WM_MOUSEMOVE?QEvent::MouseMove:(msg==WM_LBUTTONUP||msg==WM_RBUTTONUP)?QEvent::MouseButtonRelease:msg==WM_LBUTTONDBLCLK?QEvent::MouseButtonDblClick:QEvent::MouseButtonPress;
         const auto button=msg==WM_MOUSEMOVE?Qt::NoButton:(msg==WM_RBUTTONDOWN||msg==WM_RBUTTONUP)?Qt::RightButton:Qt::LeftButton;
@@ -176,7 +201,7 @@ bool QtChatInput::handle(RoNativeWindowHandle nativeWindow,RoWindowMessage msg,R
         // a Qt wheel surface here.
         POINT client{static_cast<LONG>(point.x()),static_cast<LONG>(point.y())};ScreenToClient(nativeWindow,&client);
         const QPointF clientPoint(client.x,client.y);
-        if(!(guildEnabled && panelAt(clientPoint)))return false;
+        if(!(guildEnabled && panelAt(clientPoint, false)))return false;
         QWheelEvent event(QPointF(client.x,client.y),point,{},QPoint(0,static_cast<short>((wParam>>16)&0xFFFF)),Qt::NoButton,Modifiers(),Qt::NoScrollPhase,false);
         QCoreApplication::sendEvent(m_window,&event);return true;
     }
@@ -249,6 +274,7 @@ bool QtChatInput::handle(RoNativeWindowHandle nativeWindow,RoWindowMessage msg,R
     }
 #else
     (void)nativeWindow;(void)msg;(void)wParam;(void)lParam;(void)enabled;(void)guildEnabled;(void)chatPointerEnabled;
+    (void)cutinPointerEnabled;
 #endif
     return false;
 }

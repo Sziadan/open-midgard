@@ -4400,6 +4400,7 @@ Item {
             color: theme.titleBottom
             border.color: theme.buttonBorder
             MouseArea {
+                property bool cutinPointerInput: true
                 anchors.fill: parent
                 drag.target: cutinWindow
                 drag.axis: Drag.XAndYAxis
@@ -4420,6 +4421,7 @@ Item {
         }
 
         MouseArea {
+            property bool cutinPointerInput: true
             visible: uiState.cutinType === 4
             anchors.fill: cutinImage
             drag.target: cutinWindow
@@ -4444,6 +4446,7 @@ Item {
             }
             MouseArea {
                 id: closeCutinMouse
+                property bool cutinPointerInput: true
                 anchors.fill: parent
                 hoverEnabled: true
                 onClicked: uiState.closeCutinRequested()

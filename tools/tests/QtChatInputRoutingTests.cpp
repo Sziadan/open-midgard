@@ -82,5 +82,23 @@ int main(int argc, char** argv)
     assert(input.handle(native, WM_LBUTTONDBLCLK, MK_LBUTTON, tile, false, true, false));
     assert(input.handle(native, WM_LBUTTONUP, 0, tile, false, true, false));
     assert(commerceItem->property("activations").toInt() == 1);
+
+    QQuickItem cutinTitle(root);
+    cutinTitle.setProperty("cutinPointerInput", true);
+    cutinTitle.setPosition(QPointF(215, 30));
+    cutinTitle.setWidth(100);
+    cutinTitle.setHeight(24);
+    const LPARAM title = MAKELPARAM(230, 40);
+    assert(!input.handle(native, WM_LBUTTONDOWN, MK_LBUTTON, title, false, false, false));
+    assert(!input.handle(native, WM_LBUTTONDOWN, MK_LBUTTON, MAKELPARAM(250, 80), false, false, false, true));
+    const int priorMouseEvents = window.mouseEvents;
+    assert(input.handle(native, WM_LBUTTONDOWN, MK_LBUTTON, title, false, false, false, true));
+    assert(input.pointerCaptured());
+    assert(input.handle(native, WM_MOUSEMOVE, MK_LBUTTON, MAKELPARAM(200, 150), false, false, false, true));
+    assert(input.handle(native, WM_LBUTTONUP, 0, MAKELPARAM(200, 150), false, false, false, true));
+    assert(!input.pointerCaptured() && window.mouseEvents == priorMouseEvents + 3);
+    cutinTitle.setVisible(false);
+    assert(!input.handle(native, WM_LBUTTONDOWN, MK_LBUTTON, title, false, false, false, true));
+
     DestroyWindow(native);
 }

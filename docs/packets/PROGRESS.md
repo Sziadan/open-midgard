@@ -7547,3 +7547,10 @@ real-ID `02E1` pickup action. The focused replay verifies both actors' pickup
 state and the canonical request retirement. Paired Windows runs verified one
 card award and one object removal, with the fixed client animating the visible
 disguise. [Pickup evidence](evidence/PK45.02-actor-action-notify.md#live-pickup-animation-on-a-player-view-disguise)
+
+## 2026-12-04 — PK45.03 installed cutin portraits and pointer input
+
+The selected Windows client displayed the installed Kafra portraits, replaced
+and cleared them through `01B3`, and dragged and closed both movable layouts.
+The Qt pointer bridge kept those clicks from moving the player and preserved
+the adjacent NPC dialog. [Live cutin evidence](evidence/PK45.03-show-image2.md#installed-kafra-portraits-and-windows-input)
