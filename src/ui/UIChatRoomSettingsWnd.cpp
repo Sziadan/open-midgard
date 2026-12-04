@@ -102,6 +102,24 @@ RECT UIChatRoomSettingsWnd::GetPopupBounds() const
 {
     if(m_popup<0)return {};return {m_popup?182:45,64,(m_popup?182:45)+74,m_popup?80:112};
 }
+RECT UIChatRoomSettingsWnd::GetComboBounds(int id) const
+{
+    const bool people = id == 162;
+    RECT bounds{people ? 45 : 182, 46, people ? 119 : 256, 63};
+    if (const auto* button = GetButton(id)) {
+        const RECT buttonBounds = button->Bounds();
+        bounds.top = (std::min)(bounds.top, buttonBounds.top);
+        bounds.right = (std::max)(bounds.right, buttonBounds.right);
+        bounds.bottom = (std::max)(bounds.bottom, buttonBounds.bottom);
+    }
+    return bounds;
+}
+int UIChatRoomSettingsWnd::ComboAt(int localX, int localY) const
+{
+    if (In(GetComboBounds(162), localX, localY)) return 162;
+    if (In(GetComboBounds(163), localX, localY)) return 163;
+    return 0;
+}
 bool UIChatRoomSettingsWnd::SubmitInput()
 {
     int error=-1;auto& filter=ro::GetMannerFilter();
@@ -169,18 +187,29 @@ void UIChatRoomSettingsWnd::OnLBtnDown(int x,int y)
 {
     g_windowMgr.m_editWindow=this;const int localX=x-m_x,localY=y-m_y;
     if(IsPopupAtPoint(x,y)){m_popupPressed=m_popupFirst+(localY-64)/16;m_popupSelection=m_popupPressed;Invalidate();return;}
+    if (const int combo = ComboAt(localX, localY)) {
+        if (m_popup == (combo == 162 ? 0 : 1)) {
+            DismissPopup();
+            return;
+        }
+        DismissPopup();
+        m_pressed = combo;
+        Invalidate();
+        return;
+    }
     DismissPopup();
     for(const auto& button:m_buttons)if(In(button.Bounds(),localX,localY)){m_pressed=button.id;Invalidate();return;}
     if(In({45,24,273,40},localX,localY)){m_passwordFocused=false;m_selectTitle=false;return;}
-    if(In({182,70,272,86},localX,localY)){m_passwordFocused=true;return;}
-    if(In({44,70,84,82},localX,localY)){SetPrivate(false);return;}
-    if(In({84,70,136,82},localX,localY)){SetPrivate(true);return;}
+    if(In({182,68,272,88},localX,localY)){m_passwordFocused=true;return;}
+    if(In(GetPrivacyBounds(),localX,localY)){SetPrivate(localX>=GetPrivacySplit());return;}
     m_dragging=true;m_startX=x;m_startY=y;m_oldX=m_x;m_oldY=m_y;
 }
 void UIChatRoomSettingsWnd::OnLBtnUp(int x,int y)
 {
     const int pressed=m_pressed,row=m_popupPressed;const int popup=m_popup;
-    const auto* button=GetButton(pressed);const bool activate=button && In(button->Bounds(),x-m_x,y-m_y);
+    const int localX=x-m_x,localY=y-m_y;
+    const auto* button=GetButton(pressed);
+    const bool activate=button && (In(button->Bounds(),localX,localY) || ComboAt(localX,localY)==pressed);
     const bool choose=row>=0 && popup>=0 && In(GetPopupBounds(),x-m_x,y-m_y) && row==m_popupFirst+(y-m_y-64)/16;
     CancelPointerCapture();
     if(choose){SendMsg(nullptr,39,row,0,0);return;}
@@ -195,7 +224,9 @@ void UIChatRoomSettingsWnd::OnMouseHover(int x,int y)
             Invalidate();
         }
     }
-    int hover=0;for(const auto& button:m_buttons)if(In(button.Bounds(),x-m_x,y-m_y)){hover=button.id;break;}
+    const int localX=x-m_x,localY=y-m_y;
+    int hover=ComboAt(localX,localY);
+    if(!hover)for(const auto& button:m_buttons)if(In(button.Bounds(),localX,localY)){hover=button.id;break;}
     if(hover!=m_hover){m_hover=hover;Invalidate();}
 }
 void UIChatRoomSettingsWnd::OnMouseMove(int x,int y){if(m_dragging)Move(m_oldX+x-m_startX,m_oldY+y-m_startY);OnMouseHover(x,y);}

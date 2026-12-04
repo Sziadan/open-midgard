@@ -101,17 +101,17 @@ RoFrame {
                 }
             }
         }
-        Rectangle { x: 228; y: 28; width: 1; height: 136; color: theme.divider }
-        Rectangle { x: 12; y: 169; width: panel.width - 24; height: 1; color: theme.divider }
+        Rectangle { x: 228; y: 28; width: 1; height: 172; color: theme.divider }
+        Rectangle { x: 12; y: panel.height - 20; width: panel.width - 24; height: 1; color: theme.divider }
         Text {
-            x: 12; y: 177; width: 144
+            x: 12; y: panel.height - 16; width: 144
             text: panel.info.weightText || ""
             color: panel.info.maxWeight > 0 && panel.info.weight / panel.info.maxWeight >= 0.5 ? theme.warning : theme.muted
             font.family: theme.fontFamily; font.pixelSize: 10
             elide: Text.ElideRight
         }
         Text {
-            x: 164; y: 177; width: panel.width - 176
+            x: 164; y: panel.height - 16; width: panel.width - 176
             text: panel.info.moneyText || ""
             color: theme.ink
             font.family: theme.fontFamily; font.pixelSize: 10; font.weight: Font.DemiBold

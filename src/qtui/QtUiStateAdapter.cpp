@@ -2134,6 +2134,7 @@ void PopulateChatAuxiliaryState(QtUiState* state, QVariantMap& chatUi)
         const auto* tab=window->GetTab();
         const auto& tabBitmap=tab->GetBitmap();
         QVariantMap tabData{{"x",tab->m_x-window->m_x},{"y",tab->m_y-window->m_y},{"width",tab->m_w},{"height",tab->m_h},
+            {"state",tab->m_state},
             {"artwork",QString::fromStdString(tab->GetBitmapUri())},{"imageWidth",tabBitmap.width},{"imageHeight",tabBitmap.height}};
         for(const auto* button:window->GetButtons())if(button){
             const int status=button->GetVisualState();const auto& art=button->GetButton();const auto& bitmap=art.bitmaps[status];
@@ -2312,7 +2313,7 @@ void PopulateChatAuxiliaryState(QtUiState* state, QVariantMap& chatUi)
         if (!window || !IsGameplayWindowVisible(state, window)) continue;
         QVariantList rows;
         for (const auto& row : window->GetRows()) {
-            rows.push_back(QVariantMap{{"y", row.y}, {"name", ToQString(row.name)}, {"level", row.level},
+            rows.push_back(QVariantMap{{"y", row.y}, {"skillId", row.id}, {"name", ToQString(row.name)}, {"level", row.level},
                 {"useLevel", row.useLevel}, {"levelSelectable", row.levelSelectable},
                 {"spCost", row.spCost}, {"selected", row.selected}, {"icon", ToQString(row.icon->uri)},
                 {"upgradeVisible", row.upgrade != nullptr}, {"upgradeX", row.upgradeX},
@@ -2345,7 +2346,7 @@ void PopulateChatAuxiliaryState(QtUiState* state, QVariantMap& chatUi)
         return QVariantMap{{"id",button.id},{"x",static_cast<int>(bounds.left)},{"y",static_cast<int>(bounds.top)},
             {"width",static_cast<int>(bounds.right-bounds.left)},{"height",static_cast<int>(bounds.bottom-bounds.top)},
             {"imageWidth",bitmap.width},{"imageHeight",bitmap.height},{"artwork",QString::fromStdString(button.uris[status])},
-            {"pressed",status==2},{"label",button.id==118 || button.id==121?"OK":button.id==119 || button.id==122?"Cancel":button.id==135?"x":"v"}};
+            {"pressed",status==2},{"hovered",status==1},{"label",button.id==118 || button.id==121?"OK":button.id==119 || button.id==122?"Cancel":button.id==135?"x":"v"}};
     };
     QVariantMap petEgg;
     if(auto* window=g_windowMgr.m_petEggListWnd){
@@ -2388,15 +2389,24 @@ void PopulateChatAuxiliaryState(QtUiState* state, QVariantMap& chatUi)
         for(const auto& button:window->GetButtons())buttons.push_back(roomButton(button,window->GetPressedButton()==button.id?2:window->GetHoveredButton()==button.id?1:0));
         const int popup=window->GetPopupKind();const auto bounds=window->GetPopupBounds();
         if(popup>=0)for(int i=0;i<(popup?1:3);++i)popupRows.push_back(ToQString(popup?window->GetClassLabel():window->GetPeopleLabel(window->GetPopupFirst()+i)));
+        const auto comboRect=[&](int id){const RECT combo=window->GetComboBounds(id);
+            return QVariantMap{{"x",static_cast<int>(combo.left)},{"y",static_cast<int>(combo.top)},
+                {"width",static_cast<int>(combo.right-combo.left)},{"height",static_cast<int>(combo.bottom-combo.top)}};};
         settings.push_back(QVariantMap{{"visible",IsGameplayWindowVisible(state,window)},{"layer",chatLayer(window)},{"change",window->IsChange()},
             {"x",window->m_x},{"y",window->m_y},{"width",window->m_w},{"height",window->m_h},{"caption",ToQString(window->GetCaption())},
             {"title",ToQString(window->GetTitleText())},{"masked",QString(static_cast<int>(window->GetPasswordText().size()),QChar('*'))},
             {"private",window->IsPrivate()},{"publicLabel",ToQString(window->GetPrivacyLabel(false))},{"privateLabel",ToQString(window->GetPrivacyLabel(true))},
+            {"privacy",QVariantMap{{"x",static_cast<int>(window->GetPrivacyBounds().left)},{"y",static_cast<int>(window->GetPrivacyBounds().top)},
+                {"width",static_cast<int>(window->GetPrivacyBounds().right-window->GetPrivacyBounds().left)},
+                {"height",static_cast<int>(window->GetPrivacyBounds().bottom-window->GetPrivacyBounds().top)},
+                {"split",window->GetPrivacySplit()}}},
             {"people",window->GetPeople()},{"peopleLabel",ToQString(window->GetPeopleLabel())},{"classLabel",ToQString(window->GetClassLabel())},
             {"titlebar",QString::fromStdString(window->GetFrameUri(true))},{"background",QString::fromStdString(window->GetFrameUri(false))},
-            {"buttons",buttons},{"popupVisible",popup>=0},{"popupX",static_cast<int>(bounds.left)},{"popupY",static_cast<int>(bounds.top)},
+            {"buttons",buttons},{"peopleCombo",comboRect(162)},{"classCombo",comboRect(163)},
+            {"popupVisible",popup>=0},{"popupX",static_cast<int>(bounds.left)},{"popupY",static_cast<int>(bounds.top)},
             {"popupWidth",static_cast<int>(bounds.right-bounds.left)},{"popupHeight",static_cast<int>(bounds.bottom-bounds.top)},
-            {"popupRows",popupRows},{"popupSelection",window->GetPopupSelection()-window->GetPopupFirst()}});
+            {"popupRows",popupRows},{"popupFirst",window->GetPopupFirst()},{"popupCount",popup<0?0:popup==0?6:1},
+            {"popupSelection",window->GetPopupSelection()-window->GetPopupFirst()}});
     }
     chatUi.insert("roomSettings",settings);
     QVariantMap message;

@@ -145,12 +145,14 @@ void CheckCommandWindowUi(QGuiApplication& app,QQuickView& view,QtUiState* state
         const auto sample=[&](int x,int y){return QPoint(UiScaleLogicalToRawCoordinate(x),UiScaleLogicalToRawCoordinate(y));};
         const auto same=[&](QPoint p,const QColor& expected,const char* what){
             Require(native.rect().contains(p) && qml.rect().contains(p),"command frame sample outside viewport");
-            if(native.pixelColor(p)!=expected || qml.pixelColor(p)!=expected){
-                throw std::runtime_error((std::string("command native/QML ")+what+" source pixel mismatch: native="
-                    +native.pixelColor(p).name().toStdString()+" qml="+qml.pixelColor(p).name().toStdString()
+            if(native.pixelColor(p)!=expected){
+                throw std::runtime_error((std::string("command native ")+what+" source pixel mismatch: native="
+                    +native.pixelColor(p).name().toStdString()
                     +" expected="+expected.name().toStdString()).c_str());
             }
         };
+        Require(qml.pixelColor(sample(window->m_x+16, window->m_y+8))==QColor("#405368"),
+            "command list Qt title is not the modern chrome");
         same(sample(window->m_x+1,window->m_y+1),QColor("#d24240"),"title-left art");
         same(sample(window->m_x+22,window->m_y+30),QColor("white"),"inner body fill");
         same(sample(window->m_x+2,window->m_y+151),QColor("#d2d240"),"left side art");
@@ -451,9 +453,11 @@ void CheckCommandWindowUi(QGuiApplication& app,QQuickView& view,QtUiState* state
     const QImage qtCompanion = view.grabWindow().convertToFormat(QImage::Format_RGB32);
     const auto checkCompanionPixel = [&](int x, int y, const char* color) {
         const QPoint point(companion->m_x + x, companion->m_y + y);
-        Require(nativeCompanion.pixelColor(point) == QColor(color) && qtCompanion.pixelColor(point) == QColor(color),
-            "companion native/Qt frame or control bitmap differs");
+        Require(nativeCompanion.pixelColor(point) == QColor(color),
+            "companion native frame or control bitmap differs");
     };
+    Require(qtCompanion.pixelColor(QPoint(companion->m_x + 16, companion->m_y + 8)) == QColor("#405368"),
+        "companion skill list Qt title is not the modern chrome");
     checkCompanionPixel(1, 1, "#d24240");
     checkCompanionPixel(1, 30, "#d2d240");
     checkCompanionPixel(2, 115, "#c040c0");

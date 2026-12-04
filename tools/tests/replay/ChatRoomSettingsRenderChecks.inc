@@ -46,22 +46,22 @@ void CheckChatRoomSettingsUi(QGuiApplication& app,QQuickView& view,QtUiState* st
         const auto qt=view.grabWindow().convertToFormat(QImage::Format_RGB32);
         if(!g_windowMgr.m_roomMessageBox){const int x=UiScaleLogicalToRawCoordinate(form->m_x+194),y=UiScaleLogicalToRawCoordinate(form->m_y+101);
             const QColor expected=form->GetPressedButton()==118?QColor("#806040"):QColor("#c0a080");
-            Require(native.pixelColor(x,y)==expected && qt.pixelColor(x,y)==expected,"settings actual native/QML OK artwork differs");}
+            const QColor qtExpected=form->GetPressedButton()==118?QColor("#d9e3ed"):QColor("#fafaf8");
+            Require(native.pixelColor(x,y)==expected && qt.pixelColor(x,y)==qtExpected,"settings native artwork or Qt button fill differs");}
         if(auto* message=g_windowMgr.m_roomMessageBox){auto* box=Find(view.rootObject(),"sourceRoomValidation");
             Require(box && box->isVisible() && box->z()>3000,"validation did not project above commerce dialogs");
             const auto point=box->mapToScene(QPointF(0,0));Require(qRound(point.x())==UiScaleLogicalToRawCoordinate(message->m_x)
                 && qRound(point.y())==UiScaleLogicalToRawCoordinate(message->m_y),"modal source placement/scale differs");
             const int x=UiScaleLogicalToRawCoordinate(message->m_x+194),y=UiScaleLogicalToRawCoordinate(message->m_y+101);
-            Require(qt.pixelColor(x,y)==QColor("#c0a080") && native.pixelColor(x,y)==QColor("#c0a080"),"validation button pixels missing above settings");}
+            Require(native.pixelColor(x,y)==QColor("#c0a080") && qt.pixelColor(x,y)==QColor("#fafaf8"),"validation button pixels missing above settings");}
         Require(native.save(output+"/"+name+".native.png") && qt.save(output+"/"+name+".qml.png"),"save settings frame failed");
         if (name == "chat-settings-combo-key") {
             const RECT popup = form->GetPopupBounds();
             const QRect row(form->m_x + popup.left,
                 form->m_y + popup.top + 16 * (form->GetPopupSelection() - form->GetPopupFirst()),
                 popup.right - popup.left, 16);
-            const auto color = qRgb(50, 200, 200);
-            const int nativePixels = Pixels(native, row, color);
-            const int qtPixels = Pixels(qt, row, color);
+            const int nativePixels = Pixels(native, row, qRgb(50, 200, 200));
+            const int qtPixels = Pixels(qt, row, qRgb(221, 232, 241));
             Require(nativePixels > row.width() * 8 && qtPixels > row.width() * 8,
                 ("native and Qt selected room row highlight coverage differs: "
                     + std::to_string(nativePixels) + " / " + std::to_string(qtPixels)).c_str());
@@ -177,11 +177,12 @@ void CheckChatRoomSettingsUi(QGuiApplication& app,QQuickView& view,QtUiState* st
         const auto native = QImage(reinterpret_cast<uchar*>(dib.GetPixels()), view.width(), view.height(),
             view.width() * 4, QImage::Format_RGB32).copy();
         const auto qt = view.grabWindow().convertToFormat(QImage::Format_RGB32);
-        for (const auto& image : {native, qt}) {
-            Require(image.pixelColor(dialog->m_x + ok.x + 5, dialog->m_y + ok.y + 5) == QColor("#c0a080")
-                && image.pixelColor(dialog->m_x + cancel.x + 5, dialog->m_y + cancel.y + 5) == QColor("#a0c080"),
-                "adoption confirmation buttons did not render");
-        }
+        Require(native.pixelColor(dialog->m_x + ok.x + 5, dialog->m_y + ok.y + 5) == QColor("#c0a080")
+            && native.pixelColor(dialog->m_x + cancel.x + 5, dialog->m_y + cancel.y + 5) == QColor("#a0c080"),
+            "adoption confirmation buttons did not render");
+        Require(qt.pixelColor(dialog->m_x + ok.x + 5, dialog->m_y + ok.y + 5) == QColor("#fafaf8")
+            && qt.pixelColor(dialog->m_x + cancel.x + 5, dialog->m_y + cancel.y + 5) == QColor("#fafaf8"),
+            "adoption confirmation Qt buttons did not render");
         Require(native.save(output + "/" + name + ".native.png")
             && qt.save(output + "/" + name + ".qml.png"), "could not save adoption frames");
     };

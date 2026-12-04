@@ -6,6 +6,7 @@ Item {
     anchors.fill: parent
     z: pending!==null || !!view.promptKind || !!(view.playerMenu&&view.playerMenu.visible) ? 3000 : 30
     RoTheme { id: theme }
+    property real uiScale: 1
     property var view: uiState.commerceData || ({})
     property var dragItem: ({})
     property string dragFrom: ""
@@ -76,7 +77,14 @@ Item {
         // The scene is rendered offscreen, so resolve internal drops directly
         // against its panels rather than relying on a native drag service.
         var target=null
-        for(var i=0;i<children.length;++i){var panel=children[i];if(panel.kind && panel.visible && panel.body){var p=panel.mapFromItem(hub,x,y);if(panel.contains(p) && (!target || panel.z>=target.z))target=panel}}
+        function consider(panel) {
+            if (panel.kind && panel.visible && panel.body) {
+                var p = panel.mapFromItem(hub, x, y)
+                if (panel.contains(p) && (!target || panel.z >= target.z)) target = panel
+            }
+        }
+        for (var i = 0; i < children.length; ++i) consider(children[i])
+        for (var j = 0; j < scaledUi.children.length; ++j) consider(scaledUi.children[j])
         if(target){var local=target.body.mapFromItem(hub,x,y);if(target.body.contains(local) && (target.kind!=="trade" || local.x<target.body.width/2))drop(target.kind);return true}
         if (dragFrom === "cart" && uiState.storageVisible && uiState.storageHeight > 34
             && x >= uiState.storageX && x < uiState.storageX + uiState.storageWidth
@@ -170,11 +178,20 @@ Item {
         }
     }
 
+    Item {
+        id: scaledUi
+        z: 1
+        width: hub.uiScale > 0 ? hub.width / hub.uiScale : hub.width
+        height: hub.uiScale > 0 ? hub.height / hub.uiScale : hub.height
+        scale: hub.uiScale > 0 ? hub.uiScale : 1
+        transformOrigin: Item.TopLeft
+    }
     Repeater {
         model: ["inventory","cart"]
         RoCommercePanel {
             id: bag
             required property string modelData
+            parent: modelData === "inventory" ? scaledUi : hub
             objectName: "commerce_" + modelData
             kind: modelData; info: hub.view[modelData] || ({})
             caption: modelData==="inventory" ? "Inventory" : "Cart inventory"

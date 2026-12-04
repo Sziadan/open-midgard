@@ -102,8 +102,22 @@ public:
         if (!dc) return;
         const RECT bounds{m_x, m_y, m_x + m_w, m_y + m_h};
         shopui::FillRectColor(dc, bounds, m_state == 1 ? RGB(192, 208, 225) : RGB(222, 230, 241));
-        shopui::DrawWindowTextRect(dc, bounds, "Quest", RGB(28, 35, 46),
-            DT_CENTER | DT_VCENTER | DT_SINGLELINE | DT_NOPREFIX);
+        const int left = m_x + (m_w - 9) / 2;
+        const int top = m_y + (m_h - 11) / 2;
+        HPEN pen = CreatePen(PS_SOLID, 1, RGB(28, 35, 46));
+        HGDIOBJ oldPen = SelectObject(dc, pen);
+        HGDIOBJ oldBrush = SelectObject(dc, GetStockObject(NULL_BRUSH));
+        Rectangle(dc, left, top + 2, left + 10, top + 12);
+        Rectangle(dc, left + 2, top, left + 8, top + 3);
+        MoveToEx(dc, left + 2, top + 5, nullptr);
+        LineTo(dc, left + 8, top + 5);
+        MoveToEx(dc, left + 2, top + 7, nullptr);
+        LineTo(dc, left + 8, top + 7);
+        MoveToEx(dc, left + 2, top + 9, nullptr);
+        LineTo(dc, left + 6, top + 9);
+        SelectObject(dc, oldBrush);
+        SelectObject(dc, oldPen);
+        DeleteObject(pen);
         ReleaseDrawTarget(dc);
     }
 };
@@ -493,7 +507,7 @@ msgresult_t UIBasicInfoWnd::SendMsg(UIWindow* sender, int msg, msgparam_t wparam
         g_windowMgr.ToggleWindow(UIWindowMgr::WID_ROMAPWND);
         return 1;
     case kButtonIdComm:
-        g_windowMgr.EnsureChatWindowVisible();
+        g_windowMgr.OpenChatRoomMake(true);
         return 1;
     case kButtonIdFriend:
         g_windowMgr.ToggleWindow(UIWindowMgr::WID_MESSENGERGROUPWND);
@@ -886,7 +900,7 @@ bool UIBasicInfoWnd::GetQtMenuButtonDisplayForQt(int index, QtButtonDisplay* out
     out->width = kQtMenuButtonWidth;
     out->height = kQtMenuButtonHeight;
     out->label = kMenuLabels[static_cast<size_t>(index)];
-    out->icon = out->id == kButtonIdQuest ? "" : kMenuButtonNames[static_cast<size_t>(index)];
+    out->icon = kMenuButtonNames[static_cast<size_t>(index)];
     out->visible = !IsMiniMode();
     out->hovered = out->visible && m_hotButtonId == out->id;
     out->pressed = out->visible && m_pressedButtonId == out->id;
@@ -985,8 +999,8 @@ UIBasicInfoWnd::DisplayData UIBasicInfoWnd::BuildDisplayData() const
     data.sp = (std::max)(data.sp, 0LL);
     data.maxSp = (std::max)(data.maxSp, 0LL);
     data.jobName = NormalizeJobDisplayName(data.jobName);
-    data.weight = 0;
-    data.maxWeight = 0;
+    data.weight = (std::max)(0, g_session.m_weight);
+    data.maxWeight = (std::max)(0, g_session.m_maxWeight);
     return data;
 }
 

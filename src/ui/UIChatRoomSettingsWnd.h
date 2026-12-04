@@ -34,6 +34,9 @@ public:
     int GetPopupFirst() const { return m_popupFirst; }
     int GetPopupSelection() const { return m_popupSelection; }
     RECT GetPopupBounds() const;
+    RECT GetComboBounds(int id) const;
+    RECT GetPrivacyBounds() const { return {8, 68, 174, 88}; }
+    int GetPrivacySplit() const { return 90; }
     bool IsPopupAtPoint(int x, int y) const;
     void DismissPopup();
     void ChoosePeople(int index);
@@ -58,6 +61,7 @@ public:
 private:
     void MovePopupSelection(int delta);
     void Activate(int id);
+    int ComboAt(int localX, int localY) const;
     bool m_change=false,m_private=false,m_passwordFocused=false,m_selectTitle=false,m_dragging=false;
     int m_people=20,m_displayPeople=5,m_popup=-1,m_popupFirst=0,m_pressed=0,m_hover=0,m_popupPressed=-1;
     int m_popupSelection = -1;

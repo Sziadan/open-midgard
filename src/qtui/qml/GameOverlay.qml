@@ -4,7 +4,7 @@ Item {
     id: root
     RoTheme { id: theme }
     RoGuild { }
-    RoCommerce { }
+    RoCommerce { uiScale: root.uiScale }
     width: parent ? parent.width : 1280
     height: parent ? parent.height : 720
     property bool loginCaretVisible: true
@@ -2820,17 +2820,20 @@ Item {
             Item {
                 required property var modelData
                 x: modelData.x; y: modelData.y
-                Text {
-                    x: 1; y: 1; text: modelData.text
-                    color: "#e0e0e0"; textFormat: Text.PlainText
-                    font.family: "MS Sans Serif"; font.pixelSize: 12; font.kerning: false
-                    renderType: Text.NativeRendering
-                }
+                // Rasterize at the scaled pixel size, then undo the popup's
+                // transform so the glyphs are not a stretched 12px bitmap.
                 Text {
                     objectName: "itemObtainTextRun"
-                    text: modelData.text; color: modelData.color; textFormat: Text.PlainText
-                    font.family: "MS Sans Serif"; font.pixelSize: 12; font.kerning: false
-                    renderType: Text.NativeRendering
+                    text: modelData.text
+                    color: modelData.color
+                    textFormat: Text.PlainText
+                    font.family: theme.fontFamily
+                    font.pixelSize: Math.max(12, Math.round(12 * root.uiScale))
+                    font.weight: Font.Medium
+                    font.hintingPreference: Font.PreferNoHinting
+                    renderType: Text.CurveRendering
+                    scale: root.uiScale > 0 ? 1 / root.uiScale : 1
+                    transformOrigin: Item.TopLeft
                 }
             }
         }

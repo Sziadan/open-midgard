@@ -1,35 +1,43 @@
 import QtQuick
 
-Rectangle {
+Item {
     id: window
     required property var status
+    RoTheme { id: theme }
     x: status.x
     y: status.y
     z: status.layer
     width: status.width
     height: status.height
-    color: "white"
-    clip: true
 
-    Rectangle {
-        width: parent.width
-        height: 18
-        color: "#dee6f1"
+    function gaugeFill(index) {
+        if (index === 0)
+            return theme.hp
+        if (index === 1)
+            return theme.sp
+        if (index === 3)
+            return theme.warning
+        return theme.experience
     }
+
+    RoFrame { anchors.fill: parent }
 
     Repeater {
         model: window.status.gauges
         delegate: Rectangle {
             required property var modelData
+            required property int index
             x: modelData.x
             y: modelData.y
             width: modelData.width
             height: modelData.height
-            color: "#e4e5e8"
+            radius: 2
+            color: theme.gaugeTrack
             Rectangle {
                 width: parent.modelData.filledWidth
                 height: parent.height
-                color: parent.modelData.color
+                radius: 2
+                color: window.gaugeFill(parent.index)
             }
         }
     }
@@ -43,7 +51,10 @@ Rectangle {
             width: modelData.width
             text: modelData.text
             textFormat: Text.PlainText
-            font.pixelSize: 12
+            color: modelData.y < 16 ? theme.titleText : theme.ink
+            font.family: theme.fontFamily
+            font.pixelSize: modelData.y < 16 ? theme.titleSize : 12
+            font.weight: modelData.y < 16 ? Font.DemiBold : Font.Normal
             elide: Text.ElideRight
             horizontalAlignment: modelData.rightAligned ? Text.AlignRight : Text.AlignLeft
         }
@@ -51,19 +62,24 @@ Rectangle {
 
     Repeater {
         model: window.status.buttons
-        delegate: Rectangle {
+        delegate: Item {
             required property var modelData
             x: modelData.x
             y: modelData.y
             width: modelData.width
             height: modelData.height
-            color: modelData.artwork ? "transparent" : "#e8e8e8"
-            Image { anchors.fill: parent; source: parent.modelData.artwork; smooth: false }
-            Text {
-                anchors.centerIn: parent
-                visible: !parent.modelData.artwork
-                text: parent.modelData.label
-                font.pixelSize: 12
+            RoChromeButton {
+                id: closeButton
+                anchors.fill: parent
+                visible: parent.modelData.label === "×" || parent.width <= 16
+                titleControl: true
+                label: "X"
+            }
+            RoTextButton {
+                anchors.fill: parent
+                visible: !closeButton.visible
+                label: parent.modelData.label || ""
+                labelSize: 10
             }
         }
     }
@@ -75,16 +91,20 @@ Rectangle {
         y: edit.y || 0
         width: edit.width || 0
         height: edit.height || 0
-        color: edit.focused ? "#ffffc8" : "#e8e8e8"
-        border.color: "#808080"
+        radius: 3
+        color: edit.focused ? theme.rowSelected : theme.fieldFill
+        border.width: 1
+        border.color: edit.focused ? theme.focus : theme.fieldBorder
         clip: true
         Text {
-            anchors.left: parent.left
-            anchors.leftMargin: 2
-            anchors.verticalCenter: parent.verticalCenter
+            anchors.fill: parent
+            anchors.leftMargin: 3
             text: parent.edit.text || ""
-            textFormat: Text.PlainText
+            color: theme.ink
+            font.family: theme.fontFamily
             font.pixelSize: 12
+            verticalAlignment: Text.AlignVCenter
+            elide: Text.ElideRight
         }
     }
 }

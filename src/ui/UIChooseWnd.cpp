@@ -6,6 +6,7 @@
 #include "main/WinMain.h"
 #include "qtui/QtUiRuntime.h"
 #include "ui/UIWindowMgr.h"
+#include "ui/UiScale.h"
 
 #include <windows.h>
 
@@ -204,8 +205,13 @@ void UIChooseWnd::SetShow(int show)
 
     RECT clientRect{};
     GetClientRect(g_hMainWnd, &clientRect);
-    Move((clientRect.right - clientRect.left - m_w) / 2,
-        (clientRect.bottom - clientRect.top - m_h) / 2);
+    const int clientWidth = IsQtUiRuntimeEnabled()
+        ? UiScaleRawToLogicalCoordinate(clientRect.right - clientRect.left)
+        : clientRect.right - clientRect.left;
+    const int clientHeight = IsQtUiRuntimeEnabled()
+        ? UiScaleRawToLogicalCoordinate(clientRect.bottom - clientRect.top)
+        : clientRect.bottom - clientRect.top;
+    Move((clientWidth - m_w) / 2, (clientHeight - m_h) / 2);
     LayoutButtons();
     SyncSelectionVisuals();
 }
@@ -218,7 +224,13 @@ void UIChooseWnd::EnsureCreated()
 
     RECT clientRect{};
     GetClientRect(g_hMainWnd, &clientRect);
-    OnCreate(clientRect.right - clientRect.left, clientRect.bottom - clientRect.top);
+    const int clientWidth = IsQtUiRuntimeEnabled()
+        ? UiScaleRawToLogicalCoordinate(clientRect.right - clientRect.left)
+        : clientRect.right - clientRect.left;
+    const int clientHeight = IsQtUiRuntimeEnabled()
+        ? UiScaleRawToLogicalCoordinate(clientRect.bottom - clientRect.top)
+        : clientRect.bottom - clientRect.top;
+    OnCreate(clientWidth, clientHeight);
 }
 
 void UIChooseWnd::OnCreate(int cx, int cy)

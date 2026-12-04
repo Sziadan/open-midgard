@@ -1,11 +1,11 @@
-import QtQuick 2.15
+import QtQuick
+import QtQuick.Shapes
 
 Item {
     id: glyph
     property string icon: ""
     property color ink: "#25313c"
     property color paper: "#fafaf8"
-    readonly property real rasterScale: typeof uiState !== "undefined" ? Math.max(1, uiState.uiScale || 1) : 1
     readonly property var paths: ({
         close: '<path d="m4 4 8 8M12 4l-8 8"/>',
         minimize: '<path d="M3 9h10"/>',
@@ -19,14 +19,123 @@ Item {
         skill: '<path d="m8 4-3-1-4 .3v10L5 13l3 1 3-1 4 .3v-10L11 3zM8 4v10M3 6l2.5.5M3 9l2.5.5M11.5 5.5v5M9.5 8h4"/>',
         map: '<path d="m1 3.5 4.5-2 4.5 2 5-2v11l-5 2-4.5-2-4.5 2zM5.5 2v10"/><path d="M7.5 7a2.5 2.5 0 0 1 5 0c0 1.5-2.5 4-2.5 4S7.5 8.5 7.5 7z" fill="PAPER"/><circle cx="10" cy="7" r=".6"/>',
         comm: '<path d="M5 5V1.5h10V9h-3M1 5h10v7H6l-4 3v-3H1zM3.5 8.5h.1M6 8.5h.1M8.5 8.5h.1"/>',
-        friend: '<circle cx="5" cy="5" r="2"/><circle cx="11.5" cy="6" r="1.5"/><path d="M1 14v-2c0-4 8-4 8 0v2M11 10c3-.5 4 1.5 4 4M10 1h4v2"/>'
+        friend: '<circle cx="5" cy="5" r="2"/><circle cx="11.5" cy="6" r="1.5"/><path d="M1 14v-2c0-4 8-4 8 0v2M11 10c3-.5 4 1.5 4 4M10 1h4v2"/>',
+        quest: '<path d="M5 1.5h6v2.2H5z"/><path d="M4 3.2h8V14.5H4z"/><path d="M6.2 7.2 7.5 8.5 10 6M6 11h4"/>'
     })
-    Image {
-        anchors.fill: parent
-        sourceSize: Qt.size(Math.ceil(width * glyph.rasterScale), Math.ceil(height * glyph.rasterScale))
-        fillMode: Image.PreserveAspectFit
-        smooth: true
-        source: !glyph.paths[glyph.icon] ? "" : "data:image/svg+xml;utf8," + encodeURIComponent(
-            '<svg xmlns="http://www.w3.org/2000/svg" viewBox="-1 -1 18 18"><g fill="none" stroke="' + glyph.ink + '" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round">' + glyph.paths[glyph.icon].replace('PAPER', glyph.paper) + '</g></svg>')
+
+    function attr(source, name) {
+        const match = new RegExp(name + '="([^"]*)"').exec(source)
+        return match ? match[1] : ""
+    }
+
+    function roundedRect(x, y, w, h, rx) {
+        rx = Math.max(0, Math.min(rx, w / 2, h / 2))
+        if (rx <= 0)
+            return "M" + x + " " + y + "h" + w + "v" + h + "h" + (-w) + "z"
+        return "M" + (x + rx) + " " + y
+            + "h" + (w - 2 * rx)
+            + "a" + rx + " " + rx + " 0 0 1 " + rx + " " + rx
+            + "v" + (h - 2 * rx)
+            + "a" + rx + " " + rx + " 0 0 1 " + (-rx) + " " + rx
+            + "h" + (-(w - 2 * rx))
+            + "a" + rx + " " + rx + " 0 0 1 " + (-rx) + " " + (-rx)
+            + "v" + (-(h - 2 * rx))
+            + "a" + rx + " " + rx + " 0 0 1 " + rx + " " + (-rx) + "z"
+    }
+
+    function circlePath(cx, cy, r) {
+        return "M" + (cx - r) + " " + cy
+            + "a" + r + " " + r + " 0 1 0 " + (2 * r) + " 0"
+            + "a" + r + " " + r + " 0 1 0 " + (-2 * r) + " 0"
+    }
+
+    function iconShapes() {
+        const body = glyph.paths[glyph.icon]
+        if (!body)
+            return []
+        const result = []
+        const markup = String(body)
+        const tags = /<(path|rect|circle)\b([^>]*)\/?>/g
+        let match
+        while ((match = tags.exec(markup)) !== null) {
+            const tag = match[1]
+            const source = match[2]
+            if (tag === "path")
+                result.push({ d: glyph.attr(source, "d"), fill: glyph.attr(source, "fill") === "PAPER" })
+            else if (tag === "rect")
+                result.push({ d: glyph.roundedRect(Number(glyph.attr(source, "x")), Number(glyph.attr(source, "y")), Number(glyph.attr(source, "width")), Number(glyph.attr(source, "height")), Number(glyph.attr(source, "rx") || 0)), fill: false })
+            else if (tag === "circle")
+                result.push({ d: glyph.circlePath(Number(glyph.attr(source, "cx")), Number(glyph.attr(source, "cy")), Number(glyph.attr(source, "r"))), fill: false })
+        }
+        return result
+    }
+
+    readonly property var shapes: iconShapes()
+
+    function strokeAt(index) {
+        return glyph.shapes.length > index ? glyph.shapes[index] : null
+    }
+
+    Item {
+        width: 18
+        height: 18
+        x: glyph.width / 18
+        y: glyph.height / 18
+        scale: Math.min(glyph.width, glyph.height) / 18
+        transformOrigin: Item.TopLeft
+
+        Shape {
+            anchors.fill: parent
+            antialiasing: true
+
+            ShapePath {
+                strokeColor: glyph.ink
+                strokeWidth: glyph.strokeAt(0) ? 1.25 : 0
+                fillColor: glyph.strokeAt(0) && glyph.strokeAt(0).fill ? glyph.paper : "transparent"
+                capStyle: ShapePath.RoundCap
+                joinStyle: ShapePath.RoundJoin
+                PathSvg { path: glyph.strokeAt(0) ? glyph.strokeAt(0).d : "M0 0" }
+            }
+            ShapePath {
+                strokeColor: glyph.ink
+                strokeWidth: glyph.strokeAt(1) ? 1.25 : 0
+                fillColor: glyph.strokeAt(1) && glyph.strokeAt(1).fill ? glyph.paper : "transparent"
+                capStyle: ShapePath.RoundCap
+                joinStyle: ShapePath.RoundJoin
+                PathSvg { path: glyph.strokeAt(1) ? glyph.strokeAt(1).d : "M0 0" }
+            }
+            ShapePath {
+                strokeColor: glyph.ink
+                strokeWidth: glyph.strokeAt(2) ? 1.25 : 0
+                fillColor: glyph.strokeAt(2) && glyph.strokeAt(2).fill ? glyph.paper : "transparent"
+                capStyle: ShapePath.RoundCap
+                joinStyle: ShapePath.RoundJoin
+                PathSvg { path: glyph.strokeAt(2) ? glyph.strokeAt(2).d : "M0 0" }
+            }
+            ShapePath {
+                strokeColor: glyph.ink
+                strokeWidth: glyph.strokeAt(3) ? 1.25 : 0
+                fillColor: glyph.strokeAt(3) && glyph.strokeAt(3).fill ? glyph.paper : "transparent"
+                capStyle: ShapePath.RoundCap
+                joinStyle: ShapePath.RoundJoin
+                PathSvg { path: glyph.strokeAt(3) ? glyph.strokeAt(3).d : "M0 0" }
+            }
+            ShapePath {
+                strokeColor: glyph.ink
+                strokeWidth: glyph.strokeAt(4) ? 1.25 : 0
+                fillColor: glyph.strokeAt(4) && glyph.strokeAt(4).fill ? glyph.paper : "transparent"
+                capStyle: ShapePath.RoundCap
+                joinStyle: ShapePath.RoundJoin
+                PathSvg { path: glyph.strokeAt(4) ? glyph.strokeAt(4).d : "M0 0" }
+            }
+            ShapePath {
+                strokeColor: glyph.ink
+                strokeWidth: glyph.strokeAt(5) ? 1.25 : 0
+                fillColor: glyph.strokeAt(5) && glyph.strokeAt(5).fill ? glyph.paper : "transparent"
+                capStyle: ShapePath.RoundCap
+                joinStyle: ShapePath.RoundJoin
+                PathSvg { path: glyph.strokeAt(5) ? glyph.strokeAt(5).d : "M0 0" }
+            }
+        }
     }
 }

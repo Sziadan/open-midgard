@@ -64,7 +64,7 @@ int main(int argc, char** argv) {
     state.setUiScale(scale);
     state.setBasicInfoVisible(true);
     state.setBasicInfoMini(mini);
-    state.setBasicInfoGeometry(basicX,basicY,320,mini?58:196);
+    state.setBasicInfoGeometry(basicX,basicY,basicInfoLayout::width,mini?basicInfoLayout::miniHeight:basicInfoLayout::height);
     QVariantMap basic{{"name",extreme?"A very long character name to check truncation":"Sziadan"},{"jobName",extreme?"Transcendent High Priest with a long title":"Assassin"},
         {"hp",extreme?1:8609},{"maxHp",extreme?99999999:8609},{"sp",extreme?0:426},{"maxSp",extreme?99999999:426},
         {"level",99},{"jobLevel",50},{"expPercent",extreme?0:72},{"jobExpPercent",extreme?100:38},
@@ -73,11 +73,11 @@ int main(int argc, char** argv) {
         {"moneyText",extreme?"Zeny: 2,147,483,647":"Zeny: 40,800"},
         {"miniHeaderText","Base Lv. 99 / Assassin / 72%"},{"miniStatusText","HP 8609 / 8609   SP 426 / 426"}};
     QVariantList buttons;
-    const QStringList icons{"status","option","items","equip","skill","map","comm","friend"};
-    for(int i=0;i<8;++i) { const auto rect=basicInfoLayout::menuButton(i);
+    const QStringList icons{"status","option","items","equip","skill","map","comm","friend","quest"};
+    for(int i=0;i<icons.size();++i) { const auto rect=basicInfoLayout::menuButton(i);
     if(rect.x<0||rect.y<17||rect.x+rect.width>basicInfoLayout::width||rect.y+rect.height>basicInfoLayout::height)return 4;
     buttons.append(QVariantMap{{"x",basicX+rect.x},{"y",basicY+rect.y},{"width",rect.width},{"height",rect.height},{"visible",true},{"icon",icons[i]},{"label",""},{"hovered",i==0},{"pressed",false}}); }
-    for(int i=0;i<8;++i)for(int j=i+1;j<8;++j) {
+    for(int i=0;i<icons.size();++i)for(int j=i+1;j<icons.size();++j) {
         const auto a=basicInfoLayout::menuButton(i), b=basicInfoLayout::menuButton(j);
         if(a.x < b.x+b.width && a.x+a.width > b.x && a.y < b.y+b.height && a.y+a.height > b.y)return 6;
     }

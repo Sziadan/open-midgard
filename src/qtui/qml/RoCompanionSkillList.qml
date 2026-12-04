@@ -1,187 +1,181 @@
-pragma ComponentBehavior: Bound
 import QtQuick
 
-Rectangle {
+Item {
     id: window
     required property var list
+    RoTheme { id: theme }
     x: list.x
     y: list.y
     z: list.layer
     width: list.width
     height: list.height
-    color: "white"
-    clip: true
 
-    Rectangle {
-        width: parent.width
-        height: 17
-        color: "#dee6f1"
+    function skillIcon(skillId) {
+        return skillId > 0 ? "image://openmidgard/skill/" + skillId : ""
     }
 
-    Repeater {
-        model: window.list.skin
-        delegate: Image {
-            required property var modelData
-            x: modelData.x
-            y: modelData.y
-            width: modelData.width
-            height: modelData.height
-            z: modelData.control ? 1 : 0
-            source: modelData.art
-            smooth: false
-        }
-    }
+    RoFrame { anchors.fill: parent }
 
     Text {
-        x: 16
+        x: 22
         y: 2
+        width: window.width - 70
         text: window.list.title
-        font.pixelSize: 12
+        color: theme.titleText
+        font.family: theme.fontFamily
+        font.pixelSize: theme.titleSize
+        font.weight: Font.DemiBold
+        elide: Text.ElideRight
         textFormat: Text.PlainText
     }
 
-    Image {
+    RoChromeButton {
         x: 3
         y: 3
         width: 11
         height: 11
-        source: window.list.base
-        smooth: false
+        titleControl: true
+        label: "B"
     }
 
-    Image {
+    RoChromeButton {
         x: window.width - 28
         y: 3
         width: 11
         height: 11
-        source: window.list.mini
-        smooth: false
+        titleControl: true
+        label: "_"
     }
 
-    Image {
+    RoChromeButton {
         x: window.width - 14
         y: 3
         width: 11
         height: 11
-        source: window.list.close
-        smooth: false
-    }
-
-    Text {
-        x: window.width - 14
-        y: 1
-        visible: !window.list.close
-        text: "×"
-        font.pixelSize: 13
+        titleControl: true
+        label: "X"
     }
 
     Repeater {
         model: window.list.rows
-        delegate: Rectangle {
+        delegate: Item {
             id: row
             required property var modelData
             x: 2
             y: modelData.y
-            width: window.width - 4
+            width: window.width - 20
             height: 32
-            color: "transparent"
             Rectangle {
                 visible: row.modelData.selected
-                x: 18
-                width: window.width - 35
+                x: 16
+                width: parent.width - 18
                 height: parent.height
-                color: "#e1ebfc"
+                radius: 3
+                color: theme.rowSelected
             }
             Image {
-                x: 42
+                id: skillIcon
+                x: 40
                 y: 4
                 width: 24
                 height: 24
-                source: row.modelData.icon
+                source: window.skillIcon(row.modelData.skillId || 0)
                 smooth: false
             }
-            Text {
-                x: 110
+            Rectangle {
+                visible: skillIcon.status !== Image.Ready
+                x: 40
                 y: 4
-                width: window.width - 127
+                width: 24
+                height: 24
+                radius: 3
+                color: theme.rowAlt
+                border.width: 1
+                border.color: theme.buttonBorder
+            }
+            Text {
+                x: 108
+                y: 4
+                width: parent.width - 120
                 text: row.modelData.name
                 elide: Text.ElideRight
+                color: theme.ink
+                font.family: theme.fontFamily
                 font.pixelSize: 12
                 textFormat: Text.PlainText
             }
             Text {
-                x: row.modelData.levelSelectable ? 128 : 110
+                x: row.modelData.levelSelectable ? 128 : 108
                 y: 17
                 text: row.modelData.levelSelectable ? row.modelData.useLevel + " / " + row.modelData.level : "Lv " + row.modelData.level
+                color: theme.muted
+                font.family: theme.fontFamily
+                font.pixelSize: 11
+            }
+            Text {
+                x: 207
+                y: 17
+                text: "SP " + row.modelData.spCost
+                color: theme.muted
+                font.family: theme.fontFamily
+                font.pixelSize: 11
+            }
+            Text {
+                x: 110
+                y: 16
+                visible: row.modelData.levelSelectable
+                text: "−"
+                color: theme.ink
                 font.pixelSize: 12
             }
             Text {
-                x: 209
-                y: 17
-                text: "SP " + row.modelData.spCost
+                x: 190
+                y: 16
+                visible: row.modelData.levelSelectable
+                text: "+"
+                color: theme.ink
                 font.pixelSize: 12
             }
-            Text { x: 110; y: 17; visible: row.modelData.levelSelectable; text: "-"; font.pixelSize: 12 }
-            Text { x: 190; y: 17; visible: row.modelData.levelSelectable; text: "+"; font.pixelSize: 12 }
             Rectangle {
                 visible: row.modelData.upgradeVisible
-                x: row.modelData.upgradeX - row.x
+                x: row.modelData.upgradeX - 2
                 y: row.modelData.upgradeY
                 width: row.modelData.upgradeSize
                 height: width
-                color: row.modelData.upgradeArt ? "transparent" : "#e8e8e8"
-                Image {
-                    anchors.fill: parent
-                    source: row.modelData.upgradeArt
-                    smooth: false
-                }
+                radius: 3
+                color: theme.button
+                border.width: 1
+                border.color: theme.buttonBorder
                 Text {
                     anchors.centerIn: parent
-                    visible: !row.modelData.upgradeArt
                     text: "+"
+                    color: theme.ink
                     font.pixelSize: 12
                 }
             }
         }
     }
 
-    Rectangle {
+    RoScrollColumn {
+        z: 2
         visible: window.list.scrollHeight > 0
-        x: window.list.scrollX
+        x: window.width - 15
         y: 14
         width: 15
-        height: window.height - 38
-        color: "#e3e7ee"
-
-        Rectangle {
-            x: 2
-            y: window.list.scrollY - parent.y
-            width: parent.width - 4
-            height: window.list.scrollHeight
-            color: "#a4adbd"
-        }
-
-        Text { x: 3; text: "^"; font.pixelSize: 12 }
-        Text { x: 3; y: parent.height - 15; text: "v"; font.pixelSize: 12 }
+        height: Math.max(0, window.height - 38)
+        buttonSize: 15
+        thumbY: window.list.scrollY - y
+        thumbHeight: window.list.scrollHeight
     }
 
     Text {
         x: 16
-        y: window.height - 20
+        y: window.height - 18
+        width: window.width - 32
         text: window.list.footer
-        font.pixelSize: 12
+        color: theme.muted
+        font.family: theme.fontFamily
+        font.pixelSize: 11
+        elide: Text.ElideRight
     }
-
-    Repeater {
-        model: [4, 8, 12]
-        delegate: Rectangle {
-            required property int modelData
-            x: window.width - modelData
-            y: window.height - 3
-            width: 2
-            height: 2
-            color: "#a4adbd"
-        }
-    }
-
 }

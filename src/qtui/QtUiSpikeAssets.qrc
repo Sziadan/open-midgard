@@ -41,6 +41,7 @@
         <file>qml/RoTextButton.qml</file>
         <file>qml/RoTabButton.qml</file>
         <file>qml/RoScrollBar.qml</file>
+        <file>qml/RoScrollColumn.qml</file>
         <file>qml/RoField.qml</file>
     </qresource>
 </RCC>
