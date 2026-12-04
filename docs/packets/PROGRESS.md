@@ -7666,3 +7666,12 @@ A Poring interrupted Mina's extended Double Strafe on the isolated
 server. The packaged client sent the queued attack after receiving
 `01B9`. The focused replay verified cancellation ownership and
 fragmentation. [Cancellation evidence](evidence/PK28-PK29-native-companion-ai.md#live-attack-queued-during-a-cancelled-cast)
+
+## 2026-12-04 — PK49 deployed executable identity check
+
+The release verifier now compares supplied client and service binaries
+against the current staged client and selected services. The local
+stage matched all four identities. The installed OldRO executable
+differed from the staged candidate, so that installation still needs a
+matching deployment and a live acceptance run.
+[Identity check](evidence/PK49.02-live-acceptance-checklist.md#identify-the-candidate)

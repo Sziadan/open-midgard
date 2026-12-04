@@ -283,13 +283,13 @@
     },
     {
       "path": "docs/packets/evidence/PK49.02-live-acceptance-checklist.md",
-      "sha256": "937498a52eb0fb631d7de9e84b88289f2d970f113f40a5a2dcb418bb5ad02c2b",
-      "bytes": 9988
+      "sha256": "2c96e58ce52848e19fd4b10f18940654ec63c50fed4037261ed8468aef444d53",
+      "bytes": 10571
     },
     {
       "path": "tools/check_packet_release_inputs.py",
-      "sha256": "9a46694f4ac49139939f7d1f150ae1c8f06580daf689d9473e9e534df47637dc",
-      "bytes": 108291
+      "sha256": "269b8d475a23b33d507b2e4c740ba85d5746a3720f741e0ceaadea8b1f9f517d",
+      "bytes": 109797
     }
   ],
   "baseline_open_steps": [

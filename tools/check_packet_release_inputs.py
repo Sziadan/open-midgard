@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Verify the current local PK49 Windows package and its pinned test inputs."""
 
+import argparse
 import csv
 import hashlib
 import json
@@ -1588,7 +1589,30 @@ def verify_isolated_tip_reproduction(record, selected_services, scenario):
     return build
 
 
+def verify_deployed_identities(paths, client, selected_services):
+    services = {Path(record["path"]).name: record for record in selected_services["executables"]}
+    expected = (("client", client), ("login", services["login-server.exe"]),
+                ("character", services["char-server.exe"]), ("map", services["map-server.exe"]))
+    mismatches = []
+    for path, (role, record) in zip(paths, expected):
+        if not path.is_file():
+            mismatches.append(role)
+            print(f"{role} unavailable at {path}")
+            continue
+        actual = sha256(path)
+        if actual != record["sha256"]:
+            mismatches.append(role)
+            print(f"{role} mismatch {actual} (expected {record['sha256']})")
+        else:
+            print(f"{role} match {actual}")
+    require(not mismatches, f"deployed executable identity did not match for {', '.join(mismatches)}")
+
+
 def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--deployed", nargs=4, type=Path, metavar=("CLIENT", "LOGIN", "CHAR", "MAP"),
+                        help="also compare the supplied deployed executables to the current stage")
+    args = parser.parse_args()
     manifest = json.loads(MANIFEST.read_text(encoding="utf-8"))
     require(manifest["schema"] == 1, "unsupported release input schema")
     candidate = manifest["candidate"]
@@ -1673,6 +1697,7 @@ def main():
     if "isolated_tip_encoding_reproduction" in manifest:
         verify_isolated_tip_reproduction(manifest["isolated_tip_encoding_reproduction"],
             manifest["isolated_selected_reference"], "isolated_tip_encoding")
+    current_stage = None
     if "isolated_where_and_tip_reproduction" in manifest:
         current_stage = verify_isolated_tip_reproduction(manifest["isolated_where_and_tip_reproduction"],
             manifest["isolated_selected_reference"], "isolated_where_and_tip")
@@ -1726,6 +1751,9 @@ def main():
     if "independent_windows_reproduction" in manifest:
         counts = verify_independent_windows_build(manifest["independent_windows_reproduction"], candidate)
         print(f"Verified the independent Windows builds and their regression reports. {counts}")
+    if args.deployed:
+        require(current_stage is not None, "the current Windows stage is missing from the release manifest")
+        verify_deployed_identities(args.deployed, current_stage["candidate"], manifest["isolated_selected_reference"])
     print("Deployed acceptance requires its own observations.")
 
 
