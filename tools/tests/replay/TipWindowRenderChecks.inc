@@ -234,6 +234,40 @@ void CheckTipWindowUi(QGuiApplication& app,QQuickView& view,QtUiState* state,
     g_ttemmgr = std::move(oldItems);
     g_windowMgr.DeleteWindow(tip);
 
+    g_serviceType = ServiceAmerica;
+    g_codePage = 1252;
+    g_multiLang = false;
+    std::filesystem::current_path(assets);
+    {
+        std::ofstream file("tipOfTheDay_e.txt", std::ios::binary);
+        file << "\xA1\xE6 [F11]\n" << std::string(37, 'x') << "\xA1\xD8#";
+    }
+    g_tipOfTheDay = CTipOfTheDay{};
+    Require(g_tipOfTheDay.Load(0x0407) && g_tipOfTheDay.GetEntry(0).codePage == 949,
+        "English fallback did not identify CP949 text");
+    Require(mode.SendMsg(47, 42, 0, 0), "English fallback Tip did not open");
+    tip = dynamic_cast<UITipOfTheDayWnd*>(g_windowMgr.m_tipOfTheDayWnd);
+    Require(tip != nullptr, "English fallback Tip owner missing");
+    const auto& englishRows = tip->GetViewer()->GetRows();
+    Require(englishRows.size() == 3
+        && !englishRows[0].empty() && !englishRows[1].empty() && !englishRows[2].empty()
+        && englishRows[0].front().codePage == 1252
+        && englishRows[1].front().text == u8"→ [F11]"
+        && englishRows[2].front().text == std::string(37, 'x') + u8"※",
+        "English fallback changed the heading charset or split or misdecoded a legacy symbol");
+    capture("tip-english-fallback", false);
+    Require(hasLabel("sourceTipRow1", QString::fromUtf8(u8"→ [F11]"))
+        && hasLabel("sourceTipRow2", QString::fromUtf8((std::string(37, 'x') + u8"※").c_str())),
+        "Qt did not display the decoded English fallback symbols");
+    g_windowMgr.DeleteWindow(tip);
+    {
+        std::ofstream file("tipOfTheDay_e.txt", std::ios::binary);
+        file << "Caf\xE9#";
+    }
+    Require(g_tipOfTheDay.Load(0x0407) && g_tipOfTheDay.GetEntry(0).codePage == 949
+        && g_tipOfTheDay.GetEntry(1).codePage == 0 && g_tipOfTheDay.GetTip(1) == CTipOfTheDay::Tip{"Caf\xE9"},
+        "appending a regular English fallback file changed either tip's code page");
+
     const auto artworkArchive = qEnvironmentVariable("RO_TIP_ARTWORK_ARCHIVE");
     if (!artworkArchive.isEmpty()) {
         const auto archiveDirectory = assets / "archive-artwork";

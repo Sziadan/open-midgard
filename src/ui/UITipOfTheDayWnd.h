@@ -21,7 +21,7 @@ struct TipFramePiece {
 class UITipTextViewer : public UIWindow {
 public:
     UITipTextViewer();
-    void SetLines(const std::vector<std::string>& lines);
+    void SetLines(const std::string& heading, const std::vector<std::string>& lines, int codePage = 0);
     const std::vector<std::string>& GetItems() const {return m_items;}
     const std::vector<TipTextRow>& GetRows() const {return m_rows;}
     int GetOffset() const {return m_offset;}

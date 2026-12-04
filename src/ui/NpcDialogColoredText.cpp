@@ -512,18 +512,28 @@ static int LayoutNpcSayDialogColoredText(HDC hdc, const RECT& textRect, const st
 #endif
 }
 
-std::vector<std::string> SplitSourceColoredRows(const std::string& text, size_t rowBytes, bool breakOnNewline)
+std::vector<std::string> SplitSourceColoredRows(const std::string& text, size_t rowBytes, bool breakOnNewline,
+    int codePage)
 {
     constexpr std::string_view itemMarker = "^nItemID^";
     std::vector<std::string> rows;
-    const auto advance = [](const std::string& bytes, size_t at) {
+    if (codePage == 0) codePage = g_codePage;
+    const auto advance = [codePage](const std::string& bytes, size_t at) {
 #if RO_PLATFORM_WINDOWS
-        if (g_codePage != 65001) {
-            const auto* next = CharNextExA(static_cast<WORD>(g_codePage), bytes.c_str() + at, 0);
+        if (codePage != 65001) {
+            const auto* next = CharNextExA(static_cast<WORD>(codePage), bytes.c_str() + at, 0);
             return std::clamp(static_cast<size_t>(next - bytes.c_str()), at + 1, bytes.size());
         }
+#else
+        if (codePage == 949 && at + 1 < bytes.size()) {
+            const auto lead = static_cast<unsigned char>(bytes[at]);
+            const auto trail = static_cast<unsigned char>(bytes[at + 1]);
+            if (lead >= 0x81 && lead <= 0xFE
+                && ((trail >= 'A' && trail <= 'Z') || (trail >= 'a' && trail <= 'z')
+                    || (trail >= 0x81 && trail <= 0xFE))) return at + 2;
+        }
 #endif
-        return NextTextBoundary(bytes, at, g_codePage == 65001);
+        return NextTextBoundary(bytes, at, codePage == 65001);
     };
 
     size_t start = 0;

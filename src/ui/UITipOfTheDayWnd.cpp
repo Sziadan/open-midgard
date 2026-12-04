@@ -151,12 +151,12 @@ void DrawRow(HDC dc,RECT rect,const TipTextRow& row)
 }
 
 UITipTextViewer::UITipTextViewer(){Create(260,125);}
-void UITipTextViewer::SetLines(const std::vector<std::string>& lines)
+void UITipTextViewer::SetLines(const std::string& heading, const std::vector<std::string>& lines, int codePage)
 {
     m_items.clear();m_rows.clear();m_offset=0;m_scrollPressed=false;u32 color=0;
-    for (const auto& line : lines) {
+    const auto appendLine = [&](const std::string& line, int sourcePage) {
         const std::string text(line.c_str());
-        auto items = SplitSourceColoredRows(text, 38, false);
+        auto items = SplitSourceColoredRows(text, 38, false, sourcePage);
         const auto firstMark = FirstCharsetMark(text);
         if (firstMark != std::string_view::npos) {
             for (std::size_t i = 1; i < items.size(); ++i) {
@@ -166,7 +166,7 @@ void UITipTextViewer::SetLines(const std::vector<std::string>& lines)
         }
         for (auto& item : items) {
             const auto marker = FirstCharsetMark(item);
-            const int defaultPage = marker == std::string_view::npos ? g_codePage : MarkerCodePage(item, marker);
+            const int defaultPage = marker == std::string_view::npos ? sourcePage : MarkerCodePage(item, marker);
             int page = defaultPage;
             TipTextRow row;
             std::size_t start = 0;
@@ -200,7 +200,9 @@ void UITipTextViewer::SetLines(const std::vector<std::string>& lines)
             m_items.push_back(std::move(item));
             m_rows.push_back(std::move(row));
         }
-    }
+    };
+    appendLine(heading, g_codePage);
+    for (const auto& line : lines) appendLine(line, codePage ? codePage : g_codePage);
     Invalidate();
 }
 ro::chat::ScrollBar UITipTextViewer::GetScrollBar() const
@@ -318,8 +320,8 @@ std::vector<TipFramePiece> UITipOfTheDayWnd::GetFramePieces() const
 
 void UITipOfTheDayWnd::ShowCurrentTip()
 {
-    const auto& tip=g_tipOfTheDay.GetTip(m_index);
-    SendMsg(nullptr,29,reinterpret_cast<msgparam_t>(&tip),0,0);
+    const auto& tip = g_tipOfTheDay.GetEntry(m_index);
+    SendMsg(nullptr, 29, reinterpret_cast<msgparam_t>(&tip.lines), tip.codePage, 0);
 }
 void UITipOfTheDayWnd::Move(int x,int y){const int dx=x-m_x,dy=y-m_y;UIWindow::Move(x,y);for(auto* child:m_children)child->Move(child->m_x+dx,child->m_y+dy);}
 void UITipOfTheDayWnd::OnLBtnDown(int x,int y)
@@ -337,9 +339,11 @@ msgresult_t UITipOfTheDayWnd::SendMsg(UIWindow*,int msg,msgparam_t value,msgpara
 {
     if(msg==0 || msg==1)return SendMsg(nullptr,6,msg==0?m_defPushId:m_defCancelPushId,0,0);
     if(msg==29 && value){
-        ro::UiMessageStrings table;table.Load();std::vector<std::string> lines{table.Get(175,"")};
+        ro::UiMessageStrings table;
+        table.Load();
         const auto& tip=*reinterpret_cast<const CTipOfTheDay::Tip*>(value);
-        lines.insert(lines.end(),tip.begin(),tip.end());m_viewer->SetLines(lines);return 0;
+        m_viewer->SetLines(table.Get(175, ""), tip, static_cast<int>(detail));
+        return 0;
     }
     if(msg==6){
         if(value==135){g_windowMgr.DeleteWindow(this);return 0;}

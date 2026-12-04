@@ -7592,5 +7592,12 @@ percent scale through a Windows wheel message. [Tip evidence](evidence/PK09.21-t
 
 Both deployment-disabled builds of `a07c85d0` matched byte for byte. The
 stage now includes the existing English tip text. Windows verified Alt+Y,
-Options priority, and Tip navigation on the selected services. The Tip's
-legacy symbols still need a decoding fix. [Build and capture provenance](evidence/PK49.04-independent-windows-build.md#command-list-and-tip-windows-candidate)
+Options priority, and Tip navigation on the selected services. The capture
+exposed a decoding issue in the legacy symbols. [Build and capture provenance](evidence/PK49.04-independent-windows-build.md#command-list-and-tip-windows-candidate)
+
+## 2026-12-04 — PK09.21 English tip encoding
+
+The client now decodes the installed legacy English tips as CP949 and
+preserves their byte-based wrapping. The focused renderer verified the old
+symbols and the live Windows client displayed the arrow from the installed
+text. [Tip encoding evidence](evidence/PK09.21-tip-window.md#installed-english-tip-encoding)

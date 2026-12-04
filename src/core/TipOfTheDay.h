@@ -8,14 +8,19 @@
 class CTipOfTheDay {
 public:
     using Tip=std::vector<std::string>;
+    struct Entry {
+        Tip lines;
+        int codePage = 0;
+    };
     bool Load();
     bool Load(u16 userLanguageId);
     std::size_t GetNumTip();
     const Tip& GetTip(int index);
+    const Entry& GetEntry(int index);
     bool m_bTryLoading=false;
 private:
-    void AppendDelimited(const std::string& bytes);
-    std::vector<Tip> m_tips;
+    void AppendDelimited(const std::string& bytes, int codePage = 0);
+    std::vector<Entry> m_tips;
 };
 
 std::string SourceTipLanguageFolder(u16 userLanguageId);
