@@ -7520,3 +7520,11 @@ The isolated selected server sent the public and masked SELF `02E1` for one ordi
 ## 2026-12-04 — PK45.03 player-view disguise casting
 
 The visible disguise now shows cast and result poses while the gameplay actor owns the cast bar and effects. The isolated Windows Fire Bolt processed one result from paired `01DE` frames. A real-ID `01B9` ended the second cast on the disguise before death. [Cast evidence](evidence/PK45.03-live-disguised-skills.md#live-player-view-disguise-cast-and-cancellation)
+
+## 2026-12-04 — PK49.04 companion roster and disguise cast on the staged client
+
+Two deploy-disabled Windows builds of 8ee25547 produced matching bytes. The
+isolated package verified world entry and movement across Alpha, Beta and Alpha,
+with companion state following the selected character. Live wire and Windows
+captures verified one normalized disguise Fire Bolt result and cancellation
+before death. [Build and capture provenance](evidence/PK49.04-independent-windows-build.md#companion-roster-and-disguise-cast-windows-candidate)

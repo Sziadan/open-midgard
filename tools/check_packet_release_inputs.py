@@ -1430,6 +1430,73 @@ def verify_isolated_load_end_reproduction(record, selected_services):
                 f"load-end {name} trace lacks the expected acknowledgments, actor, or clean exit")
 
 
+def verify_isolated_roster_and_cast_reproduction(record, selected_services):
+    build, _ = verify_staged_windows_reproduction(record)
+    runs = build["isolated_roster_and_cast"]
+    require(set(runs) == {"roster", "cast"}, "expected both roster and disguise cast captures")
+    expected_services = {Path(item["path"]).name: item["sha256"] for item in selected_services["executables"]}
+    traces = {}
+    for name, run in runs.items():
+        verify_file(run["executable"])
+        require(run["executable"]["sha256"] == build["candidate"]["sha256"],
+                f"{name} capture used a different client")
+        observed_services = {verify_file(item).name: item["sha256"] for item in run["services"]}
+        require(observed_services == expected_services, f"{name} capture used different services")
+        trace = verify_file(run["client_trace"]).read_bytes()
+        traces[name] = trace
+        config = verify_file(run["configuration"]).read_bytes()
+        require(b"unknown recv packet; disconnecting" not in trace
+                and b"active map gameplay send profile=packetver23" in trace
+                and b"WinMain returning 0" in trace
+                and b"ClientDateOverride=20080910" in config and b"MapSendProfile=packetver23" in config,
+                f"{name} capture lacks the selected profile or clean exit")
+
+    service_log = verify_file(runs["roster"]["map_service_log"]).read_bytes()
+    logins = [line.split(b"'")[1] for line in service_log.splitlines() if b"' logged in. (AID/CID:" in line]
+    require(logins == [b"Probe Alpha", b"Probe Beta", b"Probe Alpha"], "unexpected character entry order")
+    maps = traces["roster"].split(b"map loading finished world='prontera.rsw'")
+    require(len(maps) == 4 and all(b"load end ack opcode=0x007D sent=1" in part for part in maps[:3]),
+            "expected three world entries with successful load-end sends")
+    for index, chunk in enumerate(maps[:3]):
+        has_companions = index != 1
+        for opcode in (b"022E", b"029B", b"029D", b"02A2"):
+            require((b"trace recv id=0x" + opcode in chunk) == has_companions,
+                    f"roster entry {index + 1} has unexpected companion startup for {opcode!r}")
+    require(all(b"trace recv id=0x0087 len=12" in chunk for chunk in maps[1:3]),
+            "Alpha or Beta lacked an acknowledged walk")
+
+    run = runs["cast"]
+    wire = [json.loads(line) for line in verify_file(run["map_wire"]).read_text(encoding="utf-8").splitlines()]
+    frames = [bytes.fromhex(row["bytes"]) for row in wire if row["origin"] == "server"]
+    peer_ack, peer_result = map(bytes.fromhex, json.loads(verify_file(run["observer"]).read_text(encoding="utf-8")))
+    real_actor = peer_ack[2:6]
+    alias_actor = struct.pack("<i", -int.from_bytes(real_actor, "little"))
+    require(peer_ack[:2] == b"\x3e\x01" and peer_result[:2] == b"\xde\x01"
+            and peer_result[4:8] == real_actor, "missing the public cast and skill result")
+    acknowledgments = [frame for frame in frames if frame.startswith(b"\x3e\x01" + alias_actor)]
+    masked_result = peer_result[:4] + alias_actor + peer_result[8:24] + b"\xff" * 4 + peer_result[28:]
+    require(len(acknowledgments) == 2 and acknowledgments[0] == peer_ack[:2] + alias_actor + peer_ack[6:]
+            and frames.count(peer_result) == frames.count(masked_result) == 1,
+            "expected two disguise casts and paired public and masked results")
+    require(frames.index(acknowledgments[0]) < frames.index(peer_result) < frames.index(masked_result)
+            < frames.index(acknowledgments[1]) < frames.index(b"\xb9\x01" + real_actor)
+            < frames.index(b"\x80\x00" + real_actor + b"\x01"),
+            "disguise cast, result, cancellation or death arrived out of order")
+    cast = traces["cast"]
+    actor = str(int.from_bytes(real_actor, "little")).encode()
+    alias = str(int.from_bytes(alias_actor, "little")).encode()
+    damage, hits = struct.unpack_from("<iH", peer_result, 24)
+    canceled = cast.rsplit(b"skill cast ack src=" + alias, 1)[-1]
+    require(damage > 0 and hits == 3 and f"damage={damage} div={hits} type=8".encode() in cast
+            and cast.count(b"skill cast ack src=" + alias) == 2
+            and cast.count(b"skill damage opcode=0x01DE src=" + actor) == 1
+            and 0 <= canceled.find(b"SetState state=0 actor=" + alias)
+            < canceled.find(b"SetState state=3 actor=" + alias),
+            "client did not normalize the cast result or settle the visible disguise before death")
+    for screenshot in run["screenshots"]:
+        verify_file(screenshot)
+
+
 def main():
     manifest = json.loads(MANIFEST.read_text(encoding="utf-8"))
     require(manifest["schema"] == 1, "unsupported release input schema")
@@ -1503,6 +1570,9 @@ def main():
     if "isolated_load_end_reproduction" in manifest:
         verify_isolated_load_end_reproduction(
             manifest["isolated_load_end_reproduction"], manifest["isolated_selected_reference"])
+    if "isolated_roster_and_cast_reproduction" in manifest:
+        verify_isolated_roster_and_cast_reproduction(
+            manifest["isolated_roster_and_cast_reproduction"], manifest["isolated_selected_reference"])
     for record in manifest["tracked_inputs"]:
         verify_file(record)
     tracker = json.loads((ROOT / "docs/packets/state.json").read_text(encoding="utf-8"))
@@ -1538,6 +1608,8 @@ def main():
         print("Verified the reproducible Windows candidate and its isolated actor lookup and whisper cases.")
     if "isolated_load_end_reproduction" in manifest:
         print("Verified the reproducible Windows candidate and its isolated load-end resend and control runs.")
+    if "isolated_roster_and_cast_reproduction" in manifest:
+        print("Verified the reproducible Windows candidate and its companion roster and disguise cast captures.")
     if "independent_windows_reproduction" in manifest:
         counts = verify_independent_windows_build(manifest["independent_windows_reproduction"], candidate)
         print(f"Verified the independent Windows builds and their regression reports. {counts}")

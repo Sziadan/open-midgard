@@ -278,8 +278,8 @@
     },
     {
       "path": "docs/packets/evidence/PK48.04-remaining-acceptance.md",
-      "sha256": "a32ea49893a7e301517e11ee02ceaa1944f96108a11e9e0dcc3514f3bb1657da",
-      "bytes": 17845
+      "sha256": "7e67110a0c3518a0f423d3e1ea139a9fc16058598bda6896d35e5c09b31432f0",
+      "bytes": 17924
     },
     {
       "path": "docs/packets/evidence/PK49.02-live-acceptance-checklist.md",
@@ -288,8 +288,8 @@
     },
     {
       "path": "tools/check_packet_release_inputs.py",
-      "sha256": "f95ba0e1d76465c7bcc1767ac5a348051e886017b84108567a1db4d5cd293809",
-      "bytes": 95979
+      "sha256": "41556f34bc300e8c7e21461e5604a24302283f4472240111645734eafce1ebfa",
+      "bytes": 101036
     }
   ],
   "baseline_open_steps": [
@@ -5809,5 +5809,10 @@
     "path": "build-pk49-current/release-inputs-9fc2467f/candidate-reproduction.json",
     "bytes": 4643,
     "sha256": "2879f6a461447c508fdad342dde8ebb25ac1d9be19a210b8b859e0bfe6e2c6d5"
+  },
+  "isolated_roster_and_cast_reproduction": {
+    "path": "build-pk49-current/release-inputs-8ee25547/candidate-reproduction.json",
+    "bytes": 7300,
+    "sha256": "6d26108e04031dfd0ce950b74438f5f314a0dd1ba80740e853e57957e45c0439"
   }
 }
