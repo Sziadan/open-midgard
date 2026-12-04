@@ -16756,6 +16756,18 @@ void SelectedActorActionReplay()
     Require(local.actions.size() == priorActions + 1 && remote.hits.size() == priorHits + 1
             && disguise.actions.empty(),
         "the disguised attack dispatched the hit more than once");
+
+    receive(action(local.m_gid, 0, 2, 0, 0, 0));
+    Require(local.m_stateId == 6 && disguise.m_stateId == 6,
+        "the visible disguise did not sit with the canonical player");
+    receive(action(disguise.m_gid, 0, 2, 0, 0, 0));
+    receive(action(local.m_gid, 0, 3, 0, 0, 0));
+    Require(local.m_stateId == 0 && disguise.m_stateId == 0,
+        "the visible disguise did not stand with the canonical player");
+    receive(action(disguise.m_gid, 0, 3, 0, 0, 0));
+    Require(local.actions.size() == priorActions + 3 && disguise.actions.empty(),
+        "the disguised posture copies dispatched duplicate gameplay actions");
+
     world.UnregisterActor(&disguise);
     mode.m_runtimeActors.erase(disguise.m_gid);
 

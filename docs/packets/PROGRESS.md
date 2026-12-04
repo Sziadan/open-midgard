@@ -7532,3 +7532,10 @@ before death. [Build and capture provenance](evidence/PK49.04-independent-window
 The same package also passed the ordinary and delayed map-load cases. The
 delayed case resent `007D` after 906 ms, then processed the server's actor
 bootstrap and entered Prontera. Both Windows clients exited normally.
+
+## 2026-12-04 — PK45.03 player-view disguise posture
+
+The isolated Windows client used /sit, /stand and Insert on a player-view disguise.
+The visible sprite changed posture on both actions, and the observer and
+disguised client received the expected real and negated account IDs. The
+targeted actor-action replay also passed. [Disguise posture evidence](evidence/PK45.02-actor-action-notify.md#live-posture-on-a-player-view-disguise)
