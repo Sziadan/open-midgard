@@ -16768,6 +16768,16 @@ void SelectedActorActionReplay()
     Require(local.actions.size() == priorActions + 3 && disguise.actions.empty(),
         "the disguised posture copies dispatched duplicate gameplay actions");
 
+    constexpr u32 floorItemAid = 0x200001u;
+    mode.m_pickupReqItemNaidList.push_back(floorItemAid);
+    mode.m_lastPickupRequestTick = 42;
+    receive(action(local.m_gid, floorItemAid, 1, 0, 0, 0));
+    Require(local.m_stateId == kGameActorPickupStateId && disguise.m_stateId == kGameActorPickupStateId,
+        "the visible disguise did not mirror the canonical pickup pose");
+    Require(mode.m_pickupReqItemNaidList.empty() && mode.m_lastPickupRequestTick == 0
+            && local.actions.size() == priorActions + 3 && disguise.actions.empty(),
+        "disguise pickup changed request retirement or dispatched a combat action");
+
     world.UnregisterActor(&disguise);
     mode.m_runtimeActors.erase(disguise.m_gid);
 

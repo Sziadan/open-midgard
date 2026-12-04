@@ -5225,6 +5225,9 @@ void HandleActorActionNotify(CGameMode& mode, const PacketView& packet)
             if (mode.m_pickupReqItemNaidList.empty()) mode.m_lastPickupRequestTick = 0;
         }
         StartPickupAnimation(mode, actor, targetGid);
+        if (actor && actor == player) {
+            ApplyLocalDisguiseActionPose(mode, *player, action, targetGid, attackMT);
+        }
         return;
     }
     if (actor != nullptr) {
@@ -7379,6 +7382,9 @@ void ApplyLocalDisguiseActionPose(CGameMode& mode, const CGameActor& player, int
     }
 
     switch (action) {
+    case 1:
+        StartPickupAnimation(mode, disguise, targetGid);
+        break;
     case 2:
     case 3:
         disguise->SetState(player.m_stateId);

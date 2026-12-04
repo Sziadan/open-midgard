@@ -7539,3 +7539,11 @@ The isolated Windows client used /sit, /stand and Insert on a player-view disgui
 The visible sprite changed posture on both actions, and the observer and
 disguised client received the expected real and negated account IDs. The
 targeted actor-action replay also passed. [Disguise posture evidence](evidence/PK45.02-actor-action-notify.md#live-posture-on-a-player-view-disguise)
+
+## 2026-12-04 — PK45.03 player-view disguise pickup
+
+The visible disguise now starts its pickup animation on the selected server's
+real-ID `02E1` pickup action. The focused replay verifies both actors' pickup
+state and the canonical request retirement. Paired Windows runs verified one
+card award and one object removal, with the fixed client animating the visible
+disguise. [Pickup evidence](evidence/PK45.02-actor-action-notify.md#live-pickup-animation-on-a-player-view-disguise)
