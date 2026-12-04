@@ -288,8 +288,8 @@
     },
     {
       "path": "tools/check_packet_release_inputs.py",
-      "sha256": "ff9303e9857e7ab617cfa1976c5507c38af0b7cf1f3dc406e7cbdc3b160ec645",
-      "bytes": 106692
+      "sha256": "0d42e1f76cd09e000e58c521e1b40e23a56f2972439d569d1d510b646e012bad",
+      "bytes": 108101
     }
   ],
   "baseline_open_steps": [
@@ -5829,5 +5829,10 @@
     "path": "build-pk49-current/release-inputs-bf06a06b/candidate-reproduction.json",
     "bytes": 6047,
     "sha256": "593260e006e77ecb1e79f304e1cd923d971308d6d47ab2d291df4d51070470c0"
+  },
+  "isolated_where_and_tip_reproduction": {
+    "path": "build-pk49-current/release-inputs-37ede002/candidate-reproduction.json",
+    "bytes": 6679,
+    "sha256": "152658dba2e46d03a6b2c3fd52c6a40de183c4d9906a0ad7caccdd3ff8495d8a"
   }
 }

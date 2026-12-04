@@ -7631,3 +7631,10 @@ The session now loads the shipped map-name table under `data\`.
 The Windows client displayed the proper names and server coordinates
 before and after a Prontera-to-Izlude warp. Both `/where` results
 stayed in local chat. [Where evidence](evidence/PK09.21-help-where.md#live-map-names-across-a-warp)
+
+## 2026-12-04 — PK49.04 packaged Where and Tip check
+
+The `37ede002` Windows candidate reproduced byte for byte. The
+isolated packaged client verified the archived map names and coordinates
+on both sides of the warp and retained the corrected Tip behavior.
+[Build and capture provenance](evidence/PK49.04-independent-windows-build.md#windows-candidate-with-archived-map-names)

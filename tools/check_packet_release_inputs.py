@@ -1563,14 +1563,28 @@ def verify_isolated_tip_reproduction(record, selected_services, scenario):
             "Tip capture used different tip text")
     wire = (json.loads(line) for line in verify_file(run["client_wire"]).read_text(encoding="utf-8").splitlines())
     frames = [bytes.fromhex(row["bytes"]) for row in wire]
-    require(frames.count(b"\x7d\x00") == 1 and not any(frame.startswith((b"\xa7\x00", b"\xf3\x00"))
-                                                      for frame in frames)
-            and b"map loading finished world='prontera.rsw'" in trace,
-            "command and Tip scenario failed world entry or sent a walk or public chat packet")
+    require(b"map loading finished world='prontera.rsw'" in trace
+            and not any(frame.startswith(b"\xa7\x00") for frame in frames),
+            "Tip scenario failed world entry or sent a walk request")
+    chats = [frame[4:] for frame in frames if frame.startswith(b"\xf3\x00")]
+    if scenario == "isolated_where_and_tip":
+        require(frames.count(b"\x7d\x00") == 2
+                and chats == [b"Fixture Gear Owner : @warp izlude 130 112\x00"]
+                and b"map loading finished world='izlude.rsw'" in trace,
+                "Where missed the Izlude handoff or sent public chat in addition to the warp")
+        server_wire = verify_file(run["server_wire"]).read_text(encoding="utf-8").splitlines()
+        transfers = [bytes.fromhex(row["bytes"]) for row in map(json.loads, server_wire)
+                     if row["origin"] == "server" and row["bytes"].startswith("9100")]
+        require([(frame[2:18].split(b"\x00", 1)[0], struct.unpack_from("<HH", frame, 18))
+                 for frame in transfers] == [(b"prontera.gat", (154, 150)), (b"izlude.gat", (130, 112))],
+                "Where transfer used different maps or coordinates")
+    else:
+        require(frames.count(b"\x7d\x00") == 1 and not chats,
+                "command and Tip scenario used an unexpected load acknowledgement or public chat packet")
+        if "server_wire" in run:
+            verify_file(run["server_wire"])
     for image in run["screenshots"]:
         verify_file(image)
-    if "server_wire" in run:
-        verify_file(run["server_wire"])
 
 
 def main():
@@ -1658,6 +1672,9 @@ def main():
     if "isolated_tip_encoding_reproduction" in manifest:
         verify_isolated_tip_reproduction(manifest["isolated_tip_encoding_reproduction"],
             manifest["isolated_selected_reference"], "isolated_tip_encoding")
+    if "isolated_where_and_tip_reproduction" in manifest:
+        verify_isolated_tip_reproduction(manifest["isolated_where_and_tip_reproduction"],
+            manifest["isolated_selected_reference"], "isolated_where_and_tip")
     for record in manifest["tracked_inputs"]:
         verify_file(record)
     tracker = json.loads((ROOT / "docs/packets/state.json").read_text(encoding="utf-8"))
@@ -1701,6 +1718,8 @@ def main():
         print("Verified the Windows candidate's command-list and Tip captures.")
     if "isolated_tip_encoding_reproduction" in manifest:
         print("Verified the refreshed Windows candidate and its Tip encoding captures.")
+    if "isolated_where_and_tip_reproduction" in manifest:
+        print("Verified the Windows candidate's Tip encoding and Where map transfer captures.")
     if "independent_windows_reproduction" in manifest:
         counts = verify_independent_windows_build(manifest["independent_windows_reproduction"], candidate)
         print(f"Verified the independent Windows builds and their regression reports. {counts}")
