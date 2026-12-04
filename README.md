@@ -80,6 +80,25 @@ The default client-originating map-server packet target is **`packet_ver 23` (`2
 
 See [Packet Version Alignment](PACKET_VERSION_ALIGNMENT.md) for the profile, scope, and runtime overrides.
 
+### rAthena source patches
+
+The server edits for that client are in `tools/rathena/patches`, taken from rAthena commit `b8a07a165e` (2026-03-09). [rAthena_OpenMidgard_patch.md](rAthena_OpenMidgard_patch.md) describes each edit.
+
+From an rAthena source root, in a shell that expands the glob:
+
+```bash
+git apply --check --whitespace=nowarn /path/to/open-midgard/tools/rathena/patches/*.patch
+git apply --whitespace=nowarn /path/to/open-midgard/tools/rathena/patches/*.patch
+```
+
+A newer rAthena still applies when the surrounding lines are unchanged. From this repository, the helper below does the same check, skips a patch that is already present, and writes nothing if one patch does not match:
+
+```text
+python tools/rathena/apply_openmidgard_patches.py PATH_TO_RATHENA
+```
+
+The auction inventory patch in that document is applied separately.
+
 ## Requirements
 
 - CMake 3.21 or newer for the checked-in presets (manual configurations require at least 3.20).
