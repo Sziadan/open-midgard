@@ -7528,3 +7528,7 @@ isolated package verified world entry and movement across Alpha, Beta and Alpha,
 with companion state following the selected character. Live wire and Windows
 captures verified one normalized disguise Fire Bolt result and cancellation
 before death. [Build and capture provenance](evidence/PK49.04-independent-windows-build.md#companion-roster-and-disguise-cast-windows-candidate)
+
+The same package also passed the ordinary and delayed map-load cases. The
+delayed case resent `007D` after 906 ms, then processed the server's actor
+bootstrap and entered Prontera. Both Windows clients exited normally.

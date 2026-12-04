@@ -288,8 +288,8 @@
     },
     {
       "path": "tools/check_packet_release_inputs.py",
-      "sha256": "41556f34bc300e8c7e21461e5604a24302283f4472240111645734eafce1ebfa",
-      "bytes": 101036
+      "sha256": "572de4e0b84abb56e8b924c1efe2755b5aeb4896e55416db6e7edd24def8c248",
+      "bytes": 101223
     }
   ],
   "baseline_open_steps": [
@@ -5812,7 +5812,7 @@
   },
   "isolated_roster_and_cast_reproduction": {
     "path": "build-pk49-current/release-inputs-8ee25547/candidate-reproduction.json",
-    "bytes": 7300,
-    "sha256": "6d26108e04031dfd0ce950b74438f5f314a0dd1ba80740e853e57957e45c0439"
+    "bytes": 9259,
+    "sha256": "0e994badf58e76105a4b7051621ede7aaa8c8fa1901e876e7319189137dddc17"
   }
 }

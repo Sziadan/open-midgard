@@ -1390,6 +1390,10 @@ def verify_isolated_actor_whisper_reproduction(record, selected_services):
 
 def verify_isolated_load_end_reproduction(record, selected_services):
     build, _ = verify_staged_windows_reproduction(record)
+    verify_isolated_load_end_runs(build, selected_services)
+
+
+def verify_isolated_load_end_runs(build, selected_services):
     inventory = verify_file(build["reference_inputs"])
     references = json.loads(inventory.read_text(encoding="utf-8-sig"))
     for variant in ("a", "b"):
@@ -1432,6 +1436,7 @@ def verify_isolated_load_end_reproduction(record, selected_services):
 
 def verify_isolated_roster_and_cast_reproduction(record, selected_services):
     build, _ = verify_staged_windows_reproduction(record)
+    verify_isolated_load_end_runs(build, selected_services)
     runs = build["isolated_roster_and_cast"]
     require(set(runs) == {"roster", "cast"}, "expected both roster and disguise cast captures")
     expected_services = {Path(item["path"]).name: item["sha256"] for item in selected_services["executables"]}
@@ -1609,7 +1614,7 @@ def main():
     if "isolated_load_end_reproduction" in manifest:
         print("Verified the reproducible Windows candidate and its isolated load-end resend and control runs.")
     if "isolated_roster_and_cast_reproduction" in manifest:
-        print("Verified the reproducible Windows candidate and its companion roster and disguise cast captures.")
+        print("Verified the current Windows candidate's load-end, companion roster and disguise cast captures.")
     if "independent_windows_reproduction" in manifest:
         counts = verify_independent_windows_build(manifest["independent_windows_reproduction"], candidate)
         print(f"Verified the independent Windows builds and their regression reports. {counts}")
