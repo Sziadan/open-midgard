@@ -704,6 +704,11 @@ struct CRagEffect : CGameObject {
     bool ProcessEffect599();
     bool ProcessEffect602();
     bool ProcessEffectTextureSet();
+    bool ProcessEffect665();
+    bool ProcessEffect687();
+    bool ProcessEffect688();
+    bool ProcessPeongUpBurst(bool forcePose);
+    void ApplyMapMagicZone(const char* textureName, int variant);
     bool ProcessEffect348();
     bool ProcessTarotEffect();
     bool ProcessSphereWind2Effect();
@@ -867,6 +872,8 @@ constexpr int kSightRelaunchTicks=270, kRuwachRelaunchTicks=200;
 struct CGameActor : CAbleToMakeEffect {
     int m_effectState=0, m_effectLaunchCnt=0;
     u32 m_effectLaunchStep=0;
+    u32 m_localAssumptioUntil=0;
+    void RefreshShowEfstVisuals(bool = false) {}
     void ProcessEffectState();
 };
 #include "EffectLifecycleBodies.inc"
@@ -4159,6 +4166,59 @@ int main()
                 &&rngDraws==draws+expectedDraws&&g_texMgr.requests.size()==1,
                 "EffectTextureSet selector profile follows master movement without relaunching or RNG");
             effect.ClearPrims(); g_world.UpdateGameObjects(); actor.m_pos={12,34,56};
+        }
+        {
+            struct SphereCase { int id; const char* textures[4]; int variants[4]; };
+            const SphereCase spheres[]={
+                {681,{"effect\\\xB1\xB8\xC3\xBC" "2.bmp","effect\\\xB1\xB8\xC3\xBC" "3.bmp",
+                    "effect\\\xB1\xB8\xC3\xBC" "4.bmp","effect\\\xB1\xB8\xC3\xBC" "5.bmp"},{12,13,11,10}},
+                {700,{"effect\\\xB1\xB8\xC3\xBC" "12.bmp","effect\\\xB1\xB8\xC3\xBC" "3.bmp",
+                    "effect\\\xB1\xB8\xC3\xBC" "14.bmp","effect\\\xB1\xB8\xC3\xBC" "15.bmp"},{12,13,11,10}},
+            };
+            actor.m_pos={12,34,56};
+            for (const SphereCase& item : spheres) {
+                CRagEffect effect; effect.m_type=item.id; effect.m_master=&actor; effect.m_duration=73;
+                effect.m_stateCnt=0; effect.m_param[0]=0.0f;
+                rngValues={11,22,33,44,55,66,77,88}; rngCursor=0; const int draws=rngDraws;
+                g_texMgr.requests.clear();
+                check(effect.ProcessEffectTextureSet(),"sphere texture sets 681 and 700 launch");
+                std::vector<CEffectPrim*> prims(effect.m_primList.begin(), effect.m_primList.end());
+                const float distances[]={120.0f,300.0f,70.0f,70.0f};
+                const int flag2[]={12,12,10,10};
+                bool payload=prims.size()==4&&rngDraws==draws+8&&g_texMgr.requests.size()==4;
+                for (int band=0; band<4 && payload; ++band) {
+                    CEffectPrim* prim=prims[static_cast<size_t>(band)];
+                    const EffectGi& gi=prim->m_gi[0];
+                    payload=prim->m_type==PP_EFFECTTEXTURE&&prim->m_renderFlag==5&&prim->m_duration==73
+                        &&prim->m_size==0.0f&&prim->m_pos.x==12&&prim->m_pos.y==34&&prim->m_pos.z==56
+                        &&g_texMgr.requests[static_cast<size_t>(band)]==item.textures[band]
+                        &&gi.life==1&&gi.process==0&&gi.distance==distances[band]&&gi.arcBaselineY==34.0f
+                        &&gi.flag[2]==flag2[band]&&gi.flag[4]==item.variants[band]
+                        &&gi.fullDisplayAngle==static_cast<short>(rngValues[static_cast<size_t>(band*2)])
+                        &&gi.rotStart==static_cast<short>(rngValues[static_cast<size_t>(band*2+1)])
+                        &&gi.height[10]==0.0f&&gi.height[8]==0.0f&&gi.alphaB==0
+                        &&gi.sparkX==12&&gi.sparkZ==56&&gi.flag[0]==0&&prim->m_gi[1].life==0;
+                }
+                check(payload,"sphere texture sets keep PE distances, flags, assets and random order");
+                effect.m_stateCnt=1; actor.m_pos={22,44,66}; const int held=rngDraws;
+                effect.ProcessEffectTextureSet();
+                check(effect.m_primList.size()==4&&rngDraws==held&&g_texMgr.requests.size()==4
+                    &&prims[0]->m_pos.x==22&&prims[0]->m_pos.y==44&&prims[0]->m_pos.z==66,
+                    "sphere texture sets follow the master without relaunching or RNG");
+                effect.ClearPrims(); g_world.UpdateGameObjects(); actor.m_pos={12,34,56};
+            }
+            CRagEffect scaled; scaled.m_type=681; scaled.m_master=&actor; scaled.m_duration=9;
+            scaled.m_stateCnt=0; scaled.m_param[0]=10.0f; rngValues.clear(); rngCursor=0;
+            g_texMgr.requests.clear();
+            check(scaled.ProcessEffectTextureSet()&&scaled.m_primList.size()==4,
+                "scaled sphere texture set still launches four bands");
+            std::vector<CEffectPrim*> scaledPrims(scaled.m_primList.begin(), scaled.m_primList.end());
+            const float scaledDistances[]={12.0f,30.0f,10.0f*0.69999999f,10.0f*0.69999999f};
+            bool scaledOk=scaledPrims.size()==4;
+            for (int band=0; band<4 && scaledOk; ++band)
+                scaledOk=scaledPrims[static_cast<size_t>(band)]->m_gi[0].distance==scaledDistances[band];
+            check(scaledOk,"sphere variants 12, 13, 11 and 10 scale param by 1.2, 3 and 0.69999999");
+            scaled.ClearPrims(); g_world.UpdateGameObjects();
         }
         {
             CRagEffect effect; effect.m_type=554; effect.m_master=&actor; effect.m_duration=73;
@@ -9024,6 +9084,106 @@ int main()
         check(master.m_stateId==41&&master.forceAnimationCalls==1
             &&rngDraws==beforeRng&&effect.m_primList.empty(),
             "Effect457 leaves a different state untouched at state35 without RNG or primitives");
+        g_world.m_player=oldPlayer;waveCalls.clear();
+    }
+    {
+        CRenderObject listener;listener.m_pos={3,0,5};
+        CRenderObject* oldPlayer=g_world.m_player;g_world.m_player=&listener;
+        CRenderObject master;master.m_pos={15,25,35};master.m_stateId=4;
+        CRagEffect burst;burst.m_master=&master;burst.m_duration=40;burst.m_effectPos={1,2,3};
+        waveCalls.clear();rngValues.clear();rngCursor=0;
+        burst.m_stateCnt=14;burst.ProcessPeongUpBurst(false);
+        check(burst.m_primList.empty()&&waveCalls.empty()&&master.m_stateId==4
+            &&master.forceAnimationCalls==0&&burst.m_effectPos.x==1,
+            "PeongUp burst waits for state 15 and only emits at state 0");
+        burst.m_stateCnt=15;burst.ProcessPeongUpBurst(false);
+        check(burst.m_primList.empty()&&burst.m_effectPos.x==15&&burst.m_effectPos.y==25&&burst.m_effectPos.z==35
+            &&waveCalls.size()==1&&waveCalls[0].name=="effect\\T_\xC8\xB8\xC7\xC7.wav"
+            &&waveCalls[0].x==12&&waveCalls[0].y==0&&waveCalls[0].z==30
+            &&waveCalls[0].volume==250&&waveCalls[0].range==40&&waveCalls[0].frequency==1
+            &&master.m_stateId==4&&master.forceAnimationCalls==0,
+            "Effect462 state15 plays T_회피.wav without forcing a pose");
+        waveCalls.clear();burst.m_stateCnt=15;burst.ProcessPeongUpBurst(true);
+        check(master.m_stateId==37&&master.forceAnimationCalls==1
+            &&master.forceAct==0x60&&master.forceMot==2&&master.forceMaxMot==2
+            &&master.forceFinishAct==0x60&&master.forceFinishMot==2
+            &&master.forceIsAnim==1&&master.forceEndTick==0x19&&master.forceIsLoop==0
+            &&waveCalls.size()==1,
+            "Effect463 state15 applies state 37 and the 0x60/2 forced animation");
+        burst.ClearPrims();g_world.UpdateGameObjects();waveCalls.clear();
+        burst.m_stateCnt=0;g_texMgr.requests.clear();burst.ProcessPeongUpBurst(false);
+        bool peong=burst.m_primList.size()==30&&g_texMgr.requests.size()==30&&waveCalls.empty();
+        for (CEffectPrim* prim : burst.m_primList) {
+            peong=peong&&prim->m_type==PP_PEONGUP&&prim->m_renderFlag==5&&prim->m_duration==40
+                &&prim->m_texture.size()==1&&g_texMgr.requests[0]=="effect\\whitelight.tga"
+                &&prim->m_gi[0].life==1&&prim->m_gi[0].flag[0]==2;
+        }
+        check(peong,"Effect462 state0 emits thirty whitelight PeongUp variant-1 primitives");
+        burst.ClearPrims();g_world.UpdateGameObjects();
+        CRagEffect bubble;bubble.m_master=&master;bubble.m_duration=18;bubble.m_stateCnt=1;
+        bubble.m_param[0]=0;g_texMgr.requests.clear();rngValues={17};rngCursor=0;const int bubbleDraws=rngDraws;
+        master.m_pos={8,9,10};
+        check(bubble.ProcessEffect665()&&bubble.m_primList.empty()&&bubble.m_effectPos.x==8
+            &&rngDraws==bubbleDraws,"Bubble Drop follows the master and waits for state 0");
+        bubble.m_stateCnt=0;bubble.ProcessEffect665();
+        CEffectPrim* drop=bubble.m_primList.empty()?nullptr:bubble.m_primList.front();
+        check(drop&&bubble.m_primList.size()==1&&drop->m_type==PP_BUBBLE_DROP&&drop->m_renderFlag==5
+            &&drop->m_duration==18&&drop->m_size==0.0f&&drop->m_texture.size()==1
+            &&g_texMgr.requests.size()==1
+            &&g_texMgr.requests[0]=="effect\\\xBD\xE3\xB4\xF5\xBD\xBA\xC5\xE8\xC6\xC4\xC6\xBC\xC5\xAC.tga"
+            &&drop->m_gi[0].life==1&&drop->m_gi[0].process==0&&drop->m_gi[0].distance==1.0f
+            &&drop->m_gi[0].alphaB==0&&drop->m_gi[0].vecBPreX==0&&drop->m_gi[0].vecBPreZ==0
+            &&drop->m_gi[0].arcBaselineY==-50.0f&&drop->m_gi[0].rotStart==0&&drop->m_gi[0].height[1]==1.0f
+            &&drop->m_gi[0].fullDisplayAngle==17&&drop->m_gi[0].flag[0]==0&&drop->m_gi[0].flag[2]==2
+            &&drop->m_gi[0].flag[4]==50&&drop->m_gi[1].life==1&&drop->m_gi[1].alphaB==0
+            &&drop->m_gi[2].life==1&&drop->m_gi[3].life==1&&rngDraws==bubbleDraws+1,
+            "Bubble Drop default height is 50 and stores it in lane 0");
+        bubble.ClearPrims();g_world.UpdateGameObjects();
+        bubble.m_stateCnt=0;bubble.m_param[0]=80.0f;rngValues={3};rngCursor=0;g_texMgr.requests.clear();
+        bubble.ProcessEffect665();
+        drop=bubble.m_primList.empty()?nullptr:bubble.m_primList.front();
+        check(drop&&drop->m_gi[0].arcBaselineY==-80.0f&&drop->m_gi[0].flag[4]==80,
+            "Bubble Drop uses param above 1 as the drop height");
+        bubble.ClearPrims();g_world.UpdateGameObjects();
+        CRagEffect zone;zone.m_master=&master;zone.m_duration=27;zone.m_stateCnt=1;zone.m_param[0]=0;
+        master.m_pos={4,5,6};g_texMgr.requests.clear();
+        check(zone.ProcessEffect687()&&zone.m_primList.empty()&&zone.m_effectPos.x==4&&zone.m_effectPos.z==6,
+            "Map magic zone 687 follows the master and waits for state 0");
+        zone.m_stateCnt=0;zone.ProcessEffect687();
+        std::vector<CEffectPrim*> zones(zone.m_primList.begin(), zone.m_primList.end());
+        const char* zoneTextures[]={
+            "effect\\\xB8\xB6\xB9\xFD\xC1\xF8" "1-1.bmp",
+            "effect\\\xB8\xB6\xB9\xFD\xC1\xF8" "1-2.bmp",
+            "effect\\\xB8\xB6\xB9\xFD\xC1\xF8" "1-3.bmp"};
+        const int zoneVariants[]={4,14,4};
+        bool zoneOk=zones.size()==3&&g_texMgr.requests.size()==3;
+        for (int band=0; band<3 && zoneOk; ++band) {
+            const EffectGi& gi=zones[static_cast<size_t>(band)]->m_gi[0];
+            zoneOk=zones[static_cast<size_t>(band)]->m_type==PP_MAPMAGICZONE
+                &&zones[static_cast<size_t>(band)]->m_renderFlag==5
+                &&zones[static_cast<size_t>(band)]->m_size==111.0f
+                &&zones[static_cast<size_t>(band)]->m_duration==27
+                &&g_texMgr.requests[static_cast<size_t>(band)]==zoneTextures[band]
+                &&gi.life==1&&zones[static_cast<size_t>(band)]->m_gi[1].life==0
+                &&gi.distance==40.0f&&gi.rotStart==0&&gi.alphaB==250
+                &&gi.height[0]==-0.5f&&gi.height[4]==static_cast<float>(zoneVariants[band]);
+        }
+        check(zoneOk,"Effect687 launches the three 마법진1 bands at size 111 and distance 40");
+        zone.ClearPrims();g_world.UpdateGameObjects();
+        zone.m_stateCnt=0;zone.m_param[0]=25.0f;g_texMgr.requests.clear();zone.ProcessEffect688();
+        std::vector<CEffectPrim*> zones2(zone.m_primList.begin(), zone.m_primList.end());
+        const char* zone2Textures[]={
+            "effect\\\xB8\xB6\xB9\xFD\xC1\xF8" "2-1.bmp",
+            "effect\\\xB8\xB6\xB9\xFD\xC1\xF8" "2-2.bmp",
+            "effect\\\xB8\xB6\xB9\xFD\xC1\xF8" "2-3.bmp"};
+        bool zone2Ok=zones2.size()==3;
+        for (int band=0; band<3 && zone2Ok; ++band) {
+            zone2Ok=zones2[static_cast<size_t>(band)]->m_gi[0].distance==25.0f
+                &&zones2[static_cast<size_t>(band)]->m_size==111.0f
+                &&g_texMgr.requests[static_cast<size_t>(band)]==zone2Textures[band];
+        }
+        check(zone2Ok,"Effect688 uses param as the magic-zone distance and the 마법진2 assets");
+        zone.ClearPrims();g_world.UpdateGameObjects();
         g_world.m_player=oldPlayer;waveCalls.clear();
     }
     {

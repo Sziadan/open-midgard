@@ -18847,6 +18847,24 @@ void CRagEffect::ApplyEffectTexture(const char* textureName, int variant)
         gi.flag[2] = 100;
         gi.height[10] = 0.0f;
         gi.fullDisplayAngle = 45;
+    } else if (variant == 10 || variant == 11) {
+        gi.distance = m_param[0] > 0.0f ? m_param[0] * 0.69999999f : 70.0f;
+        gi.arcBaselineY = origin.y;
+        gi.flag[2] = 10;
+        gi.height[10] = 0.0f;
+        gi.fullDisplayAngle = static_cast<short>(rand() % 360);
+    } else if (variant == 12) {
+        gi.distance = m_param[0] > 0.0f ? m_param[0] * 1.2f : 120.0f;
+        gi.arcBaselineY = origin.y;
+        gi.flag[2] = 12;
+        gi.height[10] = 0.0f;
+        gi.fullDisplayAngle = static_cast<short>(rand() % 360);
+    } else if (variant == 13) {
+        gi.distance = m_param[0] > 0.0f ? m_param[0] * 3.0f : 300.0f;
+        gi.arcBaselineY = origin.y;
+        gi.flag[2] = 12;
+        gi.height[10] = 0.0f;
+        gi.fullDisplayAngle = static_cast<short>(rand() % 360);
     } else {
         gi.distance = 8.0f;
         gi.arcBaselineY = origin.y - 30.0f;
@@ -18876,6 +18894,20 @@ bool CRagEffect::ProcessEffectTextureSet()
     case 701: ApplyEffectTexture("effect\\glow11.bmp", 14); return true;
     case 702: ApplyEffectTexture("effect\\glow12.bmp", 14); return true;
     case 703: ApplyEffectTexture("effect\\white02.bmp", 100); return true;
+    // HighPriest.exe.c:419170 and :419245. Texture bytes are the CP949
+    // strings at VAs 0x719cbc-0x719d34 (구체2/3/4/5 and 구체12/3/14/15).
+    case 681:
+        ApplyEffectTexture("effect\\\xB1\xB8\xC3\xBC" "2.bmp", 12);
+        ApplyEffectTexture("effect\\\xB1\xB8\xC3\xBC" "3.bmp", 13);
+        ApplyEffectTexture("effect\\\xB1\xB8\xC3\xBC" "4.bmp", 11);
+        ApplyEffectTexture("effect\\\xB1\xB8\xC3\xBC" "5.bmp", 10);
+        return true;
+    case 700:
+        ApplyEffectTexture("effect\\\xB1\xB8\xC3\xBC" "12.bmp", 12);
+        ApplyEffectTexture("effect\\\xB1\xB8\xC3\xBC" "3.bmp", 13);
+        ApplyEffectTexture("effect\\\xB1\xB8\xC3\xBC" "14.bmp", 11);
+        ApplyEffectTexture("effect\\\xB1\xB8\xC3\xBC" "15.bmp", 10);
+        return true;
     default: return false;
     }
 }
@@ -19226,6 +19258,154 @@ bool CRagEffect::ProcessEffect651()
             gi.flag[0] = 1;
             gi.flag[1] = 0;
         }
+    }
+    return true;
+}
+
+// HighPriest.exe.c:442710-442784. Called by OnProcess3 cases 0x2AF and 0x2B0.
+void CRagEffect::ApplyMapMagicZone(const char* textureName, int variant)
+{
+    CRenderObject* master = ResolveCurrentMaster();
+    if (master == nullptr || textureName == nullptr) {
+        return;
+    }
+    m_effectPos = master->m_pos;
+    m_cachedPos = master->m_pos;
+    if (m_stateCnt != 0) {
+        return;
+    }
+
+    CEffectPrim* prim = LaunchEffectPrim(PP_MAPMAGICZONE, vector3d{});
+    if (prim == nullptr) {
+        return;
+    }
+    prim->m_renderFlag = 5;
+    prim->m_duration = m_duration;
+    float size = 110.0f;
+    if (variant == 4 || variant == 14) {
+        size = 111.0f;
+    } else if (variant == 5) {
+        size = 112.0f;
+    }
+    prim->m_size = size;
+    prim->m_texture.push_back(g_texMgr.GetTexture(textureName, false));
+
+    EffectGi& gi = prim->m_gi[0];
+    gi.life = 1;
+    prim->m_gi[1].life = 0;
+    prim->m_gi[2].life = 0;
+    prim->m_gi[3].life = 0;
+    float distance = 30.0f;
+    if (variant >= 2 && variant < 4) {
+        distance = 40.0f;
+    } else if (variant == 4 || variant == 14) {
+        distance = m_param[0] > 0.0f ? m_param[0] : 40.0f;
+    }
+    gi.distance = distance;
+    if (variant == 4 || variant == 5 || variant == 14) {
+        gi.rotStart = 0;
+        gi.alphaB = 250;
+        gi.height[0] = -0.5f;
+    } else if (variant == 0 || variant == 2) {
+        gi.rotStart = 0;
+        gi.alphaB = 200;
+        gi.height[0] = -0.5f;
+    } else {
+        gi.rotStart = 358;
+        gi.alphaB = 50;
+        gi.height[0] = -0.40000001f;
+    }
+    gi.height[4] = static_cast<float>(variant);
+}
+
+// HighPriest.exe.c:419191-419195. 마법진1-1/1-2/1-3.bmp at VAs 0x719dc0, 0x719da8, 0x719d90.
+bool CRagEffect::ProcessEffect687()
+{
+    ApplyMapMagicZone("effect\\\xB8\xB6\xB9\xFD\xC1\xF8" "1-1.bmp", 4);
+    ApplyMapMagicZone("effect\\\xB8\xB6\xB9\xFD\xC1\xF8" "1-2.bmp", 14);
+    ApplyMapMagicZone("effect\\\xB8\xB6\xB9\xFD\xC1\xF8" "1-3.bmp", 4);
+    return true;
+}
+
+// HighPriest.exe.c:419196-419200. 마법진2-1/2-2/2-3.bmp at VAs 0x719d78, 0x719d60, 0x719d48.
+bool CRagEffect::ProcessEffect688()
+{
+    ApplyMapMagicZone("effect\\\xB8\xB6\xB9\xFD\xC1\xF8" "2-1.bmp", 4);
+    ApplyMapMagicZone("effect\\\xB8\xB6\xB9\xFD\xC1\xF8" "2-2.bmp", 14);
+    ApplyMapMagicZone("effect\\\xB8\xB6\xB9\xFD\xC1\xF8" "2-3.bmp", 4);
+    return true;
+}
+
+// HighPriest.exe.c:465331-465370. Texture is aEffect_139 at VA 0x71d34c.
+bool CRagEffect::ProcessEffect665()
+{
+    CRenderObject* master = ResolveCurrentMaster();
+    if (master == nullptr) {
+        return true;
+    }
+    m_effectPos = master->m_pos;
+    m_cachedPos = master->m_pos;
+    if (m_stateCnt != 0) {
+        return true;
+    }
+
+    const float height = m_param[0] > 1.0f ? m_param[0] : 50.0f;
+    CEffectPrim* prim = LaunchEffectPrim(PP_BUBBLE_DROP, vector3d{});
+    if (prim == nullptr) {
+        return true;
+    }
+    prim->m_renderFlag = 5;
+    prim->m_duration = m_duration;
+    prim->m_size = 0.0f;
+    prim->m_texture.push_back(g_texMgr.GetTexture(
+        "effect\\\xBD\xE3\xB4\xF5\xBD\xBA\xC5\xE8\xC6\xC4\xC6\xBC\xC5\xAC.tga", false));
+    EffectGi& gi = prim->m_gi[0];
+    gi.life = 1;
+    gi.process = 0;
+    gi.distance = 1.0f;
+    gi.alphaB = 0;
+    gi.vecBPreX = 0.0f;
+    gi.vecBPreZ = 0.0f;
+    gi.arcBaselineY = -height;
+    gi.rotStart = 0;
+    gi.height[1] = 1.0f;
+    gi.fullDisplayAngle = static_cast<short>(rand() % 360);
+    gi.flag[0] = 0;
+    gi.flag[2] = 2;
+    gi.flag[4] = static_cast<u8>(static_cast<long long>(height));
+    prim->m_gi[1].life = 1;
+    prim->m_gi[1].alphaB = 0;
+    prim->m_gi[2].life = 1;
+    prim->m_gi[2].alphaB = 0;
+    prim->m_gi[3].life = 1;
+    prim->m_gi[3].alphaB = 0;
+    return true;
+}
+
+// HighPriest.exe.c:421773-421808. Wave is effect\T_회피.wav at VA 0x71a62c.
+// PeongUp variant 1 only emits when m_stateCnt is 0; the 30-iteration loop is still the PE control flow.
+bool CRagEffect::ProcessPeongUpBurst(bool forcePose)
+{
+    CRenderObject* master = ResolveCurrentMaster();
+    if (master == nullptr) {
+        return true;
+    }
+    if (m_stateCnt == 15) {
+        m_effectPos = master->m_pos;
+        m_cachedPos = master->m_pos;
+        CGameMode* mode = g_modeMgr.GetCurrentGameMode();
+        if (mode && mode->m_world && mode->m_world->m_player) {
+            const vector3d& listener = mode->m_world->m_player->m_pos;
+            PlayWave("effect\\T_\xC8\xB8\xC7\xC7.wav", m_effectPos.x - listener.x, 0.0f,
+                m_effectPos.z - listener.z, 250, 40, 1.0f);
+        }
+        if (forcePose) {
+            master->m_stateId = 37;
+            master->SetForceAnimation(0x60, 2, 2, 0x60, 2, 1, 0x19u, 0);
+        }
+    }
+    for (int index = 0; index < 30; ++index) {
+        SpawnPeongUp("effect\\whitelight.tga", 1);
     }
     return true;
 }

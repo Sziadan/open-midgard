@@ -473,6 +473,7 @@ tools/tests/check_effect448_foot.py
 tools/tests/check_effect44_smoke.py
 tools/tests/check_effect454_dark_casting.py
 tools/tests/check_effect457_inline.py
+tools/tests/check_effect462_700.py
 tools/tests/check_effect45_firefly.py
 tools/tests/check_effect466_inline.py
 tools/tests/check_effect467_beginasura1.py

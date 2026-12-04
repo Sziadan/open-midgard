@@ -518,6 +518,11 @@ private:
     bool ProcessTarotEffect();
     bool ProcessEffectTextureAnimation();
     bool ProcessEffectTextureSet();
+    bool ProcessEffect665();
+    bool ProcessEffect687();
+    bool ProcessEffect688();
+    bool ProcessPeongUpBurst(bool forcePose);
+    void ApplyMapMagicZone(const char* textureName, int variant);
     bool ProcessEffect348();
     void ApplyLightSphere(const char* textureName);
     bool ProcessEffect695MapFireworks();
