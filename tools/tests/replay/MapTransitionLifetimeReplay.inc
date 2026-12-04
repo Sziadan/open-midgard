@@ -203,6 +203,34 @@ void FeedProductionMapFrame(CGameMode& mode, CGameModePacketRouter& router,
     loop = ProcessGameModePacketLoop(mode, connection, router, 8);
 }
 
+void StageRemoteDeparture(CGameMode& mode, CWorld& world, CGameModePacketRouter& router,
+    u8 reason, int expectedEffect)
+{
+    constexpr u32 actorId = 2001010;
+    auto* actor = new CGameActor;
+    actor->m_gid = actorId;
+    mode.m_world = &world;
+    mode.m_runtimeActors.emplace(actorId, actor);
+
+    const bool oldEffects = g_session.m_isEffectOn;
+    CMode* const oldMode = SkillPacketReplayAccess::Current();
+    const int oldModeType = SkillPacketReplayAccess::CurrentType();
+    g_session.m_isEffectOn = true;
+    SkillPacketReplayAccess::SetCurrent(&mode);
+    GameModePacketLoopResult loop{};
+    FeedProductionMapFrame(mode, router, {0x80, 0x00, 0x72, 0x88, 0x1e, 0x00, reason}, loop);
+    SkillPacketReplayAccess::Restore(oldMode, oldModeType);
+    g_session.m_isEffectOn = oldEffects;
+
+    Require(loop.packetsDispatched == 1 && !mode.m_runtimeActors.count(actorId)
+            && world.m_gameObjectList.size() == 2,
+        "could not stage a remote departure effect before transition");
+    const auto* launcher = dynamic_cast<const CDummyEffectLauncher*>(world.m_gameObjectList.back());
+    Require(launcher && launcher->m_effectList.size() == 1
+            && launcher->m_effectList.front()->GetEffectType() == expectedEffect,
+        "remote departure did not stage the expected launcher and effect");
+}
+
 } // namespace
 
 void MapCellLoadLifecycleReplay()
@@ -848,6 +876,7 @@ void MapDisconnectTerminalOrderReplay()
     enum class Outcome { ReturnToCharacters, ForcedDuringReturn, ForcedDuringExit };
     for (const Outcome outcome : {Outcome::ReturnToCharacters, Outcome::ForcedDuringReturn, Outcome::ForcedDuringExit}) {
         LoopbackPeer peer(connection);
+        CWorld world;
         CGameMode mode;
         g_session.m_pendingReturnToCharSelect = 0;
         const bool exiting = outcome == Outcome::ForcedDuringExit;
@@ -910,6 +939,9 @@ void MapDisconnectTerminalOrderReplay()
             prompt->OpenGameNumberPrompt("Enter amount to drop",
                 CGameMode::GameMsg_RequestDropInventoryItem, 42, 1, 1, nullptr, 985);
         }
+        if (exiting) {
+            StageRemoteDeparture(mode, world, router, 2, 314);
+        }
         auto frames = acceptedReturn ? returnAck : forcedDisconnect;
         const auto& trailing = acceptedReturn ? forcedDisconnect : exiting ? exitAck : returnAck;
         frames.insert(frames.end(), trailing.begin(), trailing.end());
@@ -944,6 +976,8 @@ void MapDisconnectTerminalOrderReplay()
             && g_modeMgr.GetOperationGeneration() == handoff, "old game mode scheduled a second handoff");
         if (exiting) {
             mode.OnExit();
+            Require(!mode.m_world && world.m_gameObjectList.empty() && mode.m_deferredActorDeletes.empty(),
+                "forced disconnect carried a departure effect or retired actor past map teardown");
             Require(!g_windowMgr.m_chatRoomWnd && !g_windowMgr.m_chatRoomChangeWnd
                 && mode.m_chatRoomListings.empty() && mode.m_lastChatroomInfo.title.empty(),
                 "disconnect teardown retained the old room or room settings");
@@ -987,6 +1021,7 @@ void MapTransitionLifetimeReplay()
         UIRoMapWnd minimap;
         UIRoMapWnd::DisplayData before{};
         Require(minimap.GetDisplayDataForQt(&before), "could not capture pre-map-change visual token");
+        CWorld world;
         CGameMode mode;
         int presentations = 0;
         int reconnects = 0;
@@ -1016,6 +1051,7 @@ void MapTransitionLifetimeReplay()
             && g_session.m_curMap == std::string("prontera") && handoffs == 0,
             "map-move request changed the world before the selected server reply");
         singleton->Disconnect();
+        StageRemoteDeparture(mode, world, router, 3, 304);
         GameModePacketLoopResult loop{};
         FeedProductionMapFrame(mode, router, mapChangeAtoB, loop);
         Require(loop.packetsProcessed == 1 && loop.packetsDispatched == 1 && loop.modeOperationRequested,
@@ -1034,6 +1070,10 @@ void MapTransitionLifetimeReplay()
         Require(g_session.m_questJournal.states.count(123) == 1
                 && g_session.m_questJournal.missions.at(123).expiresAt == 200,
             "ordinary map transition retired the quest journal");
+        mode.OnExit();
+        Require(!mode.m_world && world.m_gameObjectList.empty() && mode.m_deferredActorDeletes.empty(),
+            "map replacement carried a departure effect or retired actor past map teardown");
+        RegisterDefaultGameModePacketHandlers(router);
     }
 
     // An already-loaded same-map warp takes production reuse, invalidates old dots,

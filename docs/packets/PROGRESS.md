@@ -7608,3 +7608,7 @@ The isolated Windows observer received one teleport and one logout
 `0080` for the same remote actor. The captures show each effect at the
 actor's last tile and clearing while the observer remained in the world.
 [Live actor vanish evidence](evidence/PK45.02-actor-vanish.md#live-windows-observer)
+
+The production map-transition and terminal-disconnect replays now verify
+that game-mode teardown removes active departure effects and their launchers.
+[Observer teardown evidence](evidence/PK45.02-actor-vanish.md#observer-map-teardown)
