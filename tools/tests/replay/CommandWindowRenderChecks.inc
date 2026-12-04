@@ -90,13 +90,27 @@ void CheckCommandWindowUi(QGuiApplication& app,QQuickView& view,QtUiState* state
     g_session.m_cmdOnOffSet.clear();
     for(const auto& item:ro::chat::SourceCommandToggles)g_session.m_cmdOnOffSet.push_back({item.value==134?1:0,item.value});
 
-    auto* window=dynamic_cast<UICommandListWnd*>(g_windowMgr.MakeWindow(UIWindowMgr::WID_COMMANDLISTWND));
+    Require(g_modeMgr.GetCurrentMode() == &mode, "command hover fixture requires a live CGameMode owner");
+    g_windowMgr.OnQtKeyDown('Y', true, true, false);
+    Require(!g_windowMgr.m_commandListWnd, "Ctrl+Alt+Y opened the command list");
+    Require(g_windowMgr.OnQtKeyDown('Y', true, false, false) && g_windowMgr.m_commandListWnd,
+        "Qt Alt+Y did not open the command list");
+    Require(g_windowMgr.OnQtKeyDown('Y', true, false, false) && !g_windowMgr.m_commandListWnd,
+        "Qt Alt+Y did not close the command list");
+
+    BYTE originalKeys[256]{};
+    Require(GetKeyboardState(originalKeys) != 0, "could not read native modifier state");
+    BYTE altKeys[256]{};
+    altKeys[VK_MENU] = 0x80;
+    Require(SetKeyboardState(altKeys) != 0, "could not set native Alt modifier");
+    WindowProc(g_hMainWnd, WM_SYSKEYDOWN, 'Y', 0x20000001);
+    Require(SetKeyboardState(originalKeys) != 0, "could not restore native modifier state");
+    auto* window = dynamic_cast<UICommandListWnd*>(g_windowMgr.m_commandListWnd);
     Require(window && window->m_show && window->m_w==250 && window->GetVisibleRows().size()==16,
-        "actual source command window creation/visible row fixture differs");
+        "native Alt+Y did not open the expected command list");
     Require(window->GetTab()->GetBitmap().IsValid() && window->GetIndicatorBitmap(true).IsValid()
         && window->GetIndicatorBitmap(false).IsValid() && window->GetFramePieces().size()>20,
         "command source-key bitmaps were not loaded by the native controller");
-    Require(g_modeMgr.GetCurrentMode()==&mode,"command hover fixture requires the supplied live CGameMode owner");
 
     const auto pointer=[&](UINT msg,int x,int y){
         WindowProc(g_hMainWnd,msg,msg==WM_LBUTTONDOWN || (msg==WM_MOUSEMOVE && g_windowMgr.m_captureWindow)?MK_LBUTTON:0,
@@ -236,6 +250,9 @@ void CheckCommandWindowUi(QGuiApplication& app,QQuickView& view,QtUiState* state
     click(window->m_x + option->x + 5, window->m_y + option->y + 5);
     Require(g_windowMgr.m_optionWnd && window->GetCurrentItem() == option->index,
         "clicking the Options row did not open its destination and select the row");
+    g_windowMgr.OnQtKeyDown('Y', true, false, false);
+    Require(g_windowMgr.m_commandListWnd == window && g_windowMgr.m_optionWnd,
+        "Alt+Y changed window state while Options was active");
     g_windowMgr.DeleteWindow(g_windowMgr.m_optionWnd);
 
     const auto checkKeyboardState = [&] {

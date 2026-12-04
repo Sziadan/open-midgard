@@ -278,8 +278,8 @@
     },
     {
       "path": "docs/packets/evidence/PK48.04-remaining-acceptance.md",
-      "sha256": "7e67110a0c3518a0f423d3e1ea139a9fc16058598bda6896d35e5c09b31432f0",
-      "bytes": 17924
+      "sha256": "9afd0d8948a6128433fddb05592476dddf26f966d0c3097b848c68d2517c6a13",
+      "bytes": 18008
     },
     {
       "path": "docs/packets/evidence/PK49.02-live-acceptance-checklist.md",

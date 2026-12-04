@@ -7567,3 +7567,9 @@ replies. The November 2 sender and fields remain unresolved. [Adjacent profile e
 Two deployment-disabled builds of `58fbedde` matched byte for byte. The
 packaged Windows client passed both selected server scenarios with sound
 effects muted. [Build and capture provenance](evidence/PK49.04-independent-windows-build.md#cutin-and-disguise-pickup-windows-candidate)
+
+## 2026-12-04 — PK09.21 online command-list shortcut
+
+Alt+Y now opens and closes the managed Command List in gameplay. Native and
+Qt checks passed, and the isolated Windows client used the Window tab to
+open Options. [Live command-list evidence](evidence/PK09.21-command-controller.md#alty-in-online-gameplay)

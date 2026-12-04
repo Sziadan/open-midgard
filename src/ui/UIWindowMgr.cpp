@@ -2239,6 +2239,11 @@ UIWindow* UIWindowMgr::MakeWindowImpl(int windowId)
 
 bool UIWindowMgr::ToggleWindow(int windowId)
 {
+    if (windowId == WID_COMMANDLISTWND) {
+        if (!m_commandListWnd) return MakeWindow(windowId) != nullptr;
+        DeleteWindow(m_commandListWnd);
+        return false;
+    }
     if (windowId == WID_QUESTWND) {
         if (!m_questWnd) return MakeWindow(windowId) != nullptr;
         DeleteWindow(m_questWnd);
@@ -3965,6 +3970,11 @@ bool UIWindowMgr::HandleHotkeyBeforeFocusedUi(int virtualKey, bool isAltDown, bo
             return true;
         case 'Z':
             ToggleWindow(WID_MESSENGERGROUPWND);
+            return true;
+        case 'Y':
+            if (isCtrlDown || !dynamic_cast<CGameMode*>(g_modeMgr.GetCurrentMode())
+                || !CanRouteQtChatInput() || HasBlockingUiForGameplayHotkeys(false)) return false;
+            ToggleWindow(WID_COMMANDLISTWND);
             return true;
         case 'G':
             ToggleWindow(WID_GUILDWND);
