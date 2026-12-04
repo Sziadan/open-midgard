@@ -7554,3 +7554,16 @@ The selected Windows client displayed the installed Kafra portraits, replaced
 and cleared them through `01B3`, and dragged and closed both movable layouts.
 The Qt pointer bridge kept those clicks from moving the player and preserved
 the adjacent NPC dialog. [Live cutin evidence](evidence/PK45.03-show-image2.md#installed-kafra-portraits-and-windows-input)
+
+## 2026-12-04 — PK47.04 adjacent battlefield registrations
+
+The November 22, December 7 and January 20 executables retain the eight-byte
+battlefield registration slot under different opcodes. Their map receive
+probes take the default path for all three slot opcodes and the five sampled
+replies. The November 2 sender and fields remain unresolved. [Adjacent profile evidence](evidence/PK47.04-adjacent-0890-routing.md#verification-inputs)
+
+## 2026-12-04 — PK49.04 staged cutin input and disguise pickup
+
+Two deployment-disabled builds of `58fbedde` matched byte for byte. The
+packaged Windows client passed both selected server scenarios with sound
+effects muted. [Build and capture provenance](evidence/PK49.04-independent-windows-build.md#cutin-and-disguise-pickup-windows-candidate)

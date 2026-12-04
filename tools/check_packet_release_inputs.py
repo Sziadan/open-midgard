@@ -1434,27 +1434,29 @@ def verify_isolated_load_end_runs(build, selected_services):
                 f"load-end {name} trace lacks the expected acknowledgments, actor, or clean exit")
 
 
+def verify_staged_scenario(name, run, build, selected_services):
+    verify_file(run["executable"])
+    require(run["executable"]["sha256"] == build["candidate"]["sha256"],
+            f"{name} capture used a different client")
+    expected_services = {Path(item["path"]).name: item["sha256"] for item in selected_services["executables"]}
+    observed_services = {verify_file(item).name: item["sha256"] for item in run["services"]}
+    require(observed_services == expected_services, f"{name} capture used different services")
+    trace = verify_file(run["client_trace"]).read_bytes()
+    config = verify_file(run["configuration"]).read_bytes()
+    require(b"unknown recv packet; disconnecting" not in trace
+            and b"active map gameplay send profile=packetver23" in trace
+            and b"WinMain returning 0" in trace
+            and b"ClientDateOverride=20080910" in config and b"MapSendProfile=packetver23" in config,
+            f"{name} capture lacks the selected profile or clean exit")
+    return trace
+
+
 def verify_isolated_roster_and_cast_reproduction(record, selected_services):
     build, _ = verify_staged_windows_reproduction(record)
     verify_isolated_load_end_runs(build, selected_services)
     runs = build["isolated_roster_and_cast"]
     require(set(runs) == {"roster", "cast"}, "expected both roster and disguise cast captures")
-    expected_services = {Path(item["path"]).name: item["sha256"] for item in selected_services["executables"]}
-    traces = {}
-    for name, run in runs.items():
-        verify_file(run["executable"])
-        require(run["executable"]["sha256"] == build["candidate"]["sha256"],
-                f"{name} capture used a different client")
-        observed_services = {verify_file(item).name: item["sha256"] for item in run["services"]}
-        require(observed_services == expected_services, f"{name} capture used different services")
-        trace = verify_file(run["client_trace"]).read_bytes()
-        traces[name] = trace
-        config = verify_file(run["configuration"]).read_bytes()
-        require(b"unknown recv packet; disconnecting" not in trace
-                and b"active map gameplay send profile=packetver23" in trace
-                and b"WinMain returning 0" in trace
-                and b"ClientDateOverride=20080910" in config and b"MapSendProfile=packetver23" in config,
-                f"{name} capture lacks the selected profile or clean exit")
+    traces = {name: verify_staged_scenario(name, run, build, selected_services) for name, run in runs.items()}
 
     service_log = verify_file(runs["roster"]["map_service_log"]).read_bytes()
     logins = [line.split(b"'")[1] for line in service_log.splitlines() if b"' logged in. (AID/CID:" in line]
@@ -1500,6 +1502,53 @@ def verify_isolated_roster_and_cast_reproduction(record, selected_services):
             "client did not normalize the cast result or settle the visible disguise before death")
     for screenshot in run["screenshots"]:
         verify_file(screenshot)
+
+
+def verify_isolated_cutin_and_pickup_reproduction(record, selected_services):
+    build, _ = verify_staged_windows_reproduction(record)
+    runs = build["isolated_cutin_and_pickup"]
+    require(set(runs) == {"cutin", "pickup"}, "expected both cutin and disguise pickup captures")
+    traces = {name: verify_staged_scenario(name, run, build, selected_services) for name, run in runs.items()}
+
+    def frames(item):
+        rows = (json.loads(line) for line in verify_file(item).read_text(encoding="utf-8").splitlines())
+        return [bytes.fromhex(row["bytes"]) for row in rows if row.get("origin", "server") == "server"]
+
+    cutin = runs["cutin"]
+    receives = [(frame[2:66].split(b"\0", 1)[0], frame[66]) for frame in frames(cutin["map_wire"])
+                if frame.startswith(b"\xb3\x01") and len(frame) == 67]
+    require(receives == [(b"kafra_01", 2), (b"kafra_07", 3), (b"kafra_07", 3),
+                         (b"fixture_missing_image", 3), (b"kafra_07", 3), (b"", 255),
+                         (b"kafra_04", 4), (b"kafra_07", 3), (b"", 255)],
+            "cutin shows, replacements and clears differ")
+    require(not any(frame.startswith(b"\xa7\x00") for frame in frames(cutin["client_wire"]))
+            and verify_file(cutin["observer_count"]).read_text(encoding="ascii").strip() == "0",
+            "cutin input moved the player or leaked a SELF packet")
+    for image in cutin["screenshots"]:
+        verify_file(image)
+
+    pickup = runs["pickup"]
+    take = [frame for frame in frames(pickup["client_wire"]) if frame.startswith(b"\xf5\x00")]
+    require(len(take) == 1 and len(take[0]) == 8, "expected one item pickup request")
+    floor_id = take[0][4:8]
+    observed = bytes.fromhex(json.loads(verify_file(pickup["observer"]).read_text(encoding="utf-8")))
+    require(len(observed) == 33 and observed[:2] == b"\xe1\x02"
+            and observed[6:10] == floor_id and observed[28] == 1,
+            "observer did not receive the pickup motion for the requested item")
+    receives = frames(pickup["map_wire"])
+    awards = [index for index, frame in enumerate(receives)
+              if frame.startswith(b"\xd4\x02") and frame[4:8] == struct.pack("<HH", 1, 4003)]
+    remove = b"\xa1\x00" + floor_id
+    require(receives.count(observed) == receives.count(remove) == len(awards) == 1
+            and awards[0] < receives.index(observed) < receives.index(remove),
+            "pickup award, motion and removal differ")
+    actor = struct.unpack_from("<I", observed, 2)[0]
+    alias = (-actor) & 0xFFFFFFFF
+    poses = [line.split(b" gid=", 1)[1] for line in traces["pickup"].splitlines()
+             if b"pickup after ProcessMotion" in line]
+    require(len(poses) == 2 and all(line.startswith(f"{gid} state=5 ".encode())
+                                    for line, gid in zip(poses, (actor, alias))),
+            "pickup did not animate both canonical and visible actors once")
 
 
 def main():
@@ -1578,6 +1627,9 @@ def main():
     if "isolated_roster_and_cast_reproduction" in manifest:
         verify_isolated_roster_and_cast_reproduction(
             manifest["isolated_roster_and_cast_reproduction"], manifest["isolated_selected_reference"])
+    if "isolated_cutin_and_pickup_reproduction" in manifest:
+        verify_isolated_cutin_and_pickup_reproduction(
+            manifest["isolated_cutin_and_pickup_reproduction"], manifest["isolated_selected_reference"])
     for record in manifest["tracked_inputs"]:
         verify_file(record)
     tracker = json.loads((ROOT / "docs/packets/state.json").read_text(encoding="utf-8"))
@@ -1614,7 +1666,9 @@ def main():
     if "isolated_load_end_reproduction" in manifest:
         print("Verified the reproducible Windows candidate and its isolated load-end resend and control runs.")
     if "isolated_roster_and_cast_reproduction" in manifest:
-        print("Verified the current Windows candidate's load-end, companion roster and disguise cast captures.")
+        print("Verified the Windows candidate's load-end, companion roster and disguise cast captures.")
+    if "isolated_cutin_and_pickup_reproduction" in manifest:
+        print("Verified the current Windows candidate's cutin input and disguise pickup captures.")
     if "independent_windows_reproduction" in manifest:
         counts = verify_independent_windows_build(manifest["independent_windows_reproduction"], candidate)
         print(f"Verified the independent Windows builds and their regression reports. {counts}")
