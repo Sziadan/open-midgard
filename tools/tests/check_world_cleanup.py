@@ -5,7 +5,7 @@ from pathlib import Path
 import subprocess
 import tempfile
 
-from check_ammo_cursor_regressions import function
+from extract_function import function
 
 ROOT = Path(__file__).resolve().parents[2]
 

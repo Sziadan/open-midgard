@@ -60,6 +60,7 @@ tools/tests/*
 # part of the parity evidence and must be tracked (14 CTest-referenced
 # comparators were silently ignored before this rule).
 !tools/tests/check_*.py
+!tools/tests/extract_function.py
 !tools/tests/*.cpp
 !tools/tests/*.h
 !tools/tests/*.inc

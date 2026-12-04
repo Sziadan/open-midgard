@@ -7,7 +7,7 @@ import subprocess
 import sys
 import tempfile
 
-from check_ammo_cursor_regressions import function
+from extract_function import function
 
 ROOT = Path(__file__).resolve().parents[2]
 

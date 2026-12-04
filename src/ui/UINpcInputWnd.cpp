@@ -40,8 +40,7 @@ public:
             m_highSurrogate = character;
             return;
         }
-        const wchar_t units[]{static_cast<wchar_t>(m_highSurrogate), static_cast<wchar_t>(character)};
-        const bool hasHighSurrogate = m_highSurrogate != 0;
+        const char16_t highSurrogate = m_highSurrogate;
         m_highSurrogate = 0;
         if (character == '\b') {
             OnChar('\b');
@@ -50,14 +49,23 @@ public:
         if (character < 0x20 || character == 0x7f) return;
 
         const bool isLowSurrogate = character >= 0xdc00 && character <= 0xdfff;
-        if (isLowSurrogate && !hasHighSurrogate) return;
+        if (isLowSurrogate && highSurrogate == 0) return;
+        const char32_t codePoint = isLowSurrogate
+            ? 0x10000u + ((static_cast<char32_t>(highSurrogate) - 0xd800u) << 10)
+                + (static_cast<char32_t>(character) - 0xdc00u)
+            : character;
         char bytes[4];
-        const int count = WideCharToMultiByte(CP_UTF8, 0, units + (isLowSurrogate ? 0 : 1),
-            isLowSurrogate ? 2 : 1, bytes, sizeof(bytes), nullptr, nullptr);
-        if (count > 0) {
-            m_text.append(bytes, count);
-            Invalidate();
+        const int count = codePoint < 0x80 ? 1 : codePoint < 0x800 ? 2 : codePoint < 0x10000 ? 3 : 4;
+        if (count == 1) {
+            bytes[0] = static_cast<char>(codePoint);
+        } else {
+            constexpr unsigned prefixes[]{0, 0, 0xc0, 0xe0, 0xf0};
+            bytes[0] = static_cast<char>(prefixes[count] | (codePoint >> (6 * (count - 1))));
+            for (int shift = 6 * (count - 2), index = 1; shift >= 0; shift -= 6, ++index)
+                bytes[index] = static_cast<char>(0x80 | ((codePoint >> shift) & 0x3f));
         }
+        m_text.append(bytes, static_cast<std::size_t>(count));
+        Invalidate();
     }
 
     void OnChar(char c) override
