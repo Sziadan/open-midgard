@@ -7624,3 +7624,10 @@ The `bf06a06b` Windows client reproduced byte for byte. The 93 staged
 inputs matched the previous package. The isolated Windows capture
 verified world entry, the CP949 right arrow, and Tip navigation.
 [Build and capture provenance](evidence/PK49.04-independent-windows-build.md#windows-candidate-with-corrected-english-tips)
+
+## 2026-12-04 — PK09.21 live Where map names
+
+The session now loads the shipped map-name table under `data\`.
+The Windows client displayed the proper names and server coordinates
+before and after a Prontera-to-Izlude warp. Both `/where` results
+stayed in local chat. [Where evidence](evidence/PK09.21-help-where.md#live-map-names-across-a-warp)

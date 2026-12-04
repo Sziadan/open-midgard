@@ -17,13 +17,16 @@ bool SourceMapNames::Load()
 bool SourceMapNames::Load(u16 userLanguageId)
 {
     m_rows.clear();
-    std::string path="mapnametable.txt";
-    if(g_serviceType!=ServiceKorea){
-        const auto candidate=SourceTipLanguageFolder(userLanguageId)+path;
-        // Source CFile::IsFileExist consults archives as well as the disk.
-        if(g_fileMgr.IsDataExist(candidate.c_str()))path=candidate;
+    CFile file;
+    const auto openTable = [&file](const std::string& path) {
+        return file.Open(path.c_str()) || file.Open(("data\\" + path).c_str());
+    };
+    const std::string path = "mapnametable.txt";
+    const bool localized = g_serviceType != ServiceKorea
+        && openTable(SourceTipLanguageFolder(userLanguageId) + path);
+    if (!localized && !openTable(path)) {
+        return false;
     }
-    CFile file;if(!file.Open(path.c_str()))return false;
     const int size=file.Size();if(size<0)return false;
     std::string bytes(static_cast<std::size_t>(size),'\0');
     if(size && !file.Read(bytes.data(),static_cast<u32>(size)))return false;

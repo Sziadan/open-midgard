@@ -38,4 +38,11 @@
         g_serviceType=ServiceKorea;Require(g_session.m_mapNameTable.Load(7) && g_session.GetMapName("prontera.rsw")=="Base","Korea map-name localization bypass missing");
         g_serviceType=ServiceAmerica;Require(g_session.m_mapNameTable.Load(9) && g_session.GetMapName("prontera.rsw")=="Base","absent localized map-name table must fall back to base");
         std::filesystem::remove("mapnametable.txt");Require(!g_session.m_mapNameTable.Load(9) && g_session.GetMapName("prontera.rsw")=="NOWHERE","failed map-name reload retained stale rows");
+        std::filesystem::create_directories("data/italian");
+        { std::ofstream file("data/mapnametable.txt", std::ios::binary); file << "prontera.rsw#Data table#"; }
+        { std::ofstream file("data/italian/mapnametable.txt", std::ios::binary); file << "prontera.rsw#Italian data table#"; }
+        Require(g_session.m_mapNameTable.Load(9) && g_session.GetMapName("prontera.rsw") == "Data table",
+            "map-name loading did not find the default data path");
+        Require(g_session.m_mapNameTable.Load(16) && g_session.GetMapName("prontera.rsw") == "Italian data table",
+            "map-name loading did not prefer the localized data path");
     }
