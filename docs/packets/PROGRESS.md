@@ -7638,3 +7638,10 @@ The `37ede002` Windows candidate reproduced byte for byte. The
 isolated packaged client verified the archived map names and coordinates
 on both sides of the warp and retained the corrected Tip behavior.
 [Build and capture provenance](evidence/PK49.04-independent-windows-build.md#windows-candidate-with-archived-map-names)
+
+## 2026-12-04 — PK49.03 Windows inventory double-click
+
+Windows mouse input activated the Drops Card in the packaged Qt
+inventory. The selected server acknowledged the final composition
+and persisted the card in the Knife's first socket.
+[Desktop acceptance evidence](evidence/PK49.03-release-acceptance-results.md#windows-desktop-card-double-click)

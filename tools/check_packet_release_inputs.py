@@ -1585,6 +1585,7 @@ def verify_isolated_tip_reproduction(record, selected_services, scenario):
             verify_file(run["server_wire"])
     for image in run["screenshots"]:
         verify_file(image)
+    return build
 
 
 def main():
@@ -1673,8 +1674,10 @@ def main():
         verify_isolated_tip_reproduction(manifest["isolated_tip_encoding_reproduction"],
             manifest["isolated_selected_reference"], "isolated_tip_encoding")
     if "isolated_where_and_tip_reproduction" in manifest:
-        verify_isolated_tip_reproduction(manifest["isolated_where_and_tip_reproduction"],
+        current_stage = verify_isolated_tip_reproduction(manifest["isolated_where_and_tip_reproduction"],
             manifest["isolated_selected_reference"], "isolated_where_and_tip")
+        verify_isolated_card_composition(current_stage["isolated_desktop_card_composition"],
+            {"executables": [current_stage["candidate"]]})
     for record in manifest["tracked_inputs"]:
         verify_file(record)
     tracker = json.loads((ROOT / "docs/packets/state.json").read_text(encoding="utf-8"))
@@ -1719,7 +1722,7 @@ def main():
     if "isolated_tip_encoding_reproduction" in manifest:
         print("Verified the refreshed Windows candidate and its Tip encoding captures.")
     if "isolated_where_and_tip_reproduction" in manifest:
-        print("Verified the Windows candidate's Tip encoding and Where map transfer captures.")
+        print("Verified the Windows candidate's Tip, Where and inventory double-click captures.")
     if "independent_windows_reproduction" in manifest:
         counts = verify_independent_windows_build(manifest["independent_windows_reproduction"], candidate)
         print(f"Verified the independent Windows builds and their regression reports. {counts}")
