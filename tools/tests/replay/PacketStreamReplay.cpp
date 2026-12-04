@@ -17284,13 +17284,14 @@ void SelectedActorWalkingAndRemovalReplay()
 
     struct Removal { u8 reason; bool hidden; int effect; };
     const Removal removals[]{{0, false, -1}, {2, false, 314}, {3, false, 304},
-        {3, true, -1}, {4, false, -1}};
+        {3, true, -1}, {4, false, -1}, {0xff, false, -1}};
     for (const auto& removal : removals) {
         if (!mode.m_runtimeActors.count(gid)) {
             receive(walk);
             Require(mode.m_runtimeActors.count(gid) != 0, "a fresh walking entry did not restore visibility after removal");
         }
         auto* departing = mode.m_runtimeActors.at(gid);
+        const auto* indexedActor = world.GetGameActorByAID(gid);
         const vector3d departurePosition = departing->m_pos;
         if (removal.hidden) departing->m_effectState |= 0x0040;
         const size_t objectsBefore = world.m_gameObjectList.size();
@@ -17301,9 +17302,21 @@ void SelectedActorWalkingAndRemovalReplay()
         mode.m_attackChaseTargetGid = gid;
         mode.m_actorNameReqTimer[gid] = 1;
         const std::vector<u8> vanish{0x80, 0, 0x89, 0x67, 0x45, 0x23, removal.reason};
-        auto duplicate = vanish;
-        duplicate.insert(duplicate.end(), vanish.begin(), vanish.end());
-        receive(duplicate);
+        for (size_t i = 0; i + 1 < vanish.size(); ++i) {
+            receive({vanish[i]});
+            Require(connection.BufferedBytes() == static_cast<int>(i + 1),
+                "incomplete vanish frame did not stay queued");
+            Require(mode.m_runtimeActors.count(gid) && mode.m_runtimeActors.at(gid) == departing
+                    && world.GetGameActorByAID(gid) == indexedActor
+                    && mode.m_actorNameReqTimer.count(gid) && mode.m_selectedPcTargetGid == gid
+                    && world.m_gameObjectList.size() == objectsBefore,
+                "incomplete vanish frame changed actor, name, target, or effect state");
+        }
+        std::vector<u8> tail{vanish.back()};
+        tail.insert(tail.end(), vanish.begin(), vanish.end());
+        receive(tail);
+        Require(connection.BufferedBytes() == 0,
+            "completed vanish and coalesced duplicate left bytes in the stream");
         Require(!mode.m_runtimeActors.count(gid) && !world.GetGameActorByAID(gid)
                 && !mode.m_actorPosList.count(gid) && !mode.m_aidList.count(gid)
                 && !mode.m_actorNameReqTimer.count(gid) && !mode.m_selectedPcTargetGid
@@ -17324,6 +17337,10 @@ void SelectedActorWalkingAndRemovalReplay()
                 "out-of-sight, hidden teleport, or refresh emitted a departure effect");
         }
     }
+    receive(walk);
+    Require(mode.m_runtimeActors.count(gid) && mode.m_actorPosList.count(gid),
+        "fresh walking entry after the last duplicate did not restore visibility");
+    receive({0x80, 0x00, 0x89, 0x67, 0x45, 0x23, 0x00});
     connection.Disconnect();
     g_pathFinder.SetMap(nullptr);
     world.m_attr = nullptr;

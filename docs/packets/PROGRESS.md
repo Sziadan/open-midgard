@@ -7612,3 +7612,8 @@ actor's last tile and clearing while the observer remained in the world.
 The production map-transition and terminal-disconnect replays now verify
 that game-mode teardown removes active departure effects and their launchers.
 [Observer teardown evidence](evidence/PK45.02-actor-vanish.md#observer-map-teardown)
+
+The actor walking replay now checks all six incomplete `0080` prefixes,
+completion with a coalesced duplicate, and the original client's silent
+removal default for an unrecognized reason.
+[Framing evidence](evidence/PK45.02-actor-vanish.md#production-removal-checks)
