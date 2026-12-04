@@ -500,6 +500,12 @@ UILoginWnd::UILoginWnd()
 UILoginWnd::~UILoginWnd()
 {
     CloseProviderCombo();
+    // Qt login fields are not parented, so the focused edit outlives this window
+    // unless it is dropped before the controls are freed.
+    if (g_windowMgr.m_editWindow == m_login || g_windowMgr.m_editWindow == m_password
+        || g_windowMgr.m_editWindow == m_saveAccountCheck || g_windowMgr.m_editWindow == m_cancelButton) {
+        g_windowMgr.m_editWindow = nullptr;
+    }
     if (m_login && m_login->m_parent != this) {
         delete m_login;
         m_login = nullptr;

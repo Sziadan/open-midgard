@@ -32,7 +32,6 @@ Item {
                     text: modelData.text; textFormat: Text.PlainText
                     color: modelData.color
                     font.family: "Noto Sans"; font.pixelSize: chat.fontPixelSize
-                    font.contextFontMerging: true
                     wrapMode: Text.NoWrap; clip: true
                 }
             }
@@ -68,7 +67,6 @@ Item {
                 : uiState.chatWindowUi.talkType === 2 ? "#008080" : "#241e15")
             font.family: "Noto Sans"
             font.pixelSize: chat.fontPixelSize
-            font.contextFontMerging: true
             selectionColor: "#496b95"
             selectedTextColor: "white"
             selectByMouse: true

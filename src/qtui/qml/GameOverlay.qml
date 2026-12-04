@@ -4496,7 +4496,7 @@ Item {
                         width: detachedViewport.width - (detachedViewport.history.scrollVisible ? 16 : 3)
                         height: 18
                         text: modelData.text; color: modelData.color
-                        font.family: "Noto Sans"; font.pixelSize: 12; font.contextFontMerging: true
+                        font.family: "Noto Sans"; font.pixelSize: 12
                         textFormat: Text.PlainText; wrapMode: Text.NoWrap; clip: true
                     }
                 }

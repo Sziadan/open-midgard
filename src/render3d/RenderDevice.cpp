@@ -5168,6 +5168,59 @@ public:
 };
 #endif
 
+#if !RO_PLATFORM_WINDOWS
+#include <dlfcn.h>
+#include <X11/Xlib.h>
+#include <X11/Xutil.h>
+
+struct X11SoftwarePresentApi {
+    bool probed = false;
+    bool dri3 = true;
+    Display* display = nullptr;
+    Display* (*openDisplay)(const char*) = nullptr;
+    int (*queryExtension)(Display*, const char*, int*, int*, int*) = nullptr;
+    int (*getWindowAttributes)(Display*, Window, XWindowAttributes*) = nullptr;
+    XImage* (*createImage)(Display*, Visual*, unsigned int, int, int, char*, unsigned int, unsigned int, int, int) = nullptr;
+    int (*putImage)(Display*, Drawable, GC, XImage*, int, int, int, int, unsigned int, unsigned int) = nullptr;
+    GC (*createGC)(Display*, Drawable, unsigned long, XGCValues*) = nullptr;
+    int (*freeGC)(Display*, GC) = nullptr;
+    int (*flush)(Display*) = nullptr;
+};
+
+X11SoftwarePresentApi& GetX11SoftwarePresentApi()
+{
+    static X11SoftwarePresentApi api;
+    if (api.probed) {
+        return api;
+    }
+    api.probed = true;
+    void* library = dlopen("libX11.so.6", RTLD_LAZY | RTLD_GLOBAL);
+    if (!library) {
+        return api;
+    }
+    api.openDisplay = reinterpret_cast<Display* (*)(const char*)>(dlsym(library, "XOpenDisplay"));
+    api.queryExtension = reinterpret_cast<int (*)(Display*, const char*, int*, int*, int*)>(dlsym(library, "XQueryExtension"));
+    api.getWindowAttributes = reinterpret_cast<int (*)(Display*, Window, XWindowAttributes*)>(dlsym(library, "XGetWindowAttributes"));
+    api.createImage = reinterpret_cast<XImage* (*)(Display*, Visual*, unsigned int, int, int, char*, unsigned int, unsigned int, int, int)>(dlsym(library, "XCreateImage"));
+    api.putImage = reinterpret_cast<int (*)(Display*, Drawable, GC, XImage*, int, int, int, int, unsigned int, unsigned int)>(dlsym(library, "XPutImage"));
+    api.createGC = reinterpret_cast<GC (*)(Display*, Drawable, unsigned long, XGCValues*)>(dlsym(library, "XCreateGC"));
+    api.freeGC = reinterpret_cast<int (*)(Display*, GC)>(dlsym(library, "XFreeGC"));
+    api.flush = reinterpret_cast<int (*)(Display*)>(dlsym(library, "XFlush"));
+    if (!api.openDisplay || !api.queryExtension || !api.getWindowAttributes || !api.createImage || !api.putImage || !api.createGC || !api.freeGC || !api.flush) {
+        return api;
+    }
+    api.display = api.openDisplay(nullptr);
+    if (!api.display) {
+        return api;
+    }
+    int opcode = 0;
+    int eventBase = 0;
+    int errorBase = 0;
+    api.dri3 = api.queryExtension(api.display, "DRI3", &opcode, &eventBase, &errorBase) != 0;
+    return api;
+}
+#endif
+
 class VulkanRenderDevice final : public IRenderDevice {
 public:
 #if RO_HAS_VULKAN
@@ -5403,6 +5456,13 @@ public:
             vkDestroyCommandPool(m_device, m_commandPool, nullptr);
             m_commandPool = VK_NULL_HANDLE;
         }
+        if (m_device != VK_NULL_HANDLE && m_x11BlitBuffer != VK_NULL_HANDLE) {
+            vkDestroyBuffer(m_device, m_x11BlitBuffer, nullptr);
+            vkFreeMemory(m_device, m_x11BlitMemory, nullptr);
+            m_x11BlitBuffer = VK_NULL_HANDLE;
+            m_x11BlitMemory = VK_NULL_HANDLE;
+            m_x11BlitBytes = 0;
+        }
 
 // On non-Windows Qt, the vulkan states are owned by Qt so don't destroy them here
 #if RO_PLATFORM_WINDOWS || !RO_ENABLE_QT6_UI
@@ -5547,20 +5607,33 @@ public:
             }
         }
 
-        // Opt-in GPU fixture capture; normal gameplay never allocates readback.
+        // Opt-in GPU fixture capture. WSL's X server has no DRI3, so Vulkan present
+        // never reaches the window and the same readback is copied in with XPutImage.
         VkBuffer captureBuffer=VK_NULL_HANDLE;VkDeviceMemory captureMemory=VK_NULL_HANDLE;
         const char* capturePath=std::getenv("RO_HEAL_PREVIEW_OUT");
+        const bool wantCapture = capturePath && m_fixtureCaptureSupported;
         const auto releaseCapture=[&] {
             if(captureBuffer!=VK_NULL_HANDLE)vkDestroyBuffer(m_device,captureBuffer,nullptr);
             if(captureMemory!=VK_NULL_HANDLE)vkFreeMemory(m_device,captureMemory,nullptr);
             captureBuffer=VK_NULL_HANDLE;captureMemory=VK_NULL_HANDLE;
         };
         const VkDeviceSize captureBytes=static_cast<VkDeviceSize>(m_swapChainExtent.width)*m_swapChainExtent.height*4;
-        if (capturePath && m_fixtureCaptureSupported && vkCmdCopyImageToBuffer && CreateHostVisibleBuffer(captureBytes,VK_BUFFER_USAGE_TRANSFER_DST_BIT,&captureBuffer,&captureMemory)) {
+        VkBuffer readbackBuffer = VK_NULL_HANDLE;
+        VkDeviceMemory readbackMemory = VK_NULL_HANDLE;
+        if (vkCmdCopyImageToBuffer && (wantCapture || m_x11SoftwarePresent)) {
+            if (m_x11SoftwarePresent && EnsureX11Readback(captureBytes)) {
+                readbackBuffer = m_x11BlitBuffer;
+                readbackMemory = m_x11BlitMemory;
+            } else if (wantCapture && CreateHostVisibleBuffer(captureBytes,VK_BUFFER_USAGE_TRANSFER_DST_BIT,&captureBuffer,&captureMemory)) {
+                readbackBuffer = captureBuffer;
+                readbackMemory = captureMemory;
+            }
+        }
+        if (readbackBuffer != VK_NULL_HANDLE) {
             TransitionCurrentSwapChainImage(VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL,VK_ACCESS_TRANSFER_READ_BIT,VK_PIPELINE_STAGE_TRANSFER_BIT);
             VkBufferImageCopy copy{};copy.imageSubresource.aspectMask=VK_IMAGE_ASPECT_COLOR_BIT;copy.imageSubresource.layerCount=1;
             copy.imageExtent={m_swapChainExtent.width,m_swapChainExtent.height,1};
-            vkCmdCopyImageToBuffer(GetCurrentCommandBuffer(),m_swapChainImages[m_currentImageIndex],VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL,captureBuffer,1,&copy);
+            vkCmdCopyImageToBuffer(GetCurrentCommandBuffer(),m_swapChainImages[m_currentImageIndex],VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL,readbackBuffer,1,&copy);
             TransitionCurrentSwapChainImage(VK_IMAGE_LAYOUT_PRESENT_SRC_KHR,0,VK_PIPELINE_STAGE_BOTTOM_OF_PIPE_BIT);
         }
         const VkResult endResult = vkEndCommandBuffer(GetCurrentCommandBuffer());
@@ -5598,20 +5671,23 @@ public:
             return -1;
         }
 
-        if (captureBuffer != VK_NULL_HANDLE) {
+        if (readbackBuffer != VK_NULL_HANDLE) {
             vkWaitForFences(m_device,1,&m_inFlightFence,VK_TRUE,UINT64_MAX);void* pixels=nullptr;
-            if (vkMapMemory(m_device,captureMemory,0,captureBytes,0,&pixels)==VK_SUCCESS) {
-                FILE* file=std::fopen(capturePath,"wb");
-                if (file) {
-                    BITMAPFILEHEADER header{};header.bfType=0x4D42;header.bfOffBits=54;header.bfSize=54+static_cast<DWORD>(captureBytes);
-                    BITMAPINFOHEADER info{};info.biSize=40;info.biWidth=m_swapChainExtent.width;info.biHeight=-static_cast<LONG>(m_swapChainExtent.height);info.biPlanes=1;info.biBitCount=32;
-                    std::vector<unsigned int> colors(static_cast<size_t>(captureBytes/4));std::memcpy(colors.data(),pixels,static_cast<size_t>(captureBytes));
-                    if (m_swapChainFormat==VK_FORMAT_R8G8B8A8_UNORM||m_swapChainFormat==VK_FORMAT_R8G8B8A8_SRGB)
-                        for(auto& color:colors)color=(color&0xFF00FF00u)|((color&255u)<<16)|((color>>16)&255u);
-                    std::fwrite(&header,sizeof(header),1,file);std::fwrite(&info,sizeof(info),1,file);std::fwrite(colors.data(),static_cast<size_t>(captureBytes),1,file);std::fclose(file);
-                    DbgLog("[HealPreview] captured GPU frame '%s'\n",capturePath);
+            if (vkMapMemory(m_device,readbackMemory,0,captureBytes,0,&pixels)==VK_SUCCESS) {
+                if (wantCapture) {
+                    FILE* file=std::fopen(capturePath,"wb");
+                    if (file) {
+                        BITMAPFILEHEADER header{};header.bfType=0x4D42;header.bfOffBits=54;header.bfSize=54+static_cast<DWORD>(captureBytes);
+                        BITMAPINFOHEADER info{};info.biSize=40;info.biWidth=m_swapChainExtent.width;info.biHeight=-static_cast<LONG>(m_swapChainExtent.height);info.biPlanes=1;info.biBitCount=32;
+                        std::vector<unsigned int> colors(static_cast<size_t>(captureBytes/4));std::memcpy(colors.data(),pixels,static_cast<size_t>(captureBytes));
+                        if (m_swapChainFormat==VK_FORMAT_R8G8B8A8_UNORM||m_swapChainFormat==VK_FORMAT_R8G8B8A8_SRGB)
+                            for(auto& color:colors)color=(color&0xFF00FF00u)|((color&255u)<<16)|((color>>16)&255u);
+                        std::fwrite(&header,sizeof(header),1,file);std::fwrite(&info,sizeof(info),1,file);std::fwrite(colors.data(),static_cast<size_t>(captureBytes),1,file);std::fclose(file);
+                        DbgLog("[HealPreview] captured GPU frame '%s'\n",capturePath);
+                    }
                 }
-                vkUnmapMemory(m_device,captureMemory);
+                BlitSwapChainReadbackToX11(pixels, static_cast<int>(captureBytes));
+                vkUnmapMemory(m_device,readbackMemory);
             }
             releaseCapture();
         }
@@ -7713,6 +7789,85 @@ private:
         VkDeviceSize cursor;
     };
 
+    bool EnsureX11Readback(VkDeviceSize bytes)
+    {
+        if (bytes == 0) {
+            return false;
+        }
+        if (m_x11BlitBuffer != VK_NULL_HANDLE && m_x11BlitBytes == bytes) {
+            return true;
+        }
+        if (m_x11BlitBuffer != VK_NULL_HANDLE) {
+            vkDestroyBuffer(m_device, m_x11BlitBuffer, nullptr);
+            vkFreeMemory(m_device, m_x11BlitMemory, nullptr);
+            m_x11BlitBuffer = VK_NULL_HANDLE;
+            m_x11BlitMemory = VK_NULL_HANDLE;
+            m_x11BlitBytes = 0;
+        }
+        if (!CreateHostVisibleBuffer(bytes, VK_BUFFER_USAGE_TRANSFER_DST_BIT, &m_x11BlitBuffer, &m_x11BlitMemory)) {
+            return false;
+        }
+        m_x11BlitBytes = bytes;
+        return true;
+    }
+
+    void BlitSwapChainReadbackToX11(void* pixels, int byteCount)
+    {
+#if !RO_PLATFORM_WINDOWS
+        if (!m_x11SoftwarePresent || !pixels || byteCount <= 0) {
+            return;
+        }
+        X11SoftwarePresentApi& x11 = GetX11SoftwarePresentApi();
+        QWindow* window = RoQtGetQWindow(m_hwnd);
+        if (!x11.display || !window || !x11.putImage || !x11.createImage || !x11.createGC || !x11.getWindowAttributes) {
+            return;
+        }
+        const Window drawable = static_cast<Window>(window->winId());
+        const unsigned int width = m_swapChainExtent.width;
+        const unsigned int height = m_swapChainExtent.height;
+        if (width == 0 || height == 0 || byteCount < static_cast<int>(width * height * 4u)) {
+            return;
+        }
+        if (m_swapChainFormat == VK_FORMAT_R8G8B8A8_UNORM || m_swapChainFormat == VK_FORMAT_R8G8B8A8_SRGB) {
+            auto* colors = static_cast<unsigned int*>(pixels);
+            const size_t count = static_cast<size_t>(width) * static_cast<size_t>(height);
+            for (size_t index = 0; index < count; ++index) {
+                const unsigned int color = colors[index];
+                colors[index] = (color & 0xFF00FF00u) | ((color & 255u) << 16) | ((color >> 16) & 255u);
+            }
+        }
+        XWindowAttributes attributes{};
+        if (x11.getWindowAttributes(x11.display, drawable, &attributes) == 0 || !attributes.visual) {
+            return;
+        }
+        XImage* image = x11.createImage(
+            x11.display,
+            attributes.visual,
+            static_cast<unsigned int>(attributes.depth),
+            ZPixmap,
+            0,
+            static_cast<char*>(pixels),
+            width,
+            height,
+            32,
+            static_cast<int>(width * 4u));
+        if (!image) {
+            return;
+        }
+        GC gc = x11.createGC(x11.display, drawable, 0, nullptr);
+        x11.putImage(x11.display, drawable, gc, image, 0, 0, 0, 0, width, height);
+        x11.freeGC(x11.display, gc);
+        image->data = nullptr;
+        if (image->f.destroy_image) {
+            image->f.destroy_image(image);
+        }
+        x11.flush(x11.display);
+#else
+        (void)pixels;
+        (void)byteCount;
+#endif
+    }
+
     bool CreateHostVisibleBuffer(VkDeviceSize size, VkBufferUsageFlags usage, VkBuffer* outBuffer, VkDeviceMemory* outMemory)
     {
         if (!outBuffer || !outMemory || size == 0) {
@@ -8483,8 +8638,24 @@ private:
         createInfo.imageExtent = extent;
         createInfo.imageArrayLayers = 1;
         createInfo.imageUsage = VK_IMAGE_USAGE_COLOR_ATTACHMENT_BIT | VK_IMAGE_USAGE_TRANSFER_DST_BIT;
-        m_fixtureCaptureSupported=std::getenv("RO_HEAL_PREVIEW_OUT") && (support.capabilities.supportedUsageFlags&VK_IMAGE_USAGE_TRANSFER_SRC_BIT);
-        if (m_fixtureCaptureSupported)
+#if !RO_PLATFORM_WINDOWS
+        {
+            X11SoftwarePresentApi& x11 = GetX11SoftwarePresentApi();
+            m_x11SoftwarePresent = !x11.dri3 && x11.display != nullptr && x11.putImage != nullptr;
+            if (m_x11SoftwarePresent) {
+                DbgLog("[Render][Vulkan] X11 has no DRI3; copying presented frames into the window.\n");
+            }
+        }
+#else
+        m_x11SoftwarePresent = false;
+#endif
+        const bool swapChainReadback = (support.capabilities.supportedUsageFlags & VK_IMAGE_USAGE_TRANSFER_SRC_BIT) != 0
+            && (std::getenv("RO_HEAL_PREVIEW_OUT") != nullptr || m_x11SoftwarePresent);
+        m_fixtureCaptureSupported = swapChainReadback && std::getenv("RO_HEAL_PREVIEW_OUT") != nullptr;
+        if (!swapChainReadback) {
+            m_x11SoftwarePresent = false;
+        }
+        if (swapChainReadback)
             createInfo.imageUsage |= VK_IMAGE_USAGE_TRANSFER_SRC_BIT;
         if (m_graphicsQueueFamilyIndex != m_presentQueueFamilyIndex) {
             createInfo.imageSharingMode = VK_SHARING_MODE_CONCURRENT;
@@ -9648,6 +9819,10 @@ private:
     VkSwapchainKHR m_swapChain;
     VkFormat m_swapChainFormat;
     bool m_fixtureCaptureSupported=false;
+    bool m_x11SoftwarePresent = false;
+    VkBuffer m_x11BlitBuffer = VK_NULL_HANDLE;
+    VkDeviceMemory m_x11BlitMemory = VK_NULL_HANDLE;
+    VkDeviceSize m_x11BlitBytes = 0;
     VkExtent2D m_swapChainExtent;
     VkExtent2D m_sceneExtent{};
     int m_failedSceneRecreateKey = -1;

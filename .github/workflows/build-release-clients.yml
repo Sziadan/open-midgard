@@ -163,10 +163,12 @@ jobs:
             qt6-declarative-dev \
             qt6-declarative-dev-tools \
             qml6-module-qtquick \
+            qml6-module-qtquick-shapes \
             qml6-module-qtquick-window \
             qml6-module-qtqml \
             qml6-module-qtqml-models \
             qml6-module-qtqml-workerscript \
+            libx11-dev \
             libegl1-mesa-dev \
             libgl1-mesa-dev \
             libvulkan-dev \
@@ -292,6 +294,7 @@ jobs:
 
           test -s "$staging_dir/plugins/platforms/libqxcb.so"
           test -s "$staging_dir/qml/QtQuick/qmldir"
+          test -s "$staging_dir/qml/QtQuick/Shapes/qmldir"
           test -s "$staging_dir/qml/QtQml/WorkerScript/qmldir"
           LD_LIBRARY_PATH="$staging_dir/lib" ldd "$staging_dir/open-midgard-bin" > "$RUNNER_TEMP/linux-release-ldd.txt"
           if grep -q '=> not found' "$RUNNER_TEMP/linux-release-ldd.txt"; then

@@ -294,7 +294,8 @@ struct TEXTMETRICA {
 };
 
 struct CRITICAL_SECTION {
-    std::mutex mutex;
+    // Win32 critical sections can be entered again by the thread that owns them.
+    std::recursive_mutex mutex;
 };
 
 inline void InitializeCriticalSection(CRITICAL_SECTION*) {}

@@ -557,6 +557,9 @@ UIMakeCharWnd::UIMakeCharWnd()
 
 UIMakeCharWnd::~UIMakeCharWnd()
 {
+    if (g_windowMgr.m_editWindow == m_nameEditCtrl) {
+        g_windowMgr.m_editWindow = nullptr;
+    }
     if (m_nameEditCtrl && m_nameEditCtrl->m_parent != this) {
         delete m_nameEditCtrl;
         m_nameEditCtrl = nullptr;

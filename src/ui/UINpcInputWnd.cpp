@@ -249,6 +249,9 @@ UINpcInputWnd::UINpcInputWnd()
 
 UINpcInputWnd::~UINpcInputWnd()
 {
+    if (g_windowMgr.m_editWindow == m_editCtrl) {
+        g_windowMgr.m_editWindow = nullptr;
+    }
     if (m_editCtrl && m_editCtrl->m_parent != this) {
         delete m_editCtrl;
         m_editCtrl = nullptr;

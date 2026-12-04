@@ -2652,6 +2652,10 @@ void UIWindowMgr::RemoveAllWindows(bool preserveChat)
         }
     }
 
+    // Unparented Qt fields are freed by their owner window. Drop the focus
+    // pointer first so a later window in this teardown does not walk it.
+    m_editWindow = nullptr;
+
     while (!m_children.empty()) {
         // Bulk teardown stores windows without the explicit close semantics
         // that clear inventory's remembered show bit in Ref case8.
