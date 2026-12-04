@@ -7601,3 +7601,10 @@ The client now decodes the installed legacy English tips as CP949 and
 preserves their byte-based wrapping. The focused renderer verified the old
 symbols and the live Windows client displayed the arrow from the installed
 text. [Tip encoding evidence](evidence/PK09.21-tip-window.md#installed-english-tip-encoding)
+
+## 2026-12-04 — PK45.02 live actor vanish effects
+
+The isolated Windows observer received one teleport and one logout
+`0080` for the same remote actor. The captures show each effect at the
+actor's last tile and clearing while the observer remained in the world.
+[Live actor vanish evidence](evidence/PK45.02-actor-vanish.md#live-windows-observer)
