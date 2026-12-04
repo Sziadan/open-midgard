@@ -7375,8 +7375,17 @@ void HandleActorResurrection(CGameMode& mode, const PacketView& packet)
     if (local) {
         // The reference also revives the actual world player for a self AID,
         // even when the actor table resolved that AID to a different object.
-        if (CGameActor* player = mode.m_world ? mode.m_world->m_player : nullptr; player && player != actor) {
+        CGameActor* const player = mode.m_world ? mode.m_world->m_player : nullptr;
+        if (player && player != actor) {
             player->SendMsg(player, 98, 0, 0, 0);
+        }
+        // Resurrection uses the real account ID even when a separate
+        // disguise actor owns the sprite currently shown to the player.
+        if (player && g_session.m_aid != 0) {
+            auto* const disguise = FindRuntimeActorForVanish(mode, u32{0} - g_session.m_aid);
+            if (disguise && disguise != actor && disguise != player && disguise->m_isPc) {
+                disguise->SendMsg(disguise, 98, 0, 0, 0);
+            }
         }
         mode.m_isOnQuest = 0;
         mode.m_isPlayerDead = 0;

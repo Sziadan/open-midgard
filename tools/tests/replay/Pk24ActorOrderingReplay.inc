@@ -417,6 +417,30 @@ void Pk24ActorOrderingReplay()
     dispatch(std::array<u8, 14>{0x84, 2, 1, 0, 0, 0, 0x4b, 1, 0, 0, 0xff, 0xff, 0xff, 0xff}, 0x0284);
     dispatch(std::array<u8, 14>{0x84, 2, 1, 0, 0, 0, 0x4c, 1, 0, 0, 0, 0, 0, 0x80}, 0x0284);
     requireVitals(50008, 0x8000038fu);
+    auto selfDisguise = spawn;
+    std::fill_n(selfDisguise.begin() + 2, 4, u8{0xff}); // -AID with the fixture's AID of 1.
+    const u32 disguiseId = u32{0} - player.m_gid;
+    const auto now = timeGetTime();
+    Require(player.ShouldDrawSprite(now), "the ordinary local player sprite started hidden");
+    dispatch(selfDisguise, 0x02ed);
+    auto* const disguise = mode.m_runtimeActors.at(disguiseId);
+    Require(disguise->ShouldDrawSprite(now) && !player.ShouldDrawSprite(now),
+        "the player-view disguise did not replace the ordinary local sprite");
+    dispatch(std::array<u8, 7>{0x80, 0, 1, 0, 0, 0, 1}, 0x0080);
+    dispatch(std::array<u8, 7>{0x80, 0, 0xff, 0xff, 0xff, 0xff, 1}, 0x0080);
+    Require(disguise->m_stateId == 3 && !player.ShouldDrawSprite(now),
+        "the player-view disguise did not keep its own corpse pose");
+    dispatch(std::array<u8, 8>{0x48, 1, 1, 0, 0, 0, 0, 0}, 0x0148);
+    Require(disguise->m_stateId == 0 && !disguise->m_isLieOnGround && !mode.m_isPlayerDead,
+        "resurrection for the real account ID left the visible disguise in its corpse pose");
+    dispatch(selfDisguise, 0x02ed);
+    Require(!mode.m_isPlayerDead && mode.m_runtimeActors.at(disguiseId) == disguise
+            && disguise->ShouldDrawSprite(now) && !player.ShouldDrawSprite(now),
+        "resurrection duplicated or replaced the local disguise sprite");
+    dispatch(std::array<u8, 7>{0x80, 0, 0xff, 0xff, 0xff, 0xff, 0}, 0x0080);
+    Require(mode.m_runtimeActors.find(disguiseId) == mode.m_runtimeActors.end() && player.ShouldDrawSprite(now),
+        "disguise removal did not restore the ordinary local sprite");
+
     g_world.NotifyActorDeleted(&player);
     mode.OnExit();
     g_world.UpdateGameObjects();

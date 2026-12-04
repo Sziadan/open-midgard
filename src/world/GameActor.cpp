@@ -5241,6 +5241,18 @@ u32 CGameActor::GetHideFadeAlpha(u32 now) const
 
 bool CGameActor::ShouldDrawSprite(u32 now) const
 {
+    const u32 accountId = g_session.m_aid;
+    if (accountId != 0 && m_gid == accountId) {
+        const auto* mode = g_modeMgr.GetCurrentGameMode();
+        if (mode && mode->m_world && mode->m_world->m_player == this) {
+            const auto disguise = mode->m_runtimeActors.find(u32{0} - accountId);
+            if (disguise != mode->m_runtimeActors.end() && disguise->second && disguise->second->m_isPc) {
+                // The selected server supplies a separate player sprite for this disguise.
+                return false;
+            }
+        }
+    }
+
     // The fade is the only window where a concealed body is still drawn.
     if (IsHideFadeActive(now)) {
         return m_isVisible != 0;

@@ -7504,3 +7504,7 @@ The isolated selected server sent `0148` to the caster and the target. The stage
 ## 2026-12-04 — PK45.03 full recovery and monster disguise
 
 The staged Windows target with Osiris Card stood on `0148`, then applied 2,127 HP and 160 SP from separate `00B0` frames. With a monster disguise active, the caster also received a `007C` observer spawn for the public actor ID. Both Windows runs resumed walking after recovery. [Full recovery and disguise evidence](evidence/PK45.03-actor-resurrection.md#live-full-recovery-and-monster-disguise)
+
+## 2026-12-04 — PK45.03 player-view disguise recovery
+
+The isolated player-view fixture verified the public and negated `02ED` spawn IDs after `0148`. Windows now draws only the disguise sprite while it is active and stands that sprite on resurrection before HP and SP arrive. The isolated run verified walking after recovery and the return of the ordinary sprite on undisguise. [Player-view disguise evidence](evidence/PK45.03-actor-resurrection.md#live-player-view-disguise-and-recovery)
