@@ -7659,3 +7659,10 @@ The packaged C++ mercenary controller received a basic attack order
 while Mina was casting Double Strafe. The isolated trace recorded
 the skill result before the first basic attack request.
 [Timed cast evidence](evidence/PK28-PK29-native-companion-ai.md#live-attack-queued-during-a-timed-cast)
+
+## 2026-12-04 — PK28 and PK29 live attack after cast cancellation
+
+A Poring interrupted Mina's extended Double Strafe on the isolated
+server. The packaged client sent the queued attack after receiving
+`01B9`. The focused replay verified cancellation ownership and
+fragmentation. [Cancellation evidence](evidence/PK28-PK29-native-companion-ai.md#live-attack-queued-during-a-cancelled-cast)

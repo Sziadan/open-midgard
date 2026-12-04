@@ -236,3 +236,23 @@ The client SHA-256 is
 `c10af8b3de283387b2d9c8801898c0a833d589d6abb42e9866c27a8d8d84fa0a`
 and `busy-attack-result.json` has SHA-256
 `19ef012f2acb6db18e0d3d00b72f7dac546740806917f7fb44907e9c05546e2d`.
+
+#### Live attack queued during a cancelled cast
+
+The same staged client and extended-cast fixture accepted an Alt+left
+attack gesture 423 ms after Double Strafe's `013E`. A second fixture
+Poring hit Mina. The selected server sent `01B9` for Mina's GID and an HP
+update to 255. No Double Strafe damage result arrived. Mina sent the
+first basic attack request for the original target 5 ms after the
+cancellation. The client exited normally with sound effects muted.
+
+The focused production replay feeds a cancellation for a different
+actor, then the first five bytes of Mina's cancellation, through the
+real socket and map router. Both leave her cast, motion freeze and
+charge gauge active. The final byte clears those states. The controller
+then sends one attack immediately and returns to ordinary attack pacing.
+
+The capture is retained under
+`build-pk49-current/companion-cast-cancel-37ede002/`.
+The SHA-256 for `busy-attack-result.json` is
+`626ef7fcea3df92d2112b17fbc4d62d1c06b4cd65b562e07ffebcfbb19290e9e`.

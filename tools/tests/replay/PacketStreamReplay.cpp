@@ -7502,10 +7502,31 @@ void PendingCompanionActorSkillReplay()
     tickCompanion(mercenary);
     Require(SelectSocket(stopRetryPeer.peer.value, true, false, std::chrono::milliseconds(30)) == 0,
         "offensive skill restarted the basic attack during the companion's casting loop");
-    mercenary.m_stateId = companion_ai::MOTION_STAND;
+    mercenary.m_isMotionFreezed = 1;
+    mercenary.ArmCastMotionFreeze(5000, timeGetTime());
+    mercenary.SendMsg(&mercenary, 82, 5000, 0, 0);
+    CGameModePacketRouter cancelRouter;
+    RegisterDefaultGameModePacketHandlers(cancelRouter);
+    const auto receiveCancel = [&](const std::vector<u8>& bytes) {
+        stopRetryPeer.Send(bytes);
+        WaitKernelPending(PacketStreamReplayAccess::Native(*connection), static_cast<int>(bytes.size()));
+        return ProcessGameModePacketLoop(mode, *connection, cancelRouter, 8).packetsDispatched;
+    };
+    Require(receiveCancel({0xb9, 0x01, 0x78, 0x56, 0x34, 0x12}) == 1
+            && receiveCancel({0xb9, 0x01, 0x42, 0x00, 0x00}) == 0,
+        "unrelated or partial cast cancellation did not stay with its packet owner");
+    tickCompanion(mercenary);
+    Require(mercenary.m_stateId == kGameActorCastingLoopStateId && mercenary.m_isMotionFreezed
+            && mercenary.m_castFreezeEndTick && !mercenary.HasSkillRechargeEnded(timeGetTime())
+            && SelectSocket(stopRetryPeer.peer.value, true, false, std::chrono::milliseconds(30)) == 0,
+        "unrelated or partial cancellation released the companion cast");
+    Require(receiveCancel({0xf1}) == 1
+            && mercenary.m_stateId == companion_ai::MOTION_STAND && !mercenary.m_isMotionFreezed
+            && !mercenary.m_castFreezeEndTick && mercenary.HasSkillRechargeEnded(timeGetTime()),
+        "the complete 01B9 did not release its companion cast, freeze and gauge");
     tickCompanion(mercenary);
     Require(stopRetryPeer.ReceiveExact(11) == mercenaryAttack,
-        "offensive cast left the old basic attack interval active");
+        "server cast cancellation did not let the queued attack resume");
     tickCompanion(mercenary);
     Require(SelectSocket(stopRetryPeer.peer.value, true, false, std::chrono::milliseconds(30)) == 0,
         "resumed attack did not restore normal pacing");
