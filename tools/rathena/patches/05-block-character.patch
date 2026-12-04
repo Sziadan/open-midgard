@@ -1,0 +1,14 @@
+diff --git a/src/char/char_clif.cpp b/src/char/char_clif.cpp
+--- a/src/char/char_clif.cpp
++++ b/src/char/char_clif.cpp
+@@ -1478,6 +1478,10 @@
+  * <GID>L <szExpireDate>20B (TAG_CHARACTER_BLOCK_INFO)
+  */
+ void chclif_block_character( int32 fd, char_session_data& sd){
++	#ifdef PACKETVER_SAK_LEGACY_CHARINFO
++		return;
++	#endif
++
+ 	time_t now = time( nullptr );
+ 
+ 	PACKET_HC_BLOCK_CHARACTER* p = reinterpret_cast<PACKET_HC_BLOCK_CHARACTER*>( packet_buffer );

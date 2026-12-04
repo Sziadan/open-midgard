@@ -1,0 +1,15 @@
+diff --git a/src/map/packets_struct.hpp b/src/map/packets_struct.hpp
+--- a/src/map/packets_struct.hpp
++++ b/src/map/packets_struct.hpp
+@@ -2852,8 +2852,10 @@
+ 	uint16 range;
+ } __attribute__((packed));
+ DEFINE_PACKET_HEADER(ZC_PROPERTY_HOMUN, 0x09f7);
+-#elif PACKETVER_MAIN_NUM >= 20101005 || PACKETVER_RE_NUM >= 20080827 || defined(PACKETVER_ZERO)
++#elif PACKETVER_MAIN_NUM >= 20050530 || PACKETVER_RE_NUM >= 20080827 || defined(PACKETVER_ZERO)
+ // PACKET_ZC_PROPERTY_HOMUN1
++// 0x022e/71 is already registered for packet_ver 17+ (2005-06-22 / 2008-09-10 MAIN).
++// Keep the legacy 16-bit HP/SP layout available for PACKETVER 20080910 clients.
+ struct PACKET_ZC_PROPERTY_HOMUN {
+ 	int16 packetType;
+ 	char name[NAME_LENGTH];

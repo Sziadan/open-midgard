@@ -4,6 +4,20 @@ This document lists the source-level edits that were required to make rAthena in
 
 For opcode behavior, OpenMidgard is following the `2008-09-10aSakexe` packet family, not the nearby early-RE packet families. That distinction matters because rAthena has separate packet-db branches for those clients, and letting the server fall into the RE opcode path produces request opcodes and field layouts that this client does not support.
 
+## Applying the patches
+
+The same edits are stored as a patch series under `tools/rathena/patches`. From this repository, point the applier at an rAthena source root:
+
+```text
+python tools/rathena/apply_openmidgard_patches.py PATH_TO_RATHENA
+```
+
+The command checks every patch before it writes anything. A patch that is already present is skipped. If one patch does not match the tree, nothing is changed. `--check` only reports that result, and `--reverse` removes patches that are already applied.
+
+The series was taken from rAthena commit `b8a07a165e807fe9e250c31696ea586ed776c706` (2026-03-09). A newer rAthena still applies when the surrounding lines are unchanged. Git has to be installed. The rAthena directory does not have to be a clone.
+
+The auction inventory patch at the end of this document is not part of that command.
+
 
 ## Packet Version Setup
 
@@ -292,6 +306,117 @@ void clif_refresh_clothcolor( const block_list& bl, enum send_target target, con
 
 The older packet path exposed a compile-time mismatch in this helper. This change does not alter protocol behavior; it fixes the source so the old-client code path builds cleanly.
 
+### 6. `src/map/battle.cpp`
+
+In `battle_calc_attack`, do not collapse a missed attack's hit count for this client:
+
+```cpp
+		// Clients before the 2013 damage-packet rewrite play multi-hit skill
+		// motions from div, including misses. Collapsing div to 1 stops
+		// those animations after the first hit (Sonic Blow, Fire Bolt, ...).
+#if PACKETVER >= 20131223
+		if(bl->type == BL_PC)
+			d.div_ = 1;
+#endif
+```
+
+### Why this patch was needed
+
+On a miss or a fully absorbed hit, rAthena forces a player attack's `div_` to 1. Clients before the 2013 damage-packet rewrite still play each hit of a multi-hit skill from that count, including misses. Leaving `div_` alone keeps Sonic Blow, Fire Bolt, and the other multi-hit motions running past the first hit.
+
+### 7. `src/map/clif.cpp`
+
+In `clif_displayexp`, do not send `ZC_NOTIFY_EXP (0x07f6)` before that packet exists:
+
+```cpp
+void clif_displayexp( const map_session_data* sd, t_exp exp, char type, bool quest, bool lost )
+{
+#if PACKETVER < 20091027
+    // ZC_NOTIFY_EXP (0x07f6) does not exist yet. The running total is already
+    // sent as ZC_LONGPAR_CHANGE (0x00b1). Sending 0x07f6 here is a zero-length
+    // packet because packet_len() has no entry for it.
+    return;
+#else
+    int32 fd;
+    ...
+    WFIFOSET(fd,packet_len(cmd));
+#endif
+}
+```
+
+### Why this patch was needed
+
+`0x07f6` is the separate experience-gain popup added in `2009-10-27`. This client has no length for it, so the send became a zero-length packet. The running base and job totals are already delivered as `ZC_LONGPAR_CHANGE (0x00b1)`.
+
+### 8. `src/map/packets_struct.hpp` and `src/map/clif.cpp`
+
+Select the legacy homunculus property packet for `PACKETVER 20080910`. In `packets_struct.hpp`, lower the gate on `PACKET_ZC_PROPERTY_HOMUN1` from `20101005` to `20050530`:
+
+```cpp
+#elif PACKETVER_MAIN_NUM >= 20050530 || PACKETVER_RE_NUM >= 20080827 || defined(PACKETVER_ZERO)
+// PACKET_ZC_PROPERTY_HOMUN1
+// 0x022e/71 is already registered for packet_ver 17+ (2005-06-22 / 2008-09-10 MAIN).
+// Keep the legacy 16-bit HP/SP layout available for PACKETVER 20080910 clients.
+struct PACKET_ZC_PROPERTY_HOMUN {
+    int16 packetType;
+    char name[NAME_LENGTH];
+    uint8 flags;
+    uint16 level;
+    uint16 hunger;
+    uint16 intimacy;
+#if PACKETVER_MAIN_NUM >= 20181121 || PACKETVER_RE_NUM >= 20180704 || PACKETVER_ZERO_NUM >= 20181114
+    uint32 itemId;
+#else
+    uint16 itemId;
+#endif
+    uint16 atk2;
+    uint16 matk;
+    uint16 hit;
+    uint16 crit;
+    uint16 def;
+    uint16 mdef;
+    uint16 flee;
+    uint16 amotion;
+    uint16 hp;
+    uint16 maxHp;
+    uint16 sp;
+    uint16 maxSp;
+    uint32 exp;
+    uint32 expNext;
+    uint16 skillPoints;
+    uint16 range;
+} __attribute__((packed));
+DEFINE_PACKET_HEADER(ZC_PROPERTY_HOMUN, 0x022e);
+```
+
+Use the same date in `clif_hominfo`:
+
+```cpp
+void clif_hominfo( const map_session_data* sd, const homun_data *hd, int32 flag ){
+#if PACKETVER_MAIN_NUM >= 20050530 || PACKETVER_RE_NUM >= 20080827 || defined(PACKETVER_ZERO)
+```
+
+### Why this patch was needed
+
+rAthena only built `ZC_PROPERTY_HOMUN` for main clients from `2010-10-05` onward, so a `2008-09-10` client never received homunculus stats. `PACKETVER 20080910` is a main client here (`PACKETVER_MAIN_NUM` follows `PACKETVER`), and that client already accepts `0x022e` at 71 bytes with 16-bit HP and SP. The lowered gate selects that layout instead of skipping the packet.
+
+### 9. `src/map/homunculus.cpp`
+
+In `hom_menu`, answer the information command by sending the property snapshot again:
+
+```cpp
+	switch(type) {
+		case 0:
+			// Client "Homunculus Information" sends CZ_COMMAND_HOMUN command 0.
+			// Re-emit the property snapshot so the status window can populate.
+			clif_hominfo(sd, sd->hd, 0);
+			break;
+```
+
+### Why this patch was needed
+
+The homunculus menu's information choice sends `CZ_COMMAND_HOMUN` command 0. That case did nothing, so opening the window never refreshed the stats from section 8.
+
 ## Resulting Behavior
 
 With the packet version defines set to:
@@ -301,7 +426,7 @@ With the packet version defines set to:
 #define PACKETVER_SAK_NUM 20080910
 ```
 
-and the five source edits above applied:
+and the nine source edits above applied:
 
 - early RE map-server packet parsing follows the intended 2008 client family instead of later/default packet-db entries
 - rAthena stays on the Sakexe-compatible opcode path the OpenMidgard client actually speaks, instead of falling into unsupported early-RE opcode mappings
@@ -309,6 +434,10 @@ and the five source edits above applied:
 - character list packets use the expected 108-byte `CHARACTER_INFO` layout
 - character slot and appearance data decode correctly on the client
 - unsupported newer char-server packets are not sent to this client
+- a missed or absorbed player attack keeps its hit count, so multi-hit skills keep playing after the first hit
+- experience gain is not sent as `0x07f6`; the running totals still arrive as `0x00b1`
+- homunculus stats use the 71-byte `0x022e` property packet with 16-bit HP and SP
+- the homunculus information menu sends that property snapshot again
 
 This is the source patch set required on the rAthena side for the old client compatibility work that was completed.
 

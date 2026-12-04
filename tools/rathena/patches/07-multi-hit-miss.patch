@@ -1,0 +1,17 @@
+diff --git a/src/map/battle.cpp b/src/map/battle.cpp
+--- a/src/map/battle.cpp
++++ b/src/map/battle.cpp
+@@ -7163,8 +7163,13 @@
+ 		if (d.dmg_lv == ATK_DEF /*&& attack_type&(BF_MAGIC|BF_MISC)*/) // Isn't it that additional effects don't apply if miss?
+ 			d.dmg_lv = ATK_MISS;
+ 		d.dmotion = 0;
++		// Clients before the 2013 damage-packet rewrite play multi-hit skill
++		// motions from div, including misses. Collapsing div to 1 stops
++		// those animations after the first hit (Sonic Blow, Fire Bolt, ...).
++#if PACKETVER >= 20131223
+ 		if(bl->type == BL_PC)
+ 			d.div_ = 1;
++#endif
+ 		
+ 		status_change *tsc = status_get_sc(target);
+ 

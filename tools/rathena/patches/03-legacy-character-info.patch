@@ -1,0 +1,61 @@
+diff --git a/src/common/packets.hpp b/src/common/packets.hpp
+--- a/src/common/packets.hpp
++++ b/src/common/packets.hpp
+@@ -27,6 +27,10 @@
+ 	int16 packetType;
+ 	int16 packetLength;
+ } __attribute__((packed));
++
++#if defined(PACKETVER_SAK_NUM) && PACKETVER_SAK_NUM > 0 && PACKETVER_SAK_NUM < 20090225
++	#define PACKETVER_SAK_LEGACY_CHARINFO
++#endif
+ 
+ struct CHARACTER_INFO{
+ 	uint32 GID;
+@@ -48,6 +52,12 @@
+ 	int32 virtue;
+ 	int32 honor;
+ 	int16 jobpoint;
++	#ifdef PACKETVER_SAK_LEGACY_CHARINFO
++	int16 hp;
++	int16 maxhp;
++	int16 sp;
++	int16 maxsp;
++	#else
+ #if PACKETVER_RE_NUM >= 20211103 || PACKETVER_MAIN_NUM >= 20220330
+ 	int64 hp;
+ 	int64 maxhp;
+@@ -59,6 +69,7 @@
+ 	int16 sp;
+ 	int16 maxsp;
+ #endif
++	#endif
+ 	int16 speed;
+ 	int16 job;
+ 	int16 head;
+@@ -81,9 +92,14 @@
+ 	uint8 Int;
+ 	uint8 Dex;
+ 	uint8 Luk;
++	#ifdef PACKETVER_SAK_LEGACY_CHARINFO
++	int16 CharNum;
++	int16 hairColor;
++	#else
+ 	uint8 CharNum;
+ 	uint8 hairColor;
+ 	int16 bIsChangedCharName;
++	#endif
+ #if (PACKETVER >= 20100720 && PACKETVER <= 20100727) || PACKETVER >= 20100803
+ 	char mapName[16];
+ #endif
+@@ -103,6 +119,10 @@
+ 	uint8 sex;
+ #endif
+ } __attribute__((packed));
++
++#ifdef PACKETVER_SAK_LEGACY_CHARINFO
++static_assert( sizeof( CHARACTER_INFO ) == 108, "Legacy Sakexe CHARACTER_INFO size mismatch" );
++#endif
+ 
+ struct PACKET_CA_LOGIN{
+ 	int16 packetType;

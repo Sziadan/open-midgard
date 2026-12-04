@@ -1,0 +1,13 @@
+diff --git a/src/map/homunculus.cpp b/src/map/homunculus.cpp
+--- a/src/map/homunculus.cpp
++++ b/src/map/homunculus.cpp
+@@ -851,6 +851,9 @@
+ 
+ 	switch(type) {
+ 		case 0:
++			// Client "Homunculus Information" sends CZ_COMMAND_HOMUN command 0.
++			// Re-emit the property snapshot so the status window can populate.
++			clif_hominfo(sd, sd->hd, 0);
+ 			break;
+ 		case 1:
+ 			hom_food(sd, sd->hd);

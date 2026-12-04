@@ -42,6 +42,10 @@ tools/*
 !tools/qtui_preview/CMakeLists.txt
 !tools/qtui_preview/main.cpp
 !tools/qtui_preview/README.md
+!tools/rathena/
+!tools/rathena/apply_openmidgard_patches.py
+!tools/rathena/patches/
+!tools/rathena/patches/*.patch
 !tools/generate_rageffect_catalog.py
 !tools/generate_use_skill_effect.py
 !tools/gen_skill_enum_table.py
