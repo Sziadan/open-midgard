@@ -12,18 +12,13 @@ OpenMidgard combines classic gameplay and packet behavior with modern rendering 
 
 ## Current status
 
-The client is in active development. Current work includes:
+The client is playable for the classic 2008-era game. You can log in, create or select a character, enter the world, move, fight, talk to NPCs, use shops, and manage inventory, equipment, and storage. Party, guild, mail, chat, and companion play work on the `packet_ver 23` server profile. A matching rAthena server needs the [source patches](#rathena-source-patches) described below.
 
-- **Classic gameplay:** character selection, world navigation, combat, NPC conversations and shops, inventory, equipment, and storage.
-- **Modern Qt interface:** a shared window theme, redesigned Basic Info and Status windows, and an equipment window with full item names and a compact mode.
-- **Skill tree:** job skill trees with prerequisite highlighting, pending point assignments, Apply/Reset controls, and selectable shortcut skill levels.
-- **Shortcut bars:** up to three rows of nine slots, configurable keybindings, and item/skill drag and drop.
-- **Combat presentation:** skill effects, projectiles, damage/healing numbers, status effects, and companion animations, with ongoing work against the original client behavior.
-- **Rendering and platform work:** Vulkan and Windows Direct3D backends, plus Linux and macOS build paths.
+- **Skills:** job skill trees, point assignment, shortcut bars, and casting are implemented. Skill effects, projectiles, damage and healing numbers, status effects, and companion animations are in place for this client.
+- **Interface:** a shared Qt window theme covers Basic Info, Status, equipment, inventory, the skill tree, and the other gameplay windows. Equipment shows full item names and can use compact mode. Shortcut bars have up to three rows of nine slots, with configurable keybindings and item or skill drag and drop.
+- **Rendering:** Vulkan on the Qt client, and Direct3D on Windows MSVC builds. Windows with MinGW and Qt is the day-to-day build. Linux builds and runs. The macOS build path still needs platform work.
 
-Feature coverage and compatibility are still evolving; this is not yet a complete replacement for the original client. Windows with MinGW and Qt is the main day-to-day development workflow. Linux and macOS integration is less exercised.
-
-For detailed skill/effect implementation status and remaining work, see the [skill status tracker](docs/skill/STATUS.md).
+Storage-password prompts are not part of the 2008-09-10 packet profile.
 
 Settings are stored in `open-midgard.ini` beside the executable (or in
 `OPEN_MIDGARD_DATA_DIR`, when set). The client uses a persistent
@@ -196,11 +191,10 @@ For macOS, substitute `./build-macos/open-midgard`. `OPEN_MIDGARD_DATA_DIR` also
 
 ## Development and bug reports
 
-Useful starting points:
+Published notes:
 
-- [Qt GUI modernization plan](docs/QT_GUI_MODERNIZATION_PLAN.md)
-- [Skill implementation plan](docs/SKILL_SYSTEM_1TO1_IMPLEMENTATION_PLAN.md) and [current status](docs/skill/STATUS.md)
-- [Qt build and deployment notes](docs/qt_build_and_compliance.md)
+- [Packet version alignment](PACKET_VERSION_ALIGNMENT.md)
+- [rAthena source patches](rAthena_OpenMidgard_patch.md)
 - [Standalone Qt UI preview tool](tools/qtui_preview/README.md)
 
 Run the CTest cases that exercise your change while developing, for example `ctest --test-dir build-mingw-preset -R '^packet_server_sound_01d3_checks$' --output-on-failure`. Run the full suite for final verification. CTest and the client render previews mute sound effects by default. For a manually launched test client, set `OPEN_MIDGARD_MUTE_SOUND_EFFECTS=1` in its environment. Background music and saved audio settings are unaffected.
@@ -211,7 +205,6 @@ When reporting a bug, include the build/platform, renderer backend, steps to rep
 
 - `src/` — client source, including gameplay, networking, rendering, and Qt UI.
 - `cmake/` — build configuration and deployment helpers.
-- `docs/` — implementation plans, validation notes, and progress tracking.
 - `tools/` — regression checks, audits, replay tooling, and UI previews.
 - `third_party/` — third-party notices and bundled support files.
 
