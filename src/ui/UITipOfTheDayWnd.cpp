@@ -246,6 +246,8 @@ UITipOfTheDayWnd::UITipOfTheDayWnd()
 {
     m_id=38;m_defPushId=180;m_defCancelPushId=117;Create(280,180);ro::UiMessageStrings table;table.Load();
     const auto skin=ReadSelectedUiSkin();
+    m_title = Utf8(table.Get(174, "Tip of the Day"), g_codePage);
+    RefreshFrameSkin(skin);
     const char* bases[]={"btn_back","btn_next","btn_close"};const char* labels[]={"Back","Next","Close"};const int ids[]={180,152,135};
     for(int i=0;i<3;++i){const auto base=std::string(bases[i]);m_buttons[i]=new UIFriendOptionButton(ids[i],(base+".bmp").c_str(),(base+"_a.bmp").c_str(),(base+"_b.bmp").c_str(),42,20,skin);
         m_buttons[i]->m_text=labels[i];m_buttons[i]->Move(144+45*i,156);AddChild(m_buttons[i]);}
@@ -257,8 +259,63 @@ void UITipOfTheDayWnd::RefreshSkin(const std::string& skin)
 {
     for (auto* button : m_buttons) button->RefreshSkin(skin);
     m_startup->RefreshSkin(skin);
+    RefreshFrameSkin(skin);
     Invalidate();
 }
+
+void UITipOfTheDayWnd::RefreshFrameSkin(const std::string& skin)
+{
+    const char* names[] = {"titlebar_left.bmp", "titlebar_right.bmp", "titlebar_mid.bmp",
+        "itemwin_left.bmp", "itemwin_right.bmp", "btnbar_left2.bmp", "btnbar_right2.bmp",
+        "btnbar_mid2.bmp", "itemwin_mid.bmp"};
+    for (std::size_t i = 0; i < m_frame.size(); ++i) {
+        const auto path = std::string("basic_interface\\") + names[i];
+        m_frame[i] = LoadUiSkinBitmap(skin, path.c_str());
+        m_frameUris[i] = ChatRoomBitmapUri(m_frame[i]);
+    }
+
+    const auto chip = LoadUiSkinBitmap(skin, "colorchip.bmp", false);
+    m_frameColor = chip.IsValid() && chip.width > 2 && chip.height > 2
+        ? chip.pixels[2 * chip.width + 2] & 0x00ffffffu : 0xe8e8e8u;
+}
+
+bool UITipOfTheDayWnd::HasFrameArtwork() const
+{
+    return std::all_of(m_frame.begin(), m_frame.end(), [](const auto& bitmap) { return bitmap.IsValid(); });
+}
+
+std::vector<TipFramePiece> UITipOfTheDayWnd::GetFramePieces() const
+{
+    std::vector<TipFramePiece> pieces;
+    const auto add = [&](std::size_t index, int x, int y) {
+        const auto& bitmap = m_frame[index];
+        if (bitmap.IsValid()) {
+            pieces.push_back({{x, y, x + bitmap.width, y + bitmap.height}, &bitmap, &m_frameUris[index]});
+        }
+    };
+    const auto fill = [&](int x, int y, int width, int height) {
+        pieces.push_back({{x, y, x + width, y + height}});
+    };
+
+    // Ref UITipOfTheDayWnd::OnDraw tiles each border and fills the item-frame interior from the skin chip.
+    add(0, 0, 0);
+    add(1, m_w - m_frame[1].width, 0);
+    for (int x = 12; x < m_w - 12; x += 12) add(2, x, 0);
+    for (int y = 17; y < m_h - 21; y += 8) add(3, 0, y);
+    for (int y = 17; y < m_h - 21; y += 8) add(4, m_w - m_frame[4].width, y);
+    const int bodyHeight = m_h - 38;
+    const int fullTileHeight = bodyHeight / 32 * 32;
+    fill(20, 17, (m_w - 60) % 32, bodyHeight);
+    fill(20, 17 + fullTileHeight, m_w - 24, bodyHeight - fullTileHeight);
+
+    add(5, 0, m_h - m_frame[5].height);
+    add(6, m_w - m_frame[6].width, m_h - m_frame[6].height);
+    for (int x = 21; x < m_w - 21; x += 21) add(7, x, m_h - m_frame[7].height);
+    for (int y = 17; y < 17 + fullTileHeight; y += 32) add(8, 40, y);
+    fill(72, 17, (m_w - 40) / 32 * 32 - 32, fullTileHeight);
+    return pieces;
+}
+
 void UITipOfTheDayWnd::ShowCurrentTip()
 {
     const auto& tip=g_tipOfTheDay.GetTip(m_index);
@@ -297,7 +354,19 @@ void UITipOfTheDayWnd::OnKeyDown(int key){if(key==VK_RETURN)SendMsg(nullptr,0,0,
 void UITipOfTheDayWnd::OnDraw()
 {
     auto dc=AcquireDrawTarget();if(!dc)return;const int saved=SaveDC(dc);IntersectClipRect(dc,m_x,m_y,m_x+m_w,m_y+m_h);
-    shopui::FillRectColor(dc,{m_x,m_y,m_x+m_w,m_y+m_h},RGB(232,232,232));
-    shopui::FillRectColor(dc,{m_x,m_y,m_x+m_w,m_y+17},RGB(130,140,150));DrawChildrenToHdc(dc);
+    const COLORREF background = RGB((m_frameColor >> 16) & 255, (m_frameColor >> 8) & 255, m_frameColor & 255);
+    if (!HasFrameArtwork()) {
+        shopui::FillRectColor(dc, {m_x, m_y, m_x + m_w, m_y + m_h}, background);
+        shopui::FillRectColor(dc, {m_x, m_y, m_x + m_w, m_y + 17}, RGB(130, 140, 150));
+    }
+    for (const auto& piece : GetFramePieces()) {
+        RECT rect = piece.bounds;
+        OffsetRect(&rect, m_x, m_y);
+        if (piece.bitmap) shopui::DrawBitmapPixelsTransparent(dc, *piece.bitmap, rect);
+        else shopui::FillRectColor(dc, rect, background);
+    }
+    DrawRow(dc, {m_x + 9, m_y + 4, m_x + m_w, m_y + 18}, {{m_title, m_frameColor, 0, g_codePage}});
+    DrawRow(dc, {m_x + 8, m_y + 3, m_x + m_w, m_y + 17}, {{m_title, 0, 0, g_codePage}});
+    DrawChildrenToHdc(dc);
     RestoreDC(dc,saved);ReleaseDrawTarget(dc);
 }

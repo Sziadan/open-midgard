@@ -5,8 +5,29 @@ Rectangle {
     property var tipData: ({})
     objectName: "sourceTip"
     x: tipData.x || 0; y: tipData.y || 0; width: tipData.width || 0; height: tipData.height || 0
-    z: tipData.layer || 0; visible: tipData.visible || false; color: "#e8e8e8"; clip: true
-    Rectangle { width: parent.width; height: 17; color: "#828c96" }
+    z: tipData.layer || 0; visible: tipData.visible || false
+    readonly property color frameColor: tipData.frameColor || "#e8e8e8"
+    color: tipData.hasFrameArtwork ? "transparent" : frameColor
+    clip: true
+    Rectangle { visible: !tip.tipData.hasFrameArtwork; width: parent.width; height: 17; color: "#828c96" }
+    Repeater {
+        model: tip.tipData.framePieces || []
+        delegate: Rectangle {
+            required property var modelData
+            x: modelData.x; y: modelData.y; width: modelData.width; height: modelData.height
+            color: modelData.artwork ? "transparent" : tip.frameColor
+            Image { anchors.fill: parent; source: parent.modelData.artwork || ""; smooth: false }
+        }
+    }
+    Text {
+        x: 9; y: 4; text: tip.tipData.title || ""; color: tip.frameColor
+        font.family: tip.tipData.titleFontFamily || "Segoe UI"; font.pixelSize: 12; textFormat: Text.PlainText
+    }
+    Text {
+        objectName: "sourceTipTitle"
+        x: 8; y: 3; text: tip.tipData.title || ""; color: "black"
+        font.family: tip.tipData.titleFontFamily || "Segoe UI"; font.pixelSize: 12; textFormat: Text.PlainText
+    }
     Repeater {
         model: tip.tipData.buttons || []
         delegate: Rectangle {

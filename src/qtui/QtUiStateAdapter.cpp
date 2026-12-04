@@ -2091,6 +2091,13 @@ void PopulateChatAuxiliaryState(QtUiState* state, QVariantMap& chatUi)
     QVariantMap tipData;
     if(const auto* window=dynamic_cast<UITipOfTheDayWnd*>(g_windowMgr.m_tipOfTheDayWnd)){
         QVariantList buttons,rows;const auto* viewer=window->GetViewer();const auto bar=viewer->GetScrollBar();
+        QVariantList framePieces;
+        for (const auto& piece : window->GetFramePieces()) {
+            const auto& bounds = piece.bounds;
+            framePieces.push_back(QVariantMap{{"x", int(bounds.left)}, {"y", int(bounds.top)},
+                {"width", int(bounds.right - bounds.left)}, {"height", int(bounds.bottom - bounds.top)},
+                {"artwork", piece.uri ? QString::fromStdString(*piece.uri) : QString{}}});
+        }
         for(const auto* button:window->GetButtons()){const int status=button->GetVisualState();const auto& art=button->GetButton();const auto& bitmap=art.bitmaps[status];
             buttons.push_back(QVariantMap{{"id",button->m_id},{"x",button->m_x-window->m_x},{"y",button->m_y-window->m_y},
                 {"width",button->m_w},{"height",button->m_h},{"label",ToQString(button->m_text)},{"state",status},
@@ -2105,6 +2112,10 @@ void PopulateChatAuxiliaryState(QtUiState* state, QVariantMap& chatUi)
         const auto rect=[](RECT r){return QVariantMap{{"x",int(r.left)},{"y",int(r.top)},{"width",int(r.right-r.left)},{"height",int(r.bottom-r.top)}};};
         const RECT rail{viewer->m_w-13,0,viewer->m_w,viewer->m_h};const auto layout=ro::chat::ScrollLayout(rail,bar);
         tipData={{"visible",IsGameplayWindowVisible(state,window)},{"layer",chatLayer(window)},{"x",window->m_x},{"y",window->m_y},{"width",window->m_w},{"height",window->m_h},
+            {"framePieces", framePieces}, {"title", ToQString(window->GetTitle())},
+            {"hasFrameArtwork", window->HasFrameArtwork()},
+            {"titleFontFamily", QString::fromLatin1(TipTextSpan{{}, 0, 0, g_codePage}.FontFamily())},
+            {"frameColor", QString("#%1").arg(window->GetFrameColor(), 6, 16, QChar('0'))},
             {"rows",rows},{"buttons",buttons},{"scroll",QVariantMap{{"visible",bar.maximum>0},{"track",rect(rail)},{"thumb",rect(layout.thumb)},{"up",rect(layout.up)},{"down",rect(layout.down)}}},
             {"check",QVariantMap{{"x",check->m_x-window->m_x},{"y",check->m_y-window->m_y},{"width",check->m_w},{"height",check->m_h},{"label",ToQString(check->GetLabel())},
                 {"checked",check->IsChecked()},{"artwork",QString::fromStdString(check->GetBitmapUri())},{"imageWidth",checkArt.width},{"imageHeight",checkArt.height}}}};

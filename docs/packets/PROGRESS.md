@@ -7580,3 +7580,10 @@ The staged Windows client sent quoted names through `02C4` and displayed
 the selected server's offline, blocked, declined and accepted results. The
 accepting peer received the roster and SQL confirmed membership after logout.
 [Live named invitation evidence](evidence/PK46.02-map-party-invite-request.md#named-invitation-through-windows-chat)
+
+## 2026-12-04 — PK09.21 Tip frame and scaled wheel
+
+The Tip window uses the shipped frame artwork, skin color chip and localized
+title. Native and Qt captures matched the archive and preserved the corners'
+transparency. The focused check also verified three-row scrolling at 125
+percent scale through a Windows wheel message. [Tip evidence](evidence/PK09.21-tip-window.md#packaged-frame-artwork-and-scaled-wheel)

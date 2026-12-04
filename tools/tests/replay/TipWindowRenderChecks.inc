@@ -39,7 +39,7 @@ void CheckTipWindowUi(QGuiApplication& app,QQuickView& view,QtUiState* state,
     for(const char* base:{"btn_back","btn_next","btn_close"}){bmp(std::string(base)+".bmp","#4a83b0");bmp(std::string(base)+"_a.bmp","#6aa3d0");bmp(std::string(base)+"_b.bmp","#245580");}
     std::filesystem::current_path(assets);g_readFolderFirst=1;g_codePage=65001;g_serviceType=ServiceKorea;SetRuntimeUiScalePercent(100);
     const auto labels=[&](bool longLabel){std::ofstream file("msgstringtable.txt",std::ios::binary);for(int i=0;i<=176;++i)
-        file<<(i==175?"Did you know?":i==176?(longLabel?std::string(300,'X'):std::string("Show tips at startup")):std::string())<<"#\r\n";};
+        file<<(i==174?"Tip of the Day":i==175?"Did you know?":i==176?(longLabel?std::string(300,'X'):std::string("Show tips at startup")):std::string())<<"#\r\n";};
     labels(false);{std::ofstream file("tipOfTheday.txt",std::ios::binary);file<<"^FF0000<RED SOURCE TIP>\n";
         for(int i=0;i<16;++i)file<<"tip row "<<i<<"\n";file<<"#SECOND TIP#";}
     g_tipOfTheDay=CTipOfTheDay{};Require(g_tipOfTheDay.Load(9),"Tip rendering data load failed");g_showTipsAtStartup=1;
@@ -86,6 +86,13 @@ void CheckTipWindowUi(QGuiApplication& app,QQuickView& view,QtUiState* state,
     pointer(WM_LBUTTONDOWN,blankX+4,blankY+40);pointer(WM_MOUSEMOVE,blankX+9,blankY+45);pointer(WM_LBUTTONUP,-20,-20);
     Require(tip->m_x==blankX+5 && tip->m_y==blankY+5,"source Tip blank-frame hit did not drag outside titlebar");
     SetRuntimeUiScalePercent(125);capture("tip-125",true);
+    POINT wheelPoint{UiScaleLogicalToRawCoordinate(viewer->m_x + 60), UiScaleLogicalToRawCoordinate(viewer->m_y + 20)};
+    Require(ClientToScreen(g_hMainWnd, &wheelPoint) != FALSE, "Tip wheel screen coordinates unavailable");
+    const int beforeWheel = viewer->GetOffset();
+    WindowProc(g_hMainWnd, WM_MOUSEWHEEL, MAKEWPARAM(0, WHEEL_DELTA),
+        MAKELPARAM(wheelPoint.x, wheelPoint.y));
+    Require(beforeWheel >= 3 && viewer->GetOffset() == beforeWheel - 3,
+        "125 percent Tip wheel did not reach the viewer");
     next=tip->GetButtons()[1];pointer(WM_LBUTTONDOWN,next->m_x+4,next->m_y+4);pointer(WM_LBUTTONUP,next->m_x+4,next->m_y+4);
     Require(tip->GetTipIndex()==1 && viewer->GetOffset()==0 && viewer->GetItems().back()=="SECOND TIP","Tip native next did not update data/reset scroll");capture("tip-next",false);
     auto* check=tip->GetStartupCheckBox();const bool was=check->IsChecked();pointer(WM_LBUTTONDOWN,check->m_x+2,check->m_y+2);
@@ -237,10 +244,10 @@ void CheckTipWindowUi(QGuiApplication& app,QQuickView& view,QtUiState* state,
         g_serviceType = ServiceAmerica;
         g_multiLang = false;
         g_fileMgr.AddPak(artworkArchive.toLocal8Bit().constData());
-        const auto readArtwork = [&](const std::string& name) {
+        const auto readArtwork = [&](const std::string& name, bool transparent = true) {
             const auto key = sourceDirectory + "\\" + name;
-            auto bitmap = shopui::LoadBitmapPixelsFromGameData(key, true);
-            if (!bitmap.IsValid()) bitmap = shopui::LoadBitmapPixelsFromGameData("data\\" + key, true);
+            auto bitmap = shopui::LoadBitmapPixelsFromGameData(key, transparent);
+            if (!bitmap.IsValid()) bitmap = shopui::LoadBitmapPixelsFromGameData("data\\" + key, transparent);
             Require(bitmap.IsValid(), ("Tip archive artwork is missing: " + name).c_str());
             return bitmap;
         };
@@ -269,6 +276,39 @@ void CheckTipWindowUi(QGuiApplication& app,QQuickView& view,QtUiState* state,
             Require(opaquePixels > 20, "Tip archive bitmap fixture has too few opaque pixels");
         };
         SetRuntimeUiScalePercent(100);
+        render();
+        const auto* renderedTitle = Find(view.rootObject(), "sourceTipTitle");
+        Require(renderedTitle && !tip->GetTitle().empty()
+            && renderedTitle->property("text").toString() == QString::fromStdString(tip->GetTitle()),
+            "Tip did not project the localized title");
+        const auto compareFramePixel = [&](const char* name, int x, int y, int dx, int dy) {
+            const auto bitmap = readArtwork(std::string("basic_interface\\") + name, false);
+            const auto pixel = bitmap.pixels[dy * bitmap.width + dx];
+            const QPoint point(tip->m_x + x + dx, tip->m_y + y + dy);
+            Require(native.pixel(point) == pixel && qt.pixel(point) == pixel, name);
+        };
+        compareFramePixel("titlebar_left.bmp", 0, 0, 2, 1);
+        compareFramePixel("titlebar_mid.bmp", 120, 0, 2, 2);
+        compareFramePixel("titlebar_right.bmp", 268, 0, 9, 2);
+        compareFramePixel("itemwin_left.bmp", 0, 17, 1, 7);
+        compareFramePixel("itemwin_right.bmp", 260, 17, 18, 7);
+        compareFramePixel("btnbar_left2.bmp", 0, 151, 1, 27);
+        compareFramePixel("btnbar_mid2.bmp", 21, 151, 2, 27);
+        compareFramePixel("btnbar_right2.bmp", 259, 151, 19, 27);
+        compareFramePixel("itemwin_mid.bmp", 40, 17, 2, 2);
+        Require(tip->HasFrameArtwork(), "Tip frame did not load all nine archive pieces");
+        for (const QPoint offset : {QPoint(0, 0), QPoint(279, 0), QPoint(0, 179), QPoint(279, 179)}) {
+            const auto corner = QPoint(tip->m_x, tip->m_y) + offset;
+            Require(native.pixel(corner) == native.pixel(0, 0) && qt.pixel(corner) == qt.pixel(0, 0),
+                "Tip frame color key obscured the background");
+        }
+        const auto chip = readArtwork("colorchip.bmp", false);
+        const auto color = chip.pixels[2 * chip.width + 2];
+        const QPoint fill(tip->m_x + 220, tip->m_y + 148);
+        Require(tip->GetFrameColor() == (color & 0x00ffffffu)
+            && native.pixel(fill) == color && qt.pixel(fill) == color,
+            "Tip frame did not use color chip (2, 2)");
+
         const std::array bases{"btn_back", "btn_next", "btn_close"};
         for (std::size_t i = 0; i < bases.size(); ++i) {
             const std::string base = bases[i];

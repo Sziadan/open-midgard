@@ -12,6 +12,12 @@ struct TipTextSpan {
 };
 using TipTextRow=std::vector<TipTextSpan>;
 
+struct TipFramePiece {
+    RECT bounds;
+    const shopui::BitmapPixels* bitmap = nullptr;
+    const std::string* uri = nullptr;
+};
+
 class UITipTextViewer : public UIWindow {
 public:
     UITipTextViewer();
@@ -43,6 +49,10 @@ public:
     UITipTextViewer* GetViewer() const {return m_viewer;}
     UIFriendOptionCheckBox* GetStartupCheckBox() const {return m_startup;}
     const std::array<UIFriendOptionButton*,3>& GetButtons() const {return m_buttons;}
+    const std::string& GetTitle() const { return m_title; }
+    u32 GetFrameColor() const { return m_frameColor; }
+    bool HasFrameArtwork() const;
+    std::vector<TipFramePiece> GetFramePieces() const;
     int GetTipIndex() const {return m_index;}
     void OnLBtnDown(int x,int y) override;
     void OnKeyDown(int key) override;
@@ -53,8 +63,13 @@ public:
     msgresult_t SendMsg(UIWindow*,int,msgparam_t,msgparam_t,msgparam_t) override;
 private:
     void ShowCurrentTip();
+    void RefreshFrameSkin(const std::string& skin);
     UITipTextViewer* m_viewer;
     UIFriendOptionCheckBox* m_startup;
     std::array<UIFriendOptionButton*,3> m_buttons{};
+    std::array<shopui::BitmapPixels, 9> m_frame;
+    std::array<std::string, 9> m_frameUris;
+    std::string m_title;
+    u32 m_frameColor = 0xe8e8e8;
     int m_index=0;
 };
