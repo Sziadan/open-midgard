@@ -213,3 +213,26 @@ The C++ controller trace recorded one matching command and one damage result in 
 The C++ runtime deferred basic attacks during the cast startup animation but could send a fresh `0233` during the casting loop. The attack send now waits through both actor states. The focused replay reproduces the premature packet on the previous code, verifies silence in both casting states, and checks that the first standing tick can resume the same target. Subsequent ticks respect the configured attack interval.
 
 Run `packet_stream_replay_checks.exe --companion-actor-skill-only` from the deployment-disabled build with the Qt and MinGW runtime directories on PATH.
+
+#### Live attack queued during a timed cast
+
+The staged `37ede002` client used the isolated selected services with
+sound effects muted. The disposable fixture set Double Strafe's
+`CastTime` to 4500 ms so the attack could be issued during a server
+cast. The server announced an effective 3660 ms cast through `013E`.
+The driver used Mina's learned rank-2 Double Strafe and sent an
+Alt+left attack gesture to the same Poring 420 ms after that announcement.
+
+The high-resolution relay timestamps show a single Double Strafe
+request and no `0233` for Mina and that target before the `01DE`
+result. The result arrived 3677 ms after `013E`. The first attack
+request went out 15 ms later with Mina's GID and the selected target.
+The client exited normally. This verifies attack deferral through a
+live cast using the fixture's extended duration.
+
+The protocol capture and screenshots are retained under
+`build-pk49-current/companion-busy-attack-37ede002-precise/`.
+The client SHA-256 is
+`c10af8b3de283387b2d9c8801898c0a833d589d6abb42e9866c27a8d8d84fa0a`
+and `busy-attack-result.json` has SHA-256
+`19ef012f2acb6db18e0d3d00b72f7dac546740806917f7fb44907e9c05546e2d`.

@@ -7652,3 +7652,10 @@ The isolated packaged Windows client sent one Feed request for Lif.
 The capture shows the feed animation returning to idle, and the
 selected server saved the hunger gain and consumed the food.
 [Feed motion evidence](evidence/PK28-homun-feed.md#packaged-windows-feed-motion)
+
+## 2026-12-04 — PK28 and PK29 live attack after a timed cast
+
+The packaged C++ mercenary controller received a basic attack order
+while Mina was casting Double Strafe. The isolated trace recorded
+the skill result before the first basic attack request.
+[Timed cast evidence](evidence/PK28-PK29-native-companion-ai.md#live-attack-queued-during-a-timed-cast)
