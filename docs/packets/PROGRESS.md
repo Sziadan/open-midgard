@@ -7675,3 +7675,11 @@ stage matched all four identities. The installed OldRO executable
 differed from the staged candidate, so that installation still needs a
 matching deployment and a live acceptance run.
 [Identity check](evidence/PK49.02-live-acceptance-checklist.md#identify-the-candidate)
+
+## 2026-12-04 — PK47.04 historical party, shortcut, item and EXP routes
+
+The June 2009 client reads `07D8` party options and the 38-slot
+`07D9` snapshot. The November 2011 client reads both packets, the
+`07E3` item-list opener, and the `07F6` EXP notice. Both ledgers
+now point to the static receiver evidence and retain the runtime gaps.
+[Historical receiver checks](evidence/PK47.04-later-map-notices.md#original-client-receivers-for-07d8-07d9-07e3-and-07f6)
