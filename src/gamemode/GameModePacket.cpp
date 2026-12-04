@@ -5150,6 +5150,8 @@ void TryPetAttackReaction(CGameMode& mode, const CGameActor& player, u32 targetG
 
 void TryMonsterAttackSpeech(CGameMode& mode, CGameActor& actor, u32 targetGid, int action);
 
+void ApplyLocalDisguiseActionPose(CGameMode& mode, const CGameActor& player, int action, u32 targetGid, int attackMotion);
+
 void HandleActorActionNotify(CGameMode& mode, const PacketView& packet)
 {
     if (!packet.data || mode.m_world == nullptr) {
@@ -5238,6 +5240,9 @@ void HandleActorActionNotify(CGameMode& mode, const PacketView& packet)
             TryMonsterAttackSpeech(mode, *actor, targetGid, action);
         }
         actor->SendMsg(actor, 11, reinterpret_cast<msgparam_t>(actionBlock.data()), 0, 0);
+        if (actor == player) {
+            ApplyLocalDisguiseActionPose(mode, *player, action, targetGid, attackMT);
+        }
     }
 }
 
@@ -7348,6 +7353,34 @@ CGameActor* FindLocalPlayerViewDisguise(CGameMode& mode)
         return nullptr;
     }
     return disguise->second;
+}
+
+void ApplyLocalDisguiseActionPose(CGameMode& mode, const CGameActor& player, int action, u32 targetGid, int attackMotion)
+{
+    auto* const disguise = FindLocalPlayerViewDisguise(mode);
+    if (!disguise || disguise == &player) {
+        return;
+    }
+
+    switch (action) {
+    case 2:
+    case 3:
+        disguise->SetState(player.m_stateId);
+        break;
+    case 0:
+    case 4:
+    case 8:
+    case 9:
+    case 10:
+    case 11:
+        if (targetGid != player.m_gid && player.m_stateId == 2) {
+            // The canonical actor already dispatched the hit. Mirror only its pose.
+            disguise->SetModifyFactorOfmotionSpeed(attackMotion);
+            disguise->SetState(2);
+            disguise->m_roty = player.m_roty;
+        }
+        break;
+    }
 }
 
 void BeginActorDeath(CGameMode& mode, CGameActor& actor, u32 gid)

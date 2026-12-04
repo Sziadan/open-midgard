@@ -7512,3 +7512,7 @@ The isolated player-view fixture verified the public and negated `02ED` spawn ID
 ## 2026-12-04 — PK45.03 player-view disguise movement
 
 The client now turns and relocates the visible disguise with the gameplay actor on `009C`, `01FF`, and `0088`. The muted Windows run verified the turn in place and the selected server's slide and stop at (156,150). [Direction evidence](evidence/PK45.03-actor-direction.md#live-player-view-disguise-direction) [Position evidence](evidence/PK45.03-actor-position-correction.md#live-player-view-disguise-slide-and-stop)
+
+## 2026-12-04 — PK45.03 player-view disguise attack pose
+
+The isolated selected server sent the public and masked SELF `02E1` for one ordinary attack. Windows showed the attack pose on the visible disguise, and the focused replay verified one canonical dispatch and one target hit. [Action evidence](evidence/PK45.02-actor-action-notify.md#live-player-view-disguise-attack-pose)

@@ -106,6 +106,11 @@ void TryMonsterAttackSpeech(CGameMode&, CGameActor&, u32, int)
     // The production monster speech replay covers this action callback.
 }
 
+void ApplyLocalDisguiseActionPose(CGameMode&, const CGameActor&, int, u32, int)
+{
+    // The full actor action replay covers the visible disguise pose.
+}
+
 namespace ro::net {
 const MapReceiveProfile& GetActiveMapReceiveProfile()
 {

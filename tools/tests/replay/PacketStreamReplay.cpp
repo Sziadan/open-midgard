@@ -16740,6 +16740,25 @@ void SelectedActorActionReplay()
     g_session.m_petStatus = oldPetStatus;
     g_session.m_sex = oldSex;
 
+    ActionPlayer disguise;
+    disguise.m_gid = u32{0} - local.m_gid;
+    disguise.m_isPc = 1;
+    world.RegisterActor(&disguise);
+    mode.m_runtimeActors.emplace(disguise.m_gid, &disguise);
+    local.applyActions = true;
+    remote.applyHits = false;
+    const auto priorActions = local.actions.size();
+    const auto priorHits = remote.hits.size();
+    receive(action(local.m_gid, remote.m_gid, 0, 41, 0, 1));
+    Require(disguise.m_stateId == 2 && disguise.m_roty == local.m_roty,
+        "the visible disguise did not mirror the canonical attack pose");
+    receive(action(disguise.m_gid, u32{0} - remote.m_gid, 0, -1, 0, 1));
+    Require(local.actions.size() == priorActions + 1 && remote.hits.size() == priorHits + 1
+            && disguise.actions.empty(),
+        "the disguised attack dispatched the hit more than once");
+    world.UnregisterActor(&disguise);
+    mode.m_runtimeActors.erase(disguise.m_gid);
+
     connection.Disconnect();
     SkillPacketReplayAccess::Restore(oldMode, oldModeType);
     g_session.m_aid = oldAid;
@@ -17744,6 +17763,11 @@ int main(int argc,char** argv){try{
     if(argc>1 && std::string(argv[1])=="--standing-resurrection-only") {StandingResurrectionReplay();CConnection::Cleanup();return 0;}
     if (argc > 1 && std::string_view(argv[1]) == "--selected-movement-only") {
         SelectedLocalMovementReplay();
+        CConnection::Cleanup();
+        return 0;
+    }
+    if (argc > 1 && std::string_view(argv[1]) == "--selected-actor-action-only") {
+        SelectedActorActionReplay();
         CConnection::Cleanup();
         return 0;
     }

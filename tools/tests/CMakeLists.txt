@@ -73,7 +73,7 @@ extract_body(recovery_resolve_color "${packet_source}" "u32 ResolveRecoveryNumbe
 extract_body(recovery_emit_number "${packet_source}" "void EmitRecoveryNumber(" "std::string ToLowerAsciiStatus(")
 extract_body(resurrection_local_actor "${packet_source}" "bool IsLocalPlayerActor(const CGameMode& mode, u32 gid)" "CGameActor* FindRuntimeActorForVanish(")
 extract_body(resurrection_find_actor "${packet_source}" "CGameActor* FindRuntimeActorForVanish(CGameMode& mode, u32 gid)" "CGameActor* FindLocalPlayerViewDisguise(")
-extract_body(resurrection_find_disguise "${packet_source}" "CGameActor* FindLocalPlayerViewDisguise(" "void BeginActorDeath(")
+extract_body(resurrection_find_disguise "${packet_source}" "CGameActor* FindLocalPlayerViewDisguise(CGameMode& mode)\n{" "void ApplyLocalDisguiseActionPose(CGameMode& mode, const CGameActor& player, int action, u32 targetGid, int attackMotion)\n{")
 extract_body(recovery_handler "${packet_source}" "void HandleRecovery(CGameMode& mode, const PacketView& packet)" "void HandleAttackRange(")
 extract_body(resurrection_handler "${packet_source}" "void HandleActorResurrection(CGameMode& mode, const PacketView& packet)" "void LogActorPacketSample(")
 file(WRITE "${CMAKE_CURRENT_BINARY_DIR}/RecoveryResurrectionPacketBodies.inc"

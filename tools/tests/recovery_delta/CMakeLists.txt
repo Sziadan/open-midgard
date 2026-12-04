@@ -29,7 +29,7 @@ recovery_extract(color "u32 ResolveRecoveryNumberColor(" "void EmitRecoveryNumbe
 recovery_extract(number "void EmitRecoveryNumber(" "std::string ToLowerAsciiStatus(")
 recovery_extract(local_actor "bool IsLocalPlayerActor(const CGameMode& mode, u32 gid)" "CGameActor* FindRuntimeActorForVanish(")
 recovery_extract(find_actor "CGameActor* FindRuntimeActorForVanish(CGameMode& mode, u32 gid)" "CGameActor* FindLocalPlayerViewDisguise(")
-recovery_extract(find_disguise "CGameActor* FindLocalPlayerViewDisguise(" "void BeginActorDeath(")
+recovery_extract(find_disguise "CGameActor* FindLocalPlayerViewDisguise(CGameMode& mode)\n{" "void ApplyLocalDisguiseActionPose(CGameMode& mode, const CGameActor& player, int action, u32 targetGid, int attackMotion)\n{")
 recovery_extract(recovery "void HandleRecovery(CGameMode& mode, const PacketView& packet)" "void HandleAttackRange(")
 recovery_extract(resurrection "void HandleActorResurrection(CGameMode& mode, const PacketView& packet)" "void LogActorPacketSample(")
 file(WRITE "${CMAKE_CURRENT_BINARY_DIR}/RecoveryResurrectionPacketBodies.inc"
