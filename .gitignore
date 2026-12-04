@@ -210,3 +210,8 @@ docs/
 doc/
 .cursor/plans/
 **/*.plan.md
+/X64_MILESTONE.md
+/TODO.md
+/ANTI_ALIASING.md
+/cursor_actions_sheet.png
+/extracted_asset_strings.txt
