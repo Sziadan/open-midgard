@@ -7617,3 +7617,10 @@ The actor walking replay now checks all six incomplete `0080` prefixes,
 completion with a coalesced duplicate, and the original client's silent
 removal default for an unrecognized reason.
 [Framing evidence](evidence/PK45.02-actor-vanish.md#production-removal-checks)
+
+## 2026-12-04 — PK49.04 packaged English Tip decoding
+
+The `bf06a06b` Windows client reproduced byte for byte. The 93 staged
+inputs matched the previous package. The isolated Windows capture
+verified world entry, the CP949 right arrow, and Tip navigation.
+[Build and capture provenance](evidence/PK49.04-independent-windows-build.md#windows-candidate-with-corrected-english-tips)
