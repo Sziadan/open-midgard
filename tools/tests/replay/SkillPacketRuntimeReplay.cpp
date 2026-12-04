@@ -1707,6 +1707,35 @@ void ReplaySkillCastAck(const std::string& path)
     Require(fixture.target.m_magicTargetEffect != nullptr,
         "skill cast acknowledgement did not create the target magic effect");
     Require(targetLockEffect, "skill cast acknowledgement did not launch target lock effect 60");
+
+    CPc disguise;
+    disguise.m_gid = u32{0} - fixture.source.m_gid;
+    disguise.m_isPc = 1;
+    fixture.world.RegisterActor(&disguise);
+    fixture.mode.m_runtimeActors.emplace(disguise.m_gid, &disguise);
+    std::array<u8, 6> selfCancel{0xb9, 0x01};
+    auto aliasCast = packets[0].bytes;
+    for (unsigned byte = 0; byte < 4; ++byte) {
+        selfCancel[2 + byte] = static_cast<u8>(fixture.source.m_gid >> (8 * byte));
+        aliasCast[2 + byte] = static_cast<u8>(disguise.m_gid >> (8 * byte));
+    }
+    Require(router.Dispatch(fixture.mode, {0x01B9, 6, selfCancel.data()}),
+        "could not clear the first cast before testing the aliased acknowledgement");
+    const auto announcements = fixture.mode.sentMessages.size();
+    Require(router.Dispatch(fixture.mode, {0x013E, 24, aliasCast.data()})
+            && disguise.m_stateId == 8 && disguise.m_roty == fixture.source.m_roty
+            && disguise.m_skillRechargeEndTick == fixture.source.m_skillRechargeEndTick
+            && disguise.m_skillRechargeGage == nullptr && disguise.m_beginSpellEffect == nullptr
+            && fixture.source.m_beginSpellEffect != nullptr
+            && fixture.mode.sentMessages.size() == announcements + 1,
+        "aliased cast acknowledgement did not mirror the pose or duplicated its UI or effects");
+    Require(router.Dispatch(fixture.mode, {0x01B9, 6, selfCancel.data()})
+            && disguise.m_stateId == 0 && !disguise.m_skillRechargeEndTick
+            && fixture.source.m_stateId == 0 && fixture.source.m_beginSpellEffect == nullptr,
+        "real-ID cast cancellation left a player-view disguise in its casting pose");
+    fixture.mode.m_runtimeActors.erase(disguise.m_gid);
+    fixture.world.UnregisterActor(&disguise);
+
     std::cout << "SkillCastAck opcode=0x013E skill=19 state=8 sourceEffect=12 targetEffect=60 target=2 castMs=1600\n";
 }
 

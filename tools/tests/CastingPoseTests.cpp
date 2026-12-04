@@ -20,6 +20,7 @@ struct UIRechargeGage {
 } gage;
 struct CGameActor {
     int m_stateId=8,m_isMoving=0,m_isMotionFreezed=0,stateChanges=0;
+    int m_isForceState=0,m_isForceState2=0,m_isForceState3=0;
     int m_motionType=0;
     u32 m_stateStartTick=100,m_vanishTime=0,m_skillRechargeStartTick=100;
     std::optional<u32> m_skillRechargeEndTick=10100;
@@ -40,6 +41,7 @@ struct { u32 m_aid = 1; } g_session;
 struct CGameMode {World* m_world=&world;} mode;
 struct PacketView {const u8* data;int packetLength;};
 u32 ReadLE32(const u8* p){return u32(p[0])|(u32(p[1])<<8)|(u32(p[2])<<16)|(u32(p[3])<<24);}
+void ClearLocalDisguiseCastPose(CGameMode&, const CGameActor*) {}
 #include "CastingPoseBodies.inc"
 int main(){
     // A three-frame clip must not drop a ten-second cast to idle.

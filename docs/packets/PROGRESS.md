@@ -7516,3 +7516,7 @@ The client now turns and relocates the visible disguise with the gameplay actor 
 ## 2026-12-04 — PK45.03 player-view disguise attack pose
 
 The isolated selected server sent the public and masked SELF `02E1` for one ordinary attack. Windows showed the attack pose on the visible disguise, and the focused replay verified one canonical dispatch and one target hit. [Action evidence](evidence/PK45.02-actor-action-notify.md#live-player-view-disguise-attack-pose)
+
+## 2026-12-04 — PK45.03 player-view disguise casting
+
+The visible disguise now shows cast and result poses while the gameplay actor owns the cast bar and effects. The isolated Windows Fire Bolt processed one result from paired `01DE` frames. A real-ID `01B9` ended the second cast on the disguise before death. [Cast evidence](evidence/PK45.03-live-disguised-skills.md#live-player-view-disguise-cast-and-cancellation)

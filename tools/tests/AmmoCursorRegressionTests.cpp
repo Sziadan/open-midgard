@@ -157,6 +157,7 @@ void GetSkillActionInfo2(int,int& effect,int& motion,int,int){effect=16;motion=8
 bool IsMonsterSkillActor(CGameActor*){return false;}
 void FaceActorTowardPosition(CGameActor*,vector3d){}
 bool SKILL_INFO::IsGoodSkillForActor(int) { return false; }
+CGameActor* MirrorLocalDisguiseSkillPose(CGameMode&, const CGameActor*, u32){return nullptr;}
 #include "InstantCastBody.inc"
 struct EquipSlotDefLocal {int wearMask,iconX,iconY;};
 struct UIEquipWnd {std::vector<const ITEM_INFO*> BuildSlotAssignments()const;};

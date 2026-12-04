@@ -990,6 +990,9 @@ void HandleNotifyEffect3(CGameMode& mode, const PacketView& packet)
     }
 }
 
+void ClearLocalDisguiseCastPose(CGameMode& mode, const CGameActor* source);
+CGameActor* MirrorLocalDisguiseSkillPose(CGameMode& mode, const CGameActor* source, u32 freezeMs = 0);
+
 void HandleSkillCastCancel(CGameMode& mode, const PacketView& packet)
 {
     if (!packet.data || packet.packetLength != 6 || mode.m_world == nullptr) {
@@ -1011,6 +1014,7 @@ void HandleSkillCastCancel(CGameMode& mode, const PacketView& packet)
         actor->m_isMotionFreezed = 0;
         actor->SetState(0);
     }
+    ClearLocalDisguiseCastPose(mode, actor);
 }
 
 // Ref/GameModePacket.cpp:25976-26125 (0x5A85D0), clif.c:7976.
@@ -5538,13 +5542,18 @@ void HandleSkillCastAck(CGameMode& mode, const PacketView& packet)
         mode.m_world->m_gameObjectList.push_back(scope);
     }
 
+    CGameActor* const disguise = MirrorLocalDisguiseSkillPose(mode, sourceActor,
+        (skillId == 62 || skillId == 57) ? static_cast<u32>((std::max)(castTimeMs, 0)) : 0u);
     if (skillId == 401) {
         sourceActor->SetForceAnimation(96, 0, 0, 96, 0, 0, 0, 0);
+        if (disguise) disguise->SetForceAnimation(96, 0, 0, 96, 0, 0, 0, 0);
         sourceActor->LaunchEffect(402, vector3d{}, 0.0f);
     } else if (skillId == 268) {
         sourceActor->SetForceAnimation(96, 0, 0, 96, 0, 1, static_cast<u32>(castTimeMs) + 1000u, 0);
+        if (disguise) disguise->SetForceAnimation(96, 0, 0, 96, 0, 1, static_cast<u32>(castTimeMs) + 1000u, 0);
     } else if (skillId == 261 || skillId == 1015) {
         sourceActor->SetForceAnimation(96, 0, 0, 96, 0, 0, 0, 0);
+        if (disguise) disguise->SetForceAnimation(96, 0, 0, 96, 0, 0, 0, 0);
     }
 
     DbgLog("[GameMode] skill cast ack src=%u dst=%u skill=%u property=%u castMs=%d cell=(%d,%d)\n",
@@ -5616,6 +5625,7 @@ void DeliverSkillUse(CGameMode& mode, const SkillUseArgs& args, u32 sourceGid, b
     CGameActor* target = args.targetGid != 0 ? ResolveSkillPacketActor(mode, args.targetGid) : nullptr;
     if (source != nullptr) {
         source->SendMsg(source, 37, reinterpret_cast<msgparam_t>(&args), 0, 0);
+        MirrorLocalDisguiseSkillPose(mode, source);
     } else if (mode.m_world != nullptr) {
         if (CSkill* skill = ResolveSkillPacketUnit(mode, sourceGid)) {
             skill->SendMsg(skill, 37, reinterpret_cast<msgparam_t>(&args), 0, 0);
@@ -5801,6 +5811,7 @@ void HandleGroundSkillNotify(CGameMode& mode, const PacketView& packet)
     CGameActor* sourceActor = ResolveSkillAnnouncementSource(mode, srcGid);
     if (sourceActor != nullptr) {
         sourceActor->SendMsg(sourceActor, 38, reinterpret_cast<msgparam_t>(&args), 0, 0);
+        MirrorLocalDisguiseSkillPose(mode, sourceActor);
     }
     if (!IsMonsterSkillActor(sourceActor)) {
         mode.SendMsg(99,
@@ -5920,7 +5931,9 @@ void DeliverUseSkill(CGameMode& mode, u32 sourceGid, u32 targetGid, int skillId,
     // Skill 135 is Cloaking. Ref still returns motion 7, the same cast pose
     // Hide uses, and state 7 blocks walking until that pose finishes. Cloak
     // only changes the option bit; it does not play that pose or its wave.
-    if (!monsterAction && skillId != 135 && skillId != 263 && skillId != 272 && skillId != 273 && skillId != 371 && source != nullptr) {
+    const bool playsSkillPose = source != nullptr && !monsterAction
+        && skillId != 135 && skillId != 263 && skillId != 272 && skillId != 273 && skillId != 371;
+    if (playsSkillPose) {
         int beginEffectId = 16;
         int motion = 7;
         GetSkillActionInfo(skillId, beginEffectId, motion);
@@ -5957,6 +5970,9 @@ void DeliverUseSkill(CGameMode& mode, u32 sourceGid, u32 targetGid, int skillId,
         }
     }
 
+    if (playsSkillPose) {
+        MirrorLocalDisguiseSkillPose(mode, source);
+    }
     if (success) {
         ApplyUseSkillEffects(mode, source, target, skillId, rawLevel, sourceGid, targetGid);
     }
@@ -7380,6 +7396,46 @@ void ApplyLocalDisguiseActionPose(CGameMode& mode, const CGameActor& player, int
             disguise->m_roty = player.m_roty;
         }
         break;
+    }
+}
+
+CGameActor* MirrorLocalDisguiseSkillPose(CGameMode& mode, const CGameActor* source, u32 freezeMs)
+{
+    if (!source || !mode.m_world || source != mode.m_world->m_player) {
+        return nullptr;
+    }
+    auto* const disguise = FindLocalPlayerViewDisguise(mode);
+    if (!disguise || disguise == source) {
+        return nullptr;
+    }
+
+    // The local actor owns the cast bar, announcements and effects.
+    disguise->ClearCastMotionFreeze();
+    disguise->m_targetGid = source->m_targetGid;
+    disguise->m_skillRechargeStartTick = source->m_skillRechargeStartTick;
+    disguise->m_skillRechargeEndTick = source->m_skillRechargeEndTick;
+    disguise->SetState(source->m_stateId);
+    disguise->m_roty = source->m_roty;
+    if (freezeMs != 0) {
+        disguise->ArmCastMotionFreeze(freezeMs, timeGetTime());
+    }
+    return disguise;
+}
+
+void ClearLocalDisguiseCastPose(CGameMode& mode, const CGameActor* source)
+{
+    if (!source || !mode.m_world || source != mode.m_world->m_player) {
+        return;
+    }
+    auto* const disguise = FindLocalPlayerViewDisguise(mode);
+    if (!disguise || disguise == source) {
+        return;
+    }
+    disguise->ClearCastMotionFreeze();
+    disguise->m_skillRechargeEndTick.reset();
+    if (disguise->m_stateId == kGameActorCastingStateId || disguise->m_stateId == kGameActorCastingLoopStateId) {
+        disguise->m_isMotionFreezed = 0;
+        disguise->SetState(0);
     }
 }
 
