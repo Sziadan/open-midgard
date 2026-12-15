@@ -60,8 +60,8 @@ RECT RoomSettingsButton::Bounds() const
 UIChatRoomSettingsWnd::UIChatRoomSettingsWnd(bool change):m_change(change)
 {
     m_id=change?30:27;Create(320,180);const auto client=g_windowMgr.GetChatClientRect();
-    Move(std::clamp<int>((client.right-640)/2+185, 0, (std::max)(0L,client.right-m_w)),
-         std::clamp<int>(300*client.bottom/480, 0, (std::max)(0L,client.bottom-m_h)));
+    Move(std::clamp<int>((client.right-640)/2+185, 0, std::max<int>(0, client.right-m_w)),
+         std::clamp<int>(300*client.bottom/480, 0, std::max<int>(0, client.bottom-m_h)));
     ro::UiMessageStrings table;table.Load();m_caption=table.Get(change?126:125,change?"Room settings":"Create room");
     m_suffix=table.Get(131," people");
     const auto first = m_suffix.find_first_not_of(" \t");
