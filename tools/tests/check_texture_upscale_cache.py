@@ -14,6 +14,14 @@ build = root / "build-mingw-preset" / "upscale-check"
 build.mkdir(parents=True, exist_ok=True)
 source = (root / "src/res/Texture.cpp").read_text()
 body = source[source.index("enum class TextureUpscaleKind"):source.index("void WritePackedPixel")]
+mask = source[source.index("void CTexture::SetCoverageMask"):source.index("bool CTexture::CoversUV")]
+body += """
+struct MaskFixture {
+    int m_maskWidth, m_maskHeight;
+    std::vector<unsigned> m_coverageMask;
+    void SetCoverageMask(const unsigned*, int, int, unsigned);
+};
+""" + mask.replace("CTexture::", "MaskFixture::")
 harness = r'''
 #include <algorithm>
 #include <cmath>
@@ -49,6 +57,17 @@ int main() {
     std::vector<unsigned int> pixels(16 * 16);
     unsigned int random = 17;
     for (auto& p : pixels) { random = random * 1664525u + 1013904223u; p = random; }
+    // Exercise partial final words and reuse after all bits were set.
+    MaskFixture texture;
+    for (int w : {32, 31, 33, 1, 7}) {
+        for (unsigned threshold : {0u, 1u, 128u, 255u, 256u}) {
+            texture.SetCoverageMask(pixels.data(), w, 5, threshold);
+            std::vector<unsigned> reference((w * 5 + 31) / 32);
+            for (int i = 0; i < w * 5; ++i)
+                if ((pixels[i] >> 24) >= threshold) reference[i / 32] |= 1u << (i % 32);
+            if (texture.m_coverageMask != reference) throw std::runtime_error("coverage mask differs");
+        }
+    }
     pixels[0] = 0x00ff00ff; pixels[1] = 0; pixels[2] = 0x80ffffff;
     for (auto algorithm : {TextureUpscaleAlgorithm::Automatic, TextureUpscaleAlgorithm::Xbrz}) {
         settings.textureUpscaleAlgorithm = algorithm;

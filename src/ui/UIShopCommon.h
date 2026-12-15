@@ -622,14 +622,44 @@ inline std::string BuildItemHoverNameText(const ITEM_INFO& item)
     return GetItemDisplayName(item);
 }
 
-inline std::string BuildItemHoverText(const ITEM_INFO& item)
+inline std::string FormatItemHoverText(std::string text, int count)
 {
-    std::string text = BuildItemHoverNameText(item);
     text += ": ";
-    text += std::to_string((std::max)(1, item.m_num));
+    text += std::to_string((std::max)(1, count));
     text += " ea";
     return text;
 }
+
+inline std::string BuildItemHoverText(const ITEM_INFO& item)
+{
+    return FormatItemHoverText(BuildItemHoverNameText(item), item.m_num);
+}
+
+// One entry per visible slot. Metadata is immutable after loading. Producer
+// names for manufactured and forged items can arrive asynchronously.
+struct SlotText {
+    enum class Style { Inventory, Storage, Equipment };
+    void update(const ITEM_INFO& item, Style style)
+    {
+        if (valid && style == previousStyle && item.m_slot[0] != 254 && item.m_slot[0] != 255
+            && item.m_itemName == previous.m_itemName && item.m_num == previous.m_num
+            && item.m_itemType == previous.m_itemType && item.m_isIdentified == previous.m_isIdentified
+            && item.m_refiningLevel == previous.m_refiningLevel
+            && std::equal(item.m_slot, item.m_slot + 4, previous.m_slot)) return;
+
+        previous = item;
+        previousStyle = style;
+        valid = true;
+        const auto name = BuildItemHoverNameText(item);
+        label = style == Style::Inventory ? item.GetDisplayName().substr(0, 6) : name;
+        if (style != Style::Equipment) tooltip = FormatItemHoverText(name, item.m_num);
+    }
+    std::string label, tooltip;
+private:
+    ITEM_INFO previous;
+    Style previousStyle{};
+    bool valid = false;
+};
 
 inline std::string BuildGroundItemHoverText(const std::string& itemNameValue,
     unsigned int itemId,

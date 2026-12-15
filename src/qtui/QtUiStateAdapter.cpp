@@ -1,3 +1,4 @@
+#include <array>
 #include "ui/StatusLayout.h"
 #include "ui/UIChatRoomWnd.h"
 #include "ui/UIChatRoomSettingsWnd.h"
@@ -157,6 +158,18 @@ struct ConvertedRows {
 };
 
 struct QtUiRowCache {
+    struct Shortcut {
+        unsigned id = 0;
+        int count = 0;
+        bool skill = false;
+        bool hovered = false;
+        QString label;
+    };
+    Shortcut shortcut[kShortcutSlotCount];
+    QVariantList shortcutValues;
+    std::vector<std::string> previewText;
+    QString preview;
+    std::array<QString, 6> debugInputs;
     ConvertedRows<ChatLine> chat;
     ConvertedRows<UIItemWnd::DisplaySlot> inventory;
     ConvertedRows<UIStorageWnd::DisplaySlot> storage;
@@ -658,14 +671,14 @@ QString NpcColorCodesToHtml(const std::string& value)
     return html;
 }
 
-QString ResolveShortcutSlotLabel(const SHORTCUT_SLOT* slot)
+QString ResolveShortcutSlotLabel(const SHORTCUT_SLOT* slot, const PLAYER_SKILL_INFO* skill)
 {
     if (!slot || slot->id == 0) {
         return QString();
     }
 
     if (slot->isSkill != 0) {
-        if (const PLAYER_SKILL_INFO* skill = g_session.GetSkillItemBySkillId(static_cast<int>(slot->id))) {
+        if (skill) {
             if (!skill->skillName.empty()) {
                 return ToQString(skill->skillName);
             }
@@ -864,18 +877,23 @@ QString BuildArchitectureNote(RenderBackendType nativeOverlayBackend)
         .arg(backendName);
 }
 
-QString BuildChatPreviewText()
+QString BuildChatPreviewText(QtUiRowCache& cache)
 {
-    const std::vector<UIChatEvent> preview = g_windowMgr.GetChatPreviewEvents(3);
-    if (preview.empty()) {
-        return QStringLiteral("No recent chat events.");
-    }
+    const auto& events = g_windowMgr.GetChatEvents();
+    if (events.empty()) return QStringLiteral("No recent chat events.");
+    const auto first = events.end() - (std::min)(events.size(), size_t{3});
+    if (std::equal(first, events.end(), cache.previewText.begin(), cache.previewText.end(),
+        [](const UIChatEvent& event, const std::string& text) { return event.text == text; }))
+        return cache.preview;
 
     QStringList lines;
-    for (const UIChatEvent& event : preview) {
-        lines.push_back(ToQString(event.text));
+    cache.previewText.clear();
+    for (auto it = first; it != events.end(); ++it) {
+        cache.previewText.push_back(it->text);
+        lines.push_back(ToQString(it->text));
     }
-    return lines.join(QLatin1Char('\n'));
+    cache.preview = lines.join(QLatin1Char('\n'));
+    return cache.preview;
 }
 
 QString BuildMenuModeText()
@@ -1827,7 +1845,7 @@ void PopulateItemSellState(QtUiState* state)
     state->setItemSellButtons(buttons);
 }
 
-void PopulateShortCutState(QtUiState* state)
+void PopulateShortCutState(QtUiState* state, QtUiRowCache& cache)
 {
     if (!state) {
         return;
@@ -1850,43 +1868,40 @@ void PopulateShortCutState(QtUiState* state)
     state->setShortCutRows(shortCutWnd->GetVisibleRowCount());
     state->setShortCutHoverSlot(shortCutWnd->GetHoverSlot());
 
-    QVariantList shortcutSlots;
-    shortcutSlots.reserve(kShortcutSlotCount);
-    for (int slotIndex = 0; slotIndex < kShortcutSlotCount; ++slotIndex) {
-        const int row = slotIndex / kShortcutSlotsPerPage;
-        const int column = slotIndex % kShortcutSlotsPerPage;
-        const int page = row;
-        const int absoluteIndex = page * kShortcutSlotsPerPage + column;
-        QVariantMap slotEntry;
-        slotEntry.insert(QStringLiteral("index"), slotIndex);
-        slotEntry.insert(QStringLiteral("row"), row);
-        slotEntry.insert(QStringLiteral("column"), column);
-        slotEntry.insert(QStringLiteral("hover"), shortCutWnd->GetHoverSlot() == slotIndex);
+    const bool initialize = cache.shortcutValues.isEmpty();
+    if (initialize) cache.shortcutValues.reserve(kShortcutSlotCount);
+    for (int i = 0; i < kShortcutSlotCount; ++i) {
+        const auto* slot = g_session.GetShortcutSlotByAbsoluteIndex(i);
+        const unsigned id = slot ? slot->id : 0;
+        const bool skill = id && slot->isSkill;
+        const auto* learned = skill ? g_session.GetSkillItemBySkillId(static_cast<int>(id)) : nullptr;
+        int count = id ? slot->count : 0;
+        if (skill)
+            count = learned && learned->level > 0 ? std::clamp(count > 0 ? count : learned->level, 1, learned->level) : 0;
 
-        const SHORTCUT_SLOT* slot = g_session.GetShortcutSlotByAbsoluteIndex(absoluteIndex);
-        if (slot && slot->id != 0) {
-            slotEntry.insert(QStringLiteral("occupied"), true);
-            slotEntry.insert(QStringLiteral("isSkill"), slot->isSkill != 0);
-            slotEntry.insert(QStringLiteral("skillId"), slot->isSkill != 0 ? static_cast<int>(slot->id) : 0);
-            slotEntry.insert(QStringLiteral("itemId"), slot->isSkill != 0 ? 0u : slot->id);
-            slotEntry.insert(QStringLiteral("label"), ResolveShortcutSlotLabel(slot));
-            int count = static_cast<int>(slot->count);
-            if (slot->isSkill) {
-                const auto* learned = g_session.GetSkillItemBySkillId(static_cast<int>(slot->id));
-                count = learned && learned->level > 0 ? std::clamp(count > 0 ? count : learned->level, 1, learned->level) : 0;
-            }
-            slotEntry.insert(QStringLiteral("count"), count);
-        } else {
-            slotEntry.insert(QStringLiteral("occupied"), false);
-            slotEntry.insert(QStringLiteral("isSkill"), false);
-            slotEntry.insert(QStringLiteral("skillId"), 0);
-            slotEntry.insert(QStringLiteral("itemId"), 0u);
-            slotEntry.insert(QStringLiteral("label"), QString());
-            slotEntry.insert(QStringLiteral("count"), 0);
-        }
-        shortcutSlots.push_back(slotEntry);
+        // Names and levels may arrive independently of the shortcut packet.
+        const auto label = ResolveShortcutSlotLabel(slot, learned);
+        const bool hovered = shortCutWnd->GetHoverSlot() == i;
+        auto& old = cache.shortcut[i];
+        if (!initialize && old.id == id && old.skill == skill && old.count == count
+            && old.hovered == hovered && old.label == label) continue;
+
+        old = {id, count, skill, hovered, label};
+        QVariantMap entry;
+        entry.insert(QStringLiteral("index"), i);
+        entry.insert(QStringLiteral("row"), i / kShortcutSlotsPerPage);
+        entry.insert(QStringLiteral("column"), i % kShortcutSlotsPerPage);
+        entry.insert(QStringLiteral("hover"), hovered);
+        entry.insert(QStringLiteral("occupied"), id != 0);
+        entry.insert(QStringLiteral("isSkill"), skill);
+        entry.insert(QStringLiteral("skillId"), skill ? static_cast<int>(id) : 0);
+        entry.insert(QStringLiteral("itemId"), skill ? 0u : id);
+        entry.insert(QStringLiteral("label"), label);
+        entry.insert(QStringLiteral("count"), count);
+        if (initialize) cache.shortcutValues.push_back(entry);
+        else cache.shortcutValues[i] = entry;
     }
-    state->setShortCutSlots(shortcutSlots);
+    state->setShortCutSlots(cache.shortcutValues);
 }
 
 void PopulateBasicInfoState(QtUiState* state)
@@ -4842,7 +4857,7 @@ bool QtUiStateAdapter::syncMenu(RenderBackendType activeBackend,
     const QString wallpaperRevision = BuildWallpaperRevisionText();
     const QString renderPath = BuildRenderPathText(nativeOverlayBackend);
     const QString loginStatus = ToQString(g_windowMgr.GetLoginStatus());
-    const QString chatPreview = BuildChatPreviewText();
+    const QString chatPreview = BuildChatPreviewText(*m_rows);
     const QString lastInput = m_state->lastInput();
 
     m_state->setBackendName(backendName);
@@ -4855,13 +4870,12 @@ bool QtUiStateAdapter::syncMenu(RenderBackendType activeBackend,
     m_state->setChatPreview(chatPreview);
     m_state->setSmoothSprites(GetCachedGraphicsSettings().spriteFilter == SpriteFilterMode::Smooth);
     m_state->setUiScale(static_cast<double>(GetConfiguredUiScaleFactor()));
-    m_state->setDebugOverlayData(BuildDebugOverlayData(
-        backendName,
-        modeName,
-        renderPath,
-        loginStatus,
-        chatPreview,
-        lastInput));
+    const std::array<QString, 6> debugInputs{backendName, modeName, renderPath, loginStatus, chatPreview, lastInput};
+    if (m_rows->debugInputs != debugInputs) {
+        m_rows->debugInputs = debugInputs;
+        m_state->setDebugOverlayData(BuildDebugOverlayData(
+            backendName, modeName, renderPath, loginStatus, chatPreview, lastInput));
+    }
     PopulateLoginPanelState(m_state);
     PopulateCharSelectState(m_state);
     PopulateMakeCharState(m_state);
@@ -4892,7 +4906,7 @@ bool QtUiStateAdapter::syncGameplay(CGameMode& mode,
     const QString wallpaperRevision = BuildWallpaperRevisionText();
     const QString renderPath = BuildRenderPathText(nativeOverlayBackend);
     const QString loginStatus = ToQString(g_windowMgr.GetLoginStatus());
-    const QString chatPreview = BuildChatPreviewText();
+    const QString chatPreview = BuildChatPreviewText(*m_rows);
     const QString lastInput = m_state->lastInput();
 
     m_state->setBackendName(backendName);
@@ -4907,13 +4921,12 @@ bool QtUiStateAdapter::syncGameplay(CGameMode& mode,
     m_state->setChatPreview(chatPreview);
     m_state->setSmoothSprites(GetCachedGraphicsSettings().spriteFilter == SpriteFilterMode::Smooth);
     m_state->setUiScale(static_cast<double>(GetConfiguredUiScaleFactor()));
-    m_state->setDebugOverlayData(BuildDebugOverlayData(
-        backendName,
-        modeName,
-        renderPath,
-        loginStatus,
-        chatPreview,
-        lastInput));
+    const std::array<QString, 6> debugInputs{backendName, modeName, renderPath, loginStatus, chatPreview, lastInput};
+    if (m_rows->debugInputs != debugInputs) {
+        m_rows->debugInputs = debugInputs;
+        m_state->setDebugOverlayData(BuildDebugOverlayData(
+            backendName, modeName, renderPath, loginStatus, chatPreview, lastInput));
+    }
     PopulateLoginPanelState(m_state);
     PopulateCharSelectState(m_state);
     PopulateMakeCharState(m_state);
@@ -4926,7 +4939,7 @@ bool QtUiStateAdapter::syncGameplay(CGameMode& mode,
     PopulateItemShopState(m_state);
     PopulateItemPurchaseState(m_state);
     PopulateItemSellState(m_state);
-    PopulateShortCutState(m_state);
+    PopulateShortCutState(m_state, *m_rows);
     PopulateBasicInfoState(m_state);
     PopulateStatusState(m_state);
     PopulateChatWindowState(m_state, *m_rows);

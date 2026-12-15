@@ -31,6 +31,8 @@
 #include <dxgi1_4.h>
 #endif
 #include <algorithm>
+#include <array>
+#include <functional>
 #include <chrono>
 #include <cmath>
 #include <cstddef>
@@ -6337,6 +6339,9 @@ private:
     void DrawFullscreenPostPass(VkPipeline pipeline, VkDescriptorSet descriptorSet, const ModernDrawConstants& constants)
     {
         VkCommandBuffer commandBuffer = GetCurrentCommandBuffer();
+        // Post-processing uses another pipeline layout on this command buffer.
+        m_lastDrawPipeline = VK_NULL_HANDLE;
+        m_lastDrawSet = VK_NULL_HANDLE;
         vkCmdBindPipeline(commandBuffer, VK_PIPELINE_BIND_POINT_GRAPHICS, pipeline);
         vkCmdBindDescriptorSets(commandBuffer, VK_PIPELINE_BIND_POINT_GRAPHICS, m_postPipelineLayout, 0, 1, &descriptorSet, 0, nullptr);
         vkCmdPushConstants(commandBuffer, m_postPipelineLayout, VK_SHADER_STAGE_FRAGMENT_BIT,
@@ -7553,6 +7558,7 @@ private:
         VkImageView texture1View;
         VkSampler sampler;
         VkDescriptorSet descriptorSet;
+        size_t next;
     };
 
     struct SamplerCacheEntry {
@@ -7634,7 +7640,18 @@ private:
             return VK_NULL_HANDLE;
         }
 
-        for (const TextureDescriptorCacheEntry& entry : m_descriptorSetCache) {
+        // One-based chains keep allocations in the existing reusable vector.
+        // Compare all handles on a hit, even when their hashes collide.
+        size_t hash = std::hash<VkImageView>{}(texture0View);
+        const auto combine = [&](size_t value) {
+            hash ^= value + 0x9e3779b9u + (hash << 6) + (hash >> 2);
+        };
+        combine(std::hash<VkImageView>{}(texture1View));
+        combine(std::hash<VkSampler>{}(sampler));
+        auto& head = m_descriptorBuckets[(hash ^ (hash >> 16)) % m_descriptorBuckets.size()];
+        for (size_t i = head; i; ) {
+            const auto& entry = m_descriptorSetCache[i - 1];
+            i = entry.next;
             if (entry.texture0View == texture0View
                 && entry.texture1View == texture1View
                 && entry.sampler == sampler) {
@@ -7676,7 +7693,8 @@ private:
         descriptorWrites[2].pImageInfo = &samplerInfo;
         vkUpdateDescriptorSets(m_device, static_cast<uint32_t>(std::size(descriptorWrites)), descriptorWrites, 0, nullptr);
 
-        m_descriptorSetCache.push_back({ texture0View, texture1View, sampler, descriptorSet });
+        m_descriptorSetCache.push_back({ texture0View, texture1View, sampler, descriptorSet, head });
+        head = m_descriptorSetCache.size();
         return descriptorSet;
     }
 
@@ -8160,8 +8178,14 @@ private:
             return;
         }
 
-        vkCmdBindPipeline(commandBuffer, VK_PIPELINE_BIND_POINT_GRAPHICS, pipeline);
-        vkCmdBindDescriptorSets(commandBuffer, VK_PIPELINE_BIND_POINT_GRAPHICS, m_pipelineLayout, 0, 1, &descriptorSet, 0, nullptr);
+        if (m_lastDrawPipeline != pipeline) {
+            vkCmdBindPipeline(commandBuffer, VK_PIPELINE_BIND_POINT_GRAPHICS, pipeline);
+            m_lastDrawPipeline = pipeline;
+        }
+        if (m_lastDrawSet != descriptorSet) {
+            vkCmdBindDescriptorSets(commandBuffer, VK_PIPELINE_BIND_POINT_GRAPHICS, m_pipelineLayout, 0, 1, &descriptorSet, 0, nullptr);
+            m_lastDrawSet = descriptorSet;
+        }
         vkCmdPushConstants(commandBuffer, m_pipelineLayout, VK_SHADER_STAGE_VERTEX_BIT | VK_SHADER_STAGE_FRAGMENT_BIT,
             0, static_cast<uint32_t>(sizeof(constants)), &constants);
         vkCmdBindVertexBuffers(commandBuffer, 0, 1, &vertexBuffer, &vertexOffset);
@@ -9675,6 +9699,9 @@ private:
             }
         }
         m_descriptorSetCache.clear();
+        m_descriptorBuckets.fill(0);
+        m_lastDrawPipeline = VK_NULL_HANDLE;
+        m_lastDrawSet = VK_NULL_HANDLE;
         // Both the immediate batch and previous frame have completed here.
         // Earlier transfer cleanup can run mid-upload, before the copy is recorded.
         ResetUploadPageCursors(m_textureUploadPages);
@@ -9926,6 +9953,9 @@ private:
     std::vector<VkFramebuffer> m_framebuffers;
     std::vector<VkCommandBuffer> m_commandBuffers;
     std::vector<TextureDescriptorCacheEntry> m_descriptorSetCache;
+    std::array<size_t, 256> m_descriptorBuckets{};
+    VkPipeline m_lastDrawPipeline = VK_NULL_HANDLE;
+    VkDescriptorSet m_lastDrawSet = VK_NULL_HANDLE;
     std::vector<SamplerCacheEntry> m_samplerCache;
     std::vector<PipelineEntry> m_pipelines;
     std::vector<UploadPage> m_textureUploadPages;

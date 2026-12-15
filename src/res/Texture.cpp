@@ -275,6 +275,16 @@ void BuildBilinearUpscale(const unsigned int* src, int srcWidth, int srcHeight, 
     const int dstWidth = srcWidth * scale;
     const int dstHeight = srcHeight * scale;
     dst->resize(static_cast<size_t>(dstWidth) * static_cast<size_t>(dstHeight));
+    struct Column { int x0, x1; unsigned fraction; };
+    std::vector<Column> columns(dstWidth);
+    for (int x = 0; x < dstWidth; ++x) {
+        const int sampleX = x * 256 + 128;
+        const int srcXFixed = sampleX / scale - 128;
+        const int x0 = srcXFixed < 0 ? 0 : (std::min)(srcWidth - 1, srcXFixed / 256);
+        const int x1 = (std::min)(srcWidth - 1, x0 + 1);
+        const unsigned int fx = static_cast<unsigned int>(srcXFixed < 0 ? 0 : srcXFixed & 255);
+        columns[x] = {x0, x1, fx};
+    }
     FilterRows(dstWidth, dstHeight, [&](int first, int last) {
         for (int y = first; y < last; ++y) {
             const int sampleY = y * 256 + 128;
@@ -286,11 +296,7 @@ void BuildBilinearUpscale(const unsigned int* src, int srcWidth, int srcHeight, 
             const unsigned int* row1 = src + static_cast<size_t>(y1) * static_cast<size_t>(srcWidth);
             unsigned int* dstRow = dst->data() + static_cast<size_t>(y) * static_cast<size_t>(dstWidth);
             for (int x = 0; x < dstWidth; ++x) {
-                const int sampleX = x * 256 + 128;
-                const int srcXFixed = sampleX / scale - 128;
-                const int x0 = srcXFixed < 0 ? 0 : (std::min)(srcWidth - 1, srcXFixed / 256);
-                const int x1 = (std::min)(srcWidth - 1, x0 + 1);
-                const unsigned int fx = static_cast<unsigned int>(srcXFixed < 0 ? 0 : srcXFixed & 255);
+                const auto& [x0, x1, fx] = columns[x];
                 unsigned int pixel = LerpPixel(
                     LerpPixel(PixelForUpscale(row0[x0], convertColorKey), PixelForUpscale(row0[x1], convertColorKey), fx),
                     LerpPixel(PixelForUpscale(row1[x0], convertColorKey), PixelForUpscale(row1[x1], convertColorKey), fx),
@@ -406,27 +412,33 @@ void BuildSmoothUpscale(const unsigned int* src, int srcWidth, int srcHeight, in
     }
 
     std::vector<float> horizontal(static_cast<size_t>(dstWidth) * static_cast<size_t>(srcHeight) * 4u);
+    // Horizontal coordinates and weights are identical for every row.
+    // Keep the tap order and float expressions unchanged.
+    struct Column { int indices[4]; float coefficients[4]; };
+    std::vector<Column> columns(dstWidth);
+    for (int x = 0; x < dstWidth; ++x) {
+        const float srcX = (static_cast<float>(x) + 0.5f) / static_cast<float>(scale) - 0.5f;
+        const int x1 = static_cast<int>(std::floor(srcX));
+        const float t = srcX - static_cast<float>(x1);
+        const float t2 = t * t;
+        const float t3 = t2 * t;
+        const float w0 = 0.5f * ((-t3) + (2.0f * t2) - t);
+        const float w1 = 0.5f * ((3.0f * t3) - (5.0f * t2) + 2.0f);
+        const float w2 = 0.5f * ((-3.0f * t3) + (4.0f * t2) + t);
+        const float w3 = 0.5f * (t3 - t2);
+        columns[x] = {{
+            (std::max)(0, (std::min)(srcWidth - 1, x1 - 1)),
+            (std::max)(0, (std::min)(srcWidth - 1, x1)),
+            (std::max)(0, (std::min)(srcWidth - 1, x1 + 1)),
+            (std::max)(0, (std::min)(srcWidth - 1, x1 + 2)),
+        }, { w0, w1, w2, w3 }};
+    }
     FilterRows(dstWidth, srcHeight, [&](int first, int last) {
         for (int y = first; y < last; ++y) {
             const float* srcRow = source.data() + static_cast<size_t>(y) * static_cast<size_t>(srcWidth) * 4u;
             float* dstRow = horizontal.data() + static_cast<size_t>(y) * static_cast<size_t>(dstWidth) * 4u;
             for (int x = 0; x < dstWidth; ++x) {
-                const float srcX = (static_cast<float>(x) + 0.5f) / static_cast<float>(scale) - 0.5f;
-                const int x1 = static_cast<int>(std::floor(srcX));
-                const float t = srcX - static_cast<float>(x1);
-                const float t2 = t * t;
-                const float t3 = t2 * t;
-                const float w0 = 0.5f * ((-t3) + (2.0f * t2) - t);
-                const float w1 = 0.5f * ((3.0f * t3) - (5.0f * t2) + 2.0f);
-                const float w2 = 0.5f * ((-3.0f * t3) + (4.0f * t2) + t);
-                const float w3 = 0.5f * (t3 - t2);
-                const int xs[4] = {
-                    (std::max)(0, (std::min)(srcWidth - 1, x1 - 1)),
-                    (std::max)(0, (std::min)(srcWidth - 1, x1)),
-                    (std::max)(0, (std::min)(srcWidth - 1, x1 + 1)),
-                    (std::max)(0, (std::min)(srcWidth - 1, x1 + 2)),
-                };
-                const float weights[4] = { w0, w1, w2, w3 };
+                const auto& [xs, weights] = columns[x];
                 float* out = dstRow + static_cast<size_t>(x) * 4u;
                 out[0] = out[1] = out[2] = out[3] = 0.0f;
                 for (int tap = 0; tap < 4; ++tap) {
@@ -809,10 +821,14 @@ void CTexture::SetCoverageMask(const unsigned int* pixels, int width, int height
     m_maskWidth = width;
     m_maskHeight = height;
     const size_t count = static_cast<size_t>(width) * height;
-    m_coverageMask.assign((count + 31) / 32, 0);
-    for (size_t i = 0; i < count; ++i)
-        if ((pixels[i] >> 24) >= threshold)
-            m_coverageMask[i / 32] |= 1u << (i % 32);
+    m_coverageMask.resize((count + 31) / 32);
+    for (size_t start = 0; start < count; start += 32) {
+        const size_t bits = (std::min)(size_t{32}, count - start);
+        unsigned word = 0;
+        for (size_t bit = 0; bit < bits; ++bit)
+            word |= static_cast<unsigned>((pixels[start + bit] >> 24) >= threshold) << bit;
+        m_coverageMask[start / 32] = word;
+    }
 }
 
 bool CTexture::CoversUV(float u, float v) const {

@@ -1,3 +1,4 @@
+#include "../../src/ui/ItemGridOrder.h"
 #include <algorithm>
 #include <array>
 #include <cassert>
@@ -173,6 +174,7 @@ namespace inventory_view {
 struct UIItemWnd {
     int m_currentTab=2;
     int GetInventoryItemCount()const;
+    mutable ro::item::ItemGridOrder<ITEM_INFO> m_gridOrder;
     std::vector<const ITEM_INFO*> GetFilteredItems()const;
 };
 #include "AmmoInventoryViewBodies.inc"

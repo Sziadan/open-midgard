@@ -1624,14 +1624,8 @@ void CRenderer::FlushRenderList() {
     m_renderDevice->SetRenderState(D3DRENDERSTATE_ZFUNC, D3DCMP_LESSEQUAL);
 
     
-    struct BlendedFaceEntry {
-        float sortKey;
-        RPFace* face;
-        D3DBLEND srcBlend;
-        D3DBLEND destBlend;
-    };
-
-    std::vector<BlendedFaceEntry> blendedFaces;
+    auto& blendedFaces = m_blendedFaces;
+    blendedFaces.clear();
     blendedFaces.reserve(m_rpAlphaList.size() + m_rpEmissiveList.size() + m_rpAlphaOPSortedList.size());
     for (auto& pair : m_rpAlphaList) {
         blendedFaces.push_back({ pair.first, pair.second, D3DBLEND_SRCALPHA, D3DBLEND_INVSRCALPHA });
@@ -1704,7 +1698,8 @@ void CRenderer::FlushRenderList() {
     // reject the whole layer for textures that do not carry usable alpha.
     m_renderDevice->SetRenderState(D3DRENDERSTATE_COLORKEYENABLE, TRUE);
 
-    std::vector<std::pair<float, RPFace*>> alphaOpFaces;
+    auto& alphaOpFaces = m_alphaOpFaces;
+    alphaOpFaces.clear();
     alphaOpFaces.reserve(m_rpAlphaOPList.size());
     for (RPFace* face : m_rpAlphaOPList) {
         alphaOpFaces.push_back({ resolveAlphaSortKey(face), face });

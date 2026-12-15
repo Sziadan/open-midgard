@@ -3,6 +3,7 @@
 #undef NDEBUG // Keep verification enabled in release test builds.
 #endif
 #include "core/WorkerPool.h"
+#include "ui/ItemGridOrder.h"
 #include "world/MapVisibilityGrid.h"
 #include "world/SpritePixels.h"
 #include <atomic>
@@ -111,7 +112,45 @@ static void checkSpritePixels() {
     }
 }
 
+static void checkItemOrder() {
+    struct Item {
+        unsigned m_itemIndex, id;
+        bool visible;
+        unsigned GetItemId() const { return id; }
+    };
+    ro::item::ItemGridOrder<Item> cache;
+    std::vector<Item> items;
+    auto verify = [&] {
+        std::vector<const Item*> expected;
+        for (auto& item : items) if (item.visible) expected.push_back(&item);
+        std::sort(expected.begin(), expected.end(), [](auto a, auto b) {
+            if (a->m_itemIndex != b->m_itemIndex) return a->m_itemIndex < b->m_itemIndex;
+            return a->id < b->id;
+        });
+        assert(cache.get(items, [](const Item& item) { return item.visible; }) == expected);
+    };
+    verify();
+    for (unsigned i = 0; i < 600; ++i) items.push_back({599 - i, i, true});
+    verify();
+    items = std::vector<Item>(items);
+    verify();
+    std::swap(items[0], items[1]);
+    verify();
+    items[2].visible = false;
+    verify();
+    items[2].visible = true;
+    items[3].visible = false;
+    verify();
+    items[0].m_itemIndex = items[1].m_itemIndex;
+    verify();
+    std::swap(items[0].id, items[1].id);
+    verify();
+    items.clear();
+    verify();
+}
+
 int main() {
+    checkItemOrder();
     checkWorkers();
     checkSpritePixels();
     checkGrid();

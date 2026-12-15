@@ -1,4 +1,5 @@
 #include "RagEffect.h"
+#include <array>
 #include "world/SpritePixels.h"
 
 #include "World.h"
@@ -28324,8 +28325,8 @@ void CRagEffect::SpawnStatusState()
     const int job = g_world.m_player ? g_world.m_player->m_job : 0;
     const bool specialJob = job >= 4046 && job <= 4049;
     const auto& active = g_session.GetActiveStatusIcons();
-    std::vector<int> drawList;
-    drawList.reserve((std::min)(active.size(), size_t{99}));
+    std::array<int, 99> drawList;
+    size_t drawCount = 0;
     int x = 0;
     int y = 0;
     int visibleCount = 0;
@@ -28337,7 +28338,8 @@ void CRagEffect::SpawnStatusState()
                 continue;
             }
             const int drawId = icon.statusType == 42 ? 12 : icon.statusType;
-            if (std::find(drawList.begin(), drawList.end(), drawId) != drawList.end()) {
+            const auto end = drawList.begin() + drawCount;
+            if (std::find(drawList.begin(), end, drawId) != end) {
                 continue;
             }
 
@@ -28362,8 +28364,8 @@ void CRagEffect::SpawnStatusState()
             const char* path = specialJob && entry->specialPath ? entry->specialPath : entry->standardPath;
             prim->m_texture.push_back(g_texMgr.GetTexture(path, false));
 
-            if (drawList.size() < 99) {
-                drawList.push_back(drawId);
+            if (drawCount < drawList.size()) {
+                drawList[drawCount++] = drawId;
                 ++visibleCount;
             }
         }

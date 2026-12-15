@@ -369,9 +369,11 @@ bool CGPak::GetData(const PakPack& pack, void* buffer)
     const unsigned char* raw = m_memFile->read(pack.m_Offset + 46, pack.m_dataSize);
     if (!raw) return false;
 
-    // Ensure decrypt scratch buffer is large enough
-    if (m_pDecBuf.size() < pack.m_dataSize + 8)
-        m_pDecBuf.resize(pack.m_dataSize + 8);
+    // Plain and zlib-only entries read directly from the mapped archive.
+    if (pack.m_type & (0x02 | 0x04)) {
+        const size_t required = static_cast<size_t>(pack.m_dataSize) + 8;
+        if (m_pDecBuf.size() < required) m_pDecBuf.resize(required);
+    }
 
     unsigned char*       dst   = static_cast<unsigned char*>(buffer);
     const uint8_t        mtype = pack.m_type;

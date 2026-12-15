@@ -1627,6 +1627,7 @@ bool UIEquipWnd::GetDisplayDataForQt(DisplayData* outData) const
             && gameMode->m_dragInfo.source == static_cast<int>(DragSource::EquipmentWindow)
             && gameMode->m_dragInfo.itemIndex != 0;
         const std::vector<const ITEM_INFO*> slotItems = BuildSlotAssignments();
+        m_slotText.resize(kEquipSlots.size());
         data.displaySlots.reserve(kEquipSlots.size());
         for (size_t i = 0; i < kEquipSlots.size(); ++i) {
             const int slotX = m_layout.icons[i].x;
@@ -1651,7 +1652,9 @@ bool UIEquipWnd::GetDisplayDataForQt(DisplayData* outData) const
             if (drawItem) {
                 slot.occupied = true;
                 slot.itemId = drawItem->GetItemId();
-                slot.label = shopui::BuildItemHoverNameText(*drawItem);
+                auto& text = m_slotText[i];
+                text.update(*drawItem, shopui::SlotText::Style::Equipment);
+                slot.label = text.label;
             }
             data.displaySlots.push_back(slot);
         }

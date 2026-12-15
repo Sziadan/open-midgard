@@ -95,6 +95,7 @@ private:
     shopui::BitmapPixels m_titleBarLeft;
     shopui::BitmapPixels m_titleBarMid;
     shopui::BitmapPixels m_titleBarRight;
+    mutable std::vector<shopui::SlotText> m_slotText;
     std::unordered_map<unsigned int, shopui::BitmapPixels> m_iconCache;
     int m_hoveredSlot;
     bool m_dragArmed;

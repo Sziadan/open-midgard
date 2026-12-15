@@ -237,6 +237,15 @@ public:
     std::vector<RPFace*> m_rpLMGroundList;
     std::vector<RPFace*> m_rpLMLightList;
     std::vector<std::pair<float, RPFace*>> m_rpAlphaDepthList;
+    struct BlendedFaceEntry {
+        float sortKey;
+        RPFace* face;
+        D3DBLEND srcBlend;
+        D3DBLEND destBlend;
+    };
+
+    std::vector<BlendedFaceEntry> m_blendedFaces;
+    std::vector<std::pair<float, RPFace*>> m_alphaOpFaces;
     std::vector<std::pair<float, RPFace*>> m_rpAlphaList;
     std::vector<std::pair<float, RPFace*>> m_rpAlphaNoDepthList;
     std::vector<std::pair<float, RPFace*>> m_rpEmissiveDepthList;

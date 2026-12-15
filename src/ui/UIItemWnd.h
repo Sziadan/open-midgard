@@ -2,6 +2,7 @@
 
 #include "UIFrameWnd.h"
 #include "UIShopCommon.h"
+#include "ItemGridOrder.h"
 
 #include <array>
 #include <string>
@@ -111,6 +112,7 @@ private:
     int GetInventoryItemCount() const;
     int GetInventorySlotCapacity() const;
     int GetMaxViewOffset(int itemCount) const;
+    mutable ro::item::ItemGridOrder<ITEM_INFO> m_gridOrder;
     std::vector<const ITEM_INFO*> GetFilteredItems() const;
     const shopui::BitmapPixels* GetItemIcon(const ITEM_INFO& item);
     std::string GetTitleText() const;
@@ -134,6 +136,7 @@ private:
     shopui::BitmapPixels m_titleBarBitmap;
     std::array<shopui::BitmapPixels, 3> m_tabBitmaps;
     shopui::BitmapPixels m_hoverBitmap;
+    mutable std::vector<shopui::SlotText> m_slotText;
     std::unordered_map<unsigned int, shopui::BitmapPixels> m_iconCache;
     std::vector<VisibleItem> m_visibleItems;
     bool m_dragArmed;

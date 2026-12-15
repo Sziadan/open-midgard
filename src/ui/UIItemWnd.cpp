@@ -396,15 +396,6 @@ bool CanUseInventoryItemOnDoubleClick(const ITEM_INFO& item)
         || item.IsCard();
 }
 
-std::string BuildShortItemLabel(const ITEM_INFO& item)
-{
-    std::string shortName = item.GetDisplayName();
-    if (shortName.size() > 6) {
-        shortName.resize(6);
-    }
-    return shortName;
-}
-
 void DrawItemSlot(HDC hdc,
     const shopui::BitmapPixels& slotBitmap,
     const shopui::BitmapPixels& hoverBitmap,
@@ -1187,7 +1178,7 @@ bool UIItemWnd::GetDisplayDataForQt(DisplayData* outData) const
     data.maxItemCount = GetInventorySlotCapacity();
     data.viewOffset = m_viewOffset;
 
-    const std::vector<const ITEM_INFO*> filteredItems = GetFilteredItems();
+    const auto& filteredItems = GetFilteredItems();
     data.maxViewOffset = GetMaxViewOffset(data.maxItemCount);
 
     if (m_h > kMiniHeight) {
@@ -1200,6 +1191,7 @@ bool UIItemWnd::GetDisplayDataForQt(DisplayData* outData) const
         const int firstIndex = m_viewOffset * columns;
         const int slotCount = columns * rows;
 
+        m_slotText.resize(static_cast<size_t>(slotCount));
         data.displaySlots.reserve(static_cast<size_t>(slotCount));
         for (int drawIndex = 0; drawIndex < slotCount; ++drawIndex) {
             const int itemIndex = firstIndex + drawIndex;
@@ -1224,8 +1216,10 @@ bool UIItemWnd::GetDisplayDataForQt(DisplayData* outData) const
                 slot.hovered = itemIndex == m_hoveredItemIndex;
                 slot.count = drawItem->m_num;
                 slot.itemId = drawItem->GetItemId();
-                slot.label = BuildShortItemLabel(*drawItem);
-                slot.tooltip = shopui::BuildItemHoverText(*drawItem);
+                auto& text = m_slotText[drawIndex];
+                text.update(*drawItem, shopui::SlotText::Style::Inventory);
+                slot.label = text.label;
+                slot.tooltip = text.tooltip;
             }
             data.displaySlots.push_back(slot);
         }
@@ -1615,28 +1609,10 @@ int UIItemWnd::GetMaxViewOffset(int itemCount) const
 
 std::vector<const ITEM_INFO*> UIItemWnd::GetFilteredItems() const
 {
-    std::vector<const ITEM_INFO*> out;
-    const std::list<ITEM_INFO>& items = g_session.GetInventoryItems();
-    out.reserve(items.size());
-    for (const ITEM_INFO& item : items) {
-        if (item.m_wearLocation != 0 && item.m_itemType != 10) {
-            continue;
-        }
-        if (ItemBelongsToTab(item, m_currentTab)) {
-            out.push_back(&item);
-        }
-    }
-
-    std::sort(out.begin(), out.end(), [](const ITEM_INFO* lhs, const ITEM_INFO* rhs) {
-        if (!lhs || !rhs) {
-            return lhs < rhs;
-        }
-        if (lhs->m_itemIndex != rhs->m_itemIndex) {
-            return lhs->m_itemIndex < rhs->m_itemIndex;
-        }
-        return lhs->GetItemId() < rhs->GetItemId();
+    return m_gridOrder.get(g_session.GetInventoryItems(), [this](const ITEM_INFO& item) {
+        return (item.m_wearLocation == 0 || item.m_itemType == 10)
+            && ItemBelongsToTab(item, m_currentTab);
     });
-    return out;
 }
 
 const shopui::BitmapPixels* UIItemWnd::GetItemIcon(const ITEM_INFO& item)

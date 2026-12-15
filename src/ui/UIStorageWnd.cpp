@@ -1133,7 +1133,7 @@ bool UIStorageWnd::GetDisplayDataForQt(DisplayData* outData) const
     data.maxItemCount = GetInventorySlotCapacity();
     data.viewOffset = m_viewOffset;
 
-    const std::vector<const ITEM_INFO*> filteredItems = GetFilteredItems();
+    const auto& filteredItems = GetFilteredItems();
     data.maxViewOffset = GetMaxViewOffset(static_cast<int>(filteredItems.size()));
 
     if (m_h > kMiniHeight) {
@@ -1142,6 +1142,7 @@ bool UIStorageWnd::GetDisplayDataForQt(DisplayData* outData) const
         const int firstIndex = m_viewOffset * columns;
         const int slotCount = columns * rows;
 
+        m_slotText.resize(static_cast<size_t>(slotCount));
         data.displaySlots.reserve(static_cast<size_t>(slotCount));
         for (int drawIndex = 0; drawIndex < slotCount; ++drawIndex) {
             const int itemIndex = firstIndex + drawIndex;
@@ -1163,8 +1164,10 @@ bool UIStorageWnd::GetDisplayDataForQt(DisplayData* outData) const
                 slot.hovered = itemIndex == m_hoveredItemIndex;
                 slot.count = drawItem->m_num;
                 slot.itemId = drawItem->GetItemId();
-                slot.label = shopui::GetItemDisplayName(*drawItem);
-                slot.tooltip = shopui::BuildItemHoverText(*drawItem);
+                auto& text = m_slotText[drawIndex];
+                text.update(*drawItem, shopui::SlotText::Style::Storage);
+                slot.label = text.label;
+                slot.tooltip = text.tooltip;
             }
             data.displaySlots.push_back(slot);
         }
@@ -1530,27 +1533,11 @@ void UIStorageWnd::UpdateScrollFromThumbPosition(int globalY, int itemCount)
     m_viewOffset = ((clampedTop - minTop) * maxOffset) / denominator;
 }
 
-std::vector<const ITEM_INFO*> UIStorageWnd::GetFilteredItems() const
+const std::vector<const ITEM_INFO*>& UIStorageWnd::GetFilteredItems() const
 {
-    std::vector<const ITEM_INFO*> out;
-    const std::list<ITEM_INFO>& items = g_session.GetStorageItems();
-    out.reserve(items.size());
-    for (const ITEM_INFO& item : items) {
-        if (ItemBelongsToTab(item, m_currentTab)) {
-            out.push_back(&item);
-        }
-    }
-
-    std::sort(out.begin(), out.end(), [](const ITEM_INFO* lhs, const ITEM_INFO* rhs) {
-        if (!lhs || !rhs) {
-            return lhs < rhs;
-        }
-        if (lhs->m_itemIndex != rhs->m_itemIndex) {
-            return lhs->m_itemIndex < rhs->m_itemIndex;
-        }
-        return lhs->GetItemId() < rhs->GetItemId();
+    return m_gridOrder.get(g_session.GetStorageItems(), [this](const ITEM_INFO& item) {
+        return ItemBelongsToTab(item, m_currentTab);
     });
-    return out;
 }
 
 const shopui::BitmapPixels* UIStorageWnd::GetItemIcon(const ITEM_INFO& item)

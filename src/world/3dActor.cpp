@@ -335,11 +335,11 @@ bool ProjectPoint(const CRenderer& renderer, const matrix& viewMatrix, const vec
     return true;
 }
 
-float MapFaceDepthBias(const C3dMesh& mesh, const face3d& face, size_t faceIndex, const matrix& nodeWorld)
+float MapFaceDepthBias(const vector3d* world, const face3d& face, size_t faceIndex)
 {
-    const vector3d origin = TransformPoint(nodeWorld, mesh.m_vert[face.vertindex[0]]);
-    const vector3d edgeU = SubtractVec3(TransformPoint(nodeWorld, mesh.m_vert[face.vertindex[1]]), origin);
-    const vector3d edgeV = SubtractVec3(TransformPoint(nodeWorld, mesh.m_vert[face.vertindex[2]]), origin);
+    const vector3d origin = world[face.vertindex[0]];
+    const vector3d edgeU = SubtractVec3(world[face.vertindex[1]], origin);
+    const vector3d edgeV = SubtractVec3(world[face.vertindex[2]], origin);
     const vector3d normal = NormalizeVec3(CrossVec3(edgeU, edgeV));
     const float absX = std::fabs(normal.x);
     const float absY = std::fabs(normal.y);
@@ -675,15 +675,20 @@ void C3dNode::Render(const matrix& parentWorld, const matrix& viewMatrix, bool f
     if (m_mesh) {
         // Faces copy projected vertices into the render queue before child
         // traversal, so these buffers can serve successive nodes on this thread.
+        thread_local std::vector<vector3d> worldVerts;
         thread_local std::vector<tlvertex3d> projectedVerts;
         thread_local std::vector<unsigned char> validProjectedVerts;
         thread_local std::vector<vector2d> uvScaleByTextureSlot;
+        // The depth bias uses these exact positions again for each triangle.
+        if (depthBias > 0.0f) worldVerts.resize(m_mesh->m_vert.size());
         projectedVerts.resize(m_mesh->m_vert.size());
         validProjectedVerts.resize(m_mesh->m_vert.size());
         // Capture the data pointers, not the thread-local vectors.
-        auto project = [&, output = projectedVerts.data(), valid = validProjectedVerts.data()](int first, int last) {
+        auto project = [&, world = depthBias > 0.0f ? worldVerts.data() : nullptr,
+                        output = projectedVerts.data(), valid = validProjectedVerts.data()](int first, int last) {
             for (int i = first; i < last; ++i) {
                 const vector3d worldVertex = TransformPoint(nodeWorld, m_mesh->m_vert[i]);
+                if (world) world[i] = worldVertex;
                 valid[i] = ProjectPoint(g_renderer, viewMatrix, worldVertex, &output[i]) ? 1u : 0u;
             }
         };
@@ -752,7 +757,7 @@ void C3dNode::Render(const matrix& parentWorld, const matrix& viewMatrix, bool f
             }
 
             if (depthBias > 0.0f) {
-                const float faceDepthBias = depthBias + MapFaceDepthBias(*m_mesh, face, faceIndex, nodeWorld);
+                const float faceDepthBias = depthBias + MapFaceDepthBias(worldVerts.data(), face, faceIndex);
                 for (int corner = 0; corner < 3; ++corner) {
                     ApplyMapDepthBias(projected[corner], faceDepthBias);
                 }
