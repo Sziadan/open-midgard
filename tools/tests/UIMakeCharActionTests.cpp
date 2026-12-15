@@ -1,3 +1,4 @@
+#include "../../src/ui/MakeCharLayout.h"
 #include <cassert>
 #include <cstdint>
 #include <string>
@@ -40,27 +41,10 @@ struct ModeMgr {
 struct UIWindowMgr { void* m_editWindow = nullptr; } g_windowMgr;
 void PlayUiButtonSound() {}
 
-constexpr int kMakeCharOkX = 483;
 constexpr int kMakeCharNameLeft = 62;
 constexpr int kMakeCharNameTop = 244;
 constexpr int kMakeCharNameWidth = 100;
 constexpr int kMakeCharNameHeight = 18;
-constexpr int kMakeCharOkY = 318;
-constexpr int kMakeCharOkW = 44;
-constexpr int kMakeCharOkH = 22;
-constexpr int kMakeCharCancelX = 530;
-constexpr int kMakeCharCancelY = 318;
-constexpr int kMakeCharCancelW = 44;
-constexpr int kMakeCharCancelH = 22;
-constexpr int kMakeCharStatIds[6] = {139, 142, 140, 144, 141, 143};
-constexpr int kMakeCharStatX[6] = {270, 270, 190, 349, 349, 190};
-constexpr int kMakeCharStatY[6] = {50, 244, 104, 190, 104, 190};
-constexpr int kMakeCharHairIds[3] = {161, 160, 213};
-constexpr int kMakeCharHairX[3] = {48, 130, 89};
-constexpr int kMakeCharHairY[3] = {135, 135, 101};
-constexpr int kMakeCharSmallButtonW = 16;
-constexpr int kMakeCharSmallButtonH = 14;
-
 struct UIMakeCharWnd {
     struct QtButtonDisplay { int id = 0; int x = 0; int y = 0; int width = 0; int height = 0; bool pressed = false; const char* label = nullptr; };
     int m_x = 100;
@@ -78,8 +62,7 @@ struct UIMakeCharWnd {
     void OnCreate(int, int) {}
     void Invalidate() {}
     void RebuildPreview() {}
-    int GetQtButtonCount() const { return 11; }
-    bool GetQtButtonBitmap(int, const unsigned int**, int*, int*) { return false; }
+    int GetQtButtonCount() const { return makeCharLayout::buttonCount; }
     bool HandleQtMouseDown(int, int);
     bool HandleQtMouseUp(int, int);
     bool GetQtButtonDisplayForQt(int, QtButtonDisplay*) const;
@@ -93,8 +76,9 @@ struct UIMakeCharWnd {
 int main()
 {
     UIMakeCharWnd window;
-    const int okX = window.m_x + kMakeCharOkX + kMakeCharOkW / 2;
-    const int okY = window.m_y + kMakeCharOkY + kMakeCharOkH / 2;
+    const auto& ok = makeCharLayout::buttons[9];
+    const int okX = window.m_x + ok.x + ok.width / 2;
+    const int okY = window.m_y + ok.y + ok.height / 2;
     assert(window.HandleQtMouseDown(okX, okY));
     assert(window.HandleQtMouseUp(okX, okY));
     assert(g_modeMgr.calls.size() == 3);
@@ -105,8 +89,9 @@ int main()
     assert(g_modeMgr.calls[2].id == CLoginMode::LoginMsg_CreateCharacter);
 
     g_modeMgr = {};
-    const int cancelX = window.m_x + kMakeCharCancelX + kMakeCharCancelW / 2;
-    const int cancelY = window.m_y + kMakeCharCancelY + kMakeCharCancelH / 2;
+    const auto& cancel = makeCharLayout::buttons[10];
+    const int cancelX = window.m_x + cancel.x + cancel.width / 2;
+    const int cancelY = window.m_y + cancel.y + cancel.height / 2;
     assert(window.HandleQtMouseDown(cancelX, cancelY));
     assert(window.HandleQtMouseUp(cancelX, cancelY));
     assert(g_modeMgr.calls.size() == 1);
@@ -115,5 +100,33 @@ int main()
     g_modeMgr = {};
     assert(window.HandleQtMouseDown(okX, okY));
     assert(window.HandleQtMouseUp(window.m_x + 300, window.m_y + 300));
+    assert(g_modeMgr.calls.empty());
+
+    const auto click = [&](int id) {
+        for (const auto& b : makeCharLayout::buttons) {
+            if (b.id != id) continue;
+            const int x = window.m_x + b.x + b.width / 2;
+            const int y = window.m_y + b.y + b.height / 2;
+            assert(window.HandleQtMouseDown(x, y));
+            assert(window.HandleQtMouseUp(x, y));
+            return;
+        }
+        assert(false);
+    };
+    constexpr int opposite[] = {3, 5, 4, 0, 2, 1};
+    for (int i = 0; i < 6; ++i) {
+        for (int& value : window.m_stats) value = 5;
+        for (int step = 1; step <= 5; ++step) {
+            click(139 + i);
+            const int delta = step < 5 ? step : 4;
+            for (int j = 0; j < 6; ++j)
+                assert(window.m_stats[j] == (j == i ? 5 + delta : j == opposite[i] ? 5 - delta : 5));
+        }
+    }
+    window.m_hairIdx = 1;
+    window.m_hairColor = 8;
+    click(161); assert(window.m_hairIdx == 25);
+    click(160); assert(window.m_hairIdx == 1);
+    click(213); assert(window.m_hairColor == 0);
     assert(g_modeMgr.calls.empty());
 }

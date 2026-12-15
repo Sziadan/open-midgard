@@ -74,12 +74,18 @@ private:
 };
 
 // Source menu18 has a conflicting port NPC owner ID. Keep a dedicated owner;
-// logical entries are paired 7px source rows (14px per action), without separators.
+// Action indices retain source order; presentation uses shared compact rows.
 class UIChatRoomMenuWnd : public UIWindow {
 public:
     UIChatRoomMenuWnd(const std::vector<RoomMenuItem>& items,int x,int y,bool sourceModeCaller=false);
     const std::vector<RoomMenuItem>& GetItems() const { return m_items; }
     int GetHoverIndex() const { return m_hover; }
+    void BindActor(u32 actorId) { m_actorId=actorId; }
+    u32 GetActorId() const { return m_actorId; }
+    RECT GetItemRect(int index) const;
+    int GetItemIndexAtPoint(int x, int y) const;
+    void OnKeyDown(int virtualKey) override;
+    bool CanReceiveKeyInput() const override { return true; }
     void OnDraw() override;
     void OnLBtnDown(int,int) override {}
     void OnLBtnUp(int x,int y) override;
@@ -89,4 +95,5 @@ private:
     std::vector<RoomMenuItem> m_items;
     int m_hover=-1;
     bool m_sourceModeCaller=false;
+    u32 m_actorId=0;
 };

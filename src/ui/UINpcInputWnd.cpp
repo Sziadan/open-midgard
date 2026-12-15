@@ -568,7 +568,6 @@ bool UINpcInputWnd::SubmitCurrentText()
 
     if (sent) {
         HideInput();
-        PlayUiButtonSound();
     }
     return sent;
 }
@@ -614,7 +613,6 @@ void UINpcInputWnd::CancelInput()
 
     const u32 npcId = m_npcId;
     if (g_modeMgr.SendMsg(CGameMode::GameMsg_RequestNpcCloseDialog, npcId, 0, 0) != 0) {
-        PlayUiButtonSound();
         g_windowMgr.CloseNpcDialogWindows();
     }
 }

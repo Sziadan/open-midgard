@@ -17,8 +17,13 @@ Rectangle {
         height: gauge.height
         color: gauge.fillColor
         radius: gauge.radius
+        Rectangle {
+            visible: parent.height >= 8 && parent.width > 6
+            x: 2; y: 1; width: Math.max(0, parent.width - 4)
+            height: 2; radius: 1; color: theme.systemPressed
+        }
     }
-    Text {
+    RoLabel {
         visible: gauge.showText
         x: 7
         anchors.verticalCenter: parent.verticalCenter
@@ -36,8 +41,8 @@ Rectangle {
         width: Math.min(parent.width - 38, gaugeValue.implicitWidth + 10)
         height: parent.height - 4
         radius: 3
-        color: "#edffffff"
-        Text {
+        color: theme.gaugeHighlight
+        RoLabel {
             id: gaugeValue
             anchors.fill: parent
             text: gauge.valueText

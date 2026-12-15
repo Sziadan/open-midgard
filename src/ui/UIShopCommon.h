@@ -618,8 +618,8 @@ inline std::string GetItemDisplayName(const ITEM_INFO& item, bool includeSlotSuf
 
 inline std::string BuildItemHoverNameText(const ITEM_INFO& item)
 {
-    // Primary GetItemName does not append GetSocketNumber; list consumers do so explicitly.
-    return GetItemDisplayName(item, false);
+    // Use the same slot suffix as Item Info, before any quantity text.
+    return GetItemDisplayName(item);
 }
 
 inline std::string BuildItemHoverText(const ITEM_INFO& item)

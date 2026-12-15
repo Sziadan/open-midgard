@@ -263,7 +263,7 @@ void CheckPetWindowUi(QGuiApplication& app,QQuickView& view,QtUiState* state,
             Require(menu.value("visible").toBool() && menu.value("rows").toList().size()==4
                 && qRound(menuBounds.left())==UiScaleLogicalToRawCoordinate(window->GetCommandMenu()->m_x)
                 && qRound(menuBounds.top())==UiScaleLogicalToRawCoordinate(window->GetCommandMenu()->m_y)
-                && qRound(menuItem->width())==110 && qRound(menuItem->height())==64
+                && qRound(menuItem->width())==window->GetCommandMenu()->m_w && qRound(menuItem->height())==window->GetCommandMenu()->m_h
                 && menuItem->z()>owner->z(),"actual QML pet command menu geometry/layer differs");
         }else Require(!data.contains("menu") || !data.value("menu").toMap().value("visible").toBool(),
             "QML pet menu visible without native menu owner");
@@ -285,21 +285,26 @@ void CheckPetWindowUi(QGuiApplication& app,QQuickView& view,QtUiState* state,
                     +native.pixelColor(p).name().toStdString()+" qml="+qml.pixelColor(p).name().toStdString()
                     +" expected="+expected.name().toStdString()).c_str());
         };
-        same(sample(window->m_x+1,window->m_y+1),titleColor,"title-left source art");
-        same(sample(window->m_x+60,window->m_y+30),QColor("white"),"body fill");
+        Require(native.pixelColor(sample(window->m_x+1,window->m_y+1))==titleColor,"native title art differs");
+        Require(qml.pixelColor(sample(window->m_x+250,window->m_y+8))==QColor("#3967ab"),"pet Qt header did not use shared chrome");
+        Require(native.pixelColor(sample(window->m_x+60,window->m_y+30))==QColor("white")
+            && qml.pixelColor(sample(window->m_x+60,window->m_y+30)).lightness()>200,"pet body fill differs");
         if(g_session.m_petStatus.job==1002){
             same(sample(window->m_x+5,window->m_y+87),QColor("#00ff00"),"fallback portrait left clamp");
-            same(sample(window->m_x+5,window->m_y+91),QColor("white"),"fallback portrait flip");
-            same(sample(window->m_x+5,window->m_y+95),QColor(127,255,127),"fallback portrait RGBA premultiplication");
-            same(sample(window->m_x+5,window->m_y+162),QColor("#181b20"),"fallback portrait parent clip");
+            Require(native.pixelColor(sample(window->m_x+5,window->m_y+91))==QColor("white")
+                && qml.pixelColor(sample(window->m_x+5,window->m_y+91)).lightness()>200,"transparent portrait row obscures themed surface");
+            Require(native.pixelColor(sample(window->m_x+5,window->m_y+95))==QColor(127,255,127)
+                && qml.pixelColor(sample(window->m_x+5,window->m_y+95)).green()>220,"pet portrait RGBA compositing differs");
+            Require(native.pixelColor(sample(window->m_x+5,window->m_y+162))==QColor("#181b20")
+                && qml.pixelColor(sample(window->m_x+5,window->m_y+162)).green()<100,"pet portrait escaped its viewport");
         }else same(sample(window->m_x+15,window->m_y+31),QColor("#e020d0"),"portrait source art");
         if(!edit.value("visible").toBool())same(sample(window->m_x-99,window->m_y-99),QColor("#181b20"),"hidden pet child parent clip");
         if(window->GetCommandMenu()){
             const auto& commandMenu=*window->GetCommandMenu();
             Require(commandMenu.GetSelection()==1,"pet menu hover selection was not projected");
-            const QPoint selectedRow=sample(commandMenu.m_x+105,commandMenu.m_y+24);
-            Require(native.pixelColor(selectedRow)==QColor("#32c8c8")
-                && qml.pixelColor(selectedRow)==QColor("#32c8c8"),
+            const QPoint selectedRow=sample(commandMenu.m_x+105,commandMenu.GetItemRect(1).top+8);
+            Require(native.pixelColor(selectedRow)==QColor("#edf2f6")
+                && qml.pixelColor(selectedRow)==QColor("#e0f2ff"),
                 "pet command menu selected-row native/QML artwork sample differs");
         }
         if(modal){
@@ -309,13 +314,18 @@ void CheckPetWindowUi(QGuiApplication& app,QQuickView& view,QtUiState* state,
             const auto& cancelButton=g_windowMgr.m_roomMessageBox->GetCancelButton();
             const QPoint buttonSample=sample(g_windowMgr.m_roomMessageBox->m_x+cancelButton.x+cancelButton.bitmaps[0].width/2,
                 g_windowMgr.m_roomMessageBox->m_y+cancelButton.y+cancelButton.bitmaps[0].height/2);
-            same(buttonSample,QColor("#a0c080"),"confirmation cancel source art");
+            Require(native.pixelColor(buttonSample)==QColor("#a0c080"),"native confirmation cancel source art differs");
+            // Qt confirmations share themed controls, while native fallback keeps skin art.
+            auto* modernCancel=Find(view.rootObject(),"sourceRoomValidationCancel");
+            Require(modernCancel && modernCancel->isVisible()
+                && modernCancel->property("color").value<QColor>()==QColor("#f7fbff"),
+                "Qt confirmation did not use shared button presentation");
         }
         if(!modal){
             const auto& close=window->GetButtons()[0]->GetButton();
             const QPoint closeSample=sample(window->GetButtons()[0]->m_x+5,window->GetButtons()[0]->m_y+5);
             const QColor closeColor=window->GetButtons()[0]->GetVisualState()==0?QColor("#308040"):QColor("#50b060");
-            same(closeSample,closeColor,"close button artwork");
+            Require(native.pixelColor(closeSample)==closeColor,"native close button artwork differs");
             Require(!close.uris[window->GetButtons()[0]->GetVisualState()].empty(),"pet close button source URI absent");
         }
         ++frames;
@@ -384,12 +394,12 @@ void CheckPetWindowUi(QGuiApplication& app,QQuickView& view,QtUiState* state,
     Require(g_windowMgr.m_captureWindow==command,"capture notification naming the game window cancelled the pet command press");
     pointer(WM_LBUTTONUP,commandX,commandY);
     auto* menu=window->GetCommandMenu();
-    Require(menu && menu->m_show && menu->m_x==wx+160 && menu->m_y==wy+44,
+    Require(menu && menu->m_show && menu->m_x==wx+160 && menu->m_y==wy+62,
         "actual manager input did not open source pet command menu");
-    pointer(WM_MOUSEMOVE,menu->m_x+100,menu->m_y+24);
+    pointer(WM_MOUSEMOVE,menu->m_x+100,menu->GetItemRect(1).top+8);
     Require(menu->GetSelection()==1,"native pet menu input did not hover second command");
     capture("pet-command-menu",false);
-    pointer(WM_LBUTTONDOWN,menu->m_x+100,menu->m_y+24);
+    pointer(WM_LBUTTONDOWN,menu->m_x+100,menu->GetItemRect(1).top+8);
     Require(g_windowMgr.m_captureWindow==menu && GetCapture()==g_hMainWnd,"pet popup did not acquire native capture");
     WindowProc(g_hMainWnd,WM_CANCELMODE,0,0);
     Require(!g_windowMgr.m_captureWindow && GetCapture()!=g_hMainWnd && window->GetCommandMenu()==menu,"pet popup cancel mode retained capture or destroyed its owner");

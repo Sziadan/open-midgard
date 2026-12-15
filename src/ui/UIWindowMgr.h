@@ -335,6 +335,7 @@ public:
     bool CanRouteQtChatInput() const;
     void CloseNpcDialogWindows();
     void ClosePlayerContextMenu();
+    void RetireActorMenus(u32 actorId);
     void CloseNpcShopWindows();
     void CloseNpcShopQuantityPrompt();
     void CloseStorageWindows();

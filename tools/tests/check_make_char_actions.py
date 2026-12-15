@@ -37,7 +37,7 @@ def main():
         environment = os.environ.copy()
         environment['PATH'] = str(Path(compiler).resolve().parent) + os.pathsep + environment.get('PATH', '')
         subprocess.run([str(executable)], check=True, env=environment)
-    print('Production character-creation handlers: matched confirm/cancel releases and name/stat submit data passed')
+    print('Production character-creation handlers: stat transfers, bounds, hair cycling, confirm/cancel and submit data passed')
 
 
 if __name__ == '__main__':

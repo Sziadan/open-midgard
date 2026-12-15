@@ -1504,6 +1504,7 @@ bool PopulateSharedPlayerBillboardFrame(CPc& actor,
         bodyAction,
         motionIndex,
         true);
+    stripTexture->SetCoverageMask(stripPixels.data(), kPlayerBillboardComposeWidth, kPlayerBillboardComposeHeight, 128);
     stripTexture->Update(0,
         0,
         kPlayerBillboardComposeWidth,
@@ -9477,6 +9478,8 @@ bool CPc::EnsureBillboardTexture(float cameraLongitude)
         headMotion,
         usePlayerStyleBillboard);
 
+    if (usePlayerStyleBillboard || this == g_world.m_player)
+        m_billboardTexture->SetCoverageMask(pixels.data(), composeWidth, composeHeight, 128);
     m_billboardTexture->Update(0,
         0,
         composeWidth,

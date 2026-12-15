@@ -2,6 +2,7 @@
 #include <vector>
 
 #define FRAME_QUEUES(X) \
+    X(m_actorSprites) X(m_mapFaces) \
     X(m_rpFaceList) X(m_rpLMGroundList) X(m_rpLMLightList) X(m_rpRawList) \
     X(m_rpAlphaDepthList) X(m_rpAlphaList) X(m_rpAlphaNoDepthList) \
     X(m_rpEmissiveDepthList) X(m_rpEmissiveList) X(m_rpEmissiveNoDepthList) \

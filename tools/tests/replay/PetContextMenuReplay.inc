@@ -18,16 +18,38 @@
         Require(!g_windowMgr.m_petInfoWnd && !g_windowMgr.m_chatRoomMenuWnd,"pet context fixture needs fresh owners");
         const auto open=[&](){Require(mode.OpenPetContextMenu(&actor,123,234),"actual owned pet context producer failed");};
         const auto ExpectFrame=[&](decltype(peer.peer.value),std::initializer_list<u8> expected){Require(peer.ReceiveExact(expected.size())==std::vector<u8>(expected),"pet context request frame differs");};
-        const auto select=[&](int row){open();auto* menu=g_windowMgr.m_chatRoomMenuWnd;g_windowMgr.OnLBtnDown(menu->m_x+3,menu->m_y+row*14+2);g_windowMgr.OnLBtnUp(menu->m_x+3,menu->m_y+row*14+2);};
+        const auto select=[&](int row){open();auto* menu=g_windowMgr.m_chatRoomMenuWnd;g_windowMgr.OnLBtnDown(menu->m_x+3,menu->GetItemRect(row).top+2);g_windowMgr.OnLBtnUp(menu->m_x+3,menu->GetItemRect(row).top+2);};
         open();auto* menu=g_windowMgr.m_chatRoomMenuWnd;
         Require(g_windowMgr.HasNativePopupAtPoint(menu->m_x + 3, menu->m_y + 3)
             && !g_windowMgr.IsChatAuxiliaryAtPoint(menu->m_x + 3, menu->m_y + 3),
             "shared actor popup must keep native pointer ownership");
         Require(mode.m_menuIdList==std::vector<int>({33,29,30,32,31}) && menu->GetItems().size()==5
-            && menu->m_x==124 && menu->m_y==235 && menu->m_h==70 && mode.m_menuTargetAID==actor.m_gid,
+            && menu->m_x==124 && menu->m_y==235 && menu->m_h==118 && mode.m_menuTargetAID==actor.m_gid,
             "source pet menu rows/order/position/target differ");
         Require(menu->GetItems()[0].label=="Pet Info" && menu->GetItems()[3].label=="Accessory Off","pet context labels differ");
         menu->OnLBtnUp(menu->m_x-1,menu->m_y);Require(g_windowMgr.m_chatRoomMenuWnd==menu,"outside release closed source menu");
+        for(int i=0;i<5;++i){
+            const auto row=menu->GetItemRect(i);
+            Require(row.bottom-row.top==22 && menu->GetItemIndexAtPoint(row.left+8,row.top+11)==i,
+                "compact menu painted row and native hit index differ");
+        }
+        Require(menu->GetItemIndexAtPoint(menu->m_x+8,menu->m_y+1)==-1
+            && menu->GetItemIndexAtPoint(menu->m_x+8,menu->m_y+menu->m_h-1)==-1,
+            "compact menu padding activates an action");
+        const auto client=g_windowMgr.GetChatClientRect();
+        g_windowMgr.RetireActorMenus(actor.m_gid+1);
+        Require(g_windowMgr.m_chatRoomMenuWnd==menu,"another actor's disappearance closed the popup");
+        g_windowMgr.RetireActorMenus(actor.m_gid);
+        Require(!g_windowMgr.m_chatRoomMenuWnd,"vanished actor retained an actionable popup");
+        open();menu=g_windowMgr.m_chatRoomMenuWnd;
+        g_windowMgr.OnKeyDown(VK_DOWN);
+        Require(menu->GetHoverIndex()==0,"actor popup keyboard did not select its first action");
+        g_windowMgr.OnKeyDown(VK_ESCAPE);
+        Require(!g_windowMgr.m_chatRoomMenuWnd,"Escape did not dismiss actor popup");
+        Require(mode.OpenPetContextMenu(&actor,client.right-1,client.bottom-1),"edge popup failed");
+        menu=g_windowMgr.m_chatRoomMenuWnd;
+        Require(menu->m_x>=0 && menu->m_y>=0 && menu->m_x+menu->m_w<=client.right
+            && menu->m_y+menu->m_h<=client.bottom,"actor popup and its native hit region escape viewport");
         select(0);ExpectFrame(peer.peer.value,{0xa1,0x01,0});Require(g_windowMgr.m_petInfoWnd && !g_windowMgr.m_chatRoomMenuWnd,"info menu did not request0 before creating owner");
         select(0);ExpectFrame(peer.peer.value,{0xa1,0x01,0});Require(!g_windowMgr.m_petInfoWnd,"info toggle did not retire existing owner");
         select(1);Require(g_windowMgr.m_roomMessageBox && g_windowMgr.m_roomMessageBox->GetMessageId()==601,"actor feed lacks confirmation without PetInfo");

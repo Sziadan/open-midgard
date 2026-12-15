@@ -1,4 +1,5 @@
 #include "UIChatRoomSettingsWnd.h"
+#include "PopupLayout.h"
 #include "UiSkin.h"
 #include "UIWindowMgr.h"
 #include "ChatText.h"
@@ -58,10 +59,18 @@ RECT RoomSettingsButton::Bounds() const
 }
 UIChatRoomSettingsWnd::UIChatRoomSettingsWnd(bool change):m_change(change)
 {
-    m_id=change?30:27;Create(280,120);const auto client=g_windowMgr.GetChatClientRect();
-    Move((client.right-640)/2+185,300*client.bottom/480);
+    m_id=change?30:27;Create(320,180);const auto client=g_windowMgr.GetChatClientRect();
+    Move(std::clamp<int>((client.right-640)/2+185, 0, (std::max)(0L,client.right-m_w)),
+         std::clamp<int>(300*client.bottom/480, 0, (std::max)(0L,client.bottom-m_h)));
     ro::UiMessageStrings table;table.Load();m_caption=table.Get(change?126:125,change?"Room settings":"Create room");
-    m_suffix=table.Get(131," people");m_classLabel=table.Get(130,"Chat room");
+    m_suffix=table.Get(131," people");
+    const auto first = m_suffix.find_first_not_of(" \t");
+    if (first != std::string::npos) {
+        const auto suffix = m_suffix.substr(first, m_suffix.find_last_not_of(" \t.") - first + 1);
+        if (_stricmp(suffix.c_str(), "ppl") == 0 || _stricmp(suffix.c_str(), "people") == 0)
+            m_suffix = " people";
+    }
+    m_classLabel=table.Get(130,"Chat room");
     m_publicLabel=table.Get(201,"Public");m_privateLabel=table.Get(200,"Private");
     RefreshSkin(ReadSelectedUiSkin());
 }
@@ -69,11 +78,11 @@ void UIChatRoomSettingsWnd::RefreshSkin(const std::string& skin)
 {
     m_titlebar=LoadUiSkinBitmap(skin,"basic_interface\\titlebar_fix.bmp");m_background=LoadUiSkinBitmap(skin,"basic_interface\\chatwin0_bg.bmp");
     m_titlebarUri=ChatRoomBitmapUri(m_titlebar);m_backgroundUri=ChatRoomBitmapUri(m_background);
-    m_buttons={Button(skin,118,189,96,"btn_ok.bmp","btn_ok_a.bmp","btn_ok_b.bmp"),
-        Button(skin,119,234,96,"btn_cancel.bmp","btn_cancel_a.bmp","btn_cancel_b.bmp"),
-        Button(skin,135,266,3,"basic_interface\\sys_close_off.bmp","basic_interface\\sys_close_on.bmp","basic_interface\\sys_close_on.bmp"),
-        Button(skin,162,119,46,"basic_interface\\txtbox_btn_a.bmp","basic_interface\\txtbox_btn_b.bmp","basic_interface\\txtbox_btn_c.bmp"),
-        Button(skin,163,256,46,"basic_interface\\txtbox_btn_a.bmp","basic_interface\\txtbox_btn_b.bmp","basic_interface\\txtbox_btn_c.bmp")};
+    m_buttons={Button(skin,118,212,148,"btn_ok.bmp","btn_ok_a.bmp","btn_ok_b.bmp"),
+        Button(skin,119,262,148,"btn_cancel.bmp","btn_cancel_a.bmp","btn_cancel_b.bmp"),
+        Button(skin,135,302,3,"basic_interface\\sys_close_off.bmp","basic_interface\\sys_close_on.bmp","basic_interface\\sys_close_on.bmp"),
+        Button(skin,162,156,58,"basic_interface\\txtbox_btn_a.bmp","basic_interface\\txtbox_btn_b.bmp","basic_interface\\txtbox_btn_c.bmp"),
+        Button(skin,163,292,58,"basic_interface\\txtbox_btn_a.bmp","basic_interface\\txtbox_btn_b.bmp","basic_interface\\txtbox_btn_c.bmp")};
     Invalidate();
 }
 const RoomSettingsButton* UIChatRoomSettingsWnd::GetButton(int id) const
@@ -100,19 +109,15 @@ void UIChatRoomSettingsWnd::SetInfo(const ro::chat::RoomInfo& info)
 }
 RECT UIChatRoomSettingsWnd::GetPopupBounds() const
 {
-    if(m_popup<0)return {};return {m_popup?182:45,64,(m_popup?182:45)+74,m_popup?80:112};
+    if (m_popup < 0) return {};
+    const RECT field = Global(GetComboBounds(m_popup ? 163 : 162), *this);
+    const int width = field.right - field.left, height = m_popup ? 16 : 48;
+    const auto pt = popupLayout::place(field, width, height, g_windowMgr.GetChatClientRect());
+    return {pt.x - m_x, pt.y - m_y, pt.x - m_x + width, pt.y - m_y + height};
 }
 RECT UIChatRoomSettingsWnd::GetComboBounds(int id) const
 {
-    const bool people = id == 162;
-    RECT bounds{people ? 45 : 182, 46, people ? 119 : 256, 63};
-    if (const auto* button = GetButton(id)) {
-        const RECT buttonBounds = button->Bounds();
-        bounds.top = (std::min)(bounds.top, buttonBounds.top);
-        bounds.right = (std::max)(bounds.right, buttonBounds.right);
-        bounds.bottom = (std::max)(bounds.bottom, buttonBounds.bottom);
-    }
-    return bounds;
+    return id == 162 ? RECT{76,54,172,78} : RECT{212,54,308,78};
 }
 int UIChatRoomSettingsWnd::ComboAt(int localX, int localY) const
 {
@@ -186,7 +191,7 @@ void UIChatRoomSettingsWnd::CancelPointerCapture()
 void UIChatRoomSettingsWnd::OnLBtnDown(int x,int y)
 {
     g_windowMgr.m_editWindow=this;const int localX=x-m_x,localY=y-m_y;
-    if(IsPopupAtPoint(x,y)){m_popupPressed=m_popupFirst+(localY-64)/16;m_popupSelection=m_popupPressed;Invalidate();return;}
+    if(IsPopupAtPoint(x,y)){m_popupPressed=m_popupFirst+(localY-GetPopupBounds().top)/16;m_popupSelection=m_popupPressed;Invalidate();return;}
     if (const int combo = ComboAt(localX, localY)) {
         if (m_popup == (combo == 162 ? 0 : 1)) {
             DismissPopup();
@@ -199,8 +204,14 @@ void UIChatRoomSettingsWnd::OnLBtnDown(int x,int y)
     }
     DismissPopup();
     for(const auto& button:m_buttons)if(In(button.Bounds(),localX,localY)){m_pressed=button.id;Invalidate();return;}
-    if(In({45,24,273,40},localX,localY)){m_passwordFocused=false;m_selectTitle=false;return;}
-    if(In({182,68,272,88},localX,localY)){m_passwordFocused=true;return;}
+    const bool password = In(GetPasswordBounds(),localX,localY);
+    if(password || In(GetTitleBounds(),localX,localY)){
+        if(m_passwordFocused != password)m_pendingUtf8.clear();
+        m_passwordFocused=password;
+        if(!password)m_selectTitle=false;
+        Invalidate();
+        return;
+    }
     if(In(GetPrivacyBounds(),localX,localY)){SetPrivate(localX>=GetPrivacySplit());return;}
     m_dragging=true;m_startX=x;m_startY=y;m_oldX=m_x;m_oldY=m_y;
 }
@@ -210,7 +221,7 @@ void UIChatRoomSettingsWnd::OnLBtnUp(int x,int y)
     const int localX=x-m_x,localY=y-m_y;
     const auto* button=GetButton(pressed);
     const bool activate=button && (In(button->Bounds(),localX,localY) || ComboAt(localX,localY)==pressed);
-    const bool choose=row>=0 && popup>=0 && In(GetPopupBounds(),x-m_x,y-m_y) && row==m_popupFirst+(y-m_y-64)/16;
+    const bool choose=row>=0 && popup>=0 && In(GetPopupBounds(),x-m_x,y-m_y) && row==m_popupFirst+(y-m_y-GetPopupBounds().top)/16;
     CancelPointerCapture();
     if(choose){SendMsg(nullptr,39,row,0,0);return;}
     if(activate)Activate(pressed);
@@ -218,7 +229,7 @@ void UIChatRoomSettingsWnd::OnLBtnUp(int x,int y)
 void UIChatRoomSettingsWnd::OnMouseHover(int x,int y)
 {
     if (m_popup >= 0) {
-        const int row = IsPopupAtPoint(x, y) ? m_popupFirst + (y - m_y - 64) / 16 : -1;
+        const int row = IsPopupAtPoint(x, y) ? m_popupFirst + (y - m_y - GetPopupBounds().top) / 16 : -1;
         if (row != m_popupSelection) {
             m_popupSelection = row;
             Invalidate();
@@ -279,15 +290,24 @@ void UIChatRoomSettingsWnd::OnDraw()
 {
     auto dc=AcquireDrawTarget();if(!dc)return;const int saved=SaveDC(dc);IntersectClipRect(dc,m_x,m_y,m_x+m_w,m_y+m_h);
     shopui::FillRectColor(dc,{m_x,m_y,m_x+m_w,m_y+m_h},RGB(232,232,232));
-    if(m_background.IsValid())shopui::DrawBitmapPixelsTransparent(dc,m_background,{m_x,m_y+17,m_x+m_background.width,m_y+17+m_background.height});
-    else {Text(dc,Global({3,24,44,40},*this),"Title");Text(dc,Global({3,49,44,63},*this),"Limit");Text(dc,Global({143,49,181,63},*this),"Type");}
+    Text(dc,Global({12,29,74,49},*this),"Title");
+    Text(dc,Global({12,58,74,78},*this),"Limit");
+    Text(dc,Global({180,58,211,78},*this),"Type");
+    Text(dc,Global({12,87,74,107},*this),"Access");
+    Text(dc,Global({12,116,74,136},*this),"Password");
     if(m_titlebar.IsValid())shopui::DrawBitmapPixelsTransparent(dc,m_titlebar,{m_x,m_y,m_x+m_titlebar.width,m_y+m_titlebar.height});
-    Text(dc,Global({9,4,260,19},*this),m_caption,false,0xffffff);Text(dc,Global({8,3,259,18},*this),m_caption);
-    for(auto rect:{RECT{45,24,273,40},RECT{182,70,272,86},RECT{48,49,116,63},RECT{187,49,255,63}})shopui::FillRectColor(dc,Global(rect,*this),RGB(242,242,242));
-    Text(dc,Global({45,24,273,40},*this),m_title);Text(dc,Global({182,70,272,86},*this),std::string(m_password.size(),'*'));
-    Text(dc,Global({48,49,116,63},*this),GetPeopleLabel());Text(dc,Global({187,49,255,63},*this),m_classLabel);
-    Text(dc,Global({44,70,84,82},*this),std::string(m_private?"o ":"* ")+m_publicLabel);
-    Text(dc,Global({84,70,136,82},*this),std::string(m_private?"* ":"o ")+m_privateLabel);
+    Text(dc,Global({9,4,284,19},*this),m_caption,false,0xffffff);Text(dc,Global({8,3,283,18},*this),m_caption);
+    const auto field = [&](RECT r, const std::string& value) {
+        shopui::FillRectColor(dc,Global(r,*this),RGB(242,242,242));
+        r.left+=5;r.top+=4;
+        Text(dc,Global(r,*this),value);
+    };
+    field(GetTitleBounds(),m_title);
+    field(GetPasswordBounds(),std::string(m_password.size(),'*'));
+    field(GetComboBounds(162),GetPeopleLabel());
+    field(GetComboBounds(163),m_classLabel);
+    Text(dc,Global({80,87,190,107},*this),std::string(m_private?"o ":"* ")+m_publicLabel);
+    Text(dc,Global({196,87,307,107},*this),std::string(m_private?"* ":"o ")+m_privateLabel);
     for(const auto& button:m_buttons)PaintButton(dc,*this,button,m_pressed==button.id?2:m_hover==button.id?1:0);
     if (m_popup >= 0) {
         const auto popup = Global(GetPopupBounds(), *this);

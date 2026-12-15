@@ -243,15 +243,15 @@ bool UIJoinPartyAcceptWnd::GetDisplayDataForQt(DisplayData* outData) const
     outData->messageLines.push_back("Suggest Join Party");
 
     outData->buttons.clear();
-    for (int buttonId : { ButtonAccept, ButtonDecline }) {
+    for (int buttonId : { ButtonAccept, ButtonDecline, ButtonClose }) {
         QtButtonDisplay button{};
-        const RECT rect = GetButtonRect(buttonId);
+        const RECT rect = buttonId == ButtonClose ? GetCloseButtonRect() : GetButtonRect(buttonId);
         button.id = buttonId;
         button.x = rect.left;
         button.y = rect.top;
         button.width = rect.right - rect.left;
         button.height = rect.bottom - rect.top;
-        button.label = buttonId == ButtonAccept ? "Accept" : "Decline";
+        button.label = buttonId == ButtonClose ? "X" : buttonId == ButtonAccept ? "Accept" : "Decline";
         button.active = (m_pressedButtonId == buttonId) || (m_hoverButtonId == buttonId);
         outData->buttons.push_back(button);
     }

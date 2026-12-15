@@ -22,11 +22,11 @@ void ChatPrimaryViewReplay()
         standalone.SetState(7);
         const auto layout = standalone.GetLayoutDisplay();
         Require(standalone.GetTabCount() == 2 && standalone.GetSourceTab() == 0
-            && layout.tabs[0].left == 1 && layout.tabs[0].right == pair.second - 1
-            && layout.tabs[1].left == pair.second + 2 && layout.tabs[1].right == pair.second * 2 - 1,
+            && layout.tabs[0].left == 5 && layout.tabs[0].right == pair.second + 3
+            && layout.tabs[1].left == pair.second + 6 && layout.tabs[1].right == pair.second * 2 + 4,
             "source regional two-tab hit rectangles changed");
         g_serviceType = ServiceKorea;
-        Require(standalone.GetLayoutDisplay().tabs[0].right == pair.second - 1,
+        Require(standalone.GetLayoutDisplay().tabs[0].right == pair.second + 3,
             "live service change rewrote constructor-owned title width");
         Require(!g_windowMgr.m_subChatMiniWnd && !g_windowMgr.m_subChatWndST,
             "unmanaged main constructed manager auxiliaries");
@@ -77,13 +77,13 @@ void ChatPrimaryViewReplay()
     Require(chat->GetScrollBarState().firstVisibleLine == 26, "source page-down did not step visibleRows-1");
     chat->SelectSourceTab(0);
     Require(chat->GetScrollBarState().firstVisibleLine == 231, "tab change preserved scroll instead of source virtual resize");
-    // At y18 the real history child overlaps the painted tabs and owns the hit.
+    // The first history pixel below the tabs belongs to the transcript.
     const auto overlap = chat->GetLayoutDisplay();
     const int overlapX = chat->m_x + overlap.tabs[1].left + 5;
     const int overlapY = chat->m_y + overlap.history.top;
     chat->HandleQtMouseDown(overlapX,overlapY); chat->HandleQtMouseUp(overlapX,overlapY);
     Require(chat->GetSourceTab() == 0 && chat->GetSourceSelectedRow() == 231,
-        "painted tab stole the source history child's overlapping y18 hit");
+        "tab stole the first history pixel");
     chat->ScrollSourceHistory(-1000);
     const auto bounds = chat->GetLayoutDisplay().history;
     const int x = chat->m_x + bounds.left + 5, y = chat->m_y + bounds.top + 7;

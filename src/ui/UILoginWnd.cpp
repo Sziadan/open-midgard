@@ -610,14 +610,16 @@ void UILoginWnd::OpenProviderCombo()
     const auto button = GetProviderButton();
     if (!button.width) return;
     g_windowMgr.CloseSourceCombo();
-    m_providerCombo = new UISourceCombo(*this, m_providerCombo, 74,
+    m_providerCombo = new UISourceCombo(*this, m_providerCombo, IsQtUiRuntimeEnabled() ? button.width : 74,
         {kProviderNames[0], kProviderNames[1]}, 0, [](int row, const std::string&) {
             if (auto* mode = g_modeMgr.GetCurrentLoginMode()) mode->SetLoginProvider(row);
         }, nullptr, 3);
-    int x = m_x + button.x + 1;
-    int y = m_y + button.y + (IsQtUiRuntimeEnabled() ? button.height : 0);
-    g_windowMgr.ClampWindowToClient(&x, &y, m_providerCombo->m_w, m_providerCombo->m_h);
-    m_providerCombo->Move(x, y);
+    m_providerCombo->AnchorTo([this] {
+        const auto field = GetProviderButton();
+        const int x = m_x + field.x;
+        const int y = m_y + field.y;
+        return RECT{x, y, x + field.width, y + field.height};
+    });
     g_windowMgr.m_children.push_back(m_providerCombo);
     Invalidate();
 }
@@ -1076,6 +1078,9 @@ msgresult_t UILoginWnd::SendMsg(UIWindow* sender, int msg, msgparam_t wparam, ms
         case 155: // exit
             PlayUiButtonSound();
             return g_modeMgr.SendMsg(CLoginMode::LoginMsg_Quit, 0, 0, 0);
+
+        case 220: // pre-login settings
+            return g_windowMgr.MakeWindow(UIWindowMgr::WID_OPTIONWND) != nullptr;
 
         case 201: // request
             PlayUiButtonSound();

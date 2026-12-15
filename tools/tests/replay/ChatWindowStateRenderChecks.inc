@@ -232,7 +232,8 @@ void CheckLoginProviderUi(QGuiApplication& app, QQuickView& view, CGameMode& mod
     refresh();
     auto* popup = Find(view.rootObject(), "sourceLoginProviderCombo");
     const auto* combo = login->GetProviderCombo();
-    Require(combo && popup && popup->isVisible() && qRound(popup->width()) == 74
+    Require(combo && popup && popup->isVisible() && qRound(popup->width()) == bounds.width
+        && combo->m_x == login->m_x + bounds.x && combo->m_y == login->m_y + bounds.y + bounds.height
         && combo->Display().rows == std::vector<std::string>({"Gravity", "Hangame"})
         && combo->Display().selection == 0, "login provider rows or original width did not project to Qt");
     Require(g_windowMgr.OnQtKeyDown(VK_DOWN, false, false, false) && g_windowMgr.OnQtKeyDown(VK_RETURN, false, false, false)
@@ -240,6 +241,25 @@ void CheckLoginProviderUi(QGuiApplication& app, QQuickView& view, CGameMode& mod
         "login provider confirmation did not reach login mode");
     refresh();
     Require(button->property("label").toString().startsWith("Hangame"), "login provider label did not reflect selection");
+    auto* optionsButton = Find(view.rootObject(), "loginButton220");
+    Require(optionsButton && optionsButton->isVisible(), "login Options button missing");
+    const auto point = optionsButton->mapToScene(optionsButton->boundingRect().center());
+    const auto account = std::string(login->GetLoginText());
+    const auto passwordLength = login->GetPasswordLength();
+    Require(login->HandleQtMouseDown(UiScaleRawToLogicalCoordinate(qRound(point.x())),
+        UiScaleRawToLogicalCoordinate(qRound(point.y()))), "login Options click missed");
+    refresh();
+    auto* settings = Find(view.rootObject(), "optionsPanel");
+    Require(g_windowMgr.m_optionWnd && settings && settings->isVisible(), "login did not show Options");
+    g_windowMgr.OnChar('a');
+    g_windowMgr.OnKeyDown(VK_ESCAPE);
+    refresh();
+    Require(!g_windowMgr.m_optionWnd->m_show, "Escape did not close native Options");
+    Require(!settings->isVisible(), "closed Options remained visible in Qt");
+    Require(login->m_show, "Options hid login");
+    Require(account == login->GetLoginText() && passwordLength == login->GetPasswordLength(),
+        "Options changed login credentials");
+    g_windowMgr.DeleteWindow(g_windowMgr.m_optionWnd);
     g_windowMgr.DeleteWindow(login);
     SkillPacketReplayAccess::SetCurrent(&mode);
     g_serviceType = previousService;
@@ -286,6 +306,9 @@ void CheckGuildRankUi(QGuiApplication& app, QQuickView& view, QtUiState* state, 
         && qRound(emblemPanel->height()) == 160 && emblemCombo->Display().rows.size() == 10
         && emblemCombo->Display().rows.front() == "test-00.bmp" && Find(emblemPanel, "sourceGuildEmblemComboScrollThumb"),
         "Qt guild emblem button did not open the original-sized local list");
+    const auto emblemRect = Find(view.rootObject(), "guildEmblemButton")->mapRectToScene(
+        Find(view.rootObject(), "guildEmblemButton")->boundingRect());
+    Require(emblemPanel->mapToScene(QPointF()) == emblemRect.bottomLeft(), "guild emblem list detached from button");
     Require(g_windowMgr.OnQtKeyDown(VK_ESCAPE, false, false, false) && !guild->GetGuildCombo() && guild->m_show,
         "Escape should dismiss the emblem list");
     state->guildAction("tab", {{"tab", 1}});
@@ -294,7 +317,7 @@ void CheckGuildRankUi(QGuiApplication& app, QQuickView& view, QtUiState* state, 
     refresh();
     auto* combo = guild->GetRankCombo();
     auto* panel = Find(view.rootObject(), "sourceGuildRankCombo");
-    Require(combo && panel && panel->isVisible() && qRound(panel->width()) == 150 && qRound(panel->height()) == 80
+    Require(combo && panel && panel->isVisible() && qRound(panel->width()) == 166 && qRound(panel->height()) == 80
         && Find(panel, "sourceGuildRankComboScrollThumb"), "Qt guild rank hit did not open the native chooser with a rail");
     Require(g_windowMgr.OnQtKeyDown(VK_DOWN, false, false, false) && g_windowMgr.OnQtKeyDown(VK_DOWN, false, false, false)
         && g_windowMgr.OnQtKeyDown(VK_RETURN, false, false, false) && !guild->GetRankCombo(),
@@ -405,6 +428,17 @@ void CheckOptionSkinComboUi(QGuiApplication& app, QQuickView& view, CGameMode& m
     option->Move(220, 180);
     UIOptionWnd::DisplayData display;
     Require(option->GetDisplayDataForQt(&display) && !display.collapsed, "options fixture not expanded");
+    for (const auto& tab : display.tabs) {
+        click(tab.x + 4, tab.y + 4);
+        Require(adapter.syncGameplay(mode, RenderBackendType::LegacyDirect3D7,
+            RenderBackendType::LegacyDirect3D7, 0, 0), "options tab sync failed");
+        Frames(app, view);
+        auto* optionsPanel = Find(view.rootObject(), "optionsPanel");
+        Require(optionsPanel && optionsPanel->isVisible(), "options tab disappeared");
+        const auto bounds = optionsPanel->mapRectToScene(optionsPanel->boundingRect()).toAlignedRect();
+        Require(view.grabWindow().copy(bounds).save(output + "/options-" + QString::fromStdString(tab.label) + ".png"),
+            "could not capture Options");
+    }
     const auto graphics = std::find_if(display.tabs.begin(), display.tabs.end(),
         [](const auto& tab) { return tab.label == "Graphics"; });
     Require(graphics != display.tabs.end(), "options graphics tab missing");
@@ -414,23 +448,54 @@ void CheckOptionSkinComboUi(QGuiApplication& app, QQuickView& view, CGameMode& m
         [](const auto& row) { return row.label == "Ground prompt skin"; });
     Require(skin != display.graphicsRows.end() && skin->value == "C", "persisted skin missing from options row");
     const auto open = [&] {
-        click(skin->x + 5, skin->y + 5);
+        click(skin->nextX + skin->nextWidth - 6, skin->nextY + skin->nextHeight / 2);
         Require(option->GetSkinCombo() != nullptr, "options row did not open its managed combo");
         return option->GetSkinCombo();
     };
     auto* combo = open();
     auto data = combo->Display();
-    Require(combo->m_x == option->m_x + 75 && combo->m_y == option->m_y + 82
-        && combo->m_w == 181 && combo->m_h == 80 && data.selection == 3
+    Require(combo->m_x == skin->nextX && combo->m_w == skin->nextWidth
+        && combo->m_h == 80 && data.selection == 3
         && data.rows == std::vector<std::string>({"Basic Skin", "A", "B", "C", "D"})
         && data.track.right - data.track.left == 13, "options skin combo geometry or selection differs from source");
     Require(adapter.syncGameplay(mode, RenderBackendType::LegacyDirect3D7,
         RenderBackendType::LegacyDirect3D7, 0, 0), "could not sync options skin combo to Qt");
     Frames(app, view);
     auto* panel = Find(view.rootObject(), "sourceOptionSkinCombo");
-    Require(panel && panel->isVisible() && qRound(panel->width()) == 181
+    auto* field = Find(view.rootObject(), "groundPromptSkinField");
+    Require(panel && panel->isVisible() && field && field->isVisible() && panel->width() == field->width()
         && panel->mapToScene(QPointF(0, 0)) == QPointF(combo->m_x, combo->m_y)
         && Find(panel, "sourceOptionSkinComboScrollThumb"), "Qt options combo did not project the native list and rail");
+    const auto fieldRect = field->mapRectToScene(field->boundingRect());
+    const auto menuRect = panel->mapRectToScene(panel->boundingRect());
+    Require(menuRect.left() == fieldRect.left()
+        && (menuRect.top() == fieldRect.bottom() || menuRect.bottom() == fieldRect.top()),
+        "skin menu is detached from the rendered dropdown");
+    const int originalX = option->m_x, originalY = option->m_y;
+    const int bottom = g_windowMgr.GetChatClientRect().bottom;
+    option->Move(originalX - 10, originalY + bottom - skin->nextY - skin->nextHeight);
+    Require(combo->m_x == skin->nextX - 10 && combo->m_y + combo->m_h == bottom - skin->nextHeight,
+        "skin menu did not follow Options and open above the field at the bottom edge");
+    option->Move(originalX, originalY + bottom - skin->nextY - skin->nextHeight - combo->m_h);
+    Require(combo->m_x == skin->nextX && combo->m_y == bottom - combo->m_h,
+        "skin menu did not return below the field when space became available");
+    for (const int percent : {125, 150, 200, 100}) {
+        SetRuntimeUiScalePercent(percent);
+        const int room = g_windowMgr.GetChatClientRect().bottom - 20;
+        option->Move(12, (std::min)(12, room - (skin->nextY - originalY) - skin->nextHeight));
+        Require(adapter.syncGameplay(mode, RenderBackendType::LegacyDirect3D7,
+            RenderBackendType::LegacyDirect3D7, -1, -1), "scaled options sync failed");
+        Frames(app, view);
+        auto* scaledField = Find(view.rootObject(), "groundPromptSkinField");
+        auto* scaledPopup = Find(view.rootObject(), "sourceOptionSkinCombo");
+        Require(scaledField && scaledPopup && scaledPopup->isVisible(), "scale change dismissed skin popup");
+        const auto control = scaledField->mapRectToScene(scaledField->boundingRect());
+        const auto popup = scaledPopup->mapRectToScene(scaledPopup->boundingRect());
+        Require(qAbs(popup.left() - control.left()) < 0.1 && qAbs(popup.width() - control.width()) < 0.1
+            && (qAbs(popup.bottom() - control.top()) < 0.1 || qAbs(popup.top() - control.bottom()) < 0.1),
+            "scaled popup detached from field");
+    }
+    option->Move(originalX, originalY);
     g_windowMgr.OnKeyDown(VK_UP);
     Require(combo->Display().selection == 2, "physical Up did not reach the options skin combo");
     Require(g_windowMgr.OnQtKeyDown(VK_RETURN, false, false, false) && !option->GetSkinCombo(),
@@ -611,11 +676,10 @@ void CheckChatWindowStateUi(QGuiApplication& app, QQuickView& view, QtUiState* s
             WindowProc(g_hMainWnd, WM_LBUTTONUP, 0, point);
         };
         const auto layout = chat->GetLayoutDisplay();
-        Require(layout.whisperComboButton.right - layout.whisperComboButton.left == 8
-            && layout.whisperComboButton.bottom - layout.whisperComboButton.top == 18
-            && layout.destinationComboButton.right - layout.destinationComboButton.left == 11
-            && layout.destinationComboButton.bottom - layout.destinationComboButton.top == 11,
-            "chat combo button hit bounds differ from source bitmap dimensions");
+        for (const auto& button : {layout.whisperComboButton, layout.destinationComboButton}) {
+            Require(button.right - button.left == 30 && button.top == layout.messageInput.top
+                && button.bottom == layout.messageInput.bottom, "chat dropdown does not align with the composer");
+        }
         const auto buttonPoint = [&](RECT button) {
             return QPoint(chat->m_x + button.left + 3, chat->m_y + button.top + 3);
         };
@@ -641,13 +705,18 @@ void CheckChatWindowStateUi(QGuiApplication& app, QQuickView& view, QtUiState* s
             Require(native.pixel(sample) == color, "native chat button painted the wrong bitmap state");
             syncOpaqueChat();
             Frames(app, view);
-            const auto pixel = view.grabWindow().convertToFormat(QImage::Format_RGB32).pixel(sample);
-            Require(pixel == color, QString("Qt chat button pixel %1 differs from %2")
-                .arg(pixel, 8, 16, QChar('0')).arg(color, 8, 16, QChar('0')).toUtf8().constData());
+            const QRgb modern=color==WhisperButtonColors[2]?0xffc0dfffu
+                : (color==WhisperButtonColors[1] || color==DestinationButtonColors[1])?0xffe1f4ffu:0xfff7fbffu;
+            const bool destination=sample==buttonPoint(layout.destinationComboButton);
+            auto* control=Find(view.rootObject(),destination?"sourceChatComboButton1":"sourceChatComboButton0");
+            const auto bounds=destination?layout.destinationComboButton:layout.whisperComboButton;
+            Require(control && control->isVisible() && control->property("color").value<QColor>()==QColor::fromRgb(modern)
+                && control->mapRectToScene(control->boundingRect())==QRectF(chat->m_x+bounds.left,chat->m_y+bounds.top,
+                    bounds.right-bounds.left,bounds.bottom-bounds.top),"Qt chat combo shared state or native hit bounds differ");
         };
         const auto whisperPoint = buttonPoint(layout.whisperComboButton);
         const auto destinationPoint = buttonPoint(layout.destinationComboButton);
-        const auto offButton = whisperPoint + QPoint(18, 0);
+        const auto offButton = whisperPoint + QPoint(32, 0);
         chat->OnMouseHover(-1, -1);
         checkButton(whisperPoint, WhisperButtonColors[0]);
         checkButton(destinationPoint, DestinationButtonColors[0]);
@@ -665,6 +734,9 @@ void CheckChatWindowStateUi(QGuiApplication& app, QQuickView& view, QtUiState* s
         checkButton(destinationPoint, DestinationButtonColors[1]);
         hitButton(layout.whisperComboButton);
         auto combo = chat->GetSourceComboDisplay();
+        Require(combo.bounds.left == chat->m_x + layout.whisperInput.left
+            && combo.bounds.bottom == chat->m_y + layout.whisperComboButton.top,
+            "whisper list is detached from the input");
         Require(combo.rows == std::vector<std::string>({"Alpha", "Beta", ""}) && combo.selection == 2,
             "source whisper popup must include remembered targets and the blank row");
         g_windowMgr.ProcessSourceCommandWindowKey(87);
@@ -673,11 +745,11 @@ void CheckChatWindowStateUi(QGuiApplication& app, QQuickView& view, QtUiState* s
         adapter.syncChat();
         Frames(app, view);
         auto* panel = Find(view.rootObject(), "sourceChatCombo");
-        Require(panel && panel->isVisible() && qRound(panel->width()) == 112,
+        Require(panel && panel->isVisible() && qRound(panel->width()) == layout.whisperComboButton.right - layout.whisperInput.left,
             "Qt did not display the managed whisper popup");
         const auto frame = view.grabWindow().convertToFormat(QImage::Format_RGB32);
-        const QPoint sample(combo.bounds.right - 3, combo.bounds.top + combo.selection * 16 + 1);
-        Require(frame.pixelColor(sample) == QColor("#32c8c8"), "Qt did not paint the selected whisper target");
+        const QPoint sample(combo.bounds.right - 6, combo.bounds.top + combo.selection * 16 + 8);
+        Require(frame.pixelColor(sample) == QColor("#cce6ff"), "Qt did not paint the selected whisper target");
         state->chatKey(VK_RETURN);
         Require(!chat->GetSourceCombo() && chat->GetWhisperTargetText() == "Beta" && chat->IsMessageInputActive(),
             "whisper popup confirmation must update the target and focus the message editor");
@@ -687,7 +759,13 @@ void CheckChatWindowStateUi(QGuiApplication& app, QQuickView& view, QtUiState* s
         Require(!chat->GetSourceCombo() && chat->GetWhisperTargetText().empty(),
             "whisper popup blank row must clear the target");
         hitButton(layout.destinationComboButton);
-        Require(chat->GetSourceComboDisplay().rows.size() == 3, "source destination popup needs three routes");
+        const int chatX = chat->m_x, chatY = chat->m_y;
+        chat->Move(10, 5 - layout.destinationComboButton.top);
+        const auto destination = chat->GetSourceComboDisplay();
+        Require(destination.rows.size() == 3 && destination.bounds.right == chat->m_x + layout.destinationComboButton.right
+            && destination.bounds.top == chat->m_y + layout.destinationComboButton.bottom,
+            "destination list did not flip below the moved chat control");
+        chat->Move(chatX, chatY);
         Require(g_windowMgr.OnQtKeyDown(VK_DOWN, false, false, false)
             && g_windowMgr.OnQtKeyDown(VK_DOWN, false, false, false), "Qt destination navigation was not consumed");
         state->chatKey(VK_RETURN);
@@ -733,6 +811,28 @@ void CheckChatWindowStateUi(QGuiApplication& app, QQuickView& view, QtUiState* s
         mode.m_skillUseInfo = oldSkill;
         g_session.m_talkType = oldTalkType;
     }
+    // Check both widths with fractional scaling after moving the native window.
+    chat->Move(12, 12);
+    for (const int width : {360, 600}) {
+        chat->Resize(width, chat->m_h);
+        const auto bounds = chat->GetLayoutDisplay();
+        for (const double scale : {1.0, 1.25, 1.5, 2.0}) {
+            adapter.syncChat();
+            static_cast<QtUiState*>(adapter.stateObject())->setUiScale(scale);
+            Frames(app, view);
+            const auto aligned = [&](const char* name, RECT r) {
+                auto* item = Find(view.rootObject(), name);
+                Require(item && item->isVisible() && item->mapRectToScene(item->boundingRect()) ==
+                    QRectF((chat->m_x+r.left)*scale,(chat->m_y+r.top)*scale,
+                        (r.right-r.left)*scale,(r.bottom-r.top)*scale), "scaled chat input missed its native bounds");
+            };
+            aligned("chatWhisperField", bounds.whisperInput);
+            aligned("chatMessageField", bounds.messageInput);
+            aligned("sourceChatComboButton0", bounds.whisperComboButton);
+            aligned("sourceChatComboButton1", bounds.destinationComboButton);
+        }
+    }
+    static_cast<QtUiState*>(adapter.stateObject())->setUiScale(1.0);
     chat->SetQtInputText(UINewChatWnd::InputField_WhisperTarget, "SourceTarget");
     chat->SetQtInputText(UINewChatWnd::InputField_Message, "compact editor remains available");
     g_windowMgr.ClearChatEvents();
@@ -765,7 +865,8 @@ void CheckChatWindowStateUi(QGuiApplication& app, QQuickView& view, QtUiState* s
         const auto editorTop = message->mapToScene(QPointF(0, 0));
         Require(qAbs(editorTop.x() - chat->m_x - rects.messageInput.left) < .01
             && qAbs(editorTop.y() - chat->m_y - rects.messageInput.top) < .01
-            && qRound(message->width()) == 460 && qRound(message->height()) == 16,
+            && qRound(message->width()) == 395 && qRound(message->height()) == 30
+            && qRound(whisper->width()) == 120 && qRound(whisper->height()) == 30,
             "actual QML editor differs from native source rectangle");
         const auto point = message->mapToScene(QPointF(10, 8));
         Require(chat->HandleQtMouseDown(qRound(point.x()), qRound(point.y())), "source editor pointer rejected");
@@ -779,6 +880,8 @@ void CheckChatWindowStateUi(QGuiApplication& app, QQuickView& view, QtUiState* s
         const QImage qt = view.grabWindow().convertToFormat(QImage::Format_RGB32);
         const QRect historyBounds(chat->m_x + rects.history.left, chat->m_y + rects.history.top,
             rects.history.right - rects.history.left, rects.history.bottom - rects.history.top);
+        Require(qt.copy(chat->m_x,chat->m_y,chat->m_w,chat->m_h).save(
+            output + "/chat-panel-" + QString::number(value) + ".png"), "chat panel capture failed");
         const int qtRed = redPixels(qt, historyBounds);
         ArgbDibSurface surface;
         Require(surface.EnsureSize(view.width(), view.height()), "native chat state DIB failed");
@@ -796,6 +899,33 @@ void CheckChatWindowStateUi(QGuiApplication& app, QQuickView& view, QtUiState* s
             {"qt_history_pixels",qtRed},{"native_history_pixels",nativeRed},{"editor_focused",true}});
     }
     chat->SetState(7);
+    {
+        const auto controls = chat->GetLayoutDisplay();
+        const auto click = [&](int x, int y, RECT r) {
+            x += (r.left + r.right) / 2;
+            y += (r.top + r.bottom) / 2;
+            Require(chat->HandleQtMouseDown(x, y), "chat settings click missed");
+            chat->HandleQtMouseUp(x, y);
+        };
+        click(chat->m_x, chat->m_y, controls.gearButton);
+        adapter.syncChat(); Frames(app, view);
+        int x, y, w, h;
+        auto* panel = Find(view.rootObject(), "chatSettings");
+        Require(chat->GetConfigRectForQt(&x,&y,&w,&h) && panel && panel->isVisible()
+            && panel->mapRectToScene(panel->boundingRect()) == QRectF(x,y,w,h), "chat settings placement mismatch");
+        Require(view.grabWindow().copy(x,y,w,h).save(output+"/chat-settings.png"), "settings snapshot failed");
+        const auto& settings = controls.settings;
+        const int size = chat->GetFontPixelSize();
+        click(x,y,size == 18 ? settings.smaller : settings.larger);
+        Require(chat->GetFontPixelSize() != size, "font size button missed");
+        click(x,y,size == 18 ? settings.larger : settings.smaller);
+        click(x,y,settings.tabs[1]);
+        Require(chat->GetSourceTab() == 1, "settings battle tab missed");
+        click(x,y,settings.tabs[0]);
+        click(x,y,settings.close);
+        Require(!chat->IsConfigVisible() && chat->GetSourceTab()==0 && chat->GetFontPixelSize()==size,
+            "chat settings close or restore failed");
+    }
     chat->StickOnOff(false);
     g_windowMgr.m_onStSubChat = g_windowMgr.m_onBtSubChat = true;
     g_windowMgr.UpdateChatAuxiliaryVisibility();
@@ -813,6 +943,24 @@ void CheckChatWindowStateUi(QGuiApplication& app, QQuickView& view, QtUiState* s
         && miniItem->isVisible() && qRound(stItem->width()) == 300 && qRound(stItem->height()) == 95,
         "actual auxiliary QML geometry/visibility diverged");
     const auto qtAux = view.grabWindow().convertToFormat(QImage::Format_RGB32);
+    Require(qtAux.copy(qRound(miniItem->x()),qRound(miniItem->y()),qRound(miniItem->width()),qRound(miniItem->height()))
+        .save(output+"/chat-switches.png"), "chat switch snapshot failed");
+    {
+        auto* row = Find(view.rootObject(), "detachedChatRow0_0");
+        Require(row, "missing detached row before drag");
+        st->OnLBtnDown(30,268);
+        for (int step=1;step<=12;++step) {
+            st->OnMouseMove(30+step,268+step);
+            adapter.syncChat();
+            Require(stItem == Find(view.rootObject(),"detachedChatHistory0")
+                && btItem == Find(view.rootObject(),"detachedChatHistory1")
+                && row == Find(view.rootObject(),"detachedChatRow0_0")
+                && stItem->x()==20+step && stItem->y()==260+step, "drag rebuilt a history or lost position");
+        }
+        st->OnMouseMove(30,268);
+        st->OnLBtnUp(30,268);
+        adapter.syncChat();
+    }
     ArgbDibSurface auxSurface;
     Require(auxSurface.EnsureSize(view.width(), view.height()), "auxiliary DIB failed");
     std::fill_n(auxSurface.GetPixels(), view.width() * view.height(), 0xff181b20u);
@@ -866,7 +1014,7 @@ void CheckChatWindowStateUi(QGuiApplication& app, QQuickView& view, QtUiState* s
         chat->SetState(7);
         chat->Move(100, 450);
         const auto mainGrab = [&] {
-            const auto gap = point(chat->m_x + 100, chat->m_y + chat->m_h - 24);
+            const auto gap = point(chat->m_x + 100, chat->m_y + chat->m_h - 40);
             Require(HandleQtUiRuntimeWindowMessage(WM_LBUTTONDOWN, MK_LBUTTON, gap)
                 && GetCapture() == captureWindows.first && chat->IsQtPointerCaptured()
                 && !g_windowMgr.m_captureWindow, "Qt chat frame did not acquire Win32 capture through the runtime bridge");

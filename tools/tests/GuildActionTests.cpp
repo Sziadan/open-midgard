@@ -22,7 +22,7 @@ struct CRagConnection {
 struct UIGuildWnd {
     int m_w=720,m_h=470,tab=0;bool shown=true;
     void SetShow(int value){shown=value;}void StoreInfo(){}void Move(int,int){}void Refresh();
-    void OpenMemberRank(u32, int, int) {}
+    void OpenMemberRank(u32, int, int, int, int) {}
     void CloseGuildCombo() {}
     ro::guild::MemberRankEdits rankEdits;
     static void RequestMenuFlags();
@@ -50,7 +50,7 @@ struct {
 } g_session;
 int emblemPickers=0;
 void RequestGuildEmblemUpload(){++emblemPickers;}
-void RequestGuildEmblemList(UIGuildWnd&) {}
+void RequestGuildEmblemList(UIGuildWnd&, int, int) {}
 QString ToQString(const std::string& text){return QString::fromStdString(text);}
 #include "GuildRefresh.inc"
 #include "GuildAction.inc"

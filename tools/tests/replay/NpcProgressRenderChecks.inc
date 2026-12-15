@@ -66,7 +66,7 @@ void CheckNpcProgressRender(QGuiApplication& app, QQuickView& view, QtUiState* s
     const QRect bounds = item->mapRectToScene(item->boundingRect()).toAlignedRect().intersected(QRect(0, 0, Width, Height));
     const QImage qtHalf = view.grabWindow().convertToFormat(QImage::Format_RGB32);
     Require(item->isVisible() && !bounds.isEmpty()
-        && PixelsNear(qtHalf, QRect(gauge->m_x + 4, gauge->m_y + 2, 1, 1), 0xff537da2u) > 0
+        && PixelsNear(qtHalf, QRect(gauge->m_x + 4, gauge->m_y + 2, 1, 1), 0xff3668b6u) > 0
         && PixelsNear(qtHalf, QRect(gauge->m_x + 45, gauge->m_y + 2, 1, 1), 0xffffffffu) > 0,
         "actual QML gauge missed half-fill or background pixels");
     Require(qtHalf.save(output + "/npc-progress-qt-half.png"), "save QML NPC progress gauge failed");
@@ -77,7 +77,7 @@ void CheckNpcProgressRender(QGuiApplication& app, QQuickView& view, QtUiState* s
         RenderBackendType::LegacyDirect3D7, -1, -1), "Qt gameplay adapter did not sync progress cancellation");
     Frames(app, view);
     const QImage qtCancelled = view.grabWindow().convertToFormat(QImage::Format_RGB32);
-    Require(!item->isVisible() && PixelsNear(qtCancelled, bounds, 0xff537da2u) == 0,
+    Require(!item->isVisible() && PixelsNear(qtCancelled, bounds, 0xff3668b6u) == 0,
         "QML progress gauge remained visible after production 0x02f2");
     Require(qtCancelled.save(output + "/npc-progress-qt-cancelled.png"), "save cancelled QML gauge frame failed");
     const QImage nativeCancelled = paintNative();

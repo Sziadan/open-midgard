@@ -2,6 +2,7 @@ import QtQuick
 
 Item {
     id: window
+    objectName: "companionSkillsPanel"
     required property var list
     RoTheme { id: theme }
     x: list.x
@@ -14,9 +15,10 @@ Item {
         return skillId > 0 ? "image://openmidgard/skill/" + skillId : ""
     }
 
-    RoFrame { anchors.fill: parent }
+    RoFrame { anchors.fill: parent; titleLabel: windowCaption }
 
-    Text {
+    RoLabel {
+        id: windowCaption
         x: 22
         y: 2
         width: window.width - 70
@@ -93,7 +95,7 @@ Item {
                 border.width: 1
                 border.color: theme.buttonBorder
             }
-            Text {
+            RoLabel {
                 x: 108
                 y: 4
                 width: parent.width - 120
@@ -104,7 +106,7 @@ Item {
                 font.pixelSize: 12
                 textFormat: Text.PlainText
             }
-            Text {
+            RoLabel {
                 x: row.modelData.levelSelectable ? 128 : 108
                 y: 17
                 text: row.modelData.levelSelectable ? row.modelData.useLevel + " / " + row.modelData.level : "Lv " + row.modelData.level
@@ -112,7 +114,7 @@ Item {
                 font.family: theme.fontFamily
                 font.pixelSize: 11
             }
-            Text {
+            RoLabel {
                 x: 207
                 y: 17
                 text: "SP " + row.modelData.spCost
@@ -120,21 +122,14 @@ Item {
                 font.family: theme.fontFamily
                 font.pixelSize: 11
             }
-            Text {
-                x: 110
-                y: 16
-                visible: row.modelData.levelSelectable
-                text: "−"
-                color: theme.ink
-                font.pixelSize: 12
-            }
-            Text {
-                x: 190
-                y: 16
-                visible: row.modelData.levelSelectable
-                text: "+"
-                color: theme.ink
-                font.pixelSize: 12
+            // Match the native level controls at x=112 and x=192, below the skill name.
+            Repeater {
+                model: row.modelData.levelSelectable ? 2 : 0
+                delegate: Item {
+                    required property int index
+                    x: 110 + index * 80; y: 17; width: 14; height: 15
+                    RoButtonIcon { symbol: parent.index ? "+" : "-"; ink: theme.ink; extent: 8 }
+                }
             }
             Rectangle {
                 visible: row.modelData.upgradeVisible
@@ -146,12 +141,7 @@ Item {
                 color: theme.button
                 border.width: 1
                 border.color: theme.buttonBorder
-                Text {
-                    anchors.centerIn: parent
-                    text: "+"
-                    color: theme.ink
-                    font.pixelSize: 12
-                }
+                RoButtonIcon { symbol: "+"; ink: theme.ink }
             }
         }
     }
@@ -168,7 +158,7 @@ Item {
         thumbHeight: window.list.scrollHeight
     }
 
-    Text {
+    RoLabel {
         x: 16
         y: window.height - 18
         width: window.width - 32

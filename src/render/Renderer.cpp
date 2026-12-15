@@ -650,6 +650,8 @@ CTexture* LoadManagedTexture(CTexMgr& texMgr, const char* name, TextureLoadMode 
             delete tex;
             tex = nullptr;
         } else {
+            if (mode == TextureLoadMode::MagentaMask)
+                tex->SetCoverageMask(textureData, bitmap->m_width, bitmap->m_height, 208);
             tex->Update(
                 0,
                 0,
@@ -845,6 +847,8 @@ bool CRenderer::DrawScene() {
 // TEST_BODY_BEGIN discard_render_frame
 void CRenderer::DiscardRenderList()
 {
+    m_actorSprites.clear();
+    m_mapFaces.clear();
     m_rpFaceList.clear();
     m_rpLMGroundList.clear();
     m_rpLMLightList.clear();
@@ -1250,11 +1254,213 @@ void CRenderer::SetMultiTextureMode(int nMode) {
     }
 }
 
+void CRenderer::AddActorSprite(RPFace* face, float baseY, bool localPlayer) {
+    m_actorSprites.push_back({face, baseY, localPlayer});
+    AddRP(face, 1 | 0x100);
+}
+
+void CRenderer::AddMapFace(RPFace* face, int renderFlag) {
+    m_mapFaces.push_back({face, renderFlag});
+}
+
+void CRenderer::EndMapObject(size_t firstFace) {
+    if (firstFace < m_mapFaces.size())
+        m_mapFaces[firstFace].objectSize = m_mapFaces.size() - firstFace;
+}
+
+void CRenderer::ResolveSpriteOverhangs() {
+    if (m_actorSprites.empty() || m_mapFaces.empty()) return;
+
+    // Both passes have submitted their geometry. Search only head samples
+    // within each map triangle's horizontal span.
+    struct Sample { float x, originalZ; ActorSprite* sprite; };
+    std::vector<Sample> samples;
+    samples.reserve(3 * m_actorSprites.size());
+    for (auto& sprite : m_actorSprites) {
+        const auto* v = sprite.face->verts;
+        if (sprite.baseY <= v[0].y || v[2].y <= v[0].y) continue;
+        for (float t : {0.3f, 0.5f, 0.7f})
+            samples.push_back({v[0].x + t * (v[1].x - v[0].x), v[0].z, &sprite});
+    }
+    if (samples.empty()) return;
+    std::sort(samples.begin(), samples.end(), [](auto a, auto b) { return a.x < b.x; });
+    for (const auto& mapFace : m_mapFaces) {
+        if (mapFace.flags) continue;
+        const auto* face = mapFace.face;
+        for (int i = 0; i + 2 < face->numVerts; ++i) {
+            const auto* p = face->verts + i;
+            const float left = (std::min)({p[0].x, p[1].x, p[2].x});
+            const float right = (std::max)({p[0].x, p[1].x, p[2].x});
+            if (right < samples.front().x || left > samples.back().x) continue;
+            auto it = std::lower_bound(samples.begin(), samples.end(), left,
+                [](const Sample& s, float x) { return s.x < x; });
+            for (; it != samples.end() && it->x <= right; ++it) {
+                auto* v = it->sprite->face->verts;
+                const float base = it->sprite->baseY;
+                const float headEnd = v[0].y + 0.4f * (base - v[0].y);
+                if ((std::min)({p[0].y,p[1].y,p[2].y}) > headEnd ||
+                    (std::max)({p[0].y,p[1].y,p[2].y}) < v[0].y) continue;
+
+                // Intersect a vertical screen line with the projected triangle.
+                // Hardware depth interpolates linearly along this segment.
+                float y[2], z[2];
+                int n = 0;
+                for (int k = 0; k < 3; ++k) {
+                    const auto& a = p[k];
+                    const auto& b = p[(k+1)%3];
+                    if ((a.x > it->x) == (b.x > it->x)) continue;
+                    const float t = (it->x - a.x) / (b.x - a.x);
+                    y[n] = a.y + t * (b.y - a.y);
+                    z[n++] = a.z + t * (b.z - a.z);
+                }
+                if (n != 2 || std::fabs(y[1]-y[0]) < 0.5f) continue;
+                const float top = (std::max)(v[0].y, (std::min)(y[0], y[1]));
+                if (top > headEnd || top > (std::max)(y[0], y[1])) continue;
+                const float slope = (z[1]-z[0]) / (y[1]-y[0]);
+                const float mapZ = z[0] + (top-y[0]) * slope;
+                const float t = (top-v[0].y) / (v[2].y-v[0].y);
+                const float delta = it->originalZ + t * (v[2].z-it->originalZ) - mapZ;
+                // Convert world distances using the projection's depth derivative.
+                const float unit = (1500.0f / 1490.0f) * 10.0f * v[0].oow * v[0].oow;
+                float shift;
+                if (delta > 0 && mapZ + (base-top)*slope > v[2].z + unit) {
+                    // A forward-leaning surface recedes behind the feet.
+                    shift = (delta + 0.1f * unit) / (1.0f-t);
+                } else {
+                    // A hanging valance can cross in the opposite direction:
+                    // behind the crown, then just in front of the face. Test
+                    // its lower edge, without extending the plane to the feet.
+                    const float edge = (std::max)(y[0], y[1]);
+                    if (slope <= 0 || delta >= 0 || edge > headEnd) continue;
+                    const float edgeT = (edge-v[0].y) / (v[2].y-v[0].y);
+                    const float edgeZ = mapZ + (edge-top)*slope;
+                    const float overlap = it->originalZ + edgeT * (v[2].z-it->originalZ) - edgeZ;
+                    if (overlap <= 0 || overlap > unit) continue;
+                    // Leave room between the horizontal samples for the
+                    // slanted edge and the alpha-tested fabric fringe.
+                    shift = (overlap + 0.5f * unit) / (1.0f-edgeT);
+                }
+                // Bound total clearance even when several triangles overlap.
+                if (shift <= 2.2f * unit)
+                    v[0].z = v[1].z = (std::min)(v[0].z, it->originalZ - shift);
+            }
+        }
+    }
+}
+
+namespace {
+// Rasterize only the small part of each map triangle over the local sprite.
+// The grid follows the cropped artwork, keeping cost independent of zoom.
+struct PlayerCoverage {
+    static constexpr int cols = 40, rows = 64;
+    float left, top, dx, dy;
+    float depths[rows];
+    bool solid[rows][cols]{};
+    size_t hit[rows][cols]{};
+    int total = 0;
+
+    void prepare(const RPFace& player) {
+        const auto* v = player.verts;
+        left = v[0].x;
+        top = v[0].y;
+        dx = (v[1].x - left) / cols;
+        dy = (v[2].y - top) / rows;
+        if (dx <= 0 || dy <= 0 || !player.tex || player.tex->m_coverageMask.empty()) return;
+        for (int y = 0; y < rows; ++y) {
+            const float t = (y + 0.5f) / rows;
+            depths[y] = v[0].z + t * (v[2].z - v[0].z);
+            const float tv = v[0].tv + t * (v[2].tv - v[0].tv);
+            for (int x = 0; x < cols; ++x) {
+                const float tu = v[0].tu + (x + 0.5f) / cols * (v[1].tu - v[0].tu);
+                solid[y][x] = player.tex->CoversUV(tu, tv);
+                total += solid[y][x];
+            }
+        }
+    }
+
+    bool occluded(const CRenderer::MapFace* faces, size_t count, size_t stamp) {
+        int covered = 0;
+        for (size_t f = 0; f < count; ++f) {
+            const auto& face = *faces[f].face;
+            if (faces[f].flags) continue; // Already blended, no depth write.
+            for (int i = 0; i + 2 < face.numVerts; ++i) {
+                const auto& a = face.verts[i];
+                const auto& b = face.verts[i+1];
+                const auto& c = face.verts[i+2];
+                const float x0 = (std::min)({a.x,b.x,c.x}), x1 = (std::max)({a.x,b.x,c.x});
+                const float y0 = (std::min)({a.y,b.y,c.y}), y1 = (std::max)({a.y,b.y,c.y});
+                if (x1 < left || x0 > left + cols*dx || y1 < top || y0 > top + rows*dy ||
+                    (std::min)({a.z,b.z,c.z}) >= depths[rows-1]) continue;
+                const float bx = b.x-a.x, by = b.y-a.y, cx = c.x-a.x, cy = c.y-a.y;
+                const float det = bx*cy - by*cx;
+                if (std::fabs(det) < 0.0001f) continue;
+                const int startX = static_cast<int>((std::max)(0.f, (x0-left)/dx));
+                const int endX = static_cast<int>((std::min)(cols-1.f, (x1-left)/dx));
+                const int startY = static_cast<int>((std::max)(0.f, (y0-top)/dy));
+                const int endY = static_cast<int>((std::min)(rows-1.f, (y1-top)/dy));
+                for (int y = startY; y <= endY; ++y) {
+                    const float py = top + (y+0.5f)*dy - a.y;
+                    for (int x = startX; x <= endX; ++x) {
+                        if (!solid[y][x] || hit[y][x] == stamp) continue;
+                        const float px = left + (x+0.5f)*dx - a.x;
+                        const float wb = (px*cy-py*cx)/det, wc = (py*bx-px*by)/det;
+                        const float wa = 1.f-wb-wc;
+                        if (wa < 0 || wb < 0 || wc < 0 || wa*a.z+wb*b.z+wc*c.z >= depths[y]) continue;
+                        if (face.tex && !face.tex->m_coverageMask.empty()) {
+                            const float ra = wa*a.oow, rb = wb*b.oow, rc = wc*c.oow;
+                            const float r = ra+rb+rc;
+                            if (r <= 0 || !face.tex->CoversUV((ra*a.tu+rb*b.tu+rc*c.tu)/r,
+                                                             (ra*a.tv+rb*b.tv+rc*c.tv)/r)) continue;
+                        }
+                        hit[y][x] = stamp;
+                        if (++covered * 100 > total * 15) return true;
+                    }
+                }
+            }
+        }
+        return false;
+    }
+};
+}
+
+void CRenderer::SubmitMapObjects() {
+    if (m_mapFaces.empty()) return;
+    PlayerCoverage player;
+    for (const auto& actor : m_actorSprites) {
+        if (actor.localPlayer) {
+            player.prepare(*actor.face);
+            break;
+        }
+    }
+    for (size_t first = 0; first < m_mapFaces.size();) {
+        const size_t count = m_mapFaces[first].objectSize;
+        const bool fade = count && player.total && player.occluded(&m_mapFaces[first], count, first+1);
+        const size_t end = first + (count ? count : 1);
+        for (; first < end; ++first) {
+            auto& part = m_mapFaces[first];
+            // Only modify this frame's projected vertices, never the model.
+            if (fade) {
+                for (int i = 0; i < part.face->numVerts; ++i) {
+                    auto& color = part.face->verts[i].color;
+                    constexpr unsigned opacityPercent = 60;
+                    const unsigned alpha = (color >> 24) * opacityPercent / 100u;
+                    color = (color & 0x00ffffffu) | (alpha << 24);
+                }
+            }
+            AddRP(part.face, fade ? 1 : part.flags);
+        }
+    }
+}
+
 void CRenderer::FlushRenderList() {
     if (!m_renderDevice) {
         return;
     }
 
+    ResolveSpriteOverhangs();
+    SubmitMapObjects();
+    m_actorSprites.clear();
+    m_mapFaces.clear();
     // 1. Sort lists
     std::sort(m_rpFaceList.begin(), m_rpFaceList.end(), [](RPFace* a, RPFace* b) {
         return a->tex < b->tex;

@@ -1,6 +1,7 @@
 #include "UIShortCutWnd.h"
 
 #include "UIShopCommon.h"
+#include "core/SettingsIni.h"
 #include "UIWindowMgr.h"
 #include "gamemode/GameMode.h"
 #include "gamemode/Mode.h"
@@ -265,18 +266,18 @@ UIShortCutWnd::UIShortCutWnd()
 {
     Create(kDefaultWindowWidth, kDefaultWindowHeight);
     LoadAssets();
-    Resize(kShortcutWindowWidth, kDefaultWindowHeight);
+    m_visibleRowCount = LoadSettingsIniInt("UIWindows", "ShortCutWndRows", 1);
+    if (m_visibleRowCount < 1 || m_visibleRowCount > kMaximumVisibleRows) m_visibleRowCount = 1;
+    Resize(kShortcutWindowWidth, m_visibleRowCount * kShortcutRowHeight + 2);
 
     int x = 0;
     int y = 0;
     if (!LoadUiWindowPlacement("ShortCutWnd", &x, &y)) {
-        RECT clientRect{ 0, 0, 800, 600 };
-        if (g_hMainWnd) {
-            GetClientRect(g_hMainWnd, &clientRect);
-        }
+        const RECT clientRect = g_windowMgr.GetChatClientRect();
         x = (std::max)(0, (static_cast<int>(clientRect.right) - m_w) / 2);
         y = (std::max)(0, static_cast<int>(clientRect.bottom) - m_h - 96);
     }
+    g_windowMgr.ClampWindowToClient(&x, &y, m_w, m_h);
     g_windowMgr.PlaceRestoredFrame(*this, x, y);
 }
 
@@ -363,7 +364,9 @@ void UIShortCutWnd::DragAndDrop(int x, int y, const DRAG_INFO* const info)
 
 void UIShortCutWnd::StoreInfo()
 {
-    SaveUiWindowPlacement("ShortCutWnd", m_x, m_y);
+    SaveSettingsIniIntValues("UIWindows", {
+        {"ShortCutWndX", m_x}, {"ShortCutWndY", m_y}, {"ShortCutWndRows", m_visibleRowCount}
+    });
 }
 
 void UIShortCutWnd::OnDraw()
@@ -450,15 +453,19 @@ void UIShortCutWnd::OnLBtnDown(int x, int y)
     if (localX >= kShortcutControlLeft && localX < kShortcutControlRight) {
         if (localY >= 0 && localY < kShortcutRowHeight && m_visibleRowCount < kMaximumVisibleRows) {
             ++m_visibleRowCount;
-            Resize(kShortcutWindowWidth, m_visibleRowCount * kShortcutRowHeight + 2);
-            Invalidate();
         } else if (m_visibleRowCount > 1
             && localY >= (m_visibleRowCount - 1) * kShortcutRowHeight
             && localY < m_visibleRowCount * kShortcutRowHeight) {
             --m_visibleRowCount;
-            Resize(kShortcutWindowWidth, m_visibleRowCount * kShortcutRowHeight + 2);
-            Invalidate();
+        } else {
+            return;
         }
+        Resize(kShortcutWindowWidth, m_visibleRowCount * kShortcutRowHeight + 2);
+        int nextX = m_x, nextY = m_y;
+        g_windowMgr.ClampWindowToClient(&nextX, &nextY, m_w, m_h);
+        Move(nextX, nextY);
+        StoreInfo();
+        Invalidate();
         return;
     }
     const int visibleSlot = GetSlotAtGlobalPoint(x, y);

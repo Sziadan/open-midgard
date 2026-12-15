@@ -1,3 +1,4 @@
+#include "core/SettingsIni.h"
 #include "UiMetrics.h"
 #include "UIEquipWnd.h"
 
@@ -57,8 +58,6 @@ constexpr int kWindowWidth = equipmentLayout::width;
 const int kWindowHeight = equipmentLayout::Build().height;
 constexpr int kMiniHeight = equipmentLayout::miniHeight;
 constexpr int kTitleBarHeight = uiMetrics::titleHeight;
-constexpr int kQtButtonWidth = 12;
-constexpr int kQtButtonHeight = 11;
 constexpr int kButtonIdBase = 134;
 constexpr int kButtonIdClose = 135;
 constexpr int kButtonIdMini = 136;
@@ -143,6 +142,12 @@ RECT MakeEquipRect(int x, int y, int left, int top, int width, int height)
 {
     RECT rect{ x + left, y + top, x + left + width, y + top + height };
     return rect;
+}
+
+RECT EquipTitleButton(const UIEquipWnd& panel, int index)
+{
+    const auto button = equipmentLayout::TitleButton(panel.m_w, panel.IsMiniMode() || panel.IsCompactMode(), index);
+    return MakeEquipRect(panel.m_x, panel.m_y, button.x, button.y, button.width, button.height);
 }
 
 bool IsPointInRect(const RECT& rect, int x, int y)
@@ -1056,7 +1061,8 @@ UIEquipWnd::UIEquipWnd()
       m_lastVisualStateToken(0ull),
       m_hasVisualStateToken(false)
 {
-    Create(kWindowWidth, kWindowHeight);
+    Create(kWindowWidth, LoadSettingsIniInt("UIWindows", "EquipWndMini", 0) == 1 ? kMiniHeight : kWindowHeight);
+    m_compactMode = LoadSettingsIniInt("UIWindows", "EquipWndCompact", 0) == 1;
     int savedX = 281;
     int savedY = 121;
     if (LoadUiWindowPlacement("EquipWnd", &savedX, &savedY)) {
@@ -1123,6 +1129,7 @@ msgresult_t UIEquipWnd::SendMsg(UIWindow* sender, int msg, msgparam_t wparam, ms
     case kButtonIdCompact:
         m_compactMode = !m_compactMode;
         RefreshLayout();
+        StoreInfo();
         Invalidate();
         return 1;
     case kButtonIdRemoveOption:
@@ -1150,7 +1157,7 @@ void UIEquipWnd::OnCreate(int x, int y)
 
     if (IsQtUiRuntimeEnabled()) {
         m_fullHeight = kWindowHeight;
-        Resize(kWindowWidth, m_fullHeight);
+        Resize(kWindowWidth, IsMiniMode() ? kMiniHeight : m_fullHeight);
         LayoutChildren();
         return;
     }
@@ -1351,13 +1358,11 @@ void UIEquipWnd::OnLBtnDown(int x, int y)
     m_dragItemEquipLocation = 0;
 
     if (IsQtUiRuntimeEnabled()) {
-        const RECT baseRect = MakeEquipRect(m_x, m_y, m_w - 28, 3, kQtButtonWidth, kQtButtonHeight);
-        const RECT miniRect = MakeEquipRect(m_x, m_y, m_w - 28, 3, kQtButtonWidth, kQtButtonHeight);
+        const RECT miniRect = EquipTitleButton(*this, 1);
         const RECT removeOptionRect = MakeEquipRect(m_x, m_y, m_layout.removeOption.x, m_layout.removeOption.y, m_layout.removeOption.width, m_layout.removeOption.height);
-        const RECT closeRect = MakeEquipRect(m_x, m_y, m_w - 14, 3, kQtButtonWidth, kQtButtonHeight);
-        const RECT compactRect = MakeEquipRect(m_x, m_y, m_w - 42, 3, kQtButtonWidth, kQtButtonHeight);
-        if (IsPointInRect(baseRect, x, y)
-            || IsPointInRect(miniRect, x, y)
+        const RECT closeRect = EquipTitleButton(*this, 0);
+        const RECT compactRect = EquipTitleButton(*this, 2);
+        if (IsPointInRect(miniRect, x, y)
             || (GetLocalPlayerRemoveOptionLabel() && IsPointInRect(removeOptionRect, x, y))
             || (!IsMiniMode() && IsPointInRect(compactRect, x, y))
             || IsPointInRect(closeRect, x, y)) {
@@ -1371,8 +1376,9 @@ void UIEquipWnd::OnLBtnDown(int x, int y)
         return;
     }
 
-    if (y >= m_y && y < m_y + kTitleBarHeight) {
-        UIFrameWnd::OnLBtnDown(x, y);
+    const int titleHeight = IsQtUiRuntimeEnabled() && !IsMiniMode() && !IsCompactMode() ? equipmentLayout::headerHeight : kTitleBarHeight;
+    if (y >= m_y && y < m_y + titleHeight) {
+        BeginTitleDrag(x, y, titleHeight);
         return;
     }
 
@@ -1426,17 +1432,16 @@ void UIEquipWnd::OnLBtnUp(int x, int y)
             return;
         }
 
-        const RECT baseRect = MakeEquipRect(m_x, m_y, m_w - 28, 3, kQtButtonWidth, kQtButtonHeight);
-        const RECT miniRect = MakeEquipRect(m_x, m_y, m_w - 28, 3, kQtButtonWidth, kQtButtonHeight);
+        const RECT miniRect = EquipTitleButton(*this, 1);
         const RECT removeOptionRect = MakeEquipRect(m_x, m_y, m_layout.removeOption.x, m_layout.removeOption.y, m_layout.removeOption.width, m_layout.removeOption.height);
-        const RECT closeRect = MakeEquipRect(m_x, m_y, m_w - 14, 3, kQtButtonWidth, kQtButtonHeight);
-        const RECT compactRect = MakeEquipRect(m_x, m_y, m_w - 42, 3, kQtButtonWidth, kQtButtonHeight);
+        const RECT closeRect = EquipTitleButton(*this, 0);
+        const RECT compactRect = EquipTitleButton(*this, 2);
 
         if (!IsMiniMode() && IsPointInRect(compactRect, x, y)) {
             SendMsg(this, 6, kButtonIdCompact, 0, 0);
             return;
         }
-        if (m_h == kMiniHeight && IsPointInRect(baseRect, x, y)) {
+        if (m_h == kMiniHeight && IsPointInRect(miniRect, x, y)) {
             SendMsg(this, 6, kButtonIdBase, 0, 0);
             return;
         }
@@ -1532,7 +1537,7 @@ void UIEquipWnd::OnMouseHover(int x, int y)
 
 void UIEquipWnd::OnLBtnDblClk(int x, int y)
 {
-    if (y >= m_y && y < m_y + kTitleBarHeight) {
+    if (y >= m_y && y < m_y + (IsQtUiRuntimeEnabled() && !IsMiniMode() && !IsCompactMode() ? equipmentLayout::headerHeight : kTitleBarHeight)) {
         SetMiniMode(m_h != kMiniHeight);
         return;
     }
@@ -1597,7 +1602,9 @@ void UIEquipWnd::DragAndDrop(int x, int y, const DRAG_INFO* const dragInfo)
 
 void UIEquipWnd::StoreInfo()
 {
-    SaveUiWindowPlacement("EquipWnd", m_x, m_y);
+    SaveSettingsIniIntValues("UIWindows", {
+        {"EquipWndX", m_x}, {"EquipWndY", m_y}, {"EquipWndMini", IsMiniMode()}, {"EquipWndCompact", m_compactMode}
+    });
 }
 
 bool UIEquipWnd::IsMiniMode() const
@@ -1631,6 +1638,7 @@ bool UIEquipWnd::GetDisplayDataForQt(DisplayData* outData) const
             slot.height = kSlotIconSize;
             slot.leftColumn = IsLeftEquipSlot(kEquipSlots[i]);
             slot.slotName = equipmentLayout::labels[i];
+            slot.hovered = static_cast<int>(i) == m_hoveredSlot;
             slot.card = m_layout.cards[i];
             slot.name = m_layout.names[i];
 
@@ -1642,7 +1650,6 @@ bool UIEquipWnd::GetDisplayDataForQt(DisplayData* outData) const
             }
             if (drawItem) {
                 slot.occupied = true;
-                slot.hovered = static_cast<int>(i) == m_hoveredSlot;
                 slot.itemId = drawItem->GetItemId();
                 slot.label = shopui::BuildItemHoverNameText(*drawItem);
             }
@@ -1690,31 +1697,29 @@ bool UIEquipWnd::GetQtSystemButtonDisplayForQt(int index, QtButtonDisplay* outDa
         return false;
     }
 
+    const auto setTitleButton = [&](int position) {
+        const auto button = equipmentLayout::TitleButton(m_w, IsMiniMode() || IsCompactMode(), position);
+        outData->x = m_x + button.x;
+        outData->y = m_y + button.y;
+        outData->width = button.width;
+        outData->height = button.height;
+    };
     switch (index) {
     case 0:
         outData->id = kButtonIdBase;
-        outData->x = m_x + m_w - 28;
-        outData->y = m_y + 3;
-        outData->width = kQtButtonWidth;
-        outData->height = kQtButtonHeight;
+        setTitleButton(1);
         outData->label = "B";
         outData->visible = IsMiniMode();
         return true;
     case 1:
         outData->id = kButtonIdMini;
-        outData->x = m_x + m_w - 28;
-        outData->y = m_y + 3;
-        outData->width = kQtButtonWidth;
-        outData->height = kQtButtonHeight;
+        setTitleButton(1);
         outData->label = "_";
         outData->visible = !IsMiniMode();
         return true;
     case 2:
         outData->id = kButtonIdClose;
-        outData->x = m_x + m_w - 14;
-        outData->y = m_y + 3;
-        outData->width = kQtButtonWidth;
-        outData->height = kQtButtonHeight;
+        setTitleButton(0);
         outData->label = "X";
         outData->visible = true;
         return true;
@@ -1742,10 +1747,7 @@ bool UIEquipWnd::GetQtSystemButtonDisplayForQt(int index, QtButtonDisplay* outDa
         return true;
     case 4:
         outData->id = kButtonIdCompact;
-        outData->x = m_x + m_w - 42;
-        outData->y = m_y + 3;
-        outData->width = kQtButtonWidth;
-        outData->height = kQtButtonHeight;
+        setTitleButton(2);
         outData->label = "C";
         outData->icon = m_compactMode ? "details" : "compact";
         outData->visible = !IsMiniMode();
@@ -1915,6 +1917,7 @@ void UIEquipWnd::SetMiniMode(bool miniMode)
     Resize(m_layout.width, miniMode ? kMiniHeight : m_fullHeight);
     g_windowMgr.MoveSnapNeighborsAfterHeightChange(this, previousHeight);
     LayoutChildren();
+    StoreInfo();
 }
 
 void UIEquipWnd::UpdateHoveredSlot(int globalX, int globalY)

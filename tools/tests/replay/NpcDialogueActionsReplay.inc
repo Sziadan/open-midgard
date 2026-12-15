@@ -71,6 +71,11 @@ void NpcDialogueActionsReplay()
     menuFrame[2] = static_cast<u8>(menuFrame.size());
     menuFrame[3] = static_cast<u8>(menuFrame.size() >> 8);
 
+    std::vector<u8> portrait(67, 0);
+    portrait[0] = 0xb3;
+    portrait[1] = 0x01;
+    std::memcpy(portrait.data() + 2, "kafra", 5);
+
     {
         LoopbackPeer peer(*connection);
         FeedNpcDialoguePacket(mode, peer, NpcIdFrame(0x00b5, 2, kDialogueNpcId, 6));
@@ -78,6 +83,7 @@ void NpcDialogueActionsReplay()
         Require(say && say->m_show && say->HasActionButton() && say->IsNextAction()
             && say->GetNpcId() == kDialogueNpcId, "production next packet did not activate the real say window");
         RequireNpcRetryState(mode, kDialogueNpcId, "initial next action");
+        FeedNpcDialoguePacket(mode, peer, portrait);
 
         connection->Disconnect();
         Require(say->HandleKeyDown(VK_RETURN), "offline next Enter key was not consumed");
@@ -95,6 +101,15 @@ void NpcDialogueActionsReplay()
         Require(!say->HasActionButton() && say->m_show,
             "successful next did not retain the dialogue window while clearing its one-shot action");
         RequireNpcRetryState(mode, kDialogueNpcId, "successful next");
+        for (u8 choice : {1, 2}) {
+            FeedNpcDialoguePacket(mode, peer, menuFrame);
+            auto* menu = g_windowMgr.m_npcMenuWnd;
+            Require(menu && menu->m_show, "Kafra menu missing");
+            if (choice == 2) menu->HandleKeyDown(VK_DOWN);
+            menu->HandleKeyDown(VK_RETURN);
+            Require(peer.ReceiveExact(7).back() == choice && mode.m_showImageInfo.name == "kafra.bmp",
+                "menu navigation lost the NPC portrait or selected the wrong option");
+        }
 
         FeedNpcDialoguePacket(mode, peer, NpcIdFrame(0x00b6, 2, kDialogueNpcId, 6));
         Require(say->m_show && say->HasActionButton() && !say->IsNextAction(),
@@ -104,6 +119,7 @@ void NpcDialogueActionsReplay()
         Require(say->m_show && say->HasActionButton(),
             "failed close action hid the real dialogue window or discarded its action");
         RequireNpcRetryState(mode, kDialogueNpcId, "close");
+        Require(mode.m_showImageInfo.name == "kafra.bmp", "failed close removed the portrait before retry");
     }
     {
         LoopbackPeer peer(*connection);
@@ -114,6 +130,9 @@ void NpcDialogueActionsReplay()
             "close action retry emitted incorrect 0x0146 bytes");
         Require(!say->m_show && mode.m_isOnQuest == 0 && mode.m_lastNaid == 0,
             "successful close did not finish and release the NPC interaction");
+        Require(mode.m_showImageInfo.type == -1 && mode.m_showImageInfo.name.empty(),
+            "closing after multiple choices retained the NPC portrait");
+        FeedNpcDialoguePacket(mode, peer, portrait);
 
         FeedNpcDialoguePacket(mode, peer, menuFrame);
         UINpcMenuWnd* const menu = g_windowMgr.m_npcMenuWnd;
@@ -135,6 +154,8 @@ void NpcDialogueActionsReplay()
             "successful menu cancel did not send choice 255 on 0x00b8");
         Require(!menu->m_show && mode.m_isOnQuest == 0 && mode.m_lastNaid == 0,
             "successful menu cancel did not close the menu and release NPC state");
+        Require(mode.m_showImageInfo.type == -1 && mode.m_showImageInfo.name.empty(),
+            "menu cancellation retained the NPC portrait");
 
         constexpr char kSparseMenu[] = ":::Alpha::Beta::";
         std::vector<u8> sparseMenuFrame(8 + sizeof(kSparseMenu), 0);

@@ -370,7 +370,6 @@ void UINpcMenuWnd::SubmitSelection(u8 choice)
     } else {
         HideMenu();
     }
-    PlayUiButtonSound();
 }
 
 msgresult_t UINpcMenuWnd::SendMsg(UIWindow* sender, int msg, msgparam_t wparam, msgparam_t lparam, msgparam_t extra)

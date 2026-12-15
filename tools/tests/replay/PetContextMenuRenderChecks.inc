@@ -38,7 +38,7 @@
         const QVariantMap data=state->chatWindowUi().value("roomMenu").toMap();
         const auto rows=data.value("rows").toList();
         Require(data.value("visible").toBool() && data.value("width").toInt()==menu->m_w
-            && data.value("height").toInt()==70 && rows.size()==5,
+            && data.value("height").toInt()==menu->m_h && rows.size()==5,
             "native/passive Qt room-menu dimensions or rows differ");
         const auto bounds=qmlMenu->mapRectToScene(qmlMenu->boundingRect());
         const double scale=GetConfiguredUiScaleFactor();
@@ -60,8 +60,11 @@
         if(GetConfiguredUiScalePercent()!=100)native=native.scaled(qRound(native.width()*scale),
             qRound(native.height()*scale),Qt::IgnoreAspectRatio,Qt::FastTransformation).copy(0,0,view.width(),view.height());
         const auto qml=view.grabWindow().convertToFormat(QImage::Format_RGB32);
-        const QPoint visiblePixel(UiScaleLogicalToRawCoordinate(menu->m_x+1),UiScaleLogicalToRawCoordinate(menu->m_y+1));
-        Require(native.pixelColor(visiblePixel)==QColor("#f0f0f0") && qml.pixelColor(visiblePixel)==QColor("#f0f0f0"),
+        const QPoint visiblePixel(UiScaleLogicalToRawCoordinate(menu->m_x+6),UiScaleLogicalToRawCoordinate(menu->m_y+6));
+        // Six pixels into the pearl gradient, the exact shade varies by scale and row count.
+        const auto pearl = qml.pixelColor(visiblePixel);
+        Require(native.pixelColor(visiblePixel)==QColor("#ffffff")
+            && pearl.red() >= 251 && pearl.green() >= 252 && pearl.blue() == 255,
             "source pet menu is obscured by an unrelated pane despite visible geometry");
         Require(native.save(output+"/pet-context-"+stem+".native.png")
             && qml.save(output+"/pet-context-"+stem+".qml.png"),"pet context paired frame save failed");
@@ -70,7 +73,7 @@
 
     Require(mode.OpenPetContextMenu(&actor,123,234),"actual owned pet context producer failed");
     auto* menu=g_windowMgr.m_chatRoomMenuWnd;
-    Require(menu && menu->m_x==124 && menu->m_y==235 && menu->m_h==70
+    Require(menu && menu->m_x==124 && menu->m_y==235 && menu->m_h==118
         && mode.m_menuIdList==std::vector<int>({33,29,30,32,31})
         && mode.m_menuTargetAID==actor.m_gid,"source pet context order, placement or target differs");
     Require(menu->GetItems()[0].label=="Pet Info","source pet context info label differs (message 596)");
@@ -85,7 +88,7 @@
     // the same WindowProc mouse events used by the rest of this render check.
     Require(mode.OpenPetContextMenu(&actor,123,234),"pet context popup could not be reopened");
     menu=g_windowMgr.m_chatRoomMenuWnd;
-    click(menu->m_x+4,menu->m_y+14+3);
+    click(menu->m_x+4,menu->GetItemRect(1).top+3);
     auto* confirmation=g_windowMgr.m_roomMessageBox;
     Require(confirmation && confirmation->GetMessageId()==601 && !confirmation->GetSourceOwner(),
         "native pet context Feed click did not open ownerless feed confirmation");

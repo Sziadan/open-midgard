@@ -18,7 +18,7 @@ void ChatScrollBarReplay()
     for(int i=0;i<40;++i)g_windowMgr.PushSourceChatEvent("command scroll row",0xaaaaaa,0,
         ro::chat::NoticeRoute::Command,ro::chat::NoticeType::None);
     auto bar=main->GetSourceScrollBar();
-    Require(main->m_h==180 && bar.axis==136 && bar.button==10 && bar.page==9 && bar.maximum==231
+    Require(main->m_h==204 && bar.axis==136 && bar.button==10 && bar.page==9 && bar.maximum==231
         && bar.ThumbSize()==8 && bar.Travel()==108,"main source pixel viewport/scrollbar2 metrics differ");
     auto layout=main->GetLayoutDisplay();
     Require(layout.scrollTrack.right-layout.scrollTrack.left==13 && layout.scrollUp.bottom-layout.scrollUp.top==10,
@@ -52,10 +52,10 @@ void ChatScrollBarReplay()
         "tab change reassigned the captured source scrollbar to another stream");
     g_windowMgr.OnLBtnUp(-20,-20);main->SelectSourceTab(0);main->ScrollSourceHistory(-131);
     layout=main->GetLayoutDisplay();const int compactHeld=main->m_y+layout.scrollThumb.top+2;
-    Require(compactHeld==176,"source literal capture origin changed");
+    Require(compactHeld==184,"chat scrollbar capture origin changed");
     g_windowMgr.OnLBtnDown(x,compactHeld);main->SetState(0);g_windowMgr.OnMouseMove(x,compactHeld);
-    Require(main->m_y==256 && main->GetSourceScrollBar(0).axis==136
-        && main->GetSourceScrollBar(0).position==19,"compact did not retain/move the captured child viewport");
+    Require(main->m_y==262 && main->GetSourceScrollBar(0).axis==136
+        && main->GetSourceScrollBar(0).position==23,"compact did not retain/move the captured child viewport");
     g_windowMgr.OnLBtnUp(-20,-20);main->SetState(7);
     main->Resize(600,200);
     Require(main->GetLayoutDisplay().history.bottom-main->GetLayoutDisplay().history.top==136

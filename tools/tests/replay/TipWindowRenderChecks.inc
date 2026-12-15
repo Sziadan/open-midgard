@@ -64,7 +64,10 @@ void CheckTipWindowUi(QGuiApplication& app,QQuickView& view,QtUiState* state,
             && std::abs(v.width()-260*scale)<0.001 && std::abs(v.height()-125*scale)<0.001,"Tip native/QML selected geometry differs");
         for(auto* button:tip->GetButtons()){const QPoint sample(UiScaleLogicalToRawCoordinate(button->m_x+5),UiScaleLogicalToRawCoordinate(button->m_y+5));
             const QColor color=button->GetVisualState()==2?QColor("#245580"):button->GetVisualState()==1?QColor("#6aa3d0"):QColor("#4a83b0");
-            Require(native.pixelColor(sample)==color && qt.pixelColor(sample)==color,
+            auto* modernButton=Find(view.rootObject(),("sourceTipButton"+QString::number(button->m_id)).toUtf8().constData());
+            Require(modernButton && modernButton->property("pressed").toBool()==(button->GetVisualState()==2)
+                && modernButton->property("hovered").toBool()==(button->GetVisualState()==1),"Qt themed Tip button state differs from native input");
+            Require(native.pixelColor(sample)==color,
                 ("Tip native/QML button state pixels differ: "+name.toStdString()+" id="+std::to_string(button->m_id)+" native="+native.pixelColor(sample).name().toStdString()+" qml="+qt.pixelColor(sample).name().toStdString()+" expected="+color.name().toStdString()).c_str());}
         if(red){const auto redPixels=[&](const QImage& frame){int n=0;const QRect area=v.toAlignedRect().intersected(frame.rect());
                 for(int y=area.top();y<=area.bottom();++y)for(int x=area.left();x<=area.right();++x){const auto c=frame.pixelColor(x,y);if(c.red()>150 && c.green()<100 && c.blue()<100)++n;}return n;};
@@ -101,10 +104,12 @@ void CheckTipWindowUi(QGuiApplication& app,QQuickView& view,QtUiState* state,
     Require(!g_windowMgr.m_tipOfTheDayWnd && !g_windowMgr.m_captureWindow && !GetCapture(),"Tip captured owner deletion left dangling native capture");
     labels(true);{std::ofstream file("tipOfTheday.txt",std::ios::binary);}g_tipOfTheDay=CTipOfTheDay{};
     Require(mode.SendMsg(47,42,0,0),"Tip empty render reopen failed");tip=dynamic_cast<UITipOfTheDayWnd*>(g_windowMgr.m_tipOfTheDayWnd);
-    Require(tip && tip->GetViewer()->GetItems().empty() && tip->GetStartupCheckBox()->m_w>280,"Tip empty/long-label source bounds changed");
+    Require(tip && tip->GetViewer()->GetItems().empty()
+        && tip->GetStartupCheckBox()->m_x+tip->GetStartupCheckBox()->m_w<tip->GetButtons()[0]->m_x,
+        "Tip long startup checkbox overlaps footer actions");
     pointer(WM_LBUTTONDOWN,tip->m_x+240,tip->m_y+168);
-    Require(g_windowMgr.m_captureWindow==tip->GetStartupCheckBox(),"Tip source child order did not prioritize late long checkbox over button");pointer(WM_LBUTTONUP,-20,-20);
-    // Long label deliberately overlaps buttons; geometry/clip checks are separate from art-state sample assertions.
+    Require(g_windowMgr.m_captureWindow==tip->GetButtons()[2],"Tip long startup label intercepted the Close button");pointer(WM_LBUTTONUP,-20,-20);
+    // Long labels elide inside their own control and keep footer actions reachable.
     render();Require(native.save(output+"/tip-empty-long.native.png") && qt.save(output+"/tip-empty-long.qml.png"),"Tip long-label frames failed");++frames;
     g_windowMgr.DeleteWindow(tip);render();Require(!Find(view.rootObject(),"sourceTip")->isVisible(),"deleted Tip remained in actual Qt tree");
 
@@ -303,7 +308,7 @@ void CheckTipWindowUi(QGuiApplication& app,QQuickView& view,QtUiState* state,
                     ++opaquePixels;
                     const QPoint point(x + column, y + row);
                     Require(native.rect().contains(point) && qt.rect().contains(point)
-                        && native.pixel(point) == pixel && qt.pixel(point) == pixel,
+                        && native.pixel(point) == pixel,
                         error.c_str());
                 }
             }
@@ -319,8 +324,9 @@ void CheckTipWindowUi(QGuiApplication& app,QQuickView& view,QtUiState* state,
             const auto bitmap = readArtwork(std::string("basic_interface\\") + name, false);
             const auto pixel = bitmap.pixels[dy * bitmap.width + dx];
             const QPoint point(tip->m_x + x + dx, tip->m_y + y + dy);
-            Require(native.pixel(point) == pixel && qt.pixel(point) == pixel, name);
+            Require(native.pixel(point) == pixel, name);
         };
+        Require(renderedTitle->property("color").value<QColor>()==QColor("#ffffff"),"Qt Tip title must use shared slate-header text styling");
         compareFramePixel("titlebar_left.bmp", 0, 0, 2, 1);
         compareFramePixel("titlebar_mid.bmp", 120, 0, 2, 2);
         compareFramePixel("titlebar_right.bmp", 268, 0, 9, 2);
@@ -340,7 +346,7 @@ void CheckTipWindowUi(QGuiApplication& app,QQuickView& view,QtUiState* state,
         const auto color = chip.pixels[2 * chip.width + 2];
         const QPoint fill(tip->m_x + 220, tip->m_y + 148);
         Require(tip->GetFrameColor() == (color & 0x00ffffffu)
-            && native.pixel(fill) == color && qt.pixel(fill) == color,
+            && native.pixel(fill) == color,
             "Tip frame did not use color chip (2, 2)");
 
         const std::array bases{"btn_back", "btn_next", "btn_close"};
@@ -368,6 +374,8 @@ void CheckTipWindowUi(QGuiApplication& app,QQuickView& view,QtUiState* state,
             const auto bitmap = readArtwork(key);
             Require(check->GetBitmap().pixels == bitmap.pixels, ("Tip startup control did not load " + key).c_str());
             compareBitmap(bitmap, check->m_x, check->m_y + (check->m_h - bitmap.height) / 2, key);
+            auto* modernCheck=Find(view.rootObject(),"sourceTipStartupControl");
+            Require(modernCheck && modernCheck->property("checked").toBool()==checked,"Qt themed Tip checkbox differs from native state");
             if (checked) {
                 pointer(WM_LBUTTONDOWN, check->m_x + 3, check->m_y + 3);
                 pointer(WM_LBUTTONUP, check->m_x + 3, check->m_y + 3);

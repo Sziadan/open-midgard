@@ -360,6 +360,14 @@ RECT MakeRect(int x, int y, int w, int h)
     return rc;
 }
 
+// Keep Qt navigation clear of the character frames and use the same
+// rectangle for the projected control and native pointer handling.
+RECT QtPageRect(int x, int y, bool next)
+{
+    return MakeRect(x + (next ? 531 : 19), y + 104, 26, 30);
+}
+
+
 bool PointInRectXY(const RECT& rc, int x, int y)
 {
     return x >= rc.left && x < rc.right && y >= rc.top && y < rc.bottom;
@@ -897,13 +905,13 @@ bool UISelectCharWnd::GetQtPageButtonDisplayForQt(int index, QtButtonDisplay* ou
     }
 
     const bool next = index != 0;
-    const shopui::BitmapPixels& bmp = next ? m_pageNextBmp : m_pagePrevBmp;
+    const RECT rect = QtPageRect(m_x, m_y, next);
     out->id = next ? 1 : -1;
-    out->x = m_x + (next ? kPageButtonXNext : kPageButtonXPrev);
-    out->y = m_y + kPageButtonY;
-    out->width = PageButtonWidthFor(bmp);
-    out->height = PageButtonHeightFor(bmp);
-    out->label = bmp.IsValid() ? "" : (next ? ">" : "<");
+    out->x = rect.left;
+    out->y = rect.top;
+    out->width = rect.right - rect.left;
+    out->height = rect.bottom - rect.top;
+    out->label = next ? ">" : "<";
     out->visible = GetPageCount() > 1;
     return true;
 }
@@ -1114,6 +1122,17 @@ bool UISelectCharWnd::HandleQtMouseUp(int x, int y)
         return true;
     }
 
+    // The circular Create control is relative to the native slot, not the page.
+    const int slot = HitSlot(x, y);
+    if (slot >= 0 && !m_moveSourceGid && FindCharacterIndexForSlot(slot) < 0) {
+        const int dx = x - (m_x + kSlotLeft + (slot - GetVisibleSlotStart()) * (kSlotWidth + kSlotGap) + 68);
+        const int dy = y - (m_y + kSlotTop + 68);
+        if (dx * dx + dy * dy <= 17 * 17) {
+            SetSelectedSlot(slot);
+            SendMsg(nullptr, 6, 137, 0, 0);
+            return true;
+        }
+    }
     OnLBtnUp(x, y);
     return true;
 }
@@ -1685,6 +1704,7 @@ int UISelectCharWnd::HitSlot(int x, int y) const
 
 bool UISelectCharWnd::HitPrevPageButton(int x, int y) const
 {
+    if (IsQtUiRuntimeEnabled()) return PointInRectXY(QtPageRect(m_x, m_y, false), x, y);
     const RECT rc = MakeRect(
         m_x + kPageButtonXPrev,
         m_y + kPageButtonY,
@@ -1695,6 +1715,7 @@ bool UISelectCharWnd::HitPrevPageButton(int x, int y) const
 
 bool UISelectCharWnd::HitNextPageButton(int x, int y) const
 {
+    if (IsQtUiRuntimeEnabled()) return PointInRectXY(QtPageRect(m_x, m_y, true), x, y);
     const RECT rc = MakeRect(
         m_x + kPageButtonXNext,
         m_y + kPageButtonY,

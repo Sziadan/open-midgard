@@ -174,6 +174,22 @@ void CheckCutinRender(QGuiApplication& app, const QString& output)
     packet("ignored_filename", 255);
     Require(!cutin->isVisible() && mode.m_showImageInfo.type == -1 && mode.m_showImageInfo.name.empty(),
         "cutin clear depended on the name or left old state");
+    // A menu-only script may end without a say window or an explicit image clear.
+    for (u8 type = 0; type <= 4; ++type) {
+        packet("packet_image", type);
+        Dispatch(mode, {0xb7,0,12,0,42,0,0,0,'A',':','B',0});
+        sync();
+        Require(cutin->isVisible(), "opening the NPC menu lost the portrait");
+        Dispatch(mode, {0xb6,0,42,0,0,0});
+        sync();
+        Require(cutin->isVisible() == (type >= 3), "dialogue teardown left a portrait or closed a standalone image");
+    }
+    packet("packet_image", 0);
+    Dispatch(mode, {0xb5,0,42,0,0,0});
+    Dispatch(mode, {0xf2,0,0,0,100,0});
+    sync();
+    Require(!cutin->isVisible() && mode.m_showImageInfo.name.empty(), "storage handoff retained NPC portrait");
+    g_windowMgr.RemoveAllWindows();
     Require(missingAssetWarnings == 1 && unexpectedWarnings == 0, "unexpected cutin render diagnostics");
     view.hide();
     SkillPacketReplayAccess::SetCurrent(nullptr);

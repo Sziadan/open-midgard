@@ -20,6 +20,7 @@ public:
     UIPetCommandMenu* GetCommandMenu() const {return m_menu;}
     void RefreshReceivedName();
     void ShowCommandMenu();
+    void RefreshCommandMenu();
     void CloseCommandMenu();
     void CommandMenuDeleted(UIPetCommandMenu* menu);
     void SelectCommand(int index);
@@ -55,6 +56,8 @@ public:
     ~UIPetCommandMenu() override;
     const std::array<std::string,4>& GetLabels() const {return m_labels;}
     int GetSelection() const {return m_selection;}
+    RECT GetItemRect(int index) const;
+    int GetItemIndexAtPoint(int x,int y) const;
     UIPetInfoWnd* GetOwner() const {return m_owner;}
     void OnDraw() override;
     void OnMouseMove(int x,int y) override;

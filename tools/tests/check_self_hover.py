@@ -6,8 +6,11 @@ import subprocess
 root = Path(__file__).resolve().parents[2]
 executable = root / 'build-mingw-preset/open-midgard.exe'
 environment = {k: v for k, v in os.environ.items() if not k.startswith('RO_HEAL_PREVIEW_')}
-for backend in (3,):  # The MinGW preset includes Vulkan, not native D3D11/12.
-    output = root / f'build-mingw-preset/self-hover-check/backend-{backend}'
+backend = 3  # MinGW Vulkan
+for order in ('guild-first', 'name-first'):
+    if order == 'name-first':
+        environment['RO_HEAL_PREVIEW_NAME_FIRST'] = '1'
+    output = root / f'build-mingw-preset/self-hover-check/backend-{backend}' / order
     output.mkdir(parents=True, exist_ok=True)
     (output / 'open-midgard.ini').write_text(
         '[Graphics]\nWidth=800\nHeight=600\nSSAO=0\nRenderScale=100\nAntiAliasing=0\n'
@@ -17,7 +20,9 @@ for backend in (3,):  # The MinGW preset includes Vulkan, not native D3D11/12.
     with (output / 'stderr.log').open('w') as errors:
         process = subprocess.Popen([str(executable)], env=environment, stderr=errors)
         assert process.wait(timeout=40) == 0
-    log = (executable.parent / f'debug_hp_{process.pid}.log').read_text(errors='replace')
+    filename = f'debug_hp_{process.pid}.log'
+    candidates = (Path(environment['RO_HEAL_PREVIEW_ASSETS']) / filename, executable.parent / filename)
+    log = max((path for path in candidates if path.exists()), key=lambda path: path.stat().st_mtime_ns).read_text(errors='replace')
     marker = log.rfind('[Build] marker=')
     if marker >= 0: log = log[marker:]
     (output / 'client.log').write_text(log)
@@ -30,4 +35,4 @@ for backend in (3,):  # The MinGW preset includes Vulkan, not native D3D11/12.
     assert '[GuildEmblemPreview] spansBothRows=1' in log
     for error in ('VUID-', 'Validation Error', 'ReferenceError:', 'TypeError:', 'is not a type'):
         assert error not in combined, combined[-4000:]
-    print(f'PASS backend {backend}: one name/party/guild/rank/emblem bubble survives map-cache reset, below bars, corrupt-packet rejection, hover exit and Qt render')
+    print(f'PASS {order} on backend {backend}: one name/party/guild/rank/emblem bubble survives map-cache reset, below bars, corrupt-packet rejection, hover exit and Qt render')

@@ -7,6 +7,8 @@
 #include "gamemode/View.h"
 #include "qtui/QtUiStateAdapter.h"
 #include "qtui/QtUiState.h"
+#include "../../qtui_preview/TextAudit.h"
+#include "ui/UiMetrics.h"
 #include "qtui/QtCommerce.h"
 #include "render3d/RenderBackend.h"
 #include "render/DC.h"
@@ -20,6 +22,7 @@
 #include "network/Connection.h"
 #include "render/Renderer.h"
 #include "ui/UIItemInfoWnd.h"
+#include "ui/UIItemCollectionWnd.h"
 #include "ui/UINewChatWnd.h"
 #include "ui/UIChatRoomSettingsWnd.h"
 #include "ui/UICommandListWnd.h"
@@ -106,6 +109,7 @@ private:
 };
 void Frames(QGuiApplication& app,QQuickView& view) {
     view.requestUpdate(); for(int i=0;i<6;++i){app.processEvents();QThread::msleep(20);}
+    if (qEnvironmentVariableIsSet("RO_AUDIT_TEXT")) AuditText(view.rootObject());
 }
 QQuickItem* Find(QQuickItem* root,const QString& name) {
     if(root->objectName()==name)return root;
@@ -363,7 +367,7 @@ int main(int argc,char** argv) {
         RegisterDefaultGameModePacketHandlers(GetProductionGameModePacketRouter());
         g_session.ClearInventoryItems();g_session.CloseStorage();ro::commerce::Reset();
         UIItemWnd inventory;inventory.SetShow(1);
-        if(!itemGeometryChild && !inventoryShowChild){inventory.Resize(350,420);inventory.Move(20,100);}
+        if(!itemGeometryChild && !inventoryShowChild && !itemTabsStartupChild){inventory.Resize(350,420);inventory.Move(20,100);}
         UIStorageWnd storage;storage.SetShow(1);storage.Resize(350,420);storage.Move(900,100);
         g_windowMgr.m_itemWnd=&inventory;g_windowMgr.m_storageWnd=&storage;
         if(!itemTabsStartupChild && !itemGeometryChild && !inventoryShowChild) {
@@ -615,8 +619,8 @@ int main(int argc,char** argv) {
                 Mouse(app,view,tile->mapToScene(QPointF(tile->width()/2,tile->height()/2)));
                 auto* tip=Find(view.rootObject(),"commerceItemTooltip");Require(tip && tip->isVisible(),"real QML item hover tooltip missing");
                 auto* label=Find(tip,"commerceItemTooltipText");Require(label,"QML hover name text missing");
-                Require(label->property("text").toString()==(identified?"Knife: 1 ea":"Dagger: 1 ea"),
-                    "actual item hover incorrectly appended a list-only socket count");
+                Require(label->property("text").toString()==expectedName+": 1 ea",
+                    "item hover did not match the slotted display name");
                 Require(label->property("color").value<QColor>()==QColor::fromRgba(expected),"actual QML hover text has wrong colour");
                 const QRect bounds=tip->mapRectToScene(tip->boundingRect()).toAlignedRect().intersected(QRect(0,0,Width,Height));
                 QImage qt=view.grabWindow().convertToFormat(QImage::Format_RGB32);
@@ -704,8 +708,7 @@ int main(int argc,char** argv) {
         Require(state->commerceData().value("hasCart").toBool(),"empty status removed cart button entitlement");
         Require(view.grabWindow().save(output+"/cart-status-reconciled.png"),"save reconciled cart failed");
         // Ref GetItemName suppresses refine/card composition when unidentified.
-        // Socket counts are appended explicitly by particular list consumers,
-        // not by the inventory GetItemName + MSI_EA2 hover path.
+        // Both list rows and hover labels retain the declared socket count.
         g_session.ClearInventoryItems();ro::commerce::state.cartItems.clear();
         SelectInventoryFixtureTab(1);
         inventory.OnLBtnDown(inventory.m_x+5,inventory.m_y+58);inventory.OnLBtnUp(inventory.m_x+5,inventory.m_y+58);
@@ -713,7 +716,7 @@ int main(int argc,char** argv) {
             auto refined=Equipment(0xd0,identified,0);refined[15]=7;Dispatch(mode,refined);
             refined[0]=0xd2;Dispatch(mode,refined);PopulateCommerceUi(state,mode,false);Frames(app,view);
             const QString expectedList=identified?"+7 Knife [3]":"Dagger [3]";
-            const QString expectedHover=identified?"+7 Knife: 1 ea":"Dagger: 1 ea";
+            const QString expectedHover=expectedList+": 1 ea";
             const auto invRows=state->commerceData().value("inventoryItems").toList();
             const auto cartRows=state->commerceData().value("cartItems").toList();
             Require(invRows.size()==1 && cartRows.size()==1

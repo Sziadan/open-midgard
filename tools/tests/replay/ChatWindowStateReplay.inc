@@ -29,7 +29,7 @@ void ChatWindowStateReplay()
     Require(chat && chat->m_show, "manager show message did not create/show chat");
     chat->Resize(600, chat->m_h);
     chat->Move(20, 200 - chat->m_h);
-    const int heights[] = {24,96,110,124,138,152,166,180,194,208,222,236,250,264,278,292};
+    const int heights[] = {42,120,134,148,162,176,190,204,218,232,246,260,274,288,302,316};
     for (int state = 0; state < 16; ++state) {
         chat->SendMsg(nullptr, 15, state, 0, 0);
         Require(chat->GetExpansionState() == state && chat->m_h == heights[state]
@@ -37,10 +37,10 @@ void ChatWindowStateReplay()
         chat->OnProcess();
         Require(chat->m_y + chat->m_h == 200, "process layout clamped the source bottom anchor");
         const auto rects = chat->GetLayoutDisplay();
-        Require(rects.messageInput.bottom - rects.messageInput.top == 16
-            && rects.messageInput.bottom == heights[state] - 4
-            && rects.messageInput.left == 110 && rects.messageInput.right == 570
-            && rects.whisperInput.left == 6 && rects.whisperInput.right == 96,
+        Require(rects.messageInput.bottom - rects.messageInput.top == 30
+            && rects.messageInput.bottom == heights[state] - 6
+            && rects.messageInput.left == 166 && rects.messageInput.right == 561
+            && rects.whisperInput.left == 6 && rects.whisperInput.right == 126,
             "chat editor geometry lost primary columns/band");
 #if RO_ENABLE_QT6_UI
         QtUiStateAdapter adapter;
@@ -51,7 +51,7 @@ void ChatWindowStateReplay()
         Require(ui->chatWindowHeight() == heights[state] && data.value("expansionState").toInt() == state
             && data.value("expanded").toBool() == (state != 0)
             && message.value("y").toInt() == rects.messageInput.top
-            && message.value("height").toInt() == 16, "Qt chat state/geometry diverged from native owner");
+            && message.value("height").toInt() == 30, "Qt chat state/geometry diverged from native owner");
 #endif
     }
     const int up[] = {1,4,4,7,7,7,10,10,10,13,13,13,0,0,0,0};
@@ -69,7 +69,7 @@ void ChatWindowStateReplay()
     chat->CancelPointerCapture();
     Require(g_windowMgr.m_captureWindow == nullptr, "cancelled native chat capture retained manager pointer");
     const auto gap = chat->GetLayoutDisplay();
-    const int gapX = chat->m_x + 100, gapY = chat->m_y + chat->m_h - 24;
+    const int gapX = chat->m_x + 100, gapY = chat->m_y + chat->m_h - 40;
     Require(chat->HandleQtMouseDown(gapX, gapY) && chat->IsQtPointerCaptured(),
         "Qt chat frame did not acquire its own capture");
     chat->SendMsg(nullptr, 15, 0, 0, 0);
@@ -101,7 +101,7 @@ void ChatWindowStateReplay()
     Require(chat->GetExpansionState() == 0, "sticky-off chat accepted conditional expansion");
     g_windowMgr.m_chatWndStickOn = true;
     g_windowMgr.SendMsg(3, 0, 0);
-    Require(chat->GetExpansionState() == 1 && chat->m_h == 96, "explicit show did not expand collapsed sticky chat");
+    Require(chat->GetExpansionState() == 1 && chat->m_h == 120, "explicit show did not expand collapsed sticky chat");
     g_windowMgr.SendMsg(2, -1, 0);
     Require(chat->GetExpansionState() == 15, "negative direct chat state did not wrap to15");
     g_windowMgr.SendMsg(2, 16, 0);
@@ -115,16 +115,18 @@ void ChatWindowStateReplay()
     auto* mini = g_windowMgr.m_subChatMiniWnd;
     auto* st = g_windowMgr.m_subChatWndST;
     auto* bt = g_windowMgr.m_subChatWndBT;
-    Require(mini && st && bt && mini->m_w == 64 && mini->m_h == 32
+    Require(mini && st && bt && mini->m_w == 144 && mini->m_h == 42
         && st->m_id == 137 && bt->m_id == 138 && st->GetKind() == 0 && bt->GetKind() == 1,
         "managed chat family missing or source kind collided with manager ID");
-    Require(mini->m_show && mini->m_x == chat->m_x + chat->m_w
-        && mini->m_y == chat->m_y + chat->m_h - 32, "mini did not follow collapsed main");
-    for (const int x : {0, 1, 32, 33, 63}) {
+    const auto clientWidth = g_windowMgr.GetChatClientRect().right;
+    Require(mini->m_show && mini->m_x >= 0 && mini->m_x + mini->m_w <= clientWidth
+        && (mini->m_x >= chat->m_x + chat->m_w || mini->m_y + mini->m_h <= chat->m_y
+            || mini->m_y >= chat->m_y + chat->m_h), "mini overlaps collapsed chat or leaves the client");
+    for (const int x : {0, 1, 71, 72, 143}) {
         g_windowMgr.m_onStSubChat = g_windowMgr.m_onBtSubChat = false;
         mini->OnLBtnDown(mini->m_x + x, mini->m_y);
-        Require(g_windowMgr.m_onStSubChat == (x > 0 && x <= 32)
-            && g_windowMgr.m_onBtSubChat == (x == 0 || x > 32), "mini source boundary predicate changed");
+        Require(g_windowMgr.m_onStSubChat == (x < 72)
+            && g_windowMgr.m_onBtSubChat == (x >= 72), "mini source boundary predicate changed");
     }
     g_windowMgr.m_onStSubChat = g_windowMgr.m_onBtSubChat = true;
     mini->UpdateHistoryVisibility();

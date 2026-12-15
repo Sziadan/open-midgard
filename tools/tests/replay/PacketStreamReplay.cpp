@@ -10210,6 +10210,15 @@ void GmPlayerContextReplay()
         return mode.SendMsg(CGameMode::GameMsg_RequestPlayerContextAction, target.m_gid, action, 0);
     };
     Require(mode.OpenPlayerContextMenu(target.m_gid, "Target", 10, 10), "could not open player menu");
+    CGameModePacketRouter menuLifecycleRouter;
+    RegisterDefaultGameModePacketHandlers(menuLifecycleRouter);
+    std::array<u8,7> vanishedTarget{0x80,0,0x45,0x33,0x22,0x11,0};
+    Require(menuLifecycleRouter.Dispatch(mode,{0x0080,7,vanishedTarget.data()})
+        && g_windowMgr.m_playerContextMenuWnd->m_show,"another actor's vanish dismissed the player menu");
+    vanishedTarget[2]=0x44;
+    Require(menuLifecycleRouter.Dispatch(mode,{0x0080,7,vanishedTarget.data()})
+        && !g_windowMgr.m_playerContextMenuWnd->m_show,"vanished player retained an actionable context menu");
+    Require(mode.OpenPlayerContextMenu(target.m_gid,"Target",10,10),"player menu did not reopen after target retirement");
     const auto contains = [](CGameMode::PlayerContextAction action) {
         const auto& entries = g_windowMgr.m_playerContextMenuWnd->GetEntries();
         return std::any_of(entries.begin(), entries.end(), [action](const auto& entry) {

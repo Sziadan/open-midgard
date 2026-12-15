@@ -31,7 +31,7 @@ void CheckItemDetailToggleUi(QGuiApplication& app,QQuickView& view,QtUiState* ui
         const auto qt=view.grabWindow().convertToFormat(QImage::Format_RGB32);
         auto* name=Find(view.rootObject(),"itemInfoName");
         const auto rect=name->mapRectToScene(name->boundingRect()).toAlignedRect().intersected(qt.rect());
-        Require(PixelsNear(qt,rect,identified?0xff25313cu:0xff808080u)>5,"actual Qt detail name paint is obscured");
+        Require(PixelsNear(qt,rect,identified?0xff25313cu:0xff526885u)>5,"actual Qt detail name paint is obscured");
         Require(qt.save(output+"/"+stem+"-qt.png"),"save Qt item detail frame failed");
         UIItemInfoWnd* detail=g_windowMgr.m_itemInfoWnd;Require(detail,"item detail disappeared before native capture");
         ArgbDibSurface surface;Require(surface.EnsureSize(Width,Height),"item detail native surface failed");

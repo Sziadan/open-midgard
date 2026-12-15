@@ -35,8 +35,10 @@ public:
     int GetPopupSelection() const { return m_popupSelection; }
     RECT GetPopupBounds() const;
     RECT GetComboBounds(int id) const;
-    RECT GetPrivacyBounds() const { return {8, 68, 174, 88}; }
-    int GetPrivacySplit() const { return 90; }
+    RECT GetTitleBounds() const { return {76, 25, 308, 49}; }
+    RECT GetPrivacyBounds() const { return {76, 83, 308, 107}; }
+    int GetPrivacySplit() const { return 192; }
+    RECT GetPasswordBounds() const { return {76, 112, 308, 136}; }
     bool IsPopupAtPoint(int x, int y) const;
     void DismissPopup();
     void ChoosePeople(int index);

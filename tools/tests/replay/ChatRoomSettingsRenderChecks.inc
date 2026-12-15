@@ -1,3 +1,4 @@
+#include <tuple>
 #include "ui/UIChatRoomSettingsWnd.h"
 #include "ui/UIPlayerContextMenuWnd.h"
 #include "core/MannerFilter.h"
@@ -21,12 +22,13 @@ void CheckChatRoomSettingsUi(QGuiApplication& app,QQuickView& view,QtUiState* st
     {
         std::ofstream f("msgstringtable.txt", std::ios::binary);
         for (int i = 0; i <= 888; ++i) {
-            f << (i == 14 ? "" : i == 794 ? invitation : i == 888 ? warning : "Settings label") << "#\r\n";
+            f << (i == 14 ? "" : i == 125 ? "Make a Room" : i == 130 ? "Chat room" : i == 131 ? " Ppl" : i == 200 ? "Private" : i == 201 ? "Public" : i == 794 ? invitation : i == 888 ? warning : "Settings label") << "#\r\n";
         }
     }
     const auto pointer=[&](UINT message,int x,int y){WindowProc(g_hMainWnd,message,message==WM_LBUTTONUP?0:MK_LBUTTON,
         MAKELPARAM(UiScaleLogicalToRawCoordinate(x),UiScaleLogicalToRawCoordinate(y)));};
     const auto tap=[&](int x,int y){pointer(WM_LBUTTONDOWN,x,y);pointer(WM_LBUTTONUP,x,y);};
+    int framesSaved=0;
     const auto capture=[&](const QString& name){
         state->setUiScale(GetConfiguredUiScaleFactor());adapter.syncChat();Frames(app,view);
         auto* form=g_windowMgr.m_chatRoomMakeWnd?g_windowMgr.m_chatRoomMakeWnd:g_windowMgr.m_chatRoomChangeWnd;
@@ -38,30 +40,41 @@ void CheckChatRoomSettingsUi(QGuiApplication& app,QQuickView& view,QtUiState* st
         const auto settings=state->chatWindowUi().value("roomSettings").toList();
         Require(settings.size()==1 && !settings[0].toMap().contains("password")
             && settings[0].toMap().value("masked").toString()==QString(static_cast<int>(form->GetPasswordText().size()),QChar('*')),"settings projection exposed password or lost mask");
+        const bool editing=g_windowMgr.m_editWindow==form && !g_windowMgr.m_modalWindow && form->GetPopupKind()<0;
+        auto* titleCaret=Find(view.rootObject(),item->objectName()+"TitleEditCaret");
+        auto* passwordCaret=Find(view.rootObject(),item->objectName()+"PasswordEditCaret");
+        Require(titleCaret && passwordCaret && titleCaret->isVisible()==(editing && !form->IsPasswordFocused())
+            && passwordCaret->isVisible()==(editing && form->IsPasswordFocused()),"room caret diverged from native keyboard focus");
+        Require(form->GetPasswordBounds().top>form->GetPrivacyBounds().bottom,"room password overlaps privacy control");
         ArgbDibSurface dib;Require(dib.EnsureSize(view.width(),view.height()),"settings native DIB failed");
         std::fill_n(dib.GetPixels(),view.width()*view.height(),0xff181b20u);form->DrawToHdc(dib.GetDC());
         if(g_windowMgr.m_roomMessageBox)g_windowMgr.m_roomMessageBox->DrawToHdc(dib.GetDC());
         auto native=QImage(reinterpret_cast<uchar*>(dib.GetPixels()),view.width(),view.height(),view.width()*4,QImage::Format_RGB32).copy();
         if(GetConfiguredUiScalePercent()!=100)native=native.scaled(qRound(native.width()*GetConfiguredUiScaleFactor()),qRound(native.height()*GetConfiguredUiScaleFactor()),Qt::IgnoreAspectRatio,Qt::FastTransformation).copy(0,0,view.width(),view.height());
         const auto qt=view.grabWindow().convertToFormat(QImage::Format_RGB32);
-        if(!g_windowMgr.m_roomMessageBox){const int x=UiScaleLogicalToRawCoordinate(form->m_x+194),y=UiScaleLogicalToRawCoordinate(form->m_y+101);
+        if(!g_windowMgr.m_roomMessageBox){const int x=UiScaleLogicalToRawCoordinate(form->m_x+form->GetButton(118)->x+5),y=UiScaleLogicalToRawCoordinate(form->m_y+form->GetButton(118)->y+5);
             const QColor expected=form->GetPressedButton()==118?QColor("#806040"):QColor("#c0a080");
-            const QColor qtExpected=form->GetPressedButton()==118?QColor("#d9e3ed"):QColor("#fafaf8");
+            const QColor qtExpected=form->GetPressedButton()==118?QColor("#c0dfff"):QColor("#f7fbff");
             Require(native.pixelColor(x,y)==expected && qt.pixelColor(x,y)==qtExpected,"settings native artwork or Qt button fill differs");}
         if(auto* message=g_windowMgr.m_roomMessageBox){auto* box=Find(view.rootObject(),"sourceRoomValidation");
             Require(box && box->isVisible() && box->z()>3000,"validation did not project above commerce dialogs");
             const auto point=box->mapToScene(QPointF(0,0));Require(qRound(point.x())==UiScaleLogicalToRawCoordinate(message->m_x)
                 && qRound(point.y())==UiScaleLogicalToRawCoordinate(message->m_y),"modal source placement/scale differs");
             const int x=UiScaleLogicalToRawCoordinate(message->m_x+194),y=UiScaleLogicalToRawCoordinate(message->m_y+101);
-            Require(native.pixelColor(x,y)==QColor("#c0a080") && qt.pixelColor(x,y)==QColor("#fafaf8"),"validation button pixels missing above settings");}
+            Require(native.pixelColor(x,y)==QColor("#c0a080") && qt.pixelColor(x,y)==QColor("#f7fbff"),"validation button pixels missing above settings");}
         Require(native.save(output+"/"+name+".native.png") && qt.save(output+"/"+name+".qml.png"),"save settings frame failed");
+        const auto formRect=item->mapRectToScene(item->boundingRect()).toAlignedRect();
+        Require(qt.rect().contains(formRect),"room form extends outside client");
+        if(name=="chat-settings-password" || name=="chat-settings-combo" || name=="chat-settings-title")
+            Require(qt.copy(formRect).save(output+"/"+name+".form.png"),"save cropped room form failed");
+        ++framesSaved;
         if (name == "chat-settings-combo-key") {
             const RECT popup = form->GetPopupBounds();
             const QRect row(form->m_x + popup.left,
                 form->m_y + popup.top + 16 * (form->GetPopupSelection() - form->GetPopupFirst()),
                 popup.right - popup.left, 16);
             const int nativePixels = Pixels(native, row, qRgb(50, 200, 200));
-            const int qtPixels = Pixels(qt, row, qRgb(221, 232, 241));
+            const int qtPixels = Pixels(qt, row, qRgb(204, 230, 255));
             Require(nativePixels > row.width() * 8 && qtPixels > row.width() * 8,
                 ("native and Qt selected room row highlight coverage differs: "
                     + std::to_string(nativePixels) + " / " + std::to_string(qtPixels)).c_str());
@@ -69,17 +82,27 @@ void CheckChatRoomSettingsUi(QGuiApplication& app,QQuickView& view,QtUiState* st
     };
     Require(g_windowMgr.OnQtKeyDown('C',true,false,false),"actual Alt+C was not consumed");auto* make=g_windowMgr.m_chatRoomMakeWnd;
     Require(make,"Alt+C did not create settings owner");
+    const auto title=make->GetTitleBounds(),password=make->GetPasswordBounds(),limit=make->GetComboBounds(162);
+    tap(make->m_x+title.left+8,make->m_y+title.top+8);
+    Require(!make->IsPasswordFocused() && make->GetPeopleLabel()=="20 people" && make->GetPeopleLabel(0)=="2 people",
+        "room title focus or people labels incorrect");
+    capture("chat-settings-title");
     for(char c:std::string("Literal <title>"))WindowProc(g_hMainWnd,WM_CHAR,c,0);
-    pointer(WM_LBUTTONDOWN,make->m_x+90,make->m_y+75);
+    pointer(WM_LBUTTONDOWN,make->m_x+make->GetPrivacySplit()+8,make->m_y+make->GetPrivacyBounds().top+8);
     Require(make->IsPrivate(),"source radio did not dispatch on mouse down");pointer(WM_LBUTTONUP,-20,-20);
-    tap(make->m_x+190,make->m_y+75);for(char c:std::string("secret123"))WindowProc(g_hMainWnd,WM_CHAR,c,0);
+    tap(make->m_x+password.left+8,make->m_y+password.top+8);for(char c:std::string("secret123"))WindowProc(g_hMainWnd,WM_CHAR,c,0);
     Require(make->GetPasswordText()=="secret12","settings max8/native focused input failed");
-    tap(make->m_x+122,make->m_y+50);Require(make->GetPopupKind()==0,"people combo did not open on release");
+    capture("chat-settings-password");
+    make->OnKeyDown(VK_TAB);
+    Require(!make->IsPasswordFocused(),"Tab did not return to the title");
+    capture("chat-settings-tab");
+    tap(make->m_x+limit.left+8,make->m_y+limit.top+8);Require(make->GetPopupKind()==0,"people combo did not open on release");
     make->OnWheel(-120);make->OnWheel(-120);make->OnWheel(-120);capture("chat-settings-combo");
-    tap(make->m_x+50,make->m_y+100);Require(make->GetPeople()==20 && make->GetPopupKind()<0,"people popup final choice failed");
+    const auto popupBounds=make->GetPopupBounds();
+    tap(make->m_x+popupBounds.left+8,make->m_y+popupBounds.bottom-8);Require(make->GetPeople()==20 && make->GetPopupKind()<0,"people popup final choice failed");
     const auto priorSkill = mode.m_skillUseInfo;
     mode.m_skillUseInfo.useType = 0;
-    tap(make->m_x + 122, make->m_y + 50);
+    tap(make->m_x + limit.left+8, make->m_y + limit.top+8);
     Require(make->GetPopupSelection() == 0 && make->GetPopupFirst() == 0,
         "source capacity combo must open at the first row");
     for (int row = 0; row < 4; ++row) {
@@ -116,7 +139,7 @@ void CheckChatRoomSettingsUi(QGuiApplication& app,QQuickView& view,QtUiState* st
         "outside pointer down must dismiss the popup without committing it");
     make->ChoosePeople(5);
     mode.m_skillUseInfo = priorSkill;
-    pointer(WM_LBUTTONDOWN,make->m_x+194,make->m_y+101);Require(GetCapture()==g_hMainWnd,"settings button lacks actual capture");capture("chat-settings-pressed");
+    pointer(WM_LBUTTONDOWN,make->m_x+make->GetButton(118)->x+5,make->m_y+make->GetButton(118)->y+5);Require(GetCapture()==g_hMainWnd,"settings button lacks actual capture");capture("chat-settings-pressed");
     pointer(WM_LBUTTONUP,-20,-20);Require(g_windowMgr.m_chatRoomMakeWnd==make && !GetCapture(),"outside release submitted settings or retained capture");
     const int x=make->m_x,y=make->m_y;pointer(WM_LBUTTONDOWN,x+3,y+115);pointer(WM_MOUSEMOVE,x+23,y+125);pointer(WM_LBUTTONUP,-20,-20);
     Require(make->m_x==x+20 && make->m_y==y+10 && !GetCapture(),"settings frame drag/outside release failed");
@@ -127,11 +150,15 @@ void CheckChatRoomSettingsUi(QGuiApplication& app,QQuickView& view,QtUiState* st
     WindowProc(g_hMainWnd,WM_CHAR,'z',0);Require(make->GetTitleText()=="BAD","modal leaked text into settings");
     WindowProc(g_hMainWnd,WM_KEYDOWN,VK_ESCAPE,0);Require(g_windowMgr.m_editWindow==make,"modal did not restore settings focus");
     g_windowMgr.DeleteWindow(make);g_windowMgr.MakeWindow(UIWindowMgr::WID_CHATROOMWND);
-    mode.m_lastChatroomInfo={"Prior","abcd",0,3,2,0x11223344};g_windowMgr.m_chatRoomWnd->AddMember(g_session.GetPlayerName(),0);g_windowMgr.m_chatRoomWnd->OpenMemberMenu(0,0);g_windowMgr.m_chatRoomWnd->SendMsg(nullptr,48,1,0,0);
+    mode.m_lastChatroomInfo={"Prior","abcd",0,3,2,0x11223344};g_windowMgr.m_chatRoomWnd->AddMember(g_session.GetPlayerName(),0);g_windowMgr.m_chatRoomWnd->OpenMemberMenu(0,0);
+    const auto settingsAction=g_windowMgr.m_chatRoomMenuWnd->GetItemRect(1);
+    tap(settingsAction.left+2,settingsAction.top+2);
+    Require(!g_windowMgr.m_chatRoomMenuWnd,"settings action left its popup above the editor");
     auto* change=g_windowMgr.m_chatRoomChangeWnd;Require(change && change->GetPeople()==2 && change->GetPeopleLabel().find("20")==0,"actual settings prefill quirks changed");
     WindowProc(g_hMainWnd,WM_CHAR,'N',0);Require(change->GetTitleText()=="N","native selected title was not replaced");
     WindowProc(g_hMainWnd, WM_CHAR, 0x00e9, 0);
     Require(change->GetTitleText() == u8"Né", "Windows character input did not preserve the accented title");
+    g_windowMgr.RepositionManagedWindowsForUiScale(GetConfiguredUiScalePercent(),125);
     SetRuntimeUiScalePercent(125);capture("chat-settings-change-125");
     change->SetTitleText("");WindowProc(g_hMainWnd,WM_KEYDOWN,VK_RETURN,0);capture("chat-settings-validation-125");
     g_windowMgr.DeleteWindow(change);WindowProc(g_hMainWnd,WM_KEYDOWN,VK_RETURN,0);
@@ -139,7 +166,7 @@ void CheckChatRoomSettingsUi(QGuiApplication& app,QQuickView& view,QtUiState* st
     g_windowMgr.RemoveAllWindows();adapter.syncChat();Frames(app,view);
     Require(state->chatWindowUi().value("roomSettings").toList().empty() && !Find(view.rootObject(),"sourceRoomValidation")->isVisible(),"settings QML teardown retained owners");
     QFile result(output+"/chat-settings-results.json");Require(result.open(QIODevice::WriteOnly),"settings result open failed");
-    result.write(QJsonDocument(QJsonObject{{"native_qml_frames",10},{"radio_down",true},{"combo",true},{"masked_native_input",true},
+    result.write(QJsonDocument(QJsonObject{{"native_qml_frames",framesSaved},{"focus_carets",true},{"radio_down",true},{"combo",true},{"masked_native_input",true},
         {"capture_cancel_release",true},{"known_empty_modal",true},{"prefill",true},{"scale_125",true},{"deleted_editor",true},{"outcome","PASS"}}).toJson());
 
     SetRuntimeUiScalePercent(100);
@@ -148,6 +175,8 @@ void CheckChatRoomSettingsUi(QGuiApplication& app,QQuickView& view,QtUiState* st
     Require(cancelBitmap.save(QString::fromStdString((assets / "btn_cancel.bmp").string())),
         "adoption cancel fixture missing");
     const auto captureConsent = [&](int id, const std::string& expected, const QString& name) {
+        // The preceding settings case used 125%; restore the Qt projection too.
+        state->setUiScale(GetConfiguredUiScaleFactor());
         auto* dialog = g_windowMgr.m_roomMessageBox;
         Require(dialog && dialog == g_windowMgr.m_modalWindow && dialog->HasCancel()
             && dialog->GetMessageId() == id && dialog->GetText() == expected,
@@ -180,9 +209,16 @@ void CheckChatRoomSettingsUi(QGuiApplication& app,QQuickView& view,QtUiState* st
         Require(native.pixelColor(dialog->m_x + ok.x + 5, dialog->m_y + ok.y + 5) == QColor("#c0a080")
             && native.pixelColor(dialog->m_x + cancel.x + 5, dialog->m_y + cancel.y + 5) == QColor("#a0c080"),
             "adoption confirmation buttons did not render");
-        Require(qt.pixelColor(dialog->m_x + ok.x + 5, dialog->m_y + ok.y + 5) == QColor("#fafaf8")
-            && qt.pixelColor(dialog->m_x + cancel.x + 5, dialog->m_y + cancel.y + 5) == QColor("#fafaf8"),
-            "adoption confirmation Qt buttons did not render");
+        for(const auto& item:std::array<std::tuple<const char*,int,int>,2>{{
+                {"sourceRoomValidationAccept",ok.x,ok.y},{"sourceRoomValidationCancel",cancel.x,cancel.y}}}) {
+            auto* control=Find(view.rootObject(),std::get<0>(item));
+            Require(control && control->isVisible(),"adoption confirmation Qt control missing");
+            const auto data=control->property("button").toMap();
+            const auto position=control->mapToScene(QPointF(0,0));
+            Require(control->property("color").value<QColor>()==QColor(data.value("pressed").toBool()?"#c0dfff":"#f7fbff")
+                && qRound(position.x())==dialog->m_x+std::get<1>(item) && qRound(position.y())==dialog->m_y+std::get<2>(item),
+                "adoption confirmation Qt styling or native hit bounds differ");
+        }
         Require(native.save(output + "/" + name + ".native.png")
             && qt.save(output + "/" + name + ".qml.png"), "could not save adoption frames");
     };

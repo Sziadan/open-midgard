@@ -24,5 +24,8 @@ public:
     int m_defPushId;
     int m_defCancelPushId;
     int m_isDragging;
+
+protected:
+    void BeginTitleDrag(int x, int y, int titleHeight);
 };
 

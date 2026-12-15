@@ -328,7 +328,7 @@ void WhisperReplay()
     Require(popup && popup->m_x+popup->m_w<=g_windowMgr.GetChatClientRect().right
         && popup->m_y+popup->m_h<=g_windowMgr.GetChatClientRect().bottom,"private source menu escaped viewport");
     popup->OnLBtnUp(-1,-1);Require(g_windowMgr.m_chatRoomMenuWnd==popup,"private menu outside release unexpectedly closed");
-    popup->OnLBtnUp(popup->m_x+2,popup->m_y+2);
+    popup->OnLBtnUp(popup->m_x+6,popup->GetItemRect(0).top+2);
     const auto whisperDir=GetOpenMidgardIniPath().parent_path()/"Whisper";
     const auto readFile=[](const std::filesystem::path& path){std::ifstream file(path,std::ios::binary);return std::string((std::istreambuf_iterator<char>(file)),{});};
     Require(!g_windowMgr.m_chatRoomMenuWnd && readFile(whisperDir/"MenuPeer.txt")=="alpha\r\nbeta\r\n^FF0000 <raw>\r\n"
@@ -372,7 +372,7 @@ void WhisperReplay()
     language(312);menuOwner->OpenMenu(5,5);Require(menuOwner->GetMenuItems()[0].label.empty(),"private menu replaced known-empty save label");language();
     {
         LoopbackPeer friendPeer(*connection);menuOwner->OpenMenu(5,5);popup=g_windowMgr.m_chatRoomMenuWnd;
-        popup->OnLBtnUp(popup->m_x+2,popup->m_y+16);
+        popup->OnLBtnUp(popup->m_x+6,popup->GetItemRect(1).top+2);
         std::vector<u8> expected(26);expected[0]=2;expected[1]=2;std::copy_n("MenuPeer",8,expected.begin()+2);
         Require(friendPeer.ReceiveExact(26)==expected && !g_windowMgr.m_chatRoomMenuWnd && !g_session.IsFriendName("MenuPeer"),"private friend mode26 changed0202 bytes or mutated roster");
         const std::string fullName(24,'F');mode.SendMsg(114,reinterpret_cast<msgparam_t>(fullName.c_str()),0,0);
@@ -384,7 +384,7 @@ void WhisperReplay()
     Require(mode.SendMsg(26,0,0,0)==0 && !g_windowMgr.m_chatRoomMenuWnd && !std::filesystem::exists(whisperDir/"MenuPeer004.txt"),"source storage-owner menu guard was bypassed");
     g_windowMgr.DeleteWindow(storage);menuOwner->OpenMenu(5,5);popup=g_windowMgr.m_chatRoomMenuWnd;
     g_windowMgr.DeleteWindow(menuOwner);Require(g_windowMgr.m_chatRoomMenuWnd==popup,"private popup was incorrectly owned by deleted whisper");
-    popup->OnLBtnUp(popup->m_x+2,popup->m_y+2);Require(!g_windowMgr.m_chatRoomMenuWnd && !std::filesystem::exists(whisperDir/"MenuPeer004.txt"),"stale private menu wrote through dead owner");
+    popup->OnLBtnUp(popup->m_x+6,popup->GetItemRect(0).top+2);Require(!g_windowMgr.m_chatRoomMenuWnd && !std::filesystem::exists(whisperDir/"MenuPeer004.txt"),"stale private menu wrote through dead owner");
     g_windowMgr.OpenWhisperWindow("MenuPeer");Require(!g_windowMgr.WriteWhisperChatToFile("MenuPeer"),"replacement owner inherited stale menu items");
     Require(mode.SendMsg(26,-1,0,0)==0 && mode.SendMsg(26,2,0,0)==0,"source menu invalid indices were not bounded");
     g_windowMgr.RemoveAllWindows();Require(g_windowMgr.m_whisperWindows.empty(),"bulk teardown retained per-name owners");

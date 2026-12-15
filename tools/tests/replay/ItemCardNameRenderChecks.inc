@@ -43,13 +43,13 @@ void CheckCardNameCases(QGuiApplication& app,QQuickView& view,QtUiState* state,
         }
         Dispatch(mode,frame);frame[0]=0xd2;Dispatch(mode,frame);frame[0]=0xd1;Dispatch(mode,frame);
         PopulateCommerceUi(state,mode,false);Frames(app,view);
-        const QString expectedHover=QString::fromUtf8(test.name)+": 1 ea";
         const QString expectedList=QString::fromUtf8(test.name)+" [4]";
         // The existing list convention inserts the socket suffix next to the base
-        // name, before postfixes; hover composition has no computed socket suffix.
+        // name, before postfixes, in both the list and the tooltip.
         QString expectedRow=expectedList;
         if(QString::fromUtf8(test.name).contains("Knife of Champion"))
             expectedRow=QString::fromUtf8(test.name).replace("Knife of Champion","Knife [4] of Champion");
+        const QString expectedHover=expectedRow+": 1 ea";
         for(const QString& kind:{QString("inventory"),QString("cart")}) {
             const auto rows=state->commerceData().value(kind+"Items").toList();
             if(rows.size()!=1 || rows[0].toMap().value("name").toString()!=expectedRow)

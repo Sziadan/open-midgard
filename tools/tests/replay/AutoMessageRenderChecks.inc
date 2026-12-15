@@ -42,7 +42,9 @@ void CheckAutoMessageUi(QGuiApplication& app,QQuickView& view,QtUiState* state,
         const auto qt=view.grabWindow().convertToFormat(QImage::Format_RGB32);
         const auto& button=editor->GetButton();const QPoint sample(UiScaleLogicalToRawCoordinate(editor->m_x+button.x+5),UiScaleLogicalToRawCoordinate(editor->m_y+button.y+5));
         const QColor expected=editor->GetButtonState()==2?QColor("#806040"):editor->GetButtonState()==1?QColor("#80a0c0"):QColor("#c0a080");
-        Require(native.pixelColor(sample)==expected && qt.pixelColor(sample)==expected,"auto native/QML button asset/state pixels differ");
+        Require(native.pixelColor(sample)==expected,"auto native button asset/state pixels differ");
+        auto* modernButton=Find(view.rootObject(),"sourceAutoOK");
+        Require(modernButton && modernButton->property("pressed").toBool()==(editor->GetButtonState()==2),"auto themed button state differs");
         Require(native.save(output+"/"+name+".native.png") && qt.save(output+"/"+name+".qml.png"),"auto frames save failed");
     };
     capture("auto-message-selected");WindowProc(g_hMainWnd,WM_CHAR,'X',0);

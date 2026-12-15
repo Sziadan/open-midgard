@@ -16,6 +16,7 @@
 #include "world/World.h"
 #include <QGuiApplication>
 #include <QQuickView>
+#include <QScopedValueRollback>
 #include <QQuickItem>
 #include <QQuickImageProvider>
 #include <QQmlContext>
@@ -49,6 +50,11 @@ struct SkillPacketReplayAccess {
 };
 
 struct LoginModeReplayAccess : CLoginMode {
+    void EnableCharacterClicks() { m_isConnected = true; }
+    int PendingCreationSlot() const {
+        return m_nextSubMode == LoginSubMode_MakeChar ? m_selectedCharSlot : -1;
+    }
+
     void ApplyCharacterList(const std::vector<u8>& packet) {
         OnAcceptChar(packet);
         ShowCharacterSelection();
@@ -242,6 +248,29 @@ int main(int argc, char** argv) {
         Require(view.status()!=QQuickView::Error,"production GameOverlay QML did not load");
         view.resize(240,180);
         view.show();
+        {
+            g_session.SetActiveStatusIcon(8, true, 0);
+            const auto syncBuff = [&](int x, int y) {
+                Require(adapter.syncGameplay(mode, RenderBackendType::LegacyDirect3D7,
+                    RenderBackendType::LegacyDirect3D7, x, y), "buff sync failed");
+                QtImage(app, view);
+                auto* group = view.rootObject()->findChild<QQuickItem*>("statusIconGroup");
+                Require(group && group->isVisible() && state->statusIcons().size() == 1, "buff group is hidden");
+                return state->statusIcons().front().toMap();
+            };
+            const auto first = syncBuff(0, 0);
+            const int x = first.value("x").toInt(), y = first.value("y").toInt();
+            map.Move(60, 35);
+            Require(syncBuff(0, 0) == first, "moving the map moved a buff");
+            map.SetShow(0);
+            const auto hidden = syncBuff(x + 5, y + 5);
+            Require(hidden.value("hovered").toBool() && hidden.value("x") == first.value("x")
+                && hidden.value("y") == first.value("y"), "hiding the map broke buff placement or hover");
+            g_session.ClearActiveStatusIcons();
+            map.Move(0, 0);
+            map.SetShow(1);
+            adapter.syncGameplay(mode, RenderBackendType::LegacyDirect3D7, RenderBackendType::LegacyDirect3D7, 0, 0);
+        }
         std::vector<u8> reservation(65, 0);
         reservation[0] = 0xcb; reservation[1] = 2; reservation[63] = 7;
         std::memcpy(reservation.data() + 2, "Fixture Dungeon", 15);
@@ -531,6 +560,8 @@ int main(int argc, char** argv) {
         std::memcpy(characterList.data() + second + 74, "SilverGuard", 11);
         characterMode.ApplyCharacterList(characterList);
         Require(g_windowMgr.m_selectCharWnd != nullptr, "character list did not open the selector");
+        // The plus-button replay saves slot 1, so start each run on the occupied first card.
+        g_windowMgr.m_selectCharWnd->SetInitialSelection(0);
         g_windowMgr.m_selectCharWnd->OnCreate(1024,768);
         view.resize(1024,768);
         Require(adapter.syncMenu(RenderBackendType::LegacyDirect3D7, RenderBackendType::LegacyDirect3D7),
@@ -561,6 +592,30 @@ int main(int argc, char** argv) {
             && visibleText(visibleText, view.rootObject(), QStringLiteral("AzureScout")),
             "Qt selector retained the canceled reservation or lost the character");
         cases.push_back(QJsonObject{{"case","scheduled deletion reservation and cancellation update Qt"},{"outcome","PASS"}});
+
+        {
+            QScopedValueRollback<HWND> mainWindow(g_hMainWnd, reinterpret_cast<HWND>(view.winId()));
+            const auto findPlus = [](auto&& self, QQuickItem* item) -> QQuickItem* {
+                if (item->isVisible() && item->objectName() == QStringLiteral("createSlot1")) return item;
+                for (auto* child : item->childItems()) if (auto* match = self(self, child)) return match;
+                return nullptr;
+            };
+            auto* plus = findPlus(findPlus, view.rootObject());
+            Require(plus != nullptr, "empty character slot has no Create control");
+            const auto center = plus->mapToScene(plus->boundingRect().center()) / state->uiScale();
+            characterMode.EnableCharacterClicks();
+            auto* selector = g_windowMgr.m_selectCharWnd;
+            Require(selector->HandleQtMouseUp(qRound(center.x()) + 22, qRound(center.y()))
+                && selector->GetSelectedSlotNumber() == 1 && characterMode.PendingCreationSlot() == -1,
+                "click outside Create circle should only select the empty slot");
+            Require(selector->HandleQtMouseUp(qRound(center.x()) - displayedSlots[0].toMap().value("width").toInt(), qRound(center.y()))
+                && selector->GetSelectedSlotNumber() == 0 && characterMode.PendingCreationSlot() == -1,
+                "occupied card click should only select the character");
+            Require(selector->HandleQtMouseUp(qRound(center.x()), qRound(center.y()))
+                && characterMode.PendingCreationSlot() == 1,
+                "clicking the empty slot plus did not request creation in that slot");
+        }
+        cases.push_back(QJsonObject{{"case","single click on rendered empty slot plus starts creation"},{"outcome","PASS"}});
 
         const auto populatedList = characterList;
         characterList.resize(listHeader);
@@ -608,7 +663,7 @@ int main(int argc, char** argv) {
         Require(remainingSlots.size() == 3 && remainingSlots[0].toMap().value("selected").toBool()
             && !remainingSlots[0].toMap().value("occupied").toBool()
             && remainingSlots[2].toMap().value("name").toString() == "SilverGuard"
-            && visibleText(visibleText, view.rootObject(), QStringLiteral("Make")),
+            && visibleText(visibleText, view.rootObject(), QStringLiteral("Create")),
             "Qt selector did not show the vacated slot with creation available and the other character intact");
         SaveImage(deletionImage, output + "/deleted-character-slot.qt.png");
         cases.push_back(QJsonObject{{"case","deleted character slot is selected and available in Qt"},{"outcome","PASS"}});

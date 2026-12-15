@@ -1,4 +1,5 @@
 #include "UIInstanceWnd.h"
+#include "UiMetrics.h"
 
 #include "UIShopCommon.h"
 #include "UIWindowMgr.h"
@@ -92,13 +93,13 @@ void UIInstanceWnd::OnDraw()
     if (!dc) return;
     const auto display = GetDisplay(static_cast<u64>(std::time(nullptr)));
     shopui::FillRectColor(dc, {m_x, m_y, m_x + m_w, m_y + m_h}, RGB(255, 255, 255));
-    shopui::FillRectColor(dc, {m_x, m_y, m_x + m_w, m_y + 18}, RGB(222, 230, 241));
+    shopui::FillRectColor(dc, {m_x, m_y, m_x + m_w, m_y + uiMetrics::titleHeight}, RGB(222, 230, 241));
     const auto draw = [&](const std::string& text, RECT bounds, UINT flags) {
         OffsetRect(&bounds, m_x, m_y);
         shopui::DrawWindowTextRect(dc, bounds, text, RGB(0, 0, 0), flags | DT_NOPREFIX);
     };
-    draw(display.title, {8, 0, 178, 18}, DT_SINGLELINE | DT_VCENTER | DT_END_ELLIPSIS);
-    draw("×", {182, 0, 198, 18}, DT_SINGLELINE | DT_CENTER | DT_VCENTER);
+    draw(display.title, {8, 0, 178, uiMetrics::titleHeight}, DT_SINGLELINE | DT_VCENTER | DT_END_ELLIPSIS);
+    draw("×", {182, 0, 198, uiMetrics::titleHeight}, DT_SINGLELINE | DT_CENTER | DT_VCENTER);
     draw(display.status, {8, 25, 192, 42}, DT_SINGLELINE | DT_END_ELLIPSIS);
     int y = 48;
     for (const auto& detail : display.details) {
@@ -110,7 +111,7 @@ void UIInstanceWnd::OnDraw()
 
 bool UIInstanceWnd::InCloseButton(int x, int y) const
 {
-    return x >= m_x + m_w - 18 && x < m_x + m_w && y >= m_y && y < m_y + 18;
+    return x >= m_x + m_w - 18 && x < m_x + m_w && y >= m_y && y < m_y + uiMetrics::titleHeight;
 }
 
 void UIInstanceWnd::OnLBtnDown(int x, int y)

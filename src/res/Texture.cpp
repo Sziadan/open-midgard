@@ -1,4 +1,5 @@
 #include "Texture.h"
+#include "SpriteUpscale.h"
 
 #include "render3d/D3dutil.h"
 #include "render3d/Device.h"
@@ -623,6 +624,12 @@ void WritePackedPixel(unsigned char* dst, unsigned int bytesPerPixel, unsigned i
 
 } // namespace
 
+bool UpscaleSpritePixels(const unsigned int* pixels, int width, int height, int pitch,
+                         int scale, std::vector<unsigned int>& output)
+{
+    return BuildTextureUpscale(pixels, width, height, pitch, scale, "sprite", false, &output);
+}
+
 float CTexture::m_uOffset = 0.0f;
 float CTexture::m_vOffset = 0.0f;
 
@@ -742,7 +749,28 @@ CTexture::~CTexture() {
     GetRenderDevice().ReleaseTextureResource(this);
 }
 
+void CTexture::SetCoverageMask(const unsigned int* pixels, int width, int height, unsigned threshold) {
+    m_maskWidth = width;
+    m_maskHeight = height;
+    const size_t count = static_cast<size_t>(width) * height;
+    m_coverageMask.assign((count + 31) / 32, 0);
+    for (size_t i = 0; i < count; ++i)
+        if ((pixels[i] >> 24) >= threshold)
+            m_coverageMask[i / 32] |= 1u << (i % 32);
+}
+
+bool CTexture::CoversUV(float u, float v) const {
+    if (m_coverageMask.empty()) return true;
+    const float scale = static_cast<float>((std::max)(1u, m_upscaleFactor));
+    const int x = static_cast<int>((u - std::floor(u)) * m_w / scale);
+    const int y = static_cast<int>((v - std::floor(v)) * m_h / scale);
+    if (x >= m_maskWidth || y >= m_maskHeight) return false;
+    const size_t i = static_cast<size_t>(y) * m_maskWidth + x;
+    return (m_coverageMask[i / 32] & (1u << (i % 32))) != 0;
+}
+
 bool CTexture::Create(unsigned int w, unsigned int h, PixelFormat format, bool allowUpscale, unsigned int minUpscaleFactor) {
+    m_coverageMask.clear();
     GetRenderDevice().ReleaseTextureResource(this);
 
     m_upscaleFactor = GetTextureUpscaleFactor(allowUpscale, minUpscaleFactor);

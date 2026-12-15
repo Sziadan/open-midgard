@@ -5,6 +5,8 @@ Item {
 
     RoTheme { id: theme }
 
+    property alias ornamentMargin: strip.ornamentMargin
+    property alias titleLabel: strip.titleLabel
     property bool showTitle: true
     property bool showShadow: true
     property bool showBody: true
@@ -45,6 +47,7 @@ Item {
     }
 
     RoHeader {
+        id: strip
         visible: frame.showTitle
         x: 1
         y: 1

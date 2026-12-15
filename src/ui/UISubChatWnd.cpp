@@ -314,7 +314,7 @@ UISubChatMiniWnd::UISubChatMiniWnd()
         m_sourceLabels[1] = sourceLabels.Get(1292, "BT");
     }
     m_id = UIWindowMgr::WID_SUBCHATMINI;
-    Create(64, 32);
+    Create(144, 42);
     SetShow(0);
 }
 
@@ -327,8 +327,18 @@ void UISubChatMiniWnd::UpdateHistoryVisibility()
 msgresult_t UISubChatMiniWnd::SendMsg(UIWindow* sender, int message, msgparam_t value, msgparam_t detail, msgparam_t extra)
 {
     if (message == 6) {
-        if (value == 131) Move(static_cast<int>(detail), static_cast<int>(extra) - 32);
-        else if (value == 136) OnLBtnDown(m_x + static_cast<int>(detail) * 32 + 1, m_y);
+        if (value == 131) {
+            const auto client = g_windowMgr.GetChatClientRect();
+            const int right = static_cast<int>(detail), bottom = static_cast<int>(extra);
+            int x = right + 4, y = bottom - m_h;
+            if (x + m_w > client.right) {
+                x = right - m_w;
+                y = y >= m_h + 4 ? y - m_h - 4 : bottom + 4;
+            }
+            Move(std::clamp(x, 0, (std::max)(0, static_cast<int>(client.right) - m_w)),
+                std::clamp(y, 0, (std::max)(0, static_cast<int>(client.bottom) - m_h)));
+        }
+        else if (value == 136) OnLBtnDown(m_x + static_cast<int>(detail) * (m_w / 2) + 1, m_y);
         else if (value == 205) UpdateHistoryVisibility();
         return 0;
     }
@@ -338,7 +348,7 @@ msgresult_t UISubChatMiniWnd::SendMsg(UIWindow* sender, int message, msgparam_t 
 void UISubChatMiniWnd::OnLBtnDown(int x, int)
 {
     const int localX = x - m_x;
-    bool& toggle = localX <= 0 || localX > 32 ? g_windowMgr.m_onBtSubChat : g_windowMgr.m_onStSubChat;
+    bool& toggle = localX >= m_w / 2 ? g_windowMgr.m_onBtSubChat : g_windowMgr.m_onStSubChat;
     toggle = !toggle;
     UpdateHistoryVisibility();
     Invalidate();
@@ -350,10 +360,13 @@ void UISubChatMiniWnd::OnDraw()
     if (!dc) return;
     const int saved = SaveDC(dc);
     SetBkMode(dc, TRANSPARENT);
-    Box(dc, {m_x, m_y, m_x + 32, m_y + 32}, g_windowMgr.m_onStSubChat ? RGB(90, 120, 155) : RGB(55, 60, 65));
-    Box(dc, {m_x + 32, m_y, m_x + 64, m_y + 32}, g_windowMgr.m_onBtSubChat ? RGB(90, 120, 155) : RGB(55, 60, 65));
-    Text(dc, {m_x + 4, m_y, m_x + 32, m_y + 32}, m_sourceLabels[0], 0xffffff);
-    Text(dc, {m_x + 36, m_y, m_x + 64, m_y + 32}, m_sourceLabels[1], 0xffffff);
+    for (int i = 0; i < 2; ++i) {
+        const int left = m_x + i * (m_w / 2);
+        const RECT button{left, m_y, left + m_w / 2, m_y + m_h};
+        const bool selected = i ? g_windowMgr.m_onBtSubChat : g_windowMgr.m_onStSubChat;
+        Box(dc, button, selected ? RGB(90, 120, 155) : RGB(55, 60, 65));
+        Text(dc, {left + 6, m_y, button.right, button.bottom}, m_sourceLabels[i], 0xffffff);
+    }
     RestoreDC(dc, saved);
     ReleaseDrawTarget(dc);
 }
@@ -361,7 +374,6 @@ void UISubChatMiniWnd::OnDraw()
 UIBattleMsgOptionWnd::UIBattleMsgOptionWnd()
 {
     m_id=UIWindowMgr::WID_BATTLEMSGOPTION;
-    Create(280,200);
     ro::UiMessageStrings table;table.Load();
     constexpr const char* labels[]={"Chat","Whispers","Party chat","Guild chat","Obtained items",
         "Equipment","Status changes","Party items","Party status","Failed skills","Party setup",
@@ -369,7 +381,26 @@ UIBattleMsgOptionWnd::UIBattleMsgOptionWnd()
     for (std::size_t i=0;i<m_labels.size();++i) m_labels[i]=table.Get(ro::chat::BattleOptionMessageIds[i],labels[i]);
     m_title=table.Get(ro::chat::BattleOptionTitleId,"Battle message options");
     const auto client=g_windowMgr.GetChatClientRect();
-    Move(400+(client.right-640)/2,200*client.bottom/480);
+    // Reserve room for the checkbox, text inset, scrollbar and a small gap.
+    // Measure the whole list once so scrolling never changes the frame width.
+    int width = 336;
+#if RO_ENABLE_QT6_UI
+    QFont font(QStringLiteral("Segoe UI"));
+    font.setPixelSize(12);
+    const QFontMetrics metrics(font);
+#endif
+    for (const auto& label : m_labels) {
+        int pixels = MeasureHistory(label);
+#if RO_ENABLE_QT6_UI
+        pixels = (std::max)(pixels, metrics.horizontalAdvance(QString::fromStdString(label)));
+#endif
+        width = (std::max)(width, pixels + 72);
+    }
+    width = (std::max)(width, MeasureHistory(m_title) + 56);
+    const int available = static_cast<int>(client.right);
+    Create((std::min)(width, available), 200);
+    Move((std::min)(400 + (available - 640) / 2, available - m_w),
+        std::clamp(200 * static_cast<int>(client.bottom) / 480, 0, (std::max)(0, static_cast<int>(client.bottom) - m_h)));
     SetShow(1);
 }
 BattleOptionsLayout UIBattleMsgOptionWnd::GetLayout() const

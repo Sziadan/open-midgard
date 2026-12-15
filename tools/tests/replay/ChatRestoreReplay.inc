@@ -13,27 +13,27 @@ void ChatWindowRestoreReplay()
     g_windowMgr.m_chatWndHeight=123;g_windowMgr.m_chatWndStatus=4;
     g_windowMgr.m_chatWndX=25;g_windowMgr.m_chatWndY=200;
     UINewChatWnd main;
-    Require(main.m_x==25 && main.m_y==185 && main.m_h==138 && main.GetExpansionState()==4,
+    Require(main.m_x==25 && main.m_y==161 && main.m_h==162 && main.GetExpansionState()==4,
         "cached height was normalized before source placement");
     const auto client=g_windowMgr.GetChatClientRect();
-    // Placement fits the old123px height even though138px would overflow.
+    // Placement fits the old123px height even though162px would overflow.
     main.Resize(main.m_w,123);g_windowMgr.m_chatWndX=17;g_windowMgr.m_chatWndY=client.bottom-123;
     main.SendMsg(nullptr,34,0,0,0);
-    Require(main.m_x==17 && main.m_y==client.bottom-138 && main.m_h==138,
+    Require(main.m_x==17 && main.m_y==client.bottom-162 && main.m_h==162,
         "source placement validated against post-state height");
     // Either invalid coordinate resets BOTH coordinates, rather than clamping.
     main.Resize(main.m_w,123);g_windowMgr.m_chatWndX=-1;g_windowMgr.m_chatWndY=40;
     main.SendMsg(nullptr,34,0,0,0);
-    Require(main.m_x==0 && main.m_y==client.bottom-138 && g_windowMgr.m_chatWndX==0
+    Require(main.m_x==0 && main.m_y==client.bottom-162 && g_windowMgr.m_chatWndX==0
         && g_windowMgr.m_chatWndY==client.bottom-123,"negative coordinate did not reset the whole source placement");
     main.Resize(main.m_w,123);g_windowMgr.m_chatWndX=INT_MAX;g_windowMgr.m_chatWndY=40;
     main.SendMsg(nullptr,34,0,0,0);
-    Require(main.m_x==0 && main.m_y==client.bottom-138,"overflowing saved rectangle was not bounded safely");
+    Require(main.m_x==0 && main.m_y==client.bottom-162,"overflowing saved rectangle was not bounded safely");
     // State0 still preserves the bottom established by the physical cache.
     main.Resize(main.m_w,123);g_windowMgr.m_chatWndStatus=0;g_windowMgr.m_chatWndX=20;g_windowMgr.m_chatWndY=100;
     main.SendMsg(nullptr,34,0,0,0);
-    Require(main.m_h==24 && main.m_y==199,"compact restore lost the pre-state bottom anchor");
-    std::cout<<"{\"case_id\":\"chat_cached_height_restore\",\"cached_height\":123,\"state_height\":138,\"whole_rectangle_fallback\":true,\"outcome\":\"PASS\"}\n";
+    Require(main.m_h==42 && main.m_y==181,"compact restore lost the pre-state bottom anchor");
+    std::cout<<"{\"case_id\":\"chat_cached_height_restore\",\"cached_height\":123,\"state_height\":162,\"whole_rectangle_fallback\":true,\"outcome\":\"PASS\"}\n";
 }
 
 void ChatMapHandoffReplay()
@@ -127,7 +127,11 @@ void ChatWindowSettingsProcess(bool write)
         // This sentinel must survive ordinary owner changes and teardown.
         SaveSettingsIniInt("UIWindows","ChatWndHeight",999);
         g_windowMgr.EnsureChatWindowVisible();auto* main=g_windowMgr.m_chatWnd;
-        main->SetState(4);main->Move(30,180);
+        main->SetState(4);main->Resize(500,main->m_h);main->Move(30,180);
+        UIShortCutWnd shortcuts;
+        shortcuts.Move(94,77);
+        for(int i=0;i<2;++i) shortcuts.OnLBtnDown(shortcuts.m_x+275,shortcuts.m_y+5);
+        Require(shortcuts.GetVisibleRowCount()==3,"shortcut expansion did not reach three rows");
         auto* st=g_windowMgr.m_subChatWndST;auto* bt=g_windowMgr.m_subChatWndBT;
         Require(st && bt,"source restart owners missing");
         st->Resize(333,111);st->Move(25,30);bt->Resize(345,113);bt->Move(285,40);
@@ -139,14 +143,20 @@ void ChatWindowSettingsProcess(bool write)
         Require(!main->m_show && !st->m_show && !mini->m_show && !g_windowMgr.m_chatWndShow,
             "source manager hide did not snapshot or hide the chat family");
         g_windowMgr.RemoveAllWindows();
-        Require(g_windowMgr.m_chatWndHeight==24 && g_windowMgr.m_chatWndY==294
+        Require(g_windowMgr.m_chatWndHeight==42 && g_windowMgr.m_chatWndY==300
             && g_windowMgr.m_chatWndStatus==0,"teardown did not retain actual chat cache");
         Require(LoadSettingsIniInt("UIWindows","ChatWndHeight",-1)==999,
             "owner store unexpectedly performed the shutdown geometry write");
         g_windowMgr.SaveChatWindowPreferences();
     } else {
-        Require(g_windowMgr.m_chatWndStatus==7,"write-only source status was reloaded at startup");
-        Require(g_windowMgr.m_chatWndHeight==24 && g_windowMgr.m_chatWndX==30 && g_windowMgr.m_chatWndY==294,
+        Require(g_windowMgr.m_chatWndStatus==0,"collapsed chat state lost on restart");
+        UIShortCutWnd shortcuts;
+        Require(shortcuts.GetVisibleRowCount()==3 && shortcuts.m_h==89 && shortcuts.m_x==94 && shortcuts.m_y==77,
+            "shortcut position or row count lost on restart");
+        shortcuts.OnLBtnDown(shortcuts.m_x+275,shortcuts.m_y+63);
+        UIShortCutWnd twoRows;
+        Require(twoRows.GetVisibleRowCount()==2 && twoRows.m_h==60,"shortcut collapse did not persist");
+        Require(g_windowMgr.m_chatWndHeight==42 && g_windowMgr.m_chatWndX==30 && g_windowMgr.m_chatWndY==300,
             "fresh process lost source physical placement");
         Require(!g_windowMgr.m_chatWndShow && !g_windowMgr.m_chatWndStickOn && g_windowMgr.m_onStSubChat && !g_windowMgr.m_onBtSubChat,
             "fresh process lost source sticky/mini toggles");
@@ -154,10 +164,9 @@ void ChatWindowSettingsProcess(bool write)
         // Inspect physical restore independently from the source sticky toggle.
         g_windowMgr.m_chatWndStickOn=true;g_windowMgr.MakeWindow(UIWindowMgr::WID_BASICINFOWND);
         auto* main=g_windowMgr.m_chatWnd;auto* st=g_windowMgr.m_subChatWndST;auto* bt=g_windowMgr.m_subChatWndBT;
-        const int snappedX = g_windowMgr.GetChatClientRect().right - main->m_w;
         Require(!main->m_show && !g_windowMgr.m_chatWndShow,"basic UI ignored remembered hidden chat");
-        Require(main->m_h==180 && main->m_x==snappedX && main->m_y==138,
-            "fresh process did not apply default state7 and the right-edge snap after cached24px placement");
+        Require(main->m_w==500 && main->m_h==42 && main->m_x==30 && main->m_y==300,
+            "fresh process lost the resized chat layout");
         Require(st && bt && st->m_x==25 && st->m_y==30 && st->m_w==333 && st->m_h==111
             && bt->m_x==285 && bt->m_y==40 && bt->m_w==345 && bt->m_h==113,
             "fresh process quantized or lost detached geometry");

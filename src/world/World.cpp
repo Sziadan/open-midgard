@@ -72,11 +72,6 @@ constexpr float kMapObjectDepthBiasStep = 0.000010f;
 constexpr unsigned int kMapObjectDepthBiasSlots = 8u;
 constexpr float kPlayerBillboardWorldHeightScale = 2.0f;
 constexpr float kNonPcBillboardScaleAnchorY = 110.0f;
-constexpr float kPlayerBillboardDepthWorldBiasScale = 0.35f;
-constexpr float kPlayerBillboardDepthWorldBiasMin = 0.75f;
-constexpr float kPlayerBillboardDepthWorldBiasMax = 3.0f;
-constexpr float kPlayerBillboardDepthHeightBiasFactor = 0.45f;
-constexpr float kPlayerBillboardTopDepthForwardBiasScale = 0.85f;
 constexpr int kActorLabelBaseYOffset = 4;
 constexpr int kPlayerLabelBaseYOffset = 22;
 
@@ -1202,7 +1197,8 @@ void RenderCachedActorShadow(const CWorld::BillboardScreenEntry& entry, const ma
         if (!ProjectPoint(g_renderer, viewMatrix, quad[index], &face->m_verts[index])) {
             return;
         }
-        face->m_verts[index].z = (std::max)(0.0f, face->m_verts[index].z - 0.0002f);
+        // Keep the shadow just above its ground quad, behind the actor's feet.
+        face->m_verts[index].z = ActorSpriteDepth(face->m_verts[index].oow, 0.1f);
         face->m_verts[index].color = shadow->color;
         face->m_verts[index].specular = 0xFF000000u;
     }
@@ -2778,10 +2774,8 @@ u32 ResolveActorRenderColor(const CPc& actor, u32 visibilityAlpha)
         actor.m_isSingleColor != 0, actor.m_colorOfSingleColor);
 }
 
-bool RenderCachedBillboard(const CWorld::BillboardScreenEntry& entry)
+bool RenderCachedBillboard(const CWorld::BillboardScreenEntry& entry, bool localPlayer)
 {
-    constexpr float kBillboardDepthBias = kActorBillboardDepthBias;
-
     CPc* actor = entry.actor;
     const u32 now = timeGetTime();
     if (!actor || Gr2MonsterModel(actor->m_job) || !actor->ShouldDrawSprite(now) || !actor->m_billboardTexture) {
@@ -2838,7 +2832,7 @@ bool RenderCachedBillboard(const CWorld::BillboardScreenEntry& entry)
         verts[index].y = entry.renderY[index];
     }
     for (int index = 0; index < 4; ++index) {
-        verts[index].z = (std::max)(0.0f, entry.renderZ[index] - kBillboardDepthBias);
+        verts[index].z = entry.renderZ[index];
         verts[index].oow = entry.renderOow[index];
         verts[index].color = billboardColor;
         verts[index].specular = 0xFF000000u;
@@ -2945,8 +2939,7 @@ bool RenderCachedBillboard(const CWorld::BillboardScreenEntry& entry)
                             ? (auraVert.y - entry.renderY[0]) / screenHeight : layerY;
                         auraVert.oow = interpolate(entry.renderOow[0], entry.renderOow[1], entry.renderOow[2], entry.renderOow[3], layerX, depthY);
                         const float playerDepth = (std::max)(0.0f,
-                            interpolate(entry.renderZ[0], entry.renderZ[1], entry.renderZ[2], entry.renderZ[3], layerX, depthY)
-                                - kBillboardDepthBias);
+                            interpolate(entry.renderZ[0], entry.renderZ[1], entry.renderZ[2], entry.renderZ[3], layerX, depthY));
                         // One representable step avoids equality roundoff on
                         // the player's own pixels without a scene-scale bias.
                         auraVert.z = std::nextafter(playerDepth, 0.0f);
@@ -2969,7 +2962,7 @@ bool RenderCachedBillboard(const CWorld::BillboardScreenEntry& entry)
     // RF_SPRITE (RF_ALPHA | RF_DEPTHWRITE). The body is drawn into the depth
     // buffer before RF_EFFECT primitives, so the far side of an aura ring
     // fails the depth test where it passes behind the character.
-    g_renderer.AddRP(face, 1 | 0x100);
+    g_renderer.AddActorSprite(face, entry.baseY, localPlayer);
     // Ref/Pc.cpp sets m_BeZero after finishing its sprite layers; the next
     // effect step clears frame-transient m_BodyLight bits before replaying effects.
     actor->m_BeZero = 1;
@@ -3091,32 +3084,6 @@ bool BuildBillboardRenderEntry(CPc* actor,
         return false;
     }
 
-    vector3d eyeForward = NormalizeVec3(g_renderer.m_eyeForward);
-    if (std::fabs(eyeForward.x) < 0.0001f && std::fabs(eyeForward.y) < 0.0001f && std::fabs(eyeForward.z) < 0.0001f) {
-        eyeForward = vector3d{ 0.0f, 0.0f, 1.0f };
-    }
-    vector3d flatForward = vector3d{ eyeForward.x, 0.0f, eyeForward.z };
-    flatForward = NormalizeVec3(flatForward);
-    if (std::fabs(flatForward.x) < 0.0001f && std::fabs(flatForward.z) < 0.0001f) {
-        flatForward = vector3d{ 0.0f, 0.0f, 1.0f };
-    }
-    const vector3d depthUp = vector3d{ 0.0f, -1.0f, 0.0f };
-    vector3d depthRight = NormalizeVec3(CrossVec3(depthUp, flatForward));
-    if (std::fabs(depthRight.x) < 0.0001f && std::fabs(depthRight.y) < 0.0001f && std::fabs(depthRight.z) < 0.0001f) {
-        depthRight = vector3d{ 1.0f, 0.0f, 0.0f };
-    }
-    const float depthBiasWorld = (std::max)(kPlayerBillboardDepthWorldBiasMin,
-        (std::min)(kPlayerBillboardDepthWorldBiasMax, worldHeight * kPlayerBillboardDepthWorldBiasScale));
-    const vector3d depthAnchorBase = AddVec3(actor->m_pos, ScaleVec3(depthUp, topUnits * kPlayerBillboardDepthHeightBiasFactor));
-    tlvertex3d projectedDepthBase{};
-    const float baseTopForwardBiasWorld = depthBiasWorld * kPlayerBillboardTopDepthForwardBiasScale * kPlayerBillboardDepthHeightBiasFactor;
-    const vector3d depthBiasedBase = AddVec3(
-        AddVec3(depthAnchorBase, ScaleVec3(flatForward, -depthBiasWorld)),
-        ScaleVec3(eyeForward, -baseTopForwardBiasWorld));
-    if (!ProjectPoint(g_renderer, viewMatrix, depthBiasedBase, &projectedDepthBase)) {
-        projectedDepthBase = projectedBase;
-    }
-
     const vector3d renderVerts[4] = {
         AddVec3(AddVec3(actor->m_pos, ScaleVec3(renderUp, topUnits)), ScaleVec3(renderRight, -leftUnits)),
         AddVec3(AddVec3(actor->m_pos, ScaleVec3(renderUp, topUnits)), ScaleVec3(renderRight, rightUnits)),
@@ -3140,27 +3107,6 @@ bool BuildBillboardRenderEntry(CPc* actor,
         renderMaxY = (std::max)(renderMaxY, projected.y);
     }
 
-    const float fullTopUnits = anchorY * unitsPerPixel;
-    const float visibleBottomUnits = bottomUnits;
-    const vector3d fullDepthTopCenter = AddVec3(actor->m_pos, ScaleVec3(depthUp, fullTopUnits));
-    const vector3d fullDepthBottomCenter = AddVec3(actor->m_pos, ScaleVec3(depthUp, -visibleBottomUnits));
-    tlvertex3d projectedDepthTop{};
-    {
-        const vector3d depthBiasedTop = AddVec3(
-            AddVec3(fullDepthTopCenter, ScaleVec3(flatForward, -depthBiasWorld)),
-            ScaleVec3(eyeForward, -(depthBiasWorld * kPlayerBillboardTopDepthForwardBiasScale)));
-        if (!ProjectPoint(g_renderer, viewMatrix, depthBiasedTop, &projectedDepthTop)) {
-            projectedDepthTop = projectedDepthBase;
-        }
-    }
-    tlvertex3d projectedDepthBottom{};
-    {
-        const vector3d depthBiasedBottom = AddVec3(fullDepthBottomCenter, ScaleVec3(flatForward, -depthBiasWorld));
-        if (!ProjectPoint(g_renderer, viewMatrix, depthBiasedBottom, &projectedDepthBottom)) {
-            projectedDepthBottom = projectedBase;
-        }
-    }
-
     const float textureUScale = (actor->m_billboardTexture->m_w > 0 && actor->m_billboardTexture->m_surfaceUpdateWidth > 0)
         ? static_cast<float>(actor->m_billboardTexture->m_surfaceUpdateWidth) / static_cast<float>(actor->m_billboardTexture->m_w)
         : 1.0f;
@@ -3172,14 +3118,14 @@ bool BuildBillboardRenderEntry(CPc* actor,
     const float u1 = (rightPixels / textureWidth) * textureUScale;
     const float v1 = (bottomPixels / textureHeight) * textureVScale;
 
-    const float minRenderOow = (std::min)(projectedDepthTop.oow, projectedDepthBottom.oow);
+    const UprightSpriteDepth spriteDepth(projectedBase.y, projectedBase.oow,
+        g_renderer.m_yoffset, g_renderer.m_vpc, viewMatrix.m[1][1], viewMatrix.m[1][2]);
     for (int index = 0; index < 4; ++index) {
         const tlvertex3d& projected = projectedRenderVerts[index];
         outEntry->renderX[index] = projected.x;
         outEntry->renderY[index] = projected.y;
-        const tlvertex3d& projectedDepth = index < 2 ? projectedDepthTop : projectedDepthBottom;
-        outEntry->renderZ[index] = projectedDepth.z;
-        outEntry->renderOow[index] = projectedDepth.oow;
+        outEntry->renderZ[index] = spriteDepth.at(projected.y);
+        outEntry->renderOow[index] = projectedBase.oow;
     }
     outEntry->renderU[0] = u0;
     outEntry->renderV[0] = v0;
@@ -3192,7 +3138,7 @@ bool BuildBillboardRenderEntry(CPc* actor,
 
     outEntry->actor = actor;
     outEntry->screenY = projectedBase.y;
-    outEntry->depthKey = minRenderOow;
+    outEntry->depthKey = projectedBase.oow;
     outEntry->left = renderMinX;
     outEntry->top = renderMinY;
     outEntry->right = renderMaxX;
@@ -3201,8 +3147,8 @@ bool BuildBillboardRenderEntry(CPc* actor,
     outEntry->labelY = renderMaxY;
     outEntry->baseX = projectedBase.x;
     outEntry->baseY = projectedBase.y;
-    outEntry->baseZ = projectedDepthBase.z;
-    outEntry->baseOow = projectedDepthBase.oow;
+    outEntry->baseZ = spriteDepth.at(projectedBase.y);
+    outEntry->baseOow = projectedBase.oow;
     return true;
 }
 
@@ -7116,7 +7062,7 @@ void CWorld::RenderActors(const matrix& viewMatrix, float cameraLongitude)
                 false,
                 s_attachedActorRenderFrame);
         }
-        RenderCachedBillboard(entry);
+        RenderCachedBillboard(entry, entry.actor == m_player);
         if (entry.actor && entry.actor->m_iceEffect) {
             RenderFrozenActorEffectPass(*entry.actor->m_iceEffect,
                 const_cast<matrix*>(&viewMatrix), entry);

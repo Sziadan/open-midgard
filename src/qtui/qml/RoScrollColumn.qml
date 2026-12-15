@@ -11,20 +11,9 @@ Item {
 
     readonly property int railButton: Math.max(0, Math.min(buttonSize, Math.floor(height / 2)))
 
-    Rectangle {
+    RoScrollArrow {
         width: parent.width
         height: column.railButton
-        radius: 2
-        color: theme.button
-        border.width: 1
-        border.color: theme.buttonBorder
-        Text {
-            anchors.centerIn: parent
-            text: "▴"
-            color: theme.ink
-            font.family: theme.fontFamily
-            font.pixelSize: Math.max(8, column.railButton - 6)
-        }
     }
 
     RoScrollBar {
@@ -37,20 +26,10 @@ Item {
         thumbHeight: column.thumbHeight
     }
 
-    Rectangle {
+    RoScrollArrow {
         y: Math.max(column.railButton, parent.height - column.railButton)
         width: parent.width
         height: column.railButton
-        radius: 2
-        color: theme.button
-        border.width: 1
-        border.color: theme.buttonBorder
-        Text {
-            anchors.centerIn: parent
-            text: "▾"
-            color: theme.ink
-            font.family: theme.fontFamily
-            font.pixelSize: Math.max(8, column.railButton - 6)
-        }
+        down: true
     }
 }

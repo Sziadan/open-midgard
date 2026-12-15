@@ -1,3 +1,4 @@
+#include "core/SettingsIni.h"
 #include "UiMetrics.h"
 #include "UIBasicInfoWnd.h"
 #include "BasicInfoLayout.h"
@@ -429,7 +430,7 @@ UIBasicInfoWnd::UIBasicInfoWnd()
       m_armedButtonId(0),
       m_pressedButtonId(0)
 {
-    Create(BasicFullWidth(), BasicFullHeight());
+    Create(BasicFullWidth(), LoadSettingsIniInt("UIWindows", "BasicInfoWndMini", 0) == 1 ? BasicMiniHeight() : BasicFullHeight());
     int savedX = 0;
     int savedY = 0;
     if (LoadUiWindowPlacement("BasicInfoWnd", &savedX, &savedY)) {
@@ -532,7 +533,7 @@ void UIBasicInfoWnd::OnCreate(int x, int y)
     LoadAssets();
 
     if (IsQtUiRuntimeEnabled()) {
-        SetMiniMode(false);
+        LayoutChildren();
         return;
     }
 
@@ -579,7 +580,7 @@ void UIBasicInfoWnd::OnCreate(int x, int y)
     m_miniButton->SetToolTip("Mini");
     AddChild(m_miniButton);
 
-    SetMiniMode(false);
+    LayoutChildren();
 }
 
 void UIBasicInfoWnd::OnDraw()
@@ -810,7 +811,9 @@ bool UIBasicInfoWnd::GetHoveredItemForQt(shopui::ItemHoverInfo* info) const
 
 void UIBasicInfoWnd::StoreInfo()
 {
-    SaveUiWindowPlacement("BasicInfoWnd", m_x, m_y);
+    SaveSettingsIniIntValues("UIWindows", {
+        {"BasicInfoWndX", m_x}, {"BasicInfoWndY", m_y}, {"BasicInfoWndMini", IsMiniMode()}
+    });
 }
 
 void UIBasicInfoWnd::NewHeight(int height)
@@ -945,6 +948,7 @@ void UIBasicInfoWnd::LayoutChildren()
 void UIBasicInfoWnd::SetMiniMode(bool miniMode)
 {
     NewHeight(miniMode ? BasicMiniHeight() : BasicFullHeight());
+    StoreInfo();
 }
 
 UIBasicInfoWnd::DisplayData UIBasicInfoWnd::BuildDisplayData() const

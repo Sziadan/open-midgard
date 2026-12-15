@@ -43,7 +43,7 @@ void FriendOptionsReplay()
     g_windowMgr.m_friendOptionWindowInfo={-1,0,281,120};
     g_windowMgr.m_whisperWindowInfo={0,300,280,120};
     auto* messenger=static_cast<UIMessengerGroupWnd*>(g_windowMgr.MakeWindow(UIWindowMgr::WID_MESSENGERGROUPWND));
-    auto* entry=messenger->GetFriendOptionButton();Require(entry && entry->m_id==168 && entry->m_parent==messenger && entry->m_x==messenger->m_x+83 && entry->m_y==messenger->m_y+messenger->m_h-40,"source messenger168 child/placement absent");
+    auto* entry=messenger->GetFriendOptionButton();Require(entry && entry->m_id==168 && entry->m_parent==messenger && entry->m_x+entry->m_w==messenger->m_x+messenger->m_w-14 && entry->m_y+entry->m_h==messenger->m_y+messenger->m_h-13,"source messenger168 child/placement absent");
     const auto down=[](UIWindow* w){g_windowMgr.OnLBtnDown(w->m_x+1,w->m_y+1);};
     const auto up=[](UIWindow* w){g_windowMgr.OnLBtnUp(w->m_x+1,w->m_y+1);};
     down(entry);g_windowMgr.OnLBtnUp(-1,-1);Require(!g_windowMgr.m_friendOptionWnd,"messenger entry activated on outside release");
@@ -81,7 +81,7 @@ void FriendOptionsReplay()
     Require(messenger->GetQtTabDisplayForQt(0,&tab),"friend tab fixture missing");g_windowMgr.OnLBtnDown(tab.x+2,tab.y+2);g_windowMgr.OnLBtnUp(tab.x+2,tab.y+2);
     Require(entry->m_show,"returning to friend tab did not restore source entry");
     language(361);messenger->SendMsg(nullptr,6,168,0,0);options=g_windowMgr.m_friendOptionWnd;
-    Require(options->GetCheckBox(0)->GetLabel().empty() && options->GetCheckBox(0)->m_w==12,"known-empty checkbox label lost source hit width");
+    Require(options->GetCheckBox(0)->GetLabel().empty() && options->GetCheckBox(0)->m_w==20,"known-empty checkbox label lost source hit width");
     messenger->SendMsg(nullptr,6,168,0,0);language(-1,true);messenger->SendMsg(nullptr,6,168,0,0);options=g_windowMgr.m_friendOptionWnd;
     Require(options->GetCheckBox(0)->m_w==265,"long checkbox label escaped source width cap");
     g_windowMgr.DeleteWindow(messenger);Require(g_windowMgr.m_friendOptionWnd==options,"messenger deletion incorrectly owned preference lifetime");

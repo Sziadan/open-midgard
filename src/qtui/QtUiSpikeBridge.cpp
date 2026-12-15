@@ -10,6 +10,7 @@
 #include "gamemode/Commerce.h"
 #include "gamemode/View.h"
 #include "render3d/RenderBackend.h"
+#include "render3d/GraphicsSettings.h"
 #include "render3d/RenderDevice.h"
 #include "res/Bitmap.h"
 #include "session/Session.h"
@@ -28,6 +29,8 @@
 #include "ui/UISayDialogWnd.h"
 #include "ui/UISkillSelectWnd.h"
 #include "ui/UIGuildWnd.h"
+#include "ui/UIItemInfoWnd.h"
+#include "ui/UIOptionWnd.h"
 #include "world/GameActor.h"
 #include "world/World.h"
 
@@ -43,6 +46,8 @@
 #if RO_ENABLE_QT6_UI
 
 #include <QByteArray>
+#include "SpriteImage.h"
+#include <QCache>
 #include "QtChatInput.h"
 #include <QFontDatabase>
 #include <QChar>
@@ -51,6 +56,9 @@
 #include <QGuiApplication>
 #include <QQmlComponent>
 #include <QQmlContext>
+#include "ui/UIPetInfoWnd.h"
+#include "ui/UIChatRoomWnd.h"
+#include "ui/ContextMenuInput.h"
 #include <QQmlEngine>
 #include <QQmlError>
 #include <QImage>
@@ -375,11 +383,13 @@ bool TryBuildItemIconImage(unsigned int itemId, bool identified, QImage* outImag
         return false;
     }
 
-    static std::unordered_map<std::uint64_t, QImage> s_itemIconCache;
-    const std::uint64_t cacheKey = (static_cast<std::uint64_t>(itemId) << 1) | (identified ? 1ull : 0ull);
-    const auto cached = s_itemIconCache.find(cacheKey);
-    if (cached != s_itemIconCache.end()) {
-        *outImage = cached->second;
+    // At 4x each icon uses 16x the memory. Bound the cache by image bytes.
+    static QCache<quint64, QImage> s_itemIconCache(16 * 1024 * 1024);
+    const auto& graphics = GetCachedGraphicsSettings();
+    const quint64 cacheKey = (quint64(itemId) << 16) | (quint64(graphics.textureUpscaleAlgorithm) << 8)
+        | (quint64(graphics.textureUpscaleFactor) << 1) | quint64(identified);
+    if (const auto* cached = s_itemIconCache.object(cacheKey)) {
+        *outImage = *cached;
         return !outImage->isNull();
     }
 
@@ -403,9 +413,9 @@ bool TryBuildItemIconImage(unsigned int itemId, bool identified, QImage* outImag
         bitmap.height,
         bitmap.width * static_cast<int>(sizeof(unsigned int)),
         QImage::Format_ARGB32);
-    *outImage = source.copy();
+    *outImage = ro::qtui::upscaleSpriteImage(source.copy(), graphics.textureUpscaleFactor);
     if (!outImage->isNull()) {
-        s_itemIconCache[cacheKey] = *outImage;
+        s_itemIconCache.insert(cacheKey, new QImage(*outImage), outImage->sizeInBytes());
     }
     return !outImage->isNull();
 }
@@ -816,75 +826,18 @@ public:
                 }
             }
         } else if (baseId == QStringLiteral("makecharpanel")) {
-            if (g_windowMgr.m_makeCharWnd && g_windowMgr.m_makeCharWnd->m_show != 0) {
-                const unsigned int* pixels = nullptr;
-                int width = 0;
-                int height = 0;
-                if (g_windowMgr.m_makeCharWnd->GetQtBackgroundBitmap(&pixels, &width, &height)
-                    && pixels && width > 0 && height > 0) {
-                    const QImage source(
-                        reinterpret_cast<const uchar*>(pixels),
-                        width,
-                        height,
-                        width * static_cast<int>(sizeof(unsigned int)),
-                        QImage::Format_ARGB32);
-                    image = source.copy();
-                    if (!image.isNull()) {
-                        g_windowMgr.m_makeCharWnd->EnsureQtLayout();
-                        g_windowMgr.m_makeCharWnd->DrawQtHexagon(&image);
-                        g_windowMgr.m_makeCharWnd->DrawQtPreview(&image);
-
-                        QPainter painter(&image);
-                        for (int buttonIndex = 0; buttonIndex < g_windowMgr.m_makeCharWnd->GetQtButtonCount(); ++buttonIndex) {
-                            UIMakeCharWnd::QtButtonDisplay buttonDisplay;
-                            const unsigned int* buttonPixels = nullptr;
-                            int buttonWidth = 0;
-                            int buttonHeight = 0;
-                            if (!g_windowMgr.m_makeCharWnd->GetQtButtonDisplayForQt(buttonIndex, &buttonDisplay)
-                                || !g_windowMgr.m_makeCharWnd->GetQtButtonBitmap(
-                                    buttonIndex,
-                                    &buttonPixels,
-                                    &buttonWidth,
-                                    &buttonHeight)
-                                || !buttonPixels
-                                || buttonWidth <= 0
-                                || buttonHeight <= 0) {
-                                continue;
-                            }
-
-                            const QImage buttonSource(
-                                reinterpret_cast<const uchar*>(buttonPixels),
-                                buttonWidth,
-                                buttonHeight,
-                                buttonWidth * static_cast<int>(sizeof(unsigned int)),
-                                QImage::Format_ARGB32);
-                            painter.drawImage(
-                                buttonDisplay.x - g_windowMgr.m_makeCharWnd->m_x,
-                                buttonDisplay.y - g_windowMgr.m_makeCharWnd->m_y,
-                                buttonSource);
-                        }
-                    }
-                }
+            if (auto* window=g_windowMgr.m_makeCharWnd; window && window->m_show) {
+                window->EnsureQtLayout();
+                image=QImage(window->m_w,window->m_h,QImage::Format_ARGB32_Premultiplied);
+                image.fill(Qt::transparent);
+                window->DrawQtPreview(&image);
             }
         } else if (baseId == QStringLiteral("charselectpanel")) {
-            if (g_windowMgr.m_selectCharWnd && g_windowMgr.m_selectCharWnd->m_show != 0) {
-                const unsigned int* pixels = nullptr;
-                int width = 0;
-                int height = 0;
-                if (g_windowMgr.m_selectCharWnd->GetQtBackgroundBitmap(&pixels, &width, &height)
-                    && pixels && width > 0 && height > 0) {
-                    const QImage source(
-                        reinterpret_cast<const uchar*>(pixels),
-                        width,
-                        height,
-                        width * static_cast<int>(sizeof(unsigned int)),
-                        QImage::Format_ARGB32);
-                    image = source.copy();
-                    if (!image.isNull()) {
-                        g_windowMgr.m_selectCharWnd->EnsureQtLayout();
-                        g_windowMgr.m_selectCharWnd->DrawQtPreviews(&image);
-                    }
-                }
+            if (auto* window=g_windowMgr.m_selectCharWnd; window && window->m_show) {
+                window->EnsureQtLayout();
+                image=QImage(window->m_w,window->m_h,QImage::Format_ARGB32_Premultiplied);
+                image.fill(Qt::transparent);
+                window->DrawQtPreviews(&image);
             }
         } else if (baseId == QStringLiteral("charselectslotselected")) {
             if (g_windowMgr.m_selectCharWnd && g_windowMgr.m_selectCharWnd->m_show != 0) {
@@ -1004,8 +957,14 @@ public:
             }
         }
 
+        const bool character = baseId == QStringLiteral("charselectpanel")
+            || baseId == QStringLiteral("makecharpanel") || baseId == QStringLiteral("equippreview");
+        if (character)
+            image = ro::qtui::upscaleSpriteImage(image, GetCachedGraphicsSettings().textureUpscaleFactor);
         if (!image.isNull() && requestedSize.isValid() && requestedSize.width() > 0 && requestedSize.height() > 0) {
-            image = image.scaled(requestedSize, Qt::IgnoreAspectRatio, Qt::FastTransformation);
+            const bool smooth = (character || baseId.startsWith(QStringLiteral("item/")))
+                && GetCachedGraphicsSettings().spriteFilter == SpriteFilterMode::Smooth;
+            image = image.scaled(requestedSize, Qt::IgnoreAspectRatio, smooth ? Qt::SmoothTransformation : Qt::FastTransformation);
         }
 
         if (size) {
@@ -1231,6 +1190,46 @@ public:
         if (msg == WM_LBUTTONDOWN || msg == WM_LBUTTONDBLCLK) {
             g_windowMgr.DismissSourceComboOutside(pointerX, pointerY);
         }
+        // Options uses native window input. Do not let the front menu hit-test
+        // server rows or credentials behind the dialog.
+        if (pointerMessage && g_windowMgr.m_loginWnd && g_windowMgr.m_loginWnd->m_show
+            && g_windowMgr.m_optionWnd && g_windowMgr.m_optionWnd->m_show) {
+            return false;
+        }
+        // A popup dismissal consumes the whole click, including the release over the world.
+        if((msg==WM_LBUTTONUP || msg==WM_RBUTTONUP || msg==WM_CANCELMODE || msg==WM_CAPTURECHANGED)
+            && contextMenuInput::ConsumeRelease())return true;
+        UIWindow* contextPopup=g_windowMgr.m_chatRoomMenuWnd;
+        if(!contextPopup)contextPopup=dynamic_cast<UIPetCommandMenu*>(g_windowMgr.m_editWindow);
+        if(contextPopup && contextPopup->m_show && !HasFrontMenuUiVisible() && !g_windowMgr.HasGameplayInputModal()){
+            if((msg==WM_KEYDOWN || msg==WM_SYSKEYDOWN) && (wParam==VK_UP || wParam==VK_DOWN || wParam==VK_RETURN || wParam==VK_ESCAPE)){
+                contextPopup->OnKeyDown(static_cast<int>(wParam));
+                if(m_stateAdapter)m_stateAdapter->syncChat();return true;
+            }
+            if((msg==WM_LBUTTONDOWN || msg==WM_RBUTTONDOWN || msg==WM_LBUTTONDBLCLK)
+                && contextMenuInput::DismissOutside(pointerX,pointerY)){
+                if(m_stateAdapter)m_stateAdapter->syncChat();return true;
+            }
+        }
+        // Resolve the front native owner independently of chat keyboard focus.
+        // Its description child and scrollbar share one scaled Qt viewport.
+        if (pointerMessage && !g_windowMgr.m_captureWindow
+            && (!g_windowMgr.m_chatWnd || !g_windowMgr.m_chatWnd->IsQtPointerCaptured())) {
+            const char* scrollTarget = nullptr;
+            if ((msg == WM_MOUSEWHEEL || msg == WM_LBUTTONDOWN || msg == WM_LBUTTONDBLCLK)
+                && !HasFrontMenuUiVisible() && !g_windowMgr.HasGameplayInputModal(false, true)) {
+                for (auto it = g_windowMgr.m_children.rbegin(); it != g_windowMgr.m_children.rend(); ++it) {
+                    auto* owner = *it;
+                    if (!owner || !owner->HitTestDeep(pointerX, pointerY)) continue;
+                    if (owner == g_windowMgr.m_itemInfoWnd) scrollTarget = "itemInfoDescriptionViewport";
+                    else if (owner == g_windowMgr.m_cardInfoWnd) scrollTarget = "cardInfoDescriptionViewport";
+                    else if (owner == g_windowMgr.m_guildWnd && !g_windowMgr.HasGameplayInputModal())
+                        scrollTarget = "guildScroll";
+                    break;
+                }
+            }
+            if (m_chatInput.handleScroll(m_mainWindow, msg, wParam, lParam, scrollTarget)) return true;
+        }
         const bool chatTarget = pointerMessage && g_windowMgr.IsQtChatPointerTarget(pointerX, pointerY);
         const bool chatCaptured = g_windowMgr.m_chatWnd && g_windowMgr.m_chatWnd->IsQtPointerCaptured();
         const bool chatPointerEnabled = !g_windowMgr.m_captureWindow && chatTarget;
@@ -1266,7 +1265,13 @@ public:
                 } else if (msg == WM_LBUTTONUP) {
                     g_windowMgr.OnLBtnUp(x, y);
                     if (GetCapture() == reinterpret_cast<HWND>(m_mainWindow)) ReleaseCapture();
-                } else g_windowMgr.OnMouseMove(x, y);
+                } else {
+                    g_windowMgr.OnMouseMove(x, y);
+                    // syncGameplay publishes the latest history geometry once per rendered frame.
+                    // Avoid rebuilding every chat-related panel at the mouse polling rate.
+                    if (captured && (g_windowMgr.m_captureWindow == g_windowMgr.m_subChatWndST
+                        || g_windowMgr.m_captureWindow == g_windowMgr.m_subChatWndBT)) return true;
+                }
                 if (m_stateAdapter) m_stateAdapter->syncChat();
                 return true;
             }

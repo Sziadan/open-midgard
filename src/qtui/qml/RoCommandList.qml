@@ -12,9 +12,10 @@ Item {
     z: commandData.layer || 0
     visible: commandData.visible || false
 
-    RoFrame { anchors.fill: parent }
+    RoFrame { anchors.fill: parent; titleLabel: windowCaption }
 
-    Text {
+    RoLabel {
+        id: windowCaption
         z: 6
         objectName: "sourceCommandListTitle"
         x: 22
@@ -41,67 +42,20 @@ Item {
         width: tabData.width || 0
         height: tabData.height || 0
         Rectangle {
-            anchors.fill: parent
-            color: theme.bodyBottom
-        }
-        Rectangle {
-            anchors.right: parent.right
-            width: 1
-            height: parent.height
-            color: theme.divider
+            x: parent.width + 3; width: Math.max(0, commandList.width - x - 1)
+            height: Math.max(0, commandList.height - tabRail.y - 6)
+            color: theme.fieldFill; border.color: theme.buttonBorder
         }
         Repeater {
-            model: ["ON/OFF", "EXE", "WIN"]
-            delegate: Item {
-                id: tab
+            model: ["ON\nOFF", "EXE", "WIN"]
+            delegate: RoTabButton {
                 required property string modelData
                 required property int index
-                readonly property bool selected: index === tabRail.tabState
                 y: index * tabRail.height / 3
-                width: tabRail.width
-                height: tabRail.height / 3
-                Rectangle {
-                    anchors.fill: parent
-                    anchors.leftMargin: 2
-                    anchors.rightMargin: 3
-                    anchors.topMargin: index === 0 ? 3 : 1
-                    anchors.bottomMargin: index === 2 ? 3 : 1
-                    radius: 3
-                    color: tab.selected ? theme.rowSelected : "transparent"
-                }
-                Rectangle {
-                    visible: tab.selected
-                    anchors.left: parent.left
-                    anchors.verticalCenter: parent.verticalCenter
-                    width: 2
-                    height: parent.height - 12
-                    radius: 1
-                    color: theme.focus
-                }
-                Column {
-                    anchors.centerIn: parent
-                    width: parent.width - 2
-                    spacing: 0
-                    Text {
-                        width: parent.width
-                        text: tab.modelData === "ON/OFF" ? "ON" : tab.modelData
-                        color: tab.selected ? theme.ink : theme.muted
-                        font.family: theme.fontFamily
-                        font.pixelSize: 9
-                        font.weight: tab.selected ? Font.DemiBold : Font.Medium
-                        horizontalAlignment: Text.AlignHCenter
-                    }
-                    Text {
-                        visible: tab.modelData === "ON/OFF"
-                        width: parent.width
-                        text: "OFF"
-                        color: tab.selected ? theme.ink : theme.muted
-                        font.family: theme.fontFamily
-                        font.pixelSize: 9
-                        font.weight: tab.selected ? Font.DemiBold : Font.Medium
-                        horizontalAlignment: Text.AlignHCenter
-                    }
-                }
+                width: tabRail.width; height: tabRail.height / 3
+                side: true; join: 4
+                selected: index === tabRail.tabState
+                label: modelData; labelSize: 8
             }
         }
     }
@@ -141,7 +95,7 @@ Item {
                 radius: 3
                 color: parent.modelData.selected ? theme.rowSelected : "transparent"
             }
-            Text {
+            RoLabel {
                 x: parent.modelData.textOffset
                 y: 3
                 width: parent.width - parent.modelData.textOffset
@@ -152,24 +106,10 @@ Item {
                 font.pixelSize: 12
                 elide: Text.ElideRight
             }
-            Rectangle {
-                visible: parent.modelData.hasIndicator
-                x: 2
-                y: 4
-                width: 13
-                height: 13
-                radius: 3
-                color: parent.modelData.on ? theme.focus : theme.fieldFill
-                border.width: 1
-                border.color: parent.modelData.on ? theme.focus : theme.buttonBorder
-                Text {
-                    anchors.centerIn: parent
-                    text: parent.parent.modelData.on ? "\u2713" : ""
-                    color: theme.titleText
-                    font.family: theme.fontFamily
-                    font.pixelSize: 11
-                    font.bold: true
-                }
+            RoCheckBox {
+                visible: !!parent.modelData.hasIndicator
+                x: 2; y: 4; width: 13; height: 13
+                checked: !!parent.modelData.on
             }
         }
     }

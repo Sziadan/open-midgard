@@ -46,7 +46,7 @@
         Require(std::string(edit->GetText()) == "ServerPet" && pet.name == "ServerPet" && !pet.modified
             && edit->m_x == window->m_x + 135 && window->GetButtons()[1]->m_x == window->m_x + 230,
             "server property with an unlocked rename flag did not restore the editor and button");
-        window->ShowCommandMenu();auto* menu=window->GetCommandMenu();Require(menu && menu->m_w==110 && menu->m_h==64,"actual four-row pet menu missing");
+        window->ShowCommandMenu();auto* menu=window->GetCommandMenu();Require(menu && menu->m_w>=110 && menu->m_h==96,"actual four-row pet menu missing");
         Require(menu->GetLabels()[2]=="Accessory Off" && menu->GetLabels()[3]=="Return Egg","source pet menu insertion order differs");
         {
             const auto priorSkill = mode.m_skillUseInfo;
@@ -81,7 +81,7 @@
             mode.m_skillUseInfo = priorSkill;
             g_windowMgr.DeleteWindow(commands);
         }
-        const auto select=[&](int index){window->ShowCommandMenu();auto* item=window->GetCommandMenu();g_windowMgr.OnLBtnDown(item->m_x+3,item->m_y+index*16+3);g_windowMgr.OnLBtnUp(item->m_x+3,item->m_y+index*16+3);};
+        const auto select=[&](int index){window->ShowCommandMenu();auto* item=window->GetCommandMenu();g_windowMgr.OnLBtnDown(item->m_x+3,item->GetItemRect(index).top+3);g_windowMgr.OnLBtnUp(item->m_x+3,item->GetItemRect(index).top+3);};
         select(0);Require(!window->GetCommandMenu() && g_windowMgr.m_roomMessageBox && g_windowMgr.m_roomMessageBox->GetMessageId()==601,"feed skipped source confirmation");
         g_windowMgr.OnKeyDown(VK_ESCAPE);Require(SelectSocket(peer.peer.value,true,false,std::chrono::milliseconds(20))==0,"cancelled feed emitted a request");
         select(0);g_windowMgr.OnKeyDown(VK_RETURN);Require(peer.ReceiveExact(3)==std::vector<u8>({0xa1,1,1}),"confirmed feed frame differs");
@@ -97,7 +97,7 @@
         Require(window->m_y==edge && g_windowMgr.m_petInfoWindowInfo.height==160,"saved pet height was lost and invalidated a valid bottom-edge position");
         window->Move(150,100);
         ITEM_INFO egg{};egg.m_itemIndex=4321;egg.SetItemId(9001);egg.m_isDamaged=1;egg.m_num=1;g_session.SetInventoryItem(egg);pet.eggIndex=4321;
-        window->ShowCommandMenu();auto* returnMenu=window->GetCommandMenu();g_windowMgr.OnLBtnDown(returnMenu->m_x+3,returnMenu->m_y+51);g_windowMgr.OnLBtnUp(returnMenu->m_x+3,returnMenu->m_y+51);
+        window->ShowCommandMenu();auto* returnMenu=window->GetCommandMenu();g_windowMgr.OnLBtnDown(returnMenu->m_x+3,returnMenu->GetItemRect(3).top+3);g_windowMgr.OnLBtnUp(returnMenu->m_x+3,returnMenu->GetItemRect(3).top+3);
         Require(peer.ReceiveExact(3)==std::vector<u8>({0xa1,1,3}) && pet.job==-1 && pet.eggIndex==-1 && !g_windowMgr.m_petInfoWnd,"return egg did not send and retire actual owner");
         Require(g_session.GetInventoryItemByIndex(4321) && !g_session.GetInventoryItemByIndex(4321)->m_isDamaged,"return egg did not update exact inventory record");
     }

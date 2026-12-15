@@ -20,8 +20,21 @@ Rectangle {
     border.color: (hovered || pressed) ? theme.focus : theme.buttonBorder
     antialiasing: true
 
-    Text {
-        anchors.centerIn: parent
+    RoButtonIcon {
+        id: glyph
+        symbol: button.label
+        ink: caption.color
+    }
+    RoLabel {
+        id: caption
+        visible: !glyph.active
+        anchors.fill: parent
+        anchors.margins: 3
+        horizontalAlignment: Text.AlignHCenter
+        verticalAlignment: Text.AlignVCenter
+        fontSizeMode: Text.HorizontalFit
+        minimumPixelSize: Math.min(font.pixelSize, 10)
+        elide: Text.ElideRight
         text: button.label
         color: enabled ? (button.primary ? theme.titleText : theme.ink) : theme.disabledText
         font.family: theme.fontFamily

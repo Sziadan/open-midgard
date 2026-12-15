@@ -436,8 +436,7 @@ void SaveUiWindowPlacement(const char* windowName, int x, int y)
     std::snprintf(valueNameX, sizeof(valueNameX), "%sX", windowName);
     std::snprintf(valueNameY, sizeof(valueNameY), "%sY", windowName);
 
-    SaveSettingsIniInt(kUiWindowSection, valueNameX, x);
-    SaveSettingsIniInt(kUiWindowSection, valueNameY, y);
+    SaveSettingsIniIntValues(kUiWindowSection, {{valueNameX, x}, {valueNameY, y}});
 }
 
 UIWindow::~UIWindow() {

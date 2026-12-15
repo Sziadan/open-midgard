@@ -1,12 +1,14 @@
 import QtQuick 2.15
 
 RoFrame {
+    titleLabel: windowCaption
     id: panel
     RoTheme { id: theme }
     property var info: ({})
     property bool mini: false
 
-    Text {
+    RoLabel {
+        id: windowCaption
         x: panel.mini ? 20 : 12; y: 2
         width: panel.width - 42
         text: panel.mini ? (panel.info.name || "Character") : "Basic Info"
@@ -31,12 +33,12 @@ RoFrame {
         visible: panel.mini
         x: 12; y: 23
         spacing: 3
-        Text {
+        RoLabel {
             text: panel.info.miniHeaderText || ""
             color: theme.ink
             font.family: theme.fontFamily; font.pixelSize: 11
         }
-        Text {
+        RoLabel {
             text: panel.info.miniStatusText || ""
             color: theme.muted
             font.family: theme.fontFamily; font.pixelSize: 10
@@ -45,14 +47,14 @@ RoFrame {
     Item {
         visible: !panel.mini
         anchors.fill: parent
-        Text {
+        RoLabel {
             x: 12; y: 25; width: 208
             text: panel.info.name || "Character"
             color: theme.ink
             font.family: theme.fontFamily; font.pixelSize: 15; font.weight: Font.DemiBold
             elide: Text.ElideRight
         }
-        Text {
+        RoLabel {
             x: 12; y: 45; width: 208
             text: panel.info.jobName || ""
             color: theme.muted
@@ -83,12 +85,12 @@ RoFrame {
                 required property int index
                 required property var modelData
                 x: 12; y: 118 + index * 22; width: 208; height: 19
-                Text {
+                RoLabel {
                     text: modelData.label
                     color: theme.muted
                     font.family: theme.fontFamily; font.pixelSize: 10
                 }
-                Text {
+                RoLabel {
                     anchors.right: parent.right
                     text: modelData.value + "%"
                     color: theme.ink
@@ -103,14 +105,14 @@ RoFrame {
         }
         Rectangle { x: 228; y: 28; width: 1; height: 172; color: theme.divider }
         Rectangle { x: 12; y: panel.height - 20; width: panel.width - 24; height: 1; color: theme.divider }
-        Text {
+        RoLabel {
             x: 12; y: panel.height - 16; width: 144
             text: panel.info.weightText || ""
             color: panel.info.maxWeight > 0 && panel.info.weight / panel.info.maxWeight >= 0.5 ? theme.warning : theme.muted
             font.family: theme.fontFamily; font.pixelSize: 10
             elide: Text.ElideRight
         }
-        Text {
+        RoLabel {
             x: 164; y: panel.height - 16; width: panel.width - 176
             text: panel.info.moneyText || ""
             color: theme.ink

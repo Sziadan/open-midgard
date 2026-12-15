@@ -370,7 +370,11 @@ float MapFaceDepthBias(const C3dMesh& mesh, const face3d& face, size_t faceIndex
 
 void ApplyMapDepthBias(tlvertex3d& vertex, float depthBias)
 {
-    vertex.z = (std::max)(0.0f, vertex.z - depthBias);
+    // Keep the relative offsets for coplanar faces, but limit their physical
+    // displacement at long range. A fixed Z bias can move a wall several
+    // world units in front of a nearby character when zoomed out.
+    const float scale = (std::min)(1.0f, 160.0f * vertex.oow);
+    vertex.z = (std::max)(0.0f, vertex.z - depthBias * scale * scale);
 }
 
 bool ShouldRenderFace(const tlvertex3d projected[3], bool flipNormal, bool twoSided)
@@ -771,7 +775,7 @@ void C3dNode::Render(const matrix& parentWorld, const matrix& viewMatrix, bool f
             if (isAlpha) {
                 renderFace->alphaSortKey = (std::max)(projected[0].oow, (std::max)(projected[1].oow, projected[2].oow));
             }
-            g_renderer.AddRP(renderFace, isAlpha ? 1 : 0);
+            g_renderer.AddMapFace(renderFace, isAlpha ? 1 : 0);
         }
     }
 
@@ -950,5 +954,7 @@ void C3dActor::Render(const matrix& viewMatrix, float depthBias) const
     if (!m_node) {
         return;
     }
+    const size_t firstFace = g_renderer.m_mapFaces.size();
     m_node->Render(m_wtm, viewMatrix, m_forceDoubleSided, depthBias);
+    g_renderer.EndMapObject(firstFace);
 }

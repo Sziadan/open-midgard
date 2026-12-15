@@ -21,6 +21,8 @@ public:
         int selection, SelectRow selectRow, DrawLabel drawLabel = nullptr, int maxVisibleRows = 5);
     ~UISourceCombo() override;
 
+    void AnchorTo(std::function<RECT()> field, bool preferAbove = false);
+    void RefreshPlacement();
     SourceComboDisplay Display() const;
     void CancelPointerCapture();
     void OnKeyDown(int key) override;
@@ -41,6 +43,8 @@ private:
     int RowAt(int x, int y) const;
     void Choose(int index);
 
+    std::function<RECT()> m_field;
+    bool m_preferAbove = false;
     UIWindow& m_owner;
     UISourceCombo*& m_ownerSlot;
     std::vector<std::string> m_rows;

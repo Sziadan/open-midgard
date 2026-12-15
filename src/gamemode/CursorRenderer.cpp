@@ -9,6 +9,10 @@
 #include "res/Sprite.h"
 #include "session/Session.h"
 #include "ui/UIShopCommon.h"
+#if RO_ENABLE_QT6_UI
+#include "qtui/SpriteImage.h"
+#include "render3d/GraphicsSettings.h"
+#endif
 
 #include <cmath>
 #include <string>
@@ -48,6 +52,7 @@ constexpr int kDragPreviewOffsetY = 0;
 
 struct DragPreviewPixels
 {
+    bool preparedItem = false;
     int width = 0;
     int height = 0;
     std::vector<unsigned int> pixels;
@@ -249,6 +254,12 @@ bool ResolveDragPreviewCacheKey(const DRAG_INFO& dragInfo, unsigned long long* o
     if ((dragInfo.type == static_cast<int>(DragType::ShortcutItem) || dragInfo.type == static_cast<int>(DragType::ShopItem))
         && dragInfo.itemId != 0) {
         *outKey = (1ull << 32) | static_cast<unsigned long long>(dragInfo.itemId);
+#if RO_ENABLE_QT6_UI
+        const auto& graphics = GetCachedGraphicsSettings();
+        *outKey |= static_cast<unsigned long long>(graphics.spriteFilter) << 40;
+        *outKey |= static_cast<unsigned long long>(graphics.textureUpscaleFactor) << 44;
+        *outKey |= static_cast<unsigned long long>(graphics.textureUpscaleAlgorithm) << 48;
+#endif
         return true;
     }
     if (dragInfo.type == static_cast<int>(DragType::ShortcutSkill) && dragInfo.skillId != 0) {
@@ -288,9 +299,26 @@ bool LoadDragPreviewPixels(const DRAG_INFO& dragInfo, DragPreviewPixels* outPrev
         item.m_isIdentified = 1;
         shopui::BitmapPixels bitmap;
         if (shopui::TryLoadItemIconPixels(item, &bitmap) && bitmap.IsValid()) {
+#if RO_ENABLE_QT6_UI
+            // Bake the filtered cursor once per item/quality combination.
+            const auto& graphics = GetCachedGraphicsSettings();
+            const QImage source(reinterpret_cast<const uchar*>(bitmap.pixels.data()),
+                                bitmap.width, bitmap.height, QImage::Format_ARGB32);
+            const auto image = ro::qtui::upscaleSpriteImage(source, graphics.textureUpscaleFactor);
+            preview.width = preview.height = kDragPreviewSize;
+            preview.pixels.resize(kDragPreviewSize * kDragPreviewSize);
+            QImage target(reinterpret_cast<uchar*>(preview.pixels.data()), kDragPreviewSize,
+                          kDragPreviewSize, QImage::Format_ARGB32_Premultiplied);
+            const QSize size = image.size().scaled(target.size(), Qt::KeepAspectRatio);
+            QPainter painter(&target);
+            painter.setRenderHint(QPainter::SmoothPixmapTransform, graphics.spriteFilter == SpriteFilterMode::Smooth);
+            painter.drawImage(QRect(QPoint((target.width()-size.width())/2, (target.height()-size.height())/2), size), image);
+            preview.preparedItem = true;
+#else
             preview.width = bitmap.width;
             preview.height = bitmap.height;
             preview.pixels = std::move(bitmap.pixels);
+#endif
         }
     } else if (dragInfo.type == static_cast<int>(DragType::ShortcutSkill) && dragInfo.skillId != 0) {
         const std::string path = ResolveShortcutDragSkillIconPath(dragInfo.skillId);
@@ -317,6 +345,11 @@ bool BuildScaledDragPreviewPixels(const DragPreviewPixels& preview, std::vector<
 {
     if (!outPixels || preview.width <= 0 || preview.height <= 0 || preview.pixels.empty()) {
         return false;
+    }
+
+    if (preview.preparedItem) {
+        *outPixels = preview.pixels;
+        return true;
     }
 
     DragPreviewBounds visibleBounds{};

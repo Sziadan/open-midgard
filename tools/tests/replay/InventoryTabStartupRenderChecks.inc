@@ -134,7 +134,7 @@ void CheckInventoryTabStartupChild(QGuiApplication& app,QQuickView& view,QtUiSta
         InventoryTabStartupRequire(nativeIds==expectedIdsForTab(tab),
             "native filtered inventory slots do not match persisted tab");
         auto* qmlTab=Find(view.rootObject(),QString("commerceInventoryTab_%1").arg(tab));
-        InventoryTabStartupRequire(qmlTab&&qmlTab->property("primary").toBool(),
+        InventoryTabStartupRequire(qmlTab && qmlTab->property("selected").toBool() && qmlTab->property("side").toBool(),
             "actual QML inventory tab is not selected");
         InventoryTabStartupRequire(VisibleBagTiles(view.rootObject())==rows.size(),
             "actual QML inventory delegates do not match persisted tab");
@@ -195,6 +195,8 @@ void CheckInventoryTabStartupChild(QGuiApplication& app,QQuickView& view,QtUiSta
 #if RO_PLATFORM_WINDOWS
     if(stage!="read-default"&&stage!="read-small"&&!stage.startsWith("read-radio-"))expected=1;
 #endif
+    if(stage=="read-after-native" || stage=="read-after-managed")expected=2;
+    if(stage=="read-after-qml")expected=0;
     const auto rows=verify(expected);
     InventoryTabStartupRequire(view.grabWindow().save(output+QString("/inventory-tab-%1.png").arg(expected)),
         "save fresh-process inventory tab frame failed");

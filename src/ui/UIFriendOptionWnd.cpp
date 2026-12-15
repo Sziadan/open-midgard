@@ -82,7 +82,8 @@ UIFriendOptionCheckBox::UIFriendOptionCheckBox(std::string label,bool checked,in
 #if RO_ENABLE_QT6_UI
     QFont font("Segoe UI");font.setPixelSize(12);width=QFontMetrics(font).horizontalAdvance(QString::fromUtf8(m_text.c_str()));
 #endif
-    Create((std::min)(width+12,maximumWidth),12);
+    // Reserve the same indicator and label gap used by RoCheckBox.
+    Create((std::min)(width+20,maximumWidth),12);
     RefreshSkin(skin);
 }
 void UIFriendOptionCheckBox::RefreshSkin(const std::string& skin)

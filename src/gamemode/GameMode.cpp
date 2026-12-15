@@ -13026,8 +13026,9 @@ bool CGameMode::OpenPetContextMenu(CGameActor* actor,int logicalX,int logicalY)
     const int labels[]={596,592,593,595,594};std::vector<RoomMenuItem> items;
     for(std::size_t i=0;i<m_menuIdList.size();++i)items.push_back({m_menuIdList[i],table.Get(labels[i],"")});
     auto* menu=new UIChatRoomMenuWnd(items,logicalX,logicalY,true);
-    // Source Move(mouse+1) is not clamped back into the client rectangle.
-    menu->Move(logicalX+1,logicalY+1);g_windowMgr.m_chatRoomMenuWnd=menu;
+    menu->BindActor(actor->m_gid);
+    // The constructor clamps the popup and its native hit region to the viewport.
+    g_windowMgr.m_chatRoomMenuWnd=menu;
     g_windowMgr.m_children.push_back(menu);return true;
 }
 bool CGameMode::OpenHomunculusContextMenu(CGameActor* actor,int logicalX,int logicalY)
@@ -13056,7 +13057,7 @@ bool CGameMode::OpenHomunculusContextMenu(CGameActor* actor,int logicalX,int log
         items.push_back({m_menuIdList[i], table.Get(labels[i], fallbacks[i])});
     }
     auto* menu = new UIChatRoomMenuWnd(items, logicalX, logicalY, true);
-    menu->Move(logicalX + 1, logicalY + 1);
+    menu->BindActor(actor->m_gid);
     g_windowMgr.m_chatRoomMenuWnd = menu;
     g_windowMgr.m_children.push_back(menu);
     return true;
@@ -13087,7 +13088,7 @@ bool CGameMode::OpenMercenaryContextMenu(CGameActor* actor,int logicalX,int logi
         items.push_back({m_menuIdList[i], table.Get(labels[i], fallbacks[i])});
     }
     auto* menu = new UIChatRoomMenuWnd(items, logicalX, logicalY, true);
-    menu->Move(logicalX + 1, logicalY + 1);
+    menu->BindActor(actor->m_gid);
     g_windowMgr.m_chatRoomMenuWnd = menu;
     g_windowMgr.m_children.push_back(menu);
     return true;

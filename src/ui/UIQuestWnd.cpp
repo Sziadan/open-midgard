@@ -1,4 +1,5 @@
 #include "UIQuestWnd.h"
+#include "UiMetrics.h"
 
 #include "UIShopCommon.h"
 #include "UIWindowMgr.h"
@@ -16,7 +17,7 @@ namespace {
 constexpr int kWidth = 540;
 constexpr int kHeight = 300;
 constexpr int kCollapsedHeight = 17;
-constexpr int kTitleHeight = 18;
+constexpr int kTitleHeight = uiMetrics::titleHeight;
 constexpr int kListWidth = 205;
 constexpr int kFirstRow = 34;
 constexpr int kRowHeight = 22;

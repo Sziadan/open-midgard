@@ -1,5 +1,7 @@
 #include "UIPetInfoWnd.h"
+#include "PopupLayout.h"
 #include "UiSkin.h"
+#include "UiMetrics.h"
 #include "UIWindowMgr.h"
 #include "UIItemWnd.h"
 #include "core/Globals.h"
@@ -147,7 +149,7 @@ void UIPetInfoWnd::LoadStoredInfo(SubChatWindowInfo& info)
     info.width=LoadSettingsIniInt("UIWindows","PetInfoWndWidth",280);
     info.height=LoadSettingsIniInt("UIWindows","PetInfoWndHeight",160);
 }
-void UIPetInfoWnd::Move(int x,int y){const int dx=x-m_x,dy=y-m_y;UIWindow::Move(x,y);for(auto* child:m_children)child->Move(child->m_x+dx,child->m_y+dy);}
+void UIPetInfoWnd::Move(int x,int y){const int dx=x-m_x,dy=y-m_y;UIWindow::Move(x,y);for(auto* child:m_children)child->Move(child->m_x+dx,child->m_y+dy);RefreshCommandMenu();}
 void UIPetInfoWnd::StoreInfo(){if(m_info)*m_info={m_x,m_y,m_w,m_h};SaveUiWindowPlacement("PetInfoWnd",m_x,m_y);SaveSettingsIniInt("UIWindows","PetInfoWndWidth",m_w);SaveSettingsIniInt("UIWindows","PetInfoWndHeight",m_h);}
 void UIPetInfoWnd::CancelPointerCapture(){m_isDragging=0;for(auto* button:m_buttons)button->CancelPointerCapture();if(m_menu && g_windowMgr.m_captureWindow==m_menu)g_windowMgr.m_captureWindow=nullptr;for(auto* window=g_windowMgr.m_captureWindow;window;window=window->m_parent)if(window==this){g_windowMgr.m_captureWindow=nullptr;break;}}
 void UIPetInfoWnd::OnLBtnDown(int x,int y){if(y-m_y<17)UIFrameWnd::OnLBtnDown(x,y);}
@@ -280,8 +282,16 @@ void UIPetInfoWnd::RequestRename()
 void UIPetInfoWnd::ShowCommandMenu()
 {
     g_windowMgr.CloseSourceCombo();
-    CloseCommandMenu();m_menu=new UIPetCommandMenu(this);m_menu->Move(m_x+160,m_y+44);
+    CloseCommandMenu();m_menu=new UIPetCommandMenu(this);
+    RefreshCommandMenu();
     g_windowMgr.m_children.push_back(m_menu);g_windowMgr.m_editWindow=m_menu;
+}
+void UIPetInfoWnd::RefreshCommandMenu()
+{
+    if (!m_menu) return;
+    const RECT field{m_x + 160, m_y + 44, m_x + 270, m_y + 62};
+    const auto point = popupLayout::place(field, m_menu->m_w, m_menu->m_h, g_windowMgr.GetChatClientRect());
+    m_menu->Move(point.x, point.y);
 }
 void UIPetInfoWnd::CloseCommandMenu(){if(m_menu)g_windowMgr.DeleteWindow(m_menu);}
 void UIPetInfoWnd::CommandMenuDeleted(UIPetCommandMenu* menu){if(m_menu==menu)m_menu=nullptr;}
@@ -334,12 +344,29 @@ msgresult_t UIPetInfoWnd::SendMsg(UIWindow*,int message,msgparam_t value,msgpara
 
 UIPetCommandMenu::UIPetCommandMenu(UIPetInfoWnd* owner):m_owner(owner)
 {
-    m_id=26;Create(110,64);const int ids[]={592,593,595,594};for(int i=0;i<4;++i)m_labels[i]=Utf8(Label(ids[i]));
+    m_id=26;const int ids[]={592,593,595,594};int width=110;
+    for(int i=0;i<4;++i){m_labels[i]=Utf8(Label(ids[i]));
+#if RO_ENABLE_QT6_UI
+        QFont font("Segoe UI");font.setPixelSize(12);width=(std::max)(width,QFontMetrics(font).horizontalAdvance(QString::fromUtf8(m_labels[i].c_str()))+24);
+#endif
+    }
+    Create((std::min)(width,int(g_windowMgr.GetChatClientRect().right)),4*uiMetrics::menuRowHeight+2*uiMetrics::menuPadding);
 }
 UIPetCommandMenu::~UIPetCommandMenu(){m_owner->CommandMenuDeleted(this);if(g_windowMgr.ContainsWindow(m_owner))g_windowMgr.m_editWindow=m_owner;}
 void UIPetCommandMenu::Activate(int index){auto* owner=m_owner;g_windowMgr.DeleteWindow(this);if(g_windowMgr.ContainsWindow(owner))owner->SelectCommand(index);}
-void UIPetCommandMenu::OnLBtnUp(int x,int y){if(x>=m_x && x<m_x+m_w && y>=m_y && y<m_y+m_h)Activate((y-m_y)/16);}
-void UIPetCommandMenu::OnMouseMove(int x,int y){const int index=x>=m_x && x<m_x+m_w && y>=m_y && y<m_y+m_h?(y-m_y)/16:-1;if(index!=m_selection){m_selection=index;Invalidate();}}
+RECT UIPetCommandMenu::GetItemRect(int index) const
+{
+    const int top=m_y+uiMetrics::menuPadding+index*uiMetrics::menuRowHeight;
+    return {m_x+uiMetrics::menuPadding,top,m_x+m_w-uiMetrics::menuPadding,top+uiMetrics::menuRowHeight};
+}
+int UIPetCommandMenu::GetItemIndexAtPoint(int x,int y) const
+{
+    const int local=y-m_y-uiMetrics::menuPadding;
+    if(x<m_x || x>=m_x+m_w || local<0 || local>=4*uiMetrics::menuRowHeight)return -1;
+    return local/uiMetrics::menuRowHeight;
+}
+void UIPetCommandMenu::OnLBtnUp(int x,int y){const int index=GetItemIndexAtPoint(x,y);if(index>=0)Activate(index);}
+void UIPetCommandMenu::OnMouseMove(int x,int y){const int index=GetItemIndexAtPoint(x,y);if(index!=m_selection){m_selection=index;Invalidate();}}
 void UIPetCommandMenu::OnKeyDown(int key){if(key==VK_ESCAPE){Activate(-1);return;}if(key==VK_RETURN){Activate(m_selection);return;}if(key==VK_UP || key==VK_DOWN){m_selection=(std::max)(0,(std::min)(3,m_selection+(key==VK_UP?-1:1)));Invalidate();}}
 msgresult_t UIPetCommandMenu::SendMsg(UIWindow* sender, int msg, msgparam_t wparam, msgparam_t lparam, msgparam_t extra)
 {
@@ -352,7 +379,7 @@ msgresult_t UIPetCommandMenu::SendMsg(UIWindow* sender, int msg, msgparam_t wpar
 
 void UIPetCommandMenu::OnDraw()
 {
-    auto dc=AcquireDrawTarget();if(!dc)return;const int saved=SaveDC(dc);IntersectClipRect(dc,m_x,m_y,m_x+m_w,m_y+m_h);shopui::FillRectColor(dc,{m_x,m_y,m_x+m_w,m_y+m_h},RGB(240,240,240));
-    for(int i=0;i<4;++i){if(i==m_selection)shopui::FillRectColor(dc,{m_x,m_y+16*i,m_x+m_w,m_y+16*i+16},RGB(50,200,200));Text(dc,m_x+3,m_y+16*i,m_w-3,m_labels[i],0);}
+    auto dc=AcquireDrawTarget();if(!dc)return;const int saved=SaveDC(dc);IntersectClipRect(dc,m_x,m_y,m_x+m_w,m_y+m_h);shopui::FillRectColor(dc,{m_x,m_y,m_x+m_w,m_y+m_h},RGB(255,255,255));
+    for(int i=0;i<4;++i){const auto r=GetItemRect(i);if(i==m_selection)shopui::FillRectColor(dc,r,RGB(237,242,246));Text(dc,r.left+8,r.top+3,r.right-r.left-16,m_labels[i],0x25313c);}
     RestoreDC(dc,saved);ReleaseDrawTarget(dc);
 }

@@ -23,7 +23,6 @@ int main()
     const float y[4] = {200.0f, 200.0f, 300.0f, 300.0f};
     const float u[4] = {0, 1, 0, 1}, v[4] = {0, 0, 1, 1};
     float expansion = 5.5f;
-    const float kBillboardDepthBias = 0.0005f;
     const unsigned int billboardColor = 0xffffffffu;
 
     // Exercise the actual production interpolation and vertex submission.
@@ -41,7 +40,7 @@ int main()
         "fractional screen positions survive interpolation");
     for (int i = 0; i < 4; ++i) {
         const auto& vertex = face.m_verts[i];
-        const float playerDepth = i < 2 ? 0.98039f : 0.98261f;
+        const float playerDepth = i < 2 ? 0.98089f : 0.98311f;
         const float expectedOow = i < 2 ? 0.002311f : 0.002089f;
         check(std::fabs(vertex.z - playerDepth) < 0.000001f,
             "aura matches its player's fractional billboard depth");
@@ -58,7 +57,7 @@ int main()
     for (float screenY : {210.0f, 250.0f, 290.0f}) {
         const float t = (screenY - face.m_verts[0].y) / (face.m_verts[2].y - face.m_verts[0].y);
         const float auraDepth = face.m_verts[0].z + (face.m_verts[2].z - face.m_verts[0].z) * t;
-        const float bodyDepth = 0.980f + 0.004f * ((screenY - 150.0f) / 200.0f) - kBillboardDepthBias;
+        const float bodyDepth = 0.980f + 0.004f * ((screenY - 150.0f) / 200.0f);
         check(std::fabs(auraDepth - bodyDepth) < 0.000001f, "expanded aura follows player depth plane across head/body");
         check(auraDepth <= bodyDepth, "aura passes own-player LEQUAL depth test");
     }
@@ -73,8 +72,8 @@ int main()
         entry.renderZ[0] = entry.renderZ[1] = 0.96f + (frame % 89) * 0.0001f;
         entry.renderZ[2] = entry.renderZ[3] = entry.renderZ[0] + 0.00317f;
         buildVertices();
-        const float bodyTop = entry.renderZ[0] - kBillboardDepthBias;
-        const float bodyBottom = entry.renderZ[2] - kBillboardDepthBias;
+        const float bodyTop = entry.renderZ[0];
+        const float bodyBottom = entry.renderZ[2];
         for (int sample = 0; sample <= 100; ++sample) {
             const float screenY = face.m_verts[0].y + (face.m_verts[2].y - face.m_verts[0].y) * sample / 100.0f;
             const float auraT = (screenY - face.m_verts[0].y) / (face.m_verts[2].y - face.m_verts[0].y);

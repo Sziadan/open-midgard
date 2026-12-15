@@ -758,6 +758,8 @@ std::vector<UIOptionWnd::GraphicsRowId> UIOptionWnd::GetVisibleGraphicsRows() co
     if (!GetSupportedWindowModes().empty()) {
         rows.push_back(GraphicsRow_WindowMode);
     }
+    rows.push_back(GraphicsRow_VerticalSync);
+    rows.push_back(GraphicsRow_FrameLimit);
     if (!GetSupportedAntiAliasingModes().empty()) {
         rows.push_back(GraphicsRow_AntiAliasing);
     }
@@ -768,8 +770,6 @@ std::vector<UIOptionWnd::GraphicsRowId> UIOptionWnd::GetVisibleGraphicsRows() co
     if (!GetSupportedAnisotropicLevels().empty()) {
         rows.push_back(GraphicsRow_AnisotropicFiltering);
     }
-    rows.push_back(GraphicsRow_VerticalSync);
-    rows.push_back(GraphicsRow_FrameLimit);
     if (DoesBackendSupportRenderScale(backend)) {
         rows.push_back(GraphicsRow_RenderScale);
     }
@@ -853,7 +853,7 @@ void UIOptionWnd::LoadSettings()
     m_appliedRenderBackend = GetActiveRenderBackend();
     RefreshResolutionEntries();
 
-    if (m_w <= 0) {
+    if (m_w < kDefaultWidth) {
         m_w = kDefaultWidth;
     }
     if (m_orgHeight < kDefaultHeight) {
@@ -992,6 +992,11 @@ void UIOptionWnd::LayoutControls()
     const bool showGame = !m_collapsed && m_activeTab == TabId_Game;
     const bool showGraphics = !m_collapsed && m_activeTab == TabId_Graphics;
 
+    if (m_skinCombo) {
+        if (showGraphics) m_skinCombo->RefreshPlacement();
+        else g_windowMgr.DeleteWindow(m_skinCombo);
+    }
+
     if (m_bgmOnCheckBox) {
         const RECT toggleRect = GetAudioToggleRect(0);
         m_bgmOnCheckBox->Move(toggleRect.left, toggleRect.top);
@@ -1055,7 +1060,6 @@ void UIOptionWnd::Move(int x, int y)
     const int previousY = m_y;
     UIWindow::Move(x, y);
     if (m_x != previousX || m_y != previousY) {
-        if (m_skinCombo) m_skinCombo->Move(m_x + 75, m_y + 82);
         LayoutControls();
     }
 }
@@ -1110,13 +1114,13 @@ int UIOptionWnd::SliderValueFromMouseX(int mouseX) const
 
 RECT UIOptionWnd::GetTitleBarRect() const
 {
-    RECT rc = { m_x, m_y, m_x + m_w, m_y + kTitleBarHeight };
+    RECT rc = { m_x, m_y, m_x + m_w, m_y + (IsQtUiRuntimeEnabled() && !m_collapsed ? 33 : kTitleBarHeight) };
     return rc;
 }
 
 RECT UIOptionWnd::GetBodyRect() const
 {
-    RECT rc = { m_x, m_y + kTitleBarHeight, m_x + m_w, m_y + m_h };
+    RECT rc = { m_x, GetTitleBarRect().bottom, m_x + m_w, m_y + m_h };
     return rc;
 }
 
@@ -1128,12 +1132,14 @@ RECT UIOptionWnd::GetBaseButtonRect() const
 
 RECT UIOptionWnd::GetMiniButtonRect() const
 {
+    if (IsQtUiRuntimeEnabled() && !m_collapsed) return {m_x + m_w - 48, m_y + 6, m_x + m_w - 29, m_y + 26};
     RECT rc = { m_x + m_w - 28, m_y + 3, m_x + m_w - 17, m_y + 14 };
     return rc;
 }
 
 RECT UIOptionWnd::GetCloseButtonRect() const
 {
+    if (IsQtUiRuntimeEnabled() && !m_collapsed) return {m_x + m_w - 25, m_y + 6, m_x + m_w - 6, m_y + 26};
     RECT rc = { m_x + m_w - 14, m_y + 3, m_x + m_w - 3, m_y + 14 };
     return rc;
 }
@@ -1185,6 +1191,13 @@ RECT UIOptionWnd::GetContentRect() const
 RECT UIOptionWnd::GetRowRect(int rowIndex) const
 {
     RECT contentRect = GetContentRect();
+    if (IsQtUiRuntimeEnabled()) {
+        // Display options end with frame limit on every backend.
+        const int displayRows = 3 + int(DoesBackendSupportResolutionSelection(m_selectedRenderBackend))
+            + int(!GetSupportedWindowModes().empty());
+        const int top = contentRect.top + 24 + rowIndex * 20 + (rowIndex >= displayRows ? 22 : 0);
+        return {contentRect.left + 6, top, contentRect.right - 6, top + 19};
+    }
     RECT rc = {
         contentRect.left + 4,
         contentRect.top + 6 + rowIndex * kGraphicsRowHeight,
@@ -1197,6 +1210,7 @@ RECT UIOptionWnd::GetRowRect(int rowIndex) const
 RECT UIOptionWnd::GetRowPrevButtonRect(int rowIndex) const
 {
     RECT rowRect = GetRowRect(rowIndex);
+    if (IsQtUiRuntimeEnabled()) return {rowRect.right - 44, rowRect.top, rowRect.right - 24, rowRect.bottom};
     RECT rc = { rowRect.right - 52, rowRect.top + 3, rowRect.right - 34, rowRect.bottom - 3 };
     return rc;
 }
@@ -1204,6 +1218,7 @@ RECT UIOptionWnd::GetRowPrevButtonRect(int rowIndex) const
 RECT UIOptionWnd::GetRowNextButtonRect(int rowIndex) const
 {
     RECT rowRect = GetRowRect(rowIndex);
+    if (IsQtUiRuntimeEnabled()) return {rowRect.right - 21, rowRect.top, rowRect.right - 1, rowRect.bottom};
     RECT rc = { rowRect.right - 28, rowRect.top + 3, rowRect.right - 10, rowRect.bottom - 3 };
     return rc;
 }
@@ -1223,6 +1238,7 @@ RECT UIOptionWnd::GetRestartButtonRect() const
 RECT UIOptionWnd::GetApplyButtonRect() const
 {
     RECT contentRect = GetContentRect();
+    if (IsQtUiRuntimeEnabled()) return {contentRect.right - 96, contentRect.top + 276, contentRect.right - 18, contentRect.top + 302};
     RECT rc = {
         contentRect.right - 92,
         contentRect.bottom - 22,
@@ -1235,6 +1251,7 @@ RECT UIOptionWnd::GetApplyButtonRect() const
 RECT UIOptionWnd::GetBgmSliderRect() const
 {
     RECT contentRect = GetContentRect();
+    if (IsQtUiRuntimeEnabled()) return {contentRect.left + 20, contentRect.top + 78, contentRect.right - 62, contentRect.top + 96};
     RECT rc = { contentRect.left + 54, contentRect.top + 22, contentRect.right - 72, contentRect.top + 36 };
     return rc;
 }
@@ -1242,6 +1259,7 @@ RECT UIOptionWnd::GetBgmSliderRect() const
 RECT UIOptionWnd::GetSoundSliderRect() const
 {
     RECT contentRect = GetContentRect();
+    if (IsQtUiRuntimeEnabled()) return {contentRect.left + 20, contentRect.top + 204, contentRect.right - 62, contentRect.top + 222};
     RECT rc = { contentRect.left + 54, contentRect.top + 58, contentRect.right - 72, contentRect.top + 72 };
     return rc;
 }
@@ -1249,6 +1267,7 @@ RECT UIOptionWnd::GetSoundSliderRect() const
 RECT UIOptionWnd::GetGuiScaleSliderRect() const
 {
     RECT contentRect = GetContentRect();
+    if (IsQtUiRuntimeEnabled()) return {contentRect.left + 20, contentRect.top + 245, contentRect.right - 62, contentRect.top + 263};
     RECT rc = { contentRect.left + 66, contentRect.top + 120, contentRect.right - 52, contentRect.top + 134 };
     return rc;
 }
@@ -1256,6 +1275,7 @@ RECT UIOptionWnd::GetGuiScaleSliderRect() const
 RECT UIOptionWnd::GetAudioToggleRect(int toggleIndex) const
 {
     const RECT sliderRect = toggleIndex == 0 ? GetBgmSliderRect() : GetSoundSliderRect();
+    if (IsQtUiRuntimeEnabled()) return {sliderRect.right - 10, sliderRect.top - 24, sliderRect.right + 6, sliderRect.top - 8};
     RECT rc = { sliderRect.right + 10, sliderRect.top - 2, sliderRect.right + 10 + kToggleSize, sliderRect.top - 2 + kToggleSize };
     return rc;
 }
@@ -1263,7 +1283,7 @@ RECT UIOptionWnd::GetAudioToggleRect(int toggleIndex) const
 RECT UIOptionWnd::GetGameToggleRect(int toggleIndex) const
 {
     const RECT contentRect = GetContentRect();
-    const int top = contentRect.top + 16 + toggleIndex * 26;
+    const int top = contentRect.top + (IsQtUiRuntimeEnabled() ? 44 + toggleIndex * 32 : 16 + toggleIndex * 26);
     RECT rc = { contentRect.left + 16, top, contentRect.left + 16 + kToggleSize, top + kToggleSize };
     return rc;
 }
@@ -1271,7 +1291,7 @@ RECT UIOptionWnd::GetGameToggleRect(int toggleIndex) const
 RECT UIOptionWnd::GetFogToggleRect() const
 {
     const RECT slot = GetRowRect(static_cast<int>(GetVisibleGraphicsRows().size()));
-    const int top = slot.top + 4;
+    const int top = slot.top + (IsQtUiRuntimeEnabled() ? 2 : 4);
     RECT rc = { slot.left + 12, top, slot.left + 12 + kToggleSize, top + kToggleSize };
     return rc;
 }
@@ -1409,7 +1429,13 @@ void UIOptionWnd::PromptForGraphicsRestart()
     }
 }
 
-void UIOptionWnd::OpenSkinCombo()
+RECT UIOptionWnd::GetSkinFieldRect(int rowIndex) const
+{
+    const RECT row = GetRowRect(rowIndex);
+    return {row.left + 120, row.top, row.right - 1, row.bottom};
+}
+
+void UIOptionWnd::OpenSkinCombo(int rowIndex)
 {
     g_windowMgr.CloseSourceCombo();
     auto choices = FindGroundPromptSkins();
@@ -1427,8 +1453,9 @@ void UIOptionWnd::OpenSkinCombo()
             Invalidate();
         }
     };
-    m_skinCombo = new UISourceCombo(*this, m_skinCombo, 181, std::move(choices), index, select);
-    m_skinCombo->Move(m_x + 75, m_y + 82);
+    const RECT field = GetSkinFieldRect(rowIndex);
+    m_skinCombo = new UISourceCombo(*this, m_skinCombo, field.right - field.left, std::move(choices), index, select);
+    m_skinCombo->AnchorTo([this, rowIndex] { return GetSkinFieldRect(rowIndex); });
     g_windowMgr.m_children.push_back(m_skinCombo);
     Invalidate();
 }
@@ -1898,7 +1925,7 @@ void UIOptionWnd::OnLBtnDown(int x, int y)
                 const int rowIndex = static_cast<int>(index);
                 if (rows[index] == GraphicsRow_GroundPromptSkin) {
                     if (PointInRectXY(GetRowRect(rowIndex), x, y)) {
-                        OpenSkinCombo();
+                        OpenSkinCombo(rowIndex);
                         return;
                     }
                     continue;
@@ -1969,7 +1996,7 @@ void UIOptionWnd::OnLBtnDown(int x, int y)
         }
     }
 
-    if (y < m_y + kTitleBarHeight) {
+    if (y < GetTitleBarRect().bottom) {
         m_dragMode = DragMode_Window;
         m_dragAnchorX = x;
         m_dragAnchorY = y;
@@ -2056,7 +2083,12 @@ bool UIOptionWnd::HandleQtToggleClick(int x, int y)
     }
 
     if (m_activeTab == TabId_Audio) {
-        if (PointInRectXY(GetAudioToggleRect(0), x, y)) {
+        const auto muteHit = [this, x, y](int index) {
+            RECT rect = GetAudioToggleRect(index);
+            if (IsQtUiRuntimeEnabled()) rect.right += 42;
+            return PointInRectXY(rect, x, y);
+        };
+        if (muteHit(0)) {
             m_bgmEnabled = (m_bgmEnabled != 0) ? 0 : 1;
             LayoutControls();
             Invalidate();
@@ -2064,7 +2096,7 @@ bool UIOptionWnd::HandleQtToggleClick(int x, int y)
             SaveSettings();
             return true;
         }
-        if (PointInRectXY(GetAudioToggleRect(1), x, y)) {
+        if (muteHit(1)) {
             m_soundEnabled = (m_soundEnabled != 0) ? 0 : 1;
             LayoutControls();
             Invalidate();
@@ -2086,7 +2118,9 @@ bool UIOptionWnd::HandleQtToggleClick(int x, int y)
     };
 
     for (int index = 0; index <= static_cast<int>(std::size(snapToggleValues)); ++index) {
-        if (!PointInRectXY(GetGameToggleRect(index), x, y)) {
+        RECT hit = GetGameToggleRect(index);
+        if (IsQtUiRuntimeEnabled()) hit.right = GetContentRect().right - 16;
+        if (!PointInRectXY(hit, x, y)) {
             continue;
         }
 
@@ -2109,7 +2143,7 @@ bool UIOptionWnd::HandleQtToggleClick(int x, int y)
 void UIOptionWnd::OnLBtnDblClk(int x, int y)
 {
     (void)x;
-    if (y < m_y + kTitleBarHeight) {
+    if (y < GetTitleBarRect().bottom) {
         SetCollapsed(!m_collapsed);
     }
 }
@@ -2400,7 +2434,8 @@ bool UIOptionWnd::GetDisplayDataForQt(DisplayData* outData) const
                 DisplayGraphicsRow row{};
                 const RECT rowRect = GetRowRect(static_cast<int>(index));
                 const RECT prevRect = GetRowPrevButtonRect(static_cast<int>(index));
-                const RECT nextRect = GetRowNextButtonRect(static_cast<int>(index));
+                const RECT nextRect = rows[index] == GraphicsRow_GroundPromptSkin
+                    ? GetSkinFieldRect(static_cast<int>(index)) : GetRowNextButtonRect(static_cast<int>(index));
                 row.x = rowRect.left;
                 row.y = rowRect.top;
                 row.width = rowRect.right - rowRect.left;
@@ -2464,6 +2499,8 @@ bool UIOptionWnd::GetDisplayDataForQt(DisplayData* outData) const
                 default:
                     break;
                 }
+                if (index == 0) row.section = "Display";
+                else if (rows[index - 1] == GraphicsRow_FrameLimit) row.section = "Image quality & effects";
                 row.value = GetGraphicsRowValue(rows[index]);
                 data.graphicsRows.push_back(std::move(row));
             }

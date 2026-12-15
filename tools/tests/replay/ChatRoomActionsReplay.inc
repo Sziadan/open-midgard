@@ -26,7 +26,7 @@ void ChatRoomActionsReplay()
         room->OnLBtnDown(room->m_x+bounds.left+2,room->m_y+bounds.top+(index<0?70:index*14+2));};
     const auto ids=[&](){std::vector<int> result;for(const auto& item:room->GetMenuItems())result.push_back(item.action);return result;};
     const auto open=[&](){room->OpenMemberMenu(100,100);return g_windowMgr.m_chatRoomMenuWnd;};
-    const auto choose=[&](int index){auto* menu=g_windowMgr.m_chatRoomMenuWnd;Require(menu,"missing source menu owner");menu->OnLBtnUp(menu->m_x+4,menu->m_y+index*14+2);};
+    const auto choose=[&](int index){auto* menu=g_windowMgr.m_chatRoomMenuWnd;Require(menu,"missing source menu owner");menu->OnLBtnUp(menu->m_x+4,menu->GetItemRect(index).top+2);};
     Require(!open(),"missing local role fabricated a menu");room->AddMember("Owner",0);room->AddMember("Peer",1);
     select(-1);Require(open() && ids()==std::vector<int>({2,11}),"owner blank menu order changed");
     select(0);Require(open() && ids()==std::vector<int>({3,2}),"owner self must retain info/settings without self kick/transfer/friend");
@@ -78,7 +78,7 @@ void ChatRoomActionsReplay()
     open();auto* retained=g_windowMgr.m_chatRoomMenuWnd;g_windowMgr.DeleteWindow(room);
     Require(g_windowMgr.m_chatRoomMenuWnd==retained,"source room deletion incorrectly destroyed the independent menu");
     room=static_cast<UIChatRoomWnd*>(g_windowMgr.MakeWindow(UIWindowMgr::WID_CHATROOMWND));
-    retained->OnLBtnUp(retained->m_x+2,retained->m_y+2);
+    retained->OnLBtnUp(retained->m_x+6,retained->GetItemRect(0).top+2);
     Require(!g_windowMgr.m_chatRoomMenuWnd && g_windowMgr.m_chatRoomWnd==room && room->GetMembers().empty(),"retained menu dispatched stale actions into a replacement room");
     std::cout<<"{\"case_id\":\"chat_room_actions\",\"contract_id\":\"PK09.21\",\"source_menu_index\":true,\"actual_e0_e2_friend\":true,\"receipt_owned_roles\":true,\"stale_selection\":true,\"source_export\":true,\"outcome\":\"PASS\"}\n";
 }

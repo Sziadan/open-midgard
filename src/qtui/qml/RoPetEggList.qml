@@ -14,58 +14,9 @@ Item {
     transformOrigin: Item.TopLeft
     z: 40 + (eggData.layer || 0)
     visible: eggData.visible || false
-    clip: true
-
-    // Match the native draw phases: top frame and title, body, bottom frame,
-    // then the rows and passive child controls.
-    Repeater {
-        model: (eggList.eggData.framePieces || []).filter(function(piece) { return piece.phase === 0 })
-        delegate: Image {
-            required property var modelData
-            x: modelData.x; y: modelData.y
-            width: modelData.width; height: modelData.height
-            source: modelData.artwork || ""
-            smooth: false
-        }
-    }
-
-    Text {
-        x: 17; y: 3; width: eggList.width - 17; height: 14
-        text: eggList.eggData.title || ""
-        color: "white"
-        font.family: "Segoe UI"; font.pixelSize: 12
-        textFormat: Text.PlainText
-        renderType: Text.NativeRendering
-    }
-    Text {
-        x: 16; y: 2; width: eggList.width - 16; height: 15
-        text: eggList.eggData.title || ""
-        color: "black"
-        font.family: "Segoe UI"; font.pixelSize: 12
-        textFormat: Text.PlainText
-        renderType: Text.NativeRendering
-    }
-
-    Rectangle {
-        x: 0; y: 17; width: eggList.width; height: Math.max(0, eggList.height - 17)
-        color: "#808080"
-    }
-    Rectangle {
-        x: 1; y: 17; width: Math.max(0, eggList.width - 2); height: Math.max(0, eggList.height - 17)
-        color: "#f5f2ea"
-    }
-
-    Repeater {
-        model: (eggList.eggData.framePieces || []).filter(function(piece) { return piece.phase !== 0 })
-        delegate: Image {
-            required property var modelData
-            x: modelData.x; y: modelData.y
-            width: modelData.width; height: modelData.height
-            source: modelData.artwork || ""
-            smooth: false
-        }
-    }
-
+    RoTheme { id: theme }
+    RoFrame { anchors.fill: parent; titleLabel: windowCaption }
+    RoLabel { id: windowCaption; x: 16; y: 1; width: Math.max(0,parent.width - 32); height: 15; role: "title"; text: eggList.eggData.title || "" }
     Repeater {
         model: eggList.eggData.rows || []
         delegate: Item {
@@ -75,7 +26,7 @@ Item {
 
             Rectangle {
                 x: 5; y: -3; width: parent.width - 24; height: 30
-                color: "#d7dff0"
+                color: theme.rowSelected
                 visible: modelData.selected || false
             }
             Image {
@@ -84,12 +35,12 @@ Item {
                 source: modelData.artwork || ""
                 smooth: false
             }
-            Text {
+            RoLabel {
                 x: 40; y: 0; width: Math.max(0, parent.width - 56); height: 30
                 text: modelData.text || ""
-                color: "black"
+                color: theme.ink
                 clip: true
-                font.family: "Segoe UI"; font.pixelSize: 12
+                font.family: theme.fontFamily; font.pixelSize: 12
                 textFormat: Text.PlainText
                 renderType: Text.NativeRendering
             }
@@ -108,28 +59,11 @@ Item {
 
     Repeater {
         model: eggList.eggData.buttons || []
-        delegate: Item {
+        delegate: RoNativeButton {
             required property var modelData
             required property int index
             objectName: "sourcePetEggButton" + index
-            x: modelData.x; y: modelData.y
-            width: modelData.width; height: modelData.height
-            Rectangle {
-                anchors.fill: parent
-                visible: !modelData.artwork
-                color: modelData.pressed ? "#b4b4b4" : "#d2d2d2"
-            }
-            Image {
-                width: modelData.imageWidth || 0; height: modelData.imageHeight || 0
-                source: modelData.artwork || ""
-                smooth: false
-            }
-            Text {
-                visible: !modelData.artwork
-                text: modelData.label || ""
-                font.family: "Segoe UI"; font.pixelSize: 12
-                color: "black"; textFormat: Text.PlainText
-            }
+            button: modelData
         }
     }
 }

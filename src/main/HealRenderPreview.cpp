@@ -1,3 +1,4 @@
+#include <cmath>
 #include "world/World.h"
 #include "world/GameActor.h"
 #include "world/Corpse.h"
@@ -498,7 +499,15 @@ void RunHealRenderPreview()
     player.m_job=8;player.m_head=1;player.m_sex=1;player.m_isPc=1;player.m_isVisible=1;
     {
         const int effect=std::getenv("RO_HEAL_PREVIEW_CAST")?58:312;
-        auto heal=std::make_unique<CRagEffect>();heal->Init(&player,effect,{});
+        float cameraDepth = 500, separation = 0, pitch = 45;
+        const char* test = std::getenv("RO_ACTOR_OCCLUSION_TEST");
+        const bool occlusion = test && std::sscanf(test, "%f,%f,%f", &cameraDepth, &separation, &pitch) >= 2
+            && cameraDepth > 80 && cameraDepth + separation > 80;
+        std::unique_ptr<CRagEffect> heal;
+        if (!occlusion) {
+            heal = std::make_unique<CRagEffect>();
+            heal->Init(&player,effect,{});
+        }
         const int refresh=std::getenv("RO_HEAL_PREVIEW_REFRESH")?std::clamp(std::atoi(std::getenv("RO_HEAL_PREVIEW_REFRESH")),1,16):1;
         for(int frame=0;frame<(refresh>1?60*refresh:30);++frame) {
             g_isSkipFrame=(frame%refresh)==0?1:0;
@@ -507,12 +516,53 @@ void RunHealRenderPreview()
         }
         DbgLog("[HealPreview] refresh=%d parentAlive=%d parentState=%d\n",refresh,heal?1:0,heal?heal->GetStateCount():-1);
         matrix view{};
-        view.m[0][0]=1;view.m[1][1]=0.70710678f;view.m[2][1]=-0.70710678f;
-        view.m[1][2]=0.70710678f;view.m[2][2]=0.70710678f;view.m[3][2]=500;view.m[3][3]=1;
-        view.m[3][0]=-player.m_pos.x;view.m[3][1]=(-player.m_pos.y+player.m_pos.z)*0.70710678f;
-        view.m[3][2]-=(player.m_pos.y+player.m_pos.z)*0.70710678f;
+        const float radians = (occlusion ? pitch : 45.0f) * 0.017453292f;
+        const float c = std::cos(radians), s = std::sin(radians);
+        view.m[0][0]=1;view.m[1][1]=c;view.m[2][1]=-s;
+        view.m[1][2]=s;view.m[2][2]=c;view.m[3][3]=1;
+        view.m[3][0]=-player.m_pos.x;
+        view.m[3][1]=-player.m_pos.y*c+player.m_pos.z*s;
+        view.m[3][2]=(occlusion ? cameraDepth : 500)-player.m_pos.y*s-player.m_pos.z*c;
         g_renderer.m_nClearColor=0xFF202020;
         g_renderer.ClearBackground();g_renderer.Clear(0);
+        CTexture occluder;
+        if (occlusion && separation != 0) {
+            unsigned pixel = 0xFF365472u;
+            occluder.Create(1,1,PF_A8R8G8B8,false);
+            occluder.Update(0,0,1,1,&pixel,true,4);
+            if (auto* face = g_renderer.BorrowNullRP()) {
+                const float distance = cameraDepth + separation;
+                const bool wall = std::getenv("RO_ACTOR_OCCLUSION_WALL") != nullptr;
+                const char* objectEdge = std::getenv("RO_ACTOR_OCCLUSION_OBJECT_EDGE");
+                // A drape leans toward the camera, crossing the upright sprite
+                // near the face while leaving the base behind the actor.
+                const bool drape = std::getenv("RO_ACTOR_OCCLUSION_DRAPE") != nullptr;
+                const float surfaceSlope = drape ? s / c + 0.4f : (wall ? s / c : 0.0f);
+                face->primType = D3DPT_TRIANGLESTRIP;
+                face->verts = face->m_verts;
+                face->numVerts = 4;
+                face->indices = nullptr;
+                face->numIndices = 0;
+                face->tex = &occluder;
+                face->mtPreset = 0;
+                face->cullMode = D3DCULL_NONE;
+                face->srcAlphaMode = D3DBLEND_SRCALPHA;
+                face->destAlphaMode = D3DBLEND_INVSRCALPHA;
+                face->alphaSortKey = 0;
+                for (int i = 0; i < 4; ++i) {
+                    const float x = (i % 2) * (objectEdge ? static_cast<float>(std::atof(objectEdge)) : 2.0f * g_renderer.m_xoffset);
+                    const float y = (i / 2) * 2.0f * g_renderer.m_yoffset;
+                    // An upright wall satisfies viewZ - tan(pitch) * viewY = distance.
+                    const float rayY = (y - g_renderer.m_yoffset) / g_renderer.m_vpc;
+                    const float oow = (1.0f - rayY * surfaceSlope) / distance;
+                    const float z = (1500.0f / 1490.0f) * (1.0f - 10.0f * oow);
+                    face->m_verts[i] = {x,y,z,oow,0xFFFFFFFFu,0,0,0};
+                }
+                const size_t firstFace = g_renderer.m_mapFaces.size();
+                g_renderer.AddMapFace(face,0);
+                if (objectEdge) g_renderer.EndMapObject(firstFace);
+            }
+        }
         if(room) {
             const std::string mapPath=previewMap ? std::string("data\\")+previewMap+".rsw" : "data\\new_zone01.rsw";
             if(auto* world=g_resMgr.GetAs<C3dWorldRes>(mapPath.c_str())) {
@@ -559,14 +609,28 @@ void RunHealRenderPreview()
             DbgLog("[WeatherPreview] effect=%s clouds=%d frames=%d maxAlpha=%d\n",weatherId,clouds,frames,maxAlpha);
         }
         if(avatar) {
-            vector3d eye{player.m_pos.x,player.m_pos.y-353.553f,player.m_pos.z-353.553f};
+            vector3d eye{player.m_pos.x,player.m_pos.y-500*s,player.m_pos.z-500*c};
             vector3d at=player.m_pos,up{0,1,0};g_renderer.SetLookAt(eye,at,up);
             CPc monster;
             if (const char* job=std::getenv("RO_HEAL_PREVIEW_MONSTER")) {
                 monster.m_gid=17;monster.m_job=std::atoi(job);monster.m_isPc=0;monster.m_isVisible=1;
                 if(const char* rotation=std::getenv("RO_HEAL_PREVIEW_MONSTER_ROTATION"))monster.m_roty=std::atof(rotation);
                 if(const char* zoom=std::getenv("RO_HEAL_PREVIEW_MONSTER_ZOOM"))monster.m_zoom=std::atof(zoom);
-                monster.m_pos=player.m_pos;monster.m_pos.x+=25;
+                monster.m_pos=player.m_pos;
+                if (occlusion) {
+                    // Isolate one actor from the network actor list at the test wall.
+                    player.m_isVisible = 0;
+                    // Reference and wall captures run in separate processes.
+                    monster.m_isMotionFreezed = 1;
+                    monster.m_curMotion = 0;
+                    if (std::getenv("RO_ACTOR_OCCLUSION_REMOTE_PC")) {
+                        monster.m_isPc = 1;
+                        monster.m_head = player.m_head;
+                        monster.m_sex = player.m_sex;
+                    }
+                } else {
+                    monster.m_pos.x += 25;
+                }
                 monster.m_stateId=std::getenv("RO_HEAL_PREVIEW_MONSTER_STATE")?std::atoi(std::getenv("RO_HEAL_PREVIEW_MONSTER_STATE")):0;
                 monster.m_stateStartTick=timeGetTime()-(std::getenv("RO_HEAL_PREVIEW_MONSTER_AGE")?std::atoi(std::getenv("RO_HEAL_PREVIEW_MONSTER_AGE")):0);
                 g_world.m_actorList.push_back(&monster);
@@ -755,13 +819,17 @@ void RunHealRenderPreview()
             CGameModePacketRouter router;RegisterDefaultGameModePacketHandlers(router);
             std::array<u8,43> belong{};belong[0]=0x6c;belong[1]=1;belong[2]=7;belong[6]=1;
             std::memcpy(belong.data()+19,"Test Guild",10);
-            router.Dispatch(mode,{0x016c,43,belong.data()});
             std::array<u8,102> nameReply{};
             const u16 nameOpcode=ro::net::GetActiveMapReceiveProfile().actorNameAckFull;
             nameReply[0]=static_cast<u8>(nameOpcode);nameReply[1]=static_cast<u8>(nameOpcode>>8);nameReply[2]=static_cast<u8>(player.m_gid);
             std::memcpy(nameReply.data()+6,"Test Player",11);std::memcpy(nameReply.data()+30,"Test Party",10);
             std::memcpy(nameReply.data()+54,"Test Guild",10);std::memcpy(nameReply.data()+78,"Guild Master",12);
+            // Exercise both login packet orders before opening any guild UI.
+            if (!std::getenv("RO_HEAL_PREVIEW_NAME_FIRST"))
+                router.Dispatch(mode,{0x016c,43,belong.data()});
             router.Dispatch(mode,{nameOpcode,102,nameReply.data()});
+            if (std::getenv("RO_HEAL_PREVIEW_NAME_FIRST"))
+                router.Dispatch(mode,{0x016c,43,belong.data()});
             QImage icon(24,24,QImage::Format_RGB32);icon.fill(QColor(255,0,255));
             for(int y=3;y<21;++y)for(int x=3;x<21;++x)icon.setPixel(x,y,qRgb(30,190,220));
             QByteArray bmp;QBuffer buffer(&bmp);buffer.open(QIODevice::WriteOnly);icon.save(&buffer,"BMP");

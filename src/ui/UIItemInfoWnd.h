@@ -95,6 +95,7 @@ private:
     RECT GetNameRect() const;
     RECT GetDescriptionRect() const;
     RECT GetSlotRect(int slotIndex) const;
+    RECT GetSlotTooltipAnchor(int slotIndex) const;
     void UpdateInteraction(int x, int y);
     void RefreshPreviewAndSlots();
     int GetDesiredWindowHeight() const;

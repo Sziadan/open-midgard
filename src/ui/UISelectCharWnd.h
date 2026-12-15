@@ -104,6 +104,7 @@ public:
     void SetInitialSelection(int slotNumber);
     int GetCurrentPage() const { return m_page; }
     int GetCurrentPageCount() const;
+    int GetCharacterCount() const;
     bool GetVisibleSlotDisplay(int visibleIndex, VisibleSlotDisplay* out) const;
     bool GetSelectedCharacterDisplay(SelectedCharacterDisplay* out) const;
     int GetQtActionButtonCount() const;
@@ -117,7 +118,6 @@ public:
 private:
     const char* GetScheduledDeletionText(u32 gid) const;
     bool m_hasInitialSelection = false;
-    int GetCharacterCount() const;
     CHARACTER_INFO* GetCharacters() const;
     int GetPageCount() const;
     int GetSlotCount() const;

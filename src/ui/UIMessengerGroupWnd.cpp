@@ -22,16 +22,16 @@
 
 namespace {
 
-constexpr int kWindowWidth = 290;
-constexpr int kWindowHeight = 278;
+constexpr int kWindowWidth = 320;
+constexpr int kWindowHeight = 288;
 constexpr int kTitleBarHeight = uiMetrics::titleHeight;
 constexpr int kContentTop = 24;
 constexpr int kTabWidth = 72;
 constexpr int kTabHeight = 22;
 constexpr int kTabGap = 6;
 constexpr int kListLeft = 10;
-constexpr int kListTop = 58;
-constexpr int kListRight = 26;
+constexpr int kListTop = 66;
+constexpr int kListRight = 10;
 constexpr int kListBottom = 84;
 constexpr int kRowHeight = 19;
 constexpr int kCloseButtonWidth = 14;
@@ -41,6 +41,7 @@ constexpr int kScrollThumbMinHeight = 24;
 constexpr int kActionButtonWidth = 100;
 constexpr int kActionButtonHeight = 22;
 constexpr int kFooterHeight = 34;
+constexpr int kSettingsSize = 26;
 constexpr int kFooterBottomMargin = 9;
 constexpr int kFooterButtonGap = 8;
 constexpr int kButtonIdClose = 1;
@@ -164,7 +165,11 @@ void UIMessengerGroupWnd::SetShow(int show)
 void UIMessengerGroupWnd::Move(int x, int y)
 {
     UIWindow::Move(x, y);
-    if(m_friendOptionButton)m_friendOptionButton->Move(x+83,y+m_h-40);
+    if (m_friendOptionButton) {
+        const int inset = (kFooterHeight - kSettingsSize) / 2;
+        m_friendOptionButton->Move(x + m_w - kListRight - inset - kSettingsSize,
+            y + m_h - kFooterBottomMargin - inset - kSettingsSize);
+    }
 }
 
 bool UIMessengerGroupWnd::IsUpdateNeed()
@@ -240,6 +245,7 @@ void UIMessengerGroupWnd::OnCreate(int x, int y)
     m_id = UIWindowMgr::WID_MESSENGERGROUPWND;
     m_controlsCreated = true;
     m_friendOptionButton=new UIFriendOptionButton(168,"basic_interface\\mesbtn_04.bmp","basic_interface\\mesbtn_04_a.bmp","basic_interface\\mesbtn_04_b.bmp",24,24,ReadSelectedUiSkin());
+    m_friendOptionButton->Resize(kSettingsSize, kSettingsSize);
     ro::UiMessageStrings table;table.Load();m_friendOptionButton->SetToolTip(table.Get(355,"Friend settings").c_str());AddChild(m_friendOptionButton);
 
     int savedX = 0;
@@ -334,13 +340,6 @@ void UIMessengerGroupWnd::OnDraw()
         FrameRectColor(hdc, thumbRect, RGB(104, 86, 58));
     }
 
-    for (const QtButtonDisplay& button : display.actionButtons) {
-        const RECT rect{ button.x, button.y, button.x + button.width, button.y + button.height };
-        FillRectColor(hdc, rect, button.active ? RGB(212, 226, 239) : RGB(235, 229, 214));
-        FrameRectColor(hdc, rect, RGB(121, 106, 79));
-        DrawTextLine(hdc, rect, button.label.c_str(), RGB(28, 28, 28), DT_CENTER | DT_VCENTER | DT_SINGLELINE);
-    }
-
     const RECT footerRect{ m_x + 10, m_y + m_h - (kFooterHeight + kFooterBottomMargin), m_x + m_w - 10, m_y + m_h - kFooterBottomMargin };
     FillRectColor(hdc, footerRect, RGB(232, 226, 213));
     FrameRectColor(hdc, footerRect, RGB(177, 165, 144));
@@ -351,12 +350,19 @@ void UIMessengerGroupWnd::OnDraw()
     const RECT footerSecondaryRect{ footerRect.left + 6, footerMidY - 1, footerRect.right - 6, footerRect.bottom - 1 };
     if(m_currentTab==TabFriend){
         const auto summary=display.summaryTitle+": "+display.summaryValue;
-        DrawTextLine(hdc,{m_x+122,footerRect.top+1,footerRect.right-6,footerRect.bottom-1},summary.c_str(),RGB(48,48,48),DT_LEFT|DT_VCENTER|DT_SINGLELINE|DT_END_ELLIPSIS);
+        DrawTextLine(hdc,{footerRect.left+8,footerRect.top+1,GetActionButtonRect(0).left-4,footerRect.bottom-1},summary.c_str(),RGB(48,48,48),DT_LEFT|DT_VCENTER|DT_SINGLELINE|DT_END_ELLIPSIS);
     }else {
         DrawTextLine(hdc, footerTitleRect, display.summaryTitle.c_str(), RGB(68, 58, 44), DT_LEFT | DT_VCENTER | DT_SINGLELINE);
         DrawTextLine(hdc, footerValueRect, display.summaryValue.c_str(), RGB(48, 48, 48), DT_LEFT | DT_VCENTER | DT_SINGLELINE | DT_END_ELLIPSIS);
         DrawTextLine(hdc, footerSecondaryRect, display.summarySecondaryValue.c_str(), RGB(48, 48, 48), DT_LEFT | DT_VCENTER | DT_SINGLELINE | DT_END_ELLIPSIS);
     }
+    for (const QtButtonDisplay& button : display.actionButtons) {
+        const RECT rect{ button.x, button.y, button.x + button.width, button.y + button.height };
+        FillRectColor(hdc, rect, button.active ? RGB(212, 226, 239) : RGB(235, 229, 214));
+        FrameRectColor(hdc, rect, RGB(121, 106, 79));
+        DrawTextLine(hdc, rect, button.label.c_str(), RGB(28, 28, 28), DT_CENTER | DT_VCENTER | DT_SINGLELINE);
+    }
+
     DrawChildrenToHdc(hdc);
 
     ReleaseDrawTarget(hdc);
@@ -653,7 +659,10 @@ bool UIMessengerGroupWnd::GetQtFriendOptionButtonDisplay(QtButtonDisplay* outDat
 }
 void UIMessengerGroupWnd::RefreshSkin(const std::string& skin)
 {
-    if (m_friendOptionButton) m_friendOptionButton->RefreshSkin(skin);
+    if (m_friendOptionButton) {
+        m_friendOptionButton->RefreshSkin(skin);
+        m_friendOptionButton->Resize(kSettingsSize, kSettingsSize);
+    }
     Invalidate();
 }
 
@@ -734,7 +743,8 @@ RECT UIMessengerGroupWnd::GetTabRect(int index) const
 
 RECT UIMessengerGroupWnd::GetListRect() const
 {
-    return RECT{ m_x + kListLeft, m_y + kListTop, m_x + m_w - kListRight, m_y + m_h - kListBottom };
+    const int bottom = m_currentTab == TabFriend ? kFooterHeight + kFooterBottomMargin + 7 : kListBottom;
+    return RECT{ m_x + kListLeft, m_y + kListTop, m_x + m_w - kListRight, m_y + m_h - bottom };
 }
 
 RECT UIMessengerGroupWnd::GetRowRect(int visibleIndex) const
@@ -747,13 +757,17 @@ RECT UIMessengerGroupWnd::GetRowRect(int visibleIndex) const
 RECT UIMessengerGroupWnd::GetActionButtonRect(int slot) const
 {
     const int footerTop = m_y + m_h - (kFooterHeight + kFooterBottomMargin);
+    if (m_currentTab == TabFriend) {
+        const int right = m_x + m_w - kListRight - kSettingsSize - 10;
+        return RECT{right - 92, footerTop + 4, right, footerTop + 4 + kSettingsSize};
+    }
     const int top = footerTop - kFooterButtonGap - kActionButtonHeight;
-    if (m_currentTab == TabFriend || g_session.GetNumParty() == 0 || !g_session.m_amIPartyMaster) {
+    if (g_session.GetNumParty() == 0 || !g_session.m_amIPartyMaster) {
         const int left = m_x + (m_w - kActionButtonWidth) / 2;
         return RECT{ left, top, left + kActionButtonWidth, top + kActionButtonHeight };
     }
 
-    const int left = m_x + 42 + slot * (kActionButtonWidth + 12);
+    const int left = m_x + (m_w - 2 * kActionButtonWidth - 12) / 2 + slot * (kActionButtonWidth + 12);
     return RECT{ left, top, left + kActionButtonWidth, top + kActionButtonHeight };
 }
 

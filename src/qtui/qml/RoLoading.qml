@@ -18,7 +18,7 @@ RoFrame {
         spacing: 10
         Item {
             width: parent.width; height: 24
-            Text {
+            RoLabel {
                 id: percent
                 anchors.right: parent.right
                 text: panel.indeterminate ? "" : Math.round(panel.boundedProgress * 100) + "%"
@@ -26,7 +26,7 @@ RoFrame {
                 font.family: theme.fontFamily; font.pixelSize: 13; font.weight: Font.DemiBold
                 anchors.verticalCenter: parent.verticalCenter
             }
-            Text {
+            RoLabel {
                 width: Math.max(0, parent.width - percent.implicitWidth - 12)
                 text: panel.title
                 color: theme.ink
@@ -35,7 +35,7 @@ RoFrame {
                 anchors.verticalCenter: parent.verticalCenter
             }
         }
-        Text {
+        RoLabel {
             objectName: "loadingMessage"
             width: parent.width
             visible: text.length > 0
@@ -44,7 +44,7 @@ RoFrame {
             color: theme.muted
             font.family: theme.fontFamily; font.pixelSize: 12
             wrapMode: Text.Wrap
-            maximumLineCount: 2
+            maximumLineCount: 4
             elide: Text.ElideRight
         }
         Rectangle {

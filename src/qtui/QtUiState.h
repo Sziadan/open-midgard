@@ -2,6 +2,7 @@
 
 #include <cmath>
 #include <QObject>
+#include <QPoint>
 #include <QString>
 #include <QStringList>
 #include <QVariantList>
@@ -17,6 +18,7 @@ class QtUiState : public QObject {
     Q_PROPERTY(QString chatPreview READ chatPreview NOTIFY chatPreviewChanged)
     Q_PROPERTY(QString lastInput READ lastInput NOTIFY lastInputChanged)
     Q_PROPERTY(double uiScale READ uiScale NOTIFY uiScaleChanged)
+    Q_PROPERTY(bool smoothSprites READ smoothSprites NOTIFY smoothSpritesChanged)
     Q_PROPERTY(QVariantMap debugOverlayData READ debugOverlayData NOTIFY debugOverlayDataChanged)
     Q_PROPERTY(bool serverSelectVisible READ serverSelectVisible NOTIFY serverSelectVisibleChanged)
     Q_PROPERTY(int serverPanelX READ serverPanelX NOTIFY serverPanelGeometryChanged)
@@ -174,6 +176,8 @@ class QtUiState : public QObject {
     Q_PROPERTY(QString chatWindowInputText READ chatWindowInputText NOTIFY chatWindowInputTextChanged)
     Q_PROPERTY(QVariantList chatWindowLines READ chatWindowLines NOTIFY chatWindowLinesChanged)
     Q_PROPERTY(QVariantMap chatWindowScrollBar READ chatWindowScrollBar NOTIFY chatWindowScrollBarChanged)
+    Q_PROPERTY(QPoint detachedChatPosition READ detachedChatPosition NOTIFY detachedChatPositionsChanged)
+    Q_PROPERTY(QPoint detachedBattlePosition READ detachedBattlePosition NOTIFY detachedChatPositionsChanged)
     Q_PROPERTY(QVariantMap chatWindowUi READ chatWindowUi NOTIFY chatWindowUiChanged)
     Q_PROPERTY(bool rechargeGaugeVisible READ rechargeGaugeVisible NOTIFY rechargeGaugeVisibleChanged)
     Q_PROPERTY(int rechargeGaugeX READ rechargeGaugeX NOTIFY rechargeGaugeGeometryChanged)
@@ -325,6 +329,7 @@ public:
     const QString& chatPreview() const { return m_chatPreview; }
     const QString& lastInput() const { return m_lastInput; }
     double uiScale() const { return m_uiScale; }
+    bool smoothSprites() const { return m_smoothSprites; }
     const QVariantMap& debugOverlayData() const { return m_debugOverlayData; }
     bool serverSelectVisible() const { return m_serverSelectVisible; }
     int serverPanelX() const { return m_serverPanelX; }
@@ -661,6 +666,12 @@ public:
         }
         m_lastInput = value;
         emit lastInputChanged();
+    }
+
+    void setSmoothSprites(bool value) {
+        if (m_smoothSprites == value) return;
+        m_smoothSprites = value;
+        emit smoothSpritesChanged();
     }
 
     void setUiScale(double value) {
@@ -1475,17 +1486,29 @@ public:
         emit chatWindowInputTextChanged();
     }
 
+    QPoint detachedChatPosition() const { return m_detachedChatPosition; }
+    QPoint detachedBattlePosition() const { return m_detachedBattlePosition; }
+    void setDetachedChatPositions(QPoint chat, QPoint battle) {
+        if (chat == m_detachedChatPosition && battle == m_detachedBattlePosition) return;
+        m_detachedChatPosition = chat;
+        m_detachedBattlePosition = battle;
+        emit detachedChatPositionsChanged();
+    }
+
     void setChatWindowLines(const QVariantList& value) {
+        if (m_chatWindowLines == value) return;
         m_chatWindowLines = value;
         emit chatWindowLinesChanged();
     }
 
     void setChatWindowScrollBar(const QVariantMap& value) {
+        if (m_chatWindowScrollBar == value) return;
         m_chatWindowScrollBar = value;
         emit chatWindowScrollBarChanged();
     }
 
     void setChatWindowUi(const QVariantMap& value) {
+        if (m_chatWindowUi == value) return;
         m_chatWindowUi = value;
         emit chatWindowUiChanged();
     }
@@ -2048,6 +2071,7 @@ signals:
     void chatPreviewChanged();
     void lastInputChanged();
     void uiScaleChanged();
+    void smoothSpritesChanged();
     void debugOverlayDataChanged();
     void serverSelectVisibleChanged();
     void serverPanelGeometryChanged();
@@ -2139,6 +2163,7 @@ signals:
     void chatWindowInputTextChanged();
     void chatWindowLinesChanged();
     void chatWindowScrollBarChanged();
+    void detachedChatPositionsChanged();
     void chatWindowUiChanged();
     void rechargeGaugeVisibleChanged();
     void rechargeGaugeGeometryChanged();
@@ -2215,6 +2240,7 @@ private:
     QString m_chatPreview;
     QString m_lastInput;
     double m_uiScale = 1.0;
+    bool m_smoothSprites = true;
     QVariantMap m_debugOverlayData;
     bool m_serverSelectVisible = false;
     int m_serverPanelX = 0;
@@ -2372,6 +2398,7 @@ private:
     QString m_chatWindowInputText;
     QVariantList m_chatWindowLines;
     QVariantMap m_chatWindowScrollBar;
+    QPoint m_detachedChatPosition, m_detachedBattlePosition;
     QVariantMap m_chatWindowUi;
     bool m_rechargeGaugeVisible = false;
     int m_rechargeGaugeX = 0;

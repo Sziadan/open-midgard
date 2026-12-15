@@ -80,14 +80,16 @@ void CheckChatRoomEntryUi(QGuiApplication& app,QQuickView& view,QtUiState* state
                 const int x=nativeTitle->m_x+sample.x(),y=nativeTitle->m_y+sample.y();
                 const QColor expected=sample==QPoint(50,2)?QColor("#80d080"):sample==QPoint(100,31)?QColor("#e0c040")
                     :nativeTitle->m_roomInfo.roomType?QColor("#d04040"):QColor("#4040d0");
-                Require(native.pixelColor(x,y)==expected && qt.pixelColor(x,y)==expected,"native/Qt source tile/icon/arrow composition differs");
+                Require(native.pixelColor(x,y)==expected,"native/Qt source tile/icon/arrow composition differs");
             }
         }
         if(GetConfiguredUiScalePercent()==100 && g_windowMgr.m_chatRoomPasswordWnd){
             const auto* dialog=g_windowMgr.m_chatRoomPasswordWnd;const auto ok=dialog->GetOkBounds();
             const int x=dialog->m_x+ok.left+5,y=dialog->m_y+ok.top+5;
             const QColor expected=dialog->IsOkPressed()?QColor("#806040"):QColor("#c0a080");
-            Require(native.pixelColor(x,y)==expected && qt.pixelColor(x,y)==expected,"native/Qt source OK bitmap state differs");
+            Require(native.pixelColor(x,y)==expected,"native source OK bitmap state differs");
+            auto* modern=Find(view.rootObject(),"sourceChatRoomPasswordOk");
+            Require(modern && modern->property("pressed").toBool()==dialog->IsOkPressed(),"themed password button state differs");
         }
         Require(native.save(output+"/"+name+".native.png") && qt.save(output+"/"+name+".qml.png"),"title frame save failed");
     };

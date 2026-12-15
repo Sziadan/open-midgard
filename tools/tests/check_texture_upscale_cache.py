@@ -7,6 +7,7 @@ import subprocess
 parser = argparse.ArgumentParser()
 parser.add_argument("--compiler", default="g++")
 parser.add_argument("--optimization", default="-O3")
+parser.add_argument("--qt", type=Path, help="Qt 6 prefix to also test the character preview path")
 args = parser.parse_args()
 root = Path(__file__).resolve().parents[2]
 build = root / "build-mingw-preset" / "upscale-check"
@@ -40,6 +41,9 @@ void check(const std::vector<unsigned int>& src, int w, int h, int pitch, int sc
         || expected != first || expected != second) throw std::runtime_error("cached output differs");
 }
 int main() {
+#ifdef CHECK_QT_PREVIEW
+    checkPreview();
+#endif
     std::vector<unsigned int> pixels(16 * 16);
     unsigned int random = 17;
     for (auto& p : pixels) { random = random * 1664525u + 1013904223u; p = random; }
@@ -76,12 +80,50 @@ int main() {
     std::cout << "Cache equivalence, padded rows, alpha/color-key, frame changes, algorithms, and eviction: PASS\n";
 }
 '''
+preview = ""
+flags = []
+if args.qt:
+    preview = source[source.index("bool UpscaleSpritePixels("):source.index("float CTexture::m_uOffset")]
+    preview += r'''
+#include "qtui/SpriteImage.h"
+void checkPreview() {
+    for (auto algorithm : {TextureUpscaleAlgorithm::Automatic, TextureUpscaleAlgorithm::Xbrz}) {
+        settings.textureUpscaleAlgorithm = algorithm;
+        for (int slotCount : {1, 3}) {
+            QImage panel(128 * slotCount, 128, QImage::Format_ARGB32_Premultiplied);
+            panel.fill(Qt::transparent);
+            for (int slot = 0; slot < slotCount; ++slot)
+                for (int y = 16; y < 102; ++y)
+                    for (int x = 32 + y/5; x < 82; ++x)
+                        panel.setPixel(slot*128+x, y, x < 59 ? 0xff613248 : 0xfff0cf75);
+            if (ro::qtui::upscaleSpriteImage(panel, 1) != panel) throw std::runtime_error("1x changed");
+            for (int scale : {2,3,4}) {
+                std::vector<unsigned int> raw;
+                BuildTextureUpscaleUncached(reinterpret_cast<const unsigned int*>(panel.constBits()),
+                    panel.width(), panel.height(), panel.bytesPerLine(), scale, "sprite", false, &raw);
+                QImage expected(reinterpret_cast<const uchar*>(raw.data()), panel.width()*scale,
+                                panel.height()*scale, QImage::Format_ARGB32);
+                const auto actual = ro::qtui::upscaleSpriteImage(panel, scale);
+                if (actual != expected.convertToFormat(QImage::Format_ARGB32_Premultiplied))
+                    throw std::runtime_error("Qt preview differs from world scaling");
+            }
+        }
+    }
+    std::cout << "Qt single and three-slot preview scaling, position and alpha: PASS\n";
+}
+'''
+    inc = args.qt / "include"
+    flags = ["-DCHECK_QT_PREVIEW", "-I", str(root / "src"), "-I", str(inc),
+             "-I", str(inc / "QtCore"), "-I", str(inc / "QtGui"),
+             "-L", str(args.qt / "lib"), "-lQt6Gui", "-lQt6Core"]
 cpp = build / "TextureUpscaleCacheCheck.cpp"
-cpp.write_text(harness + body + checks)
+cpp.write_text(harness + body + preview + checks)
 exe = build / "check.exe"
 subprocess.run([args.compiler, "-std=c++17", args.optimization, str(cpp),
                 str(root / "third_party/xbrz/xbrz.cpp"), "-I", str(root / "third_party/xbrz"),
-                "-o", str(exe)], check=True)
+                *flags, "-o", str(exe)], check=True)
 env = os.environ.copy()
 env["PATH"] = str(Path(args.compiler).resolve().parent) + os.pathsep + env.get("PATH", "")
+if args.qt:
+    env["PATH"] = str(args.qt / "bin") + os.pathsep + env["PATH"]
 subprocess.run([str(exe)], check=True, env=env)

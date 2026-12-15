@@ -15,6 +15,8 @@ public:
     QtChatInput& operator=(const QtChatInput&) = delete;
     void setScene(QQuickWindow* window,QQuickItem* root);
     bool pointerCaptured() const {return m_pointerWindow != nullptr;}
+    bool handleScroll(RoNativeWindowHandle window, RoWindowMessage message, RoWindowWParam wParam,
+        RoWindowLParam lParam, const char* viewportName);
     bool handle(RoNativeWindowHandle nativeWindow, RoWindowMessage message, RoWindowWParam wParam,
         RoWindowLParam lParam, bool enabled, bool guildEnabled = false, bool chatPointerEnabled = true,
         bool cutinPointerEnabled = false);
@@ -26,6 +28,7 @@ private:
     QQuickItem* m_root=nullptr;
     QMetaObject::Connection m_focusChanged;
     RoNativeWindowHandle m_pointerWindow=nullptr;
+    bool m_scrollCaptured = false;
     bool m_cutinPointerCaptured = false;
     bool m_composing=false;
     ImeSession m_imeSession=ImeSession::Idle;

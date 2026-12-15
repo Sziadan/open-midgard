@@ -1,6 +1,7 @@
 import QtQuick 2.15
 
 RoFrame {
+    showTitle: false
     id: panel
     objectName: "loginPanel"
     property var info: ({})
@@ -15,27 +16,38 @@ RoFrame {
     readonly property var remember: info.remember || ({})
     RoTheme { id: theme }
 
-    Text {
-        x: 12; y: 2
-        text: panel.info.title || "OpenMidgard"
-        color: theme.titleText
-        font.family: theme.fontFamily; font.pixelSize: theme.titleSize
-        font.weight: Font.DemiBold
-    }
-    Text {
-        x: 20; y: 35; width: parent.width - 40
-        visible: !panel.info.compact
-        text: "Welcome back"
-        color: theme.ink
-        font.family: theme.fontFamily; font.pixelSize: 23; font.weight: Font.DemiBold
-    }
-    Text {
-        x: 20; y: 67; width: parent.width - 40
-        visible: !panel.info.compact
-        text: "Sign in to continue your journey."
-        color: theme.muted
-        font.family: theme.fontFamily; font.pixelSize: 12
-        elide: Text.ElideRight
+    // A winged crystal over a twilight sky. Keep the compact layout's
+    // shorter header clear of the account field on small displays.
+    Item {
+        x: 1; y: 1; width: parent.width - 2
+        height: panel.info.compact ? 19 : 82
+        clip: true
+        Rectangle {
+            width: parent.width; height: parent.height + theme.radius
+            radius: theme.radius
+            gradient: Gradient {
+                GradientStop { position: 0; color: "#283e79" }
+                GradientStop { position: 0.6; color: "#416fb3" }
+                GradientStop { position: 1; color: "#92c7ee" }
+            }
+        }
+        RoWingedCrystal {
+            width: parent.width * 2; height: parent.height * 2
+            starCount: 13
+            visible: !panel.info.compact
+        }
+        RoLabel {
+            anchors.horizontalCenter: parent.horizontalCenter
+            y: panel.info.compact ? 0 : 39
+            height: panel.info.compact ? 18 : 37
+            verticalAlignment: Text.AlignVCenter
+            text: panel.info.title || "OpenMidgard"
+            color: theme.titleText
+            font.family: "Georgia"; font.pixelSize: panel.info.compact ? 14 : 27
+            font.bold: true; font.letterSpacing: 0.7
+            style: Text.Raised; styleColor: theme.titleTop
+        }
+        Rectangle { anchors.bottom: parent.bottom; width: parent.width; height: 2; color: theme.glint }
     }
 
     Repeater {
@@ -48,14 +60,14 @@ RoFrame {
             x: modelData.rect.x || 0; y: modelData.rect.y || 0
             width: modelData.rect.width || 0; height: modelData.rect.height || 0
             objectName: modelData.name
-            Text {
+            RoLabel {
                 y: -18; width: parent.width
                 text: modelData.label
                 color: theme.muted
                 font.family: theme.fontFamily; font.pixelSize: 11; font.weight: Font.DemiBold
             }
             RoField { anchors.fill: parent; editing: modelData.focused; emphasize: true }
-            Text {
+            RoLabel {
                 anchors.fill: parent; anchors.leftMargin: 10; anchors.rightMargin: 10
                 text: modelData.value + (modelData.focused && panel.caretVisible ? "|" : "")
                 textFormat: Text.PlainText
@@ -67,42 +79,27 @@ RoFrame {
         }
     }
 
-    Item {
+    RoCheckBox {
         objectName: "loginRemember"
         x: panel.remember.x || 0; y: panel.remember.y || 0
         width: panel.remember.width || 0; height: panel.remember.height || 0
-        RoField {
-            width: 16; height: 16; anchors.verticalCenter: parent.verticalCenter
-            editing: panel.rememberAccount
-            color: panel.rememberAccount ? theme.focus : theme.fieldFill
-            Text {
-                anchors.centerIn: parent
-                text: panel.rememberAccount ? "\u2713" : ""
-                color: theme.titleText
-                font.family: theme.fontFamily; font.pixelSize: 12; font.bold: true
-            }
-        }
-        Text {
-            x: 24; width: parent.width - 24; height: parent.height
-            text: panel.info.saveLabel || "Remember account ID"
-            color: theme.muted
-            font.family: theme.fontFamily; font.pixelSize: 12
-            verticalAlignment: Text.AlignVCenter
-            elide: Text.ElideRight
-        }
+        checked: panel.rememberAccount
+        label: panel.info.saveLabel || "Remember account ID"
     }
+
     Rectangle {
         x: panel.account.x || 0; y: panel.info.compact ? 194 : 296
         width: panel.account.width || 0; height: 1
         color: theme.divider
     }
-    RoTextButton {
+    RoDropDown {
         objectName: "loginProviderButton"
         readonly property var bounds: panel.info.provider || ({})
         x: bounds.x || 0; y: bounds.y || 0
         width: bounds.width || 0; height: bounds.height || 0
         visible: width > 0
-        label: (panel.info.providerLabel || "") + " ▾"
+        label: panel.info.providerLabel || ""
+        open: !!panel.info.providerCombo
         labelSize: 11
     }
     Repeater {

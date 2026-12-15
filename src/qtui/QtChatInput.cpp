@@ -79,12 +79,56 @@ void QtChatInput::clearPointerGrab(bool releaseNative)
     const auto window = m_pointerWindow;
     if (!window) return;
     m_pointerWindow = nullptr;
+    m_scrollCaptured = false;
     m_cutinPointerCaptured = false;
     if (auto* item = m_window->mouseGrabberItem()) item->ungrabMouse();
 #if RO_PLATFORM_WINDOWS
     if (releaseNative && GetCapture() == window) ReleaseCapture();
 #else
     (void)releaseNative;
+#endif
+}
+
+// Only the wheel and the visible rail belong to Qt here. Native item windows
+// still own their title, preview, sockets, close button and right-clicks.
+bool QtChatInput::handleScroll(RoNativeWindowHandle window, RoWindowMessage msg, RoWindowWParam wParam,
+    RoWindowLParam lParam, const char* viewportName)
+{
+#if RO_PLATFORM_WINDOWS
+    if (!m_window || !m_root) return false;
+    const bool down = msg == WM_LBUTTONDOWN || msg == WM_LBUTTONDBLCLK;
+    POINT point{static_cast<short>(lParam & 0xffff), static_cast<short>((lParam >> 16) & 0xffff)};
+    if (!m_scrollCaptured) {
+        if (pointerCaptured() || !viewportName || (!down && msg != WM_MOUSEWHEEL)) return false;
+        auto* viewport = m_root->findChild<QQuickItem*>(QString::fromLatin1(viewportName));
+        if (!viewport || !viewport->isVisible() || !viewport->isEnabled()) return false;
+        if (msg == WM_MOUSEWHEEL) {
+            if (!ScreenToClient(window, &point)) return false;
+            const auto local = viewport->mapFromScene(QPointF(point.x, point.y));
+            if (!viewport->contains(local)) return false;
+            const QVariant delta = static_cast<short>((wParam >> 16) & 0xffff);
+            return QMetaObject::invokeMethod(viewport, "scrollWheel", Q_ARG(QVariant, delta));
+        }
+        auto* rail = viewport->findChild<QQuickItem*>(viewport->objectName() + "ScrollBar");
+        if (!rail || !rail->isVisible() || !rail->contains(rail->mapFromScene(QPointF(point.x, point.y))))
+            return false;
+        SetCapture(window);
+        m_pointerWindow = window;
+        m_scrollCaptured = true;
+    } else if (msg != WM_MOUSEMOVE && msg != WM_LBUTTONUP) {
+        return false;
+    }
+    const auto type = down ? QEvent::MouseButtonPress : msg == WM_LBUTTONUP
+        ? QEvent::MouseButtonRelease : QEvent::MouseMove;
+    const QPointF pos(point.x, point.y);
+    QMouseEvent event(type, pos, pos, msg == WM_MOUSEMOVE ? Qt::NoButton : Qt::LeftButton,
+        msg == WM_LBUTTONUP ? Qt::NoButton : Qt::LeftButton, Modifiers());
+    QCoreApplication::sendEvent(m_window, &event);
+    if (msg == WM_LBUTTONUP) clearPointerGrab(true);
+    return true;
+#else
+    (void)window; (void)msg; (void)wParam; (void)lParam; (void)viewportName;
+    return false;
 #endif
 }
 

@@ -22,7 +22,7 @@ void CheckChatBattleOptionsUi(QGuiApplication& app,QQuickView& view,QtUiState* s
     const auto language=std::filesystem::path(output.toStdString())/"options-language";
     std::filesystem::create_directories(language);
     {std::ofstream f(language/"msgstringtable.txt",std::ios::binary);
-        for(int i=0;i<=1331;++i){if(i==1291)f<<"#\r\n";else if(i==1292)f<<"COMMAND LABEL#\r\n";else f<<"FILTER LABEL "<<i<<"#\r\n";}}
+        for(int i=0;i<=1331;++i){if(i==1284)f<<"Party Member's Obtained Item Message Display#\r\n";else if(i==1291)f<<"#\r\n";else if(i==1292)f<<"COMMAND LABEL#\r\n";else f<<"FILTER LABEL "<<i<<"#\r\n";}}
     std::filesystem::current_path(language);g_readFolderFirst=1;g_serviceType=ServiceKorea;
     g_session.m_battleMsgOnOffSet.fill(true);SaveSettingsIniInt("ChatOption","0",1);
     g_windowMgr.RemoveAllWindows();g_windowMgr.m_chatWndStickOn=true;
@@ -30,12 +30,12 @@ void CheckChatBattleOptionsUi(QGuiApplication& app,QQuickView& view,QtUiState* s
     g_windowMgr.m_chatWndX=30;g_windowMgr.m_chatWndY=200;
     SaveSettingsIniInt("ChatWnd","Width",600);
     g_windowMgr.EnsureChatWindowVisible();auto* main=g_windowMgr.m_chatWnd;
-    Require(main->m_x==30 && main->m_y==185 && main->m_w==600 && main->m_h==138,
+    Require(main->m_x==30 && main->m_y==161 && main->m_w==600 && main->m_h==162,
         "actual render owner did not restore cached physical height before state4");
     adapter.syncChat();Frames(app,view);
     auto* restoredPanel=Find(view.rootObject(),"chatWindowPanel");
-    Require(restoredPanel && qRound(restoredPanel->x())==30 && qRound(restoredPanel->y())==185
-        && qRound(restoredPanel->width())==600 && qRound(restoredPanel->height())==138,
+    Require(restoredPanel && qRound(restoredPanel->x())==30 && qRound(restoredPanel->y())==161
+        && qRound(restoredPanel->width())==600 && qRound(restoredPanel->height())==162,
         "actual QML cached-placement geometry diverged from native owner");
     Require(view.grabWindow().save(output+"/chat-restore-placement.qml.png"),"restore Qt capture failed");
     {ArgbDibSurface dib;Require(dib.EnsureSize(view.width(),view.height()),"restore native DIB failed");
@@ -67,14 +67,14 @@ void CheckChatBattleOptionsUi(QGuiApplication& app,QQuickView& view,QtUiState* s
     const auto button=main->GetLayoutDisplay().battleOptionButton;
     pointer(main->m_x+button.left+6,main->m_y+button.top);
     auto* options=g_windowMgr.m_battleMsgOptionWnd;
-    Require(options && options->m_w==280 && options->m_h==200,"actual source127 pointer failed to open139");
+    Require(options && options->m_w>=336 && options->m_h==200,"actual source127 pointer failed to open139");
     const auto client=g_windowMgr.GetChatClientRect();
-    Require(options->m_x==400+(client.right-640)/2 && options->m_y==200*client.bottom/480,
+    Require(options->m_x==(std::min)(400+(client.right-640)/2,client.right-options->m_w) && options->m_y==200*client.bottom/480,
         "source default options UIX/UICY placement differs");
     const auto capture=[&](const QString& name){
         adapter.syncChat();Frames(app,view);
         auto* panel=Find(view.rootObject(),"chatBattleOptionsWindow");
-        Require(panel && panel->isVisible() && qRound(panel->width())==280 && qRound(panel->height())==200,
+        Require(panel && panel->isVisible() && qRound(panel->width())==options->m_w && qRound(panel->height())==200,
             "actual options QML dimensions/visibility differ");
         const auto position=panel->mapToScene(QPointF(0,0));
         Require(qRound(position.x())==options->m_x && qRound(position.y())==options->m_y,
@@ -84,12 +84,12 @@ void CheckChatBattleOptionsUi(QGuiApplication& app,QQuickView& view,QtUiState* s
         const auto expectedLabel=QString("FILTER LABEL %1").arg(ro::chat::BattleOptionMessageIds[options->GetFirstRow()]);
         Require(QString::fromUtf8(options->GetLabel(options->GetFirstRow()).c_str())==expectedLabel,
             "actual options resource loaded the wrong positional label");
-        QQuickItem* label=nullptr;
-        for(auto* child:first->childItems())if(child->property("text").toString()==expectedLabel)label=child;
-        Require(label && label->isVisible(),"actual QML option label differs from source table");
-        const auto labelPosition=label->mapToScene(QPointF(0,0));
-        Require(qRound(labelPosition.x())==options->m_x+50 && qRound(labelPosition.y())==options->m_y+22,
-            "actual QML option text source offset differs");
+        auto* label=Find(view.rootObject(),QString("battleOptionLabel%1").arg(options->GetFirstRow()));
+        Require(label && label->isVisible() && label->property("text").toString()==expectedLabel,
+            "shared QML option label differs from source table");
+        const auto labelBounds=label->mapRectToItem(first,label->boundingRect());
+        Require(first->boundingRect().contains(labelBounds) && std::abs(labelBounds.center().y()-first->height()/2)<0.01,
+            "shared option label is clipped or vertically misaligned");
         const auto rowPosition=first->mapToScene(QPointF(0,0));
         Require(qRound(rowPosition.y())==options->m_y+19,"source selected-background row offset differs");
         const auto qt=view.grabWindow().convertToFormat(QImage::Format_RGB32);
@@ -97,10 +97,19 @@ void CheckChatBattleOptionsUi(QGuiApplication& app,QQuickView& view,QtUiState* s
         std::fill_n(dib.GetPixels(),view.width()*view.height(),0xff181b20u);options->DrawToHdc(dib.GetDC());
         const auto native=QImage(reinterpret_cast<uchar*>(dib.GetPixels()),view.width(),view.height(),
             view.width()*4,QImage::Format_RGB32).copy();
+        if (name=="chat-options-default")
+            Require(qt.copy(options->m_x,options->m_y,options->m_w,options->m_h).save(output+"/battle-filters.png"),
+                "battle filter preview failed");
         const auto green=[](QRgb p){return qRed(p)<80 && qGreen(p)>70 && qGreen(p)<150 && qBlue(p)<90;};
         for(int i=0;i<8 && options->GetFirstRow()+i<13;++i){
             const int row=options->GetFirstRow()+i,x=options->m_x+30,y=options->m_y+25+i*20;
-            Require(green(qt.pixel(x,y))==g_session.m_battleMsgOnOffSet[row]
+            auto* caption=Find(view.rootObject(),QString("battleOptionLabel%1").arg(row));
+            Require(caption && !caption->property("truncated").toBool()
+                && caption->implicitWidth() <= caption->width()
+                && caption->mapRectToItem(panel,caption->boundingRect()).right() < options->GetLayout().scrollTrack.left,
+                "battle option label clipped or reached the scrollbar");
+            auto* modernCheck=Find(view.rootObject(),QString("battleOptionCheck%1").arg(row));
+            Require(modernCheck && modernCheck->property("checked").toBool()==g_session.m_battleMsgOnOffSet[row]
                 && green(native.pixel(x,y))==g_session.m_battleMsgOnOffSet[row],
                 "native/Qt checkbox pixels or peer window stacking differ from session filter");
         }
@@ -108,7 +117,7 @@ void CheckChatBattleOptionsUi(QGuiApplication& app,QQuickView& view,QtUiState* s
         for(int yy=options->m_y+22;yy<options->m_y+40;++yy)
             for(int xx=options->m_x+50;xx<options->m_x+240;++xx){
                 const auto a=qt.pixel(xx,yy),b=native.pixel(xx,yy);
-                if(qRed(a)<60 && qGreen(a)<60 && qBlue(a)<60)++blackQt;
+                if(qRed(a)<100 && qGreen(a)<100 && qBlue(a)<100)++blackQt;
                 if(qRed(b)<60 && qGreen(b)<60 && qBlue(b)<60)++blackNative;
             }
         Require(blackQt>20 && blackNative>20,"localized option label did not paint native/Qt text pixels");
@@ -197,13 +206,13 @@ void CheckChatBattleOptionsUi(QGuiApplication& app,QQuickView& view,QtUiState* s
     state->setUiScale(1.25);Frames(app,view);
     auto* scaled=Find(view.rootObject(),"chatBattleOptionsWindow");
     const auto scaledRect=scaled->mapRectToScene(scaled->boundingRect());
-    Require(qAbs(scaledRect.width()-350)<1 && qAbs(scaledRect.height()-250)<1
+    Require(qAbs(scaledRect.width()-options->m_w*1.25)<1 && qAbs(scaledRect.height()-250)<1
         && qAbs(scaledRect.x()-options->m_x*1.25)<1,"options escaped the shared Qt scale layer");
     auto* scaledHistory=Find(view.rootObject(),"detachedChatHistory1");
     auto* scaledMini=Find(view.rootObject(),"detachedChatMini");
     Require(scaledHistory && scaledMini
         && qAbs(scaledHistory->mapRectToScene(scaledHistory->boundingRect()).width()-bt->m_w*1.25)<1
-        && qAbs(scaledMini->mapRectToScene(scaledMini->boundingRect()).width()-80)<1,
+        && qAbs(scaledMini->mapRectToScene(scaledMini->boundingRect()).width()-g_windowMgr.m_subChatMiniWnd->m_w*1.25)<1,
         "detached histories/mini escaped the shared chat scale layer");
     Require(view.grabWindow().save(output+"/chat-options-125.qml.png"),"save125% options frame failed");
     state->setUiScale(1.0);Frames(app,view);

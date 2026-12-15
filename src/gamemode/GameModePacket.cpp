@@ -3412,6 +3412,7 @@ void RetirePlayerSkillProceed(CGameMode& mode, CPlayer& player)
 void RetireActorTarget(CGameMode& mode, u32 gid)
 {
     if (gid == 0) return;
+    g_windowMgr.RetireActorMenus(gid);
     auto* player = mode.m_world ? mode.m_world->m_player : nullptr;
     if (player && player->m_proceedTargetGid == gid) {
         player->m_proceedTargetGid = 0;
@@ -6553,11 +6554,18 @@ void HandleGuildBelong(CGameMode& mode, const PacketView& packet)
     auto& guild=g_session.m_localGuild;
     const u32 guildId=ReadLE32(packet.data+2);
     if (guildId && packet.data[14] > 1) return;
+    const std::string guildName = guildId ? ExtractFixedPacketString(packet,19,24) : std::string{};
     const bool changesAffiliation = guild.characterId != g_session.m_gid || guild.guildId != guildId;
     const bool changesLeadership = guildId && !changesAffiliation && guild.isMaster != (packet.data[14] != 0);
     if (changesAffiliation || !guildId) {
         ClearGuildAlliancePrompt();
+        // The full self-name reply can precede the first guild ID at login.
+        // It carries the rank and guild name, while ZC_UPDATE_GDID has no rank.
+        const bool confirmsName = guildId && !guild.guildId && guild.characterId == g_session.m_gid
+            && !guildName.empty() && guild.name == guildName;
+        std::string earlyTitle = confirmsName ? std::move(guild.title) : std::string{};
         guild={};
+        guild.title = std::move(earlyTitle);
         g_session.m_guildWindow = guildId != 0 && mode.m_pendingGuildWindow.id == guildId
             ? std::move(mode.m_pendingGuildWindow) : ro::guild::WindowState{};
         g_session.ClearGuildSkillItems();
@@ -6568,7 +6576,7 @@ void HandleGuildBelong(CGameMode& mode, const PacketView& packet)
     guild.guildId=guildId;
     if (guildId) {
         guild.emblemVersion=ReadLE32(packet.data+6);
-        guild.name=ExtractFixedPacketString(packet,19,24);
+        guild.name=guildName;
         guild.permissions=ReadLE32(packet.data+10);
         guild.isMaster=packet.data[14]!=0;
     }
@@ -6589,7 +6597,7 @@ void HandleGuildBelong(CGameMode& mode, const PacketView& packet)
     player->m_emblemVersion=static_cast<int>(guild.emblemVersion);
     auto& name = mode.m_actorNameListByGID[player->m_gid];
     name.guildName = guild.name;
-    if (changesAffiliation || !guildId) name.guildTitle.clear();
+    if (changesAffiliation || !guildId) name.guildTitle = guild.title;
 }
 
 void HandleGuildWindowPacket(CGameMode& mode,const PacketView& packet)

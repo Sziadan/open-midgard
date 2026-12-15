@@ -1,4 +1,5 @@
-import QtQuick 2.15
+import QtQuick
+import QtQuick.Shapes
 
 RoFrame {
     id: panel
@@ -8,34 +9,72 @@ RoFrame {
     property string previewSource: ""
     RoTheme { id: theme }
 
-    Text {
-        x: 12; y: 2; text: "Equipment"
-        color: theme.titleText
-        font.family: theme.fontFamily; font.pixelSize: theme.titleSize; font.weight: Font.DemiBold
-    }
-    Text {
-        x: 12; y: 26; text: "EQUIPPED ITEMS"
-        visible: !panel.mini && !panel.compact
-        color: theme.muted
-        font.family: theme.fontFamily; font.pixelSize: 9; font.letterSpacing: 0.7
+    showTitle: mini || compact
+    titleLabel: caption
+    ornamentMargin: compact && !mini ? 30 : 14
+    readonly property var gear: info.slots || []
+    readonly property var hoveredSlot: gear.find(slot => slot.hovered)
+    readonly property bool hasAction: (info.systemButtons || []).some(b => b.id === 138 && b.visible)
+    readonly property string ring: "M8 6 L10 3 H14 L16 6 L12 10 Z M8 8 A7 7 0 1 0 16 8"
+    // 24px outlines in equipmentLayout::labels order.
+    readonly property var outlines: [
+        "M3 6 L8 11 L12 4 L16 11 L21 6 L19 18 H5 Z M5 15 H19",
+        "M4 5 Q12 9 20 5 V11 Q12 18 4 11 Z M5 12 L3 20 L8 18 L10 14 M8 10 Q12 12 16 10",
+        "M8 5 Q12 2 16 5 L21 20 Q12 16 3 20 Z M8 5 Q12 10 16 5 M10 11 L9 16",
+        ring,
+        "M3 11 L5 6 M21 11 L19 6 M10 12 Q12 10 14 12 M3 11 H10 V14 A3.5 3.5 0 0 1 3 14 Z M14 11 H21 V14 A3.5 3.5 0 0 1 14 14 Z",
+        "M9 4 Q12 10 15 4 L21 8 L18 12 L16 11 V20 H8 V11 L6 12 L3 8 Z M8 16 H16",
+        "M4 6 L12 3 L20 6 V11 Q20 17 12 21 Q4 17 4 11 Z M12 7 V17 M8 11 H16",
+        "M5 4 H15 L13 13 Q21 14 20 20 H5 L7 8 Z M6 8 H14 M6 17 H19",
+        ring,
+        "M8 13 L16 4 L21 3 L20 8 L11 16 Z M5 11 L13 19 M4 20 L9 15 M3 19 L5 21",
+        "M4 20 L20 4 M13 6 L20 4 L18 11 M9 15 V19 L5 21 M9 15 H5 L3 19"
+    ]
+
+    RoCharacterHeader { visible: !panel.showTitle; title: "Equipment" }
+    RoLabel {
+        id: caption
+        visible: panel.showTitle
+        x: 8; y: 1; height: 15; text: "Equipment"
+        font.pixelSize: theme.titleSize; font.bold: true; color: theme.titleText
     }
     Item {
         anchors.fill: parent; visible: !panel.mini
         Rectangle {
             objectName: "equipmentPreview"
             x: panel.info.previewX || 0; y: panel.info.previewY || 0
-            width: panel.info.previewWidth || 0; height: panel.info.previewHeight || 0
-            radius: theme.buttonRadius
-            color: theme.rowAlt; border.width: 1; border.color: theme.divider
-            Image {
-                anchors.centerIn: parent
-                width: Math.max(1,parent.width-16); height: Math.max(1,parent.height-20)
-                source: panel.visible && !panel.mini ? panel.previewSource : ""
-                fillMode: Image.PreserveAspectFit; smooth: false; cache: false
+            width: panel.info.previewWidth || 0
+            height: (panel.info.previewHeight || 0) + (panel.hasAction ? 0 : 30)
+            radius: 8; color: "transparent"
+            RoCharacterSky {
+                width: parent.width; height: Math.max(5, parent.height)
+                Image {
+                    anchors.horizontalCenter: parent.horizontalCenter
+                    anchors.bottom: parent.bottom; anchors.bottomMargin: Math.round(parent.height * 0.06)
+                    width: Math.max(1,parent.width-8); height: Math.max(1,parent.height*0.9)
+                    source: panel.visible && !panel.mini ? panel.previewSource : ""
+                    fillMode: Image.PreserveAspectFit; verticalAlignment: Image.AlignBottom
+                    smooth: uiState.smoothSprites; cache: false
+                }
+            }
+            Rectangle {
+                anchors.fill: parent; radius: parent.radius; color: "transparent"
+                border.width: 2; border.color: theme.titleTop
+            }
+            Rectangle {
+                visible: panel.compact && !!panel.hoveredSlot
+                anchors.bottom: parent.bottom; anchors.horizontalCenter: parent.horizontalCenter
+                width: parent.width; height: 19; radius: 6; color: theme.titleTop
+                RoLabel {
+                    anchors.centerIn: parent
+                    font.pixelSize: 11; font.weight: Font.DemiBold
+                    color: theme.glint
+                    text: panel.hoveredSlot ? panel.hoveredSlot.slotName : ""
+                }
             }
         }
         Repeater {
-            model: panel.info.slots || []
+            model: panel.gear
             delegate: Rectangle {
                 required property var modelData
                 required property int index
@@ -43,39 +82,43 @@ RoFrame {
                 x: modelData.cardX - panel.x; y: modelData.cardY - panel.y
                 width: modelData.cardWidth; height: modelData.cardHeight
                 radius: theme.buttonRadius
-                color: modelData.hovered ? theme.rowHover : theme.fieldFill
+                color: modelData.hovered ? theme.rowHover : modelData.occupied ? theme.fieldFill : theme.rowAlt
                 border.width: 1
-                border.color: modelData.hovered ? theme.focus : theme.divider
+                border.color: modelData.hovered ? theme.focus : modelData.occupied ? theme.buttonBorder : theme.divider
                 Rectangle {
                     objectName: "equipmentIcon" + index
                     x: modelData.x - modelData.cardX; y: modelData.y - modelData.cardY
                     width: modelData.width; height: modelData.height
                     radius: theme.buttonRadius
-                    color: modelData.occupied ? theme.rowSelected : theme.rowAlt
-                    border.width: 1; border.color: theme.buttonBorder
+                    color: panel.compact || !modelData.occupied ? "transparent" : theme.rowSelected
                     Image {
                         anchors.centerIn: parent
-                        width: 28; height: 28; smooth: false
+                        width: 28; height: 28; smooth: uiState.smoothSprites
                         fillMode: Image.PreserveAspectFit
                         source: modelData.occupied && modelData.itemId > 0
                             ? "image://openmidgard/item/" + modelData.itemId : ""
                     }
-                    Text {
-                        anchors.centerIn: parent; visible: !modelData.occupied
-                        text: "–"; color: theme.disabledText
-                        font.family: theme.fontFamily; font.pixelSize: 14
+                    Shape {
+                        visible: !modelData.occupied
+                        width: 24; height: 24; anchors.centerIn: parent
+                        ShapePath {
+                            strokeColor: modelData.hovered ? theme.focus : "#7896bb"
+                            strokeWidth: 1.6; fillColor: "transparent"
+                            capStyle: ShapePath.RoundCap; joinStyle: ShapePath.RoundJoin
+                            PathSvg { path: panel.outlines[index] }
+                        }
                     }
                 }
-                Text {
+                RoLabel {
                     x: modelData.nameX - modelData.cardX; y: 5
                     visible: !panel.compact
-                    width: modelData.nameWidth; height: 12
+                    width: modelData.nameWidth; height: 14
                     text: modelData.slotName
                     textFormat: Text.PlainText
-                    color: theme.muted
-                    font.family: theme.fontFamily; font.pixelSize: 9
+                    color: theme.titleTop
+                    font.family: theme.fontFamily; font.pixelSize: 11; font.weight: Font.DemiBold
                 }
-                Text {
+                RoLabel {
                     objectName: "equipmentName" + index
                     visible: !panel.compact
                     x: modelData.nameX - modelData.cardX
@@ -84,7 +127,7 @@ RoFrame {
                     text: modelData.occupied ? modelData.label : "Empty"
                     textFormat: Text.PlainText
                     wrapMode: Text.Wrap
-                    color: modelData.occupied ? theme.ink : theme.disabledText
+                    color: modelData.occupied ? theme.ink : theme.muted
                     font.family: theme.fontFamily; font.pixelSize: 11
                     verticalAlignment: Text.AlignTop
                 }
@@ -102,8 +145,20 @@ RoFrame {
             width: modelData.width; height: modelData.height
             visible: modelData.visible; label: modelData.label
             icon: modelData.icon || ""
-            titleControl: modelData.id === 145
-            labelSize: modelData.id === 138 || modelData.id === 146 ? 10 : 8
+            titleControl: modelData.id !== 138 && modelData.id !== 146
+            labelSize: 11
+            Shape {
+                visible: modelData.id === 146
+                x: 8; anchors.verticalCenter: parent.verticalCenter; width: 14; height: 14
+                ShapePath {
+                    strokeColor: theme.titleTop; strokeWidth: 1.4; fillColor: "transparent"
+                    joinStyle: ShapePath.RoundJoin
+                    PathSvg {
+                        path: panel.info.publicGear ? "M1 7 Q7 -2 13 7 Q7 16 1 7 Z M5 7 A2 2 0 1 0 9 7 A2 2 0 1 0 5 7"
+                            : "M3 6 H11 V13 H3 Z M4 6 V4 A3 3 0 0 1 10 4 V6 M7 8 V11"
+                    }
+                }
+            }
         }
     }
 }

@@ -1,6 +1,6 @@
 import QtQuick
 
-Rectangle {
+Item {
     id: window
     objectName: "questJournalWindow"
     required property var journal
@@ -12,59 +12,32 @@ Rectangle {
     width: journal.width || 0
     height: journal.height || 0
     z: journal.layer || 0
-    color: "white"
-    clip: true
-
+    RoTheme { id: theme }
+    RoFrame { anchors.fill: parent; titleLabel: journalTitle }
+    RoWindowTitle { id: journalTitle; x: 8; rightInset: 40; text: "Quest Journal" }
+    RoChromeButton { x: parent.width-36; y: 1; width: 18; height: 16; label: window.journal.collapsed ? "B" : "_"; titleControl: true }
+    RoChromeButton { x: parent.width-18; y: 1; width: 18; height: 16; label: "X"; titleControl: true }
     Rectangle {
-        width: parent.width
-        height: Math.min(18, parent.height)
-        color: "#dee6f1"
-        Text { x: 8; anchors.verticalCenter: parent.verticalCenter; text: "Quest Journal"; font.pixelSize: 12 }
-        Text {
-            x: parent.width - 36
-            width: 18
-            anchors.verticalCenter: parent.verticalCenter
-            horizontalAlignment: Text.AlignHCenter
-            text: window.journal.collapsed ? "+" : "-"
-            font.pixelSize: 12
-        }
-        Text {
-            x: parent.width - 18
-            width: 18
-            anchors.verticalCenter: parent.verticalCenter
-            horizontalAlignment: Text.AlignHCenter
-            text: "×"
-            font.pixelSize: 12
-        }
-    }
-
-    Rectangle {
-        y: 18
+        y: theme.titleHeight
         width: 205
         height: Math.max(0, parent.height - y)
-        color: "#f3f6fa"
+        color: theme.fieldFill
 
         Row {
             Repeater {
                 model: ["Active", "Inactive", "All"]
-                delegate: Rectangle {
+                delegate: RoTabButton {
                     required property int index
                     required property string modelData
-                    width: 68
-                    height: 16
-                    color: window.journal.tab === index ? "#d7e6f5" : "transparent"
-                    Text {
-                        anchors.centerIn: parent
-                        text: parent.modelData
-                        font.pixelSize: 12
-                    }
+                    width: 68; height: 34 - theme.titleHeight
+                    selected: window.journal.tab === index; label: modelData; labelSize: 11
                 }
             }
         }
 
         Column {
             x: 4
-            y: 16
+            y: 34 - theme.titleHeight
             width: parent.width - 8
             Repeater {
                 model: window.journal.rows || []
@@ -72,8 +45,8 @@ Rectangle {
                     required property var modelData
                     width: parent.width
                     height: 22
-                    color: modelData.selected ? "#d7e6f5" : "transparent"
-                    Text {
+                    color: modelData.selected ? theme.rowSelected : "transparent"
+                    RoLabel {
                         x: 5
                         width: parent.width - 10
                         anchors.verticalCenter: parent.verticalCenter
@@ -85,11 +58,11 @@ Rectangle {
                 }
             }
         }
-        Text { x: 8; y: window.footerTop - parent.y + 5; text: "Previous"; visible: !!window.journal.previous; font.pixelSize: 12 }
-        Text { x: 110; y: window.footerTop - parent.y + 5; text: "Next"; visible: !!window.journal.next; font.pixelSize: 12 }
+        RoTextButton { x: 8; y: window.footerTop - parent.y; width: 90; height: 26; label: "Previous"; visible: !!window.journal.previous; labelSize: 11 }
+        RoTextButton { x: 110; y: window.footerTop - parent.y; width: 90; height: 26; label: "Next"; visible: !!window.journal.next; labelSize: 11 }
     }
 
-    Text {
+    RoLabel {
         x: 219; y: 24; width: parent.width - x - 8
         text: window.journal.title || ""
         textFormat: Text.PlainText
@@ -97,17 +70,19 @@ Rectangle {
         font.pixelSize: 14
         font.bold: true
     }
-    Text {
+    RoLabel {
         x: 219; y: 47; width: parent.width - x - 8
+        fontSizeMode: Text.HorizontalFit; minimumPixelSize: 10; elide: Text.ElideRight
         text: window.journal.expiry || ""
         textFormat: Text.PlainText
         font.pixelSize: 12
     }
-    Text {
+    RoLabel {
         x: 219; y: 72; width: parent.width - x - 10; height: Math.max(0, window.objectivesTop - y - 5)
         text: window.journal.description || ""
         textFormat: Text.PlainText
-        wrapMode: Text.WordWrap
+        wrapMode: Text.Wrap
+        verticalAlignment: Text.AlignTop
         elide: Text.ElideRight
         font.pixelSize: 12
     }
@@ -115,7 +90,7 @@ Rectangle {
         x: 219; y: window.objectivesTop; width: parent.width - x - 8
         Repeater {
             model: window.journal.objectives || []
-            delegate: Text {
+            delegate: RoLabel {
                 required property string modelData
                 width: parent.width
                 height: 20
@@ -126,23 +101,9 @@ Rectangle {
             }
         }
     }
-    Rectangle {
+    RoTextButton {
         x: 219; y: window.footerTop; width: 100; height: 26
-        color: "#dee6f1"
-        visible: !!window.journal.action
-        Text { anchors.centerIn: parent; text: window.journal.action || ""; font.pixelSize: 12 }
+        visible: !!window.journal.action; label: window.journal.action || ""; labelSize: 11
     }
-
-    Repeater {
-        model: [3, 6, 9]
-        delegate: Rectangle {
-            required property int modelData
-            visible: !window.journal.collapsed
-            x: window.width - width - 3
-            y: window.height - 13 + modelData
-            width: modelData
-            height: 1
-            color: "#6f7f90"
-        }
-    }
+    RoResizeGrip { anchors.right: parent.right; anchors.bottom: parent.bottom; visible: !window.journal.collapsed }
 }

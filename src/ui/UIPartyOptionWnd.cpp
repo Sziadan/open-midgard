@@ -570,7 +570,7 @@ bool UIPartyOptionWnd::GetDisplayDataForQt(DisplayData* outData) const
         }
     }
 
-    for (int buttonId : { ButtonConfirm, ButtonCancel }) {
+    for (int buttonId : { ButtonConfirm, ButtonCancel, ButtonClose }) {
         const RECT rect = GetButtonRect(buttonId);
         QtButtonDisplay button{};
         button.id = buttonId;
@@ -578,7 +578,7 @@ bool UIPartyOptionWnd::GetDisplayDataForQt(DisplayData* outData) const
         button.y = rect.top;
         button.width = rect.right - rect.left;
         button.height = rect.bottom - rect.top;
-        button.label = buttonId == ButtonConfirm ? (m_mode == ModeCreate ? "Create" : "Apply") : "Cancel";
+        button.label = buttonId == ButtonClose ? "X" : buttonId == ButtonConfirm ? (m_mode == ModeCreate ? "Create" : "Apply") : "Cancel";
         button.active = m_pressedButtonId == buttonId;
         outData->buttons.push_back(std::move(button));
     }

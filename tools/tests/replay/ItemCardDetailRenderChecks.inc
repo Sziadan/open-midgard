@@ -107,7 +107,7 @@ void ItemCardDetailSync(QGuiApplication& app,QQuickView& view,QtUiStateAdapter& 
 
 void ItemCardDetailClickCell(int index,int parentHeight)
 {
-    const int localX=15+25*index,localY=parentHeight-13;
+    const int localX=22+28*index,localY=parentHeight-19;
     ItemCardDetailNativeRightClick(g_windowMgr.m_itemInfoWnd->m_x+localX,g_windowMgr.m_itemInfoWnd->m_y+localY);
 }
 
@@ -128,7 +128,7 @@ QString ItemCardDetailTooltipText(QQuickItem* item)
 QString ItemCardDetailCheckHover(QGuiApplication& app,QQuickView& view,QtUiState* uiState,
     QtUiStateAdapter& adapter,CGameMode& mode,UIItemInfoWnd& parent,int index,bool expected,const char* message)
 {
-    const int x=parent.m_x+15+25*index,y=parent.m_y+parent.m_h-13;
+    const int x=parent.m_x+22+28*index,y=parent.m_y+parent.m_h-19;
     parent.OnMouseMove(x,y);
     ItemCardDetailSync(app,view,adapter,mode);
     UIItemInfoWnd::DisplayData native{};
@@ -208,7 +208,7 @@ void CheckItemCardDetailChild(QGuiApplication& app,QQuickView& view,QtUiState* u
         // Prefix scanning stops at the first empty slot; strict rectangle edges
         // and the row's strict top edge do not select a card.
         resetParent(true,{4001,0,4002,4003});
-        ItemCardDetailNativeRightClick(parent.m_x+65,parent.m_y+136);noCard("card after first empty slot remained hittable");
+        ItemCardDetailNativeRightClick(parent.m_x+78,parent.m_y+130);noCard("card after first empty slot remained hittable");
         ItemCardDetailNativeRightClick(parent.m_x+15,parent.m_y+136);expectCard(4001);
         ItemCardDetailNativeRightClick(parent.m_x+15,parent.m_y+136);noCard("repeat selection did not toggle only the card detail closed");
         ItemCardDetailNativeRightClick(parent.m_x+15,parent.m_y+136);expectCard(4001);
@@ -217,10 +217,11 @@ void CheckItemCardDetailChild(QGuiApplication& app,QQuickView& view,QtUiState* u
         ItemCardDetailNativeRightClick(parent.m_x+40,parent.m_y+136);expectCard(4002);
         ItemCardDetailRequire(g_windowMgr.m_itemInfoWnd==&parent&&parent.HasItem(),"card selection changed the main detail parent");
         g_windowMgr.DeleteWindow(g_windowMgr.m_cardInfoWnd);
-        ItemCardDetailNativeRightClick(parent.m_x+3,parent.m_y+136);noCard("left card row edge was not strict");
-        ItemCardDetailNativeRightClick(parent.m_x+28,parent.m_y+136);noCard("shared card cell edge was not strict");
-        ItemCardDetailNativeRightClick(parent.m_x+15,parent.m_y+123);noCard("top card row edge was not strict");
-        ItemCardDetailNativeRightClick(parent.m_x+15,parent.m_y+124);expectCard(4001);
+        ItemCardDetailNativeRightClick(parent.m_x+9,parent.m_y+136);noCard("left card row edge was not strict");
+        ItemCardDetailNativeRightClick(parent.m_x+35,parent.m_y+136);noCard("shared card cell edge was not strict");
+        ItemCardDetailNativeRightClick(parent.m_x+15,parent.m_y+117);noCard("top card row edge was not strict");
+        ItemCardDetailNativeRightClick(parent.m_x+15,parent.m_y+142);noCard("bottom padding selected a card");
+        ItemCardDetailNativeRightClick(parent.m_x+15,parent.m_y+118);expectCard(4001);
     } else if(stage=="metadata-gates") {
         resetParent(false,{4001,4002,0,0});
         ItemCardDetailRequire(parent.m_h==120,"unidentified card parent expanded unexpectedly");
@@ -258,7 +259,7 @@ void CheckItemCardDetailChild(QGuiApplication& app,QQuickView& view,QtUiState* u
         ItemCardDetailNativeRightClick(parent.m_x+100,parent.m_y+100);noCard("description child right-click leaked to the underlying fourth card");
         auto* parentInput=Find(view.rootObject(),"itemInfoCardInput");
         ItemCardDetailRequire(parentInput&&parentInput->isVisible(),"main item detail card input surface is missing");
-        const QPointF qtPoint(parent.m_x+15,parent.m_y+parent.m_h-13);
+        const QPointF qtPoint(parent.m_x+15,parent.m_y+parent.m_h-19);
         ItemCardDetailQtRightClick(app,view,qtPoint);expectCard(4001);
         ItemCardDetailRequire(view.grabWindow().save(output+"/item-card-detail-qt-right-click.qml.png"),"save QML right-click card detail frame failed");
     } else if(stage=="hover") {
@@ -270,13 +271,13 @@ void CheckItemCardDetailChild(QGuiApplication& app,QQuickView& view,QtUiState* u
             "native hover exposed a card after the prefix hole").isEmpty(),"prefix hole retained tooltip text");++count;
         // QML hover drives the same source manager route; moving out or over a
         // prefix hole clears both independent detail tooltip projections.
-        const QPointF qtFirst(parent.m_x+15,parent.m_y+parent.m_h-13);
+        const QPointF qtFirst(parent.m_x+15,parent.m_y+parent.m_h-19);
         Mouse(app,view,qtFirst);ItemCardDetailSync(app,view,adapter,mode);
         auto* mainTooltip=Find(view.rootObject(),"itemInfoSlotTooltip");
         auto* cardTooltip=Find(view.rootObject(),"cardInfoSlotTooltip");
         ItemCardDetailRequire(mainTooltip&&mainTooltip->isVisible()&&cardTooltip&&!cardTooltip->isVisible(),
             "QML hover did not show only the parent card tooltip while both windows coexist");
-        const QPointF qtHole(parent.m_x+40,parent.m_y+parent.m_h-13);
+        const QPointF qtHole(parent.m_x+40,parent.m_y+parent.m_h-19);
         Mouse(app,view,qtHole);ItemCardDetailSync(app,view,adapter,mode);
         ItemCardDetailRequire(!mainTooltip->isVisible()&&!cardTooltip->isVisible(),
             "QML hover over a prefix hole did not clear both tooltip layers");++count;
@@ -293,7 +294,7 @@ void CheckItemCardDetailChild(QGuiApplication& app,QQuickView& view,QtUiState* u
             "last declared card slot did not produce tooltip text");++count;
         ItemCardDetailRequire(!lastText.isEmpty(),"last-slot tooltip fixture is empty");
         const QVariantMap mainData=uiState->itemInfoData();
-        const int anchorX=parent.m_x+4+25*3,anchorY=parent.m_y+parent.m_h-50;
+        const int anchorX=parent.m_x+10+28*3,anchorY=parent.m_y+parent.m_h-55;
         ItemCardDetailRequire(mainData.value("slotTooltipX").toInt()==anchorX&&mainData.value("slotTooltipY").toInt()==anchorY,
             "last-slot tooltip did not preserve the global native anchor");
         auto* lastTooltip=Find(view.rootObject(),"itemInfoSlotTooltip");
@@ -324,13 +325,50 @@ void CheckItemCardDetailChild(QGuiApplication& app,QQuickView& view,QtUiState* u
 
         // Native and Qt hover paths must both publish a tooltip; the QML path
         // checks the actual delegated text and root-level viewport clamp.
-        const QPointF qtLast(parent.m_x+15+25*3,parent.m_y+parent.m_h-13);
+        const QPointF qtLast(parent.m_x+22+28*3,parent.m_y+parent.m_h-19);
         Mouse(app,view,qtLast);ItemCardDetailSync(app,view,adapter,mode);
         ItemCardDetailRequire(lastTooltip->isVisible()&&ItemCardDetailTooltipText(lastTooltip)==lastText,
             "actual QML last-slot hover text differs from the native tooltip source");++count;
         Mouse(app,view,QPointF(Width-5,Height-5));ItemCardDetailSync(app,view,adapter,mode);
         ItemCardDetailRequire(!lastTooltip->isVisible(),"actual QML tooltip did not clear on pointer exit");++count;
         ItemCardDetailRequire(first.size()>0,"first card tooltip was empty");
+    } else if(stage=="illustration") {
+        ItemCardDetailClickCell(0,parent.m_h);expectCard(4001);
+        ITEM_INFO card{};card.SetItemId(4001);card.m_isIdentified=1;
+        g_windowMgr.ShowItemCollectionWindow(card,380,180);
+        auto* art=g_windowMgr.m_itemCollectionWnd;
+        ItemCardDetailRequire(art&&art->HasItem(),"card illustration did not open");
+        // The replay has no GRF artwork. Expose the frame with its fallback dimensions.
+        art->SetShow(1);art->Move(380,180);
+        ItemCardDetailSync(app,view,adapter,mode);
+        auto* illustration=Find(view.rootObject(),"itemCollectionWindow");
+        auto* main=Find(view.rootObject(),"itemInfoWindow");
+        auto* detail=Find(view.rootObject(),"cardInfoWindow");
+        ItemCardDetailRequire(illustration&&main&&detail&&illustration->isVisible()
+            &&illustration->parentItem()==main->parentItem()&&illustration->parentItem()==detail->parentItem()
+            &&illustration->z()>main->z()&&illustration->z()>detail->z(),"illustration opened behind details");
+        auto focus=[&](int x,int y){
+            g_windowMgr.OnLBtnDown(x,y);g_windowMgr.OnLBtnUp(x,y);
+            ItemCardDetailSync(app,view,adapter,mode);
+        };
+        focus(parent.m_x+50,parent.m_y+40);
+        ItemCardDetailRequire(main->z()>illustration->z(),"item focus did not raise item details");
+        auto* cardWnd=g_windowMgr.m_cardInfoWnd;
+        focus(cardWnd->m_x+50,cardWnd->m_y+40);
+        ItemCardDetailRequire(detail->z()>illustration->z(),"card focus did not raise card details");
+        focus(art->m_x+art->m_w-30,art->m_y+30);
+        g_windowMgr.OnLBtnDown(400,200);
+        const bool captured=g_windowMgr.m_captureWindow==art;
+        g_windowMgr.OnLBtnUp(400,200);
+        ItemCardDetailRequire(illustration->z()>main->z()&&illustration->z()>detail->z()
+            &&captured,"illustration did not regain focus at overlap");
+        for(auto* window : {&parent,cardWnd}) {
+            UIItemInfoWnd::DisplayData data{};
+            ItemCardDetailRequire(window->GetDisplayDataForQt(&data)
+                && data.closeButton.x+data.closeButton.width==window->m_x+window->m_w-8
+                && data.closeButton.y==window->m_y+6,"close control padding changed");
+        }
+        ++count;
     } else if(stage=="lifecycle") {
         ItemCardDetailClickCell(0,parent.m_h);expectCard(4001);
         UIItemInfoWnd* card=g_windowMgr.m_cardInfoWnd;
@@ -363,7 +401,7 @@ void CheckItemCardDetailDriver(const QString& output)
 {
     const QString root=QDir::cleanPath(QDir(output).absolutePath()+QString("/item-card-detail-%1-%2")
         .arg(QCoreApplication::applicationPid()).arg(QDateTime::currentMSecsSinceEpoch()));
-    const QStringList stages={"cold-default","warm-valid","warm-invalid","warm-partial","source-hits","metadata-gates","routing","hover","lifecycle"};
+    const QStringList stages={"cold-default","warm-valid","warm-invalid","warm-partial","source-hits","metadata-gates","routing","hover","illustration","lifecycle"};
     QJsonArray children;
     for(const QString& stage:stages) {
         const QString group=stage,groupDir=root+"/"+group,childOut=groupDir+"/"+stage;

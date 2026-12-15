@@ -151,7 +151,7 @@ void CheckCommandWindowUi(QGuiApplication& app,QQuickView& view,QtUiState* state
                     +" expected="+expected.name().toStdString()).c_str());
             }
         };
-        Require(qml.pixelColor(sample(window->m_x+16, window->m_y+8))==QColor("#405368"),
+        Require(qml.pixelColor(sample(window->m_x+16, window->m_y+8))==QColor("#3967ab"),
             "command list Qt title is not the modern chrome");
         same(sample(window->m_x+1,window->m_y+1),QColor("#d24240"),"title-left art");
         same(sample(window->m_x+22,window->m_y+30),QColor("white"),"inner body fill");
@@ -374,7 +374,7 @@ void CheckCommandWindowUi(QGuiApplication& app,QQuickView& view,QtUiState* state
         const std::string colors = nativeSay.pixelColor(pixel).name().toStdString() + " / "
             + qtSay.pixelColor(pixel).name().toStdString();
         Require(nativeSay.rect().contains(pixel) && qtSay.rect().contains(pixel)
-            && nativeSay.pixelColor(pixel) == QColor("#b8b8b8") && qtSay.pixelColor(pixel) == QColor("#b8b8b8"),
+            && nativeSay.pixelColor(pixel) == QColor("#b8b8b8") && qtSay.pixelColor(pixel) == QColor("#729bd1"),
             ("native and Qt must paint the say thumb at the same source position, got " + colors).c_str());
 
         g_windowMgr.EnsureChatWindowVisible();
@@ -395,7 +395,7 @@ void CheckCommandWindowUi(QGuiApplication& app,QQuickView& view,QtUiState* state
             }
             const auto frame = view.grabWindow();
             Require(frame.rect().contains(pixel)
-                && (frame.pixelColor(pixel) == QColor("#b8b8b8")) == sayOnTop,
+                && (frame.pixelColor(pixel) == QColor("#729bd1")) == sayOnTop,
                 "the overlap pixel must show the thumb exactly when the say viewer is on top");
             Require(frame.save(output + (sayOnTop ? "/say-stack.dialog.png" : "/say-stack.chat.png")),
                 "say overlap capture could not be saved");
@@ -456,7 +456,7 @@ void CheckCommandWindowUi(QGuiApplication& app,QQuickView& view,QtUiState* state
         Require(nativeCompanion.pixelColor(point) == QColor(color),
             "companion native frame or control bitmap differs");
     };
-    Require(qtCompanion.pixelColor(QPoint(companion->m_x + 16, companion->m_y + 8)) == QColor("#405368"),
+    Require(qtCompanion.pixelColor(QPoint(companion->m_x + 16, companion->m_y + 8)) == QColor("#3967ab"),
         "companion skill list Qt title is not the modern chrome");
     checkCompanionPixel(1, 1, "#d24240");
     checkCompanionPixel(1, 30, "#d2d240");
@@ -712,8 +712,10 @@ void CheckCommandWindowUi(QGuiApplication& app,QQuickView& view,QtUiState* state
         g_session.m_isWindow = 1;
         const int itemDragX = item->m_x+3;
         item->UIFrameWnd::OnLBtnDown(itemDragX,223);
-        item->UIFrameWnd::OnMouseMove(itemDragX,443);
-        item->UIFrameWnd::OnLBtnUp(itemDragX,443);
+        // Clear the current basic-info height and the taller equipment frame to the right.
+        const int detachY = basic->m_y + basic->m_h + 35;
+        item->UIFrameWnd::OnMouseMove(itemDragX - 40, detachY);
+        item->UIFrameWnd::OnLBtnUp(itemDragX - 40, detachY);
         const int detachedY = item->m_y;
         Require(detachedY>basic->m_y+basic->m_h,"follower detach fixture failed to break contact");
         g_session.m_isWindow = 0;

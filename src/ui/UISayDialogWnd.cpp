@@ -607,13 +607,11 @@ void UISayDialogWnd::SubmitAction()
         if (g_modeMgr.SendMsg(CGameMode::GameMsg_RequestNpcNext, m_npcId, 0, 0) != 0) {
             m_clearOnNextText = true;
             ClearAction();
-            PlayUiButtonSound();
         }
         return;
     }
 
     if (g_modeMgr.SendMsg(CGameMode::GameMsg_RequestNpcCloseDialog, m_npcId, 0, 0) != 0) {
-        PlayUiButtonSound();
         g_windowMgr.CloseNpcDialogWindows();
     }
 }

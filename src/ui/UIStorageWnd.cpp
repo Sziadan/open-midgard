@@ -1,5 +1,6 @@
 #include "UiMetrics.h"
 #include "UIStorageWnd.h"
+#include "core/SettingsIni.h"
 
 #include "gamemode/GameMode.h"
 #include "UIEquipWnd.h"
@@ -592,7 +593,7 @@ UIStorageWnd::UIStorageWnd()
       m_lastVisualStateToken(0ull),
       m_hasVisualStateToken(false)
 {
-    Create(kWindowWidth, kWindowHeight);
+    Create(kWindowWidth, LoadSettingsIniInt("UIWindows", "StorageWndMini", 0) == 1 ? kMiniHeight : kWindowHeight);
     Move(kWindowWidth + 8, 121);
     int savedX = m_x;
     int savedY = m_y;
@@ -1109,7 +1110,9 @@ void UIStorageWnd::DragAndDrop(int x, int y, const DRAG_INFO* const dragInfo)
 
 void UIStorageWnd::StoreInfo()
 {
-    SaveUiWindowPlacement("StorageWnd", m_x, m_y);
+    SaveSettingsIniIntValues("UIWindows", {
+        {"StorageWndX", m_x}, {"StorageWndY", m_y}, {"StorageWndMini", IsMiniMode()}
+    });
 }
 
 bool UIStorageWnd::IsMiniMode() const
@@ -1365,6 +1368,7 @@ void UIStorageWnd::SetMiniMode(bool miniMode)
 {
     Resize(kWindowWidth, miniMode ? kMiniHeight : m_fullHeight);
     LayoutChildren();
+    StoreInfo();
 }
 
 void UIStorageWnd::SetCurrentTab(int tabIndex)

@@ -4,6 +4,7 @@
 #include "UINewChatWnd.h"
 #include "ChatScrollBarUi.h"
 #include "ChatText.h"
+#include "UiMetrics.h"
 #include "core/ChatNotice.h"
 #include "core/Globals.h"
 #include "core/ClientInfoLocale.h"
@@ -320,12 +321,27 @@ UIChatRoomMenuWnd::UIChatRoomMenuWnd(const std::vector<RoomMenuItem>& items,int 
 #else
     for(const auto& item:items)width=(std::max)(width,static_cast<int>(item.label.size())*6);
 #endif
-    Create(width+6,static_cast<int>(items.size())*14);const auto client=g_windowMgr.GetChatClientRect();
-    Move((std::min)((std::max)(1,x+1),static_cast<int>(client.right)-m_w),(std::min)((std::max)(1,y+1),static_cast<int>(client.bottom)-m_h));
+    const auto client=g_windowMgr.GetChatClientRect();
+    Create((std::min)(width+24,static_cast<int>(client.right)),
+        static_cast<int>(items.size())*uiMetrics::menuRowHeight+2*uiMetrics::menuPadding);
+    Move((std::max)(0,(std::min)(x+1,static_cast<int>(client.right)-m_w)),
+        (std::max)(0,(std::min)(y+1,static_cast<int>(client.bottom)-m_h)));
+}
+RECT UIChatRoomMenuWnd::GetItemRect(int index) const
+{
+    const int top=m_y+uiMetrics::menuPadding+index*uiMetrics::menuRowHeight;
+    return {m_x+uiMetrics::menuPadding,top,m_x+m_w-uiMetrics::menuPadding,top+uiMetrics::menuRowHeight};
+}
+int UIChatRoomMenuWnd::GetItemIndexAtPoint(int x,int y) const
+{
+    const int localY=y-m_y-uiMetrics::menuPadding;
+    if(x<m_x || x>=m_x+m_w || localY<0)return -1;
+    const int index=localY/uiMetrics::menuRowHeight;
+    return index<static_cast<int>(m_items.size())?index:-1;
 }
 void UIChatRoomMenuWnd::OnLBtnUp(int x,int y)
 {
-    const int index=x>=m_x && x<m_x+m_w && y>=m_y && y<m_y+m_h?(y-m_y)/14:-1;
+    const int index=GetItemIndexAtPoint(x,y);
     m_hover=index;Invalidate();
     if(index<0)return; // Source leaves an outside release open.
     // Source resolves caller WID28 at dispatch; the popup can outlive the room.
@@ -333,12 +349,25 @@ void UIChatRoomMenuWnd::OnLBtnUp(int x,int y)
     if(auto* caller=g_windowMgr.m_chatRoomWnd)caller->SendMsg(nullptr,48,index,0,0);
     if(g_windowMgr.m_chatRoomMenuWnd==this)g_windowMgr.DeleteWindow(this);
 }
-void UIChatRoomMenuWnd::OnMouseMove(int x,int y){const int hover=x>=m_x && x<m_x+m_w && y>=m_y && y<m_y+m_h?(y-m_y)/14:-1;if(hover!=m_hover){m_hover=hover;Invalidate();}}
+void UIChatRoomMenuWnd::OnMouseMove(int x,int y){const int hover=GetItemIndexAtPoint(x,y);if(hover!=m_hover){m_hover=hover;Invalidate();}}
+void UIChatRoomMenuWnd::OnKeyDown(int key)
+{
+    const int count=static_cast<int>(m_items.size());
+    if(key==VK_ESCAPE){g_windowMgr.DeleteWindow(this);return;}
+    if((key==VK_UP || key==VK_DOWN) && count){
+        m_hover=m_hover<0?(key==VK_UP?count-1:0):(m_hover+count+(key==VK_UP?-1:1))%count;
+        Invalidate();return;
+    }
+    if(key==VK_RETURN && m_hover>=0 && m_hover<count){const auto r=GetItemRect(m_hover);OnLBtnUp(r.left+1,r.top+1);}
+}
 void UIChatRoomMenuWnd::OnDraw()
 {
     auto dc=AcquireDrawTarget();if(!dc)return;const int saved=SaveDC(dc);IntersectClipRect(dc,m_x,m_y,m_x+m_w,m_y+m_h);
-    Box(dc,{m_x,m_y,m_x+m_w,m_y+m_h},RGB(240,240,240));
-    for(int i=0;i<static_cast<int>(m_items.size());++i){if(i==m_hover)Box(dc,{m_x+3,m_y+14*i+1,m_x+m_w-3,m_y+14*i+13},RGB(50,200,200));
-        Text(dc,{m_x+3,m_y+14*i+1,m_x+m_w,m_y+14*i+15},m_items[i].label,0);}
+    Box(dc,{m_x,m_y,m_x+m_w,m_y+m_h},RGB(255,255,255));
+    for(int i=0;i<static_cast<int>(m_items.size());++i){
+        auto row=GetItemRect(i);
+        if(i==m_hover)Box(dc,row,RGB(237,242,246));
+        row.left+=8;Text(dc,row,m_items[i].label,0x25313c);
+    }
     RestoreDC(dc,saved);ReleaseDrawTarget(dc);
 }

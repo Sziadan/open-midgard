@@ -81,7 +81,7 @@ void CheckCommerceItemDetails(QGuiApplication& app,QQuickView& view,QtUiState* u
         const QString suffix=QString::fromLatin1(caseName);
         const auto qt=view.grabWindow().convertToFormat(QImage::Format_RGB32);
         const auto rect=label->mapRectToScene(label->boundingRect()).toAlignedRect().intersected(qt.rect());
-        Require(PixelsNear(qt,rect,identified?0xff25313cu:0xff808080u)>5,"actual Qt detail name paint was obscured");
+        Require(PixelsNear(qt,rect,identified?0xff25313cu:0xff526885u)>5,"actual Qt detail name paint was obscured");
         Require(qt.save(output+"/commerce-detail-"+suffix+"-qt.png"),"save commerce detail Qt frame failed");
         ArgbDibSurface surface;Require(surface.EnsureSize(Width,Height),"commerce detail native surface failed");
         std::fill_n(surface.GetPixels(),Width*Height,0xff181b20u);detail->DrawNativeToHdc(surface.GetDC());
@@ -413,7 +413,7 @@ void CheckCommerceItemDetails(QGuiApplication& app,QQuickView& view,QtUiState* u
         state.equipment.y = 100;
         g_session.m_isWindow = 1;
         sync();
-        const auto title = equipmentPanel->mapToScene(QPointF(24,20));
+        const auto title = equipmentPanel->mapToScene(QPointF(24,uiMetrics::titleHeight/2));
         const auto moved = title + QPointF(-49,0);
         Mouse(app,view,title);
         QMouseEvent dragStart(QEvent::MouseButtonPress,title,view.mapToGlobal(title.toPoint()),

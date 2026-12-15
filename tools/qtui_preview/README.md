@@ -74,3 +74,44 @@ prerequisite locks retain their usual color.
 The image provider uses synthetic numbered icons: this verifies layout and
 states, not loading actual game artwork. Tree previews use an 828 x 628 logical
 viewport and output `gui-<scale>-tree.png`.
+
+
+For shared controls and compact context menus, run `gui_preview.exe <scale> controls`,
+`controls-mercenary`, and `controls-long` at 1, 1.25, 1.5, and 2 scale. These load
+production Friend Options, Tip of the Day, source-menu rows, scrollbars, and player
+menus with synthetic state. The long fixture checks real Qt keyboard navigation
+past a disabled action, scrolls the final action into view, and verifies Enter and
+Escape dispatch. Also run `gui_preview.exe 2 controls-long small` to check a player
+popup in a 640 x 480 viewport. Screenshots include `-small` in that case.
+Native actor-menu action routing and hit bounds remain covered by the packet
+replay and chat/pet render checks; the synthetic preview does not exercise a server.
+
+For the remaining production window families, run the following at scales
+`1`, `1.25`, `1.5`, and `2`:
+
+- `unified-social`: room messages, member names, whisper, automatic reply and main chat tabs.
+- `unified-pets`: pet status/command menu/egg list and companion status/skills.
+- `unified-front-create` and `unified-front-create-limits` check all eleven
+  creation controls against the native rectangles, the six stat values and
+  capped buttons. The preview uses a placeholder avatar.
+- `unified-journal`: quest list/detail, instance status and the command list with side tabs.
+- `unified-storage`: guild storage, inventory and a scrollable item description.
+- `unified-commerce`: full inventory/cart, compact trade and short mail composer.
+- `unified-commerce-services`: overflowing player shop, inbox and long mail body.
+- `unified-guild-overview`, `unified-guild-members`, `unified-guild-positions`,
+  `unified-guild-skills`, `unified-guild-relations`, `unified-guild-expulsions`.
+- `unified-front-select` and `unified-front-select-empty`: occupied and empty selection with
+  synthetic transparent avatars, retaining production frame/control code.
+
+These fixtures use a 940x660 logical viewport, verify expected production windows
+are visible and inside the viewport, and fail on invalid QML assignments as well
+as binding errors. Mail, item detail and guild member fixtures send real Qt mouse events to overflowing
+shared rails and require a positive scroll position within content bounds.
+The ordinary reference, authentication, tree and context-menu fixtures described
+above remain available. Native controller/input and real artwork checks are in
+the CTest packet render/replay suite. The companion modifier-specific target is
+Linux-only; it is not part of the Windows CTest inventory.
+
+Run the complete 186-case unification matrix with
+`tools/qtui_preview/check-unification.ps1` after building the preview tool.
+It saves `build-qt-preview/unification-report.json` and fails if any preview fails.

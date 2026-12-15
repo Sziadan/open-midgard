@@ -158,6 +158,9 @@ public:
     void SetMultiTextureMode(int nMode);
     
     void AddRP(RPFace* face, int renderFlag);
+    void AddMapFace(RPFace* face, int renderFlag);
+    void AddActorSprite(RPFace* face, float baseY, bool localPlayer);
+    void EndMapObject(size_t firstFace);
     void AddReferenceEffectTriangle(RPFace* face, int renderFlag);
     void AddLmRP(RPLmFace* face, int renderFlag);
     void AddRawRP(RPRaw* face, int renderFlag);
@@ -213,6 +216,20 @@ public:
     unsigned int m_fpsFrameCount;
     unsigned int m_fpsStartTick;
 
+    struct ActorSprite {
+        RPFace* face;
+        float baseY;
+        bool localPlayer;
+    };
+    std::vector<ActorSprite> m_actorSprites;
+    struct MapFace {
+        RPFace* face;
+        int flags;
+        size_t objectSize = 0;
+    };
+    std::vector<MapFace> m_mapFaces;
+    void SubmitMapObjects();
+    void ResolveSpriteOverhangs();
     std::vector<RPFace*> m_rpFaceList;
     std::vector<RPFace*> m_rpLMGroundList;
     std::vector<RPFace*> m_rpLMLightList;

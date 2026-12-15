@@ -103,8 +103,7 @@ void Test() {
             for (float ratio : {-.25f, 0.f, .5f, 1.f, 1.25f}) {
                 const float bottomZ = topZ + .01f;
                 const float y = 100 + height * ratio;
-                const float ownerZ = topZ + (bottomZ - topZ) * ((y - 100) / height)
-                    - kActorBillboardDepthBias;
+                const float ownerZ = topZ + (bottomZ - topZ) * ((y - 100) / height);
                 const float shellZ = SampleActorShellDepth(y, 100, 100 + height, topZ, bottomZ);
                 assert(shellZ < ownerZ);
                 // A nearer scene surface must still occlude the shell.

@@ -203,8 +203,8 @@ void CheckItemDetailGeometryChild(QGuiApplication& app,QQuickView& view,QtUiStat
         UIItemInfoWnd::DisplayData slotData{};ItemDetailGeometryRequire(socketDetail.GetDisplayDataForQt(&slotData),"identified slot display missing");
         ItemDetailGeometryRequire(slotData.slotEntries.size()==3,
             "item1201 must project exactly its three source-declared sockets");
-        for(size_t i=0;i<slotData.slotEntries.size();++i)ItemDetailGeometryRequire(slotData.slotEntries[i].x==socketDetail.m_x+4+25*int(i)
-            &&slotData.slotEntries[i].y==socketDetail.m_y+socketDetail.m_h-26,"item detail slot geometry differs from source");
+        for(size_t i=0;i<slotData.slotEntries.size();++i)ItemDetailGeometryRequire(slotData.slotEntries[i].x==socketDetail.m_x+10+28*int(i)
+            &&slotData.slotEntries[i].y==socketDetail.m_y+socketDetail.m_h-31,"item detail slot padding or spacing changed");
         auto& noCards=open(3,1201,true,{});UIItemInfoWnd::DisplayData noCardData{};
         ItemDetailGeometryRequire(noCards.GetDisplayDataForQt(&noCardData)
             &&noCardData.slotEntries.size()==slotData.slotEntries.size(),"item detail projected slots beyond its declared slot count");

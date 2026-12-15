@@ -41,6 +41,7 @@
 #include "ui/UIOptionWnd.h"
 #include "ui/UiScale.h"
 #include "ui/UIWindowMgr.h"
+#include "ui/ContextMenuInput.h"
 #include "core/SourceTextCodec.h"
 #include "ui/UINewChatWnd.h"
 #include "ui/UIChatRoomWnd.h"
@@ -539,7 +540,12 @@ LRESULT CALLBACK WindowProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam)
         // The Qt window bridge can report capture acquisition as a notification to the same HWND.
         return 0;
     }
+    if((msg==WM_LBUTTONUP || msg==WM_RBUTTONUP) && contextMenuInput::ConsumeRelease())return 0;
+    if((msg==WM_LBUTTONDOWN || msg==WM_RBUTTONDOWN || msg==WM_LBUTTONDBLCLK)
+        && contextMenuInput::DismissOutside(UiScaleRawToLogicalCoordinate(GET_X_LPARAM(lParam)),
+            UiScaleRawToLogicalCoordinate(GET_Y_LPARAM(lParam))))return 0;
     if (msg == WM_CAPTURECHANGED || msg == WM_CANCELMODE) {
+        contextMenuInput::ConsumeRelease();
         g_windowMgr.CancelSourceComboCapture();
         if (g_windowMgr.m_sayDialogWnd) g_windowMgr.m_sayDialogWnd->CancelPointerCapture();
         if (g_windowMgr.m_questWnd) g_windowMgr.m_questWnd->CancelPointerCapture();
@@ -801,6 +807,12 @@ LRESULT CALLBACK WindowProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam)
         for(int i=0;i<count;++i)g_windowMgr.OnChar(bytes[i]);
         return 0;
     }
+
+    case WM_SYSCHAR:
+        // TranslateMessage also produces a system character for Alt shortcuts.
+        // OnKeyDown already handled the key. Default menu lookup would beep.
+        if (wParam != VK_SPACE) return 0;
+        break;
 
     case WM_KEYDOWN:
     case WM_SYSKEYDOWN:

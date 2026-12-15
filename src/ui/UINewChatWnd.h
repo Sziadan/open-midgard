@@ -37,6 +37,11 @@ struct ChatFilterOptionDisplay {
     int enabled = 0;
 };
 
+struct ChatSettingsLayout {
+    RECT close{}, smaller{}, larger{}, focused{}, idle{};
+    std::array<RECT, 2> tabs{};
+};
+
 struct ChatWindowLayoutDisplay {
     RECT header{}, history{}, whisperInput{}, messageInput{}, gearButton{}, stickButton{};
     std::array<RECT, 4> tabs{};
@@ -44,6 +49,8 @@ struct ChatWindowLayoutDisplay {
     RECT whisperComboButton{}, destinationComboButton{};
     const char* whisperComboUri = "";
     const char* destinationComboUri = "";
+    int whisperComboState=0, destinationComboState=0;
+    ChatSettingsLayout settings;
 };
 
 class UISourceCombo;

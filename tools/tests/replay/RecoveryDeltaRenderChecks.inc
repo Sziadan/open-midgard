@@ -132,7 +132,7 @@ void CheckRecoveryDeltaUi(QGuiApplication& app,QQuickView& view,QtUiState* uiSta
             const QRect rect=gauge->mapRectToScene(gauge->boundingRect()).toAlignedRect().intersected(qml.rect());
             return PixelsNear(qml,rect,ink);
         };
-        Require(inkCount(hpGauge,QColor(hp*4u<maxHp?"#ab4249":"#bd6266").rgb())>12&&inkCount(spGauge,QColor("#5788b9").rgb())>8,
+        Require(inkCount(hpGauge,QColor(hp*4u<maxHp?"#ab4249":"#ef8194").rgb())>12&&inkCount(spGauge,QColor("#67b5ed").rgb())>8,
             "actual QML HP/SP gauge rectangles contain no painted bar ink");
         Require(qml.save(output+QString("/recovery-delta-%1.qml.png").arg(label)),
             "save recovery-delta QML frame failed");

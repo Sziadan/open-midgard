@@ -54,9 +54,9 @@ void CheckSpecialItemNames(QGuiApplication& app,QQuickView& view,QtUiState* stat
     };
     const auto check=[&](const Case& test,const QString& name,const QString& prefix) {
         const QString fullName=(test.identified && test.refine && (test.type==4 || test.type==5)?QString("+%1 ").arg(test.refine):QString())+name;
-        const QString expectedHover=fullName+(test.type==0?": 3 ea":": 1 ea");
         QString expectedRow=fullName;
         if(test.itemId==1202)expectedRow.replace("Knife","Knife [4]").replace("Dagger","Dagger [4]");
+        const QString expectedHover=expectedRow+(test.type==0?": 3 ea":": 1 ea");
         UIItemInfoWnd detail;
         detail.SetItemInfo(*g_session.GetInventoryItemByIndex(3),0,0);detail.SetShow(1);
         UIItemInfoWnd::DisplayData detailData;
@@ -115,13 +115,13 @@ void CheckSpecialItemNames(QGuiApplication& app,QQuickView& view,QtUiState* stat
     Require(pendingDetail.GetDisplayDataForQt(&updatedDetail) && updatedDetail.name=="Maker's Knife [4]",
         "existing detailed item name did not update without item resend");pendingDetail.SetShow(0);
     shopui::ItemHoverInfo arrived;
-    Require(inventory.GetHoveredItemForQt(&arrived) && arrived.text=="Maker's Knife: 1 ea",
+    Require(inventory.GetHoveredItemForQt(&arrived) && arrived.text=="Maker's Knife [4]: 1 ea",
         "native stationary hover did not update on producer reply");
     Require(Native(inventory,0xffffffffu).save(output+"/producer-arrived-native-inventory.png"),"save arrived producer native frame failed");
     inventory.OnMouseMove(-100,-100);
     PopulateCommerceUi(state,mode,false);Frames(app,view);
     auto* currentName=Find(view.rootObject(),"commerceItemTooltipText");
-    Require(currentName && currentName->isVisible() && currentName->property("text").toString()=="Maker's Knife: 1 ea",
+    Require(currentName && currentName->isVisible() && currentName->property("text").toString()=="Maker's Knife [4]: 1 ea",
         "Qt stationary hover did not update on producer reply");
     check(delayed,"Maker's Knife","producer-arrived");
     // Replacing only the cache result must recompute names without another item packet.

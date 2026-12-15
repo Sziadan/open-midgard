@@ -73,8 +73,8 @@ public:
     bool GetQtBackgroundBitmap(const unsigned int** pixels, int* width, int* height);
     bool GetQtButtonBitmap(int index, const unsigned int** pixels, int* width, int* height);
 #if RO_ENABLE_QT6_UI
-    void DrawQtHexagon(QImage* image) const;
     void DrawQtPreview(QImage* image);
+    int GetQtPreviewAction() const { return m_preview.curAction; }
 #endif
     bool HandleQtMouseDown(int x, int y);
     bool HandleQtMouseUp(int x, int y);

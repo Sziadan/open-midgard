@@ -2,6 +2,7 @@ import QtQuick
 
 Item {
     id: window
+    objectName: "companionStatusPanel"
     required property var status
     RoTheme { id: theme }
     x: status.x
@@ -24,27 +25,23 @@ Item {
 
     Repeater {
         model: window.status.gauges
-        delegate: Rectangle {
+        delegate: RoGauge {
             required property var modelData
             required property int index
             x: modelData.x
             y: modelData.y
             width: modelData.width
             height: modelData.height
-            radius: 2
-            color: theme.gaugeTrack
-            Rectangle {
-                width: parent.modelData.filledWidth
-                height: parent.height
-                radius: 2
-                color: window.gaugeFill(parent.index)
-            }
+            maximum: width
+            value: modelData.filledWidth
+            fillColor: window.gaugeFill(index)
+            showText: false
         }
     }
 
     Repeater {
         model: window.status.texts
-        delegate: Text {
+        delegate: RoLabel {
             required property var modelData
             x: modelData.x
             y: modelData.y
@@ -55,6 +52,8 @@ Item {
             font.family: theme.fontFamily
             font.pixelSize: modelData.y < 16 ? theme.titleSize : 12
             font.weight: modelData.y < 16 ? Font.DemiBold : Font.Normal
+            fontSizeMode: Text.HorizontalFit
+            minimumPixelSize: 10
             elide: Text.ElideRight
             horizontalAlignment: modelData.rightAligned ? Text.AlignRight : Text.AlignLeft
         }
@@ -84,27 +83,18 @@ Item {
         }
     }
 
-    Rectangle {
+    RoField {
         readonly property var edit: window.status.nameEdit
         visible: edit.visible || false
         x: edit.x || 0
         y: edit.y || 0
         width: edit.width || 0
         height: edit.height || 0
-        radius: 3
-        color: edit.focused ? theme.rowSelected : theme.fieldFill
-        border.width: 1
-        border.color: edit.focused ? theme.focus : theme.fieldBorder
+        editing: !!edit.focused
         clip: true
-        Text {
-            anchors.fill: parent
-            anchors.leftMargin: 3
+        RoFieldText {
             text: parent.edit.text || ""
-            color: theme.ink
-            font.family: theme.fontFamily
-            font.pixelSize: 12
-            verticalAlignment: Text.AlignVCenter
-            elide: Text.ElideRight
+            elide: parent.editing ? Text.ElideLeft : Text.ElideRight
         }
     }
 }

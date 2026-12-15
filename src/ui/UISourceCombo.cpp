@@ -1,4 +1,5 @@
 #include "UISourceCombo.h"
+#include "PopupLayout.h"
 
 #include "ChatScrollBarUi.h"
 #include "UIWindowMgr.h"
@@ -27,6 +28,20 @@ UISourceCombo::~UISourceCombo()
     CancelPointerCapture();
     m_ownerSlot = nullptr;
     m_owner.Invalidate();
+}
+
+void UISourceCombo::AnchorTo(std::function<RECT()> field, bool preferAbove)
+{
+    m_field = std::move(field);
+    m_preferAbove = preferAbove;
+    RefreshPlacement();
+}
+
+void UISourceCombo::RefreshPlacement()
+{
+    if (!m_field) return;
+    const auto pt = popupLayout::place(m_field(), m_w, m_h, g_windowMgr.GetChatClientRect(), m_preferAbove);
+    Move(pt.x, pt.y);
 }
 
 SourceComboDisplay UISourceCombo::Display() const

@@ -727,3 +727,10 @@ tools/tests/dump_sdk_textures.cpp
 tools/tests/replay/CorpsePacketReplay.inc
 tools/tests/run_corpse_preview.ps1
 tools/tests/run_gr2_corpse_preview.ps1
+
+# Repeatable Qt GUI checks and their implementation inventory.
+!tools/qtui_preview/check-unification.ps1
+!docs/
+docs/*
+!docs/QT_GUI_UNIFICATION_PLAN.md
+!docs/QT_GUI_UNIFICATION_PROGRESS.md

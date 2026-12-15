@@ -1,3 +1,4 @@
+#include "core/SettingsIni.h"
 #include "UiMetrics.h"
 #include "StatusLayout.h"
 #include "UIStatusWnd.h"
@@ -308,7 +309,7 @@ UIStatusWnd::UIStatusWnd()
       m_lastDrawStateToken(0ull),
       m_hasDrawStateToken(false)
 {
-    Create(kWindowWidth, kWindowHeight);
+    Create(kWindowWidth, LoadSettingsIniInt("UIWindows", "StatusWndMini", 0) == 1 ? kMiniHeight : kWindowHeight);
     int savedX = 185;
     int savedY = 300;
     if (LoadUiWindowPlacement("StatusWnd", &savedX, &savedY)) {
@@ -583,7 +584,9 @@ void UIStatusWnd::OnMouseHover(int x, int y)
 
 void UIStatusWnd::StoreInfo()
 {
-    SaveUiWindowPlacement("StatusWnd", m_x, m_y);
+    SaveSettingsIniIntValues("UIWindows", {
+        {"StatusWndX", m_x}, {"StatusWndY", m_y}, {"StatusWndMini", IsMiniMode()}
+    });
 }
 
 bool UIStatusWnd::IsMiniMode() const
@@ -731,6 +734,7 @@ void UIStatusWnd::SetMiniMode(bool miniMode)
     LayoutChildren();
     RefreshIncrementButtons();
     Invalidate();
+    StoreInfo();
 }
 
 UIStatusWnd::DisplayData UIStatusWnd::BuildDisplayData() const

@@ -5,39 +5,40 @@ Item {
     property var windows: []
     Repeater {
         model: whispers.windows
-        delegate: Rectangle {
+        delegate: Item {
             id: window
             parent: whispers.parent
             required property var modelData
             required property int index
             objectName: "sourceWhisperWindow"+index
             x: modelData.x; y: modelData.y; width: modelData.width; height: modelData.height
-            visible: modelData.visible; z: modelData.layer; color: "#e6e6e6"; clip: true
-            Rectangle { width: parent.width; height: 17; color: "#5a646e" }
-            Text { x: 9; y: 2; width: parent.width-30; height: 15; clip: true; text: "With  "+window.modelData.title; color: "white"; textFormat: Text.PlainText; font.family: "Segoe UI"; font.pixelSize: 12 }
+            visible: modelData.visible; z: modelData.layer
+            RoTheme { id: theme }
+            RoFrame { anchors.fill: parent; titleLabel: windowCaption }
+            RoLabel { id: windowCaption; role: "title"; x: 9; y: 1; width: Math.max(0,parent.width-30); height: 15; clip: true; elide: Text.ElideRight; text: "With  "+window.modelData.title; color: theme.titleText; textFormat: Text.PlainText; font.family: theme.fontFamily; font.pixelSize: 12 }
             Rectangle {
                 readonly property var bounds: window.modelData.history
                 objectName: window.objectName+"History"
                 x: bounds.x; y: bounds.y; width: bounds.width; height: bounds.height
-                color: "white"; clip: true
+                color: theme.fieldFill; clip: true
                 Repeater {
                     model: window.modelData.rows
-                    delegate: Text {
+                    delegate: RoLabel {
                         required property var modelData; required property int index
                         objectName: window.objectName+"Row"+index
-                        x: 2; y: 3+index*14; width: parent.width-2-(window.modelData.scrollVisible?13:0); height: 14; clip: true
-                        text: modelData.text; color: modelData.color; textFormat: Text.PlainText; font.family: "Segoe UI"; font.pixelSize: 12
+                        x: theme.textInset; y: 3+index*14; width: Math.max(0, parent.width-2*x-(window.modelData.scrollVisible?13:0)); height: 14; clip: true
+                        text: modelData.text; color: modelData.color; textFormat: Text.PlainText; font.family: theme.fontFamily; font.pixelSize: 12
                     }
                 }
             }
-            Rectangle {
+            RoField {
                 readonly property var bounds: window.modelData.edit
                 objectName: window.objectName+"Edit"
-                x: bounds.x; y: bounds.y; width: bounds.width; height: bounds.height; color: "#fafafa"; clip: true
-                Text { text: window.modelData.input; color: "#222222"; textFormat: Text.PlainText; font.family: "Segoe UI"; font.pixelSize: 12 }
+                x: bounds.x; y: bounds.y; width: bounds.width; height: bounds.height; clip: true
+                RoFieldText { text: window.modelData.input; color: theme.ink; textFormat: Text.PlainText; font.family: theme.fontFamily; font.pixelSize: 12 }
             }
-            Text { x: window.modelData.close.x; y: 3; text: "x"; color: "white"; font.pixelSize: 12 }
-            Text { x: window.modelData.resizer.x; y: window.modelData.resizer.y; text: "/"; color: "#555555"; font.pixelSize: 12 }
+            RoChromeButton { x: window.modelData.close.x; y: 3; width: window.modelData.close.width || 12; height: 12; label: "X"; titleControl: true }
+            RoResizeGrip { x: window.modelData.resizer.x; y: window.modelData.resizer.y }
             RoSourceScrollBar {
                 trackBounds: window.modelData.scrollTrack; thumbBounds: window.modelData.scrollThumb
                 upBounds: window.modelData.scrollUp; downBounds: window.modelData.scrollDown

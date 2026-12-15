@@ -11,8 +11,8 @@ public:
     void OnKeyDown(int key) override;
     void StoreInfo() override;
     void Refresh();
-    void OpenMemberRank(u32 character, int x, int y);
-    void OpenEmblemChooser(std::vector<std::string> labels, std::function<void(int)> select);
+    void OpenMemberRank(u32 character, int x, int y, int width, int height);
+    void OpenEmblemChooser(int x, int y, std::vector<std::string> labels, std::function<void(int)> select);
     void CloseGuildCombo();
     UISourceCombo* GetGuildCombo() const { return m_rankCombo ? m_rankCombo : m_emblemCombo; }
     UISourceCombo* GetRankCombo() const { return m_rankCombo; }

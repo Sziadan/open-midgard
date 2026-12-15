@@ -19,7 +19,7 @@ void UIGuildWnd::SetShow(int show)
 void UIGuildWnd::OnKeyDown(int key){if(key==VK_ESCAPE)SetShow(0);}
 void UIGuildWnd::StoreInfo(){SaveUiWindowPlacement("GuildWnd",m_x,m_y);}
 void UIGuildWnd::Refresh(){SendRefreshRequests();}
-void UIGuildWnd::OpenMemberRank(u32 character, int x, int y)
+void UIGuildWnd::OpenMemberRank(u32 character, int x, int y, int width, int height)
 {
     const auto& guild = g_session.m_localGuild;
     const auto& info = g_session.m_guildWindow;
@@ -47,22 +47,22 @@ void UIGuildWnd::OpenMemberRank(u32 character, int x, int y)
         })) return;
         rankEdits.Stage(info, owner, guild.isMaster, character, positions[row]);
     };
-    m_rankCombo = new UISourceCombo(*this, m_rankCombo, 150, std::move(labels), 0, select);
-    g_windowMgr.ClampWindowToClient(&x, &y, m_rankCombo->m_w, m_rankCombo->m_h);
-    m_rankCombo->Move(x, y);
+    m_rankCombo = new UISourceCombo(*this, m_rankCombo, width, std::move(labels), 0, select);
+    m_rankCombo->AnchorTo([this, x, y, width, height] {
+        return RECT{m_x + x, m_y + y - height, m_x + x + width, m_y + y};
+    });
     g_windowMgr.m_children.push_back(m_rankCombo);
     Invalidate();
 }
-void UIGuildWnd::OpenEmblemChooser(std::vector<std::string> labels, std::function<void(int)> select)
+void UIGuildWnd::OpenEmblemChooser(int x, int y, std::vector<std::string> labels, std::function<void(int)> select)
 {
     if (!m_show || tab != 0 || labels.empty()) return;
     g_windowMgr.CloseSourceCombo();
     m_emblemCombo = new UISourceCombo(*this, m_emblemCombo, 160, std::move(labels), 0,
         [select = std::move(select)](int row, const std::string&) { select(row); }, nullptr, 10);
-    int x = m_x + m_w - 162;
-    int y = m_y + 87;
-    g_windowMgr.ClampWindowToClient(&x, &y, m_emblemCombo->m_w, m_emblemCombo->m_h);
-    m_emblemCombo->Move(x, y);
+    m_emblemCombo->AnchorTo([this, x, y] {
+        return RECT{m_x + x, m_y + y - 64, m_x + x + 64, m_y + y};
+    });
     g_windowMgr.m_children.push_back(m_emblemCombo);
     Invalidate();
 }

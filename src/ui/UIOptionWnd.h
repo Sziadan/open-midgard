@@ -60,6 +60,7 @@ public:
         int nextY = 0;
         int nextWidth = 0;
         int nextHeight = 0;
+        std::string section;
         std::string prevLabel;
         std::string nextLabel;
         std::string label;
@@ -124,7 +125,8 @@ public:
     UISourceCombo* GetSkinCombo() const { return m_skinCombo; }
 
 private:
-    void OpenSkinCombo();
+    RECT GetSkinFieldRect(int rowIndex) const;
+    void OpenSkinCombo(int rowIndex);
     UISourceCombo* m_skinCombo = nullptr;
     enum TabId {
         TabId_Game = 0,

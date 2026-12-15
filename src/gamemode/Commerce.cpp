@@ -328,9 +328,49 @@ ITEM_INFO item(const u8* p,bool equip,int size){
     }
     return i;
 }
-Window* window(const std::string& name){if(name=="cart")return &state.cart;if(name=="vending")return &state.vending;if(name=="trade")return &state.trade;if(name=="shop")return &state.shop;if(name=="mail")return &state.mail;if(name=="equipment")return &state.equipment;if(name=="mailInbox")return &state.mailInbox;return nullptr;}
+struct PanelPlacement {
+    const char* name;
+    const char* key;
+    Window State::*member;
+};
+constexpr PanelPlacement panels[] = {
+    {"cart", "CartWnd", &State::cart}, {"vending", "VendingWnd", &State::vending},
+    {"trade", "TradeWnd", &State::trade}, {"shop", "PlayerShopWnd", &State::shop},
+    {"mail", "MailComposeWnd", &State::mail}, {"equipment", "RemoteEquipWnd", &State::equipment},
+    {"mailInbox", "MailInboxWnd", &State::mailInbox}
+};
+const PanelPlacement* placement(const std::string& name)
+{
+    for (const auto& panel : panels) if (name == panel.name) return &panel;
+    return nullptr;
 }
-void Reset(){g_windowMgr.ForgetRemoteEquipmentSnap();state=State{};state.vending.x=800;state.trade.x=360;state.trade.width=380;state.trade.height=170;state.shop.x=420;state.mail.x=480;state.equipment.x=480;}
+Window* window(const std::string& name)
+{
+    const auto* panel = placement(name);
+    return panel ? &(state.*panel->member) : nullptr;
+}
+void ResetWindows()
+{
+    g_windowMgr.ForgetRemoteEquipmentSnap();
+    state = State{};
+    state.vending.x = 800;
+    state.trade.x = 360;
+    state.trade.width = 380;
+    state.trade.height = 170;
+    state.shop.x = 420;
+    state.mail.x = 480;
+    state.equipment.x = 480;
+}
+}
+void Reset()
+{
+    ResetWindows();
+    for (const auto& panel : panels) {
+        auto& frame = state.*panel.member;
+        if (LoadUiWindowPlacement(panel.key, &frame.x, &frame.y))
+            g_windowMgr.ClampWindowToClient(&frame.x, &frame.y, frame.width, frame.height);
+    }
+}
 void ResetForMapEntry(bool preserveVendingCancellation)
 {
     g_windowMgr.ForgetRemoteEquipmentSnap();
@@ -362,7 +402,7 @@ void ResetForMapEntry(bool preserveVendingCancellation)
     }
     const int inventoryTab = g_windowMgr.m_itemWnd
         ? g_windowMgr.m_itemWnd->GetCurrentTab() : g_windowMgr.GetInventoryTabSelection();
-    Reset();
+    ResetWindows();
     RefreshCartItemBindings();
     state.vendingOpenCanceled = vendingOpenCanceled;
     Window* windows[] = {&state.cart, &state.vending, &state.trade,
@@ -988,8 +1028,14 @@ bool Action(const Command& c){
         }
         return false;
     }
-    if(c.action=="finishWindowDrag" && c.to=="equipment" && state.equipment.visible){
-        g_windowMgr.EndRemoteEquipmentDrag();
+    if (c.action == "finishWindowDrag") {
+        const auto* panel = placement(c.to);
+        if (!panel) return false;
+        auto& frame = state.*panel->member;
+        if (!frame.visible) return false;
+        if (c.to == "equipment") g_windowMgr.EndRemoteEquipmentDrag();
+        g_windowMgr.ClampWindowToClient(&frame.x, &frame.y, frame.width, frame.height);
+        SaveUiWindowPlacement(panel->key, frame.x, frame.y);
         return true;
     }
     if(c.action=="inventoryTab"){

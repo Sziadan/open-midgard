@@ -15,7 +15,7 @@ Rectangle {
 
     radius: theme.buttonRadius
     color: emphasize
-        ? (editing ? "#ffffff" : theme.bodyTop)
+        ? (editing ? theme.fieldFill : theme.bodyTop)
         : fade(theme.fieldFill)
     border.width: emphasize && editing ? 2 : 1
     border.color: emphasize

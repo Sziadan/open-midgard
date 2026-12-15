@@ -42,11 +42,6 @@ constexpr int kCriticalMsgEffectType = 15;
 constexpr int kLuckyDodgeMsgEffectType = 17;
 constexpr float kAttachedActorSpriteDepthBias = 0.00015f;
 constexpr float kAttachedActorSpriteWorldWidthCells = 2.0f;
-constexpr float kAttachedActorDepthWorldBiasScale = 0.35f;
-constexpr float kAttachedActorDepthWorldBiasMin = 0.75f;
-constexpr float kAttachedActorDepthWorldBiasMax = 3.0f;
-constexpr float kAttachedActorDepthHeightBiasFactor = 0.45f;
-constexpr float kAttachedActorTopDepthForwardBiasScale = 0.85f;
 constexpr float kFallbackWorldTileSize = 5.0f;
 constexpr float kAttachedActorRenderLeashScale = 1.65f;
 constexpr float kAttachedActorRenderLagMs = 110.0f;
@@ -1570,7 +1565,6 @@ bool RenderAttachedActorSpriteWorldBillboard(const CMsgEffect& effect,
     }
 
     const int referenceWidth = (std::max)(1, static_cast<int>(referenceClipBox.right - referenceClipBox.left));
-    const int referenceHeight = (std::max)(1, static_cast<int>(referenceClipBox.bottom - referenceClipBox.top));
     const float worldTileSize = ResolveWorldTileSize(&g_world);
     const float actorZoom = effect.m_masterActor && effect.m_masterActor->m_zoom > 0.0f ? effect.m_masterActor->m_zoom : 1.0f;
     const float desiredWorldWidth = worldTileSize * (std::max)(0.5f, kAttachedActorSpriteWorldWidthCells * actorZoom);
@@ -1592,49 +1586,8 @@ bool RenderAttachedActorSpriteWorldBillboard(const CMsgEffect& effect,
         return false;
     }
 
-    vector3d eyeForward = Normalize3D(g_renderer.m_eyeForward);
-    if (std::fabs(eyeForward.x) < 0.0001f && std::fabs(eyeForward.y) < 0.0001f && std::fabs(eyeForward.z) < 0.0001f) {
-        eyeForward = { 0.0f, 0.0f, 1.0f };
-    }
-    vector3d flatForward = NormalizeXZ({ eyeForward.x, 0.0f, eyeForward.z });
-    if (std::fabs(flatForward.x) < 0.0001f && std::fabs(flatForward.z) < 0.0001f) {
-        flatForward = { 0.0f, 0.0f, 1.0f };
-    }
-
-    const vector3d depthUp = { 0.0f, -1.0f, 0.0f };
-    const float worldHeight = static_cast<float>(referenceHeight) * unitsPerPixel;
-    const float fullTopUnits = static_cast<float>((std::max)(0L, -static_cast<long>(referenceClipBox.top))) * unitsPerPixel;
-    const float fullBottomUnits = static_cast<float>((std::max)(0L, static_cast<long>(referenceClipBox.bottom))) * unitsPerPixel;
-    const float depthBiasWorld = (std::max)(kAttachedActorDepthWorldBiasMin,
-        (std::min)(kAttachedActorDepthWorldBiasMax, worldHeight * kAttachedActorDepthWorldBiasScale));
-    const vector3d depthAnchorBase = AddVector(renderPos, ScaleVector(depthUp, fullTopUnits * kAttachedActorDepthHeightBiasFactor));
-    const float baseTopForwardBiasWorld = depthBiasWorld
-        * kAttachedActorTopDepthForwardBiasScale
-        * kAttachedActorDepthHeightBiasFactor;
-
-    tlvertex3d projectedDepthBase = projectedBase;
-    {
-        const vector3d depthBiasedBase = AddVector(
-            AddVector(depthAnchorBase, ScaleVector(flatForward, -depthBiasWorld)),
-            ScaleVector(eyeForward, -baseTopForwardBiasWorld));
-        ProjectMsgEffectPoint(viewMatrix, depthBiasedBase, &projectedDepthBase);
-    }
-
-    tlvertex3d projectedDepthTop = projectedDepthBase;
-    {
-        const vector3d fullDepthTopCenter = AddVector(renderPos, ScaleVector(depthUp, fullTopUnits));
-        const vector3d depthBiasedTop = AddVector(
-            AddVector(fullDepthTopCenter, ScaleVector(flatForward, -depthBiasWorld)),
-            ScaleVector(eyeForward, -(depthBiasWorld * kAttachedActorTopDepthForwardBiasScale)));
-        ProjectMsgEffectPoint(viewMatrix, depthBiasedTop, &projectedDepthTop);
-    }
-
-    tlvertex3d projectedDepthBottom = projectedBase;
-    {
-        const vector3d fullDepthBottomCenter = AddVector(renderPos, ScaleVector(depthUp, -fullBottomUnits));
-        const vector3d depthBiasedBottom = AddVector(fullDepthBottomCenter, ScaleVector(flatForward, -depthBiasWorld));
-        ProjectMsgEffectPoint(viewMatrix, depthBiasedBottom, &projectedDepthBottom);
-    }
+    const UprightSpriteDepth spriteDepth(projectedBase.y, projectedBase.oow,
+        g_renderer.m_yoffset, g_renderer.m_vpc, viewMatrix.m[1][1], viewMatrix.m[1][2]);
 
     bool renderedAny = false;
     float clipSortOffset = 0.0f;
@@ -1706,15 +1659,9 @@ bool RenderAttachedActorSpriteWorldBillboard(const CMsgEffect& effect,
         face->srcAlphaMode = D3DBLEND_SRCALPHA;
         face->destAlphaMode = D3DBLEND_INVSRCALPHA;
 
-        projectedVerts[0].z = (std::max)(0.0f, projectedDepthTop.z - kAttachedActorSpriteDepthBias);
-        projectedVerts[0].oow = projectedDepthTop.oow;
-        projectedVerts[1].z = (std::max)(0.0f, projectedDepthTop.z - kAttachedActorSpriteDepthBias);
-        projectedVerts[1].oow = projectedDepthTop.oow;
-        projectedVerts[2].z = (std::max)(0.0f, projectedDepthBottom.z - kAttachedActorSpriteDepthBias);
-        projectedVerts[2].oow = projectedDepthBottom.oow;
-        projectedVerts[3].z = (std::max)(0.0f, projectedDepthBottom.z - kAttachedActorSpriteDepthBias);
-        projectedVerts[3].oow = projectedDepthBottom.oow;
         for (int index = 0; index < 4; ++index) {
+            projectedVerts[index].z = spriteDepth.at(projectedVerts[index].y);
+            projectedVerts[index].oow = projectedBase.oow;
             projectedVerts[index].color = color;
             projectedVerts[index].specular = 0xFF000000u;
         }

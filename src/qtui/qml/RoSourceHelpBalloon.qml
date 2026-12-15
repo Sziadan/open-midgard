@@ -10,29 +10,16 @@ Rectangle {
     height: helpData.height || 0
     z: helpData.layer || 0
     visible: helpData.visible || false
-    color: helpData.transparent ? "transparent" : "#88000000"
+    RoTheme { id: theme }
+    color: helpData.transparent ? "transparent" : theme.tooltipBackground
+    radius: theme.buttonRadius
+    border.width: helpData.transparent ? 0 : 1
+    border.color: theme.tooltipBorder
     clip: true
 
     Repeater {
         model: helpBalloon.helpData.lines || []
-        delegate: Text {
-            required property string modelData
-            required property int index
-            x: 7
-            y: 5 + index*((helpBalloon.helpData.lineHeight || 12)+4)
-            width: parent.width-8
-            height: helpBalloon.helpData.lineHeight || 12
-            clip: true
-            text: modelData
-            color: "black"
-            textFormat: Text.PlainText
-            font.family: "Segoe UI"
-            font.pixelSize: helpBalloon.helpData.fontPixels || 12
-        }
-    }
-    Repeater {
-        model: helpBalloon.helpData.lines || []
-        delegate: Text {
+        delegate: RoLabel {
             required property string modelData
             required property int index
             x: 6
@@ -41,9 +28,9 @@ Rectangle {
             height: helpBalloon.helpData.lineHeight || 12
             clip: true
             text: modelData
-            color: helpBalloon.helpData.fontColor || "white"
+            color: helpBalloon.helpData.fontColor || theme.titleText
             textFormat: Text.PlainText
-            font.family: "Segoe UI"
+            font.family: theme.fontFamily
             font.pixelSize: helpBalloon.helpData.fontPixels || 12
         }
     }

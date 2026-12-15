@@ -1,4 +1,5 @@
 #include "UIMakeCharWnd.h"
+#include "MakeCharLayout.h"
 
 #include "core/File.h"
 #include "render/DC.h"
@@ -48,20 +49,8 @@ constexpr int kMakeCharNameWidth = 100;
 constexpr int kMakeCharNameHeight = 18;
 constexpr int kMakeCharOkX = 483;
 constexpr int kMakeCharOkY = 318;
-constexpr int kMakeCharOkW = 44;
-constexpr int kMakeCharOkH = 22;
 constexpr int kMakeCharCancelX = 530;
 constexpr int kMakeCharCancelY = 318;
-constexpr int kMakeCharCancelW = 44;
-constexpr int kMakeCharCancelH = 22;
-constexpr int kMakeCharStatIds[6] = { 139, 142, 140, 144, 141, 143 };
-constexpr int kMakeCharStatX[6] = { 270, 270, 190, 349, 349, 190 };
-constexpr int kMakeCharStatY[6] = { 50, 244, 104, 190, 104, 190 };
-constexpr int kMakeCharHairIds[3] = { 161, 160, 213 };
-constexpr int kMakeCharHairX[3] = { 48, 130, 89 };
-constexpr int kMakeCharHairY[3] = { 135, 135, 101 };
-constexpr int kMakeCharSmallButtonW = 16;
-constexpr int kMakeCharSmallButtonH = 14;
 constexpr const char* kMakeCharStatBmp[6] = {
     "arw-str0.bmp",
     "arw-int0.bmp",
@@ -644,7 +633,7 @@ bool UIMakeCharWnd::GetMakeCharDisplay(MakeCharDisplay* out) const
 
 int UIMakeCharWnd::GetQtButtonCount() const
 {
-    return 11;
+    return makeCharLayout::buttonCount;
 }
 
 bool UIMakeCharWnd::GetQtButtonDisplayForQt(int index, QtButtonDisplay* out) const
@@ -653,50 +642,14 @@ bool UIMakeCharWnd::GetQtButtonDisplayForQt(int index, QtButtonDisplay* out) con
         return false;
     }
 
-    const unsigned int* pixels = nullptr;
-    int bitmapWidth = 0;
-    int bitmapHeight = 0;
-    const bool hasBitmap = const_cast<UIMakeCharWnd*>(this)->GetQtButtonBitmap(index, &pixels, &bitmapWidth, &bitmapHeight);
-    (void)pixels;
-    out->pressed = (index == m_pressedQtButtonIndex);
-
-    if (index < 6) {
-        out->id = kMakeCharStatIds[index];
-        out->x = m_x + kMakeCharStatX[index];
-        out->y = m_y + kMakeCharStatY[index];
-        out->width = hasBitmap ? bitmapWidth : kMakeCharSmallButtonW;
-        out->height = hasBitmap ? bitmapHeight : kMakeCharSmallButtonH;
-        out->label = "+";
-        return true;
-    }
-
-    if (index < 9) {
-        const int hairIndex = index - 6;
-        out->id = kMakeCharHairIds[hairIndex];
-        out->x = m_x + kMakeCharHairX[hairIndex];
-        out->y = m_y + kMakeCharHairY[hairIndex];
-        out->width = hasBitmap ? bitmapWidth : kMakeCharSmallButtonW;
-        out->height = hasBitmap ? bitmapHeight : kMakeCharSmallButtonH;
-        out->label = hairIndex == 0 ? "<" : (hairIndex == 1 ? ">" : "^");
-        return true;
-    }
-
-    if (index == 9) {
-        out->id = 118;
-        out->x = m_x + kMakeCharOkX;
-        out->y = m_y + kMakeCharOkY;
-        out->width = hasBitmap ? bitmapWidth : kMakeCharOkW;
-        out->height = hasBitmap ? bitmapHeight : kMakeCharOkH;
-        out->label = "OK";
-        return true;
-    }
-
-    out->id = 119;
-    out->x = m_x + kMakeCharCancelX;
-    out->y = m_y + kMakeCharCancelY;
-    out->width = hasBitmap ? bitmapWidth : kMakeCharCancelW;
-    out->height = hasBitmap ? bitmapHeight : kMakeCharCancelH;
-    out->label = "Cancel";
+    const auto& button = makeCharLayout::buttons[index];
+    out->id = button.id;
+    out->x = m_x + button.x;
+    out->y = m_y + button.y;
+    out->width = button.width;
+    out->height = button.height;
+    out->pressed = index == m_pressedQtButtonIndex;
+    out->label = button.label;
     return true;
 }
 
@@ -913,45 +866,6 @@ void UIMakeCharWnd::DrawHexagon(HDC hdc) const
 }
 
 #if RO_ENABLE_QT6_UI
-void UIMakeCharWnd::DrawQtHexagon(QImage* image) const
-{
-    if (!image || image->isNull()) {
-        return;
-    }
-
-    static const int kMaxX[6] = { 288, 356, 356, 288, 220, 220 };
-    static const int kMaxY[6] = {  86, 126, 206, 244, 206, 126 };
-    static const int kStatMap[6] = { 0, 2, 5, 3, 4, 1 };
-    static const QPoint kCenter(288, 166);
-
-    QPoint maxPoints[6];
-    QPoint valuePoints[6];
-    for (int i = 0; i < 6; ++i) {
-        const int statValue = (std::max)(0, (std::min)(m_stats[kStatMap[i]], 9));
-        maxPoints[i] = QPoint(kMaxX[i], kMaxY[i]);
-        valuePoints[i] = QPoint(
-            statValue * (kMaxX[i] - kCenter.x()) / 9 + kCenter.x(),
-            statValue * (kMaxY[i] - kCenter.y()) / 9 + kCenter.y());
-    }
-
-    QPainter painter(image);
-    painter.setRenderHint(QPainter::Antialiasing, false);
-
-    painter.setPen(QPen(QColor(140, 105, 82), 1));
-    painter.setBrush(Qt::NoBrush);
-    painter.drawPolygon(maxPoints, 6);
-
-    painter.setPen(QPen(QColor(0xA0, 0x60, 0x20), 1));
-    painter.setBrush(QBrush(QColor(0xCE, 0x97, 0x7C)));
-    painter.drawPolygon(valuePoints, 6);
-
-    painter.setPen(QPen(QColor(160, 120, 90), 1));
-    painter.setBrush(Qt::NoBrush);
-    for (int i = 0; i < 6; ++i) {
-        painter.drawLine(kCenter, maxPoints[i]);
-    }
-}
-
 void UIMakeCharWnd::DrawQtPreview(QImage* image)
 {
     if (!image || image->isNull()) {
@@ -1153,7 +1067,7 @@ void UIMakeCharWnd::DrawPreview(HDC hdc, const PreviewState& preview)
 
 void UIMakeCharWnd::OnProcess()
 {
-    constexpr DWORD kPreviewFrameIntervalMs = 160;
+    constexpr DWORD kPreviewFrameIntervalMs = 250; // Eight directions in two seconds.
     bool previewFrameChanged = false;
     const DWORD now = GetTickCount();
     if (m_lastPreviewAdvanceTick == 0) {

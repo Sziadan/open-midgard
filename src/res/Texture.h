@@ -34,6 +34,11 @@ public:
 
 class CTexture : public CSurface {
 public:
+    // One bit per source texel for CPU-side sprite/map visibility tests.
+    void SetCoverageMask(const unsigned int* pixels, int width, int height, unsigned threshold);
+    bool CoversUV(float u, float v) const;
+    std::vector<unsigned int> m_coverageMask;
+    int m_maskWidth = 0, m_maskHeight = 0;
     CTexture(unsigned int w = 0, unsigned int h = 0, PixelFormat pf = PF_DEFAULT);
     CTexture(unsigned int w, unsigned int h, PixelFormat pf, IDirectDrawSurface7* pSurface);
     virtual ~CTexture();

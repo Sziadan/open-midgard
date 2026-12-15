@@ -4,15 +4,19 @@ import QtQuick.Shapes
 Item {
     id: glyph
     property string icon: ""
-    property color ink: "#25313c"
-    property color paper: "#fafaf8"
+    RoTheme { id: theme }
+    property color ink: theme.ink
+    property color paper: theme.button
     readonly property var paths: ({
+        music: '<path d="M5 11V4l8-2v8M5 6l8-2"/><circle cx="3" cy="12" r="2"/><circle cx="11" cy="10" r="2"/>',
+        sound: '<path d="M2 6h3l4-3v10l-4-3H2zM11 6q2 2 0 4M13 4q4 4 0 8"/>',
         close: '<path d="m4 4 8 8M12 4l-8 8"/>',
         minimize: '<path d="M3 9h10"/>',
         expand: '<path d="m3 5 5 5 5-5"/>',
         compact: '<rect x="2" y="2" width="4" height="4" rx=".5"/><rect x="10" y="2" width="4" height="4" rx=".5"/><rect x="2" y="10" width="4" height="4" rx=".5"/><rect x="10" y="10" width="4" height="4" rx=".5"/>',
         details: '<path d="M6 3h8M6 8h8M6 13h8M2 3h1M2 8h1M2 13h1"/>',
         status: '<rect x="1" y="2" width="14" height="12" rx="1.5"/><circle cx="5" cy="6" r="1.5"/><path d="M3 12v-1a2 2 0 0 1 4 0v1M10 5h3M10 8h3M10 11h2"/>',
+        filter: '<path d="M1 3H15L9.5 9V13L6.5 15V9Z"/>',
         option: '<path d="m6.5 1-.4 1.8-1.5.9-1.8-.6-1.5 2.6 1.4 1.2v1.9l-1.4 1.3 1.5 2.6 1.8-.6 1.5.9.4 1.8h3l.4-1.8 1.5-.9 1.8.6 1.5-2.6-1.4-1.3V6.9l1.4-1.2-1.5-2.6-1.8.6-1.5-.9L9.5 1z"/><circle cx="8" cy="8" r="2.3"/>',
         items: '<path d="M5 3V1.5h6V3M3 14V6c0-4 10-4 10 0v8zM3 6l5 2 5-2"/><rect x="5" y="10" width="6" height="3" rx=".5"/>',
         equip: '<path d="m5 1.5 1.5 1.5h3L11 1.5 15 5l-2.5 3-1-1v7.5h-7V7l-1 1L1 5zM6 5l2 1 2-1M6 12h4"/>',

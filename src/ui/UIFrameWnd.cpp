@@ -23,11 +23,15 @@ void UIFrameWnd::Move(int x, int y)
 
 void UIFrameWnd::OnLBtnDown(int x, int y)
 {
-    constexpr int kTitleBarHeight = uiMetrics::titleHeight;
+    BeginTitleDrag(x, y, uiMetrics::titleHeight);
+}
+
+void UIFrameWnd::BeginTitleDrag(int x, int y, int titleHeight)
+{
     if (m_show == 0) {
         return;
     }
-    if (x < m_x || x >= m_x + m_w || y < m_y || y >= m_y + kTitleBarHeight) {
+    if (x < m_x || x >= m_x + m_w || y < m_y || y >= m_y + titleHeight) {
         return;
     }
 

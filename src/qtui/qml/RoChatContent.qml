@@ -2,11 +2,17 @@ import QtQuick
 
 Item {
     id: chat
+    RoTheme { id: theme }
     property int fontPixelSize: 13
-    property color ink: "#ece1cc"
+    property color historyColor: theme.transcript
     property var sourceRects: ({})
     property bool expanded: true
 
+    Rectangle {
+        visible: chat.expanded
+        x: 1; y: pane.y; width: parent.width - 2; height: pane.height
+        color: chat.historyColor
+    }
     Rectangle {
         id: pane
         objectName: "chatHistoryPane"
@@ -14,7 +20,7 @@ Item {
         x: bounds.x || 0; y: bounds.y || 0
         width: bounds.width || 0; height: bounds.height || 0
         visible: chat.expanded
-        color: "#14110e"; border.color: "#806c49"; clip: true
+        color: "transparent"; clip: true
         Item {
             id: transcript
             objectName: "chatTranscript"
@@ -23,15 +29,15 @@ Item {
             clip: true
             Repeater {
                 model: uiState.chatWindowLines || []
-                delegate: Text {
+                delegate: RoLabel {
                     required property var modelData
                     required property int index
                     objectName: "sourceChatRow" + index
-                    x: 2; y: index * 14 + 3
-                    width: transcript.width - 2; height: 18
+                    x: theme.textInset; y: index * 14 + 3
+                    width: Math.max(0, transcript.width - 2 * x); height: 18
                     text: modelData.text; textFormat: Text.PlainText
                     color: modelData.color
-                    font.family: "Noto Sans"; font.pixelSize: chat.fontPixelSize
+                    font.family: theme.fontFamily; font.pixelSize: chat.fontPixelSize
                     wrapMode: Text.NoWrap; clip: true
                 }
             }
@@ -52,23 +58,23 @@ Item {
         property string sourceText: ""
         property bool inputActive: false
         property alias editor: edit
-        height: 28
+        height: 30
         emphasize: true
         editing: inputActive
         TextInput {
             id: edit
             objectName: field.fieldId === 1 ? "chatWhisperEditor" : "chatMessageEditor"
             anchors.fill: parent
-            anchors.leftMargin: 8
-            anchors.rightMargin: 8
+            anchors.leftMargin: theme.textInset
+            anchors.rightMargin: theme.textInset
             verticalAlignment: TextInput.AlignVCenter
-            color: field.fieldId !== 2 ? "#241e15"
+            color: field.fieldId !== 2 ? theme.ink
                 : (uiState.chatWindowUi.talkType === 1 ? "#800080"
-                : uiState.chatWindowUi.talkType === 2 ? "#008080" : "#241e15")
-            font.family: "Noto Sans"
+                : uiState.chatWindowUi.talkType === 2 ? "#008080" : theme.ink)
+            font.family: theme.fontFamily
             font.pixelSize: chat.fontPixelSize
-            selectionColor: "#496b95"
-            selectedTextColor: "white"
+            selectionColor: theme.focus
+            selectedTextColor: theme.selectionText
             selectByMouse: true
             persistentSelection: true
             clip: true
@@ -86,15 +92,19 @@ Item {
             Keys.onUpPressed: { if (!inputMethodComposing) uiState.chatKey(38) }
             Keys.onDownPressed: { if (!inputMethodComposing) uiState.chatKey(40) }
         }
-        Text {
+        RoLabel {
             anchors.left: parent.left
-            anchors.leftMargin: 8
+            anchors.leftMargin: theme.textInset
             anchors.verticalCenter: parent.verticalCenter
-            text: "To"
-            color: "#746b5c"
-            visible: field.fieldId === 1 && edit.text.length === 0 && !edit.activeFocus
-            font.family: "Noto Sans"
-            font.pixelSize: chat.fontPixelSize
+            width: parent.width - 2 * theme.textInset
+            elide: Text.ElideRight
+            text: field.fieldId === 1 ? "Whisper to" : uiState.chatWindowWhisperTargetText.length > 0
+                ? "Whisper…" : uiState.chatWindowUi.talkType === 1 ? "Party message…"
+                : uiState.chatWindowUi.talkType === 2 ? "Guild message…" : "Message…"
+            color: theme.muted
+            visible: edit.text.length === 0 && !edit.activeFocus && !edit.inputMethodComposing
+            font.family: theme.fontFamily
+            font.pixelSize: Math.min(13, chat.fontPixelSize)
         }
         onSourceTextChanged: if (edit.text !== sourceText) edit.text = sourceText
         onInputActiveChanged: {
@@ -109,7 +119,7 @@ Item {
         x: chat.sourceRects.whisper ? chat.sourceRects.whisper.x : 0
         y: chat.sourceRects.whisper ? chat.sourceRects.whisper.y : parent.height - height
         width: chat.sourceRects.whisper ? chat.sourceRects.whisper.width : 126
-        height: chat.sourceRects.whisper ? chat.sourceRects.whisper.height : 28
+        height: chat.sourceRects.whisper ? chat.sourceRects.whisper.height : 30
         fieldId: 1
         sourceText: uiState.chatWindowWhisperTargetText
         inputActive: uiState.chatWindowWhisperInputActive
@@ -120,32 +130,22 @@ Item {
         x: chat.sourceRects.message ? chat.sourceRects.message.x : 134
         y: chat.sourceRects.message ? chat.sourceRects.message.y : parent.height - height
         width: chat.sourceRects.message ? chat.sourceRects.message.width : parent.width - x
-        height: chat.sourceRects.message ? chat.sourceRects.message.height : 28
+        height: chat.sourceRects.message ? chat.sourceRects.message.height : 30
         sourceText: uiState.chatWindowInputText
         inputActive: uiState.chatWindowMessageInputActive
     }
     Repeater {
         model: [chat.sourceRects.whisperComboButton || ({}), chat.sourceRects.destinationComboButton || ({})]
-        delegate: Rectangle {
+        delegate: RoDropDown {
             required property var modelData
-            x: modelData.x || 0
-            y: modelData.y || 0
-            width: modelData.width || 0
-            height: modelData.height || 0
+            required property int index
+            objectName: "sourceChatComboButton"+index
+            x: modelData.x || 0; y: modelData.y || 0
+            width: modelData.width || 0; height: modelData.height || 0
             visible: width > 0 && height > 0
-            color: modelData.image ? "transparent" : "#e8e8e8"
-            Image {
-                anchors.fill: parent
-                source: modelData.image || ""
-                smooth: false
-            }
-            Text {
-                anchors.centerIn: parent
-                visible: !modelData.image
-                text: "v"
-                color: "#241e15"
-                font.pixelSize: 11
-            }
+            arrowOnly: true
+            hovered: modelData.state === 1
+            pressed: modelData.state === 2
         }
     }
 }

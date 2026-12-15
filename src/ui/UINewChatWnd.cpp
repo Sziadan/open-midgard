@@ -61,20 +61,27 @@ constexpr int kChatDefaultWindowWidth = 600;
 constexpr int kChatLineHeight = 14;
 constexpr int kChatPanelPadding = 10;
 constexpr int kChatMessageGap = 0;
-constexpr int kChatDefaultWindowHeight = ro::chat::HeightForState(7);
+constexpr int kHeaderHeight = 26;
+constexpr int kEditorSize = 30;
+constexpr int kEditorInset = 6;
+constexpr int kComposerHeight = kEditorSize + 2 * kEditorInset;
+// Preserve the source history capacity and resize-message units at each step.
+constexpr int kSourceChromeHeight = 44;
+constexpr int kExtraChrome = kHeaderHeight + kComposerHeight - kSourceChromeHeight;
+constexpr int ChatHeight(int state)
+{
+    return state == 0 ? kComposerHeight : ro::chat::HeightForState(state) + kExtraChrome;
+}
+constexpr int kChatDefaultWindowHeight = ChatHeight(7);
 constexpr int kChatWindowMinWidth = 360;
-constexpr int kChatWindowMinHeight = 24;
+constexpr int kChatWindowMinHeight = kComposerHeight;
 
 constexpr int kChatResizeBorder = 6;
 constexpr int kChatScrollbarWidth = 8;
 constexpr int kChatScrollbarGap = 4;
 constexpr int kChatTabGap = 6;
-constexpr int kChatConfigPanelWidth = 336;
-constexpr int kChatConfigPanelHeight = 280;
-constexpr int kChatConfigListWidth = 92;
-constexpr int kChatConfigButtonHeight = 28;
-constexpr int kChatConfigButtonGap = 8;
-constexpr int kChatSliderTrackHeight = 8;
+constexpr int kChatConfigPanelWidth = 304;
+constexpr int kChatConfigPanelHeight = 238;
 constexpr int kChatSliderThumbWidth = 14;
 constexpr int kChatFontSizeMin = 11;
 constexpr int kChatFontSizeMax = 18;
@@ -182,18 +189,7 @@ struct ChatLayoutRects {
     RECT whisperComboButton;
     RECT destinationComboButton;
     RECT configPanel;
-    std::array<RECT, kChatTabCount> configTabs;
-    RECT fontMinusButton;
-    RECT fontPlusButton;
-    RECT fontValue;
-    RECT transparencyValue;
-    RECT transparencyTrack;
-    RECT transparencyThumb;
-    RECT transparencyIdleValue;
-    RECT transparencyIdleTrack;
-    RECT transparencyIdleThumb;
-    std::array<RECT, kChatFilterCount> filterButtons;
-    RECT resetButton;
+    ChatSettingsLayout settings;
 };
 
 int ClampChatFontPixelSize(int value)
@@ -457,127 +453,49 @@ ChatLayoutRects BuildChatLayoutRects(int x, int y, int w, int h, int titleWidth,
     ChatLayoutRects rects{};
     rects.panel = { x, y, x + w, y + h };
 
-    const bool expanded = h > 24;
-    rects.header = {x + 5, y, x + w - 3, y + (expanded ? 16 : 0)};
-    rects.gearButton = expanded ? RECT{x + w - 18, y + 1, x + w - 4, y + 15} : RECT{};
-    rects.stickButton = expanded ? RECT{x + w - 36, y + 1, x + w - 22, y + 15} : RECT{};
-    rects.tabs[0] = expanded ? RECT{x + 1, y + 1, x + titleWidth - 1, y + 18} : RECT{};
-    rects.tabs[1] = expanded ? RECT{x + titleWidth + 2, y + 1, x + 2 * titleWidth - 1, y + 18} : RECT{};
-    // Primary Create is600 wide, with90x16 whisper at6 and460x16 common
-    // at110. Preserve those columns; the modern custom width scales the common
-    // field while retaining the original30px right control band.
-    rects.whisperInput = {x + 6, y + h - 20, x + 96, y + h - 4};
-    rects.messageInput = {x + 110, y + h - 20, x + w - 30, y + h - 4};
-    rects.whisperComboButton = {x + 97, y + h - 21, x + 105, y + h - 3};
-    rects.destinationComboButton = {x + w - 28, y + h - 17, x + w - 17, y + h - 6};
-    rects.history = {x + 5, y + (expanded ? 18 : 0), x + w - 3, y + (expanded ? 18 + historyHeight : 0)};
+    const bool expanded = h > kComposerHeight;
+    const int top = y + (expanded ? kHeaderHeight : 0);
+    rects.header = {x, y, x + w, top};
+    if (expanded) {
+        rects.gearButton = {x + w - 25, y + 3, x + w - 5, y + 23};
+        rects.stickButton = {x + w - 48, y + 3, x + w - 28, y + 23};
+        rects.tabs[0] = {x + 5, y + 3, x + titleWidth + 3, top};
+        rects.tabs[1] = {x + titleWidth + 6, y + 3, x + 2 * titleWidth + 4, top};
+    }
+    const int left = x + kEditorInset, right = x + w - kEditorInset;
+    const int bottom = y + h - kEditorInset, inputY = bottom - kEditorSize;
+    const int targetEnd = left + std::clamp(w / 5, 90, 132);
+    const int whisperEnd = targetEnd + 3 + kEditorSize;
+    rects.whisperInput = {left, inputY, targetEnd, bottom};
+    rects.whisperComboButton = {targetEnd + 3, inputY, whisperEnd, bottom};
+    rects.messageInput = {whisperEnd + 7, inputY, right - kEditorSize - 3, bottom};
+    rects.destinationComboButton = {right - kEditorSize, inputY, right, bottom};
+    rects.history = {x + 5, top, x + w - 3, top + (expanded ? historyHeight : 0)};
 
     const RECT clientRect = GetChatLogicalClientRect();
-    rects.configPanel = {
-        rects.panel.right + 10,
-        rects.panel.top,
-        rects.panel.right + 10 + kChatConfigPanelWidth,
-        rects.panel.top + kChatConfigPanelHeight
-    };
-    if (rects.configPanel.right > clientRect.right - 8) {
-        rects.configPanel.left = (std::max)(8, static_cast<int>(rects.panel.right) - kChatConfigPanelWidth);
-        rects.configPanel.right = rects.configPanel.left + kChatConfigPanelWidth;
+    const int maxX = (std::max)(0, static_cast<int>(clientRect.right) - kChatConfigPanelWidth - 6);
+    const int maxY = (std::max)(0, static_cast<int>(clientRect.bottom) - kChatConfigPanelHeight - 6);
+    int panelX = x + w + 8, panelY = y;
+    if (panelX > maxX) {
+        if (x >= kChatConfigPanelWidth + 8) panelX = x - kChatConfigPanelWidth - 8;
+        else {
+            panelX = x + w - kChatConfigPanelWidth;
+            if (y >= kChatConfigPanelHeight + 6) panelY = y - kChatConfigPanelHeight - 6;
+            else if (y + h + 6 <= maxY) panelY = y + h + 6;
+        }
     }
-    if (rects.configPanel.bottom > clientRect.bottom - 8) {
-        rects.configPanel.top = (std::max)(8, static_cast<int>(clientRect.bottom) - 8 - kChatConfigPanelHeight);
-        rects.configPanel.bottom = rects.configPanel.top + kChatConfigPanelHeight;
-    }
-
-    const int configLeft = rects.configPanel.left + 12;
-    const int configTabsTop = rects.configPanel.top + 72;
-    for (int index = 0; index < kChatTabCount; ++index) {
-        const int rowTop = configTabsTop + index * (kChatConfigButtonHeight + 6);
-        rects.configTabs[static_cast<size_t>(index)] = {
-            configLeft,
-            rowTop,
-            configLeft + kChatConfigListWidth,
-            rowTop + kChatConfigButtonHeight
-        };
-    }
-
-    const int editorLeft = rects.configPanel.left + 120;
-    rects.fontValue = {
-        editorLeft,
-        rects.configPanel.top + 72,
-        rects.configPanel.right - 12,
-        rects.configPanel.top + 72 + kChatConfigButtonHeight
-    };
-    rects.fontMinusButton = {
-        rects.configPanel.right - 76,
-        rects.fontValue.top,
-        rects.configPanel.right - 48,
-        rects.fontValue.bottom
-    };
-    rects.fontPlusButton = {
-        rects.configPanel.right - 40,
-        rects.fontValue.top,
-        rects.configPanel.right - 12,
-        rects.fontValue.bottom
-    };
-
-    rects.transparencyValue = {
-        editorLeft,
-        rects.configPanel.top + 128,
-        rects.configPanel.right - 12,
-        rects.configPanel.top + 128 + kChatConfigButtonHeight
-    };
-    rects.transparencyTrack = {
-        rects.configPanel.left + 130,
-        rects.configPanel.top + 168,
-        rects.configPanel.right - 22,
-        rects.configPanel.top + 168 + kChatSliderTrackHeight
-    };
-    rects.transparencyThumb = {
-        rects.transparencyTrack.left,
-        rects.transparencyTrack.top - 5,
-        rects.transparencyTrack.left + kChatSliderThumbWidth,
-        rects.transparencyTrack.bottom + 5
-    };
-    rects.transparencyIdleValue = {
-        editorLeft,
-        rects.configPanel.top + 212,
-        rects.configPanel.right - 12,
-        rects.configPanel.top + 212 + kChatConfigButtonHeight
-    };
-    rects.transparencyIdleTrack = {
-        rects.configPanel.left + 130,
-        rects.configPanel.top + 252,
-        rects.configPanel.right - 22,
-        rects.configPanel.top + 252 + kChatSliderTrackHeight
-    };
-    rects.transparencyIdleThumb = {
-        rects.transparencyIdleTrack.left,
-        rects.transparencyIdleTrack.top - 5,
-        rects.transparencyIdleTrack.left + kChatSliderThumbWidth,
-        rects.transparencyIdleTrack.bottom + 5
-    };
-
-    const int filterWidth = ((rects.configPanel.right - 12) - editorLeft - kChatConfigButtonGap) / 2;
-    const int filtersTop = rects.configPanel.top + 300;
-    for (int index = 0; index < kChatFilterCount; ++index) {
-        const int column = index % 2;
-        const int row = index / 2;
-        const int left = editorLeft + column * (filterWidth + kChatConfigButtonGap);
-        const int top = filtersTop + row * (kChatConfigButtonHeight + 8);
-        rects.filterButtons[static_cast<size_t>(index)] = {
-            left,
-            top,
-            left + filterWidth,
-            top + kChatConfigButtonHeight
-        };
-    }
-    rects.resetButton = {
-        rects.configPanel.right - 116,
-        rects.configPanel.bottom - 40,
-        rects.configPanel.right - 12,
-        rects.configPanel.bottom - 12
-    };
-    rects.resetButton = {};
+    panelX = std::clamp(panelX, 0, maxX);
+    panelY = std::clamp(panelY, 0, maxY);
+    rects.configPanel = {panelX, panelY, panelX + kChatConfigPanelWidth, panelY + kChatConfigPanelHeight};
+    // Local control rectangles are shared with the passive Qt settings panel.
+    auto& settings = rects.settings;
+    settings.close = {277, 6, 297, 26};
+    settings.tabs[0] = {12, 43, 149, 71};
+    settings.tabs[1] = {155, 43, 292, 71};
+    settings.smaller = {186, 83, 214, 111};
+    settings.larger = {254, 83, 282, 111};
+    settings.focused = {22, 151, 282, 175};
+    settings.idle = {22, 201, 282, 225};
     return rects;
 }
 
@@ -634,6 +552,8 @@ UINewChatWnd::UINewChatWnd()
     Create(initialWidth, initialHeight);
 
     RestoreSourcePlacement();
+    m_savedExpansionState = LoadSettingsIniInt(kChatWndSection, "ExpandedState", 1);
+    if (m_savedExpansionState < 1 || m_savedExpansionState > 15) m_savedExpansionState = 1;
     RefreshSkin(ReadSelectedUiSkin());
 }
 
@@ -667,6 +587,7 @@ UIWindow* UINewChatWnd::GetSourceCombo() const { return m_sourceCombo; }
 
 SourceComboDisplay UINewChatWnd::GetSourceComboDisplay() const
 {
+    if (m_sourceCombo) m_sourceCombo->RefreshPlacement();
     return m_sourceCombo ? m_sourceCombo->Display() : SourceComboDisplay{};
 }
 
@@ -727,8 +648,16 @@ void UINewChatWnd::OpenSourceCombo(int button)
         }
         Invalidate();
     };
-    m_sourceCombo = new UISourceCombo(*this, m_sourceCombo, 112, std::move(rows), selection, select, DrawChatComboLabel);
-    m_sourceCombo->Move(m_x + (button == kWhisperComboButton ? 1 : m_w - 114), m_y + m_h - 23 - m_sourceCombo->m_h);
+    const auto controls = GetLayoutDisplay();
+    const int listWidth = button == kWhisperComboButton
+        ? controls.whisperComboButton.right - controls.whisperInput.left : 128;
+    m_sourceCombo = new UISourceCombo(*this, m_sourceCombo, listWidth, std::move(rows), selection, select, DrawChatComboLabel);
+    m_sourceCombo->AnchorTo([this, button] {
+        const auto layout = BuildChatLayoutRects(m_x, m_y, m_w, m_h, m_sourceTitleWidth, m_sourceViewHeights[m_sourceTab]);
+        auto field = button == kWhisperComboButton ? layout.whisperComboButton : layout.destinationComboButton;
+        field.left = button == kWhisperComboButton ? layout.whisperInput.left : field.right - m_sourceCombo->m_w;
+        return field;
+    }, true);
     g_windowMgr.m_children.push_back(m_sourceCombo);
     Invalidate();
 }
@@ -819,17 +748,16 @@ void UINewChatWnd::LoadSettings(int* outWindowWidth, int* outWindowHeight)
 
 void UINewChatWnd::SaveSettings() const
 {
-    SaveSettingsIniInt(kChatWndSection, kChatFontSizeValue, m_fontPixelSize);
-    SaveSettingsIniInt(kChatWndSection, kChatWindowOpacityValue, m_windowOpacityPercent);
-    SaveSettingsIniInt(kChatWndSection, kChatWindowIdleOpacityValue, m_idleOpacityPercent);
-    SaveSettingsIniInt(kChatWndSection, kChatWindowWidthValue, m_w);
-    SaveSettingsIniInt(kChatWndSection, kChatActiveTabValue, m_activeTab);
-
-    char keyName[32] = {};
+    std::vector<std::pair<std::string,int>> settings{
+        {kChatFontSizeValue, m_fontPixelSize}, {kChatWindowOpacityValue, m_windowOpacityPercent},
+        {kChatWindowIdleOpacityValue, m_idleOpacityPercent}, {kChatWindowWidthValue, m_w},
+        {kChatActiveTabValue, m_activeTab}, {"ExpandedState", m_expansionState ? m_expansionState : m_savedExpansionState}
+    };
     for (int index = 0; index < kChatTabCount; ++index) {
-        std::snprintf(keyName, sizeof(keyName), "%s%d", kChatTabMaskPrefix, index);
-        SaveSettingsIniInt(kChatWndSection, keyName, static_cast<int>(m_tabChannelMasks[static_cast<size_t>(index)]));
+        settings.emplace_back(std::string(kChatTabMaskPrefix) + std::to_string(index),
+            static_cast<int>(m_tabChannelMasks[static_cast<size_t>(index)]));
     }
+    SaveSettingsIniIntValues(kChatWndSection, settings);
 }
 
 bool UINewChatWnd::ReceiveSourceNotice(const char* text, u32 uiRgb, ro::chat::NoticeRoute route,
@@ -1344,57 +1272,36 @@ bool UINewChatWnd::HandlePointerDown(int x, int y)
     }
 
     if (m_configVisible != 0 && RectIsValid(layout.configPanel) && PointInRectXY(layout.configPanel, x, y)) {
+        const int px = x - layout.configPanel.left, py = y - layout.configPanel.top;
+        const auto& settings = layout.settings;
+        if (PointInRectXY(settings.close, px, py)) {
+            SetConfigVisible(false);
+            return true;
+        }
         for (int index = 0; index < GetTabCount(); ++index) {
-            if (PointInRectXY(layout.configTabs[static_cast<size_t>(index)], x, y)) {
+            if (PointInRectXY(settings.tabs[index], px, py)) {
                 SelectSourceTab(index);
                 return true;
             }
         }
-        if (PointInRectXY(layout.fontMinusButton, x, y)) {
+        if (PointInRectXY(settings.smaller, px, py)) {
             m_fontPixelSize = ClampChatFontPixelSize(m_fontPixelSize - 1);
             SaveSettings();
             RefreshVisibleLines(GetTickCount());
             Invalidate();
             return true;
         }
-        if (PointInRectXY(layout.fontPlusButton, x, y)) {
+        if (PointInRectXY(settings.larger, px, py)) {
             m_fontPixelSize = ClampChatFontPixelSize(m_fontPixelSize + 1);
             SaveSettings();
             RefreshVisibleLines(GetTickCount());
             Invalidate();
             return true;
         }
-        if (PointInRectXY(layout.transparencyValue, x, y) || PointInRectXY(layout.transparencyTrack, x, y)) {
-            m_transparencyDragActive = 1;
-            UpdateWindowOpacityFromPointer(x, layout.transparencyTrack, false);
-            return true;
-        }
-        if (PointInRectXY(layout.transparencyIdleValue, x, y) || PointInRectXY(layout.transparencyIdleTrack, x, y)) {
-            m_transparencyDragActive = 2;
-            UpdateWindowOpacityFromPointer(x, layout.transparencyIdleTrack, true);
-            return true;
-        }
-        for (int index = 0; index < GetFilterOptionCount(); ++index) {
-            if (PointInRectXY(layout.filterButtons[static_cast<size_t>(index)], x, y)) {
-                const u32 channelBit = ChatChannelBit(kChatFilterChannels[static_cast<size_t>(index)]);
-                m_tabChannelMasks[static_cast<size_t>(m_activeTab)] ^= channelBit;
-                if (m_tabChannelMasks[static_cast<size_t>(m_activeTab)] == 0u) {
-                    m_tabChannelMasks[static_cast<size_t>(m_activeTab)] = channelBit;
-                }
-                SaveSettings();
-                ClampScrollOffset();
-                RefreshVisibleLines(GetTickCount());
-                Invalidate();
-                return true;
-            }
-        }
-        if (PointInRectXY(layout.resetButton, x, y)) {
-            ResetTabDefault(m_activeTab);
-            SaveSettings();
-            ClampScrollOffset();
-            RefreshVisibleLines(GetTickCount());
-            Invalidate();
-            return true;
+        const bool idle = PointInRectXY(settings.idle, px, py);
+        if (idle || PointInRectXY(settings.focused, px, py)) {
+            m_transparencyDragActive = idle ? 2 : 1;
+            UpdateWindowOpacityFromPointer(px, idle ? settings.idle : settings.focused, idle);
         }
         return true;
     }
@@ -1464,7 +1371,7 @@ bool UINewChatWnd::HandlePointerDown(int x, int y)
         return true;
     }
 
-    if (PointInRectXY(layout.header, x, y) && (y - m_y <= 0 || y - m_y >= 21)) {
+    if (PointInRectXY(layout.header, x, y)) {
         m_dragArmed = 1;
         m_isDragging = 0;
         m_resizeEdges = ChatResizeEdge_None;
@@ -1517,7 +1424,7 @@ bool UINewChatWnd::HandlePointerMove(int x, int y)
         const int before=view.first;
         // ChangeTab/compact move the captured source child to y=-100. Keep
         // that child owner and its retained pixel height until mouse-up.
-        const int childTop=m_expansionState!=0 && m_sourceScrollTab==m_sourceTab ? 18 : -100;
+        const int childTop=m_expansionState!=0 && m_sourceScrollTab==m_sourceTab ? kHeaderHeight : -100;
         view.Scroll(m_sourceScrollDrag.Request(y-m_y-childTop,bar),static_cast<int>(m_sourceHistory[m_sourceScrollTab].size()));
         m_sourceScrollDrag.Applied(before,view.first);
         RefreshVisibleLines(GetTickCount());Invalidate();
@@ -1528,7 +1435,7 @@ bool UINewChatWnd::HandlePointerMove(int x, int y)
     if (m_transparencyDragActive != 0) {
         const ChatLayoutRects layout = BuildChatLayoutRects(m_x, m_y, m_w, m_h, m_sourceTitleWidth, m_sourceViewHeights[m_sourceTab]);
         const bool idle = m_transparencyDragActive == 2;
-        UpdateWindowOpacityFromPointer(x, idle ? layout.transparencyIdleTrack : layout.transparencyTrack, idle);
+        UpdateWindowOpacityFromPointer(x - layout.configPanel.left, idle ? layout.settings.idle : layout.settings.focused, idle);
         return true;
     }
 
@@ -1595,7 +1502,7 @@ bool UINewChatWnd::HandlePointerMove(int x, int y)
         if (nextW != m_w) Resize(nextW, m_h);
         if (nextX != m_x) Move(nextX, m_y);
         if ((m_resizeEdges & (ChatResizeEdge_Top | ChatResizeEdge_Bottom)) != 0)
-            SendMsg(this, 14, 2, nextW, nextH);
+            SendMsg(this, 14, 2, nextW, nextH - kExtraChrome);
         if (sizeChanged) {
             RefreshVisibleLines(GetTickCount());
         }
@@ -1632,7 +1539,7 @@ bool UINewChatWnd::HandlePointerUp(int x, int y)
     if (m_transparencyDragActive != 0) {
         const ChatLayoutRects layout = BuildChatLayoutRects(m_x, m_y, m_w, m_h, m_sourceTitleWidth, m_sourceViewHeights[m_sourceTab]);
         const bool idle = m_transparencyDragActive == 2;
-        UpdateWindowOpacityFromPointer(x, idle ? layout.transparencyIdleTrack : layout.transparencyTrack, idle);
+        UpdateWindowOpacityFromPointer(x - layout.configPanel.left, idle ? layout.settings.idle : layout.settings.focused, idle);
     }
     if (m_isDragging != 0) {
         StoreInfo();
@@ -1843,7 +1750,7 @@ void UINewChatWnd::Layout()
     GetChatWindowSizeLimits(&minWidth, &minHeight, &maxWidth, &maxHeight);
 
     const int nextWidth = std::clamp(m_w > 0 ? m_w : kChatDefaultWindowWidth, minWidth, maxWidth);
-    const int nextHeight = ro::chat::HeightForState(m_expansionState);
+    const int nextHeight = ChatHeight(m_expansionState);
     const bool sizeChanged = nextWidth != m_w || nextHeight != m_h;
     if (sizeChanged) Resize(nextWidth, nextHeight);
     // SetState preserves the old bottom even when the new top is off-screen.
@@ -1925,13 +1832,13 @@ void UINewChatWnd::SetIdleOpacityPercent(int value)
 
 void UINewChatWnd::UpdateWindowOpacityFromPointer(int x, const RECT& trackRect, bool idle)
 {
-    const int trackWidth = trackRect.right - trackRect.left;
+    const int trackWidth = trackRect.right - trackRect.left - kChatSliderThumbWidth;
     if (trackWidth <= 0) {
         return;
     }
 
-    const int clampedX = std::clamp(x, static_cast<int>(trackRect.left), static_cast<int>(trackRect.right));
-    const double t = static_cast<double>(clampedX - trackRect.left) / static_cast<double>(trackWidth);
+    const int clampedX = std::clamp(x - static_cast<int>(trackRect.left) - kChatSliderThumbWidth / 2, 0, trackWidth);
+    const double t = static_cast<double>(clampedX) / static_cast<double>(trackWidth);
     const int value = static_cast<int>(std::lround(kChatWindowOpacityMin + t * (kChatWindowOpacityMax - kChatWindowOpacityMin)));
     if (idle) {
         SetIdleOpacityPercent(value);
@@ -2101,6 +2008,7 @@ void UINewChatWnd::SetShow(int show)
 void UINewChatWnd::Move(int x, int y)
 {
     UIWindow::Move(x, y);
+    if (m_sourceCombo) m_sourceCombo->RefreshPlacement();
     g_windowMgr.PublishFrameSnapPeer(this);
     if (g_windowMgr.m_chatWnd == this) g_windowMgr.UpdateChatAuxiliaryVisibility();
 }
@@ -2114,9 +2022,13 @@ void UINewChatWnd::SetState(int requested)
     if (frameCaptured) return;
     const int bottom = m_y + m_h;
     m_expansionState = ro::chat::NormalizeState(requested);
-    const int height = ro::chat::HeightForState(m_expansionState);
+    const int height = ChatHeight(m_expansionState);
     Resize(m_w, height);
-    if (m_expansionState != 0) {m_sourceViewHeights[m_sourceTab]=height-44;m_sourceViews[m_sourceTab].Resize((height - 44) / 14, static_cast<int>(m_sourceHistory[m_sourceTab].size()));}
+    if (m_expansionState != 0) {
+        const int historyHeight = height - kHeaderHeight - kComposerHeight;
+        m_sourceViewHeights[m_sourceTab] = historyHeight;
+        m_sourceViews[m_sourceTab].Resize(historyHeight / kChatLineHeight, static_cast<int>(m_sourceHistory[m_sourceTab].size()));
+    }
     Move(m_x, bottom - height);
     RefreshVisibleLines(GetTickCount());
     Invalidate();
@@ -2201,11 +2113,14 @@ ChatWindowLayoutDisplay UINewChatWnd::GetLayoutDisplay() const
 {
     const auto rects = BuildChatLayoutRects(0, 0, m_w, m_h, m_sourceTitleWidth, m_sourceViewHeights[m_sourceTab]);
     ChatWindowLayoutDisplay display{rects.header, rects.history, rects.whisperInput, rects.messageInput, rects.gearButton, rects.stickButton, rects.tabs};
+    display.settings = rects.settings;
     display.whisperComboButton = rects.whisperComboButton;
     display.destinationComboButton = rects.destinationComboButton;
     display.whisperComboUri = GetComboButtonArt(kWhisperComboButton).uri.c_str();
     display.destinationComboUri = GetComboButtonArt(kDestinationComboButton).uri.c_str();
-    if (m_expansionState!=0) display.battleOptionButton={2*m_sourceTitleWidth+19,4,2*m_sourceTitleWidth+31,16};
+    display.whisperComboState=m_comboHovered==kWhisperComboButton?(m_comboPressed==kWhisperComboButton?2:1):0;
+    display.destinationComboState=m_comboHovered==kDestinationComboButton?(m_comboPressed==kDestinationComboButton?2:1):0;
+    if (m_expansionState!=0) display.battleOptionButton={2*m_sourceTitleWidth+9,3,2*m_sourceTitleWidth+29,23};
     const auto state = GetScrollBarState();
     if (state.visible) {
         display.scrollTrack={rects.history.right-13,rects.history.top,rects.history.right,rects.history.bottom};

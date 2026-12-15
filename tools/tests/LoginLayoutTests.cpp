@@ -30,6 +30,8 @@ struct UILoginWnd {
     Edit* m_login=&login;Edit* m_password=&password;
     Check check;Check* m_saveAccountCheck=&check;
     void OnCreate(int,int) {}
+    loginLayout::Rect GetProviderButton() const { return {}; }
+    void OpenProviderCombo() { assert(false); }
     void SendMsg(void*,int message,int id,int,int) { assert(message==6);clicked=id; }
     loginLayout::Layout GetQtLayout() const;
     int GetQtButtonCount() const;

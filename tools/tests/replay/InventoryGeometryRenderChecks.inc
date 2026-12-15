@@ -95,8 +95,30 @@ void CheckInventoryGeometryChild(QGuiApplication& app,QQuickView& view,QtUiState
         Hover(inventory);const QImage native=Native(inventory,0xffffffffu,1280,720);
         InventoryGeometryRequire(native.save(output+"/inventory-geometry-warm.native.png"),"save warm native inventory frame failed");
     } else if(stage=="small") {
-        InventoryGeometryAssert(inventory,0,120,280,102,120,102,0,
-            "small viewport cold inventory geometry differs from source defaults");
+        InventoryGeometryAssert(inventory,360,346,280,134,134,134,1,
+            "smaller viewport did not clamp saved inventory placement");
+    } else if(stage=="layout-write") {
+        inventory.ResizeInventory(312,198);
+        inventory.Move(203,149);
+        inventory.StoreInfo();
+        ro::commerce::state.cart.visible=true;
+        ro::commerce::Command command;
+        command.action="moveWindow";command.to="cart";command.x=162;command.y=91;
+        InventoryGeometryRequire(ro::commerce::Action(command),"cart move failed");
+        command.action="finishWindowDrag";
+        InventoryGeometryRequire(ro::commerce::Action(command),"cart placement save failed");
+    } else if(stage=="layout-read") {
+        InventoryGeometryAssert(inventory,203,149,312,198,198,198,0,
+            "custom inventory layout did not survive restart");
+        InventoryGeometryCheckQml(view,203,149,312,198);
+        ro::commerce::Reset();
+        InventoryGeometryRequire(ro::commerce::state.cart.x==162 && ro::commerce::state.cart.y==91,
+            "cart placement did not survive restart");
+    } else if(stage=="restart") {
+        InventoryGeometryAssert(inventory,20,30,280,17,134,134,2,
+            "fresh process lost the customized mini inventory");
+        inventory.SendMsg(nullptr,6,136,0,0);
+        InventoryGeometryRequire(inventory.m_h==134,"expanded inventory height lost on restart");
     } else if(stage=="invalid") {
         UIItemWnd* original=g_windowMgr.m_itemWnd;g_windowMgr.m_itemWnd=nullptr;
         const InventoryWindowInfo invalidCases[]={
@@ -265,10 +287,10 @@ void CheckInventoryGeometryDriver(const QString& output)
 {
     const QString root=QDir::cleanPath(QDir(output).absolutePath()+QString("/item-geometry-%1-%2")
         .arg(QCoreApplication::applicationPid()).arg(QDateTime::currentMSecsSinceEpoch()));
-    const QStringList stages={"defaults","seed-warm","warm","small","invalid","mini","lifecycle"};
+    const QStringList stages={"defaults","seed-warm","warm","small","invalid","mini","lifecycle","restart","layout-write","layout-read"};
     QJsonArray children;QSet<qint64> pids;
     for(const QString& stage:stages) {
-        const QString group=(stage=="seed-warm"||stage=="warm"||stage=="small")?"warm":stage;
+        const QString group=(stage=="seed-warm"||stage=="warm"||stage=="small")?"warm":stage=="restart"?"lifecycle":stage.startsWith("layout-")?"layout":stage;
         const QString groupDir=root+"/"+group;
         const QString childOut=groupDir+"/"+stage;
         InventoryGeometryRequire(QDir().mkpath(childOut),"create inventory geometry child output failed");

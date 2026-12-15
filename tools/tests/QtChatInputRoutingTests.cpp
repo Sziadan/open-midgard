@@ -7,6 +7,7 @@
 #include <memory>
 
 #include <QGuiApplication>
+#include <QFileInfo>
 #include <QQmlComponent>
 #include <QQmlEngine>
 #include <QQuickItem>
@@ -100,5 +101,39 @@ int main(int argc, char** argv)
     cutinTitle.setVisible(false);
     assert(!input.handle(native, WM_LBUTTONDOWN, MK_LBUTTON, title, false, false, false, true));
 
+    // Production scroll rail inside a scaled viewport, with chat disabled.
+    const auto source = QFileInfo(QString::fromUtf8(__FILE__)).absolutePath()
+        + "/../../src/qtui/qml/RoFlickable.qml";
+    QQmlComponent scroll(&engine, QUrl::fromLocalFile(source));
+    std::unique_ptr<QObject> container(scroll.create());
+    auto* viewport = qobject_cast<QQuickItem*>(container.get());
+    assert(viewport);
+    viewport->setParent(root);
+    viewport->setParentItem(root);
+    viewport->setObjectName("guildScroll");
+    viewport->setTransformOrigin(QQuickItem::TopLeft);
+    viewport->setScale(1.25);
+    viewport->setPosition({20, 108});
+    viewport->setSize({180, 80});
+    viewport->setProperty("contentHeight", 480);
+    app.processEvents();
+    POINT screen{80, 140};
+    ClientToScreen(native, &screen);
+    const auto wheel = MAKELPARAM(screen.x, screen.y);
+    for (const char* name : {"guildScroll", "itemInfoDescriptionViewport", "cardInfoDescriptionViewport"}) {
+        viewport->setObjectName(name);
+        viewport->setProperty("contentY", 0);
+        assert(!input.handleScroll(native, WM_MOUSEWHEEL, MAKEWPARAM(0,-120), wheel, nullptr));
+        assert(input.handleScroll(native, WM_MOUSEWHEEL, MAKEWPARAM(0,-120), wheel, name));
+        assert(viewport->property("contentY").toReal() > 0);
+        assert(input.handleScroll(native, WM_MOUSEWHEEL, MAKEWPARAM(0,120), wheel, name));
+        assert(viewport->property("contentY").toReal() == 0);
+        assert(!input.handleScroll(native, WM_LBUTTONDOWN, MK_LBUTTON, MAKELPARAM(80,140), name));
+        assert(input.handleScroll(native, WM_LBUTTONDOWN, MK_LBUTTON, MAKELPARAM(238,115), name));
+        assert(input.pointerCaptured());
+        assert(input.handleScroll(native, WM_MOUSEMOVE, MK_LBUTTON, MAKELPARAM(300,225), nullptr));
+        assert(input.handleScroll(native, WM_LBUTTONUP, 0, MAKELPARAM(300,225), nullptr));
+        assert(!input.pointerCaptured() && viewport->property("contentY").toReal() == 400);
+    }
     DestroyWindow(native);
 }

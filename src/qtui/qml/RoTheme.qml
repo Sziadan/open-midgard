@@ -1,45 +1,62 @@
 import QtQuick 2.15
 
 QtObject {
-    readonly property color bodyTop: "#f7f6f2"
-    readonly property color bodyBottom: "#f1f0ec"
-    readonly property color bodyBorder: "#9ca6af"
-    readonly property color titleTop: "#465b70"
-    readonly property color titleBottom: "#405368"
+    readonly property color bodyTop: "#fffefa"
+    readonly property color bodyBottom: "#edf4ff"
+    readonly property color bodyBorder: "#849fca"
+    readonly property color titleTop: "#354e96"
+    readonly property color titleBottom: "#3967ab"
+    readonly property color sky: "#75b5ef"
+    readonly property color glint: "#ffe199"
     readonly property color titleText: "#ffffff"
-    readonly property color gold: "#a68b51"
+    readonly property color gold: "#c58935"
     readonly property color ink: "#25313c"
-    readonly property color muted: "#626e78"
-    readonly property color button: "#fafaf8"
-    readonly property color buttonHover: "#e9eff4"
-    readonly property color buttonPressed: "#d9e3ed"
-    readonly property color buttonBorder: "#c6cdd2"
-    readonly property color rowAlt: "#e9ecec"
-    readonly property color rowSelected: "#dde8f1"
-    readonly property color rowHover: "#edf2f6"
-    readonly property color scrollTrack: "#e2e5e6"
-    readonly property color scrollThumb: "#929fa9"
+    readonly property color muted: "#526885"
+    readonly property color button: "#f7fbff"
+    readonly property color buttonHover: "#e1f4ff"
+    readonly property color buttonPressed: "#c0dfff"
+    readonly property color buttonBorder: "#a9c2e0"
+    readonly property color rowAlt: "#e6effc"
+    readonly property color rowSelected: "#cce6ff"
+    readonly property color rowHover: "#e0f2ff"
+    readonly property color scrollTrack: "#dae8fa"
+    readonly property color scrollThumb: "#729bd1"
     readonly property color fieldFill: "#ffffff"
-    readonly property color fieldBorder: "#cbd1d5"
-    readonly property color shadow: "#280e1822"
-    readonly property color disabledText: "#929ba3"
-    readonly property color focus: "#537da2"
-    readonly property color divider: "#dce0e2"
-    readonly property color hp: "#bd6266"
-    readonly property color sp: "#5788b9"
-    readonly property color experience: "#6d9684"
-    readonly property color jobExperience: "#8b81ad"
+    readonly property color fieldBorder: "#b2c8e3"
+    readonly property color shadow: "#3021386b"
+    readonly property color disabledText: "#8695ad"
+    readonly property color focus: "#3668b6"
+    readonly property color systemHover: "#33ffffff"
+    readonly property color systemPressed: "#55ffffff"
+    readonly property color modalScrim: "#50000000"
+    readonly property color confirmationScrim: "#b0edf4ff"
+    readonly property color stackBackground: "#e025313c"
+    readonly property color gaugeHighlight: "#edffffff"
+    readonly property color online: "#237a51"
+    readonly property color transcript: "#25313c"
+    readonly property color transcriptText: "#f2f4f6"
+    readonly property color selectionText: "#ffffff"
+    readonly property color divider: "#cfdef2"
+    readonly property color hp: "#ef8194"
+    readonly property color sp: "#67b5ed"
+    readonly property color experience: "#43b593"
+    readonly property color jobExperience: "#9781df"
     readonly property color warning: "#ab4249"
-    readonly property color gaugeTrack: "#e2e6e9"
+    readonly property color gaugeTrack: "#dae5f6"
     readonly property color tooltipBackground: "#f0363b42"
     readonly property color tooltipBorder: "#7b858e"
     readonly property int space: 4
+    readonly property int textInset: 6
     readonly property int contentPadding: 12
     readonly property int captionSize: 10
     readonly property int numberSize: 11
     readonly property int radius: 8
-    readonly property int buttonRadius: 4
+    readonly property int buttonRadius: 5
     readonly property int titleHeight: 17
+    readonly property int checkSize: 14
+    readonly property int menuRowHeight: 22
+    readonly property int menuPadding: 4
+    readonly property int scrollRailWidth: 8
     readonly property string fontFamily: "Segoe UI"
     readonly property int fontSize: 12
     readonly property int titleSize: 12

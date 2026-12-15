@@ -3,7 +3,7 @@ import QtQuick 2.15
 Item {
     id: root
     RoTheme { id: theme }
-    RoGuild { }
+    RoGuild { parent: uiLayer }
     RoCommerce { uiScale: root.uiScale }
     width: parent ? parent.width : 1280
     height: parent ? parent.height : 720
@@ -16,6 +16,10 @@ Item {
 
     function rgbaColor(red, green, blue, alpha) {
         return Qt.rgba(red / 255.0, green / 255.0, blue / 255.0, Math.max(0.0, Math.min(1.0, alpha)))
+    }
+
+    function chatTabLabel(label) {
+        return label === "ST" ? "Chat" : label === "BT" ? "Battle" : label
     }
 
     function chatChromeOpacity(chatUi) {
@@ -87,7 +91,7 @@ Item {
             return ""
         }
 
-        let out = "<span style=\"color:#1c1914\">"
+        let out = "<span style=\"color:" + theme.ink + "\">"
         let currentColor = "2a261f"
         for (let index = 0; index < text.length; ++index) {
             const ch = text[index]
@@ -170,20 +174,7 @@ Item {
     function equipPreviewSource() {
         const revision = uiState.equipData.previewRevision || "0"
         return "image://openmidgard/equippreview?rev=" + revision
-    }
-
-    function makeCharPanelButtonsKey() {
-        var buttons = uiState && uiState.makeCharButtons ? uiState.makeCharButtons : []
-        var key = ""
-        for (var i = 0; i < buttons.length; ++i) {
-            key += (buttons[i].id || i) + ":" + (buttons[i].pressed ? "1" : "0") + ";"
-        }
-        return key
-    }
-
-    function charSelectPanelKey() {
-        var details = uiState && uiState.charSelectSelectedDetails ? uiState.charSelectSelectedDetails : {}
-        return details.imageRevision || "0"
+            + "&quality=" + (uiState.equipData.spriteQuality || 0)
     }
 
     Timer {
@@ -289,7 +280,7 @@ Item {
                 x: parent.emblemSlot + Math.round((parent.width - parent.emblemSlot - width) / 2)
                 y: Math.floor(parent.bubblePaddingY / 2) + Math.ceil(label.implicitHeight) + 2
 
-                Text {
+                RoLabel {
                     id: guildLabel
                     objectName: "hoverGuildName"
                     anchors.verticalCenter: parent.verticalCenter
@@ -300,7 +291,7 @@ Item {
                 }
             }
 
-            Text {
+            RoLabel {
                 id: label
                 objectName: "hoverPlayerName"
                 x: Math.floor(parent.bubblePaddingX / 2) + parent.emblemSlot
@@ -310,7 +301,7 @@ Item {
                 visible: !parent.isPartyHpBar
                 color: modelData.foreground
                 font.family: theme.fontFamily
-                font.pixelSize: modelData.fontPixelSize || 14
+                font.pixelSize: modelData.fontPixelSize || (parent.isUiTooltip ? theme.fontSize : 14)
                 font.bold: modelData.bold !== false
                 wrapMode: parent.wrapText ? Text.Wrap : Text.NoWrap
                 horizontalAlignment: Text.AlignHCenter
@@ -388,7 +379,7 @@ Item {
                 color: modelData.accent
             }
 
-            Text {
+            RoLabel {
                 anchors.centerIn: parent
                 text: modelData.title
                 color: theme.ink
@@ -416,34 +407,15 @@ Item {
             Repeater {
                 model: uiState.npcMenuOptions
 
-                delegate: Rectangle {
+                delegate: RoMenuRow {
                     required property int index
                     required property var modelData
                     width: parent.width
                     height: 18
-                    color: index === uiState.npcMenuSelectedIndex
-                        ? theme.rowSelected
-                        : (index === uiState.npcMenuHoverIndex ? theme.rowHover : "transparent")
-                    border.width: (index === uiState.npcMenuSelectedIndex || index === uiState.npcMenuHoverIndex) ? 1 : 0
-                    border.color: theme.focus
-
-                    Rectangle {
-                        width: index === uiState.npcMenuSelectedIndex ? 3 : 0
-                        height: parent.height
-                        color: theme.focus
-                    }
-
-                    Text {
-                        anchors.left: parent.left
-                        anchors.leftMargin: 4
-                        anchors.verticalCenter: parent.verticalCenter
-                        width: parent.width - 8
-                        text: modelData
-                        textFormat: Text.RichText
-                        font.family: theme.fontFamily
-                        font.pixelSize: 12
-                        clip: true
-                    }
+                    selected: index === uiState.npcMenuSelectedIndex
+                    hovered: index === uiState.npcMenuHoverIndex
+                    label: modelData
+                    labelFormat: Text.RichText
                 }
             }
         }
@@ -489,7 +461,7 @@ Item {
             upBounds: uiState.sayDialogScroll.up || ({})
             downBounds: uiState.sayDialogScroll.down || ({})
         }
-        Text {
+        RoLabel {
             x: 10
             y: 10
             width: Math.max(0, parent.width - 20 - (sayScrollBar.shown ? sayScrollBar.width : 0))
@@ -525,7 +497,7 @@ Item {
         width: uiState.npcInputWidth
         height: uiState.npcInputHeight
         visible: uiState.npcInputVisible
-        Text {
+        RoLabel {
             x: 10
             y: 9
             width: parent.width - 20
@@ -542,7 +514,7 @@ Item {
             height: 22
             editing: true
 
-            Text {
+            RoLabel {
                 anchors.left: parent.left
                 anchors.leftMargin: 6
                 anchors.verticalCenter: parent.verticalCenter
@@ -598,7 +570,7 @@ Item {
                 border.width: 1
                 border.color: index === uiState.chooseMenuSelectedIndex ? theme.focus : theme.buttonBorder
 
-                Text {
+                RoLabel {
                     anchors.centerIn: parent
                     text: modelData
                     color: theme.ink
@@ -610,19 +582,15 @@ Item {
     }
 
     RoFrame {
+        titleLabel: itemShopCaptionLabel
         x: uiState.itemShopX
         y: uiState.itemShopY
         width: uiState.itemShopWidth
         height: uiState.itemShopHeight
         visible: uiState.itemShopVisible
-        Text {
-            x: 12
-            y: 2
+        RoWindowTitle {
+            id: itemShopCaptionLabel
             text: uiState.itemShopData.title || uiState.itemShopTitle
-            color: theme.titleText
-            font.family: theme.fontFamily
-            font.pixelSize: theme.titleSize
-            font.weight: Font.DemiBold
         }
 
         Rectangle {
@@ -645,7 +613,7 @@ Item {
                     height: 18
                     color: theme.rowAlt
 
-                    Text {
+                    RoLabel {
                         x: 26
                         y: 2
                         width: (uiState.itemShopData.showQuantity || false) ? 160 : (parent.width - 110)
@@ -655,7 +623,7 @@ Item {
                         font.pixelSize: 11
                     }
 
-                    Text {
+                    RoLabel {
                         x: 190
                         y: 2
                         width: 38
@@ -667,7 +635,7 @@ Item {
                         horizontalAlignment: Text.AlignHCenter
                     }
 
-                    Text {
+                    RoLabel {
                         x: parent.width - 80
                         y: 2
                         width: 74
@@ -702,7 +670,7 @@ Item {
                             width: 16
                             height: 16
                             fillMode: Image.PreserveAspectFit
-                            smooth: false
+                            smooth: uiState.smoothSprites
                             cache: false
                             source: (modelData.itemId || 0) > 0
                                 ? root.itemIconSource(modelData.itemId || 0, modelData.identified)
@@ -710,7 +678,7 @@ Item {
                             visible: source !== ""
                         }
 
-                        Text {
+                        RoLabel {
                             x: 24
                             y: 2
                             width: (uiState.itemShopData.showQuantity || false) ? 160 : (parent.width - 110)
@@ -721,7 +689,7 @@ Item {
                             elide: Text.ElideRight
                         }
 
-                        Text {
+                        RoLabel {
                             x: 188
                             y: 2
                             width: 38
@@ -733,7 +701,7 @@ Item {
                             horizontalAlignment: Text.AlignHCenter
                         }
 
-                        Text {
+                        RoLabel {
                             x: parent.width - 76
                             y: 2
                             width: 70
@@ -751,19 +719,15 @@ Item {
     }
 
     RoFrame {
+        titleLabel: itemPurchaseCaptionLabel
         x: uiState.itemPurchaseX
         y: uiState.itemPurchaseY
         width: uiState.itemPurchaseWidth
         height: uiState.itemPurchaseHeight
         visible: uiState.itemPurchaseVisible
-        Text {
-            x: 12
-            y: 2
+        RoWindowTitle {
+            id: itemPurchaseCaptionLabel
             text: uiState.itemPurchaseData.title || ""
-            color: theme.titleText
-            font.family: theme.fontFamily
-            font.pixelSize: theme.titleSize
-            font.weight: Font.DemiBold
         }
 
         Rectangle {
@@ -786,7 +750,7 @@ Item {
                     height: 18
                     color: theme.rowAlt
 
-                    Text {
+                    RoLabel {
                         x: 4
                         y: 2
                         text: uiState.itemPurchaseData.nameLabel || ""
@@ -795,7 +759,7 @@ Item {
                         font.pixelSize: 11
                     }
 
-                    Text {
+                    RoLabel {
                         x: 78
                         y: 2
                         width: 32
@@ -806,7 +770,7 @@ Item {
                         horizontalAlignment: Text.AlignHCenter
                     }
 
-                    Text {
+                    RoLabel {
                         x: parent.width - 108
                         y: 2
                         width: 100
@@ -835,7 +799,7 @@ Item {
                             color: theme.focus
                         }
 
-                        Text {
+                        RoLabel {
                             x: 4
                             y: 2
                             width: 70
@@ -846,7 +810,7 @@ Item {
                             elide: Text.ElideRight
                         }
 
-                        Text {
+                        RoLabel {
                             x: 78
                             y: 2
                             width: 32
@@ -857,7 +821,7 @@ Item {
                             horizontalAlignment: Text.AlignHCenter
                         }
 
-                        Text {
+                        RoLabel {
                             x: parent.width - 108
                             y: 2
                             width: 100
@@ -873,7 +837,7 @@ Item {
             }
         }
 
-        Text {
+        RoLabel {
             x: 10
             y: uiState.itemPurchaseData.totalTop || parent.height - 75
             text: uiState.itemPurchaseData.totalLabel || ""
@@ -882,7 +846,7 @@ Item {
             font.pixelSize: 11
         }
 
-        Text {
+        RoLabel {
             x: 90
             y: uiState.itemPurchaseData.totalTop || parent.height - 75
             width: 138
@@ -894,7 +858,7 @@ Item {
             horizontalAlignment: Text.AlignRight
         }
 
-        Text {
+        RoLabel {
             x: 10
             y: uiState.itemPurchaseData.balanceTop || 0
             text: uiState.itemPurchaseData.balanceLabel || ""
@@ -923,19 +887,15 @@ Item {
     }
 
     RoFrame {
+        titleLabel: itemSellCaptionLabel
         x: uiState.itemSellX
         y: uiState.itemSellY
         width: uiState.itemSellWidth
         height: uiState.itemSellHeight
         visible: uiState.itemSellVisible
-        Text {
-            x: 12
-            y: 2
+        RoWindowTitle {
+            id: itemSellCaptionLabel
             text: uiState.itemSellData.title || ""
-            color: theme.titleText
-            font.family: theme.fontFamily
-            font.pixelSize: theme.titleSize
-            font.weight: Font.DemiBold
         }
 
         Rectangle {
@@ -958,7 +918,7 @@ Item {
                     height: 18
                     color: theme.rowAlt
 
-                    Text {
+                    RoLabel {
                         x: 4
                         y: 2
                         text: uiState.itemSellData.nameLabel || ""
@@ -967,7 +927,7 @@ Item {
                         font.pixelSize: 11
                     }
 
-                    Text {
+                    RoLabel {
                         x: 78
                         y: 2
                         width: 32
@@ -978,7 +938,7 @@ Item {
                         horizontalAlignment: Text.AlignHCenter
                     }
 
-                    Text {
+                    RoLabel {
                         x: parent.width - 108
                         y: 2
                         width: 100
@@ -1007,7 +967,7 @@ Item {
                             color: theme.focus
                         }
 
-                        Text {
+                        RoLabel {
                             x: 4
                             y: 2
                             width: 70
@@ -1018,7 +978,7 @@ Item {
                             elide: Text.ElideRight
                         }
 
-                        Text {
+                        RoLabel {
                             x: 78
                             y: 2
                             width: 32
@@ -1029,7 +989,7 @@ Item {
                             horizontalAlignment: Text.AlignHCenter
                         }
 
-                        Text {
+                        RoLabel {
                             x: parent.width - 108
                             y: 2
                             width: 100
@@ -1045,7 +1005,7 @@ Item {
             }
         }
 
-        Text {
+        RoLabel {
             x: 10
             y: parent.height - 75
             objectName: "npcShopSellTotalLabel"
@@ -1055,7 +1015,7 @@ Item {
             font.pixelSize: 11
         }
 
-        Text {
+        RoLabel {
             x: 90
             y: parent.height - 75
             width: 138
@@ -1113,14 +1073,14 @@ Item {
                     anchors.fill: parent
                     anchors.margins: 1
                     fillMode: Image.PreserveAspectFit
-                    smooth: false
+                    smooth: !modelData.isSkill && uiState.smoothSprites
                     source: modelData.isSkill
                         ? root.skillIconSource(modelData.skillId || 0)
                         : root.itemIconSource(modelData.itemId || 0)
                     visible: modelData.occupied && source !== ""
                 }
 
-                Text {
+                RoLabel {
                     anchors.centerIn: parent
                     width: parent.width - 4
                     text: modelData.occupied ? (modelData.isSkill ? "S" : "I") : ""
@@ -1131,7 +1091,7 @@ Item {
                     font.bold: true
                 }
 
-                Text {
+                RoLabel {
                     anchors.right: parent.right
                     anchors.rightMargin: 2
                     anchors.bottom: parent.bottom
@@ -1156,14 +1116,7 @@ Item {
             color: theme.button
             border.width: 1
             border.color: theme.buttonBorder
-            Text {
-                anchors.centerIn: parent
-                text: "+"
-                color: theme.ink
-                font.family: theme.fontFamily
-                font.pixelSize: 15
-                font.bold: true
-            }
+            RoButtonIcon { symbol: "+"; ink: theme.ink }
         }
 
         Rectangle {
@@ -1176,14 +1129,7 @@ Item {
             color: theme.button
             border.width: 1
             border.color: theme.buttonBorder
-            Text {
-                anchors.centerIn: parent
-                text: "−"
-                color: theme.ink
-                font.family: theme.fontFamily
-                font.pixelSize: 15
-                font.bold: true
-            }
+            RoButtonIcon { symbol: "−"; ink: theme.ink }
         }
     }
 
@@ -1216,10 +1162,8 @@ Item {
         height: uiState.chatWindowHeight
         visible: uiState.chatWindowVisible
         readonly property var chatUi: uiState.chatWindowUi || ({})
-        readonly property var scrollBar: uiState.chatWindowScrollBar || ({})
-        readonly property bool scrollBarVisible: scrollBar.visible || false
-        readonly property int scrollBarWidth: scrollBarVisible ? 8 : 0
-        readonly property int scrollBarGap: scrollBarVisible ? 4 : 0
+        readonly property int headerHeight: (chatUi.sourceRects || {}).header?.height || 0
+        readonly property color historyColor: "#233454"
         readonly property int chatFontSize: chatUi.fontPixelSize || 13
         opacity: root.chatChromeOpacity(chatUi)
         Behavior on opacity {
@@ -1228,19 +1172,18 @@ Item {
                 easing.type: Easing.InOutQuad
             }
         }
-        Rectangle {
-            x: 1; y: 0; width: parent.width - 2; height: 16
-            visible: chatWindowChrome.chatUi.expanded !== false
-            radius: 4; color: theme.titleTop; border.width: 0
-        }
-        Rectangle {
-            x: 5; y: 16; width: parent.width - 8; height: 1
-            visible: chatWindowChrome.chatUi.expanded !== false
-            color: theme.focus
-        }
         Item {
-            width: parent.width; height: 16
+            width: parent.width; height: chatWindowChrome.headerHeight
             visible: chatWindowChrome.chatUi.expanded !== false
+            clip: true
+            Rectangle {
+                x: 1; width: parent.width - 2; height: parent.height + radius
+                radius: theme.radius
+                gradient: Gradient {
+                    GradientStop { position: 0; color: theme.titleTop }
+                    GradientStop { position: 1; color: theme.titleBottom }
+                }
+            }
             Repeater {
                 model: chatWindowChrome.chatUi.tabs || []
                 delegate: RoTabButton {
@@ -1248,8 +1191,12 @@ Item {
                     objectName: "sourceChatTab" + modelData.id
                     clip: true
                     x: modelData.x || 0; y: modelData.y || 0
-                    width: modelData.width || 0; height: modelData.height || 0
-                    selected: modelData.active; label: modelData.label; labelSize: 12
+                    width: modelData.width || 0
+                    height: modelData.height || 0
+                    selected: modelData.active
+                    label: root.chatTabLabel(modelData.label)
+                    labelSize: 12
+                    panelColor: chatWindowChrome.historyColor; activeInk: theme.titleText
                 }
             }
         }
@@ -1259,7 +1206,7 @@ Item {
             width: bounds.width || 0; height: bounds.height || 0
             visible: chatWindowChrome.chatUi.expanded !== false
             pressed: parent.chatUi.configVisible || false
-            icon: "option"; labelSize: 12; labelBold: false; labelFont: "Segoe UI Symbol"
+            icon: "option"; titleControl: true
         }
 
         RoChromeButton {
@@ -1268,16 +1215,17 @@ Item {
             x: bounds.x || 0; y: bounds.y || 0
             width: bounds.width || 0; height: bounds.height || 0
             visible: chatWindowChrome.chatUi.expanded !== false
-            icon: "minimize"
+            icon: "minimize"; titleControl: true
         }
         RoChromeButton {
             readonly property var bounds: (chatWindowChrome.chatUi.sourceRects || {}).battleOption || ({})
             objectName: "chatBattleOptionsButton"
             x: bounds.x || 0; y: bounds.y || 0; width: bounds.width || 0; height: bounds.height || 0
             visible: chatWindowChrome.chatUi.expanded !== false
-            icon: "option"
+            icon: "filter"; titleControl: true
         }
         RoChatContent {
+            historyColor: chatWindowChrome.historyColor
             x: 0; y: 0; width: parent.width; height: parent.height
             fontPixelSize: chatWindowChrome.chatFontSize
             sourceRects: chatWindowChrome.chatUi.sourceRects || ({})
@@ -1290,7 +1238,7 @@ Item {
         anchors.fill: parent
     }
 
-    Rectangle {
+    RoMenuSurface {
         id: sourceChatCombo
         objectName: loginCombo ? "sourceLoginProviderCombo" : emblemCombo ? "sourceGuildEmblemCombo" : guildCombo ? "sourceGuildRankCombo"
             : optionCombo ? "sourceOptionSkinCombo" : "sourceChatCombo"
@@ -1307,27 +1255,17 @@ Item {
         height: bounds.height || 0
         visible: (loginCombo || emblemCombo || guildCombo || optionCombo || uiState.chatWindowVisible) && !!combo.rows
         z: 2000
-        color: "white"
         clip: true
         Repeater {
             model: sourceChatCombo.combo.rows || []
-            delegate: Rectangle {
+            delegate: RoMenuRow {
                 required property var modelData
                 required property int index
-                y: index * 16
-                width: sourceChatCombo.width - sourceChatComboRail.width
+                x: 1; y: index * 16
+                width: Math.max(0, sourceChatCombo.width - sourceChatComboRail.width - 2)
                 height: 16
-                color: index === sourceChatCombo.combo.selection ? "#32c8c8" : "white"
-                Text {
-                    x: 2
-                    width: parent.width - 2
-                    height: parent.height
-                    clip: true
-                    text: parent.modelData
-                    textFormat: Text.PlainText
-                    verticalAlignment: Text.AlignVCenter
-                    font.pixelSize: 12
-                }
+                selected: index === sourceChatCombo.combo.selection
+                label: modelData
             }
         }
         RoSourceScrollBar {
@@ -1344,252 +1282,81 @@ Item {
     }
 
     RoFrame {
+        id: chatSettings
+        objectName: "chatSettings"
+        readonly property var dataMap: uiState.chatWindowUi || ({})
+        readonly property var controls: dataMap.settings || ({})
+        readonly property int sizePx: dataMap.fontPixelSize || 13
         showTitle: false
-        visible: uiState.chatWindowVisible && (uiState.chatWindowUi.configVisible || false)
-        x: uiState.chatWindowUi.configX || 0
-        y: uiState.chatWindowUi.configY || 0
-        width: uiState.chatWindowUi.configWidth || 0
-        height: uiState.chatWindowUi.configHeight || 0
+        visible: uiState.chatWindowVisible && !!dataMap.configVisible
+        x: dataMap.configX || 0; y: dataMap.configY || 0
+        width: dataMap.configWidth || 304; height: dataMap.configHeight || 238
+        RoCharacterHeader { title: "Chat Settings" }
+        RoChromeButton {
+            readonly property var bounds: chatSettings.controls.close || ({})
+            objectName: "chatSettingsClose"
+            x: bounds.x || 0; y: bounds.y || 0; width: bounds.width || 0; height: bounds.height || 0
+            titleControl: true; label: "X"
+        }
+        Repeater {
+            model: chatSettings.controls.tabs || []
+            delegate: RoTextButton {
+                required property int index
+                required property var modelData
+                readonly property var tab: (chatSettings.dataMap.tabs || [])[index] || ({})
+                x: modelData.x; y: modelData.y; width: modelData.width; height: modelData.height
+                label: root.chatTabLabel(tab.label || ""); primary: !!tab.active; labelBold: primary
+            }
+        }
         Rectangle {
-            x: 1
-            y: 1
-            width: parent.width - 2
-            height: 42
-            radius: 7
-            color: theme.titleBottom
+            x: 12; y: 76; width: parent.width - 24; height: 42
+            color: theme.fieldFill; border.color: theme.divider; radius: theme.buttonRadius
+            RoLabel {
+                x: 10; height: parent.height; verticalAlignment: Text.AlignVCenter
+                text: "Text size"; font.weight: Font.DemiBold
+            }
+            RoLabel {
+                x: 202; width: 40; height: parent.height
+                horizontalAlignment: Text.AlignHCenter; verticalAlignment: Text.AlignVCenter
+                text: chatSettings.sizePx; font.pixelSize: chatSettings.sizePx; color: theme.titleTop
+            }
         }
-
+        Repeater {
+            model: chatSettings.controls.smaller ? [chatSettings.controls.smaller, chatSettings.controls.larger] : []
+            delegate: RoTextButton {
+                required property int index
+                required property var modelData
+                x: modelData.x; y: modelData.y; width: modelData.width; height: modelData.height
+                label: index === 0 ? "-" : "+"
+                enabled: index === 0 ? chatSettings.sizePx > 11 : chatSettings.sizePx < 18
+            }
+        }
         Rectangle {
-            x: 8
-            y: 42
-            width: parent.width - 16
-            height: 1
-            color: theme.focus
+            x: 12; y: 124; width: parent.width - 24; height: 104
+            color: theme.fieldFill; border.color: theme.divider; radius: theme.buttonRadius
         }
-
-        Text {
-            x: 14
-            y: 12
-            text: "Chat Settings"
-            color: theme.titleText
-            font.family: theme.fontFamily
-            font.pixelSize: 17
-            font.bold: true
-        }
-
-        Text {
-            x: 14
-            y: 50
-            text: "Tabs"
-            color: theme.ink
-            font.family: "Segoe UI"
-            font.pixelSize: 12
-            font.bold: true
-        }
-
-        Column {
-            x: 12
-            y: 72
-            width: 92
-            spacing: 6
-
-            Repeater {
-                model: uiState.chatWindowUi.tabs || []
-
-                delegate: Rectangle {
-                    required property var modelData
-                    width: parent.width
-                    height: 28
-                    radius: theme.buttonRadius
-                    color: modelData.active ? theme.rowSelected : theme.button
-                    border.width: 1
-                    border.color: theme.buttonBorder
-
-                    Text {
-                        anchors.centerIn: parent
-                        text: modelData.label
-                        color: theme.ink
-                        font.family: "Segoe UI"
-                        font.pixelSize: 12
-                        font.bold: modelData.active
-                    }
+        Repeater {
+            model: chatSettings.controls.focused ? [chatSettings.controls.focused, chatSettings.controls.idle] : []
+            delegate: RoSlider {
+                required property int index
+                required property var modelData
+                x: modelData.x; y: modelData.y; width: modelData.width; height: modelData.height
+                minimum: 20; maximum: 100; handleWidth: 14; handleHeight: 18
+                value: index === 0 ? chatSettings.dataMap.windowOpacityPercent : chatSettings.dataMap.idleOpacityPercent
+                RoLabel {
+                    y: -19; text: parent.index === 0 ? "Active opacity" : "Idle opacity"
+                    font.weight: Font.DemiBold
+                }
+                RoLabel {
+                    y: -19; anchors.right: parent.right; text: parent.value + "%"
+                    color: theme.titleTop; font.weight: Font.DemiBold
                 }
             }
         }
-
-        Text {
-            x: 120
-            y: 50
-            text: "Font"
-            color: theme.ink
-            font.family: "Segoe UI"
-            font.pixelSize: 12
-            font.bold: true
-        }
-
-        Rectangle {
-            x: 120
-            y: 72
-            width: parent.width - 132
-            height: 28
-            radius: 8
-            color: theme.button
-            border.width: 1
-            border.color: theme.buttonBorder
-        }
-
-        Text {
-            x: 132
-            y: 79
-            text: "Size " + (uiState.chatWindowUi.fontPixelSize || 13)
-            color: theme.ink
-            font.family: "Segoe UI"
-            font.pixelSize: 12
-            font.bold: true
-        }
-
-        RoTextButton {
-            x: parent.width - 76
-            y: 72
-            width: 28
-            height: 28
-            label: "-"
-            labelSize: 16
-            labelBold: true
-        }
-
-        RoTextButton {
-            x: parent.width - 40
-            y: 72
-            width: 28
-            height: 28
-            label: "+"
-            labelSize: 16
-            labelBold: true
-        }
-
-        Text {
-            x: 120
-            y: 112
-            text: "In focus"
-            color: theme.ink
-            font.family: "Segoe UI"
-            font.pixelSize: 12
-            font.bold: true
-        }
-
-        Rectangle {
-            x: 120
-            y: 128
-            width: parent.width - 132
-            height: 28
-            radius: 8
-            color: theme.button
-            border.width: 1
-            border.color: theme.buttonBorder
-        }
-
-        Text {
-            x: 132
-            y: 135
-            text: (uiState.chatWindowUi.windowOpacityPercent || 84) + "%"
-            color: theme.ink
-            font.family: "Segoe UI"
-            font.pixelSize: 12
-            font.bold: true
-        }
-
-        Rectangle {
-            x: 130
-            y: 168
-            width: parent.width - 152
-            height: 8
-            radius: 4
-            color: theme.scrollTrack
-            border.width: 0
-
-            Rectangle {
-                width: Math.max(8, parent.width * (((uiState.chatWindowUi.windowOpacityPercent || 84) - 20) / 80))
-                height: parent.height
-                radius: 4
-                color: theme.focus
-            }
-
-            Rectangle {
-                x: Math.max(0, Math.min(parent.width - 14, parent.width * (((uiState.chatWindowUi.windowOpacityPercent || 84) - 20) / 80) - 7))
-                y: -5
-                width: 14
-                height: 18
-                radius: 7
-                color: theme.button
-                border.width: 1
-                border.color: theme.focus
-            }
-        }
-
-        Text {
-            x: 120
-            y: 196
-            text: "Not in focus"
-            color: theme.ink
-            font.family: "Segoe UI"
-            font.pixelSize: 12
-            font.bold: true
-        }
-
-        Rectangle {
-            x: 120
-            y: 212
-            width: parent.width - 132
-            height: 28
-            radius: 8
-            color: theme.button
-            border.width: 1
-            border.color: theme.buttonBorder
-        }
-
-        Text {
-            x: 132
-            y: 219
-            text: (uiState.chatWindowUi.idleOpacityPercent || 45) + "%"
-            color: theme.ink
-            font.family: "Segoe UI"
-            font.pixelSize: 12
-            font.bold: true
-        }
-
-        Rectangle {
-            x: 130
-            y: 252
-            width: parent.width - 152
-            height: 8
-            radius: 4
-            color: theme.scrollTrack
-            border.width: 0
-
-            Rectangle {
-                width: Math.max(8, parent.width * (((uiState.chatWindowUi.idleOpacityPercent || 45) - 20) / 80))
-                height: parent.height
-                radius: 4
-                color: theme.focus
-            }
-
-            Rectangle {
-                x: Math.max(0, Math.min(parent.width - 14, parent.width * (((uiState.chatWindowUi.idleOpacityPercent || 45) - 20) / 80) - 7))
-                y: -5
-                width: 14
-                height: 18
-                radius: 7
-                color: theme.button
-                border.width: 1
-                border.color: theme.focus
-            }
-        }
-
-
     }
 
     RoFrame {
+        titleLabel: minimapCaptionLabel
         x: uiState.minimapX
         y: uiState.minimapY
         width: uiState.minimapWidth
@@ -1601,9 +1368,9 @@ Item {
             y: (uiState.minimapData.mapY || 0) - parent.y
             width: uiState.minimapData.mapWidth || 0
             height: uiState.minimapData.mapHeight || 0
-            color: "#12161d"
+            color: theme.transcript
             border.width: 1
-            border.color: "#485060"
+            border.color: theme.bodyBorder
             clip: true
 
             Image {
@@ -1672,19 +1439,13 @@ Item {
             }
         }
 
-        Text {
-            x: 12
-            y: 2
-            width: Math.max(0, parent.width - 40)
+        RoWindowTitle {
+            id: minimapCaptionLabel
+            rightInset: 46
             text: uiState.minimapData.title || ""
-            color: theme.titleText
-            font.family: theme.fontFamily
-            font.pixelSize: theme.titleSize
-            font.weight: Font.DemiBold
-            elide: Text.ElideRight
         }
 
-        Text {
+        RoLabel {
             x: (uiState.minimapData.coordsX || 0) - parent.x
             y: (uiState.minimapData.coordsY || 0) - parent.y
             width: Math.max(0, uiState.minimapData.coordsWidth || 0)
@@ -1708,69 +1469,56 @@ Item {
     }
 
     Item {
-        x: uiState.minimapX + Math.max(0, uiState.minimapWidth - width)
-        y: uiState.minimapY + uiState.minimapHeight + 6
-        width: 56
-        height: {
-            const iconCount = (uiState.statusIcons || []).length
-            return iconCount > 0 ? (iconCount * 56) + ((iconCount - 1) * 6) : 0
-        }
-        visible: uiState.minimapVisible && (uiState.statusIcons || []).length > 0
+        objectName: "statusIconGroup"
+        anchors.fill: parent
+        visible: (uiState.statusIcons || []).length > 0
         z: 72
+        Repeater {
+            model: uiState.statusIcons || []
+            delegate: Item {
+                required property var modelData
+                objectName: "statusIcon" + modelData.statusType
+                property real tintFraction: statusExpiryTintFraction(modelData)
+                x: modelData.x; y: modelData.y
+                width: modelData.size; height: modelData.size
+                Item {
+                    anchors.fill: parent
+                    clip: true
 
-        Column {
-            anchors.fill: parent
-            spacing: 6
-
-            Repeater {
-                model: uiState.statusIcons || []
-
-                delegate: Item {
-                    required property var modelData
-                    property real tintFraction: statusExpiryTintFraction(modelData)
-
-                    width: 56
-                    height: 56
-
-                    Item {
+                    Image {
+                        id: statusIconImage
                         anchors.fill: parent
-                        clip: true
+                        source: statusIconSource(modelData.statusType)
+                        visible: source !== "" && status === Image.Ready
+                        smooth: false
+                        cache: false
+                    }
 
-                        Image {
-                            id: statusIconImage
-                            anchors.fill: parent
-                            source: statusIconSource(modelData.statusType)
-                            visible: source !== "" && status === Image.Ready
-                            smooth: false
-                            cache: false
-                        }
+                    Rectangle {
+                        anchors.fill: parent
+                        visible: !statusIconImage.visible
+                        color: theme.titleBottom
+                        radius: 8
+                    }
 
-                        Rectangle {
-                            anchors.fill: parent
-                            visible: !statusIconImage.visible
-                            color: "#556574"
-                            radius: 8
-                        }
+                    RoLabel {
+                        anchors.centerIn: parent
+                        visible: !statusIconImage.visible
+                        text: modelData.shortName || "?"
+                        color: theme.bodyTop
+                        font.family: theme.fontFamily
+                        font.pixelSize: 18
+                        font.bold: true
+                    }
 
-                        Text {
-                            anchors.centerIn: parent
-                            visible: !statusIconImage.visible
-                            text: modelData.shortName || "?"
-                            color: "#f6f1e0"
-                            font.family: theme.fontFamily
-                            font.pixelSize: 18
-                            font.bold: true
-                        }
-
-                        Rectangle {
-                            anchors.left: parent.left
-                            anchors.right: parent.right
-                            anchors.bottom: parent.bottom
-                            height: Math.round(parent.height * tintFraction)
-                            visible: tintFraction > 0
-                            color: "#c92f2f"
-                            opacity: 0.2 + (0.45 * tintFraction)
-                        }
+                    Rectangle {
+                        anchors.left: parent.left
+                        anchors.right: parent.right
+                        anchors.bottom: parent.bottom
+                        height: Math.round(parent.height * tintFraction)
+                        visible: tintFraction > 0
+                        color: theme.warning
+                        opacity: 0.2 + (0.45 * tintFraction)
                     }
                 }
             }
@@ -1778,19 +1526,16 @@ Item {
     }
 
     RoFrame {
+        titleLabel: inventoryCaptionLabel
         x: uiState.inventoryX
         y: uiState.inventoryY
         width: uiState.inventoryWidth
         height: uiState.inventoryHeight
         visible: false // Inventory is rendered and operated by RoCommerce.
-        Text {
-            x: 12
-            y: 2
+        RoWindowTitle {
+            id: inventoryCaptionLabel
+            rightInset: 46
             text: uiState.inventoryData.title || "Inventory"
-            color: theme.titleText
-            font.family: theme.fontFamily
-            font.pixelSize: theme.titleSize
-            font.weight: Font.DemiBold
         }
 
         Repeater {
@@ -1815,28 +1560,25 @@ Item {
             color: "transparent"
             visible: !uiState.inventoryMini
 
+            Rectangle {
+                x: 32; width: Math.max(0, parent.width - x - 1)
+                height: Math.max(0, parent.height - 4)
+                color: theme.fieldFill
+                Rectangle { x: -31; width: 31; height: parent.height; color: theme.rowAlt }
+            }
+
             Repeater {
                 model: uiState.inventoryData.tabs || []
 
-                delegate: Rectangle {
+                delegate: RoItemTab {
                     required property var modelData
                     x: (modelData.x || 0) - uiState.inventoryX
                     y: (modelData.y || 0) - uiState.inventoryY - 17
                     width: modelData.width || 0
                     height: modelData.height || 0
-                    color: modelData.active ? theme.button : theme.rowAlt
-                    border.width: 1
-                    border.color: modelData.active ? theme.focus : theme.buttonBorder
-                    visible: modelData.visible || false
-
-                    Text {
-                        anchors.centerIn: parent
-                        text: modelData.label || ""
-                        color: theme.ink
-                        font.family: theme.fontFamily
-                        font.pixelSize: 9
-                        font.bold: modelData.active || false
-                    }
+                    selected: !!modelData.active
+                    label: modelData.label || ""
+                    visible: !!modelData.visible
                 }
             }
 
@@ -1849,9 +1591,12 @@ Item {
                     y: modelData.y - uiState.inventoryY - 17
                     width: modelData.width
                     height: modelData.height
-                    color: modelData.hovered ? theme.rowHover : theme.fieldFill
-                    border.width: 1
-                    border.color: modelData.hovered ? theme.focus : theme.buttonBorder
+                    color: "transparent"
+                    Rectangle {
+                        anchors.fill: parent; anchors.margins: 1; radius: 4
+                        color: modelData.hovered ? theme.rowHover : modelData.occupied ? theme.button : theme.rowAlt
+                        border.color: modelData.hovered ? theme.focus : theme.divider
+                    }
 
                     Image {
                         id: inventoryIcon
@@ -1859,13 +1604,13 @@ Item {
                         width: Math.max(1, parent.width - 4)
                         height: Math.max(1, parent.height - 4)
                         fillMode: Image.PreserveAspectFit
-                        smooth: false
+                        smooth: uiState.smoothSprites
                         cache: false
                         source: modelData.occupied && (modelData.itemId || 0) > 0 ? root.itemIconSource(modelData.itemId || 0) : ""
                         visible: source !== "" && status === Image.Ready
                     }
 
-                    Text {
+                    RoLabel {
                         anchors.centerIn: parent
                         width: parent.width - 4
                         text: modelData.occupied ? modelData.label : ""
@@ -1877,7 +1622,7 @@ Item {
                         visible: modelData.occupied && !inventoryIcon.visible
                     }
 
-                    Text {
+                    RoLabel {
                         anchors.right: parent.right
                         anchors.rightMargin: 3
                         anchors.bottom: parent.bottom
@@ -1903,42 +1648,26 @@ Item {
                 thumbHeight: uiState.inventoryData.scrollThumbHeight || 0
             }
 
-            Rectangle {
-                x: 0
-                y: parent.height - height
+            RoCapacityBar {
+                anchors.bottom: parent.bottom
                 width: parent.width
-                height: 21
-                color: theme.rowAlt
-                border.width: 1
-                border.color: theme.buttonBorder
-
-                Text {
-                    anchors.right: parent.right
-                    anchors.rightMargin: 8
-                    anchors.verticalCenter: parent.verticalCenter
-                    text: (uiState.inventoryData.currentItemCount || 0) + " / " + (uiState.inventoryData.maxItemCount || 0)
-                    color: theme.muted
-                    font.family: theme.fontFamily
-                    font.pixelSize: 10
-                }
+                countName: "inventoryCapacity"
+                used: uiState.inventoryData.currentItemCount || 0
+                capacity: uiState.inventoryData.maxItemCount || 0
             }
         }
     }
 
     RoFrame {
+        titleLabel: storageCaptionLabel
         x: uiState.storageX
         y: uiState.storageY
         width: uiState.storageWidth
         height: uiState.storageHeight
         visible: uiState.storageVisible
-        Text {
-            x: 12
-            y: 2
+        RoWindowTitle {
+            id: storageCaptionLabel
             text: uiState.storageData.title || "Kafra Storage"
-            color: theme.titleText
-            font.family: theme.fontFamily
-            font.pixelSize: theme.titleSize
-            font.weight: Font.DemiBold
         }
 
         Repeater {
@@ -1965,28 +1694,25 @@ Item {
             color: "transparent"
             visible: !uiState.storageMini
 
+            Rectangle {
+                x: 32; width: Math.max(0, parent.width - x - 1)
+                height: Math.max(0, parent.height - 4)
+                color: theme.fieldFill
+                Rectangle { x: -31; width: 31; height: parent.height; color: theme.rowAlt }
+            }
+
             Repeater {
                 model: uiState.storageData.tabs || []
 
-                delegate: Rectangle {
+                delegate: RoItemTab {
                     required property var modelData
                     x: (modelData.x || 0) - uiState.storageX
                     y: (modelData.y || 0) - uiState.storageY - 17
                     width: modelData.width || 0
                     height: modelData.height || 0
-                    color: modelData.active ? theme.button : theme.rowAlt
-                    border.width: 1
-                    border.color: modelData.active ? theme.focus : theme.buttonBorder
-                    visible: modelData.visible || false
-
-                    Text {
-                        anchors.centerIn: parent
-                        text: modelData.label || ""
-                        color: theme.ink
-                        font.family: theme.fontFamily
-                        font.pixelSize: 9
-                        font.bold: modelData.active || false
-                    }
+                    selected: !!modelData.active
+                    label: modelData.label || ""
+                    visible: !!modelData.visible
                 }
             }
 
@@ -1996,10 +1722,9 @@ Item {
                 width: parent.width - 56
                 height: 18
                 color: theme.rowAlt
-                border.width: 1
-                border.color: theme.buttonBorder
+                Rectangle { anchors.bottom: parent.bottom; width: parent.width; height: 1; color: theme.divider }
 
-                Text {
+                RoLabel {
                     x: 8
                     anchors.verticalCenter: parent.verticalCenter
                     text: "Item"
@@ -2009,7 +1734,7 @@ Item {
                     font.bold: true
                 }
 
-                Text {
+                RoLabel {
                     anchors.right: parent.right
                     anchors.rightMargin: 8
                     anchors.verticalCenter: parent.verticalCenter
@@ -2031,9 +1756,11 @@ Item {
                     y: modelData.y - uiState.storageY - 17
                     width: modelData.width
                     height: modelData.height
-                    color: modelData.hovered ? theme.rowHover : theme.fieldFill
-                    border.width: 1
-                    border.color: modelData.hovered ? theme.focus : theme.buttonBorder
+                    color: modelData.hovered ? theme.rowHover : index % 2 ? theme.button : theme.fieldFill
+                    Rectangle {
+                        anchors.left: parent.left; width: 2; height: parent.height
+                        color: theme.focus; visible: modelData.hovered
+                    }
 
                     Image {
                         id: storageIcon
@@ -2042,60 +1769,36 @@ Item {
                         width: 20
                         height: 20
                         fillMode: Image.PreserveAspectFit
-                        smooth: false
+                        smooth: uiState.smoothSprites
                         cache: false
                         source: modelData.occupied && (modelData.itemId || 0) > 0 ? root.itemIconSource(modelData.itemId || 0) : ""
                         visible: source !== "" && status === Image.Ready
                     }
 
-                    Rectangle {
-                        x: 4
-                        y: 3
-                        width: 22
-                        height: 20
-                        color: theme.fieldFill
-                        border.width: 1
-                        border.color: theme.buttonBorder
+                    RoLabel {
+                        x: 6; width: 18; anchors.verticalCenter: parent.verticalCenter
+                        horizontalAlignment: Text.AlignHCenter; color: theme.muted
                         visible: modelData.occupied && !storageIcon.visible
+                        text: "?"
                     }
-
-                    Text {
-                        x: 30
-                        width: parent.width - 88
+                    RoLabel {
+                        x: 32; width: Math.max(0, quantity.x - x - 8)
+                        fontSizeMode: Text.HorizontalFit; minimumPixelSize: 10
                         anchors.verticalCenter: parent.verticalCenter
                         text: modelData.occupied ? modelData.label : ""
-                        color: theme.ink
-                        font.family: theme.fontFamily
-                        font.pixelSize: 9
-                        horizontalAlignment: Text.AlignLeft
-                        verticalAlignment: Text.AlignVCenter
-                        elide: Text.ElideRight
-                        visible: modelData.occupied && !storageIcon.visible
+                        font.pixelSize: 11; elide: Text.ElideRight
                     }
 
-                    Text {
-                        x: 30
-                        width: parent.width - 88
-                        anchors.verticalCenter: parent.verticalCenter
-                        text: modelData.occupied ? modelData.label : ""
-                        color: theme.ink
-                        font.family: theme.fontFamily
-                        font.pixelSize: 10
-                        horizontalAlignment: Text.AlignLeft
-                        verticalAlignment: Text.AlignVCenter
-                        elide: Text.ElideRight
-                        visible: modelData.occupied && storageIcon.visible
-                    }
-
-                    Text {
+                    RoLabel {
+                        id: quantity
                         objectName: "storageQuantity" + index
                         anchors.right: parent.right
-                        anchors.rightMargin: 6
+                        anchors.rightMargin: 8
                         anchors.verticalCenter: parent.verticalCenter
                         text: modelData.occupied ? Math.max(1, modelData.count || 0) : ""
                         color: theme.muted
                         font.family: theme.fontFamily
-                        font.pixelSize: 10
+                        font.pixelSize: 11
                         font.bold: true
                     }
                 }
@@ -2113,25 +1816,12 @@ Item {
                 thumbHeight: uiState.storageData.scrollThumbHeight || 0
             }
 
-            Rectangle {
-                x: 0
-                y: parent.height - height
+            RoCapacityBar {
+                anchors.bottom: parent.bottom
                 width: parent.width
-                height: 21
-                color: theme.rowAlt
-                border.width: 1
-                border.color: theme.buttonBorder
-
-                Text {
-                    objectName: "storageCapacity"
-                    anchors.right: parent.right
-                    anchors.rightMargin: 8
-                    anchors.verticalCenter: parent.verticalCenter
-                    text: (uiState.storageData.currentItemCount || 0) + " / " + (uiState.storageData.maxItemCount || 0)
-                    color: theme.muted
-                    font.family: theme.fontFamily
-                    font.pixelSize: 10
-                }
+                countName: "storageCapacity"
+                used: uiState.storageData.currentItemCount || 0
+                capacity: uiState.storageData.maxItemCount || 0
             }
         }
     }
@@ -2146,21 +1836,20 @@ Item {
     }
 
     RoFrame {
+        titleLabel: friendPartyCaptionLabel
         id: sourceMessengerFrame
+        objectName: "friendPartyPanel"
+        readonly property var info: uiState.friendPartyData || ({})
+        readonly property bool friends: !info.currentTab
         x: uiState.friendPartyX
         y: uiState.friendPartyY
         width: uiState.friendPartyWidth
         height: uiState.friendPartyHeight
         visible: uiState.friendPartyVisible
         z: uiState.friendPartyData.layer || 0
-        Text {
-            x: 12
-            y: 2
+        RoWindowTitle {
+            id: friendPartyCaptionLabel
             text: uiState.friendPartyData.title || "Friend / Party"
-            color: theme.titleText
-            font.family: theme.fontFamily
-            font.pixelSize: theme.titleSize
-            font.weight: Font.DemiBold
         }
 
         Repeater {
@@ -2179,83 +1868,74 @@ Item {
             }
         }
 
-        Rectangle {
+        Item {
             x: 0
             y: 17
             width: parent.width
             height: parent.height - 17
-            color: theme.fieldFill
 
             Repeater {
                 model: uiState.friendPartyData.tabs || []
 
-                delegate: Rectangle {
+                delegate: RoTabButton {
+                    panelColor: theme.rowAlt; join: 2; z: 1
                     required property var modelData
                     x: (modelData.x || 0) - uiState.friendPartyX
                     y: (modelData.y || 0) - uiState.friendPartyY - 17
                     width: modelData.width || 0
                     height: modelData.height || 0
-                    radius: 3
-                    color: modelData.active ? theme.button : theme.rowAlt
-                    border.width: 1
-                    border.color: modelData.active ? theme.focus : theme.buttonBorder
-
-                    Text {
-                        anchors.centerIn: parent
-                        text: modelData.label || ""
-                        color: theme.ink
-                        font.family: theme.fontFamily
-                        font.pixelSize: 10
-                        font.bold: true
-                    }
+                    selected: !!modelData.active
+                    label: modelData.label || ""
+                    labelSize: 11
                 }
             }
 
             Rectangle {
                 x: 10
-                y: 23
-                width: parent.width - 26
+                y: 31
+                width: parent.width - 20
                 height: 18
                 color: theme.rowAlt
                 border.width: 1
                 border.color: theme.buttonBorder
 
-                Text {
-                    x: 6
+                RoLabel {
+                    x: 15
                     anchors.verticalCenter: parent.verticalCenter
                     text: "Name"
                     color: theme.muted
                     font.family: theme.fontFamily
-                    font.pixelSize: 10
+                    font.pixelSize: 11
                     font.bold: true
                 }
 
-                Text {
+                RoLabel {
                     x: 110
                     anchors.verticalCenter: parent.verticalCenter
                     text: (uiState.friendPartyData.currentTab || 0) === 0 ? "State" : "Role"
                     color: theme.muted
                     font.family: theme.fontFamily
-                    font.pixelSize: 10
+                    font.pixelSize: 11
                     font.bold: true
                 }
 
-                Text {
-                    x: 171
+                RoLabel {
+                    x: 172
                     anchors.verticalCenter: parent.verticalCenter
                     text: (uiState.friendPartyData.currentTab || 0) === 0 ? "Memo" : "Map"
                     color: theme.muted
                     font.family: theme.fontFamily
-                    font.pixelSize: 10
+                    font.pixelSize: 11
                     font.bold: true
                 }
             }
 
             Rectangle {
                 x: 10
-                y: 41
-                width: parent.width - 26
-                height: parent.height - 125
+                y: (sourceMessengerFrame.info.scrollTrackY || 0) - sourceMessengerFrame.y - 18
+                width: parent.width - 20
+                height: (sourceMessengerFrame.info.scrollTrackHeight || 0) + 2
+                clip: true
                 color: theme.fieldFill
                 border.width: 1
                 border.color: theme.buttonBorder
@@ -2264,61 +1944,61 @@ Item {
                     model: uiState.friendPartyData.rows || []
 
                     delegate: Rectangle {
+                        required property int index
                         required property var modelData
                         x: (modelData.x || 0) - uiState.friendPartyX - 10
-                        y: (modelData.y || 0) - uiState.friendPartyY - 58
+                        y: (modelData.y || 0) - uiState.friendPartyY - 17 - parent.y
                         width: modelData.width || 0
                         height: modelData.height || 0
-                        color: modelData.selected ? theme.rowSelected : theme.fieldFill
+                        color: modelData.selected ? theme.rowSelected : index % 2 ? theme.button : theme.fieldFill
 
                         Rectangle {
                             x: 3
-                            y: 3
-                            width: 6
-                            height: parent.height - 6
+                            anchors.verticalCenter: parent.verticalCenter
+                            width: 6; height: 6; radius: 3
                             color: Qt.rgba(((modelData.color || 0) >> 16 & 255) / 255,
                                            ((modelData.color || 0) >> 8 & 255) / 255,
                                            ((modelData.color || 0) & 255) / 255,
                                            1.0)
                         }
 
-                        Text {
+                        RoLabel {
                             x: 14
                             width: 88
                             anchors.verticalCenter: parent.verticalCenter
                             text: modelData.name || ""
                             color: theme.ink
                             font.family: theme.fontFamily
-                            font.pixelSize: 10
+                            font.pixelSize: 11
                             elide: Text.ElideRight
                         }
 
-                        Text {
+                        RoLabel {
                             x: 109
                             width: 50
                             anchors.verticalCenter: parent.verticalCenter
                             text: modelData.status || ""
                             color: theme.muted
                             font.family: theme.fontFamily
-                            font.pixelSize: 10
+                            font.pixelSize: 11
                             elide: Text.ElideRight
                         }
 
-                        Text {
+                        RoLabel {
                             x: 171
                             width: parent.width - 175
                             anchors.verticalCenter: parent.verticalCenter
                             text: modelData.detail || ""
                             color: theme.muted
                             font.family: theme.fontFamily
-                            font.pixelSize: 10
+                            font.pixelSize: 11
                             elide: Text.ElideRight
                         }
                     }
                 }
 
                 RoScrollBar {
-                    x: width - 12
+                    x: parent.width - 12
                     y: 1
                     width: 11
                     height: parent.height - 2
@@ -2334,6 +2014,7 @@ Item {
                 model: uiState.friendPartyData.actionButtons || []
 
                 delegate: RoChromeButton {
+                    z: 1
                     required property var modelData
                     x: (modelData.x || 0) - uiState.friendPartyX
                     y: (modelData.y || 0) - uiState.friendPartyY - 17
@@ -2341,7 +2022,7 @@ Item {
                     height: modelData.height || 0
                     visible: modelData.visible || false
                     label: modelData.label || ""
-                    labelSize: 10
+                    labelSize: 11
                     labelBold: true
                 }
             }
@@ -2349,79 +2030,58 @@ Item {
             Rectangle {
                 x: 10
                 y: parent.height - 43
-                width: parent.width - 20
-                height: 34
-                color: theme.rowAlt
-                border.width: 1
-                border.color: theme.buttonBorder
-
-                Text {
-                    x: 6
-                    y: 4
-                    text: uiState.friendPartyData.summaryTitle || ""
-                    visible: (uiState.friendPartyData.currentTab || 0) !== 0
-                    color: theme.ink
-                    font.family: theme.fontFamily
-                    font.pixelSize: 10
-                    font.bold: true
+                width: parent.width - 20; height: 34
+                radius: theme.buttonRadius; color: theme.rowAlt; border.color: theme.divider
+                RoLabel {
+                    objectName: "friendPartySummary"
+                    x: 9; width: parent.width - (sourceMessengerFrame.friends ? 145 : 18)
+                    height: sourceMessengerFrame.info.summarySecondaryValue ? 18 : parent.height
+                    verticalAlignment: Text.AlignVCenter
+                    text: (sourceMessengerFrame.info.summaryTitle || "") + ": " + (sourceMessengerFrame.info.summaryValue || "")
+                    color: theme.ink; font.weight: Font.DemiBold
+                    font.pixelSize: sourceMessengerFrame.friends ? 12 : 11
+                    fontSizeMode: Text.HorizontalFit; minimumPixelSize: 10; elide: Text.ElideRight
                 }
-
-                Text {
-                    x: (uiState.friendPartyData.currentTab || 0) === 0 ? 112 : 86
-                    width: parent.width - x - 6
-                    y: (uiState.friendPartyData.currentTab || 0) === 0 ? 11 : 4
-                    text: (uiState.friendPartyData.currentTab || 0) === 0 ? (uiState.friendPartyData.summaryTitle || "")+": "+(uiState.friendPartyData.summaryValue || "") : (uiState.friendPartyData.summaryValue || "")
-                    color: theme.ink
-                    font.family: theme.fontFamily
-                    font.pixelSize: 10
-                    elide: Text.ElideRight
+                RoLabel {
+                    x: 9; y: 17; width: parent.width - 18; height: 16
+                    verticalAlignment: Text.AlignVCenter
+                    text: sourceMessengerFrame.info.summarySecondaryValue || ""
+                    color: theme.muted; font.pixelSize: 10
+                    fontSizeMode: Text.HorizontalFit; minimumPixelSize: 9; elide: Text.ElideRight
                 }
-
-                Text {
-                    x: 6
-                    y: 18
-                    width: parent.width - 12
-                    text: uiState.friendPartyData.summarySecondaryValue || ""
-                    visible: (uiState.friendPartyData.currentTab || 0) !== 0
-                    color: theme.ink
-                    font.family: theme.fontFamily
-                    font.pixelSize: 10
-                    elide: Text.ElideRight
-                }
+            }
+        }
+        RoNativeButton {
+            button: sourceMessengerFrame.info.sourceOptions || ({})
+            objectName: "sourceMessengerFriendOptions"
+            x: (button.x || 0) - sourceMessengerFrame.x; y: (button.y || 0) - sourceMessengerFrame.y
+            visible: !!button.visible
+            label: ""
+            RoBasicMenuIcon {
+                objectName: "friendSettingsGlyph"
+                anchors.centerIn: parent; width: 18; height: 18
+                icon: "option"; ink: theme.titleTop
             }
         }
     }
 
-    Item {
-        readonly property var button: uiState.friendPartyData.sourceOptions || ({})
-        parent: sourceMessengerFrame
-        objectName: "sourceMessengerFriendOptions"
-        x: (button.x || 0)-uiState.friendPartyX; y: (button.y || 0)-uiState.friendPartyY; width: button.width || 0; height: button.height || 0
-        visible: uiState.friendPartyVisible && !!button.visible
-        Rectangle { anchors.fill: parent; visible: !parent.button.artwork; color: parent.button.state===2?"#b4b4b4":"#d2d2d2"; Text { text: "*"; color: "black"; font.family: "Segoe UI"; font.pixelSize: 12 } }
-        Image { width: parent.button.imageWidth || 0; height: parent.button.imageHeight || 0; source: parent.button.artwork || ""; smooth: false }
-    }
-
     RoFrame {
+        objectName: "partySetupPanel"
+        titleLabel: partySetupCaptionLabel
         x: uiState.partySetupX
         y: uiState.partySetupY
         width: uiState.partySetupWidth
         height: uiState.partySetupHeight
         visible: uiState.partySetupVisible
-        Text {
-            x: 12
-            y: 2
+        RoWindowTitle {
+            id: partySetupCaptionLabel
             text: uiState.partySetupData.title || "Party Setup"
-            color: theme.titleText
-            font.family: theme.fontFamily
-            font.pixelSize: theme.titleSize
-            font.weight: Font.DemiBold
         }
 
         Repeater {
             model: uiState.partySetupData.labels || []
 
-            delegate: Text {
+            delegate: RoLabel {
                 required property var modelData
                 x: (modelData.x || 0) - uiState.partySetupX
                 y: (modelData.y || 0) - uiState.partySetupY
@@ -2453,24 +2113,18 @@ Item {
             }
         }
 
-        Rectangle {
+        RoField {
             x: (uiState.partySetupData.nameFieldX || 0) - uiState.partySetupX
             y: (uiState.partySetupData.nameFieldY || 0) - uiState.partySetupY
             width: uiState.partySetupData.nameFieldWidth || 0
             height: uiState.partySetupData.nameFieldHeight || 0
             color: (uiState.partySetupData.showNameEdit || false) ? theme.fieldFill : "transparent"
             border.width: (uiState.partySetupData.showNameEdit || false) ? 1 : 0
-            border.color: (uiState.partySetupData.nameFocused || false) ? theme.focus : theme.fieldBorder
-
-            Text {
-                x: (uiState.partySetupData.showNameEdit || false) ? 6 : 0
-                width: parent.width - ((uiState.partySetupData.showNameEdit || false) ? 12 : 0)
-                anchors.verticalCenter: parent.verticalCenter
+            editing: !!uiState.partySetupData.nameFocused
+            RoFieldText {
+                x: uiState.partySetupData.showNameEdit ? theme.textInset : 0
                 text: uiState.partySetupData.nameValue || ""
-                color: theme.ink
-                font.family: theme.fontFamily
-                font.pixelSize: 11
-                elide: Text.ElideRight
+                elide: parent.editing ? Text.ElideLeft : Text.ElideRight
             }
         }
 
@@ -2483,36 +2137,13 @@ Item {
                 y: (modelData.y || 0) - uiState.partySetupY
                 width: modelData.width || 0
                 height: modelData.height || 0
-                opacity: modelData.enabled === false ? 0.55 : 1.0
-
-                Rectangle {
-                    x: 0
-                    y: 2
-                    width: 14
-                    height: 14
-                    color: theme.fieldFill
-                    border.width: 1
-                    border.color: theme.buttonBorder
-
-                    Rectangle {
-                        x: 3
-                        y: 3
-                        width: 8
-                        height: 8
-                        color: theme.titleBottom
-                        visible: modelData.selected || false
-                    }
-                }
-
-                Text {
-                    x: 20
-                    width: parent.width - 20
-                    anchors.verticalCenter: parent.verticalCenter
-                    text: modelData.label || ""
-                    color: theme.ink
-                    font.family: theme.fontFamily
-                    font.pixelSize: 10
-                    elide: Text.ElideRight
+                RoCheckBox {
+                    anchors.fill: parent
+                    exclusive: true
+                    enabled: modelData.enabled !== false
+                    checked: !!modelData.selected
+                    label: modelData.label || ""
+                    fitLabel: true
                 }
             }
         }
@@ -2544,7 +2175,7 @@ Item {
             border.color: theme.buttonBorder
             z: 10
 
-            Text {
+            RoLabel {
                 id: tooltipText
                 x: 8
                 y: 6
@@ -2559,6 +2190,7 @@ Item {
     }
 
     RoFrame {
+        titleLabel: partyInviteCaptionLabel
         x: uiState.partyInviteX
         y: uiState.partyInviteY
         width: uiState.partyInviteWidth
@@ -2575,17 +2207,12 @@ Item {
             border.color: theme.buttonBorder
         }
 
-        Text {
-            x: 12
-            y: 2
+        RoWindowTitle {
+            id: partyInviteCaptionLabel
             text: uiState.partyInviteData.title || "Party Invitation"
-            color: theme.titleText
-            font.family: theme.fontFamily
-            font.pixelSize: theme.titleSize
-            font.weight: Font.DemiBold
         }
 
-        Text {
+        RoLabel {
             x: 20
             y: 34
             width: parent.width - 40
@@ -2623,19 +2250,16 @@ Item {
     }
 
     RoFrame {
+        titleLabel: skillListCaptionLabel
         x: uiState.skillListX
         y: uiState.skillListY
         width: uiState.skillListWidth
         height: uiState.skillListHeight
         visible: uiState.skillListVisible && !uiState.skillListData.treeMode
-        Text {
-            x: 12
-            y: 2
+        RoWindowTitle {
+            id: skillListCaptionLabel
+            rightInset: 46
             text: uiState.skillListData.title || ""
-            color: theme.titleText
-            font.family: theme.fontFamily
-            font.pixelSize: theme.titleSize
-            font.weight: Font.DemiBold
         }
 
         Repeater {
@@ -2705,7 +2329,7 @@ Item {
                     }
                 }
 
-                Text {
+                RoLabel {
                     x: 48
                     y: 3
                     width: parent.width - 88
@@ -2716,7 +2340,7 @@ Item {
                     elide: Text.ElideRight
                 }
 
-                Text {
+                RoLabel {
                     x: 48
                     y: 18
                     width: 80
@@ -2726,7 +2350,7 @@ Item {
                     font.pixelSize: 10
                 }
 
-                Text {
+                RoLabel {
                     x: 165
                     y: 18
                     width: parent.width - 198
@@ -2773,7 +2397,7 @@ Item {
             border.color: theme.buttonBorder
         }
 
-        Text {
+        RoLabel {
             x: 13
             y: parent.height - 18
             text: uiState.skillListData.skillPointText || ""
@@ -2813,6 +2437,7 @@ Item {
         Image {
             objectName: "itemObtainIcon"
             x: 13; y: 5; width: 24; height: 24
+            smooth: uiState.smoothSprites
             source: root.itemIconSource(itemObtain.noticeData.itemId || 0, !!itemObtain.noticeData.identified)
         }
         Repeater {
@@ -2822,7 +2447,7 @@ Item {
                 x: modelData.x; y: modelData.y
                 // Rasterize at the scaled pixel size, then undo the popup's
                 // transform so the glyphs are not a stretched 12px bitmap.
-                Text {
+                RoLabel {
                     objectName: "itemObtainTextRun"
                     text: modelData.text
                     color: modelData.color
@@ -2880,7 +2505,7 @@ Item {
             y: root.objectOrEmpty(detailPanel.detailData.previewRect).y || 0
             width: root.objectOrEmpty(detailPanel.detailData.previewRect).width || 0
             height: root.objectOrEmpty(detailPanel.detailData.previewRect).height || 0
-            color: theme.fieldFill
+            radius: 6; color: theme.button
             border.width: 1
             border.color: theme.buttonBorder
 
@@ -2888,7 +2513,7 @@ Item {
                 anchors.fill: parent
                 anchors.margins: 2
                 fillMode: Image.PreserveAspectFit
-                smooth: false
+                smooth: source.toString().startsWith("image://openmidgard/item/") && uiState.smoothSprites
                 cache: false
                 source: (detailPanel.detailData.previewUsesCollection || false)
                     ? root.collectionImageSource(detailPanel.detailData.itemId || 0, detailPanel.detailData.identified)
@@ -2908,20 +2533,24 @@ Item {
             }
         }
 
-        Text {
+        RoLabel {
             objectName: detailPanel.namePrefix+"Name"
             x: root.objectOrEmpty(detailPanel.detailData.nameRect).x || 0
             y: root.objectOrEmpty(detailPanel.detailData.nameRect).y || 0
             width: root.objectOrEmpty(detailPanel.detailData.nameRect).width || 0
             height: root.objectOrEmpty(detailPanel.detailData.nameRect).height || 0
             text: detailPanel.detailData.name || ""
-            color: detailPanel.detailData.identified ? theme.ink : "#808080"
+            color: detailPanel.detailData.identified ? theme.ink : theme.muted
             font.family: theme.fontFamily
-            font.pixelSize: 12
+            font.pixelSize: 12; font.bold: true
             elide: Text.ElideRight
         }
 
-        Flickable {
+        Rectangle {
+            x: itemInfoDescriptionViewport.x; y: itemInfoDescriptionViewport.y - 4
+            width: itemInfoDescriptionViewport.width; height: 1; color: theme.divider
+        }
+        RoFlickable {
             id: itemInfoDescriptionViewport
             objectName: detailPanel.namePrefix+"DescriptionViewport"
             x: root.objectOrEmpty(detailPanel.detailData.descriptionRect).x || 0
@@ -2929,28 +2558,27 @@ Item {
             width: root.objectOrEmpty(detailPanel.detailData.descriptionRect).width || 0
             height: root.objectOrEmpty(detailPanel.detailData.descriptionRect).height || 0
             clip: true
-            contentWidth: width
             contentHeight: itemInfoViewerColumn.height
             flickableDirection: Flickable.VerticalFlick
             boundsBehavior: Flickable.StopAtBounds
             property double descriptionGeneration: detailPanel.detailData.descriptionGeneration || 0
-            onDescriptionGenerationChanged: contentY = 0
+            onDescriptionGenerationChanged: { cancelFlick(); contentY = 0 }
             Column {
                 id: itemInfoViewerColumn
-                width: itemInfoDescriptionViewport.width
+                width: itemInfoDescriptionViewport.contentWidth
                 Repeater {
                     model: detailPanel.detailData.detailLines || []
-                    Text {
+                    RoLabel {
                         required property var modelData
                         width: parent.width
                         text: modelData
                         color: theme.ink
                         font.family: theme.fontFamily
                         font.pixelSize: 12
-                        wrapMode: Text.WordWrap
+                        wrapMode: Text.Wrap
                     }
                 }
-                Text {
+                RoLabel {
                     id: itemInfoDescription
                     objectName: detailPanel.namePrefix+"Description"
                     width: parent.width
@@ -2959,7 +2587,7 @@ Item {
                     color: theme.ink
                     font.family: theme.fontFamily
                     font.pixelSize: 12
-                    wrapMode: Text.WordWrap
+                    wrapMode: Text.Wrap
                     verticalAlignment: Text.AlignTop
                 }
             }
@@ -2974,6 +2602,7 @@ Item {
                 y: (modelData.y || 0) - detailPanel.logicalY
                 width: modelData.width || 0
                 height: modelData.height || 0
+                radius: 4
                 color: !(modelData.available || false)
                     ? theme.rowAlt
                     : ((modelData.occupied || false) ? theme.rowSelected : theme.fieldFill)
@@ -2984,7 +2613,7 @@ Item {
                     anchors.fill: parent
                     anchors.margins: 2
                     fillMode: Image.PreserveAspectFit
-                    smooth: false
+                    smooth: uiState.smoothSprites
                     cache: false
                     visible: modelData.occupied || false
                     source: root.itemIconSource(modelData.itemId || 0)
@@ -3019,8 +2648,8 @@ Item {
             height: detailSlotTooltipLabel.implicitHeight+8
             x: Math.max(-3,Math.min(root.width/root.uiScale-width+3,detailPanel.detailData.slotTooltipX || 0))*root.uiScale
             y: Math.max(-3,Math.min(root.height/root.uiScale-height+3,detailPanel.detailData.slotTooltipY || 0))*root.uiScale
-            color: "#f0303030"; border.color: "#606060"; radius: 2
-            Text {
+            color: theme.tooltipBackground; border.color: theme.tooltipBorder; radius: theme.buttonRadius
+            RoLabel {
                 id: detailSlotTooltipLabel
                 x: 6; y: 4; width: parent.width-12
                 text: detailPanel.detailData.slotTooltip || ""
@@ -3046,20 +2675,16 @@ Item {
     }
 
     RoFrame {
+        titleLabel: skillDescribeCaptionLabel
         x: uiState.skillDescribeX
         y: uiState.skillDescribeY
         width: uiState.skillDescribeWidth
         height: uiState.skillDescribeHeight
         visible: uiState.skillDescribeVisible
         z: 41
-        Text {
-            x: 12
-            y: 2
+        RoWindowTitle {
+            id: skillDescribeCaptionLabel
             text: uiState.skillDescribeData.title || "Skill Information"
-            color: theme.titleText
-            font.family: theme.fontFamily
-            font.pixelSize: theme.titleSize
-            font.weight: Font.DemiBold
         }
 
         RoChromeButton {
@@ -3091,7 +2716,7 @@ Item {
             }
         }
 
-        Text {
+        RoLabel {
             x: 68
             y: 25
             width: parent.width - 76
@@ -3112,7 +2737,7 @@ Item {
             Repeater {
                 model: uiState.skillDescribeData.detailLines || []
 
-                delegate: Text {
+                delegate: RoLabel {
                     required property var modelData
                     width: parent.width
                     height: (modelData || "").length > 0 ? 14 : 0
@@ -3134,7 +2759,7 @@ Item {
             color: "transparent"
             clip: true
 
-            Text {
+            RoLabel {
                 x: 0
                 y: 8 - (uiState.skillDescribeData.descriptionScrollOffset || 0)
                 width: parent.width
@@ -3162,20 +2787,21 @@ Item {
     }
 
     RoFrame {
-        x: uiState.itemCollectionX
-        y: uiState.itemCollectionY
+        objectName: "itemCollectionWindow"
+        // Share the detail windows' parent so native focus order controls stacking.
+        parent: root
+        titleLabel: itemCollectionCaptionLabel
+        x: uiState.itemCollectionX * root.uiScale
+        y: uiState.itemCollectionY * root.uiScale
+        scale: root.uiScale
+        transformOrigin: Item.TopLeft
         width: uiState.itemCollectionWidth
         height: uiState.itemCollectionHeight
         visible: uiState.itemCollectionVisible
-        z: 42
-        Text {
-            x: 12
-            y: 2
+        z: uiState.itemCollectionData.layer || 40
+        RoWindowTitle {
+            id: itemCollectionCaptionLabel
             text: uiState.itemCollectionData.title || "Card illustration"
-            color: theme.titleText
-            font.family: theme.fontFamily
-            font.pixelSize: theme.titleSize
-            font.weight: Font.DemiBold
         }
 
         RoChromeButton {
@@ -3201,7 +2827,7 @@ Item {
                 anchors.fill: parent
                 anchors.margins: 0
                 fillMode: Image.PreserveAspectFit
-                smooth: false
+                smooth: source.toString().startsWith("image://openmidgard/item/") && uiState.smoothSprites
                 cache: false
                 source: (uiState.itemCollectionData.mainUsesIllust || false)
                     ? root.illustImageSource(uiState.itemCollectionData.itemId || 0)
@@ -3213,20 +2839,16 @@ Item {
     }
 
     RoFrame {
+        titleLabel: itemIdentifyCaptionLabel
         x: uiState.itemIdentifyX
         y: uiState.itemIdentifyY
         width: uiState.itemIdentifyWidth
         height: uiState.itemIdentifyHeight
         visible: uiState.itemIdentifyVisible
         z: 43
-        Text {
-            x: 12
-            y: 2
+        RoWindowTitle {
+            id: itemIdentifyCaptionLabel
             text: uiState.itemIdentifyData.title || "Identify Item"
-            color: theme.titleText
-            font.family: theme.fontFamily
-            font.pixelSize: theme.titleSize
-            font.weight: Font.DemiBold
         }
 
         RoChromeButton {
@@ -3250,7 +2872,7 @@ Item {
             border.color: theme.buttonBorder
             clip: true
 
-            Text {
+            RoLabel {
                 anchors.centerIn: parent
                 visible: (uiState.itemIdentifyData.rows || []).length === 0
                 text: uiState.itemIdentifyData.emptyText || "No unidentified items available."
@@ -3285,13 +2907,13 @@ Item {
                             anchors.fill: parent
                             anchors.margins: 1
                             fillMode: Image.PreserveAspectFit
-                            smooth: false
+                            smooth: uiState.smoothSprites
                             cache: false
                             source: root.itemIconSource(modelData.itemId || 0, modelData.identified)
                         }
                     }
 
-                    Text {
+                    RoLabel {
                         objectName: "itemIdentifyItemLabel"
                         x: 34
                         y: 5
@@ -3304,7 +2926,7 @@ Item {
                         elide: Text.ElideRight
                     }
 
-                    Text {
+                    RoLabel {
                         anchors.right: parent.right
                         anchors.rightMargin: 8
                         y: 5
@@ -3355,6 +2977,7 @@ Item {
     }
 
     RoFrame {
+        titleLabel: skillSelectCaptionLabel
         objectName: "skillChoiceWindow"
         x: uiState.skillSelectX
         y: uiState.skillSelectY
@@ -3362,14 +2985,9 @@ Item {
         height: uiState.skillSelectHeight
         visible: uiState.skillSelectVisible
         z: 44
-        Text {
-            x: 12
-            y: 2
+        RoWindowTitle {
+            id: skillSelectCaptionLabel
             text: uiState.skillSelectData.title || "Select"
-            color: theme.titleText
-            font.family: theme.fontFamily
-            font.pixelSize: theme.titleSize
-            font.weight: Font.DemiBold
         }
 
         RoChromeButton {
@@ -3382,7 +3000,7 @@ Item {
             label: root.objectOrEmpty(uiState.skillSelectData.closeButton).label || "X"
         }
 
-        Text {
+        RoLabel {
             objectName: "skillChoiceRecipe"
             x: 8
             y: 27
@@ -3410,7 +3028,7 @@ Item {
             border.color: theme.buttonBorder
             clip: true
 
-            Text {
+            RoLabel {
                 anchors.centerIn: parent
                 visible: (uiState.skillSelectData.rows || []).length === 0
                 text: uiState.skillSelectData.emptyText || "Nothing to select."
@@ -3451,13 +3069,13 @@ Item {
                             anchors.fill: parent
                             anchors.margins: 1
                             fillMode: Image.PreserveAspectFit
-                            smooth: false
+                            smooth: uiState.smoothSprites
                             cache: false
                             source: root.itemIconSource(modelData.itemId || 0, modelData.identified)
                         }
                     }
 
-                    Text {
+                    RoLabel {
                         objectName: "skillChoiceLabel"
                         x: (modelData.showIcon || false) ? 34 : 8
                         y: 5
@@ -3470,7 +3088,7 @@ Item {
                         elide: Text.ElideRight
                     }
 
-                    Text {
+                    RoLabel {
                         anchors.right: parent.right
                         anchors.rightMargin: 8
                         y: 5
@@ -3502,11 +3120,11 @@ Item {
                     anchors.fill: parent
                     anchors.margins: 4
                     fillMode: Image.PreserveAspectFit
-                    smooth: false
+                    smooth: uiState.smoothSprites
                     cache: false
                     source: modelData.itemId ? root.itemIconSource(modelData.itemId, true) : ""
                 }
-                Text {
+                RoLabel {
                     anchors.centerIn: parent
                     visible: modelData.itemId > 0 && materialIcon.status !== Image.Ready
                     text: modelData.itemId || ""
@@ -3554,6 +3172,7 @@ Item {
     }
 
     RoFrame {
+        titleLabel: itemCompositionCaptionLabel
         objectName: "itemCompositionWindow"
         x: uiState.itemCompositionX
         y: uiState.itemCompositionY
@@ -3561,14 +3180,9 @@ Item {
         height: uiState.itemCompositionHeight
         visible: uiState.itemCompositionVisible
         z: 43
-        Text {
-            x: 12
-            y: 2
+        RoWindowTitle {
+            id: itemCompositionCaptionLabel
             text: uiState.itemCompositionData.title || "Compound Item"
-            color: theme.titleText
-            font.family: theme.fontFamily
-            font.pixelSize: theme.titleSize
-            font.weight: Font.DemiBold
         }
 
         RoChromeButton {
@@ -3592,7 +3206,7 @@ Item {
             border.color: theme.buttonBorder
             clip: true
 
-            Text {
+            RoLabel {
                 anchors.centerIn: parent
                 visible: (uiState.itemCompositionData.rows || []).length === 0
                 text: uiState.itemCompositionData.emptyText || "No equipment can accept this card."
@@ -3628,13 +3242,13 @@ Item {
                             anchors.fill: parent
                             anchors.margins: 1
                             fillMode: Image.PreserveAspectFit
-                            smooth: false
+                            smooth: uiState.smoothSprites
                             cache: false
                             source: root.itemIconSource(modelData.itemId || 0, modelData.identified)
                         }
                     }
 
-                    Text {
+                    RoLabel {
                         objectName: "itemCompositionItemLabel"
                         x: 34
                         y: 5
@@ -3647,7 +3261,7 @@ Item {
                         elide: Text.ElideRight
                     }
 
-                    Text {
+                    RoLabel {
                         anchors.right: parent.right
                         anchors.rightMargin: 8
                         y: 5
@@ -3697,350 +3311,11 @@ Item {
         }
     }
 
-    RoFrame {
-        x: uiState.optionX
-        y: uiState.optionY
-        width: uiState.optionWidth
-        height: uiState.optionHeight
-        visible: uiState.optionVisible
-        z: 90
-        Text {
-            x: 12
-            y: 2
-            text: uiState.optionData.title || ""
-            color: theme.titleText
-            font.family: theme.fontFamily
-            font.pixelSize: theme.titleSize
-            font.weight: Font.DemiBold
-        }
-
-        Repeater {
-            model: uiState.optionData.systemButtons || []
-
-            delegate: RoChromeButton {
-                required property var modelData
-                x: (modelData.x || 0) - uiState.optionX
-                y: (modelData.y || 0) - uiState.optionY
-                width: modelData.width || 0
-                height: modelData.height || 0
-                visible: modelData.visible || false
-                label: modelData.label || ""
-                labelSize: 8
-            }
-        }
-
-        Rectangle {
-            x: (uiState.optionData.contentX || 0) - uiState.optionX
-            y: (uiState.optionData.contentY || 0) - uiState.optionY
-            width: uiState.optionData.contentWidth || 0
-            height: uiState.optionData.contentHeight || 0
-            color: theme.fieldFill
-            border.width: 1
-            border.color: theme.buttonBorder
-            visible: !(uiState.optionData.collapsed || false)
-        }
-
-        Repeater {
-            model: uiState.optionData.tabs || []
-
-            delegate: RoTabButton {
-                required property var modelData
-                x: modelData.x - uiState.optionX
-                y: modelData.y - uiState.optionY
-                width: modelData.width
-                height: modelData.height
-                visible: !(uiState.optionData.collapsed || false)
-                selected: modelData.active
-                label: modelData.label
-            }
-        }
-
-        Repeater {
-            model: uiState.optionData.toggles || []
-
-            delegate: Item {
-                required property var modelData
-                x: modelData.x - uiState.optionX
-                y: modelData.y - uiState.optionY
-                width: (uiState.optionData.contentWidth || 0) - 24
-                height: Math.max(modelData.height, 16)
-                visible: !(uiState.optionData.collapsed || false)
-
-                Rectangle {
-                    id: optionToggleBox
-                    x: 0
-                    y: 0
-                    width: modelData.width
-                    height: modelData.height
-                    color: modelData.checked ? theme.rowSelected : theme.fieldFill
-                    border.width: 1
-                    border.color: theme.buttonBorder
-                }
-
-                Text {
-                    anchors.left: parent.left
-                    anchors.leftMargin: modelData.width + 8
-                    anchors.verticalCenter: parent.verticalCenter
-                    text: modelData.label
-                    color: theme.ink
-                    font.family: theme.fontFamily
-                    font.pixelSize: 11
-                }
-
-                Text {
-                    anchors.centerIn: optionToggleBox
-                    text: modelData.checked ? "X" : ""
-                    color: theme.ink
-                    font.family: theme.fontFamily
-                    font.pixelSize: 10
-                    font.bold: true
-                }
-            }
-        }
-
-        Repeater {
-            model: uiState.optionData.sliders || []
-
-            delegate: Item {
-                required property var modelData
-                x: modelData.x - uiState.optionX
-                y: modelData.y - uiState.optionY
-                width: modelData.width
-                height: modelData.height
-                visible: !(uiState.optionData.collapsed || false)
-                readonly property int sliderMin: modelData.minValue !== undefined ? modelData.minValue : 0
-                readonly property int sliderMax: modelData.maxValue !== undefined ? Math.max(sliderMin + 1, modelData.maxValue) : 127
-                readonly property real sliderRange: Math.max(1, sliderMax - sliderMin)
-
-                Text {
-                    x: -60
-                    y: -1
-                    width: 56
-                    text: modelData.label
-                    color: theme.ink
-                    font.family: theme.fontFamily
-                    font.pixelSize: 11
-                    horizontalAlignment: Text.AlignRight
-                }
-
-                Rectangle {
-                    x: 0
-                    y: 4
-                    width: parent.width
-                    height: Math.max(1, parent.height - 8)
-                    color: theme.scrollTrack
-                    border.width: 1
-                    border.color: theme.buttonBorder
-                }
-
-                Rectangle {
-                    x: 4 + ((Math.max(0, parent.width - 8) * ((modelData.value || 0) - parent.sliderMin)) / parent.sliderRange) - 4
-                    y: -2
-                    width: 8
-                    height: parent.height + 4
-                    radius: 4
-                    color: theme.button
-                    border.width: 1
-                    border.color: theme.focus
-                }
-
-                Text {
-                    x: parent.width + 8
-                    y: -1
-                    width: 42
-                    text: modelData.valueText || ""
-                    color: theme.ink
-                    font.family: theme.fontFamily
-                    font.pixelSize: 11
-                }
-            }
-        }
-
-        Repeater {
-            model: uiState.optionData.graphicsRows || []
-
-            delegate: Rectangle {
-                required property var modelData
-                x: modelData.x - uiState.optionX
-                y: modelData.y - uiState.optionY
-                width: modelData.width
-                height: modelData.height
-                radius: theme.buttonRadius
-                visible: !(uiState.optionData.collapsed || false)
-                color: theme.fieldFill
-                border.width: 1
-                border.color: theme.buttonBorder
-
-                Text {
-                    x: 8
-                    y: 4
-                    text: modelData.label
-                    color: theme.ink
-                    font.family: theme.fontFamily
-                    font.pixelSize: 11
-                }
-
-                Text {
-                    x: 110
-                    y: 4
-                    width: Math.max(0, parent.width - 170)
-                    text: modelData.value
-                    color: theme.ink
-                    font.family: theme.fontFamily
-                    font.pixelSize: 11
-                    elide: Text.ElideRight
-                }
-
-                RoChromeButton {
-                    x: modelData.prevX - modelData.x
-                    y: modelData.prevY - modelData.y
-                    width: modelData.prevWidth
-                    height: modelData.prevHeight
-                    label: modelData.prevLabel || ""
-                    labelSize: 10
-                    labelBold: true
-                }
-
-                RoChromeButton {
-                    x: modelData.nextX - modelData.x
-                    y: modelData.nextY - modelData.y
-                    width: modelData.nextWidth
-                    height: modelData.nextHeight
-                    label: modelData.nextLabel || ""
-                    labelSize: 10
-                    labelBold: true
-                }
-            }
-        }
-
-        Item {
-            id: keybindingPanel
-            x: (uiState.optionData.contentX || 0) - uiState.optionX
-            y: (uiState.optionData.contentY || 0) - uiState.optionY
-            width: uiState.optionData.contentWidth || 0
-            height: uiState.optionData.contentHeight || 0
-            visible: !(uiState.optionData.collapsed || false) && uiState.optionData.activeTab === 3
-
-            Text {
-                x: 12; y: 10
-                text: "Shortcut keys"
-                color: theme.ink
-                font.family: theme.fontFamily
-                font.pixelSize: 15
-                font.bold: true
-            }
-            Text {
-                x: 12; y: 29
-                text: "Choose a bar, then select a key to change."
-                color: theme.muted
-                font.family: theme.fontFamily
-                font.pixelSize: 10
-            }
-            Rectangle {
-                x: 12; y: 45
-                width: parent.width - 24; height: 32
-                radius: 6
-                color: theme.rowAlt
-            }
-            Repeater {
-                model: 3
-                delegate: Rectangle {
-                    required property int index
-                    x: 12 + index * Math.floor((keybindingPanel.width - 24) / 3)
-                    y: 45
-                    width: Math.floor((keybindingPanel.width - 24) / 3)
-                    height: 32
-                    radius: 6
-                    color: uiState.optionData.keybindingBar === index ? theme.titleBottom : "transparent"
-                    Text {
-                        anchors.centerIn: parent
-                        text: "Bar " + (index + 1)
-                        color: uiState.optionData.keybindingBar === index ? theme.titleText : theme.muted
-                        font.family: theme.fontFamily
-                        font.pixelSize: 11
-                        font.bold: true
-                    }
-                }
-            }
-            Text {
-                x: 12; y: 263
-                width: parent.width - 24
-                text: "Changes save automatically.\nPress Esc to cancel an assignment."
-                color: theme.muted
-                font.family: theme.fontFamily
-                font.pixelSize: 10
-                lineHeight: 1.3
-            }
-        }
-
-        Repeater {
-            model: uiState.optionData.keybindings || []
-
-            delegate: Item {
-                required property var modelData
-                x: modelData.x - uiState.optionX
-                y: modelData.y - uiState.optionY
-                width: modelData.width
-                height: modelData.height
-                visible: !(uiState.optionData.collapsed || false) && uiState.optionData.activeTab === 3
-
-                Text {
-                    z: 1
-                    x: 9; y: 6
-                    text: "SLOT " + (modelData.column + 1)
-                    color: theme.ink
-                    font.family: theme.fontFamily
-                    font.pixelSize: 8
-                    opacity: 0.55
-                }
-
-                Rectangle {
-                    anchors.fill: parent
-                    radius: 6
-                    color: modelData.capturing ? theme.rowSelected : theme.fieldFill
-                    border.width: 1
-                    border.color: modelData.capturing ? theme.focus : theme.buttonBorder
-
-                    Text {
-                        x: 9; y: 21
-                        width: parent.width - 18
-                        text: modelData.capturing ? "Press a key…" : (modelData.value || "")
-                        color: theme.ink
-                        font.family: theme.fontFamily
-                        font.pixelSize: 11
-                        font.bold: true
-                        horizontalAlignment: Text.AlignLeft
-                        verticalAlignment: Text.AlignVCenter
-                        elide: Text.ElideRight
-                    }
-                }
-            }
-        }
-
-        RoChromeButton {
-            id: optionRestartButton
-            readonly property var restartButtonData: uiState.optionData.restartButton || ({})
-            x: (restartButtonData.x || 0) - uiState.optionX
-            y: (restartButtonData.y || 0) - uiState.optionY
-            width: restartButtonData.width || 0
-            height: restartButtonData.height || 0
-            visible: restartButtonData.visible || false
-            label: optionRestartButton.restartButtonData.label || ""
-            labelSize: 10
-        }
-
-        RoChromeButton {
-            id: optionApplyButton
-            readonly property var applyButtonData: uiState.optionData.applyButton || ({})
-            x: (applyButtonData.x || 0) - uiState.optionX
-            y: (applyButtonData.y || 0) - uiState.optionY
-            width: applyButtonData.width || 0
-            height: applyButtonData.height || 0
-            visible: applyButtonData.visible || false
-            label: optionApplyButton.applyButtonData.label || ""
-            labelSize: 10
-        }
+    Rectangle {
+        anchors.fill: parent; z: 89; color: theme.modalScrim
+        visible: uiState.loginPanelVisible && uiState.optionVisible
     }
+    RoOptions {}
 
     RoFrame {
         showTitle: false
@@ -4049,7 +3324,7 @@ Item {
         width: uiState.shopChoiceWidth
         height: uiState.shopChoiceHeight
         visible: uiState.shopChoiceVisible
-        Text {
+        RoLabel {
             x: 12
             y: 10
             text: uiState.shopChoiceTitle
@@ -4059,7 +3334,7 @@ Item {
             font.bold: true
         }
 
-        Text {
+        RoLabel {
             x: 14
             y: 28
             width: parent.width - 28
@@ -4073,7 +3348,8 @@ Item {
         Repeater {
             model: uiState.shopChoiceButtons
 
-            delegate: RoTextButton {
+            delegate: RoChromeButton {
+                systemInk: theme.ink
                 required property var modelData
                 x: modelData.x - uiState.shopChoiceX
                 y: modelData.y - uiState.shopChoiceY
@@ -4098,12 +3374,12 @@ Item {
         Column {
             anchors.fill: parent
             anchors.margins: 10
-            spacing: uiState.serverPanelData.characterServers ? 2 : 4
+            spacing: 2
 
-            Text {
-                text: uiState.serverPanelData.title || ""
-                height: uiState.serverPanelData.characterServers ? 18 : implicitHeight
-                color: theme.ink
+            RoLabel {
+                text: uiState.serverPanelData.title || "Select server"
+                height: 18
+                color: theme.titleTop
                 font.family: theme.fontFamily
                 font.pixelSize: 14
                 font.bold: true
@@ -4122,39 +3398,36 @@ Item {
                         if (base.length === 0) {
                             base = "Server " + (index + 1)
                         }
-                        return uiState.serverPanelData.characterServers ? base : "#" + (index + 1) + " " + base
+                        return base
                     }
                     readonly property string detailText: {
                         if (isSelected && !uiState.serverPanelData.characterServers) {
                             return "Selected"
                         }
                         var value = String(uiState.serverEntryDetails[index] || "")
-                        if (value.length > 0) {
+                        if (value.length > 0 && value !== "None") {
                             return value
                         }
                         return ""
                     }
 
                     width: parent ? parent.width : 0
-                    height: uiState.serverPanelData.characterServers ? 22 : 24
-                    radius: 2
+                    height: 22
+                    radius: 5
                     color: isSelected
                         ? theme.rowSelected
                         : (isHovered ? theme.rowHover : theme.fieldFill)
                     border.width: 1
-                    border.color: isSelected ? theme.focus : theme.buttonBorder
+                    border.color: isSelected ? theme.sky : theme.divider
                     clip: true
 
                     Rectangle {
-                        anchors.left: parent.left
-                        anchors.top: parent.top
-                        anchors.bottom: parent.bottom
-                        width: isSelected ? 3 : 0
-                        color: theme.focus
-                        visible: isSelected
+                        x: 5; anchors.verticalCenter: parent.verticalCenter
+                        width: 5; height: 5; rotation: 45
+                        color: theme.focus; visible: isSelected
                     }
 
-                    Text {
+                    RoLabel {
                         id: serverLabel
                         x: labelLeft
                         width: Math.max(1, parent.width - labelLeft - statusWidth - 12)
@@ -4169,7 +3442,7 @@ Item {
                         z: 1
                     }
 
-                    Text {
+                    RoLabel {
                         id: serverStatus
                         x: parent.width - statusWidth - 8
                         width: statusWidth
@@ -4201,186 +3474,23 @@ Item {
         passwordMask: uiState.loginPasswordMask
         passwordFocused: uiState.loginPasswordFocused
         rememberAccount: uiState.loginSaveAccountChecked
-        caretVisible: root.loginCaretVisible
+        caretVisible: root.loginCaretVisible && !uiState.optionVisible
     }
 
-    Rectangle {
+    RoCharacterSelection {
         x: uiState.charSelectPanelX
         y: uiState.charSelectPanelY
         width: uiState.charSelectPanelWidth
         height: uiState.charSelectPanelHeight
-        color: "transparent"
-        border.width: 0
         visible: uiState.charSelectVisible
-
-        Image {
-            anchors.fill: parent
-            fillMode: Image.Stretch
-            smooth: false
-            cache: false
-            source: parent.visible ? ("image://openmidgard/charselectpanel?rev=" + root.charSelectPanelKey()) : ""
-        }
-
-        Repeater {
-            model: uiState.charSelectSlots
-
-            delegate: Item {
-                required property var modelData
-                x: modelData.x - uiState.charSelectPanelX
-                y: modelData.y - uiState.charSelectPanelY
-                width: modelData.width
-                height: modelData.height
-
-                Image {
-                    x: 0
-                    y: 0
-                    width: implicitWidth
-                    height: implicitHeight
-                    fillMode: Image.Pad
-                    smooth: false
-                    cache: false
-                    visible: modelData.selected
-                    source: visible ? "image://openmidgard/charselectslotselected" : ""
-                }
-            }
-        }
-
-        Repeater {
-            model: uiState.charSelectSelectedDetails.fields || []
-
-            delegate: Text {
-                required property var modelData
-                x: (modelData.x || 0) - uiState.charSelectPanelX
-                y: (modelData.y || 0) - uiState.charSelectPanelY
-                width: modelData.width || 0
-                height: modelData.height || 0
-                text: modelData.text || ""
-                color: "#4b4b4b"
-                font.family: theme.fontFamily
-                font.pixelSize: 11
-            }
-        }
-
-        Repeater {
-            model: uiState.charSelectPageButtons
-
-            delegate: Rectangle {
-                required property var modelData
-                x: (modelData.x || 0) - uiState.charSelectPanelX
-                y: (modelData.y || 0) - uiState.charSelectPanelY
-                width: modelData.width || 0
-                height: modelData.height || 0
-                visible: modelData.visible || false
-                color: "transparent"
-                border.width: 0
-
-                Image {
-                    anchors.fill: parent
-                    fillMode: Image.Pad
-                    smooth: false
-                    cache: false
-                    visible: (modelData.label || "") === ""
-                    source: visible
-                        ? ("image://openmidgard/charselectpage/" + ((modelData.id || 0) < 0 ? "prev" : "next"))
-                        : ""
-                }
-
-                Text {
-                    anchors.centerIn: parent
-                    visible: (modelData.label || "") !== ""
-                    text: modelData.label || ""
-                    color: "#5a5448"
-                    font.family: theme.fontFamily
-                    font.pixelSize: 18
-                    font.bold: true
-                }
-            }
-        }
-
-        Repeater {
-            model: uiState.charSelectActionButtons
-
-            delegate: RoTextButton {
-                required property var modelData
-                x: (modelData.x || 0) - uiState.charSelectPanelX
-                y: (modelData.y || 0) - uiState.charSelectPanelY
-                width: modelData.width || 0
-                height: modelData.height || 0
-                visible: modelData.visible || false
-                label: modelData.label || ""
-                labelSize: 11
-                labelBold: true
-            }
-        }
     }
 
-    Rectangle {
-        x: uiState.makeCharPanelX
-        y: uiState.makeCharPanelY
-        width: uiState.makeCharPanelWidth
-        height: uiState.makeCharPanelHeight
-        color: "transparent"
-        border.width: 0
+    RoCharacterCreation {
+        objectName: "makeCharacterPanel"
+        x: uiState.makeCharPanelX; y: uiState.makeCharPanelY
+        width: uiState.makeCharPanelWidth; height: uiState.makeCharPanelHeight
         visible: uiState.makeCharVisible
-
-        Image {
-            anchors.fill: parent
-            fillMode: Image.Stretch
-            smooth: false
-            cache: false
-            source: parent.visible
-                ? ("image://openmidgard/makecharpanel?rev="
-                    + ((uiState.makeCharPanelData && uiState.makeCharPanelData.imageRevision) || 0)
-                    + "&buttons=" + root.makeCharPanelButtonsKey())
-                : ""
-        }
-
-        RoField {
-            x: 62
-            y: 244
-            width: 100
-            height: 18
-            editing: uiState.makeCharNameFocused
-        }
-
-        Text {
-            x: 68
-            y: 246
-            width: 88
-            text: uiState.makeCharName + (uiState.makeCharNameFocused && root.loginCaretVisible ? "|" : "")
-            color: theme.ink
-            font.family: theme.fontFamily
-            font.pixelSize: 12
-            elide: Text.ElideRight
-        }
-
-        Repeater {
-            model: uiState.makeCharStatFields
-
-            delegate: Text {
-                required property var modelData
-                x: (modelData.x || 0) - uiState.makeCharPanelX
-                y: (modelData.y || 0) - uiState.makeCharPanelY
-                width: 30
-                text: modelData.value !== undefined ? modelData.value : ""
-                color: "#3c2414"
-                font.family: theme.fontFamily
-                font.pixelSize: 12
-                horizontalAlignment: Text.AlignHCenter
-            }
-        }
-
-        Repeater {
-            model: uiState.makeCharButtons
-
-            delegate: Item {
-                required property var modelData
-                x: (modelData.x || 0) - uiState.makeCharPanelX
-                y: (modelData.y || 0) - uiState.makeCharPanelY
-                width: modelData.width || 0
-                height: modelData.height || 0
-            }
-        }
+        caretVisible: root.loginCaretVisible
     }
 
     }
@@ -4396,12 +3506,10 @@ Item {
             : (uiState.cutinType === 2 ? root.width - 200 - width / 2 : (root.width - width) / 2)
         y: uiState.cutinType <= 2 ? root.height - height : (root.height - height) / 2
 
-        Rectangle {
+        RoHeader {
             visible: uiState.cutinType === 3
             width: parent.width
             height: 24
-            color: theme.titleBottom
-            border.color: theme.buttonBorder
             MouseArea {
                 property bool cutinPointerInput: true
                 anchors.fill: parent
@@ -4431,22 +3539,17 @@ Item {
             drag.axis: Drag.XAndYAxis
         }
 
-        Rectangle {
+        RoChromeButton {
             objectName: "cutinCloseButton"
             visible: uiState.cutinType === 3 || uiState.cutinType === 4
             x: parent.width - 21
             y: 3
             width: 18
             height: 18
-            radius: 2
-            color: closeCutinMouse.containsMouse ? theme.buttonHover : theme.button
-            border.color: theme.buttonBorder
-            Text {
-                anchors.centerIn: parent
-                text: "×"
-                color: theme.ink
-                font.pixelSize: 15
-            }
+            label: "X"
+            titleControl: uiState.cutinType === 3
+            hovered: closeCutinMouse.containsMouse
+            pressed: closeCutinMouse.pressed
             MouseArea {
                 id: closeCutinMouse
                 property bool cutinPointerInput: true
@@ -4457,26 +3560,39 @@ Item {
         }
     }
     Repeater {
-        model: (uiState.chatWindowUi || {}).histories || []
-        delegate: Rectangle {
-            required property var modelData
+        id: histories
+        readonly property var windows: (uiState.chatWindowUi || {}).histories || []
+        // Keep the windows and their text delegates alive when only geometry changes.
+        model: windows.length
+        delegate: Item {
+            required property int index
+            readonly property var modelData: histories.windows[index] || ({})
+            readonly property point origin: modelData.kind === 1 ? uiState.detachedBattlePosition : uiState.detachedChatPosition
             objectName: "detachedChatHistory" + modelData.kind
             parent: uiLayer
-            x: modelData.x; y: modelData.y
+            x: origin.x; y: origin.y
             width: modelData.width; height: modelData.height
             visible: modelData.visible
             z: modelData.layer || 0
-            color: "#2a2723"; border.color: "#80745e"
-            Rectangle { width: parent.width; height: 16; color: "#505a64" }
-            Text { objectName: "detachedSourceLabel" + modelData.kind; x: 5; width: Math.max(0,parent.width-70); height: 16; clip: true; text: modelData.label === undefined ? (modelData.kind === 0 ? "ST" : "BT") : modelData.label; color: "white"; font.pixelSize: 12 }
-            Text { x: parent.width - 18; height: 16; text: "x"; color: "white"; font.pixelSize: 12 }
-            Text { x: parent.width - 65; height: 16; visible: modelData.kind === 1; text: "Attach"; color: "white"; font.pixelSize: 12 }
-            Text {
+            RoFrame { anchors.fill: parent; titleLabel: detachedTitle; ornamentMargin: modelData.kind === 1 ? 76 : 14 }
+            Rectangle { x: 1; y: 17; width: Math.max(0,parent.width-2); height: Math.max(0,parent.height-18); color: chatWindowChrome.historyColor }
+            RoWindowTitle {
+                id: detachedTitle
+                clip: true
+                objectName: "detachedSourceLabel" + modelData.kind
+                x: 6
+                rightInset: modelData.kind === 1 ? Math.max(70, parent.width - detachedFilter.x + 4) : 24
+                text: root.chatTabLabel(modelData.label || "")
+            }
+            RoChromeButton { x: parent.width - 18; y: 1; width: 16; height: 15; label: "X"; titleControl: true }
+            RoChromeButton { x: parent.width - 65; y: 1; width: 39; height: 15; visible: modelData.kind === 1; label: "Attach"; labelSize: 10 }
+            RoChromeButton {
                 readonly property var bounds: parent.modelData.battleOption || ({})
+                id: detachedFilter
                 objectName: "detachedBattleOptionsButton" + parent.modelData.kind
                 x: bounds.x || 0; y: bounds.y || 0; width: bounds.width || 0; height: bounds.height || 0
                 visible: parent.modelData.kind === 1
-                text: "B"; color: "white"; font.pixelSize: 12
+                icon: "filter"; titleControl: true
             }
             Item {
                 id: detachedViewport
@@ -4487,16 +3603,16 @@ Item {
                 width: bounds.width || 0; height: bounds.height || 0
                 clip: true
                 Repeater {
-                    model: detachedViewport.history.rows || []
-                    delegate: Text {
-                        required property var modelData
+                    model: (detachedViewport.history.rows || []).length
+                    delegate: RoLabel {
                         required property int index
+                        readonly property var modelData: (detachedViewport.history.rows || [])[index] || ({})
                         objectName: "detachedChatRow" + detachedViewport.history.kind + "_" + index
-                        x: 2; y: index * 14 + 3
-                        width: detachedViewport.width - (detachedViewport.history.scrollVisible ? 16 : 3)
+                        x: theme.textInset; y: index * 14 + 3
+                        width: Math.max(0, detachedViewport.width - 2*x - (detachedViewport.history.scrollVisible ? 13 : 0))
                         height: 18
                         text: modelData.text; color: modelData.color
-                        font.family: "Noto Sans"; font.pixelSize: 12
+                        font.family: theme.fontFamily; font.pixelSize: 12
                         textFormat: Text.PlainText; wrapMode: Text.NoWrap; clip: true
                     }
                 }
@@ -4511,31 +3627,46 @@ Item {
             }
         }
     }
-    Rectangle {
+    RoFrame {
+        id: chatSwitches
         readonly property var mini: (uiState.chatWindowUi || {}).mini || ({})
         objectName: "detachedChatMini"
         parent: uiLayer
-        x: mini.x || 0; y: mini.y || 0; width: 64; height: 32
-        visible: mini.visible || false; z: mini.layer || 0
-        color: "#373c41"
-        Rectangle { width: 32; height: 32; color: parent.mini.st ? "#5a789b" : "#373c41" }
-        Rectangle { x: 32; width: 32; height: 32; color: parent.mini.bt ? "#5a789b" : "#373c41" }
-        Text { objectName: "chatMiniStLabel"; x: 4; width: 28; height: 32; clip: true; verticalAlignment: Text.AlignVCenter; text: parent.mini.stLabel === undefined ? "ST" : parent.mini.stLabel; color: "white"; font.pixelSize: 12 }
-        Text { objectName: "chatMiniBtLabel"; x: 36; width: 28; height: 32; clip: true; verticalAlignment: Text.AlignVCenter; text: parent.mini.btLabel === undefined ? "BT" : parent.mini.btLabel; color: "white"; font.pixelSize: 12 }
+        showTitle: false
+        x: mini.x || 0; y: mini.y || 0; width: mini.width || 144; height: mini.height || 42
+        visible: !!mini.visible; z: mini.layer || 0
+        Repeater {
+            model: 2
+            delegate: RoTextButton {
+                required property int index
+                readonly property var info: chatSwitches.mini
+                x: index === 0 ? 6 : chatSwitches.width / 2 + 2; y: 6
+                width: chatSwitches.width / 2 - 8; height: chatSwitches.height - 12
+                primary: index === 0 ? !!info.st : !!info.bt
+                labelBold: primary
+                RoLabel {
+                    objectName: parent.index === 0 ? "chatMiniStLabel" : "chatMiniBtLabel"
+                    anchors.fill: parent; anchors.margins: 3; clip: true; elide: Text.ElideRight
+                    horizontalAlignment: Text.AlignHCenter; verticalAlignment: Text.AlignVCenter
+                    text: root.chatTabLabel((parent.index === 0 ? parent.info.stLabel : parent.info.btLabel) || "")
+                    color: parent.primary ? theme.titleText : theme.ink; font.weight: Font.DemiBold
+                }
+            }
+        }
     }
 
-    Rectangle {
+    Item {
         id: battleOptionsWindow
         parent: uiLayer
         readonly property var optionData: (uiState.chatWindowUi || {}).battleOptions || ({})
         objectName: "chatBattleOptionsWindow"
         x: optionData.x || 0; y: optionData.y || 0; width: optionData.width || 0; height: optionData.height || 0
         visible: optionData.visible || false; z: optionData.layer || 0
-        color: "#dcdcdc"; clip: true
-        Rectangle { width: parent.width; height: 17; color: "#505a64" }
-        Text { x: 17; y: 2; text: battleOptionsWindow.optionData.title || ""; color: "white"; font.family: "Noto Sans"; font.pixelSize: 12 }
-        Text { x: 3; y: 2; text: "-"; color: "white"; font.pixelSize: 12 }
-        Text { x: parent.width-14; y: 2; text: "x"; color: "white"; font.pixelSize: 12 }
+        RoFrame { anchors.fill: parent; titleLabel: battleTitle }
+        RoWindowTitle { id: battleTitle; x: 17; rightInset: 19; minimumPixelSize: 9; text: battleOptionsWindow.optionData.title || "" }
+        RoChromeButton { x: 2; y: 3; width: 12; height: 12; label: "_"; titleControl: true }
+        RoChromeButton { x: parent.width-15; y: 3; width: 12; height: 12; label: "X"; titleControl: true }
+
         Repeater {
             model: battleOptionsWindow.optionData.rows || []
             delegate: Item {
@@ -4544,11 +3675,14 @@ Item {
                 x: 25; y: 19+index*20; width: battleOptionsWindow.width-40; height: 20
                 objectName: "battleOptionRow"+modelData.index
                 Rectangle { anchors.fill: parent; color: "white"; visible: parent.modelData.selected }
-                Rectangle {
-                    x: 2; y: 3; width: 11; height: 11; color: "white"
-                    Rectangle { x: 2; y: 2; width: 7; height: 7; color: "#23642d"; visible: parent.parent.modelData.enabled }
+                RoCheckBox {
+                    objectName: "battleOptionCheck"+parent.modelData.index
+                    fitLabel: true
+                    labelObjectName: "battleOptionLabel"+parent.modelData.index
+                    x: 2; width: parent.width - 4; height: parent.height
+                    checked: parent.modelData.enabled
+                    label: parent.modelData.text
                 }
-                Text { x: 25; y: 3; text: parent.modelData.text; color: "black"; font.family: "Noto Sans"; font.pixelSize: 12 }
             }
         }
         RoSourceScrollBar {

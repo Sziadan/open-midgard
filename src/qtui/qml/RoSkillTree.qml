@@ -1,11 +1,13 @@
 import QtQuick 2.15
 
 RoFrame {
+    titleLabel: windowCaption
     id: panel
     RoTheme { id: theme }
     property var tree: ({})
     readonly property var geometry: tree.geometry || ({})
-    Text {
+    RoLabel {
+        id: windowCaption
         x: 12; y: 2; width: parent.width - 54
         text: panel.tree.title || "Skill Tree"
         color: theme.titleText
@@ -17,13 +19,13 @@ RoFrame {
     Item {
         visible: !panel.tree.collapsed
         anchors.fill: parent
-        Text {
+        RoLabel {
             x: 12; y: 27
             text: "Available " + (panel.tree.points || 0) + "  /  Planned " + (panel.tree.pending || 0)
             color: theme.ink
             font.family: theme.fontFamily; font.pixelSize: 11; font.weight: Font.DemiBold
         }
-        Text {
+        RoLabel {
             anchors.right: parent.right; anchors.rightMargin: 12; y: 28
             visible: panel.width > 570
             text: "Drag empty space to pan · Wheel to scroll"
@@ -81,7 +83,7 @@ RoFrame {
                     border.width: modelData.prerequisite || modelData.available || modelData.pending ? 2 : 1
                     border.color: modelData.prerequisite ? theme.gold : modelData.pending ? theme.warning
                         : modelData.available ? theme.focus : theme.fieldBorder
-                    Text {
+                    RoLabel {
                         x: 4; y: 2; width: parent.width - 8; height: 26
                         text: node.modelData.name
                         color: theme.ink
@@ -107,31 +109,35 @@ RoFrame {
                             visible: skillIcon.status !== Image.Ready
                             icon: "skill"; ink: theme.disabledText
                         }
-                        Text {
+                        Rectangle {
                             anchors.right: parent.right; anchors.bottom: parent.bottom
-                            text: node.modelData.pending ? "+" : node.modelData.available ? "+" : node.modelData.locked ? "×" : ""
+                            width: 11; height: 11; radius: 4
+                            visible: !!(node.modelData.pending || node.modelData.available || node.modelData.locked)
                             color: node.modelData.pending || node.modelData.jobBlocked ? theme.warning : theme.focus
-                            font.family: theme.fontFamily; font.pixelSize: 13; font.bold: true
+                            RoButtonIcon {
+                                symbol: node.modelData.pending || node.modelData.available ? "+" : "×"
+                                ink: theme.titleText; extent: 7
+                            }
                         }
                     }
                     RoTextButton { x: panel.geometry.leftX; y: panel.geometry.arrowY; width: panel.geometry.arrowSize; height: panel.geometry.arrowSize; label: "‹"; labelSize: 16; enabled: node.modelData.level > 0 && !panel.tree.applying }
                     RoTextButton { x: panel.geometry.rightX; y: panel.geometry.arrowY; width: panel.geometry.arrowSize; height: panel.geometry.arrowSize; label: "›"; labelSize: 16; enabled: node.modelData.level > 0 && !panel.tree.applying }
                     Row {
                         x: 26; y: panel.geometry.arrowY + 3; width: 52; spacing: 3
-                        Text {
+                        RoLabel {
                             width: 18; horizontalAlignment: Text.AlignRight
                             text: node.modelData.selected
-                            color: node.modelData.selected < node.modelData.level ? theme.warning : "#000000"
+                            color: node.modelData.selected < node.modelData.level ? theme.warning : theme.ink
                             font.family: theme.fontFamily; font.pixelSize: 11; font.weight: Font.DemiBold
                         }
-                        Text { text: "/"; color: "#000000"; font.family: theme.fontFamily; font.pixelSize: 11 }
-                        Text {
+                        RoLabel { text: "/"; color: theme.ink; font.family: theme.fontFamily; font.pixelSize: 11 }
+                        RoLabel {
                             text: node.modelData.level
-                            color: node.modelData.pending ? theme.warning : "#000000"
+                            color: node.modelData.pending ? theme.warning : theme.ink
                             font.family: theme.fontFamily; font.pixelSize: 11; font.weight: Font.DemiBold
                         }
                     }
-                    Text {
+                    RoLabel {
                         x: 4; y: 86; width: parent.width - 8
                         text: node.modelData.required > 0 ? (node.modelData.level + " / " + node.modelData.required + " required")
                             : node.modelData.jobBlocked ? "Earlier-job points first"
@@ -158,14 +164,14 @@ RoFrame {
                 color: theme.scrollThumb
             }
         }
-        Text {
+        RoLabel {
             x: 12; y: panel.height - 85; width: panel.width - 24; height: 46
             text: panel.tree.tooltip || panel.tree.status || "Click an icon to plan one point. Right-click for skill details."
             color: theme.muted
             font.family: theme.fontFamily; font.pixelSize: 10
             wrapMode: Text.Wrap; maximumLineCount: 3; elide: Text.ElideRight
         }
-        Text {
+        RoLabel {
             x: 12; y: panel.height - 26; width: Math.max(0,panel.width - 186)
             text: panel.tree.applying ? "Applying…" : (panel.tree.status || "Changes are not applied yet.")
             color: theme.ink

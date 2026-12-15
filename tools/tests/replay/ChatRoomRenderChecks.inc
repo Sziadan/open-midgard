@@ -88,7 +88,7 @@ void CheckChatRoomUi(QGuiApplication& app,QQuickView& view,QtUiState* state,
             && native.pixelColor(room->m_x+2,room->m_y+18)==QColor("white"),"room native/Qt history body differs");
         if(room->GetSelectedMember()==0 && !room->GetMemberRows().empty()){
             const int x=room->m_x+room->GetLayout().members.left+1,y=room->m_y+18;
-            Require(qt.pixelColor(x,y)==QColor("#32c8c8") && native.pixelColor(x,y)==QColor("#32c8c8"),
+            Require(qt.pixelColor(x,y)==QColor("#cce6ff") && native.pixelColor(x,y)==QColor("#32c8c8"),
                 "source member selected-row offset/color differs in native/Qt");
         }
         Require(qt.save(output+"/"+stem+".qml.png") && native.save(output+"/"+stem+".native.png"),"room capture failed");

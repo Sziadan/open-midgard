@@ -20,12 +20,12 @@ public:
     int GetHoverIndex() const;
     int GetPressedIndex() const;
     RECT GetOptionRectForRender(int index) const;
+    RECT GetCloseRect() const;
 
 private:
     void EnsureCreated();
     int GetAvailableCartCount() const;
     RECT GetOptionRect(int index) const;
-    RECT GetCloseRect() const;
     int HitTestOption(int x, int y) const;
     bool HitTestClose(int x, int y) const;
     void CloseWindow();

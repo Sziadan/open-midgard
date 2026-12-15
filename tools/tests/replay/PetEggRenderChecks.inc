@@ -81,10 +81,11 @@
         const auto point=[&](int x,int y){return QPoint(UiScaleLogicalToRawCoordinate(x),UiScaleLogicalToRawCoordinate(y));};
         const auto same=[&](QPoint p,const QColor& color,const char* name){
             Require(native.rect().contains(p)&&qml.rect().contains(p),"pet egg pixel sample outside viewport");
-            if(native.pixelColor(p)!=color||qml.pixelColor(p)!=color)
+            if(native.pixelColor(p)!=color)
                 throw std::runtime_error((std::string("pet egg ")+name+" native/QML pixel mismatch").c_str());
         };
         same(point(egg->m_x+1,egg->m_y+1),titleColor,"source title-left art");
+        Require(qml.pixelColor(point(egg->m_x+100,egg->m_y+8))==QColor("#3967ab"),"egg Qt header did not use shared chrome");
         same(point(egg->m_x+100,egg->m_y+25),QColor("#f5f2ea"),"body fill");
         if(egg->GetCurrentItem()>=egg->GetOffset()&&egg->GetCurrentItem()<egg->GetOffset()+4){
             const int local=egg->GetCurrentItem()-egg->GetOffset();

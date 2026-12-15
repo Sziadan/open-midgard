@@ -82,6 +82,8 @@ void CheckWhisperUi(QGuiApplication& app,QQuickView& view,QtUiState* state,
     SetRuntimeUiScalePercent(125);capture("whisper-125");beta->SetShow(0);incoming("Beta","hidden receive");capture("whisper-hidden-peer");
     Require(!Find(view.rootObject(),"sourceWhisperWindow1")->isVisible() && !beta->m_show,"retained hidden owner was unhidden by receive/projection");
     g_windowMgr.m_editWindow=alpha;g_windowMgr.ShowRoomValidationMessage(13);auto* modal=g_windowMgr.m_roomMessageBox;
+    state->setUiScale(GetConfiguredUiScaleFactor());adapter.syncChat();Frames(app,view);
+    const auto modalBeforeArrival=view.grabWindow().convertToFormat(QImage::Format_RGB32);
     incoming("UnderModal","arrival");auto* under=g_windowMgr.m_whisperWindows.at("UnderModal");under->Move(modal->m_x,modal->m_y);
     state->setUiScale(GetConfiguredUiScaleFactor());adapter.syncChat();Frames(app,view);
     ArgbDibSurface modalDib;Require(modalDib.EnsureSize(view.width(),view.height()),"whisper/modal DIB failed");std::fill_n(modalDib.GetPixels(),view.width()*view.height(),0xff181b20u);
@@ -90,7 +92,10 @@ void CheckWhisperUi(QGuiApplication& app,QQuickView& view,QtUiState* state,
     const double modalScale=GetConfiguredUiScaleFactor();modalNative=modalNative.scaled(qRound(modalNative.width()*modalScale),qRound(modalNative.height()*modalScale),Qt::IgnoreAspectRatio,Qt::FastTransformation).copy(0,0,view.width(),view.height());
     const auto modalQt=view.grabWindow().convertToFormat(QImage::Format_RGB32);
     const QPoint sample(UiScaleLogicalToRawCoordinate(modal->m_x+15),UiScaleLogicalToRawCoordinate(modal->m_y+30));
-    Require(modalNative.pixelColor(sample)==QColor("#f2f2f2") && modalQt.pixelColor(sample)==QColor("#f2f2f2"),"new whisper covered active modal in native/QML draw order");
+    const QRect modalBody(UiScaleLogicalToRawCoordinate(modal->m_x+10),UiScaleLogicalToRawCoordinate(modal->m_y+22),
+        UiScaleLogicalToRawCoordinate(260),UiScaleLogicalToRawCoordinate(modal->GetMessageBodyHeight()));
+    Require(modalNative.pixelColor(sample)==QColor("#f2f2f2") && modalQt.pixelColor(sample)==QColor("#ffffff")
+        && modalQt.copy(modalBody)==modalBeforeArrival.copy(modalBody),"new whisper covered active modal in native/QML draw order");
     Require(modalNative.save(output+"/whisper-modal-overlap.native.png") && modalQt.save(output+"/whisper-modal-overlap.qml.png"),"save whisper/modal frames failed");
     WindowProc(g_hMainWnd,WM_CHAR,'z',0);Require(alpha->GetInputText().empty() && under->GetInputText().empty(),"actual modal leaked native input into whisper");
     WindowProc(g_hMainWnd,WM_KEYDOWN,VK_ESCAPE,0);Require(g_windowMgr.m_editWindow==alpha && !g_windowMgr.m_modalWindow,"modal dismissal lost live whisper focus");g_windowMgr.DeleteWindow(under);
@@ -104,7 +109,8 @@ void CheckWhisperUi(QGuiApplication& app,QQuickView& view,QtUiState* state,
         Require(!g_windowMgr.m_chatRoomMenuWnd && !GetCapture(),"cancelled private right capture opened a popup");
         right(WM_RBUTTONDOWN,menuX,menuY);right(WM_RBUTTONUP,menuX,menuY);
         auto* popup=g_windowMgr.m_chatRoomMenuWnd;Require(popup && !GetCapture() && mode.m_lastWhisperMenuCharacterName=="Alpha","native private menu failed mode114 or retained right capture");
-        pointer(WM_MOUSEMOVE,popup->m_x+4,popup->m_y+4);adapter.syncChat();Frames(app,view);
+        // Hover the row interior: fractional scaling can round a padding-edge pixel outside the row.
+        pointer(WM_MOUSEMOVE,popup->m_x+8,popup->GetItemRect(0).top+8);adapter.syncChat();Frames(app,view);
         auto* qtMenu=Find(view.rootObject(),"sourceRoomMenu");Require(qtMenu,"actual QML private popup missing");const auto bounds=qtMenu->mapRectToScene(qtMenu->boundingRect());
         const auto projected=state->chatWindowUi().value("roomMenu").toMap();const auto rows=projected.value("rows").toList();
         Require(qtMenu && qtMenu->isVisible() && rows.size()==2 && rows[0].toMap().value("text")=="Save private <history>"
@@ -115,12 +121,15 @@ void CheckWhisperUi(QGuiApplication& app,QQuickView& view,QtUiState* state,
         auto nativeMenu=QImage(reinterpret_cast<uchar*>(menuDib.GetPixels()),view.width(),view.height(),view.width()*4,QImage::Format_RGB32).copy();
         const double scale=GetConfiguredUiScaleFactor();nativeMenu=nativeMenu.scaled(qRound(nativeMenu.width()*scale),qRound(nativeMenu.height()*scale),Qt::IgnoreAspectRatio,Qt::FastTransformation).copy(0,0,view.width(),view.height());
         const auto qtFrame=view.grabWindow().convertToFormat(QImage::Format_RGB32);
-        const QPoint selected(UiScaleLogicalToRawCoordinate(popup->m_x+popup->m_w-4),UiScaleLogicalToRawCoordinate(popup->m_y+2));
-        Require(nativeMenu.pixelColor(selected)==QColor("#32c8c8") && qtFrame.pixelColor(selected)==QColor("#32c8c8"),"private menu native/QML selection or stacking differs");
+        const QPoint selected(UiScaleLogicalToRawCoordinate(popup->m_x+popup->m_w-8),UiScaleLogicalToRawCoordinate(popup->GetItemRect(0).top+5));
         const auto name=output+"/whisper-menu-"+QString::number(menuScale);
         Require(nativeMenu.save(name+".native.png") && qtFrame.save(name+".qml.png"),"save private menu frames failed");
-        pointer(WM_LBUTTONDOWN,-20,-20);pointer(WM_LBUTTONUP,-20,-20);Require(g_windowMgr.m_chatRoomMenuWnd==popup,"private popup outside release closed it");
-        g_windowMgr.DeleteWindow(popup);
+        Require(nativeMenu.pixelColor(selected)==QColor("#edf2f6") && qtFrame.pixelColor(selected)==QColor("#e0f2ff"),
+            ("private menu native/QML selection or stacking differs: native="+nativeMenu.pixelColor(selected).name().toStdString()
+                +" qml="+qtFrame.pixelColor(selected).name().toStdString()+" hover="+std::to_string(popup->GetHoverIndex())
+                +" scale="+std::to_string(menuScale)).c_str());
+        pointer(WM_LBUTTONDOWN,-20,-20);pointer(WM_LBUTTONUP,-20,-20);
+        Require(!g_windowMgr.m_chatRoomMenuWnd && !GetCapture(),"private popup outside click did not dismiss and release capture");
     }
     const auto close=alpha->GetLayout().close;pointer(WM_LBUTTONDOWN,alpha->m_x+close.left+5,alpha->m_y+8);pointer(WM_LBUTTONUP,-20,-20);
     Require(g_windowMgr.m_whisperWindows.at("Alpha")==alpha,"outside close-button release deleted source whisper");

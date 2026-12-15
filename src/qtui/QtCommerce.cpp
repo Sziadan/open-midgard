@@ -14,6 +14,9 @@
 #include "gamemode/View.h"
 #include <QVariantMap>
 #include <QColor>
+#include <QFont>
+#include <QFontMetrics>
+#include "ui/UiMetrics.h"
 #include <algorithm>
 #include "ui/UIShopCommon.h"
 #include "item/ItemTab.h"
@@ -161,7 +164,9 @@ void PopulateCommerceUi(QtUiState* ui,CGameMode& gameMode,bool suppressed){
             for (int id = 0; id < 8; ++id) {
                 const bool enabled = id != CGameMode::PlayerContext_InviteJoinGuild
                     || (guild.guildId && (guild.isMaster || (guild.permissions & 1)));
-                actions.push_back(QVariantMap{{"id", id}, {"label", QString::fromUtf8(labels[id])}, {"enabled", enabled}});
+                const bool allow = id == CGameMode::PlayerContext_RejectWhispering && g_session.IsExName(w->GetTargetName().c_str());
+                actions.push_back(QVariantMap{{"id", allow ? int(CGameMode::PlayerContext_AllowWhispering) : id},
+                    {"label", allow ? QStringLiteral("Allow whispers") : QString::fromUtf8(labels[id])}, {"enabled", enabled}});
             }
         }
         for (const auto& entry : entries) {
@@ -175,7 +180,13 @@ void PopulateCommerceUi(QtUiState* ui,CGameMode& gameMode,bool suppressed){
                 actions.push_back(QVariantMap{{"id", entry.actionId}, {"label", str(entry.label)}, {"enabled", true}});
             }
         }
-        if(!kickOnly&&s.shopBoards.count(w->GetTargetAid())){actions.prepend(QVariantMap{{"id",8},{"label","Browse shop"},{"enabled",true}});menu["height"]=w->m_h+30;}
+        if(!kickOnly&&s.shopBoards.count(w->GetTargetAid())){actions.prepend(QVariantMap{{"id",8},{"label","Browse shop"},{"enabled",true}});}
+        QFont font(QStringLiteral("Segoe UI"));font.setPixelSize(12);
+        QFontMetrics metrics(font);
+        int width=180;
+        for(const auto& action:actions)width=std::max(width,metrics.horizontalAdvance(action.toMap().value("label").toString())+32);
+        menu["width"]=std::min(360,width);
+        menu["height"]=uiMetrics::menuRowHeight*(actions.size()+1)+2*uiMetrics::menuPadding;
         menu["actions"]=actions;
     }
     QVariantList boards;
@@ -232,7 +243,7 @@ void BindCommerceUi(QtUiState* ui){
                 || (args.contains("id") && item->GetItemId()!=args.value("id").toUInt()))return;
             mode->m_dragType=static_cast<int>(DragType::ShortcutItem);mode->m_dragInfo={};mode->m_dragInfo.type=static_cast<int>(DragType::ShortcutItem);mode->m_dragInfo.source=static_cast<int>(DragSource::InventoryWindow);
             mode->m_dragInfo.itemId=item->GetItemId();mode->m_dragInfo.itemIndex=item->m_itemIndex;mode->m_dragInfo.itemCount=item->m_num;mode->m_dragInfo.itemEquipLocation=item->m_location;
-            g_windowMgr.OnLBtnUp(c.x,c.y);return;
+            g_windowMgr.OnLBtnUp(UiScaleRawToLogicalCoordinate(c.x),UiScaleRawToLogicalCoordinate(c.y));return;
         }
         if(action=="describe"){DescribeCommerceItem(args);return;}
         if (action == "transfer" || action == "stageMailItem" || action == "quantityStart") c.itemId = args.value("id").toUInt();

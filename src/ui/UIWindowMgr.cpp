@@ -1,5 +1,6 @@
 #include "UIGroundSkillTextWnd.h"
 #include "UIWindowMgr.h"
+#include "ContextMenuInput.h"
 #include "core/ClientInfoLocale.h"
 #include "gamemode/Commerce.h"
 #include "network/Connection.h"
@@ -851,8 +852,6 @@ void UIWindowMgr::InitializeInventoryWindowInfo()
 {
     if (m_inventoryWindowInfoInitialized) return;
     m_inventoryWindowInfoInitialized = true;
-    // Ref reads the UI registry record once, then overwrites these inventory
-    // fields. Later window recreation consumes the in-memory record instead.
     if (!HasSettingsIniSection("UIWindows")) return;
     // These records are read together at process initialization in Ref. A
     // missing value in an existing key leaves the global record zero-filled.
@@ -868,7 +867,26 @@ void UIWindowMgr::InitializeInventoryWindowInfo()
     m_cardDetailWindowInfo = {
         detailField("CardInfoWndX"),detailField("CardInfoWndY"),
         detailField("CardInfoWndWidth"),detailField("CardInfoWndHeight")};
-    m_inventoryWindowInfo = {744,514,280,134,134,1,3,3,4};
+    // A profile may contain UI settings without an inventory record.
+    InventoryWindowInfo saved;
+    if (TryLoadSettingsIniInt("UIWindows", "ItemWndX", &saved.x)
+        && TryLoadSettingsIniInt("UIWindows", "ItemWndY", &saved.y)
+        && TryLoadSettingsIniInt("UIWindows", "ItemWndWidth", &saved.width)
+        && TryLoadSettingsIniInt("UIWindows", "ItemWndHeight", &saved.height)
+        && saved.width >= 232 && saved.width <= 320
+        && (saved.height == 17 || (saved.height >= 102 && saved.height <= 240))) {
+        saved.originalHeight = saved.height == 17
+            ? LoadSettingsIniInt("UIWindows", "ItemWndOrgHeight", 134) : saved.height;
+        if (saved.originalHeight < 102 || saved.originalHeight > 240) saved.originalHeight = 134;
+        saved.tab = LoadSettingsIniInt("UIWindows", "ItemWndTab", 0);
+        if (saved.tab < 0 || saved.tab > 2) saved.tab = 0;
+        // A resolution or UI scale change should not discard a valid size.
+        ClampWindowToLogicalClientRect(&saved.x, &saved.y, saved.width, saved.height,
+            IsQtUiRuntimeEnabled() ? GetConfiguredUiScaleFactor() : 1.0f, true);
+        m_inventoryWindowInfo = saved;
+    } else {
+        m_inventoryWindowInfo = {744,514,280,134,134,1,3,3,4};
+    }
     const auto radio = [](const char* key, int fallback) {
         std::string raw;
         if (!TryLoadSettingsIniString("UIWindows", key, &raw)) return fallback;
@@ -917,15 +935,12 @@ void UIWindowMgr::StoreInventoryWindowInfo(const InventoryWindowInfo& info)
 {
     m_inventoryWindowInfoInitialized = true;
     m_inventoryWindowInfo = info;
-    SaveSettingsIniInt("UIWindows","ItemWndX",info.x);
-    SaveSettingsIniInt("UIWindows","ItemWndY",info.y);
-    SaveSettingsIniInt("UIWindows","ItemWndWidth",info.width);
-    SaveSettingsIniInt("UIWindows","ItemWndHeight",info.height);
-    SaveSettingsIniInt("UIWindows","ItemWndOrgHeight",info.originalHeight);
-    SaveSettingsIniInt("UIWindows","ItemWndTab",info.tab);
-    SaveSettingsIniInt("UIWindows","ItemWndRadio1",info.radio1);
-    SaveSettingsIniInt("UIWindows","ItemWndRadio2",info.radio2);
-    SaveSettingsIniInt("UIWindows","ItemWndRadio3",info.radio3);
+    SaveSettingsIniIntValues("UIWindows", {
+        {"ItemWndX", info.x}, {"ItemWndY", info.y}, {"ItemWndWidth", info.width},
+        {"ItemWndHeight", info.height}, {"ItemWndOrgHeight", info.originalHeight},
+        {"ItemWndTab", info.tab}, {"ItemWndRadio1", info.radio1},
+        {"ItemWndRadio2", info.radio2}, {"ItemWndRadio3", info.radio3}
+    });
 }
 
 void UIWindowMgr::CloseInventoryWindow()
@@ -1337,8 +1352,8 @@ void UIWindowMgr::LoadChatWindowPreferences()
         LoadSettingsIniInt("UIWindows","FriendOptionWndW",280),LoadSettingsIniInt("UIWindows","FriendOptionWndH",120)};
     m_whisperWindowInfo={LoadSettingsIniInt("UIWindows","WhisperWndX",0),LoadSettingsIniInt("UIWindows","WhisperWndY",347),
         LoadSettingsIniInt("UIWindows","WhisperWndW",280),LoadSettingsIniInt("UIWindows","WhisperWndH",120)};
-    // Selected source reads height/placement/show but never reads the status
-    // value it writes. Status therefore keeps the manager's session default7.
+    m_chatWndStatus = LoadSettingsIniInt("UIWindows", "ChatWndStatus", 7);
+    if (m_chatWndStatus < 0 || m_chatWndStatus > 15) m_chatWndStatus = 7;
     m_chatWndHeight=LoadSettingsIniInt("UIWindows","ChatWndHeight",98);
     // Avoid malformed dimensions causing oversized render allocations; normal
     // restored heights are not quantized into SetState before placement.
@@ -1371,14 +1386,12 @@ void UIWindowMgr::SaveChatWindowPreferences() const
     SaveSettingsIniInt("UIWindows","WhisperWndW",m_whisperWindowInfo.width);SaveSettingsIniInt("UIWindows","WhisperWndH",m_whisperWindowInfo.height);
     // Shutdown calls this after RemoveAllWindows has snapshotted every owner.
     // Hidden windows, checkbox edits and127 toggles do not write this record.
-    SaveSettingsIniInt("UIWindows","ChatWndStatus",m_chatWndStatus);
-    SaveSettingsIniInt("UIWindows","ChatWndHeight",m_chatWndHeight);
-    SaveSettingsIniInt("UIWindows","ChatWndX",m_chatWndX);
-    SaveSettingsIniInt("UIWindows","ChatWndY",m_chatWndY);
-    SaveSettingsIniInt("UIWindows","ChatWndShow",m_chatWndShow);
-    SaveSettingsIniInt("UIWindows","ChatWndStickOn",m_chatWndStickOn);
-    SaveSettingsIniInt("UIWindows","OnStSubChat",m_onStSubChat);
-    SaveSettingsIniInt("UIWindows","OnBtSubChat",m_onBtSubChat);
+    SaveSettingsIniIntValues("UIWindows", {
+        {"ChatWndStatus", m_chatWndStatus}, {"ChatWndHeight", m_chatWndHeight},
+        {"ChatWndX", m_chatWndX}, {"ChatWndY", m_chatWndY},
+        {"ChatWndShow", m_chatWndShow}, {"ChatWndStickOn", m_chatWndStickOn},
+        {"OnStSubChat", m_onStSubChat}, {"OnBtSubChat", m_onBtSubChat}
+    });
     SaveSettingsIniInt("UIWindows","ChatRoomWndX",m_chatRoomWindowInfo.x);
     SaveSettingsIniInt("UIWindows","ChatRoomWndY",m_chatRoomWindowInfo.y);
     SaveSettingsIniInt("UIWindows","ChatRoomWndW",m_chatRoomWindowInfo.width);
@@ -1457,7 +1470,7 @@ bool UIWindowMgr::CanRouteQtChatInput() const
     if(m_chatRoomPasswordWnd && m_chatRoomPasswordWnd->m_show && m_editWindow==m_chatRoomPasswordWnd)return false;
     if(m_chatRoomWnd && m_chatRoomWnd->m_show && m_editWindow==m_chatRoomWnd)return false;
     // These dialogs already take keyboard priority over chat in OnKeyDown.
-    const UIWindow* dialogs[]={m_joinPartyAcceptWnd,m_skillSelectWnd,m_playerContextMenuWnd,
+    const UIWindow* dialogs[]={m_joinPartyAcceptWnd,m_skillSelectWnd,m_playerContextMenuWnd,m_chatRoomMenuWnd,
         m_itemPurchaseWnd,m_itemSellWnd,m_itemShopWnd,m_storageWnd,m_chooseSellBuyWnd,m_loadingWnd,m_waitWnd};
     for(const auto* dialog:dialogs)if(dialog && dialog->m_show)return false;
     return true;
@@ -1465,6 +1478,16 @@ bool UIWindowMgr::CanRouteQtChatInput() const
 
 void UIWindowMgr::CloseNpcDialogWindows()
 {
+    // Menu changes and Next only hide individual controls. Retire the portrait
+    // at conversation teardown even if the script omitted its clear packet.
+    // Centered illustrations (3 and 4) have their own close controls.
+    if (auto* mode = g_modeMgr.GetCurrentGameMode(); mode && (HasActiveNpcDialog() || mode->m_lastNaid)) {
+        const int type = mode->m_showImageInfo.type;
+        if (type >= 0 && type <= 2) {
+            mode->SendMsg(113, 0, static_cast<msgparam_t>(-1), 0);
+        }
+    }
+
     if (m_sayDialogWnd) {
         m_sayDialogWnd->HideConversation();
     }
@@ -1481,6 +1504,38 @@ void UIWindowMgr::ClosePlayerContextMenu()
     if (m_playerContextMenuWnd) {
         m_playerContextMenuWnd->HideMenu();
     }
+}
+
+void UIWindowMgr::RetireActorMenus(u32 actorId)
+{
+    if (!actorId) return;
+    if (m_playerContextMenuWnd && m_playerContextMenuWnd->GetTargetAid()==actorId)
+        ClosePlayerContextMenu();
+    if (m_chatRoomMenuWnd && m_chatRoomMenuWnd->GetActorId()==actorId)
+        DeleteWindow(m_chatRoomMenuWnd);
+}
+
+namespace contextMenuInput {
+namespace { bool dismissRelease=false; }
+bool DismissOutside(int x,int y)
+{
+    if(g_windowMgr.HasGameplayInputModal())return false;
+    UIWindow* popup=g_windowMgr.m_chatRoomMenuWnd;
+    if(!popup)popup=dynamic_cast<UIPetCommandMenu*>(g_windowMgr.m_editWindow);
+    if(!popup || !popup->m_show || (x>=popup->m_x && y>=popup->m_y
+        && x<popup->m_x+popup->m_w && y<popup->m_y+popup->m_h))return false;
+    g_windowMgr.DeleteWindow(popup);
+    dismissRelease=true;
+    if(g_hMainWnd)SetCapture(g_hMainWnd);
+    return true;
+}
+bool ConsumeRelease()
+{
+    if(!dismissRelease)return false;
+    dismissRelease=false;
+    if(g_hMainWnd && GetCapture()==g_hMainWnd)ReleaseCapture();
+    return true;
+}
 }
 
 void UIWindowMgr::CloseNpcShopWindows()
@@ -1764,8 +1819,16 @@ UIWindow* UIWindowMgr::MakeWindowImpl(int windowId)
             tip->Move((client.right-640)/2+200,120*client.bottom/480);m_children.push_back(tip);}
         m_tipOfTheDayWnd->SetShow(1);return m_tipOfTheDayWnd;
     case WID_COMMANDLISTWND:
-        if(!m_commandListWnd){auto* window=new UICommandListWnd();m_commandListWnd=window;const auto client=GetChatClientRect();
-            window->Move((client.right-640)/2+200,120*client.bottom/480);m_children.push_back(window);}
+        if (!m_commandListWnd) {
+            auto* window = new UICommandListWnd();
+            m_commandListWnd = window;
+            const auto client = GetChatClientRect();
+            int x = (client.right-640)/2+200, y = 120*client.bottom/480;
+            LoadUiWindowPlacement("CommandListWnd", &x, &y);
+            ClampWindowToClient(&x, &y, window->m_w, window->m_h);
+            window->Move(x, y);
+            m_children.push_back(window);
+        }
         m_commandListWnd->SetShow(1);return m_commandListWnd;
     case WID_AUTOMESSAGEWND:
         if(!m_autoMessageWnd){m_autoMessageWnd=new UIAutoMessageWnd();m_children.insert(std::find(m_children.begin(),m_children.end(),m_modalWindow),m_autoMessageWnd);}
@@ -2424,7 +2487,10 @@ void UIWindowMgr::DeleteWindowImpl(UIWindow* window, bool preserveInventoryShow)
     }
     const bool deletingGroundText=GroundSkillTextOwner(window)!=nullptr;
     for(auto*& owner:m_groundSkillTextWindows)if(owner==window)owner=nullptr;
-    if(window==m_commandListWnd)m_commandListWnd=nullptr;
+    if (window == m_commandListWnd) {
+        SaveUiWindowPlacement("CommandListWnd", window->m_x, window->m_y);
+        m_commandListWnd = nullptr;
+    }
     if(window==m_tipOfTheDayWnd)m_tipOfTheDayWnd=nullptr;
     if(window==m_petInfoWnd){m_petInfoWnd->StoreInfo();m_petInfoWnd=nullptr;}
     if (window == m_homunInfoWnd) m_homunInfoWnd = nullptr;
@@ -3426,6 +3492,7 @@ void UIWindowMgr::PushChatEvent(const char* text, u32 color, u8 channel, u32 tic
 
 void UIWindowMgr::OnLBtnDown(int x, int y)
 {
+    if(contextMenuInput::DismissOutside(x,y))return;
     DismissSourceComboOutside(x, y);
     UIWindow* hit = HitTestWindow(x, y);
 
@@ -3506,6 +3573,7 @@ void UIWindowMgr::OnLBtnDblClk(int x, int y)
 
 void UIWindowMgr::OnLBtnUp(int x, int y)
 {
+    if(contextMenuInput::ConsumeRelease())return;
     const bool chatCapture = m_captureWindow && (m_captureWindow == m_chatWnd || m_captureWindow == m_subChatWndST
         || m_captureWindow == m_subChatWndBT || m_captureWindow == m_subChatMiniWnd || m_captureWindow == m_battleMsgOptionWnd || m_captureWindow == m_chatRoomWnd || m_captureWindow == m_chatRoomPasswordWnd || m_captureWindow==m_chatRoomMakeWnd || m_captureWindow==m_chatRoomChangeWnd || m_captureWindow==m_roomMessageBox || m_captureWindow==m_chatRoomMenuWnd || m_captureWindow==m_autoMessageWnd || IsWhisperPreferenceInputWindow(m_captureWindow) || dynamic_cast<UIWhisperWnd*>(m_captureWindow));
     if (m_captureWindow) {
@@ -3595,6 +3663,7 @@ void UIWindowMgr::OnLBtnUp(int x, int y)
 
 void UIWindowMgr::OnRBtnDown(int x, int y)
 {
+    if(contextMenuInput::DismissOutside(x,y))return;
     UIWindow* hit = HitTestWindow(x, y);
     if (m_playerContextMenuWnd && m_playerContextMenuWnd->m_show != 0) {
         UIWindow* topLevel = hit;
@@ -3633,6 +3702,7 @@ void UIWindowMgr::OnRBtnDown(int x, int y)
 
 void UIWindowMgr::OnRBtnUp(int x, int y)
 {
+    if(contextMenuInput::ConsumeRelease())return;
     if (!m_captureWindow) {
         return;
     }
@@ -3739,6 +3809,13 @@ void UIWindowMgr::ShowSkillDescribeWindow(const PLAYER_SKILL_INFO& skillInfo, in
 UIWindow* UIWindowMgr::HitTestWindow(int x, int y) const
 {
     if(m_modalWindow && m_modalWindow->m_show)return m_modalWindow->HitTestDeep(x,y);
+    if (m_loginWnd && m_loginWnd->m_show && m_optionWnd && m_optionWnd->m_show) {
+        if (auto* combo = m_optionWnd->GetSkinCombo()) {
+            if (auto* hit = combo->HitTestDeep(x, y)) return hit;
+        }
+        // Keep the login and server selection windows below the settings dialog.
+        return m_optionWnd->HitTestDeep(x, y);
+    }
     for (auto it = m_children.rbegin(); it != m_children.rend(); ++it) {
         UIWindow* hit = (*it)->HitTestDeep(x, y);
         if (hit) {
@@ -3801,7 +3878,7 @@ bool UIWindowMgr::HasNativePopupAtPoint(int x,int y) const
         combo && HitTestWindow(x, y) == combo) return true;
     if (m_skillSelectWnd && m_skillSelectWnd->IsProductionConfirmation()
         && HitTestWindow(x, y) == m_skillSelectWnd) return true;
-    const UIWindow* windows[]={m_itemInfoWnd,m_cardInfoWnd,m_skillDescribeWnd,m_chatRoomMenuWnd};
+    const UIWindow* windows[]={m_itemInfoWnd,m_cardInfoWnd,m_itemCollectionWnd,m_skillDescribeWnd,m_chatRoomMenuWnd};
     for(const auto* w:windows)if(w&&w->m_show&&x>=w->m_x&&y>=w->m_y&&x<w->m_x+w->m_w&&y<w->m_y+w->m_h)return true;
     if (m_auctionWnd || m_homunInfoWnd || m_merInfoWnd || m_homunSkillListWnd || m_merSkillListWnd) {
         for (const auto* hit = HitTestWindow(x, y); hit; hit = hit->m_parent) {
@@ -3860,6 +3937,8 @@ void UIWindowMgr::RefreshInterfaceSkins()
 void UIWindowMgr::OnChar(char c)
 {
     if(m_modalWindow && m_modalWindow->m_show){m_modalWindow->OnChar(c);return;}
+    if (m_loginWnd && m_loginWnd->m_show && m_optionWnd && m_optionWnd->m_show) return;
+    if((m_chatRoomMenuWnd && m_chatRoomMenuWnd->m_show) || dynamic_cast<UIPetCommandMenu*>(m_editWindow))return;
     if (auto* edit = GetFocusedCompanionNameEdit()) {
         edit->OnChar(c);
         return;
@@ -4234,6 +4313,11 @@ bool UIWindowMgr::OnQtKeyDown(int virtualKey, bool isAltDown, bool isCtrlDown, b
     }
 
     const bool hasFrontMenuUi = HasFrontMenuUiVisible();
+    if (m_loginWnd && m_loginWnd->m_show && m_optionWnd && m_optionWnd->m_show) {
+        if (auto* combo = m_optionWnd->GetSkinCombo()) combo->OnKeyDown(virtualKey);
+        else m_optionWnd->OnKeyDown(virtualKey);
+        return true;
+    }
     if (HandleHotkeyBeforeFocusedUi(virtualKey, isAltDown, isCtrlDown, hasFrontMenuUi)) {
         return true;
     }
@@ -4307,6 +4391,11 @@ void UIWindowMgr::OnKeyDown(int virtualKey)
         return;
     }
 
+    if (m_loginWnd && m_loginWnd->m_show && m_optionWnd && m_optionWnd->m_show) {
+        if (auto* combo = m_optionWnd->GetSkinCombo()) combo->OnKeyDown(virtualKey);
+        else m_optionWnd->OnKeyDown(virtualKey);
+        return;
+    }
     if (HandleHotkeyBeforeFocusedUi(virtualKey, isAltDown, isCtrlDown, hasFrontMenuUi)) {
         return;
     }
@@ -4323,6 +4412,7 @@ void UIWindowMgr::OnKeyDown(int virtualKey)
         }
     }
 
+    if(m_chatRoomMenuWnd && m_chatRoomMenuWnd->m_show){m_chatRoomMenuWnd->OnKeyDown(virtualKey);return;}
     if (auto* menu = dynamic_cast<UIPetCommandMenu*>(m_editWindow)) {
         if (!HandlePhysicalSourceVertical(virtualKey, hasFrontMenuUi)) {
             menu->OnKeyDown(virtualKey);

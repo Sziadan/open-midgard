@@ -28,7 +28,9 @@ constexpr int kPreviewBoxSize = 75;
 constexpr int kGraphicsButtonWidth = 36;
 constexpr int kGraphicsButtonHeight = 16;
 constexpr int kSlotSize = 24;
-constexpr int kSlotGap = 1;
+constexpr int kSlotGap = 4;
+constexpr int kPreviewInset = 10;
+constexpr int kSlotBottomInset = 7;
 constexpr char kUnknownItemDescription[] = "Unknown item, can be identified by using a ^0000FFMagnifier^000000.";
 
 std::string SummaryUtf8(const std::string& text, unsigned codePage)
@@ -306,7 +308,7 @@ void UIItemInfoWnd::DrawHoverOverlay(HDC hdc) const
 {
     if (m_show && m_hasItem && m_hoveredSlotIndex>=0 && m_hoveredSlotIndex<GetDeclaredSlotCount()) {
         const auto slotItem=BuildSlottedCardInfo(static_cast<unsigned>(m_item.m_slot[m_hoveredSlotIndex]));
-        const RECT anchor=shopui::MakeRect(m_x+4+25*m_hoveredSlotIndex,m_y+m_h-50,1,1);
+        const RECT anchor=GetSlotTooltipAnchor(m_hoveredSlotIndex);
         DrawSlotTooltip(hdc,anchor,WrapCardTooltip(SanitizeRoText(shopui::BuildItemHoverNameText(slotItem))));
     }
 
@@ -517,7 +519,7 @@ bool UIItemInfoWnd::GetDisplayDataForQt(DisplayData* outData) const
     if (m_hoveredSlotIndex>=0 && m_hoveredSlotIndex<GetDeclaredSlotCount()) {
         const auto item=BuildSlottedCardInfo(static_cast<unsigned>(m_item.m_slot[m_hoveredSlotIndex]));
         outData->slotTooltip=WrapCardTooltip(SanitizeRoText(shopui::BuildItemHoverNameText(item)));
-        outData->slotTooltipAnchor=shopui::MakeRect(m_x+4+25*m_hoveredSlotIndex,m_y+m_h-50,1,1);
+        outData->slotTooltipAnchor=GetSlotTooltipAnchor(m_hoveredSlotIndex);
     }
     outData->closeButton = { GetCloseButtonRect().left, GetCloseButtonRect().top, kCloseButtonSize, kCloseButtonSize, m_closeHovered, m_closePressed, true, true, "X" };
     outData->graphicsButton = { GetGraphicsButtonRect().left, GetGraphicsButtonRect().top, kGraphicsButtonWidth, kGraphicsButtonHeight, m_graphicsHovered, m_graphicsPressed, true, HasViewButton(), "View" };
@@ -552,7 +554,7 @@ bool UIItemInfoWnd::HasItem() const
 
 RECT UIItemInfoWnd::GetCloseButtonRect() const
 {
-    return shopui::MakeRect(m_x + m_w - 16, m_y + 2, kCloseButtonSize, kCloseButtonSize);
+    return shopui::MakeRect(m_x + m_w - 8 - kCloseButtonSize, m_y + 6, kCloseButtonSize, kCloseButtonSize);
 }
 
 RECT UIItemInfoWnd::GetGraphicsButtonRect() const
@@ -562,12 +564,12 @@ RECT UIItemInfoWnd::GetGraphicsButtonRect() const
 
 RECT UIItemInfoWnd::GetPreviewRect() const
 {
-    return shopui::MakeRect(m_x+10,m_y+11,kPreviewBoxSize,100);
+    return shopui::MakeRect(m_x+kPreviewInset,m_y+11,kPreviewBoxSize,100);
 }
 
 RECT UIItemInfoWnd::GetNameRect() const
 {
-    return RECT{m_x+90,m_y+10,m_x+m_w-18,m_y+27};
+    return RECT{m_x+90,m_y+10,GetCloseButtonRect().left-4,m_y+27};
 }
 
 RECT UIItemInfoWnd::GetDescriptionRect() const
@@ -579,7 +581,14 @@ RECT UIItemInfoWnd::GetDescriptionRect() const
 
 RECT UIItemInfoWnd::GetSlotRect(int slotIndex) const
 {
-    return shopui::MakeRect(m_x+4+slotIndex*(kSlotSize+kSlotGap),m_y+m_h-26,kSlotSize,kSlotSize);
+    return shopui::MakeRect(m_x+kPreviewInset+slotIndex*(kSlotSize+kSlotGap),
+        m_y+m_h-kSlotBottomInset-kSlotSize,kSlotSize,kSlotSize);
+}
+
+RECT UIItemInfoWnd::GetSlotTooltipAnchor(int slotIndex) const
+{
+    const RECT slot = GetSlotRect(slotIndex);
+    return shopui::MakeRect(slot.left,slot.top-kSlotSize,1,1);
 }
 
 void UIItemInfoWnd::UpdateInteraction(int x, int y)
@@ -600,11 +609,9 @@ int UIItemInfoWnd::GetCardSlotAtPoint(int x,int y) const
 {
     if (!m_show || !m_hasItem || x<m_x || y<m_y
         || int64_t(x)>=int64_t(m_x)+m_w || int64_t(y)>=int64_t(m_y)+m_h) return -1;
-    const int localX=x-m_x-3;
-    if (y-m_y<=m_h-26) return -1;
     for (int index=0;index<GetDeclaredSlotCount();++index) {
         if (!m_item.m_slot[index]) break;
-        if (25*index<localX && localX<25*index+25) return index;
+        if (IsInsideRect(GetSlotRect(index),x,y)) return index;
     }
     return -1;
 }

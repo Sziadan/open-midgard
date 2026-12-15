@@ -63,7 +63,7 @@ void ChatBattleOptionsReplay()
     g_windowMgr.EnsureChatWindowVisible();auto* main=g_windowMgr.m_chatWnd;
     auto* st=g_windowMgr.m_subChatWndST;auto* bt=g_windowMgr.m_subChatWndBT;
     main->SendMsg(nullptr,6,127,0,0);auto* options=g_windowMgr.m_battleMsgOptionWnd;
-    Require(options && options->m_id==139 && options->m_w==280 && options->m_h==200
+    Require(options && options->m_id==139 && options->m_w==336 && options->m_h==200
         && options->GetFirstRow()==0 && options->GetSelectedRow()==-1,"source139 manager creation differs");
     Require(options->GetLabel(0)=="[OPTION 1277]" && options->GetLabel(5).empty()
         && options->GetLabel(12)=="[OPTION 1331]" && options->GetTitle()=="[OPTION 1289]",
