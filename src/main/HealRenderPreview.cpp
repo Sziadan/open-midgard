@@ -1,4 +1,6 @@
 #include <cmath>
+#include <chrono>
+#include <thread>
 #include "world/World.h"
 #include "world/GameActor.h"
 #include "world/Corpse.h"
@@ -791,9 +793,21 @@ void RunHealRenderPreview()
             ProcessQtUiRuntimeEvents();
             SendMessageW(g_hMainWnd,WM_CHAR,0x00F6,0);
             const bool dirty=QtUiRuntimeNeedsRender();
-            if(rendered)rendered=RenderQtUiGameplayOverlayTexture(mode,&chatTexture,width,height);
+            if(rendered)rendered=RenderQtUiGameplayOverlayTexture(mode,&chatTexture,width,height,true);
             ProcessQtUiRuntimeEvents();
-            if(rendered)rendered=RenderQtUiGameplayOverlayTexture(mode,&chatTexture,width,height);
+            if(rendered)rendered=RenderQtUiGameplayOverlayTexture(mode,&chatTexture,width,height,true);
+            // Optional offline benchmark. Compare the same live scene with
+            // forced repaints and retained targets without changing normal play.
+            if (const auto* setting = std::getenv("RO_HEAL_PREVIEW_CHAT_BENCH")) {
+                const bool retain = std::atoi(setting) != 0;
+                // Let the 160 ms chat opacity animation settle before sampling.
+                for (int i = 0; rendered && i < 24; ++i) {
+                    std::this_thread::sleep_for(std::chrono::milliseconds(10));
+                    rendered = RenderQtUiGameplayOverlayTexture(mode, &chatTexture, width, height, retain);
+                }
+                for (int i = 0; rendered && i < 333; ++i)
+                    rendered = RenderQtUiGameplayOverlayTexture(mode, &chatTexture, width, height, retain);
+            }
             const bool typed=chat->GetInputText()==u8"åäö Привет 日本語 ö";
             DbgLog("[ChatPreview] nativeUnicode=%d rendered=%d typed=%d sceneDirty=%d settledDirty=%d\n",IsWindowUnicode(g_hMainWnd)?1:0,rendered?1:0,typed?1:0,dirty?1:0,QtUiRuntimeNeedsRender()?1:0);
             if(rendered)if(RPFace* face=g_renderer.BorrowNullRP()) {

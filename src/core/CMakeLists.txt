@@ -47,7 +47,8 @@ add_library(ro_minizip_reader STATIC
 target_include_directories(ro_minizip_reader PUBLIC ${zlib_SOURCE_DIR}/contrib/minizip)
 target_link_libraries(ro_minizip_reader PRIVATE zlibstatic)
 
-target_link_libraries(ro_core PRIVATE zlibstatic ro_minizip_reader)
+find_package(Threads REQUIRED)
+target_link_libraries(ro_core PUBLIC Threads::Threads PRIVATE zlibstatic ro_minizip_reader)
 
 if(WIN32)
     target_link_libraries(ro_core PRIVATE winmm.lib)

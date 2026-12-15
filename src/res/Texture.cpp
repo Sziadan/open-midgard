@@ -12,6 +12,8 @@
 #include <cstring>
 #include <cstdint>
 #include <list>
+#include <memory>
+#include "core/WorkerPool.h"
 #include <mutex>
 #include <unordered_map>
 #include <vector>
@@ -256,36 +258,50 @@ unsigned int LerpPixel(unsigned int p0, unsigned int p1, unsigned int weight)
         | LerpByte(p0 & 0xFFu, p1 & 0xFFu, weight);
 }
 
+// Keep small images serial. Each filter writes complete rows, with a join
+// between the horizontal and vertical passes.
+template<class F>
+void FilterRows(int width, int height, F work)
+{
+    if (width * height < 8192 || height < 32) {
+        work(0, height);
+        return;
+    }
+    ro::WorkerPool::instance().rows(height, 16, work);
+}
+
 void BuildBilinearUpscale(const unsigned int* src, int srcWidth, int srcHeight, int scale, bool convertColorKey, bool restoreColorKey, std::vector<unsigned int>* dst)
 {
     const int dstWidth = srcWidth * scale;
     const int dstHeight = srcHeight * scale;
     dst->resize(static_cast<size_t>(dstWidth) * static_cast<size_t>(dstHeight));
-    for (int y = 0; y < dstHeight; ++y) {
-        const int sampleY = y * 256 + 128;
-        const int srcYFixed = sampleY / scale - 128;
-        const int y0 = srcYFixed < 0 ? 0 : (std::min)(srcHeight - 1, srcYFixed / 256);
-        const int y1 = (std::min)(srcHeight - 1, y0 + 1);
-        const unsigned int fy = static_cast<unsigned int>(srcYFixed < 0 ? 0 : srcYFixed & 255);
-        const unsigned int* row0 = src + static_cast<size_t>(y0) * static_cast<size_t>(srcWidth);
-        const unsigned int* row1 = src + static_cast<size_t>(y1) * static_cast<size_t>(srcWidth);
-        unsigned int* dstRow = dst->data() + static_cast<size_t>(y) * static_cast<size_t>(dstWidth);
-        for (int x = 0; x < dstWidth; ++x) {
-            const int sampleX = x * 256 + 128;
-            const int srcXFixed = sampleX / scale - 128;
-            const int x0 = srcXFixed < 0 ? 0 : (std::min)(srcWidth - 1, srcXFixed / 256);
-            const int x1 = (std::min)(srcWidth - 1, x0 + 1);
-            const unsigned int fx = static_cast<unsigned int>(srcXFixed < 0 ? 0 : srcXFixed & 255);
-            unsigned int pixel = LerpPixel(
-                LerpPixel(PixelForUpscale(row0[x0], convertColorKey), PixelForUpscale(row0[x1], convertColorKey), fx),
-                LerpPixel(PixelForUpscale(row1[x0], convertColorKey), PixelForUpscale(row1[x1], convertColorKey), fx),
-                fy);
-            if (restoreColorKey && ((pixel >> 24) & 0xFFu) == 0u) {
-                pixel = 0x00FF00FFu;
+    FilterRows(dstWidth, dstHeight, [&](int first, int last) {
+        for (int y = first; y < last; ++y) {
+            const int sampleY = y * 256 + 128;
+            const int srcYFixed = sampleY / scale - 128;
+            const int y0 = srcYFixed < 0 ? 0 : (std::min)(srcHeight - 1, srcYFixed / 256);
+            const int y1 = (std::min)(srcHeight - 1, y0 + 1);
+            const unsigned int fy = static_cast<unsigned int>(srcYFixed < 0 ? 0 : srcYFixed & 255);
+            const unsigned int* row0 = src + static_cast<size_t>(y0) * static_cast<size_t>(srcWidth);
+            const unsigned int* row1 = src + static_cast<size_t>(y1) * static_cast<size_t>(srcWidth);
+            unsigned int* dstRow = dst->data() + static_cast<size_t>(y) * static_cast<size_t>(dstWidth);
+            for (int x = 0; x < dstWidth; ++x) {
+                const int sampleX = x * 256 + 128;
+                const int srcXFixed = sampleX / scale - 128;
+                const int x0 = srcXFixed < 0 ? 0 : (std::min)(srcWidth - 1, srcXFixed / 256);
+                const int x1 = (std::min)(srcWidth - 1, x0 + 1);
+                const unsigned int fx = static_cast<unsigned int>(srcXFixed < 0 ? 0 : srcXFixed & 255);
+                unsigned int pixel = LerpPixel(
+                    LerpPixel(PixelForUpscale(row0[x0], convertColorKey), PixelForUpscale(row0[x1], convertColorKey), fx),
+                    LerpPixel(PixelForUpscale(row1[x0], convertColorKey), PixelForUpscale(row1[x1], convertColorKey), fx),
+                    fy);
+                if (restoreColorKey && ((pixel >> 24) & 0xFFu) == 0u) {
+                    pixel = 0x00FF00FFu;
+                }
+                dstRow[x] = pixel;
             }
-            dstRow[x] = pixel;
         }
-    }
+    });
 }
 
 void Scale2xImage(const unsigned int* src, int srcWidth, int srcHeight, std::vector<unsigned int>* dst)
@@ -390,68 +406,72 @@ void BuildSmoothUpscale(const unsigned int* src, int srcWidth, int srcHeight, in
     }
 
     std::vector<float> horizontal(static_cast<size_t>(dstWidth) * static_cast<size_t>(srcHeight) * 4u);
-    for (int y = 0; y < srcHeight; ++y) {
-        const float* srcRow = source.data() + static_cast<size_t>(y) * static_cast<size_t>(srcWidth) * 4u;
-        float* dstRow = horizontal.data() + static_cast<size_t>(y) * static_cast<size_t>(dstWidth) * 4u;
-        for (int x = 0; x < dstWidth; ++x) {
-            const float srcX = (static_cast<float>(x) + 0.5f) / static_cast<float>(scale) - 0.5f;
-            const int x1 = static_cast<int>(std::floor(srcX));
-            const float t = srcX - static_cast<float>(x1);
+    FilterRows(dstWidth, srcHeight, [&](int first, int last) {
+        for (int y = first; y < last; ++y) {
+            const float* srcRow = source.data() + static_cast<size_t>(y) * static_cast<size_t>(srcWidth) * 4u;
+            float* dstRow = horizontal.data() + static_cast<size_t>(y) * static_cast<size_t>(dstWidth) * 4u;
+            for (int x = 0; x < dstWidth; ++x) {
+                const float srcX = (static_cast<float>(x) + 0.5f) / static_cast<float>(scale) - 0.5f;
+                const int x1 = static_cast<int>(std::floor(srcX));
+                const float t = srcX - static_cast<float>(x1);
+                const float t2 = t * t;
+                const float t3 = t2 * t;
+                const float w0 = 0.5f * ((-t3) + (2.0f * t2) - t);
+                const float w1 = 0.5f * ((3.0f * t3) - (5.0f * t2) + 2.0f);
+                const float w2 = 0.5f * ((-3.0f * t3) + (4.0f * t2) + t);
+                const float w3 = 0.5f * (t3 - t2);
+                const int xs[4] = {
+                    (std::max)(0, (std::min)(srcWidth - 1, x1 - 1)),
+                    (std::max)(0, (std::min)(srcWidth - 1, x1)),
+                    (std::max)(0, (std::min)(srcWidth - 1, x1 + 1)),
+                    (std::max)(0, (std::min)(srcWidth - 1, x1 + 2)),
+                };
+                const float weights[4] = { w0, w1, w2, w3 };
+                float* out = dstRow + static_cast<size_t>(x) * 4u;
+                out[0] = out[1] = out[2] = out[3] = 0.0f;
+                for (int tap = 0; tap < 4; ++tap) {
+                    const float* sample = srcRow + static_cast<size_t>(xs[tap]) * 4u;
+                    for (int channel = 0; channel < 4; ++channel) {
+                        StoreChannel(out, channel, out[channel] + sample[channel] * weights[tap]);
+                    }
+                }
+            }
+        }
+    });
+
+    dst->resize(static_cast<size_t>(dstWidth) * static_cast<size_t>(dstHeight));
+    FilterRows(dstWidth, dstHeight, [&](int first, int last) {
+        for (int y = first; y < last; ++y) {
+            const float srcY = (static_cast<float>(y) + 0.5f) / static_cast<float>(scale) - 0.5f;
+            const int y1 = static_cast<int>(std::floor(srcY));
+            const float t = srcY - static_cast<float>(y1);
             const float t2 = t * t;
             const float t3 = t2 * t;
             const float w0 = 0.5f * ((-t3) + (2.0f * t2) - t);
             const float w1 = 0.5f * ((3.0f * t3) - (5.0f * t2) + 2.0f);
             const float w2 = 0.5f * ((-3.0f * t3) + (4.0f * t2) + t);
             const float w3 = 0.5f * (t3 - t2);
-            const int xs[4] = {
-                (std::max)(0, (std::min)(srcWidth - 1, x1 - 1)),
-                (std::max)(0, (std::min)(srcWidth - 1, x1)),
-                (std::max)(0, (std::min)(srcWidth - 1, x1 + 1)),
-                (std::max)(0, (std::min)(srcWidth - 1, x1 + 2)),
+            const int ys[4] = {
+                (std::max)(0, (std::min)(srcHeight - 1, y1 - 1)),
+                (std::max)(0, (std::min)(srcHeight - 1, y1)),
+                (std::max)(0, (std::min)(srcHeight - 1, y1 + 1)),
+                (std::max)(0, (std::min)(srcHeight - 1, y1 + 2)),
             };
             const float weights[4] = { w0, w1, w2, w3 };
-            float* out = dstRow + static_cast<size_t>(x) * 4u;
-            out[0] = out[1] = out[2] = out[3] = 0.0f;
-            for (int tap = 0; tap < 4; ++tap) {
-                const float* sample = srcRow + static_cast<size_t>(xs[tap]) * 4u;
-                for (int channel = 0; channel < 4; ++channel) {
-                    StoreChannel(out, channel, out[channel] + sample[channel] * weights[tap]);
+            unsigned int* dstRow = dst->data() + static_cast<size_t>(y) * static_cast<size_t>(dstWidth);
+            for (int x = 0; x < dstWidth; ++x) {
+                float filtered[4] = { 0.0f, 0.0f, 0.0f, 0.0f };
+                for (int tap = 0; tap < 4; ++tap) {
+                    const float* sample = horizontal.data()
+                        + (static_cast<size_t>(ys[tap]) * static_cast<size_t>(dstWidth) + static_cast<size_t>(x)) * 4u;
+                    for (int channel = 0; channel < 4; ++channel) {
+                        filtered[channel] += sample[channel] * weights[tap];
+                    }
                 }
+                dstRow[x] = PackFilteredPixel(filtered[0], filtered[1], filtered[2], filtered[3], restoreColorKey);
             }
         }
-    }
-
-    dst->resize(static_cast<size_t>(dstWidth) * static_cast<size_t>(dstHeight));
-    for (int y = 0; y < dstHeight; ++y) {
-        const float srcY = (static_cast<float>(y) + 0.5f) / static_cast<float>(scale) - 0.5f;
-        const int y1 = static_cast<int>(std::floor(srcY));
-        const float t = srcY - static_cast<float>(y1);
-        const float t2 = t * t;
-        const float t3 = t2 * t;
-        const float w0 = 0.5f * ((-t3) + (2.0f * t2) - t);
-        const float w1 = 0.5f * ((3.0f * t3) - (5.0f * t2) + 2.0f);
-        const float w2 = 0.5f * ((-3.0f * t3) + (4.0f * t2) + t);
-        const float w3 = 0.5f * (t3 - t2);
-        const int ys[4] = {
-            (std::max)(0, (std::min)(srcHeight - 1, y1 - 1)),
-            (std::max)(0, (std::min)(srcHeight - 1, y1)),
-            (std::max)(0, (std::min)(srcHeight - 1, y1 + 1)),
-            (std::max)(0, (std::min)(srcHeight - 1, y1 + 2)),
-        };
-        const float weights[4] = { w0, w1, w2, w3 };
-        unsigned int* dstRow = dst->data() + static_cast<size_t>(y) * static_cast<size_t>(dstWidth);
-        for (int x = 0; x < dstWidth; ++x) {
-            float filtered[4] = { 0.0f, 0.0f, 0.0f, 0.0f };
-            for (int tap = 0; tap < 4; ++tap) {
-                const float* sample = horizontal.data()
-                    + (static_cast<size_t>(ys[tap]) * static_cast<size_t>(dstWidth) + static_cast<size_t>(x)) * 4u;
-                for (int channel = 0; channel < 4; ++channel) {
-                    filtered[channel] += sample[channel] * weights[tap];
-                }
-            }
-            dstRow[x] = PackFilteredPixel(filtered[0], filtered[1], filtered[2], filtered[3], restoreColorKey);
-        }
-    }
+    });
 }
 
 bool BuildTextureUpscaleUncached(const unsigned int* src, int srcWidth, int srcHeight, int srcPitch, int scale, const char* textureName,
@@ -486,7 +506,10 @@ bool BuildTextureUpscaleUncached(const unsigned int* src, int srcWidth, int srcH
             xbrzInput = xbrzSource.data();
         }
         dst->resize(static_cast<size_t>(srcWidth * scale) * static_cast<size_t>(srcHeight * scale));
-        xbrz::scale(static_cast<size_t>(scale), xbrzInput, dst->data(), srcWidth, srcHeight, xbrz::ColorFormat::ARGB);
+        FilterRows(srcWidth, srcHeight, [&](int first, int last) {
+            xbrz::scale(static_cast<size_t>(scale), xbrzInput, dst->data(), srcWidth, srcHeight,
+                xbrz::ColorFormat::ARGB, {}, first, last);
+        });
         if (convertColorKey) {
             for (unsigned int& pixel : *dst) {
                 if (((pixel >> 24) & 0xFFu) == 0u) {
@@ -524,23 +547,27 @@ bool BuildTextureUpscaleUncached(const unsigned int* src, int srcWidth, int srcH
 
 // Cache by pixels, rather than resource names: sprite frames, palettes, and
 // partial uploads can change while retaining the same texture name.
-bool BuildTextureUpscale(const unsigned int* src, int width, int height, int pitch, int scale, const char* name,
-    bool colorKey, std::vector<unsigned int>* dst)
+using Pixels = std::vector<unsigned int>;
+std::shared_ptr<const Pixels> ScaledPixels(const unsigned int* src, int width, int height, int pitch, int scale, const char* name,
+    bool colorKey)
 {
-    if (!src || !dst || width <= 0 || height <= 0 || scale <= 1) {
-        return false;
+    if (!src || width <= 0 || height <= 0 || scale <= 1) {
+        return {};
     }
     // Lightmaps change frequently and should not evict reusable asset images.
     if (IsLightmapAtlasName(name)) {
-        return BuildTextureUpscaleUncached(src, width, height, pitch, scale, name, colorKey, dst);
+        auto result = std::make_shared<Pixels>();
+        if (!BuildTextureUpscaleUncached(src, width, height, pitch, scale, name, colorKey, result.get())) return {};
+        return result;
     }
     struct Entry {
         std::uint64_t hash;
         int width, height, scale;
         TextureUpscaleAlgorithm algorithm;
         bool colorKey;
-        std::vector<unsigned int> source, result;
-        size_t Bytes() const { return (source.size() + result.size()) * sizeof(unsigned int); }
+        Pixels source;
+        std::shared_ptr<const Pixels> result;
+        size_t Bytes() const { return (source.size() + result->size()) * sizeof(unsigned int); }
     };
     static std::list<Entry> entries;
     static std::unordered_map<std::uint64_t, std::list<Entry>::iterator> index;
@@ -548,16 +575,32 @@ bool BuildTextureUpscale(const unsigned int* src, int width, int height, int pit
     static std::mutex mutex;
     constexpr size_t budget = 64u * 1024u * 1024u;
     const auto algorithm = GetCachedGraphicsSettings().textureUpscaleAlgorithm;
-    std::vector<unsigned int> packed(static_cast<size_t>(width) * height);
+    const size_t rowBytes = static_cast<size_t>(width) * sizeof(unsigned int);
+    const auto row = [&](int y) {
+        return reinterpret_cast<const unsigned char*>(src) + static_cast<size_t>(y) * pitch;
+    };
+    // Hash directly from pitched input. Exact byte comparison below remains
+    // authoritative even on collisions. memcpy also handles unaligned rows.
     std::uint64_t hash = 14695981039346656037ull;
     for (int y = 0; y < height; ++y) {
-        const auto* row = reinterpret_cast<const unsigned int*>(reinterpret_cast<const unsigned char*>(src) + static_cast<size_t>(y) * pitch);
-        auto* out = packed.data() + static_cast<size_t>(y) * width;
-        std::memcpy(out, row, static_cast<size_t>(width) * sizeof(unsigned int));
-        for (int x = 0; x < width; ++x) {
-            hash = (hash ^ out[x]) * 1099511628211ull;
+        const auto* data = row(y);
+        size_t x = 0;
+        for (; x + 8 <= rowBytes; x += 8) {
+            std::uint64_t pair;
+            std::memcpy(&pair, data + x, sizeof(pair));
+            hash = (hash ^ pair) * 1099511628211ull;
+        }
+        if (x != rowBytes) {
+            unsigned int tail;
+            std::memcpy(&tail, data + x, sizeof(tail));
+            hash = (hash ^ tail) * 1099511628211ull;
         }
     }
+    const auto matches = [&](const Pixels& stored) {
+        for (int y = 0; y < height; ++y)
+            if (std::memcmp(stored.data() + static_cast<size_t>(y) * width, row(y), rowBytes)) return false;
+        return true;
+    };
     for (unsigned int value : { static_cast<unsigned int>(width), static_cast<unsigned int>(height),
         static_cast<unsigned int>(scale), static_cast<unsigned int>(algorithm), static_cast<unsigned int>(colorKey) }) {
         hash = (hash ^ value) * 1099511628211ull;
@@ -568,18 +611,21 @@ bool BuildTextureUpscale(const unsigned int* src, int width, int height, int pit
         if (found != index.end()) {
             const auto entry = found->second;
             if (entry->width == width && entry->height == height && entry->scale == scale
-                && entry->algorithm == algorithm && entry->colorKey == colorKey && entry->source == packed) {
-                *dst = entry->result;
+                && entry->algorithm == algorithm && entry->colorKey == colorKey && matches(entry->source)) {
                 entries.splice(entries.begin(), entries, entry);
-                return true;
+                return entry->result;
             }
         }
     }
-    if (!BuildTextureUpscaleUncached(packed.data(), width, height, width * sizeof(unsigned int), scale, name, colorKey, dst)) {
-        return false;
+    auto result = std::make_shared<Pixels>();
+    if (!BuildTextureUpscaleUncached(src, width, height, pitch, scale, name, colorKey, result.get())) {
+        return {};
     }
-    const size_t cost = (packed.size() + dst->size()) * sizeof(unsigned int);
+    const size_t cost = (static_cast<size_t>(width) * height + result->size()) * sizeof(unsigned int);
     if (cost <= budget) {
+        Pixels packed(static_cast<size_t>(width) * height);
+        for (int y = 0; y < height; ++y)
+            std::memcpy(packed.data() + static_cast<size_t>(y) * width, row(y), rowBytes);
         std::lock_guard<std::mutex> lock(mutex);
         // Replacement also handles hash collisions and simultaneous requests.
         const auto old = index.find(hash);
@@ -593,10 +639,20 @@ bool BuildTextureUpscale(const unsigned int* src, int width, int height, int pit
             index.erase(entries.back().hash);
             entries.pop_back();
         }
-        entries.push_front({ hash, width, height, scale, algorithm, colorKey, std::move(packed), *dst });
+        entries.push_front({ hash, width, height, scale, algorithm, colorKey, std::move(packed), result });
         index[hash] = entries.begin();
         bytes += cost;
     }
+    return result;
+}
+
+bool BuildTextureUpscale(const unsigned int* src, int width, int height, int pitch, int scale, const char* name,
+    bool colorKey, Pixels* dst)
+{
+    if (!dst) return false;
+    auto pixels = ScaledPixels(src, width, height, pitch, scale, name, colorKey);
+    if (!pixels) return false;
+    *dst = *pixels;
     return true;
 }
 
@@ -845,13 +901,14 @@ void CTexture::Update(int x, int y, int w, int h, unsigned int* data, bool b, in
 
     const unsigned int* uploadData = data;
     int uploadPitch = p;
-    std::vector<unsigned int> scaledPixels;
+    std::shared_ptr<const Pixels> scaledPixels;
     if (scale > 1 && data && w > 0 && h > 0) {
         const int srcPitch = p > 0 ? p : w * static_cast<int>(sizeof(unsigned int));
-        if (!BuildTextureUpscale(data, w, h, srcPitch, scale, m_texName, !b, &scaledPixels)) {
+        scaledPixels = ScaledPixels(data, w, h, srcPitch, scale, m_texName, !b);
+        if (!scaledPixels) {
             return;
         }
-        uploadData = scaledPixels.data();
+        uploadData = scaledPixels->data();
         uploadPitch = scaledW * static_cast<int>(sizeof(unsigned int));
     }
 

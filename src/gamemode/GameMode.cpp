@@ -1217,6 +1217,8 @@ bool QueueModernOverlayQuad(CGameMode& mode, int cursorActNum, u32 mouseAnimStar
     const bool allowMovingOverlayRefresh = !trackMovePerf
         || s_lastMovingOverlayRefreshTick == 0
         || now - s_lastMovingOverlayRefreshTick >= kMovingOverlayRefreshMs;
+    // A native frame still synchronizes input, timers and world-space anchors.
+    // The bridge decides after Qt event processing whether the retained target needs repainting.
     const bool needOverlayRefresh = !s_overlayTextureValid
         || overlayIsAnimated
         || uiDirty
@@ -1230,7 +1232,7 @@ bool QueueModernOverlayQuad(CGameMode& mode, int cursorActNum, u32 mouseAnimStar
             && s_qtOverlayTexture
             && (mapLoadingActive
                 ? RenderQtUiMenuOverlayTexture(s_qtOverlayTexture, clientWidth, clientHeight)
-                : RenderQtUiGameplayOverlayTexture(mode, s_qtOverlayTexture, clientWidth, clientHeight));
+                : RenderQtUiGameplayOverlayTexture(mode, s_qtOverlayTexture, clientWidth, clientHeight, s_qtOverlayTextureValid));
 
         {
             static int s_lastLoggedGameplayPath = -1;

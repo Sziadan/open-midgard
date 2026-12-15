@@ -1,4 +1,5 @@
 #include "World.h"
+#include "core/WorkerPool.h"
 #include "ui/UIRechargeGage.h"
 #include "ActorSpriteDepth.h"
 #include "world/CursorSnap.h"
@@ -4226,45 +4227,48 @@ bool CLightmapMgr::Create(const CGndRes& gnd)
         const int atlasStart = atlasIndex * kLightmapsPerAtlas;
         const int atlasEnd = (std::min)(atlasStart + kLightmapsPerAtlas, gnd.m_numLightmap);
 
-        for (int lightmapIndex = atlasStart; lightmapIndex < atlasEnd; ++lightmapIndex) {
-            CLMInfo lminfo{};
-            if (!BuildLmInfo(gnd, lightmapIndex, &lminfo)) {
-                continue;
-            }
-
-            const int atlasLocalIndex = lightmapIndex - atlasStart;
-            const int atlasU = atlasLocalIndex % kLightmapsPerAtlasRow;
-            const int atlasV = atlasLocalIndex / kLightmapsPerAtlasRow;
-            const int baseX = atlasU * kLightmapEdge;
-            const int baseY = atlasV * kLightmapEdge;
-
-            for (int y = 0; y < kLightmapEdge; ++y) {
-                for (int x = 0; x < kLightmapEdge; ++x) {
-                    const size_t pixelIndex = static_cast<size_t>(baseY + y) * static_cast<size_t>(kLightmapAtlasEdge)
-                        + static_cast<size_t>(baseX + x);
-                    atlasPixels[pixelIndex] = SampleLmIntensity(lminfo, y, x);
+        // Each lightmap owns one disjoint atlas tile and metadata record.
+        ro::WorkerPool::instance().rows(atlasEnd - atlasStart, 128, [&](int first, int last) {
+            for (int lightmapIndex = atlasStart + first; lightmapIndex < atlasStart + last; ++lightmapIndex) {
+                CLMInfo lminfo{};
+                if (!BuildLmInfo(gnd, lightmapIndex, &lminfo)) {
+                    continue;
                 }
+
+                const int atlasLocalIndex = lightmapIndex - atlasStart;
+                const int atlasU = atlasLocalIndex % kLightmapsPerAtlasRow;
+                const int atlasV = atlasLocalIndex / kLightmapsPerAtlasRow;
+                const int baseX = atlasU * kLightmapEdge;
+                const int baseY = atlasV * kLightmapEdge;
+
+                for (int y = 0; y < kLightmapEdge; ++y) {
+                    for (int x = 0; x < kLightmapEdge; ++x) {
+                        const size_t pixelIndex = static_cast<size_t>(baseY + y) * static_cast<size_t>(kLightmapAtlasEdge)
+                            + static_cast<size_t>(baseX + x);
+                        atlasPixels[pixelIndex] = SampleLmIntensity(lminfo, y, x);
+                    }
+                }
+
+                CLightmap& lightmap = m_lightmaps[static_cast<size_t>(lightmapIndex)];
+                lightmap.surface = nullptr;
+                lightmap.brightObj[0] = lminfo.sdata[4][4][0];
+                lightmap.brightObj[1] = lminfo.sdata[4][4][1];
+                lightmap.brightObj[2] = lminfo.sdata[4][4][2];
+                lightmap.intensity[0] = SampleLmIntensity(lminfo, 1, 1);
+                lightmap.intensity[1] = SampleLmIntensity(lminfo, 1, 5);
+                lightmap.intensity[2] = SampleLmIntensity(lminfo, 5, 1);
+                lightmap.intensity[3] = SampleLmIntensity(lminfo, 5, 5);
+
+                const float u0 = static_cast<float>(baseX + 1) / static_cast<float>(kLightmapAtlasEdge);
+                const float u1 = static_cast<float>(baseX + 7) / static_cast<float>(kLightmapAtlasEdge);
+                const float v0 = static_cast<float>(baseY + 1) / static_cast<float>(kLightmapAtlasEdge);
+                const float v1 = static_cast<float>(baseY + 7) / static_cast<float>(kLightmapAtlasEdge);
+                lightmap.coor[0] = vector2d{ u0, v0 };
+                lightmap.coor[1] = vector2d{ u1, v0 };
+                lightmap.coor[2] = vector2d{ u0, v1 };
+                lightmap.coor[3] = vector2d{ u1, v1 };
             }
-
-            CLightmap& lightmap = m_lightmaps[static_cast<size_t>(lightmapIndex)];
-            lightmap.surface = nullptr;
-            lightmap.brightObj[0] = lminfo.sdata[4][4][0];
-            lightmap.brightObj[1] = lminfo.sdata[4][4][1];
-            lightmap.brightObj[2] = lminfo.sdata[4][4][2];
-            lightmap.intensity[0] = SampleLmIntensity(lminfo, 1, 1);
-            lightmap.intensity[1] = SampleLmIntensity(lminfo, 1, 5);
-            lightmap.intensity[2] = SampleLmIntensity(lminfo, 5, 1);
-            lightmap.intensity[3] = SampleLmIntensity(lminfo, 5, 5);
-
-            const float u0 = static_cast<float>(baseX + 1) / static_cast<float>(kLightmapAtlasEdge);
-            const float u1 = static_cast<float>(baseX + 7) / static_cast<float>(kLightmapAtlasEdge);
-            const float v0 = static_cast<float>(baseY + 1) / static_cast<float>(kLightmapAtlasEdge);
-            const float v1 = static_cast<float>(baseY + 7) / static_cast<float>(kLightmapAtlasEdge);
-            lightmap.coor[0] = vector2d{ u0, v0 };
-            lightmap.coor[1] = vector2d{ u1, v0 };
-            lightmap.coor[2] = vector2d{ u0, v1 };
-            lightmap.coor[3] = vector2d{ u1, v1 };
-        }
+        });
 
         CTexture* atlasTexture = new CTexture();
         if (!atlasTexture) {
@@ -4612,32 +4616,72 @@ bool C3dGround::AssignGnd(const CGndRes& gnd, const vector3d& lightDir, const ve
 
     const size_t cellCount = static_cast<size_t>(m_width) * static_cast<size_t>(m_height);
     m_cells.resize(cellCount);
-    for (int y = 0; y < m_height; ++y) {
-        for (int x = 0; x < m_width; ++x) {
-            const GndCellFmt17* srcCell = gnd.GetCell(x, y);
-            if (!srcCell) {
-                continue;
+    ro::WorkerPool::instance().rows(m_height, 32, [&](int first, int last) {
+        for (int y = first; y < last; ++y) {
+            for (int x = 0; x < m_width; ++x) {
+                const GndCellFmt17* srcCell = gnd.GetCell(x, y);
+                if (!srcCell) {
+                    continue;
+                }
+
+                CGroundCell& dstCell = m_cells[static_cast<size_t>(y) * static_cast<size_t>(m_width) + static_cast<size_t>(x)];
+                for (int i = 0; i < 4; ++i) {
+                    dstCell.h[i] = srcCell->height[i];
+                }
+                dstCell.topSurfaceId = srcCell->topSurfaceId;
+                dstCell.frontSurfaceId = srcCell->frontSurfaceId;
+                dstCell.rightSurfaceId = srcCell->rightSurfaceId;
+
+                const float x0 = GroundCoordX(x, m_width, m_zoom);
+                const float x1 = GroundCoordX(x + 1, m_width, m_zoom);
+                const float z0 = GroundCoordZ(y, m_height, m_zoom);
+                const float z1 = GroundCoordZ(y + 1, m_height, m_zoom);
+
+                dstCell.watervert[0] = vector3d{ x0, 0.0f, z0 };
+                dstCell.watervert[1] = vector3d{ x1, 0.0f, z0 };
+                dstCell.watervert[2] = vector3d{ x0, 0.0f, z1 };
+                dstCell.watervert[3] = vector3d{ x1, 0.0f, z1 };
             }
-
-            CGroundCell& dstCell = m_cells[static_cast<size_t>(y) * static_cast<size_t>(m_width) + static_cast<size_t>(x)];
-            for (int i = 0; i < 4; ++i) {
-                dstCell.h[i] = srcCell->height[i];
-            }
-            dstCell.topSurfaceId = srcCell->topSurfaceId;
-            dstCell.frontSurfaceId = srcCell->frontSurfaceId;
-            dstCell.rightSurfaceId = srcCell->rightSurfaceId;
-
-            const float x0 = GroundCoordX(x, m_width, m_zoom);
-            const float x1 = GroundCoordX(x + 1, m_width, m_zoom);
-            const float z0 = GroundCoordZ(y, m_height, m_zoom);
-            const float z1 = GroundCoordZ(y + 1, m_height, m_zoom);
-
-            dstCell.watervert[0] = vector3d{ x0, 0.0f, z0 };
-            dstCell.watervert[1] = vector3d{ x1, 0.0f, z0 };
-            dstCell.watervert[2] = vector3d{ x0, 0.0f, z1 };
-            dstCell.watervert[3] = vector3d{ x1, 0.0f, z1 };
         }
-    }
+    });
+
+    // Neighbor heights are immutable after the first pass. Compute the exact
+    // side-inclusive culling sphere once, before publishing any map geometry.
+    ro::WorkerPool::instance().rows(m_height, 32, [&](int first, int last) {
+        for (int y = first; y < last; ++y) {
+            for (int x = 0; x < m_width; ++x) {
+                auto* cell = &m_cells[static_cast<size_t>(y) * m_width + x];
+                const float x0 = cell->watervert[0].x;
+                const float x1 = cell->watervert[1].x;
+                const float z0 = cell->watervert[0].z;
+                const float z1 = cell->watervert[2].z;
+
+                float minHeight = (std::min)((std::min)(cell->h[0], cell->h[1]), (std::min)(cell->h[2], cell->h[3]));
+                float maxHeight = (std::max)((std::max)(cell->h[0], cell->h[1]), (std::max)(cell->h[2], cell->h[3]));
+                if (cell->frontSurfaceId >= 0 && y < m_height - 1) {
+                    if (const CGroundCell* frontNeighbor = GetCell(x, y + 1)) {
+                        minHeight = (std::min)(minHeight, (std::min)(frontNeighbor->h[0], frontNeighbor->h[1]));
+                        maxHeight = (std::max)(maxHeight, (std::max)(frontNeighbor->h[0], frontNeighbor->h[1]));
+                    }
+                }
+                if (cell->rightSurfaceId >= 0 && x < m_width - 1) {
+                    if (const CGroundCell* rightNeighbor = GetCell(x + 1, y)) {
+                        minHeight = (std::min)(minHeight, (std::min)(rightNeighbor->h[0], rightNeighbor->h[2]));
+                        maxHeight = (std::max)(maxHeight, (std::max)(rightNeighbor->h[0], rightNeighbor->h[2]));
+                    }
+                }
+
+                cell->cullCenterY = (minHeight + maxHeight) * 0.5f;
+                const float tileHalfWidth = std::fabs(x1 - x0) * 0.5f;
+                const float tileHalfDepth = std::fabs(z1 - z0) * 0.5f;
+                const float tileHalfHeight = (maxHeight - minHeight) * 0.5f;
+                cell->cullRadius = std::sqrt(
+                    tileHalfWidth * tileHalfWidth
+                    + tileHalfDepth * tileHalfDepth
+                    + tileHalfHeight * tileHalfHeight);
+            }
+        }
+    });
 
     m_surfaces.resize(static_cast<size_t>(m_numSurfaces));
     for (int surfaceIndex = 0; surfaceIndex < m_numSurfaces; ++surfaceIndex) {
@@ -5367,7 +5411,8 @@ void C3dGround::FlushGround(const matrix& viewMatrix)
     int submittedTopFaces = 0;
     int submittedFrontFaces = 0;
     int submittedRightFaces = 0;
-    std::vector<unsigned char> viewportTextureFlags(m_textureNames.size(), 0);
+    std::vector<unsigned char> viewportTextureFlags;
+    if constexpr (kLogGround) viewportTextureFlags.resize(m_textureNames.size());
     std::vector<int> viewportTextureIds;
     bool capturedSample = false;
     tlvertex3d sampleVerts[4]{};
@@ -5474,13 +5519,13 @@ void C3dGround::FlushGround(const matrix& viewMatrix)
         }
 
         ++viewportFaces;
-        if (surface->textureId >= 0 && surface->textureId < static_cast<int>(viewportTextureFlags.size())
+        if constexpr (kLogGround) if (surface->textureId >= 0 && surface->textureId < static_cast<int>(viewportTextureFlags.size())
             && !viewportTextureFlags[static_cast<size_t>(surface->textureId)]) {
             viewportTextureFlags[static_cast<size_t>(surface->textureId)] = 1;
             viewportTextureIds.push_back(surface->textureId);
         }
 
-        if (!capturedSample) {
+        if constexpr (kLogGround) if (!capturedSample) {
             capturedSample = true;
             sampleSurfaceInfo = surface;
             for (int i = 0; i < 4; ++i) {
@@ -5556,38 +5601,12 @@ void C3dGround::FlushGround(const matrix& viewMatrix)
                 continue;
             }
 
-            const float x0 = GroundCoordX(x, m_width, m_zoom);
-            const float x1 = GroundCoordX(x + 1, m_width, m_zoom);
-            const float z0 = GroundCoordZ(y, m_height, m_zoom);
-            const float z1 = GroundCoordZ(y + 1, m_height, m_zoom);
-
-            float minHeight = (std::min)((std::min)(cell->h[0], cell->h[1]), (std::min)(cell->h[2], cell->h[3]));
-            float maxHeight = (std::max)((std::max)(cell->h[0], cell->h[1]), (std::max)(cell->h[2], cell->h[3]));
-            if (cell->frontSurfaceId >= 0 && y < m_height - 1) {
-                if (const CGroundCell* frontNeighbor = GetCell(x, y + 1)) {
-                    minHeight = (std::min)(minHeight, (std::min)(frontNeighbor->h[0], frontNeighbor->h[1]));
-                    maxHeight = (std::max)(maxHeight, (std::max)(frontNeighbor->h[0], frontNeighbor->h[1]));
-                }
-            }
-            if (cell->rightSurfaceId >= 0 && x < m_width - 1) {
-                if (const CGroundCell* rightNeighbor = GetCell(x + 1, y)) {
-                    minHeight = (std::min)(minHeight, (std::min)(rightNeighbor->h[0], rightNeighbor->h[2]));
-                    maxHeight = (std::max)(maxHeight, (std::max)(rightNeighbor->h[0], rightNeighbor->h[2]));
-                }
-            }
-
-            const vector3d tileCullCenter{
-                (x0 + x1) * 0.5f,
-                (minHeight + maxHeight) * 0.5f,
-                (z0 + z1) * 0.5f,
-            };
-            const float tileHalfWidth = std::fabs(x1 - x0) * 0.5f;
-            const float tileHalfDepth = std::fabs(z1 - z0) * 0.5f;
-            const float tileHalfHeight = (maxHeight - minHeight) * 0.5f;
-            const float tileCullRadius = std::sqrt(
-                tileHalfWidth * tileHalfWidth
-                + tileHalfDepth * tileHalfDepth
-                + tileHalfHeight * tileHalfHeight);
+            const float x0 = cell->watervert[0].x;
+            const float x1 = cell->watervert[1].x;
+            const float z0 = cell->watervert[0].z;
+            const float z1 = cell->watervert[2].z;
+            const vector3d tileCullCenter{(x0 + x1) * 0.5f, cell->cullCenterY, (z0 + z1) * 0.5f};
+            const float tileCullRadius = cell->cullRadius;
             if (!IsWorldSphereVisible(tileCullCenter, tileCullRadius, viewMatrix)) {
                 continue;
             }
@@ -5858,6 +5877,7 @@ void CWorld::ClearBackgroundObjects()
         delete actor;
     }
     m_bgObjList.clear();
+    m_backgroundGrid = {};
     m_bgObjCount = 0;
 }
 
@@ -6391,6 +6411,9 @@ bool CWorld::AppendBackgroundObjects(const C3dWorldRes& worldRes,
         actor->m_name[sizeof(actor->m_name) - 1] = '\0';
         actor->UpdateVertexColor(m_bgLightDir, m_bgDiffuseCol, m_bgAmbientCol);
         m_bgObjList.push_back(actor);
+        m_backgroundGrid.add(actor->m_pos.x, actor->m_pos.y, actor->m_pos.z,
+            (std::max)(1.0f, actor->m_boundRadius * (std::max)(1.0f, MaxBackgroundActorScale(*actor))),
+            actor->m_animType != 0);
     }
 
     m_bgObjCount = static_cast<int>(m_bgObjList.size());
@@ -7682,7 +7705,13 @@ void CWorld::RenderBackgroundObjects(const matrix& viewMatrix) const
     u32 renderedBackgroundObjects = 0;
     u32 skippedTinyBackgroundObjects = 0;
     const double renderStartMs = WorldNowMs();
-    for (size_t actorIndex = 0; actorIndex < m_bgObjList.size(); ++actorIndex) {
+    const auto* candidates = m_backgroundGrid.query(m_bgObjList.size(), viewMatrix,
+        g_renderer.m_hpc, g_renderer.m_vpc, g_renderer.m_xoffset, g_renderer.m_yoffset,
+        static_cast<float>(g_renderer.m_width), static_cast<float>(g_renderer.m_height),
+        kBackgroundObjectCullPadding, kBackgroundObjectCullNearZ, kBackgroundObjectCullFarZ);
+    const size_t count = candidates ? candidates->size() : m_bgObjList.size();
+    for (size_t index = 0; index < count; ++index) {
+        const size_t actorIndex = candidates ? (*candidates)[index] : index;
         const C3dActor* actor = m_bgObjList[actorIndex];
         if (!actor) {
             continue;

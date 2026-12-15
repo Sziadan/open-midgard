@@ -1,6 +1,7 @@
 #pragma once
 #include "Types.h"
 #include "world/CursorSnap.h"
+#include "world/MapVisibilityGrid.h"
 #include "world/GameActor.h"
 #include <string>
 #include <map>
@@ -125,6 +126,8 @@ struct CGroundSurface {
 struct CGroundCell {
     float h[4];
     vector3d watervert[4];
+    float cullCenterY = 0.0f;
+    float cullRadius = 0.0f;
     int topSurfaceId;
     int frontSurfaceId;
     int rightSurfaceId;
@@ -237,6 +240,7 @@ public:
     CPlayer* m_player;
     C3dAttr* m_attr;
     std::vector<C3dActor*> m_bgObjList;
+    ro::MapVisibilityGrid m_backgroundGrid;
     int m_bgObjCount;
     int m_bgObjThread;
     int m_isPKZone;

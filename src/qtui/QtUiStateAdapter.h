@@ -1,9 +1,11 @@
 #pragma once
 
+#include <memory>
 #include <QString>
 #include <QVariantMap>
 #include "core/GuildState.h"
 
+struct QtUiRowCache;
 class CGameMode;
 class QObject;
 class QtUiState;
@@ -28,6 +30,7 @@ public:
         int mouseY);
 
 private:
+    std::unique_ptr<QtUiRowCache> m_rows;
     QtUiState* m_state;
 };
 

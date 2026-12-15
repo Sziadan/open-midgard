@@ -1,4 +1,5 @@
 #include "world/3dActor.h"
+#include "core/WorkerPool.h"
 
 #include "render/Prim.h"
 #include "render/Renderer.h"
@@ -672,14 +673,25 @@ void C3dNode::Render(const matrix& parentWorld, const matrix& viewMatrix, bool f
     const bool flipNormal = Matrix3x3Determinant(nodeWorld) < 0.0f;
 
     if (m_mesh) {
-        std::vector<tlvertex3d> projectedVerts(m_mesh->m_vert.size());
-        std::vector<unsigned char> validProjectedVerts(m_mesh->m_vert.size(), 0);
-        for (size_t vertexIndex = 0; vertexIndex < m_mesh->m_vert.size(); ++vertexIndex) {
-            const vector3d worldVertex = TransformPoint(nodeWorld, m_mesh->m_vert[vertexIndex]);
-            validProjectedVerts[vertexIndex] = ProjectPoint(g_renderer, viewMatrix, worldVertex, &projectedVerts[vertexIndex]) ? 1u : 0u;
-        }
+        // Faces copy projected vertices into the render queue before child
+        // traversal, so these buffers can serve successive nodes on this thread.
+        thread_local std::vector<tlvertex3d> projectedVerts;
+        thread_local std::vector<unsigned char> validProjectedVerts;
+        thread_local std::vector<vector2d> uvScaleByTextureSlot;
+        projectedVerts.resize(m_mesh->m_vert.size());
+        validProjectedVerts.resize(m_mesh->m_vert.size());
+        // Capture the data pointers, not the thread-local vectors.
+        auto project = [&, output = projectedVerts.data(), valid = validProjectedVerts.data()](int first, int last) {
+            for (int i = first; i < last; ++i) {
+                const vector3d worldVertex = TransformPoint(nodeWorld, m_mesh->m_vert[i]);
+                valid[i] = ProjectPoint(g_renderer, viewMatrix, worldVertex, &output[i]) ? 1u : 0u;
+            }
+        };
+        const int count = static_cast<int>(m_mesh->m_vert.size());
+        if (count < 8192) project(0, count);
+        else ro::WorkerPool::instance().rows(count, 4096, project);
 
-        std::vector<vector2d> uvScaleByTextureSlot(m_textures.size(), vector2d{ 1.0f, 1.0f });
+        uvScaleByTextureSlot.assign(m_textures.size(), vector2d{ 1.0f, 1.0f });
         for (size_t textureIndex = 0; textureIndex < m_textures.size(); ++textureIndex) {
             if (m_textures[textureIndex]) {
                 uvScaleByTextureSlot[textureIndex] = ComputeUvScale(m_textures[textureIndex]);

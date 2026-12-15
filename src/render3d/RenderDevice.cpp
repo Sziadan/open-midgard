@@ -5430,6 +5430,7 @@ public:
 
         DiscardPendingImmediateUploadBatch();
 
+        ReleaseUploadPages(m_textureUploadPages);
         ReleaseUploadPages(m_vertexUploadPages);
         ReleaseUploadPages(m_indexUploadPages);
         ReleaseAllTrackedTextures();
@@ -7395,20 +7396,29 @@ private:
         VkBuffer stagingBuffer = VK_NULL_HANDLE;
         VkDeviceMemory stagingMemory = VK_NULL_HANDLE;
         const double stageAllocStartMs = VulkanNowMs();
-        if (!CreateStagingBuffer(uploadSize, &stagingBuffer, &stagingMemory)) {
+        // Use the same coherent page allocator as vertex/index uploads. Large
+        // uploads and bursts above 8 MiB retain the dedicated allocation path.
+        constexpr VkDeviceSize pageSize = 2 * 1024 * 1024;
+        VkDeviceSize offset = 0;
+        void* mapped = nullptr;
+        const bool pooled = uploadSize <= pageSize &&
+            AllocateUploadSlice(m_textureUploadPages, uploadSize, 4, pageSize,
+                VK_BUFFER_USAGE_TRANSFER_SRC_BIT, &mapped, &stagingBuffer, &offset, 4);
+        if (!pooled && !CreateStagingBuffer(uploadSize, &stagingBuffer, &stagingMemory)) {
             return false;
         }
         g_vulkanPerfStats.textureStageAllocMs += VulkanNowMs() - stageAllocStartMs;
 
         const double mapCopyStartMs = VulkanNowMs();
-        void* mapped = nullptr;
-        VkResult result = vkMapMemory(m_device, stagingMemory, 0, uploadSize, 0, &mapped);
+        const VkResult result = pooled ? VK_SUCCESS : vkMapMemory(m_device, stagingMemory, 0, uploadSize, 0, &mapped);
         if (result != VK_SUCCESS || !mapped) {
             if (mapped) {
                 vkUnmapMemory(m_device, stagingMemory);
             }
-            vkDestroyBuffer(m_device, stagingBuffer, nullptr);
-            vkFreeMemory(m_device, stagingMemory, nullptr);
+            if (!pooled) {
+                vkDestroyBuffer(m_device, stagingBuffer, nullptr);
+                vkFreeMemory(m_device, stagingMemory, nullptr);
+            }
             m_bootstrap.initHr = static_cast<int>(result);
             return false;
         }
@@ -7427,8 +7437,8 @@ private:
                 }
             }
         }
-        vkUnmapMemory(m_device, stagingMemory);
-    g_vulkanPerfStats.textureMapCopyMs += VulkanNowMs() - mapCopyStartMs;
+        if (!pooled) vkUnmapMemory(m_device, stagingMemory);
+        g_vulkanPerfStats.textureMapCopyMs += VulkanNowMs() - mapCopyStartMs;
 
         const bool isLightmapAtlasUpload = textureHandle != nullptr
             && textureName != nullptr
@@ -7450,8 +7460,10 @@ private:
                 ? BeginOrReuseImmediateUploadBatch(&commandBuffer)
                 : BeginImmediateCommandBuffer(&commandBuffer);
             if (!beganImmediate) {
-                vkDestroyBuffer(m_device, stagingBuffer, nullptr);
-                vkFreeMemory(m_device, stagingMemory, nullptr);
+                if (!pooled) {
+                    vkDestroyBuffer(m_device, stagingBuffer, nullptr);
+                    vkFreeMemory(m_device, stagingMemory, nullptr);
+                }
                 return false;
             }
         }
@@ -7480,7 +7492,7 @@ private:
             1, &toTransfer);
 
         VkBufferImageCopy copyRegion{};
-        copyRegion.bufferOffset = 0;
+        copyRegion.bufferOffset = offset;
         copyRegion.bufferRowLength = static_cast<uint32_t>(w);
         copyRegion.bufferImageHeight = static_cast<uint32_t>(h);
         copyRegion.imageSubresource.aspectMask = VK_IMAGE_ASPECT_COLOR_BIT;
@@ -7516,8 +7528,10 @@ private:
 
         if (immediate && !batchedImmediate) {
             const bool submitted = EndImmediateCommandBuffer(commandBuffer);
-            vkDestroyBuffer(m_device, stagingBuffer, nullptr);
-            vkFreeMemory(m_device, stagingMemory, nullptr);
+            if (!pooled) {
+                vkDestroyBuffer(m_device, stagingBuffer, nullptr);
+                vkFreeMemory(m_device, stagingMemory, nullptr);
+            }
             if (submitted) {
                 g_vulkanPerfStats.textureUploads += 1;
                 g_vulkanPerfStats.textureUploadMs += VulkanNowMs() - uploadStartMs;
@@ -7525,8 +7539,10 @@ private:
             return submitted;
         }
 
-        m_pendingReleaseBuffers.push_back(stagingBuffer);
-        m_pendingReleaseMemory.push_back(stagingMemory);
+        if (!pooled) {
+            m_pendingReleaseBuffers.push_back(stagingBuffer);
+            m_pendingReleaseMemory.push_back(stagingMemory);
+        }
         g_vulkanPerfStats.textureUploads += 1;
         g_vulkanPerfStats.textureUploadMs += VulkanNowMs() - uploadStartMs;
         return true;
@@ -7970,7 +7986,8 @@ private:
         VkBufferUsageFlags usage,
         void** outMapped,
         VkBuffer* outBuffer,
-        VkDeviceSize* outOffset)
+        VkDeviceSize* outOffset,
+        size_t maxPages = 0)
     {
         if (!outMapped || !outBuffer || !outOffset || requiredSize == 0 || m_device == VK_NULL_HANDLE) {
             return false;
@@ -7987,6 +8004,7 @@ private:
             }
         }
 
+        if (maxPages && pages.size() >= maxPages) return false;
         const VkDeviceSize pageSize = AlignUploadOffset((std::max)(minimumPageSize, requiredSize), alignment);
         VkBuffer buffer = VK_NULL_HANDLE;
         VkDeviceMemory memory = VK_NULL_HANDLE;
@@ -9657,6 +9675,9 @@ private:
             }
         }
         m_descriptorSetCache.clear();
+        // Both the immediate batch and previous frame have completed here.
+        // Earlier transfer cleanup can run mid-upload, before the copy is recorded.
+        ResetUploadPageCursors(m_textureUploadPages);
         ResetUploadPageCursors(m_vertexUploadPages);
         ResetUploadPageCursors(m_indexUploadPages);
         m_overlayPassPrepared = false;
@@ -9907,6 +9928,7 @@ private:
     std::vector<TextureDescriptorCacheEntry> m_descriptorSetCache;
     std::vector<SamplerCacheEntry> m_samplerCache;
     std::vector<PipelineEntry> m_pipelines;
+    std::vector<UploadPage> m_textureUploadPages;
     std::vector<UploadPage> m_vertexUploadPages;
     std::vector<UploadPage> m_indexUploadPages;
     std::vector<VkBuffer> m_pendingReleaseBuffers;

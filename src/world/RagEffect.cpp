@@ -1,4 +1,5 @@
 #include "RagEffect.h"
+#include "world/SpritePixels.h"
 
 #include "World.h"
 #include "DebugLog.h"
@@ -1548,57 +1549,8 @@ const std::string& ResolveDataPathByBasename(const char* basename)
     return it != pathByBasename.end() ? it->second : empty;
 }
 
-bool FindOpaqueBounds(const unsigned int* pixels, int width, int height, RECT* outBounds)
-{
-    if (!pixels || width <= 0 || height <= 0 || !outBounds) {
-        return false;
-    }
-
-    int minX = width;
-    int minY = height;
-    int maxX = -1;
-    int maxY = -1;
-    for (int y = 0; y < height; ++y) {
-        for (int x = 0; x < width; ++x) {
-            const unsigned int pixel = pixels[static_cast<size_t>(y) * static_cast<size_t>(width) + static_cast<size_t>(x)];
-            if ((pixel >> 24) == 0u) {
-                continue;
-            }
-            minX = (std::min)(minX, x);
-            minY = (std::min)(minY, y);
-            maxX = (std::max)(maxX, x);
-            maxY = (std::max)(maxY, y);
-        }
-    }
-
-    if (maxX < minX || maxY < minY) {
-        return false;
-    }
-
-    outBounds->left = minX;
-    outBounds->top = minY;
-    outBounds->right = maxX + 1;
-    outBounds->bottom = maxY + 1;
-    return true;
-}
-
-void UnpremultiplyPixels(std::vector<unsigned int>& pixels)
-{
-    for (unsigned int& pixel : pixels) {
-        const unsigned int alpha = (pixel >> 24) & 0xFFu;
-        if (alpha == 0u || alpha == 0xFFu) {
-            continue;
-        }
-
-        unsigned int red = (pixel >> 16) & 0xFFu;
-        unsigned int green = (pixel >> 8) & 0xFFu;
-        unsigned int blue = pixel & 0xFFu;
-        red = (std::min)(255u, (red * 255u + alpha / 2u) / alpha);
-        green = (std::min)(255u, (green * 255u + alpha / 2u) / alpha);
-        blue = (std::min)(255u, (blue * 255u + alpha / 2u) / alpha);
-        pixel = (alpha << 24) | (red << 16) | (green << 8) | blue;
-    }
-}
+using ro::FindOpaqueBounds;
+using ro::UnpremultiplyPixels;
 
 struct BakedEffectSpriteFrame {
     CTexture* texture = nullptr;

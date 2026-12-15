@@ -32,7 +32,7 @@ bool HandleQtUiRuntimeWindowMessage(RoWindowMessage msg, RoWindowWParam wParam, 
 bool CompositeQtUiMenuOverlay(void* bgraPixels, int width, int height, int pitch);
 bool RenderQtUiMenuOverlayTexture(CTexture* texture, int width, int height);
 bool CompositeQtUiGameplayOverlay(CGameMode& mode, void* bgraPixels, int width, int height, int pitch);
-bool RenderQtUiGameplayOverlayTexture(CGameMode& mode, CTexture* texture, int width, int height);
+bool RenderQtUiGameplayOverlayTexture(CGameMode& mode, CTexture* texture, int width, int height, bool retained = false);
 #else
 inline bool IsQtUiRuntimeCompiled() { return false; }
 inline bool IsQtUiRuntimeEnabled() { return false; }
@@ -45,5 +45,5 @@ inline bool HandleQtUiRuntimeWindowMessage(RoWindowMessage, RoWindowWParam, RoWi
 inline bool CompositeQtUiMenuOverlay(void*, int, int, int) { return false; }
 inline bool RenderQtUiMenuOverlayTexture(CTexture*, int, int) { return false; }
 inline bool CompositeQtUiGameplayOverlay(CGameMode&, void*, int, int, int) { return false; }
-inline bool RenderQtUiGameplayOverlayTexture(CGameMode&, CTexture*, int, int) { return false; }
+inline bool RenderQtUiGameplayOverlayTexture(CGameMode&, CTexture*, int, int, bool = false) { return false; }
 #endif

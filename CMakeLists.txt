@@ -285,6 +285,13 @@ if(RO_BUILD_PACKET_REPLAY_TESTS)
     find_package(Threads REQUIRED)
     find_package(Git QUIET)
 
+    add_executable(client_performance_checks tools/tests/ClientPerformanceChecks.cpp)
+    target_compile_features(client_performance_checks PRIVATE cxx_std_17)
+    target_include_directories(client_performance_checks PRIVATE src)
+    target_link_libraries(client_performance_checks PRIVATE Threads::Threads)
+    add_test(NAME client_performance_checks COMMAND client_performance_checks)
+    set_tests_properties(client_performance_checks PROPERTIES TIMEOUT 20)
+
     if(WIN32 AND RO_ENABLE_QT6_UI)
         add_executable(qt_chat_input_routing_checks
             tools/tests/QtChatInputRoutingTests.cpp src/qtui/QtChatInput.cpp)

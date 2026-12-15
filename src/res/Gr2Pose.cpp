@@ -1,6 +1,7 @@
 // Animation equations adapted from the MIT-licensed independent GR2 reader.
 // Copyright/permission notices: third_party/gr2-reader/LICENSE.
 #include "Gr2Reader.h"
+#include "core/WorkerPool.h"
 #include <algorithm>
 #include <cmath>
 #include <stdexcept>
@@ -106,18 +107,23 @@ void Skin(const Mesh& mesh,const std::vector<Matrix>& matrices,
     std::vector<std::array<float,3>>& positions,std::vector<std::array<float,3>>& normals)
 {
     positions.resize(mesh.vertices.size());normals.resize(mesh.vertices.size());
-    for(size_t index=0;index<mesh.vertices.size();++index) {
-        const auto& vertex=mesh.vertices[index];
-        auto& position=positions[index];auto& normal=normals[index];position={};normal={};
-        if(vertex.weights.empty()) {position=vertex.position;normal=vertex.normal;continue;}
-        for(const auto& weight:vertex.weights) {
-            if(weight.bone<0 || static_cast<size_t>(weight.bone)>=matrices.size())throw std::runtime_error("GR2 vertex bone is out of range");
-            const auto& m=matrices[weight.bone];
-            for(int axis=0;axis<3;++axis) {
-                position[axis]+=weight.value*(vertex.position[0]*m[axis]+vertex.position[1]*m[4+axis]+vertex.position[2]*m[8+axis]+m[12+axis]);
-                normal[axis]+=weight.value*(vertex.normal[0]*m[axis]+vertex.normal[1]*m[4+axis]+vertex.normal[2]*m[8+axis]);
+    auto skinRange = [&](int first, int last) {
+        for(int index=first;index<last;++index) {
+            const auto& vertex=mesh.vertices[index];
+            auto& position=positions[index];auto& normal=normals[index];position={};normal={};
+            if(vertex.weights.empty()) {position=vertex.position;normal=vertex.normal;continue;}
+            for(const auto& weight:vertex.weights) {
+                if(weight.bone<0 || static_cast<size_t>(weight.bone)>=matrices.size())throw std::runtime_error("GR2 vertex bone is out of range");
+                const auto& m=matrices[weight.bone];
+                for(int axis=0;axis<3;++axis) {
+                    position[axis]+=weight.value*(vertex.position[0]*m[axis]+vertex.position[1]*m[4+axis]+vertex.position[2]*m[8+axis]+m[12+axis]);
+                    normal[axis]+=weight.value*(vertex.normal[0]*m[axis]+vertex.normal[1]*m[4+axis]+vertex.normal[2]*m[8+axis]);
+                }
             }
         }
-    }
+    };
+    const int count = static_cast<int>(mesh.vertices.size());
+    if (count < 4096) skinRange(0, count);
+    else WorkerPool::instance().rows(count, 2048, skinRange);
 }
 }

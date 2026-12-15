@@ -136,6 +136,34 @@ bool ro::guild::SendEmblemUpload(CGameMode& mode, const QImage& image, QString& 
 
 extern char g_baseDir3[MAX_PATH];
 
+// Keep one snapshot per visible list, never a history of chat messages or items.
+// Compare the values used by QML, including hover and geometry, before converting.
+template<class T>
+struct ConvertedRows {
+    std::vector<T> previous;
+    QVariantList values;
+
+    template<class Equal, class Convert>
+    const QVariantList& get(const std::vector<T>& rows, Equal equal, Convert convert) {
+        if (std::equal(rows.begin(), rows.end(), previous.begin(), previous.end(), equal))
+            return values;
+        QVariantList result;
+        result.reserve(static_cast<qsizetype>(rows.size()));
+        for (const auto& row : rows) result.push_back(convert(row));
+        previous = rows;
+        values = std::move(result);
+        return values;
+    }
+};
+
+struct QtUiRowCache {
+    ConvertedRows<ChatLine> chat;
+    ConvertedRows<UIItemWnd::DisplaySlot> inventory;
+    ConvertedRows<UIStorageWnd::DisplaySlot> storage;
+    ConvertedRows<UIEquipWnd::DisplaySlot> equipment;
+    int equipX = 0, equipY = 0;
+};
+
 namespace {
 
 void AddPreviewSettings(QVariantMap& data)
@@ -2543,7 +2571,7 @@ void PopulateChatAuxiliaryState(QtUiState* state, QVariantMap& chatUi)
     chatUi.insert("battleOptions",options);
 }
 
-void PopulateChatWindowState(QtUiState* state)
+void PopulateChatWindowState(QtUiState* state, QtUiRowCache& cache)
 {
     if (!state) {
         return;
@@ -2575,20 +2603,15 @@ void PopulateChatWindowState(QtUiState* state)
     state->setChatWindowWhisperTargetText(ToQString(chatWnd->GetWhisperTargetText()));
     state->setChatWindowInputText(ToQString(chatWnd->GetInputText()));
 
-    QVariantList lines;
-    const std::vector<ChatLine> visibleLines = chatWnd->GetVisibleLines();
-    lines.reserve(static_cast<qsizetype>(visibleLines.size()));
-    for (const ChatLine& line : visibleLines) {
-        QVariantMap entry;
-        entry.insert(QStringLiteral("text"), ToQString(line.text));
-        entry.insert(QStringLiteral("color"),
-            ToCssColor(
-                static_cast<u8>((line.color >> 16) & 0xFFu),
-                static_cast<u8>((line.color >> 8) & 0xFFu),
-                static_cast<u8>(line.color & 0xFFu)));
-        lines.push_back(entry);
-    }
-    state->setChatWindowLines(lines);
+    state->setChatWindowLines(cache.chat.get(chatWnd->GetVisibleLines(),
+        [](const ChatLine& a, const ChatLine& b) { return a.text == b.text && a.color == b.color; },
+        [](const ChatLine& line) {
+            QVariantMap entry;
+            entry.insert(QStringLiteral("text"), ToQString(line.text));
+            entry.insert(QStringLiteral("color"), ToCssColor(static_cast<u8>((line.color >> 16) & 0xFFu),
+                static_cast<u8>((line.color >> 8) & 0xFFu), static_cast<u8>(line.color & 0xFFu)));
+            return entry;
+        }));
 
     const ChatScrollBarState scrollState = chatWnd->GetScrollBarState();
     QVariantMap scrollBar;
@@ -2727,7 +2750,32 @@ void PopulateRechargeGaugeState(QtUiState* state)
     state->setRechargeGaugeProgress(rechargeGauge->GetAmount(), rechargeGauge->GetTotalAmount());
 }
 
-void PopulateInventoryState(QtUiState* state)
+template<class Slot>
+const QVariantList& ItemSlotRows(ConvertedRows<Slot>& cache, const std::vector<Slot>& rows)
+{
+    return cache.get(rows,
+        [](const Slot& a, const Slot& b) {
+            return a.x == b.x && a.y == b.y && a.width == b.width && a.height == b.height
+                && a.occupied == b.occupied && a.hovered == b.hovered && a.count == b.count
+                && a.itemId == b.itemId && a.label == b.label && a.tooltip == b.tooltip;
+        },
+        [](const Slot& slot) {
+            QVariantMap entry;
+            entry.insert(QStringLiteral("x"), slot.x);
+            entry.insert(QStringLiteral("y"), slot.y);
+            entry.insert(QStringLiteral("width"), slot.width);
+            entry.insert(QStringLiteral("height"), slot.height);
+            entry.insert(QStringLiteral("occupied"), slot.occupied);
+            entry.insert(QStringLiteral("hovered"), slot.hovered);
+            entry.insert(QStringLiteral("count"), slot.count);
+            entry.insert(QStringLiteral("itemId"), static_cast<uint>(slot.itemId));
+            entry.insert(QStringLiteral("label"), ToQString(slot.label));
+            entry.insert(QStringLiteral("tooltip"), ToQString(slot.tooltip));
+            return entry;
+        });
+}
+
+void PopulateInventoryState(QtUiState* state, QtUiRowCache& cache)
 {
     if (!state) {
         return;
@@ -2808,31 +2856,14 @@ void PopulateInventoryState(QtUiState* state)
         }
         data.insert(QStringLiteral("tabs"), tabs);
 
-        QVariantList itemSlots;
-        itemSlots.reserve(static_cast<qsizetype>(display.displaySlots.size()));
-        for (const UIItemWnd::DisplaySlot& slot : display.displaySlots) {
-            QVariantMap entry;
-            entry.insert(QStringLiteral("x"), slot.x);
-            entry.insert(QStringLiteral("y"), slot.y);
-            entry.insert(QStringLiteral("width"), slot.width);
-            entry.insert(QStringLiteral("height"), slot.height);
-            entry.insert(QStringLiteral("occupied"), slot.occupied);
-            entry.insert(QStringLiteral("hovered"), slot.hovered);
-            entry.insert(QStringLiteral("count"), slot.count);
-            entry.insert(QStringLiteral("itemId"), static_cast<uint>(slot.itemId));
-            entry.insert(QStringLiteral("label"), ToQString(slot.label));
-            entry.insert(QStringLiteral("tooltip"), ToQString(slot.tooltip));
-            itemSlots.push_back(entry);
-        }
-
-        data.insert(QStringLiteral("slots"), itemSlots);
+        data.insert(QStringLiteral("slots"), ItemSlotRows(cache.inventory, display.displaySlots));
     } else {
         state->setInventoryTab(0);
     }
     state->setInventoryData(data);
 }
 
-void PopulateStorageState(QtUiState* state)
+void PopulateStorageState(QtUiState* state, QtUiRowCache& cache)
 {
     if (!state) {
         return;
@@ -2913,24 +2944,7 @@ void PopulateStorageState(QtUiState* state)
         }
         data.insert(QStringLiteral("tabs"), tabs);
 
-        QVariantList itemSlots;
-        itemSlots.reserve(static_cast<qsizetype>(display.displaySlots.size()));
-        for (const UIStorageWnd::DisplaySlot& slot : display.displaySlots) {
-            QVariantMap entry;
-            entry.insert(QStringLiteral("x"), slot.x);
-            entry.insert(QStringLiteral("y"), slot.y);
-            entry.insert(QStringLiteral("width"), slot.width);
-            entry.insert(QStringLiteral("height"), slot.height);
-            entry.insert(QStringLiteral("occupied"), slot.occupied);
-            entry.insert(QStringLiteral("hovered"), slot.hovered);
-            entry.insert(QStringLiteral("count"), slot.count);
-            entry.insert(QStringLiteral("itemId"), static_cast<uint>(slot.itemId));
-            entry.insert(QStringLiteral("label"), ToQString(slot.label));
-            entry.insert(QStringLiteral("tooltip"), ToQString(slot.tooltip));
-            itemSlots.push_back(entry);
-        }
-
-        data.insert(QStringLiteral("slots"), itemSlots);
+        data.insert(QStringLiteral("slots"), ItemSlotRows(cache.storage, display.displaySlots));
     } else {
         state->setStorageTab(0);
     }
@@ -3206,7 +3220,7 @@ void PopulatePartyInviteState(QtUiState* state)
     state->setPartyInviteData(data);
 }
 
-void PopulateEquipState(QtUiState* state)
+void PopulateEquipState(QtUiState* state, QtUiRowCache& cache)
 {
     if (!state) {
         return;
@@ -3261,31 +3275,40 @@ void PopulateEquipState(QtUiState* state)
         data.insert(QStringLiteral("previewY"), display.preview.y);
         data.insert(QStringLiteral("previewWidth"), display.preview.width);
         data.insert(QStringLiteral("previewHeight"), display.preview.height);
-        QVariantList equipSlots;
-        equipSlots.reserve(static_cast<qsizetype>(display.displaySlots.size()));
-        for (const UIEquipWnd::DisplaySlot& slot : display.displaySlots) {
-            QVariantMap entry;
-            entry.insert(QStringLiteral("x"), slot.x);
-            entry.insert(QStringLiteral("y"), slot.y);
-            entry.insert(QStringLiteral("width"), slot.width);
-            entry.insert(QStringLiteral("height"), slot.height);
-            entry.insert(QStringLiteral("occupied"), slot.occupied);
-            entry.insert(QStringLiteral("hovered"), slot.hovered);
-            entry.insert(QStringLiteral("leftColumn"), slot.leftColumn);
-            entry.insert(QStringLiteral("itemId"), static_cast<uint>(slot.itemId));
-            entry.insert(QStringLiteral("label"), ToQString(slot.label));
-            entry.insert(QStringLiteral("slotName"), ToQString(slot.slotName));
-            entry.insert(QStringLiteral("cardX"), equipWnd->m_x + slot.card.x);
-            entry.insert(QStringLiteral("cardY"), equipWnd->m_y + slot.card.y);
-            entry.insert(QStringLiteral("cardWidth"), slot.card.width);
-            entry.insert(QStringLiteral("cardHeight"), slot.card.height);
-            entry.insert(QStringLiteral("nameX"), equipWnd->m_x + slot.name.x);
-            entry.insert(QStringLiteral("nameY"), equipWnd->m_y + slot.name.y);
-            entry.insert(QStringLiteral("nameWidth"), slot.name.width);
-            entry.insert(QStringLiteral("nameHeight"), slot.name.height);
-            equipSlots.push_back(entry);
-        }
-        data.insert(QStringLiteral("slots"), equipSlots);
+        const bool samePosition = cache.equipX == equipWnd->m_x && cache.equipY == equipWnd->m_y;
+        cache.equipX = equipWnd->m_x;
+        cache.equipY = equipWnd->m_y;
+        data.insert(QStringLiteral("slots"), cache.equipment.get(display.displaySlots,
+            [samePosition](const auto& a, const auto& b) {
+                const auto sameRect = [](const auto& x, const auto& y) {
+                    return x.x == y.x && x.y == y.y && x.width == y.width && x.height == y.height;
+                };
+                return samePosition && sameRect(a,b) && sameRect(a.card,b.card) && sameRect(a.name,b.name)
+                    && a.occupied == b.occupied && a.hovered == b.hovered && a.leftColumn == b.leftColumn
+                    && a.itemId == b.itemId && a.label == b.label && a.slotName == b.slotName;
+            },
+            [equipWnd](const UIEquipWnd::DisplaySlot& slot) {
+                QVariantMap entry;
+                entry.insert(QStringLiteral("x"), slot.x);
+                entry.insert(QStringLiteral("y"), slot.y);
+                entry.insert(QStringLiteral("width"), slot.width);
+                entry.insert(QStringLiteral("height"), slot.height);
+                entry.insert(QStringLiteral("occupied"), slot.occupied);
+                entry.insert(QStringLiteral("hovered"), slot.hovered);
+                entry.insert(QStringLiteral("leftColumn"), slot.leftColumn);
+                entry.insert(QStringLiteral("itemId"), static_cast<uint>(slot.itemId));
+                entry.insert(QStringLiteral("label"), ToQString(slot.label));
+                entry.insert(QStringLiteral("slotName"), ToQString(slot.slotName));
+                entry.insert(QStringLiteral("cardX"), equipWnd->m_x + slot.card.x);
+                entry.insert(QStringLiteral("cardY"), equipWnd->m_y + slot.card.y);
+                entry.insert(QStringLiteral("cardWidth"), slot.card.width);
+                entry.insert(QStringLiteral("cardHeight"), slot.card.height);
+                entry.insert(QStringLiteral("nameX"), equipWnd->m_x + slot.name.x);
+                entry.insert(QStringLiteral("nameY"), equipWnd->m_y + slot.name.y);
+                entry.insert(QStringLiteral("nameWidth"), slot.name.width);
+                entry.insert(QStringLiteral("nameHeight"), slot.name.height);
+                return entry;
+            }));
     }
     state->setEquipData(data);
 }
@@ -4668,7 +4691,7 @@ static void PopulateGuildWindow(QtUiState* state,CGameMode& mode)
 }
 
 QtUiStateAdapter::QtUiStateAdapter()
-    : m_state(new QtUiState())
+    : m_rows(std::make_unique<QtUiRowCache>()), m_state(new QtUiState())
 {
     m_state->setLastInput(QStringLiteral("No routed input yet."));
     BindCommerceUi(m_state);
@@ -4793,7 +4816,7 @@ QObject* QtUiStateAdapter::stateObject() const
 
 void QtUiStateAdapter::syncChat()
 {
-    PopulateChatWindowState(m_state);
+    PopulateChatWindowState(m_state, *m_rows);
     if (m_state) {
         m_state->setSayDialogAboveChat(m_state->sayDialogVisible() && g_windowMgr.IsSayDialogAboveChat());
     }
@@ -4906,16 +4929,16 @@ bool QtUiStateAdapter::syncGameplay(CGameMode& mode,
     PopulateShortCutState(m_state);
     PopulateBasicInfoState(m_state);
     PopulateStatusState(m_state);
-    PopulateChatWindowState(m_state);
+    PopulateChatWindowState(m_state, *m_rows);
     PopulateRechargeGaugeState(m_state);
-    PopulateInventoryState(m_state);
+    PopulateInventoryState(m_state, *m_rows);
     PopulateCommerceUi(m_state,mode,IsGameplayUiSuppressed(m_state));
-    PopulateStorageState(m_state);
+    PopulateStorageState(m_state, *m_rows);
     PopulateFriendPartyState(m_state);
     PopulateGuildWindow(m_state,mode);
     PopulatePartySetupState(m_state);
     PopulatePartyInviteState(m_state);
-    PopulateEquipState(m_state);
+    PopulateEquipState(m_state, *m_rows);
     PopulateSkillListState(m_state);
     PopulateItemInfoState(m_state);
     PopulateSkillDescribeState(m_state);

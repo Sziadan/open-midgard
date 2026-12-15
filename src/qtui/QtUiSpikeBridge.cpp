@@ -175,6 +175,7 @@ struct QtUiPerfStats {
     std::uint64_t menuNativeFrames = 0;
     std::uint64_t gameplayCpuFrames = 0;
     std::uint64_t gameplayNativeFrames = 0;
+    std::uint64_t reusedFrames = 0;
     double menuCpuUpdateMs = 0.0;
     double menuCpuRenderMs = 0.0;
     double menuCpuBlendMs = 0.0;
@@ -343,6 +344,10 @@ void MaybeLogQtUiPerfStats()
         static_cast<unsigned long long>(g_qtUiPerfStats.imageRequestCounts[static_cast<size_t>(QtUiImageRequestKind::Other)]),
         g_qtUiPerfStats.imageRequestMs[static_cast<size_t>(QtUiImageRequestKind::Other)]);
 
+    if (g_qtUiPerfStats.gameplayNativeFrames)
+        DbgLog("[QtUiPerf] retained=%llu/%llu native gameplay frames\n",
+            static_cast<unsigned long long>(g_qtUiPerfStats.reusedFrames),
+            static_cast<unsigned long long>(g_qtUiPerfStats.gameplayNativeFrames));
     g_qtUiPerfStats = QtUiPerfStats{};
 }
 
@@ -1084,6 +1089,7 @@ public:
 
         delete m_quickWindow;
         m_quickWindow = nullptr;
+        m_lastGameplayTarget = nullptr;
 
         delete m_renderControl;
         m_renderControl = nullptr;
@@ -1633,7 +1639,7 @@ public:
         return true;
     }
 
-    bool renderGameplayOverlayTexture(CGameMode& mode, CTexture* texture, int width, int height)
+    bool renderGameplayOverlayTexture(CGameMode& mode, CTexture* texture, int width, int height, bool retained)
     {
         if (!m_active || !texture || width <= 0 || height <= 0) {
             return false;
@@ -1662,16 +1668,16 @@ public:
         switch (targetInfo.backend) {
         case RenderBackendType::Direct3D11:
 #if RO_HAS_NATIVE_D3D11
-            rendered = renderToD3D11Texture(targetInfo, targetWidth, targetHeight);
+            rendered = renderToD3D11Texture(targetInfo, targetWidth, targetHeight, retained);
 #endif
             break;
         case RenderBackendType::Direct3D12:
 #if RO_HAS_NATIVE_D3D12
-            rendered = renderToD3D12Texture(targetInfo, targetWidth, targetHeight);
+            rendered = renderToD3D12Texture(targetInfo, targetWidth, targetHeight, retained);
 #endif
             break;
         case RenderBackendType::Vulkan:
-            rendered = renderToVulkanTexture(targetInfo, targetWidth, targetHeight);
+            rendered = renderToVulkanTexture(targetInfo, targetWidth, targetHeight, retained);
             break;
         default:
             rendered = false;
@@ -1937,7 +1943,27 @@ private:
     }
 #endif
 
-    bool renderToVulkanTexture(const QtUiRenderTargetInfo& targetInfo, int width, int height)
+    bool renderNativeFrame(const QtUiRenderTargetInfo& target, bool retained)
+    {
+        processEvents();
+        m_renderControl->polishItems();
+        // sceneChanged and renderRequested both invalidate the retained image.
+        // Check after dispatching events and polishing, before opening a frame.
+        // Opening a new render-control frame itself can request a full redraw.
+        if (retained && !m_sceneDirty && m_lastGameplayTarget == target.colorTarget) {
+            ++g_qtUiPerfStats.reusedFrames;
+            return true;
+        }
+        m_sceneDirty = false;
+        m_renderControl->beginFrame();
+        m_renderControl->sync();
+        m_renderControl->render();
+        m_renderControl->endFrame();
+        m_lastGameplayTarget = target.colorTarget;
+        return true;
+    }
+
+    bool renderToVulkanTexture(const QtUiRenderTargetInfo& targetInfo, int width, int height, bool retained = false)
     {
         if (!m_renderControl || !m_quickWindow || !m_rootItem || width <= 0 || height <= 0
                 || !targetInfo.colorTarget || targetInfo.colorImageLayout == 0u || targetInfo.colorFormat == 0u) {
@@ -1962,18 +1988,11 @@ private:
         }
         m_rootItem->setSize(QSizeF(static_cast<qreal>(width), static_cast<qreal>(height)));
 
-        processEvents();
-        m_sceneDirty=false;
-        m_renderControl->polishItems();
-        m_renderControl->beginFrame();
-        m_renderControl->sync();
-        m_renderControl->render();
-        m_renderControl->endFrame();
-        return true;
+        return renderNativeFrame(targetInfo, retained);
     }
 
 #if RO_HAS_NATIVE_D3D11
-    bool renderToD3D11Texture(const QtUiRenderTargetInfo& targetInfo, int width, int height)
+    bool renderToD3D11Texture(const QtUiRenderTargetInfo& targetInfo, int width, int height, bool retained = false)
     {
         if (!m_renderControl || !m_quickWindow || !m_rootItem || width <= 0 || height <= 0
                 || !targetInfo.colorTarget || targetInfo.colorFormat == 0u) {
@@ -1997,19 +2016,12 @@ private:
         }
         m_rootItem->setSize(QSizeF(static_cast<qreal>(width), static_cast<qreal>(height)));
 
-        processEvents();
-        m_sceneDirty=false;
-        m_renderControl->polishItems();
-        m_renderControl->beginFrame();
-        m_renderControl->sync();
-        m_renderControl->render();
-        m_renderControl->endFrame();
-        return true;
+        return renderNativeFrame(targetInfo, retained);
     }
 #endif
 
 #if RO_PLATFORM_WINDOWS && RO_HAS_NATIVE_D3D12
-    bool renderToD3D12Texture(const QtUiRenderTargetInfo& targetInfo, int width, int height)
+    bool renderToD3D12Texture(const QtUiRenderTargetInfo& targetInfo, int width, int height, bool retained = false)
     {
         if (!m_renderControl || !m_quickWindow || !m_rootItem || width <= 0 || height <= 0
                 || !targetInfo.colorTarget || targetInfo.colorFormat == 0u || targetInfo.colorTargetState == 0u) {
@@ -2034,19 +2046,13 @@ private:
         }
         m_rootItem->setSize(QSizeF(static_cast<qreal>(width), static_cast<qreal>(height)));
 
-        processEvents();
-        m_sceneDirty=false;
-        m_renderControl->polishItems();
-        m_renderControl->beginFrame();
-        m_renderControl->sync();
-        m_renderControl->render();
-        m_renderControl->endFrame();
-        return true;
+        return renderNativeFrame(targetInfo, retained);
     }
 #endif
 
     bool m_active = false;
     bool m_sceneDirty = true;
+    const void* m_lastGameplayTarget = nullptr;
     bool m_ownedApplication = false;
     bool m_nativeGraphicsInitialized = false;
     bool m_nativeTargetMirrorVertically = false;
@@ -2210,10 +2216,10 @@ bool CompositeQtUiGameplayOverlay(CGameMode& mode, void* bgraPixels, int width, 
 #endif
 }
 
-bool RenderQtUiGameplayOverlayTexture(CGameMode& mode, CTexture* texture, int width, int height)
+bool RenderQtUiGameplayOverlayTexture(CGameMode& mode, CTexture* texture, int width, int height, bool retained)
 {
 #if RO_ENABLE_QT6_UI
-    return Runtime().renderGameplayOverlayTexture(mode, texture, width, height);
+    return Runtime().renderGameplayOverlayTexture(mode, texture, width, height, retained);
 #else
     (void)mode;
     (void)texture;

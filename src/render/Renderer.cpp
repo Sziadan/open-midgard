@@ -1273,31 +1273,47 @@ void CRenderer::ResolveSpriteOverhangs() {
 
     // Both passes have submitted their geometry. Search only head samples
     // within each map triangle's horizontal span.
-    struct Sample { float x, originalZ; ActorSprite* sprite; };
-    std::vector<Sample> samples;
+    auto& samples = m_headSamples;
+    samples.clear();
+    float playerLeft = 0, playerRight = 0;
+    bool hasPlayer = false;
     samples.reserve(3 * m_actorSprites.size());
     for (auto& sprite : m_actorSprites) {
         const auto* v = sprite.face->verts;
+        if (!hasPlayer && sprite.localPlayer) {
+            hasPlayer = true;
+            playerLeft = v[0].x;
+            playerRight = v[1].x;
+        }
         if (sprite.baseY <= v[0].y || v[2].y <= v[0].y) continue;
+        const float headEnd = v[0].y + 0.4f * (sprite.baseY - v[0].y);
         for (float t : {0.3f, 0.5f, 0.7f})
-            samples.push_back({v[0].x + t * (v[1].x - v[0].x), v[0].z, &sprite});
+            samples.push_back({v[0].x + t * (v[1].x - v[0].x), v[0].z, headEnd, &sprite});
     }
     if (samples.empty()) return;
     std::sort(samples.begin(), samples.end(), [](auto a, auto b) { return a.x < b.x; });
-    for (const auto& mapFace : m_mapFaces) {
+    MapFace* object = nullptr;
+    for (auto& mapFace : m_mapFaces) {
+        if (mapFace.objectSize && hasPlayer) {
+            object = &mapFace;
+            object->mayCoverPlayer = false;
+        }
         if (mapFace.flags) continue;
         const auto* face = mapFace.face;
         for (int i = 0; i + 2 < face->numVerts; ++i) {
             const auto* p = face->verts + i;
             const float left = (std::min)({p[0].x, p[1].x, p[2].x});
             const float right = (std::max)({p[0].x, p[1].x, p[2].x});
+            // Reuse the triangle span from this pass to skip whole objects
+            // outside the player billboard in the more expensive coverage pass.
+            if (object && right >= playerLeft && left <= playerRight) object->mayCoverPlayer = true;
             if (right < samples.front().x || left > samples.back().x) continue;
             auto it = std::lower_bound(samples.begin(), samples.end(), left,
-                [](const Sample& s, float x) { return s.x < x; });
+                [](const HeadSample& s, float x) { return s.x < x; });
             for (; it != samples.end() && it->x <= right; ++it) {
                 auto* v = it->sprite->face->verts;
                 const float base = it->sprite->baseY;
-                const float headEnd = v[0].y + 0.4f * (base - v[0].y);
+                const float headEnd = it->headEnd;
                 if ((std::min)({p[0].y,p[1].y,p[2].y}) > headEnd ||
                     (std::max)({p[0].y,p[1].y,p[2].y}) < v[0].y) continue;
 
@@ -1355,8 +1371,7 @@ struct PlayerCoverage {
     static constexpr int cols = 40, rows = 64;
     float left, top, dx, dy;
     float depths[rows];
-    bool solid[rows][cols]{};
-    size_t hit[rows][cols]{};
+    u64 solid[rows]{};
     int total = 0;
 
     void prepare(const RPFace& player) {
@@ -1372,13 +1387,16 @@ struct PlayerCoverage {
             const float tv = v[0].tv + t * (v[2].tv - v[0].tv);
             for (int x = 0; x < cols; ++x) {
                 const float tu = v[0].tu + (x + 0.5f) / cols * (v[1].tu - v[0].tu);
-                solid[y][x] = player.tex->CoversUV(tu, tv);
-                total += solid[y][x];
+                if (player.tex->CoversUV(tu, tv)) {
+                    solid[y] |= u64{1} << x;
+                    ++total;
+                }
             }
         }
     }
 
-    bool occluded(const CRenderer::MapFace* faces, size_t count, size_t stamp) {
+    bool occluded(const CRenderer::MapFace* faces, size_t count) const {
+        u64 hit[rows]{};
         int covered = 0;
         for (size_t f = 0; f < count; ++f) {
             const auto& face = *faces[f].face;
@@ -1398,10 +1416,14 @@ struct PlayerCoverage {
                 const int endX = static_cast<int>((std::min)(cols-1.f, (x1-left)/dx));
                 const int startY = static_cast<int>((std::max)(0.f, (y0-top)/dy));
                 const int endY = static_cast<int>((std::min)(rows-1.f, (y1-top)/dy));
+                if (startX > endX) continue;
+                const u64 span = ((u64{1} << (endX + 1)) - 1) & (~u64{0} << startX);
                 for (int y = startY; y <= endY; ++y) {
+                    const u64 pending = solid[y] & ~hit[y] & span;
+                    if (!pending) continue;
                     const float py = top + (y+0.5f)*dy - a.y;
                     for (int x = startX; x <= endX; ++x) {
-                        if (!solid[y][x] || hit[y][x] == stamp) continue;
+                        if (!(pending & (u64{1} << x))) continue;
                         const float px = left + (x+0.5f)*dx - a.x;
                         const float wb = (px*cy-py*cx)/det, wc = (py*bx-px*by)/det;
                         const float wa = 1.f-wb-wc;
@@ -1412,7 +1434,7 @@ struct PlayerCoverage {
                             if (r <= 0 || !face.tex->CoversUV((ra*a.tu+rb*b.tu+rc*c.tu)/r,
                                                              (ra*a.tv+rb*b.tv+rc*c.tv)/r)) continue;
                         }
-                        hit[y][x] = stamp;
+                        hit[y] |= u64{1} << x;
                         if (++covered * 100 > total * 15) return true;
                     }
                 }
@@ -1434,7 +1456,8 @@ void CRenderer::SubmitMapObjects() {
     }
     for (size_t first = 0; first < m_mapFaces.size();) {
         const size_t count = m_mapFaces[first].objectSize;
-        const bool fade = count && player.total && player.occluded(&m_mapFaces[first], count, first+1);
+        const bool fade = count && player.total && m_mapFaces[first].mayCoverPlayer
+            && player.occluded(&m_mapFaces[first], count);
         const size_t end = first + (count ? count : 1);
         for (; first < end; ++first) {
             auto& part = m_mapFaces[first];

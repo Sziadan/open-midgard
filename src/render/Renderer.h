@@ -222,9 +222,12 @@ public:
         bool localPlayer;
     };
     std::vector<ActorSprite> m_actorSprites;
+    struct HeadSample { float x, originalZ, headEnd; ActorSprite* sprite; };
+    std::vector<HeadSample> m_headSamples;
     struct MapFace {
         RPFace* face;
         int flags;
+        bool mayCoverPlayer = true;
         size_t objectSize = 0;
     };
     std::vector<MapFace> m_mapFaces;

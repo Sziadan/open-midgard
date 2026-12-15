@@ -20,6 +20,8 @@ harness = r'''
 #include <cstring>
 #include <cstdint>
 #include <list>
+#include <memory>
+#include "core/WorkerPool.h"
 #include <mutex>
 #include <unordered_map>
 #include <vector>
@@ -58,6 +60,22 @@ int main() {
             check(pixels, 16, 16, 64, scale, key);
         }
     }
+    // Check parallel output against a single full-height slice, including uneven boundaries.
+    std::vector<unsigned int> odd(129 * 101);
+    for (auto& p : odd) { random = random * 1664525u + 1013904223u; p = random; }
+    for (auto algorithm : {TextureUpscaleAlgorithm::Automatic, TextureUpscaleAlgorithm::Xbrz}) {
+        settings.textureUpscaleAlgorithm = algorithm;
+        for (int factor : {2,3,4}) for (bool key : {false,true}) {
+            std::vector<unsigned int> reference;
+            ro::WorkerPool::instance().submit([&] {
+                BuildTextureUpscaleUncached(odd.data(), 129, 101, 516, factor, "sprite", key, &reference);
+            }).get();
+            auto actual = ScaledPixels(odd.data(), 129, 101, 516, factor, "sprite", key);
+            if (!actual || *actual != reference) throw std::runtime_error("parallel output differs");
+            if (actual != ScaledPixels(odd.data(), 129, 101, 516, factor, "sprite", key))
+                throw std::runtime_error("cache did not reuse storage");
+        }
+    }
     for (unsigned int frame = 0; frame < 600; ++frame) {
         pixels[3] = 0xff000000u | frame;
         check(pixels, 16, 16, 64, 4, true);
@@ -74,8 +92,11 @@ int main() {
         start = std::chrono::steady_clock::now();
         for (int i = 0; i < 100; ++i) BuildTextureUpscale(large.data(), 128, 128, 512, 4, "asset", false, &out);
         double warm = std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - start).count() / 100;
+        start = std::chrono::steady_clock::now();
+        for (int i = 0; i < 100; ++i) ScaledPixels(large.data(), 128, 128, 512, 4, "asset", false);
+        double upload = std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - start).count() / 100;
         std::cout << (algorithm == TextureUpscaleAlgorithm::Automatic ? "Automatic" : "xBRZ")
-                  << ": uncached=" << cold << "ms cached=" << warm << "ms\n";
+                  << ": uncached=" << cold << "ms cached=" << warm << "ms shared=" << upload << "ms\n";
     }
     std::cout << "Cache equivalence, padded rows, alpha/color-key, frame changes, algorithms, and eviction: PASS\n";
 }
@@ -119,7 +140,7 @@ void checkPreview() {
 cpp = build / "TextureUpscaleCacheCheck.cpp"
 cpp.write_text(harness + body + preview + checks)
 exe = build / "check.exe"
-subprocess.run([args.compiler, "-std=c++17", args.optimization, str(cpp),
+subprocess.run([args.compiler, "-std=c++17", args.optimization, str(cpp), "-I", str(root / "src"),
                 str(root / "third_party/xbrz/xbrz.cpp"), "-I", str(root / "third_party/xbrz"),
                 *flags, "-o", str(exe)], check=True)
 env = os.environ.copy()

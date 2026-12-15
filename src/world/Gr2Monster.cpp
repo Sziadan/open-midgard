@@ -16,6 +16,7 @@
 #include <cstdlib>
 #include <cstring>
 #include <future>
+#include "core/WorkerPool.h"
 #ifdef RO_GR2_PACKET_REPLAY_HOOK
 #include <functional>
 #endif
@@ -112,7 +113,7 @@ void StartAsset(int job)
         auto bytes=ReadBytes("data\\model\\3dmob_bone\\"+std::to_string(type)+"_"+name.second+".gr2");
         if(!bytes.empty())animationBytes.emplace(name.first,std::move(bytes));
     }
-    pending.emplace(modelPath,std::async(std::launch::async,[model=std::move(model),animations=std::move(animationBytes)]() mutable {
+    pending.emplace(modelPath,ro::WorkerPool::instance().submit([model=std::move(model),animations=std::move(animationBytes)]() mutable {
         auto result=std::make_unique<CpuAsset>();
         if(!ro::gr2::Decode(model,result->model,result->error))return result;
         for(auto& animation:animations) {

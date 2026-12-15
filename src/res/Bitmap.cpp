@@ -1,6 +1,7 @@
 #include "Bitmap.h"
 #include "DebugLog.h"
 #include "core/File.h"
+#include "core/WorkerPool.h"
 
 #if RO_PLATFORM_WINDOWS
 #include <objidl.h>
@@ -105,6 +106,15 @@ void LogBitmapSamples(const char* fName, const char* decodePath, const CBitmapRe
         center);
 }
 
+template<class F>
+void DecodeBitmapRows(int width, int height, F work)
+{
+    if (static_cast<size_t>(width) * height < 128 * 1024 || height < 64)
+        work(0, height);
+    else
+        ro::WorkerPool::instance().rows(height, 32, work);
+}
+
 bool LoadGravityBmp(CBitmapRes& bitmapRes, const unsigned char* bitmap, int size)
 {
     if (!bitmap || size < 17) {
@@ -174,21 +184,15 @@ bool LoadGravityBmp(CBitmapRes& bitmapRes, const unsigned char* bitmap, int size
         }
 
         const int pitch = (width + 3) & ~3;
-        std::vector<unsigned char> row(static_cast<size_t>(pitch));
-        for (int y = height - 1; y >= 0; --y) {
-            if (!HasRange(size, bitmapOffset, pitch)) {
-                return false;
+        if (pitch <= 0 || bitmapOffset > size || height > (size - bitmapOffset) / pitch)
+            return false;
+        DecodeBitmapRows(width, height, [&](int first, int last) {
+            for (int y = first; y < last; ++y) {
+                const auto* row = bitmapIter + static_cast<size_t>(height - 1 - y) * pitch;
+                u32* dstRow = bitmapRes.m_data + static_cast<size_t>(y) * width;
+                for (int x = 0; x < width; ++x) dstRow[x] = palette[row[x]];
             }
-
-            std::memcpy(row.data(), bitmapIter, static_cast<size_t>(pitch));
-            bitmapIter += pitch;
-            bitmapOffset += pitch;
-
-            u32* dstRow = bitmapRes.m_data + static_cast<size_t>(y) * static_cast<size_t>(width);
-            for (int x = 0; x < width; ++x) {
-                dstRow[x] = palette[row[static_cast<size_t>(x)]];
-            }
-        }
+        });
     } else {
         const size_t pixelCount = static_cast<size_t>(width) * static_cast<size_t>(height);
         const int gbPlaneBytes = width * 2;
@@ -199,34 +203,20 @@ bool LoadGravityBmp(CBitmapRes& bitmapRes, const unsigned char* bitmap, int size
             return false;
         }
 
-        std::vector<unsigned char> gbPlane(pixelCount * 2u);
-        std::vector<unsigned char> bPlane(pixelCount);
-
-        for (int y = 0; y < height; ++y) {
-            std::memcpy(gbPlane.data() + static_cast<size_t>(y) * static_cast<size_t>(gbPlaneBytes),
-                bitmapIter,
-                static_cast<size_t>(gbPlaneBytes));
-            bitmapIter += gbPlaneBytes;
-            bitmapOffset += gbPlaneBytes;
-        }
-
-        for (int y = 0; y < height; ++y) {
-            std::memcpy(bPlane.data() + static_cast<size_t>(y) * static_cast<size_t>(bPlaneBytes),
-                bitmapIter,
-                static_cast<size_t>(bPlaneBytes));
-            bitmapIter += bPlaneBytes;
-            bitmapOffset += bPlaneBytes;
-        }
-
-        for (int y = 0; y < height; ++y) {
-            u32* dstRow = bitmapRes.m_data + static_cast<size_t>(y) * static_cast<size_t>(width);
-            const unsigned char* gbRow = gbPlane.data() + static_cast<size_t>(y) * static_cast<size_t>(gbPlaneBytes);
-            const unsigned char* bRow = bPlane.data() + static_cast<size_t>(y) * static_cast<size_t>(bPlaneBytes);
-            for (int x = 0; x < width; ++x) {
-                const size_t gbIndex = static_cast<size_t>(x) * 2u;
-                dstRow[x] = PackBgr(bRow[x], gbRow[gbIndex], gbRow[gbIndex + 1u]);
+        // Both planes live in the immutable input until all row jobs join.
+        const auto* gbPlane = bitmapIter;
+        const auto* bPlane = bitmapIter + totalGbBytes;
+        DecodeBitmapRows(width, height, [&](int first, int last) {
+            for (int y = first; y < last; ++y) {
+                u32* dstRow = bitmapRes.m_data + static_cast<size_t>(y) * static_cast<size_t>(width);
+                const unsigned char* gbRow = gbPlane + static_cast<size_t>(y) * static_cast<size_t>(gbPlaneBytes);
+                const unsigned char* bRow = bPlane + static_cast<size_t>(y) * static_cast<size_t>(bPlaneBytes);
+                for (int x = 0; x < width; ++x) {
+                    const size_t gbIndex = static_cast<size_t>(x) * 2u;
+                    dstRow[x] = PackBgr(bRow[x], gbRow[gbIndex], gbRow[gbIndex + 1u]);
+                }
             }
-        }
+        });
     }
 
     bitmapRes.m_isAlpha = 0;
@@ -290,14 +280,16 @@ bool LoadStandardBmp(CBitmapRes& bitmapRes, const unsigned char* bitmap, int siz
         }
 
         const unsigned char* pixels = bitmap + pixelOffset;
-        for (int row = 0; row < height; ++row) {
-            const int srcY = topDown ? row : (height - 1 - row);
-            const unsigned char* srcRow = pixels + static_cast<size_t>(srcY) * static_cast<size_t>(pitch);
-            u32* dstRow = bitmapRes.m_data + static_cast<size_t>(row) * static_cast<size_t>(width);
-            for (int x = 0; x < width; ++x) {
-                dstRow[x] = palette[srcRow[x]];
+        DecodeBitmapRows(width, height, [&](int first, int last) {
+            for (int row = first; row < last; ++row) {
+                const int srcY = topDown ? row : (height - 1 - row);
+                const unsigned char* srcRow = pixels + static_cast<size_t>(srcY) * static_cast<size_t>(pitch);
+                u32* dstRow = bitmapRes.m_data + static_cast<size_t>(row) * static_cast<size_t>(width);
+                for (int x = 0; x < width; ++x) {
+                    dstRow[x] = palette[srcRow[x]];
+                }
             }
-        }
+        });
     } else {
         const int pitch = ((width * 3) + 3) & ~3;
         if (!HasRange(size, static_cast<int>(pixelOffset), pitch * height)) {
@@ -305,15 +297,17 @@ bool LoadStandardBmp(CBitmapRes& bitmapRes, const unsigned char* bitmap, int siz
         }
 
         const unsigned char* pixels = bitmap + pixelOffset;
-        for (int row = 0; row < height; ++row) {
-            const int srcY = topDown ? row : (height - 1 - row);
-            const unsigned char* srcRow = pixels + static_cast<size_t>(srcY) * static_cast<size_t>(pitch);
-            u32* dstRow = bitmapRes.m_data + static_cast<size_t>(row) * static_cast<size_t>(width);
-            for (int x = 0; x < width; ++x) {
-                const unsigned char* src = srcRow + static_cast<size_t>(x) * 3u;
-                dstRow[x] = PackBgr(src[0], src[1], src[2]);
+        DecodeBitmapRows(width, height, [&](int first, int last) {
+            for (int row = first; row < last; ++row) {
+                const int srcY = topDown ? row : (height - 1 - row);
+                const unsigned char* srcRow = pixels + static_cast<size_t>(srcY) * static_cast<size_t>(pitch);
+                u32* dstRow = bitmapRes.m_data + static_cast<size_t>(row) * static_cast<size_t>(width);
+                for (int x = 0; x < width; ++x) {
+                    const unsigned char* src = srcRow + static_cast<size_t>(x) * 3u;
+                    dstRow[x] = PackBgr(src[0], src[1], src[2]);
+                }
             }
-        }
+        });
     }
 
     bitmapRes.m_isAlpha = 0;

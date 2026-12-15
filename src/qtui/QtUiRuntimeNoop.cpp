@@ -46,7 +46,7 @@ bool CompositeQtUiGameplayOverlay(CGameMode&, void*, int, int, int)
     return false;
 }
 
-bool RenderQtUiGameplayOverlayTexture(CGameMode&, CTexture*, int, int)
+bool RenderQtUiGameplayOverlayTexture(CGameMode&, CTexture*, int, int, bool)
 {
     return false;
 }
