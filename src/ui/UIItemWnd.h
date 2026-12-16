@@ -113,7 +113,7 @@ private:
     int GetInventorySlotCapacity() const;
     int GetMaxViewOffset(int itemCount) const;
     mutable ro::item::ItemGridOrder<ITEM_INFO> m_gridOrder;
-    std::vector<const ITEM_INFO*> GetFilteredItems() const;
+    const std::vector<const ITEM_INFO*>& GetFilteredItems() const;
     const shopui::BitmapPixels* GetItemIcon(const ITEM_INFO& item);
     std::string GetTitleText() const;
     unsigned long long BuildVisualStateToken() const;

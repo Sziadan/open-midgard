@@ -6,6 +6,7 @@
 #include "ui/ItemGridOrder.h"
 #include "world/MapVisibilityGrid.h"
 #include "world/SpritePixels.h"
+#include "world/StatusStateIconMap.h"
 #include <atomic>
 #include <cassert>
 #include <iostream>
@@ -149,7 +150,20 @@ static void checkItemOrder() {
     verify();
 }
 
+static void checkStatusLookup() {
+    for (const auto& entry : kStatusStateIconEntries) {
+        assert(FindStatusStateIcon(entry.priority, entry.status) == &entry);
+        assert(FindStatusStateIconByStatus(entry.status) == &entry);
+        for (int p = 0; p < 4; ++p)
+            if (p != entry.priority) assert(!FindStatusStateIcon(p, entry.status));
+    }
+    assert(!FindStatusStateIconByStatus(-1));
+    assert(!FindStatusStateIconByStatus(46));
+    assert(!FindStatusStateIconByStatus(100000));
+}
+
 int main() {
+    checkStatusLookup();
     checkItemOrder();
     checkWorkers();
     checkSpritePixels();

@@ -4222,8 +4222,9 @@ bool CLightmapMgr::Create(const CGndRes& gnd)
     const int atlasCount = (gnd.m_numLightmap + kLightmapsPerAtlas - 1) / kLightmapsPerAtlas;
     m_lmSurfaces.reserve(static_cast<size_t>(atlasCount));
 
+    std::vector<unsigned int> atlasPixels;
     for (int atlasIndex = 0; atlasIndex < atlasCount; ++atlasIndex) {
-        std::vector<unsigned int> atlasPixels(static_cast<size_t>(kLightmapAtlasEdge) * static_cast<size_t>(kLightmapAtlasEdge), 0xFFFFFFFFu);
+        atlasPixels.assign(static_cast<size_t>(kLightmapAtlasEdge) * kLightmapAtlasEdge, 0xFFFFFFFFu);
         const int atlasStart = atlasIndex * kLightmapsPerAtlas;
         const int atlasEnd = (std::min)(atlasStart + kLightmapsPerAtlas, gnd.m_numLightmap);
 
@@ -6975,7 +6976,8 @@ void CWorld::RenderActors(const matrix& viewMatrix, float cameraLongitude)
     // moving-camera smoothing does not reuse coarse cached quads long enough to
     // visibly "stick then snap" NPC sprites. The shared coarse cache is still
     // kept for hover/label queries where tiny projection error is acceptable.
-    std::vector<BillboardScreenEntry> renderEntries;
+    auto& renderEntries = m_renderEntries;
+    renderEntries.clear();
     renderEntries.reserve(m_actorList.size() + m_gameObjectList.size() + (m_player ? 1u : 0u));
     const double billboardBuildStartMs = WorldNowMs();
 
@@ -7017,12 +7019,9 @@ void CWorld::RenderActors(const matrix& viewMatrix, float cameraLongitude)
                 color,m_bgLightDir,m_bgDiffuseCol,m_bgAmbientCol,pc->m_modifyFactorOfmotionSpeed2,static_cast<u32>(pc->m_gdid),flagVersion,graffiti};
             if(RenderGr2Monster(state,viewMatrix))m_billboardFrameCacheDirty=true;
         }
-        BillboardScreenEntry entry{};
-        if (!BuildBillboardRenderEntry(pc, viewMatrix, cameraLongitude, zoom, &entry)) {
-            return;
-        }
-
-        renderEntries.push_back(entry);
+        auto& entry = renderEntries.emplace_back();
+        if (!BuildBillboardRenderEntry(pc, viewMatrix, cameraLongitude, zoom, &entry))
+            renderEntries.pop_back();
     };
 
     ResetActorBillboardComposeBudget();

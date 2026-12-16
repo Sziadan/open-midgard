@@ -1607,7 +1607,7 @@ int UIItemWnd::GetMaxViewOffset(int itemCount) const
     return std::max(0, usedRows - rows);
 }
 
-std::vector<const ITEM_INFO*> UIItemWnd::GetFilteredItems() const
+const std::vector<const ITEM_INFO*>& UIItemWnd::GetFilteredItems() const
 {
     return m_gridOrder.get(g_session.GetInventoryItems(), [this](const ITEM_INFO& item) {
         return (item.m_wearLocation == 0 || item.m_itemType == 10)

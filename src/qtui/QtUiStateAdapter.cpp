@@ -1,4 +1,6 @@
 #include <array>
+#include <functional>
+#include <type_traits>
 #include "ui/StatusLayout.h"
 #include "ui/UIChatRoomWnd.h"
 #include "ui/UIChatRoomSettingsWnd.h"
@@ -157,6 +159,11 @@ struct ConvertedRows {
     }
 };
 
+template<class Button>
+struct ButtonRows : ConvertedRows<Button> {
+    std::vector<Button> scratch;
+};
+
 struct QtUiRowCache {
     struct Shortcut {
         unsigned id = 0;
@@ -170,6 +177,29 @@ struct QtUiRowCache {
     std::vector<std::string> previewText;
     QString preview;
     std::array<QString, 6> debugInputs;
+    struct ChatControl {
+        int id;
+        std::string label;
+        bool selected;
+        RECT rect;
+        bool operator==(const ChatControl& other) const {
+            return id == other.id && label == other.label && selected == other.selected
+                && rect.left == other.rect.left && rect.top == other.rect.top
+                && rect.right == other.rect.right && rect.bottom == other.rect.bottom;
+        }
+    };
+    ConvertedRows<ChatControl> tabs, filters;
+    std::vector<ChatControl> controls;
+    ConvertedRows<UIRoMapWnd::DisplayMarker> markers;
+    std::vector<int> statusTypes;
+    std::vector<size_t> statusOrder;
+    ConvertedRows<UIOptionWnd::DisplayKeybinding> keybindings;
+    ConvertedRows<UIOptionWnd::DisplayGraphicsRow> graphics;
+    ButtonRows<UIItemWnd::QtButtonDisplay> inventoryButtons, inventoryTabs;
+    ButtonRows<UIStorageWnd::QtButtonDisplay> storageButtons, storageTabs;
+    ButtonRows<UIEquipWnd::QtButtonDisplay> equipButtons;
+    std::string dialogText;
+    QString dialogHtml;
     ConvertedRows<ChatLine> chat;
     ConvertedRows<UIItemWnd::DisplaySlot> inventory;
     ConvertedRows<UIStorageWnd::DisplaySlot> storage;
@@ -1493,7 +1523,7 @@ void PopulateNpcMenuState(QtUiState* state)
     state->setNpcMenuButtonsData(buttons);
 }
 
-void PopulateSayDialogState(QtUiState* state)
+void PopulateSayDialogState(QtUiState* state, QtUiRowCache& cache)
 {
     if (!state) {
         return;
@@ -1513,7 +1543,12 @@ void PopulateSayDialogState(QtUiState* state)
     }
 
     state->setSayDialogGeometry(dialogWnd->m_x, dialogWnd->m_y, dialogWnd->m_w, dialogWnd->m_h);
-    state->setSayDialogText(NpcColorCodesToHtml(dialogWnd->GetVisibleText()));
+    auto text = dialogWnd->GetVisibleText();
+    if (cache.dialogHtml.isNull() || text != cache.dialogText) {
+        cache.dialogHtml = NpcColorCodesToHtml(text);
+        cache.dialogText = std::move(text);
+    }
+    state->setSayDialogText(cache.dialogHtml);
     state->setSayDialogAction(
         dialogWnd->HasActionButton(),
         dialogWnd->IsNextAction() ? QStringLiteral("Next") : QStringLiteral("Close"),
@@ -2672,23 +2707,20 @@ void PopulateChatWindowState(QtUiState* state, QtUiRowCache& cache)
 
     chatUi.insert(QStringLiteral("expansionState"), chatWnd->GetExpansionState());
     chatUi.insert(QStringLiteral("expanded"), chatWnd->GetExpansionState() != 0);
-    QVariantList tabs;
-    tabs.reserve(chatWnd->GetTabCount());
+    auto& controls = cache.controls;
+    controls.clear();
     for (int index = 0; index < chatWnd->GetTabCount(); ++index) {
         ChatTabDisplay tab{};
-        if (!chatWnd->GetTabDisplay(index, &tab)) {
-            continue;
-        }
-
-        QVariantMap entry;
-        entry.insert(QStringLiteral("id"), tab.id);
-        entry.insert(QStringLiteral("label"), ToQString(tab.label));
-        entry.insert(QStringLiteral("active"), tab.active != 0);
-        const auto bounds = rectMap(layout.tabs[index]);
-        for (auto field = bounds.cbegin(); field != bounds.cend(); ++field) entry.insert(field.key(), field.value());
-        tabs.push_back(entry);
+        if (chatWnd->GetTabDisplay(index, &tab))
+            controls.push_back({tab.id, tab.label ? tab.label : "", tab.active != 0, layout.tabs[index]});
     }
-    chatUi.insert(QStringLiteral("tabs"), tabs);
+    chatUi.insert(QStringLiteral("tabs"), cache.tabs.get(controls, std::equal_to<>{}, [&](const auto& tab) {
+        auto entry = rectMap(tab.rect);
+        entry.insert(QStringLiteral("id"), tab.id);
+        entry.insert(QStringLiteral("label"), ToQString(tab.label.c_str()));
+        entry.insert(QStringLiteral("active"), tab.selected);
+        return entry;
+    }));
     chatUi.insert(QStringLiteral("fontPixelSize"), chatWnd->GetFontPixelSize());
     chatUi.insert(QStringLiteral("windowOpacityPercent"), chatWnd->GetWindowOpacityPercent());
     chatUi.insert(QStringLiteral("idleOpacityPercent"), chatWnd->GetIdleOpacityPercent());
@@ -2712,21 +2744,19 @@ void PopulateChatWindowState(QtUiState* state, QtUiRowCache& cache)
         chatUi.insert(QStringLiteral("configHeight"), configHeight);
     }
 
-    QVariantList filters;
-    filters.reserve(chatWnd->GetFilterOptionCount());
+    controls.clear();
     for (int index = 0; index < chatWnd->GetFilterOptionCount(); ++index) {
         ChatFilterOptionDisplay filter{};
-        if (!chatWnd->GetFilterOptionDisplay(index, &filter)) {
-            continue;
-        }
-
+        if (chatWnd->GetFilterOptionDisplay(index, &filter))
+            controls.push_back({filter.id, filter.label ? filter.label : "", filter.enabled != 0, {}});
+    }
+    chatUi.insert(QStringLiteral("filters"), cache.filters.get(controls, std::equal_to<>{}, [](const auto& filter) {
         QVariantMap entry;
         entry.insert(QStringLiteral("id"), filter.id);
-        entry.insert(QStringLiteral("label"), ToQString(filter.label));
-        entry.insert(QStringLiteral("enabled"), filter.enabled != 0);
-        filters.push_back(entry);
-    }
-    chatUi.insert(QStringLiteral("filters"), filters);
+        entry.insert(QStringLiteral("label"), ToQString(filter.label.c_str()));
+        entry.insert(QStringLiteral("enabled"), filter.selected);
+        return entry;
+    }));
     state->setChatWindowUi(chatUi);
 }
 
@@ -2763,6 +2793,33 @@ void PopulateRechargeGaugeState(QtUiState* state)
 
     state->setRechargeGaugeGeometry(rechargeGauge->m_x, rechargeGauge->m_y, rechargeGauge->m_w, rechargeGauge->m_h);
     state->setRechargeGaugeProgress(rechargeGauge->GetAmount(), rechargeGauge->GetTotalAmount());
+}
+
+template<class Button, class Read>
+const QVariantList& ItemButtons(ButtonRows<Button>& cache, int count, Read read)
+{
+    auto& rows = cache.scratch;
+    rows.clear();
+    rows.reserve(count);
+    for (int i = 0; i < count; ++i) {
+        if (!read(i, &rows.emplace_back())) rows.pop_back();
+    }
+    const auto equal = [](const Button& a, const Button& b) {
+        if (a.id != b.id || a.x != b.x || a.y != b.y || a.width != b.width
+            || a.height != b.height || a.label != b.label || a.visible != b.visible) return false;
+        if constexpr (std::is_same_v<Button, UIEquipWnd::QtButtonDisplay>) return a.icon == b.icon;
+        else return a.active == b.active;
+    };
+    return cache.get(rows, equal, [](const Button& b) {
+        QVariantMap result{{QStringLiteral("id"), b.id}, {QStringLiteral("x"), b.x},
+            {QStringLiteral("y"), b.y}, {QStringLiteral("width"), b.width},
+            {QStringLiteral("height"), b.height}, {QStringLiteral("label"), ToQString(b.label)},
+            {QStringLiteral("visible"), b.visible}};
+        if constexpr (std::is_same_v<Button, UIEquipWnd::QtButtonDisplay>)
+            result.insert(QStringLiteral("icon"), ToQString(b.icon));
+        else result.insert(QStringLiteral("active"), b.active);
+        return result;
+    });
 }
 
 template<class Slot>
@@ -2829,47 +2886,11 @@ void PopulateInventoryState(QtUiState* state, QtUiRowCache& cache)
         data.insert(QStringLiteral("scrollThumbWidth"), display.scrollThumbWidth);
         data.insert(QStringLiteral("scrollThumbHeight"), display.scrollThumbHeight);
 
-        QVariantList systemButtons;
-        systemButtons.reserve(itemWnd->GetQtSystemButtonCount());
-        for (int index = 0; index < itemWnd->GetQtSystemButtonCount(); ++index) {
-            UIItemWnd::QtButtonDisplay buttonDisplay{};
-            if (!itemWnd->GetQtSystemButtonDisplayForQt(index, &buttonDisplay)) {
-                continue;
-            }
+        data.insert(QStringLiteral("systemButtons"), ItemButtons(cache.inventoryButtons, itemWnd->GetQtSystemButtonCount(),
+            [&](int i, auto* out) { return itemWnd->GetQtSystemButtonDisplayForQt(i, out); }));
 
-            QVariantMap button;
-            button.insert(QStringLiteral("id"), buttonDisplay.id);
-            button.insert(QStringLiteral("x"), buttonDisplay.x);
-            button.insert(QStringLiteral("y"), buttonDisplay.y);
-            button.insert(QStringLiteral("width"), buttonDisplay.width);
-            button.insert(QStringLiteral("height"), buttonDisplay.height);
-            button.insert(QStringLiteral("label"), ToQString(buttonDisplay.label));
-            button.insert(QStringLiteral("visible"), buttonDisplay.visible);
-            button.insert(QStringLiteral("active"), buttonDisplay.active);
-            systemButtons.push_back(button);
-        }
-        data.insert(QStringLiteral("systemButtons"), systemButtons);
-
-        QVariantList tabs;
-        tabs.reserve(itemWnd->GetQtTabCount());
-        for (int index = 0; index < itemWnd->GetQtTabCount(); ++index) {
-            UIItemWnd::QtButtonDisplay tabDisplay{};
-            if (!itemWnd->GetQtTabDisplayForQt(index, &tabDisplay)) {
-                continue;
-            }
-
-            QVariantMap tab;
-            tab.insert(QStringLiteral("id"), tabDisplay.id);
-            tab.insert(QStringLiteral("x"), tabDisplay.x);
-            tab.insert(QStringLiteral("y"), tabDisplay.y);
-            tab.insert(QStringLiteral("width"), tabDisplay.width);
-            tab.insert(QStringLiteral("height"), tabDisplay.height);
-            tab.insert(QStringLiteral("label"), ToQString(tabDisplay.label));
-            tab.insert(QStringLiteral("visible"), tabDisplay.visible);
-            tab.insert(QStringLiteral("active"), tabDisplay.active);
-            tabs.push_back(tab);
-        }
-        data.insert(QStringLiteral("tabs"), tabs);
+        data.insert(QStringLiteral("tabs"), ItemButtons(cache.inventoryTabs, itemWnd->GetQtTabCount(),
+            [&](int i, auto* out) { return itemWnd->GetQtTabDisplayForQt(i, out); }));
 
         data.insert(QStringLiteral("slots"), ItemSlotRows(cache.inventory, display.displaySlots));
     } else {
@@ -2917,47 +2938,11 @@ void PopulateStorageState(QtUiState* state, QtUiRowCache& cache)
         data.insert(QStringLiteral("scrollThumbWidth"), display.scrollThumbWidth);
         data.insert(QStringLiteral("scrollThumbHeight"), display.scrollThumbHeight);
 
-        QVariantList systemButtons;
-        systemButtons.reserve(storageWnd->GetQtSystemButtonCount());
-        for (int index = 0; index < storageWnd->GetQtSystemButtonCount(); ++index) {
-            UIStorageWnd::QtButtonDisplay buttonDisplay{};
-            if (!storageWnd->GetQtSystemButtonDisplayForQt(index, &buttonDisplay)) {
-                continue;
-            }
+        data.insert(QStringLiteral("systemButtons"), ItemButtons(cache.storageButtons, storageWnd->GetQtSystemButtonCount(),
+            [&](int i, auto* out) { return storageWnd->GetQtSystemButtonDisplayForQt(i, out); }));
 
-            QVariantMap button;
-            button.insert(QStringLiteral("id"), buttonDisplay.id);
-            button.insert(QStringLiteral("x"), buttonDisplay.x);
-            button.insert(QStringLiteral("y"), buttonDisplay.y);
-            button.insert(QStringLiteral("width"), buttonDisplay.width);
-            button.insert(QStringLiteral("height"), buttonDisplay.height);
-            button.insert(QStringLiteral("label"), ToQString(buttonDisplay.label));
-            button.insert(QStringLiteral("visible"), buttonDisplay.visible);
-            button.insert(QStringLiteral("active"), buttonDisplay.active);
-            systemButtons.push_back(button);
-        }
-        data.insert(QStringLiteral("systemButtons"), systemButtons);
-
-        QVariantList tabs;
-        tabs.reserve(storageWnd->GetQtTabCount());
-        for (int index = 0; index < storageWnd->GetQtTabCount(); ++index) {
-            UIStorageWnd::QtButtonDisplay tabDisplay{};
-            if (!storageWnd->GetQtTabDisplayForQt(index, &tabDisplay)) {
-                continue;
-            }
-
-            QVariantMap tab;
-            tab.insert(QStringLiteral("id"), tabDisplay.id);
-            tab.insert(QStringLiteral("x"), tabDisplay.x);
-            tab.insert(QStringLiteral("y"), tabDisplay.y);
-            tab.insert(QStringLiteral("width"), tabDisplay.width);
-            tab.insert(QStringLiteral("height"), tabDisplay.height);
-            tab.insert(QStringLiteral("label"), ToQString(tabDisplay.label));
-            tab.insert(QStringLiteral("visible"), tabDisplay.visible);
-            tab.insert(QStringLiteral("active"), tabDisplay.active);
-            tabs.push_back(tab);
-        }
-        data.insert(QStringLiteral("tabs"), tabs);
+        data.insert(QStringLiteral("tabs"), ItemButtons(cache.storageTabs, storageWnd->GetQtTabCount(),
+            [&](int i, auto* out) { return storageWnd->GetQtTabDisplayForQt(i, out); }));
 
         data.insert(QStringLiteral("slots"), ItemSlotRows(cache.storage, display.displaySlots));
     } else {
@@ -3265,26 +3250,8 @@ void PopulateEquipState(QtUiState* state, QtUiRowCache& cache)
         data.insert(
             QStringLiteral("previewRevision"),
             QString::number(static_cast<qulonglong>(equipWnd->GetQtPreviewRevision())));
-        QVariantList systemButtons;
-        systemButtons.reserve(equipWnd->GetQtSystemButtonCount());
-        for (int index = 0; index < equipWnd->GetQtSystemButtonCount(); ++index) {
-            UIEquipWnd::QtButtonDisplay buttonDisplay{};
-            if (!equipWnd->GetQtSystemButtonDisplayForQt(index, &buttonDisplay)) {
-                continue;
-            }
-
-            QVariantMap button;
-            button.insert(QStringLiteral("id"), buttonDisplay.id);
-            button.insert(QStringLiteral("x"), buttonDisplay.x);
-            button.insert(QStringLiteral("y"), buttonDisplay.y);
-            button.insert(QStringLiteral("width"), buttonDisplay.width);
-            button.insert(QStringLiteral("height"), buttonDisplay.height);
-            button.insert(QStringLiteral("label"), ToQString(buttonDisplay.label));
-            button.insert(QStringLiteral("icon"), ToQString(buttonDisplay.icon));
-            button.insert(QStringLiteral("visible"), buttonDisplay.visible);
-            systemButtons.push_back(button);
-        }
-        data.insert(QStringLiteral("systemButtons"), systemButtons);
+        data.insert(QStringLiteral("systemButtons"), ItemButtons(cache.equipButtons, equipWnd->GetQtSystemButtonCount(),
+            [&](int i, auto* out) { return equipWnd->GetQtSystemButtonDisplayForQt(i, out); }));
 
         data.insert(QStringLiteral("previewX"), display.preview.x);
         data.insert(QStringLiteral("previewY"), display.preview.y);
@@ -3931,7 +3898,7 @@ void PopulateItemCompositionState(QtUiState* state)
     state->setItemCompositionData(data);
 }
 
-void PopulateOptionState(QtUiState* state)
+void PopulateOptionState(QtUiState* state, QtUiRowCache& cache)
 {
     if (!state) {
         return;
@@ -4038,9 +4005,15 @@ void PopulateOptionState(QtUiState* state)
         }
         data.insert(QStringLiteral("sliders"), sliders);
 
-        QVariantList graphicsRows;
-        graphicsRows.reserve(static_cast<qsizetype>(display.graphicsRows.size()));
-        for (const UIOptionWnd::DisplayGraphicsRow& row : display.graphicsRows) {
+        const auto sameDisplayGraphicsRow = [](const auto& a, const auto& b) {
+            return a.x == b.x && a.y == b.y && a.width == b.width
+                && a.height == b.height && a.prevX == b.prevX && a.prevY == b.prevY
+                && a.prevWidth == b.prevWidth && a.prevHeight == b.prevHeight && a.nextX == b.nextX
+                && a.nextY == b.nextY && a.nextWidth == b.nextWidth && a.nextHeight == b.nextHeight
+                && a.section == b.section && a.prevLabel == b.prevLabel && a.nextLabel == b.nextLabel
+                && a.label == b.label && a.value == b.value;
+        };
+        data.insert(QStringLiteral("graphicsRows"), cache.graphics.get(display.graphicsRows, sameDisplayGraphicsRow, [](const auto& row) {
             QVariantMap entry;
             entry.insert(QStringLiteral("x"), row.x);
             entry.insert(QStringLiteral("y"), row.y);
@@ -4059,13 +4032,15 @@ void PopulateOptionState(QtUiState* state)
             entry.insert(QStringLiteral("nextLabel"), ToQString(row.nextLabel));
             entry.insert(QStringLiteral("label"), ToQString(row.label));
             entry.insert(QStringLiteral("value"), ToQString(row.value));
-            graphicsRows.push_back(entry);
-        }
-        data.insert(QStringLiteral("graphicsRows"), graphicsRows);
+            return entry;
+        }));
 
-        QVariantList keybindings;
-        keybindings.reserve(static_cast<qsizetype>(display.keybindings.size()));
-        for (const UIOptionWnd::DisplayKeybinding& keybinding : display.keybindings) {
+        const auto sameDisplayKeybinding = [](const auto& a, const auto& b) {
+            return a.x == b.x && a.y == b.y && a.width == b.width
+                && a.height == b.height && a.barIndex == b.barIndex && a.column == b.column
+                && a.capturing == b.capturing && a.label == b.label && a.value == b.value;
+        };
+        data.insert(QStringLiteral("keybindings"), cache.keybindings.get(display.keybindings, sameDisplayKeybinding, [](const auto& keybinding) {
             QVariantMap entry;
             entry.insert(QStringLiteral("x"), keybinding.x);
             entry.insert(QStringLiteral("y"), keybinding.y);
@@ -4076,9 +4051,8 @@ void PopulateOptionState(QtUiState* state)
             entry.insert(QStringLiteral("capturing"), keybinding.capturing);
             entry.insert(QStringLiteral("label"), ToQString(keybinding.label));
             entry.insert(QStringLiteral("value"), ToQString(keybinding.value));
-            keybindings.push_back(entry);
-        }
-        data.insert(QStringLiteral("keybindings"), keybindings);
+            return entry;
+        }));
     }
     if (auto* combo = optionWnd->GetSkinCombo()) {
         combo->RefreshPlacement();
@@ -4087,7 +4061,7 @@ void PopulateOptionState(QtUiState* state)
     state->setOptionData(data);
 }
 
-void PopulateMinimapState(QtUiState* state)
+void PopulateMinimapState(QtUiState* state, QtUiRowCache& cache)
 {
     if (!state) {
         return;
@@ -4133,23 +4107,24 @@ void PopulateMinimapState(QtUiState* state)
         data.insert(QStringLiteral("mapName"), mapName);
         data.insert(QStringLiteral("coordsText"), ToQString(display.coordsText));
 
-        QVariantList markers;
-        markers.reserve(static_cast<qsizetype>(display.markers.size()));
-        for (const UIRoMapWnd::DisplayMarker& marker : display.markers) {
+        const auto sameMarker = [](const auto& a, const auto& b) {
+            return a.x == b.x && a.y == b.y && a.radius == b.radius
+                && a.compass == b.compass && a.color == b.color;
+        };
+        data.insert(QStringLiteral("markers"), cache.markers.get(display.markers, sameMarker, [](const auto& marker) {
             QVariantMap entry;
             entry.insert(QStringLiteral("x"), marker.x);
             entry.insert(QStringLiteral("y"), marker.y);
             entry.insert(QStringLiteral("radius"), marker.radius);
             entry.insert(QStringLiteral("compass"), marker.compass);
             entry.insert(QStringLiteral("color"), QStringLiteral("#%1").arg(marker.color & 0x00FFFFFFu, 6, 16, QLatin1Char('0')));
-            markers.push_back(entry);
-        }
-        data.insert(QStringLiteral("markers"), markers);
+            return entry;
+        }));
     }
     state->setMinimapData(data);
 }
 
-void PopulateStatusIconsState(QtUiState* state, int mouseX, int mouseY)
+void PopulateStatusIconsState(QtUiState* state, QtUiRowCache& cache, int mouseX, int mouseY)
 {
     if (!state) {
         return;
@@ -4164,34 +4139,26 @@ void PopulateStatusIconsState(QtUiState* state, int mouseX, int mouseY)
 
     QVariantList icons;
     const std::vector<ACTIVE_STATUS_ICON>& activeIcons = g_session.GetActiveStatusIcons();
-    std::vector<const ACTIVE_STATUS_ICON*> orderedIcons;
-    orderedIcons.reserve(activeIcons.size());
-    std::vector<int> drawnIds;
-    drawnIds.reserve(activeIcons.size());
-    // Same priority walk and status-42 dedup as CRagEffect::SpawnStatusState.
-    for (int priority = 0; priority < 4; ++priority) {
-        for (const ACTIVE_STATUS_ICON& icon : activeIcons) {
-            if (!FindStatusStateIcon(priority, icon.statusType)) {
-                continue;
+    // Cache indices only. Timer updates, pruning and replacement packets
+    // must always read the live entries, even if the types stayed the same.
+    auto& orderedIcons = cache.statusOrder;
+    if (!std::equal(activeIcons.begin(), activeIcons.end(), cache.statusTypes.begin(), cache.statusTypes.end(),
+                    [](const auto& icon, int type) { return icon.statusType == type; })) {
+        cache.statusTypes.clear();
+        for (const auto& icon : activeIcons) cache.statusTypes.push_back(icon.statusType);
+        orderedIcons.clear();
+        std::vector<int> drawnIds;
+        for (int priority = 0; priority < 4; ++priority) {
+            for (size_t i = 0; i < activeIcons.size(); ++i) {
+                const int type = activeIcons[i].statusType;
+                if (!FindStatusStateIcon(priority, type)) continue;
+                const int drawId = type == 42 ? 12 : type;
+                if (std::find(drawnIds.begin(), drawnIds.end(), drawId) != drawnIds.end()) continue;
+                orderedIcons.push_back(i);
+                drawnIds.push_back(drawId);
             }
-            const int drawId = icon.statusType == 42 ? 12 : icon.statusType;
-            bool alreadyDrawn = false;
-            for (int drawnId : drawnIds) {
-                if (drawnId == drawId) {
-                    alreadyDrawn = true;
-                    break;
-                }
-            }
-            if (alreadyDrawn) {
-                continue;
-            }
-            orderedIcons.push_back(&icon);
-            drawnIds.push_back(drawId);
         }
     }
-    // Ref StatusState draws a tile only when GetStateFileName returns a path.
-    // Status 46 (SI_ACTIONDELAY, the aftercast delay) is in the state list but
-    // has no HighPriest icon, so it must not get a fallback tile.
 
     icons.reserve(static_cast<qsizetype>(orderedIcons.size()));
     // Reserve the upper-right HUD area independently of the movable map.
@@ -4208,8 +4175,8 @@ void PopulateStatusIconsState(QtUiState* state, int mouseX, int mouseY)
     const int stride = size + kQtStatusIconSpacing;
     const int rows = capacity(height - top, size);
     const int right = width - size;
-    for (const ACTIVE_STATUS_ICON* iconPtr : orderedIcons) {
-        const ACTIVE_STATUS_ICON& entry = *iconPtr;
+    for (size_t index : orderedIcons) {
+        const ACTIVE_STATUS_ICON& entry = activeIcons[index];
         const qtui::StatusIconCatalogEntry* const catalogEntry = qtui::FindStatusIconCatalogEntry(entry.statusType);
         const int skillId = catalogEntry ? catalogEntry->skillId : 0;
         const u32 remainingMs = entry.RemainingMs(now);
@@ -4882,13 +4849,13 @@ bool QtUiStateAdapter::syncMenu(RenderBackendType activeBackend,
     PopulateServerSelectState(m_state);
     PopulateLoadingState(m_state);
     ClearGameplayUiState(m_state);
-    PopulateOptionState(m_state);
+    PopulateOptionState(m_state, *m_rows);
     return true;
 }
 
 void QtUiStateAdapter::syncMinimap()
 {
-    PopulateMinimapState(m_state);
+    PopulateMinimapState(m_state, *m_rows);
 }
 
 bool QtUiStateAdapter::syncGameplay(CGameMode& mode,
@@ -4933,7 +4900,7 @@ bool QtUiStateAdapter::syncGameplay(CGameMode& mode,
     PopulateServerSelectState(m_state);
     PopulateLoadingState(m_state);
     PopulateNpcMenuState(m_state);
-    PopulateSayDialogState(m_state);
+    PopulateSayDialogState(m_state, *m_rows);
     PopulateNpcInputState(m_state);
     PopulateChooseMenuState(m_state);
     PopulateItemShopState(m_state);
@@ -4958,11 +4925,11 @@ bool QtUiStateAdapter::syncGameplay(CGameMode& mode,
     PopulateItemIdentifyState(m_state);
     PopulateSkillSelectState(m_state);
     PopulateItemCompositionState(m_state);
-    PopulateOptionState(m_state);
+    PopulateOptionState(m_state, *m_rows);
     syncMinimap();
     const int uiMouseX = UiScaleRawToLogicalCoordinate(mouseX);
     const int uiMouseY = UiScaleRawToLogicalCoordinate(mouseY);
-    PopulateStatusIconsState(m_state, uiMouseX, uiMouseY);
+    PopulateStatusIconsState(m_state, *m_rows, uiMouseX, uiMouseY);
     PopulateShopChoiceState(m_state);
     PopulateNotificationState(m_state);
 

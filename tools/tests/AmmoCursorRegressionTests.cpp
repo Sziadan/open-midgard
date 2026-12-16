@@ -6,6 +6,8 @@
 #include <cstring>
 #include <iostream>
 #include <list>
+#include <optional>
+#include <unordered_set>
 #include <vector>
 #include "ItemTab.h"
 #include "../../src/core/UiMessageStrings.h"
@@ -165,6 +167,7 @@ struct UIEquipWnd {std::vector<const ITEM_INFO*> BuildSlotAssignments()const;};
 #include "AmmoSlotBodies.inc"
 namespace inventory_refresh {
 struct CSession {
+    struct { std::optional<bool> inventory{true}; } m_lookup;
     std::list<ITEM_INFO> m_inventoryItems;
     bool ReplaceInventoryCategory(bool equipment, std::list<ITEM_INFO> items);
 };
@@ -175,7 +178,7 @@ struct UIItemWnd {
     int m_currentTab=2;
     int GetInventoryItemCount()const;
     mutable ro::item::ItemGridOrder<ITEM_INFO> m_gridOrder;
-    std::vector<const ITEM_INFO*> GetFilteredItems()const;
+    const std::vector<const ITEM_INFO*>& GetFilteredItems()const;
 };
 #include "AmmoInventoryViewBodies.inc"
 }
@@ -237,6 +240,7 @@ int main(){
     ITEM_INFO staleWeapon;staleWeapon.m_itemIndex=3;staleWeapon.m_itemType=4;staleWeapon.m_location=2;
     refreshed.m_inventoryItems={g_session.items[0],staleWeapon};
     refreshed.ReplaceInventoryCategory(true, {});
+    assert(!refreshed.m_lookup.inventory.has_value());
     assert(refreshed.m_inventoryItems.size()==1);
     const auto& restoredAmmo=refreshed.m_inventoryItems.front();
     assert(restoredAmmo.m_itemIndex==7&&restoredAmmo.m_num==100&&restoredAmmo.m_wearLocation==0x8000);

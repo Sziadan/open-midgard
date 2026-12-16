@@ -257,6 +257,7 @@ public:
     bool m_skyLoadAttempted;
     SceneGraphNode m_rootNode;
     SceneGraphNode* m_Calculated;
+    std::vector<BillboardScreenEntry> m_renderEntries;
     mutable std::vector<BillboardScreenEntry> m_billboardFrameEntries;
     mutable std::map<u32, size_t> m_billboardFrameEntryByGid;
     mutable float m_billboardFrameZoom;

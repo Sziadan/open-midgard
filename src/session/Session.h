@@ -586,6 +586,20 @@ private:
     bool m_hasNextBaseExpValue;
     bool m_hasJobExpValue;
     bool m_hasNextJobExpValue;
+    // Derived indices borrow nodes from this session only. A copied session
+    // must rebuild them against its own lists on the next read.
+    struct LookupCache {
+        LookupCache() = default;
+        LookupCache(const LookupCache&) {}
+        LookupCache& operator=(const LookupCache&) {
+            inventory.reset();
+            skills.reset();
+            return *this;
+        }
+        std::optional<std::unordered_map<unsigned, const ITEM_INFO*>> inventory;
+        std::optional<std::unordered_map<int, const PLAYER_SKILL_INFO*>> skills;
+    };
+    mutable LookupCache m_lookup;
     std::list<ITEM_INFO> m_inventoryItems;
     std::list<ITEM_INFO> m_storageItems;
     std::array<std::optional<std::size_t>, 2> m_storageListRows{};

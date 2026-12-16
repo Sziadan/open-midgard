@@ -4,6 +4,58 @@ void InventoryItemFieldsReplay()
         "PK09-selected-20080910-inventory-item-list-fields",
         "ProcessGameModePacketLoop -> TryReadPacket -> production router -> inventory handlers");
 
+    // Warm each lookup before mutation so stale results cannot hide behind
+    // the initial lazy build. Duplicate IDs must retain list precedence.
+    {
+        CSession session;
+        ITEM_INFO item{};
+        item.SetItemId(501);
+        item.m_num = 1;
+        item.m_itemIndex = 1;
+        item.m_wearLocation = 2;
+        session.SetInventoryItem(item);
+        auto expect = [&](unsigned index) {
+            const auto* found = session.GetInventoryItemByItemId(501);
+            Require(index ? found && found->m_itemIndex == index : !found, "inventory lookup precedence");
+        };
+        expect(1);
+        item.m_itemIndex = 2;
+        item.m_wearLocation = 0;
+        session.AddInventoryItem(item);
+        expect(2);
+        session.ClearInventoryWearLocationMask(2, 0);
+        expect(1);
+        session.SetInventoryItemWearLocation(1, 2);
+        expect(2);
+        session.RemoveInventoryItem(2, 1);
+        expect(1);
+        item.m_itemIndex = 1;
+        item.m_num = 0;
+        session.SetInventoryItem(item);
+        expect(0);
+        item.m_num = 2;
+        session.AddInventoryItem(item);
+        expect(1);
+        item.SetItemId(502);
+        session.ReplaceInventoryCategory(false, {item});
+        expect(0);
+        Require(session.GetInventoryItemByItemId(502) != nullptr, "replacement missing");
+        session.ClearInventoryItems();
+        Require(!session.GetInventoryItemByItemId(502), "cleared inventory still indexed");
+
+        PLAYER_SKILL_INFO skill{};
+        skill.SKID = 28;
+        Require(!session.GetSkillItemBySkillId(28), "unexpected initial skill");
+        session.SetSkillItem(skill);
+        Require(session.GetSkillItemBySkillId(28) != nullptr, "new skill missing");
+        skill.level = 3;
+        session.SetSkillItem(skill);
+        const auto* updated = session.GetSkillItemBySkillId(28);
+        Require(updated && updated->level == 3, "stale skill level");
+        session.ClearSkillItems();
+        Require(!session.GetSkillItemBySkillId(28), "cleared skill still indexed");
+    }
+
     struct StateRestore {
         std::vector<ITEM_INFO> inventory{g_session.GetInventoryItems().begin(), g_session.GetInventoryItems().end()};
         ro::commerce::State commerce = ro::commerce::state;

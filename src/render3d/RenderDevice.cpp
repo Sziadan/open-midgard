@@ -6588,12 +6588,10 @@ private:
             m_postPipelineLayout = VK_NULL_HANDLE;
         }
         if (m_device != VK_NULL_HANDLE) {
-            for (const SamplerCacheEntry& entry : m_samplerCache) {
-                if (entry.sampler != VK_NULL_HANDLE) {
-                    vkDestroySampler(m_device, entry.sampler, nullptr);
-                }
+            for (auto& sampler : m_samplerCache) {
+                if (sampler != VK_NULL_HANDLE) vkDestroySampler(m_device, sampler, nullptr);
+                sampler = VK_NULL_HANDLE;
             }
-            m_samplerCache.clear();
         }
         if (m_device != VK_NULL_HANDLE && m_sampler != VK_NULL_HANDLE) {
             vkDestroySampler(m_device, m_sampler, nullptr);
@@ -6799,6 +6797,7 @@ private:
             }
         }
         m_pipelines.clear();
+        m_recentPipeline = 0;
     }
 
     VkPipeline GetPipelineState(bool isLightmap, VkPrimitiveTopology topology)
@@ -6814,16 +6813,24 @@ private:
         const VkBool32 depthWriteEnable = m_pipelineState.depthWriteEnable ? VK_TRUE : VK_FALSE;
         const VkCullModeFlags cullMode = ConvertCullModeVk(m_pipelineState.cullMode);
 
-        for (const PipelineEntry& entry : m_pipelines) {
-            if (entry.isLightmap == isLightmap
+        const auto matches = [&](const PipelineEntry& entry) {
+            return entry.isLightmap == isLightmap
                 && entry.topology == topology
                 && entry.blendEnable == blendEnable
                 && entry.srcBlend == srcBlend
                 && entry.dstBlend == dstBlend
                 && entry.depthEnable == depthEnable
                 && entry.depthWriteEnable == depthWriteEnable
-                && entry.cullMode == cullMode) {
-                return entry.pipeline;
+                && entry.cullMode == cullMode;
+        };
+        // Most consecutive draws share a pipeline. Use an index so vector
+        // growth cannot invalidate the fast path.
+        if (!m_pipelines.empty() && matches(m_pipelines[m_recentPipeline]))
+            return m_pipelines[m_recentPipeline].pipeline;
+        for (size_t i = 0; i < m_pipelines.size(); ++i) {
+            if (matches(m_pipelines[i])) {
+                m_recentPipeline = i;
+                return m_pipelines[i].pipeline;
             }
         }
 
@@ -6952,6 +6959,7 @@ private:
             return VK_NULL_HANDLE;
         }
 
+        m_recentPipeline = m_pipelines.size();
         m_pipelines.push_back({ isLightmap, topology, blendEnable, srcBlend, dstBlend, depthEnable, depthWriteEnable, cullMode, pipeline });
         return pipeline;
     }
@@ -7561,14 +7569,6 @@ private:
         size_t next;
     };
 
-    struct SamplerCacheEntry {
-        VkFilter minFilter;
-        VkFilter magFilter;
-        VkSamplerMipmapMode mipmapMode;
-        VkSamplerAddressMode address;
-        VkSampler sampler;
-    };
-
     VkSampler GetSamplerState()
     {
         const ModernTextureStageState& stage0 = m_pipelineState.textureStages[0];
@@ -7580,14 +7580,11 @@ private:
 
         const VkSamplerAddressMode address = stage0.address == D3DTADDRESS_CLAMP
             ? VK_SAMPLER_ADDRESS_MODE_CLAMP_TO_EDGE : VK_SAMPLER_ADDRESS_MODE_REPEAT;
-        for (const SamplerCacheEntry& entry : m_samplerCache) {
-            if (entry.minFilter == filter
-                && entry.magFilter == filter
-                && entry.mipmapMode == mipmapMode
-                && entry.address == address) {
-                return entry.sampler;
-            }
-        }
+        // Min/mag share a filter. Each of the three effective choices is binary.
+        const unsigned key = (pointSample ? 1u : 0u)
+            | (mipmapMode == VK_SAMPLER_MIPMAP_MODE_LINEAR ? 2u : 0u)
+            | (address == VK_SAMPLER_ADDRESS_MODE_CLAMP_TO_EDGE ? 4u : 0u);
+        if (m_samplerCache[key] != VK_NULL_HANDLE) return m_samplerCache[key];
 
         VkSamplerCreateInfo samplerInfo{};
         samplerInfo.sType = VK_STRUCTURE_TYPE_SAMPLER_CREATE_INFO;
@@ -7607,7 +7604,7 @@ private:
             return VK_NULL_HANDLE;
         }
 
-        m_samplerCache.push_back({ filter, filter, mipmapMode, address, sampler });
+        m_samplerCache[key] = sampler;
         return sampler;
     }
 
@@ -9956,7 +9953,8 @@ private:
     std::array<size_t, 256> m_descriptorBuckets{};
     VkPipeline m_lastDrawPipeline = VK_NULL_HANDLE;
     VkDescriptorSet m_lastDrawSet = VK_NULL_HANDLE;
-    std::vector<SamplerCacheEntry> m_samplerCache;
+    std::array<VkSampler, 8> m_samplerCache{};
+    size_t m_recentPipeline = 0;
     std::vector<PipelineEntry> m_pipelines;
     std::vector<UploadPage> m_textureUploadPages;
     std::vector<UploadPage> m_vertexUploadPages;

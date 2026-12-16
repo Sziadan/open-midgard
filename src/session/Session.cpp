@@ -21,6 +21,7 @@
 #include <cstring>
 #include <cstdio>
 #include <limits>
+#include <unordered_set>
 #include <mmsystem.h>
 
 namespace {
@@ -1433,7 +1434,7 @@ void CSession::SetSelectedCharacterAppearance(const CHARACTER_INFO& info)
         static_cast<u16>(info.sp), static_cast<u16>(info.maxsp) };
     m_hasSelectedCharacterInfo = true;
     SetStatusPoints(info.sppoint);
-    m_skillItems.clear();
+    ClearSkillItems();
     ClearActiveStatusIcons();
     m_hasBaseExpValue = false;
     m_hasNextBaseExpValue = false;
@@ -1558,6 +1559,7 @@ bool CSession::TryGetJobExpPercent(int* outPercent) const
 
 void CSession::ClearInventoryItems()
 {
+    m_lookup.inventory.reset();
     m_inventoryItems.clear();
 }
 
@@ -1565,12 +1567,21 @@ namespace {
 bool ReplaceItemCategory(std::list<ITEM_INFO>& current, bool equipment, std::list<ITEM_INFO>& items)
 {
     bool replacedWornEquipment = false;
+    // Tiny snapshots are faster to scan than to allocate a hash table for.
+    std::unordered_set<unsigned> incoming;
+    if (!items.empty() && current.size() > 1024 / items.size()) {
+        incoming.reserve(items.size());
+        for (const auto& item : items) incoming.insert(item.m_itemIndex);
+    }
+    const auto reusedIndex = [&](unsigned index) {
+        if (!incoming.empty()) return incoming.count(index) != 0;
+        return std::any_of(items.begin(), items.end(), [&](const ITEM_INFO& item) {
+            return item.m_itemIndex == index;
+        });
+    };
     for (auto it = current.begin(); it != current.end(); ) {
         const bool wasEquipment = ro::item_snapshot::IsEquipmentType(it->m_itemType);
-        const bool reusedIndex = std::any_of(items.begin(), items.end(), [&](const ITEM_INFO& item) {
-            return item.m_itemIndex == it->m_itemIndex;
-        });
-        if (wasEquipment == equipment || reusedIndex) {
+        if (wasEquipment == equipment || reusedIndex(it->m_itemIndex)) {
             replacedWornEquipment |= wasEquipment && it->m_wearLocation != 0;
             it = current.erase(it);
         } else {
@@ -1584,6 +1595,7 @@ bool ReplaceItemCategory(std::list<ITEM_INFO>& current, bool equipment, std::lis
 
 bool CSession::ReplaceInventoryCategory(bool equipment, std::list<ITEM_INFO> items)
 {
+    m_lookup.inventory.reset();
     return ReplaceItemCategory(m_inventoryItems, equipment, items);
 }
 
@@ -1601,6 +1613,7 @@ void CSession::ClearStorageItems()
 
 void CSession::ClearSkillItems()
 {
+    m_lookup.skills.reset();
     m_skillItems.clear();
 }
 
@@ -1752,6 +1765,7 @@ void CSession::ClearMercSkillItems()
 
 void CSession::SetInventoryItem(const ITEM_INFO& itemInfo)
 {
+    m_lookup.inventory.reset();
     auto it = std::find_if(m_inventoryItems.begin(), m_inventoryItems.end(), [&](const ITEM_INFO& existing) {
         return existing.m_itemIndex == itemInfo.m_itemIndex;
     });
@@ -1828,6 +1842,7 @@ void ClearPetEggLinkAtSlot(ro::pet::Status& pet, unsigned int index)
 
 void CSession::AddInventoryItem(const ITEM_INFO& itemInfo)
 {
+    m_lookup.inventory.reset();
     auto it = std::find_if(m_inventoryItems.begin(), m_inventoryItems.end(), [&](const ITEM_INFO& existing) {
         return existing.m_itemIndex == itemInfo.m_itemIndex;
     });
@@ -1856,6 +1871,7 @@ void CSession::SetSkillItem(const PLAYER_SKILL_INFO& skillInfo)
     }
 
     m_skillItems.push_back(skillInfo);
+    if (m_lookup.skills) m_lookup.skills->emplace(skillInfo.SKID, &m_skillItems.back());
 }
 
 bool CSession::AddTemporarySkillItem(const PLAYER_SKILL_INFO& skillInfo)
@@ -1929,6 +1945,7 @@ void CSession::RemoveInventoryItem(unsigned int itemIndex, int amount)
             continue;
         }
 
+        m_lookup.inventory.reset();
         if (amount <= 0 || it->m_num <= amount) {
             ClearPetEggLinkAtSlot(m_petStatus, itemIndex);
             m_inventoryItems.erase(it);
@@ -1963,6 +1980,7 @@ bool CSession::SetInventoryItemWearLocation(unsigned int itemIndex, int wearLoca
             continue;
         }
 
+        m_lookup.inventory.reset();
         item.m_wearLocation = wearLocation;
         return true;
     }
@@ -1984,6 +2002,7 @@ void CSession::ClearInventoryWearLocationMask(int wearMask, unsigned int exceptI
             continue;
         }
 
+        m_lookup.inventory.reset();
         item.m_wearLocation &= ~wearMask;
     }
 }
@@ -2093,19 +2112,22 @@ const ITEM_INFO* CSession::GetInventoryItemByIndex(unsigned int itemIndex) const
 
 const ITEM_INFO* CSession::GetInventoryItemByItemId(unsigned int itemId) const
 {
-    const ITEM_INFO* bestMatch = nullptr;
-    for (const ITEM_INFO& item : m_inventoryItems) {
-        if (item.GetItemId() != itemId || item.m_num <= 0) {
-            continue;
+    if (!m_lookup.inventory) {
+        // Preserve list order within each group. A carried stack takes
+        // precedence over the first worn match, even if it occurs later.
+        std::unordered_map<unsigned, const ITEM_INFO*> index;
+        index.reserve(m_inventoryItems.size());
+        for (const auto& item : m_inventoryItems) {
+            if (item.m_num <= 0) continue;
+            auto [it, inserted] = index.emplace(item.GetItemId(), &item);
+            if (!inserted && it->second->m_wearLocation && !item.m_wearLocation)
+                it->second = &item;
         }
-        if (item.m_wearLocation == 0) {
-            return &item;
-        }
-        if (!bestMatch) {
-            bestMatch = &item;
-        }
+        m_lookup.inventory.emplace(std::move(index));
     }
-    return bestMatch;
+    const auto& index = *m_lookup.inventory;
+    const auto it = index.find(itemId);
+    return it == index.end() ? nullptr : it->second;
 }
 
 const std::list<ITEM_INFO>& CSession::GetStorageItems() const
@@ -2175,12 +2197,15 @@ const std::list<PLAYER_SKILL_INFO>& CSession::GetMercSkillItems() const
 
 const PLAYER_SKILL_INFO* CSession::GetSkillItemBySkillId(int skillId) const
 {
-    for (const PLAYER_SKILL_INFO& skill : m_skillItems) {
-        if (skill.SKID == skillId) {
-            return &skill;
-        }
+    if (!m_lookup.skills) {
+        std::unordered_map<int, const PLAYER_SKILL_INFO*> index;
+        index.reserve(m_skillItems.size());
+        for (const auto& skill : m_skillItems) index.emplace(skill.SKID, &skill);
+        m_lookup.skills.emplace(std::move(index));
     }
-    return nullptr;
+    const auto& index = *m_lookup.skills;
+    const auto it = index.find(skillId);
+    return it == index.end() ? nullptr : it->second;
 }
 
 const PLAYER_SKILL_INFO* CSession::GetTemporarySkillItemBySkillId(int skillId) const

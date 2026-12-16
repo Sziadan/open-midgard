@@ -1,5 +1,7 @@
 #pragma once
 
+#include <vector>
+
 struct StatusStateIconEntry {
     int priority;
     int status;
@@ -16,24 +18,28 @@ static inline bool StatusStateIconUsesSpecialJob(int job)
     return job >= 4046 && job <= 4049;
 }
 
-static inline const StatusStateIconEntry* FindStatusStateIcon(int priority, int status)
-{
-    for (const StatusStateIconEntry& entry : kStatusStateIconEntries) {
-        if (entry.priority == priority && entry.status == status) {
-            return &entry;
-        }
-    }
-    return nullptr;
-}
-
+// Keep the generated table's first match, including status-only queries.
+// Build once from the source table so additions do not need a second catalog.
 static inline const StatusStateIconEntry* FindStatusStateIconByStatus(int status)
 {
-    for (const StatusStateIconEntry& entry : kStatusStateIconEntries) {
-        if (entry.status == status) {
-            return &entry;
+    static const auto byStatus = [] {
+        std::vector<const StatusStateIconEntry*> result;
+        for (const auto& entry : kStatusStateIconEntries) {
+            if (entry.status < 0) continue;
+            const auto id = static_cast<unsigned>(entry.status);
+            if (id >= result.size()) result.resize(id + 1);
+            if (!result[id]) result[id] = &entry;
         }
-    }
-    return nullptr;
+        return result;
+    }();
+    const auto id = static_cast<unsigned>(status);
+    return id < byStatus.size() ? byStatus[id] : nullptr;
+}
+
+static inline const StatusStateIconEntry* FindStatusStateIcon(int priority, int status)
+{
+    const auto* entry = FindStatusStateIconByStatus(status);
+    return entry && entry->priority == priority ? entry : nullptr;
 }
 
 static inline const char* StatusStateIconFilePath(const StatusStateIconEntry* entry, int job)
