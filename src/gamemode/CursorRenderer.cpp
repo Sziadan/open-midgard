@@ -95,7 +95,7 @@ POINT s_cachedClientCursorPos{};
 
 unsigned int PremultiplyCursorColor(unsigned int color);
 void AlphaBlendCursorPixel(unsigned int& dst, unsigned int src);
-bool BuildFallbackCursorPixels(std::vector<unsigned int>* outPixels);
+const std::vector<unsigned int>& FallbackCursorPixels();
 bool ComputeVisibleDragPreviewBounds(const DragPreviewPixels& preview, DragPreviewBounds* outBounds);
 bool GetDragPreviewDrawBounds(RECT* outBounds);
 
@@ -137,39 +137,34 @@ void DrawFallbackCursorAt(HDC hdc, int x, int y)
         return;
     }
 
-    std::vector<unsigned int> pixels;
-    if (!BuildFallbackCursorPixels(&pixels) || pixels.empty()) {
-        return;
-    }
+    const auto& pixels = FallbackCursorPixels();
 
     AlphaBlendArgbToHdc(hdc, x, y, kFallbackCursorWidth, kFallbackCursorHeight, pixels.data(), kFallbackCursorWidth, kFallbackCursorHeight);
 }
 
-bool BuildFallbackCursorPixels(std::vector<unsigned int>* outPixels)
+const std::vector<unsigned int>& FallbackCursorPixels()
 {
-    if (!outPixels) {
-        return false;
-    }
+    static const auto image = [] {
+        std::vector<unsigned int> pixels(static_cast<size_t>(kFallbackCursorWidth) * kFallbackCursorHeight, 0u);
+        for (int row = 0; row < kFallbackCursorHeight; ++row) {
+            const char* maskRow = kFallbackCursorMask[row];
+            for (int col = 0; maskRow[col] != '\0'; ++col) {
+                unsigned int srcColor = 0u;
+                if (maskRow[col] == 'X') {
+                    srcColor = kFallbackCursorOutlineColor;
+                } else if (maskRow[col] == 'O') {
+                    srcColor = kFallbackCursorFillColor;
+                } else {
+                    continue;
+                }
 
-    outPixels->assign(static_cast<size_t>(kFallbackCursorWidth) * static_cast<size_t>(kFallbackCursorHeight), 0u);
-    for (int row = 0; row < kFallbackCursorHeight; ++row) {
-        const char* maskRow = kFallbackCursorMask[row];
-        for (int col = 0; maskRow[col] != '\0'; ++col) {
-            unsigned int srcColor = 0u;
-            if (maskRow[col] == 'X') {
-                srcColor = kFallbackCursorOutlineColor;
-            } else if (maskRow[col] == 'O') {
-                srcColor = kFallbackCursorFillColor;
-            } else {
-                continue;
+                pixels[static_cast<size_t>(row) * static_cast<size_t>(kFallbackCursorWidth) + static_cast<size_t>(col)] =
+                    PremultiplyCursorColor(srcColor);
             }
-
-            (*outPixels)[static_cast<size_t>(row) * static_cast<size_t>(kFallbackCursorWidth) + static_cast<size_t>(col)] =
-                PremultiplyCursorColor(srcColor);
         }
-    }
-
-    return true;
+        return pixels;
+    }();
+    return image;
 }
 
 bool DrawFallbackCursorToArgb(unsigned int* dest, int destW, int destH, int x, int y)
@@ -178,10 +173,7 @@ bool DrawFallbackCursorToArgb(unsigned int* dest, int destW, int destH, int x, i
         return false;
     }
 
-    std::vector<unsigned int> pixels;
-    if (!BuildFallbackCursorPixels(&pixels) || pixels.empty()) {
-        return false;
-    }
+    const auto& pixels = FallbackCursorPixels();
 
     for (int row = 0; row < kFallbackCursorHeight; ++row) {
         for (int col = 0; col < kFallbackCursorWidth; ++col) {
@@ -271,24 +263,26 @@ bool ResolveDragPreviewCacheKey(const DRAG_INFO& dragInfo, unsigned long long* o
     return false;
 }
 
-bool LoadDragPreviewPixels(const DRAG_INFO& dragInfo, DragPreviewPixels* outPreview)
+struct PreparedDragPreview {
+    std::vector<unsigned int> pixels;
+    DragPreviewBounds bounds;
+};
+
+bool BuildScaledDragPreviewPixels(const DragPreviewPixels& preview, std::vector<unsigned int>* outPixels);
+
+const PreparedDragPreview* GetDragPreview()
 {
-    if (!outPreview) {
-        return false;
-    }
-
-    static std::unordered_map<unsigned long long, DragPreviewPixels> s_dragPreviewCache;
-
+    const CGameMode* gameMode = g_modeMgr.GetCurrentGameMode();
+    if (!gameMode || gameMode->m_dragType == static_cast<int>(DragType::None)) return nullptr;
+    const auto& dragInfo = gameMode->m_dragInfo;
     unsigned long long cacheKey = 0;
-    if (!ResolveDragPreviewCacheKey(dragInfo, &cacheKey)) {
-        return false;
-    }
+    if (!ResolveDragPreviewCacheKey(dragInfo, &cacheKey)) return nullptr;
 
-    const auto found = s_dragPreviewCache.find(cacheKey);
-    if (found != s_dragPreviewCache.end()) {
-        *outPreview = found->second;
-        return !outPreview->pixels.empty();
-    }
+    // Cache the final premultiplied image and its visible extent together.
+    // Repeated bounds checks and both drawing paths borrow the same entry.
+    static std::unordered_map<unsigned long long, PreparedDragPreview> cache;
+    const auto found = cache.find(cacheKey);
+    if (found != cache.end()) return found->second.pixels.empty() ? nullptr : &found->second;
 
     DragPreviewPixels preview{};
     std::string bitmapPath;
@@ -336,20 +330,22 @@ bool LoadDragPreviewPixels(const DRAG_INFO& dragInfo, DragPreviewPixels* outPrev
         }
     }
 
-    s_dragPreviewCache[cacheKey] = preview;
-    *outPreview = preview;
-    return !outPreview->pixels.empty();
+    DragPreviewPixels scaled{};
+    scaled.width = scaled.height = kDragPreviewSize;
+    if (preview.preparedItem) scaled.pixels = std::move(preview.pixels);
+    else BuildScaledDragPreviewPixels(preview, &scaled.pixels);
+
+    PreparedDragPreview prepared{};
+    if (ComputeVisibleDragPreviewBounds(scaled, &prepared.bounds))
+        prepared.pixels = std::move(scaled.pixels);
+    const auto& stored = cache.emplace(cacheKey, std::move(prepared)).first->second;
+    return stored.pixels.empty() ? nullptr : &stored;
 }
 
 bool BuildScaledDragPreviewPixels(const DragPreviewPixels& preview, std::vector<unsigned int>* outPixels)
 {
     if (!outPixels || preview.width <= 0 || preview.height <= 0 || preview.pixels.empty()) {
         return false;
-    }
-
-    if (preview.preparedItem) {
-        *outPixels = preview.pixels;
-        return true;
     }
 
     DragPreviewBounds visibleBounds{};
@@ -448,33 +444,9 @@ bool GetDragPreviewDrawBounds(RECT* outBounds)
         return false;
     }
 
-    const CGameMode* gameMode = g_modeMgr.GetCurrentGameMode();
-    if (!gameMode || gameMode->m_dragType == static_cast<int>(DragType::None)) {
-        return false;
-    }
-
-    DragPreviewPixels preview{};
-    if (!LoadDragPreviewPixels(gameMode->m_dragInfo, &preview)
-        || preview.width <= 0
-        || preview.height <= 0
-        || preview.pixels.empty()) {
-        return false;
-    }
-
-    std::vector<unsigned int> scaledPixels;
-    if (!BuildScaledDragPreviewPixels(preview, &scaledPixels) || scaledPixels.empty()) {
-        return false;
-    }
-
-    DragPreviewPixels scaledPreview{};
-    scaledPreview.width = kDragPreviewSize;
-    scaledPreview.height = kDragPreviewSize;
-    scaledPreview.pixels = std::move(scaledPixels);
-
-    DragPreviewBounds visibleBounds{};
-    if (!ComputeVisibleDragPreviewBounds(scaledPreview, &visibleBounds)) {
-        return false;
-    }
+    const auto* preview = GetDragPreview();
+    if (!preview) return false;
+    const auto& visibleBounds = preview->bounds;
 
     outBounds->left = kDragPreviewOffsetX - (kDragPreviewSize / 2) + visibleBounds.left;
     outBounds->top = kDragPreviewOffsetY - (kDragPreviewSize / 2) + visibleBounds.top;
@@ -489,27 +461,15 @@ void DrawDragPreviewAt(HDC hdc, int x, int y)
         return;
     }
 
-    const CGameMode* gameMode = g_modeMgr.GetCurrentGameMode();
-    if (!gameMode || gameMode->m_dragType == static_cast<int>(DragType::None)) {
-        return;
-    }
-
-    DragPreviewPixels preview{};
-    if (!LoadDragPreviewPixels(gameMode->m_dragInfo, &preview)) {
-        return;
-    }
-
-    std::vector<unsigned int> scaledPixels;
-    if (!BuildScaledDragPreviewPixels(preview, &scaledPixels) || scaledPixels.empty()) {
-        return;
-    }
+    const auto* preview = GetDragPreview();
+    if (!preview) return;
 
     AlphaBlendArgbToHdc(hdc,
         x + kDragPreviewOffsetX - (kDragPreviewSize / 2),
         y + kDragPreviewOffsetY - (kDragPreviewSize / 2),
         kDragPreviewSize,
         kDragPreviewSize,
-        scaledPixels.data(),
+        preview->pixels.data(),
         kDragPreviewSize,
         kDragPreviewSize);
 }
@@ -520,23 +480,8 @@ bool DrawDragPreviewToArgb(unsigned int* dest, int destW, int destH, int x, int 
         return false;
     }
 
-    const CGameMode* gameMode = g_modeMgr.GetCurrentGameMode();
-    if (!gameMode || gameMode->m_dragType == static_cast<int>(DragType::None)) {
-        return false;
-    }
-
-    DragPreviewPixels preview{};
-    if (!LoadDragPreviewPixels(gameMode->m_dragInfo, &preview)
-        || preview.width <= 0
-        || preview.height <= 0
-        || preview.pixels.empty()) {
-        return false;
-    }
-
-    std::vector<unsigned int> scaledPixels;
-    if (!BuildScaledDragPreviewPixels(preview, &scaledPixels) || scaledPixels.empty()) {
-        return false;
-    }
+    const auto* preview = GetDragPreview();
+    if (!preview) return false;
 
     const int destLeft = x + kDragPreviewOffsetX - (kDragPreviewSize / 2);
     const int destTop = y + kDragPreviewOffsetY - (kDragPreviewSize / 2);
@@ -554,7 +499,7 @@ bool DrawDragPreviewToArgb(unsigned int* dest, int destW, int destH, int x, int 
 
             AlphaBlendCursorPixel(
                 dest[static_cast<size_t>(destY) * static_cast<size_t>(destW) + static_cast<size_t>(destX)],
-                scaledPixels[static_cast<size_t>(dy) * static_cast<size_t>(kDragPreviewSize) + static_cast<size_t>(dx)]);
+                preview->pixels[static_cast<size_t>(dy) * static_cast<size_t>(kDragPreviewSize) + static_cast<size_t>(dx)]);
         }
     }
 
@@ -838,117 +783,31 @@ bool DrawCursorMotionToArgb(unsigned int* dest,
     return true;
 }
 
+const CMotion* ResolveCursorMotion(CActRes* actRes, int action, u32 elapsed, u32& token)
+{
+    token = 0;
+    if (!actRes) return nullptr;
+    if (action < 0 || action >= static_cast<int>(actRes->actions.size())) action = 0;
+
+    const int motionCount = actRes->GetMotionCount(action);
+    if (motionCount <= 0) {
+        token = static_cast<u32>(action & 0xFFFF);
+        return nullptr;
+    }
+    const float stateTicks = static_cast<float>(elapsed) * 0.041666668f;
+    const float motionDelay = (std::max)(0.0001f, actRes->GetDelay(action));
+    const int motionIndex = static_cast<int>(stateTicks / motionDelay) % motionCount;
+    token = (static_cast<u32>(action & 0xFFFF) << 16) | static_cast<u32>(motionIndex & 0xFFFF);
+    return actRes->GetMotion(action, motionIndex);
+}
+
 bool DrawResolvedCursorActionAt(HDC hdc, int x, int y, int cursorActNum, u32 mouseAnimStartTick, const CursorResCache& cache)
 {
     CActRes* actRes = cache.resolved ? g_resMgr.GetAs<CActRes>(cache.actName.c_str()) : nullptr;
     CSprRes* sprRes = cache.resolved ? g_resMgr.GetAs<CSprRes>(cache.sprName.c_str()) : nullptr;
-    if (!actRes || !sprRes) {
-        return false;
-    }
-
-    int action = cursorActNum;
-    if (action < 0 || action >= static_cast<int>(actRes->actions.size())) {
-        action = 0;
-    }
-
-    const int motionCount = actRes->GetMotionCount(action);
-    if (motionCount <= 0) {
-        return false;
-    }
-
-    const unsigned int elapsed = GetTickCount() - mouseAnimStartTick;
-    const float stateTicks = static_cast<float>(elapsed) * 0.041666668f;
-    const float motionDelay = (std::max)(0.0001f, actRes->GetDelay(action));
-    const int motionIndex = static_cast<int>(stateTicks / motionDelay) % motionCount;
-    const CMotion* motion = actRes->GetMotion(action, motionIndex);
-    return motion ? DrawCursorMotionToHdc(hdc, x, y, sprRes, motion, sprRes->m_pal, 0xFAFFFFFFu) : false;
-}
-
-bool DrawResolvedCursorActionToArgb(unsigned int* dest,
-    int destW,
-    int destH,
-    int x,
-    int y,
-    int cursorActNum,
-    u32 mouseAnimStartTick,
-    const CursorResCache& cache)
-{
-    CSprRes* sprRes = cache.resolved ? g_resMgr.GetAs<CSprRes>(cache.sprName.c_str()) : nullptr;
-    CActRes* actRes = cache.resolved ? g_resMgr.GetAs<CActRes>(cache.actName.c_str()) : nullptr;
-    if (!actRes || !sprRes) {
-        return false;
-    }
-
-    int action = cursorActNum;
-    if (action < 0 || action >= static_cast<int>(actRes->actions.size())) {
-        action = 0;
-    }
-
-    const int motionCount = actRes->GetMotionCount(action);
-    if (motionCount <= 0) {
-        return false;
-    }
-
-    const unsigned int elapsed = GetTickCount() - mouseAnimStartTick;
-    const float stateTicks = static_cast<float>(elapsed) * 0.041666668f;
-    const float motionDelay = (std::max)(0.0001f, actRes->GetDelay(action));
-    const int motionIndex = static_cast<int>(stateTicks / motionDelay) % motionCount;
-    const CMotion* motion = actRes->GetMotion(action, motionIndex);
-    return motion ? DrawCursorMotionToArgb(dest, destW, destH, x, y, sprRes, motion, sprRes->m_pal, 0xFAFFFFFFu) : false;
-}
-
-bool GetResolvedCursorActionBounds(int cursorActNum, u32 mouseAnimStartTick, const CursorResCache& cache, RECT* outBounds)
-{
-    if (!outBounds) {
-        return false;
-    }
-
-    CSprRes* sprRes = cache.resolved ? g_resMgr.GetAs<CSprRes>(cache.sprName.c_str()) : nullptr;
-    CActRes* actRes = cache.resolved ? g_resMgr.GetAs<CActRes>(cache.actName.c_str()) : nullptr;
-    if (!actRes || !sprRes) {
-        return false;
-    }
-
-    int action = cursorActNum;
-    if (action < 0 || action >= static_cast<int>(actRes->actions.size())) {
-        action = 0;
-    }
-
-    const int motionCount = actRes->GetMotionCount(action);
-    if (motionCount <= 0) {
-        return false;
-    }
-
-    const unsigned int elapsed = GetTickCount() - mouseAnimStartTick;
-    const float stateTicks = static_cast<float>(elapsed) * 0.041666668f;
-    const float motionDelay = (std::max)(0.0001f, actRes->GetDelay(action));
-    const int motionIndex = static_cast<int>(stateTicks / motionDelay) % motionCount;
-    const CMotion* motion = actRes->GetMotion(action, motionIndex);
-    return motion ? ComputeCursorMotionBounds(sprRes, motion, outBounds) : false;
-}
-
-u32 GetCursorActionVisualFrame(int cursorActNum, u32 mouseAnimStartTick, const CursorResCache& cache)
-{
-    CActRes* actRes = cache.resolved ? g_resMgr.GetAs<CActRes>(cache.actName.c_str()) : nullptr;
-    if (!actRes) {
-        return 0u;
-    }
-
-    int action = cursorActNum;
-    if (action < 0 || action >= static_cast<int>(actRes->actions.size())) {
-        action = 0;
-    }
-
-    const int motionCount = actRes->GetMotionCount(action);
-    if (motionCount <= 0) {
-        return static_cast<u32>(action & 0xFFFF);
-    }
-
-    const unsigned int elapsed = GetTickCount() - mouseAnimStartTick;
-    const float stateTicks = static_cast<float>(elapsed) * 0.041666668f;
-    const float motionDelay = (std::max)(0.0001f, actRes->GetDelay(action));
-    const int motionIndex = static_cast<int>(stateTicks / motionDelay) % motionCount;
-    return (static_cast<u32>(action & 0xFFFF) << 16) | static_cast<u32>(motionIndex & 0xFFFF);
+    u32 token;
+    const auto* motion = ResolveCursorMotion(actRes, cursorActNum, GetTickCount() - mouseAnimStartTick, token);
+    return motion && sprRes && DrawCursorMotionToHdc(hdc, x, y, sprRes, motion, sprRes->m_pal, 0xFAFFFFFFu);
 }
 
 } // namespace
@@ -995,7 +854,7 @@ bool DrawModeCursorAtToHdc(HDC hdc, int x, int y, int cursorActNum, u32 mouseAni
     return drewCustomCursor;
 }
 
-bool DrawModeCursorAtToArgb(unsigned int* dest, int destW, int destH, int x, int y, int cursorActNum, u32 mouseAnimStartTick)
+bool DrawModeCursorFrameToArgb(unsigned int* dest, int destW, int destH, int x, int y, int cursorActNum, u32 elapsed)
 {
     if (!dest || destW <= 0 || destH <= 0 || !g_hMainWnd) {
         return false;
@@ -1010,13 +869,17 @@ bool DrawModeCursorAtToArgb(unsigned int* dest, int destW, int destH, int x, int
 
     DrawDragPreviewToArgb(dest, destW, destH, x, y);
 
+    CSprRes* spr = s_cache.resolved ? g_resMgr.GetAs<CSprRes>(s_cache.sprName.c_str()) : nullptr;
+    CActRes* act = s_cache.resolved ? g_resMgr.GetAs<CActRes>(s_cache.actName.c_str()) : nullptr;
+    const auto draw = [&](int action) {
+        u32 token;
+        const auto* motion = ResolveCursorMotion(act, action, elapsed, token);
+        return motion && spr && DrawCursorMotionToArgb(dest, destW, destH, x, y, spr, motion, spr->m_pal, 0xFAFFFFFFu);
+    };
     bool drewCustomCursor = false;
-    if (cursorActNum == static_cast<int>(CursorAction::Forbidden)) {
-        drewCustomCursor = DrawResolvedCursorActionToArgb(dest, destW, destH, x, y, static_cast<int>(CursorAction::Arrow), mouseAnimStartTick, s_cache);
-        drewCustomCursor = DrawResolvedCursorActionToArgb(dest, destW, destH, x, y, cursorActNum, mouseAnimStartTick, s_cache) || drewCustomCursor;
-    } else {
-        drewCustomCursor = DrawResolvedCursorActionToArgb(dest, destW, destH, x, y, cursorActNum, mouseAnimStartTick, s_cache);
-    }
+    if (cursorActNum == static_cast<int>(CursorAction::Forbidden))
+        drewCustomCursor = draw(static_cast<int>(CursorAction::Arrow));
+    drewCustomCursor = draw(cursorActNum) || drewCustomCursor;
 
     if (!drewCustomCursor) {
         drewCustomCursor = DrawFallbackCursorToArgb(dest, destW, destH, x, y);
@@ -1049,7 +912,7 @@ bool GetModeCursorClientPos(POINT* outPoint)
     return true;
 }
 
-bool GetModeCursorDrawBounds(int cursorActNum, u32 mouseAnimStartTick, RECT* outBounds)
+bool GetModeCursorDrawBounds(int cursorActNum, u32 mouseAnimStartTick, RECT* outBounds, ModeCursorFrame& frame)
 {
     if (!outBounds) {
         return false;
@@ -1062,16 +925,23 @@ bool GetModeCursorDrawBounds(int cursorActNum, u32 mouseAnimStartTick, RECT* out
         s_cacheInit = true;
     }
 
+    // Sample animation time once. Bounds, the texture key and the pixels
+    // must describe the same motion, even on a frame transition.
+    CSprRes* spr = s_cache.resolved ? g_resMgr.GetAs<CSprRes>(s_cache.sprName.c_str()) : nullptr;
+    CActRes* act = s_cache.resolved ? g_resMgr.GetAs<CActRes>(s_cache.actName.c_str()) : nullptr;
+    frame.elapsed = GetTickCount() - mouseAnimStartTick;
+    const auto measure = [&](int action, RECT& bounds, u32& token) {
+        const auto* motion = ResolveCursorMotion(act, action, frame.elapsed, token);
+        return motion && ComputeCursorMotionBounds(spr, motion, &bounds);
+    };
     RECT cursorBounds{};
     bool hasCursorBounds = false;
-
     if (cursorActNum == static_cast<int>(CursorAction::Forbidden)) {
-        RECT arrowBounds{};
-        RECT forbiddenBounds{};
-        const bool hasArrowBounds =
-            GetResolvedCursorActionBounds(static_cast<int>(CursorAction::Arrow), mouseAnimStartTick, s_cache, &arrowBounds);
-        const bool hasForbiddenBounds =
-            GetResolvedCursorActionBounds(cursorActNum, mouseAnimStartTick, s_cache, &forbiddenBounds);
+        RECT arrowBounds{}, forbiddenBounds{};
+        u32 arrowFrame, forbiddenFrame;
+        const bool hasArrowBounds = measure(static_cast<int>(CursorAction::Arrow), arrowBounds, arrowFrame);
+        const bool hasForbiddenBounds = measure(cursorActNum, forbiddenBounds, forbiddenFrame);
+        frame.visualToken = (arrowFrame * 16777619u) ^ forbiddenFrame;
         if (hasArrowBounds || hasForbiddenBounds) {
             if (!hasArrowBounds) {
                 cursorBounds = forbiddenBounds;
@@ -1086,8 +956,9 @@ bool GetModeCursorDrawBounds(int cursorActNum, u32 mouseAnimStartTick, RECT* out
             hasCursorBounds = true;
         }
     } else {
-        hasCursorBounds = GetResolvedCursorActionBounds(cursorActNum, mouseAnimStartTick, s_cache, &cursorBounds);
+        hasCursorBounds = measure(cursorActNum, cursorBounds, frame.visualToken);
     }
+    frame.visualToken ^= GetDragPreviewVisualToken();
 
     RECT dragPreviewBounds{};
     const bool hasDragPreviewBounds = GetDragPreviewDrawBounds(&dragPreviewBounds);
@@ -1109,24 +980,6 @@ bool GetModeCursorDrawBounds(int cursorActNum, u32 mouseAnimStartTick, RECT* out
     outBounds->right = (std::max)(cursorBounds.right, dragPreviewBounds.right);
     outBounds->bottom = (std::max)(cursorBounds.bottom, dragPreviewBounds.bottom);
     return true;
-}
-
-u32 GetModeCursorVisualFrame(int cursorActNum, u32 mouseAnimStartTick)
-{
-    static bool s_cacheInit = false;
-    static CursorResCache s_cache{};
-    if (!s_cacheInit) {
-        s_cache = ResolveCursorResources();
-        s_cacheInit = true;
-    }
-
-    if (cursorActNum == static_cast<int>(CursorAction::Forbidden)) {
-        const u32 arrowFrame = GetCursorActionVisualFrame(static_cast<int>(CursorAction::Arrow), mouseAnimStartTick, s_cache);
-        const u32 forbiddenFrame = GetCursorActionVisualFrame(cursorActNum, mouseAnimStartTick, s_cache);
-        return ((arrowFrame * 16777619u) ^ forbiddenFrame) ^ GetDragPreviewVisualToken();
-    }
-
-    return GetCursorActionVisualFrame(cursorActNum, mouseAnimStartTick, s_cache) ^ GetDragPreviewVisualToken();
 }
 
 void DrawModeCursor(int cursorActNum, u32 mouseAnimStartTick)

@@ -393,6 +393,12 @@ bool TestAttrCellHit(const C3dAttr* attr,
     return true;
 }
 
+// A region that missed this exact ray can overlap the next search.
+// Keep this local to a single pick so camera and terrain changes are live.
+struct MissedCellRegion {
+    int minX = 0, maxX = -1, minY = 0, maxY = -1;
+};
+
 bool SearchAttrCellRegion(const C3dAttr* attr,
     const matrix& viewMatrix,
     int centerX,
@@ -402,7 +408,8 @@ bool SearchAttrCellRegion(const C3dAttr* attr,
     float screenY,
     float* ioBestDepth,
     int* ioBestX,
-    int* ioBestY)
+    int* ioBestY,
+    MissedCellRegion& previousMiss)
 {
     if (!attr || !ioBestDepth || !ioBestX || !ioBestY) {
         return false;
@@ -415,7 +422,9 @@ bool SearchAttrCellRegion(const C3dAttr* attr,
 
     bool found = false;
     for (int y = minY; y <= maxY; ++y) {
+        const bool overlap = y >= previousMiss.minY && y <= previousMiss.maxY;
         for (int x = minX; x <= maxX; ++x) {
+            if (overlap && x >= previousMiss.minX && x <= previousMiss.maxX) continue;
             float depth = 1.0f;
             if (!TestAttrCellHit(attr, viewMatrix, x, y, screenX, screenY, &depth)) {
                 continue;
@@ -430,6 +439,7 @@ bool SearchAttrCellRegion(const C3dAttr* attr,
         }
     }
 
+    if (!found) previousMiss = {minX, maxX, minY, maxY};
     return found;
 }
 
@@ -643,9 +653,10 @@ bool CView::ScreenToAttrCellUncached(int screenX, int screenY, int* outAttrX, in
     bool found = false;
     int bestX = -1;
     int bestY = -1;
+    MissedCellRegion previousMiss;
 
     if (m_hoverAttrX >= 0 && m_hoverAttrY >= 0) {
-        found = SearchAttrCellRegion(attr, m_viewMatrix, m_hoverAttrX, m_hoverAttrY, 4, px, py, &bestDepth, &bestX, &bestY);
+        found = SearchAttrCellRegion(attr, m_viewMatrix, m_hoverAttrX, m_hoverAttrY, 4, px, py, &bestDepth, &bestX, &bestY, previousMiss);
     }
 
     if (!found) {
@@ -681,7 +692,7 @@ bool CView::ScreenToAttrCellUncached(int screenX, int screenY, int* outAttrX, in
 
             lastCellX = cellX;
             lastCellY = cellY;
-            if (SearchAttrCellRegion(attr, m_viewMatrix, cellX, cellY, 1, px, py, &bestDepth, &bestX, &bestY)) {
+            if (SearchAttrCellRegion(attr, m_viewMatrix, cellX, cellY, 1, px, py, &bestDepth, &bestX, &bestY, previousMiss)) {
                 found = true;
                 break;
             }

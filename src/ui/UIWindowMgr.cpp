@@ -396,7 +396,8 @@ bool QueueMenuCursorOverlayQuadForCurrentMode()
     }
 
     RECT cursorBounds{};
-    const bool hasCustomBounds = GetModeCursorDrawBounds(cursorActNum, mouseAnimStartTick, &cursorBounds);
+    ModeCursorFrame cursorFrame{};
+    const bool hasCustomBounds = GetModeCursorDrawBounds(cursorActNum, mouseAnimStartTick, &cursorBounds, cursorFrame);
     const int textureWidth = hasCustomBounds ? (std::max)(1, static_cast<int>(cursorBounds.right - cursorBounds.left)) : 32;
     const int textureHeight = hasCustomBounds ? (std::max)(1, static_cast<int>(cursorBounds.bottom - cursorBounds.top)) : 32;
     const int drawOriginX = hasCustomBounds ? -(std::min)(0, static_cast<int>(cursorBounds.left)) : 0;
@@ -431,7 +432,7 @@ bool QueueMenuCursorOverlayQuadForCurrentMode()
     std::uint64_t cursorStateToken = 1469598103934665603ull;
     cursorStateToken ^= static_cast<std::uint64_t>(cursorActNum);
     cursorStateToken *= 1099511628211ull;
-    cursorStateToken ^= static_cast<std::uint64_t>(GetModeCursorVisualFrame(cursorActNum, mouseAnimStartTick));
+    cursorStateToken ^= static_cast<std::uint64_t>(cursorFrame.visualToken);
     cursorStateToken *= 1099511628211ull;
     cursorStateToken ^= static_cast<std::uint64_t>(static_cast<unsigned int>(textureWidth));
     cursorStateToken *= 1099511628211ull;
@@ -439,14 +440,14 @@ bool QueueMenuCursorOverlayQuadForCurrentMode()
     cursorStateToken *= 1099511628211ull;
     if (!s_cursorTextureValid || cursorStateToken != s_cursorStateToken) {
         std::fill(s_cursorComposePixels.begin(), s_cursorComposePixels.end(), 0u);
-        if (!DrawModeCursorAtToArgb(
+        if (!DrawModeCursorFrameToArgb(
                 s_cursorComposePixels.data(),
                 textureWidth,
                 textureHeight,
                 drawOriginX,
                 drawOriginY,
                 cursorActNum,
-                mouseAnimStartTick)) {
+                cursorFrame.elapsed)) {
             return false;
         }
         s_cursorTexture->Update(0,
@@ -507,7 +508,7 @@ bool CompositeMenuCursorIntoArgbBuffer(unsigned int* pixels, int width, int heig
         return false;
     }
 
-    return DrawModeCursorAtToArgb(pixels, width, height, cursorPos.x, cursorPos.y, cursorActNum, mouseAnimStartTick);
+    return DrawModeCursorFrameToArgb(pixels, width, height, cursorPos.x, cursorPos.y, cursorActNum, GetTickCount() - mouseAnimStartTick);
 }
 
 void AddUniqueCandidate(std::vector<std::string>& out, const std::string& raw)
