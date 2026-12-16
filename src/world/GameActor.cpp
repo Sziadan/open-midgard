@@ -186,9 +186,11 @@ struct BillboardComposeSurface {
     {
     }
 
-    void Clear(unsigned int color)
+    // Called once after the last blit. The surface owns the upload buffer.
+    unsigned int* PrepareUpload(const tagRECT& bounds)
     {
-        std::fill(m_pixels.begin(), m_pixels.end(), color);
+        ro::UnpremultiplySprite(m_pixels.data(), m_width, bounds);
+        return m_pixels.data();
     }
 
     void BltSprite(int x, int y, CSprRes* sprRes, const CMotion* motion, unsigned int* palette)
@@ -1246,7 +1248,6 @@ using SharedPlayerBillboardValue = SharedNonPcBillboardValue;
 bool ResolveCachedNonPcResourcesForActor(CPc& actor, CActRes** outActRes, CSprRes** outSprRes);
 
 using ro::FindOpaqueBounds;
-using ro::UnpremultiplyPixels;
 
 struct NonPcBillboardComposeConfig {
     int width = kPlayerBillboardComposeWidth;
@@ -1457,7 +1458,6 @@ bool PopulateSharedPlayerBillboardFrame(CPc& actor,
     }
 
     BillboardComposeSurface stripSurface(kPlayerBillboardComposeWidth, kPlayerBillboardComposeHeight);
-    stripSurface.Clear(0x00000000u);
 
     int stripResolvedJob = -1;
     int stripResolvedHead = -1;
@@ -1486,9 +1486,7 @@ bool PopulateSharedPlayerBillboardFrame(CPc& actor,
         return false;
     }
 
-    std::vector<unsigned int> stripPixels(stripSurface.GetImageData(),
-        stripSurface.GetImageData() + static_cast<size_t>(stripSurface.GetWidth()) * static_cast<size_t>(stripSurface.GetHeight()));
-    UnpremultiplyPixels(stripPixels);
+    auto* stripPixels = stripSurface.PrepareUpload(stripOpaqueBounds);
 
     CTexture* stripTexture = new CTexture();
     if (!stripTexture) {
@@ -1505,12 +1503,12 @@ bool PopulateSharedPlayerBillboardFrame(CPc& actor,
         bodyAction,
         motionIndex,
         true);
-    stripTexture->SetCoverageMask(stripPixels.data(), kPlayerBillboardComposeWidth, kPlayerBillboardComposeHeight, 128);
+    stripTexture->SetCoverageMask(stripPixels, kPlayerBillboardComposeWidth, kPlayerBillboardComposeHeight, 128);
     stripTexture->Update(0,
         0,
         kPlayerBillboardComposeWidth,
         kPlayerBillboardComposeHeight,
-        stripPixels.data(),
+        stripPixels,
         true,
         kPlayerBillboardComposeWidth * static_cast<int>(sizeof(unsigned int)));
 
@@ -3132,9 +3130,7 @@ bool DrawPcBillboard(BillboardComposeSurface& bitmap,
                 const std::string baseBodyPaletteName = g_session.GetBodyPaletteName(basePaletteJob, sex, actor.m_bodyPalette, baseBodyPalette);
 
                 BillboardComposeSurface actualSurface(kPlayerBillboardComposeWidth, kPlayerBillboardComposeHeight);
-                actualSurface.Clear(0x00000000u);
                 BillboardComposeSurface baseSurface(kPlayerBillboardComposeWidth, kPlayerBillboardComposeHeight);
-                baseSurface.Clear(0x00000000u);
 
                 const bool actualLayerOk = DrawPlayerLayer(actualSurface,
                     kPlayerBillboardAnchorX,
@@ -3825,7 +3821,6 @@ bool PopulateSharedNonPcBillboardFrame(CPc& actor, int displayJob, int bodyActio
     }
 
     BillboardComposeSurface composeSurface(composeConfig.width, composeConfig.height);
-    composeSurface.Clear(0x00000000u);
 
     int resolvedJob = -1;
     if (!DrawNonPcBillboard(composeSurface,
@@ -3846,9 +3841,7 @@ bool PopulateSharedNonPcBillboardFrame(CPc& actor, int displayJob, int bodyActio
         return false;
     }
 
-    std::vector<unsigned int> pixels(composeSurface.GetImageData(),
-        composeSurface.GetImageData() + static_cast<size_t>(composeSurface.GetWidth()) * static_cast<size_t>(composeSurface.GetHeight()));
-    UnpremultiplyPixels(pixels);
+    auto* pixels = composeSurface.PrepareUpload(opaqueBounds);
 
     CTexture* texture = new CTexture();
     if (!texture) {
@@ -3869,7 +3862,7 @@ bool PopulateSharedNonPcBillboardFrame(CPc& actor, int displayJob, int bodyActio
         0,
         composeConfig.width,
         composeConfig.height,
-        pixels.data(),
+        pixels,
         true,
         composeConfig.width * static_cast<int>(sizeof(unsigned int)));
 
@@ -8269,7 +8262,6 @@ bool EnsureItemBillboardTexture(CItem& item)
     }
 
     BillboardComposeSurface composeSurface(kItemBillboardComposeWidth, kItemBillboardComposeHeight);
-    composeSurface.Clear(0x00000000u);
     composeSurface.BltSprite(kItemBillboardAnchorX,
         kItemBillboardAnchorY,
         item.m_sprRes,
@@ -8286,9 +8278,7 @@ bool EnsureItemBillboardTexture(CItem& item)
         return false;
     }
 
-    std::vector<unsigned int> pixels(composeSurface.GetImageData(),
-        composeSurface.GetImageData() + static_cast<size_t>(composeSurface.GetWidth()) * static_cast<size_t>(composeSurface.GetHeight()));
-    UnpremultiplyPixels(pixels);
+    auto* pixels = composeSurface.PrepareUpload(opaqueBounds);
 
     if (!item.m_billboardTexture
         || !item.m_billboardTextureOwned
@@ -8313,7 +8303,7 @@ bool EnsureItemBillboardTexture(CItem& item)
         0,
         kItemBillboardComposeWidth,
         kItemBillboardComposeHeight,
-        pixels.data(),
+        pixels,
         true,
         kItemBillboardComposeWidth * static_cast<int>(sizeof(unsigned int)));
     item.m_billboardAnchorX = kItemBillboardAnchorX;
@@ -9248,7 +9238,6 @@ bool CPc::EnsureBillboardTexture(float cameraLongitude)
     }
 
     BillboardComposeSurface composeSurface(composeWidth, composeHeight);
-    composeSurface.Clear(0x00000000u);
 
     int resolvedJob = -1;
     int resolvedHead = -1;
@@ -9260,7 +9249,6 @@ bool CPc::EnsureBillboardTexture(float cameraLongitude)
     if (wantsAssumptioAura && usePlayerStyleBillboard) {
         for (size_t layer = 0; layer < auraSurfaces.size(); ++layer) {
             auraSurfaces[layer] = std::make_unique<BillboardComposeSurface>(composeWidth, composeHeight);
-            auraSurfaces[layer]->Clear(0x00000000u);
             auraSurfacePointers[layer] = auraSurfaces[layer].get();
         }
     }
@@ -9291,54 +9279,6 @@ bool CPc::EnsureBillboardTexture(float cameraLongitude)
         }
         return false;
     }
-
-    if (wantsAssumptioAura && !usePlayerStyleBillboard) {
-        auto monsterAura = std::make_unique<BillboardComposeSurface>(composeWidth, composeHeight);
-        const size_t pixelCount = static_cast<size_t>(composeWidth) * static_cast<size_t>(composeHeight);
-        std::memcpy(monsterAura->GetImageData(), composeSurface.GetImageData(), pixelCount * sizeof(unsigned int));
-        auraSurfaces[0] = std::move(monsterAura);
-    }
-
-    // Replacing an unowned shared billboard calls ReleaseActorBillboardTexture,
-    // which frees these aura textures. Upload only after that release.
-    const auto uploadAssumptioAura = [&]() {
-        if (!wantsAssumptioAura) {
-            return;
-        }
-        for (size_t layer = 0; layer < auraSurfaces.size(); ++layer) {
-            tagRECT bounds{};
-            const bool hasLayer = auraSurfaces[layer]
-                && FindOpaqueBounds(auraSurfaces[layer]->GetImageData(), composeWidth, composeHeight, &bounds);
-            if (!hasLayer) {
-                delete m_assumptioAuraTextures[layer];
-                m_assumptioAuraTextures[layer] = nullptr;
-                m_assumptioAuraBounds[layer] = tagRECT{};
-                continue;
-            }
-            if (!m_assumptioAuraTextures[layer]
-                || m_assumptioAuraWidth != composeWidth
-                || m_assumptioAuraHeight != composeHeight) {
-                delete m_assumptioAuraTextures[layer];
-                m_assumptioAuraTextures[layer] = new CTexture();
-                if (!m_assumptioAuraTextures[layer]
-                    || !m_assumptioAuraTextures[layer]->Create(composeWidth, composeHeight, PF_A8R8G8B8)) {
-                    delete m_assumptioAuraTextures[layer];
-                    m_assumptioAuraTextures[layer] = nullptr;
-                    continue;
-                }
-            }
-            std::vector<unsigned int> auraPixels(auraSurfaces[layer]->GetImageData(),
-                auraSurfaces[layer]->GetImageData() + static_cast<size_t>(composeWidth) * static_cast<size_t>(composeHeight));
-            UnpremultiplyPixels(auraPixels);
-            m_assumptioAuraTextures[layer]->Update(0, 0, composeWidth, composeHeight,
-                auraPixels.data(), true, composeWidth * static_cast<int>(sizeof(unsigned int)));
-            m_assumptioAuraBounds[layer] = bounds;
-        }
-        m_assumptioAuraWidth = composeWidth;
-        m_assumptioAuraHeight = composeHeight;
-        m_assumptioAuraBodyAction = bodyAction;
-        m_assumptioAuraHeadMotion = headMotion;
-    };
 
     if (isLocalPlayer && DebugLogEnabled(DebugLogActors)) {
         static std::map<u32, u32> loggedBillboardCompose;
@@ -9383,9 +9323,48 @@ bool CPc::EnsureBillboardTexture(float cameraLongitude)
         return false;
     }
 
-    std::vector<unsigned int> pixels(composeSurface.GetImageData(),
-        composeSurface.GetImageData() + static_cast<size_t>(composeSurface.GetWidth()) * static_cast<size_t>(composeSurface.GetHeight()));
-    UnpremultiplyPixels(pixels);
+    auto* pixels = composeSurface.PrepareUpload(opaqueBounds);
+
+    // Replacing an unowned shared billboard calls ReleaseActorBillboardTexture,
+    // which frees these aura textures. Upload only after that release.
+    const auto uploadAssumptioAura = [&]() {
+        if (!wantsAssumptioAura) {
+            return;
+        }
+        for (size_t layer = 0; layer < auraSurfaces.size(); ++layer) {
+            // The monster aura uses the exact same sprite as the body.
+            const bool useBody = !usePlayerStyleBillboard && layer == 0;
+            tagRECT bounds = opaqueBounds;
+            const bool hasLayer = useBody || (auraSurfaces[layer]
+                && FindOpaqueBounds(auraSurfaces[layer]->GetImageData(), composeWidth, composeHeight, &bounds));
+            if (!hasLayer) {
+                delete m_assumptioAuraTextures[layer];
+                m_assumptioAuraTextures[layer] = nullptr;
+                m_assumptioAuraBounds[layer] = tagRECT{};
+                continue;
+            }
+            if (!m_assumptioAuraTextures[layer]
+                || m_assumptioAuraWidth != composeWidth
+                || m_assumptioAuraHeight != composeHeight) {
+                delete m_assumptioAuraTextures[layer];
+                m_assumptioAuraTextures[layer] = new CTexture();
+                if (!m_assumptioAuraTextures[layer]
+                    || !m_assumptioAuraTextures[layer]->Create(composeWidth, composeHeight, PF_A8R8G8B8)) {
+                    delete m_assumptioAuraTextures[layer];
+                    m_assumptioAuraTextures[layer] = nullptr;
+                    continue;
+                }
+            }
+            auto* auraPixels = useBody ? pixels : auraSurfaces[layer]->PrepareUpload(bounds);
+            m_assumptioAuraTextures[layer]->Update(0, 0, composeWidth, composeHeight,
+                auraPixels, true, composeWidth * static_cast<int>(sizeof(unsigned int)));
+            m_assumptioAuraBounds[layer] = bounds;
+        }
+        m_assumptioAuraWidth = composeWidth;
+        m_assumptioAuraHeight = composeHeight;
+        m_assumptioAuraBodyAction = bodyAction;
+        m_assumptioAuraHeadMotion = headMotion;
+    };
 
     if (isVulkanBackend) {
         static DWORD s_vulkanBillboardUploadTick = 0;
@@ -9428,12 +9407,12 @@ bool CPc::EnsureBillboardTexture(float cameraLongitude)
         usePlayerStyleBillboard);
 
     if (usePlayerStyleBillboard || this == g_world.m_player)
-        m_billboardTexture->SetCoverageMask(pixels.data(), composeWidth, composeHeight, 128);
+        m_billboardTexture->SetCoverageMask(pixels, composeWidth, composeHeight, 128);
     m_billboardTexture->Update(0,
         0,
         composeWidth,
         composeHeight,
-        pixels.data(),
+        pixels,
         true,
         composeWidth * static_cast<int>(sizeof(unsigned int)));
     uploadAssumptioAura();

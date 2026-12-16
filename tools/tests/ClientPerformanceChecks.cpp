@@ -108,8 +108,23 @@ static void checkSpritePixels() {
             }
             pixel = result;
         }
+        auto bounded = pixels;
+        ro::UnpremultiplySprite(bounded.data(), w, actual);
+        assert(bounded == reference);
         ro::UnpremultiplyPixels(pixels);
         assert(pixels == reference);
+
+        // A padded sprite can contain RGB data under fully transparent pixels.
+        const int stride = w + 11;
+        std::vector<unsigned> padded(stride * (h + 9), 0x00123456u);
+        for (int y = 0; y < h; ++y)
+            for (int x = 0; x < w; ++x)
+                padded[(y + 3) * stride + x + 7] = rng() | 0x01000000u;
+        assert(ro::FindOpaqueBounds(padded.data(), stride, h + 9, &actual));
+        auto full = padded;
+        ro::UnpremultiplyPixels(full);
+        ro::UnpremultiplySprite(padded.data(), stride, actual);
+        assert(padded == full);
     }
 }
 
