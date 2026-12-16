@@ -287,6 +287,7 @@ class QtUiState : public QObject {
     Q_PROPERTY(int minimapWidth READ minimapWidth NOTIFY minimapGeometryChanged)
     Q_PROPERTY(int minimapHeight READ minimapHeight NOTIFY minimapGeometryChanged)
     Q_PROPERTY(QVariantMap minimapData READ minimapData NOTIFY minimapDataChanged)
+    Q_PROPERTY(QVariantList minimapMarkers READ minimapMarkers NOTIFY minimapMarkersChanged)
     Q_PROPERTY(QVariantList statusIcons READ statusIcons NOTIFY statusIconsChanged)
     Q_PROPERTY(bool shopChoiceVisible READ shopChoiceVisible NOTIFY shopChoiceVisibleChanged)
     Q_PROPERTY(int shopChoiceX READ shopChoiceX NOTIFY shopChoiceGeometryChanged)
@@ -596,6 +597,7 @@ public:
     int minimapWidth() const { return m_minimapWidth; }
     int minimapHeight() const { return m_minimapHeight; }
     const QVariantMap& minimapData() const { return m_minimapData; }
+    QVariantList minimapMarkers() const { return m_minimapData.value(QStringLiteral("markers")).toList(); }
     const QVariantList& statusIcons() const { return m_statusIcons; }
     bool shopChoiceVisible() const { return m_shopChoiceVisible; }
     int shopChoiceX() const { return m_shopChoiceX; }
@@ -1393,6 +1395,7 @@ public:
     }
 
     void setBasicInfoData(const QVariantMap& value) {
+        if (m_basicInfoData == value) return;
         m_basicInfoData = value;
         emit basicInfoDataChanged();
     }
@@ -2005,8 +2008,12 @@ public:
     }
 
     void setMinimapData(const QVariantMap& value) {
+        if (m_minimapData == value) return;
+        const auto key = QStringLiteral("markers");
+        const bool changed = m_minimapData.value(key) != value.value(key);
         m_minimapData = value;
         emit minimapDataChanged();
+        if (changed) emit minimapMarkersChanged();
     }
 
     void setStatusIcons(const QVariantList& value) {
@@ -2224,6 +2231,7 @@ signals:
     void minimapVisibleChanged();
     void minimapGeometryChanged();
     void minimapDataChanged();
+    void minimapMarkersChanged();
     void statusIconsChanged();
     void shopChoiceVisibleChanged();
     void shopChoiceGeometryChanged();

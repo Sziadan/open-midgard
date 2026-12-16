@@ -8,6 +8,8 @@
 #include "render3d/RenderBackend.h"
 #include "session/Session.h"
 #include "ui/UIMinimapWnd.h"
+#include "ui/UIBasicInfoWnd.h"
+#include <chrono>
 #include "ui/UIInstanceWnd.h"
 #include "ui/UISelectServerWnd.h"
 #include "ui/UISelectCharWnd.h"
@@ -98,11 +100,14 @@ void Require(bool condition, const char* message) {
 
 class MinimapImages final : public QQuickImageProvider {
 public:
+    int requests = 0;
     explicit MinimapImages(UIRoMapWnd& map) : QQuickImageProvider(Image), map_(map) {}
     QImage requestImage(const QString& id, QSize* size, const QSize&) override {
         QImage result;
-        if (id.startsWith("minimap")) Require(map_.BuildQtMinimapImage(&result), "production Qt minimap image failed");
-        else { result = QImage(1, 1, QImage::Format_ARGB32); result.fill(Qt::transparent); }
+        if (id.startsWith("minimap")) {
+            ++requests;
+            Require(map_.BuildQtMinimapImage(&result), "production Qt minimap image failed");
+        } else { result = QImage(1, 1, QImage::Format_ARGB32); result.fill(Qt::transparent); }
         if (size) *size = result.size();
         return result;
     }
@@ -238,7 +243,8 @@ int main(int argc, char** argv) {
         view.resize(map.m_w,map.m_h);
         view.setResizeMode(QQuickView::SizeRootObjectToView);
         view.rootContext()->setContextProperty("uiState",adapter.stateObject());
-        view.engine()->addImageProvider("openmidgard",new MinimapImages(map));
+        auto* images = new MinimapImages(map);
+        view.engine()->addImageProvider("openmidgard", images);
         int qmlErrors = 0;
         QObject::connect(view.engine(),&QQmlEngine::warnings,[&](const QList<QQmlError>& errors) {
             qmlErrors += int(errors.size());
@@ -348,6 +354,97 @@ int main(int argc, char** argv) {
             "instance expiry did not publish the notice or a late timer reopened the window");
         view.resize(map.m_w, map.m_h);
         std::cerr << "minimap-render: QML ready\n";
+        if (qEnvironmentVariableIsSet("RO_PROFILE_HUD")) {
+            const auto measure = [&](const char* label, auto step) {
+                constexpr int iterations = 240;
+                step(0);
+                QtImage(app, view);
+                const auto requests = images->requests;
+                const auto start = std::chrono::steady_clock::now();
+                for (int i = 1; i <= iterations; ++i) step(i);
+                const auto elapsed = std::chrono::steady_clock::now() - start;
+                QtImage(app, view);
+                std::cout << "[HUD] " << label << " us="
+                    << std::chrono::duration<double, std::micro>(elapsed).count() / iterations
+                    << " imageRequests=" << images->requests - requests << std::endl;
+            };
+            measure("map-idle", [&](int) { adapter.syncMinimap(); });
+            Dispatch(mode, MemberRecord(false));
+            measure("party-motion", [&](int i) {
+                g_session.SetPartyMemberPosition(42, 30 + i % 30, 45);
+                adapter.syncMinimap();
+            });
+            measure("player-motion", [&](int i) {
+                g_session.SetPlayerPosDir(30 + i % 30, 50, i % 8);
+                adapter.syncMinimap();
+            });
+            g_windowMgr.m_miniMapZoomFactor = 2.0f;
+            measure("zoom-motion", [&](int i) {
+                g_session.SetPlayerPosDir(30 + i % 30, 50, i % 8);
+                adapter.syncMinimap();
+            });
+            map.SetShow(0);
+            // Keep the isolated replay from timing repeated failed Lua file
+            // searches. The live client normally has a loaded job-name table.
+            Require(QDir().mkpath("lua files/datainfo"), "could not create profile fixture directory");
+            QFile jobs("lua files/datainfo/jobname.lub");
+            if (!jobs.exists()) {
+                Require(jobs.open(QIODevice::WriteOnly | QIODevice::NewOnly), "profile job table unavailable");
+                jobs.write("JobNameTable = {[0]='Novice'}");
+                jobs.close();
+            }
+            const auto sync = [&](int) {
+                adapter.syncGameplay(mode, RenderBackendType::LegacyDirect3D7,
+                    RenderBackendType::LegacyDirect3D7, -1, -1);
+            };
+            measure("gameplay-control", sync);
+            auto* basic = static_cast<UIBasicInfoWnd*>(g_windowMgr.MakeWindow(UIWindowMgr::WID_BASICINFOWND));
+            Require(basic, "Basic Info could not open");
+            for (const bool mini : {false, true}) {
+                if (basic->IsMiniMode() != mini) basic->OnLBtnDblClk(basic->m_x + 2, basic->m_y + 2);
+                Require(basic->IsMiniMode() == mini, "Basic Info mode did not switch");
+                measure(mini ? "gameplay-compact" : "gameplay-full", sync);
+            }
+            g_windowMgr.DeleteWindow(basic);
+            view.hide();
+            g_windowMgr.m_roMapWnd = nullptr;
+            SkillPacketReplayAccess::SetCurrent(nullptr);
+            mode.m_world = nullptr;
+            return qmlErrors ? 1 : 0;
+        }
+        {
+            auto* basic = static_cast<UIBasicInfoWnd*>(g_windowMgr.MakeWindow(UIWindowMgr::WID_BASICINFOWND));
+            Require(basic, "Basic Info fixture did not open");
+            const auto update = [&] {
+                Require(adapter.syncGameplay(mode, RenderBackendType::LegacyDirect3D7,
+                    RenderBackendType::LegacyDirect3D7, -1, -1), "Basic Info sync failed");
+            };
+            const auto weight = g_session.m_weight;
+            g_session.m_weight = 10;
+            int updates = 0;
+            const auto connection = QObject::connect(state, &QtUiState::basicInfoDataChanged, [&] { ++updates; });
+            for (const bool mini : {false, true}) {
+                if (basic->IsMiniMode() != mini) basic->OnLBtnDblClk(basic->m_x + 2, basic->m_y + 2);
+                update();
+                const int before = updates;
+                update();
+                Require(state->basicInfoMini() == mini && before == updates, "unchanged Basic Info republished");
+                g_session.m_weight = mini ? 30 : 20;
+                update();
+                Require(updates == before + 1 && state->basicInfoData().value("weight").toInt() == g_session.m_weight,
+                    "Basic Info retained stale weight");
+                basic->SetShow(0);
+                update();
+                Require(state->basicInfoData().isEmpty(), "hidden Basic Info retained rows");
+                basic->SetShow(1);
+                update();
+                Require(!state->basicInfoData().isEmpty(), "reshown Basic Info lost rows");
+            }
+            QObject::disconnect(connection);
+            g_session.m_weight = weight;
+            g_windowMgr.DeleteWindow(basic);
+            update();
+        }
         QJsonArray cases;
         cases.push_back(QJsonObject{{"case","instance queue ready active and terminal presentation"},{"outcome","PASS"}});
         std::vector<QImage> nativeContacts, qtContacts;
@@ -381,8 +478,26 @@ int main(int argc, char** argv) {
         capture("online",51,126,true);
         Dispatch(mode,RosterRecord());
         capture("stationary-roster",51,126,true);
+        const auto initialRequests = images->requests;
+        int markerUpdates = 0;
+        const auto markerConnection = QObject::connect(state, &QtUiState::minimapMarkersChanged,
+            [&] { ++markerUpdates; });
         Dispatch(mode,PositionRecord(75,65));
         capture("online-movement",133,77,true);
+        Require(markerUpdates == 1 && images->requests == initialRequests,
+            "moving a party dot missed an update or reloaded the minimap background");
+        g_session.SetPlayerPosDir(55, 55, 3);
+        adapter.syncMinimap();
+        Require(markerUpdates == 1 && state->minimapData().value("coordsText").toString().contains("55"),
+            "player movement rebuilt stationary markers or lost coordinates");
+        QObject::disconnect(markerConnection);
+        g_session.SetPlayerPosDir(50, 50, 0);
+        g_windowMgr.m_miniMapZoomFactor = 2.0f;
+        adapter.syncMinimap();
+        QtImage(app, view);
+        Require(images->requests > initialRequests, "zoom did not refresh the map background");
+        g_windowMgr.m_miniMapZoomFactor = 1.0f;
+        adapter.syncMinimap();
         Require(IsRgb(lastNative,51,126,0x00324d65u) && IsRgb(lastQt,51,126,0x00324d65u),
             "movement left a stale dot at the prior position");
         Dispatch(mode,PositionRecord(25,35));

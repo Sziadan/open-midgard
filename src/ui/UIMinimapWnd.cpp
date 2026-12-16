@@ -1018,7 +1018,7 @@ bool UIRoMapWnd::GetDisplayDataForQt(DisplayData* outData) const
 
     const u32 now = timeGetTime();
     DisplayData data{};
-    data.imageRevision = static_cast<int>(BuildVisualStateToken(now) & 0x7fffffff);
+    data.imageRevision = static_cast<int>(BuildVisualStateToken(now, &data.backgroundRevision) & 0x7fffffff);
 
     const RECT mapRect{ m_x + kBodyInset, m_y + kMapTop, m_x + kBodyInset + kMapSize, m_y + kMapTop + kMapSize };
     data.mapX = mapRect.left;
@@ -1057,6 +1057,9 @@ bool UIRoMapWnd::GetDisplayDataForQt(DisplayData* outData) const
 
     if (m_mapBitmapWidth > 0 && m_mapBitmapHeight > 0) {
         if (zoom > kMinZoom + 0.001f) {
+            // A zoomed background is player-centered. Preserve its existing
+            // refresh triggers, including party movement and window drags.
+            data.backgroundRevision = data.imageRevision;
             zoomedView = true;
             const float viewAspect = static_cast<float>(mapRect.right - mapRect.left) / static_cast<float>(mapRect.bottom - mapRect.top);
             const float bitmapAspect = static_cast<float>(m_mapBitmapWidth) / static_cast<float>(m_mapBitmapHeight);
@@ -1509,7 +1512,8 @@ void UIRoMapWnd::UpdateMinimapBitmap()
     }
 
     const bool hasCachedMinimap = !m_mapPixels.empty() && m_mapBitmapWidth > 0 && m_mapBitmapHeight > 0;
-    if (!m_loadedBitmapName.empty() && ToLowerAscii(m_loadedBitmapName) == ToLowerAscii(bitmapName) && hasCachedMinimap) {
+    if (hasCachedMinimap && (m_loadedBitmapName == bitmapName
+        || ToLowerAscii(m_loadedBitmapName) == ToLowerAscii(bitmapName))) {
         return;
     }
 
@@ -1560,7 +1564,7 @@ std::string UIRoMapWnd::GetCurrentMinimapBitmapName() const
     return bitmapName;
 }
 
-unsigned long long UIRoMapWnd::BuildVisualStateToken(u32 now) const
+unsigned long long UIRoMapWnd::BuildVisualStateToken(u32 now, int* backgroundRevision) const
 {
     unsigned long long hash = 1469598103934665603ull;
     const auto mixValue = [&hash](unsigned long long value) {
@@ -1574,16 +1578,27 @@ unsigned long long UIRoMapWnd::BuildVisualStateToken(u32 now) const
         mixValue(0xFFull);
     };
 
+    // Qt paints the boss bitmap into the map. All other dots, the player
+    // arrow and the controls are separate QML items. The native renderer
+    // still needs the entire visual token for its composed surface.
+    const auto bitmapName = GetCurrentMinimapBitmapName();
+    const auto* gameMode = g_modeMgr.GetCurrentGameMode();
+    mixString(bitmapName);
+    mixString(m_loadedBitmapPath);
+    mixValue(static_cast<unsigned long long>(g_windowMgr.m_miniMapZoomFactor * 100.0f));
+    if (gameMode) {
+        mixValue(static_cast<u32>(gameMode->m_bossMapPosition.x));
+        mixValue(static_cast<u32>(gameMode->m_bossMapPosition.y));
+    }
+    if (backgroundRevision) *backgroundRevision = static_cast<int>(hash & 0x7fffffff);
+
     mixValue(static_cast<unsigned long long>(m_show));
     mixValue(static_cast<unsigned long long>(m_x));
     mixValue(static_cast<unsigned long long>(m_y));
     mixValue(static_cast<unsigned long long>(m_w));
     mixValue(static_cast<unsigned long long>(m_h));
-    mixValue(static_cast<unsigned long long>(g_windowMgr.m_miniMapZoomFactor * 100.0f));
-    mixString(GetCurrentMinimapBitmapName());
-    mixString(m_loadedBitmapPath);
     mixValue(g_session.GetPartyPositionRevision());
-    const std::string currentMapName = StripExtension(GetCurrentMinimapBitmapName());
+    const std::string currentMapName = StripExtension(bitmapName);
     for (const FRIEND_INFO& member : g_session.GetPartyList()) {
         mixValue(member.AID);
         const bool markerEligible = g_session.IsPartyMarkerEligible(member, currentMapName);
@@ -1595,9 +1610,7 @@ unsigned long long UIRoMapWnd::BuildVisualStateToken(u32 now) const
         }
     }
 
-    if (const CGameMode* gameMode = g_modeMgr.GetCurrentGameMode()) {
-        mixValue(static_cast<u32>(gameMode->m_bossMapPosition.x));
-        mixValue(static_cast<u32>(gameMode->m_bossMapPosition.y));
+    if (gameMode) {
         mixValue(gameMode->m_battlegroundPosList.size());
         for (const auto& entry : gameMode->m_battlegroundPosList) {
             mixValue(entry.first);

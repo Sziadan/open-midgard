@@ -204,6 +204,7 @@ struct QtUiRowCache {
     ButtonRows<UIItemWnd::QtButtonDisplay> inventoryButtons, inventoryTabs;
     ButtonRows<UIStorageWnd::QtButtonDisplay> storageButtons, storageTabs;
     ButtonRows<UIEquipWnd::QtButtonDisplay> equipButtons;
+    UIBasicInfoWnd::DisplayData basicInfo;
     ButtonRows<UIBasicInfoWnd::QtButtonDisplay> basicButtons, basicMenu;
     ButtonRows<UIStatusWnd::QtButtonDisplay> statusButtons;
     struct Stat {
@@ -2028,6 +2029,23 @@ void PopulateBasicInfoState(QtUiState* state, QtUiRowCache& cache)
     UIBasicInfoWnd::DisplayData display{};
     QVariantMap data;
     if (basicInfoWnd->GetDisplayDataForQt(&display)) {
+        const auto& systemButtons = WindowButtons(cache.basicButtons, basicInfoWnd->GetQtSystemButtonCount(),
+            [&](int i, auto* out) { return basicInfoWnd->GetQtSystemButtonDisplayForQt(i, out); });
+        const auto& menuButtons = WindowButtons<true>(cache.basicMenu, basicInfoWnd->GetQtMenuButtonCount(),
+            [&](int i, auto* out) { return basicInfoWnd->GetQtMenuButtonDisplayForQt(i, out); });
+        // Keep polling the live vitals and buttons, but skip text formatting
+        // and QVariant construction while the published display is unchanged.
+        const auto& old = cache.basicInfo;
+        const auto& published = state->basicInfoData();
+        if (!published.isEmpty() && old.name == display.name && old.jobName == display.jobName
+            && old.level == display.level && old.jobLevel == display.jobLevel
+            && old.hp == display.hp && old.maxHp == display.maxHp
+            && old.sp == display.sp && old.maxSp == display.maxSp
+            && old.money == display.money && old.weight == display.weight && old.maxWeight == display.maxWeight
+            && old.expPercent == display.expPercent && old.jobExpPercent == display.jobExpPercent
+            && published.value(QStringLiteral("systemButtons")).toList() == systemButtons
+            && published.value(QStringLiteral("menuButtons")).toList() == menuButtons) return;
+
         const QString jobName = ToQString(display.jobName);
         data.insert(QStringLiteral("name"), ToQString(display.name));
         data.insert(QStringLiteral("jobName"), jobName);
@@ -2054,10 +2072,9 @@ void PopulateBasicInfoState(QtUiState* state, QtUiRowCache& cache)
         data.insert(QStringLiteral("moneyText"),
             QStringLiteral("Zeny : %1").arg(FormatGroupedNumber(display.money)));
 
-        data.insert(QStringLiteral("systemButtons"), WindowButtons(cache.basicButtons, basicInfoWnd->GetQtSystemButtonCount(),
-            [&](int i, auto* out) { return basicInfoWnd->GetQtSystemButtonDisplayForQt(i, out); }));
-        data.insert(QStringLiteral("menuButtons"), WindowButtons<true>(cache.basicMenu, basicInfoWnd->GetQtMenuButtonCount(),
-            [&](int i, auto* out) { return basicInfoWnd->GetQtMenuButtonDisplayForQt(i, out); }));
+        data.insert(QStringLiteral("systemButtons"), systemButtons);
+        data.insert(QStringLiteral("menuButtons"), menuButtons);
+        cache.basicInfo = std::move(display);
     }
     state->setBasicInfoData(data);
 }
@@ -4058,7 +4075,7 @@ void PopulateMinimapState(QtUiState* state, QtUiRowCache& cache)
         data.insert(QStringLiteral("coordsY"), display.coordsY);
         data.insert(QStringLiteral("coordsWidth"), display.coordsWidth);
         data.insert(QStringLiteral("coordsHeight"), display.coordsHeight);
-        data.insert(QStringLiteral("imageRevision"), display.imageRevision);
+        data.insert(QStringLiteral("imageRevision"), display.backgroundRevision);
         data.insert(QStringLiteral("mapName"), mapName);
         data.insert(QStringLiteral("coordsText"), ToQString(display.coordsText));
 

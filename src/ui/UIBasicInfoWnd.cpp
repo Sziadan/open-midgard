@@ -954,14 +954,14 @@ void UIBasicInfoWnd::SetMiniMode(bool miniMode)
 UIBasicInfoWnd::DisplayData UIBasicInfoWnd::BuildDisplayData() const
 {
     DisplayData data{};
-    data.name = g_session.GetPlayerName() ? g_session.GetPlayerName() : "";
-    data.jobName = g_session.GetJobDisplayName(g_session.m_playerJob) ? g_session.GetJobDisplayName(g_session.m_playerJob) : "";
+    if (const char* name = g_session.GetPlayerName()) data.name = name;
+    if (const char* job = g_session.GetJobDisplayName(g_session.m_playerJob)) data.jobName = job;
 
     if (const CHARACTER_INFO* info = g_session.GetSelectedCharacterInfo()) {
         if (data.name.empty()) {
             data.name = CopyCharacterName(*info);
         }
-        data.jobName = g_session.GetJobDisplayName(info->job) ? g_session.GetJobDisplayName(info->job) : data.jobName;
+        if (const char* job = g_session.GetJobDisplayName(info->job)) data.jobName = job;
         data.level = info->level;
         data.jobLevel = info->joblevel;
         data.hp = g_session.GetCharacterVitals().hp;
@@ -982,7 +982,7 @@ UIBasicInfoWnd::DisplayData UIBasicInfoWnd::BuildDisplayData() const
             data.level = static_cast<int>(g_world.m_player->m_clevel);
         }
         if (data.jobName.empty()) {
-            data.jobName = g_session.GetJobDisplayName(g_world.m_player->m_job) ? g_session.GetJobDisplayName(g_world.m_player->m_job) : "";
+            if (const char* job = g_session.GetJobDisplayName(g_world.m_player->m_job)) data.jobName = job;
         }
     }
 

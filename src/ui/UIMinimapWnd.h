@@ -42,6 +42,7 @@ public:
         int coordsWidth = 0;
         int coordsHeight = 0;
         int imageRevision = 0;
+        int backgroundRevision = 0;
         std::string mapName;
         std::string coordsText;
         std::vector<DisplayMarker> markers;
@@ -81,7 +82,7 @@ private:
     void UpdateMinimapBitmap();
     RECT GetCloseButtonRect() const;
     std::string GetCurrentMinimapBitmapName() const;
-    unsigned long long BuildVisualStateToken(u32 now) const;
+    unsigned long long BuildVisualStateToken(u32 now, int* backgroundRevision = nullptr) const;
 
     bool m_controlsCreated;
     UIBitmapButton* m_closeButton;

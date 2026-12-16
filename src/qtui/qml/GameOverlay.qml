@@ -1382,10 +1382,16 @@ Item {
             }
 
             Repeater {
-                model: uiState.minimapData.markers || []
+                id: minimapDots
+                // Moving dots only change position. Keep delegates while the
+                // count is stable, preserving the original marker order.
+                readonly property var markers: uiState.minimapMarkers
+                model: markers.length
 
                 delegate: Rectangle {
-                    required property var modelData
+                    required property int index
+                    readonly property var modelData: minimapDots.markers[index]
+                        || ({ x: 0, y: 0, radius: 0, color: "transparent", compass: false })
                     x: modelData.x - (uiState.minimapData.mapX || 0) - modelData.radius
                     y: modelData.y - (uiState.minimapData.mapY || 0) - (modelData.compass ? 1 : modelData.radius)
                     width: modelData.compass ? 8 : modelData.radius * 2 + 1
