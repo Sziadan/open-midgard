@@ -25,6 +25,7 @@
 #include "ui/UIWindowMgr.h"
 #include "ui/UINewChatWnd.h"
 #include "ui/UIGuildWnd.h"
+#include "ui/UIMessengerGroupWnd.h"
 #include "ui/UIItemWnd.h"
 #include "ui/UINpcInputWnd.h"
 #include "ui/UIStorageWnd.h"
@@ -57,6 +58,58 @@
 #include <QQuickWindow>
 #include <QQuickItem>
 #endif
+
+// Optional offline fixtures for measuring state synchronization with the
+// same chat, camera and overlay target as the empty-window control.
+static void OpenOverlayBenchmarkWindow(const std::string& scene)
+{
+    UIWindow* window = nullptr;
+    if (scene == "guild") {
+        auto& guild = g_session.m_localGuild;
+        guild.guildId = 7;
+        guild.name = "Preview Guild";
+        guild.isMaster = true;
+        auto& info = g_session.m_guildWindow;
+        info.id = guild.guildId;
+        info.loaded = true;
+        info.capacity = 56;
+        info.online = 28;
+        info.master = "Member 0";
+        for (u32 i = 0; i < ro::guild::kMaxPositions; ++i)
+            info.positions[i] = {i, 1, i, "Rank " + std::to_string(i), true};
+        for (u32 i = 0; i < info.capacity; ++i)
+            info.members.push_back({100 + i, 200 + i, i * 500, i % ro::guild::kMaxPositions,
+                8, 90, i % 2 == 0, "Member " + std::to_string(i)});
+        window = g_windowMgr.MakeWindow(UIWindowMgr::WID_GUILDWND);
+        if (window) g_windowMgr.m_guildWnd->tab = 1;
+    } else if (scene == "friends" || scene == "party") {
+        const bool party = scene == "party";
+        if (party) g_session.m_partyName = "Preview Party";
+        for (u32 i = 0; i < (party ? 12u : 40u); ++i) {
+            FRIEND_INFO member{};
+            member.isValid = 1;
+            member.AID = 100 + i;
+            member.GID = 200 + i;
+            member.characterName = "Adventurer " + std::to_string(i);
+            member.mapName = "prontera.gat";
+            member.state = i % 2;
+            if (party) g_session.AddMemberToParty(member);
+            else g_session.AddFriendToList(member);
+        }
+        window = g_windowMgr.MakeWindow(UIWindowMgr::WID_MESSENGERGROUPWND);
+        UIMessengerGroupWnd::QtButtonDisplay tab{};
+        if (window && g_windowMgr.m_messengerGroupWnd->GetQtTabDisplayForQt(party ? 1 : 0, &tab))
+            window->OnLBtnUp(tab.x + tab.width / 2, tab.y + tab.height / 2);
+    } else if (scene == "basic") {
+        window = g_windowMgr.MakeWindow(UIWindowMgr::WID_BASICINFOWND);
+    } else if (scene == "status") {
+        window = g_windowMgr.MakeWindow(UIWindowMgr::WID_STATUSWND);
+    }
+    if (window) {
+        window->Move(40, 35);
+        window->SetShow(1);
+    }
+}
 
 // Corpse proof uses the same production queue/device/swapchain capture as the
 // other opt-in previews, with staged read-only SPR/ACT files and no game mode.
@@ -815,6 +868,8 @@ void RunHealRenderPreview()
             // forced repaints and retained targets without changing normal play.
             if (const auto* setting = std::getenv("RO_HEAL_PREVIEW_CHAT_BENCH")) {
                 const bool retain = std::atoi(setting) != 0;
+                if (const char* scene = std::getenv("RO_HEAL_PREVIEW_CHAT_WINDOW"))
+                    OpenOverlayBenchmarkWindow(scene);
                 // Let the 160 ms chat opacity animation settle before sampling.
                 for (int i = 0; rendered && i < 24; ++i) {
                     std::this_thread::sleep_for(std::chrono::milliseconds(10));

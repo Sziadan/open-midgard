@@ -13,6 +13,8 @@ parser.add_argument("--client", type=Path, default=root / "build-mingw-preset/op
 parser.add_argument("--assets", type=Path, required=True, help="Local RO runtime containing data.grf")
 parser.add_argument("--items", type=int, default=0, choices=range(101), metavar="0..100",
                     help="Seed this many rows in each of inventory and cart")
+parser.add_argument("--window", choices=("chat", "guild", "friends", "party", "basic", "status"),
+                    default="chat", help="Additional window to open over chat")
 args = parser.parse_args()
 assets = args.assets.resolve()
 if not (assets / "data.grf").is_file():
@@ -25,6 +27,7 @@ with tempfile.TemporaryDirectory(prefix="open-midgard-qt-") as directory:
         "WindowMode=0\n[Renderer]\nBackend=3\n[Debug]\nLogInfo=1\nRenderPerf=1\n")
     env.update(OPEN_MIDGARD_DATA_DIR=directory, RO_HEAL_PREVIEW_ASSETS=str(assets),
                RO_HEAL_PREVIEW_PLAYER="1", RO_HEAL_PREVIEW_CHAT="1", RO_HEAL_PREVIEW_CHAT_ITEMS=str(args.items))
+    env["RO_HEAL_PREVIEW_CHAT_WINDOW"] = args.window
     for retained in (False, True):
         frame = out / f"chat-{int(retained)}.bmp"
         env.update(RO_HEAL_PREVIEW_OUT=str(frame), RO_HEAL_PREVIEW_CHAT_BENCH=str(int(retained)))
@@ -49,6 +52,6 @@ with tempfile.TemporaryDirectory(prefix="open-midgard-qt-") as directory:
         if bool(hits) != retained:
             raise RuntimeError(f"Unexpected retention count {hits} with retention {retained}")
         update, render = zip(*times)
-        print(f"items={args.items} retained={retained} reused={hits}/240 "
+        print(f"window={args.window} items={args.items} retained={retained} reused={hits}/240 "
               f"mean update={statistics.mean(map(float, update)):.4f}ms "
               f"render={statistics.mean(map(float, render)):.4f}ms")

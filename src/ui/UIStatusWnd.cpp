@@ -658,11 +658,15 @@ int UIStatusWnd::GetQtIncrementButtonCount() const
 
 bool UIStatusWnd::GetQtIncrementButtonDisplayForQt(int index, QtButtonDisplay* out) const
 {
+    if (!out || index < 0 || index >= GetQtIncrementButtonCount()) return false;
+    return GetQtIncrementButtonDisplayForQt(index, out, BuildDisplayData());
+}
+
+bool UIStatusWnd::GetQtIncrementButtonDisplayForQt(int index, QtButtonDisplay* out, const DisplayData& data) const
+{
     if (!out || index < 0 || index >= GetQtIncrementButtonCount()) {
         return false;
     }
-
-    const DisplayData data = BuildDisplayData();
     out->id = kIncrementButtonIds[static_cast<size_t>(index)];
     out->x = m_x + statusLayout::increaseX;
     out->y = m_y + statusLayout::rowY(index) + 1;

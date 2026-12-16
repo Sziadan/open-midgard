@@ -488,6 +488,7 @@ int main(int argc,char** argv) {
             CheckChatWindowStateUi(app,view,state,mode,adapter,output);
             CheckGuildRankUi(app, view, state, mode, adapter);
             CheckOptionSkinComboUi(app, view, mode, adapter, output);
+            CheckStatusRowUpdates(state, mode, adapter);
             Require(errors==0,"chat state UI emitted QML warnings/errors");
             view.hide();g_windowMgr.RemoveAllWindows();g_windowMgr.m_itemWnd=nullptr;g_windowMgr.m_storageWnd=nullptr;
             SkillPacketReplayAccess::SetCurrent(nullptr);mode.m_world=nullptr;mode.m_view=nullptr;

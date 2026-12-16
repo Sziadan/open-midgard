@@ -63,6 +63,7 @@ public:
     bool GetQtSystemButtonDisplayForQt(int index, QtButtonDisplay* out) const;
     int GetQtIncrementButtonCount() const;
     bool GetQtIncrementButtonDisplayForQt(int index, QtButtonDisplay* out) const;
+    bool GetQtIncrementButtonDisplayForQt(int index, QtButtonDisplay* out, const DisplayData& data) const;
 
 private:
     void EnsureCreated();

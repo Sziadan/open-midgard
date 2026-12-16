@@ -313,6 +313,24 @@ void CheckGuildRankUi(QGuiApplication& app, QQuickView& view, QtUiState* state, 
         "Escape should dismiss the emblem list");
     state->guildAction("tab", {{"tab", 1}});
     refresh();
+    const auto originalMembers = state->guildWindow().value("members").toList();
+    info.members.front().online = true;
+    info.members.front().hairColor = 7;
+    info.positions.at(1).name = "Scout";
+    info.members.push_back({12, 14, 100, 2, 0, 20, false, "Visitor"});
+    refresh();
+    const auto updated = state->guildWindow().value("members").toList();
+    Require(updated.size() == 2 && updated.front().toMap().value("online").toBool()
+        && updated.front().toMap().value("hairColor").toInt() == 7
+        && updated.front().toMap().value("rank").toString() == "Scout"
+        && originalMembers.size() == 1 && !originalMembers.front().toMap().value("online").toBool(),
+        "guild presence, appearance or renamed rank did not update independently");
+    info.members.pop_back();
+    info.positions.at(1).name = "Member";
+    info.members.front().online = false;
+    info.members.front().hairColor = 0;
+    refresh();
+    Require(state->guildWindow().value("members").toList() == originalMembers, "removed guild member retained");
     Click(app, view, Find(view.rootObject(), "guildMemberRank13"));
     refresh();
     auto* combo = guild->GetRankCombo();
@@ -362,6 +380,38 @@ void CheckGuildRankUi(QGuiApplication& app, QQuickView& view, QtUiState* state, 
     g_session.m_localGuild = savedGuild;
     g_session.m_guildWindow = savedWindow;
     refresh();
+}
+
+void CheckStatusRowUpdates(QtUiState* state, CGameMode& mode, QtUiStateAdapter& adapter)
+{
+    auto* status = g_windowMgr.MakeWindow(UIWindowMgr::WID_STATUSWND);
+    Require(status != nullptr, "status fixture could not open window");
+    const auto points = g_session.GetStatusPoints();
+    const auto cost = g_session.m_standardStr;
+    const auto bonus = g_session.m_plusStr;
+    const auto strength = [&] {
+        Require(adapter.syncGameplay(mode, RenderBackendType::LegacyDirect3D7,
+            RenderBackendType::LegacyDirect3D7, -1, -1), "could not sync status rows");
+        return state->statusData().value("stats").toList().value(0).toMap();
+    };
+    status->Move(50, 50);
+    g_session.m_standardStr = 5;
+    g_session.SetStatusPoints(5);
+    const auto initial = strength();
+    Require(initial.value("canIncrease").toBool(), "affordable stat increase disabled");
+    g_session.SetStatusPoints(4);
+    Require(!strength().value("canIncrease").toBool(), "stat button ignored new point balance");
+    status->Move(60, 50);
+    g_session.m_standardStr = 3;
+    g_session.m_plusStr = 7;
+    const auto changed = strength();
+    Require(changed.value("increaseX").toInt() == initial.value("increaseX").toInt() + 10
+        && changed.value("cost").toInt() == 3 && changed.value("bonus").toInt() == 7
+        && changed.value("canIncrease").toBool(), "moved status row retained old geometry or stats");
+    g_session.m_plusStr = bonus;
+    g_session.m_standardStr = cost;
+    g_session.SetStatusPoints(points);
+    g_windowMgr.DeleteWindow(status);
 }
 
 void CheckOptionSkinComboUi(QGuiApplication& app, QQuickView& view, CGameMode& mode,
@@ -555,6 +605,56 @@ void CheckOptionSkinComboUi(QGuiApplication& app, QQuickView& view, CGameMode& m
     auto* messenger = static_cast<UIMessengerGroupWnd*>(g_windowMgr.MakeWindow(UIWindowMgr::WID_MESSENGERGROUPWND));
     auto* autoMessage = static_cast<UIAutoMessageWnd*>(g_windowMgr.MakeWindow(UIWindowMgr::WID_AUTOMESSAGEWND));
     Require(tip && messenger && autoMessage, "auxiliary skin refresh windows did not open");
+    {
+        const auto friends = g_session.GetFriendList();
+        const auto party = g_session.GetPartyList();
+        const auto partyName = g_session.m_partyName;
+        const auto master = g_session.m_amIPartyMaster;
+        std::list<FRIEND_INFO> roster;
+        for (u32 i = 0; i < 20; ++i) {
+            FRIEND_INFO entry{};
+            entry.AID = 101 + i;
+            entry.GID = 201 + i;
+            entry.characterName = "Friend " + std::to_string(i);
+            roster.push_back(entry);
+        }
+        g_session.ReplaceFriendList(roster);
+        const auto selectTab = [&](int index) {
+            UIMessengerGroupWnd::QtButtonDisplay tab{};
+            Require(messenger->GetQtTabDisplayForQt(index, &tab), "messenger tab missing");
+            messenger->OnLBtnUp(tab.x + tab.width / 2, tab.y + tab.height / 2);
+        };
+        const auto firstRow = [&] {
+            adapter.syncMessenger();
+            return state->friendPartyData().value("rows").toList().value(0).toMap();
+        };
+        selectTab(0);
+        const auto first = firstRow();
+        Require(first.value("status").toString() == "Online", "friend row missing");
+        g_session.SetFriendState(101, 201, 1);
+        messenger->OnLBtnUp(first.value("x").toInt() + 4, first.value("y").toInt() + 4);
+        const auto offline = firstRow();
+        Require(offline.value("selected").toBool() && offline.value("status").toString() == "Offline",
+            "friend selection or presence stayed stale");
+        messenger->OnWheel(-1);
+        Require(firstRow().value("name").toString() == "Friend 1", "friend scrolling retained the old row");
+        auto member = roster.front();
+        member.mapName = "prontera.gat";
+        g_session.ReplacePartyRoster("Test", {member});
+        selectTab(1);
+        Require(firstRow().value("status").toString() == "Leader", "party tab kept the friend row");
+        member.role = 1;
+        member.state = 1;
+        g_session.ReplacePartyRoster("Test", {member});
+        const auto changed = firstRow();
+        Require(changed.value("status").toString() == "Member" && changed.value("detail").toString() == "Offline",
+            "party role or presence stayed stale");
+        selectTab(0);
+        g_session.ReplaceFriendList(friends);
+        g_session.ReplacePartyRoster(partyName, std::vector<FRIEND_INFO>(party.begin(), party.end()));
+        g_session.m_amIPartyMaster = master;
+        adapter.syncMessenger();
+    }
     const auto homunSaved = g_session.m_homunStatus;
     const auto mercenarySaved = g_session.m_merStatus;
     g_session.m_homunStatus.job = 6001;
