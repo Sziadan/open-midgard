@@ -133,19 +133,27 @@ unsigned int BuildModernDrawFlags(DWORD vertexFormat,
     return flags;
 }
 
-std::vector<unsigned short> BuildTriangleFanIndices(const unsigned short* indices, DWORD vertexCount, DWORD indexCount)
+const unsigned short* BuildTriangleFanIndices(const unsigned short* indices, DWORD vertexCount, DWORD indexCount,
+    std::vector<unsigned short>& scratch, DWORD& drawCount)
 {
-    std::vector<unsigned short> expanded;
     const DWORD sourceCount = indices && indexCount > 0 ? indexCount : vertexCount;
     if (sourceCount < 3) {
-        return expanded;
+        drawCount = 0;
+        return nullptr;
+    }
+    if (!indices && sourceCount <= 4) {
+        static constexpr unsigned short quad[] = {0, 1, 2, 0, 2, 3};
+        drawCount = (sourceCount - 2) * 3;
+        return quad;
     }
 
-    expanded.reserve(static_cast<size_t>(sourceCount - 2) * 3u);
+    scratch.clear();
+    scratch.reserve(static_cast<size_t>(sourceCount - 2) * 3u);
     for (DWORD i = 1; i + 1 < sourceCount; ++i) {
-        expanded.push_back(indices ? indices[0] : static_cast<unsigned short>(0));
-        expanded.push_back(indices ? indices[i] : static_cast<unsigned short>(i));
-        expanded.push_back(indices ? indices[i + 1] : static_cast<unsigned short>(i + 1));
+        scratch.push_back(indices ? indices[0] : static_cast<unsigned short>(0));
+        scratch.push_back(indices ? indices[i] : static_cast<unsigned short>(i));
+        scratch.push_back(indices ? indices[i + 1] : static_cast<unsigned short>(i + 1));
     }
-    return expanded;
+    drawCount = static_cast<DWORD>(scratch.size());
+    return scratch.data();
 }

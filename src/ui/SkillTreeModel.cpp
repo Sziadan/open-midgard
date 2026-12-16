@@ -40,6 +40,10 @@ int Model::Selected(int id) const { auto it = selected.find(id); return it == se
 void Model::Sync(const Snapshot& snapshot)
 {
     confirmed = snapshot;
+    RefreshSelection();
+}
+void Model::RefreshSelection()
+{
     for (const auto& [id, skill] : skills) {
         const int level = Projected(id);
         auto it = selected.find(id);

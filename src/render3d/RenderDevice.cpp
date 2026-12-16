@@ -33,6 +33,8 @@
 #include <algorithm>
 #include <array>
 #include <functional>
+#include <list>
+#include <unordered_map>
 #include <chrono>
 #include <cmath>
 #include <cstddef>
@@ -2753,17 +2755,12 @@ private:
             return;
         }
 
-        std::vector<unsigned short> convertedIndices;
         const unsigned short* drawIndices = indices;
         DWORD drawIndexCount = indexCount;
         D3D11_PRIMITIVE_TOPOLOGY topology = ConvertPrimitiveTopology(primitiveType);
         if (primitiveType == D3DPT_TRIANGLEFAN) {
-            convertedIndices = ::BuildTriangleFanIndices(indices, vertexCount, indexCount);
-            if (convertedIndices.empty()) {
-                return;
-            }
-            drawIndices = convertedIndices.data();
-            drawIndexCount = static_cast<DWORD>(convertedIndices.size());
+            drawIndices = ::BuildTriangleFanIndices(indices, vertexCount, indexCount, m_fanIndices, drawIndexCount);
+            if (!drawIndices) return;
             topology = D3D11_PRIMITIVE_TOPOLOGY_TRIANGLELIST;
         }
         if (topology == D3D11_PRIMITIVE_TOPOLOGY_UNDEFINED) {
@@ -3170,6 +3167,7 @@ private:
     ID3D11BlendState* m_postBlendState;
     ID3D11DepthStencilState* m_postDepthStencilState;
     ID3D11RasterizerState* m_postRasterizerState;
+    std::vector<unsigned short> m_fanIndices;
     ModernFixedFunctionState m_pipelineState;
     CTexture* m_boundTextures[2];
     std::vector<BlendStateEntry> m_blendStates;
@@ -4834,17 +4832,12 @@ private:
             return;
         }
 
-        std::vector<unsigned short> convertedIndices;
         const unsigned short* drawIndices = indices;
         DWORD drawIndexCount = indexCount;
         D3D12PrimitiveTopologyInfo topologyInfo = ConvertPrimitiveTopology12(primitiveType);
         if (primitiveType == D3DPT_TRIANGLEFAN) {
-            convertedIndices = ::BuildTriangleFanIndices(indices, vertexCount, indexCount);
-            if (convertedIndices.empty()) {
-                return;
-            }
-            drawIndices = convertedIndices.data();
-            drawIndexCount = static_cast<DWORD>(convertedIndices.size());
+            drawIndices = ::BuildTriangleFanIndices(indices, vertexCount, indexCount, m_fanIndices, drawIndexCount);
+            if (!drawIndices) return;
             topologyInfo = ConvertPrimitiveTopology12(D3DPT_TRIANGLELIST);
         }
         if (topologyInfo.topology == D3D_PRIMITIVE_TOPOLOGY_UNDEFINED
@@ -5150,6 +5143,7 @@ private:
     std::vector<UploadPage> m_constantUploadPages;
     std::vector<UploadPage> m_vertexUploadPages;
     std::vector<UploadPage> m_indexUploadPages;
+    std::vector<unsigned short> m_fanIndices;
     ModernFixedFunctionState m_pipelineState;
     CTexture* m_boundTextures[kSrvSlotCount];
     std::vector<PipelineStateEntry> m_pipelineStates;
@@ -5513,6 +5507,7 @@ public:
         m_boundTextures[0] = nullptr;
         m_boundTextures[1] = nullptr;
         m_defaultTexture = nullptr;
+        m_texturePositions.clear();
         m_liveTextures.clear();
         m_samplerAnisotropySupported = false;
         m_maxSamplerAnisotropy = 1.0f;
@@ -7758,23 +7753,17 @@ private:
         if (!texture) {
             return;
         }
-        for (CTexture* trackedTexture : m_liveTextures) {
-            if (trackedTexture == texture) {
-                return;
-            }
-        }
-        m_liveTextures.push_back(texture);
+        if (m_texturePositions.find(texture) != m_texturePositions.end()) return;
+        auto position = m_liveTextures.insert(m_liveTextures.end(), texture);
+        m_texturePositions.emplace(texture, position);
     }
 
     void UntrackTexture(CTexture* texture)
     {
-        if (!texture) {
-            return;
-        }
-        const auto it = std::find(m_liveTextures.begin(), m_liveTextures.end(), texture);
-        if (it != m_liveTextures.end()) {
-            m_liveTextures.erase(it);
-        }
+        const auto it = m_texturePositions.find(texture);
+        if (it == m_texturePositions.end()) return;
+        m_liveTextures.erase(it->second);
+        m_texturePositions.erase(it);
     }
 
     void ReleaseAllTrackedTextures()
@@ -7782,6 +7771,7 @@ private:
         for (CTexture* texture : m_liveTextures) {
             ReleaseTextureMembers(texture);
         }
+        m_texturePositions.clear();
         m_liveTextures.clear();
     }
 
@@ -8084,17 +8074,12 @@ private:
             return;
         }
 
-        std::vector<unsigned short> convertedIndices;
         const unsigned short* drawIndices = indices;
         DWORD drawIndexCount = indexCount;
         VkPrimitiveTopology topology = ConvertPrimitiveTopologyVk(primitiveType);
         if (primitiveType == D3DPT_TRIANGLEFAN) {
-            convertedIndices = ::BuildTriangleFanIndices(indices, vertexCount, indexCount);
-            if (convertedIndices.empty()) {
-                return;
-            }
-            drawIndices = convertedIndices.data();
-            drawIndexCount = static_cast<DWORD>(convertedIndices.size());
+            drawIndices = ::BuildTriangleFanIndices(indices, vertexCount, indexCount, m_fanIndices, drawIndexCount);
+            if (!drawIndices) return;
             topology = ConvertPrimitiveTopologyVk(D3DPT_TRIANGLELIST);
         }
         if (topology == VK_PRIMITIVE_TOPOLOGY_MAX_ENUM) {
@@ -9934,6 +9919,7 @@ private:
     bool m_overlayPassPrepared;
     bool m_backBufferUploaded = false;
     VkClearColorValue m_pendingClearColor;
+    std::vector<unsigned short> m_fanIndices;
     ModernFixedFunctionState m_pipelineState;
     CTexture* m_boundTextures[kModernTextureSlotCount];
     VulkanTextureHandle* m_defaultTexture;
@@ -9942,7 +9928,9 @@ private:
 #if !RO_PLATFORM_WINDOWS && RO_ENABLE_QT6_UI
     QVulkanInstance* m_qtVulkanInstance;
 #endif
-    std::vector<CTexture*> m_liveTextures;
+    // Retain creation order for device teardown and stable iterators for removal.
+    std::list<CTexture*> m_liveTextures;
+    std::unordered_map<CTexture*, std::list<CTexture*>::iterator> m_texturePositions;
     std::vector<VkImage> m_swapChainImages;
     std::vector<VkSemaphore> m_renderFinishedSemaphores;
     std::vector<VkImageLayout> m_swapChainImageLayouts;

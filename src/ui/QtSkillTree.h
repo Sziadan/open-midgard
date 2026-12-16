@@ -21,6 +21,9 @@ private:
     UISkillListWnd& m_owner;
     skilltree::Model m_model;
     skilltree::ApplyQueue m_apply;
+    struct SkillState { int id, level, upgradable; };
+    std::vector<SkillState> m_lastSkills;
+    std::set<int> m_upgradeable;
     std::map<int, Position> m_positions;
     int m_job = -1, m_character = -1;
     int m_scrollX = 0, m_scrollY = 0, m_contentWidth = 0, m_contentHeight = 0;

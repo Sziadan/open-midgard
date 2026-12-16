@@ -1,5 +1,6 @@
 #include "core/Timer.h"
 #include "item/ItemTab.h"
+#include "ui/ItemGridOrder.h"
 #include <algorithm>
 #include <array>
 #include <cassert>
@@ -185,7 +186,8 @@ struct ITEM_INFO { int m_itemType,m_wearLocation,m_itemIndex;unsigned int id;uns
 struct Session { std::list<ITEM_INFO> items;const std::list<ITEM_INFO>& GetInventoryItems() const { return items; } } g_session;
 struct UIItemWnd {
     int m_currentTab=2;
-    std::vector<const ITEM_INFO*> GetFilteredItems() const;
+    mutable ro::item::ItemGridOrder<ITEM_INFO> m_gridOrder;
+    const std::vector<const ITEM_INFO*>& GetFilteredItems() const;
     int GetInventoryItemCount() const;
 };
 #include "InventoryAmmoBodies.inc"

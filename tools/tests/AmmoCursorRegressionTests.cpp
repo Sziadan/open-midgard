@@ -167,7 +167,10 @@ struct UIEquipWnd {std::vector<const ITEM_INFO*> BuildSlotAssignments()const;};
 #include "AmmoSlotBodies.inc"
 namespace inventory_refresh {
 struct CSession {
-    struct { std::optional<bool> inventory{true}; } m_lookup;
+    struct {
+        std::optional<bool> inventory{true};
+        std::vector<const ITEM_INFO*> inventorySlots;
+    } m_lookup;
     std::list<ITEM_INFO> m_inventoryItems;
     bool ReplaceInventoryCategory(bool equipment, std::list<ITEM_INFO> items);
 };

@@ -129,27 +129,46 @@ void QtSkillTree::Tick()
         LoadJob();
         if (hadDraft) m_model.message = "Granted skills changed. Unapplied points cleared.";
     }
-    skilltree::Snapshot snapshot;
-    snapshot.points = g_session.GetPlayerSkillPointCount();
-    snapshot.baseLevel = character ? character->level : 0; snapshot.jobLevel = character ? character->joblevel : 0;
-    snapshot.enforceServerGroups = true;
-    for (const auto& skill : g_session.GetSkillItems()) {
-        snapshot.levels[skill.SKID] = skill.level;
-        const auto definition = m_model.skills.find(skill.SKID);
-        if (definition != m_model.skills.end() && !definition->second.quest && !definition->second.grantedOnly
-            && (skill.upgradable || skill.level >= definition->second.cap))
-            snapshot.availableGroups.insert(definition->second.accessGroup);
-        if (skill.level > 0 && !skill.upgradable && definition != m_model.skills.end() && skill.level < definition->second.cap)
-            snapshot.blocked.insert(skill.SKID);
+    const auto& learnedSkills = g_session.GetSkillItems();
+    const auto& confirmed = m_model.confirmed;
+    // LoadJob resets confirmed, including enforceServerGroups. Always
+    // resync after a reload even when the new job has the same skill IDs.
+    const bool unchanged = confirmed.enforceServerGroups
+        && confirmed.points == g_session.GetPlayerSkillPointCount()
+        && confirmed.baseLevel == (character ? character->level : 0)
+        && confirmed.jobLevel == (character ? character->joblevel : 0)
+        && std::equal(learnedSkills.begin(), learnedSkills.end(), m_lastSkills.begin(), m_lastSkills.end(),
+            [](const auto& skill, const SkillState& last) {
+                return skill.SKID == last.id && skill.level == last.level && skill.upgradable == last.upgradable;
+            });
+    if (unchanged) {
+        // Draft changes still affect which levels the user can select.
+        m_model.RefreshSelection();
+    } else {
+        skilltree::Snapshot snapshot;
+        snapshot.points = g_session.GetPlayerSkillPointCount();
+        snapshot.baseLevel = character ? character->level : 0; snapshot.jobLevel = character ? character->joblevel : 0;
+        snapshot.enforceServerGroups = true;
+        m_lastSkills.clear();
+        m_upgradeable.clear();
+        for (const auto& skill : learnedSkills) {
+            m_lastSkills.push_back({skill.SKID, skill.level, skill.upgradable});
+            if (skill.upgradable) m_upgradeable.insert(skill.SKID);
+            snapshot.levels[skill.SKID] = skill.level;
+            const auto definition = m_model.skills.find(skill.SKID);
+            if (definition != m_model.skills.end() && !definition->second.quest && !definition->second.grantedOnly
+                && (skill.upgradable || skill.level >= definition->second.cap))
+                snapshot.availableGroups.insert(definition->second.accessGroup);
+            if (skill.level > 0 && !skill.upgradable && definition != m_model.skills.end() && skill.level < definition->second.cap)
+                snapshot.blocked.insert(skill.SKID);
+        }
+        if (!m_apply.active && !m_model.draft.empty()
+            && (snapshot.levels != m_model.confirmed.levels || snapshot.points != m_model.confirmed.points
+                || snapshot.baseLevel != m_model.confirmed.baseLevel || snapshot.jobLevel != m_model.confirmed.jobLevel))
+            Stop("Server skill state changed. Unapplied points reset.");
+        m_model.Sync(snapshot);
     }
-    if (!m_apply.active && !m_model.draft.empty()
-        && (snapshot.levels != m_model.confirmed.levels || snapshot.points != m_model.confirmed.points
-            || snapshot.baseLevel != m_model.confirmed.baseLevel || snapshot.jobLevel != m_model.confirmed.jobLevel))
-        Stop("Server skill state changed. Unapplied points reset.");
-    m_model.Sync(snapshot);
-    std::set<int> upgradeable;
-    for (const auto& skill : g_session.GetSkillItems()) if (skill.upgradable) upgradeable.insert(skill.SKID);
-    const int next = m_apply.Poll(m_model, upgradeable, Now());
+    const int next = m_apply.Poll(m_model, m_upgradeable, Now());
     if (next && !g_modeMgr.SendMsg(CGameMode::GameMsg_RequestUpgradeSkillLevel, next, 0, 0))
         Stop("Unable to send skill upgrade. Remaining draft cleared.");
 }

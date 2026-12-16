@@ -69,4 +69,6 @@ unsigned int BuildModernDrawFlags(DWORD vertexFormat,
     const ModernFixedFunctionState& state,
     bool hasTexture0,
     bool hasTexture1);
-std::vector<unsigned short> BuildTriangleFanIndices(const unsigned short* indices, DWORD vertexCount, DWORD indexCount);
+// The returned range lives until the caller next reuses scratch.
+const unsigned short* BuildTriangleFanIndices(const unsigned short* indices, DWORD vertexCount, DWORD indexCount,
+    std::vector<unsigned short>& scratch, DWORD& drawCount);

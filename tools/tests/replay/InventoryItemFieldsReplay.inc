@@ -19,6 +19,7 @@ void InventoryItemFieldsReplay()
             Require(index ? found && found->m_itemIndex == index : !found, "inventory lookup precedence");
         };
         expect(1);
+        Require(session.GetInventoryItemByIndex(1) == &session.GetInventoryItems().front(), "wrong inventory slot");
         item.m_itemIndex = 2;
         item.m_wearLocation = 0;
         session.AddInventoryItem(item);
@@ -27,7 +28,9 @@ void InventoryItemFieldsReplay()
         expect(1);
         session.SetInventoryItemWearLocation(1, 2);
         expect(2);
+        Require(session.GetInventoryItemByIndex(2) != nullptr, "added slot missing");
         session.RemoveInventoryItem(2, 1);
+        Require(!session.GetInventoryItemByIndex(2), "removed slot still cached");
         expect(1);
         item.m_itemIndex = 1;
         item.m_num = 0;
@@ -37,11 +40,31 @@ void InventoryItemFieldsReplay()
         session.AddInventoryItem(item);
         expect(1);
         item.SetItemId(502);
+        Require(session.GetInventoryItemByIndex(1) != nullptr, "slot missing before replacement");
         session.ReplaceInventoryCategory(false, {item});
+        Require(session.GetInventoryItemByIndex(1) == &session.GetInventoryItems().front(), "stale replaced slot");
         expect(0);
         Require(session.GetInventoryItemByItemId(502) != nullptr, "replacement missing");
         session.ClearInventoryItems();
         Require(!session.GetInventoryItemByItemId(502), "cleared inventory still indexed");
+
+        Require(!session.GetInventoryItemByIndex(1), "inventory slot survived clear");
+        session.SetStorageItem(item);
+        item.m_itemIndex = 65;
+        session.AddStorageItem(item);
+        for (auto index : {1u, 65u, 1u}) {
+            const auto* row = session.GetStorageItemByIndex(index);
+            Require(row && row->m_itemIndex == index, "storage cache collision");
+        }
+        session.RemoveStorageItem(1, 0);
+        Require(!session.GetStorageItemByIndex(1), "removed storage slot still cached");
+        Require(session.GetStorageItemByIndex(65) != nullptr, "storage slot missing");
+        session.ReplaceStorageCategory(false, {});
+        Require(!session.GetStorageItemByIndex(65), "stale storage snapshot");
+        session.AddStorageItem(item);
+        Require(session.GetStorageItemByIndex(65) != nullptr, "reopened storage slot missing");
+        session.CloseStorage();
+        Require(!session.GetStorageItemByIndex(65), "storage slot survived close");
 
         PLAYER_SKILL_INFO skill{};
         skill.SKID = 28;

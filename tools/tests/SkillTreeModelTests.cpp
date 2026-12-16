@@ -14,6 +14,23 @@ static Model Acolyte(int points = 5)
 }
 int main()
 {
+    // An unchanged server snapshot may still have a modified local draft.
+    auto cached = Acolyte();
+    auto synced = cached;
+    for (int step = 0; step < 3; ++step) {
+        assert(cached.Stage(28) && synced.Stage(28));
+        cached.RefreshSelection();
+        const auto snapshot = synced.confirmed;
+        synced.Sync(snapshot);
+        assert(cached.selected == synced.selected && cached.draft == synced.draft);
+    }
+    cached.Reset();
+    synced.Reset();
+    cached.RefreshSelection();
+    const auto afterReset = synced.confirmed;
+    synced.Sync(afterReset);
+    assert(cached.selected == synced.selected);
+
     // Family/link skills are absent until the server reports a learned level.
     // They remain read-only even if catalog metadata exposes a larger cap.
     Skill basic;basic.id=1;basic.cap=9;

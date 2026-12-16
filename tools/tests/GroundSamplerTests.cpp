@@ -1,4 +1,5 @@
 #include "render3d/ModernRenderState.h"
+#include <array>
 #include <cassert>
 #include <iostream>
 #include <vector>
@@ -38,7 +39,26 @@ struct CRenderer {
     void SetMultiTextureMode(int);
 };
 #include "GroundTextureModeBody.inc"
+static void CheckTriangleFans() {
+    std::vector<unsigned short> scratch;
+    const unsigned short order[] = {7, 3, 5, 6, 1, 0, 4, 2};
+    for (DWORD count : {0u, 1u, 2u, 3u, 4u, 8u, 5u, 4u}) {
+        for (const bool indexed : {false, true}) {
+            DWORD size = 123;
+            const auto* indices = BuildTriangleFanIndices(indexed ? order : nullptr,
+                indexed && count ? 8 : count, indexed ? count : 0, scratch, size);
+            assert(size == (count < 3 ? 0 : (count - 2) * 3));
+            assert((indices == nullptr) == (size == 0));
+            for (DWORD i = 0; i < size; ++i) {
+                const DWORD vertex = i % 3 ? i / 3 + i % 3 : 0;
+                assert(indices[i] == (indexed ? order[vertex] : vertex));
+            }
+        }
+    }
+}
+
 int main() {
+    CheckTriangleFans();
     Device device; ResetModernFixedFunctionState(&device.m_pipelineState);
     CRenderer renderer{&device};
     const auto wrapped=device.GetSamplerState();

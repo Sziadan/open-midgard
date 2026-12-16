@@ -588,10 +588,30 @@ private:
     bool m_hasNextJobExpValue;
     // Derived indices borrow nodes from this session only. A copied session
     // must rebuild them against its own lists on the next read.
+    // Successful reads borrow stable list nodes. An append cannot change
+    // the first match. Invalidate before erasing or replacing any nodes.
+    struct SlotCache {
+        std::array<const ITEM_INFO*, 64> recent{};
+        void clear() { recent.fill(nullptr); }
+        const ITEM_INFO* find(const std::list<ITEM_INFO>& items, unsigned index) {
+            auto& hit = recent[index % recent.size()];
+            if (hit && hit->m_itemIndex == index) return hit;
+            for (const auto& item : items) {
+                if (item.m_itemIndex == index) {
+                    hit = &item;
+                    return hit;
+                }
+            }
+            return nullptr;
+        }
+    };
     struct LookupCache {
+        SlotCache inventorySlots, storageSlots;
         LookupCache() = default;
         LookupCache(const LookupCache&) {}
         LookupCache& operator=(const LookupCache&) {
+            inventorySlots.clear();
+            storageSlots.clear();
             inventory.reset();
             skills.reset();
             return *this;

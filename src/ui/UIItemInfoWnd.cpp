@@ -12,6 +12,7 @@
 #include "UiScale.h"
 
 #include <algorithm>
+#include <string_view>
 #include <cctype>
 #include <tuple>
 #if !RO_PLATFORM_WINDOWS && RO_ENABLE_QT6_UI
@@ -717,10 +718,24 @@ std::string UIItemInfoWnd::BuildDescriptionText() const
     const std::string summary = BuildPetSummaryText();
     if (!m_hasItem) return summary;
     std::string text = m_item.GetExpiryDisplayText();
-    const std::string description = m_item.m_isIdentified == 0 ? kUnknownItemDescription : NormalizeDescriptionText(m_item.GetDescription());
+    // Only the metadata paragraph is reusable. Expiration and pet status
+    // are live, and an unidentified item must never expose its description.
+    std::string_view description = kUnknownItemDescription;
+    if (m_item.m_isIdentified) {
+        const auto* metadata = g_ttemmgr.GetMetadata(m_item.GetItemId());
+        description = {};
+        if (metadata) {
+            if (m_rawDescription != metadata->description) {
+                m_rawDescription = metadata->description;
+                m_normalizedDescription = NormalizeDescriptionText(m_rawDescription);
+            }
+            description = m_normalizedDescription;
+        }
+    }
     if (!text.empty() && !description.empty()) text += "\n\n";
-    const std::string itemText=text+description;
-    return summary + (HasPetSummary() ? SummaryUtf8(itemText,g_codePage>0?g_codePage:0) : itemText);
+    if (!description.empty()) text.append(description);
+    if (!HasPetSummary()) return text;
+    return summary + SummaryUtf8(text,g_codePage>0?g_codePage:0);
 }
 
 std::string UIItemInfoWnd::BuildPetSummaryText() const

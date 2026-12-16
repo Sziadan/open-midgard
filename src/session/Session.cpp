@@ -1560,6 +1560,7 @@ bool CSession::TryGetJobExpPercent(int* outPercent) const
 void CSession::ClearInventoryItems()
 {
     m_lookup.inventory.reset();
+    m_lookup.inventorySlots.clear();
     m_inventoryItems.clear();
 }
 
@@ -1596,17 +1597,20 @@ bool ReplaceItemCategory(std::list<ITEM_INFO>& current, bool equipment, std::lis
 bool CSession::ReplaceInventoryCategory(bool equipment, std::list<ITEM_INFO> items)
 {
     m_lookup.inventory.reset();
+    m_lookup.inventorySlots.clear();
     return ReplaceItemCategory(m_inventoryItems, equipment, items);
 }
 
 void CSession::ReplaceStorageCategory(bool equipment, std::list<ITEM_INFO> items)
 {
     m_storageListRows[equipment] = items.size();
+    m_lookup.storageSlots.clear();
     ReplaceItemCategory(m_storageItems, equipment, items);
 }
 
 void CSession::ClearStorageItems()
 {
+    m_lookup.storageSlots.clear();
     m_storageItems.clear();
     m_storageListRows = {};
 }
@@ -1785,6 +1789,7 @@ void CSession::OpenStorage(int currentCount, int maxCount)
     if (currentCount > 0 && normalRows.has_value() != equipmentRows.has_value()
         && normalRows.value_or(0) + equipmentRows.value_or(0) == static_cast<std::size_t>(currentCount)) {
         std::list<ITEM_INFO> empty;
+        m_lookup.storageSlots.clear();
         ReplaceItemCategory(m_storageItems, normalRows.has_value(), empty);
     }
     m_storageListRows = {};
@@ -1948,6 +1953,7 @@ void CSession::RemoveInventoryItem(unsigned int itemIndex, int amount)
         m_lookup.inventory.reset();
         if (amount <= 0 || it->m_num <= amount) {
             ClearPetEggLinkAtSlot(m_petStatus, itemIndex);
+            m_lookup.inventorySlots.clear();
             m_inventoryItems.erase(it);
         } else {
             it->m_num -= amount;
@@ -1965,6 +1971,7 @@ void CSession::RemoveStorageItem(unsigned int itemIndex, int amount)
 
         m_storageListRows = {};
         if (amount <= 0 || it->m_num <= amount) {
+            m_lookup.storageSlots.clear();
             m_storageItems.erase(it);
         } else {
             it->m_num -= amount;
@@ -2102,12 +2109,7 @@ const std::list<ITEM_INFO>& CSession::GetInventoryItems() const
 
 const ITEM_INFO* CSession::GetInventoryItemByIndex(unsigned int itemIndex) const
 {
-    for (const ITEM_INFO& item : m_inventoryItems) {
-        if (item.m_itemIndex == itemIndex) {
-            return &item;
-        }
-    }
-    return nullptr;
+    return m_lookup.inventorySlots.find(m_inventoryItems, itemIndex);
 }
 
 const ITEM_INFO* CSession::GetInventoryItemByItemId(unsigned int itemId) const
@@ -2137,12 +2139,7 @@ const std::list<ITEM_INFO>& CSession::GetStorageItems() const
 
 const ITEM_INFO* CSession::GetStorageItemByIndex(unsigned int itemIndex) const
 {
-    for (const ITEM_INFO& item : m_storageItems) {
-        if (item.m_itemIndex == itemIndex) {
-            return &item;
-        }
-    }
-    return nullptr;
+    return m_lookup.storageSlots.find(m_storageItems, itemIndex);
 }
 
 bool CSession::IsStorageOpen() const

@@ -29,6 +29,7 @@ public:
     std::string message;
     bool Load(const std::vector<Skill>& definitions);
     void Sync(const Snapshot& snapshot);
+    void RefreshSelection();
     int Learned(int id) const;
     int Projected(int id) const;
     int Pending(int id) const;
