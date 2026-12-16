@@ -25,16 +25,62 @@ namespace {
 QString str(const std::string& s){return QString::fromUtf8(s.data(),int(s.size()));}
 QVariantMap row(const ITEM_INFO& item,u32 count=0xffffffffu,u32 price=0){return {{"index",item.m_itemIndex},{"id",item.GetItemId()},{"name",str(shopui::GetItemDisplayName(item))},{"count",count==0xffffffffu?u32(item.m_num):count},{"price",price},{"identified",item.m_isIdentified!=0},{"equipped",item.m_wearLocation!=0},{"equip",item.m_location!=0},{"description",str(item.GetDescription())},{"hoverText",str(shopui::BuildItemHoverText(item))},{"nameColor",QColor::fromRgba(item.GetNameColorArgb()).name(QColor::HexArgb)}};}
 QVariantMap geometry(const ro::commerce::Window& w,bool suppressed){return {{"visible",w.visible&&!suppressed},{"x",w.x},{"y",w.y},{"width",w.width},{"height",w.height}};}
-QVariantList offers(const std::vector<ro::commerce::Offer>& list, u32 shopQuoteId = 0)
-{
-    QVariantList result;
-    for (const auto& offer : list) {
-        auto data = row(offer.item, offer.amount, offer.price);
-        if (shopQuoteId) data["shopQuoteId"] = shopQuoteId;
-        result.push_back(std::move(data));
+// Keep only the current projection of each list. Qt shares the list with
+// the published state until an actual edit detaches it.
+class ItemRows {
+    struct Entry {
+        ITEM_INFO item;
+        u32 count, price, quote;
+
+        bool matches(const ITEM_INFO& next, u32 amount, u32 cost, u32 shopQuote) const
+        {
+            // Forged and manufactured names can resolve after the item arrives.
+            if (next.m_slot[0] == 254 || next.m_slot[0] == 255) return false;
+            return count == amount && price == cost && quote == shopQuote
+                && item.m_itemIndex == next.m_itemIndex && item.m_itemName == next.m_itemName
+                && item.m_itemType == next.m_itemType && item.m_num == next.m_num
+                && item.m_isIdentified == next.m_isIdentified && item.m_isYours == next.m_isYours
+                && item.m_wearLocation == next.m_wearLocation && item.m_location == next.m_location
+                && item.m_refiningLevel == next.m_refiningLevel
+                && std::equal(item.m_slot, item.m_slot + 4, next.m_slot);
+        }
+    };
+    std::vector<Entry> previous;
+    QVariantList values;
+    size_t cursor = 0;
+
+public:
+    void append(const ITEM_INFO& item, u32 count = 0xffffffffu, u32 price = 0, u32 quote = 0)
+    {
+        const auto i = cursor++;
+        if (i < previous.size() && previous[i].matches(item, count, price, quote)) return;
+        auto data = row(item, count, price);
+        if (quote) data[QStringLiteral("shopQuoteId")] = quote;
+        if (i == previous.size()) {
+            previous.push_back({item, count, price, quote});
+            values.push_back(std::move(data));
+        } else {
+            previous[i] = {item, count, price, quote};
+            if (values.at(i) != data) values[i] = std::move(data);
+        }
     }
-    return result;
-}
+
+    const QVariantList& finish()
+    {
+        if (cursor < previous.size()) {
+            previous.resize(cursor);
+            values.resize(static_cast<qsizetype>(cursor));
+        }
+        cursor = 0;
+        return values;
+    }
+
+    const QVariantList& offers(const std::vector<ro::commerce::Offer>& list, u32 quote = 0)
+    {
+        for (const auto& offer : list) append(offer.item, offer.amount, offer.price, quote);
+        return finish();
+    }
+};
 
 void DescribeCommerceItem(const QVariantMap& args)
 {
@@ -82,8 +128,15 @@ void DescribeCommerceItem(const QVariantMap& args)
             UiScaleRawToLogicalCoordinate(args.value("y").toInt()), source);
 }
 }
+
+struct QtCommerceRows {
+    ItemRows inventory, cart, equipment, draft, localOffer, remoteOffer, shop;
+};
+
 void PopulateCommerceUi(QtUiState* ui,CGameMode& gameMode,bool suppressed){
-    using namespace ro::commerce;auto& s=state;QVariantMap data;QVariantList inventory,cart,equipment;
+    using namespace ro::commerce;auto& s=state;QVariantMap data;
+    if (!ui->m_commerceRows) ui->m_commerceRows = std::make_shared<QtCommerceRows>();
+    auto& rows = *ui->m_commerceRows;
     // The native inventory owns the selection; both projections share it.
     s.inventoryTab=g_windowMgr.m_itemWnd?g_windowMgr.m_itemWnd->GetCurrentTab():g_windowMgr.GetInventoryTabSelection();
     int inventoryCount=0;
@@ -92,20 +145,21 @@ void PopulateCommerceUi(QtUiState* ui,CGameMode& gameMode,bool suppressed){
         // every row; the bag mirrors native filtering, including its ammo exception.
         if(i.m_wearLocation!=0 && i.m_itemType!=10)continue;
         ++inventoryCount;
-        if(ro::item::ItemTypeBelongsToTab(i.m_itemType,s.inventoryTab))inventory.push_back(row(i));
+        if(ro::item::ItemTypeBelongsToTab(i.m_itemType,s.inventoryTab))rows.inventory.append(i);
     }
-    for(const auto& i:s.cartItems)cart.push_back(row(i.second));for(const auto& i:s.viewedEquipment)equipment.push_back(row(i));
+    for (const auto& i : s.cartItems) rows.cart.append(i.second);
+    for (const auto& i : s.viewedEquipment) rows.equipment.append(i);
     QVariantMap inv;if(auto* w=g_windowMgr.m_itemWnd)inv={{"visible",w->m_show!=0&&!suppressed},{"x",w->m_x},{"y",w->m_y},{"width",w->m_w},{"height",w->m_h}};
     if(auto* w=g_windowMgr.m_itemWnd)inv["mini"]=w->IsMiniMode();
-    data["inventory"]=inv;data["inventoryItems"]=inventory;data["inventoryCount"]=inventoryCount;data["inventoryTab"]=s.inventoryTab;
+    data["inventory"]=inv;data["inventoryItems"]=rows.inventory.finish();data["inventoryCount"]=inventoryCount;data["inventoryTab"]=s.inventoryTab;
     if (const auto* item = QuantityTransferItem(); item && !suppressed) {
         data["quantityTransfer"] = QVariantMap{{"item", row(*item)}, {"to", str(s.quantityTransfer->to)}};
     }
-    data["cart"]=geometry(s.cart,suppressed);data["cartItems"]=cart;data["hasCart"]=s.hasCart;data["cartCount"]=s.cartCount;data["cartCapacity"]=s.cartCapacity;data["cartWeight"]=s.cartWeight/10;data["cartMaxWeight"]=s.cartMaxWeight/10;
-    data["vending"]=geometry(s.vending,suppressed);data["draft"]=offers(s.draft);data["vendingSlots"]=s.vendingSlots;data["vendingActive"]=s.vendingActive;data["vendingPending"]=s.vendingPending;
+    data["cart"]=geometry(s.cart,suppressed);data["cartItems"]=rows.cart.finish();data["hasCart"]=s.hasCart;data["cartCount"]=s.cartCount;data["cartCapacity"]=s.cartCapacity;data["cartWeight"]=s.cartWeight/10;data["cartMaxWeight"]=s.cartMaxWeight/10;
+    data["vending"]=geometry(s.vending,suppressed);data["draft"]=rows.draft.offers(s.draft);data["vendingSlots"]=s.vendingSlots;data["vendingActive"]=s.vendingActive;data["vendingPending"]=s.vendingPending;
     data["trade"]=geometry(s.trade,suppressed);data["tradeIncoming"]=s.tradeIncoming;data["tradeActive"]=s.tradeActive;data["tradeWaiting"]=s.tradeWaiting;data["localLocked"]=s.localLocked;data["remoteLocked"]=s.remoteLocked;data["lockPending"]=s.lockPending;data["commitPending"]=s.commitPending;data["addPending"]=s.tradeAddPending;
     data["tradeCancelRequired"] = s.tradeCancellation == TradeCancellation::CancelRequired;
-    data["localOffer"]=offers(s.localOffer);data["remoteOffer"]=offers(s.remoteOffer);data["localZeny"]=s.localZeny;data["remoteZeny"]=s.remoteZeny;data["partner"]=str(s.partner);
+    data["localOffer"]=rows.localOffer.offers(s.localOffer);data["remoteOffer"]=rows.remoteOffer.offers(s.remoteOffer);data["localZeny"]=s.localZeny;data["remoteZeny"]=s.remoteZeny;data["partner"]=str(s.partner);
     if (s.tradePartnerLevel) {
         data["tradePartnerLevel"] = *s.tradePartnerLevel;
         if (g_serviceType != ServiceIndonesia) {
@@ -118,7 +172,7 @@ void PopulateCommerceUi(QtUiState* ui,CGameMode& gameMode,bool suppressed){
             data["tradePartnerCode"] = code;
         }
     }
-    data["shop"]=geometry(s.shop,suppressed);data["shopItems"]=offers(s.shopItems,s.shopQuoteId);data["mail"]=geometry(s.mail,suppressed);data["mailTo"]=str(s.mailTo);data["mailPending"]=s.mailPending;data["equipment"]=geometry(s.equipment,suppressed);data["equipmentItems"]=equipment;data["equipmentOwner"]=str(s.equipmentOwner);
+    data["shop"]=geometry(s.shop,suppressed);data["shopItems"]=rows.shop.offers(s.shopItems,s.shopQuoteId);data["mail"]=geometry(s.mail,suppressed);data["mailTo"]=str(s.mailTo);data["mailPending"]=s.mailPending;data["equipment"]=geometry(s.equipment,suppressed);data["equipmentItems"]=rows.equipment.finish();data["equipmentOwner"]=str(s.equipmentOwner);
     data["mailInbox"] = geometry(s.mailInbox, suppressed);
     data["mailAttachmentPending"] = s.mailAttachment.pending.has_value();
     data["mailAttachmentTimedOut"] = MailStageTimedOut(GetTickCount());

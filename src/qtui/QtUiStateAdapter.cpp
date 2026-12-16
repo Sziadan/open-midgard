@@ -189,6 +189,12 @@ struct QtUiRowCache {
         }
     };
     ConvertedRows<ChatControl> tabs, filters;
+    struct ChatGeometry {
+        std::array<RECT, 13> rects{};
+        std::string whisperUri, destinationUri;
+        int whisperState = 0, destinationState = 0;
+        QVariantMap values;
+    } chatGeometry;
     std::vector<ChatControl> controls;
     ConvertedRows<UIRoMapWnd::DisplayMarker> markers;
     std::vector<int> statusTypes;
@@ -2682,26 +2688,43 @@ void PopulateChatWindowState(QtUiState* state, QtUiRowCache& cache)
         value.insert(QStringLiteral("height"), static_cast<int>(rect.bottom - rect.top));
         return value;
     };
-    QVariantMap sourceRects;
-    sourceRects.insert(QStringLiteral("header"), rectMap(layout.header));
-    sourceRects.insert(QStringLiteral("history"), rectMap(layout.history));
-    sourceRects.insert(QStringLiteral("scrollTrack"), rectMap(layout.scrollTrack));
-    sourceRects.insert(QStringLiteral("scrollThumb"), rectMap(layout.scrollThumb));
-    sourceRects.insert("scrollUp",rectMap(layout.scrollUp));sourceRects.insert("scrollDown",rectMap(layout.scrollDown));
-    sourceRects.insert(QStringLiteral("whisper"), rectMap(layout.whisperInput));
-    sourceRects.insert(QStringLiteral("message"), rectMap(layout.messageInput));
-    const auto comboButton = [&](RECT bounds, const char* uri, int visualState) {
-        auto button = rectMap(bounds);
-        button.insert("image", QString::fromLatin1(uri));
-        button.insert("state",visualState);
-        return button;
+    // Relative coordinates stay fixed during a drag. Compare the actual
+    // rectangles so scrolling, resizing and scale changes still update at once.
+    auto& geometry = cache.chatGeometry;
+    const std::array rects{layout.header, layout.history, layout.scrollTrack, layout.scrollThumb,
+        layout.scrollUp, layout.scrollDown, layout.whisperInput, layout.messageInput,
+        layout.gearButton, layout.battleOptionButton, layout.stickButton,
+        layout.whisperComboButton, layout.destinationComboButton};
+    const auto sameRect = [](const RECT& a, const RECT& b) {
+        return a.left == b.left && a.top == b.top && a.right == b.right && a.bottom == b.bottom;
     };
-    sourceRects.insert("whisperComboButton", comboButton(layout.whisperComboButton, layout.whisperComboUri,layout.whisperComboState));
-    sourceRects.insert("destinationComboButton", comboButton(layout.destinationComboButton, layout.destinationComboUri,layout.destinationComboState));
-    sourceRects.insert(QStringLiteral("gear"), rectMap(layout.gearButton));
-    sourceRects.insert(QStringLiteral("battleOption"),rectMap(layout.battleOptionButton));
-    sourceRects.insert(QStringLiteral("stick"), rectMap(layout.stickButton));
-    chatUi.insert(QStringLiteral("sourceRects"), sourceRects);
+    if (geometry.values.isEmpty() || !std::equal(rects.begin(), rects.end(), geometry.rects.begin(), sameRect)
+        || geometry.whisperState != layout.whisperComboState || geometry.destinationState != layout.destinationComboState
+        || geometry.whisperUri != layout.whisperComboUri || geometry.destinationUri != layout.destinationComboUri) {
+        geometry.rects = rects;
+        geometry.whisperState = layout.whisperComboState;
+        geometry.destinationState = layout.destinationComboState;
+        geometry.whisperUri = layout.whisperComboUri;
+        geometry.destinationUri = layout.destinationComboUri;
+        static constexpr const char* names[] = {"header", "history", "scrollTrack", "scrollThumb",
+            "scrollUp", "scrollDown", "whisper", "message", "gear", "battleOption", "stick"};
+        static_assert(std::size(names) + 2 == rects.size());
+        QVariantMap values;
+        for (size_t i = 0; i < std::size(names); ++i)
+            values.insert(QString::fromLatin1(names[i]), rectMap(rects[i]));
+        const auto comboButton = [&](RECT bounds, const char* uri, int visualState) {
+            auto button = rectMap(bounds);
+            button.insert(QStringLiteral("image"), QString::fromLatin1(uri));
+            button.insert(QStringLiteral("state"), visualState);
+            return button;
+        };
+        values.insert(QStringLiteral("whisperComboButton"),
+            comboButton(layout.whisperComboButton, layout.whisperComboUri, layout.whisperComboState));
+        values.insert(QStringLiteral("destinationComboButton"),
+            comboButton(layout.destinationComboButton, layout.destinationComboUri, layout.destinationComboState));
+        geometry.values = std::move(values);
+    }
+    chatUi.insert(QStringLiteral("sourceRects"), geometry.values);
     chatUi.insert("sourceCombo", SourceComboData(chatWnd->GetSourceComboDisplay()));
     chatUi.insert("talkType", g_session.m_talkType);
 

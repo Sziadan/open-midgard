@@ -779,6 +779,21 @@ void RunHealRenderPreview()
         CTexture chatTexture;
         if (std::getenv("RO_HEAL_PREVIEW_CHAT")) {
             for(auto* window:g_windowMgr.m_children)window->SetShow(0);
+            // Optional workload for the offline Qt overlay benchmark. Commerce
+            // publishes the bag and cart even when only chat is open.
+            if (const char* setting = std::getenv("RO_HEAL_PREVIEW_CHAT_ITEMS")) {
+                const int count = std::clamp(std::atoi(setting), 0, 100);
+                for (int i = 0; i < count; ++i) {
+                    ITEM_INFO item{};
+                    item.m_itemIndex = 2 + i;
+                    item.SetItemId(501 + i);
+                    item.m_itemType = 0;
+                    item.m_num = i + 1;
+                    item.m_isIdentified = 1;
+                    g_session.SetInventoryItem(item);
+                    ro::commerce::state.cartItems[item.m_itemIndex] = item;
+                }
+            }
             g_windowMgr.EnsureChatWindowVisible();
             auto* chat=g_windowMgr.m_chatWnd;
             chat->Move(12,170);chat->Resize(620,300);

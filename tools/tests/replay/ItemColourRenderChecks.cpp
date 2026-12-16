@@ -762,6 +762,36 @@ int main(int argc,char** argv) {
             && !Find(view.rootObject(),"commerceItemTooltip")->isVisible(),"quantity snapshot removal left stale delegates/hover");
         Require(view.grabWindow().save(output+"/quantity-empty.png"),"save empty quantity frame failed");
         CheckCardNameCases(app,view,state,mode,inventory,storage,adapter,output);
+        // A shop can re-quote the same item without changing its index.
+        auto& shop = ro::commerce::state;
+        ro::commerce::Offer offer{};
+        offer.item.SetItemId(501);
+        offer.item.m_num = 7;
+        offer.amount = 2;
+        offer.price = 50;
+        shop.shopItems = {offer, offer};
+        shop.shopQuoteId = 19;
+        const auto shopRows = [&] {
+            PopulateCommerceUi(state, mode, false);
+            return state->commerceData().value("shopItems").toList();
+        };
+        const auto first = shopRows();
+        Require(first.size() == 2 && shopRows() == first, "unchanged shop projection drifted");
+        shop.shopQuoteId = 20;
+        Require(shopRows().at(0).toMap().value("shopQuoteId").toUInt() == 20, "shop quote stayed stale");
+        shop.shopItems[1].amount = 4;
+        shop.shopItems[1].price = 60;
+        const auto edited = shopRows();
+        Require(edited.at(1).toMap().value("count").toUInt() == 4
+            && edited.at(1).toMap().value("price").toUInt() == 60
+            && edited.at(0).toMap().value("count").toUInt() == 2
+            && first.at(1).toMap().value("price").toUInt() == 50, "shop row edits leaked across snapshots");
+        shop.shopItems.resize(1);
+        shop.shopQuoteId = 0;
+        const auto reduced = shopRows();
+        Require(reduced.size() == 1 && !reduced.at(0).toMap().contains("shopQuoteId"), "stale shop row or quote");
+        shop.shopItems.clear();
+        Require(shopRows().isEmpty(), "empty shop retained rows");
         Require(errors==0,"item UI emitted QML warnings/errors");
         QImage contact(760,int(contacts.size())*52,QImage::Format_RGB32);contact.fill(QColor("#181b20"));QPainter painter(&contact);painter.setPen(Qt::white);
         for(size_t i=0;i<contacts.size();++i){painter.drawImage(0,int(i)*52,contacts[i]);painter.drawText(280,int(i)*52+23,contactNames[i]);}painter.end();

@@ -1,6 +1,10 @@
 #pragma once
 
 #include <cmath>
+#include <memory>
+
+class CGameMode;
+struct QtCommerceRows;
 #include <QObject>
 #include <QPoint>
 #include <QString>
@@ -2230,6 +2234,8 @@ signals:
 
 private:
     QVariantMap m_guildWindow;
+    friend void PopulateCommerceUi(QtUiState*, CGameMode&, bool);
+    std::shared_ptr<QtCommerceRows> m_commerceRows;
     QVariantMap m_commerceData;
     QString m_backendName;
     QString m_modeName;
