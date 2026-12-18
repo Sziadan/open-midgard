@@ -61,10 +61,13 @@ Item {
     }
 
     Repeater {
-        model: commandList.commandData.buttons || []
+        id: commandButtons
+        readonly property var entries: commandList.commandData.buttons || []
+        model: entries.length
         delegate: RoChromeButton {
             z: 6
-            required property var modelData
+            required property int index
+            readonly property var modelData: commandButtons.entries[index] || ({})
             objectName: "sourceCommandListButton" + modelData.id
             x: modelData.x
             y: modelData.y

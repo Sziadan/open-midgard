@@ -2,6 +2,7 @@
 #include <type_traits>
 #include "RenderDevice.h"
 #include "TextureCopy.h"
+#include "MapMipmaps.h"
 
 #include "Device.h"
 #include "D3dutil.h"
@@ -317,6 +318,7 @@ PFN_vkGetPhysicalDeviceQueueFamilyProperties vkGetPhysicalDeviceQueueFamilyPrope
 PFN_vkGetPhysicalDeviceMemoryProperties vkGetPhysicalDeviceMemoryProperties = nullptr;
 PFN_vkGetPhysicalDeviceFeatures vkGetPhysicalDeviceFeatures = nullptr;
 PFN_vkGetPhysicalDeviceProperties vkGetPhysicalDeviceProperties = nullptr;
+PFN_vkGetPhysicalDeviceFormatProperties vkGetPhysicalDeviceFormatProperties = nullptr;
 PFN_vkEnumerateDeviceExtensionProperties vkEnumerateDeviceExtensionProperties = nullptr;
 PFN_vkCreateDevice vkCreateDevice = nullptr;
 PFN_vkDestroyDevice vkDestroyDevice = nullptr;
@@ -463,6 +465,7 @@ bool LoadVulkanInstanceFunctions(VkInstance instance)
     vkGetPhysicalDeviceMemoryProperties = reinterpret_cast<PFN_vkGetPhysicalDeviceMemoryProperties>(vkGetInstanceProcAddr(instance, "vkGetPhysicalDeviceMemoryProperties"));
     vkGetPhysicalDeviceFeatures = reinterpret_cast<PFN_vkGetPhysicalDeviceFeatures>(vkGetInstanceProcAddr(instance, "vkGetPhysicalDeviceFeatures"));
     vkGetPhysicalDeviceProperties = reinterpret_cast<PFN_vkGetPhysicalDeviceProperties>(vkGetInstanceProcAddr(instance, "vkGetPhysicalDeviceProperties"));
+    vkGetPhysicalDeviceFormatProperties = reinterpret_cast<PFN_vkGetPhysicalDeviceFormatProperties>(vkGetInstanceProcAddr(instance, "vkGetPhysicalDeviceFormatProperties"));
     vkEnumerateDeviceExtensionProperties = reinterpret_cast<PFN_vkEnumerateDeviceExtensionProperties>(vkGetInstanceProcAddr(instance, "vkEnumerateDeviceExtensionProperties"));
     vkCreateDevice = reinterpret_cast<PFN_vkCreateDevice>(vkGetInstanceProcAddr(instance, "vkCreateDevice"));
     vkDestroySurfaceKHR = reinterpret_cast<PFN_vkDestroySurfaceKHR>(vkGetInstanceProcAddr(instance, "vkDestroySurfaceKHR"));
@@ -478,6 +481,7 @@ bool LoadVulkanInstanceFunctions(VkInstance instance)
         && vkGetPhysicalDeviceMemoryProperties
         && vkGetPhysicalDeviceFeatures
         && vkGetPhysicalDeviceProperties
+        && vkGetPhysicalDeviceFormatProperties
         && vkEnumerateDeviceExtensionProperties
         && vkCreateDevice
         && vkDestroySurfaceKHR
@@ -842,6 +846,7 @@ public:
     }
 
     VkDevice m_device;
+    uint32_t levels = 1;
     uint32_t m_width;
     uint32_t m_height;
     VkImage m_image;
@@ -5917,9 +5922,14 @@ public:
         VkImage postSourceImage = m_sceneImage;
         VkImageView postSourceView = m_sceneImageView;
         const GraphicsSettings& screenSettings = GetCachedGraphicsSettings();
-        const unsigned int screenFlags = ResolveScreenEffectFlags(screenSettings.ssaoEnabled,
+        unsigned int screenFlags = ResolveScreenEffectFlags(screenSettings.ssaoEnabled && m_actorMaskActive,
             screenSettings.confusionWaves, g_session.m_isEffectOn, g_world.m_player ? g_world.m_player->m_healthState : 0,
             g_world.m_player && g_session.IsStatusIconActive(34));
+        // The low three bits are reserved for SSAO and status effects.
+        // Leave the entire pass bypassed when all effects are disabled.
+        if (screenSettings.needsColorPass())
+            screenFlags |= 8u | (screenSettings.sharpening << 4) | (screenSettings.bloom << 6);
+        if (screenFlags & 1u) screenFlags |= unsigned(screenSettings.aoQuality) << 8;
         const bool useScreenPass = m_ssaoReady && screenFlags != 0;
         if (useScreenPass) {
             if (!TransitionImage(
@@ -5943,7 +5953,16 @@ public:
             ssaoConstants.fogStart = 0.5f; // Blindness center, normalized to the world viewport.
             ssaoConstants.fogEnd = 0.5f;
             ssaoConstants.fogColorR = (std::min)(ssaoConstants.screenWidth, ssaoConstants.screenHeight) * 0.25f;
-            CGameMode* gameMode = dynamic_cast<CGameMode*>(g_world.m_curMode);
+            // Menu frames also run this pass, even after the world has been torn down.
+            CGameMode* gameMode = g_modeMgr.GetCurrentGameMode();
+            // The screen shader shares the world push-constant layout.
+            ssaoConstants.fogColorG = screenSettings.aoStrength / 100.0f;
+            const float distance = gameMode && gameMode->m_view ? gameMode->m_view->GetCameraDistance() : 500.0f;
+            ssaoConstants.fogColorB = std::clamp(ssaoConstants.screenHeight / 1080.0f *
+                500.0f / (std::max)(distance, 1.0f), 0.5f, 4.0f);
+            ssaoConstants.padding[0] = 100.0f / screenSettings.gammaPercent;
+            ssaoConstants.padding[1] = screenSettings.contrast / 100.0f;
+            ssaoConstants.padding[2] = screenSettings.vibrancy / 100.0f;
             if ((screenFlags & 4u) && g_world.m_player && gameMode && gameMode->m_view) {
                 const matrix& view = gameMode->m_view->GetViewMatrix();
                 const auto project = [&](const vector3d& pos, float* x, float* y) {
@@ -6174,7 +6193,8 @@ public:
 
         VulkanTextureHandle* textureHandle = CreateTextureHandle(
             static_cast<uint32_t>((std::max)(1u, surfaceWidth)),
-            static_cast<uint32_t>((std::max)(1u, surfaceHeight)), texture->m_cachedBillboard);
+            static_cast<uint32_t>((std::max)(1u, surfaceHeight)), texture->m_cachedBillboard,
+            texture->m_mapSurface && GetCachedGraphicsSettings().mapMipmaps);
         if (!textureHandle) {
             return false;
         }
@@ -6433,8 +6453,12 @@ private:
         std::vector<VkPresentModeKHR> presentModes;
     };
 
+    // Destination alpha is implicit one in this backend. During SSAO the
+    // offscreen scene can use it for visibility without changing RGB blending.
+    enum class SceneAlpha { Normal, Preserve, MarkActor };
     struct PipelineEntry {
         bool isLightmap;
+        SceneAlpha sceneAlpha;
         VkPrimitiveTopology topology;
         VkBool32 blendEnable;
         VkBlendFactor srcBlend;
@@ -6876,7 +6900,7 @@ private:
         m_recentPipeline = 0;
     }
 
-    VkPipeline GetPipelineState(bool isLightmap, VkPrimitiveTopology topology)
+    VkPipeline GetPipelineState(bool isLightmap, VkPrimitiveTopology topology, SceneAlpha sceneAlpha)
     {
         if (m_device == VK_NULL_HANDLE || m_renderPass == VK_NULL_HANDLE || m_pipelineLayout == VK_NULL_HANDLE) {
             return VK_NULL_HANDLE;
@@ -6891,6 +6915,7 @@ private:
 
         const auto matches = [&](const PipelineEntry& entry) {
             return entry.isLightmap == isLightmap
+                && entry.sceneAlpha == sceneAlpha
                 && entry.topology == topology
                 && entry.blendEnable == blendEnable
                 && entry.srcBlend == srcBlend
@@ -6980,12 +7005,16 @@ private:
         colorBlendAttachment.srcColorBlendFactor = srcBlend;
         colorBlendAttachment.dstColorBlendFactor = dstBlend;
         colorBlendAttachment.colorBlendOp = VK_BLEND_OP_ADD;
-        // Same blend equation for alpha as color. See the D3D11 blend state.
-        colorBlendAttachment.srcAlphaBlendFactor = srcBlend;
-        colorBlendAttachment.dstAlphaBlendFactor = dstBlend;
+        // Actor fragments surviving alpha and depth tests write zero.
+        // Subsequent translucent effects leave the visibility mask alone.
+        colorBlendAttachment.srcAlphaBlendFactor = sceneAlpha == SceneAlpha::MarkActor ? VK_BLEND_FACTOR_ZERO : srcBlend;
+        colorBlendAttachment.dstAlphaBlendFactor = sceneAlpha == SceneAlpha::MarkActor ? VK_BLEND_FACTOR_ZERO : dstBlend;
         colorBlendAttachment.alphaBlendOp = VK_BLEND_OP_ADD;
         colorBlendAttachment.colorWriteMask = VK_COLOR_COMPONENT_R_BIT | VK_COLOR_COMPONENT_G_BIT
             | VK_COLOR_COMPONENT_B_BIT | VK_COLOR_COMPONENT_A_BIT;
+
+        if (sceneAlpha == SceneAlpha::Preserve)
+            colorBlendAttachment.colorWriteMask &= ~VK_COLOR_COMPONENT_A_BIT;
 
         VkPipelineColorBlendStateCreateInfo colorBlending{};
         colorBlending.sType = VK_STRUCTURE_TYPE_PIPELINE_COLOR_BLEND_STATE_CREATE_INFO;
@@ -7036,7 +7065,7 @@ private:
         }
 
         m_recentPipeline = m_pipelines.size();
-        m_pipelines.push_back({ isLightmap, topology, blendEnable, srcBlend, dstBlend, depthEnable, depthWriteEnable, cullMode, pipeline });
+        m_pipelines.push_back({ isLightmap, sceneAlpha, topology, blendEnable, srcBlend, dstBlend, depthEnable, depthWriteEnable, cullMode, pipeline });
         return pipeline;
     }
 
@@ -7258,7 +7287,7 @@ private:
         return true;
     }
 
-    VulkanTextureHandle* CreateTextureHandle(uint32_t width, uint32_t height, bool billboard = false)
+    VulkanTextureHandle* CreateTextureHandle(uint32_t width, uint32_t height, bool billboard = false, bool mipmaps = false)
     {
         VulkanTextureHandle* textureHandle = new VulkanTextureHandle(m_device, width, height);
 
@@ -7269,7 +7298,8 @@ private:
         imageInfo.extent.width = width;
         imageInfo.extent.height = height;
         imageInfo.extent.depth = 1;
-        imageInfo.mipLevels = 1;
+        textureHandle->levels = mipmaps ? ro::mips::levels(width, height) : 1;
+        imageInfo.mipLevels = textureHandle->levels;
         imageInfo.arrayLayers = 1;
         imageInfo.samples = VK_SAMPLE_COUNT_1_BIT;
         imageInfo.tiling = VK_IMAGE_TILING_OPTIMAL;
@@ -7320,7 +7350,7 @@ private:
         viewInfo.format = VK_FORMAT_B8G8R8A8_UNORM;
         viewInfo.subresourceRange.aspectMask = VK_IMAGE_ASPECT_COLOR_BIT;
         viewInfo.subresourceRange.baseMipLevel = 0;
-        viewInfo.subresourceRange.levelCount = 1;
+        viewInfo.subresourceRange.levelCount = textureHandle->levels;
         viewInfo.subresourceRange.baseArrayLayer = 0;
         viewInfo.subresourceRange.layerCount = 1;
         result = vkCreateImageView(m_device, &viewInfo, nullptr, &textureHandle->m_view);
@@ -7557,7 +7587,14 @@ private:
 
         const UINT srcPitch = static_cast<UINT>(pitch > 0 ? pitch : w * static_cast<int>(sizeof(unsigned int)));
 
-        const VkDeviceSize uploadSize = static_cast<VkDeviceSize>(w) * static_cast<VkDeviceSize>(h) * sizeof(unsigned int);
+        const VkDeviceSize baseSize = VkDeviceSize(w) * h * sizeof(unsigned);
+        std::vector<unsigned> mips;
+        if (textureHandle->levels > 1) {
+            if (x || y || unsigned(w) != textureHandle->m_width || unsigned(h) != textureHandle->m_height)
+                return false;
+            mips = ro::mips::build(data, w, h, srcPitch / sizeof(unsigned), !skipColorKey);
+        }
+        const VkDeviceSize uploadSize = baseSize + mips.size() * sizeof(unsigned);
         VkBuffer stagingBuffer = VK_NULL_HANDLE;
         VkDeviceMemory stagingMemory = VK_NULL_HANDLE;
         const double stageAllocStartMs = VulkanNowMs();
@@ -7619,7 +7656,7 @@ private:
 
         // Tightly packed, already keyed pixels can be copied in one operation.
         if (srcPitch == size_t(w) * sizeof(unsigned int)) {
-            if (skipColorKey) std::memcpy(mapped, data, static_cast<size_t>(uploadSize));
+            if (skipColorKey) std::memcpy(mapped, data, static_cast<size_t>(baseSize));
             else ro::texture::copyKeyed(static_cast<unsigned*>(mapped), data, size_t(w) * h);
         } else for (int row = 0; row < h; ++row) {
             const auto* srcRow = reinterpret_cast<const unsigned int*>(reinterpret_cast<const unsigned char*>(data) + static_cast<size_t>(row) * srcPitch);
@@ -7630,6 +7667,8 @@ private:
                 ro::texture::copyKeyed(dstRow, srcRow, w);
             }
         }
+        if (!mips.empty())
+            std::memcpy(static_cast<unsigned char*>(mapped) + baseSize, mips.data(), uploadSize - baseSize);
         if (!pooled) vkUnmapMemory(m_device, stagingMemory);
         g_vulkanPerfStats.textureMapCopyMs += VulkanNowMs() - mapCopyStartMs;
 
@@ -7658,7 +7697,7 @@ private:
         toTransfer.image = textureHandle->m_image;
         toTransfer.subresourceRange.aspectMask = VK_IMAGE_ASPECT_COLOR_BIT;
         toTransfer.subresourceRange.baseMipLevel = 0;
-        toTransfer.subresourceRange.levelCount = 1;
+        toTransfer.subresourceRange.levelCount = textureHandle->levels;
         toTransfer.subresourceRange.baseArrayLayer = 0;
         toTransfer.subresourceRange.layerCount = 1;
         vkCmdPipelineBarrier(
@@ -7670,7 +7709,9 @@ private:
             0, nullptr,
             1, &toTransfer);
 
-        VkBufferImageCopy copyRegion{};
+        VkBufferImageCopy regions[32];
+        auto& copyRegion = regions[0];
+        copyRegion = {};
         copyRegion.bufferOffset = offset;
         copyRegion.bufferRowLength = static_cast<uint32_t>(w);
         copyRegion.bufferImageHeight = static_cast<uint32_t>(h);
@@ -7682,7 +7723,18 @@ private:
         copyRegion.imageExtent.width = static_cast<uint32_t>(w);
         copyRegion.imageExtent.height = static_cast<uint32_t>(h);
         copyRegion.imageExtent.depth = 1;
-        vkCmdCopyBufferToImage(commandBuffer, stagingBuffer, textureHandle->m_image, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, 1, &copyRegion);
+        for (unsigned i = 1; i < textureHandle->levels; ++i) {
+            auto& level = regions[i];
+            level = regions[i-1];
+            auto& extent = level.imageExtent;
+            level.bufferOffset += VkDeviceSize(extent.width) * extent.height * sizeof(unsigned);
+            level.imageSubresource.mipLevel = i;
+            level.bufferRowLength = level.bufferImageHeight = 0;
+            extent.width = (std::max)(1u, extent.width / 2);
+            extent.height = (std::max)(1u, extent.height / 2);
+        }
+        vkCmdCopyBufferToImage(commandBuffer, stagingBuffer, textureHandle->m_image,
+            VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, textureHandle->levels, regions);
 
         VkImageMemoryBarrier toShaderRead{};
         toShaderRead.sType = VK_STRUCTURE_TYPE_IMAGE_MEMORY_BARRIER;
@@ -7742,7 +7794,7 @@ private:
         size_t next;
     };
 
-    VkSampler GetSamplerState()
+    VkSampler GetSamplerState(bool mipmapped)
     {
         const ModernTextureStageState& stage0 = m_pipelineState.textureStages[0];
         const bool pointSample = stage0.minFilter == D3DTFN_POINT || stage0.magFilter == D3DTFG_POINT;
@@ -7754,7 +7806,7 @@ private:
         const VkSamplerAddressMode address = stage0.address == D3DTADDRESS_CLAMP
             ? VK_SAMPLER_ADDRESS_MODE_CLAMP_TO_EDGE : VK_SAMPLER_ADDRESS_MODE_REPEAT;
         // Min/mag share a filter. Each of the three effective choices is binary.
-        const unsigned key = (pointSample ? 1u : 0u)
+        const unsigned key = (mipmapped ? 8u : 0u) | (pointSample ? 1u : 0u)
             | (mipmapMode == VK_SAMPLER_MIPMAP_MODE_LINEAR ? 2u : 0u)
             | (address == VK_SAMPLER_ADDRESS_MODE_CLAMP_TO_EDGE ? 4u : 0u);
         if (m_samplerCache[key] != VK_NULL_HANDLE) return m_samplerCache[key];
@@ -7771,6 +7823,16 @@ private:
         samplerInfo.maxLod = 0.0f;
         samplerInfo.anisotropyEnable = VK_FALSE;
         samplerInfo.maxAnisotropy = 1.0f;
+        if (mipmapped) {
+            const auto& prefs = GetCachedGraphicsSettings();
+            samplerInfo.maxLod = VK_LOD_CLAMP_NONE;
+            samplerInfo.mipmapMode = VK_SAMPLER_MIPMAP_MODE_LINEAR;
+            samplerInfo.mipLodBias = (1 - prefs.mapSharpness) * 0.45f;
+            if (!pointSample && m_samplerAnisotropySupported && prefs.anisotropicLevel > 1) {
+                samplerInfo.anisotropyEnable = VK_TRUE;
+                samplerInfo.maxAnisotropy = (std::min)(m_maxSamplerAnisotropy, float(prefs.anisotropicLevel));
+            }
+        }
 
         VkSampler sampler = VK_NULL_HANDLE;
         if (vkCreateSampler(m_device, &samplerInfo, nullptr, &sampler) != VK_SUCCESS) {
@@ -7805,7 +7867,8 @@ private:
 
     VkDescriptorSet GetOrCreateTextureDescriptorSet(VkImageView texture0View, VkImageView texture1View)
     {
-        const VkSampler sampler = GetSamplerState();
+        const auto* base = GetVulkanTextureHandle(m_boundTextures[0]);
+        const VkSampler sampler = GetSamplerState(base && base->levels > 1);
         if (texture0View == VK_NULL_HANDLE || texture1View == VK_NULL_HANDLE || sampler == VK_NULL_HANDLE) {
             return VK_NULL_HANDLE;
         }
@@ -8271,7 +8334,16 @@ private:
             return;
         }
 
-        VkPipeline pipeline = GetPipelineState(isLightmap, topology);
+        auto pass = ro::scene::pass;
+        if (pass == ro::scene::Pass::Effects && m_boundTextures[0] &&
+            std::strncmp(m_boundTextures[0]->m_texName, "__actor_billboard__:", 20) == 0)
+            pass = ro::scene::Pass::Actor;
+        SceneAlpha sceneAlpha = SceneAlpha::Normal;
+        if (m_actorMaskActive && !m_overlayPassPrepared) {
+            sceneAlpha = pass == ro::scene::Pass::Actor && m_pipelineState.depthWriteEnable
+                && m_pipelineState.alphaBlendEnable ? SceneAlpha::MarkActor : SceneAlpha::Preserve;
+        }
+        VkPipeline pipeline = GetPipelineState(isLightmap, topology, sceneAlpha);
         if (pipeline == VK_NULL_HANDLE) {
             return;
         }
@@ -8361,10 +8433,6 @@ private:
 
         ++g_vulkanPerfStats.draws;
         g_vulkanPerfStats.vertexBytes += vertexBytes;
-        auto pass = ro::scene::pass;
-        if (pass == ro::scene::Pass::Effects && m_boundTextures[0] &&
-            std::strncmp(m_boundTextures[0]->m_texName, "__actor_billboard__:", 20) == 0)
-            pass = ro::scene::Pass::Actor;
         auto& counters = g_vulkanPerfStats.passes[static_cast<size_t>(pass)];
         ++counters.draws;
         counters.bytes += vertexBytes;
@@ -8599,6 +8667,24 @@ private:
 
         if (bestDevice != VK_NULL_HANDLE) {
             m_physicalDevice = bestDevice;
+            // D16 can round intersecting roof and wall depths to the same value
+            // across several pixels. The screen pass also samples depth linearly.
+            constexpr VkFormatFeatureFlags requiredDepthFeatures =
+                VK_FORMAT_FEATURE_DEPTH_STENCIL_ATTACHMENT_BIT |
+                VK_FORMAT_FEATURE_SAMPLED_IMAGE_BIT |
+                VK_FORMAT_FEATURE_SAMPLED_IMAGE_FILTER_LINEAR_BIT;
+            m_depthFormat = VK_FORMAT_D16_UNORM;
+            for (VkFormat format : {VK_FORMAT_D32_SFLOAT, VK_FORMAT_X8_D24_UNORM_PACK32}) {
+                VkFormatProperties props{};
+                vkGetPhysicalDeviceFormatProperties(bestDevice, format, &props);
+                if ((props.optimalTilingFeatures & requiredDepthFeatures) == requiredDepthFeatures) {
+                    m_depthFormat = format;
+                    break;
+                }
+            }
+            DbgLog("[Render] Vulkan depth format: %s.\n",
+                m_depthFormat == VK_FORMAT_D32_SFLOAT ? "D32_SFLOAT" :
+                m_depthFormat == VK_FORMAT_X8_D24_UNORM_PACK32 ? "X8_D24_UNORM_PACK32" : "D16_UNORM");
             m_graphicsQueueFamilyIndex = bestGraphicsIndex;
             m_presentQueueFamilyIndex = bestPresentIndex;
             DbgLog("[Render] Vulkan selected GPU: '%s' (vendor=0x%04x, device=0x%04x, type=%u).\n",
@@ -9751,6 +9837,14 @@ private:
             && static_cast<int>(m_sceneExtent.height) == desiredHeight;
     }
 
+    VkClearColorValue SceneClearColor()
+    {
+        m_actorMaskActive = m_ssaoReady && GetCachedGraphicsSettings().ssaoEnabled;
+        auto color = m_pendingClearColor;
+        if (m_actorMaskActive) color.float32[3] = 1.0f;
+        return color;
+    }
+
     bool EnsureFrameStarted()
     {
         if (m_frameBegun) {
@@ -9773,7 +9867,7 @@ private:
             }
 
             VkClearValue clearValues[2]{};
-            clearValues[0].color = m_pendingClearColor;
+            clearValues[0].color = SceneClearColor();
             clearValues[1].depthStencil.depth = 1.0f;
             clearValues[1].depthStencil.stencil = 0;
             VkRenderPassBeginInfo renderPassInfo{};
@@ -9825,7 +9919,7 @@ private:
         }
 
         VkClearValue clearValues[2]{};
-        clearValues[0].color = m_pendingClearColor;
+        clearValues[0].color = SceneClearColor();
         clearValues[1].depthStencil.depth = 1.0f;
         clearValues[1].depthStencil.stencil = 0;
         VkRenderPassBeginInfo renderPassInfo{};
@@ -10222,6 +10316,7 @@ private:
     bool m_pendingDepthClear;
     bool m_verticalSyncEnabled;
     bool m_overlayPassPrepared;
+    bool m_actorMaskActive = false;
     bool m_backBufferUploaded = false;
     VkClearColorValue m_pendingClearColor;
     std::vector<unsigned short> m_fanIndices;
@@ -10253,7 +10348,7 @@ private:
     VkDeviceSize m_quadIndexOffset = 0;
     ModernDrawConstants m_lastDrawConstants{};
     bool m_drawConstantsValid = false;
-    std::array<VkSampler, 8> m_samplerCache{};
+    std::array<VkSampler, 16> m_samplerCache{};
     size_t m_recentPipeline = 0;
     std::vector<PipelineEntry> m_pipelines;
     std::vector<UploadPage> m_textureUploadPages;

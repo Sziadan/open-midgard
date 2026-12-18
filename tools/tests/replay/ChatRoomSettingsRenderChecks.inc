@@ -141,7 +141,32 @@ void CheckChatRoomSettingsUi(QGuiApplication& app,QQuickView& view,QtUiState* st
     mode.m_skillUseInfo = priorSkill;
     pointer(WM_LBUTTONDOWN,make->m_x+make->GetButton(118)->x+5,make->m_y+make->GetButton(118)->y+5);Require(GetCapture()==g_hMainWnd,"settings button lacks actual capture");capture("chat-settings-pressed");
     pointer(WM_LBUTTONUP,-20,-20);Require(g_windowMgr.m_chatRoomMakeWnd==make && !GetCapture(),"outside release submitted settings or retained capture");
-    const int x=make->m_x,y=make->m_y;pointer(WM_LBUTTONDOWN,x+3,y+115);pointer(WM_MOUSEMOVE,x+23,y+125);pointer(WM_LBUTTONUP,-20,-20);
+    adapter.syncChat();
+    Frames(app,view);
+    QPointer<QQuickItem> roomForm = Find(view.rootObject(),"sourceRoomMake");
+    Require(roomForm && roomForm->isVisible(),"missing Make a Room before dragging");
+    std::vector<std::pair<QPointer<QQuickItem>, QPointF>> arrows;
+    const auto collectArrows = [&](auto&& self, QQuickItem* node) -> void {
+        if (!node->isVisible()) return;
+        if (node->property("shape").toString()=="down")
+            arrows.emplace_back(node,node->mapToItem(roomForm,QPointF()));
+        for (auto* child : node->childItems()) self(self,child);
+    };
+    collectArrows(collectArrows,roomForm);
+    Require(arrows.size()==2,"missing room dropdown arrows before dragging");
+    const int x=make->m_x,y=make->m_y;
+    pointer(WM_LBUTTONDOWN,x+3,y+115);
+    for (int step=1;step<=5;++step) {
+        pointer(WM_MOUSEMOVE,x+3+4*step,y+115+2*step);
+        adapter.syncChat();
+        Require(roomForm && roomForm==Find(view.rootObject(),"sourceRoomMake")
+            && roomForm->x()==make->m_x && roomForm->y()==make->m_y,
+            "room form replaced or left behind during drag");
+        for (const auto& [arrow,local] : arrows)
+            Require(arrow && arrow->isVisible() && arrow->mapToItem(roomForm,QPointF())==local,
+                "room dropdown arrow replaced or displaced during drag");
+    }
+    pointer(WM_LBUTTONUP,-20,-20);
     Require(make->m_x==x+20 && make->m_y==y+10 && !GetCapture(),"settings frame drag/outside release failed");
     pointer(WM_LBUTTONDOWN,make->m_x+3,make->m_y+115);WindowProc(g_hMainWnd,WM_CANCELMODE,0,0);
     Require(!g_windowMgr.m_captureWindow && !GetCapture(),"settings cancellation retained capture");

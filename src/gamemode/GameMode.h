@@ -137,6 +137,8 @@ public:
     void UpdateAdoptionInvitation();
     void ClearAdoptionInvitation();
     bool CanRequestAdoption(u32 candidate) const;
+    static bool SupportsPartyLeaderTransfer();
+    static bool RequestPartyMemberAction(u32 accountId, const std::string& name, bool promote);
     bool OpenPlayerContextMenu(u32 targetAid, const std::string& targetName, int x, int y);
     void UpdateHoveredWhisperName(const CGameActor* actor);
     void UpdateGmAccountNameRequests(u32 now);

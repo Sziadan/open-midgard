@@ -394,6 +394,9 @@ void ResetForMapEntry(bool preserveVendingCancellation)
     if (CRagConnection::instance()->IsOpen()) {
         inbox = std::move(state.inbox);
         attachment = std::move(state.mailAttachment);
+        // The next map's inventory snapshot supersedes the old slot.
+        if (mailPending) attachment.sendDebitSeen = true;
+        attachment.expectFailureReturn = false;
         if (attachment.pending || attachment.staged) {
             mailRecipient = std::move(state.mailTo);
             attachment.abandoned = attachment.pending.has_value();
@@ -968,15 +971,32 @@ bool Receive(CGameMode&,const PacketView& v){
         }
         return true;
     }
-    case 0x249:
+    case 0x249: {
         if (n != 3 || p[2] > 1) return false;
         if (!state.mailPending) return true;
         state.mailPending = false;
-        if (p[2] && state.mailAttachment.staged) state.mailAttachment.needsReset = true;
-        else {
-            state.mailAttachment.staged.reset();
-            state.mailAttachment.needsReset = false;
+        auto& attachment = state.mailAttachment;
+        if (const auto& staged = attachment.staged) {
+            // Legacy pc_delitem(..., 1, ...) suppresses the removal packet.
+            // Settle once on success. A refund to another slot has already
+            // credited that slot, so retire the corresponding original units.
+            const auto index = staged->item.m_itemIndex;
+            const bool relocated = attachment.sendReturnSlot && attachment.sendReturnSlot != index;
+            if (!attachment.sendDebitSeen && (relocated || (!p[2] && !attachment.sendReturnSlot))) {
+                const auto* stock = g_session.GetInventoryItemByIndex(index);
+                if (stock && stock->GetItemId() == staged->item.GetItemId()
+                    && staged->amount && stock->m_num >= static_cast<int>(staged->amount)) {
+                    g_session.RemoveInventoryItem(index, static_cast<int>(staged->amount));
+                    g_windowMgr.RefreshInventoryItemBindings();
+                }
+            }
+            if (p[2]) {
+                attachment.needsReset = true;
+                attachment.expectFailureReturn = !attachment.sendDebitSeen && !attachment.sendReturnSlot;
+                if (relocated) attachment.staged->item.m_itemIndex = attachment.sendReturnSlot;
+            }
         }
+        if (!p[2]) attachment = {};
         state.status = p[2] ? "Mail could not be sent." : "Mail sent.";
         // The reply can arrive after the load acknowledgment but before the new chat window exists.
         if (!g_windowMgr.m_chatWnd) g_windowMgr.EnsureChatWindowVisible();
@@ -984,6 +1004,7 @@ bool Receive(CGameMode&,const PacketView& v){
                             p[2] ? 0x000000FFu : 0x00FFFFFFu);
         if (!p[2]) state.mail.visible = false;
         return true;
+    }
     default:return false;
     }
 }
@@ -1062,9 +1083,18 @@ bool Action(const Command& c){
             }
             if (!state.mail.visible) return false;
             auto& attachment = state.mailAttachment;
-            if (attachment.pending) attachment.abandoned = true;
-            else if (attachment.staged) attachment.needsReset = true;
-            else if (!resetMailDraft()) return false;
+            if (attachment.pending) {
+                attachment.abandoned = true;
+            } else if (attachment.staged) {
+                // Use the acknowledged removal path so the server's item return
+                // is recognized even after the composer disappears. Keep the
+                // draft unsendable if clearing fails or the reply is delayed.
+                attachment.needsReset = true;
+                Command clear;
+                clear.action = "clearMailItem";
+                if (!Action(clear) && state.status.empty())
+                    state.status = "Reopen the mail composer to remove the attachment.";
+            } else if (!resetMailDraft()) return false;
         }
         if(c.to=="vending"){
             if(state.vendingActive){
@@ -1318,6 +1348,8 @@ bool Action(const Command& c){
         put(p, 2, index);
         put(p, 4, amount, 4);
         if (!send(p)) return false;
+        attachment.expectFailureReturn = false;
+        attachment.clearReturnSeen = false;
         attachment.pending = Offer{*item, amount};
         attachment.sentAt = GetTickCount();
         return true;
@@ -1356,6 +1388,9 @@ bool Action(const Command& c){
             state.status = "Mail could not be submitted.";
             return false;
         }
+        state.mailAttachment.sendDebitSeen = false;
+        state.mailAttachment.sendReturnSlot = 0;
+        state.mailAttachment.expectFailureReturn = false;
         state.mailPending = true;
         state.status = "Sending mail; waiting for the server.";
         return true;
@@ -1436,6 +1471,15 @@ bool OpenMailComposer()
     if (state.mail.visible) return true;
     state.status.clear();
     return composeMail({});
+}
+
+bool AddressMailTo(const std::string& name)
+{
+    if (name.empty() || name.size() > 23 || state.mailPending || !OpenMailComposer()) return false;
+    // Retarget an existing draft without resetting its text or staged item.
+    state.mailTo = name;
+    ++state.mailRecipientRevision;
+    return true;
 }
 
 bool PlayerAction(int action,u32 target,const std::string& name){

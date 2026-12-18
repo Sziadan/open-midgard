@@ -75,6 +75,8 @@ void PublishLiveGraphicsFields(const GraphicsSettings& settings)
         return;
     }
 
+    for (const auto& control : graphicsControls)
+        if (!control.restart) g_cachedSettings.*control.field = settings.*control.field;
     g_cachedSettings.verticalSync = settings.verticalSync;
     g_cachedSettings.spriteFilter = settings.spriteFilter;
     g_cachedSettings.frameLimit = settings.frameLimit;
@@ -108,6 +110,10 @@ void SanitizeGraphicsSettings(GraphicsSettings* settings)
         return;
     }
 
+    for (const auto& control : graphicsControls) {
+        auto& value = settings->*control.field;
+        value = std::clamp(value, control.minimum, control.maximum);
+    }
     settings->width = (std::max)(kMinWidth, (std::min)(kMaxWidth, settings->width));
     settings->height = (std::max)(kMinHeight, (std::min)(kMaxHeight, settings->height));
 
@@ -155,6 +161,13 @@ GraphicsSettings LoadGraphicsSettings()
     settings.frameLimit = LoadSettingsIniInt(kGraphicsSection, kGraphicsFrameLimitValue, settings.frameLimit);
     settings.renderScalePercent = LoadSettingsIniInt(kGraphicsSection, kGraphicsRenderScaleValue, settings.renderScalePercent);
 
+    std::vector<std::pair<std::string, int>> extra;
+    for (const auto& control : graphicsControls)
+        extra.emplace_back(control.key, settings.*control.field);
+    if (LoadSettingsIniIntValues(kGraphicsSection, extra)) {
+        for (size_t i = 0; i < extra.size(); ++i)
+            settings.*graphicsControls[i].field = extra[i].second;
+    }
     SanitizeGraphicsSettings(&settings);
     return settings;
 }
@@ -164,19 +177,26 @@ bool SaveGraphicsSettings(const GraphicsSettings& rawSettings)
     GraphicsSettings settings = rawSettings;
     SanitizeGraphicsSettings(&settings);
 
-    const bool saved = SaveSettingsIniInt(kGraphicsSection, kGraphicsWidthValue, settings.width)
-        && SaveSettingsIniInt(kGraphicsSection, kGraphicsHeightValue, settings.height)
-        && SaveSettingsIniInt(kGraphicsSection, kGraphicsWindowModeValue, static_cast<int>(settings.windowMode))
-        && SaveSettingsIniInt(kGraphicsSection, kGraphicsTextureUpscaleValue, settings.textureUpscaleFactor)
-        && SaveSettingsIniInt(kGraphicsSection, kGraphicsTextureUpscaleAlgorithmValue, static_cast<int>(settings.textureUpscaleAlgorithm))
-        && SaveSettingsIniInt(kGraphicsSection, kGraphicsAnisotropicValue, settings.anisotropicLevel)
-        && SaveSettingsIniInt(kGraphicsSection, kGraphicsAntiAliasingValue, static_cast<int>(settings.antiAliasing))
-        && SaveSettingsIniInt(kGraphicsSection, kGraphicsVerticalSyncValue, settings.verticalSync ? 1 : 0)
-        && SaveSettingsIniInt(kGraphicsSection, kGraphicsSsaoValue, settings.ssaoEnabled ? 1 : 0)
-        && SaveSettingsIniInt(kGraphicsSection, kGraphicsConfusionWavesValue, settings.confusionWaves ? 1 : 0)
-        && SaveSettingsIniInt(kGraphicsSection, kGraphicsSpriteFilterValue, static_cast<int>(settings.spriteFilter))
-        && SaveSettingsIniInt(kGraphicsSection, kGraphicsFrameLimitValue, settings.frameLimit)
-        && SaveSettingsIniInt(kGraphicsSection, kGraphicsRenderScaleValue, settings.renderScalePercent);
+    // Persist the entire selection under one INI lock, even while cycling
+    // through live effects. Other sections and unrelated graphics keys survive.
+    std::vector<std::pair<std::string, int>> values = {
+        {kGraphicsWidthValue, settings.width},
+        {kGraphicsHeightValue, settings.height},
+        {kGraphicsWindowModeValue, static_cast<int>(settings.windowMode)},
+        {kGraphicsTextureUpscaleValue, settings.textureUpscaleFactor},
+        {kGraphicsTextureUpscaleAlgorithmValue, static_cast<int>(settings.textureUpscaleAlgorithm)},
+        {kGraphicsAnisotropicValue, settings.anisotropicLevel},
+        {kGraphicsAntiAliasingValue, static_cast<int>(settings.antiAliasing)},
+        {kGraphicsVerticalSyncValue, settings.verticalSync ? 1 : 0},
+        {kGraphicsSsaoValue, settings.ssaoEnabled ? 1 : 0},
+        {kGraphicsConfusionWavesValue, settings.confusionWaves ? 1 : 0},
+        {kGraphicsSpriteFilterValue, static_cast<int>(settings.spriteFilter)},
+        {kGraphicsFrameLimitValue, settings.frameLimit},
+        {kGraphicsRenderScaleValue, settings.renderScalePercent},
+    };
+    for (const auto& control : graphicsControls)
+        values.emplace_back(control.key, settings.*control.field);
+    const bool saved = SaveSettingsIniIntValues(kGraphicsSection, values);
     if (saved) {
         PublishLiveGraphicsFields(settings);
     }
@@ -361,6 +381,8 @@ WindowMode GetEffectiveWindowModeForBackend(RenderBackendType backend, WindowMod
 
 bool GraphicsSettingsRequireRestart(const GraphicsSettings& current, const GraphicsSettings& pending)
 {
+    for (const auto& control : graphicsControls)
+        if (control.restart && current.*control.field != pending.*control.field) return true;
     return current.width != pending.width
         || current.height != pending.height
         || current.windowMode != pending.windowMode

@@ -1,5 +1,37 @@
 #include "ui/UIBasicInfoWnd.h"
 
+static void CheckItemDescriptionRows()
+{
+    ITEM_INFO cat{};
+    cat.m_itemName = "5058";
+    cat.m_isIdentified = 1;
+    cat.m_itemType = 4;
+    UIItemInfoWnd detail;
+    detail.SetItemInfo(cat, 0, 0, ItemInfoSource::Snapshot);
+    UIItemInfoWnd::DisplayData display;
+    Require(detail.GetDisplayDataForQt(&display)
+        && display.description == "MDEF +15\n\nClass: ^777777Headgear^000000\nDefense: ^7777771^000000\n"
+            "Location: ^777777Upper^000000\nWeight: ^77777750^000000",
+        "Drooping Cat description lost source breaks, colors or item viewer wrapping");
+}
+
+static void CheckLegacyEquipmentVariants(const ITEM_INFO& weapon)
+{
+    ITEM_INFO armor{}, ears{};
+    armor.m_itemName = "2371";
+    armor.m_wearLocation = 0x10;
+    ears.m_itemName = "5328";
+    ears.m_wearLocation = 0x200;
+    armor.m_itemType = ears.m_itemType = 4;
+    armor.m_isIdentified = ears.m_isIdentified = 1;
+    const auto assigned = UIEquipWnd::AssignSlots({&weapon, &armor, &ears});
+    Require(assigned[4] == &ears && assigned[5] == &armor && assigned[6] == assigned[9]
+        && ears.GetItemId() == 5328 && ears.GetItemName(true) == "Evil Wing Ears"
+        && ears.GetResourceName() == "ears_icon" && armor.GetItemId() == 2371
+        && armor.GetItemName(true) == "Pantie [1]" && armor.GetResourceName() == "armor_icon",
+        "legacy tables failed to resolve equipped variants alongside a two-handed weapon");
+}
+
 void CheckCommerceItemDetails(QGuiApplication& app,QQuickView& view,QtUiState* uiState,CGameMode& mode,
     QtUiStateAdapter& adapter,const QString& output)
 {
@@ -376,10 +408,25 @@ void CheckCommerceItemDetails(QGuiApplication& app,QQuickView& view,QtUiState* u
     const auto inspected = uiState->commerceData().value("inspection").toMap();
     const auto gear = inspected.value("slots").toList();
     Require(gear.size() == 11 && gear.at(9).toMap().value("itemId").toInt() == 1202
-        && !gear.at(6).toMap().value("occupied").toBool()
+        && gear.at(6).toMap().value("itemId").toInt() == 1202
+        && gear.at(6).toMap().value("item") == gear.at(9).toMap().value("item")
         && gear.at(7).toMap().value("itemId").toInt() == 1201
         && inspected.value("source").toString().endsWith("?1-2-3-4-5-6-7-1"),
-        "inspection lost its appearance or duplicated a two-handed weapon");
+        "inspection lost its appearance or failed to show both occupied hands");
+    {
+        auto weapon = state.viewedEquipment.front();
+        auto assigned = UIEquipWnd::AssignSlots({&weapon});
+        Require(assigned[9] == &weapon && assigned[6] == &weapon, "hand slots must share one item");
+        CheckLegacyEquipmentVariants(weapon);
+        CheckItemDescriptionRows();
+        weapon.m_wearLocation = 0x02;
+        assigned = UIEquipWnd::AssignSlots({&weapon});
+        Require(assigned[9] == &weapon && !assigned[6], "one-handed weapon filled both hands");
+        auto shield = weapon;
+        shield.m_wearLocation = 0x20;
+        assigned = UIEquipWnd::AssignSlots({&shield, &weapon});
+        Require(assigned[9] == &weapon && assigned[6] == &shield, "separate hand items were merged");
+    }
     auto* equipmentPanel = Find(view.rootObject(), "commerce_equipment");
     Require(equipmentPanel && equipmentPanel->property("caption").toString().endsWith("DetailPeer"),
         "equipment window used the wrong player name");
@@ -685,10 +732,284 @@ void CheckCommerceItemDetails(QGuiApplication& app,QQuickView& view,QtUiState* u
         Require(state.mail.visible && state.mailTo.empty() && item("commerce_mail")->isVisible(),
             "mail launcher did not open an unaddressed composer");
         expectRequest({0x46,2,0,0});
-        uiState->commerceAction("close",QVariantMap{{"to","mail"}});
+        // Pre-RODEX rAthena echoes the reserved amount as a pickup before
+        // acknowledging a clear. Repeated clears must never grow the stack.
+        std::vector<u8> arrow{0xd4, 2, 22, 0, 1, 0, 0xd8, 6, 1};
+        arrow.resize(29);
+        arrow[20] = 0x80;
+        arrow[21] = 10;
+        Require(!g_session.GetInventoryItemByIndex(22), "mail arrow fixture needs an empty slot");
+        Dispatch(mode, arrow);
+        const auto arrowCount = [] {
+            const auto* stock = g_session.GetInventoryItemByIndex(22);
+            return stock ? stock->m_num : 0;
+        };
+        enum class ClearVia { Remove, Close, Toggle };
+        const auto clearArrows = [&](u8 amount, int expected, ClearVia via = ClearVia::Remove) {
+            Command stage;
+            stage.action = "stageMailItem";
+            stage.index = 22;
+            stage.itemId = 1752;
+            stage.amount = amount;
+            Require(Action(stage), "could not attach arrows");
+            expectRequest({0x47,2,22,0,amount,0,0,0});
+            Dispatch(mode,{0x55,2,22,0,0});
+            sync();
+            if (via == ClearVia::Toggle) {
+                basic.OnLBtnDown(x,y);
+                basic.OnLBtnUp(x,y);
+            } else {
+                Click(app, view, item(via == ClearVia::Close ? "commerceClose_mail" : "mailComposerRemoveItem"));
+            }
+            expectRequest({0x47,2,22,0,0,0,0,0});
+            if (via != ClearVia::Remove) {
+                sync();
+                Require(!state.mail.visible && !g_windowMgr.m_commerceWindows.count("mail")
+                    && state.mailAttachment.pending && state.mailAttachment.needsReset
+                    && arrowCount() == expected, "closing mail abandoned a staged attachment");
+            }
+            const auto chatSize = g_windowMgr.GetChatEvents().size();
+            auto returned = arrow;
+            returned[4] = amount;
+            Dispatch(mode,returned);
+            Require(arrowCount() == expected && g_windowMgr.GetChatEvents().size() == chatSize,
+                "mail return duplicated arrows or announced a false pickup");
+            Dispatch(mode,{0x55,2,22,0,0});
+            sync();
+            Require(!state.mailAttachment.staged && !state.mailAttachment.pending
+                && !state.mailAttachment.needsReset && arrowCount() == expected,
+                "clear did not preserve arrow count");
+            if (via != ClearVia::Remove) {
+                basic.OnLBtnDown(x,y);
+                basic.OnLBtnUp(x,y);
+                expectRequest({0x46,2,0,0});
+                sync();
+                Require(state.mail.visible && item("commerce_mail")->isVisible()
+                    && !uiState->commerceData().contains("mailAttachment")
+                    && arrowCount() == expected, "reopened mail retained an attachment or changed inventory");
+            }
+        };
+        clearArrows(1,1);
+        clearArrows(1,1);
+        clearArrows(1,1,ClearVia::Close);
+        clearArrows(1,1,ClearVia::Toggle);
+        Dispatch(mode,arrow);
+        Dispatch(mode,arrow);
+        Require(arrowCount() == 3, "real fire arrow pickups lost after mail clear");
+        clearArrows(2,3);
+        clearArrows(2,3,ClearVia::Close);
+        // Exercise the real 0248 send path against the loopback socket.
+        // Old rAthena does not send an inventory debit on successful mail.
+        const auto sendArrows = [&](u8 amount) {
+            const int before = arrowCount();
+            Command stage;
+            stage.action = "stageMailItem"; stage.index = 22; stage.itemId = 1752; stage.amount = amount;
+            Require(Action(stage), "could not stage outgoing mail");
+            expectRequest({0x47,2,22,0,amount,0,0,0});
+            Dispatch(mode,{0x55,2,22,0,0});
+            Command send;
+            send.action = "mail"; send.text = "Luna"; send.subject = "Arrows";
+            Require(Action(send) && !Action(send) && arrowCount() == before,
+                "pending mail changed stock or allowed duplicate submission");
+            std::vector<u8> request(70);
+            write16(request,0,0x248); write16(request,2,70);
+            std::memcpy(request.data()+4,"Luna",4);
+            std::memcpy(request.data()+28,"Arrows",6);
+            request[68] = 1;
+            expectRequest(request);
+        };
+        const auto resetFailed = [&]() {
+            Require(state.mail.visible && !state.mailPending && state.mailAttachment.needsReset
+                && arrowCount() == 3, "failed delivery changed inventory or allowed silent resend");
+            Command clear;
+            clear.action = "clearMailItem";
+            Require(Action(clear), "failed draft could not be cleared");
+            expectRequest({0x47,2,22,0,0,0,0,0});
+            Dispatch(mode,{0x55,2,22,0,0});
+        };
+        auto refund = arrow;
+        refund[4] = 2;
+        sendArrows(2);
+        Dispatch(mode,{0x49,2,1}); // rate limit, no return
+        resetFailed();
+        sendArrows(2);
+        Dispatch(mode,refund); // delivery failed after deduction
+        Dispatch(mode,{0x49,2,1});
+        resetFailed();
+        sendArrows(2);
+        Dispatch(mode,{0x49,2,1}); // validation failed before deduction
+        Dispatch(mode,refund);
+        resetFailed();
+        sendArrows(2);
+        Dispatch(mode,{0xaf,0,22,0,2,0});
+        Dispatch(mode,refund);
+        Dispatch(mode,{0x49,2,1});
+        resetFailed();
+        sendArrows(1);
+        Dispatch(mode,{0xaf,0,22,0,1,0});
+        Dispatch(mode,{0x49,2,0});
+        Require(arrowCount()==2, "explicit mail debit counted twice");
+        Require(OpenMailComposer(), "reopen after explicit mail debit");
+        expectRequest({0x46,2,0,0});
+        sendArrows(1);
+        Dispatch(mode,{0x49,2,0});
+        Dispatch(mode,{0x49,2,0});
+        Require(arrowCount()==1 && !state.mail.visible, "partial mail debit was not applied exactly once");
+        Require(OpenMailComposer(), "reopen after partial send");
+        expectRequest({0x46,2,0,0});
+        sendArrows(1);
+        Dispatch(mode,{0xaf,0,22,0,1,0});
+        Dispatch(mode,arrow);
+        Dispatch(mode,{0x49,2,0});
+        Require(arrowCount()==1, "late mail result removed a new pickup in the reused slot");
+        Require(OpenMailComposer(), "reopen after slot reuse");
+        expectRequest({0x46,2,0,0});
+        sendArrows(1);
+        Require(!g_session.GetInventoryItemByIndex(21), "mail refund fixture needs an empty slot");
+        auto moved = arrow;
+        moved[2] = 21;
+        Dispatch(mode,moved);
+        Dispatch(mode,{0x49,2,1});
+        Require(!g_session.GetInventoryItemByIndex(22) && g_session.GetInventoryItemByIndex(21)
+            && g_session.GetInventoryItemByIndex(21)->m_num == 1, "refund to another slot duplicated the stack");
+        Command clearMoved;
+        clearMoved.action = "clearMailItem";
+        Require(Action(clearMoved), "could not clear relocated attachment");
+        expectRequest({0x47,2,21,0,0,0,0,0});
+        Dispatch(mode,{0x55,2,21,0,0});
+        Dispatch(mode,{0xaf,0,21,0,1,0});
+        Dispatch(mode,arrow);
+        sendArrows(1);
+        Dispatch(mode,{0x49,2,0});
+        Require(!g_session.GetInventoryItemByIndex(22), "full-stack mail left a phantom row");
+        Require(OpenMailComposer(), "reopen after full-stack send");
         expectRequest({0x46,2,0,0});
         sync();
-        Require(!state.mail.visible, "mail composer stayed open");
+        auto* composer = item("commerce_mail");
+        auto* mailWindow = g_windowMgr.m_commerceWindows.at("mail");
+        Require(mailWindow != nullptr, "mail composer missing from window order");
+        auto* friends = g_windowMgr.MakeWindow(UIWindowMgr::WID_MESSENGERGROUPWND);
+        Require(friends != nullptr, "could not open friend list");
+        const int mx = mailWindow->m_x, my = mailWindow->m_y;
+        friends->Move(mx+40,my+40);
+        sync();
+        auto* party = item("friendPartyPanel");
+        Require(composer->parentItem() == party->parentItem() && party->z() > composer->z()
+            && !g_windowMgr.QtPanelAt(mx+65,my+65), "new friend list behind mail");
+        g_windowMgr.RaiseWindow(mailWindow);
+        sync();
+        Require(composer->z() > party->z() && g_windowMgr.QtPanelAt(mx+65,my+65) == mailWindow,
+            "mail could not regain focus");
+        g_windowMgr.RaiseWindow(friends);
+        sync();
+        Require(party->z() > composer->z() && !g_windowMgr.QtPanelAt(mx+65,my+65),
+            "friend list could not regain focus");
+        auto* invite = g_windowMgr.MakeWindow(UIWindowMgr::WID_JOINPARTYACCEPTWND);
+        sync();
+        Require(invite && uiState->partyInviteVisible()
+            && uiState->chatWindowUi().value("windowLayers").toMap().value("invite").toDouble() > party->z(),
+            "party invitation opened behind friend list");
+        g_windowMgr.DeleteWindow(invite);
+        // Exercise every other Qt-only commerce window with a native sibling.
+        const auto checkPanel = [&](const char* name, ro::commerce::Window& panel) {
+            const auto previous = panel;
+            panel.visible = false;
+            sync();
+            panel.visible = true;
+            panel.x = mx;
+            panel.y = my;
+            sync();
+            auto* frame = item((std::string("commerce_") + name).c_str());
+            auto* owner = g_windowMgr.m_commerceWindows.at(name);
+            Require(frame->parentItem() == party->parentItem() && frame->z() > party->z()
+                && g_windowMgr.QtPanelAt(mx+65,my+65) == owner, "new commerce pane behind friend list");
+            g_windowMgr.RaiseWindow(friends);
+            sync();
+            Require(party->z() > frame->z() && !g_windowMgr.QtPanelAt(mx+65,my+65),
+                "commerce pane blocked friend list");
+            panel = previous;
+            sync();
+        };
+        checkPanel("cart", state.cart);
+        checkPanel("vending", state.vending);
+        checkPanel("trade", state.trade);
+        checkPanel("shop", state.shop);
+        checkPanel("mailInbox", state.mailInbox);
+        checkPanel("equipment", state.equipment);
+        g_session.ClearFriend();
+        FRIEND_INFO peer{};
+        peer.isValid = 1; peer.AID = 723; peer.GID = 321; peer.characterName = "Luna"; peer.state = 1;
+        Require(g_session.AddFriendToList(peer), "mail friend fixture");
+        g_windowMgr.RaiseWindow(mailWindow);
+        sync();
+        item("mailSubject")->setProperty("text", "Hello");
+        item("mailBody")->setProperty("text", "Keep this draft");
+        Require(view.grabWindow().save(output+"/mail-draft.png"), "capture mail draft");
+        Click(app, view, item("mailPickFriend"));
+        Require(view.grabWindow().save(output+"/mail-picker.png"), "capture mail picker");
+        Click(app, view, item("mailFriend_0"));
+        Require(item("mailRecipient")->property("text").toString() == "Luna", "offline recipient picker failed");
+        item("mailRecipient")->setProperty("text", "Another");
+        const auto openRow = [&]() {
+            g_windowMgr.RaiseWindow(friends);
+            g_windowMgr.OnRBtnDown(friends->m_x + 25, friends->m_y + 72);
+            g_windowMgr.OnRBtnUp(friends->m_x + 25, friends->m_y + 72);
+            sync();
+            return uiState->commerceData().value("playerMenu").toMap().value("actions").toList();
+        };
+        Require(openRow().size() == 2, "friend menu must contain only mail and removal");
+        Click(app, view, item("commerceContext0"));
+        sync();
+        Require(item("mailRecipient")->property("text").toString() == "Luna"
+            && item("mailSubject")->property("text").toString() == "Hello"
+            && item("mailBody")->property("text").toString() == "Keep this draft"
+            && composer->z() > party->z(), "friend mail did not retarget and raise the draft");
+        openRow();
+        Click(app, view, item("commerceContext1"));
+        Require(g_windowMgr.m_roomMessageBox, "friend removal must require confirmation");
+        g_windowMgr.m_roomMessageBox->Dismiss(false);
+        openRow();
+        g_session.ClearFriend();
+        Click(app, view, item("commerceContext1"));
+        Require(!g_windowMgr.m_roomMessageBox, "stale friend menu submitted removal");
+
+        peer.state = 0; peer.role = 1; peer.characterName = "Sol";
+        FRIEND_INFO self{};
+        self.AID = g_session.m_aid; self.isValid = 1; self.characterName = "Tester";
+        g_session.ReplacePartyRoster("Test", {peer, self});
+        friends->OnLBtnUp(friends->m_x + 100, friends->m_y + 30);
+        const auto choices = openRow();
+        Require(choices.size() == (CGameMode::SupportsPartyLeaderTransfer() ? 3 : 2),
+            "leader menu does not match packet profile");
+        Click(app, view, item("commerceContext0"));
+        sync();
+        Require(item("mailRecipient")->property("text").toString() == "Sol", "party mail recipient");
+        openRow();
+        Click(app, view, item("commerceContext2"));
+        Require(g_windowMgr.m_roomMessageBox, "party kick must require confirmation");
+        self.role = 1; peer.role = 0;
+        g_session.ReplacePartyRoster("Test", {peer, self});
+        g_windowMgr.m_roomMessageBox->Dismiss(true);
+        Require(openRow().size() == 1, "non-leader should only see mail");
+        g_windowMgr.ClosePlayerContextMenu();
+        self.role = 0; peer.role = 1;
+        g_session.ReplacePartyRoster("Test", {peer, self});
+        openRow();
+        Click(app, view, item("commerceContext2"));
+        Require(g_windowMgr.m_roomMessageBox, "kick confirmation missing");
+        g_windowMgr.m_roomMessageBox->Dismiss(true);
+        std::vector<u8> kick(30);
+        write16(kick, 0, 0x103); write32(kick, 2, peer.AID);
+        std::memcpy(kick.data()+6, "Sol", 3);
+        expectRequest(kick);
+        g_session.ClearParty();
+        g_windowMgr.DeleteWindow(friends);
+        basic.OnLBtnDown(x,y);
+        basic.OnLBtnUp(x,y);
+        expectRequest({0x46,2,0,0});
+        sync();
+        Require(!state.mail.visible && !composer->isVisible() && !g_windowMgr.m_commerceWindows.count("mail"),
+            "mail launcher did not close the composer");
     }
     std::vector<u8> board(86);
     write16(board,0,0x131);write32(board,2,boardSeller);

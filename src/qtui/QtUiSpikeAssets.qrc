@@ -3,6 +3,7 @@
         <file alias="fonts/NotoSans.ttf">../../third_party/fonts/NotoSans.ttf</file>
         <file alias="fonts/NotoSansJP.ttf">../../third_party/fonts/NotoSansJP.ttf</file>
         <file>qml/RoChatContent.qml</file>
+        <file>qml/RoChatTranscript.qml</file>
         <file>qml/RoSourceScrollBar.qml</file>
     <file>qml/RoChatRoom.qml</file>
     <file>qml/RoWhisperWindows.qml</file>

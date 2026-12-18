@@ -25,7 +25,7 @@ void UploadLightmap(CTexture& tex, const Pixels& pixels, int edge);
 void StartCache();
 void ReportCache();
 void FinishCache();
-unsigned Factor(int width, int height);
+unsigned Factor(int width, int height, bool mapSurface = false);
 void Scale(Prepared& job, int width, int height, bool masked);
 bool Upload(CTexture& tex, const Prepared& job, int width, int height, bool masked);
 }

@@ -1,4 +1,5 @@
 #include "world/CursorSnap.h"
+#include "world/GroundItemScale.h"
 #include <algorithm>
 #include <cassert>
 #include <cmath>
@@ -52,7 +53,7 @@ struct matrix { float m[4][4]{}; };
 bool EqualRect(const RECT* a,const RECT* b) {
     return a->left==b->left && a->right==b->right && a->top==b->top && a->bottom==b->bottom;
 }
-struct tlvertex3d { float x=0,y=0,z=0; };
+struct tlvertex3d { float x=0,y=0,z=0,oow=1; };
 struct Attr { float GetHeight(float,float) { return -20; } } attr;
 struct World { Attr* m_attr=&attr; } g_world;
 struct Renderer {
@@ -65,7 +66,7 @@ bool ProjectPoint(const Renderer& renderer,const matrix& view,vector3d p,tlverte
     ++projections;
     *out={p.x+view.m[3][0]+renderer.m_xoffset,p.z+p.y,0.5f}; return true;
 }
-constexpr float kGroundItemScreenScale=1.6f;
+
 u32 now=0;
 u32 timeGetTime() { return now; }
 struct CItem {
@@ -113,6 +114,12 @@ void check() {
     assert(GetGroundItemScreenRect(view,item,&rect,&x,&top,&label,&depth) && x==100);
     ++g_renderer.m_curFrame;
     assert(GetGroundItemScreenRect(view,item,&rect,&x,&top,&label,&depth) && projections==5);
+    // Same frame, closer projection. Labels and pickup bounds grow with the drop.
+    g_renderer.m_hpc=21;
+    assert(GetGroundItemScreenRect(view,item,&rect,&x,&top,&label,&depth));
+    assert(x==100 && rect.left==70 && rect.right==130 && top==120 && label==120);
+    assert(item.m_projection.pick.left<=70 && item.m_projection.pick.right>=130);
+    g_renderer.m_hpc=1;
     now = static_cast<u32>(-100);
     item.TriggerDropAnimation();
     assert(item.GetBillboardPosition().y == -35.0f);
@@ -141,6 +148,13 @@ void check() {
         flashes+=item.m_isSingleColor;
     }
     assert(flashes==4);
+    // Verify both edges of the 48 ms flash across a clock rollover.
+    item.m_stateStartTick = static_cast<u32>(-2170);
+    for (u32 age : {2159u, 2160u, 2207u, 2208u, 4368u, 4416u}) {
+        now = item.m_stateStartTick + age;
+        assert(item.OnProcess()==1);
+        assert(bool(item.m_isSingleColor)==(age % 2208u >= 2160u));
+    }
 }
 }
 

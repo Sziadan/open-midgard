@@ -646,6 +646,7 @@ CTexture* LoadManagedTexture(CTexMgr& texMgr, const char* name, TextureLoadMode 
 
     CTexture* tex = new CTexture();
     if (tex) {
+        tex->m_mapSurface = preparedPath != nullptr;
         std::strncpy(tex->m_texName, cacheKey.c_str(), sizeof(tex->m_texName) - 1);
         tex->m_texName[sizeof(tex->m_texName) - 1] = '\0';
         if (!tex->Create(static_cast<unsigned int>(bitmap->m_width), static_cast<unsigned int>(bitmap->m_height), PF_A8R8G8B8)) {
@@ -780,7 +781,7 @@ void MapTextureQueue::enqueue(const std::string& name, const std::string& path, 
         return;
     }
     const int width = bitmap->m_width, height = bitmap->m_height;
-    const auto factor = ro::maptex::Factor(width, height);
+    const auto factor = ro::maptex::Factor(width, height, true);
     if (factor <= 1) {
         while (!q.pending.empty()) q.complete();
         const auto upload = State::Clock::now();
@@ -792,7 +793,7 @@ void MapTextureQueue::enqueue(const std::string& name, const std::string& path, 
     if (full && !overlap) q.complete();
     ro::maptex::Prepared job;
     job.factor = factor;
-    job.algorithm = GetCachedGraphicsSettings().textureUpscaleAlgorithm;
+    job.algorithm = GetCachedGraphicsSettings().mapFilter();
     job.source.assign(bitmap->m_data, bitmap->m_data + size_t(width) * height);
     q.workers = filters.concurrency();
     auto work = filters.submit([job = std::move(job), width, height, masked = q.masked]() mutable {
@@ -1250,7 +1251,9 @@ void CRenderer::SetFogParameters(float start, float end, DWORD color, float dens
     m_fogPara.zoomOffset = 0.0f;
     const auto range = ro::fog::AdaptRange(start, end);
     m_fogPara.start = range.start;
-    m_fogPara.end = range.end;
+    const int strength = GetCachedGraphicsSettings().fogStrength;
+    m_fogPara.end = strength == 100 ? range.end :
+        range.start + (range.end - range.start) * (100.0f / (std::max)(1, strength));
     m_fogPara.color = color;
     m_fogPara.density = density;
     m_fogPara.useRange = 1;
@@ -1261,7 +1264,7 @@ void CRenderer::SetFogParameters(float start, float end, DWORD color, float dens
 void CRenderer::FogSwitch(int sw)
 {
     m_isVertexFog = true;
-    m_isFoggy = sw != 0;
+    m_isFoggy = sw != 0 && GetCachedGraphicsSettings().fogStrength != 0;
     m_fogPara.useRange = 1;
     m_fogPara.mode = 3;
     m_fogChanged = true;
@@ -1602,9 +1605,10 @@ void CRenderer::SubmitMapObjects() {
             break;
         }
     }
+    const unsigned opacityPercent = GetCachedGraphicsSettings().objectOpacity;
     for (size_t first = 0; first < m_mapFaces.size();) {
         const size_t count = m_mapFaces[first].objectSize;
-        const bool fade = count && player.total && m_mapFaces[first].mayCoverPlayer
+        const bool fade = opacityPercent < 100 && count && player.total && m_mapFaces[first].mayCoverPlayer
             && player.occluded(&m_mapFaces[first], count);
         const size_t end = first + (count ? count : 1);
         for (; first < end; ++first) {
@@ -1613,7 +1617,6 @@ void CRenderer::SubmitMapObjects() {
             if (fade) {
                 for (int i = 0; i < part.face->numVerts; ++i) {
                     auto& color = part.face->verts[i].color;
-                    constexpr unsigned opacityPercent = 60;
                     const unsigned alpha = (color >> 24) * opacityPercent / 100u;
                     color = (color & 0x00ffffffu) | (alpha << 24);
                 }

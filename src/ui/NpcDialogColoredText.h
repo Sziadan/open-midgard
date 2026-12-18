@@ -15,5 +15,6 @@ int MeasureNpcSayDialogColoredTextHeight(HDC hdc, int width, const std::string& 
 void DrawNpcMenuOptionColoredText(HDC hdc, const RECT& textRect, const std::string& text, bool utf8 = false);
 std::vector<std::string> SplitSourceColoredRows(const std::string& text, std::size_t rowBytes, bool breakOnNewline,
     int codePage = 0);
+std::string WrapItemDescription(const std::string& text);
 std::vector<std::string> SplitSkillDescriptionRows(const std::string& line);
 std::vector<std::string> SplitNpcSayDialogRows(const std::string& text, std::string& carriedColor);

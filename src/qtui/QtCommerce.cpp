@@ -308,6 +308,15 @@ void PopulateCommerceUi(QtUiState* ui,CGameMode& gameMode,bool suppressed){
     data.insert(QStringLiteral("shopItems"), rows.shop.offers(s.shopItems,s.shopQuoteId));
     data.insert(QStringLiteral("mail"), rows.mailWindow.get(s.mail, suppressed));
     data.insert(QStringLiteral("mailTo"), str(s.mailTo));
+    data.insert(QStringLiteral("mailRecipientRevision"), s.mailRecipientRevision);
+    QVariantList friends;
+    if (s.mail.visible && !suppressed) {
+        for (const auto& member : g_session.GetFriendList()) {
+            if (member.isValid && member.AID && !member.characterName.empty())
+                friends.append(QVariantMap{{"name", str(member.characterName)}, {"online", member.state == 0}});
+        }
+    }
+    data.insert(QStringLiteral("mailFriends"), friends);
     data.insert(QStringLiteral("mailPending"), s.mailPending);
     const auto& gear = rows.equipment.finish();
     rows.inspection.update(s, gear);
@@ -358,7 +367,7 @@ void PopulateCommerceUi(QtUiState* ui,CGameMode& gameMode,bool suppressed){
         const char* labels[]={"View equipment","Request trade","Invite to party","Invite to guild","Whisper","Add friend","Send mail","Block whispers"};QVariantList actions;
         const auto& entries = w->GetEntries();
         const bool kickOnly = entries.size() == 1 && entries.front().actionId == CGameMode::PlayerContext_DisconnectCharacter;
-        if (!kickOnly) {
+        if (!kickOnly && !w->IsRosterMenu()) {
             const auto& guild = g_session.m_localGuild;
             for (int id = 0; id < 8; ++id) {
                 const bool enabled = id != CGameMode::PlayerContext_InviteJoinGuild
@@ -369,7 +378,7 @@ void PopulateCommerceUi(QtUiState* ui,CGameMode& gameMode,bool suppressed){
             }
         }
         for (const auto& entry : entries) {
-            if (entry.actionId == CGameMode::PlayerContext_RequestAdoption
+            if (w->IsRosterMenu() || entry.actionId == CGameMode::PlayerContext_RequestAdoption
                 || entry.actionId == CGameMode::PlayerContext_RequestGuildAlliance
                 || entry.actionId == CGameMode::PlayerContext_DeclareGuildOpposition
                 || entry.actionId == CGameMode::PlayerContext_DisconnectCharacter
@@ -379,7 +388,7 @@ void PopulateCommerceUi(QtUiState* ui,CGameMode& gameMode,bool suppressed){
                 actions.push_back(QVariantMap{{"id", entry.actionId}, {"label", str(entry.label)}, {"enabled", true}});
             }
         }
-        if(!kickOnly&&s.shopBoards.count(w->GetTargetAid())){actions.prepend(QVariantMap{{"id",8},{"label","Browse shop"},{"enabled",true}});}
+        if(!kickOnly&&!w->IsRosterMenu()&&s.shopBoards.count(w->GetTargetAid())){actions.prepend(QVariantMap{{"id",8},{"label","Browse shop"},{"enabled",true}});}
         QFont font(QStringLiteral("Segoe UI"));font.setPixelSize(12);
         QFontMetrics metrics(font);
         int width=180;
@@ -425,6 +434,10 @@ void BindCommerceUi(QtUiState* ui){
         if(action=="contextClose"){g_windowMgr.ClosePlayerContextMenu();return;}
         if(action=="context"){
             auto* menu=g_windowMgr.m_playerContextMenuWnd;if(!menu||!menu->m_show)return;
+            if (menu->IsRosterMenu()) {
+                menu->SubmitRosterAction(args.value("id", -1).toInt());
+                return;
+            }
             const auto id=menu->GetTargetAid();const auto name=menu->GetTargetName();const int command=args.value("id").toInt();menu->HideMenu();
             if(command==CGameMode::PlayerContext_AskJoinParty)g_modeMgr.SendMsg(CGameMode::GameMsg_RequestPartyInvite,id,0,0);
             else if(command==CGameMode::PlayerContext_RequestAdoption

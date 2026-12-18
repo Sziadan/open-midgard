@@ -189,6 +189,19 @@ OPEN_MIDGARD_DATA_DIR=/path/to/runtime ./build-linux-qt-vulkan/open-midgard
 
 For macOS, substitute `./build-macos/open-midgard`. `OPEN_MIDGARD_DATA_DIR` also selects the settings directory; it does not redirect Windows asset loading away from the executable directory.
 
+### Graphics options
+
+Open **Options → Graphics** from login or in game. The available controls depend on the selected renderer. Existing configurations retain their original look. **Reset page** restores the client defaults for the selected quality, effects, or color page.
+
+- **Display** controls resolution, renderer, window mode, VSync and frame limit. Ground prompt skin is available in game.
+- **Quality** controls render scale, anti-aliasing, sprite filtering and upscaling. Map scale and algorithm each default to **Match sprites**. An explicit map setting overrides that choice for terrain and scenery. Vulkan can generate mipmaps for these surfaces to reduce shimmer in motion. Map sharpness and anisotropic filtering affect the mipmapped result. Mipmaps increase texture memory and map loading work. Sharpening is a separate Vulkan scene filter.
+- **Effects** controls actor shadows, fog and the opacity of scenery covering the local character. **Enhanced** shadows follow the terrain and respond to map lighting. Vulkan also offers subtle bloom, Hallucination waves and ambient occlusion (SSAO). **Classic** keeps the original SSAO sampling. High and Ultra use additional depth samples and smoothing. The strength control applies when SSAO is enabled.
+- **Colors** adjusts Vulkan scene gamma, contrast and vibrancy. These adjustments, bloom and sharpening leave the Qt interface untouched.
+
+Changes save automatically. Use **Restart** when prompted for changes to textures, shadow style, renderer or other startup settings. The live controls include sharpening, bloom, colors, fog strength, object opacity and SSAO quality and strength.
+
+To regenerate the Vulkan screen shader after editing \`src/render3d/shaders/vulkan_post_ssao.frag\`, run \`python tools/generate_vulkan_screen_shader.py\` with the Vulkan SDK tools on PATH.
+
 ## Development and bug reports
 
 Published notes:

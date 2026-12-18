@@ -296,8 +296,10 @@ void UIPlayerContextMenuWnd::SetMenu(u32 targetAid,
     const std::string& targetName,
     const std::vector<PlayerContextMenuEntry>& options,
     int screenX,
-    int screenY)
+    int screenY,
+    std::function<void(int)> rosterAction)
 {
+    m_rosterAction = std::move(rosterAction);
     m_targetAid = targetAid;
     m_targetName = targetName;
     m_entries = options;
@@ -316,8 +318,21 @@ void UIPlayerContextMenuWnd::SetMenu(u32 targetAid,
     Invalidate();
 }
 
+void UIPlayerContextMenuWnd::SubmitRosterAction(int action)
+{
+    if (!m_rosterAction || !m_show) return;
+    for (const auto& entry : m_entries) {
+        if (entry.actionId != action) continue;
+        auto submit = std::move(m_rosterAction);
+        HideMenu();
+        submit(action);
+        return;
+    }
+}
+
 void UIPlayerContextMenuWnd::HideMenu()
 {
+    m_rosterAction = {};
     m_targetAid = 0;
     m_targetName.clear();
     m_entries.clear();
@@ -336,6 +351,7 @@ void UIPlayerContextMenuWnd::SubmitSelection(int index)
 
     const u32 targetAid = m_targetAid;
     const int actionId = m_entries[static_cast<size_t>(index)].actionId;
+    if (IsRosterMenu()) return SubmitRosterAction(actionId);
     HideMenu();
     PlayUiButtonSound();
     g_modeMgr.SendMsg(CGameMode::GameMsg_RequestPlayerContextAction, targetAid, actionId, 0);

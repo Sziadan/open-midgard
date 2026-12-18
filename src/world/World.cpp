@@ -1,4 +1,6 @@
+#include "world/GroundItemScale.h"
 #include "world/MapAssets.h"
+#include "render3d/GraphicsSettings.h"
 #include <chrono>
 #include "../core/AssetReadAhead.h"
 #include "World.h"
@@ -108,7 +110,6 @@ int ResolveActorLabelBaseYOffset(const CGameActor* actor)
 constexpr int kActorSpeechBubbleHeadGapPx = 26;
 constexpr int kActorSpeechBubbleMinOffsetPx = 88;
 constexpr int kActorSpeechBubbleMaxOffsetPx = 164;
-constexpr float kGroundItemScreenScale = 1.6f;
 constexpr unsigned short kGroundQuadIndices[6] = { 0, 1, 2, 0, 2, 3 };
 constexpr bool kSubmitGroundSideFaces = true;
 constexpr bool kDebugGroundFlatColors = false;
@@ -303,10 +304,11 @@ bool GetGroundItemScreenRect(const matrix& viewMatrix,
             return false;
         }
 
-        const float scaledAnchorX = static_cast<float>(item.m_billboardAnchorX) * kGroundItemScreenScale;
-        const float scaledAnchorY = static_cast<float>(item.m_billboardAnchorY) * kGroundItemScreenScale;
-        const float scaledWidth = static_cast<float>(item.m_billboardTextureWidth) * kGroundItemScreenScale;
-        const float scaledHeight = static_cast<float>(item.m_billboardTextureHeight) * kGroundItemScreenScale;
+        const float itemScale = ro::item::GroundItemScale(g_renderer.m_hpc, projectedBase.oow);
+        const float scaledAnchorX = static_cast<float>(item.m_billboardAnchorX) * itemScale;
+        const float scaledAnchorY = static_cast<float>(item.m_billboardAnchorY) * itemScale;
+        const float scaledWidth = static_cast<float>(item.m_billboardTextureWidth) * itemScale;
+        const float scaledHeight = static_cast<float>(item.m_billboardTextureHeight) * itemScale;
         float left = projectedBase.x - scaledAnchorX;
         float top = projectedBase.y - scaledAnchorY;
         float right = left + scaledWidth;
@@ -314,10 +316,10 @@ bool GetGroundItemScreenRect(const matrix& viewMatrix,
         // Ignore transparent composition padding when anchoring labels/picking.
         const auto& opaque = item.m_billboardOpaqueBounds;
         if (opaque.right > opaque.left && opaque.bottom > opaque.top) {
-            right = left + opaque.right * kGroundItemScreenScale;
-            bottom = top + opaque.bottom * kGroundItemScreenScale;
-            left += opaque.left * kGroundItemScreenScale;
-            top += opaque.top * kGroundItemScreenScale;
+            right = left + opaque.right * itemScale;
+            bottom = top + opaque.bottom * itemScale;
+            left += opaque.left * itemScale;
+            top += opaque.top * itemScale;
         }
         if (!std::isfinite(left) || !std::isfinite(top) || !std::isfinite(right) || !std::isfinite(bottom)) {
             return false;
@@ -834,6 +836,28 @@ const ActorShadowResource* GetActorShadowResource()
         std::memcpy(dstRow, srcRow, static_cast<size_t>(croppedWidth) * sizeof(unsigned int));
     }
 
+    if (GetCachedGraphicsSettings().shadowStyle != 0) {
+        // Feather the authored alpha once, preserving the original footprint.
+        // The separable kernel samples transparent pixels past the crop.
+        std::vector<unsigned> scratch(croppedPixels.size());
+        for (int axis = 0; axis < 2; ++axis) {
+            for (int y = 0; y < croppedHeight; ++y) {
+                for (int x = 0; x < croppedWidth; ++x) {
+                    constexpr unsigned kernel[] = {1, 4, 6, 4, 1};
+                    unsigned alpha = 0;
+                    for (int k = -2; k <= 2; ++k) {
+                        const int u = x + (axis ? 0 : k), v = y + (axis ? k : 0);
+                        if (u >= 0 && u < croppedWidth && v >= 0 && v < croppedHeight)
+                            alpha += (croppedPixels[v * croppedWidth + u] >> 24) * kernel[k+2];
+                    }
+                    const int index = y * croppedWidth + x;
+                    scratch[index] = (croppedPixels[index] & 0x00ffffffu) | (((alpha + 8) / 16) << 24);
+                }
+            }
+            croppedPixels.swap(scratch);
+        }
+    }
+
     s_shadowResource.texture = new CTexture();
     if (!s_shadowResource.texture) {
         return nullptr;
@@ -1206,13 +1230,30 @@ void RenderCachedActorShadow(const CWorld::BillboardScreenEntry& entry, const ma
         return;
     }
 
-    const vector3d quad[4] = {
+    vector3d quad[4] = {
         vector3d{ groundPos.x - halfWidth, groundPos.y, groundPos.z - halfDepth },
         vector3d{ groundPos.x + halfWidth, groundPos.y, groundPos.z - halfDepth },
         vector3d{ groundPos.x - halfWidth, groundPos.y, groundPos.z + halfDepth },
         vector3d{ groundPos.x + halfWidth, groundPos.y, groundPos.z + halfDepth },
     };
 
+    u32 shadowColor = shadow->color;
+    if (GetCachedGraphicsSettings().shadowStyle == 2) {
+        if (g_world.m_attr) {
+            for (auto& corner : quad) {
+                const float y = g_world.m_attr->GetHeight(corner.x, corner.z);
+                // Do not stretch a shadow across cliffs.
+                if (std::fabs(y - groundPos.y) <= halfWidth) corner.y = y;
+            }
+        }
+        if (g_world.m_ground) {
+            float r, g, b;
+            g_world.m_ground->GetActorLightIntensity(groundPos.x, groundPos.z, r, g, b);
+            const float light = std::clamp((r + g + b) / 3.0f, 0.0f, 1.0f);
+            const unsigned alpha = unsigned((shadowColor >> 24) * (0.55f + 0.45f * light));
+            shadowColor = (shadowColor & 0x00ffffffu) | (alpha << 24);
+        }
+    }
     RPFace* face = g_renderer.BorrowNullRP();
     if (!face) {
         return;
@@ -1236,7 +1277,7 @@ void RenderCachedActorShadow(const CWorld::BillboardScreenEntry& entry, const ma
         }
         // Keep the shadow just above its ground quad, behind the actor's feet.
         face->m_verts[index].z = ActorSpriteDepth(face->m_verts[index].oow, 0.1f);
-        face->m_verts[index].color = shadow->color;
+        face->m_verts[index].color = shadowColor;
         face->m_verts[index].specular = 0xFF000000u;
     }
 
@@ -3192,7 +3233,7 @@ bool BuildBillboardRenderEntry(CPc* actor,
         const tlvertex3d& projected = projectedRenderVerts[index];
         outEntry->renderX[index] = projected.x;
         outEntry->renderY[index] = projected.y;
-        outEntry->renderZ[index] = spriteDepth.at(projected.y);
+        outEntry->renderZ[index] = spriteDepth.atActorCorner(projected.y);
         outEntry->renderOow[index] = projectedBase.oow;
     }
     outEntry->renderU[0] = u0;

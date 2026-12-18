@@ -2,6 +2,7 @@
 
 #include "UIFrameWnd.h"
 
+#include <functional>
 #include <string>
 #include <vector>
 
@@ -28,7 +29,10 @@ public:
         const std::string& targetName,
         const std::vector<PlayerContextMenuEntry>& options,
         int screenX,
-        int screenY);
+        int screenY,
+        std::function<void(int)> rosterAction = {});
+    bool IsRosterMenu() const { return bool(m_rosterAction); }
+    void SubmitRosterAction(int action);
     void HideMenu();
     bool HandleKeyDown(int virtualKey);
     u32 GetTargetAid() const;
@@ -48,6 +52,7 @@ private:
     void SetHighlightedIndex(int index);
     void SubmitSelection(int index);
 
+    std::function<void(int)> m_rosterAction;
     u32 m_targetAid;
     std::string m_targetName;
     std::vector<PlayerContextMenuEntry> m_entries;

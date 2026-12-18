@@ -1414,6 +1414,21 @@ void UIWindowMgr::InitializeChatAuxiliaries()
     if (m_subChatWndBT) DeleteWindow(m_subChatWndBT); else MakeWindow(WID_SUBCHATBT);
     if (m_subChatMiniWnd) DeleteWindow(m_subChatMiniWnd); else MakeWindow(WID_SUBCHATMINI);
     UpdateChatAuxiliaryVisibility();
+
+    // rAthena can send 0x008E (including the MOTD) before the initial
+    // 0x0091 map reload. Claim only undelivered normal chat from the typed
+    // event history. The split backlog has lost routing and speaker data.
+    for (auto& event : m_chatEvents) {
+        auto& source = event.source;
+        if (source.mainGeneration != 0 || source.route != ro::chat::NoticeRoute::Normal
+            || source.type != ro::chat::NoticeType::Chat || ro::chat::IsNoticeSentinel(event.text.c_str()))
+            continue;
+        if (m_chatWnd->ReceiveSourceNotice(event.text.c_str(), event.color,
+                source.route, source.type, source.talker.c_str())) {
+            source.mainGeneration = m_sourceChatGeneration;
+            m_chatWnd->AddChatLine(event.text.c_str(), event.color, event.channel, event.tick);
+        }
+    }
 }
 
 void UIWindowMgr::UpdateChatAuxiliaryVisibility()
@@ -2599,6 +2614,12 @@ void UIWindowMgr::DeleteWindowImpl(UIWindow* window, bool preserveInventoryShow)
     if (window == m_joinPartyAcceptWnd) {
         m_joinPartyAcceptWnd = nullptr;
     }
+    for (auto it = m_commerceWindows.begin(); it != m_commerceWindows.end(); ++it) {
+        if (it->second == window) {
+            m_commerceWindows.erase(it);
+            break;
+        }
+    }
     if (window == m_messengerGroupWnd) {
         m_messengerGroupWnd = nullptr;
     }
@@ -2790,6 +2811,7 @@ void UIWindowMgr::Reset() {
     m_optionWnd = nullptr;
     m_chatWnd = nullptr;
     m_chatEvents.clear();
+    m_sourceChatBacklog.clear();
     m_chatInputHistory.clear();
     m_chatWhisperTargetText.clear();
     m_chatWhisperTargetWireName.clear();
@@ -3850,6 +3872,53 @@ void UIWindowMgr::RaiseWindow(UIWindow* window)
     }
 }
 
+void UIWindowMgr::SyncCommerceWindows(bool suppressed)
+{
+    const auto& state = ro::commerce::state;
+    if (m_commerceWindows.empty() && !state.cart.visible && !state.vending.visible && !state.trade.visible
+        && !state.shop.visible && !state.mailInbox.visible && !state.mail.visible && !state.equipment.visible) return;
+    const auto client = GetChatClientRect();
+    const auto sync = [&](const char* name, const ro::commerce::Window& panel) {
+        if (!panel.visible) {
+            const auto found = m_commerceWindows.find(name);
+            if (found != m_commerceWindows.end()) DeleteWindow(found->second);
+            return;
+        }
+        auto& window = m_commerceWindows[name];
+        if (!window) {
+            window = new UIWindow();
+            m_children.insert(std::find(m_children.begin(), m_children.end(), m_modalWindow), window);
+        }
+        // Match RoCommercePanel's logical coordinates after viewport changes.
+        const int x = (std::min)(panel.x, (std::max)(0, int(client.right) - panel.width));
+        const int y = (std::min)(panel.y, (std::max)(0, int(client.bottom) - panel.height));
+        if (window->m_w != panel.width || window->m_h != panel.height)
+            window->Resize(panel.width, panel.height);
+        if (window->m_x != x || window->m_y != y) window->Move(x, y);
+        window->SetShow(!suppressed);
+    };
+    sync("cart", state.cart);
+    sync("vending", state.vending);
+    sync("trade", state.trade);
+    sync("shop", state.shop);
+    sync("mailInbox", state.mailInbox);
+    sync("mail", state.mail);
+    sync("equipment", state.equipment);
+}
+
+UIWindow* UIWindowMgr::QtPanelAt(int x, int y) const
+{
+    if (m_commerceWindows.empty() && !(m_itemWnd && m_itemWnd->m_show)
+        && !(m_guildWnd && m_guildWnd->m_show)) return nullptr;
+    auto* owner = HitTestWindow(x, y);
+    if (!owner) return nullptr;
+    while (owner->m_parent) owner = owner->m_parent;
+    if (owner == m_itemWnd || owner == m_guildWnd) return owner;
+    for (const auto& entry : m_commerceWindows)
+        if (entry.second == owner) return owner;
+    return nullptr;
+}
+
 bool UIWindowMgr::IsQtChatPointerTarget(int x, int y) const
 {
     if (!m_chatWnd || !m_chatWnd->IsQtInteractionPoint(x, y)
@@ -3880,7 +3949,11 @@ bool UIWindowMgr::HasNativePopupAtPoint(int x,int y) const
     if (m_skillSelectWnd && m_skillSelectWnd->IsProductionConfirmation()
         && HitTestWindow(x, y) == m_skillSelectWnd) return true;
     const UIWindow* windows[]={m_itemInfoWnd,m_cardInfoWnd,m_itemCollectionWnd,m_skillDescribeWnd,m_chatRoomMenuWnd};
-    for(const auto* w:windows)if(w&&w->m_show&&x>=w->m_x&&y>=w->m_y&&x<w->m_x+w->m_w&&y<w->m_y+w->m_h)return true;
+    for (const auto* w : windows) {
+        if (!w || !w->m_show || x < w->m_x || y < w->m_y || x >= w->m_x + w->m_w || y >= w->m_y + w->m_h) continue;
+        for (auto* hit = HitTestWindow(x, y); hit; hit = hit->m_parent)
+            if (hit == w) return true;
+    }
     if (m_auctionWnd || m_homunInfoWnd || m_merInfoWnd || m_homunSkillListWnd || m_merSkillListWnd
         || m_itemShopWnd || m_itemPurchaseWnd || m_itemSellWnd || m_chooseSellBuyWnd) {
         for (const auto* hit = HitTestWindow(x, y); hit; hit = hit->m_parent) {
@@ -4595,6 +4668,7 @@ std::vector<UIChatEvent> UIWindowMgr::GetChatPreviewEvents(size_t maxCount) cons
 
 void UIWindowMgr::ClearChatEvents() {
     m_chatEvents.clear();
+    m_sourceChatBacklog.clear();
     if (m_chatWnd) {
         m_chatWnd->ClearLines();
     }

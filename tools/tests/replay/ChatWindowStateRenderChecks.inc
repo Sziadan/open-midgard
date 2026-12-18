@@ -620,6 +620,55 @@ void CheckOptionSkinComboUi(QGuiApplication& app, QQuickView& view, CGameMode& m
             Frames(app, view);
         };
         syncMove();
+        const int pages = display.vulkan ? 4 : 3;
+        for (int page = 1; page <= pages; ++page) {
+            const int slot = page % pages;
+            click(display.contentX + 10 + slot * ((display.contentWidth - 12) / pages), display.contentY + 15);
+            syncMove();
+            UIOptionWnd::DisplayData active;
+            Require(option->GetDisplayDataForQt(&active) && active.graphicsPage == slot &&
+                !active.graphicsRows.empty(), "graphics subtab did not open");
+            for (const auto& row : active.graphicsRows)
+                Require(row.y + row.height <= active.contentY + active.contentHeight - 60 &&
+                    !row.label.empty() && !row.value.empty(), "graphics control outside its page");
+            if (slot > 0) {
+                // Exercise both live and restart-only controls through native hit testing.
+                const auto before = LoadGraphicsSettings();
+                for (const auto& row : active.graphicsRows) {
+                    const auto key = row.label == "Map upscale" ? "MapUpscale" :
+                        row.label == "Object opacity" ? "ObjectOpacity" :
+                        row.label == "Gamma" ? "GammaPercent" : nullptr;
+                    if (!key) continue;
+                    const int saved = LoadSettingsIniInt("Graphics", key, -1);
+                    click(row.nextX + 3, row.nextY + 3);
+                    const auto changed = LoadGraphicsSettings();
+                    Require(LoadSettingsIniInt("Graphics", key, -1) != saved, "new graphics choice was not persisted");
+                    if (slot == 1) {
+                        Require(changed.mapUpscale != before.mapUpscale &&
+                            changed.textureUpscaleFactor == before.textureUpscaleFactor &&
+                            GetCachedGraphicsSettings().mapUpscale == before.mapUpscale,
+                            "changing map scale modified loaded sprites or textures");
+                    } else if (slot == 2) {
+                        Require(changed.objectOpacity != before.objectOpacity &&
+                            GetCachedGraphicsSettings().objectOpacity == changed.objectOpacity,
+                            "object opacity did not update live");
+                    } else {
+                        Require(changed.gammaPercent != before.gammaPercent &&
+                            GetCachedGraphicsSettings().gammaPercent == changed.gammaPercent,
+                            "gamma did not update live");
+                    }
+                    click(row.prevX + 3, row.prevY + 3);
+                    const auto restored = LoadGraphicsSettings();
+                    Require(restored.mapUpscale == before.mapUpscale &&
+                        restored.objectOpacity == before.objectOpacity && restored.gammaPercent == before.gammaPercent,
+                        "graphics arrows did not restore original selection");
+                }
+            }
+            auto* pane = Find(view.rootObject(), "optionsPanel");
+            const auto rect = pane->mapRectToScene(pane->boundingRect()).toAlignedRect();
+            Require(view.grabWindow().copy(rect).save(output + "/graphics-" + QString::number(slot) + ".png"),
+                "could not capture graphics subtab");
+        }
         auto* options = Find(view.rootObject(), "optionsPanel");
         Require(options && options->isVisible(), "missing Options for drag test");
         std::vector<std::pair<QPointer<QQuickItem>, QPointF>> icons;
@@ -1194,8 +1243,29 @@ void CheckChatWindowStateUi(QGuiApplication& app, QQuickView& view, QtUiState* s
     const auto qtAux = view.grabWindow().convertToFormat(QImage::Format_RGB32);
     Require(qtAux.copy(qRound(miniItem->x()),qRound(miniItem->y()),qRound(miniItem->width()),qRound(miniItem->height()))
         .save(output+"/chat-switches.png"), "chat switch snapshot failed");
+    const auto checkChatSelection = [&](int kind, QQuickItem* first, QQuickItem* last) {
+        Require(first && last, "missing transcript selection rows");
+        auto* root = view.rootObject();
+        const auto start = first->mapToScene(QPointF(0, 5));
+        const auto end = last->mapToScene(QPointF(last->width()-1, 5));
+        const auto expected = first->property("text").toString()
+            + (first == last ? QString() : "\n" + last->property("text").toString());
+        for (bool reverse : {false, true}) {
+            const auto a = reverse ? end : start, b = reverse ? start : end;
+            QVariant started;
+            Require(QMetaObject::invokeMethod(root, "beginChatSelection", Q_RETURN_ARG(QVariant, started),
+                Q_ARG(QVariant, kind), Q_ARG(QVariant, a.x()), Q_ARG(QVariant, a.y())) && started.toBool(),
+                "chat selection missed visible row");
+            QMetaObject::invokeMethod(root, "extendChatSelection", Q_ARG(QVariant, b.x()), Q_ARG(QVariant, b.y()));
+            Require(!expected.isEmpty() && root->property("selectedChatText").toString() == expected,
+                "chat selection copied incorrect rows");
+            QMetaObject::invokeMethod(root, "clearChatSelection");
+            Require(root->property("selectedChatText").toString().isEmpty(), "chat selection did not clear");
+        }
+    };
     {
         auto* row = Find(view.rootObject(), "detachedChatRow0_0");
+        checkChatSelection(0, row, row);
         Require(row, "missing detached row before drag");
         st->OnLBtnDown(30,268);
         for (int step=1;step<=12;++step) {
@@ -1393,6 +1463,7 @@ void CheckChatWindowStateUi(QGuiApplication& app, QQuickView& view, QtUiState* s
     tapPrimaryArrow(primary->GetLayoutDisplay().scrollUp);
     Require(primary->GetSourceScrollBar().position==0 && !GetCapture(),"actual primary upper arrow/release differs");
     capturePrimary("chat-primary-oldest",true);
+    checkChatSelection(-1, Find(view.rootObject(),"sourceChatRow0"), Find(view.rootObject(),"sourceChatRow1"));
     Require(state->chatWindowLines().front().toMap().value("text").toString().startsWith("SOURCE ROW ZERO"),
         "actual QML cannot show source rows older than50 receipts");
     g_windowMgr.PushSourceChatEvent("BT ONLY SOURCE MESSAGE",0x20ff20,0,

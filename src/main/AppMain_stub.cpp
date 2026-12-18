@@ -440,7 +440,9 @@ LRESULT CALLBACK WindowProc(HWND, UINT msg, WPARAM wParam, LPARAM lParam)
         const int x = GetLParamX(lParam);
         const int y = GetLParamY(lParam);
         UpdateModeCursorClientPos(x, y);
-        if (!g_windowMgr.HasWindowAtPoint(x, y)) {
+        const bool uiHit = g_windowMgr.HasWindowAtPoint(x, y);
+        g_windowMgr.OnRBtnDown(x, y);
+        if (!uiHit) {
             g_modeMgr.SendMsg(CGameMode::GameMsg_RButtonDown, x, y);
         }
         return 0;
@@ -451,7 +453,10 @@ LRESULT CALLBACK WindowProc(HWND, UINT msg, WPARAM wParam, LPARAM lParam)
         const int x = GetLParamX(lParam);
         const int y = GetLParamY(lParam);
         UpdateModeCursorClientPos(x, y);
-        if (!g_windowMgr.HasWindowAtPoint(x, y)) {
+        const bool uiHit = g_windowMgr.HasWindowAtPoint(x, y);
+        const bool captured = g_windowMgr.m_captureWindow != nullptr;
+        g_windowMgr.OnRBtnUp(x, y);
+        if (!captured && !uiHit) {
             g_modeMgr.SendMsg(CGameMode::GameMsg_RButtonUp, x, y);
         }
         return 0;

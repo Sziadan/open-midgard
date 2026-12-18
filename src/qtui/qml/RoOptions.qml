@@ -61,6 +61,51 @@ RoFrame {
         height: panel.dataModel.contentHeight || 0
         color: theme.fieldFill; border.color: theme.bodyBorder
         visible: !panel.collapsed
+        Item {
+            anchors.fill: parent
+            visible: panel.tab === 1
+            id: graphicsTabs
+            readonly property int page: panel.dataModel.graphicsPage || 0
+            readonly property int pages: panel.dataModel.vulkan ? 4 : 3
+            Rectangle {
+                x: 6; y: 6; height: 24; width: parent.width - 12
+                color: theme.rowAlt; radius: 6
+                Repeater {
+                    model: graphicsTabs.pages
+                    Rectangle {
+                        required property int index
+                        readonly property bool chosen: graphicsTabs.page === index
+                        width: Math.floor(parent.width / graphicsTabs.pages)
+                        height: 24; x: index * width
+                        radius: 6; color: chosen ? theme.titleBottom : "transparent"
+                        RoLabel {
+                            anchors.centerIn: parent
+                            text: ["Display", "Quality", "Effects", "Colors"][index]
+                            color: parent.chosen ? theme.titleText : theme.muted
+                            font.bold: parent.chosen; font.pixelSize: 11
+                        }
+                    }
+                }
+            }
+            RoLabel {
+                x: 10; width: parent.width - 20; height: 43
+                y: parent.height - 70
+                verticalAlignment: Text.AlignVCenter
+                font.pixelSize: 10; wrapMode: Text.WordWrap
+                color: theme.muted
+                text: panel.dataModel.graphicsHelp || [
+                    "Some display changes require a restart.",
+                    "Map textures follow sprite settings unless overridden.",
+                    "Hover over an effect for details.",
+                    "Color adjustments affect the world and leave the interface unchanged."
+                ][parent.page]
+            }
+            RoTextButton {
+                x: 8; y: parent.height - 22; width: 110; height: 18
+                visible: parent.page > 0
+                label: "Reset page"; labelSize: 10
+            }
+        }
         Section {
             visible: panel.tab === 0
             y: 10; height: 164; title: "Combat & targeting"; glyph: "skill"

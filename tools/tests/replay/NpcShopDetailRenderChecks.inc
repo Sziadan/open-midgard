@@ -123,10 +123,11 @@ void CheckNpcShopDetails(QGuiApplication& app,QQuickView& view,QtUiState* uiStat
     QQuickItem* catalog=rowTarget("npcShopSourceRow_0");Require(catalog&&catalog->isVisible(),"NPC catalog row missing from Qt projection");
     auto* sourcePanel=rowTarget("itemShopWindow");
     auto* buyPanel=rowTarget("itemPurchaseWindow");
-    auto* commerce=rowTarget("commerceOverlay");
-    Require(sourcePanel && buyPanel && commerce && sourcePanel->parentItem()==commerce->parentItem()
-        && buyPanel->parentItem()==commerce->parentItem() && sourcePanel->z()>commerce->z()
-        && buyPanel->z()>commerce->z(),"NPC shop opened below commerce panels");
+    auto* inventory=rowTarget("commerce_inventory");
+    Require(sourcePanel && buyPanel && inventory && sourcePanel->parentItem()==inventory->parentItem()
+        && buyPanel->parentItem()==inventory->parentItem() && (!inventory->isVisible()
+            || (sourcePanel->z()>inventory->z() && buyPanel->z()>inventory->z())),
+        "NPC shop opened below inventory");
     const auto activatePanel=[&](int x,QQuickItem* front,QQuickItem* behind) {
         Require(g_windowMgr.HasNativePopupAtPoint(x,108),"shop click could route to Qt inventory");
         g_windowMgr.OnLBtnDown(x,108);

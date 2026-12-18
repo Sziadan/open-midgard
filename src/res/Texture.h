@@ -69,6 +69,7 @@ public:
     unsigned int m_surfaceUpdateWidth, m_surfaceUpdateHeight;
     unsigned int m_upscaleFactor;
     bool m_cachedBillboard = false;
+    bool m_mapSurface = false;
     IUnknown* m_backendTextureObject;
     IUnknown* m_backendTextureView;
     IUnknown* m_backendTextureUpload;

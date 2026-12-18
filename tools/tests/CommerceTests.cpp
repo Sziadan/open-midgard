@@ -125,6 +125,33 @@ int main(){
     assert(OpenMailComposer() && state.mail.visible && state.mailTo.empty());
     const auto draftPackets=socket->sent.size();
     assert(OpenMailComposer() && socket->sent.size()==draftPackets);
+    assert(AddressMailTo("Recipient") && state.mailTo=="Recipient" && socket->sent.size()==draftPackets);
+    assert(!AddressMailTo("") && !AddressMailTo(std::string(24,'x')));
+    state.mailPending=true;
+    assert(!AddressMailTo("Another") && state.mailTo=="Recipient");
+    state.mailPending=false;
+    {
+        ITEM_INFO arrow;
+        arrow.SetItemId(1752); arrow.m_itemIndex=22; arrow.m_num=1;
+        g_session.inventory[22]=arrow;
+        Command stage;
+        stage.action="stageMailItem"; stage.index=22; stage.itemId=1752; stage.amount=1;
+        Command close;
+        close.action="close"; close.to="mail";
+        Command sendDraft;
+        sendDraft.action="mail"; sendDraft.text="Recipient"; sendDraft.subject="Test";
+        assert(Action(stage) && receive({0x55,2,22,0,0}));
+        assert(Action(close) && !state.mail.visible && state.mailAttachment.pending);
+        assert(socket->sent.back()==std::vector<u8>({0x47,2,22,0,0,0,0,0}));
+        const auto clearingPackets=socket->sent.size();
+        assert(OpenMailComposer() && !Action(sendDraft) && !Action(close));
+        assert(socket->sent.size()==clearingPackets);
+        assert(receive({0x55,2,22,0,1}) && state.mailAttachment.needsReset && !Action(sendDraft));
+        assert(Action(close) && receive({0x55,2,22,0,0}));
+        assert(!state.mailAttachment.staged && !state.mailAttachment.pending && !state.mailAttachment.needsReset);
+        assert(g_session.inventory.at(22).m_num==1 && OpenMailComposer());
+        g_session.inventory.erase(22);
+    }
     c={};c.action="mail";c.text="Recipient";c.subject="Test";c.body="Hello";assert(Action(c));assert(socket->sent.back().size()==75&&socket->sent.back()[68]==6);assert(receive({0x49,2,0})&&!state.mailPending);
     c.body=std::string(255,'x');assert(!Action(c));
     UpdateTradeContext(200,{{999,{"Trader",5}}});

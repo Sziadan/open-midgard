@@ -14,6 +14,7 @@
 #include "render/DC.h"
 #include "session/Session.h"
 #include "ui/UIItemWnd.h"
+#include "ui/UIEquipWnd.h"
 #include "ui/UIItemShopWnd.h"
 #include "ui/UIItemPurchaseWnd.h"
 #include "ui/UIItemSellWnd.h"
@@ -99,9 +100,20 @@ void Require(bool ok,const char* text) {if(!ok)throw std::runtime_error(text);}
 class FixtureImages final : public QQuickImageProvider {
 public:
     bool obtainIcons=false;
+    bool testWallpaper=false;
     FixtureImages(bool obtain=false, QQuickImageProvider* cutin=nullptr)
         :QQuickImageProvider(Image),obtainIcons(obtain),m_cutin(cutin){}
     QImage requestImage(const QString& id,QSize* size,const QSize& requestedSize) override {
+        if (testWallpaper && id.startsWith("wallpaper?")) {
+            // A centered square should remain square, with filtered edges.
+            QImage image(160,90,QImage::Format_RGB32);
+            image.fill(Qt::black);
+            QPainter painter(&image);
+            painter.fillRect(70,35,20,20,Qt::white);
+            painter.end();
+            if (size) *size=image.size();
+            return image;
+        }
         if (m_cutin && (id == "cutin" || id.startsWith("cutin?"))) {
             return m_cutin->requestImage(id, size, requestedSize);
         }
@@ -353,8 +365,19 @@ int main(int argc,char** argv) {
             // balloon extending beyond its owner, without changing source data.
             if(itemCardDetailChild&&table=="idnum2itemdisplaynametable.txt")
                 bytes+="\n4004#"+QByteArray(70,'W')+"#\n";
+            if (commerceDetailsOnly && table == "idnum2itemdisplaynametable.txt")
+                bytes += "\n2339#Pantie#\n5068#Evil_Wing_Ears#\n";
             QFile target(output+"/data/"+table);
             Require(target.open(QIODevice::WriteOnly) && target.write(bytes)==bytes.size(),"item fixture table copy failed");
+        }
+        if (commerceDetailsOnly) {
+            QFile descriptions(output + "/data/idnum2itemdesctable.txt");
+            Require(descriptions.open(QIODevice::WriteOnly), "open item line break fixture");
+            descriptions.write("5058#\r\nMDEF +15\r\n\r\nClass: ^777777Headgear^000000    Defense: ^7777771^000000\r\n"
+                "Location: ^777777Upper^000000    Weight: ^77777750^000000\r\n#\r\n");
+            QFile icons(output + "/data/idnum2itemresnametable.txt");
+            Require(icons.open(QIODevice::WriteOnly), "open legacy equipment resources");
+            icons.write("2339#armor_icon#\n5068#ears_icon#\n");
         }
         if(itemObtain) {
             // Declared synthetic resources distinguish identified/unidentified icon selection.
@@ -395,7 +418,9 @@ int main(int argc,char** argv) {
         if(itemDetailGeometryChild || itemCardDetailChild || inventoryShowChild)view.resize(1280,720);
         if(inventoryMutations || itemObtain || itemUseFeedback || recoveryDelta || chatState || broadcastNotice)view.resize(1280,720);
         view.rootContext()->setContextProperty("uiState",adapter.stateObject());
-        view.engine()->addImageProvider("openmidgard",new FixtureImages(itemObtain));
+        auto* fixtureImages = new FixtureImages(itemObtain);
+        fixtureImages->testWallpaper = loginProviderOnly;
+        view.engine()->addImageProvider("openmidgard",fixtureImages);
         QObject::connect(view.engine(),&QQmlEngine::warnings,[&](const QList<QQmlError>& list){errors+=int(list.size());for(const auto& e:list)std::cerr<<e.toString().toStdString()<<'\n';});
         view.setSource(QUrl::fromLocalFile(QString::fromUtf8(RO_PACKET_SOURCE_DIR)+"/src/qtui/qml/GameOverlay.qml"));
         Require(view.status()!=QQuickView::Error,"actual item QML failed to load");view.show();Frames(app,view);
@@ -697,6 +722,28 @@ int main(int argc,char** argv) {
             return 0;
         }
         if(loginProviderOnly) {
+            // The common background sits behind the loading panel. Check both
+            // crop axes and the 1440p login aspect ratio at actual render time.
+            state->setLoadingVisible(true);
+            for (const QSize size : {QSize(800,600), QSize(1300,640), QSize(2560,1440)}) {
+                view.resize(size);
+                Frames(app,view);
+                const QImage frame = view.grabWindow();
+                const int cx=frame.width()/2, cy=frame.height()/2;
+                const double scale = std::max(frame.width()/160.0,frame.height()/90.0);
+                const int edge = qRound(scale*10);
+                for (bool horizontal : {false,true}) {
+                    auto sample = [&](int d) {
+                        return qRed(frame.pixel(cx+(horizontal?d:0),cy-(horizontal?0:d)));
+                    };
+                    Require(sample(edge-qRound(scale))>245 && sample(edge+qRound(scale))<10,
+                        "wallpaper stretched or off center");
+                    Require(sample(edge)>20 && sample(edge)<235, "wallpaper edge was not filtered");
+                }
+            }
+            state->setLoadingVisible(false);
+            view.resize(Width,Height);
+            Frames(app,view);
             CheckLoginProviderUi(app, view, mode, adapter);
             Require(errors==0,"login provider UI emitted QML warnings/errors");
             view.hide();g_windowMgr.RemoveAllWindows();g_windowMgr.m_itemWnd=nullptr;g_windowMgr.m_storageWnd=nullptr;

@@ -108,19 +108,6 @@ std::string SanitizeRoText(const std::string& text)
     return out;
 }
 
-std::string NormalizeDescriptionText(const std::string& text)
-{
-    std::string out;
-    out.reserve(text.size());
-    for (char ch : text) {
-        if (ch == '\r') {
-            continue;
-        }
-        out.push_back(ch);
-    }
-    return out;
-}
-
 std::string WrapCardTooltip(const std::string& text)
 {
     std::string out;
@@ -720,18 +707,14 @@ std::string UIItemInfoWnd::BuildDescriptionText() const
     std::string text = m_item.GetExpiryDisplayText();
     // Only the metadata paragraph is reusable. Expiration and pet status
     // are live, and an unidentified item must never expose its description.
-    std::string_view description = kUnknownItemDescription;
-    if (m_item.m_isIdentified) {
-        const auto* metadata = g_ttemmgr.GetMetadata(m_item.GetItemId());
-        description = {};
-        if (metadata) {
-            if (m_rawDescription != metadata->description) {
-                m_rawDescription = metadata->description;
-                m_normalizedDescription = NormalizeDescriptionText(m_rawDescription);
-            }
-            description = m_normalizedDescription;
-        }
+    const auto* metadata = m_item.m_isIdentified ? g_ttemmgr.GetMetadata(m_item.GetItemId()) : nullptr;
+    const std::string_view raw = !m_item.m_isIdentified ? std::string_view(kUnknownItemDescription)
+        : metadata ? std::string_view(metadata->description) : std::string_view{};
+    if (m_rawDescription != raw) {
+        m_rawDescription = raw;
+        m_wrappedDescription = WrapItemDescription(m_rawDescription);
     }
+    const auto& description = m_wrappedDescription;
     if (!text.empty() && !description.empty()) text += "\n\n";
     if (!description.empty()) text.append(description);
     if (!HasPetSummary()) return text;

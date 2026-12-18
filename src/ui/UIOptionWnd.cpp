@@ -751,6 +751,44 @@ std::vector<UIOptionWnd::GraphicsRowId> UIOptionWnd::GetVisibleGraphicsRows() co
 {
     std::vector<GraphicsRowId> rows;
     const RenderBackendType backend = m_selectedRenderBackend;
+    if (IsQtUiRuntimeEnabled()) {
+        const bool vulkan = backend == RenderBackendType::Vulkan;
+        if (m_graphicsPage == 1) {
+            if (DoesBackendSupportRenderScale(backend)) rows.push_back(GraphicsRow_RenderScale);
+            if (!GetSupportedAntiAliasingModes().empty()) rows.push_back(GraphicsRow_AntiAliasing);
+            if (vulkan) rows.push_back(GraphicsRow_Sharpening);
+            if (DoesBackendSupportTextureUpscaling(backend)) {
+                rows.push_back(GraphicsRow_TextureUpscale);
+                rows.push_back(GraphicsRow_TextureUpscaleAlgorithm);
+            }
+            rows.push_back(GraphicsRow_SpriteFiltering);
+            if (DoesBackendSupportTextureUpscaling(backend)) {
+                rows.push_back(GraphicsRow_MapUpscale);
+                rows.push_back(GraphicsRow_MapAlgorithm);
+            }
+            if (vulkan) {
+                rows.push_back(GraphicsRow_Mipmaps);
+                rows.push_back(GraphicsRow_Sharpness);
+            }
+            if (!GetSupportedAnisotropicLevels().empty()) rows.push_back(GraphicsRow_AnisotropicFiltering);
+            return rows;
+        }
+        if (m_graphicsPage == 2) {
+            if (vulkan) {
+                rows.push_back(GraphicsRow_Ssao);
+                rows.push_back(GraphicsRow_AoQuality);
+                rows.push_back(GraphicsRow_AoStrength);
+                rows.push_back(GraphicsRow_Bloom);
+                rows.push_back(GraphicsRow_ConfusionWaves);
+            }
+            rows.push_back(GraphicsRow_Shadows);
+            rows.push_back(GraphicsRow_Opacity);
+            rows.push_back(GraphicsRow_FogStrength);
+            return rows;
+        }
+        if (m_graphicsPage == 3 && vulkan)
+            return {GraphicsRow_Gamma, GraphicsRow_Contrast, GraphicsRow_Vibrancy};
+    }
     if (DoesBackendSupportResolutionSelection(backend)) {
         rows.push_back(GraphicsRow_Resolution);
     }
@@ -760,6 +798,10 @@ std::vector<UIOptionWnd::GraphicsRowId> UIOptionWnd::GetVisibleGraphicsRows() co
     }
     rows.push_back(GraphicsRow_VerticalSync);
     rows.push_back(GraphicsRow_FrameLimit);
+    if (IsQtUiRuntimeEnabled()) {
+        if (g_modeMgr.GetCurrentGameMode()) rows.push_back(GraphicsRow_GroundPromptSkin);
+        return rows;
+    }
     if (!GetSupportedAntiAliasingModes().empty()) {
         rows.push_back(GraphicsRow_AntiAliasing);
     }
@@ -847,8 +889,10 @@ void UIOptionWnd::LoadSettings()
     m_appliedGuiScalePercent = m_guiScalePercent;
 
     RefreshSourceControls();
-    m_graphicsSettings = GetCachedGraphicsSettings();
-    m_appliedGraphicsSettings = m_graphicsSettings;
+    // A login-to-world transition can recreate Options before the client
+    // is restarted. Retain the saved choices and compare to active resources.
+    m_appliedGraphicsSettings = GetCachedGraphicsSettings();
+    m_graphicsSettings = LoadGraphicsSettings();
     m_selectedRenderBackend = NormalizeSelectedBackend(GetConfiguredRenderBackend());
     m_appliedRenderBackend = GetActiveRenderBackend();
     RefreshResolutionEntries();
@@ -1036,7 +1080,7 @@ void UIOptionWnd::LayoutControls()
     if (m_fogCheckBox) {
         const RECT toggleRect = GetFogToggleRect();
         m_fogCheckBox->Move(toggleRect.left, toggleRect.top);
-        m_fogCheckBox->SetShow(showGraphics ? 1 : 0);
+        m_fogCheckBox->SetShow(showGraphics && (!IsQtUiRuntimeEnabled() || m_graphicsPage == 2) ? 1 : 0);
         m_fogCheckBox->SetCheck(m_fogEnabled);
     }
 }
@@ -1192,11 +1236,9 @@ RECT UIOptionWnd::GetRowRect(int rowIndex) const
 {
     RECT contentRect = GetContentRect();
     if (IsQtUiRuntimeEnabled()) {
-        // Display options end with frame limit on every backend.
-        const int displayRows = 3 + int(DoesBackendSupportResolutionSelection(m_selectedRenderBackend))
-            + int(!GetSupportedWindowModes().empty());
-        const int top = contentRect.top + 24 + rowIndex * 20 + (rowIndex >= displayRows ? 22 : 0);
-        return {contentRect.left + 6, top, contentRect.right - 6, top + 19};
+        const int pitch = m_graphicsPage == 1 ? 21 : 25;
+        const int top = contentRect.top + 37 + rowIndex * pitch;
+        return {contentRect.left + 6, top, contentRect.right - 6, top + pitch - 1};
     }
     RECT rc = {
         contentRect.left + 4,
@@ -1466,6 +1508,17 @@ void UIOptionWnd::CycleGraphicsSetting(GraphicsRowId rowId, int direction)
         return;
     }
 
+    if (rowId >= GraphicsRow_MapUpscale) {
+        const auto& control = graphicsControls[rowId - GraphicsRow_MapUpscale];
+        auto& value = m_graphicsSettings.*control.field;
+        value += direction * control.step;
+        if (value < control.minimum) value = control.maximum;
+        if (value > control.maximum) value = control.minimum;
+        SaveGraphicsPreferences();
+        if (rowId == GraphicsRow_FogStrength) ApplyFogSetting();
+        Invalidate();
+        return;
+    }
     if (rowId == GraphicsRow_Resolution) {
         if (m_resolutionEntries.empty()) {
             RefreshResolutionEntries();
@@ -1578,6 +1631,24 @@ void UIOptionWnd::CycleGraphicsSetting(GraphicsRowId rowId, int direction)
 
 std::string UIOptionWnd::GetGraphicsRowValue(GraphicsRowId rowId) const
 {
+    if (rowId >= GraphicsRow_MapUpscale) {
+        const int value = m_graphicsSettings.*graphicsControls[rowId - GraphicsRow_MapUpscale].field;
+        static constexpr const char* strengths[] = {"Off", "Low", "Medium", "High"};
+        static constexpr const char* levels[] = {"Low", "Classic", "High", "Ultra"};
+        static constexpr const char* shadows[] = {"Classic", "Soft", "Enhanced"};
+        static constexpr const char* sharpness[] = {"Soft", "Neutral", "Sharp"};
+        switch (rowId) {
+        case GraphicsRow_MapUpscale: return value ? FormatMultiplierText(value) : "Match sprites";
+        case GraphicsRow_MapAlgorithm: return value == 0 ? "Match sprites" : value == 1 ? "Automatic" : "xBRZ";
+        case GraphicsRow_Mipmaps: return value ? "On" : "Off";
+        case GraphicsRow_Sharpness: return sharpness[value];
+        case GraphicsRow_Sharpening:
+        case GraphicsRow_Bloom: return strengths[value];
+        case GraphicsRow_AoQuality: return levels[value];
+        case GraphicsRow_Shadows: return shadows[value];
+        default: return std::to_string(value) + "%";
+        }
+    }
     switch (rowId) {
     case GraphicsRow_Resolution:
         return FormatResolutionText(m_graphicsSettings.width, m_graphicsSettings.height);
@@ -1900,6 +1971,7 @@ void UIOptionWnd::OnLBtnDown(int x, int y)
             if (PointInRectXY(GetTabRect(tabIndex), x, y)) {
                 m_captureShortcutBinding = -1;
                 m_activeTab = tabIndex;
+                m_graphicsHover = -1;
                 LayoutControls();
                 Invalidate();
                 SaveSettings();
@@ -1920,6 +1992,50 @@ void UIOptionWnd::OnLBtnDown(int x, int y)
         }
 
         if (m_activeTab == TabId_Graphics) {
+            if (IsQtUiRuntimeEnabled()) {
+                const auto area = GetContentRect();
+                const int pages = m_selectedRenderBackend == RenderBackendType::Vulkan ? 4 : 3;
+                const int cell = (area.right - area.left - 12) / pages;
+                const int local = x - area.left - 6;
+                const RECT reset{area.left + 8, area.bottom - 22, area.left + 118, area.bottom - 4};
+                if (m_graphicsPage && PointInRectXY(reset, x, y)) {
+                    const auto defaults = GetDefaultGraphicsSettings();
+                    for (auto row : GetVisibleGraphicsRows()) {
+                        if (row >= GraphicsRow_MapUpscale) {
+                            const auto field = graphicsControls[row - GraphicsRow_MapUpscale].field;
+                            m_graphicsSettings.*field = defaults.*field;
+                        }
+                    }
+                    if (m_graphicsPage == 1) {
+                        m_graphicsSettings.antiAliasing = defaults.antiAliasing;
+                        m_graphicsSettings.renderScalePercent = defaults.renderScalePercent;
+                        m_graphicsSettings.textureUpscaleFactor = defaults.textureUpscaleFactor;
+                        m_graphicsSettings.textureUpscaleAlgorithm = defaults.textureUpscaleAlgorithm;
+                        m_graphicsSettings.anisotropicLevel = defaults.anisotropicLevel;
+                        m_graphicsSettings.spriteFilter = defaults.spriteFilter;
+                    } else if (m_graphicsPage == 2) {
+                        if (DoesBackendSupportSsao(m_selectedRenderBackend)) {
+                            m_graphicsSettings.ssaoEnabled = defaults.ssaoEnabled;
+                            m_graphicsSettings.confusionWaves = defaults.confusionWaves;
+                        }
+                        m_fogEnabled = 1;
+                        LayoutControls();
+                        SaveSettingsIniInt(kOptionWndSection, kOptionWndFogOnValue, m_fogEnabled);
+                    }
+                    SaveGraphicsPreferences();
+                    if (m_graphicsPage == 2) ApplyFogSetting();
+                    Invalidate();
+                    return;
+                }
+                if (y >= area.top + 6 && y < area.top + 30 && local >= 0 && local < cell * pages) {
+                    if (m_skinCombo) g_windowMgr.DeleteWindow(m_skinCombo);
+                    m_graphicsPage = local / cell;
+                    m_graphicsHover = -1;
+                    LayoutControls();
+                    Invalidate();
+                    return;
+                }
+            }
             const std::vector<GraphicsRowId> rows = GetVisibleGraphicsRows();
             for (size_t index = 0; index < rows.size(); ++index) {
                 const int rowIndex = static_cast<int>(index);
@@ -2007,6 +2123,16 @@ void UIOptionWnd::OnLBtnDown(int x, int y)
 
 void UIOptionWnd::OnMouseMove(int x, int y)
 {
+    if (m_activeTab == TabId_Graphics && !m_collapsed && m_dragMode == DragMode_None && IsQtUiRuntimeEnabled()) {
+        int hovered = -1;
+        const auto rows = GetVisibleGraphicsRows();
+        for (size_t i = 0; i < rows.size(); ++i)
+            if (PointInRectXY(GetRowRect(int(i)), x, y)) hovered = int(i);
+        if (hovered != m_graphicsHover) {
+            m_graphicsHover = hovered;
+            Invalidate();
+        }
+    }
     switch (m_dragMode) {
     case DragMode_Window:
     {
@@ -2069,6 +2195,7 @@ void UIOptionWnd::OnLBtnUp(int x, int y)
 bool UIOptionWnd::HandleQtToggleClick(int x, int y)
 {
     if (m_activeTab == TabId_Graphics) {
+        if (IsQtUiRuntimeEnabled() && m_graphicsPage != 2) return false;
         RECT hit = GetFogToggleRect();
         hit.right += 72;
         if (PointInRectXY(hit, x, y)) {
@@ -2263,6 +2390,8 @@ bool UIOptionWnd::GetDisplayDataForQt(DisplayData* outData) const
     DisplayData data{};
     data.collapsed = m_collapsed != 0;
     data.activeTab = m_activeTab;
+    data.graphicsPage = m_graphicsPage;
+    data.vulkan = m_selectedRenderBackend == RenderBackendType::Vulkan;
     data.keybindingBar = m_keybindingBar;
     data.restartButton.visible = false;
     data.applyButton.visible = false;
@@ -2499,8 +2628,51 @@ bool UIOptionWnd::GetDisplayDataForQt(DisplayData* outData) const
                 default:
                     break;
                 }
-                if (index == 0) row.section = "Display";
-                else if (rows[index - 1] == GraphicsRow_FrameLimit) row.section = "Image quality & effects";
+                static constexpr const char* labels[] = {
+                    "Map upscale", "Map algorithm", "Map mipmaps", "Map sharpness",
+                    "Sharpening", "SSAO quality", "SSAO strength", "Fog strength",
+                    "Object opacity", "Actor shadows", "Bloom", "Gamma", "Contrast", "Vibrancy"
+                };
+                static constexpr const char* help[] = {
+                    "Map textures only. Higher scales use more memory. Restart required.",
+                    "Choose how terrain and building textures are enlarged. Restart required.",
+                    "Reduces distant shimmer. Uses more GPU memory. Restart required.",
+                    "Adjusts distant detail with mipmaps enabled. Restart required.",
+                    "Brings out fine edges in the scene. Low GPU cost.",
+                    "Classic preserves existing shading. High and Ultra use more GPU time.",
+                    "Adjusts contact shading when SSAO is enabled.",
+                    "Controls how quickly map fog builds up with distance.",
+                    "Opacity of objects covering your character. Lower is clearer.",
+                    "Enhanced follows local terrain and lighting. Restart required.",
+                    "Adds a soft glow to bright scenery and effects. Moderate GPU cost.",
+                    "Lift or darken midtones. 100% preserves the original image.",
+                    "Adjust the difference between light and dark areas.",
+                    "Boost muted colors while protecting already vivid tones."
+                };
+                static_assert(std::size(labels) == std::size(graphicsControls) &&
+                    std::size(help) == std::size(labels) &&
+                    GraphicsRow_Vibrancy - GraphicsRow_MapUpscale + 1 == std::size(labels));
+                if (int(index) == m_graphicsHover) {
+                    switch (rows[index]) {
+                    case GraphicsRow_RenderScale: data.graphicsHelp = "Higher scales improve detail at a higher GPU cost."; break;
+                    case GraphicsRow_AntiAliasing: data.graphicsHelp = "Smooths jagged edges. SMAA costs more than FXAA. Restart required."; break;
+                    case GraphicsRow_TextureUpscale: data.graphicsHelp = "Enlarges sprites and icons. Higher scales use more memory. Restart required."; break;
+                    case GraphicsRow_TextureUpscaleAlgorithm: data.graphicsHelp = "xBRZ smooths pixel art with extra processing at load time. Restart required."; break;
+                    case GraphicsRow_AnisotropicFiltering: data.graphicsHelp = data.vulkan ?
+                        "Use with map mipmaps for sharper surfaces at an angle. Restart required." :
+                        "Improves texture detail at an angle. Restart required."; break;
+                    case GraphicsRow_SpriteFiltering: data.graphicsHelp = "Sharp preserves hard pixel edges. Smooth softens them."; break;
+                    case GraphicsRow_Ssao: data.graphicsHelp = "Adds contact shadows to scenery. Restart required."; break;
+                    case GraphicsRow_ConfusionWaves: data.graphicsHelp = "Screen distortion during Hallucination. Restart required."; break;
+                    default: break;
+                    }
+                }
+                if (rows[index] >= GraphicsRow_MapUpscale) {
+                    const auto id = rows[index] - GraphicsRow_MapUpscale;
+                    row.label = labels[id];
+                    if (int(index) == m_graphicsHover) data.graphicsHelp = help[id];
+                } else if (rows[index] == GraphicsRow_TextureUpscale) row.label = "Sprite upscale";
+                else if (rows[index] == GraphicsRow_TextureUpscaleAlgorithm) row.label = "Sprite algorithm";
                 row.value = GetGraphicsRowValue(rows[index]);
                 data.graphicsRows.push_back(std::move(row));
             }
@@ -2513,7 +2685,7 @@ bool UIOptionWnd::GetDisplayDataForQt(DisplayData* outData) const
             fogToggle.height = fogRect.bottom - fogRect.top;
             fogToggle.checked = m_fogEnabled != 0;
             fogToggle.label = "Fog";
-            data.toggles.push_back(std::move(fogToggle));
+            if (!IsQtUiRuntimeEnabled() || m_graphicsPage == 2) data.toggles.push_back(std::move(fogToggle));
         }
     }
 

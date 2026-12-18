@@ -7,6 +7,7 @@ Item {
     property color historyColor: theme.transcript
     property var sourceRects: ({})
     property bool expanded: true
+    property alias transcriptItem: transcript
 
     Rectangle {
         visible: chat.expanded
@@ -21,28 +22,14 @@ Item {
         width: bounds.width || 0; height: bounds.height || 0
         visible: chat.expanded
         color: "transparent"; clip: true
-        Item {
+        RoChatTranscript {
             id: transcript
             objectName: "chatTranscript"
             anchors.fill: parent
             anchors.rightMargin: (uiState.chatWindowScrollBar.visible || false) ? 13 : 0
-            clip: true
-            Repeater {
-                id: chatLineRepeater
-                readonly property var entries: uiState.chatWindowLines || []
-                model: entries.length
-                delegate: RoLabel {
-                    readonly property var modelData: chatLineRepeater.entries[index] || ({})
-                    required property int index
-                    objectName: "sourceChatRow" + index
-                    x: theme.textInset; y: index * 14 + 3
-                    width: Math.max(0, transcript.width - 2 * x); height: 18
-                    text: modelData.text; textFormat: Text.PlainText
-                    color: modelData.color
-                    font.family: theme.fontFamily; font.pixelSize: chat.fontPixelSize
-                    wrapMode: Text.NoWrap; clip: true
-                }
-            }
+            entries: uiState.chatWindowLines || []
+            fontPixelSize: chat.fontPixelSize
+            rowPrefix: "sourceChatRow"
         }
     }
     RoSourceScrollBar {

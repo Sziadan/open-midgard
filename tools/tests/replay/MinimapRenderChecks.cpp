@@ -963,6 +963,38 @@ int main(int argc, char** argv) {
             state->setSkillTreeView(initialTree);
             QObject::disconnect(cardUpdate);
             Require(changedRows == 2 && bashCard, "skill rollback recreated the skill tree");
+            auto blockedTree = initialTree;
+            state->setSkillTreeHover({{"id", 7}, {"jobBlocked", true}, {"tooltip", "Magnum Break"}});
+            const auto* warning = view.rootObject()->findChild<QQuickItem*>("earlierJobWarning");
+            Require(warning && warning->isVisible(), "missing skill group warning on hover");
+            const auto normalColor = bashCard->property("color");
+            auto blockedCards = initialTree.value("nodes").toList();
+            for (auto& entry : blockedCards) {
+                auto skill = entry.toMap();
+                if (skill.value("id").toInt() != 5) continue;
+                skill["jobBlocked"] = true;
+                skill["available"] = false;
+                entry = skill;
+            }
+            blockedTree["nodes"] = blockedCards;
+            blockedTree["jobWarning"] = true;
+            state->setSkillTreeView(blockedTree);
+            Require(bashCard && bashCard->property("color") != normalColor,
+                "job lock did not grey out the skill card");
+            state->setSkillTreeHover({});
+            Require(warning->isVisible(), "blocked click warning disappeared on mouse exit");
+            SaveImage(QtImage(app, view).copy(skills->m_x, skills->m_y, skills->m_w, skills->m_h),
+                output + "/skill-tree-job-warning.qt.png");
+            state->setSkillTreeView(initialTree);
+            Require(!warning->isVisible(), "skill group warning remained after unlock");
+            Require(bashCard && bashCard->property("color") == normalColor,
+                "skill card stayed grey after job unlock");
+            const int compactHeight = skills->m_h;
+            // The headless client starts at minimum height. Show the whole
+            // prerequisite path for the hover snapshot, then test compact mode.
+            skills->Resize(skills->m_w, 580);
+            for (int i = 0; i < 32 && node().value("y").toInt() < 0; ++i) skills->OnWheel(120);
+            renderTree();
             int graphs = 0, hovers = 0;
             const auto graphConnection = QObject::connect(state, &QtUiState::skillListDataChanged, [&] { ++graphs; });
             const auto hoverConnection = QObject::connect(state, &QtUiState::skillTreeHoverChanged, [&] { ++hovers; });
@@ -970,8 +1002,10 @@ int main(int argc, char** argv) {
             const int my = skills->m_y + 50 + node(7).value("y").toInt() + 8;
             skills->OnMouseHover(mx, my);
             renderTree();
+            SaveImage(QtImage(app, view).copy(skills->m_x, skills->m_y, skills->m_w, skills->m_h), output + "/skill-tree-hover.qt.png");
             Require(bashCard && bashCard->property("requiredLevel").toInt() == 5
                 && bashCard->property("prerequisite").toBool()
+                && state->skillTreeHover().value("preview").toString() == "Next point: Magnum Break Lv. 1"
                 && state->skillTreeHover().value("tooltip").toString().contains("Bash: 5 / 5 required"),
                 "skill hover lost prerequisite highlight or tooltip");
             skills->OnMouseHover(mx + 1, my);
@@ -980,6 +1014,7 @@ int main(int argc, char** argv) {
             renderTree();
             QObject::disconnect(graphConnection);
             QObject::disconnect(hoverConnection);
+            skills->Resize(skills->m_w, compactHeight);
             Require(bashCard && !bashCard->property("prerequisite").toBool()
                 && state->skillTreeHover().isEmpty() && graphs == 0 && hovers == 2,
                 "skill hover rebuilt the graph or left stale highlights");
@@ -997,6 +1032,7 @@ int main(int argc, char** argv) {
             Require(skills->GetTreeDataForQt().value("pending").toInt() == 1, "single click did not plan a point");
             click(x + G::leftX + 5, y + G::arrowY + 2);
             renderTree();
+            SaveImage(QtImage(app, view).copy(skills->m_x, skills->m_y, skills->m_w, skills->m_h), output + "/skill-tree-planned.qt.png");
             Require(node().value("selected").toInt() == 4, "level arrow did not select rank four");
             skillMode.SendMsg(78, 0, 0, 0);
             click(ix, iy);

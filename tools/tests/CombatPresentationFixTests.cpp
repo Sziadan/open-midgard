@@ -33,6 +33,7 @@ struct CMsgEffect {
 };
 int ResolveMsgSpriteMotionCountForEffect(const CMsgEffect&,int) { return 9; }
 struct QueuedMsgSpriteEffectDraw {
+    int criticalTextWidth=0;
     bool useReferencePixelRatio=false,usePerspectiveScale=false,bypassZoomClamp=false,anchorAboveHead=false;
     float referencePixelRatio=1,pixelsPerTile=0,desiredWorldWidthCells=0,zoom=1;
 };
@@ -48,6 +49,15 @@ void check() {
     assert(!bird.m_isDisappear && bird.m_pos.x==start.x+4 && bird.m_pos.y==start.y+2);
     while(bird.m_falconStateCnt<25) bird.ProcessFalcon();
     assert(!bird.m_isDisappear);bird.ProcessFalcon();assert(bird.m_isDisappear);
+    QueuedMsgSpriteEffectDraw burst;
+    for (float zoom : {1.0f, 2.0f, 3.0f}) {
+        burst.zoom=zoom;
+        burst.criticalTextWidth=static_cast<int>(140*zoom);
+        const float heightScale=ResolveQueuedMsgSpriteScale(burst,72);
+        const float widthScale=MsgSpriteScaleX(burst,72,heightScale);
+        assert(heightScale>zoom && widthScale<2.5f*heightScale);
+        assert(72*(widthScale-2*heightScale/3)>burst.criticalTextWidth);
+    }
     QueuedMsgSpriteEffectDraw draw;draw.useReferencePixelRatio=true;
     for(float ratio:{0.1f,0.5f,1.0f,2.0f,4.0f}) {
         draw.referencePixelRatio=ratio;draw.zoom=1;

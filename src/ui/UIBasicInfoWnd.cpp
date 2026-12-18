@@ -526,7 +526,14 @@ msgresult_t UIBasicInfoWnd::SendMsg(UIWindow* sender, int msg, msgparam_t wparam
         g_windowMgr.ToggleWindow(UIWindowMgr::WID_MESSENGERGROUPWND);
         return 1;
     case kButtonIdMail:
-        ro::commerce::OpenMailComposer();
+        if (ro::commerce::state.mail.visible) {
+            ro::commerce::Command close;
+            close.action = "close";
+            close.to = "mail";
+            ro::commerce::Action(close);
+        } else {
+            ro::commerce::OpenMailComposer();
+        }
         return 1;
     case kButtonIdQuest:
         g_windowMgr.ToggleWindow(UIWindowMgr::WID_QUESTWND);

@@ -12,7 +12,7 @@ Item {
     height: eggData.height || 0
     scale: uiScale
     transformOrigin: Item.TopLeft
-    z: 40 + (eggData.layer || 0)
+    z: (eggData.layer || 0)
     visible: eggData.visible || false
     RoTheme { id: theme }
     RoFrame { anchors.fill: parent; titleLabel: windowCaption }
@@ -58,10 +58,12 @@ Item {
     }
 
     Repeater {
-        model: eggList.eggData.buttons || []
+        id: eggButtons
+        readonly property var entries: eggList.eggData.buttons || []
+        model: entries.length
         delegate: RoNativeButton {
-            required property var modelData
             required property int index
+            readonly property var modelData: eggButtons.entries[index] || ({})
             objectName: "sourcePetEggButton" + index
             button: modelData
         }

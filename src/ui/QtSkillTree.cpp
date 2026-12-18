@@ -343,6 +343,8 @@ QVariantMap QtSkillTree::Data() const
     data[QStringLiteral("canReset")]=!m_apply.active&&!m_model.draft.empty();
     data[QStringLiteral("status")]=Text(!m_catalogError.empty()?m_catalogError:m_apply.balanceUncertain?"Waiting for the server point balance. Reopen after synchronization.":m_model.message);
     if (m_apply.active) data[QStringLiteral("status")]=QString("Applying %1 / %2 - waiting for server confirmation").arg(m_apply.applied).arg(m_apply.total);
+    data[QStringLiteral("jobWarning")] = !m_apply.active && !m_apply.balanceUncertain
+        && m_catalogError.empty() && m_model.message == skilltree::Model::earlierJobMessage;
     data[QStringLiteral("viewHeight")]=std::max(1,m_fullHeight-142); data[QStringLiteral("contentWidth")]=m_contentWidth; data[QStringLiteral("contentHeight")]=m_contentHeight;
     data[QStringLiteral("scrollX")]=m_scrollX; data[QStringLiteral("scrollY")]=m_scrollY;
     QVariantList nodes, edges;
@@ -393,9 +395,12 @@ QVariantMap QtSkillTree::HoverData() const
     if (skill.passive) tooltip+=" | Passive";
     if (skill.baseLevel) tooltip+=QString(" | Base Lv. %1").arg(skill.baseLevel);
     if (skill.jobLevel) tooltip+=QString(" | Job Lv. %1").arg(skill.jobLevel);
-    if (!m_model.GroupAvailable(m_hover)) tooltip+="\nNot available from server yet. Apply earlier-job skill points first.";
+    const bool jobBlocked = !m_model.GroupAvailable(m_hover);
     for (const auto& [id, level] : requirements) tooltip+=QString("\n%1: %2 / %3 required").arg(Text(m_model.skills.at(id).name)).arg(m_model.Projected(id)).arg(level);
-    m_cachedHover = {{"id", m_hover}, {"levels", levels}, {"tooltip", tooltip}};
+    const int next = m_apply.active || m_apply.balanceUncertain ? 0 : m_model.NextPoint(m_hover);
+    const QString preview = next ? QString("Next point: %1 Lv. %2")
+        .arg(Text(m_model.skills.at(next).name)).arg(m_model.Projected(next) + 1) : QString();
+    m_cachedHover = {{"id", m_hover}, {"levels", levels}, {"tooltip", tooltip}, {"preview", preview}, {"jobBlocked", jobBlocked}};
     return m_cachedHover;
 }
 #endif

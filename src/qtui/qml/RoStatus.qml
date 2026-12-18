@@ -23,9 +23,12 @@ RoFrame {
         font.family: theme.fontFamily; font.pixelSize: 11
     }
     Repeater {
-        model: panel.info.systemButtons || []
+        id: titleButtons
+        readonly property var entries: panel.info.systemButtons || []
+        model: entries.length
         delegate: RoChromeButton {
-            required property var modelData
+            required property int index
+            readonly property var modelData: titleButtons.entries[index] || ({})
             x: modelData.x - panel.x; y: modelData.y - panel.y
             width: modelData.width; height: modelData.height
             visible: modelData.visible; label: modelData.label
@@ -52,10 +55,12 @@ RoFrame {
         }
         Rectangle { x: 218; y: 31; width: 1; height: 181; color: theme.divider }
         Repeater {
-            model: panel.info.stats || []
+            id: statRows
+            readonly property var entries: panel.info.stats || []
+            model: entries.length
             delegate: Item {
-                required property var modelData
                 required property int index
+                readonly property var modelData: statRows.entries[index] || ({})
                 x: 8; y: modelData.rowY
                 width: 200; height: 24
                 Rectangle {

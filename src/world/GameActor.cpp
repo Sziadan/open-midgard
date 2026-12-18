@@ -4,6 +4,7 @@
 #include <type_traits>
 #include "../core/AssetReadAhead.h"
 #include "GameActor.h"
+#include "world/GroundItemScale.h"
 #include "world/SpritePixels.h"
 #include "companion_ai/CompanionAiController.h"
 #include "ui/UIChatRoomWnd.h"
@@ -137,7 +138,6 @@ constexpr int kItemBillboardComposeWidth = 96;
 constexpr int kItemBillboardComposeHeight = 96;
 constexpr int kItemBillboardAnchorX = 48;
 constexpr int kItemBillboardAnchorY = 72;
-constexpr float kGroundItemScreenScale = 1.6f;
 constexpr bool kLogActLoad = false;
 constexpr int kJobWarpNpc = 0x2D;
 constexpr int kJobWarpPortal = 0x80;
@@ -907,8 +907,9 @@ void SpawnCriticalEffect(CGameActor& actor)
     effect->m_orgPos = anchorEffect ? anchorEffect->m_orgPos : effect->m_pos;
     effect->m_destPos = anchorEffect ? anchorEffect->m_destPos : vector3d{};
     effect->m_destPos2 = anchorEffect ? anchorEffect->m_destPos2 : vector3d{};
-    effect->m_zoom = 1.0f;
-    effect->m_orgZoom = 1.0f;
+    effect->m_numberValue = anchorEffect ? anchorEffect->m_numberValue : 0;
+    effect->m_zoom = 3.0f;
+    effect->m_orgZoom = 3.0f;
     effect->m_colorArgb = 0xFFFFFFFFu;
     effect->m_spriteActionIndex = 2;
     effect->m_spriteMotionIndex = 0;
@@ -8619,6 +8620,7 @@ CItem::CItem()
     , m_billboardAnchorY(kItemBillboardAnchorY)
     , m_cachedBillboardMotion(-1)
 {
+    m_colorOfSingleColor = 0xFFFFFF00u; // Ref CItem::OnInit (-256).
     m_billboardOpaqueBounds.left = 0;
     m_billboardOpaqueBounds.top = 0;
     m_billboardOpaqueBounds.right = 0;
@@ -8706,10 +8708,11 @@ void CItem::Render(matrix* viewMatrix)
     face->destAlphaMode = D3DBLEND_INVSRCALPHA;
     face->alphaSortKey = projectedBase.oow;
 
-    const float scaledAnchorX = static_cast<float>(m_billboardAnchorX) * kGroundItemScreenScale;
-    const float scaledAnchorY = static_cast<float>(m_billboardAnchorY) * kGroundItemScreenScale;
-    const float scaledWidth = static_cast<float>(m_billboardTextureWidth) * kGroundItemScreenScale;
-    const float scaledHeight = static_cast<float>(m_billboardTextureHeight) * kGroundItemScreenScale;
+    const float itemScale = ro::item::GroundItemScale(g_renderer.m_hpc, projectedBase.oow);
+    const float scaledAnchorX = static_cast<float>(m_billboardAnchorX) * itemScale;
+    const float scaledAnchorY = static_cast<float>(m_billboardAnchorY) * itemScale;
+    const float scaledWidth = static_cast<float>(m_billboardTextureWidth) * itemScale;
+    const float scaledHeight = static_cast<float>(m_billboardTextureHeight) * itemScale;
     const float left = projectedBase.x - scaledAnchorX;
     const float top = projectedBase.y - scaledAnchorY;
     const float right = left + scaledWidth;
@@ -8730,8 +8733,10 @@ void CItem::Render(matrix* viewMatrix)
     if (g_world.m_ground) {
         g_world.m_ground->GetActorLightIntensity(m_pos.x, m_pos.z, lightRed, lightGreen, lightBlue);
     }
-    // Ref CItem sets its single-color flash to -256 (opaque yellow).
-    const u32 itemColor = m_isSingleColor ? 0xFFFFFF00u
+    // Ref CRenderObject::RenderBody tests the item color as a sentinel.
+    // The enabled branch actually submits -65536 (red) to RenderSprite.
+    const u32 itemColor = m_isSingleColor
+        ? ro::actor::ResolveBillboardColor(255, 255, 255, 255, 255, true, m_colorOfSingleColor)
         : ro::actor::ApplyLightIntensity(0xFFFFFFFFu, lightRed, lightGreen, lightBlue);
     for (int index = 0; index < 4; ++index) {
         face->m_verts[index].z = (std::max)(0.0f, projectedBase.z - kItemBillboardDepthBias);

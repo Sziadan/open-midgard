@@ -26,6 +26,7 @@ public:
     Snapshot confirmed;
     std::vector<int> draft;
     std::map<int, int> selected;
+    static constexpr const char* earlierJobMessage = "Apply earlier job points first.";
     std::string message;
     bool Load(const std::vector<Skill>& definitions);
     void Sync(const Snapshot& snapshot);
@@ -38,6 +39,7 @@ public:
     void Select(int id, int delta);
     bool Unlocked(int id, bool projected = true) const;
     bool GroupAvailable(int id) const;
+    int NextPoint(int id) const;
     bool CanStage(int id) const;
     bool Stage(int id);
     void Reset();

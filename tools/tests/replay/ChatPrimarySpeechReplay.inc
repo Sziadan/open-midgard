@@ -102,10 +102,6 @@ void ChatPrimarySpeechReplay()
     g_windowMgr.m_onStSubChat = true;
     g_windowMgr.m_onBtSubChat = true;
     g_windowMgr.m_chatWndStickOn = true;
-    g_windowMgr.EnsureChatWindowVisible();
-    UINewChatWnd* const chatWnd = g_windowMgr.m_chatWnd;
-    Require(chatWnd != nullptr, "managed chat window was not created");
-
     const auto put16 = [](std::vector<u8>& p, size_t offset, u16 value) {
         p[offset] = static_cast<u8>(value);
         p[offset + 1] = static_cast<u8>(value >> 8);
@@ -127,6 +123,39 @@ void ChatPrimarySpeechReplay()
         Require(result.packetsProcessed == 1 && result.packetsDispatched == 1 && connection.BufferedBytes() == 0,
             std::string("production route failed: ") + name);
     };
+    // Map login can deliver the version and MOTD before 0x0091 replaces
+    // the initial mode and the first visible chat window is created.
+    const auto earlyChat = [&](const std::string& line) {
+        dispatch(variableFrame(0x008E, 4, line + '\0'), "pre-map server chat");
+    };
+    earlyChat("Previous character");
+    g_windowMgr.ClearChatEvents();
+    earlyChat("Server version");
+    earlyChat("Welcome to rAthena! Enjoy! Please report any bugs you find.");
+    Require(!g_windowMgr.m_chatWnd, "early chat opened the HUD while loading");
+    g_windowMgr.RemoveAllWindows(true);
+    g_windowMgr.EnsureChatWindowVisible();
+    auto* initial = g_windowMgr.m_chatWnd;
+    Require(initial, "missing initial chat window");
+    initial->OnProcess();
+    const auto& history = initial->GetSourceHistory(false);
+    Require(history.size()==2 && history[0].text=="Server version"
+        && history[1].text=="Welcome to rAthena! Enjoy! Please report any bugs you find."
+        && history[1].color==0x00ff00 && initial->GetLines().size()==2
+        && g_windowMgr.GetChatEvents().size()==2, "lost or duplicated login messages");
+    g_windowMgr.RemoveAllWindows(true);
+    g_windowMgr.EnsureChatWindowVisible();
+    Require(g_windowMgr.m_chatWnd==initial && history.size()==2, "map change duplicated login chat");
+    g_windowMgr.RemoveAllWindows();
+    g_windowMgr.EnsureChatWindowVisible();
+    UINewChatWnd* const chatWnd = g_windowMgr.m_chatWnd;
+    Require(chatWnd != nullptr, "managed chat window was not created");
+
+    chatWnd->OnProcess();
+    Require(chatWnd->GetSourceHistory(false).empty() && chatWnd->GetLines().empty(),
+        "reopening chat replayed login messages");
+    g_windowMgr.ClearChatEvents();
+
     const auto requireEvent = [&](size_t index, ro::chat::NoticeType type, u32 color) {
         const auto& events = g_windowMgr.GetChatEvents();
         Require(events.size() == index + 1, "unexpected chat event count");

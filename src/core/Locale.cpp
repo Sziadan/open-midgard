@@ -27,22 +27,22 @@ std::string ToLowerAscii(std::string value)
     return value;
 }
 
-void AddUniqueLoadingScreen(const std::string& path)
+void AddUniqueLoadingScreen(std::vector<std::string>& screens, const std::string& path)
 {
     if (path.empty()) {
         return;
     }
 
     const std::string lowered = ToLowerAscii(path);
-    for (const std::string& existing : g_loadingScreenList) {
+    for (const std::string& existing : screens) {
         if (ToLowerAscii(existing) == lowered) {
             return;
         }
     }
-    g_loadingScreenList.push_back(path);
+    screens.push_back(path);
 }
 
-void AddDefaultLoadingScreensFromDirectory(const char* directory)
+void AddLoadingScreensFromDirectory(std::vector<std::string>& screens, const char* directory)
 {
     if (!directory || !*directory) {
         return;
@@ -52,9 +52,21 @@ void AddDefaultLoadingScreensFromDirectory(const char* directory)
     for (int index = 0; index <= 99; ++index) {
         std::snprintf(path, sizeof(path), "%sloading%02d.jpg", directory, index);
         if (g_fileMgr.IsDataExist(path)) {
-            AddUniqueLoadingScreen(path);
+            AddUniqueLoadingScreen(screens, path);
         }
     }
+}
+
+// A dedicated set replaces the legacy rotation without changing archive
+// priority for other game data. Discover it once, after archives are mounted.
+const std::vector<std::string>& OpenMidgardLoadingScreens()
+{
+    static const auto screens = [] {
+        std::vector<std::string> result;
+        AddLoadingScreensFromDirectory(result, "data\\texture\\openmidgard\\");
+        return result;
+    }();
+    return screens;
 }
 
 void EnsureDefaultLoadingScreens()
@@ -64,8 +76,8 @@ void EnsureDefaultLoadingScreens()
         "\xC0\xAF\xC0\xFA\xC0\xCE\xC5\xCD\xC6\xE4\xC0\xCC\xBD\xBA"
         "\\";
 
-    AddDefaultLoadingScreensFromDirectory("data\\texture\\basepic\\");
-    AddDefaultLoadingScreensFromDirectory(kUiKor);
+    AddLoadingScreensFromDirectory(g_loadingScreenList, "data\\texture\\basepic\\");
+    AddLoadingScreensFromDirectory(g_loadingScreenList, kUiKor);
 }
 
 std::string GetChildContents(XMLElement* element, const char* childName)
@@ -118,7 +130,7 @@ void ParseLoadingImages(XMLElement* element)
         if (contents.empty()) {
             continue;
         }
-        AddUniqueLoadingScreen("texture\\loading\\" + contents);
+        AddUniqueLoadingScreen(g_loadingScreenList, "texture\\loading\\" + contents);
     }
 
     EnsureDefaultLoadingScreens();
@@ -474,6 +486,8 @@ void SelectClientInfo2(int connectionIndex, int subConnectionIndex) {
 }
 
 const std::vector<std::string>& GetLoadingScreenList() {
+    const auto& custom = OpenMidgardLoadingScreens();
+    if (!custom.empty()) return custom;
     EnsureDefaultLoadingScreens();
     return g_loadingScreenList;
 }
@@ -482,6 +496,11 @@ std::string ChooseLoadingScreen() {
     const auto& screens = GetLoadingScreenList();
     if (g_randomLoadingScreens && !screens.empty()) {
         return screens[static_cast<std::size_t>(std::rand()) % screens.size()];
+    }
+    // Ordered mode normally inserts the archive's loading00 at wrap.
+    // Keep that legacy behavior only for installations without a custom set.
+    if (!g_randomLoadingScreens && !OpenMidgardLoadingScreens().empty()) {
+        g_nextLoadingScreen %= screens.size();
     }
     if (!g_randomLoadingScreens && g_nextLoadingScreen < screens.size()) {
         return screens[g_nextLoadingScreen++];

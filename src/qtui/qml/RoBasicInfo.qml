@@ -19,9 +19,12 @@ RoFrame {
         elide: Text.ElideRight
     }
     Repeater {
-        model: panel.info.systemButtons || []
+        id: titleButtons
+        readonly property var entries: panel.info.systemButtons || []
+        model: entries.length
         delegate: RoChromeButton {
-            required property var modelData
+            required property int index
+            readonly property var modelData: titleButtons.entries[index] || ({})
             x: modelData.x - panel.x; y: modelData.y - panel.y
             width: modelData.width; height: modelData.height
             visible: modelData.visible
@@ -122,9 +125,12 @@ RoFrame {
         }
     }
     Repeater {
-        model: panel.info.menuButtons || []
+        id: menuButtons
+        readonly property var entries: panel.info.menuButtons || []
+        model: entries.length
         delegate: RoChromeButton {
-            required property var modelData
+            required property int index
+            readonly property var modelData: menuButtons.entries[index] || ({})
             x: modelData.x - panel.x; y: modelData.y - panel.y
             width: modelData.width; height: modelData.height
             visible: !panel.mini && modelData.visible

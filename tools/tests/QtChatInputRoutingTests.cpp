@@ -121,6 +121,9 @@ int main(int argc, char** argv)
     cutin.setVisible(false);
     assert(!move(title, false, true));
     assert(move(MAKELPARAM(30, 120), true, false));
+    assert(!input.handle(native, WM_LBUTTONDOWN, MK_LBUTTON, MAKELPARAM(30, 120),
+        true, true, false, false, false));
+    assert(!input.pointerCaptured());
     guild.setVisible(false);
     assert(!move(MAKELPARAM(30, 120), true, false));
     {

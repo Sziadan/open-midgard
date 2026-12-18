@@ -114,7 +114,7 @@ private:
 
     ItemDetailKind m_kind;
     ITEM_INFO m_item;
-    mutable std::string m_rawDescription, m_normalizedDescription;
+    mutable std::string m_rawDescription, m_wrappedDescription;
     ItemInfoSource m_source = ItemInfoSource::Snapshot;
     struct InventoryRefineRefresh {
         u32 startedAt;

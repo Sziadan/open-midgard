@@ -20,7 +20,7 @@ public:
         RoWindowLParam lParam, const char* viewportName);
     bool handle(RoNativeWindowHandle nativeWindow, RoWindowMessage message, RoWindowWParam wParam,
         RoWindowLParam lParam, bool enabled, bool guildEnabled = false, bool chatPointerEnabled = true,
-        bool cutinPointerEnabled = false);
+        bool cutinPointerEnabled = false, bool panelPointerEnabled = true);
 private:
     enum class ImeSession { Idle, Active, Abandoned };
     void abandonTextInput();

@@ -4,12 +4,14 @@ Item {
     id: whispers
     property var windows: []
     Repeater {
-        model: whispers.windows
+        id: whisperPanels
+        readonly property var entries: whispers.windows || []
+        model: entries.length
         delegate: Item {
             id: window
             parent: whispers.parent
-            required property var modelData
             required property int index
+            readonly property var modelData: whisperPanels.entries[index] || ({})
             objectName: "sourceWhisperWindow"+index
             x: modelData.x; y: modelData.y; width: modelData.width; height: modelData.height
             visible: modelData.visible; z: modelData.layer

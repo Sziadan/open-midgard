@@ -15,9 +15,12 @@ Item {
         text: tip.tipData.title || ""; role: "title"
     }
     Repeater {
-        model: tip.tipData.buttons || []
+        id: tipButtons
+        readonly property var entries: tip.tipData.buttons || []
+        model: entries.length
         delegate: RoChromeButton {
-            required property var modelData
+            required property int index
+            readonly property var modelData: tipButtons.entries[index] || ({})
             objectName: "sourceTipButton"+modelData.id
             x: modelData.x; y: modelData.y; width: modelData.width; height: modelData.height
             label: modelData.label || ""

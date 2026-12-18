@@ -362,6 +362,23 @@ void CItemMgr::EnsureLoaded()
 	LoadResourceTable();
 	LoadDescriptionTable();
 	LoadSlotCountTable();
+	// Older GRFs only ship the original Pantie and Evil Wing Ears.
+	// Keep variant IDs intact and never replace a client-provided record.
+	if (m_metadata.find(2371) == m_metadata.end()) {
+		if (const auto base = m_metadata.find(2339); base != m_metadata.end()) {
+			auto armor = base->second;
+			armor.slotCount = 1;
+			m_metadata.emplace(2371, std::move(armor));
+		}
+	}
+	if (m_metadata.find(5328) == m_metadata.end()) {
+		if (const auto base = m_metadata.find(5068); base != m_metadata.end()) {
+			auto ears = base->second;
+			// Same view (152), different defense, weight and level requirements.
+			ears.description = "Evil Wing Ears C\nSTR +1\nLocation: ^777777Mid^000000";
+			m_metadata.emplace(5328, std::move(ears));
+		}
+	}
 	LoadCardIllustTable();
 	LoadCardPrefixTable();
 	LoadCardPostfixTable();
@@ -923,6 +940,7 @@ bool CItemMgr::ParseDescriptionBlocks(const char* fileName, std::string ItemMeta
 	std::string line;
 	unsigned int currentItemId = 0;
 	std::ostringstream description;
+	bool hasLine = false;
 	bool collecting = false;
 
 	while (std::getline(input, line)) {
@@ -933,6 +951,7 @@ bool CItemMgr::ParseDescriptionBlocks(const char* fileName, std::string ItemMeta
 				currentItemId = itemId;
 				description.str(std::string());
 				description.clear();
+				hasLine = false;
 				collecting = true;
 			}
 			continue;
@@ -945,10 +964,11 @@ bool CItemMgr::ParseDescriptionBlocks(const char* fileName, std::string ItemMeta
 			continue;
 		}
 
-		if (description.tellp() > 0) {
+		if (hasLine) {
 			description << '\n';
 		}
 		description << line;
+		hasLine = true;
 	}
 
 	return true;

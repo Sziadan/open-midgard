@@ -2795,6 +2795,9 @@ void ApplyInventoryList(CGameMode& mode, const PacketView& packet, bool equipmen
     std::list<ITEM_INFO> items;
     if (!StageSessionItemList(packet, equipment, false, items)) return;
     auto& trade = ro::commerce::state;
+    if (trade.mailPending && trade.mailAttachment.staged
+        && ro::item_snapshot::IsEquipmentType(trade.mailAttachment.staged->item.m_itemType) == equipment)
+        trade.mailAttachment.sendDebitSeen = true;
     if (trade.tradeActive) {
         // Server snapshots include acknowledged offers until the trade settles.
         // Keep those units reserved so the cancellation item-add can return them.
@@ -3098,6 +3101,32 @@ void HandleItemPickupAck(CGameMode& mode, const PacketView& packet)
         || !itemInfo.GetItemId() || itemInfo.m_num <= 0 || itemInfo.m_num > ro::item_snapshot::kMaxStackAmount
         || packet.data[8] > 1 || packet.data[9] > 1) return;
     const auto* existing = g_session.GetInventoryItemByIndex(itemInfo.m_itemIndex);
+    // A delivery refund can precede 0249. A validation failure instead
+    // returns the staged item immediately after 0249. No credit is needed
+    // for an in-place return unless we already received a server debit.
+    auto& attachment = ro::commerce::state.mailAttachment;
+    if ((ro::commerce::state.mailPending || attachment.expectFailureReturn)
+        && !attachment.sendDebitSeen && !attachment.sendReturnSlot && attachment.staged
+        && attachment.staged->amount == static_cast<u32>(itemInfo.m_num)
+        && attachment.staged->item.GetItemId() == itemInfo.GetItemId()
+        && attachment.staged->item.m_itemIndex == itemInfo.m_itemIndex
+        && existing && existing->GetItemId() == itemInfo.GetItemId()) {
+        attachment.sendReturnSlot = itemInfo.m_itemIndex;
+        return;
+    }
+    // Legacy rAthena returns the staged stack via clif_additem before the
+    // zero-quantity 0x0255 reply. Staging never debited our inventory.
+    if (attachment.pending && attachment.pending->amount == 0 && attachment.staged
+        && !attachment.clearReturnSeen && existing && existing->GetItemId() == itemInfo.GetItemId()
+        && attachment.pending->item.m_itemIndex == itemInfo.m_itemIndex
+        && attachment.staged->item.m_itemIndex == itemInfo.m_itemIndex
+        && attachment.staged->item.GetItemId() == itemInfo.GetItemId()
+        && attachment.staged->amount == static_cast<u32>(itemInfo.m_num)) {
+        attachment.clearReturnSeen = true;
+        DbgLog("[GameMode] mail attachment returned index=%u amount=%d item=%u\n",
+            static_cast<unsigned int>(itemInfo.m_itemIndex), itemInfo.m_num, itemInfo.GetItemId());
+        return;
+    }
     if (existing && (existing->GetItemId() != itemInfo.GetItemId()
             || existing->m_num > static_cast<int>(ro::item_snapshot::kMaxStackAmount) - itemInfo.m_num)) return;
     itemInfo.m_isIdentified = packet.data[8];
@@ -3146,6 +3175,18 @@ void HandleItemPickupAck(CGameMode& mode, const PacketView& packet)
             available.m_num -= static_cast<int>(covered);
         }
         if (available.m_num) g_session.AddInventoryItem(available);
+        // pc_additem may choose another empty slot when returning a full stack.
+        if (ro::commerce::state.mailPending && attachment.staged && !attachment.sendDebitSeen
+            && !attachment.sendReturnSlot && !existing) {
+            const auto& original = attachment.staged->item;
+            const auto* source = g_session.GetInventoryItemByIndex(original.m_itemIndex);
+            if (source && source->m_num == available.m_num
+                && attachment.staged->amount == static_cast<u32>(available.m_num)
+                && original.GetItemId() == available.GetItemId() && original.m_itemType == available.m_itemType
+                && original.m_refiningLevel == available.m_refiningLevel
+                && std::equal(std::begin(original.m_slot), std::end(original.m_slot), std::begin(available.m_slot)))
+                attachment.sendReturnSlot = available.m_itemIndex;
+        }
     }
     if (auto* detail = g_windowMgr.m_itemInfoWnd) {
         detail->OnInventoryItemReceived(itemInfo.m_itemIndex);
@@ -3335,6 +3376,11 @@ void HandleItemRemove(CGameMode& mode, const PacketView& packet)
     if (amount == 0) {
         return;
     }
+
+    auto& attachment = ro::commerce::state.mailAttachment;
+    if (ro::commerce::state.mailPending && attachment.staged
+        && attachment.staged->item.m_itemIndex == itemIndex && attachment.staged->amount == static_cast<u32>(amount))
+        attachment.sendDebitSeen = true;
 
     if (auto* offer = FindLocalTradeOffer(itemIndex)) {
         const auto* item = g_session.GetInventoryItemByIndex(itemIndex);
@@ -12393,12 +12439,17 @@ bool CGameModePacketRouter::Dispatch(CGameMode& gameMode, const PacketView& pack
         gameMode.m_expectedDisguiseSkillDamageCopy.reset();
     }
 
+    // Only the packet directly following a rejection can be its validation echo.
+    auto& mail = ro::commerce::state.mailAttachment;
+    const bool awaitingReturn = mail.expectFailureReturn;
     const auto it = m_handlers.find(packet.packetId);
     if (it == m_handlers.end()) {
+        mail.expectFailureReturn = false;
         return false;
     }
 
     it->second(gameMode, packet);
+    if (awaitingReturn) mail.expectFailureReturn = false;
     return true;
 }
 

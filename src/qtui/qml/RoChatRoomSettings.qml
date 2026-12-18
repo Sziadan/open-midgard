@@ -84,12 +84,17 @@ Item {
                 return buttons[i]
         return ({})
     }
+    // The native snapshot includes position. Move existing forms and their
+    // painted icons instead of recreating them on every drag event.
     Repeater {
-        model: forms.settings
+        id: roomForms
+        readonly property var entries: forms.settings || []
+        model: entries.length
         delegate: Item {
             id: form
             parent: forms.parent
-            required property var modelData
+            required property int index
+            readonly property var modelData: roomForms.entries[index] || ({})
             objectName: modelData.change?"sourceRoomChange":"sourceRoomMake"
             x: modelData.x; y: modelData.y; width: modelData.width; height: modelData.height
             z: modelData.layer; visible: modelData.visible
@@ -191,9 +196,12 @@ Item {
                 }
             }
             Repeater {
-                model: form.modelData.buttons
+                id: roomButtons
+                readonly property var entries: form.modelData.buttons || []
+                model: entries.length
                 delegate: SourceButton {
-                    required property var modelData
+                    required property int index
+                    readonly property var modelData: roomButtons.entries[index] || ({})
                     visible: modelData.id !== 162 && modelData.id !== 163
                     button: modelData
                     labelSize: width < 46 ? 11 : 12

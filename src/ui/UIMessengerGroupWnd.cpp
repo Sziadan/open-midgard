@@ -5,6 +5,8 @@
 #include "UIPartyOptionWnd.h"
 #include "UIWindowMgr.h"
 #include "UIFriendOptionWnd.h"
+#include "UIPlayerContextMenuWnd.h"
+#include "gamemode/Commerce.h"
 #include "UIChatRoomSettingsWnd.h"
 #include "core/UiMessageStrings.h"
 #include "gamemode/GameMode.h"
@@ -373,6 +375,77 @@ void UIMessengerGroupWnd::OnDraw()
     m_lastVisualStateToken = BuildVisualStateToken();
     m_hasVisualStateToken = true;
     m_isDirty = 0;
+}
+
+void UIMessengerGroupWnd::OnRBtnDown(int x, int y)
+{
+    enum Action { Mail, RemoveFriend, Kick, Promote };
+    const int row = GetRowAtPoint(x, y);
+    const bool party = m_currentTab == TabParty;
+    const auto& roster = party ? g_session.GetPartyList() : g_session.GetFriendList();
+    if (row < 0 || row - m_viewOffset >= GetVisibleRowCount()
+        || static_cast<size_t>(row) >= roster.size() || g_windowMgr.m_modalWindow
+        || !IsPointInRect(GetRowRect(row - m_viewOffset), x, y)) return;
+    const auto& member = *std::next(roster.begin(), row);
+    if (!member.isValid || !member.AID || member.AID == g_session.m_aid || member.characterName.empty()) return;
+
+    std::vector<PlayerContextMenuEntry> actions{{Mail, "Send mail"}};
+    if (!party && member.GID) actions.push_back({RemoveFriend, "Remove friend"});
+    if (party && g_session.m_amIPartyMaster && member.role != 0) {
+        if (member.state == 0 && CGameMode::SupportsPartyLeaderTransfer())
+            actions.push_back({Promote, "Make party leader"});
+        actions.push_back({Kick, "Kick from party"});
+    }
+    auto* menu = static_cast<UIPlayerContextMenuWnd*>(g_windowMgr.MakeWindow(UIWindowMgr::WID_PLAYERCONTEXTMENUWND));
+    if (!menu) return;
+    m_selectedIndex = row;
+    g_windowMgr.RaiseWindow(this);
+    g_windowMgr.RaiseWindow(menu);
+    Invalidate();
+
+    const auto generation = g_modeMgr.GetOperationGeneration();
+    const auto partyName = g_session.m_partyName;
+    const auto aid = member.AID, cid = member.GID;
+    const auto name = member.characterName;
+    menu->SetMenu(aid, name, actions, x, y, [this, party, generation, partyName, aid, cid, name](int action) {
+        if (g_windowMgr.m_modalWindow || g_modeMgr.GetOperationGeneration() != generation
+            || !g_windowMgr.ContainsWindow(this) || !m_show || party != (m_currentTab == TabParty)
+            || (party && partyName != g_session.m_partyName)) return;
+        // A roster update can replace the selected row while the menu is open.
+        const auto& current = party ? g_session.GetPartyList() : g_session.GetFriendList();
+        const auto it = std::find_if(current.begin(), current.end(), [&](const FRIEND_INFO& info) {
+            return info.isValid && info.AID == aid && info.GID == cid && info.characterName == name;
+        });
+        if (it == current.end()) return;
+        if (action == Mail) {
+            if (!ro::commerce::AddressMailTo(name)) {
+                g_windowMgr.PushChatEvent("Cannot start mail right now.", 0x00FF8080u, 6);
+                return;
+            }
+            const auto draft = g_windowMgr.m_commerceWindows.find("mail");
+            if (draft != g_windowMgr.m_commerceWindows.end()) g_windowMgr.RaiseWindow(draft->second);
+            return;
+        }
+        if (action == RemoveFriend) {
+            m_selectedIndex = static_cast<int>(std::distance(current.begin(), it));
+            SendMsg(this, 6, kButtonIdDeleteFriend, 0, 0);
+            return;
+        }
+        const bool promote = action == Promote;
+        if (!party || !g_session.m_amIPartyMaster || it->role == 0 || (promote && it->state != 0)) return;
+        auto* box = new UIChatRoomMessageBox(promote ? "Make " + name + " the party leader?"
+            : "Remove " + name + " from the party?", 0);
+        box->ConfigureConfirmation(this, [this, generation, partyName, aid, name, promote](bool accepted) {
+            if (!accepted || g_modeMgr.GetOperationGeneration() != generation
+                || !g_windowMgr.ContainsWindow(this) || !m_show || partyName != g_session.m_partyName) return;
+            if (!CGameMode::RequestPartyMemberAction(aid, name, promote))
+                g_windowMgr.PushChatEvent("Party action is no longer available.", 0x00FF8080u, 6);
+        });
+        g_windowMgr.m_roomMessageBox = box;
+        g_windowMgr.m_children.push_back(box);
+        g_windowMgr.m_modalWindow = box;
+        g_windowMgr.m_editWindow = nullptr;
+    });
 }
 
 void UIMessengerGroupWnd::OnLBtnDown(int x, int y)

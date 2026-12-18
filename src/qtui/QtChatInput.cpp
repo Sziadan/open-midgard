@@ -137,7 +137,7 @@ bool QtChatInput::handleScroll(RoNativeWindowHandle window, RoWindowMessage msg,
 }
 
 bool QtChatInput::handle(RoNativeWindowHandle nativeWindow, RoWindowMessage msg, RoWindowWParam wParam,
-    RoWindowLParam lParam, bool enabled, bool guildEnabled, bool chatPointerEnabled, bool cutinPointerEnabled)
+    RoWindowLParam lParam, bool enabled, bool guildEnabled, bool chatPointerEnabled, bool cutinPointerEnabled, bool panelPointerEnabled)
 {
 #if RO_PLATFORM_WINDOWS
     if(!m_window || !m_root)return false;
@@ -175,7 +175,10 @@ bool QtChatInput::handle(RoNativeWindowHandle nativeWindow, RoWindowMessage msg,
             // transforms and z on each hit, without walking skill cards or tiles.
             if (guildEnabled) {
                 for (auto* item : m_commerceLayer->childItems()) consider(item);
-                consider(m_guildPanel);
+                if (panelPointerEnabled && m_guildPanel->parentItem()) {
+                    // Only top-level siblings can be managed panels. Never scan their tiles.
+                    for (auto* item : m_guildPanel->parentItem()->childItems()) consider(item);
+                }
             }
             if (includeCutin) visit(visit, m_cutin.data());
         } else if (guildEnabled || includeCutin) {
@@ -342,7 +345,7 @@ bool QtChatInput::handle(RoNativeWindowHandle nativeWindow, RoWindowMessage msg,
         ImmReleaseContext(nativeWindow,context);return true;
     }
 #else
-    (void)nativeWindow;(void)msg;(void)wParam;(void)lParam;(void)enabled;(void)guildEnabled;(void)chatPointerEnabled;
+    (void)nativeWindow;(void)msg;(void)wParam;(void)lParam;(void)enabled;(void)guildEnabled;(void)chatPointerEnabled;(void)panelPointerEnabled;
     (void)cutinPointerEnabled;
 #endif
     return false;

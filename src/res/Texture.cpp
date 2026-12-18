@@ -908,7 +908,8 @@ bool CTexture::Create(unsigned int w, unsigned int h, PixelFormat format, bool a
     m_coverageMask.clear();
     GetRenderDevice().ReleaseTextureResource(this);
 
-    m_upscaleFactor = GetTextureUpscaleFactor(allowUpscale, minUpscaleFactor);
+    m_upscaleFactor = m_mapSurface && allowUpscale ? GetCachedGraphicsSettings().mapFactor()
+        : GetTextureUpscaleFactor(allowUpscale, minUpscaleFactor);
     if (IsLightmapAtlasName(m_texName)) {
         // Lightmap atlases are large and already filtered on the GPU. Keep them
         // at a small integer enlarge so neighboring cells do not get expensive
@@ -1035,8 +1036,10 @@ void UploadLightmap(CTexture& tex, const Pixels& pixels, int edge)
     UploadPixels(tex, 0, 0, size, size, pixels.data(), false, size * 4);
 }
 
-unsigned Factor(int width, int height)
+unsigned Factor(int width, int height, bool mapSurface)
 {
+    if (mapSurface)
+        return ClampTextureUpscaleFactor(width, height, GetCachedGraphicsSettings().mapFactor());
     return ClampTextureUpscaleFactor(width, height, GetTextureUpscaleFactor(true, 1));
 }
 
@@ -1051,7 +1054,7 @@ static Cache& MapCache()
 
 void StartCache()
 {
-    if (GetCachedGraphicsSettings().textureUpscaleFactor > 1) activeMapCache = &MapCache();
+    if (GetCachedGraphicsSettings().mapFactor() > 1) activeMapCache = &MapCache();
 }
 
 void FinishCache()
@@ -1102,7 +1105,7 @@ void Scale(Prepared& job, int width, int height, bool masked)
 bool Upload(CTexture& tex, const Prepared& job, int width, int height, bool masked)
 {
     if (!job.scaled || tex.m_upscaleFactor != job.factor
-        || GetCachedGraphicsSettings().textureUpscaleAlgorithm != job.algorithm) return false;
+        || (tex.m_mapSurface ? GetCachedGraphicsSettings().mapFilter() : GetCachedGraphicsSettings().textureUpscaleAlgorithm) != job.algorithm) return false;
     const int w = width * job.factor, h = height * job.factor;
     UploadPixels(tex, 0, 0, w, h, job.scaled->data(), masked, w * 4);
     return true;
@@ -1121,7 +1124,8 @@ void CTexture::Update(int x, int y, int w, int h, unsigned int* data, bool b, in
     std::shared_ptr<const Pixels> scaledPixels;
     if (scale > 1 && data && w > 0 && h > 0) {
         const int srcPitch = p > 0 ? p : w * static_cast<int>(sizeof(unsigned int));
-        scaledPixels = ScaledPixels(data, w, h, srcPitch, scale, m_texName, !b);
+        scaledPixels = ScaledPixels(data, w, h, srcPitch, scale, m_texName, !b,
+            m_mapSurface ? GetCachedGraphicsSettings().mapFilter() : GetCachedGraphicsSettings().textureUpscaleAlgorithm);
         if (!scaledPixels) {
             return;
         }

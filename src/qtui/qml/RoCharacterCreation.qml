@@ -153,9 +153,12 @@ RoFrame {
         color: theme.titleTop; font.weight: Font.DemiBold
     }
     Repeater {
-        model: uiState.makeCharButtons
+        id: creationButtons
+        readonly property var entries: uiState.makeCharButtons || []
+        model: entries.length
         RoTextButton {
-            required property var modelData
+            required property int index
+            readonly property var modelData: creationButtons.entries[index] || ({})
             readonly property int action: modelData.id
             readonly property bool hairArrow: action === 160 || action === 161
             readonly property bool stat: action >= 139 && action <= 144

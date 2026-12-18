@@ -310,6 +310,8 @@ public:
     bool IsCapturingShortcutKeyBinding() const;
     bool HasWindowAtPoint(int x, int y) const;
     bool IsQtChatPointerTarget(int x, int y) const;
+    void SyncCommerceWindows(bool suppressed);
+    UIWindow* QtPanelAt(int x, int y) const;
     bool IsSayDialogAboveChat() const;
     void RaiseWindow(UIWindow* window);
     bool HasGameplayInputModal(bool allowProductionInventory = false, bool allowNpcDialog = false) const;
@@ -402,6 +404,8 @@ public:
     UINpcMenuWnd* m_npcMenuWnd;
     UIPlayerContextMenuWnd* m_playerContextMenuWnd;
     UIJoinPartyAcceptWnd* m_joinPartyAcceptWnd;
+    // Qt-only panels participate in the same focus and hit order as native windows.
+    std::map<std::string, UIWindow*, std::less<>> m_commerceWindows;
     UIMessengerGroupWnd* m_messengerGroupWnd;
     UIPartyOptionWnd* m_partyOptionWnd;
     UIGuildWnd* m_guildWnd=nullptr;

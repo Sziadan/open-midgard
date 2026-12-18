@@ -1,0 +1,128 @@
+diff --git a/src/map/mail.cpp b/src/map/mail.cpp
+--- a/src/map/mail.cpp
++++ b/src/map/mail.cpp
+@@ -63,8 +63,12 @@
+ 		}
+ 
+ #if PACKETVER < 20150513
+-		// With client update packet
+-		pc_delitem(sd, idx, amount, 1, 0, LOG_TYPE_MAIL);
++		// The legacy client settles the debit from the send result.
++		if( pc_delitem(sd, idx, amount, 1, 0, LOG_TYPE_MAIL) != 0 ){
++			if( battle_config.mail_attachment_price > 0 )
++				pc_getzeny(sd, battle_config.mail_attachment_price, LOG_TYPE_MAIL);
++			return false;
++		}
+ #else
+ 		// RODEX refreshes the client inventory from the ACK packet
+ 		pc_delitem(sd, idx, amount, 0, 0, LOG_TYPE_MAIL);
+@@ -322,7 +326,12 @@
+ 			break;
+ 		}
+ 
++#if PACKETVER < 20150513
++		if( !mail_removeitem(sd,1,sd->mail.item[i].index + 2,sd->mail.item[i].amount) )
++			return false;
++#else
+ 		mail_removeitem(sd,1,sd->mail.item[i].index + 2,sd->mail.item[i].amount);
++#endif
+ 	}
+ 	mail_removezeny(sd,true);
+ 
+@@ -412,6 +421,43 @@
+ }
+ 
+ void mail_deliveryfail(map_session_data *sd, struct mail_message *msg){
++#if PACKETVER < 20150513
++	nullpo_retv(msg);
++	if( msg->send_id == 0 )
++		return; // Never create another refund for a system letter.
++
++	// Legacy mail has one item slot. Return the original item and postage
++	// directly where possible. If the sender left or the bag filled up,
++	// send only the outstanding balance to the original character ID.
++	mail_message refund{};
++	refund.dest_id = msg->send_id;
++	refund.zeny = msg->zeny + static_cast<uint64>(msg->zeny) * battle_config.mail_zeny_fee / 100;
++	if( msg->item[0].amount > 0 ){
++		refund.zeny += battle_config.mail_attachment_price;
++		if( sd == nullptr || pc_additem(sd, &msg->item[0], msg->item[0].amount, LOG_TYPE_MAIL) != ADDITEM_SUCCESS ){
++			refund.item[0] = msg->item[0];
++			if( sd != nullptr )
++				clif_inventorylist(sd);
++		}
++	}
++	if( sd != nullptr && refund.zeny > 0 && refund.zeny <= MAX_ZENY - sd->status.zeny
++		&& pc_getzeny(sd, refund.zeny, LOG_TYPE_MAIL) == 0 )
++		refund.zeny = 0;
++
++	if( refund.item[0].amount > 0 || refund.zeny > 0 ){
++		safestrncpy(refund.send_name, "Postmaster", NAME_LENGTH);
++		safestrncpy(refund.title, "Undelivered mail", MAIL_TITLE_LENGTH);
++		safestrncpy(refund.body, "Your letter could not be delivered. Please collect the returned attachment or postage.", MAIL_BODY_LENGTH);
++		refund.status = MAIL_NEW;
++		refund.type = MAIL_INBOX_NORMAL;
++		refund.timestamp = time(nullptr);
++		if( !intif_Mail_send(0, &refund) )
++			ShowError("Cannot queue legacy mail refund for char %u, item %u x%d, zeny %u.\n",
++				refund.dest_id, refund.item[0].nameid, refund.item[0].amount, refund.zeny);
++	}
++	if( sd != nullptr )
++		clif_Mail_send(sd, WRITE_MAIL_FAILED);
++#else
+ 	int32 i, zeny = 0;
+ 
+ 	nullpo_retv(sd);
+@@ -430,6 +476,7 @@
+ 	}
+ 
+ 	clif_Mail_send(sd, WRITE_MAIL_FAILED);
++#endif
+ }
+ 
+ // This function only check if the mail operations are valid
+@@ -488,6 +535,12 @@
+ 	if( body_len > MAIL_BODY_LENGTH )
+ 		body_len = MAIL_BODY_LENGTH;
+ 
++#if PACKETVER < 20150513
++	if( title == nullptr || title[0] == 0 ){
++		clif_Mail_send(sd, WRITE_MAIL_FAILED);
++		return;
++	}
++#endif
+ 	if( !mail_setattachment(sd, &msg) ) { // Invalid Append condition
+ 		int32 i;
+ 
+@@ -499,6 +552,11 @@
+ 		return;
+ 	}
+ 
++#if PACKETVER < 20150513
++	// Ownership moved to msg. Neither the next letter nor a later draft
++	// cancellation may reuse or return this attachment a second time.
++	mail_clear(sd);
++#endif
+ 	msg.id = 0; // id will be assigned by charserver
+ 	msg.send_id = sd->status.char_id;
+ 	msg.dest_id = 0; // will attempt to resolve name
+diff --git a/src/map/intif.cpp b/src/map/intif.cpp
+--- a/src/map/intif.cpp
++++ b/src/map/intif.cpp
+@@ -2614,6 +2614,16 @@
+ 
+ 	// notify sender
+ 	sd = map_charid2sd(msg.send_id);
++#if PACKETVER < 20150513
++	if( fail && sd == nullptr ){
++		if( msg.send_id != 0 )
++			mail_deliveryfail(nullptr, &msg);
++		else if( msg.item[0].amount > 0 || msg.zeny > 0 )
++			ShowError("Legacy system mail failed for char %u, item %u x%d, zeny %u.\n",
++				msg.dest_id, msg.item[0].nameid, msg.item[0].amount, msg.zeny);
++		return;
++	}
++#endif
+ 	if( sd != nullptr )
+ 	{
+ 		if( fail )

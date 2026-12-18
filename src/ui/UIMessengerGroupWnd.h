@@ -65,6 +65,7 @@ public:
     void OnCreate(int x, int y) override;
     void OnDestroy() override;
     void OnDraw() override;
+    void OnRBtnDown(int x, int y) override;
     void OnLBtnDown(int x, int y) override;
     void OnLBtnUp(int x, int y) override;
     void OnLBtnDblClk(int x, int y) override;

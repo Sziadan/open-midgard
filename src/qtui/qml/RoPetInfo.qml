@@ -65,10 +65,13 @@ Item {
     }
 
     Repeater {
-        model: pet.petData.buttons || []
+        id: petButtons
+        readonly property var entries: pet.petData.buttons || []
+        model: entries.length
         delegate: RoNativeButton {
             z: 7
-            required property var modelData
+            required property int index
+            readonly property var modelData: petButtons.entries[index] || ({})
             button: modelData
             visible: modelData.id !== 202 && x >= 0 && y >= 0 && x < pet.width && y < pet.height
             labelBold: false

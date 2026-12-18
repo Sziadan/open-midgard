@@ -54,8 +54,10 @@ int main()
     assert(!model.Stage(74)&&model.draft.empty()&&!model.Unlocked(74));
     assert(model.Stage(30)&&model.Stage(30)&&model.Stage(30));
     assert(!model.Stage(74)&&model.draft.size()==3);
+    assert(model.message == Model::earlierJobMessage);
     // The server can unlock a group without making every skill in it available.
     gatedState.availableGroups.insert(8);model.Sync(gatedState);
+    assert(model.message.empty());
     assert(model.Stage(74)&&model.draft.back()==74);
     model.Reset();gatedState.availableGroups.erase(8);model.Sync(gatedState);
     assert(!model.CanStage(74));
@@ -68,7 +70,11 @@ int main()
     assert(!model.Stage(30));
     model.Reset();assert(model.draft.empty()&&model.Remaining()==5&&model.Projected(28)==0);
 
-    model=Acolyte(1);assert(model.Stage(30));assert(model.draft.size()==1&&model.Projected(28)==1);assert(!model.Stage(30));
+    model=Acolyte(1);
+    assert(model.NextPoint(30)==28 && model.draft.empty());
+    assert(model.Stage(30));
+    assert(model.draft.size()==1 && model.Projected(28)==1);
+    assert(model.NextPoint(30)==0 && !model.Stage(30));
     model=Acolyte();model.skills.at(29).jobLevel=50;assert(!model.Stage(30)&&model.draft.empty());
     model=Acolyte();model.skills.at(28).quest=true;assert(!model.Stage(30)&&model.draft.empty());
     model=Acolyte();model.confirmed.levels[28]=7;model.Sync(model.confirmed);model.Select(28,2);

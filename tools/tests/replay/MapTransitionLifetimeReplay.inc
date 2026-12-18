@@ -319,13 +319,16 @@ void MapCellLoadLifecycleReplay()
     sendUpdates(first, MapCellUpdateFrame(0, 2, 1, gatName));
     Require(!first.m_world->IsMapCellWalkable(0, 2),
         "server map-cell response did not change local walkability");
+    Require(g_world.m_curMode == &first, "world did not bind the active game mode");
     first.OnExit();
+    Require(g_world.m_curMode == nullptr && !first.m_view,
+        "return to character selection retained the retired game mode or camera");
     Require(g_world.m_attr == nullptr, "game mode exit retained terrain");
 
     // A real mode replacement may reopen the same cached asset before the old load finishes.
     CGameMode replacement;
     replacement.OnInit(worldName.c_str());
-    Require(replacement.m_world == &g_world && !g_world.m_isPKZone && !g_world.m_isSiegeMode
+    Require(replacement.m_world == &g_world && g_world.m_curMode == &replacement && !g_world.m_isPKZone && !g_world.m_isSiegeMode
         && !g_world.m_isBattleFieldMode && !g_world.m_isEventPVPMode,
         "replacement inherited the previous world's map rules");
     Require(g_session.m_curMapType == 19 && g_session.m_isMinEffect && !g_session.m_isMinEffectOld,

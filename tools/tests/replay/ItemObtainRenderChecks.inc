@@ -125,7 +125,7 @@ void CheckItemObtainUi(QGuiApplication& app,QQuickView& view,QtUiState* state,CG
     g_windowMgr.ShowItemInfoWindow(*g_session.GetInventoryItemByIndex(77),0,0);
     auto* detail=g_windowMgr.m_itemInfoWnd;Require(detail,"owned detail creation failed");
     detail->Move(400,120);sync();checkData("with-detail");
-    Require(state->itemInfoData().value("layer").toInt()>state->itemObtainData().value("layer").toInt(),
+    Require(state->itemInfoData().value("layer").toDouble()>state->itemObtainData().value("layer").toDouble(),
         "newly opened detail lost manager stacking order");
     Require(state->itemInfoVisible()&&Find(view.rootObject(),"itemInfoWindow")->isVisible(),
         "item-obtain notification hid the item detail window");

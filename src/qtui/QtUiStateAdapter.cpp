@@ -176,51 +176,37 @@ struct ButtonRows : ConvertedRows<Button> {
 // Source windows are also raised by direct list splices. Compare the
 // actual order once per sync, including the identities of the popup owners.
 class WindowLayers {
-    using Popups = std::array<const UIWindow*, 8>;
-    Popups popups{};
     const UIWindow* chat = nullptr;
     std::vector<const UIWindow*> order;
-    struct Rank { int index, popup; };
-    std::unordered_map<const UIWindow*, Rank> ranks;
-    int chatIndex = 0, nextPopup = 40;
+    std::unordered_map<const UIWindow*, int> ranks;
+    int chatIndex = 0;
 
 public:
     void refresh() {
         const auto& children = g_windowMgr.m_children;
-        const Popups current{g_windowMgr.m_itemShopWnd, g_windowMgr.m_itemPurchaseWnd,
-            g_windowMgr.m_itemSellWnd, g_windowMgr.m_itemInfoWnd, g_windowMgr.m_cardInfoWnd,
-            g_windowMgr.m_itemObtainWnd, g_windowMgr.m_itemCollectionWnd, g_windowMgr.m_skillDescribeWnd};
-        if (chat == g_windowMgr.m_chatWnd && popups == current && order.size() == children.size()
+        if (chat == g_windowMgr.m_chatWnd && order.size() == children.size()
             && std::equal(order.begin(), order.end(), children.begin())) return;
 
         chat = g_windowMgr.m_chatWnd;
-        popups = current;
         order.assign(children.begin(), children.end());
         ranks.clear();
         chatIndex = 0;
-        nextPopup = 40;
         int index = 0;
         for (auto* child : order) {
             if (child == chat) chatIndex = index;
-            ranks.emplace(child, Rank{index++, nextPopup});
-            if (std::find(popups.begin(), popups.end(), child) != popups.end()) ++nextPopup;
+            ranks.emplace(child, index++);
         }
     }
 
     double relative(const UIWindow* window) const {
         const auto it = ranks.find(window);
-        return ((it == ranks.end() ? 0 : it->second.index) - chatIndex) * 0.0001;
-    }
-
-    int popup(const UIWindow* window) const {
-        if (!window) return 40;
-        const auto it = ranks.find(window);
-        return it == ranks.end() ? nextPopup : it->second.popup;
+        return it == ranks.end() ? 0.0 : (it->second - chatIndex) * 0.0001;
     }
 };
 
 struct QtUiRowCache {
     WindowLayers layers;
+    QtProjectionMap windowLayers;
     struct Shortcut {
         unsigned id = 0;
         int count = 0;
@@ -1829,7 +1815,7 @@ void PopulateItemShopState(QtUiState* state, const WindowLayers& layers)
     state->setItemShopTitle(shopTitle);
 
     QVariantMap shopData;
-    shopData.insert(QStringLiteral("layer"), layers.popup(shopWnd));
+    shopData.insert(QStringLiteral("layer"), layers.relative(shopWnd));
     shopData.insert(QStringLiteral("title"), shopTitle);
     shopData.insert(QStringLiteral("nameLabel"), QStringLiteral("Item"));
     shopData.insert(QStringLiteral("quantityLabel"), QStringLiteral("Qty"));
@@ -1880,7 +1866,7 @@ void PopulateItemPurchaseState(QtUiState* state, const WindowLayers& layers)
     state->setItemPurchaseGeometry(purchaseWnd->m_x, purchaseWnd->m_y, purchaseWnd->m_w, purchaseWnd->m_h);
     state->setItemPurchaseTotal(QString::number(g_session.m_shopDealTotal));
     QVariantMap purchaseData;
-    purchaseData.insert(QStringLiteral("layer"), layers.popup(purchaseWnd));
+    purchaseData.insert(QStringLiteral("layer"), layers.relative(purchaseWnd));
     purchaseData.insert(QStringLiteral("title"), QStringLiteral("Purchase"));
     purchaseData.insert(QStringLiteral("nameLabel"), QStringLiteral("Item"));
     purchaseData.insert(QStringLiteral("quantityLabel"), QStringLiteral("Qty"));
@@ -1967,7 +1953,7 @@ void PopulateItemSellState(QtUiState* state, const WindowLayers& layers)
     const auto cappedPayout = g_session.GetNpcShopCappedSellPayout();
     state->setItemSellTotal(QString::number(cappedPayout.value_or(g_session.m_shopDealTotal)));
     QVariantMap sellData;
-    sellData.insert(QStringLiteral("layer"), layers.popup(sellWnd));
+    sellData.insert(QStringLiteral("layer"), layers.relative(sellWnd));
     sellData.insert(QStringLiteral("title"), QStringLiteral("Sell"));
     sellData.insert(QStringLiteral("nameLabel"), QStringLiteral("Item"));
     sellData.insert(QStringLiteral("quantityLabel"), QStringLiteral("Qty"));
@@ -2309,6 +2295,28 @@ void PopulateChatAuxiliaryState(QtUiState* state, QtUiRowCache& cache)
 {
     auto& chatUi = cache.chatUi;
     const auto chatLayer = [&](const UIWindow* window) { return cache.layers.relative(window); };
+    auto& windows = cache.windowLayers;
+    windows.insert(QStringLiteral("basic"), chatLayer(g_windowMgr.m_basicInfoWnd));
+    windows.insert(QStringLiteral("status"), chatLayer(g_windowMgr.m_statusWnd));
+    windows.insert(QStringLiteral("storage"), chatLayer(g_windowMgr.m_storageWnd));
+    windows.insert(QStringLiteral("equip"), chatLayer(g_windowMgr.m_equipWnd));
+    windows.insert(QStringLiteral("skills"), chatLayer(g_windowMgr.m_skillListWnd));
+    windows.insert(QStringLiteral("guild"), chatLayer(g_windowMgr.m_guildWnd));
+    windows.insert(QStringLiteral("shortcuts"), chatLayer(g_windowMgr.m_shortCutWnd));
+    windows.insert(QStringLiteral("inventory"), chatLayer(g_windowMgr.m_itemWnd));
+    windows.insert(QStringLiteral("party"), chatLayer(g_windowMgr.m_partyOptionWnd));
+    windows.insert(QStringLiteral("invite"), chatLayer(g_windowMgr.m_joinPartyAcceptWnd));
+    windows.insert(QStringLiteral("chooser"), chatLayer(g_windowMgr.m_chooseWnd));
+    windows.insert(QStringLiteral("options"), chatLayer(g_windowMgr.m_optionWnd));
+    windows.insert(QStringLiteral("identify"), chatLayer(g_windowMgr.m_itemIdentifyWnd));
+    windows.insert(QStringLiteral("composition"), chatLayer(g_windowMgr.m_itemCompositionWnd));
+    windows.insert(QStringLiteral("choice"), chatLayer(g_windowMgr.m_skillSelectWnd));
+    windows.insert(QStringLiteral("dialog"), chatLayer(g_windowMgr.m_sayDialogWnd));
+    windows.insert(QStringLiteral("shopChoice"), chatLayer(g_windowMgr.m_chooseSellBuyWnd));
+    windows.insert(QStringLiteral("map"), chatLayer(g_windowMgr.m_roMapWnd));
+    for (const auto& entry : g_windowMgr.m_commerceWindows)
+        windows.insert(QString::fromStdString(entry.first), chatLayer(entry.second));
+    chatUi.insert(QStringLiteral("windowLayers"), windows.finish());
     QVariantMap friendOptions;
     if(const auto* window=g_windowMgr.m_friendOptionWnd){
         QVariantList checks;
@@ -3640,7 +3648,7 @@ QVariantMap BuildItemDetailData(const UIItemInfoWnd* itemInfoWnd)
     return data;
 }
 
-void PopulateItemCollectionState(QtUiState* state, int layer);
+void PopulateItemCollectionState(QtUiState* state, double layer);
 
 void PopulateItemInfoState(QtUiState* state, const WindowLayers& layers)
 {
@@ -3650,12 +3658,12 @@ void PopulateItemInfoState(QtUiState* state, const WindowLayers& layers)
     if(main)main->RefreshBoundItem();
     if(card)card->RefreshBoundItem();
     auto* obtain=g_windowMgr.m_itemObtainWnd;
-    PopulateItemCollectionState(state, layers.popup(g_windowMgr.m_itemCollectionWnd));
+    PopulateItemCollectionState(state, layers.relative(g_windowMgr.m_itemCollectionWnd));
     const bool mainVisible=IsGameplayWindowVisible(state,main)&&main->HasContent();
     state->setItemInfoVisible(mainVisible);
     if(mainVisible) {
         state->setItemInfoGeometry(main->m_x,main->m_y,main->m_w,main->m_h);
-        auto data=BuildItemDetailData(main);data.insert("layer",layers.popup(main));
+        auto data=BuildItemDetailData(main);data.insert("layer",layers.relative(main));
         state->setItemInfoData(data);
     } else {
         state->setItemInfoGeometry(0,0,0,0);
@@ -3664,14 +3672,14 @@ void PopulateItemInfoState(QtUiState* state, const WindowLayers& layers)
     if(IsGameplayWindowVisible(state,card)&&card->HasItem()) {
         auto data=BuildItemDetailData(card);
         data.insert("visible",true);data.insert("x",card->m_x);data.insert("y",card->m_y);
-        data.insert("width",card->m_w);data.insert("height",card->m_h);data.insert("layer",layers.popup(card));
+        data.insert("width",card->m_w);data.insert("height",card->m_h);data.insert("layer",layers.relative(card));
         state->setCardInfoData(data);
     } else state->setCardInfoData(QVariantMap{});
     UINotifyItemObtainWnd::DisplayData display;
     if(IsGameplayWindowVisible(state,obtain))obtain->RefreshContent();
     if(IsGameplayWindowVisible(state,obtain)&&obtain->GetDisplayDataForQt(&display)) {
         QVariantMap data{{"visible",true},{"x",obtain->m_x},{"y",obtain->m_y},
-            {"width",obtain->m_w},{"height",obtain->m_h},{"layer",layers.popup(obtain)},
+            {"width",obtain->m_w},{"height",obtain->m_h},{"layer",layers.relative(obtain)},
             {"itemId",display.itemId},{"identified",display.identified},
             {"text",ToQString(display.text)},{"sizingText",ToQString(display.sizingText)}};
         QVariantList runs;
@@ -3702,7 +3710,7 @@ void PopulateSkillDescribeState(QtUiState* state, const WindowLayers& layers)
 
     UISkillDescribeWnd::DisplayData display{};
     QVariantMap data;
-    data.insert(QStringLiteral("layer"), layers.popup(skillDescribeWnd));
+    data.insert(QStringLiteral("layer"), layers.relative(skillDescribeWnd));
     if (skillDescribeWnd->GetDisplayDataForQt(&display)) {
         data.insert(QStringLiteral("title"), ToQString(display.title));
         data.insert(QStringLiteral("skillId"), display.skillId);
@@ -3746,7 +3754,7 @@ void PopulateSkillDescribeState(QtUiState* state, const WindowLayers& layers)
     state->setSkillDescribeData(data);
 }
 
-void PopulateItemCollectionState(QtUiState* state, int layer)
+void PopulateItemCollectionState(QtUiState* state, double layer)
 {
     if (!state) {
         return;
@@ -4090,6 +4098,9 @@ void PopulateOptionState(QtUiState* state, QtUiRowCache& cache)
         data.insert(QStringLiteral("title"), QStringLiteral("Options"));
         data.insert(QStringLiteral("collapsed"), display.collapsed);
         data.insert(QStringLiteral("activeTab"), display.activeTab);
+        data.insert(QStringLiteral("graphicsPage"), display.graphicsPage);
+        data.insert(QStringLiteral("vulkan"), display.vulkan);
+        data.insert(QStringLiteral("graphicsHelp"), ToQString(display.graphicsHelp));
         data.insert(QStringLiteral("keybindingBar"), display.keybindingBar);
         data.insert(QStringLiteral("contentX"), display.contentX);
         data.insert(QStringLiteral("contentY"), display.contentY);
@@ -5226,6 +5237,7 @@ bool QtUiStateAdapter::syncGameplay(CGameMode& mode,
     PopulateSayDialogState(m_state, *m_rows);
     PopulateNpcInputState(m_state);
     PopulateChooseMenuState(m_state);
+    g_windowMgr.SyncCommerceWindows(IsGameplayUiSuppressed(m_state));
     m_rows->layers.refresh();
     PopulateItemShopState(m_state, m_rows->layers);
     PopulateItemPurchaseState(m_state, m_rows->layers);

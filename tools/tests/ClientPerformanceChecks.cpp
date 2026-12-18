@@ -5,7 +5,9 @@
 #include "core/WorkerPool.h"
 #include "core/FrameTimes.h"
 #include "render3d/TextureCopy.h"
+#include "render3d/MapMipmaps.h"
 #include "ui/ItemGridOrder.h"
+#include "world/ActorSpriteDepth.h"
 #include "world/MapVisibilityGrid.h"
 #include "world/ModelAnimationClock.h"
 #include "world/SpritePixels.h"
@@ -229,8 +231,51 @@ static void checkTextureCopies() {
     }
 }
 
+static void checkActorFeet() {
+    // Project a point two world units toward the camera on a level floor.
+    // Its depth must be behind the toes, including away from screen center.
+    constexpr float focal = 900, center = 540;
+    for (float distance : {75.f, 180.f, 450.f}) {
+        for (float pitch : {0.35f, 0.75f, 1.1f}) {
+            const float c = std::cos(pitch), s = std::sin(pitch);
+            for (float offset : {-0.12f, 0.f, 0.12f}) {
+                const float anchorY = center + focal * offset;
+                const UprightSpriteDepth depth(anchorY, 1 / distance, center, focal, c, s);
+                const float floorZ = distance - 2 * c;
+                const float toesY = center + focal * (distance * offset + 2 * s) / floorZ;
+                const float toes = depth.atActorCorner(toesY);
+                const float eyeHeight = distance * (s + offset * c);
+                const float raisedRingZ = floorZ * (eyeHeight - 1) / eyeHeight;
+                const float ring = ActorSpriteDepth(GroundRingDepthScale(eyeHeight, -1) / raisedRingZ, 0.2f);
+                assert(toes < ring);
+                assert(ring < ActorSpriteDepth(1 / floorZ, 0.1f));
+                assert(toes > ActorSpriteDepth(1 / distance, 5));
+                assert(depth.atActorCorner(anchorY) == depth.at(anchorY));
+                assert(depth.atActorCorner(anchorY - 100) == depth.at(anchorY - 100));
+            }
+        }
+    }
+    const UprightSpriteDepth low(center, 0.01f, center, focal, 1, 0.001f);
+    assert(low.atActorCorner(center + 100) == ActorSpriteDepth(low.baseOow, 5));
+}
+
 int main() {
+    checkActorFeet();
     checkTextureCopies();
+    {
+        const unsigned keyed[] = {0xffff00ff, 0xff228844, 0, 0xff228844};
+        assert(ro::mips::build(keyed, 2, 2, 2, true) == std::vector<unsigned>{0x80228844});
+        for (unsigned w = 1; w <= 35; ++w) for (unsigned h = 1; h <= 35; ++h) {
+            std::vector<unsigned> flat((w+1)*h, 0xffabcdef);
+            for (unsigned y = 0; y < h; ++y) flat[y*(w+1)+w] = 0;
+            const auto chain = ro::mips::build(flat.data(), w, h, w+1, false);
+            size_t pixels = 0;
+            for (unsigned i = 1; i < ro::mips::levels(w,h); ++i)
+                pixels += (std::max)(1u,w>>i) * (std::max)(1u,h>>i);
+            assert(chain.size() == pixels);
+            for (auto color : chain) assert(color == 0xffabcdef);
+        }
+    }
     checkModelAnimation();
     checkStatusLookup();
     checkItemOrder();

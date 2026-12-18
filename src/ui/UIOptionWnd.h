@@ -92,6 +92,9 @@ public:
         bool collapsed = false;
         int activeTab = 0;
         int keybindingBar = 0;
+        int graphicsPage = 0;
+        bool vulkan = false;
+        std::string graphicsHelp;
         int contentX = 0;
         int contentY = 0;
         int contentWidth = 0;
@@ -159,6 +162,12 @@ private:
         GraphicsRow_Ssao,
         GraphicsRow_ConfusionWaves,
         GraphicsRow_GroundPromptSkin,
+        // Keep this contiguous block in graphicsControls order.
+        GraphicsRow_MapUpscale, GraphicsRow_MapAlgorithm, GraphicsRow_Mipmaps,
+        GraphicsRow_Sharpness, GraphicsRow_Sharpening, GraphicsRow_AoQuality,
+        GraphicsRow_AoStrength, GraphicsRow_FogStrength, GraphicsRow_Opacity,
+        GraphicsRow_Shadows, GraphicsRow_Bloom, GraphicsRow_Gamma,
+        GraphicsRow_Contrast, GraphicsRow_Vibrancy,
     };
 
     struct ResolutionEntry {
@@ -257,6 +266,8 @@ private:
     int m_dragAnchorY;
     int m_dragWindowStartX;
     int m_dragWindowStartY;
+    int m_graphicsPage = 0;
+    int m_graphicsHover = -1;
     GraphicsSettings m_graphicsSettings;
     GraphicsSettings m_appliedGraphicsSettings;
     RenderBackendType m_selectedRenderBackend;

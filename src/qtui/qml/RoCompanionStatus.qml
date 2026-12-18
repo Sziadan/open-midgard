@@ -60,9 +60,12 @@ Item {
     }
 
     Repeater {
-        model: window.status.buttons
+        id: statusButtons
+        readonly property var entries: window.status.buttons || []
+        model: entries.length
         delegate: Item {
-            required property var modelData
+            required property int index
+            readonly property var modelData: statusButtons.entries[index] || ({})
             x: modelData.x
             y: modelData.y
             width: modelData.width

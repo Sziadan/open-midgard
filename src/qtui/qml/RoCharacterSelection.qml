@@ -26,10 +26,13 @@ RoFrame {
     }
 
     Repeater {
-        model: uiState.charSelectSlots
+        id: characterSlots
+        readonly property var entries: uiState.charSelectSlots || []
+        model: entries.length
         delegate: Rectangle {
             id: slot
-            required property var modelData
+            required property int index
+            readonly property var modelData: characterSlots.entries[index] || ({})
             readonly property bool chosen: !!modelData.selected
             readonly property bool occupied: !!modelData.occupied
             // The native sprite origin is 68 pixels inside the slot hit area.
@@ -77,9 +80,12 @@ RoFrame {
             + "&quality=" + (panel.details.spriteQuality || 0) : ""
     }
     Repeater {
-        model: uiState.charSelectPageButtons
+        id: pageButtons
+        readonly property var entries: uiState.charSelectPageButtons || []
+        model: entries.length
         delegate: RoTextButton {
-            required property var modelData
+            required property int index
+            readonly property var modelData: pageButtons.entries[index] || ({})
             objectName: "characterPage" + modelData.id
             x: modelData.x - panel.x; y: modelData.y - panel.y
             width: modelData.width; height: modelData.height
@@ -141,9 +147,12 @@ RoFrame {
         text: panel.value(12); elide: Text.ElideRight
     }
     Repeater {
-        model: uiState.charSelectActionButtons
+        id: actionButtons
+        readonly property var entries: uiState.charSelectActionButtons || []
+        model: entries.length
         delegate: RoTextButton {
-            required property var modelData
+            required property int index
+            readonly property var modelData: actionButtons.entries[index] || ({})
             objectName: "characterAction" + modelData.id
             x: modelData.x - panel.x + 2; y: modelData.y - panel.y
             width: modelData.width - 4; height: modelData.height - 3

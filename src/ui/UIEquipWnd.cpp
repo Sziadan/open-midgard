@@ -83,6 +83,8 @@ struct EquipSlotDefLocal {
     int iconY;
 };
 
+constexpr int kWeaponMask = 0x02;
+constexpr int kOffHandMask = 0x20;
 constexpr std::array<EquipSlotDefLocal, 11> kEquipSlots = {{
     { 256, 8, 19 },    // head upper
     { 1, 8, 51 },      // head lower
@@ -90,10 +92,10 @@ constexpr std::array<EquipSlotDefLocal, 11> kEquipSlots = {{
     { 8, 8, 147 },     // accessory left
     { 512, 240, 19 },  // head mid
     { 16, 240, 51 },   // armor
-    { 32, 240, 83 },   // shield
+    { kOffHandMask, 240, 83 },   // shield
     { 64, 240, 115 },  // shoes
     { 128, 240, 147 }, // accessory right
-    { 2, 8, 83 },      // weapon
+    { kWeaponMask, 8, 83 },      // weapon
     { 0x8000, 240, 179 }, // ammunition
 }};
 
@@ -1993,7 +1995,8 @@ std::vector<const ITEM_INFO*> UIEquipWnd::BuildSlotAssignments() const
 std::vector<const ITEM_INFO*> UIEquipWnd::AssignSlots(const std::vector<const ITEM_INFO*>& equipped)
 {
     std::vector<const ITEM_INFO*> out(kEquipSlots.size(), nullptr);
-    // Primary-slot assignment to avoid duplicate rendering (e.g. two-hand weapons).
+    // Only the two hand slots share an item. Use the actual worn mask,
+    // since an item eligible for either hand may only occupy one.
     const auto assignByMask = [&](int slotMask) {
         for (const ITEM_INFO* item : equipped) {
             if (!item) {
@@ -2002,10 +2005,9 @@ std::vector<const ITEM_INFO*> UIEquipWnd::AssignSlots(const std::vector<const IT
             if ((item->m_wearLocation & slotMask) == 0) {
                 continue;
             }
-            for (const ITEM_INFO* existing : out) {
-                if (existing == item) {
-                    return;
-                }
+            const bool secondHand = slotMask == kOffHandMask && (item->m_wearLocation & kWeaponMask);
+            if (!secondHand && std::find(out.begin(), out.end(), item) != out.end()) {
+                return;
             }
             for (size_t i = 0; i < kEquipSlots.size(); ++i) {
                 if (kEquipSlots[i].wearMask == slotMask && !out[i]) {
@@ -2022,8 +2024,8 @@ std::vector<const ITEM_INFO*> UIEquipWnd::AssignSlots(const std::vector<const IT
     assignByMask(1);
     assignByMask(4);
     assignByMask(8);
-    assignByMask(2);
-    assignByMask(32);
+    assignByMask(kWeaponMask);
+    assignByMask(kOffHandMask);
     assignByMask(16);
     assignByMask(64);
     assignByMask(128);

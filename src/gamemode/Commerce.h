@@ -22,6 +22,11 @@ struct MailDraftAttachment {
     u32 sentAt = 0;
     bool abandoned = false;
     bool needsReset = false;
+    bool clearReturnSeen = false;
+    // Legacy delivery can report a debit, a return, or just the mail result.
+    bool sendDebitSeen = false;
+    u32 sendReturnSlot = 0;
+    bool expectFailureReturn = false;
 };
 struct TradePeer {std::string name;int distance=0;};
 enum class TradeCancellation { None, Decline, Cancel, CancelRequired };
@@ -93,6 +98,7 @@ struct State {
     std::map<u32,TradePeer> tradePeers;
     int inventoryTab=0;
     std::string partner,shopTitle,mailTo,status;
+    u32 mailRecipientRevision = 0;
     MailInbox inbox;
     MailDraftAttachment mailAttachment;
     std::optional<Command> quantityTransfer;
@@ -123,6 +129,7 @@ bool MailRemovalTimedOut(u32 now);
 bool MailStageTimedOut(u32 now);
 bool SendFriendInvitationReply(u32 aid, u32 cid, bool accept);
 bool OpenMailComposer();
+bool AddressMailTo(const std::string& name);
 bool PlayerAction(int action,u32 target,const std::string& name);
 bool NeedsShopBrowseCompletionSync();
 void MarkShopBrowsesForCompletion(u64 sync);

@@ -521,8 +521,10 @@ bool IsSkillLevelSpace(const std::string& text, size_t space)
     return end != std::string::npos && end > space + 1 && text[end] == ']';
 }
 
+enum class ViewerText { General, Skill, Item };
+
 std::vector<std::string> SplitColoredRows(const std::string& text, size_t rowBytes, bool breakOnNewline,
-    int codePage, bool skillDescription)
+    int codePage, ViewerText kind)
 {
     constexpr std::string_view itemMarker = "^nItemID^";
     std::vector<std::string> rows;
@@ -548,9 +550,9 @@ std::vector<std::string> SplitColoredRows(const std::string& text, size_t rowByt
     size_t start = 0;
     size_t cursor = 0;
     size_t lastSpace = 0;
-    // Ref prepends |xx to each skill source line in multilingual mode.
+    // Ref prepends |xx to each skill or item source line in multilingual mode.
     // It counts toward the first row only and is invisible when drawn.
-    size_t limit = skillDescription && g_multiLang ? rowBytes - 3 : rowBytes;
+    size_t limit = kind != ViewerText::General && g_multiLang ? rowBytes - 3 : rowBytes;
     while (cursor < text.size()) {
         if (breakOnNewline && (text[cursor] == '\r' || text[cursor] == '\n')) {
             rows.push_back(text.substr(start, cursor - start));
@@ -589,11 +591,16 @@ std::vector<std::string> SplitColoredRows(const std::string& text, size_t rowByt
         }
         if (cursor < text.size() && text[cursor] == ' ') {
             // Keep the preceding break opportunity when a level tag straddles the limit.
-            const bool insideLevel = skillDescription && IsSkillLevelSpace(text, cursor);
+            const bool insideLevel = kind == ViewerText::Skill && IsSkillLevelSpace(text, cursor);
+            // Ref can strand a field label at the row limit. Prefer the
+            // preceding break over separating a label from its value.
+            const size_t space = cursor;
             do {
                 ++cursor;
             } while (cursor < text.size() && text[cursor] == ' ');
-            if (!insideLevel) lastSpace = cursor;
+            const bool fieldSeparator = kind == ViewerText::Item && lastSpace > start
+                && ((space > start && text[space - 1] == ':') || (cursor < text.size() && text[cursor] == ':'));
+            if (!insideLevel && !fieldSeparator) lastSpace = cursor;
         }
         if (cursor >= limit) {
             const size_t end = lastSpace > start ? lastSpace : cursor;
@@ -613,13 +620,37 @@ std::vector<std::string> SplitColoredRows(const std::string& text, size_t rowByt
 std::vector<std::string> SplitSourceColoredRows(const std::string& text, size_t rowBytes, bool breakOnNewline,
     int codePage)
 {
-    return SplitColoredRows(text, rowBytes, breakOnNewline, codePage, false);
+    return SplitColoredRows(text, rowBytes, breakOnNewline, codePage, ViewerText::General);
 }
 
 std::vector<std::string> SplitSkillDescriptionRows(const std::string& line)
 {
     // UISkillDescribeWnd::SendMsg uses a 33-column UITextViewer.
-    return SplitColoredRows(line, 33, false, g_codePage, true);
+    return SplitColoredRows(line, 33, false, g_codePage, ViewerText::Skill);
+}
+
+std::string WrapItemDescription(const std::string& text)
+{
+    // UIItemCollectionWnd::SendMsg sends each source line separately to
+    // UITextViewer (message 29). Count spaces before rich text collapses them.
+    const size_t width = !g_multiLang && g_serviceType == ServiceIndonesia ? 24 : 26;
+    std::string result;
+    result.reserve(text.size());
+    size_t start = 0;
+    while (start < text.size()) {
+        const auto end = text.find_first_of("\r\n", start);
+        const auto rows = SplitColoredRows(text.substr(start, end - start), width, false, g_codePage, ViewerText::Item);
+        for (size_t i = 0; i < rows.size(); ++i) {
+            if (i) result += '\n';
+            // Break spaces belong to the previous row but need no painting.
+            result.append(rows[i], 0, rows[i].find_last_not_of(' ') + 1);
+        }
+        if (end == std::string::npos) break;
+        result += '\n';
+        start = end + 1;
+        if (text[end] == '\r' && start < text.size() && text[start] == '\n') ++start;
+    }
+    return result;
 }
 
 std::vector<std::string> SplitNpcSayDialogRows(const std::string& text, std::string& carriedColor)

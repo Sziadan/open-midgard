@@ -22,6 +22,7 @@
 #include "ui/UIMakeCharWnd.h"
 #include "ui/UIMinimapWnd.h"
 #include "ui/UINewChatWnd.h"
+#include "ui/UISubChatWnd.h"
 #include "ui/UINotifyLevelUpWnd.h"
 #include "ui/UISelectCharWnd.h"
 #include "ui/UISelectServerWnd.h"
@@ -55,6 +56,7 @@
 #include <QCoreApplication>
 #include <QEventLoop>
 #include <QGuiApplication>
+#include <QClipboard>
 #include <QQmlComponent>
 #include <QQmlContext>
 #include "ui/UIPetInfoWnd.h"
@@ -1237,6 +1239,15 @@ public:
         }
     }
 
+    void beginChatSelection(int kind, RoWindowLParam point)
+    {
+        if (!m_rootItem) return;
+        QVariant started;
+        QMetaObject::invokeMethod(m_rootItem, "beginChatSelection", Q_RETURN_ARG(QVariant, started),
+            Q_ARG(QVariant, kind), Q_ARG(QVariant, GetLParamX(point)), Q_ARG(QVariant, GetLParamY(point)));
+        m_selectingChat = started.toBool();
+    }
+
     bool handleWindowMessage(RoWindowMessage msg, RoWindowWParam wParam, RoWindowLParam lParam)
     {
         notifyWindowMessage(msg, wParam, lParam);
@@ -1245,6 +1256,30 @@ public:
         }
 
         const bool chatEnabled=!HasFrontMenuUiVisible() && !g_windowMgr.HasGameplayInputModal() && g_windowMgr.CanRouteQtChatInput() && g_windowMgr.m_chatWnd && g_windowMgr.m_chatWnd->m_show!=0;
+        // Observe native history gestures without taking capture from either
+        // chat window. QML maps raw scene coordinates through the UI scale.
+        if (m_rootItem) {
+            if (msg == WM_LBUTTONDOWN || msg == WM_LBUTTONDBLCLK || msg == WM_RBUTTONDOWN
+                || (msg == WM_KEYDOWN && wParam == VK_ESCAPE)) {
+                m_selectingChat = false;
+                QMetaObject::invokeMethod(m_rootItem, "clearChatSelection");
+            }
+            if (m_selectingChat && (msg == WM_MOUSEMOVE || msg == WM_LBUTTONUP)) {
+                QMetaObject::invokeMethod(m_rootItem, "extendChatSelection",
+                    Q_ARG(QVariant, GetLParamX(lParam)), Q_ARG(QVariant, GetLParamY(lParam)));
+            }
+            if (msg == WM_LBUTTONUP || msg == WM_CAPTURECHANGED || msg == WM_CANCELMODE)
+                m_selectingChat = false;
+            if (chatEnabled && msg == WM_KEYDOWN && wParam == 'C') {
+                const auto text = m_rootItem->property("selectedChatText").toString();
+                const auto modifiers = QGuiApplication::queryKeyboardModifiers();
+                if (!text.isEmpty() && modifiers.testFlag(Qt::ControlModifier)
+                    && !modifiers.testFlag(Qt::AltModifier)) {
+                    QGuiApplication::clipboard()->setText(text);
+                    return true;
+                }
+            }
+        }
         const auto* skillChoice = g_windowMgr.m_skillSelectWnd;
         const bool productionConfirmation = skillChoice && skillChoice->m_show && skillChoice->IsProductionConfirmation();
         const bool pointerMessage=msg==WM_MOUSEMOVE || msg==WM_LBUTTONDOWN || msg==WM_LBUTTONUP || msg==WM_LBUTTONDBLCLK || msg==WM_RBUTTONDOWN || msg==WM_RBUTTONUP || msg==WM_MOUSEWHEEL;
@@ -1295,11 +1330,13 @@ public:
         if (pointerMessage && !g_windowMgr.m_captureWindow
             && (!g_windowMgr.m_chatWnd || !g_windowMgr.m_chatWnd->IsQtPointerCaptured())) {
             const char* scrollTarget = nullptr;
+            UIWindow* scrollOwner = nullptr;
             if ((msg == WM_MOUSEWHEEL || msg == WM_LBUTTONDOWN || msg == WM_LBUTTONDBLCLK)
                 && !HasFrontMenuUiVisible() && !g_windowMgr.HasGameplayInputModal(false, true)) {
                 for (auto it = g_windowMgr.m_children.rbegin(); it != g_windowMgr.m_children.rend(); ++it) {
                     auto* owner = *it;
                     if (!owner || !owner->HitTestDeep(pointerX, pointerY)) continue;
+                    scrollOwner = owner;
                     if (owner == g_windowMgr.m_itemInfoWnd) scrollTarget = "itemInfoDescriptionViewport";
                     else if (owner == g_windowMgr.m_cardInfoWnd) scrollTarget = "cardInfoDescriptionViewport";
                     else if (owner == g_windowMgr.m_guildWnd && !g_windowMgr.HasGameplayInputModal())
@@ -1307,8 +1344,13 @@ public:
                     break;
                 }
             }
-            if (m_chatInput.handleScroll(m_mainWindow, msg, wParam, lParam, scrollTarget)) return true;
+            if (m_chatInput.handleScroll(m_mainWindow, msg, wParam, lParam, scrollTarget)) {
+                if (scrollOwner && (msg == WM_LBUTTONDOWN || msg == WM_LBUTTONDBLCLK))
+                    g_windowMgr.RaiseWindow(scrollOwner);
+                return true;
+            }
         }
+        auto* qtPanel = pointerMessage ? g_windowMgr.QtPanelAt(pointerX, pointerY) : nullptr;
         const bool chatTarget = pointerMessage && g_windowMgr.IsQtChatPointerTarget(pointerX, pointerY);
         const bool chatCaptured = g_windowMgr.m_chatWnd && g_windowMgr.m_chatWnd->IsQtPointerCaptured();
         const bool chatPointerEnabled = !g_windowMgr.m_captureWindow && chatTarget;
@@ -1339,6 +1381,8 @@ public:
                 && g_windowMgr.IsChatAuxiliaryAtPoint(x, y))) {
                 if (msg == WM_LBUTTONDOWN) {
                     g_windowMgr.OnLBtnDown(x, y);
+                    if (auto* history = dynamic_cast<UISubChatHisWnd*>(g_windowMgr.m_captureWindow))
+                        beginChatSelection(history->GetKind(), lParam);
                     // A close button may delete its owner during mouse-down.
                     if (g_windowMgr.m_captureWindow) SetCapture(reinterpret_cast<HWND>(m_mainWindow));
                 } else if (msg == WM_LBUTTONUP) {
@@ -1372,7 +1416,9 @@ public:
             && !g_windowMgr.HasGameplayInputModal(false, true);
         if (!(nativePopup && !m_chatInput.pointerCaptured()) && !(nativePointerCapture && pointerMessage)
             && m_chatInput.handle(m_mainWindow, msg, wParam, lParam, chatEnabled, guildEnabled,
-                chatPointerEnabled, cutinPointerEnabled)) {
+                chatPointerEnabled, cutinPointerEnabled, qtPanel != nullptr)) {
+            if (qtPanel && (msg == WM_LBUTTONDOWN || msg == WM_LBUTTONDBLCLK))
+                g_windowMgr.RaiseWindow(qtPanel);
             if(m_stateAdapter)m_stateAdapter->syncChat();
             return true;
         }
@@ -1474,6 +1520,7 @@ public:
                     g_windowMgr.m_chatWnd->ClearInputFocus();
                 }
                 if (chatPointerEnabled && g_windowMgr.m_chatWnd->HandleQtMouseDown(logicalX, logicalY)) {
+                    if (msg == WM_LBUTTONDOWN) beginChatSelection(-1, lParam);
                     if (g_windowMgr.m_chatWnd->IsQtPointerCaptured()) SetCapture(reinterpret_cast<HWND>(m_mainWindow));
                     return true;
                 }
@@ -2153,6 +2200,7 @@ private:
     int m_mouseY = 0;
     MenuPointerCaptureTarget m_menuPointerCaptureTarget = MenuPointerCaptureTarget::None;
     QString m_lastInput;
+    bool m_selectingChat = false;
     QtChatInput m_chatInput;
 
     int m_argc = 1;

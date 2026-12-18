@@ -39,6 +39,10 @@ int Model::Remaining() const { return std::max(0, confirmed.points - static_cast
 int Model::Selected(int id) const { auto it = selected.find(id); return it == selected.end() ? Learned(id) : it->second; }
 void Model::Sync(const Snapshot& snapshot)
 {
+    // A server unlock can arrive without a change in the skill levels.
+    if (message == earlierJobMessage && (confirmed.availableGroups != snapshot.availableGroups
+        || confirmed.enforceServerGroups != snapshot.enforceServerGroups || !snapshot.points))
+        message.clear();
     confirmed = snapshot;
     RefreshSelection();
 }
@@ -86,20 +90,23 @@ int Model::Next(int id, std::set<int>& visiting) const
     }
     visiting.erase(id); return next;
 }
-bool Model::CanStage(int id) const
+int Model::NextPoint(int id) const
 {
     std::set<int> visiting;
-    return Remaining() > 0 && Next(id, visiting) != 0;
+    return Remaining() > 0 ? Next(id, visiting) : 0;
+}
+bool Model::CanStage(int id) const
+{
+    return NextPoint(id) != 0;
 }
 bool Model::Stage(int id)
 {
     if (Remaining() <= 0) { message = "No unassigned skill points."; return false; }
     if (!GroupAvailable(id)) {
-        message = "This job's skills are not available from the server yet. Apply earlier-job points first.";
+        message = earlierJobMessage;
         return false;
     }
-    std::set<int> visiting;
-    const int recipient = Next(id, visiting);
+    const int recipient = NextPoint(id);
     if (!recipient) { message = "This skill is capped or blocked by a job, quest, or skill restriction."; return false; }
     draft.push_back(recipient);
     if (Selected(recipient) == 0) selected[recipient] = 1;

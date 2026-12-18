@@ -11,7 +11,7 @@ Item {
     height: tamingData.height || 0
     scale: uiScale
     transformOrigin: Item.TopLeft
-    z: 40 + (tamingData.layer || 0)
+    z: (tamingData.layer || 0)
     visible: tamingData.visible || false
     clip: true
     Image {

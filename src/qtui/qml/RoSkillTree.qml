@@ -56,18 +56,26 @@ RoFrame {
     Item {
         visible: !panel.tree.collapsed
         anchors.fill: parent
-        RoLabel {
-            x: 12; y: 27
-            text: "Available " + (panel.tree.points || 0) + "  /  Planned " + (panel.tree.pending || 0)
-            color: theme.ink
-            font.family: theme.fontFamily; font.pixelSize: 11; font.weight: Font.DemiBold
+        Row {
+            x: 12; y: 23; spacing: 10
+            RoLabel {
+                height: 20; verticalAlignment: Text.AlignVCenter
+                text: "Skill points  " + (panel.tree.points || 0)
+                color: theme.focus; font.pixelSize: 12; font.weight: Font.DemiBold
+            }
+            Rectangle { y: 3; width: 1; height: 14; color: theme.divider }
+            RoLabel {
+                height: 20; verticalAlignment: Text.AlignVCenter
+                text: "Planned  " + (panel.tree.pending || 0)
+                color: panel.tree.pending ? theme.titleTop : theme.muted
+                font.pixelSize: 11; font.weight: Font.DemiBold
+            }
         }
         RoLabel {
-            anchors.right: parent.right; anchors.rightMargin: 12; y: 28
-            visible: panel.width > 570
-            text: "Drag empty space to pan · Wheel to scroll"
-            color: theme.muted
-            font.family: theme.fontFamily; font.pixelSize: 10
+            anchors.right: parent.right; anchors.rightMargin: 12; y: 26
+            visible: panel.width > 410
+            text: "Drag empty space to pan \u00b7 Wheel to scroll"
+            color: theme.muted; font.pixelSize: 10
         }
         Rectangle {
             id: viewport
@@ -114,8 +122,8 @@ RoFrame {
                     for (let i = 0; i < edges.length; ++i) {
                         const edge = edges[i]
                         const highlight = highlights[i] === "1"
-                        ctx.strokeStyle = highlight ? (edge.met ? theme.experience : theme.gold) : theme.scrollThumb
-                        ctx.lineWidth = highlight ? 3 : 1.2
+                        ctx.strokeStyle = highlight ? (edge.met ? theme.experience : theme.gold) : theme.buttonBorder
+                        ctx.lineWidth = highlight ? 2.5 : 1.4
                         const middle = (edge.y1 + edge.y2) / 2
                         ctx.beginPath(); ctx.moveTo(edge.x1,edge.y1)
                         if (edge.detour) {
@@ -152,22 +160,26 @@ RoFrame {
                     x: modelData.x - panel.scrollX; y: modelData.y - panel.scrollY
                     width: panel.geometry.width; height: panel.geometry.height
                     radius: 6
-                    color: skillId === panel.hoverId ? theme.rowHover : theme.fieldFill
-                    border.width: node.prerequisite || modelData.available || modelData.pending ? 2 : 1
-                    border.color: node.prerequisite ? theme.gold : modelData.pending ? theme.warning
-                        : modelData.available ? theme.focus : theme.fieldBorder
+                    readonly property bool jobBlocked: !!modelData.jobBlocked
+                    readonly property bool focusedSkill: skillId === panel.hoverId
+                    readonly property bool met: modelData.level >= requiredLevel
+                    readonly property bool adjustable: modelData.level > 1 && !prerequisite
+                    color: jobBlocked ? "#e1e4e8" : focusedSkill ? theme.rowHover : modelData.pending ? theme.bodyTop
+                        : modelData.locked ? theme.button : theme.fieldFill
+                    border.width: prerequisite || focusedSkill || modelData.pending ? 2 : 1
+                    border.color: prerequisite ? (met ? theme.experience : theme.gold)
+                        : focusedSkill ? theme.focus : modelData.pending ? theme.gold : jobBlocked ? "#b6bdc6" : theme.fieldBorder
                     // Keep icons resident so scrolling never has to request a sprite.
                     Rectangle {
                         x: panel.geometry.iconX; y: panel.geometry.iconY; width: panel.geometry.iconSize; height: panel.geometry.iconSize
-                        radius: 4; color: theme.bodyTop
-                        border.width: node.modelData.available ? 2 : 1
-                        border.color: node.modelData.available ? theme.focus : theme.buttonBorder
+                        radius: 4; color: node.jobBlocked ? "transparent" : theme.fieldFill
+                        opacity: node.jobBlocked ? 0.58 : 1
                         Image {
                             id: skillIcon
                             anchors.fill: parent; anchors.margins: 2
                             source: "image://openmidgard/skill/" + node.modelData.id
                                 + "?symbol=" + encodeURIComponent(node.modelData.symbol)
-                                + (node.modelData.learned > 0 ? "" : "&grey=1")
+                                + (node.modelData.learned > 0 && !node.jobBlocked ? "" : "&grey=1")
                             fillMode: Image.PreserveAspectFit; smooth: false
                         }
                         // Avoid constructing six SVG paths for every successful sprite.
@@ -189,52 +201,65 @@ RoFrame {
                         Component.onCompleted: if (inViewport) active = true
                         sourceComponent: Item {
                             Rectangle {
-                                x: panel.geometry.iconX + panel.geometry.iconSize - width
-                                y: panel.geometry.iconY + panel.geometry.iconSize - height
-                                width: 11; height: 11; radius: 4
-                                visible: !!(node.modelData.pending || node.modelData.available || node.modelData.locked)
-                                color: node.modelData.pending || node.modelData.jobBlocked ? theme.warning : theme.focus
+                                x: panel.geometry.iconX + panel.geometry.iconSize + (node.modelData.pending ? 2 : -width)
+                                y: panel.geometry.iconY + (node.modelData.pending ? 8 : panel.geometry.iconSize - height)
+                                width: node.modelData.pending ? 26 : 12; height: node.modelData.pending ? 16 : 12; radius: height / 2
+                                visible: !!(node.modelData.pending || node.modelData.available)
+                                color: node.modelData.pending ? theme.glint : theme.focus
                                 TreeGlyph {
-                                    source: "image://openmidgard/glyph/"
-                                            + (node.modelData.pending || node.modelData.available ? "plus/" : "cross/")
-                                            + theme.titleText.toString().slice(1)
-                                    extent: 7
+                                    visible: !node.modelData.pending; extent: 8
+                                    source: "image://openmidgard/glyph/plus/" + theme.titleText.toString().slice(1)
+                                }
+                                CardLabel {
+                                    anchors.centerIn: parent
+                                    visible: !!node.modelData.pending
+                                    text: "+" + (node.modelData.level - node.modelData.learned)
+                                    font.family: theme.fontFamily; font.pixelSize: 10; font.weight: Font.Bold
+                                    color: theme.ink
                                 }
                             }
                             CardLabel {
-                                x: 4; y: 2; width: parent.width - 8; height: 26
+                                x: 4; y: 2; width: parent.width - 8; height: 27
                                 text: node.modelData.name
-                                color: theme.ink
+                                color: node.jobBlocked ? "#59616c" : node.modelData.locked && !node.prerequisite ? theme.muted : theme.ink
                                 font.family: theme.fontFamily; font.pixelSize: 10; font.weight: Font.DemiBold
+                                lineHeightMode: Text.FixedHeight; lineHeight: 12
                                 wrapMode: Text.Wrap; maximumLineCount: 2; elide: Text.ElideRight
-                                horizontalAlignment: Text.AlignHCenter
+                                horizontalAlignment: Text.AlignHCenter; verticalAlignment: Text.AlignVCenter
                             }
-                            LevelArrow { x: panel.geometry.leftX; pointsLeft: true; enabled: node.modelData.level > 0 && !panel.applying }
-                            LevelArrow { x: panel.geometry.rightX; pointsLeft: false; enabled: node.modelData.level > 0 && !panel.applying }
-                            Row {
-                                x: 26; y: panel.geometry.arrowY + 3; width: 52; spacing: 3
-                                CardLabel {
-                                    width: 18; horizontalAlignment: Text.AlignRight
-                                    text: node.modelData.selected
-                                    color: node.modelData.selected < node.modelData.level ? theme.warning : theme.ink
-                                    font.family: theme.fontFamily; font.pixelSize: 11; font.weight: Font.DemiBold
-                                }
-                                CardLabel { text: "/"; color: theme.ink; font.family: theme.fontFamily; font.pixelSize: 11 }
-                                CardLabel {
-                                    text: node.modelData.level
-                                    color: node.modelData.pending ? theme.warning : theme.ink
-                                    font.family: theme.fontFamily; font.pixelSize: 11; font.weight: Font.DemiBold
-                                }
+                            LevelArrow {
+                                visible: node.adjustable
+                                x: panel.geometry.leftX; pointsLeft: true
+                                enabled: node.modelData.selected > 1 && !panel.applying
+                            }
+                            LevelArrow {
+                                visible: node.adjustable
+                                x: panel.geometry.rightX; pointsLeft: false
+                                enabled: node.modelData.selected < node.modelData.level && !panel.applying
                             }
                             CardLabel {
-                                x: 4; y: 86; width: parent.width - 8
-                                text: node.requiredLevel > 0 ? (node.modelData.level + " / " + node.requiredLevel + " required")
-                                    : node.modelData.jobBlocked ? "Earlier-job points first"
-                                    : node.modelData.pending ? "Unapplied" : node.modelData.available ? "Point available"
-                                    : node.modelData.passive ? "Passive" : node.modelData.locked ? "Locked" : ""
-                                horizontalAlignment: Text.AlignHCenter
-                                color: node.requiredLevel > node.modelData.level ? theme.warning : theme.muted
-                                font.family: theme.fontFamily; font.pixelSize: 8
+                                x: 3; y: panel.geometry.arrowY; width: parent.width - 6; height: panel.geometry.arrowSize
+                                horizontalAlignment: Text.AlignHCenter; verticalAlignment: Text.AlignVCenter
+                                font.family: theme.fontFamily; font.pixelSize: 11; font.weight: Font.DemiBold
+                                text: node.prerequisite ? (node.met ? "Met Lv. " : "Need Lv. ") + node.requiredLevel
+                                    : node.adjustable ? node.modelData.selected + " / " + node.modelData.level
+                                    : node.modelData.level ? "Lv. " + node.modelData.level
+                                    : node.jobBlocked ? "Job locked"
+                                    : node.modelData.locked ? "Locked" : "Unlearned"
+                                color: node.prerequisite ? (node.met ? theme.online : theme.warning)
+                                    : !node.modelData.level && node.jobBlocked ? theme.warning
+                                    : !node.modelData.level ? theme.muted
+                                    : node.modelData.selected < node.modelData.level ? theme.focus : theme.ink
+                            }
+                            Rectangle {
+                                x: 10; y: parent.height - 9; width: parent.width - 20; height: 3; radius: 1.5
+                                color: node.jobBlocked ? "#cbd0d6" : theme.scrollTrack
+                                visible: node.modelData.cap > 0
+                                Rectangle {
+                                    height: parent.height; radius: parent.radius
+                                    width: parent.width * Math.min(1, node.modelData.level / Math.max(1, node.modelData.cap))
+                                    color: node.modelData.pending ? theme.gold : theme.focus
+                                }
                             }
                         }
                     }
@@ -255,20 +280,56 @@ RoFrame {
                 color: theme.scrollThumb
             }
         }
-        RoLabel {
-            x: 12; y: panel.height - 85; width: panel.width - 24; height: 46
-            text: panel.hoverInfo.tooltip || panel.tree.status || "Click to plan a point. Double-click to use the selected level. Right-click for details."
-            color: theme.muted
-            font.family: theme.fontFamily; font.pixelSize: 10
-            wrapMode: Text.Wrap; maximumLineCount: 3; elide: Text.ElideRight
+        Item {
+            id: details
+            x: 12; y: panel.height - 87; width: panel.width - 24; height: 50
+            readonly property var lines: (panel.hoverInfo.tooltip || "").split("\n")
+            Rectangle {
+                id: jobNotice
+                objectName: "earlierJobWarning"
+                visible: !panel.applying && (panel.hoverInfo.jobBlocked || (!panel.hoverId && panel.tree.jobWarning) || false)
+                anchors.fill: parent; anchors.leftMargin: -4; anchors.rightMargin: -4
+                radius: 5; border.color: theme.gold; color: theme.bodyTop
+                Rectangle {
+                    x: 8; anchors.verticalCenter: parent.verticalCenter
+                    width: 20; height: 20; radius: 10; color: theme.glint
+                    RoLabel { anchors.centerIn: parent; text: "!"; font.pixelSize: 14; font.bold: true }
+                }
+                RoLabel {
+                    x: 35; y: 3; width: parent.width - 40
+                    text: "Job locked" + (panel.hoverId ? "  \u00b7  " + details.lines[0] : "")
+                    color: theme.warning; font.pixelSize: 12; font.bold: true; elide: Text.ElideRight
+                }
+                RoLabel {
+                    x: 35; y: 19; width: parent.width - 40; height: 30
+                    text: "Spend all skill points from your earlier job, then click Apply."
+                        + (panel.hoverId && details.lines.length > 1 ? "\n" + details.lines.slice(1).join("  \u00b7  ") : "")
+                    font.pixelSize: 11; wrapMode: Text.Wrap; maximumLineCount: 2; elide: Text.ElideRight
+                }
+            }
+            RoLabel {
+                visible: !jobNotice.visible
+                width: parent.width; height: 17; elide: Text.ElideRight
+                text: panel.hoverId ? parent.lines[0] : "Click a skill icon to plan a point"
+                color: theme.titleTop; font.weight: Font.DemiBold; font.pixelSize: 11
+            }
+            RoLabel {
+                visible: !jobNotice.visible
+                y: 17; width: parent.width; height: 30
+                text: panel.hoverId ? [panel.hoverInfo.preview || "", parent.lines.slice(1).join("  \u00b7  ")].filter(Boolean).join("\n")
+                    : "Double-click to cast  \u00b7  Right-click for details  \u00b7  Drag to a shortcut"
+                color: theme.muted; font.pixelSize: 11
+                wrapMode: Text.Wrap; maximumLineCount: 2; elide: Text.ElideRight
+            }
         }
         RoLabel {
-            x: 12; y: panel.height - 26; width: Math.max(0,panel.width - 186)
-            text: panel.tree.applying ? "Applying…" : (panel.tree.status || "Changes are not applied yet.")
-            color: theme.ink
-            font.family: theme.fontFamily; font.pixelSize: 10; elide: Text.ElideRight
+            x: 12; y: panel.height - 31; height: 24; width: Math.max(0,panel.width - 186)
+            verticalAlignment: Text.AlignVCenter
+            text: panel.tree.jobWarning ? (jobNotice.visible ? "" : "Job locked") : panel.tree.status || (panel.tree.pending ? "Not applied" : "")
+            color: panel.tree.jobWarning ? theme.warning : theme.ink
+            font.bold: !!panel.tree.jobWarning; font.pixelSize: 10; elide: Text.ElideRight
         }
-        RoTextButton { x: panel.width - 164; y: panel.height - 31; width: 76; height: 24; label: "Apply"; enabled: panel.tree.canApply || false }
+        RoTextButton { x: panel.width - 164; y: panel.height - 31; width: 76; height: 24; label: "Apply"; primary: true; enabled: panel.tree.canApply || false }
         RoTextButton { x: panel.width - 84; y: panel.height - 31; width: 76; height: 24; label: "Reset"; enabled: panel.tree.canReset || false }
     }
 }

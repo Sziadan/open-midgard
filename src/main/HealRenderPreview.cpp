@@ -10,6 +10,7 @@
 #include "core/Timer.h"
 #include "world/RagEffect.h"
 #include "world/MsgEffect.h"
+#include "item/Item.h"
 #include "world/Emotion.h"
 #include "world/OverheadEffect.h"
 #include "res/ActRes.h"
@@ -874,7 +875,27 @@ void RunHealRenderPreview()
             }
             player.SendMsg(&player,21,std::atoi(emotion),0,0);
         }
-        if (std::getenv("RO_HEAL_PREVIEW_EMOTION") || std::getenv("RO_HEAL_PREVIEW_STATUS")) {
+        std::unique_ptr<CItem> previewDrop;
+        if (const char* drop = std::getenv("RO_HEAL_PREVIEW_DROP")) {
+            int id = 0, ageMs = 0;
+            if (std::sscanf(drop, "%d,%d", &id, &ageMs) == 2 && id > 0 && ageMs >= 0) {
+                previewDrop = std::make_unique<CItem>();
+                previewDrop->m_itemId = id;
+                previewDrop->m_identified = 1;
+                previewDrop->m_resourceName = g_ttemmgr.GetResourceName(id, true);
+                previewDrop->m_pos = player.m_pos;
+                previewDrop->m_pos.x += 20.0f;
+                previewDrop->m_stateStartTick = timeGetTime() - static_cast<u32>(ageMs);
+                previewDrop->OnProcess();
+                previewDrop->Render(&view);
+            }
+        }
+        const char* criticalDamage = std::getenv("RO_HEAL_PREVIEW_CRITICAL_DAMAGE");
+        if (criticalDamage) {
+            player.SendMsg(&player, 88, std::atoi(criticalDamage), -256, 16);
+            player.SendMsg(&player, 92, 0, 0, 0);
+        }
+        if (criticalDamage || std::getenv("RO_HEAL_PREVIEW_EMOTION") || std::getenv("RO_HEAL_PREVIEW_STATUS")) {
             for (CGameObject* object : g_world.m_gameObjectList) {
                 if (auto* message=dynamic_cast<CMsgEffect*>(object)) {
                     bool alive=true;

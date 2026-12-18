@@ -7,29 +7,18 @@ Item {
     z: pending!==null || !!view.promptKind || !!(view.playerMenu&&view.playerMenu.visible) ? 3000 : 30
     RoTheme { id: theme }
     property real uiScale: 1
+    property Item windowLayer: scaledUi
+    property var windowLayers: ({})
     property var view: uiState.commerceData || ({})
     property var dragItem: ({})
     property string dragFrom: ""
     property bool dragging: false
     readonly property var pending: view.quantityTransfer || null
     property var hoverTile: null
-    readonly property bool shopOpen: !!(view.shop && view.shop.visible) || !!(view.vending && view.vending.visible)
-    property Item frontPane: null
     component CommercePane: RoCommercePanel {
-        id: pane
         required property int baseLayer
-        z: hub.shopOpen && hub.frontPane === pane ? 8 : baseLayer
-        onVisibleChanged: {
-            if (visible && (kind === "shop" || kind === "vending")) hub.frontPane = pane
-            else if (!visible && hub.frontPane === pane) hub.frontPane = null
-        }
-        // Observe presses without grabbing tile clicks, drags or text editing.
-        TapHandler {
-            enabled: hub.shopOpen
-            gesturePolicy: TapHandler.DragThreshold
-            acceptedButtons: Qt.LeftButton | Qt.RightButton
-            onPressedChanged: if (pressed) hub.frontPane = pane
-        }
+        parent: hub.windowLayer
+        z: hub.windowLayers[kind] ?? baseLayer
     }
     Rectangle {
         id: itemTooltip
@@ -105,8 +94,7 @@ Item {
                 if (panel.contains(p) && (!target || panel.z >= target.z)) target = panel
             }
         }
-        for (var i = 0; i < children.length; ++i) consider(children[i])
-        for (var j = 0; j < scaledUi.children.length; ++j) consider(scaledUi.children[j])
+        for (var j = 0; j < windowLayer.children.length; ++j) consider(windowLayer.children[j])
         if(target){var local=target.body.mapFromItem(hub,x,y);if(target.body.contains(local) && (target.kind!=="trade" || local.x<target.body.width/2))drop(target.kind);return true}
         if (dragFrom === "cart" && uiState.storageVisible && uiState.storageHeight > 34
             && logical.x >= uiState.storageX && logical.x < uiState.storageX + uiState.storageWidth
@@ -225,7 +213,6 @@ Item {
         CommercePane {
             id: bag
             property string modelData: bagHost.modelData
-            parent: scaledUi
             objectName: "commerce_" + modelData
             kind: modelData; info: hub.view[modelData] || ({})
             caption: modelData==="inventory" ? "Inventory" : "Cart inventory"
@@ -311,7 +298,6 @@ Item {
     }
 
     CommercePane {
-        parent: scaledUi
         id: vend; objectName: "commerce_vending"; kind: "vending"; info: hub.view.vending || ({}); caption: hub.view.vendingActive ? "Vending · Open" : "Create vending shop"; baseLayer:3
         Item { parent: vend.body; anchors.fill: parent
             Column { id: vendHeader; width: parent.width; spacing: 6
@@ -359,7 +345,6 @@ Item {
     }
 
     CommercePane {
-        parent: scaledUi
         id:trade; objectName:"commerce_trade"; kind:"trade"; info:hub.view.trade||({}); caption:"Trade · "+(hub.view.partner||"Player"); baseLayer:4
         Item { parent:trade.body; anchors.fill:parent
             RoLabel { id:tradeHeading; width:parent.width; text:hub.view.tradeIncoming ? "Trade invitation from "+hub.view.partner : hub.view.tradeWaiting ? "Waiting for the other player…" : "Review both offers. Lock your offer, then confirm the exchange."; color:theme.ink; font.pixelSize:12; wrapMode:Text.WordWrap }
@@ -414,7 +399,6 @@ Item {
     }
 
     CommercePane {
-        parent: scaledUi
         id:shop; objectName:"commerce_shop"; kind:"shop"; info:hub.view.shop||({}); caption:"Player shop"; baseLayer:5
         RoFlickable { parent:shop.body; anchors.fill:parent; contentHeight:shopRows.height; clip:true
             Column { id:shopRows; width:parent.width; spacing:8
@@ -432,7 +416,6 @@ Item {
         }
     }
     CommercePane {
-        parent: scaledUi
         id: inbox
         objectName: "commerce_mailInbox"
         kind: "mailInbox"
@@ -451,109 +434,145 @@ Item {
             parent: inbox.body
             anchors.fill: parent
             spacing: 6
-            Button {
-                objectName: "mailInboxRefresh"
-                label: hub.view.mailNew ? "Refresh inbox · New mail" : "Refresh inbox"
-                width: hub.view.mailNew ? 160 : 100
-                enabled: !hub.view.mailReadPending && !mail.visible && !hub.view.mailPending
-                onClicked: hub.send("refreshMail")
-            }
-            RoFlickable {
-                objectName: "commerceMailMessages"
-                width: parent.width
-                height: 110
-                clip: true
-                contentHeight: messageRows.height
-                Column {
-                    id: messageRows
-                    width: parent.width
-                    Repeater {
-                model: hub.view.mailMessages || []
-                delegate: Button {
-                    required property var modelData
-                    width: messageRows.width
-                    primary: modelData.id === hub.view.mailSelected
-                    enabled: !hub.view.mailReadPending && modelData.id !== hub.view.mailRemovalId
-                        && !mail.visible && !hub.view.mailPending
-                    onClicked: hub.send("readMail", {id: modelData.id})
-                    RoLabel {
-                        anchors.fill: parent
-                        anchors.leftMargin: 8
-                        anchors.rightMargin: 8
-                        verticalAlignment: Text.AlignVCenter
-                        text: (modelData.read ? "" : "• ") + modelData.sender + "  " + modelData.title
-                        textFormat: Text.PlainText
-                        elide: Text.ElideRight
-                        font.pixelSize: 11
-                        color: parent.primary ? theme.titleText : theme.ink
-                    }
+            Item {
+                width: parent.width; height: 28
+                RoLabel {
+                    readonly property int count: (hub.view.mailMessages || []).length
+                    text: count === 1 ? "1 letter" : count + " letters"
+                    color: theme.titleTop; font.weight: Font.DemiBold
+                    anchors.verticalCenter: parent.verticalCenter
                 }
-                    }
+                Button {
+                    objectName: "mailInboxRefresh"
+                    anchors.right: parent.right
+                    label: hub.view.mailNew ? "Refresh · New mail" : "Refresh inbox"
+                    width: hub.view.mailNew ? 140 : 100
+                    enabled: !hub.view.mailReadPending && !mail.visible && !hub.view.mailPending
+                    onClicked: hub.send("refreshMail")
                 }
             }
-            RoFlickable {
-                width: parent.width
-                height: Math.max(0, parent.height - 256)
-                clip: true
-                contentHeight: details.height
-                Column {
-                    id: details
-                    width: parent.width
-                    spacing: 5
-                    property var message: hub.view.mailDetail
-                    RoLabel {
+            RoField {
+                width: parent.width; height: 112
+                RoLabel {
+                    anchors.centerIn: parent; color: theme.muted
+                    visible: !(hub.view.mailMessages || []).length
+                    text: "Your inbox is empty."
+                }
+                RoFlickable {
+                    objectName: "commerceMailMessages"
+                    anchors.fill: parent; anchors.margins: 4
+                    contentHeight: messageRows.height
+                    Column {
+                        id: messageRows
                         width: parent.width
-                        text: details.message ? details.message.title + "\n" + details.message.sender : ""
-                        textFormat: Text.PlainText
-                        wrapMode: Text.Wrap
-                        font.bold: true
-                        color: theme.ink
-                    }
-                    RoLabel {
-                        width: parent.width
-                        text: details.message ? details.message.body : ""
-                        textFormat: Text.PlainText
-                        wrapMode: Text.Wrap
-                        color: theme.ink
-                    }
-                    RoLabel {
-                        width: parent.width
-                        visible: text.length > 0
-                        text: {
-                            const m = details.message
-                            if (!m) return ""
-                            const item = m.item ? m.amount + " × " + m.item : ""
-                            return m.zeny ? (item ? item + "\n" : "") + m.zeny + " Zeny" : item
+                        Repeater {
+                            model: hub.view.mailMessages || []
+                            delegate: Rectangle {
+                                id: letterRow
+                                required property var modelData
+                                required property int index
+                                readonly property bool selected: modelData.id === hub.view.mailSelected
+                                width: messageRows.width; height: 26; radius: theme.buttonRadius
+                                color: selected ? theme.focus : readMouse.containsMouse ? theme.rowHover
+                                    : index % 2 ? theme.button : theme.fieldFill
+                                enabled: !hub.view.mailReadPending && modelData.id !== hub.view.mailRemovalId
+                                    && !mail.visible && !hub.view.mailPending
+                                opacity: enabled ? 1 : 0.65
+                                Rectangle {
+                                    x: 7; y: 10; width: 6; height: 6; radius: 3
+                                    visible: !letterRow.modelData.read
+                                    color: letterRow.selected ? theme.glint : theme.gold
+                                }
+                                RoLabel {
+                                    x: 19; width: 112; anchors.verticalCenter: parent.verticalCenter
+                                    text: letterRow.modelData.sender || "—"
+                                    font.weight: Font.DemiBold; elide: Text.ElideRight
+                                    color: letterRow.selected ? theme.titleText : theme.titleTop
+                                }
+                                RoLabel {
+                                    x: 138; width: parent.width - x - 6; anchors.verticalCenter: parent.verticalCenter
+                                    text: letterRow.modelData.title; elide: Text.ElideRight
+                                    color: letterRow.selected ? theme.titleText : theme.ink
+                                }
+                                MouseArea {
+                                    id: readMouse
+                                    anchors.fill: parent; hoverEnabled: true
+                                    onClicked: hub.send("readMail", {id: letterRow.modelData.id})
+                                }
+                            }
                         }
-                        textFormat: Text.PlainText
-                        wrapMode: Text.Wrap
-                        color: theme.muted
                     }
                 }
             }
-            Button {
-                objectName: "mailInboxClaim"
-                width: 145
-                label: hub.view.mailClaimPending ? "Check attachments" : "Claim attachments"
-                enabled: !hub.view.mailReadPending && !hub.view.mailRemovalPending
-                    && !mail.visible && !hub.view.mailPending
-                    && (hub.view.mailClaimPending ? hub.view.mailClaimCanCheck
-                        : !!hub.view.mailDetail && (!!hub.view.mailDetail.zeny
-                            || (!!hub.view.mailDetail.item && !!hub.view.mailDetail.amount)))
-                onClicked: {
-                    if (hub.view.mailClaimPending)
-                        hub.send("checkMailClaim")
-                    else
-                        hub.send("claimMail", {id: hub.view.mailSelected})
+            RoField {
+                width: parent.width; height: Math.max(0, parent.height - 224)
+                RoLabel {
+                    anchors.centerIn: parent; color: theme.muted
+                    visible: !hub.view.mailDetail
+                    text: hub.view.mailReadPending ? "Opening letter…" : "Select a letter to read it"
+                }
+                RoFlickable {
+                    anchors.fill: parent; anchors.margins: 9
+                    contentHeight: details.height
+                    Column {
+                        id: details
+                        width: parent.width
+                        spacing: 5
+                        property var message: hub.view.mailDetail
+                        RoLabel {
+                            width: parent.width
+                            text: details.message ? details.message.title + "\n" + details.message.sender : ""
+                            textFormat: Text.PlainText
+                            wrapMode: Text.Wrap
+                            font.bold: true
+                            color: theme.ink
+                        }
+                        RoLabel {
+                            width: parent.width
+                            text: details.message ? details.message.body : ""
+                            textFormat: Text.PlainText
+                            wrapMode: Text.Wrap
+                            color: theme.ink
+                        }
+                        RoLabel {
+                            width: parent.width
+                            visible: text.length > 0
+                            text: {
+                                const m = details.message
+                                if (!m) return ""
+                                const item = m.item ? m.amount + " × " + m.item : ""
+                                return m.zeny ? (item ? item + "\n" : "") + m.zeny + " Zeny" : item
+                            }
+                            textFormat: Text.PlainText
+                            wrapMode: Text.Wrap
+                            color: theme.muted
+                        }
+                    }
                 }
             }
             Row {
-                spacing: 8
+                spacing: 6
+                Button {
+                    objectName: "mailInboxClaim"
+                    width: 136
+                    label: hub.view.mailClaimPending ? "Check attachments" : "Claim attachments"
+                    enabled: !hub.view.mailReadPending && !hub.view.mailRemovalPending
+                        && !mail.visible && !hub.view.mailPending
+                        && (hub.view.mailClaimPending ? hub.view.mailClaimCanCheck
+                            : !!hub.view.mailDetail && (!!hub.view.mailDetail.zeny
+                                || (!!hub.view.mailDetail.item && !!hub.view.mailDetail.amount)))
+                    onClicked: {
+                        if (hub.view.mailClaimPending)
+                            hub.send("checkMailClaim")
+                        else
+                            hub.send("claimMail", {id: hub.view.mailSelected})
+                    }
+                }
                 readonly property bool confirming: inbox.removalAction !== ""
                     && inbox.removalId === hub.view.mailSelected && inbox.canRemove
                 Button {
                     objectName: "mailInboxDelete"
-                    width: 125
+                    width: 110
                     label: parent.confirming
                         ? (inbox.removalAction === "deleteMail" ? "Confirm delete" : "Confirm return")
                         : "Delete"
@@ -571,7 +590,7 @@ Item {
                 }
                 Button {
                     objectName: "mailInboxReturn"
-                    width: 125
+                    width: 118
                     label: parent.confirming ? "Cancel" : "Return to sender"
                     enabled: parent.confirming || (inbox.canRemove && !!hub.view.mailDetail.sender)
                     onClicked: {
@@ -596,48 +615,167 @@ Item {
         }
     }
     CommercePane {
-        parent: scaledUi
         id:mail; objectName:"commerce_mail"; kind:"mail"; info:hub.view.mail||({}); caption:"Write mail"; baseLayer:6
-        RoFlickable { objectName: "commerceMailForm"; parent:mail.body; anchors.fill:parent; contentHeight:mailForm.height
-        Column { id: mailForm; width:parent.width; spacing:8
-            RoLabel { text:"Recipient"; color:theme.muted; font.pixelSize:11 }
-            Field { id:recipient; width:parent.width; text:hub.view.mailTo||""; input.maximumLength:23 }
-            RoLabel { text:"Subject"; color:theme.muted; font.pixelSize:11 }
-            Field { id:mailSubject; width:parent.width; input.maximumLength:39 }
-            RoField { width:parent.width; height:Math.max(150, mailBody.contentHeight + 2*theme.textInset); editing:mailBody.activeFocus
-                TextEdit { id:mailBody; anchors.fill:parent; anchors.margins:theme.textInset; color:theme.ink; font.family:theme.fontFamily; font.pixelSize:12; selectionColor:theme.focus; selectedTextColor:theme.selectionText; wrapMode:TextEdit.Wrap; selectByMouse:true; clip:true }
+        readonly property var friends: hub.view.mailFriends || []
+        readonly property int recipientRevision: hub.view.mailRecipientRevision || 0
+        property bool picking: false
+        function applyRecipient() {
+            picking = false
+            recipient.text = hub.view.mailTo || ""
+        }
+        onRecipientRevisionChanged: applyRecipient()
+        onVisibleChanged: {
+            picking = false
+            if (visible) applyRecipient()
+        }
+        Keys.onEscapePressed: function(event) {
+            if (picking) picking = false
+            else hub.send("close", {to: "mail"})
+            event.accepted = true
+        }
+        Item {
+            id: mailForm
+            objectName: "commerceMailForm"
+            parent: mail.body
+            anchors.fill: parent
+            enabled: !hub.view.mailPending
+            RoLabel {
+                text: "Recipient"; height: 30; verticalAlignment: Text.AlignVCenter
+                color: theme.titleTop; font.weight: Font.DemiBold
             }
-            Row {
-                width: parent.width
-                spacing: 8
+            Field {
+                id: recipient
+                x: 70; width: parent.width - x - 94; height: 30
+                input.objectName: "mailRecipient"
+                input.maximumLength: 23
+            }
+            Button {
+                objectName: "mailPickFriend"
+                width: 88; height: 30; x: parent.width - width
+                label: mail.picking ? "Back" : "Friends"
+                onClicked: mail.picking = !mail.picking
+            }
+            Item {
+                visible: !mail.picking
+                anchors.fill: parent
                 RoLabel {
-                    objectName: "mailComposerAttachment"
-                    width: parent.width - 100
-                    height: 28
+                    y: 38; text: "Subject"; height: 30; verticalAlignment: Text.AlignVCenter
+                    color: theme.titleTop; font.weight: Font.DemiBold
+                }
+                Field {
+                    id: mailSubject
+                    x: 70; y: 38; width: parent.width - x; height: 30
+                    input.objectName: "mailSubject"
+                    input.maximumLength: 39
+                }
+                RoLabel { y: 80; text: "Message"; color: theme.titleTop; font.weight: Font.DemiBold }
+                RoLabel {
+                    readonly property int bytes: encodeURIComponent(mailBody.text).replace(/%[a-fA-F0-9]{2}/g, "x").length
+                    id: mailLength
+                    anchors.right: parent.right; y: 81
+                    text: bytes + " / 199 bytes"; role: "caption"
+                    color: bytes > 199 ? theme.warning : theme.muted
+                }
+                RoField {
+                    y: 101; width: parent.width; height: parent.height - y - 93
+                    editing: mailBody.activeFocus
+                    RoFlickable {
+                        id: letter
+                        anchors.fill: parent; anchors.margins: 8
+                        contentHeight: mailBody.height
+                        reserveScrollBarSpace: false
+                        TextEdit {
+                            id: mailBody; objectName: "mailBody"
+                            width: letter.width - 11; height: Math.max(letter.height, contentHeight)
+                            color: theme.ink; font.family: theme.fontFamily; font.pixelSize: 13
+                            selectionColor: theme.focus; selectedTextColor: theme.selectionText
+                            wrapMode: TextEdit.Wrap; selectByMouse: true; textFormat: TextEdit.PlainText
+                            onCursorRectangleChanged: {
+                                if (cursorRectangle.y < letter.contentY) letter.contentY = cursorRectangle.y
+                                else if (cursorRectangle.y + cursorRectangle.height > letter.contentY + letter.height)
+                                    letter.contentY = cursorRectangle.y + cursorRectangle.height - letter.height
+                            }
+                        }
+                    }
+                }
+                Rectangle {
+                    width: parent.width; height: 42; y: parent.height - 85
+                    radius: theme.buttonRadius; border.color: theme.divider; color: theme.rowAlt
+                    RoLabel {
+                        objectName: "mailComposerAttachment"
+                        x: 10; width: parent.width - (removeMailItem.visible ? 115 : 20)
+                        anchors.verticalCenter: parent.verticalCenter
+                        text: hub.view.mailAttachmentTimedOut ? "Attachment status unconfirmed. You can close this draft."
+                            : hub.view.mailAttachmentPending ? "Waiting for attachment…"
+                            : hub.view.mailAttachmentNeedsReset ? "Remove attachment before resending"
+                            : hub.view.mailAttachment || "Drag an item here from your inventory"
+                        color: hub.view.mailAttachment ? theme.titleTop : theme.muted
+                        wrapMode: Text.Wrap; maximumLineCount: 2; elide: Text.ElideRight
+                    }
+                    Button {
+                        id: removeMailItem; objectName: "mailComposerRemoveItem"
+                        x: parent.width - width - 7; y: 7; width: 92
+                        label: "Remove item"; visible: !!hub.view.mailAttachment
+                        enabled: !hub.view.mailAttachmentPending
+                        onClicked: hub.send("clearMailItem")
+                    }
+                }
+                Status {
+                    anchors.bottom: parent.bottom; width: parent.width - 126; height: 34
                     verticalAlignment: Text.AlignVCenter
-                    text: hub.view.mailAttachmentTimedOut ? "Attachment status unconfirmed. You can close this draft."
-                        : hub.view.mailAttachmentPending ? "Waiting for attachment…"
-                        : hub.view.mailAttachmentNeedsReset ? "Remove attachment before resending"
-                        : hub.view.mailAttachment || "Drop an inventory item here"
-                    textFormat: Text.PlainText
-                    elide: Text.ElideRight
-                    color: theme.muted
                 }
                 Button {
-                    objectName: "mailComposerRemoveItem"
-                    width: 92
-                    label: "Remove item"
-                    enabled: !!hub.view.mailAttachment && !hub.view.mailPending && !hub.view.mailAttachmentPending
-                    onClicked: hub.send("clearMailItem")
+                    objectName: "mailSend"
+                    anchors.bottom: parent.bottom; anchors.right: parent.right
+                    width: 118; height: 34
+                    label: hub.view.mailPending ? "Sending…" : "Send mail"
+                    primary: true
+                    enabled: !hub.view.mailAttachmentPending && !hub.view.mailAttachmentNeedsReset && mailLength.bytes <= 199
+                    onClicked: hub.send("mail", {text: recipient.text, subject: mailSubject.text, body: mailBody.text})
                 }
             }
-            Button { label:hub.view.mailPending?"Sending…":"Send mail"; primary:true; enabled:!hub.view.mailPending && !hub.view.mailAttachmentPending && !hub.view.mailAttachmentNeedsReset; onClicked:hub.send("mail",{text:recipient.text,subject:mailSubject.text,body:mailBody.text}) }
-            Status { width:parent.width; height:32 }
-        }
+            Rectangle {
+                objectName: "mailFriendPicker"
+                visible: mail.picking
+                y: 38; height: parent.height - y; width: parent.width
+                color: theme.fieldFill; radius: theme.buttonRadius; border.color: theme.fieldBorder
+                RoLabel { x: 12; y: 10; text: "Choose a friend"; color: theme.titleTop; font.weight: Font.DemiBold }
+                RoLabel { anchors.centerIn: parent; visible: !mail.friends.length; text: "Your friend list is empty."; color: theme.muted }
+                RoFlickable {
+                    anchors.fill: parent; anchors.margins: 5; anchors.topMargin: 34
+                    contentHeight: friendRows.height
+                    Column {
+                        id: friendRows; width: parent.width
+                        Repeater {
+                            model: mail.friends
+                            Rectangle {
+                                required property var modelData
+                                required property int index
+                                objectName: "mailFriend_" + index
+                                width: parent.width; height: 32; radius: theme.buttonRadius
+                                color: pick.containsMouse ? theme.rowHover : index % 2 ? theme.button : theme.fieldFill
+                                Rectangle {
+                                    x: 9; y: 13; width: 6; height: 6; radius: 3
+                                    color: modelData.online ? theme.online : theme.disabledText
+                                }
+                                RoLabel { x: 24; width: parent.width - 90; anchors.verticalCenter: parent.verticalCenter; text: modelData.name; elide: Text.ElideRight }
+                                RoLabel { anchors.right: parent.right; anchors.rightMargin: 8; anchors.verticalCenter: parent.verticalCenter; role: "caption"; text: modelData.online ? "Online" : "Offline" }
+                                MouseArea {
+                                    id: pick; anchors.fill: parent; hoverEnabled: true
+                                    onClicked: {
+                                        recipient.text = modelData.name
+                                        mail.picking = false
+                                        mailSubject.input.forceActiveFocus()
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
         }
     }
     CommercePane {
-        parent: scaledUi
         id:equipment; objectName:"commerce_equipment"; kind:"equipment"; info:hub.view.equipment||({}); caption:"Equipment · "+(hub.view.equipmentOwner||"Player"); baseLayer:7
         RoEquipment {
             id: inspectedGear

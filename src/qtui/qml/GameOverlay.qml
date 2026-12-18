@@ -3,18 +3,38 @@ import QtQuick 2.15
 Item {
     id: root
     RoTheme { id: theme }
-    RoGuild { parent: uiLayer }
-    RoCommerce { uiScale: root.uiScale }
+    property Item selectedTranscript: null
+    readonly property string selectedChatText: selectedTranscript ? selectedTranscript.selection : ""
+    function clearChatSelection() {
+        if (selectedTranscript) selectedTranscript.resetSelection()
+        selectedTranscript = null
+    }
+    function beginChatSelection(kind, sx, sy) {
+        clearChatSelection()
+        let panel = kind === -1 ? mainChatContent : null
+        for (let i = 0; !panel && i < histories.count; ++i) {
+            const item = histories.itemAt(i)
+            if (item && item.modelData.kind === kind) panel = item
+        }
+        if (panel && panel.transcriptItem.beginSelection(sx, sy))
+            selectedTranscript = panel.transcriptItem
+        return !!selectedTranscript
+    }
+    function extendChatSelection(sx, sy) {
+        if (selectedTranscript) selectedTranscript.extendSelection(sx, sy)
+    }
+
+    readonly property var windowLayers: (uiState.chatWindowUi || {}).windowLayers || ({})
+    RoGuild { parent: uiLayer; z: root.windowLayers.guild || 0 }
+    RoCommerce { uiScale: root.uiScale; windowLayer: uiLayer; windowLayers: root.windowLayers }
     // A child's z cannot escape its parent. Share the root with commerce
     // and item details, converting native logical coordinates exactly once.
     component GameplayPopup: RoFrame {
-        parent: root
+        parent: uiLayer
         required property int logicalX
         required property int logicalY
-        x: logicalX * root.uiScale
-        y: logicalY * root.uiScale
-        scale: root.uiScale
-        transformOrigin: Item.TopLeft
+        x: logicalX
+        y: logicalY
     }
     width: parent ? parent.width : 1280
     height: parent ? parent.height : 720
@@ -196,9 +216,12 @@ Item {
     }
     Image {
         anchors.fill: parent
+        // Fit illustrated menu and loading backgrounds without distorting
+        // their proportions or snapping enlarged pixels to the screen grid.
         visible: source !== ""
-        fillMode: Image.Stretch
-        smooth: false
+        fillMode: Image.PreserveAspectCrop
+        clip: true
+        smooth: true
         cache: false
         source: (uiState.loginPanelVisible
             || uiState.serverSelectVisible
@@ -536,10 +559,13 @@ Item {
         }
 
         Repeater {
-            model: uiState.npcMenuButtons
+            id: npcMenuActions
+            readonly property var entries: uiState.npcMenuButtons || []
+            model: entries.length
 
             delegate: RoTextButton {
-                required property var modelData
+                required property int index
+                readonly property var modelData: npcMenuActions.entries[index] || ({})
                 x: (modelData.x || 0) - uiState.npcMenuX
                 y: (modelData.y || 0) - uiState.npcMenuY
                 width: modelData.width || 0
@@ -550,17 +576,9 @@ Item {
         }
     }
 
-    Item {
-        id: sayDialogBackLayer
-        anchors.fill: parent
-    }
-
     RoFrame {
         id: sayDialog
-        readonly property bool overlapsChat: chatWindowChrome.visible
-            && x < chatWindowChrome.x + chatWindowChrome.width && x + width > chatWindowChrome.x
-            && y < chatWindowChrome.y + chatWindowChrome.height && y + height > chatWindowChrome.y
-        parent: uiState.sayDialogAboveChat && overlapsChat ? sayDialogFrontLayer : sayDialogBackLayer
+        z: root.windowLayers.dialog || 0
         showTitle: false
         x: uiState.sayDialogX
         y: uiState.sayDialogY
@@ -645,10 +663,13 @@ Item {
         }
 
         Repeater {
-            model: uiState.npcInputButtons
+            id: npcInputActions
+            readonly property var entries: uiState.npcInputButtons || []
+            model: entries.length
 
             delegate: RoTextButton {
-                required property var modelData
+                required property int index
+                readonly property var modelData: npcInputActions.entries[index] || ({})
                 x: (modelData.x || 0) - uiState.npcInputX
                 y: (modelData.y || 0) - uiState.npcInputY
                 width: modelData.width || 0
@@ -661,6 +682,7 @@ Item {
 
     RoFrame {
         objectName: "disconnectChooser"
+        z: root.windowLayers.chooser || 0
         showTitle: false
         x: uiState.chooseMenuX
         y: uiState.chooseMenuY
@@ -704,7 +726,7 @@ Item {
         height: uiState.itemShopHeight
         visible: uiState.itemShopVisible
         objectName: "itemShopWindow"
-        z: uiState.itemShopData.layer || 40
+        z: uiState.itemShopData.layer || 0
         RoWindowTitle {
             id: itemShopCaptionLabel
             text: uiState.itemShopData.title || uiState.itemShopTitle
@@ -845,7 +867,7 @@ Item {
         height: uiState.itemPurchaseHeight
         visible: uiState.itemPurchaseVisible
         objectName: "itemPurchaseWindow"
-        z: uiState.itemPurchaseData.layer || 40
+        z: uiState.itemPurchaseData.layer || 0
         RoWindowTitle {
             id: itemPurchaseCaptionLabel
             text: uiState.itemPurchaseData.title || ""
@@ -992,10 +1014,13 @@ Item {
         }
 
         Repeater {
-            model: uiState.itemPurchaseButtons
+            id: purchaseActions
+            readonly property var entries: uiState.itemPurchaseButtons || []
+            model: entries.length
 
             delegate: RoTextButton {
-                required property var modelData
+                required property int index
+                readonly property var modelData: purchaseActions.entries[index] || ({})
                 x: (modelData.x || 0) - uiState.itemPurchaseX
                 y: (modelData.y || 0) - uiState.itemPurchaseY
                 width: modelData.width || 0
@@ -1017,7 +1042,7 @@ Item {
         height: uiState.itemSellHeight
         visible: uiState.itemSellVisible
         objectName: "itemSellWindow"
-        z: uiState.itemSellData.layer || 40
+        z: uiState.itemSellData.layer || 0
         RoWindowTitle {
             id: itemSellCaptionLabel
             text: uiState.itemSellData.title || ""
@@ -1155,10 +1180,13 @@ Item {
         }
 
         Repeater {
-            model: uiState.itemSellButtons
+            id: sellActions
+            readonly property var entries: uiState.itemSellButtons || []
+            model: entries.length
 
             delegate: RoTextButton {
-                required property var modelData
+                required property int index
+                readonly property var modelData: sellActions.entries[index] || ({})
                 x: (modelData.x || 0) - uiState.itemSellX
                 y: (modelData.y || 0) - uiState.itemSellY
                 width: modelData.width || 0
@@ -1178,6 +1206,7 @@ Item {
         y: uiState.shortCutY
         width: uiState.shortCutWidth
         height: uiState.shortCutHeight
+        z: root.windowLayers.shortcuts || 0
         visible: uiState.shortCutVisible
         clip: true
         Repeater {
@@ -1270,6 +1299,7 @@ Item {
         y: uiState.basicInfoY
         width: uiState.basicInfoWidth
         height: uiState.basicInfoHeight
+        z: root.windowLayers.basic || 0
         visible: uiState.basicInfoVisible
         mini: uiState.basicInfoMini
         info: uiState.basicInfoData
@@ -1278,6 +1308,7 @@ Item {
     RoStatus {
         x: uiState.statusX; y: uiState.statusY
         width: uiState.statusWidth; height: uiState.statusHeight
+        z: root.windowLayers.status || 0
         visible: uiState.statusVisible
         mini: uiState.statusMini
         info: uiState.statusData
@@ -1360,17 +1391,13 @@ Item {
             icon: "filter"; titleControl: true
         }
         RoChatContent {
+            id: mainChatContent
             historyColor: chatWindowChrome.historyColor
             x: 0; y: 0; width: parent.width; height: parent.height
             fontPixelSize: chatWindowChrome.chatFontSize
             sourceRects: chatWindowChrome.chatUi.sourceRects || ({})
             expanded: chatWindowChrome.chatUi.expanded !== false
         }
-    }
-
-    Item {
-        id: sayDialogFrontLayer
-        anchors.fill: parent
     }
 
     RoMenuSurface {
@@ -1457,10 +1484,12 @@ Item {
             }
         }
         Repeater {
-            model: chatSettings.controls.smaller ? [chatSettings.controls.smaller, chatSettings.controls.larger] : []
+            id: chatSizeButtons
+            readonly property var entries: chatSettings.controls.smaller ? [chatSettings.controls.smaller, chatSettings.controls.larger] : []
+            model: entries.length
             delegate: RoTextButton {
                 required property int index
-                required property var modelData
+                readonly property var modelData: chatSizeButtons.entries[index] || ({})
                 x: modelData.x; y: modelData.y; width: modelData.width; height: modelData.height
                 label: index === 0 ? "-" : "+"
                 enabled: index === 0 ? chatSettings.sizePx > 11 : chatSettings.sizePx < 18
@@ -1490,7 +1519,7 @@ Item {
         }
     }
 
-    RoMinimap {}
+    RoMinimap { z: root.windowLayers.map || 0 }
 
     Item {
         objectName: "statusIconGroup"
@@ -1702,6 +1731,7 @@ Item {
         y: uiState.storageY
         width: uiState.storageWidth
         height: uiState.storageHeight
+        z: root.windowLayers.storage || 0
         visible: uiState.storageVisible
         RoWindowTitle {
             id: storageCaptionLabel
@@ -1875,6 +1905,7 @@ Item {
     RoEquipment {
         x: uiState.equipX; y: uiState.equipY
         width: uiState.equipWidth; height: uiState.equipHeight
+        z: root.windowLayers.equip || 0
         visible: uiState.equipVisible
         mini: uiState.equipMini
         info: uiState.equipData
@@ -2124,6 +2155,7 @@ Item {
 
     RoFrame {
         objectName: "partySetupPanel"
+        z: root.windowLayers.party || 0
         titleLabel: partySetupCaptionLabel
         x: uiState.partySetupX
         y: uiState.partySetupY
@@ -2155,10 +2187,13 @@ Item {
         }
 
         Repeater {
-            model: uiState.partySetupData.helpIcons || []
+            id: partyHelpButtons
+            readonly property var entries: uiState.partySetupData.helpIcons || []
+            model: entries.length
 
             delegate: RoChromeButton {
-                required property var modelData
+                required property int index
+                readonly property var modelData: partyHelpButtons.entries[index] || ({})
                 x: (modelData.x || 0) - uiState.partySetupX
                 y: (modelData.y || 0) - uiState.partySetupY
                 width: modelData.width || 0
@@ -2206,10 +2241,13 @@ Item {
         }
 
         Repeater {
-            model: uiState.partySetupData.buttons || []
+            id: partySetupButtons
+            readonly property var entries: uiState.partySetupData.buttons || []
+            model: entries.length
 
             delegate: RoChromeButton {
-                required property var modelData
+                required property int index
+                readonly property var modelData: partySetupButtons.entries[index] || ({})
                 x: (modelData.x || 0) - uiState.partySetupX
                 y: (modelData.y || 0) - uiState.partySetupY
                 width: modelData.width || 0
@@ -2248,6 +2286,7 @@ Item {
 
     RoFrame {
         titleLabel: partyInviteCaptionLabel
+        z: root.windowLayers.invite || 0
         x: uiState.partyInviteX
         y: uiState.partyInviteY
         width: uiState.partyInviteWidth
@@ -2284,10 +2323,13 @@ Item {
         }
 
         Repeater {
-            model: uiState.partyInviteData.buttons || []
+            id: partyInviteButtons
+            readonly property var entries: uiState.partyInviteData.buttons || []
+            model: entries.length
 
             delegate: RoChromeButton {
-                required property var modelData
+                required property int index
+                readonly property var modelData: partyInviteButtons.entries[index] || ({})
                 x: (modelData.x || 0) - uiState.partyInviteX
                 y: (modelData.y || 0) - uiState.partyInviteY
                 width: modelData.width || 0
@@ -2303,6 +2345,7 @@ Item {
         x: uiState.skillListX; y: uiState.skillListY
         width: visible ? uiState.skillListWidth : (tree.windowWidth || 0)
         height: visible ? uiState.skillListHeight : (tree.windowHeight || 0)
+        z: root.windowLayers.skills || 0
         visible: uiState.skillListVisible && !!uiState.skillListData.treeMode
         tree: uiState.skillTreeView
         hoverInfo: uiState.skillTreeHover
@@ -2314,6 +2357,7 @@ Item {
         y: uiState.skillListY
         width: uiState.skillListWidth
         height: uiState.skillListHeight
+        z: root.windowLayers.skills || 0
         visible: uiState.skillListVisible && !uiState.skillListData.treeMode
         RoWindowTitle {
             id: skillListCaptionLabel
@@ -2322,10 +2366,13 @@ Item {
         }
 
         Repeater {
-            model: uiState.skillListData.systemButtons || []
+            id: skillTitleButtons
+            readonly property var entries: uiState.skillListData.systemButtons || []
+            model: entries.length
 
             delegate: RoChromeButton {
-                required property var modelData
+                required property int index
+                readonly property var modelData: skillTitleButtons.entries[index] || ({})
                 x: (modelData.x || 0) - uiState.skillListX
                 y: (modelData.y || 0) - uiState.skillListY
                 width: modelData.width || 0
@@ -2467,10 +2514,13 @@ Item {
         }
 
         Repeater {
-            model: uiState.skillListData.bottomButtons || []
+            id: skillBottomButtons
+            readonly property var entries: uiState.skillListData.bottomButtons || []
+            model: entries.length
 
             delegate: RoChromeButton {
-                required property var modelData
+                required property int index
+                readonly property var modelData: skillBottomButtons.entries[index] || ({})
                 x: modelData.x - uiState.skillListX
                 y: modelData.y - uiState.skillListY
                 width: modelData.width
@@ -2485,13 +2535,12 @@ Item {
 
     RoFrame {
         id: itemObtain
-        parent: root
+        parent: uiLayer
         objectName: "itemObtainWindow"
         property var noticeData: uiState.itemObtainData
-        x: (noticeData.x || 0)*root.uiScale; y: (noticeData.y || 0)*root.uiScale
+        x: (noticeData.x || 0); y: (noticeData.y || 0)
         width: noticeData.width || 180; height: 32
-        scale: root.uiScale; transformOrigin: Item.TopLeft
-        visible: !!noticeData.visible; z: noticeData.layer || 40
+        visible: !!noticeData.visible; z: noticeData.layer || 0
         showTitle: false
         Image {
             objectName: "itemObtainIcon"
@@ -2535,15 +2584,13 @@ Item {
         readonly property string namePrefix: card ? "cardInfo" : "itemInfo"
         // Commerce is a root sibling. Keep this popup above its panels while
         // retaining the native UI coordinate scale.
-        parent: root
-        x: detailPanel.logicalX * root.uiScale
-        y: detailPanel.logicalY * root.uiScale
-        scale: root.uiScale
-        transformOrigin: Item.TopLeft
+        parent: uiLayer
+        x: detailPanel.logicalX
+        y: detailPanel.logicalY
         width: detailPanel.logicalWidth
         height: detailPanel.logicalHeight
         visible: detailPanel.presented
-        z: detailPanel.detailData.layer || 40
+        z: detailPanel.detailData.layer || 0
         objectName: detailPanel.namePrefix+"Window"
         showTitle: false
         RoChromeButton {
@@ -2743,7 +2790,7 @@ Item {
         width: uiState.skillDescribeWidth
         height: uiState.skillDescribeHeight
         visible: uiState.skillDescribeVisible
-        z: uiState.skillDescribeData.layer || 40
+        z: uiState.skillDescribeData.layer || 0
         RoWindowTitle {
             id: skillDescribeCaptionLabel
             text: uiState.skillDescribeData.title || "Skill Information"
@@ -2891,16 +2938,14 @@ Item {
     RoFrame {
         objectName: "itemCollectionWindow"
         // Share the detail windows' parent so native focus order controls stacking.
-        parent: root
+        parent: uiLayer
         titleLabel: itemCollectionCaptionLabel
-        x: uiState.itemCollectionX * root.uiScale
-        y: uiState.itemCollectionY * root.uiScale
-        scale: root.uiScale
-        transformOrigin: Item.TopLeft
+        x: uiState.itemCollectionX
+        y: uiState.itemCollectionY
         width: uiState.itemCollectionWidth
         height: uiState.itemCollectionHeight
         visible: uiState.itemCollectionVisible
-        z: uiState.itemCollectionData.layer || 40
+        z: uiState.itemCollectionData.layer || 0
         RoWindowTitle {
             id: itemCollectionCaptionLabel
             text: uiState.itemCollectionData.title || "Card illustration"
@@ -2947,7 +2992,7 @@ Item {
         width: uiState.itemIdentifyWidth
         height: uiState.itemIdentifyHeight
         visible: uiState.itemIdentifyVisible
-        z: 43
+        z: root.windowLayers.identify || 0
         RoWindowTitle {
             id: itemIdentifyCaptionLabel
             text: uiState.itemIdentifyData.title || "Identify Item"
@@ -3086,7 +3131,7 @@ Item {
         width: uiState.skillSelectWidth
         height: uiState.skillSelectHeight
         visible: uiState.skillSelectVisible
-        z: 44
+        z: root.windowLayers.choice || 0
         RoWindowTitle {
             id: skillSelectCaptionLabel
             text: uiState.skillSelectData.title || "Select"
@@ -3281,7 +3326,7 @@ Item {
         width: uiState.itemCompositionWidth
         height: uiState.itemCompositionHeight
         visible: uiState.itemCompositionVisible
-        z: 43
+        z: root.windowLayers.composition || 0
         RoWindowTitle {
             id: itemCompositionCaptionLabel
             text: uiState.itemCompositionData.title || "Compound Item"
@@ -3417,7 +3462,7 @@ Item {
         anchors.fill: parent; z: 89; color: theme.modalScrim
         visible: uiState.loginPanelVisible && uiState.optionVisible
     }
-    RoOptions {}
+    RoOptions { z: uiState.loginPanelVisible ? 90 : (root.windowLayers.options || 0) }
 
     GameplayPopup {
         showTitle: false
@@ -3427,7 +3472,7 @@ Item {
         height: uiState.shopChoiceHeight
         visible: uiState.shopChoiceVisible
         objectName: "shopChoiceWindow"
-        z: 60
+        z: root.windowLayers.shopChoice || 0
         RoLabel {
             x: 12
             y: 10
@@ -3450,11 +3495,14 @@ Item {
         }
 
         Repeater {
-            model: uiState.shopChoiceButtons
+            id: shopActions
+            readonly property var entries: uiState.shopChoiceButtons || []
+            model: entries.length
 
             delegate: RoChromeButton {
                 systemInk: theme.ink
-                required property var modelData
+                required property int index
+                readonly property var modelData: shopActions.entries[index] || ({})
                 x: modelData.x - uiState.shopChoiceX
                 y: modelData.y - uiState.shopChoiceY
                 width: modelData.width
@@ -3671,6 +3719,7 @@ Item {
         delegate: Item {
             required property int index
             readonly property var modelData: histories.windows[index] || ({})
+            property alias transcriptItem: detachedTranscript
             readonly property point origin: modelData.kind === 1 ? uiState.detachedBattlePosition : uiState.detachedChatPosition
             objectName: "detachedChatHistory" + modelData.kind
             parent: uiLayer
@@ -3706,19 +3755,13 @@ Item {
                 x: bounds.x || 0; y: bounds.y || 0
                 width: bounds.width || 0; height: bounds.height || 0
                 clip: true
-                Repeater {
-                    model: (detachedViewport.history.rows || []).length
-                    delegate: RoLabel {
-                        required property int index
-                        readonly property var modelData: (detachedViewport.history.rows || [])[index] || ({})
-                        objectName: "detachedChatRow" + detachedViewport.history.kind + "_" + index
-                        x: theme.textInset; y: index * 14 + 3
-                        width: Math.max(0, detachedViewport.width - 2*x - (detachedViewport.history.scrollVisible ? 13 : 0))
-                        height: 18
-                        text: modelData.text; color: modelData.color
-                        font.family: theme.fontFamily; font.pixelSize: 12
-                        textFormat: Text.PlainText; wrapMode: Text.NoWrap; clip: true
-                    }
+                RoChatTranscript {
+                    id: detachedTranscript
+                    anchors.fill: parent
+                    anchors.rightMargin: detachedViewport.history.scrollVisible ? 13 : 0
+                    entries: detachedViewport.history.rows || []
+                    rowPrefix: "detachedChatRow" + detachedViewport.history.kind + "_"
+                    fontPixelSize: 12
                 }
             }
             RoSourceScrollBar {
@@ -3805,16 +3848,20 @@ Item {
     RoQuestJournal { parent: uiLayer; journal: (uiState.chatWindowUi || {}).questJournal || ({}) }
     Repeater {
         parent: uiLayer
-        model: (uiState.chatWindowUi || {}).companionStatus || []
-        delegate: RoCompanionStatus { required property var modelData; status: modelData }
+        id: companionPanels
+        readonly property var entries: (uiState.chatWindowUi || {}).companionStatus || []
+        model: entries.length
+        delegate: RoCompanionStatus { required property int index; status: companionPanels.entries[index] || ({}) }
     }
     Repeater {
         parent: uiLayer
-        model: (uiState.chatWindowUi || {}).companionSkillLists || []
-        delegate: RoCompanionSkillList { required property var modelData; list: modelData }
+        id: companionSkillPanels
+        readonly property var entries: (uiState.chatWindowUi || {}).companionSkillLists || []
+        model: entries.length
+        delegate: RoCompanionSkillList { required property int index; list: companionSkillPanels.entries[index] || ({}) }
     }
-    RoPetEggList { parent: root; uiScale: root.uiScale; eggData: (uiState.chatWindowUi || {}).petEgg || ({}) }
-    RoPetTaming { parent: root; uiScale: root.uiScale; tamingData: (uiState.chatWindowUi || {}).petTaming || ({}) }
+    RoPetEggList { parent: uiLayer; eggData: (uiState.chatWindowUi || {}).petEgg || ({}) }
+    RoPetTaming { parent: uiLayer; tamingData: (uiState.chatWindowUi || {}).petTaming || ({}) }
     RoChatRoomEntries { parent: uiLayer; titleItems: (uiState.chatWindowUi || {}).roomTitles || []; passwordData: (uiState.chatWindowUi || {}).roomPassword || ({}) }
     RoChatRoom { parent: uiLayer; roomData: (uiState.chatWindowUi || {}).room || ({}) }
     RoWhisperWindows { parent: uiLayer; windows: (uiState.chatWindowUi || {}).whisperWindows || [] }

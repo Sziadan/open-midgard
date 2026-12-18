@@ -1,4 +1,5 @@
 #include "world/MapAssets.h"
+#include "ActorSpriteDepth.h"
 #include "RagEffect.h"
 #include <array>
 #include "world/SpritePixels.h"
@@ -52,19 +53,24 @@ constexpr float kEffectSpriteDepthBias = 0.0002f;
 constexpr float kGroundVisualDepthBias = 0.0006f;
 thread_local float g_groundVisualDepthBias = 0.0f;
 thread_local float g_groundVisualDepthOffset = 0.0f;
+thread_local float g_groundVisualDepthScale = 1.0f;
 struct GroundVisualDepthScope {
     float previous;
     float previousWorldOffset;
-    explicit GroundVisualDepthScope(bool groundVisual, float worldDepthOffset = 0.0f)
-        : previous(g_groundVisualDepthBias), previousWorldOffset(g_groundVisualDepthOffset)
+    float previousScale;
+    explicit GroundVisualDepthScope(bool groundVisual, float worldDepthOffset = 0.0f, float depthScale = 1.0f)
+        : previous(g_groundVisualDepthBias), previousWorldOffset(g_groundVisualDepthOffset),
+          previousScale(g_groundVisualDepthScale)
     {
         g_groundVisualDepthBias = groundVisual ? kGroundVisualDepthBias : 0.0f;
         g_groundVisualDepthOffset = worldDepthOffset;
+        g_groundVisualDepthScale = depthScale;
     }
     ~GroundVisualDepthScope()
     {
         g_groundVisualDepthBias = previous;
         g_groundVisualDepthOffset = previousWorldOffset;
+        g_groundVisualDepthScale = previousScale;
     }
 };
 
@@ -258,7 +264,9 @@ bool ProjectPoint(const vector3d& point, const matrix& viewMatrix, tlvertex3d* o
     const float depth = (1500.0f / (1500.0f - kNearPlane)) * ((1.0f / oow) - kNearPlane) * oow;
     const float worldDepthBias = (1500.0f / (1500.0f - kNearPlane)) * kNearPlane
         * g_groundVisualDepthOffset * oow * oow;
-    outVertex->z = (std::min)(1.0f, (std::max)(0.0f, depth - g_groundVisualDepthBias - worldDepthBias));
+    outVertex->z = g_groundVisualDepthScale != 1.0f
+        ? ActorSpriteDepth(oow * g_groundVisualDepthScale, g_groundVisualDepthOffset)
+        : (std::min)(1.0f, (std::max)(0.0f, depth - g_groundVisualDepthBias - worldDepthBias));
     outVertex->oow = oow;
     outVertex->specular = 0xFF000000u;
     return std::isfinite(outVertex->x) && std::isfinite(outVertex->y) && std::isfinite(outVertex->z);
@@ -13551,7 +13559,10 @@ void CEffectPrim::Render(matrix* viewMatrix)
         || m_type == PP_PORTAL
         || m_type == PP_HEAL || m_type == PP_HEAL_LOW
         || (m_type == PP_3DCIRCLE && std::fabs(m_latitude - 90.0f) <= 0.5f),
-        level99GroundRing ? 0.5f : 0.0f);
+        // Preserve the raised ring's projection, but place its depth
+        // between the ground shadow (0.1) and the sprite's toes (0.5).
+        level99GroundRing ? 0.2f : 0.0f,
+        level99GroundRing ? GroundRingDepthScale(m_pos.y - g_renderer.m_eyePos.y, m_gi[0].height[0]) : 1.0f);
 
     if ((!m_master && m_type != PP_3DTEXTURE_NOMASTER && m_type != PP_MAPPARTICLE
         && m_type != PP_PEONG && m_type != PP_PEONGUP

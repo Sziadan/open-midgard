@@ -12060,6 +12060,28 @@ bool SendAdoptionPacket(u8 opcode, u32 first, u32 second = 0, bool accepted = fa
 }
 }
 
+bool CGameMode::SupportsPartyLeaderTransfer()
+{
+    // CZ_PARTY_CHANGE_LEADER was added on 2009-06-03.
+    return ro::net::GetActivePacketProfile().id == ro::net::PacketVersionId::PacketVer20100623;
+}
+
+bool CGameMode::RequestPartyMemberAction(u32 accountId, const std::string& name, bool promote)
+{
+    if (!accountId || accountId == g_session.m_aid || !g_session.m_amIPartyMaster || name.empty()) return false;
+    const auto& roster = g_session.GetPartyList();
+    const auto target = std::find_if(roster.begin(), roster.end(), [&](const FRIEND_INFO& member) {
+        return member.isValid && member.AID == accountId && member.characterName == name && member.role != 0;
+    });
+    if (target == roster.end()) return false;
+    if (!promote) return RequestRemovePartyMember(accountId, name.c_str());
+    if (target->state != 0 || !SupportsPartyLeaderTransfer()) return false;
+
+    const u8 packet[] = {0xda, 0x07, static_cast<u8>(accountId), static_cast<u8>(accountId >> 8),
+        static_cast<u8>(accountId >> 16), static_cast<u8>(accountId >> 24)};
+    return CRagConnection::instance()->SendPacket(reinterpret_cast<const char*>(packet), sizeof(packet));
+}
+
 bool CGameMode::OpenPlayerContextMenu(u32 targetAid, const std::string& targetName, int x, int y)
 {
     const auto* actor = m_world ? m_world->GetGameActorByAID(targetAid) : nullptr;
@@ -12262,7 +12284,10 @@ void CGameMode::OnExit() {
     }
     m_canRotateView = 0;
     SaveCameraStateForMap(*this);
+    // The global world outlives this mode, including the return to character selection.
+    if (m_world && m_world->m_curMode == this) m_world->m_curMode = nullptr;
     delete m_view;
+    m_view = nullptr;
     if (m_world) {
         m_world->ClearBackgroundObjects();
         m_world->ClearFixedObjects();
@@ -12272,7 +12297,6 @@ void CGameMode::OnExit() {
         SetRect(&m_world->m_rootNode.m_attrArea, 0, 0, 0, 0);
     }
     m_world = nullptr;
-    m_view = nullptr;
     m_mousePointer = nullptr;
     m_sentLoadEndAck = 0;
     m_isLeftButtonHeld = 0;
