@@ -292,7 +292,10 @@ bool GetGroundItemScreenRect(const matrix& viewMatrix,
         && cache.screenScale == g_renderer.m_screenXFactor
         && cache.width == item.m_billboardTextureWidth && cache.height == item.m_billboardTextureHeight
         && cache.anchorX == item.m_billboardAnchorX && cache.anchorY == item.m_billboardAnchorY
-        && EqualRect(&cache.opaque, &item.m_billboardOpaqueBounds)
+        && cache.opaque.left == item.m_billboardOpaqueBounds.left
+        && cache.opaque.top == item.m_billboardOpaqueBounds.top
+        && cache.opaque.right == item.m_billboardOpaqueBounds.right
+        && cache.opaque.bottom == item.m_billboardOpaqueBounds.bottom
         && std::memcmp(cache.view.m, viewMatrix.m, sizeof(viewMatrix.m)) == 0;
     if (!current) {
         tlvertex3d projectedBase{};
