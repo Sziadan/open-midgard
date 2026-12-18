@@ -4,6 +4,7 @@
 #include "Commerce.h"
 #include "ui/UIWindowMgr.h"
 #include "ui/UILoginWnd.h"
+#include "ui/UIChatRoomSettingsWnd.h"
 #include "ui/UIMakeCharWnd.h"
 #include "ui/UISelectCharWnd.h"
 #include "ui/UIWaitWnd.h"
@@ -26,6 +27,7 @@
 #include "audio/Audio.h"
 #include "session/Session.h"
 #include "res/Sprite.h"
+#include "res/SpriteUpscale.h"
 #include "res/ActRes.h"
 #include "render/DC.h"
 #include "qtui/QtUiRuntime.h"
@@ -474,14 +476,18 @@ void ShowLoginErrorDialog(const char* message)
         return;
     }
 
-    ErrorMsg(message);
+    if (g_windowMgr.m_modalWindow) return;
+    g_windowMgr.ShowOkMessage(message);
+    if (auto* box = g_windowMgr.m_roomMessageBox) {
+        box->ConfigureLoginError();
+    }
 }
 
 // Ref/LoginMode.cpp:996, 1139, 1629: every failed Connect() shows
 // MsgStr(MSI_SERVER_CONNECTION_FAILED) before returning to the login screen.
 // The rebuilt client adds the address and the socket reason so a wrong
 // char_ip/map_ip in the server config is visible without reading the log.
-void ShowConnectionFailedDialog(const char* serverKind)
+std::string ConnectionFailureText(const char* serverKind)
 {
     const char* reason = CRagConnection::instance()->GetLastConnectError();
     char message[512] = {};
@@ -494,7 +500,7 @@ void ShowConnectionFailedDialog(const char* serverKind)
     } else {
         std::snprintf(message, sizeof(message), "Failed to connect to the %s.", serverKind);
     }
-    ShowLoginErrorDialog(message);
+    return message;
 }
 
 u8 GetAccountType()
@@ -955,6 +961,13 @@ std::uint64_t ComputeLoginUiStateToken(int clientWidth, int clientHeight)
     HashTokenValue(&hash, static_cast<std::uint64_t>(clientHeight));
     HashTokenString(&hash, g_windowMgr.m_loadedWallpaperPath);
     HashTokenString(&hash, g_windowMgr.GetLoginStatus());
+    if (const auto* box = g_windowMgr.m_roomMessageBox) {
+        HashTokenString(&hash, box->GetText());
+        HashTokenValue(&hash, box->m_x);
+        HashTokenValue(&hash, box->m_y);
+        HashTokenValue(&hash, box->IsPressed());
+        HashTokenValue(&hash, box->ScrollOffset());
+    }
     HashTokenValue(&hash, static_cast<std::uint64_t>(GetSelectedClientInfoIndex()));
     if (g_windowMgr.m_selectServerWnd && g_windowMgr.m_selectServerWnd->m_show != 0) {
         HashTokenValue(&hash, static_cast<std::uint64_t>(g_windowMgr.m_selectServerWnd->GetHoverIndex()));
@@ -1423,8 +1436,10 @@ CLoginMode::~CLoginMode() {
 }
 
 void CLoginMode::OnInit(const char* worldName) {
+    WarmSpriteFilter();
     (void)worldName;
 
+    m_pendingLoginError.clear();
     m_deferredLoginErrorDialog = AdoptPendingLoginStatus(m_deferredLoginStatus);
     m_loopCond = 1;
     m_isConnected = 0;
@@ -1485,6 +1500,7 @@ void CLoginMode::OnExit() {
 }
 
 int CLoginMode::OnRun() {
+    WarmSpriteFilter();
     if (m_nextSubMode != -1) {
         const int nextSubMode = m_nextSubMode;
         DbgLog("[Login] switching state %d -> %d\n", m_subMode, nextSubMode);
@@ -1542,7 +1558,7 @@ void CLoginMode::OnUpdate() {
                 : "Server closed the connection.";
             DbgLog("[Login] connection dropped in submode %d\n", m_subMode);
             SetLoginStatus(message);
-            ShowLoginErrorDialog(message);
+            m_pendingLoginError = message;
             m_deferredLoginStatus = message;
             m_isConnected = 0;
             m_zoneEntrySentAt.reset();
@@ -2146,7 +2162,7 @@ void CLoginMode::OnChangeState(int newState) {
         const std::string stableStatus = ConsumeDeferredLoginStatus(m_deferredLoginStatus, normalStatus);
         SetLoginStatus(stableStatus.c_str());
         if (std::exchange(m_deferredLoginErrorDialog, false)) {
-            ShowLoginErrorDialog(stableStatus.c_str());
+            m_pendingLoginError = stableStatus;
         }
         break;
     }
@@ -2160,7 +2176,7 @@ void CLoginMode::OnChangeState(int newState) {
         if (!OpenAccountConnection()) {
             CRagConnection::instance()->Disconnect();
             SetLoginStatus("Login: account server connection failed.");
-            ShowConnectionFailedDialog("account server");
+            m_pendingLoginError = ConnectionFailureText("account server");
             m_nextSubMode = LoginSubMode_Login;
             break;
         }
@@ -2217,7 +2233,7 @@ void CLoginMode::OnChangeState(int newState) {
         if (!m_isConnected) {
             CRagConnection::instance()->Disconnect();
             SetLoginStatus("Login: char server connection failed.");
-            ShowConnectionFailedDialog("char server");
+            m_pendingLoginError = ConnectionFailureText("char server");
             m_nextSubMode = LoginSubMode_Login;
             break;
         }
@@ -2348,7 +2364,7 @@ void CLoginMode::OnChangeState(int newState) {
         if (!m_isConnected) {
             CRagConnection::instance()->Disconnect();
             SetLoginStatus("Login: zone server connection failed.");
-            ShowConnectionFailedDialog("zone server");
+            m_pendingLoginError = ConnectionFailureText("zone server");
             m_nextSubMode = LoginSubMode_Login;
             break;
         }
@@ -2367,7 +2383,7 @@ void CLoginMode::OnChangeState(int newState) {
             CRagConnection::instance()->Disconnect();
             m_isConnected = 0;
             SetLoginStatus("Login: failed to build zone-entry packet.");
-            ShowConnectionFailedDialog("zone entry");
+            m_pendingLoginError = ConnectionFailureText("zone entry");
             m_nextSubMode = LoginSubMode_Login;
             break;
         }
@@ -2383,7 +2399,7 @@ void CLoginMode::OnChangeState(int newState) {
             CRagConnection::instance()->Disconnect();
             m_isConnected = 0;
             SetLoginStatus("Login: zone-entry request send failed.");
-            ShowConnectionFailedDialog("zone server");
+            m_pendingLoginError = ConnectionFailureText("zone server");
             m_nextSubMode = LoginSubMode_Login;
             break;
         }
@@ -2415,6 +2431,14 @@ void CLoginMode::OnChangeState(int newState) {
         g_windowMgr.MakeWindow(UIWindowMgr::WID_LOGINWND);
         SetLoginStatus("Login: sub-mode not implemented.");
         break;
+    }
+
+    // A failed connection can immediately schedule another state. Wait for
+    // the destination screen so RemoveAllWindows cannot discard the modal.
+    if ((newState == LoginSubMode_Login || newState == LoginSubMode_CharSelect)
+        && !m_pendingLoginError.empty()) {
+        ShowLoginErrorDialog(m_pendingLoginError.c_str());
+        m_pendingLoginError.clear();
     }
 }
 
@@ -2667,7 +2691,7 @@ void CLoginMode::ReturnToSignIn(const char* message)
 void CLoginMode::FailZoneEntry(const char* message)
 {
     ReturnToSignIn(message);
-    ShowLoginErrorDialog(message);
+    m_pendingLoginError = message;
 }
 
 void CLoginMode::BeginCharacterServerEntry()
@@ -3182,7 +3206,7 @@ void CLoginMode::OnRefuseLogin(const std::vector<u8>& raw)
     DbgLog("[Login] AC_REFUSE_LOGIN: code=%d\n", (int)code);
     SetLoginStatus(message.c_str());
     m_deferredLoginStatus = message;
-    ShowLoginErrorDialog(message.c_str());
+    m_pendingLoginError = message;
     CRagConnection::instance()->Disconnect();
     m_isConnected = 0;
     m_nextSubMode = LoginSubMode_Login;
@@ -3567,7 +3591,7 @@ void CLoginMode::OnRefuseChar(const std::vector<u8>& raw)
     if (code == 1) message = "Character server account ID mismatch. Sign in again to retry.";
     DbgLog("[Login] HC_REFUSE_ENTER: code=%d\n", (int)code);
     ReturnToSignIn(message.c_str());
-    ShowLoginErrorDialog(message.c_str());
+    m_pendingLoginError = message;
 }
 
 // ---------------------------------------------------------------------------
@@ -3650,7 +3674,7 @@ void CLoginMode::OnRefuseMakeChar(const std::vector<u8>& raw)
     SetLoginStatus(msg);
     m_deferredLoginStatus = msg;
     m_characterSlotToShow = m_selectedCharSlot;
-    ShowLoginErrorDialog(msg);
+    m_pendingLoginError = msg;
     m_nextSubMode = LoginSubMode_CharSelect;
 }
 
@@ -3860,7 +3884,7 @@ void CLoginMode::OnRefuseDeleteChar(const std::vector<u8>& raw)
     m_deferredLoginStatus = message;
     SetLoginStatus(m_deferredLoginStatus.c_str());
     m_nextSubMode = LoginSubMode_CharSelect;
-    ShowLoginErrorDialog(message.c_str());
+    m_pendingLoginError = message;
 }
 
 // ---------------------------------------------------------------------------
@@ -3897,7 +3921,11 @@ void CLoginMode::OnNotifyZonesvr(const std::vector<u8>& raw)
     m_characterRequest = CharacterRequest::None;
     g_session.SetSelectedCharacterAppearance(m_charInfo[m_selectedCharIndex]);
     g_session.LoadSkillUseLevels(m_charInfo[m_selectedCharIndex].CharNum);
-    g_session.InvalidatePartyPositions();
+    // A validated character selection starts a new social session. An unpartied
+    // character may never receive a roster. Map transfers bypass this handler.
+    g_session.ClearFriend();
+    g_session.ClearParty();
+    g_session.m_partyBookingRegistrationPending = false;
     g_session.m_gid = gid;
     g_session.m_localGuild = {};
     g_session.m_guildWindow = {};
@@ -3952,7 +3980,7 @@ void CLoginMode::OnDisconnectMsg(const std::vector<u8>& raw)
         ? kMapServerUnavailableLoginStatus : FormatLoginDisconnectMessage(raw);
     DbgLog("[Login] SC_NOTIFY_BAN: code=%d\n", (int)code);
     ReturnToSignIn(message.c_str());
-    ShowLoginErrorDialog(message.c_str());
+    m_pendingLoginError = message;
 }
 
 std::string CLoginMode::FormatLoginDisconnectMessage(const std::vector<u8>& packet)
@@ -3979,5 +4007,5 @@ void CLoginMode::OnNotifyError(const std::vector<u8>& raw)
            dialogText);
 
     ReturnToSignIn(dialogText);
-    ShowLoginErrorDialog(dialogText);
+    m_pendingLoginError = dialogText;
 }

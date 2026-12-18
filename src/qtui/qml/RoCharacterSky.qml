@@ -4,6 +4,7 @@ Item {
     RoTheme { id: theme }
     property bool highlighted: true
     property bool occupied: true
+    readonly property real groundY: 2 + (height - 4) * 112 / 133
     Rectangle {
         anchors.fill: parent; anchors.margins: highlighted ? 2 : 1; radius: 7
         gradient: Gradient {
@@ -13,6 +14,9 @@ Item {
         }
     }
     Canvas {
+        // A hidden preview can already have its final size when shown.
+        // In that case there is no resize to trigger the initial paint.
+        onVisibleChanged: if (visible && available) requestPaint()
         x: 2; y: 2; width: (parent.width - 4) * 2; height: (parent.height - 4) * 2; scale: 0.5; transformOrigin: Item.TopLeft
         opacity: highlighted ? 1 : occupied ? 0.65 : 0.35
         onPaint: {

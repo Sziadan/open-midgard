@@ -2,6 +2,7 @@
 #include "UISkillDescribeWnd.h"
 
 #include "UIWindowMgr.h"
+#include "NpcDialogColoredText.h"
 #include "session/Session.h"
 #include "skill/Skill.h"
 
@@ -11,6 +12,9 @@
 #include <QImage>
 #include <QPainter>
 #include <QString>
+#include <QTextDocument>
+#include <QTextOption>
+#include <cmath>
 #endif
 
 #include <algorithm>
@@ -19,12 +23,13 @@
 
 namespace {
 constexpr int kWindowWidth = 292;
-constexpr int kWindowHeight = 220;
+constexpr int kWindowHeight = 268;
 constexpr int kTitleBarHeight = uiMetrics::titleHeight;
 constexpr int kCloseButtonSize = 12;
-constexpr int kPadding = 8;
+constexpr int kPadding = 10;
 constexpr int kIconBoxSize = 52;
-constexpr int kDescriptionTop = 88;
+// Leave the gap below the skill details outside the scrollable viewport.
+constexpr int kDescriptionTop = 92;
 constexpr int kDescriptionScrollBarWidth = 10;
 constexpr int kDescriptionScrollBarGap = 4;
 constexpr int kDescriptionWheelStep = 24;
@@ -120,36 +125,43 @@ void DrawWrappedTextRect(HDC hdc, const RECT& rect, const std::string& text, COL
 #endif
 }
 
-int MeasureWrappedTextHeight(HDC hdc, int width, const std::string& text)
+struct DescriptionSize {
+    int width;
+    int height;
+};
+
+DescriptionSize MeasureDescription(HDC hdc, const std::string& text)
 {
-    if (width <= 0 || text.empty()) {
-        return 0;
-    }
+    if (text.empty()) return {};
 
 #if RO_ENABLE_QT6_UI
+    (void)hdc;
     QFont font(QStringLiteral("Segoe UI"));
-    font.setPixelSize(11);
-    font.setStyleStrategy(QFont::NoAntialias);
-    const QRect bounds = QFontMetrics(font).boundingRect(
-        QRect(0, 0, width, 16384),
-        Qt::AlignLeft | Qt::AlignTop | Qt::TextWordWrap,
-        QString::fromLocal8Bit(text.c_str()));
-    if (bounds.height() > 0) {
-        return bounds.height();
-    }
-#endif
-
-#if RO_PLATFORM_WINDOWS
-    RECT calcRect{ 0, 0, width, 0 };
-    DrawTextA(hdc, text.c_str(), -1, &calcRect, DT_LEFT | DT_TOP | DT_WORDBREAK | DT_EDITCONTROL | DT_CALCRECT | DT_NOPREFIX);
-    return (std::max)(0, static_cast<int>(calcRect.bottom - calcRect.top));
+    font.setPixelSize(12);
+    // Match Qt Quick's rich-text layout. Color-only spans do not affect
+    // metrics, so measure the escaped plain copy with the same line breaks.
+    QTextDocument document;
+    document.setDefaultFont(font);
+    document.setDocumentMargin(0);
+    document.setUseDesignMetrics(true);
+    QTextOption options;
+    options.setWrapMode(QTextOption::NoWrap);
+    document.setDefaultTextOption(options);
+    QString plain = QString::fromStdString(text).toHtmlEscaped();
+    document.setHtml(plain.replace(QLatin1Char('\n'), QStringLiteral("<br>")));
+    const auto size = document.size();
+    return {static_cast<int>(std::ceil(size.width())), static_cast<int>(std::ceil(size.height()))};
+#elif RO_PLATFORM_WINDOWS
+    RECT rect{};
+    DrawTextA(hdc, text.c_str(), -1, &rect, DT_CALCRECT | DT_NOPREFIX);
+    return {static_cast<int>(rect.right), static_cast<int>(rect.bottom)};
 #else
     (void)hdc;
-    return 0;
+    return {};
 #endif
 }
 
-void DrawWrappedTextRectScrolled(HDC hdc, const RECT& rect, const std::string& text, COLORREF color, int scrollOffset, int contentHeight)
+void DrawDescriptionScrolled(HDC hdc, const RECT& rect, const std::string& text, COLORREF color, int scrollOffset, int contentHeight)
 {
     if (!hdc || text.empty() || rect.right <= rect.left || rect.bottom <= rect.top) {
         return;
@@ -164,15 +176,15 @@ void DrawWrappedTextRectScrolled(HDC hdc, const RECT& rect, const std::string& t
         QPainter painter(&image);
         painter.setRenderHint(QPainter::Antialiasing, false);
         painter.setRenderHint(QPainter::TextAntialiasing, false);
-        QFont font(QStringLiteral("MS Sans Serif"));
-        font.setPixelSize(11);
+        QFont font(QStringLiteral("Segoe UI"));
+        font.setPixelSize(12);
         font.setStyleStrategy(QFont::NoAntialias);
         painter.setFont(font);
         painter.setPen(QColor(GetRValue(color), GetGValue(color), GetBValue(color)));
         painter.drawText(
             QRect(0, -scrollOffset, width, (std::max)(height + scrollOffset, contentHeight)),
-            Qt::AlignLeft | Qt::AlignTop | Qt::TextWordWrap,
-            QString::fromLocal8Bit(text.c_str()));
+            Qt::AlignLeft | Qt::AlignTop,
+            QString::fromStdString(text));
         AlphaBlendArgbToHdc(hdc, rect.left, rect.top, width, height, pixels.data(), width, height);
         return;
     }
@@ -185,7 +197,7 @@ void DrawWrappedTextRectScrolled(HDC hdc, const RECT& rect, const std::string& t
     RECT drawRect{ rect.left, rect.top - scrollOffset, rect.right, rect.top - scrollOffset + (std::max)(viewportHeight, contentHeight) };
     SetBkMode(hdc, TRANSPARENT);
     SetTextColor(hdc, color);
-    DrawTextA(hdc, text.c_str(), -1, &drawRect, DT_LEFT | DT_TOP | DT_WORDBREAK | DT_EDITCONTROL | DT_NOPREFIX);
+    DrawTextA(hdc, text.c_str(), -1, &drawRect, DT_LEFT | DT_TOP | DT_NOPREFIX);
     RestoreDC(hdc, savedDc);
 #endif
 }
@@ -260,10 +272,10 @@ void UISkillDescribeWnd::OnDraw()
     }
 
     const DescriptionLayout descriptionLayout = GetDescriptionLayout();
-    DrawWrappedTextRectScrolled(
+    DrawDescriptionScrolled(
         hdc,
         descriptionLayout.viewportRect,
-        BuildDescriptionText(),
+        m_plainDescription,
         RGB(16, 16, 16),
         m_descriptionScrollOffset,
         descriptionLayout.contentHeight);
@@ -369,6 +381,20 @@ void UISkillDescribeWnd::StoreInfo()
 void UISkillDescribeWnd::SetSkillInfo(const PLAYER_SKILL_INFO& skillInfo, int preferredX, int preferredY)
 {
     m_skillInfo = skillInfo;
+    m_description = BuildDescriptionText();
+    m_plainDescription = SanitizeRoText(m_description);
+    // Source rows are fixed. Reserve space for wide glyphs instead of reflowing
+    // the same rows again when the scrollbar appears.
+    HDC hdc = nullptr;
+#if !RO_ENABLE_QT6_UI
+    hdc = AcquireDrawTarget();
+#endif
+    const auto size = MeasureDescription(hdc, m_plainDescription);
+    if (hdc) ReleaseDrawTarget(hdc);
+    m_contentHeight = size.height;
+    const int gutter = size.height > m_h - kDescriptionTop - kPadding
+        ? kDescriptionScrollBarGap + kDescriptionScrollBarWidth : 0;
+    Resize((std::max)(kWindowWidth, size.width + 2 * kPadding + gutter), m_h);
     m_hasSkill = skillInfo.SKID != 0;
     m_descriptionScrollOffset = 0;
     m_isDraggingDescriptionScroll = false;
@@ -381,12 +407,11 @@ void UISkillDescribeWnd::SetSkillInfo(const PLAYER_SKILL_INFO& skillInfo, int pr
         }
     }
 
-    if (m_show == 0 && !m_hasStoredPlacement) {
-        int nextX = preferredX;
-        int nextY = preferredY;
-        g_windowMgr.ClampWindowToClient(&nextX, &nextY, m_w, m_h);
-        Move(nextX, nextY);
-    }
+    const bool usePreferred = m_show == 0 && !m_hasStoredPlacement;
+    int nextX = usePreferred ? preferredX : m_x;
+    int nextY = usePreferred ? preferredY : m_y;
+    g_windowMgr.ClampWindowToClient(&nextX, &nextY, m_w, m_h);
+    Move(nextX, nextY);
     SetShow(m_hasSkill ? 1 : 0);
     Invalidate();
 }
@@ -400,12 +425,12 @@ bool UISkillDescribeWnd::GetDisplayDataForQt(DisplayData* outData) const
     outData->title = "Skill Information";
     outData->skillId = m_skillInfo.SKID;
     outData->name = SanitizeRoText(m_skillInfo.skillName.empty() ? m_skillInfo.skillIdName : m_skillInfo.skillName);
-    outData->detailLines = {
-        "Level: " + std::to_string(m_skillInfo.level) + (m_skillInfo.skillMaxLv > 0 ? (" / " + std::to_string(m_skillInfo.skillMaxLv)) : std::string()),
-        (m_skillInfo.spcost > 0 ? ("SP Cost: " + std::to_string(m_skillInfo.spcost)) : std::string("Type: Passive")),
-        (m_skillInfo.attackRange > 0 ? ("Range: " + std::to_string(m_skillInfo.attackRange)) : std::string())
-    };
-    outData->description = BuildDescriptionText();
+    outData->level = m_skillInfo.level;
+    outData->maxLevel = m_skillInfo.skillMaxLv;
+    outData->spCost = m_skillInfo.spcost;
+    outData->range = m_skillInfo.attackRange;
+    outData->passive = m_skillInfo.type == 0 && m_skillInfo.spcost == 0;
+    outData->description = m_description;
     const DescriptionLayout descriptionLayout = GetDescriptionLayout();
     outData->descriptionX = descriptionLayout.viewportRect.left;
     outData->descriptionY = descriptionLayout.viewportRect.top;
@@ -442,13 +467,12 @@ UISkillDescribeWnd::DescriptionLayout UISkillDescribeWnd::GetDescriptionLayout()
     DescriptionLayout layout{};
     layout.viewportRect = RECT{ m_x + kPadding, m_y + kDescriptionTop, m_x + m_w - kPadding, m_y + m_h - kPadding };
 
-    HDC hdc = AcquireDrawTarget();
-    const std::string descriptionText = BuildDescriptionText();
-    layout.contentHeight = MeasureWrappedTextHeight(hdc, layout.viewportRect.right - layout.viewportRect.left, descriptionText);
-    if (layout.contentHeight > (layout.viewportRect.bottom - layout.viewportRect.top)) {
-        layout.scrollBarVisible = true;
-        layout.viewportRect.right -= (kDescriptionScrollBarGap + kDescriptionScrollBarWidth);
-        layout.contentHeight = MeasureWrappedTextHeight(hdc, layout.viewportRect.right - layout.viewportRect.left, descriptionText);
+    const int viewportHeight = (std::max)(0, static_cast<int>(layout.viewportRect.bottom - layout.viewportRect.top));
+    const int gutter = kDescriptionScrollBarGap + kDescriptionScrollBarWidth;
+    layout.contentHeight = m_contentHeight;
+    layout.scrollBarVisible = m_contentHeight > viewportHeight;
+    if (layout.scrollBarVisible) {
+        layout.viewportRect.right -= gutter;
         layout.scrollTrackRect = RECT{
             layout.viewportRect.right + kDescriptionScrollBarGap,
             layout.viewportRect.top,
@@ -456,11 +480,6 @@ UISkillDescribeWnd::DescriptionLayout UISkillDescribeWnd::GetDescriptionLayout()
             layout.viewportRect.bottom
         };
     }
-    if (hdc) {
-        ReleaseDrawTarget(hdc);
-    }
-
-    const int viewportHeight = (std::max)(0, static_cast<int>(layout.viewportRect.bottom - layout.viewportRect.top));
     layout.contentHeight = (std::max)(layout.contentHeight, viewportHeight);
     layout.maxScrollOffset = (std::max)(0, layout.contentHeight - viewportHeight);
 
@@ -531,15 +550,18 @@ void UISkillDescribeWnd::UpdateInteraction(int x, int y)
 
 std::string UISkillDescribeWnd::BuildDescriptionText() const
 {
-    if (!m_skillInfo.descriptionLines.empty()) {
-        std::string text;
-        for (size_t index = 0; index < m_skillInfo.descriptionLines.size(); ++index) {
-            if (index > 0) {
-                text += '\n';
-            }
-            text += SanitizeRoText(m_skillInfo.descriptionLines[index]);
+    if (m_skillInfo.descriptionLines.empty()) return "No description available.";
+
+    std::string text;
+    bool first = true;
+    for (const auto& line : m_skillInfo.descriptionLines) {
+        if (!first) text += '\n';
+        first = false;
+        const auto rows = SplitSkillDescriptionRows(line);
+        for (size_t i = 0; i < rows.size(); ++i) {
+            if (i) text += '\n';
+            text += rows[i];
         }
-        return text;
     }
-    return "No description available.";
+    return text;
 }

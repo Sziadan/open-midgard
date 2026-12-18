@@ -1,8 +1,12 @@
 #include "Mode.h"
 #include "LoginMode.h"
 #include "GameMode.h"
+#include "MapReadAhead.h"
 #include "DebugLog.h"
 #include "core/MainLoopWatchdog.h"
+#include "core/FrameTimes.h"
+#include "world/World.h"
+#include <chrono>
 #include "qtui/QtUiRuntime.h"
 #include "render/Renderer.h"
 #include "render3d/RenderDevice.h"
@@ -254,17 +258,48 @@ void CModeMgr::Run(int startMode, const char* worldName,const ModeRunServices* s
     MainLoopWatchdogStart();
 
     MSG msg{};
+    using Clock = std::chrono::steady_clock;
+    Clock::time_point previous{};
+    ro::FrameTimes gameplay, walking;
+    auto report = [](ro::FrameTimes& samples, const char* group) {
+        samples.flush([&](unsigned n, double avg, double median, double p95, double p99,
+                          double p999, double peak, unsigned over8, unsigned over16, unsigned over33) {
+            DbgLog("[ViewPerfHiRes] frameTime group=%s frames=%u ms avg=%.3f p50=%.3f p95=%.3f p99=%.3f p99.9=%.3f max=%.3f over8.33=%u over16.67=%u over33.33=%u\n",
+                group, n, avg, median, p95, p99, p999, peak, over8, over16, over33);
+        });
+    };
+    struct MessageTimes {
+        unsigned count = 0, slowest = 0;
+        double bookkeeping = 0, peek = 0, peakPeek = 0, dispatch = 0, peakDispatch = 0;
+    } messages;
+    auto elapsed = [](Clock::time_point start) {
+        return std::chrono::duration<double, std::milli>(Clock::now() - start).count();
+    };
+    auto endSegment = [&] {
+        messages = {};
+        report(gameplay, "gameplay");
+        report(walking, "walking");
+        previous = {};
+    };
     while (m_loopCond)
     {
         MainLoopWatchdogSetStage("PeekMessage");
-        if (
+        const bool traceLoop = previous != Clock::time_point{};
+        const auto peekStart = traceLoop ? Clock::now() : Clock::time_point{};
+        const bool pending =
 #if RO_PLATFORM_WINDOWS
             PeekMessageW(&msg, nullptr, 0, 0, PM_REMOVE)
 #else
             PeekMessageA(&msg, nullptr, 0, 0, PM_REMOVE)
 #endif
-        )
-        {
+            != 0;
+        if (traceLoop) {
+            const double ms = elapsed(peekStart);
+            messages.peek += ms;
+            if (ms > messages.peakPeek) messages.peakPeek = ms;
+        }
+        if (pending) {
+            const auto dispatchStart = traceLoop ? Clock::now() : Clock::time_point{};
             if (msg.message == WM_QUIT) {
                 m_loopCond = 0;
                 break;
@@ -282,15 +317,28 @@ void CModeMgr::Run(int startMode, const char* worldName,const ModeRunServices* s
 #else
             DispatchMessageA(&msg);
 #endif
+            if (traceLoop) {
+                ++messages.count;
+                const double ms = elapsed(dispatchStart);
+                messages.dispatch += ms;
+                if (ms > messages.peakDispatch) {
+                    messages.peakDispatch = ms;
+                    messages.slowest = msg.message;
+                }
+            }
         }
         else {
             const bool reloadCurrentMode = m_curMode
                 && m_curModeType == m_nextModeType
                 && std::strncmp(m_curModeName, m_nextModeName, sizeof(m_curModeName)) != 0;
             if (!m_curMode || m_switchPending || m_curModeType != m_nextModeType || reloadCurrentMode) {
+                endSegment();
                 MainLoopWatchdogSetStage("ModeSwitch");
                 DbgLog("[Mode] applying switch generation=%llu type=%d world='%s'\n",
                     static_cast<unsigned long long>(m_operationGeneration),m_nextModeType,m_nextModeName);
+                // Overlap cold terrain I/O with the loading screen and teardown.
+                if (m_nextModeType == 1 && m_nextModeName[0])
+                    ro::StageNextMap(m_nextModeName);
                 CGameMode::AuctionStagingState auctionStaging;
                 CGameMode::AuctionSearchState auctionSearch;
                 auto auctionTransaction = CGameMode::AuctionTransaction::None;
@@ -344,20 +392,56 @@ void CModeMgr::Run(int startMode, const char* worldName,const ModeRunServices* s
             }
 
             if (m_curMode) {
+                ro::frameTrace.start(previous);
                 MainLoopWatchdogSetStage("ProcessQtUiRuntimeEvents");
                 ProcessQtUiRuntimeEvents();
                 MainLoopWatchdogSetStage("Mode::OnRun");
+                ro::frameTrace.mark(ro::FrameTrace::Events);
                 m_curMode->OnRun();
                 m_curMode->ProcessHelpBalloon(timeGetTime());
                 MainLoopWatchdogSetStage("RecordMainWindowFrame");
                 RecordMainWindowFrame();
                 MainLoopWatchdogMarkFrame(m_curModeType);
+                // Completion-to-completion includes event handling, GPU waits
+                // and frame limiting. Never bridge two maps or the login menu.
+                if (m_curModeType == 1 && DebugLogEnabled(DebugLogPerformance)) {
+                    ro::frameTrace.mark(ro::FrameTrace::Tail);
+                    const auto now = ro::frameTrace.active ? ro::frameTrace.last : Clock::now();
+                    if (previous != Clock::time_point{}) {
+                        const double ms = std::chrono::duration<double, std::milli>(now - previous).count();
+                        if (gameplay.add(ms)) report(gameplay, "gameplay");
+                        const auto* game = GetCurrentGameMode();
+                        const bool moving = game && game->m_world && game->m_world->m_player &&
+                            game->m_world->m_player->m_isMoving;
+                        if (ms > 1000.0 / 120) {
+                            const auto& trace = ro::frameTrace;
+                            const auto* s = trace.ms;
+                            DbgLog("[ViewPerfHiRes] hitch world='%s' moving=%d loading=%d packets=%d ms total=%.3f loop=%.3f events=%.3f setup=%.3f network=%.3f update=%.3f windows=%.3f preflight=%.3f begin=%.3f overlay=%.3f worldDraw=%.3f draw=%.3f present=%.3f tail=%.3f\n",
+                                m_curModeName, int(moving), int(trace.loading), trace.packets, ms,
+                                s[0],s[1],s[2],s[3],s[4],s[5],s[6],s[7],s[8],s[9],s[10],s[11],s[12]);
+                            // Unattributed wall time includes possible descheduling.
+                            if (s[0] >= 2.0)
+                                DbgLog("[ViewPerfHiRes] loop messages=%u slowest=0x%04X ms bookkeeping=%.3f peek=%.3f peakPeek=%.3f dispatch=%.3f peakDispatch=%.3f other=%.3f\n",
+                                    messages.count, messages.slowest, messages.bookkeeping,
+                                    messages.peek, messages.peakPeek, messages.dispatch, messages.peakDispatch,
+                                    s[0] - messages.bookkeeping - messages.peek - messages.dispatch);
+                        }
+                        if (moving && walking.add(ms))
+                            report(walking, "walking");
+                    }
+                    previous = now;
+                    messages = {};
+                    messages.bookkeeping = elapsed(now);
+                } else if (previous != Clock::time_point{}) {
+                    endSegment();
+                }
             } else {
                 Sleep(1);
             }
         }
     }
 
+    endSegment();
     MainLoopWatchdogSetStage("Shutdown");
     MainLoopWatchdogStop();
 

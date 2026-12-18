@@ -1,6 +1,8 @@
 #include <algorithm>
 #include <cmath>
 #include <cstdio>
+#include "../../src/world/VisualFrameClock.h"
+#include "../../src/world/ActorTint.h"
 
 struct tlvertex3d {
     float x, y, z, oow;
@@ -23,7 +25,7 @@ int main()
     const float y[4] = {200.0f, 200.0f, 300.0f, 300.0f};
     const float u[4] = {0, 1, 0, 1}, v[4] = {0, 0, 1, 1};
     float expansion = 5.5f;
-    const unsigned int billboardColor = 0xffffffffu;
+    const unsigned int billboardColor = 0x80ffc864u;
 
     // Exercise the actual production interpolation and vertex submission.
     auto buildVertices = [&] {
@@ -36,10 +38,35 @@ int main()
     auto check = [&](bool ok, const char* name) {
         if (!ok) { std::fprintf(stderr, "FAIL: %s\n", name); ++failures; }
     };
+    for (unsigned fps : {30u, 60u, 144u, 300u, 500u, 1000u}) {
+        for (unsigned count = 1; count <= 5; ++count) {
+            ro::visual::AuraClock auraClock;
+            ro::visual::FrameClock rotation;
+            std::uint8_t phase = 0;
+            unsigned steps = 0;
+            for (unsigned f = 0; f <= fps * 10; ++f) {
+                const unsigned elapsed = f * 1000 / fps;
+                const auto now = 0xfffffff0u + elapsed;
+                steps += rotation.advance(now);
+                check(rotation.advance(now) == 0, "duplicate renders hold rotation");
+                auraClock.begin(now, phase);
+                for (unsigned layer = 1; layer <= count; ++layer) {
+                    check(auraClock.nextLayer(phase) == ((elapsed * 60 / 1000) * count + layer) % 181,
+                        "aura follows elapsed time across timer rollover");
+                }
+            }
+            check(steps == 600, "ten seconds of rotation at reference speed");
+            auraClock.pause(phase);
+            const unsigned paused = phase;
+            auraClock.begin(100000, phase);
+            check(auraClock.nextLayer(phase) == (paused + 1) % 181, "inactive time is skipped");
+        }
+    }
     check(std::fabs(screenMiddle - 120.5f) < 0.0001f,
         "fractional screen positions survive interpolation");
     for (int i = 0; i < 4; ++i) {
         const auto& vertex = face.m_verts[i];
+        check(vertex.color == 0x80e6b45au, "aura scales RGB to 90 percent and keeps actor alpha");
         const float playerDepth = i < 2 ? 0.98089f : 0.98311f;
         const float expectedOow = i < 2 ? 0.002311f : 0.002089f;
         check(std::fabs(vertex.z - playerDepth) < 0.000001f,

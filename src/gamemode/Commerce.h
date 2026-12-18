@@ -1,5 +1,6 @@
 #pragma once
 #include "item/Item.h"
+#include "ui/EquipmentLayout.h"
 #include <array>
 #include <map>
 #include <optional>
@@ -102,6 +103,7 @@ struct State {
     Offer pendingTrade;bool tradeAddPending=false;
     std::string promptKind,promptName;u32 promptId=0,promptChar=0;
     std::string equipmentOwner;
+    equipmentLayout::Appearance equipmentLook{};
     std::vector<ITEM_INFO> viewedEquipment;
 };
 extern State state;
@@ -120,6 +122,7 @@ bool MailClaimCanCheck(u32 now);
 bool MailRemovalTimedOut(u32 now);
 bool MailStageTimedOut(u32 now);
 bool SendFriendInvitationReply(u32 aid, u32 cid, bool accept);
+bool OpenMailComposer();
 bool PlayerAction(int action,u32 target,const std::string& name);
 bool NeedsShopBrowseCompletionSync();
 void MarkShopBrowsesForCompletion(u64 sync);

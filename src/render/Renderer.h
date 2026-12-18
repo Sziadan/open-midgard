@@ -43,6 +43,7 @@ struct FogPara {
     float density;
     int useRange;
     int mode;
+    float zoomOffset = 0.0f;
 };
 
 struct RPFace {
@@ -133,6 +134,7 @@ public:
     static CTexture s_dummy_texture;
     std::map<const char*, CTexture*, CharPrtLess> m_texTable;
     std::set<std::string> m_missingTexTable;
+    bool skyFacesMissing = false;
 
 private:
     void AddTexture(CTexture* tex);
@@ -172,6 +174,7 @@ public:
     void SetLight(struct vector3d* dir, struct vector3d* diffuse, struct vector3d* ambient);
     void SetFogParameters(float start, float end, DWORD color, float density);
     void FogSwitch(int sw);
+    void UpdateFogCameraDistance(float distance);
     
     int TextOutScreen(int x, int y, const char* text, unsigned long colorRef, int fontHeight, char fontPrint);
     tagSIZE* GetTextSize(const char* text, int textLen, int fontType, int fontHeight, unsigned char bold);
@@ -245,7 +248,8 @@ public:
     };
 
     std::vector<BlendedFaceEntry> m_blendedFaces;
-    std::vector<std::pair<float, RPFace*>> m_alphaOpFaces;
+    std::vector<BlendedFaceEntry> m_alphaOpFaces;
+    size_t m_waterFaces = 0, m_shadowFaces = 0;
     std::vector<std::pair<float, RPFace*>> m_rpAlphaList;
     std::vector<std::pair<float, RPFace*>> m_rpAlphaNoDepthList;
     std::vector<std::pair<float, RPFace*>> m_rpEmissiveDepthList;

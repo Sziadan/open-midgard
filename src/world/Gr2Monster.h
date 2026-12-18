@@ -11,10 +11,15 @@ class CGameMode;
 // 0 empelium, 1 guild flag, 2 treasure box, 7–9 guardians.
 constexpr const char* Gr2MonsterModel(int job)
 {
+    // Numbered castle chests and event chests share the same model.
+    if ((job >= 1324 && job <= 1363) || (job >= 1938 && job <= 1946))
+        return "data\\model\\3dmob\\treasurebox_2.gr2";
     switch (job) {
-    case 1288: return "data\\model\\3dmob\\empelium90_0.gr2";
+    case 1181: return "data\\model\\3dmob\\dragon_5.gr2";
+    case 1284: return "data\\model\\3dmob\\hugeling90_6.gr2";
+    case 1288: case 1846: return "data\\model\\3dmob\\empelium90_0.gr2";
     case 722: return "data\\model\\3dmob\\guildflag90_1.gr2";
-    case 1324: return "data\\model\\3dmob\\treasurebox_2.gr2";
+    case 1732: case 1798: case 1845: case 1902: case 1903: case 1955: return "data\\model\\3dmob\\treasurebox_2.gr2";
     case 1285: case 1830: case 1900: case 1950: return "data\\model\\3dmob\\aguardian90_8.gr2";
     case 1286: case 1829: case 1899: case 1949: return "data\\model\\3dmob\\kguardian90_7.gr2";
     case 1287: return "data\\model\\3dmob\\sguardian90_9.gr2";

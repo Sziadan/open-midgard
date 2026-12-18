@@ -557,6 +557,11 @@ bool UILoginWnd::IsSaveAccountChecked() const
     return m_saveAccountCheck ? (m_saveAccountCheck->m_isChecked != 0) : m_saveAccountChecked;
 }
 
+void UILoginWnd::RestoreFieldFocus()
+{
+    SetLoginFieldFocus(m_login, m_password, IsPasswordFocused());
+}
+
 bool UILoginWnd::IsPasswordFocused() const
 {
     return m_password && m_password->m_hasFocus;

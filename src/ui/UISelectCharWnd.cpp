@@ -1,3 +1,4 @@
+#include "res/CharacterReadAhead.h"
 #include "UISelectCharWnd.h"
 
 #include "core/File.h"
@@ -1634,6 +1635,7 @@ void UISelectCharWnd::DrawPreview(HDC hdc, const PreviewState& preview) const
         return;
     }
 
+    CharacterReadAhead layers{&preview.sprName[0], &preview.sprName[1], &preview.sprName[2], &preview.sprName[3], &preview.sprName[4]};
     DrawPreviewLayer(hdc, preview, 0);
     DrawPreviewLayer(hdc, preview, 1);
     DrawPreviewAccessoryMotion(hdc, preview, preview.actName[2], preview.sprName[2]);
@@ -1660,6 +1662,20 @@ void UISelectCharWnd::DrawQtPreviews(QImage* image)
         m_selectedSlot,
         m_page);
 
+    // Overlap cold layers across slots. Duplicate paths share one read.
+    AssetReadAhead batch(18);
+    const auto stage = [&](const std::string& path) {
+        if (!path.empty() && !g_resMgr.IsLoaded(path.c_str())) batch.request(path);
+    };
+    // Stage in consumption order so accessory sprites cannot crowd the
+    // body actions out of the queue. Overlap reads with clearing the canvas.
+    for (const PreviewState& preview : previews) {
+        for (size_t i = 0; i < std::size(preview.sprName); ++i) {
+            stage(preview.actName[i]);
+            stage(preview.sprName[i]);
+            if (i == 0) stage(preview.imfName);
+        }
+    }
     std::vector<unsigned int> overlayPixels(
         static_cast<size_t>(image->width()) * static_cast<size_t>(image->height()),
         0u);

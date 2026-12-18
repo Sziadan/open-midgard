@@ -42,6 +42,14 @@ int main()
     const auto night=ro::lighting::Environment({.3f,.3f,.3f},{.5f,.5f,1});
     assert(ro::lighting::Tint(0xFFFFFFFFu,day)==0xFFFFFFFFu);
     assert(ro::lighting::Tint(0xFFFFFFFFu,night)==0xFFA6A6FFu);
+    ro::lighting::ObjectTint table;
+    for (const auto& tint : {day, night, env, env, day}) {
+        table.update(tint);
+        for (unsigned i = 0; i < 256; ++i) {
+            const unsigned rgba = (i << 24) | ((255 - i) << 16) | (((i * 13) & 255) << 8) | i;
+            assert(table.apply(rgba) == ro::lighting::Tint(rgba, tint));
+        }
+    }
     matrix mirror{};mirror.m[0][0]=-2;mirror.m[1][1]=3;mirror.m[2][2]=4;
     const auto transformed=ro::lighting::TransformNormal({0,1,0},mirror);
     assert(Near(transformed.y,1) && Near(transformed.x,0));

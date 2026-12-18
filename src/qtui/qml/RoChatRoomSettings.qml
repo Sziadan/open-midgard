@@ -242,14 +242,58 @@ Item {
     }
     Rectangle {
         parent: forms.parent.parent
+        anchors.fill: parent
+        visible: !!forms.message.loginError && !!forms.message.visible
+        z: 9999
+        color: "#50122642"
+    }
+    Rectangle {
+        parent: forms.parent.parent
         objectName: "sourceRoomValidation"
         x: (forms.message.x || 0)*forms.parent.scale; y: (forms.message.y || 0)*forms.parent.scale; width: forms.message.width || 0; height: forms.message.height || 0
         scale: forms.parent.scale; transformOrigin: Item.TopLeft
         z: 10000; visible: forms.message.visible || false; color: "transparent"; clip: false
-        RoFrame { anchors.fill: parent }
+        readonly property bool loginError: !!forms.message.loginError
+        RoFrame {
+            anchors.fill: parent
+            titleLabel: messageTitle
+            RoWindowTitle {
+                id: messageTitle
+                visible: parent.parent.loginError
+                text: visible ? "Login error" : ""
+            }
+        }
         RoField {
-            x: 10; y: 22; width: parent.width - 20; height: forms.message.bodyHeight || 65; clip: true
-            RoLabel { objectName: "sourceRoomValidationText"; anchors.fill: parent; anchors.margins: 4; text: forms.message.text || ""; wrapMode: Text.Wrap; color: theme.ink; font.pixelSize: 12; font.family: theme.fontFamily; textFormat: Text.PlainText }
+            id: messageBody
+            x: 10
+            y: parent.loginError ? 28 : 22
+            width: parent.width - 20
+            height: forms.message.bodyHeight || 65
+            clip: true
+            readonly property int inset: parent.loginError ? 8 : 4
+            readonly property real overflow: Math.max(0, messageText.implicitHeight - height + 2 * inset)
+            RoLabel {
+                id: messageText
+                objectName: "sourceRoomValidationText"
+                x: messageBody.inset
+                y: messageBody.inset - Math.min(messageBody.overflow, forms.message.scrollOffset || 0)
+                width: Math.max(0, parent.width - 2 * x)
+                text: forms.message.text || ""
+                wrapMode: Text.Wrap
+                color: theme.ink
+                font.pixelSize: 12
+                font.family: theme.fontFamily
+                textFormat: Text.PlainText
+            }
+            Rectangle {
+                visible: !!forms.message.loginError && messageBody.overflow > 0
+                x: parent.width - 5
+                width: 3
+                radius: 1.5
+                height: Math.max(8, parent.height * parent.height / Math.max(1, parent.height + messageBody.overflow))
+                y: (parent.height - height) * (messageBody.inset - messageText.y) / Math.max(1, messageBody.overflow)
+                color: theme.focus
+            }
         }
         SourceButton { objectName: "sourceRoomValidationAccept"; button: forms.message.button || ({}) }
         SourceButton { objectName: "sourceRoomValidationCancel"; visible: forms.message.hasCancel || false; button: forms.message.cancelButton || ({}) }

@@ -30,18 +30,23 @@ const QJsonObject& Catalog()
     }();
     return catalog;
 }
-}
 
-QtSkillTree::QtSkillTree(UISkillListWnd& owner) : m_owner(owner) { Tick(); }
-void QtSkillTree::LoadJob()
+struct CatalogJob {
+    std::string name;
+    std::vector<skilltree::Skill> skills;
+};
+
+const CatalogJob& JobDefinition(int jobId)
 {
-    m_catalogError.clear(); m_jobName.clear(); m_positions.clear();
-    std::vector<skilltree::Skill> definitions;
-    if (Catalog().value("schema").toInt() != 1) m_catalogError = "Skill tree catalog is missing or incompatible.";
+    // Only immutable catalog entries can be shared across character switches.
+    static std::map<int, CatalogJob> jobs;
+    const auto [it, inserted] = jobs.try_emplace(jobId);
+    auto& result = it->second;
+    if (!inserted) return result;
     for (const auto& value : Catalog().value("jobs").toArray()) {
         auto job = value.toObject();
-        if (job.value("id").toInt() != m_job) continue;
-        m_jobName = job.value("name").toString().toStdString();
+        if (job.value("id").toInt() != jobId) continue;
+        result.name = job.value("name").toString().toStdString();
         for (const auto& entry : job.value("skills").toArray()) {
             const auto item = entry.toObject();
             skilltree::Skill skill;
@@ -54,10 +59,24 @@ void QtSkillTree::LoadJob()
             for (const auto& requirement : item.value("requires").toArray()) {
                 auto req = requirement.toObject(); skill.requires.push_back({req.value("id").toInt(), req.value("level").toInt()});
             }
-            definitions.push_back(std::move(skill));
+            result.skills.push_back(std::move(skill));
         }
         break;
     }
+    return result;
+}
+}
+
+QtSkillTree::QtSkillTree(UISkillListWnd& owner) : m_owner(owner) { Tick(); }
+void QtSkillTree::LoadJob()
+{
+    m_cachedData.clear();
+    m_firstClick = 0;
+    m_catalogError.clear(); m_jobName.clear(); m_positions.clear();
+    if (Catalog().value("schema").toInt() != 1) m_catalogError = "Skill tree catalog is missing or incompatible.";
+    const auto& job = JobDefinition(m_job);
+    m_jobName = job.name;
+    auto definitions = job.skills;
     if (definitions.empty() && m_catalogError.empty()) m_catalogError = "No skill tree is defined for this job in the server catalog.";
     std::set<int> defined;
     for (const auto& skill : definitions) defined.insert(skill.id);
@@ -141,6 +160,9 @@ void QtSkillTree::Tick()
             [](const auto& skill, const SkillState& last) {
                 return skill.SKID == last.id && skill.level == last.level && skill.upgradable == last.upgradable;
             });
+    // A settled tree has no animation or clock-based labels. Keep polling
+    // pending upgrades, and rebuild the projection for any server changes.
+    if (!unchanged || m_apply.active || m_apply.balanceUncertain) m_cachedData.clear();
     if (unchanged) {
         // Draft changes still affect which levels the user can select.
         m_model.RefreshSelection();
@@ -198,6 +220,7 @@ int QtSkillTree::Hit(int x, int y, int* part) const
 bool QtSkillTree::Press(int x, int y)
 {
     const int localX=x-m_owner.m_x, localY=y-m_owner.m_y;
+    m_firstClick = 0;
     m_pressed = 0; m_dragged = false; m_pan = false;
     if (localY < 17 && localX >= m_owner.m_w - 34) { m_pressedPart = localX >= m_owner.m_w - 18 ? 10 : 11; return true; }
     if (m_collapsed) return false;
@@ -213,6 +236,7 @@ bool QtSkillTree::Press(int x, int y)
 }
 bool QtSkillTree::Release(int x, int y)
 {
+    m_cachedData.clear();
     const int part=m_pressedPart, pressed=m_pressed;
     m_pressed=0; m_pressedPart=0;
     if (m_pan) { m_pan=false; return true; }
@@ -231,16 +255,52 @@ bool QtSkillTree::Release(int x, int y)
     int releasePart=0;
     if (pressed && Hit(x,y,&releasePart)==pressed && part==releasePart && !m_apply.active) {
         if (part==-1 || part==1) m_model.Select(pressed,part);
-        else if (part==2 && !m_apply.balanceUncertain) m_model.Stage(pressed);
+        else if (part==2 && !m_apply.balanceUncertain) {
+            m_firstClick = pressed;
+            m_previousMessage = m_model.message;
+            m_addedPoint = m_model.Stage(pressed);
+        }
         return true;
     }
     return pressed != 0;
 }
+void QtSkillTree::DoubleClick(int x, int y)
+{
+    int part = 0;
+    const int id = Hit(x, y, &part);
+    if (!id || part != 2 || m_dragged || m_pan || m_apply.active) return;
+    const auto& skill = m_model.skills.at(id);
+    if (skill.passive || m_model.Learned(id) <= 0) return;
+
+    m_cachedData.clear();
+    const int level = m_model.Selected(id);
+    // Stage appends at most one entry, possibly a prerequisite. Preserve
+    // everything the player had planned before this gesture.
+    if (m_firstClick == id) {
+        if (m_addedPoint && !m_model.draft.empty()) {
+            m_model.draft.pop_back();
+            m_model.RefreshSelection();
+        }
+        m_model.message = m_previousMessage;
+    }
+    m_firstClick = m_pressed = m_pressedPart = 0;
+    if (level <= 0 || level > m_model.Learned(id)) {
+        m_model.message = "Apply these points before using this level.";
+        return;
+    }
+    if (auto* mode = g_modeMgr.GetCurrentGameMode())
+        mode->UseSelectedPlayerSkill(id, level);
+}
+
 bool QtSkillTree::Move(int x, int y)
 {
-    m_hover=Hit(x,y);
+    const int hover = Hit(x,y);
+    if (m_pan) m_cachedData.clear();
+    if (m_hover != hover) m_cachedHover.clear();
+    m_hover = hover;
     if (m_pan) { m_scrollX=m_originX-(x-m_startX); m_scrollY=m_originY-(y-m_startY); ClampScroll(); return true; }
     if (m_pressed && m_pressedPart==2 && !m_dragged && (x-m_startX)*(x-m_startX)+(y-m_startY)*(y-m_startY)>=16) {
+        m_cachedData.clear();
         m_dragged=true;
         const auto& definition=m_model.skills.at(m_pressed);
         const int level=m_model.Selected(m_pressed);
@@ -254,8 +314,8 @@ bool QtSkillTree::Move(int x, int y)
     }
     return m_pressed!=0;
 }
-void QtSkillTree::CancelCapture() { m_pressed=0; m_pressedPart=0; m_pan=false; m_dragged=false; m_hover=0; }
-void QtSkillTree::Wheel(int delta) { m_scrollY-=delta>0?70:-70; ClampScroll(); }
+void QtSkillTree::CancelCapture() { m_cachedData.clear(); m_firstClick=0; m_pressed=0; m_pressedPart=0; m_pan=false; m_dragged=false; m_hover=0; }
+void QtSkillTree::Wheel(int delta) { m_cachedData.clear(); m_scrollY-=delta>0?70:-70; ClampScroll(); }
 void QtSkillTree::Describe(int x, int y)
 {
     const int id=Hit(x,y); if (!id) return;
@@ -270,55 +330,72 @@ void QtSkillTree::Describe(int x, int y)
 }
 QVariantMap QtSkillTree::Data() const
 {
+    if (!m_cachedData.isEmpty()) return m_cachedData;
     QVariantMap data;
     const int reservation = m_apply.active && m_apply.waitingSkill && m_apply.frontConfirmed
         && m_model.confirmed.points >= m_apply.startPoints ? 1 : 0;
-    data["geometry"]=SkillTreeGeometryForQt();
-    data["treeMode"]=true; data["title"]=QStringLiteral("Skill Tree - ")+Text(m_jobName);
-    data["collapsed"]=m_collapsed; data["points"]=std::max(0,m_model.Remaining()-reservation); data["pending"]=static_cast<int>(m_model.draft.size());
-    data["applying"]=m_apply.active; data["canApply"]=!m_apply.active&&!m_apply.balanceUncertain&&!m_model.draft.empty();
-    data["canReset"]=!m_apply.active&&!m_model.draft.empty();
-    data["status"]=Text(!m_catalogError.empty()?m_catalogError:m_apply.balanceUncertain?"Waiting for the server point balance. Reopen after synchronization.":m_model.message);
-    if (m_apply.active) data["status"]=QString("Applying %1 / %2 - waiting for server confirmation").arg(m_apply.applied).arg(m_apply.total);
-    data["viewHeight"]=std::max(1,m_fullHeight-142); data["contentWidth"]=m_contentWidth; data["contentHeight"]=m_contentHeight;
-    data["scrollX"]=m_scrollX; data["scrollY"]=m_scrollY;
-    const auto requirements=m_model.Requirements(m_hover);
+    data[QStringLiteral("geometry")]=SkillTreeGeometryForQt();
+    data[QStringLiteral("windowWidth")] = m_owner.m_w;
+    data[QStringLiteral("windowHeight")] = m_owner.m_h;
+    data[QStringLiteral("treeMode")]=true; data[QStringLiteral("title")]=QStringLiteral("Skill Tree - ")+Text(m_jobName);
+    data[QStringLiteral("collapsed")]=m_collapsed; data[QStringLiteral("points")]=std::max(0,m_model.Remaining()-reservation); data[QStringLiteral("pending")]=static_cast<int>(m_model.draft.size());
+    data[QStringLiteral("applying")]=m_apply.active; data[QStringLiteral("canApply")]=!m_apply.active&&!m_apply.balanceUncertain&&!m_model.draft.empty();
+    data[QStringLiteral("canReset")]=!m_apply.active&&!m_model.draft.empty();
+    data[QStringLiteral("status")]=Text(!m_catalogError.empty()?m_catalogError:m_apply.balanceUncertain?"Waiting for the server point balance. Reopen after synchronization.":m_model.message);
+    if (m_apply.active) data[QStringLiteral("status")]=QString("Applying %1 / %2 - waiting for server confirmation").arg(m_apply.applied).arg(m_apply.total);
+    data[QStringLiteral("viewHeight")]=std::max(1,m_fullHeight-142); data[QStringLiteral("contentWidth")]=m_contentWidth; data[QStringLiteral("contentHeight")]=m_contentHeight;
+    data[QStringLiteral("scrollX")]=m_scrollX; data[QStringLiteral("scrollY")]=m_scrollY;
     QVariantList nodes, edges;
+    nodes.reserve(m_model.skills.size());
+    const bool canSpend = !m_apply.active && !m_apply.balanceUncertain && m_model.Remaining() > 0;
     for (const auto& [id, skill] : m_model.skills) {
         const auto position=m_positions.at(id);
         QVariantMap node;
-        node["id"]=id; node["name"]=Text(skill.name); node["symbol"]=Text(skill.symbol);
-        node["x"]=position.x-m_scrollX; node["y"]=position.y-m_scrollY;
-        node["learned"]=m_model.Learned(id); node["level"]=m_model.Projected(id); node["selected"]=m_model.Selected(id);
-        node["pending"]=m_model.Pending(id)>0; node["locked"]=m_model.Learned(id)==0&&!m_model.Unlocked(id);
-        node["available"]=!m_apply.active&&!m_apply.balanceUncertain&&m_model.Remaining()>0&&m_model.Unlocked(id)&&m_model.Projected(id)<skill.cap;
-        node["hovered"]=id==m_hover; node["prerequisite"]=requirements.count(id)!=0;
-        node["required"]=requirements.count(id)?requirements.at(id):0;
-        node["passive"]=skill.passive; node["cap"]=skill.cap;
-        node["jobBlocked"]=!m_model.GroupAvailable(id);
+        node[QStringLiteral("id")]=id; node[QStringLiteral("name")]=Text(skill.name); node[QStringLiteral("symbol")]=Text(skill.symbol);
+        node[QStringLiteral("x")]=position.x-m_scrollX; node[QStringLiteral("y")]=position.y-m_scrollY;
+        const int learned = m_model.Learned(id);
+        const int projected = m_model.Projected(id);
+        const bool unlocked = (learned == 0 || canSpend) && m_model.Unlocked(id);
+        node[QStringLiteral("learned")]=learned; node[QStringLiteral("level")]=projected; node[QStringLiteral("selected")]=m_model.Selected(id);
+        node[QStringLiteral("pending")]=m_model.Pending(id)>0; node[QStringLiteral("locked")]=learned==0 && !unlocked;
+        node[QStringLiteral("available")]=canSpend && unlocked && projected<skill.cap;
+        node[QStringLiteral("passive")]=skill.passive; node[QStringLiteral("cap")]=skill.cap;
+        node[QStringLiteral("jobBlocked")]=!m_model.GroupAvailable(id);
         nodes.push_back(node);
         for (const auto& req : skill.requires) {
             const auto parent=m_positions.at(req.id);
-            edges.push_back(QVariantMap{{"x1",parent.x+skilltree::Geometry::width/2-m_scrollX},{"y1",parent.y+skilltree::Geometry::height-m_scrollY},
-                {"x2",position.x+skilltree::Geometry::width/2-m_scrollX},{"y2",position.y-m_scrollY},
-                {"detour",position.y-parent.y>skilltree::Geometry::height+skilltree::Geometry::rowGap},
-                {"highlight",(id==m_hover||requirements.count(id))&&requirements.count(req.id)},
-                {"met",m_model.Projected(req.id)>=req.level},{"level",req.level}});
+            edges.push_back(QVariantMap{{QStringLiteral("x1"),parent.x+skilltree::Geometry::width/2-m_scrollX},{QStringLiteral("y1"),parent.y+skilltree::Geometry::height-m_scrollY},
+                {QStringLiteral("x2"),position.x+skilltree::Geometry::width/2-m_scrollX},{QStringLiteral("y2"),position.y-m_scrollY},
+                {QStringLiteral("detour"),position.y-parent.y>skilltree::Geometry::height+skilltree::Geometry::rowGap},
+                {QStringLiteral("childId"),id},{QStringLiteral("parentId"),req.id},
+                {QStringLiteral("met"),m_model.Projected(req.id)>=req.level},{QStringLiteral("level"),req.level}});
         }
     }
-    data["nodes"]=nodes; data["edges"]=edges;
-    QString tooltip;
-    if (m_hover && m_model.skills.count(m_hover)) {
-        const auto& skill=m_model.skills.at(m_hover);
-        tooltip=Text(skill.name)+QString(" | Learned %1 / cap %2").arg(m_model.Learned(m_hover)).arg(skill.cap);
-        if (skill.quest || skill.grantedOnly) tooltip+=" | Quest/granted skill";
-        if (skill.passive) tooltip+=" | Passive";
-        if (skill.baseLevel) tooltip+=QString(" | Base Lv. %1").arg(skill.baseLevel);
-        if (skill.jobLevel) tooltip+=QString(" | Job Lv. %1").arg(skill.jobLevel);
-        if (!m_model.GroupAvailable(m_hover)) tooltip+="\nNot available from server yet. Apply earlier-job skill points first.";
-        for (const auto& [id, level] : requirements) tooltip+=QString("\n%1: %2 / %3 required").arg(Text(m_model.skills.at(id).name)).arg(m_model.Projected(id)).arg(level);
-    }
-    data["tooltip"]=tooltip;
+    data[QStringLiteral("nodes")]=nodes; data[QStringLiteral("edges")]=edges;
+    m_cachedData = data;
+    // A changed level, job or draft can change the tooltip without mouse motion.
+    m_cachedHover.clear();
     return data;
+}
+
+QVariantMap QtSkillTree::HoverData() const
+{
+    if (m_cachedData.isEmpty()) Data();
+    if (!m_hover || !m_model.skills.count(m_hover)) return {};
+    if (!m_cachedHover.isEmpty()) return m_cachedHover;
+    const auto requirements = m_model.Requirements(m_hover);
+    QVariantMap levels;
+    for (const auto& [id, level] : requirements) levels.insert(QString::number(id), level);
+    QString tooltip;
+    const auto& skill=m_model.skills.at(m_hover);
+    tooltip=Text(skill.name)+QString(" | Learned %1 / cap %2").arg(m_model.Learned(m_hover)).arg(skill.cap);
+    if (skill.quest || skill.grantedOnly) tooltip+=" | Quest/granted skill";
+    if (skill.passive) tooltip+=" | Passive";
+    if (skill.baseLevel) tooltip+=QString(" | Base Lv. %1").arg(skill.baseLevel);
+    if (skill.jobLevel) tooltip+=QString(" | Job Lv. %1").arg(skill.jobLevel);
+    if (!m_model.GroupAvailable(m_hover)) tooltip+="\nNot available from server yet. Apply earlier-job skill points first.";
+    for (const auto& [id, level] : requirements) tooltip+=QString("\n%1: %2 / %3 required").arg(Text(m_model.skills.at(id).name)).arg(m_model.Projected(id)).arg(level);
+    m_cachedHover = {{"id", m_hover}, {"levels", levels}, {"tooltip", tooltip}};
+    return m_cachedHover;
 }
 #endif

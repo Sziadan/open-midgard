@@ -520,8 +520,32 @@ void NpcShowEfstReplay()
     RequireActorEffectCount(pc, 375, 0,
         "clearing the final OPT3-owned Assumptio claim retained effect 375");
 
-    CRagEffect* const external375 = pc.LaunchEffect(375);
-    Require(external375, "unrelated 375 effect setup failed");
+    // Route a successful level 5 cast before the status update can clean up duplicates.
+    std::array<u8, 15> cast{0x1a, 0x01, 0x69, 0x01, 5};
+    for (unsigned byte = 0; byte < 4; ++byte) {
+        cast[6 + byte] = cast[10 + byte] = static_cast<u8>(pc.m_gid >> (byte * 8));
+    }
+    cast[14] = 1;
+    Require(router.Dispatch(mode, {0x011a, 15, cast.data()}), "Assumptio cast dispatch failed");
+    RequireActorEffectCount(pc, 375, 1, "Assumptio cast must attach exactly one outline");
+    RequireActorEffectCount(pc, 440, 1, "Assumptio cast lost its transient effect");
+    DispatchShowEfstStatus(mode, router, pc.m_gid, 110, true);
+    RequireActorEffectCount(pc, 375, 1, "status start cancelled the cast aura");
+    DispatchShowEfstStatus(mode, router, pc.m_gid, 110, false);
+    pc.RefreshShowEfstVisuals();
+    RequireActorEffectCount(pc, 375, 0, "dispel retained the predicted Assumptio aura");
+
+    Require(router.Dispatch(mode, {0x011a, 15, cast.data()}), "Assumptio recast dispatch failed");
+    RequireActorEffectCount(pc, 375, 1, "recast after dispel did not restore Assumptio");
+    DispatchNpcShowEfst(mode, router, pc.m_gid, 0, 1, 0x800u);
+    DispatchNpcShowEfst(mode, router, pc.m_gid, 0, 1, 0);
+    RequireActorEffectCount(pc, 375, 0, "OPT3 removal retained the predicted Assumptio aura");
+
+    // Skill 0x2B3 shares the cast visuals but does not predict an aura.
+    cast[2] = 0xb3;
+    cast[3] = 0x02;
+    Require(router.Dispatch(mode, {0x011a, 15, cast.data()}), "shared cast dispatch failed");
+    RequireActorEffectCount(pc, 375, 1, "shared skill lost its independent outline");
     SendShowEfstStatus(pc, 110, false);
     RequireActorEffectCount(pc, 375, 0,
         "removal-only status 110 did not remove an unclaimed Assumptio effect");

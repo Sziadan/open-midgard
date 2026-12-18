@@ -20,6 +20,10 @@ struct Backend {
     bool PlayWave(const char* path, float gain) {
         ++digital; name = path; volume = gain; return true;
     }
+    bool PlayLoadedWave(const char* path, float gain, CWave* wave) {
+        if (wave != &g_resMgr.wave) return false;
+        return PlayWave(path, gain);
+    }
     bool PlayWave3D(const char* path, float px, float py, float pz, int maximum, int minimum, float gain) {
         ++spatial; name = path; x = px; y = py; z = pz;
         maxDist = maximum; minDist = minimum; volume = gain; return true;

@@ -543,7 +543,10 @@ bool CRagConnection::SendPacket(const char* data, int len)
         return false;
     }
     if (Send(data, len) < 0) {
-        DbgError("[Net] failed to queue or send packet size=%d\n", len);
+        const auto* bytes = reinterpret_cast<const unsigned char*>(data);
+        const unsigned opcode = len >= 2 ? bytes[0] | (bytes[1] << 8) : 0;
+        DbgError("[Net] failed to queue or send packet size=%d id=0x%04X open=%d\n",
+            len, opcode, IsOpen() ? 1 : 0);
         return false;
     }
     return true;

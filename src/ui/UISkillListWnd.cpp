@@ -739,6 +739,26 @@ void UISkillListWnd::OnLBtnDown(int x, int y)
     }
 }
 
+void UISkillListWnd::OnLBtnDblClk(int x, int y)
+{
+#if RO_ENABLE_QT6_UI
+    if (m_tree) {
+        m_tree->DoubleClick(x, y);
+        Invalidate();
+        return;
+    }
+#endif
+    RefreshVisibleSkillsForInteractionState();
+    for (const auto& visible : m_visibleSkills) {
+        const auto& row = visible.rowRect;
+        const RECT icon{row.left + 4, row.top + 1, row.left + 4 + kIconCellSize, row.top + 1 + kIconCellSize};
+        if (!visible.skill || !IsInsideRect(icon, x, y)) continue;
+        if (auto* mode = g_modeMgr.GetCurrentGameMode())
+            mode->UseSelectedPlayerSkill(visible.skill->SKID, visible.skill->level);
+        return;
+    }
+}
+
 void UISkillListWnd::OnLBtnUp(int x, int y)
 {
 #if RO_ENABLE_QT6_UI
@@ -1374,6 +1394,11 @@ void UISkillListWnd::OnMouseHover(int x, int y)
     UIWindow::OnMouseHover(x,y);
 }
 #if RO_ENABLE_QT6_UI
+QVariantMap UISkillListWnd::GetTreeHoverForQt() const
+{
+    return m_tree ? m_tree->HoverData() : QVariantMap{};
+}
+
 QVariantMap UISkillListWnd::GetTreeDataForQt() const
 {
     return m_tree ? m_tree->Data() : QVariantMap{};

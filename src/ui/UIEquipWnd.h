@@ -65,13 +65,14 @@ public:
     void StoreInfo() override;
     bool IsMiniMode() const;
     bool IsCompactMode() const { return m_compactMode; }
-    void RefreshLayout();
+    unsigned long long RefreshLayout();
     bool GetDisplayDataForQt(DisplayData* outData) const;
     bool GetHoveredItemForQt(shopui::ItemHoverInfo* outData) const;
     int GetQtSystemButtonCount() const;
     bool GetQtSystemButtonDisplayForQt(int index, QtButtonDisplay* outData) const;
     bool BuildQtPreviewImage(QImage* outImage) const;
-    unsigned long long GetQtPreviewRevision() const;
+    static bool BuildQtPreviewImage(QImage* outImage, const equipmentLayout::Appearance& look);
+    static std::vector<const ITEM_INFO*> AssignSlots(const std::vector<const ITEM_INFO*>& equipped);
 
 private:
     void EnsureCreated();
@@ -96,6 +97,8 @@ private:
     shopui::BitmapPixels m_titleBarMid;
     shopui::BitmapPixels m_titleBarRight;
     mutable std::vector<shopui::SlotText> m_slotText;
+    std::array<std::string, 11> m_measuredNames{};
+    std::array<int, 11> m_measuredHeights{};
     std::unordered_map<unsigned int, shopui::BitmapPixels> m_iconCache;
     int m_hoveredSlot;
     bool m_dragArmed;

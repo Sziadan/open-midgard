@@ -54,6 +54,8 @@ public:
     const char* GetEventName(int eventIndex) const;
 
     std::vector<CAction> actions;
+    // Resolved family fallback for each direction of this loaded ACT.
+    std::vector<int> directionalActions;
     int numMaxClipPerMotion;
     std::vector<std::string> m_events;
     std::vector<float> m_delay;

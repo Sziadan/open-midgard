@@ -2,6 +2,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <array>
 #include <cstddef>
 #include <map>
 #include <utility>
@@ -20,6 +21,8 @@ class MapVisibilityGrid {
     std::vector<size_t> dynamicIds;
     mutable std::vector<size_t> candidates;
     size_t size = 0;
+    mutable std::array<float, 21> lastQuery{};
+    mutable bool valid = false, linear = false;
 
     template<class Matrix>
     static bool overlaps(const Cell& cell, const Matrix& view, float hpc, float vpc,
@@ -52,6 +55,7 @@ class MapVisibilityGrid {
 public:
     void add(float x, float y, float z, float radius, bool animated)
     {
+        valid = false;
         const size_t id = size++;
         if (animated || !std::isfinite(x) || !std::isfinite(y) || !std::isfinite(z)
             || !std::isfinite(radius)) {
@@ -75,13 +79,24 @@ public:
     {
         // The linear scan wins on small maps and when almost everything is in view.
         if (count != size || size < 512 || cells.size() > size / 3) return nullptr;
+        // Recheck every input after frame setup, including viewport changes.
+        const std::array<float, 21> key{
+            view.m[0][0], view.m[0][1], view.m[0][2], view.m[1][0], view.m[1][1], view.m[1][2],
+            view.m[2][0], view.m[2][1], view.m[2][2], view.m[3][0], view.m[3][1], view.m[3][2],
+            hpc, vpc, ox, oy, width, height, padding, nearZ, farZ};
+        if (valid && key == lastQuery) return linear ? nullptr : &candidates;
+        valid = false;
         candidates = dynamicIds;
         for (const auto& pair : cells) {
             const Cell& cell = pair.second;
             if (overlaps(cell, view, hpc, vpc, ox, oy, width, height, padding, nearZ, farZ))
                 candidates.insert(candidates.end(), cell.ids.begin(), cell.ids.end());
-            if (candidates.size() > size / 3) return nullptr;
+            if (candidates.size() > size / 3) break;
         }
+        lastQuery = key;
+        linear = candidates.size() > size / 3;
+        valid = true;
+        if (linear) return nullptr;
         std::sort(candidates.begin(), candidates.end());
         return &candidates;
     }

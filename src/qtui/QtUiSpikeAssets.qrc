@@ -41,6 +41,7 @@
         <file>qml/RoMenuRow.qml</file>
         <file>qml/RoScrollArrow.qml</file>
         <file>qml/RoFrame.qml</file>
+        <file>qml/RoMinimap.qml</file>
         <file>qml/RoHeader.qml</file>
         <file>qml/RoGauge.qml</file>
         <file>qml/RoBasicInfo.qml</file>

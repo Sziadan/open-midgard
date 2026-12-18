@@ -176,6 +176,13 @@ bool CSkillMgr::BuildSkillIdMapFromNameTable()
         m_byId[e.id] = std::move(metadata);
         m_idBySkillName[ToLowerAscii(std::string(e.name))] = e.id;
     }
+    // Guild skills have a separate ID range outside the player enum table.
+    for (int id = 10000; id < 10016; ++id) {
+        auto& metadata = m_byId[id];
+        metadata.skillId = id;
+        metadata.skillIdName = SKILL_INFO::GetSkillIdNameBySkillId(id);
+        m_idBySkillName[ToLowerAscii(metadata.skillIdName)] = id;
+    }
     return !m_byId.empty();
 }
 
@@ -219,7 +226,7 @@ void CSkillMgr::LoadSkillDescriptions()
     bool expectTitle = false;
     for (const std::string& rawLine : lines) {
         const std::string trimmed = TrimAscii(rawLine);
-        if (trimmed.empty()) {
+        if (trimmed.empty() || trimmed.rfind("//", 0) == 0) {
             continue;
         }
 
@@ -242,10 +249,17 @@ void CSkillMgr::LoadSkillDescriptions()
         }
 
         if (expectTitle) {
-            if (currentMetadata->displayName.empty()) {
-                currentMetadata->displayName = trimmed;
-            }
             expectTitle = false;
+            // Some records combine the title and skill form, or omit the title.
+            // Only the name belongs in the header.
+            const auto form = trimmed.find("Skill Form:");
+            const auto title = TrimAscii(trimmed.substr(0, form));
+            if (currentMetadata->displayName.empty() && !title.empty()) {
+                currentMetadata->displayName = title;
+            }
+            if (form != std::string::npos) {
+                currentMetadata->descriptionLines.push_back(trimmed.substr(form));
+            }
             continue;
         }
 

@@ -88,9 +88,11 @@ public:
     void OnMouseHover(int x, int y) override;
 #if RO_ENABLE_QT6_UI
     QVariantMap GetTreeDataForQt() const;
+    QVariantMap GetTreeHoverForQt() const;
 #endif
     void OnDraw() override;
     void OnLBtnDown(int x, int y) override;
+    void OnLBtnDblClk(int x, int y) override;
     void OnLBtnUp(int x, int y) override;
     void OnRBtnDown(int x, int y) override;
     void OnMouseMove(int x, int y) override;

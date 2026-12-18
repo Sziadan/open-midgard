@@ -45,5 +45,5 @@ bool CAudio::PlayWaveRelative(const char* name, float x, float y, float z,
     }
     const int volume = ro::audio::DigitalWaveVolume(x, y, z,
         volumeMaxDist, volumeMinDist, digitalVolume, vFactor);
-    return m_backend->PlayWave(name, static_cast<float>(volume) / 127.0f);
+    return m_backend->PlayLoadedWave(name, static_cast<float>(volume) / 127.0f, wave);
 }

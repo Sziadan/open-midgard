@@ -30,6 +30,10 @@
 #include "session/Session.h"
 #include "core/Timer.h"
 #include "core/File.h"
+#include "res/MapScale.h"
+#if RO_PLATFORM_WINDOWS
+#include "core/LooseSpriteCache.h"
+#endif
 #include "gamemode/CursorRenderer.h"
 #include "gamemode/GameMode.h"
 #include "gamemode/Mode.h"
@@ -1036,6 +1040,7 @@ int __stdcall WinMain(HINSTANCE hInstance, HINSTANCE /*hPrevInstance*/,
         if (const char* assets=std::getenv("RO_HEAL_PREVIEW_ASSETS")) SetCurrentDirectoryA(assets);
     }
 
+    DebugLogBatch logBatch;
     // Create the game window
     if (!InitApp(hInstance, nCmdShow))
     {
@@ -1129,6 +1134,14 @@ int __stdcall WinMain(HINSTANCE hInstance, HINSTANCE /*hPrevInstance*/,
     DbgLog("[Shutdown] Audio shutdown done\n");
     DbgLog("[Shutdown] Resource manager unload start\n");
     g_resMgr.Reset();
+    ro::maptex::FinishCache();
+#if RO_PLATFORM_WINDOWS
+    if (DebugLogEnabled(DebugLogPerformance))
+        ro::LooseSpriteCache::instance().report([](unsigned hits, unsigned misses, unsigned invalidated, size_t entries, size_t bytes) {
+            DbgAlways("[LooseSpritePerf] hits=%u misses=%u invalidated=%u entries=%zu bytes=%zu\n",
+                      hits, misses, invalidated, entries, bytes);
+        });
+#endif
     DbgLog("[Shutdown] Resource manager unload done\n");
     DbgLog("[Shutdown] Render device shutdown start\n");
     GetRenderDevice().Shutdown();

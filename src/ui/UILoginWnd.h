@@ -42,6 +42,7 @@ public:
     int GetPasswordLength() const;
     bool IsSaveAccountChecked() const;
     bool IsPasswordFocused() const;
+    void RestoreFieldFocus();
     int GetQtButtonCount() const;
     bool GetQtButtonDisplayForQt(int index, QtButtonDisplay* outButton) const;
 

@@ -129,6 +129,7 @@ public:
     void DeactivateHomunculus();
     void RetireMercenaryContract();
     void CancelPendingCompanionSkill(companion_ai::Kind kind);
+    void UseSelectedPlayerSkill(int skillId, int selectedLevel);
     void UseSkillListRow(const PLAYER_SKILL_INFO& row, int requestedLevel);
     void UpdateFriendInvitation();
     void CloseFriendInvitation();
@@ -539,6 +540,13 @@ public:
     int m_heldMoveTargetCellX;
     int m_heldMoveTargetCellY;
     int m_hasHeldMoveTarget;
+    // Ground clicks can outlive button release. A negative waypoint means
+    // the latest click is queued behind a previous walk acknowledgment.
+    struct GroundWalk {
+        int goalX, goalY;
+        int waypointX = -1, waypointY = -1;
+    };
+    std::optional<GroundWalk> m_groundWalk;
     u32 m_lastMoveRequestTick;
     u32 m_lastAttackRequestTick;
     std::optional<std::array<int, 10>> m_expectedDisguiseActionCopy;

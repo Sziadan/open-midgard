@@ -1,6 +1,7 @@
 #include "core/SettingsIni.h"
 #include "UiMetrics.h"
 #include "UIBasicInfoWnd.h"
+#include "gamemode/Commerce.h"
 #include "BasicInfoLayout.h"
 
 #include "UIWindowMgr.h"
@@ -58,8 +59,9 @@ constexpr int kButtonIdMini = 136;
 constexpr int kButtonIdComm = 148;
 constexpr int kButtonIdMap = 153;
 constexpr int kButtonIdQuest = 154;
+constexpr int kButtonIdMail = 155;
 
-constexpr std::array<int, 9> kMenuButtonIds = {
+constexpr std::array<int, 10> kMenuButtonIds = {
     kButtonIdStatus,
     kButtonIdOption,
     kButtonIdItems,
@@ -69,9 +71,10 @@ constexpr std::array<int, 9> kMenuButtonIds = {
     kButtonIdComm,
     kButtonIdFriend,
     kButtonIdQuest,
+    kButtonIdMail,
 };
 
-constexpr std::array<const char*, 9> kMenuButtonNames = {
+constexpr std::array<const char*, 10> kMenuButtonNames = {
     "status",
     "option",
     "items",
@@ -81,9 +84,10 @@ constexpr std::array<const char*, 9> kMenuButtonNames = {
     "comm",
     "friend",
     "quest",
+    "mail",
 };
 
-constexpr std::array<const char*, 9> kMenuButtonTooltips = {
+constexpr std::array<const char*, 10> kMenuButtonTooltips = {
     "Alt+A",
     "Alt+O",
     "Alt+E",
@@ -93,9 +97,10 @@ constexpr std::array<const char*, 9> kMenuButtonTooltips = {
     "Alt+C",
     "Alt+Z",
     "Quest Journal (Q)",
+    "Write mail",
 };
 
-class QuestMenuButton final : public UIBitmapButton {
+class DrawnMenuButton final : public UIBitmapButton {
 public:
     void OnDraw() override
     {
@@ -108,14 +113,21 @@ public:
         HPEN pen = CreatePen(PS_SOLID, 1, RGB(28, 35, 46));
         HGDIOBJ oldPen = SelectObject(dc, pen);
         HGDIOBJ oldBrush = SelectObject(dc, GetStockObject(NULL_BRUSH));
-        Rectangle(dc, left, top + 2, left + 10, top + 12);
-        Rectangle(dc, left + 2, top, left + 8, top + 3);
-        MoveToEx(dc, left + 2, top + 5, nullptr);
-        LineTo(dc, left + 8, top + 5);
-        MoveToEx(dc, left + 2, top + 7, nullptr);
-        LineTo(dc, left + 8, top + 7);
-        MoveToEx(dc, left + 2, top + 9, nullptr);
-        LineTo(dc, left + 6, top + 9);
+        if (m_id == kButtonIdMail) {
+            Rectangle(dc, left - 2, top + 1, left + 12, top + 11);
+            MoveToEx(dc, left - 2, top + 1, nullptr);
+            LineTo(dc, left + 5, top + 7);
+            LineTo(dc, left + 11, top + 1);
+        } else {
+            Rectangle(dc, left, top + 2, left + 10, top + 12);
+            Rectangle(dc, left + 2, top, left + 8, top + 3);
+            MoveToEx(dc, left + 2, top + 5, nullptr);
+            LineTo(dc, left + 8, top + 5);
+            MoveToEx(dc, left + 2, top + 7, nullptr);
+            LineTo(dc, left + 8, top + 7);
+            MoveToEx(dc, left + 2, top + 9, nullptr);
+            LineTo(dc, left + 6, top + 9);
+        }
         SelectObject(dc, oldBrush);
         SelectObject(dc, oldPen);
         DeleteObject(pen);
@@ -513,6 +525,9 @@ msgresult_t UIBasicInfoWnd::SendMsg(UIWindow* sender, int msg, msgparam_t wparam
     case kButtonIdFriend:
         g_windowMgr.ToggleWindow(UIWindowMgr::WID_MESSENGERGROUPWND);
         return 1;
+    case kButtonIdMail:
+        ro::commerce::OpenMailComposer();
+        return 1;
     case kButtonIdQuest:
         g_windowMgr.ToggleWindow(UIWindowMgr::WID_QUESTWND);
         return 1;
@@ -538,10 +553,10 @@ void UIBasicInfoWnd::OnCreate(int x, int y)
     }
 
     for (size_t index = 0; index < kMenuButtonNames.size(); ++index) {
-        if (kMenuButtonIds[index] == kButtonIdQuest) {
-            auto* button = new QuestMenuButton();
-            button->Create(42, 14);
-            button->m_id = kButtonIdQuest;
+        if (kMenuButtonIds[index] == kButtonIdQuest || kMenuButtonIds[index] == kButtonIdMail) {
+            auto* button = new DrawnMenuButton();
+            button->Create(kMenuButtonIds[index] == kButtonIdQuest ? 42 : 18, 14);
+            button->m_id = kMenuButtonIds[index];
             button->SetToolTip(kMenuButtonTooltips[index]);
             AddChild(button);
             m_menuButtons[index] = button;
@@ -796,7 +811,7 @@ bool UIBasicInfoWnd::GetHoveredItemForQt(shopui::ItemHoverInfo* info) const
     static const std::array<const char*, kMenuButtonIds.size()> labels = {
         "Character status - Alt+A", "Options - Alt+O", "Inventory - Alt+E", "Equipment - Alt+Q",
         "Skills - Alt+S", "World map - Ctrl+Tab", "Chat - Alt+C", "Friends / messenger - Alt+Z",
-        "Quest Journal - Q"
+        "Quest Journal - Q", "Write mail"
     };
     for (int index = 0; index < GetQtMenuButtonCount(); ++index) {
         QtButtonDisplay button{};
@@ -892,8 +907,8 @@ bool UIBasicInfoWnd::GetQtMenuButtonDisplayForQt(int index, QtButtonDisplay* out
         return false;
     }
 
-    static const std::array<const char*, 9> kMenuLabels = {
-        "ST", "OP", "IT", "EQ", "SK", "MP", "CM", "FR", "Quest"
+    static const std::array<const char*, 10> kMenuLabels = {
+        "ST", "OP", "IT", "EQ", "SK", "MP", "CM", "FR", "Quest", "Mail"
     };
 
     out->id = kMenuButtonIds[static_cast<size_t>(index)];
@@ -929,6 +944,8 @@ void UIBasicInfoWnd::LayoutChildren()
         }
         if (kMenuButtonIds[index] == kButtonIdQuest) {
             m_menuButtons[index]->Move(m_x + 210, m_y + 2);
+        } else if (kMenuButtonIds[index] == kButtonIdMail) {
+            m_menuButtons[index]->Move(m_x + 190, m_y + 2);
         } else {
             m_menuButtons[index]->Move(m_x + 207 + static_cast<int>(36 * (index % 2)), m_y + 22 + static_cast<int>(24 * (index / 2)));
         }

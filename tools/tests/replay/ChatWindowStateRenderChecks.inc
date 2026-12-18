@@ -126,13 +126,47 @@ void CheckActorWorldLabels(QGuiApplication& app, QQuickView& view, QtUiState* st
     Require(PixelsNear(visible, textRect, 0xffffffffu) > 5
         && visible.save(output + "/actor-speech-visible.png"), "Qt did not paint the speech text");
 
+    QPointer<QQuickItem> reusableLabel(label);
+    const auto originalAnchors = state->anchors();
+    auto moved = originalAnchors;
+    int styleChanges = 0;
+    const auto watchStyles = QObject::connect(state, &QtUiState::anchorStylesChanged, [&] { ++styleChanges; });
+    const auto previousX = label->parentItem()->x();
+    for (auto& entry : moved) {
+        auto row = entry.toMap();
+        if (row.value("text").toString() != partyText) continue;
+        row["centerX"] = row.value("centerX").toInt() + 4;
+        entry = row;
+    }
+    state->setAnchors(moved);
+    Require(reusableLabel && reusableLabel->parentItem()->x() == previousX + 4 && !styleChanges,
+        "moving speech changed style or failed to follow actor");
+    state->setAnchors(originalAnchors);
+    QObject::disconnect(watchStyles);
+    auto crowded = originalAnchors;
+    for (int i = 0; i < 10; ++i) {
+        auto extra = nearby;
+        extra["text"] = QStringLiteral("Other speaker %1").arg(i);
+        crowded.push_back(extra);
+    }
+    state->setAnchors(crowded);
+    Frames(app, view);
+    Require(reusableLabel && reusableLabel.data() == findLabel(findLabel, view.rootObject(), partyText)
+        && findLabel(findLabel, view.rootObject(), "Other speaker 9"), "growing the label pool replaced or lost speech");
+    state->setAnchors(originalAnchors);
+    Frames(app, view);
+    Require(reusableLabel && !findLabel(findLabel, view.rootObject(), "Other speaker 9"),
+        "shrinking the label pool lost active speech or kept a stale speaker");
     speaker.m_isVisible = 0;
     refresh();
+    Require(reusableLabel && !reusableLabel->isVisible(), "hidden speech did not retire its label");
     Require(speechAnchor(partyText).isEmpty() && speaker.HasActiveChatBubble(GetTickCount()),
         "invisible speaker retained a visible bubble or lost active speech");
     speaker.m_isVisible = 1;
     refresh();
     Require(!speechAnchor(partyText).isEmpty(), "active speech did not return with its visible speaker");
+    Require(reusableLabel && reusableLabel.data() == findLabel(findLabel, view.rootObject(), partyText),
+        "showing the speaker recreated its overhead label");
     speaker.m_chatTick = GetTickCount() - 1;
     refresh();
     label = findLabel(findLabel, view.rootObject(), partyText);
@@ -161,10 +195,39 @@ void CheckActorWorldLabels(QGuiApplication& app, QQuickView& view, QtUiState* st
         && cached.guildTitle == rawTitle, "name lookup changed the raw identity fields");
     mode.m_lastLockOnMonGid = speaker.m_gid;
     refresh();
-    const auto* name = findLabel(findLabel, view.rootObject(), QStringLiteral("Whispér (Équipe)"));
+    auto* name = findLabel(findLabel, view.rootObject(), QStringLiteral("Whispér (Équipe)"));
     const auto* guild = findLabel(findLabel, view.rootObject(), QStringLiteral("Café [Maître]"), "hoverGuildName");
     Require(name && name->isVisible(), "Qt hover did not render the decoded name and party");
     Require(guild && guild->isVisible(), "Qt hover did not render the decoded guild and rank");
+    CWorld::AttackTargetAnchor lock;
+    Require(lock.Top(1, 200, 140, 5) == 140 && lock.Top(1, 200, 126, 5) == 140
+        && lock.Top(1, 200, 158, 5) == 140, "attack marker followed the animated sprite bounds");
+    Require(lock.Top(1, 220, 160, 5) == 160 && lock.Top(1, 220, 120, 10) == 100,
+        "attack marker failed to track movement or zoom");
+    Require(lock.Top(2, 220, 180, 10) == 180, "new target inherited the previous marker height");
+    auto* marker = Find(view.rootObject(), "attackTargetMarker");
+    int top = 0;
+    Require(marker && marker->isVisible()
+        && world.GetActorScreenMarker(camera.GetViewMatrix(), camera.GetCameraLongitude(), speaker.m_gid,
+            &center, &top, nullptr), "locked actor lost the attack marker");
+    const QRect bounds = marker->mapRectToScene(marker->boundingRect()).toAlignedRect();
+    Require(bounds.x() + bounds.width() / 2 == center && bounds.bottom() < top,
+        "attack marker must be centered above the actor");
+    const auto frame = view.grabWindow().convertToFormat(QImage::Format_RGB32);
+    Require(PixelsNear(frame, bounds, 0xffe33950u) > 2
+        && frame.copy(bounds.adjusted(-8,-8,8,8)).save(output + "/attack-target.png"),
+        "attack marker crystal did not paint");
+    const QPointer<QQuickItem> originalName(name);
+    const auto originalX = name->mapToScene(QPointF()).x();
+    g_renderer.m_xoffset += 12;
+    refresh();
+    Require(originalName && originalName->isVisible()
+        && originalName->mapToScene(QPointF()).x() == originalX + 12,
+        "moving a target recreated or misplaced its nameplate");
+    g_renderer.m_xoffset -= 12;
+    mode.m_lastLockOnMonGid = 0;
+    refresh();
+    Require(!marker->isVisible(), "clearing the lock left the attack marker visible");
 }
 
 void CheckBroadcastNoticeUi(QGuiApplication& app, QQuickView& view, QtUiState* state,
@@ -260,6 +323,47 @@ void CheckLoginProviderUi(QGuiApplication& app, QQuickView& view, CGameMode& mod
     Require(account == login->GetLoginText() && passwordLength == login->GetPasswordLength(),
         "Options changed login credentials");
     g_windowMgr.DeleteWindow(g_windowMgr.m_optionWnd);
+    const int oldWidth = WINDOW_WIDTH, oldHeight = WINDOW_HEIGHT;
+    WINDOW_WIDTH = view.width();
+    WINDOW_HEIGHT = view.height();
+    login->RestoreFieldFocus();
+    const auto* edit = g_windowMgr.m_editWindow;
+    const std::string reason = "Failed to connect to the account server.\n\n"
+        "The connection timed out. Please check the server address and try again.";
+    g_windowMgr.ShowOkMessage(reason);
+    auto* box = g_windowMgr.m_roomMessageBox;
+    Require(box && edit, "could not open login error over the sign-in form");
+    box->ConfigureLoginError();
+    refresh();
+    auto* modal = Find(view.rootObject(), "sourceRoomValidation");
+    auto* label = Find(view.rootObject(), "sourceRoomValidationText");
+    Require(modal && modal->isVisible() && label && label->isVisible()
+        && std::abs(2 * box->m_x + box->m_w - view.width()) <= 1
+        && std::abs(2 * box->m_y + box->m_h - view.height()) <= 1
+        && label->property("text").toString().toStdString() == reason
+        && label->implicitHeight() <= box->GetMessageBodyHeight() - 16,
+        "login error missing or clipped");
+    view.grabWindow().save("login-error.png");
+    g_windowMgr.OnChar('x');
+    const auto ok = box->GetButton().Bounds();
+    const int x = box->m_x + (ok.left + ok.right) / 2;
+    const int y = box->m_y + (ok.top + ok.bottom) / 2;
+    g_windowMgr.OnLBtnDown(x, y);
+    g_windowMgr.OnLBtnUp(x, y);
+    refresh();
+    Require(!modal->isVisible() && !g_windowMgr.m_modalWindow && g_windowMgr.m_editWindow == edit
+        && account == login->GetLoginText() && passwordLength == login->GetPasswordLength(),
+        "login modal leaked input or did not restore focus");
+    g_windowMgr.ShowOkMessage(std::string(2000, 'W'));
+    box = g_windowMgr.m_roomMessageBox;
+    Require(box != nullptr, "long login notice failed to open");
+    box->ConfigureLoginError();
+    Require(box->m_h <= view.height() && g_windowMgr.OnWheel(box->m_x + 30, box->m_y + 40, -120)
+        && box->ScrollOffset() > 0, "long login notice did not fit or scroll");
+    g_windowMgr.OnKeyDown(VK_ESCAPE);
+    Require(!g_windowMgr.m_modalWindow, "Escape did not dismiss login error");
+    WINDOW_WIDTH = oldWidth;
+    WINDOW_HEIGHT = oldHeight;
     g_windowMgr.DeleteWindow(login);
     SkillPacketReplayAccess::SetCurrent(&mode);
     g_serviceType = previousService;
@@ -314,6 +418,18 @@ void CheckGuildRankUi(QGuiApplication& app, QQuickView& view, QtUiState* state, 
     state->guildAction("tab", {{"tab", 1}});
     refresh();
     const auto originalMembers = state->guildWindow().value("members").toList();
+    for (unsigned i = 1; i < 56; ++i)
+        info.members.push_back({100 + i, 200 + i, 0, 1, 0, 1, false, "Member " + std::to_string(i)});
+    refresh();
+    auto* guildScroll = Find(view.rootObject(), "guildScroll");
+    Require(guildScroll && !Find(view.rootObject(), "guildMemberRank255"), "offscreen guild rank created eagerly");
+    const auto endY = guildScroll->property("contentHeight").toReal() - guildScroll->height();
+    Require(endY > 0 && guildScroll->setProperty("contentY", endY), "guild list lost its scroll range");
+    refresh();
+    Require(Find(view.rootObject(), "guildMemberRank255"), "last rank missing after scrolling");
+    guildScroll->setProperty("contentY", 0);
+    info.members.resize(1);
+    refresh();
     info.members.front().online = true;
     info.members.front().hairColor = 7;
     info.positions.at(1).name = "Scout";
@@ -497,6 +613,39 @@ void CheckOptionSkinComboUi(QGuiApplication& app, QQuickView& view, CGameMode& m
     const auto skin = std::find_if(display.graphicsRows.begin(), display.graphicsRows.end(),
         [](const auto& row) { return row.label == "Ground prompt skin"; });
     Require(skin != display.graphicsRows.end() && skin->value == "C", "persisted skin missing from options row");
+    {
+        const auto syncMove = [&] {
+            Require(adapter.syncGameplay(mode, RenderBackendType::LegacyDirect3D7,
+                RenderBackendType::LegacyDirect3D7, -1, -1), "dragging Options failed to sync");
+            Frames(app, view);
+        };
+        syncMove();
+        auto* options = Find(view.rootObject(), "optionsPanel");
+        Require(options && options->isVisible(), "missing Options for drag test");
+        std::vector<std::pair<QPointer<QQuickItem>, QPointF>> icons;
+        QStringList shapes;
+        const auto collect = [&](auto&& self, QQuickItem* item) -> void {
+            if (!item->isVisible()) return;
+            const auto shape = item->property("shape").toString();
+            if (shape == "minus" || shape == "close" || shape == "left" || shape == "right") {
+                shapes.append(shape);
+                icons.emplace_back(item, item->mapToItem(options, QPointF()));
+            }
+            for (auto* child : item->childItems()) self(self, child);
+        };
+        collect(collect, options);
+        Require(shapes.contains("minus") && shapes.contains("close") &&
+            shapes.contains("left") && shapes.contains("right"), "Options icon fixture incomplete");
+        const int x = option->m_x, y = option->m_y;
+        for (int delta : {7, 18, -9, 0}) {
+            option->Move(x + delta, y - delta);
+            syncMove();
+            Require(options->x() == x + delta && options->y() == y - delta, "Options did not move");
+            for (const auto& [icon, offset] : icons)
+                Require(icon && icon->isVisible() && icon->mapToItem(options, QPointF()) == offset,
+                    "Options replaced or displaced an icon while moving");
+        }
+    }
     const auto open = [&] {
         click(skin->nextX + skin->nextWidth - 6, skin->nextY + skin->nextHeight / 2);
         Require(option->GetSkinCombo() != nullptr, "options row did not open its managed combo");
@@ -1414,8 +1563,12 @@ void CheckChatWindowStateUi(QGuiApplication& app, QQuickView& view, QtUiState* s
     }
     SetRuntimeUiScalePercent(100);
     UIBasicInfoWnd::QtButtonDisplay questButton{};
-    Require(basicInfo->GetQtMenuButtonDisplayForQt(basicInfo->GetQtMenuButtonCount() - 1, &questButton)
+    Require(basicInfo->GetQtMenuButtonDisplayForQt(basicInfo->GetQtMenuButtonCount() - 2, &questButton)
         && questButton.label == "Quest" && questButton.visible, "quest launcher is missing from the gameplay panel");
+    UIBasicInfoWnd::QtButtonDisplay mailButton{};
+    Require(basicInfo->GetQtMenuButtonDisplayForQt(basicInfo->GetQtMenuButtonCount() - 1, &mailButton)
+        && mailButton.visible && mailButton.icon == "mail" && mailButton.y == questButton.y
+        && mailButton.x >= questButton.x + questButton.width, "mail launcher missing beside quest");
     const int launcherX = questButton.x + questButton.width / 2;
     const int launcherY = questButton.y + questButton.height / 2;
     const auto launcherClick = MAKELPARAM(UiScaleLogicalToRawCoordinate(launcherX), UiScaleLogicalToRawCoordinate(launcherY));

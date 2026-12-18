@@ -1,5 +1,13 @@
+#include "world/MapAssets.h"
+#include <chrono>
+#include "../core/AssetReadAhead.h"
 #include "World.h"
+#include "GroundProjection.h"
+#include "render/SceneBatch.h"
+#include <atomic>
 #include "core/WorkerPool.h"
+#include "BillboardWarmup.h"
+#include "core/SettingsIni.h"
 #include "ui/UIRechargeGage.h"
 #include "ActorSpriteDepth.h"
 #include "world/CursorSnap.h"
@@ -43,6 +51,9 @@
 #include <cmath>
 #include <cstdio>
 #include <cstring>
+#include <deque>
+#include <list>
+#include "res/MapScale.h"
 #include <cctype>
 #include <iterator>
 #include <map>
@@ -270,49 +281,71 @@ bool GetGroundItemScreenRect(const matrix& viewMatrix,
         return false;
     }
 
-    tlvertex3d projectedBase{};
-    if (!ProjectPoint(g_renderer, viewMatrix, item.GetBillboardPosition(), &projectedBase)) {
-        return false;
-    }
+    // Cursor and label queries may repeat before the next renderer frame.
+    // Camera, drop motion and the composed frame can still change in between.
+    const auto position = item.GetBillboardPosition();
+    auto& cache = item.m_projection;
+    const bool current = cache.valid && cache.frame == g_renderer.m_curFrame
+        && cache.position.x == position.x && cache.position.y == position.y && cache.position.z == position.z
+        && cache.offsetX == g_renderer.m_xoffset && cache.offsetY == g_renderer.m_yoffset
+        && cache.hpc == g_renderer.m_hpc && cache.vpc == g_renderer.m_vpc
+        && cache.screenScale == g_renderer.m_screenXFactor
+        && cache.width == item.m_billboardTextureWidth && cache.height == item.m_billboardTextureHeight
+        && cache.anchorX == item.m_billboardAnchorX && cache.anchorY == item.m_billboardAnchorY
+        && EqualRect(&cache.opaque, &item.m_billboardOpaqueBounds)
+        && std::memcmp(cache.view.m, viewMatrix.m, sizeof(viewMatrix.m)) == 0;
+    if (!current) {
+        tlvertex3d projectedBase{};
+        if (!ProjectPoint(g_renderer, viewMatrix, position, &projectedBase)) {
+            return false;
+        }
 
-    const float scaledAnchorX = static_cast<float>(item.m_billboardAnchorX) * kGroundItemScreenScale;
-    const float scaledAnchorY = static_cast<float>(item.m_billboardAnchorY) * kGroundItemScreenScale;
-    const float scaledWidth = static_cast<float>(item.m_billboardTextureWidth) * kGroundItemScreenScale;
-    const float scaledHeight = static_cast<float>(item.m_billboardTextureHeight) * kGroundItemScreenScale;
-    float left = projectedBase.x - scaledAnchorX;
-    float top = projectedBase.y - scaledAnchorY;
-    float right = left + scaledWidth;
-    float bottom = top + scaledHeight;
-    // Ignore transparent composition padding when anchoring labels/picking.
-    const auto& opaque = item.m_billboardOpaqueBounds;
-    if (opaque.right > opaque.left && opaque.bottom > opaque.top) {
-        right = left + opaque.right * kGroundItemScreenScale;
-        bottom = top + opaque.bottom * kGroundItemScreenScale;
-        left += opaque.left * kGroundItemScreenScale;
-        top += opaque.top * kGroundItemScreenScale;
-    }
-    if (!std::isfinite(left) || !std::isfinite(top) || !std::isfinite(right) || !std::isfinite(bottom)) {
-        return false;
-    }
+        const float scaledAnchorX = static_cast<float>(item.m_billboardAnchorX) * kGroundItemScreenScale;
+        const float scaledAnchorY = static_cast<float>(item.m_billboardAnchorY) * kGroundItemScreenScale;
+        const float scaledWidth = static_cast<float>(item.m_billboardTextureWidth) * kGroundItemScreenScale;
+        const float scaledHeight = static_cast<float>(item.m_billboardTextureHeight) * kGroundItemScreenScale;
+        float left = projectedBase.x - scaledAnchorX;
+        float top = projectedBase.y - scaledAnchorY;
+        float right = left + scaledWidth;
+        float bottom = top + scaledHeight;
+        // Ignore transparent composition padding when anchoring labels/picking.
+        const auto& opaque = item.m_billboardOpaqueBounds;
+        if (opaque.right > opaque.left && opaque.bottom > opaque.top) {
+            right = left + opaque.right * kGroundItemScreenScale;
+            bottom = top + opaque.bottom * kGroundItemScreenScale;
+            left += opaque.left * kGroundItemScreenScale;
+            top += opaque.top * kGroundItemScreenScale;
+        }
+        if (!std::isfinite(left) || !std::isfinite(top) || !std::isfinite(right) || !std::isfinite(bottom)) {
+            return false;
+        }
 
-    if (outRect) {
-        outRect->left = static_cast<LONG>(std::lround(left));
-        outRect->top = static_cast<LONG>(std::lround(top));
-        outRect->right = static_cast<LONG>(std::lround(right));
-        outRect->bottom = static_cast<LONG>(std::lround(bottom));
+        cache.frame = g_renderer.m_curFrame;
+        cache.view = viewMatrix;
+        cache.position = position;
+        cache.offsetX = g_renderer.m_xoffset;
+        cache.offsetY = g_renderer.m_yoffset;
+        cache.hpc = g_renderer.m_hpc;
+        cache.vpc = g_renderer.m_vpc;
+        cache.screenScale = g_renderer.m_screenXFactor;
+        cache.width = item.m_billboardTextureWidth;
+        cache.height = item.m_billboardTextureHeight;
+        cache.anchorX = item.m_billboardAnchorX;
+        cache.anchorY = item.m_billboardAnchorY;
+        cache.opaque = opaque;
+        cache.rect = {std::lround(left), std::lround(top), std::lround(right), std::lround(bottom)};
+        cache.centerX = static_cast<int>(std::lround((left + right) * 0.5f));
+        cache.depth = projectedBase.z;
+        cache.pick = ro::cursor::ExpandPickRect(
+            {static_cast<float>(cache.rect.left), static_cast<float>(cache.rect.top),
+             static_cast<float>(cache.rect.right), static_cast<float>(cache.rect.bottom)}, cache.screenScale, 34);
+        cache.valid = true;
     }
-    if (outCenterX) {
-        *outCenterX = static_cast<int>(std::lround((left + right) * 0.5f));
-    }
-    if (outTopY) {
-        *outTopY = static_cast<int>(std::lround(top));
-    }
-    if (outLabelY) {
-        *outLabelY = static_cast<int>(std::lround(top));
-    }
-    if (outDepth) {
-        *outDepth = projectedBase.z;
-    }
+    if (outRect) *outRect = cache.rect;
+    if (outCenterX) *outCenterX = cache.centerX;
+    if (outTopY) *outTopY = cache.rect.top;
+    if (outLabelY) *outLabelY = cache.rect.top;
+    if (outDepth) *outDepth = cache.depth;
     return true;
 }
 float GroundCoordX(int x, int width, float zoom);
@@ -1219,6 +1252,7 @@ void RenderCachedActorShadow(const CWorld::BillboardScreenEntry& entry, const ma
     face->m_verts[3].tu = tu1;
     face->m_verts[3].tv = tv1;
 
+    ++g_renderer.m_shadowFaces;
     g_renderer.AddRP(face, 1);
 }
 
@@ -2858,6 +2892,7 @@ bool RenderCachedBillboard(const CWorld::BillboardScreenEntry& entry, bool local
             }
         }
         if (cameraDistance > 0.0f) {
+            actor->m_auraClock.begin(now, actor->m_BodySin);
             const tagRECT& actorBounds = actor->m_billboardOpaqueBounds;
             const float actorWidth = static_cast<float>((std::max<LONG>)(1, actorBounds.right - actorBounds.left));
             const float actorHeight = static_cast<float>((std::max<LONG>)(1, actorBounds.bottom - actorBounds.top));
@@ -2869,11 +2904,7 @@ bool RenderCachedBillboard(const CWorld::BillboardScreenEntry& entry, bool local
                 }
 
                 // Ref/Pc.cpp:7376-7408 advances the pulse once per eligible layer.
-                actor->m_BodySin = static_cast<u8>(actor->m_BodySin + 1);
-                if (actor->m_BodySin > 0xB4u) {
-                    actor->m_BodySin = 0;
-                }
-                const float pulse = g_sinTable[actor->m_BodySin];
+                const float pulse = g_sinTable[actor->m_auraClock.nextLayer(actor->m_BodySin)];
                 const float expansion = 400.0f / cameraDistance * (pulse * 1.5f + 5.0f);
 
                 const float leftRatio = (static_cast<float>(bounds.left) - static_cast<float>(actorBounds.left)) / actorWidth;
@@ -2922,6 +2953,11 @@ bool RenderCachedBillboard(const CWorld::BillboardScreenEntry& entry, bool local
                     const float u[4] = { bounds.left * widthScale, bounds.right * widthScale, bounds.left * widthScale, bounds.right * widthScale };
                     const float v[4] = { bounds.top * heightScale, bounds.top * heightScale, bounds.bottom * heightScale, bounds.bottom * heightScale };
                     // TEST_BODY_BEGIN assumptio_vertices
+                    // Soften only Assumptio's additive light. Preserve the actor's
+                    // tint, alpha coverage and depth through the whole pulse.
+                    constexpr float glowIntensity = 0.90f;
+                    const auto auraColor = ro::actor::ApplyLightIntensity(
+                        billboardColor, glowIntensity, glowIntensity, glowIntensity);
                     for (int index = 0; index < 4; ++index) {
                         tlvertex3d& auraVert = aura->m_verts[index];
                         const float layerX = (index % 2) ? rightRatio : leftRatio;
@@ -2944,7 +2980,7 @@ bool RenderCachedBillboard(const CWorld::BillboardScreenEntry& entry, bool local
                         // One representable step avoids equality roundoff on
                         // the player's own pixels without a scene-scale bias.
                         auraVert.z = std::nextafter(playerDepth, 0.0f);
-                        auraVert.color = billboardColor;
+                        auraVert.color = auraColor;
                         auraVert.specular = 0xFF000000u;
                         auraVert.tu = u[index];
                         auraVert.tv = v[index];
@@ -2958,6 +2994,8 @@ bool RenderCachedBillboard(const CWorld::BillboardScreenEntry& entry, bool local
                 }
             }
         }
+    } else {
+        actor->m_auraClock.pause(actor->m_BodySin);
     }
 
     // RF_SPRITE (RF_ALPHA | RF_DEPTHWRITE). The body is drawn into the depth
@@ -2970,12 +3008,30 @@ bool RenderCachedBillboard(const CWorld::BillboardScreenEntry& entry, bool local
     return true;
 }
 
+struct BillboardBasis { vector3d up, right; };
+
+BillboardBasis CurrentBillboardBasis()
+{
+    vector3d renderUp = NormalizeVec3(ScaleVec3(g_renderer.m_eyeUp, -1.0f));
+    vector3d renderRight = NormalizeVec3(g_renderer.m_eyeRight);
+    if (std::fabs(renderUp.x) < 0.0001f && std::fabs(renderUp.y) < 0.0001f && std::fabs(renderUp.z) < 0.0001f) {
+        renderUp = vector3d{ 0.0f, -1.0f, 0.0f };
+    }
+    if (std::fabs(renderRight.x) < 0.0001f && std::fabs(renderRight.y) < 0.0001f && std::fabs(renderRight.z) < 0.0001f) {
+        renderRight = vector3d{ 1.0f, 0.0f, 0.0f };
+    }
+
+    return {renderUp, renderRight};
+}
+
 bool BuildBillboardRenderEntry(CPc* actor,
     const matrix& viewMatrix,
     float cameraLongitude,
     float zoom,
     CWorld::BillboardScreenEntry* outEntry,
-    bool picking = false)
+    bool picking = false,
+    bool boundsOnly = false,
+    const BillboardBasis& basis = CurrentBillboardBasis())
 {
     if (!actor || !outEntry) {
         return false;
@@ -3071,15 +3127,8 @@ bool BuildBillboardRenderEntry(CPc* actor,
     const float topUnits = (anchorY - topPixels) * unitsPerPixel;
     const float bottomUnits = (bottomPixels - anchorY) * unitsPerPixel;
 
-    vector3d renderUp = NormalizeVec3(ScaleVec3(g_renderer.m_eyeUp, -1.0f));
-    vector3d renderRight = NormalizeVec3(g_renderer.m_eyeRight);
-    if (std::fabs(renderUp.x) < 0.0001f && std::fabs(renderUp.y) < 0.0001f && std::fabs(renderUp.z) < 0.0001f) {
-        renderUp = vector3d{ 0.0f, -1.0f, 0.0f };
-    }
-    if (std::fabs(renderRight.x) < 0.0001f && std::fabs(renderRight.y) < 0.0001f && std::fabs(renderRight.z) < 0.0001f) {
-        renderRight = vector3d{ 1.0f, 0.0f, 0.0f };
-    }
-
+    const auto& renderUp = basis.up;
+    const auto& renderRight = basis.right;
     tlvertex3d projectedBase{};
     if (!ProjectPoint(g_renderer, viewMatrix, actor->m_pos, &projectedBase)) {
         return false;
@@ -3107,6 +3156,21 @@ bool BuildBillboardRenderEntry(CPc* actor,
         renderMaxX = (std::max)(renderMaxX, projected.x);
         renderMaxY = (std::max)(renderMaxY, projected.y);
     }
+
+    outEntry->actor = actor;
+    outEntry->screenY = projectedBase.y;
+    outEntry->depthKey = projectedBase.oow;
+    outEntry->left = renderMinX;
+    outEntry->top = renderMinY;
+    outEntry->right = renderMaxX;
+    outEntry->bottom = renderMaxY;
+    outEntry->labelX = (renderMinX + renderMaxX) * 0.5f;
+    outEntry->labelY = renderMaxY;
+    outEntry->baseX = projectedBase.x;
+    outEntry->baseY = projectedBase.y;
+    // Hover uses exactly these projected bounds, including the
+    // feet. Texture coordinates and per-corner depth are draw-only work.
+    if (boundsOnly) return true;
 
     const float textureUScale = (actor->m_billboardTexture->m_w > 0 && actor->m_billboardTexture->m_surfaceUpdateWidth > 0)
         ? static_cast<float>(actor->m_billboardTexture->m_surfaceUpdateWidth) / static_cast<float>(actor->m_billboardTexture->m_w)
@@ -3137,17 +3201,6 @@ bool BuildBillboardRenderEntry(CPc* actor,
     outEntry->renderU[3] = u1;
     outEntry->renderV[3] = v1;
 
-    outEntry->actor = actor;
-    outEntry->screenY = projectedBase.y;
-    outEntry->depthKey = projectedBase.oow;
-    outEntry->left = renderMinX;
-    outEntry->top = renderMinY;
-    outEntry->right = renderMaxX;
-    outEntry->bottom = renderMaxY;
-    outEntry->labelX = (renderMinX + renderMaxX) * 0.5f;
-    outEntry->labelY = renderMaxY;
-    outEntry->baseX = projectedBase.x;
-    outEntry->baseY = projectedBase.y;
     outEntry->baseZ = spriteDepth.at(projectedBase.y);
     outEntry->baseOow = projectedBase.oow;
     return true;
@@ -3252,13 +3305,15 @@ std::string ResolveAliasNameWorld(const std::string& candidate)
     }
 
     const std::string candidateBase = ToLowerAscii(BaseNameOfPath(normalized));
-    for (const auto& entry : aliases) {
-        if (ToLowerAscii(BaseNameOfPath(entry.first)) == candidateBase) {
-            return entry.second;
-        }
-    }
-
-    return std::string();
+    // The alias table is immutable. Preserve the first basename match.
+    static const auto byBase = [&] {
+        std::map<std::string, std::string> index;
+        for (const auto& entry : aliases)
+            index.emplace(ToLowerAscii(BaseNameOfPath(entry.first)), entry.second);
+        return index;
+    }();
+    const auto match = byBase.find(candidateBase);
+    return match == byBase.end() ? std::string{} : match->second;
 }
 
 std::string ResolveExistingPathWorld(const std::string& candidate, const std::vector<std::string>& directPrefixes)
@@ -3359,6 +3414,52 @@ std::string ResolveDataPathWorld(const std::string& fileName, const char* ext, c
     }
 
     return std::string();
+}
+
+// Keep the read window open across model boundaries. Only request slots
+// reached by the original subtree walk. Destinations stay stable until
+// finish(), and decode, texture creation and upload retain first-use order.
+class TextureReadWindow {
+    struct Slot {
+        std::string name, path;
+        CTexture** target;
+    };
+    const bool masked;
+    MapTextureQueue queue;
+    AssetReadAhead reads;
+    std::deque<Slot> pending;
+
+    void consume() {
+        auto& next = pending.front();
+        queue.enqueue(next.name, next.path, *next.target);
+        pending.pop_front();
+    }
+public:
+    explicit TextureReadWindow(bool mask) : masked(mask), queue(mask) {}
+
+    void add(const std::string& name, CTexture*& target) {
+        if (pending.size() == AssetReadAhead::capacity) consume();
+        std::string path;
+        const auto key = (masked ? "@mk:" : "@ck:") + name;
+        if (!g_texMgr.m_texTable.count(key.c_str()) && !g_texMgr.m_missingTexTable.count(key)) {
+            path = ResolveTexturePath(name.c_str());
+            if (!path.empty() && !g_resMgr.IsLoaded(path.c_str())) reads.request(path);
+        }
+        pending.push_back({name, std::move(path), &target});
+    }
+    void finish() {
+        while (!pending.empty()) consume();
+        queue.finish();
+    }
+};
+
+template<class Index>
+void BindMapTextures(const std::vector<std::string>& names, const std::vector<Index>& materialSlots,
+    std::vector<CTexture*>& textures, bool masked)
+{
+    TextureReadWindow window(masked);
+    for (auto slot : materialSlots) window.add(names[slot], textures[slot]);
+    window.finish();
 }
 
 std::string ResolveWaterTexturePath(int waterSet, int frameIndex)
@@ -3544,6 +3645,7 @@ void SubmitWaterQuad(C3dGround& ground,
     face->m_verts[3].tv = (baseV + 1.0f) * kWaterTexUvScale;
 
     face->alphaSortKey = face->m_verts[0].oow;
+    ++g_renderer.m_waterFaces;
     g_renderer.AddRP(face, 1);
 }
 
@@ -3923,11 +4025,6 @@ bool RenderSkyFallbackFaces(const matrix& viewMatrix, const vector3d& cameraPos,
         "effect\\skybox_top.bmp",
     };
 
-    CTexture* textures[std::size(kSkyTextureNames)] = {};
-    for (size_t index = 0; index < std::size(kSkyTextureNames); ++index) {
-        textures[index] = g_texMgr.GetTexture(kSkyTextureNames[index], false);
-    }
-
     static const vector3d kSkyVertices[8] = {
         { -1250.0f, -450.0f, 1250.0f },
         { 1250.0f, -450.0f, 1250.0f },
@@ -3944,10 +4041,23 @@ bool RenderSkyFallbackFaces(const matrix& viewMatrix, const vector3d& cameraPos,
     static const int kLeftIndices[4] = { 0, 2, 4, 6 };
     static const int kTopIndices[4] = { 0, 1, 4, 5 };
 
-    static float s_loopRotationDegrees = 0.0f;
-    s_loopRotationDegrees += 0.1f;
-    if (s_loopRotationDegrees >= 360.0f) {
-        s_loopRotationDegrees -= 360.0f;
+    // Ref/Skybox.cpp advances 0.1 degrees before submitting the first face.
+    static ro::visual::FrameClock skyClock;
+    static unsigned tenths = 1;
+    tenths = (tenths + skyClock.advance(timeGetTime())) % 3600;
+    const float s_loopRotationDegrees = tenths * 0.1f;
+
+    // Advance rotation even while the optional sky is absent. Only cache
+    // misses already recorded by the texture manager, never a culled face.
+    if (g_texMgr.skyFacesMissing) return false;
+    CTexture* textures[std::size(kSkyTextureNames)] = {};
+    for (size_t index = 0; index < std::size(kSkyTextureNames); ++index) {
+        textures[index] = g_texMgr.GetTexture(kSkyTextureNames[index], false);
+    }
+
+    if (std::none_of(std::begin(textures), std::end(textures), IsUsableSkyTexture)) {
+        g_texMgr.skyFacesMissing = std::all_of(std::begin(kSkyTextureNames), std::end(kSkyTextureNames),
+            [](const char* name) { return g_texMgr.m_missingTexTable.count(std::string("@ck:") + name) != 0; });
     }
 
     float relativeLongitude = cameraLongitude - s_loopRotationDegrees;
@@ -4210,6 +4320,32 @@ void CLightmapMgr::Reset()
     m_numLmSurfaces = 0;
 }
 
+namespace {
+// Key on every input consumed by BuildLmInfo. A reload under the same
+// filename cannot reuse stale terrain lighting. No renderer handles are
+// retained: metadata is copied before its surface pointers are assigned.
+struct GroundLighting {
+    u8 minor;
+    std::vector<unsigned char> raw;
+    std::vector<LMIndex> indices;
+    std::vector<ColorChannel> channels;
+    std::vector<CLightmapMgr::CLightmap> metadata;
+    std::vector<ro::maptex::PackedAtlas> atlases;
+    size_t bytes;
+
+    template<class T>
+    static bool equal(const std::vector<T>& lhs, const std::vector<T>& rhs) {
+        return lhs.size() == rhs.size() && (lhs.empty() ||
+            std::memcmp(lhs.data(), rhs.data(), lhs.size() * sizeof(T)) == 0);
+    }
+    bool matches(const CGndRes& gnd) const {
+        return minor == gnd.m_verMinor && metadata.size() == size_t(gnd.m_numLightmap)
+            && equal(raw, gnd.m_lminfoRaw) && equal(indices, gnd.m_lmindex)
+            && equal(channels, gnd.m_colorchannel);
+    }
+};
+}
+
 bool CLightmapMgr::Create(const CGndRes& gnd)
 {
     Reset();
@@ -4222,54 +4358,98 @@ bool CLightmapMgr::Create(const CGndRes& gnd)
     const int atlasCount = (gnd.m_numLightmap + kLightmapsPerAtlas - 1) / kLightmapsPerAtlas;
     m_lmSurfaces.reserve(static_cast<size_t>(atlasCount));
 
+    // The 256px atlases are always enlarged to 512px by CTexture::Create.
+    static_assert(kLightmapAtlasEdge == 256 && kGroundLightmapUpscaleFactor == 2);
+    static const size_t budget = size_t(std::clamp(
+        LoadSettingsIniInt("Graphics", "LightmapCacheMiB", 128), 0, 512)) << 20;
+    static size_t used = 0;
+    static std::list<GroundLighting> recent;
+    auto match = std::find_if(recent.begin(), recent.end(),
+        [&](const GroundLighting& entry) { return entry.matches(gnd); });
+    constexpr size_t atlasBytes = size_t(kLightmapAtlasEdge) * kLightmapAtlasEdge * 4 * 4;
+    std::vector<ro::maptex::Result> prepared(atlasCount);
+    bool hit = match != recent.end();
+    if (hit) {
+        ro::WorkerPool::instance().rows(atlasCount, 1, [&](int first, int last) {
+            for (int i = first; i < last; ++i)
+                prepared[i] = match->atlases[i].restore(atlasBytes / sizeof(unsigned));
+        });
+        if (std::find(prepared.begin(), prepared.end(), nullptr) != prepared.end()) {
+            used -= match->bytes;
+            recent.erase(match);
+            hit = false;
+        }
+    }
+    if (hit) {
+        recent.splice(recent.begin(), recent, match);
+        m_lightmaps = match->metadata;
+    }
+    const size_t metadataBytes = m_lightmaps.size() * sizeof(CLightmap)
+        + gnd.m_lminfoRaw.size() + gnd.m_lmindex.size() * sizeof(LMIndex)
+        + gnd.m_colorchannel.size() * sizeof(ColorChannel);
+    const size_t rawCost = metadataBytes + atlasCount * atlasBytes;
+    size_t cost = hit ? match->bytes : rawCost;
+    // Compress already uploaded atlases while the next tiles are generated.
+    // Each task owns its pixels, even on an early graphics allocation failure.
+    using Atlas = ro::maptex::PackedAtlas;
+    std::vector<std::future<Atlas>> pending;
+    if (!hit && rawCost <= budget) pending.resize(atlasCount);
+    // Terrain reads have finished. Keep compression off the row workers
+    // when the CPU can support both pools and the foreground thread.
+    const bool separate = !pending.empty() && std::thread::hardware_concurrency() >= 6;
+    auto& compression = separate ? ro::WorkerPool::archiveReads() : ro::WorkerPool::instance();
+    const double generationStart = WorldNowMs();
+    int submitted = 0;
     std::vector<unsigned int> atlasPixels;
     for (int atlasIndex = 0; atlasIndex < atlasCount; ++atlasIndex) {
-        atlasPixels.assign(static_cast<size_t>(kLightmapAtlasEdge) * kLightmapAtlasEdge, 0xFFFFFFFFu);
-        const int atlasStart = atlasIndex * kLightmapsPerAtlas;
-        const int atlasEnd = (std::min)(atlasStart + kLightmapsPerAtlas, gnd.m_numLightmap);
+        if (!hit) {
+            atlasPixels.assign(static_cast<size_t>(kLightmapAtlasEdge) * kLightmapAtlasEdge, 0xFFFFFFFFu);
+            const int atlasStart = atlasIndex * kLightmapsPerAtlas;
+            const int atlasEnd = (std::min)(atlasStart + kLightmapsPerAtlas, gnd.m_numLightmap);
 
-        // Each lightmap owns one disjoint atlas tile and metadata record.
-        ro::WorkerPool::instance().rows(atlasEnd - atlasStart, 128, [&](int first, int last) {
-            for (int lightmapIndex = atlasStart + first; lightmapIndex < atlasStart + last; ++lightmapIndex) {
-                CLMInfo lminfo{};
-                if (!BuildLmInfo(gnd, lightmapIndex, &lminfo)) {
-                    continue;
-                }
-
-                const int atlasLocalIndex = lightmapIndex - atlasStart;
-                const int atlasU = atlasLocalIndex % kLightmapsPerAtlasRow;
-                const int atlasV = atlasLocalIndex / kLightmapsPerAtlasRow;
-                const int baseX = atlasU * kLightmapEdge;
-                const int baseY = atlasV * kLightmapEdge;
-
-                for (int y = 0; y < kLightmapEdge; ++y) {
-                    for (int x = 0; x < kLightmapEdge; ++x) {
-                        const size_t pixelIndex = static_cast<size_t>(baseY + y) * static_cast<size_t>(kLightmapAtlasEdge)
-                            + static_cast<size_t>(baseX + x);
-                        atlasPixels[pixelIndex] = SampleLmIntensity(lminfo, y, x);
+            // Each lightmap owns one disjoint atlas tile and metadata record.
+            ro::WorkerPool::instance().rows(atlasEnd - atlasStart, 128, [&](int first, int last) {
+                for (int lightmapIndex = atlasStart + first; lightmapIndex < atlasStart + last; ++lightmapIndex) {
+                    CLMInfo lminfo{};
+                    if (!BuildLmInfo(gnd, lightmapIndex, &lminfo)) {
+                        continue;
                     }
+
+                    const int atlasLocalIndex = lightmapIndex - atlasStart;
+                    const int atlasU = atlasLocalIndex % kLightmapsPerAtlasRow;
+                    const int atlasV = atlasLocalIndex / kLightmapsPerAtlasRow;
+                    const int baseX = atlasU * kLightmapEdge;
+                    const int baseY = atlasV * kLightmapEdge;
+
+                    for (int y = 0; y < kLightmapEdge; ++y) {
+                        for (int x = 0; x < kLightmapEdge; ++x) {
+                            const size_t pixelIndex = static_cast<size_t>(baseY + y) * static_cast<size_t>(kLightmapAtlasEdge)
+                                + static_cast<size_t>(baseX + x);
+                            atlasPixels[pixelIndex] = SampleLmIntensity(lminfo, y, x);
+                        }
+                    }
+
+                    CLightmap& lightmap = m_lightmaps[static_cast<size_t>(lightmapIndex)];
+                    lightmap.surface = nullptr;
+                    lightmap.brightObj[0] = lminfo.sdata[4][4][0];
+                    lightmap.brightObj[1] = lminfo.sdata[4][4][1];
+                    lightmap.brightObj[2] = lminfo.sdata[4][4][2];
+                    lightmap.intensity[0] = SampleLmIntensity(lminfo, 1, 1);
+                    lightmap.intensity[1] = SampleLmIntensity(lminfo, 1, 5);
+                    lightmap.intensity[2] = SampleLmIntensity(lminfo, 5, 1);
+                    lightmap.intensity[3] = SampleLmIntensity(lminfo, 5, 5);
+
+                    const float u0 = static_cast<float>(baseX + 1) / static_cast<float>(kLightmapAtlasEdge);
+                    const float u1 = static_cast<float>(baseX + 7) / static_cast<float>(kLightmapAtlasEdge);
+                    const float v0 = static_cast<float>(baseY + 1) / static_cast<float>(kLightmapAtlasEdge);
+                    const float v1 = static_cast<float>(baseY + 7) / static_cast<float>(kLightmapAtlasEdge);
+                    lightmap.coor[0] = vector2d{ u0, v0 };
+                    lightmap.coor[1] = vector2d{ u1, v0 };
+                    lightmap.coor[2] = vector2d{ u0, v1 };
+                    lightmap.coor[3] = vector2d{ u1, v1 };
                 }
-
-                CLightmap& lightmap = m_lightmaps[static_cast<size_t>(lightmapIndex)];
-                lightmap.surface = nullptr;
-                lightmap.brightObj[0] = lminfo.sdata[4][4][0];
-                lightmap.brightObj[1] = lminfo.sdata[4][4][1];
-                lightmap.brightObj[2] = lminfo.sdata[4][4][2];
-                lightmap.intensity[0] = SampleLmIntensity(lminfo, 1, 1);
-                lightmap.intensity[1] = SampleLmIntensity(lminfo, 1, 5);
-                lightmap.intensity[2] = SampleLmIntensity(lminfo, 5, 1);
-                lightmap.intensity[3] = SampleLmIntensity(lminfo, 5, 5);
-
-                const float u0 = static_cast<float>(baseX + 1) / static_cast<float>(kLightmapAtlasEdge);
-                const float u1 = static_cast<float>(baseX + 7) / static_cast<float>(kLightmapAtlasEdge);
-                const float v0 = static_cast<float>(baseY + 1) / static_cast<float>(kLightmapAtlasEdge);
-                const float v1 = static_cast<float>(baseY + 7) / static_cast<float>(kLightmapAtlasEdge);
-                lightmap.coor[0] = vector2d{ u0, v0 };
-                lightmap.coor[1] = vector2d{ u1, v0 };
-                lightmap.coor[2] = vector2d{ u0, v1 };
-                lightmap.coor[3] = vector2d{ u1, v1 };
-            }
-        });
+            });
+        }
 
         CTexture* atlasTexture = new CTexture();
         if (!atlasTexture) {
@@ -4285,16 +4465,59 @@ bool CLightmapMgr::Create(const CGndRes& gnd)
             Reset();
             return false;
         }
-        atlasTexture->Update(
-            0,
-            0,
-            kLightmapAtlasEdge,
-            kLightmapAtlasEdge,
-            atlasPixels.data(),
-            false,
-            kLightmapAtlasEdge * static_cast<int>(sizeof(unsigned int)));
+        auto pixels = hit ? std::move(prepared[atlasIndex]) :
+            ro::maptex::PrepareLightmap(atlasPixels, kLightmapAtlasEdge, atlasTexture->m_upscaleFactor);
+        if (!pixels) {
+            delete atlasTexture;
+            Reset();
+            return false;
+        }
+        ro::maptex::UploadLightmap(*atlasTexture, *pixels, kLightmapAtlasEdge);
+        if (!pending.empty()) {
+            pending[atlasIndex] = compression.trySubmit([pixels]() mutable {
+                Atlas atlas;
+                atlas.store(std::move(pixels));
+                return atlas;
+            });
+            if (!pending[atlasIndex].valid()) prepared[atlasIndex] = std::move(pixels);
+            else ++submitted;
+        }
         m_lmSurfaces.push_back(atlasTexture);
     }
+
+    std::vector<Atlas> packed;
+    const double drainStart = WorldNowMs();
+    int overlapped = 0;
+    if (!pending.empty()) {
+        packed.resize(atlasCount);
+        for (int i = 0; i < atlasCount; ++i) {
+            if (!pending[i].valid()) continue;
+            if (pending[i].wait_for(std::chrono::seconds(0)) == std::future_status::ready) ++overlapped;
+            packed[i] = pending[i].get();
+        }
+        // A busy or single-threaded pool can decline speculative work.
+        if (std::any_of(prepared.begin(), prepared.end(), [](const auto& p){ return bool(p); }))
+            ro::WorkerPool::instance().rows(atlasCount, 1, [&](int first, int last) {
+                for (int i = first; i < last; ++i)
+                    if (prepared[i]) packed[i].store(std::move(prepared[i]));
+            });
+        cost = metadataBytes + packed.capacity() * sizeof(ro::maptex::PackedAtlas);
+        for (const auto& atlas : packed) cost += atlas.bytes();
+    }
+    const double drainEnd = WorldNowMs();
+    if (!hit && cost <= budget) {
+        while (used + cost > budget || recent.size() >= 64) {
+            used -= recent.back().bytes;
+            recent.pop_back();
+        }
+        recent.push_front({gnd.m_verMinor, gnd.m_lminfoRaw, gnd.m_lmindex, gnd.m_colorchannel,
+                           m_lightmaps, std::move(packed), cost});
+        used += cost;
+    }
+    if (DebugLogEnabled(DebugLogPerformance))
+        DbgAlways("[GroundLightingPerf] hit=%d atlases=%d bytes=%zu retained=%zu raw=%zu ready=%d drain=%.3fms generateUpload=%.3fms submitted=%d separate=%d\n",
+                  int(hit), atlasCount, cost, used, rawCost, overlapped, drainEnd - drainStart,
+                  drainStart - generationStart, submitted, int(separate));
 
     m_numLmSurfaces = static_cast<int>(m_lmSurfaces.size());
     for (int lightmapIndex = 0; lightmapIndex < m_numLightmaps; ++lightmapIndex) {
@@ -4575,13 +4798,29 @@ float C3dAttr::GetHeight(float x, float z) const
     return fx * (right - left) / zoom + left;
 }
 
+// Ground geometry is immutable after AssignGnd. Invalidate even when a
+// replacement terrain reuses the same address (including worker builds).
+static std::atomic<unsigned long long> terrainRevision{0};
+
 C3dGround::~C3dGround()
 {
+    ++terrainRevision;
     m_lightmapMgr.Reset();
 }
 
 bool C3dGround::AssignGnd(const CGndRes& gnd, const vector3d& lightDir, const vector3d& diffuseCol, const vector3d& ambientCol)
 {
+    ++terrainRevision;
+    m_waterSpans.clear();
+    using Clock = std::chrono::steady_clock;
+    const bool profiling = DebugLogEnabled(DebugLogPerformance);
+    auto last = Clock::now();
+    const auto elapsed = [&] {
+        const auto now = Clock::now();
+        const auto ms = std::chrono::duration<double, std::milli>(now - last).count();
+        last = now;
+        return ms;
+    };
     m_attr = nullptr;
     m_width = gnd.m_width;
     m_height = gnd.m_height;
@@ -4684,67 +4923,104 @@ bool C3dGround::AssignGnd(const CGndRes& gnd, const vector3d& lightDir, const ve
         }
     });
 
-    m_surfaces.resize(static_cast<size_t>(m_numSurfaces));
-    for (int surfaceIndex = 0; surfaceIndex < m_numSurfaces; ++surfaceIndex) {
-        const GndSurfaceFmt* srcSurface = gnd.GetSurface(surfaceIndex);
-        if (!srcSurface) {
-            continue;
-        }
-
-        CGroundSurface& dstSurface = m_surfaces[static_cast<size_t>(surfaceIndex)];
-        dstSurface.textureId = srcSurface->textureId;
-        dstSurface.lightmapId = srcSurface->lightmapId;
-        dstSurface.color = srcSurface->color;
-        dstSurface.tex = nullptr;
-        dstSurface.lmtex = nullptr;
-        if (srcSurface->textureId >= 0 && srcSurface->textureId < static_cast<int>(m_textureNames.size())) {
-            dstSurface.tex = g_texMgr.GetTexture(m_textureNames[static_cast<size_t>(srcSurface->textureId)].c_str(), false);
-        }
-
-        const vector2d uvScale = ComputeGroundUvScale(dstSurface.tex);
-
-        for (int i = 0; i < 4; ++i) {
-            dstSurface.lmuv[i] = vector2d{ 0.0f, 0.0f };
-        }
-
-        for (int vertexIndex = 0; vertexIndex < 4; ++vertexIndex) {
-            dstSurface.vertex[vertexIndex].uv.x = srcSurface->u[vertexIndex] * uvScale.x;
-            dstSurface.vertex[vertexIndex].uv.y = srcSurface->v[vertexIndex] * uvScale.y;
+    const double cellsMs = elapsed();
+    // Load only referenced textures, in first-use order. Each texture can
+    // be shared by thousands of ground surfaces.
+    std::vector<CTexture*> groundTextures(m_textureNames.size(), nullptr);
+    std::vector<bool> seen(m_textureNames.size());
+    std::vector<size_t> usedTextures;
+    for (int i = 0; i < m_numSurfaces; ++i) {
+        const auto* surface = gnd.GetSurface(i);
+        if (!surface) continue;
+        const size_t id = static_cast<size_t>(surface->textureId);
+        if (id < seen.size() && !seen[id]) {
+            seen[id] = true;
+            usedTextures.push_back(id);
         }
     }
+    BindMapTextures(m_textureNames, usedTextures, groundTextures, false);
 
+    const double texturesMs = elapsed();
+    std::vector<vector2d> scales;
+    scales.reserve(groundTextures.size());
+    for (auto* tex : groundTextures) scales.push_back(ComputeGroundUvScale(tex));
+    const auto defaultScale = ComputeGroundUvScale(nullptr);
+    m_surfaces.resize(static_cast<size_t>(m_numSurfaces));
+    ro::WorkerPool::instance().rows(m_numSurfaces, 8192, [&](int first, int lastIndex) {
+        for (int surfaceIndex = first; surfaceIndex < lastIndex; ++surfaceIndex) {
+            const GndSurfaceFmt* srcSurface = gnd.GetSurface(surfaceIndex);
+            if (!srcSurface) {
+                continue;
+            }
+
+            CGroundSurface& dstSurface = m_surfaces[static_cast<size_t>(surfaceIndex)];
+            dstSurface.textureId = srcSurface->textureId;
+            dstSurface.lightmapId = srcSurface->lightmapId;
+            dstSurface.color = srcSurface->color;
+            dstSurface.tex = nullptr;
+            dstSurface.lmtex = nullptr;
+            if (srcSurface->textureId >= 0 && srcSurface->textureId < static_cast<int>(m_textureNames.size())) {
+                dstSurface.tex = groundTextures[static_cast<size_t>(srcSurface->textureId)];
+            }
+
+            const auto id = static_cast<size_t>(srcSurface->textureId);
+            const vector2d uvScale = id < scales.size() ? scales[id] : defaultScale;
+
+            for (int i = 0; i < 4; ++i) {
+                dstSurface.lmuv[i] = vector2d{ 0.0f, 0.0f };
+            }
+
+            for (int vertexIndex = 0; vertexIndex < 4; ++vertexIndex) {
+                dstSurface.vertex[vertexIndex].uv.x = srcSurface->u[vertexIndex] * uvScale.x;
+                dstSurface.vertex[vertexIndex].uv.y = srcSurface->v[vertexIndex] * uvScale.y;
+            }
+        }
+    });
+
+    const double surfacesMs = elapsed();
     if (!m_lightmapMgr.Create(gnd)) {
         return false;
     }
 
-    for (CGroundSurface& surface : m_surfaces) {
-        const CLightmapMgr::CLightmap* lightmap = m_lightmapMgr.GetLightmap(surface.lightmapId);
-        if (!lightmap) {
-            continue;
+    const double atlasMs = elapsed();
+    ro::WorkerPool::instance().rows(m_numSurfaces, 8192, [&](int first, int lastIndex) {
+        for (int i = first; i < lastIndex; ++i) {
+            auto& surface = m_surfaces[i];
+            const CLightmapMgr::CLightmap* lightmap = m_lightmapMgr.GetLightmap(surface.lightmapId);
+            if (!lightmap) {
+                continue;
+            }
+            surface.lmtex = lightmap->surface;
+            for (int vertexIndex = 0; vertexIndex < 4; ++vertexIndex) {
+                surface.lmuv[vertexIndex] = lightmap->coor[vertexIndex];
+            }
         }
-        surface.lmtex = lightmap->surface;
-        for (int vertexIndex = 0; vertexIndex < 4; ++vertexIndex) {
-            surface.lmuv[vertexIndex] = lightmap->coor[vertexIndex];
-        }
-    }
+    });
 
-    for (CGroundCell& cell : m_cells) {
-        cell.cellColor[0] = 0;
-        cell.cellColor[1] = 0;
-        cell.cellColor[2] = 0;
-        if (cell.topSurfaceId < 0 || cell.topSurfaceId >= m_numSurfaces) {
-            continue;
+    ro::WorkerPool::instance().rows(static_cast<int>(m_cells.size()), 8192, [&](int first, int lastIndex) {
+        for (int i = first; i < lastIndex; ++i) {
+            auto& cell = m_cells[i];
+            cell.cellColor[0] = 0;
+            cell.cellColor[1] = 0;
+            cell.cellColor[2] = 0;
+            if (cell.topSurfaceId < 0 || cell.topSurfaceId >= m_numSurfaces) {
+                continue;
+            }
+            const CLightmapMgr::CLightmap* lightmap = m_lightmapMgr.GetLightmap(
+                m_surfaces[static_cast<size_t>(cell.topSurfaceId)].lightmapId);
+            if (!lightmap) {
+                continue;
+            }
+            for (int channel = 0; channel < 3; ++channel) {
+                const int doubled = static_cast<int>(lightmap->brightObj[channel]) * 2;
+                cell.cellColor[channel] = static_cast<u8>(doubled > 255 ? 255 : doubled);
+            }
         }
-        const CLightmapMgr::CLightmap* lightmap = m_lightmapMgr.GetLightmap(
-            m_surfaces[static_cast<size_t>(cell.topSurfaceId)].lightmapId);
-        if (!lightmap) {
-            continue;
-        }
-        for (int channel = 0; channel < 3; ++channel) {
-            const int doubled = static_cast<int>(lightmap->brightObj[channel]) * 2;
-            cell.cellColor[channel] = static_cast<u8>(doubled > 255 ? 255 : doubled);
-        }
-    }
+    });
+
+    if (profiling)
+        DbgAlways("[GroundBuildPerf] cells=%.3fms textures=%.3fms surfaces=%.3fms atlas=%.3fms links=%.3fms\n",
+            cellsMs, texturesMs, surfacesMs, atlasMs, elapsed());
 
     static bool loggedGroundTexturePointers = false;
     if (!loggedGroundTexturePointers) {
@@ -4939,6 +5215,24 @@ void C3dGround::BuildGroundCornerColors()
 
 void C3dGround::SetWaterInfo(float waterLevel, int waterType, int waterAnimSpeed, int wavePitch, int waveSpeed, float waveHeight)
 {
+    // SubmitWaterQuad tests the diagonal's height against each corner.
+    // Even the lowest possible wave cannot reach cells outside these spans.
+    // Keep interior gaps and the exact per-frame comparison in SubmitWaterQuad.
+    float lowest = waterLevel;
+    for (int angle = 0; angle < 360; ++angle)
+        lowest = (std::min)(lowest, GetSin(angle) * waveHeight + waterLevel);
+    m_waterSpans.assign(m_height, WaterSpan{m_width, -1});
+    for (int y = 0; y < m_height; ++y) {
+        auto& span = m_waterSpans[y];
+        for (int x = 0; x < m_width; ++x) {
+            const auto* cell = GetCell(x, y);
+            if (cell && (cell->h[0] > lowest || cell->h[1] > lowest ||
+                         cell->h[2] > lowest || cell->h[3] > lowest)) {
+                span.first = (std::min)(x, span.first);
+                span.last = x;
+            }
+        }
+    }
     m_waterLevel = waterLevel;
     m_texAnimCycle = (std::max)(1, waterAnimSpeed);
     m_wavePitch = wavePitch;
@@ -5361,15 +5655,15 @@ void C3dGround::RenderGroundTile(const matrix& viewMatrix, int attrX, int attrY,
     g_renderer.AddRP(face, 1);
 }
 
-void C3dGround::FlushGround(const matrix& viewMatrix)
+namespace {
+struct TerrainRange {
+    int minTileX, maxTileX, minTileY, maxTileY, focusTileX, focusTileY;
+};
+
+TerrainRange GroundRange(const C3dGround& ground)
 {
-    if (m_width <= 0 || m_height <= 0 || m_cells.empty()) {
-        return;
-    }
-
-    UpdateGroundWater(*this);
-    const vector3d environment=ComputeGroundEnvDiff(m_ambientCol,m_diffuseCol);
-
+    const int m_width = ground.m_width, m_height = ground.m_height;
+    const float m_zoom = ground.m_zoom;
     int minTileX = 0;
     int maxTileX = m_width - 1;
     int minTileY = 0;
@@ -5397,12 +5691,150 @@ void C3dGround::FlushGround(const matrix& viewMatrix)
         maxTileY = (std::min)(m_height - 1, focusTileY + halfSpanY);
     }
 
+    return {minTileX, maxTileX, minTileY, maxTileY, focusTileX, focusTileY};
+}
+
+struct ProjectedTile {
+    int x, y;
+    tlvertex3d corners[4];
+    bool projected;
+};
+
+struct TerrainProjection {
+    const C3dGround* owner = nullptr;
+    unsigned long long revision = 0;
+    matrix camera{};
+    TerrainRange range{};
+    int width = 0, height = 0, offsetX = 0, offsetY = 0;
+    float hpc = 0, vpc = 0;
+    struct Band {
+        std::vector<ProjectedTile> tiles;
+        int missing = 0;
+    } bands[2];
+
+    bool matches(const C3dGround& ground, const matrix& view, const TerrainRange& r) const
+    {
+        return owner == &ground && revision == terrainRevision.load() &&
+            width == g_renderer.m_width && height == g_renderer.m_height &&
+            offsetX == g_renderer.m_xoffset && offsetY == g_renderer.m_yoffset &&
+            hpc == g_renderer.m_hpc && vpc == g_renderer.m_vpc &&
+            range.minTileX == r.minTileX && range.maxTileX == r.maxTileX &&
+            range.minTileY == r.minTileY && range.maxTileY == r.maxTileY &&
+            std::memcmp(&camera, &view, sizeof(matrix)) == 0;
+    }
+};
+
+TerrainProjection& ProjectTerrain(const C3dGround& ground, const matrix& view,
+                                  const TerrainRange& range, bool early)
+{
+    static thread_local TerrainProjection cache;
+    if (cache.matches(ground, view, range)) return cache;
+    const bool profile = DebugLogEnabled(DebugLogPerformance);
+    const auto start = profile ? std::chrono::steady_clock::now() : std::chrono::steady_clock::time_point{};
+    cache.owner = nullptr;
+    cache.revision = terrainRevision.load();
+    cache.camera = view;
+    cache.range = range;
+    cache.width = g_renderer.m_width;
+    cache.height = g_renderer.m_height;
+    cache.offsetX = g_renderer.m_xoffset;
+    cache.offsetY = g_renderer.m_yoffset;
+    cache.hpc = g_renderer.m_hpc;
+    cache.vpc = g_renderer.m_vpc;
+    const int left = range.minTileX, right = range.maxTileX;
+    const int top = range.minTileY, bottom = range.maxTileY;
+    // Workers read only immutable cells and projection parameters. No
+    // renderer queues, lighting, water, textures or device calls here.
+    const auto project = [&](TerrainProjection::Band& band, int first, int last) {
+        for (int y = first; y < last; ++y) {
+            for (int x = left; x <= right; ++x) {
+                const auto* cell = ground.GetCell(x, y);
+                if (!cell || !ground.GetSurface(cell->topSurfaceId)) {
+                    ++band.missing;
+                    continue;
+                }
+                const float x0 = cell->watervert[0].x, x1 = cell->watervert[1].x;
+                const float z0 = cell->watervert[0].z, z1 = cell->watervert[2].z;
+                const vector3d center{(x0+x1)*0.5f, cell->cullCenterY, (z0+z1)*0.5f};
+                if (!IsWorldSphereVisible(center, cell->cullRadius, view)) continue;
+                auto& tile = band.tiles.emplace_back();
+                tile.x = x;
+                tile.y = y;
+                tile.projected = true;
+                for (int i = 0; i < 4; ++i) {
+                    const vector3d point{i & 1 ? x1 : x0, cell->h[i], i & 2 ? z1 : z0};
+                    if (!ProjectPoint(g_renderer, view, point, &tile.corners[i])) {
+                        tile.projected = false;
+                        break;
+                    }
+                }
+            }
+        }
+    };
+    for (auto& band : cache.bands) {
+        band.tiles.clear();
+        band.missing = 0;
+    }
+    const int split = top + (bottom + 1 - top) / 2;
+    std::future<void> worker;
+    if (early && (right-left+1) * (bottom-top+1) >= 8192) {
+        // Pass a pointer into this thread's cache, not the worker's TLS.
+        worker = ro::WorkerPool::instance().trySubmit([&, second = &cache.bands[1]] {
+            project(*second, split, bottom+1);
+        });
+    }
+    const bool parallel = worker.valid();
+    try {
+        project(cache.bands[0], top, parallel ? split : bottom+1);
+    } catch (...) {
+        if (parallel) worker.wait();
+        throw;
+    }
+    if (parallel) worker.get();
+    cache.owner = &ground;
+    if (profile) {
+        static double totalMs = 0;
+        static unsigned samples = 0, parallelCount = 0, beforeFence = 0;
+        totalMs += std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now()-start).count();
+        parallelCount += parallel;
+        beforeFence += early;
+        if (++samples == 120) {
+            DbgLog("[GroundPrepPerf] scans=%u beforeFence=%u parallel=%u avg=%.3fms\n",
+                   samples, beforeFence, parallelCount, totalMs / samples);
+            samples = parallelCount = beforeFence = 0;
+            totalMs = 0;
+        }
+    }
+    return cache;
+}
+} // namespace
+
+void PrepareGroundProjection(const C3dGround& ground, const matrix& view)
+{
+    if (ground.m_width > 0 && ground.m_height > 0 && !ground.m_cells.empty())
+        ProjectTerrain(ground, view, GroundRange(ground), true);
+}
+
+void C3dGround::FlushGround(const matrix& viewMatrix)
+{
+    if (m_width <= 0 || m_height <= 0 || m_cells.empty()) {
+        return;
+    }
+
+    UpdateGroundWater(*this);
+    const vector3d environment=ComputeGroundEnvDiff(m_ambientCol,m_diffuseCol);
+
+    const auto range = GroundRange(*this);
+    const int minTileX = range.minTileX, maxTileX = range.maxTileX;
+    const int minTileY = range.minTileY, maxTileY = range.maxTileY;
+    const int focusTileX = range.focusTileX, focusTileY = range.focusTileY;
+    const auto& terrain = ProjectTerrain(*this, viewMatrix, range, false);
     const int scanWidth = (std::max)(0, maxTileX - minTileX + 1);
     const int scanHeight = (std::max)(0, maxTileY - minTileY + 1);
     g_renderer.m_vertBuffer.reserve(g_renderer.m_vertBuffer.size() + static_cast<size_t>(scanWidth) * static_cast<size_t>(scanHeight) * 4u);
 
-    int totalCells = 0;
-    int missingSurface = 0;
+    const int totalCells = scanWidth * scanHeight;
+    int missingSurface = terrain.bands[0].missing + terrain.bands[1].missing;
     int submittedFaces = 0;
     int texturedFaces = 0;
     int clippedFaces = 0;
@@ -5420,7 +5852,7 @@ void C3dGround::FlushGround(const matrix& viewMatrix)
     const CGroundSurface* sampleSurfaceInfo = nullptr;
     static bool loggedSubmittedGroundTexture = false;
 
-    auto submitSurface = [&](const CGroundSurface* surface, const vector3d (&worldVerts)[4], int* submittedCounter) {
+    auto submitSurface = [&](const CGroundSurface* surface, const vector3d* worldVerts, int* submittedCounter, const ProjectedTile& tile, int side = 0) {
         if (!surface) {
             ++missingSurface;
             return;
@@ -5442,14 +5874,15 @@ void C3dGround::FlushGround(const matrix& viewMatrix)
         } else {
             verts = g_renderer.BorrowVerts(4);
         }
-        bool visible = true;
-        const vector3d surfaceNormal = NormalizeVec3(CrossVec3(
-            SubtractVec3(worldVerts[1], worldVerts[0]),
-            SubtractVec3(worldVerts[2], worldVerts[0])));
-        (void)surfaceNormal;
-        for (int i = 0; i < 4; ++i) {
+        // Side faces share their upper edge with the tile. If the top was
+        // clipped, project the side independently as before.
+        bool visible = side || tile.projected;
+        for (int i = 0; visible && i < 4; ++i) {
             tlvertex3d projected{};
-            if (!ProjectPoint(g_renderer, viewMatrix, worldVerts[i], &projected)) {
+            if (!side) projected = tile.corners[i];
+            else if (tile.projected && i < 2 && !ro::scene::referenceCapture)
+                projected = tile.corners[side == 1 ? i + 2 : 3 - 2*i];
+            else if (!ProjectPoint(g_renderer, viewMatrix, worldVerts[i], &projected)) {
                 visible = false;
                 break;
             }
@@ -5582,44 +6015,24 @@ void C3dGround::FlushGround(const matrix& viewMatrix)
     const int liquidMinY=focusTileY>=0?(std::max)(0,focusTileY-(focusTileY-minTileY)*kLiquidDrawDistanceScale):minTileY;
     const int liquidMaxY=focusTileY>=0?(std::min)(m_height-1,focusTileY+(maxTileY-focusTileY)*kLiquidDrawDistanceScale):maxTileY;
     if(m_waterTex)for(int y=liquidMinY;y<=liquidMaxY;++y) {
-        for(int x=liquidMinX;x<=liquidMaxX;++x) {
+        const WaterSpan span = (ro::scene::referenceCapture || m_waterSpans.empty()) ? WaterSpan{liquidMinX, liquidMaxX} : m_waterSpans[y];
+        const int right = (std::min)(liquidMaxX, span.last);
+        for(int x=(std::max)(liquidMinX, span.first); x<=right; ++x) {
             if(const CGroundCell* cell=GetCell(x,y))SubmitWaterQuad(*this,viewMatrix,x,y,*cell);
         }
     }
 
-    for (int y = minTileY; y <= maxTileY; ++y) {
-        for (int x = minTileX; x <= maxTileX; ++x) {
-            ++totalCells;
+    // Consume bands in the original row-major order. Side walls, water and
+    // all material/lighting decisions remain on the rendering thread.
+    for (const auto& band : terrain.bands) {
+        for (const auto& tile : band.tiles) {
+            const int x = tile.x, y = tile.y;
             const CGroundCell* cell = GetCell(x, y);
-            if (!cell || cell->topSurfaceId < 0) {
-                ++missingSurface;
-                continue;
-            }
-
-            const CGroundSurface* surface = GetSurface(cell->topSurfaceId);
-            if (!surface) {
-                ++missingSurface;
-                continue;
-            }
-
+            submitSurface(GetSurface(cell->topSurfaceId), nullptr, &submittedTopFaces, tile);
             const float x0 = cell->watervert[0].x;
             const float x1 = cell->watervert[1].x;
             const float z0 = cell->watervert[0].z;
             const float z1 = cell->watervert[2].z;
-            const vector3d tileCullCenter{(x0 + x1) * 0.5f, cell->cullCenterY, (z0 + z1) * 0.5f};
-            const float tileCullRadius = cell->cullRadius;
-            if (!IsWorldSphereVisible(tileCullCenter, tileCullRadius, viewMatrix)) {
-                continue;
-            }
-
-            const vector3d topVerts[4] = {
-                vector3d{ x0, cell->h[0], z0 },
-                vector3d{ x1, cell->h[1], z0 },
-                vector3d{ x0, cell->h[2], z1 },
-                vector3d{ x1, cell->h[3], z1 },
-            };
-            submitSurface(surface, topVerts, &submittedTopFaces);
-
             if (kSubmitGroundSideFaces && cell->frontSurfaceId >= 0 && y < m_height - 1) {
                 const CGroundCell* frontNeighbor = GetCell(x, y + 1);
                 const float frontH0 = frontNeighbor ? frontNeighbor->h[0] : cell->h[2];
@@ -5630,7 +6043,7 @@ void C3dGround::FlushGround(const matrix& viewMatrix)
                     vector3d{ x0, frontH0, z1 },
                     vector3d{ x1, frontH1, z1 },
                 };
-                submitSurface(GetSurface(cell->frontSurfaceId), frontVerts, &submittedFrontFaces);
+                submitSurface(GetSurface(cell->frontSurfaceId), frontVerts, &submittedFrontFaces, tile, 1);
             }
 
             if (kSubmitGroundSideFaces && cell->rightSurfaceId >= 0 && x < m_width - 1) {
@@ -5643,7 +6056,7 @@ void C3dGround::FlushGround(const matrix& viewMatrix)
                     vector3d{ x1, rightH2, z1 },
                     vector3d{ x1, rightH0, z0 },
                 };
-                submitSurface(GetSurface(cell->rightSurfaceId), rightVerts, &submittedRightFaces);
+                submitSurface(GetSurface(cell->rightSurfaceId), rightVerts, &submittedRightFaces, tile, 2);
             }
         }
     }
@@ -5877,6 +6290,7 @@ void CWorld::ClearBackgroundObjects()
     for (C3dActor* actor : m_bgObjList) {
         delete actor;
     }
+    m_scenery = {};
     m_bgObjList.clear();
     m_backgroundGrid = {};
     m_bgObjCount = 0;
@@ -5928,6 +6342,7 @@ bool CWorld::EnsureSkyActor()
 
     skyActor->m_scale = vector3d{ kSkyboxActorScale, kSkyboxActorScale, kSkyboxActorScale };
     skyActor->m_animSpeed = kSkyboxAnimSpeed;
+    skyActor->m_animType = 2; // Ref sky uses the looping C3dActor default.
     skyActor->m_forceDoubleSided = true;
     skyActor->SetFrame(0);
     skyActor->UpdateVertexColor(
@@ -6066,6 +6481,7 @@ void CWorld::EnsureBillboardFrameCache(const matrix& viewMatrix, float cameraLon
     m_billboardFrameEntries.clear();
     m_billboardFrameEntryByGid.clear();
     m_billboardFrameEntries.reserve(m_actorList.size());
+    const auto basis = CurrentBillboardBasis();
 
     auto enqueueActor = [&](CGameActor* actor) {
         if (!actor || !actor->m_isVisible) {
@@ -6078,7 +6494,7 @@ void CWorld::EnsureBillboardFrameCache(const matrix& viewMatrix, float cameraLon
         }
 
         BillboardScreenEntry entry{};
-        if (!BuildBillboardRenderEntry(pc, viewMatrix, cameraLongitude, zoom, &entry, true)) {
+        if (!BuildBillboardRenderEntry(pc, viewMatrix, cameraLongitude, zoom, &entry, true, true, basis)) {
             return;
         }
 
@@ -6093,12 +6509,6 @@ void CWorld::EnsureBillboardFrameCache(const matrix& viewMatrix, float cameraLon
     }
 
     std::stable_sort(m_billboardFrameEntries.begin(), m_billboardFrameEntries.end(), CompareBillboardRenderEntry);
-    for (size_t index = 0; index < m_billboardFrameEntries.size(); ++index) {
-        const BillboardScreenEntry& entry = m_billboardFrameEntries[index];
-        if (entry.actor) {
-            m_billboardFrameEntryByGid[entry.actor->m_gid] = index;
-        }
-    }
     m_billboardCachedCombinedKey = m_billboardFrameCombinedKey;
     m_billboardFrameZoom = zoom;
     m_billboardFrameCacheValid = true;
@@ -6107,6 +6517,16 @@ void CWorld::EnsureBillboardFrameCache(const matrix& viewMatrix, float cameraLon
 
 const CWorld::BillboardScreenEntry* CWorld::FindBillboardFrameEntryByGid(u32 gid) const
 {
+    // Ordinary hover only needs reverse draw order. Allocate the GID
+    // index on demand for callers that actually look up an entry.
+    if (m_billboardFrameEntryByGid.empty()) {
+        for (size_t index = 0; index < m_billboardFrameEntries.size(); ++index) {
+            const BillboardScreenEntry& entry = m_billboardFrameEntries[index];
+            if (entry.actor) {
+                m_billboardFrameEntryByGid[entry.actor->m_gid] = index;
+            }
+        }
+    }
     const auto it = m_billboardFrameEntryByGid.find(gid);
     if (it == m_billboardFrameEntryByGid.end()) {
         return nullptr;
@@ -6291,6 +6711,70 @@ bool CWorld::BuildGroundFromGnd(const CGndRes& gnd,
     return true;
 }
 
+void WarmMapEnvironment(const C3dGround& ground, int weatherEffect)
+{
+    // Do not call UpdateGroundWater or the cloud emitter here. Those
+    // advance the simulation clock and random sequence respectively.
+    std::vector<std::string> names;
+    const auto water = ResolveWaterTexturePath(ground.m_waterSet, 0);
+    if (!water.empty()) names.push_back(water);
+    if (weatherEffect) {
+        const auto& weather = MapWeatherTextures(weatherEffect == 515);
+        names.insert(names.end(), weather.begin(), weather.end());
+    }
+    std::vector<size_t> order;
+    for (size_t i = 0; i < names.size(); ++i) order.push_back(i);
+    std::vector<CTexture*> textures(names.size());
+    BindMapTextures(names, order, textures, false);
+}
+
+static std::string ResolveMapModel(const char* name)
+{
+    // Cache the ordered search, not file existence. Loose overrides may
+    // appear or disappear between warps, including ahead of an alias.
+    static const std::vector<std::string> prefixes = {"", "data\\", "model\\", "data\\model\\"};
+    struct Search {
+        std::vector<std::string> paths;
+        std::string archiveFallback;
+    };
+    static std::map<std::string, Search> searches;
+    if (!name || !*name) return {};
+    if (searches.size() >= 8192) searches.clear();
+    auto [it, inserted] = searches.try_emplace(name);
+    auto& search = it->second;
+    if (inserted) {
+        const auto normalized = NormalizeSlashPath(name);
+        const auto add = [&](const std::string& path) {
+            if (std::find(search.paths.begin(), search.paths.end(), path) == search.paths.end())
+                search.paths.push_back(path);
+        };
+        for (const auto& prefix : prefixes) {
+            const auto candidate = NormalizeSlashPath(prefix + normalized);
+            add(candidate);
+            const auto alias = NormalizeSlashPath(ResolveAliasNameWorld(candidate));
+            if (!alias.empty())
+                for (const auto& base : prefixes) add(NormalizeSlashPath(base + alias));
+        }
+    }
+    for (const auto& path : search.paths)
+        if (g_fileMgr.IsDataExist(path.c_str())) return path;
+    // Keep the original fuzzy lookup and its exact precedence for unusual names.
+    if (search.archiveFallback.empty())
+        search.archiveFallback = ResolveDataPathWorld(name, "rsm", prefixes);
+    return search.archiveFallback;
+}
+
+void StageFirstMapModels(const C3dWorldRes& world, AssetReadAhead& batch)
+{
+    std::set<std::string> seen;
+    for (const auto* info : world.m_3dActors) {
+        if (!info || !*info->modelName || !seen.emplace(info->modelName).second) continue;
+        const auto path = ResolveMapModel(info->modelName);
+        if (!path.empty() && !g_resMgr.IsLoaded(path.c_str())) batch.request(path);
+        if (seen.size() == AssetReadAhead::capacity) break;
+    }
+}
+
 bool CWorld::BuildBackgroundObjects(const C3dWorldRes& worldRes,
     const vector3d& lightDir,
     const vector3d& diffuseCol,
@@ -6325,11 +6809,52 @@ bool CWorld::AppendBackgroundObjects(const C3dWorldRes& worldRes,
     m_bgMaxDiffuseCol = diffuseCol;
     m_bgAmbientCol = ambientCol;
 
+    using Clock = std::chrono::steady_clock;
+    const bool profile = DebugLogEnabled(DebugLogPerformance);
+    const auto started = Clock::now();
+    auto last = started;
+    double pathsMs = 0, resourcesMs = 0, materialsMs = 0, assignMs = 0, lightingMs = 0;
+    const auto mark = [&](double& ms) {
+        if (!profile) return;
+        const auto now = Clock::now();
+        ms += std::chrono::duration<double, std::milli>(now - last).count();
+        last = now;
+    };
     std::map<std::string, bool> unresolvedModelNames;
     std::map<std::string, bool> failedModelLoads;
-    std::map<std::string, bool> failedModelRoots;
-    std::map<std::string, bool> failedModelAssigns;
 
+    std::map<std::string, std::string> modelPaths;
+    std::vector<const std::string*> orderedModels;
+    size_t index = 0;
+    for (const auto* actorInfo : worldRes.m_3dActors) {
+        if (index++ < startIndex) continue;
+        if (index - startIndex > maxActors) break;
+        if (!actorInfo || !actorInfo->modelName[0]) continue;
+        auto [it, inserted] = modelPaths.try_emplace(actorInfo->modelName);
+        if (!inserted) continue;
+        it->second = ResolveMapModel(actorInfo->modelName);
+        if (!it->second.empty()) orderedModels.push_back(&it->second);
+    }
+    mark(pathsMs);
+    struct ModelBinding {
+        C3dModelRes* model = nullptr;
+        std::map<std::string, const C3dNodeRes*> roots;
+        std::vector<bool> requested;
+        std::vector<CTexture*> textures;
+    };
+    struct Instance {
+        std::unique_ptr<C3dActor> actor;
+        const C3dNodeRes* root;
+        const ModelBinding* binding;
+    };
+    // These are borrowed resources for this build only. A map change or
+    // resource eviction cannot leave a binding in the next build.
+    std::map<std::string, ModelBinding> bindings;
+    std::vector<Instance> instances;
+    instances.reserve((std::min)(maxActors, worldRes.m_3dActors.size()));
+    TextureReadWindow materialQueue(true);
+    AssetReadAhead models;
+    size_t nextModel = 0, queuedModels = 0;
     size_t actorIndex = 0;
     size_t processed = 0;
     for (const C3dWorldRes::actorInfo* actorInfo : worldRes.m_3dActors) {
@@ -6348,12 +6873,16 @@ bool CWorld::AppendBackgroundObjects(const C3dWorldRes& worldRes,
             continue;
         }
 
-        const std::string modelPath = ResolveDataPathWorld(actorInfo->modelName, "rsm", {
-            "",
-            "data\\",
-            "model\\",
-            "data\\model\\"
-        });
+        const auto& modelPath = modelPaths.at(actorInfo->modelName);
+        const bool firstUse = nextModel < orderedModels.size() && orderedModels[nextModel] == &modelPath;
+        if (firstUse) {
+            const auto end = (std::min)(nextModel + AssetReadAhead::capacity, orderedModels.size());
+            while (queuedModels < end) {
+                const auto& path = *orderedModels[queuedModels++];
+                if (!g_resMgr.IsLoaded(path.c_str())) models.request(path);
+            }
+            ++nextModel;
+        }
         if (modelPath.empty()) {
             if (unresolvedModelNames.emplace(actorInfo->modelName, true).second) {
                 DbgError("[World] background object model unresolved raw='%s' name='%s'\n", actorInfo->modelName, actorInfo->name);
@@ -6365,27 +6894,56 @@ bool CWorld::AppendBackgroundObjects(const C3dWorldRes& worldRes,
             continue;
         }
 
-        C3dModelRes* modelRes = g_resMgr.GetAs<C3dModelRes>(modelPath.c_str());
-        if (!modelRes) {
-            if (failedModelLoads.emplace(modelPath, true).second) {
-                DbgError("[World] background object model load failed raw='%s' resolved='%s'\n", actorInfo->modelName, modelPath.c_str());
+        auto& binding = bindings[modelPath];
+        if (!binding.model) {
+            binding.model = g_resMgr.GetAs<C3dModelRes>(modelPath.c_str());
+            if (!binding.model) {
+                if (failedModelLoads.emplace(modelPath, true).second) {
+                    DbgError("[World] background object model load failed raw='%s' resolved='%s'\n", actorInfo->modelName, modelPath.c_str());
+                }
+                continue;
             }
-            continue;
+            binding.textures.resize(binding.model->m_materialNames.size());
+            binding.requested.resize(binding.textures.size());
+        } else {
+            binding.model->m_timeStamp = GetTickCount();
         }
 
-        const std::string modelRootKey = modelPath + "|" + actorInfo->nodeName;
-        const C3dNodeRes* rootNode = modelRes->FindNode(actorInfo->nodeName);
-        if (!rootNode && modelRes->m_objectList.empty()) {
-            if (failedModelRoots.emplace(modelRootKey, true).second) {
-                DbgError("[World] background object root missing model='%s' node='%s'\n", modelPath.c_str(), actorInfo->nodeName);
-            }
+        const auto& model = *binding.model;
+        auto [rootIt, newRoot] = binding.roots.try_emplace(actorInfo->nodeName, nullptr);
+        if (newRoot) {
+            rootIt->second = model.FindNode(actorInfo->nodeName);
+            if (!rootIt->second && !model.m_objectList.empty()) rootIt->second = model.m_objectList.front();
+            if (!rootIt->second && !model.m_objectList.empty() && !model.m_rootObjList.empty())
+                rootIt->second = model.FindNode(model.m_rootObjList.front().c_str());
+        }
+        const auto* root = rootIt->second;
+        if (!root) {
+            if (newRoot) DbgError("[World] background object root missing model='%s' node='%s'\n", modelPath.c_str(), actorInfo->nodeName);
             continue;
         }
-        C3dActor* actor = new C3dActor();
-        if (!actor) {
-            return false;
+        mark(resourcesMs);
+        if (newRoot) {
+            // Visit only slots actually used by this subtree. A different
+            // named root may add slots to an already bound model.
+            std::vector<size_t> materialSlots;
+            auto& seen = binding.requested;
+            const auto collect = [&](auto&& visit, const C3dNodeRes& node) -> void {
+                for (int slot : node.textureIndices) {
+                    if (slot < 0 || static_cast<size_t>(slot) >= seen.size()
+                        || seen[slot] || binding.textures[slot]) continue;
+                    seen[slot] = true;
+                    materialSlots.push_back(slot);
+                }
+                for (const auto* child : node.child) if (child) visit(visit, *child);
+            };
+            collect(collect, *root);
+            for (size_t slot : materialSlots)
+                materialQueue.add(model.m_materialNames[slot], binding.textures[slot]);
         }
-
+        mark(materialsMs);
+        instances.push_back({std::make_unique<C3dActor>(), root, &binding});
+        auto* actor = instances.back().actor.get();
         actor->m_animSpeed = actorInfo->animSpeed != 0.0f ? actorInfo->animSpeed * (1.0f / 3.0f) : 0.0f;
         actor->m_animType = actorInfo->animType;
         actor->m_pos = actorInfo->pos;
@@ -6397,26 +6955,52 @@ bool CWorld::AppendBackgroundObjects(const C3dWorldRes& worldRes,
         actor->m_debugModelPath = modelPath;
         actor->m_debugNodeName = actorInfo->nodeName;
 
-        const bool assigned = rootNode
-            ? actor->AssignModel(*rootNode, *modelRes)
-            : actor->AssignModel(*modelRes);
-        if (!assigned) {
-            if (failedModelAssigns.emplace(modelRootKey, true).second) {
-                DbgError("[World] background object assign failed model='%s' node='%s'\n", modelPath.c_str(), actorInfo->nodeName);
-            }
-            delete actor;
-            continue;
-        }
-
         std::strncpy(actor->m_name, actorInfo->name, sizeof(actor->m_name) - 1);
         actor->m_name[sizeof(actor->m_name) - 1] = '\0';
-        actor->UpdateVertexColor(m_bgLightDir, m_bgDiffuseCol, m_bgAmbientCol);
+    }
+    mark(resourcesMs);
+    materialQueue.finish();
+    mark(materialsMs);
+
+    // Every instance owns its nodes, transforms and face colors. Workers
+    // only read immutable meshes, texture handles and the finished terrain.
+    // Join before publishing any pointers to the scene or its spatial grid.
+    auto& pool = ro::WorkerPool::instance();
+    const int count = static_cast<int>(instances.size());
+    pool.rows(count, 64, [&](int first, int end) {
+        for (int i = first; i < end; ++i) {
+            auto& item = instances[i];
+            if (!item.actor->AssignModel(*item.root, *item.binding->model, &item.binding->textures))
+                item.actor.reset();
+        }
+    });
+    mark(assignMs);
+    pool.rows(count, 64, [&](int first, int end) {
+        for (int i = first; i < end; ++i) {
+            auto& actor = instances[i].actor;
+            if (actor) actor->UpdateVertexColor(m_bgLightDir, m_bgDiffuseCol, m_bgAmbientCol);
+        }
+    });
+    mark(lightingMs);
+    m_bgObjList.reserve(m_bgObjList.size() + instances.size());
+    for (auto& item : instances) {
+        auto* actor = item.actor.release();
+        if (!actor) {
+            DbgError("[World] background object assignment failed node='%s'\n", item.root->name.c_str());
+            continue;
+        }
+        m_scenery.valid = false;
         m_bgObjList.push_back(actor);
         m_backgroundGrid.add(actor->m_pos.x, actor->m_pos.y, actor->m_pos.z,
             (std::max)(1.0f, actor->m_boundRadius * (std::max)(1.0f, MaxBackgroundActorScale(*actor))),
             actor->m_animType != 0);
     }
 
+    if (profile) {
+        DbgAlways("[MapBuildPerf] objects=%zu models=%zu paths=%.3fms resources=%.3fms materials=%.3fms assign=%.3fms lighting=%.3fms total=%.3fms\n",
+            processed, orderedModels.size(), pathsMs, resourcesMs, materialsMs, assignMs, lightingMs,
+            std::chrono::duration<double, std::milli>(Clock::now() - started).count());
+    }
     m_bgObjCount = static_cast<int>(m_bgObjList.size());
     if (outNextIndex) {
         *outNextIndex = actorIndex;
@@ -6632,6 +7216,7 @@ void CWorld::UpdateBackgroundObjects(const matrix* viewMatrix)
     static u64 s_animatedSkipped = 0;
     static u64 s_staticRelit = 0;
     ++s_backgroundUpdateFrame;
+    const u32 animationNow = timeGetTime();
 
     const vector3d* focusPos = m_player ? &m_player->m_pos : nullptr;
     for (size_t index = 0; index < m_bgObjList.size(); ++index) {
@@ -6642,12 +7227,13 @@ void CWorld::UpdateBackgroundObjects(const matrix* viewMatrix)
 
         if (actor->m_animType != 0) {
             s_animatedActors += 1;
+            actor->m_animationClock.start(animationNow);
             const u32 updateInterval = ResolveBackgroundActorUpdateInterval(*actor, focusPos, viewMatrix);
             if (updateInterval > 1 && ((s_backgroundUpdateFrame + static_cast<u32>(index)) % updateInterval) != 0) {
                 s_animatedSkipped += 1;
                 continue;
             }
-            actor->AdvanceFrame();
+            if (!actor->AdvanceFrame(animationNow) && !actor->m_isMatrixNeedUpdate) continue;
             actor->UpdateVertexColor(m_bgLightDir, m_bgDiffuseCol, m_bgAmbientCol);
             s_animatedUpdated += 1;
         } else if (actor->m_isMatrixNeedUpdate) {
@@ -6671,11 +7257,28 @@ void CWorld::UpdateActors()
     UpdateGameObjects();
     BeginEffectStateLogicStep();
 
-    for (CItem* item : m_itemList) {
-        if (!item) {
-            continue;
+    if (!m_itemList.empty()) {
+        // Keep a rolling three-pair window for dense drops. Nested reads
+        // consume packet-stage jobs first, never processing items out of order.
+        AssetReadAhead drops;
+        auto it = m_itemList.begin();
+        // In steady state visit each resident item just once.
+        for (; it != m_itemList.end(); ++it) {
+            CItem* item = *it;
+            if (!item) continue;
+            if (!item->m_actRes || !item->m_sprRes || item->m_resourceGeneration != g_resMgr.UnloadGeneration())
+                break;
+            item->OnProcess();
         }
-        item->OnProcess();
+        auto next = it;
+        for (; it != m_itemList.end(); ++it) {
+            CItem* item = *it;
+            while (next != m_itemList.end() && AssetReadAhead::hasPairCapacity()) {
+                auto* upcoming = *next++;
+                if (upcoming) upcoming->StageGroundSpriteFiles();
+            }
+            if (item) item->OnProcess();
+        }
     }
 
     if (m_player) {
@@ -6759,6 +7362,62 @@ void CWorld::ProcessActorChatRoomTitles(const matrix& viewMatrix)
     update(m_player);for(auto* actor:m_actorList)if(actor!=m_player)update(actor);
 }
 
+// Gauge updates already own the actor pointer. Avoid a second list walk,
+// but keep the precise live projection for moving cameras and animated sprites.
+float CWorld::AttackTargetAnchor::Top(u32 target, float baseY, float frameTop, float pixelsPerUnit)
+{
+    if (pixelsPerUnit <= 0.0f) return frameTop;
+    if (gid != target || height <= 0.0f) {
+        gid = target;
+        height = (baseY - frameTop) / pixelsPerUnit;
+    }
+    return baseY - height * pixelsPerUnit;
+}
+
+static bool ProjectActorMarker(CGameActor* actor, const matrix& viewMatrix, float cameraLongitude,
+    float zoom, int* outCenterX, int* outTopY, int* outLabelY, CWorld::AttackTargetAnchor* lockAnchor = nullptr)
+{
+    if (!actor || !actor->m_isVisible) {
+        return false;
+    }
+
+    // Once the crest has a height, projecting the feet is sufficient. Avoid
+    // rebuilding the animated billboard just to discard its frame bounds.
+    const bool anchored = lockAnchor && lockAnchor->gid == actor->m_gid && lockAnchor->height > 0;
+    // Foot-anchored labels need only the exact current projection. The
+    // pick cache deliberately quantizes motion, so its bounds can lag.
+    CPc* pc = (anchored || !outTopY) ? nullptr : dynamic_cast<CPc*>(actor);
+    CWorld::BillboardScreenEntry entry{};
+    float x, y, depthScale, top;
+    const bool hasBounds = pc && BuildBillboardRenderEntry(pc, viewMatrix, cameraLongitude, zoom, &entry);
+    if (hasBounds) {
+        x = entry.baseX;
+        y = entry.baseY;
+        depthScale = entry.baseOow;
+        top = entry.top;
+    } else {
+        tlvertex3d base{};
+        if (!ProjectPoint(g_renderer, viewMatrix, actor->m_pos, &base)) return false;
+        x = base.x;
+        y = base.y;
+        depthScale = base.oow;
+        top = y - 48.0f;
+    }
+
+    if (outCenterX) *outCenterX = static_cast<int>(std::lround(x));
+    if (outTopY) {
+        // Never seed a new lock from the temporary 48px fallback.
+        if (lockAnchor && (anchored || hasBounds)) {
+            top = lockAnchor->Top(actor->m_gid, y, top, std::fabs(g_renderer.m_vpc) * depthScale);
+        }
+        *outTopY = static_cast<int>(std::lround(top));
+    }
+    if (outLabelY) {
+        *outLabelY = static_cast<int>(std::lround(y)) + ResolveActorLabelBaseYOffset(actor);
+    }
+    return true;
+}
+
 void CWorld::ProcessActorSkillRechargeGages(const matrix& viewMatrix, float cameraLongitude,
     UIRechargeGage* npcProgressGauge)
 {
@@ -6776,19 +7435,24 @@ void CWorld::ProcessActorSkillRechargeGages(const matrix& viewMatrix, float came
         }
     }
 
+    const float zoom = m_ground ? m_ground->m_zoom : static_cast<float>(m_attr ? m_attr->m_zoom : 5);
     auto updateForActor = [&](CGameActor* actor) {
         if (!actor) {
             return;
         }
 
+        auto* pcActor = dynamic_cast<CPc*>(actor);
+        if (!actor->m_skillRechargeGage && !(pcActor && pcActor->m_gage)
+            && !(npcProgressGauge && actor == m_player)) return;
+
         int centerX = 0;
         int topY = 0;
         int labelY = 0;
-        if (!GetActorScreenMarker(viewMatrix, cameraLongitude, actor->m_gid, &centerX, &topY, &labelY)) {
+        if (!ProjectActorMarker(actor, viewMatrix, cameraLongitude, zoom, &centerX, &topY, &labelY)) {
             if (npcProgressGauge && actor == m_player) {
                 npcProgressGauge->SetShow(0);
             }
-            if (CPc* pcActor = dynamic_cast<CPc*>(actor)) {
+            if (pcActor) {
                 if (pcActor->m_gage) {
                     pcActor->m_gage->Move(-100, -100);
                 }
@@ -6806,7 +7470,7 @@ void CWorld::ProcessActorSkillRechargeGages(const matrix& viewMatrix, float came
             npcProgressGauge->SetShow(1);
         }
 
-        if (CPc* pcActor = dynamic_cast<CPc*>(actor)) {
+        if (pcActor) {
             if (pcActor->m_gage) {
                 const float scale = (actor->m_lastPixelRatio > 0.0f) ? actor->m_lastPixelRatio : 1.0f;
                 const int yOffset = static_cast<int>((12.0f * static_cast<float>(clientHeight) / 480.0f) * scale);
@@ -6819,7 +7483,7 @@ void CWorld::ProcessActorSkillRechargeGages(const matrix& viewMatrix, float came
         updateForActor(m_player);
     }
     for (CGameActor* actor : m_actorList) {
-        updateForActor(actor);
+        if (actor != m_player) updateForActor(actor);
     }
 }
 
@@ -6980,6 +7644,15 @@ void CWorld::RenderActors(const matrix& viewMatrix, float cameraLongitude)
     renderEntries.clear();
     renderEntries.reserve(m_actorList.size() + m_gameObjectList.size() + (m_player ? 1u : 0u));
     const double billboardBuildStartMs = WorldNowMs();
+    const auto basis = CurrentBillboardBasis();
+    const auto uploadReserve = billboardUploadBudget.beginFrame();
+    const auto warmupDeadline = std::chrono::steady_clock::now() + std::chrono::milliseconds(1);
+    struct ActorPeak {
+        double ms = 0;
+        u32 gid = 0;
+        int job = 0, action = 0, motion = 0;
+        const char* source = "none";
+    } slowest;
 
     auto enqueueRenderActor = [&](CGameActor* actor) {
         if (!actor || !actor->ShouldDrawSprite(timeGetTime())) {
@@ -7020,12 +7693,21 @@ void CWorld::RenderActors(const matrix& viewMatrix, float cameraLongitude)
             if(RenderGr2Monster(state,viewMatrix))m_billboardFrameCacheDirty=true;
         }
         auto& entry = renderEntries.emplace_back();
-        if (!BuildBillboardRenderEntry(pc, viewMatrix, cameraLongitude, zoom, &entry))
+        billboardFrameSource = "other";
+        const double before = billboardBuildStartMs ? WorldNowMs() : 0;
+        if (!BuildBillboardRenderEntry(pc, viewMatrix, cameraLongitude, zoom, &entry, false, false, basis))
             renderEntries.pop_back();
+        if (before) {
+            const double ms = WorldNowMs() - before;
+            if (ms > slowest.ms)
+                slowest = {ms, pc->m_gid, pc->m_cachedBillboardJob,
+                           pc->m_cachedBillboardBodyAction, pc->m_cachedBillboardHeadMotion, billboardFrameSource};
+        }
     };
 
     ResetActorBillboardComposeBudget();
     enqueueRenderActor(m_player);
+    const double othersStartMs = WorldNowMs();
     for (CGameActor* actor : m_actorList) {
         if (!actor || actor == m_player) {
             continue;
@@ -7038,6 +7720,7 @@ void CWorld::RenderActors(const matrix& viewMatrix, float cameraLongitude)
             enqueueRenderActor(blur);
         }
     }
+    const double warmupStartMs = WorldNowMs();
     if (ActorBillboardComposeBudgetRemaining()) {
         bool warmed = false;
         if (m_player) {
@@ -7045,15 +7728,44 @@ void CWorld::RenderActors(const matrix& viewMatrix, float cameraLongitude)
                 warmed = playerPc->WarmupPlayerBillboardCache();
             }
         }
-        if (!warmed) {
+        // Avoid stacking a speculative allocation on a required upload.
+        if (!warmed && !billboardUploadBudget.uploaded) {
             for (const BillboardScreenEntry& entry : renderEntries) {
+                if (std::chrono::steady_clock::now() >= warmupDeadline - uploadReserve) break;
                 if (entry.actor && entry.actor->WarmupNonPcBillboardCache()) {
                     break;
                 }
             }
         }
     }
-    m_lastRenderStats.billboardBuildMs = WorldNowMs() - billboardBuildStartMs;
+    const double buildEndMs = WorldNowMs();
+    m_lastRenderStats.billboardBuildMs = buildEndMs - billboardBuildStartMs;
+    if (buildEndMs != 0.0) {
+        struct BuildStats {
+            unsigned frames = 0;
+            double player = 0, others = 0, warmup = 0, peak = 0;
+            size_t peakCount = 0;
+            ActorPeak actor;
+            double peakWarmup = 0;
+        };
+        static thread_local BuildStats stats;
+        stats.player += othersStartMs - billboardBuildStartMs;
+        stats.others += warmupStartMs - othersStartMs;
+        stats.warmup += buildEndMs - warmupStartMs;
+        if (m_lastRenderStats.billboardBuildMs > stats.peak) {
+            stats.peak = m_lastRenderStats.billboardBuildMs;
+            stats.peakCount = renderEntries.size();
+            stats.actor = slowest;
+            stats.peakWarmup = buildEndMs - warmupStartMs;
+        }
+        if (++stats.frames == 120) {
+            DbgLog("[ViewPerfHiRes] billboard build player=%.3fms others=%.3fms warmup=%.3fms peak=%.3fms peakCount=%zu peakWarmup=%.3fms actor=%.3fms gid=%u job=%d action=%d motion=%d cache=%s\n",
+                stats.player / stats.frames, stats.others / stats.frames, stats.warmup / stats.frames,
+                stats.peak, stats.peakCount, stats.peakWarmup, stats.actor.ms, stats.actor.gid,
+                stats.actor.job, stats.actor.action, stats.actor.motion, stats.actor.source);
+            stats = {};
+        }
+    }
 
     const double billboardSortStartMs = WorldNowMs();
     std::stable_sort(renderEntries.begin(), renderEntries.end(), CompareBillboardRenderEntry);
@@ -7197,18 +7909,9 @@ bool CWorld::GetActorScreenMarker(const matrix& viewMatrix,
     u32 gid,
     int* outCenterX,
     int* outTopY,
-    int* outLabelY) const
+    int* outLabelY,
+    AttackTargetAnchor* lockAnchor) const
 {
-    if (outCenterX) {
-        *outCenterX = 0;
-    }
-    if (outTopY) {
-        *outTopY = 0;
-    }
-    if (outLabelY) {
-        *outLabelY = 0;
-    }
-
     CGameActor* actor = nullptr;
     if (m_player && m_player->m_gid == gid) {
         actor = m_player;
@@ -7221,44 +7924,17 @@ bool CWorld::GetActorScreenMarker(const matrix& viewMatrix,
         }
     }
 
-    if (!actor || !actor->m_isVisible) {
-        return false;
-    }
+    return ProjectKnownActorMarker(viewMatrix, cameraLongitude, actor, outCenterX, outTopY, outLabelY, lockAnchor);
+}
 
-    if (CPc* pc = dynamic_cast<CPc*>(actor)) {
-        BillboardScreenEntry liveEntry{};
-        const float zoom = m_ground ? m_ground->m_zoom : static_cast<float>(m_attr ? m_attr->m_zoom : 5);
-        if (BuildBillboardRenderEntry(pc, viewMatrix, cameraLongitude, zoom, &liveEntry)) {
-            if (outCenterX) {
-                *outCenterX = static_cast<int>(std::lround(liveEntry.baseX));
-            }
-            if (outTopY) {
-                *outTopY = static_cast<int>(std::lround(liveEntry.top));
-            }
-            if (outLabelY) {
-                *outLabelY = static_cast<int>(std::lround(liveEntry.baseY))
-                    + ResolveActorLabelBaseYOffset(actor);
-            }
-            return true;
-        }
-    }
-
-    tlvertex3d projectedBase{};
-    if (!ProjectPoint(g_renderer, viewMatrix, actor->m_pos, &projectedBase)) {
-        return false;
-    }
-
-    if (outCenterX) {
-        *outCenterX = static_cast<int>(std::lround(projectedBase.x));
-    }
-    if (outTopY) {
-        *outTopY = static_cast<int>(std::lround(projectedBase.y)) - 48;
-    }
-    if (outLabelY) {
-        *outLabelY = static_cast<int>(std::lround(projectedBase.y))
-            + ResolveActorLabelBaseYOffset(actor);
-    }
-    return true;
+bool CWorld::ProjectKnownActorMarker(const matrix& viewMatrix, float cameraLongitude,
+    CGameActor* actor, int* outCenterX, int* outTopY, int* outLabelY, AttackTargetAnchor* lockAnchor) const
+{
+    if (outCenterX) *outCenterX = 0;
+    if (outTopY) *outTopY = 0;
+    if (outLabelY) *outLabelY = 0;
+    const float zoom = m_ground ? m_ground->m_zoom : static_cast<float>(m_attr ? m_attr->m_zoom : 5);
+    return ProjectActorMarker(actor, viewMatrix, cameraLongitude, zoom, outCenterX, outTopY, outLabelY, lockAnchor);
 }
 
 bool CWorld::GetActorSpeechBubbleAnchor(const matrix& viewMatrix,
@@ -7380,7 +8056,7 @@ bool CWorld::FindHoveredActorScreen(const matrix& viewMatrix,
             const float zoom = m_ground ? m_ground->m_zoom : static_cast<float>(m_attr ? m_attr->m_zoom : 5);
             BillboardScreenEntry playerEntry{};
             if (playerPc->m_isVisible && !IsUntargetableDeadHoverActor(playerPc)
-                && BuildBillboardRenderEntry(playerPc, viewMatrix, cameraLongitude, zoom, &playerEntry)
+                && BuildBillboardRenderEntry(playerPc, viewMatrix, cameraLongitude, zoom, &playerEntry, false, true)
                 && mouseX >= playerEntry.left && mouseX <= playerEntry.right
                 && mouseY >= playerEntry.top && mouseY <= playerEntry.bottom) {
                 if (outActor) *outActor = playerPc;
@@ -7400,7 +8076,20 @@ bool CWorld::FindHoveredActorScreen(const matrix& viewMatrix,
     CPc* stickyActor = nullptr;
     float stickyDistanceSq = 0.0f;
     bool hasStickyCandidate = false;
+    const float maxPadding = static_cast<float>((std::max)(0, static_cast<int>(g_renderer.m_screenXFactor * 40) / 2));
     for (auto it = m_billboardFrameEntries.rbegin(); it != m_billboardFrameEntries.rend(); ++it) {
+        // The expanded rectangle contains every exact hit too. Reject distant
+        // entries before touching the live actor, preserving reverse draw order.
+        // The integer padding on either side cannot exceed half the
+        // minimum pick size. Avoid computing an exact rectangle for far hits.
+        if (mouseX < it->left - maxPadding || mouseX > it->right + maxPadding
+            || mouseY < it->top - maxPadding || mouseY > it->bottom + maxPadding) continue;
+        const auto pick = ro::cursor::ExpandPickRect(
+            {it->left, it->top, it->right, it->bottom}, g_renderer.m_screenXFactor, 40);
+        if (mouseX < pick.left || mouseX > pick.right || mouseY < pick.top || mouseY > pick.bottom) {
+            continue;
+        }
+
         CPc* liveActor = it->actor;
         if (!liveActor || !liveActor->m_isVisible
             || (liveActor->IsNpcActor() && !liveActor->m_isVisibleBody)) {
@@ -7429,16 +8118,6 @@ bool CWorld::FindHoveredActorScreen(const matrix& viewMatrix,
         // actors; excluding the 6001-6047 range left small homun sprites hard to hit.
         const bool companionSticky = IsCompanionLabelActor(liveActor);
         if (!IsMonsterLikeHoverActor(liveActor) && !companionSticky) {
-            continue;
-        }
-
-        const auto pick = ro::cursor::ExpandPickRect(
-            {it->left, it->top, it->right, it->bottom}, g_renderer.m_screenXFactor, 40);
-        const float stickyLeft = pick.left;
-        const float stickyTop = pick.top;
-        const float stickyRight = pick.right;
-        const float stickyBottom = pick.bottom;
-        if (mouseX < stickyLeft || mouseX > stickyRight || mouseY < stickyTop || mouseY > stickyBottom) {
             continue;
         }
 
@@ -7598,16 +8277,13 @@ bool CWorld::FindHoveredGroundItemScreen(const matrix& viewMatrix,
             continue;
         }
 
-        RECT rect{};
         int centerX = 0;
         int topY = 0;
         float depth = 1.0f;
-        if (!GetGroundItemScreenRect(viewMatrix, *item, &rect, &centerX, &topY, &topY, &depth)) {
+        if (!GetGroundItemScreenRect(viewMatrix, *item, nullptr, &centerX, &topY, nullptr, &depth)) {
             continue;
         }
-        const auto pick = ro::cursor::ExpandPickRect(
-            {static_cast<float>(rect.left), static_cast<float>(rect.top),
-             static_cast<float>(rect.right), static_cast<float>(rect.bottom)}, g_renderer.m_screenXFactor, 34);
+        const auto& pick = item->m_projection.pick;
         if (mousePoint.x <= pick.left || mousePoint.x >= pick.right
             || mousePoint.y <= pick.top || mousePoint.y >= pick.bottom) {
             continue;
@@ -7699,11 +8375,28 @@ void CWorld::SpawnProjectileEffect(const vector3d& startPos,
         delayFrames));
 }
 
-void CWorld::RenderBackgroundObjects(const matrix& viewMatrix) const
+void CWorld::PrepareBackgroundObjects(const matrix& viewMatrix) const
 {
-    u32 renderedBackgroundObjects = 0;
-    u32 skippedTinyBackgroundObjects = 0;
-    const double renderStartMs = WorldNowMs();
+    auto& selection = m_scenery;
+    if (selection.valid && selection.count == m_bgObjList.size() &&
+        selection.width == g_renderer.m_width && selection.height == g_renderer.m_height &&
+        selection.x == g_renderer.m_xoffset && selection.y == g_renderer.m_yoffset &&
+        selection.hpc == g_renderer.m_hpc && selection.vpc == g_renderer.m_vpc &&
+        std::memcmp(&selection.view, &viewMatrix, sizeof(matrix)) == 0) return;
+
+    selection.valid = false;
+    selection.view = viewMatrix;
+    selection.width = g_renderer.m_width;
+    selection.height = g_renderer.m_height;
+    selection.x = g_renderer.m_xoffset;
+    selection.y = g_renderer.m_yoffset;
+    selection.hpc = g_renderer.m_hpc;
+    selection.vpc = g_renderer.m_vpc;
+    selection.count = m_bgObjList.size();
+    selection.indices.clear();
+    selection.tiny = 0;
+    bool overlap = !ro::scene::referenceCapture && ro::scene::PriorFrameBusy();
+    unsigned prepared = 0;
     const auto* candidates = m_backgroundGrid.query(m_bgObjList.size(), viewMatrix,
         g_renderer.m_hpc, g_renderer.m_vpc, g_renderer.m_xoffset, g_renderer.m_yoffset,
         static_cast<float>(g_renderer.m_width), static_cast<float>(g_renderer.m_height),
@@ -7713,6 +8406,11 @@ void CWorld::RenderBackgroundObjects(const matrix& viewMatrix) const
         const size_t actorIndex = candidates ? (*candidates)[index] : index;
         const C3dActor* actor = m_bgObjList[actorIndex];
         if (!actor) {
+            continue;
+        }
+        // Animated actors stay in order and are culled at draw time.
+        if (actor->m_animType != 0) {
+            selection.indices.push_back(actorIndex);
             continue;
         }
         float projectedRadius = 0.0f;
@@ -7749,17 +8447,36 @@ void CWorld::RenderBackgroundObjects(const matrix& viewMatrix) const
                 const float minProjectedRadius = minProjectedRadiusNear
                     + (minProjectedRadiusFar - minProjectedRadiusNear) * t;
                 if (projectedRadius < minProjectedRadius) {
-                    skippedTinyBackgroundObjects += 1;
+                    ++selection.tiny;
                     continue;
                 }
             }
         }
 
+        // CPU-only math can run while the previous frame is in flight.
+        // Render rechecks the exact camera, projection and node transform.
+        if (overlap && actor->m_node) {
+            actor->m_node->PrepareProjection(actor->m_wtm, viewMatrix);
+            if (++prepared % 16 == 0) overlap = ro::scene::PriorFrameBusy();
+        }
+        selection.indices.push_back(actorIndex);
+    }
+    selection.valid = true;
+}
+
+void CWorld::RenderBackgroundObjects(const matrix& viewMatrix) const
+{
+    u32 renderedBackgroundObjects = 0;
+    const double renderStartMs = WorldNowMs();
+    PrepareBackgroundObjects(viewMatrix);
+    for (const size_t actorIndex : m_scenery.indices) {
+        const auto* actor = m_bgObjList[actorIndex];
+        if (actor->m_animType != 0 && !IsBackgroundActorVisible(*actor, viewMatrix)) continue;
         renderedBackgroundObjects += 1;
         actor->Render(viewMatrix, MapObjectDepthBias(*actor, actorIndex));
     }
     m_lastRenderStats.renderedBackgroundObjects = renderedBackgroundObjects;
-    m_lastRenderStats.skippedTinyBackgroundObjects = skippedTinyBackgroundObjects;
+    m_lastRenderStats.skippedTinyBackgroundObjects = m_scenery.tiny;
     m_lastRenderStats.backgroundRenderMs = WorldNowMs() - renderStartMs;
 }
 

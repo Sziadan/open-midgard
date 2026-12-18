@@ -13,8 +13,9 @@ parser.add_argument("--client", type=Path, default=root / "build-mingw-preset/op
 parser.add_argument("--assets", type=Path, required=True, help="Local RO runtime containing data.grf")
 parser.add_argument("--items", type=int, default=0, choices=range(101), metavar="0..100",
                     help="Seed this many rows in each of inventory and cart")
-parser.add_argument("--window", choices=("chat", "guild", "friends", "party", "basic", "status"),
+parser.add_argument("--window", choices=("chat", "guild", "friends", "party", "basic", "status", "skills", "inventory", "equipment", "overview"),
                     default="chat", help="Additional window to open over chat")
+parser.add_argument("--captures", type=Path, help="Keep the rendered frames for pixel comparisons")
 args = parser.parse_args()
 assets = args.assets.resolve()
 if not (assets / "data.grf").is_file():
@@ -44,6 +45,22 @@ with tempfile.TemporaryDirectory(prefix="open-midgard-qt-") as directory:
         log = (assets / f"debug_hp_{child.pid}.log").read_text(errors="replace")
         if "rendered=1 typed=1" not in log.split("[ChatPreview]")[-1]:
             raise RuntimeError("Qt rendering or Unicode input failed")
+        if args.window == "skills" and not re.search(r"hoverPoints=(?:[2-9]|[1-9]\d+)\b", log):
+            raise RuntimeError("Skill benchmark needs at least two visible nodes")
+        if args.captures:
+            args.captures.mkdir(parents=True, exist_ok=True)
+            (args.captures / f"{args.window}-{int(retained)}.bmp").write_bytes(frame.read_bytes())
+        first = re.search(r"firstOverlayMs=([0-9.]+)", log)
+        if first:
+            print(f"{args.window} first overlay {first[1]} ms")
+        if args.window == "skills":
+            reopened = re.search(r"reopenOverlayMs=([0-9.]+)", log)
+            if reopened:
+                print(f"skills reopened overlay {reopened[1]} ms")
+            route = re.search(r"pointerRouteUs=([0-9.]+) samples=(\d+)", log)
+            if not route:
+                raise RuntimeError("Missing skill pointer routing measurement")
+            print(f"pointer routing {route[1]} us/message over {route[2]} messages")
         times = re.findall(r"gameplayNative=120 update=([0-9.]+)ms render=([0-9.]+)ms", log)[-2:]
         reused = re.findall(r"retained=(\d+)/120 native gameplay frames", log)[-2:]
         if len(times) != 2 or len(reused) != 2:

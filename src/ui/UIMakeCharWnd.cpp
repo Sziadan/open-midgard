@@ -1,3 +1,4 @@
+#include "res/CharacterReadAhead.h"
 #include "UIMakeCharWnd.h"
 #include "MakeCharLayout.h"
 
@@ -879,6 +880,7 @@ void UIMakeCharWnd::DrawQtPreview(QImage* image)
         return;
     }
 
+    CharacterReadAhead layers{&m_preview.sprName[0], &m_preview.sprName[1]};
     DrawPreviewLayerToArgb(overlayPixels.data(), image->width(), image->height(), m_preview, m_x, m_y, 0);
     DrawPreviewLayerToArgb(overlayPixels.data(), image->width(), image->height(), m_preview, m_x, m_y, 1);
 
@@ -1061,6 +1063,7 @@ void UIMakeCharWnd::RebuildPreview()
 
 void UIMakeCharWnd::DrawPreview(HDC hdc, const PreviewState& preview)
 {
+    CharacterReadAhead layers{&preview.sprName[0], &preview.sprName[1]};
     DrawPreviewLayer(hdc, preview, 0);
     DrawPreviewLayer(hdc, preview, 1);
 }

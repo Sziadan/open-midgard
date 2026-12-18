@@ -1,11 +1,14 @@
 #include <cassert>
 #include <cstdint>
 #include <iostream>
+#include <optional>
 using msgparam_t=std::intptr_t;
 struct CGameActor {int m_isSitting=0,m_baseAction=0,m_curAction=0;} player;
 struct World {CGameActor* m_player=&player;} world;
 struct CGameMode {
     World* m_world=&world;
+    struct GroundWalk {};
+    std::optional<GroundWalk> m_groundWalk;
     int m_isOnQuest=0,m_isPlayerDead=0,m_isLeftButtonHeld=0,m_hasHeldMoveTarget=0;
     int m_lastMoveRequestCellX=-1,m_lastMoveRequestCellY=-1,m_lastMoveRequestTick=0,m_lastAttackRequestTick=0;
     int m_lastMonGid=0,m_lastLockOnMonGid=0,m_leftBtnClickTick=0;

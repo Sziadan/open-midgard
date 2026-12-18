@@ -143,55 +143,72 @@ RoFrame {
                     RoLabel { visible: !panel.guildData.loaded; text: "Loading guild information…"; color: theme.muted; font.pixelSize: 12 }
                 }
                 Column {
+                    id: memberList
                     visible: panel.guildData.tab === 1
                     width: parent.width; spacing: 2
-                    Row { height: 26; x: 6; spacing: 6
+                    Row { id: memberHeader; height: 26; x: 6; spacing: 6
                         Repeater { model: [{label:"CHARACTER / JOB",size:216},{label:"RANK",size:166},{label:"LEVEL",size:44},{label:"STATUS",size:72},{label:"CONTRIBUTION",size:100}]
                             RoLabel { required property var modelData; width: modelData.size; text: modelData.label; color: theme.muted; font.pixelSize: 10; font.bold: true }
                         }
                     }
-                    Repeater { model: panel.guildData.members || []
-                        Rectangle { required property var modelData; required property int index
-                            readonly property bool rankEditable: !!panel.guildData.canChangeMemberRank && modelData.position > 0 && modelData.name !== panel.guildData.master
-                            objectName: "guildMemberRow" + modelData.character
-                            width: content.width; height: 40; radius: 4; color: panel.selectedCharacter === modelData.character ? theme.rowSelected : index % 2 ? theme.rowAlt : theme.bodyTop
-                            Row { anchors.fill: parent; anchors.margins: 6; spacing: 6
-                                Column { width: 216
-                                    RoLabel { width: parent.width; fontSizeMode: Text.HorizontalFit; minimumPixelSize: 10; elide: Text.ElideRight; text: modelData.name; color: theme.ink; font.pixelSize: 12; font.bold: true }
-                                    RoLabel { width: parent.width; fontSizeMode: Text.HorizontalFit; minimumPixelSize: 10; elide: Text.ElideRight; text: modelData.job; color: theme.muted; font.pixelSize: 10 }
-                                }
-                                Item {
-                                    width: 166; height: parent.height
-                                    RoDropDown {
-                                        id: rankField
-                                        anchors.fill: parent
-                                        visible: parent.parent.parent.rankEditable
-                                        label: modelData.rank; labelSize: 12
-                                        labelColor: modelData.rankPending ? theme.focus : theme.ink
-                                        hovered: rankHit.containsMouse; pressed: rankHit.pressed
+                    Repeater {
+                        id: memberRepeater
+                        readonly property var entries: panel.guildData.tab === 1 ? panel.guildData.members || [] : []
+                        model: entries.length
+                        Loader {
+                            id: memberSlot
+                            required property int index
+                            width: content.width; height: 40
+                            // Fixed slots keep the full scroll range and alternating row colors.
+                            // One extra row keeps a moving viewport populated at either edge.
+                            // Column assigns y during polish, after delegate creation.
+                            readonly property int stride: height + memberList.spacing
+                            readonly property real rowTop: memberList.y + memberHeader.height + memberList.spacing + index * stride
+                            active: rowTop + height >= guildScroll.contentY - stride
+                                && rowTop <= guildScroll.contentY + guildScroll.height + stride
+                            sourceComponent: Rectangle {
+                                readonly property var modelData: memberRepeater.entries[memberSlot.index] || ({})
+                                readonly property bool rankEditable: !!panel.guildData.canChangeMemberRank && modelData.position > 0 && modelData.name !== panel.guildData.master
+                                objectName: "guildMemberRow" + modelData.character
+                                width: content.width; height: 40; radius: 4; color: panel.selectedCharacter === modelData.character ? theme.rowSelected : memberSlot.index % 2 ? theme.rowAlt : theme.bodyTop
+                                Row { anchors.fill: parent; anchors.margins: 6; spacing: 6
+                                    Column { width: 216
+                                        RoLabel { width: parent.width; fontSizeMode: Text.HorizontalFit; minimumPixelSize: 10; elide: Text.ElideRight; text: modelData.name; color: theme.ink; font.pixelSize: 12; font.bold: true }
+                                        RoLabel { width: parent.width; fontSizeMode: Text.HorizontalFit; minimumPixelSize: 10; elide: Text.ElideRight; text: modelData.job; color: theme.muted; font.pixelSize: 10 }
                                     }
-                                    RoLabel {
-                                        visible: !parent.parent.parent.rankEditable
-                                        width: parent.width; text: modelData.rank; elide: Text.ElideRight
-                                        color: modelData.rankPending ? theme.focus : theme.ink
+                                    Item {
+                                        width: 166; height: parent.height
+                                        RoDropDown {
+                                            id: rankField
+                                            anchors.fill: parent
+                                            visible: parent.parent.parent.rankEditable
+                                            label: modelData.rank; labelSize: 12
+                                            labelColor: modelData.rankPending ? theme.focus : theme.ink
+                                            hovered: rankHit.containsMouse; pressed: rankHit.pressed
+                                        }
+                                        RoLabel {
+                                            visible: !parent.parent.parent.rankEditable
+                                            width: parent.width; text: modelData.rank; elide: Text.ElideRight
+                                            color: modelData.rankPending ? theme.focus : theme.ink
+                                        }
                                     }
+                                    RoLabel { width: 44; text: modelData.level; color: theme.ink; font.pixelSize: 12 }
+                                    RoLabel { width: 72; text: modelData.online ? "Online" : "Offline"; color: modelData.online ? theme.online : theme.muted; font.pixelSize: 12 }
+                                    RoLabel { width: Math.max(0, parent.width - 528); fontSizeMode: Text.HorizontalFit; minimumPixelSize: 10; elide: Text.ElideRight; text: modelData.exp; color: theme.ink; font.pixelSize: 12 }
                                 }
-                                RoLabel { width: 44; text: modelData.level; color: theme.ink; font.pixelSize: 12 }
-                                RoLabel { width: 72; text: modelData.online ? "Online" : "Offline"; color: modelData.online ? theme.online : theme.muted; font.pixelSize: 12 }
-                                RoLabel { width: Math.max(0, parent.width - 528); fontSizeMode: Text.HorizontalFit; minimumPixelSize: 10; elide: Text.ElideRight; text: modelData.exp; color: theme.ink; font.pixelSize: 12 }
-                            }
-                            MouseArea { anchors.fill: parent; onClicked: panel.selectedCharacter = modelData.character }
-                            MouseArea {
-                                id: rankHit
-                                hoverEnabled: true
-                                objectName: "guildMemberRank" + modelData.character
-                                x: 228; width: 166; height: parent.height
-                                enabled: parent.rankEditable
-                                cursorShape: Qt.PointingHandCursor
-                                onClicked: {
-                                    panel.selectedCharacter = modelData.character
-                                    const point = rankField.mapToItem(panel, 0, rankField.height)
-                                    uiState.guildAction("openMemberRank", {character: modelData.character, x: Math.round(point.x), y: Math.round(point.y), width: rankField.width, height: rankField.height})
+                                MouseArea { anchors.fill: parent; onClicked: panel.selectedCharacter = modelData.character }
+                                MouseArea {
+                                    id: rankHit
+                                    hoverEnabled: true
+                                    objectName: "guildMemberRank" + modelData.character
+                                    x: 228; width: 166; height: parent.height
+                                    enabled: parent.rankEditable
+                                    cursorShape: Qt.PointingHandCursor
+                                    onClicked: {
+                                        panel.selectedCharacter = modelData.character
+                                        const point = rankField.mapToItem(panel, 0, rankField.height)
+                                        uiState.guildAction("openMemberRank", {character: modelData.character, x: Math.round(point.x), y: Math.round(point.y), width: rankField.width, height: rankField.height})
+                                    }
                                 }
                             }
                         }
@@ -222,7 +239,7 @@ RoFrame {
                 Column {
                     visible: panel.guildData.tab === 2; width: parent.width; spacing: 4
                     RoLabel { text: "Positions and experience tax"; color: theme.ink; font.bold: true; font.pixelSize: 14; height: 24 }
-                    Repeater { model: panel.guildData.positions || []
+                    Repeater { model: panel.guildData.tab === 2 ? panel.guildData.positions || [] : []
                         Rectangle { required property var modelData; width: content.width; height: 38; color: theme.rowAlt; radius: 4
                             property bool invite: !!modelData.invite
                             property bool expel: !!modelData.expel
@@ -246,7 +263,7 @@ RoFrame {
                 Column {
                     visible: panel.guildData.tab === 3; width: parent.width; spacing: 5
                     RoLabel { text: "Guild skill points: " + (panel.guildData.skillPoints || 0); color: theme.ink; font.bold: true; font.pixelSize: 14; height: 26 }
-                    Repeater { model: panel.guildData.skills || []
+                    Repeater { model: panel.guildData.tab === 3 ? panel.guildData.skills || [] : []
                         Rectangle { required property var modelData; width: content.width; height: 42; color: theme.rowAlt; radius: 4
                             RoLabel { x: 10; width: Math.max(0, parent.width - 198); anchors.verticalCenter: parent.verticalCenter; fontSizeMode: Text.HorizontalFit; minimumPixelSize: 10; elide: Text.ElideRight; text: modelData.name; color: theme.ink; font.pixelSize: 13 }
                             RoLabel { x: parent.width - 178; anchors.verticalCenter: parent.verticalCenter; text: "Level " + modelData.level; color: theme.muted }
@@ -258,7 +275,7 @@ RoFrame {
                 Column {
                     visible: panel.guildData.tab === 4; width: parent.width; spacing: 6
                     RoLabel { text: "Alliances and opposition"; font.bold: true; color: theme.ink; font.pixelSize: 14; height: 26 }
-                    Repeater { model: panel.guildData.relations || []
+                    Repeater { model: panel.guildData.tab === 4 ? panel.guildData.relations || [] : []
                         Row {
                             id: relationRow
                             required property var modelData
@@ -289,7 +306,7 @@ RoFrame {
                 Column {
                     visible: panel.guildData.tab === 5; width: parent.width; spacing: 6
                     RoLabel { text: "Expulsion history"; font.bold: true; color: theme.ink; font.pixelSize: 14; height: 26 }
-                    Repeater { model: panel.guildData.bans || []
+                    Repeater { model: panel.guildData.tab === 5 ? panel.guildData.bans || [] : []
                         RoLabel { required property var modelData; text: modelData.name + "   ·   " + modelData.reason; color: theme.ink; wrapMode: Text.Wrap; width: content.width; font.pixelSize: 12 }
                     }
                     RoLabel { visible: !(panel.guildData.bans || []).length; text: "No expelled members."; color: theme.muted }

@@ -50,6 +50,10 @@ struct MapTransitionServices {
 // Returns true when a complete packet was decoded.
 bool TryReadPacket(const u8* stream, int availableBytes, PacketView& outPacket, int& consumedBytes);
 
+// Inspect a bounded prefix without consuming packets or applying actor state.
+int StageBufferedActorSprites(const CGameMode& mode, const CRagConnection& connection,
+    const PacketView& first, int remainingBudget, int alreadyInspected = 0);
+
 // Utility used by movement packets where src/dst is bit-packed.
 void DecodeSrcDst(const u8* src, int& srcX, int& srcY, int& dstX, int& dstY, int& srcDir, int& dstDir);
 

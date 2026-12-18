@@ -3,13 +3,22 @@
 // Clean C++17 rewrite.
 //===========================================================================
 #include "File.h"
+#include "AssetReadAhead.h"
+#include "WorkerPool.h"
+#if RO_PLATFORM_WINDOWS
+#include "LooseSpriteCache.h"
+#endif
+#include <zlib.h>
 #include "GPak.h"
 #include "Types.h"
 #include <string.h>
 #include <algorithm>
+#include <chrono>
 #include <cstdio>
 #include <filesystem>
 #include <set>
+#include <list>
+#include <unordered_map>
 #include "../DebugLog.h"
 
 #if !RO_PLATFORM_WINDOWS
@@ -92,7 +101,7 @@ bool FileExistsOnDisk(const char* fileName)
     return GetFileAttributesA(normalized.c_str()) != INVALID_FILE_ATTRIBUTES;
 }
 
-unsigned char* ReadWholeFileOnDisk(const char* fileName, int* outSize)
+unsigned char* ReadWholeFileOnDisk(const char* fileName, int* outSize, unsigned limit = ~0u)
 {
     if (outSize) {
         *outSize = 0;
@@ -109,11 +118,22 @@ unsigned char* ReadWholeFileOnDisk(const char* fileName, int* outSize)
     }
 
     const DWORD fileSize = GetFileSize(hFile, nullptr);
-    if (fileSize == INVALID_FILE_SIZE) {
+    if (fileSize == INVALID_FILE_SIZE || fileSize > limit) {
         CloseHandle(hFile);
         return nullptr;
     }
 
+    // Validate on the same handle used by ReadFile. Keep all existing
+    // path, sharing, size-limit and disk/archive precedence checks.
+    ro::LooseSpriteCache::Stamp stamp{};
+    const bool cacheable = ro::LooseSpriteCache::identify(normalized, hFile, fileSize, stamp);
+    if (cacheable) {
+        if (auto* copy = ro::LooseSpriteCache::instance().find(normalized, stamp)) {
+            CloseHandle(hFile);
+            if (outSize) *outSize = static_cast<int>(fileSize);
+            return copy;
+        }
+    }
     unsigned char* buf = new unsigned char[static_cast<size_t>(fileSize) + 1];
     if (!buf) {
         CloseHandle(hFile);
@@ -129,6 +149,7 @@ unsigned char* ReadWholeFileOnDisk(const char* fileName, int* outSize)
     }
 
     buf[fileSize] = 0;
+    if (cacheable) ro::LooseSpriteCache::instance().store(normalized, stamp, buf);
     if (outSize) {
         *outSize = static_cast<int>(fileSize);
     }
@@ -192,7 +213,7 @@ bool FileExistsPortable(const char* fileName)
     return !NormalizePortablePath(fileName).empty();
 }
 
-unsigned char* ReadWholeFilePortable(const char* fileName, int* outSize)
+unsigned char* ReadWholeFilePortable(const char* fileName, int* outSize, unsigned limit = ~0u)
 {
     if (outSize) {
         *outSize = 0;
@@ -213,7 +234,7 @@ unsigned char* ReadWholeFilePortable(const char* fileName, int* outSize)
     }
 
     const long size = std::ftell(file);
-    if (size < 0 || std::fseek(file, 0, SEEK_SET) != 0) {
+    if (size < 0 || static_cast<unsigned long>(size) > limit || std::fseek(file, 0, SEEK_SET) != 0) {
         std::fclose(file);
         return nullptr;
     }
@@ -248,12 +269,12 @@ bool FileExistsOnDiskPortable(const char* fileName)
 #endif
 }
 
-unsigned char* ReadWholeFileOnDiskPortable(const char* fileName, int* outSize)
+unsigned char* ReadWholeFileOnDiskPortable(const char* fileName, int* outSize, unsigned limit = ~0u)
 {
 #if RO_PLATFORM_WINDOWS
-    return ReadWholeFileOnDisk(fileName, outSize);
+    return ReadWholeFileOnDisk(fileName, outSize, limit);
 #else
-    return ReadWholeFilePortable(fileName, outSize);
+    return ReadWholeFilePortable(fileName, outSize, limit);
 #endif
 }
 
@@ -332,10 +353,422 @@ bool CFileMgr::IsExist(const char* fileName)
     return IsDataExist(fileName);
 }
 
+AssetReadAhead* AssetReadAhead::owner(const char* path)
+{
+    for (auto* batch = current; batch; batch = batch->previous)
+        if (!batch->pending.empty() && batch->pending.count(path)) return batch;
+    return nullptr;
+}
+
+namespace {
+struct SpriteReadStats {
+    const char* category;
+    unsigned queued = 0, full = 0, ready = 0, waited = 0, retry = 0, direct = 0;
+};
+
+SpriteReadStats* ProfileSpriteFile(const char* path)
+{
+    constexpr char npc[] = "data\\sprite\\NPC\\";
+    constexpr char item[] = "data\\sprite\\\xBE\xC6\xC0\xCC\xC5\xDB\\";
+    if (!path || !DebugLogEnabled(DebugLogPerformance)) return nullptr;
+    constexpr char monster[] = "data\\sprite\\\xB8\xF3\xBD\xBA\xC5\xCD\\";
+    constexpr char effect[] = "data\\sprite\\\xC0\xCC\xC6\xD1\xC6\xAE\\";
+    static thread_local SpriteReadStats npcs{"NPC"}, items{"item"}, monsters{"monster"}, effects{"effect"};
+    if (std::strncmp(path, npc, sizeof(npc) - 1) == 0) return &npcs;
+    if (std::strncmp(path, item, sizeof(item) - 1) == 0) return &items;
+    if (std::strncmp(path, monster, sizeof(monster) - 1) == 0) return &monsters;
+    if (std::strncmp(path, effect, sizeof(effect) - 1) == 0) return &effects;
+    return nullptr;
+}
+}
+
+thread_local AssetReadAhead::MapReads AssetReadAhead::visuals;
+static thread_local std::chrono::steady_clock::time_point visualReadStart;
+
+AssetReadAhead::MapReads& AssetReadAhead::visualReads()
+{
+    if (!visuals.jobs.empty() && std::chrono::steady_clock::now() - visualReadStart >=
+        std::chrono::milliseconds(250)) resetVisualReads();
+    return visuals;
+}
+
+void AssetReadAhead::resetVisualReads()
+{
+    visuals.clear();
+}
+
+void AssetReadAhead::warmSmallNpcActions()
+{
+#if RO_PLATFORM_WINDOWS
+    // Isolated spawn packets give the normal pair reader almost no lead
+    // time. Warm only Windows' file cache. Never retain speculative bytes
+    // or change disk/archive precedence, timestamps or the resource manager.
+    static bool started = false;
+    if (started || !ShouldReadDiskFirst("data\\sprite\\NPC\\probe.act")) return;
+    started = true;
+    auto& pool = ro::WorkerPool::fileReads();
+    if (pool.concurrency() < 3) return;
+    std::error_code ec;
+    auto directory = std::filesystem::absolute(L"data\\sprite\\NPC", ec);
+    if (ec || GetDriveTypeW(directory.root_path().c_str()) != DRIVE_FIXED) return;
+    auto task = pool.trySubmit([directory] {
+        const auto until = std::chrono::steady_clock::now() + std::chrono::seconds(3);
+        if (!SetThreadPriority(GetCurrentThread(), THREAD_MODE_BACKGROUND_BEGIN)) return;
+        struct Restore {
+            ~Restore() { SetThreadPriority(GetCurrentThread(), THREAD_MODE_BACKGROUND_END); }
+        } restore;
+        unsigned char bytes[16384];
+        auto warm = [&](const wchar_t* extension, size_t limit, size_t remaining) {
+            std::error_code error;
+            std::filesystem::directory_iterator it(directory, error), end;
+            for (unsigned scanned = 0; remaining && !error && it != end && scanned < 2048 &&
+                 std::chrono::steady_clock::now() < until; ++scanned, it.increment(error)) {
+                const auto& path = it->path();
+                if (_wcsicmp(path.extension().c_str(), extension) != 0) continue;
+                const auto attr = GetFileAttributesW(path.c_str());
+                if (attr & (FILE_ATTRIBUTE_DIRECTORY | FILE_ATTRIBUTE_REPARSE_POINT | FILE_ATTRIBUTE_OFFLINE)) continue;
+                std::error_code sizeError;
+                const auto size = it->file_size(sizeError);
+                if (sizeError || !size || size > limit || size > remaining) continue;
+                const HANDLE file = CreateFileW(path.c_str(), GENERIC_READ,
+                    FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE, nullptr, OPEN_EXISTING,
+                    FILE_ATTRIBUTE_NORMAL, nullptr);
+                if (file == INVALID_HANDLE_VALUE) continue;
+                DWORD read = 0;
+                ReadFile(file, bytes, static_cast<DWORD>(size), &read, nullptr);
+                CloseHandle(file);
+                remaining -= read;
+            }
+        };
+        // Give ACT files first use of the shared time budget.
+        warm(L".act", 8192, 1u << 20);
+        if (std::chrono::steady_clock::now() < until)
+            warm(L".spr", sizeof(bytes), 4u << 20);
+    });
+    // If every reader is busy, try once the demand queue is idle.
+    started = task.valid();
+#endif
+}
+
+void AssetReadAhead::requestLooseFile(const char* path, bool delayedVisual)
+{
+    if (!current || !path || !*path || !ShouldReadDiskFirst(path) || owner(path)) return;
+    auto* target = current;
+    if (delayedVisual) {
+        for (auto* batch = current; batch; batch = batch->previous) {
+            if (batch->retained == &visuals) {
+                target = batch;
+                if (target->pending.empty()) visualReadStart = std::chrono::steady_clock::now();
+                break;
+            }
+        }
+    }
+    if (target->pending.size() >= target->maxPending) {
+        if (auto* stats = ProfileSpriteFile(path)) ++stats->full;
+        return;
+    }
+    target->requestDisk(path);
+    if (auto* stats = ProfileSpriteFile(path)) ++stats->queued;
+}
+
+namespace {
+// An archive mapping is short lived. Keep owned bytes and compare the
+// complete compressed payload before bypassing zlib. Disk overrides,
+// encryption and failed reads always follow the normal resolution path.
+class GroundReadCache {
+    struct Entry {
+        std::string path;
+        std::vector<unsigned char> compressed, decoded;
+        size_t cost() const { return compressed.size() + decoded.size(); }
+    };
+    std::list<Entry> recent;
+    std::unordered_map<std::string, std::list<Entry>::iterator> index;
+    size_t used = 0;
+    static constexpr size_t budget = 32u << 20;
+
+    void remove(std::list<Entry>::iterator it) {
+        used -= it->cost();
+        index.erase(it->path);
+        recent.erase(it);
+    }
+public:
+    bool contains(const std::string& path) const { return index.count(path) != 0; }
+    std::unique_ptr<unsigned char[]> lookup(const std::string& path, const unsigned char* raw,
+                                          size_t bytes, size_t decodedSize) {
+        auto found = index.find(path);
+        if (found == index.end()) return {};
+        auto it = found->second;
+        if (it->decoded.size() != decodedSize || it->compressed.size() != bytes ||
+            std::memcmp(it->compressed.data(), raw, bytes)) return {};
+        recent.splice(recent.begin(), recent, it);
+        auto copy = std::make_unique<unsigned char[]>(decodedSize + 1);
+        std::memcpy(copy.get(), it->decoded.data(), decodedSize);
+        return copy;
+    }
+    void insert(const char* path, std::vector<unsigned char> compressed,
+                const unsigned char* decoded, size_t length) {
+        const size_t bytes = compressed.size() + length;
+        if (bytes > budget) return;
+        auto found = index.find(path);
+        if (found != index.end()) remove(found->second);
+        while (used + bytes > budget || recent.size() >= 512) remove(std::prev(recent.end()));
+        recent.push_front({path, std::move(compressed), {decoded, decoded + length}});
+        index.emplace(path, recent.begin());
+        used += bytes;
+    }
+};
+thread_local GroundReadCache groundReads;
+}
+
+thread_local AssetReadAhead::MapReads AssetReadAhead::waves;
+
+void AssetReadAhead::clearWaves()
+{
+    // Only owned archive jobs. Abandoning a packaged-task future never waits.
+    waves.jobs.clear();
+}
+
+void AssetReadAhead::prefetchWave(const std::string& path)
+{
+    if (waves.jobs.count(path) || waves.jobs.size() >= 16) return;
+    AssetReadAhead batch(waves);
+    batch.maxPending = 16;
+    batch.request(path, 512u << 10, false, true);
+}
+
+std::unique_ptr<unsigned char[]> AssetReadAhead::takeWave(const char* path, int& size)
+{
+    auto it = waves.jobs.find(path);
+    if (it == waves.jobs.end()) return {};
+    auto job = std::move(it->second);
+    waves.jobs.erase(it);
+    if (job.wait_for(std::chrono::seconds(0)) != std::future_status::ready ||
+        (ShouldReadDiskFirst(path) && FileExistsOnDiskPortable(path))) return {};
+    try {
+        auto result = job.get();
+        size = result.size;
+        return std::move(result.data);
+    } catch (...) {
+        return {}; // Normal resource loading remains authoritative.
+    }
+}
+
+void AssetReadAhead::request(const std::string& path, unsigned limit, bool groundSample,
+                             bool speculativeArchive)
+{
+    if (path.empty() || pending.size() >= maxPending || owner(path.c_str())) return;
+    const char* name = path.c_str();
+    if (!ShouldReadDiskFirst(name) || !FileExistsOnDiskPortable(name)) {
+        const CHash key(name);
+        for (auto& [file, pak] : g_fileMgr.m_pakList) {
+            PakPack pack{};
+            if (!pak->GetInfo(key, &pack)) continue;
+            // Keep encrypted entries on the existing path. The mapping can
+            // move on the very next read, so never pass it to a worker.
+            if (pack.m_type != 1 || !pack.m_size || pack.m_size > limit ||
+                !pack.m_compressSize || pack.m_compressSize > pack.m_dataSize ||
+                pack.m_dataSize > limit || 46ull + pack.m_Offset + pack.m_dataSize > file->size()) return;
+            using Clock = std::chrono::steady_clock;
+            const auto start = Clock::now();
+            const auto elapsed = [](auto from, auto to) {
+                return std::chrono::duration<double, std::milli>(to - from).count();
+            };
+            Result staged;
+            std::vector<unsigned char> bytes;
+#if RO_PLATFORM_WINDOWS
+            // A duplicate section handle survives remaps and archive closure.
+            // Keep the shared view for existing ground cache probes. Even a
+            // tiny cold model or bitmap can fault in a new archive page.
+            std::shared_ptr<void> section;
+            u32 alignment = 0;
+            const auto dot = path.rfind('.');
+            const auto ext = dot == std::string::npos ? "" : name + dot;
+            const bool mapAsset = !_stricmp(ext, ".bmp") || !_stricmp(ext, ".rsm") ||
+                                  !_stricmp(ext, ".gat") || !_stricmp(ext, ".rsw") || !_stricmp(ext, ".gnd");
+            if (speculativeArchive || (groundSample ? !groundReads.contains(path)
+                                                   : mapAsset || pack.m_dataSize >= (64u << 10))) {
+                auto* archive = dynamic_cast<CMemMapFile*>(file);
+                HANDLE handle = nullptr;
+                if (archive && archive->m_dwAllocationGranularity &&
+                    DuplicateHandle(GetCurrentProcess(), archive->m_hFileMap, GetCurrentProcess(),
+                                    &handle, 0, FALSE, DUPLICATE_SAME_ACCESS)) {
+                    section.reset(handle, CloseHandle);
+                    alignment = archive->m_dwAllocationGranularity;
+                    staged.workerView = true;
+                    staged.mapMs = elapsed(start, Clock::now());
+                }
+            }
+#endif
+            if (speculativeArchive && !staged.workerView) return;
+            if (!staged.workerView) {
+                const auto* raw = file->read(pack.m_Offset + 46, pack.m_dataSize);
+                if (!raw) return;
+                const auto mapped = Clock::now();
+                staged.mapMs = elapsed(start, mapped);
+                if (groundSample) {
+                    staged.data = groundReads.lookup(path, raw, pack.m_compressSize, pack.m_size);
+                    staged.probeMs = elapsed(mapped, Clock::now());
+                    if (staged.data) {
+                        staged.size = int(pack.m_size);
+                        staged.source = "grf";
+                        staged.groundHit = true;
+                        std::promise<Result> ready;
+                        pending.emplace(path, ready.get_future());
+                        ready.set_value(std::move(staged));
+                        return;
+                    }
+                }
+                const auto copying = Clock::now();
+                bytes.assign(raw, raw + pack.m_compressSize);
+                staged.copyMs = elapsed(copying, Clock::now());
+            }
+            auto& pool = ro::WorkerPool::archiveReads();
+            const auto queued = Clock::now();
+            auto load = [=, bytes = std::move(bytes), result = std::move(staged)]() mutable {
+                const auto running = Clock::now();
+                result.queuedMs = elapsed(queued, running);
+                const unsigned char* input = bytes.data();
+#if RO_PLATFORM_WINDOWS
+                std::unique_ptr<void, decltype(&UnmapViewOfFile)> view(nullptr, UnmapViewOfFile);
+                if (section) {
+                    const u32 offset = pack.m_Offset + 46;
+                    const u32 delta = offset % alignment;
+                    view.reset(MapViewOfFile(section.get(), FILE_MAP_READ, 0, offset - delta,
+                                             size_t(delta) + pack.m_compressSize));
+                    if (!view) return Result{}; // ordinary synchronous retry
+                    input = static_cast<const unsigned char*>(view.get()) + delta;
+                    result.mapMs += elapsed(running, Clock::now());
+                }
+#endif
+                const auto inflating = Clock::now();
+                uLongf length = pack.m_size;
+                result.data.reset(new unsigned char[length + 1]);
+                if (uncompress(result.data.get(), &length, input, pack.m_compressSize) != Z_OK ||
+                    length != pack.m_size) return Result{};
+                result.readMs = elapsed(inflating, Clock::now());
+                if (groundSample) {
+                    if (result.workerView) result.groundSource.assign(input, input + pack.m_compressSize);
+                    else result.groundSource = std::move(bytes);
+                }
+                result.data[length] = 0;
+                result.size = static_cast<int>(length);
+                result.source = "grf";
+                return std::move(result);
+            };
+            auto job = speculativeArchive ? pool.trySubmit(std::move(load), 3) : pool.submit(std::move(load));
+            if (job.valid()) pending.emplace(path, std::move(job));
+            return;
+        }
+    }
+    if (!speculativeArchive) requestDisk(path, limit);
+}
+
+void AssetReadAhead::requestDisk(const std::string& path, unsigned limit)
+{
+    using Clock = std::chrono::steady_clock;
+    pending.emplace(path, ro::WorkerPool::fileReads().submit([path, limit, queued = Clock::now()] {
+        const auto start = Clock::now();
+        Result result;
+        result.data.reset(ReadWholeFileOnDiskPortable(path.c_str(), &result.size, limit));
+        result.queuedMs = std::chrono::duration<double, std::milli>(start - queued).count();
+        result.readMs = std::chrono::duration<double, std::milli>(Clock::now() - start).count();
+        return result;
+    }));
+}
+
+AssetReadAhead::Result AssetReadAhead::take(const char* path)
+{
+    // A nested sprite batch can consume a read scheduled by the spawn packet.
+    auto* batch = owner(path);
+    if (!batch) return {};
+    auto it = batch->pending.find(path);
+    auto job = std::move(it->second);
+    batch->pending.erase(it);
+    auto* profile = ProfileSpriteFile(path);
+    if (profile) {
+        if (job.wait_for(std::chrono::seconds(0)) == std::future_status::ready) ++profile->ready;
+        else ++profile->waited;
+    }
+    try {
+        const auto waiting = std::chrono::steady_clock::now();
+        auto result = job.get();
+        const double waitMs = std::chrono::duration<double, std::milli>(
+            std::chrono::steady_clock::now() - waiting).count();
+        if (result.data && !result.groundSource.empty())
+            groundReads.insert(path, std::move(result.groundSource), result.data.get(), result.size);
+        if (profile && !result.data) ++profile->retry;
+        if (DebugLogEnabled(DebugLogPerformance)) {
+            if (result.source[0] == 'g') {
+                struct ArchiveStats {
+                    unsigned reads = 0, hits = 0, views = 0;
+                    double map = 0, probe = 0;
+                    double copy = 0, queue = 0, inflate = 0, wait = 0;
+                };
+                static thread_local ArchiveStats totals;
+                ++totals.reads;
+                totals.hits += result.groundHit;
+                totals.views += result.workerView;
+                totals.map += result.mapMs;
+                totals.probe += result.probeMs;
+                totals.copy += result.copyMs;
+                totals.queue += result.queuedMs;
+                totals.inflate += result.readMs;
+                totals.wait += waitMs;
+                if (totals.reads == 1 || totals.reads % 64 == 0)
+                    DbgAlways("[GrfReadPerf] requests=%u groundHits=%u copy=%.3fms queue=%.3fms inflate=%.3fms wait=%.3fms views=%u map=%.3fms probe=%.3fms\n",
+                        totals.reads, totals.hits, totals.copy, totals.queue, totals.inflate, totals.wait,
+                        totals.views, totals.map, totals.probe);
+            }
+            if (waitMs >= 2 || result.readMs >= 8 || result.queuedMs >= 8 || result.copyMs + result.mapMs + result.probeMs >= 2)
+                DbgAlways("[AssetWaitPerf] path='%s' source=%s queued=%.3fms read=%.3fms wait=%.3fms bytes=%d copy=%.3fms workerView=%d map=%.3fms probe=%.3fms\n",
+                    path, result.source, result.queuedMs, result.readMs, waitMs, result.size, result.copyMs,
+                    int(result.workerView), result.mapMs, result.probeMs);
+            struct Stats { unsigned disk = 0, grf = 0, retry = 0; };
+            static thread_local Stats stats;
+            if (!result.data) ++stats.retry;
+            else if (result.source[0] == 'g') ++stats.grf;
+            else ++stats.disk;
+            const auto count = stats.disk + stats.grf + stats.retry;
+            if (count == 1 || count % 64 == 0) {
+                DbgLog("[ViewPerfHiRes] readAhead disk=%u grf=%u retry=%u\n",
+                    stats.disk, stats.grf, stats.retry);
+            }
+        }
+        return result;
+    } catch (...) {
+        if (profile) ++profile->retry;
+        return {}; // Retry through normal synchronous resolution.
+    }
+}
+
 unsigned char* CFileMgr::GetData(const char* fileName, int* outSize)
 {
+    using Clock = std::chrono::steady_clock;
+    auto* profile = this == &g_fileMgr ? ProfileSpriteFile(fileName) : nullptr;
+    const auto start = profile ? Clock::now() : Clock::time_point{};
+    const auto report = [&](const char* route) {
+        const double ms = std::chrono::duration<double, std::milli>(Clock::now() - start).count();
+        const auto& n = *profile;
+        DbgLog("[ViewPerfHiRes] %s read path='%s' route=%s elapsed=%.3fms queued=%u full=%u ready=%u waited=%u retry=%u direct=%u\n",
+            n.category, fileName, route, ms, n.queued, n.full, n.ready, n.waited, n.retry, n.direct);
+    };
+    const unsigned retries = profile ? profile->retry : 0;
+    if (AssetReadAhead::current && this == &g_fileMgr && fileName) {
+        auto result = AssetReadAhead::take(fileName);
+        if (result.data) {
+            if (outSize) *outSize = result.size;
+            if (profile) report("staged");
+            LogDataSourceOnce(fileName, result.source, result.size);
+            return result.data.release();
+        }
+    }
     if (ShouldReadDiskFirst(fileName)) {
-        if (unsigned char* buf = ReadWholeFileOnDiskPortable(fileName, outSize)) {
+        unsigned char* buf = ReadWholeFileOnDiskPortable(fileName, outSize);
+        if (profile) {
+            if (retries == profile->retry) ++profile->direct;
+            report(retries == profile->retry ? "direct" : "retry");
+        }
+        if (buf) {
             LogDataSourceOnce(fileName, "disk", outSize ? *outSize : 0);
             return buf;
         }
@@ -548,12 +981,15 @@ u32 CMemMapFile::size()
 const u8* CMemMapFile::read(u32 offset, u32 len)
 {
 #if RO_PLATFORM_WINDOWS
-    if (offset < m_dwOpenOffset || (offset + len) > (m_dwOpenOffset + m_dwOpenSize))
+    if (offset > m_dwFileSize || len > m_dwFileSize - offset) return nullptr;
+    if (!m_pFile || offset < m_dwOpenOffset || (offset + len) > (m_dwOpenOffset + m_dwOpenSize))
     {
         if (m_pFile) UnmapViewOfFile(m_pFile);
 
         u32 aligned = offset & ~(m_dwAllocationGranularity - 1);
-        u32 viewSize = (std::min)(m_dwFileSize - aligned, m_dwFileMappingSize);
+        // A terrain request can exceed the nominal 4 MiB sliding window.
+        const u32 required = offset - aligned + len;
+        u32 viewSize = (std::min)(m_dwFileSize - aligned, (std::max)(m_dwFileMappingSize, required));
 
         m_pFile = static_cast<const u8*>(
             MapViewOfFile(m_hFileMap, FILE_MAP_READ, 0, aligned, viewSize));

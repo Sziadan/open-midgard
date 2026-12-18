@@ -1,3 +1,4 @@
+#include "world/MapAssets.h"
 #include "RagEffect.h"
 #include <array>
 #include "world/SpritePixels.h"
@@ -7,6 +8,7 @@
 #include "audio/Audio.h"
 #include "core/File.h"
 #include "core/AssetLoadPerf.h"
+#include "core/AssetReadAhead.h"
 #include "core/Timer.h"
 #include "gamemode/GameMode.h"
 #include "gamemode/View.h"
@@ -1134,18 +1136,7 @@ CTexture* ResolveEffectTextureCandidates(std::initializer_list<const char*> path
 
 CTexture* ResolveWeatherCloudTexture(int mapVariant)
 {
-    static const char* const kFogTextures[] = {
-        "effect\\fog1.tga",
-        "effect\\fog2.tga",
-        "effect\\fog3.tga",
-    };
-    static const char* const kCloudTextures[] = {
-        "effect\\cloud4.tga",
-        "effect\\cloud1.tga",
-        "effect\\cloud2.tga",
-    };
-
-    const char* const* textureNames = mapVariant == 3 ? kFogTextures : kCloudTextures;
+    const auto& textureNames = MapWeatherTextures(mapVariant == 3);
     return g_texMgr.GetTexture(textureNames[rand() % 3], false);
 }
 
@@ -1706,6 +1697,33 @@ void BlitScaledEffectMotionToArgb(unsigned int* dest,
     }
 }
 
+// Only overlap cold reads. Resource creation, locks and fallback order
+// stay on the original thread. The enclosing frame owns the pending bytes.
+static void StageEffectFiles(std::initializer_list<const char*> names)
+{
+    for (const auto* name : names) {
+        const auto path = std::string("data\\sprite\\") + name;
+        if (!g_resMgr.IsLoaded(path.c_str())) AssetReadAhead::requestLooseFile(path.c_str());
+    }
+}
+
+static void StageEffectCompanion(const char* first, const char* second)
+{
+    if (!first || !second || !*first || !*second) return;
+    // Match CResMgr::Get's registered prefix. A relative name never
+    // matches the full path consumed by CFileMgr, even on a cache hit.
+    const auto fullPath = [](const char* path) {
+        constexpr char root[] = "data\\sprite\\";
+        return std::strncmp(path, root, sizeof(root) - 1) == 0
+            ? std::string(path) : std::string(root) + path;
+    };
+    const auto firstPath = fullPath(first);
+    if (g_resMgr.IsLoaded(firstPath.c_str())) return;
+    const auto secondPath = fullPath(second);
+    if (!g_resMgr.IsLoaded(secondPath.c_str()))
+        AssetReadAhead::requestLooseFile(secondPath.c_str());
+}
+
 const BakedEffectSpriteFrame* GetBakedEffectSpriteFrame(const std::string& actPath,
     const std::string& sprPath,
     int actionIndex,
@@ -1720,6 +1738,7 @@ const BakedEffectSpriteFrame* GetBakedEffectSpriteFrame(const std::string& actPa
 
     AssetLoadPerf perf("effect-sprite-bake", actPath.c_str());
     BakedEffectSpriteFrame baked;
+    StageEffectCompanion(actPath.c_str(), sprPath.c_str());
     CActRes* actRes = g_resMgr.GetAs<CActRes>(actPath.c_str());
     CSprRes* sprRes = g_resMgr.GetAs<CSprRes>(sprPath.c_str());
     if (actRes && sprRes) {
@@ -12771,6 +12790,7 @@ void CEffectPrim::SetParticleResources(const char* sprName, const char* actName,
 {
     m_spriteSprName = sprName;
     m_spriteActName = actName;
+    StageEffectCompanion(actionFirst ? actName : sprName, actionFirst ? sprName : actName);
     const auto loadSprite = [&] {
         if (m_particleSprRes) m_particleSprRes->Unlock();
         m_particleSprRes = g_resMgr.GetAs<CSprRes>(sprName);
@@ -16142,7 +16162,14 @@ void CRagEffect::SpawnBlessing()
     CRenderObject* master = ResolveCurrentMaster();
     if (!master) return;
     m_effectPos = master->m_pos;
+    constexpr auto burstSprite = "\xC0\xCC\xC6\xD1\xC6\xAE\\\xC3\xE0\xBA\xB9.spr";
+    constexpr auto burstAction = "\xC0\xCC\xC6\xD1\xC6\xAE\\\xC3\xE0\xBA\xB9.act";
+    constexpr auto sparkSprite = "\xC0\xCC\xC6\xD1\xC6\xAE\\particle6.spr";
+    constexpr auto sparkAction = "\xC0\xCC\xC6\xD1\xC6\xAE\\particle6.act";
     if (m_stateCnt == 0) {
+        // Both particles are guaranteed on tick zero. Overlap loose-file
+        // reads with sound and circle setup, retaining Ref's lock order.
+        StageEffectFiles({burstSprite, sparkAction, burstAction, sparkSprite});
         CGameMode* mode = g_modeMgr.GetCurrentGameMode();
         if (mode && mode->m_world && mode->m_world->m_player) {
             const vector3d& listener = mode->m_world->m_player->m_pos;
@@ -16168,7 +16195,7 @@ void CRagEffect::SpawnBlessing()
         prim->m_animSpeed = 2;
         prim->m_alpha = static_cast<float>(200 - 6 * m_stateCnt);
         prim->m_deltaPos2 = {0.0f,-25.0f,0.0f};
-        prim->SetParticleResources("\xC0\xCC\xC6\xD1\xC6\xAE\\\xC3\xE0\xBA\xB9.spr", "\xC0\xCC\xC6\xD1\xC6\xAE\\\xC3\xE0\xBA\xB9.act"); // 0x71B2C4 / 0x71B2B4
+        prim->SetParticleResources(burstSprite, burstAction); // 0x71B2C4 / 0x71B2B4
         prim->m_maxAlpha = 254.0f; prim->m_fadeOutCnt = -1;
         prim->m_repeatAnim = true; prim->m_numSegments = 1;
         ShiftCircleSegments(prim);
@@ -16195,7 +16222,7 @@ void CRagEffect::SpawnBlessing()
         prim->m_fadeOutCnt = prim->m_duration - prim->m_duration / 5;
         prim->m_maxAlpha = 254.0f;
         prim->m_alphaSpeed = static_cast<float>(prim->m_maxAlpha * 0.1);
-        prim->SetParticleResources("\xC0\xCC\xC6\xD1\xC6\xAE\\particle6.spr", "\xC0\xCC\xC6\xD1\xC6\xAE\\particle6.act", true); // 0x71B284 / 0x71B29C
+        prim->SetParticleResources(sparkSprite, sparkAction, true); // 0x71B284 / 0x71B29C
         prim->m_animSpeed = 4; prim->m_repeatAnim = true; prim->m_numSegments = 1;
         ShiftCircleSegments(prim);
     }

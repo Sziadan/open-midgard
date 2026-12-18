@@ -72,6 +72,7 @@ public:
 
 class CMemMapFile : public CMemFile
 {
+    friend class AssetReadAhead;
 public:
     CMemMapFile();
     virtual ~CMemMapFile() override;
@@ -114,6 +115,7 @@ public:
     void* GetObj(const char* fileName, int* outSize) { return GetData(fileName, outSize); }
 
 private:
+    friend class AssetReadAhead;
     std::list<std::pair<CMemFile*, CGPak*>> m_pakList;
 };
 

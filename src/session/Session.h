@@ -459,15 +459,18 @@ public:
     void ClearTemporarySkillItems();
     void ClearNpcShopState(bool clearPendingResults = true);
     NpcShopMode GetNpcShopPendingResult() const {
-        return m_shopPendingResults.empty() ? NpcShopMode::None : m_shopPendingResults.front();
+        return m_shopPendingResults.empty() ? NpcShopMode::None : m_shopPendingResults.front().mode;
     }
-    void QueueNpcShopResult(NpcShopMode mode) {
-        if (mode != NpcShopMode::None) m_shopPendingResults.push_back(mode);
+    void QueueNpcShopResult(NpcShopMode mode, bool silent = false) {
+        if (mode != NpcShopMode::None) m_shopPendingResults.push_back({mode, silent});
     }
-    bool ConsumeNpcShopResult(NpcShopMode mode) {
+    // A close acknowledgement occupies its own place in the reply queue
+    // but must never generate a purchase notice.
+    bool ConsumeNpcShopResultForNotice(NpcShopMode mode) {
         if (mode == NpcShopMode::None || GetNpcShopPendingResult() != mode) return false;
+        const bool notify = !m_shopPendingResults.front().silent;
         m_shopPendingResults.pop_front();
-        return true;
+        return notify;
     }
     void SetNpcShopChoice(u32 npcId);
     void SetNpcShopRows(u32 npcId, NpcShopMode mode, const std::vector<NPC_SHOP_ROW>& rows);
@@ -563,7 +566,11 @@ public:
     char* GetHeadPaletteName(int head, int job, int sex, int palNum, char* buf);
     
 private:
-    std::deque<NpcShopMode> m_shopPendingResults;
+    struct PendingShopResult {
+        NpcShopMode mode;
+        bool silent;
+    };
+    std::deque<PendingShopResult> m_shopPendingResults;
     u64 m_partyPositionRevision = 0;
     void EnsureFogParameterTableLoaded();
     void InitJobHitWaveName();

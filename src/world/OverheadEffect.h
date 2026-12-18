@@ -51,7 +51,7 @@ inline std::array<OverheadPoint, 4> OverheadClipQuad(float x, float y, float wid
 
 constexpr bool IsOverheadMsgEffect(int type)
 {
-    return type == 1 || type == 7 || type == 8 || type == 9 || type == 10 || type == 11 || type == 17;
+    return type == 1 || type == 7 || type == 8 || type == 9 || type == 10 || type == 17;
 }
 
 constexpr int OverheadIconTop(int headTop, int iconHeight, int gap = 6)

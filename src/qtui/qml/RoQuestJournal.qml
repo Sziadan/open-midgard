@@ -5,7 +5,6 @@ Item {
     objectName: "questJournalWindow"
     required property var journal
     readonly property int footerTop: journal.footer || 0
-    readonly property int objectivesTop: journal.objectivesTop || 0
     visible: journal.title !== undefined
     x: journal.x || 0
     y: journal.y || 0
@@ -17,93 +16,220 @@ Item {
     RoWindowTitle { id: journalTitle; x: 8; rightInset: 40; text: "Quest Journal" }
     RoChromeButton { x: parent.width-36; y: 1; width: 18; height: 16; label: window.journal.collapsed ? "B" : "_"; titleControl: true }
     RoChromeButton { x: parent.width-18; y: 1; width: 18; height: 16; label: "X"; titleControl: true }
-    Rectangle {
-        y: theme.titleHeight
-        width: 205
-        height: Math.max(0, parent.height - y)
-        color: theme.fieldFill
-
+    // Match UIQuestWnd's native tab, list and footer hit regions.
+    Item {
+        anchors.fill: parent
+        visible: !window.journal.collapsed
+        clip: true
+        Rectangle {
+            x: 5; y: 34; width: 200
+            height: Math.max(0, window.footerTop - y - 4)
+            radius: theme.buttonRadius
+            color: theme.fieldFill
+            border.color: theme.divider
+        }
         Row {
+            y: theme.titleHeight
             Repeater {
                 model: ["Active", "Inactive", "All"]
-                delegate: RoTabButton {
+                delegate: Item {
                     required property int index
                     required property string modelData
+                    readonly property bool chosen: window.journal.tab === index
                     width: 68; height: 34 - theme.titleHeight
-                    selected: window.journal.tab === index; label: modelData; labelSize: 11
-                }
-            }
-        }
-
-        Column {
-            x: 4
-            y: 34 - theme.titleHeight
-            width: parent.width - 8
-            Repeater {
-                model: window.journal.rows || []
-                delegate: Rectangle {
-                    required property var modelData
-                    width: parent.width
-                    height: 22
-                    color: modelData.selected ? theme.rowSelected : "transparent"
+                    Rectangle {
+                        x: 5; y: 1; width: 64; height: parent.height + 1
+                        topLeftRadius: 4; topRightRadius: 4
+                        color: parent.chosen ? theme.fieldFill : theme.rowAlt
+                    }
                     RoLabel {
-                        x: 5
-                        width: parent.width - 10
-                        anchors.verticalCenter: parent.verticalCenter
-                        text: modelData.title + (modelData.active ? "" : " (Inactive)")
-                        textFormat: Text.PlainText
-                        elide: Text.ElideRight
-                        font.pixelSize: 12
+                        anchors.centerIn: parent
+                        anchors.horizontalCenterOffset: 3
+                        text: parent.modelData
+                        font.pixelSize: 11
+                        font.bold: parent.chosen
+                        color: parent.chosen ? theme.focus : theme.muted
                     }
                 }
             }
         }
-        RoTextButton { x: 8; y: window.footerTop - parent.y; width: 90; height: 26; label: "Previous"; visible: !!window.journal.previous; labelSize: 11 }
-        RoTextButton { x: 110; y: window.footerTop - parent.y; width: 90; height: 26; label: "Next"; visible: !!window.journal.next; labelSize: 11 }
-    }
-
-    RoLabel {
-        x: 219; y: 24; width: parent.width - x - 8
-        text: window.journal.title || ""
-        textFormat: Text.PlainText
-        elide: Text.ElideRight
-        font.pixelSize: 14
-        font.bold: true
-    }
-    RoLabel {
-        x: 219; y: 47; width: parent.width - x - 8
-        fontSizeMode: Text.HorizontalFit; minimumPixelSize: 10; elide: Text.ElideRight
-        text: window.journal.expiry || ""
-        textFormat: Text.PlainText
-        font.pixelSize: 12
-    }
-    RoLabel {
-        x: 219; y: 72; width: parent.width - x - 10; height: Math.max(0, window.objectivesTop - y - 5)
-        text: window.journal.description || ""
-        textFormat: Text.PlainText
-        wrapMode: Text.Wrap
-        verticalAlignment: Text.AlignTop
-        elide: Text.ElideRight
-        font.pixelSize: 12
-    }
-    Column {
-        x: 219; y: window.objectivesTop; width: parent.width - x - 8
-        Repeater {
-            model: window.journal.objectives || []
-            delegate: RoLabel {
-                required property string modelData
-                width: parent.width
-                height: 20
-                text: modelData
-                textFormat: Text.PlainText
-                elide: Text.ElideRight
-                font.pixelSize: 12
+        Column {
+            x: 8; y: 34; width: 194
+            Repeater {
+                model: window.journal.rows || []
+                delegate: Item {
+                    required property var modelData
+                    width: parent.width; height: 22
+                    Rectangle {
+                        anchors.fill: parent; anchors.topMargin: 2
+                        radius: 4
+                        color: modelData.selected ? theme.rowSelected : "transparent"
+                        Rectangle {
+                            x: 9; width: 7; height: 7; rotation: 45
+                            anchors.verticalCenter: parent.verticalCenter
+                            color: modelData.active ? theme.glint : theme.fieldFill
+                            border.color: modelData.active ? theme.gold : theme.disabledText
+                        }
+                        RoLabel {
+                            x: 24; width: parent.width - x - 5
+                            anchors.verticalCenter: parent.verticalCenter
+                            text: modelData.title + (modelData.active ? "" : " (Inactive)")
+                            color: modelData.selected ? theme.titleTop : modelData.active ? theme.ink : theme.muted
+                            font.weight: modelData.selected ? Font.DemiBold : Font.Normal
+                            font.pixelSize: 12
+                            elide: Text.ElideRight
+                        }
+                    }
+                }
             }
         }
+        Item {
+            x: 214; y: theme.titleHeight + 6
+            width: parent.width - x - 9
+            height: Math.max(0, window.footerTop - y - 5)
+            visible: !!window.journal.action
+            Rectangle {
+                anchors.fill: parent
+                color: theme.fieldFill
+                radius: theme.radius
+                border.color: theme.divider
+            }
+            Rectangle {
+                x: 1; y: 1; width: parent.width - 2
+                height: 34
+                topLeftRadius: 7; topRightRadius: 7
+                gradient: Gradient {
+                    GradientStop { position: 0; color: "#fff9e8" }
+                    GradientStop { position: 1; color: "#fffdf6" }
+                }
+                Rectangle { y: parent.height - 1; width: parent.width; height: 1; color: "#efe1bf" }
+                // A gold-edged ribbon marks the open entry.
+                Rectangle {
+                    x: 12; width: 12; height: 20; color: theme.focus
+                    Rectangle { y: 3; width: parent.width; height: 2; color: theme.glint }
+                    Rectangle { x: 2; y: 16; width: 8; height: 8; rotation: 45; color: "#fffbee" }
+                }
+                RoLabel {
+                    x: 33; width: parent.width - x - 8
+                    anchors.verticalCenter: parent.verticalCenter
+                    text: window.journal.title || ""
+                    color: theme.titleTop
+                    font.pixelSize: 15; font.bold: true
+                    fontSizeMode: Text.HorizontalFit; minimumPixelSize: 11
+                    elide: Text.ElideRight
+                }
+            }
+            RoLabel {
+                id: expiry
+                x: 12; y: 39; width: parent.width - 24
+                text: window.journal.expiry || ""
+                color: text.startsWith("Expired") ? theme.warning : theme.muted
+                font.pixelSize: 11
+            }
+            RoLabel {
+                x: 12; y: expiry.text ? 55 : 43; width: parent.width - 24
+                height: Math.max(0, goals.y - y - 2)
+                text: window.journal.description || ""
+                wrapMode: Text.Wrap
+                elide: Text.ElideRight
+                clip: true
+                font.pixelSize: 12
+            }
+            Column {
+                id: goals
+                x: 10; width: parent.width - 20
+                y: window.journal.description ? parent.height - height - 6 : expiry.text ? 60 : 46
+                visible: entries.count > 0
+                RoLabel {
+                    height: entries.count ? 18 : 0
+                    text: "Objectives"
+                    color: theme.titleBottom; font.bold: true; font.pixelSize: 11
+                }
+                Repeater {
+                    id: entries
+                    model: window.journal.objectives || []
+                    delegate: Item {
+                        required property string modelData
+                        // UIQuestWnd appends the counters after a double space.
+                        readonly property int splitAt: modelData.lastIndexOf("  ")
+                        readonly property string counter: splitAt < 0 ? "" : modelData.slice(splitAt + 2)
+                        readonly property var amounts: counter.split(" / ")
+                        readonly property real progress: Number(amounts[1]) > 0
+                            ? Math.min(1, Number(amounts[0]) / Number(amounts[1])) : 0
+                        width: parent.width
+                        height: window.height < 270 ? 19 : 24
+                        Rectangle {
+                            anchors.fill: parent; anchors.bottomMargin: 2
+                            color: theme.button
+                            radius: 4
+                            Rectangle {
+                                width: parent.width * progress; height: parent.height
+                                radius: 4
+                                color: progress === 1 ? "#d9f4e9" : theme.rowSelected
+                            }
+                            RoLabel {
+                                x: 6; width: parent.width - countText.width - 20
+                                anchors.verticalCenter: parent.verticalCenter
+                                font.pixelSize: 12; elide: Text.ElideRight
+                                text: splitAt < 0 ? modelData : modelData.slice(0, splitAt)
+                            }
+                            RoLabel {
+                                id: countText
+                                anchors.right: parent.right; anchors.rightMargin: 7
+                                anchors.verticalCenter: parent.verticalCenter
+                                color: theme.focus; font.bold: true; font.pixelSize: 11
+                                text: counter
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        Column {
+            x: 205; width: parent.width - x
+            y: (window.footerTop + theme.titleHeight - height) / 2
+            visible: !window.journal.action
+            spacing: 6
+            Item {
+                width: 52; height: 38
+                anchors.horizontalCenter: parent.horizontalCenter
+                Repeater {
+                    model: 2
+                    delegate: Rectangle {
+                        required property int index
+                        x: index * 25; y: 3
+                        width: 26; height: 31
+                        radius: 4; rotation: index ? -7 : 7
+                        color: theme.fieldFill; border.color: theme.bodyBorder
+                        Rectangle { x: 5; y: 8; width: 16; height: 2; color: theme.divider }
+                        Rectangle { x: 5; y: 14; width: 13; height: 2; color: theme.divider }
+                        Rectangle { x: 5; y: 20; width: 15; height: 2; color: theme.divider }
+                        Rectangle { visible: index === 1; x: 15; width: 5; height: 14; color: theme.gold }
+                    }
+                }
+            }
+            RoLabel {
+                anchors.horizontalCenter: parent.horizontalCenter
+                text: ["No active quests", "No inactive quests", "No quests"][window.journal.tab || 0]
+                color: theme.muted; font.bold: true; font.pixelSize: 13
+            }
+        }
+        RoTextButton { x: 8; y: window.footerTop; width: 78; height: 26; label: "Previous"; visible: !!window.journal.previous; labelSize: 11 }
+        RoTextButton { x: 110; y: window.footerTop; width: 87; height: 26; label: "Next"; visible: !!window.journal.next; labelSize: 11 }
+        RoTextButton {
+            x: 219; y: window.footerTop; width: 100; height: 26
+            visible: !!window.journal.action; label: window.journal.action || ""
+            primary: label === "Activate"
+        }
+        RoLabel {
+            anchors.right: parent.right; anchors.rightMargin: 21
+            y: window.footerTop; height: 26
+            verticalAlignment: Text.AlignVCenter
+            visible: !!window.journal.action
+            text: window.journal.action === "Activate" ? "Inactive" : "Active"
+            color: window.journal.action === "Activate" ? theme.muted : theme.online
+            font.pixelSize: 11; font.bold: true
+        }
+        RoResizeGrip { anchors.right: parent.right; anchors.bottom: parent.bottom }
     }
-    RoTextButton {
-        x: 219; y: window.footerTop; width: 100; height: 26
-        visible: !!window.journal.action; label: window.journal.action || ""; labelSize: 11
-    }
-    RoResizeGrip { anchors.right: parent.right; anchors.bottom: parent.bottom; visible: !window.journal.collapsed }
 }

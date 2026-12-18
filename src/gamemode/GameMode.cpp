@@ -1,4 +1,7 @@
+#include "world/MapAssets.h"
 #include "core/UiMessageStrings.h"
+#include "core/AssetReadAhead.h"
+#include "MapReadAhead.h"
 #include "core/SourceWeight.h"
 #include "core/SettingsIni.h"
 #include "core/SourceChatCommand.h"
@@ -19,6 +22,7 @@
 #include "network/MapSendProfile.h"
 #include "CursorRenderer.h"
 #include "GameMode.h"
+#include "core/FrameTimes.h"
 #include "ItemSnapshot.h"
 #include "ui/UIItemCompositionWnd.h"
 #include "ui/UIItemIdentifyWnd.h"
@@ -85,6 +89,7 @@
 #include "world/RagEffect.h"
 #include "world/3dActor.h"
 #include "world/World.h"
+#include "world/GroundProjection.h"
 #include "world/Weather.h"
 #include "world/Emotion.h"
 #include "main/WinMain.h"
@@ -100,6 +105,8 @@
 #include <cstdio>
 #include <cstring>
 #include <limits>
+#include <list>
+#include <memory>
 #include <vector>
 
 #if RO_ENABLE_QT6_UI
@@ -219,12 +226,33 @@ void SetTextureDebugName(CTexture* texture, const char* name)
 
 constexpr char kGameModeBuildMarker[] = "2026-03-23 20:14 actor-trace-f";
 constexpr u32 kFramePerfLogIntervalFrames = 120;
-constexpr u32 kLoadingScreenMinShowMs = 700;
-constexpr u32 kLoadingActorQuietMs = 250;
-constexpr u32 kLoadingPostAckWaitMs = 450;
+constexpr u32 kLoadingScreenMinShowMs = 250;
+constexpr u32 kLoadingActorQuietMs = 100;
+constexpr u32 kLoadingPostAckWaitMs = 200;
+// Only shorten transitions after the server has responded normally.
+// A resent acknowledgement still needs the full legacy settling period.
+constexpr u32 kRetryPostAckWaitMs = 450;
+constexpr u32 kRetryActorQuietMs = 250;
 constexpr u32 kLoadingAckRetryDelayMs = 900;
 constexpr u32 kMapReconnectTimeoutMs = 15000;
 constexpr u32 kLoadingActorFallbackMs = 3000;
+constexpr bool MapActorsSettled(u32 visible, u32 afterAck, u32 quiet, bool waitingForSync, bool retried)
+{
+    return (!waitingForSync || afterAck >= kLoadingAckRetryDelayMs)
+        && visible >= kLoadingScreenMinShowMs
+        && afterAck >= (retried ? kRetryPostAckWaitMs : kLoadingPostAckWaitMs)
+        && quiet >= (retried ? kRetryActorQuietMs : kLoadingActorQuietMs);
+}
+
+static_assert(!MapActorsSettled(249, 200, 100, false, false));
+static_assert(!MapActorsSettled(250, 199, 100, false, false));
+static_assert(!MapActorsSettled(250, 200, 99, false, false));
+static_assert(MapActorsSettled(250, 200, 100, false, false));
+static_assert(!MapActorsSettled(950, 899, 500, true, false));
+static_assert(!MapActorsSettled(1500, 449, 300, false, true));
+static_assert(!MapActorsSettled(1500, 450, 249, false, true));
+static_assert(MapActorsSettled(1500, 450, 250, false, true));
+
 constexpr u32 kPacketTraceWindowMs = 8000;
 constexpr u32 kBootstrapLoadBudgetMs = 6;
 constexpr size_t kBootstrapTextureBatch = 2;
@@ -4592,6 +4620,7 @@ void EnsureRealView(CGameMode& mode);
 void EnsureBootstrapWorldAssets(const CGameMode& mode);
 struct BootstrapWorldCache;
 BootstrapWorldCache& GetBootstrapWorldCache();
+void PrepareLoadingEnvironment(const CGameMode& mode);
 bool IsBootstrapWorldReady(const BootstrapWorldCache& cache);
 float GetBootstrapWorldLoadProgress(const BootstrapWorldCache& cache);
 
@@ -4816,12 +4845,14 @@ void AdvanceMapLoading(CGameMode& mode, u32 now)
             return;
         }
 
-        const float settleProgress = (std::min)(1.0f, static_cast<float>(sinceAck) / static_cast<float>(kLoadingPostAckWaitMs));
+        // Let the first spawn packets use the disk queue before warming
+        // the first visible frame during the existing post-ACK wait.
+        if (sinceAck >= 100) PrepareLoadingEnvironment(mode);
+        const bool retried = mode.m_sentLoadEndAck == 2;
+        const u32 settleMs = retried ? kRetryPostAckWaitMs : kLoadingPostAckWaitMs;
+        const float settleProgress = (std::min)(1.0f, static_cast<float>(sinceAck) / static_cast<float>(settleMs));
         UpdateMapLoadingUi(mode, "Waiting for map actors...", 0.86f + settleProgress * 0.14f);
-        const bool quietWindowSatisfied = (!needsRetry || sinceAck >= kLoadingAckRetryDelayMs)
-            && visibleFor >= kLoadingScreenMinShowMs
-            && sinceAck >= kLoadingPostAckWaitMs
-            && sinceActor >= kLoadingActorQuietMs;
+        const bool quietWindowSatisfied = MapActorsSettled(visibleFor, sinceAck, sinceActor, needsRetry, retried);
         const bool fallbackWaitSatisfied = sinceAck >= kLoadingActorFallbackMs;
         if (quietWindowSatisfied || fallbackWaitSatisfied) {
             if (!quietWindowSatisfied && fallbackWaitSatisfied) {
@@ -4832,6 +4863,10 @@ void AdvanceMapLoading(CGameMode& mode, u32 now)
                     mode.m_runtimeActors.size(),
                     mode.m_actorPosList.size());
             }
+            if (DebugLogEnabled(DebugLogPerformance))
+                DbgAlways("[MapTransitionPerf] world='%s' visible=%ums postAck=%ums quiet=%ums fallback=%d retries=%d\n",
+                    mode.m_rswName, unsigned(visibleFor), unsigned(sinceAck), unsigned(sinceActor),
+                    int(!quietWindowSatisfied), int(mode.m_sentLoadEndAck == 2));
             FinishMapLoading(mode);
         }
         return;
@@ -7301,8 +7336,19 @@ bool RequestNpcShopSellList()
 bool RequestNpcShopCancel()
 {
     if (g_session.m_shopNpcId == 0 && g_session.m_shopMode == NpcShopMode::None) return false;
-    // Legacy primary cancel is local. An empty C8/C9 is a real transaction
-    // (and produces CA/CB); 0146 belongs to script-dialog continuation.
+    // The 20080910 server has no 09D4 shop close. Its C8 handler clears
+    // npc_shopid even for an empty list, before any items can be traded.
+    // Use C8 on both sides: an empty C9 can run a scripted OnSellItem.
+    auto* connection = CRagConnection::instance();
+    if (g_session.m_shopMode != NpcShopMode::None && connection->IsOpen()) {
+        const PACKET_CZ_PC_PURCHASE_ITEMLIST close{
+            PacketProfile::LegacyNpcShopSend::kPurchaseItemList, sizeof(PACKET_CZ_PC_PURCHASE_ITEMLIST)};
+        const bool sent = connection->SendPacket(reinterpret_cast<const char*>(&close), sizeof(close));
+        DbgLog("[GameMode] npc shop cancel npc=%u mode=%d empty C8 sent=%d\n",
+            static_cast<unsigned>(g_session.m_shopNpcId), static_cast<int>(g_session.m_shopMode), sent ? 1 : 0);
+        if (!sent && connection->IsOpen()) return false;
+        if (sent) g_session.QueueNpcShopResult(NpcShopMode::Buy, true);
+    }
     FinishNpcShopInteraction(NpcShopMode::None);
     return true;
 }
@@ -7568,6 +7614,7 @@ bool TryRequestNpcTalkFromScreenPoint(CGameMode& mode, int screenX, int screenY)
     mode.m_lastMonGid = 0;
     mode.m_lastLockOnMonGid = 0;
     mode.m_isAutoMoveClickOn = 0;
+    mode.m_groundWalk.reset();
     mode.m_isLeftButtonHeld = 0;
     mode.m_hasHeldMoveTarget = 0;
     mode.m_lastMoveRequestCellX = -1;
@@ -7722,6 +7769,7 @@ bool TryRequestAttackOnActor(CGameMode& mode, CGameActor* actor, bool shift, boo
     mode.m_lastMonGid = actor->m_gid;
     mode.m_lastLockOnMonGid = actor->m_gid;
     mode.m_isAutoMoveClickOn = 0;
+    mode.m_groundWalk.reset();
     ClearPickupIntent(mode);
     mode.m_lastMoveRequestCellX = -1;
     mode.m_lastMoveRequestCellY = -1;
@@ -7839,35 +7887,103 @@ bool ShouldPreserveCurrentHeldMove(const CGameMode& mode)
     return compatibleHeadingX && compatibleHeadingY;
 }
 
+// Match rAthena path_search_long's integer line sampling, including its
+// left-to-right ordering. Only paths of 15..17 steps need this check.
+bool ClearGroundWalkLine(const CWorld& world, int x, int y, int endX, int endY)
+{
+    if (x > endX) {
+        std::swap(x, endX);
+        std::swap(y, endY);
+    }
+    const int dx = endX - x, dy = endY - y;
+    const int steps = (std::max)(dx, std::abs(dy));
+    for (int i = 1; i < steps; ++i) {
+        // Floor division also for lines heading toward decreasing Y.
+        const int offsetY = (i * dy - (dy < 0 ? steps - 1 : 0)) / steps;
+        if (!world.IsMapCellWalkable(x + i * dx / steps, y + offsetY)) return false;
+    }
+    return true;
+}
+
 void PumpHeldMoveRequest(CGameMode& mode, u32 now = GetTickCount())
 {
-    if (!mode.m_isLeftButtonHeld || !mode.m_hasHeldMoveTarget) {
+    auto& walk = mode.m_groundWalk;
+    const bool held = mode.m_isLeftButtonHeld && mode.m_hasHeldMoveTarget;
+    if (!held && !walk) return;
+    CPlayer* player = mode.m_world ? mode.m_world->m_player : nullptr;
+    if (!player || !mode.m_view || !mode.m_world->m_attr || mode.m_isPlayerDead || mode.m_isOnQuest
+        || mode.m_mapLoadingStage != CGameMode::MapLoading_None || g_windowMgr.HasActiveNpcDialog()) {
+        walk.reset();
         return;
     }
+
+    const int goalX = held ? mode.m_heldMoveTargetCellX : walk->goalX;
+    const int goalY = held ? mode.m_heldMoveTargetCellY : walk->goalY;
+    if (walk && (goalX != walk->goalX || goalY != walk->goalY))
+        walk = CGameMode::GroundWalk{goalX, goalY};
 
     if (LocalPlayerHasPendingMoveAck(mode, now)) {
+        // A quick click and release must not lose a replacement destination.
+        if (!walk && held && (goalX != mode.m_lastMoveRequestCellX || goalY != mode.m_lastMoveRequestCellY))
+            walk = CGameMode::GroundWalk{goalX, goalY};
+        return;
+    }
+    if (mode.m_canRotateView || (mode.m_lastMoveRequestTick != 0
+        && now - mode.m_lastMoveRequestTick < kHeldMoveRequestIntervalMs)) return;
+
+    const bool retry = player->m_isWaitingMoveAck != 0;
+    if (walk && walk->waypointX >= 0 && retry) {
+        // Don't keep resending an unacknowledged leg after button release.
+        walk.reset();
+        if (!held) return;
+    }
+    // Directional smoothing is for a held cursor, not a fresh click farther
+    // along the current heading. Never resend a destination already in use.
+    if (!walk && mode.m_lastMoveRequestCellX >= 0 && ShouldPreserveCurrentHeldMove(mode)) return;
+    if (!retry && ((goalX == mode.m_lastMoveRequestCellX && goalY == mode.m_lastMoveRequestCellY)
+        || (player->m_isMoving && goalX == player->m_moveDestX && goalY == player->m_moveDestY))) {
+        walk.reset();
         return;
     }
 
-    if (mode.m_lastMoveRequestTick != 0 && now - mode.m_lastMoveRequestTick < kHeldMoveRequestIntervalMs) {
+    // The session position is updated to the *destination* by 0x0087.
+    // Replan from the actual character tile, including when turning mid-walk.
+    int x = 0, y = 0;
+    if (!WorldToAttrCell(mode.m_world, player->m_pos.x, player->m_pos.z, &x, &y)) {
+        walk.reset();
         return;
+    }
+    if (walk && walk->waypointX >= 0) {
+        if (g_session.m_playerPosX != walk->waypointX || g_session.m_playerPosY != walk->waypointY) {
+            walk.reset();
+            return;
+        }
+        const int remaining = (std::max)(std::abs(x - walk->waypointX), std::abs(y - walk->waypointY));
+        if (remaining > 1 || (remaining && !player->m_isMoving)) {
+            if (!player->m_isMoving) walk.reset();
+            return;
+        }
     }
 
-    if (ShouldPreserveCurrentHeldMove(mode)) {
+    g_pathFinder.SetMap(mode.m_world);
+    CPathInfo path;
+    if (!g_pathFinder.FindPath(now, x, y, 8, 8, goalX, goalY, 150, &path) || path.m_cells.size() < 2) {
+        walk.reset();
         return;
     }
-
-    int sourceTileX = -1;
-    int sourceTileY = -1;
-    if (!ResolveMoveSourceTile(mode, &sourceTileX, &sourceTileY)) {
-        return;
-    }
-    // The pending check above rejected any acknowledgment still within its wait window.
-    const bool retryUnacknowledged = mode.m_world->m_player->m_isWaitingMoveAck != 0;
-    if (TryRequestMoveToCell(mode, sourceTileX, sourceTileY,
-            mode.m_heldMoveTargetCellX, mode.m_heldMoveTargetCellY, retryUnacknowledged, now)) {
-        mode.m_lastMoveRequestTick = now;
-    }
+    // Preserve single requests within the server's normal walking limits.
+    // Leave two steps of margin for movement while the next packet travels.
+    constexpr size_t clearLimit = 17, obstructedLimit = 14, legLength = 12;
+    const size_t steps = path.m_cells.size() - 1;
+    const bool split = steps > clearLimit || (steps > obstructedLimit
+        && !ClearGroundWalkLine(*mode.m_world, x, y, goalX, goalY));
+    const auto& next = path.m_cells[split ? legLength : steps];
+    walk.reset();
+    if (!SendMoveRequestPacket(next.x, next.y, now)) return;
+    mode.m_lastMoveRequestCellX = next.x;
+    mode.m_lastMoveRequestCellY = next.y;
+    mode.m_lastMoveRequestTick = now;
+    if (split) walk = CGameMode::GroundWalk{goalX, goalY, next.x, next.y};
 }
 
 bool SkillApproachNeedsMove(const CPlayer& player, int tileX, int tileY, u32 now)
@@ -8676,18 +8792,22 @@ float GroundItemSubcellOffsetFromCenter(u8 subcell, float zoom)
 
 void SyncGroundItemsToWorld(CGameMode& mode)
 {
-    if (!mode.m_world) {
+    if (!mode.m_world || (mode.m_groundItemList.empty() && mode.m_world->m_itemList.empty())) {
         return;
     }
 
+    // Keep the list in draw/pick order. The index lives only for this sync.
+    std::unordered_map<u32, CItem*> byAid;
+    byAid.reserve(mode.m_groundItemList.size());
     auto existingIt = mode.m_world->m_itemList.begin();
     while (existingIt != mode.m_world->m_itemList.end()) {
         CItem* item = *existingIt;
-        if (!item || mode.m_groundItemList.find(item ? item->m_aid : 0) == mode.m_groundItemList.end()) {
+        if (!item || mode.m_groundItemList.find(item->m_aid) == mode.m_groundItemList.end()) {
             delete item;
             existingIt = mode.m_world->m_itemList.erase(existingIt);
             continue;
         }
+        byAid.emplace(item->m_aid, item);
         ++existingIt;
     }
 
@@ -8697,14 +8817,7 @@ void SyncGroundItemsToWorld(CGameMode& mode)
 
     for (auto& entry : mode.m_groundItemList) {
         GroundItemState& state = entry.second;
-        CItem* liveItem = nullptr;
-        for (CItem* candidate : mode.m_world->m_itemList) {
-            if (candidate && candidate->m_aid == state.objectId) {
-                liveItem = candidate;
-                break;
-            }
-        }
-
+        CItem*& liveItem = byAid[state.objectId];
         if (!liveItem) {
             liveItem = new CItem();
             if (!liveItem) {
@@ -8775,6 +8888,18 @@ void SyncBootstrapRuntimeActorWorldPos(CGameMode& mode)
         const u32 gid = entry.first;
         CGameActor* actor = entry.second;
         if (!actor || actor == mode.m_world->m_player || gid == g_session.m_gid || gid == g_session.m_aid) {
+            continue;
+        }
+
+        // RegisterPos records the occupied cell, often the start of a walk
+        // received during the post-ACK wait. A timed path was already built
+        // against this terrain. Preserve its exact pose and endpoint, even
+        // if the walk finished before the loading screen closed.
+        const auto& cells = actor->m_path.m_cells;
+        if (cells.size() >= 2 && cells.back().x == actor->m_moveDestX
+            && cells.back().y == actor->m_moveDestY
+            && cells.back().arrivalTime == actor->m_moveEndTime) {
+            actor->RegisterPos();
             continue;
         }
 
@@ -8860,6 +8985,14 @@ void EnsureRealView(CGameMode& mode)
 }
 
 struct BootstrapWorldCache {
+    std::string predictedMap;
+    bool terrainStaged = false;
+    AssetReadAhead::MapReads mapReads;
+    AssetReadAhead::MapReads firstModels;
+    bool environmentPrepared = false;
+    std::array<double, static_cast<size_t>(BootstrapLoadStage::Complete)> stageMs{};
+    std::array<std::string, AssetReadAhead::capacity> samplePaths{};
+    size_t queuedSamples = 0;
     struct RswInfo {
         int versionMajor = 0;
         int versionMinor = 0;
@@ -8894,6 +9027,7 @@ struct BootstrapWorldCache {
     const CGndRes* gndRes = nullptr;
     RswInfo worldInfo;
     std::vector<COLORREF> gndTextureColors;
+    size_t sampleHits = 0;
     size_t nextTextureColorIndex = 0;
     size_t nextBackgroundActorIndex = 0;
     size_t nextFixedEffectIndex = 0;
@@ -9583,8 +9717,15 @@ std::string ResolveExistingPath(const std::string& candidate, const std::vector<
     return std::string();
 }
 
-void ResetBootstrapWorldCache(BootstrapWorldCache& cache)
+void ResetBootstrapWorldCache(BootstrapWorldCache& cache, bool keepPredictions = false)
 {
+    cache.terrainStaged = false;
+    cache.predictedMap.clear();
+    if (!keepPredictions) cache.mapReads.clear();
+    cache.firstModels.clear();
+    cache.environmentPrepared = false;
+    cache.stageMs.fill(0);
+    cache.queuedSamples = 0;
     cache.mapName.clear();
     cache.rswPath.clear();
     cache.attrPath.clear();
@@ -9594,6 +9735,7 @@ void ResetBootstrapWorldCache(BootstrapWorldCache& cache)
     cache.gndRes = nullptr;
     cache.worldInfo = BootstrapWorldCache::RswInfo{};
     cache.gndTextureColors.clear();
+    cache.sampleHits = 0;
     cache.nextTextureColorIndex = 0;
     cache.nextBackgroundActorIndex = 0;
     cache.nextFixedEffectIndex = 0;
@@ -9706,25 +9848,52 @@ bool ComputeBitmapAverageColor(const unsigned int* pixels, size_t pixelCount, CO
     return true;
 }
 
-bool LoadAverageBitmapColorFromGameData(const std::string& dataPath, COLORREF* outColor)
+bool LoadAverageBitmapColorFromGameData(const std::string& dataPath, COLORREF* outColor, size_t& hits)
 {
-    u32* pixels = nullptr;
-    int width = 0;
-    int height = 0;
-    if (!LoadBgraPixelsFromGameData(dataPath.c_str(), &pixels, &width, &height)
-        || !pixels
-        || width <= 0
-        || height <= 0) {
-        delete[] pixels;
-        return false;
+    // Bootstrap runs on the main thread. Match the exact encoded file, even
+    // when an override replaces an archive entry under the same name.
+    // The renderer's BMP decoder has different alpha and palette rules.
+    struct Sample {
+        std::string path;
+        std::unique_ptr<unsigned char[]> bytes;
+        size_t size;
+        COLORREF color;
+    };
+    static std::list<Sample> samples;
+    static size_t used = 0;
+    constexpr size_t budget = 16u << 20;
+    int length = 0;
+    std::unique_ptr<unsigned char[]> data(g_fileMgr.GetData(dataPath.c_str(), &length));
+    if (!data || length <= 0 || !outColor) return false;
+    const auto size = static_cast<size_t>(length);
+    // Prefer the same path while retaining content reuse across aliases.
+    const auto samePath = std::find_if(samples.begin(), samples.end(), [&](const Sample& sample) {
+        return sample.path == dataPath;
+    });
+    if (samePath != samples.end()) samples.splice(samples.begin(), samples, samePath);
+    for (auto it = samples.begin(); it != samples.end(); ++it) {
+        if (it->size == size && !std::memcmp(data.get(), it->bytes.get(), size)) {
+            *outColor = it->color;
+            samples.splice(samples.begin(), samples, it);
+            ++hits;
+            return true;
+        }
     }
-
-    const bool ok = ComputeBitmapAverageColor(
-        pixels,
-        static_cast<size_t>(width) * static_cast<size_t>(height),
-        outColor);
-    delete[] pixels;
-    return ok;
+    u32* pixels = nullptr;
+    int width = 0, height = 0;
+    const bool decoded = LoadBgraPixelsFromMemory(data.get(), length, &pixels, &width, &height);
+    std::unique_ptr<u32[]> image(pixels);
+    if (!decoded || !image || width <= 0 || height <= 0 ||
+        !ComputeBitmapAverageColor(image.get(), size_t(width) * height, outColor)) return false;
+    if (size <= budget) {
+        while (used + size > budget || samples.size() >= 256) {
+            used -= samples.back().size;
+            samples.pop_back();
+        }
+        samples.push_front({dataPath, std::move(data), size, *outColor});
+        used += size;
+    }
+    return true;
 }
 
 bool LoadRswWorldInfo(const std::string& dataPath, BootstrapWorldCache::RswInfo* outInfo)
@@ -10230,6 +10399,20 @@ void DrawGatWorld(HDC hdc, const RECT& viewRect, const CGameMode& mode, const Bo
     DeleteObject(markerBrush);
     DeleteObject(markerPen);
 }
+void PrepareLoadingEnvironment(const CGameMode& mode)
+{
+    auto& cache = GetBootstrapWorldCache();
+    if (cache.environmentPrepared || !mode.m_world || !mode.m_world->m_ground) return;
+    cache.environmentPrepared = true;
+    const auto start = QpcNowMs();
+    const int weather = g_session.m_isEffectOn && !CWeather::IsSnowMap(mode.m_rswName)
+        ? ResolveRefWeatherCloudEffectId(mode.m_rswName) : 0;
+    WarmMapEnvironment(*mode.m_world->m_ground, weather);
+    if (DebugLogEnabled(DebugLogPerformance))
+        DbgAlways("[MapBuildPerf] map='%s' environment=%.3fms weather=%d\n",
+            mode.m_rswName, QpcNowMs() - start, weather);
+}
+
 void EnsureBootstrapWorldAssets(const CGameMode& mode)
 {
     BootstrapWorldCache& cache = GetBootstrapWorldCache();
@@ -10250,6 +10433,9 @@ void EnsureBootstrapWorldAssets(const CGameMode& mode)
             mode.m_world->ClearBackgroundObjects();
             mode.m_world->ClearFixedObjects(true);
         }
+        cache.environmentPrepared = false;
+        cache.stageMs.fill(0);
+        cache.sampleHits = 0;
         cache.nextBackgroundActorIndex = 0;
         cache.nextFixedEffectIndex = 0;
         cache.loadStage = BootstrapLoadStage::LoadAttr;
@@ -10261,7 +10447,7 @@ void EnsureBootstrapWorldAssets(const CGameMode& mode)
             mode.m_world->ClearFixedObjects(true);
         }
 
-        ResetBootstrapWorldCache(cache);
+        ResetBootstrapWorldCache(cache, cache.predictedMap == mapName);
         cache.mapName = mapName;
     }
 
@@ -10272,11 +10458,42 @@ void EnsureBootstrapWorldAssets(const CGameMode& mode)
     }
 
     const DWORD deadline = GetTickCount() + kBootstrapLoadBudgetMs;
+    auto stageTerrain = [&] {
+        AssetReadAhead mapFiles(cache.mapReads);
+        const std::string attrOrGatName = !cache.worldInfo.attrName.empty() ? cache.worldInfo.attrName : (baseName + ".gat");
+        if (cache.attrPath.empty()) {
+            cache.attrPath = ResolveDataPath(attrOrGatName, "gat", {
+                "",
+                "data\\",
+                "map\\",
+                "data\\map\\"
+            });
+        }
+        // The RSW already identifies both files. Overlap the ground
+        // read with attribute decoding and scene graph construction.
+        const std::string gndName = !cache.worldInfo.gndName.empty() ? cache.worldInfo.gndName : (baseName + ".gnd");
+        if (cache.gndPath.empty()) {
+            cache.gndPath = ResolveDataPath(gndName, "gnd", {
+                "",
+                "data\\",
+                "map\\",
+                "data\\map\\"
+            });
+        }
+        // Only the two terrain files get the larger per-read budget.
+        constexpr unsigned terrainLimit = 32u << 20;
+        if (!cache.gndPath.empty() && !g_resMgr.IsLoaded(cache.gndPath.c_str()))
+            mapFiles.request(cache.gndPath, terrainLimit);
+        if (!cache.attrPath.empty() && !g_resMgr.IsLoaded(cache.attrPath.c_str()))
+            mapFiles.request(cache.attrPath, terrainLimit);
+    };
     bool keepStepping = true;
     while (keepStepping) {
         keepStepping = false;
 
-        switch (cache.loadStage) {
+        const auto stage = cache.loadStage;
+        const double stageStart = DebugLogEnabled(DebugLogPerformance) ? QpcNowMs() : 0;
+        switch (stage) {
         case BootstrapLoadStage::ResolveWorld: {
             const std::string rswName = mode.m_rswName[0] ? mode.m_rswName : (baseName + ".rsw");
             cache.rswPath = ResolveDataPath(rswName, "rsw", {
@@ -10286,6 +10503,7 @@ void EnsureBootstrapWorldAssets(const CGameMode& mode)
                 "data\\map\\"
             });
             if (!cache.rswPath.empty()) {
+                AssetReadAhead mapFiles(cache.mapReads);
                 cache.worldRes = g_resMgr.GetAs<C3dWorldRes>(cache.rswPath.c_str());
                 if (!LoadRswWorldInfo(cache.rswPath, &cache.worldInfo)) {
                     DbgError("[GameMode] failed to load RSW world info path='%s'; using default world lighting\n",
@@ -10294,6 +10512,8 @@ void EnsureBootstrapWorldAssets(const CGameMode& mode)
             } else {
                 DbgError("[GameMode] no RSW found for map='%s'; using default world lighting\n", cache.mapName.c_str());
             }
+            stageTerrain();
+            cache.terrainStaged = true;
             ApplyBootstrapWorldLighting(cache);
             cache.loadStage = BootstrapLoadStage::LoadAttr;
             keepStepping = GetTickCount() < deadline;
@@ -10301,15 +10521,9 @@ void EnsureBootstrapWorldAssets(const CGameMode& mode)
         }
 
         case BootstrapLoadStage::LoadAttr: {
-            const std::string attrOrGatName = !cache.worldInfo.attrName.empty() ? cache.worldInfo.attrName : (baseName + ".gat");
-            if (cache.attrPath.empty()) {
-                cache.attrPath = ResolveDataPath(attrOrGatName, "gat", {
-                    "",
-                    "data\\",
-                    "map\\",
-                    "data\\map\\"
-                });
-            }
+            if (!cache.terrainStaged) stageTerrain();
+            cache.terrainStaged = false;
+            AssetReadAhead mapFiles(cache.mapReads);
             if (!cache.attrPath.empty()) {
                 cache.attrRes = g_resMgr.GetAs<C3dAttr>(cache.attrPath.c_str());
             }
@@ -10325,19 +10539,12 @@ void EnsureBootstrapWorldAssets(const CGameMode& mode)
         }
 
         case BootstrapLoadStage::ResolveGround: {
-            const std::string gndName = !cache.worldInfo.gndName.empty() ? cache.worldInfo.gndName : (baseName + ".gnd");
-            if (cache.gndPath.empty()) {
-                cache.gndPath = ResolveDataPath(gndName, "gnd", {
-                    "",
-                    "data\\",
-                    "map\\",
-                    "data\\map\\"
-                });
-            }
+            AssetReadAhead mapFiles(cache.mapReads);
             cache.gndRes = cache.gndPath.empty() ? nullptr : g_resMgr.GetAs<CGndRes>(cache.gndPath.c_str());
             if (cache.gndRes && cache.gndRes->m_numTexture > 0 && cache.gndTextureColors.size() != static_cast<size_t>(cache.gndRes->m_numTexture)) {
                 cache.gndTextureColors.assign(static_cast<size_t>(cache.gndRes->m_numTexture), RGB(0, 0, 0));
                 cache.nextTextureColorIndex = 0;
+                cache.queuedSamples = 0;
             } else if (cache.gndRes) {
                 cache.nextTextureColorIndex = static_cast<size_t>(cache.gndRes->m_numTexture);
             }
@@ -10347,6 +10554,9 @@ void EnsureBootstrapWorldAssets(const CGameMode& mode)
         }
 
         case BootstrapLoadStage::SampleGroundTextures: {
+            // Release any unused predictions before filling the sample batch.
+            if (!cache.queuedSamples && !cache.nextTextureColorIndex) cache.mapReads.clear();
+            AssetReadAhead mapFiles(cache.mapReads);
             if (!cache.gndRes || cache.gndRes->m_numTexture <= 0) {
                 cache.loadStage = BootstrapLoadStage::BuildGround;
                 keepStepping = GetTickCount() < deadline;
@@ -10357,18 +10567,24 @@ void EnsureBootstrapWorldAssets(const CGameMode& mode)
             while (cache.nextTextureColorIndex < static_cast<size_t>(cache.gndRes->m_numTexture)
                 && batchCount < kBootstrapTextureBatch
                 && GetTickCount() < deadline) {
-                const int textureIndex = static_cast<int>(cache.nextTextureColorIndex);
-                const char* textureName = cache.gndRes->GetTextureName(textureIndex);
-                if (textureName && *textureName) {
-                    const std::string texturePath = ResolveDataPath(textureName, "bmp", {
-                        "",
-                        "texture\\",
-                        "data\\texture\\"
-                    });
-                    COLORREF avgColor = RGB(0, 0, 0);
-                    if (!texturePath.empty() && LoadAverageBitmapColorFromGameData(texturePath, &avgColor)) {
-                        cache.gndTextureColors[cache.nextTextureColorIndex] = avgColor;
+                // Refill in sample order. Only the original two samples per
+                // slice are decoded, with their original search paths.
+                const size_t count = static_cast<size_t>(cache.gndRes->m_numTexture);
+                const size_t end = (std::min)(count, cache.nextTextureColorIndex + cache.samplePaths.size());
+                while (cache.queuedSamples < end) {
+                    const size_t index = cache.queuedSamples++;
+                    const char* name = cache.gndRes->GetTextureName(static_cast<int>(index));
+                    auto& path = cache.samplePaths[index % cache.samplePaths.size()];
+                    path.clear();
+                    if (name && *name) {
+                        path = ResolveDataPath(name, "bmp", {"", "texture\\", "data\\texture\\"});
+                        if (!path.empty()) mapFiles.request(path, 4u << 20, true);
                     }
+                }
+                const auto& texturePath = cache.samplePaths[cache.nextTextureColorIndex % cache.samplePaths.size()];
+                COLORREF avgColor = RGB(0, 0, 0);
+                if (!texturePath.empty() && LoadAverageBitmapColorFromGameData(texturePath, &avgColor, cache.sampleHits)) {
+                    cache.gndTextureColors[cache.nextTextureColorIndex] = avgColor;
                 }
                 ++cache.nextTextureColorIndex;
                 ++batchCount;
@@ -10382,6 +10598,10 @@ void EnsureBootstrapWorldAssets(const CGameMode& mode)
         }
 
         case BootstrapLoadStage::BuildGround:
+            if (cache.worldRes && mode.m_world) {
+                AssetReadAhead first(cache.firstModels);
+                StageFirstMapModels(*cache.worldRes, first);
+            }
             if (cache.gndRes && mode.m_world) {
                 mode.m_world->BuildGroundFromGnd(
                     *cache.gndRes,
@@ -10401,6 +10621,7 @@ void EnsureBootstrapWorldAssets(const CGameMode& mode)
 
         case BootstrapLoadStage::BuildBackgroundObjects:
             if (cache.worldRes && mode.m_world) {
+                AssetReadAhead first(cache.firstModels);
                 if (!mode.m_world->BuildBackgroundObjects(
                     *cache.worldRes,
                     cache.worldInfo.lightDir,
@@ -10411,6 +10632,7 @@ void EnsureBootstrapWorldAssets(const CGameMode& mode)
                 cache.nextBackgroundActorIndex = cache.worldRes->m_3dActors.size();
                 LogNearbyBackgroundActorsOnce(mode);
             }
+            cache.firstModels.clear();
             cache.loadStage = BootstrapLoadStage::BuildFixedEffects;
             keepStepping = GetTickCount() < deadline;
             break;
@@ -10465,6 +10687,16 @@ void EnsureBootstrapWorldAssets(const CGameMode& mode)
         case BootstrapLoadStage::Complete:
         default:
             return;
+        }
+        if (stageStart) {
+            // Sum active work over slices, excluding the loading screen,
+            // server wait and time spent on other updates between slices.
+            auto& ms = cache.stageMs;
+            ms[static_cast<size_t>(stage)] += QpcNowMs() - stageStart;
+            if (cache.loadStage == BootstrapLoadStage::Complete) {
+                DbgAlways("[MapBuildPerf] map='%s' world=%.3fms attr=%.3fms gnd=%.3fms samples=%.3fms ground=%.3fms objects=%.3fms effects=%.3fms minimap=%.3fms sampleHits=%zu\n",
+                    cache.mapName.c_str(), ms[0], ms[1], ms[2], ms[3], ms[4], ms[5], ms[6], ms[7], cache.sampleHits);
+            }
         }
     }
 }
@@ -11092,6 +11324,11 @@ std::string ReplayResolveHoveredActorName(CGameMode& mode, CGameActor& actor)
     return ResolveHoveredActorName(mode, &actor);
 }
 
+void ReplaySyncBootstrapActors(CGameMode& mode)
+{
+    SyncBootstrapRuntimeActorWorldPos(mode);
+}
+
 void ReplayAdvanceMapLoading(CGameMode& mode, u32 now)
 {
     AdvanceMapLoading(mode, now);
@@ -11201,6 +11438,21 @@ bool ReplaySendGlobalChatMessage(const char* playerName, const std::string& mess
     return SendGlobalChatMessage(playerName, message);
 }
 #endif
+
+void CGameMode::UseSelectedPlayerSkill(int skillId, int selectedLevel)
+{
+    const auto* learned = g_session.GetSkillItemBySkillId(skillId);
+    if (IsAwaitingMapReconnect() || !learned || !learned->m_isValid || !learned->type || selectedLevel < 1
+        || selectedLevel > learned->level || ro::commerce::state.vendingActive
+        || g_windowMgr.m_chatRoomWnd) return;
+
+    const PLAYER_SKILL_INFO snapshot = *learned;
+    UseSkillListRow(snapshot, selectedLevel);
+    // Message 79 defaults some targeted skills to their learned maximum.
+    // The tree has an explicit rank selector independent of hotkey defaults.
+    if (snapshot.type != 4 && m_skillUseInfo.useType && m_skillUseInfo.id == skillId)
+        m_skillUseInfo.level = selectedLevel;
+}
 
 void CGameMode::UseSkillListRow(const PLAYER_SKILL_INFO& row, int requestedLevel)
 {
@@ -11536,6 +11788,8 @@ void CGameMode::UpdateStarSkillNotice(u32 now)
 
 void CGameMode::RecordWalkRequest(u32 requestTick)
 {
+    // A movement request from another action supersedes a ground route.
+    m_groundWalk.reset();
     if (m_world && m_world->m_player) {
         m_world->m_player->m_isWaitingMoveAck = 1;
         m_world->m_player->m_moveReqTick = requestTick;
@@ -11610,7 +11864,34 @@ void CGameMode::UpdateNpcProgress(CRagConnection& connection, u32 now)
     m_npcProgressGauge->SetAmount(static_cast<int>(elapsed), static_cast<int>(m_npcProgressDuration));
 }
 
+namespace {
+struct TerrainPrediction {
+    std::string world;
+    AssetReadAhead::MapReads reads;
+    std::chrono::steady_clock::time_point started;
+};
+thread_local TerrainPrediction nextTerrain;
+}
+
+void ro::StageNextMap(const char* worldName)
+{
+    if (!worldName || !*worldName || nextTerrain.world == worldName) return;
+    nextTerrain.reads.clear();
+    nextTerrain.world = worldName;
+    nextTerrain.started = std::chrono::steady_clock::now();
+    const auto base = "data\\" + nextTerrain.world.substr(0, nextTerrain.world.rfind('.'));
+    AssetReadAhead early(nextTerrain.reads);
+    // Start the large GND first. The small RSW can normally finish on
+    // the other archive worker before it starts processing the GAT.
+    for (const char* ext : {".gnd", ".rsw", ".gat"}) {
+        const auto path = base + ext;
+        if (!g_resMgr.IsLoaded(path.c_str()))
+            early.request(path, 32u << 20, false, true);
+    }
+}
+
 void CGameMode::OnInit(const char* worldName) {
+    ro::StageNextMap(worldName);
     m_copyHoveredPlayerName = false;
     m_copiedHoverGid = 0;
     ro::lighting::g_objectLightmapsEnabled = true;
@@ -11692,6 +11973,7 @@ void CGameMode::OnInit(const char* worldName) {
     m_canRotateView = 0;
     m_sentLoadEndAck = 0;
     m_isLeftButtonHeld = 0;
+    m_groundWalk.reset();
     m_lastMoveRequestCellX = -1;
     m_lastMoveRequestCellY = -1;
     m_heldMoveTargetCellX = -1;
@@ -11714,6 +11996,18 @@ void CGameMode::OnInit(const char* worldName) {
         g_session.m_playerPosX,
         g_session.m_playerPosY,
         g_session.m_playerDir);
+
+    AssetReadAhead::clearWaves();
+    AssetReadAhead::resetVisualReads();
+    if (*m_rswName && nextTerrain.world == m_rswName) {
+        auto& cache = GetBootstrapWorldCache();
+        cache.predictedMap = nextTerrain.world.substr(0, nextTerrain.world.rfind('.'));
+        cache.mapReads.swap(nextTerrain.reads);
+        if (DebugLogEnabled(DebugLogPerformance))
+            DbgAlways("[TerrainReadPerf] map='%s' lead=%.3fms\n", m_rswName,
+                std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now()-nextTerrain.started).count());
+    }
+    nextTerrain.world.clear();
 
     CAudio* audio = CAudio::GetInstance();
     if (audio && m_rswName[0] != '\0') {
@@ -11933,6 +12227,7 @@ void CGameMode::UpdateFriendInvitation()
 }
 
 void CGameMode::OnExit() {
+    AssetReadAhead::resetVisualReads();
     g_windowMgr.DeleteWindow(g_windowMgr.m_prohibitionHistoryWnd);
     if (g_modeMgr.GetRequestedModeType() != 1) {
         g_session.m_instanceStatus = {};
@@ -11981,6 +12276,7 @@ void CGameMode::OnExit() {
     m_mousePointer = nullptr;
     m_sentLoadEndAck = 0;
     m_isLeftButtonHeld = 0;
+    m_groundWalk.reset();
     m_lastMoveRequestCellX = -1;
     m_lastMoveRequestCellY = -1;
     m_heldMoveTargetCellX = -1;
@@ -12083,25 +12379,50 @@ int  CGameMode::OnRun() {
     }
     if(m_world && m_world->m_player){
         int x=0,y=0;GetServerCoor(m_world->m_player->m_pos.x,m_world->m_player->m_pos.z,x,y);
-        std::map<u32,ro::commerce::TradePeer> peers;
-        for(const auto& entry:m_runtimeActors)if(entry.second&&entry.second->m_isPc&&entry.second->m_isVisible){
-            int px=0,py=0;GetServerCoor(entry.second->m_pos.x,entry.second->m_pos.z,px,py);
-            auto name=m_actorNameListByGID.find(entry.first);
-            peers[entry.first]={name==m_actorNameListByGID.end()?std::string():name->second.name,(std::max)(std::abs(px-x),std::abs(py-y))};
+        // Both maps are ordered by GID. Retain the nodes and name buffers
+        // of nearby players, without delaying any range or timeout checks.
+        auto peers = std::move(ro::commerce::state.tradePeers);
+        auto peer = peers.begin();
+        for (const auto& [gid, actor] : m_runtimeActors) {
+            if (!actor || !actor->m_isPc || !actor->m_isVisible) continue;
+            while (peer != peers.end() && peer->first < gid) peer = peers.erase(peer);
+            if (peer == peers.end() || peer->first != gid)
+                peer = peers.emplace_hint(peer, gid, ro::commerce::TradePeer{});
+            int px = 0, py = 0;
+            GetServerCoor(actor->m_pos.x, actor->m_pos.z, px, py);
+            peer->second.distance = (std::max)(std::abs(px - x), std::abs(py - y));
+            const auto name = m_actorNameListByGID.find(gid);
+            if (name == m_actorNameListByGID.end()) peer->second.name.clear();
+            else if (peer->second.name != name->second.name) peer->second.name = name->second.name;
+            ++peer;
         }
+        peers.erase(peer, peers.end());
         ro::commerce::UpdateTradeContext(GetTickCount(),std::move(peers));
     }
 
     SyncRendererToWindowSize();
 
     const bool mapLoadingWasActive = IsMapLoadingActive(*this);
+    // NPC spawn packets can stage cold local assets for this frame's draw.
+    // During entry the server sends dense NPC groups. Permit six cold
+    // pairs here, retaining the smaller three-pair budget during play.
+    if (!mapLoadingWasActive) AssetReadAhead::warmSmallNpcActions();
+    AssetReadAhead delayedVisuals(AssetReadAhead::visualReads());
+    AssetReadAhead actorFiles(mapLoadingWasActive ? 2 * AssetReadAhead::capacity : AssetReadAhead::capacity);
     const DWORD updateStart = GetTickCount();
+    ro::frameTrace.loading = mapLoadingWasActive;
+    ro::frameTrace.mark(ro::FrameTrace::Setup);
     OnUpdate();
+    ro::frameTrace.mark(ro::FrameTrace::Update);
     const DWORD updateEnd = GetTickCount();
     ClearQueuedMsgEffects();
+    // Mode switches are applied on the next loop iteration. The outgoing map
+    // may already be disconnected, and even overlay sync can request actor names.
+    if (m_terminalNetworkHandled) return 1;
 
     const DWORD processUiStart = updateEnd;
     g_windowMgr.OnProcess();
+    ro::frameTrace.mark(ro::FrameTrace::Windows);
     const DWORD processUiEnd = GetTickCount();
     if (mapLoadingWasActive && !IsMapLoadingActive(*this)) {
         DbgLog("[GameMode] deferring first gameplay render after map loading transition for world '%s'\n", m_rswName);
@@ -12148,9 +12469,18 @@ int  CGameMode::OnRun() {
     if (trackMovePerfFrame) {
         g_overlayMovePerfStats.frames += 1;
     }
+    // ClearBackground starts Vulkan's transfer frame and waits on the
+    // previous submission. Prepare the independent terrain math first.
+    if (isVulkanBackend && m_world && m_world->m_ground && m_view) {
+        PrepareGroundProjection(*m_world->m_ground, m_view->GetViewMatrix());
+        // Overlap scenery culling with the prior submission, without queuing another frame.
+        m_world->PrepareBackgroundObjects(m_view->GetViewMatrix());
+    }
+    ro::frameTrace.mark(ro::FrameTrace::Preflight);
     g_renderer.ClearBackground();
     g_renderer.Clear(0);
     static u32 s_gameplayRenderFrame = 0;
+    ro::frameTrace.mark(ro::FrameTrace::Begin);
     ++s_gameplayRenderFrame;
     if(g_windowMgr.m_petTamingDeceiveWnd)g_windowMgr.m_petTamingDeceiveWnd->PrepareDrawFrame();
     DWORD uiDrawStart = GetTickCount();
@@ -12191,6 +12521,7 @@ int  CGameMode::OnRun() {
     // Qt overlay rendering pumps input events. Ground-click hit testing can
     // rebuild the player's billboard/aura textures, so submit world geometry
     // only after that work has finished. Render queues still put UI last.
+    ro::frameTrace.mark(ro::FrameTrace::Overlay);
     const DWORD renderPrepStart = GetTickCount();
     m_view->OnRender();
     QueueDigitClock(timeGetTime());
@@ -12202,14 +12533,17 @@ int  CGameMode::OnRun() {
         QueueMsgEffectsOverlayQuad();
         if (trackMovePerfFrame) g_overlayMovePerfStats.queueMsgMs += QpcNowMs() - msgStartMs;
     }
+    ro::frameTrace.mark(ro::FrameTrace::World);
     const DWORD renderPrepEnd = GetTickCount();
     const DWORD drawSceneStart = GetTickCount();
     g_renderer.DrawScene();
     const DWORD drawSceneEnd = GetTickCount();
+    ro::frameTrace.mark(ro::FrameTrace::Draw);
     if (hasLegacyDevice) {
         const DWORD flipStart = GetTickCount();
         const double flipStartMs = trackMovePerfFrame ? QpcNowMs() : 0.0;
         g_renderer.Flip(false);
+        ro::frameTrace.mark(ro::FrameTrace::Present);
         const DWORD flipEnd = GetTickCount();
         if (trackMovePerfFrame) {
             g_overlayMovePerfStats.flipMs += QpcNowMs() - flipStartMs;
@@ -12240,6 +12574,7 @@ int  CGameMode::OnRun() {
         const DWORD flipStart = GetTickCount();
         const double flipStartMs = trackMovePerfFrame ? QpcNowMs() : 0.0;
         g_renderer.Flip(false);
+        ro::frameTrace.mark(ro::FrameTrace::Present);
         const DWORD flipEnd = GetTickCount();
         if (trackMovePerfFrame) {
             g_overlayMovePerfStats.flipMs += QpcNowMs() - flipStartMs;
@@ -12357,9 +12692,30 @@ GameModePacketLoopResult ProcessGameModePacketLoop(
     int packetBudget)
 {
     GameModePacketLoopResult result{};
+    int inspectedAhead = 0;
+    bool stoppedForCapacity = false;
     std::vector<u8> rawPacket;
+    // Only measure when the frame profiler is active. Include the final
+    // empty receive and packets skipped during a reconnect.
+    using Clock = std::chrono::steady_clock;
+    const bool profiling = ro::frameTrace.active;
+    struct PacketStage {
+        double total = 0, peak = 0;
+        unsigned opcode = 0;
+        void record(Clock::time_point& start, unsigned id) {
+            const auto now = Clock::now();
+            const double ms = std::chrono::duration<double, std::milli>(now - start).count();
+            total += ms;
+            if (ms > peak) { peak = ms; opcode = id; }
+            start = now;
+        }
+    } receive, prepare, dispatch;
     while (packetBudget-- > 0) {
-        if (!connection.RecvPacket(rawPacket)) {
+        auto start = profiling ? Clock::now() : Clock::time_point{};
+        const bool received = connection.RecvPacket(rawPacket);
+        if (profiling) receive.record(start, received && rawPacket.size() >= 2
+            ? rawPacket[0] | (unsigned(rawPacket[1]) << 8) : 0);
+        if (!received) {
             result.receiveDrained = true;
             break;
         }
@@ -12367,9 +12723,19 @@ GameModePacketLoopResult ProcessGameModePacketLoop(
         PacketView packet{};
         int consumed = 0;
         if (!TryReadPacket(rawPacket.data(), static_cast<int>(rawPacket.size()), packet, consumed)) {
+            if (profiling) prepare.record(start, 0);
             continue;
         }
+        // Refill as soon as dispatch consumes a sprite pair. Otherwise
+        // leave already inspected packets alone, including long status bursts.
+        if (inspectedAhead > 0 && !(stoppedForCapacity && AssetReadAhead::hasPairCapacity())) {
+            --inspectedAhead;
+        } else if (!mode.IsAwaitingMapReconnect()) {
+            inspectedAhead = StageBufferedActorSprites(mode, connection, packet, packetBudget, inspectedAhead);
+            stoppedForCapacity = !AssetReadAhead::hasPairCapacity();
+        }
         TraceGamePacketFirstSeen(packet);
+        if (profiling) prepare.record(start, packet.packetId);
         ++result.packetsProcessed;
         if (mode.IsAwaitingMapReconnect()) {
             const auto& profile = ro::net::GetActiveMapReceiveProfile();
@@ -12386,11 +12752,16 @@ GameModePacketLoopResult ProcessGameModePacketLoop(
             ++result.packetsUnhandled;
             LogFirstSeenUnhandledGamePacket(packet.packetId, packet.packetLength);
         }
+        if (profiling) dispatch.record(start, packet.packetId);
         if (g_modeMgr.GetOperationGeneration() != operationBefore) {
             result.modeOperationRequested = true;
             break;
         }
     }
+    if (receive.total + prepare.total + dispatch.total >= 2.0)
+        DbgLog("[ViewPerfHiRes] packets=%d ms receive=%.3f peak=%.3f/0x%04X prepare=%.3f peak=%.3f/0x%04X dispatch=%.3f peak=%.3f/0x%04X\n",
+            result.packetsProcessed, receive.total, receive.peak, receive.opcode,
+            prepare.total, prepare.peak, prepare.opcode, dispatch.total, dispatch.peak, dispatch.opcode);
     return result;
 }
 
@@ -12564,6 +12935,8 @@ void CGameMode::OnUpdate() {
     GameModePacketLoopResult packetLoop{};
     if (!ProcessNetworkUpdate(*conn, GetProductionGameModePacketRouter(),
             packetBudget, packetStart, &packetLoop) || IsAwaitingMapReconnect()) return;
+    ro::frameTrace.packets = packetLoop.packetsProcessed;
+    ro::frameTrace.mark(ro::FrameTrace::Network);
     const DWORD packetEnd = GetTickCount();
     const int packetsProcessed = packetLoop.packetsProcessed;
 
@@ -13494,6 +13867,7 @@ msgresult_t CGameMode::SendMsg(int msg, msgparam_t wparam, msgparam_t lparam, ms
         UpdateShowImageInfo(*this, reinterpret_cast<const char*>(wparam), static_cast<int>(lparam));
         return 0;
     case GameMsg_LButtonDown: {
+        m_groundWalk.reset();
         const int mouseX = static_cast<int>(wparam);
         const int mouseY = static_cast<int>(lparam);
         if(m_skillUseInfo.useType!=0){
@@ -13602,6 +13976,11 @@ msgresult_t CGameMode::SendMsg(int msg, msgparam_t wparam, msgparam_t lparam, ms
     }
 
     case GameMsg_LButtonUp:
+        // A final drag event can arrive between the last movement pump and release.
+        if (m_groundWalk && m_isLeftButtonHeld && m_hasHeldMoveTarget
+            && (m_groundWalk->goalX != m_heldMoveTargetCellX || m_groundWalk->goalY != m_heldMoveTargetCellY)) {
+            m_groundWalk = GroundWalk{m_heldMoveTargetCellX, m_heldMoveTargetCellY};
+        }
         m_isLeftButtonHeld = 0;
         m_lastMoveRequestCellX = -1;
         m_lastMoveRequestCellY = -1;

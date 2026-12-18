@@ -22,6 +22,48 @@ public:
         return pool;
     }
 
+    // A separate queue keeps large batches from delaying archive reads
+    // and ordinary gameplay work. Threads sleep between map builds.
+    static WorkerPool& mapFilters() {
+        const unsigned cores = std::thread::hardware_concurrency();
+        if (cores < 8) return instance();
+        static WorkerPool pool((std::min)(cores - 4, mapWorkerLimit));
+        return pool;
+    }
+    unsigned concurrency() const { return count; }
+
+    // Avoid waiting behind long xBRZ jobs for the next texture's bytes.
+    // On small CPUs share the existing workers instead of oversubscribing.
+    static WorkerPool& archiveReads() {
+        if (std::thread::hardware_concurrency() < 4) return instance();
+        static WorkerPool pool(2);
+        return pool;
+    }
+
+    // Keep blocking loose-file I/O out of the CPU queue used by rows()
+    // and archive decompression. Created lazily on the first cold read.
+    static WorkerPool& fileReads() {
+        // Two pairs can start together without the fourth file waiting
+        // behind three open/read calls on larger hosts.
+        static WorkerPool pool(std::thread::hardware_concurrency() >= 8 ? 4u : maxWorkers);
+        return pool;
+    }
+
+    // Optional work must never fall back to running on the render thread.
+    template<class F>
+    auto trySubmit(F work, size_t maxQueued = 0) {
+        using Future = std::future<decltype(work())>;
+        if (insideWorker || !count) return Future{};
+        std::unique_lock<std::mutex> lock(mutex, std::try_to_lock);
+        if (!lock || stopping || queue.size() > maxQueued || queue.size() >= 32) return Future{};
+        std::packaged_task<decltype(work())()> task(std::move(work));
+        auto result = task.get_future();
+        queue.emplace_back([job = std::move(task)]() mutable { job(); });
+        lock.unlock();
+        ready.notify_one();
+        return result;
+    }
+
     template<class F>
     auto submit(F work) {
         std::packaged_task<decltype(work())()> task(std::move(work));
@@ -48,7 +90,7 @@ public:
             work(0, height);
             return;
         }
-        std::array<std::future<void>, maxWorkers> jobs;
+        std::array<std::future<void>, mapWorkerLimit> jobs;
         try {
             for (int i = 1; i < parts; ++i) {
                 jobs[i-1] = submit([&, i] { work(height*i/parts, height*(i+1)/parts); });
@@ -62,9 +104,10 @@ public:
     }
 
 private:
-    WorkerPool() {
+    static constexpr unsigned mapWorkerLimit = 6;
+    explicit WorkerPool(unsigned budget = maxWorkers) {
         const unsigned cores = std::thread::hardware_concurrency();
-        const unsigned limit = (std::min)(maxWorkers, cores > 1 ? cores - 1 : 0u);
+        const unsigned limit = (std::min)(budget, cores > 1 ? cores - 1 : 0u);
         try {
             for (; count < limit; ++count) threads[count] = std::thread([this] {
                 insideWorker = true;
@@ -94,7 +137,7 @@ private:
     }
 
     inline static thread_local bool insideWorker = false;
-    std::array<std::thread, maxWorkers> threads;
+    std::array<std::thread, mapWorkerLimit> threads;
     std::mutex mutex;
     std::condition_variable ready;
     std::deque<std::packaged_task<void()>> queue;

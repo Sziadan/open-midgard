@@ -1,4 +1,6 @@
 #include <cstdio>
+#include <cmath>
+#include "../../src/render/FogRange.h"
 #include <vector>
 
 #define FRAME_QUEUES(X) \
@@ -23,6 +25,7 @@ struct CRenderer {
     std::vector<int>::iterator m_rpNullFaceListIter = m_rpNullFaceList.end();
     std::vector<int>::iterator m_rpQuadFaceListIter = m_rpQuadFaceList.end();
     std::vector<int>::iterator m_rpLmQuadFaceListIter = m_rpLmQuadFaceList.end();
+    int m_waterFaces = 3, m_shadowFaces = 4;
     int drawnAuras = 0;
     void ApplyFogState() {}
     void FlushRenderList() {
@@ -40,6 +43,43 @@ int main()
     auto check = [&](bool ok, const char* name) {
         if (!ok) { std::fprintf(stderr, "FAIL: %s\n", name); ++failures; }
     };
+    using ro::fog::PlaneDistance;
+    using ro::fog::ZoomOffset;
+    check(ZoomOffset(150) == 0 && ZoomOffset(420) == 0 && ZoomOffset(500) == 0,
+        "close, indoor and standard zoom preserve Ref fog planes");
+    check(PlaneDistance(0, 0) == 10 && PlaneDistance(1, 0) == 1500, "Ref plane conversion");
+    // Prontera's white fog should stay at the same strength over the
+    // character and a point 120 units farther away during zoom and return.
+    for (float distance : {500.f, 550.5f, 700.f, 900.f, 641.2f, 500.f}) {
+        const float offset = ZoomOffset(distance);
+        const float start = PlaneDistance(0.23f, offset);
+        const float end = PlaneDistance(0.9f, offset);
+        for (float delta : {0.f, 120.f}) {
+            const float amount = (distance + delta - start) / (end - start);
+            check(std::fabs(amount - (500.f + delta - 352.7f) / 998.3f) < 1e-6f,
+                "zoom preserves fog strength and distance falloff");
+        }
+    }
+    using ro::fog::AdaptRange;
+    for (float start : {0.20f, 0.23f, 0.40f}) {
+        const auto mild = AdaptRange(start, 0.90f);
+        check(mild.start == start && mild.end == 0.90f, "light map fog remains unchanged");
+    }
+    const auto dungeon = AdaptRange(0.0f, 0.5f);
+    check(dungeon.end == 0.5f, "Izlude Dungeon retains its full fog distance");
+    for (float distance : {500.f, 550.f, 700.f, 900.f}) {
+        const float offset = ZoomOffset(distance);
+        const float start = PlaneDistance(dungeon.start, offset);
+        const float end = PlaneDistance(dungeon.end, offset);
+        const float amount = (distance - start) / (end - start);
+        check(amount > 0.32f && amount < 0.34f, "dense fog stays near one-third over the player");
+        check((distance + 120 - start) / (end - start) > 0.60f, "distant objects retain strong haze");
+    }
+    const auto veins = AdaptRange(0.1f, 0.1f);
+    check(PlaneDistance(veins.start, 0) < 500 && PlaneDistance(veins.end, 0) > 500,
+        "near hard cutoff becomes a visible gradient");
+    const auto tower = AdaptRange(0.5f, 0.5f);
+    check(tower.start == 0.5f && tower.end == 0.5f, "distant cutoff stays unchanged");
     Device device;
     CRenderer renderer;
     renderer.m_renderDevice = &device;
@@ -51,6 +91,7 @@ int main()
 #define EMPTY(name) check(renderer.name.empty(), #name " does not survive a failed frame");
     FRAME_QUEUES(EMPTY)
 #undef EMPTY
+    check(!renderer.m_waterFaces && !renderer.m_shadowFaces, "discard resets transparent counters");
     check(renderer.m_rpNullFaceListIter == renderer.m_rpNullFaceList.begin()
         && renderer.m_rpQuadFaceListIter == renderer.m_rpQuadFaceList.begin()
         && renderer.m_rpLmQuadFaceListIter == renderer.m_rpLmQuadFaceList.begin(),

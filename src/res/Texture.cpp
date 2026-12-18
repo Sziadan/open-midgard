@@ -1,3 +1,8 @@
+#include "MapScale.h"
+#include "MapPixelCache.h"
+#include "../DebugLog.h"
+#include "core/SettingsIni.h"
+#include <chrono>
 #include "Texture.h"
 #include "SpriteUpscale.h"
 
@@ -187,7 +192,7 @@ unsigned int PackFilteredPixel(float alpha, float red, float green, float blue, 
         | channel(blue * invAlpha);
 }
 
-TextureUpscaleKind ChooseTextureUpscaleKind(const char* textureName, const unsigned int* pixels, int width, int height, bool convertColorKey)
+TextureUpscaleKind ChooseTextureUpscaleKind(const char* textureName, const unsigned int* pixels, int width, int height, bool convertColorKey, int stridePixels = 0)
 {
     if (IsLightmapAtlasName(textureName)) {
         return TextureUpscaleKind::Bilinear;
@@ -202,7 +207,8 @@ TextureUpscaleKind ChooseTextureUpscaleKind(const char* textureName, const unsig
     int emptySamples = 0;
     int partialSamples = 0;
     for (int index = 0; index < pixelCount; index += stride) {
-        const unsigned int pixel = PixelForUpscale(pixels[index], convertColorKey);
+        const int offset = stridePixels ? (index / width) * stridePixels + index % width : index;
+        const unsigned int pixel = PixelForUpscale(pixels[offset], convertColorKey);
         const unsigned int alpha = (pixel >> 24) & 0xFFu;
         ++samples;
         if (alpha == 0u) {
@@ -487,7 +493,8 @@ void BuildSmoothUpscale(const unsigned int* src, int srcWidth, int srcHeight, in
 }
 
 bool BuildTextureUpscaleUncached(const unsigned int* src, int srcWidth, int srcHeight, int srcPitch, int scale, const char* textureName,
-    bool convertColorKey, std::vector<unsigned int>* dst)
+    bool convertColorKey, std::vector<unsigned int>* dst,
+    TextureUpscaleAlgorithm algorithm = GetCachedGraphicsSettings().textureUpscaleAlgorithm)
 {
     if (!src || !dst || srcWidth <= 0 || srcHeight <= 0 || scale <= 1) {
         return false;
@@ -506,7 +513,7 @@ bool BuildTextureUpscaleUncached(const unsigned int* src, int srcWidth, int srcH
     }
 
     const bool isLightmap = IsLightmapAtlasName(textureName);
-    if (!isLightmap && GetCachedGraphicsSettings().textureUpscaleAlgorithm == TextureUpscaleAlgorithm::Xbrz
+    if (!isLightmap && algorithm == TextureUpscaleAlgorithm::Xbrz
         && scale >= 2 && scale <= 4) {
         std::vector<unsigned int> xbrzSource;
         const unsigned int* xbrzInput = packedSrc;
@@ -561,7 +568,7 @@ bool BuildTextureUpscaleUncached(const unsigned int* src, int srcWidth, int srcH
 // partial uploads can change while retaining the same texture name.
 using Pixels = std::vector<unsigned int>;
 std::shared_ptr<const Pixels> ScaledPixels(const unsigned int* src, int width, int height, int pitch, int scale, const char* name,
-    bool colorKey)
+    bool colorKey, TextureUpscaleAlgorithm algorithm = GetCachedGraphicsSettings().textureUpscaleAlgorithm)
 {
     if (!src || width <= 0 || height <= 0 || scale <= 1) {
         return {};
@@ -569,7 +576,7 @@ std::shared_ptr<const Pixels> ScaledPixels(const unsigned int* src, int width, i
     // Lightmaps change frequently and should not evict reusable asset images.
     if (IsLightmapAtlasName(name)) {
         auto result = std::make_shared<Pixels>();
-        if (!BuildTextureUpscaleUncached(src, width, height, pitch, scale, name, colorKey, result.get())) return {};
+        if (!BuildTextureUpscaleUncached(src, width, height, pitch, scale, name, colorKey, result.get(), algorithm)) return {};
         return result;
     }
     struct Entry {
@@ -586,7 +593,6 @@ std::shared_ptr<const Pixels> ScaledPixels(const unsigned int* src, int width, i
     static size_t bytes = 0;
     static std::mutex mutex;
     constexpr size_t budget = 64u * 1024u * 1024u;
-    const auto algorithm = GetCachedGraphicsSettings().textureUpscaleAlgorithm;
     const size_t rowBytes = static_cast<size_t>(width) * sizeof(unsigned int);
     const auto row = [&](int y) {
         return reinterpret_cast<const unsigned char*>(src) + static_cast<size_t>(y) * pitch;
@@ -630,7 +636,7 @@ std::shared_ptr<const Pixels> ScaledPixels(const unsigned int* src, int width, i
         }
     }
     auto result = std::make_shared<Pixels>();
-    if (!BuildTextureUpscaleUncached(src, width, height, pitch, scale, name, colorKey, result.get())) {
+    if (!BuildTextureUpscaleUncached(src, width, height, pitch, scale, name, colorKey, result.get(), algorithm)) {
         return {};
     }
     const size_t cost = (static_cast<size_t>(width) * height + result->size()) * sizeof(unsigned int);
@@ -692,10 +698,67 @@ void WritePackedPixel(unsigned char* dst, unsigned int bytesPerPixel, unsigned i
 
 } // namespace
 
-bool UpscaleSpritePixels(const unsigned int* pixels, int width, int height, int pitch,
-                         int scale, std::vector<unsigned int>& output)
+bool WarmSpriteFilter()
 {
-    return BuildTextureUpscale(pixels, width, height, pitch, scale, "sprite", false, &output);
+    // Called only on the login thread. A cold pool can decline trySubmit
+    // while its workers are starting, so retry on subsequent login frames.
+    static bool ready = false, failed = false;
+    if (ready || failed) return ready;
+    static std::future<double> init;
+    static unsigned deferred = 0;
+    using Clock = std::chrono::steady_clock;
+    if (!init.valid()) {
+        const auto& settings = GetCachedGraphicsSettings();
+        if (settings.textureUpscaleFactor < 2 || settings.textureUpscaleFactor > 4 ||
+            settings.textureUpscaleAlgorithm != TextureUpscaleAlgorithm::Xbrz) return false;
+        auto& pool = ro::WorkerPool::instance();
+        if (!pool.concurrency()) return false;
+        init = pool.trySubmit([] {
+            // Use the same thread-safe distance table as ARGB scale.
+            const auto start = Clock::now();
+            (void)xbrz::equalColorTest(0xff000000u, 0xffffffffu, xbrz::ColorFormat::ARGB, 1.0, 30.0);
+            return std::chrono::duration<double, std::milli>(Clock::now() - start).count();
+        });
+        if (!init.valid()) ++deferred;
+        return false;
+    }
+    if (init.wait_for(std::chrono::seconds(0)) != std::future_status::ready) return false;
+    try {
+        const double ms = init.get();
+        ready = true;
+        if (DebugLogEnabled(DebugLogPerformance))
+            DbgAlways("[SpriteFilterInitPerf] xbrz=ready worker=%.3fms deferred=%u\n", ms, deferred);
+    } catch (const std::exception&) {
+        // Leave initialization to the normal scaler if the worker failed.
+        failed = true;
+        if (DebugLogEnabled(DebugLogPerformance))
+            DbgAlways("[SpriteFilterInitPerf] xbrz=failed\n");
+    }
+    return ready;
+}
+
+void UpscaleSpriteRegions(SpriteRegion* regions, int count, int pitch, int scale)
+{
+    // Snapshot settings before dispatch. The caller retains the source image
+    // until all workers join and paints from the immutable cache entries.
+    const auto algorithm = GetCachedGraphicsSettings().textureUpscaleAlgorithm;
+    const auto process = [&](int first, int last) {
+        for (int i = first; i < last; ++i) {
+            auto& r = regions[i];
+            r.scaled = ScaledPixels(r.pixels, r.width, r.height, pitch, scale, "sprite", false, algorithm);
+        }
+    };
+    if (count > 1) ro::WorkerPool::instance().rows(count, 1, process);
+    else process(0, count);
+}
+
+bool CanSplitSpritePixels(const unsigned int* pixels, int width, int height, int pitch, int scale)
+{
+    if (scale < 2 || scale > 4) return false;
+    // Cubic filtering uses floating point coordinates relative to the
+    // left edge. Only integer-local filters are safe to translate.
+    return GetCachedGraphicsSettings().textureUpscaleAlgorithm == TextureUpscaleAlgorithm::Xbrz ||
+        ChooseTextureUpscaleKind("sprite", pixels, width, height, false, pitch / 4) == TextureUpscaleKind::PixelArt;
 }
 
 float CTexture::m_uOffset = 0.0f;
@@ -908,6 +971,144 @@ int CTexture::Unlock() { return 0; }
 void CTexture::ClearSurface(RECT* r, unsigned int col) { CSurface::ClearSurface(r, col); }
 void CTexture::DrawSurface(int x, int y, int w, int h, unsigned int flags) { CSurface::DrawSurface(x, y, w, h, flags); }
 void CTexture::DrawSurfaceStretch(int x, int y, int w, int h) { CSurface::DrawSurfaceStretch(x, y, w, h); }
+static void UploadPixels(CTexture& tex, int scaledX, int scaledY, int scaledW, int scaledH,
+    const unsigned int* uploadData, bool b, int uploadPitch)
+{
+    if (!GetRenderDevice().UpdateTextureResource(&tex, scaledX, scaledY, scaledW, scaledH, uploadData, b, uploadPitch)) {
+        return;
+    }
+    const unsigned int contentRight = static_cast<unsigned int>((std::max)(0, scaledX + scaledW));
+    const unsigned int contentBottom = static_cast<unsigned int>((std::max)(0, scaledY + scaledH));
+    tex.m_updateWidth = (std::max)(tex.m_updateWidth, contentRight);
+    tex.m_updateHeight = (std::max)(tex.m_updateHeight, contentBottom);
+    tex.m_surfaceUpdateWidth = tex.m_updateWidth;
+    tex.m_surfaceUpdateHeight = tex.m_updateHeight;
+}
+
+namespace ro::maptex {
+void PackedAtlas::store(Result pixels)
+{
+    const int bytes = int(pixels->size() * sizeof(unsigned));
+    // Keep incompressible atlases as-is. Retain only the used prefix of
+    // the scratch buffer so the cache budget reflects actual storage.
+    std::vector<char> scratch(bytes);
+    const int n = LZ4_compress_default(reinterpret_cast<const char*>(pixels->data()),
+                                        scratch.data(), bytes, bytes - 1);
+    if (n > 0) packed.assign(scratch.data(), scratch.data() + n);
+    else raw = std::move(pixels);
+}
+
+Result PackedAtlas::restore(size_t count) const
+{
+    if (raw) return raw;
+    auto pixels = std::make_shared<Pixels>(count);
+    const int bytes = int(count * sizeof(unsigned));
+    if (LZ4_decompress_safe(packed.data(), reinterpret_cast<char*>(pixels->data()),
+                            int(packed.size()), bytes) != bytes) return {};
+    return pixels;
+}
+
+void FilterBillboard(Prepared& job, int width, int height, bool foreground)
+{
+    const auto start = std::chrono::steady_clock::now();
+    if (foreground) {
+        job.scaled = ScaledPixels(job.source.data(), width, height, width * 4, job.factor,
+                                  "__actor_billboard__", false);
+    } else {
+        auto pixels = std::make_shared<Pixels>();
+        if (BuildTextureUpscaleUncached(job.source.data(), width, height, width * 4, job.factor,
+                "__actor_billboard__", false, pixels.get(), job.algorithm))
+            job.scaled = std::move(pixels);
+    }
+    job.filterMs = std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - start).count();
+}
+
+Result PrepareLightmap(const Pixels& pixels, int edge, unsigned factor)
+{
+    // Same bilinear path and color-key handling as CTexture::Update.
+    return ScaledPixels(pixels.data(), edge, edge, edge * 4, factor, "__lightmap_atlas_", true);
+}
+
+void UploadLightmap(CTexture& tex, const Pixels& pixels, int edge)
+{
+    const int size = edge * tex.m_upscaleFactor;
+    UploadPixels(tex, 0, 0, size, size, pixels.data(), false, size * 4);
+}
+
+unsigned Factor(int width, int height)
+{
+    return ClampTextureUpscaleFactor(width, height, GetTextureUpscaleFactor(true, 1));
+}
+
+static Cache* activeMapCache = nullptr;
+static Cache& MapCache()
+{
+    static const auto budgetMiB = std::clamp(LoadSettingsIniInt("Graphics", "MapTextureCacheMiB", 2048), 128, 4096);
+    static Cache cache(GetOpenMidgardIniPath().parent_path() / "cache" / "map-textures",
+                       size_t(budgetMiB) * (1u << 17), 32u << 20, true, 8);
+    return cache;
+}
+
+void StartCache()
+{
+    if (GetCachedGraphicsSettings().textureUpscaleFactor > 1) activeMapCache = &MapCache();
+}
+
+void FinishCache()
+{
+    if (!activeMapCache) return;
+    activeMapCache->finishWrites();
+    if (DebugLogEnabled(DebugLogPerformance)) {
+        DbgAlways("[MapCacheFinal] persistence workers drained\n");
+        ReportCache();
+    }
+}
+
+void ReportCache()
+{
+    MapCache().reportIndex([](bool opening, double ms, unsigned early) {
+        DbgAlways("[MapIndexPerf] pending=%d index=%.3fms earlyScales=%u restartHits=%u diskHits=%u\n",
+                  int(opening), ms, early, MapCache().previousRunHits(), MapCache().totalDiskHits());
+    });
+    MapCache().reportRetention([](const auto& s) {
+        DbgAlways("[MapRetentionPerf] startup=%zu surviving=%zu live=%zu startupBytes=%zu liveBytes=%zu slowestSegment=%.3fms indexTimeouts=%u lockTimeouts=%u\n",
+                  s.initial, s.surviving, s.live, s.initialBytes, s.liveBytes,
+                  s.slowestSegmentMs, s.indexTimeouts, s.lockTimeouts);
+    });
+    MapCache().report([](bool enabled, uint64_t writes, uint64_t raw, uint64_t packed, size_t queued,
+                         uint64_t skipped, uint64_t promoted, uint64_t evicted) {
+        DbgAlways("[MapCachePerf] enabled=%d writes=%llu raw=%llu packed=%llu queued=%zu skipped=%llu promoted=%llu evicted=%llu\n",
+                  int(enabled), writes, raw, packed, queued, skipped, promoted, evicted);
+    });
+}
+
+void Scale(Prepared& job, int width, int height, bool masked)
+{
+    using Clock = std::chrono::steady_clock;
+    const auto start = Clock::now();
+    auto& cache = MapCache();
+    const Key key{1, unsigned(width), unsigned(height), job.factor, unsigned(job.algorithm), unsigned(masked)};
+    job.scaled = cache.get(key, job.source, job.hit, [&]() -> Result {
+        const auto filterStart = Clock::now();
+        auto pixels = std::make_shared<Pixels>();
+        if (!BuildTextureUpscaleUncached(job.source.data(), width, height, width * 4, job.factor,
+                masked ? "@mk:" : "@ck:", !masked, pixels.get(), job.algorithm)) return {};
+        job.filterMs = std::chrono::duration<double, std::milli>(Clock::now() - filterStart).count();
+        return pixels;
+    });
+    job.cacheMs = std::chrono::duration<double, std::milli>(Clock::now() - start).count() - job.filterMs;
+}
+
+bool Upload(CTexture& tex, const Prepared& job, int width, int height, bool masked)
+{
+    if (!job.scaled || tex.m_upscaleFactor != job.factor
+        || GetCachedGraphicsSettings().textureUpscaleAlgorithm != job.algorithm) return false;
+    const int w = width * job.factor, h = height * job.factor;
+    UploadPixels(tex, 0, 0, w, h, job.scaled->data(), masked, w * 4);
+    return true;
+}
+} // namespace ro::maptex
+
 void CTexture::Update(int x, int y, int w, int h, unsigned int* data, bool b, int p) {
     const int scale = static_cast<int>((std::max)(1u, m_upscaleFactor));
     const int scaledX = x * scale;
@@ -928,15 +1129,7 @@ void CTexture::Update(int x, int y, int w, int h, unsigned int* data, bool b, in
         uploadPitch = scaledW * static_cast<int>(sizeof(unsigned int));
     }
 
-    if (!GetRenderDevice().UpdateTextureResource(this, scaledX, scaledY, scaledW, scaledH, uploadData, b, uploadPitch)) {
-        return;
-    }
-    const unsigned int contentRight = static_cast<unsigned int>((std::max)(0, scaledX + scaledW));
-    const unsigned int contentBottom = static_cast<unsigned int>((std::max)(0, scaledY + scaledH));
-    m_updateWidth = (std::max)(m_updateWidth, contentRight);
-    m_updateHeight = (std::max)(m_updateHeight, contentBottom);
-    m_surfaceUpdateWidth = m_updateWidth;
-    m_surfaceUpdateHeight = m_updateHeight;
+    UploadPixels(*this, scaledX, scaledY, scaledW, scaledH, uploadData, b, uploadPitch);
 }
 
 void CTexture::UpdateSprite(int a, int b, int c, int d, SprImg& img, unsigned int* pal) { (void)a; (void)b; (void)c; (void)d; (void)img; (void)pal; }

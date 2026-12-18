@@ -167,6 +167,13 @@ endif()
 add_subdirectory(src/core)
 add_subdirectory(src/cipher)
 add_subdirectory(src/network)
+# Only the block codec is needed for the local texture cache.
+include(FetchContent)
+FetchContent_Declare(map_lz4
+    URL https://codeload.github.com/lz4/lz4/tar.gz/refs/tags/v1.10.0
+    URL_HASH SHA256=537512904744b35e232912055ccf8ec66d768639ff3abe5788d90d792ec5f48b
+)
+FetchContent_MakeAvailable(map_lz4)
 add_subdirectory(src/res)
 add_subdirectory(src/audio)
 add_subdirectory(src/input)
@@ -255,6 +262,9 @@ if(DEFINED DX7_INCLUDE)
     target_link_directories(open_midgard PRIVATE ${DX7_LIBDIR})
 endif()
 
+add_custom_command(TARGET open_midgard POST_BUILD
+    COMMAND ${CMAKE_COMMAND} -E copy_if_different "${map_lz4_SOURCE_DIR}/lib/LICENSE"
+            "$<TARGET_FILE_DIR:open_midgard>/LICENSE-lz4.txt")
 ro_add_qt_runtime_deploy(open_midgard "$<TARGET_FILE_DIR:open_midgard>")
 
 if(RO_ENABLE_DEV_DEPLOY)
@@ -263,6 +273,8 @@ if(RO_ENABLE_DEV_DEPLOY)
                 -DRO_SRC="$<TARGET_FILE:open_midgard>"
                 -DRO_DST="D:/Spel/OldRO/open-midgard.exe"
                 -P "${CMAKE_CURRENT_SOURCE_DIR}/cmake/BestEffortCopy.cmake"
+        COMMAND ${CMAKE_COMMAND} -E copy_if_different "${map_lz4_SOURCE_DIR}/lib/LICENSE"
+                "D:/Spel/OldRO/LICENSE-lz4.txt"
         COMMENT "Copying executable to local OldRO folder"
     )
     ro_add_qt_runtime_deploy(open_midgard "D:/Spel/OldRO")
@@ -375,6 +387,12 @@ if(RO_BUILD_PACKET_REPLAY_TESTS)
     set_tests_properties(packet_compass_checks PROPERTIES TIMEOUT 30
         ENVIRONMENT "OPEN_MIDGARD_DATA_DIR=${CMAKE_CURRENT_BINARY_DIR}/packet-compass-settings")
     add_test(NAME packet_npc_dialogue_actions_checks COMMAND packet_stream_replay_checks --npc-dialogue-actions-only)
+    add_test(NAME packet_trade_checks COMMAND packet_stream_replay_checks --trade-only)
+    set_tests_properties(packet_trade_checks PROPERTIES TIMEOUT 60
+        ENVIRONMENT "OPEN_MIDGARD_DATA_DIR=${CMAKE_CURRENT_BINARY_DIR}/packet-trade-settings")
+    add_test(NAME packet_npc_shop_checks COMMAND packet_stream_replay_checks --npc-shop-only)
+    set_tests_properties(packet_npc_shop_checks PROPERTIES TIMEOUT 60
+        ENVIRONMENT "OPEN_MIDGARD_DATA_DIR=${CMAKE_CURRENT_BINARY_DIR}/packet-npc-shop-settings")
     add_test(NAME packet_guild_departure_checks COMMAND packet_stream_replay_checks --guild-departure-only)
     add_test(NAME packet_guild_member_presence_01f2_checks COMMAND packet_stream_replay_checks --guild-member-presence-only)
     add_test(NAME packet_guild_join_presence_016d_checks COMMAND packet_stream_replay_checks --guild-join-presence-only)
@@ -715,6 +733,10 @@ if(RO_BUILD_PACKET_REPLAY_TESTS)
             "${CMAKE_CURRENT_BINARY_DIR}/packet-standing-resurrection-renders" "standing-resurrection")
         set_tests_properties(packet_standing_resurrection_render_checks PROPERTIES TIMEOUT 60
             ENVIRONMENT "OPEN_MIDGARD_DATA_DIR=${CMAKE_CURRENT_BINARY_DIR}/packet-standing-resurrection-settings;QT_QPA_PLATFORM_PLUGIN_PATH=${RO_PACKET_QT_PREFIX}/plugins/platforms")
+        add_test(NAME packet_qt_sync_checks COMMAND packet_item_render_checks
+            "${CMAKE_CURRENT_BINARY_DIR}/packet-qt-sync-renders" "sync-benchmark")
+        set_tests_properties(packet_qt_sync_checks PROPERTIES TIMEOUT 60
+            ENVIRONMENT "OPEN_MIDGARD_DATA_DIR=${CMAKE_CURRENT_BINARY_DIR}/packet-qt-sync-settings;QT_QPA_PLATFORM_PLUGIN_PATH=${RO_PACKET_QT_PREFIX}/plugins/platforms")
         add_test(NAME packet_chat_state_render_checks COMMAND packet_item_render_checks
             "${CMAKE_CURRENT_BINARY_DIR}/packet-chat-state-renders" "chat-state")
         set_tests_properties(packet_chat_state_render_checks PROPERTIES TIMEOUT 60

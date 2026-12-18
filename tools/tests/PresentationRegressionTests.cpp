@@ -1,3 +1,4 @@
+#include "world/CursorSnap.h"
 #include <algorithm>
 #include <cassert>
 #include <cmath>
@@ -47,18 +48,40 @@ namespace ground {
 struct vector3d { float x=0,y=0,z=0; };
 using LONG=long;
 struct RECT { LONG left=0,top=0,right=0,bottom=0; };
-struct matrix {};
+struct matrix { float m[4][4]{}; };
+bool EqualRect(const RECT* a,const RECT* b) {
+    return a->left==b->left && a->right==b->right && a->top==b->top && a->bottom==b->bottom;
+}
 struct tlvertex3d { float x=0,y=0,z=0; };
 struct Attr { float GetHeight(float,float) { return -20; } } attr;
 struct World { Attr* m_attr=&attr; } g_world;
-int g_renderer=0;
-bool ProjectPoint(int,const matrix&,vector3d p,tlvertex3d* out) {
-    *out={p.x,p.z+p.y,0.5f}; return true;
+struct Renderer {
+    unsigned m_curFrame=0;
+    int m_xoffset=0,m_yoffset=0;
+    float m_hpc=1,m_vpc=1,m_screenXFactor=1;
+} g_renderer;
+int projections=0;
+bool ProjectPoint(const Renderer& renderer,const matrix& view,vector3d p,tlvertex3d* out) {
+    ++projections;
+    *out={p.x+view.m[3][0]+renderer.m_xoffset,p.z+p.y,0.5f}; return true;
 }
 constexpr float kGroundItemScreenScale=1.6f;
 u32 now=0;
 u32 timeGetTime() { return now; }
 struct CItem {
+    struct ScreenProjection {
+        bool valid = false;
+        unsigned frame;
+        matrix view;
+        vector3d position;
+        int offsetX, offsetY, width, height, anchorX, anchorY;
+        float hpc, vpc, screenScale;
+        RECT opaque, rect;
+        ro::cursor::PickRect pick;
+        int centerX;
+        float depth;
+    };
+    mutable ScreenProjection m_projection{};
     vector3d m_pos{100,999,200};
     int m_isVisible=1,m_billboardTextureWidth=100,m_billboardTextureHeight=100,
         m_billboardAnchorX=50,m_billboardAnchorY=50;
@@ -79,6 +102,17 @@ void check() {
     assert(GetGroundItemScreenRect(view,item,&rect,&x,&top,&label,&depth));
     assert(x==100 && top==148 && label==148);
     assert(rect.left==84 && rect.right==116 && rect.bottom==188);
+    assert(GetGroundItemScreenRect(view,item,nullptr,&x,nullptr,&label,nullptr));
+    assert(projections==1 && x==100 && label==148 && item.m_projection.pick.left==83);
+    g_renderer.m_screenXFactor=2;
+    assert(GetGroundItemScreenRect(view,item,&rect,&x,&top,&label,&depth));
+    assert(item.m_projection.pick.left==66);
+    view.m[3][0]=10;
+    assert(GetGroundItemScreenRect(view,item,&rect,&x,&top,&label,&depth) && x==110);
+    g_renderer.m_xoffset=-10;
+    assert(GetGroundItemScreenRect(view,item,&rect,&x,&top,&label,&depth) && x==100);
+    ++g_renderer.m_curFrame;
+    assert(GetGroundItemScreenRect(view,item,&rect,&x,&top,&label,&depth) && projections==5);
     now = static_cast<u32>(-100);
     item.TriggerDropAnimation();
     assert(item.GetBillboardPosition().y == -35.0f);

@@ -1,4 +1,7 @@
+#include <memory>
+#include <type_traits>
 #include "RenderDevice.h"
+#include "TextureCopy.h"
 
 #include "Device.h"
 #include "D3dutil.h"
@@ -9,6 +12,7 @@
 #include "platform/WindowsCompat.h"
 #include "qtui/QtPlatformWindow.h"
 #include "render/Renderer.h"
+#include "render/SceneBatch.h"
 #include "res/Texture.h"
 #include "world/World.h"
 #include "world/GameActor.h"
@@ -86,6 +90,12 @@ constexpr std::uint64_t kVulkanPerfLogIntervalFrames = 120ull;
 
 struct VulkanPerfStats {
     std::uint64_t presentedFrames = 0;
+    std::uint64_t gpuSamples = 0, draws = 0, pipelineBinds = 0, descriptorBinds = 0;
+    std::uint64_t vertexBytes = 0, indexBytes = 0, vertexBinds = 0, indexBinds = 0;
+    struct PassStats { std::uint64_t draws = 0, bytes = 0; };
+    PassStats passes[static_cast<size_t>(ro::scene::Pass::Count)]{};
+    double gpuMs = 0.0, peakGpuMs = 0.0;
+    double peakFenceMs = 0.0, peakAcquireMs = 0.0, peakSubmitMs = 0.0, peakPresentMs = 0.0;
     double frameFenceWaitMs = 0.0;
     double frameReleaseTransferMs = 0.0;
     double frameResetFenceMs = 0.0;
@@ -105,7 +115,9 @@ struct VulkanPerfStats {
     double textureMapCopyMs = 0.0;
     std::uint64_t immediateCommandBuffers = 0;
     double immediateFrameFenceWaitMs = 0.0;
-    double immediateFenceWaitMs = 0.0;
+    double peakImmediateWaitMs = 0.0;
+    unsigned batchedUploads = 0;
+    unsigned mapSlices = 0, mapDedicated = 0, mapBatches = 0;
     double immediateSubmitWaitMs = 0.0;
     std::uint64_t immediateDetailedLogs = 0;
 };
@@ -119,13 +131,38 @@ void MaybeLogVulkanPerfStats()
         return;
     }
 
+    // GPU times are sampled only after the normal in-flight fence.
+    if (DebugLogEnabled(DebugLogPerformance)) {
+        const auto& v = g_vulkanPerfStats;
+        const double n = static_cast<double>(v.presentedFrames);
+        const auto& p = v.passes;
+        DbgLog("[VulkanPassPerf] draws/vertexBytes opaque=%.1f/%.0f ground=%.1f/%.0f actors=%.1f/%.0f alphaEffects=%.1f/%.0f overlay=%.1f/%.0f\n",
+            p[0].draws/n, p[0].bytes/n, p[1].draws/n, p[1].bytes/n, p[2].draws/n, p[2].bytes/n,
+            p[3].draws/n, p[3].bytes/n, p[4].draws/n, p[4].bytes/n);
+        if (v.mapSlices || v.mapDedicated)
+            DbgLog("[ViewPerfHiRes] mapUploads pooled=%u dedicated=%u submissions=%u stageAlloc=%.3fms stageCopy=%.3fms\n",
+                   v.mapSlices, v.mapDedicated, v.mapBatches, v.textureStageAllocMs, v.textureMapCopyMs);
+        DbgLog("[VulkanUploadPerf] bytes/frame vertices=%.1f indices=%.1f binds/frame vertices=%.1f indices=%.1f\n",
+            v.vertexBytes / n, v.indexBytes / n, v.vertexBinds / n, v.indexBinds / n);
+        DbgLog("[ViewPerfHiRes] GPU samples=%llu avg=%.3fms peak=%.3fms sceneDraws/frame=%.1f pipelineBinds/frame=%.1f descriptorBinds/frame=%.1f\n",
+            static_cast<unsigned long long>(v.gpuSamples), v.gpuSamples ? v.gpuMs / v.gpuSamples : 0.0,
+            v.peakGpuMs, v.draws / n, v.pipelineBinds / n, v.descriptorBinds / n);
+        DbgLog("[ViewPerfHiRes] Vulkan avg/peak ms fence=%.3f/%.3f acquire=%.3f/%.3f submit=%.3f/%.3f present=%.3f/%.3f uploads=%llu immediateWaitTotal=%.3fms immediateBuffers=%llu batchedUploads=%u frameWaitTotal=%.3fms submitWaitTotal=%.3fms peakSubmitWait=%.3fms\n",
+            v.frameFenceWaitMs / n, v.peakFenceMs, v.frameAcquireImageMs / n, v.peakAcquireMs,
+            v.presentSubmitMs / n, v.peakSubmitMs, v.presentQueuePresentMs / n, v.peakPresentMs,
+            static_cast<unsigned long long>(v.textureUploads),
+            v.immediateFrameFenceWaitMs + v.immediateSubmitWaitMs,
+            static_cast<unsigned long long>(v.immediateCommandBuffers), v.batchedUploads,
+            v.immediateFrameFenceWaitMs, v.immediateSubmitWaitMs, v.peakImmediateWaitMs);
+    }
+#if RO_LOG_VULKAN_STATS
     const double frameCount = static_cast<double>((std::max)(std::uint64_t{1}, g_vulkanPerfStats.presentedFrames));
     const double backBufferUploads = static_cast<double>((std::max)(std::uint64_t{1}, g_vulkanPerfStats.backBufferUploads));
     const double textureUploads = static_cast<double>((std::max)(std::uint64_t{1}, g_vulkanPerfStats.textureUploads));
     const double immediateCount = static_cast<double>((std::max)(std::uint64_t{1}, g_vulkanPerfStats.immediateCommandBuffers));
 
     DbgLog(
-        "[Render][VulkanPerf] frames=%llu frameWait=%.3fms release=%.3fms resetFence=%.3fms resetDesc=%.3fms acquire=%.3fms resetCmd=%.3fms beginCmd=%.3fms submit=%.3fms present=%.3fms backUploads=%llu upload=%.3fms stage=%.3fms mapcopy=%.3fms texUploads=%llu upload=%.3fms stage=%.3fms mapcopy=%.3fms immediate=%llu frameWait=%.3fms fenceWait=%.3fms submitWait=%.3fms\n",
+        "[Render][VulkanPerf] frames=%llu frameWait=%.3fms release=%.3fms resetFence=%.3fms resetDesc=%.3fms acquire=%.3fms resetCmd=%.3fms beginCmd=%.3fms submit=%.3fms present=%.3fms backUploads=%llu upload=%.3fms stage=%.3fms mapcopy=%.3fms texUploads=%llu upload=%.3fms stage=%.3fms mapcopy=%.3fms immediate=%llu frameWait=%.3fms peakSubmitWait=%.3fms submitWait=%.3fms\n",
         static_cast<unsigned long long>(g_vulkanPerfStats.presentedFrames),
         g_vulkanPerfStats.frameFenceWaitMs / frameCount,
         g_vulkanPerfStats.frameReleaseTransferMs / frameCount,
@@ -146,9 +183,10 @@ void MaybeLogVulkanPerfStats()
         g_vulkanPerfStats.textureMapCopyMs / textureUploads,
         static_cast<unsigned long long>(g_vulkanPerfStats.immediateCommandBuffers),
         g_vulkanPerfStats.immediateFrameFenceWaitMs / immediateCount,
-        g_vulkanPerfStats.immediateFenceWaitMs / immediateCount,
+        g_vulkanPerfStats.peakImmediateWaitMs,
         g_vulkanPerfStats.immediateSubmitWaitMs / immediateCount);
 
+#endif
     g_vulkanPerfStats = VulkanPerfStats{};
 }
 #endif
@@ -289,6 +327,7 @@ PFN_vkCreateFence vkCreateFence = nullptr;
 PFN_vkDestroyFence vkDestroyFence = nullptr;
 PFN_vkResetFences vkResetFences = nullptr;
 PFN_vkWaitForFences vkWaitForFences = nullptr;
+PFN_vkGetFenceStatus vkGetFenceStatus = nullptr;
 PFN_vkCreateSemaphore vkCreateSemaphore = nullptr;
 PFN_vkDestroySemaphore vkDestroySemaphore = nullptr;
 PFN_vkCreateImageView vkCreateImageView = nullptr;
@@ -486,6 +525,7 @@ bool LoadVulkanDeviceFunctions(VkDevice device)
     vkCreateFence = reinterpret_cast<PFN_vkCreateFence>(vkGetDeviceProcAddr(device, "vkCreateFence"));
     vkDestroyFence = reinterpret_cast<PFN_vkDestroyFence>(vkGetDeviceProcAddr(device, "vkDestroyFence"));
     vkResetFences = reinterpret_cast<PFN_vkResetFences>(vkGetDeviceProcAddr(device, "vkResetFences"));
+    vkGetFenceStatus = reinterpret_cast<PFN_vkGetFenceStatus>(vkGetDeviceProcAddr(device, "vkGetFenceStatus"));
     vkWaitForFences = reinterpret_cast<PFN_vkWaitForFences>(vkGetDeviceProcAddr(device, "vkWaitForFences"));
     vkCreateSemaphore = reinterpret_cast<PFN_vkCreateSemaphore>(vkGetDeviceProcAddr(device, "vkCreateSemaphore"));
     vkDestroySemaphore = reinterpret_cast<PFN_vkDestroySemaphore>(vkGetDeviceProcAddr(device, "vkDestroySemaphore"));
@@ -736,6 +776,19 @@ void ReleaseTextureMembers(CTexture* texture)
 }
 
 #if RO_HAS_VULKAN
+// Only optimal-tiled, cached animation frames share these pages. Each image
+// owns a distinct aligned range until its deferred destruction completes.
+struct BillboardMemoryPage {
+    VkDevice device;
+    VkDeviceMemory memory;
+    uint32_t type;
+    VkDeviceSize next = 0;
+    BillboardMemoryPage(VkDevice d, uint32_t t) : device(d), memory(VK_NULL_HANDLE), type(t) {}
+    ~BillboardMemoryPage() {
+        if (memory) vkFreeMemory(device, memory, nullptr);
+    }
+};
+
 class VulkanTextureHandle final : public IUnknown {
 public:
     VulkanTextureHandle(VkDevice device, uint32_t width, uint32_t height)
@@ -793,6 +846,7 @@ public:
     uint32_t m_height;
     VkImage m_image;
     VkDeviceMemory m_memory;
+    std::shared_ptr<BillboardMemoryPage> m_page;
     VkImageView m_view;
     VkImageLayout m_layout;
 
@@ -5219,6 +5273,14 @@ X11SoftwarePresentApi& GetX11SoftwarePresentApi()
 
 class VulkanRenderDevice final : public IRenderDevice {
 public:
+    bool PriorFrameBusy() const {
+#if RO_HAS_VULKAN
+        return m_device && !m_frameBegun && m_inFlightFence && vkGetFenceStatus &&
+            vkGetFenceStatus(m_device, m_inFlightFence) == VK_NOT_READY;
+#else
+        return false;
+#endif
+    }
 #if RO_HAS_VULKAN
     VulkanRenderDevice()
         : m_hwnd(nullptr), m_renderWidth(0), m_renderHeight(0),
@@ -5422,11 +5484,15 @@ public:
     {
         if (m_device != VK_NULL_HANDLE) {
             vkDeviceWaitIdle(m_device);
+            if (m_gpuTimer.pool) m_gpuTimer.destroy(m_device, m_gpuTimer.pool, nullptr);
         }
+        m_gpuTimer = {};
 
         DiscardPendingImmediateUploadBatch();
 
         ReleaseUploadPages(m_textureUploadPages);
+        ReleaseUploadPages(m_recordingMapPages);
+        ReleaseUploadPages(m_submittedMapPages);
         ReleaseUploadPages(m_vertexUploadPages);
         ReleaseUploadPages(m_indexUploadPages);
         ReleaseAllTrackedTextures();
@@ -5464,6 +5530,7 @@ public:
 // On non-Windows Qt, the vulkan states are owned by Qt so don't destroy them here
 #if RO_PLATFORM_WINDOWS || !RO_ENABLE_QT6_UI
         if (m_device != VK_NULL_HANDLE) {
+            m_billboardPage.reset();
             vkDestroyDevice(m_device, nullptr);
             m_device = VK_NULL_HANDLE;
         }
@@ -5608,8 +5675,9 @@ public:
         // Opt-in GPU fixture capture. WSL's X server has no DRI3, so Vulkan present
         // never reaches the window and the same readback is copied in with XPutImage.
         VkBuffer captureBuffer=VK_NULL_HANDLE;VkDeviceMemory captureMemory=VK_NULL_HANDLE;
-        const char* capturePath=std::getenv("RO_HEAL_PREVIEW_OUT");
-        const bool wantCapture = capturePath && m_fixtureCaptureSupported;
+        const char* capturePath = std::getenv(ro::scene::referenceCapture
+            ? "RO_HEAL_PREVIEW_REFERENCE_OUT" : "RO_HEAL_PREVIEW_OUT");
+        const bool wantCapture = capturePath && m_fixtureCaptureSupported && !std::getenv("RO_HEAL_PREVIEW_BENCH");
         const auto releaseCapture=[&] {
             if(captureBuffer!=VK_NULL_HANDLE)vkDestroyBuffer(m_device,captureBuffer,nullptr);
             if(captureMemory!=VK_NULL_HANDLE)vkFreeMemory(m_device,captureMemory,nullptr);
@@ -5634,6 +5702,8 @@ public:
             vkCmdCopyImageToBuffer(GetCurrentCommandBuffer(),m_swapChainImages[m_currentImageIndex],VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL,readbackBuffer,1,&copy);
             TransitionCurrentSwapChainImage(VK_IMAGE_LAYOUT_PRESENT_SRC_KHR,0,VK_PIPELINE_STAGE_BOTTOM_OF_PIPE_BIT);
         }
+        if (m_gpuTimer.recording)
+            m_gpuTimer.write(GetCurrentCommandBuffer(), VK_PIPELINE_STAGE_BOTTOM_OF_PIPE_BIT, m_gpuTimer.pool, 1);
         const VkResult endResult = vkEndCommandBuffer(GetCurrentCommandBuffer());
         if (endResult != VK_SUCCESS) {
             releaseCapture();
@@ -5645,8 +5715,8 @@ public:
 
         // Reacquiring this image orders reuse of its previous presentation wait.
         const VkSemaphore renderFinished = m_renderFinishedSemaphores[m_currentImageIndex];
-        const VkPipelineStageFlags waitStage = m_backBufferUploaded
-            ? VK_PIPELINE_STAGE_TRANSFER_BIT : VK_PIPELINE_STAGE_COLOR_ATTACHMENT_OUTPUT_BIT;
+        // The first swapchain use can also be the scaled scene blit.
+        const VkPipelineStageFlags waitStage = VK_PIPELINE_STAGE_TRANSFER_BIT | VK_PIPELINE_STAGE_COLOR_ATTACHMENT_OUTPUT_BIT;
         VkSubmitInfo submitInfo{};
         submitInfo.sType = VK_STRUCTURE_TYPE_SUBMIT_INFO;
         submitInfo.waitSemaphoreCount = 1;
@@ -5660,7 +5730,9 @@ public:
 
         const double submitStartMs = VulkanNowMs();
         VkResult result = vkQueueSubmit(m_graphicsQueue, 1, &submitInfo, m_inFlightFence);
-        g_vulkanPerfStats.presentSubmitMs += VulkanNowMs() - submitStartMs;
+        const double elapsedSubmitMs = VulkanNowMs() - submitStartMs;
+        g_vulkanPerfStats.presentSubmitMs += elapsedSubmitMs;
+        g_vulkanPerfStats.peakSubmitMs = (std::max)(g_vulkanPerfStats.peakSubmitMs, elapsedSubmitMs);
         if (result != VK_SUCCESS) {
             releaseCapture();
             DbgError("[Render][Vulkan] vkQueueSubmit failed: %d\n", static_cast<int>(result));
@@ -5669,6 +5741,7 @@ public:
             return -1;
         }
 
+        m_gpuTimer.pending = m_gpuTimer.recording;
         if (readbackBuffer != VK_NULL_HANDLE) {
             vkWaitForFences(m_device,1,&m_inFlightFence,VK_TRUE,UINT64_MAX);void* pixels=nullptr;
             if (vkMapMemory(m_device,readbackMemory,0,captureBytes,0,&pixels)==VK_SUCCESS) {
@@ -5698,7 +5771,9 @@ public:
         presentInfo.pImageIndices = &m_currentImageIndex;
         const double presentStartMs = VulkanNowMs();
         result = vkQueuePresentKHR(m_presentQueue, &presentInfo);
-        g_vulkanPerfStats.presentQueuePresentMs += VulkanNowMs() - presentStartMs;
+        const double elapsedPresentMs = VulkanNowMs() - presentStartMs;
+        g_vulkanPerfStats.presentQueuePresentMs += elapsedPresentMs;
+        g_vulkanPerfStats.peakPresentMs = (std::max)(g_vulkanPerfStats.peakPresentMs, elapsedPresentMs);
 
         m_frameBegun = false;
         m_pendingDepthClear = false;
@@ -5706,9 +5781,7 @@ public:
 
         if (result == VK_ERROR_OUT_OF_DATE_KHR || result == VK_SUBOPTIMAL_KHR) {
             g_vulkanPerfStats.presentedFrames += 1;
-#if RO_LOG_VULKAN_STATS
             MaybeLogVulkanPerfStats();
-#endif
             ResizeSwapChain();
             return 0;
         }
@@ -5723,9 +5796,7 @@ public:
         }
 
         g_vulkanPerfStats.presentedFrames += 1;
-#if RO_LOG_VULKAN_STATS
         MaybeLogVulkanPerfStats();
-#endif
         return vertSync ? 1 : 0;
     }
 
@@ -6103,7 +6174,7 @@ public:
 
         VulkanTextureHandle* textureHandle = CreateTextureHandle(
             static_cast<uint32_t>((std::max)(1u, surfaceWidth)),
-            static_cast<uint32_t>((std::max)(1u, surfaceHeight)));
+            static_cast<uint32_t>((std::max)(1u, surfaceHeight)), texture->m_cachedBillboard);
         if (!textureHandle) {
             return false;
         }
@@ -6182,6 +6253,8 @@ private:
     static VkAccessFlags AccessMaskForImageLayout(VkImageLayout layout)
     {
         switch (layout) {
+        case VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL:
+            return VK_ACCESS_TRANSFER_READ_BIT;
         case VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL:
             return VK_ACCESS_TRANSFER_WRITE_BIT;
 
@@ -6203,6 +6276,7 @@ private:
     static VkPipelineStageFlags PipelineStageForImageLayout(VkImageLayout layout)
     {
         switch (layout) {
+        case VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL:
         case VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL:
             return VK_PIPELINE_STAGE_TRANSFER_BIT;
 
@@ -6239,6 +6313,8 @@ private:
         barrier.sType = VK_STRUCTURE_TYPE_IMAGE_MEMORY_BARRIER;
         barrier.srcAccessMask = AccessMaskForImageLayout(oldLayout);
         barrier.dstAccessMask = dstAccessMask;
+        if (newLayout == VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL)
+            barrier.dstAccessMask |= VK_ACCESS_COLOR_ATTACHMENT_READ_BIT;
         barrier.oldLayout = oldLayout;
         barrier.newLayout = newLayout;
         barrier.srcQueueFamilyIndex = VK_QUEUE_FAMILY_IGNORED;
@@ -6251,7 +6327,11 @@ private:
         barrier.subresourceRange.layerCount = 1;
         vkCmdPipelineBarrier(
             GetCurrentCommandBuffer(),
-            PipelineStageForImageLayout(oldLayout),
+            // Chain the acquire semaphore wait into the first layout
+            // transition. Captures read the stored color before presentation.
+            oldLayout == VK_IMAGE_LAYOUT_UNDEFINED || oldLayout == VK_IMAGE_LAYOUT_PRESENT_SRC_KHR
+                ? VK_PIPELINE_STAGE_COLOR_ATTACHMENT_OUTPUT_BIT | VK_PIPELINE_STAGE_TRANSFER_BIT
+                : PipelineStageForImageLayout(oldLayout),
             dstStageMask,
             0,
             0, nullptr,
@@ -6337,6 +6417,7 @@ private:
         // Post-processing uses another pipeline layout on this command buffer.
         m_lastDrawPipeline = VK_NULL_HANDLE;
         m_lastDrawSet = VK_NULL_HANDLE;
+        m_drawConstantsValid = false;
         vkCmdBindPipeline(commandBuffer, VK_PIPELINE_BIND_POINT_GRAPHICS, pipeline);
         vkCmdBindDescriptorSets(commandBuffer, VK_PIPELINE_BIND_POINT_GRAPHICS, m_postPipelineLayout, 0, 1, &descriptorSet, 0, nullptr);
         vkCmdPushConstants(commandBuffer, m_postPipelineLayout, VK_SHADER_STAGE_FRAGMENT_BIT,
@@ -7136,7 +7217,48 @@ private:
         return true;
     }
 
-    VulkanTextureHandle* CreateTextureHandle(uint32_t width, uint32_t height)
+    // A weak cursor keeps an empty cache from retaining device memory.
+    std::weak_ptr<BillboardMemoryPage> m_billboardPage;
+    unsigned m_billboardPages = 0, m_billboardImages = 0;
+
+    bool BindBillboardMemory(VulkanTextureHandle& texture, const VkMemoryRequirements& req,
+                             VkMemoryAllocateInfo alloc)
+    {
+        constexpr VkDeviceSize pageSize = 2u << 20;
+        if (!req.alignment || !req.size || req.size > pageSize / 2) return false;
+        auto page = m_billboardPage.lock();
+        VkDeviceSize offset = 0;
+        if (page && page->device == m_device && page->type == alloc.memoryTypeIndex) {
+            offset = (page->next + req.alignment - 1) & ~(req.alignment - 1);
+            if (offset > pageSize - req.size) page.reset();
+        } else {
+            page.reset();
+        }
+        if (!page) {
+            try {
+                page = std::make_shared<BillboardMemoryPage>(m_device, alloc.memoryTypeIndex);
+            } catch (const std::bad_alloc&) {
+                return false;
+            }
+            alloc.allocationSize = pageSize;
+            VkDeviceMemory memory = VK_NULL_HANDLE;
+            if (vkAllocateMemory(m_device, &alloc, nullptr, &memory) != VK_SUCCESS) return false;
+            page->memory = memory;
+            offset = 0;
+            ++m_billboardPages;
+        }
+        if (vkBindImageMemory(m_device, texture.m_image, page->memory, offset) != VK_SUCCESS)
+            return false;
+        page->next = offset + req.size;
+        texture.m_page = page;
+        m_billboardPage = page;
+        ++m_billboardImages;
+        if ((m_billboardImages == 1 || m_billboardImages % 64 == 0) && DebugLogEnabled(DebugLogPerformance))
+            DbgAlways("[BillboardMemoryPerf] images=%u pages=%u\n", m_billboardImages, m_billboardPages);
+        return true;
+    }
+
+    VulkanTextureHandle* CreateTextureHandle(uint32_t width, uint32_t height, bool billboard = false)
     {
         VulkanTextureHandle* textureHandle = new VulkanTextureHandle(m_device, width, height);
 
@@ -7175,18 +7297,20 @@ private:
             return nullptr;
         }
 
-        result = vkAllocateMemory(m_device, &allocInfo, nullptr, &textureHandle->m_memory);
-        if (result != VK_SUCCESS) {
-            m_bootstrap.initHr = static_cast<int>(result);
-            textureHandle->Release();
-            return nullptr;
-        }
+        if (!billboard || !BindBillboardMemory(*textureHandle, memoryRequirements, allocInfo)) {
+            result = vkAllocateMemory(m_device, &allocInfo, nullptr, &textureHandle->m_memory);
+            if (result != VK_SUCCESS) {
+                m_bootstrap.initHr = static_cast<int>(result);
+                textureHandle->Release();
+                return nullptr;
+            }
 
-        result = vkBindImageMemory(m_device, textureHandle->m_image, textureHandle->m_memory, 0);
-        if (result != VK_SUCCESS) {
-            m_bootstrap.initHr = static_cast<int>(result);
-            textureHandle->Release();
-            return nullptr;
+            result = vkBindImageMemory(m_device, textureHandle->m_image, textureHandle->m_memory, 0);
+            if (result != VK_SUCCESS) {
+                m_bootstrap.initHr = static_cast<int>(result);
+                textureHandle->Release();
+                return nullptr;
+            }
         }
 
         VkImageViewCreateInfo viewInfo{};
@@ -7215,7 +7339,7 @@ private:
             return false;
         }
 
-        if (m_pendingImmediateUploadCommandBuffer != VK_NULL_HANDLE) {
+        if (m_pendingImmediateUploadCommandBuffer != VK_NULL_HANDLE || m_submittedUploads != VK_NULL_HANDLE) {
             if (!FlushPendingImmediateUploadBatch()) {
                 return false;
             }
@@ -7234,24 +7358,17 @@ private:
             ReleasePendingTransferResources();
         }
 
-        const double immediateFenceWaitStartMs = VulkanNowMs();
-        VkResult result = vkWaitForFences(m_device, 1, &m_immediateFence, VK_TRUE, UINT64_MAX);
-        g_vulkanPerfStats.immediateFenceWaitMs += VulkanNowMs() - immediateFenceWaitStartMs;
-        if (result != VK_SUCCESS) {
-            m_bootstrap.initHr = static_cast<int>(result);
-            return false;
-        }
-        result = vkResetFences(m_device, 1, &m_immediateFence);
-        if (result != VK_SUCCESS) {
-            m_bootstrap.initHr = static_cast<int>(result);
-            return false;
-        }
+        return AllocateImmediateCommands(outCommandBuffer);
+    }
+
+    bool AllocateImmediateCommands(VkCommandBuffer* outCommandBuffer)
+    {
         VkCommandBufferAllocateInfo allocInfo{};
         allocInfo.sType = VK_STRUCTURE_TYPE_COMMAND_BUFFER_ALLOCATE_INFO;
         allocInfo.commandPool = m_immediateCommandPool;
         allocInfo.level = VK_COMMAND_BUFFER_LEVEL_PRIMARY;
         allocInfo.commandBufferCount = 1;
-        result = vkAllocateCommandBuffers(m_device, &allocInfo, outCommandBuffer);
+        VkResult result = vkAllocateCommandBuffers(m_device, &allocInfo, outCommandBuffer);
         if (result != VK_SUCCESS) {
             m_bootstrap.initHr = static_cast<int>(result);
             return false;
@@ -7271,13 +7388,14 @@ private:
         return true;
     }
 
-    bool EndImmediateCommandBuffer(VkCommandBuffer commandBuffer)
+    bool EndImmediateCommandBuffer(VkCommandBuffer commandBuffer, bool deferWait = false)
     {
         if (commandBuffer == VK_NULL_HANDLE) {
             return false;
         }
 
         VkResult result = vkEndCommandBuffer(commandBuffer);
+        if (result == VK_SUCCESS) result = vkResetFences(m_device, 1, &m_immediateFence);
         if (result == VK_SUCCESS) {
             VkSubmitInfo submitInfo{};
             submitInfo.sType = VK_STRUCTURE_TYPE_SUBMIT_INFO;
@@ -7285,10 +7403,21 @@ private:
             submitInfo.pCommandBuffers = &commandBuffer;
             result = vkQueueSubmit(m_graphicsQueue, 1, &submitInfo, m_immediateFence);
         }
+        if (result == VK_SUCCESS && deferWait) {
+            m_submittedUploads = commandBuffer;
+            return true;
+        }
+        return FinishImmediateCommands(commandBuffer, result);
+    }
+
+    bool FinishImmediateCommands(VkCommandBuffer commandBuffer, VkResult result)
+    {
         if (result == VK_SUCCESS) {
             const double immediateSubmitWaitStartMs = VulkanNowMs();
             result = vkWaitForFences(m_device, 1, &m_immediateFence, VK_TRUE, UINT64_MAX);
-            g_vulkanPerfStats.immediateSubmitWaitMs += VulkanNowMs() - immediateSubmitWaitStartMs;
+            const double waitMs = VulkanNowMs() - immediateSubmitWaitStartMs;
+            g_vulkanPerfStats.immediateSubmitWaitMs += waitMs;
+            g_vulkanPerfStats.peakImmediateWaitMs = (std::max)(g_vulkanPerfStats.peakImmediateWaitMs, waitMs);
         }
         vkFreeCommandBuffers(m_device, m_immediateCommandPool, 1, &commandBuffer);
         if (result != VK_SUCCESS) {
@@ -7299,19 +7428,42 @@ private:
         return true;
     }
 
-    bool FlushPendingImmediateUploadBatch()
+    bool FlushPendingImmediateUploadBatch(bool deferWait = false)
     {
+        // Only one submission may own the immediate fence. While it runs,
+        // new copies use disjoint upload slices and a separate command buffer.
+        if (m_submittedUploads != VK_NULL_HANDLE) {
+            const auto submitted = m_submittedUploads;
+            m_submittedUploads = VK_NULL_HANDLE;
+            if (!FinishImmediateCommands(submitted, VK_SUCCESS)) return false;
+            ResetUploadPageCursors(m_submittedMapPages);
+        }
+        if (m_mapUploadCount) ++g_vulkanPerfStats.mapBatches;
+        m_mapBatchBytes = 0;
+        m_mapUploadCount = 0;
         if (m_pendingImmediateUploadCommandBuffer == VK_NULL_HANDLE) {
             return true;
         }
 
         const VkCommandBuffer commandBuffer = m_pendingImmediateUploadCommandBuffer;
         m_pendingImmediateUploadCommandBuffer = VK_NULL_HANDLE;
-        return EndImmediateCommandBuffer(commandBuffer);
+        if (!EndImmediateCommandBuffer(commandBuffer, deferWait)) return false;
+        // Transfer ownership only after successful submission. With a deferred
+        // wait, the next batch records into the other, already retired bank.
+        if (deferWait) m_recordingMapPages.swap(m_submittedMapPages);
+        else ResetUploadPageCursors(m_recordingMapPages);
+        return true;
     }
 
     void DiscardPendingImmediateUploadBatch()
     {
+        // Shutdown has already waited for the device to become idle.
+        m_mapBatchBytes = 0;
+        if (m_submittedUploads != VK_NULL_HANDLE) {
+            vkFreeCommandBuffers(m_device, m_immediateCommandPool, 1, &m_submittedUploads);
+            m_submittedUploads = VK_NULL_HANDLE;
+        }
+        m_mapUploadCount = 0;
         if (m_pendingImmediateUploadCommandBuffer == VK_NULL_HANDLE) {
             return;
         }
@@ -7333,7 +7485,12 @@ private:
             return true;
         }
 
-        if (!BeginImmediateCommandBuffer(&m_pendingImmediateUploadCommandBuffer)) {
+        if (m_submittedUploads != VK_NULL_HANDLE) {
+            // The first batch retired the previous frame. Do not release
+            // staging resources or reset page cursors until the final flush.
+            ++g_vulkanPerfStats.immediateCommandBuffers;
+            if (!AllocateImmediateCommands(&m_pendingImmediateUploadCommandBuffer)) return false;
+        } else if (!BeginImmediateCommandBuffer(&m_pendingImmediateUploadCommandBuffer)) {
             return false;
         }
 
@@ -7404,14 +7561,43 @@ private:
         VkBuffer stagingBuffer = VK_NULL_HANDLE;
         VkDeviceMemory stagingMemory = VK_NULL_HANDLE;
         const double stageAllocStartMs = VulkanNowMs();
-        // Use the same coherent page allocator as vertex/index uploads. Large
-        // uploads and bursts above 8 MiB retain the dedicated allocation path.
-        constexpr VkDeviceSize pageSize = 2 * 1024 * 1024;
+        const bool isLightmapAtlasUpload = textureHandle != nullptr
+            && textureName != nullptr
+            && std::strncmp(textureName, "__lightmap_atlas_", 17) == 0;
+        const bool isCachedFileTextureUpload = textureHandle != nullptr
+            && textureName != nullptr
+            && (std::strncmp(textureName, "@ck:", 4) == 0 || std::strncmp(textureName, "@bk:", 4) == 0
+                || std::strncmp(textureName, "@mk:", 4) == 0);
+        const bool isBillboardUpload = textureHandle != nullptr
+            && textureName != nullptr
+            && (std::strncmp(textureName, "__actor_billboard__", 19) == 0
+                || std::strncmp(textureName, "__item_billboard__", 18) == 0);
+        // Generated world textures are consumed only by the scene draw,
+        // after BeginFrame flushes the batch. Keep Qt/external targets immediate.
+        constexpr char worldPrefix[] = "__world_sprite__";
+        const bool isGeneratedWorldUpload = textureName
+            && std::strncmp(textureName, worldPrefix, sizeof(worldPrefix) - 1) == 0;
+        const bool batchedImmediate = immediate
+            && !m_frameBegun
+            && !m_renderPassActive
+            && (isLightmapAtlasUpload || isCachedFileTextureUpload || isBillboardUpload || isGeneratedWorldUpload);
+        const bool mapBatch = batchedImmediate && (isCachedFileTextureUpload || isLightmapAtlasUpload);
+        // Keep two bounded banks. Submit by bytes as well as by texture count
+        // so a few upscaled images cannot exhaust staging for an entire map.
+        constexpr VkDeviceSize MiB = 1024 * 1024;
+        if (mapBatch && m_mapBatchBytes && m_mapBatchBytes + uploadSize > 8 * MiB &&
+            !FlushPendingImmediateUploadBatch(true)) return false;
+        const VkDeviceSize pageSize = (mapBatch ? 4 : 2) * MiB;
         VkDeviceSize offset = 0;
         void* mapped = nullptr;
         const bool pooled = uploadSize <= pageSize &&
-            AllocateUploadSlice(m_textureUploadPages, uploadSize, 4, pageSize,
-                VK_BUFFER_USAGE_TRANSFER_SRC_BIT, &mapped, &stagingBuffer, &offset, 4);
+            AllocateUploadSlice(mapBatch ? m_recordingMapPages : m_textureUploadPages,
+                uploadSize, 4, pageSize, VK_BUFFER_USAGE_TRANSFER_SRC_BIT, &mapped,
+                &stagingBuffer, &offset, mapBatch ? 3 : 4);
+        if (mapBatch) {
+            if (pooled) ++g_vulkanPerfStats.mapSlices;
+            else ++g_vulkanPerfStats.mapDedicated;
+        }
         if (!pooled && !CreateStagingBuffer(uploadSize, &stagingBuffer, &stagingMemory)) {
             return false;
         }
@@ -7431,37 +7617,22 @@ private:
             return false;
         }
 
-        // Convert directly into staging memory instead of allocating and copying
-        // another enlarged image for every upload.
-        for (int row = 0; row < h; ++row) {
+        // Tightly packed, already keyed pixels can be copied in one operation.
+        if (srcPitch == size_t(w) * sizeof(unsigned int)) {
+            if (skipColorKey) std::memcpy(mapped, data, static_cast<size_t>(uploadSize));
+            else ro::texture::copyKeyed(static_cast<unsigned*>(mapped), data, size_t(w) * h);
+        } else for (int row = 0; row < h; ++row) {
             const auto* srcRow = reinterpret_cast<const unsigned int*>(reinterpret_cast<const unsigned char*>(data) + static_cast<size_t>(row) * srcPitch);
             auto* dstRow = static_cast<unsigned int*>(mapped) + static_cast<size_t>(row) * w;
             if (skipColorKey) {
                 std::memcpy(dstRow, srcRow, static_cast<size_t>(w) * sizeof(unsigned int));
             } else {
-                for (int col = 0; col < w; ++col) {
-                    const unsigned int pixel = srcRow[col];
-                    dstRow[col] = (pixel & 0x00FFFFFFu) == 0x00FF00FFu ? 0u : pixel;
-                }
+                ro::texture::copyKeyed(dstRow, srcRow, w);
             }
         }
         if (!pooled) vkUnmapMemory(m_device, stagingMemory);
         g_vulkanPerfStats.textureMapCopyMs += VulkanNowMs() - mapCopyStartMs;
 
-        const bool isLightmapAtlasUpload = textureHandle != nullptr
-            && textureName != nullptr
-            && std::strncmp(textureName, "__lightmap_atlas_", 17) == 0;
-        const bool isCachedFileTextureUpload = textureHandle != nullptr
-            && textureName != nullptr
-            && (std::strncmp(textureName, "@ck:", 4) == 0 || std::strncmp(textureName, "@bk:", 4) == 0);
-        const bool isBillboardUpload = textureHandle != nullptr
-            && textureName != nullptr
-            && (std::strncmp(textureName, "__actor_billboard__", 19) == 0
-                || std::strncmp(textureName, "__item_billboard__", 18) == 0);
-        const bool batchedImmediate = immediate
-            && !m_frameBegun
-            && !m_renderPassActive
-            && (isLightmapAtlasUpload || isCachedFileTextureUpload || isBillboardUpload);
         VkCommandBuffer commandBuffer = immediate ? VK_NULL_HANDLE : GetCurrentCommandBuffer();
         if (immediate) {
             const bool beganImmediate = batchedImmediate
@@ -7534,6 +7705,7 @@ private:
 
         textureHandle->m_layout = VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL;
 
+        if (batchedImmediate) ++g_vulkanPerfStats.batchedUploads;
         if (immediate && !batchedImmediate) {
             const bool submitted = EndImmediateCommandBuffer(commandBuffer);
             if (!pooled) {
@@ -7550,6 +7722,12 @@ private:
         if (!pooled) {
             m_pendingReleaseBuffers.push_back(stagingBuffer);
             m_pendingReleaseMemory.push_back(stagingMemory);
+        }
+        // Start large map bursts while the CPU decodes subsequent textures.
+        // Leave small batches and sprite-only uploads on the original path.
+        if (mapBatch) {
+            m_mapBatchBytes += uploadSize;
+            if (++m_mapUploadCount >= 64 && !FlushPendingImmediateUploadBatch(true)) return false;
         }
         g_vulkanPerfStats.textureUploads += 1;
         g_vulkanPerfStats.textureUploadMs += VulkanNowMs() - uploadStartMs;
@@ -7632,6 +7810,11 @@ private:
             return VK_NULL_HANDLE;
         }
 
+        if (!m_descriptorSetCache.empty()) {
+            const auto& recent = m_descriptorSetCache[m_recentDescriptor];
+            if (recent.texture0View == texture0View && recent.texture1View == texture1View &&
+                recent.sampler == sampler) return recent.descriptorSet;
+        }
         // One-based chains keep allocations in the existing reusable vector.
         // Compare all handles on a hit, even when their hashes collide.
         size_t hash = std::hash<VkImageView>{}(texture0View);
@@ -7647,6 +7830,7 @@ private:
             if (entry.texture0View == texture0View
                 && entry.texture1View == texture1View
                 && entry.sampler == sampler) {
+                m_recentDescriptor = size_t(&entry - m_descriptorSetCache.data());
                 return entry.descriptorSet;
             }
         }
@@ -7685,6 +7869,7 @@ private:
         descriptorWrites[2].pImageInfo = &samplerInfo;
         vkUpdateDescriptorSets(m_device, static_cast<uint32_t>(std::size(descriptorWrites)), descriptorWrites, 0, nullptr);
 
+        m_recentDescriptor = m_descriptorSetCache.size();
         m_descriptorSetCache.push_back({ texture0View, texture1View, sampler, descriptorSet, head });
         head = m_descriptorSetCache.size();
         return descriptorSet;
@@ -8099,29 +8284,43 @@ private:
         if (!AllocateVertexBufferSlice(vertexBytes, &vertexMapped, &vertexBuffer, &vertexOffset)) {
             return;
         }
-        std::memcpy(vertexMapped, vertices, static_cast<size_t>(vertexBytes));
-        if (isLightmap) {
-            lmtlvertex3d* mappedVertices = static_cast<lmtlvertex3d*>(vertexMapped);
-            for (DWORD vertexIndex = 0; vertexIndex < vertexCount; ++vertexIndex) {
-                mappedVertices[vertexIndex].vert.y = static_cast<float>(m_renderHeight) - mappedVertices[vertexIndex].vert.y;
+        // Upload heaps may be write-combined. Flip Y from the CPU source
+        // instead of reading back each just-written mapped vertex.
+        const auto upload = [&](const auto* src) {
+            using Vertex = std::remove_cv_t<std::remove_pointer_t<decltype(src)>>;
+            auto* dst = static_cast<Vertex*>(vertexMapped);
+            for (DWORD i = 0; i < vertexCount; ++i) {
+                Vertex v = src[i];
+                if constexpr (std::is_same_v<Vertex, lmtlvertex3d>)
+                    v.vert.y = static_cast<float>(m_renderHeight) - v.vert.y;
+                else
+                    v.y = static_cast<float>(m_renderHeight) - v.y;
+                dst[i] = v;
             }
-        } else {
-            tlvertex3d* mappedVertices = static_cast<tlvertex3d*>(vertexMapped);
-            for (DWORD vertexIndex = 0; vertexIndex < vertexCount; ++vertexIndex) {
-                mappedVertices[vertexIndex].y = static_cast<float>(m_renderHeight) - mappedVertices[vertexIndex].y;
-            }
-        }
+        };
+        if (isLightmap) upload(static_cast<const lmtlvertex3d*>(vertices));
+        else upload(static_cast<const tlvertex3d*>(vertices));
 
         VkBuffer indexBuffer = VK_NULL_HANDLE;
         VkDeviceSize indexOffset = 0;
         const bool hasIndices = drawIndices && drawIndexCount > 0;
         if (hasIndices) {
-            const VkDeviceSize indexBytes = static_cast<VkDeviceSize>(drawIndexCount) * sizeof(unsigned short);
-            void* indexMapped = nullptr;
-            if (!AllocateIndexBufferSlice(indexBytes, &indexMapped, &indexBuffer, &indexOffset)) {
-                return;
+            const bool sharedQuads = drawIndices == ro::scene::quadIndices.data();
+            if (sharedQuads && m_quadIndexPage) {
+                indexBuffer = m_quadIndexPage;
+                indexOffset = m_quadIndexOffset;
+            } else {
+                const VkDeviceSize indexBytes = (sharedQuads ? ro::scene::quadIndices.size() :
+                    drawIndexCount) * sizeof(unsigned short);
+                void* indexMapped = nullptr;
+                if (!AllocateIndexBufferSlice(indexBytes, &indexMapped, &indexBuffer, &indexOffset)) return;
+                std::memcpy(indexMapped, drawIndices, static_cast<size_t>(indexBytes));
+                g_vulkanPerfStats.indexBytes += indexBytes;
+                if (sharedQuads) {
+                    m_quadIndexPage = indexBuffer;
+                    m_quadIndexOffset = indexOffset;
+                }
             }
-            std::memcpy(indexMapped, drawIndices, static_cast<size_t>(indexBytes));
         }
 
         ModernDrawConstants constants{};
@@ -8160,22 +8359,53 @@ private:
             return;
         }
 
+        ++g_vulkanPerfStats.draws;
+        g_vulkanPerfStats.vertexBytes += vertexBytes;
+        auto pass = ro::scene::pass;
+        if (pass == ro::scene::Pass::Effects && m_boundTextures[0] &&
+            std::strncmp(m_boundTextures[0]->m_texName, "__actor_billboard__:", 20) == 0)
+            pass = ro::scene::Pass::Actor;
+        auto& counters = g_vulkanPerfStats.passes[static_cast<size_t>(pass)];
+        ++counters.draws;
+        counters.bytes += vertexBytes;
         if (m_lastDrawPipeline != pipeline) {
+            ++g_vulkanPerfStats.pipelineBinds;
             vkCmdBindPipeline(commandBuffer, VK_PIPELINE_BIND_POINT_GRAPHICS, pipeline);
             m_lastDrawPipeline = pipeline;
         }
         if (m_lastDrawSet != descriptorSet) {
+            ++g_vulkanPerfStats.descriptorBinds;
             vkCmdBindDescriptorSets(commandBuffer, VK_PIPELINE_BIND_POINT_GRAPHICS, m_pipelineLayout, 0, 1, &descriptorSet, 0, nullptr);
             m_lastDrawSet = descriptorSet;
         }
-        vkCmdPushConstants(commandBuffer, m_pipelineLayout, VK_SHADER_STAGE_VERTEX_BIT | VK_SHADER_STAGE_FRAGMENT_BIT,
-            0, static_cast<uint32_t>(sizeof(constants)), &constants);
-        vkCmdBindVertexBuffers(commandBuffer, 0, 1, &vertexBuffer, &vertexOffset);
+        // All world pipelines use m_pipelineLayout. Retain the exact bytes
+        // until a different draw, a post pass, or a new command buffer.
+        if (!m_drawConstantsValid || std::memcmp(&constants, &m_lastDrawConstants, sizeof(constants)) != 0) {
+            vkCmdPushConstants(commandBuffer, m_pipelineLayout, VK_SHADER_STAGE_VERTEX_BIT | VK_SHADER_STAGE_FRAGMENT_BIT,
+                0, static_cast<uint32_t>(sizeof(constants)), &constants);
+            m_lastDrawConstants = constants;
+            m_drawConstantsValid = true;
+        }
+        // Encode the slice in firstVertex/baseVertex. Keep the byte
+        // remainder in the binding for mixed 32- and 40-byte strides.
+        const VkDeviceSize base = vertexOffset % vertexStride;
+        if (vertexBuffer != m_boundVertexPage || base != m_vertexBase) {
+            vkCmdBindVertexBuffers(commandBuffer, 0, 1, &vertexBuffer, &base);
+            m_boundVertexPage = vertexBuffer;
+            m_vertexBase = base;
+            ++g_vulkanPerfStats.vertexBinds;
+        }
+        const uint32_t first = static_cast<uint32_t>(vertexOffset / vertexStride);
         if (hasIndices) {
-            vkCmdBindIndexBuffer(commandBuffer, indexBuffer, indexOffset, VK_INDEX_TYPE_UINT16);
-            vkCmdDrawIndexed(commandBuffer, drawIndexCount, 1, 0, 0, 0);
+            if (indexBuffer != m_boundIndexPage) {
+                vkCmdBindIndexBuffer(commandBuffer, indexBuffer, 0, VK_INDEX_TYPE_UINT16);
+                m_boundIndexPage = indexBuffer;
+                ++g_vulkanPerfStats.indexBinds;
+            }
+            vkCmdDrawIndexed(commandBuffer, drawIndexCount, 1,
+                static_cast<uint32_t>(indexOffset / sizeof(unsigned short)), static_cast<int32_t>(first), 0);
         } else {
-            vkCmdDraw(commandBuffer, vertexCount, 1, 0, 0);
+            vkCmdDraw(commandBuffer, vertexCount, 1, first, 0);
         }
     }
 
@@ -9140,15 +9370,19 @@ private:
         dependency.dstSubpass = 0;
         dependency.srcStageMask = VK_PIPELINE_STAGE_COLOR_ATTACHMENT_OUTPUT_BIT | VK_PIPELINE_STAGE_EARLY_FRAGMENT_TESTS_BIT;
         dependency.dstStageMask = VK_PIPELINE_STAGE_COLOR_ATTACHMENT_OUTPUT_BIT | VK_PIPELINE_STAGE_EARLY_FRAGMENT_TESTS_BIT;
-        dependency.dstAccessMask = VK_ACCESS_COLOR_ATTACHMENT_WRITE_BIT | VK_ACCESS_DEPTH_STENCIL_ATTACHMENT_WRITE_BIT;
+        dependency.dstAccessMask = VK_ACCESS_COLOR_ATTACHMENT_READ_BIT | VK_ACCESS_COLOR_ATTACHMENT_WRITE_BIT
+            | VK_ACCESS_DEPTH_STENCIL_ATTACHMENT_WRITE_BIT;
 
         VkSubpassDependency depthReadDependency{};
         depthReadDependency.srcSubpass = 0;
         depthReadDependency.dstSubpass = VK_SUBPASS_EXTERNAL;
-        depthReadDependency.srcStageMask = VK_PIPELINE_STAGE_EARLY_FRAGMENT_TESTS_BIT | VK_PIPELINE_STAGE_LATE_FRAGMENT_TESTS_BIT;
-        depthReadDependency.dstStageMask = VK_PIPELINE_STAGE_FRAGMENT_SHADER_BIT;
-        depthReadDependency.srcAccessMask = VK_ACCESS_DEPTH_STENCIL_ATTACHMENT_WRITE_BIT;
-        depthReadDependency.dstAccessMask = VK_ACCESS_SHADER_READ_BIT;
+        // The external dependency also covers color stores before the
+        // final layout transition and subsequent sampling or readback.
+        depthReadDependency.srcStageMask = VK_PIPELINE_STAGE_EARLY_FRAGMENT_TESTS_BIT | VK_PIPELINE_STAGE_LATE_FRAGMENT_TESTS_BIT
+            | VK_PIPELINE_STAGE_COLOR_ATTACHMENT_OUTPUT_BIT;
+        depthReadDependency.dstStageMask = VK_PIPELINE_STAGE_FRAGMENT_SHADER_BIT | VK_PIPELINE_STAGE_TRANSFER_BIT;
+        depthReadDependency.srcAccessMask = VK_ACCESS_DEPTH_STENCIL_ATTACHMENT_WRITE_BIT | VK_ACCESS_COLOR_ATTACHMENT_WRITE_BIT;
+        depthReadDependency.dstAccessMask = VK_ACCESS_SHADER_READ_BIT | VK_ACCESS_TRANSFER_READ_BIT;
 
         const VkAttachmentDescription attachments[] = {
             colorAttachment,
@@ -9653,11 +9887,24 @@ private:
 
         const double frameFenceWaitStartMs = VulkanNowMs();
         VkResult result = vkWaitForFences(m_device, 1, &m_inFlightFence, VK_TRUE, UINT64_MAX);
-        g_vulkanPerfStats.frameFenceWaitMs += VulkanNowMs() - frameFenceWaitStartMs;
+        const double elapsedFenceMs = VulkanNowMs() - frameFenceWaitStartMs;
+        g_vulkanPerfStats.frameFenceWaitMs += elapsedFenceMs;
+        g_vulkanPerfStats.peakFenceMs = (std::max)(g_vulkanPerfStats.peakFenceMs, elapsedFenceMs);
         if (result != VK_SUCCESS) {
             DbgError("[Render][Vulkan] vkWaitForFences(frame) failed: %d\n", static_cast<int>(result));
             m_bootstrap.initHr = static_cast<int>(result);
             return result;
+        }
+        if (m_gpuTimer.pending) {
+            m_gpuTimer.pending = false;
+            uint64_t ticks[2]{};
+            if (m_gpuTimer.read(m_device, m_gpuTimer.pool, 0, 2, sizeof(ticks), ticks,
+                    sizeof(uint64_t), VK_QUERY_RESULT_64_BIT) == VK_SUCCESS) {
+                const double ms = ((ticks[1] - ticks[0]) & m_gpuTimer.mask) * m_gpuTimer.tickMs;
+                ++g_vulkanPerfStats.gpuSamples;
+                g_vulkanPerfStats.gpuMs += ms;
+                g_vulkanPerfStats.peakGpuMs = (std::max)(g_vulkanPerfStats.peakGpuMs, ms);
+            }
         }
         const double releaseStartMs = VulkanNowMs();
         ReleasePendingTransferResources();
@@ -9681,9 +9928,12 @@ private:
             }
         }
         m_descriptorSetCache.clear();
+        m_recentDescriptor = 0;
+        m_boundVertexPage = m_boundIndexPage = m_quadIndexPage = VK_NULL_HANDLE;
         m_descriptorBuckets.fill(0);
         m_lastDrawPipeline = VK_NULL_HANDLE;
         m_lastDrawSet = VK_NULL_HANDLE;
+        m_drawConstantsValid = false;
         // Both the immediate batch and previous frame have completed here.
         // Earlier transfer cleanup can run mid-upload, before the copy is recorded.
         ResetUploadPageCursors(m_textureUploadPages);
@@ -9693,7 +9943,9 @@ private:
 
         const double acquireImageStartMs = VulkanNowMs();
         result = vkAcquireNextImageKHR(m_device, m_swapChain, UINT64_MAX, m_imageAvailableSemaphore, VK_NULL_HANDLE, &m_currentImageIndex);
-        g_vulkanPerfStats.frameAcquireImageMs += VulkanNowMs() - acquireImageStartMs;
+        const double elapsedAcquireMs = VulkanNowMs() - acquireImageStartMs;
+        g_vulkanPerfStats.frameAcquireImageMs += elapsedAcquireMs;
+        g_vulkanPerfStats.peakAcquireMs = (std::max)(g_vulkanPerfStats.peakAcquireMs, elapsedAcquireMs);
         if (result == VK_ERROR_OUT_OF_DATE_KHR) {
             ResizeSwapChain();
             return result;
@@ -9724,7 +9976,56 @@ private:
             m_bootstrap.initHr = static_cast<int>(result);
             return result;
         }
+        m_gpuTimer.recording = false;
+        if (DebugLogEnabled(DebugLogPerformance)) {
+            if (!m_gpuTimer.initialized) InitializeGpuTimer();
+            if (m_gpuTimer.pool) {
+                m_gpuTimer.reset(commandBuffer, m_gpuTimer.pool, 0, 2);
+                m_gpuTimer.write(commandBuffer, VK_PIPELINE_STAGE_TOP_OF_PIPE_BIT, m_gpuTimer.pool, 0);
+                m_gpuTimer.recording = true;
+            }
+        }
         return VK_SUCCESS;
+    }
+
+    // One frame in flight. Two optional timestamps need no additional waits.
+    struct GpuTimer {
+        bool initialized = false, recording = false, pending = false;
+        VkQueryPool pool = VK_NULL_HANDLE;
+        PFN_vkDestroyQueryPool destroy = nullptr;
+        PFN_vkCmdResetQueryPool reset = nullptr;
+        PFN_vkCmdWriteTimestamp write = nullptr;
+        PFN_vkGetQueryPoolResults read = nullptr;
+        uint64_t mask = 0;
+        double tickMs = 0;
+    } m_gpuTimer;
+
+    void InitializeGpuTimer()
+    {
+        auto& timer = m_gpuTimer;
+        timer.initialized = true;
+        uint32_t count = 0;
+        vkGetPhysicalDeviceQueueFamilyProperties(m_physicalDevice, &count, nullptr);
+        std::vector<VkQueueFamilyProperties> families(count);
+        vkGetPhysicalDeviceQueueFamilyProperties(m_physicalDevice, &count, families.data());
+        if (m_graphicsQueueFamilyIndex >= count) return;
+        const auto bits = families[m_graphicsQueueFamilyIndex].timestampValidBits;
+        if (!bits || bits > 64) return;
+        VkPhysicalDeviceProperties properties{};
+        vkGetPhysicalDeviceProperties(m_physicalDevice, &properties);
+        timer.tickMs = properties.limits.timestampPeriod / 1000000.0;
+        timer.mask = UINT64_MAX >> (64 - bits);
+        const auto create = reinterpret_cast<PFN_vkCreateQueryPool>(vkGetDeviceProcAddr(m_device, "vkCreateQueryPool"));
+        timer.destroy = reinterpret_cast<PFN_vkDestroyQueryPool>(vkGetDeviceProcAddr(m_device, "vkDestroyQueryPool"));
+        timer.reset = reinterpret_cast<PFN_vkCmdResetQueryPool>(vkGetDeviceProcAddr(m_device, "vkCmdResetQueryPool"));
+        timer.write = reinterpret_cast<PFN_vkCmdWriteTimestamp>(vkGetDeviceProcAddr(m_device, "vkCmdWriteTimestamp"));
+        timer.read = reinterpret_cast<PFN_vkGetQueryPoolResults>(vkGetDeviceProcAddr(m_device, "vkGetQueryPoolResults"));
+        if (!create || !timer.destroy || !timer.reset || !timer.write || !timer.read) return;
+        VkQueryPoolCreateInfo info{};
+        info.sType = VK_STRUCTURE_TYPE_QUERY_POOL_CREATE_INFO;
+        info.queryType = VK_QUERY_TYPE_TIMESTAMP;
+        info.queryCount = 2;
+        if (create(m_device, &info, nullptr, &timer.pool) != VK_SUCCESS) timer.pool = VK_NULL_HANDLE;
     }
 
     uint32_t FindMemoryType(uint32_t typeFilter, VkMemoryPropertyFlags properties) const
@@ -9824,6 +10125,8 @@ private:
             return;
         }
 
+        // Swapchain teardown also releases deferred images and staging buffers.
+        if (!FlushPendingImmediateUploadBatch()) return;
         vkDeviceWaitIdle(m_device);
         m_frameBegun = false;
         m_renderPassActive = false;
@@ -9906,6 +10209,8 @@ private:
     VkCommandPool m_commandPool;
     VkCommandPool m_immediateCommandPool;
     VkCommandBuffer m_pendingImmediateUploadCommandBuffer;
+    VkCommandBuffer m_submittedUploads = VK_NULL_HANDLE;
+    unsigned m_mapUploadCount = 0;
     VkSemaphore m_imageAvailableSemaphore;
     VkFence m_inFlightFence;
     VkFence m_immediateFence;
@@ -9941,10 +10246,20 @@ private:
     std::array<size_t, 256> m_descriptorBuckets{};
     VkPipeline m_lastDrawPipeline = VK_NULL_HANDLE;
     VkDescriptorSet m_lastDrawSet = VK_NULL_HANDLE;
+    size_t m_recentDescriptor = 0;
+    VkBuffer m_boundVertexPage = VK_NULL_HANDLE, m_boundIndexPage = VK_NULL_HANDLE;
+    VkDeviceSize m_vertexBase = 0;
+    VkBuffer m_quadIndexPage = VK_NULL_HANDLE;
+    VkDeviceSize m_quadIndexOffset = 0;
+    ModernDrawConstants m_lastDrawConstants{};
+    bool m_drawConstantsValid = false;
     std::array<VkSampler, 8> m_samplerCache{};
     size_t m_recentPipeline = 0;
     std::vector<PipelineEntry> m_pipelines;
     std::vector<UploadPage> m_textureUploadPages;
+    // Dedicated to immediate map batches. Frame uploads have a different fence.
+    std::vector<UploadPage> m_recordingMapPages, m_submittedMapPages;
+    VkDeviceSize m_mapBatchBytes = 0;
     std::vector<UploadPage> m_vertexUploadPages;
     std::vector<UploadPage> m_indexUploadPages;
     std::vector<VkBuffer> m_pendingReleaseBuffers;
@@ -10147,6 +10462,7 @@ public:
         m_active = &m_legacy;
     }
 
+    bool PriorFrameBusy() const { return m_active == &m_vulkan && m_vulkan.PriorFrameBusy(); }
     void RefreshRenderSize() override { m_active->RefreshRenderSize(); }
     int GetRenderWidth() const override { return m_active->GetRenderWidth(); }
     int GetRenderHeight() const override { return m_active->GetRenderHeight(); }
@@ -10181,6 +10497,11 @@ private:
 };
 
 } // namespace
+
+bool ro::scene::PriorFrameBusy()
+{
+    return static_cast<RoutedRenderDevice&>(GetRenderDevice()).PriorFrameBusy();
+}
 
 IRenderDevice& GetRenderDevice()
 {

@@ -348,6 +348,8 @@ void CheckCommerceItemDetails(QGuiApplication& app,QQuickView& view,QtUiState* u
     write16(equipment, 0, 0x2d7);
     write16(equipment, 2, u32(equipment.size()));
     std::memcpy(equipment.data() + 4, "DetailPeer", 10);
+    for (int i=0; i<7; ++i) write16(equipment, 28+2*i, i+1);
+    equipment[42] = 1;
     write16(equipment, 43, 42);
     write16(equipment, 45, 1202);
     equipment[47] = 5;
@@ -371,6 +373,13 @@ void CheckCommerceItemDetails(QGuiApplication& app,QQuickView& view,QtUiState* u
     Require(state.viewedEquipment.size() == 2 && state.viewedEquipment.front().GetItemId() == 1202,
         "conflicting equipment rows replaced the accepted snapshot");
     sync();
+    const auto inspected = uiState->commerceData().value("inspection").toMap();
+    const auto gear = inspected.value("slots").toList();
+    Require(gear.size() == 11 && gear.at(9).toMap().value("itemId").toInt() == 1202
+        && !gear.at(6).toMap().value("occupied").toBool()
+        && gear.at(7).toMap().value("itemId").toInt() == 1201
+        && inspected.value("source").toString().endsWith("?1-2-3-4-5-6-7-1"),
+        "inspection lost its appearance or duplicated a two-handed weapon");
     auto* equipmentPanel = Find(view.rootObject(), "commerce_equipment");
     Require(equipmentPanel && equipmentPanel->property("caption").toString().endsWith("DetailPeer"),
         "equipment window used the wrong player name");
@@ -662,6 +671,25 @@ void CheckCommerceItemDetails(QGuiApplication& app,QQuickView& view,QtUiState* u
         }
         Require(actual==expected,"vending render sent an unexpected request");
     };
+    {
+        UIBasicInfoWnd basic;
+        basic.SetShow(1);
+        basic.Move(20,20);
+        UIBasicInfoWnd::QtButtonDisplay mail{};
+        Require(basic.GetQtMenuButtonDisplayForQt(9, &mail) && mail.icon == "mail" && mail.visible,
+            "mail launcher not visible");
+        const int x = mail.x + mail.width/2, y = mail.y + mail.height/2;
+        basic.OnLBtnDown(x,y);
+        basic.OnLBtnUp(x,y);
+        sync();
+        Require(state.mail.visible && state.mailTo.empty() && item("commerce_mail")->isVisible(),
+            "mail launcher did not open an unaddressed composer");
+        expectRequest({0x46,2,0,0});
+        uiState->commerceAction("close",QVariantMap{{"to","mail"}});
+        expectRequest({0x46,2,0,0});
+        sync();
+        Require(!state.mail.visible, "mail composer stayed open");
+    }
     std::vector<u8> board(86);
     write16(board,0,0x131);write32(board,2,boardSeller);
     std::memcpy(board.data()+6,"Board vendor",12);

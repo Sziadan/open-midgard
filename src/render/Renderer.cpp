@@ -1,4 +1,12 @@
+#include "res/MapScale.h"
+#include "core/WorkerPool.h"
+#include <chrono>
+#include <deque>
+#include "world/MapAssets.h"
 #include "Renderer.h"
+#include "SceneBatch.h"
+#include <type_traits>
+#include "FogRange.h"
 #include "render3d/GraphicsSettings.h"
 #include "render3d/RenderDevice.h"
 #include "render3d/Device.h"
@@ -22,8 +30,6 @@ constexpr bool kLogTexture = false;
 constexpr unsigned int kEffectBlackKeyThreshold = 9u;
 constexpr unsigned int kMagentaMaskMinChannel = 0xF8u;
 constexpr unsigned int kMagentaMaskMaxGreen = 0x18u;
-constexpr float kFogNearPlane = 10.0f;
-constexpr float kFogFarPlane = 1500.0f;
 
 enum class TextureLoadMode {
     ColorKey,
@@ -40,24 +46,14 @@ DWORD FloatToRenderStateBits(float value)
     return bits.asDword;
 }
 
-float ComputeFogStartDistance(const FogPara& fog)
-{
-    return (kFogFarPlane - kFogNearPlane) * fog.start + kFogNearPlane;
-}
-
-float ComputeFogEndDistance(const FogPara& fog)
-{
-    return (kFogFarPlane - kFogNearPlane) * fog.end + kFogNearPlane;
-}
-
 float ComputeFogVisibility(const FogPara& fog, float oow)
 {
     if (!(oow > 0.0f)) {
         return 0.0f;
     }
 
-    const float fogStart = ComputeFogStartDistance(fog);
-    const float fogEnd = ComputeFogEndDistance(fog);
+    const float fogStart = ro::fog::PlaneDistance(fog.start, fog.zoomOffset);
+    const float fogEnd = ro::fog::PlaneDistance(fog.end, fog.zoomOffset);
     const float range = fogEnd - fogStart;
     if (std::fabs(range) <= 1.0e-6f) {
         return 1.0f;
@@ -556,9 +552,12 @@ void CTexMgr::DestroyAllTexture() {
     }
     m_texTable.clear();
     m_missingTexTable.clear();
+    skyFacesMissing = false;
 }
 
-CTexture* LoadManagedTexture(CTexMgr& texMgr, const char* name, TextureLoadMode mode) {
+CTexture* LoadManagedTexture(CTexMgr& texMgr, const char* name, TextureLoadMode mode,
+    const std::string* preparedPath = nullptr, const ro::maptex::Prepared* prepared = nullptr,
+    CBitmapRes* decoded = nullptr) {
     const std::string baseName = name ? name : "";
     const char* cachePrefix = mode == TextureLoadMode::BlackKey
         ? "@bk:"
@@ -576,7 +575,7 @@ CTexture* LoadManagedTexture(CTexMgr& texMgr, const char* name, TextureLoadMode 
         return &CTexMgr::s_dummy_texture;
     }
 
-    const std::string texturePath = ResolveTexturePath(name);
+    const std::string texturePath = preparedPath ? *preparedPath : ResolveTexturePath(name);
     if (texturePath.empty()) {
         static std::map<std::string, bool> loggedMissingTextures;
         const std::string logKey = std::string(modeName) + ":" + baseName;
@@ -587,7 +586,7 @@ CTexture* LoadManagedTexture(CTexMgr& texMgr, const char* name, TextureLoadMode 
         return &CTexMgr::s_dummy_texture;
     }
 
-    CBitmapRes* bitmap = g_resMgr.GetAs<CBitmapRes>(texturePath.c_str());
+    CBitmapRes* bitmap = preparedPath ? decoded : g_resMgr.GetAs<CBitmapRes>(texturePath.c_str());
     if (!bitmap || !bitmap->m_data || bitmap->m_width <= 0 || bitmap->m_height <= 0) {
         static int failedTextureLoadLogCount = 0;
         if (failedTextureLoadLogCount < 16) {
@@ -606,7 +605,10 @@ CTexture* LoadManagedTexture(CTexMgr& texMgr, const char* name, TextureLoadMode 
     const unsigned int* textureData = reinterpret_cast<const unsigned int*>(bitmap->m_data);
     std::vector<unsigned int> transformedPixels;
     bool skipColorKey = false;
-    if (mode == TextureLoadMode::BlackKey) {
+    if (prepared) {
+        textureData = prepared->source.data();
+        skipColorKey = mode == TextureLoadMode::MagentaMask;
+    } else if (mode == TextureLoadMode::BlackKey) {
         const size_t pixelCount = static_cast<size_t>(bitmap->m_width) * static_cast<size_t>(bitmap->m_height);
         transformedPixels.assign(textureData, textureData + pixelCount);
         for (unsigned int& pixel : transformedPixels) {
@@ -652,14 +654,10 @@ CTexture* LoadManagedTexture(CTexMgr& texMgr, const char* name, TextureLoadMode 
         } else {
             if (mode == TextureLoadMode::MagentaMask)
                 tex->SetCoverageMask(textureData, bitmap->m_width, bitmap->m_height, 208);
-            tex->Update(
-                0,
-                0,
-                bitmap->m_width,
-                bitmap->m_height,
-                const_cast<unsigned int*>(reinterpret_cast<const unsigned int*>(textureData)),
-                skipColorKey,
-                bitmap->m_width * static_cast<int>(sizeof(unsigned int)));
+            if (!prepared || !ro::maptex::Upload(*tex, *prepared, bitmap->m_width, bitmap->m_height, skipColorKey))
+                tex->Update(0, 0, bitmap->m_width, bitmap->m_height,
+                    const_cast<unsigned int*>(reinterpret_cast<const unsigned int*>(textureData)),
+                    skipColorKey, bitmap->m_width * static_cast<int>(sizeof(unsigned int)));
         }
     }
     if (!tex) {
@@ -702,6 +700,129 @@ CTexture* LoadManagedTexture(CTexMgr& texMgr, const char* name, TextureLoadMode 
     return tex;
 }
 
+struct MapTextureQueue::State {
+    using Clock = std::chrono::steady_clock;
+    static double elapsed(Clock::time_point start) {
+        return std::chrono::duration<double, std::milli>(Clock::now() - start).count();
+    }
+    struct Pending {
+        std::string name, path;
+        CBitmapRes* bitmap;
+        std::vector<CTexture**> targets;
+        std::future<ro::maptex::Prepared> work;
+    };
+    std::deque<Pending> pending;
+    const bool masked;
+    const TextureLoadMode mode;
+    unsigned workers = 0, overlapped = 0;
+    unsigned submitted = 0, cached = 0, shared = 0, memory = 0, disk = 0, fallback = 0;
+    double decodeMs = 0, waitMs = 0, maskMs = 0, filterMs = 0, cacheMs = 0, uploadMs = 0;
+
+    explicit State(bool mask) : masked(mask), mode(mask ? TextureLoadMode::MagentaMask : TextureLoadMode::ColorKey) {}
+    void complete() {
+        auto& next = pending.front();
+        auto start = Clock::now();
+        ro::maptex::Prepared job;
+        try { job = next.work.get(); } catch (...) { /* Retry synchronously below. */ }
+        waitMs += elapsed(start);
+        maskMs += job.maskMs;
+        filterMs += job.filterMs;
+        cacheMs += job.cacheMs;
+        memory += job.hit == ro::maptex::Hit::Memory;
+        disk += job.hit == ro::maptex::Hit::Disk;
+        if (!job.scaled) ++fallback;
+        start = Clock::now();
+        auto* texture = LoadManagedTexture(g_texMgr, next.name.c_str(), mode, &next.path,
+            job.scaled ? &job : nullptr, next.bitmap);
+        for (auto** dest : next.targets) *dest = texture;
+        uploadMs += elapsed(start);
+        pending.pop_front();
+    }
+};
+
+MapTextureQueue::MapTextureQueue(bool masked) : state(std::make_unique<State>(masked)) {
+    ro::maptex::StartCache();
+}
+MapTextureQueue::~MapTextureQueue() {
+    // An aborted build may already have destroyed the destination vectors.
+    for (auto& entry : state->pending) if (entry.work.valid()) entry.work.wait();
+}
+
+void MapTextureQueue::enqueue(const std::string& name, const std::string& path, CTexture*& destination)
+{
+    auto& q = *state;
+    for (auto& entry : q.pending) {
+        if (entry.name == name) {
+            entry.targets.push_back(&destination);
+            ++q.shared;
+            return;
+        }
+    }
+    const auto key = (q.masked ? "@mk:" : "@ck:") + name;
+    if (g_texMgr.m_texTable.count(key.c_str()) || g_texMgr.m_missingTexTable.count(key)) {
+        ++q.cached;
+        destination = LoadManagedTexture(g_texMgr, name.c_str(), q.mode);
+        return;
+    }
+    // Resource lookup, sidecar alpha decoding and all renderer calls stay
+    // on the owning thread. Jobs receive private, tightly packed images.
+    auto& filters = ro::WorkerPool::mapFilters();
+    const auto window = (std::max)(6u, 2 * filters.concurrency());
+    // Feed the next CPU job before waiting for the oldest upload. Limit
+    // the extra in-flight allocation to ordinary map textures.
+    const bool full = q.pending.size() >= window;
+    const auto start = State::Clock::now();
+    auto* bitmap = path.empty() ? nullptr : g_resMgr.GetAs<CBitmapRes>(path.c_str());
+    q.decodeMs += State::elapsed(start);
+    if (!bitmap || !bitmap->m_data || bitmap->m_width <= 0 || bitmap->m_height <= 0) {
+        while (!q.pending.empty()) q.complete();
+        destination = LoadManagedTexture(g_texMgr, name.c_str(), q.mode, &path, nullptr, bitmap);
+        return;
+    }
+    const int width = bitmap->m_width, height = bitmap->m_height;
+    const auto factor = ro::maptex::Factor(width, height);
+    if (factor <= 1) {
+        while (!q.pending.empty()) q.complete();
+        const auto upload = State::Clock::now();
+        destination = LoadManagedTexture(g_texMgr, name.c_str(), q.mode, &path, nullptr, bitmap);
+        q.uploadMs += State::elapsed(upload);
+        return;
+    }
+    const bool overlap = full && size_t(width) * height <= (1u << 20) / factor / factor;
+    if (full && !overlap) q.complete();
+    ro::maptex::Prepared job;
+    job.factor = factor;
+    job.algorithm = GetCachedGraphicsSettings().textureUpscaleAlgorithm;
+    job.source.assign(bitmap->m_data, bitmap->m_data + size_t(width) * height);
+    q.workers = filters.concurrency();
+    auto work = filters.submit([job = std::move(job), width, height, masked = q.masked]() mutable {
+        if (masked) {
+            const auto start = State::Clock::now();
+            for (auto& pixel : job.source) if (IsMaskedMagentaPixel(pixel)) pixel = 0;
+            job.maskMs = State::elapsed(start);
+        }
+        ro::maptex::Scale(job, width, height, masked);
+        return std::move(job);
+    });
+    q.pending.push_back({name, path, bitmap, {&destination}, std::move(work)});
+    ++q.submitted;
+    if (overlap) {
+        ++q.overlapped;
+        q.complete();
+    }
+}
+
+void MapTextureQueue::finish()
+{
+    auto& q = *state;
+    while (!q.pending.empty()) q.complete();
+    if (q.submitted && DebugLogEnabled(DebugLogPerformance)) ro::maptex::ReportCache();
+    if (DebugLogEnabled(DebugLogPerformance))
+        DbgAlways("[MapTexturePerf] masked=%d jobs=%u resident=%u shared=%u ram=%u disk=%u fallback=%u decode=%.3fms wait=%.3fms upload=%.3fms workerMask=%.3fms workerFilter=%.3fms workerCache=%.3fms workers=%u overlapped=%u\n",
+            int(q.masked), q.submitted, q.cached, q.shared, q.memory, q.disk, q.fallback,
+            q.decodeMs, q.waitMs, q.uploadMs, q.maskMs, q.filterMs, q.cacheMs, q.workers, q.overlapped);
+}
+
 CTexture* CTexMgr::GetTexture(const char* name, bool b) {
     return LoadManagedTexture(*this, name, b ? TextureLoadMode::BlackKey : TextureLoadMode::ColorKey);
 }
@@ -719,6 +840,8 @@ CTexture* CTexMgr::CreateTexture(int w, int h, unsigned int* data, PixelFormat f
         delete tex;
         return nullptr;
     }
+    // This overload builds generated world sprites, never a Qt render target.
+    std::memcpy(tex->m_texName, "__world_sprite__", sizeof("__world_sprite__"));
     tex->Update(0, 0, w, h, reinterpret_cast<unsigned int*>(data), b,
         w * static_cast<int>(sizeof(unsigned int)));
     return tex;
@@ -854,6 +977,7 @@ void CRenderer::DiscardRenderList()
     m_rpLMLightList.clear();
     m_rpRawList.clear();
     m_rpAlphaDepthList.clear();
+    m_waterFaces = m_shadowFaces = 0;
     m_rpAlphaList.clear();
     m_rpAlphaNoDepthList.clear();
     m_rpEmissiveDepthList.clear();
@@ -1031,6 +1155,10 @@ void CRenderer::FlushEffectDepthLists()
     }
     m_renderDevice->SetRenderState(D3DRENDERSTATE_SRCBLEND, D3DBLEND_ONE);
     m_renderDevice->SetRenderState(D3DRENDERSTATE_DESTBLEND, D3DBLEND_ONE);
+    // With additive blending the destination already contains the map fog.
+    // Fade emitted light toward black so each layer cannot add fog again.
+    const bool fogEmissive = m_isFoggy && !m_rpEmissiveDepthList.empty();
+    if (fogEmissive) m_renderDevice->SetRenderState(D3DRENDERSTATE_FOGCOLOR, 0u);
     std::sort(m_rpEmissiveDepthList.begin(), m_rpEmissiveDepthList.end());
     for (const auto& entry : m_rpEmissiveDepthList) {
         RPFace* face = entry.second;
@@ -1044,6 +1172,7 @@ void CRenderer::FlushEffectDepthLists()
     if (activeMtPreset != 0) {
         SetMultiTextureMode(0);
     }
+    if (fogEmissive) m_renderDevice->SetRenderState(D3DRENDERSTATE_FOGCOLOR, m_fogPara.color);
     m_rpAlphaDepthList.clear();
     m_rpEmissiveDepthList.clear();
     m_renderDevice->SetRenderState(D3DRENDERSTATE_ALPHATESTENABLE, FALSE);
@@ -1118,8 +1247,10 @@ void CRenderer::AddRawRP(RPRaw* face, int renderFlag) {
 
 void CRenderer::SetFogParameters(float start, float end, DWORD color, float density)
 {
-    m_fogPara.start = start;
-    m_fogPara.end = end;
+    m_fogPara.zoomOffset = 0.0f;
+    const auto range = ro::fog::AdaptRange(start, end);
+    m_fogPara.start = range.start;
+    m_fogPara.end = range.end;
     m_fogPara.color = color;
     m_fogPara.density = density;
     m_fogPara.useRange = 1;
@@ -1136,6 +1267,15 @@ void CRenderer::FogSwitch(int sw)
     m_fogChanged = true;
 }
 
+void CRenderer::UpdateFogCameraDistance(float distance)
+{
+    if (!m_isFoggy) return;
+    const float offset = ro::fog::ZoomOffset(distance);
+    if (m_fogPara.zoomOffset == offset) return;
+    m_fogPara.zoomOffset = offset;
+    m_fogChanged = true;
+}
+
 void CRenderer::ApplyFogState()
 {
     if (!m_renderDevice || !m_fogChanged) {
@@ -1144,8 +1284,8 @@ void CRenderer::ApplyFogState()
 
     m_renderDevice->SetRenderState(D3DRENDERSTATE_FOGENABLE, m_isFoggy ? TRUE : FALSE);
     if (m_isFoggy) {
-        const float fogStart = ComputeFogStartDistance(m_fogPara);
-        const float fogEnd = ComputeFogEndDistance(m_fogPara);
+        const float fogStart = ro::fog::PlaneDistance(m_fogPara.start, m_fogPara.zoomOffset);
+        const float fogEnd = ro::fog::PlaneDistance(m_fogPara.end, m_fogPara.zoomOffset);
         m_renderDevice->SetRenderState(D3DRENDERSTATE_FOGCOLOR, m_fogPara.color);
         m_renderDevice->SetRenderState(D3DRENDERSTATE_FOGSTART, FloatToRenderStateBits(fogStart));
         m_renderDevice->SetRenderState(D3DRENDERSTATE_FOGEND, FloatToRenderStateBits(fogEnd));
@@ -1292,6 +1432,12 @@ void CRenderer::ResolveSpriteOverhangs() {
     }
     if (samples.empty()) return;
     std::sort(samples.begin(), samples.end(), [](auto a, auto b) { return a.x < b.x; });
+    float minHeadY = samples.front().sprite->face->verts[0].y;
+    float maxHeadY = samples.front().headEnd;
+    for (const auto& sample : samples) {
+        minHeadY = (std::min)(minHeadY, sample.sprite->face->verts[0].y);
+        maxHeadY = (std::max)(maxHeadY, sample.headEnd);
+    }
     MapFace* object = nullptr;
     for (auto& mapFace : m_mapFaces) {
         if (mapFace.objectSize && hasPlayer) {
@@ -1308,14 +1454,16 @@ void CRenderer::ResolveSpriteOverhangs() {
             // outside the player billboard in the more expensive coverage pass.
             if (object && right >= playerLeft && left <= playerRight) object->mayCoverPlayer = true;
             if (right < samples.front().x || left > samples.back().x) continue;
+            const float top = (std::min)({p[0].y,p[1].y,p[2].y});
+            const float bottom = (std::max)({p[0].y,p[1].y,p[2].y});
+            if (top > maxHeadY || bottom < minHeadY) continue;
             auto it = std::lower_bound(samples.begin(), samples.end(), left,
                 [](const HeadSample& s, float x) { return s.x < x; });
             for (; it != samples.end() && it->x <= right; ++it) {
                 auto* v = it->sprite->face->verts;
                 const float base = it->sprite->baseY;
                 const float headEnd = it->headEnd;
-                if ((std::min)({p[0].y,p[1].y,p[2].y}) > headEnd ||
-                    (std::max)({p[0].y,p[1].y,p[2].y}) < v[0].y) continue;
+                if (top > headEnd || bottom < v[0].y) continue;
 
                 // Intersect a vertical screen line with the projected triangle.
                 // Hardware depth interpolates linearly along this segment.
@@ -1475,13 +1623,94 @@ void CRenderer::SubmitMapObjects() {
     }
 }
 
+namespace {
+// TEST_BODY_BEGIN opaque_runs
+bool SameMaterial(const RPLmFace& a, const RPLmFace& b)
+{
+    return a.tex == b.tex && a.tex2 == b.tex2;
+}
+
+bool SameMaterial(const RPFace& a, const RPFace& b)
+{
+    return a.tex == b.tex && a.mtPreset == b.mtPreset && a.cullMode == b.cullMode;
+}
+
+// Keep the exact sorted order, including equal-depth ties. Both the
+// material and the active blend (which also selects fog color) must match.
+template<class Entry>
+size_t DrawSceneRun(IRenderDevice& device, const std::vector<Entry>& faces,
+                    size_t first, bool batch)
+{
+    const auto faceAt = [&](size_t i) {
+        if constexpr (std::is_pointer_v<Entry>) return faces[i];
+        else return faces[i].face;
+    };
+    using Face = std::remove_pointer_t<decltype(faceAt(first))>;
+    constexpr bool lightmap = std::is_same_v<Face, RPLmFace>;
+    using Vertex = std::conditional_t<lightmap, lmtlvertex3d, tlvertex3d>;
+    constexpr DWORD format = lightmap ? kLmFvf : D3DFVF_TLVERTEX;
+    const auto vertices = [](const Face& f) {
+        if constexpr (lightmap) return f.lmverts;
+        else return f.verts;
+    };
+    Face& head = *faceAt(first);
+    const bool quad = head.primType == D3DPT_TRIANGLESTRIP && head.numVerts == 4;
+    const bool triangle = head.primType == D3DPT_TRIANGLELIST && head.numVerts == 3;
+    size_t end = first + 1;
+    if (batch && (quad || triangle) && !head.indices && vertices(head)) {
+        const size_t limit = (std::min)(faces.size(), first + ro::scene::maxFaces);
+        while (end < limit) {
+            if constexpr (!std::is_pointer_v<Entry>) {
+                if (faces[first].srcBlend != faces[end].srcBlend ||
+                    faces[first].destBlend != faces[end].destBlend) break;
+            }
+            if (!faceAt(end)) break;
+            const Face& next = *faceAt(end);
+            if (next.primType != head.primType || next.numVerts != head.numVerts ||
+                next.indices || !vertices(next) || !SameMaterial(head, next)) break;
+            ++end;
+        }
+    }
+    const size_t count = end - first;
+    if (count == 1) {
+        Face::DrawPri(&head, device);
+        return end;
+    }
+
+    // Render-thread scratch; the device consumes the data before returning.
+    static std::array<Vertex, ro::scene::maxFaces * 4> packed;
+    if (quad) {
+        for (size_t i = 0; i < count; ++i)
+            std::memcpy(&packed[i*4], vertices(*faceAt(first+i)), 4 * sizeof(Vertex));
+        device.DrawIndexedPrimitive(D3DPT_TRIANGLELIST, format, packed.data(), DWORD(count*4),
+            ro::scene::quadIndices.data(), DWORD(count*6), 0);
+    } else {
+        for (size_t i = 0; i < count; ++i)
+            std::memcpy(&packed[i*3], vertices(*faceAt(first+i)), 3 * sizeof(Vertex));
+        device.DrawPrimitive(D3DPT_TRIANGLELIST, format, packed.data(), DWORD(count*3), 0);
+    }
+    return end;
+}
+// TEST_BODY_END opaque_runs
+}
+
 void CRenderer::FlushRenderList() {
     if (!m_renderDevice) {
         return;
     }
 
+    using Clock = std::chrono::steady_clock;
+    const bool profile = DebugLogEnabled(DebugLogPerformance);
+    const auto start = profile ? Clock::now() : Clock::time_point{};
+    const auto actorCount = m_actorSprites.size(), mapCount = m_mapFaces.size();
+    size_t opaqueDraws = 0, groundDraws = 0;
+    const bool batch = m_renderDevice->GetBackendType() == RenderBackendType::Vulkan &&
+        !ro::scene::referenceCapture;
     ResolveSpriteOverhangs();
+    const size_t beforeMap = m_rpAlphaList.size();
     SubmitMapObjects();
+    const size_t alphaMap = m_rpAlphaList.size() - beforeMap;
+    size_t blendedDraws = 0, lateDraws = 0;
     m_actorSprites.clear();
     m_mapFaces.clear();
     // 1. Sort lists
@@ -1492,6 +1721,9 @@ void CRenderer::FlushRenderList() {
         return a->tex < b->tex;
     });
     
+    ro::scene::PassScope restorePass;
+    ro::scene::pass = ro::scene::Pass::Opaque;
+    const auto prepared = profile ? Clock::now() : Clock::time_point{};
     // 2. Opaque faces
     SetMultiTextureMode(0);
     m_renderDevice->SetRenderState(D3DRENDERSTATE_ALPHAREF, 207);
@@ -1505,7 +1737,8 @@ void CRenderer::FlushRenderList() {
     int colorKeyEnabled = TRUE;
     int activeMtPreset = 0;
     D3DCULL activeCullMode = D3DCULL_CW;
-    for (auto face : m_rpFaceList) {
+    for (size_t i = 0; i < m_rpFaceList.size();) {
+        auto* face = m_rpFaceList[i];
         if (face->mtPreset != activeMtPreset) {
             SetMultiTextureMode(face->mtPreset);
             activeMtPreset = face->mtPreset;
@@ -1523,7 +1756,8 @@ void CRenderer::FlushRenderList() {
             colorKeyEnabled = wantColorKey;
         }
         SetTexture(face->tex);
-        RPFace::DrawPri(face, *m_renderDevice);
+        ++opaqueDraws;
+        i = DrawSceneRun(*m_renderDevice, m_rpFaceList, i, batch);
     }
     SetMultiTextureMode(0);
     if (!colorKeyEnabled) {
@@ -1539,6 +1773,8 @@ void CRenderer::FlushRenderList() {
         RPRaw::DrawPri(face, *m_renderDevice);
     }
 
+    ro::scene::pass = ro::scene::Pass::Ground;
+    const auto objectsDone = profile ? Clock::now() : Clock::time_point{};
     // 4. Ground list (reference client routes terrain here)
     activeMtPreset = 0;
     SetMultiTextureMode(0);
@@ -1549,7 +1785,8 @@ void CRenderer::FlushRenderList() {
     m_renderDevice->SetRenderState(D3DRENDERSTATE_COLORKEYENABLE, FALSE);
     colorKeyEnabled = FALSE;
     static bool loggedGroundDraw = false;
-    for (auto face : m_rpLMGroundList) {
+    for (size_t i = 0; i < m_rpLMGroundList.size();) {
+        auto* face = m_rpLMGroundList[i];
         if (face->mtPreset != activeMtPreset) {
             SetMultiTextureMode(face->mtPreset);
             activeMtPreset = face->mtPreset;
@@ -1565,7 +1802,8 @@ void CRenderer::FlushRenderList() {
                 static_cast<int>(face->primType),
                 face->mtPreset);
         }
-        RPFace::DrawPri(face, *m_renderDevice);
+        ++groundDraws;
+        i = DrawSceneRun(*m_renderDevice, m_rpLMGroundList, i, batch);
     }
     SetMultiTextureMode(0);
     m_renderDevice->SetRenderState(D3DRENDERSTATE_COLORKEYENABLE, TRUE);
@@ -1597,10 +1835,12 @@ void CRenderer::FlushRenderList() {
         m_renderDevice->SetTextureStageState(1, D3DTSS_ALPHAOP, D3DTOP_DISABLE);
         m_oldTexture = nullptr;
         m_oldLmapTexture = nullptr;
-        for (RPLmFace* face : m_rpLmList) {
+        for (size_t i = 0; i < m_rpLmList.size();) {
+            auto* face = m_rpLmList[i];
             SetTexture(face->tex);
             SetLmapTexture(face->tex2);
-            RPLmFace::DrawPri(face, *m_renderDevice);
+            ++groundDraws;
+            i = DrawSceneRun(*m_renderDevice, m_rpLmList, i, batch);
         }
         SetMultiTextureMode(0);
         m_renderDevice->SetRenderState(D3DRENDERSTATE_COLORKEYENABLE, TRUE);
@@ -1608,6 +1848,8 @@ void CRenderer::FlushRenderList() {
         m_oldLmapTexture = nullptr;
     }
     
+    ro::scene::pass = ro::scene::Pass::Effects;
+    const auto groundDone = profile ? Clock::now() : Clock::time_point{};
     // 5. Alpha blended (sorted by depth)
     m_renderDevice->SetRenderState(D3DRENDERSTATE_CULLMODE, D3DCULL_NONE);
     m_renderDevice->SetRenderState(D3DRENDERSTATE_ALPHABLENDENABLE, TRUE);
@@ -1616,6 +1858,7 @@ void CRenderer::FlushRenderList() {
     m_renderDevice->SetRenderState(D3DRENDERSTATE_ALPHATESTENABLE, FALSE);
     m_renderDevice->SetRenderState(D3DRENDERSTATE_COLORKEYENABLE, FALSE);
     FlushEffectDepthLists();
+    const auto depthDone = profile ? Clock::now() : Clock::time_point{};
     // The actor-bound Assumptio AlphaOP faces share this depth-sorted scene
     // pass. Establish depth state here rather than relying on the preceding
     // opaque/depth-writing pass to leave it enabled.
@@ -1643,7 +1886,8 @@ void CRenderer::FlushRenderList() {
     D3DBLEND activeSrcBlend = D3DBLEND_SRCALPHA;
     D3DBLEND activeDestBlend = D3DBLEND_INVSRCALPHA;
     int activeBlendedMtPreset = 0;
-    for (const BlendedFaceEntry& entry : blendedFaces) {
+    for (size_t i = 0; i < blendedFaces.size();) {
+        const auto& entry = blendedFaces[i];
         if (entry.face && entry.face->mtPreset != activeBlendedMtPreset) {
             SetMultiTextureMode(entry.face->mtPreset);
             activeBlendedMtPreset = entry.face->mtPreset;
@@ -1653,11 +1897,17 @@ void CRenderer::FlushRenderList() {
             activeSrcBlend = entry.srcBlend;
         }
         if (entry.destBlend != activeDestBlend) {
+            // Sorted emissive sprites and Assumptio share the normal alpha pass.
+            if (m_isFoggy) {
+                m_renderDevice->SetRenderState(D3DRENDERSTATE_FOGCOLOR,
+                    entry.destBlend == D3DBLEND_ONE ? 0u : m_fogPara.color);
+            }
             m_renderDevice->SetRenderState(D3DRENDERSTATE_DESTBLEND, entry.destBlend);
             activeDestBlend = entry.destBlend;
         }
         SetTexture(entry.face->tex);
-        RPFace::DrawPri(entry.face, *m_renderDevice);
+        i = DrawSceneRun(*m_renderDevice, blendedFaces, i, batch);
+        ++blendedDraws;
     }
     if (activeBlendedMtPreset != 0) {
         SetMultiTextureMode(0);
@@ -1670,6 +1920,7 @@ void CRenderer::FlushRenderList() {
         activeSrcBlend = D3DBLEND_SRCALPHA;
     }
     if (activeDestBlend != D3DBLEND_INVSRCALPHA) {
+        if (m_isFoggy) m_renderDevice->SetRenderState(D3DRENDERSTATE_FOGCOLOR, m_fogPara.color);
         m_renderDevice->SetRenderState(D3DRENDERSTATE_DESTBLEND, D3DBLEND_INVSRCALPHA);
         activeDestBlend = D3DBLEND_INVSRCALPHA;
     }
@@ -1702,10 +1953,10 @@ void CRenderer::FlushRenderList() {
     alphaOpFaces.clear();
     alphaOpFaces.reserve(m_rpAlphaOPList.size());
     for (RPFace* face : m_rpAlphaOPList) {
-        alphaOpFaces.push_back({ resolveAlphaSortKey(face), face });
+        if (face) alphaOpFaces.push_back({resolveAlphaSortKey(face), face, face->srcAlphaMode, face->destAlphaMode});
     }
-    std::stable_sort(alphaOpFaces.begin(), alphaOpFaces.end(), [](const std::pair<float, RPFace*>& a, const std::pair<float, RPFace*>& b) {
-        return a.first < b.first;
+    std::stable_sort(alphaOpFaces.begin(), alphaOpFaces.end(), [](const BlendedFaceEntry& a, const BlendedFaceEntry& b) {
+        return a.sortKey < b.sortKey;
     });
 
     // AlphaOP is a late color pass, but it must still test against the scene
@@ -1715,11 +1966,8 @@ void CRenderer::FlushRenderList() {
     m_renderDevice->SetRenderState(D3DRENDERSTATE_ZFUNC, D3DCMP_LESSEQUAL);
 
     int activeAlphaOpMtPreset = 0;
-    for (const auto& pair : alphaOpFaces) {
-        RPFace* face = pair.second;
-        if (!face) {
-            continue;
-        }
+    for (size_t i = 0; i < alphaOpFaces.size();) {
+        RPFace* face = alphaOpFaces[i].face;
         if (face->mtPreset != activeAlphaOpMtPreset) {
             SetMultiTextureMode(face->mtPreset);
             activeAlphaOpMtPreset = face->mtPreset;
@@ -1733,7 +1981,8 @@ void CRenderer::FlushRenderList() {
             m_renderDevice->SetRenderState(D3DRENDERSTATE_DESTBLEND, face->destAlphaMode);
             activeDestBlend = face->destAlphaMode;
         }
-        RPFace::DrawPri(face, *m_renderDevice);
+        i = DrawSceneRun(*m_renderDevice, alphaOpFaces, i, batch);
+        ++lateDraws;
     }
     SetMultiTextureMode(0);
 
@@ -1746,6 +1995,8 @@ void CRenderer::FlushRenderList() {
         return a.first < b.first;
     });
 
+    const auto alphaDone = profile ? Clock::now() : Clock::time_point{};
+    ro::scene::pass = ro::scene::Pass::Overlay;
     if (!m_rpAlphaNoDepthList.empty() && !m_renderDevice->PrepareOverlayPass()) {
         if (m_isFoggy) {
             m_renderDevice->SetRenderState(D3DRENDERSTATE_FOGENABLE, TRUE);
@@ -1754,6 +2005,7 @@ void CRenderer::FlushRenderList() {
         m_rpLMGroundList.clear();
         m_rpLMLightList.clear();
         m_rpRawList.clear();
+        m_waterFaces = m_shadowFaces = 0;
         m_rpAlphaList.clear();
         m_rpAlphaNoDepthList.clear();
         m_rpEmissiveList.clear();
@@ -1824,11 +2076,53 @@ void CRenderer::FlushRenderList() {
         m_renderDevice->SetRenderState(D3DRENDERSTATE_FOGENABLE, TRUE);
     }
     
+    if (profile) {
+        struct Stats {
+            unsigned frames = 0;
+            double prep = 0, opaque = 0, ground = 0, depth = 0, effects = 0, overlay = 0;
+            size_t water = 0, shadows = 0, scenery = 0, other = 0, additive = 0;
+            size_t blended = 0, runs = 0, late = 0, lateRuns = 0;
+            size_t faces = 0, draws = 0, tiles = 0, tileDraws = 0, actors = 0, map = 0;
+        };
+        static Stats s;
+        using Ms = std::chrono::duration<double, std::milli>;
+        s.prep += Ms(prepared - start).count();
+        s.opaque += Ms(objectsDone - prepared).count();
+        s.ground += Ms(groundDone - objectsDone).count();
+        s.depth += Ms(depthDone - groundDone).count();
+        s.effects += Ms(alphaDone - depthDone).count();
+        s.overlay += Ms(Clock::now() - alphaDone).count();
+        s.water += m_waterFaces;
+        s.shadows += m_shadowFaces;
+        s.scenery += alphaMap;
+        s.other += beforeMap - (std::min)(beforeMap, m_waterFaces + m_shadowFaces);
+        s.additive += m_rpEmissiveList.size() + m_rpAlphaOPSortedList.size();
+        s.blended += blendedFaces.size();
+        s.runs += blendedDraws;
+        s.late += alphaOpFaces.size();
+        s.lateRuns += lateDraws;
+        s.map += mapCount;
+        s.actors += actorCount;
+        s.faces += m_rpFaceList.size();
+        s.draws += opaqueDraws;
+        s.tiles += m_rpLMGroundList.size() + m_rpLmList.size();
+        s.tileDraws += groundDraws;
+        if (++s.frames == 120) {
+            const double n = s.frames;
+            DbgLog("[TransparentPerf] faces/draws sorted=%.1f/%.1f lateEffects=%.1f/%.1f sortedFaces map=%.1f water=%.1f shadows=%.1f additive=%.1f other=%.1f\n",
+                s.blended/n, s.runs/n, s.late/n, s.lateRuns/n, s.scenery/n, s.water/n, s.shadows/n, s.additive/n, s.other/n);
+            DbgLog("[SceneBatchPerf] faces/draws opaque=%.1f/%.1f ground=%.1f/%.1f mapFaces=%.1f actors=%.1f cpuMs prepare=%.3f opaqueRaw=%.3f ground=%.3f actorDepth=%.3f alphaEffects=%.3f overlay=%.3f\n",
+                s.faces/n, s.draws/n, s.tiles/n, s.tileDraws/n, s.map/n, s.actors/n,
+                s.prep/n, s.opaque/n, s.ground/n, s.depth/n, s.effects/n, s.overlay/n);
+            s = {};
+        }
+    }
     // 6. Clear lists for next frame
     m_rpFaceList.clear();
     m_rpLMGroundList.clear();
     m_rpLMLightList.clear();
     m_rpRawList.clear();
+    m_waterFaces = m_shadowFaces = 0;
     m_rpAlphaList.clear();
     m_rpAlphaNoDepthList.clear();
     m_rpEmissiveList.clear();

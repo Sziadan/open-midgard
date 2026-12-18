@@ -1,3 +1,8 @@
+#include "res/CharacterReadAhead.h"
+#include <cstdlib>
+#include <tuple>
+#include <type_traits>
+#include "../core/AssetReadAhead.h"
 #include "GameActor.h"
 #include "world/SpritePixels.h"
 #include "companion_ai/CompanionAiController.h"
@@ -6,6 +11,9 @@
 #include "Gr2Monster.h"
 #include "ActorTint.h"
 #include "BillboardWarmup.h"
+#include "core/WorkerPool.h"
+#include "res/MapScale.h"
+#include <chrono>
 #include "Emotion.h"
 #include "MsgEffect.h"
 #include "RagEffect.h"
@@ -28,6 +36,7 @@
 #include "res/ImfRes.h"
 #include "res/PaletteRes.h"
 #include "item/Item.h"
+#include "lua/LuaBridge.h"
 #include "main/WinMain.h"
 #include "session/Session.h"
 #include "pathfinder/PathFinder.h"
@@ -95,7 +104,7 @@ void SetTextureDebugName(CTexture* texture, const char* name)
 }
 
 void SetActorBillboardDebugName(CTexture* texture,
-    const CPc& actor,
+    u32 gid,
     int displayJob,
     int bodyAction,
     int headMotion,
@@ -108,7 +117,7 @@ void SetActorBillboardDebugName(CTexture* texture,
     std::snprintf(texture->m_texName,
         sizeof(texture->m_texName),
         "__actor_billboard__:gid=%u:job=%d:act=%d:mot=%d:pc=%d",
-        static_cast<unsigned int>(actor.m_gid),
+        static_cast<unsigned int>(gid),
         displayJob,
         bodyAction,
         headMotion,
@@ -144,6 +153,7 @@ constexpr int kEffectStateBurrowMask = 0x0002;
 constexpr u32 kHideFadeDurationMs = 180;
 
 struct MoveStallTraceState {
+    u32 movementStart = 0;
     float lastPosX = 0.0f;
     float lastPosZ = 0.0f;
     u32 lastMoveWallTick = 0;
@@ -198,6 +208,7 @@ struct BillboardComposeSurface {
         BlitMotionToArgb(m_pixels.data(), m_width, m_height, x, y, sprRes, motion, palette);
     }
 
+    std::vector<unsigned> TakePixels() { return std::move(m_pixels); }
     unsigned int* GetImageData() { return m_pixels.data(); }
     const unsigned int* GetImageData() const { return m_pixels.data(); }
     int GetWidth() const { return m_width; }
@@ -281,6 +292,8 @@ const char* ResolveNonPcSpriteAlias(int job, const char* jobName)
     case 0x404: // JT_SOLDIER_SKELETON
     case 0x61A: // JT_G_SOLDIER_SKELETON
         return "skel_soldier";
+    case 0x408: // JT_VERIT uses the Vorit stem in the original jobname table.
+        return "vorit";
     case 0x41E: // JT_THIEF_BUG__ (job 1054, "Thief Bug Male")
     case 0x648: // JT_G_THIEF_BUG__
         // The job token is a disambiguator. The monster sprite on disk is thief_bug_male.
@@ -308,7 +321,9 @@ int ResolvePcAttackWeaponValue(const CGameActor& actor)
         return 0;
     }
 
-    int weaponValue = pcActor->m_weapon & 0xFFFF;
+    // Ref stores both hands in m_weapon. Our actor packets may instead
+    // supply the off-hand separately, so retain an already packed value.
+    int weaponValue = pcActor->m_weapon;
 
     if (IsDualWeaponPcJob(actor.m_job) && pcActor->m_shield != 0) {
         weaponValue = (pcActor->m_weapon & 0xFFFF) | ((pcActor->m_shield & 0xFFFF) << 16);
@@ -527,7 +542,17 @@ void ProcessRenderMotionWaveEvents(CRenderObject* object, CActRes* actRes, int a
     }
     previousMotion = (std::max)(0, (std::min)(previousMotion, motionCount - 1));
 
+    const bool profile = DebugLogEnabled(DebugLogPerformance);
+    const auto start = profile ? std::chrono::steady_clock::now() : std::chrono::steady_clock::time_point{};
     PlayMotionWaveEvents(object, actRes, action, previousMotion, clampedMotion);
+    if (profile) {
+        const double ms = std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now()-start).count();
+        if (ms >= 0.5) {
+            const auto* actor = dynamic_cast<CGameActor*>(object);
+            DbgAlways("[MotionWavePerf] gid=%u action=%d motion=%d elapsed=%.3fms\n",
+                      actor ? actor->m_gid : 0u, action, clampedMotion, ms);
+        }
+    }
     object->m_oldBaseAction = motionWaveBaseAction;
     object->m_oldMotion = clampedMotion;
 }
@@ -1498,7 +1523,7 @@ bool PopulateSharedPlayerBillboardFrame(CPc& actor,
     }
 
     SetActorBillboardDebugName(stripTexture,
-        actor,
+        actor.m_gid,
         displayJob,
         bodyAction,
         motionIndex,
@@ -1523,16 +1548,13 @@ bool PopulateSharedPlayerBillboardFrame(CPc& actor,
     return true;
 }
 
-bool PrimePlayerBillboardStrip(CPc& actor,
+bool PrimePlayerBillboardStrip(CPc& actor, CActRes* bodyActRes,
     const SharedPlayerBillboardKey& sharedPlayerKey,
     int displayJob,
     int sex,
     int bodyAction,
     int currentMotion)
 {
-    char bodyAct[260] = {};
-    const std::string bodyActName = g_session.GetJobActName(displayJob, sex, bodyAct);
-    CActRes* bodyActRes = g_resMgr.GetAs<CActRes>(bodyActName.c_str());
     const int motionCount = bodyActRes ? bodyActRes->GetMotionCount(bodyAction) : 0;
     if (motionCount <= 1 || motionCount > kSharedPlayerWarmupMotionLimit
         || currentMotion < -1 || currentMotion >= motionCount) {
@@ -1645,13 +1667,13 @@ int CGameActor::Get8Dir(float rot)
 
 namespace {
 
-int ResolvePcMotionIndex(const CPc* actor, int action, const std::string& bodyActName)
+int ResolvePcMotionIndex(const CPc* actor, int action, const std::string& bodyActName, CActRes* bodyActRes)
 {
     if (!actor || !actor->m_isMoving) {
         return 0;
     }
 
-    CActRes* bodyActRes = g_resMgr.GetAs<CActRes>(bodyActName.c_str());
+    if (!bodyActRes) bodyActRes = g_resMgr.GetAs<CActRes>(bodyActName.c_str());
     if (!bodyActRes) {
         return 0;
     }
@@ -2536,6 +2558,35 @@ int ResolvePcWeaponOverlayType(const CGameActor& actor, int weapon, bool* outDua
     return NormalizePcWeaponOverlayTypeForJob(actor.m_job, weaponType, dualWeapon);
 }
 
+// Ref uses the base job directory for equipment even when the body has
+// separate transcendent or baby artwork (e.g. Creator uses Alchemist).
+std::string EquipmentBodyPath(int displayJob, int sex, const std::string& bodyPath)
+{
+    int baseJob = displayJob;
+    if (displayJob >= 4001 && displayJob <= 4022) baseJob -= 4001;
+    else if (displayJob >= 4023 && displayJob <= 4044) baseJob -= 4023;
+    if (baseJob == displayJob) return bodyPath;
+    char path[260] = {};
+    return g_session.GetJobActName(baseJob, sex, path);
+}
+
+// Paths here are already full sprite paths. Only stage bytes for cold
+// resources. Decoding and registration still happen at the original call.
+void StageSpriteFile(const std::string& path)
+{
+    if (!path.empty() && !g_resMgr.IsLoaded(path.c_str()))
+        AssetReadAhead::requestLooseFile(path.c_str());
+}
+
+void StageSpritePair(const std::string& act, const std::string& spr)
+{
+    if (act.empty() || spr.empty()) return;
+    // ACT may request its SPR while parsing. Start the larger dependency
+    // first, particularly when only one read-ahead slot remains.
+    StageSpriteFile(spr);
+    StageSpriteFile(act);
+}
+
 bool BuildWeaponOverlayPath(const CGameActor& actor,
     const std::string& bodyActName,
     int weapon,
@@ -2683,7 +2734,7 @@ bool BuildShieldOverlayPath(const std::string& bodyActName,
     return true;
 }
 
-CActRes* ResolvePcTransientActRes(const CGameActor& actor, int action)
+CActRes* ResolvePcTransientActRes(const CGameActor& actor, int action, std::string* resolvedBody = nullptr, CActRes** baseAct = nullptr)
 {
     if (actor.m_isPc == 0) {
         return nullptr;
@@ -2697,24 +2748,40 @@ CActRes* ResolvePcTransientActRes(const CGameActor& actor, int action)
     const int displayJob = ResolveDisplayJob(actor);
     const int sex = actor.m_sex != 0 ? 1 : 0;
     char bodyActPath[260] = {};
-    const std::string bodyActName = g_session.GetJobActName(displayJob, sex, bodyActPath);
+    std::string localBody;
+    auto& bodyActName = resolvedBody ? *resolvedBody : localBody;
+    bodyActName = g_session.GetJobActName(displayJob, sex, bodyActPath);
     CActRes* bodyActRes = g_resMgr.GetAs<CActRes>(bodyActName.c_str());
 
+    if (baseAct) *baseAct = bodyActRes;
     const bool isAttackLikeState = actor.m_stateId == kAttackStateId
         || actor.m_stateId == kSecondAttackStateId
         || actor.m_stateId == kGameActorCastingLoopStateId;
     const bool isAttackLikeAction = action >= 80 && action < 96;
+    // Hover picking resolves the current ACT as well as drawing. Ordinary
+    // poses need no equipped-item lookup for weapon overlays.
+    if (!isAttackLikeState && !isAttackLikeAction) return bodyActRes;
     const int weaponValue = ResolvePcAttackWeaponValue(actor);
-    if ((!isAttackLikeState && !isAttackLikeAction) || weaponValue == 0) {
+    if (weaponValue == 0) {
         return bodyActRes;
     }
 
+    const auto equipmentBody = EquipmentBodyPath(displayJob, sex, bodyActName);
     auto tryOverlayAct = [&](bool secondLayer, std::string* outPath) -> CActRes* {
         std::string overlayActNameResolved;
-        if (!BuildWeaponOverlayPath(actor, bodyActName, weaponValue, secondLayer, "act", &overlayActNameResolved)) {
+        if (!BuildWeaponOverlayPath(actor, equipmentBody, weaponValue, secondLayer, "act", &overlayActNameResolved)) {
             return nullptr;
         }
 
+        // Animation selection can need the ACT before composition starts.
+        if (!g_resMgr.IsLoaded(overlayActNameResolved.c_str())) {
+            AssetReadAhead::requestLooseFile(overlayActNameResolved.c_str());
+            // Predict the sibling without another path search or Lua call.
+            // Composition resolves its actual SPR independently as before.
+            auto sibling = overlayActNameResolved;
+            sibling.replace(sibling.size() - 3, 3, "spr");
+            StageSpriteFile(sibling);
+        }
         CActRes* overlayActRes = g_resMgr.GetAs<CActRes>(overlayActNameResolved.c_str());
         if (!overlayActRes || ResolveAvailableActionIndex(overlayActRes, action) < 0) {
             return nullptr;
@@ -3045,6 +3112,8 @@ bool DrawPcBillboard(BillboardComposeSurface& bitmap,
     const std::string accessoryMidSprName = g_session.GetAccessorySprName(displayJob, &head, sex, actor.m_accessory3, accessoryMidSpr);
     const std::string accessoryTopActName = g_session.GetAccessoryActName(displayJob, &head, sex, actor.m_accessory2, accessoryTopAct);
     const std::string accessoryTopSprName = g_session.GetAccessorySprName(displayJob, &head, sex, actor.m_accessory2, accessoryTopSpr);
+    CharacterReadAhead layers{&bodySprName, &headSprName, &accessoryBottomSprName,
+        &accessoryMidSprName, &accessoryTopSprName};
     const std::string imfPath = g_session.GetImfName(displayJob, head, sex, imfName);
     const std::string bodyPaletteName = actor.m_bodyPalette > 0
         ? g_session.GetBodyPaletteName(displayJob, sex, actor.m_bodyPalette, bodyPalette)
@@ -3059,12 +3128,16 @@ bool DrawPcBillboard(BillboardComposeSurface& bitmap,
     std::string weaponLayer6SprNameResolved;
     std::string shieldActNameResolved;
     std::string shieldSprNameResolved;
-    BuildWeaponOverlayPath(actor, bodyActName, weaponValue, false, "act", &weaponActNameResolved);
-    BuildWeaponOverlayPath(actor, bodyActName, weaponValue, false, "spr", &weaponSprNameResolved);
-    BuildWeaponOverlayPath(actor, bodyActName, weaponValue, true, "act", &weaponLayer6ActNameResolved);
-    BuildWeaponOverlayPath(actor, bodyActName, weaponValue, true, "spr", &weaponLayer6SprNameResolved);
-    BuildShieldOverlayPath(bodyActName, actor.m_shield, "act", &shieldActNameResolved);
-    BuildShieldOverlayPath(bodyActName, actor.m_shield, "spr", &shieldSprNameResolved);
+    const auto equipmentBody = EquipmentBodyPath(displayJob, sex, bodyActName);
+    BuildWeaponOverlayPath(actor, equipmentBody, weaponValue, false, "act", &weaponActNameResolved);
+    BuildWeaponOverlayPath(actor, equipmentBody, weaponValue, false, "spr", &weaponSprNameResolved);
+    StageSpritePair(weaponActNameResolved, weaponSprNameResolved);
+    BuildWeaponOverlayPath(actor, equipmentBody, weaponValue, true, "act", &weaponLayer6ActNameResolved);
+    BuildWeaponOverlayPath(actor, equipmentBody, weaponValue, true, "spr", &weaponLayer6SprNameResolved);
+    StageSpritePair(weaponLayer6ActNameResolved, weaponLayer6SprNameResolved);
+    BuildShieldOverlayPath(equipmentBody, actor.m_shield, "act", &shieldActNameResolved);
+    BuildShieldOverlayPath(equipmentBody, actor.m_shield, "spr", &shieldSprNameResolved);
+    StageSpritePair(shieldActNameResolved, shieldSprNameResolved);
 
     const bool isLocalPlayer = actor.m_gid != 0
         && (actor.m_gid == g_session.m_gid || actor.m_gid == g_session.m_aid);
@@ -3440,14 +3513,32 @@ bool ResolveNonPcSpritePaths(int job, char (&actPath)[MAX_PATH], char (&sprPath)
             return true;
         }
 
-        if (TryResolveNonPcSpritePaths("data\\sprite\\monster\\", spriteName, actPath, sprPath)) {
+        const auto tryMonster = [&](const char* stem) {
+            return TryResolveNonPcSpritePaths("data\\sprite\\monster\\", stem, actPath, sprPath)
+                || TryResolveNonPcSpritePaths(kLegacyMonsterSpriteRoot, stem, actPath, sprPath)
+                || TryResolveNonPcSpritePaths("data\\sprite\\", stem, actPath, sprPath);
+        };
+        // Also support custom packs that use the job token as the filename.
+        if (tryMonster(spriteName) || (spriteName != jobName && tryMonster(jobName))) {
             return true;
         }
-        if (TryResolveNonPcSpritePaths(kLegacyMonsterSpriteRoot, spriteName, actPath, sprPath)) {
-            return true;
-        }
-        if (TryResolveNonPcSpritePaths("data\\sprite\\", spriteName, actPath, sprPath)) {
-            return true;
+
+        // A monster's job token is not necessarily its sprite filename.
+        // Preserve exact custom assets, then use the installed client's variant
+        // mapping. Only accept a bare stem that fits both MAX_PATH buffers.
+        if (job > 1000 && job < 1986 && !Gr2MonsterModel(job)) {
+            std::string stem;
+            if (g_buabridge.IsInitialized()
+                && g_buabridge.GetGlobalTableStringByIntegerKey("JobNameTable", job, &stem)
+                && !stem.empty() && stem.size() + sizeof("data\\sprite\\monster\\.act") <= MAX_PATH
+                && stem.find_first_of("\\/:.") == std::string::npos
+                && tryMonster(stem.c_str())) {
+                return true;
+            }
+            // The archive uses Ork even when the variant table says Orc.
+            if ((job == 1217 || job == 1223) && tryMonster("ork_warrior")) {
+                return true;
+            }
         }
 
         std::sprintf(actPath, "%s%s.act", "data\\sprite\\monster\\", spriteName);
@@ -3458,6 +3549,51 @@ bool ResolveNonPcSpritePaths(int job, char (&actPath)[MAX_PATH], char (&sprPath)
     std::sprintf(actPath, "%s%s.act", "data\\sprite\\NPC\\", spriteName);
     std::sprintf(sprPath, "%s%s.spr", "data\\sprite\\NPC\\", spriteName);
     return true;
+}
+
+void StageRemoteWeaponFiles(const CGameActor& actor)
+{
+    if (!actor.m_isPc || !actor.m_gid || actor.m_gid == g_session.m_gid ||
+        actor.m_gid == g_session.m_aid || !AssetReadAhead::hasPairCapacity()) return;
+    const int weapon = ResolvePcAttackWeaponValue(actor);
+    if (!weapon) return;
+    const int job = ResolveDisplayJob(actor);
+    const int sex = actor.m_sex != 0;
+    char path[260]{};
+    const auto body = EquipmentBodyPath(job, sex, g_session.GetJobActName(job, sex, path));
+    // Predict the sibling from each ACT, but let normal presentation
+    // resolve both paths independently (including custom overlays).
+    for (bool flash : {false, true}) {
+        if (!AssetReadAhead::hasPairCapacity()) break;
+        std::string action;
+        if (BuildWeaponOverlayPath(actor, body, weapon, flash, "act", &action)) {
+            auto sprite = action;
+            sprite.replace(sprite.size() - 3, 3, "spr");
+            StageSpritePair(action, sprite);
+        }
+    }
+}
+
+void StageNonPcSpriteFiles(int job)
+{
+    if (job <= 0 || job == 45 || job == 104 || job == 111 || Gr2MonsterModel(job)) return;
+    if (job >= 1000) {
+        // Speculate only on the common loose monster directory. The regular
+        // resolver still decides precedence for custom names and archives.
+        const char* name = g_session.GetJobName(job);
+        if (!name || !*name) return;
+        const char* stem = ResolveNonPcSpriteAlias(job, name);
+        if (!stem || !*stem || std::strpbrk(stem, "\\/:")) return;
+        const std::string base = std::string(kLegacyMonsterSpriteRoot) + stem;
+        StageSpritePair(base + ".act", base + ".spr");
+        return;
+    }
+    char act[MAX_PATH]{}, spr[MAX_PATH]{};
+    if (!ResolveNonPcSpritePaths(job, act, spr)) return;
+    // The ACT is consumed first. Give it the first available I/O slot
+    // while still staging its SPR dependency before parsing begins.
+    if (!g_resMgr.IsLoaded(act)) AssetReadAhead::requestLooseFile(act);
+    if (!g_resMgr.IsLoaded(spr)) AssetReadAhead::requestLooseFile(spr);
 }
 
 namespace {
@@ -3801,12 +3937,100 @@ bool DrawNonPcBillboard(BillboardComposeSurface& bitmap,
     return drawOk;
 }
 
-bool PopulateSharedNonPcBillboardFrame(CPc& actor, int displayJob, int bodyAction, int motion)
+using FrameClock = std::chrono::steady_clock;
+
+struct NonPcFrame {
+    SharedNonPcBillboardKey key;
+    u32 gid;
+    NonPcBillboardComposeConfig config{};
+    tagRECT bounds{};
+    ro::maptex::Prepared image{};
+    double composeMs = 0;
+};
+
+// One speculative image at a time. Workers own pixels only. No CPc,
+// resource pointers, graphics settings reads or device access on workers.
+std::future<NonPcFrame> pendingFrame;
+SharedNonPcBillboardKey pendingKey;
+
+bool PublishNonPcFrame(NonPcFrame& frame, bool speculative)
+{
+    auto& cache = GetSharedNonPcBillboardCache();
+    if (cache.count(frame.key)) return true;
+    const auto start = FrameClock::now();
+    const auto& c = frame.config;
+    const auto& key = frame.key;
+    if (speculative && frame.image.factor > 1 &&
+        (!frame.image.scaled || frame.image.factor != ro::maptex::Factor(c.width, c.height) ||
+         frame.image.algorithm != GetCachedGraphicsSettings().textureUpscaleAlgorithm))
+        return false;
+    auto texture = std::make_unique<CTexture>();
+    texture->m_cachedBillboard = true;
+    if (!texture->Create(c.width, c.height, PF_A8R8G8B8)) return false;
+    SetActorBillboardDebugName(texture.get(), frame.gid, key.job, key.action, key.motion, false);
+    const auto created = FrameClock::now();
+    // Discard obsolete speculative results after a graphics settings change.
+    if (!ro::maptex::Upload(*texture, frame.image, c.width, c.height, true)) {
+        if (speculative && frame.image.factor > 1) return false;
+        texture->Update(0, 0, c.width, c.height, frame.image.source.data(), true, c.width * 4);
+    }
+    cache.emplace(key, SharedNonPcBillboardValue{texture.get(), frame.bounds, c.width, c.height,
+                                                c.anchorX, c.anchorY});
+    texture.release();
+    billboardUploadBudget.observe(std::chrono::duration_cast<std::chrono::microseconds>(
+        FrameClock::now() - start));
+    if (DebugLogEnabled(DebugLogPerformance)) {
+        const double create = std::chrono::duration<double, std::milli>(created-start).count();
+        const double upload = std::chrono::duration<double, std::milli>(FrameClock::now()-created).count();
+        if (frame.composeMs + frame.image.filterMs + create + upload >= 1.0)
+            DbgAlways("[ActorFramePerf] gid=%u job=%d action=%d motion=%d warm=%d compose=%.3fms filter=%.3fms create=%.3fms upload=%.3fms\n",
+                frame.gid, key.job, key.action, key.motion, int(speculative), frame.composeMs,
+                frame.image.filterMs, create, upload);
+    }
+    return true;
+}
+
+bool PublishReadyFrame()
+{
+    if (!pendingFrame.valid() ||
+        pendingFrame.wait_for(std::chrono::seconds(0)) != std::future_status::ready) return false;
+    try {
+        auto frame = pendingFrame.get();
+        return PublishNonPcFrame(frame, true);
+    } catch (const std::exception& e) {
+        DbgError("[BillboardWarmup] discarded frame: %s\n", e.what());
+        return false;
+    }
+}
+
+bool PopulateSharedNonPcBillboardFrame(CPc& actor, int displayJob, int bodyAction, int motion,
+                                       bool warmup = false)
 {
     SharedNonPcBillboardKey frameKey{ displayJob, bodyAction, motion };
     auto& sharedCache = GetSharedNonPcBillboardCache();
-    if (sharedCache.find(frameKey) != sharedCache.end()) {
-        return true;
+    if (sharedCache.count(frameKey)) return true;
+
+    const auto start = FrameClock::now();
+    // Same action, sprite and palette. Motion events still run for each
+    // timeline position. Only the blit inputs determine this texture.
+    CActRes* act = nullptr;
+    CSprRes* spr = nullptr;
+    const CMotion* pose = nullptr;
+    if (!IsHumanoidMercenaryJob(displayJob) &&
+        ResolveNonPcBillboardMotion(actor, bodyAction, motion, &act, &spr, &pose) &&
+        !pose->sprClips.empty() && act->GetMotionCount(bodyAction) <= kSharedNonPcWarmupMotionLimit) {
+        for (int i = 0; i < act->GetMotionCount(bodyAction); ++i) {
+            const auto* other = act->GetMotion(bodyAction, i);
+            if (i == motion || !other || other->sprClips.size() != pose->sprClips.size() ||
+                std::memcmp(other->sprClips.data(), pose->sprClips.data(),
+                            pose->sprClips.size() * sizeof(CSprClip))) continue;
+            const auto it = sharedCache.find({displayJob, bodyAction, i});
+            if (it != sharedCache.end() && it->second.texture) {
+                sharedCache.emplace(frameKey, it->second);
+                billboardFrameSource = "identical";
+                return true;
+            }
+        }
     }
 
     char perfName[96];
@@ -3841,50 +4065,28 @@ bool PopulateSharedNonPcBillboardFrame(CPc& actor, int displayJob, int bodyActio
         return false;
     }
 
-    auto* pixels = composeSurface.PrepareUpload(opaqueBounds);
-
-    CTexture* texture = new CTexture();
-    if (!texture) {
-        return false;
+    composeSurface.PrepareUpload(opaqueBounds);
+    NonPcFrame frame{frameKey, actor.m_gid, composeConfig, opaqueBounds};
+    frame.image.source = composeSurface.TakePixels();
+    frame.image.factor = ro::maptex::Factor(composeConfig.width, composeConfig.height);
+    frame.image.algorithm = GetCachedGraphicsSettings().textureUpscaleAlgorithm;
+    frame.composeMs = std::chrono::duration<double, std::milli>(FrameClock::now()-start).count();
+    if (frame.image.factor > 1) {
+        if (warmup) {
+            pendingKey = frameKey;
+            pendingFrame = ro::WorkerPool::instance().trySubmit([frame = std::move(frame)]() mutable {
+                ro::maptex::FilterBillboard(frame.image, frame.config.width, frame.config.height);
+                return std::move(frame);
+            });
+            return true;
+        }
+        ro::maptex::FilterBillboard(frame.image, composeConfig.width, composeConfig.height, true);
     }
-    if (!texture->Create(composeConfig.width, composeConfig.height, PF_A8R8G8B8)) {
-        delete texture;
-        return false;
-    }
-
-    SetActorBillboardDebugName(texture,
-        actor,
-        displayJob,
-        bodyAction,
-        motion,
-        false);
-    texture->Update(0,
-        0,
-        composeConfig.width,
-        composeConfig.height,
-        pixels,
-        true,
-        composeConfig.width * static_cast<int>(sizeof(unsigned int)));
-
-    SharedNonPcBillboardValue value{};
-    value.texture = texture;
-    value.opaqueBounds = opaqueBounds;
-    value.width = composeConfig.width;
-    value.height = composeConfig.height;
-    value.anchorX = composeConfig.anchorX;
-    value.anchorY = composeConfig.anchorY;
-    sharedCache[frameKey] = value;
-    return true;
+    return PublishNonPcFrame(frame, warmup);
 }
 
-bool PrimeNonPcBillboardStrip(CPc& actor, int displayJob, int bodyAction, int currentMotion)
+bool PrimeNonPcBillboardStrip(CPc& actor, CActRes* actRes, int displayJob, int bodyAction, int currentMotion)
 {
-    CActRes* actRes = nullptr;
-    CSprRes* sprRes = nullptr;
-    if (!ResolveCachedNonPcResourcesForActor(actor, &actRes, &sprRes) || !actRes || !sprRes) {
-        return false;
-    }
-
     const int motionCount = actRes->GetMotionCount(bodyAction);
     if (motionCount <= 1 || motionCount > kSharedNonPcWarmupMotionLimit
         || currentMotion < -1 || currentMotion >= motionCount) {
@@ -3900,7 +4102,13 @@ bool PrimeNonPcBillboardStrip(CPc& actor, int displayJob, int bodyAction, int cu
         if (cache.find(SharedNonPcBillboardKey{ displayJob, bodyAction, motion }) != cache.end()) {
             continue;
         }
-        if (!PopulateSharedNonPcBillboardFrame(actor, displayJob, bodyAction, motion)) {
+        // ACT fade-outs can end in deliberately blank frames. Skip only
+        // speculative composition, keeping the animation timeline intact.
+        const CMotion* frame = actRes->GetMotion(bodyAction, motion);
+        if (frame && frame->sprClips.empty() && !IsHumanoidMercenaryJob(displayJob)) {
+            continue;
+        }
+        if (!PopulateSharedNonPcBillboardFrame(actor, displayJob, bodyAction, motion, true)) {
             DbgError("[BillboardWarmup] failed job=%d action=%d motion=%d\n", displayJob, bodyAction, motion);
         }
         return true;
@@ -4250,13 +4458,22 @@ bool CActRes::LoadFromBuffer(const char* fName, const unsigned char* buffer, int
         }
     }
 
+    // Equivalent to ResolveAvailableActionIndex for in-range directions.
+    // Only the first direction of each family can serve as a fallback.
+    directionalActions.resize(actions.size());
+    int fallback = -1;
+    for (size_t i = 0; i < actions.size(); ++i) {
+        const bool available = !actions[i].motions.empty();
+        if (available && i % 8 == 0) fallback = static_cast<int>(i);
+        directionalActions[i] = available ? static_cast<int>(i) : fallback;
+    }
     LOG_ACT_LOAD("[ActLoad] SUCCESS: '%s' actions=%u\n", fName ? fName : "(null)", header.count);
     return true;
 }
 
 bool CActRes::Load(const char* fName) { return CRes::Load(fName); }
 CRes* CActRes::Clone() { return new CActRes(); }
-void CActRes::Reset() { actions.clear(); m_events.clear(); m_delay.clear(); numMaxClipPerMotion = 0; }
+void CActRes::Reset() { directionalActions.clear(); actions.clear(); m_events.clear(); m_delay.clear(); numMaxClipPerMotion = 0; }
 
 float CActRes::GetDelay(int actionIndex) const {
     if (actionIndex < 0 || actionIndex >= static_cast<int>(m_delay.size())) {
@@ -4561,14 +4778,22 @@ void CRenderObject::ProcessMotion() {
         if (isLocalPlayer && (actor->m_stateId == kAttackStateId
                 || actor->m_stateId == kSecondAttackStateId
                 || actor->m_stateId == kGameActorPickupStateId)) {
-            DbgLog("[ActorTrace] ProcessMotion gid=%u state=%d base=%d dir=%d resolved=%d available=%d cur=%d\n",
-                actor->m_gid,
-                actor->m_stateId,
-                m_baseAction,
-                Get8Dir(m_roty),
-                resolvedAction,
-                availableAction,
-                m_curAction);
+            if (DebugLogEnabled(DebugLogActors)) {
+                static const bool verbose = std::getenv("RO_VERBOSE_MOTION_TRACE") != nullptr;
+                const auto key = std::make_tuple(actor->m_gid, actor->m_stateStartTick, actor->m_stateId,
+                    m_baseAction, Get8Dir(m_roty), resolvedAction, availableAction, m_curAction);
+                static thread_local std::decay_t<decltype(key)> previous{};
+                static thread_local unsigned repeats = 0;
+                if (verbose || previous != key || repeats >= 1024) {
+                    DbgLog("[ActorTrace] ProcessMotion gid=%u state=%d base=%d dir=%d resolved=%d available=%d cur=%d previousRepeats=%u\n",
+                        actor->m_gid, actor->m_stateId, m_baseAction, Get8Dir(m_roty),
+                        resolvedAction, availableAction, m_curAction, repeats);
+                    previous = key;
+                    repeats = 0;
+                } else {
+                    ++repeats;
+                }
+            }
         }
     }
 
@@ -5381,6 +5606,12 @@ u8 CGameActor::ProcessState() {
 
         if (m_gid != 0 && m_isPc == 0) {
             MoveStallTraceState& trace = g_moveStallTraceByGid[m_gid];
+            // A new server path can reuse a GID after a long idle period.
+            // Count stationary time only within the current movement.
+            if (trace.movementStart != m_moveStartTime) {
+                trace = {};
+                trace.movementStart = m_moveStartTime;
+            }
             const bool movedThisFrame = prevPos.x != m_pos.x || prevPos.z != m_pos.z;
             if (movedThisFrame) {
                 if (trace.wasStalled) {
@@ -5677,6 +5908,8 @@ CMsgEffect* CGameActor::SpawnMsgSprite(int processType, const char* spritePath, 
     effect->m_masterGid = m_gid;
     effect->m_customSpritePath = std::string("data\\sprite\\") + (spritePath ? spritePath : "");
     effect->m_customActPath = std::string("data\\sprite\\") + (actPath ? actPath : "");
+    if (spritePath && *spritePath && actPath && *actPath)
+        StageSpritePair(effect->m_customActPath, effect->m_customSpritePath);
     effect->m_spriteActionIndex = action;
     effect->m_spriteMotionIndex = 0;
     effect->m_isVisible = 1;
@@ -5816,6 +6049,11 @@ void CGameActor::BeginLocalAssumptioAura(int skillLevel)
 
 void CGameActor::SetShowEfst(u32 opt3)
 {
+    // Remote actors may only send OPT3. Once the server has confirmed
+    // Assumptio, a falling edge ends the cast fallback as well.
+    if ((m_showEfst & 0x800u) && !(opt3 & 0x800u)) {
+        m_localAssumptioUntil = 0;
+    }
     m_showEfst = opt3;
     if ((m_effectState & (kEffectStateHidingMask | kEffectStateBurrowMask)) != 0) {
         // The original hidden snapshot removes one instance of each effect.
@@ -6018,10 +6256,8 @@ void CGameActor::SendMsg(CGameObject* src, int msg, msgparam_t par1, msgparam_t 
         effect->m_alpha = 255;
         effect->m_colorArgb = chatProhibit ? 0xFFFA5050u : 0xFFFFFFFFu;
         effect->m_stateStartTick = timeGetTime();
-        effect->m_pos = m_pos;
-        effect->m_orgPos = m_pos;
-        effect->m_pos.y -= 20.0f;
-        effect->m_orgPos.y = effect->m_pos.y;
+        effect->m_pos = EmotionWorldPosition(*this);
+        effect->m_orgPos = effect->m_pos;
         g_world.m_gameObjectList.push_back(effect);
         m_msgEffectList.push_back(effect);
         effect->SendMsg(this, 50, 0, 0, 0);
@@ -6155,6 +6391,9 @@ void CGameActor::SendMsg(CGameObject* src, int msg, msgparam_t par1, msgparam_t 
                 if (enabled) launch(369);
                 return;
             case 110:
+                // A dispel or replacement ends the predicted duration early.
+                // Reconcile separately with any still-active OPT3 effect.
+                if (!enabled) m_localAssumptioUntil = 0;
                 removeUnclaimed(375);
                 RefreshShowEfstVisuals();
                 return;
@@ -8173,6 +8412,15 @@ bool ResolveItemSpritePaths(const std::string& resourceName, std::string* outAct
 
 bool ResolveItemResources(CItem& item)
 {
+    if (item.m_resourceGeneration == g_resMgr.UnloadGeneration()
+        && !item.m_resolvedName.empty() && item.m_resolvedName == item.m_resourceName
+        && item.m_actRes && item.m_sprRes) {
+        // Preserve the resource manager's normal cache-hit timestamps.
+        item.m_actRes->m_timeStamp = GetTickCount();
+        item.m_sprRes->m_timeStamp = GetTickCount();
+        return true;
+    }
+    item.m_resolvedName.clear();
     if (!item.m_resourceName.empty()) {
         std::string actPath;
         std::string sprPath;
@@ -8189,6 +8437,8 @@ bool ResolveItemResources(CItem& item)
     }
 
     if (item.m_actRes && item.m_sprRes) {
+        item.m_resolvedName = item.m_resourceName;
+        item.m_resourceGeneration = g_resMgr.UnloadGeneration();
         return true;
     }
 
@@ -8327,6 +8577,22 @@ bool EnsureItemBillboardTexture(CItem& item)
 }
 
 } // namespace
+
+void CItem::StageGroundSpriteFiles() const
+{
+    if (m_resourceGeneration != g_resMgr.UnloadGeneration() || !m_actRes || !m_sprRes ||
+        m_resolvedName != m_resourceName)
+        StageGroundItemFiles(m_resourceName);
+}
+
+void StageGroundItemFiles(const std::string& resourceName)
+{
+    // Stage only the preferred loose pair. ResolveItemSpritePaths still
+    // selects the actual root, including alternate names and archive fallback.
+    if (resourceName.empty() || resourceName.find_first_of("\\/:") != std::string::npos) return;
+    const std::string stem = kLegacyItemSpriteRoot + resourceName;
+    StageSpritePair(stem + ".act", stem + ".spr");
+}
 
 bool CItem::EnsureBillboardTexture()
 {
@@ -8499,6 +8765,8 @@ int CItem::Get8Dir(float rot)
 
 void CItem::InvalidateBillboard()
 {
+    m_projection.valid = false;
+    m_resolvedName.clear();
     m_cachedBillboardMotion = -1;
 }
 
@@ -8739,7 +9007,7 @@ void CPc::SetState(int state)
         }
         SendMsg(this, 83, 0, 0, 0);
 
-        bool secondAttack = g_session.IsSecondAttack(m_job, m_sex, m_weapon);
+        bool secondAttack = ResolvePcAttackAction(*this) == 88;
         if (m_job >= 4046 && m_job <= 4048) {
             if (std::rand() % 10 < 7) {
                 secondAttack = true;
@@ -8752,7 +9020,7 @@ void CPc::SetState(int state)
             CGameActor::SetState(secondAttack ? kSecondAttackStateId : kAttackStateId);
         }
 
-        m_attackMotion = g_session.GetPCAttackMotion(m_job, m_sex, m_weapon, secondAttack ? 1 : 0);
+        m_attackMotion = ResolvePcAttackMotionTiming(*this, secondAttack);
         int weaponType = m_weapon;
         if (weaponType > 31) {
             weaponType = g_session.GetWeaponTypeByItemId(weaponType);
@@ -8824,9 +9092,9 @@ void CPc::SetState(int state)
         }
         SendMsg(this, 83, 0, 0, 0);
 
-        const bool secondAttack = g_session.IsSecondAttack(m_job, m_sex, m_weapon);
+        const bool secondAttack = ResolvePcAttackAction(*this) == 88;
         CGameActor::SetState(secondAttack ? kSecondAttackStateId : kAttackStateId);
-        m_attackMotion = g_session.GetPCAttackMotion(m_job, m_sex, m_weapon, secondAttack ? 1 : 0);
+        m_attackMotion = ResolvePcAttackMotionTiming(*this, secondAttack);
         if (m_weapon == 14 || m_weapon == 13) {
             const float hideTime = m_attackMotion * m_motionSpeed;
             if (CGameMode* gameMode = g_modeMgr.GetCurrentGameMode()) {
@@ -8942,14 +9210,37 @@ bool ResolveCachedNonPcResourcesForActor(CPc& actor, CActRes** outActRes, CSprRe
     }
 
     const int displayJob = ResolveDisplayJob(actor);
+    // Model actors, warp effects and interaction-only hotspots have no
+    // normal ACT/SPR pair. Leave their dedicated rendering paths in charge.
+    if (Gr2MonsterModel(displayJob) || displayJob == 45 || displayJob == 104 || displayJob == 111) {
+        *outActRes = nullptr;
+        *outSprRes = nullptr;
+        return false;
+    }
 
     if (actor.m_cachedNonPcResourceJob != displayJob
         || !actor.m_cachedNonPcActRes
         || !actor.m_cachedNonPcSprRes) {
+        // All actors of one class share a failed lookup. Keep only the job
+        // and tick, never resource pointers. Retry after a second so a pack
+        // change can recover. A pet's override is specific to that actor.
+        struct SpriteMiss { int job = -1; u32 tick = 0; };
+        // Direct-mapped slots cover the classic NPC and monster ranges.
+        // Collisions with higher job IDs only evict a miss.
+        static thread_local std::array<SpriteMiss, 2048> misses{};
+        auto& miss = misses[static_cast<unsigned>(displayJob) % misses.size()];
+        const bool shared = actor.m_petAccessoryActName.empty() && displayJob >= 0;
+        const u32 now = timeGetTime();
+        if (shared && miss.job == displayJob && now - miss.tick < 1000u) {
+            *outActRes = nullptr;
+            *outSprRes = nullptr;
+            return false;
+        }
         char actPath[260] = {};
         char sprPath[260] = {};
         const char* const jobName = g_session.GetJobName(displayJob);
         if (!ResolveNonPcSpritePaths(displayJob, actPath, sprPath)) {
+            if (shared) miss = {displayJob, now};
             LogNonPcResourceMissingOnce(actor.m_gid, displayJob, jobName, actPath, sprPath, nullptr, nullptr);
             actor.m_cachedNonPcResourceJob = -1;
             actor.m_cachedNonPcActRes = nullptr;
@@ -8957,9 +9248,14 @@ bool ResolveCachedNonPcResourcesForActor(CPc& actor, CActRes** outActRes, CSprRe
             return false;
         }
 
+        AssetReadAhead sprites;
+        if (actor.m_petAccessoryActName.empty() && !g_resMgr.IsLoaded(actPath) && !g_resMgr.IsLoaded(sprPath)) {
+            sprites.request(sprPath);
+        }
         actor.m_cachedNonPcActRes = g_resMgr.GetAs<CActRes>(actor.m_petAccessoryActName.empty()?actPath:actor.m_petAccessoryActName.c_str());
         actor.m_cachedNonPcSprRes = g_resMgr.GetAs<CSprRes>(sprPath);
         if (!actor.m_cachedNonPcActRes || !actor.m_cachedNonPcSprRes) {
+            if (shared) miss = {displayJob, now};
             LogNonPcResourceMissingOnce(actor.m_gid,
                 displayJob,
                 jobName,
@@ -8969,6 +9265,7 @@ bool ResolveCachedNonPcResourcesForActor(CPc& actor, CActRes** outActRes, CSprRe
                 actor.m_cachedNonPcSprRes);
         } else {
             LogNonPcResourceResolvedOnce(displayJob, jobName, actPath, sprPath);
+            CAudio::PrefetchMotionWaves(actor.m_cachedNonPcActRes->m_events);
         }
         actor.m_cachedNonPcResourceJob = (actor.m_cachedNonPcActRes && actor.m_cachedNonPcSprRes)
             ? displayJob
@@ -9022,27 +9319,31 @@ bool CPc::EnsureBillboardTexture(float cameraLongitude)
         && (m_BodyLight & 0x10000) != 0x10000
         && (m_BodyLight & 0x20000) != 0x20000;
 
-    const float actorRotationDegrees = std::isfinite(m_roty)
-        ? NormalizeAngle360(m_roty)
-        : ActorRotationDegreesFromDir(ResolvePcFacingDir(this));
     const bool isPlayerStyleActor = m_isPc != 0;
     const bool usePlayerStyleBillboard = isPlayerStyleActor;
     const int displayJob = ResolveDisplayJob(*this);
     const int sex = m_sex != 0 ? 1 : 0;
-    const SharedPlayerBillboardKey sharedPlayerKey = BuildSharedPlayerBillboardKey(*this, displayJob, sex);
     const bool seated = m_isSitting != 0 || m_stateId == 6;
     const int baseBodyAction = seated ? 16 : (m_isMoving ? 8 : 0);
-    int previousDir = -1;
-    if (m_cachedBillboardBodyAction >= baseBodyAction && m_cachedBillboardBodyAction < baseBodyAction + 8) {
-        previousDir = m_cachedBillboardBodyAction - baseBodyAction;
-    }
-    int bodyAction = baseBodyAction + ResolvePcBodyActionFromViewStable(cameraLongitude, actorRotationDegrees, previousDir);
+    const auto playerAction = [&] {
+        const float actorRotationDegrees = std::isfinite(m_roty)
+            ? NormalizeAngle360(m_roty)
+            : ActorRotationDegreesFromDir(ResolvePcFacingDir(this));
+        int previousDir = -1;
+        if (m_cachedBillboardBodyAction >= baseBodyAction && m_cachedBillboardBodyAction < baseBodyAction + 8) {
+            previousDir = m_cachedBillboardBodyAction - baseBodyAction;
+        }
+        return baseBodyAction + ResolvePcBodyActionFromViewStable(cameraLongitude, actorRotationDegrees, previousDir);
+    };
+    int bodyAction = usePlayerStyleBillboard ? playerAction() : 0;
     int headMotion = 0;
     const bool isLocalPlayer = m_gid != 0 && (m_gid == g_session.m_gid || m_gid == g_session.m_aid);
     if (usePlayerStyleBillboard) {
-        char bodyAct[260] = {};
-        const std::string bodyActName = g_session.GetJobActName(displayJob, sex, bodyAct);
-        CActRes* bodyActRes = ResolvePcTransientActRes(*this, m_curAction);
+        // Reuse the resolved body path for motion lookup and the fallback.
+        std::string bodyActName;
+        // Walking uses the base ACT, even when a weapon supplies the transient pose.
+        CActRes* baseAct = nullptr;
+        CActRes* bodyActRes = ResolvePcTransientActRes(*this, m_curAction, &bodyActName, &baseAct);
         if (!bodyActRes) {
             bodyActRes = g_resMgr.GetAs<CActRes>(bodyActName.c_str());
         }
@@ -9074,11 +9375,11 @@ bool CPc::EnsureBillboardTexture(float cameraLongitude)
             }
 
             if (usedRuntimeDirectionalAction && m_isMoving) {
-                headMotion = ResolvePcMotionIndex(this, bodyAction, bodyActName);
+                headMotion = ResolvePcMotionIndex(this, bodyAction, bodyActName, baseAct);
             } else {
                 headMotion = ResolveHeadMotionFromBodyAction(bodyAction, m_headDir);
                 if (headMotion < 0) {
-                    headMotion = ResolvePcMotionIndex(this, bodyAction, bodyActName);
+                    headMotion = ResolvePcMotionIndex(this, bodyAction, bodyActName, baseAct);
                 }
             }
         }
@@ -9094,7 +9395,10 @@ bool CPc::EnsureBillboardTexture(float cameraLongitude)
                 ProcessRenderMotionWaveEvents(this, actRes, bodyAction, headMotion);
             } else {
                 const int directionalAction = m_baseAction + Get8Dir(m_roty);
-                const int resolvedDirectionalAction = ResolveAvailableActionIndex(actRes, directionalAction);
+                const int resolvedDirectionalAction =
+                    static_cast<size_t>(directionalAction) < actRes->directionalActions.size()
+                    ? actRes->directionalActions[directionalAction]
+                    : ResolveAvailableActionIndex(actRes, directionalAction);
                 if (resolvedDirectionalAction >= 0) {
                     bodyAction = resolvedDirectionalAction;
                 } else {
@@ -9103,6 +9407,8 @@ bool CPc::EnsureBillboardTexture(float cameraLongitude)
                 headMotion = ResolveSpriteMotionIndex(*this, actRes, bodyAction);
                 ProcessRenderMotionWaveEvents(this, actRes, bodyAction, headMotion);
             }
+        } else {
+            bodyAction = playerAction();
         }
     }
 
@@ -9121,6 +9427,7 @@ bool CPc::EnsureBillboardTexture(float cameraLongitude)
             && m_assumptioAuraWidth == m_billboardTextureWidth
             && m_assumptioAuraHeight == m_billboardTextureHeight
             && m_assumptioAuraTextures[0] != nullptr))) {
+        billboardFrameSource = "local";
         if (isLocalPlayer && DebugLogEnabled(DebugLogActors)) {
             static std::map<u32, u32> loggedBillboardCacheHits;
             const u32 cacheKey = (static_cast<u32>(displayJob & 0xFFFF) << 16)
@@ -9145,14 +9452,23 @@ bool CPc::EnsureBillboardTexture(float cameraLongitude)
         return true;
     }
 
+    const SharedPlayerBillboardKey sharedPlayerKey = BuildSharedPlayerBillboardKey(*this, displayJob, sex);
     const bool isTransientBillboard = bodyAction < baseBodyAction || bodyAction >= baseBodyAction + 8;
 
     if (isVulkanBackend && !wantsAssumptioAura && !usePlayerStyleBillboard) {
         const SharedNonPcBillboardKey sharedKey{ displayJob, bodyAction, headMotion };
         auto& sharedCache = GetSharedNonPcBillboardCache();
         auto sharedIt = sharedCache.find(sharedKey);
+        billboardFrameSource = "shared";
+        if (sharedIt == sharedCache.end() && pendingFrame.valid() &&
+            !(sharedKey < pendingKey) && !(pendingKey < sharedKey) && PublishReadyFrame()) {
+            sharedIt = sharedCache.find(sharedKey);
+            billboardFrameSource = "prewarmed";
+        }
         if (sharedIt == sharedCache.end()) {
+            billboardFrameSource = "miss";
             if (!AllowActorBillboardCompose(false)) {
+                billboardFrameSource = "deferred";
                 return m_billboardTexture != nullptr;
             }
             if (PopulateSharedNonPcBillboardFrame(*this, displayJob, bodyAction, headMotion)) {
@@ -9189,6 +9505,7 @@ bool CPc::EnsureBillboardTexture(float cameraLongitude)
         sharedKey.motion = headMotion;
         auto& sharedCache = GetSharedPlayerBillboardCache();
         auto sharedIt = sharedCache.find(sharedKey);
+        billboardFrameSource = sharedIt == sharedCache.end() ? "miss" : "shared";
         if (sharedIt == sharedCache.end()) {
             // The local sprite has to update this frame. Everyone else keeps the
             // previous pose when the compose budget is already spent.
@@ -9355,6 +9672,7 @@ bool CPc::EnsureBillboardTexture(float cameraLongitude)
                     continue;
                 }
             }
+            SetTextureDebugName(m_assumptioAuraTextures[layer], "__world_sprite__aura");
             auto* auraPixels = useBody ? pixels : auraSurfaces[layer]->PrepareUpload(bounds);
             m_assumptioAuraTextures[layer]->Update(0, 0, composeWidth, composeHeight,
                 auraPixels, true, composeWidth * static_cast<int>(sizeof(unsigned int)));
@@ -9400,7 +9718,7 @@ bool CPc::EnsureBillboardTexture(float cameraLongitude)
     }
 
     SetActorBillboardDebugName(m_billboardTexture,
-        *this,
+        m_gid,
         displayJob,
         bodyAction,
         headMotion,
@@ -9468,20 +9786,24 @@ bool CPc::WarmupNonPcBillboardCache()
         || GetRenderDevice().GetBackendType() != RenderBackendType::Vulkan) {
         return false;
     }
-    if (PrimeNonPcBillboardStrip(*this, m_cachedBillboardJob,
+    if (pendingFrame.valid()) {
+        PublishReadyFrame();
+        return true;
+    }
+    CActRes* actRes = nullptr;
+    CSprRes* sprRes = nullptr;
+    if (!ResolveCachedNonPcResourcesForActor(*this, &actRes, &sprRes) || !actRes || !sprRes) {
+        return false;
+    }
+    if (PrimeNonPcBillboardStrip(*this, actRes, m_cachedBillboardJob,
             m_cachedBillboardBodyAction, m_cachedBillboardHeadMotion)) {
         return true;
     }
 
-    CActRes* actRes = nullptr;
-    CSprRes* sprRes = nullptr;
-    if (!ResolveCachedNonPcResourcesForActor(*this, &actRes, &sprRes) || !actRes) {
-        return false;
-    }
     static std::map<int, size_t> nextActionByJob;
     size_t& nextAction = nextActionByJob[m_cachedBillboardJob];
     while (nextAction < actRes->actions.size()) {
-        if (PrimeNonPcBillboardStrip(*this, m_cachedBillboardJob, static_cast<int>(nextAction), -1)) {
+        if (PrimeNonPcBillboardStrip(*this, actRes, m_cachedBillboardJob, static_cast<int>(nextAction), -1)) {
             return true;
         }
         ++nextAction;
@@ -9507,7 +9829,10 @@ bool CPc::WarmupPlayerBillboardCache()
     if (bodyAction < 0) {
         return false;
     }
-    if (PrimePlayerBillboardStrip(*this, sharedPlayerKey, displayJob, sex, bodyAction, m_cachedBillboardHeadMotion)) {
+    char bodyAct[260] = {};
+    const std::string bodyActName = g_session.GetJobActName(displayJob, sex, bodyAct);
+    CActRes* bodyActRes = g_resMgr.GetAs<CActRes>(bodyActName.c_str());
+    if (PrimePlayerBillboardStrip(*this, bodyActRes, sharedPlayerKey, displayJob, sex, bodyAction, m_cachedBillboardHeadMotion)) {
         return true;
     }
     // Once this facing's clip is ready, fill the other directions of the same
@@ -9519,7 +9844,7 @@ bool CPc::WarmupPlayerBillboardCache()
             if (action == bodyAction) {
                 continue;
             }
-            if (PrimePlayerBillboardStrip(*this, sharedPlayerKey, displayJob, sex, action, -1)) {
+            if (PrimePlayerBillboardStrip(*this, bodyActRes, sharedPlayerKey, displayJob, sex, action, -1)) {
                 return true;
             }
         }

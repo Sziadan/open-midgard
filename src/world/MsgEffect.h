@@ -3,6 +3,13 @@
 #include "GameActor.h"
 #include "World.h"
 
+inline vector3d EmotionWorldPosition(const CGameActor& actor)
+{
+    vector3d position = actor.m_pos;
+    position.y -= 20.0f;
+    return position;
+}
+
 void RenderFrozenActorEffectPass(CMsgEffect& effect, matrix* viewMatrix,
     const CWorld::BillboardScreenEntry& owner);
 

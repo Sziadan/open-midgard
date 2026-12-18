@@ -33,6 +33,9 @@ void CGroundScope::Render(matrix* viewMatrix)
         return;
     }
 
+    // Ref/Skill.cpp renders angle zero first. Rotation and alpha must
+    // sample the same phase even when the client renders extra frames.
+    m_rot += m_rotSpeed * m_rotationClock.advance(timeGetTime());
     const float sinR = std::sin(m_rot);
     const float cosR = std::cos(m_rot);
     const int originX = m_groundPosX - m_scopeSize / 2;
@@ -70,7 +73,6 @@ void CGroundScope::Render(matrix* viewMatrix)
         }
     }
 
-    m_rot += m_rotSpeed;
 }
 
 void CGroundScope::SendMsg(CGameObject* sender, int message, msgparam_t arg1, msgparam_t arg2, msgparam_t arg3)

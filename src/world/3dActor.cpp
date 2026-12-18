@@ -7,6 +7,7 @@
 #include "world/MapLighting.h"
 
 #include <algorithm>
+#include <mmsystem.h>
 #include <cmath>
 #include <cstring>
 #include <limits>
@@ -378,14 +379,15 @@ void ApplyMapDepthBias(tlvertex3d& vertex, float depthBias)
     vertex.z = (std::max)(0.0f, vertex.z - depthBias * scale * scale);
 }
 
-bool ShouldRenderFace(const tlvertex3d projected[3], bool flipNormal, bool twoSided)
+bool ShouldRenderFace(const tlvertex3d& a, const tlvertex3d& b, const tlvertex3d& c,
+                      bool flipNormal, bool twoSided)
 {
     if (twoSided) {
         return true;
     }
 
-    const float leftSide = (projected[1].y - projected[0].y) * (projected[2].x - projected[0].x);
-    const float rightSide = (projected[2].y - projected[0].y) * (projected[1].x - projected[0].x);
+    const float leftSide = (b.y - a.y) * (c.x - a.x);
+    const float rightSide = (c.y - a.y) * (b.x - a.x);
     if (leftSide <= rightSide) {
         return flipNormal;
     }
@@ -393,19 +395,12 @@ bool ShouldRenderFace(const tlvertex3d projected[3], bool flipNormal, bool twoSi
     return !flipNormal;
 }
 
-bool TriangleIntersectsViewport(const tlvertex3d projected[3])
+bool TriangleIntersectsViewport(const tlvertex3d& a, const tlvertex3d& b, const tlvertex3d& c)
 {
-    float minX = projected[0].x;
-    float maxX = projected[0].x;
-    float minY = projected[0].y;
-    float maxY = projected[0].y;
-    for (int index = 1; index < 3; ++index) {
-        minX = (std::min)(minX, projected[index].x);
-        maxX = (std::max)(maxX, projected[index].x);
-        minY = (std::min)(minY, projected[index].y);
-        maxY = (std::max)(maxY, projected[index].y);
-    }
-
+    const float minX = (std::min)({a.x, b.x, c.x});
+    const float maxX = (std::max)({a.x, b.x, c.x});
+    const float minY = (std::min)({a.y, b.y, c.y});
+    const float maxY = (std::max)({a.y, b.y, c.y});
     return maxX >= 0.0f
         && minX <= static_cast<float>(g_renderer.m_width)
         && maxY >= 0.0f
@@ -486,6 +481,16 @@ void ExpandBounds(vector3d* minBounds, vector3d* maxBounds, const vector3d& poin
 
 } // namespace
 
+// One current projection per visited mesh, released with the map. Neither
+// lighting nor the final biased depths are baked into these vertices.
+struct C3dNode::Projection {
+    matrix view{};
+    int x = 0, y = 0;
+    float hpc = 0, vpc = 0;
+    std::vector<tlvertex3d> vertices;
+    std::vector<unsigned char> valid;
+};
+
 C3dNode::C3dNode()
     : m_mesh(nullptr),
     m_basePos{ 0.0f, 0.0f, 0.0f },
@@ -505,9 +510,13 @@ C3dNode::~C3dNode()
     }
 }
 
-bool C3dNode::AssignModel(const C3dNodeRes& nodeRes, const C3dModelRes& modelRes)
+bool C3dNode::AssignModel(const C3dNodeRes& nodeRes, const C3dModelRes& modelRes,
+    const std::vector<CTexture*>* materials)
 {
     m_name = nodeRes.name;
+    m_worldVertices.clear();
+    m_projection.reset();
+    m_faceBias.clear();
     m_mesh = nodeRes.mesh;
     m_opacity = static_cast<float>(nodeRes.alpha) / 255.0f;
     m_basePos = vector3d{ nodeRes.pos[0], nodeRes.pos[1], nodeRes.pos[2] };
@@ -532,7 +541,10 @@ bool C3dNode::AssignModel(const C3dNodeRes& nodeRes, const C3dModelRes& modelRes
     for (int materialSlot : nodeRes.textureIndices) {
         CTexture* texture = nullptr;
         if (materialSlot >= 0 && materialSlot < static_cast<int>(modelRes.m_materialNames.size())) {
-            texture = g_texMgr.GetMaskedTexture(modelRes.m_materialNames[static_cast<size_t>(materialSlot)].c_str());
+            // The map builder has already bound each referenced slot in
+            // traversal order. Worker threads never access the texture manager.
+            texture = materials ? (*materials)[materialSlot]
+                : g_texMgr.GetMaskedTexture(modelRes.m_materialNames[materialSlot].c_str());
         }
         m_textures.push_back(texture);
     }
@@ -556,7 +568,7 @@ bool C3dNode::AssignModel(const C3dNodeRes& nodeRes, const C3dModelRes& modelRes
         if (!child) {
             return false;
         }
-        if (!child->AssignModel(*childRes, modelRes)) {
+        if (!child->AssignModel(*childRes, modelRes, materials)) {
             delete child;
             return false;
         }
@@ -620,38 +632,41 @@ void C3dNode::UpdateVertexColor(const matrix& parentWorld,
             }
 
             FaceColor& colorInfo = m_colorInfo[faceIndex];
+            vector3d flatLight{};
+            bool haveFlatLight = false;
             for (int corner = 0; corner < 3; ++corner) {
-                const vector3d worldVertex = TransformPoint(nodeWorld, m_mesh->m_vert[face.vertindex[corner]]);
                 const size_t tvertIndex = face.tvertindex[corner];
                 const bool dimmed = tvertIndex < m_mesh->m_tvert.size() && m_mesh->m_tvert[tvertIndex].color != 0;
                 u32 litColor = 0;
                 if (m_shadeType == 0) {
                     litColor = MakeLitColor(vector3d{ 1.0f, 1.0f, 1.0f }, m_opacity, false);
                 } else {
-                    vector3d normal{};
                     const size_t normalIndex = faceIndex * 3u + static_cast<size_t>(corner);
                     if (m_shadeType == 2 && normalIndex < m_mesh->m_vertNormal.size()) {
                         const vector3d& vertexNormal = m_mesh->m_vertNormal[normalIndex];
-                        normal = ro::lighting::TransformNormal(vertexNormal,nodeWorld);
+                        const auto normal = ro::lighting::TransformNormal(vertexNormal,nodeWorld);
+                        litColor = MakeLitColor(ComputeLightColor(normal, lightDir, diffuseCol, ambientCol),
+                            m_opacity, dimmed);
                     } else {
-                        const vector3d localA=m_mesh->m_vert[face.vertindex[0]];
-                        const vector3d localB=m_mesh->m_vert[face.vertindex[1]];
-                        const vector3d localC=m_mesh->m_vert[face.vertindex[2]];
-                        const vector3d faceNormal=faceIndex<m_mesh->m_faceNormal.size()?m_mesh->m_faceNormal[faceIndex]:
-                            NormalizeVec3(CrossVec3(SubtractVec3(localC,localB),SubtractVec3(localC,localA)));
-                        normal = ro::lighting::TransformNormal(faceNormal,nodeWorld);
+                        if (!haveFlatLight) {
+                            const vector3d localA=m_mesh->m_vert[face.vertindex[0]];
+                            const vector3d localB=m_mesh->m_vert[face.vertindex[1]];
+                            const vector3d localC=m_mesh->m_vert[face.vertindex[2]];
+                            const vector3d faceNormal=faceIndex<m_mesh->m_faceNormal.size()?m_mesh->m_faceNormal[faceIndex]:
+                                NormalizeVec3(CrossVec3(SubtractVec3(localC,localB),SubtractVec3(localC,localA)));
+                            const auto normal = ro::lighting::TransformNormal(faceNormal,nodeWorld);
+                            flatLight = ComputeLightColor(normal, lightDir, diffuseCol, ambientCol);
+                            haveFlatLight = true;
+                        }
+                        litColor = MakeLitColor(flatLight, m_opacity, dimmed);
                     }
-
-                    litColor = MakeLitColor(
-                        ComputeLightColor(normal, lightDir, diffuseCol, ambientCol),
-                        m_opacity,
-                        dimmed);
                 }
 
                 int brightRed = 0;
                 int brightGreen = 0;
                 int brightBlue = 0;
                 if (g_world.m_ground) {
+                    const vector3d worldVertex = TransformPoint(nodeWorld, m_mesh->m_vert[face.vertindex[corner]]);
                     g_world.m_ground->GetBrightObjColor(worldVertex.x, worldVertex.z, brightRed, brightGreen, brightBlue);
                 }
                 colorInfo.baseColor[corner] = litColor;
@@ -665,42 +680,80 @@ void C3dNode::UpdateVertexColor(const matrix& parentWorld,
     }
 }
 
+const C3dNode::Projection& C3dNode::ProjectMesh(const matrix& nodeWorld, const matrix& viewMatrix) const
+{
+    const bool transform = m_worldVertices.size() != m_mesh->m_vert.size()
+        || std::memcmp(&m_cachedTransform, &nodeWorld, sizeof(nodeWorld)) != 0;
+    // Use hot scratch space for ordinary draws. Only work issued ahead of
+    // a pending fence needs storage that outlives this node's traversal.
+    thread_local Projection scratch;
+    auto& p = m_projection ? *m_projection : scratch;
+    if (m_projection && !transform && p.vertices.size() == m_mesh->m_vert.size() &&
+        p.x == g_renderer.m_xoffset && p.y == g_renderer.m_yoffset &&
+        p.hpc == g_renderer.m_hpc && p.vpc == g_renderer.m_vpc &&
+        std::memcmp(&p.view, &viewMatrix, sizeof(viewMatrix)) == 0) return p;
+
+    if (transform) {
+        m_worldVertices.resize(m_mesh->m_vert.size());
+        m_cachedTransform = nodeWorld;
+        m_faceBias.clear();
+    }
+    p.vertices.resize(m_mesh->m_vert.size());
+    p.valid.resize(m_mesh->m_vert.size());
+    const auto project = [&, world = m_worldVertices.data(), output = p.vertices.data(),
+                          valid = p.valid.data()](int first, int last) {
+        for (int i = first; i < last; ++i) {
+            if (transform) world[i] = TransformPoint(nodeWorld, m_mesh->m_vert[i]);
+            valid[i] = ProjectPoint(g_renderer, viewMatrix, world[i], &output[i]);
+        }
+    };
+    const int count = static_cast<int>(m_mesh->m_vert.size());
+    if (count < 8192) project(0, count);
+    else ro::WorkerPool::instance().rows(count, 4096, project);
+    if (!m_projection) return scratch;
+    p.x = g_renderer.m_xoffset;
+    p.y = g_renderer.m_yoffset;
+    p.hpc = g_renderer.m_hpc;
+    p.vpc = g_renderer.m_vpc;
+    p.view = viewMatrix;
+    return p;
+}
+
+void C3dNode::PrepareProjection(const matrix& parentWorld, const matrix& viewMatrix) const
+{
+    matrix world{};
+    MatrixMult(world, m_ltm, parentWorld);
+    if (m_mesh) {
+        if (!m_projection) m_projection = std::make_unique<Projection>();
+        ProjectMesh(world, viewMatrix);
+    }
+    for (auto* child : m_children)
+        if (child) child->PrepareProjection(world, viewMatrix);
+}
+
 void C3dNode::Render(const matrix& parentWorld, const matrix& viewMatrix, bool forceDoubleSided, float depthBias) const
 {
-    const vector3d environment=ro::lighting::Environment(g_world.m_bgAmbientCol,g_world.m_bgDiffuseCol);
+    static thread_local ro::lighting::ObjectTint tint;
+    tint.update(ro::lighting::Environment(g_world.m_bgAmbientCol, g_world.m_bgDiffuseCol));
     matrix nodeWorld{};
     MatrixMult(nodeWorld, m_ltm, parentWorld);
     const bool flipNormal = Matrix3x3Determinant(nodeWorld) < 0.0f;
 
     if (m_mesh) {
-        // Faces copy projected vertices into the render queue before child
-        // traversal, so these buffers can serve successive nodes on this thread.
-        thread_local std::vector<vector3d> worldVerts;
-        thread_local std::vector<tlvertex3d> projectedVerts;
-        thread_local std::vector<unsigned char> validProjectedVerts;
+        // A node with authored animation keys can still hold a constant
+        // transform for many frames. Invalidate by the matrix, not key count.
+        if (depthBias > 0.0f && m_faceBias.empty() &&
+            m_worldVertices.size() == m_mesh->m_vert.size() &&
+            std::memcmp(&m_cachedTransform, &nodeWorld, sizeof(nodeWorld)) == 0)
+            m_faceBias.resize(m_mesh->m_face.size(), -1.0f);
+        const auto& projection = ProjectMesh(nodeWorld, viewMatrix);
+        const auto* projectedVerts = projection.vertices.data();
+        const auto* validProjectedVerts = projection.valid.data();
+        const auto& worldVerts = m_worldVertices;
         thread_local std::vector<vector2d> uvScaleByTextureSlot;
-        // The depth bias uses these exact positions again for each triangle.
-        if (depthBias > 0.0f) worldVerts.resize(m_mesh->m_vert.size());
-        projectedVerts.resize(m_mesh->m_vert.size());
-        validProjectedVerts.resize(m_mesh->m_vert.size());
-        // Capture the data pointers, not the thread-local vectors.
-        auto project = [&, world = depthBias > 0.0f ? worldVerts.data() : nullptr,
-                        output = projectedVerts.data(), valid = validProjectedVerts.data()](int first, int last) {
-            for (int i = first; i < last; ++i) {
-                const vector3d worldVertex = TransformPoint(nodeWorld, m_mesh->m_vert[i]);
-                if (world) world[i] = worldVertex;
-                valid[i] = ProjectPoint(g_renderer, viewMatrix, worldVertex, &output[i]) ? 1u : 0u;
-            }
-        };
-        const int count = static_cast<int>(m_mesh->m_vert.size());
-        if (count < 8192) project(0, count);
-        else ro::WorkerPool::instance().rows(count, 4096, project);
-
-        uvScaleByTextureSlot.assign(m_textures.size(), vector2d{ 1.0f, 1.0f });
+        uvScaleByTextureSlot.resize(m_textures.size());
         for (size_t textureIndex = 0; textureIndex < m_textures.size(); ++textureIndex) {
-            if (m_textures[textureIndex]) {
-                uvScaleByTextureSlot[textureIndex] = ComputeUvScale(m_textures[textureIndex]);
-            }
+            uvScaleByTextureSlot[textureIndex] = ComputeUvScale(m_textures[textureIndex]);
         }
 
         for (size_t faceIndex = 0; faceIndex < m_mesh->m_face.size(); ++faceIndex) {
@@ -717,19 +770,24 @@ void C3dNode::Render(const matrix& parentWorld, const matrix& viewMatrix, bool f
                 continue;
             }
 
+            // Reject faces using only the screen coordinates. Copy the full
+            // three vertices only when we need to apply materials and bias.
+            const auto& a = projectedVerts[face.vertindex[0]];
+            const auto& b = projectedVerts[face.vertindex[1]];
+            const auto& c = projectedVerts[face.vertindex[2]];
+            if (!ShouldRenderFace(a, b, c, flipNormal, forceDoubleSided || face.twoSide) ||
+                !TriangleIntersectsViewport(a, b, c)) continue;
+            tlvertex3d projected[3] = {a, b, c};
+
             const CTexture* texture = nullptr;
             vector2d uvScale{ 1.0f, 1.0f };
             if (face.meshMtlId >= 0 && !m_textures.empty()) {
-                const size_t textureIndex = static_cast<size_t>(face.meshMtlId) % m_textures.size();
+                size_t textureIndex = static_cast<size_t>(face.meshMtlId);
+                if (textureIndex >= m_textures.size()) textureIndex %= m_textures.size();
                 texture = m_textures[textureIndex];
                 uvScale = uvScaleByTextureSlot[textureIndex];
             }
 
-            tlvertex3d projected[3] = {
-                projectedVerts[face.vertindex[0]],
-                projectedVerts[face.vertindex[1]],
-                projectedVerts[face.vertindex[2]],
-            };
             for (int corner = 0; corner < 3; ++corner) {
                 const size_t tvertIndex = face.tvertindex[corner];
                 if (tvertIndex < m_mesh->m_tvert.size()) {
@@ -745,19 +803,16 @@ void C3dNode::Render(const matrix& parentWorld, const matrix& viewMatrix, bool f
                     const auto& colors = m_colorInfo[faceIndex];
                     baseColor = (ro::lighting::g_objectLightmapsEnabled ? colors.lightmapColor : colors.baseColor)[corner];
                 }
-                projected[corner].color=ro::lighting::Tint(baseColor,environment);
-            }
-
-            if (!ShouldRenderFace(projected, flipNormal, forceDoubleSided || face.twoSide)) {
-                continue;
-            }
-
-            if (!TriangleIntersectsViewport(projected)) {
-                continue;
+                projected[corner].color = tint.apply(baseColor);
             }
 
             if (depthBias > 0.0f) {
-                const float faceDepthBias = depthBias + MapFaceDepthBias(worldVerts.data(), face, faceIndex);
+                float bias = m_faceBias.empty() ? -1.0f : m_faceBias[faceIndex];
+                if (bias < 0.0f) {
+                    bias = MapFaceDepthBias(worldVerts.data(), face, faceIndex);
+                    if (!m_faceBias.empty()) m_faceBias[faceIndex] = bias;
+                }
+                const float faceDepthBias = depthBias + bias;
                 for (int corner = 0; corner < 3; ++corner) {
                     ApplyMapDepthBias(projected[corner], faceDepthBias);
                 }
@@ -834,14 +889,15 @@ C3dActor::~C3dActor()
     delete m_node;
 }
 
-bool C3dActor::AssignModel(const C3dNodeRes& nodeRes, const C3dModelRes& modelRes)
+bool C3dActor::AssignModel(const C3dNodeRes& nodeRes, const C3dModelRes& modelRes,
+    const std::vector<CTexture*>* materials)
 {
     delete m_node;
     m_node = new C3dNode();
     if (!m_node) {
         return false;
     }
-    if (!m_node->AssignModel(nodeRes, modelRes)) {
+    if (!m_node->AssignModel(nodeRes, modelRes, materials)) {
         delete m_node;
         m_node = nullptr;
         return false;
@@ -879,33 +935,24 @@ void C3dActor::SetFrame(int frame)
 
     m_node->SetFrame(frame);
     m_curMotion = frame;
+    m_animationClock = {};
     m_isMatrixNeedUpdate = 1;
 }
 
 void C3dActor::AdvanceFrame()
 {
-    if (!m_node || m_animType == 0) {
-        return;
-    }
+    AdvanceFrame(timeGetTime());
+}
 
-    const int frame = m_curMotion;
-    SetFrame(frame);
-
-    int nextFrame = frame + static_cast<int>(m_animSpeed * 100.0f);
-    if (nextFrame == frame) {
-        nextFrame = frame + 1;
-    }
-
-    if (m_animType == 1) {
-        if (m_animLen > 0 && nextFrame >= m_animLen) {
-            nextFrame = frame;
-        }
-    } else if (m_animType == 2) {
-        const int animLen = m_animLen > 0 ? m_animLen : 1;
-        nextFrame %= animLen;
-    }
-
-    m_curMotion = nextFrame;
+bool C3dActor::AdvanceFrame(u32 now)
+{
+    if (!m_node || !m_animType) return false;
+    const int pose = m_animationClock.sample(now, m_curMotion, m_animType, m_animLen, m_animSpeed);
+    if (pose == m_curMotion) return false;
+    m_node->SetFrame(pose);
+    m_curMotion = pose;
+    m_isMatrixNeedUpdate = 1;
+    return true;
 }
 
 void C3dActor::UpdateMatrix()

@@ -84,6 +84,12 @@ bool IsAnimatedSpriteBackedMsgEffectType(int) { return false; }
 bool TryPlayMsgSpriteMotionEvent(const CMsgEffect&, int) { return false; }
 void DbgLog(const char*, ...) {}
 
+static std::string stagedAct, stagedSpr;
+static void StageSpritePair(const std::string& act, const std::string& spr)
+{
+    stagedAct = act;
+    stagedSpr = spr;
+}
 #include "MsgEffectStateLifecycleBodies.inc"
 
 int failures = 0;
@@ -104,7 +110,10 @@ void CheckSprite(CMsgEffect* effect, int type, const char* path, const char* act
     }
     Check(effect->m_spriteActionIndex == action, "action index");
     Check(effect->m_zoom == 1.0f && effect->m_orgZoom == 1.0f, "zoom");
-    Check(effect->m_isVisible == 1 && effect->m_alpha == 255, "visible opaque sprite");
+    if (type == 11 || type == 12)
+        Check(!effect->m_isVisible && effect->m_spriteMotionIndex == 1, "hidden status timer");
+    else
+        Check(effect->m_isVisible == 1 && effect->m_alpha == 255, "visible opaque sprite");
     Check(effect->m_stateStartTick == nowTick, "state tick initialized");
 }
 int main() {
@@ -117,6 +126,8 @@ int main() {
     auto* ice = actor.m_iceEffect;
     CheckSprite(ice, 5, "\xC0\xCC\xC6\xD1\xC6\xAE\\\xBE\xF3\xC0\xBD\xB6\xAF.spr",
         "\xC0\xCC\xC6\xD1\xC6\xAE\\\xBE\xF3\xC0\xBD\xB6\xAF.act", 0);
+    Check(ice && stagedAct == ice->m_customActPath && stagedSpr == ice->m_customSpritePath,
+        "message read-ahead uses resolved sprite paths");
     Check(ice && ice->m_masterGid == actor.m_gid && ice->m_masterActor == &actor, "ice ownership attached");
     Check(ice && ice->m_pos.x == 12 && ice->m_pos.y == 34 && ice->m_pos.z == 56, "spawn position copied");
     Check(g_world.m_gameObjectList.size() == 1 && actor.m_msgEffectList.size() == 1, "attached to world and actor lists");

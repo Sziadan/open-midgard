@@ -14,6 +14,7 @@ int SelectedSourceTextCodePage(){return 0;}
 // The isolated fixture uses ASCII packet text.
 std::optional<std::string> DecodeSourceText(std::string_view bytes,int){return std::string(bytes);}
 }
+bool ITEM_INFO::IsCard() const { return GetItemId() && m_itemType == 6; }
 void ITEM_INFO::SetItemId(unsigned int id){m_itemName=std::to_string(id);}
 unsigned int ITEM_INFO::GetItemId()const{return m_itemName.empty()?0:unsigned(std::stoul(m_itemName));}
 std::string ITEM_INFO::GetDisplayName(bool) const{return m_itemName;}
@@ -22,7 +23,9 @@ struct CGameMode {
     enum {GameMsg_RequestUseInventoryItem=10,GameMsg_RequestEquipInventoryItem=11,GameMsg_RequestUnequipInventoryItem=12};
 };
 struct {bool SendMsg(int,unsigned int,int,int){return true;}} g_modeMgr;
-struct Window {int m_show=0,tab=0;void Move(int,int){}void SetShow(int n){m_show=n;}void SetQtInputText(int,const std::string&){}void FocusQtInput(int){}
+bool LoadUiWindowPlacement(const char*,int*,int*) { return false; }
+void SaveUiWindowPlacement(const char*,int,int) {}
+struct Window {void SelectWhisperTarget(const std::string&) {} int m_show=0,tab=0;void Move(int,int){}void SetShow(int n){m_show=n;}void SetQtInputText(int,const std::string&){}void FocusQtInput(int){}
     int GetCurrentTab() const{return tab;}void SetCurrentTab(int n){tab=n;}void ResizeInventory(int,int){}void StoreInfo(){}int SendMsg(void*,int,int,int,int){return 1;}};
 struct ItemInfoWindow {
     void OnBoundOwnerItemsChanged(ItemInfoSource) {}
@@ -31,6 +34,9 @@ struct ItemInfoWindow {
 struct {Window* m_itemWnd=nullptr;Window* m_chatWnd=nullptr;Window* m_playerContextMenuWnd=nullptr;std::string lastChat;int tab=0;
     ItemInfoWindow* m_itemInfoWnd = nullptr;
     void EndFrameDrag(Window*) {}
+    void ClampWindowToClient(int*,int*,int,int) {}
+    void RefreshInventoryItemBindings() {}
+    void EnsureChatWindowVisible() {}
     bool DragRemoteEquipmentWindow(int, int) { return false; }
     void RegisterRemoteEquipmentSnap() {}
     void EndRemoteEquipmentDrag() {}
@@ -105,7 +111,8 @@ int main(){
     assert(PlayerAction(CGameMode::PlayerContext_RegisterFriend,999,"Friend"));assert(socket->sent.back().size()==26&&socket->sent.back()[0]==2&&socket->sent.back()[1]==2);
     assert(PlayerAction(CGameMode::PlayerContext_InviteJoinGuild,999,"Friend"));assert(socket->sent.back().size()==14&&socket->sent.back()[0]==0x68);
     g_session.m_localGuild.isMaster=false;assert(!PlayerAction(CGameMode::PlayerContext_InviteJoinGuild,999,"Friend"));
-    assert(receive({0x69,1,1})&&state.status.find("declined")!=std::string::npos);assert(receive({0x69,1,2})&&state.status.find("accepted")!=std::string::npos);
+    // Guild result 0x0169 is handled and tested by the game packet router.
+    assert(!receive({0x69,1,1}) && !receive({0x69,1,2}));
     assert(PlayerAction(CGameMode::PlayerContext_RejectWhispering,999,"Friend"));assert(socket->sent.back().size()==27&&socket->sent.back()[0]==0xcf);
     const auto guildId = g_session.m_localGuild.guildId;
     g_session.m_localGuild.guildId=0;
@@ -114,7 +121,11 @@ int main(){
     assert(receive(guildInvitation));
     c={};c.action="prompt";c.from="guild";c.target=77;c.amount=1;assert(Action(c)&&socket->sent.back()==std::vector<u8>({0x6b,1,77,0,0,0,1,0,0,0}));
     g_session.m_localGuild.guildId=guildId;
-    state.mail.visible=true;c={};c.action="mail";c.text="Recipient";c.subject="Test";c.body="Hello";assert(Action(c));assert(socket->sent.back().size()==75&&socket->sent.back()[68]==6);assert(receive({0x49,2,0})&&!state.mailPending);
+    state.mailTo="Previous";
+    assert(OpenMailComposer() && state.mail.visible && state.mailTo.empty());
+    const auto draftPackets=socket->sent.size();
+    assert(OpenMailComposer() && socket->sent.size()==draftPackets);
+    c={};c.action="mail";c.text="Recipient";c.subject="Test";c.body="Hello";assert(Action(c));assert(socket->sent.back().size()==75&&socket->sent.back()[68]==6);assert(receive({0x49,2,0})&&!state.mailPending);
     c.body=std::string(255,'x');assert(!Action(c));
     UpdateTradeContext(200,{{999,{"Trader",5}}});
     const auto before=socket->sent.size();assert(!PlayerAction(CGameMode::PlayerContext_RequestDeal,999,"Trader")&&!state.tradeWaiting&&socket->sent.size()==before&&g_windowMgr.lastChat.find("too far")!=std::string::npos);

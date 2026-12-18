@@ -1,3 +1,4 @@
+#include "res/CharacterReadAhead.h"
 #include "core/SettingsIni.h"
 #include "UiMetrics.h"
 #include "UIEquipWnd.h"
@@ -735,7 +736,9 @@ bool DrawEquipPreviewLayerToArgb(unsigned int* pixels,
     return DrawActMotionToArgb(pixels, width, height, drawX + point.x, drawY + point.y, sprRes, &singleLayerMotion, palette);
 }
 
-bool DrawEquipPreviewPlayerSpriteToArgb(unsigned int* pixels, int width, int height, int drawX, int drawY)
+bool FindOpaqueBounds(const unsigned int* pixels, int width, int height, RECT* outBounds);
+
+bool DrawEquipPreviewPlayerSpriteToArgb(unsigned int* pixels, int width, int height, int drawX, int drawY, const equipmentLayout::Appearance& look, RECT& stance)
 {
     if (!pixels || width <= 0 || height <= 0) {
         return false;
@@ -755,32 +758,42 @@ bool DrawEquipPreviewPlayerSpriteToArgb(unsigned int* pixels, int width, int hei
     char bodyPalette[260] = {};
     char headPalette[260] = {};
 
-    const int sex = g_session.GetSex();
-    int head = g_session.m_playerHead;
+    const int sex = look.sex;
+    int head = look.hair;
     const int curAction = 0;
     const int curMotion = 0;
 
-    const std::string bodyActName = g_session.GetJobActName(g_session.m_playerJob, sex, bodyAct);
-    const std::string bodySprName = g_session.GetJobSprName(g_session.m_playerJob, sex, bodySpr);
-    const std::string headActName = g_session.GetHeadActName(g_session.m_playerJob, &head, sex, headAct);
-    const std::string headSprName = g_session.GetHeadSprName(g_session.m_playerJob, &head, sex, headSpr);
-    const std::string accessoryBottomActName = g_session.GetAccessoryActName(g_session.m_playerJob, &head, sex, g_session.m_playerAccessory, accessoryBottomAct);
-    const std::string accessoryBottomSprName = g_session.GetAccessorySprName(g_session.m_playerJob, &head, sex, g_session.m_playerAccessory, accessoryBottomSpr);
-    const std::string accessoryMidActName = g_session.GetAccessoryActName(g_session.m_playerJob, &head, sex, g_session.m_playerAccessory3, accessoryMidAct);
-    const std::string accessoryMidSprName = g_session.GetAccessorySprName(g_session.m_playerJob, &head, sex, g_session.m_playerAccessory3, accessoryMidSpr);
-    const std::string accessoryTopActName = g_session.GetAccessoryActName(g_session.m_playerJob, &head, sex, g_session.m_playerAccessory2, accessoryTopAct);
-    const std::string accessoryTopSprName = g_session.GetAccessorySprName(g_session.m_playerJob, &head, sex, g_session.m_playerAccessory2, accessoryTopSpr);
-    const std::string imfPath = g_session.GetImfName(g_session.m_playerJob, head, sex, imfName);
-    const std::string bodyPaletteName = g_session.m_playerBodyPalette > 0
-        ? g_session.GetBodyPaletteName(g_session.m_playerJob, sex, g_session.m_playerBodyPalette, bodyPalette)
+    const std::string bodyActName = g_session.GetJobActName(look.job, sex, bodyAct);
+    const std::string bodySprName = g_session.GetJobSprName(look.job, sex, bodySpr);
+    const std::string headActName = g_session.GetHeadActName(look.job, &head, sex, headAct);
+    const std::string headSprName = g_session.GetHeadSprName(look.job, &head, sex, headSpr);
+    const std::string accessoryBottomActName = g_session.GetAccessoryActName(look.job, &head, sex, look.lower, accessoryBottomAct);
+    const std::string accessoryBottomSprName = g_session.GetAccessorySprName(look.job, &head, sex, look.lower, accessoryBottomSpr);
+    const std::string accessoryMidActName = g_session.GetAccessoryActName(look.job, &head, sex, look.middle, accessoryMidAct);
+    const std::string accessoryMidSprName = g_session.GetAccessorySprName(look.job, &head, sex, look.middle, accessoryMidSpr);
+    const std::string accessoryTopActName = g_session.GetAccessoryActName(look.job, &head, sex, look.upper, accessoryTopAct);
+    const std::string accessoryTopSprName = g_session.GetAccessorySprName(look.job, &head, sex, look.upper, accessoryTopSpr);
+    CharacterReadAhead layers{&bodySprName, &headSprName, &accessoryBottomSprName,
+        &accessoryMidSprName, &accessoryTopSprName};
+    const std::string imfPath = g_session.GetImfName(look.job, head, sex, imfName);
+    const std::string bodyPaletteName = look.clothesColor > 0
+        ? g_session.GetBodyPaletteName(look.job, sex, look.clothesColor, bodyPalette)
         : std::string();
-    const std::string headPaletteName = g_session.m_playerHeadPalette > 0
-        ? g_session.GetHeadPaletteName(head, g_session.m_playerJob, sex, g_session.m_playerHeadPalette, headPalette)
+    const std::string headPaletteName = look.hairColor > 0
+        ? g_session.GetHeadPaletteName(head, look.job, sex, look.hairColor, headPalette)
         : std::string();
 
     bool drew = false;
     drew |= DrawEquipPreviewLayerToArgb(pixels, width, height, drawX, drawY, 0, curAction, curMotion, bodyActName, bodySprName, imfPath, bodyActName, headActName, curMotion, curMotion, bodyPaletteName);
     drew |= DrawEquipPreviewLayerToArgb(pixels, width, height, drawX, drawY, 1, curAction, curMotion, headActName, headSprName, imfPath, bodyActName, headActName, curMotion, curMotion, headPaletteName);
+    // Measure the pose before adding any headgear. Even dangling or
+    // asymmetric accessories must not move the boots on the platform.
+    RECT pose{};
+    if (drew && FindOpaqueBounds(pixels, width, height, &pose)) {
+        const int band = (std::min)(int(pose.bottom), 16);
+        FindOpaqueBounds(pixels + (pose.bottom - band) * width, width, band, &stance);
+        stance.bottom = pose.bottom;
+    }
     if (!accessoryBottomActName.empty() && !accessoryBottomSprName.empty()) {
         drew |= DrawEquipPreviewAccessoryMotionToArgb(pixels, width, height, drawX, drawY, curAction, curMotion, curMotion, bodyActName, headActName, accessoryBottomActName, accessoryBottomSprName);
     }
@@ -825,6 +838,8 @@ bool DrawEquipPreviewPlayerSprite(HDC hdc, int drawX, int drawY)
     const std::string accessoryMidSprName = g_session.GetAccessorySprName(g_session.m_playerJob, &head, sex, g_session.m_playerAccessory3, accessoryMidSpr);
     const std::string accessoryTopActName = g_session.GetAccessoryActName(g_session.m_playerJob, &head, sex, g_session.m_playerAccessory2, accessoryTopAct);
     const std::string accessoryTopSprName = g_session.GetAccessorySprName(g_session.m_playerJob, &head, sex, g_session.m_playerAccessory2, accessoryTopSpr);
+    CharacterReadAhead layers{&bodySprName, &headSprName, &accessoryBottomSprName,
+        &accessoryMidSprName, &accessoryTopSprName};
     const std::string imfPath = g_session.GetImfName(g_session.m_playerJob, head, sex, imfName);
     const std::string bodyPaletteName = g_session.m_playerBodyPalette > 0
         ? g_session.GetBodyPaletteName(g_session.m_playerJob, sex, g_session.m_playerBodyPalette, bodyPalette)
@@ -858,17 +873,18 @@ bool FindOpaqueBounds(const unsigned int* pixels, int width, int height, RECT* o
     int minY = height;
     int maxX = -1;
     int maxY = -1;
+    // Only the two outside opaque pixels of each row affect the crop.
     for (int y = 0; y < height; ++y) {
-        for (int x = 0; x < width; ++x) {
-            const unsigned int pixel = pixels[static_cast<size_t>(y) * static_cast<size_t>(width) + static_cast<size_t>(x)];
-            if (((pixel >> 24) & 0xFFu) == 0u) {
-                continue;
-            }
-            minX = (std::min)(minX, x);
-            minY = (std::min)(minY, y);
-            maxX = (std::max)(maxX, x);
-            maxY = (std::max)(maxY, y);
-        }
+        const auto* row = pixels + static_cast<size_t>(y) * width;
+        int left = 0;
+        while (left < width && !(row[left] & 0xff000000u)) ++left;
+        if (left == width) continue;
+        int right = width - 1;
+        while (right > left && !(row[right] & 0xff000000u)) --right;
+        minX = (std::min)(minX, left);
+        maxX = (std::max)(maxX, right);
+        if (maxY < 0) minY = y;
+        maxY = y;
     }
 
     if (maxX < minX || maxY < minY) {
@@ -1762,6 +1778,13 @@ bool UIEquipWnd::GetQtSystemButtonDisplayForQt(int index, QtButtonDisplay* outDa
 
 bool UIEquipWnd::BuildQtPreviewImage(QImage* outImage) const
 {
+    return BuildQtPreviewImage(outImage, {g_session.m_playerJob, g_session.m_playerHead,
+        g_session.m_playerAccessory, g_session.m_playerAccessory3, g_session.m_playerAccessory2,
+        g_session.m_playerHeadPalette, g_session.m_playerBodyPalette, g_session.GetSex()});
+}
+
+bool UIEquipWnd::BuildQtPreviewImage(QImage* outImage, const equipmentLayout::Appearance& look)
+{
 #if RO_ENABLE_QT6_UI
     if (!outImage) {
         return false;
@@ -1770,9 +1793,7 @@ bool UIEquipWnd::BuildQtPreviewImage(QImage* outImage) const
     constexpr int kQtComposeWidth = 160;
     constexpr int kQtComposeHeight = 260;
     constexpr int kQtComposeAnchorBottomPadding = 90;
-    constexpr int kQtPreviewSidePadding = 8;
-    constexpr int kQtPreviewTopPadding = 10;
-    constexpr int kQtPreviewBottomPadding = 14;
+    RECT stance{};
 
     std::vector<unsigned int> previewPixels(
         static_cast<size_t>(kQtComposeWidth) * static_cast<size_t>(kQtComposeHeight),
@@ -1782,15 +1803,10 @@ bool UIEquipWnd::BuildQtPreviewImage(QImage* outImage) const
         kQtComposeWidth,
         kQtComposeHeight,
         kQtComposeWidth / 2,
-        kQtComposeHeight - kQtComposeAnchorBottomPadding);
+        kQtComposeHeight - kQtComposeAnchorBottomPadding, look, stance);
 
-    RECT opaqueBounds{};
-    const bool hasOpaqueBounds = drew
-        && FindOpaqueBounds(
-            previewPixels.data(),
-            kQtComposeWidth,
-            kQtComposeHeight,
-            &opaqueBounds);
+    const bool hasOpaqueBounds = stance.bottom > 0 ||
+        (drew && FindOpaqueBounds(previewPixels.data(), kQtComposeWidth, kQtComposeHeight, &stance));
 
     if (!drew || !hasOpaqueBounds) {
         static int s_logCount = 0;
@@ -1799,14 +1815,14 @@ bool UIEquipWnd::BuildQtPreviewImage(QImage* outImage) const
             DbgLog("[QtPreview] equip drew=%d bounds=%d job=%d head=%d sex=%d bodyPal=%d headPal=%d acc=%d/%d/%d\n",
                 drew ? 1 : 0,
                 hasOpaqueBounds ? 1 : 0,
-                g_session.m_playerJob,
-                g_session.m_playerHead,
-                g_session.GetSex(),
-                g_session.m_playerBodyPalette,
-                g_session.m_playerHeadPalette,
-                g_session.m_playerAccessory,
-                g_session.m_playerAccessory2,
-                g_session.m_playerAccessory3);
+                look.job,
+                look.hair,
+                look.sex,
+                look.clothesColor,
+                look.hairColor,
+                look.lower,
+                look.upper,
+                look.middle);
         }
     }
 
@@ -1822,11 +1838,13 @@ bool UIEquipWnd::BuildQtPreviewImage(QImage* outImage) const
         return !outImage->isNull();
     }
 
-    const int cropLeft = (std::max)(0, static_cast<int>(opaqueBounds.left) - kQtPreviewSidePadding);
-    const int cropTop = (std::max)(0, static_cast<int>(opaqueBounds.top) - kQtPreviewTopPadding);
-    const int cropRight = (std::min)(kQtComposeWidth, static_cast<int>(opaqueBounds.right) + kQtPreviewSidePadding);
-    const int cropBottom = (std::min)(kQtComposeHeight, static_cast<int>(opaqueBounds.bottom) + kQtPreviewBottomPadding);
-    *outImage = source.copy(cropLeft, cropTop, cropRight - cropLeft, cropBottom - cropTop);
+    // Fixed source canvas for both equipment windows. The platform is
+    // always at 7/8 height, regardless of the visible accessory extents.
+    constexpr int canvasWidth = 160, canvasHeight = 192;
+    const int center = (stance.left + stance.right) / 2;
+    const int ground = stance.bottom - 6;
+    *outImage = source.copy(center - canvasWidth / 2, ground - canvasHeight * 7 / 8,
+                            canvasWidth, canvasHeight);
     return !outImage->isNull();
 #else
     (void)outImage;
@@ -1834,22 +1852,22 @@ bool UIEquipWnd::BuildQtPreviewImage(QImage* outImage) const
 #endif
 }
 
-unsigned long long UIEquipWnd::GetQtPreviewRevision() const
-{
-    return BuildVisualStateToken();
-}
-
-void UIEquipWnd::RefreshLayout()
+unsigned long long UIEquipWnd::RefreshLayout()
 {
     const auto token = BuildVisualStateToken();
-    if (m_hasLayoutStateToken && token == m_layoutStateToken) return;
+    if (m_hasLayoutStateToken && token == m_layoutStateToken) return token;
     std::array<int,11> heights{};
 #if RO_ENABLE_QT6_UI
     const auto items = BuildSlotAssignments();
     for (int i=0; i<11; ++i) {
         if (m_compactMode || !items[i]) continue;
         const std::string name = shopui::BuildItemHoverNameText(*items[i]);
-        heights[i]=equipmentLayout::NameHeightForQt(QString::fromStdString(name));
+        // Dragging or hovering changes the layout token but not text metrics.
+        if (m_measuredHeights[i] == 0 || m_measuredNames[i] != name) {
+            m_measuredNames[i] = name;
+            m_measuredHeights[i] = equipmentLayout::NameHeightForQt(QString::fromStdString(name));
+        }
+        heights[i] = m_measuredHeights[i];
     }
 #endif
     m_layout = equipmentLayout::Build(heights,m_compactMode);
@@ -1862,6 +1880,7 @@ void UIEquipWnd::RefreshLayout()
     LayoutChildren();
     m_layoutStateToken = BuildVisualStateToken();
     m_hasLayoutStateToken = true;
+    return m_layoutStateToken;
 }
 
 void UIEquipWnd::EnsureCreated()
@@ -1959,7 +1978,6 @@ void UIEquipWnd::UpdateHoveredSlot(int globalX, int globalY)
 
 std::vector<const ITEM_INFO*> UIEquipWnd::BuildSlotAssignments() const
 {
-    std::vector<const ITEM_INFO*> out(kEquipSlots.size(), nullptr);
     std::vector<const ITEM_INFO*> equipped;
     const std::list<ITEM_INFO>& items = g_session.GetInventoryItems();
     for (const ITEM_INFO& item : items) {
@@ -1969,6 +1987,12 @@ std::vector<const ITEM_INFO*> UIEquipWnd::BuildSlotAssignments() const
         equipped.push_back(&item);
     }
 
+    return AssignSlots(equipped);
+}
+
+std::vector<const ITEM_INFO*> UIEquipWnd::AssignSlots(const std::vector<const ITEM_INFO*>& equipped)
+{
+    std::vector<const ITEM_INFO*> out(kEquipSlots.size(), nullptr);
     // Primary-slot assignment to avoid duplicate rendering (e.g. two-hand weapons).
     const auto assignByMask = [&](int slotMask) {
         for (const ITEM_INFO* item : equipped) {

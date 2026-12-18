@@ -625,6 +625,7 @@ int main(int argc, char** argv)
 
     ResetTimer();
     CreateTrigonometricTable();
+    DebugLogBatch logBatch;
     ReadRegistry();
 
     if (!InitApp(nullptr, 1)) {

@@ -1,5 +1,6 @@
 #include "UiMetrics.h"
 #include "UIMinimapWnd.h"
+#include "render3d/TextureCopy.h"
 
 #include "UIWindowMgr.h"
 #include "core/File.h"
@@ -210,6 +211,26 @@ float NormalizeAngle360(float angle)
 int ResolveFacingDirFromRotationDegrees(float rotationDegrees)
 {
     return static_cast<int>((NormalizeAngle360(rotationDegrees) + 22.5f) / 45.0f) & 7;
+}
+
+CellPos ResolveDisplayedPlayerCell()
+{
+    // Walk acknowledgments set the session position to the destination before
+    // the actor gets there. Read the cell occupied by the rendered actor.
+    const auto* mode = g_modeMgr.GetCurrentGameMode();
+    const auto* world = mode ? mode->m_world : nullptr;
+    if (world && world->m_player && world->m_attr) {
+        const auto& pos = world->m_player->m_pos;
+        const auto& attr = *world->m_attr;
+        if (attr.m_zoom > 0) {
+            const float x = attr.m_width * 0.5f + pos.x / attr.m_zoom;
+            const float y = attr.m_height * 0.5f + pos.z / attr.m_zoom;
+            if (x >= 0 && x < attr.m_width && y >= 0 && y < attr.m_height) {
+                return { static_cast<int>(x), static_cast<int>(y) };
+            }
+        }
+    }
+    return { g_session.m_playerPosX, g_session.m_playerPosY };
 }
 
 int ResolveDisplayedPlayerDir()
@@ -719,8 +740,9 @@ void UIRoMapWnd::OnProcess()
         return;
     }
 
-    const int playerX = g_session.m_playerPosX;
-    const int playerY = g_session.m_playerPosY;
+    const auto playerCell = ResolveDisplayedPlayerCell();
+    const int playerX = playerCell.x;
+    const int playerY = playerCell.y;
     const int playerDir = ResolveDisplayedPlayerDir();
     if (playerX == m_lastPlayerX && playerY == m_lastPlayerY && playerDir == m_lastPlayerDir) {
         return;
@@ -778,6 +800,7 @@ void UIRoMapWnd::DrawWindowContents(HDC hdc, int baseX, int baseY, u32 now)
 
     RECT drawRect = mapRect;
     RECT srcRect{ 0, 0, m_mapBitmapWidth, m_mapBitmapHeight };
+    const auto playerCell = ResolveDisplayedPlayerCell();
     bool zoomedView = false;
 
     const float zoom = (std::max)(kMinZoom, (std::min)(kMaxZoom, g_windowMgr.m_miniMapZoomFactor));
@@ -811,8 +834,8 @@ void UIRoMapWnd::DrawWindowContents(HDC hdc, int baseX, int baseY, u32 now)
             const int attrWidth = attrArea.right - attrArea.left;
             const int attrHeight = attrArea.bottom - attrArea.top;
             if (attrWidth > 0 && attrHeight > 0) {
-                centerNormX = static_cast<float>(g_session.m_playerPosX - attrArea.left) / static_cast<float>(attrWidth);
-                centerNormY = 1.0f - (static_cast<float>(g_session.m_playerPosY - attrArea.top) / static_cast<float>(attrHeight));
+                centerNormX = static_cast<float>(playerCell.x - attrArea.left) / static_cast<float>(attrWidth);
+                centerNormY = 1.0f - (static_cast<float>(playerCell.y - attrArea.top) / static_cast<float>(attrHeight));
                 centerNormX = (std::max)(0.0f, (std::min)(1.0f, centerNormX));
                 centerNormY = (std::max)(0.0f, (std::min)(1.0f, centerNormY));
             }
@@ -900,13 +923,13 @@ void UIRoMapWnd::DrawWindowContents(HDC hdc, int baseX, int baseY, u32 now)
 
     POINT playerPoint{};
     if (BuildMarkerPoint(attrArea, drawRect, zoomedView, srcRect, m_mapBitmapWidth, m_mapBitmapHeight,
-            g_session.m_playerPosX, g_session.m_playerPosY, &playerPoint)) {
+            playerCell.x, playerCell.y, &playerPoint)) {
         DrawSmallMarker(hdc, playerPoint, RGB(245, 224, 126), RGB(0, 0, 0), 4);
     }
     RestoreDC(hdc, markerDc);
 
     char coordsText[64] = {};
-    std::snprintf(coordsText, sizeof(coordsText), "X : %d    Y : %d", g_session.m_playerPosX, g_session.m_playerPosY);
+    std::snprintf(coordsText, sizeof(coordsText), "X : %d    Y : %d", playerCell.x, playerCell.y);
     if (!mapName.empty()) {
         DrawWindowText(hdc, coordsRect.right, coordsRect.left, coordsRect.top, mapName.c_str(),
             RGB(0, 0, 0), DT_LEFT | DT_TOP | DT_SINGLELINE | DT_END_ELLIPSIS);
@@ -1006,7 +1029,7 @@ void UIRoMapWnd::StoreInfo()
     SaveUiWindowPlacement("RoMapWnd", m_x, m_y);
 }
 
-bool UIRoMapWnd::GetDisplayDataForQt(DisplayData* outData) const
+bool UIRoMapWnd::GetDisplayDataForQt(DisplayData* outData, bool requireBitmap) const
 {
     if (!outData) {
         return false;
@@ -1015,6 +1038,8 @@ bool UIRoMapWnd::GetDisplayDataForQt(DisplayData* outData) const
     UIRoMapWnd* mutableThis = const_cast<UIRoMapWnd*>(this);
     mutableThis->EnsureCreated();
     mutableThis->UpdateMinimapBitmap();
+    if (requireBitmap && (m_mapPixels.empty() || m_mapBitmapWidth <= 0 || m_mapBitmapHeight <= 0))
+        return false;
 
     const u32 now = timeGetTime();
     DisplayData data{};
@@ -1039,9 +1064,10 @@ bool UIRoMapWnd::GetDisplayDataForQt(DisplayData* outData) const
     data.closeHeight = closeRect.bottom - closeRect.top;
     data.closePressed = m_qtCloseButtonPressed;
 
+    const auto playerCell = ResolveDisplayedPlayerCell();
     data.mapName = StripExtension(GetCurrentMinimapBitmapName());
     char coordsText[64] = {};
-    std::snprintf(coordsText, sizeof(coordsText), "X : %d    Y : %d", g_session.m_playerPosX, g_session.m_playerPosY);
+    std::snprintf(coordsText, sizeof(coordsText), "X : %d    Y : %d", playerCell.x, playerCell.y);
     data.coordsText = coordsText;
 
     RECT drawRect = mapRect;
@@ -1082,8 +1108,8 @@ bool UIRoMapWnd::GetDisplayDataForQt(DisplayData* outData) const
             const int attrWidth = attrArea.right - attrArea.left;
             const int attrHeight = attrArea.bottom - attrArea.top;
             if (attrWidth > 0 && attrHeight > 0) {
-                centerNormX = static_cast<float>(g_session.m_playerPosX - attrArea.left) / static_cast<float>(attrWidth);
-                centerNormY = 1.0f - (static_cast<float>(g_session.m_playerPosY - attrArea.top) / static_cast<float>(attrHeight));
+                centerNormX = static_cast<float>(playerCell.x - attrArea.left) / static_cast<float>(attrWidth);
+                centerNormY = 1.0f - (static_cast<float>(playerCell.y - attrArea.top) / static_cast<float>(attrHeight));
                 centerNormX = (std::max)(0.0f, (std::min)(1.0f, centerNormX));
                 centerNormY = (std::max)(0.0f, (std::min)(1.0f, centerNormY));
             }
@@ -1101,6 +1127,10 @@ bool UIRoMapWnd::GetDisplayDataForQt(DisplayData* outData) const
         }
     }
 
+    if (gameMode) {
+        data.markers.reserve(g_session.GetPartyList().size() + gameMode->m_guildPosList.size()
+            + gameMode->m_battlegroundPosList.size() + gameMode->m_compassPosList.size() + 1);
+    }
     auto appendMarker = [&](int cellX, int cellY, u32 fillColor, int radius, bool compass = false) {
         POINT pt{};
         if (!BuildMarkerPoint(attrArea, drawRect, zoomedView, srcRect, m_mapBitmapWidth, m_mapBitmapHeight,
@@ -1147,7 +1177,7 @@ bool UIRoMapWnd::GetDisplayDataForQt(DisplayData* outData) const
 
     POINT playerPoint{};
     if (BuildMarkerPoint(attrArea, drawRect, zoomedView, srcRect, m_mapBitmapWidth, m_mapBitmapHeight,
-            g_session.m_playerPosX, g_session.m_playerPosY, &playerPoint)) {
+            playerCell.x, playerCell.y, &playerPoint)) {
         data.playerVisible = true;
         data.playerX = playerPoint.x;
         data.playerY = playerPoint.y;
@@ -1207,6 +1237,7 @@ bool UIRoMapWnd::BuildQtMinimapImage(QImage* outImage) const
     }
 
     if (zoom > kMinZoom + 0.001f) {
+        const auto playerCell = ResolveDisplayedPlayerCell();
         const float viewAspect = static_cast<float>(kMapSize) / static_cast<float>(kMapSize);
         const float bitmapAspect = static_cast<float>(sourceImage.width()) / static_cast<float>(sourceImage.height());
         int srcWidth = 0;
@@ -1227,8 +1258,8 @@ bool UIRoMapWnd::BuildQtMinimapImage(QImage* outImage) const
         const int attrWidth = attrArea.right - attrArea.left;
         const int attrHeight = attrArea.bottom - attrArea.top;
         if (attrWidth > 0 && attrHeight > 0) {
-            centerNormX = static_cast<float>(g_session.m_playerPosX - attrArea.left) / static_cast<float>(attrWidth);
-            centerNormY = 1.0f - (static_cast<float>(g_session.m_playerPosY - attrArea.top) / static_cast<float>(attrHeight));
+            centerNormX = static_cast<float>(playerCell.x - attrArea.left) / static_cast<float>(attrWidth);
+            centerNormY = 1.0f - (static_cast<float>(playerCell.y - attrArea.top) / static_cast<float>(attrHeight));
             centerNormX = (std::max)(0.0f, (std::min)(1.0f, centerNormX));
             centerNormY = (std::max)(0.0f, (std::min)(1.0f, centerNormY));
         }
@@ -1249,7 +1280,10 @@ bool UIRoMapWnd::BuildQtMinimapImage(QImage* outImage) const
         QPainter painter(&composed);
         painter.setRenderHint(QPainter::SmoothPixmapTransform, false);
         painter.drawImage(targetRect, sourceImage, sourceRect);
-        if (m_bossMarkerBitmap.IsValid()) {
+        // The overlay projection also walks all party and NPC markers.
+        // Only rebuild it here when there is a boss bitmap to composite.
+        if (m_bossMarkerBitmap.IsValid() && gameMode
+            && gameMode->m_bossMapPosition.x >= 0 && gameMode->m_bossMapPosition.y >= 0) {
             DisplayData display;
             if (GetDisplayDataForQt(&display) && display.bossMarkerRect.right > display.bossMarkerRect.left) {
                 const auto& rect = display.bossMarkerRect;
@@ -1340,7 +1374,8 @@ bool UIRoMapWnd::BuildOverlayImageForRenderer(QImage* outImage) const
     painter.setPen(Qt::black);
     painter.drawText(coordsRect.adjusted(0, 0, -78, 0), Qt::AlignLeft | Qt::AlignVCenter | Qt::TextSingleLine,
         QString::fromStdString(StripExtension(GetCurrentMinimapBitmapName())));
-    const QString coordsText = QStringLiteral("X : %1    Y : %2").arg(g_session.m_playerPosX).arg(g_session.m_playerPosY);
+    const auto playerCell = ResolveDisplayedPlayerCell();
+    const QString coordsText = QStringLiteral("X : %1    Y : %2").arg(playerCell.x).arg(playerCell.y);
     painter.drawText(coordsRect, Qt::AlignRight | Qt::AlignVCenter | Qt::TextSingleLine, coordsText);
 
     if (m_closeButton && m_closeButton->m_show != 0) {
@@ -1391,6 +1426,10 @@ void UIRoMapWnd::LayoutChildren()
 
 RECT UIRoMapWnd::GetCloseButtonRect() const
 {
+    if (IsQtUiRuntimeEnabled()) {
+        return RECT{ m_x + m_w - 21, m_y + 1, m_x + m_w - 3, m_y + 19 };
+    }
+
     int width = kFallbackCloseButtonSize;
     int height = kFallbackCloseButtonSize;
     if (m_closeButton) {
@@ -1527,12 +1566,8 @@ void UIRoMapWnd::UpdateMinimapBitmap()
         u32* pixels = nullptr;
         if (LoadBgraPixelsFromGameData(resolvedPath.c_str(), &pixels, &m_mapBitmapWidth, &m_mapBitmapHeight) && pixels) {
             const size_t pixelCount = static_cast<size_t>(m_mapBitmapWidth) * static_cast<size_t>(m_mapBitmapHeight);
-            m_mapPixels.assign(pixels, pixels + pixelCount);
-            for (u32& pixel : m_mapPixels) {
-                if ((pixel & 0x00FFFFFFu) == 0x00FF00FFu) {
-                    pixel = 0u;
-                }
-            }
+            m_mapPixels.resize(pixelCount);
+            ro::texture::copyKeyed(m_mapPixels.data(), pixels, pixelCount);
         }
         delete[] pixels;
     }
@@ -1592,6 +1627,11 @@ unsigned long long UIRoMapWnd::BuildVisualStateToken(u32 now, int* backgroundRev
     }
     if (backgroundRevision) *backgroundRevision = static_cast<int>(hash & 0x7fffffff);
 
+    // Only the zoomed map crops its background around the player. Keep
+    // the full map texture reusable when the arrow moves.
+    const auto playerCell = ResolveDisplayedPlayerCell();
+    mixValue(static_cast<u32>(playerCell.x));
+    mixValue(static_cast<u32>(playerCell.y));
     mixValue(static_cast<unsigned long long>(m_show));
     mixValue(static_cast<unsigned long long>(m_x));
     mixValue(static_cast<unsigned long long>(m_y));

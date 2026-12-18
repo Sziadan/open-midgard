@@ -101,6 +101,41 @@ int main(int argc, char** argv)
     cutinTitle.setVisible(false);
     assert(!input.handle(native, WM_LBUTTONDOWN, MK_LBUTTON, title, false, false, false, true));
 
+    // GameOverlay uses stable roots with dynamic shop boards and nested cutin controls.
+    commerceItem->setParentItem(nullptr);
+    QQuickItem layer(root), guild(root), cutin(root);
+    layer.setObjectName("commerceInputLayer");
+    guild.setObjectName("guildWindowPanel");
+    cutin.setObjectName("cutinWindow");
+    guild.setProperty("nativeInteractive", true);
+    guild.setSize({80, 60});
+    guild.setPosition({10, 110});
+    cutinTitle.setParentItem(&cutin);
+    cutinTitle.setVisible(true);
+    input.setScene(&window, root);
+    auto move = [&](LPARAM pos, bool panels, bool images) {
+        return input.handle(native, WM_MOUSEMOVE, 0, pos, true, panels, false, images);
+    };
+    assert(move(title, false, true));
+    assert(!move(title, false, false));
+    cutin.setVisible(false);
+    assert(!move(title, false, true));
+    assert(move(MAKELPARAM(30, 120), true, false));
+    guild.setVisible(false);
+    assert(!move(MAKELPARAM(30, 120), true, false));
+    {
+        QQuickItem board(&layer);
+        board.setProperty("nativeInteractive", true);
+        board.setSize({40, 30});
+        board.setPosition({110, 40});
+        assert(move(tile, true, false));
+        layer.setTransformOrigin(QQuickItem::TopLeft);
+        layer.setScale(1.5);
+        assert(!move(tile, true, false));
+        assert(move(MAKELPARAM(195, 82), true, false));
+    }
+    assert(!move(MAKELPARAM(195, 82), true, false));
+
     // Production scroll rail inside a scaled viewport, with chat disabled.
     const auto source = QFileInfo(QString::fromUtf8(__FILE__)).absolutePath()
         + "/../../src/qtui/qml/RoFlickable.qml";

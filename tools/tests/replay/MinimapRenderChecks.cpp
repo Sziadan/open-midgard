@@ -4,6 +4,8 @@
 #include "gamemode/Mode.h"
 #include "qtui/QtUiStateAdapter.h"
 #include "qtui/QtUiState.h"
+#include "qtui/QtUiRuntime.h"
+#include <memory>
 #include "render/DC.h"
 #include "render3d/RenderBackend.h"
 #include "session/Session.h"
@@ -15,9 +17,16 @@
 #include "ui/UISelectCharWnd.h"
 #include "ui/UIWaitWnd.h"
 #include "ui/UIWindowMgr.h"
+#include "ui/UISkillListWnd.h"
+#include "ui/UISkillDescribeWnd.h"
+#include "skill/Skill.h"
+#include "core/Globals.h"
+#include "ui/NpcDialogColoredText.h"
+#include "ui/SkillTreeModel.h"
 #include "world/World.h"
 #include <QGuiApplication>
 #include <QQuickView>
+#include <QPointer>
 #include <QScopedValueRollback>
 #include <QQuickItem>
 #include <QQuickImageProvider>
@@ -101,10 +110,17 @@ void Require(bool condition, const char* message) {
 class MinimapImages final : public QQuickImageProvider {
 public:
     int requests = 0;
+    int glyphRequests = 0;
     explicit MinimapImages(UIRoMapWnd& map) : QQuickImageProvider(Image), map_(map) {}
     QImage requestImage(const QString& id, QSize* size, const QSize&) override {
         QImage result;
-        if (id.startsWith("minimap")) {
+        if (id.startsWith("glyph/")) {
+            result = glyphs_->requestImage(id, size, {});
+            const int strokeX = id.startsWith("glyph/left/") ? 12 : id.startsWith("glyph/right/") ? 20 : 16;
+            Require(result.size() == QSize(32, 32) && result.pixelColor(strokeX, 16).alpha() > 0,
+                "skill glyph missing or transparent");
+            ++glyphRequests;
+        } else if (id.startsWith("minimap")) {
             ++requests;
             Require(map_.BuildQtMinimapImage(&result), "production Qt minimap image failed");
         } else { result = QImage(1, 1, QImage::Format_ARGB32); result.fill(Qt::transparent); }
@@ -113,6 +129,7 @@ public:
     }
 private:
     UIRoMapWnd& map_;
+    std::unique_ptr<QQuickImageProvider> glyphs_{CreateQtUiImageProvider()};
 };
 
 std::vector<u8> MemberRecord(bool offline, const char* map = "pk14_fixture.gat") {
@@ -207,6 +224,27 @@ int main(int argc, char** argv) {
         const QString output = QDir::cleanPath(argc>1 ? QString::fromLocal8Bit(argv[1]) : QDir::currentPath()+"/minimap-renders");
         Require(QDir().mkpath(output), "render output directory failed");
         Require(QDir::setCurrent(output), "render fixture working directory failed");
+        Require(QDir().mkpath("data"), "skill fixture directory failed");
+        const auto writeTable = [](const QString& path, const QByteArray& contents) {
+            QFile table(path);
+            Require(table.open(QIODevice::WriteOnly) && table.write(contents) == contents.size(),
+                "skill fixture write failed");
+        };
+        writeTable("data/idnum2itemdisplaynametable.txt", "501#Red_Potion#\r\n");
+        writeTable("data/skillnametable.txt", "GD_LEADERSHIP#Great_Leadership#\r\n");
+        writeTable("data/skilldesctable.txt",
+            "SG_DEVIL#\r\nShadow Skill Form: ^777777Passive^000000\r\nDescription: Test\r\n#\r\n"
+            "GD_LEADERSHIP#\r\nSkill Form: ^000099Passive^000000\r\n#\r\n");
+        CSkillMgr fixtureSkills;
+        Require(fixtureSkills.EnsureLoaded(), "skill fixture load failed");
+        const auto* shadow = fixtureSkills.GetSkillMetadata(441);
+        const auto* leadership = fixtureSkills.GetSkillMetadata(10006);
+        Require(shadow && shadow->displayName == "Shadow" && shadow->descriptionLines.size() == 2
+            && shadow->descriptionLines.front() == "Skill Form: ^777777Passive^000000"
+            && leadership && leadership->displayName == "Great Leadership"
+            && leadership->descriptionLines.size() == 1
+            && leadership->descriptionLines.front() == "Skill Form: ^000099Passive^000000",
+            "first-line skill details missing");
         QImage bitmap(64,64,QImage::Format_RGB32); bitmap.fill(QColor("#324d65"));
         Require(bitmap.save("pk14_fixture.bmp"), "synthetic minimap BMP save failed");
         QImage bossBitmap(11, 11, QImage::Format_RGB32);
@@ -265,6 +303,11 @@ int main(int argc, char** argv) {
                 return state->statusIcons().front().toMap();
             };
             const auto first = syncBuff(0, 0);
+            auto* group = view.rootObject()->findChild<QQuickItem*>("statusIconGroup");
+            QPointer<QQuickItem> delegate;
+            for (auto* item : group->childItems())
+                if (item->objectName() == "statusIcon8") delegate = item;
+            Require(!delegate.isNull(), "buff delegate missing");
             const int x = first.value("x").toInt(), y = first.value("y").toInt();
             map.Move(60, 35);
             Require(syncBuff(0, 0) == first, "moving the map moved a buff");
@@ -272,6 +315,12 @@ int main(int argc, char** argv) {
             const auto hidden = syncBuff(x + 5, y + 5);
             Require(hidden.value("hovered").toBool() && hidden.value("x") == first.value("x")
                 && hidden.value("y") == first.value("y"), "hiding the map broke buff placement or hover");
+            g_session.SetActiveStatusIcon(8, true, 30000);
+            const auto timed = syncBuff(0, 0);
+            Require(delegate && delegate->parentItem() == group &&
+                delegate->property("modelData").toMap() == timed && timed.value("timed").toBool() &&
+                !timed.value("hovered").toBool() && timed.value("remainingMs").toInt() > 0,
+                "buff timer or hover update replaced the delegate or left stale data");
             g_session.ClearActiveStatusIcons();
             map.Move(0, 0);
             map.SetShow(1);
@@ -496,6 +545,43 @@ int main(int argc, char** argv) {
         adapter.syncMinimap();
         QtImage(app, view);
         Require(images->requests > initialRequests, "zoom did not refresh the map background");
+        {
+            C3dAttr attr;
+            attr.m_width = attr.m_height = 100;
+            attr.m_zoom = 5;
+            CPlayer player;
+            player.m_pos.x = -47.5f;
+            player.m_pos.z = 52.5f;
+            world.m_player = &player;
+            world.m_attr = &attr;
+            g_session.SetPlayerPosDir(90, 90, 0);
+            adapter.syncMinimap();
+            const auto zoomed = state->minimapData();
+            Require(zoomed.value("coordsText").toString() == "X : 40    Y : 60",
+                "walking coordinates jumped to the destination");
+            g_session.SetPlayerPosDir(10, 10, 0);
+            adapter.syncMinimap();
+            Require(state->minimapData() == zoomed, "retargeting shifted the zoomed minimap");
+            player.m_pos.x += 10;
+            adapter.syncMinimap();
+            Require(state->minimapData().value("imageRevision") != zoomed.value("imageRevision"),
+                "zoomed minimap did not follow the walking player");
+
+            g_windowMgr.m_miniMapZoomFactor = 1.0f;
+            adapter.syncMinimap();
+            const auto full = state->minimapData();
+            g_session.SetPlayerPosDir(80, 80, 0);
+            adapter.syncMinimap();
+            Require(state->minimapData() == full, "retargeting moved the player arrow");
+            player.m_pos.x += 10;
+            adapter.syncMinimap();
+            Require(state->minimapData().value("playerX").toInt() > full.value("playerX").toInt()
+                && state->minimapData().value("imageRevision") == full.value("imageRevision"),
+                "walking should move the arrow and reuse the full map");
+            world.m_player = nullptr;
+            world.m_attr = nullptr;
+            g_session.SetPlayerPosDir(50, 50, 0);
+        }
         g_windowMgr.m_miniMapZoomFactor = 1.0f;
         adapter.syncMinimap();
         Require(IsRgb(lastNative,51,126,0x00324d65u) && IsRgb(lastQt,51,126,0x00324d65u),
@@ -795,6 +881,271 @@ int main(int argc, char** argv) {
         SaveImage(waitImage, output + "/map-endpoint-wait.qt.png");
         g_windowMgr.DeleteWindow(wait);
         cases.push_back(QJsonObject{{"case","map endpoint wait message appears in the Qt panel"},{"outcome","PASS"}});
+        {
+            // The preceding reconnect cases leave the original mode suspended.
+            CGameMode skillMode;
+            SkillPacketReplayAccess::SetCurrent(&skillMode);
+            CHARACTER_INFO swordsman{};
+            swordsman.job = 1;
+            swordsman.jobpoint = 3;
+            g_session.SetSelectedCharacterAppearance(swordsman);
+            PLAYER_SKILL_INFO bash{};
+            bash.SKID = 5;
+            bash.m_isValid = 1;
+            bash.type = 1;
+            bash.level = 5;
+            bash.upgradable = 1;
+            g_session.SetSkillItem(bash);
+            auto* skills = static_cast<UISkillListWnd*>(g_windowMgr.MakeWindow(UIWindowMgr::WID_SKILLLISTWND));
+            Require(skills != nullptr, "skill window missing");
+            skills->Move(12, 17);
+            const auto renderTree = [&]() {
+                Require(adapter.syncGameplay(skillMode, RenderBackendType::LegacyDirect3D7,
+                    RenderBackendType::LegacyDirect3D7, 0, 0), "tree sync failed");
+                QtImage(app, view);
+            };
+            renderTree();
+            Require(images->glyphRequests > 0 && images->glyphRequests <= 6,
+                "skill cards should share the themed arrow and badge images");
+            using G = skilltree::Geometry;
+            const auto node = [&](int id = 5) {
+                const auto nodes = skills->GetTreeDataForQt().value("nodes").toList();
+                for (const auto& entry : nodes)
+                    if (entry.toMap().value("id").toInt() == id) return entry.toMap();
+                throw std::runtime_error("Skill node missing");
+            };
+            // Magnum Break needs Bash 5. Hover changes should reach the real
+            // delegates without publishing the full graph or replacing cards.
+            for (int i = 0; i < 32 && node(7).value("y").toInt() + 8 >= skills->m_h - 142; ++i)
+                skills->OnWheel(-120);
+            renderTree();
+            const auto findBash = [](auto&& self, QQuickItem* item) -> QQuickItem* {
+                if (item->property("skillId").toInt() == 5 && item->property("requiredLevel").isValid()) return item;
+                for (auto* child : item->childItems()) if (auto* found = self(self, child)) return found;
+                return nullptr;
+            };
+            QPointer<QQuickItem> bashCard = findBash(findBash, view.rootObject());
+            Require(bashCard, "missing skill card before pan");
+            const auto initialTree = state->skillTreeView();
+            auto panned = initialTree;
+            auto entries = panned.value("nodes").toList();
+            for (auto& entry : entries) {
+                auto card = entry.toMap();
+                card["x"] = card.value("x").toInt() - 3;
+                card["y"] = card.value("y").toInt() - 7;
+                entry = card;
+            }
+            panned["nodes"] = entries;
+            panned["scrollX"] = initialTree.value("scrollX").toInt() + 3;
+            panned["scrollY"] = initialTree.value("scrollY").toInt() + 7;
+            const auto originalPos = bashCard->position();
+            int cardChanges = 0;
+            const auto cardSignal = QObject::connect(state, &QtUiState::skillTreeCardsChanged, [&] { ++cardChanges; });
+            state->setSkillTreeView(panned);
+            Require(bashCard && bashCard->position() == originalPos - QPointF(3, 7) && !cardChanges,
+                "panning refreshed skill content or displaced cards");
+            state->setSkillTreeView(initialTree);
+            QObject::disconnect(cardSignal);
+            Require(bashCard && bashCard->position() == originalPos && !cardChanges, "skill pan did not reverse");
+            int changedRows = 0;
+            const auto cardUpdate = QObject::connect(state->skillCardModel(), &QAbstractItemModel::dataChanged,
+                [&](const QModelIndex& first, const QModelIndex& last) {
+                    changedRows += last.row() - first.row() + 1;
+                });
+            auto changed = initialTree;
+            auto cards = changed.value("nodes").toList();
+            auto card = cards.first().toMap();
+            card["available"] = !card.value("available").toBool();
+            cards.first() = card;
+            changed["nodes"] = cards;
+            state->setSkillTreeView(changed);
+            Require(changedRows == 1 && bashCard, "single skill edit refreshed unrelated cards");
+            state->setSkillTreeView(initialTree);
+            QObject::disconnect(cardUpdate);
+            Require(changedRows == 2 && bashCard, "skill rollback recreated the skill tree");
+            int graphs = 0, hovers = 0;
+            const auto graphConnection = QObject::connect(state, &QtUiState::skillListDataChanged, [&] { ++graphs; });
+            const auto hoverConnection = QObject::connect(state, &QtUiState::skillTreeHoverChanged, [&] { ++hovers; });
+            const int mx = skills->m_x + 8 + node(7).value("x").toInt() + 8;
+            const int my = skills->m_y + 50 + node(7).value("y").toInt() + 8;
+            skills->OnMouseHover(mx, my);
+            renderTree();
+            Require(bashCard && bashCard->property("requiredLevel").toInt() == 5
+                && bashCard->property("prerequisite").toBool()
+                && state->skillTreeHover().value("tooltip").toString().contains("Bash: 5 / 5 required"),
+                "skill hover lost prerequisite highlight or tooltip");
+            skills->OnMouseHover(mx + 1, my);
+            renderTree();
+            skills->OnMouseHover(-1, -1);
+            renderTree();
+            QObject::disconnect(graphConnection);
+            QObject::disconnect(hoverConnection);
+            Require(bashCard && !bashCard->property("prerequisite").toBool()
+                && state->skillTreeHover().isEmpty() && graphs == 0 && hovers == 2,
+                "skill hover rebuilt the graph or left stale highlights");
+            for (int i = 0; i < 32 && node().value("y").toInt() < 0; ++i) skills->OnWheel(120);
+            for (int i = 0; i < 32 && node().value("y").toInt() + G::arrowY + 2 >= skills->m_h - 142; ++i)
+                skills->OnWheel(-120);
+            const int x = skills->m_x + 8 + node().value("x").toInt();
+            const int y = skills->m_y + 50 + node().value("y").toInt();
+            auto click = [&](int px, int py) {
+                g_windowMgr.OnLBtnDown(px, py);
+                g_windowMgr.OnLBtnUp(px, py);
+            };
+            const int ix = x + G::iconX + 16, iy = y + G::iconY + 16;
+            click(ix, iy);
+            Require(skills->GetTreeDataForQt().value("pending").toInt() == 1, "single click did not plan a point");
+            click(x + G::leftX + 5, y + G::arrowY + 2);
+            renderTree();
+            Require(node().value("selected").toInt() == 4, "level arrow did not select rank four");
+            skillMode.SendMsg(78, 0, 0, 0);
+            click(ix, iy);
+            g_windowMgr.OnLBtnDblClk(ix, iy);
+            g_windowMgr.OnLBtnUp(ix, iy);
+            Require(skills->GetTreeDataForQt().value("pending").toInt() == 1, "double-click changed earlier draft");
+            Require(skillMode.m_skillUseInfo.id == 5 && skillMode.m_skillUseInfo.useType == 2 && skillMode.m_skillUseInfo.level == 4,
+                "double-click did not target Bash at selected rank");
+            skillMode.SendMsg(78, 0, 0, 0);
+            g_windowMgr.OnLBtnDblClk(x + G::rightX + 5, y + G::arrowY + 2);
+            g_windowMgr.OnLBtnUp(x + G::rightX + 5, y + G::arrowY + 2);
+            Require(skillMode.m_skillUseInfo.id == 0, "double-clicking an arrow armed a skill");
+            click(x + G::rightX + 5, y + G::arrowY + 2);
+            click(x + G::rightX + 5, y + G::arrowY + 2);
+            Require(node().value("selected").toInt() == 6, "planned rank missing");
+            click(ix, iy);
+            g_windowMgr.OnLBtnDblClk(ix, iy);
+            g_windowMgr.OnLBtnUp(ix, iy);
+            Require(skillMode.m_skillUseInfo.id == 0 && node().value("level").toInt() == 6,
+                "double-click used an unlearned rank or modified the draft");
+            renderTree();
+            g_windowMgr.DeleteWindow(skills);
+            renderTree();
+            Require(bashCard && !bashCard->isVisible() && state->skillListData().isEmpty()
+                && state->skillTreeHover().isEmpty(), "closed tree leaked input state or rebuilt cards");
+            skills = static_cast<UISkillListWnd*>(g_windowMgr.MakeWindow(UIWindowMgr::WID_SKILLLISTWND));
+            Require(skills != nullptr, "skill window did not reopen");
+            renderTree();
+            Require(bashCard && bashCard->isVisible() && node().value("level").toInt() == 5
+                && state->skillListData().value("pending").toInt() == 0,
+                "reopened skill tree retained a draft or lost its visual controls");
+            g_windowMgr.DeleteWindow(skills);
+            renderTree();
+            Require(adapter.syncMenu(RenderBackendType::LegacyDirect3D7, RenderBackendType::LegacyDirect3D7)
+                && state->skillTreeView().isEmpty(), "menu retained the previous skill tree");
+            bash.skillName = "Bash";
+            bash.skillMaxLv = 10;
+            bash.attackRange = 2;
+            bash.spcost = 8;
+            g_windowMgr.ShowSkillDescribeWindow(bash, 10, 10);
+            auto* description = g_windowMgr.m_skillDescribeWnd;
+            Require(description != nullptr, "skill description did not open");
+            description->Move(12, 12);
+            const auto renderDescription = [&](double scale) {
+                Require(adapter.syncGameplay(skillMode, RenderBackendType::LegacyDirect3D7,
+                    RenderBackendType::LegacyDirect3D7, 0, 0), "skill description sync failed");
+                state->setUiScale(scale);
+                return QtImage(app, view);
+            };
+            auto* viewport = view.rootObject()->findChild<QQuickItem*>("skillDescriptionViewport");
+            auto* text = view.rootObject()->findChild<QQuickItem*>("skillDescriptionText");
+            Require(viewport && text, "missing skill description items");
+            QScopedValueRollback<bool> languageMode(g_multiLang, false);
+            const std::string pair = "[Lv 2]: ^777777Max HP 14%, 6 Attacks^000000 [Lv 3]: ^777777Max HP 16%, 6 Attacks^000000";
+            const auto referenceRows = SplitSourceColoredRows(pair, 33, false);
+            Require(referenceRows.size() == 2 && referenceRows[1].rfind("3]:", 0) == 0,
+                "ordinary source wrapping should retain the reference break");
+            bash.descriptionLines = {"Barrier can Block by Skill Level [Lv 1]: ^777777Max HP 12%, 5 Attacks^000000",
+                pair,
+                "Requires [Lv 2] to learn."};
+            description->SetSkillInfo(bash, 12, 12);
+            renderDescription(1.0);
+            const auto kyrie = text->property("text").toString();
+            Require(kyrie.contains("Level <br>[Lv 1]:") && kyrie.contains("<br>[Lv 2]:")
+                && kyrie.contains("<br>[Lv 3]:") && !kyrie.contains("[Lv <br>")
+                && kyrie.contains("Requires [Lv 2] to learn.") && kyrie.count("color:#777777") == 3,
+                "source row wrapping lost skill details");
+            {
+                QScopedValueRollback<bool> multilingual(g_multiLang, true);
+                const auto tagged = SplitSkillDescriptionRows(std::string(64, 'A'));
+                Require(tagged.size() == 3 && tagged[0].size() == 30 && tagged[1].size() == 33
+                    && tagged[2] == "A", "script charset prefix must count only on the first row");
+            }
+            bash.descriptionLines = {"^3366FF" + std::string(33, 'A') + "B^000000",
+                "[Lv 1]: ^777777A^000000 [Lv 2]: ^777777B^000000", "Item: ^nItemID^501"};
+            description->SetSkillInfo(bash, 12, 12);
+            renderDescription(1.0);
+            UISkillDescribeWnd::DisplayData rows{};
+            Require(description->GetDisplayDataForQt(&rows)
+                && rows.description == "^3366FF" + std::string(33, 'A') + "\nB^000000\n"
+                    "[Lv 1]: ^777777A^000000 [Lv 2]: ^777777B^000000\nItem: \nRed Potion",
+                "skill source wrapping, short levels or item name substitution failed");
+            for (double scale : {0.75, 1.0, 1.25, 1.5, 2.0}) {
+                bash.descriptionLines = {"^3366FFBash^000000 & <test> ^c04636Damage^000000", "",
+                    "An attack that deals additional damage based on the selected skill level.",
+                    std::string(100, 'W'), "Level 1", "Level 2", "Level 3", "Level 4", "Final line"};
+                description->SetSkillInfo(bash, 12, 12);
+                const auto topImage = renderDescription(scale);
+                Require(text->property("contentWidth").toDouble() <= viewport->width() + 1,
+                    "wide source row clipped");
+                const auto markup = text->property("text").toString();
+                Require(markup.contains("color:#3366FF") && markup.contains("color:#000000")
+                    && markup.contains("&lt;test&gt;") && !markup.contains("^3366FF"),
+                    "skill markup lost color, reset or escaping");
+                if (scale == 1.0) {
+                    SaveImage(topImage.copy(12, 12, state->skillDescribeWidth(), state->skillDescribeHeight()), output + "/skill-information.qt.png");
+                    const QRect area = viewport->mapRectToScene(viewport->boundingRect())
+                        .toAlignedRect().intersected(topImage.rect());
+                    bool blue = false, red = false;
+                    for (int y = area.top(); y <= area.bottom(); ++y) {
+                        for (int x = area.left(); x <= area.right(); ++x) {
+                            const auto pixel = topImage.pixelColor(x, y);
+                            blue |= pixel.blue() > 200 && pixel.red() < 120 && pixel.green() < 170;
+                            red |= pixel.red() > 160 && pixel.green() < 120 && pixel.blue() < 120;
+                        }
+                    }
+                    Require(blue && red, "skill highlights missing in rendered description");
+                }
+                UISkillDescribeWnd::DisplayData display{};
+                Require(description->GetDisplayDataForQt(&display) && display.descriptionScrollBar.visible
+                    && text->isVisible() && text->y() == 0, "long skill missing scrollbar or initial line");
+                const auto atEnd = [&]() {
+                    const double bottom = text->y() + text->property("contentHeight").toDouble();
+                    return text->property("text").toString().endsWith("Final line</span>")
+                        && bottom <= viewport->height() && bottom > viewport->height() - 1.1;
+                };
+                for (int step = 0; step < 32; ++step)
+                    g_windowMgr.OnWheel(display.descriptionX + 5, display.descriptionY + 5, -120);
+                renderDescription(scale);
+                Require(atEnd(), "wheel left last skill description line clipped");
+                const auto bar = display.descriptionScrollBar;
+                description->SetSkillInfo(bash, 12, 12);
+                const int tx = bar.thumbX + 2, ty = bar.thumbY + 2;
+                description->OnLBtnDown(tx, ty);
+                description->OnMouseMove(tx, bar.trackY + bar.trackHeight);
+                description->OnLBtnUp(tx, bar.trackY + bar.trackHeight);
+                renderDescription(scale);
+                Require(atEnd(), "thumb left last skill description line clipped");
+                bash.descriptionLines = {"^3366FFBash^000000", "Max level: 10", "Type: Active",
+                    "Target: Enemy", "Range: 2", "SP cost: 8", "Deals physical damage.",
+                    "Damage increases with level.", "Requires a target."};
+                description->SetSkillInfo(bash, 12, 12);
+                renderDescription(scale);
+                Require(description->GetDisplayDataForQt(&display) && !display.descriptionScrollBar.visible
+                    && text->y() == 0 && text->property("contentHeight").toDouble() <= viewport->height(),
+                    "nine-line skill description should fit without scrolling");
+                bash.descriptionLines = {"Short description"};
+                description->SetSkillInfo(bash, 12, 12);
+                renderDescription(scale);
+                Require(description->GetDisplayDataForQt(&display) && !display.descriptionScrollBar.visible
+                    && text->y() == 0 && text->property("contentHeight").toDouble() <= viewport->height(),
+                    "short description retained scroll position");
+            }
+            g_windowMgr.DeleteWindow(description);
+            renderDescription(1.0);
+            cases.push_back(QJsonObject{{"case","skill description wheel and thumb at five UI scales"},{"outcome","PASS"}});
+            SkillPacketReplayAccess::SetCurrent(&mode);
+            cases.push_back(QJsonObject{{"case","skill double-click uses selected rank and preserves draft"},{"outcome","PASS"}});
+        }
         Require(qmlErrors==0,"production QML emitted errors/warnings during minimap render");
         QFile result(output+"/render-results.json");
         Require(result.open(QIODevice::WriteOnly),"render result JSON open failed");

@@ -28,9 +28,11 @@ Item {
             anchors.rightMargin: (uiState.chatWindowScrollBar.visible || false) ? 13 : 0
             clip: true
             Repeater {
-                model: uiState.chatWindowLines || []
+                id: chatLineRepeater
+                readonly property var entries: uiState.chatWindowLines || []
+                model: entries.length
                 delegate: RoLabel {
-                    required property var modelData
+                    readonly property var modelData: chatLineRepeater.entries[index] || ({})
                     required property int index
                     objectName: "sourceChatRow" + index
                     x: theme.textInset; y: index * 14 + 3
@@ -135,9 +137,10 @@ Item {
         inputActive: uiState.chatWindowMessageInputActive
     }
     Repeater {
-        model: [chat.sourceRects.whisperComboButton || ({}), chat.sourceRects.destinationComboButton || ({})]
+        model: 2
         delegate: RoDropDown {
-            required property var modelData
+            readonly property var modelData: (index === 0 ? chat.sourceRects.whisperComboButton
+                                                         : chat.sourceRects.destinationComboButton) || ({})
             required property int index
             objectName: "sourceChatComboButton"+index
             x: modelData.x || 0; y: modelData.y || 0

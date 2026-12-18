@@ -886,6 +886,10 @@ bool Receive(CGameMode&,const PacketView& v){
             items.push_back(item(row, true, rowSize));
         }
         state.equipmentOwner = text(p + 4, 24);
+        // 0x02d7 carries bottom, middle, top in that order. Keep the
+        // inspection independent of the local session and nearby actors.
+        state.equipmentLook = {int(read(p+28)), int(read(p+30)), int(read(p+32)), int(read(p+34)),
+                               int(read(p+36)), int(read(p+38)), int(read(p+40)), p[42]};
         state.viewedEquipment = std::move(items);
         state.equipment.visible = true;
         g_windowMgr.RegisterRemoteEquipmentSnap();
@@ -1405,6 +1409,35 @@ bool SendFriendInvitationReply(u32 aid, u32 cid, bool accept)
     return send(reply);
 }
 
+static bool composeMail(const std::string& name)
+{
+    if (state.inbox.pendingReadId) return false;
+    if (state.mailPending) {
+        state.status = "Sending mail; waiting for the server.";
+        return false;
+    }
+    if (busy()) return false;
+    if (state.mailAttachment.pending || state.mailAttachment.staged) {
+        if (!state.mail.visible) {
+            state.mail.visible = true;
+            return true;
+        }
+        return false;
+    }
+    if (!resetMailDraft()) return false;
+    state.mailTo = name;
+    state.mail.visible = true;
+    return true;
+}
+
+bool OpenMailComposer()
+{
+    // Do not discard an open draft or reset an attachment on a second click.
+    if (state.mail.visible) return true;
+    state.status.clear();
+    return composeMail({});
+}
+
 bool PlayerAction(int action,u32 target,const std::string& name){
     state.status.clear();if(!target||target==g_session.m_aid||name.empty())return false;
     switch(action){
@@ -1433,23 +1466,7 @@ bool PlayerAction(int action,u32 target,const std::string& name){
         return sent;
     }
     case CGameMode::PlayerContext_SendMail:
-        if (state.inbox.pendingReadId) return false;
-        if (state.mailPending) {
-            state.status = "Sending mail; waiting for the server.";
-            return false;
-        }
-        if (busy()) return false;
-        if (state.mailAttachment.pending || state.mailAttachment.staged) {
-            if (!state.mail.visible) {
-                state.mail.visible = true;
-                return true;
-            }
-            return false;
-        }
-        if (!resetMailDraft()) return false;
-        state.mailTo = name;
-        state.mail.visible = true;
-        return true;
+        return composeMail(name);
     case 8:{
         if(!target || !state.shopBoards.count(target) || busy() || state.pendingShopBrowses.count(target))return false;
         auto p=packet(0x130,6);

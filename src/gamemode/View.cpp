@@ -966,6 +966,7 @@ void CView::OnRender()
             m_world->m_player);
     }
 
+    g_renderer.UpdateFogCameraDistance(m_cur.distance);
     m_world->RenderSky(m_viewMatrix, m_from, m_cur.longitude, m_cur.latitude);
 
     const bool trackPerf = DebugLogEnabled(DebugLogPerformance);

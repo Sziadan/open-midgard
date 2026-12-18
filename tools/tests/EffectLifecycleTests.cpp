@@ -1,4 +1,6 @@
+#include "../../src/world/MapAssets.h"
 #include <algorithm>
+#include <stdexcept>
 #include <cstdint>
 #include <cstdio>
 #include <cstdarg>
@@ -96,6 +98,11 @@ struct ResourceManager {
         else return &act;
     }
 } g_resMgr;
+// The extracted particle routines use in-memory resources in this fixture.
+static void StageEffectFiles(std::initializer_list<const char*> names) {
+    if (names.size() != 4) throw std::runtime_error("incomplete Blessing staging");
+}
+static void StageEffectCompanion(const char*, const char*) {}
 int lastTextureFrame = -1;
 CTexture* KAC_LAYER::GetTexture(int frame) { lastTextureFrame = frame; return &g_texMgr.texture; }
 using D3DBLEND = int;

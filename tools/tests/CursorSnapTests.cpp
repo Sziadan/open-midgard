@@ -14,9 +14,17 @@ struct {
     bool m_isItemSnap = false;
 } g_session;
 struct CGameActor { int m_job=1002; } monster;
-struct CItem { RECT rect{100,100,110,110}; float depth=0.5f; bool visible=true; } item;
+struct CItem {
+    RECT rect{100,100,110,110};
+    float depth=0.5f;
+    bool visible=true;
+    mutable struct { ro::cursor::PickRect pick; } m_projection{};
+} item;
 bool GetGroundItemScreenRect(const matrix&,const CItem& item,RECT* rect,int* x,int* top,int* label,float* depth) {
     if (!item.visible) return false;
+    const auto& r=item.rect;
+    item.m_projection.pick=ro::cursor::ExpandPickRect(
+        {float(r.left),float(r.top),float(r.right),float(r.bottom)},g_renderer.m_screenXFactor,34);
     if (rect) *rect=item.rect;
     if (x) *x=(item.rect.left+item.rect.right)/2;
     if (top) *top=item.rect.top;

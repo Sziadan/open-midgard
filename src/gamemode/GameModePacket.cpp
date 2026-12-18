@@ -1,4 +1,6 @@
 #include "GameModePacket.h"
+#include "core/AssetReadAhead.h"
+#include "res/Res.h"
 #include "core/Timer.h"
 #include "ItemSnapshot.h"
 #include "world/Corpse.h"
@@ -1655,6 +1657,7 @@ void HandleAttackFailureForDistance(CGameMode& mode, const PacketView& packet)
     mode.m_actorPosList[targetGid] = CellPos{targetX, targetY};
     mode.m_actorPosList[player.m_gid] = CellPos{sourceX, sourceY};
     g_session.SetPlayerPosDir(sourceX, sourceY, g_session.m_playerDir);
+    mode.m_groundWalk.reset();
     player.m_isWaitingMoveAck = 0;
     mode.m_lastMoveRequestCellX = -1;
     mode.m_lastMoveRequestCellY = -1;
@@ -3165,6 +3168,8 @@ void UpsertGroundItem(CGameMode& mode,
 {
     const auto existingIt = mode.m_groundItemList.find(objectId);
     const bool existed = existingIt != mode.m_groundItemList.end();
+    if (!existed || existingIt->second.itemId != itemId || existingIt->second.identified != identified)
+        StageGroundItemFiles(g_ttemmgr.GetResourceName(itemId, identified != 0));
     GroundItemState& item = mode.m_groundItemList[objectId];
     item.objectId = objectId;
     item.itemId = itemId;
@@ -3187,28 +3192,34 @@ void UpsertGroundItem(CGameMode& mode,
         playDropAnimation ? 1 : 0);
 }
 
+struct GroundItemEntry {
+    u32 objectId;
+    u16 itemId;
+    u8 identified;
+    u16 amount;
+    bool dropped;
+};
+
+bool DecodeGroundItemEntry(const PacketView& packet, GroundItemEntry& entry)
+{
+    if (!packet.data || packet.packetLength != 17 ||
+        !ro::net::IsActiveGroundItemEntryPacket(packet.packetId)) return false;
+    entry.dropped = ro::net::IsActiveGroundItemDroppedPacket(packet.packetId);
+    entry.objectId = ReadLE32(packet.data + 2);
+    entry.itemId = ReadLE16(packet.data + 6);
+    entry.identified = packet.data[8];
+    entry.amount = ReadLE16(packet.data + (entry.dropped ? 15 : 13));
+    return entry.objectId && entry.itemId && entry.amount && entry.identified <= 1;
+}
+
 void HandleGroundItemEntry(CGameMode& mode, const PacketView& packet)
 {
-    if (!packet.data || packet.packetLength != 17) {
-        return;
-    }
-
-    if (!ro::net::IsActiveGroundItemEntryPacket(packet.packetId)) {
-        return;
-    }
-
-    const u32 objectId = ReadLE32(packet.data + 2);
-    const u16 itemId = ReadLE16(packet.data + 6);
-    const u8 identified = packet.data[8];
-    const u16 tileX = ReadLE16(packet.data + 9);
-    const u16 tileY = ReadLE16(packet.data + 11);
-
-    const bool dropped = ro::net::IsActiveGroundItemDroppedPacket(packet.packetId);
-    const u16 amount = ReadLE16(packet.data + (dropped ? 15 : 13));
-    if (!objectId || !itemId || !amount || identified > 1) return;
-    const u8 subX = packet.data[dropped ? 13 : 15];
-    const u8 subY = packet.data[dropped ? 14 : 16];
-    UpsertGroundItem(mode, objectId, itemId, identified, tileX, tileY, amount, subX, subY, dropped);
+    GroundItemEntry entry{};
+    if (!DecodeGroundItemEntry(packet, entry)) return;
+    const auto* sub = packet.data + (entry.dropped ? 13 : 15);
+    UpsertGroundItem(mode, entry.objectId, entry.itemId, entry.identified,
+        ReadLE16(packet.data + 9), ReadLE16(packet.data + 11), entry.amount,
+        sub[0], sub[1], entry.dropped);
 }
 
 void HandleGroundItemDisappear(CGameMode& mode, const PacketView& packet)
@@ -4389,7 +4400,7 @@ void HandleNpcShopBuyResult(CGameMode& mode, const PacketView& packet)
         return;
     }
 
-    if (!g_session.ConsumeNpcShopResult(NpcShopMode::Buy)) return;
+    if (!g_session.ConsumeNpcShopResultForNotice(NpcShopMode::Buy)) return;
 
     switch (packet.data[2]) {
     case 0:
@@ -4416,7 +4427,7 @@ void HandleNpcShopSellResult(CGameMode& mode, const PacketView& packet)
         return;
     }
 
-    if (!g_session.ConsumeNpcShopResult(NpcShopMode::Sell)) return;
+    if (!g_session.ConsumeNpcShopResultForNotice(NpcShopMode::Sell)) return;
 
     if (packet.data[2] == 0) {
         ShowNpcShopResultNotice("The deal has successfully completed.", 0x00FFFF00u);
@@ -4770,6 +4781,7 @@ void PrepareSameMapWarpReuse(CGameMode& mode)
     mode.m_lastMoveRequestCellY = -1;
     mode.m_heldMoveTargetCellX = -1;
     mode.m_heldMoveTargetCellY = -1;
+    mode.m_groundWalk.reset();
     mode.m_hasHeldMoveTarget = 0;
     mode.m_lastMoveRequestTick = 0;
     mode.m_lastAttackRequestTick = 0;
@@ -5681,6 +5693,40 @@ void LaunchGroundArrowShower(CGameMode& mode, CGameActor* source, int cellX, int
     }
 }
 
+// The server has confirmed the skill. Stage bytes in this frame only;
+// normal effect dispatch still chooses the animation and loads resources.
+static void StageSkillVisuals(u16 skillId)
+{
+    if (!AssetReadAhead::hasPairCapacity()) return;
+    const char* stem = nullptr;
+    switch (skillId) {
+    case 51: stem = "smoke"; break;
+    case 138: stem = "particle3"; break;
+    default: return;
+    }
+    const std::string base = std::string("data\\sprite\\\xC0\xCC\xC6\xD1\xC6\xAE\\") + stem;
+    for (const char* extension : {".spr", ".act"}) {
+        const auto path = base + extension;
+        if (!g_resMgr.IsLoaded(path.c_str())) AssetReadAhead::requestLooseFile(path.c_str(), true);
+    }
+}
+
+static void StageSkillHitFiles(u16 skillId)
+{
+    const auto stage = [](const char* path) {
+        if (!g_resMgr.IsLoaded(path)) AssetReadAhead::requestLooseFile(path);
+    };
+    switch (skillId) {
+    case 56: // KN_PIERCE
+        stage("data\\texture\\effect\\Pierce.str");
+        break;
+    case 86: // WZ_WATERBALL
+        stage("data\\sprite\\\xC0\xCC\xC6\xD1\xC6\xAE\\Waterball.spr");
+        stage("data\\sprite\\\xC0\xCC\xC6\xD1\xC6\xAE\\Waterball.act");
+        break;
+    }
+}
+
 void HandleSkillDamageNotify(CGameMode& mode, const PacketView& packet)
 {
     const auto expectedCopy = std::exchange(mode.m_expectedDisguiseSkillDamageCopy, std::nullopt);
@@ -5722,6 +5768,7 @@ void HandleSkillDamageNotify(CGameMode& mode, const PacketView& packet)
         }
     }
 
+    StageSkillHitFiles(skillId);
     SkillUseArgs args{};
     args.skillId = skillId;
     args.damage = damage;
@@ -6033,6 +6080,7 @@ void HandleSkillNoDamageNotify(CGameMode& mode, const PacketView& packet)
         mode.DeactivateHomunculus();
     }
 
+    if (result) StageSkillVisuals(skillId);
     DeliverUseSkill(mode, srcGid, dstGid, skillId, rawLevel, result != 0);
 
     DbgLog("[GameMode] skill nodamage src=%u dst=%u skill=%u value=%d result=%u\n",
@@ -7589,9 +7637,23 @@ void ActivateSiegeEmblem(const CGameMode& mode, CGameActor& actor)
     }
 }
 
+bool CanStageActorSprite(const RuntimeActorState& state, bool isPc)
+{
+    return !isPc && (state.objectType == 6 || IsMonsterLikeJob(state.job))
+        && !IsHomunOrMercenaryJob(state.job);
+}
+
 void ApplyRuntimeActorState(CGameMode& mode, const RuntimeActorState& state)
 {
     const bool isPc = ShouldTreatActorAsPc(state.objectType, state.job);
+    // Give loose sprite reads a head start while the new actor is allocated
+    // and registered. Existing actors still stage only on an identity change.
+    const bool stageSprite = CanStageActorSprite(state, isPc);
+    const bool newSprite = stageSprite && mode.m_runtimeActors.find(state.gid) == mode.m_runtimeActors.end()
+        && !IsLocalPlayerActor(mode, state.gid);
+    if (newSprite) StageNonPcSpriteFiles(state.job);
+    LogDecodedActorOnce(state, isPc);
+    mode.m_aidList[state.gid] = GetTickCount();
     const auto& receiveProfile = ro::net::GetActiveMapReceiveProfile();
     // The dedicated legacy NPC entry has no companion-alive branch.
     const bool newCompanionEntry = state.gid != 0
@@ -7617,7 +7679,10 @@ void ApplyRuntimeActorState(CGameMode& mode, const RuntimeActorState& state)
     const bool hadResolvedIdentity = actor->m_job != 0 || actor->m_objectType != 0 || actor->m_isPc != 0;
     const int oldEffectState = actor->m_effectState;
 
+    if (stageSprite && !newSprite && (!hadResolvedIdentity || actor->m_job != state.job))
+        StageNonPcSpriteFiles(state.job);
     actor->m_speed = state.speed;
+    const bool bodyChanged = actor->m_job != state.job || actor->m_sex != state.sex;
     actor->m_job = state.job;
     if (state.objectType == 9 && state.gid == g_session.m_merGID && g_session.m_merStatus.alive) {
         g_session.m_merStatus.job = state.job;
@@ -7711,6 +7776,9 @@ void ApplyRuntimeActorState(CGameMode& mode, const RuntimeActorState& state)
         pcActor->m_headDir = state.headDir;
         pcActor->m_head = isPc ? state.hairStyle : 0;
         pcActor->m_headPalette = isPc ? state.hairColor : 0;
+        const bool changedWeapon = isPc && !localPlayer && state.weapon &&
+            (!hadResolvedIdentity || bodyChanged || pcActor->m_weapon != state.weapon ||
+             (state.hasShield && pcActor->m_shield != state.shield));
         pcActor->m_weapon = isPc ? state.weapon : 0;
         if (!isPc || state.hasShield) {
             pcActor->m_shield = isPc ? state.shield : 0;
@@ -7719,6 +7787,7 @@ void ApplyRuntimeActorState(CGameMode& mode, const RuntimeActorState& state)
         pcActor->m_accessory2 = isPc ? state.headTop : 0;
         pcActor->m_accessory3 = isPc ? state.headMid : 0;
         pcActor->m_bodyPalette = isPc ? state.clothColor : 0;
+        if (changedWeapon) StageRemoteWeaponFiles(*pcActor);
     }
 
     if (!hadResolvedIdentity && !isPc
@@ -11283,9 +11352,9 @@ void HandleBanDisconnect(CGameMode& mode, const PacketView& packet)
     ReturnToLoginMode();
 }
 
-void HandleDisconnectCharacterAck(CGameMode&, const PacketView& packet)
+void HandleRestartAck(CGameMode&, const PacketView& packet)
 {
-    // Ref: Zc_Ack_Disconnect_Character flow (0x00B3)
+    // Ref: Zc_Restart_Ack (0x00B3) disconnects and switches to login on type 1.
     if (!packet.data || packet.packetLength < 3) {
         return;
     }
@@ -11510,8 +11579,6 @@ void HandleActorSpawnSkeleton(CGameMode& mode, const PacketView& packet)
 
     RuntimeActorState actorState;
     if (DecodeActorIdleOrSpawnPacket(packet, actorState)) {
-        LogDecodedActorOnce(actorState, ShouldTreatActorAsPc(actorState.objectType, actorState.job));
-        mode.m_aidList[actorState.gid] = GetTickCount();
         ApplyRuntimeActorState(mode, actorState);
         return;
     }
@@ -11546,8 +11613,6 @@ void HandleActorMoveSkeleton(CGameMode& mode, const PacketView& packet)
 
     RuntimeActorState actorState;
     if (DecodeActorWalkingPacket(packet, actorState)) {
-        LogDecodedActorOnce(actorState, ShouldTreatActorAsPc(actorState.objectType, actorState.job));
-        mode.m_aidList[actorState.gid] = GetTickCount();
         ApplyRuntimeActorState(mode, actorState);
         return;
     }
@@ -11727,6 +11792,7 @@ void HandleActorSetPosition(CGameMode& mode, const PacketView& packet)
         mode.m_attackChaseSourceCellY = y;
         mode.m_lastMoveRequestCellX = -1;
         mode.m_lastMoveRequestCellY = -1;
+        mode.m_groundWalk.reset();
         mode.m_lastMoveRequestTick = 0;
         player->m_isWaitingMoveAck = 0;
     }
@@ -11776,6 +11842,7 @@ void HandleActorVanish(CGameMode& mode, const PacketView& packet)
                 mode.RetireMercenaryContract();
                 g_session.m_elementalStatus = {};
                 mode.m_isOnQuest = 1;
+                mode.m_groundWalk.reset();
                 mode.m_isPlayerDead = 1;
                 for (auto it = mode.m_compassPosList.begin(); it != mode.m_compassPosList.end();) {
                     if (it->second.type != 0) {
@@ -11801,6 +11868,8 @@ void HandleActorVanish(CGameMode& mode, const PacketView& packet)
         if (reason == 2 || reason == 3) {
             if (const CGameActor* actor = FindRuntimeActorForVanish(mode, gid)) {
                 if (reason == 2) {
+                    constexpr char ring[] = "data\\texture\\effect\\ring_purple.tga";
+                    if (!g_resMgr.IsLoaded(ring)) AssetReadAhead::requestLooseFile(ring, true);
                     mode.PlaceEffect(actor->m_pos, 314, 600, 0);
                 } else if (!HasEffectStateFlag(actor->m_effectState, kEffectStateSpecialHidingMask)) {
                     mode.PlaceEffect(actor->m_pos, 304, 300, 0);
@@ -11977,8 +12046,10 @@ void HandleActorSpriteChange(CGameMode& mode, const PacketView& packet)
         break;
     case kLookWeapon:
         if (CPc* pcActor = dynamic_cast<CPc*>(actor)) {
+            const bool changed = pcActor->m_weapon != value || pcActor->m_shield != secondaryValue;
             pcActor->m_weapon = value;
             pcActor->m_shield = secondaryValue;
+            if (changed) StageRemoteWeaponFiles(*pcActor);
         }
         billboardDirty = true;
         break;
@@ -12215,6 +12286,92 @@ void DecodeSrcDst(const u8* src, int& srcX, int& srcY, int& dstX, int& dstY, int
     dstY   = ((src[3] & 0x03) << 8) | src[4];
     srcDir = (src[5] >> 4) & 0x0F;
     dstDir = src[5] & 0x0F;
+}
+
+int StageBufferedActorSprites(const CGameMode& mode, const CRagConnection& connection,
+    const PacketView& first, int remainingBudget, int alreadyInspected)
+{
+    if (!AssetReadAhead::hasPairCapacity() || remainingBudget < 0) return 0;
+    const auto* queue = connection.BufferedPackets();
+    // The current spawn is already framed, even when it arrived alone
+    // or used the last dispatch slot. Never inspect a partial next frame.
+    const int buffered = queue ? queue->GetSize() : 0;
+    if ((buffered < 2 || !remainingBudget) &&
+        !ro::net::IsActiveActorSpawnPacket(first.packetId) &&
+        !ro::net::IsActiveActorMovePacket(first.packetId) &&
+        !ro::net::IsActiveGroundItemEntryPacket(first.packetId)) return 0;
+    const auto& profile = ro::net::GetActiveMapReceiveProfile();
+
+    // Give the current packet priority, then overlap the next few cold
+    // pairs with its dispatch. Only borrow complete frames already in RAM.
+    // Short variable packets retain dispatch staging.
+    const auto* bytes = buffered >= 2 ? reinterpret_cast<const u8*>(queue->ReadData()) : nullptr;
+    int available = buffered;
+    PacketView packet = first;
+    // Bootstrap sends inventory and status packets before the first NPC.
+    // Scan farther only during map entry, still limited by the caller's
+    // budget and the active frame's bounded I/O queue.
+    const int limit = (std::min)(remainingBudget,
+        mode.m_mapLoadingStage == CGameMode::MapLoading_None ? 32 : 128);
+    int ahead = 0;
+    // The packet loop may have freed a pair before reaching the end
+    // of the previous lookahead. Recheck framing only for that prefix.
+    while (ahead < alreadyInspected) {
+        int consumed = 0;
+        if (ahead >= limit || available < 2 || !TryReadPacket(bytes, available, packet, consumed)) return ahead;
+        bytes += consumed;
+        available -= consumed;
+        ++ahead;
+    }
+    while (true) {
+        const bool fixedSize = ro::net::GetPacketSize(packet.packetId) > 0;
+        if (fixedSize) {
+            if (ahead && ((packet.packetId == profile.skillDamageNotifyBasic && packet.packetLength >= 31)
+                || (packet.packetId == profile.skillDamageNotifyExtended && packet.packetLength >= 33))) {
+                StageSkillHitFiles(ReadLE16(packet.data + 2));
+                if (!AssetReadAhead::hasPairCapacity()) break;
+            }
+            if (ahead && packet.packetId == profile.skillNoDamageNotify &&
+                packet.packetLength == 15 && packet.data[14] == 1) {
+                StageSkillVisuals(ReadLE16(packet.data + 2));
+                if (!AssetReadAhead::hasPairCapacity()) break;
+            }
+            // Stage only complete new drops. Dispatch still owns item state,
+            // animation, and final disk/archive selection.
+            GroundItemEntry item{};
+            if (DecodeGroundItemEntry(packet, item) && g_ttemmgr.IsLoaded()
+                && mode.m_groundItemList.find(item.objectId) == mode.m_groundItemList.end()) {
+                StageGroundItemFiles(g_ttemmgr.GetResourceName(item.itemId, item.identified != 0));
+                if (!AssetReadAhead::hasPairCapacity()) break;
+            }
+        }
+        // TryReadPacket has already delimited the entire packet. 71 bytes
+        // covers the largest variable spawn/move header, including robes.
+        if ((fixedSize || packet.packetLength >= 71u)
+            && (ro::net::IsActiveActorSpawnPacket(packet.packetId) || ro::net::IsActiveActorMovePacket(packet.packetId))) {
+            RuntimeActorState state{};
+            const bool decoded = ro::net::IsActiveActorSpawnPacket(packet.packetId)
+                ? DecodeActorIdleOrSpawnPacket(packet, state)
+                : DecodeActorWalkingPacket(packet, state);
+            if (decoded && state.gid && CanStageActorSprite(state, ShouldTreatActorAsPc(state.objectType, state.job))
+                && !IsLocalPlayerActor(mode, state.gid)) {
+                // A monster can change form without a new GID. Stage the
+                // announced job while earlier packets are still dispatching.
+                const auto existing = mode.m_runtimeActors.find(state.gid);
+                if (existing == mode.m_runtimeActors.end() || !existing->second
+                    || existing->second->m_job != state.job) {
+                    StageNonPcSpriteFiles(state.job);
+                    if (!AssetReadAhead::hasPairCapacity()) break;
+                }
+            }
+        }
+        int consumed = 0;
+        if (ahead >= limit || available < 2 || !TryReadPacket(bytes, available, packet, consumed)) break;
+        bytes += consumed;
+        available -= consumed;
+        ++ahead;
+    }
+    return ahead;
 }
 
 void CGameModePacketRouter::Register(u16 packetId, Handler handler)
@@ -12459,7 +12616,7 @@ void RegisterDefaultGameModePacketHandlers(CGameModePacketRouter& router)
 
     // Quit/return-to-login transitions.
     router.Register(0x0081, HandleBanDisconnect);
-    router.Register(0x00B3, HandleDisconnectCharacterAck);
+    router.Register(0x00B3, HandleRestartAck);
     router.Register(0x018B, HandleDisconnectAck);
 
     // Common server-side status/config packets that are safe to ignore for now,

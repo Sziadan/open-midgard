@@ -34,9 +34,12 @@ public:
     void RegisterType(const char* ext, const char* defaultDir, CRes* factoryObj);
     CRes* Get(const char* fNameInput, bool bRefresh = false);
     CRes* GetAlways(const char* fNameInput);
+    bool IsLoaded(const char* fullPath);
     bool IsExist(const char* fNameInput);
 
     void Reset();
+    // Non-owning resource pairs on the game thread expire on any eviction.
+    unsigned long long UnloadGeneration() const { return m_unloadGeneration; }
     void Unload(CRes* res);
     void UnloadAll();
     void UnloadRarelyUsedRes();
@@ -49,6 +52,7 @@ public:
     }
 
 private:
+    unsigned long long m_unloadGeneration = 0;
     std::map<std::string, int> m_resExt;
     std::vector<std::string> m_typeDir;
     std::vector<CRes*> m_objTypes;

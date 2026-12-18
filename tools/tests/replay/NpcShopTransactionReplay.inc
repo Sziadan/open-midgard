@@ -360,7 +360,15 @@ void NpcShopTransactionReplay()
         <<ConfiguredSourceProvenanceJson()<<",\"synthetic_quote_source\":true,\"rejected_rows\":8191,"
         <<"\"captured_bytes\":32764,\"header_hex\":\"c800fc7f\",\"last_row_hex\":\"0100fe1f\",\"outcome\":\"PASS\"}\n";
 
-    // Local cancellation is intentionally packetless in all three NPC-shop contexts.
+    // A chooser has no catalog yet. Once the server sends a list, closing
+    // must release its movement lock without submitting the staged rows.
+    const auto expectShopClose = [&] {
+        Require(peer.ReceiveExact(4) == std::vector<u8>({0xc8,0,4,0}),
+            "catalog cancellation did not send an empty purchase list");
+        Require(!mode.m_isOnQuest && g_session.m_shopMode == NpcShopMode::None
+            && g_session.m_shopDealRows.empty(), "catalog cancellation retained the interaction");
+        noOutbound();
+    };
     choose(0x01020304u);
     Require(sendMsg(CGameMode::GameMsg_RequestShopCancel), "chooser cancellation failed");
     noOutbound();
@@ -372,14 +380,29 @@ void NpcShopTransactionReplay()
     addBuyQuote();
     Require(g_session.AdjustNpcShopDealBySourceRow(0, 1), "buy cancel fixture deal setup failed");
     Require(sendMsg(CGameMode::GameMsg_RequestShopCancel), "buy transaction cancellation failed");
-    noOutbound();
+    expectShopClose();
+    const auto beforeCancel = g_windowMgr.GetChatEvents().size();
     choose(0x01020304u);
     Require(sendMsg(CGameMode::GameMsg_RequestShopDealType, 1), "sell choice for cancel case failed");
     (void)peer.ReceiveExact(7);
     addSellQuote();
     Require(g_session.AdjustNpcShopDealBySourceRow(0, 1), "sell cancel fixture deal setup failed");
     Require(sendMsg(CGameMode::GameMsg_RequestShopCancel), "sell transaction cancellation failed");
-    noOutbound();
+    expectShopClose();
+    choose(0x01020304u);
+    addBuyQuote();
+    Require(g_session.AdjustNpcShopDealBySourceRow(0,1) && sendMsg(CGameMode::GameMsg_RequestShopBuyList),
+        "could not submit a purchase after cancellation");
+    (void)peer.ReceiveExact(8);
+    dispatch({0xca,0,3});
+    dispatch({0xca,0,3});
+    Require(g_windowMgr.GetChatEvents().size() == beforeCancel
+        && g_session.GetNpcShopPendingResult() == NpcShopMode::Buy,
+        "cancel replies generated notices or consumed a later purchase");
+    dispatch({0xca,0,0});
+    Require(g_windowMgr.GetChatEvents().size() == beforeCancel + 1
+        && g_session.GetNpcShopPendingResult() == NpcShopMode::None,
+        "a real purchase notice was lost after cancellation");
 
     const auto receiveTimeRequest = [&] {
         const auto opcode = ro::net::GetActiveMapGameplaySendProfile().tickSend;
@@ -414,7 +437,8 @@ void NpcShopTransactionReplay()
     Require(g_session.m_shopMode == NpcShopMode::Buy && mode.m_isOnQuest,
         "ordered time reply closed a shop whose list already arrived");
     Require(sendMsg(CGameMode::GameMsg_RequestShopCancel), "successful retry left the shop unclosable");
-    noOutbound();
+    expectShopClose();
+    dispatch({0xca,0,3});
 
     g_session.SetNpcShopChoice(0x01020304u);
     NPC_SHOP_ROW disconnectedQuote{};
@@ -444,10 +468,10 @@ void NpcShopTransactionReplay()
         &&g_session.m_shopDealRows[0].quantity==2&&g_windowMgr.m_itemSellWnd->m_show&&mode.m_isOnQuest,
         "offline C9 destroyed editable deal state");
     Require(sendMsg(CGameMode::GameMsg_RequestShopCancel),"offline sell cancel failed");
-    std::cout << "{\"case_id\":\"npc_shop_local_cancel\",\"contract_id\":\"PK37.09\","
+    std::cout << "{\"case_id\":\"npc_shop_cancel\",\"contract_id\":\"PK37.09\","
         << ConfiguredSourceProvenanceJson()
-        << ",\"production_entry\":\"CGameMode::SendMsg -> RequestNpcShopCancel -> local NPC dialog/shop cleanup\""
-        << ",\"choice_buy_sell_cancel_outbound_bytes\":0,\"offline_submit_preserved_deal_ui_quest\":true"
+        << ",\"production_entry\":\"CGameMode::SendMsg -> RequestNpcShopCancel -> empty C8 and local cleanup\""
+        << ",\"chooser_cancel_bytes\":0,\"catalog_cancel_hex\":\"c8000400\",\"offline_submit_preserved_deal_ui_quest\":true"
         << ",\"offline_cancel_succeeded\":true,\"outcome\":\"PASS\"}\n";
 }
 

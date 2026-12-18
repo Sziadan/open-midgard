@@ -13,6 +13,24 @@ Item {
     property bool dragging: false
     readonly property var pending: view.quantityTransfer || null
     property var hoverTile: null
+    readonly property bool shopOpen: !!(view.shop && view.shop.visible) || !!(view.vending && view.vending.visible)
+    property Item frontPane: null
+    component CommercePane: RoCommercePanel {
+        id: pane
+        required property int baseLayer
+        z: hub.shopOpen && hub.frontPane === pane ? 8 : baseLayer
+        onVisibleChanged: {
+            if (visible && (kind === "shop" || kind === "vending")) hub.frontPane = pane
+            else if (!visible && hub.frontPane === pane) hub.frontPane = null
+        }
+        // Observe presses without grabbing tile clicks, drags or text editing.
+        TapHandler {
+            enabled: hub.shopOpen
+            gesturePolicy: TapHandler.DragThreshold
+            acceptedButtons: Qt.LeftButton | Qt.RightButton
+            onPressedChanged: if (pressed) hub.frontPane = pane
+        }
+    }
     Rectangle {
         id: itemTooltip
         // Lift the tooltip alone; raising every panel obscures item details.
@@ -165,13 +183,15 @@ Item {
 
     component DetailIcon: Item {
         id: detailIcon
+        property bool overlayOnly: false
+        property int gearIndex: -1
         required property var item
         required property string sourceKind
         property int offerRow: -1
         objectName: "commerceDetail_" + sourceKind + "_" + (offerRow >= 0 ? offerRow : item.index)
         width: 32; height: 32
         Component.onDestruction: if (hub && hub.hoverTile === detailIcon) hub.hoverTile = null
-        Image { anchors.fill: parent; source: hub.icon(detailIcon.item); smooth: uiState.smoothSprites }
+        Image { anchors.fill: parent; source: detailIcon.overlayOnly ? "" : hub.icon(detailIcon.item); smooth: uiState.smoothSprites }
         MouseArea {
             anchors.fill: parent
             acceptedButtons: Qt.RightButton
@@ -189,6 +209,8 @@ Item {
 
     Item {
         id: scaledUi
+        // Native pointer targets are direct children, including dynamic shop boards.
+        objectName: "commerceInputLayer"
         z: 1
         width: hub.uiScale > 0 ? hub.width / hub.uiScale : hub.width
         height: hub.uiScale > 0 ? hub.height / hub.uiScale : hub.height
@@ -200,14 +222,17 @@ Item {
         Item {
             id: bagHost
             required property string modelData
-        RoCommercePanel {
+        CommercePane {
             id: bag
             property string modelData: bagHost.modelData
             parent: scaledUi
             objectName: "commerce_" + modelData
             kind: modelData; info: hub.view[modelData] || ({})
             caption: modelData==="inventory" ? "Inventory" : "Cart inventory"
-            z: modelData==="inventory" ? 1 : 2
+            baseLayer: modelData==="inventory" ? 1 : 2
+            function scrollWheel(delta) {
+                if (!collapsed && bagScroll.visible) bagScroll.scrollWheel(delta)
+            }
             Item { parent: bag.body; anchors.fill: parent
                 Rectangle {
                     visible: bag.kind === "inventory"
@@ -226,17 +251,34 @@ Item {
                         }
                     }
                 }
-                RoFlickable { reserveScrollBarSpace: bag.kind!=="inventory"; scrollBarOutside: bag.kind==="inventory"; anchors.top: parent.top; anchors.topMargin: bag.kind==="inventory" ? 0 : 36; anchors.left: parent.left; anchors.leftMargin: bag.kind==="inventory" ? 36 : 0; anchors.right: parent.right; anchors.rightMargin: bag.kind==="inventory" ? 20 : 0; anchors.bottom: footer.top; anchors.bottomMargin: bag.kind==="inventory" ? 0 : 6; clip: true; contentHeight: Math.max(height,grid.height)
+                RoFlickable {
+                    id: bagScroll
+                    objectName: "commerceScroll_" + bag.kind
+                    reserveScrollBarSpace: bag.kind!=="inventory"; scrollBarOutside: bag.kind==="inventory"; anchors.top: parent.top; anchors.topMargin: bag.kind==="inventory" ? 0 : 36; anchors.left: parent.left; anchors.leftMargin: bag.kind==="inventory" ? 36 : 0; anchors.right: parent.right; anchors.rightMargin: bag.kind==="inventory" ? 20 : 0; anchors.bottom: footer.top; anchors.bottomMargin: bag.kind==="inventory" ? 0 : 6; clip: true; contentHeight: Math.max(height,grid.height)
                     Grid { id: grid; width: parent.width; columns: Math.max(1,Math.floor(bag.kind==="inventory" ? width/32 : (width+4)/39)); spacing: bag.kind==="inventory" ? 0 : 4
-                        property var items: bag.kind==="inventory" ? hub.view.inventoryItems || [] : hub.view.cartItems || []
-                        Repeater { model: Math.max(grid.items.length,grid.columns*(bag.kind==="inventory" ? Math.floor(parent.parent.height/32) : Math.ceil(parent.parent.height/39)))
-                            Rectangle { required property int index; width:bag.kind==="inventory" ? 32 : 35; height:width; color:"transparent"
+                        readonly property var items: bag.kind === "inventory" ? uiState.inventoryRows : uiState.cartRows
+                        readonly property int cellSize: bag.kind === "inventory" ? 32 : 35
+                        readonly property int capacity: columns * (bag.kind === "inventory"
+                            ? Math.floor(bagScroll.height / 32) : Math.ceil(bagScroll.height / 39))
+                        // Empty cells need only their background. Keep actual tiles stable
+                        // when resizing the bag changes the number of placeholders.
+                        Repeater {
+                            model: grid.items.length
+                            Tile {
+                                required property int index
+                                width: grid.cellSize; height: width
+                                item: grid.items[index] || ({index:0,id:0,count:0})
+                                sourceKind: bag.kind
+                            }
+                        }
+                        Repeater {
+                            model: Math.max(0, grid.capacity - grid.items.length)
+                            Item {
+                                width: grid.cellSize; height: width
                                 Rectangle {
-                                    visible: parent.index >= grid.items.length
                                     anchors.fill: parent; anchors.margins: 1; radius: 4
                                     color: theme.rowAlt; border.color: theme.divider
                                 }
-                                Tile { width: parent.width; height: parent.height; visible:parent.index<grid.items.length; item:grid.items[parent.index] || ({index:0,id:0,count:0}); sourceKind:bag.kind }
                             }
                         }
                     }
@@ -268,9 +310,9 @@ Item {
         }
     }
 
-    RoCommercePanel {
+    CommercePane {
         parent: scaledUi
-        id: vend; objectName: "commerce_vending"; kind: "vending"; info: hub.view.vending || ({}); caption: hub.view.vendingActive ? "Vending · Open" : "Create vending shop"; z:3
+        id: vend; objectName: "commerce_vending"; kind: "vending"; info: hub.view.vending || ({}); caption: hub.view.vendingActive ? "Vending · Open" : "Create vending shop"; baseLayer:3
         Item { parent: vend.body; anchors.fill: parent
             Column { id: vendHeader; width: parent.width; spacing: 6
                 RoLabel { text: hub.view.vendingActive ? "Your shop is open. Close it to edit stock." : "Drag cart items below. Drag a listing out to remove it."; width: parent.width; wrapMode: Text.WordWrap; color: theme.muted; font.pixelSize: 11 }
@@ -316,9 +358,9 @@ Item {
         }
     }
 
-    RoCommercePanel {
+    CommercePane {
         parent: scaledUi
-        id:trade; objectName:"commerce_trade"; kind:"trade"; info:hub.view.trade||({}); caption:"Trade · "+(hub.view.partner||"Player"); z:4
+        id:trade; objectName:"commerce_trade"; kind:"trade"; info:hub.view.trade||({}); caption:"Trade · "+(hub.view.partner||"Player"); baseLayer:4
         Item { parent:trade.body; anchors.fill:parent
             RoLabel { id:tradeHeading; width:parent.width; text:hub.view.tradeIncoming ? "Trade invitation from "+hub.view.partner : hub.view.tradeWaiting ? "Waiting for the other player…" : "Review both offers. Lock your offer, then confirm the exchange."; color:theme.ink; font.pixelSize:12; wrapMode:Text.WordWrap }
             Row { visible:!!hub.view.tradeIncoming; anchors.top:tradeHeading.bottom; anchors.topMargin:16; spacing:8
@@ -371,9 +413,9 @@ Item {
         }
     }
 
-    RoCommercePanel {
+    CommercePane {
         parent: scaledUi
-        id:shop; objectName:"commerce_shop"; kind:"shop"; info:hub.view.shop||({}); caption:"Player shop"; z:5
+        id:shop; objectName:"commerce_shop"; kind:"shop"; info:hub.view.shop||({}); caption:"Player shop"; baseLayer:5
         RoFlickable { parent:shop.body; anchors.fill:parent; contentHeight:shopRows.height; clip:true
             Column { id:shopRows; width:parent.width; spacing:8
                 Repeater { model:hub.view.shopItems||[]
@@ -389,14 +431,14 @@ Item {
             }
         }
     }
-    RoCommercePanel {
+    CommercePane {
         parent: scaledUi
         id: inbox
         objectName: "commerce_mailInbox"
         kind: "mailInbox"
         info: hub.view.mailInbox || ({})
         caption: "Mail inbox"
-        z: 5
+        baseLayer: 5
         property string removalAction: ""
         property int removalId: 0
         readonly property int selectedMailId: hub.view.mailSelected || 0
@@ -553,9 +595,9 @@ Item {
             }
         }
     }
-    RoCommercePanel {
+    CommercePane {
         parent: scaledUi
-        id:mail; objectName:"commerce_mail"; kind:"mail"; info:hub.view.mail||({}); caption:"Write mail"; z:6
+        id:mail; objectName:"commerce_mail"; kind:"mail"; info:hub.view.mail||({}); caption:"Write mail"; baseLayer:6
         RoFlickable { objectName: "commerceMailForm"; parent:mail.body; anchors.fill:parent; contentHeight:mailForm.height
         Column { id: mailForm; width:parent.width; spacing:8
             RoLabel { text:"Recipient"; color:theme.muted; font.pixelSize:11 }
@@ -594,19 +636,31 @@ Item {
         }
         }
     }
-    RoCommercePanel {
+    CommercePane {
         parent: scaledUi
-        id:equipment; objectName:"commerce_equipment"; kind:"equipment"; info:hub.view.equipment||({}); caption:"Equipment · "+(hub.view.equipmentOwner||"Player"); z:7
-        RoFlickable { parent:equipment.body; anchors.fill:parent; clip:true; contentHeight:equipmentRows.height
-            Column { id:equipmentRows; width:parent.width; spacing:6
-                Repeater { model:hub.view.equipmentItems||[]
-                    Row { required property var modelData; spacing:8; width:equipmentRows.width
-                        DetailIcon { id: gearIcon; item:modelData; sourceKind:"equipment" }
-                        RoLabel {
-                            width: Math.max(0, parent.width - gearIcon.width - parent.spacing)
-                            text: modelData.name; wrapMode: Text.Wrap
-                            anchors.verticalCenter: parent.verticalCenter
-                        }
+        id:equipment; objectName:"commerce_equipment"; kind:"equipment"; info:hub.view.equipment||({}); caption:"Equipment · "+(hub.view.equipmentOwner||"Player"); baseLayer:7
+        RoEquipment {
+            id: inspectedGear
+            objectName: "inspectedEquipment"
+            anchors.fill: parent
+            heading: equipment.caption
+            info: equipment.visible ? (hub.view.inspection || {}) : ({})
+            previewSource: info.source || ""
+            inspectedHover: hub.hoverTile && hub.hoverTile.sourceKind === "equipment" ? hub.hoverTile.gearIndex : -1
+            Repeater {
+                model: inspectedGear.gear
+                delegate: Loader {
+                    required property int index
+                    required property var modelData
+                    id: hitBox
+                    active: modelData.occupied
+                    x: modelData.cardX; y: modelData.cardY
+                    width: modelData.cardWidth; height: modelData.cardHeight
+                    sourceComponent: DetailIcon {
+                        overlayOnly: true
+                        gearIndex: hitBox.index
+                        item: hitBox.modelData.item
+                        sourceKind: "equipment"
                     }
                 }
             }

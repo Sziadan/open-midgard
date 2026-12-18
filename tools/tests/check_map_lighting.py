@@ -34,7 +34,11 @@ if args.gpu:
         with (output/"stderr.log").open("w") as errors:
             process=subprocess.Popen([str(executable)],cwd=root,env=env,stderr=errors)
             assert process.wait(timeout=30)==0,("fixture exit",backend)
-        log=(executable.parent/f"debug_hp_{process.pid}.log").read_text(errors="replace")
+        # The client logs relative to its working directory, which changes
+        # when the preview opens the asset folder. PIDs can also be reused.
+        name = f"debug_hp_{process.pid}.log"
+        paths = [folder / name for folder in (executable.parent, Path(env["RO_HEAL_PREVIEW_ASSETS"]), root)]
+        log = max((p for p in paths if p.exists()), key=lambda p: p.stat().st_mtime_ns).read_text(errors="replace")
         (output/"client.log").write_text(log)
         errors=(output/"stderr.log").read_text(errors="replace")
         assert "VUID-" not in log+errors and "Validation Error" not in log+errors

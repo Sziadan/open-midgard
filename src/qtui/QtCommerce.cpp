@@ -1,4 +1,5 @@
 #include "QtCommerce.h"
+#include "QtProjectionMap.h"
 #include "QtUiState.h"
 #include "core/Globals.h"
 #include "core/SourceTextCodec.h"
@@ -7,6 +8,8 @@
 #include "session/Session.h"
 #include "ui/UIWindowMgr.h"
 #include "ui/UIItemWnd.h"
+#include "ui/UIEquipWnd.h"
+#include "EquipmentLayoutForQt.h"
 #include "ui/UIItemInfoWnd.h"
 #include "ui/UIPlayerContextMenuWnd.h"
 #include "ui/UiScale.h"
@@ -23,8 +26,28 @@
 
 namespace {
 QString str(const std::string& s){return QString::fromUtf8(s.data(),int(s.size()));}
-QVariantMap row(const ITEM_INFO& item,u32 count=0xffffffffu,u32 price=0){return {{"index",item.m_itemIndex},{"id",item.GetItemId()},{"name",str(shopui::GetItemDisplayName(item))},{"count",count==0xffffffffu?u32(item.m_num):count},{"price",price},{"identified",item.m_isIdentified!=0},{"equipped",item.m_wearLocation!=0},{"equip",item.m_location!=0},{"description",str(item.GetDescription())},{"hoverText",str(shopui::BuildItemHoverText(item))},{"nameColor",QColor::fromRgba(item.GetNameColorArgb()).name(QColor::HexArgb)}};}
-QVariantMap geometry(const ro::commerce::Window& w,bool suppressed){return {{"visible",w.visible&&!suppressed},{"x",w.x},{"y",w.y},{"width",w.width},{"height",w.height}};}
+QVariantMap row(const ITEM_INFO& item,u32 count=0xffffffffu,u32 price=0){return {{"index",item.m_itemIndex},{"id",item.GetItemId()},{"name",str(shopui::GetItemDisplayName(item))},{"count",count==0xffffffffu?u32(item.m_num):count},{"price",price},{"identified",item.m_isIdentified!=0},{"equipped",item.m_wearLocation!=0},{"wearMask",int(item.m_wearLocation)},{"equip",item.m_location!=0},{"description",str(item.GetDescription())},{"hoverText",str(shopui::BuildItemHoverText(item))},{"nameColor",QColor::fromRgba(item.GetNameColorArgb()).name(QColor::HexArgb)}};}
+struct WindowGeometry {
+    int x = 0, y = 0, width = 0, height = 0;
+    bool visible = false;
+    QVariantMap values;
+
+    const QVariantMap& get(const ro::commerce::Window& window, bool suppressed)
+    {
+        const bool shown = window.visible && !suppressed;
+        if (values.isEmpty() || visible != shown || x != window.x || y != window.y
+            || width != window.width || height != window.height) {
+            visible = shown;
+            x = window.x;
+            y = window.y;
+            width = window.width;
+            height = window.height;
+            values = {{"visible",visible},{"x",x},{"y",y},{"width",width},{"height",height}};
+        }
+        return values;
+    }
+};
+
 // Keep only the current projection of each list. Qt shares the list with
 // the published state until an actual edit detaches it.
 class ItemRows {
@@ -129,14 +152,92 @@ void DescribeCommerceItem(const QVariantMap& args)
 }
 }
 
+// Only rebuild cards when the inspection snapshot or available space changes.
+struct InspectedGear {
+    QVariantList previous;
+    QVariantMap panel;
+    std::array<int, 8> appearance{};
+    equipmentLayout::Layout layout;
+    bool compact = false;
+
+    void update(ro::commerce::State& s, const QVariantList& items) {
+        auto& window = s.equipment;
+        if (!window.visible) return;
+        const auto client = g_windowMgr.GetChatClientRect();
+        const auto& a = s.equipmentLook;
+        const std::array<int,8> look{a.job, a.hair, a.lower, a.middle, a.upper,
+                                     a.hairColor, a.clothesColor, a.sex};
+        const bool changed = previous != items || appearance != look || panel.isEmpty();
+        if (changed) {
+            previous = items;
+            appearance = look;
+            std::vector<const ITEM_INFO*> worn;
+            for (const auto& item : s.viewedEquipment) worn.push_back(&item);
+            const auto assigned = UIEquipWnd::AssignSlots(worn);
+            std::array<int, 11> heights{};
+            QVariantList cards;
+            for (int i = 0; i < 11; ++i) {
+                const auto* item = assigned[i];
+                const auto label = item ? str(shopui::BuildItemHoverNameText(*item)) : QString();
+                heights[i] = equipmentLayout::NameHeightForQt(label);
+                QVariantMap card{{"slotName", QString::fromLatin1(equipmentLayout::labels[i])},
+                    {"label", label}, {"occupied", item != nullptr}, {"hovered", false},
+                    {"itemId", item ? int(item->GetItemId()) : 0}};
+                if (item) card.insert("item", items.at(item - s.viewedEquipment.data()));
+                cards.append(card);
+            }
+            layout = equipmentLayout::Build(heights);
+            panel.insert("slots", cards);
+        }
+        const bool small = client.right < layout.width || client.bottom < layout.height;
+        if (changed || compact != small) {
+            compact = small;
+            const auto frame = small ? equipmentLayout::Build({}, true) : layout;
+            auto cards = panel.value("slots").toList();
+            for (int i = 0; i < 11; ++i) {
+                auto card = cards.at(i).toMap();
+                const auto& box = frame.cards[i];
+                const auto& icon = frame.icons[i];
+                const auto& name = frame.names[i];
+                card.insert("cardX",box.x); card.insert("cardY",box.y);
+                card.insert("cardWidth",box.width); card.insert("cardHeight",box.height);
+                card.insert("x",icon.x); card.insert("y",icon.y);
+                card.insert("width",icon.width); card.insert("height",icon.height);
+                card.insert("nameX",name.x); card.insert("nameY",name.y);
+                card.insert("nameWidth",name.width); card.insert("nameHeight",name.height);
+                cards[i] = card;
+            }
+            const auto preview = QStringLiteral("image://openmidgard/inspectpreview?%1-%2-%3-%4-%5-%6-%7-%8")
+                .arg(a.job).arg(a.hair).arg(a.lower).arg(a.middle).arg(a.upper)
+                .arg(a.hairColor).arg(a.clothesColor).arg(a.sex);
+            panel = {{"slots", cards}, {"compact", small}, {"previewX",frame.preview.x},
+                     {"previewY",frame.preview.y}, {"previewWidth",frame.preview.width},
+                     {"previewHeight",frame.preview.height + 30}, {"source",preview}};
+        }
+        const int width = small ? 256 : layout.width;
+        const int height = small ? equipmentLayout::Build({}, true).height : layout.height;
+        if (window.width != width || window.height != height) {
+            window.width = width;
+            window.height = height;
+            g_windowMgr.ClampWindowToClient(&window.x, &window.y, width, height);
+            g_windowMgr.RegisterRemoteEquipmentSnap();
+        }
+    }
+};
+
 struct QtCommerceRows {
+    InspectedGear inspection;
+    QtProjectionMap data, inventoryWindow;
+    WindowGeometry cartWindow, vendingWindow, tradeWindow, shopWindow, mailWindow, equipmentWindow, mailInboxWindow;
     ItemRows inventory, cart, equipment, draft, localOffer, remoteOffer, shop;
 };
 
 void PopulateCommerceUi(QtUiState* ui,CGameMode& gameMode,bool suppressed){
-    using namespace ro::commerce;auto& s=state;QVariantMap data;
+    using namespace ro::commerce;
+    auto& s = state;
     if (!ui->m_commerceRows) ui->m_commerceRows = std::make_shared<QtCommerceRows>();
     auto& rows = *ui->m_commerceRows;
+    auto& data = rows.data;
     // The native inventory owns the selection; both projections share it.
     s.inventoryTab=g_windowMgr.m_itemWnd?g_windowMgr.m_itemWnd->GetCurrentTab():g_windowMgr.GetInventoryTabSelection();
     int inventoryCount=0;
@@ -149,19 +250,50 @@ void PopulateCommerceUi(QtUiState* ui,CGameMode& gameMode,bool suppressed){
     }
     for (const auto& i : s.cartItems) rows.cart.append(i.second);
     for (const auto& i : s.viewedEquipment) rows.equipment.append(i);
-    QVariantMap inv;if(auto* w=g_windowMgr.m_itemWnd)inv={{"visible",w->m_show!=0&&!suppressed},{"x",w->m_x},{"y",w->m_y},{"width",w->m_w},{"height",w->m_h}};
-    if(auto* w=g_windowMgr.m_itemWnd)inv["mini"]=w->IsMiniMode();
-    data["inventory"]=inv;data["inventoryItems"]=rows.inventory.finish();data["inventoryCount"]=inventoryCount;data["inventoryTab"]=s.inventoryTab;
-    if (const auto* item = QuantityTransferItem(); item && !suppressed) {
-        data["quantityTransfer"] = QVariantMap{{"item", row(*item)}, {"to", str(s.quantityTransfer->to)}};
+    if (const auto* window = g_windowMgr.m_itemWnd) {
+        rows.inventoryWindow.insert(QStringLiteral("visible"), window->m_show != 0 && !suppressed);
+        rows.inventoryWindow.insert(QStringLiteral("x"), window->m_x);
+        rows.inventoryWindow.insert(QStringLiteral("y"), window->m_y);
+        rows.inventoryWindow.insert(QStringLiteral("width"), window->m_w);
+        rows.inventoryWindow.insert(QStringLiteral("height"), window->m_h);
+        rows.inventoryWindow.insert(QStringLiteral("mini"), window->IsMiniMode());
     }
-    data["cart"]=geometry(s.cart,suppressed);data["cartItems"]=rows.cart.finish();data["hasCart"]=s.hasCart;data["cartCount"]=s.cartCount;data["cartCapacity"]=s.cartCapacity;data["cartWeight"]=s.cartWeight/10;data["cartMaxWeight"]=s.cartMaxWeight/10;
-    data["vending"]=geometry(s.vending,suppressed);data["draft"]=rows.draft.offers(s.draft);data["vendingSlots"]=s.vendingSlots;data["vendingActive"]=s.vendingActive;data["vendingPending"]=s.vendingPending;
-    data["trade"]=geometry(s.trade,suppressed);data["tradeIncoming"]=s.tradeIncoming;data["tradeActive"]=s.tradeActive;data["tradeWaiting"]=s.tradeWaiting;data["localLocked"]=s.localLocked;data["remoteLocked"]=s.remoteLocked;data["lockPending"]=s.lockPending;data["commitPending"]=s.commitPending;data["addPending"]=s.tradeAddPending;
-    data["tradeCancelRequired"] = s.tradeCancellation == TradeCancellation::CancelRequired;
-    data["localOffer"]=rows.localOffer.offers(s.localOffer);data["remoteOffer"]=rows.remoteOffer.offers(s.remoteOffer);data["localZeny"]=s.localZeny;data["remoteZeny"]=s.remoteZeny;data["partner"]=str(s.partner);
+    data.insert(QStringLiteral("inventory"), rows.inventoryWindow.finish());
+    data.insert(QStringLiteral("inventoryItems"), rows.inventory.finish());
+    data.insert(QStringLiteral("inventoryCount"), inventoryCount);
+    data.insert(QStringLiteral("inventoryTab"), s.inventoryTab);
+    if (const auto* item = QuantityTransferItem(); item && !suppressed) {
+        data.insert(QStringLiteral("quantityTransfer"), QVariantMap{{"item", row(*item)}, {"to", str(s.quantityTransfer->to)}});
+    }
+    data.insert(QStringLiteral("cart"), rows.cartWindow.get(s.cart, suppressed));
+    data.insert(QStringLiteral("cartItems"), rows.cart.finish());
+    data.insert(QStringLiteral("hasCart"), s.hasCart);
+    data.insert(QStringLiteral("cartCount"), s.cartCount);
+    data.insert(QStringLiteral("cartCapacity"), s.cartCapacity);
+    data.insert(QStringLiteral("cartWeight"), s.cartWeight/10);
+    data.insert(QStringLiteral("cartMaxWeight"), s.cartMaxWeight/10);
+    data.insert(QStringLiteral("vending"), rows.vendingWindow.get(s.vending, suppressed));
+    data.insert(QStringLiteral("draft"), rows.draft.offers(s.draft));
+    data.insert(QStringLiteral("vendingSlots"), s.vendingSlots);
+    data.insert(QStringLiteral("vendingActive"), s.vendingActive);
+    data.insert(QStringLiteral("vendingPending"), s.vendingPending);
+    data.insert(QStringLiteral("trade"), rows.tradeWindow.get(s.trade, suppressed));
+    data.insert(QStringLiteral("tradeIncoming"), s.tradeIncoming);
+    data.insert(QStringLiteral("tradeActive"), s.tradeActive);
+    data.insert(QStringLiteral("tradeWaiting"), s.tradeWaiting);
+    data.insert(QStringLiteral("localLocked"), s.localLocked);
+    data.insert(QStringLiteral("remoteLocked"), s.remoteLocked);
+    data.insert(QStringLiteral("lockPending"), s.lockPending);
+    data.insert(QStringLiteral("commitPending"), s.commitPending);
+    data.insert(QStringLiteral("addPending"), s.tradeAddPending);
+    data.insert(QStringLiteral("tradeCancelRequired"), s.tradeCancellation == TradeCancellation::CancelRequired);
+    data.insert(QStringLiteral("localOffer"), rows.localOffer.offers(s.localOffer));
+    data.insert(QStringLiteral("remoteOffer"), rows.remoteOffer.offers(s.remoteOffer));
+    data.insert(QStringLiteral("localZeny"), s.localZeny);
+    data.insert(QStringLiteral("remoteZeny"), s.remoteZeny);
+    data.insert(QStringLiteral("partner"), str(s.partner));
     if (s.tradePartnerLevel) {
-        data["tradePartnerLevel"] = *s.tradePartnerLevel;
+        data.insert(QStringLiteral("tradePartnerLevel"), *s.tradePartnerLevel);
         if (g_serviceType != ServiceIndonesia) {
             // The exchange window displays the account ID with one letter per digit.
             constexpr char letters[] = "ROHUTNASEW";
@@ -169,25 +301,35 @@ void PopulateCommerceUi(QtUiState* ui,CGameMode& gameMode,bool suppressed){
             for (qsizetype i = 0; i < code.size(); ++i) {
                 code[i] = QLatin1Char(letters[code.at(i).digitValue()]);
             }
-            data["tradePartnerCode"] = code;
+            data.insert(QStringLiteral("tradePartnerCode"), code);
         }
     }
-    data["shop"]=geometry(s.shop,suppressed);data["shopItems"]=rows.shop.offers(s.shopItems,s.shopQuoteId);data["mail"]=geometry(s.mail,suppressed);data["mailTo"]=str(s.mailTo);data["mailPending"]=s.mailPending;data["equipment"]=geometry(s.equipment,suppressed);data["equipmentItems"]=rows.equipment.finish();data["equipmentOwner"]=str(s.equipmentOwner);
-    data["mailInbox"] = geometry(s.mailInbox, suppressed);
-    data["mailAttachmentPending"] = s.mailAttachment.pending.has_value();
-    data["mailAttachmentTimedOut"] = MailStageTimedOut(GetTickCount());
-    data["mailAttachmentNeedsReset"] = s.mailAttachment.needsReset;
+    data.insert(QStringLiteral("shop"), rows.shopWindow.get(s.shop, suppressed));
+    data.insert(QStringLiteral("shopItems"), rows.shop.offers(s.shopItems,s.shopQuoteId));
+    data.insert(QStringLiteral("mail"), rows.mailWindow.get(s.mail, suppressed));
+    data.insert(QStringLiteral("mailTo"), str(s.mailTo));
+    data.insert(QStringLiteral("mailPending"), s.mailPending);
+    const auto& gear = rows.equipment.finish();
+    rows.inspection.update(s, gear);
+    data.insert(QStringLiteral("equipment"), rows.equipmentWindow.get(s.equipment, suppressed));
+    data.insert(QStringLiteral("equipmentItems"), gear);
+    data.insert(QStringLiteral("inspection"), s.equipment.visible ? rows.inspection.panel : QVariantMap{});
+    data.insert(QStringLiteral("equipmentOwner"), str(s.equipmentOwner));
+    data.insert(QStringLiteral("mailInbox"), rows.mailInboxWindow.get(s.mailInbox, suppressed));
+    data.insert(QStringLiteral("mailAttachmentPending"), s.mailAttachment.pending.has_value());
+    data.insert(QStringLiteral("mailAttachmentTimedOut"), MailStageTimedOut(GetTickCount()));
+    data.insert(QStringLiteral("mailAttachmentNeedsReset"), s.mailAttachment.needsReset);
     if (const auto& attachment = s.mailAttachment.staged) {
-        data["mailAttachment"] = QString::number(attachment->amount) + QStringLiteral(" × ")
-            + str(attachment->item.GetDisplayName());
+        data.insert(QStringLiteral("mailAttachment"), QString::number(attachment->amount) + QStringLiteral(" × ")
+            + str(attachment->item.GetDisplayName()));
     }
-    data["mailSelected"] = s.inbox.selectedId;
-    data["mailReadPending"] = s.inbox.pendingReadId != 0;
-    data["mailClaimPending"] = s.inbox.claim.has_value();
-    data["mailClaimCanCheck"] = MailClaimCanCheck(GetTickCount());
-    data["mailRemovalPending"] = s.inbox.removal.has_value();
-    data["mailRemovalId"] = s.inbox.removal ? s.inbox.removal->id : 0;
-    data["mailRemovalTimedOut"] = MailRemovalTimedOut(GetTickCount());
+    data.insert(QStringLiteral("mailSelected"), s.inbox.selectedId);
+    data.insert(QStringLiteral("mailReadPending"), s.inbox.pendingReadId != 0);
+    data.insert(QStringLiteral("mailClaimPending"), s.inbox.claim.has_value());
+    data.insert(QStringLiteral("mailClaimCanCheck"), MailClaimCanCheck(GetTickCount()));
+    data.insert(QStringLiteral("mailRemovalPending"), s.inbox.removal.has_value());
+    data.insert(QStringLiteral("mailRemovalId"), s.inbox.removal ? s.inbox.removal->id : 0);
+    data.insert(QStringLiteral("mailRemovalTimedOut"), MailRemovalTimedOut(GetTickCount()));
     if (s.mailInbox.visible) {
         QVariantList messages;
         for (auto it = s.inbox.headers.rbegin(); it != s.inbox.headers.rend(); ++it) {
@@ -195,18 +337,21 @@ void PopulateCommerceUi(QtUiState* ui,CGameMode& gameMode,bool suppressed){
             messages.push_back(QVariantMap{{"id", id}, {"title", str(header.title)},
                 {"sender", str(header.sender)}, {"read", header.read}});
         }
-        data["mailMessages"] = messages;
+        data.insert(QStringLiteral("mailMessages"), messages);
         if (const auto it = s.inbox.details.find(s.inbox.selectedId); it != s.inbox.details.end()) {
             const auto& detail = it->second;
-            data["mailDetail"] = QVariantMap{{"title", str(detail.title)}, {"sender", str(detail.sender)},
+            data.insert(QStringLiteral("mailDetail"), QVariantMap{{"title", str(detail.title)}, {"sender", str(detail.sender)},
                 {"body", str(detail.body)}, {"zeny", detail.zeny}, {"amount", detail.itemAmount},
-                {"item", detail.item.GetItemId() ? str(detail.item.GetDisplayName()) : QString{}}};
+                {"item", detail.item.GetItemId() ? str(detail.item.GetDisplayName()) : QString{}}});
         }
         if (s.inbox.notification && s.inbox.notification->id
-            && !s.inbox.headers.count(s.inbox.notification->id)) data["mailNew"] = true;
+            && !s.inbox.headers.count(s.inbox.notification->id)) data.insert(QStringLiteral("mailNew"), true);
     }
-    data["promptKind"]=(suppressed || s.promptKind=="friend")?QString():str(s.promptKind);data["promptName"]=str(s.promptName);data["status"]=str(s.status);QVariantMap menu;
-    data["promptId"] = s.promptId;
+    data.insert(QStringLiteral("promptKind"), (suppressed || s.promptKind=="friend")?QString():str(s.promptKind));
+    data.insert(QStringLiteral("promptName"), str(s.promptName));
+    data.insert(QStringLiteral("status"), str(s.status));
+    QVariantMap menu;
+    data.insert(QStringLiteral("promptId"), s.promptId);
     if(auto* w=g_windowMgr.m_playerContextMenuWnd;w && w->m_show && !suppressed){
         menu={{"visible",true},{"x",w->m_x},{"y",w->m_y},{"width",w->m_w},{"height",w->m_h},
             {"name",str(ro::DecodeSourceName(w->GetTargetName()))},{"target",w->GetTargetAid()}};
@@ -252,7 +397,9 @@ void PopulateCommerceUi(QtUiState* ui,CGameMode& gameMode,bool suppressed){
                 boards.push_back(QVariantMap{{"target",board.first},{"title",str(board.second)},{"x",UiScaleRawToLogicalCoordinate(x)},{"y",UiScaleRawToLogicalCoordinate(y)}});
         }
     }
-    data["shopBoards"]=boards;data["playerMenu"]=menu;ui->setCommerceData(data);
+    data.insert(QStringLiteral("shopBoards"), boards);
+    data.insert(QStringLiteral("playerMenu"), menu);
+    ui->setCommerceData(data.finish());
 }
 void BindCommerceUi(QtUiState* ui){
     QObject::connect(ui,&QtUiState::commerceActionRequested,[](const QString& action,const QVariantMap& args){

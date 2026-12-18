@@ -2,6 +2,7 @@
 
 #include "CompanionAiTypes.h"
 
+#include <string>
 #include <utility>
 #include <vector>
 
@@ -73,6 +74,7 @@ private:
     bool SendAttackInterruptingPacket(const void* packet, int length);
 
     Kind m_kind;
+    mutable std::string m_lastTraceState;
     u32 m_lastAttackTarget = 0;
     u32 m_lastAttackTick = 0;
 };

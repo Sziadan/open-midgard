@@ -14,6 +14,7 @@
 #include "skill/Skill.h"
 #include "ui/UIWindowMgr.h"
 #include "world/3dActor.h"
+#include "res/WorldRes.h"
 #include "world/GameActor.h"
 #include "world/RagEffect.h"
 #include "world/World.h"
@@ -187,6 +188,8 @@ void ReplayGroundScopeRender()
         && std::fabs(firstFace->second->verts[0].tv) < 1.0e-6f,
         "first rendered scope tile must submit the cached target texture and normalized UV origin");
 
+    // Duplicate draws can share a phase. Allow a full 60 Hz tick before checking rotation.
+    std::this_thread::sleep_for(std::chrono::milliseconds(34));
     scope.Render(&view);
     Require(g_renderer.m_rpAlphaList.size() == oldFaceCount + 242,
         "second scope frame must submit another complete 121-tile grid");
@@ -194,7 +197,7 @@ void ReplayGroundScopeRender()
     std::advance(secondFrameFirstFace, static_cast<std::ptrdiff_t>(oldFaceCount + 121));
     Require(secondFrameFirstFace->second
         && std::fabs(secondFrameFirstFace->second->verts[0].tu) > 1.0e-5f,
-        "scope rotation must advance UVs on the next render frame");
+        "scope rotation must advance UVs after a reference frame elapses");
 
     g_renderer.m_rpAlphaList.resize(oldFaceCount);
     g_renderer.m_rpNullFaceListIter = g_renderer.m_rpNullFaceList.begin();
@@ -2296,6 +2299,47 @@ void ReplayTrapModelResource(const std::string& path)
         actor.SetFrame(3);
         Require(actor.m_node != nullptr && actor.m_curMotion == 3,
             "trap model actor did not create its node and Ref frame for job" + std::to_string(job));
+    }
+    // Exercise multiple worker ranges and repeated, interleaved model
+    // bindings. Compare each result with the individual actor path.
+    {
+        C3dWorldRes scene;
+        CWorld world;
+        const vector3d light{0.5f, 0.7f, 0.5f}, diffuse{0.8f, 0.9f, 1.0f}, ambient{0.3f, 0.2f, 0.4f};
+        for (int i = 0; i < 256; ++i) {
+            auto* info = new C3dWorldRes::actorInfo{};
+            scene.m_3dActors.push_back(info);
+            const auto& file = modelNames.at(models[i % models.size()].first);
+            Require(file.size() < sizeof(info->modelName), "map model fixture name too long");
+            std::strcpy(info->modelName, file.c_str());
+            info->pos = vector3d{float(i), 2.0f, float(i % 11)};
+            info->rot.y = float(i);
+            info->scale = vector3d{1.0f, 1.5f, 1.0f};
+        }
+        Require(world.BuildBackgroundObjects(scene, light, diffuse, ambient)
+            && world.m_bgObjList.size() == scene.m_3dActors.size(), "map assembly lost instances");
+        const auto compareNodes = [&](auto&& visit, const C3dNode& a, const C3dNode& b) -> void {
+            Require(a.m_mesh == b.m_mesh && a.m_textures == b.m_textures
+                && a.m_children.size() == b.m_children.size() && a.m_colorInfo.size() == b.m_colorInfo.size(),
+                "prepared map changed geometry or materials");
+            for (size_t j = 0; j < a.m_colorInfo.size(); ++j)
+                Require(a.m_colorInfo[j].baseColor == b.m_colorInfo[j].baseColor
+                    && a.m_colorInfo[j].lightmapColor == b.m_colorInfo[j].lightmapColor, "map lighting changed");
+            for (size_t j = 0; j < a.m_children.size(); ++j) visit(visit, *a.m_children[j], *b.m_children[j]);
+        };
+        size_t index = 0;
+        for (const auto* info : scene.m_3dActors) {
+            C3dActor single;
+            single.m_pos = info->pos;
+            single.m_scale = info->scale;
+            single.m_rot = info->rot;
+            Require(single.AssignModel(*models[index % models.size()].second), "single map assignment failed");
+            single.UpdateVertexColor(light, diffuse, ambient);
+            const auto* built = world.m_bgObjList[index++];
+            Require(built->m_pos.x == single.m_pos.x && built->m_boundRadius == single.m_boundRadius
+                && !std::memcmp(built->m_wtm.m, single.m_wtm.m, sizeof(single.m_wtm.m)), "map order or transform changed");
+            compareNodes(compareNodes, *built->m_node, *single.m_node);
+        }
     }
     Fixture fixture(path);
     CGameModePacketRouter router;

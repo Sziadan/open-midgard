@@ -111,7 +111,8 @@ int main() {
     assert(OverheadAnimationPosition(96,0)==4);
     assert(OverheadAnimationPosition(24,0.5f)==1);
     assert(OverheadAnimationPosition(96,NAN)==1);
-    for (int type : {1,7,8,9,10,11,17}) assert(IsOverheadMsgEffect(type));
+    for (int type : {1,7,8,9,10,17}) assert(IsOverheadMsgEffect(type));
+    assert(!IsOverheadMsgEffect(11) && !IsOverheadMsgEffect(12));
     assert(!IsOverheadMsgEffect(5) && !IsOverheadMsgEffect(18));
     for (bool effects : {false,true}) for (bool ssao : {false,true}) for (bool waves : {false,true}) {
         assert((ResolveScreenEffectFlags(ssao,waves,effects,16)&4)==4);

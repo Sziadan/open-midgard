@@ -153,6 +153,7 @@ private:
     static std::string FormatLoginDisconnectMessage(const std::vector<u8>& packet);
     static std::string FormatLoginRefusalMessage(const std::vector<u8>& packet);
     std::string m_deferredLoginStatus;
+    std::string m_pendingLoginError;
     bool m_deferredLoginErrorDialog = false;
     std::optional<int> m_characterSlotToShow;
     bool LoadClientInfoCandidates();

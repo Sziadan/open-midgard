@@ -1,5 +1,6 @@
 #include "core/WhisperNames.h"
 #include "world/Gr2Monster.h"
+#include "world/GameActor.h"
 #include "Session.h"
 #include "core/Timer.h"
 #include "gamemode/ItemSnapshot.h"
@@ -722,14 +723,13 @@ bool HasPlayerBodyResourcePairForToken(const std::string& jobToken, int sex)
 
 std::string ResolveExistingPlayerBodyJobToken(int job, int sex)
 {
-    const std::vector<std::string> candidates = BuildPlayerBodyJobTokenCandidates(job);
-    for (const std::string& candidate : candidates) {
-        if (HasPlayerBodyResourcePairForToken(candidate, sex)) {
-            return candidate;
-        }
-    }
-
-    return ResolvePlayerResourceJobToken(job);
+    // The final candidate is also the unconditional fallback. Only a
+    // different explicit variant can affect the answer. Probe it live.
+    auto fallback = ResolvePlayerResourceJobToken(job);
+    if (const char* token = ResolveClassicTransExplicitBodyToken(job);
+        token && *token && fallback != token && HasPlayerBodyResourcePairForToken(token, sex))
+        return token;
+    return fallback;
 }
 
 std::string ResolvePlayerResourceJobToken(int job)
@@ -2896,6 +2896,9 @@ const char* CSession::GetJobName(int job) const
 
 const char* CSession::GetJobTableName(int job) const
 {
+    // rAthena's MVP tomb postdates the Ref job table. Keep the standard
+    // NPC path construction and resource cache for its ACT/SPR pair.
+    if (job == kMvpTombJob) return "MOB_TOMB";
     return LookupGeneratedJobName(job);
 }
 
@@ -3016,7 +3019,22 @@ char* CSession::GetJobActName(int job, int sex, char* buf)
 {
     const char* sexToken = GetSexToken(sex);
     const std::string jobToken = ResolveExistingPlayerBodyJobToken(job, sex);
-    std::sprintf(buf, "%s%s\\%s\\%s_%s.act", kHumanSpriteRoot, kBodyDir, sexToken, jobToken.c_str(), sexToken);
+    // Keep live variant probes above. Only reuse the formatting of the
+    // resolved token during repeated sprite picks and draws.
+    struct BodyPath {
+        std::string token;
+        const char* sex = nullptr;
+        char path[260]{};
+        size_t length = 0;
+    };
+    static thread_local BodyPath last;
+    if (last.sex != sexToken || last.token != jobToken) {
+        last.sex = sexToken;
+        last.token = jobToken;
+        std::sprintf(last.path, "%s%s\\%s\\%s_%s.act", kHumanSpriteRoot, kBodyDir, sexToken, jobToken.c_str(), sexToken);
+        last.length = std::strlen(last.path) + 1;
+    }
+    std::memcpy(buf, last.path, last.length);
     return buf;
 }
 

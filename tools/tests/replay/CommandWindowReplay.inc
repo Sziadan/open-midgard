@@ -257,9 +257,13 @@
             g_codePage = priorCodePage;
             g_windowMgr.DeleteWindow(say);
         }
+        // Keep the requested anchor clear of screen clamping and saved window positions.
+        const int originalX = window->m_x, originalY = window->m_y;
+        window->Move(50, 60);
         auto* close=window->GetButtons()[1];g_windowMgr.ProcessSourceHoverFrame(close->m_x+1,close->m_y+1);
         Require(mode.GetHelpBalloon()->GetLines().front()=="Alt+Y" && mode.GetHelpBalloon()->m_x==close->m_x
             && mode.GetHelpBalloon()->m_y==close->m_y-20,"source button tooltip anchor/text changed");
+        window->Move(originalX, originalY);
         auto* basic=g_windowMgr.m_basicInfoWnd;if(!basic)basic=static_cast<UIBasicInfoWnd*>(g_windowMgr.MakeWindow(UIWindowMgr::WID_BASICINFOWND));
         Require(basic,"command recipient basic-info fixture absent");
         const std::array<int, 5> ownerKeys{'A', 'O', 'E', 'Q', 'S'};

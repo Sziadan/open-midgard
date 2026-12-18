@@ -203,6 +203,19 @@ CRes* CResMgr::GetAlways(const char* fNameInput)
     return Get(fNameInput, true);
 }
 
+bool CResMgr::IsLoaded(const char* fullPath)
+{
+    const char* dot = std::strrchr(fullPath, '.');
+    if (!dot) return false;
+    const auto ext = ToLowerAscii(dot + 1);
+    const CHash key(fullPath);
+    EnterCriticalSection(&m_GetResSection);
+    const auto it = m_resExt.find(ext);
+    const bool loaded = it != m_resExt.end() && m_fileList[it->second].count(key) != 0;
+    LeaveCriticalSection(&m_GetResSection);
+    return loaded;
+}
+
 bool CResMgr::IsExist(const char* fNameInput)
 {
     return g_fileMgr.IsDataExist(fNameInput);
@@ -217,6 +230,7 @@ void CResMgr::Unload(CRes* res)
 {
     if (!res) return;
     EnterCriticalSection(&m_GetResSection);
+    ++m_unloadGeneration;
     
     auto& resMap = m_fileList[res->m_extIndex];
     const auto matches = resMap.equal_range(res->m_fName);
@@ -234,6 +248,7 @@ void CResMgr::Unload(CRes* res)
 void CResMgr::UnloadAll()
 {
     EnterCriticalSection(&m_GetResSection);
+    ++m_unloadGeneration;
     for (auto& resMap : m_fileList) {
         for (auto& pair : resMap) {
             delete pair.second;
@@ -252,6 +267,7 @@ void CResMgr::UnloadResByExt(const char* ext)
     auto it = m_resExt.find(ext);
     if (it != m_resExt.end()) {
         EnterCriticalSection(&m_GetResSection);
+        ++m_unloadGeneration;
         auto& resMap = m_fileList[it->second];
         for (auto& pair : resMap) {
             delete pair.second;
@@ -264,6 +280,7 @@ void CResMgr::UnloadResByExt(const char* ext)
 void CResMgr::UnloadUnlockedRes()
 {
     EnterCriticalSection(&m_GetResSection);
+    ++m_unloadGeneration;
     for (auto& resMap : m_fileList) {
         for (auto it = resMap.begin(); it != resMap.end(); ) {
             if (it->second->m_lockCnt == 0) {

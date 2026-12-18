@@ -86,6 +86,10 @@ public:
     void Dismiss(bool accepted=true);
     void Close();
     void ConfigureConfirmation(UIWindow* owner,std::function<void(bool)> completion);
+    void ConfigureLoginError();
+    void OnProcess() override;
+    void OnWheel(int delta) override;
+    int ScrollOffset() const { return m_scrollOffset; }
     void SetMessageBodyHeight(int height);
     int GetMessageBodyHeight() const { return m_bodyHeight; }
     UIWindow* GetSourceOwner() const {return m_sourceOwner;}
@@ -105,6 +109,8 @@ private:
     std::string m_text;
     int m_messageId;
     int m_bodyHeight = 65;
+    int m_loginClientWidth = 0, m_loginClientHeight = 0;
+    int m_scrollOffset = 0, m_maxScroll = 0;
     UIWindow* m_previousEdit;
     RoomSettingsButton m_ok;
     RoomSettingsButton m_cancel;

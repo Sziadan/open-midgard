@@ -407,7 +407,9 @@ void ApplyUseSkillEffects(CGameMode& mode, CGameActor* source, CGameActor* targe
     L_159241:
                                     if (target != nullptr)
                                     {
-                                        LaunchOn(target, 375);
+                                        // Skill 361 already owns its outline via BeginLocalAssumptioAura.
+                                        // The shared 0x2B3 path still needs its own effect.
+                                        if (skillId != 361) LaunchOn(target, 375);
                                         LaunchOn(target, 440);
                                     }
                                     break;

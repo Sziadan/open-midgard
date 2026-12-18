@@ -6,10 +6,44 @@
 class CGameMode;
 struct QtCommerceRows;
 #include <QObject>
+#include <QAbstractListModel>
 #include <QPoint>
 #include <QString>
 #include <QStringList>
 #include <QVariantList>
+
+// Keep the delegates for unchanged skills alive across level changes,
+// tab switches and resizes. The original list remains available to callers.
+class SkillCardModel final : public QAbstractListModel {
+public:
+    int rowCount(const QModelIndex& parent = {}) const override {
+        return parent.isValid() ? 0 : static_cast<int>(cards.size());
+    }
+    QHash<int, QByteArray> roleNames() const override {
+        return {{Qt::UserRole, "cardData"}};
+    }
+    QVariant data(const QModelIndex& index, int role) const override {
+        if (role != Qt::UserRole || !index.isValid() || index.row() >= rowCount()) return {};
+        return cards.at(index.row());
+    }
+    void updateCards(QVariantList next) {
+        const int before = rowCount();
+        const int after = static_cast<int>(next.size());
+        const int common = qMin(before, after);
+        if (after > before) beginInsertRows({}, before, after - 1);
+        if (after < before) beginRemoveRows({}, after, before - 1);
+        cards.swap(next);
+        if (after > before) endInsertRows();
+        if (after < before) endRemoveRows();
+        for (int i = 0; i < common;) {
+            if (cards.at(i) == next.at(i)) { ++i; continue; }
+            const int first = i++;
+            while (i < common && cards.at(i) != next.at(i)) ++i;
+            emit dataChanged(index(first), index(i - 1), {Qt::UserRole});
+        }
+    }
+    QVariantList cards;
+};
 
 class QtUiState : public QObject {
     Q_OBJECT
@@ -237,6 +271,10 @@ class QtUiState : public QObject {
     Q_PROPERTY(int skillListWidth READ skillListWidth NOTIFY skillListGeometryChanged)
     Q_PROPERTY(int skillListHeight READ skillListHeight NOTIFY skillListGeometryChanged)
     Q_PROPERTY(QVariantMap skillListData READ skillListData NOTIFY skillListDataChanged)
+    Q_PROPERTY(QVariantMap skillTreeHover READ skillTreeHover NOTIFY skillTreeHoverChanged)
+    Q_PROPERTY(QVariantMap skillTreeView READ skillTreeView NOTIFY skillTreeViewChanged)
+    Q_PROPERTY(QAbstractItemModel* skillCardModel READ skillCardModel CONSTANT)
+    Q_PROPERTY(QVariantList skillTreeCards READ skillTreeCards NOTIFY skillTreeCardsChanged)
     Q_PROPERTY(bool itemInfoVisible READ itemInfoVisible NOTIFY itemInfoVisibleChanged)
     Q_PROPERTY(int itemInfoX READ itemInfoX NOTIFY itemInfoGeometryChanged)
     Q_PROPERTY(int itemInfoY READ itemInfoY NOTIFY itemInfoGeometryChanged)
@@ -298,13 +336,29 @@ class QtUiState : public QObject {
     Q_PROPERTY(QString shopChoicePrompt READ shopChoicePrompt NOTIFY shopChoiceTextChanged)
     Q_PROPERTY(QVariantList shopChoiceButtons READ shopChoiceButtons NOTIFY shopChoiceButtonsChanged)
     Q_PROPERTY(QVariantList notifications READ notifications NOTIFY notificationsChanged)
+    Q_PROPERTY(QVariant targetMarker READ targetMarker NOTIFY targetMarkerChanged)
     Q_PROPERTY(QVariantList anchors READ anchors NOTIFY anchorsChanged)
+    Q_PROPERTY(QVariantList anchorPositions READ anchorPositions NOTIFY anchorPositionsChanged)
+    Q_PROPERTY(QVariantList anchorStyles READ anchorStyles NOTIFY anchorStylesChanged)
     Q_PROPERTY(QVariantMap guildWindow READ guildWindow NOTIFY guildWindowChanged)
     Q_PROPERTY(QVariantMap commerceData READ commerceData NOTIFY commerceDataChanged)
+    Q_PROPERTY(QVariantList inventoryRows READ inventoryRows NOTIFY inventoryRowsChanged)
+    Q_PROPERTY(QVariantList cartRows READ cartRows NOTIFY cartRowsChanged)
 
 public:
     const QVariantMap& commerceData() const{return m_commerceData;}
-    void setCommerceData(const QVariantMap& data){if(m_commerceData==data)return;m_commerceData=data;emit commerceDataChanged();}
+    QVariantList inventoryRows() const { return m_commerceData.value(QStringLiteral("inventoryItems")).toList(); }
+    QVariantList cartRows() const { return m_commerceData.value(QStringLiteral("cartItems")).toList(); }
+    void setCommerceData(const QVariantMap& data) {
+        if (m_commerceData == data) return;
+        // A moved panel, shop update or prompt must not rebind every bag tile.
+        const bool inventoryChanged = inventoryRows() != data.value(QStringLiteral("inventoryItems")).toList();
+        const bool cartChanged = cartRows() != data.value(QStringLiteral("cartItems")).toList();
+        m_commerceData = data;
+        if (inventoryChanged) emit inventoryRowsChanged();
+        if (cartChanged) emit cartRowsChanged();
+        emit commerceDataChanged();
+    }
     Q_INVOKABLE void commerceAction(const QString& action,const QVariantMap& args){emit commerceActionRequested(action,args);}
     const QVariantMap& guildWindow() const{return m_guildWindow;}
     void setGuildWindow(const QVariantMap& data){if(m_guildWindow==data)return;m_guildWindow=data;emit guildWindowChanged();}
@@ -547,6 +601,10 @@ public:
     int skillListWidth() const { return m_skillListWidth; }
     int skillListHeight() const { return m_skillListHeight; }
     const QVariantMap& skillListData() const { return m_skillListData; }
+    const QVariantMap& skillTreeHover() const { return m_skillTreeHover; }
+    const QVariantMap& skillTreeView() const { return m_skillTreeView; }
+    QAbstractItemModel* skillCardModel() { return &m_skillCards; }
+    const QVariantList& skillTreeCards() const { return m_skillCards.cards; }
     bool itemInfoVisible() const { return m_itemInfoVisible; }
     int itemInfoX() const { return m_itemInfoX; }
     int itemInfoY() const { return m_itemInfoY; }
@@ -608,7 +666,10 @@ public:
     const QString& shopChoicePrompt() const { return m_shopChoicePrompt; }
     const QVariantList& shopChoiceButtons() const { return m_shopChoiceButtons; }
     const QVariantList& notifications() const { return m_notifications; }
+    const QVariant& targetMarker() const { return m_targetMarker; }
     const QVariantList& anchors() const { return m_anchors; }
+    const QVariantList& anchorPositions() const { return m_anchorPositions; }
+    const QVariantList& anchorStyles() const { return m_anchorStyles; }
 
     void setBackendName(const QString& value) {
         if (m_backendName == value) {
@@ -741,6 +802,7 @@ public:
     }
 
     void setServerEntries(const QVariantList& value) {
+        if (m_serverEntries == value) return;
         m_serverEntries = value;
         emit serverEntriesChanged();
     }
@@ -838,11 +900,13 @@ public:
     }
 
     void setCharSelectSlots(const QVariantList& value) {
+        if (m_charSelectSlots == value) return;
         m_charSelectSlots = value;
         emit charSelectSlotsChanged();
     }
 
     void setCharSelectSelectedDetails(const QVariantMap& value) {
+        if (m_charSelectSelectedDetails == value) return;
         m_charSelectSelectedDetails = value;
         emit charSelectSelectedDetailsChanged();
     }
@@ -1016,6 +1080,7 @@ public:
     }
 
     void setNpcMenuOptions(const QVariantList& value) {
+        if (m_npcMenuOptions == value) return;
         m_npcMenuOptions = value;
         emit npcMenuOptionsChanged();
     }
@@ -1218,6 +1283,7 @@ public:
     }
 
     void setItemShopRows(const QVariantList& value) {
+        if (m_itemShopRows == value) return;
         m_itemShopRows = value;
         emit itemShopRowsChanged();
     }
@@ -1259,11 +1325,13 @@ public:
     }
 
     void setItemPurchaseRows(const QVariantList& value) {
+        if (m_itemPurchaseRows == value) return;
         m_itemPurchaseRows = value;
         emit itemPurchaseRowsChanged();
     }
 
     void setItemPurchaseButtons(const QVariantList& value) {
+        if (m_itemPurchaseButtons == value) return;
         m_itemPurchaseButtons = value;
         emit itemPurchaseButtonsChanged();
     }
@@ -1305,11 +1373,13 @@ public:
     }
 
     void setItemSellRows(const QVariantList& value) {
+        if (m_itemSellRows == value) return;
         m_itemSellRows = value;
         emit itemSellRowsChanged();
     }
 
     void setItemSellButtons(const QVariantList& value) {
+        if (m_itemSellButtons == value) return;
         m_itemSellButtons = value;
         emit itemSellButtonsChanged();
     }
@@ -1429,6 +1499,7 @@ public:
     }
 
     void setStatusData(const QVariantMap& value) {
+        if (m_statusData == value) return;
         m_statusData = value;
         emit statusDataChanged();
     }
@@ -1777,6 +1848,35 @@ public:
         emit skillListGeometryChanged();
     }
 
+    // Keep at most one visual tree between opens. It is never consulted for
+    // input, learned levels or drafts. A new menu session releases it.
+    void setSkillTreeView(const QVariantMap& value) {
+        if (m_skillTreeView == value) return;
+        // Keep the public view and hit-test coordinates in viewport space.
+        // Card content only changes when the skill or its layout changes.
+        QVariantList cards = value.value(QStringLiteral("nodes")).toList();
+        const int dx = value.value(QStringLiteral("scrollX")).toInt();
+        const int dy = value.value(QStringLiteral("scrollY")).toInt();
+        if (dx || dy) {
+            for (auto& entry : cards) {
+                auto card = entry.toMap();
+                card[QStringLiteral("x")] = card.value(QStringLiteral("x")).toInt() + dx;
+                card[QStringLiteral("y")] = card.value(QStringLiteral("y")).toInt() + dy;
+                entry = std::move(card);
+            }
+        }
+        m_skillTreeView = value;
+        if (cards != m_skillCards.cards) {
+            m_skillCards.updateCards(std::move(cards));
+            emit skillTreeCardsChanged();
+        }
+        emit skillTreeViewChanged();
+    }
+    void setSkillTreeHover(const QVariantMap& value) {
+        if (m_skillTreeHover == value) return;
+        m_skillTreeHover = value;
+        emit skillTreeHoverChanged();
+    }
     void setSkillListData(const QVariantMap& value) {
         if (m_skillListData == value) {
             return;
@@ -1983,6 +2083,7 @@ public:
     }
 
     void setOptionData(const QVariantMap& value) {
+        if (m_optionData == value) return;
         m_optionData = value;
         emit optionDataChanged();
     }
@@ -2017,6 +2118,7 @@ public:
     }
 
     void setStatusIcons(const QVariantList& value) {
+        if (m_statusIcons == value) return;
         m_statusIcons = value;
         emit statusIconsChanged();
     }
@@ -2051,22 +2153,80 @@ public:
     }
 
     void setShopChoiceButtons(const QVariantList& value) {
+        if (m_shopChoiceButtons == value) return;
         m_shopChoiceButtons = value;
         emit shopChoiceButtonsChanged();
     }
 
     void setNotifications(const QVariantList& value) {
+        if (m_notifications == value) return;
         m_notifications = value;
         emit notificationsChanged();
     }
 
+    void setTargetMarker(const QVariant& point) {
+        if (m_targetMarker == point) return;
+        m_targetMarker = point;
+        emit targetMarkerChanged();
+    }
+
     void setAnchors(const QVariantList& value) {
+        if (m_anchors == value) return;
+        // Walking changes coordinates every frame. Avoid waking text,
+        // font, emblem and bubble bindings for position-only updates.
+        QVariantList styles, positions;
+        styles.reserve(value.size());
+        positions.reserve(value.size());
+        for (qsizetype i = 0; i < value.size(); ++i) {
+            const auto entry = value.at(i).toMap();
+            const auto center = entry.constFind(QStringLiteral("centerX"));
+            const auto bottom = entry.constFind(QStringLiteral("bottomY"));
+            positions.push_back(QPointF(
+                center != entry.cend() ? center.value().toDouble() : entry.value(QStringLiteral("x")).toDouble(),
+                bottom != entry.cend() ? bottom.value().toDouble() : entry.value(QStringLiteral("y")).toDouble()));
+
+            // Comparing the original maps in key order avoids detaching and
+            // copying every style field on each pixel of camera movement.
+            if (i < m_anchors.size()) {
+                const auto old = m_anchors.at(i).toMap();
+                auto sameStyle = [](const QVariantMap& a, const QVariantMap& b) {
+                    if (a.size() != b.size()) return false;
+                    auto prev = b.cbegin();
+                    for (auto it = a.cbegin(); it != a.cend(); ++it, ++prev) {
+                        if (it.key() != prev.key()) return false;
+                        if (it.key() != QStringLiteral("x") && it.key() != QStringLiteral("y")
+                            && it.key() != QStringLiteral("centerX") && it.key() != QStringLiteral("bottomY")
+                            && it.value() != prev.value()) return false;
+                    }
+                    return true;
+                };
+                if (sameStyle(entry, old)) {
+                    styles.push_back(m_anchorStyles.at(i));
+                    continue;
+                }
+            }
+            auto style = entry;
+            style.remove(QStringLiteral("x"));
+            style.remove(QStringLiteral("y"));
+            if (style.remove(QStringLiteral("centerX"))) style.insert(QStringLiteral("centered"), true);
+            if (style.remove(QStringLiteral("bottomY"))) style.insert(QStringLiteral("bottomAligned"), true);
+            styles.push_back(std::move(style));
+        }
         m_anchors = value;
+        const bool moved = positions != m_anchorPositions;
+        if (moved) m_anchorPositions = std::move(positions);
+        if (styles != m_anchorStyles) {
+            m_anchorStyles = std::move(styles);
+            emit anchorStylesChanged();
+        }
+        if (moved) emit anchorPositionsChanged();
         emit anchorsChanged();
     }
 
 signals:
     void commerceDataChanged();
+    void inventoryRowsChanged();
+    void cartRowsChanged();
     void commerceActionRequested(const QString& action,const QVariantMap& args);
     void guildWindowChanged();
     void guildActionRequested(const QString& action, const QVariantMap& args, bool& sent);
@@ -2205,6 +2365,9 @@ signals:
     void skillListVisibleChanged();
     void skillListGeometryChanged();
     void skillListDataChanged();
+    void skillTreeHoverChanged();
+    void skillTreeViewChanged();
+    void skillTreeCardsChanged();
     void itemInfoVisibleChanged();
     void itemInfoGeometryChanged();
     void itemInfoDataChanged();
@@ -2238,7 +2401,10 @@ signals:
     void shopChoiceTextChanged();
     void shopChoiceButtonsChanged();
     void notificationsChanged();
+    void targetMarkerChanged();
     void anchorsChanged();
+    void anchorPositionsChanged();
+    void anchorStylesChanged();
 
 private:
     QVariantMap m_guildWindow;
@@ -2468,6 +2634,9 @@ private:
     int m_skillListWidth = 0;
     int m_skillListHeight = 0;
     QVariantMap m_skillListData;
+    QVariantMap m_skillTreeHover;
+    QVariantMap m_skillTreeView;
+    SkillCardModel m_skillCards;
     bool m_itemInfoVisible = false;
     int m_itemInfoX = 0;
     int m_itemInfoY = 0;
@@ -2528,5 +2697,8 @@ private:
     QString m_shopChoicePrompt;
     QVariantList m_shopChoiceButtons;
     QVariantList m_notifications;
+    QVariant m_targetMarker; // Projected QPoint, invalid when no target is visible.
     QVariantList m_anchors;
+    QVariantList m_anchorPositions;
+    QVariantList m_anchorStyles;
 };

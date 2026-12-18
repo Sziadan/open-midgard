@@ -101,6 +101,7 @@
 #include <string>
 #include <thread>
 #include <vector>
+#include <tuple>
 #if RO_ENABLE_QT6_UI
 #include "render3d/RenderBackend.h"
 #include <QGuiApplication>
@@ -1238,65 +1239,16 @@ void ProductionAcceptedExitAckReplay(){
     ClearPendingDisconnectAction();
     std::cout<<"{\"case_id\":\"disconnect_ack_accepted_exit\",\"contract_id\":\"PK03.04.DISCONNECT-ACK\",\"orphan_ignored\":true,\"0x00b3_isolated\":true,\"accepted_exit_dispatched\":true,\"outcome\":\"PASS\"}\n";
 }
-#if RO_PLATFORM_WINDOWS
-thread_local const char* g_expectedErrorDialogText = nullptr;
-thread_local bool g_refusalDialogMatched = false;
-
-BOOL CALLBACK CaptureLoginRefusalDialog(HWND dialog, LPARAM allowMismatch)
+void CheckLoginErrorDialog(const std::string& expected)
 {
-    char windowClass[16]{};
-    char title[16]{};
-    GetClassNameA(dialog, windowClass, sizeof(windowClass));
-    GetWindowTextA(dialog, title, sizeof(title));
-    if (std::string_view(windowClass) != "#32770" || std::string_view(title) != "Error") return TRUE;
-    const HWND acknowledge = FindWindowExA(dialog, nullptr, "Button", nullptr);
-    if (!acknowledge || FindWindowExA(dialog, acknowledge, "Button", nullptr)) return TRUE;
-
-    const bool matched = FindWindowExA(dialog, nullptr, "Static", g_expectedErrorDialogText) != nullptr;
-    if (!matched && !allowMismatch) return TRUE;
-    g_refusalDialogMatched |= matched;
-    SetWindowPos(dialog, nullptr, GetSystemMetrics(SM_XVIRTUALSCREEN) - 2048, 0, 0, 0,
-        SWP_NOSIZE | SWP_NOZORDER | SWP_NOACTIVATE);
-    PostMessageW(dialog, WM_COMMAND, MAKEWPARAM(GetDlgCtrlID(acknowledge), BN_CLICKED),
-        reinterpret_cast<LPARAM>(acknowledge));
-    return FALSE;
+    auto* box = g_windowMgr.m_roomMessageBox;
+    Require(box && box == g_windowMgr.m_modalWindow && box->m_show
+        && !box->HasCancel() && box->GetText() == expected,
+        "login error did not open the in-client acknowledgment with its reason");
+    g_windowMgr.OnKeyDown(VK_RETURN);
+    Require(!g_windowMgr.m_roomMessageBox && !g_windowMgr.m_modalWindow,
+        "acknowledging the login error did not release modal input");
 }
-
-LRESULT CALLBACK CaptureLoginRefusalActivation(int code, WPARAM window, LPARAM data)
-{
-    if (code == HCBT_ACTIVATE && g_expectedErrorDialogText) {
-        CaptureLoginRefusalDialog(reinterpret_cast<HWND>(window), FALSE);
-    }
-    return CallNextHookEx(nullptr, code, window, data);
-}
-
-void CALLBACK InspectLoginRefusalDialog(HWND, UINT, UINT_PTR, DWORD)
-{
-    if (g_expectedErrorDialogText) {
-        EnumThreadWindows(GetCurrentThreadId(), CaptureLoginRefusalDialog, TRUE);
-    }
-}
-
-struct RefusalDialogProbe {
-    explicit RefusalDialogProbe(const char* expected)
-        : timer(SetTimer(nullptr, 0, 10, InspectLoginRefusalDialog))
-    {
-        Require(timer != 0, "could not observe the native login refusal dialog");
-        g_expectedErrorDialogText = expected;
-        g_refusalDialogMatched = false;
-        activation = SetWindowsHookExW(WH_CBT, CaptureLoginRefusalActivation, nullptr, GetCurrentThreadId());
-    }
-
-    ~RefusalDialogProbe() {
-        KillTimer(nullptr, timer);
-        if (activation) UnhookWindowsHookEx(activation);
-        g_expectedErrorDialogText = nullptr;
-    }
-
-    UINT_PTR timer;
-    HHOOK activation = nullptr;
-};
-#endif
 
 void LoginRefusalResultMappingReplay()
 {
@@ -1358,9 +1310,6 @@ void LoginRefusalResultMappingReplay()
     refusalPacket[0] = 0x6a;
     refusalPacket[2] = 1;
     LoginModeReplayAccess::SetStatus(mode, "Login: awaiting replay packet.");
-#if RO_PLATFORM_WINDOWS
-    RefusalDialogProbe dialogProbe("Login refused: incorrect password.");
-#endif
     peer.Send(refusalPacket);
     const auto receiveDeadline = Clock::now() + kTimeout;
     while (g_windowMgr.GetLoginStatus() != "Login refused: incorrect password."
@@ -1377,16 +1326,14 @@ void LoginRefusalResultMappingReplay()
     Require(mode.NextSubMode() == CLoginMode::LoginSubMode_Login,
         "0x006A handler did not return to stable Login");
     Require(!connection->IsOpen(), "0x006A handler did not close the connection");
-#if RO_PLATFORM_WINDOWS
-    Require(g_refusalDialogMatched, "the native 0x006A dialog did not display the refusal text and acknowledgement");
-#endif
     mode.EnterPendingSubModeForReplay();
+    CheckLoginErrorDialog("Login refused: incorrect password.");
     Require(g_windowMgr.m_loginWnd && g_windowMgr.m_loginWnd->m_show
             && g_windowMgr.GetLoginStatus() == "Login refused: incorrect password.",
         "0x006A retry screen lost the refusal reason");
     g_windowMgr.RemoveAllWindows();
 
-    std::cout << "{\"case_id\":\"login_refusal_result_mapping\",\"contract_id\":\"PK44.LOGIN-REPLIES\",\"fixture_id\":\"PK44-006a-auth-result-map-selected-source\",\"production_entry\":\"CRagConnection::RecvPacket -> CLoginMode::PollNetwork -> OnRefuseLogin -> FormatLoginRefusalMessage\",\"assertion_scope\":\"Windows WinMain.cpp ErrorMsg -> MessageBoxA path; visible modal not captured\",\"frame_length\":23,\"opcode\":\"0x006A\",\"result_byte_offset\":2,\"block_date_bytes_zero\":true,\"input_frames_hex\":[";
+    std::cout << "{\"case_id\":\"login_refusal_result_mapping\",\"contract_id\":\"PK44.LOGIN-REPLIES\",\"fixture_id\":\"PK44-006a-auth-result-map-selected-source\",\"production_entry\":\"CRagConnection::RecvPacket -> CLoginMode::PollNetwork -> OnRefuseLogin -> FormatLoginRefusalMessage\",\"assertion_scope\":\"in-client error dialog and keyboard acknowledgment\",\"frame_length\":23,\"opcode\":\"0x006A\",\"result_byte_offset\":2,\"block_date_bytes_zero\":true,\"input_frames_hex\":[";
     for (size_t i = 0; i < inputFrames.size(); ++i) {
         if (i != 0) std::cout << ",";
         std::cout << "\"" << inputFrames[i] << "\"";
@@ -1430,9 +1377,6 @@ void LoginNotifyErrorReplay()
             const std::vector<u8> following{0xf1, 0x01, 0x05, 0, 'x'};
             frame.insert(frame.end(), following.begin(), following.end());
         }
-#if RO_PLATFORM_WINDOWS
-        RefusalDialogProbe dialogProbe(expected.c_str());
-#endif
         peer.Send(frame);
         WaitKernelPending(PacketStreamReplayAccess::Native(connection), static_cast<int>(frame.size()));
         LoginModeReplayAccess::RunPollNetwork(mode);
@@ -1442,10 +1386,8 @@ void LoginNotifyErrorReplay()
         Require(mode.NextSubMode() == CLoginMode::LoginSubMode_Login
                 && LoginModeReplayAccess::DeferredStatus(mode) == expected,
             "0x01F1 must defer the notice for the sign-in screen");
-#if RO_PLATFORM_WINDOWS
-        Require(g_refusalDialogMatched, "0x01F1 did not show the expected native dialog text");
-#endif
         mode.EnterPendingSubModeForReplay();
+        CheckLoginErrorDialog(expected.c_str());
         Require(g_windowMgr.m_loginWnd && g_windowMgr.m_loginWnd->m_show
                 && g_windowMgr.GetLoginStatus() == expected,
             "sign-in screen lost the 0x01F1 notice");
@@ -1480,9 +1422,6 @@ void LoginDisconnectResultReplay()
         packet[2] = sample.code;
         LoginModeReplayAccess::PrepareDisconnectState(mode);
         LoginModeReplayAccess::SetStatus(mode, "Login: awaiting replay packet.");
-#if RO_PLATFORM_WINDOWS
-        RefusalDialogProbe dialogProbe(sample.expected);
-#endif
         peer.Send(packet);
         const auto receiveDeadline = Clock::now() + kTimeout;
         while (g_windowMgr.GetLoginStatus() != sample.expected && Clock::now() < receiveDeadline) {
@@ -1497,10 +1436,8 @@ void LoginDisconnectResultReplay()
         Require(mode.NextSubMode() == CLoginMode::LoginSubMode_Login,
             "0x0081 handler did not return to stable Login");
         Require(!connection->IsOpen(), "0x0081 handler did not close the connection");
-#if RO_PLATFORM_WINDOWS
-        Require(g_refusalDialogMatched, "native 0x0081 dialog did not show the disconnect reason");
-#endif
         mode.EnterPendingSubModeForReplay();
+        CheckLoginErrorDialog(sample.expected);
         Require(g_windowMgr.m_loginWnd && g_windowMgr.m_loginWnd->m_show
                 && g_windowMgr.GetLoginStatus() == sample.expected,
             "0x0081 did not preserve the reason when sign-in reopened");
@@ -1513,7 +1450,7 @@ void LoginDisconnectResultReplay()
     Require(LoginModeReplayAccess::FormatDisconnect(unassigned) == "Disconnected by server (code 255).",
         "0x0081 result without an active selected-source sender lost its numeric fallback");
 
-    std::cout << "{\"case_id\":\"login_disconnect_result_mapping\",\"contract_id\":\"PK44.LOGIN-REPLIES\",\"fixture_id\":\"PK44-0081-auth-result-selected-source\",\"production_entry\":\"CRagConnection::RecvPacket -> CLoginMode::PollNetwork -> OnDisconnectMsg -> FormatLoginDisconnectMessage\",\"assertion_scope\":\"Windows WinMain.cpp ErrorMsg -> MessageBoxA path; visible modal not captured\",\"frame_length\":3,\"opcode\":\"0x0081\",\"result_byte_offset\":2,\"input_frames_hex\":[\"" << frames[0] << "\",\"" << frames[1] << "\"],\"result_codes\":[1,8],\"actual_messages\":[\"" << JsonEscape(messages[0]) << "\",\"" << JsonEscape(messages[1]) << "\"],\"login_status_matches_expected\":true,\"account_hash_handshake_cleared\":true,\"returns_to_login\":true,\"connection_closed\":true,\"numeric_fallback_code2_preserved\":true,\"production_framing_dispatch\":true,\"outcome\":\"PASS\"}\n";
+    std::cout << "{\"case_id\":\"login_disconnect_result_mapping\",\"contract_id\":\"PK44.LOGIN-REPLIES\",\"fixture_id\":\"PK44-0081-auth-result-selected-source\",\"production_entry\":\"CRagConnection::RecvPacket -> CLoginMode::PollNetwork -> OnDisconnectMsg -> FormatLoginDisconnectMessage\",\"assertion_scope\":\"in-client error dialog and keyboard acknowledgment\",\"frame_length\":3,\"opcode\":\"0x0081\",\"result_byte_offset\":2,\"input_frames_hex\":[\"" << frames[0] << "\",\"" << frames[1] << "\"],\"result_codes\":[1,8],\"actual_messages\":[\"" << JsonEscape(messages[0]) << "\",\"" << JsonEscape(messages[1]) << "\"],\"login_status_matches_expected\":true,\"account_hash_handshake_cleared\":true,\"returns_to_login\":true,\"connection_closed\":true,\"numeric_fallback_code2_preserved\":true,\"production_framing_dispatch\":true,\"outcome\":\"PASS\"}\n";
 }
 
 void LoginUnsolicitedOtpResultReplay()
@@ -1531,9 +1468,6 @@ void LoginUnsolicitedOtpResultReplay()
     mode.SetLoginPhaseForReplay(CLoginMode::LoginSubMode_ConnectAccount);
     LoginModeReplayAccess::PrepareDisconnectState(mode);
     LoginModeReplayAccess::SetStatus(mode, "Login: awaiting replay packet.");
-#if RO_PLATFORM_WINDOWS
-    RefusalDialogProbe dialogProbe(expected);
-#endif
     peer.Send(reply);
     Require(SelectSocket(PacketStreamReplayAccess::Native(*connection), true, false,
         std::chrono::milliseconds(2000)) > 0, "OTP result did not reach the receive socket");
@@ -1543,10 +1477,8 @@ void LoginUnsolicitedOtpResultReplay()
         "unsolicited OTP stub did not return to sign-in through the unknown-packet path");
     Require(g_session.m_aid == accountId && g_modeMgr.GetOperationGeneration() == generation,
         "unsolicited OTP stub advanced account or world-entry state");
-#if RO_PLATFORM_WINDOWS
-    Require(g_refusalDialogMatched, "native dialog did not report the unknown login packet");
-#endif
     mode.EnterPendingSubModeForReplay();
+    CheckLoginErrorDialog(expected);
     Require(g_windowMgr.m_loginWnd && g_windowMgr.m_loginWnd->m_show && g_windowMgr.GetLoginStatus() == expected,
         "returning to sign-in lost the unsolicited OTP diagnosis");
     std::cout << "{\"case_id\":\"login_unsolicited_otp_result\",\"contract_id\":\"PK44-OTP-BOUNDARY\","
@@ -2336,9 +2268,6 @@ void LoginSelectCharacterRequestReplay()
     Require(unavailableMap.ReceiveExact(expected.size()) == expected,
         "retried selection did not send the same character slot");
     constexpr auto mapUnavailable = "Map server is unavailable. Sign in again to retry.";
-#if RO_PLATFORM_WINDOWS
-    RefusalDialogProbe dialogProbe(mapUnavailable);
-#endif
     unavailableMap.Send({0x81, 0x00, 0x01});
     Require(SelectSocket(PacketStreamReplayAccess::Native(*connection), true, false,
             std::chrono::duration_cast<std::chrono::milliseconds>(kTimeout)) > 0,
@@ -2347,10 +2276,8 @@ void LoginSelectCharacterRequestReplay()
     Require(!connection->IsOpen() && mode.NextSubMode() == CLoginMode::LoginSubMode_Login
             && g_windowMgr.GetLoginStatus() == mapUnavailable,
         "0x0081 during selection did not report the unavailable map and return to sign-in");
-#if RO_PLATFORM_WINDOWS
-    Require(g_refusalDialogMatched, "the native selection refusal dialog omitted the map error");
-#endif
     mode.EnterPendingSubModeForReplay();
+    CheckLoginErrorDialog(mapUnavailable);
     Require(g_windowMgr.m_loginWnd && g_windowMgr.m_loginWnd->m_show
             && g_windowMgr.GetLoginStatus() == mapUnavailable,
         "the unavailable-map refusal was lost after returning to sign-in");
@@ -3601,9 +3528,6 @@ void LoginCharacterRefusalReplay()
     LoginModeReplayAccess mode;
     LoginModeReplayAccess::SetConnected(mode, true);
     constexpr auto refusalReason = "Character server denied entry. Sign in again to retry.";
-#if RO_PLATFORM_WINDOWS
-    RefusalDialogProbe dialogProbe(refusalReason);
-#endif
     const std::vector<u8> packet{0x6c, 0x00, 0x00};
     peer.Send(packet);
     const auto receiveDeadline = Clock::now() + kTimeout;
@@ -3620,15 +3544,13 @@ void LoginCharacterRefusalReplay()
         "0x006C refusal did not schedule return to Login");
     Require(!LoginModeReplayAccess::IsConnected(mode), "0x006C refusal did not clear char-server connected state");
     Require(!connection->IsOpen(), "0x006C refusal did not close the active char-server connection");
-#if RO_PLATFORM_WINDOWS
-    Require(g_refusalDialogMatched, "the native 0x006C dialog omitted the denial and acknowledgement");
-#endif
     mode.EnterPendingSubModeForReplay();
+    CheckLoginErrorDialog(refusalReason);
     Require(g_windowMgr.m_loginWnd && g_windowMgr.m_loginWnd->m_show
             && g_windowMgr.GetLoginStatus() == refusalReason,
         "0x006C retry did not open sign-in with the refusal reason");
     g_windowMgr.RemoveAllWindows();
-    std::cout << "{\"case_id\":\"login_character_refusal\",\"contract_id\":\"PK44.CHAR-LIST-ENTRY\",\"fixture_id\":\"PK44-006c-refuse-enter-selected-source\",\"production_entry\":\"CRagConnection::RecvPacket -> CLoginMode::PollNetwork -> OnRefuseChar -> ShowLoginErrorDialog -> Disconnect -> Login\",\"input_frame_hex\":\"" << Hex(packet) << "\",\"frame_length\":3,\"result\":0,\"status\":\"Character server denied entry. Sign in again to retry.\",\"connected_state_cleared\":true,\"returns_to_login\":true,\"connection_closed\":true,\"native_dialog_controls_verified\":" << (RO_PLATFORM_WINDOWS ? "true" : "false") << ",\"outcome\":\"PASS\"}\n";
+    std::cout << "{\"case_id\":\"login_character_refusal\",\"contract_id\":\"PK44.CHAR-LIST-ENTRY\",\"fixture_id\":\"PK44-006c-refuse-enter-selected-source\",\"production_entry\":\"CRagConnection::RecvPacket -> CLoginMode::PollNetwork -> OnRefuseChar -> ShowLoginErrorDialog -> Disconnect -> Login\",\"input_frame_hex\":\"" << Hex(packet) << "\",\"frame_length\":3,\"result\":0,\"status\":\"Character server denied entry. Sign in again to retry.\",\"connected_state_cleared\":true,\"returns_to_login\":true,\"connection_closed\":true,\"client_dialog_controls_verified\":true,\"outcome\":\"PASS\"}\n";
 }
 
 enum class ZoneEntryFixture { Selected, PacketVer22, LegacyCompact, LegacyPadded };
@@ -3700,6 +3622,26 @@ void LoginZoneServerNotificationReplay(ZoneEntryFixture fixture = ZoneEntryFixtu
     g_session.m_guildWindow.id = 99;
     g_session.m_guildWindow.loaded = true;
     g_session.m_guildWindow.name = "stale-window";
+    const auto oldFriends = g_session.m_friendList;
+    const auto oldParty = g_session.m_partyList;
+    const auto oldPartyName = g_session.m_partyName;
+    auto socialFlags = std::tie(g_session.m_amIPartyMaster, g_session.m_partyExpShare,
+        g_session.m_itemDivType, g_session.m_itemCollectType, g_session.m_partyBookingRegistrationPending);
+    const std::tuple<bool, bool, bool, bool, bool> oldFlags = socialFlags;
+    FRIEND_INFO stale{};
+    stale.AID = 101;
+    stale.GID = 102;
+    stale.characterName = "Previous";
+    stale.partyPositionValid = true;
+    g_session.m_friendList = {stale};
+    g_session.m_partyList = {stale};
+    g_session.m_partyName = "Previous Party";
+    socialFlags = std::make_tuple(true, true, true, true, true);
+    // Map changes invalidate markers only. Selection must clear the full roster.
+    g_session.InvalidatePartyPositions();
+    Require(g_session.GetNumParty() == 1 && g_session.GetNumFriend() == 1
+        && !g_session.GetPartyList().front().partyPositionValid, "map change lost social rosters");
+    const auto oldPositionRevision = g_session.GetPartyPositionRevision();
 
     peer.Send(packet);
     const auto receiveDeadline = Clock::now() + kTimeout;
@@ -3711,6 +3653,10 @@ void LoginZoneServerNotificationReplay(ZoneEntryFixture fixture = ZoneEntryFixtu
     }
     Require(g_session.m_gid == 0x10203040u && std::string(g_session.m_curMap) == "prontera",
         "0x0071 character ID or map extension parsing differs from the selected-source fixture");
+    Require(!g_session.GetNumFriend() && !g_session.GetNumParty() && g_session.m_partyName.empty()
+        && socialFlags == std::make_tuple(false, false, false, false, false)
+        && g_session.GetPartyPositionRevision() != oldPositionRevision,
+        "new character inherited friend, party or booking state");
     Require(g_session.m_playerFont == 0, "new character inherited the previous character's font");
     Require(LoginModeReplayAccess::ZoneEndpointMatches(mode, zonePort),
         "0x0071 zone IP or port conversion differs from selected-source wire bytes");
@@ -3818,9 +3764,6 @@ void LoginZoneServerNotificationReplay(ZoneEntryFixture fixture = ZoneEntryFixtu
     };
     for (const auto& sample : failures) {
         if (sample.opcode == 0x74 && !legacy) continue;
-#if RO_PLATFORM_WINDOWS
-        RefusalDialogProbe dialogProbe(sample.expected);
-#endif
         LoginModeReplayAccess attempt;
         attempt.ConnectToZoneForReplay(zonePort);
         Require(attempt.WaitingForZoneEntry() && connection->IsOpen(), "zone failure fixture did not start entry");
@@ -3875,10 +3818,8 @@ void LoginZoneServerNotificationReplay(ZoneEntryFixture fixture = ZoneEntryFixtu
             && g_windowMgr.GetLoginStatus() == sample.expected
             && g_modeMgr.GetOperationGeneration() == oldModeManager.GetOperationGeneration(),
             "unsuccessful zone entry did not return to sign-in with a map-specific status");
-#if RO_PLATFORM_WINDOWS
-        Require(g_refusalDialogMatched, "native world-entry dialog did not display its failure reason");
-#endif
         attempt.EnterPendingSubModeForReplay();
+        CheckLoginErrorDialog(sample.expected);
         Require(g_windowMgr.GetLoginStatus() == sample.expected,
             "entering sign-in discarded the world-entry failure status");
     }
@@ -3939,6 +3880,10 @@ void LoginZoneServerNotificationReplay(ZoneEntryFixture fixture = ZoneEntryFixtu
     std::memcpy(g_session.m_curMap, oldMap, sizeof(oldMap));
     g_session.m_localGuild = oldLocalGuild;
     g_session.m_guildWindow = oldGuildWindow;
+    g_session.m_friendList = oldFriends;
+    g_session.m_partyList = oldParty;
+    g_session.m_partyName = oldPartyName;
+    socialFlags = oldFlags;
     g_windowMgr.RemoveAllWindows();
     std::cout << "{\"case_id\":\"login_zone_entry_selected\",\"contract_id\":\"PK46.02\",\"captured_packet_hex\":\""
         << Hex(request) << "\",\"accept_enter_opcode\":\"" << (legacy ? "0073" : "02eb")
@@ -4001,18 +3946,13 @@ void LoginCharacterDeletionReplay()
         mode.EnterPendingSubModeForReplay();
         Require(peer.ReceiveExact(expectedRefusalRequest.size()) == expectedRefusalRequest,
             "deletion refusal retry sent a different character or key");
-#if RO_PLATFORM_WINDOWS
-        RefusalDialogProbe dialogProbe(refusal.message);
-#endif
         deliver({0x70, 0, refusal.code}, CLoginMode::LoginSubMode_CharSelect);
         Require(!mode.m_pendingDeleteCharGid && mode.GetCharCount() == 2
                 && mode.NextSubMode() == CLoginMode::LoginSubMode_CharSelect
                 && g_windowMgr.GetLoginStatus() == refusal.message,
             "deletion refusal changed the roster or reported the wrong reason");
-#if RO_PLATFORM_WINDOWS
-        Require(g_refusalDialogMatched, "native 0x0070 dialogue omitted the denial and acknowledgement");
-#endif
         mode.EnterPendingSubModeForReplay();
+        CheckLoginErrorDialog(refusal.message);
         Require(g_windowMgr.m_selectCharWnd && g_windowMgr.m_selectCharWnd->GetSelectedSlotNumber() == 2
                 && g_windowMgr.GetLoginStatus() == refusal.message && connection->IsOpen(),
             "character selection lost the attempted slot or failed to keep the refusal reason");
@@ -4084,13 +4024,8 @@ void LoginScheduledDeletionReplay()
     const auto refusal = [&](u8 opcode, u8 result, const char* expected) {
         std::vector<u8> bytes{opcode, 8, 0x78, 0x56, 0x34, 0x12, result, 0, 0, 0};
         if (opcode == 0x28) bytes.resize(14, 0);
-#if RO_PLATFORM_WINDOWS
-        RefusalDialogProbe dialog(expected);
-#endif
         reply(bytes, expected);
-#if RO_PLATFORM_WINDOWS
-        Require(g_refusalDialogMatched, "scheduled deletion refusal did not appear in the native dialog");
-#endif
+        CheckLoginErrorDialog(expected);
         Require(mode.GetCharCount() == 1 && connection->IsOpen(),
             "scheduled deletion denial changed the roster or closed the connection");
     };
@@ -4185,9 +4120,6 @@ void LoginCharacterCreationRefusalReplay()
         mode.ExpectCreationReplyForReplay(7);
         LoginModeReplayAccess::SetConnected(mode, true);
         LoginModeReplayAccess::SetStatus(mode, "Login: awaiting replay packet.");
-#if RO_PLATFORM_WINDOWS
-        RefusalDialogProbe dialogProbe(sample.expected);
-#endif
         peer.Send(packet);
         const auto receiveDeadline = Clock::now() + kTimeout;
         while (g_windowMgr.GetLoginStatus() != sample.expected && Clock::now() < receiveDeadline) {
@@ -4200,10 +4132,8 @@ void LoginCharacterCreationRefusalReplay()
         Require(message == sample.expected, "0x006E result message differs from selected source meanings or unknown fallback");
         Require(mode.NextSubMode() == CLoginMode::LoginSubMode_CharSelect,
             "0x006E refusal did not return to character selection");
-#if RO_PLATFORM_WINDOWS
-        Require(g_refusalDialogMatched, "the native 0x006E dialog omitted the reason or acknowledgement");
-#endif
         mode.EnterPendingSubModeForReplay();
+        CheckLoginErrorDialog(sample.expected);
         Require(g_windowMgr.m_selectCharWnd && g_windowMgr.m_selectCharWnd->GetSelectedSlotNumber() == 7
                 && g_windowMgr.GetLoginStatus() == sample.expected && connection->IsOpen() && mode.GetCharCount() == 0,
             "0x006E changed the character list or lost the failed slot and refusal reason");
@@ -4235,8 +4165,7 @@ void LoginCharacterCreationRefusalReplay()
         if (index != 0) std::cout << ",";
         std::cout << "\"" << JsonEscape(messages[index]) << "\"";
     }
-    std::cout << "],\"production_framing_dispatch\":true,\"all_results_return_to_char_select\":true,\"native_dialog_controls_verified\":"
-        << (RO_PLATFORM_WINDOWS ? "true" : "false") << ",\"outcome\":\"PASS\"}\n";
+    std::cout << "],\"production_framing_dispatch\":true,\"all_results_return_to_char_select\":true,\"client_dialog_controls_verified\":true,\"outcome\":\"PASS\"}\n";
 }
 
 void LoginPasswordHashChallengeReplay()
@@ -8914,6 +8843,82 @@ void MapMovementProductionSendReplay(bool legacy = false)
         ReplayPumpHeldMoveAt(mode, firstAttempt + 2002u);
         Require(SelectSocket(heldPeer.peer.value, true, false, std::chrono::milliseconds(20)) == 0,
             "held movement resent an acknowledged destination");
+        const auto expectWalk = [&](int x, int y) {
+            const auto frame = heldPeer.ReceiveExact(frameSize);
+            const auto* dst = frame.data() + destinationOffset;
+            Require(frame[0] == opcode && ((dst[0] << 2) | (dst[1] >> 6)) == x
+                && (((dst[1] & 63) << 4) | (dst[2] >> 4)) == y, "unexpected ground waypoint");
+        };
+        const auto expectNoWalk = [&] {
+            Require(SelectSocket(heldPeer.peer.value, true, false, std::chrono::milliseconds(20)) == 0,
+                "unexpected extra waypoint request");
+        };
+        const auto click = [&](int x, int y, u32 tick) {
+            mode.m_isLeftButtonHeld = mode.m_hasHeldMoveTarget = 1;
+            mode.m_heldMoveTargetCellX = x;
+            mode.m_heldMoveTargetCellY = y;
+            ReplayPumpHeldMoveAt(mode, tick);
+            mode.SendMsg(CGameMode::GameMsg_LButtonUp, 0, 0, 0);
+        };
+        const auto acknowledge = [&](int x, int y) {
+            player.m_isWaitingMoveAck = 0;
+            player.m_isMoving = 1;
+            player.m_moveDestX = g_session.m_playerPosX = x;
+            player.m_moveDestY = g_session.m_playerPosY = y;
+        };
+        mode.SendMsg(CGameMode::GameMsg_LButtonUp, 0, 0, 0);
+        click(37, 20, 3000);
+        expectWalk(37, 20);
+        Require(!mode.m_groundWalk, "clear 17-cell walk unexpectedly split");
+        acknowledge(37, 20);
+        player.m_isMoving = 0;
+        g_session.m_playerPosX = 20;
+        click(60, 20, 4000);
+        expectWalk(32, 20);
+        ReplayPumpHeldMoveAt(mode, 4100);
+        expectNoWalk();
+        acknowledge(32, 20);
+        ReplayPumpHeldMoveAt(mode, 4200);
+        expectNoWalk(); // Acknowledged destination is not the current tile.
+        mode.GetClientCoor(31, 20, player.m_pos.x, player.m_pos.z);
+        ReplayPumpHeldMoveAt(mode, 5000);
+        expectWalk(43, 20);
+        acknowledge(43, 20);
+        mode.GetClientCoor(43, 20, player.m_pos.x, player.m_pos.z);
+        player.m_isMoving = 0;
+        ReplayPumpHeldMoveAt(mode, 6500);
+        expectWalk(60, 20);
+        Require(!mode.m_groundWalk, "finished route retained automatic movement");
+
+        // Change direction before the last request has been acknowledged.
+        click(43, 58, 6550);
+        expectNoWalk();
+        acknowledge(60, 20);
+        ReplayPumpHeldMoveAt(mode, 6600);
+        expectWalk(43, 32);
+        acknowledge(43, 32);
+        mode.GetClientCoor(43, 24, player.m_pos.x, player.m_pos.z);
+        click(40, 23, 7200);
+        expectWalk(40, 23);
+        acknowledge(40, 23);
+        ReplayPumpHeldMoveAt(mode, 9000);
+        expectNoWalk();
+        Require(!mode.m_groundWalk, "retarget left the old route active");
+
+        player.m_isMoving = 0;
+        mode.GetClientCoor(20, 20, player.m_pos.x, player.m_pos.z);
+        g_session.m_playerPosX = g_session.m_playerPosY = 20;
+        world.ApplyMapCellType(28, 20, 1);
+        click(36, 20, 10000);
+        Require(mode.m_groundWalk && mode.m_groundWalk->goalX == 36,
+            "obstructed 16-cell walk not segmented");
+        expectWalk(mode.m_groundWalk->waypointX, mode.m_groundWalk->waypointY);
+        world.ApplyMapCellType(28, 20, 0);
+        ReplayPumpHeldMoveAt(mode, 11001);
+        expectNoWalk();
+        Require(!mode.m_groundWalk, "unacknowledged waypoint retried after release");
+        player.m_moveDestX = player.m_moveDestY = -1;
+        mode.SendMsg(CGameMode::GameMsg_LButtonUp, 0, 0, 0);
         connection->Disconnect();
     }
     mode.m_isLeftButtonHeld = 0;
@@ -11566,6 +11571,7 @@ void MailSendProductionReplay()
 
 bool ReplaySendMapLoadEndAckPacket();
 void ReplayAdvanceMapLoading(CGameMode& mode, u32 now);
+void ReplaySyncBootstrapActors(CGameMode& mode);
 
 void MailResultProductionReceiveReplay()
 {
@@ -16883,6 +16889,7 @@ void SelectedLocalMovementReplay()
     mode.m_lastMoveRequestCellX = 5;
     mode.m_lastMoveRequestCellY = 3;
     mode.m_lastMoveRequestTick = GetTickCount();
+    mode.m_groundWalk = CGameMode::GroundWalk{21, 3, 5, 3};
     const std::vector<u8> stop{0x88, 0, 1, 0, 0x10, 0, 2, 0, 3, 0};
     auto invalidStop = stop;
     invalidStop[6] = invalidStop[7] = 0xff;
@@ -16892,10 +16899,10 @@ void SelectedLocalMovementReplay()
     auto unknownStop = stop;
     unknownStop[2] = 2;
     receive(unknownStop);
-    Require(mode.m_runtimeActors.empty() && player.m_isMoving,
+    Require(mode.m_runtimeActors.empty() && player.m_isMoving && mode.m_groundWalk,
         "correction for an absent actor created a placeholder or stopped the player");
     receive(stop);
-    Require(!player.m_isWaitingMoveAck && !player.m_isMoving && !player.m_isSitting
+    Require(!mode.m_groundWalk && !player.m_isWaitingMoveAck && !player.m_isMoving && !player.m_isSitting
             && player.m_path.m_cells.empty() && player.m_moveDestX == 2 && player.m_moveDestY == 3
             && g_session.m_playerPosX == 2 && mode.m_lastMoveRequestCellX == -1
             && mode.m_lastMoveRequestCellY == -1 && !mode.m_lastMoveRequestTick,
@@ -17229,6 +17236,9 @@ void SelectedActorWalkingAndRemovalReplay()
         const auto source = actor->m_moveStartPos;
         const auto destination = actor->m_moveEndPos;
         float previousX = actor->m_pos.x;
+        ReplaySyncBootstrapActors(mode);
+        Require(actor->m_moveDestX == 5 && actor->m_moveEndPos.x == destination.x
+            && actor->m_pos.x == previousX, "map loading rewrote an incoming walk");
         for (const u32 elapsed : {75u, 225u, 375u}) {
             g_session.SetServerTime(moveTick + elapsed + 72u);
             actor->ProcessState();
@@ -17244,6 +17254,33 @@ void SelectedActorWalkingAndRemovalReplay()
         Require(!actor->m_isMoving && actor->m_stateId == 0
             && actor->m_pos.x == destination.x && actor->m_pos.z == destination.z,
             "02EC actor did not settle at its destination on arrival");
+
+        // A monster starts walking while the loading screen is waiting for
+        // spawns. Its registered cell is still (5,3), destination (8,3).
+        actor->m_isPc = 0;
+        actor->m_job = 1141;
+        g_session.SetServerTime(4096u + 72u);
+        receive({0x86,0,0x89,0x67,0x45,0x23, 1,0x40,0x30,0x20,3,0x88, 0,0x10,0,0});
+        Require(actor->m_isMoving && actor->m_moveDestX == 8 && mode.m_actorPosList.at(gid).x == 5,
+            "monster movement fixture did not register its source cell");
+        g_session.SetServerTime(4096u + 72u + 200u);
+        actor->ProcessState();
+        const auto midWalk = actor->m_pos;
+        ReplaySyncBootstrapActors(mode);
+        Require(actor->m_pos.x == midWalk.x && actor->m_moveDestX == 8
+                && actor->m_moveEndPos.x == 35.0f, "map loading rewound a moving monster");
+        g_session.SetServerTime(4096u + 72u + 500u);
+        actor->ProcessState();
+        Require(!actor->m_isMoving && actor->m_pos.x == 35.0f && actor->m_pos.z == -15.0f,
+            "monster snapped to the registered start at the end of its walk");
+        g_session.SetServerTime(4864u + 72u);
+        receive({0x86,0,0x89,0x67,0x45,0x23, 2,0,0x30,0x14,3,0x88, 0,0x13,0,0});
+        Require(actor->m_isMoving && actor->m_pos.x == 35.0f && actor->m_moveDestX == 5,
+            "next monster walk jumped from the previous endpoint");
+        g_session.SetServerTime(4864u + 72u + 500u);
+        actor->ProcessState();
+        Require(!actor->m_isMoving && actor->m_pos.x == destination.x && actor->m_pos.z == destination.z,
+            "return walk did not finish on the original cell");
     }
 
     auto staleWalk = walk;
@@ -17685,6 +17722,17 @@ void PairedLoginServicesReplay(std::string_view date, std::string_view port, boo
         << ",\"world_handoff\":" << (enterWorld ? "true" : "false") << ",\"outcome\":\"PASS\"}\n";
 }
 
+void TradePacketReplays()
+{
+    TradeRequestProductionSendReplay();
+    TradeLockProductionSendReplay();
+    TradeAcceptDeclineProductionSendReplay();
+    TradeCommitProductionSendReplay();
+    TradeCancelProductionSendReplay();
+    TradeNegativePeerOfferReplay();
+    TradeAddItemProductionSendReplay();
+}
+
 int main(int argc,char** argv){try{
 #if RO_ENABLE_QT6_UI
     qputenv("QT_QPA_PLATFORM","offscreen");
@@ -17833,6 +17881,7 @@ int main(int argc,char** argv){try{
     if(argc>1 && std::string(argv[1])=="--standing-resurrection-only") {StandingResurrectionReplay();CConnection::Cleanup();return 0;}
     if (argc > 1 && std::string_view(argv[1]) == "--selected-movement-only") {
         SelectedLocalMovementReplay();
+        SelectedActorWalkingAndRemovalReplay();
         CConnection::Cleanup();
         return 0;
     }
@@ -17907,6 +17956,17 @@ int main(int argc,char** argv){try{
     if(argc>1 && std::string(argv[1])=="--login-notify-error-only") { LoginNotifyErrorReplay();CConnection::Cleanup();return 0; }
     if(argc>1 && std::string(argv[1])=="--guild-member-presence-only") { GuildMemberLoginNoticeReplay();CConnection::Cleanup();return 0; }
     if(argc>1 && std::string(argv[1])=="--guild-join-presence-only") { GuildJoinPresenceReplay();CConnection::Cleanup();return 0; }
+    if (argc > 1 && std::string_view(argv[1]) == "--trade-only") {
+        TradePacketReplays();
+        CConnection::Cleanup();
+        return 0;
+    }
+    if (argc > 1 && std::string_view(argv[1]) == "--npc-shop-only") {
+        NpcShopTransactionReplay();
+        NpcShopConnectionLossReplay();
+        CConnection::Cleanup();
+        return 0;
+    }
     if(argc>1 && std::string(argv[1])=="--npc-dialogue-actions-only") { NpcDialogueActionsReplay();CConnection::Cleanup();return 0; }
     if(argc>1 && std::string(argv[1])=="--guild-departure-only") { GuildDepartureReplay();CConnection::Cleanup();return 0; }
 #if RO_ENABLE_QT6_UI
@@ -17982,13 +18042,7 @@ int main(int argc,char** argv){try{
         GuildInfoRefreshProductionSendReplay();
     GuildInviteProductionSendReplay();
     RejectWhisperProductionSendReplay();
-    TradeRequestProductionSendReplay();
-    TradeLockProductionSendReplay();
-    TradeAcceptDeclineProductionSendReplay();
-    TradeCommitProductionSendReplay();
-    TradeCancelProductionSendReplay();
-    TradeNegativePeerOfferReplay();
-    TradeAddItemProductionSendReplay();
+    TradePacketReplays();
     WarpSkillSelectionProductionSendReplay();
     CloseVendingProductionSendReplay();
     VendingPurchaseProductionSendReplay();

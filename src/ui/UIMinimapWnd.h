@@ -65,7 +65,7 @@ public:
     void StoreInfo() override;
     void DrawToHdc(HDC hdc, int drawX, int drawY);
     bool HasLoadedMinimap() const;
-    bool GetDisplayDataForQt(DisplayData* outData) const;
+    bool GetDisplayDataForQt(DisplayData* outData, bool requireBitmap = false) const;
     bool BuildQtMinimapImage(QImage* outImage) const;
     bool BuildOverlayImageForRenderer(QImage* outImage) const;
 

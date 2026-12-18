@@ -3,6 +3,9 @@
 #include <array>
 
 namespace equipmentLayout {
+struct Appearance {
+    int job, hair, lower, middle, upper, hairColor, clothesColor, sex;
+};
 inline constexpr int width = 624;
 inline constexpr int miniHeight = 17;
 inline constexpr int headerHeight = 33;

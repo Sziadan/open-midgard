@@ -3881,8 +3881,11 @@ bool UIWindowMgr::HasNativePopupAtPoint(int x,int y) const
         && HitTestWindow(x, y) == m_skillSelectWnd) return true;
     const UIWindow* windows[]={m_itemInfoWnd,m_cardInfoWnd,m_itemCollectionWnd,m_skillDescribeWnd,m_chatRoomMenuWnd};
     for(const auto* w:windows)if(w&&w->m_show&&x>=w->m_x&&y>=w->m_y&&x<w->m_x+w->m_w&&y<w->m_y+w->m_h)return true;
-    if (m_auctionWnd || m_homunInfoWnd || m_merInfoWnd || m_homunSkillListWnd || m_merSkillListWnd) {
+    if (m_auctionWnd || m_homunInfoWnd || m_merInfoWnd || m_homunSkillListWnd || m_merSkillListWnd
+        || m_itemShopWnd || m_itemPurchaseWnd || m_itemSellWnd || m_chooseSellBuyWnd) {
         for (const auto* hit = HitTestWindow(x, y); hit; hit = hit->m_parent) {
+            if (hit == m_itemShopWnd || hit == m_itemPurchaseWnd || hit == m_itemSellWnd
+                || hit == m_chooseSellBuyWnd) return true;
             if (hit == m_auctionWnd || hit == m_homunInfoWnd || hit == m_merInfoWnd
                 || hit == m_homunSkillListWnd || hit == m_merSkillListWnd) return true;
         }

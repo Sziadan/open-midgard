@@ -1,5 +1,7 @@
 #pragma once
 #include "Types.h"
+#include "CursorSnap.h"
+#include "VisualFrameClock.h"
 #include "companion_ai/CompanionAiTypes.h"
 #include "res/Sprite.h"
 #include "res/ActRes.h"
@@ -14,6 +16,9 @@
 class CGameObject;
 class CGameActor;
 
+void StageNonPcSpriteFiles(int job);
+void StageRemoteWeaponFiles(const CGameActor& actor);
+void StageGroundItemFiles(const std::string& resourceName);
 bool ResolveNonPcSpritePaths(int job, char (&actPath)[MAX_PATH], char (&sprPath)[MAX_PATH]);
 inline constexpr int kMvpTombJob = 565;
 
@@ -266,6 +271,7 @@ private:
     int m_scopeSize = 1;
     float m_rot = 0.0f;
     float m_rotSpeed = 0.0f;
+    ro::visual::FrameClock m_rotationClock;
 };
 
 class CGameActor : public CAbleToMakeEffect {
@@ -559,6 +565,7 @@ public:
     int m_billboardAnchorX;
     int m_billboardAnchorY;
     tagRECT m_billboardOpaqueBounds;
+    ro::visual::AuraClock m_auraClock;
     CTexture* m_assumptioAuraTextures[5]{};
     tagRECT m_assumptioAuraBounds[5]{};
     int m_assumptioAuraWidth = 0;
@@ -733,7 +740,23 @@ public:
     bool EnsureBillboardTexture();
     void InvalidateBillboard();
     void TriggerDropAnimation();
+    void StageGroundSpriteFiles() const;
 
+    struct ScreenProjection {
+        bool valid = false;
+        unsigned frame;
+        matrix view;
+        vector3d position;
+        int offsetX, offsetY, width, height, anchorX, anchorY;
+        float hpc, vpc, screenScale;
+        tagRECT opaque, rect;
+        ro::cursor::PickRect pick;
+        int centerX;
+        float depth;
+    };
+    mutable ScreenProjection m_projection{};
+    std::string m_resolvedName;
+    unsigned long long m_resourceGeneration = 0;
     std::string m_itemName;
     std::string m_resourceName;
     u32 m_aid;

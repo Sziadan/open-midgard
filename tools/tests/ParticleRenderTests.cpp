@@ -150,7 +150,8 @@ struct RPFace {
     float alphaSortKey=0;
     static void DrawPri(RPFace*,SilentRenderDevice&);
 };
-struct SilentDraw { RPFace face; int depthTest,depthWrite,alphaTest,alphaRef,srcBlend,destBlend,multiTextureMode; CTexture* bound; };
+constexpr int D3DRENDERSTATE_FOGCOLOR = 31;
+struct SilentDraw { RPFace face; int depthTest,depthWrite,alphaTest,alphaRef,srcBlend,destBlend,multiTextureMode; CTexture* bound; int fogColor; };
 struct SilentRenderDevice {
     int states[32]{};
     CTexture* bound=nullptr;
@@ -172,15 +173,16 @@ void RPFace::DrawPri(RPFace* face,SilentRenderDevice& device){
         device.states[D3DRENDERSTATE_ZENABLE],device.states[D3DRENDERSTATE_ZWRITEENABLE],
         device.states[D3DRENDERSTATE_ALPHATESTENABLE],device.states[D3DRENDERSTATE_ALPHAREF],
         device.states[D3DRENDERSTATE_SRCBLEND],device.states[D3DRENDERSTATE_DESTBLEND],
-        device.multiTextureMode,device.bound});
+        device.multiTextureMode,device.bound,device.states[D3DRENDERSTATE_FOGCOLOR]});
 }
 int fogCalls=0;
-void ApplyFogToVertices(tlvertex3d*,int,bool,int){++fogCalls;}
+struct FogPara { int color = 0; };
+void ApplyFogToVertices(tlvertex3d*,int,bool,FogPara){++fogCalls;}
 struct SilentRenderer {
     int m_width=640,m_height=480,m_xoffset=320,m_yoffset=240,m_halfWidth=320,m_halfHeight=240;
     float m_hpc=700,m_vpc=700;
     std::list<RPFace> pool;
-    bool m_isFoggy=false;int m_fogPara=0;
+    bool m_isFoggy=false;FogPara m_fogPara{};
     SilentRenderDevice* m_renderDevice=&silentDevice;
     std::vector<RPFace*> m_rpAlphaOPList,m_rpLMGroundList,m_rpLMLightList,m_rpFaceList;
     std::vector<std::pair<float,RPFace*>> m_rpAlphaDepthList,m_rpAlphaList,m_rpAlphaNoDepthList;
@@ -1550,7 +1552,14 @@ int main() {
         auto* far=makeFace(0.1f,0.3f,0.9f,&farTex);
         clearQueues();g_renderer.AddReferenceEffectTriangle(face,0x101);g_renderer.AddReferenceEffectTriangle(far,0x101);
         g_renderer.AddReferenceEffectTriangle(face,0x103);g_renderer.AddReferenceEffectTriangle(far,0x103);
+        g_renderer.m_isFoggy = true;
+        g_renderer.m_fogPara.color = silentDevice.states[D3DRENDERSTATE_FOGCOLOR] = 0xaabbcc;
         g_renderer.FlushEffectDepthLists();
+        check(silentDevice.draws.size() == 4 && silentDevice.draws[0].fogColor == 0xaabbcc
+            && silentDevice.draws[2].fogColor == 0 && silentDevice.draws[3].fogColor == 0
+            && silentDevice.states[D3DRENDERSTATE_FOGCOLOR] == 0xaabbcc,
+            "emissive draws fade to black and restore map fog for normal alpha");
+        g_renderer.m_isFoggy = false;
         check(silentDevice.draws.size()==4 && silentDevice.draws[0].bound==&farTex && silentDevice.draws[1].bound==&nearTex
             && silentDevice.draws[2].bound==&farTex,"depth-writing alpha and emissive passes sort independently back-to-front");
         check(silentDevice.draws[0].depthWrite==1 && silentDevice.draws[0].depthTest==1 && silentDevice.draws[0].srcBlend==5 && silentDevice.draws[0].destBlend==6

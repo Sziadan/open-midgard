@@ -35,7 +35,11 @@ public:
         std::string title;
         int skillId = 0;
         std::string name;
-        std::vector<std::string> detailLines;
+        int level = 0;
+        int maxLevel = 0;
+        int spCost = 0;
+        int range = 0;
+        bool passive = false;
         std::string description;
         int descriptionX = 0;
         int descriptionY = 0;
@@ -80,6 +84,9 @@ private:
     std::string BuildDescriptionText() const;
 
     PLAYER_SKILL_INFO m_skillInfo;
+    std::string m_description;
+    std::string m_plainDescription;
+    int m_contentHeight = 0;
     bool m_hasSkill;
     bool m_closeHovered;
     bool m_closePressed;

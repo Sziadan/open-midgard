@@ -6,6 +6,7 @@
 #include "audio/Audio.h"
 #include "DebugLog.h"
 #include "core/Timer.h"
+#include "core/AssetReadAhead.h"
 #include "gamemode/GameMode.h"
 #include "gamemode/View.h"
 #include "gamemode/Mode.h"
@@ -23,6 +24,7 @@
 #include <cctype>
 #include <cmath>
 #include <cstdint>
+#include <cstring>
 #include <string>
 #include <vector>
 #include <map>
@@ -212,6 +214,7 @@ CSprRes* GetDamageCountSprite()
     static bool attemptedLoad = false;
     if (!attemptedLoad) {
         attemptedLoad = true;
+        if (!g_resMgr.IsLoaded(kDamageNumberActPath)) AssetReadAhead::requestLooseFile(kDamageNumberActPath);
         sprite = g_resMgr.GetAs<CSprRes>(kDamageNumberSpritePath);
         if (!sprite) {
             DbgError("[MsgEffect] Failed to load damage number sprite '%s'\n", kDamageNumberSpritePath);
@@ -240,6 +243,7 @@ CSprRes* GetMissEffectSprite()
     static bool attemptedLoad = false;
     if (!attemptedLoad) {
         attemptedLoad = true;
+        if (!g_resMgr.IsLoaded(kMissEffectActPath)) AssetReadAhead::requestLooseFile(kMissEffectActPath);
         sprite = g_resMgr.GetAs<CSprRes>(kMissEffectSpritePath);
         if (!sprite) {
             DbgError("[MsgEffect] Failed to load miss effect sprite '%s'\n", kMissEffectSpritePath);
@@ -629,6 +633,7 @@ CTexture* GetOrCreateDigitClipTexture(CSprRes* sprite, const SprImg* image)
         delete texture;
         return nullptr;
     }
+    std::memcpy(texture->m_texName, "__world_sprite__message", sizeof("__world_sprite__message"));
     texture->Update(0,
         0,
         image->width,
@@ -684,6 +689,7 @@ CTexture* GetOrCreateSpriteClipTexture(CSprRes* sprite, const SprImg* image)
         delete texture;
         return nullptr;
     }
+    std::memcpy(texture->m_texName, "__world_sprite__message", sizeof("__world_sprite__message"));
     texture->Update(0,
         0,
         image->width,
@@ -1996,10 +2002,11 @@ u8 CMsgEffect::OnProcess()
         stateCount = OverheadAnimationPosition(elapsedMs, act ? act->GetDelay(m_spriteActionIndex) : 4.0f);
     }
     switch (m_msgEffectType) {
-    case 12:
+    case 11: // Angelus
+    case 12: // Signum Crucis
         if (m_masterActor) {
             m_pos = m_masterActor->m_pos;
-            m_pos.y -= 20.0f;
+            m_pos.y -= m_msgEffectType == 11 ? 15.0f : 20.0f;
             if (static_cast<int>(stateCount) % 34 == 0) {
                 m_masterActor->SendMsg(nullptr, 77, 0, 0, 0);
             }
@@ -2151,7 +2158,6 @@ u8 CMsgEffect::OnProcess()
     case 8:
     case 9:
     case 10:
-    case 11:
         if (m_masterActor) {
             m_pos = m_masterActor->m_pos;
             m_orgPos = m_pos;
@@ -2225,6 +2231,12 @@ bool CMsgEffect::ProcessOwnerMessage(CGameObject* sender, int msg)
 {
     if (msg == 50) {
         m_masterActor = dynamic_cast<CGameActor*>(sender);
+        // Ref CMsgEffect::SendMsg(50): these are invisible status timers.
+        // Their cast animations are separate effects.
+        if (m_msgEffectType == 11 || m_msgEffectType == 12) {
+            m_spriteMotionIndex = 1;
+            m_isVisible = 0;
+        }
         m_followInitialized = 0;
         m_followRenderInitialized = 0;
         m_followRenderTick = timeGetTime();
@@ -2346,8 +2358,14 @@ void CMsgEffect::Render(matrix* viewMatrix)
         return;
     }
 
+    // Effects tick before actors move. Sample the owner at draw time so
+    // normal emotes follow even on frames between simulation steps.
+    const bool worldEmotion = m_msgEffectType == 1
+        && !(m_masterActor && m_masterActor->m_chatProhibitEffect == this);
+    const vector3d position = worldEmotion && m_masterActor
+        ? EmotionWorldPosition(*m_masterActor) : m_pos;
     tlvertex3d projected{};
-    if (!ProjectMsgEffectPoint(*viewMatrix, m_pos, &projected)) {
+    if (!ProjectMsgEffectPoint(*viewMatrix, position, &projected)) {
         return;
     }
 
@@ -2363,9 +2381,6 @@ void CMsgEffect::Render(matrix* viewMatrix)
         draw.colorArgb = m_colorArgb;
         draw.alpha = m_alpha;
         draw.zoom = m_zoom;
-        // MakeEmotion uses the world position captured by effect message 14.
-        const bool worldEmotion = m_msgEffectType == 1
-            && !(m_masterActor && m_masterActor->m_chatProhibitEffect == this);
         if (!worldEmotion && m_masterActor && IsOverheadMsgEffect(m_msgEffectType)) {
             int headX=0, headTop=0;
             CGameMode* mode = g_modeMgr.GetCurrentGameMode();

@@ -4,7 +4,11 @@ RoFrame {
     titleLabel: windowCaption
     id: panel
     RoTheme { id: theme }
-    showTitle: true
+    readonly property bool inspection: kind === "equipment"
+    readonly property bool fullInspection: inspection && width > 256
+    showTitle: !inspection
+    showBody: !inspection
+    showShadow: !inspection
     property bool nativeInteractive: true
     property var info: ({})
     property string kind: ""
@@ -13,15 +17,16 @@ RoFrame {
     property alias body: content
     readonly property bool inventoryPanel: kind==="inventory"
     readonly property bool collapsed: inventoryPanel && !!info.mini
-    readonly property int titleHeight: theme.titleHeight
+    readonly property int titleHeight: fullInspection ? 33 : theme.titleHeight
     visible: !!info.visible
     width: info.width || 400; height: info.height || 420
     x: inventoryPanel ? (info.x || 0) : Math.min(info.x || 0, Math.max(0, parent.width - width))
     y: inventoryPanel ? (info.y || 0) : Math.min(info.y || 0, Math.max(0, parent.height - height))
     focus: visible
     Keys.onEscapePressed: function(event) { uiState.commerceAction(closeAction, {to: kind}); event.accepted = true }
-    RoWindowTitle { id: windowCaption; x: 8; rightInset: panel.inventoryPanel ? 40 : 24; text: panel.caption }
+    RoWindowTitle { id: windowCaption; visible: !panel.inspection; x: 8; rightInset: panel.inventoryPanel ? 40 : 24; text: panel.caption }
     MouseArea {
+        z: panel.inspection ? 2 : 0
         enabled: panel.kind!=="playerMenu"
         x: 0; y: 0; width: parent.width - (panel.inventoryPanel ? 52 : 34); height: panel.titleHeight
         property point start
@@ -35,7 +40,12 @@ RoFrame {
     }
     RoChromeButton {
         objectName: panel.inventoryPanel ? "commerceInventoryClose" : "commerceClose_"+panel.kind
-        x: parent.width-18; y: 2; width: 15; height: 13; label: "X"; titleControl: true
+        z: panel.inspection ? 2 : 0
+        x: parent.width - (panel.fullInspection ? 25 : 18)
+        y: panel.fullInspection ? 6 : 2
+        width: panel.fullInspection ? 19 : 15
+        height: panel.fullInspection ? 20 : 13
+        label: "X"; titleControl: true
         MouseArea { anchors.fill: parent; hoverEnabled: true; onEntered: parent.hovered=true; onExited: parent.hovered=false; onClicked: uiState.commerceAction(panel.closeAction, {to: panel.kind}) }
     }
     RoChromeButton {

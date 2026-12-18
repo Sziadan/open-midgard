@@ -103,6 +103,7 @@ private:
     RECT GetScrollThumbRect() const;
     unsigned long long BuildVisualStateToken() const;
 
+    std::string m_deleteLabel = "Delete";
     int m_currentTab;
     int m_selectedIndex;
     int m_viewOffset;

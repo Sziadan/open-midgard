@@ -10,8 +10,6 @@
 #include <QWheelEvent>
 #include <array>
 #include <algorithm>
-#include <functional>
-#include <vector>
 
 #if RO_PLATFORM_WINDOWS
 #include <windows.h>
@@ -59,6 +57,12 @@ void QtChatInput::setScene(QQuickWindow* window,QQuickItem* root)
     QObject::disconnect(m_focusChanged);
     m_window = window;
     m_root = root;
+    m_commerceLayer = root ? root->findChild<QQuickItem*>("commerceInputLayer") : nullptr;
+    m_guildPanel = root ? root->findChild<QQuickItem*>("guildWindowPanel") : nullptr;
+    m_cutin = root ? root->findChild<QQuickItem*>("cutinWindow") : nullptr;
+    m_chatPanel.clear();
+    for (auto& item : m_editors) item.clear();
+    for (auto& item : m_fields) item.clear();
     m_imeSession = ImeSession::Idle;
     abandonTextInput();
     if (window) {
@@ -145,31 +149,46 @@ bool QtChatInput::handle(RoNativeWindowHandle nativeWindow, RoWindowMessage msg,
     // message editors are Qt text surfaces; stealing chatHistoryPane clicks or
     // wheels would block source scrollbar arrows, paging, drag and wheel.
     const std::array<const char*,2> editors={"chatWhisperEditor","chatMessageEditor"};
-    std::vector<QQuickItem*> panels;
     const auto isCutin = [](const QQuickItem* item) { return item->property("cutinPointerInput").toBool(); };
-    std::function<void(QQuickItem*)> collect = [&](QQuickItem* item) {
-        if (!item->isVisible()) return;
-        if (item->property("nativeInteractive").toBool() || isCutin(item)) panels.push_back(item);
-        for (auto* child : item->childItems()) collect(child);
-    };
-    collect(m_root);
     auto inGuild=[&](QQuickItem* item){for(auto* parent=item;parent;parent=parent->parentItem())if(parent->isVisible() && parent->property("nativeInteractive").toBool())return true;return false;};
     const auto panelAt = [&](const QPointF& point, bool includeCutin) {
         QQuickItem* best = nullptr;
         double bestZ = -1e30;
-        for (auto* item : panels) {
-            if (!(isCutin(item) ? includeCutin : guildEnabled)
-                || !item->contains(item->mapFromScene(point))) continue;
+        const auto consider = [&](QQuickItem* item) {
+            if (!item->isVisible()) return;
+            if (!(isCutin(item) ? includeCutin : guildEnabled && item->property("nativeInteractive").toBool())
+                || !item->contains(item->mapFromScene(point))) return;
             double z = 0;
             for (auto* parent = item; parent; parent = parent->parentItem()) z += parent->z();
             if (z >= bestZ) {
                 bestZ = z;
                 best = item;
             }
+        };
+        const auto visit = [&](auto&& self, QQuickItem* item) -> void {
+            if (!item->isVisible()) return;
+            consider(item);
+            for (auto* child : item->childItems()) self(self, child);
+        };
+        if (m_commerceLayer && m_guildPanel && m_cutin) {
+            // Preserve overlay order for equal z. Read live children, visibility,
+            // transforms and z on each hit, without walking skill cards or tiles.
+            if (guildEnabled) {
+                for (auto* item : m_commerceLayer->childItems()) consider(item);
+                consider(m_guildPanel);
+            }
+            if (includeCutin) visit(visit, m_cutin.data());
+        } else if (guildEnabled || includeCutin) {
+            // Standalone scenes may place interactive regions at any depth.
+            visit(visit, m_root);
         }
         return best;
     };
-    auto editor=[&](int index) {return m_root->findChild<QQuickItem*>(editors[index]);};
+    const auto lookup = [&](QPointer<QQuickItem>& item, const char* name) {
+        if (!item) item = m_root->findChild<QQuickItem*>(name);
+        return item.data();
+    };
+    auto editor=[&](int index) {return lookup(m_editors[index], editors[index]);};
     auto focused=[&]() -> QQuickItem* {
         if(guildEnabled && inGuild(m_window->activeFocusItem()))return m_window->activeFocusItem();
         if(enabled)for(int i=0;i<2;++i)if(auto* item=editor(i);item && item->isVisible() && item->hasActiveFocus())return item;
@@ -203,7 +222,7 @@ bool QtChatInput::handle(RoNativeWindowHandle nativeWindow, RoWindowMessage msg,
     }
     const std::array<const char*,2> regions={"chatWhisperField","chatMessageField"};
     int hit=-1;
-    if(enabled && chatPointerEnabled)for(int i=0;i<2;++i)if(auto* item=m_root->findChild<QQuickItem*>(regions[i]);item && item->isVisible() && item->contains(item->mapFromScene(point)))hit=i;
+    if(enabled && chatPointerEnabled)for(int i=0;i<2;++i)if(auto* item=lookup(m_fields[i], regions[i]);item && item->isVisible() && item->contains(item->mapFromScene(point)))hit=i;
     if(panel)hit=2;
     if(msg==WM_LBUTTONDOWN || msg==WM_LBUTTONDBLCLK || msg==WM_LBUTTONUP || msg==WM_MOUSEMOVE || msg==WM_RBUTTONDOWN || msg==WM_RBUTTONUP) {
         const bool down=msg==WM_LBUTTONDOWN || msg==WM_LBUTTONDBLCLK || msg==WM_RBUTTONDOWN;
@@ -211,7 +230,7 @@ bool QtChatInput::handle(RoNativeWindowHandle nativeWindow, RoWindowMessage msg,
             if(inGuild(m_window->activeFocusItem()))m_window->activeFocusItem()->setFocus(false);
             // Header/tab/history/scrollbar/resize gestures keep the current editor focused.
             // Clicks outside the chat panel relinquish keyboard focus.
-            auto* panel=m_root->findChild<QQuickItem*>("chatWindowPanel");
+            auto* panel=lookup(m_chatPanel, "chatWindowPanel");
             if(!panel)panel=m_root;
             if(chatPointerEnabled && panel->isVisible() && panel->contains(panel->mapFromScene(point)))return false;
             for(int i=0;i<2;++i)if(auto* item=editor(i))item->setFocus(false);
@@ -241,11 +260,17 @@ bool QtChatInput::handle(RoNativeWindowHandle nativeWindow, RoWindowMessage msg,
         return true;
     }
     if(msg==WM_MOUSEWHEEL) {
-        // Chat history wheel scrolling is native-owned. Only guild panels keep
-        // a Qt wheel surface here.
+        // Resolve the top panel in client coordinates before dispatching.
+        // Bag tiles, empty slots and the outside scrollbar share one viewport.
         POINT client{static_cast<LONG>(point.x()),static_cast<LONG>(point.y())};ScreenToClient(nativeWindow,&client);
         const QPointF clientPoint(client.x,client.y);
-        if(!(guildEnabled && panelAt(clientPoint, false)))return false;
+        auto* target = guildEnabled ? panelAt(clientPoint, false) : nullptr;
+        if (!target) return false;
+        if (target->objectName() == QStringLiteral("commerce_inventory")
+            || target->objectName() == QStringLiteral("commerce_cart")) {
+            const QVariant delta = static_cast<short>((wParam >> 16) & 0xffff);
+            return QMetaObject::invokeMethod(target, "scrollWheel", Q_ARG(QVariant, delta));
+        }
         QWheelEvent event(QPointF(client.x,client.y),point,{},QPoint(0,static_cast<short>((wParam>>16)&0xFFFF)),Qt::NoButton,Modifiers(),Qt::NoScrollPhase,false);
         QCoreApplication::sendEvent(m_window,&event);return true;
     }

@@ -42,4 +42,26 @@ inline u32 Tint(u32 color,const vector3d& tint)
         |(static_cast<u32>(((color>>8)&255)*Unit(tint.y)+0.5f)<<8)
         |static_cast<u32>((color&255)*Unit(tint.z)+0.5f);
 }
+
+// Map objects share the same weather tint. Keep the original rounding for
+// each byte, even when the light or weather changes during a transition.
+class ObjectTint {
+    vector3d previous{-1, -1, -1};
+    u32 red[256], green[256], blue[256];
+public:
+    void update(const vector3d& value) {
+        if (previous.x == value.x && previous.y == value.y && previous.z == value.z) return;
+        previous = value;
+        for (u32 i = 0; i < 256; ++i) {
+            const auto rgb = Tint(i * 0x010101u, value);
+            red[i] = rgb & 0xff0000u;
+            green[i] = rgb & 0xff00u;
+            blue[i] = rgb & 0xffu;
+        }
+    }
+    u32 apply(u32 color) const {
+        return (color & 0xff000000u) | red[(color >> 16) & 255]
+            | green[(color >> 8) & 255] | blue[color & 255];
+    }
+};
 }

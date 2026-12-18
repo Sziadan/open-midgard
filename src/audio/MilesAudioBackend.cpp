@@ -117,7 +117,12 @@ public:
             return false;
         }
 
-        CWave* wave = g_resMgr.GetAs<CWave>(fName);
+        return PlayLoadedWave(fName, volume, g_resMgr.GetAs<CWave>(fName));
+    }
+
+    bool PlayLoadedWave(const char*, float volume, CWave* wave) override
+    {
+        if (volume <= 0.0f || !g_dllExports.AIL_init_sample || !g_dllExports.AIL_set_sample_file || !g_dllExports.AIL_start_sample) return false;
         if (!wave || !wave->m_fileImage || wave->m_fileSize <= 0) {
             return false;
         }

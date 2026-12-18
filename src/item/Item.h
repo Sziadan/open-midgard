@@ -64,6 +64,7 @@ public:
     ~CItemMgr();
 
     void EnsureLoaded();
+    bool IsLoaded() const { return m_loaded; }
     const ItemMetadata* GetMetadata(unsigned int itemId);
     std::string GetDisplayName(unsigned int itemId, bool identified, bool includeSlotSuffix = true);
     std::string GetItemName(const ITEM_INFO& item, bool includeSlotSuffix = true);

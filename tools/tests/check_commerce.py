@@ -28,13 +28,14 @@ def client_log(pid):
     log='\n'.join(p.read_text(errors='replace') for p in files)
     marker=log.rfind('[Build] marker=')
     return log[marker:] if marker>=0 else log
-render_cases = ('inventory','vending','trade','incoming','mail','equipment','context','prompt','shopboard')
+render_cases = ('inventory','vending','trade','incoming','mail','equipment','own-equipment','own-equipment-wing','context','prompt','shopboard')
 if mail_only:
     render_cases = ('mail',)
 elif storage_transfer_only or trade_activation_only:
     render_cases = ()
 elif party_hp_only:
     render_cases = ('shopboard',)
+preview_sizes = {}
 for case in render_cases:
     target=build/case;target.mkdir(exist_ok=True)
     (target/'open-midgard.ini').write_text('[Graphics]\nWidth=1280\nHeight=800\nSSAO=0\nRenderScale=100\nTextureUpscale=1\nWindowMode=0\n[Renderer]\nBackend=3\n')
@@ -61,6 +62,26 @@ for case in render_cases:
         assert failure not in combined,combined[-5000:]
     frame=Image.open(target/'frame.bmp').convert('RGB');frame.save(target/'frame.png')
     if case!='shopboard':assert max(ImageStat.Stat(frame.crop((10,60,370,360))).stddev)>10,'Blank inventory'
+    if case in ('equipment', 'own-equipment'):
+        # Both fixtures show the same swordsman at (480,130). The privacy
+        # button moves the local platform up without resizing the sprite.
+        xs, ys = zip(*((x, y) for x in range(733, 851) for y in range(180, 450)
+                       if max(frame.getpixel((x, y))) < 140))
+        preview_sizes[case] = (max(xs)-min(xs), max(ys)-min(ys))
+        ground = 408 if case == 'own-equipment' else 433
+        assert abs((max(xs)+min(xs))/2 - 792) < 6 and 4 <= max(ys)-ground <= 14, 'Equipment stance off platform'
+        if len(preview_sizes) == 2:
+            # Fractional placement can shift an antialiased edge by one pixel.
+            assert all(abs(a-b) <= 1 for a, b in zip(preview_sizes['equipment'], preview_sizes['own-equipment'])), \
+                'Equipment previews differ in size'
+    if case=='own-equipment-wing':
+        # The same pose wearing Evil Wing should differ only at the head.
+        from PIL import ImageChops
+        bare = Image.open(build/'own-equipment'/'frame.png').convert('RGB')
+        diff = ImageChops.difference(bare, frame).crop((728, 171, 856, 455)).getbbox()
+        assert diff and diff[2]-diff[0] > 60, 'Evil Wing missing from preview'
+        assert diff[3] < 160, 'Headgear moved or resized the character body'
+        assert diff[0] > 2 and diff[2] < 126, 'Evil Wing clipped by preview border'
     if case=='inventory':
         assert sum(max(c)-min(c)>45 for c in frame.crop((48,78,78,109)).getdata())>15,'Item icon missing'
 if render_cases:

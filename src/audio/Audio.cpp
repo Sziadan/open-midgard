@@ -2,6 +2,9 @@
 
 #include "AudioBackend.h"
 #include "core/File.h"
+#include "core/AssetReadAhead.h"
+#include "DebugLog.h"
+#include <chrono>
 
 #include <algorithm>
 #include <cctype>
@@ -22,19 +25,6 @@ int ClampMilesVolume(int value)
 float ClampUnit(float value)
 {
     return (std::max)(0.0f, (std::min)(1.0f, value));
-}
-
-bool CopyBuffer(unsigned char** dst, int* dstSize, const unsigned char* src, int size)
-{
-    if (!dst || !dstSize || !src || size <= 0) {
-        return false;
-    }
-
-    unsigned char* bytes = new unsigned char[size];
-    std::memcpy(bytes, src, static_cast<size_t>(size));
-    *dst = bytes;
-    *dstSize = size;
-    return true;
 }
 
 std::unique_ptr<IAudioBackend> CreateDefaultAudioBackend()
@@ -286,30 +276,41 @@ std::string CAudio::ResolveMapBgmPath(const char* rswName)
 CWave::CWave() : m_fileImage(nullptr), m_isDecompress(0), m_fileSize(0) {}
 CWave::~CWave() { Reset(); }
 
+void CAudio::PrefetchMotionWaves(const std::vector<std::string>& events)
+{
+    if (!g_soundMode || !g_isSoundOn || SoundEffectsMuted()) return;
+    constexpr const char* prefix = "data\\wav\\";
+    for (const auto& event : events) {
+        if (event.size() < 4 || event.compare(event.size()-4, 4, ".wav") != 0) continue;
+        const auto path = event.rfind(prefix, 0) == 0 ? event : prefix + event;
+        if (path.size() < 260 && !g_resMgr.IsLoaded(path.c_str()))
+            AssetReadAhead::prefetchWave(path);
+    }
+}
+
 bool CWave::Load(const char* fName)
 {
     Reset();
-
+    if (!fName) return false;
+    const auto start = std::chrono::steady_clock::now();
     int size = 0;
-    unsigned char* bytes = g_fileMgr.GetData(fName, &size);
-    if (!bytes || size <= 0) {
-        delete[] bytes;
-        return false;
-    }
-
-    if (!CopyBuffer(&m_fileImage, &m_fileSize, bytes, size)) {
-        delete[] bytes;
-        return false;
-    }
-
-    delete[] bytes;
+    auto bytes = AssetReadAhead::takeWave(fName, size);
+    const bool ready = bool(bytes);
+    if (!bytes) bytes.reset(g_fileMgr.GetData(fName, &size));
+    if (DebugLogEnabled(DebugLogPerformance))
+        DbgAlways("[WaveLoadPerf] path='%s' staged=%d bytes=%d elapsed=%.3fms\n", fName,
+            int(ready), size, std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now()-start).count());
+    if (!bytes || size <= 0) return false;
+    storage = std::move(bytes);
+    m_fileImage = storage.get();
+    m_fileSize = size;
     return true;
 }
 
 CRes* CWave::Clone() { return new CWave(); }
 void CWave::Reset()
 {
-    delete[] m_fileImage;
+    storage.reset();
     m_fileImage = nullptr;
     m_fileSize = 0;
 }

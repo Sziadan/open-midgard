@@ -395,6 +395,11 @@ void NpcDialogueActionsReplay()
                     && mode.m_isOnQuest && mode.m_lastNaid == id,
                 "dialogue did not activate for its owner");
         };
+        char tombAct[MAX_PATH]{}, tombSpr[MAX_PATH]{};
+        Require(ResolveNonPcSpritePaths(565, tombAct, tombSpr)
+            && std::string(tombAct) == "data\\sprite\\NPC\\MOB_TOMB.act"
+            && std::string(tombSpr) == "data\\sprite\\NPC\\MOB_TOMB.spr",
+            "MVP tomb did not resolve through the NPC sprite table");
         spawnNpc(tombId, 565);
         spawnNpc(scriptedNpcId, 111);
         openDialogue(scriptedNpcId);

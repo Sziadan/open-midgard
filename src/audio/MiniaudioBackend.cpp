@@ -3,6 +3,9 @@
 #include "Audio.h"
 #include "WaveMath.h"
 #include "core/File.h"
+#include "DebugLog.h"
+#include <chrono>
+#include <cstring>
 
 #if defined(_MSC_VER)
 #pragma warning(push)
@@ -34,8 +37,10 @@ float MilesVolumeToUnit(int value)
 }
 
 struct MiniaudioOneShot {
+    std::shared_ptr<unsigned char[]> source;
     ma_decoder decoder{};
     ma_sound sound{};
+    bool reusable = false;
     bool decoderInitialized = false;
     bool soundInitialized = false;
 };
@@ -110,23 +115,47 @@ public:
             return false;
         }
 
-        CWave* wave = g_resMgr.GetAs<CWave>(fName);
+        return PlayLoadedWave(fName, volume, g_resMgr.GetAs<CWave>(fName));
+    }
+
+    bool PlayLoadedWave(const char* name, float volume, CWave* wave) override
+    {
+        if (volume <= 0.0f) return false;
         if (!wave || !wave->m_fileImage || wave->m_fileSize <= 0) {
             return false;
         }
 
+        using Clock = std::chrono::steady_clock;
+        const auto start = Clock::now();
         TrimFinishedSounds();
-
-        auto instance = std::make_unique<MiniaudioOneShot>();
-        ma_decoder_config decoderConfig = ma_decoder_config_init_default();
-        if (ma_decoder_init_memory(
-                wave->m_fileImage,
-                static_cast<size_t>(wave->m_fileSize),
-                &decoderConfig,
-                &instance->decoder) != MA_SUCCESS) {
-            return false;
+        const auto trimmed = Clock::now();
+        // Reuse only a detached PCM WAV decoder for this exact live buffer.
+        // Overlapping voices always keep independent decoders and sounds.
+        std::unique_ptr<MiniaudioOneShot> instance;
+        for (auto it = m_idle.begin(); it != m_idle.end(); ++it) {
+            if ((*it)->source.get() != wave->m_fileImage) continue;
+            instance = std::move(*it);
+            m_idle.erase(it);
+            if (ma_decoder_seek_to_pcm_frame(&instance->decoder, 0) != MA_SUCCESS) {
+                CleanupOneShot(instance.get());
+                instance.reset();
+            }
+            break;
         }
-        instance->decoderInitialized = true;
+        const bool reused = bool(instance);
+        if (!instance) {
+            instance = std::make_unique<MiniaudioOneShot>();
+            instance->source = wave->storage;
+            ma_decoder_config decoderConfig = ma_decoder_config_init_default();
+            if (ma_decoder_init_memory(wave->m_fileImage, static_cast<size_t>(wave->m_fileSize),
+                                       &decoderConfig, &instance->decoder) != MA_SUCCESS) return false;
+            instance->decoderInitialized = true;
+            const auto* data = wave->m_fileImage;
+            instance->reusable = wave->m_fileSize >= 44 && wave->m_fileSize <= (512 << 10) &&
+                !std::memcmp(data, "RIFF", 4) && !std::memcmp(data + 8, "WAVEfmt ", 8) &&
+                data[20] == 1 && data[21] == 0;
+        }
+        const auto decoded = Clock::now();
 
         if (ma_sound_init_from_data_source(
                 &m_engine,
@@ -146,6 +175,15 @@ public:
         }
 
         m_activeSounds.push_back(std::move(instance));
+        if (DebugLogEnabled(DebugLogPerformance)) {
+            const auto end = Clock::now();
+            const auto ms = [](auto d) { return std::chrono::duration<double, std::milli>(d).count(); };
+            static unsigned calls = 0, hits = 0;
+            hits += reused;
+            if (++calls % 64 == 1 || ms(end - start) >= 0.5)
+                DbgAlways("[WavePlaybackPerf] name='%s' calls=%u reused=%u trim=%.3fms decoder=%.3fms playback=%.3fms\n",
+                          name, calls, hits, ms(trimmed-start), ms(decoded-trimmed), ms(end-decoded));
+        }
         return true;
     }
 
@@ -229,6 +267,8 @@ public:
             CleanupOneShot(instance.get());
         }
         m_activeSounds.clear();
+        for (auto& instance : m_idle) CleanupOneShot(instance.get());
+        m_idle.clear();
     }
 
     void SetBgmVolume(int volume) override
@@ -284,20 +324,23 @@ private:
 
     void TrimFinishedSounds()
     {
-        auto it = std::remove_if(
-            m_activeSounds.begin(),
-            m_activeSounds.end(),
-            [](const std::unique_ptr<MiniaudioOneShot>& instance) {
-                if (!instance || !instance->soundInitialized) {
-                    return true;
+        for (auto& instance : m_activeSounds) {
+            if (ma_sound_is_playing(&instance->sound)) continue;
+            if (instance->reusable && instance->source && ma_sound_at_end(&instance->sound)) {
+                ma_sound_uninit(&instance->sound);
+                instance->soundInitialized = false;
+                if (m_idle.size() == 16) {
+                    CleanupOneShot(m_idle.front().get());
+                    m_idle.erase(m_idle.begin());
                 }
-                if (ma_sound_is_playing(&instance->sound)) {
-                    return false;
-                }
+                m_idle.push_back(std::move(instance));
+            } else {
                 CleanupOneShot(instance.get());
-                return true;
-            });
-        m_activeSounds.erase(it, m_activeSounds.end());
+                instance.reset();
+            }
+        }
+        m_activeSounds.erase(std::remove(m_activeSounds.begin(), m_activeSounds.end(), nullptr),
+                             m_activeSounds.end());
     }
 
     void ClearBgmState()
@@ -310,7 +353,7 @@ private:
 
     ma_engine m_engine{};
     bool m_initialized = false;
-    std::vector<std::unique_ptr<MiniaudioOneShot>> m_activeSounds;
+    std::vector<std::unique_ptr<MiniaudioOneShot>> m_activeSounds, m_idle;
 
     ma_decoder m_bgmDecoder{};
     ma_sound m_bgmSound{};

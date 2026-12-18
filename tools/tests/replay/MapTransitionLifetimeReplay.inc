@@ -1797,7 +1797,12 @@ void MapTransitionLifetimeReplay()
         }
         Require(g_session.m_gid == 0x50607080u && g_session.m_curMap == expectedMap,
             "actual 0x0071 PollNetwork path did not select the new character and map");
-        RequirePartyInvalidated(revision, before.imageRevision, "character change notification");
+        // Unlike a map transfer, selecting a character discards the old roster.
+        UIRoMapWnd::DisplayData after{};
+        Require(!g_session.FindPartyMemberByAid(0x30303030u) && g_session.GetNumParty() == 0,
+            "character change retained the previous party");
+        Require(g_session.GetPartyPositionRevision() > revision && minimap.GetDisplayDataForQt(&after)
+            && after.imageRevision != before.imageRevision, "character change did not invalidate the minimap");
         Require(mode.NextSubMode() == CLoginMode::LoginSubMode_ZoneConnect
             && !LoginModeReplayAccess::IsConnected(mode) && !singleton->IsOpen(),
             "0x0071 did not close the character connection and schedule ZoneConnect");
@@ -1806,8 +1811,8 @@ void MapTransitionLifetimeReplay()
         Require(g_session.GetPartyPositionRevision() > afterNotifyRevision,
             "actual LoginMode::OnExit did not preserve its idempotent marker invalidation boundary");
         const FRIEND_INFO* member = g_session.FindPartyMemberByAid(0x30303030u);
-        Require(member && !member->partyPositionValid && g_session.GetNumParty() == 1,
-            "LoginMode::OnExit removed party membership or revived old coordinates");
+        Require(!member && g_session.GetNumParty() == 0,
+            "LoginMode::OnExit revived the previous character's party");
     }
 
     saved.Restore();

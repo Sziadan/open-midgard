@@ -179,6 +179,9 @@ public:
     std::vector<std::string> m_textureNames;
     std::vector<CGroundSurface> m_surfaces;
     std::vector<CGroundCell> m_cells;
+    // Inclusive horizontal span that can reach the water surface at any phase.
+    struct WaterSpan { int first, last; };
+    std::vector<WaterSpan> m_waterSpans;
     // Three floats (r, g, b) per gat cell. Empty until BuildActorLightIntensities.
     std::vector<float> m_actorLmRgb;
 };
@@ -241,6 +244,16 @@ public:
     C3dAttr* m_attr;
     std::vector<C3dActor*> m_bgObjList;
     ro::MapVisibilityGrid m_backgroundGrid;
+    struct ScenerySelection {
+        matrix view{};
+        int width = 0, height = 0, x = 0, y = 0;
+        float hpc = 0, vpc = 0;
+        size_t count = 0;
+        u32 tiny = 0;
+        bool valid = false;
+        std::vector<size_t> indices;
+    };
+    mutable ScenerySelection m_scenery;
     int m_bgObjCount;
     int m_bgObjThread;
     int m_isPKZone;
@@ -343,12 +356,23 @@ public:
         float cameraLongitude,
         int* outLabelX,
         int* outLabelY) const;
+    // One lock retains its measured height in world units across sprite frames.
+    struct AttackTargetAnchor {
+        u32 gid = 0;
+        float height = 0;
+        float Top(u32 target, float baseY, float frameTop, float pixelsPerUnit);
+    };
+    // For a live actor already selected by picking or the runtime actor table.
+    bool ProjectKnownActorMarker(const matrix& viewMatrix, float cameraLongitude,
+        CGameActor* actor, int* outCenterX, int* outTopY, int* outLabelY,
+        AttackTargetAnchor* lockAnchor = nullptr) const;
     bool GetActorScreenMarker(const matrix& viewMatrix,
         float cameraLongitude,
         u32 gid,
         int* outCenterX,
         int* outTopY,
-        int* outLabelY = nullptr) const;
+        int* outLabelY = nullptr,
+        AttackTargetAnchor* lockAnchor = nullptr) const;
     bool GetActorSpeechBubbleAnchor(const matrix& viewMatrix,
         u32 gid,
         int* outCenterX,
@@ -389,6 +413,7 @@ public:
         float travelFrames,
         float delayFrames = 0.0f);
     bool HasWarpAtAttrCell(int attrX, int attrY) const;
+    void PrepareBackgroundObjects(const matrix& viewMatrix) const;
     void RenderBackgroundObjects(const matrix& viewMatrix) const;
     void BeginMapTerrainLoad();
     void SetMapTerrain(C3dAttr* attr);

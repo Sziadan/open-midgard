@@ -2,6 +2,8 @@
 #include <chrono>
 #include <thread>
 #include "world/World.h"
+#include "world/GroundProjection.h"
+#include "render/SceneBatch.h"
 #include "world/GameActor.h"
 #include "world/Corpse.h"
 #include "world/Gr2Monster.h"
@@ -27,6 +29,7 @@
 #include "ui/UIGuildWnd.h"
 #include "ui/UIMessengerGroupWnd.h"
 #include "ui/UIItemWnd.h"
+#include "ui/UIEquipWnd.h"
 #include "ui/UINpcInputWnd.h"
 #include "ui/UIStorageWnd.h"
 #include "ui/UIPlayerContextMenuWnd.h"
@@ -49,6 +52,7 @@
 #include <windows.h>
 #include <zlib.h>
 #if RO_ENABLE_QT6_UI
+#include "ui/UISkillListWnd.h"
 #include "qtui/QtUiStateAdapter.h"
 #include "qtui/QtUiState.h"
 #include "render3d/RenderBackend.h"
@@ -64,7 +68,15 @@
 static void OpenOverlayBenchmarkWindow(const std::string& scene)
 {
     UIWindow* window = nullptr;
-    if (scene == "guild") {
+    if (scene == "buffs") {
+        // Timed icons keep changing even with no mouse or camera movement.
+        for (int type : {8, 13, 32, 33, 34, 35, 36, 50, 51, 52, 53, 90})
+            g_session.SetActiveStatusIcon(type, true, 30000);
+    } else if (scene == "equipment") {
+        window = g_windowMgr.MakeWindow(UIWindowMgr::WID_EQUIPWND);
+    } else if (scene == "inventory") {
+        window = g_windowMgr.MakeWindow(UIWindowMgr::WID_ITEMWND);
+    } else if (scene == "guild" || scene == "overview") {
         auto& guild = g_session.m_localGuild;
         guild.guildId = 7;
         guild.name = "Preview Guild";
@@ -81,7 +93,7 @@ static void OpenOverlayBenchmarkWindow(const std::string& scene)
             info.members.push_back({100 + i, 200 + i, i * 500, i % ro::guild::kMaxPositions,
                 8, 90, i % 2 == 0, "Member " + std::to_string(i)});
         window = g_windowMgr.MakeWindow(UIWindowMgr::WID_GUILDWND);
-        if (window) g_windowMgr.m_guildWnd->tab = 1;
+        if (window) g_windowMgr.m_guildWnd->tab = scene == "guild" ? 1 : 0;
     } else if (scene == "friends" || scene == "party") {
         const bool party = scene == "party";
         if (party) g_session.m_partyName = "Preview Party";
@@ -100,6 +112,15 @@ static void OpenOverlayBenchmarkWindow(const std::string& scene)
         UIMessengerGroupWnd::QtButtonDisplay tab{};
         if (window && g_windowMgr.m_messengerGroupWnd->GetQtTabDisplayForQt(party ? 1 : 0, &tab))
             window->OnLBtnUp(tab.x + tab.width / 2, tab.y + tab.height / 2);
+#if RO_ENABLE_QT6_UI
+    } else if (scene == "skills") {
+        CHARACTER_INFO character{};
+        character.job = 4009; // High Priest
+        character.level = 95;
+        character.joblevel = 65;
+        g_session.SetSelectedCharacterAppearance(character);
+        window = g_windowMgr.MakeWindow(UIWindowMgr::WID_SKILLLISTWND);
+#endif
     } else if (scene == "basic") {
         window = g_windowMgr.MakeWindow(UIWindowMgr::WID_BASICINFOWND);
     } else if (scene == "status") {
@@ -579,7 +600,10 @@ void RunHealRenderPreview()
         view.m[3][1]=-player.m_pos.y*c+player.m_pos.z*s;
         view.m[3][2]=(occlusion ? cameraDepth : 500)-player.m_pos.y*s-player.m_pos.z*c;
         g_renderer.m_nClearColor=0xFF202020;
-        g_renderer.ClearBackground();g_renderer.Clear(0);
+        // Exercise map loading outside the frame, as on a live map transition.
+        const bool streaming = room && occlusion && separation == 0 &&
+            std::getenv("RO_HEAL_PREVIEW_STREAM_MAP");
+        if (!streaming) { g_renderer.ClearBackground(); g_renderer.Clear(0); }
         CTexture occluder;
         if (occlusion && separation != 0) {
             unsigned pixel = 0xFF365472u;
@@ -623,11 +647,17 @@ void RunHealRenderPreview()
             if(auto* world=g_resMgr.GetAs<C3dWorldRes>(mapPath.c_str())) {
                 DbgLog("[MapPreview] %s waterLevel=%.3f waterType=%d wave=%.3f\n",mapPath.c_str(),world->m_waterLevel,world->m_waterType,world->m_waveHeight);
                 g_world.BuildBackgroundObjects(*world,world->m_lightDir,world->m_diffuseCol,world->m_ambientCol);
+                if (streaming) { g_renderer.ClearBackground(); g_renderer.Clear(0); }
                 if (std::getenv("RO_HEAL_PREVIEW_GROUND")) {
                     const std::string ground="data\\"+world->m_gndFile;
                     if(auto* gnd=g_resMgr.GetAs<CGndRes>(ground.c_str())) {
-                        g_world.BuildGroundFromGnd(*gnd,world->m_lightDir,world->m_diffuseCol,world->m_ambientCol,
-                            world->m_waterLevel,world->m_waterType,world->m_waterAnimSpeed,world->m_wavePitch,world->m_waveSpeed,world->m_waveHeight);
+                        // Exercise the same scene twice to validate cached lighting after
+                        // the original ground and its GPU resources have been released.
+                        const int passes = std::getenv("RO_HEAL_PREVIEW_REPEAT_GROUND") ? 2 : 1;
+                        for (int pass = 0; pass < passes; ++pass) {
+                            g_world.BuildGroundFromGnd(*gnd,world->m_lightDir,world->m_diffuseCol,world->m_ambientCol,
+                                world->m_waterLevel,world->m_waterType,world->m_waterAnimSpeed,world->m_wavePitch,world->m_waveSpeed,world->m_waveHeight);
+                        }
                         if(std::getenv("RO_HEAL_PREVIEW_NIGHT")) {
                             g_world.SetNightMode(true);
                             for(int tick=0;tick<120;++tick)g_world.UpdateNightLighting();
@@ -636,6 +666,7 @@ void RunHealRenderPreview()
                                 for(int tick=0;tick<120;++tick)g_world.UpdateNightLighting();
                             }
                         }
+                        ro::scene::referenceCapture = std::getenv("RO_HEAL_PREVIEW_REFERENCE_OUT") != nullptr;
                         g_world.m_ground->FlushGround(view);
                         DbgLog("[MapPreview] liquid texture loaded=%d set=%d dimensions=%ux%u\n",
                             g_world.m_ground->m_waterTex?1:0,g_world.m_ground->m_waterSet,
@@ -643,7 +674,59 @@ void RunHealRenderPreview()
                             g_world.m_ground->m_waterTex?g_world.m_ground->m_waterTex->m_h:0);
                     }
                 }
-                g_world.RenderBackgroundObjects(view);
+                const bool translucent = std::getenv("RO_HEAL_PREVIEW_TRANSLUCENT") != nullptr;
+                const auto queueScenery = [&](const matrix& camera) {
+                    g_world.RenderBackgroundObjects(camera);
+                    if (!translucent) return;
+                    for (auto& part : g_renderer.m_mapFaces) {
+                        part.flags = 1;
+                        for (int i = 0; i < part.face->numVerts; ++i) {
+                            auto& color = part.face->verts[i].color;
+                            color = (color & 0xffffffu) | 0x99000000u;
+                        }
+                    }
+                };
+                queueScenery(view);
+                if (std::getenv("RO_HEAL_PREVIEW_REFERENCE_OUT") && g_world.m_ground) {
+                    // Render both paths with identical texture handles, camera,
+                    // water phase and model poses, avoiding cross-run sort ties.
+                    g_renderer.DrawScene();
+                    GetRenderDevice().Present(false);
+                    ro::scene::referenceCapture = false;
+                    // Populate the repeated-transform face cache, then compare
+                    // its hot path with the original uncached reference frame.
+                    queueScenery(view);
+                    g_renderer.DiscardRenderList();
+                    g_world.m_ground->m_lastWaterAnimTick = 0;
+                    g_renderer.ClearBackground();
+                    g_renderer.Clear(0);
+                    g_world.m_ground->FlushGround(view);
+                    queueScenery(view);
+                }
+                // Fixed sequence for comparing CPU submission and GPU time without
+                // readback, login, network traffic or a frame limiter.
+                if (std::getenv("RO_HEAL_PREVIEW_BENCH") && g_world.m_ground) {
+                    EnableDebugLogFlags(DebugLogPerformance);
+                    using Clock = std::chrono::steady_clock;
+                    auto start = Clock::now();
+                    for (int frame = 0; frame < 360; ++frame) {
+                        g_renderer.DrawScene();
+                        GetRenderDevice().Present(false);
+                        if ((frame + 1) % 120 == 0) {
+                            DbgAlways("[SceneBench] frames=%d avg=%.3fms\n",frame+1,
+                                std::chrono::duration<double,std::milli>(Clock::now()-start).count()/120);
+                            start = Clock::now();
+                        }
+                        auto camera = view;
+                        camera.m[3][0] += float(frame % 120) * 0.25f;
+                        PrepareGroundProjection(*g_world.m_ground, camera);
+                        g_world.PrepareBackgroundObjects(camera);
+                        g_renderer.ClearBackground();
+                        g_renderer.Clear(0);
+                        g_world.m_ground->FlushGround(camera);
+                        queueScenery(camera);
+                    }
+                }
             }
         }
         if(const char* weatherId=std::getenv("RO_HEAL_PREVIEW_WEATHER")) {
@@ -729,7 +812,7 @@ void RunHealRenderPreview()
                 }
             }
             const int monsterFrames=std::getenv("RO_HEAL_PREVIEW_MONSTER_FRAMES")
-                ? std::clamp(std::atoi(std::getenv("RO_HEAL_PREVIEW_MONSTER_FRAMES")),1,10) : 1;
+                ? std::clamp(std::atoi(std::getenv("RO_HEAL_PREVIEW_MONSTER_FRAMES")),1,240) : 1;
             for(int frame=0;frame<monsterFrames;++frame) {
                 g_world.RenderActors(view,0);
                 if(frame+1<monsterFrames) {
@@ -868,15 +951,67 @@ void RunHealRenderPreview()
             // forced repaints and retained targets without changing normal play.
             if (const auto* setting = std::getenv("RO_HEAL_PREVIEW_CHAT_BENCH")) {
                 const bool retain = std::atoi(setting) != 0;
-                if (const char* scene = std::getenv("RO_HEAL_PREVIEW_CHAT_WINDOW"))
+                const char* scene = std::getenv("RO_HEAL_PREVIEW_CHAT_WINDOW");
+                if (scene)
                     OpenOverlayBenchmarkWindow(scene);
                 // Let the 160 ms chat opacity animation settle before sampling.
                 for (int i = 0; rendered && i < 24; ++i) {
                     std::this_thread::sleep_for(std::chrono::milliseconds(10));
+                    const auto start = std::chrono::steady_clock::now();
+                    rendered = RenderQtUiGameplayOverlayTexture(mode, &chatTexture, width, height, retain);
+                    if (i == 0) DbgLog("[ChatPreview] firstOverlayMs=%.3f\n",
+                        std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - start).count());
+                }
+#if RO_ENABLE_QT6_UI
+                std::vector<POINT> hoverPoints;
+                auto* skills = g_windowMgr.m_skillListWnd;
+                if (skills && scene && std::string(scene) == "skills") {
+                    g_windowMgr.DeleteWindow(skills);
+                    rendered = rendered && RenderQtUiGameplayOverlayTexture(mode, &chatTexture, width, height, retain);
+                    skills = static_cast<UISkillListWnd*>(g_windowMgr.MakeWindow(UIWindowMgr::WID_SKILLLISTWND));
+                    if (!skills) return;
+                    skills->Move(40, 35);
+                    skills->SetShow(1);
+                    const auto reopen = std::chrono::steady_clock::now();
+                    rendered = rendered && RenderQtUiGameplayOverlayTexture(mode, &chatTexture, width, height, retain);
+                    DbgLog("[ChatPreview] reopenOverlayMs=%.3f\n",
+                        std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - reopen).count());
+                    const auto nodes = skills->GetTreeDataForQt().value("nodes").toList();
+                    for (const auto& entry : nodes) {
+                        const auto node = entry.toMap();
+                        const int x = node.value("x").toInt() + 16;
+                        const int y = node.value("y").toInt() + 16;
+                        if (x >= 0 && x < skills->m_w - 16 && y >= 0 && y < skills->m_h - 142)
+                            hoverPoints.push_back({skills->m_x + 8 + x, skills->m_y + 50 + y});
+                    }
+                    DbgLog("[ChatPreview] hoverPoints=%d\n", int(hoverPoints.size()));
+#if RO_PLATFORM_WINDOWS
+                    // Exercise the same native message bridge as gameplay. Calling
+                    // OnMouseHover alone bypasses Qt input routing completely.
+                    if (!hoverPoints.empty()) {
+                        constexpr int samples = 480;
+                        const auto start = std::chrono::steady_clock::now();
+                        for (int i = 0; i < samples; ++i) {
+                            const auto point = hoverPoints[i % hoverPoints.size()];
+                            HandleQtUiRuntimeWindowMessage(WM_MOUSEMOVE, 0, MAKELPARAM(point.x, point.y));
+                        }
+                        const auto elapsed = std::chrono::steady_clock::now() - start;
+                        DbgLog("[ChatPreview] pointerRouteUs=%.3f samples=%d\n",
+                            std::chrono::duration<double, std::micro>(elapsed).count() / samples, samples);
+                    }
+#endif
+                }
+#endif
+                for (int i = 0; rendered && i < 333; ++i) {
+                    ProcessQtUiRuntimeEvents();
+#if RO_ENABLE_QT6_UI
+                    if (!hoverPoints.empty()) {
+                        const auto point = hoverPoints[(i / 3) % hoverPoints.size()];
+                        skills->OnMouseHover(point.x + i % 3, point.y);
+                    }
+#endif
                     rendered = RenderQtUiGameplayOverlayTexture(mode, &chatTexture, width, height, retain);
                 }
-                for (int i = 0; rendered && i < 333; ++i)
-                    rendered = RenderQtUiGameplayOverlayTexture(mode, &chatTexture, width, height, retain);
             }
             const bool typed=chat->GetInputText()==u8"åäö Привет 日本語 ö";
             DbgLog("[ChatPreview] nativeUnicode=%d rendered=%d typed=%d sceneDirty=%d settledDirty=%d\n",IsWindowUnicode(g_hMainWnd)?1:0,rendered?1:0,typed?1:0,dirty?1:0,QtUiRuntimeNeedsRender()?1:0);
@@ -1058,8 +1193,21 @@ void RunHealRenderPreview()
                     state.mail.visible=true;
                     state.mailTo="Recipient";
                 }
+                if(type=="own-equipment" || type=="own-equipment-wing"){
+                    state.cart.visible=false;
+                    g_session.m_playerJob=1;
+                    g_session.m_playerHead=1;
+                    // Evil Wing (2255) uses upper headgear view 39.
+                    g_session.m_playerAccessory2 = type=="own-equipment-wing" ? 39 : 0;
+                    g_session.m_sex=1;
+                    auto* gear=static_cast<UIEquipWnd*>(g_windowMgr.MakeWindow(UIWindowMgr::WID_EQUIPWND));
+                    gear->Move(480,130);
+                    gear->SetShow(1);
+                }
                 if(type=="equipment"){
                     state.cart.visible=false;std::array<u8,69> viewEquip{};viewEquip[0]=0xd7;viewEquip[1]=2;viewEquip[2]=69;std::memcpy(viewEquip.data()+4,"Test Player",11);std::copy(cartEquip.begin()+4,cartEquip.end(),viewEquip.begin()+43);viewEquip[51]=16;
+                    // Male swordsman with a staggered stance for inspection alignment.
+                    viewEquip[28]=1; viewEquip[30]=1; viewEquip[42]=1;
                     router.Dispatch(mode,{0x2d7,69,viewEquip.data()});DbgLog("[CommercePreview] equipmentViewRoute=%d\n",state.equipment.visible&&state.viewedEquipment.size()==1);
                 }
                 if(type=="prompt"){

@@ -2,6 +2,11 @@
 #include "PopupLayout.h"
 #include "UiSkin.h"
 #include "UIWindowMgr.h"
+#include "UILoginWnd.h"
+#include "main/WinMain.h"
+#include "qtui/QtUiRuntime.h"
+#include "UiScale.h"
+#include <algorithm>
 #include "ChatText.h"
 #include "core/Globals.h"
 #include "core/MannerFilter.h"
@@ -10,11 +15,24 @@
 #include "gamemode/Mode.h"
 #if RO_ENABLE_QT6_UI
 #include <QFont>
+#include <QFontMetrics>
+#include <QGuiApplication>
 #include <QImage>
 #include <QPainter>
 #endif
 
 namespace {
+RECT LoginClientRect()
+{
+    RECT client{0, 0, WINDOW_WIDTH, WINDOW_HEIGHT};
+    if (g_hMainWnd) GetClientRect(g_hMainWnd, &client);
+    if (IsQtUiRuntimeEnabled()) {
+        client.right = UiScaleRawToLogicalCoordinate(client.right);
+        client.bottom = UiScaleRawToLogicalCoordinate(client.bottom);
+    }
+    return client;
+}
+
 constexpr int people[]={2,3,5,10,15,20};
 bool In(RECT r,int x,int y){return x>=r.left && x<r.right && y>=r.top && y<r.bottom;}
 RECT Global(RECT r,const UIWindow& w){r.left+=w.m_x;r.right+=w.m_x;r.top+=w.m_y;r.bottom+=w.m_y;return r;}
@@ -337,6 +355,50 @@ void UIChatRoomMessageBox::ConfigureConfirmation(UIWindow* owner,std::function<v
     m_ok=Button(skin,121,150,96,"btn_ok.bmp","btn_ok_a.bmp","btn_ok_b.bmp");
     m_cancel=Button(skin,122,215,96,"btn_cancel.bmp","btn_cancel_a.bmp","btn_cancel_b.bmp");
 }
+void UIChatRoomMessageBox::ConfigureLoginError()
+{
+    const auto client = LoginClientRect();
+    if (client.right <= 0 || client.bottom <= 0) return;
+    m_loginClientWidth = client.right;
+    m_loginClientHeight = client.bottom;
+    const int width = (std::min)(380, (std::max)(120, m_loginClientWidth - 16));
+    int textHeight = 100;
+#if RO_ENABLE_QT6_UI
+    if (qobject_cast<QGuiApplication*>(QCoreApplication::instance())) {
+        QFont font("Segoe UI");
+        font.setPixelSize(12);
+        textHeight = QFontMetrics(font).boundingRect(0, 0, width - 48, 0,
+            Qt::TextWrapAnywhere | Qt::TextWordWrap, QString::fromStdString(m_text)).height();
+    }
+#endif
+    const RECT button = m_ok.Bounds();
+    const int footer = button.bottom - button.top + 20;
+    const int available = (std::max)(32, m_loginClientHeight - 16 - 28 - footer);
+    m_bodyHeight = (std::min)(available, (std::max)(60, textHeight + 24));
+    m_maxScroll = (std::max)(0, textHeight + 24 - m_bodyHeight);
+    m_scrollOffset = (std::min)(m_scrollOffset, m_maxScroll);
+    m_ok.x = (width - (button.right - button.left)) / 2;
+    m_ok.y = 28 + m_bodyHeight + 10;
+    Resize(width, 28 + m_bodyHeight + footer);
+    Move((m_loginClientWidth - m_w) / 2, (m_loginClientHeight - m_h) / 2);
+}
+
+void UIChatRoomMessageBox::OnProcess()
+{
+    UIWindow::OnProcess();
+    if (!m_loginClientWidth) return;
+    const auto client = LoginClientRect();
+    if (client.right != m_loginClientWidth || client.bottom != m_loginClientHeight)
+        ConfigureLoginError();
+}
+
+void UIChatRoomMessageBox::OnWheel(int delta)
+{
+    if (!m_maxScroll || !delta) return;
+    m_scrollOffset = (std::clamp)(m_scrollOffset + (delta > 0 ? -36 : 36), 0, m_maxScroll);
+    Invalidate();
+}
+
 void UIChatRoomMessageBox::SetMessageBodyHeight(int height)
 {
     const int delta = height - m_bodyHeight;
@@ -353,15 +415,21 @@ void UIChatRoomMessageBox::Dismiss(bool accepted)
 }
 void UIChatRoomMessageBox::Close()
 {
-    const auto previous=m_previousEdit;g_windowMgr.DeleteWindow(this);
-    if(g_windowMgr.ContainsWindow(previous))g_windowMgr.m_editWindow=previous;
+    const auto previous = m_previousEdit;
+    const bool loginError = m_loginClientWidth != 0;
+    g_windowMgr.DeleteWindow(this);
+    // Qt login edits are owned by UILoginWnd outside the native child list.
+    if (loginError && g_windowMgr.m_loginWnd)
+        g_windowMgr.m_loginWnd->RestoreFieldFocus();
+    else if (g_windowMgr.ContainsWindow(previous))
+        g_windowMgr.m_editWindow = previous;
 }
 void UIChatRoomMessageBox::CancelPointerCapture(){m_pressed=m_cancelPressed=m_dragging=false;if(g_windowMgr.m_captureWindow==this)g_windowMgr.m_captureWindow=nullptr;Invalidate();}
 void UIChatRoomMessageBox::OnLBtnDown(int x,int y)
 {
     if(In(m_ok.Bounds(),x-m_x,y-m_y)){m_pressed=true;Invalidate();return;}
     if(HasCancel() && In(m_cancel.Bounds(),x-m_x,y-m_y)){m_cancelPressed=true;Invalidate();return;}
-    if(In({10,22,270,22+m_bodyHeight},x-m_x,y-m_y))return;
+    if(In({10,22,m_w-10,22+m_bodyHeight},x-m_x,y-m_y))return;
     m_dragging=true;m_startX=x;m_startY=y;m_oldX=m_x;m_oldY=m_y;
 }
 void UIChatRoomMessageBox::OnLBtnUp(int x,int y){const bool ok=m_pressed && In(m_ok.Bounds(),x-m_x,y-m_y),cancel=m_cancelPressed && In(m_cancel.Bounds(),x-m_x,y-m_y);CancelPointerCapture();if(ok || cancel)Dismiss(ok);}
@@ -370,6 +438,6 @@ void UIChatRoomMessageBox::OnKeyDown(int key){if(key==VK_RETURN || key==VK_ESCAP
 void UIChatRoomMessageBox::OnDraw()
 {
     auto dc=AcquireDrawTarget();if(!dc)return;shopui::FillRectColor(dc,{m_x,m_y,m_x+m_w,m_y+m_h},RGB(232,232,232));
-    shopui::FillRectColor(dc,Global({10,22,270,22+m_bodyHeight},*this),RGB(242,242,242));Text(dc,Global({10,22,270,22+m_bodyHeight},*this),m_text,true);
+    shopui::FillRectColor(dc,Global({10,22,m_w-10,22+m_bodyHeight},*this),RGB(242,242,242));Text(dc,Global({10,22,m_w-10,22+m_bodyHeight},*this),m_text,true);
     PaintButton(dc,*this,m_ok,m_pressed?2:0);if(HasCancel())PaintButton(dc,*this,m_cancel,m_cancelPressed?2:0);ReleaseDrawTarget(dc);
 }

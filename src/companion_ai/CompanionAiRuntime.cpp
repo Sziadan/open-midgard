@@ -16,6 +16,7 @@
 #include <cmath>
 #include <cstdlib>
 #include <fstream>
+#include <string_view>
 
 namespace companion_ai {
 namespace {
@@ -78,7 +79,16 @@ Runtime::Runtime(Kind kind)
 void Runtime::Trace(const char* text) const
 {
     if (!text) return;
-    DbgLog("[CompanionAI] %s\n", text);
+    // State handlers run every AI tick. Keep commands, transitions and the
+    // explicit TraceAI file intact while logging each run of a state once.
+    const std::string_view message(text);
+    const bool state = message.size() >= 5 && message.substr(0, 2) == "On"
+        && message.substr(message.size() - 3) == "_ST";
+    if (!state || message != m_lastTraceState) {
+        DbgLog("[CompanionAI] %s\n", text);
+        if (state) m_lastTraceState = text;
+        else m_lastTraceState.clear();
+    }
     if (g_traceFile.is_open()) {
         g_traceFile << (m_kind == Kind::Homunculus ? "[Homunculus] " : "[Mercenary] ") << text << '\n';
     }

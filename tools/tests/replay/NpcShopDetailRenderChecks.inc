@@ -121,6 +121,21 @@ void CheckNpcShopDetails(QGuiApplication& app,QQuickView& view,QtUiState* uiStat
     g_session.m_shopRows[0].sourceItemIndex=3;sync();
     Require(!uiState->shopChoiceVisible(),"buy quote left the NPC chooser visible");
     QQuickItem* catalog=rowTarget("npcShopSourceRow_0");Require(catalog&&catalog->isVisible(),"NPC catalog row missing from Qt projection");
+    auto* sourcePanel=rowTarget("itemShopWindow");
+    auto* buyPanel=rowTarget("itemPurchaseWindow");
+    auto* commerce=rowTarget("commerceOverlay");
+    Require(sourcePanel && buyPanel && commerce && sourcePanel->parentItem()==commerce->parentItem()
+        && buyPanel->parentItem()==commerce->parentItem() && sourcePanel->z()>commerce->z()
+        && buyPanel->z()>commerce->z(),"NPC shop opened below commerce panels");
+    const auto activatePanel=[&](int x,QQuickItem* front,QQuickItem* behind) {
+        Require(g_windowMgr.HasNativePopupAtPoint(x,108),"shop click could route to Qt inventory");
+        g_windowMgr.OnLBtnDown(x,108);
+        g_windowMgr.OnLBtnUp(x,108);
+        sync();
+        Require(front->z()>behind->z(),"clicked shop pane did not come forward");
+    };
+    activatePanel(40,sourcePanel,buyPanel);
+    activatePanel(470,buyPanel,sourcePanel);
     const int selectedSourceBefore=g_session.m_shopSelectedSourceRow;const size_t buyDealsBefore=g_session.m_shopDealRows.size();
     const int totalBefore=g_session.m_shopDealTotal;UIItemPurchaseWnd* purchaseBefore=g_windowMgr.m_itemPurchaseWnd;
     clickSource(0,501);capture("npc-buy-catalog-snapshot",501,true);
@@ -137,6 +152,8 @@ void CheckNpcShopDetails(QGuiApplication& app,QQuickView& view,QtUiState* uiStat
     openShop(0x12345679);Dispatch(mode,buyList({{5,1201}}));g_session.m_shopRows[0].sourceItemIndex=3;
     g_windowMgr.m_itemShopWnd->Move(20,100);g_windowMgr.m_itemPurchaseWnd->Move(450,100);sync();
     Require(g_windowMgr.m_itemInfoWnd==catalogDetail,"NPC buy catalog replacement deleted the item detail window");
+    Require(sourcePanel->z()>rowTarget("itemInfoWindow")->z() && buyPanel->z()>rowTarget("itemInfoWindow")->z(),
+        "reopened shop did not rise above retained item details");
     expectDetail(501,true,"buy catalog replacement changed retained snapshot");
     cases.push_back(QJsonObject{{"case","buy snapshot survives source catalog replacement"},{"outcome","PASS"}});
     clearDetail();

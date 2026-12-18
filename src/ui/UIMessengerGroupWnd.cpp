@@ -246,7 +246,11 @@ void UIMessengerGroupWnd::OnCreate(int x, int y)
     m_controlsCreated = true;
     m_friendOptionButton=new UIFriendOptionButton(168,"basic_interface\\mesbtn_04.bmp","basic_interface\\mesbtn_04_a.bmp","basic_interface\\mesbtn_04_b.bmp",24,24,ReadSelectedUiSkin());
     m_friendOptionButton->Resize(kSettingsSize, kSettingsSize);
-    ro::UiMessageStrings table;table.Load();m_friendOptionButton->SetToolTip(table.Get(355,"Friend settings").c_str());AddChild(m_friendOptionButton);
+    ro::UiMessageStrings table;
+    table.Load();
+    m_deleteLabel = table.Get(351, "Delete");
+    m_friendOptionButton->SetToolTip(table.Get(355, "Friend settings").c_str());
+    AddChild(m_friendOptionButton);
 
     int savedX = 0;
     int savedY = 0;
@@ -498,9 +502,7 @@ bool UIMessengerGroupWnd::GetDisplayDataForQt(DisplayData* outData) const
             button.y = rect.top;
             button.width = rect.right - rect.left;
             button.height = rect.bottom - rect.top;
-            ro::UiMessageStrings strings;
-            strings.Load();
-            button.label = strings.Get(351, "Delete");
+            button.label = m_deleteLabel;
             outData->actionButtons.push_back(std::move(button));
         }
 

@@ -1,4 +1,9 @@
+#include <thread>
+#include "core/AssetReadAhead.h"
+#include "core/File.h"
 #include "render/DC.h"
+#include "lua/LuaBridge.h"
+#include "world/Gr2Monster.h"
 
 void MonsterEstimateReplay()
 {
@@ -51,6 +56,20 @@ void MonsterEstimateReplay()
     spr.insert(spr.end(), palette.begin(), palette.end());
     writeFixture(fixtureRoot / "data" / "sprite" / "monster" / "PORING.spr", spr);
 
+    {
+        AssetReadAhead batch;
+        const char* path = "data\\sprite\\monster\\PORING.spr";
+        batch.request(path);
+        batch.request(path);
+        batch.request("missing.spr");
+        int size = 0;
+        std::unique_ptr<unsigned char[]> bytes(g_fileMgr.GetData(path, &size));
+        Require(bytes && size == static_cast<int>(spr.size()) && bytes[size] == 0 &&
+            std::equal(spr.begin(), spr.end(), bytes.get()), "staged sprite bytes differ");
+        std::unique_ptr<unsigned char[]> missing(g_fileMgr.GetData("missing.spr", &size));
+        Require(!missing, "read-ahead changed missing sprite handling");
+    }
+
     // ACT205: action 0, motion 0, first clip points at the full-size SPR image.
     std::vector<u8> act{'A', 'C', 5, 2, 1, 0};
     act.resize(16, 0);
@@ -71,6 +90,42 @@ void MonsterEstimateReplay()
     g_resMgr.UnloadResByExt("spr");
     char resolvedAct[MAX_PATH]{};
     char resolvedSpr[MAX_PATH]{};
+    const auto monsterDir = fixtureRoot / "data" / "sprite" / "monster";
+    writeFixture(monsterDir / "vorit.act", act);
+    writeFixture(monsterDir / "vorit.spr", spr);
+    Require(ResolveNonPcSpritePaths(1032, resolvedAct, resolvedSpr)
+        && std::string(resolvedAct) == "data\\sprite\\monster\\vorit.act"
+        && std::string(resolvedSpr) == "data\\sprite\\monster\\vorit.spr"
+        && g_resMgr.GetAs<CActRes>(resolvedAct) && g_resMgr.GetAs<CSprRes>(resolvedSpr),
+        "Verit did not load its Vorit animation and sprite");
+    std::filesystem::create_directories(fixtureRoot / "lua files" / "datainfo");
+    std::ofstream(fixtureRoot / "lua files" / "datainfo" / "jobname.lub")
+        << "JobNameTable = {[1011]='Chocho', [1002]='Chocho'}";
+    Require(g_buabridge.LoadRagnarokScriptOnce("lua files\\datainfo\\jobname.lub"),
+        "could not load synthetic monster names");
+    writeFixture(monsterDir / "Chocho.act", act);
+    writeFixture(monsterDir / "Chocho.spr", spr);
+    Require(ResolveNonPcSpritePaths(1011, resolvedAct, resolvedSpr)
+        && std::string(resolvedAct) == "data\\sprite\\monster\\Chocho.act"
+        && std::string(resolvedSpr) == "data\\sprite\\monster\\Chocho.spr",
+        "Chonchon did not use the installed sprite mapping");
+    Require(Gr2MonsterModel(1363) && Gr2MonsterModel(1946) && Gr2MonsterModel(1846)
+        && !Gr2MonsterModel(1364) && !Gr2MonsterModel(1947), "shared model range mismatch");
+    {
+        CPc first, second;
+        first.m_isPc = second.m_isPc = 0;
+        first.m_job = second.m_job = 1001;
+        first.GetAttackMotion();
+        Require(!first.m_cachedNonPcSprRes, "absent Scorpion unexpectedly loaded");
+        writeFixture(monsterDir / "SCORPION.act", act);
+        writeFixture(monsterDir / "SCORPION.spr", spr);
+        second.GetAttackMotion();
+        Require(!second.m_cachedNonPcSprRes, "missing sprite lookup was not shared");
+        std::this_thread::sleep_for(std::chrono::milliseconds(1050));
+        second.GetAttackMotion();
+        Require(second.m_cachedNonPcActRes && second.m_cachedNonPcSprRes,
+            "sprite cache did not retry after files became available");
+    }
     Require(ResolveNonPcSpritePaths(1002, resolvedAct, resolvedSpr)
         && std::string(resolvedAct) == "data\\sprite\\monster\\PORING.act"
         && std::string(resolvedSpr) == "data\\sprite\\monster\\PORING.spr",

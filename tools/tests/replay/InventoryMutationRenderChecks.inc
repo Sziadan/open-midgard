@@ -397,6 +397,16 @@ void CheckInventoryMutationUi(QGuiApplication& app,QQuickView& view,QtUiState* u
         }
     }
     Require(equippedName,"actual equipment pane did not show the acknowledged Knife");
+    QPointer<QQuickItem> firstCard = Find(view.rootObject(), "equipmentCard0");
+    const auto beforeClose = uiState->equipData();
+    equipment->m_show = 0;
+    sync();
+    Require(firstCard && !firstCard->isVisible() && uiState->equipData().isEmpty()
+        && !Find(view.rootObject(), "equipmentCard0"), "equipment close leaked stale card data");
+    equipment->m_show = 1;
+    sync();
+    Require(firstCard && firstCard.data() == Find(view.rootObject(), "equipmentCard0")
+        && firstCard->isVisible() && uiState->equipData() == beforeClose, "equipment reopen rebuilt or changed cards");
     Require(view.grabWindow().save(output+"/inventory-mutation-equipped.qml.png"),"save equipped frame failed");++frames;
     const auto noticeCount=g_windowMgr.GetChatEvents().size();
     Dispatch(mode,{0xd3,2,3,0});

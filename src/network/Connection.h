@@ -87,6 +87,11 @@ public:
     static CRagConnection* instance();
 
     bool RecvPacket(std::vector<u8>& outPacket);
+    // Borrowed only until the next receive/queue mutation. A raw account
+    // echo is not part of the framed packet stream.
+    const CPacketQueue* BufferedPackets() const {
+        return m_waitingForRawAccountIdEcho ? nullptr : &m_recvQueue;
+    }
     ReceiveError GetLastReceiveError() const { return m_lastReceiveError; }
     // Send a fully assembled packet (data includes the 2-byte PacketType header).
     bool SendPacket(const char* data, int len);

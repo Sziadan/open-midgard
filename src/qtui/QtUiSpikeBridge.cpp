@@ -1,6 +1,7 @@
 #include "QtUiRuntime.h"
 
 #include "QtUiStateAdapter.h"
+#include "QtNativeTarget.h"
 
 #include "QtUiStatusIconCatalog.h"
 #include "world/StatusStateIconMap.h"
@@ -63,6 +64,7 @@
 #include <QQmlError>
 #include <QImage>
 #include <QPainter>
+#include <QPainterPath>
 #include <QQuickImageProvider>
 #include <QQuickGraphicsDevice>
 #include <QQuickItem>
@@ -186,6 +188,8 @@ struct QtUiPerfStats {
     double gameplayCpuBlendMs = 0.0;
     double gameplayNativeUpdateMs = 0.0;
     double gameplayNativeRenderMs = 0.0;
+    double peakNativeMs = 0, peakEventsMs = 0, peakPolishMs = 0, peakSubmitMs = 0;
+    bool peakSkillTree = false;
     std::uint64_t imageRequestTotal = 0;
     double imageRequestTotalMs = 0.0;
     std::array<std::uint64_t, static_cast<size_t>(QtUiImageRequestKind::Count)> imageRequestCounts{};
@@ -220,7 +224,7 @@ QtUiImageRequestKind CategorizeQtUiImageRequest(const QString& baseId)
     if (baseId.startsWith(QStringLiteral("status/"))) {
         return QtUiImageRequestKind::Status;
     }
-    if (baseId == QStringLiteral("equippreview")) {
+    if (baseId == QStringLiteral("equippreview") || baseId == QStringLiteral("inspectpreview")) {
         return QtUiImageRequestKind::EquipPreview;
     }
     if (baseId == QStringLiteral("makecharpanel")
@@ -295,7 +299,7 @@ void MaybeLogQtUiPerfStats()
     const double imageRequestTotal = static_cast<double>((std::max)(std::uint64_t{1}, g_qtUiPerfStats.imageRequestTotal));
 
     DbgLog(
-        "[QtUiPerf] frames=%llu menuCpu=%llu update=%.3fms render=%.3fms blend=%.3fms menuNative=%llu update=%.3fms render=%.3fms gameplayCpu=%llu update=%.3fms render=%.3fms blend=%.3fms gameplayNative=%llu update=%.3fms render=%.3fms imgReq=%llu avg=%.3fms %s=%llu/%.3fms %s=%llu/%.3fms %s=%llu/%.3fms %s=%llu/%.3fms %s=%llu/%.3fms %s=%llu/%.3fms %s=%llu/%.3fms %s=%llu/%.3fms\n",
+        "[QtUiPerf] frames=%llu menuCpu=%llu update=%.3fms render=%.3fms blend=%.3fms menuNative=%llu update=%.3fms render=%.3fms gameplayCpu=%llu update=%.3fms render=%.3fms blend=%.3fms gameplayNative=%llu update=%.3fms render=%.3fms imgReq=%llu avg=%.3fms %s=%llu/%.3fms %s=%llu/%.3fms %s=%llu/%.3fms %s=%llu/%.3fms %s=%llu/%.3fms %s=%llu/%.3fms %s=%llu/%.3fms %s=%llu/%.3fms %s=%llu/%.3fms %s=%llu/%.3fms\n",
         static_cast<unsigned long long>(g_qtUiPerfStats.totalFrames),
         static_cast<unsigned long long>(g_qtUiPerfStats.menuCpuFrames),
         g_qtUiPerfStats.menuCpuUpdateMs / menuCpuFrames,
@@ -348,6 +352,10 @@ void MaybeLogQtUiPerfStats()
         DbgLog("[QtUiPerf] retained=%llu/%llu native gameplay frames\n",
             static_cast<unsigned long long>(g_qtUiPerfStats.reusedFrames),
             static_cast<unsigned long long>(g_qtUiPerfStats.gameplayNativeFrames));
+    if (g_qtUiPerfStats.peakNativeMs >= 4.0)
+        DbgLog("[QtUiPerf] slowest native frame=%.3fms events=%.3fms polish=%.3fms submit=%.3fms skillTree=%d\n",
+            g_qtUiPerfStats.peakNativeMs, g_qtUiPerfStats.peakEventsMs, g_qtUiPerfStats.peakPolishMs,
+            g_qtUiPerfStats.peakSubmitMs, int(g_qtUiPerfStats.peakSkillTree));
     g_qtUiPerfStats = QtUiPerfStats{};
 }
 
@@ -799,7 +807,29 @@ public:
             ? CategorizeQtUiImageRequest(baseId) : QtUiImageRequestKind::Other;
 
         QImage image;
-        if (baseId == QStringLiteral("cutin")) {
+        if (baseId.startsWith(QStringLiteral("glyph/"))) {
+            // Match RoButtonIcon's canvas. Qt Quick shares the result across
+            // all skill cards with the same symbol and theme color.
+            const auto symbol = baseId.section('/', 1, 1);
+            const QColor ink(QStringLiteral("#") + baseId.section('/', 2, 2));
+            image = QImage(32, 32, QImage::Format_ARGB32_Premultiplied);
+            image.fill(Qt::transparent);
+            QPainter painter(&image);
+            painter.setRenderHint(QPainter::Antialiasing);
+            painter.setPen(QPen(ink, 3.5, Qt::SolidLine, Qt::RoundCap, Qt::RoundJoin));
+            QPainterPath path;
+            if (symbol == QStringLiteral("plus")) {
+                path.moveTo(8, 16); path.lineTo(24, 16);
+                path.moveTo(16, 8); path.lineTo(16, 24);
+            } else if (symbol == QStringLiteral("cross")) {
+                path.moveTo(8, 8); path.lineTo(24, 24);
+                path.moveTo(24, 8); path.lineTo(8, 24);
+            } else {
+                const int dx = symbol == QStringLiteral("left") ? -4 : 4;
+                path.moveTo(16 - dx, 8); path.lineTo(16 + dx, 16); path.lineTo(16 - dx, 24);
+            }
+            painter.drawPath(path);
+        } else if (baseId == QStringLiteral("cutin")) {
             if (CGameMode* const mode = g_modeMgr.GetCurrentGameMode()) {
                 if (mode->m_showImageInfo.type >= 0) {
                     TryBuildCutinImage(mode->m_showImageInfo.name, &image);
@@ -933,6 +963,10 @@ public:
             if (ok) {
                 TryBuildStatusIconImage(statusType, &image);
             }
+        } else if (baseId == QStringLiteral("inspectpreview")) {
+            const auto& inspection = ro::commerce::state;
+            if (inspection.equipment.visible && inspection.equipmentLook.sex <= 1)
+                UIEquipWnd::BuildQtPreviewImage(&image, inspection.equipmentLook);
         } else if (baseId == QStringLiteral("equippreview")) {
             const UIEquipWnd* const equipWnd = g_windowMgr.m_equipWnd;
             if (equipWnd && equipWnd->m_show != 0 && !equipWnd->IsMiniMode()) {
@@ -962,14 +996,35 @@ public:
             }
         }
 
+        int previewRegions = 0;
         const bool character = baseId == QStringLiteral("charselectpanel")
-            || baseId == QStringLiteral("makecharpanel") || baseId == QStringLiteral("equippreview");
-        if (character)
-            image = ro::qtui::upscaleSpriteImage(image, GetCachedGraphicsSettings().textureUpscaleFactor);
-        if (!image.isNull() && requestedSize.isValid() && requestedSize.width() > 0 && requestedSize.height() > 0) {
-            const bool smooth = (character || baseId.startsWith(QStringLiteral("item/")))
+            || baseId == QStringLiteral("makecharpanel") || baseId == QStringLiteral("equippreview") || baseId == QStringLiteral("inspectpreview");
+        const double composed = requestStartMs ? QtUiNowMs() : 0;
+        bool previewHit = false;
+        ro::qtui::PreviewTiming timing;
+        if (character) {
+            const auto& settings = GetCachedGraphicsSettings();
+            static thread_local std::array<ro::qtui::PreviewImageCache, 4> previews;
+            const size_t slot = baseId == QStringLiteral("charselectpanel") ? 0 :
+                                baseId == QStringLiteral("makecharpanel") ? 1 : baseId == QStringLiteral("inspectpreview") ? 3 : 2;
+            image = previews[slot].render(image, requestedSize, settings.textureUpscaleFactor,
+                static_cast<unsigned>(settings.textureUpscaleAlgorithm),
+                settings.spriteFilter == SpriteFilterMode::Smooth ? Qt::SmoothTransformation : Qt::FastTransformation,
+                previewHit, slot == 0, &previewRegions, requestStartMs ? &timing : nullptr);
+        } else if (!image.isNull() && requestedSize.isValid() && !requestedSize.isEmpty()) {
+            const bool smooth = baseId.startsWith(QStringLiteral("item/"))
                 && GetCachedGraphicsSettings().spriteFilter == SpriteFilterMode::Smooth;
             image = image.scaled(requestedSize, Qt::IgnoreAspectRatio, smooth ? Qt::SmoothTransformation : Qt::FastTransformation);
+        }
+        if (requestStartMs && (character || requestKind == QtUiImageRequestKind::Panel)) {
+            const double end = QtUiNowMs();
+            static thread_local unsigned requests = 0, hits = 0;
+            hits += previewHit;
+            if (++requests % 64 == 1 || end - requestStartMs >= 1.0)
+                DbgAlways("[QtPreviewPerf] panel=%s requests=%u hits=%u hit=%d compose=%.3fms scale=%.3fms regions=%d prepare=%.3fms filter=%.3fms paint=%.3fms resize=%.3fms\n",
+                    baseId.toUtf8().constData(), requests, hits, int(previewHit),
+                    composed - requestStartMs, end - composed, previewRegions,
+                    timing.prepare, timing.filter, timing.paint, timing.resize);
         }
 
         if (size) {
@@ -1067,6 +1122,7 @@ public:
     void shutdown()
     {
         m_active = false;
+        m_eventsPumped = false;
         m_chatInput.setScene(nullptr,nullptr);
         m_nativeGraphicsInitialized = false;
         m_nativeTargetMirrorVertically = false;
@@ -1089,7 +1145,7 @@ public:
 
         delete m_quickWindow;
         m_quickWindow = nullptr;
-        m_lastGameplayTarget = nullptr;
+        m_nativeTarget = {};
 
         delete m_renderControl;
         m_renderControl = nullptr;
@@ -1114,6 +1170,17 @@ public:
         }
 
         m_renderImage = QImage();
+    }
+
+    void pumpFrameEvents()
+    {
+        const double start = QtUiNowMs();
+        processEvents();
+        m_eventsPumped = m_active && m_application;
+        if (start) {
+            const double ms = QtUiNowMs() - start;
+            if (ms > 4.0) DbgLog("[QtUiPerf] pre-update event dispatch=%.3fms\n", ms);
+        }
     }
 
     void processEvents()
@@ -1195,6 +1262,12 @@ public:
 #endif
         if (msg == WM_LBUTTONDOWN || msg == WM_LBUTTONDBLCLK) {
             g_windowMgr.DismissSourceComboOutside(pointerX, pointerY);
+        }
+        // The native modal owns capture and keys, including clicks over
+        // credentials, server rows and character cards.
+        if (HasFrontMenuUiVisible() && g_windowMgr.m_modalWindow) {
+            m_menuPointerCaptureTarget = MenuPointerCaptureTarget::None;
+            return false;
         }
         // Options uses native window input. Do not let the front menu hit-test
         // server rows or credentials behind the dialog.
@@ -1684,6 +1757,9 @@ public:
             break;
         }
         const double renderMs = QtUiNowMs() - renderStartMs;
+        if (updateMs + renderMs >= 4.0)
+            DbgLog("[QtUiPerf] slow gameplay overlay ms update=%.3f render=%.3f retained=%d\n",
+                updateMs, renderMs, int(retained));
 
         if (!rendered) {
             if (!m_loggedNativeOverlayFailure) {
@@ -1826,6 +1902,7 @@ private:
             m_renderImage = QImage(width, height, QImage::Format_ARGB32_Premultiplied);
         }
         m_renderImage.fill(Qt::transparent);
+        m_nativeTarget = {};
 
         m_quickWindow->setGeometry(0, 0, width, height);
         m_quickWindow->setRenderTarget(QQuickRenderTarget::fromPaintDevice(&m_renderImage));
@@ -1835,6 +1912,7 @@ private:
         m_rootItem->setSize(QSizeF(static_cast<qreal>(width), static_cast<qreal>(height)));
 
         processEvents();
+        m_eventsPumped = false;
         m_sceneDirty=false;
         m_renderControl->polishItems();
         m_renderControl->sync();
@@ -1943,23 +2021,54 @@ private:
     }
 #endif
 
-    bool renderNativeFrame(const QtUiRenderTargetInfo& target, bool retained)
+    template<class CreateTarget>
+    bool renderNativeFrame(const QtNativeTarget& target, bool retained, CreateTarget createTarget)
     {
-        processEvents();
+        const QSize size(target.width, target.height);
+        auto* content = m_quickWindow->contentItem();
+        const bool reuse = retained && m_nativeTarget.matches(target)
+            && m_quickWindow->geometry() == QRect(QPoint(), size)
+            && (!content || content->size() == QSizeF(size)) && m_rootItem->size() == QSizeF(size);
+        if (!reuse) {
+            auto quickTarget = createTarget();
+            quickTarget.setMirrorVertically(target.mirrored);
+            m_quickWindow->setGeometry(0, 0, target.width, target.height);
+            m_quickWindow->setRenderTarget(quickTarget);
+            if (content) content->setSize(QSizeF(size));
+            m_rootItem->setSize(QSizeF(size));
+            m_nativeTarget = target;
+        }
+
+        const double start = QtUiNowMs();
+        // Mode already ran the native dispatcher before OnRun. Deliver work
+        // posted by the UI update without re-entering the game's Win32 input
+        // handlers mid-draw. First frames and standalone renders still pump.
+        if (reuse && m_eventsPumped) QCoreApplication::sendPostedEvents(nullptr, 0);
+        else processEvents();
+        m_eventsPumped = false;
+        const double events = QtUiNowMs();
         m_renderControl->polishItems();
+        const double polish = QtUiNowMs();
         // sceneChanged and renderRequested both invalidate the retained image.
         // Check after dispatching events and polishing, before opening a frame.
         // Opening a new render-control frame itself can request a full redraw.
-        if (retained && !m_sceneDirty && m_lastGameplayTarget == target.colorTarget) {
+        if (reuse && !m_sceneDirty) {
             ++g_qtUiPerfStats.reusedFrames;
-            return true;
+        } else {
+            m_sceneDirty = false;
+            m_renderControl->beginFrame();
+            m_renderControl->sync();
+            m_renderControl->render();
+            m_renderControl->endFrame();
         }
-        m_sceneDirty = false;
-        m_renderControl->beginFrame();
-        m_renderControl->sync();
-        m_renderControl->render();
-        m_renderControl->endFrame();
-        m_lastGameplayTarget = target.colorTarget;
+        const double end = QtUiNowMs();
+        if (start && end - start > g_qtUiPerfStats.peakNativeMs) {
+            g_qtUiPerfStats.peakNativeMs = end - start;
+            g_qtUiPerfStats.peakEventsMs = events - start;
+            g_qtUiPerfStats.peakPolishMs = polish - events;
+            g_qtUiPerfStats.peakSubmitMs = end - polish;
+            g_qtUiPerfStats.peakSkillTree = g_windowMgr.m_skillListWnd != nullptr;
+        }
         return true;
     }
 
@@ -1973,22 +2082,14 @@ private:
             return false;
         }
 
-        QQuickRenderTarget quickRenderTarget = QQuickRenderTarget::fromVulkanImage(
-            reinterpret_cast<VkImage>(targetInfo.colorTarget),
-            static_cast<VkImageLayout>(targetInfo.colorImageLayout),
-            static_cast<VkFormat>(targetInfo.colorFormat),
-            QSize(width, height),
-            1);
-        quickRenderTarget.setMirrorVertically(m_nativeTargetMirrorVertically);
-
-        m_quickWindow->setGeometry(0, 0, width, height);
-        m_quickWindow->setRenderTarget(quickRenderTarget);
-        if (m_quickWindow->contentItem()) {
-            m_quickWindow->contentItem()->setSize(QSizeF(static_cast<qreal>(width), static_cast<qreal>(height)));
-        }
-        m_rootItem->setSize(QSizeF(static_cast<qreal>(width), static_cast<qreal>(height)));
-
-        return renderNativeFrame(targetInfo, retained);
+        return renderNativeFrame({targetInfo, width, height, m_nativeTargetMirrorVertically}, retained, [&] {
+            return QQuickRenderTarget::fromVulkanImage(
+                reinterpret_cast<VkImage>(targetInfo.colorTarget),
+                static_cast<VkImageLayout>(targetInfo.colorImageLayout),
+                static_cast<VkFormat>(targetInfo.colorFormat),
+                QSize(width, height),
+                1);
+        });
     }
 
 #if RO_HAS_NATIVE_D3D11
@@ -2002,21 +2103,13 @@ private:
             return false;
         }
 
-        QQuickRenderTarget quickRenderTarget = QQuickRenderTarget::fromD3D11Texture(
-            targetInfo.colorTarget,
-            targetInfo.colorFormat,
-            QSize(width, height),
-            static_cast<int>((std::max)(1u, targetInfo.targetSampleCount)));
-        quickRenderTarget.setMirrorVertically(false);
-
-        m_quickWindow->setGeometry(0, 0, width, height);
-        m_quickWindow->setRenderTarget(quickRenderTarget);
-        if (m_quickWindow->contentItem()) {
-            m_quickWindow->contentItem()->setSize(QSizeF(static_cast<qreal>(width), static_cast<qreal>(height)));
-        }
-        m_rootItem->setSize(QSizeF(static_cast<qreal>(width), static_cast<qreal>(height)));
-
-        return renderNativeFrame(targetInfo, retained);
+        return renderNativeFrame({targetInfo, width, height, false}, retained, [&] {
+            return QQuickRenderTarget::fromD3D11Texture(
+                targetInfo.colorTarget,
+                targetInfo.colorFormat,
+                QSize(width, height),
+                static_cast<int>((std::max)(1u, targetInfo.targetSampleCount)));
+        });
     }
 #endif
 
@@ -2031,28 +2124,21 @@ private:
             return false;
         }
 
-        QQuickRenderTarget quickRenderTarget = QQuickRenderTarget::fromD3D12Texture(
-            targetInfo.colorTarget,
-            static_cast<int>(targetInfo.colorTargetState),
-            targetInfo.colorFormat,
-            QSize(width, height),
-            static_cast<int>((std::max)(1u, targetInfo.targetSampleCount)));
-        quickRenderTarget.setMirrorVertically(false);
-
-        m_quickWindow->setGeometry(0, 0, width, height);
-        m_quickWindow->setRenderTarget(quickRenderTarget);
-        if (m_quickWindow->contentItem()) {
-            m_quickWindow->contentItem()->setSize(QSizeF(static_cast<qreal>(width), static_cast<qreal>(height)));
-        }
-        m_rootItem->setSize(QSizeF(static_cast<qreal>(width), static_cast<qreal>(height)));
-
-        return renderNativeFrame(targetInfo, retained);
+        return renderNativeFrame({targetInfo, width, height, false}, retained, [&] {
+            return QQuickRenderTarget::fromD3D12Texture(
+                targetInfo.colorTarget,
+                static_cast<int>(targetInfo.colorTargetState),
+                targetInfo.colorFormat,
+                QSize(width, height),
+                static_cast<int>((std::max)(1u, targetInfo.targetSampleCount)));
+        });
     }
 #endif
 
     bool m_active = false;
     bool m_sceneDirty = true;
-    const void* m_lastGameplayTarget = nullptr;
+    bool m_eventsPumped = false;
+    QtNativeTarget m_nativeTarget;
     bool m_ownedApplication = false;
     bool m_nativeGraphicsInitialized = false;
     bool m_nativeTargetMirrorVertically = false;
@@ -2150,7 +2236,7 @@ void ShutdownQtUiRuntime()
 void ProcessQtUiRuntimeEvents()
 {
 #if RO_ENABLE_QT6_UI
-    Runtime().processEvents();
+    Runtime().pumpFrameEvents();
 #endif
 }
 

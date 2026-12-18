@@ -41,10 +41,19 @@
 #include "ui/UIWindowMgr.h"
 #include "ui/UIRechargeGage.h"
 #include "qtui/QtUiRuntime.h"
+#include "qtui/QtChatInput.h"
+#include <QElapsedTimer>
+#include <QPointer>
+#include "qtui/QtNativeTarget.h"
+#include "qtui/QtProjectionMap.h"
 #include "world/GameActor.h"
+#include "core/AssetReadAhead.h"
+#include "core/File.h"
 #include "world/World.h"
 #include <QGuiApplication>
 #include <QBuffer>
+#include <QTemporaryDir>
+#include <cstring>
 #include <QQuickView>
 #include <QQuickItem>
 #include <QQuickImageProvider>
@@ -390,6 +399,216 @@ int main(int argc,char** argv) {
         QObject::connect(view.engine(),&QQmlEngine::warnings,[&](const QList<QQmlError>& list){errors+=int(list.size());for(const auto& e:list)std::cerr<<e.toString().toStdString()<<'\n';});
         view.setSource(QUrl::fromLocalFile(QString::fromUtf8(RO_PACKET_SOURCE_DIR)+"/src/qtui/qml/GameOverlay.qml"));
         Require(view.status()!=QQuickView::Error,"actual item QML failed to load");view.show();Frames(app,view);
+        if (argc > 2 && QString::fromLocal8Bit(argv[2]) == "sync-benchmark") {
+            // A packet-stage request must be consumable by the nested draw batch.
+            {
+                QTemporaryDir npcDir;
+                Require(npcDir.isValid(), "NPC fixture directory");
+                const auto old = QDir::currentPath();
+                Require(QDir::setCurrent(npcDir.path()) && QDir().mkpath("data/sprite/NPC"), "NPC fixture cwd");
+                char act[MAX_PATH]{}, spr[MAX_PATH]{};
+                Require(ResolveNonPcSpritePaths(866, act, spr), "NPC path missing");
+                for (auto path : {act, spr}) {
+                    QFile f(QDir::fromNativeSeparators(QString::fromLocal8Bit(path)).replace('\\', '/'));
+                    Require(f.open(QIODevice::WriteOnly) && f.write(path) == qint64(std::strlen(path)), "NPC fixture write");
+                }
+                // Keep jobs across map update slices without installing an
+                // active batch between them or leaking into the next map.
+                {
+                    AssetReadAhead::MapReads pending;
+                    {
+                        AssetReadAhead slice(pending);
+                        slice.request(act);
+                        slice.request(spr);
+                        for (int i = 0; i < 3; ++i)
+                            slice.request("data/sprite/NPC/absent" + std::to_string(i) + ".spr");
+                        Require(!AssetReadAhead::hasPairCapacity(), "map read budget was not applied");
+                    }
+                    {
+                        AssetReadAhead slice(pending);
+                        Require(!AssetReadAhead::hasPairCapacity(), "map reads lost across slices");
+                        int n = 0;
+                        std::unique_ptr<unsigned char[]> bytes(g_fileMgr.GetData(act, &n));
+                        Require(bytes && n == int(std::strlen(act)) && !std::memcmp(bytes.get(), act, n)
+                            && AssetReadAhead::hasPairCapacity(), "map read consumption did not free its slot");
+                    }
+                    pending.clear();
+                    AssetReadAhead nextMap(pending);
+                    Require(AssetReadAhead::hasPairCapacity(), "old reads survived the map reset");
+                }
+                {
+                    AssetReadAhead delayed(AssetReadAhead::visualReads());
+                    AssetReadAhead frame(2);
+                    AssetReadAhead::requestLooseFile(act, true);
+                    AssetReadAhead::requestLooseFile(spr, true);
+                    Require(AssetReadAhead::hasPairCapacity(), "delayed effects consumed actor budget");
+                }
+                {
+                    AssetReadAhead delayed(AssetReadAhead::visualReads());
+                    AssetReadAhead frame(2);
+                    for (auto path : {act, spr}) {
+                        AssetReadAhead::requestLooseFile(path);
+                        Require(AssetReadAhead::hasPairCapacity(), "effect read lost between frames");
+                        int n = 0;
+                        std::unique_ptr<unsigned char[]> bytes(g_fileMgr.GetData(path, &n));
+                        Require(bytes && n == int(std::strlen(path)) && !std::memcmp(bytes.get(), path, n),
+                            "delayed effect changed bytes");
+                    }
+                }
+                AssetReadAhead::resetVisualReads();
+                {
+                    AssetReadAhead frame;
+                    struct BufferedActors : CRagConnection {
+                        void append(const std::vector<u8>& bytes) {
+                            m_recvQueue.Push(reinterpret_cast<const char*>(bytes.data()), int(bytes.size()));
+                        }
+                    } stream;
+                    std::vector<u8> npc(42), monster(67);
+                    npc[0]=0x7c; npc[2]=6; npc[3]=42; npc[21]=866 & 255; npc[22]=866 >> 8;
+                    monster[0]=0xec; monster[1]=2; monster[2]=5; monster[3]=43;
+                    monster[17]=1273 & 255; monster[18]=1273 >> 8;
+                    stream.append(npc);
+                    stream.append(monster);
+                    stream.append({0x7c,0,6});
+                    const PacketView first{0x007c,42,npc.data()};
+                    const auto actorsBefore = mode.m_runtimeActors.size();
+                    Require(StageBufferedActorSprites(mode, stream, first, 1) == 1
+                        && StageBufferedActorSprites(mode, stream, first, 8, 1) == 2
+                        && StageBufferedActorSprites(mode, stream, first, 8) == 2,
+                        "sprite lookahead crossed the budget or a fragmented frame");
+                    Require(mode.m_runtimeActors.size() == actorsBefore && stream.BufferedPackets()->GetSize() == 112,
+                        "sprite lookahead dispatched or consumed packets");
+                    std::vector<u8> received;
+                    Require(stream.RecvPacket(received) && received == npc && stream.RecvPacket(received)
+                        && received == monster && stream.BufferedPackets()->GetSize() == 3,
+                        "sprite lookahead changed packet order or partial bytes");
+                    StageNonPcSpriteFiles(866);
+                    AssetReadAhead draw;
+                    draw.request(spr);
+                    for (auto path : {act, spr}) {
+                        int size = 0;
+                        std::unique_ptr<unsigned char[]> bytes(g_fileMgr.GetData(path, &size));
+                        Require(bytes && size == int(std::strlen(path)) && !std::memcmp(bytes.get(), path, size),
+                            "NPC read-ahead changed file contents");
+                    }
+                }
+                {
+                    AssetReadAhead isolated(2);
+                    CRagConnection empty;
+                    std::vector<u8> npc(42);
+                    npc[0]=0x7c; npc[2]=6; npc[3]=42; npc[21]=866 & 255; npc[22]=866 >> 8;
+                    const PacketView single{0x007c,42,npc.data()};
+                    Require(StageBufferedActorSprites(mode, empty, single, 0) == 0 &&
+                        !AssetReadAhead::hasPairCapacity(), "isolated NPC pair was not staged");
+                    for (auto path : {act, spr}) {
+                        int n = 0;
+                        std::unique_ptr<unsigned char[]> bytes(g_fileMgr.GetData(path, &n));
+                        Require(bytes && n == int(std::strlen(path)) && !std::memcmp(bytes.get(), path, n),
+                            "isolated NPC read changed bytes");
+                        bytes[0] = 0;
+                    }
+                }
+                const auto checkAct = [&](const QByteArray& expected) {
+                    int n = 0;
+                    std::unique_ptr<unsigned char[]> bytes(g_fileMgr.GetData(act, &n));
+                    Require(bytes && n == expected.size() && !bytes[n] &&
+                        !std::memcmp(bytes.get(), expected.constData(), n), "stale or shared NPC data");
+                };
+                checkAct(QByteArray(act));
+                QFile changedFile(QString::fromLocal8Bit(act).replace('\\','/'));
+                QByteArray replacement(int(std::strlen(act)), 'x');
+                Require(changedFile.open(QIODevice::WriteOnly) &&
+                    changedFile.write(replacement) == replacement.size(), "rewrite NPC fixture");
+                changedFile.close();
+                checkAct(replacement);
+                Require(changedFile.remove(), "remove NPC fixture");
+                replacement.fill('y');
+                Require(changedFile.open(QIODevice::WriteOnly) &&
+                    changedFile.write(replacement) == replacement.size(), "replace NPC fixture");
+                changedFile.close();
+                checkAct(replacement);
+                Require(QDir::setCurrent(old), "NPC fixture restore");
+            }
+            QtNativeTarget native;
+            native.info.available = true;
+            native.info.colorTarget = &world;
+            native.width = Width;
+            native.height = Height;
+            Require(native.matches(native), "identical native target missed cache");
+            auto changed = native;
+            changed.info.colorImageLayout++;
+            Require(!native.matches(changed), "stale Vulkan layout");
+            changed = native; changed.info.colorTargetState++;
+            Require(!native.matches(changed), "stale D3D12 resource state");
+            changed = native; changed.info.graphicsDevice = &camera;
+            Require(!native.matches(changed), "stale device");
+            changed = native; changed.info.colorTarget = &camera;
+            Require(!native.matches(changed), "stale image");
+            changed = native; changed.width++;
+            Require(!native.matches(changed), "stale render size");
+            changed = native; changed.mirrored = !changed.mirrored;
+            Require(!native.matches(changed), "stale orientation");
+
+            QtProjectionMap fields;
+            fields.insert("visible", true);
+            fields.insert("optional", 1);
+            const auto first = fields.finish();
+            fields.insert("visible", true);
+            fields.insert("optional", 1);
+            Require(first.isSharedWith(fields.finish()), "unchanged map was reallocated");
+            fields.insert("visible", false);
+            Require(fields.finish() == QVariantMap{{"visible", false}} && first.size() == 2,
+                "optional projection field survived removal or mutated published state");
+            QVariantMap rect{{"x", 5}};
+            QVariantList lines{QStringLiteral("hello")};
+            fields.insert("rect", rect);
+            fields.insert("lines", lines);
+            const auto stable = fields.finish();
+            fields.insert("rect", rect);
+            fields.insert("lines", lines);
+            Require(stable.isSharedWith(fields.finish()), "unchanged chat containers republished");
+            rect["x"] = 7;
+            lines.push_back(QStringLiteral("next"));
+            fields.insert("rect", rect);
+            fields.insert("lines", lines);
+            const auto updated = fields.finish();
+            Require(updated["rect"].toMap() == rect && updated["lines"].toList() == lines &&
+                stable["lines"].toList().size() == 1, "stale or mutated chat containers");
+            fields.insert("rect", QVariantList{});
+            Require(fields.finish()["rect"].metaType() == QMetaType::fromType<QVariantList>(),
+                "container key retained its old type");
+            g_windowMgr.EnsureChatWindowVisible();
+            camera.SetInitialCamera(0, -45, 500);
+            camera.OnCalcViewInfo();
+            g_renderer.m_xoffset = Width / 2;
+            g_renderer.m_yoffset = Height / 2;
+            CGameActor target;
+            target.m_gid = 0x123489abu;
+            target.m_isVisible = 1;
+            world.RegisterActor(&target);
+            mode.m_runtimeActors.emplace(target.m_gid, &target);
+            mode.m_actorNameListByGID[target.m_gid].name = "Benchmark";
+            for (int scenario = 0; scenario < 3; ++scenario) {
+                mode.m_lastLockOnMonGid = scenario ? target.m_gid : 0;
+                QElapsedTimer timer;
+                constexpr int count = 1000;
+                for (int i = -50; i < count; ++i) {
+                    if (i == 0) timer.start();
+                    if (scenario == 2) g_renderer.m_xoffset = Width / 2 + i % 100;
+                    Require(adapter.syncGameplay(mode, RenderBackendType::LegacyDirect3D7,
+                        RenderBackendType::LegacyDirect3D7, -1, -1), "benchmark sync failed");
+                }
+                std::cout << "sync scenario=" << scenario << " us/frame="
+                    << timer.nsecsElapsed() / (1000.0 * count) << std::endl;
+                Require(state->targetMarker().isValid() == (scenario != 0), "benchmark target projection failed");
+            }
+            Require(!errors,"benchmark QML warnings");
+            world.UnregisterActor(&target);
+            mode.m_runtimeActors.erase(target.m_gid);
+            view.hide();g_windowMgr.RemoveAllWindows();g_windowMgr.m_itemWnd=nullptr;g_windowMgr.m_storageWnd=nullptr;
+            SkillPacketReplayAccess::SetCurrent(nullptr);mode.m_world=nullptr;mode.m_view=nullptr;
+            return 0;
+        }
         if(npcProgressRender) {
             CheckNpcProgressRender(app,view,state,mode,world,camera,adapter,output);
             Require(errors==0,"NPC progress rendering emitted QML errors");
@@ -588,6 +807,45 @@ int main(int argc,char** argv) {
             const auto invRows=state->commerceData().value("inventoryItems").toList();
             const auto cartRows=state->commerceData().value("cartItems").toList();
             Require(invRows.size()==1 && cartRows.size()==1,"production item rows not populated");
+#if RO_PLATFORM_WINDOWS
+            if (identified && bind == 0) {
+                const auto original = state->commerceData();
+                auto populated = original;
+                auto bag = original.value("inventory").toMap();
+                bag["width"] = 280;
+                bag["height"] = 166;
+                populated["inventory"] = bag;
+                QVariantList items;
+                for (int i = 0; i < 80; ++i) {
+                    auto row = invRows.front().toMap();
+                    row["index"] = i + 2;
+                    items.append(row);
+                }
+                populated["inventoryItems"] = items;
+                state->setCommerceData(populated);
+                QtChatInput input;
+                input.setScene(&view, view.rootObject());
+                for (double scale : {1.0, 1.5}) {
+                    state->setUiScale(scale);
+                    Frames(app, view);
+                    auto* scroll = Find(view.rootObject(), "commerceScroll_inventory");
+                    Require(scroll && scroll->isVisible(), "inventory scroll viewport missing");
+                    const auto wheel = [&](int delta, double x) {
+                        const auto point = scroll->mapToScene(QPointF(x, 12)).toPoint();
+                        Require(input.handle(GetDesktopWindow(), WM_MOUSEWHEEL, MAKEWPARAM(0, delta),
+                            MAKELPARAM(point.x(), point.y()), false, true), "inventory wheel not routed");
+                        Frames(app, view);
+                    };
+                    wheel(-120, 12);
+                    Require(scroll->property("contentY").toReal() > 0, "inventory wheel over item ignored");
+                    wheel(120, scroll->width() + 6);
+                    Require(scroll->property("contentY").toReal() == 0, "inventory wheel over rail ignored");
+                }
+                state->setUiScale(1.0);
+                state->setCommerceData(original);
+                Frames(app, view);
+            }
+#endif
             const QString expectedName=identified?"Knife [3]":"Dagger [3]";
             Require(invRows[0].toMap().value("name").toString()==expectedName
                 && cartRows[0].toMap().value("name").toString()==expectedName,"item name metadata/identification or slot suffix changed");

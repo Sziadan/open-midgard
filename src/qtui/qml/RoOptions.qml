@@ -16,17 +16,22 @@ RoFrame {
     RoLabel { id: caption; x: 10; y: 1; height: 15; role: "title"; text: "Options"; visible: panel.collapsed }
     RoCharacterHeader { title: "Options"; visible: !panel.collapsed }
 
+    // Dragging republishes absolute coordinates. Use counts as models so
+    // position changes move the painted icons without replacing their canvases.
     Repeater {
-        model: uiState.optionData.systemButtons || []
+        id: titleButtons
+        readonly property var entries: panel.dataModel.systemButtons || []
+        model: entries.length
 
         delegate: RoChromeButton {
-            required property var modelData
-            x: (modelData.x || 0) - uiState.optionX
-            y: (modelData.y || 0) - uiState.optionY
-            width: modelData.width || 0
-            height: modelData.height || 0
-            visible: modelData.visible || false
-            label: modelData.label || ""
+            required property int index
+            readonly property var control: titleButtons.entries[index] || ({})
+            x: (control.x || 0) - uiState.optionX
+            y: (control.y || 0) - uiState.optionY
+            width: control.width || 0
+            height: control.height || 0
+            visible: control.visible || false
+            label: control.label || ""
             labelSize: 8
         }
     }
@@ -138,52 +143,54 @@ RoFrame {
         }
     }
     Repeater {
-        model: panel.dataModel.graphicsRows || []
+        id: graphicsControls
+        readonly property var entries: panel.dataModel.graphicsRows || []
+        model: entries.length
         delegate: Rectangle {
             id: row
-            required property var modelData
             required property int index
-            readonly property bool dropdown: modelData.prevWidth === 0
-            x: modelData.x - panel.x; y: modelData.y - panel.y
-            width: modelData.width; height: modelData.height
+            readonly property var setting: graphicsControls.entries[index] || ({})
+            readonly property bool dropdown: setting.prevWidth === 0
+            x: setting.x - panel.x; y: setting.y - panel.y
+            width: setting.width; height: setting.height
             radius: 4; visible: !panel.collapsed
             color: index % 2 ? theme.fieldFill : theme.button
             Row {
-                visible: !!row.modelData.section
+                visible: !!row.setting.section
                 x: 5; y: -19; spacing: 6
                 Rectangle { y: 5; width: 6; height: 6; rotation: 45; color: theme.gold }
-                RoLabel { text: row.modelData.section || ""; color: theme.titleTop; font.bold: true; font.pixelSize: 11 }
+                RoLabel { text: row.setting.section || ""; color: theme.titleTop; font.bold: true; font.pixelSize: 11 }
             }
             RoLabel {
                 x: 5; height: parent.height; width: 114
-                text: row.modelData.label; font.pixelSize: 11
+                text: row.setting.label; font.pixelSize: 11
                 verticalAlignment: Text.AlignVCenter; elide: Text.ElideRight
             }
             RoLabel {
                 visible: !row.dropdown
                 x: 120; width: Math.max(0, prev.x - x - 3); height: parent.height
-                text: row.modelData.value; color: theme.titleTop; font.pixelSize: 11
+                text: row.setting.value; color: theme.titleTop; font.pixelSize: 11
                 verticalAlignment: Text.AlignVCenter; elide: Text.ElideRight
                 fontSizeMode: Text.HorizontalFit; minimumPixelSize: 9
             }
             RoChromeButton {
                 id: prev
                 visible: !row.dropdown
-                x: row.modelData.prevX - row.modelData.x; y: row.modelData.prevY - row.modelData.y
-                width: row.modelData.prevWidth; height: row.modelData.prevHeight
+                x: row.setting.prevX - row.setting.x; y: row.setting.prevY - row.setting.y
+                width: row.setting.prevWidth; height: row.setting.prevHeight
                 label: "<"
             }
             RoDropDown {
                 objectName: row.dropdown ? "groundPromptSkinField" : ""
                 visible: row.dropdown
-                x: row.modelData.nextX - row.modelData.x; y: row.modelData.nextY - row.modelData.y
-                width: row.modelData.nextWidth; height: row.modelData.nextHeight
-                label: row.modelData.value; open: !!panel.dataModel.sourceCombo
+                x: row.setting.nextX - row.setting.x; y: row.setting.nextY - row.setting.y
+                width: row.setting.nextWidth; height: row.setting.nextHeight
+                label: row.setting.value; open: !!panel.dataModel.sourceCombo
             }
             RoChromeButton {
                 visible: !row.dropdown
-                x: row.modelData.nextX - row.modelData.x; y: row.modelData.nextY - row.modelData.y
-                width: row.modelData.nextWidth; height: row.modelData.nextHeight
+                x: row.setting.nextX - row.setting.x; y: row.setting.nextY - row.setting.y
+                width: row.setting.nextWidth; height: row.setting.nextHeight
                 label: ">"
             }
         }

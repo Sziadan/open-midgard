@@ -8,6 +8,7 @@
 #include "render/DC.h"
 #include "render/Renderer.h"
 #include "res/Res.h"
+#include "core/AssetReadAhead.h"
 #include "session/Session.h"
 #include "World.h"
 
@@ -221,12 +222,16 @@ void CArrowEffect::LoadSpriteResources()
     if (m_sprName.empty() || m_actName.empty()) {
         return;
     }
-    if (m_sprRes == nullptr) {
-        m_sprRes = g_resMgr.GetAs<CSprRes>(SpriteFilePath(m_sprName.c_str()).c_str());
+    if (m_sprRes && m_actRes) return;
+    const auto action = m_actRes ? std::string{} : SpriteFilePath(m_actName.c_str());
+    if (!m_sprRes) {
+        const auto sprite = SpriteFilePath(m_sprName.c_str());
+        // Overlap cold projectile reads. Keep SPR decoding before ACT.
+        if (!m_actRes && !g_resMgr.IsLoaded(sprite.c_str()) && !g_resMgr.IsLoaded(action.c_str()))
+            AssetReadAhead::requestLooseFile(action.c_str());
+        m_sprRes = g_resMgr.GetAs<CSprRes>(sprite.c_str());
     }
-    if (m_actRes == nullptr) {
-        m_actRes = g_resMgr.GetAs<CActRes>(SpriteFilePath(m_actName.c_str()).c_str());
-    }
+    if (!m_actRes) m_actRes = g_resMgr.GetAs<CActRes>(action.c_str());
 }
 
 bool CArrowEffect::EnsureBillboard()
@@ -280,6 +285,7 @@ bool CArrowEffect::EnsureBillboard()
             return false;
         }
     }
+    std::memcpy(m_billboardTexture->m_texName, "__world_sprite__arrow", sizeof("__world_sprite__arrow"));
     m_billboardTexture->Update(0,
         0,
         kArrowBillboardSize,

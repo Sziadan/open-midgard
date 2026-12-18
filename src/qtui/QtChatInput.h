@@ -2,6 +2,7 @@
 #include "QtUiRuntime.h"
 #include <QChar>
 #include <QMetaObject>
+#include <QPointer>
 class QQuickWindow;
 class QQuickItem;
 
@@ -26,6 +27,9 @@ private:
     void clearPointerGrab(bool releaseNative);
     QQuickWindow* m_window=nullptr;
     QQuickItem* m_root=nullptr;
+    // Stable overlay roots only. Commerce delegates can change on any update.
+    QPointer<QQuickItem> m_commerceLayer, m_guildPanel, m_cutin;
+    QPointer<QQuickItem> m_editors[2], m_fields[2], m_chatPanel;
     QMetaObject::Connection m_focusChanged;
     RoNativeWindowHandle m_pointerWindow=nullptr;
     bool m_scrollCaptured = false;

@@ -24,6 +24,7 @@ Item {
         map: '<path d="m1 3.5 4.5-2 4.5 2 5-2v11l-5 2-4.5-2-4.5 2zM5.5 2v10"/><path d="M7.5 7a2.5 2.5 0 0 1 5 0c0 1.5-2.5 4-2.5 4S7.5 8.5 7.5 7z" fill="PAPER"/><circle cx="10" cy="7" r=".6"/>',
         comm: '<path d="M5 5V1.5h10V9h-3M1 5h10v7H6l-4 3v-3H1zM3.5 8.5h.1M6 8.5h.1M8.5 8.5h.1"/>',
         friend: '<circle cx="5" cy="5" r="2"/><circle cx="11.5" cy="6" r="1.5"/><path d="M1 14v-2c0-4 8-4 8 0v2M11 10c3-.5 4 1.5 4 4M10 1h4v2"/>',
+        mail: '<rect x="1.5" y="3" width="13" height="10" rx="1.5"/><path d="M2 4l6 5 6-5"/>',
         quest: '<path d="M5 1.5h6v2.2H5z"/><path d="M4 3.2h8V14.5H4z"/><path d="M6.2 7.2 7.5 8.5 10 6M6 11h4"/>'
     })
 

@@ -1,9 +1,11 @@
 #pragma once
 
 #include "Types.h"
+#include "ModelAnimationClock.h"
 #include "res/ModelRes.h"
 
 #include <array>
+#include <memory>
 #include <string>
 #include <vector>
 
@@ -19,7 +21,8 @@ public:
     C3dNode();
     ~C3dNode();
 
-    bool AssignModel(const C3dNodeRes& nodeRes, const C3dModelRes& modelRes);
+    bool AssignModel(const C3dNodeRes& nodeRes, const C3dModelRes& modelRes,
+        const std::vector<CTexture*>* materials = nullptr);
     void SetFrame(int frame);
     void UpdateWorldMatrix(const matrix& parentWorld);
     void UpdateBounds(vector3d* minBounds, vector3d* maxBounds, const matrix& parentWorld) const;
@@ -29,8 +32,16 @@ public:
         const vector3d& ambientCol);
     void Render(const matrix& parentWorld, const matrix& viewMatrix, bool forceDoubleSided, float depthBias = 0.0f) const;
 
+    void PrepareProjection(const matrix& parentWorld, const matrix& viewMatrix) const;
+    struct Projection;
+    const Projection& ProjectMesh(const matrix& nodeWorld, const matrix& viewMatrix) const;
+    mutable std::unique_ptr<Projection> m_projection;
     std::string m_name;
     C3dMesh* m_mesh;
+    // Model vertices are immutable between AssignModel calls.
+    mutable matrix m_cachedTransform{};
+    mutable std::vector<vector3d> m_worldVertices;
+    mutable std::vector<float> m_faceBias;
     std::vector<CTexture*> m_textures;
     std::vector<FaceColor> m_colorInfo;
     std::vector<C3dNode*> m_children;
@@ -51,10 +62,13 @@ public:
     C3dActor();
     ~C3dActor();
 
-    bool AssignModel(const C3dNodeRes& nodeRes, const C3dModelRes& modelRes);
+    bool AssignModel(const C3dNodeRes& nodeRes, const C3dModelRes& modelRes,
+        const std::vector<CTexture*>* materials = nullptr);
     bool AssignModel(const C3dModelRes& modelRes);
     void SetFrame(int frame);
+    bool AdvanceFrame(u32 now);
     void AdvanceFrame();
+    ModelAnimationClock m_animationClock;
     void UpdateMatrix();
     void UpdateBound();
     void UpdateVertexColor(const vector3d& lightDir,

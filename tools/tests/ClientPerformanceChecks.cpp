@@ -3,8 +3,11 @@
 #undef NDEBUG // Keep verification enabled in release test builds.
 #endif
 #include "core/WorkerPool.h"
+#include "core/FrameTimes.h"
+#include "render3d/TextureCopy.h"
 #include "ui/ItemGridOrder.h"
 #include "world/MapVisibilityGrid.h"
+#include "world/ModelAnimationClock.h"
 #include "world/SpritePixels.h"
 #include "world/StatusStateIconMap.h"
 #include <atomic>
@@ -47,6 +50,17 @@ static void checkGrid() {
         grid.add(a.x, a.y, a.z, a.radius, i % 101 == 0);
     }
     assert(!grid.query(1, Matrix{}, 1, 1, 0, 0, 1, 1, 32, 10, 6000));
+    // A changed viewport between preflight and drawing must invalidate the result.
+    ro::MapVisibilityGrid test;
+    Matrix identity{{{1,0,0},{0,1,0},{0,0,1},{0,0,0}}};
+    for (int i = 0; i < 600; ++i) test.add(i ? 5000 : 800, 0, 1000, 1, false);
+    auto query = [&](int width, int count) {
+        return test.query(count, identity, 1000, 1000, 0, 0, width, 720, 32, 10, 6000);
+    };
+    assert(query(640, 600)->empty());
+    assert(*query(1280, 600) == std::vector<size_t>{0});
+    test.add(0, 0, 0, 1, true);
+    assert((*query(1280, 601) == std::vector<size_t>{0, 600}));
     size_t queries = 0, visible = 0;
     for (int frame = 0; frame < 500; ++frame) {
         const float yaw = 3.14f*f(rng), pitch = 1.4f*std::fabs(f(rng));
@@ -54,6 +68,7 @@ static void checkGrid() {
         Matrix view{{{c,s*v,-s*u},{0,u,v},{s,-c*v,c*u},{p(rng),p(rng)*0.2f,p(rng)}}};
         float hpc = 1500.f + 1000*f(rng), vpc = (frame % 2 ? -1 : 1)*hpc;
         const auto* ids = grid.query(objects.size(), view, hpc, vpc, 640, 360, 1280, 720, 32, 10, 6000);
+        assert(ids == grid.query(objects.size(), view, hpc, vpc, 640, 360, 1280, 720, 32, 10, 6000));
         if (!ids) continue;
         ++queries;
         assert(std::is_sorted(ids->begin(), ids->end()));
@@ -177,10 +192,75 @@ static void checkStatusLookup() {
     assert(!FindStatusStateIconByStatus(100000));
 }
 
+static void checkModelAnimation() {
+    for (unsigned fps : {15, 30, 60, 144, 300, 577}) {
+        for (unsigned stride : {1, 2, 4, 8}) {
+            ModelAnimationClock clock;
+            const unsigned start = 0xffffff00u;
+            clock.start(start);
+            int pose = 0;
+            for (unsigned i = stride; i < fps; i += stride)
+                pose = clock.sample(start + i * 1000 / fps, pose, 2, 1000, 1.f / 3);
+            assert(clock.sample(start + 1000, pose, 2, 1000, 1.f / 3) == 980);
+        }
+    }
+    ModelAnimationClock clock;
+    clock.start(0);
+    assert(clock.sample(1000, 3, 1, 100, 1.f / 3) == 69);
+    assert(clock.sample(2000, 69, 1, 100, 1.f / 3) == 69);
+    assert(clock.sample(3000, 5, 2, 100, 0.f) == 5);
+    assert(clock.sample(4000, 5, 2, 100, .001f) == 5);
+    assert(clock.sample(5000, 0, 2, 0, 1.f) == 0);
+}
+
+static void checkTextureCopies() {
+    std::mt19937 random(22);
+    for (unsigned n = 0; n <= 259; ++n) {
+        unsigned src[264], dst[264];
+        std::fill_n(dst, 264, 0xdeadbeefu);
+        for (unsigned i = 0; i < n; ++i)
+            src[i+1] = i % 2 ? random() : ((i & 255) << 24) | 0x00ff00ffu;
+        ro::texture::copyKeyed(dst+3, src+1, n);
+        for (unsigned i = 0; i < n; ++i) {
+            const unsigned p = src[i+1];
+            assert(dst[i+3] == ((p & 0x00ffffffu) == 0x00ff00ffu ? 0u : p));
+        }
+        assert(dst[2] == 0xdeadbeefu && dst[n+3] == 0xdeadbeefu);
+    }
+}
+
 int main() {
+    checkTextureCopies();
+    checkModelAnimation();
     checkStatusLookup();
     checkItemOrder();
     checkWorkers();
     checkSpritePixels();
+    ro::FrameTrace trace;
+    trace.start({});
+    assert(!trace.active);
+    const auto previous = ro::FrameTrace::Clock::now() - std::chrono::milliseconds(25);
+    trace.start(previous);
+    assert(trace.active && trace.ms[ro::FrameTrace::Loop] >= 25);
+    trace.mark(ro::FrameTrace::Events);
+    trace.mark(ro::FrameTrace::World);
+    double sum = 0;
+    for (double ms : trace.ms) sum += ms;
+    assert(std::fabs(sum - std::chrono::duration<double, std::milli>(trace.last - previous).count()) < 1e-6);
+    trace.packets = 10;
+    trace.loading = true;
+    trace.start(trace.last);
+    assert(!trace.packets && !trace.loading && trace.ms[ro::FrameTrace::World] == 0);
+    ro::FrameTimes times;
+    for (unsigned i = 1000; i; --i) assert(!times.add(i));
+    times.flush([](auto n, auto avg, auto p50, auto p95, auto p99, auto p999, auto peak,
+                   auto over8, auto over16, auto over33) {
+        assert(n == 1000 && avg == 500.5 && p50 == 500 && p95 == 950 && p99 == 990);
+        assert(p999 == 999 && peak == 1000 && over8 == 992 && over16 == 984 && over33 == 967);
+    });
+    assert(!times.count && !times.sum && !times.over8);
+    for (unsigned i = 1; i <= times.capacity; ++i)
+        assert(times.add(1.0) == (i == times.capacity));
+    times.flush([](auto n, auto avg, auto...){ assert(n == 2048 && avg == 1.0); });
     checkGrid();
 }

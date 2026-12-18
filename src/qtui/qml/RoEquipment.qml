@@ -5,6 +5,8 @@ RoFrame {
     id: panel
     property var info: ({})
     property bool mini: false
+    property string heading: "Equipment"
+    property int inspectedHover: -1
     readonly property bool compact: info.compact || false
     property string previewSource: ""
     RoTheme { id: theme }
@@ -13,7 +15,16 @@ RoFrame {
     titleLabel: caption
     ornamentMargin: compact && !mini ? 30 : 14
     readonly property var gear: info.slots || []
-    readonly property var hoveredSlot: gear.find(slot => slot.hovered)
+    // Keep card shells across close/reopen and mini mode. Clear images,
+    // labels and test IDs when a slot is unbound (including character changes).
+    property int cardCount: 0
+    onGearChanged: cardCount = Math.max(cardCount, gear.length)
+    readonly property var blankCard: ({
+        cardX: 0, cardY: 0, cardWidth: 0, cardHeight: 0,
+        x: 0, y: 0, width: 0, height: 0, nameX: 0, nameY: 0,
+        nameWidth: 0, nameHeight: 0, slotName: "", occupied: false
+    })
+    readonly property var hoveredSlot: inspectedHover >= 0 ? gear[inspectedHover] : gear.find(slot => slot.hovered)
     readonly property bool hasAction: (info.systemButtons || []).some(b => b.id === 138 && b.visible)
     readonly property string ring: "M8 6 L10 3 H14 L16 6 L12 10 Z M8 8 A7 7 0 1 0 16 8"
     // 24px outlines in equipmentLayout::labels order.
@@ -31,11 +42,11 @@ RoFrame {
         "M4 20 L20 4 M13 6 L20 4 L18 11 M9 15 V19 L5 21 M9 15 H5 L3 19"
     ]
 
-    RoCharacterHeader { visible: !panel.showTitle; title: "Equipment" }
+    RoCharacterHeader { visible: !panel.showTitle; title: panel.heading }
     RoLabel {
         id: caption
         visible: panel.showTitle
-        x: 8; y: 1; height: 15; text: "Equipment"
+        x: 8; y: 1; height: 15; width: parent.width - 80; elide: Text.ElideRight; text: panel.heading
         font.pixelSize: theme.titleSize; font.bold: true; color: theme.titleText
     }
     Item {
@@ -48,10 +59,17 @@ RoFrame {
             radius: 8; color: "transparent"
             RoCharacterSky {
                 width: parent.width; height: Math.max(5, parent.height)
+                clip: true
                 Image {
                     anchors.horizontalCenter: parent.horizontalCenter
-                    anchors.bottom: parent.bottom; anchors.bottomMargin: Math.round(parent.height * 0.06)
-                    width: Math.max(1,parent.width-8); height: Math.max(1,parent.height*0.9)
+                    anchors.bottom: parent.bottom
+                    // The sprite's ground line is 1/8 above its fitted bottom.
+                    anchors.bottomMargin: Math.round(parent.height - parent.groundY - paintedHeight / 8)
+                    // Reserve space for wide headgear at a constant sprite
+                    // scale. Item names can change the panel's height.
+                    // Preserve the usual bare-headed scale on the larger canvas.
+                    height: panel.compact ? 216 : 282
+                    width: height * 160 / 192
                     source: panel.visible && !panel.mini ? panel.previewSource : ""
                     fillMode: Image.PreserveAspectFit; verticalAlignment: Image.AlignBottom
                     smooth: uiState.smoothSprites; cache: false
@@ -74,19 +92,23 @@ RoFrame {
             }
         }
         Repeater {
-            model: panel.gear
+            model: Math.max(panel.cardCount, panel.gear.length)
             delegate: Rectangle {
-                required property var modelData
+                id: card
                 required property int index
-                objectName: "equipmentCard" + index
+                readonly property bool inUse: index < panel.gear.length
+                readonly property var modelData: panel.gear[index] || panel.blankCard
+                readonly property bool highlighted: modelData.hovered === true || panel.inspectedHover === index
+                visible: inUse
+                objectName: inUse ? "equipmentCard" + index : ""
                 x: modelData.cardX - panel.x; y: modelData.cardY - panel.y
                 width: modelData.cardWidth; height: modelData.cardHeight
                 radius: theme.buttonRadius
-                color: modelData.hovered ? theme.rowHover : modelData.occupied ? theme.fieldFill : theme.rowAlt
+                color: card.highlighted ? theme.rowHover : modelData.occupied ? theme.fieldFill : theme.rowAlt
                 border.width: 1
-                border.color: modelData.hovered ? theme.focus : modelData.occupied ? theme.buttonBorder : theme.divider
+                border.color: card.highlighted ? theme.focus : modelData.occupied ? theme.buttonBorder : theme.divider
                 Rectangle {
-                    objectName: "equipmentIcon" + index
+                    objectName: card.inUse ? "equipmentIcon" + index : ""
                     x: modelData.x - modelData.cardX; y: modelData.y - modelData.cardY
                     width: modelData.width; height: modelData.height
                     radius: theme.buttonRadius
@@ -98,18 +120,20 @@ RoFrame {
                         source: modelData.occupied && modelData.itemId > 0
                             ? "image://openmidgard/item/" + modelData.itemId : ""
                     }
-                    Shape {
-                        visible: !modelData.occupied
+                    Loader {
+                        active: card.inUse && !modelData.occupied
                         width: 24; height: 24; anchors.centerIn: parent
-                        ShapePath {
-                            strokeColor: modelData.hovered ? theme.focus : "#7896bb"
-                            strokeWidth: 1.6; fillColor: "transparent"
-                            capStyle: ShapePath.RoundCap; joinStyle: ShapePath.RoundJoin
-                            PathSvg { path: panel.outlines[index] }
+                        sourceComponent: Shape {
+                            ShapePath {
+                                strokeColor: card.highlighted ? theme.focus : "#7896bb"
+                                strokeWidth: 1.6; fillColor: "transparent"
+                                capStyle: ShapePath.RoundCap; joinStyle: ShapePath.RoundJoin
+                                PathSvg { path: panel.outlines[index] }
+                            }
                         }
                     }
                 }
-                RoLabel {
+                Text {
                     x: modelData.nameX - modelData.cardX; y: 5
                     visible: !panel.compact
                     width: modelData.nameWidth; height: 14
@@ -118,8 +142,8 @@ RoFrame {
                     color: theme.titleTop
                     font.family: theme.fontFamily; font.pixelSize: 11; font.weight: Font.DemiBold
                 }
-                RoLabel {
-                    objectName: "equipmentName" + index
+                Text {
+                    objectName: card.inUse ? "equipmentName" + index : ""
                     visible: !panel.compact
                     x: modelData.nameX - modelData.cardX
                     y: modelData.nameY - modelData.cardY
@@ -135,9 +159,12 @@ RoFrame {
         }
     }
     Repeater {
-        model: panel.info.systemButtons || []
+        id: gearButtons
+        readonly property var entries: panel.info.systemButtons || []
+        model: entries.length
         delegate: RoChromeButton {
-            required property var modelData
+            required property int index
+            readonly property var modelData: gearButtons.entries[index] || ({})
             objectName: modelData.id === 138 ? "equipmentRemoveOption"
                        : modelData.id === 146 ? "equipmentVisibility" : ""
             z: 1

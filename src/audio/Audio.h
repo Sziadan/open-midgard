@@ -44,6 +44,8 @@ struct PLAY_WAVE_INFO {
 
 class CWave : public CRes {
 public:
+    // Voices can outlive a resource eviction. Each has an independent cursor.
+    std::shared_ptr<unsigned char[]> storage;
     unsigned char* m_fileImage;
     int m_isDecompress;
     int m_fileSize;
@@ -73,6 +75,7 @@ public:
     };
 
     static CAudio* GetInstance();
+    static void PrefetchMotionWaves(const std::vector<std::string>& events);
     bool Init();
     void Shutdown();
     bool PlaySound(const char* fName, float vol = 1.0f);
