@@ -1094,7 +1094,7 @@ inline DWORD GetModuleFileNameA(HMODULE, char* buffer, DWORD size)
     return static_cast<DWORD>(length);
 #elif defined(__APPLE__)
     uint32_t pathSize = size;
-    if (_NSGetExecutablePath(buffer, &pathSize) != 0 || pathSize >= size) {
+    if (_NSGetExecutablePath(buffer, &pathSize) != 0) {
         buffer[0] = '\0';
         return 0;
     }

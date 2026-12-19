@@ -1,0 +1,36 @@
+name: Experimental macOS client
+
+on:
+  workflow_dispatch:
+  push:
+    branches: ['codex/experimental-macos-arm64']
+  release:
+    types: [published]
+
+permissions:
+  contents: read
+
+jobs:
+  macos:
+    name: Build Apple Silicon (experimental)
+    runs-on: macos-15
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.13'
+      - name: Install Qt and Vulkan
+        run: |
+          set -euo pipefail
+          test "$(uname -m)" = arm64
+          brew install ninja vulkan-headers vulkan-loader molten-vk
+          python -m pip install "aqtinstall==3.3.*" "py7zr==1.0.*"
+          python -m aqt install-qt mac desktop 6.8.3 clang_64 --outputdir "$RUNNER_TEMP/Qt"
+          echo "QT_ROOT=$RUNNER_TEMP/Qt/6.8.3/macos" >> "$GITHUB_ENV"
+      - name: Build client
+        run: |
+          cmake --preset macos-arm64-qt-vulkan -DCMAKE_PREFIX_PATH="$QT_ROOT;$(brew --prefix)"
+          cmake --build --preset build-macos-arm64-qt-vulkan --parallel 3

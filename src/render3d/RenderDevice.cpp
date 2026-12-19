@@ -5223,7 +5223,7 @@ public:
 };
 #endif
 
-#if !RO_PLATFORM_WINDOWS
+#if RO_PLATFORM_LINUX
 #include <dlfcn.h>
 #include <X11/Xlib.h>
 #include <X11/Xutil.h>
@@ -8082,7 +8082,7 @@ private:
 
     void BlitSwapChainReadbackToX11(void* pixels, int byteCount)
     {
-#if !RO_PLATFORM_WINDOWS
+#if RO_PLATFORM_LINUX
         if (!m_x11SoftwarePresent || !pixels || byteCount <= 0) {
             return;
         }
@@ -8498,10 +8498,7 @@ private:
             DbgLog("[Render] Vulkan on macOS requires VK_KHR_portability_enumeration\n");
             return false;
         }
-        if (HasInstanceExtension("VK_KHR_surface")) {
-            extensions.push_back("VK_KHR_surface");
-        }
-        else {
+        if (!HasInstanceExtension("VK_KHR_surface")) {
             DbgLog("[Render] Vulkan on macOS requires VK_KHR_surface\n");
             return false;
         }
@@ -8744,11 +8741,13 @@ private:
             return false;
         }
 
+        m_portabilitySubset = false;
         bool hasSwapchainExtension = false;
         for (const VkExtensionProperties& extension : extensions) {
             if (std::strcmp(extension.extensionName, VK_KHR_SWAPCHAIN_EXTENSION_NAME) == 0) {
                 hasSwapchainExtension = true;
-                break;
+            } else if (std::strcmp(extension.extensionName, "VK_KHR_portability_subset") == 0) {
+                m_portabilitySubset = true;
             }
         }
         if (!hasSwapchainExtension) {
@@ -8790,7 +8789,7 @@ private:
             queueCreateInfos.push_back(presentQueueInfo);
         }
 
-        const char* extensions[] = { VK_KHR_SWAPCHAIN_EXTENSION_NAME };
+        const char* extensions[] = { VK_KHR_SWAPCHAIN_EXTENSION_NAME, "VK_KHR_portability_subset" };
         VkPhysicalDeviceFeatures deviceFeatures{};
         if (m_samplerAnisotropySupported) {
             deviceFeatures.samplerAnisotropy = VK_TRUE;
@@ -8800,7 +8799,7 @@ private:
         createInfo.sType = VK_STRUCTURE_TYPE_DEVICE_CREATE_INFO;
         createInfo.queueCreateInfoCount = static_cast<uint32_t>(queueCreateInfos.size());
         createInfo.pQueueCreateInfos = queueCreateInfos.data();
-        createInfo.enabledExtensionCount = static_cast<uint32_t>(std::size(extensions));
+        createInfo.enabledExtensionCount = m_portabilitySubset ? 2u : 1u;
         createInfo.ppEnabledExtensionNames = extensions;
         createInfo.pEnabledFeatures = &deviceFeatures;
 
@@ -8978,7 +8977,7 @@ private:
         createInfo.imageExtent = extent;
         createInfo.imageArrayLayers = 1;
         createInfo.imageUsage = VK_IMAGE_USAGE_COLOR_ATTACHMENT_BIT | VK_IMAGE_USAGE_TRANSFER_DST_BIT;
-#if !RO_PLATFORM_WINDOWS
+#if RO_PLATFORM_LINUX
         {
             X11SoftwarePresentApi& x11 = GetX11SoftwarePresentApi();
             m_x11SoftwarePresent = !x11.dri3 && x11.display != nullptr && x11.putImage != nullptr;
@@ -10323,6 +10322,7 @@ private:
     ModernFixedFunctionState m_pipelineState;
     CTexture* m_boundTextures[kModernTextureSlotCount];
     VulkanTextureHandle* m_defaultTexture;
+    bool m_portabilitySubset = false;
     bool m_samplerAnisotropySupported;
     float m_maxSamplerAnisotropy;
 #if !RO_PLATFORM_WINDOWS && RO_ENABLE_QT6_UI

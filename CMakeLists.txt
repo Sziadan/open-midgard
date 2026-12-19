@@ -230,6 +230,15 @@ set(RO_CLIENT_RUNTIME_LIBRARIES
     lua51
 )
 target_link_libraries(open_midgard PRIVATE ${RO_CLIENT_RUNTIME_LIBRARIES})
+if(APPLE)
+    find_package(Iconv REQUIRED)
+    target_link_libraries(open_midgard PRIVATE Iconv::Iconv)
+    set_target_properties(open_midgard PROPERTIES
+        MACOSX_BUNDLE TRUE
+        MACOSX_BUNDLE_GUI_IDENTIFIER "org.openmidgard.client"
+        MACOSX_BUNDLE_BUNDLE_NAME "Open Midgard"
+        BUILD_RPATH "@executable_path/../Frameworks")
+endif()
 
 if(WIN32)
     target_link_libraries(open_midgard PRIVATE
