@@ -34,3 +34,32 @@ jobs:
         run: |
           cmake --preset macos-arm64-qt-vulkan -DCMAKE_PREFIX_PATH="$QT_ROOT;$(brew --prefix)"
           cmake --build --preset build-macos-arm64-qt-vulkan --parallel 3
+      - name: Deploy Qt, check the bundle and create the DMG
+        run: bash .github/scripts/package-macos.sh
+      - uses: actions/upload-artifact@v6
+        with:
+          name: experimental-macos-arm64
+          path: build-macos-arm64-qt-vulkan/release/*.dmg*
+          if-no-files-found: error
+
+  publish:
+    if: github.event_name == 'release'
+    needs: macos
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: experimental-macos-arm64
+      - name: Attach experimental Mac client and standalone checksum
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          RELEASE_TAG: ${{ github.event.release.tag_name }}
+        run: |
+          set -euo pipefail
+          asset=open-midgard-macos-arm64-experimental.dmg
+          sha256sum -c "$asset.sha256"
+          gh release upload "$RELEASE_TAG" "$asset" "$asset.sha256" --clobber

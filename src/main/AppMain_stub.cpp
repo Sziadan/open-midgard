@@ -31,6 +31,13 @@
 #include "ui/UIWindowMgr.h"
 #include "world/World.h"
 
+#if RO_PLATFORM_MACOS
+#include <QGuiApplication>
+#include <QQmlComponent>
+#include <QQmlEngine>
+#include <QVulkanInstance>
+#endif
+
 #include <algorithm>
 #include <cstdio>
 #include <cstring>
@@ -41,6 +48,7 @@
 
 #if defined(__unix__) || defined(__APPLE__)
 #include <unistd.h>
+#include <limits.h>
 #endif
 
 namespace {
@@ -91,8 +99,8 @@ void ApplyConfiguredWindowSize()
 
 std::filesystem::path GetExecutableDirectory()
 {
-    char modulePath[MAX_PATH] = {};
-    if (GetModuleFileNameA(nullptr, modulePath, MAX_PATH) == 0 || modulePath[0] == '\0') {
+    char modulePath[PATH_MAX] = {};
+    if (GetModuleFileNameA(nullptr, modulePath, sizeof(modulePath)) == 0 || modulePath[0] == '\0') {
         return {};
     }
 
@@ -618,6 +626,28 @@ bool SearchProcessInNT()
 #if !defined(RO_APP_MAIN_LIBRARY)
 int main(int argc, char** argv)
 {
+#if RO_PLATFORM_MACOS
+    const auto contents = GetExecutableDirectory().parent_path();
+    const auto loader = contents / "Frameworks/libvulkan.1.dylib";
+    const auto driver = contents / "Resources/vulkan/icd.d/MoltenVK_icd.json";
+    if (std::filesystem::exists(loader) && std::filesystem::exists(driver)) {
+        // Qt and the renderer must wrap the same Vulkan loader.
+        setenv("QT_VULKAN_LIB", loader.c_str(), 1);
+        setenv("VK_DRIVER_FILES", driver.c_str(), 1);
+    }
+    if (argc == 2 && std::strcmp(argv[1], "--check-macos-bundle") == 0) {
+        QGuiApplication app(argc, argv);
+        QQmlEngine engine;
+        QQmlComponent component(&engine);
+        component.setData("import QtQuick\nimport QtQuick.Shapes\nShape {}", QUrl());
+        if (!component.isReady()) {
+            std::fputs(component.errorString().toUtf8().constData(), stderr);
+            return 1;
+        }
+        QVulkanInstance instance;
+        return instance.supportedExtensions().contains("VK_EXT_metal_surface") ? 0 : 1;
+    }
+#endif
     g_launchArguments.clear();
     if (argv) {
         g_launchArguments.reserve((std::max)(0, argc));

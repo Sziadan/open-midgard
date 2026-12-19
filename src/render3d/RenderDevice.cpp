@@ -429,7 +429,8 @@ bool LoadVulkanLoader()
 #if RO_PLATFORM_WINDOWS
         g_vulkanModule = LoadLibraryA("vulkan-1.dll");
 #elif RO_PLATFORM_MACOS
-        g_vulkanModule = LoadLibraryA("libvulkan.1.dylib");
+        g_vulkanModule = LoadLibraryA("@executable_path/../Frameworks/libvulkan.1.dylib");
+        if (!g_vulkanModule) g_vulkanModule = LoadLibraryA("libvulkan.1.dylib");
 #elif RO_PLATFORM_LINUX
         g_vulkanModule = LoadLibraryA("libvulkan.so.1");
 #else
@@ -8629,7 +8630,8 @@ private:
         for (VkPhysicalDevice device : devices) {
             uint32_t graphicsIndex = kInvalidQueueFamilyIndex;
             uint32_t presentIndex = kInvalidQueueFamilyIndex;
-            if (IsPhysicalDeviceSuitable(device, &graphicsIndex, &presentIndex)) {
+            bool portabilitySubset = false;
+            if (IsPhysicalDeviceSuitable(device, &graphicsIndex, &presentIndex, portabilitySubset)) {
                 VkPhysicalDeviceProperties properties{};
                 vkGetPhysicalDeviceProperties(device, &properties);
 
@@ -8655,6 +8657,7 @@ private:
                 if (score > bestScore) {
                     bestScore = score;
                     bestDevice = device;
+                    m_portabilitySubset = portabilitySubset;
                     bestGraphicsIndex = graphicsIndex;
                     bestPresentIndex = presentIndex;
                     bestProperties = properties;
@@ -8697,7 +8700,7 @@ private:
         return false;
     }
 
-    bool IsPhysicalDeviceSuitable(VkPhysicalDevice device, uint32_t* outGraphicsIndex, uint32_t* outPresentIndex)
+    bool IsPhysicalDeviceSuitable(VkPhysicalDevice device, uint32_t* outGraphicsIndex, uint32_t* outPresentIndex, bool& portabilitySubset)
     {
         if (!outGraphicsIndex || !outPresentIndex) {
             return false;
@@ -8741,13 +8744,12 @@ private:
             return false;
         }
 
-        m_portabilitySubset = false;
         bool hasSwapchainExtension = false;
         for (const VkExtensionProperties& extension : extensions) {
             if (std::strcmp(extension.extensionName, VK_KHR_SWAPCHAIN_EXTENSION_NAME) == 0) {
                 hasSwapchainExtension = true;
             } else if (std::strcmp(extension.extensionName, "VK_KHR_portability_subset") == 0) {
-                m_portabilitySubset = true;
+                portabilitySubset = true;
             }
         }
         if (!hasSwapchainExtension) {

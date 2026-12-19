@@ -263,8 +263,8 @@ bool ProbeVulkanSupport()
 #if RO_PLATFORM_WINDOWS
         "vulkan-1.dll",
 #elif defined(__APPLE__)
+        "@executable_path/../Frameworks/libvulkan.1.dylib",
         "libvulkan.1.dylib",
-        "libMoltenVK.dylib",
 #else
         "libvulkan.so.1",
         "libvulkan.so",
