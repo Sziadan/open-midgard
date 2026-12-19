@@ -83,7 +83,10 @@ verify() {
 }
 
 smoke() {
-    (cd "$stage" && "$exe" --check-macos-bundle)
+    (cd "$stage" && QML_IMPORT_TRACE=1 "$exe" --check-macos-bundle) > "$build/bundle-check.log" 2>&1 || {
+        tail -80 "$build/bundle-check.log"
+        exit 1
+    }
 }
 
 image() {

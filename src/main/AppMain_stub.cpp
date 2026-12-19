@@ -33,8 +33,6 @@
 
 #if RO_PLATFORM_MACOS
 #include <QGuiApplication>
-#include <QQmlComponent>
-#include <QQmlEngine>
 #include <QVulkanInstance>
 #if !defined(RO_APP_MAIN_LIBRARY)
 #include <QImage>
@@ -648,13 +646,6 @@ int main(int argc, char** argv)
             return 1;
         }
         if (!CheckPackagedQml()) return 1;
-        QQmlEngine engine;
-        QQmlComponent component(&engine);
-        component.setData("import QtQuick\nimport QtQuick.Shapes\nShape {}", QUrl());
-        if (!component.isReady()) {
-            std::fputs(component.errorString().toUtf8().constData(), stderr);
-            return 1;
-        }
         QVulkanInstance instance;
         return instance.supportedExtensions().contains("VK_EXT_metal_surface") ? 0 : 1;
     }

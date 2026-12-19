@@ -59,6 +59,7 @@
 #include <QClipboard>
 #include <QQmlComponent>
 #include <QLibraryInfo>
+#include <QDir>
 #include <QDebug>
 #include <QQmlContext>
 #include "ui/UIPetInfoWnd.h"
@@ -100,16 +101,28 @@ void EnsureQtUiResourcesInitialized()
     }
 }
 
+#if RO_PLATFORM_MACOS
+static QString bundledQmlPath()
+{
+    return QDir::cleanPath(QCoreApplication::applicationDirPath() + QStringLiteral("/../Resources/qml"));
+}
+#endif
+
 // Compile the actual client UI without loading game data or connecting to a server.
 // Exclude the build machine's QML paths so missing deployment files fail CI.
 bool CheckPackagedQml()
 {
     EnsureQtUiResourcesInitialized();
     QQmlEngine engine;
-    engine.setImportPathList({QLibraryInfo::path(QLibraryInfo::QmlImportsPath),
-                              QStringLiteral("qrc:/qt-project.org/imports"), QStringLiteral("qrc:/qt/qml")});
+#if RO_PLATFORM_MACOS
+    const auto imports = bundledQmlPath();
+#else
+    const auto imports = QLibraryInfo::path(QLibraryInfo::QmlImportsPath);
+#endif
+    engine.setImportPathList({imports, QStringLiteral("qrc:/qt-project.org/imports"), QStringLiteral("qrc:/qt/qml")});
     QQmlComponent overlay(&engine, QUrl(QStringLiteral("qrc:/qtui/qml/GameOverlay.qml")));
     if (!overlay.isReady()) {
+        qCritical() << "QML search paths:" << engine.importPathList();
         qCritical().noquote() << overlay.errorString();
         return false;
     }
@@ -1917,6 +1930,10 @@ private:
         m_quickWindow->setTitle(QStringLiteral("open-midgard-qt-ui"));
 
         m_engine = new QQmlEngine();
+#if RO_PLATFORM_MACOS
+        // Homebrew Qt may report share/qt/qml even for a relocated app.
+        m_engine->addImportPath(bundledQmlPath());
+#endif
         m_engine->addImageProvider(QStringLiteral("openmidgard"), CreateQtUiImageProvider());
         m_engine->rootContext()->setContextProperty(QStringLiteral("uiState"), m_stateAdapter->stateObject());
 
