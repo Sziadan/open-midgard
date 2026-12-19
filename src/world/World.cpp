@@ -338,7 +338,10 @@ bool GetGroundItemScreenRect(const matrix& viewMatrix,
         cache.anchorX = item.m_billboardAnchorX;
         cache.anchorY = item.m_billboardAnchorY;
         cache.opaque = opaque;
-        cache.rect = {std::lround(left), std::lround(top), std::lround(right), std::lround(bottom)};
+        cache.rect = {
+            static_cast<LONG>(std::lround(left)), static_cast<LONG>(std::lround(top)),
+            static_cast<LONG>(std::lround(right)), static_cast<LONG>(std::lround(bottom))
+        };
         cache.centerX = static_cast<int>(std::lround((left + right) * 0.5f));
         cache.depth = projectedBase.z;
         cache.pick = ro::cursor::ExpandPickRect(

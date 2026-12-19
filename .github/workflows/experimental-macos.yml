@@ -33,7 +33,7 @@ jobs:
       - name: Build client
         run: |
           cmake --preset macos-arm64-qt-vulkan -DCMAKE_PREFIX_PATH="$QT_ROOT;$(brew --prefix)"
-          cmake --build --preset build-macos-arm64-qt-vulkan --parallel 3
+          cmake --build --preset build-macos-arm64-qt-vulkan --parallel 3 -- -k 0
       - name: Deploy Qt, check the bundle and create the DMG
         run: bash .github/scripts/package-macos.sh
       - uses: actions/upload-artifact@v6

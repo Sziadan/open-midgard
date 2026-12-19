@@ -16,7 +16,7 @@ The client is playable for the classic 2008-era game. You can log in, create or 
 
 - **Skills:** job skill trees, point assignment, shortcut bars, and casting are implemented. Skill effects, projectiles, damage and healing numbers, status effects, and companion animations are in place for this client.
 - **Interface:** a shared Qt window theme covers Basic Info, Status, equipment, inventory, the skill tree, and the other gameplay windows. Equipment shows full item names and can use compact mode. Shortcut bars have up to three rows of nine slots, with configurable keybindings and item or skill drag and drop.
-- **Rendering:** Vulkan on the Qt client, and Direct3D on Windows MSVC builds. Windows with MinGW and Qt is the day-to-day build. Linux builds and runs. The macOS build path still needs platform work.
+- **Rendering:** Vulkan on the Qt client, and Direct3D on Windows MSVC builds. Windows with MinGW and Qt is the day-to-day build. Linux builds and runs. The Apple Silicon macOS client is experimental and uses MoltenVK.
 
 Storage-password prompts are not part of the 2008-09-10 packet profile.
 
@@ -159,21 +159,33 @@ The executable is written to `build-linux-qt-vulkan/open-midgard`. Set `CMAKE_PR
 
 Non-Windows builds enable the Qt interface and disable native Direct3D backends and local Windows deployment automatically.
 
-## Build on macOS
+## Experimental macOS client
 
-There is no checked-in macOS preset. Use Xcode Command Line Tools, CMake, Ninja, Qt 6, and a Vulkan SDK with MoltenVK available to CMake:
+The Apple Silicon build targets macOS 15 or later. It is ad hoc signed for local testing and has no Apple Developer ID or notarization. Gatekeeper may block it. Intel Macs are outside this build's scope.
+
+Download `open-midgard-macos-arm64-experimental.dmg` and its matching `.dmg.sha256` file from the same release. Verify them together in the download directory.
 
 ```bash
-cmake -S . -B build-macos \
-  -G Ninja \
-  -DCMAKE_BUILD_TYPE=Release \
-  -DRO_ENABLE_DEV_DEPLOY=OFF \
-  -DCMAKE_PREFIX_PATH=/path/to/Qt/6.x/macos
-
-cmake --build build-macos --parallel
+shasum -a 256 -c open-midgard-macos-arm64-experimental.dmg.sha256
 ```
 
-The executable is written to `build-macos/open-midgard`. This path may require additional platform integration work.
+Mount the image and copy `Open Midgard.app` into a writable folder containing your game data and server configuration. Launch the copy there. Keep game files outside the app bundle. The disk image includes Qt and MoltenVK, but no game data.
+
+### Building on Apple Silicon
+
+Use Xcode Command Line Tools, CMake 3.24 or newer, and a Qt macOS kit with Qt Quick and Vulkan support. CI uses Qt 6.8.3. Set `QT_ROOT` to your own installation.
+
+```bash
+brew install ninja vulkan-headers vulkan-loader molten-vk
+export QT_ROOT="$HOME/Qt/6.8.3/macos"
+cmake --preset macos-arm64-qt-vulkan -DCMAKE_PREFIX_PATH="$QT_ROOT;$(brew --prefix)"
+cmake --build --preset build-macos-arm64-qt-vulkan --parallel 3
+bash .github/scripts/package-macos.sh
+```
+
+The packaging script checks the app's architecture and linked libraries, launches a Qt and Vulkan smoke test, then writes the DMG and checksum to `build-macos-arm64-qt-vulkan/release/`. Test gameplay on a physical Mac before relying on this experimental build.
+
+The **Experimental macOS client** workflow runs independently of the Windows and Linux release workflow. Manual runs produce test artifacts. Only a published release triggers the separate upload job.
 
 ## Run the client
 
@@ -181,10 +193,13 @@ Provide a compatible runtime data directory containing the required GRF files or
 
 On Windows, the client resolves relative asset paths from the executable's directory. Place the built executable and its deployed runtime dependencies in your client data installation, keeping `qt.conf` and the deployed Qt directories together.
 
-On Linux/macOS, you can select the runtime data root explicitly:
+On Linux and macOS, you can select the runtime data root explicitly. Use the command for your platform.
 
 ```bash
+# Linux
 OPEN_MIDGARD_DATA_DIR=/path/to/runtime ./build-linux-qt-vulkan/open-midgard
+# macOS
+OPEN_MIDGARD_DATA_DIR=/path/to/runtime "./Open Midgard.app/Contents/MacOS/open-midgard"
 ```
 
 For macOS, substitute `./build-macos/open-midgard`. `OPEN_MIDGARD_DATA_DIR` also selects the settings directory; it does not redirect Windows asset loading away from the executable directory.
