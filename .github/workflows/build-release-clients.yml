@@ -116,20 +116,33 @@ jobs:
           Copy-Item (Join-Path $buildDir "open-midgard.exe") $stagingDir
           Copy-Item -LiteralPath LICENSE,README.md -Destination $stagingDir
 
-          Get-ChildItem -Path $buildDir -Filter "*.dll" -File | Copy-Item -Destination $stagingDir
+          # The MinGW client uses Vulkan or the Qt raster backend. Neither uses
+          # Qt's optional OpenGL software driver or the D3D12 shader compiler.
+          $excluded = @("opengl32sw.dll", "dxcompiler.dll", "dxil.dll")
+          Get-ChildItem -Path $buildDir -Filter "*.dll" -File |
+            Where-Object { $_.Name -notin $excluded } | Copy-Item -Destination $stagingDir
 
           if (Test-Path (Join-Path $buildDir "qt.conf")) {
             Copy-Item (Join-Path $buildDir "qt.conf") $stagingDir
           }
 
-          foreach ($dirName in @("licenses", "thirdparty")) {
-            $sourceDir = Join-Path $buildDir $dirName
-            if (Test-Path $sourceDir) {
-              Copy-Item $sourceDir $stagingDir -Recurse
-            }
-          }
+          Copy-Item -LiteralPath (Join-Path $buildDir "licenses") -Destination $stagingDir -Recurse
+          # Keep QML debugging and profiling tools in developer builds only.
+          $qtDest = New-Item -ItemType Directory -Path "$stagingDir/thirdparty/qt" -Force
+          Get-ChildItem -LiteralPath "$buildDir/thirdparty/qt" |
+            Where-Object { $_.Name -ne "qmltooling" } | Copy-Item -Destination $qtDest.FullName -Recurse
 
           Compress-Archive -Path "$stagingDir/*" -DestinationPath $zipPath
+
+      - name: Check extracted Windows package without the SDK on PATH
+        shell: pwsh
+        timeout-minutes: 3
+        run: |
+          $testDir = Join-Path $env:RUNNER_TEMP "windows-package-check"
+          Expand-Archive -LiteralPath "$env:RUNNER_TEMP/open-midgard-windows-qt-x64.zip" -DestinationPath $testDir
+          $env:PATH = "$env:SystemRoot\System32;$env:SystemRoot"
+          $process = Start-Process -FilePath "$testDir/open-midgard.exe" -ArgumentList "--check-qt-package" -WorkingDirectory $testDir -WindowStyle Hidden -Wait -PassThru
+          if ($process.ExitCode -ne 0) { throw "Packaged Qt startup failed ($($process.ExitCode))" }
 
       - name: Upload packaged artifact
         uses: actions/upload-artifact@v6
@@ -231,7 +244,7 @@ jobs:
           EOF
 
           qmake_bin="$(command -v qmake6 || command -v qmake)"
-          qt_lib_dir="$($qmake_bin -query QT_INSTALL_LIBS)"
+          scanner="$($qmake_bin -query QT_INSTALL_LIBEXECS)/qmlimportscanner"
           qt_plugin_dir="$($qmake_bin -query QT_INSTALL_PLUGINS)"
           qt_qml_dir="$($qmake_bin -query QT_INSTALL_QML)"
           qt_translation_dir="$($qmake_bin -query QT_INSTALL_TRANSLATIONS)"
@@ -254,11 +267,7 @@ jobs:
             fi
           done
 
-          for qml_dir in QML Qt QtQml QtQuick; do
-            if [ -d "$qt_qml_dir/$qml_dir" ]; then
-              cp -a "$qt_qml_dir/$qml_dir" "$staging_dir/qml/"
-            fi
-          done
+          python3 .github/scripts/stage-qml.py "$scanner" "$qt_qml_dir" "$staging_dir/qml"
 
           if [ -d "$qt_translation_dir" ]; then
             find "$qt_translation_dir" -maxdepth 1 -type f -name 'qt_*.qm' -exec cp -a {} "$staging_dir/translations/" \;
@@ -281,7 +290,17 @@ jobs:
                   continue
                   ;;
               esac
-              cp -aL "$dep_path" "$staging_dir/lib/"
+              # Store the real file once. Keep the requested SONAME as a relative
+              # symlink so extraction works independently of the build machine.
+              real=$(realpath "$dep_path")
+              file=$(basename "$real")
+              alias=$(basename "$dep_path")
+              if [[ ! -e "$staging_dir/lib/$file" ]]; then
+                cp -p "$real" "$staging_dir/lib/$file"
+              fi
+              if [[ "$alias" != "$file" ]]; then
+                ln -sfn "$file" "$staging_dir/lib/$alias"
+              fi
             done
           }
 
@@ -289,8 +308,6 @@ jobs:
           find "$staging_dir/plugins" "$staging_dir/qml" -type f \( -name '*.so' -o -name '*.so.*' \) -print0 | while IFS= read -r -d '' so_path; do
             copy_runtime_deps "$so_path"
           done
-
-          find "$qt_lib_dir" -maxdepth 1 -type f \( -name 'libQt6*.so*' -o -name 'libicu*.so*' \) -exec cp -aL {} "$staging_dir/lib/" \;
 
           test -s "$staging_dir/plugins/platforms/libqxcb.so"
           test -s "$staging_dir/qml/QtQuick/qmldir"
@@ -303,6 +320,21 @@ jobs:
           fi
 
           tar -C "$RUNNER_TEMP" -czf "$tar_path" "$asset_name"
+
+      - name: Check extracted Linux package and plugin dependencies
+        shell: bash
+        timeout-minutes: 3
+        run: |
+          set -euo pipefail
+          dest=$(mktemp -d)
+          tar -xzf "$RUNNER_TEMP/open-midgard-linux-qt-vulkan.tar.gz" -C "$dest"
+          cd "$dest/open-midgard-linux-qt-vulkan"
+          test -z "$(find lib -xtype l -print -quit)"
+          export LD_LIBRARY_PATH="$PWD/lib"
+          find plugins qml -type f -name '*.so*' -print0 | xargs -0 ldd > "$dest/dependencies"
+          ldd ./open-midgard-bin >> "$dest/dependencies"
+          if grep -E 'not found|lib(Qt6|icu).* => /(usr/)?lib' "$dest/dependencies"; then exit 1; fi
+          QT_QPA_PLATFORM=offscreen ./open-midgard --check-qt-package
 
       - name: Upload packaged artifact
         uses: actions/upload-artifact@v6

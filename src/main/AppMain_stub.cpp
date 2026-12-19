@@ -647,6 +647,7 @@ int main(int argc, char** argv)
             std::fputs("Missing Qt SVG renderer or image plugin.\n", stderr);
             return 1;
         }
+        if (!CheckPackagedQml()) return 1;
         QQmlEngine engine;
         QQmlComponent component(&engine);
         component.setData("import QtQuick\nimport QtQuick.Shapes\nShape {}", QUrl());
@@ -657,6 +658,10 @@ int main(int argc, char** argv)
         QVulkanInstance instance;
         return instance.supportedExtensions().contains("VK_EXT_metal_surface") ? 0 : 1;
     }
+#endif
+#if RO_PLATFORM_LINUX && RO_ENABLE_QT6_UI
+    if (argc == 2 && std::strcmp(argv[1], "--check-qt-package") == 0)
+        return CheckQtPackage();
 #endif
     g_launchArguments.clear();
     if (argv) {

@@ -58,6 +58,8 @@
 #include <QGuiApplication>
 #include <QClipboard>
 #include <QQmlComponent>
+#include <QLibraryInfo>
+#include <QDebug>
 #include <QQmlContext>
 #include "ui/UIPetInfoWnd.h"
 #include "ui/UIChatRoomWnd.h"
@@ -97,6 +99,31 @@ void EnsureQtUiResourcesInitialized()
         initialized = true;
     }
 }
+
+// Compile the actual client UI without loading game data or connecting to a server.
+// Exclude the build machine's QML paths so missing deployment files fail CI.
+bool CheckPackagedQml()
+{
+    EnsureQtUiResourcesInitialized();
+    QQmlEngine engine;
+    engine.setImportPathList({QLibraryInfo::path(QLibraryInfo::QmlImportsPath), QStringLiteral("qrc:/qt/qml")});
+    QQmlComponent overlay(&engine, QUrl(QStringLiteral("qrc:/qtui/qml/GameOverlay.qml")));
+    if (!overlay.isReady()) {
+        qCritical().noquote() << overlay.errorString();
+        return false;
+    }
+    return true;
+}
+
+int CheckQtPackage()
+{
+    int argc = 1;
+    char name[] = "open-midgard";
+    char* argv[] = {name, nullptr};
+    QGuiApplication app(argc, argv);
+    return CheckPackagedQml() ? 0 : 1;
+}
+
 
 namespace {
 

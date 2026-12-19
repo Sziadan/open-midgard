@@ -21,6 +21,8 @@ class CTexture;
 #if RO_ENABLE_QT6_UI
 class QQuickImageProvider;
 QQuickImageProvider* CreateQtUiImageProvider();
+bool CheckPackagedQml();
+int CheckQtPackage();
 bool IsQtUiRuntimeCompiled();
 bool IsQtUiRuntimeEnabled();
 bool QtUiRuntimeNeedsRender();

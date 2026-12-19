@@ -38,7 +38,15 @@ deploy() {
     # CMake's post-build copy is beside the executable. Keep non-code
     # files out of Contents/MacOS before Qt scans and signs the bundle.
     mv "$contents/MacOS/LICENSE-lz4.txt" "$resources/licenses/"
-    "$QT_ROOT/bin/macdeployqt" "$app" -qmldir="$root/src/qtui/qml" \
+    # macdeployqt recursively copies everything under an imported directory.
+    # Give it a module tree containing only the imports used by our QML.
+    imports=$(mktemp -d)
+    scanner=$(qmake -query QT_INSTALL_LIBEXECS)/qmlimportscanner
+    if [[ ! -x "$scanner" ]]; then
+        scanner=$(find "$(brew --prefix qtdeclarative)/" -name qmlimportscanner -type f -print -quit)
+    fi
+    python3 .github/scripts/stage-qml.py "$scanner" "$(qmake -query QT_INSTALL_QML)" "$imports"
+    "$QT_ROOT/bin/macdeployqt" "$app" -qmldir="$root/src/qtui/qml" -qmlimport="$imports" \
         -no-codesign -no-strip 2>&1 | tee "$build/macdeployqt.log"
     # Some missing frameworks are logged without a failing exit code.
     if grep -q '^ERROR:' "$build/macdeployqt.log"; then exit 1; fi
@@ -56,6 +64,7 @@ verify() {
     test -f "$frameworks/QtSvg.framework/Versions/A/QtSvg"
     test -f "$contents/PlugIns/imageformats/libqsvg.dylib"
     test -f "$resources/qml/QtQuick/Shapes/qmldir"
+    test ! -d "$resources/qml/QtQuick/Controls"
 
     # The runner has Homebrew and Qt installed. Reject accidental dependencies
     # on either even if a launch on that machine would succeed.

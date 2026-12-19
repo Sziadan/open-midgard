@@ -996,6 +996,10 @@ static bool InitClientSystems()
 int __stdcall WinMain(HINSTANCE hInstance, HINSTANCE /*hPrevInstance*/,
                        char* lpCmdLine, int nCmdShow)
 {
+#if RO_ENABLE_QT6_UI
+    if (lpCmdLine && std::strcmp(lpCmdLine, "--check-qt-package") == 0)
+        return CheckQtPackage();
+#endif
     // Set CWD to the directory containing this exe so that relative paths
     // like "data.grf" and "data\sprite\cursors.spr" resolve correctly
     // regardless of how/where the process was launched.
