@@ -12,6 +12,27 @@ Item {
     height: journal.height || 0
     z: journal.layer || 0
     RoTheme { id: theme }
+
+    // Per-corner radii arrived in Qt 6.7. On older Qt, fill the lower
+    // corners of a round rectangle to keep the same straight bottom edge.
+    component TopRounded: Rectangle {
+        required property int corner
+        property color bottomColor: color
+        Component.onCompleted: {
+            if ("topLeftRadius" in this) {
+                this.topLeftRadius = corner
+                this.topRightRadius = corner
+            } else {
+                radius = corner
+            }
+        }
+        Rectangle {
+            visible: parent.radius > 0
+            anchors.bottom: parent.bottom
+            width: parent.width; height: parent.radius
+            color: parent.bottomColor
+        }
+    }
     RoFrame { anchors.fill: parent; titleLabel: journalTitle }
     RoWindowTitle { id: journalTitle; x: 8; rightInset: 40; text: "Quest Journal" }
     RoChromeButton { x: parent.width-36; y: 1; width: 18; height: 16; label: window.journal.collapsed ? "B" : "_"; titleControl: true }
@@ -37,9 +58,9 @@ Item {
                     required property string modelData
                     readonly property bool chosen: window.journal.tab === index
                     width: 68; height: 34 - theme.titleHeight
-                    Rectangle {
+                    TopRounded {
                         x: 5; y: 1; width: 64; height: parent.height + 1
-                        topLeftRadius: 4; topRightRadius: 4
+                        corner: 4
                         color: parent.chosen ? theme.fieldFill : theme.rowAlt
                     }
                     RoLabel {
@@ -94,10 +115,10 @@ Item {
                 radius: theme.radius
                 border.color: theme.divider
             }
-            Rectangle {
+            TopRounded {
                 x: 1; y: 1; width: parent.width - 2
                 height: 34
-                topLeftRadius: 7; topRightRadius: 7
+                corner: 7; bottomColor: "#fffdf6"
                 gradient: Gradient {
                     GradientStop { position: 0; color: "#fff9e8" }
                     GradientStop { position: 1; color: "#fffdf6" }

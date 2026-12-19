@@ -106,7 +106,8 @@ bool CheckPackagedQml()
 {
     EnsureQtUiResourcesInitialized();
     QQmlEngine engine;
-    engine.setImportPathList({QLibraryInfo::path(QLibraryInfo::QmlImportsPath), QStringLiteral("qrc:/qt/qml")});
+    engine.setImportPathList({QLibraryInfo::path(QLibraryInfo::QmlImportsPath),
+                              QStringLiteral("qrc:/qt-project.org/imports"), QStringLiteral("qrc:/qt/qml")});
     QQmlComponent overlay(&engine, QUrl(QStringLiteral("qrc:/qtui/qml/GameOverlay.qml")));
     if (!overlay.isReady()) {
         qCritical().noquote() << overlay.errorString();

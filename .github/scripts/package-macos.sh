@@ -50,6 +50,9 @@ deploy() {
         -no-codesign -no-strip 2>&1 | tee "$build/macdeployqt.log"
     # Some missing frameworks are logged without a failing exit code.
     if grep -q '^ERROR:' "$build/macdeployqt.log"; then exit 1; fi
+    # Homebrew's default import location is share/qt/qml. macdeployqt
+    # stages modules directly under the bundle's Resources/qml instead.
+    printf '[Paths]\nPlugins = ../PlugIns\nQmlImports = qml\nTranslations = translations\n' > "$resources/qt.conf"
     ditto third_party/qt "$resources/licenses/qt"
     cp LICENSE "$resources/licenses/"
     for dep in "$loader" "$molten"; do
