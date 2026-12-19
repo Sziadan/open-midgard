@@ -35,9 +35,13 @@ deploy() {
         install_name_tool -change "$old" '@executable_path/../Frameworks/libvulkan.1.dylib' "$exe"
     fi
 
-    "$QT_ROOT/bin/macdeployqt" "$app" -qmldir="$root/src/qtui/qml"
+    # CMake's post-build copy is beside the executable. Keep non-code
+    # files out of Contents/MacOS before Qt scans and signs the bundle.
+    mv "$contents/MacOS/LICENSE-lz4.txt" "$resources/licenses/"
+    "$QT_ROOT/bin/macdeployqt" "$app" -qmldir="$root/src/qtui/qml" \
+        -libpath="$(brew --prefix qtsvg)/lib" -no-codesign -no-strip
     ditto third_party/qt "$resources/licenses/qt"
-    cp LICENSE "$build/LICENSE-lz4.txt" "$resources/licenses/"
+    cp LICENSE "$resources/licenses/"
     for dep in "$loader" "$molten"; do
         mkdir -p "$resources/licenses/$(basename "$dep")"
         cp "$dep"/LICENSE* "$resources/licenses/$(basename "$dep")/"
@@ -57,6 +61,7 @@ verify() {
             otool -arch arm64 -L "$bin" | awk 'NR > 1 && $1 !~ /^(@|\/System\/|\/usr\/lib\/)/ {print; bad=1} END {exit bad}'
         fi
     done < <(find "$contents" -type f \( -perm -100 -o -name '*.dylib' -o -name '*.so' \) -print0)
+    codesign --force --sign - "$frameworks/libvulkan.1.dylib" "$frameworks/libMoltenVK.dylib"
     codesign --force --deep --sign - "$app"
     codesign --verify --deep --strict "$app"
 }
