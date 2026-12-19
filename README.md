@@ -173,12 +173,12 @@ Mount the image and copy `Open Midgard.app` into a writable folder containing yo
 
 ### Building on Apple Silicon
 
-Use Xcode Command Line Tools, CMake 3.24 or newer, and a Qt macOS kit with Qt Quick and Vulkan support. CI uses Qt 6.8.3. Set `QT_ROOT` to your own installation.
+Use Xcode Command Line Tools, CMake 3.24 or newer, and a Qt macOS kit with Qt Quick and Vulkan support. CI uses Homebrew's Vulkan-enabled Qt build.
 
 ```bash
-brew install ninja vulkan-headers vulkan-loader molten-vk
-export QT_ROOT="$HOME/Qt/6.8.3/macos"
-cmake --preset macos-arm64-qt-vulkan -DCMAKE_PREFIX_PATH="$QT_ROOT;$(brew --prefix)"
+brew install ninja vulkan-headers vulkan-loader molten-vk qtbase qtdeclarative qttools
+export QT_ROOT="$(brew --prefix)"
+cmake --preset macos-arm64-qt-vulkan -DCMAKE_PREFIX_PATH="$QT_ROOT"
 cmake --build --preset build-macos-arm64-qt-vulkan --parallel 3
 bash .github/scripts/package-macos.sh
 ```

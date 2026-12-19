@@ -19,20 +19,17 @@ jobs:
       - uses: actions/checkout@v6
         with:
           persist-credentials: false
-      - uses: actions/setup-python@v6
-        with:
-          python-version: '3.13'
-      - name: Install Qt and Vulkan
+      - name: Install Vulkan-enabled Qt and MoltenVK
         run: |
           set -euo pipefail
           test "$(uname -m)" = arm64
-          brew install ninja vulkan-headers vulkan-loader molten-vk
-          python -m pip install "aqtinstall==3.3.*" "py7zr==1.0.*"
-          python -m aqt install-qt mac desktop 6.8.3 clang_64 --outputdir "$RUNNER_TEMP/Qt"
-          echo "QT_ROOT=$RUNNER_TEMP/Qt/6.8.3/macos" >> "$GITHUB_ENV"
+          brew install ninja vulkan-headers vulkan-loader molten-vk qtbase qtdeclarative qttools
+          echo "QT_ROOT=$(brew --prefix)" >> "$GITHUB_ENV"
+          command -v macdeployqt
+          qmake -query QT_VERSION
       - name: Build client
         run: |
-          cmake --preset macos-arm64-qt-vulkan -DCMAKE_PREFIX_PATH="$QT_ROOT;$(brew --prefix)"
+          cmake --preset macos-arm64-qt-vulkan -DCMAKE_PREFIX_PATH="$QT_ROOT"
           cmake --build --preset build-macos-arm64-qt-vulkan --parallel 3 -- -k 0
       - name: Deploy Qt, check the bundle and create the DMG
         run: bash .github/scripts/package-macos.sh
