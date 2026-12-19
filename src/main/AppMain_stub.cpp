@@ -36,6 +36,10 @@
 #include <QQmlComponent>
 #include <QQmlEngine>
 #include <QVulkanInstance>
+#if !defined(RO_APP_MAIN_LIBRARY)
+#include <QImage>
+#include <QSvgRenderer>
+#endif
 #endif
 
 #include <algorithm>
@@ -637,6 +641,12 @@ int main(int argc, char** argv)
     }
     if (argc == 2 && std::strcmp(argv[1], "--check-macos-bundle") == 0) {
         QGuiApplication app(argc, argv);
+        const QByteArray svg("<svg xmlns='http://www.w3.org/2000/svg' width='8' height='8'>"
+                             "<circle cx='4' cy='4' r='3'/></svg>");
+        if (!QSvgRenderer(svg).isValid() || QImage::fromData(svg, "SVG").isNull()) {
+            std::fputs("Missing Qt SVG renderer or image plugin.\n", stderr);
+            return 1;
+        }
         QQmlEngine engine;
         QQmlComponent component(&engine);
         component.setData("import QtQuick\nimport QtQuick.Shapes\nShape {}", QUrl());

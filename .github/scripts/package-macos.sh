@@ -39,7 +39,9 @@ deploy() {
     # files out of Contents/MacOS before Qt scans and signs the bundle.
     mv "$contents/MacOS/LICENSE-lz4.txt" "$resources/licenses/"
     "$QT_ROOT/bin/macdeployqt" "$app" -qmldir="$root/src/qtui/qml" \
-        -libpath="$(brew --prefix qtsvg)/lib" -no-codesign -no-strip
+        -no-codesign -no-strip 2>&1 | tee "$build/macdeployqt.log"
+    # Some missing frameworks are logged without a failing exit code.
+    if grep -q '^ERROR:' "$build/macdeployqt.log"; then exit 1; fi
     ditto third_party/qt "$resources/licenses/qt"
     cp LICENSE "$resources/licenses/"
     for dep in "$loader" "$molten"; do
@@ -51,6 +53,8 @@ deploy() {
 
 verify() {
     test -f "$contents/PlugIns/platforms/libqcocoa.dylib"
+    test -f "$frameworks/QtSvg.framework/Versions/A/QtSvg"
+    test -f "$contents/PlugIns/imageformats/libqsvg.dylib"
     test -f "$resources/qml/QtQuick/Shapes/qmldir"
 
     # The runner has Homebrew and Qt installed. Reject accidental dependencies

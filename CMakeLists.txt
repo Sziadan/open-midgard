@@ -232,7 +232,10 @@ set(RO_CLIENT_RUNTIME_LIBRARIES
 target_link_libraries(open_midgard PRIVATE ${RO_CLIENT_RUNTIME_LIBRARIES})
 if(APPLE)
     find_package(Iconv REQUIRED)
-    target_link_libraries(open_midgard PRIVATE Iconv::Iconv)
+    # Make the SVG plugin dependency discoverable to macdeployqt even when
+    # Homebrew installs QtSvg under a different prefix than QtGui.
+    find_package(Qt6 REQUIRED COMPONENTS Svg)
+    target_link_libraries(open_midgard PRIVATE Iconv::Iconv Qt6::Svg)
     set_target_properties(open_midgard PROPERTIES
         MACOSX_BUNDLE TRUE
         MACOSX_BUNDLE_GUI_IDENTIFIER "org.openmidgard.client"

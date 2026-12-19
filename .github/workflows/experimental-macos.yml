@@ -23,7 +23,7 @@ jobs:
         run: |
           set -euo pipefail
           test "$(uname -m)" = arm64
-          brew install ninja vulkan-headers vulkan-loader molten-vk qtbase qtdeclarative qttools
+          brew install ninja vulkan-headers vulkan-loader molten-vk qtbase qtdeclarative qtsvg qttools
           echo "QT_ROOT=$(brew --prefix)" >> "$GITHUB_ENV"
           command -v macdeployqt
           qmake -query QT_VERSION
