@@ -31,8 +31,21 @@ jobs:
         run: |
           cmake --preset macos-arm64-qt-vulkan -DCMAKE_PREFIX_PATH="$QT_ROOT"
           cmake --build --preset build-macos-arm64-qt-vulkan --parallel 3 -- -k 0
-      - name: Deploy Qt, check the bundle and create the DMG
-        run: bash .github/scripts/package-macos.sh
+      - name: Deploy Qt and MoltenVK
+        timeout-minutes: 8
+        run: |
+          export MAC_STAGE=$(mktemp -d)
+          echo "MAC_STAGE=$MAC_STAGE" >> "$GITHUB_ENV"
+          bash -x .github/scripts/package-macos.sh deploy
+      - name: Check dependencies and sign locally
+        timeout-minutes: 5
+        run: bash .github/scripts/package-macos.sh verify
+      - name: Launch Qt and Vulkan bundle check
+        timeout-minutes: 2
+        run: bash .github/scripts/package-macos.sh smoke
+      - name: Create and verify disk image
+        timeout-minutes: 5
+        run: bash .github/scripts/package-macos.sh image
       - uses: actions/upload-artifact@v6
         with:
           name: experimental-macos-arm64
