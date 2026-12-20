@@ -104,6 +104,8 @@
                 draw(releaseTick + 6400);
                 Require(window->m_trans == 255 && pixel(samples[0].x, samples[0].y) == opaque[0],
                     "release did not restore the opaque frame");
+                // Keep subsequent real-time paints past the simulated release fade.
+                window->m_transTime = timeGetTime() - 6400;
                 g_windowMgr.ClearDirtyVisualState();
                 Require(!window->IsUpdateNeed(), "settled opacity left the prompt animated");
             }

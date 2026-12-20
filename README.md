@@ -187,7 +187,7 @@ Download `open-midgard-macos-arm64-experimental.dmg` and its matching `.dmg.sha2
 shasum -a 256 -c open-midgard-macos-arm64-experimental.dmg.sha256
 ```
 
-Mount the image and copy `Open Midgard.app` into a writable folder containing your game data and server configuration. Launch the copy there. Keep game files outside the app bundle. The disk image includes Qt and MoltenVK, but no game data.
+Mount the image and copy both `Open Midgard.app` and `data_hp.grf` into a writable folder containing your game data and server configuration. Launch the copy there. Keep game files outside the app bundle. The disk image includes Qt and MoltenVK.
 
 ### Building on Apple Silicon
 
@@ -208,6 +208,8 @@ The **Experimental macOS client** workflow runs independently of the Windows and
 ## Run the client
 
 Provide a compatible runtime data directory containing the required GRF files or extracted `data/` files, together with the server connection configuration such as `data/clientinfo.xml`.
+
+All three release packages include `data_hp.grf` with the Open Midgard login background and four loading screens. Keep it alongside `data.grf` in your runtime data directory, including when you set `OPEN_MIDGARD_DATA_DIR` on Linux or macOS. For a source build, copy it from [assets/data_hp.grf](assets/data_hp.grf).
 
 On Windows, the client resolves relative asset paths from the executable's directory. Place the built executable and its deployed runtime dependencies in your client data installation, keeping `qt.conf` and the deployed Qt directories together.
 

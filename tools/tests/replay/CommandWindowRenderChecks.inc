@@ -647,7 +647,7 @@ void CheckCommandWindowUi(QGuiApplication& app,QQuickView& view,QtUiState* state
         item->SetShow(0);
         g_session.m_isWindow = 1;
         int peerX = item->m_x-basic->m_w+4;
-        int peerY = item->m_y+32;
+        int peerY = item->m_y+1; // Keep vertical overlap even for a 17px minimized inventory.
         g_windowMgr.SnapWindowToNearby(basic,&peerX,&peerY);
         Require(peerX==item->m_x-basic->m_w,"hidden registered frame was removed from peer alignment");
         g_session.m_isWindow = 0;

@@ -1,5 +1,8 @@
 #pragma once
 #include <cstdint>
+#if RO_PLATFORM_WINDOWS
+#include "platform/WindowsCompat.h"
+#endif
 
 namespace ro {
 // Legacy data directories and chat packets use Windows language IDs.

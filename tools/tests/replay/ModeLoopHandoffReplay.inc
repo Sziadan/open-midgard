@@ -390,8 +390,9 @@ void ModeLoopHandoffReplayCase(ModeHandoffCase scenario)
                         const u32 now = GetTickCount();
                         m_mapLoadingStage = MapLoading_SendLoadAck;
                         ReplayAdvanceMapLoading(*this, now);
-                        Require(peer.ReceiveExact(2) == Unhex("7d00")
-                            && SelectSocket(peer.peer.value, true, false, std::chrono::milliseconds(20)) == 0,
+                        Require(peer.ReceiveExact(2) == Unhex("7d00"), "missing map entry load acknowledgment");
+                        RequireLoadTimeSync(peer);
+                        Require(SelectSocket(peer.peer.value, true, false, std::chrono::milliseconds(20)) == 0,
                             "auction release was sent before the entry inventory settled");
                         m_receiveSyneRequestTime = now;
                         ReplayAdvanceMapLoading(*this, now + 4000);

@@ -114,7 +114,7 @@ jobs:
 
           New-Item -ItemType Directory -Path $stagingDir | Out-Null
           Copy-Item (Join-Path $buildDir "open-midgard.exe") $stagingDir
-          Copy-Item -LiteralPath LICENSE,README.md -Destination $stagingDir
+          Copy-Item -LiteralPath LICENSE,README.md,assets/data_hp.grf -Destination $stagingDir
 
           # The MinGW client uses Vulkan or the Qt raster backend. Neither uses
           # Qt's optional OpenGL software driver or the D3D12 shader compiler.
@@ -140,6 +140,9 @@ jobs:
         run: |
           $testDir = Join-Path $env:RUNNER_TEMP "windows-package-check"
           Expand-Archive -LiteralPath "$env:RUNNER_TEMP/open-midgard-windows-qt-x64.zip" -DestinationPath $testDir
+          if ((Get-FileHash "$testDir/data_hp.grf").Hash -ne (Get-FileHash "assets/data_hp.grf").Hash) {
+            throw "Windows package has missing or incorrect Open Midgard artwork"
+          }
           $env:PATH = "$env:SystemRoot\System32;$env:SystemRoot"
           $process = Start-Process -FilePath "$testDir/open-midgard.exe" -ArgumentList "--check-qt-package" -WorkingDirectory $testDir -WindowStyle Hidden -Wait -PassThru
           if ($process.ExitCode -ne 0) { throw "Packaged Qt startup failed ($($process.ExitCode))" }
@@ -222,7 +225,7 @@ jobs:
 
           cp "$build_dir/open-midgard" "$staging_dir/open-midgard-bin"
           cp -a "$GITHUB_WORKSPACE/third_party/qt" "$staging_dir/licenses/qt"
-          cp "$GITHUB_WORKSPACE/LICENSE" "$GITHUB_WORKSPACE/README.md" "$staging_dir/"
+          cp "$GITHUB_WORKSPACE/LICENSE" "$GITHUB_WORKSPACE/README.md" "$GITHUB_WORKSPACE/assets/data_hp.grf" "$staging_dir/"
 
           cat > "$staging_dir/open-midgard" <<'EOF'
           #!/usr/bin/env bash
@@ -329,6 +332,7 @@ jobs:
           dest=$(mktemp -d)
           tar -xzf "$RUNNER_TEMP/open-midgard-linux-qt-vulkan.tar.gz" -C "$dest"
           cd "$dest/open-midgard-linux-qt-vulkan"
+          cmp "$GITHUB_WORKSPACE/assets/data_hp.grf" data_hp.grf
           test -z "$(find lib -xtype l -print -quit)"
           export LD_LIBRARY_PATH="$PWD/lib"
           find plugins qml -type f -name '*.so*' -print0 | xargs -0 ldd > "$dest/dependencies"

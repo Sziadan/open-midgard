@@ -346,6 +346,11 @@ if(RO_ENABLE_QT6_UI AND (RO_BUILD_QT_UI_TESTS OR RO_BUILD_PACKET_REPLAY_TESTS))
         WORKING_DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}"
         ENVIRONMENT "QT_QPA_PLATFORM=offscreen;QT_QUICK_BACKEND=software")
 
+    if(WIN32)
+        # windeployqt stages qwindows for the client, not the offscreen test plugin.
+        set_property(TEST qt_panel_hover_checks APPEND PROPERTY ENVIRONMENT
+            "QT_QPA_PLATFORM_PLUGIN_PATH=$<TARGET_FILE_DIR:Qt6::QWindowsIntegrationPlugin>")
+    endif()
     add_executable(qt_chat_input_routing_checks
         tools/tests/QtChatInputRoutingTests.cpp src/qtui/QtChatInput.cpp)
     target_compile_features(qt_chat_input_routing_checks PRIVATE cxx_std_17)

@@ -781,11 +781,18 @@ int main(int argc,char** argv) {
                 }
             }
             g_windowMgr.DeleteWindow(owner);
+            if (chatState) {
+                // A second chat creation toggles any surviving auxiliary windows off.
+                g_windowMgr.DeleteWindow(g_windowMgr.m_subChatWndST);
+                g_windowMgr.DeleteWindow(g_windowMgr.m_subChatWndBT);
+                g_windowMgr.DeleteWindow(g_windowMgr.m_subChatMiniWnd);
+            }
             refresh();
             auto* closed = Find(view.rootObject(), object);
             Require(!closed || !closed->isVisible(), "closed panel still rendered");
             g_session.m_petStatus = priorPet;
             SetRuntimeUiScalePercent(100);
+            state->setUiScale(GetConfiguredUiScaleFactor());
             Require(errors == 0, "panel replay emitted QML errors");
 #if !RO_PLATFORM_WINDOWS
             view.hide();

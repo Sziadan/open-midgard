@@ -1789,14 +1789,13 @@ Item {
                 sourceRows: uiState.storageData.slots || []
 
                 delegate: Rectangle {
+                    required property int rowIndex
                     readonly property var modelData: storageRepeater.rows[rowIndex] || ({})
-                 required property int rowIndex
-                    required property int indexdex
                     x: modelData.x - uiState.storageX
                     y: modelData.y - uiState.storageY - 17
                     width: modelData.width
                     height: modelData.height
-                    color: modelData.hovered ? theme.rowHover : index % 2 ? theme.button : theme.fieldFill
+                    color: modelData.hovered ? theme.rowHover : rowIndex % 2 ? theme.button : theme.fieldFill
                     Rectangle {
                         anchors.left: parent.left; width: 2; height: parent.height
                         color: theme.focus; visible: modelData.hovered
@@ -1831,7 +1830,7 @@ Item {
 
                     RoLabel {
                         id: quantity
-                        objectName: "storageQuantity" + index
+                        objectName: "storageQuantity" + rowIndex
                         anchors.right: parent.right
                         anchors.rightMargin: 8
                         anchors.verticalCenter: parent.verticalCenter

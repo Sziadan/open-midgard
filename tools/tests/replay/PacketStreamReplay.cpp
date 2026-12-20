@@ -30,6 +30,7 @@
 #include "qtui/QtUiStateAdapter.h"
 #if RO_ENABLE_QT6_UI
 #include "qtui/QtUiState.h"
+#include "qtui/QtUiRuntime.h"
 #include "qtui/GuildEmblemUpload.h"
 #include "world/Gr2Monster.h"
 #include "ui/UITransBalloonText.h"
@@ -848,6 +849,14 @@ void RejectUnframedInput(const std::vector<u8>& prefix,const std::vector<u8>& su
 void RejectFragmentedUnframedInput(const std::vector<u8>& first,const std::vector<u8>& rest,const char* id,CRagConnection::ReceiveError expectedError){SetCase(id);TestConnection c;LoopbackPeer p(c);p.Send(first);PumpUntilBuffered(c,static_cast<int>(first.size()));Require(c.IsOpen(),"incomplete invalid boundary closed before enough header bytes arrived");p.Send(rest);const auto deadline=Clock::now()+kTimeout;std::vector<u8> out;while(c.IsOpen()){if(Receive(c,out)){throw std::runtime_error("fragmented invalid stream boundary unexpectedly delivered a packet");}if(c.IsOpen())WaitReadable(c,deadline);}Require(c.GetLastReceiveError()==expectedError,"fragmented invalid stream boundary returned the wrong typed error");Require(out.empty()&&c.BufferedBytes()==0,"fragmented invalid stream boundary left bytes queued");Report(id,kFixedFixture,kFixedSha,{first,rest},"","",0,c.BufferedBytes(),c,"closed","asserted");ReportTypedReceiveError(id,expectedError,c.GetLastReceiveError());}
 void ProtocolErrorReconnectReset(const std::vector<u8>& fixed){SetCase("protocol_error_reconnect_reset");TestConnection c;{LoopbackPeer peer(c);peer.Send({0xff,0xff});std::vector<u8> out;const auto deadline=Clock::now()+kTimeout;while(c.IsOpen()){if(Receive(c,out))throw std::runtime_error("unknown packet emitted before reconnect check");if(c.IsOpen())WaitReadable(c,deadline);}Require(c.GetLastReceiveError()==CRagConnection::ReceiveError::UnknownOpcode,"unknown opcode error was not retained after disconnect");}LoopbackPeer reconnect(c);Require(c.GetLastReceiveError()==CRagConnection::ReceiveError::None,"reconnect retained stale receive error");reconnect.Send(fixed);const auto packet=PumpUntilPacket(c);Require(packet==fixed,"valid framing did not resume after protocol-error reconnect");Report("protocol_error_reconnect_reset",kFixedFixture,kFixedSha,{fixed},Hex(fixed),Hex(packet),0,c.BufferedBytes(),c);std::cout<<"{\"case_id\":\"protocol_error_reconnect_reset_error\",\"contract_id\":\"PK05.UNKNOWN-OPCODE\",\"error_before_reconnect\":\"UnknownOpcode\",\"error_after_reconnect\":\""<<ReceiveErrorName(c.GetLastReceiveError())<<"\",\"reconnected_packet_hex\":\""<<Hex(packet)<<"\",\"outcome\":\"PASS\"}\n";}
 void EofCase(const std::vector<u8>& bytes,size_t count,const char* id,const char* fixture,const char* sha){SetCase(id);TestConnection c;LoopbackPeer p(c);if(count){p.Send(std::vector<u8>(bytes.begin(),bytes.begin()+count));PumpUntilBuffered(c,static_cast<int>(count));}std::vector<u8> out;if(count)Require(!Receive(c,out),"truncated packet returned at EOF case");CloseSocket(p.peer.value);p.peer.value=INVALID_SOCKET;WaitReadable(c,Clock::now()+kTimeout);Require(!Receive(c,out),"EOF should not return a packet");Require(!c.IsOpen()&&c.BufferedBytes()==0,"EOF did not close socket and clear partial queue");Report(id,fixture,sha,{std::vector<u8>(bytes.begin(),bytes.begin()+count)},"",Hex(out),0,c.BufferedBytes(),c,"closed");}
+void RequireLoadTimeSync(LoopbackPeer& peer)
+{
+    const auto opcode = ro::net::GetActiveMapGameplaySendProfile().tickSend;
+    const auto ticks = peer.ReceiveExact(ro::net::IsLegacyMapGameplaySendProfile() ? 6 : 8);
+    Require(ticks[0] == u8(opcode) && ticks[1] == u8(opcode >> 8),
+        "initial load acknowledgment was not followed by time sync");
+}
+
 void OutboundTransportCapture(const std::vector<u8>& frame){SetCase("outbound_transport_capture");TestConnection c;LoopbackPeer p(c);Require(!c.SendPacket(nullptr,static_cast<int>(frame.size())),"null outbound buffer was accepted");Require(!c.SendPacket(reinterpret_cast<const char*>(frame.data()),0),"zero-length outbound packet was accepted");Require(c.SendPacket(reinterpret_cast<const char*>(frame.data()),static_cast<int>(frame.size())),"production SendPacket rejected structural sample");auto captured=p.ReceiveExact(frame.size());Require(captured==frame,"mock peer captured different outbound bytes");std::cout<<"{\"case_id\":\"outbound_transport_capture\",\"contract_id\":\"PK03.03.transport-only\",\"fixture_id\":\"PK03.02-map-006c-synthetic\",\"expected_fixture_sha256\":\"a8649967f8ca13630d18e21c07eaad14b309a54534f1cd9f633b692c3b2f341f\","<<ConfiguredSourceProvenanceJson()<<",\"production_entry\":\"CRagConnection::SendPacket -> CConnection::Send/FlushSendQueue\",\"expected_packet_hex\":\""<<Hex(frame)<<"\",\"captured_packet_hex\":\""<<Hex(captured)<<"\",\"invalid_null_rejected\":true,\"invalid_empty_rejected\":true,\"outcome\":\"PASS\"}\n";}
 void GroundSkillRequestsReplay(bool legacy = false){
     constexpr std::string_view fixtureHex="7e00000000030000002301006400000000000000c8006669787475726500000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000";
@@ -10321,14 +10330,30 @@ void GmPlayerContextReplay()
         && choose(CGameMode::PlayerContext_ViewProhibitionHistory)
         && g_windowMgr.m_prohibitionHistoryWnd, "GM history viewer did not open for the selected actor");
 #if RO_PLATFORM_WINDOWS
-    ArgbDibSurface historySurface;
-    RECT historyBounds{};
-    Require(g_windowMgr.BuildGroundSkillPromptOverlay(historySurface, {0, 0, 800, 600}, timeGetTime(),
-                historyBounds, true)
-        && historyBounds.left == 100 && historyBounds.top == 100
-        && historyBounds.right == 600 && historyBounds.bottom == 500
-        && (historySurface.GetPixels()[10] >> 24) == 255,
-        "GM history viewer did not enter the Qt gameplay overlay");
+#if RO_ENABLE_QT6_UI
+    if (IsQtUiRuntimeEnabled()) {
+        QtUiStateAdapter adapter;
+        auto* ui = qobject_cast<QtUiState*>(adapter.stateObject());
+        Require(ui, "missing Qt gameplay state");
+        ui->setLoadingVisible(false);
+        adapter.syncGameplay(mode, RenderBackendType::LegacyDirect3D7, RenderBackendType::LegacyDirect3D7, 0, 0);
+        const auto& history = ui->prohibitionData();
+        Require(history.value("x").toInt() == 100 && history.value("y").toInt() == 100
+            && history.value("w").toInt() == 500 && history.value("h").toInt() == 400
+            && !history.value("lines").toList().isEmpty() && !history.value("buttons").toList().isEmpty(),
+            "GM history viewer did not enter the Qt gameplay overlay");
+    } else
+#endif
+    {
+        ArgbDibSurface historySurface;
+        RECT historyBounds{};
+        Require(g_windowMgr.BuildGroundSkillPromptOverlay(historySurface, {0, 0, 800, 600}, timeGetTime(),
+                    historyBounds, true)
+            && historyBounds.left == 100 && historyBounds.top == 100
+            && historyBounds.right == 600 && historyBounds.bottom == 500
+            && (historySurface.GetPixels()[10] >> 24) == 255,
+            "GM history viewer did not enter the native gameplay overlay");
+    }
 #endif
     const auto clickHistoryAction = [&](int x) {
         g_windowMgr.OnLBtnDown(x, 480);
@@ -12188,6 +12213,7 @@ void MapLoadEndAckProductionSendReplay(bool legacy = false)
         ReplayAdvanceMapLoading(resend, 100);
         Require(silent.ReceiveExact(2) == expected && resend.m_sentLoadEndAck == 1,
             "initial load acknowledgment was not queued on the silent connection");
+        RequireLoadTimeSync(silent);
         ReplayAdvanceMapLoading(resend, 999);
         Require(resend.m_mapLoadingStage == CGameMode::MapLoading_AwaitActors
             && SelectSocket(silent.peer.value, true, false, std::chrono::milliseconds(30)) == 0,

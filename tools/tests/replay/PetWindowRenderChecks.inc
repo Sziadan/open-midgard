@@ -197,6 +197,8 @@ void CheckPetWindowUi(QGuiApplication& app,QQuickView& view,QtUiState* state,
     g_session.m_petStatus={};g_session.m_petStatus.valid=true;g_session.m_petStatus.name="Poring";
     g_session.m_petStatus.level=17;g_session.m_petStatus.fullness=10;g_session.m_petStatus.relationship=35;
     g_session.m_petStatus.job=1011;g_session.m_petStatus.accessoryItemId=0;g_session.m_petStatus.eggIndex=0;
+    // Discard the placement persisted by the preceding multi-scale drag check.
+    SaveUiWindowPlacement("PetInfoWnd",150,100);
     g_windowMgr.m_petInfoWindowInfo={150,100,280,200};
 
     const auto illustration=g_session.GetPetIllustName(g_session.m_petStatus.job,0);

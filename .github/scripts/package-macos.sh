@@ -59,7 +59,7 @@ deploy() {
         mkdir -p "$resources/licenses/$(basename "$dep")"
         cp "$dep"/LICENSE* "$resources/licenses/$(basename "$dep")/"
     done
-    cp README.md "$stage/"
+    cp README.md assets/data_hp.grf "$stage/"
 }
 
 verify() {
@@ -92,6 +92,7 @@ smoke() {
 }
 
 image() {
+    cmp "$root/assets/data_hp.grf" "$stage/data_hp.grf"
     hdiutil create -quiet -ov -format UDZO -fs HFS+ -volname 'Open Midgard Experimental' -srcfolder "$stage" "$out/$asset"
     cd "$out"
     hdiutil verify "$asset"
