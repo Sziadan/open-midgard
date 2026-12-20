@@ -6,7 +6,7 @@ import tempfile
 root = Path(__file__).resolve().parents[1] / "src/render3d"
 with tempfile.TemporaryDirectory() as work:
     module = Path(work) / "screen.spv"
-    subprocess.run(["glslangValidator", "-V", root/"shaders/vulkan_post_ssao.frag", "-o", module], check=True)
+    subprocess.run(["glslangValidator", "-V", "-Os", root/"shaders/vulkan_post_ssao.frag", "-o", module], check=True)
     subprocess.run(["spirv-val", "--target-env", "vulkan1.0", module], check=True)
     data = module.read_bytes()
 lines = ["#pragma once", "#include <cstddef>", "#include <cstdint>",

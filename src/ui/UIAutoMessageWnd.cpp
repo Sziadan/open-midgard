@@ -1,3 +1,4 @@
+#include "ChatFieldEdit.h"
 #include "UIAutoMessageWnd.h"
 #include "UiSkin.h"
 #include "UIWindowMgr.h"
@@ -109,16 +110,8 @@ void UIAutoMessageWnd::OnMouseHover(int x,int y)
 void UIAutoMessageWnd::OnMouseMove(int x,int y){if(m_dragging)Move(m_oldX+x-m_startX,m_oldY+y-m_startY);OnMouseHover(x,y);}
 void UIAutoMessageWnd::OnChar(char c)
 {
-    const auto append=[&](const std::string& value){if(m_selected)m_input.clear();m_selected=false;m_input=ro::chat::CleanInput(m_input+value,100,100);};
-    const auto byte=static_cast<unsigned char>(c);
-    if(byte<0x80){m_pendingUtf8.clear();if(c=='\r' || c=='\n')return;
-        if(c=='\b'){if(m_selected){m_input.clear();m_selected=false;}else ro::chat::EraseLastCharacter(m_input);}
-        else if(byte>=32)append(std::string(1,c));
-    }else if(byte>=0xc2 && byte<=0xf4)m_pendingUtf8.assign(1,c);
-    else if(byte>=0x80 && byte<=0xbf && !m_pendingUtf8.empty()){
-        m_pendingUtf8+=c;const auto first=static_cast<unsigned char>(m_pendingUtf8[0]);const std::size_t count=first<0xe0?2:first<0xf0?3:4;
-        if(m_pendingUtf8.size()==count){append(m_pendingUtf8);m_pendingUtf8.clear();}
-    }else m_pendingUtf8.clear();Invalidate();
+    if (ro::chat::EditFieldByte(m_input, m_pendingUtf8, c, 100, &m_selected))
+        Invalidate();
 }
 void UIAutoMessageWnd::OnKeyDown(int key){if(key==VK_RETURN)SubmitInput();else if(key==VK_ESCAPE)CancelInput();}
 msgresult_t UIAutoMessageWnd::SendMsg(UIWindow*,int message,msgparam_t value,msgparam_t,msgparam_t)

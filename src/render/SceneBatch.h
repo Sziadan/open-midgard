@@ -10,6 +10,8 @@ enum class Pass { Opaque, Ground, Actor, Effects, Overlay, Count };
 inline Pass pass = Pass::Overlay;
 // Optional non-blocking hint only. The normal frame wait remains authoritative.
 bool PriorFrameBusy();
+// Before an external writer modifies a texture sampled by the previous frame.
+bool BeginPendingTransfers();
 // Only set around the first draw of the paired GPU comparison fixture.
 inline bool referenceCapture = false;
 struct PassScope {

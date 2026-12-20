@@ -31,11 +31,13 @@ void CheckNpcShopAmounts(QGuiApplication& app,QQuickView& view,QtUiState* uiStat
     };
     const auto capture=[&](const QString& stem,auto* nativeWindow) {
         sync();QImage qt=view.grabWindow().convertToFormat(QImage::Format_RGB32);Require(qt.save(output+"/"+stem+"-qt.png"),"save NPC amount Qt frame failed");++frameCount;
+#if RO_PLATFORM_WINDOWS
         ArgbDibSurface surface;Require(surface.EnsureSize(Width,Height),"NPC amount native surface allocation failed");std::fill_n(surface.GetPixels(),Width*Height,0xff181b20u);
         nativeWindow->DrawNativeToHdc(surface.GetDC());QImage native=QImage(reinterpret_cast<uchar*>(surface.GetPixels()),Width,Height,Width*4,QImage::Format_RGB32).copy();
         const QRect body(nativeWindow->m_x,nativeWindow->m_y,nativeWindow->m_w,nativeWindow->m_h);
         Require(Pixels(native,body,0xff181b20u)<body.width()*body.height()/2,"NPC native pane was not painted");
         Require(native.save(output+"/"+stem+"-native.png"),"save NPC amount native frame failed");++frameCount;
+#endif
     };
     const auto mark=[&](const char* name){cases.push_back(QJsonObject{{"case",name},{"outcome","PASS"}});};
 

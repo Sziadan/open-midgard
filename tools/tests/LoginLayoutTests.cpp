@@ -6,13 +6,20 @@
 struct RECT { int left{},top{},right{},bottom{}; };
 void* g_hMainWnd = nullptr;
 bool GetClientRect(void*,RECT*) { return false; }
-struct Edit {
-    bool focused = false;
-    const char* GetText() const { return "test-account"; }
+struct UIEditCtrl {
+    bool m_hasFocus = false;
+    std::string m_text;
+    int m_type{}, m_maxchar{};
+    void Invalidate() {}
+    void OnChar(char);
+    const char* GetText() const { return m_text.c_str(); }
 };
+using Edit = UIEditCtrl;
+struct { Edit* m_editWindow{}; } g_windowMgr;
 struct Check { void SetCheck(int value) { checked = value; } int checked = 0; };
 void SetLoginFieldFocus(Edit* login,Edit* password,bool focusPassword) {
-    login->focused = !focusPassword; password->focused = focusPassword;
+    g_windowMgr.m_editWindow = focusPassword ? password : login;
+    login->m_hasFocus = !focusPassword; password->m_hasFocus = focusPassword;
 }
 bool storedRemember = false;
 std::string storedId;
@@ -36,6 +43,8 @@ struct UILoginWnd {
     loginLayout::Layout GetQtLayout() const;
     int GetQtButtonCount() const;
     bool GetQtButtonDisplayForQt(int,QtButtonDisplay*) const;
+    bool HandleQtBackspace();
+    bool IsPasswordFocused() const;
     bool HandleQtMouseDown(int,int);
 };
 #include "LoginLayoutBodies.inc"
@@ -56,8 +65,16 @@ int main() {
         }
         UILoginWnd window;window.m_x=layout.x;window.m_y=layout.y;window.m_w=layout.width;window.m_h=layout.height;
         auto click=[&](const loginLayout::Rect& r,int dx=0){return window.HandleQtMouseDown(layout.x+r.x+(dx?dx:r.width/2),layout.y+r.y+r.height/2);};
-        assert(click(layout.account)&&window.login.focused&&!window.password.focused);
-        assert(click(layout.password)&&!window.login.focused&&window.password.focused);
+        assert(click(layout.account)&&window.login.m_hasFocus&&!window.password.m_hasFocus);
+        window.login.m_text="test-accountX";
+        window.password.m_text="ab";
+        assert(window.HandleQtBackspace() && window.login.m_text=="test-account" && window.password.m_text=="ab");
+        assert(click(layout.password)&&!window.login.m_hasFocus&&window.password.m_hasFocus);
+        assert(window.HandleQtBackspace() && window.password.m_text=="a" && window.login.m_text=="test-account");
+        assert(window.HandleQtBackspace() && window.password.m_text.empty());
+        assert(window.HandleQtBackspace() && window.password.m_text.empty());
+        g_windowMgr.m_editWindow=nullptr;
+        assert(!window.HandleQtBackspace());
         // The label at the far end of the remember row is clickable too.
         assert(click(layout.remember,layout.remember.width-1)&&window.check.checked==1&&storedRemember&&storedId=="test-account");
         assert(click(layout.remember)&&window.check.checked==0&&!storedRemember);

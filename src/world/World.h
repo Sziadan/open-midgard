@@ -6,6 +6,9 @@
 #include <string>
 #include <map>
 #include <list>
+#include <memory>
+
+struct BackgroundBuild;
 #include <vector>
 
 // Forward declarations
@@ -332,7 +335,8 @@ public:
         const vector3d& diffuseCol,
         const vector3d& ambientCol,
         size_t* outNextIndex,
-        bool clearExisting);
+        bool clearExisting,
+        std::shared_ptr<BackgroundBuild>* progress = nullptr);
     bool BuildFixedEffects(const C3dWorldRes& worldRes);
     bool AppendFixedEffects(const C3dWorldRes& worldRes,
         size_t startIndex,

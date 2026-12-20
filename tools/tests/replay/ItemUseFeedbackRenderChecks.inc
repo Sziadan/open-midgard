@@ -89,6 +89,7 @@ void CheckItemUseFeedbackUi(QGuiApplication& app,QQuickView& view,QtUiState* uiS
         Require(cyan>20,"actual Qt chat viewport did not paint cyan EXP notice");
         Require(qt.save(output+"/item-use-feedback-"+stem+".qml.png"),"save EXP notice QML frame failed");
 
+#if RO_PLATFORM_WINDOWS
         ArgbDibSurface surface;Require(surface.EnsureSize(view.width(),view.height()),"EXP notice native surface failed");
         std::fill_n(surface.GetPixels(),view.width()*view.height(),0xff181b20u);
         g_windowMgr.m_chatWnd->DrawNativeToHdc(surface.GetDC());
@@ -103,6 +104,7 @@ void CheckItemUseFeedbackUi(QGuiApplication& app,QQuickView& view,QtUiState* uiS
         }
         Require(nativeCyan>20,"native chat did not paint cyan EXP notice");
         Require(native.save(output+"/item-use-feedback-"+stem+".native.png"),"save EXP notice native frame failed");
+#endif
         (void)item;
     };
 

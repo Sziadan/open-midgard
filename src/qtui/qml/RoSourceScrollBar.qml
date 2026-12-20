@@ -26,13 +26,13 @@ Item {
         thumbHeight: bar.thumbBounds.height || 0
     }
     Repeater {
-        model: [bar.upBounds,bar.downBounds]
+        model: 2
         delegate: RoScrollArrow {
-            required property var modelData
             required property int index
+            readonly property var bounds: down ? bar.downBounds : bar.upBounds
             objectName: bar.arrowPrefix+index
-            x: (modelData.x || 0)-bar.x; y: (modelData.y || 0)-bar.y
-            width: modelData.width || 0; height: modelData.height || 0
+            x: (bounds.x || 0)-bar.x; y: (bounds.y || 0)-bar.y
+            width: bounds.width || 0; height: bounds.height || 0
             down: index === 1
         }
     }

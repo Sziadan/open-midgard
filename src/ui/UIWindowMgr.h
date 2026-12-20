@@ -201,6 +201,7 @@ public:
     bool OpenChatRoomMake(bool toggle=false);
     void CloseSourceCombo();
     void CancelSourceComboCapture();
+    void CancelPointerCapture();
     void DismissSourceComboOutside(int x, int y);
     bool OpenWhisperWindow(const std::string& name,const char* label=nullptr);
     bool AddWhisperChatToWhisperWnd(const std::string& name,const std::string& text,u32 colorRef);
@@ -332,6 +333,7 @@ public:
     void RegisterRemoteEquipmentSnap();
     void EndRemoteEquipmentDrag();
     void ForgetRemoteEquipmentSnap();
+    void PrepareChatWindow();
     void EnsureChatWindowVisible();
     bool HasActiveNpcDialog() const;
     bool CanRouteQtChatInput() const;

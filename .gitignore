@@ -39,6 +39,8 @@ tools/*
 !tools/generate_skill_tables.py
 !tools/generate_vulkan_world_shader.py
 !tools/generate_vulkan_screen_shader.py
+!tools/generate_vulkan_smaa_shaders.py
+!tools/generate_vulkan_quad_shaders.py
 !tools/export_skill_tree.py
 !tools/qtui_preview/
 !tools/qtui_preview/CMakeLists.txt

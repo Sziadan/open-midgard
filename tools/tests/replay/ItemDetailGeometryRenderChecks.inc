@@ -126,12 +126,14 @@ void CheckItemDetailGeometryChild(QGuiApplication& app,QQuickView& view,QtUiStat
                 &&reset.width==280&&reset.height==120,"invalid item detail record was not rejected as a whole");
         }
     } else if(stage=="lifecycle") {
+#if RO_PLATFORM_WINDOWS
         ArgbDibSurface measureSurface;ItemDetailGeometryRequire(measureSurface.EnsureSize(182,80),"description measurement surface failed");
         const int lineHeight=MeasureNpcSayDialogColoredTextHeight(measureSurface.GetDC(),182,"Header");
         ItemDetailGeometryRequire(lineHeight>0
             &&MeasureNpcSayDialogColoredTextHeight(measureSurface.GetDC(),182,"Header\rTail")==lineHeight*2
             &&MeasureNpcSayDialogColoredTextHeight(measureSurface.GetDC(),182,"Header\r\nTail")==lineHeight*2,
             "shared colored viewer layout stalled or double-counted carriage returns");
+#endif
         verifyWindow(280,126,120,"initial item detail dimensions differ from source");
         const int oldX=detail.m_x,oldY=detail.m_y;
         ITEM_INFO resized=*g_session.GetInventoryItemByIndex(3);resized.m_slot[0]=4001;
@@ -149,6 +151,7 @@ void CheckItemDetailGeometryChild(QGuiApplication& app,QQuickView& view,QtUiStat
         UIItemInfoWnd::DisplayData before{};ItemDetailGeometryRequire(detail.GetDisplayDataForQt(&before),"item detail display missing before scroll");
         ItemDetailGeometryRequire(before.description.size()>200,"long item detail description fixture was not loaded");
         const auto generationBefore=before.descriptionGeneration;
+#if RO_PLATFORM_WINDOWS
         const QRect viewerRect(before.descriptionRect.left,before.descriptionRect.top,182,80);
         auto nativeTop=ItemDetailGeometryNative(detail);
         ItemDetailGeometryRequire(Pixels(nativeTop,viewerRect,0xffff0000u)>3,"native viewer did not paint the red first line");
@@ -165,6 +168,7 @@ void CheckItemDetailGeometryChild(QGuiApplication& app,QQuickView& view,QtUiStat
         ItemDetailGeometryRequire(detail.GetNativeDescriptionScrollOffset()==0,"native viewer did not clamp back to its start");
         g_windowMgr.OnWheel(detail.m_x+20,detail.m_y+40,-120);
         ItemDetailGeometryRequire(detail.GetNativeDescriptionScrollOffset()==0,"wheel outside the description child scrolled it");
+#endif
         ItemDetailGeometryRequire(adapter.syncGameplay(mode,RenderBackendType::LegacyDirect3D7,
             RenderBackendType::LegacyDirect3D7,0,0),"item detail scroll sync failed");Frames(app,view);
         UIItemInfoWnd::DisplayData after{};ItemDetailGeometryRequire(detail.GetDisplayDataForQt(&after),"item detail display missing after scroll");

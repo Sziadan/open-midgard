@@ -45,11 +45,10 @@ void ChatRoomSettingsReplay()
     Require(std::string(ro::MannerLanguageFolder(0x407))=="german\\" && std::string(ro::MannerLanguageFolder(0x410))=="italian\\"
         && std::string(ro::MannerLanguageFolder(0x416))=="portuguese\\" && std::string(ro::MannerLanguageFolder(0x41f))=="turkish\\"
         && std::string(ro::MannerLanguageFolder(0x41d))=="english\\","source OS primary-language folder mapping changed");
-    unsigned language=0;
-#if RO_PLATFORM_WINDOWS
-    language=GetUserDefaultLangID();
-#endif
-    const auto localized=std::filesystem::path(ro::MannerLanguageFolder(language));
+    // The resource key uses backslashes. Create a real host directory on POSIX too.
+    std::string folder = ro::MannerLanguageFolder(ro::UserLanguage());
+    std::replace(folder.begin(), folder.end(), '\\', '/');
+    const auto localized = std::filesystem::path(folder);
     std::filesystem::create_directories(localized);
     {std::ofstream f(localized/"manner.txt",std::ios::binary);f<<"LOCAL\r\n";}
     filter.Clear();g_serviceType=ServiceAmerica;

@@ -16,14 +16,15 @@ Item {
         objectName: "sourceChatRoomHistory"
         x: bounds.x || 0; y: bounds.y || 0; width: bounds.width || 0; height: bounds.height || 0
         color: theme.fieldFill; clip: true
-        Repeater {
-            model: room.roomData.rows || []
-            delegate: RoLabel {
-                required property var modelData
-                required property int index
-                objectName: "sourceChatRoomRow"+index
-                x: theme.textInset; y: 3+14*index; width: Math.max(0,parent.width-2*x-(room.roomData.scrollVisible?13:0)); height: 14; clip: true
-                text: modelData.text; color: modelData.color; font.pixelSize: 12; textFormat: Text.PlainText
+        RoRowRepeater {
+            id: roomLines
+            sourceRows: room.roomData.rows || []
+            delegate: RoChatHistoryLine {
+                readonly property var modelData: roomLines.rows[rowIndex] ?? ({})
+                objectName: "sourceChatRoomRow"+rowIndex
+                scrollVisible: !!room.roomData.scrollVisible
+                text: modelData.text
+                color: modelData.color
             }
         }
     }
@@ -32,11 +33,13 @@ Item {
         objectName: "sourceChatRoomMembers"
         x: bounds.x || 0; y: bounds.y || 0; width: bounds.width || 0; height: bounds.height || 0
         color: theme.fieldFill; clip: true
-        Repeater {
-            model: room.roomData.memberRows || []
+        RoRowRepeater {
+            id: memberRows
+            sourceRows: room.roomData.memberRows || []
             delegate: Rectangle {
-                required property var modelData
+                required property int rowIndex
                 required property int index
+                readonly property var modelData: memberRows.rows[rowIndex] ?? ({})
                 x: 0; y: 14*index; width: parent.width; height: 14
                 color: "transparent"
                 Rectangle { y: 1; width: parent.width; height: 14; color: parent.modelData.selected?theme.rowSelected:"transparent" }
@@ -46,6 +49,7 @@ Item {
     }
     RoField {
         readonly property var bounds: room.roomData.edit || ({})
+        editing: !!room.roomData.focused
         objectName: "sourceChatRoomEdit"
         x: bounds.x || 0; y: bounds.y || 0; width: bounds.width || 0; height: bounds.height || 0
         clip: true

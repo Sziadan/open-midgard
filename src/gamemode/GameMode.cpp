@@ -1,4 +1,11 @@
+#include "core/AnimationTiming.h"
+#include "qtui/QtDesktopDialogs.h"
+#if !RO_PLATFORM_WINDOWS
+#include <QGuiApplication>
+#include <QStyleHints>
+#endif
 #include "world/MapAssets.h"
+#include "res/MapScale.h"
 #include "core/UiMessageStrings.h"
 #include "core/AssetReadAhead.h"
 #include "MapReadAhead.h"
@@ -256,9 +263,9 @@ static_assert(MapActorsSettled(1500, 450, 250, false, true));
 constexpr u32 kPacketTraceWindowMs = 8000;
 constexpr u32 kBootstrapLoadBudgetMs = 6;
 constexpr size_t kBootstrapTextureBatch = 2;
-constexpr size_t kBootstrapBackgroundActorBatch = 6;
+constexpr size_t kBootstrapBackgroundActorBatch = 192;
 constexpr size_t kBootstrapFixedEffectBatch = 12;
-constexpr float kWorldProcessTickMs = 24.0f;
+constexpr float kWorldProcessTickMs = ro::animation::tickMs;
 constexpr float kExperimentalWorldProcessTickMs = 16.0f;
 constexpr u32 kMovingCameraHoverRefreshMs = 100;
 constexpr int kMaxWorldProcessStepsPerUpdate = 8;
@@ -1092,7 +1099,7 @@ struct NativeOverlayTexture {
     int height = 0;
 };
 
-bool QueueNativeOverlayQuad(ArgbDibSurface& surface, RECT bounds, bool scaled, float sortKey,
+bool QueueNativeOverlayQuad(const unsigned int* pixels, RECT bounds, bool scaled, float sortKey,
     NativeOverlayTexture& cache)
 {
     const int width = bounds.right - bounds.left;
@@ -1111,7 +1118,7 @@ bool QueueNativeOverlayQuad(ArgbDibSurface& surface, RECT bounds, bool scaled, f
         cache.width = width;
         cache.height = height;
     }
-    if (!GetRenderDevice().UpdateTextureResource(texture, 0, 0, width, height, surface.GetPixels(),
+    if (!GetRenderDevice().UpdateTextureResource(texture, 0, 0, width, height, pixels,
             true, width * static_cast<int>(sizeof(unsigned)))) return false;
 
     auto* face = g_renderer.BorrowNullRP();
@@ -1149,18 +1156,10 @@ bool QueueGroundSkillPromptOverlayQuad(RECT client, bool scaled)
     RECT bounds{};
     if (!g_windowMgr.BuildGroundSkillPromptOverlay(surface, NativeOverlayLogicalViewport(client, scaled),
             timeGetTime(), bounds, scaled)) return false;
-    return QueueNativeOverlayQuad(surface, bounds, scaled,
+    return QueueNativeOverlayQuad(surface.GetPixels(), bounds, scaled,
         g_windowMgr.HasGameplayInputModal() ? 0.99f : 1.75f, texture);
 }
 
-bool QueueAuctionOverlayQuad(RECT client)
-{
-    static ArgbDibSurface surface;
-    static NativeOverlayTexture texture;
-    RECT bounds{};
-    return g_windowMgr.BuildAuctionOverlay(surface, NativeOverlayLogicalViewport(client, true), bounds)
-        && QueueNativeOverlayQuad(surface, bounds, true, 1.65f, texture);
-}
 #endif
 
 bool QueueModernOverlayQuad(CGameMode& mode, int cursorActNum, u32 mouseAnimStartTick)
@@ -1432,12 +1431,8 @@ bool QueueModernOverlayQuad(CGameMode& mode, int cursorActNum, u32 mouseAnimStar
         g_renderer.AddRP(qtFace, 1 | 8);
     }
 #if RO_PLATFORM_WINDOWS
-    if (!mapLoadingActive) {
-        const bool usesQtOverlay = s_qtOverlayTextureValid
-            || (qtRuntimeEnabled && GetRenderDevice().GetBackendType() != RenderBackendType::Vulkan);
-        const bool auctionReady = !usesQtOverlay || QueueAuctionOverlayQuad(clientRect);
-        return QueueGroundSkillPromptOverlayQuad(clientRect, qtRuntimeEnabled) && auctionReady;
-    }
+    // Qt owns both frames. Keep native IME popups and history above them.
+    if (!mapLoadingActive) return QueueGroundSkillPromptOverlayQuad(clientRect, qtRuntimeEnabled);
 #endif
     return true;
 }
@@ -2739,12 +2734,6 @@ void DrawGameplayFallbackToWindow(
                 static ArgbDibSurface surface;
                 RECT bounds{};
                 const auto viewport = NativeOverlayLogicalViewport(client, true);
-                if (g_windowMgr.BuildAuctionOverlay(surface, viewport, bounds)
-                    && bounds.right > bounds.left && bounds.bottom > bounds.top) {
-                    const auto screen = NativeOverlayScreenBounds(bounds, true);
-                    AlphaBlendArgbToHdc(windowDc, screen.left, screen.top, screen.right-screen.left,
-                        screen.bottom-screen.top, surface.GetPixels(), surface.GetWidth(), surface.GetHeight());
-                }
                 if (g_windowMgr.BuildGroundSkillPromptOverlay(surface, viewport,
                         timeGetTime(), bounds, true) && bounds.right > bounds.left && bounds.bottom > bounds.top) {
                     const auto screen = NativeOverlayScreenBounds(bounds, true);
@@ -3400,9 +3389,16 @@ void SendActorNameRequest(CGameMode& mode, u32 gid)
     }
 }
 
+bool IsPetActor(const CGameActor* actor)
+{
+    // Pets share the wild monster's job. Older packets can mark them through head type alone.
+    return actor && !actor->m_isPc && (actor->m_objectType == 7
+        || (actor->m_objectType != 9 && actor->m_job > 1000 && actor->m_job < 4000 && actor->m_headType == 100));
+}
+
 bool IsMonsterLikeHoverActor(const CGameActor* actor)
 {
-    if (!actor || actor->m_isPc != 0) {
+    if (!actor || actor->m_isPc != 0 || IsPetActor(actor)) {
         return false;
     }
 
@@ -3428,7 +3424,7 @@ PetCaptureActorKind ClassifyPetCaptureActor(const CGameActor* actor)
     // Source class4 overrides the marked-pet class3 assignment.
     if(actor->m_objectType==9 || (job>6000 && job<6048))
         return job>6000 && job<=6016?PetCaptureActorKind::Homun:PetCaptureActorKind::Companion;
-    if(job>1000 && job<4000 && actor->m_headType==100)return PetCaptureActorKind::None;
+    if(IsPetActor(actor))return PetCaptureActorKind::None;
     if(job==45)return PetCaptureActorKind::None;
     if(actor->m_isPc)return PetCaptureActorKind::Pc;
     if(job>45 && job<1000)return PetCaptureActorKind::Npc;
@@ -3649,9 +3645,6 @@ bool TrySelectPcTargetFromScreenPoint(CGameMode& mode, int screenX, int screenY)
         return false;
     }
 
-    const int logicalX=IsQtUiRuntimeEnabled()?UiScaleRawToLogicalCoordinate(screenX):screenX;
-    const int logicalY=IsQtUiRuntimeEnabled()?UiScaleRawToLogicalCoordinate(screenY):screenY;
-    if(mode.OpenPetContextMenu(hoveredActor,logicalX,logicalY))return true;
     if (!IsPcLikeHoverActor(hoveredActor) || IsMonsterLikeHoverActor(hoveredActor) || IsNpcLikeHoverActor(hoveredActor)) {
         return false;
     }
@@ -3712,24 +3705,28 @@ void UpdateGameplayCursor(CGameMode& mode)
             SetModeCursorAction(mode, hasHoverAttrCell ? CursorAction::SkillTarget : CursorAction::Forbidden);
             return;
         case ShortcutSkillUseMode::ActorTarget:
+            if (!hasHoveredActor || !hoveredActor) {
+                SetModeCursorAction(mode, CursorAction::SkillTarget);
+                return;
+            }
             if(mode.m_skillUseInfo.useType==2 || mode.m_skillUseInfo.useType==4){
                 const auto kind=ClassifyPetCaptureActor(hoveredActor);
                 const bool shift = IsSourceModifierDown(VK_SHIFT);
                 const int skillId = mode.m_skillUseInfo.id;
                 if (SKILL_INFO::IsMercenarySkill(skillId)) {
-                    const bool eligible = hoveredActor && CanTargetMercenaryActorSkill(mode, *hoveredActor, kind, skillId, shift);
+                    const bool eligible = CanTargetMercenaryActorSkill(mode, *hoveredActor, kind, skillId, shift);
                     SetModeCursorAction(mode, eligible ? CursorAction::SkillTargetAlt : CursorAction::Forbidden);
                     return;
                 }
                 const bool good=SKILL_INFO::IsGoodSkillForActor(skillId);
                 const bool pcTarget=(good?!shift:shift) || g_session.m_isNoShift==1
-                    || (hoveredActor && hoveredActor->m_pkState) || (mode.m_world && mode.m_world->m_isPKZone);
+                    || hoveredActor->m_pkState || mode.m_world->m_isPKZone;
                 const bool monsterTarget=(good?shift:!shift) || g_session.m_isNoShift==1;
                 SetModeCursorAction(mode,kind==PetCaptureActorKind::Monster?(monsterTarget?CursorAction::SkillTargetAlt:CursorAction::SkillTarget)
                     :kind==PetCaptureActorKind::Npc?CursorAction::Talk
                     :kind==PetCaptureActorKind::Pc?(pcTarget?CursorAction::SkillTargetAlt:CursorAction::SkillTarget)
-                    :hoveredActor && hoveredActor->m_job==45?CursorAction::Portal:CursorAction::Arrow);
-            }else if (hasHoveredActor && hoveredActor && !IsNpcLikeHoverActor(hoveredActor)) {
+                    :hoveredActor->m_job==45?CursorAction::Portal:CursorAction::Arrow);
+            }else if (!IsNpcLikeHoverActor(hoveredActor)) {
                 SetModeCursorAction(mode, CursorAction::SkillTargetAlt);
             } else {
                 SetModeCursorAction(mode, CursorAction::Forbidden);
@@ -3818,7 +3815,7 @@ bool ShouldUseServerNameForHoverActor(const CGameActor* actor)
         return true;
     }
 
-    if (IsMonsterLikeHoverActor(actor)) {
+    if (IsPetActor(actor) || IsMonsterLikeHoverActor(actor)) {
         return true;
     }
 
@@ -3873,6 +3870,7 @@ std::string ResolveHoveredActorName(CGameMode& mode, CGameActor* actor)
         if (actor->m_isPc) {
             return "Player";
         }
+        if (IsPetActor(actor)) return "Pet";
         if (IsMonsterLikeHoverActor(actor)) {
             return "Monster";
         }
@@ -4774,6 +4772,9 @@ void AdvanceMapLoading(CGameMode& mode, u32 now)
 {
     switch (mode.m_mapLoadingStage) {
     case CGameMode::MapLoading_PresentScreen:
+        // Open the disk index while loading the world, not on the first
+        // texture request. Cache construction starts its own I/O worker.
+        ro::maptex::StartCache();
         UpdateMapLoadingUi(mode, "Preparing loading screen...", 0.08f);
         mode.m_mapLoadingStage = CGameMode::MapLoading_BootstrapAssets;
         return;
@@ -4811,6 +4812,9 @@ void AdvanceMapLoading(CGameMode& mode, u32 now)
         mode.m_lastActorBootstrapPacketTick = now;
         UpdateMapLoadingUi(mode, "Waiting for map actors...", 0.86f);
         mode.m_mapLoadingStage = CGameMode::MapLoading_AwaitActors;
+        // The server accepts time requests only after load-end. Send in
+        // order on the same connection before yielding to the next frame.
+        if (mode.m_sentLoadEndAck) mode.SendTimeSyncRequest(false);
         return;
 
     case CGameMode::MapLoading_AwaitActors: {
@@ -6430,7 +6434,12 @@ bool DispatchSourceGroundSkillText(const GroundSkillTextRequest& request)
     std::array<u8,sizeof(PACKET_CZ_USESKILLTOPOSINFO)> packet{};int length=0;
     if(!ro::net::BuildActiveUseSkillToPosInfoPacket(skill,level,static_cast<s16>(request.values[1]),static_cast<s16>(request.values[2]),
         *text,packet.data(),static_cast<int>(packet.size()),&length))return false;
-    return CRagConnection::instance()->SendPacket(reinterpret_cast<const char*>(packet.data()),length);
+    const bool sent = CRagConnection::instance()->SendPacket(reinterpret_cast<const char*>(packet.data()),length);
+    if (skill == 125) {
+        DbgLog("[GameMode] [TalkieBox] place cell=(%d,%d) textBytes=%u sent=%d\n",
+            request.values[1], request.values[2], static_cast<unsigned>(text->size()), sent ? 1 : 0);
+    }
+    return sent;
 }
 
 bool SendUseSkillToPosInfoPacket(u16 skillId, u16 skillLevel, int cellX, int cellY, const std::string& contents)
@@ -8989,6 +8998,7 @@ struct BootstrapWorldCache {
     bool terrainStaged = false;
     AssetReadAhead::MapReads mapReads;
     AssetReadAhead::MapReads firstModels;
+    std::shared_ptr<BackgroundBuild> backgroundBuild;
     bool environmentPrepared = false;
     std::array<double, static_cast<size_t>(BootstrapLoadStage::Complete)> stageMs{};
     std::array<std::string, AssetReadAhead::capacity> samplePaths{};
@@ -9723,6 +9733,7 @@ void ResetBootstrapWorldCache(BootstrapWorldCache& cache, bool keepPredictions =
     cache.predictedMap.clear();
     if (!keepPredictions) cache.mapReads.clear();
     cache.firstModels.clear();
+    cache.backgroundBuild.reset();
     cache.environmentPrepared = false;
     cache.stageMs.fill(0);
     cache.queuedSamples = 0;
@@ -9850,49 +9861,26 @@ bool ComputeBitmapAverageColor(const unsigned int* pixels, size_t pixelCount, CO
 
 bool LoadAverageBitmapColorFromGameData(const std::string& dataPath, COLORREF* outColor, size_t& hits)
 {
-    // Bootstrap runs on the main thread. Match the exact encoded file, even
-    // when an override replaces an archive entry under the same name.
-    // The renderer's BMP decoder has different alpha and palette rules.
-    struct Sample {
-        std::string path;
-        std::unique_ptr<unsigned char[]> bytes;
-        size_t size;
-        COLORREF color;
-    };
-    static std::list<Sample> samples;
-    static size_t used = 0;
-    constexpr size_t budget = 16u << 20;
     int length = 0;
     std::unique_ptr<unsigned char[]> data(g_fileMgr.GetData(dataPath.c_str(), &length));
     if (!data || length <= 0 || !outColor) return false;
-    const auto size = static_cast<size_t>(length);
-    // Prefer the same path while retaining content reuse across aliases.
-    const auto samePath = std::find_if(samples.begin(), samples.end(), [&](const Sample& sample) {
-        return sample.path == dataPath;
+    // Keep the original decoder's alpha and palette rules on every miss.
+    unsigned color = 0;
+    ro::maptex::Hit hit;
+    const bool ok = ro::maptex::GroundColor(data.get(), length, color, hit, [&](unsigned& value) {
+        u32* pixels = nullptr;
+        int width = 0, height = 0;
+        const bool decoded = LoadBgraPixelsFromMemory(data.get(), length, &pixels, &width, &height);
+        std::unique_ptr<u32[]> image(pixels);
+        COLORREF average{};
+        if (!decoded || !image || width <= 0 || height <= 0 ||
+            !ComputeBitmapAverageColor(image.get(), size_t(width) * height, &average)) return false;
+        value = static_cast<unsigned>(average);
+        return true;
     });
-    if (samePath != samples.end()) samples.splice(samples.begin(), samples, samePath);
-    for (auto it = samples.begin(); it != samples.end(); ++it) {
-        if (it->size == size && !std::memcmp(data.get(), it->bytes.get(), size)) {
-            *outColor = it->color;
-            samples.splice(samples.begin(), samples, it);
-            ++hits;
-            return true;
-        }
-    }
-    u32* pixels = nullptr;
-    int width = 0, height = 0;
-    const bool decoded = LoadBgraPixelsFromMemory(data.get(), length, &pixels, &width, &height);
-    std::unique_ptr<u32[]> image(pixels);
-    if (!decoded || !image || width <= 0 || height <= 0 ||
-        !ComputeBitmapAverageColor(image.get(), size_t(width) * height, outColor)) return false;
-    if (size <= budget) {
-        while (used + size > budget || samples.size() >= 256) {
-            used -= samples.back().size;
-            samples.pop_back();
-        }
-        samples.push_front({dataPath, std::move(data), size, *outColor});
-        used += size;
-    }
+    if (!ok) return false;
+    if (hit != ro::maptex::Hit::Miss) ++hits;
+    *outColor = static_cast<COLORREF>(color);
     return true;
 }
 
@@ -10622,14 +10610,18 @@ void EnsureBootstrapWorldAssets(const CGameMode& mode)
         case BootstrapLoadStage::BuildBackgroundObjects:
             if (cache.worldRes && mode.m_world) {
                 AssetReadAhead first(cache.firstModels);
-                if (!mode.m_world->BuildBackgroundObjects(
-                    *cache.worldRes,
-                    cache.worldInfo.lightDir,
-                    cache.worldInfo.diffuseCol,
-                    cache.worldInfo.ambientCol)) {
+                const size_t firstActor = cache.nextBackgroundActorIndex;
+                if (!mode.m_world->AppendBackgroundObjects(
+                    *cache.worldRes, firstActor, kBootstrapBackgroundActorBatch,
+                    cache.worldInfo.lightDir, cache.worldInfo.diffuseCol,
+                    cache.worldInfo.ambientCol, &cache.nextBackgroundActorIndex, firstActor == 0,
+                    &cache.backgroundBuild)) {
                     return;
                 }
-                cache.nextBackgroundActorIndex = cache.worldRes->m_3dActors.size();
+                if (cache.nextBackgroundActorIndex < cache.worldRes->m_3dActors.size()) {
+                    keepStepping = GetTickCount() < deadline;
+                    break;
+                }
                 LogNearbyBackgroundActorsOnce(mode);
             }
             cache.firstModels.clear();
@@ -11913,6 +11905,7 @@ void CGameMode::OnInit(const char* worldName) {
         ? kExperimentalWorldProcessTickMs : kWorldProcessTickMs;
     m_worldTickPerfEnabled = LoadSettingsIniInt("Debug", "WorldTickPerf", 0) != 0;
     m_worldProcessCarryMs = m_worldProcessTickMs;
+    m_animationCarryMs = ro::animation::tickMs;
     g_worldTickPerfStats = {};
     DbgLog("[WorldClock] step=%.0fms perf=%d\n", m_worldProcessTickMs, m_worldTickPerfEnabled ? 1 : 0);
     m_lastHoverRefreshTick = 0;
@@ -12493,8 +12486,7 @@ int  CGameMode::OnRun() {
     if (trackMovePerfFrame) {
         g_overlayMovePerfStats.frames += 1;
     }
-    // ClearBackground starts Vulkan's transfer frame and waits on the
-    // previous submission. Prepare the independent terrain math first.
+    // Prepare independent terrain math before the first GPU upload or draw.
     if (isVulkanBackend && m_world && m_world->m_ground && m_view) {
         PrepareGroundProjection(*m_world->m_ground, m_view->GetViewMatrix());
         // Overlap scenery culling with the prior submission, without queuing another frame.
@@ -13002,13 +12994,22 @@ void CGameMode::OnUpdate() {
     if (!g_frameskip) worldStepCount = 1;
     g_isSkipFrame = worldStepCount;
     const int actorSteps = worldStepCount > 0 ? worldStepCount : 1;
+    const int animationTicks = ro::animation::consumeTicks(m_animationCarryMs, worldElapsedMs,
+        kMaxWorldProcessStepsPerUpdate);
+    const auto updateActors = [&](int pass) {
+        // The optional 16 ms world clock and /skip must not change playback.
+        const int ticks = pass == actorSteps - 1 ? (std::max)(0, animationTicks - pass)
+            : static_cast<int>(pass < animationTicks);
+        ro::animation::ActorPass animationPass(ticks);
+        m_world->UpdateActors();
+    };
 
     if (IsMapLoadingActive(*this)) {
         AdvanceMapLoading(*this, worldNow);
         if (m_world) {
             SetRuntimeActorCameraLongitude(m_view ? m_view->GetCameraLongitude() : 0.0f);
             for (int step = 0; step < actorSteps; ++step) {
-                m_world->UpdateActors();
+                updateActors(step);
                 CleanupPendingActorDespawns(*this, timeGetTime());
             }
             g_Weather.Process();
@@ -13037,7 +13038,7 @@ void CGameMode::OnUpdate() {
         const double worldTickPerfStart = m_worldTickPerfEnabled ? QpcNowMs() : 0.0;
         SetRuntimeActorCameraLongitude(m_view ? m_view->GetCameraLongitude() : 0.0f);
         for (int step = 0; step < actorSteps; ++step) {
-            m_world->UpdateActors();
+            updateActors(step);
             CleanupPendingActorDespawns(*this, timeGetTime());
         }
         g_Weather.Process();
@@ -13416,7 +13417,8 @@ bool CGameMode::ToggleSourceAutoMessage()
 bool CGameMode::OpenPetContextMenu(CGameActor* actor,int logicalX,int logicalY)
 {
     if(!m_world || !actor || g_windowMgr.m_storageWnd || g_windowMgr.m_modalWindow
-        || actor->m_gid!=g_session.m_petStatus.actorId || actor->m_headType!=100
+        || !actor->m_gid || actor->m_gid!=g_session.m_petStatus.actorId
+        || (actor->m_objectType!=7 && actor->m_headType!=100)
         || m_world->GetGameActorByAID(actor->m_gid)!=actor)return false;
     const int job=actor->m_job;
     if(!((job>=45 && job<4000) || (job>6000 && job<6048) || actor->m_objectType==9))return false;
@@ -14056,10 +14058,18 @@ msgresult_t CGameMode::SendMsg(int msg, msgparam_t wparam, msgparam_t lparam, ms
             return 1;
         }
         const u32 now = GetTickCount();
+#if !RO_PLATFORM_WINDOWS
+        const auto* hints = QGuiApplication::styleHints();
+        const int doubleClickWidth = hints->mouseDoubleClickDistance();
+        const int doubleClickHeight = doubleClickWidth;
+        const auto clickInterval = static_cast<u32>(hints->mouseDoubleClickInterval());
+#else
+        const auto clickInterval = GetDoubleClickTime();
         const int doubleClickWidth = (std::max)(4, GetSystemMetrics(SM_CXDOUBLECLK));
         const int doubleClickHeight = (std::max)(4, GetSystemMetrics(SM_CYDOUBLECLK));
+#endif
         const bool withinDoubleClickTime = m_lastRButtonClickTick != 0
-            && now - m_lastRButtonClickTick <= GetDoubleClickTime();
+            && now - m_lastRButtonClickTick <= clickInterval;
         const bool withinDoubleClickRect = (std::abs)(mouseX - m_lastRButtonClickX) <= doubleClickWidth
             && (std::abs)(mouseY - m_lastRButtonClickY) <= doubleClickHeight;
         if (withinDoubleClickTime && withinDoubleClickRect) {
@@ -14398,7 +14408,8 @@ msgresult_t CGameMode::SendMsg(int msg, msgparam_t wparam, msgparam_t lparam, ms
                     const int logicalY = IsQtUiRuntimeEnabled()
                         ? UiScaleRawToLogicalCoordinate(screenY)
                         : screenY;
-                    openedCompanionMenu = OpenHomunculusContextMenu(hoveredActor, logicalX, logicalY)
+                    openedCompanionMenu = OpenPetContextMenu(hoveredActor, logicalX, logicalY)
+                        || OpenHomunculusContextMenu(hoveredActor, logicalX, logicalY)
                         || OpenMercenaryContextMenu(hoveredActor, logicalX, logicalY);
                 }
             }

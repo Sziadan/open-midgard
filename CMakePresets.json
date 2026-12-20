@@ -107,6 +107,17 @@
       }
     },
     {
+      "name": "linux-qt-vulkan-oldro",
+      "displayName": "Linux Qt Vulkan (deploy to OldRO)",
+      "inherits": "linux-qt-vulkan",
+      "generator": "Unix Makefiles",
+      "binaryDir": "${sourceDir}/build-linux-qt-vulkan-oldro",
+      "cacheVariables": {
+        "RO_ENABLE_DEV_DEPLOY": "ON",
+        "RO_DEV_DEPLOY_DIR": "$penv{HOME}/Games/OldRO"
+      }
+    },
+    {
       "name": "macos-arm64-qt-vulkan",
       "displayName": "macOS Apple Silicon Qt Vulkan (experimental)",
       "generator": "Ninja",
@@ -157,6 +168,11 @@
     {
       "name": "build-linux-qt-vulkan",
       "configurePreset": "linux-qt-vulkan"
+    },
+    {
+      "name": "build-linux-qt-vulkan-oldro",
+      "configurePreset": "linux-qt-vulkan-oldro",
+      "targets": ["open_midgard"]
     },
     {
       "name": "build-macos-arm64-qt-vulkan",

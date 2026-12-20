@@ -58,14 +58,14 @@ Item {
         label: "X"
     }
 
-    Repeater {
+    RoRowRepeater {
         id: skillRows
-        readonly property var entries: window.list.rows || []
-        model: entries.length
+        sourceRows: window.list.rows || []
         delegate: Item {
             id: row
+            required property int rowIndex
             required property int index
-            readonly property var modelData: skillRows.entries[index] || ({})
+            readonly property var modelData: skillRows.rows[rowIndex] || ({})
             x: 2
             y: modelData.y
             width: window.width - 20

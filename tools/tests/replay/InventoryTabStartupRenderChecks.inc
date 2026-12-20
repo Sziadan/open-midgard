@@ -10,19 +10,15 @@
 #include <QFileInfo>
 
 struct InventoryTabViewportFixture {
-#if RO_PLATFORM_WINDOWS
     HWND previous=g_hMainWnd;
     HWND window=nullptr;
     void Create(const QString& stage) {
         const int width=stage=="read-small"?640:stage=="read-boundary"?1024:1280;
         const int height=stage=="read-small"?480:stage=="read-boundary"?648:720;
-        window=CreateWindowExA(0,"STATIC","inventory-tab-fixture",WS_POPUP,0,0,width,height,nullptr,nullptr,GetModuleHandleA(nullptr),nullptr);
-        Require(window!=nullptr,"hidden inventory viewport fixture failed");g_hMainWnd=window;
+        window = CreateReplayWindow(width, height);
+        Require(window!=nullptr,"inventory viewport fixture failed");g_hMainWnd=window;
     }
-    ~InventoryTabViewportFixture(){if(window){g_hMainWnd=previous;DestroyWindow(window);}}
-#else
-    void Create(const QString&) {} // Existing logical-client fallback is640x480.
-#endif
+    ~InventoryTabViewportFixture(){if(window){g_hMainWnd=previous;DestroyReplayWindow(window);}}
 };
 
 namespace {
@@ -192,18 +188,18 @@ void CheckInventoryTabStartupChild(QGuiApplication& app,QQuickView& view,QtUiSta
     }
     InventoryTabStartupRequire(stage.startsWith("read-"),"unknown inventory startup read stage");
     int expected=0;
-#if RO_PLATFORM_WINDOWS
     if(stage!="read-default"&&stage!="read-small"&&!stage.startsWith("read-radio-"))expected=1;
-#endif
     if(stage=="read-after-native" || stage=="read-after-managed")expected=2;
     if(stage=="read-after-qml")expected=0;
     const auto rows=verify(expected);
     InventoryTabStartupRequire(view.grabWindow().save(output+QString("/inventory-tab-%1.png").arg(expected)),
         "save fresh-process inventory tab frame failed");
+#if RO_PLATFORM_WINDOWS
     if(stage=="read-after-native") {
         Hover(inventory);const QImage native=Native(inventory,0xffffffffu);
         InventoryTabStartupRequire(native.save(output+"/inventory-tab-startup-native.png"),"save fresh-process native tab frame failed");
     }
+#endif
     InventoryTabWriteStageResult(output,stage,expected,rows,"PASS");
 }
 

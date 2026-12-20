@@ -1,3 +1,4 @@
+#include "core/SourceTextCodec.h"
 #include "UICommandListWnd.h"
 #include "UiSkin.h"
 #include "ChatScrollBarUi.h"
@@ -19,14 +20,11 @@ namespace {
 #include "core/SourceCommandHoverHelp.generated.inc"
 std::string Utf8(const char* raw)
 {
-    if(!raw)return {};
-#if RO_PLATFORM_WINDOWS
-    const UINT page=g_codePage>0?static_cast<UINT>(g_codePage):CP_ACP;
-    if(page!=CP_UTF8){const int n=MultiByteToWideChar(page,0,raw,-1,nullptr,0);
-        if(n>0){std::wstring wide(n,L'\0');MultiByteToWideChar(page,0,raw,-1,wide.data(),n);
-            const int size=WideCharToMultiByte(CP_UTF8,0,wide.c_str(),-1,nullptr,0,nullptr,nullptr);
-            if(size>0){std::string out(size,'\0');WideCharToMultiByte(CP_UTF8,0,wide.c_str(),-1,out.data(),size,nullptr,nullptr);out.pop_back();return out;}}}
-#endif
+    if (!raw) return {};
+    // The generated command tables are ASCII except for Brazilian CP1252 captions.
+    for (const char* p = raw; *p; ++p)
+        if (static_cast<unsigned char>(*p) >= 0x80)
+            return ro::DecodeSourceText(raw, 1252).value_or(raw);
     return raw;
 }
 void Text(HDC dc,RECT rect,const std::string& text,u32 rgb)

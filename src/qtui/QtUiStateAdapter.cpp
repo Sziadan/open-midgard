@@ -1,3 +1,4 @@
+#include "qtui/QtDesktopDialogs.h"
 #include <array>
 #include "QtProjectionMap.h"
 #include <chrono>
@@ -26,7 +27,6 @@
 #include "ui/ChatScrollBarUi.h"
 #include "QtUiStateAdapter.h"
 #include "render3d/GraphicsSettings.h"
-#include "core/SourceTextCodec.h"
 
 #include "QtUiState.h"
 #include "QtCommerce.h"
@@ -80,6 +80,10 @@
 #include "ui/UIPlayerContextMenuWnd.h"
 #include "ui/UiMetrics.h"
 #include "ui/UINpcInputWnd.h"
+#include "ui/UIAuctionWnd.h"
+#include "ui/UIGroundSkillTextWnd.h"
+#include "ui/UIProhibitionHistoryWnd.h"
+#include "core/SourceTextCodec.h"
 #include "ui/UINotifyLevelUpWnd.h"
 #include "ui/UIOptionWnd.h"
 #include "ui/UIRechargeGage.h"
@@ -205,6 +209,10 @@ public:
 };
 
 struct QtUiRowCache {
+    std::unordered_map<u32, u32> reportedTalkboxDeadlines;
+    bool loadingCommercePrepared = false;
+    size_t loadingInventoryCount = 0;
+    bool loadingChatPrepared = false;
     WindowLayers layers;
     QtProjectionMap windowLayers;
     struct Shortcut {
@@ -417,7 +425,7 @@ void RequestGuildEmblemUpload()
 #ifdef _WIN32
     // The main loop owns socket pumping and heartbeats. A synchronous file
     // dialog here suspends both for as long as the user browses their files.
-    const bool started=ro::guild::PickEmblemAsync(QCoreApplication::instance(), [] {
+    const auto pick = [] {
         const HRESULT initialized=CoInitializeEx(nullptr,COINIT_APARTMENTTHREADED | COINIT_DISABLE_OLE1DDE);
         wchar_t path[32768]{};
         OPENFILENAMEW dialog{};
@@ -434,17 +442,23 @@ void RequestGuildEmblemUpload()
         const bool failed=!selected && CommDlgExtendedError()!=0;
         if(SUCCEEDED(initialized))CoUninitialize();
         return ro::guild::EmblemSelection{selected?QString::fromWCharArray(path):QString(),failed};
-    }, [guildId,characterId](const ro::guild::EmblemSelection& selection) {
+    };
+    const bool started=ro::guild::PickEmblemAsync(QCoreApplication::instance(), pick, [guildId,characterId](const ro::guild::EmblemSelection& selection) {
         if (selection.failed) {
             PostGuildEmblemNotice("Unable to open the guild emblem picker.", 0x00FF4040u);
             return;
         }
         UploadSelectedGuildEmblem(selection.path, guildId, characterId);
     });
-    if (!started) PostGuildEmblemNotice("The guild emblem picker is already open.", 0x0080C0FFu);
 #else
-    PostGuildEmblemNotice("Guild emblem file selection is unavailable on this platform.", 0x00FF4040u);
+    QDir directory(g_baseDir3[0] ? QString::fromLocal8Bit(g_baseDir3) : QDir::currentPath());
+    directory.cd(QStringLiteral("emblem"));
+    const bool started = ro::desktop::BrowseEmblem(directory.absolutePath().toStdString(),
+        [guildId, characterId](std::string path) {
+            UploadSelectedGuildEmblem(QString::fromStdString(path), guildId, characterId);
+        });
 #endif
+    if (!started) PostGuildEmblemNotice("The guild emblem picker is already open or unavailable.", 0x0080C0FFu);
 }
 
 constexpr DWORD kHoverNameRequestCooldownMs = 1000;
@@ -474,7 +488,7 @@ bool IsGameplayWindowVisible(const QtUiState* state, const TWindow* window)
     return window && window->m_show != 0 && !IsGameplayUiSuppressed(state);
 }
 
-void ClearGameplayUiState(QtUiState* state)
+void ClearGameplayUiState(QtUiState* state, bool keepHiddenCommerce)
 {
     if (!state) {
         return;
@@ -496,6 +510,9 @@ void ClearGameplayUiState(QtUiState* state)
     state->setSayDialogScroll({});
     state->setSayDialogAboveChat(false);
 
+    state->setAuctionData({});
+    state->setProhibitionData({});
+    state->setGroundPrompts({});
     state->setNpcInputVisible(false);
     state->setNpcInputGeometry(0, 0, 0, 0);
     state->setNpcInputText(QString(), QString());
@@ -560,7 +577,7 @@ void ClearGameplayUiState(QtUiState* state)
     state->setRechargeGaugeProgress(0, 0);
 
     state->setInventoryVisible(false);
-    state->setCommerceData({});
+    if (!keepHiddenCommerce) state->setCommerceData({});
     state->setInventoryGeometry(0, 0, 0, 0);
     state->setInventoryMini(false);
     state->setInventoryTab(0);
@@ -1164,7 +1181,7 @@ void PopulateLoginPanelState(QtUiState* state)
     g_windowMgr.m_loginWnd->EnsureQtLayout();
     g_windowMgr.m_loginWnd->RefreshRememberedUserIdStorage();
     state->setLoginPanelGeometry(loginWnd->m_x, loginWnd->m_y, loginWnd->m_w, loginWnd->m_h);
-    const QString userId = ToQString(loginWnd->GetLoginText());
+    const QString userId = QString::fromUtf8(loginWnd->GetLoginText());
     const QString passwordMask(loginWnd->GetPasswordLength(), QLatin1Char('*'));
     state->setLoginPanelData(
         userId,
@@ -1396,7 +1413,7 @@ void PopulateMakeCharState(QtUiState* state)
             stats.push_back(display.stats[i]);
         }
         state->setMakeCharData(
-            ToQString(display.name),
+            QString::fromStdString(display.name),
             display.nameFocused,
             stats,
             display.hairIndex,
@@ -2333,7 +2350,7 @@ void PopulateChatAuxiliaryState(QtUiState* state, QtUiRowCache& cache)
     if(const auto* window=g_windowMgr.m_autoMessageWnd){
         const auto& button=window->GetButton();const auto bounds=button.Bounds();const int status=window->GetButtonState();const auto& bitmap=button.bitmaps[status];
         autoMessage={{"visible",IsGameplayWindowVisible(state,window)},{"layer",chatLayer(window)},{"x",window->m_x},{"y",window->m_y},
-            {"width",window->m_w},{"height",window->m_h},{"prompt",ToQString(window->GetPrompt())},{"input",ToQString(window->GetInputText())},{"selected",window->IsSelected()},
+            {"width",window->m_w},{"height",window->m_h},{"prompt",ToQString(window->GetPrompt())},{"focused",g_windowMgr.m_editWindow == window && !g_windowMgr.m_modalWindow},{"input",ToQString(window->GetInputText())},{"selected",window->IsSelected()},
             {"button",QVariantMap{{"x",button.x},{"y",button.y},{"width",static_cast<int>(bounds.right-bounds.left)},{"height",static_cast<int>(bounds.bottom-bounds.top)},
                 {"artwork",QString::fromStdString(button.uris[status])},{"imageWidth",bitmap.width},{"imageHeight",bitmap.height},{"pressed",status==2}}}};
     }
@@ -2443,7 +2460,7 @@ void PopulateChatAuxiliaryState(QtUiState* state, QtUiRowCache& cache)
         for(const auto& row:window->GetVisibleRows())rows.push_back(QVariantMap{{"text",ToQString(row.text)},{"color",QColor::fromRgb(row.color).name()}});
         whisperWindows.push_back(QVariantMap{{"name",ToQString(window->GetName())},{"title",ToQString(window->GetTitle())},
             {"visible",IsGameplayWindowVisible(state,window)},{"layer",chatLayer(window)},{"x",window->m_x},{"y",window->m_y},
-            {"width",window->m_w},{"height",window->m_h},{"input",ToQString(window->GetInputText())},{"rows",rows},
+            {"width",window->m_w},{"height",window->m_h},{"focused",g_windowMgr.m_editWindow == window && !g_windowMgr.m_modalWindow},{"input",ToQString(window->GetInputText())},{"rows",rows},
             {"history",whisperRect(layout.history)},{"edit",whisperRect(layout.edit)},{"close",whisperRect(layout.close)},
             {"resizer",whisperRect(layout.resizer)},{"scrollTrack",whisperRect(layout.track)},{"scrollThumb",whisperRect(layout.thumb)},
             {"scrollUp",whisperRect(layout.up)},{"scrollDown",whisperRect(layout.down)},{"scrollVisible",window->GetScrollModel().maximum>0}});
@@ -2465,7 +2482,9 @@ void PopulateChatAuxiliaryState(QtUiState* state, QtUiRowCache& cache)
                 {"width",piece.bitmap.width},{"height",piece.bitmap.height},
                 {"artwork",QString::fromStdString(piece.uri)},{"phase",piece.phase}});
         }
+        QVariantMap fields;
         for (const auto& row : window->GetDisplayTexts()) {
+            if (row.field) fields.insert(QString::fromLatin1(row.field), ToQString(row.text));
             const COLORREF color = static_cast<COLORREF>(row.color);
             texts.push_back(QVariantMap{{"x",row.x},{"y",row.y},
                 {"text",QString::fromUtf8(row.text.c_str())},
@@ -2490,7 +2509,7 @@ void PopulateChatAuxiliaryState(QtUiState* state, QtUiRowCache& cache)
         const int editY = edit ? edit->m_y-window->m_y : -100;
         const bool editVisible = edit && editX >= 0;
         const int job = g_session.m_petStatus.job;
-        petInfo = QVariantMap{{"visible",IsGameplayWindowVisible(state,window)},
+        petInfo = QVariantMap{{"fields",fields},{"visible",IsGameplayWindowVisible(state,window)},
             {"layer",chatLayer(window)},
             {"x",window->m_x},{"y",window->m_y},{"width",window->m_w},{"height",window->m_h},
             {"framePieces",framePieces},{"texts",texts},{"buttons",buttons},
@@ -2500,7 +2519,7 @@ void PopulateChatAuxiliaryState(QtUiState* state, QtUiRowCache& cache)
             {"edit",QVariantMap{{"visible",editVisible},{"x",editX},
                 {"y",editY},{"width",edit?edit->m_w:0},{"height",edit?edit->m_h:0},
                 {"text",editVisible?QString::fromUtf8(window->GetEditDisplayText().c_str()):QString()},
-                {"focused",edit && g_windowMgr.m_editWindow==edit}}}};
+                {"focused",edit && g_windowMgr.GetFocusedCompanionNameEdit()==edit}}}};
         if (auto* menu = window->GetCommandMenu()) {
             window->RefreshCommandMenu();
             QVariantList rows;
@@ -2516,8 +2535,16 @@ void PopulateChatAuxiliaryState(QtUiState* state, QtUiRowCache& cache)
     for (const auto* window : {g_windowMgr.m_homunInfoWnd, g_windowMgr.m_merInfoWnd}) {
         if (!window || !IsGameplayWindowVisible(state, window)) continue;
         const auto display = window->GetDisplay();
-        QVariantList texts, gauges, buttons;
+        QVariantList texts, gauges, buttons, stats;
+        QString title;
         for (const auto& row : display.text) {
+            using Role = UICompanionStatusWnd::Text::Role;
+            if (row.role == Role::Title) { title = ToQString(row.value); continue; }
+            if (row.role == Role::Stat) { stats.append(ToQString(row.value)); continue; }
+            if (row.role == Role::Value && !stats.empty()) {
+                stats.last() = QVariantMap{{"label", stats.last().toString()}, {"value", ToQString(row.value)}};
+                continue;
+            }
             texts.push_back(QVariantMap{{"x", row.x}, {"y", row.y}, {"width", row.width},
                 {"text", ToQString(row.value)}, {"rightAligned", row.rightAligned}});
         }
@@ -2537,9 +2564,9 @@ void PopulateChatAuxiliaryState(QtUiState* state, QtUiRowCache& cache)
         if (const auto* edit = window->GetNameEdit()) {
             nameEdit = {{"visible", true}, {"x", edit->m_x - window->m_x}, {"y", edit->m_y - window->m_y},
                 {"width", edit->m_w}, {"height", edit->m_h}, {"text", ToQString(window->GetEditDisplayText())},
-                {"focused", g_windowMgr.m_editWindow == edit}};
+                {"focused", g_windowMgr.GetFocusedCompanionNameEdit() == edit}};
         }
-        companionStatus.push_back(QVariantMap{{"layer", chatLayer(window)},
+        companionStatus.push_back(QVariantMap{{"title",title},{"stats",stats},{"layer", chatLayer(window)},
             {"x", window->m_x}, {"y", window->m_y}, {"width", window->m_w}, {"height", window->m_h},
             {"texts", texts}, {"gauges", gauges}, {"buttons", buttons}, {"nameEdit", nameEdit}});
     }
@@ -2654,7 +2681,7 @@ void PopulateChatAuxiliaryState(QtUiState* state, QtUiRowCache& cache)
         const bool editing = g_windowMgr.m_editWindow == window && !g_windowMgr.m_modalWindow && popup < 0;
         settings.push_back(QVariantMap{{"visible",IsGameplayWindowVisible(state,window)},{"layer",chatLayer(window)},{"change",window->IsChange()},
             {"x",window->m_x},{"y",window->m_y},{"width",window->m_w},{"height",window->m_h},{"caption",ToQString(window->GetCaption())},
-            {"title",ToQString(window->GetTitleText())},{"masked",QString(static_cast<int>(window->GetPasswordText().size()),QChar('*'))},
+            {"title",ToQString(window->GetTitleText())},{"masked",QString(ToQString(window->GetPasswordText()).toUcs4().size(),QChar('*'))},
             {"private",window->IsPrivate()},{"publicLabel",ToQString(window->GetPrivacyLabel(false))},{"privateLabel",ToQString(window->GetPrivacyLabel(true))},
             {"privacy",QVariantMap{{"x",static_cast<int>(window->GetPrivacyBounds().left)},{"y",static_cast<int>(window->GetPrivacyBounds().top)},
                 {"width",static_cast<int>(window->GetPrivacyBounds().right-window->GetPrivacyBounds().left)},
@@ -2689,7 +2716,8 @@ void PopulateChatAuxiliaryState(QtUiState* state, QtUiRowCache& cache)
         password={{"visible",IsGameplayWindowVisible(state,dialog)},{"layer",chatLayer(dialog)},
             {"x",dialog->m_x},{"y",dialog->m_y},{"width",dialog->m_w},{"height",dialog->m_h},
             {"id",static_cast<qulonglong>(dialog->GetRoomId())},{"prompt",ToQString(dialog->GetPrompt())},
-            {"masked",QString(static_cast<int>(dialog->GetInputText().size()),QChar('*'))},{"pressedOk",dialog->IsOkPressed()},{"okX",static_cast<int>(ok.left)},{"okY",static_cast<int>(ok.top)},
+            {"focused",g_windowMgr.m_editWindow == dialog && !g_windowMgr.m_modalWindow},
+            {"masked",QString(ToQString(dialog->GetInputText()).toUcs4().size(),QChar('*'))},{"pressedOk",dialog->IsOkPressed()},{"okX",static_cast<int>(ok.left)},{"okY",static_cast<int>(ok.top)},
             {"okWidth",static_cast<int>(ok.right-ok.left)},{"okHeight",static_cast<int>(ok.bottom-ok.top)},
             {"okArtwork",QString::fromStdString(dialog->GetOkArtworkUri())},{"okImageWidth",dialog->GetOkArtworkWidth()},{"okImageHeight",dialog->GetOkArtworkHeight()}};
     }
@@ -2698,7 +2726,8 @@ void PopulateChatAuxiliaryState(QtUiState* state, QtUiRowCache& cache)
     if(const auto* window=g_windowMgr.m_chatRoomWnd){
         room.insert("visible",IsGameplayWindowVisible(state,window));room.insert("layer",chatLayer(window));
         room.insert("x",window->m_x);room.insert("y",window->m_y);room.insert("width",window->m_w);room.insert("height",window->m_h);
-        room.insert("title",ToQString(window->GetTitle()));room.insert("input",ToQString(window->GetInputText()));
+        room.insert("title",ToQString(window->GetTitle()));room.insert("focused",g_windowMgr.m_editWindow == window && !g_windowMgr.m_modalWindow);
+        room.insert("input",ToQString(window->GetInputText()));
         room.insert("id",static_cast<qulonglong>(window->GetInfo().roomId));
         const auto rect=[](RECT r){return QVariantMap{{"x",static_cast<int>(r.left)},{"y",static_cast<int>(r.top)},
             {"width",static_cast<int>(r.right-r.left)},{"height",static_cast<int>(r.bottom-r.top)}};};
@@ -2810,6 +2839,8 @@ void PopulateChatAuxiliaryState(QtUiState* state, QtUiRowCache& cache)
     chatUi.insert(QStringLiteral("battleOptions"),options);
 }
 
+void PopulateChatControls(QtUiState* state, QtUiRowCache& cache, const UINewChatWnd* chatWnd);
+
 void PopulateChatWindowState(QtUiState* state, QtUiRowCache& cache)
 {
     if (!state) {
@@ -2859,6 +2890,11 @@ void PopulateChatWindowState(QtUiState* state, QtUiRowCache& cache)
     scrollBar.insert(QStringLiteral("visibleLineCount"), scrollState.visibleLineCount);
     state->setChatWindowScrollBar(scrollBar.finish());
 
+    PopulateChatControls(state, cache, chatWnd);
+}
+
+void PopulateChatControls(QtUiState* state, QtUiRowCache& cache, const UINewChatWnd* chatWnd)
+{
     auto& chatUi = cache.chatUi;
     PopulateChatAuxiliaryState(state, cache);
     const auto layout = chatWnd->GetLayoutDisplay();
@@ -4773,7 +4809,8 @@ QVariantMap MakePartyHpBarAnchor(int centerX, int topY, long long currentHp, lon
 QVariantMap MakeUiItemAnchor(const shopui::ItemHoverInfo& hoverInfo)
 {
     const int logicalCenterX = hoverInfo.anchorRect.left + ((hoverInfo.anchorRect.right - hoverInfo.anchorRect.left) / 2);
-    const int logicalTopY = hoverInfo.anchorRect.top - 26;
+    const int logicalTopY = hoverInfo.anchorRect.top >= 26
+        ? hoverInfo.anchorRect.top - 26 : hoverInfo.anchorRect.bottom + 2;
     QVariantMap anchor = MakeCenteredAnchor(ToQString(hoverInfo.text),
         UiScaleLogicalToRawCoordinate(logicalCenterX),
         UiScaleLogicalToRawCoordinate(logicalTopY),
@@ -4811,7 +4848,9 @@ bool TryAppendHoveredUiItemAnchor(QVariantList* anchors, int mouseX, int mouseY)
     }
 
     hoverInfo = shopui::ItemHoverInfo{};
-    if (g_windowMgr.m_shortCutWnd && g_windowMgr.m_shortCutWnd->GetHoveredItemForQt(&hoverInfo) && hoverInfo.IsValid()) {
+    if (g_windowMgr.m_shortCutWnd && g_windowMgr.m_shortCutWnd->GetHoveredItemForQt(&hoverInfo) && hoverInfo.IsValid()
+        && mouseX >= hoverInfo.anchorRect.left && mouseX < hoverInfo.anchorRect.right
+        && mouseY >= hoverInfo.anchorRect.top && mouseY < hoverInfo.anchorRect.bottom) {
         anchors->push_back(MakeUiItemAnchor(hoverInfo));
         return true;
     }
@@ -5141,7 +5180,28 @@ bool QtUiStateAdapter::syncMenu(RenderBackendType activeBackend,
     PopulateMakeCharState(m_state);
     PopulateServerSelectState(m_state);
     PopulateLoadingState(m_state);
-    ClearGameplayUiState(m_state);
+    // Build the hidden inventory delegates once during the server settle
+    // window. Normal gameplay sync still publishes the latest packet state.
+    auto* game = g_modeMgr.GetCurrentGameMode();
+    const bool waiting = game && m_state->loadingVisible()
+        && game->m_mapLoadingStage == CGameMode::MapLoading_AwaitActors;
+    if (!waiting) {
+        m_rows->loadingCommercePrepared = false;
+        m_rows->loadingChatPrepared = false;
+    }
+    ClearGameplayUiState(m_state, m_rows->loadingCommercePrepared);
+    if (waiting) {
+        // Login packets can arrive after the initial warm-up. Refresh when
+        // the inventory fills, including split equipment and bag replies.
+        const auto count = g_session.GetInventoryItems().size();
+        const auto elapsed = GetTickCount() - game->m_mapLoadingAckTick;
+        if (elapsed >= 50 && (count || elapsed >= 110)
+            && (!m_rows->loadingCommercePrepared || count != m_rows->loadingInventoryCount)) {
+            PopulateCommerceUi(m_state, *game, true);
+            m_rows->loadingCommercePrepared = true;
+            m_rows->loadingInventoryCount = count;
+        }
+    }
     // Session-owned roster data is reset at zone acceptance. Drop converted
     // rows here as well, even when neither social tab is currently open.
     m_rows->guildUi = {};
@@ -5158,7 +5218,18 @@ bool QtUiStateAdapter::syncMenu(RenderBackendType activeBackend,
     QVariantMap menuDialogs;
     if (g_windowMgr.m_roomMessageBox)
         menuDialogs.insert("roomMessage", RoomMessageData(m_state, true, m_rows->layers));
-    m_state->setChatWindowUi(menuDialogs);
+    // Prepare the retained chat controls on a separate loading frame.
+    // Keep input inactive and leave any room dialog in control of the UI.
+    if (waiting && menuDialogs.isEmpty()) {
+        if (!m_rows->loadingChatPrepared && GetTickCount() - game->m_mapLoadingAckTick >= 140) {
+            g_windowMgr.PrepareChatWindow();
+            PopulateChatControls(m_state, *m_rows, g_windowMgr.m_chatWnd);
+            m_rows->loadingChatPrepared = true;
+        }
+    } else {
+        m_rows->loadingChatPrepared = false;
+    }
+    if (!m_rows->loadingChatPrepared) m_state->setChatWindowUi(menuDialogs);
     PopulateOptionState(m_state, *m_rows);
     return true;
 }
@@ -5239,6 +5310,44 @@ bool QtUiStateAdapter::syncGameplay(CGameMode& mode,
     PopulateChooseMenuState(m_state);
     g_windowMgr.SyncCommerceWindows(IsGameplayUiSuppressed(m_state));
     m_rows->layers.refresh();
+    auto* auction = g_windowMgr.m_auctionWnd;
+    QVariantMap auctionData;
+    if (IsGameplayWindowVisible(m_state, auction) && !g_windowMgr.HasGameplayInputModal()) {
+        auctionData = auction->QtDisplayData();
+        auctionData.insert("layer", m_rows->layers.relative(auction));
+    }
+    m_state->setAuctionData(auctionData);
+    QVariantMap historyData;
+    auto* history = g_windowMgr.m_prohibitionHistoryWnd;
+    if (IsGameplayWindowVisible(m_state, history)) {
+        const auto text = [](const std::string& value) {
+            return QString::fromStdString(ro::DecodeSourceText(value, ro::SelectedSourceTextCodePage()).value_or(value));
+        };
+        QVariantList lines, buttons;
+        for (const auto& line : history->VisibleLines())
+            lines.append(QVariantMap{{"y", line.y}, {"text", text(line.text)}});
+        const auto button = [&](RECT rect, QString label, bool pressed, bool close) {
+            buttons.append(QVariantMap{{"x", int(rect.left - history->m_x)}, {"y", int(rect.top - history->m_y)},
+                {"w", int(rect.right - rect.left)}, {"h", int(rect.bottom - rect.top)},
+                {"label", label}, {"pressed", pressed}, {"close", close}});
+        };
+        for (int i = 0; i < UIProhibitionHistoryWnd::ActionCount; ++i) {
+            const auto action = static_cast<UIProhibitionHistoryWnd::Action>(i);
+            button(history->ActionRect(action), text(history->Labels()[i]), action == history->PressedAction(), false);
+        }
+        button(history->CloseRect(), QStringLiteral("×"), history->ClosePressed(), true);
+        historyData = {{"x", history->m_x}, {"y", history->m_y}, {"w", history->m_w}, {"h", history->m_h},
+                       {"layer", m_rows->layers.relative(history)}, {"lines", lines}, {"buttons", buttons}};
+    }
+    m_state->setProhibitionData(historyData);
+    QVariantList prompts;
+    for (auto* prompt : g_windowMgr.m_groundSkillTextWindows) {
+        if (!IsGameplayWindowVisible(m_state, prompt)) continue;
+        auto data = prompt->QtDisplayData();
+        data.insert("layer", m_rows->layers.relative(prompt));
+        prompts.append(data);
+    }
+    m_state->setGroundPrompts(prompts);
     PopulateItemShopState(m_state, m_rows->layers);
     PopulateItemPurchaseState(m_state, m_rows->layers);
     PopulateItemSellState(m_state, m_rows->layers);
@@ -5364,13 +5473,25 @@ bool QtUiStateAdapter::syncGameplay(CGameMode& mode,
             appendPartyHpAnchor(actor);
             appendChatBubbleAnchor(actor);
         }
+        auto& reported = m_rows->reportedTalkboxDeadlines;
+        for (auto it = reported.begin(); it != reported.end();) {
+            if (static_cast<s32>(it->second - now) <= 0) it = reported.erase(it);
+            else ++it;
+        }
         for (const CSkill* skill : mode.m_world->m_skillList) {
-            if (!skill || !skill->m_isVisible || !skill->HasActiveChatBubble(now)) {
+            if (!skill || !skill->HasActiveChatBubble(now)) {
                 continue;
             }
             int bubbleX = 0;
             int bubbleBottomY = 0;
-            if (mode.m_world->GetSkillSpeechBubbleAnchor(viewMatrix, skill->m_aid, &bubbleX, &bubbleBottomY)) {
+            const bool projected = mode.m_world->GetSkillSpeechBubbleAnchor(viewMatrix, skill->m_aid, &bubbleX, &bubbleBottomY);
+            auto& deadline = reported[skill->m_aid];
+            if (deadline != skill->m_chatTick) {
+                deadline = skill->m_chatTick;
+                DbgLog("[GameMode] [TalkieBox] overlay unit=%u visible=%d projected=%d pos=(%d,%d)\n",
+                    skill->m_aid, int(skill->m_isVisible), int(projected), bubbleX, bubbleBottomY);
+            }
+            if (projected) {
                 anchors.push_back(MakeSkillTalkboxAnchor(ToQString(skill->GetChatBubbleText()), bubbleX, bubbleBottomY));
             }
         }

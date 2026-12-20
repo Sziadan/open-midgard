@@ -23,18 +23,21 @@ Item {
                 objectName: window.objectName+"History"
                 x: bounds.x; y: bounds.y; width: bounds.width; height: bounds.height
                 color: theme.fieldFill; clip: true
-                Repeater {
-                    model: window.modelData.rows
-                    delegate: RoLabel {
-                        required property var modelData; required property int index
-                        objectName: window.objectName+"Row"+index
-                        x: theme.textInset; y: 3+index*14; width: Math.max(0, parent.width-2*x-(window.modelData.scrollVisible?13:0)); height: 14; clip: true
-                        text: modelData.text; color: modelData.color; textFormat: Text.PlainText; font.family: theme.fontFamily; font.pixelSize: 12
+                RoRowRepeater {
+                    id: whisperLines
+                    sourceRows: window.modelData.rows || []
+                    delegate: RoChatHistoryLine {
+                        readonly property var modelData: whisperLines.rows[rowIndex] ?? ({})
+                        objectName: window.objectName+"Row"+rowIndex
+                        scrollVisible: !!window.modelData.scrollVisible
+                        text: modelData.text
+                        color: modelData.color
                     }
                 }
             }
             RoField {
                 readonly property var bounds: window.modelData.edit
+                editing: !!window.modelData.focused
                 objectName: window.objectName+"Edit"
                 x: bounds.x; y: bounds.y; width: bounds.width; height: bounds.height; clip: true
                 RoFieldText { text: window.modelData.input; color: theme.ink; textFormat: Text.PlainText; font.family: theme.fontFamily; font.pixelSize: 12 }

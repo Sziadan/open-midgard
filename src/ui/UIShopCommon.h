@@ -583,6 +583,55 @@ inline std::vector<std::string> BuildCardIllustCandidates(const ITEM_INFO& item)
     return out;
 }
 
+inline void FinishCardIllustrationEdges(BitmapPixels& bitmap)
+{
+    if (!bitmap.IsValid() || bitmap.width != 300 || bitmap.height != 400) return;
+
+    // Indexed BMP palettes approximate the transparency key as far as
+    // #F808F8. Only clear runs touching the rounded corners, never the art.
+    const auto isKey = [](unsigned int pixel) {
+        return pixel == 0 || (((pixel >> 16) & 255) >= 248
+            && ((pixel >> 8) & 255) <= 8 && (pixel & 255) >= 248);
+    };
+    auto* top = bitmap.pixels.data();
+    auto* bottom = top + (bitmap.height - 1) * bitmap.width;
+    for (int y = 0; y < 8; ++y) {
+        for (auto* row : {top + y * bitmap.width, bottom - y * bitmap.width}) {
+            for (int x = 0; x < 8 && isKey(row[x]); ++x) row[x] = 0;
+            for (int x = bitmap.width - 1; x >= bitmap.width - 8 && isKey(row[x]); --x) row[x] = 0;
+        }
+    }
+
+    // Complete only the standard white frame. Other designs have painted headers.
+    const int width = bitmap.width;
+    const auto border = top[0];
+    const auto blankInside = [=](int y) {
+        const auto* row = top + y * width;
+        return std::all_of(row + 1, row + width - 1, [](unsigned int pixel) {
+            return (pixel & 0xffu) >= 250 && ((pixel >> 8) & 0xffu) >= 250
+                && ((pixel >> 16) & 0xffu) >= 250;
+        });
+    };
+    if (!border || border != top[width - 1] || border != bottom[width / 2] || !blankInside(0)) return;
+    std::fill_n(top, width, border);
+
+    // The standard nameplate starts at row 2 and the picture at row 26.
+    // Move two blank rows above the nameplate without resampling the image.
+    if (blankInside(1) && blankInside(24) && blankInside(25)) {
+        std::rotate(top + 2 * width, top + 24 * width, top + 26 * width);
+        // Match the rounded lower frame even on cards whose palette
+        // replaced the transparent corners with a color from the picture.
+        constexpr int inset[] = {4, 2, 1, 1};
+        for (int y = 0; y < 4; ++y) {
+            const int end = y == 0 ? 4 : (std::max)(inset[y] + 1, inset[y - 1]);
+            for (auto* row : {top + y * width, bottom - y * width}) {
+                for (int x = 0; x < end; ++x)
+                    row[x] = row[width - 1 - x] = x < inset[y] ? 0u : border;
+            }
+        }
+    }
+}
+
 inline bool TryLoadCardIllustPixels(const ITEM_INFO& item, BitmapPixels* outBitmap)
 {
     if (!outBitmap) {
@@ -597,6 +646,7 @@ inline bool TryLoadCardIllustPixels(const ITEM_INFO& item, BitmapPixels* outBitm
 
         *outBitmap = LoadBitmapPixelsFromGameData(candidate, true);
         if (outBitmap->IsValid()) {
+            FinishCardIllustrationEdges(*outBitmap);
             return true;
         }
     }

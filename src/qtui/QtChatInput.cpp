@@ -1,4 +1,6 @@
 #include "QtChatInput.h"
+#include "QtPointerMessages.h"
+#include <QGuiApplication>
 #include <QCoreApplication>
 #include <QInputMethodEvent>
 #include <QInputMethodQueryEvent>
@@ -44,7 +46,32 @@ QString Composition(HIMC context,DWORD kind) {
     return text;
 }
 }
+#else
+namespace {
+Qt::KeyboardModifiers Modifiers() { return QGuiApplication::keyboardModifiers(); }
+}
 #endif
+
+namespace {
+QPointF MessagePoint(RoWindowLParam value)
+{
+    return {qreal(static_cast<short>(value & 0xffff)), qreal(static_cast<short>((value >> 16) & 0xffff))};
+}
+
+bool WheelToClient(RoNativeWindowHandle window, QPointF& point)
+{
+#if RO_PLATFORM_WINDOWS
+    POINT client{static_cast<LONG>(point.x()), static_cast<LONG>(point.y())};
+    if (!ScreenToClient(window, &client)) return false;
+    point = QPointF(client.x, client.y);
+#else
+    // QtPlatformWindow already supplies window-local wheel positions.
+    (void)window;
+    (void)point;
+#endif
+    return true;
+}
+}
 
 QtChatInput::~QtChatInput()
 {
@@ -93,30 +120,86 @@ void QtChatInput::clearPointerGrab(bool releaseNative)
 #endif
 }
 
+// The platform QWindow receives keyboard input, while the actual editor lives
+// in the offscreen Quick scene. Keep the original text, modifiers and IME data.
+bool QtChatInput::handlePanelEditorEvent(QEvent* event)
+{
+    auto* editor = m_window ? m_window->activeFocusItem() : nullptr;
+    if (!editor || !editor->isVisible() || !editor->isEnabled()) return false;
+    const bool chat = editor->objectName() == QStringLiteral("chatMessageEditor")
+        || editor->objectName() == QStringLiteral("chatWhisperEditor");
+    if (!chat) {
+        auto* panel = editor;
+        while (panel && !panel->property("nativeInteractive").toBool())
+            panel = panel->parentItem();
+        if (!panel) return false;
+    }
+    const bool editing = editor->flags().testFlag(QQuickItem::ItemAcceptsInputMethod)
+        && !editor->property("readOnly").toBool();
+    // A focused panel can close itself even when no field is being edited.
+    // Leave all other non-editor shortcuts to the game.
+    if (!editing) {
+        if (event->type() != QEvent::KeyPress
+            || static_cast<QKeyEvent*>(event)->key() != Qt::Key_Escape) return false;
+        event->ignore();
+        QCoreApplication::sendEvent(m_window, event);
+        return event->isAccepted();
+    }
+
+    switch (event->type()) {
+    case QEvent::KeyPress:
+    case QEvent::KeyRelease: {
+        const auto mods = static_cast<QKeyEvent*>(event)->modifiers();
+        // Keep Alt shortcuts available, without losing AltGr text.
+        if ((mods & Qt::AltModifier) && !(mods & (Qt::ControlModifier | Qt::GroupSwitchModifier)))
+            return false;
+        QCoreApplication::sendEvent(m_window, event);
+        // Even an ignored edit key must not also trigger a gameplay action.
+        event->accept();
+        return true;
+    }
+    case QEvent::InputMethod:
+        QCoreApplication::sendEvent(editor, event);
+        return true;
+    case QEvent::InputMethodQuery: {
+        auto* query = static_cast<QInputMethodQueryEvent*>(event);
+        QCoreApplication::sendEvent(editor, query);
+        for (auto property : {Qt::ImCursorRectangle, Qt::ImAnchorRectangle, Qt::ImInputItemClipRectangle}) {
+            if (query->value(property).isValid())
+                query->setValue(property, editor->mapRectToScene(query->value(property).toRectF()));
+        }
+        return true;
+    }
+    default:
+        return false;
+    }
+}
+
 // Only the wheel and the visible rail belong to Qt here. Native item windows
 // still own their title, preview, sockets, close button and right-clicks.
 bool QtChatInput::handleScroll(RoNativeWindowHandle window, RoWindowMessage msg, RoWindowWParam wParam,
     RoWindowLParam lParam, const char* viewportName)
 {
-#if RO_PLATFORM_WINDOWS
     if (!m_window || !m_root) return false;
     const bool down = msg == WM_LBUTTONDOWN || msg == WM_LBUTTONDBLCLK;
-    POINT point{static_cast<short>(lParam & 0xffff), static_cast<short>((lParam >> 16) & 0xffff)};
+    auto point = MessagePoint(lParam);
     if (!m_scrollCaptured) {
         if (pointerCaptured() || !viewportName || (!down && msg != WM_MOUSEWHEEL)) return false;
         auto* viewport = m_root->findChild<QQuickItem*>(QString::fromLatin1(viewportName));
         if (!viewport || !viewport->isVisible() || !viewport->isEnabled()) return false;
         if (msg == WM_MOUSEWHEEL) {
-            if (!ScreenToClient(window, &point)) return false;
-            const auto local = viewport->mapFromScene(QPointF(point.x, point.y));
+            if (!WheelToClient(window, point)) return false;
+            const auto local = viewport->mapFromScene(point);
             if (!viewport->contains(local)) return false;
             const QVariant delta = static_cast<short>((wParam >> 16) & 0xffff);
             return QMetaObject::invokeMethod(viewport, "scrollWheel", Q_ARG(QVariant, delta));
         }
         auto* rail = viewport->findChild<QQuickItem*>(viewport->objectName() + "ScrollBar");
-        if (!rail || !rail->isVisible() || !rail->contains(rail->mapFromScene(QPointF(point.x, point.y))))
+        if (!rail || !rail->isVisible() || !rail->contains(rail->mapFromScene(point)))
             return false;
+#if RO_PLATFORM_WINDOWS
         SetCapture(window);
+#endif
         m_pointerWindow = window;
         m_scrollCaptured = true;
     } else if (msg != WM_MOUSEMOVE && msg != WM_LBUTTONUP) {
@@ -124,22 +207,21 @@ bool QtChatInput::handleScroll(RoNativeWindowHandle window, RoWindowMessage msg,
     }
     const auto type = down ? QEvent::MouseButtonPress : msg == WM_LBUTTONUP
         ? QEvent::MouseButtonRelease : QEvent::MouseMove;
-    const QPointF pos(point.x, point.y);
-    QMouseEvent event(type, pos, pos, msg == WM_MOUSEMOVE ? Qt::NoButton : Qt::LeftButton,
+    QMouseEvent event(type, point, point, msg == WM_MOUSEMOVE ? Qt::NoButton : Qt::LeftButton,
         msg == WM_LBUTTONUP ? Qt::NoButton : Qt::LeftButton, Modifiers());
     QCoreApplication::sendEvent(m_window, &event);
     if (msg == WM_LBUTTONUP) clearPointerGrab(true);
     return true;
-#else
-    (void)window; (void)msg; (void)wParam; (void)lParam; (void)viewportName;
-    return false;
-#endif
 }
 
 bool QtChatInput::handle(RoNativeWindowHandle nativeWindow, RoWindowMessage msg, RoWindowWParam wParam,
     RoWindowLParam lParam, bool enabled, bool guildEnabled, bool chatPointerEnabled, bool cutinPointerEnabled, bool panelPointerEnabled)
 {
-#if RO_PLATFORM_WINDOWS
+#if !RO_PLATFORM_WINDOWS
+    // Editor keys and composition arrive directly through handlePanelEditorEvent.
+    if (msg != WM_CANCELMODE && msg != WM_CAPTURECHANGED
+        && (msg < WM_MOUSEMOVE || msg > WM_MOUSEWHEEL)) return false;
+#endif
     if(!m_window || !m_root)return false;
     if (msg == WM_CAPTURECHANGED || msg == WM_CANCELMODE) {
         clearPointerGrab(msg == WM_CANCELMODE);
@@ -192,6 +274,7 @@ bool QtChatInput::handle(RoNativeWindowHandle nativeWindow, RoWindowMessage msg,
         return item.data();
     };
     auto editor=[&](int index) {return lookup(m_editors[index], editors[index]);};
+#if RO_PLATFORM_WINDOWS
     auto focused=[&]() -> QQuickItem* {
         if(guildEnabled && inGuild(m_window->activeFocusItem()))return m_window->activeFocusItem();
         if(enabled)for(int i=0;i<2;++i)if(auto* item=editor(i);item && item->isVisible() && item->hasActiveFocus())return item;
@@ -214,7 +297,8 @@ bool QtChatInput::handle(RoNativeWindowHandle nativeWindow, RoWindowMessage msg,
             return true;
         }
     }
-    const QPointF point(static_cast<short>(lParam&0xFFFF),static_cast<short>((lParam>>16)&0xFFFF));
+#endif
+    const auto point = MessagePoint(lParam);
     auto* panel = panelAt(point, cutinPointerEnabled);
     const bool cutinHit = panel && isCutin(panel);
     if (!enabled && !guildEnabled && !cutinHit && !(cutinPointerEnabled && m_cutinPointerCaptured)) {
@@ -240,20 +324,23 @@ bool QtChatInput::handle(RoNativeWindowHandle nativeWindow, RoWindowMessage msg,
             m_highSurrogate={};return false;
         }
         if(hit<0 && !pointerCaptured())return false;
-        if(down) {
+        const bool secondPressDelivered = msg == WM_LBUTTONDBLCLK && pointerCaptured();
+        if(down && !secondPressDelivered) {
             if(hit==2) {
                 if (!cutinHit) panel->forceActiveFocus();
             }
             else if(auto* item=editor(hit))item->forceActiveFocus();
+#if RO_PLATFORM_WINDOWS
             SetCapture(nativeWindow);
+#endif
             m_pointerWindow = nativeWindow;
             m_cutinPointerCaptured = cutinHit;
         }
         const auto type=msg==WM_MOUSEMOVE?QEvent::MouseMove:(msg==WM_LBUTTONUP||msg==WM_RBUTTONUP)?QEvent::MouseButtonRelease:msg==WM_LBUTTONDBLCLK?QEvent::MouseButtonDblClick:QEvent::MouseButtonPress;
         const auto button=msg==WM_MOUSEMOVE?Qt::NoButton:(msg==WM_RBUTTONDOWN||msg==WM_RBUTTONUP)?Qt::RightButton:Qt::LeftButton;
         Qt::MouseButtons buttons=Qt::NoButton;if(wParam&MK_LBUTTON)buttons|=Qt::LeftButton;if(wParam&MK_RBUTTON)buttons|=Qt::RightButton;
-        if (type == QEvent::MouseButtonDblClick) {
-            // Qt Quick needs the second press to establish the mouse grab before the double-click.
+        if (type == QEvent::MouseButtonDblClick && !secondPressDelivered) {
+            // Win32 replaces the second press with a double-click. Qt sends both.
             QMouseEvent press(QEvent::MouseButtonPress, point, point, button, buttons, Modifiers());
             QCoreApplication::sendEvent(m_window, &press);
         }
@@ -265,8 +352,8 @@ bool QtChatInput::handle(RoNativeWindowHandle nativeWindow, RoWindowMessage msg,
     if(msg==WM_MOUSEWHEEL) {
         // Resolve the top panel in client coordinates before dispatching.
         // Bag tiles, empty slots and the outside scrollbar share one viewport.
-        POINT client{static_cast<LONG>(point.x()),static_cast<LONG>(point.y())};ScreenToClient(nativeWindow,&client);
-        const QPointF clientPoint(client.x,client.y);
+        auto clientPoint = point;
+        if (!WheelToClient(nativeWindow, clientPoint)) return false;
         auto* target = guildEnabled ? panelAt(clientPoint, false) : nullptr;
         if (!target) return false;
         if (target->objectName() == QStringLiteral("commerce_inventory")
@@ -274,9 +361,10 @@ bool QtChatInput::handle(RoNativeWindowHandle nativeWindow, RoWindowMessage msg,
             const QVariant delta = static_cast<short>((wParam >> 16) & 0xffff);
             return QMetaObject::invokeMethod(target, "scrollWheel", Q_ARG(QVariant, delta));
         }
-        QWheelEvent event(QPointF(client.x,client.y),point,{},QPoint(0,static_cast<short>((wParam>>16)&0xFFFF)),Qt::NoButton,Modifiers(),Qt::NoScrollPhase,false);
+        QWheelEvent event(clientPoint,point,{},QPoint(0,static_cast<short>((wParam>>16)&0xFFFF)),Qt::NoButton,Modifiers(),Qt::NoScrollPhase,false);
         QCoreApplication::sendEvent(m_window,&event);return true;
     }
+#if RO_PLATFORM_WINDOWS
     auto* focus=focused();
     if (!focus) {
         abandonTextInput();
@@ -344,9 +432,6 @@ bool QtChatInput::handle(RoNativeWindowHandle nativeWindow, RoWindowMessage msg,
         ImmSetCompositionWindow(context,&composition);
         ImmReleaseContext(nativeWindow,context);return true;
     }
-#else
-    (void)nativeWindow;(void)msg;(void)wParam;(void)lParam;(void)enabled;(void)guildEnabled;(void)chatPointerEnabled;(void)panelPointerEnabled;
-    (void)cutinPointerEnabled;
 #endif
     return false;
 }

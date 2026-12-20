@@ -1,3 +1,4 @@
+#include "ui/ChatEditorInput.h"
 #include "ui/UIWhisperWnd.h"
 #include "ui/UIGroundSkillTextWnd.h"
 #include "ui/UINpcInputWnd.h"
@@ -9,6 +10,8 @@
 #include "ui/UIPetInfoWnd.h"
 #include "ui/UIPetEggListWnd.h"
 #include "core/TipOfTheDay.h"
+#include "ClientPreferences.h"
+#include "ClientStartup.h"
 #include "ui/UIAutoMessageWnd.h"
 #include "ui/UIFriendOptionWnd.h"
 #include "ui/UIMessengerGroupWnd.h"
@@ -104,16 +107,11 @@ char      g_baseDir3[MAX_PATH] = {};
 
 CFileMgr  g_fileMgr;
 int       g_readFolderFirst = 0;   // 0=PAK-first, 1=disk-first
-static RenderBackendType g_activeRenderBackend = RenderBackendType::LegacyDirect3D7;
-static std::string g_windowTitleStatusSuffix;
 
 static void LogWinMainAtExit()
 {
     DbgLog("[Shutdown] atexit callback entered\n");
 }
-static int g_windowTitleFps = -1;
-static DWORD g_windowTitleFpsTick = 0;
-static unsigned int g_windowTitleFrameCount = 0;
 
 namespace {
 
@@ -398,13 +396,6 @@ LONG WINAPI WriteUnhandledCrashDump(EXCEPTION_POINTERS* exceptionInfo)
 } // namespace
 
 // ---------------------------------------------------------------------------
-// MSS (Miles Sound System) shim stubs
-// Replace with real MSS calls if the SDK is available.
-// ---------------------------------------------------------------------------
-bool InitMSS()   { return CAudio::GetInstance()->Init(); }
-void UnInitMSS() { CAudio::GetInstance()->Shutdown(); }
-
-// ---------------------------------------------------------------------------
 // ErrorMsg
 // ---------------------------------------------------------------------------
 void ErrorMsg(const char* msg)
@@ -413,63 +404,6 @@ void ErrorMsg(const char* msg)
 }
 
 void ErrorMsg(int /*msgId*/) {}
-
-static void ApplyMainWindowTitle()
-{
-    if (!g_hMainWnd) {
-        return;
-    }
-
-    std::string title = WINDOW_NAME;
-    if (!g_windowTitleStatusSuffix.empty()) {
-        title += " - ";
-        title += g_windowTitleStatusSuffix;
-    }
-    title += " [";
-    title += GetRenderBackendName(g_activeRenderBackend);
-    title += "]";
-    if (g_windowTitleFps >= 0) {
-        char fpsText[32] = {};
-        std::snprintf(fpsText, sizeof(fpsText), " - %d FPS", g_windowTitleFps);
-        title += fpsText;
-    }
-    SetWindowTextA(g_hMainWnd, title.c_str());
-}
-
-void RefreshMainWindowTitle(const char* status)
-{
-    if (status && *status) {
-        g_windowTitleStatusSuffix = status;
-    } else {
-        g_windowTitleStatusSuffix.clear();
-    }
-    ApplyMainWindowTitle();
-}
-
-void RecordMainWindowFrame()
-{
-    const DWORD now = GetTickCount();
-    if (g_windowTitleFpsTick == 0) {
-        g_windowTitleFpsTick = now;
-        g_windowTitleFrameCount = 0;
-    }
-
-    ++g_windowTitleFrameCount;
-    const DWORD elapsed = now - g_windowTitleFpsTick;
-    if (elapsed < 1000) {
-        return;
-    }
-
-    g_windowTitleFps = static_cast<int>((static_cast<unsigned long long>(g_windowTitleFrameCount) * 1000ull + (elapsed / 2ull)) / elapsed);
-    g_windowTitleFpsTick = now;
-    g_windowTitleFrameCount = 0;
-    ApplyMainWindowTitle();
-}
-
-RenderBackendType GetActiveRenderBackend()
-{
-    return g_activeRenderBackend;
-}
 
 bool RelaunchCurrentApplication()
 {
@@ -524,12 +458,8 @@ int ReadRegistry()
 {
     EnsureOpenMidgardIniDefaults();
     ConfigureDebugLoggingFromIni();
-    g_session.LoadBattleMessageOptions();
-    g_session.LoadWhisperOptions();
-    g_session.LoadSourceCommandOptions();
-    LoadSourceTipOptions();
+    ro::LoadClientPreferences();
     ApplyConfiguredWindowSize();
-    g_windowMgr.LoadChatWindowPreferences();
     (void)GetConfiguredRenderBackend();
     return 1;
 }
@@ -549,29 +479,7 @@ LRESULT CALLBACK WindowProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam)
         && contextMenuInput::DismissOutside(UiScaleRawToLogicalCoordinate(GET_X_LPARAM(lParam)),
             UiScaleRawToLogicalCoordinate(GET_Y_LPARAM(lParam))))return 0;
     if (msg == WM_CAPTURECHANGED || msg == WM_CANCELMODE) {
-        contextMenuInput::ConsumeRelease();
-        g_windowMgr.CancelSourceComboCapture();
-        if (g_windowMgr.m_sayDialogWnd) g_windowMgr.m_sayDialogWnd->CancelPointerCapture();
-        if (g_windowMgr.m_questWnd) g_windowMgr.m_questWnd->CancelPointerCapture();
-        if (g_windowMgr.m_chatWnd) g_windowMgr.m_chatWnd->CancelPointerCapture();
-        if (g_windowMgr.m_chatRoomWnd) g_windowMgr.m_chatRoomWnd->CancelPointerCapture();
-        if (g_windowMgr.m_autoMessageWnd)g_windowMgr.m_autoMessageWnd->CancelPointerCapture();
-        if (g_windowMgr.m_friendOptionWnd)g_windowMgr.m_friendOptionWnd->CancelPointerCapture();
-        if(auto* tip=dynamic_cast<UITipOfTheDayWnd*>(g_windowMgr.m_tipOfTheDayWnd))tip->CancelPointerCapture();
-        if(auto* command=dynamic_cast<UICommandListWnd*>(g_windowMgr.m_commandListWnd))command->CancelPointerCapture();
-        if(g_windowMgr.m_petInfoWnd)g_windowMgr.m_petInfoWnd->CancelPointerCapture();
-        if(g_windowMgr.m_petEggListWnd)g_windowMgr.m_petEggListWnd->CancelPointerCapture();
-        if (g_windowMgr.m_messengerGroupWnd)g_windowMgr.m_messengerGroupWnd->CancelSourcePointerCapture();
-        for(const auto& entry:g_windowMgr.m_whisperWindows)entry.second->CancelPointerCapture();
-        if(g_windowMgr.m_chatRoomMakeWnd)g_windowMgr.m_chatRoomMakeWnd->CancelPointerCapture();
-        if(g_windowMgr.m_chatRoomChangeWnd)g_windowMgr.m_chatRoomChangeWnd->CancelPointerCapture();
-        if(g_windowMgr.m_roomMessageBox)g_windowMgr.m_roomMessageBox->CancelPointerCapture();
-        if (g_windowMgr.m_chatRoomPasswordWnd) g_windowMgr.m_chatRoomPasswordWnd->CancelPointerCapture();
-        if (g_windowMgr.m_subChatWndST) g_windowMgr.m_subChatWndST->CancelPointerCapture();
-        if (g_windowMgr.m_subChatWndBT) g_windowMgr.m_subChatWndBT->CancelPointerCapture();
-        if (g_windowMgr.m_battleMsgOptionWnd) g_windowMgr.m_battleMsgOptionWnd->CancelPointerCapture();
-        if (g_windowMgr.m_captureWindow == g_windowMgr.m_subChatMiniWnd) g_windowMgr.m_captureWindow = nullptr;
-        if (g_windowMgr.m_captureWindow == g_windowMgr.m_chatRoomMenuWnd) g_windowMgr.m_captureWindow = nullptr;
+        g_windowMgr.CancelPointerCapture();
         if (msg == WM_CANCELMODE && GetCapture() == hwnd) ReleaseCapture();
     }
     switch (msg) {
@@ -694,97 +602,35 @@ LRESULT CALLBACK WindowProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam)
         return TRUE;
 
     case WM_LBUTTONDOWN:
-    {
-        const int x = GET_X_LPARAM(lParam);
-        const int y = GET_Y_LPARAM(lParam);
-        const int uiX = IsQtUiRuntimeEnabled() ? UiScaleRawToLogicalCoordinate(x) : x;
-        const int uiY = IsQtUiRuntimeEnabled() ? UiScaleRawToLogicalCoordinate(y) : y;
-        const bool uiHit = g_windowMgr.HasWindowAtPoint(uiX, uiY);
-        g_windowMgr.OnLBtnDown(uiX, uiY);
-        if (!uiHit) {
-            g_modeMgr.SendMsg(CGameMode::GameMsg_LButtonDown, x, y);
-        }
+        ro::DispatchClientPointer(ro::PointerAction::LeftDown, GET_X_LPARAM(lParam), GET_Y_LPARAM(lParam));
         return 0;
-    }
 
     case WM_LBUTTONUP:
-    {
-        const int x = GET_X_LPARAM(lParam);
-        const int y = GET_Y_LPARAM(lParam);
-        const int uiX = IsQtUiRuntimeEnabled() ? UiScaleRawToLogicalCoordinate(x) : x;
-        const int uiY = IsQtUiRuntimeEnabled() ? UiScaleRawToLogicalCoordinate(y) : y;
-        const bool uiCaptured = (g_windowMgr.m_captureWindow != nullptr);
-        const bool uiHit = g_windowMgr.HasWindowAtPoint(uiX, uiY);
-        g_windowMgr.OnLBtnUp(uiX, uiY);
-        if (!uiCaptured && !uiHit) {
-            g_modeMgr.SendMsg(CGameMode::GameMsg_LButtonUp, x, y);
-        }
+        ro::DispatchClientPointer(ro::PointerAction::LeftUp, GET_X_LPARAM(lParam), GET_Y_LPARAM(lParam));
         return 0;
-    }
 
     case WM_LBUTTONDBLCLK:
-    {
-        const int x = GET_X_LPARAM(lParam);
-        const int y = GET_Y_LPARAM(lParam);
-        g_windowMgr.OnLBtnDblClk(
-            IsQtUiRuntimeEnabled() ? UiScaleRawToLogicalCoordinate(x) : x,
-            IsQtUiRuntimeEnabled() ? UiScaleRawToLogicalCoordinate(y) : y);
+        ro::DispatchClientPointer(ro::PointerAction::DoubleClick, GET_X_LPARAM(lParam), GET_Y_LPARAM(lParam));
         return 0;
-    }
 
     case WM_RBUTTONDOWN:
-    {
-        const int x = GET_X_LPARAM(lParam);
-        const int y = GET_Y_LPARAM(lParam);
-        const int uiX = IsQtUiRuntimeEnabled() ? UiScaleRawToLogicalCoordinate(x) : x;
-        const int uiY = IsQtUiRuntimeEnabled() ? UiScaleRawToLogicalCoordinate(y) : y;
-        const bool uiHit = g_windowMgr.HasWindowAtPoint(uiX, uiY);
-        g_windowMgr.OnRBtnDown(uiX, uiY);
-        if (!uiHit) {
-            g_modeMgr.SendMsg(CGameMode::GameMsg_RButtonDown, x, y);
-        }
+        ro::DispatchClientPointer(ro::PointerAction::RightDown, GET_X_LPARAM(lParam), GET_Y_LPARAM(lParam));
         return 0;
-    }
 
     case WM_RBUTTONUP:
-    {
-        const int x = GET_X_LPARAM(lParam);
-        const int y = GET_Y_LPARAM(lParam);
-        const int uiX = IsQtUiRuntimeEnabled() ? UiScaleRawToLogicalCoordinate(x) : x;
-        const int uiY = IsQtUiRuntimeEnabled() ? UiScaleRawToLogicalCoordinate(y) : y;
-        const bool uiCaptured = (g_windowMgr.m_captureWindow != nullptr);
-        const bool uiHit = g_windowMgr.HasWindowAtPoint(uiX, uiY);
-        g_windowMgr.OnRBtnUp(uiX, uiY);
-        if (!uiCaptured && !uiHit) {
-            g_modeMgr.SendMsg(CGameMode::GameMsg_RButtonUp, x, y);
-        }
+        ro::DispatchClientPointer(ro::PointerAction::RightUp, GET_X_LPARAM(lParam), GET_Y_LPARAM(lParam));
         return 0;
-    }
 
     case WM_MOUSEMOVE:
-    {
-        const int x = GET_X_LPARAM(lParam);
-        const int y = GET_Y_LPARAM(lParam);
-        const int uiX = IsQtUiRuntimeEnabled() ? UiScaleRawToLogicalCoordinate(x) : x;
-        const int uiY = IsQtUiRuntimeEnabled() ? UiScaleRawToLogicalCoordinate(y) : y;
-        const bool uiCaptured = (g_windowMgr.m_captureWindow != nullptr);
-        g_windowMgr.OnMouseMove(uiX, uiY);
-        if (!uiCaptured && !g_windowMgr.HasWindowAtPoint(uiX, uiY)) {
-            g_modeMgr.SendMsg(CGameMode::GameMsg_MouseMove, x, y);
-        }
+        ro::DispatchClientPointer(ro::PointerAction::Move, GET_X_LPARAM(lParam), GET_Y_LPARAM(lParam));
         return 0;
-    }
 
     case WM_MOUSEWHEEL:
     {
         POINT screenPoint{ GET_X_LPARAM(lParam), GET_Y_LPARAM(lParam) };
         POINT clientPoint = screenPoint;
         ScreenToClient(hwnd, &clientPoint);
-        const int uiX = IsQtUiRuntimeEnabled() ? UiScaleRawToLogicalCoordinate(clientPoint.x) : clientPoint.x;
-        const int uiY = IsQtUiRuntimeEnabled() ? UiScaleRawToLogicalCoordinate(clientPoint.y) : clientPoint.y;
-        if (!g_windowMgr.OnWheel(uiX, uiY, GET_WHEEL_DELTA_WPARAM(wParam))) {
-            g_modeMgr.SendMsg(CGameMode::GameMsg_MouseWheel, GET_WHEEL_DELTA_WPARAM(wParam), 0);
-        }
+        ro::DispatchClientPointer(ro::PointerAction::Wheel, clientPoint.x, clientPoint.y, GET_WHEEL_DELTA_WPARAM(wParam));
         return 0;
     }
 
@@ -801,13 +647,23 @@ LRESULT CALLBACK WindowProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam)
             input->OnUtf16Character(static_cast<char16_t>(wParam));
             return 0;
         }
-        const wchar_t character=static_cast<wchar_t>(wParam);
-        char bytes[8]{};
-        const auto* roomSettings = dynamic_cast<const UIChatRoomSettingsWnd*>(g_windowMgr.m_editWindow);
-        const bool roomTitleFocused = roomSettings && roomSettings->m_show && !roomSettings->IsPasswordFocused();
-        const UINT codePage = roomTitleFocused ? CP_UTF8
+        const UINT codePage = IsUtf8ChatEditor(g_windowMgr.m_editWindow) ? CP_UTF8
             : g_windowMgr.GetFocusedCompanionNameEdit() ? ro::SelectedSourceTextCodePage() : CP_ACP;
-        const int count=WideCharToMultiByte(codePage,0,&character,1,bytes,sizeof(bytes),nullptr,nullptr);
+        static wchar_t high = 0;
+        static UIWindow* owner = nullptr;
+        const auto unit = static_cast<wchar_t>(wParam);
+        if (IS_HIGH_SURROGATE(unit)) {
+            high = unit;
+            owner = g_windowMgr.m_editWindow;
+            return 0;
+        }
+        const wchar_t pair[] = {high, unit};
+        const bool paired = high && owner == g_windowMgr.m_editWindow && IS_LOW_SURROGATE(unit);
+        high = 0;
+        if (!paired && IS_LOW_SURROGATE(unit)) return 0;
+        char bytes[8]{};
+        const int count = WideCharToMultiByte(codePage, 0, paired ? pair : &unit,
+            paired ? 2 : 1, bytes, sizeof(bytes), nullptr, nullptr);
         for(int i=0;i<count;++i)g_windowMgr.OnChar(bytes[i]);
         return 0;
     }
@@ -912,84 +768,6 @@ void SetWindowActiveMode(int active) { g_isAppActive = (active != 0); }
 bool GetWindowActiveMode()           { return g_isAppActive; }
 void ExitApp()                       { g_modeMgr.Quit(); }
 
-static bool InitClientSystems()
-{
-    g_resMgr.RegisterType("gat", "", new C3dAttr());
-    g_resMgr.RegisterType("gnd", "", new CGndRes());
-    g_resMgr.RegisterType("bmp", "", new CBitmapRes());
-    g_resMgr.RegisterType("jpg", "", new CBitmapRes());
-    g_resMgr.RegisterType("jpeg", "", new CBitmapRes());
-    g_resMgr.RegisterType("tga", "", new CBitmapRes());
-    g_resMgr.RegisterType("rsm", "", new C3dModelRes());
-    // Relative effect sprite names resolve under data\sprite. Paths that
-    // already start with that directory are left unchanged.
-    g_resMgr.RegisterType("spr", "data\\sprite\\", new CSprRes());
-    g_resMgr.RegisterType("act", "data\\sprite\\", new CActRes());
-    g_resMgr.RegisterType("str", "data\\texture\\effect\\", new CEZeffectRes());
-    g_resMgr.RegisterType("pal", "", new CPaletteRes());
-    g_resMgr.RegisterType("imf", "", new CImfRes());
-    g_resMgr.RegisterType("rsw", "", new C3dWorldRes());
-    // GRF entries live under data\wav\ (data\wav\effect\ for skill waves).
-    // Callers pass a bare name or an effect\ relative path.
-    g_resMgr.RegisterType("wav", "data\\wav\\", new CWave());
-
-    InitMSS();
-    ApplySavedAudioSettings();
-
-    if (!g_windowMgr.Init()) {
-        ErrorMsg("UI system initialization failed.");
-        return false;
-    }
-    g_windowMgr.InitializeSourceCommandFlags();
-    g_session.InitMapNameTable();
-
-    if (!g_buabridge.Initialize()) {
-        ErrorMsg("Lua runtime initialization failed.");
-        return false;
-    }
-
-    const char* const kBootstrapLuaScripts[] = {
-        "lua files\\datainfo\\enumvar.lub",
-        "lua files\\datainfo\\weapontable.lub",
-        "lua files\\admin\\pcidentity.lub",
-        "lua files\\admin\\pcjobname.lub",
-        "lua files\\datainfo\\pcjobnamegender.lub",
-        "lua files\\datainfo\\jobname.lub",
-    };
-    for (const char* scriptPath : kBootstrapLuaScripts) {
-        if (!g_buabridge.LoadRagnarokScriptOnce(scriptPath)) {
-            DbgError("[Lua] Bootstrap preload failed for '%s': %s\n",
-                scriptPath,
-                g_buabridge.GetLastError().c_str());
-        }
-    }
-
-    DbgLog("[Render] Requested backend is '%s'.\n",
-        GetRenderBackendName(GetRequestedRenderBackend()));
-
-    RenderBackendBootstrapResult renderBootstrap{};
-    if (!GetRenderDevice().Initialize(g_hMainWnd, &renderBootstrap)) {
-        ErrorMsg("3D device initialization failed. The game will exit.");
-        return false;
-    }
-
-    g_activeRenderBackend = renderBootstrap.backend;
-    DbgLog("[Render] Active backend confirmed as '%s'.\n", GetRenderBackendName(g_activeRenderBackend));
-    g_windowTitleFps = -1;
-    g_windowTitleFpsTick = 0;
-    g_windowTitleFrameCount = 0;
-    RefreshMainWindowTitle();
-
-    GetRenderDevice().RefreshRenderSize();
-    const int renderW = GetRenderDevice().GetRenderWidth();
-    const int renderH = GetRenderDevice().GetRenderHeight();
-
-    g_renderer.Init();
-    g_renderer.SetSize(renderW, renderH);
-    InitializeQtUiRuntime(g_hMainWnd);
-    return true;
-}
-
 // ---------------------------------------------------------------------------
 // WinMain  –  Application entry point
 // ---------------------------------------------------------------------------
@@ -1064,23 +842,7 @@ int __stdcall WinMain(HINSTANCE hInstance, HINSTANCE /*hPrevInstance*/,
         DbgLog("%s", CDllMgr::GetLastLoadReport().c_str());
     }
 
-    // Register PAK archives.
-    if (lpCmdLine && strstr(lpCmdLine, "/pc"))
-    {
-        // Offline / test mode: skip data.grf
-    }
-    else
-    {
-        if (std::getenv("RO_HEAL_PREVIEW_OUT") && std::getenv("RO_HEAL_PREVIEW_ASSETS")) {
-            const std::string previewPak=std::string(std::getenv("RO_HEAL_PREVIEW_ASSETS"))+"/data.grf";
-            g_fileMgr.AddPak(previewPak.c_str());
-        } else {
-            g_fileMgr.AddPak("data.grf");
-        }
-    }
-    g_fileMgr.AddPak("data_hp.grf");
-    g_fileMgr.AddPak("event.grf");
-    g_fileMgr.AddPak("fdata.grf");
+    ro::RegisterClientArchives(lpCmdLine && strstr(lpCmdLine, "/pc"));
 
     // Initialise Winsock
     if (!CConnection::Startup())
@@ -1089,7 +851,7 @@ int __stdcall WinMain(HINSTANCE hInstance, HINSTANCE /*hPrevInstance*/,
         return 1;
     }
 
-    if (!InitClientSystems())
+    if (!ro::InitClientSystems())
     {
         CConnection::Cleanup();
         if (timerRes) timeEndPeriod(timerRes);
@@ -1102,11 +864,15 @@ int __stdcall WinMain(HINSTANCE hInstance, HINSTANCE /*hPrevInstance*/,
     const bool healRenderPreview = std::getenv("RO_HEAL_PREVIEW_OUT") != nullptr;
     if (!healRenderPreview) SetFocus(g_hMainWnd);
 
-    PreloadGr2Monsters();
+    const bool benchmark = lpCmdLine && std::strcmp(lpCmdLine, "--benchmark-prontera") == 0;
+    int result = 0;
+    if (!benchmark) PreloadGr2Monsters();
 
     // --- Enter the main game loop ---
     // Mode 0 = Login, Mode 1 = Game.
-    if (healRenderPreview) {
+    if (benchmark) {
+        if (!ro::RunPronteraBenchmark()) result = 1;
+    } else if (healRenderPreview) {
         extern void RunHealRenderPreview();
         RunHealRenderPreview();
     } else {
@@ -1121,9 +887,7 @@ int __stdcall WinMain(HINSTANCE hInstance, HINSTANCE /*hPrevInstance*/,
     DbgLog("[Shutdown] CConnection::Cleanup done\n");
     DbgLog("[Shutdown] UIWindowMgr::Reset start\n");
     g_windowMgr.Reset();
-    g_windowMgr.SaveChatWindowPreferences();
-    g_session.SaveWhisperOptions();
-    g_session.SaveSourceCommandOptions();
+    if (!benchmark && !healRenderPreview) ro::SaveClientPreferences();
     DbgLog("[Shutdown] UIWindowMgr::Reset done\n");
     DbgLog("[Shutdown] Lua shutdown start\n");
     g_buabridge.Shutdown();
@@ -1134,7 +898,7 @@ int __stdcall WinMain(HINSTANCE hInstance, HINSTANCE /*hPrevInstance*/,
     DbgLog("[Shutdown] Qt UI runtime shutdown done\n");
     // Miniaudio one-shot decoders borrow WAV bytes from the resource manager.
     DbgLog("[Shutdown] Audio shutdown start\n");
-    UnInitMSS();
+    CAudio::GetInstance()->Shutdown();
     DbgLog("[Shutdown] Audio shutdown done\n");
     DbgLog("[Shutdown] Resource manager unload start\n");
     g_resMgr.Reset();
@@ -1167,5 +931,5 @@ int __stdcall WinMain(HINSTANCE hInstance, HINSTANCE /*hPrevInstance*/,
 
     DbgLog("[Shutdown] WinMain returning 0\n");
 
-    return 0;
+    return result;
 }

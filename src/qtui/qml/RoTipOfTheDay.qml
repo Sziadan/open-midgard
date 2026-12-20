@@ -36,17 +36,21 @@ Item {
         x: 10; y: 22; width: 260; height: 125; color: theme.fieldFill; clip: true
         Item {
             width: viewer.width-((tip.tipData.scroll || {}).visible?13:0); height: viewer.height; clip: true
-            Repeater {
-                model: tip.tipData.rows || []
+            RoRowRepeater {
+                id: tipRows
+                sourceRows: tip.tipData.rows || []
                 delegate: Row {
-                    required property var modelData
+                    required property int rowIndex
                     required property int index
+                    readonly property var modelData: tipRows.rows[rowIndex] ?? ({})
                     objectName: "sourceTipRow"+index
                     x: 3; y: 4+18*index; height: 14
-                    Repeater {
-                        model: parent.modelData.spans || []
+                    RoRowRepeater {
+                        id: tipSpans
+                        sourceRows: parent.modelData.spans || []
                         delegate: RoLabel {
-                            required property var modelData
+                            required property int rowIndex
+                            readonly property var modelData: tipSpans.rows[rowIndex] ?? ({})
                             width: implicitWidth + (modelData.blankAdvance || 0)
                             text: modelData.text; color: modelData.color; textFormat: Text.PlainText
                             font.family: modelData.fontFamily; font.pixelSize: 12

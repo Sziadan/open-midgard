@@ -1,3 +1,4 @@
+#include "qtui/QtDesktopDialogs.h"
 #include <winsock2.h>
 #include "CursorRenderer.h"
 #include "LoginMode.h"
@@ -262,12 +263,6 @@ std::string ChooseLoginWallpaperName()
     }
 
     return "title.bmp";
-}
-
-bool IsCompactDeleteBirthDate(std::string_view value)
-{
-    return value.size() == 6 &&
-        std::all_of(value.begin(), value.end(), [](char c) { return c >= '0' && c <= '9'; });
 }
 
 void CopyCString(char* dst, size_t dstSize, const char* src)
@@ -1928,11 +1923,31 @@ msgresult_t CLoginMode::SendMsg(int msg, msgparam_t wparam, msgparam_t lparam, m
     return 0;
 }
 
+static std::string CharacterDisplayName(const CHARACTER_INFO& character)
+{
+    const char* raw = reinterpret_cast<const char*>(character.name);
+    std::string_view bytes(raw, std::find(raw, raw + sizeof(character.name), '\0') - raw);
+    return ro::DecodeSourceText(bytes, ro::SelectedSourceTextCodePage()).value_or(std::string(bytes));
+}
+
 CLoginMode::CharacterDeleteChoice CLoginMode::ChooseCharacterDeletion(
     const CHARACTER_INFO& character, std::string& deletionKey)
 {
-#if RO_PLATFORM_WINDOWS
     if (ro::net::GetActiveCharacterPacketProfile().id == ro::net::PacketVersionId::PacketVer23) {
+        const auto reservation = m_scheduledDeletions.find(character.GID);
+        std::string status = "Reservation status unavailable. The server can check or cancel an existing reservation.";
+        if (reservation != m_scheduledDeletions.end()) {
+            status = "Queued for deletion. The server did not supply a deadline.";
+            if (reservation->second) {
+                const auto deadline = static_cast<std::time_t>(reservation->second);
+                const auto* utc = std::gmtime(&deadline);
+                char formatted[40]{};
+                if (utc && std::strftime(formatted, std::size(formatted), "%Y-%m-%d %H:%M UTC", utc)) {
+                    status = std::string("Deletion can be confirmed from ") + formatted + ".";
+                }
+            }
+        }
+#if RO_PLATFORM_WINDOWS && !RO_ENABLE_QT6_UI
         struct DialogData {
             std::wstring name;
             std::wstring status;
@@ -1941,24 +1956,10 @@ CLoginMode::CharacterDeleteChoice CLoginMode::ChooseCharacterDeletion(
         constexpr WORD nameId = 100, statusId = 101, keyId = 102;
         constexpr int keyBufferSize = 40;
         constexpr WORD immediateId = 103, reserveId = 104, cancelId = 105, confirmId = 106;
-        const auto reservation = m_scheduledDeletions.find(character.GID);
-        std::wstring status = L"Reservation status unavailable. The server can check or cancel an existing reservation.";
-        if (reservation != m_scheduledDeletions.end()) {
-            status = L"Queued for deletion. The server did not supply a deadline.";
-            if (reservation->second) {
-                const auto deadline = static_cast<std::time_t>(reservation->second);
-                const auto* utc = std::gmtime(&deadline);
-                wchar_t formatted[40]{};
-                if (utc && std::wcsftime(formatted, std::size(formatted), L"%Y-%m-%d %H:%M UTC", utc)) {
-                    status = std::wstring(L"Deletion can be confirmed from ") + formatted + L".";
-                }
-            }
-        }
         wchar_t name[sizeof(character.name) + 1]{};
-        const auto* rawName = reinterpret_cast<const char*>(character.name);
-        const int nameLength = static_cast<int>(std::find(rawName, rawName + sizeof(character.name), '\0') - rawName);
-        if (nameLength) MultiByteToWideChar(CP_ACP, 0, rawName, nameLength, name, static_cast<int>(std::size(name)) - 1);
-        DialogData data{std::wstring(L"Character: ") + name, std::move(status), deletionKey};
+        const auto displayName = CharacterDisplayName(character);
+        MultiByteToWideChar(CP_UTF8, 0, displayName.c_str(), -1, name, static_cast<int>(std::size(name)));
+        DialogData data{std::wstring(L"Character: ") + name, std::wstring(status.begin(), status.end()), deletionKey};
 
         // DialogBoxIndirect requires DWORD alignment for each item.
         std::vector<WORD> words;
@@ -2012,7 +2013,7 @@ CLoginMode::CharacterDeleteChoice CLoginMode::ChooseCharacterDeletion(
             if (id == confirmId || id == immediateId) {
                 char input[keyBufferSize]{};
                 const int length = GetDlgItemTextA(dialog, keyId, input, keyBufferSize);
-                if (id == confirmId && !IsCompactDeleteBirthDate(std::string_view(input, length))) {
+                if (id == confirmId && !ro::IsCompactDeleteBirthDate(std::string_view(input, length))) {
                     SetDlgItemTextW(dialog, statusId, L"Enter six digits for the birth date before confirming deletion.");
                     SetFocus(GetDlgItem(dialog, keyId));
                     return TRUE;
@@ -2035,27 +2036,35 @@ CLoginMode::CharacterDeleteChoice CLoginMode::ChooseCharacterDeletion(
         case immediateId: return CharacterDeleteChoice::Immediate;
         default: return CharacterDeleteChoice::Close;
         }
-    }
+#else
+        return ro::desktop::ChooseDeletion(CharacterDisplayName(character), status, deletionKey);
 #endif
+    }
     return CharacterDeleteChoice::Immediate;
+}
+
+static bool ConfirmCharacterAction(const std::string& message, bool deletion)
+{
+#if RO_PLATFORM_WINDOWS && !RO_ENABLE_QT6_UI
+    const int size = MultiByteToWideChar(CP_UTF8, MB_ERR_INVALID_CHARS, message.c_str(), -1, nullptr, 0);
+    if (!size) return false;
+    std::wstring wide(size, L'\0');
+    if (!MultiByteToWideChar(CP_UTF8, MB_ERR_INVALID_CHARS, message.c_str(), -1, wide.data(), size)) return false;
+    return MessageBoxW(g_hMainWnd, wide.c_str(), deletion ? L"Delete character" : L"Confirm character rename",
+        MB_YESNO | MB_DEFBUTTON2 | (deletion ? MB_ICONWARNING : MB_ICONQUESTION)) == IDYES;
+#else
+    return ro::desktop::Confirm(deletion ? "Delete character" : "Confirm character rename", message);
+#endif
 }
 
 bool CLoginMode::ConfirmCharacterDeletion(const CHARACTER_INFO& character)
 {
-    const char* name = reinterpret_cast<const char*>(character.name);
-    char message[128]{};
-    std::snprintf(message, sizeof(message), "Permanently delete %.*s?",
-        static_cast<int>(sizeof(character.name)), name);
-#if RO_PLATFORM_WINDOWS
-    return MessageBoxA(g_hMainWnd, message, "Delete character", MB_YESNO | MB_ICONWARNING | MB_DEFBUTTON2) == IDYES;
-#else
-    return MessageBoxA(g_hMainWnd, message, "Delete character", MB_YESNO) == IDYES;
-#endif
+    return ConfirmCharacterAction("Permanently delete " + CharacterDisplayName(character) + "?", true);
 }
 
 std::string CLoginMode::PromptCharacterRename()
 {
-#if RO_PLATFORM_WINDOWS
+#if RO_PLATFORM_WINDOWS && !RO_ENABLE_QT6_UI
     constexpr WORD editId = 101;
     std::wstring entered;
     std::vector<WORD> words;
@@ -2113,22 +2122,20 @@ std::string CLoginMode::PromptCharacterRename()
         }
         SetLoginStatus("Login: the proposed name cannot be encoded for this server.");
     }
+#else
+    const auto name = ro::desktop::AskName();
+    if (!name.empty()) {
+        if (auto encoded = ro::EncodeSourceText(name, ro::SelectedSourceTextCodePage())) return *encoded;
+        SetLoginStatus("Login: the proposed name cannot be encoded for this server.");
+    }
 #endif
     return {};
 }
 
 bool CLoginMode::ConfirmCharacterRename(const std::string& name)
 {
-#if RO_PLATFORM_WINDOWS
-    wchar_t wide[24]{};
-    if (!MultiByteToWideChar(ro::SelectedSourceTextCodePage(), 0, name.data(),
-            static_cast<int>(name.size()), wide, std::size(wide) - 1)) return false;
-    const std::wstring prompt = std::wstring(L"Use the name \"") + wide + L"\" for this character?";
-    return MessageBoxW(g_hMainWnd, prompt.c_str(), L"Confirm character rename",
-        MB_YESNO | MB_ICONQUESTION | MB_DEFBUTTON2) == IDYES;
-#else
-    return false;
-#endif
+    const auto decoded = ro::DecodeSourceText(name, ro::SelectedSourceTextCodePage());
+    return decoded && ConfirmCharacterAction("Use the name \"" + *decoded + "\" for this character?", false);
 }
 
 void CLoginMode::OnChangeState(int newState) {
@@ -3706,7 +3713,7 @@ bool CLoginMode::RequestScheduledDeletion(ScheduledDeleteAction action, u32 gid,
         opcode = 0x082B;
         break;
     case ScheduledDeleteAction::Confirm:
-        if (!IsCompactDeleteBirthDate(birthDate)) return false;
+        if (!ro::IsCompactDeleteBirthDate(birthDate)) return false;
         opcode = 0x0829;
         size = bytes.size();
         std::copy(birthDate.begin(), birthDate.end(), bytes.begin() + 6);

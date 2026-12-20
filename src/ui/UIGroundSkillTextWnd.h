@@ -1,4 +1,7 @@
 #pragma once
+#if RO_ENABLE_QT6_UI
+#include <QVariantMap>
+#endif
 
 #include "UIChatRoomSettingsWnd.h"
 #include "render/DC.h"
@@ -15,6 +18,9 @@ class QInputMethodQueryEvent;
 // Text prompt used by the two source ground-skill windows (IDs 84 and 101).
 class UIGroundSkillTextWnd : public UIWindow {
 public:
+#if RO_ENABLE_QT6_UI
+    QVariantMap QtDisplayData();
+#endif
     explicit UIGroundSkillTextWnd(int windowId);
     ~UIGroundSkillTextWnd() override = default;
 
@@ -88,6 +94,7 @@ private:
     void RefreshSkin();
     void PaintFrame(HDC dc);
     void AdvanceOpacity(u32 tick);
+    u32 m_transitionStartAlpha = 255;
 #if RO_PLATFORM_WINDOWS
     bool BlendFrame(HDC dc, int x, int y);
 #endif

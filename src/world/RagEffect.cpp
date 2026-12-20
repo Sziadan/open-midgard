@@ -1,3 +1,4 @@
+#include "core/AnimationTiming.h"
 #include "world/MapAssets.h"
 #include "ActorSpriteDepth.h"
 #include "RagEffect.h"
@@ -12943,14 +12944,15 @@ u8 CEffectPrim::OnProcess()
     default:
         break;
     }
-    if (!g_isSkipFrame && !((m_type == PP_2DTEXTURE || m_type == PP_3DCROSSTEXTURE) && m_gi[0].life == 99)) {
-        return 1;
+    int ticks = ro::animation::actorTicks;
+    if (ticks < 0) {
+        // Standalone effect previews supply their own legacy step signal.
+        ticks = g_isSkipFrame || ((m_type == PP_2DTEXTURE || m_type == PP_3DCROSSTEXTURE) && m_gi[0].life == 99);
     }
-    if (!ProcessPrimitiveFrame()) {
-        return 0;
+    for (int step = 0; step < ticks; ++step) {
+        if (!ProcessPrimitiveFrame() || ++m_stateCnt > m_duration) return 0;
     }
-    ++m_stateCnt;
-    return m_stateCnt <= m_duration;
+    return 1;
 }
 // TEST_BODY_END primitive_lifecycle_family
 
@@ -27543,26 +27545,22 @@ u8 CRagEffect::OnProcess()
     }
     m_cachedPos = master->m_pos;
     m_longitude = master->m_roty;
-    // The rising Heal bands are logic-ticked primitives. Their parent must use
-    // the same clock: at high render FPS, advancing the parent on render-only
-    // frames deletes the bands before they have grown above the caster's feet.
-    const bool risingHeal=m_type==312||m_type==313||m_type==325;
-    const bool groundUnit = dynamic_cast<CSkill*>(master) != nullptr;
-    if ((!EffectTicksWhenNoFrameTime(m_type) || risingHeal || groundUnit) && !g_isSkipFrame) {
-        return 1;
+    int ticks = ro::animation::actorTicks;
+    if (ticks < 0) {
+        const bool risingHeal = m_type == 312 || m_type == 313 || m_type == 325;
+        ticks = g_isSkipFrame || (EffectTicksWhenNoFrameTime(m_type) && !risingHeal
+            && !dynamic_cast<CSkill*>(master));
     }
-    if (g_isSkipFrame > 0 && master->m_BeZero == 1) {
+    if (!ticks) return 1;
+    if (master->m_BeZero == 1) {
         master->m_BodyLight = 0;
         master->m_BeZero = 0;
     }
-    if (m_isWorldEffect) {
-        return ProcessWorldEffect();
+    if (m_isWorldEffect) return ProcessWorldEffect();
+    for (int step = 0; step < ticks; ++step) {
+        if (!ProcessEffectFrame() || ++m_stateCnt >= m_duration) return 0;
     }
-    if (!ProcessEffectFrame()) {
-        return 0;
-    }
-    ++m_stateCnt;
-    return m_stateCnt < m_duration;
+    return 1;
 }
 
 // Legacy RSW map-emitter scheduling. Skill/packet effects use OnProcess's
@@ -27579,8 +27577,8 @@ u8 CRagEffect::ProcessWorldEffect()
 
     int steps = 0;
     if (frameDrivenStrHandler) {
-        // Ref-style STR playback advances once per world process pass.
-        steps = 1;
+        // Advance STR clips with their child primitives, including catch-up.
+        steps = ro::animation::actorTicks < 0 ? 1 : ro::animation::actorTicks;
         m_tickCarryMs = 0.0f;
     } else {
         steps = static_cast<int>(m_tickCarryMs / kEffectTickMs);

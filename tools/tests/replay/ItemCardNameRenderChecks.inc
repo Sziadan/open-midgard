@@ -59,16 +59,20 @@ void CheckCardNameCases(QGuiApplication& app,QQuickView& view,QtUiState* state,
         if(!inventory.GetHoveredItemForQt(&nativeHover) || QString::fromStdString(nativeHover.text)!=expectedHover)
             throw std::runtime_error(std::string("native card hover mismatch: ")+test.id);
         const QRgb colour=test.identified?0xffffffffu:0xffaaaaaau;
+#if RO_PLATFORM_WINDOWS
         if(QString(test.id)=="distinct-ids-same-label" || QString(test.id)=="postfix-quadruple"
             || QString(test.id)=="unidentified-suppression")
             Require(Native(inventory,colour).save(output+"/card-"+test.id+"-native.png"),"save native card frame failed");
+#endif
         inventory.OnMouseMove(-100,-100);
         const QPoint storagePoint=Hover(storage);
         Require(storage.GetHoveredItemForQt(&nativeHover) && QString::fromStdString(nativeHover.text)==expectedHover,
             "native storage card hover differs from source");
+#if RO_PLATFORM_WINDOWS
         if(QString(test.id)=="distinct-ids-same-label" || QString(test.id)=="postfix-quadruple"
             || QString(test.id)=="unidentified-suppression")
             Require(Native(storage,colour).save(output+"/card-"+test.id+"-native-storage.png"),"save native storage card frame failed");
+#endif
         Require(adapter.syncGameplay(mode,RenderBackendType::LegacyDirect3D7,RenderBackendType::LegacyDirect3D7,
             storagePoint.x(),storagePoint.y()),"card storage gameplay adapter failed");
         Frames(app,view);

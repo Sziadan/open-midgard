@@ -20,7 +20,8 @@
 #include <sys/file.h>
 #include <sys/stat.h>
 #include <unistd.h>
-#if defined(__linux__)
+#if defined(__linux__) || RO_PLATFORM_MACOS
+#include "platform/WindowsCompat.h"
 #include <limits.h>
 #endif
 #endif
@@ -185,21 +186,19 @@ std::filesystem::path GetExecutableDirectoryInternal()
 {
 #if RO_PLATFORM_WINDOWS
     char modulePath[MAX_PATH] = {};
-    if (GetModuleFileNameA(nullptr, modulePath, MAX_PATH) == 0 || modulePath[0] == '\0') {
-        return {};
-    }
-    return std::filesystem::path(modulePath).parent_path();
-#elif defined(__linux__)
-    char modulePath[PATH_MAX] = {};
-    const ssize_t length = readlink("/proc/self/exe", modulePath, sizeof(modulePath) - 1);
-    if (length <= 0) {
-        return std::filesystem::current_path();
-    }
-    modulePath[length] = '\0';
-    return std::filesystem::path(modulePath).parent_path();
 #else
-    return std::filesystem::current_path();
+    char modulePath[PATH_MAX] = {};
 #endif
+    const auto length = GetModuleFileNameA(nullptr, modulePath, sizeof(modulePath));
+    if (!length || length >= sizeof(modulePath)) return std::filesystem::current_path();
+    const auto directory = std::filesystem::path(modulePath).parent_path();
+#if RO_PLATFORM_MACOS
+    // Keep settings next to the signed application bundle in the game data folder.
+    const auto bundle = directory.parent_path().parent_path();
+    if (directory.filename() == "MacOS" && directory.parent_path().filename() == "Contents"
+        && bundle.extension() == ".app") return bundle.parent_path();
+#endif
+    return directory;
 }
 
 std::filesystem::path GetIniDirectoryOverrideInternal()

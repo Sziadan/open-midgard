@@ -15,12 +15,14 @@
 #include <list>
 #include <memory>
 #include <mutex>
+#include <shared_mutex>
 #include <unordered_map>
 #include <vector>
 #ifdef _WIN32
 #include <share.h>
 #include <io.h>
 #else
+#include <cerrno>
 #include <sys/file.h>
 #include <unistd.h>
 #endif
@@ -30,12 +32,19 @@ namespace ro::maptex {
 // Bump the revision for changes to masking, color-key conversion or scaling.
 struct Key {
     uint32_t revision = 1, width, height, scale, algorithm, masked;
+    // Distinct formats use separate revisions and a separate terrain store.
+    // Samples key on the exact byte count, even for the final partial word.
+    static constexpr uint32_t sample = 0x10001, lightmap = 0x20001;
     bool valid() const {
+        if (revision == sample)
+            return width && width <= (1u << 20) && !height && !scale && !algorithm && !masked;
+        if (revision == lightmap)
+            return width == 256 && height == 256 && scale == 2 && !algorithm && !masked;
         return revision == 1 && scale >= 2 && scale <= 4 && width && height &&
             width <= 512 / scale && height <= 512 / scale && masked <= 1 && algorithm <= 1;
     }
-    size_t input() const { return size_t(width) * height; }
-    size_t output() const { return input() * scale * scale; }
+    size_t input() const { return revision == sample ? (size_t(width) + 3) / 4 : size_t(width) * height; }
+    size_t output() const { return revision == sample ? 1 : input() * scale * scale; }
 };
 static_assert(sizeof(Key) == 24 && sizeof(unsigned int) == 4);
 
@@ -99,7 +108,17 @@ class Cache {
     // Queue operations must not wait behind disk writes. Only file
     // positions, record offsets and generation statistics need fileMutex.
     std::mutex queueMutex;
-    std::timed_mutex fileMutex;
+    // Linux positional reads do not share the FILE cursor. Keep the index
+    // and segment contents stable until each complete record is copied.
+#if defined(__linux__)
+    using FileMutex = std::shared_timed_mutex;
+    using ReadLock = std::shared_lock<FileMutex>;
+#else
+    using FileMutex = std::timed_mutex;
+    using ReadLock = std::unique_lock<FileMutex>;
+#endif
+    FileMutex fileMutex;
+    std::mutex scoreMutex;
     std::condition_variable ready;
     std::deque<Job> pending;
     std::vector<std::thread> writers;
@@ -133,7 +152,15 @@ class Cache {
         f.fp = _wfsopen(path.c_str(), std::filesystem::exists(path) ? L"r+b" : L"w+b", _SH_DENYRW);
 #else
         f.fp = std::fopen(path.c_str(), std::filesystem::exists(path) ? "r+b" : "w+b");
-        if (f.fp && flock(fileno(f.fp), LOCK_EX | LOCK_NB)) return false;
+        // A quick relaunch may overlap the previous client's final writes.
+        // Retry only on the background indexer. A concurrent client still
+        // falls back to RAM and never reads a partially written segment.
+        if (f.fp) {
+            for (unsigned attempt = 0; flock(fileno(f.fp), LOCK_EX | LOCK_NB); ++attempt) {
+                if (!opening || errno != EWOULDBLOCK || attempt >= 20) return false;
+                std::this_thread::sleep_for(std::chrono::milliseconds(25));
+            }
+        }
 #endif
         if (!f.fp || std::fseek(f.fp, 0, SEEK_END)) return false;
         const long length = std::ftell(f.fp);
@@ -175,29 +202,57 @@ class Cache {
         const auto it = f.offsets.find(job.record.id);
         if (it == f.offsets.end()) return false;
         Record record{};
-        if (std::fseek(f.fp, it->second, SEEK_SET) || std::fread(&record, sizeof(record), 1, f.fp) != 1
+#if defined(__linux__)
+        off_t offset = it->second;
+        auto readBytes = [&](void* dest, size_t remaining) {
+            auto* p = static_cast<unsigned char*>(dest);
+            while (remaining) {
+                const ssize_t n = ::pread(fileno(f.fp), p, remaining, offset);
+                if (n < 0 && errno == EINTR) continue;
+                if (n <= 0) return false;
+                p += n;
+                remaining -= n;
+                offset += n;
+            }
+            return true;
+        };
+#else
+        if (std::fseek(f.fp, it->second, SEEK_SET)) return false;
+        auto readBytes = [&](void* dest, size_t size) {
+            return std::fread(dest, 1, size, f.fp) == size;
+        };
+#endif
+        if (!readBytes(&record, sizeof(record))
             || record.id != job.record.id || std::memcmp(&record.key, &job.record.key, sizeof(Key))
             || !record.stored || record.stored > record.raw()) return false;
         job.packed.resize(record.stored);
-        if (std::fread(job.packed.data(), 1, record.stored, f.fp) != record.stored) return false;
+        if (!readBytes(job.packed.data(), record.stored)) return false;
         job.record = record;
         return true;
     }
 
     static Result unpack(const Job& job, const Pixels& src) {
         const auto& r = job.record;
-        Bytes buffer;
         const auto* data = job.packed.data();
+        const auto valid = [&](const unsigned char* raw) {
+            const size_t prefix = src.size() * sizeof(unsigned);
+            return !std::memcmp(raw, src.data(), prefix)
+                && digest(raw + prefix, r.key.output() * sizeof(unsigned), r.id) == r.checksum;
+        };
         if (r.stored < r.raw()) {
-            buffer.resize(r.raw());
+            // Records are bounded by Key::valid(). Reuse one aligned decode
+            // buffer per reader and copy only the verified result into the
+            // shared cache. No scratch storage escapes this call.
+            thread_local Pixels scratch;
+            const size_t words = r.key.input() + r.key.output();
+            if (scratch.size() < words) scratch.resize(words);
             const int size = LZ4_decompress_safe(reinterpret_cast<const char*>(data),
-                reinterpret_cast<char*>(buffer.data()), int(r.stored), int(buffer.size()));
-            if (size != int(buffer.size())) return {};
-            data = buffer.data();
+                reinterpret_cast<char*>(scratch.data()), int(r.stored), int(r.raw()));
+            if (size != int(r.raw()) || !valid(reinterpret_cast<const unsigned char*>(scratch.data()))) return {};
+            return std::make_shared<Pixels>(scratch.begin() + src.size(), scratch.begin() + words);
         }
-        if (std::memcmp(data, src.data(), src.size()*4)) return {};
-        data += src.size()*4;
-        if (digest(data, r.key.output()*4, r.id) != r.checksum) return {};
+        if (!valid(data)) return {};
+        data += src.size() * sizeof(unsigned);
         auto pixels = std::make_shared<Pixels>(r.key.output());
         std::memcpy(pixels->data(), data, pixels->size()*4);
         return pixels;
@@ -286,7 +341,7 @@ class Cache {
             }
             try {
                 pack(job);
-                std::lock_guard<std::timed_mutex> lock(fileMutex);
+                std::lock_guard<FileMutex> lock(fileMutex);
                 // A slow index scan may have overlapped the scale. Avoid
                 // writing a duplicate of an entry already present on disk.
                 if (job.early && std::any_of(files.begin(), files.end(), [&](const File& f) {
@@ -305,7 +360,7 @@ class Cache {
         if (!writable && !opening) return;
         if (writers.empty()) {
             pack(job);
-            std::lock_guard<std::timed_mutex> filesLock(fileMutex);
+            std::lock_guard<FileMutex> filesLock(fileMutex);
             if (!append(job)) writable = false;
             return;
         }
@@ -428,7 +483,7 @@ public:
         {
             std::lock_guard<std::mutex> lock(queueMutex);
             if (opening || !writable) return;
-            std::unique_lock<std::timed_mutex> guard(fileMutex, std::try_to_lock);
+            std::unique_lock<FileMutex> guard(fileMutex, std::try_to_lock);
             if (!guard) return;
             stats.initial = startupRecords;
             stats.initialBytes = startupBytes;
@@ -447,7 +502,7 @@ public:
     template<class Report>
     void report(Report emitStats) {
         std::lock_guard<std::mutex> lock(queueMutex);
-        std::unique_lock<std::timed_mutex> filesLock(fileMutex, std::defer_lock);
+        std::unique_lock<FileMutex> filesLock(fileMutex, std::defer_lock);
         if (!filesLock.try_lock_for(std::chrono::milliseconds(1))) return;
         emitStats(writable.load(), written, rawBytes, packedBytes, queued, skipped, promoted, evicted);
     }
@@ -477,7 +532,7 @@ public:
             if (opening) { ++earlyComputes; ++indexTimeouts; }
         }
         if (enabled && !job.early) {
-            std::unique_lock<std::timed_mutex> lock(fileMutex, std::defer_lock);
+            ReadLock lock(fileMutex, std::defer_lock);
             // Do the ordinary lossless scale if another request is stuck
             // in filesystem I/O. Queue its result for duplicate checking.
             if (!lock.try_lock_for(std::chrono::milliseconds(4))) {
@@ -497,6 +552,8 @@ public:
                     found = true;
                     fromStartup = size_t(newest->offsets.at(id)) < newest->startupEnd;
                     if (newest != &files[active]) {
+                        // Concurrent readers only mutate the retention scores.
+                        std::lock_guard<std::mutex> scoreLock(scoreMutex);
                         if (newest->hits < 64) ++newest->hits;
                         job.promotionTarget = files[active].generation;
                         // Rescue hits in the next victim even if a hot older

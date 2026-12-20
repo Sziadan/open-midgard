@@ -48,6 +48,7 @@ void CheckPetWindowUi(QGuiApplication& app,QQuickView& view,QtUiState* state,
 {
     Require(state!=nullptr,"pet Qt state is missing");
     InventoryTabViewportFixture viewport;viewport.Create("pet-window");
+#if RO_PLATFORM_WINDOWS
     {
         ArgbDibSurface surface;Require(surface.EnsureSize(4,4),"clip regression DIB failed");
         const auto reset=[&](){std::fill_n(surface.GetPixels(),16,0xff112233u);};
@@ -69,6 +70,7 @@ void CheckPetWindowUi(QGuiApplication& app,QQuickView& view,QtUiState* state,
         Require((surface.GetPixels()[0]&0xffffff)==0x112233 && (surface.GetPixels()[1]&0xffffff)==(pixels[5]&0xffffff) && (surface.GetPixels()[3]&0xffffff)==0x112233,"direct DIB path ignored viewport mapping");
         RestoreDC(surface.GetDC(),saved);
     }
+#endif
     Require(!g_windowMgr.m_petInfoWnd && !g_windowMgr.m_roomMessageBox,
         "pet render fixture requires no existing pet owner or room modal");
     struct Restore {
@@ -356,10 +358,18 @@ void CheckPetWindowUi(QGuiApplication& app,QQuickView& view,QtUiState* state,
         makeDirectory(assets.string()+"\\data\\sprite");makeDirectory(assets.string()+"\\data\\sprite\\"+monster);
         const std::string stem=assets.string()+"\\data\\sprite\\"+monster+"\\"+g_session.GetJobName(1002);
         const auto writeSource=[&](const std::string& file,const std::vector<u8>& bytes){
+#if RO_PLATFORM_WINDOWS
             const HANDLE handle=CreateFileA(file.c_str(),GENERIC_WRITE,0,nullptr,CREATE_ALWAYS,FILE_ATTRIBUTE_NORMAL,nullptr);
             Require(handle!=INVALID_HANDLE_VALUE,"pet fallback source file open failed");DWORD count=0;
             const bool wrote=WriteFile(handle,bytes.data(),static_cast<DWORD>(bytes.size()),&count,nullptr)!=0;CloseHandle(handle);
             Require(wrote && count==bytes.size(),"pet fallback source file write failed");
+#else
+            auto nativePath = file;
+            std::replace(nativePath.begin(), nativePath.end(), '\\', '/');
+            std::filesystem::create_directories(std::filesystem::path(nativePath).parent_path());
+            std::ofstream output(nativePath, std::ios::binary);
+            Require(bool(output.write(reinterpret_cast<const char*>(bytes.data()), bytes.size())), "pet source file write failed");
+#endif
         };
         std::vector<u8> spr{'S','P',1,2};put16(spr,2);put16(spr,1);
         put16(spr,100);put16(spr,2);put16(spr,200);for(int y=0;y<2;++y)for(int x=0;x<100;++x)spr.push_back(x?2:1);

@@ -1,6 +1,17 @@
 import QtQuick 2.15
 
 QtObject {
+    readonly property color completedFill: "#d9f4e9"
+    readonly property color journalFold: "#fffbee"
+    readonly property color journalRule: "#efe1bf"
+    readonly property color journalTop: "#fff9e8"
+    readonly property color journalPaper: "#fffdf6"
+    readonly property color blockedTrack: "#cbd0d6"
+    readonly property color blockedText: "#59616c"
+    readonly property color blockedBorder: "#b6bdc6"
+    readonly property color blockedFill: "#e1e4e8"
+    readonly property color equipmentLink: "#7896bb"
+    readonly property color danger: "#ad3044"
     readonly property color bodyTop: "#fffefa"
     readonly property color bodyBottom: "#edf4ff"
     readonly property color bodyBorder: "#849fca"

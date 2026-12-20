@@ -1,3 +1,4 @@
+#include "../../src/core/AnimationTiming.h"
 #include "core/SettingsIni.h"
 
 #ifdef NDEBUG
@@ -55,6 +56,7 @@ struct StepResult {
 struct WorldClock {
     DWORD m_worldProcessTick = 0;
     float m_worldProcessCarryMs = 0;
+    std::uint32_t m_animationCarryMs = 0;
     float m_worldProcessTickMs = 0;
     bool m_worldTickPerfEnabled = false;
 

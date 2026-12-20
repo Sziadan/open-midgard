@@ -6180,6 +6180,10 @@ void PlaceSkillUnit(CGameMode& mode, u32 unitAid, u32 creatorAid, int job, int c
     entry.cellY = cellY;
     entry.isVisible = visible;
     skill->SendMsg(skill, 45, reinterpret_cast<msgparam_t>(&entry), 0, 0);
+    if (job == 153) {
+        DbgLog("[GameMode] [TalkieBox] placed unit=%u owner=%u cell=(%d,%d) visible=%d\n",
+            unitAid, creatorAid, cellX, cellY, int(skill->m_isVisibleBody));
+    }
 }
 
 void HandleSkillUnitSet(CGameMode& mode, const PacketView& packet)
@@ -6557,6 +6561,11 @@ void HandleSkillDisappear(CGameMode& mode, const PacketView& packet)
     if (unitAid == 0) {
         return;
     }
+    if (const auto* skill = ResolveSkillPacketUnit(mode, unitAid);
+        skill && (skill->m_job == 153 || skill->m_job == 140)) {
+        DbgLog("[GameMode] [Trap] removed unit=%u job=%d activeMessage=%d\n",
+            unitAid, skill->m_job, int(skill->HasActiveChatBubble(timeGetTime())));
+    }
     mode.m_visibleTrapList.remove(unitAid);
     mode.m_world->RemoveSkill(unitAid);
 }
@@ -6583,6 +6592,8 @@ void HandleTalkboxChatContents(CGameMode& mode, const PacketView& packet)
     }
 
     CSkill* skill = ResolveSkillPacketUnit(mode, unitAid);
+    DbgLog("[GameMode] [TalkieBox] received 0x0191 unit=%u found=%d empty=%d\n",
+        unitAid, int(skill != nullptr), int(packet.data[6] == 0));
     if (skill != nullptr) {
         std::array<char, 81> text{};
         std::memcpy(text.data(), packet.data + 6, text.size() - 1);
@@ -12063,6 +12074,10 @@ void HandleActorSpriteChange(CGameMode& mode, const PacketView& packet)
     if (!actor && skillUnit) {
         mode.m_aidList[gid] = GetTickCount();
         if (type == kLookBase) {
+            if (skillUnit->m_job == 153) {
+                DbgLog("[GameMode] [TalkieBox] appearance unit=%u newJob=%u activeMessage=%d\n",
+                    gid, unsigned(value), int(skillUnit->HasActiveChatBubble(timeGetTime())));
+            }
             skillUnit->SendMsg(skillUnit, 47, value, 0, 0);
         }
         return;

@@ -1,3 +1,4 @@
+#include "ChatFieldEdit.h"
 #include "UIChatRoomWnd.h"
 #include "UIChatRoomSettingsWnd.h"
 #include "UIWindowMgr.h"
@@ -260,23 +261,10 @@ bool UIChatRoomWnd::SubmitInput(){
     // Original UI stores history and clears after dispatch, independent of send result.
     m_input.clear();m_pendingUtf8.clear();Invalidate();return sent;
 }
-void UIChatRoomWnd::OnChar(char value)
+void UIChatRoomWnd::OnChar(char c)
 {
-    const auto byte=static_cast<unsigned char>(value);
-    if(byte<0x80){
-        m_pendingUtf8.clear();
-        if(value=='\r' || value=='\n')return;
-        if(value=='\b')ro::chat::EraseLastCharacter(m_input);
-        else if(byte>=32)SetInputText(m_input+value);
-    }else if(byte>=0xc2 && byte<=0xf4){
-        m_pendingUtf8.assign(1,value);
-    }else if(byte>=0x80 && byte<=0xbf && !m_pendingUtf8.empty()){
-        m_pendingUtf8+=value;
-        const auto first=static_cast<unsigned char>(m_pendingUtf8[0]);
-        const std::size_t expected=first<0xe0?2:first<0xf0?3:4;
-        if(m_pendingUtf8.size()==expected){SetInputText(m_input+m_pendingUtf8);m_pendingUtf8.clear();}
-    }else m_pendingUtf8.clear();
-    Invalidate();
+    if (ro::chat::EditFieldByte(m_input, m_pendingUtf8, c, 70))
+        Invalidate();
 }
 
 void UIChatRoomWnd::OnKeyDown(int key){if(key==VK_RETURN)SubmitInput();}

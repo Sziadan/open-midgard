@@ -4,11 +4,10 @@ void DisconnectChooserRenderReplay(QGuiApplication& app)
 {
     struct Viewport {
         HWND saved = g_hMainWnd;
-        HWND window = CreateWindowExA(0,"STATIC","disconnect chooser replay",WS_POPUP,
-            0,0,1024,768,nullptr,nullptr,GetModuleHandleA(nullptr),nullptr);
+        HWND window = CreateReplayWindow(1024, 768);
         ~Viewport() {
             g_hMainWnd=saved;
-            if(window) DestroyWindow(window);
+            if(window) DestroyReplayWindow(window);
         }
     } viewport;
     Require(viewport.window!=nullptr,"could not create disconnect chooser viewport");

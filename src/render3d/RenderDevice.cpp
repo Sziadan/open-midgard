@@ -1,8 +1,11 @@
+#include "QtVulkanShutdown.h"
 #include <memory>
 #include <type_traits>
 #include "RenderDevice.h"
 #include "TextureCopy.h"
+#include "core/WorkerPool.h"
 #include "MapMipmaps.h"
+#include "ZoomDetail.h"
 
 #include "Device.h"
 #include "D3dutil.h"
@@ -10,6 +13,7 @@
 #include "GraphicsSettings.h"
 #include "ModernRenderState.h"
 #include "ScreenEffects.h"
+#include "SsaoActorTiles.h"
 #include "platform/WindowsCompat.h"
 #include "qtui/QtPlatformWindow.h"
 #include "render/Renderer.h"
@@ -22,6 +26,7 @@
 #include "gamemode/View.h"
 #include "VulkanFxaaShaders.generated.h"
 #include "VulkanSmaaShaders.generated.h"
+#include "VulkanQuadShaders.generated.h"
 #include "VulkanSsaoShaders.generated.h"
 #include "VulkanShaders.generated.h"
 
@@ -52,6 +57,12 @@
 
 #if RO_PLATFORM_LINUX
 #include <unistd.h>
+#include <condition_variable>
+#include <mutex>
+#include <thread>
+#if RO_HAS_VULKAN && RO_ENABLE_QT6_UI
+#include <QGuiApplication>
+#endif
 #endif
 
 #if RO_HAS_VULKAN
@@ -89,7 +100,11 @@ double VulkanNowMs()
 #if RO_HAS_VULKAN
 constexpr std::uint64_t kVulkanPerfLogIntervalFrames = 120ull;
 
+enum class GpuPass { Scene, Screen, SmaaEdge, SmaaWeights, Resolve, Overlay, Count };
+constexpr size_t kGpuPassCount = static_cast<size_t>(GpuPass::Count);
+
 struct VulkanPerfStats {
+    double passMs[kGpuPassCount]{};
     std::uint64_t presentedFrames = 0;
     std::uint64_t gpuSamples = 0, draws = 0, pipelineBinds = 0, descriptorBinds = 0;
     std::uint64_t vertexBytes = 0, indexBytes = 0, vertexBinds = 0, indexBinds = 0;
@@ -106,6 +121,7 @@ struct VulkanPerfStats {
     double frameBeginCommandBufferMs = 0.0;
     double presentSubmitMs = 0.0;
     double presentQueuePresentMs = 0.0;
+    double presenterWaitMs = 0.0;
     std::uint64_t backBufferUploads = 0;
     double backBufferUploadMs = 0.0;
     double backBufferStageAllocMs = 0.0;
@@ -148,13 +164,19 @@ void MaybeLogVulkanPerfStats()
         DbgLog("[ViewPerfHiRes] GPU samples=%llu avg=%.3fms peak=%.3fms sceneDraws/frame=%.1f pipelineBinds/frame=%.1f descriptorBinds/frame=%.1f\n",
             static_cast<unsigned long long>(v.gpuSamples), v.gpuSamples ? v.gpuMs / v.gpuSamples : 0.0,
             v.peakGpuMs, v.draws / n, v.pipelineBinds / n, v.descriptorBinds / n);
-        DbgLog("[ViewPerfHiRes] Vulkan avg/peak ms fence=%.3f/%.3f acquire=%.3f/%.3f submit=%.3f/%.3f present=%.3f/%.3f uploads=%llu immediateWaitTotal=%.3fms immediateBuffers=%llu batchedUploads=%u frameWaitTotal=%.3fms submitWaitTotal=%.3fms peakSubmitWait=%.3fms\n",
+        if (v.gpuSamples) {
+            const auto avg = [&](GpuPass pass) { return v.passMs[static_cast<size_t>(pass)] / v.gpuSamples; };
+            DbgLog("[ViewPerfHiRes] GpuPass avg ms scene=%.3f screen=%.3f smaaEdge=%.3f smaaWeights=%.3f resolve=%.3f overlay=%.3f\n",
+                avg(GpuPass::Scene), avg(GpuPass::Screen), avg(GpuPass::SmaaEdge),
+                avg(GpuPass::SmaaWeights), avg(GpuPass::Resolve), avg(GpuPass::Overlay));
+        }
+        DbgLog("[ViewPerfHiRes] Vulkan avg/peak ms fence=%.3f/%.3f acquire=%.3f/%.3f submit=%.3f/%.3f present=%.3f/%.3f uploads=%llu immediateWaitTotal=%.3fms immediateBuffers=%llu batchedUploads=%u frameWaitTotal=%.3fms submitWaitTotal=%.3fms peakSubmitWait=%.3fms presenterWait=%.3fms\n",
             v.frameFenceWaitMs / n, v.peakFenceMs, v.frameAcquireImageMs / n, v.peakAcquireMs,
             v.presentSubmitMs / n, v.peakSubmitMs, v.presentQueuePresentMs / n, v.peakPresentMs,
             static_cast<unsigned long long>(v.textureUploads),
             v.immediateFrameFenceWaitMs + v.immediateSubmitWaitMs,
             static_cast<unsigned long long>(v.immediateCommandBuffers), v.batchedUploads,
-            v.immediateFrameFenceWaitMs, v.immediateSubmitWaitMs, v.peakImmediateWaitMs);
+            v.immediateFrameFenceWaitMs, v.immediateSubmitWaitMs, v.peakImmediateWaitMs, v.presenterWaitMs / n);
     }
 #if RO_LOG_VULKAN_STATS
     const double frameCount = static_cast<double>((std::max)(std::uint64_t{1}, g_vulkanPerfStats.presentedFrames));
@@ -781,15 +803,15 @@ void ReleaseTextureMembers(CTexture* texture)
 }
 
 #if RO_HAS_VULKAN
-// Only optimal-tiled, cached animation frames share these pages. Each image
+// Only optimal-tiled images of the same lifetime class share pages. Each image
 // owns a distinct aligned range until its deferred destruction completes.
-struct BillboardMemoryPage {
+struct TextureMemoryPage {
     VkDevice device;
     VkDeviceMemory memory;
     uint32_t type;
     VkDeviceSize next = 0;
-    BillboardMemoryPage(VkDevice d, uint32_t t) : device(d), memory(VK_NULL_HANDLE), type(t) {}
-    ~BillboardMemoryPage() {
+    TextureMemoryPage(VkDevice d, uint32_t t) : device(d), memory(VK_NULL_HANDLE), type(t) {}
+    ~TextureMemoryPage() {
         if (memory) vkFreeMemory(device, memory, nullptr);
     }
 };
@@ -852,7 +874,7 @@ public:
     uint32_t m_height;
     VkImage m_image;
     VkDeviceMemory m_memory;
-    std::shared_ptr<BillboardMemoryPage> m_page;
+    std::shared_ptr<TextureMemoryPage> m_page;
     VkImageView m_view;
     VkImageLayout m_layout;
 
@@ -5277,12 +5299,169 @@ X11SoftwarePresentApi& GetX11SoftwarePresentApi()
 }
 #endif
 
+#if RO_HAS_VULKAN && RO_PLATFORM_LINUX
+// The NVIDIA Wayland driver can serialize a cross-GPU display copy with
+// rendering when a pending semaphore is presented directly. Wait for the
+// rendering fence off the game thread, then present on a separate queue.
+// Keep the semaphore wait as required for device-side synchronization.
+class WaylandPresenter {
+public:
+    struct Job {
+        VkDevice device;
+        VkQueue queue;
+        VkSwapchainKHR chain;
+        uint32_t image;
+        VkSemaphore ready;
+        VkFence fence;
+    };
+
+    ~WaylandPresenter() { Stop(); }
+
+    bool Start()
+    {
+        if (m_thread.joinable()) return true;
+        m_stopping = false;
+        try {
+            m_thread = std::thread(&WaylandPresenter::Run, this);
+        } catch (const std::system_error&) {
+            return false;
+        }
+        return true;
+    }
+
+    void Stop()
+    {
+        if (!m_thread.joinable()) return;
+        Drain();
+        {
+            std::lock_guard<std::mutex> lock(m_mutex);
+            m_stopping = true;
+        }
+        m_changed.notify_one();
+        m_thread.join();
+    }
+
+    // Only the render thread submits. It consumes the previous result before
+    // publishing the next job, so there is never a backlog of stale frames.
+    VkResult Submit(Job job, double& queueMs)
+    {
+        std::unique_lock<std::mutex> lock(m_mutex);
+        m_changed.wait(lock, [this] { return !m_pending; });
+        queueMs = m_queueMs;
+        m_queueMs = 0;
+        const VkResult result = m_result;
+        m_result = VK_SUCCESS;
+        if (result == VK_SUCCESS || result == VK_SUBOPTIMAL_KHR) {
+            m_job = job;
+            m_pending = true;
+            m_changed.notify_one();
+        }
+        return result;
+    }
+
+    void Drain()
+    {
+        std::unique_lock<std::mutex> lock(m_mutex);
+        m_changed.wait(lock, [this] { return !m_pending; });
+        m_result = VK_SUCCESS;
+        m_queueMs = 0;
+    }
+
+    // Acquire and present require external synchronization on the swapchain.
+    // The fence wait must not hold this mutex or acquisition would serialize.
+    VkResult Acquire(VkDevice device, VkSwapchainKHR chain, VkSemaphore available, uint32_t* index)
+    {
+        std::lock_guard<std::mutex> lock(m_mutex);
+        return vkAcquireNextImageKHR(device, chain, UINT64_MAX, available, VK_NULL_HANDLE, index);
+    }
+
+private:
+    void Run()
+    {
+        std::unique_lock<std::mutex> lock(m_mutex);
+        for (;;) {
+            m_changed.wait(lock, [this] { return m_pending || m_stopping; });
+            if (m_stopping) return;
+            const Job job = m_job;
+            lock.unlock();
+            VkResult result = vkWaitForFences(job.device, 1, &job.fence, VK_TRUE, UINT64_MAX);
+            lock.lock();
+            if (result == VK_SUCCESS) {
+                VkPresentInfoKHR info{};
+                info.sType = VK_STRUCTURE_TYPE_PRESENT_INFO_KHR;
+                info.waitSemaphoreCount = 1;
+                info.pWaitSemaphores = &job.ready;
+                info.swapchainCount = 1;
+                info.pSwapchains = &job.chain;
+                info.pImageIndices = &job.image;
+                const double start = VulkanNowMs();
+                result = vkQueuePresentKHR(job.queue, &info);
+                m_queueMs = VulkanNowMs() - start;
+            }
+            m_result = result;
+            m_pending = false;
+            m_changed.notify_one();
+        }
+    }
+
+    std::mutex m_mutex;
+    std::condition_variable m_changed;
+    Job m_job{};
+    VkResult m_result = VK_SUCCESS;
+    double m_queueMs = 0;
+    bool m_pending = false;
+    bool m_stopping = false;
+    std::thread m_thread;
+};
+#endif
+
 class VulkanRenderDevice final : public IRenderDevice {
 public:
+    void FinishQtShutdown()
+    {
+#if RO_HAS_VULKAN && !RO_PLATFORM_WINDOWS && RO_ENABLE_QT6_UI
+        // Qt created the surface and already destroyed it with the window.
+        // setVkInstance and fromDeviceObjects wrap application-owned handles.
+        m_surface = VK_NULL_HANDLE;
+        if (m_device && vkDestroyDevice) {
+            vkDestroyDevice(m_device, nullptr);
+            m_device = VK_NULL_HANDLE;
+        }
+        delete m_qtVulkanInstance;
+        m_qtVulkanInstance = nullptr;
+        if (m_instance && vkDestroyInstance) {
+            vkDestroyInstance(m_instance, nullptr);
+            m_instance = VK_NULL_HANDLE;
+        }
+#endif
+    }
+
+    bool BeginPendingTransfers() {
+#if RO_HAS_VULKAN
+        return !m_transferPending || EnsureTransferFrameStarted();
+#else
+        return true;
+#endif
+    }
+
+    bool PrepareExternalWrite() {
+        if (!BeginPendingTransfers()) return false;
+#if RO_HAS_VULKAN
+        // Qt submits independently and can rewrite a retained texture that
+        // the previous scene still samples. Only dirty overlays need this wait.
+        if (kFramesInFlight > 1 && m_device) {
+            const auto& prior = m_frameBegun ? m_frames[NextFrameIndex()] : Frame();
+            if (prior.fence && vkWaitForFences(m_device, 1, &prior.fence, VK_TRUE, UINT64_MAX) != VK_SUCCESS)
+                return false;
+        }
+#endif
+        return true;
+    }
+
     bool PriorFrameBusy() const {
 #if RO_HAS_VULKAN
-        return m_device && !m_frameBegun && m_inFlightFence && vkGetFenceStatus &&
-            vkGetFenceStatus(m_device, m_inFlightFence) == VK_NOT_READY;
+        return m_device && !m_frameBegun && Frame().fence && vkGetFenceStatus &&
+            vkGetFenceStatus(m_device, Frame().fence) == VK_NOT_READY;
 #else
         return false;
 #endif
@@ -5297,12 +5476,11 @@ public:
                                         m_sceneImage(VK_NULL_HANDLE), m_sceneMemory(VK_NULL_HANDLE), m_sceneImageView(VK_NULL_HANDLE), m_sceneFramebuffer(VK_NULL_HANDLE), m_ssaoImage(VK_NULL_HANDLE), m_ssaoMemory(VK_NULL_HANDLE), m_ssaoImageView(VK_NULL_HANDLE), m_ssaoFramebuffer(VK_NULL_HANDLE), m_ssaoReady(false), m_smaaEdgeImage(VK_NULL_HANDLE), m_smaaEdgeMemory(VK_NULL_HANDLE), m_smaaEdgeImageView(VK_NULL_HANDLE), m_smaaEdgeFramebuffer(VK_NULL_HANDLE), m_smaaBlendWeightImage(VK_NULL_HANDLE), m_smaaBlendWeightMemory(VK_NULL_HANDLE), m_smaaBlendWeightImageView(VK_NULL_HANDLE), m_smaaBlendWeightFramebuffer(VK_NULL_HANDLE),
           m_depthImage(VK_NULL_HANDLE), m_depthMemory(VK_NULL_HANDLE), m_depthImageView(VK_NULL_HANDLE),
                     m_descriptorSetLayout(VK_NULL_HANDLE), m_postDescriptorSetLayout(VK_NULL_HANDLE),
-                                        m_descriptorPool(VK_NULL_HANDLE), m_sampler(VK_NULL_HANDLE), m_postSampler(VK_NULL_HANDLE),
-                                        m_pipelineLayout(VK_NULL_HANDLE), m_postPipelineLayout(VK_NULL_HANDLE), m_postPipeline(VK_NULL_HANDLE), m_postSsaoPipeline(VK_NULL_HANDLE), m_postSmaaEdgePipeline(VK_NULL_HANDLE), m_postSmaaBlendWeightPipeline(VK_NULL_HANDLE), m_postSmaaNeighborhoodPipeline(VK_NULL_HANDLE), m_vertexShaderTlModule(VK_NULL_HANDLE),
+                                        m_sampler(VK_NULL_HANDLE), m_postSampler(VK_NULL_HANDLE),
+                                        m_pipelineLayout(VK_NULL_HANDLE), m_postPipelineLayout(VK_NULL_HANDLE), m_postPipeline(VK_NULL_HANDLE), m_postSmaaEdgePipeline(VK_NULL_HANDLE), m_postSmaaBlendWeightPipeline(VK_NULL_HANDLE), m_postSmaaNeighborhoodPipeline(VK_NULL_HANDLE), m_vertexShaderTlModule(VK_NULL_HANDLE),
                                                                                 m_vertexShaderLmModule(VK_NULL_HANDLE), m_fragmentShaderModule(VK_NULL_HANDLE), m_postVertexShaderModule(VK_NULL_HANDLE), m_postFxaaFragmentShaderModule(VK_NULL_HANDLE), m_postSmaaEdgeFragmentShaderModule(VK_NULL_HANDLE), m_postSmaaBlendWeightFragmentShaderModule(VK_NULL_HANDLE), m_postSmaaNeighborhoodFragmentShaderModule(VK_NULL_HANDLE), m_postSsaoFragmentShaderModule(VK_NULL_HANDLE),
                     m_commandPool(VK_NULL_HANDLE), m_immediateCommandPool(VK_NULL_HANDLE), m_pendingImmediateUploadCommandBuffer(VK_NULL_HANDLE),
-          m_imageAvailableSemaphore(VK_NULL_HANDLE),
-          m_inFlightFence(VK_NULL_HANDLE), m_immediateFence(VK_NULL_HANDLE), m_graphicsQueueFamilyIndex(kInvalidQueueFamilyIndex),
+          m_immediateFence(VK_NULL_HANDLE), m_graphicsQueueFamilyIndex(kInvalidQueueFamilyIndex),
           m_presentQueueFamilyIndex(kInvalidQueueFamilyIndex), m_currentImageIndex(0),
                     m_frameBegun(false), m_renderPassActive(false), m_pendingDepthClear(false), m_verticalSyncEnabled(false), m_overlayPassPrepared(false),
                     m_defaultTexture(nullptr), m_samplerAnisotropySupported(false), m_maxSamplerAnisotropy(1.0f)
@@ -5488,31 +5666,32 @@ public:
 
     void Shutdown() override
     {
+#if RO_PLATFORM_LINUX
+        m_presenter.Stop();
+        m_usePresenter = false;
+#endif
         if (m_device != VK_NULL_HANDLE) {
             vkDeviceWaitIdle(m_device);
-            if (m_gpuTimer.pool) m_gpuTimer.destroy(m_device, m_gpuTimer.pool, nullptr);
         }
-        m_gpuTimer = {};
-
         DiscardPendingImmediateUploadBatch();
-
-        ReleaseUploadPages(m_textureUploadPages);
+        for (auto& frame : m_frames) {
+            if (frame.timer.pool) frame.timer.destroy(m_device, frame.timer.pool, nullptr);
+            frame.timer = {};
+            ReleaseUploadPages(frame.texturePages);
+            ReleaseUploadPages(frame.vertexPages);
+            ReleaseUploadPages(frame.indexPages);
+            if (frame.available) vkDestroySemaphore(m_device, frame.available, nullptr);
+            if (frame.fence) vkDestroyFence(m_device, frame.fence, nullptr);
+            frame.available = VK_NULL_HANDLE;
+            frame.fence = VK_NULL_HANDLE;
+        }
+        m_frameIndex = 0;
         ReleaseUploadPages(m_recordingMapPages);
         ReleaseUploadPages(m_submittedMapPages);
-        ReleaseUploadPages(m_vertexUploadPages);
-        ReleaseUploadPages(m_indexUploadPages);
         ReleaseAllTrackedTextures();
         DestroySwapChainResources();
         DestroyPipelineResources();
 
-        if (m_device != VK_NULL_HANDLE && m_imageAvailableSemaphore != VK_NULL_HANDLE) {
-            vkDestroySemaphore(m_device, m_imageAvailableSemaphore, nullptr);
-            m_imageAvailableSemaphore = VK_NULL_HANDLE;
-        }
-        if (m_device != VK_NULL_HANDLE && m_inFlightFence != VK_NULL_HANDLE) {
-            vkDestroyFence(m_device, m_inFlightFence, nullptr);
-            m_inFlightFence = VK_NULL_HANDLE;
-        }
         if (m_device != VK_NULL_HANDLE && m_immediateFence != VK_NULL_HANDLE) {
             vkDestroyFence(m_device, m_immediateFence, nullptr);
             m_immediateFence = VK_NULL_HANDLE;
@@ -5533,10 +5712,11 @@ public:
             m_x11BlitBytes = 0;
         }
 
-// On non-Windows Qt, the vulkan states are owned by Qt so don't destroy them here
+        m_billboards = {};
+        m_mapTextures = {};
+        // Qt still uses the shared device and instance until FinishQtShutdown.
 #if RO_PLATFORM_WINDOWS || !RO_ENABLE_QT6_UI
         if (m_device != VK_NULL_HANDLE) {
-            m_billboardPage.reset();
             vkDestroyDevice(m_device, nullptr);
             m_device = VK_NULL_HANDLE;
         }
@@ -5544,14 +5724,6 @@ public:
             vkDestroySurfaceKHR(m_instance, m_surface, nullptr);
             m_surface = VK_NULL_HANDLE;
         }
-#endif
-
-#if !RO_PLATFORM_WINDOWS && RO_ENABLE_QT6_UI
-        //delete m_qtVulkanInstance;
-        //m_qtVulkanInstance = nullptr;
-#endif
-
-#if RO_PLATFORM_WINDOWS || !RO_ENABLE_QT6_UI
         if (m_instance != VK_NULL_HANDLE) {
             vkDestroyInstance(m_instance, nullptr);
             m_instance = VK_NULL_HANDLE;
@@ -5571,6 +5743,7 @@ public:
         m_graphicsQueueFamilyIndex = kInvalidQueueFamilyIndex;
         m_presentQueueFamilyIndex = kInvalidQueueFamilyIndex;
         m_currentImageIndex = 0;
+        m_transferPending = false;
         m_frameBegun = false;
         m_renderPassActive = false;
         m_pendingDepthClear = false;
@@ -5618,6 +5791,13 @@ public:
         m_pendingClearColor.float32[1] = static_cast<float>((color >> 8) & 0xFFu) / 255.0f;
         m_pendingClearColor.float32[2] = static_cast<float>(color & 0xFFu) / 255.0f;
         m_pendingClearColor.float32[3] = static_cast<float>((color >> 24) & 0xFFu) / 255.0f;
+        // CPU render-list construction and retained Qt overlays do not use
+        // the command buffer. Defer acquisition until the first transfer,
+        // external writer, draw or present.
+        if (PriorFrameBusy() && VulkanSceneResourcesMatch()) {
+            m_transferPending = true;
+            return 0;
+        }
         return EnsureTransferFrameStarted() ? 0 : -1;
     }
 
@@ -5630,6 +5810,15 @@ public:
     bool IsFxaaEnabled() const
     {
         return GetCachedGraphicsSettings().antiAliasing == AntiAliasingMode::FXAA;
+    }
+
+    // Specialization constant 0 in vulkan_post_smaa.hlsl. Upscaling a
+    // smaller scene reuses weights, so keep its lower resolution pass.
+    static uint32_t SmaaResolveMode(VkExtent2D scene, VkExtent2D output)
+    {
+        if (scene.width == output.width && scene.height == output.height) return 1;
+        if (scene.width >= output.width && scene.height >= output.height) return 2;
+        return 0;
     }
 
     bool IsSmaaEnabled() const
@@ -5650,7 +5839,7 @@ public:
 
     int Present(bool vertSync) override
     {
-        if (!m_device || !m_swapChain || !m_frameBegun) {
+        if (!BeginPendingTransfers() || !m_device || !m_swapChain || !m_frameBegun) {
             DbgLog("[Render][Vulkan] Present skipped device=%p swapChain=%p frameBegun=%d\n",
                 m_device,
                 m_swapChain,
@@ -5708,8 +5897,7 @@ public:
             vkCmdCopyImageToBuffer(GetCurrentCommandBuffer(),m_swapChainImages[m_currentImageIndex],VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL,readbackBuffer,1,&copy);
             TransitionCurrentSwapChainImage(VK_IMAGE_LAYOUT_PRESENT_SRC_KHR,0,VK_PIPELINE_STAGE_BOTTOM_OF_PIPE_BIT);
         }
-        if (m_gpuTimer.recording)
-            m_gpuTimer.write(GetCurrentCommandBuffer(), VK_PIPELINE_STAGE_BOTTOM_OF_PIPE_BIT, m_gpuTimer.pool, 1);
+        EndGpuPass(m_overlayPassPrepared ? GpuPass::Overlay : GpuPass::Scene);
         const VkResult endResult = vkEndCommandBuffer(GetCurrentCommandBuffer());
         if (endResult != VK_SUCCESS) {
             releaseCapture();
@@ -5726,7 +5914,7 @@ public:
         VkSubmitInfo submitInfo{};
         submitInfo.sType = VK_STRUCTURE_TYPE_SUBMIT_INFO;
         submitInfo.waitSemaphoreCount = 1;
-        submitInfo.pWaitSemaphores = &m_imageAvailableSemaphore;
+        submitInfo.pWaitSemaphores = &Frame().available;
         submitInfo.pWaitDstStageMask = &waitStage;
         const VkCommandBuffer commandBuffer = GetCurrentCommandBuffer();
         submitInfo.commandBufferCount = 1;
@@ -5734,8 +5922,20 @@ public:
         submitInfo.signalSemaphoreCount = 1;
         submitInfo.pSignalSemaphores = &renderFinished;
 
+        // Acquire can return OUT_OF_DATE without ever submitting a frame.
+        // Leave the fence signalled until there is work ready to signal it again.
+        const double resetFenceStartMs = VulkanNowMs();
+        VkResult result = vkResetFences(m_device, 1, &Frame().fence);
+        g_vulkanPerfStats.frameResetFenceMs += VulkanNowMs() - resetFenceStartMs;
+        if (result != VK_SUCCESS) {
+            DbgError("[Render][Vulkan] vkResetFences(frame) failed: %d\n", static_cast<int>(result));
+            m_bootstrap.initHr = static_cast<int>(result);
+            releaseCapture();
+            m_frameBegun = false;
+            return -1;
+        }
         const double submitStartMs = VulkanNowMs();
-        VkResult result = vkQueueSubmit(m_graphicsQueue, 1, &submitInfo, m_inFlightFence);
+        result = vkQueueSubmit(m_graphicsQueue, 1, &submitInfo, Frame().fence);
         const double elapsedSubmitMs = VulkanNowMs() - submitStartMs;
         g_vulkanPerfStats.presentSubmitMs += elapsedSubmitMs;
         g_vulkanPerfStats.peakSubmitMs = (std::max)(g_vulkanPerfStats.peakSubmitMs, elapsedSubmitMs);
@@ -5747,9 +5947,9 @@ public:
             return -1;
         }
 
-        m_gpuTimer.pending = m_gpuTimer.recording;
+        Frame().timer.pending = Frame().timer.recording;
         if (readbackBuffer != VK_NULL_HANDLE) {
-            vkWaitForFences(m_device,1,&m_inFlightFence,VK_TRUE,UINT64_MAX);void* pixels=nullptr;
+            vkWaitForFences(m_device,1,&Frame().fence,VK_TRUE,UINT64_MAX);void* pixels=nullptr;
             if (vkMapMemory(m_device,readbackMemory,0,captureBytes,0,&pixels)==VK_SUCCESS) {
                 if (wantCapture) {
                     FILE* file=std::fopen(capturePath,"wb");
@@ -5768,16 +5968,28 @@ public:
             }
             releaseCapture();
         }
-        VkPresentInfoKHR presentInfo{};
-        presentInfo.sType = VK_STRUCTURE_TYPE_PRESENT_INFO_KHR;
-        presentInfo.waitSemaphoreCount = 1;
-        presentInfo.pWaitSemaphores = &renderFinished;
-        presentInfo.swapchainCount = 1;
-        presentInfo.pSwapchains = &m_swapChain;
-        presentInfo.pImageIndices = &m_currentImageIndex;
         const double presentStartMs = VulkanNowMs();
-        result = vkQueuePresentKHR(m_presentQueue, &presentInfo);
-        const double elapsedPresentMs = VulkanNowMs() - presentStartMs;
+        double elapsedPresentMs = 0;
+#if RO_PLATFORM_LINUX
+        if (m_usePresenter) {
+            // The previous job completes before its frame slot is recycled.
+            // Report the actual driver call separately from producer waiting.
+            result = m_presenter.Submit({m_device, m_presentQueue, m_swapChain,
+                m_currentImageIndex, renderFinished, Frame().fence}, elapsedPresentMs);
+            g_vulkanPerfStats.presenterWaitMs += VulkanNowMs() - presentStartMs;
+        } else
+#endif
+        {
+            VkPresentInfoKHR presentInfo{};
+            presentInfo.sType = VK_STRUCTURE_TYPE_PRESENT_INFO_KHR;
+            presentInfo.waitSemaphoreCount = 1;
+            presentInfo.pWaitSemaphores = &renderFinished;
+            presentInfo.swapchainCount = 1;
+            presentInfo.pSwapchains = &m_swapChain;
+            presentInfo.pImageIndices = &m_currentImageIndex;
+            result = vkQueuePresentKHR(m_presentQueue, &presentInfo);
+            elapsedPresentMs = VulkanNowMs() - presentStartMs;
+        }
         g_vulkanPerfStats.presentQueuePresentMs += elapsedPresentMs;
         g_vulkanPerfStats.peakPresentMs = (std::max)(g_vulkanPerfStats.peakPresentMs, elapsedPresentMs);
 
@@ -5799,6 +6011,20 @@ public:
 
         if (presentModeChanged) {
             ResizeSwapChain();
+        }
+
+        // Throttle before the next input poll. Otherwise simulation could start
+        // a third frame while both GPU slots are still occupied.
+        if (kFramesInFlight > 1) {
+            const double start = VulkanNowMs();
+            result = vkWaitForFences(m_device, 1, &m_frames[NextFrameIndex()].fence, VK_TRUE, UINT64_MAX);
+            const double elapsed = VulkanNowMs() - start;
+            g_vulkanPerfStats.frameFenceWaitMs += elapsed;
+            g_vulkanPerfStats.peakFenceMs = (std::max)(g_vulkanPerfStats.peakFenceMs, elapsed);
+            if (result != VK_SUCCESS) {
+                m_bootstrap.initHr = static_cast<int>(result);
+                return -1;
+            }
         }
 
         g_vulkanPerfStats.presentedFrames += 1;
@@ -5888,8 +6114,8 @@ public:
             return false;
         }
 
-        m_pendingReleaseBuffers.push_back(stagingBuffer);
-        m_pendingReleaseMemory.push_back(stagingMemory);
+        Frame().releaseBuffers.push_back(stagingBuffer);
+        Frame().releaseMemory.push_back(stagingMemory);
         // The CPU-composed frame was copied directly to the acquired image.
         // It has no scene render pass for Present to finish.
         m_backBufferUploaded = true;
@@ -5920,17 +6146,18 @@ public:
         vkCmdEndRenderPass(commandBuffer);
         m_renderPassActive = false;
 
+        EndGpuPass(GpuPass::Scene);
         VkImage postSourceImage = m_sceneImage;
         VkImageView postSourceView = m_sceneImageView;
         const GraphicsSettings& screenSettings = GetCachedGraphicsSettings();
-        unsigned int screenFlags = ResolveScreenEffectFlags(screenSettings.ssaoEnabled && m_actorMaskActive,
+        unsigned int screenFlags = ResolveScreenEffectFlags(m_ssaoMaskActive,
             screenSettings.confusionWaves, g_session.m_isEffectOn, g_world.m_player ? g_world.m_player->m_healthState : 0,
             g_world.m_player && g_session.IsStatusIconActive(34));
         // The low three bits are reserved for SSAO and status effects.
         // Leave the entire pass bypassed when all effects are disabled.
         if (screenSettings.needsColorPass())
             screenFlags |= 8u | (screenSettings.sharpening << 4) | (screenSettings.bloom << 6);
-        if (screenFlags & 1u) screenFlags |= unsigned(screenSettings.aoQuality) << 8;
+
         const bool useScreenPass = m_ssaoReady && screenFlags != 0;
         if (useScreenPass) {
             if (!TransitionImage(
@@ -5943,13 +6170,14 @@ public:
             }
             VkDescriptorSet ssaoDescriptorSet = AllocatePostDescriptorSet(m_sceneImageView, m_depthImageView, true);
             if (ssaoDescriptorSet == VK_NULL_HANDLE
-                || !BeginFullscreenPostRenderPass(m_renderPass, m_ssaoFramebuffer, m_sceneExtent)) {
+                || !BeginFullscreenPostRenderPass(m_intermediatePass, m_ssaoFramebuffer, m_sceneExtent)) {
                 return false;
             }
             ModernDrawConstants ssaoConstants{};
             ssaoConstants.screenWidth = static_cast<float>((std::max)(1u, m_sceneExtent.width));
             ssaoConstants.screenHeight = static_cast<float>((std::max)(1u, m_sceneExtent.height));
-            ssaoConstants.flags = screenFlags;
+            // Bit 8 keeps actor coverage in scene alpha until the SMAA edge pass.
+            ssaoConstants.flags = screenFlags | (IsSmaaEnabled() ? 0x100u : 0u);
             ssaoConstants.alphaRef = static_cast<float>(timeGetTime() % 8640u) * (7.0f / 24.0f) * (3.14159265f / 180.0f);
             ssaoConstants.fogStart = 0.5f; // Blindness center, normalized to the world viewport.
             ssaoConstants.fogEnd = 0.5f;
@@ -5989,8 +6217,15 @@ public:
                     if (cellPixels > 0) ssaoConstants.fogColorR = 5.0f * cellPixels * ssaoConstants.screenWidth / width;
                 }
             }
-            DrawFullscreenPostPass(m_postSsaoPipeline, ssaoDescriptorSet, ssaoConstants);
+            const bool colorOnly = (screenFlags & 15u) == 8u && screenSettings.bloom == 0;
+            if (!colorOnly) {
+                vkCmdPushConstants(commandBuffer, m_postPipelineLayout, VK_SHADER_STAGE_FRAGMENT_BIT,
+                    sizeof(ModernDrawConstants), sizeof(m_actorTiles), &m_actorTiles);
+            }
+            DrawFullscreenPostPass(m_screenPipelines[colorOnly ? kColorOnly : screenSettings.aoQuality],
+                ssaoDescriptorSet, ssaoConstants);
             vkCmdEndRenderPass(commandBuffer);
+            EndGpuPass(GpuPass::Screen);
             if (!TransitionImage(
                     m_ssaoImage,
                     VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL,
@@ -6045,6 +6280,7 @@ public:
                 || !BeginFullscreenPostRenderPass(m_overlayRenderPass, m_framebuffers[m_currentImageIndex], m_swapChainExtent)) {
                 return false;
             }
+            EndGpuPass(GpuPass::Resolve);
             m_renderPassActive = true;
             m_overlayPassPrepared = true;
             return true;
@@ -6072,18 +6308,20 @@ public:
         constants.screenHeight = static_cast<float>((std::max)(1u, sourceExtent.height));
 
         if (IsSmaaEnabled()) {
-            if (m_smaaEdgeImage == VK_NULL_HANDLE || m_smaaEdgeImageView == VK_NULL_HANDLE || m_smaaEdgeFramebuffer == VK_NULL_HANDLE
-                || m_smaaBlendWeightImage == VK_NULL_HANDLE || m_smaaBlendWeightImageView == VK_NULL_HANDLE || m_smaaBlendWeightFramebuffer == VK_NULL_HANDLE
-                || m_postSmaaEdgePipeline == VK_NULL_HANDLE || m_postSmaaBlendWeightPipeline == VK_NULL_HANDLE || m_postSmaaNeighborhoodPipeline == VK_NULL_HANDLE) {
+            const bool fusedResolve = SmaaResolveMode(sourceExtent, m_swapChainExtent) != 0;
+            if (!m_smaaEdgeImage || !m_smaaEdgeImageView || !m_smaaEdgeFramebuffer
+                || !m_postSmaaEdgePipeline || !m_postSmaaNeighborhoodPipeline) {
                 return false;
             }
 
             VkDescriptorSet edgeDescriptorSet = AllocatePostDescriptorSet(postSourceView, VK_NULL_HANDLE);
-            if (edgeDescriptorSet == VK_NULL_HANDLE || !BeginFullscreenPostRenderPass(m_renderPass, m_smaaEdgeFramebuffer, m_sceneExtent)) {
+            if (edgeDescriptorSet == VK_NULL_HANDLE || !BeginFullscreenPostRenderPass(m_intermediatePass, m_smaaEdgeFramebuffer, m_sceneExtent)) {
                 return false;
             }
+            constants.alphaRef = m_zoomDetail;
             DrawFullscreenPostPass(m_postSmaaEdgePipeline, edgeDescriptorSet, constants);
             vkCmdEndRenderPass(commandBuffer);
+            EndGpuPass(GpuPass::SmaaEdge);
 
             if (!TransitionImage(
                     m_smaaEdgeImage,
@@ -6094,23 +6332,29 @@ public:
                 return false;
             }
 
-            VkDescriptorSet blendDescriptorSet = AllocatePostDescriptorSet(m_smaaEdgeImageView, VK_NULL_HANDLE);
-            if (blendDescriptorSet == VK_NULL_HANDLE || !BeginFullscreenPostRenderPass(m_renderPass, m_smaaBlendWeightFramebuffer, m_sceneExtent)) {
-                return false;
-            }
-            DrawFullscreenPostPass(m_postSmaaBlendWeightPipeline, blendDescriptorSet, constants);
-            vkCmdEndRenderPass(commandBuffer);
+            // Scaled output must still interpolate the precomputed weights.
+            if (!fusedResolve) {
+                if (!m_smaaBlendWeightImage || !m_smaaBlendWeightImageView || !m_smaaBlendWeightFramebuffer
+                    || !m_postSmaaBlendWeightPipeline) return false;
+                VkDescriptorSet blendDescriptorSet = AllocatePostDescriptorSet(m_smaaEdgeImageView, VK_NULL_HANDLE);
+                if (blendDescriptorSet == VK_NULL_HANDLE || !BeginFullscreenPostRenderPass(m_intermediatePass, m_smaaBlendWeightFramebuffer, m_sceneExtent)) {
+                    return false;
+                }
+                DrawFullscreenPostPass(m_postSmaaBlendWeightPipeline, blendDescriptorSet, constants);
+                vkCmdEndRenderPass(commandBuffer);
 
-            if (!TransitionImage(
-                    m_smaaBlendWeightImage,
-                    VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL,
-                    VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL,
-                    VK_ACCESS_SHADER_READ_BIT,
-                    VK_PIPELINE_STAGE_FRAGMENT_SHADER_BIT)) {
-                return false;
+                if (!TransitionImage(
+                        m_smaaBlendWeightImage,
+                        VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL,
+                        VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL,
+                        VK_ACCESS_SHADER_READ_BIT,
+                        VK_PIPELINE_STAGE_FRAGMENT_SHADER_BIT)) {
+                    return false;
+                }
             }
-
-            VkDescriptorSet neighborhoodDescriptorSet = AllocatePostDescriptorSet(postSourceView, m_smaaBlendWeightImageView);
+            EndGpuPass(GpuPass::SmaaWeights);
+            VkDescriptorSet neighborhoodDescriptorSet = AllocatePostDescriptorSet(postSourceView,
+                fusedResolve ? m_smaaEdgeImageView : m_smaaBlendWeightImageView);
             if (neighborhoodDescriptorSet == VK_NULL_HANDLE || !BeginFullscreenPostRenderPass(m_overlayRenderPass, m_framebuffers[m_currentImageIndex], m_swapChainExtent)) {
                 return false;
             }
@@ -6123,6 +6367,7 @@ public:
             DrawFullscreenPostPass(m_postPipeline, postDescriptorSet, constants);
         }
 
+        EndGpuPass(GpuPass::Resolve);
         m_renderPassActive = true;
         m_overlayPassPrepared = true;
         return true;
@@ -6217,6 +6462,18 @@ public:
     bool UpdateTextureResource(CTexture* texture, int x, int y, int w, int h,
         const unsigned int* data, bool skipColorKey, int pitch) override
     {
+        return UpdateRegion(texture, x, y, w, h, data, skipColorKey, pitch, nullptr);
+    }
+
+    bool UpdateMapTextureResource(CTexture* texture, int w, int h, const unsigned* data,
+        bool skipColorKey, const std::vector<unsigned>& mips) override
+    {
+        return UpdateRegion(texture, 0, 0, w, h, data, skipColorKey, w * sizeof(unsigned), &mips);
+    }
+
+    bool UpdateRegion(CTexture* texture, int x, int y, int w, int h, const unsigned* data,
+        bool skipColorKey, int pitch, const std::vector<unsigned>* prepared)
+    {
         VulkanTextureHandle* textureHandle = GetVulkanTextureHandle(texture);
         if (!textureHandle || !data || x < 0 || y < 0 || w <= 0 || h <= 0) {
             return false;
@@ -6233,6 +6490,7 @@ public:
             return false;
         }
 
+        if (!BeginPendingTransfers()) return false;
         const bool immediate = !m_frameBegun || m_renderPassActive;
         if (immediate && g_vulkanPerfStats.immediateDetailedLogs < 16) {
             const char* textureName = (texture && texture->m_texName[0] != '\0') ? texture->m_texName : "(unnamed)";
@@ -6251,7 +6509,7 @@ public:
         }
 
         const char* textureName = (texture && texture->m_texName[0] != '\0') ? texture->m_texName : nullptr;
-        if (!UploadTextureRegion(textureHandle, x, y, w, h, data, skipColorKey, pitch, immediate, textureName)) {
+        if (!UploadTextureRegion(textureHandle, x, y, w, h, data, skipColorKey, pitch, immediate, textureName, prepared)) {
 #if RO_LOG_VULKAN_STATS
             DbgError("[Render][Vulkan] UploadTextureRegion failed tex=%p update=%d,%d %dx%d immediate=%d frameBegun=%d renderPass=%d hr=%d\n",
                 static_cast<void*>(texture),
@@ -6470,6 +6728,23 @@ private:
         VkPipeline pipeline;
     };
 
+    bool SupportsFragmentQuads() const
+    {
+        if (!m_instanceSupportsSubgroups) return false;
+        const auto getProperties = reinterpret_cast<PFN_vkGetPhysicalDeviceProperties2>(
+            vkGetInstanceProcAddr(m_instance, "vkGetPhysicalDeviceProperties2"));
+        if (!getProperties) return false;
+        VkPhysicalDeviceSubgroupProperties subgroup{};
+        subgroup.sType = VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_SUBGROUP_PROPERTIES;
+        VkPhysicalDeviceProperties2 props{};
+        props.sType = VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_PROPERTIES_2;
+        props.pNext = &subgroup;
+        getProperties(m_physicalDevice, &props);
+        return props.properties.apiVersion >= VK_API_VERSION_1_1 &&
+            (subgroup.supportedStages & VK_SHADER_STAGE_FRAGMENT_BIT) &&
+            (subgroup.supportedOperations & VK_SUBGROUP_FEATURE_QUAD_BIT);
+    }
+
     bool CreatePipelineResources()
     {
         if (m_device == VK_NULL_HANDLE) {
@@ -6512,11 +6787,13 @@ private:
         descriptorPoolInfo.poolSizeCount = static_cast<uint32_t>(std::size(poolSizes));
         descriptorPoolInfo.pPoolSizes = poolSizes;
         descriptorPoolInfo.maxSets = 8192;
-        result = vkCreateDescriptorPool(m_device, &descriptorPoolInfo, nullptr, &m_descriptorPool);
-        if (result != VK_SUCCESS) {
-            m_bootstrap.initHr = static_cast<int>(result);
-            DestroyPipelineResources();
-            return false;
+        for (auto& frame : m_frames) {
+            result = vkCreateDescriptorPool(m_device, &descriptorPoolInfo, nullptr, &frame.descriptors);
+            if (result != VK_SUCCESS) {
+                m_bootstrap.initHr = static_cast<int>(result);
+                DestroyPipelineResources();
+                return false;
+            }
         }
 
         VkSamplerCreateInfo samplerInfo{};
@@ -6595,10 +6872,22 @@ private:
         VulkanPostShaderProgram postFxaaProgram{};
         VulkanPostShaderProgram postSmaaProgram{};
         if (!GetVulkanPostShaderProgram(AntiAliasingMode::FXAA, &postFxaaProgram)
-            || !GetVulkanPostShaderProgram(AntiAliasingMode::SMAA, &postSmaaProgram)
-            || !CreateShaderModuleFromBytes(postFxaaProgram.vertexBytes, postFxaaProgram.vertexByteCount, &m_postVertexShaderModule)
+            || !GetVulkanPostShaderProgram(AntiAliasingMode::SMAA, &postSmaaProgram)) {
+            DestroyPipelineResources();
+            return false;
+        }
+        const uint8_t* screenBytes = kVulkanPostSsaoPsSpirv;
+        size_t screenSize = kVulkanPostSsaoPsSpirvSize;
+        if (SupportsFragmentQuads()) {
+            postSmaaProgram.fragmentBytes = kQuadEdge;
+            postSmaaProgram.fragmentByteCount = sizeof(kQuadEdge);
+            screenBytes = kQuadScreen;
+            screenSize = sizeof(kQuadScreen);
+            DbgLog("[Render] Vulkan fullscreen quad sampling enabled.\n");
+        }
+        if (!CreateShaderModuleFromBytes(postFxaaProgram.vertexBytes, postFxaaProgram.vertexByteCount, &m_postVertexShaderModule)
             || !CreateShaderModuleFromBytes(postFxaaProgram.fragmentBytes, postFxaaProgram.fragmentByteCount, &m_postFxaaFragmentShaderModule)
-            || !CreateShaderModuleFromBytes(kVulkanPostSsaoPsSpirv, kVulkanPostSsaoPsSpirvSize, &m_postSsaoFragmentShaderModule)
+            || !CreateShaderModuleFromBytes(screenBytes, screenSize, &m_postSsaoFragmentShaderModule)
             || !CreateShaderModuleFromBytes(postSmaaProgram.fragmentBytes, postSmaaProgram.fragmentByteCount, &m_postSmaaEdgeFragmentShaderModule)
             || !CreateShaderModuleFromBytes(kVulkanPostSmaaBlendWeightPsSpirv, kVulkanPostSmaaBlendWeightPsSpirvSize, &m_postSmaaBlendWeightFragmentShaderModule)
             || !CreateShaderModuleFromBytes(kVulkanPostSmaaNeighborhoodPsSpirv, kVulkanPostSmaaNeighborhoodPsSpirvSize, &m_postSmaaNeighborhoodFragmentShaderModule)) {
@@ -6628,7 +6917,9 @@ private:
         VkPushConstantRange postPushConstantRange{};
         postPushConstantRange.stageFlags = VK_SHADER_STAGE_FRAGMENT_BIT;
         postPushConstantRange.offset = 0;
-        postPushConstantRange.size = static_cast<uint32_t>(sizeof(ModernDrawConstants));
+        static_assert(sizeof(ModernDrawConstants) == 48 && sizeof(m_actorTiles) == 64,
+            "Match the Vulkan screen shader layout within the 128-byte push constant guarantee");
+        postPushConstantRange.size = sizeof(ModernDrawConstants) + sizeof(m_actorTiles);
 
         VkPipelineLayoutCreateInfo postLayoutInfo{};
         postLayoutInfo.sType = VK_STRUCTURE_TYPE_PIPELINE_LAYOUT_CREATE_INFO;
@@ -6702,9 +6993,9 @@ private:
             vkDestroySampler(m_device, m_postSampler, nullptr);
             m_postSampler = VK_NULL_HANDLE;
         }
-        if (m_device != VK_NULL_HANDLE && m_descriptorPool != VK_NULL_HANDLE) {
-            vkDestroyDescriptorPool(m_device, m_descriptorPool, nullptr);
-            m_descriptorPool = VK_NULL_HANDLE;
+        for (auto& frame : m_frames) {
+            if (frame.descriptors) vkDestroyDescriptorPool(m_device, frame.descriptors, nullptr);
+            frame.descriptors = VK_NULL_HANDLE;
         }
         if (m_device != VK_NULL_HANDLE && m_postDescriptorSetLayout != VK_NULL_HANDLE) {
             vkDestroyDescriptorSetLayout(m_device, m_postDescriptorSetLayout, nullptr);
@@ -6758,7 +7049,7 @@ private:
     }
 
     bool CreatePostPipeline(VkRenderPass renderPass, VkShaderModule fragmentShaderModule,
-        const char* fragmentEntryPoint, VkPipeline* outPipeline)
+        const char* fragmentEntryPoint, VkPipeline* outPipeline, const uint32_t* specializationValue = nullptr)
     {
         if (!fragmentEntryPoint || !outPipeline || renderPass == VK_NULL_HANDLE || m_device == VK_NULL_HANDLE || m_postPipelineLayout == VK_NULL_HANDLE
             || m_postVertexShaderModule == VK_NULL_HANDLE || fragmentShaderModule == VK_NULL_HANDLE) {
@@ -6839,6 +7130,9 @@ private:
         shaderStages[1].stage = VK_SHADER_STAGE_FRAGMENT_BIT;
         shaderStages[1].module = fragmentShaderModule;
         shaderStages[1].pName = fragmentEntryPoint;
+        const VkSpecializationMapEntry entry{0, 0, sizeof(uint32_t)};
+        const VkSpecializationInfo specialization{1, &entry, sizeof(uint32_t), specializationValue};
+        if (specializationValue) shaderStages[1].pSpecializationInfo = &specialization;
 
         VkGraphicsPipelineCreateInfo pipelineInfo{};
         pipelineInfo.sType = VK_STRUCTURE_TYPE_GRAPHICS_PIPELINE_CREATE_INFO;
@@ -7248,15 +7542,21 @@ private:
     }
 
     // A weak cursor keeps an empty cache from retaining device memory.
-    std::weak_ptr<BillboardMemoryPage> m_billboardPage;
-    unsigned m_billboardPages = 0, m_billboardImages = 0;
+    struct TexturePool {
+        std::weak_ptr<TextureMemoryPage> current;
+        unsigned pages = 0, images = 0;
+    };
+    TexturePool m_billboards, m_mapTextures;
 
-    bool BindBillboardMemory(VulkanTextureHandle& texture, const VkMemoryRequirements& req,
+    bool BindTexturePage(bool map, VulkanTextureHandle& texture, const VkMemoryRequirements& req,
                              VkMemoryAllocateInfo alloc)
     {
-        constexpr VkDeviceSize pageSize = 2u << 20;
+        // Map mip chains are larger and live across map transitions. Keep
+        // their ranges separate from evictable animation frames.
+        auto& pool = map ? m_mapTextures : m_billboards;
+        const VkDeviceSize pageSize = (map ? 8u : 2u) << 20;
         if (!req.alignment || !req.size || req.size > pageSize / 2) return false;
-        auto page = m_billboardPage.lock();
+        auto page = pool.current.lock();
         VkDeviceSize offset = 0;
         if (page && page->device == m_device && page->type == alloc.memoryTypeIndex) {
             offset = (page->next + req.alignment - 1) & ~(req.alignment - 1);
@@ -7266,7 +7566,7 @@ private:
         }
         if (!page) {
             try {
-                page = std::make_shared<BillboardMemoryPage>(m_device, alloc.memoryTypeIndex);
+                page = std::make_shared<TextureMemoryPage>(m_device, alloc.memoryTypeIndex);
             } catch (const std::bad_alloc&) {
                 return false;
             }
@@ -7275,16 +7575,16 @@ private:
             if (vkAllocateMemory(m_device, &alloc, nullptr, &memory) != VK_SUCCESS) return false;
             page->memory = memory;
             offset = 0;
-            ++m_billboardPages;
+            ++pool.pages;
         }
         if (vkBindImageMemory(m_device, texture.m_image, page->memory, offset) != VK_SUCCESS)
             return false;
         page->next = offset + req.size;
         texture.m_page = page;
-        m_billboardPage = page;
-        ++m_billboardImages;
-        if ((m_billboardImages == 1 || m_billboardImages % 64 == 0) && DebugLogEnabled(DebugLogPerformance))
-            DbgAlways("[BillboardMemoryPerf] images=%u pages=%u\n", m_billboardImages, m_billboardPages);
+        pool.current = page;
+        ++pool.images;
+        if ((pool.images == 1 || pool.images % 64 == 0) && DebugLogEnabled(DebugLogPerformance))
+            DbgAlways("[%sMemoryPerf] images=%u pages=%u\n", map ? "Map" : "Billboard", pool.images, pool.pages);
         return true;
     }
 
@@ -7328,7 +7628,7 @@ private:
             return nullptr;
         }
 
-        if (!billboard || !BindBillboardMemory(*textureHandle, memoryRequirements, allocInfo)) {
+        if (!(billboard || mipmaps) || !BindTexturePage(mipmaps, *textureHandle, memoryRequirements, allocInfo)) {
             result = vkAllocateMemory(m_device, &allocInfo, nullptr, &textureHandle->m_memory);
             if (result != VK_SUCCESS) {
                 m_bootstrap.initHr = static_cast<int>(result);
@@ -7378,15 +7678,15 @@ private:
 
         *outCommandBuffer = VK_NULL_HANDLE;
         g_vulkanPerfStats.immediateCommandBuffers += 1;
-        if (!m_frameBegun && m_inFlightFence != VK_NULL_HANDLE) {
+        if (!m_frameBegun && Frame().fence != VK_NULL_HANDLE) {
             const double frameFenceWaitStartMs = VulkanNowMs();
-            VkResult result = vkWaitForFences(m_device, 1, &m_inFlightFence, VK_TRUE, UINT64_MAX);
+            VkResult result = vkWaitForFences(m_device, 1, &Frame().fence, VK_TRUE, UINT64_MAX);
             g_vulkanPerfStats.immediateFrameFenceWaitMs += VulkanNowMs() - frameFenceWaitStartMs;
             if (result != VK_SUCCESS) {
                 m_bootstrap.initHr = static_cast<int>(result);
                 return false;
             }
-            ReleasePendingTransferResources();
+            ReleasePendingTransferResources(Frame());
         }
 
         return AllocateImmediateCommands(outCommandBuffer);
@@ -7469,6 +7769,7 @@ private:
             if (!FinishImmediateCommands(submitted, VK_SUCCESS)) return false;
             ResetUploadPageCursors(m_submittedMapPages);
         }
+        if (!deferWait) m_newMapUploads = false;
         if (m_mapUploadCount) ++g_vulkanPerfStats.mapBatches;
         m_mapBatchBytes = 0;
         m_mapUploadCount = 0;
@@ -7489,6 +7790,7 @@ private:
     void DiscardPendingImmediateUploadBatch()
     {
         // Shutdown has already waited for the device to become idle.
+        m_newMapUploads = false;
         m_mapBatchBytes = 0;
         if (m_submittedUploads != VK_NULL_HANDLE) {
             vkFreeCommandBuffers(m_device, m_immediateCommandPool, 1, &m_submittedUploads);
@@ -7505,7 +7807,7 @@ private:
         m_pendingImmediateUploadCommandBuffer = VK_NULL_HANDLE;
     }
 
-    bool BeginOrReuseImmediateUploadBatch(VkCommandBuffer* outCommandBuffer)
+    bool BeginOrReuseImmediateUploadBatch(VkCommandBuffer* outCommandBuffer, bool newMapImage)
     {
         if (!outCommandBuffer) {
             return false;
@@ -7516,9 +7818,11 @@ private:
             return true;
         }
 
-        if (m_submittedUploads != VK_NULL_HANDLE) {
-            // The first batch retired the previous frame. Do not release
-            // staging resources or reset page cursors until the final flush.
+        // New images and the two map staging banks are independent of
+        // the in-flight frame. Preserve its deferred releases until the
+        // normal frame fence. The transfer fence still protects bank reuse.
+        if (m_submittedUploads != VK_NULL_HANDLE || newMapImage) {
+            if (!m_submittedUploads) m_newMapUploads = newMapImage;
             ++g_vulkanPerfStats.immediateCommandBuffers;
             if (!AllocateImmediateCommands(&m_pendingImmediateUploadCommandBuffer)) return false;
         } else if (!BeginImmediateCommandBuffer(&m_pendingImmediateUploadCommandBuffer)) {
@@ -7579,7 +7883,8 @@ private:
     }
 
     bool UploadTextureRegion(VulkanTextureHandle* textureHandle, int x, int y, int w, int h,
-        const unsigned int* data, bool skipColorKey, int pitch, bool immediate, const char* textureName)
+        const unsigned int* data, bool skipColorKey, int pitch, bool immediate, const char* textureName,
+        const std::vector<unsigned>* prepared = nullptr)
     {
         const double uploadStartMs = VulkanNowMs();
         if (!textureHandle || !data || w <= 0 || h <= 0) {
@@ -7589,12 +7894,16 @@ private:
         const UINT srcPitch = static_cast<UINT>(pitch > 0 ? pitch : w * static_cast<int>(sizeof(unsigned int)));
 
         const VkDeviceSize baseSize = VkDeviceSize(w) * h * sizeof(unsigned);
-        std::vector<unsigned> mips;
+        std::vector<unsigned> generated;
         if (textureHandle->levels > 1) {
             if (x || y || unsigned(w) != textureHandle->m_width || unsigned(h) != textureHandle->m_height)
                 return false;
-            mips = ro::mips::build(data, w, h, srcPitch / sizeof(unsigned), !skipColorKey);
+            if (!prepared || prepared->size() != ro::mips::pixelCount(w, h)) {
+                generated = ro::mips::build(data, w, h, srcPitch / sizeof(unsigned), !skipColorKey);
+                prepared = &generated;
+            }
         }
+        const auto& mips = textureHandle->levels > 1 ? *prepared : generated;
         const VkDeviceSize uploadSize = baseSize + mips.size() * sizeof(unsigned);
         VkBuffer stagingBuffer = VK_NULL_HANDLE;
         VkDeviceMemory stagingMemory = VK_NULL_HANDLE;
@@ -7620,18 +7929,27 @@ private:
             && !m_renderPassActive
             && (isLightmapAtlasUpload || isCachedFileTextureUpload || isBillboardUpload || isGeneratedWorldUpload);
         const bool mapBatch = batchedImmediate && (isCachedFileTextureUpload || isLightmapAtlasUpload);
+        const bool newMapImage = mapBatch && textureHandle->m_layout == VK_IMAGE_LAYOUT_UNDEFINED;
+        // An update to a live texture must take the original frame wait.
+        // Drain independent uploads before allocating its staging slice.
+        if (m_newMapUploads && !newMapImage && !FlushPendingImmediateUploadBatch()) return false;
         // Keep two bounded banks. Submit by bytes as well as by texture count
         // so a few upscaled images cannot exhaust staging for an entire map.
         constexpr VkDeviceSize MiB = 1024 * 1024;
-        if (mapBatch && m_mapBatchBytes && m_mapBatchBytes + uploadSize > 8 * MiB &&
+        constexpr unsigned batchLimit = 64;
+        constexpr VkDeviceSize mapAlignment = 64;
+        constexpr VkDeviceSize batchBytes = 8 * MiB;
+        if (mapBatch && m_mapBatchBytes && m_mapBatchBytes + uploadSize > batchBytes &&
             !FlushPendingImmediateUploadBatch(true)) return false;
-        const VkDeviceSize pageSize = (mapBatch ? 4 : 2) * MiB;
+        // A whole batch fits in one page, including alignment between mip
+        // chains. Otherwise the last chain can spill into a dedicated buffer.
+        const VkDeviceSize pageSize = mapBatch ? batchBytes + batchLimit * mapAlignment : 2 * MiB;
         VkDeviceSize offset = 0;
         void* mapped = nullptr;
         const bool pooled = uploadSize <= pageSize &&
-            AllocateUploadSlice(mapBatch ? m_recordingMapPages : m_textureUploadPages,
-                uploadSize, 4, pageSize, VK_BUFFER_USAGE_TRANSFER_SRC_BIT, &mapped,
-                &stagingBuffer, &offset, mapBatch ? 3 : 4);
+            AllocateUploadSlice(mapBatch ? m_recordingMapPages : Frame().texturePages,
+                uploadSize, mapBatch ? mapAlignment : 4, pageSize, VK_BUFFER_USAGE_TRANSFER_SRC_BIT, &mapped,
+                &stagingBuffer, &offset, mapBatch ? 1 : 4);
         if (mapBatch) {
             if (pooled) ++g_vulkanPerfStats.mapSlices;
             else ++g_vulkanPerfStats.mapDedicated;
@@ -7655,28 +7973,38 @@ private:
             return false;
         }
 
-        // Tightly packed, already keyed pixels can be copied in one operation.
-        if (srcPitch == size_t(w) * sizeof(unsigned int)) {
-            if (skipColorKey) std::memcpy(mapped, data, static_cast<size_t>(baseSize));
-            else ro::texture::copyKeyed(static_cast<unsigned*>(mapped), data, size_t(w) * h);
-        } else for (int row = 0; row < h; ++row) {
-            const auto* srcRow = reinterpret_cast<const unsigned int*>(reinterpret_cast<const unsigned char*>(data) + static_cast<size_t>(row) * srcPitch);
-            auto* dstRow = static_cast<unsigned int*>(mapped) + static_cast<size_t>(row) * w;
-            if (skipColorKey) {
-                std::memcpy(dstRow, srcRow, static_cast<size_t>(w) * sizeof(unsigned int));
-            } else {
-                ro::texture::copyKeyed(dstRow, srcRow, w);
+        // A map upload owns an exclusive, coherent staging slice. Copy
+        // disjoint ranges directly, then join before recording GPU commands.
+        if (mapBatch && pooled && uploadSize >= 512 * 1024 && srcPitch == size_t(w) * sizeof(unsigned)) {
+            auto* dst = static_cast<unsigned*>(mapped);
+            const int count = int(baseSize / sizeof(unsigned));
+            ro::WorkerPool::instance().rows(count + int(mips.size()), 32768, [&](int first, int last) {
+                ro::texture::copyMapRange(dst, data, count, mips.data(), skipColorKey, first, last);
+            });
+        } else {
+            // Tightly packed, already keyed pixels can be copied in one operation.
+            if (srcPitch == size_t(w) * sizeof(unsigned int)) {
+                if (skipColorKey) std::memcpy(mapped, data, static_cast<size_t>(baseSize));
+                else ro::texture::copyKeyed(static_cast<unsigned*>(mapped), data, size_t(w) * h);
+            } else for (int row = 0; row < h; ++row) {
+                const auto* srcRow = reinterpret_cast<const unsigned int*>(reinterpret_cast<const unsigned char*>(data) + static_cast<size_t>(row) * srcPitch);
+                auto* dstRow = static_cast<unsigned int*>(mapped) + static_cast<size_t>(row) * w;
+                if (skipColorKey) {
+                    std::memcpy(dstRow, srcRow, static_cast<size_t>(w) * sizeof(unsigned int));
+                } else {
+                    ro::texture::copyKeyed(dstRow, srcRow, w);
+                }
             }
+            if (!mips.empty())
+                std::memcpy(static_cast<unsigned char*>(mapped) + baseSize, mips.data(), uploadSize - baseSize);
         }
-        if (!mips.empty())
-            std::memcpy(static_cast<unsigned char*>(mapped) + baseSize, mips.data(), uploadSize - baseSize);
         if (!pooled) vkUnmapMemory(m_device, stagingMemory);
         g_vulkanPerfStats.textureMapCopyMs += VulkanNowMs() - mapCopyStartMs;
 
         VkCommandBuffer commandBuffer = immediate ? VK_NULL_HANDLE : GetCurrentCommandBuffer();
         if (immediate) {
             const bool beganImmediate = batchedImmediate
-                ? BeginOrReuseImmediateUploadBatch(&commandBuffer)
+                ? BeginOrReuseImmediateUploadBatch(&commandBuffer, newMapImage)
                 : BeginImmediateCommandBuffer(&commandBuffer);
             if (!beganImmediate) {
                 if (!pooled) {
@@ -7773,14 +8101,16 @@ private:
         }
 
         if (!pooled) {
-            m_pendingReleaseBuffers.push_back(stagingBuffer);
-            m_pendingReleaseMemory.push_back(stagingMemory);
+            Frame().releaseBuffers.push_back(stagingBuffer);
+            Frame().releaseMemory.push_back(stagingMemory);
         }
         // Start large map bursts while the CPU decodes subsequent textures.
         // Leave small batches and sprite-only uploads on the original path.
         if (mapBatch) {
             m_mapBatchBytes += uploadSize;
-            if (++m_mapUploadCount >= 64 && !FlushPendingImmediateUploadBatch(true)) return false;
+            // The loading frame already flushes the tail. Keep the rest
+            // of the page available until the next image would overflow it.
+            if (++m_mapUploadCount >= batchLimit && !FlushPendingImmediateUploadBatch(true)) return false;
         }
         g_vulkanPerfStats.textureUploads += 1;
         g_vulkanPerfStats.textureUploadMs += VulkanNowMs() - uploadStartMs;
@@ -7807,7 +8137,8 @@ private:
         const VkSamplerAddressMode address = stage0.address == D3DTADDRESS_CLAMP
             ? VK_SAMPLER_ADDRESS_MODE_CLAMP_TO_EDGE : VK_SAMPLER_ADDRESS_MODE_REPEAT;
         // Min/mag share a filter. Each of the three effective choices is binary.
-        const unsigned key = (mipmapped ? 8u : 0u) | (pointSample ? 1u : 0u)
+        const unsigned step = mipmapped ? ro::zoom::bucket(m_zoomDetail) : 0;
+        const unsigned key = (step << 4) | (mipmapped ? 8u : 0u) | (pointSample ? 1u : 0u)
             | (mipmapMode == VK_SAMPLER_MIPMAP_MODE_LINEAR ? 2u : 0u)
             | (address == VK_SAMPLER_ADDRESS_MODE_CLAMP_TO_EDGE ? 4u : 0u);
         if (m_samplerCache[key] != VK_NULL_HANDLE) return m_samplerCache[key];
@@ -7828,7 +8159,7 @@ private:
             const auto& prefs = GetCachedGraphicsSettings();
             samplerInfo.maxLod = VK_LOD_CLAMP_NONE;
             samplerInfo.mipmapMode = VK_SAMPLER_MIPMAP_MODE_LINEAR;
-            samplerInfo.mipLodBias = (1 - prefs.mapSharpness) * 0.45f;
+            samplerInfo.mipLodBias = ro::zoom::bias(prefs.mapSharpness, step);
             if (!pointSample && m_samplerAnisotropySupported && prefs.anisotropicLevel > 1) {
                 samplerInfo.anisotropyEnable = VK_TRUE;
                 samplerInfo.maxAnisotropy = (std::min)(m_maxSamplerAnisotropy, float(prefs.anisotropicLevel));
@@ -7846,13 +8177,13 @@ private:
 
     VkDescriptorSet AllocateTextureDescriptorSet()
     {
-        if (m_device == VK_NULL_HANDLE || m_descriptorPool == VK_NULL_HANDLE || m_descriptorSetLayout == VK_NULL_HANDLE) {
+        if (m_device == VK_NULL_HANDLE || Frame().descriptors == VK_NULL_HANDLE || m_descriptorSetLayout == VK_NULL_HANDLE) {
             return VK_NULL_HANDLE;
         }
 
         VkDescriptorSetAllocateInfo allocInfo{};
         allocInfo.sType = VK_STRUCTURE_TYPE_DESCRIPTOR_SET_ALLOCATE_INFO;
-        allocInfo.descriptorPool = m_descriptorPool;
+        allocInfo.descriptorPool = Frame().descriptors;
         allocInfo.descriptorSetCount = 1;
         allocInfo.pSetLayouts = &m_descriptorSetLayout;
 
@@ -7941,7 +8272,7 @@ private:
 
     VkDescriptorSet AllocatePostDescriptorSet(VkImageView texture0View, VkImageView texture1View, bool texture1IsDepth = false)
     {
-        if (texture0View == VK_NULL_HANDLE || m_device == VK_NULL_HANDLE || m_descriptorPool == VK_NULL_HANDLE
+        if (texture0View == VK_NULL_HANDLE || m_device == VK_NULL_HANDLE || Frame().descriptors == VK_NULL_HANDLE
             || m_postDescriptorSetLayout == VK_NULL_HANDLE || m_postSampler == VK_NULL_HANDLE) {
             return VK_NULL_HANDLE;
         }
@@ -7951,7 +8282,7 @@ private:
 
         VkDescriptorSetAllocateInfo allocInfo{};
         allocInfo.sType = VK_STRUCTURE_TYPE_DESCRIPTOR_SET_ALLOCATE_INFO;
-        allocInfo.descriptorPool = m_descriptorPool;
+        allocInfo.descriptorPool = Frame().descriptors;
         allocInfo.descriptorSetCount = 1;
         allocInfo.pSetLayouts = &m_postDescriptorSetLayout;
 
@@ -8041,7 +8372,7 @@ private:
         }
 
         if (texture->m_backendTextureObject) {
-            m_pendingReleaseTextures.push_back(static_cast<VulkanTextureHandle*>(texture->m_backendTextureObject));
+            Frame().releaseTextures.push_back(static_cast<VulkanTextureHandle*>(texture->m_backendTextureObject));
             texture->m_backendTextureObject = nullptr;
         }
 
@@ -8165,9 +8496,14 @@ private:
         VkMemoryAllocateInfo allocInfo{};
         allocInfo.sType = VK_STRUCTURE_TYPE_MEMORY_ALLOCATE_INFO;
         allocInfo.allocationSize = memoryRequirements.size;
-        allocInfo.memoryTypeIndex = FindMemoryType(
-            memoryRequirements.memoryTypeBits,
-            VK_MEMORY_PROPERTY_HOST_VISIBLE_BIT | VK_MEMORY_PROPERTY_HOST_COHERENT_BIT);
+        constexpr auto host = VK_MEMORY_PROPERTY_HOST_VISIBLE_BIT | VK_MEMORY_PROPERTY_HOST_COHERENT_BIT;
+        // The large, reused transfer buffers receive both mip chains and
+        // keyed pixels. Prefer normal CPU memory when the driver offers it.
+        allocInfo.memoryTypeIndex = usage == VK_BUFFER_USAGE_TRANSFER_SRC_BIT
+            ? FindMemoryType(memoryRequirements.memoryTypeBits, host | VK_MEMORY_PROPERTY_HOST_CACHED_BIT)
+            : kInvalidQueueFamilyIndex;
+        if (allocInfo.memoryTypeIndex == kInvalidQueueFamilyIndex)
+            allocInfo.memoryTypeIndex = FindMemoryType(memoryRequirements.memoryTypeBits, host);
         if (allocInfo.memoryTypeIndex == kInvalidQueueFamilyIndex) {
             vkDestroyBuffer(m_device, *outBuffer, nullptr);
             *outBuffer = VK_NULL_HANDLE;
@@ -8288,7 +8624,7 @@ private:
     bool AllocateVertexBufferSlice(VkDeviceSize requiredSize, void** outMapped, VkBuffer* outBuffer, VkDeviceSize* outOffset)
     {
         return AllocateUploadSlice(
-            m_vertexUploadPages,
+            Frame().vertexPages,
             requiredSize,
             16,
             4u * 1024u * 1024u,
@@ -8301,7 +8637,7 @@ private:
     bool AllocateIndexBufferSlice(VkDeviceSize requiredSize, void** outMapped, VkBuffer* outBuffer, VkDeviceSize* outOffset)
     {
         return AllocateUploadSlice(
-            m_indexUploadPages,
+            Frame().indexPages,
             requiredSize,
             4,
             512u * 1024u,
@@ -8347,6 +8683,25 @@ private:
         VkPipeline pipeline = GetPipelineState(isLightmap, topology, sceneAlpha);
         if (pipeline == VK_NULL_HANDLE) {
             return;
+        }
+
+        if (sceneAlpha == SceneAlpha::MarkActor && m_ssaoMaskActive) {
+            // Transformed coordinates are in logical render pixels before the
+            // upload and vertex shader Y flips cancel each other.
+            if (isLightmap) {
+                m_actorTiles.rows.fill(0xffffffffu);
+            } else {
+                const auto* v = static_cast<const tlvertex3d*>(vertices);
+                float left = v[0].x, right = left, top = v[0].y, bottom = top;
+                for (DWORD i = 1; i < vertexCount; ++i) {
+                    left = (std::min)(left, v[i].x);
+                    right = (std::max)(right, v[i].x);
+                    top = (std::min)(top, v[i].y);
+                    bottom = (std::max)(bottom, v[i].y);
+                }
+                m_actorTiles.include(left, top, right, bottom, m_renderWidth, m_renderHeight,
+                    m_sceneExtent.width, m_sceneExtent.height);
+            }
         }
 
         const size_t vertexStride = isLightmap ? sizeof(lmtlvertex3d) : sizeof(tlvertex3d);
@@ -8529,6 +8884,13 @@ private:
         appInfo.pEngineName = "OpenMidgard";
         appInfo.engineVersion = VK_MAKE_API_VERSION(0, 1, 0, 0);
         appInfo.apiVersion = VK_API_VERSION_1_0;
+        // Quad operations require Vulkan 1.1 at both loader and device level.
+        const auto enumerate = reinterpret_cast<PFN_vkEnumerateInstanceVersion>(
+            vkGetInstanceProcAddr(nullptr, "vkEnumerateInstanceVersion"));
+        uint32_t version = 0;
+        if (enumerate && enumerate(&version) == VK_SUCCESS && version >= VK_API_VERSION_1_1)
+            appInfo.apiVersion = VK_API_VERSION_1_1;
+        m_instanceSupportsSubgroups = appInfo.apiVersion >= VK_API_VERSION_1_1;
 
         VkInstanceCreateInfo createInfo{};
         createInfo.sType = VK_STRUCTURE_TYPE_INSTANCE_CREATE_INFO;
@@ -8631,7 +8993,8 @@ private:
             uint32_t graphicsIndex = kInvalidQueueFamilyIndex;
             uint32_t presentIndex = kInvalidQueueFamilyIndex;
             bool portabilitySubset = false;
-            if (IsPhysicalDeviceSuitable(device, &graphicsIndex, &presentIndex, portabilitySubset)) {
+            bool relaxedLayout = false;
+            if (IsPhysicalDeviceSuitable(device, &graphicsIndex, &presentIndex, portabilitySubset, relaxedLayout)) {
                 VkPhysicalDeviceProperties properties{};
                 vkGetPhysicalDeviceProperties(device, &properties);
 
@@ -8658,6 +9021,7 @@ private:
                     bestScore = score;
                     bestDevice = device;
                     m_portabilitySubset = portabilitySubset;
+                    m_relaxedLayout = relaxedLayout;
                     bestGraphicsIndex = graphicsIndex;
                     bestPresentIndex = presentIndex;
                     bestProperties = properties;
@@ -8700,7 +9064,7 @@ private:
         return false;
     }
 
-    bool IsPhysicalDeviceSuitable(VkPhysicalDevice device, uint32_t* outGraphicsIndex, uint32_t* outPresentIndex, bool& portabilitySubset)
+    bool IsPhysicalDeviceSuitable(VkPhysicalDevice device, uint32_t* outGraphicsIndex, uint32_t* outPresentIndex, bool& portabilitySubset, bool& relaxedLayout)
     {
         if (!outGraphicsIndex || !outPresentIndex) {
             return false;
@@ -8750,6 +9114,8 @@ private:
                 hasSwapchainExtension = true;
             } else if (std::strcmp(extension.extensionName, "VK_KHR_portability_subset") == 0) {
                 portabilitySubset = true;
+            } else if (std::strcmp(extension.extensionName, "VK_KHR_relaxed_block_layout") == 0) {
+                relaxedLayout = true;
             }
         }
         if (!hasSwapchainExtension) {
@@ -8772,14 +9138,30 @@ private:
 
     bool CreateLogicalDevice()
     {
-        const float queuePriority = 1.0f;
+        uint32_t presentIndex = 0;
+#if RO_PLATFORM_LINUX && RO_ENABLE_QT6_UI
+        if (m_graphicsQueueFamilyIndex == m_presentQueueFamilyIndex &&
+            QGuiApplication::platformName().startsWith(QStringLiteral("wayland"))) {
+            VkPhysicalDeviceProperties props{};
+            vkGetPhysicalDeviceProperties(m_physicalDevice, &props);
+            if (props.vendorID == 0x10de && props.deviceType == VK_PHYSICAL_DEVICE_TYPE_DISCRETE_GPU) {
+                uint32_t count = 0;
+                vkGetPhysicalDeviceQueueFamilyProperties(m_physicalDevice, &count, nullptr);
+                std::vector<VkQueueFamilyProperties> families(count);
+                vkGetPhysicalDeviceQueueFamilyProperties(m_physicalDevice, &count, families.data());
+                if (m_graphicsQueueFamilyIndex < count && families[m_graphicsQueueFamilyIndex].queueCount >= 2)
+                    presentIndex = 1;
+            }
+        }
+#endif
+        const float queuePriorities[] = {1.0f, 1.0f};
         std::vector<VkDeviceQueueCreateInfo> queueCreateInfos;
 
         VkDeviceQueueCreateInfo graphicsQueueInfo{};
         graphicsQueueInfo.sType = VK_STRUCTURE_TYPE_DEVICE_QUEUE_CREATE_INFO;
         graphicsQueueInfo.queueFamilyIndex = m_graphicsQueueFamilyIndex;
-        graphicsQueueInfo.queueCount = 1;
-        graphicsQueueInfo.pQueuePriorities = &queuePriority;
+        graphicsQueueInfo.queueCount = 1 + presentIndex;
+        graphicsQueueInfo.pQueuePriorities = queuePriorities;
         queueCreateInfos.push_back(graphicsQueueInfo);
 
         if (m_presentQueueFamilyIndex != m_graphicsQueueFamilyIndex) {
@@ -8787,11 +9169,15 @@ private:
             presentQueueInfo.sType = VK_STRUCTURE_TYPE_DEVICE_QUEUE_CREATE_INFO;
             presentQueueInfo.queueFamilyIndex = m_presentQueueFamilyIndex;
             presentQueueInfo.queueCount = 1;
-            presentQueueInfo.pQueuePriorities = &queuePriority;
+            presentQueueInfo.pQueuePriorities = queuePriorities;
             queueCreateInfos.push_back(presentQueueInfo);
         }
 
-        const char* extensions[] = { VK_KHR_SWAPCHAIN_EXTENSION_NAME, "VK_KHR_portability_subset" };
+        std::vector<const char*> extensions{VK_KHR_SWAPCHAIN_EXTENSION_NAME};
+        if (m_portabilitySubset) extensions.push_back("VK_KHR_portability_subset");
+        // The existing HLSL push constants use scalar-aligned vectors. With
+        // a Vulkan 1.0 instance this layout needs explicit device opt-in.
+        if (m_relaxedLayout) extensions.push_back("VK_KHR_relaxed_block_layout");
         VkPhysicalDeviceFeatures deviceFeatures{};
         if (m_samplerAnisotropySupported) {
             deviceFeatures.samplerAnisotropy = VK_TRUE;
@@ -8801,11 +9187,16 @@ private:
         createInfo.sType = VK_STRUCTURE_TYPE_DEVICE_CREATE_INFO;
         createInfo.queueCreateInfoCount = static_cast<uint32_t>(queueCreateInfos.size());
         createInfo.pQueueCreateInfos = queueCreateInfos.data();
-        createInfo.enabledExtensionCount = m_portabilitySubset ? 2u : 1u;
-        createInfo.ppEnabledExtensionNames = extensions;
+        createInfo.enabledExtensionCount = static_cast<uint32_t>(extensions.size());
+        createInfo.ppEnabledExtensionNames = extensions.data();
         createInfo.pEnabledFeatures = &deviceFeatures;
 
-        const VkResult result = vkCreateDevice(m_physicalDevice, &createInfo, nullptr, &m_device);
+        VkResult result = vkCreateDevice(m_physicalDevice, &createInfo, nullptr, &m_device);
+        if (result != VK_SUCCESS && presentIndex != 0) {
+            presentIndex = 0;
+            queueCreateInfos.front().queueCount = 1;
+            result = vkCreateDevice(m_physicalDevice, &createInfo, nullptr, &m_device);
+        }
         if (result != VK_SUCCESS) {
             m_bootstrap.initHr = static_cast<int>(result);
             DbgError("[Render] Vulkan vkCreateDevice failed (vk=%d).\n", static_cast<int>(result));
@@ -8819,7 +9210,7 @@ private:
         }
 
         vkGetDeviceQueue(m_device, m_graphicsQueueFamilyIndex, 0, &m_graphicsQueue);
-        vkGetDeviceQueue(m_device, m_presentQueueFamilyIndex, 0, &m_presentQueue);
+        vkGetDeviceQueue(m_device, m_presentQueueFamilyIndex, presentIndex, &m_presentQueue);
         return m_graphicsQueue != VK_NULL_HANDLE && m_presentQueue != VK_NULL_HANDLE;
     }
 
@@ -8856,9 +9247,12 @@ private:
         fenceInfo.sType = VK_STRUCTURE_TYPE_FENCE_CREATE_INFO;
         fenceInfo.flags = VK_FENCE_CREATE_SIGNALED_BIT;
 
-        VkResult result = vkCreateSemaphore(m_device, &semaphoreInfo, nullptr, &m_imageAvailableSemaphore);
-        if (result == VK_SUCCESS) {
-            result = vkCreateFence(m_device, &fenceInfo, nullptr, &m_inFlightFence);
+        VkResult result = VK_SUCCESS;
+        for (auto& frame : m_frames) {
+            result = vkCreateSemaphore(m_device, &semaphoreInfo, nullptr, &frame.available);
+            if (result != VK_SUCCESS) break;
+            result = vkCreateFence(m_device, &fenceInfo, nullptr, &frame.fence);
+            if (result != VK_SUCCESS) break;
         }
         if (result == VK_SUCCESS) {
             result = vkCreateFence(m_device, &fenceInfo, nullptr, &m_immediateFence);
@@ -8962,8 +9356,11 @@ private:
             static_cast<uint32_t>((std::max)(1, scenePixelWidth)),
             static_cast<uint32_t>((std::max)(1, scenePixelHeight))
         };
+        const uint32_t resolveMode = SmaaResolveMode(sceneExtent, extent);
         const VkExtent2D depthExtent = offscreenScene ? sceneExtent : extent;
-        uint32_t imageCount = support.capabilities.minImageCount + 1;
+        // Leave the presentation engine its minimum while recording/submitting
+        // up to two frames. Surface limits still take precedence.
+        uint32_t imageCount = support.capabilities.minImageCount + kFramesInFlight;
         if (support.capabilities.maxImageCount > 0 && imageCount > support.capabilities.maxImageCount) {
             imageCount = support.capabilities.maxImageCount;
         }
@@ -9044,6 +9441,14 @@ private:
             return false;
         }
 
+        // Intermediate fullscreen passes overwrite the whole target and never
+        // use depth. Keep the scene resolution and all four color channels.
+        struct PendingPass {
+            VkDevice device;
+            VkRenderPass handle = VK_NULL_HANDLE;
+            ~PendingPass() { if (handle) vkDestroyRenderPass(device, handle, nullptr); }
+        } postPass{m_device};
+
         VkRenderPass newRenderPass = VK_NULL_HANDLE;
         VkRenderPass newOverlayRenderPass = VK_NULL_HANDLE;
         VkImage newSceneImage = VK_NULL_HANDLE;
@@ -9076,7 +9481,9 @@ private:
                     overlayLoadOp,
                     VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL,
                     VK_IMAGE_LAYOUT_PRESENT_SRC_KHR,
-                    &newOverlayRenderPass)) {
+                    &newOverlayRenderPass)
+                || !CreateRenderPass(VK_FORMAT_B8G8R8A8_UNORM, VK_ATTACHMENT_LOAD_OP_DONT_CARE,
+                    VK_IMAGE_LAYOUT_UNDEFINED, VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL, &postPass.handle, true)) {
                 if (newOverlayRenderPass != VK_NULL_HANDLE) {
                     vkDestroyRenderPass(m_device, newOverlayRenderPass, nullptr);
                 }
@@ -9100,9 +9507,9 @@ private:
                     return false;
                 }
             } else if (IsSmaaEnabled()
-                && (!CreatePostPipeline(newRenderPass, m_postSmaaEdgeFragmentShaderModule, "PSMainSMAAEdge", &newPostSmaaEdgePipeline)
-                || !CreatePostPipeline(newRenderPass, m_postSmaaBlendWeightFragmentShaderModule, "PSMainSMAABlendWeight", &newPostSmaaBlendWeightPipeline)
-                || !CreatePostPipeline(newOverlayRenderPass, m_postSmaaNeighborhoodFragmentShaderModule, "PSMainSMAANeighborhood", &newPostSmaaNeighborhoodPipeline))) {
+                && (!CreatePostPipeline(postPass.handle, m_postSmaaEdgeFragmentShaderModule, "PSMainSMAAEdge", &newPostSmaaEdgePipeline)
+                || (resolveMode == 0 && !CreatePostPipeline(postPass.handle, m_postSmaaBlendWeightFragmentShaderModule, "PSMainSMAABlendWeight", &newPostSmaaBlendWeightPipeline))
+                || !CreatePostPipeline(newOverlayRenderPass, m_postSmaaNeighborhoodFragmentShaderModule, "PSMainSMAANeighborhood", &newPostSmaaNeighborhoodPipeline, &resolveMode))) {
                 if (newPostSmaaNeighborhoodPipeline != VK_NULL_HANDLE) {
                     vkDestroyPipeline(m_device, newPostSmaaNeighborhoodPipeline, nullptr);
                 }
@@ -9180,13 +9587,8 @@ private:
         VkImageView framebufferDepthView = newDepthImageView;
         if (offscreenScene && (sceneExtent.width != extent.width || sceneExtent.height != extent.height
             || needsScreenResources)) {
-            // SSAO also attaches this depth image to its scene-sized framebuffer.
-            // Supersampling can make that framebuffer larger than the swapchain.
-            const VkExtent2D overlayDepthExtent{
-                (std::max)(extent.width, needsScreenResources ? sceneExtent.width : extent.width),
-                (std::max)(extent.height, needsScreenResources ? sceneExtent.height : extent.height)
-            };
-            if (!CreateDepthResources(overlayDepthExtent, &newOverlayDepthImage, &newOverlayDepthMemory, &newOverlayDepthImageView)) {
+            // Intermediate post passes are color-only. Only the final overlay needs depth.
+            if (!CreateDepthResources(extent, &newOverlayDepthImage, &newOverlayDepthMemory, &newOverlayDepthImageView)) {
                 DestroyImageViews(newImageViews);
                 if (newPostPipeline != VK_NULL_HANDLE) {
                     vkDestroyPipeline(m_device, newPostPipeline, nullptr);
@@ -9253,9 +9655,11 @@ private:
 
             if (IsSmaaEnabled()) {
                 if (!CreateSceneColorResources(sceneExtent, &newSmaaEdgeImage, &newSmaaEdgeMemory, &newSmaaEdgeImageView)
-                    || !CreateSceneFramebuffer(newRenderPass, newSmaaEdgeImageView, newDepthImageView, sceneExtent, &newSmaaEdgeFramebuffer)
-                    || !CreateSceneColorResources(sceneExtent, &newSmaaBlendWeightImage, &newSmaaBlendWeightMemory, &newSmaaBlendWeightImageView)
-                    || !CreateSceneFramebuffer(newRenderPass, newSmaaBlendWeightImageView, newDepthImageView, sceneExtent, &newSmaaBlendWeightFramebuffer)) {
+                    || !CreateSceneFramebuffer(postPass.handle, newSmaaEdgeImageView, VK_NULL_HANDLE, sceneExtent, &newSmaaEdgeFramebuffer)
+                    || (resolveMode == 0 && (!CreateSceneColorResources(sceneExtent, &newSmaaBlendWeightImage,
+                            &newSmaaBlendWeightMemory, &newSmaaBlendWeightImageView)
+                        || !CreateSceneFramebuffer(postPass.handle, newSmaaBlendWeightImageView, VK_NULL_HANDLE,
+                            sceneExtent, &newSmaaBlendWeightFramebuffer)))) {
                     if (newSmaaBlendWeightFramebuffer != VK_NULL_HANDLE) {
                         vkDestroyFramebuffer(m_device, newSmaaBlendWeightFramebuffer, nullptr);
                     }
@@ -9334,7 +9738,7 @@ private:
 
         std::vector<VkCommandBuffer> newCommandBuffers;
         if (result != VK_SUCCESS
-            || !AllocateCommandBuffers(static_cast<uint32_t>(newFramebuffers.size()), &newCommandBuffers)) {
+            || !AllocateCommandBuffers(kFramesInFlight, &newCommandBuffers)) {
             for (VkSemaphore semaphore : newRenderFinishedSemaphores) {
                 vkDestroySemaphore(m_device, semaphore, nullptr);
             }
@@ -9370,12 +9774,25 @@ private:
         DestroySwapChainResources();
         m_swapChain = newSwapChain;
         m_swapChainImages = std::move(newImages);
+#if RO_PLATFORM_LINUX
+        // One acquired image may still be awaiting presentation when the next
+        // frame acquires its own. Leave at least the surface minimum available.
+        m_usePresenter = m_presentQueueFamilyIndex == m_graphicsQueueFamilyIndex &&
+            m_presentQueue != m_graphicsQueue && presentMode == VK_PRESENT_MODE_MAILBOX_KHR &&
+            m_swapChainImages.size() >= support.capabilities.minImageCount + 2 &&
+            !m_x11SoftwarePresent && m_presenter.Start();
+        if (m_usePresenter) DbgLog("[Render] Wayland asynchronous mailbox presentation enabled.\n");
+        else m_presenter.Stop();
+#endif
         m_renderFinishedSemaphores = std::move(newRenderFinishedSemaphores);
         m_swapChainImageLayouts.assign(m_swapChainImages.size(), VK_IMAGE_LAYOUT_UNDEFINED);
         m_swapChainImageViews = std::move(newImageViews);
         m_swapChainFormat = surfaceFormat.format;
         m_swapChainExtent = extent;
         m_sceneExtent = offscreenScene ? sceneExtent : extent;
+        m_storeSceneDepth = offscreenScene && GetCachedGraphicsSettings().ssaoEnabled;
+        m_intermediatePass = postPass.handle;
+        postPass.handle = VK_NULL_HANDLE;
         m_renderPass = newRenderPass;
         m_overlayRenderPass = newOverlayRenderPass;
         m_postPipeline = newPostPipeline;
@@ -9411,7 +9828,7 @@ private:
         return true;
     }
 
-    bool CreateRenderPass(VkFormat format, VkAttachmentLoadOp colorLoadOp, VkImageLayout colorInitialLayout, VkImageLayout colorFinalLayout, VkRenderPass* outRenderPass)
+    bool CreateRenderPass(VkFormat format, VkAttachmentLoadOp colorLoadOp, VkImageLayout colorInitialLayout, VkImageLayout colorFinalLayout, VkRenderPass* outRenderPass, bool colorOnly = false)
     {
         if (!outRenderPass) {
             return false;
@@ -9436,7 +9853,9 @@ private:
         depthAttachment.format = m_depthFormat;
         depthAttachment.samples = VK_SAMPLE_COUNT_1_BIT;
         depthAttachment.loadOp = VK_ATTACHMENT_LOAD_OP_CLEAR;
-        depthAttachment.storeOp = VK_ATTACHMENT_STORE_OP_STORE;
+        // Only the offscreen SSAO pass consumes depth after rasterization.
+        depthAttachment.storeOp = colorFinalLayout == VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL
+            && GetCachedGraphicsSettings().ssaoEnabled ? VK_ATTACHMENT_STORE_OP_STORE : VK_ATTACHMENT_STORE_OP_DONT_CARE;
         depthAttachment.stencilLoadOp = VK_ATTACHMENT_LOAD_OP_DONT_CARE;
         depthAttachment.stencilStoreOp = VK_ATTACHMENT_STORE_OP_DONT_CARE;
         depthAttachment.initialLayout = VK_IMAGE_LAYOUT_UNDEFINED;
@@ -9450,7 +9869,7 @@ private:
         subpass.pipelineBindPoint = VK_PIPELINE_BIND_POINT_GRAPHICS;
         subpass.colorAttachmentCount = 1;
         subpass.pColorAttachments = &colorRef;
-        subpass.pDepthStencilAttachment = &depthRef;
+        subpass.pDepthStencilAttachment = colorOnly ? nullptr : &depthRef;
 
         VkSubpassDependency dependency{};
         dependency.srcSubpass = VK_SUBPASS_EXTERNAL;
@@ -9478,7 +9897,7 @@ private:
 
         VkRenderPassCreateInfo renderPassInfo{};
         renderPassInfo.sType = VK_STRUCTURE_TYPE_RENDER_PASS_CREATE_INFO;
-        renderPassInfo.attachmentCount = static_cast<uint32_t>(std::size(attachments));
+        renderPassInfo.attachmentCount = colorOnly ? 1u : 2u;
         renderPassInfo.pAttachments = attachments;
         renderPassInfo.subpassCount = 1;
         renderPassInfo.pSubpasses = &subpass;
@@ -9498,7 +9917,7 @@ private:
     bool CreateSceneFramebuffer(VkRenderPass renderPass, VkImageView colorImageView, VkImageView depthImageView,
         const VkExtent2D& extent, VkFramebuffer* outFramebuffer)
     {
-        if (!outFramebuffer || renderPass == VK_NULL_HANDLE || colorImageView == VK_NULL_HANDLE || depthImageView == VK_NULL_HANDLE) {
+        if (!outFramebuffer || renderPass == VK_NULL_HANDLE || colorImageView == VK_NULL_HANDLE) {
             return false;
         }
 
@@ -9511,7 +9930,7 @@ private:
         VkFramebufferCreateInfo framebufferInfo{};
         framebufferInfo.sType = VK_STRUCTURE_TYPE_FRAMEBUFFER_CREATE_INFO;
         framebufferInfo.renderPass = renderPass;
-        framebufferInfo.attachmentCount = static_cast<uint32_t>(std::size(attachments));
+        framebufferInfo.attachmentCount = depthImageView ? 2u : 1u;
         framebufferInfo.pAttachments = attachments;
         framebufferInfo.width = extent.width;
         framebufferInfo.height = extent.height;
@@ -9532,10 +9951,17 @@ private:
             return false;
         }
         if (!CreateSceneColorResources(m_sceneExtent, &m_ssaoImage, &m_ssaoMemory, &m_ssaoImageView)
-            || !CreateSceneFramebuffer(m_renderPass, m_ssaoImageView, m_overlayDepthImageView, m_sceneExtent, &m_ssaoFramebuffer)
-            || !CreatePostPipeline(m_renderPass, m_postSsaoFragmentShaderModule, "main", &m_postSsaoPipeline)) {
+            || !CreateSceneFramebuffer(m_intermediatePass, m_ssaoImageView, VK_NULL_HANDLE, m_sceneExtent, &m_ssaoFramebuffer)) {
             DestroySsaoSceneResources();
             return false;
+        }
+        // Quality can change while playing without recreating the swapchain.
+        for (uint32_t quality = 0; quality < std::size(m_screenPipelines); ++quality) {
+            if (!CreatePostPipeline(m_intermediatePass, m_postSsaoFragmentShaderModule, "main",
+                    &m_screenPipelines[quality], &quality)) {
+                DestroySsaoSceneResources();
+                return false;
+            }
         }
         m_ssaoReady = true;
         return true;
@@ -9548,9 +9974,9 @@ private:
             vkDestroyFramebuffer(m_device, m_ssaoFramebuffer, nullptr);
             m_ssaoFramebuffer = VK_NULL_HANDLE;
         }
-        if (m_device != VK_NULL_HANDLE && m_postSsaoPipeline != VK_NULL_HANDLE) {
-            vkDestroyPipeline(m_device, m_postSsaoPipeline, nullptr);
-            m_postSsaoPipeline = VK_NULL_HANDLE;
+        for (auto& pipeline : m_screenPipelines) {
+            if (pipeline) vkDestroyPipeline(m_device, pipeline, nullptr);
+            pipeline = VK_NULL_HANDLE;
         }
         if (m_device != VK_NULL_HANDLE && m_ssaoImageView != VK_NULL_HANDLE) {
             vkDestroyImageView(m_device, m_ssaoImageView, nullptr);
@@ -9681,7 +10107,7 @@ private:
             return;
         }
 
-        ReleasePendingTransferResources();
+        for (auto& frame : m_frames) ReleasePendingTransferResources(frame);
         ReleaseCachedPipelines();
 
         if (!m_commandBuffers.empty()) {
@@ -9691,10 +10117,6 @@ private:
         if (m_postPipeline != VK_NULL_HANDLE) {
             vkDestroyPipeline(m_device, m_postPipeline, nullptr);
             m_postPipeline = VK_NULL_HANDLE;
-        }
-        if (m_postSsaoPipeline != VK_NULL_HANDLE) {
-            vkDestroyPipeline(m_device, m_postSsaoPipeline, nullptr);
-            m_postSsaoPipeline = VK_NULL_HANDLE;
         }
         if (m_postSmaaEdgePipeline != VK_NULL_HANDLE) {
             vkDestroyPipeline(m_device, m_postSmaaEdgePipeline, nullptr);
@@ -9783,6 +10205,10 @@ private:
             vkDestroyImage(m_device, m_depthImage, nullptr);
             m_depthImage = VK_NULL_HANDLE;
         }
+        if (m_intermediatePass != VK_NULL_HANDLE) {
+            vkDestroyRenderPass(m_device, m_intermediatePass, nullptr);
+            m_intermediatePass = VK_NULL_HANDLE;
+        }
         if (m_renderPass != VK_NULL_HANDLE) {
             vkDestroyRenderPass(m_device, m_renderPass, nullptr);
             m_renderPass = VK_NULL_HANDLE;
@@ -9811,7 +10237,7 @@ private:
         }
 
         const GraphicsSettings& graphicsSettings = GetCachedGraphicsSettings();
-        const int recreateKey = m_renderWidth * 100000 + m_renderHeight * 10 + graphicsSettings.renderScalePercent
+        const int recreateKey = m_renderWidth * 100000 + m_renderHeight * 10 + graphicsSettings.renderScalePercent + (graphicsSettings.ssaoEnabled ? 4 : 0)
             + (graphicsSettings.antiAliasing == AntiAliasingMode::FXAA ? 1 : 0)
             + (graphicsSettings.antiAliasing == AntiAliasingMode::SMAA ? 2 : 0);
         if (recreateKey == m_failedSceneRecreateKey) {
@@ -9834,13 +10260,20 @@ private:
         }
         const bool haveOffscreen = m_sceneImage != VK_NULL_HANDLE;
         return wantOffscreen == haveOffscreen
+            && m_storeSceneDepth == (wantOffscreen && GetCachedGraphicsSettings().ssaoEnabled)
             && static_cast<int>(m_sceneExtent.width) == desiredWidth
             && static_cast<int>(m_sceneExtent.height) == desiredHeight;
     }
 
     VkClearColorValue SceneClearColor()
     {
-        m_actorMaskActive = m_ssaoReady && GetCachedGraphicsSettings().ssaoEnabled;
+        const auto* mode = g_modeMgr.GetCurrentGameMode();
+        m_zoomDetail = ro::zoom::detail(mode && mode->m_view
+            ? mode->m_view->GetCameraDistance() : ro::zoom::previewDistance);
+        m_actorTiles = {};
+        // SMAA only needs coverage, not a stored depth attachment or SSAO tiles.
+        m_ssaoMaskActive = m_ssaoReady && m_storeSceneDepth && GetCachedGraphicsSettings().ssaoEnabled;
+        m_actorMaskActive = IsSmaaEnabled() || m_ssaoMaskActive;
         auto color = m_pendingClearColor;
         if (m_actorMaskActive) color.float32[3] = 1.0f;
         return color;
@@ -9975,13 +10408,15 @@ private:
 
     VkResult BeginFrame()
     {
+        m_transferPending = false;
         m_backBufferUploaded = false;
         if (!FlushPendingImmediateUploadBatch()) {
             return static_cast<VkResult>(m_bootstrap.initHr);
         }
 
+        auto& next = m_frames[NextFrameIndex()];
         const double frameFenceWaitStartMs = VulkanNowMs();
-        VkResult result = vkWaitForFences(m_device, 1, &m_inFlightFence, VK_TRUE, UINT64_MAX);
+        VkResult result = vkWaitForFences(m_device, 1, &next.fence, VK_TRUE, UINT64_MAX);
         const double elapsedFenceMs = VulkanNowMs() - frameFenceWaitStartMs;
         g_vulkanPerfStats.frameFenceWaitMs += elapsedFenceMs;
         g_vulkanPerfStats.peakFenceMs = (std::max)(g_vulkanPerfStats.peakFenceMs, elapsedFenceMs);
@@ -9990,31 +10425,27 @@ private:
             m_bootstrap.initHr = static_cast<int>(result);
             return result;
         }
-        if (m_gpuTimer.pending) {
-            m_gpuTimer.pending = false;
-            uint64_t ticks[2]{};
-            if (m_gpuTimer.read(m_device, m_gpuTimer.pool, 0, 2, sizeof(ticks), ticks,
+        if (next.timer.pending) {
+            next.timer.pending = false;
+            uint64_t ticks[kGpuPassCount + 1]{};
+            if (next.timer.read(m_device, next.timer.pool, 0, next.timer.count + 1, sizeof(ticks), ticks,
                     sizeof(uint64_t), VK_QUERY_RESULT_64_BIT) == VK_SUCCESS) {
-                const double ms = ((ticks[1] - ticks[0]) & m_gpuTimer.mask) * m_gpuTimer.tickMs;
+                for (uint32_t i = 0; i < next.timer.count; ++i) {
+                    const auto pass = static_cast<size_t>(next.timer.passes[i]);
+                    g_vulkanPerfStats.passMs[pass] += ((ticks[i + 1] - ticks[i]) & next.timer.mask) * next.timer.tickMs;
+                }
+                const double ms = ((ticks[next.timer.count] - ticks[0]) & next.timer.mask) * next.timer.tickMs;
                 ++g_vulkanPerfStats.gpuSamples;
                 g_vulkanPerfStats.gpuMs += ms;
                 g_vulkanPerfStats.peakGpuMs = (std::max)(g_vulkanPerfStats.peakGpuMs, ms);
             }
         }
         const double releaseStartMs = VulkanNowMs();
-        ReleasePendingTransferResources();
+        ReleasePendingTransferResources(next);
         g_vulkanPerfStats.frameReleaseTransferMs += VulkanNowMs() - releaseStartMs;
-        const double resetFenceStartMs = VulkanNowMs();
-        result = vkResetFences(m_device, 1, &m_inFlightFence);
-        g_vulkanPerfStats.frameResetFenceMs += VulkanNowMs() - resetFenceStartMs;
-        if (result != VK_SUCCESS) {
-            DbgError("[Render][Vulkan] vkResetFences(frame) failed: %d\n", static_cast<int>(result));
-            m_bootstrap.initHr = static_cast<int>(result);
-            return result;
-        }
-        if (m_descriptorPool != VK_NULL_HANDLE) {
+        if (next.descriptors != VK_NULL_HANDLE) {
             const double resetDescriptorPoolStartMs = VulkanNowMs();
-            result = vkResetDescriptorPool(m_device, m_descriptorPool, 0);
+            result = vkResetDescriptorPool(m_device, next.descriptors, 0);
             g_vulkanPerfStats.frameResetDescriptorPoolMs += VulkanNowMs() - resetDescriptorPoolStartMs;
             if (result != VK_SUCCESS) {
                 DbgError("[Render][Vulkan] vkResetDescriptorPool failed: %d\n", static_cast<int>(result));
@@ -10029,15 +10460,22 @@ private:
         m_lastDrawPipeline = VK_NULL_HANDLE;
         m_lastDrawSet = VK_NULL_HANDLE;
         m_drawConstantsValid = false;
-        // Both the immediate batch and previous frame have completed here.
+        // Both the immediate batch and this slot's previous submission have completed here.
         // Earlier transfer cleanup can run mid-upload, before the copy is recorded.
-        ResetUploadPageCursors(m_textureUploadPages);
-        ResetUploadPageCursors(m_vertexUploadPages);
-        ResetUploadPageCursors(m_indexUploadPages);
+        ResetUploadPageCursors(next.texturePages);
+        ResetUploadPageCursors(next.vertexPages);
+        ResetUploadPageCursors(next.indexPages);
         m_overlayPassPrepared = false;
 
         const double acquireImageStartMs = VulkanNowMs();
-        result = vkAcquireNextImageKHR(m_device, m_swapChain, UINT64_MAX, m_imageAvailableSemaphore, VK_NULL_HANDLE, &m_currentImageIndex);
+#if RO_PLATFORM_LINUX
+        if (m_usePresenter) {
+            result = m_presenter.Acquire(m_device, m_swapChain, next.available, &m_currentImageIndex);
+        } else
+#endif
+        {
+            result = vkAcquireNextImageKHR(m_device, m_swapChain, UINT64_MAX, next.available, VK_NULL_HANDLE, &m_currentImageIndex);
+        }
         const double elapsedAcquireMs = VulkanNowMs() - acquireImageStartMs;
         g_vulkanPerfStats.frameAcquireImageMs += elapsedAcquireMs;
         g_vulkanPerfStats.peakAcquireMs = (std::max)(g_vulkanPerfStats.peakAcquireMs, elapsedAcquireMs);
@@ -10051,6 +10489,7 @@ private:
             return result;
         }
 
+        m_frameIndex = NextFrameIndex();
         VkCommandBuffer commandBuffer = GetCurrentCommandBuffer();
         const double resetCommandBufferStartMs = VulkanNowMs();
         result = vkResetCommandBuffer(commandBuffer, 0);
@@ -10071,20 +10510,43 @@ private:
             m_bootstrap.initHr = static_cast<int>(result);
             return result;
         }
-        m_gpuTimer.recording = false;
+        // Shared offscreen color/depth and postprocess targets are overwritten
+        // every frame. Order their reuse on the graphics queue without making
+        // CPU command recording wait for the preceding GPU submission.
+        if (kFramesInFlight > 1) {
+            VkMemoryBarrier reuse{};
+            reuse.sType = VK_STRUCTURE_TYPE_MEMORY_BARRIER;
+            reuse.srcAccessMask = VK_ACCESS_MEMORY_WRITE_BIT;
+            reuse.dstAccessMask = VK_ACCESS_MEMORY_READ_BIT | VK_ACCESS_MEMORY_WRITE_BIT;
+            vkCmdPipelineBarrier(commandBuffer, VK_PIPELINE_STAGE_ALL_COMMANDS_BIT,
+                VK_PIPELINE_STAGE_ALL_COMMANDS_BIT, 0, 1, &reuse, 0, nullptr, 0, nullptr);
+        }
+        Frame().timer.recording = false;
         if (DebugLogEnabled(DebugLogPerformance)) {
-            if (!m_gpuTimer.initialized) InitializeGpuTimer();
-            if (m_gpuTimer.pool) {
-                m_gpuTimer.reset(commandBuffer, m_gpuTimer.pool, 0, 2);
-                m_gpuTimer.write(commandBuffer, VK_PIPELINE_STAGE_TOP_OF_PIPE_BIT, m_gpuTimer.pool, 0);
-                m_gpuTimer.recording = true;
+            if (!Frame().timer.initialized) InitializeGpuTimer();
+            if (Frame().timer.pool) {
+                Frame().timer.count = 0;
+                Frame().timer.reset(commandBuffer, Frame().timer.pool, 0, kGpuPassCount + 1);
+                Frame().timer.write(commandBuffer, VK_PIPELINE_STAGE_TOP_OF_PIPE_BIT, Frame().timer.pool, 0);
+                Frame().timer.recording = true;
             }
         }
         return VK_SUCCESS;
     }
 
-    // One frame in flight. Two optional timestamps need no additional waits.
+    // Record only the passes that ran. Read the contiguous query range after
+    // the existing frame fence, without introducing any GPU waits.
+    void EndGpuPass(GpuPass pass)
+    {
+        auto& timer = Frame().timer;
+        if (!timer.recording || timer.count >= kGpuPassCount) return;
+        timer.passes[timer.count++] = pass;
+        timer.write(GetCurrentCommandBuffer(), VK_PIPELINE_STAGE_BOTTOM_OF_PIPE_BIT, timer.pool, timer.count);
+    }
+
     struct GpuTimer {
+        GpuPass passes[kGpuPassCount]{};
+        uint32_t count = 0;
         bool initialized = false, recording = false, pending = false;
         VkQueryPool pool = VK_NULL_HANDLE;
         PFN_vkDestroyQueryPool destroy = nullptr;
@@ -10093,11 +10555,32 @@ private:
         PFN_vkGetQueryPoolResults read = nullptr;
         uint64_t mask = 0;
         double tickMs = 0;
-    } m_gpuTimer;
+    };
+
+    // Slot ownership follows submission order, independent of swapchain image order.
+    // Between frames Frame() still names the latest submission so texture releases
+    // and immediate uploads remain ordered after their last possible use.
+    struct FrameResources {
+        VkFence fence = VK_NULL_HANDLE;
+        VkSemaphore available = VK_NULL_HANDLE;
+        VkDescriptorPool descriptors = VK_NULL_HANDLE;
+        GpuTimer timer;
+        std::vector<UploadPage> texturePages, vertexPages, indexPages;
+        std::vector<VkBuffer> releaseBuffers;
+        std::vector<VkDeviceMemory> releaseMemory;
+        std::vector<VulkanTextureHandle*> releaseTextures;
+    };
+    // All Vulkan backends recycle the same per-frame fences and upload pools.
+    static constexpr uint32_t kFramesInFlight = 2;
+    std::array<FrameResources, kFramesInFlight> m_frames{};
+    uint32_t m_frameIndex = 0;
+    uint32_t NextFrameIndex() const { return (m_frameIndex + 1) % kFramesInFlight; }
+    FrameResources& Frame() { return m_frames[m_frameIndex]; }
+    const FrameResources& Frame() const { return m_frames[m_frameIndex]; }
 
     void InitializeGpuTimer()
     {
-        auto& timer = m_gpuTimer;
+        auto& timer = Frame().timer;
         timer.initialized = true;
         uint32_t count = 0;
         vkGetPhysicalDeviceQueueFamilyProperties(m_physicalDevice, &count, nullptr);
@@ -10119,7 +10602,7 @@ private:
         VkQueryPoolCreateInfo info{};
         info.sType = VK_STRUCTURE_TYPE_QUERY_POOL_CREATE_INFO;
         info.queryType = VK_QUERY_TYPE_TIMESTAMP;
-        info.queryCount = 2;
+        info.queryCount = kGpuPassCount + 1;
         if (create(m_device, &info, nullptr, &timer.pool) != VK_SUCCESS) timer.pool = VK_NULL_HANDLE;
     }
 
@@ -10194,24 +10677,24 @@ private:
         return true;
     }
 
-    void ReleasePendingTransferResources()
+    void ReleasePendingTransferResources(FrameResources& frame)
     {
-        for (VkBuffer buffer : m_pendingReleaseBuffers) {
+        for (VkBuffer buffer : frame.releaseBuffers) {
             vkDestroyBuffer(m_device, buffer, nullptr);
         }
-        m_pendingReleaseBuffers.clear();
+        frame.releaseBuffers.clear();
 
-        for (VkDeviceMemory memory : m_pendingReleaseMemory) {
+        for (VkDeviceMemory memory : frame.releaseMemory) {
             vkFreeMemory(m_device, memory, nullptr);
         }
-        m_pendingReleaseMemory.clear();
+        frame.releaseMemory.clear();
 
-        for (VulkanTextureHandle* textureHandle : m_pendingReleaseTextures) {
+        for (VulkanTextureHandle* textureHandle : frame.releaseTextures) {
             if (textureHandle) {
                 textureHandle->Release();
             }
         }
-        m_pendingReleaseTextures.clear();
+        frame.releaseTextures.clear();
     }
 
     void ResizeSwapChain()
@@ -10222,7 +10705,11 @@ private:
 
         // Swapchain teardown also releases deferred images and staging buffers.
         if (!FlushPendingImmediateUploadBatch()) return;
+#if RO_PLATFORM_LINUX
+        if (m_usePresenter) m_presenter.Drain();
+#endif
         vkDeviceWaitIdle(m_device);
+        m_transferPending = false;
         m_frameBegun = false;
         m_renderPassActive = false;
         m_overlayPassPrepared = false;
@@ -10231,7 +10718,7 @@ private:
 
     VkCommandBuffer GetCurrentCommandBuffer() const
     {
-        return m_currentImageIndex < m_commandBuffers.size() ? m_commandBuffers[m_currentImageIndex] : VK_NULL_HANDLE;
+        return m_frameIndex < m_commandBuffers.size() ? m_commandBuffers[m_frameIndex] : VK_NULL_HANDLE;
     }
 
     HWND m_hwnd;
@@ -10244,6 +10731,10 @@ private:
     VkDevice m_device;
     VkQueue m_graphicsQueue;
     VkQueue m_presentQueue;
+#if RO_PLATFORM_LINUX
+    WaylandPresenter m_presenter;
+    bool m_usePresenter = false;
+#endif
     VkSwapchainKHR m_swapChain;
     VkFormat m_swapChainFormat;
     bool m_fixtureCaptureSupported=false;
@@ -10255,6 +10746,7 @@ private:
     VkExtent2D m_sceneExtent{};
     int m_failedSceneRecreateKey = -1;
     VkRenderPass m_renderPass;
+    VkRenderPass m_intermediatePass = VK_NULL_HANDLE;
     VkRenderPass m_overlayRenderPass;
     VkFormat m_depthFormat;
     VkImage m_sceneImage;
@@ -10282,13 +10774,13 @@ private:
     VkImageView m_overlayDepthImageView = VK_NULL_HANDLE;
     VkDescriptorSetLayout m_descriptorSetLayout;
     VkDescriptorSetLayout m_postDescriptorSetLayout;
-    VkDescriptorPool m_descriptorPool;
     VkSampler m_sampler;
     VkSampler m_postSampler;
     VkPipelineLayout m_pipelineLayout;
     VkPipelineLayout m_postPipelineLayout;
     VkPipeline m_postPipeline;
-    VkPipeline m_postSsaoPipeline;
+    static constexpr unsigned kColorOnly = 4;
+    VkPipeline m_screenPipelines[kColorOnly + 1]{};
     VkPipeline m_postSmaaEdgePipeline;
     VkPipeline m_postSmaaBlendWeightPipeline;
     VkPipeline m_postSmaaNeighborhoodPipeline;
@@ -10305,26 +10797,31 @@ private:
     VkCommandPool m_immediateCommandPool;
     VkCommandBuffer m_pendingImmediateUploadCommandBuffer;
     VkCommandBuffer m_submittedUploads = VK_NULL_HANDLE;
+    bool m_newMapUploads = false;
     unsigned m_mapUploadCount = 0;
-    VkSemaphore m_imageAvailableSemaphore;
-    VkFence m_inFlightFence;
     VkFence m_immediateFence;
     uint32_t m_graphicsQueueFamilyIndex;
     uint32_t m_presentQueueFamilyIndex;
     uint32_t m_currentImageIndex;
+    bool m_transferPending = false;
     bool m_frameBegun;
     bool m_renderPassActive;
     bool m_pendingDepthClear;
     bool m_verticalSyncEnabled;
     bool m_overlayPassPrepared;
+    ro::ssao::ActorTiles m_actorTiles;
+    bool m_storeSceneDepth = false;
     bool m_actorMaskActive = false;
+    bool m_ssaoMaskActive = false;
     bool m_backBufferUploaded = false;
     VkClearColorValue m_pendingClearColor;
     std::vector<unsigned short> m_fanIndices;
     ModernFixedFunctionState m_pipelineState;
     CTexture* m_boundTextures[kModernTextureSlotCount];
     VulkanTextureHandle* m_defaultTexture;
+    bool m_instanceSupportsSubgroups = false;
     bool m_portabilitySubset = false;
+    bool m_relaxedLayout = false;
     bool m_samplerAnisotropySupported;
     float m_maxSamplerAnisotropy;
 #if !RO_PLATFORM_WINDOWS && RO_ENABLE_QT6_UI
@@ -10350,18 +10847,13 @@ private:
     VkDeviceSize m_quadIndexOffset = 0;
     ModernDrawConstants m_lastDrawConstants{};
     bool m_drawConstantsValid = false;
-    std::array<VkSampler, 16> m_samplerCache{};
+    float m_zoomDetail = 0.0f;
+    std::array<VkSampler, 16 * (ro::zoom::steps + 1)> m_samplerCache{};
     size_t m_recentPipeline = 0;
     std::vector<PipelineEntry> m_pipelines;
-    std::vector<UploadPage> m_textureUploadPages;
     // Dedicated to immediate map batches. Frame uploads have a different fence.
     std::vector<UploadPage> m_recordingMapPages, m_submittedMapPages;
     VkDeviceSize m_mapBatchBytes = 0;
-    std::vector<UploadPage> m_vertexUploadPages;
-    std::vector<UploadPage> m_indexUploadPages;
-    std::vector<VkBuffer> m_pendingReleaseBuffers;
-    std::vector<VkDeviceMemory> m_pendingReleaseMemory;
-    std::vector<VulkanTextureHandle*> m_pendingReleaseTextures;
 
 #else
     VulkanRenderDevice()
@@ -10559,6 +11051,8 @@ public:
         m_active = &m_legacy;
     }
 
+    void FinishQtShutdown() { m_vulkan.FinishQtShutdown(); }
+    bool BeginPendingTransfers() { return m_active != &m_vulkan || m_vulkan.PrepareExternalWrite(); }
     bool PriorFrameBusy() const { return m_active == &m_vulkan && m_vulkan.PriorFrameBusy(); }
     void RefreshRenderSize() override { m_active->RefreshRenderSize(); }
     int GetRenderWidth() const override { return m_active->GetRenderWidth(); }
@@ -10581,6 +11075,10 @@ public:
     void AdjustTextureSize(unsigned int* width, unsigned int* height) override { m_active->AdjustTextureSize(width, height); }
     void ReleaseTextureResource(CTexture* texture) override { m_active->ReleaseTextureResource(texture); }
     bool CreateTextureResource(CTexture* texture, unsigned int requestedWidth, unsigned int requestedHeight, int pixelFormat, unsigned int* outSurfaceWidth, unsigned int* outSurfaceHeight) override { return m_active->CreateTextureResource(texture, requestedWidth, requestedHeight, pixelFormat, outSurfaceWidth, outSurfaceHeight); }
+    bool UpdateMapTextureResource(CTexture* texture, int w, int h, const unsigned* data,
+        bool skipColorKey, const std::vector<unsigned>& mips) override {
+        return m_active->UpdateMapTextureResource(texture, w, h, data, skipColorKey, mips);
+    }
     bool UpdateTextureResource(CTexture* texture, int x, int y, int w, int h, const unsigned int* data, bool skipColorKey, int pitch) override { return m_active->UpdateTextureResource(texture, x, y, w, h, data, skipColorKey, pitch); }
     bool GetQtUiRenderTargetInfo(QtUiRenderTargetInfo* outInfo) const override { return m_active->GetQtUiRenderTargetInfo(outInfo); }
     bool GetQtUiTextureTargetInfo(const CTexture* texture, QtUiRenderTargetInfo* outInfo) const override { return m_active->GetQtUiTextureTargetInfo(texture, outInfo); }
@@ -10594,6 +11092,16 @@ private:
 };
 
 } // namespace
+
+void FinishQtVulkanShutdown()
+{
+    static_cast<RoutedRenderDevice&>(GetRenderDevice()).FinishQtShutdown();
+}
+
+bool ro::scene::BeginPendingTransfers()
+{
+    return static_cast<RoutedRenderDevice&>(GetRenderDevice()).BeginPendingTransfers();
+}
 
 bool ro::scene::PriorFrameBusy()
 {

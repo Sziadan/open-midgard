@@ -23,6 +23,7 @@
 
 #if !RO_PLATFORM_WINDOWS
 #include <optional>
+#include "MapDirectoryCache.h"
 #endif
 
 namespace {
@@ -164,7 +165,7 @@ bool iequals(const std::string& a, const std::string& b) {
     return a.size() == b.size() &&
     std::equal(a.begin(), a.end(), b.begin(),
                 [](char a, char b) {
-                    return std::tolower(a) == std::tolower(b);
+                    return std::tolower(static_cast<unsigned char>(a)) == std::tolower(static_cast<unsigned char>(b));
                 });
 }
 
@@ -172,6 +173,12 @@ std::optional<fs::path> ResolveCaseInsensitive(const fs::path& relative, const f
 {
     fs::path current = base;
     for (const auto& part : relative) {
+        if (auto* cache = ro::MapDirectoryCache::active()) {
+            const auto match = cache->lookup(current, part);
+            if (!match) return std::nullopt;
+            current /= *match;
+            continue;
+        }
         if (!fs::exists(current) || !fs::is_directory(current)) {
             return std::nullopt;
         }
@@ -399,37 +406,50 @@ void AssetReadAhead::resetVisualReads()
 
 void AssetReadAhead::warmSmallNpcActions()
 {
-#if RO_PLATFORM_WINDOWS
     // Isolated spawn packets give the normal pair reader almost no lead
-    // time. Warm only Windows' file cache. Never retain speculative bytes
+    // time. Warm only the OS file cache. Never retain speculative bytes
     // or change disk/archive precedence, timestamps or the resource manager.
     static bool started = false;
     if (started || !ShouldReadDiskFirst("data\\sprite\\NPC\\probe.act")) return;
     started = true;
     auto& pool = ro::WorkerPool::fileReads();
     if (pool.concurrency() < 3) return;
-    std::error_code ec;
-    auto directory = std::filesystem::absolute(L"data\\sprite\\NPC", ec);
-    if (ec || GetDriveTypeW(directory.root_path().c_str()) != DRIVE_FIXED) return;
-    auto task = pool.trySubmit([directory] {
+    auto task = pool.trySubmit([] {
+        std::error_code ec;
+#if RO_PLATFORM_WINDOWS
+        const auto directory = std::filesystem::absolute(L"data\\sprite\\NPC", ec);
+        if (ec || GetDriveTypeW(directory.root_path().c_str()) != DRIVE_FIXED) return;
+#else
+        const auto npc = ResolveCaseInsensitive("data/sprite/NPC");
+        if (!npc || !std::filesystem::is_directory(*npc, ec)) return;
+        const auto directory = *npc;
+#endif
         const auto until = std::chrono::steady_clock::now() + std::chrono::seconds(3);
+#if RO_PLATFORM_WINDOWS
         if (!SetThreadPriority(GetCurrentThread(), THREAD_MODE_BACKGROUND_BEGIN)) return;
         struct Restore {
             ~Restore() { SetThreadPriority(GetCurrentThread(), THREAD_MODE_BACKGROUND_END); }
         } restore;
+#endif
         unsigned char bytes[16384];
-        auto warm = [&](const wchar_t* extension, size_t limit, size_t remaining) {
+        auto warm = [&](const char* extension, size_t limit, size_t remaining) {
             std::error_code error;
             std::filesystem::directory_iterator it(directory, error), end;
             for (unsigned scanned = 0; remaining && !error && it != end && scanned < 2048 &&
                  std::chrono::steady_clock::now() < until; ++scanned, it.increment(error)) {
                 const auto& path = it->path();
-                if (_wcsicmp(path.extension().c_str(), extension) != 0) continue;
+#if RO_PLATFORM_WINDOWS
+                if (_wcsicmp(path.extension().c_str(), std::filesystem::path(extension).c_str()) != 0) continue;
                 const auto attr = GetFileAttributesW(path.c_str());
                 if (attr & (FILE_ATTRIBUTE_DIRECTORY | FILE_ATTRIBUTE_REPARSE_POINT | FILE_ATTRIBUTE_OFFLINE)) continue;
+#else
+                if (!iequals(path.extension().string(), extension)
+                    || !std::filesystem::is_regular_file(it->symlink_status(error))) continue;
+#endif
                 std::error_code sizeError;
                 const auto size = it->file_size(sizeError);
                 if (sizeError || !size || size > limit || size > remaining) continue;
+#if RO_PLATFORM_WINDOWS
                 const HANDLE file = CreateFileW(path.c_str(), GENERIC_READ,
                     FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE, nullptr, OPEN_EXISTING,
                     FILE_ATTRIBUTE_NORMAL, nullptr);
@@ -438,16 +458,21 @@ void AssetReadAhead::warmSmallNpcActions()
                 ReadFile(file, bytes, static_cast<DWORD>(size), &read, nullptr);
                 CloseHandle(file);
                 remaining -= read;
+#else
+                if (auto* file = std::fopen(path.c_str(), "rb")) {
+                    remaining -= std::fread(bytes, 1, size, file);
+                    std::fclose(file);
+                }
+#endif
             }
         };
         // Give ACT files first use of the shared time budget.
-        warm(L".act", 8192, 1u << 20);
+        warm(".act", 8192, 1u << 20);
         if (std::chrono::steady_clock::now() < until)
-            warm(L".spr", sizeof(bytes), 4u << 20);
+            warm(".spr", sizeof(bytes), 4u << 20);
     });
     // If every reader is busy, try once the demand queue is idle.
     started = task.valid();
-#endif
 }
 
 void AssetReadAhead::requestLooseFile(const char* path, bool delayedVisual)

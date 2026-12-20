@@ -15,7 +15,10 @@ Item {
     visible: tamingData.visible || false
     clip: true
     Image {
+        objectName: "petTamingPose"
         anchors.fill: parent
+        // Unlike a data URL, the local provider can finish in this same draw.
+        asynchronous: false
         source: taming.tamingData.artwork || ""
         smooth: false
         cache: false

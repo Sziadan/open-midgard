@@ -216,6 +216,9 @@ class QtUiState : public QObject {
     Q_PROPERTY(QVariantMap chatWindowScrollBar READ chatWindowScrollBar NOTIFY chatWindowScrollBarChanged)
     Q_PROPERTY(QPoint detachedChatPosition READ detachedChatPosition NOTIFY detachedChatPositionsChanged)
     Q_PROPERTY(QPoint detachedBattlePosition READ detachedBattlePosition NOTIFY detachedChatPositionsChanged)
+    Q_PROPERTY(QVariantMap auctionData READ auctionData NOTIFY auctionDataChanged)
+    Q_PROPERTY(QVariantMap prohibitionData READ prohibitionData NOTIFY prohibitionDataChanged)
+    Q_PROPERTY(QVariantList groundPrompts READ groundPrompts NOTIFY groundPromptsChanged)
     Q_PROPERTY(QVariantMap chatWindowUi READ chatWindowUi NOTIFY chatWindowUiChanged)
     Q_PROPERTY(bool rechargeGaugeVisible READ rechargeGaugeVisible NOTIFY rechargeGaugeVisibleChanged)
     Q_PROPERTY(int rechargeGaugeX READ rechargeGaugeX NOTIFY rechargeGaugeGeometryChanged)
@@ -546,6 +549,9 @@ public:
     const QString& chatWindowInputText() const { return m_chatWindowInputText; }
     const QVariantList& chatWindowLines() const { return m_chatWindowLines; }
     const QVariantMap& chatWindowScrollBar() const { return m_chatWindowScrollBar; }
+    const QVariantMap& auctionData() const { return m_auctionData; }
+    const QVariantMap& prohibitionData() const { return m_prohibitionData; }
+    const QVariantList& groundPrompts() const { return m_groundPrompts; }
     const QVariantMap& chatWindowUi() const { return m_chatWindowUi; }
     bool rechargeGaugeVisible() const { return m_rechargeGaugeVisible; }
     int rechargeGaugeX() const { return m_rechargeGaugeX; }
@@ -1585,6 +1591,23 @@ public:
         emit chatWindowScrollBarChanged();
     }
 
+    void setAuctionData(const QVariantMap& value) {
+        if (m_auctionData == value) return;
+        m_auctionData = value;
+        emit auctionDataChanged();
+    }
+    void setProhibitionData(const QVariantMap& value) {
+        if (m_prohibitionData == value) return;
+        m_prohibitionData = value;
+        emit prohibitionDataChanged();
+    }
+
+    void setGroundPrompts(const QVariantList& value) {
+        if (m_groundPrompts == value) return;
+        m_groundPrompts = value;
+        emit groundPromptsChanged();
+    }
+
     void setChatWindowUi(const QVariantMap& value) {
         if (m_chatWindowUi == value) return;
         m_chatWindowUi = value;
@@ -2335,6 +2358,9 @@ signals:
     void chatWindowLinesChanged();
     void chatWindowScrollBarChanged();
     void detachedChatPositionsChanged();
+    void auctionDataChanged();
+    void prohibitionDataChanged();
+    void groundPromptsChanged();
     void chatWindowUiChanged();
     void rechargeGaugeVisibleChanged();
     void rechargeGaugeGeometryChanged();
@@ -2579,6 +2605,9 @@ private:
     QVariantList m_chatWindowLines;
     QVariantMap m_chatWindowScrollBar;
     QPoint m_detachedChatPosition, m_detachedBattlePosition;
+    QVariantMap m_auctionData;
+    QVariantMap m_prohibitionData;
+    QVariantList m_groundPrompts;
     QVariantMap m_chatWindowUi;
     bool m_rechargeGaugeVisible = false;
     int m_rechargeGaugeX = 0;

@@ -1,4 +1,7 @@
+#include "core/AnimationTiming.h"
+#include "core/TipOfTheDay.h"
 #include "UIGroundSkillTextWnd.h"
+#include "core/ClientLanguage.h"
 
 #include "UIChatRoomEntry.h"
 #include "UiSkin.h"
@@ -11,6 +14,7 @@
 #include "gamemode/GameMode.h"
 #include "gamemode/Mode.h"
 #include "main/WinMain.h"
+#include "qtui/QtUiRuntime.h"
 
 #include <algorithm>
 #include <cstdlib>
@@ -285,17 +289,9 @@ int EditTextWidth(HDC dc, std::string_view text)
 #endif
 }
 
-const char* GroundPromptLanguageFolder()
+std::string GroundPromptLanguageFolder()
 {
-#if RO_PLATFORM_WINDOWS
-    switch (PRIMARYLANGID(GetUserDefaultLangID())) {
-    case LANG_GERMAN: return "german\\";
-    case LANG_ITALIAN: return "italian\\";
-    case LANG_PORTUGUESE: return "portuguese\\";
-    case LANG_TURKISH: return "turkish\\";
-    }
-#endif
-    return "english\\";
+    return SourceTipLanguageFolder(ro::UserLanguage());
 }
 
 shopui::BitmapPixels LoadGroundPromptBitmap(const std::string& skin, const char* name, bool transparent = true)
@@ -328,6 +324,18 @@ RoomSettingsButton MakeButton(const std::string& skin,int id,int x,int y,const c
     const char* names[]={normal,hover,pressed};
     for(int i=0;i<3;++i){button.bitmaps[i]=LoadGroundPromptBitmap(skin,names[i]);button.uris[i]=ChatRoomBitmapUri(button.bitmaps[i]);}
     return button;
+}
+
+RECT PromptButtonBounds(const RoomSettingsButton& button)
+{
+    if (!IsQtUiRuntimeEnabled()) return button.Bounds();
+    return button.id == 118 ? RECT{154, 89, 207, 111} : RECT{213, 89, 268, 111};
+}
+
+RECT PromptFieldBounds(const UIEditCtrl& edit)
+{
+    const int pad = IsQtUiRuntimeEnabled() ? 4 : 0;
+    return {edit.m_x, edit.m_y - pad, edit.m_x + edit.m_w, edit.m_y + edit.m_h + pad};
 }
 
 void PaintButton(HDC dc,const UIWindow& owner,const RoomSettingsButton& button,int state)
@@ -422,6 +430,7 @@ public:
     QList<QTextLayout::FormatRange> m_compositionFormats;
 #endif
 private:
+    friend class UIGroundSkillTextWnd;
     struct Display {
         std::string text;
         std::size_t cursor;
@@ -563,9 +572,7 @@ void UIGroundSkillTextWnd::OnDraw()
 
 bool UIGroundSkillTextWnd::IsUpdateNeed()
 {
-#if RO_PLATFORM_WINDOWS
     if (m_trans != m_transTarget) return true;
-#endif
     return UIWindow::IsUpdateNeed();
 }
 
@@ -581,8 +588,9 @@ void UIGroundSkillTextWnd::DrawFrameAtTick(HDC dc, u32 tick)
 
 void UIGroundSkillTextWnd::AdvanceOpacity(u32 tick)
 {
-    // UIWindow::GetColor uses elapsed time since the capture transition at each draw.
-    const auto step = (tick - m_transTime) / 16;
+    // Ref GetColor adds 1, 2, 3... at successive 16 ms samples.
+    const auto step = ro::animation::fadeAmount(tick - m_transTime);
+    m_trans = m_transitionStartAlpha;
     if (m_trans < m_transTarget) m_trans += (std::min)(m_transTarget - m_trans, step);
     else if (m_trans > m_transTarget) m_trans -= (std::min)(m_trans - m_transTarget, step);
 }
@@ -625,6 +633,40 @@ bool UIGroundSkillTextWnd::BlendFrame(HDC dc, int x, int y)
 }
 #endif
 
+#if RO_ENABLE_QT6_UI
+QVariantMap UIGroundSkillTextWnd::QtDisplayData()
+{
+    AdvanceOpacity(timeGetTime());
+    SyncSelection();
+    auto* edit = static_cast<GroundSkillTextEditCtrl*>(m_editCtrl);
+    const bool focused = g_windowMgr.GetFocusedGroundSkillText() == this;
+    const auto display = edit->MakeDisplay(nullptr, focused);
+    const auto xAt = [&](size_t offset) { return edit->Pixel(nullptr, display.text, offset) - edit->m_x; };
+    QVariantList buttons;
+    for (const auto* button : {&m_ok, &m_cancel}) {
+        const auto r = PromptButtonBounds(*button);
+        buttons.append(QVariantMap{{"x",int(r.left)},{"y",int(r.top)},{"w",int(r.right-r.left)},
+            {"h",int(r.bottom-r.top)},{"ok",button == &m_ok},{"state",GetButtonState(button->id)}});
+    }
+    const auto label = [](const std::string& value) {
+        return QString::fromStdString(ro::DecodeSourceText(value, ro::SelectedSourceTextCodePage()).value_or(value));
+    };
+    const auto field = PromptFieldBounds(*edit);
+    const bool graffiti = m_id == UIWindowMgr::WID_GRAFFISTRBOXWND;
+    const auto caption = label(m_caption);
+    const bool english = caption == "Talkbox" || caption == "Record a message in the Talkie Box";
+    const auto start = display.composing ? display.anchor : display.highlightStart;
+    const auto end = display.composing ? start + m_preedit.size() : display.highlightEnd;
+    return {{"x",m_x},{"y",m_y},{"w",m_w},{"h",m_h},{"opacity",m_trans / 255.0},
+        {"title",graffiti ? QStringLiteral("Graffiti") : english ? QStringLiteral("Talkie Box") : caption},
+        {"prompt",graffiti ? QStringLiteral("Enter your graffiti message.") : label(m_prompt)},
+        {"buttons",buttons},{"focused",focused},{"text",QString::fromStdString(display.text.substr(edit->m_scrollStart))},
+        {"fieldX",int(field.left)-m_x},{"fieldY",int(field.top)-m_y},{"fieldW",int(field.right-field.left)},{"fieldH",int(field.bottom-field.top)},
+        {"cursor",xAt(display.cursor)},{"selectionStart",xAt(start)},{"selectionEnd",xAt(end)},
+        {"composing",display.composing},{"caret",focused && (display.composing ? m_preeditCursorVisible : !display.selected)}};
+}
+#endif
+
 void UIGroundSkillTextWnd::PaintFrame(HDC dc)
 {
     const int saved=SaveDC(dc);IntersectClipRect(dc,m_x,m_y,m_x+m_w,m_y+m_h);
@@ -658,7 +700,7 @@ void UIGroundSkillTextWnd::PaintFrame(HDC dc)
 
 void UIGroundSkillTextWnd::CancelPointerCapture()
 {
-    if(m_dragging && g_windowMgr.m_captureWindow==this){m_transTarget=255;m_transTime=timeGetTime();}
+    if(m_dragging && g_windowMgr.m_captureWindow==this){m_transitionStartAlpha=m_trans;m_transTarget=255;m_transTime=timeGetTime();}
     m_pressed=0;m_dragging=false;
     if(g_windowMgr.m_captureWindow==this){g_windowMgr.m_captureWindow=nullptr;if(g_hMainWnd && GetCapture()==g_hMainWnd)ReleaseCapture();}
     Invalidate();
@@ -667,13 +709,13 @@ void UIGroundSkillTextWnd::CancelPointerCapture()
 void UIGroundSkillTextWnd::OnLBtnDown(int x,int y)
 {
     FocusEdit();m_pressed=0;m_dragging=false;const int localX=x-m_x,localY=y-m_y;
-    if(Contains(m_ok.Bounds(),localX,localY))m_pressed=118;
-    else if(Contains(m_cancel.Bounds(),localX,localY))m_pressed=119;
-    else if(m_editCtrl && Contains({m_editCtrl->m_x,m_editCtrl->m_y,m_editCtrl->m_x+m_editCtrl->m_w,m_editCtrl->m_y+m_editCtrl->m_h},x,y)){
+    if(Contains(PromptButtonBounds(m_ok),localX,localY))m_pressed=118;
+    else if(Contains(PromptButtonBounds(m_cancel),localX,localY))m_pressed=119;
+    else if(m_editCtrl && Contains(PromptFieldBounds(*m_editCtrl),x,y)){
         m_editCtrl->OnLBtnDown(x,y);
     }else{
         m_dragging=true;m_dragStartX=x;m_dragStartY=y;m_dragOriginX=m_x;m_dragOriginY=m_y;
-        m_transTarget=128;m_transTime=timeGetTime();
+        m_transitionStartAlpha=m_trans;m_transTarget=128;m_transTime=timeGetTime();
     }
     if(m_pressed || m_dragging){g_windowMgr.m_captureWindow=this;if(g_hMainWnd)SetCapture(g_hMainWnd);}
     Invalidate();
@@ -684,7 +726,7 @@ void UIGroundSkillTextWnd::OnLBtnUp(int x,int y)
     const int pressed=m_pressed;CancelPointerCapture();
     if(!pressed)return;
     const RoomSettingsButton* button=GetButton(pressed);
-    if(button && Contains(button->Bounds(),x-m_x,y-m_y))ActivateButton(pressed);
+    if(button && Contains(PromptButtonBounds(*button),x-m_x,y-m_y))ActivateButton(pressed);
 }
 
 void UIGroundSkillTextWnd::OnMouseMove(int x,int y)
@@ -697,7 +739,7 @@ void UIGroundSkillTextWnd::OnMouseMove(int x,int y)
 void UIGroundSkillTextWnd::OnMouseHover(int x,int y)
 {
     const int localX=x-m_x,localY=y-m_y;
-    const int hover=Contains(m_ok.Bounds(),localX,localY)?118:Contains(m_cancel.Bounds(),localX,localY)?119:0;
+    const int hover=Contains(PromptButtonBounds(m_ok),localX,localY)?118:Contains(PromptButtonBounds(m_cancel),localX,localY)?119:0;
     if(hover!=m_hover){m_hover=hover;Invalidate();}
 }
 

@@ -35,10 +35,10 @@ void GmContextRenderReplay(QGuiApplication& app)
             s_dwYellowAID = std::move(yellow);
             g_serverType = server;
             g_session.m_prohibitionHistory = std::move(history);
-            _putenv_s("OPEN_MIDGARD_DATA_DIR",dataDirectory.constData());
+            SetReplayEnvironment("OPEN_MIDGARD_DATA_DIR",dataDirectory.constData());
         }
     } restore{world,target,mode};
-    Require(_putenv_s("OPEN_MIDGARD_DATA_DIR",directory.path().toLocal8Bit().constData()) == 0,
+    Require(SetReplayEnvironment("OPEN_MIDGARD_DATA_DIR",directory.path().toLocal8Bit().constData()) == 0,
         "could not isolate the GM Qt replay history");
     g_session.m_prohibitionHistory = {};
     mode.m_world = &world;
@@ -203,12 +203,10 @@ void GmContextRenderReplay(QGuiApplication& app)
     s_dwAdminAID = {g_session.m_aid};
     open("Target");
     click(history);
-    ArgbDibSurface historySurface;
-    RECT historyBounds{};
-    Require(g_windowMgr.m_prohibitionHistoryWnd
-        && g_windowMgr.BuildGroundSkillPromptOverlay(historySurface,{0,0,800,600},timeGetTime(),historyBounds,true)
-        && historyBounds.left == 100 && historyBounds.top == 100
-        && historyBounds.right == 600 && historyBounds.bottom == 500 && noSend(),
+    sync();
+    auto* log = FindReplayOverlayItem(view.rootObject(), "prohibitionHistory");
+    Require(g_windowMgr.m_prohibitionHistoryWnd && log && log->isVisible()
+        && log->x() == 100 && log->y() == 100 && log->width() == 500 && log->height() == 400 && noSend(),
         "Qt history action did not open the existing client overlay");
     connection.Disconnect();
 }

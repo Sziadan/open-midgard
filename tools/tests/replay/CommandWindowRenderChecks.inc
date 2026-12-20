@@ -98,6 +98,7 @@ void CheckCommandWindowUi(QGuiApplication& app,QQuickView& view,QtUiState* state
     Require(g_windowMgr.OnQtKeyDown('Y', true, false, false) && !g_windowMgr.m_commandListWnd,
         "Qt Alt+Y did not close the command list");
 
+#if RO_PLATFORM_WINDOWS
     BYTE originalKeys[256]{};
     Require(GetKeyboardState(originalKeys) != 0, "could not read native modifier state");
     BYTE altKeys[256]{};
@@ -105,6 +106,11 @@ void CheckCommandWindowUi(QGuiApplication& app,QQuickView& view,QtUiState* state
     Require(SetKeyboardState(altKeys) != 0, "could not set native Alt modifier");
     WindowProc(g_hMainWnd, WM_SYSKEYDOWN, 'Y', 0x20000001);
     Require(SetKeyboardState(originalKeys) != 0, "could not restore native modifier state");
+#else
+    ReplayModifier(VK_MENU, true);
+    WindowProc(g_hMainWnd, WM_SYSKEYDOWN, 'Y', 0x20000001);
+    ReplayModifier(VK_MENU, false);
+#endif
     auto* window = dynamic_cast<UICommandListWnd*>(g_windowMgr.m_commandListWnd);
     Require(window && window->m_show && window->m_w==250 && window->GetVisibleRows().size()==16,
         "native Alt+Y did not open the expected command list");
@@ -118,7 +124,9 @@ void CheckCommandWindowUi(QGuiApplication& app,QQuickView& view,QtUiState* state
     };
     const auto click=[&](int x,int y){pointer(WM_LBUTTONDOWN,x,y);pointer(WM_LBUTTONUP,x,y);};
     const auto wheel=[&](int x,int y,int delta){POINT screen{UiScaleLogicalToRawCoordinate(x),UiScaleLogicalToRawCoordinate(y)};
+#if RO_PLATFORM_WINDOWS
         Require(ClientToScreen(g_hMainWnd,&screen)!=FALSE,"command wheel client-to-screen conversion failed");
+#endif
         WindowProc(g_hMainWnd,WM_MOUSEWHEEL,MAKEWPARAM(0,static_cast<WORD>(static_cast<short>(delta))),MAKELPARAM(screen.x,screen.y));};
 
     int frames=0;

@@ -77,8 +77,10 @@ void CheckInventoryMutationUi(QGuiApplication& app,QQuickView& view,QtUiState* u
     };
     const auto capture=[&](const QString& stem) {
         Require(view.grabWindow().save(output+"/inventory-mutation-"+stem+".qml.png"),"save inventory mutation QML frame failed");++frames;
+#if RO_PLATFORM_WINDOWS
         Hover(inventory);const QImage native=Native(inventory,0xffffffffu,view.width(),view.height());
         Require(native.save(output+"/inventory-mutation-"+stem+".native.png"),"save inventory mutation native frame failed");++frames;
+#endif
     };
     const auto checkNotice=[&](const QString& expected,ro::chat::NoticeType type,bool command,
         u32 color=0x00ff0000u,const QString& captureName={}) {
@@ -199,11 +201,13 @@ void CheckInventoryMutationUi(QGuiApplication& app,QQuickView& view,QtUiState* u
     detail->RefreshBoundItem();sync();
     Require(!detail->m_show&&!Find(view.rootObject(),"itemInfoWindow")->isVisible(),"full removal did not hide bound native and Qt item detail");
     Require(view.grabWindow().save(output+"/inventory-mutation-stack-removed.qml.png"),"save removed-stack QML frame failed");++frames;
+#if RO_PLATFORM_WINDOWS
     const int frameWidth=view.width(),frameHeight=view.height();
     ArgbDibSurface emptySurface;Require(emptySurface.EnsureSize(frameWidth,frameHeight),"removed-stack native surface failed");
     std::fill_n(emptySurface.GetPixels(),frameWidth*frameHeight,0xff181b20u);inventory.DrawNativeToHdc(emptySurface.GetDC());
     const QImage emptyNative=QImage(reinterpret_cast<uchar*>(emptySurface.GetPixels()),frameWidth,frameHeight,frameWidth*4,QImage::Format_RGB32).copy();
     Require(emptyNative.save(output+"/inventory-mutation-stack-removed.native.png"),"save removed-stack native frame failed");++frames;
+#endif
     cases.push_back(QJsonObject{{"case","00AF zero preserves, positive count decrements and full removal clears bound detail"},{"outcome","PASS"}});
 
     // These packet pairs intentionally dispatch before any UI refresh.
@@ -264,6 +268,7 @@ void CheckInventoryMutationUi(QGuiApplication& app,QQuickView& view,QtUiState* u
         Dispatch(mode,{0xaf,0,3,0,1,0});
         Require(!g_session.GetInventoryItemByIndex(3),"NPC refresh removal did not reach the inventory");
         expectRefineName(prefix);
+#if RO_PLATFORM_WINDOWS
         ArgbDibSurface refineSurface;
         Require(refineSurface.EnsureSize(frameWidth,frameHeight),"NPC refine native surface failed");
         constexpr u32 background = 0xff181b20u;
@@ -272,6 +277,7 @@ void CheckInventoryMutationUi(QGuiApplication& app,QQuickView& view,QtUiState* u
         refineDetail->DrawNativeToHdc(refineSurface.GetDC());
         Require(std::any_of(pixels,pixels+frameWidth*frameHeight,[](u32 pixel) {return pixel != background;}),
             "native item detail did not paint during the NPC refresh");
+#endif
         Dispatch(mode,{0xd4,2,3,0,1,0,0xb1,4,1,0,level,0,0,0,0,
             0,0,0,0,2,0,5,0,0,0,0,0,0,0});
         expectRefineName(prefix);
@@ -912,6 +918,7 @@ void CheckInventoryMutationUi(QGuiApplication& app,QQuickView& view,QtUiState* u
     cashBalance(QStringLiteral("Cash 120  Kafra 150"));
     const auto drawCashBalance = [&] {
         auto* purchase = g_windowMgr.m_itemPurchaseWnd;
+#if RO_PLATFORM_WINDOWS
         ArgbDibSurface surface;
         Require(surface.EnsureSize(purchase->m_w, purchase->m_h), "cash balance DIB creation failed");
         std::fill_n(surface.GetPixels(), purchase->m_w * purchase->m_h, 0xff181b20u);
@@ -921,10 +928,17 @@ void CheckInventoryMutationUi(QGuiApplication& app,QQuickView& view,QtUiState* u
         const QImage image(reinterpret_cast<uchar*>(surface.GetPixels()), purchase->m_w,
             purchase->m_h, purchase->m_w * 4, QImage::Format_RGB32);
         return image.copy(10, purchase->GetFooterLayout().balanceTop, purchase->m_w - 20, 16);
+#else
+        sync();
+        return view.grabWindow().copy(purchase->m_x + 10, purchase->m_y + purchase->GetFooterLayout().balanceTop,
+                                     purchase->m_w - 20, 16);
+#endif
     };
     const auto initialNativeBalance = drawCashBalance();
+#if RO_PLATFORM_WINDOWS
     Require(Pixels(initialNativeBalance, initialNativeBalance.rect(), qRgb(28, 60, 98)) > 10,
         "cash purchase window did not paint its balances in the native draw path");
+#endif
     Require(g_session.AdjustNpcShopDealBySourceRow(0,2),"cash quote could not select the visible item");
     Require(mode.SendMsg(CGameMode::GameMsg_RequestShopBuyList, 0, 0, 0),
         "cash purchase did not open the split input");
@@ -944,15 +958,17 @@ void CheckInventoryMutationUi(QGuiApplication& app,QQuickView& view,QtUiState* u
         && splitText->property("text").toString().contains(QString::fromStdString(splitAmounts))
         && splitText->property("contentHeight").toReal() <= splitText->height(),
         "Qt cash split confirmation lost or clipped the payment amounts");
+#if RO_PLATFORM_WINDOWS
     ArgbDibSurface splitSurface;
     Require(splitSurface.EnsureSize(view.width(), view.height()), "cash confirmation DIB creation failed");
     std::fill_n(splitSurface.GetPixels(), view.width() * view.height(), 0xff181b20u);
     split->DrawToHdc(splitSurface.GetDC());
-    GdiFlush();
+        GdiFlush();
     const QImage nativeSplit(reinterpret_cast<uchar*>(splitSurface.GetPixels()), view.width(),
         view.height(), view.width() * 4, QImage::Format_RGB32);
     Require(Pixels(nativeSplit, {split->m_x + 8, split->m_y + 22, split->m_w - 16, split->GetMessageBodyHeight()},
         qRgb(0, 0, 0)) > 20, "native cash split confirmation did not paint the message body");
+#endif
     split->Dismiss(false);
     Require(!g_session.m_cashShopPending && g_session.m_shopDealRows.size() == 1,
         "canceling the rendered split consumed the active deal");
@@ -1017,16 +1033,21 @@ void CheckInventoryMutationUi(QGuiApplication& app,QQuickView& view,QtUiState* u
     Dispatch(mode,{0x5f,2,0,0,0,0});
     Require(g_windowMgr.m_auctionWnd==auction,"duplicate auction open replaced its window");
     const auto drawAuction=[&] {
-        ArgbDibSurface surface;
-        RECT bounds{};
-        Require(g_windowMgr.BuildAuctionOverlay(surface, {0,0,800,600}, bounds),
-            "gameplay auction overlay creation failed");
-        Require(bounds.left == auction->m_x && bounds.top == auction->m_y
-            && surface.GetWidth() == auction->m_w && surface.GetHeight() == auction->m_h,
-            "gameplay auction overlay did not cover the visible window");
-        Require((surface.GetPixels()[0] >> 24) == 255, "gameplay auction overlay is missing opaque alpha");
-        return QImage(reinterpret_cast<uchar*>(surface.GetPixels()),surface.GetWidth(),surface.GetHeight(),
-            surface.GetWidth()*4,QImage::Format_ARGB32).copy();
+        sync();
+        auto* panel = Find(view.rootObject(), "auctionWindow");
+        Require(panel && panel->isVisible() && panel->width() == auction->m_w && panel->height() == auction->m_h,
+            "gameplay auction view did not cover the visible window");
+        const auto bounds = panel->mapRectToScene(panel->boundingRect()).toAlignedRect();
+        return view.grabWindow().copy(bounds).scaled(auction->m_w, auction->m_h);
+    };
+    // Compare the rendered regions without assuming a specific theme or font antialiasing.
+    const auto changedPixels = [](const QImage& current, QRect area, const QImage& previous) {
+        Require(current.rect().contains(area) && previous.rect().contains(area), "auction capture clipped");
+        int count = 0;
+        for (int y = area.top(); y <= area.bottom(); ++y)
+            for (int x = area.left(); x <= area.right(); ++x)
+                if (current.pixel(x,y) != previous.pixel(x,y)) ++count;
+        return count;
     };
     const auto blankAuction=drawAuction();
     const auto focusAuctionEdit=[&](int x) {
@@ -1040,8 +1061,8 @@ void CheckInventoryMutationUi(QGuiApplication& app,QQuickView& view,QtUiState* u
     g_windowMgr.OnChar('K');
     Require(std::string_view(queryEdit->GetText())=="K","auction query lost typed input");
     const auto typedAuction=drawAuction();
-    Require(Pixels(typedAuction,{58,54,30,16},qRgb(0,0,0),&blankAuction)>4,
-        "auction query did not paint its typed text through the native overlay");
+    Require(changedPixels(typedAuction,{58,54,30,16},blankAuction)>4,
+        "auction query did not paint its typed text through the Qt overlay");
     std::vector<u8> auctionPage(95,0);
     put16(auctionPage,0,0x0252);
     put16(auctionPage,2,static_cast<u16>(auctionPage.size()));
@@ -1054,35 +1075,34 @@ void CheckInventoryMutationUi(QGuiApplication& app,QQuickView& view,QtUiState* u
     auctionPage[48]=1;
     put32(auctionPage,59,123456);
     put32(auctionPage,63,256789);
-    constexpr auto auctionText = qRgb(25,39,61);
-    const QRect auctionStatus(8,232,464,23);
+
+    const QRect auctionStatus(13,239,454,20);
     mode.m_auctionSearch.awaitingReply = true;
     mode.m_auctionSearch.sentAt = GetTickCount();
     auction->OnProcess();
     const auto waitingAuction = drawAuction();
-    Require(Pixels(waitingAuction,auctionStatus,auctionText,&blankAuction)>8,
-        "native auction window did not paint the pending search status");
+    Require(changedPixels(waitingAuction,auctionStatus,blankAuction)>8,
+        "Qt auction window did not paint the pending search status");
 
     mode.m_auctionSearch.sentAt = GetTickCount() - 15000;
     auction->OnProcess();
     const auto overdueAuction = drawAuction();
-    Require(Pixels(overdueAuction,auctionStatus,auctionText,&waitingAuction)>8,
-        "native auction window did not replace the pending status when the search became overdue");
-    Require(overdueAuction.save(output+"/inventory-mutation-auction-overdue.native.png"),
-        "native auction overdue status save failed");
+    Require(changedPixels(overdueAuction,auctionStatus,waitingAuction)>8,
+        "Qt auction window did not replace the pending status when the search became overdue");
+    Require(overdueAuction.save(output+"/inventory-mutation-auction-overdue.qml.png"),
+        "Qt auction overdue status save failed");
     ++frames;
 
     Dispatch(mode,auctionPage);
     Require(mode.m_auctionSearch.rows.size()==1,"auction window did not receive its search page");
     auction->OnProcess();
     const auto filledAuction=drawAuction();
-    Require(Pixels(filledAuction,auctionStatus,auctionText,&overdueAuction)>8
-        && Pixels(overdueAuction,auctionStatus,auctionText,&filledAuction)>8,
-        "native auction window retained the overdue status after the reply");
-    Require(Pixels(filledAuction,{198,101,114,20},auctionText,&blankAuction)>8
-        && Pixels(filledAuction,{314,101,152,20},auctionText,&blankAuction)>8,
-        "native auction row did not paint the seller and prices");
-    Require(filledAuction.save(output+"/inventory-mutation-auction-list.native.png"),"native auction list save failed");
+    Require(changedPixels(filledAuction,auctionStatus,overdueAuction)>8,
+        "Qt auction window retained the overdue status after the reply");
+    Require(changedPixels(filledAuction,{198,101,114,20},blankAuction)>8
+        && changedPixels(filledAuction,{314,101,152,20},blankAuction)>8,
+        "Qt auction row did not paint the seller and prices");
+    Require(filledAuction.save(output+"/inventory-mutation-auction-list.qml.png"),"Qt auction list save failed");
     ++frames;
 
     mode.m_auctionSearch.awaitingReply = true;
@@ -1127,11 +1147,11 @@ void CheckInventoryMutationUi(QGuiApplication& app,QQuickView& view,QtUiState* u
     Require(reserved && reserved->m_num==1 && mode.m_auctionStaging.stagedIndex==42,
         "auction stage success did not reserve exactly one unit");
     const auto stagedAuction=drawAuction();
-    Require(Pixels(stagedAuction,{8,232,464,23},auctionText,&readyToStage)>8,
-        "native auction window did not paint the staged item status");
-    Require(Pixels(stagedAuction,{392,54,25,16},qRgb(0,0,0))>5,
+    Require(changedPixels(stagedAuction,{8,232,464,23},readyToStage)>8,
+        "Qt auction window did not paint the staged item status");
+    Require(PixelsNear(stagedAuction,{390,54,32,16},0xff25313cu)>5,
         "auction registration did not paint its default hours");
-    Require(stagedAuction.save(output+"/inventory-mutation-auction-staged.native.png"),"native auction stage save failed");
+    Require(stagedAuction.save(output+"/inventory-mutation-auction-staged.qml.png"),"Qt auction stage save failed");
     ++frames;
     Require(std::string_view(focusAuctionEdit(396)->GetText())=="24","auction hours lost their default");
 

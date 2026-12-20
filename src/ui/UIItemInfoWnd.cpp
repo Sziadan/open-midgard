@@ -1,3 +1,4 @@
+#include "core/SourceTextCodec.h"
 #include "UiMetrics.h"
 #include "UIItemInfoWnd.h"
 
@@ -36,19 +37,8 @@ constexpr char kUnknownItemDescription[] = "Unknown item, can be identified by u
 
 std::string SummaryUtf8(const std::string& text, unsigned codePage)
 {
-#if RO_PLATFORM_WINDOWS
-    if (text.empty() || codePage==CP_UTF8) return text;
-    const int count=MultiByteToWideChar(codePage,0,text.data(),static_cast<int>(text.size()),nullptr,0);
-    if(count<=0)return text;
-    std::wstring wide(count,L'\0');
-    MultiByteToWideChar(codePage,0,text.data(),static_cast<int>(text.size()),wide.data(),count);
-    const int size=WideCharToMultiByte(CP_UTF8,0,wide.data(),count,nullptr,0,nullptr,nullptr);
-    std::string out(size,'\0');
-    if(size)WideCharToMultiByte(CP_UTF8,0,wide.data(),count,out.data(),size,nullptr,nullptr);
-    return out;
-#else
-    return text;
-#endif
+    const int encoding = codePage > 0 ? codePage : ro::SelectedSourceTextCodePage();
+    return ro::DecodeSourceText(text, encoding).value_or(text);
 }
 
 HFONT GetItemInfoDescriptionFont()
@@ -643,9 +633,10 @@ void UIItemInfoWnd::RefreshPreviewAndSlots()
 
 bool UIItemInfoWnd::HasViewButton() const
 {
+    // The card illustration table can include cards omitted from
+    // carditemnametable.txt, including items previewed without a packet type.
     return m_hasItem
         && m_item.m_isIdentified != 0
-        && g_ttemmgr.IsCardItem(m_item.GetItemId())
         && !m_item.GetCardIllustName().empty();
 }
 

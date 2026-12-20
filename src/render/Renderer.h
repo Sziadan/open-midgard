@@ -167,7 +167,12 @@ public:
     void AddLmRP(RPLmFace* face, int renderFlag);
     void AddRawRP(RPRaw* face, int renderFlag);
     
-    void FlushRenderList();
+    struct PreparedRenderList {
+        size_t actors, mapFaces, beforeMap, alphaMap;
+        double prepareMs;
+    };
+    PreparedRenderList PrepareRenderList();
+    void FlushRenderList(const PreparedRenderList& prepared);
     void DiscardRenderList();
     
     void SetLookAt(struct vector3d& eye, struct vector3d& at, struct vector3d& up);

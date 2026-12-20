@@ -53,11 +53,15 @@ void CheckRentalItemUi(QGuiApplication& app,QQuickView& view,QtUiState* state,CG
             std::cerr<<"rental paint "<<name<<" rect="<<rect.x()<<','<<rect.y()<<','<<rect.width()<<','<<rect.height()
                 <<" red="<<Pixels(qt,rect,0xffff0000)<<'\n';
         Require(!rect.isEmpty() && (Pixels(qt,rect,0xffff0000)>8)==expiry,"actual Qt expiry red pixels missing/stale");
+#if RO_PLATFORM_WINDOWS
         ArgbDibSurface surface;Require(surface.EnsureSize(Width,Height),"rental native surface failed");
         std::fill_n(surface.GetPixels(),Width*Height,0xff181b20u);detail->DrawNativeToHdc(surface.GetDC());
         const QImage native=QImage(reinterpret_cast<uchar*>(surface.GetPixels()),Width,Height,Width*4,QImage::Format_RGB32).copy();
         Require((Pixels(native,native.rect(),0xffff0000)>8)==expiry,"native expiry red pixels missing/stale");
         Require(native.save(output+"/"+name+"-native.png"),"save rental native frame failed");frames+=2;
+#else
+        ++frames;
+#endif
         cases.push_back(QJsonObject{{"case",name},{"expiry",expiry},{"date",date?date:""},{"outcome","PASS"}});
     };
     g_session.ClearInventoryItems();ro::commerce::state.cartItems.clear();g_session.OpenStorage(1,600);

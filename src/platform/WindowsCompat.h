@@ -740,9 +740,17 @@ inline DWORD timeGetTime()
     return GetTickCount();
 }
 
-inline short GetKeyState(int)
+inline short GetKeyState(int virtualKey)
 {
+#if RO_ENABLE_QT6_UI
+    // Like Win32 GetKeyState, use the modifiers on the event being dispatched.
+    // The global keyboard state may already reflect a later key release.
+    extern HWND g_hMainWnd;
+    return RoQtIsModifierDown(g_hMainWnd, virtualKey) ? static_cast<short>(0x8000) : 0;
+#else
+    (void)virtualKey;
     return 0;
+#endif
 }
 
 inline HWND GetCapture()

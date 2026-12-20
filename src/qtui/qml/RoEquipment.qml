@@ -125,7 +125,7 @@ RoFrame {
                         width: 24; height: 24; anchors.centerIn: parent
                         sourceComponent: Shape {
                             ShapePath {
-                                strokeColor: card.highlighted ? theme.focus : "#7896bb"
+                                strokeColor: card.highlighted ? theme.focus : theme.equipmentLink
                                 strokeWidth: 1.6; fillColor: "transparent"
                                 capStyle: ShapePath.RoundCap; joinStyle: ShapePath.RoundJoin
                                 PathSvg { path: panel.outlines[index] }
@@ -133,7 +133,7 @@ RoFrame {
                         }
                     }
                 }
-                Text {
+                RoLabel {
                     x: modelData.nameX - modelData.cardX; y: 5
                     visible: !panel.compact
                     width: modelData.nameWidth; height: 14
@@ -142,7 +142,7 @@ RoFrame {
                     color: theme.titleTop
                     font.family: theme.fontFamily; font.pixelSize: 11; font.weight: Font.DemiBold
                 }
-                Text {
+                RoLabel {
                     objectName: card.inUse ? "equipmentName" + index : ""
                     visible: !panel.compact
                     x: modelData.nameX - modelData.cardX

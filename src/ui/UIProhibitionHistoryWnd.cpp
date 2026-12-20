@@ -51,16 +51,10 @@ UIProhibitionHistoryWnd::Action UIProhibitionHistoryWnd::HitAction(int x, int y)
     return ActionCount;
 }
 
-void UIProhibitionHistoryWnd::OnDraw()
+std::vector<UIProhibitionHistoryWnd::Line> UIProhibitionHistoryWnd::VisibleLines()
 {
-    if (!m_show) return;
-    HDC hdc = AcquireDrawTarget();
-    if (!hdc) return;
-    shopui::DrawFrameWindow(hdc, shopui::MakeRect(m_x, m_y, m_w, m_h), "Prohibition Log");
-    const auto draw = [&](int y, const std::string& text) {
-        shopui::DrawWindowTextRect(hdc, shopui::MakeRect(m_x + 10, m_y + y, m_w - 20, 18),
-            text, RGB(0, 0, 0), DT_LEFT | DT_SINGLELINE | DT_END_ELLIPSIS);
-    };
+    std::vector<Line> lines;
+    const auto draw = [&](int y, const std::string& text) { lines.push_back({y, text}); };
     int y = 65;
     const auto matches = [&](const auto& row) { return row.aid == m_aid && row.server == m_server; };
     const auto& rows = g_session.m_prohibitionHistory.Rows();
@@ -82,6 +76,19 @@ void UIProhibitionHistoryWnd::OnDraw()
         draw(y, details);
         y += 18;
         if (++drawn == visibleRows) break;
+    }
+    return lines;
+}
+
+void UIProhibitionHistoryWnd::OnDraw()
+{
+    if (!m_show) return;
+    HDC hdc = AcquireDrawTarget();
+    if (!hdc) return;
+    shopui::DrawFrameWindow(hdc, shopui::MakeRect(m_x, m_y, m_w, m_h), "Prohibition Log");
+    for (const auto& line : VisibleLines()) {
+        shopui::DrawWindowTextRect(hdc, shopui::MakeRect(m_x + 10, m_y + line.y, m_w - 20, 18),
+            line.text, RGB(0, 0, 0), DT_LEFT | DT_SINGLELINE | DT_END_ELLIPSIS);
     }
     for (int i = 0; i < ActionCount; ++i) {
         const auto action = static_cast<Action>(i);

@@ -1,3 +1,4 @@
+#include "core/AnimationTiming.h"
 #include "core/WhisperNames.h"
 #include "world/Gr2Monster.h"
 #include "world/GameActor.h"
@@ -1311,7 +1312,7 @@ void DigitClock::Start(u8 type, u32 wireValue, u32 now)
     case 0: m_tick = 1000u * wireValue; break;
     case 1: m_tick = now + 1000u * wireValue; break;
     case 2: m_tick = now - 1000u * wireValue; break;
-    case 3: m_tick = 30u * wireValue + 29u; break;
+    case 3: m_tick = wireValue; m_shortStart = now; break;
     default: return;
     }
     m_type = type;
@@ -1340,7 +1341,10 @@ std::string DigitClock::AdvanceFrame(u32 now)
         if (milliseconds == 0) m_active = false;
         break;
     case 3: {
-        const u32 count = m_tick-- / 30u;
+        // Ref DrawTime holds each digit for 30 frames. Use nominal animation
+        // ticks so a fast renderer cannot shorten the display.
+        const u32 elapsed = (now - m_shortStart) / (30u * ro::animation::tickMs);
+        const u32 count = elapsed < m_tick ? m_tick - elapsed : 0;
         if (count == 0) m_active = false;
         const u32 digits = (std::min)(count, 9999u) % 100u;
         return {static_cast<char>('0' + digits / 10u), static_cast<char>('0' + digits % 10u)};

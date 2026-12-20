@@ -27,8 +27,8 @@ void CheckQtGroupChatSend(QGuiApplication& app, QQuickView& view, QtUiState* sta
             mode.m_isWaitingWhisperSetting = whisperSetting;
             mode.m_refuseWhisperName = std::move(refuseName);
             CRagConnection::instance()->Disconnect();
-            if (peer != INVALID_SOCKET) closesocket(peer);
-            if (listener != INVALID_SOCKET) closesocket(listener);
+            if (peer != INVALID_SOCKET) CloseReplaySocket(peer);
+            if (listener != INVALID_SOCKET) CloseReplaySocket(listener);
             CConnection::Cleanup();
             g_windowMgr.RemoveAllWindows();
             g_session.ClearParty();
@@ -52,7 +52,7 @@ void CheckQtGroupChatSend(QGuiApplication& app, QQuickView& view, QtUiState* sta
     address.sin_addr.s_addr = htonl(INADDR_LOOPBACK);
     Require(bind(restore.listener, reinterpret_cast<const sockaddr*>(&address), sizeof(address)) == 0
         && listen(restore.listener, 1) == 0, "could not bind group chat listener");
-    int addressLength = sizeof(address);
+    ReplaySocketLength addressLength = sizeof(address);
     Require(getsockname(restore.listener, reinterpret_cast<sockaddr*>(&address), &addressLength) == 0
         && CRagConnection::instance()->Connect("127.0.0.1", ntohs(address.sin_port)), "could not open group chat connection");
     restore.peer = accept(restore.listener, nullptr, nullptr);
@@ -103,7 +103,7 @@ void CheckQtGroupChatSend(QGuiApplication& app, QQuickView& view, QtUiState* sta
         FD_ZERO(&readers);
         FD_SET(restore.peer, &readers);
         timeval timeout{timeoutMicros / 1000000, timeoutMicros % 1000000};
-        return select(0, &readers, nullptr, nullptr, &timeout);
+        return select(int(restore.peer) + 1, &readers, nullptr, nullptr, &timeout);
     };
     const auto requirePacket = [&](const std::vector<u8>& expected) {
         std::vector<u8> actual(expected.size());
@@ -201,9 +201,9 @@ void CheckQtGroupChatSend(QGuiApplication& app, QQuickView& view, QtUiState* sta
         const auto previous = std::getenv("OPEN_MIDGARD_DATA_DIR");
         struct RestoreSettingsRoot {
             std::string previous;
-            ~RestoreSettingsRoot() { _putenv_s("OPEN_MIDGARD_DATA_DIR", previous.c_str()); }
+            ~RestoreSettingsRoot() { SetReplayEnvironment("OPEN_MIDGARD_DATA_DIR", previous.c_str()); }
         } settingsRoot{previous ? previous : ""};
-        Require(_putenv_s("OPEN_MIDGARD_DATA_DIR", exportDirectory.path().toStdString().c_str()) == 0,
+        Require(SetReplayEnvironment("OPEN_MIDGARD_DATA_DIR", exportDirectory.path().toStdString().c_str()) == 0,
             "could not set group export directory");
         enter("/savechat");
         const auto base = GetOpenMidgardIniPath().parent_path();

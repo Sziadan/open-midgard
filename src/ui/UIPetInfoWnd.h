@@ -2,7 +2,7 @@
 #include "UIFriendOptionWnd.h"
 
 class UIPetCommandMenu;
-struct PetInfoText {int x=0,y=0;std::string text;u32 color=0;};
+struct PetInfoText {int x=0,y=0;std::string text;u32 color=0; const char* field=nullptr;};
 struct PetInfoArtwork {int x=0,y=0;shopui::BitmapPixels bitmap;std::string uri;int phase=0;};
 
 class UIPetInfoWnd : public UIFrameWnd {

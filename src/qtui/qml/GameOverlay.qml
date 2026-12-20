@@ -26,6 +26,19 @@ Item {
     }
 
     readonly property var windowLayers: (uiState.chatWindowUi || {}).windowLayers || ({})
+    RoAuction { parent: uiLayer; auction: uiState.auctionData || ({}) }
+    RoProhibitionHistory { parent: uiLayer; history: uiState.prohibitionData || ({}) }
+    Repeater {
+        parent: uiLayer
+        id: groundPromptSlots
+        // A list model reset recreates the title canvas on every edit.
+        readonly property var prompts: uiState.groundPrompts || []
+        model: prompts.length
+        RoGroundPrompt {
+            required property int index
+            prompt: groundPromptSlots.prompts[index] || ({})
+        }
+    }
     RoGuild { parent: uiLayer; z: root.windowLayers.guild || 0 }
     RoCommerce { uiScale: root.uiScale; windowLayer: uiLayer; windowLayers: root.windowLayers }
     // A child's z cannot escape its parent. Share the root with commerce
@@ -39,7 +52,6 @@ Item {
     }
     width: parent ? parent.width : 1280
     height: parent ? parent.height : 720
-    property bool loginCaretVisible: true
     property real uiScale: Math.max(0.5, uiState.uiScale || 1.0)
 
     function objectOrEmpty(value) {
@@ -209,12 +221,6 @@ Item {
             + "&quality=" + (uiState.equipData.spriteQuality || 0)
     }
 
-    Timer {
-        interval: 500
-        running: uiState.loginPanelVisible || uiState.makeCharVisible
-        repeat: true
-        onTriggered: root.loginCaretVisible = !root.loginCaretVisible
-    }
     Image {
         anchors.fill: parent
         // Fit illustrated menu and loading backgrounds without distorting
@@ -418,7 +424,7 @@ Item {
                 x: parent.emblemSlot + Math.round((parent.width - parent.emblemSlot - width) / 2)
                 y: Math.floor(parent.bubblePaddingY / 2) + Math.ceil(label.implicitHeight) + 2
 
-                Text {
+                RoLabel {
                     id: guildLabel
                     textFormat: Text.PlainText
                     objectName: labelSlot.inUse ? "hoverGuildName" : ""
@@ -501,11 +507,13 @@ Item {
             z: 90
         }
 
-    Repeater {
-        model: uiState.notifications
+    RoRowRepeater {
+        id: notificationRows
+        sourceRows: uiState.notifications || []
 
         delegate: RoFrame {
-            required property var modelData
+            required property int rowIndex
+            readonly property var modelData: notificationRows.rows[rowIndex] ?? ({})
             showTitle: false
             x: modelData.x
             y: modelData.y
@@ -544,11 +552,13 @@ Item {
             spacing: 0
 
             Repeater {
-                model: uiState.npcMenuOptions
+                id: npcChoices
+                readonly property var entries: uiState.npcMenuOptions || []
+                model: entries.length
 
                 delegate: RoMenuRow {
                     required property int index
-                    required property var modelData
+                    readonly property var modelData: npcChoices.entries[index] ?? ""
                     width: parent.width
                     height: 18
                     selected: index === uiState.npcMenuSelectedIndex
@@ -648,18 +658,37 @@ Item {
             height: 22
             editing: true
 
-            RoLabel {
-                anchors.left: parent.left
+            Item {
+                anchors.fill: parent
                 anchors.leftMargin: 6
-                anchors.verticalCenter: parent.verticalCenter
-                width: parent.width - 12
-                text: (uiState.npcInputText || "").length > 0
-                    ? uiState.npcInputText
-                    : (uiState.npcInputPlaceholder || "")
-                color: (uiState.npcInputText || "").length > 0 ? theme.ink : theme.muted
-                font.family: theme.fontFamily
-                font.pixelSize: 12
-                elide: Text.ElideRight
+                anchors.rightMargin: 6
+                clip: true
+
+                RoLabel {
+                    id: npcInputValue
+                    objectName: "npcInputValue"
+                    x: Math.min(0, parent.width - width - 2)
+                    anchors.verticalCenter: parent.verticalCenter
+                    text: uiState.npcInputText || ""
+                    font.pixelSize: 12
+                }
+                RoLabel {
+                    x: 3
+                    width: parent.width - x
+                    anchors.verticalCenter: parent.verticalCenter
+                    visible: !npcInputValue.text.length
+                    text: uiState.npcInputPlaceholder || ""
+                    color: theme.muted
+                    font.pixelSize: 12
+                    elide: Text.ElideRight
+                }
+                RoCaret {
+                    objectName: "npcInputCaret"
+                    x: npcInputValue.x + npcInputValue.width + 1
+                    anchors.verticalCenter: parent.verticalCenter
+                    value: npcInputValue.text
+                    height: 15
+                }
             }
         }
 
@@ -691,11 +720,13 @@ Item {
         height: uiState.chooseMenuHeight
         visible: uiState.chooseMenuVisible
         Repeater {
-            model: uiState.chooseMenuOptions
+            id: disconnectChoices
+            readonly property var entries: uiState.chooseMenuOptions || []
+            model: entries.length
 
             delegate: Rectangle {
                 required property int index
-                required property var modelData
+                readonly property var modelData: disconnectChoices.entries[index] ?? ({})
                 objectName: "disconnectChooserRow" + index
                 x: (parent.width - 221) / 2
                 y: 12 + index * 23
@@ -787,14 +818,14 @@ Item {
                     }
                 }
 
-                Repeater {
+                RoRowRepeater {
                     id: itemShopRowsRepeater
-                    readonly property var entries: uiState.itemShopRows || []
-                    model: entries.length
+                    sourceRows: uiState.itemShopRows || []
 
                     delegate: Rectangle {
+                        required property int rowIndex
                         required property int index
-                        readonly property var modelData: itemShopRowsRepeater.entries[index] || ({})
+                        readonly property var modelData: itemShopRowsRepeater.rows[rowIndex] || ({})
                         objectName: "npcShopSourceRow_" + index
                         width: parent.width
                         height: 18
@@ -926,14 +957,14 @@ Item {
                     }
                 }
 
-                Repeater {
+                RoRowRepeater {
                     id: itemPurchaseRowsRepeater
-                    readonly property var entries: uiState.itemPurchaseRows || []
-                    model: entries.length
+                    sourceRows: uiState.itemPurchaseRows || []
 
                     delegate: Rectangle {
+                        required property int rowIndex
                         required property int index
-                        readonly property var modelData: itemPurchaseRowsRepeater.entries[index] || ({})
+                        readonly property var modelData: itemPurchaseRowsRepeater.rows[rowIndex] || ({})
                         objectName: "npcShopBuyDealRow_" + index
                         width: parent.width
                         height: 18
@@ -1101,14 +1132,14 @@ Item {
                     }
                 }
 
-                Repeater {
+                RoRowRepeater {
                     id: itemSellRowsRepeater
-                    readonly property var entries: uiState.itemSellRows || []
-                    model: entries.length
+                    sourceRows: uiState.itemSellRows || []
 
                     delegate: Rectangle {
+                        required property int rowIndex
                         required property int index
-                        readonly property var modelData: itemSellRowsRepeater.entries[index] || ({})
+                        readonly property var modelData: itemSellRowsRepeater.rows[rowIndex] || ({})
                         objectName: "npcShopSellDealRow_" + index
                         width: parent.width
                         height: 18
@@ -1420,10 +1451,12 @@ Item {
         z: 2000
         clip: true
         Repeater {
-            model: sourceChatCombo.combo.rows || []
+            id: comboRows
+            readonly property var entries: sourceChatCombo.combo.rows || []
+            model: entries.length
             delegate: RoMenuRow {
-                required property var modelData
                 required property int index
+                readonly property var modelData: comboRows.entries[index] ?? ""
                 x: 1; y: index * 16
                 width: Math.max(0, sourceChatCombo.width - sourceChatComboRail.width - 2)
                 height: 16
@@ -1462,10 +1495,12 @@ Item {
             titleControl: true; label: "X"
         }
         Repeater {
-            model: chatSettings.controls.tabs || []
+            id: chatTabButtons
+            readonly property var entries: chatSettings.controls.tabs || []
+            model: entries.length
             delegate: RoTextButton {
                 required property int index
-                required property var modelData
+                readonly property var modelData: chatTabButtons.entries[index] ?? ({})
                 readonly property var tab: (chatSettings.dataMap.tabs || [])[index] || ({})
                 x: modelData.x; y: modelData.y; width: modelData.width; height: modelData.height
                 label: root.chatTabLabel(tab.label || ""); primary: !!tab.active; labelBold: primary
@@ -1501,10 +1536,12 @@ Item {
             color: theme.fieldFill; border.color: theme.divider; radius: theme.buttonRadius
         }
         Repeater {
-            model: chatSettings.controls.focused ? [chatSettings.controls.focused, chatSettings.controls.idle] : []
+            id: chatSliders
+            readonly property var entries: chatSettings.controls.focused ? [chatSettings.controls.focused, chatSettings.controls.idle] : []
+            model: entries.length
             delegate: RoSlider {
                 required property int index
-                required property var modelData
+                readonly property var modelData: chatSliders.entries[index] ?? ({})
                 x: modelData.x; y: modelData.y; width: modelData.width; height: modelData.height
                 minimum: 20; maximum: 100; handleWidth: 14; handleHeight: 18
                 value: index === 0 ? chatSettings.dataMap.windowOpacityPercent : chatSettings.dataMap.idleOpacityPercent
@@ -1527,13 +1564,12 @@ Item {
         anchors.fill: parent
         visible: (uiState.statusIcons || []).length > 0
         z: 72
-        Repeater {
+        RoRowRepeater {
             id: buffRepeater
-            readonly property var entries: uiState.statusIcons || []
-            model: entries.length
+            sourceRows: uiState.statusIcons || []
             delegate: Item {
-                required property int index
-                readonly property var modelData: buffRepeater.entries[index] || ({})
+                required property int rowIndex
+                readonly property var modelData: buffRepeater.rows[rowIndex] || ({})
                 objectName: "statusIcon" + modelData.statusType
                 property real tintFraction: statusExpiryTintFraction(modelData)
                 x: modelData.x; y: modelData.y
@@ -1612,47 +1648,20 @@ Item {
             }
         }
 
-        Rectangle {
-            x: 0
-            y: 17
-            width: parent.width
-            height: parent.height - 17
-            color: "transparent"
+        RoItemPanelBody {
+            contents: uiState.inventoryData
+            originX: uiState.inventoryX
+            originY: uiState.inventoryY
+            countName: "inventoryCapacity"
             visible: !uiState.inventoryMini
 
-            Rectangle {
-                x: 32; width: Math.max(0, parent.width - x - 1)
-                height: Math.max(0, parent.height - 4)
-                color: theme.fieldFill
-                Rectangle { x: -31; width: 31; height: parent.height; color: theme.rowAlt }
-            }
-
-            Repeater {
-                id: inventory_tabsRepeater
-                readonly property var entries: uiState.inventoryData.tabs || []
-                model: entries.length
-
-                delegate: RoItemTab {
-                    required property int index
-                    readonly property var modelData: inventory_tabsRepeater.entries[index] || ({})
-                    x: (modelData.x || 0) - uiState.inventoryX
-                    y: (modelData.y || 0) - uiState.inventoryY - 17
-                    width: modelData.width || 0
-                    height: modelData.height || 0
-                    selected: !!modelData.active
-                    label: modelData.label || ""
-                    visible: !!modelData.visible
-                }
-            }
-
-            Repeater {
+            RoRowRepeater {
                 id: inventoryRepeater
-                readonly property var entries: uiState.inventoryData.slots || []
-                model: entries.length
+                sourceRows: uiState.inventoryData.slots || []
 
                 delegate: Rectangle {
-                    required property int index
-                    readonly property var modelData: inventoryRepeater.entries[index] || ({})
+                    required property int rowIndex
+                    readonly property var modelData: inventoryRepeater.rows[rowIndex] || ({})
                     x: modelData.x - uiState.inventoryX
                     y: modelData.y - uiState.inventoryY - 17
                     width: modelData.width
@@ -1676,7 +1685,7 @@ Item {
                         visible: source !== "" && status === Image.Ready
                     }
 
-                    Text {
+                    RoLabel {
                         textFormat: Text.PlainText
                         anchors.centerIn: parent
                         width: parent.width - 4
@@ -1689,7 +1698,7 @@ Item {
                         visible: modelData.occupied && !inventoryIcon.visible
                     }
 
-                    Text {
+                    RoLabel {
                         textFormat: Text.PlainText
                         anchors.right: parent.right
                         anchors.rightMargin: 3
@@ -1702,26 +1711,6 @@ Item {
                         font.bold: true
                     }
                 }
-            }
-
-            RoScrollBar {
-                x: (uiState.inventoryData.scrollTrackX || 0) - uiState.inventoryX
-                y: (uiState.inventoryData.scrollTrackY || 0) - uiState.inventoryY - 17
-                width: uiState.inventoryData.scrollTrackWidth || 0
-                height: uiState.inventoryData.scrollTrackHeight || 0
-                visible: uiState.inventoryData.scrollBarVisible || false
-                thumbX: (uiState.inventoryData.scrollThumbX || 0) - (uiState.inventoryData.scrollTrackX || 0)
-                thumbY: (uiState.inventoryData.scrollThumbY || 0) - (uiState.inventoryData.scrollTrackY || 0)
-                thumbWidth: uiState.inventoryData.scrollThumbWidth || 0
-                thumbHeight: uiState.inventoryData.scrollThumbHeight || 0
-            }
-
-            RoCapacityBar {
-                anchors.bottom: parent.bottom
-                width: parent.width
-                countName: "inventoryCapacity"
-                used: uiState.inventoryData.currentItemCount || 0
-                capacity: uiState.inventoryData.maxItemCount || 0
             }
         }
     }
@@ -1758,38 +1747,12 @@ Item {
             }
         }
 
-        Rectangle {
-            x: 0
-            y: 17
-            width: parent.width
-            height: parent.height - 17
-            color: "transparent"
+        RoItemPanelBody {
+            contents: uiState.storageData
+            originX: uiState.storageX
+            originY: uiState.storageY
+            countName: "storageCapacity"
             visible: !uiState.storageMini
-
-            Rectangle {
-                x: 32; width: Math.max(0, parent.width - x - 1)
-                height: Math.max(0, parent.height - 4)
-                color: theme.fieldFill
-                Rectangle { x: -31; width: 31; height: parent.height; color: theme.rowAlt }
-            }
-
-            Repeater {
-                id: storage_tabsRepeater
-                readonly property var entries: uiState.storageData.tabs || []
-                model: entries.length
-
-                delegate: RoItemTab {
-                    required property int index
-                    readonly property var modelData: storage_tabsRepeater.entries[index] || ({})
-                    x: (modelData.x || 0) - uiState.storageX
-                    y: (modelData.y || 0) - uiState.storageY - 17
-                    width: modelData.width || 0
-                    height: modelData.height || 0
-                    selected: !!modelData.active
-                    label: modelData.label || ""
-                    visible: !!modelData.visible
-                }
-            }
 
             Rectangle {
                 x: 36
@@ -1821,14 +1784,14 @@ Item {
                 }
             }
 
-            Repeater {
+            RoRowRepeater {
                 id: storageRepeater
-                readonly property var entries: uiState.storageData.slots || []
-                model: entries.length
+                sourceRows: uiState.storageData.slots || []
 
                 delegate: Rectangle {
-                    readonly property var modelData: storageRepeater.entries[index] || ({})
-                    required property int index
+                    readonly property var modelData: storageRepeater.rows[rowIndex] || ({})
+                 required property int rowIndex
+                    required property int indexdex
                     x: modelData.x - uiState.storageX
                     y: modelData.y - uiState.storageY - 17
                     width: modelData.width
@@ -1879,26 +1842,6 @@ Item {
                         font.bold: true
                     }
                 }
-            }
-
-            RoScrollBar {
-                x: (uiState.storageData.scrollTrackX || 0) - uiState.storageX
-                y: (uiState.storageData.scrollTrackY || 0) - uiState.storageY - 17
-                width: uiState.storageData.scrollTrackWidth || 0
-                height: uiState.storageData.scrollTrackHeight || 0
-                visible: uiState.storageData.scrollBarVisible || false
-                thumbX: (uiState.storageData.scrollThumbX || 0) - (uiState.storageData.scrollTrackX || 0)
-                thumbY: (uiState.storageData.scrollThumbY || 0) - (uiState.storageData.scrollTrackY || 0)
-                thumbWidth: uiState.storageData.scrollThumbWidth || 0
-                thumbHeight: uiState.storageData.scrollThumbHeight || 0
-            }
-
-            RoCapacityBar {
-                anchors.bottom: parent.bottom
-                width: parent.width
-                countName: "storageCapacity"
-                used: uiState.storageData.currentItemCount || 0
-                capacity: uiState.storageData.maxItemCount || 0
             }
         }
     }
@@ -2024,14 +1967,14 @@ Item {
                 border.width: 1
                 border.color: theme.buttonBorder
 
-                Repeater {
+                RoRowRepeater {
                     id: friendRepeater
-                    readonly property var entries: uiState.friendPartyData.rows || []
-                    model: entries.length
+                    sourceRows: uiState.friendPartyData.rows || []
 
                     delegate: Rectangle {
+                        required property int rowIndex
                         required property int index
-                        readonly property var modelData: friendRepeater.entries[index] || ({})
+                        readonly property var modelData: friendRepeater.rows[rowIndex] || ({})
                         x: (modelData.x || 0) - uiState.friendPartyX - 10
                         y: (modelData.y || 0) - uiState.friendPartyY - 17 - parent.y
                         width: modelData.width || 0
@@ -2169,10 +2112,13 @@ Item {
         }
 
         Repeater {
-            model: uiState.partySetupData.labels || []
+            id: partyLabels
+            readonly property var entries: uiState.partySetupData.labels || []
+            model: entries.length
 
             delegate: RoLabel {
-                required property var modelData
+                required property int index
+                readonly property var modelData: partyLabels.entries[index] ?? ({})
                 x: (modelData.x || 0) - uiState.partySetupX
                 y: (modelData.y || 0) - uiState.partySetupY
                 width: modelData.width || 0
@@ -2222,10 +2168,13 @@ Item {
         }
 
         Repeater {
-            model: uiState.partySetupData.choices || []
+            id: partyChoices
+            readonly property var entries: uiState.partySetupData.choices || []
+            model: entries.length
 
             delegate: Item {
-                required property var modelData
+                required property int index
+                readonly property var modelData: partyChoices.entries[index] ?? ({})
                 x: (modelData.x || 0) - uiState.partySetupX
                 y: (modelData.y || 0) - uiState.partySetupY
                 width: modelData.width || 0
@@ -2260,28 +2209,15 @@ Item {
             }
         }
 
-        Rectangle {
+        RoTooltip {
             visible: !!(uiState.partySetupData.tooltipText || "")
             x: Math.max(4, Math.min(parent.width - width - 4, ((uiState.partySetupData.tooltipX || 0) - uiState.partySetupX) - Math.floor(width / 2)))
             y: Math.max(4, Math.min(parent.height - height - 4, ((uiState.partySetupData.tooltipY || 0) - uiState.partySetupY) - height - 14))
             width: 248
-            height: tooltipText.paintedHeight + 12
-            color: theme.ink
-            border.width: 1
-            border.color: theme.buttonBorder
+            text: uiState.partySetupData.tooltipText || ""
+            paddingX: 8; paddingY: 6
+            labelSize: theme.captionSize
             z: 10
-
-            RoLabel {
-                id: tooltipText
-                x: 8
-                y: 6
-                width: parent.width - 16
-                text: uiState.partySetupData.tooltipText || ""
-                color: "#ffffff"
-                font.family: theme.fontFamily
-                font.pixelSize: 10
-                wrapMode: Text.WordWrap
-            }
         }
     }
 
@@ -2394,11 +2330,13 @@ Item {
             border.color: theme.buttonBorder
         }
 
-        Repeater {
-            model: uiState.skillListData.rows || []
+        RoRowRepeater {
+            id: skillRows
+            sourceRows: uiState.skillListData.rows || []
 
             delegate: Item {
-                required property var modelData
+                required property int rowIndex
+                readonly property var modelData: skillRows.rows[rowIndex] || ({})
                 x: modelData.x - uiState.skillListX
                 y: modelData.y - uiState.skillListY
                 width: modelData.width
@@ -2550,9 +2488,12 @@ Item {
             source: root.itemIconSource(itemObtain.noticeData.itemId || 0, !!itemObtain.noticeData.identified)
         }
         Repeater {
-            model: itemObtain.noticeData.runs || []
+            id: noticeRuns
+            readonly property var entries: itemObtain.noticeData.runs || []
+            model: entries.length
             Item {
-                required property var modelData
+                required property int index
+                readonly property var modelData: noticeRuns.entries[index] ?? ({})
                 x: modelData.x; y: modelData.y
                 // Rasterize at the scaled pixel size, then undo the popup's
                 // transform so the glyphs are not a stretched 12px bitmap.
@@ -2673,10 +2614,12 @@ Item {
             Column {
                 id: itemInfoViewerColumn
                 width: itemInfoDescriptionViewport.contentWidth
-                Repeater {
-                    model: detailPanel.detailData.detailLines || []
+                RoRowRepeater {
+                    id: detailLines
+                    sourceRows: detailPanel.detailData.detailLines || []
                     RoLabel {
-                        required property var modelData
+                        required property int rowIndex
+                        readonly property var modelData: detailLines.rows[rowIndex] ?? ""
                         width: parent.width
                         text: modelData
                         color: theme.ink
@@ -2700,11 +2643,13 @@ Item {
             }
         }
 
-        Repeater {
-            model: detailPanel.detailData.slots || []
+        RoRowRepeater {
+            id: detailSlots
+            sourceRows: detailPanel.detailData.slots || []
 
             delegate: Rectangle {
-                required property var modelData
+                required property int rowIndex
+                readonly property var modelData: detailSlots.rows[rowIndex] ?? ({})
                 x: (modelData.x || 0) - detailPanel.logicalX
                 y: (modelData.y || 0) - detailPanel.logicalY
                 width: modelData.width || 0
@@ -2743,7 +2688,7 @@ Item {
                 uiState.commerceAction("describeCardSlot",{x:detailPanel.logicalX+mouse.x,y:detailPanel.logicalY+mouse.y})
             }
         }
-        Rectangle {
+        RoTooltip {
             id: detailSlotTooltip
             objectName: detailPanel.namePrefix+"SlotTooltip"
             parent: root
@@ -2751,18 +2696,10 @@ Item {
             visible: detailPanel.presented && !!detailPanel.detailData.slotTooltip
             scale: root.uiScale
             transformOrigin: Item.TopLeft
-            width: Math.min(root.width/root.uiScale+6,detailSlotTooltipLabel.implicitWidth+12)
-            height: detailSlotTooltipLabel.implicitHeight+8
+            width: Math.min(root.width/root.uiScale+6,implicitWidth)
             x: Math.max(-3,Math.min(root.width/root.uiScale-width+3,detailPanel.detailData.slotTooltipX || 0))*root.uiScale
             y: Math.max(-3,Math.min(root.height/root.uiScale-height+3,detailPanel.detailData.slotTooltipY || 0))*root.uiScale
-            color: theme.tooltipBackground; border.color: theme.tooltipBorder; radius: theme.buttonRadius
-            RoLabel {
-                id: detailSlotTooltipLabel
-                x: 6; y: 4; width: parent.width-12
-                text: detailPanel.detailData.slotTooltip || ""
-                color: "white"; font.family: theme.fontFamily; font.pixelSize: 12
-                wrapMode: Text.Wrap
-            }
+            text: detailPanel.detailData.slotTooltip || ""
         }
 
     }
@@ -2967,15 +2904,17 @@ Item {
             y: 25
             width: parent.width - 16
             height: parent.height - 33
-            color: theme.fieldFill
-            border.width: 1
+            color: uiState.itemCollectionData.mainUsesIllust ? "transparent" : theme.fieldFill
+            border.width: uiState.itemCollectionData.mainUsesIllust ? 0 : 1
             border.color: theme.buttonBorder
 
             Image {
+                objectName: "itemCollectionArtwork"
                 anchors.fill: parent
                 anchors.margins: 0
                 fillMode: Image.PreserveAspectFit
-                smooth: source.toString().startsWith("image://openmidgard/item/") && uiState.smoothSprites
+                // Illustrated cards need interpolation at fractional UI scales.
+                smooth: uiState.itemCollectionData.mainUsesIllust || uiState.smoothSprites
                 cache: false
                 source: (uiState.itemCollectionData.mainUsesIllust || false)
                     ? root.illustImageSource(uiState.itemCollectionData.itemId || 0)
@@ -3029,11 +2968,13 @@ Item {
                 font.pixelSize: 10
             }
 
-            Repeater {
-                model: uiState.itemIdentifyData.rows || []
+            RoRowRepeater {
+                id: identifyRows
+                sourceRows: uiState.itemIdentifyData.rows || []
 
                 delegate: Rectangle {
-                    required property var modelData
+                    required property int rowIndex
+                    readonly property var modelData: identifyRows.rows[rowIndex] ?? ({})
                     x: (modelData.x || 0) - uiState.itemIdentifyX - itemIdentifyList.x
                     y: (modelData.y || 0) - uiState.itemIdentifyY - itemIdentifyList.y
                     width: modelData.width || 0
@@ -3188,12 +3129,14 @@ Item {
                 font.pixelSize: 10
             }
 
-            Repeater {
-                model: uiState.skillSelectData.rows || []
+            RoRowRepeater {
+                id: skillChoices
+                sourceRows: uiState.skillSelectData.rows || []
 
                 delegate: Rectangle {
-                    required property var modelData
+                    required property int rowIndex
                     required property int index
+                    readonly property var modelData: skillChoices.rows[rowIndex] ?? ({})
                     objectName: "skillChoiceRow" + index
                     x: (modelData.x || 0) - uiState.skillSelectX - skillSelectList.x
                     y: (modelData.y || 0) - uiState.skillSelectY - skillSelectList.y
@@ -3250,11 +3193,13 @@ Item {
             }
         }
 
-        Repeater {
-            model: uiState.skillSelectData.materialSlots || []
+        RoRowRepeater {
+            id: materialRows
+            sourceRows: uiState.skillSelectData.materialSlots || []
             delegate: Rectangle {
-                required property var modelData
+                required property int rowIndex
                 required property int index
+                readonly property var modelData: materialRows.rows[rowIndex] ?? ({})
                 objectName: "skillChoiceMaterial" + index
                 x: modelData.x - uiState.skillSelectX
                 y: modelData.y - uiState.skillSelectY
@@ -3363,11 +3308,13 @@ Item {
                 font.pixelSize: 10
             }
 
-            Repeater {
-                model: uiState.itemCompositionData.rows || []
+            RoRowRepeater {
+                id: compositionRows
+                sourceRows: uiState.itemCompositionData.rows || []
 
                 delegate: Rectangle {
-                    required property var modelData
+                    required property int rowIndex
+                    readonly property var modelData: compositionRows.rows[rowIndex] ?? ({})
                     objectName: "itemCompositionRow" + modelData.itemIndex
                     x: (modelData.x || 0) - uiState.itemCompositionX - itemCompositionList.x
                     y: (modelData.y || 0) - uiState.itemCompositionY - itemCompositionList.y
@@ -3627,7 +3574,7 @@ Item {
         passwordMask: uiState.loginPasswordMask
         passwordFocused: uiState.loginPasswordFocused
         rememberAccount: uiState.loginSaveAccountChecked
-        caretVisible: root.loginCaretVisible && !uiState.optionVisible && !uiState.chatWindowUi.roomMessage
+        caretVisible: !uiState.optionVisible && !(uiState.chatWindowUi.roomMessage || {}).visible
     }
 
     RoCharacterSelection {
@@ -3643,7 +3590,6 @@ Item {
         x: uiState.makeCharPanelX; y: uiState.makeCharPanelY
         width: uiState.makeCharPanelWidth; height: uiState.makeCharPanelHeight
         visible: uiState.makeCharVisible
-        caretVisible: root.loginCaretVisible
     }
 
     }
@@ -3816,10 +3762,12 @@ Item {
         RoChromeButton { x: parent.width-15; y: 3; width: 12; height: 12; label: "X"; titleControl: true }
 
         Repeater {
-            model: battleOptionsWindow.optionData.rows || []
+            id: battleChecks
+            readonly property var entries: battleOptionsWindow.optionData.rows || []
+            model: entries.length
             delegate: Item {
-                required property var modelData
                 required property int index
+                readonly property var modelData: battleChecks.entries[index] ?? ({})
                 x: 25; y: 19+index*20; width: battleOptionsWindow.width-40; height: 20
                 objectName: "battleOptionRow"+modelData.index
                 Rectangle { anchors.fill: parent; color: "white"; visible: parent.modelData.selected }

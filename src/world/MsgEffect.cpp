@@ -1,3 +1,4 @@
+#include "core/AnimationTiming.h"
 #include "MsgEffect.h"
 #include "OverheadEffect.h"
 #include "ActorSpriteDepth.h"
@@ -2024,7 +2025,8 @@ void CMsgEffect::ProcessFalcon()
 u8 CMsgEffect::OnProcess()
 {
     // Falcon trajectories are simulation steps, not rendered frames.
-    if (m_msgEffectType == 18 && g_isSkipFrame <= 0) return 1;
+    const int ticks = ro::animation::actorTicks < 0 ? int(g_isSkipFrame > 0) : ro::animation::actorTicks;
+    if (m_msgEffectType == 18 && !ticks) return 1;
     if (m_isDisappear) {
         if (m_msgEffectType == 18 && m_falconIsAttackTarget) {
             // Ref keeps the Falcon alive through its attack recovery, then
@@ -2201,7 +2203,10 @@ u8 CMsgEffect::OnProcess()
         break;
     }
     case 18:
-        ProcessFalcon();
+        for (int step = 0; step < ticks; ++step) {
+            ProcessFalcon();
+            if (m_isDisappear && m_falconStateCnt > 35) break;
+        }
         break;
     case 5:
     case 7:
@@ -2241,12 +2246,7 @@ u8 CMsgEffect::OnProcess()
         break;
     case 22:
         m_pos.y = m_orgPos.y - stateCount * 0.1f;
-        if (m_zoom < 3.0f) {
-            m_zoom += stateCount * 0.18f;
-            if (m_zoom > 3.0f) {
-                m_zoom = 3.0f;
-            }
-        }
+        m_zoom = (std::min)(3.0f, m_orgZoom + 0.18f * ro::animation::cumulativeSteps(stateCount));
         m_alpha = stateCount > 90.0f
             ? (std::max)(0, 250 - static_cast<int>((stateCount - 90.0f) * 8.0f))
             : 250;

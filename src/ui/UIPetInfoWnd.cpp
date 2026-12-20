@@ -1,3 +1,5 @@
+#include "CompanionNameEdit.h"
+#include "core/SourceTextCodec.h"
 #include "UIPetInfoWnd.h"
 #include "PopupLayout.h"
 #include "UiSkin.h"
@@ -33,16 +35,8 @@ std::string Label(int id){
 }
 std::string Utf8(const std::string& text)
 {
-    if(text.empty() || g_codePage==65001)return text;
-#if RO_PLATFORM_WINDOWS
-    const UINT page=g_codePage>0?static_cast<UINT>(g_codePage):CP_ACP;
-    const int n=MultiByteToWideChar(page,0,text.data(),static_cast<int>(text.size()),nullptr,0);
-    if(n<=0)return text;std::wstring wide(n,L'\0');MultiByteToWideChar(page,0,text.data(),static_cast<int>(text.size()),wide.data(),n);
-    const int size=WideCharToMultiByte(CP_UTF8,0,wide.data(),n,nullptr,0,nullptr,nullptr);std::string out(size,'\0');
-    if(size)WideCharToMultiByte(CP_UTF8,0,wide.data(),n,out.data(),size,nullptr,nullptr);return out;
-#else
-    return text;
-#endif
+    const int encoding = g_codePage > 0 ? g_codePage : ro::SelectedSourceTextCodePage();
+    return ro::DecodeSourceText(text, encoding).value_or(text);
 }
 void Text(HDC dc,int x,int y,int width,const std::string& text,u32 color)
 {
@@ -71,25 +65,8 @@ std::string FormatName(const std::string& format,const std::string& name)
         else out+=format[i];
     }return out;
 }
-class PetNameEdit final:public UIEditCtrl {
+class PetNameEdit final : public UICompanionNameEdit {
 public:
-    void OnKeyDown(int key) override {if(key==VK_RETURN || key==VK_ESCAPE){if(m_parent)m_parent->OnKeyDown(key);}}
-    void OnChar(char c) override {
-        if(c=='\b'){
-            std::size_t at=0,last=0;while(at<m_text.size()){
-                last=at;
-                if(g_codePage==65001){++at;while(at<m_text.size() && (static_cast<u8>(m_text[at])&0xc0)==0x80)++at;}
-                else {
-#if RO_PLATFORM_WINDOWS
-                    at=static_cast<std::size_t>(CharNextExA(static_cast<WORD>(g_codePage),m_text.c_str()+at,0)-m_text.c_str());
-#else
-                    ++at;
-#endif
-                }
-            }
-            if(!m_text.empty()){m_text.resize(last);Invalidate();}
-        }else UIEditCtrl::OnChar(c);
-    }
     void OnDraw() override {
         auto dc=AcquireDrawTarget();if(!dc)return;
         shopui::FillRectColor(dc,{m_x,m_y,m_x+m_w,m_y+m_h},RGB(232,232,232));
@@ -168,16 +145,31 @@ void UIPetInfoWnd::RefreshReceivedName()
 std::vector<PetInfoText> UIPetInfoWnd::GetDisplayTexts()const
 {
     const auto& pet=g_session.m_petStatus;std::vector<PetInfoText> out;
-    const auto label=[&](int id,int x,int y){out.push_back({x,y,Utf8(Label(id)),0});};
-    if(pet.modified){out.push_back({135,24,Utf8(pet.name),0x00ff00});out.push_back({136,24,Utf8(pet.name),0x1e1e1e});}
-    label(584,5,2);label(407,100,24);label(408,100,44);label(585,100,69);label(586,100,89);
+    const auto label = [&](const char* field, int id, int x, int y) {
+        auto text = Utf8(Label(id));
+        if (text.empty()) {
+            // Keep status readable when loose installations omit the message table.
+            static constexpr const char* status[] = {
+                "Very hungry", "Hungry", "Normal", "Full", "Very full",
+                "Very awkward", "Awkward", "Friendly", "Very friendly", "Unknown"
+            };
+            if (id >= 667 && id <= 676) text = status[id - 667];
+            else if (id == 598) text = "Equipped";
+            else if (id == 600) text = "Unequipped";
+            else if (id == 1021) text = "Hostile";
+            else if (id == 1022) text = "Very hostile";
+        }
+        out.push_back({x, y, std::move(text), 0, field});
+    };
+    if(pet.modified){out.push_back({135,24,Utf8(pet.name),0x00ff00,"name"});out.push_back({136,24,Utf8(pet.name),0x1e1e1e});}
+    label("title",584,5,2);label("nameLabel",407,100,24);label("levelLabel",408,100,44);label("hungerLabel",585,100,69);label("bondLabel",586,100,89);
     const int h=pet.fullness;const int hungry=h<0 || h>100?676:h<=10?667:h<=25?668:h<=75?669:h<=90?670:671;
     const int f=pet.relationship;const bool special=g_session.m_playerJob>=4050 && g_session.m_playerJob<=4052;
     const int friendly=f<0 || f>1000?676:f<=100?(special && f<=40?(f<=20?1022:1021):672):f<=250?673:f<=750?669:f<=900?674:675;
-    out.push_back({135,44,std::to_string(pet.level),0});label(hungry,145,69);label(friendly,145,89);
+    out.push_back({135,44,std::to_string(pet.level),0,"level"});label("hunger",hungry,145,69);label("bond",friendly,145,89);
     if(pet.job>=1000 && pet.job<1986){
         const std::string command="< Command >";out.push_back({206-Width(command)/2,48,command,0});
-        label(597,100,119);label(pet.accessoryItemId?598:600,100,139);
+        label("accessoryLabel",597,100,119);label("accessory",pet.accessoryItemId?598:600,100,139);
     }
     return out;
 }

@@ -1,6 +1,7 @@
 import QtQuick 2.15
 
 RoFrame {
+    titleLabel: guildCaption
     id: panel
     objectName: "guildWindowPanel"
     property bool nativeInteractive: true
@@ -27,6 +28,37 @@ RoFrame {
         event.accepted = true
     }
 
+    component PositionEditor: TextInput {
+        id: editor
+        anchors.fill: parent
+        leftPadding: theme.textInset
+        rightPadding: theme.textInset
+        verticalAlignment: TextInput.AlignVCenter
+        font.family: theme.fontFamily
+        font.pixelSize: 12
+        color: theme.ink
+        selectionColor: theme.focus
+        selectedTextColor: theme.selectionText
+        readOnly: !panel.guildData.isMaster || !(panel.guildData.menuFlags & 0x02)
+        clip: true
+        selectByMouse: true
+        activeFocusOnPress: !readOnly
+        // Keep focus on the editor even when the offscreen panel took focus
+        // on press. The passive tap handler leaves selection and flicks to Qt.
+        TapHandler {
+            enabled: !editor.readOnly
+            onTapped: editor.forceActiveFocus(Qt.MouseFocusReason)
+        }
+        cursorVisible: activeFocus && !readOnly
+        cursorDelegate: RoCaret {
+            objectName: editor.objectName + "Caret"
+            width: 2
+            active: editor.activeFocus && !editor.readOnly
+            position: editor.cursorPosition
+            value: editor.text
+        }
+    }
+
     component GuildButton: RoTextButton {
         signal clicked()
         width: 94; height: 26
@@ -50,7 +82,7 @@ RoFrame {
             if (pressed) { var p = mapToItem(panel.parent, mouse.x, mouse.y); uiState.guildAction("move", {x: origin.x + p.x - start.x, y: origin.y + p.y - start.y}) }
         }
     }
-    RoLabel { objectName: "guildWindowTitle"; x: 12; y: 2; text: "Guild"; color: theme.titleText; font.family: theme.fontFamily; font.pixelSize: 12; font.bold: true }
+    RoWindowTitle { id: guildCaption; objectName: "guildWindowTitle"; text: "Guild" }
     RoChromeButton { objectName: "guildCloseButton"; x: parent.width-18; y: 2; width: 15; height: 13; label: "X"; titleControl: true
         MouseArea { anchors.fill: parent; onClicked: uiState.guildAction("close", {}) }
     }
@@ -239,23 +271,51 @@ RoFrame {
                 Column {
                     visible: panel.guildData.tab === 2; width: parent.width; spacing: 4
                     RoLabel { text: "Positions and experience tax"; color: theme.ink; font.bold: true; font.pixelSize: 14; height: 24 }
-                    Repeater { model: panel.guildData.tab === 2 ? panel.guildData.positions || [] : []
-                        Rectangle { required property var modelData; width: content.width; height: 38; color: theme.rowAlt; radius: 4
-                            property bool invite: !!modelData.invite
-                            property bool expel: !!modelData.expel
+                    // The server publishes the full list even for a single rank change.
+                    // Keep the editors and their selections when another row updates.
+                    Repeater {
+                        model: panel.guildData.tab === 2 ? (panel.guildData.positions || []).length : 0
+                        Rectangle {
                             id: positionRow
+                            required property int index
+                            readonly property var entry: (panel.guildData.positions || [])[index] || ({})
+                            readonly property string savedName: entry.name || ""
+                            readonly property int savedTax: entry.tax || 0
+                            readonly property bool savedInvite: !!entry.invite
+                            readonly property bool savedExpel: !!entry.expel
+                            property bool invite: savedInvite
+                            property bool expel: savedExpel
+                            width: content.width; height: 38; color: theme.rowAlt; radius: 4
                             Row { x: 6; y: 6; spacing: 8
-                                RoLabel { width: 26; text: "#" + modelData.id; color: theme.muted; anchors.verticalCenter: parent.verticalCenter }
-                                RoField { width: 190; height: 26; editing: rankName.activeFocus && !rankName.readOnly; TextInput { font.family: theme.fontFamily; selectionColor: theme.focus; selectedTextColor: theme.selectionText; id: rankName; anchors.fill: parent; anchors.leftMargin: theme.textInset; anchors.rightMargin: theme.textInset; verticalAlignment: TextInput.AlignVCenter; text: modelData.name; readOnly: !panel.guildData.isMaster || !(panel.guildData.menuFlags & 0x02); maximumLength: 23; color: theme.ink; selectByMouse: true; clip: true } }
+                                RoLabel { width: 26; text: "#" + positionRow.entry.id; color: theme.muted; anchors.verticalCenter: parent.verticalCenter }
+                                RoField {
+                                    width: 190; height: 26
+                                    editing: rankName.activeFocus && !rankName.readOnly
+                                    PositionEditor {
+                                        id: rankName
+                                        objectName: "rankName_" + positionRow.entry.id
+                                        text: positionRow.savedName
+                                        maximumLength: 23
+                                    }
+                                }
                                 RoCheckBox { width:94; height:26; label:"Invite"; checked:positionRow.invite; enabled: !!panel.guildData.isMaster && !!(panel.guildData.menuFlags & 0x02)
                                     MouseArea { anchors.fill:parent; onClicked: positionRow.invite=!positionRow.invite }
                                 }
                                 RoCheckBox { width:94; height:26; label:"Expel"; checked:positionRow.expel; enabled: !!panel.guildData.isMaster && !!(panel.guildData.menuFlags & 0x02)
                                     MouseArea { anchors.fill:parent; onClicked: positionRow.expel=!positionRow.expel }
                                 }
-                                RoField { width: 42; height: 26; editing: rankTax.activeFocus && !rankTax.readOnly; TextInput { font.family: theme.fontFamily; selectionColor: theme.focus; selectedTextColor: theme.selectionText; id: rankTax; anchors.centerIn: parent; width: parent.width - 2*theme.textInset; text: modelData.tax; readOnly: !panel.guildData.isMaster || !(panel.guildData.menuFlags & 0x02); validator: IntValidator { bottom: 0; top: 50 } color: theme.ink; selectByMouse: true } }
+                                RoField {
+                                    width: 42; height: 26
+                                    editing: rankTax.activeFocus && !rankTax.readOnly
+                                    PositionEditor {
+                                        id: rankTax
+                                        objectName: "rankTax_" + positionRow.entry.id
+                                        text: positionRow.savedTax
+                                        validator: IntValidator { bottom: 0; top: 50 }
+                                    }
+                                }
                                 RoLabel { text: "%"; color: theme.muted; anchors.verticalCenter: parent.verticalCenter }
-                                GuildButton { width: 64; label: "Save"; visible: !!panel.guildData.isMaster && !!(panel.guildData.menuFlags & 0x02); onClicked: uiState.guildAction("position", {id: modelData.id, name: rankName.text, invite: positionRow.invite, expel: positionRow.expel, tax: Number(rankTax.text)}) }
+                                GuildButton { width: 64; label: "Save"; visible: !!panel.guildData.isMaster && !!(panel.guildData.menuFlags & 0x02); onClicked: uiState.guildAction("position", {id: positionRow.entry.id, name: rankName.text, invite: positionRow.invite, expel: positionRow.expel, tax: Number(rankTax.text)}) }
                             }
                         }
                     }

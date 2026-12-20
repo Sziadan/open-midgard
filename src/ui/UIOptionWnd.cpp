@@ -1,3 +1,4 @@
+#include "qtui/QtDesktopDialogs.h"
 #include "UiMetrics.h"
 #include "UIOptionWnd.h"
 #include "UISourceCombo.h"
@@ -690,15 +691,29 @@ void UIOptionWnd::RefreshResolutionEntries()
         m_resolutionEntries.push_back(ResolutionEntry{ width, height });
     };
 
+#if RO_PLATFORM_WINDOWS
     DEVMODEA displayMode{};
     displayMode.dmSize = sizeof(displayMode);
-    for (DWORD modeIndex = 0; EnumDisplaySettingsA(nullptr, modeIndex, &displayMode); ++modeIndex) {
+    MONITORINFOEXA monitor{};
+    monitor.cbSize = sizeof(monitor);
+    const auto handle = MonitorFromWindow(g_hMainWnd, MONITOR_DEFAULTTOPRIMARY);
+    const auto* device = GetMonitorInfoA(handle, &monitor) ? monitor.szDevice : nullptr;
+    for (DWORD modeIndex = 0; EnumDisplaySettingsA(device, modeIndex, &displayMode); ++modeIndex) {
         appendResolutionEntry(static_cast<int>(displayMode.dmPelsWidth), static_cast<int>(displayMode.dmPelsHeight));
     }
 
-    if (m_resolutionEntries.empty()) {
+#else
+    for (const auto& [width, height] : ro::desktop::ScreenModes(RoQtGetQWindow(g_hMainWnd))) appendResolutionEntry(width, height);
+#endif
+    // Keep smaller window sizes on fixed-mode laptop displays.
+    {
         int maxWidth = m_graphicsSettings.width;
         int maxHeight = m_graphicsSettings.height;
+#if RO_PLATFORM_WINDOWS
+        const auto bounds = monitor.rcWork;
+        maxWidth = (std::max)(maxWidth, int(bounds.right - bounds.left));
+        maxHeight = (std::max)(maxHeight, int(bounds.bottom - bounds.top));
+#endif
 
         RECT clientRect{};
         if (g_hMainWnd && GetClientRect(g_hMainWnd, &clientRect)) {
@@ -706,7 +721,7 @@ void UIOptionWnd::RefreshResolutionEntries()
             maxHeight = (std::max)(maxHeight, static_cast<int>(clientRect.bottom - clientRect.top));
         }
 
-#if RO_ENABLE_QT6_UI
+#if RO_ENABLE_QT6_UI && !RO_PLATFORM_WINDOWS
         if (QWindow* mainWindow = g_hMainWnd ? RoQtGetQWindow(g_hMainWnd) : nullptr) {
             if (QScreen* screen = mainWindow->screen()) {
                 const QRect availableGeometry = screen->availableGeometry();
@@ -1447,25 +1462,26 @@ void UIOptionWnd::PromptForGraphicsRestart()
     // restarted client actually boots with the selected resolution/backend.
     SaveSettings();
 
-#if RO_PLATFORM_WINDOWS
+#if RO_PLATFORM_WINDOWS && !RO_ENABLE_QT6_UI
     const int restartNow = MessageBoxA(
         g_hMainWnd,
         "Graphics changes require a client restart. If you are currently in-game, the client will disconnect from the map server before it relaunches. Restart now?",
         "Restart Required",
         MB_ICONQUESTION | MB_YESNO);
 #else
-    const int restartNow = IDYES;
+    const int restartNow = ro::desktop::Confirm("Restart required",
+        "Graphics changes require a restart. Restarting disconnects you from the game. Restart now?") ? IDYES : 0;
 #endif
     if (restartNow == IDYES) {
         if (!RelaunchCurrentApplication()) {
-#if RO_PLATFORM_WINDOWS
+#if RO_PLATFORM_WINDOWS && !RO_ENABLE_QT6_UI
             MessageBoxA(
                 g_hMainWnd,
                 "Failed to relaunch the client. The graphics settings were saved and will apply the next time you start the game.",
                 "Restart Failed",
                 MB_ICONERROR | MB_OK);
 #else
-            ErrorMsg("Failed to relaunch the client. The graphics settings were saved and will apply the next time you start the game.");
+            ro::desktop::Error("Failed to relaunch the client. The graphics settings were saved and will apply the next time you start the game.");
 #endif
         }
     }

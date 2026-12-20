@@ -27,6 +27,7 @@ public:
     void SetCameraConstraints(const CameraConstraints& constraints);
     void SetInitialCamera(float longitude, float latitude, float distance);
     void OnCalcViewInfo();
+    void OnCalcViewInfoAt(u32 now);
     void OnEnterFrame();
     void OnExitFrame();
     void OnRender();
@@ -59,7 +60,7 @@ private:
     };
 
     void BuildViewMatrix();
-    void InterpolateViewInfo();
+    void InterpolateViewInfo(u32 now);
     void ProcessQuake();
     void ClampCameraState(CameraState* state) const;
     float ClampLongitude(float longitude) const;
@@ -76,6 +77,7 @@ private:
     matrix m_viewMatrix;
     matrix m_invViewMatrix;
     bool m_initialized;
+    u32 m_lastViewTick = 0;
     u64 m_viewRevision;
     u64 m_viewSnapTag;
     int m_hoverAttrX;
@@ -89,7 +91,7 @@ private:
     mutable bool m_hoverCacheResolved;
     mutable bool m_hoverCacheHasCell;
     bool m_isQuake;
-    bool m_quakeStepPending;
+    u32 m_nextQuakeStep = 0;
     u32 m_quakeStartTick;
     u32 m_quakeTime;
     float m_sideQuake;

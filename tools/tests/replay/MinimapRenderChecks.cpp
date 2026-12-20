@@ -3,6 +3,7 @@
 #include "gamemode/LoginMode.h"
 #include "gamemode/Mode.h"
 #include "qtui/QtUiStateAdapter.h"
+#include "ReplayPlatform.h"
 #include "qtui/QtUiState.h"
 #include "qtui/QtUiRuntime.h"
 #include <memory>
@@ -355,11 +356,13 @@ int main(int argc, char** argv) {
         Require(hasVisibleText("Fixture Dungeon in Standby") && hasVisibleText("Priority: 3"),
             "Qt instance labels did not display the updated queue position");
         SaveImage(waitingImage, output + "/instance-waiting.qt.png");
+#if RO_PLATFORM_WINDOWS
         ArgbDibSurface instanceSurface;
         Require(instanceSurface.EnsureSize(200, 150), "instance DIB allocation failed");
         instance->DrawToHdc(instanceSurface.GetDC());
         Require((instanceSurface.GetPixels()[120 * 200 + 190] & 0xffffffu) == 0xffffffu,
             "native instance window did not draw its body");
+#endif
         Dispatch(mode, {0xcc, 2, 0xff, 0xff});
         adapter.syncChat();
         Require(!instanceItem->isVisible() && !g_windowMgr.m_instanceWnd,
@@ -506,16 +509,20 @@ int main(int argc, char** argv) {
             Require(state->minimapVisible(),"production adapter suppressed synthetic loaded minimap");
             const auto model = state->minimapData().value("markers").toList();
             Require(model.size() == (expectedCount < 0 ? int(visible) : expectedCount),"production adapter marker count differs from boundary");
-            QImage native = NativeImage(map);
+            QImage native;
+#if RO_PLATFORM_WINDOWS
+            native = NativeImage(map);
+#endif
             QImage qt = QtImage(app,view);
             const QString base = QString::fromLatin1(name);
-            SaveImage(native,output+"/"+base+"-native.png");
+            if (!native.isNull()) SaveImage(native,output+"/"+base+"-native.png");
             SaveImage(qt,output+"/"+base+"-qt.png");
             QJsonObject row{{"case",base},{"expected_visible",visible},{"x",x},{"y",y},
-                {"native_rgb",QColor(native.pixel(x,y)).name()},{"qt_rgb",QColor(qt.pixel(x,y)).name()}};
+                {"qt_rgb",QColor(qt.pixel(x,y)).name()}};
+            if (!native.isNull()) row.insert("native_rgb", QColor(native.pixel(x,y)).name());
             cases.push_back(row);
             std::cout << QJsonDocument(row).toJson(QJsonDocument::Compact).toStdString() << '\n';
-            Require(IsRgb(native,x,y,visible ? nativeColor : 0x00324d65u),"native dot/background pixels differ from expected boundary/color");
+            if (!native.isNull()) Require(IsRgb(native,x,y,visible ? nativeColor : 0x00324d65u),"native dot/background pixels differ from expected boundary/color");
             Require(IsRgb(qt,x,y,visible ? qtColor : 0x00324d65u),"Qt dot/background pixels differ from expected boundary/color");
             nativeContacts.push_back(native); qtContacts.push_back(qt); caseNames.push_back(base);
             lastNative = native; lastQt = qt;
@@ -584,11 +591,11 @@ int main(int argc, char** argv) {
         }
         g_windowMgr.m_miniMapZoomFactor = 1.0f;
         adapter.syncMinimap();
-        Require(IsRgb(lastNative,51,126,0x00324d65u) && IsRgb(lastQt,51,126,0x00324d65u),
+        Require((lastNative.isNull() || IsRgb(lastNative,51,126,0x00324d65u)) && IsRgb(lastQt,51,126,0x00324d65u),
             "movement left a stale dot at the prior position");
         Dispatch(mode,PositionRecord(25,35));
         capture("moved-back",51,126,true);
-        Require(IsRgb(lastNative,133,77,0x00324d65u) && IsRgb(lastQt,133,77,0x00324d65u),
+        Require((lastNative.isNull() || IsRgb(lastNative,133,77,0x00324d65u)) && IsRgb(lastQt,133,77,0x00324d65u),
             "movement back left a stale dot at the second position");
         Dispatch(mode,MemberRecord(true));
         capture("offline",51,126,false);
@@ -634,7 +641,7 @@ int main(int argc, char** argv) {
         Dispatch(mode,PositionRecord(0,50));
         capture("left-map-edge",10,102,true);
         for (int y=98; y<=106; ++y) for (int x=5; x<10; ++x) {
-            Require(!IsRgb(lastNative,x,y,partyRgb),"native party marker leaked outside the map rectangle");
+            Require(lastNative.isNull() || !IsRgb(lastNative,x,y,partyRgb),"native party marker leaked outside the map rectangle");
             Require(!IsRgb(lastQt,x,y,partyRgb),"Qt party marker leaked outside the map rectangle");
         }
         constexpr u32 compassRgb = 0x00ef32a1u;
@@ -644,7 +651,7 @@ int main(int argc, char** argv) {
         Require(mode.m_compassPosList.size() == 1 && mode.m_compassPosList.at(9).type == 1,
             "production 0144 type-1 compass marker was not retained");
         capture("compass-visible",compassX,compassY,true,2,compassRgb,compassRgb);
-        RequireCompassCross(lastNative,compassX,compassY,compassRgb,"native 0144 marker is not the expected 8x2 plus 2x8 cross");
+        if (!lastNative.isNull()) RequireCompassCross(lastNative,compassX,compassY,compassRgb,"native 0144 marker is not the expected 8x2 plus 2x8 cross");
         RequireCompassCross(lastQt,compassX,compassY,compassRgb,"Qt 0144 marker is not the expected 8x2 plus 2x8 cross");
         mode.m_compassPosList.at(9).startTime = timeGetTime() - 1800u;
         capture("compass-blink-hidden",compassX,compassY,false,1);
@@ -681,7 +688,7 @@ int main(int argc, char** argv) {
         Dispatch(mode,mapChange);
         Require(g_session.GetNumParty()==1,"map transition discarded party membership");
         capture("map-transition",51,126,false);
-        Require(!IsRgb(lastNative,133,77,battlegroundRgb) && !IsRgb(lastQt,133,77,battlegroundRgb),
+        Require((lastNative.isNull() || !IsRgb(lastNative,133,77,battlegroundRgb)) && !IsRgb(lastQt,133,77,battlegroundRgb),
             "map transition retained the battleground teammate marker");
         for (bool reconnectSucceeds : {true,false}) {
             std::snprintf(g_session.m_curMap,sizeof(g_session.m_curMap),"pk14_fixture");
@@ -707,12 +714,12 @@ int main(int argc, char** argv) {
         capture("session-boundary",51,126,false);
         for (size_t first=0; first<caseNames.size(); first+=6) {
             const int rows = int((std::min)(size_t(6),caseNames.size()-first));
-            QImage contact(2*map.m_w,rows*(map.m_h+20),QImage::Format_RGB32); contact.fill(Qt::black);
+            QImage contact((lastNative.isNull()?1:2)*map.m_w,rows*(map.m_h+20),QImage::Format_RGB32); contact.fill(Qt::black);
             QPainter painter(&contact); painter.setPen(Qt::white);
             for (int row=0; row<rows; ++row) {
                 const size_t index=first+size_t(row); const int top=row*(map.m_h+20);
                 painter.drawText(4,top+15,caseNames[index]);
-                painter.drawImage(0,top+20,nativeContacts[index]); painter.drawImage(map.m_w,top+20,qtContacts[index]);
+                painter.drawImage(0,top+20,nativeContacts[index]); painter.drawImage(nativeContacts[index].width(),top+20,qtContacts[index]);
             }
             painter.end();
             SaveImage(contact,output+QString("/contact-%1.png").arg(first/6));
@@ -795,7 +802,12 @@ int main(int argc, char** argv) {
         cases.push_back(QJsonObject{{"case","scheduled deletion reservation and cancellation update Qt"},{"outcome","PASS"}});
 
         {
-            QScopedValueRollback<HWND> mainWindow(g_hMainWnd, reinterpret_cast<HWND>(view.winId()));
+            struct Viewport {
+                HWND window;
+                ~Viewport() { if (window) DestroyReplayWindow(window); }
+            } viewport{CreateReplayWindow(view.width(), view.height())};
+            Require(viewport.window != nullptr, "character selection viewport missing");
+            QScopedValueRollback<HWND> mainWindow(g_hMainWnd, viewport.window);
             const auto findPlus = [](auto&& self, QQuickItem* item) -> QQuickItem* {
                 if (item->isVisible() && item->objectName() == QStringLiteral("createSlot1")) return item;
                 for (auto* child : item->childItems()) if (auto* match = self(self, child)) return match;
@@ -1190,7 +1202,7 @@ int main(int argc, char** argv) {
         g_windowMgr.m_roMapWnd = nullptr;
         SkillPacketReplayAccess::SetCurrent(nullptr);
         mode.m_world = nullptr;
-        std::cout << "PASS native and production-QML minimap rendering\n";
+        std::cout << "PASS production-QML minimap rendering\n";
         return 0;
     } catch (const std::exception& error) {
         g_windowMgr.m_roMapWnd = nullptr;

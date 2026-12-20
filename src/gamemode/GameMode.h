@@ -591,6 +591,7 @@ public:
     u32 m_lastActorBootstrapPacketTick;
     u32 m_worldProcessTick;
     float m_worldProcessCarryMs;
+    u32 m_animationCarryMs = 24;
     float m_worldProcessTickMs;
     bool m_worldTickPerfEnabled;
     u32 m_lastHoverRefreshTick;

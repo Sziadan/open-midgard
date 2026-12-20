@@ -76,9 +76,12 @@ public:
             return true;
         }
 
+        // Retry on a later playback request without probing devices on every effect.
+        if (std::chrono::steady_clock::now() < m_retryAfter) return false;
         ma_engine_config engineConfig = ma_engine_config_init();
         const ma_result result = ma_engine_init(&engineConfig, &m_engine);
         if (result != MA_SUCCESS) {
+            m_retryAfter = std::chrono::steady_clock::now() + std::chrono::seconds(5);
             return false;
         }
 
@@ -88,6 +91,7 @@ public:
 
     void Shutdown() override
     {
+        m_retryAfter = {};
         StopAllSounds();
         StopBGM();
 
@@ -351,6 +355,7 @@ private:
         m_bgmPath.clear();
     }
 
+    std::chrono::steady_clock::time_point m_retryAfter{};
     ma_engine m_engine{};
     bool m_initialized = false;
     std::vector<std::unique_ptr<MiniaudioOneShot>> m_activeSounds, m_idle;

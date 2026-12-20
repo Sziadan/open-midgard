@@ -1,4 +1,5 @@
 #include "UILoginWnd.h"
+#include "UIFrontEdit.h"
 #include "UISourceCombo.h"
 
 #include "core/File.h"
@@ -812,7 +813,7 @@ void UILoginWnd::OnCreate(int cx, int cy)
 
         constexpr int kLoginFieldWidth = 125;
 
-        m_password = new UIEditCtrl();
+        m_password = new UIFrontEdit();
         m_password->Create(kLoginFieldWidth, 18);
         m_password->m_maxchar = 24;
         m_password->m_maskchar = '*';
@@ -821,7 +822,7 @@ void UILoginWnd::OnCreate(int cx, int cy)
             AddChild(m_password);
         }
 
-        m_login = new UIEditCtrl();
+        m_login = new UIFrontEdit();
         m_login->Create(kLoginFieldWidth, 18);
         m_login->m_maxchar = 24;
         m_login->SetFrameColor(242, 242, 242);
@@ -1145,6 +1146,16 @@ msgresult_t UILoginWnd::SendMsg(UIWindow* sender, int msg, msgparam_t wparam, ms
     }
 
     return 0;
+}
+
+bool UILoginWnd::HandleQtBackspace()
+{
+    auto* field = IsPasswordFocused() ? m_password : m_login;
+    if (!m_show || !field || g_windowMgr.m_editWindow != field) {
+        return false;
+    }
+    field->OnChar('\b');
+    return true;
 }
 
 void UILoginWnd::OnKeyDown(int virtualKey)

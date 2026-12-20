@@ -8,10 +8,11 @@ import tempfile
 parser = argparse.ArgumentParser()
 parser.add_argument("--compiler", default="g++")
 parser.add_argument("--optimization", default="-O3")
+parser.add_argument("--build-dir", type=Path, help="Configured CMake build containing the fetched LZ4 sources")
 parser.add_argument("--qt", type=Path, help="Qt 6 prefix to also test the character preview path")
 args = parser.parse_args()
 root = Path(__file__).resolve().parents[2]
-build = root / "build-mingw-preset" / "upscale-check"
+build = (args.build_dir or root / "build-mingw-preset") / "upscale-check"
 build.mkdir(parents=True, exist_ok=True)
 source = (root / "src/res/Texture.cpp").read_text()
 body = source[source.index("enum class TextureUpscaleKind"):source.index("void WritePackedPixel")]
@@ -26,6 +27,8 @@ struct MaskFixture {
 harness = r'''
 #include <algorithm>
 #include <fstream>
+#include <functional>
+#include "render3d/TextureCopy.h"
 #include "res/MapPixelCache.h"
 #include <cmath>
 #include <cstring>
@@ -47,7 +50,9 @@ bool IsLightmapAtlasName(const char* name) { return name && std::strncmp(name, "
 '''
 scale_header = (root / "src/res/MapScale.h").read_text()
 body += "\nnamespace ro::maptex {\n" + scale_header[scale_header.index("struct Prepared"):scale_header.index("Result PrepareLightmap")]
-body += source[source.index("void PackedAtlas::store"):source.index("Result PrepareLightmap")] + "\n}\n"
+body += source[source.index("void PackedAtlas::store"):source.index("// Keep derived terrain data")]
+body += "static Cache& TerrainCache() { static Cache cache(std::filesystem::path{}); return cache; }\n"
+body += source[source.index("bool GroundColor("):source.index("void UploadLightmap(")] + "\n}\n"
 game = (root / "src/gamemode/GameMode.cpp").read_text(encoding="utf-8")
 file_source = (root / "src/core/File.cpp").read_text(encoding="utf-8")
 ground_cache = file_source[file_source.index("class GroundReadCache {"):file_source.index("thread_local GroundReadCache")]
@@ -122,6 +127,30 @@ void check(const std::vector<unsigned int>& src, int w, int h, int pitch, int sc
         || !BuildTextureUpscale(src.data(), w, h, pitch, scale, name, key, &first)
         || !BuildTextureUpscale(src.data(), w, h, pitch, scale, name, key, &second)
         || expected != first || expected != second) throw std::runtime_error("cached output differs");
+}
+void checkTerrainRestart(const std::filesystem::path& dir) {
+    using namespace ro::maptex;
+    const Key sample{Key::sample, 3, 0, 0, 0, 0};
+    const Key atlas{Key::lightmap, 256, 256, 2, 0, 0};
+    Pixels encoded{0x3421}, tile(256 * 256, 0xff223344);
+    for (bool restart : {false, true}) {
+        Cache cache(dir / "terrain", 8u << 20);
+        for (auto k : {sample, atlas}) {
+            Pixels input = k.revision == Key::sample ? encoded : tile;
+            Hit hit;
+            auto result = cache.get(k, input, hit, [&] {
+                if (restart) throw std::runtime_error("missing terrain restart hit");
+                return std::make_shared<Pixels>(k.output(), 42);
+            });
+            if (!result || *result != Pixels(k.output(), 42) || hit != (restart ? Hit::Disk : Hit::Miss))
+                throw std::runtime_error("terrain restart mismatch");
+            input.back() ^= 1;
+            if (restart && (cache.get(k, input, hit, [] { return Result{}; }) || hit != Hit::Miss))
+                throw std::runtime_error("stale terrain hit");
+        }
+        cache.finishWrites();
+    }
+    std::cout << "Terrain sample and atlas restart, changed content: PASS\n";
 }
 void checkMapCache(const std::filesystem::path& dir) {
     using namespace ro::maptex;
@@ -356,6 +385,7 @@ int main(int argc, char** argv) {
     if (argc != 2) return 1;
     ground_test::verifyArchiveReads();
     ground_test::verify();
+    checkTerrainRestart(argv[1]);
     checkMapCache(argv[1]);
 #ifdef CHECK_QT_PREVIEW
     checkPreview();
@@ -540,8 +570,12 @@ void checkPreview() {
 cpp = build / "TextureUpscaleCacheCheck.cpp"
 cpp.write_text(harness + body + preview + ground + checks)
 exe = build / "check.exe"
+# The upstream xBRZ debug hooks require MSVC. Keep assertions in the harness.
+xbrz = build / "xbrz.o"
+subprocess.run([args.compiler, "-std=c++17", args.optimization, "-DNDEBUG", "-c",
+                str(root / "third_party/xbrz/xbrz.cpp"), "-o", str(xbrz)], check=True)
 subprocess.run([args.compiler, "-std=c++17", args.optimization, str(cpp), "-I", str(root / "src"),
-                str(root / "third_party/xbrz/xbrz.cpp"), "-I", str(root / "third_party/xbrz"),
+                str(xbrz), "-I", str(root / "third_party/xbrz"),
                 "-I", str(build.parent / "_deps/map_lz4-src/lib"),
                 str(build.parent / "_deps/map_lz4-src/lib/lz4.c"), *flags, "-o", str(exe)], check=True)
 env = os.environ.copy()

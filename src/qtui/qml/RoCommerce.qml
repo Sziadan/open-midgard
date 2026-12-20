@@ -44,18 +44,26 @@ Item {
         }
     }
     function send(action, args) { uiState.commerceAction(action, args || {}) }
-    Repeater {
-        model:hub.view.shopBoards || []
+    RoRowRepeater {
+        id: shopSigns
+        sourceRows: hub.view.shopBoards || []
         Rectangle {
             parent: scaledUi
-            required property var modelData
+            required property int rowIndex
+            readonly property var modelData: shopSigns.rows[rowIndex] ?? ({})
             property bool nativeInteractive:true
             objectName:"commerceShopBoard_"+modelData.target
             x:Math.max(0,Math.min(scaledUi.width-width,modelData.x-width/2)); y:modelData.y-height-12
             width:Math.min(240,Math.max(100,shopLabel.implicitWidth+30)); height:32; radius:7
             color:boardMouse.containsMouse?theme.rowHover:theme.bodyTop; border.color:theme.gold; border.width:1
             RoLabel { id:shopLabel; anchors.centerIn:parent; width:Math.min(210,implicitWidth); text:modelData.title; color:theme.ink; font.pixelSize:12; font.bold:true; elide:Text.ElideRight }
-            MouseArea { id:boardMouse; anchors.fill:parent; hoverEnabled:true; cursorShape:Qt.PointingHandCursor; onClicked:hub.send("browseShop",{target:modelData.target}) }
+            MouseArea {
+                id: boardMouse
+                anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor
+                property var pressedTarget
+                onPressed: pressedTarget = modelData.target
+                onClicked: if (pressedTarget === modelData.target) hub.send("browseShop", {target: pressedTarget})
+            }
         }
     }
     function icon(item) { return "image://openmidgard/item/" + item.id + "?identified=" + (item.identified ? "1" : "0") }
@@ -369,10 +377,15 @@ Item {
                         }
                         RoFlickable { x:8; y:Math.max(32,offerHeading.y+offerHeading.height+4); width:parent.width-16; height:Math.max(0,parent.height-y-34); contentHeight:Math.max(height,offerRows.height); clip:true
                             Column { id:offerRows; width:parent.width; spacing:5
-                                Repeater { model:side.mine ? hub.view.localOffer||[] : hub.view.remoteOffer||[]
-                                    Row { required property var modelData; required property int index; width:offerRows.width; spacing:6
-                                        DetailIcon { item:modelData; sourceKind:side.mine ? "trade-local" : "trade-remote"; offerRow:side.mine ? -1 : index }
-                                        RoLabel { objectName: "commerceTradeItem_" + side.modelData + "_" + index; width:parent.width-38; anchors.verticalCenter:parent.verticalCenter; text:modelData.count+" × "+modelData.name; wrapMode:Text.Wrap; color:theme.ink; font.pixelSize:11 }
+                                RoRowRepeater {
+                                    id: offerItems
+                                    sourceRows: (side.mine ? hub.view.localOffer : hub.view.remoteOffer) || []
+                                    Row {
+                                        required property int rowIndex
+                                        readonly property var modelData: offerItems.rows[rowIndex]
+                                        width: offerRows.width; spacing: 6
+                                        DetailIcon { item:modelData; sourceKind:side.mine ? "trade-local" : "trade-remote"; offerRow:side.mine ? -1 : rowIndex }
+                                        RoLabel { objectName: "commerceTradeItem_" + side.modelData + "_" + rowIndex; width:parent.width-38; anchors.verticalCenter:parent.verticalCenter; text:modelData.count+" × "+modelData.name; wrapMode:Text.Wrap; color:theme.ink; font.pixelSize:11 }
                                     }
                                 }
                             }
@@ -465,12 +478,14 @@ Item {
                     Column {
                         id: messageRows
                         width: parent.width
-                        Repeater {
-                            model: hub.view.mailMessages || []
+                        RoRowRepeater {
+                            id: mailRows
+                            sourceRows: hub.view.mailMessages || []
                             delegate: Rectangle {
                                 id: letterRow
-                                required property var modelData
+                                required property int rowIndex
                                 required property int index
+                                readonly property var modelData: mailRows.rows[rowIndex] ?? ({})
                                 readonly property bool selected: modelData.id === hub.view.mailSelected
                                 width: messageRows.width; height: 26; radius: theme.buttonRadius
                                 color: selected ? theme.focus : readMouse.containsMouse ? theme.rowHover
@@ -497,7 +512,9 @@ Item {
                                 MouseArea {
                                     id: readMouse
                                     anchors.fill: parent; hoverEnabled: true
-                                    onClicked: hub.send("readMail", {id: letterRow.modelData.id})
+                                    property var pressedLetter
+                                    onPressed: pressedLetter = letterRow.modelData.id
+                                    onClicked: if (pressedLetter === letterRow.modelData.id) hub.send("readMail", {id: pressedLetter})
                                 }
                             }
                         }
@@ -786,10 +803,12 @@ Item {
             previewSource: info.source || ""
             inspectedHover: hub.hoverTile && hub.hoverTile.sourceKind === "equipment" ? hub.hoverTile.gearIndex : -1
             Repeater {
-                model: inspectedGear.gear
+                id: inspectionSlots
+                readonly property var entries: inspectedGear.gear || []
+                model: entries.length
                 delegate: Loader {
                     required property int index
-                    required property var modelData
+                    readonly property var modelData: inspectionSlots.entries[index] ?? ({})
                     id: hitBox
                     active: modelData.occupied
                     x: modelData.cardX; y: modelData.cardY

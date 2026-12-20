@@ -1,3 +1,4 @@
+#include "QtQmlPaths.h"
 #include "QtUiRuntime.h"
 
 #include "QtUiStateAdapter.h"
@@ -11,6 +12,7 @@
 #include "gamemode/Commerce.h"
 #include "gamemode/View.h"
 #include "render3d/RenderBackend.h"
+#include "render/SceneBatch.h"
 #include "render3d/GraphicsSettings.h"
 #include "render3d/RenderDevice.h"
 #include "res/Bitmap.h"
@@ -51,10 +53,15 @@
 #include "SpriteImage.h"
 #include <QCache>
 #include "QtChatInput.h"
+#include "QtPanelHover.h"
+#include "QtOverlayRenderControl.h"
+#include "QtPlatformWindow.h"
+#include "QtPointerMessages.h"
 #include <QFontDatabase>
 #include <QChar>
 #include <QCoreApplication>
 #include <QEventLoop>
+#include <QKeyEvent>
 #include <QGuiApplication>
 #include <QClipboard>
 #include <QQmlComponent>
@@ -63,6 +70,7 @@
 #include <QDebug>
 #include <QQmlContext>
 #include "ui/UIPetInfoWnd.h"
+#include "ui/UIPetTamingDeceiveWnd.h"
 #include "ui/UIChatRoomWnd.h"
 #include "ui/ContextMenuInput.h"
 #include <QQmlEngine>
@@ -101,30 +109,21 @@ void EnsureQtUiResourcesInitialized()
     }
 }
 
-#if RO_PLATFORM_MACOS
-static QString bundledQmlPath()
-{
-    return QDir::cleanPath(QCoreApplication::applicationDirPath() + QStringLiteral("/../Resources/qml"));
-}
-#endif
-
 // Compile the actual client UI without loading game data or connecting to a server.
 // Exclude the build machine's QML paths so missing deployment files fail CI.
 bool CheckPackagedQml()
 {
     EnsureQtUiResourcesInitialized();
     QQmlEngine engine;
-#if RO_PLATFORM_MACOS
-    const auto imports = bundledQmlPath();
-#else
-    const auto imports = QLibraryInfo::path(QLibraryInfo::QmlImportsPath);
-#endif
-    engine.setImportPathList({imports, QStringLiteral("qrc:/qt-project.org/imports"), QStringLiteral("qrc:/qt/qml")});
-    QQmlComponent overlay(&engine, QUrl(QStringLiteral("qrc:/qtui/qml/GameOverlay.qml")));
-    if (!overlay.isReady()) {
-        qCritical() << "QML search paths:" << engine.importPathList();
-        qCritical().noquote() << overlay.errorString();
-        return false;
+    engine.setImportPathList({ro::qtui::QmlImports(), QStringLiteral("qrc:/qt-project.org/imports"),
+                              QStringLiteral("qrc:/qt/qml")});
+    for (const auto& file : {QStringLiteral("GameOverlay.qml"), QStringLiteral("RoGameDialog.qml")}) {
+        QQmlComponent component(&engine, QUrl(QStringLiteral("qrc:/qtui/qml/") + file));
+        if (!component.isReady()) {
+            qCritical() << "QML search paths:" << engine.importPathList();
+            qCritical().noquote() << component.errorString();
+            return false;
+        }
     }
     return true;
 }
@@ -146,15 +145,6 @@ constexpr bool kLogQtUiStatusIcon = false;
 #define LOG_QTUI_STATUS_ICON(...) do { if constexpr (kLogQtUiStatusIcon) { DbgLog(__VA_ARGS__); } } while (0)
 
 #if !RO_PLATFORM_WINDOWS
-constexpr RoWindowMessage WM_MOUSEMOVE = 0x0200u;
-constexpr RoWindowMessage WM_LBUTTONDOWN = 0x0201u;
-constexpr RoWindowMessage WM_LBUTTONUP = 0x0202u;
-constexpr RoWindowMessage WM_LBUTTONDBLCLK = 0x0203u;
-constexpr RoWindowMessage WM_RBUTTONDOWN = 0x0204u;
-constexpr RoWindowMessage WM_RBUTTONUP = 0x0205u;
-constexpr RoWindowMessage WM_MOUSEWHEEL = 0x020Au;
-constexpr RoWindowMessage WM_CANCELMODE = 0x001Fu;
-constexpr RoWindowMessage WM_CAPTURECHANGED = 0x0215u;
 constexpr RoWindowMessage WM_CHAR = 0x0102u;
 constexpr RoWindowMessage WM_KEYDOWN = 0x0100u;
 constexpr RoWindowMessage WM_SYSKEYDOWN = 0x0104u;
@@ -850,7 +840,17 @@ public:
             ? CategorizeQtUiImageRequest(baseId) : QtUiImageRequestKind::Other;
 
         QImage image;
-        if (baseId.startsWith(QStringLiteral("glyph/"))) {
+        if (baseId == QStringLiteral("pettaming")) {
+            // Called synchronously by RoPetTaming on the game thread. Qt may
+            // retain the returned image beyond the lifetime of the window.
+            if (const auto* wheel = g_windowMgr.m_petTamingDeceiveWnd) {
+                const auto& art = wheel->GetArtwork();
+                if (art.IsValid()) {
+                    image = QImage(reinterpret_cast<const uchar*>(art.pixels.data()),
+                                   art.width, art.height, QImage::Format_ARGB32).copy();
+                }
+            }
+        } else if (baseId.startsWith(QStringLiteral("glyph/"))) {
             // Match RoButtonIcon's canvas. Qt Quick shares the result across
             // all skill cards with the same symbol and theme color.
             const auto symbol = baseId.section('/', 1, 1);
@@ -1237,16 +1237,19 @@ public:
 
     void notifyWindowMessage(RoWindowMessage msg, RoWindowWParam wParam, RoWindowLParam lParam)
     {
+#if !RO_PLATFORM_WINDOWS
+        if (msg == WM_MOUSELEAVE || msg == WM_CANCELMODE) {
+            m_mouseX = m_mouseY = -1;
+            m_panelHover.update(m_quickWindow, false, {});
+        }
+#endif
         switch (msg) {
         case WM_CAPTURECHANGED:
         case WM_CANCELMODE:
-            g_windowMgr.CancelSourceComboCapture();
-            if (g_windowMgr.m_sayDialogWnd) g_windowMgr.m_sayDialogWnd->CancelPointerCapture();
-            if (g_windowMgr.m_chatWnd) g_windowMgr.m_chatWnd->CancelPointerCapture();
-            if (g_windowMgr.m_subChatWndST) g_windowMgr.m_subChatWndST->CancelPointerCapture();
-            if (g_windowMgr.m_subChatWndBT) g_windowMgr.m_subChatWndBT->CancelPointerCapture();
-        if (g_windowMgr.m_battleMsgOptionWnd) g_windowMgr.m_battleMsgOptionWnd->CancelPointerCapture();
-            if (g_windowMgr.m_captureWindow == g_windowMgr.m_subChatMiniWnd) g_windowMgr.m_captureWindow = nullptr;
+#if !RO_PLATFORM_WINDOWS
+            // WinMain already cancels native grabs before dispatching to Qt.
+            g_windowMgr.CancelPointerCapture();
+#endif
             break;
         case WM_MOUSEMOVE:
             m_mouseX = GetLParamX(lParam);
@@ -1287,6 +1290,20 @@ public:
         QMetaObject::invokeMethod(m_rootItem, "beginChatSelection", Q_RETURN_ARG(QVariant, started),
             Q_ARG(QVariant, kind), Q_ARG(QVariant, GetLParamX(point)), Q_ARG(QVariant, GetLParamY(point)));
         m_selectingChat = started.toBool();
+    }
+
+    bool handlePanelEditorEvent(QEvent* event)
+    {
+        if (!m_active || HasFrontMenuUiVisible() || g_windowMgr.HasGameplayInputModal()
+            || !g_windowMgr.CanRouteQtChatInput()
+            || (g_windowMgr.m_guildWnd && g_windowMgr.m_guildWnd->GetGuildCombo()))
+            return false;
+        // Preserve the history selection shortcut before the active chat editor
+        // can consume Copy. The normal window message path copies the transcript.
+        if (event->type() == QEvent::KeyPress && static_cast<QKeyEvent*>(event)->matches(QKeySequence::Copy)
+            && m_rootItem && !m_rootItem->property("selectedChatText").toString().isEmpty())
+            return false;
+        return m_chatInput.handlePanelEditorEvent(event);
     }
 
     bool handleWindowMessage(RoWindowMessage msg, RoWindowWParam wParam, RoWindowLParam lParam)
@@ -1455,12 +1472,30 @@ public:
         }
         const bool cutinPointerEnabled = !HasFrontMenuUiVisible()
             && !g_windowMgr.HasGameplayInputModal(false, true);
-        if (!(nativePopup && !m_chatInput.pointerCaptured()) && !(nativePointerCapture && pointerMessage)
+        const bool handledInput = !(nativePopup && !m_chatInput.pointerCaptured()) && !(nativePointerCapture && pointerMessage)
             && m_chatInput.handle(m_mainWindow, msg, wParam, lParam, chatEnabled, guildEnabled,
-                chatPointerEnabled, cutinPointerEnabled, qtPanel != nullptr)) {
+                chatPointerEnabled, cutinPointerEnabled, qtPanel != nullptr);
+        if (msg == WM_LBUTTONUP && qtPanel && qtPanel == g_windowMgr.m_guildWnd
+            && g_windowMgr.m_guildWnd->tab == 2 && DebugLogEnabled(DebugLogPerformance)) {
+            const auto* focus = m_quickWindow->activeFocusItem();
+            DbgLog("[GuildPositions] click handled=%d focus=%s editable=%d caret=%d\n",
+                handledInput, focus ? qPrintable(focus->objectName()) : "none",
+                focus && focus->flags().testFlag(QQuickItem::ItemAcceptsInputMethod)
+                    && !focus->property("readOnly").toBool(),
+                focus && focus->property("cursorVisible").toBool());
+        }
+#if !RO_PLATFORM_WINDOWS
+        if (msg == WM_MOUSEMOVE) {
+            const bool overPanel = qtPanel && !nativePointerCapture && !nativePopup
+                && !HasFrontMenuUiVisible() && !g_windowMgr.HasGameplayInputModal(true);
+            if (handledInput) m_panelHover.noteDeliveredMove();
+            else m_panelHover.update(m_quickWindow, overPanel, QPointF(m_mouseX, m_mouseY));
+        }
+#endif
+        if (handledInput) {
             if (qtPanel && (msg == WM_LBUTTONDOWN || msg == WM_LBUTTONDBLCLK))
                 g_windowMgr.RaiseWindow(qtPanel);
-            if(m_stateAdapter)m_stateAdapter->syncChat();
+            if (m_stateAdapter && msg != WM_MOUSEMOVE) m_stateAdapter->syncChat();
             return true;
         }
 
@@ -1639,8 +1674,23 @@ public:
 
         case WM_CHAR:
             if (HasFrontMenuUiVisible()) {
-                const auto bytes=QString(QChar(static_cast<ushort>(wParam))).toLocal8Bit();
+#if defined(_WIN32)
+                const QChar unit(static_cast<ushort>(wParam));
+                if (unit.isHighSurrogate()) {
+                    m_frontHighSurrogate = unit;
+                    return true;
+                }
+                QString text;
+                if (unit.isLowSurrogate() && m_frontHighSurrogate.isHighSurrogate())
+                    text.append(m_frontHighSurrogate);
+                m_frontHighSurrogate = QChar();
+                text.append(unit);
+                const auto bytes = text.toUtf8();
                 for(char byte:bytes)g_windowMgr.OnChar(byte);
+#else
+                // QtPlatformWindow already delivers UTF-8 bytes to the client.
+                g_windowMgr.OnChar(static_cast<char>(wParam));
+#endif
                 return true;
             }
             return false;
@@ -1922,7 +1972,11 @@ private:
         EnsureQtUiResourcesInitialized();
 
         m_stateAdapter = new QtUiStateAdapter();
+#if RO_PLATFORM_WINDOWS
         m_renderControl = new QQuickRenderControl();
+#else
+        m_renderControl = new QtOverlayRenderControl(RoQtGetQWindow(m_mainWindow));
+#endif
         QObject::connect(m_renderControl,&QQuickRenderControl::renderRequested,m_renderControl,[this] {m_sceneDirty=true;});
         QObject::connect(m_renderControl,&QQuickRenderControl::sceneChanged,m_renderControl,[this] {m_sceneDirty=true;});
         m_quickWindow = new QQuickWindow(m_renderControl);
@@ -1930,10 +1984,7 @@ private:
         m_quickWindow->setTitle(QStringLiteral("open-midgard-qt-ui"));
 
         m_engine = new QQmlEngine();
-#if RO_PLATFORM_MACOS
-        // Homebrew Qt may report share/qt/qml even for a relocated app.
-        m_engine->addImportPath(bundledQmlPath());
-#endif
+        ro::qtui::ConfigureImports(*m_engine);
         m_engine->addImageProvider(QStringLiteral("openmidgard"), CreateQtUiImageProvider());
         m_engine->rootContext()->setContextProperty(QStringLiteral("uiState"), m_stateAdapter->stateObject());
 
@@ -2121,7 +2172,11 @@ private:
         const bool reuse = retained && m_nativeTarget.matches(target)
             && m_quickWindow->geometry() == QRect(QPoint(), size)
             && (!content || content->size() == QSizeF(size)) && m_rootItem->size() == QSizeF(size);
+        // A new target can retire the previous image. Retained frames only
+        // need the fence if Qt actually writes the texture again.
         if (!reuse) {
+            if (target.info.backend == RenderBackendType::Vulkan && !ro::scene::BeginPendingTransfers())
+                return false;
             auto quickTarget = createTarget();
             quickTarget.setMirrorVertically(target.mirrored);
             m_quickWindow->setGeometry(0, 0, target.width, target.height);
@@ -2147,6 +2202,8 @@ private:
         if (reuse && !m_sceneDirty) {
             ++g_qtUiPerfStats.reusedFrames;
         } else {
+            if (reuse && target.info.backend == RenderBackendType::Vulkan && !ro::scene::BeginPendingTransfers())
+                return false;
             m_sceneDirty = false;
             m_renderControl->beginFrame();
             m_renderControl->sync();
@@ -2241,9 +2298,13 @@ private:
     bool m_loggedMenuTextureUnavailable = false;
     bool m_loggedGameplayTextureUnavailable = false;
     RoNativeWindowHandle m_mainWindow = nullptr;
+#if !RO_PLATFORM_WINDOWS
+    QtPanelHover m_panelHover;
+#endif
     int m_mouseX = 0;
     int m_mouseY = 0;
     MenuPointerCaptureTarget m_menuPointerCaptureTarget = MenuPointerCaptureTarget::None;
+    QChar m_frontHighSurrogate;
     QString m_lastInput;
     bool m_selectingChat = false;
     QtChatInput m_chatInput;
@@ -2343,6 +2404,13 @@ void NotifyQtUiRuntimeWindowMessage(RoWindowMessage msg, RoWindowWParam wParam, 
     (void)lParam;
 #endif
 }
+
+#if RO_ENABLE_QT6_UI
+bool HandleQtUiPanelEditorEvent(QEvent* event)
+{
+    return Runtime().handlePanelEditorEvent(event);
+}
+#endif
 
 bool HandleQtUiRuntimeWindowMessage(RoWindowMessage msg, RoWindowWParam wParam, RoWindowLParam lParam)
 {

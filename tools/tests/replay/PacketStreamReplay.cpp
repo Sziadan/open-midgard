@@ -46,6 +46,7 @@
 #include "ui/UIJoinPartyAcceptWnd.h"
 #include "ui/UIGroundSkillTextWnd.h"
 #include "core/MannerFilter.h"
+#include "core/ClientLanguage.h"
 #include "ui/UIChooseSellBuyWnd.h"
 #include "ui/UINpcInputWnd.h"
 #include "ui/UINpcMenuWnd.h"
@@ -16269,7 +16270,8 @@ void GlobalChatProductionSendReplay()
 #include "MapReceivePreambleReplay.inc"
 #include "MapTransitionLifetimeReplay.inc"
 #include "ModeLoopHandoffReplay.inc"
-#if RO_ENABLE_QT6_UI && RO_PLATFORM_WINDOWS
+#if RO_ENABLE_QT6_UI
+#include "ReplayPlatform.h"
 #include "PacketOverlayReplayView.inc"
 #include "DisconnectChooserRenderReplay.inc"
 #include "GmContextRenderReplay.inc"
@@ -17148,7 +17150,9 @@ void ServerTimeNotificationReplay(bool legacy = false)
 #include "ItemUseFeedbackReplay.inc"
 #include "RecoveryDeltaReplay.inc"
 #include "PetLifecycleReplay.inc"
+#if RO_HAS_CORPSE_REPLAY
 #include "CorpsePacketReplay.inc"
+#endif
 
 void SelectedActorWalkingAndRemovalReplay()
 {
@@ -17755,7 +17759,7 @@ int main(int argc,char** argv){try{
         CConnection::Cleanup();
         return 0;
     }
-#if RO_ENABLE_QT6_UI && RO_PLATFORM_WINDOWS
+#if RO_ENABLE_QT6_UI
     if (argc>1 && std::string_view(argv[1])=="--disconnect-chooser-render-only") {
         DisconnectChooserRenderReplay(app);
         CConnection::Cleanup();
@@ -17897,8 +17901,14 @@ int main(int argc,char** argv){try{
     if(argc>1 && std::string(argv[1])=="--blade-stop-only") {BladeStopReplay();CConnection::Cleanup();return 0;}
     if(argc>1 && std::string(argv[1])=="--server-sound-only") {ServerSoundReplay();CConnection::Cleanup();return 0;}
     if(argc>1 && std::string(argv[1])=="--siege-emblem-only") {SiegeActorEmblemReplay();CConnection::Cleanup();return 0;}
+#if RO_HAS_CORPSE_REPLAY
     if(argc>1 && std::string(argv[1])=="--corpse-gr2-native") { CorpseNativePacketReplay();CConnection::Cleanup();return 0; }
     if(argc>1 && std::string(argv[1])=="--gr2-live-native") { CorpseNativePacketReplay(true);CConnection::Cleanup();return 0; }
+#else
+    if (argc > 1 && (std::string_view(argv[1]) == "--corpse-only" || std::string_view(argv[1]) == "--corpse-gr2-native"
+        || std::string_view(argv[1]) == "--gr2-live-native"))
+        throw std::runtime_error("Missing optional CorpsePacketReplay.inc");
+#endif
     if(argc>1 && std::string(argv[1])=="--whisper-only") {WhisperReplay();CConnection::Cleanup();return 0;}
     if(argc>1 && std::string(argv[1])=="--auto-message-only") {AutoMessageReplay();CConnection::Cleanup();return 0;}
     if(argc>1 && std::string(argv[1])=="--chat-submission-only") {ChatSubmissionReplay();CConnection::Cleanup();return 0;}
@@ -17935,12 +17945,14 @@ int main(int argc,char** argv){try{
         return 0;
     }
     if(argc>1 && std::string(argv[1])=="--chat-state-only") { ChatWindowStateReplay();CConnection::Cleanup();return 0; }
+#if RO_HAS_CORPSE_REPLAY
     if(argc>1 && std::string(argv[1])=="--corpse-only") { CorpsePacketReplay();CConnection::Cleanup();return 0; }
+#endif
     if(argc>1 && std::string(argv[1])=="--npc-class-change-only") { NpcClassChangeReplay();CConnection::Cleanup();return 0; }
     if(argc>1 && std::string(argv[1])=="--compass-only") { CompassMarkerReplay();CConnection::Cleanup();return 0; }
     if (argc > 1 && std::string_view(argv[1]) == "--gm-player-context-only") {
         GmPlayerContextReplay();
-#if RO_ENABLE_QT6_UI && RO_PLATFORM_WINDOWS
+#if RO_ENABLE_QT6_UI
         GmContextRenderReplay(app);
 #endif
         CConnection::Cleanup();
@@ -18209,7 +18221,9 @@ int main(int argc,char** argv){try{
     ActorNameRequestReplyReplay();
     CharacterNameRequestReplyReplay();
     RentalItemPacketReplay();
+#if RO_HAS_CORPSE_REPLAY
     CorpsePacketReplay();
+#endif
     SelectedActorWalkingAndRemovalReplay();
     CapturedSelectedActorEntryReplay();
     ChatWindowStateReplay();

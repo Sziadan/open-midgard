@@ -137,6 +137,7 @@ void CheckRecoveryDeltaUi(QGuiApplication& app,QQuickView& view,QtUiState* uiSta
         Require(qml.save(output+QString("/recovery-delta-%1.qml.png").arg(label)),
             "save recovery-delta QML frame failed");
 
+#if RO_PLATFORM_WINDOWS
         ArgbDibSurface surface;Require(surface.EnsureSize(view.width(),view.height()),"native basic-info DIB allocation failed");
         std::fill_n(surface.GetPixels(),view.width()*view.height(),0xff181b20u);
         basic->DrawNativeToHdc(surface.GetDC());
@@ -152,15 +153,16 @@ void CheckRecoveryDeltaUi(QGuiApplication& app,QQuickView& view,QtUiState* uiSta
             "native HP/SP numeric rows contain no painted text");
         Require(nativeImage.save(output+QString("/recovery-delta-%1.native.png").arg(label)),
             "save recovery-delta native frame failed");
+#endif
     };
 
     QJsonArray cases;int frames=0;
     Dispatch(mode,recovery(5,12));restore.cleanMessages();sync();
-    verifyValues(107,100,20,80,"hp-plus-12-no-clamp");frames+=2;
+    verifyValues(107,100,20,80,"hp-plus-12-no-clamp");frames += RO_PLATFORM_WINDOWS ? 2 : 1;
     cases.push_back(QJsonObject{{"case","013D HP +12 from 95 exceeds max 100"},{"expected_hp",107},{"outcome","PASS"}});
 
     Dispatch(mode,recovery(7,0xffff));restore.cleanMessages();sync();
-    verifyValues(107,100,19,80,"sp-minus-1");frames+=2;
+    verifyValues(107,100,19,80,"sp-minus-1");frames += RO_PLATFORM_WINDOWS ? 2 : 1;
     cases.push_back(QJsonObject{{"case","013D SP raw 0xffff is signed -1"},{"expected_sp",19},{"outcome","PASS"}});
 
     Dispatch(mode,recovery(5,0));restore.cleanMessages();
@@ -171,12 +173,12 @@ void CheckRecoveryDeltaUi(QGuiApplication& app,QQuickView& view,QtUiState* uiSta
     cases.push_back(QJsonObject{{"case","zero delta retains value and unknown status is quiet"},{"outcome","PASS"}});
 
     Dispatch(mode,status(5,77));sync();
-    verifyValues(77,100,19,80,"authoritative-00b0");frames+=2;
+    verifyValues(77,100,19,80,"authoritative-00b0");frames += RO_PLATFORM_WINDOWS ? 2 : 1;
     cases.push_back(QJsonObject{{"case","authoritative 00B0 replaces recovery delta"},{"expected_hp",77},{"outcome","PASS"}});
 
     player->m_Hp=40000;player->m_MaxHp=50000;setVitals(40000,50000,19,80);
     Dispatch(mode,recovery(5,0x8000));restore.cleanMessages();sync();
-    verifyValues(7232,50000,19,80,"signed-32768-from-40000");frames+=2;
+    verifyValues(7232,50000,19,80,"signed-32768-from-40000");frames += RO_PLATFORM_WINDOWS ? 2 : 1;
     cases.push_back(QJsonObject{{"case","013D raw 0x8000 is signed -32768 from 40000"},{"expected_hp",7232},{"outcome","PASS"}});
 
     QFile result(output+QStringLiteral("/recovery-delta-render-results.json"));

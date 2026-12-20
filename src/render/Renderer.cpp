@@ -1,4 +1,6 @@
 #include "res/MapScale.h"
+#include "render3d/TextureCopy.h"
+#include "render3d/MapMipmaps.h"
 #include "core/WorkerPool.h"
 #include <chrono>
 #include <deque>
@@ -556,7 +558,7 @@ void CTexMgr::DestroyAllTexture() {
 }
 
 CTexture* LoadManagedTexture(CTexMgr& texMgr, const char* name, TextureLoadMode mode,
-    const std::string* preparedPath = nullptr, const ro::maptex::Prepared* prepared = nullptr,
+    const std::string* preparedPath = nullptr, ro::maptex::Prepared* prepared = nullptr,
     CBitmapRes* decoded = nullptr) {
     const std::string baseName = name ? name : "";
     const char* cachePrefix = mode == TextureLoadMode::BlackKey
@@ -653,8 +655,15 @@ CTexture* LoadManagedTexture(CTexMgr& texMgr, const char* name, TextureLoadMode 
             delete tex;
             tex = nullptr;
         } else {
-            if (mode == TextureLoadMode::MagentaMask)
-                tex->SetCoverageMask(textureData, bitmap->m_width, bitmap->m_height, 208);
+            if (mode == TextureLoadMode::MagentaMask) {
+                if (prepared && !prepared->coverage.empty()) {
+                    tex->m_maskWidth = bitmap->m_width;
+                    tex->m_maskHeight = bitmap->m_height;
+                    tex->m_coverageMask = std::move(prepared->coverage);
+                } else {
+                    tex->SetCoverageMask(textureData, bitmap->m_width, bitmap->m_height, 208);
+                }
+            }
             if (!prepared || !ro::maptex::Upload(*tex, *prepared, bitmap->m_width, bitmap->m_height, skipColorKey))
                 tex->Update(0, 0, bitmap->m_width, bitmap->m_height,
                     const_cast<unsigned int*>(reinterpret_cast<const unsigned int*>(textureData)),
@@ -796,13 +805,20 @@ void MapTextureQueue::enqueue(const std::string& name, const std::string& path, 
     job.algorithm = GetCachedGraphicsSettings().mapFilter();
     job.source.assign(bitmap->m_data, bitmap->m_data + size_t(width) * height);
     q.workers = filters.concurrency();
-    auto work = filters.submit([job = std::move(job), width, height, masked = q.masked]() mutable {
+    const bool prepareMips = GetCachedGraphicsSettings().mapMipmaps
+        && GetRenderDevice().GetBackendType() == RenderBackendType::Vulkan;
+    auto work = filters.submit([job = std::move(job), width, height, masked = q.masked, prepareMips]() mutable {
         if (masked) {
             const auto start = State::Clock::now();
             for (auto& pixel : job.source) if (IsMaskedMagentaPixel(pixel)) pixel = 0;
+            ro::texture::buildCoverage(job.coverage, job.source.data(), job.source.size(), 208);
             job.maskMs = State::elapsed(start);
         }
         ro::maptex::Scale(job, width, height, masked);
+        if (prepareMips && job.scaled) {
+            const unsigned pitch = width * job.factor;
+            job.mips = ro::mips::build(job.scaled->data(), pitch, height * job.factor, pitch, !masked);
+        }
         return std::move(job);
     });
     q.pending.push_back({name, path, bitmap, {&destination}, std::move(work)});
@@ -952,7 +968,14 @@ void CRenderer::ClearBackground() {
 
 // TEST_BODY_BEGIN draw_scene_frame
 bool CRenderer::DrawScene() {
-    if (!m_renderDevice || !m_renderDevice->BeginScene()) {
+    if (!m_renderDevice) {
+        DiscardRenderList();
+        return false;
+    }
+    // Occlusion and sorting only touch CPU data. Let the previous frame
+    // finish while we prepare these lists, before BeginScene waits on it.
+    const auto prepared = PrepareRenderList();
+    if (!m_renderDevice->BeginScene()) {
         // A failed frame must not accumulate additive faces into the next
         // frame (which doubles auras without changing the actor's pose).
         DiscardRenderList();
@@ -961,7 +984,7 @@ bool CRenderer::DrawScene() {
 
     ApplyFogState();
 
-    FlushRenderList();
+    FlushRenderList(prepared);
 
     m_renderDevice->EndScene();
     return true;
@@ -1697,23 +1720,15 @@ size_t DrawSceneRun(IRenderDevice& device, const std::vector<Entry>& faces,
 // TEST_BODY_END opaque_runs
 }
 
-void CRenderer::FlushRenderList() {
-    if (!m_renderDevice) {
-        return;
-    }
-
+CRenderer::PreparedRenderList CRenderer::PrepareRenderList() {
     using Clock = std::chrono::steady_clock;
     const bool profile = DebugLogEnabled(DebugLogPerformance);
     const auto start = profile ? Clock::now() : Clock::time_point{};
     const auto actorCount = m_actorSprites.size(), mapCount = m_mapFaces.size();
-    size_t opaqueDraws = 0, groundDraws = 0;
-    const bool batch = m_renderDevice->GetBackendType() == RenderBackendType::Vulkan &&
-        !ro::scene::referenceCapture;
     ResolveSpriteOverhangs();
     const size_t beforeMap = m_rpAlphaList.size();
     SubmitMapObjects();
     const size_t alphaMap = m_rpAlphaList.size() - beforeMap;
-    size_t blendedDraws = 0, lateDraws = 0;
     m_actorSprites.clear();
     m_mapFaces.clear();
     // 1. Sort lists
@@ -1723,7 +1738,17 @@ void CRenderer::FlushRenderList() {
     std::sort(m_rpLMGroundList.begin(), m_rpLMGroundList.end(), [](RPFace* a, RPFace* b) {
         return a->tex < b->tex;
     });
-    
+    const double ms = profile ? std::chrono::duration<double, std::milli>(Clock::now() - start).count() : 0;
+    return {actorCount, mapCount, beforeMap, alphaMap, ms};
+}
+
+void CRenderer::FlushRenderList(const PreparedRenderList& lists) {
+    using Clock = std::chrono::steady_clock;
+    const bool profile = DebugLogEnabled(DebugLogPerformance);
+    const auto& [actorCount, mapCount, beforeMap, alphaMap, prepareMs] = lists;
+    size_t opaqueDraws = 0, groundDraws = 0, blendedDraws = 0, lateDraws = 0;
+    const bool batch = m_renderDevice->GetBackendType() == RenderBackendType::Vulkan &&
+        !ro::scene::referenceCapture;
     ro::scene::PassScope restorePass;
     ro::scene::pass = ro::scene::Pass::Opaque;
     const auto prepared = profile ? Clock::now() : Clock::time_point{};
@@ -2089,7 +2114,7 @@ void CRenderer::FlushRenderList() {
         };
         static Stats s;
         using Ms = std::chrono::duration<double, std::milli>;
-        s.prep += Ms(prepared - start).count();
+        s.prep += prepareMs;
         s.opaque += Ms(objectsDone - prepared).count();
         s.ground += Ms(groundDone - objectsDone).count();
         s.depth += Ms(depthDone - groundDone).count();

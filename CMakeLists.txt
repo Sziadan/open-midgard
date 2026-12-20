@@ -25,6 +25,7 @@ option(RO_ENABLE_IJL "Enable Intel JPEG Library runtime loading" OFF)
 # replay, test probes) must never deploy implicitly.
 option(RO_ENABLE_DEV_DEPLOY "Copy build output to the local OldRO folder" OFF)
 option(RO_BUILD_SKILL_REPLAY_TESTS "Build production-linked skill packet replay tests" OFF)
+option(RO_BUILD_QT_UI_TESTS "Build standalone Qt UI checks" OFF)
 option(RO_BUILD_PACKET_REPLAY_TESTS "Build offline production packet stream replay tests" OFF)
 option(RO_ENABLE_QT6_UI "Enable the Qt 6 / QML GPU UI runtime" OFF)
 option(RO_ENABLE_QT6_UI_SPIKE "Deprecated alias for RO_ENABLE_QT6_UI" OFF)
@@ -40,7 +41,15 @@ if(NOT WIN32)
     set(RO_ENABLE_NATIVE_D3D11 OFF CACHE BOOL "Enable the native Direct3D 11 backend when supported" FORCE)
     set(RO_ENABLE_NATIVE_D3D12 OFF CACHE BOOL "Enable the native Direct3D 12 backend when supported" FORCE)
     set(RO_ENABLE_QT6_UI ON CACHE BOOL "Enable the Qt 6 / QML GPU UI runtime" FORCE)
-    set(RO_ENABLE_DEV_DEPLOY OFF CACHE BOOL "Copy build output to the local OldRO folder" FORCE)
+endif()
+
+if(WIN32)
+    set(RO_DEV_DEPLOY_DIR "D:/Spel/OldRO" CACHE PATH "Local OldRO directory")
+else()
+    set(RO_DEV_DEPLOY_DIR "" CACHE PATH "Local OldRO directory")
+endif()
+if(RO_ENABLE_DEV_DEPLOY AND NOT IS_ABSOLUTE "${RO_DEV_DEPLOY_DIR}")
+    message(FATAL_ERROR "Set RO_DEV_DEPLOY_DIR to an absolute OldRO path for local deployment.")
 endif()
 
 if(RO_ENABLE_QT6_UI_SPIKE AND NOT RO_ENABLE_QT6_UI)
@@ -203,8 +212,16 @@ else()
 endif()
 set_target_properties(open_midgard PROPERTIES OUTPUT_NAME "open-midgard")
 
+# Both platform assets are exports of the Windows resource OpenMidgard_Icon.ico.
+if(RO_PLATFORM_LINUX AND RO_ENABLE_QT6_UI)
+    # Keep the window icon available even when only the executable is copied.
+    qt6_add_resources(open_midgard "midgard_icon"
+        PREFIX "/icons"
+        FILES open-midgard.png)
+endif()
+
 if(RO_ENABLE_DEV_DEPLOY)
-    target_compile_definitions(open_midgard PRIVATE RO_DEV_DEPLOY_DIR="D:/Spel/OldRO")
+    target_compile_definitions(open_midgard PRIVATE RO_DEV_DEPLOY_DIR="${RO_DEV_DEPLOY_DIR}")
 endif()
 
 
@@ -236,8 +253,11 @@ if(APPLE)
     # Homebrew installs QtSvg under a different prefix than QtGui.
     find_package(Qt6 REQUIRED COMPONENTS Svg)
     target_link_libraries(open_midgard PRIVATE Iconv::Iconv Qt6::Svg)
+    target_sources(open_midgard PRIVATE OpenMidgard.icns)
+    set_source_files_properties(OpenMidgard.icns PROPERTIES MACOSX_PACKAGE_LOCATION Resources)
     set_target_properties(open_midgard PROPERTIES
         MACOSX_BUNDLE TRUE
+        MACOSX_BUNDLE_ICON_FILE "OpenMidgard.icns"
         MACOSX_BUNDLE_GUI_IDENTIFIER "org.openmidgard.client"
         MACOSX_BUNDLE_BUNDLE_NAME "Open Midgard"
         BUILD_RPATH "@executable_path/../Frameworks")
@@ -282,22 +302,76 @@ ro_add_qt_runtime_deploy(open_midgard "$<TARGET_FILE_DIR:open_midgard>")
 if(RO_ENABLE_DEV_DEPLOY)
     add_custom_command(TARGET open_midgard POST_BUILD
         COMMAND ${CMAKE_COMMAND}
-                -DRO_SRC="$<TARGET_FILE:open_midgard>"
-                -DRO_DST="D:/Spel/OldRO/open-midgard.exe"
+                "-DRO_SRC=$<TARGET_FILE:open_midgard>"
+                "-DRO_DST=${RO_DEV_DEPLOY_DIR}/$<TARGET_FILE_NAME:open_midgard>"
                 -P "${CMAKE_CURRENT_SOURCE_DIR}/cmake/BestEffortCopy.cmake"
         COMMAND ${CMAKE_COMMAND} -E copy_if_different "${map_lz4_SOURCE_DIR}/lib/LICENSE"
-                "D:/Spel/OldRO/LICENSE-lz4.txt"
-        COMMENT "Copying executable to local OldRO folder"
+                "${RO_DEV_DEPLOY_DIR}/LICENSE-lz4.txt"
+        COMMENT "Copying executable to ${RO_DEV_DEPLOY_DIR}"
+        VERBATIM
     )
-    ro_add_qt_runtime_deploy(open_midgard "D:/Spel/OldRO")
+    ro_add_qt_runtime_deploy(open_midgard "${RO_DEV_DEPLOY_DIR}")
+endif()
+
+if(RO_ENABLE_QT6_UI AND (RO_BUILD_QT_UI_TESTS OR RO_BUILD_PACKET_REPLAY_TESTS))
+    enable_testing()
+    if(NOT WIN32)
+        find_package(Qt6 REQUIRED COMPONENTS Widgets)
+        find_package(Threads REQUIRED)
+        add_executable(qt_companion_modifier_checks tools/tests/QtCompanionModifierChecks.cpp)
+        target_compile_features(qt_companion_modifier_checks PRIVATE cxx_std_17)
+        target_link_libraries(qt_companion_modifier_checks PRIVATE
+            ${RO_CLIENT_RUNTIME_LIBRARIES} Threads::Threads ro_qtui)
+        add_test(NAME qt_companion_modifier_checks COMMAND qt_companion_modifier_checks)
+        set_tests_properties(qt_companion_modifier_checks PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen;QT_QUICK_BACKEND=software")
+
+        add_executable(qt_desktop_dialog_checks tools/tests/QtDesktopDialogChecks.cpp src/qtui/QtDesktopDialogs.cpp
+            src/qtui/QtGameDialogs.cpp src/qtui/QtUiSpikeAssets.qrc)
+        set_target_properties(qt_desktop_dialog_checks PROPERTIES AUTORCC ON)
+        target_compile_features(qt_desktop_dialog_checks PRIVATE cxx_std_17)
+        target_include_directories(qt_desktop_dialog_checks PRIVATE src)
+        target_link_libraries(qt_desktop_dialog_checks PRIVATE Qt6::Widgets Qt6::Quick)
+        if(APPLE)
+            target_link_libraries(qt_desktop_dialog_checks PRIVATE "-framework CoreGraphics")
+        endif()
+        add_test(NAME qt_desktop_dialog_checks COMMAND qt_desktop_dialog_checks)
+        set_tests_properties(qt_desktop_dialog_checks PROPERTIES TIMEOUT 15 ENVIRONMENT "QT_QPA_PLATFORM=offscreen;QT_QUICK_BACKEND=software")
+    endif()
+    add_executable(qt_panel_hover_checks tools/tests/QtPanelHoverChecks.cpp)
+    target_compile_features(qt_panel_hover_checks PRIVATE cxx_std_17)
+    target_include_directories(qt_panel_hover_checks PRIVATE src)
+    target_link_libraries(qt_panel_hover_checks PRIVATE Qt6::Quick)
+    add_test(NAME qt_panel_hover_checks COMMAND qt_panel_hover_checks)
+    set_tests_properties(qt_panel_hover_checks PROPERTIES
+        WORKING_DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}"
+        ENVIRONMENT "QT_QPA_PLATFORM=offscreen;QT_QUICK_BACKEND=software")
+
+    add_executable(qt_chat_input_routing_checks
+        tools/tests/QtChatInputRoutingTests.cpp src/qtui/QtChatInput.cpp)
+    target_compile_features(qt_chat_input_routing_checks PRIVATE cxx_std_17)
+    target_compile_definitions(qt_chat_input_routing_checks PRIVATE RO_PLATFORM_WINDOWS=${RO_PLATFORM_WINDOWS} RO_ENABLE_QT6_UI=1)
+    target_include_directories(qt_chat_input_routing_checks PRIVATE src)
+    target_link_libraries(qt_chat_input_routing_checks PRIVATE Qt6::Quick)
+    add_test(NAME qt_chat_input_routing_checks COMMAND qt_chat_input_routing_checks)
+    if(WIN32)
+        target_link_libraries(qt_chat_input_routing_checks PRIVATE imm32)
+        set_tests_properties(qt_chat_input_routing_checks PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=windows")
+    else()
+        set_tests_properties(qt_chat_input_routing_checks PROPERTIES
+            ENVIRONMENT "QT_QPA_PLATFORM=offscreen;QT_QUICK_BACKEND=software")
+    endif()
 endif()
 
 if(RO_BUILD_PACKET_REPLAY_TESTS OR RO_BUILD_SKILL_REPLAY_TESTS)
     foreach(skill_table skillnametable.txt skilldesctable.txt leveluseskillspamount.txt)
-        configure_file("${CMAKE_CURRENT_SOURCE_DIR}/Ref/GRF-Content/data/${skill_table}"
+        set(skill_source "${CMAKE_CURRENT_SOURCE_DIR}/Ref/GRF-Content/data/${skill_table}")
+        if(NOT EXISTS "${skill_source}")
+            set(skill_source "${CMAKE_CURRENT_SOURCE_DIR}/Ref/${skill_table}")
+        endif()
+        configure_file("${skill_source}"
             "${CMAKE_CURRENT_BINARY_DIR}/data/${skill_table}" COPYONLY)
         if(RO_BUILD_SKILL_REPLAY_TESTS)
-            configure_file("${CMAKE_CURRENT_SOURCE_DIR}/Ref/GRF-Content/data/${skill_table}"
+            configure_file("${skill_source}"
                 "${CMAKE_CURRENT_BINARY_DIR}/skill_replay/data/${skill_table}" COPYONLY)
         endif()
     endforeach()
@@ -315,17 +389,6 @@ if(RO_BUILD_PACKET_REPLAY_TESTS)
     target_link_libraries(client_performance_checks PRIVATE Threads::Threads)
     add_test(NAME client_performance_checks COMMAND client_performance_checks)
     set_tests_properties(client_performance_checks PROPERTIES TIMEOUT 20)
-
-    if(WIN32 AND RO_ENABLE_QT6_UI)
-        add_executable(qt_chat_input_routing_checks
-            tools/tests/QtChatInputRoutingTests.cpp src/qtui/QtChatInput.cpp)
-        target_compile_features(qt_chat_input_routing_checks PRIVATE cxx_std_17)
-        target_compile_definitions(qt_chat_input_routing_checks PRIVATE RO_PLATFORM_WINDOWS=1 RO_ENABLE_QT6_UI=1)
-        target_include_directories(qt_chat_input_routing_checks PRIVATE src)
-        target_link_libraries(qt_chat_input_routing_checks PRIVATE Qt6::Quick imm32)
-        add_test(NAME qt_chat_input_routing_checks COMMAND qt_chat_input_routing_checks)
-        set_tests_properties(qt_chat_input_routing_checks PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=windows")
-    endif()
 
     set(RO_PACKET_REPLAY_SOURCE_COMMIT_AT_CONFIGURE "unknown")
     set(RO_PACKET_REPLAY_SOURCE_TREE_STATUS_AT_CONFIGURE "unknown")
@@ -371,7 +434,7 @@ if(RO_BUILD_PACKET_REPLAY_TESTS)
         ${RO_PACKET_REPLAY_RUNTIME_LIBRARIES}
         Threads::Threads)
     if(RO_ENABLE_QT6_UI)
-        target_link_libraries(packet_stream_replay_checks PRIVATE ro_qtui)
+        target_link_libraries(packet_stream_replay_checks PRIVATE ro_qtui Qt6::Quick Qt6::Qml)
     endif()
     if(WIN32)
         target_link_libraries(packet_stream_replay_checks PRIVATE
@@ -383,15 +446,14 @@ if(RO_BUILD_PACKET_REPLAY_TESTS)
         endif()
     endif()
     add_test(NAME packet_stream_replay_checks COMMAND packet_stream_replay_checks)
-    if(RO_ENABLE_QT6_UI AND CMAKE_SYSTEM_NAME STREQUAL "Linux")
-        add_executable(qt_companion_modifier_checks tools/tests/QtCompanionModifierChecks.cpp)
-        target_compile_features(qt_companion_modifier_checks PRIVATE cxx_std_17)
-        target_link_libraries(qt_companion_modifier_checks PRIVATE
-            ${RO_PACKET_REPLAY_RUNTIME_LIBRARIES} Threads::Threads ro_qtui)
-        add_test(NAME qt_companion_modifier_checks COMMAND qt_companion_modifier_checks)
-        set_tests_properties(qt_companion_modifier_checks PROPERTIES ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
+    if(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/tools/tests/replay/CorpsePacketReplay.inc")
+        target_compile_definitions(packet_stream_replay_checks PRIVATE RO_HAS_CORPSE_REPLAY=1)
+        add_test(NAME packet_corpse_lifecycle_checks COMMAND packet_stream_replay_checks --corpse-only)
+        set_tests_properties(packet_corpse_lifecycle_checks PROPERTIES TIMEOUT 30
+            ENVIRONMENT "OPEN_MIDGARD_DATA_DIR=${CMAKE_CURRENT_BINARY_DIR}/packet-corpse-settings")
+    else()
+        message(STATUS "CorpsePacketReplay.inc absent. Corpse replay checks unavailable.")
     endif()
-    add_test(NAME packet_corpse_lifecycle_checks COMMAND packet_stream_replay_checks --corpse-only)
     add_test(NAME packet_npc_class_change_checks COMMAND packet_stream_replay_checks --npc-class-change-only)
     add_test(NAME packet_compass_checks COMMAND packet_stream_replay_checks --compass-only)
     add_test(NAME packet_digit_clock_checks COMMAND packet_stream_replay_checks --digit-clock-only)
@@ -570,7 +632,7 @@ if(RO_BUILD_PACKET_REPLAY_TESTS)
     add_test(NAME packet_world_entry_handoff_checks COMMAND packet_stream_replay_checks --world-entry-handoff-only)
     set_tests_properties(packet_world_entry_handoff_checks PROPERTIES TIMEOUT 30
         ENVIRONMENT "OPEN_MIDGARD_DATA_DIR=${CMAKE_CURRENT_BINARY_DIR}/packet-world-entry-handoff-settings")
-    if(WIN32 AND RO_ENABLE_QT6_UI)
+    if(RO_ENABLE_QT6_UI)
         add_test(NAME packet_disconnect_chooser_render_checks
             COMMAND packet_stream_replay_checks --disconnect-chooser-render-only)
         set_tests_properties(packet_disconnect_chooser_render_checks PROPERTIES TIMEOUT 30
@@ -631,8 +693,6 @@ if(RO_BUILD_PACKET_REPLAY_TESTS)
     set_tests_properties(packet_stream_replay_checks PROPERTIES
         TIMEOUT 30
         ENVIRONMENT "OPEN_MIDGARD_DATA_DIR=${CMAKE_CURRENT_BINARY_DIR}/packet-replay-settings")
-    set_tests_properties(packet_corpse_lifecycle_checks PROPERTIES TIMEOUT 30
-        ENVIRONMENT "OPEN_MIDGARD_DATA_DIR=${CMAKE_CURRENT_BINARY_DIR}/packet-corpse-settings")
     set_tests_properties(packet_npc_class_change_checks PROPERTIES TIMEOUT 30
         ENVIRONMENT "OPEN_MIDGARD_DATA_DIR=${CMAKE_CURRENT_BINARY_DIR}/packet-npc-class-change-settings")
     add_executable(party_position_state_checks tools/tests/PartyPositionTests.cpp)
@@ -644,147 +704,153 @@ if(RO_BUILD_PACKET_REPLAY_TESTS)
         target_compile_options(party_position_state_checks PRIVATE -UNDEBUG)
     endif()
     add_test(NAME party_position_state_checks COMMAND party_position_state_checks)
-    if(WIN32 AND RO_ENABLE_QT6_UI)
-        get_filename_component(RO_PACKET_QT_PREFIX "${Qt6_DIR}/../../.." ABSOLUTE)
+    if(RO_ENABLE_QT6_UI)
+        set(RO_PACKET_PLATFORM_LIBS)
+        set(RO_PACKET_PLATFORM_PATH "")
+        if(WIN32)
+            set(RO_PACKET_PLATFORM_LIBS ws2_32 winmm dxguid ole32 oleaut32 psapi msimg32)
+            get_filename_component(RO_PACKET_QT_PREFIX "${Qt6_DIR}/../../.." ABSOLUTE)
+            set(RO_PACKET_PLATFORM_PATH "${RO_PACKET_QT_PREFIX}/plugins/platforms")
+        endif()
         target_compile_definitions(packet_stream_replay_checks PRIVATE
         RO_PACKET_SOURCE_DIR="${CMAKE_CURRENT_SOURCE_DIR}"
-            RO_PACKET_QT_PLATFORM_PLUGINS="${RO_PACKET_QT_PREFIX}/plugins/platforms")
+            RO_PACKET_QT_PLATFORM_PLUGINS="${RO_PACKET_PLATFORM_PATH}")
         add_executable(packet_minimap_render_checks tools/tests/replay/MinimapRenderChecks.cpp)
         target_compile_features(packet_minimap_render_checks PRIVATE cxx_std_17)
         target_compile_definitions(packet_minimap_render_checks PRIVATE
             RO_PACKET_SOURCE_DIR="${CMAKE_CURRENT_SOURCE_DIR}"
-            RO_PACKET_QT_PLATFORM_PLUGINS="${RO_PACKET_QT_PREFIX}/plugins/platforms")
+            RO_PACKET_QT_PLATFORM_PLUGINS="${RO_PACKET_PLATFORM_PATH}")
         target_link_libraries(packet_minimap_render_checks PRIVATE
             ${RO_PACKET_REPLAY_RUNTIME_LIBRARIES} ro_qtui Qt6::Quick Qt6::Qml
-            Threads::Threads ws2_32 winmm dxguid ole32 oleaut32 psapi msimg32)
+            Threads::Threads ${RO_PACKET_PLATFORM_LIBS})
         add_test(NAME packet_minimap_render_checks COMMAND packet_minimap_render_checks
             "${CMAKE_CURRENT_BINARY_DIR}/packet-minimap-renders")
         set_tests_properties(packet_minimap_render_checks PROPERTIES TIMEOUT 45
-            ENVIRONMENT "OPEN_MIDGARD_DATA_DIR=${CMAKE_CURRENT_BINARY_DIR}/packet-minimap-settings;QT_QPA_PLATFORM_PLUGIN_PATH=${RO_PACKET_QT_PREFIX}/plugins/platforms")
+            ENVIRONMENT "OPEN_MIDGARD_DATA_DIR=${CMAKE_CURRENT_BINARY_DIR}/packet-minimap-settings;QT_QPA_PLATFORM=offscreen;QT_QUICK_BACKEND=software")
         add_executable(packet_item_render_checks tools/tests/replay/ItemColourRenderChecks.cpp)
         target_compile_features(packet_item_render_checks PRIVATE cxx_std_17)
         target_compile_definitions(packet_item_render_checks PRIVATE
             RO_PACKET_SOURCE_DIR="${CMAKE_CURRENT_SOURCE_DIR}"
-            RO_PACKET_QT_PLATFORM_PLUGINS="${RO_PACKET_QT_PREFIX}/plugins/platforms")
+            RO_PACKET_QT_PLATFORM_PLUGINS="${RO_PACKET_PLATFORM_PATH}")
         target_link_libraries(packet_item_render_checks PRIVATE
             ${RO_PACKET_REPLAY_RUNTIME_LIBRARIES} ro_qtui Qt6::Quick Qt6::Qml
-            Threads::Threads ws2_32 winmm dxguid ole32 oleaut32 psapi msimg32)
+            Threads::Threads ${RO_PACKET_PLATFORM_LIBS})
         add_test(NAME packet_item_render_checks COMMAND packet_item_render_checks
             "${CMAKE_CURRENT_BINARY_DIR}/packet-item-renders")
         set_tests_properties(packet_item_render_checks PROPERTIES TIMEOUT 45
-            ENVIRONMENT "OPEN_MIDGARD_DATA_DIR=${CMAKE_CURRENT_BINARY_DIR}/packet-item-settings;QT_QPA_PLATFORM_PLUGIN_PATH=${RO_PACKET_QT_PREFIX}/plugins/platforms")
+            ENVIRONMENT "OPEN_MIDGARD_DATA_DIR=${CMAKE_CURRENT_BINARY_DIR}/packet-item-settings;QT_QPA_PLATFORM=offscreen;QT_QUICK_BACKEND=software")
         add_test(NAME packet_npc_progress_render_checks COMMAND packet_item_render_checks
             "${CMAKE_CURRENT_BINARY_DIR}/packet-npc-progress-renders" "npc-progress")
         set_tests_properties(packet_npc_progress_render_checks PROPERTIES TIMEOUT 45
-            ENVIRONMENT "OPEN_MIDGARD_DATA_DIR=${CMAKE_CURRENT_BINARY_DIR}/packet-npc-progress-render-settings;QT_QPA_PLATFORM_PLUGIN_PATH=${RO_PACKET_QT_PREFIX}/plugins/platforms")
+            ENVIRONMENT "OPEN_MIDGARD_DATA_DIR=${CMAKE_CURRENT_BINARY_DIR}/packet-npc-progress-render-settings;QT_QPA_PLATFORM=offscreen;QT_QUICK_BACKEND=software")
         add_test(NAME packet_special_item_name_render_checks COMMAND packet_item_render_checks
             "${CMAKE_CURRENT_BINARY_DIR}/packet-special-name-renders" "special-names")
         set_tests_properties(packet_special_item_name_render_checks PROPERTIES TIMEOUT 45
-            ENVIRONMENT "OPEN_MIDGARD_DATA_DIR=${CMAKE_CURRENT_BINARY_DIR}/packet-special-name-settings;QT_QPA_PLATFORM_PLUGIN_PATH=${RO_PACKET_QT_PREFIX}/plugins/platforms")
+            ENVIRONMENT "OPEN_MIDGARD_DATA_DIR=${CMAKE_CURRENT_BINARY_DIR}/packet-special-name-settings;QT_QPA_PLATFORM=offscreen;QT_QUICK_BACKEND=software")
         add_test(NAME packet_rental_item_render_checks COMMAND packet_item_render_checks
             "${CMAKE_CURRENT_BINARY_DIR}/packet-rental-renders" "rental-items")
         set_tests_properties(packet_rental_item_render_checks PROPERTIES TIMEOUT 45
-            ENVIRONMENT "OPEN_MIDGARD_DATA_DIR=${CMAKE_CURRENT_BINARY_DIR}/packet-rental-settings;QT_QPA_PLATFORM_PLUGIN_PATH=${RO_PACKET_QT_PREFIX}/plugins/platforms")
+            ENVIRONMENT "OPEN_MIDGARD_DATA_DIR=${CMAKE_CURRENT_BINARY_DIR}/packet-rental-settings;QT_QPA_PLATFORM=offscreen;QT_QUICK_BACKEND=software")
         add_test(NAME packet_commerce_item_detail_render_checks COMMAND packet_item_render_checks
             "${CMAKE_CURRENT_BINARY_DIR}/packet-commerce-detail-renders" "commerce-details")
         set_tests_properties(packet_commerce_item_detail_render_checks PROPERTIES TIMEOUT 45
-            ENVIRONMENT "OPEN_MIDGARD_DATA_DIR=${CMAKE_CURRENT_BINARY_DIR}/packet-commerce-detail-settings;QT_QPA_PLATFORM_PLUGIN_PATH=${RO_PACKET_QT_PREFIX}/plugins/platforms")
+            ENVIRONMENT "OPEN_MIDGARD_DATA_DIR=${CMAKE_CURRENT_BINARY_DIR}/packet-commerce-detail-settings;QT_QPA_PLATFORM=offscreen;QT_QUICK_BACKEND=software")
         add_test(NAME packet_item_category_render_checks COMMAND packet_item_render_checks
             "${CMAKE_CURRENT_BINARY_DIR}/packet-item-category-renders" "item-categories")
         set_tests_properties(packet_item_category_render_checks PROPERTIES TIMEOUT 45
-            ENVIRONMENT "OPEN_MIDGARD_DATA_DIR=${CMAKE_CURRENT_BINARY_DIR}/packet-item-category-settings;QT_QPA_PLATFORM_PLUGIN_PATH=${RO_PACKET_QT_PREFIX}/plugins/platforms")
+            ENVIRONMENT "OPEN_MIDGARD_DATA_DIR=${CMAKE_CURRENT_BINARY_DIR}/packet-item-category-settings;QT_QPA_PLATFORM=offscreen;QT_QUICK_BACKEND=software")
         add_test(NAME packet_item_detail_toggle_render_checks COMMAND packet_item_render_checks
             "${CMAKE_CURRENT_BINARY_DIR}/packet-item-detail-toggle-renders" "item-detail-toggle")
         set_tests_properties(packet_item_detail_toggle_render_checks PROPERTIES TIMEOUT 45
-            ENVIRONMENT "OPEN_MIDGARD_DATA_DIR=${CMAKE_CURRENT_BINARY_DIR}/packet-item-detail-toggle-settings;QT_QPA_PLATFORM_PLUGIN_PATH=${RO_PACKET_QT_PREFIX}/plugins/platforms")
+            ENVIRONMENT "OPEN_MIDGARD_DATA_DIR=${CMAKE_CURRENT_BINARY_DIR}/packet-item-detail-toggle-settings;QT_QPA_PLATFORM=offscreen;QT_QUICK_BACKEND=software")
         add_test(NAME packet_npc_shop_detail_render_checks COMMAND packet_item_render_checks
             "${CMAKE_CURRENT_BINARY_DIR}/packet-npc-shop-detail-renders" "npc-shop-details")
         set_tests_properties(packet_npc_shop_detail_render_checks PROPERTIES TIMEOUT 45
-            ENVIRONMENT "OPEN_MIDGARD_DATA_DIR=${CMAKE_CURRENT_BINARY_DIR}/packet-npc-shop-detail-settings;QT_QPA_PLATFORM_PLUGIN_PATH=${RO_PACKET_QT_PREFIX}/plugins/platforms")
+            ENVIRONMENT "OPEN_MIDGARD_DATA_DIR=${CMAKE_CURRENT_BINARY_DIR}/packet-npc-shop-detail-settings;QT_QPA_PLATFORM=offscreen;QT_QUICK_BACKEND=software")
         add_test(NAME packet_npc_shop_amount_render_checks COMMAND packet_item_render_checks
             "${CMAKE_CURRENT_BINARY_DIR}/packet-npc-shop-amount-renders" "npc-shop-amounts")
         set_tests_properties(packet_npc_shop_amount_render_checks PROPERTIES TIMEOUT 45
-            ENVIRONMENT "OPEN_MIDGARD_DATA_DIR=${CMAKE_CURRENT_BINARY_DIR}/packet-npc-shop-amount-settings;QT_QPA_PLATFORM_PLUGIN_PATH=${RO_PACKET_QT_PREFIX}/plugins/platforms")
+            ENVIRONMENT "OPEN_MIDGARD_DATA_DIR=${CMAKE_CURRENT_BINARY_DIR}/packet-npc-shop-amount-settings;QT_QPA_PLATFORM=offscreen;QT_QUICK_BACKEND=software")
         add_test(NAME packet_npc_shop_quantity_render_checks COMMAND packet_item_render_checks
             "${CMAKE_CURRENT_BINARY_DIR}/packet-npc-shop-quantity-renders" "npc-shop-quantity")
         set_tests_properties(packet_npc_shop_quantity_render_checks PROPERTIES TIMEOUT 45
-            ENVIRONMENT "OPEN_MIDGARD_DATA_DIR=${CMAKE_CURRENT_BINARY_DIR}/packet-npc-shop-quantity-settings;QT_QPA_PLATFORM_PLUGIN_PATH=${RO_PACKET_QT_PREFIX}/plugins/platforms")
+            ENVIRONMENT "OPEN_MIDGARD_DATA_DIR=${CMAKE_CURRENT_BINARY_DIR}/packet-npc-shop-quantity-settings;QT_QPA_PLATFORM=offscreen;QT_QUICK_BACKEND=software")
         add_test(NAME packet_inventory_tab_startup_render_checks COMMAND packet_item_render_checks
             "${CMAKE_CURRENT_BINARY_DIR}/packet-inventory-tab-startup-renders" "item-tabs-startup")
         set_tests_properties(packet_inventory_tab_startup_render_checks PROPERTIES TIMEOUT 120
-            ENVIRONMENT "OPEN_MIDGARD_DATA_DIR=${CMAKE_CURRENT_BINARY_DIR}/packet-inventory-tab-startup-settings;QT_QPA_PLATFORM_PLUGIN_PATH=${RO_PACKET_QT_PREFIX}/plugins/platforms")
+            ENVIRONMENT "OPEN_MIDGARD_DATA_DIR=${CMAKE_CURRENT_BINARY_DIR}/packet-inventory-tab-startup-settings;QT_QPA_PLATFORM=offscreen;QT_QUICK_BACKEND=software")
         add_test(NAME packet_inventory_geometry_render_checks COMMAND packet_item_render_checks
             "${CMAKE_CURRENT_BINARY_DIR}/packet-inventory-geometry-renders" "item-geometry")
         set_tests_properties(packet_inventory_geometry_render_checks PROPERTIES TIMEOUT 120
-            ENVIRONMENT "OPEN_MIDGARD_DATA_DIR=${CMAKE_CURRENT_BINARY_DIR}/packet-inventory-geometry-settings;QT_QPA_PLATFORM_PLUGIN_PATH=${RO_PACKET_QT_PREFIX}/plugins/platforms")
+            ENVIRONMENT "OPEN_MIDGARD_DATA_DIR=${CMAKE_CURRENT_BINARY_DIR}/packet-inventory-geometry-settings;QT_QPA_PLATFORM=offscreen;QT_QUICK_BACKEND=software")
         add_test(NAME packet_inventory_mutation_render_checks COMMAND packet_item_render_checks
             "${CMAKE_CURRENT_BINARY_DIR}/packet-inventory-mutation-renders" "inventory-mutations")
         set_tests_properties(packet_inventory_mutation_render_checks PROPERTIES TIMEOUT 60
-            ENVIRONMENT "OPEN_MIDGARD_DATA_DIR=${CMAKE_CURRENT_BINARY_DIR}/packet-inventory-mutation-settings;QT_QPA_PLATFORM_PLUGIN_PATH=${RO_PACKET_QT_PREFIX}/plugins/platforms")
+            ENVIRONMENT "OPEN_MIDGARD_DATA_DIR=${CMAKE_CURRENT_BINARY_DIR}/packet-inventory-mutation-settings;QT_QPA_PLATFORM=offscreen;QT_QUICK_BACKEND=software")
         add_test(NAME packet_inventory_show_render_checks COMMAND packet_item_render_checks
             "${CMAKE_CURRENT_BINARY_DIR}/packet-inventory-show-renders" "inventory-show")
         set_tests_properties(packet_inventory_show_render_checks PROPERTIES TIMEOUT 120
-            ENVIRONMENT "OPEN_MIDGARD_DATA_DIR=${CMAKE_CURRENT_BINARY_DIR}/packet-inventory-show-settings;QT_QPA_PLATFORM_PLUGIN_PATH=${RO_PACKET_QT_PREFIX}/plugins/platforms")
+            ENVIRONMENT "OPEN_MIDGARD_DATA_DIR=${CMAKE_CURRENT_BINARY_DIR}/packet-inventory-show-settings;QT_QPA_PLATFORM=offscreen;QT_QUICK_BACKEND=software")
         add_test(NAME packet_item_card_detail_render_checks COMMAND packet_item_render_checks
             "${CMAKE_CURRENT_BINARY_DIR}/packet-item-card-detail-renders" "item-card-detail")
         set_tests_properties(packet_item_card_detail_render_checks PROPERTIES TIMEOUT 120
-            ENVIRONMENT "OPEN_MIDGARD_DATA_DIR=${CMAKE_CURRENT_BINARY_DIR}/packet-item-card-detail-settings;QT_QPA_PLATFORM_PLUGIN_PATH=${RO_PACKET_QT_PREFIX}/plugins/platforms")
+            ENVIRONMENT "OPEN_MIDGARD_DATA_DIR=${CMAKE_CURRENT_BINARY_DIR}/packet-item-card-detail-settings;QT_QPA_PLATFORM=offscreen;QT_QUICK_BACKEND=software")
         add_test(NAME packet_recovery_delta_render_checks COMMAND packet_item_render_checks
             "${CMAKE_CURRENT_BINARY_DIR}/packet-recovery-delta-renders" "recovery-delta")
         set_tests_properties(packet_recovery_delta_render_checks PROPERTIES TIMEOUT 60
-            ENVIRONMENT "OPEN_MIDGARD_DATA_DIR=${CMAKE_CURRENT_BINARY_DIR}/packet-recovery-delta-settings;QT_QPA_PLATFORM_PLUGIN_PATH=${RO_PACKET_QT_PREFIX}/plugins/platforms")
+            ENVIRONMENT "OPEN_MIDGARD_DATA_DIR=${CMAKE_CURRENT_BINARY_DIR}/packet-recovery-delta-settings;QT_QPA_PLATFORM=offscreen;QT_QUICK_BACKEND=software")
         add_test(NAME packet_cutin_render_checks COMMAND packet_item_render_checks
             "${CMAKE_CURRENT_BINARY_DIR}/packet-cutin-renders" "cutin")
         set_tests_properties(packet_cutin_render_checks PROPERTIES TIMEOUT 60
-            ENVIRONMENT "OPEN_MIDGARD_DATA_DIR=${CMAKE_CURRENT_BINARY_DIR}/packet-cutin-settings;QT_QPA_PLATFORM_PLUGIN_PATH=${RO_PACKET_QT_PREFIX}/plugins/platforms")
+            ENVIRONMENT "OPEN_MIDGARD_DATA_DIR=${CMAKE_CURRENT_BINARY_DIR}/packet-cutin-settings;QT_QPA_PLATFORM=offscreen;QT_QUICK_BACKEND=software")
         add_test(NAME packet_talkbox_render_checks COMMAND packet_item_render_checks
             "${CMAKE_CURRENT_BINARY_DIR}/packet-talkbox-renders" "talkbox")
         set_tests_properties(packet_talkbox_render_checks PROPERTIES TIMEOUT 60
-            ENVIRONMENT "OPEN_MIDGARD_DATA_DIR=${CMAKE_CURRENT_BINARY_DIR}/packet-talkbox-settings;QT_QPA_PLATFORM_PLUGIN_PATH=${RO_PACKET_QT_PREFIX}/plugins/platforms")
+            ENVIRONMENT "OPEN_MIDGARD_DATA_DIR=${CMAKE_CURRENT_BINARY_DIR}/packet-talkbox-settings;QT_QPA_PLATFORM=offscreen;QT_QUICK_BACKEND=software")
         add_test(NAME packet_standing_resurrection_render_checks COMMAND packet_item_render_checks
             "${CMAKE_CURRENT_BINARY_DIR}/packet-standing-resurrection-renders" "standing-resurrection")
         set_tests_properties(packet_standing_resurrection_render_checks PROPERTIES TIMEOUT 60
-            ENVIRONMENT "OPEN_MIDGARD_DATA_DIR=${CMAKE_CURRENT_BINARY_DIR}/packet-standing-resurrection-settings;QT_QPA_PLATFORM_PLUGIN_PATH=${RO_PACKET_QT_PREFIX}/plugins/platforms")
+            ENVIRONMENT "OPEN_MIDGARD_DATA_DIR=${CMAKE_CURRENT_BINARY_DIR}/packet-standing-resurrection-settings;QT_QPA_PLATFORM=offscreen;QT_QUICK_BACKEND=software")
         add_test(NAME packet_qt_sync_checks COMMAND packet_item_render_checks
             "${CMAKE_CURRENT_BINARY_DIR}/packet-qt-sync-renders" "sync-benchmark")
         set_tests_properties(packet_qt_sync_checks PROPERTIES TIMEOUT 60
-            ENVIRONMENT "OPEN_MIDGARD_DATA_DIR=${CMAKE_CURRENT_BINARY_DIR}/packet-qt-sync-settings;QT_QPA_PLATFORM_PLUGIN_PATH=${RO_PACKET_QT_PREFIX}/plugins/platforms")
+            ENVIRONMENT "OPEN_MIDGARD_DATA_DIR=${CMAKE_CURRENT_BINARY_DIR}/packet-qt-sync-settings;QT_QPA_PLATFORM=offscreen;QT_QUICK_BACKEND=software")
         add_test(NAME packet_chat_state_render_checks COMMAND packet_item_render_checks
             "${CMAKE_CURRENT_BINARY_DIR}/packet-chat-state-renders" "chat-state")
         set_tests_properties(packet_chat_state_render_checks PROPERTIES TIMEOUT 60
-            ENVIRONMENT "OPEN_MIDGARD_DATA_DIR=${CMAKE_CURRENT_BINARY_DIR}/packet-chat-render-settings;QT_QPA_PLATFORM_PLUGIN_PATH=${RO_PACKET_QT_PREFIX}/plugins/platforms")
+            ENVIRONMENT "OPEN_MIDGARD_DATA_DIR=${CMAKE_CURRENT_BINARY_DIR}/packet-chat-render-settings;QT_QPA_PLATFORM=offscreen;QT_QUICK_BACKEND=software")
         add_test(NAME packet_login_provider_render_checks COMMAND packet_item_render_checks
             "${CMAKE_CURRENT_BINARY_DIR}/packet-login-provider-renders" "login-provider")
         set_tests_properties(packet_login_provider_render_checks PROPERTIES TIMEOUT 60
-            ENVIRONMENT "OPEN_MIDGARD_DATA_DIR=${CMAKE_CURRENT_BINARY_DIR}/packet-login-provider-settings;QT_QPA_PLATFORM_PLUGIN_PATH=${RO_PACKET_QT_PREFIX}/plugins/platforms")
+            ENVIRONMENT "OPEN_MIDGARD_DATA_DIR=${CMAKE_CURRENT_BINARY_DIR}/packet-login-provider-settings;QT_QPA_PLATFORM=offscreen;QT_QUICK_BACKEND=software")
         add_test(NAME packet_broadcast_notice_render_checks COMMAND packet_item_render_checks
             "${CMAKE_CURRENT_BINARY_DIR}/packet-broadcast-notice-renders" "broadcast-notice")
         set_tests_properties(packet_broadcast_notice_render_checks PROPERTIES TIMEOUT 60
-            ENVIRONMENT "OPEN_MIDGARD_DATA_DIR=${CMAKE_CURRENT_BINARY_DIR}/packet-broadcast-notice-settings;QT_QPA_PLATFORM_PLUGIN_PATH=${RO_PACKET_QT_PREFIX}/plugins/platforms")
+            ENVIRONMENT "OPEN_MIDGARD_DATA_DIR=${CMAKE_CURRENT_BINARY_DIR}/packet-broadcast-notice-settings;QT_QPA_PLATFORM=offscreen;QT_QUICK_BACKEND=software")
         add_test(NAME packet_tip_window_render_checks COMMAND packet_item_render_checks
             "${CMAKE_CURRENT_BINARY_DIR}/packet-tip-window-renders" "tip-window")
         set_tests_properties(packet_tip_window_render_checks PROPERTIES TIMEOUT 60
-            ENVIRONMENT "OPEN_MIDGARD_DATA_DIR=${CMAKE_CURRENT_BINARY_DIR}/packet-tip-window-settings;QT_QPA_PLATFORM_PLUGIN_PATH=${RO_PACKET_QT_PREFIX}/plugins/platforms")
+            ENVIRONMENT "OPEN_MIDGARD_DATA_DIR=${CMAKE_CURRENT_BINARY_DIR}/packet-tip-window-settings;QT_QPA_PLATFORM=offscreen;QT_QUICK_BACKEND=software")
         add_test(NAME packet_command_window_render_checks COMMAND packet_item_render_checks
             "${CMAKE_CURRENT_BINARY_DIR}/packet-command-window-renders" "command-window")
         set_tests_properties(packet_command_window_render_checks PROPERTIES TIMEOUT 60
-            ENVIRONMENT "OPEN_MIDGARD_DATA_DIR=${CMAKE_CURRENT_BINARY_DIR}/packet-command-window-settings;QT_QPA_PLATFORM_PLUGIN_PATH=${RO_PACKET_QT_PREFIX}/plugins/platforms")
+            ENVIRONMENT "OPEN_MIDGARD_DATA_DIR=${CMAKE_CURRENT_BINARY_DIR}/packet-command-window-settings;QT_QPA_PLATFORM=offscreen;QT_QUICK_BACKEND=software")
         add_test(NAME packet_pet_window_render_checks COMMAND packet_item_render_checks
             "${CMAKE_CURRENT_BINARY_DIR}/packet-pet-window-renders" "pet-window")
         set_tests_properties(packet_pet_window_render_checks PROPERTIES TIMEOUT 60
-            ENVIRONMENT "OPEN_MIDGARD_DATA_DIR=${CMAKE_CURRENT_BINARY_DIR}/packet-pet-window-settings;QT_QPA_PLATFORM_PLUGIN_PATH=${RO_PACKET_QT_PREFIX}/plugins/platforms")
+            ENVIRONMENT "OPEN_MIDGARD_DATA_DIR=${CMAKE_CURRENT_BINARY_DIR}/packet-pet-window-settings;QT_QPA_PLATFORM=offscreen;QT_QUICK_BACKEND=software")
         add_test(NAME packet_item_use_feedback_render_checks COMMAND packet_item_render_checks
             "${CMAKE_CURRENT_BINARY_DIR}/packet-item-use-feedback-renders" "item-use-feedback")
         set_tests_properties(packet_item_use_feedback_render_checks PROPERTIES TIMEOUT 60
-            ENVIRONMENT "OPEN_MIDGARD_DATA_DIR=${CMAKE_CURRENT_BINARY_DIR}/packet-item-use-feedback-settings;QT_QPA_PLATFORM_PLUGIN_PATH=${RO_PACKET_QT_PREFIX}/plugins/platforms")
+            ENVIRONMENT "OPEN_MIDGARD_DATA_DIR=${CMAKE_CURRENT_BINARY_DIR}/packet-item-use-feedback-settings;QT_QPA_PLATFORM=offscreen;QT_QUICK_BACKEND=software")
         add_test(NAME packet_item_obtain_render_checks COMMAND packet_item_render_checks
             "${CMAKE_CURRENT_BINARY_DIR}/packet-item-obtain-renders" "item-obtain")
         set_tests_properties(packet_item_obtain_render_checks PROPERTIES TIMEOUT 60
-            ENVIRONMENT "OPEN_MIDGARD_DATA_DIR=${CMAKE_CURRENT_BINARY_DIR}/packet-item-obtain-settings;QT_QPA_PLATFORM_PLUGIN_PATH=${RO_PACKET_QT_PREFIX}/plugins/platforms")
+            ENVIRONMENT "OPEN_MIDGARD_DATA_DIR=${CMAKE_CURRENT_BINARY_DIR}/packet-item-obtain-settings;QT_QPA_PLATFORM=offscreen;QT_QUICK_BACKEND=software")
         add_test(NAME packet_item_detail_geometry_render_checks COMMAND packet_item_render_checks
             "${CMAKE_CURRENT_BINARY_DIR}/packet-item-detail-geometry-renders" "item-detail-geometry")
         set_tests_properties(packet_item_detail_geometry_render_checks PROPERTIES TIMEOUT 120
-            ENVIRONMENT "OPEN_MIDGARD_DATA_DIR=${CMAKE_CURRENT_BINARY_DIR}/packet-item-detail-geometry-settings;QT_QPA_PLATFORM_PLUGIN_PATH=${RO_PACKET_QT_PREFIX}/plugins/platforms")
+            ENVIRONMENT "OPEN_MIDGARD_DATA_DIR=${CMAKE_CURRENT_BINARY_DIR}/packet-item-detail-geometry-settings;QT_QPA_PLATFORM=offscreen;QT_QUICK_BACKEND=software")
     endif()
 endif()
 

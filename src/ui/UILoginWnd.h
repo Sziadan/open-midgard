@@ -31,6 +31,7 @@ public:
     msgresult_t SendMsg(UIWindow* sender, int msg, msgparam_t wparam, msgparam_t lparam, msgparam_t extra) override;
     void OnKeyDown(int virtualKey) override;
     void SetWallpaperName(const std::string& wallpaperName);
+    bool HandleQtBackspace();
     bool HandleQtMouseDown(int x, int y);
     void EnsureQtLayout();
     loginLayout::Layout GetQtLayout() const;

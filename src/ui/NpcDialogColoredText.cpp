@@ -1,3 +1,4 @@
+#include "core/TextBoundaries.h"
 #include "NpcDialogColoredText.h"
 
 #include "core/Globals.h"
@@ -530,21 +531,7 @@ std::vector<std::string> SplitColoredRows(const std::string& text, size_t rowByt
     std::vector<std::string> rows;
     if (codePage == 0) codePage = g_codePage;
     const auto advance = [codePage](const std::string& bytes, size_t at) {
-#if RO_PLATFORM_WINDOWS
-        if (codePage != 65001) {
-            const auto* next = CharNextExA(static_cast<WORD>(codePage), bytes.c_str() + at, 0);
-            return std::clamp(static_cast<size_t>(next - bytes.c_str()), at + 1, bytes.size());
-        }
-#else
-        if (codePage == 949 && at + 1 < bytes.size()) {
-            const auto lead = static_cast<unsigned char>(bytes[at]);
-            const auto trail = static_cast<unsigned char>(bytes[at + 1]);
-            if (lead >= 0x81 && lead <= 0xFE
-                && ((trail >= 'A' && trail <= 'Z') || (trail >= 'a' && trail <= 'z')
-                    || (trail >= 0x81 && trail <= 0xFE))) return at + 2;
-        }
-#endif
-        return NextTextBoundary(bytes, at, codePage == 65001);
+        return ro::NextSourceCharacter(bytes, at, codePage);
     };
 
     size_t start = 0;

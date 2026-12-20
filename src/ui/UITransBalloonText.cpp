@@ -1,3 +1,4 @@
+#include "core/SourceTextCodec.h"
 #include "UITransBalloonText.h"
 #include "core/Globals.h"
 #include "core/SourceLanguageCharset.h"
@@ -15,11 +16,10 @@ namespace {
 std::size_t Next(const std::string& text,std::size_t at)
 {
     if(g_codePage==65001){auto next=at+1;while(next<text.size() && (static_cast<u8>(text[next])&0xc0)==0x80)++next;return next;}
-#if RO_PLATFORM_WINDOWS
-    return (std::min)(text.size(),static_cast<std::size_t>(CharNextExA(static_cast<WORD>(g_codePage),text.c_str()+at,0)-text.c_str()));
-#else
-    return at+1;
-#endif
+    const auto byte = static_cast<unsigned char>(text[at]);
+    const bool lead = g_codePage == 932 ? ((byte >= 0x81 && byte <= 0x9f) || (byte >= 0xe0 && byte <= 0xfc))
+        : (g_codePage == 936 || g_codePage == 949 || g_codePage == 950) && byte >= 0x81 && byte <= 0xfe;
+    return at + (lead && at + 1 < text.size() ? 2 : 1);
 }
 int Hex(char c){return c>='0' && c<='9'?c-'0':c>='a' && c<='f'?c-'a'+10:c>='A' && c<='F'?c-'A'+10:-1;}
 bool Marker(const std::string& s,std::size_t at){return g_multiLang && at+2<s.size() && s[at]=='|' && Hex(s[at+1])>=0 && Hex(s[at+2])>=0;}
@@ -29,15 +29,8 @@ unsigned Page(int charset)
 }
 std::string Utf8(const std::string& bytes,unsigned page)
 {
-#if RO_PLATFORM_WINDOWS
-    if(page!=CP_UTF8 && !bytes.empty()){
-        const int n=MultiByteToWideChar(page,0,bytes.data(),static_cast<int>(bytes.size()),nullptr,0);
-        if(n>0){std::wstring wide(n,L'\0');MultiByteToWideChar(page,0,bytes.data(),static_cast<int>(bytes.size()),wide.data(),n);
-            const int size=WideCharToMultiByte(CP_UTF8,0,wide.data(),n,nullptr,0,nullptr,nullptr);std::string out(size,'\0');
-            WideCharToMultiByte(CP_UTF8,0,wide.data(),n,out.data(),size,nullptr,nullptr);return out;}
-    }
-#endif
-    return bytes;
+    const int encoding = page > 0 ? page : ro::SelectedSourceTextCodePage();
+    return ro::DecodeSourceText(bytes, encoding).value_or(bytes);
 }
 std::string Display(const std::string& raw)
 {

@@ -39,14 +39,15 @@ void DigitClockReplay()
     Require(clock.AdvanceFrame(984) == "00" && clock.AdvanceFrame(985).empty(),
         "countdown did not expire on its exact deadline after clock rollover");
 
-    send(3, 1);
-    for (u32 frame = 0; frame < 30; ++frame) {
-        Require(clock.AdvanceFrame(frame * 2000) == "01", "short countdown skipped a render frame");
+    clock.Start(3, 1, 0xfffffff0u);
+    for (u32 elapsed = 0; elapsed < 720; ++elapsed) {
+        Require(clock.AdvanceFrame(0xfffffff0u + elapsed) == "01", "short countdown advanced early");
     }
-    Require(clock.AdvanceFrame(0) == "00" && clock.AdvanceFrame(0).empty(),
+    Require(clock.AdvanceFrame(704) == "00" && clock.AdvanceFrame(704).empty(),
         "short countdown did not draw its final zero once");
     send(3, 99);
-    Require(clock.AdvanceFrame(0) == "99", "short countdown lost its second digit");
+    const auto shortNow = timeGetTime();
+    Require(clock.AdvanceFrame(shortNow) == "99", "short countdown lost its second digit");
 
     CGameModePacketRouter router;
     RegisterDefaultGameModePacketHandlers(router);
@@ -55,7 +56,7 @@ void DigitClockReplay()
     int consumed = 0;
     Require(!TryReadPacket(shortFrame.data(), static_cast<int>(shortFrame.size()), view, consumed),
         "partial digit clock frame was consumed");
-    Require(clock.AdvanceFrame(0) == "99", "partial digit clock frame changed the display");
+    Require(clock.AdvanceFrame(shortNow) == "99", "partial digit clock frame changed the display");
     clock = saved;
     std::cout << "{\"case_id\":\"show_digit_01b1\",\"contract_id\":\"PK47.04-DIGIT-CLOCK\",\"outcome\":\"PASS\"}\n";
 }
@@ -69,15 +70,23 @@ void DigitClockRenderReplay(const char* assetArchive)
     SetCase("show_digit_01b1_render", "PK47.04", "PK47.04-DIGIT-CLOCK",
         "production 01B1 route -> TimeFont artwork -> Vulkan overlay queue");
     Require(GetRequestedRenderBackend() == RenderBackendType::Vulkan, "digit clock render needs Vulkan");
+#if RO_ENABLE_QT6_UI
+    HWND window = CreateReplayWindow(640, 480);
+#else
     HWND window = CreateWindowExA(0, "STATIC", "Packet digit clock fixture", WS_POPUP,
         0, 0, 640, 480, nullptr, nullptr, GetModuleHandleA(nullptr), nullptr);
+#endif
     Require(window != nullptr, "digit clock fixture window creation failed");
     struct Cleanup {
         HWND window;
         ~Cleanup() {
             g_renderer.DiscardRenderList();
             GetRenderDevice().Shutdown();
+#if RO_ENABLE_QT6_UI
+            DestroyReplayWindow(window);
+#else
             DestroyWindow(window);
+#endif
         }
     } cleanup{window};
     RenderBackendBootstrapResult bootstrap{};

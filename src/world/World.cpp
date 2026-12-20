@@ -1,8 +1,12 @@
+#include "core/AnimationTiming.h"
 #include "world/GroundItemScale.h"
 #include "world/MapAssets.h"
 #include "render3d/GraphicsSettings.h"
 #include <chrono>
 #include "../core/AssetReadAhead.h"
+#if !RO_PLATFORM_WINDOWS
+#include "core/MapDirectoryCache.h"
+#endif
 #include "World.h"
 #include "GroundProjection.h"
 #include "render/SceneBatch.h"
@@ -3472,9 +3476,10 @@ class TextureReadWindow {
         CTexture** target;
     };
     const bool masked;
-    MapTextureQueue queue;
+    MapTextureQueue& queue;
     AssetReadAhead reads;
     std::deque<Slot> pending;
+    size_t coldRequests = 0;
 
     void consume() {
         auto& next = pending.front();
@@ -3482,21 +3487,22 @@ class TextureReadWindow {
         pending.pop_front();
     }
 public:
-    explicit TextureReadWindow(bool mask) : masked(mask), queue(mask) {}
+    TextureReadWindow(bool mask, MapTextureQueue& jobs) : masked(mask), queue(jobs) {}
+    size_t coldCount() const { return coldRequests; }
 
     void add(const std::string& name, CTexture*& target) {
         if (pending.size() == AssetReadAhead::capacity) consume();
         std::string path;
         const auto key = (masked ? "@mk:" : "@ck:") + name;
         if (!g_texMgr.m_texTable.count(key.c_str()) && !g_texMgr.m_missingTexTable.count(key)) {
+            ++coldRequests;
             path = ResolveTexturePath(name.c_str());
             if (!path.empty() && !g_resMgr.IsLoaded(path.c_str())) reads.request(path);
         }
         pending.push_back({name, std::move(path), &target});
     }
-    void finish() {
+    void submit() {
         while (!pending.empty()) consume();
-        queue.finish();
     }
 };
 
@@ -3504,9 +3510,11 @@ template<class Index>
 void BindMapTextures(const std::vector<std::string>& names, const std::vector<Index>& materialSlots,
     std::vector<CTexture*>& textures, bool masked)
 {
-    TextureReadWindow window(masked);
+    MapTextureQueue jobs(masked);
+    TextureReadWindow window(masked, jobs);
     for (auto slot : materialSlots) window.add(names[slot], textures[slot]);
-    window.finish();
+    window.submit();
+    jobs.finish();
 }
 
 std::string ResolveWaterTexturePath(int waterSet, int frameIndex)
@@ -4446,58 +4454,65 @@ bool CLightmapMgr::Create(const CGndRes& gnd)
     const bool separate = !pending.empty() && std::thread::hardware_concurrency() >= 6;
     auto& compression = separate ? ro::WorkerPool::archiveReads() : ro::WorkerPool::instance();
     const double generationStart = WorldNowMs();
-    int submitted = 0;
-    std::vector<unsigned int> atlasPixels;
-    for (int atlasIndex = 0; atlasIndex < atlasCount; ++atlasIndex) {
-        if (!hit) {
-            atlasPixels.assign(static_cast<size_t>(kLightmapAtlasEdge) * kLightmapAtlasEdge, 0xFFFFFFFFu);
-            const int atlasStart = atlasIndex * kLightmapsPerAtlas;
-            const int atlasEnd = (std::min)(atlasStart + kLightmapsPerAtlas, gnd.m_numLightmap);
+    int submitted = 0, atlasDiskHits = 0;
+    // Build independent atlases in bounded groups. Only the render thread
+    // creates and uploads textures, in the original order.
+    constexpr int groupSize = 6;
+    std::array<ro::maptex::Hit, groupSize> atlasHits{};
+    const auto prepareAtlas = [&](int atlasIndex) {
+        ro::maptex::Pixels atlasPixels(size_t(kLightmapAtlasEdge) * kLightmapAtlasEdge, 0xFFFFFFFFu);
+        const int atlasStart = atlasIndex * kLightmapsPerAtlas;
+        const int atlasEnd = (std::min)(atlasStart + kLightmapsPerAtlas, gnd.m_numLightmap);
 
-            // Each lightmap owns one disjoint atlas tile and metadata record.
-            ro::WorkerPool::instance().rows(atlasEnd - atlasStart, 128, [&](int first, int last) {
-                for (int lightmapIndex = atlasStart + first; lightmapIndex < atlasStart + last; ++lightmapIndex) {
-                    CLMInfo lminfo{};
-                    if (!BuildLmInfo(gnd, lightmapIndex, &lminfo)) {
-                        continue;
-                    }
+        for (int lightmapIndex = atlasStart; lightmapIndex < atlasEnd; ++lightmapIndex) {
+            CLMInfo lminfo{};
+            if (!BuildLmInfo(gnd, lightmapIndex, &lminfo)) {
+                continue;
+            }
 
-                    const int atlasLocalIndex = lightmapIndex - atlasStart;
-                    const int atlasU = atlasLocalIndex % kLightmapsPerAtlasRow;
-                    const int atlasV = atlasLocalIndex / kLightmapsPerAtlasRow;
-                    const int baseX = atlasU * kLightmapEdge;
-                    const int baseY = atlasV * kLightmapEdge;
+            const int atlasLocalIndex = lightmapIndex - atlasStart;
+            const int atlasU = atlasLocalIndex % kLightmapsPerAtlasRow;
+            const int atlasV = atlasLocalIndex / kLightmapsPerAtlasRow;
+            const int baseX = atlasU * kLightmapEdge;
+            const int baseY = atlasV * kLightmapEdge;
 
-                    for (int y = 0; y < kLightmapEdge; ++y) {
-                        for (int x = 0; x < kLightmapEdge; ++x) {
-                            const size_t pixelIndex = static_cast<size_t>(baseY + y) * static_cast<size_t>(kLightmapAtlasEdge)
-                                + static_cast<size_t>(baseX + x);
-                            atlasPixels[pixelIndex] = SampleLmIntensity(lminfo, y, x);
-                        }
-                    }
-
-                    CLightmap& lightmap = m_lightmaps[static_cast<size_t>(lightmapIndex)];
-                    lightmap.surface = nullptr;
-                    lightmap.brightObj[0] = lminfo.sdata[4][4][0];
-                    lightmap.brightObj[1] = lminfo.sdata[4][4][1];
-                    lightmap.brightObj[2] = lminfo.sdata[4][4][2];
-                    lightmap.intensity[0] = SampleLmIntensity(lminfo, 1, 1);
-                    lightmap.intensity[1] = SampleLmIntensity(lminfo, 1, 5);
-                    lightmap.intensity[2] = SampleLmIntensity(lminfo, 5, 1);
-                    lightmap.intensity[3] = SampleLmIntensity(lminfo, 5, 5);
-
-                    const float u0 = static_cast<float>(baseX + 1) / static_cast<float>(kLightmapAtlasEdge);
-                    const float u1 = static_cast<float>(baseX + 7) / static_cast<float>(kLightmapAtlasEdge);
-                    const float v0 = static_cast<float>(baseY + 1) / static_cast<float>(kLightmapAtlasEdge);
-                    const float v1 = static_cast<float>(baseY + 7) / static_cast<float>(kLightmapAtlasEdge);
-                    lightmap.coor[0] = vector2d{ u0, v0 };
-                    lightmap.coor[1] = vector2d{ u1, v0 };
-                    lightmap.coor[2] = vector2d{ u0, v1 };
-                    lightmap.coor[3] = vector2d{ u1, v1 };
+            for (int y = 0; y < kLightmapEdge; ++y) {
+                for (int x = 0; x < kLightmapEdge; ++x) {
+                    const size_t pixelIndex = static_cast<size_t>(baseY + y) * static_cast<size_t>(kLightmapAtlasEdge)
+                        + static_cast<size_t>(baseX + x);
+                    atlasPixels[pixelIndex] = SampleLmIntensity(lminfo, y, x);
                 }
+            }
+
+            CLightmap& lightmap = m_lightmaps[static_cast<size_t>(lightmapIndex)];
+            lightmap.surface = nullptr;
+            lightmap.brightObj[0] = lminfo.sdata[4][4][0];
+            lightmap.brightObj[1] = lminfo.sdata[4][4][1];
+            lightmap.brightObj[2] = lminfo.sdata[4][4][2];
+            lightmap.intensity[0] = SampleLmIntensity(lminfo, 1, 1);
+            lightmap.intensity[1] = SampleLmIntensity(lminfo, 1, 5);
+            lightmap.intensity[2] = SampleLmIntensity(lminfo, 5, 1);
+            lightmap.intensity[3] = SampleLmIntensity(lminfo, 5, 5);
+
+            const float u0 = static_cast<float>(baseX + 1) / static_cast<float>(kLightmapAtlasEdge);
+            const float u1 = static_cast<float>(baseX + 7) / static_cast<float>(kLightmapAtlasEdge);
+            const float v0 = static_cast<float>(baseY + 1) / static_cast<float>(kLightmapAtlasEdge);
+            const float v1 = static_cast<float>(baseY + 7) / static_cast<float>(kLightmapAtlasEdge);
+            lightmap.coor[0] = vector2d{ u0, v0 };
+            lightmap.coor[1] = vector2d{ u1, v0 };
+            lightmap.coor[2] = vector2d{ u0, v1 };
+            lightmap.coor[3] = vector2d{ u1, v1 };
+        }
+        prepared[atlasIndex] = ro::maptex::PrepareLightmap(atlasPixels, kLightmapAtlasEdge,
+            kGroundLightmapUpscaleFactor, atlasHits[atlasIndex % groupSize]);
+    };
+    for (int atlasIndex = 0; atlasIndex < atlasCount; ++atlasIndex) {
+        if (!hit && atlasIndex % groupSize == 0) {
+            const int count = (std::min)(groupSize, atlasCount - atlasIndex);
+            ro::WorkerPool::instance().rows(count, 1, [&](int first, int last) {
+                for (int i = first; i < last; ++i) prepareAtlas(atlasIndex + i);
             });
         }
-
         CTexture* atlasTexture = new CTexture();
         if (!atlasTexture) {
             Reset();
@@ -4512,8 +4527,8 @@ bool CLightmapMgr::Create(const CGndRes& gnd)
             Reset();
             return false;
         }
-        auto pixels = hit ? std::move(prepared[atlasIndex]) :
-            ro::maptex::PrepareLightmap(atlasPixels, kLightmapAtlasEdge, atlasTexture->m_upscaleFactor);
+        auto pixels = std::move(prepared[atlasIndex]);
+        if (!hit && atlasHits[atlasIndex % groupSize] == ro::maptex::Hit::Disk) ++atlasDiskHits;
         if (!pixels) {
             delete atlasTexture;
             Reset();
@@ -4562,9 +4577,9 @@ bool CLightmapMgr::Create(const CGndRes& gnd)
         used += cost;
     }
     if (DebugLogEnabled(DebugLogPerformance))
-        DbgAlways("[GroundLightingPerf] hit=%d atlases=%d bytes=%zu retained=%zu raw=%zu ready=%d drain=%.3fms generateUpload=%.3fms submitted=%d separate=%d\n",
+        DbgAlways("[GroundLightingPerf] hit=%d atlases=%d bytes=%zu retained=%zu raw=%zu ready=%d drain=%.3fms generateUpload=%.3fms submitted=%d separate=%d diskHits=%d\n",
                   int(hit), atlasCount, cost, used, rawCost, overlapped, drainEnd - drainStart,
-                  drainStart - generationStart, submitted, int(separate));
+                  drainStart - generationStart, submitted, int(separate), atlasDiskHits);
 
     m_numLmSurfaces = static_cast<int>(m_lmSurfaces.size());
     for (int lightmapIndex = 0; lightmapIndex < m_numLightmaps; ++lightmapIndex) {
@@ -5408,48 +5423,52 @@ void C3dGround::BuildActorLightIntensities()
     constexpr float kShadowScale = 0.00078431371f;
     constexpr float kColorScale = 0.0015625f;
 
-    for (int gatY = 0; gatY < gatHeight; ++gatY) {
-        for (int gatX = 0; gatX < gatWidth; ++gatX) {
-            const float gatHeightValue = GatCellAverageHeight(*m_attr, gatX, gatY);
-            const float topHeight = GroundCellTopHeight(*this, gatX / 2, gatY / 2);
-            float red = 1.0f;
-            float green = 1.0f;
-            float blue = 1.0f;
-            if (gatHeightValue >= topHeight - 2.5f) {
-                int shadowSum = 0;
-                int redSum = 0;
-                int greenSum = 0;
-                int blueSum = 0;
-                for (const auto& offset : kNeighbor) {
-                    int shadow = 255;
-                    int sampleRed = 255;
-                    int sampleGreen = 255;
-                    int sampleBlue = 255;
-                    SampleGatLightmap(*this, gatX + offset[0], gatY + offset[1], shadow, sampleRed, sampleGreen, sampleBlue);
-                    shadowSum += shadow;
-                    redSum += sampleRed;
-                    greenSum += sampleGreen;
-                    blueSum += sampleBlue;
+    // Neighbours read immutable atlas data. Every row writes its own RGB
+    // triples and uses the same five samples in the same arithmetic order.
+    ro::WorkerPool::instance().rows(gatHeight, 16, [&](int first, int last) {
+        for (int gatY = first; gatY < last; ++gatY) {
+            for (int gatX = 0; gatX < gatWidth; ++gatX) {
+                const float gatHeightValue = GatCellAverageHeight(*m_attr, gatX, gatY);
+                const float topHeight = GroundCellTopHeight(*this, gatX / 2, gatY / 2);
+                float red = 1.0f;
+                float green = 1.0f;
+                float blue = 1.0f;
+                if (gatHeightValue >= topHeight - 2.5f) {
+                    int shadowSum = 0;
+                    int redSum = 0;
+                    int greenSum = 0;
+                    int blueSum = 0;
+                    for (const auto& offset : kNeighbor) {
+                        int shadow = 255;
+                        int sampleRed = 255;
+                        int sampleGreen = 255;
+                        int sampleBlue = 255;
+                        SampleGatLightmap(*this, gatX + offset[0], gatY + offset[1], shadow, sampleRed, sampleGreen, sampleBlue);
+                        shadowSum += shadow;
+                        redSum += sampleRed;
+                        greenSum += sampleGreen;
+                        blueSum += sampleBlue;
+                    }
+
+                    const float shadow = static_cast<float>(shadowSum) * kShadowScale;
+                    red = static_cast<float>(redSum) * kColorScale + shadow;
+                    green = static_cast<float>(greenSum) * kColorScale + shadow;
+                    blue = static_cast<float>(blueSum) * kColorScale + shadow;
+                    const float maxChannel = (std::max)(red, (std::max)(green, blue));
+                    if (maxChannel > 1.0f) {
+                        red /= maxChannel;
+                        green /= maxChannel;
+                        blue /= maxChannel;
+                    }
                 }
 
-                const float shadow = static_cast<float>(shadowSum) * kShadowScale;
-                red = static_cast<float>(redSum) * kColorScale + shadow;
-                green = static_cast<float>(greenSum) * kColorScale + shadow;
-                blue = static_cast<float>(blueSum) * kColorScale + shadow;
-                const float maxChannel = (std::max)(red, (std::max)(green, blue));
-                if (maxChannel > 1.0f) {
-                    red /= maxChannel;
-                    green /= maxChannel;
-                    blue /= maxChannel;
-                }
+                const size_t index = (static_cast<size_t>(gatY) * static_cast<size_t>(gatWidth) + static_cast<size_t>(gatX)) * 3u;
+                m_actorLmRgb[index] = red;
+                m_actorLmRgb[index + 1] = green;
+                m_actorLmRgb[index + 2] = blue;
             }
-
-            const size_t index = (static_cast<size_t>(gatY) * static_cast<size_t>(gatWidth) + static_cast<size_t>(gatX)) * 3u;
-            m_actorLmRgb[index] = red;
-            m_actorLmRgb[index + 1] = green;
-            m_actorLmRgb[index + 2] = blue;
         }
-    }
+    });
 }
 
 void C3dGround::GetActorLightIntensity(float worldX, float worldZ, float& red, float& green, float& blue) const
@@ -6721,6 +6740,9 @@ bool CWorld::BuildGroundFromGnd(const CGndRes& gnd,
     int waveSpeed,
     float waveHeight)
 {
+#if !RO_PLATFORM_WINDOWS
+    ro::MapDirectoryCache directoryCache;
+#endif
     ClearGround();
     m_bgLightDir = lightDir;
     m_bgDiffuseCol = diffuseCol;
@@ -6738,7 +6760,10 @@ bool CWorld::BuildGroundFromGnd(const CGndRes& gnd,
     }
 
     ground->m_attr = m_attr;
+    const double lightingStart = WorldNowMs();
     ground->BuildActorLightIntensities();
+    if (DebugLogEnabled(DebugLogPerformance))
+        DbgAlways("[ActorLightingPerf] build=%.3fms\n", WorldNowMs() - lightingStart);
     ground->SetWaterInfo(waterLevel, waterType, waterAnimSpeed, wavePitch, waveSpeed, waveHeight);
     m_ground = ground;
     DbgLog("[World] applied map lighting dir=(%.3f,%.3f,%.3f) diffuse=(%.3f,%.3f,%.3f) ambient=(%.3f,%.3f,%.3f) waterLevel=%.2f waterType=%d\n",
@@ -6838,51 +6863,9 @@ bool CWorld::BuildBackgroundObjects(const C3dWorldRes& worldRes,
         true);
 }
 
-bool CWorld::AppendBackgroundObjects(const C3dWorldRes& worldRes,
-    size_t startIndex,
-    size_t maxActors,
-    const vector3d& lightDir,
-    const vector3d& diffuseCol,
-    const vector3d& ambientCol,
-    size_t* outNextIndex,
-    bool clearExisting)
-{
-    if (clearExisting) {
-        ClearBackgroundObjects();
-    }
-
-    m_bgLightDir = lightDir;
-    m_bgDiffuseCol = diffuseCol;
-    m_bgMaxDiffuseCol = diffuseCol;
-    m_bgAmbientCol = ambientCol;
-
-    using Clock = std::chrono::steady_clock;
-    const bool profile = DebugLogEnabled(DebugLogPerformance);
-    const auto started = Clock::now();
-    auto last = started;
-    double pathsMs = 0, resourcesMs = 0, materialsMs = 0, assignMs = 0, lightingMs = 0;
-    const auto mark = [&](double& ms) {
-        if (!profile) return;
-        const auto now = Clock::now();
-        ms += std::chrono::duration<double, std::milli>(now - last).count();
-        last = now;
-    };
-    std::map<std::string, bool> unresolvedModelNames;
-    std::map<std::string, bool> failedModelLoads;
-
-    std::map<std::string, std::string> modelPaths;
-    std::vector<const std::string*> orderedModels;
-    size_t index = 0;
-    for (const auto* actorInfo : worldRes.m_3dActors) {
-        if (index++ < startIndex) continue;
-        if (index - startIndex > maxActors) break;
-        if (!actorInfo || !actorInfo->modelName[0]) continue;
-        auto [it, inserted] = modelPaths.try_emplace(actorInfo->modelName);
-        if (!inserted) continue;
-        it->second = ResolveMapModel(actorInfo->modelName);
-        if (!it->second.empty()) orderedModels.push_back(&it->second);
-    }
-    mark(pathsMs);
+// A single loading transition owns the binding vectors until the last
+// upload. No thread-local file lookup scope survives a return to the UI.
+struct BackgroundBuild {
     struct ModelBinding {
         C3dModelRes* model = nullptr;
         std::map<std::string, const C3dNodeRes*> roots;
@@ -6894,12 +6877,86 @@ bool CWorld::AppendBackgroundObjects(const C3dWorldRes& worldRes,
         const C3dNodeRes* root;
         const ModelBinding* binding;
     };
-    // These are borrowed resources for this build only. A map change or
-    // resource eviction cannot leave a binding in the next build.
+    const unsigned long long generation = g_resMgr.UnloadGeneration();
+    std::map<std::string, std::string> modelPaths;
     std::map<std::string, ModelBinding> bindings;
     std::vector<Instance> instances;
-    instances.reserve((std::min)(maxActors, worldRes.m_3dActors.size()));
-    TextureReadWindow materialQueue(true);
+#if !RO_PLATFORM_WINDOWS
+    ro::MapDirectoryCache::Snapshot directories;
+#endif
+    double pathsMs = 0, resourcesMs = 0, materialsMs = 0, elapsedMs = 0;
+    // Destroy the queue first on cancellation. Its destructor joins workers
+    // without publishing textures into a discarded world.
+    MapTextureQueue jobs{true};
+};
+
+bool CWorld::AppendBackgroundObjects(const C3dWorldRes& worldRes,
+    size_t startIndex,
+    size_t maxActors,
+    const vector3d& lightDir,
+    const vector3d& diffuseCol,
+    const vector3d& ambientCol,
+    size_t* outNextIndex,
+    bool clearExisting,
+    std::shared_ptr<BackgroundBuild>* progress)
+{
+    // Keep ownership local until a complete slice can be resumed.
+    std::shared_ptr<BackgroundBuild> owner;
+    if (progress) owner = std::move(*progress);
+    if (progress && (!owner || owner->generation != g_resMgr.UnloadGeneration())) {
+        // Borrowed model and bitmap pointers expired between frames.
+        startIndex = 0;
+        clearExisting = true;
+    }
+    if (!owner || clearExisting) owner = std::make_shared<BackgroundBuild>();
+    auto& build = *owner;
+#if !RO_PLATFORM_WINDOWS
+    ro::MapDirectoryCache directoryCache(&build.directories);
+#endif
+    if (clearExisting) {
+        ClearBackgroundObjects();
+        build.instances.reserve(worldRes.m_3dActors.size());
+    }
+
+    m_bgLightDir = lightDir;
+    m_bgDiffuseCol = diffuseCol;
+    m_bgMaxDiffuseCol = diffuseCol;
+    m_bgAmbientCol = ambientCol;
+
+    using Clock = std::chrono::steady_clock;
+    const bool profile = DebugLogEnabled(DebugLogPerformance);
+    const auto started = Clock::now();
+    auto last = started;
+    auto& pathsMs = build.pathsMs;
+    auto& resourcesMs = build.resourcesMs;
+    auto& materialsMs = build.materialsMs;
+    double assignMs = 0, lightingMs = 0;
+    const auto mark = [&](double& ms) {
+        if (!profile) return;
+        const auto now = Clock::now();
+        ms += std::chrono::duration<double, std::milli>(now - last).count();
+        last = now;
+    };
+    std::map<std::string, bool> unresolvedModelNames;
+    std::map<std::string, bool> failedModelLoads;
+
+    auto& modelPaths = build.modelPaths;
+    std::vector<const std::string*> orderedModels;
+    std::set<const std::string*> seenModels;
+    size_t index = 0;
+    for (const auto* actorInfo : worldRes.m_3dActors) {
+        if (index++ < startIndex) continue;
+        if (index - startIndex > maxActors) break;
+        if (!actorInfo || !actorInfo->modelName[0]) continue;
+        auto [it, inserted] = modelPaths.try_emplace(actorInfo->modelName);
+        if (inserted) it->second = ResolveMapModel(actorInfo->modelName);
+        if (!seenModels.insert(&it->second).second || build.bindings.count(it->second)) continue;
+        if (!it->second.empty()) orderedModels.push_back(&it->second);
+    }
+    mark(pathsMs);
+    auto& bindings = build.bindings;
+    auto& instances = build.instances;
+    TextureReadWindow materialQueue(true, build.jobs);
     AssetReadAhead models;
     size_t nextModel = 0, queuedModels = 0;
     size_t actorIndex = 0;
@@ -6909,7 +6966,9 @@ bool CWorld::AppendBackgroundObjects(const C3dWorldRes& worldRes,
             ++actorIndex;
             continue;
         }
-        if (processed >= maxActors) {
+        // Dense models can require dozens of new upload jobs in a single
+        // actor. Yield between actors while keeping each binding intact.
+        if (processed >= maxActors || (outNextIndex && materialQueue.coldCount() >= 20)) {
             break;
         }
 
@@ -7006,7 +7065,17 @@ bool CWorld::AppendBackgroundObjects(const C3dWorldRes& worldRes,
         actor->m_name[sizeof(actor->m_name) - 1] = '\0';
     }
     mark(resourcesMs);
-    materialQueue.finish();
+    materialQueue.submit();
+    if (progress && actorIndex < worldRes.m_3dActors.size()) {
+        mark(materialsMs);
+        build.elapsedMs += std::chrono::duration<double, std::milli>(Clock::now() - started).count();
+        // Keep the bounded filter window busy while the loading UI draws.
+        // Publish the completed instances together in original actor order.
+        if (outNextIndex) *outNextIndex = actorIndex;
+        *progress = std::move(owner);
+        return true;
+    }
+    build.jobs.finish();
     mark(materialsMs);
 
     // Every instance owns its nodes, transforms and face colors. Workers
@@ -7045,8 +7114,8 @@ bool CWorld::AppendBackgroundObjects(const C3dWorldRes& worldRes,
 
     if (profile) {
         DbgAlways("[MapBuildPerf] objects=%zu models=%zu paths=%.3fms resources=%.3fms materials=%.3fms assign=%.3fms lighting=%.3fms total=%.3fms\n",
-            processed, orderedModels.size(), pathsMs, resourcesMs, materialsMs, assignMs, lightingMs,
-            std::chrono::duration<double, std::milli>(Clock::now() - started).count());
+            instances.size(), bindings.size(), pathsMs, resourcesMs, materialsMs, assignMs, lightingMs,
+            build.elapsedMs + std::chrono::duration<double, std::milli>(Clock::now() - started).count());
     }
     m_bgObjCount = static_cast<int>(m_bgObjList.size());
     if (outNextIndex) {
@@ -7357,22 +7426,17 @@ void CWorld::SetNightMode(bool enabled)
 
 void CWorld::UpdateNightLighting()
 {
-    constexpr float step = 0.0049999999f;
-    if (m_isNightMode) {
-        if (m_bgDiffuseCol.x > 0.5f) {
-            m_bgDiffuseCol.x -= step;
-        }
-        if (m_bgDiffuseCol.y > 0.5f) {
-            m_bgDiffuseCol.y -= step;
-        }
-    } else {
-        if (m_bgDiffuseCol.x < 1.0f && m_bgDiffuseCol.x < m_bgMaxDiffuseCol.x) {
-            m_bgDiffuseCol.x += step;
-        }
-        if (m_bgDiffuseCol.y < 1.0f && m_bgDiffuseCol.y < m_bgMaxDiffuseCol.y) {
-            m_bgDiffuseCol.y += step;
-        }
-    }
+    const int ticks = ro::animation::actorTicks < 0 ? 1 : ro::animation::actorTicks;
+    const auto advance = [&](float& channel, float daylight) {
+        const float amount = ticks * 0.005f;
+        const float ceiling = (std::min)(1.0f, daylight);
+        if (m_isNightMode && channel > 0.5f)
+            channel = (std::max)(0.5f, channel - amount);
+        else if (!m_isNightMode && channel < ceiling)
+            channel = (std::min)(ceiling, channel + amount);
+    };
+    advance(m_bgDiffuseCol.x, m_bgMaxDiffuseCol.x);
+    advance(m_bgDiffuseCol.y, m_bgMaxDiffuseCol.y);
 
     m_bgEnvDiffuseCol.x = 1.0f - (1.0f - m_bgAmbientCol.x) * (1.0f - m_bgDiffuseCol.x);
     m_bgEnvDiffuseCol.y = 1.0f - (1.0f - m_bgAmbientCol.y) * (1.0f - m_bgDiffuseCol.y);

@@ -106,16 +106,13 @@ Item {
             source: parent.visible ? ("image://openmidgard/minimap?rev=" + (uiState.minimapData.imageRevision || 0)) : ""
         }
 
-        Repeater {
+        RoRowRepeater {
             id: minimapDots
-            // Moving dots only change position. Keep delegates while the
-            // count is stable, preserving the original marker order.
-            readonly property var markers: uiState.minimapMarkers
-            model: markers.length
+            sourceRows: uiState.minimapMarkers
 
             delegate: Rectangle {
-                required property int index
-                readonly property var modelData: minimapDots.markers[index]
+                required property int rowIndex
+                readonly property var modelData: minimapDots.rows[rowIndex]
                     || ({ x: 0, y: 0, radius: 0, color: "transparent", compass: false })
                 x: modelData.x - (uiState.minimapData.mapX || 0) - modelData.radius
                 y: modelData.y - (uiState.minimapData.mapY || 0) - (modelData.compass ? 1 : modelData.radius)

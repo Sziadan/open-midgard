@@ -1066,7 +1066,7 @@ void ChatSubmissionReplay()
         camera.SetWorld(&cameraWorld);
         camera.SetInitialCamera(0,-45,500);
         cameraPlayer.m_pos = {0,0,0};
-        camera.OnCalcViewInfo();
+        camera.OnCalcViewInfoAt(1000);
         const auto requireTarget = [&](vector3d at) {
             // A fresh view at the expected position initializes its target without damping.
             const auto saved = cameraPlayer.m_pos;
@@ -1090,13 +1090,13 @@ void ChatSubmissionReplay()
         camera.AddLongitude(60);
         camera.AddLatitude(20);
         camera.AddDistance(100);
-        camera.OnCalcViewInfo();
+        camera.OnCalcViewInfoAt(1024);
         requireTarget(cameraPlayer.m_pos);
         Require(std::fabs(camera.GetCameraLongitude()-6.0f)<0.01f && std::fabs(camera.GetCameraLatitude()+43.0f)<0.01f
             && std::fabs(camera.GetCameraDistance()-510.0f)<0.01f,"fixed follow stopped angle or zoom interpolation");
         Require(submit("/camera") && !g_session.m_isFixedCamera,"/camera did not restore damped follow");
         cameraPlayer.m_pos = {160,40,-10};
-        camera.OnCalcViewInfo();
+        camera.OnCalcViewInfoAt(1048);
         requireTarget({106,31,-46});
         const auto& cameraNotices = g_windowMgr.GetChatEvents();
         Require(cameraNotices.size()==2 && cameraNotices[0].text=="CAMERA ON" && cameraNotices[1].text=="CAMERA OFF"

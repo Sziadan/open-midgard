@@ -75,23 +75,28 @@ void CheckItemObtainUi(QGuiApplication& app,QQuickView& view,QtUiState* state,CG
             "item-obtain width did not follow bounded source-text sizing");
         const QImage qt=view.grabWindow().convertToFormat(QImage::Format_RGB32);
         Require(qt.save(output+QString("/item-obtain-%1-qt.png").arg(label)),"save item-obtain Qt frame failed");++frames;
+#if RO_PLATFORM_WINDOWS
         ArgbDibSurface surface;Require(surface.EnsureSize(view.width(),view.height()),"item-obtain native DIB failed");
         std::fill_n(surface.GetPixels(),view.width()*view.height(),0xff181b20u);notice->DrawNativeToHdc(surface.GetDC());
         const QImage native=QImage(reinterpret_cast<uchar*>(surface.GetPixels()),view.width(),view.height(),view.width()*4,QImage::Format_RGB32).copy();
         Require(native.save(output+QString("/item-obtain-%1-native.png").arg(label)),"save item-obtain native frame failed");++frames;
-        Require(qt.pixelColor(expectedX+25,expectedY+17)==QColor("#dc781e")
-            &&native.pixelColor(expectedX+25,expectedY+17)==QColor("#dc781e"),"native/Qt identified icon absent or wrong resource selected");
+#endif
         const QRect popup(expectedX,expectedY,data.value("width").toInt(),32);
-        Require(qt.rect().contains(popup)&&native.rect().contains(popup),"popup frame lies outside actual captured viewport");
-        int qtInk=0,nativeInk=0,qtBlue=0,nativeBlue=0;
-        for(int y=popup.top()+3;y<popup.bottom()-1;++y)for(int x=popup.left()+41;x<popup.right()-3;++x) {
-            const auto q=qt.pixelColor(x,y),n=native.pixelColor(x,y);
-            if(q.red()<80&&q.green()<80&&q.blue()<80)++qtInk;
-            if(n.red()<80&&n.green()<80&&n.blue()<80)++nativeInk;
-            if(q.blue()>q.red()+70&&q.blue()>q.green()+70)++qtBlue;
-            if(n.blue()>n.red()+70&&n.blue()>n.green()+70)++nativeBlue;
-        }
-        Require(qtInk>20&&nativeInk>20&&qtBlue>5&&nativeBlue>5,"actual native/Qt popup lacks visible text or blue producer pixels");
+        const auto checkPopup = [&](const QImage& image) {
+            Require(image.rect().contains(popup), "popup frame lies outside captured viewport");
+            Require(image.pixelColor(expectedX+25,expectedY+17)==QColor("#dc781e"), "identified icon missing");
+            int ink = 0, blue = 0;
+            for(int y=popup.top()+3;y<popup.bottom()-1;++y)for(int x=popup.left()+41;x<popup.right()-3;++x) {
+                const auto color = image.pixelColor(x,y);
+                if(color.red()<80 && color.green()<80 && color.blue()<80) ++ink;
+                if(color.blue()>color.red()+70 && color.blue()>color.green()+70) ++blue;
+            }
+            Require(ink>20 && blue>5, "popup lacks visible text or blue producer pixels");
+        };
+        checkPopup(qt);
+#if RO_PLATFORM_WINDOWS
+        checkPopup(native);
+#endif
         UINotifyItemObtainWnd::DisplayData nativeData;Require(notice->GetDisplayDataForQt(&nativeData),"native popup display missing");
         Require(nativeData.runs.size()==size_t(runs.size()),"native and projected run counts differ");
         for(size_t i=0;i<nativeData.runs.size();++i) {

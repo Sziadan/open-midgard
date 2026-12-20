@@ -26,6 +26,18 @@ namespace {
 
 class NpcPromptEditor final : public UIEditCtrl {
 public:
+    explicit NpcPromptEditor(UINpcInputWnd& owner) : m_owner(owner) {}
+
+    void Invalidate() override
+    {
+        UIEditCtrl::Invalidate();
+        // Qt draws the field itself, so its native editor is outside the window
+        // tree and cannot propagate edits to the cached overlay via m_parent.
+        if (!m_parent) {
+            m_owner.Invalidate();
+        }
+    }
+
     void ResetDraft(bool numberPrompt, bool utf8Text)
     {
         SetText(numberPrompt ? "0" : "");
@@ -112,6 +124,7 @@ private:
         m_defaultSelected = false;
     }
 
+    UINpcInputWnd& m_owner;
     bool m_defaultSelected = false;
     char16_t m_highSurrogate = 0;
 };
@@ -223,7 +236,7 @@ void DrawNpcInputText(HDC hdc, const RECT& rect, const char* text, COLORREF colo
 UINpcInputWnd::UINpcInputWnd()
     : m_npcId(0),
       m_mode(InputMode::String),
-      m_editCtrl(new NpcPromptEditor()),
+      m_editCtrl(new NpcPromptEditor(*this)),
     m_pressedTarget(ClickTarget::None),
     m_submitAction(SubmitAction::None),
     m_submitGameMessage(0),

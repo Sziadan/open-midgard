@@ -1,5 +1,6 @@
 #pragma once
 #include "Mode.h"
+#include "core/CharacterDialog.h"
 #include <vector>
 #include <string>
 #include <cstdint>
@@ -135,7 +136,7 @@ public:
     std::string m_strErrorInfo;
 
 protected:
-    enum class CharacterDeleteChoice { Close, Immediate, Reserve, Cancel, Confirm };
+    using CharacterDeleteChoice = ro::CharacterDeleteChoice;
     virtual CharacterDeleteChoice ChooseCharacterDeletion(const CHARACTER_INFO& character, std::string& deletionKey);
     virtual bool ConfirmCharacterDeletion(const CHARACTER_INFO& character);
     virtual std::string PromptCharacterRename();

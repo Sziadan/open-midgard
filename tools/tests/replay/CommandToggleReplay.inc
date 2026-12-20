@@ -130,7 +130,14 @@
         option->GetDisplayDataForQt(&display);Require(display.toggles[0].checked && display.toggles[0].label=="Auto attack without Ctrl","noctrl live view/meaning differs");
         const auto noCtrl=display.toggles[0];option->OnLBtnDown(noCtrl.x+2,noCtrl.y+2);
         Require(g_session.m_isNoCtrl==0 && LoadSettingsIniInt("Option","m_isNoCtrl",-1)==0,"noctrl UI did not change/persist canonical source owner");
-        tab(1);hidden();Require(mode.SendMsg(47,60,0,0) && !g_session.m_fogOn && !g_renderer.m_isFoggy && !g_windowMgr.m_chatWndShow,"fog off side effect/show differs");notice("Fog Off");
+        tab(1);
+        if (display.toggles.empty()) {
+            // Effects is page 2 in both the three- and four-page graphics layouts.
+            option->OnLBtnDown(display.contentX + 6 + (display.contentWidth - 12) * 7 / 10, display.contentY + 12);
+            option->GetDisplayDataForQt(&display);
+            Require(display.graphicsPage == 2, "could not select graphics effects");
+        }
+        hidden();Require(mode.SendMsg(47,60,0,0) && !g_session.m_fogOn && !g_renderer.m_isFoggy && !g_windowMgr.m_chatWndShow,"fog off side effect/show differs");notice("Fog Off");
         option->GetDisplayDataForQt(&display);Require(display.toggles.size()==1 && !display.toggles[0].checked,"fog command did not refresh live view");
         hidden();Require(mode.SendMsg(47,60,0,0) && g_session.m_fogOn && !g_windowMgr.m_chatWndShow,"fog on command failed");notice("Fog On");
         option->GetDisplayDataForQt(&display);const auto fog=display.toggles[0];Require(fog.checked,"fog on view stale");

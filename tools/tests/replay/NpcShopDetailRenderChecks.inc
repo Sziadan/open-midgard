@@ -52,10 +52,14 @@ void CheckNpcShopDetails(QGuiApplication& app,QQuickView& view,QtUiState* uiStat
         sync();expectDetail(expectedId,identified,"NPC detail not visible for capture");
         Require(view.grabWindow().save(output+"/"+stem+"-qt.png"),"save NPC detail Qt frame failed");
         UIItemInfoWnd* detail=g_windowMgr.m_itemInfoWnd;Require(detail,"NPC item detail disappeared before native capture");
+#if RO_PLATFORM_WINDOWS
         ArgbDibSurface surface;Require(surface.EnsureSize(Width,Height),"NPC detail native surface allocation failed");
         std::fill_n(surface.GetPixels(),Width*Height,0xff181b20u);detail->DrawNativeToHdc(surface.GetDC());
         const QImage native=QImage(reinterpret_cast<uchar*>(surface.GetPixels()),Width,Height,Width*4,QImage::Format_RGB32).copy();
         Require(native.save(output+"/"+stem+"-native.png"),"save NPC detail native frame failed");frameCount+=2;
+#else
+        ++frameCount;
+#endif
     };
     const auto clearDetail=[&] {
         if(g_windowMgr.m_itemInfoWnd)g_windowMgr.DeleteWindow(g_windowMgr.m_itemInfoWnd);
@@ -307,10 +311,14 @@ void CheckNpcShopDetails(QGuiApplication& app,QQuickView& view,QtUiState* uiStat
     expectDetail(501,true,"NPC snapshot resolved through colliding inventory/cart owner");
     Require(view.grabWindow().save(output+"/npc-shop-retained-snapshot-qt.png"),"save NPC retained snapshot QML failed");
     UIItemInfoWnd::DisplayData finalData{};Require(finalDetail->GetDisplayDataForQt(&finalData),"NPC retained detail native data missing");
+#if RO_PLATFORM_WINDOWS
     ArgbDibSurface finalSurface;Require(finalSurface.EnsureSize(Width,Height),"NPC retained native surface failed");
     std::fill_n(finalSurface.GetPixels(),Width*Height,0xff181b20u);finalDetail->DrawNativeToHdc(finalSurface.GetDC());
     const QImage finalNative=QImage(reinterpret_cast<uchar*>(finalSurface.GetPixels()),Width,Height,Width*4,QImage::Format_RGB32).copy();
     Require(finalNative.save(output+"/npc-shop-retained-snapshot-native.png"),"save NPC retained snapshot native failed");frameCount+=2;
+#else
+        ++frameCount;
+#endif
     cases.push_back(QJsonObject{{"case","NPC snapshot survives inventory/cart removal"},{"outcome","PASS"}});
 
     clearDetail();SetRuntimeUiScalePercent(125);sync();

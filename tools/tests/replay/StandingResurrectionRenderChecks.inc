@@ -20,6 +20,7 @@ void CheckStandingResurrectionMenu(QGuiApplication& app, QQuickView& view,
     QtUiState& state, CGameMode& mode, UIItemWnd& inventory, QtUiStateAdapter& adapter,
     const QString& output)
 {
+#if RO_PLATFORM_WINDOWS
     QDir textures(QString::fromUtf8(RO_PACKET_SOURCE_DIR) + "/Ref/GRF-Content/data/texture");
     QString bitmapDirectory;
     for (const auto& directory : textures.entryList(QDir::Dirs | QDir::NoDotAndDotDot)) {
@@ -37,6 +38,7 @@ void CheckStandingResurrectionMenu(QGuiApplication& app, QQuickView& view,
             Require(QFile::copy(bitmapDirectory + "/" + name, target), "stage source recovery bitmap failed");
         }
     }
+#endif
 
     inventory.SetShow(0);
     g_windowMgr.m_storageWnd->SetShow(0);
@@ -93,6 +95,7 @@ void CheckStandingResurrectionMenu(QGuiApplication& app, QQuickView& view,
             Require(qtChanged > 100, "Qt recovery row did not change the captured frame");
         }
 
+#if RO_PLATFORM_WINDOWS
         ArgbDibSurface surface;
         Require(surface.EnsureSize(view.width(), view.height()), "recovery menu native DIB failed");
         std::fill_n(surface.GetPixels(), view.width() * view.height(), 0xff181b20u);
@@ -106,9 +109,15 @@ void CheckStandingResurrectionMenu(QGuiApplication& app, QQuickView& view,
             Require(PixelsNear(native, outsidePanel, qRgb(24, 27, 32)) == outsidePanel.width() * outsidePanel.height(),
                 "restricted native menu painted beyond the fourth entry");
         }
+#else
+        const int nativeInk = -1;
+#endif
 
         const QString stem = output + (eligible ? "/recovery-menu-eligible" : "/recovery-menu-restricted");
-        Require(qt.save(stem + ".qml.png") && native.save(stem + ".native.png"), "recovery menu capture write failed");
+        Require(qt.save(stem + ".qml.png"), "recovery menu capture write failed");
+#if RO_PLATFORM_WINDOWS
+        Require(native.save(stem + ".native.png"), "native recovery menu capture write failed");
+#endif
         results.push_back(QJsonObject{{"eligible", eligible}, {"height", menu->m_h},
             {"nativeTokenInk", nativeInk}, {"qtChangedPixels", qtChanged}});
     }

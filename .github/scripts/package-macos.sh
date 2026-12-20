@@ -63,6 +63,8 @@ deploy() {
 }
 
 verify() {
+    test "$(plutil -extract CFBundleIconFile raw "$contents/Info.plist")" = OpenMidgard.icns
+    test -s "$resources/OpenMidgard.icns"
     test -f "$contents/PlugIns/platforms/libqcocoa.dylib"
     test -f "$frameworks/QtSvg.framework/Versions/A/QtSvg"
     test -f "$contents/PlugIns/imageformats/libqsvg.dylib"

@@ -1,4 +1,6 @@
+#include "core/TextBoundaries.h"
 #include "MannerFilter.h"
+#include "core/ClientLanguage.h"
 #include "File.h"
 #include "Globals.h"
 #include "SourceTextCodec.h"
@@ -37,18 +39,7 @@ std::vector<std::string> TokenizeMannerFile(std::string_view bytes)
 }
 std::size_t NextMannerCharacter(std::string_view bytes,std::size_t offset,int codePage)
 {
-    if(offset>=bytes.size())return bytes.size();
-    if(codePage==65001)return NextUtf8(bytes,offset); // Explicit UTF-8 port input.
-#if RO_PLATFORM_WINDOWS
-    const auto* current=bytes.data()+offset;
-    const auto* next=CharNextExA(static_cast<WORD>(codePage),current,0);
-    return (std::min)(bytes.size(),offset+static_cast<std::size_t>((std::max)(std::ptrdiff_t(1),next-current)));
-#else
-    const auto c=static_cast<unsigned char>(bytes[offset]);bool lead=false;
-    if(codePage==932)lead=(c>=0x81 && c<=0x9f) || (c>=0xe0 && c<=0xfc);
-    else if(codePage==936 || codePage==949 || codePage==950)lead=c>=0x81 && c<=0xfe;
-    return offset+((lead && offset+1<bytes.size() && bytes[offset+1]!='\0')?2:1);
-#endif
+    return ro::NextSourceCharacter(bytes, offset, codePage);
 }
 void MannerFilter::AppendEncodedFile(std::string_view bytes,int codePage)
 {
@@ -72,12 +63,9 @@ bool MannerFilter::Load(const char* path)
     if(!path || !*path)return false;
     std::string candidate(path);
     // LanguageFile chooses an existing OS-language folder before the bare name.
-    // Korea bypasses LanguageFile. Non-Windows has no source LANGID: use English.
+    // Korea bypasses LanguageFile.
     if(g_serviceType!=ServiceKorea){
-        unsigned language=0;
-#if RO_PLATFORM_WINDOWS
-        language=GetUserDefaultLangID();
-#endif
+        const auto language = ro::UserLanguage();
         const std::string localized=std::string(MannerLanguageFolder(language))+path;
         if(g_fileMgr.IsExist(localized.c_str()))candidate=localized;
     }

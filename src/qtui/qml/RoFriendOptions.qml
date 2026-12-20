@@ -10,9 +10,12 @@ Item {
     RoFrame { anchors.fill: parent; titleLabel: windowCaption }
     RoLabel { id: windowCaption; objectName: "sourceFriendOptionsCaption"; x: 8; y: 1; width: Math.max(0, parent.width-28); height: theme.titleHeight-2; text: options.optionData.caption || ""; role: "title"; fontSizeMode: Text.HorizontalFit; minimumPixelSize: 10; elide: Text.ElideRight }
     Repeater {
-        model: options.optionData.checks || []
+        id: friendChecks
+        readonly property var entries: options.optionData.checks || []
+        model: entries.length
         delegate: Item {
-            required property var modelData; required property int index
+            required property int index
+            readonly property var modelData: friendChecks.entries[index] ?? ({})
             objectName: "sourceFriendCheck"+index
             id: row
             x: modelData.x; y: modelData.y; width: modelData.width; height: modelData.height

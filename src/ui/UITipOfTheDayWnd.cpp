@@ -1,3 +1,4 @@
+#include "core/TextBoundaries.h"
 #include "UITipOfTheDayWnd.h"
 #include "UiSkin.h"
 #include "ChatScrollBarUi.h"
@@ -62,13 +63,7 @@ bool ColorMark(const std::string& text,std::size_t at,u32* color=nullptr)
 }
 std::size_t Next(const std::string& text, std::size_t at, int codePage)
 {
-    if(codePage==65001){auto next=at+1;while(next<text.size() && (static_cast<u8>(text[next])&0xc0)==0x80)++next;return next;}
-#if RO_PLATFORM_WINDOWS
-    const auto* next = CharNextExA(static_cast<WORD>(codePage), text.c_str()+at, 0);
-    return std::clamp(static_cast<std::size_t>(next-text.c_str()), at+1, text.size());
-#else
-    return at+1;
-#endif
+    return ro::NextSourceCharacter(text, at, codePage);
 }
 bool CharsetMark(std::string_view text, std::size_t at)
 {

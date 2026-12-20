@@ -45,6 +45,17 @@ All default to `0`. These diagnostics can generate substantial file I/O;
 needed. `AssetLoadPerf` and `WorldTickPerf` are independently controlled by
 their settings below.
 
+### Profiling Vulkan frames
+
+With `RenderPerf=1`, search the debug log for `[ViewPerfHiRes] GpuPass`.
+On GPUs with timestamp support, the client reports average milliseconds per
+frame every 120 presentations. `scene` covers the initial scene and uploads,
+`screen` includes SSAO and color effects, and `smaaEdge` and `smaaWeights`
+measure the two intermediate SMAA passes. `resolve` includes the final
+SMAA blend, FXAA, or the scaled copy. `overlay` covers the remaining work
+after the resolve. Skipped passes contribute zero. Frames drawn directly
+to the swapchain are counted entirely under `scene`.
+
 ### Investigating asset-loading hitches
 
 Set `AssetLoadPerf=1` under `[Debug]` in `open-midgard.ini` and restart the
@@ -131,7 +142,7 @@ The debug output is in `build-mingw-preset-debug/`.
 
 If your Qt or compiler installation differs, use a local `CMakeUserPresets.json` or a manual configuration with your own paths. The development presets set the compiler, make program, and `PATH` as well as `RO_QT_ROOT`; changing only the Qt root does not change the compiler installation. The `mingw-qt-x64-ci` preset is also available for environments that already select their toolchain.
 
-**Local deployment:** the MinGW development presets enable `RO_ENABLE_DEV_DEPLOY` by default, which copies the executable and Qt runtime to the developer-specific `D:/Spel/OldRO` directory. The commands above turn this off. Enable it only when using that local runtime layout.
+**Local deployment:** the MinGW development presets enable `RO_ENABLE_DEV_DEPLOY` by default, which copies the executable and Qt runtime to the developer-specific `D:/Spel/OldRO` directory. The commands above turn this off. To change the destination, pass `-DRO_DEV_DEPLOY_DIR=<absolute-path>` when configuring.
 
 ### Visual Studio 2022
 
@@ -157,7 +168,14 @@ cmake --build --preset build-linux-qt-vulkan --parallel
 
 The executable is written to `build-linux-qt-vulkan/open-midgard`. Set `CMAKE_PREFIX_PATH` during configuration if Qt is installed outside the toolchain's search paths.
 
-Non-Windows builds enable the Qt interface and disable native Direct3D backends and local Windows deployment automatically.
+To deploy to `$HOME/Games/OldRO` after linking, use the separate GNU Make preset. It replaces `open-midgard` and copies `LICENSE-lz4.txt` into that folder. The client uses the system Qt libraries.
+
+```bash
+cmake --preset linux-qt-vulkan-oldro
+cmake --build --preset build-linux-qt-vulkan-oldro --parallel 4
+```
+
+To select another folder, add `-DRO_DEV_DEPLOY_DIR=/absolute/path/to/OldRO` to the configure command. The standard Linux preset keeps deployment disabled.
 
 ## Experimental macOS client
 

@@ -11,6 +11,7 @@ public:
         int x, y, width;
         std::string value;
         bool rightAligned = false;
+        enum class Role { Body, Title, Stat, Value } role = Role::Body;
     };
 
     struct Gauge {

@@ -395,6 +395,8 @@ void CModeMgr::Run(int startMode, const char* worldName,const ModeRunServices* s
                 ro::frameTrace.start(previous);
                 MainLoopWatchdogSetStage("ProcessQtUiRuntimeEvents");
                 ProcessQtUiRuntimeEvents();
+                // A window close can quit synchronously inside the Qt event pump.
+                if (!m_loopCond) break;
                 MainLoopWatchdogSetStage("Mode::OnRun");
                 ro::frameTrace.mark(ro::FrameTrace::Events);
                 m_curMode->OnRun();

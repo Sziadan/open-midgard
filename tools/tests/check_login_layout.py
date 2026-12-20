@@ -17,9 +17,11 @@ def main():
     args = parser.parse_args()
     compiler = shutil.which(args.cxx) or args.cxx
     source = (ROOT / 'src/ui/UILoginWnd.cpp').read_text(encoding='utf-8')
+    controls = (ROOT / 'src/ui/UIWindow.cpp').read_text(encoding='utf-8')
     with tempfile.TemporaryDirectory(prefix='ro_login_layout_') as directory:
         build = Path(directory)
-        (build / 'LoginLayoutBodies.inc').write_text('\n'.join(function(source, name) for name in [
+        (build / 'LoginLayoutBodies.inc').write_text(function(controls, 'void UIEditCtrl::OnChar(') + '\n' + '\n'.join(function(source, name) for name in [
+            'bool UILoginWnd::HandleQtBackspace()', 'bool UILoginWnd::IsPasswordFocused()',
             'loginLayout::Layout UILoginWnd::GetQtLayout()', 'int UILoginWnd::GetQtButtonCount()',
             'bool UILoginWnd::GetQtButtonDisplayForQt(', 'bool UILoginWnd::HandleQtMouseDown(']), encoding='utf-8')
         executable = build / 'login_layout_checks.exe'
@@ -28,7 +30,7 @@ def main():
         environment = os.environ.copy()
         environment['PATH'] = str(Path(compiler).resolve().parent) + os.pathsep + environment.get('PATH', '')
         subprocess.run([str(executable)], check=True, env=environment)
-    print('Production login: responsive geometry, field focus, remember-label clicks and all button hit areas passed')
+    print('Production login: responsive geometry, field focus, Backspace, remember-label clicks and all button hit areas passed')
 
 
 if __name__ == '__main__':

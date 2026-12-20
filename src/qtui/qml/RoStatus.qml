@@ -125,7 +125,8 @@ RoFrame {
             font.letterSpacing: 0.7
         }
         Repeater {
-            model: [
+            id: combatStats
+            readonly property var entries: [
                 { label: "Atk", value: panel.info.attackText || "0" },
                 { label: "Def", value: panel.info.itemDefText || "0" },
                 { label: "Matk", value: panel.info.matkText || "0" },
@@ -135,9 +136,10 @@ RoFrame {
                 { label: "Crit", value: String(panel.info.critical || 0) },
                 { label: "Aspd", value: panel.info.aspdText || "0" }
             ]
+            model: entries.length
             delegate: Rectangle {
-                required property var modelData
                 required property int index
+                readonly property var modelData: combatStats.entries[index] ?? ({})
                 x: 230 + (index % 2) * 99; y: 54 + Math.floor(index / 2) * 42
                 width: 91; height: 36
                 radius: theme.buttonRadius

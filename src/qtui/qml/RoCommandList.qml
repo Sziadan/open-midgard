@@ -80,11 +80,13 @@ Item {
         }
     }
 
-    Repeater {
-        model: commandList.commandData.rows || []
+    RoRowRepeater {
+        id: commandRows
+        sourceRows: commandList.commandData.rows || []
         delegate: Item {
             z: 6
-            required property var modelData
+            required property int rowIndex
+            readonly property var modelData: commandRows.rows[rowIndex] ?? ({})
             objectName: "sourceCommandListRow" + modelData.index
             x: modelData.x
             y: modelData.y

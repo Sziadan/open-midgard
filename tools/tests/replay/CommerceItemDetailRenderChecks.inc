@@ -115,10 +115,12 @@ void CheckCommerceItemDetails(QGuiApplication& app,QQuickView& view,QtUiState* u
         const auto rect=label->mapRectToScene(label->boundingRect()).toAlignedRect().intersected(qt.rect());
         Require(PixelsNear(qt,rect,identified?0xff25313cu:0xff526885u)>5,"actual Qt detail name paint was obscured");
         Require(qt.save(output+"/commerce-detail-"+suffix+"-qt.png"),"save commerce detail Qt frame failed");
+#if RO_PLATFORM_WINDOWS
         ArgbDibSurface surface;Require(surface.EnsureSize(Width,Height),"commerce detail native surface failed");
         std::fill_n(surface.GetPixels(),Width*Height,0xff181b20u);detail->DrawNativeToHdc(surface.GetDC());
         const QImage native=QImage(reinterpret_cast<uchar*>(surface.GetPixels()),Width,Height,Width*4,QImage::Format_RGB32).copy();
         Require(native.save(output+"/commerce-detail-"+suffix+"-native.png"),"save commerce detail native frame failed");
+#endif
         frames+=2;cases.push_back(QJsonObject{{"case",caseName},{"id",int(expectedId)},
             {"identified",identified},{"name",expectedName},{"outcome","PASS"}});
     };
@@ -449,16 +451,13 @@ void CheckCommerceItemDetails(QGuiApplication& app,QQuickView& view,QtUiState* u
                 g_windowMgr.m_children.remove(master);
                 g_windowMgr.m_basicInfoWnd = previous;
                 g_hMainWnd = previousWindow;
-                if (viewport) DestroyWindow(viewport);
+                if (viewport) DestroyReplayWindow(viewport);
                 g_session.m_isWindow = setting;
             }
         } restoreSnap{&master};
-#if RO_PLATFORM_WINDOWS
-        restoreSnap.viewport = CreateWindowExA(0,"STATIC","equipment snap fixture",WS_POPUP,
-            0,0,Width,Height,nullptr,nullptr,GetModuleHandleA(nullptr),nullptr);
-        Require(restoreSnap.viewport,"remote snap fixture could not create its native viewport");
+        restoreSnap.viewport = CreateReplayWindow(Width, Height);
+        Require(restoreSnap.viewport,"remote snap fixture could not create its viewport");
         g_hMainWnd = restoreSnap.viewport;
-#endif
         g_windowMgr.m_basicInfoWnd = &master;
         g_windowMgr.m_children.push_back(&master);
         master.Move(60,100);
@@ -688,8 +687,8 @@ void CheckCommerceItemDetails(QGuiApplication& app,QQuickView& view,QtUiState* u
         SOCKET peer=INVALID_SOCKET;
         ~SocketCleanup(){
             CRagConnection::instance()->Disconnect();
-            if(peer!=INVALID_SOCKET)closesocket(peer);
-            if(listener!=INVALID_SOCKET)closesocket(listener);
+            if(peer!=INVALID_SOCKET)CloseReplaySocket(peer);
+            if(listener!=INVALID_SOCKET)CloseReplaySocket(listener);
             CConnection::Cleanup();
         }
     } sockets;
@@ -697,14 +696,18 @@ void CheckCommerceItemDetails(QGuiApplication& app,QQuickView& view,QtUiState* u
     sockaddr_in address{};
     address.sin_family=AF_INET;
     address.sin_addr.s_addr=htonl(INADDR_LOOPBACK);
-    int addressLength=sizeof(address);
+    ReplaySocketLength addressLength=sizeof(address);
     Require(sockets.listener!=INVALID_SOCKET && bind(sockets.listener,reinterpret_cast<sockaddr*>(&address),sizeof(address))==0
         && listen(sockets.listener,1)==0 && getsockname(sockets.listener,reinterpret_cast<sockaddr*>(&address),&addressLength)==0,
         "vending render listener failed");
     auto* connection=CRagConnection::instance();
     Require(connection->Connect("127.0.0.1",ntohs(address.sin_port)),"vending render loopback connect failed");
     sockets.peer=accept(sockets.listener,nullptr,nullptr);
+#if RO_PLATFORM_WINDOWS
     const DWORD timeout=1000;
+#else
+    const timeval timeout{1, 0};
+#endif
     Require(sockets.peer!=INVALID_SOCKET && setsockopt(sockets.peer,SOL_SOCKET,SO_RCVTIMEO,
         reinterpret_cast<const char*>(&timeout),sizeof(timeout))==0,"vending render accept failed");
     const auto expectRequest = [&](const std::vector<u8>& expected) {

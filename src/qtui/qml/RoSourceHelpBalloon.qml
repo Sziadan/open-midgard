@@ -17,11 +17,13 @@ Rectangle {
     border.color: theme.tooltipBorder
     clip: true
 
-    Repeater {
-        model: helpBalloon.helpData.lines || []
+    RoRowRepeater {
+        id: helpLines
+        sourceRows: helpBalloon.helpData.lines || []
         delegate: RoLabel {
-            required property string modelData
+            required property int rowIndex
             required property int index
+            readonly property string modelData: helpLines.rows[rowIndex] ?? ""
             x: 6
             y: 4 + index*((helpBalloon.helpData.lineHeight || 12)+4)
             width: parent.width-8

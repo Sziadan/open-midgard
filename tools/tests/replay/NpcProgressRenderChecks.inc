@@ -33,6 +33,7 @@ void CheckNpcProgressRender(QGuiApplication& app, QQuickView& view, QtUiState* s
         && gauge->m_x + gauge->m_w <= Width && gauge->m_y + gauge->m_h <= Height,
         "world projection did not place the visible NPC progress gauge in the viewport");
 
+#if RO_PLATFORM_WINDOWS
     ArgbDibSurface surface;
     Require(surface.EnsureSize(Width, Height), "NPC progress native DIB allocation failed");
     const auto paintNative = [&] {
@@ -51,6 +52,7 @@ void CheckNpcProgressRender(QGuiApplication& app, QQuickView& view, QtUiState* s
         && Pixels(native, QRect(gauge->m_x, gauge->m_y + 2, 1, 1), 0xff523f2du) > 0,
         "native progress gauge missed half-fill, background, or edge pixels");
     Require(native.save(output + "/npc-progress-native-half.png"), "save native NPC progress gauge failed");
+#endif
 
     Require(state != nullptr, "NPC progress render state missing");
     Require(adapter.syncGameplay(mode, RenderBackendType::LegacyDirect3D7,
@@ -80,12 +82,14 @@ void CheckNpcProgressRender(QGuiApplication& app, QQuickView& view, QtUiState* s
     Require(!item->isVisible() && PixelsNear(qtCancelled, bounds, 0xff3668b6u) == 0,
         "QML progress gauge remained visible after production 0x02f2");
     Require(qtCancelled.save(output + "/npc-progress-qt-cancelled.png"), "save cancelled QML gauge frame failed");
+#if RO_PLATFORM_WINDOWS
     const QImage nativeCancelled = paintNative();
     Require(Pixels(nativeCancelled, bounds, 0xff307830u) == 0
         && Pixels(nativeCancelled, bounds, 0xfff4efe4u) == 0,
         "native gauge paint still contained the cancelled NPC progress gauge");
     Require(nativeCancelled.save(output + "/npc-progress-native-cancelled.png"),
         "save cancelled native gauge frame failed");
+#endif
     mode.ClearNpcProgress();
     world.m_player = previousPlayer;
 }

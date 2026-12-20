@@ -1,3 +1,4 @@
+#include "ChatFieldEdit.h"
 #include "UIWhisperWnd.h"
 #include "UIWindowMgr.h"
 #include "UINewChatWnd.h"
@@ -198,14 +199,8 @@ void UIWhisperWnd::OnLBtnUp(int x,int y)
 void UIWhisperWnd::OnWheel(int delta){ScrollHistory(delta>=0?-3:3);}
 void UIWhisperWnd::OnChar(char c)
 {
-    const auto byte=static_cast<unsigned char>(c);
-    if(byte<0x80){m_pendingUtf8.clear();if(c=='\r' || c=='\n')return;
-        if(c=='\b')ro::chat::EraseLastCharacter(m_input);else if(byte>=32)SetInputText(m_input+c);}
-    else if(byte>=0xc2 && byte<=0xf4)m_pendingUtf8.assign(1,c);
-    else if(byte>=0x80 && byte<=0xbf && !m_pendingUtf8.empty()){
-        m_pendingUtf8+=c;const auto first=static_cast<unsigned char>(m_pendingUtf8[0]);
-        if(m_pendingUtf8.size()==static_cast<std::size_t>(first<0xe0?2:first<0xf0?3:4))SetInputText(m_input+m_pendingUtf8);
-    }else m_pendingUtf8.clear();Invalidate();
+    if (ro::chat::EditFieldByte(m_input, m_pendingUtf8, c, 70))
+        Invalidate();
 }
 void UIWhisperWnd::OnKeyDown(int key)
 {

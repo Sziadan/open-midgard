@@ -34,6 +34,7 @@ private:
     u8 m_type = 0;
     u32 m_tick = 0;
     std::optional<u32> m_staticStart;
+    u32 m_shortStart = 0;
 };
 
 struct accountInfo {

@@ -19,7 +19,9 @@ class CGameMode;
 class CTexture;
 
 #if RO_ENABLE_QT6_UI
+class QEvent;
 class QQuickImageProvider;
+bool HandleQtUiPanelEditorEvent(QEvent* event);
 QQuickImageProvider* CreateQtUiImageProvider();
 bool CheckPackagedQml();
 int CheckQtPackage();

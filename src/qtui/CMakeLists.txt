@@ -2,6 +2,7 @@ set(RO_QTUI_SOURCES
     QtUiRuntime.h
     QtUiSpikeBridge.h
     QtUiSpikeBridge.cpp
+    QtGameDialogs.cpp
     QtChatInput.cpp
     QtUiState.h
     QtUiSpikeState.h
@@ -9,6 +10,7 @@ set(RO_QTUI_SOURCES
     QtUiStateAdapter.cpp
     QtCommerce.cpp
     QtUiSpikeAssets.qrc
+    QtOverlayRenderControl.h
     QtPlatformWindow.h
     QtPlatformWindow.cpp
 )
@@ -45,4 +47,13 @@ if(WIN32 AND RO_HAS_NATIVE_D3D12)
     target_link_libraries(ro_qtui PUBLIC
         Qt6::GuiPrivate
     )
+endif()
+
+if(NOT WIN32)
+    find_package(Qt6 REQUIRED COMPONENTS Widgets)
+    target_sources(ro_qtui PRIVATE QtDesktopDialogs.cpp)
+    target_link_libraries(ro_qtui PRIVATE Qt6::Widgets)
+    if(APPLE)
+        target_link_libraries(ro_qtui PRIVATE "-framework CoreGraphics")
+    endif()
 endif()

@@ -1,3 +1,4 @@
+#include "core/SourceTextCodec.h"
 #include "core/File.h"
 #include "res/ActRes.h"
 #include "res/Res.h"
@@ -87,6 +88,7 @@ void PetLifecycleReplay()
     g_resMgr.RegisterType("act","data\\sprite\\",new CActRes());
     const std::string path=g_session.GetPetAccActName(10001);
     const std::string file="data\\sprite\\"+path;
+#if RO_PLATFORM_WINDOWS
     // Match the real CFile CreateFileA byte-key path. std::filesystem's
     // narrow conversion may instead require UTF-8 under the Qt locale.
     CreateDirectoryA("data",nullptr);CreateDirectoryA("data\\sprite",nullptr);
@@ -96,6 +98,13 @@ void PetLifecycleReplay()
         const u8 header[16]={0x41,0x43,0,1};DWORD written=0;
         const bool saved=WriteFile(handle,header,16,&written,nullptr)!=0;CloseHandle(handle);
         Require(saved && written==16,"source-key pet ACT fixture write failed");}
+#else
+    std::string nativePath = file;
+    std::replace(nativePath.begin(), nativePath.end(), '\\', '/');
+    std::filesystem::create_directories(std::filesystem::path(nativePath).parent_path());
+    const char header[16] = {0x41,0x43,0,1};
+    Require(bool(std::ofstream(nativePath, std::ios::binary).write(header, sizeof(header))), "pet ACT fixture write failed");
+#endif
     CSprRes priorSpr;actor.m_sprRes=&priorSpr;actor.m_cachedNonPcSprRes=&priorSpr;
     const u32 ownedPetActorId=pet.actorId;pet.actorId=0x777;
     invalidationProbe.m_isDirty=0;dispatch(change(3,actor.m_gid,10001));
@@ -141,10 +150,7 @@ void PetLifecycleReplay()
     Require(detail->GetDisplayDataForQt(&summary),"fresh alternate summary has no passive view");
     using namespace ro::pet::summary_text;
     const auto utf8=[](const std::string& raw){
-        const int n=MultiByteToWideChar(949,0,raw.data(),static_cast<int>(raw.size()),nullptr,0);
-        std::wstring wide(n,L'\0');MultiByteToWideChar(949,0,raw.data(),static_cast<int>(raw.size()),wide.data(),n);
-        const int size=WideCharToMultiByte(CP_UTF8,0,wide.data(),n,nullptr,0,nullptr,nullptr);
-        std::string out(size,'\0');WideCharToMultiByte(CP_UTF8,0,wide.data(),n,out.data(),size,nullptr,nullptr);return out;
+        return ro::DecodeSourceText(raw, 949).value();
     };
     const std::string expected=std::string("X\n")+utf8(std::string(modified)+'\n'+levelPrefix+"0\n"
         +fullnessPrefix+hungerUnknown+'\n'+relationshipPrefix+friendlyUnknown+'\n'+equipped+'\n');

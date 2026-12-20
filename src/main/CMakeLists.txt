@@ -3,12 +3,14 @@
 set(RO_MAIN_SOURCE WinMain.cpp)
 if(NOT WIN32)
     set(RO_MAIN_SOURCE AppMain_stub.cpp)
-else()
-    list(APPEND RO_MAIN_SOURCE HealRenderPreview.cpp)
 endif()
+list(APPEND RO_MAIN_SOURCE HealRenderPreview.cpp)
 
 add_library(ro_main STATIC
     WinMain.h
+    ClientStartup.cpp
+    ClientRuntime.cpp
+    PronteraBenchmark.cpp
     ${RO_MAIN_SOURCE}
 )
 

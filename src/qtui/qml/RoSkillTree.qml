@@ -17,8 +17,8 @@ RoFrame {
         leftX: 0, rightX: 0, arrowY: 0, arrowSize: 0
     })
     // Each card supplies its colors and fonts from the panel's theme.
-    // Avoid a separate RoTheme instance for every piece of card text.
-    component CardLabel: Text {
+    // Card text uses the same typography as other small status labels.
+    component CardLabel: RoLabel {
         textFormat: Text.PlainText
         font.weight: Font.Normal
     }
@@ -164,11 +164,11 @@ RoFrame {
                     readonly property bool focusedSkill: skillId === panel.hoverId
                     readonly property bool met: modelData.level >= requiredLevel
                     readonly property bool adjustable: modelData.level > 1 && !prerequisite
-                    color: jobBlocked ? "#e1e4e8" : focusedSkill ? theme.rowHover : modelData.pending ? theme.bodyTop
+                    color: jobBlocked ? theme.blockedFill : focusedSkill ? theme.rowHover : modelData.pending ? theme.bodyTop
                         : modelData.locked ? theme.button : theme.fieldFill
                     border.width: prerequisite || focusedSkill || modelData.pending ? 2 : 1
                     border.color: prerequisite ? (met ? theme.experience : theme.gold)
-                        : focusedSkill ? theme.focus : modelData.pending ? theme.gold : jobBlocked ? "#b6bdc6" : theme.fieldBorder
+                        : focusedSkill ? theme.focus : modelData.pending ? theme.gold : jobBlocked ? theme.blockedBorder : theme.fieldBorder
                     // Keep icons resident so scrolling never has to request a sprite.
                     Rectangle {
                         x: panel.geometry.iconX; y: panel.geometry.iconY; width: panel.geometry.iconSize; height: panel.geometry.iconSize
@@ -221,7 +221,7 @@ RoFrame {
                             CardLabel {
                                 x: 4; y: 2; width: parent.width - 8; height: 27
                                 text: node.modelData.name
-                                color: node.jobBlocked ? "#59616c" : node.modelData.locked && !node.prerequisite ? theme.muted : theme.ink
+                                color: node.jobBlocked ? theme.blockedText : node.modelData.locked && !node.prerequisite ? theme.muted : theme.ink
                                 font.family: theme.fontFamily; font.pixelSize: 10; font.weight: Font.DemiBold
                                 lineHeightMode: Text.FixedHeight; lineHeight: 12
                                 wrapMode: Text.Wrap; maximumLineCount: 2; elide: Text.ElideRight
@@ -253,7 +253,7 @@ RoFrame {
                             }
                             Rectangle {
                                 x: 10; y: parent.height - 9; width: parent.width - 20; height: 3; radius: 1.5
-                                color: node.jobBlocked ? "#cbd0d6" : theme.scrollTrack
+                                color: node.jobBlocked ? theme.blockedTrack : theme.scrollTrack
                                 visible: node.modelData.cap > 0
                                 Rectangle {
                                     height: parent.height; radius: parent.radius

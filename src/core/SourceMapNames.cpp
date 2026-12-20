@@ -1,4 +1,5 @@
 #include "SourceMapNames.h"
+#include "core/ClientLanguage.h"
 #include "File.h"
 #include "Globals.h"
 #include "TipOfTheDay.h"
@@ -8,11 +9,7 @@
 namespace ro {
 bool SourceMapNames::Load()
 {
-#if RO_PLATFORM_WINDOWS
-    return Load(GetUserDefaultLangID());
-#else
-    return Load(9);
-#endif
+    return Load(ro::UserLanguage());
 }
 bool SourceMapNames::Load(u16 userLanguageId)
 {

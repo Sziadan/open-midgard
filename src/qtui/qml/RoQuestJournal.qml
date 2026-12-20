@@ -76,10 +76,12 @@ Item {
         }
         Column {
             x: 8; y: 34; width: 194
-            Repeater {
-                model: window.journal.rows || []
+            RoRowRepeater {
+                id: questRows
+                sourceRows: window.journal.rows || []
                 delegate: Item {
-                    required property var modelData
+                    required property int rowIndex
+                    readonly property var modelData: questRows.rows[rowIndex] ?? ({})
                     width: parent.width; height: 22
                     Rectangle {
                         anchors.fill: parent; anchors.topMargin: 2
@@ -118,17 +120,17 @@ Item {
             TopRounded {
                 x: 1; y: 1; width: parent.width - 2
                 height: 34
-                corner: 7; bottomColor: "#fffdf6"
+                corner: 7; bottomColor: theme.journalPaper
                 gradient: Gradient {
-                    GradientStop { position: 0; color: "#fff9e8" }
-                    GradientStop { position: 1; color: "#fffdf6" }
+                    GradientStop { position: 0; color: theme.journalTop }
+                    GradientStop { position: 1; color: theme.journalPaper }
                 }
-                Rectangle { y: parent.height - 1; width: parent.width; height: 1; color: "#efe1bf" }
+                Rectangle { y: parent.height - 1; width: parent.width; height: 1; color: theme.journalRule }
                 // A gold-edged ribbon marks the open entry.
                 Rectangle {
                     x: 12; width: 12; height: 20; color: theme.focus
                     Rectangle { y: 3; width: parent.width; height: 2; color: theme.glint }
-                    Rectangle { x: 2; y: 16; width: 8; height: 8; rotation: 45; color: "#fffbee" }
+                    Rectangle { x: 2; y: 16; width: 8; height: 8; rotation: 45; color: theme.journalFold }
                 }
                 RoLabel {
                     x: 33; width: parent.width - x - 8
@@ -166,11 +168,12 @@ Item {
                     text: "Objectives"
                     color: theme.titleBottom; font.bold: true; font.pixelSize: 11
                 }
-                Repeater {
+                RoRowRepeater {
                     id: entries
-                    model: window.journal.objectives || []
+                    sourceRows: window.journal.objectives || []
                     delegate: Item {
-                        required property string modelData
+                        required property int rowIndex
+                        readonly property string modelData: entries.rows[rowIndex] ?? ""
                         // UIQuestWnd appends the counters after a double space.
                         readonly property int splitAt: modelData.lastIndexOf("  ")
                         readonly property string counter: splitAt < 0 ? "" : modelData.slice(splitAt + 2)
@@ -186,7 +189,7 @@ Item {
                             Rectangle {
                                 width: parent.width * progress; height: parent.height
                                 radius: 4
-                                color: progress === 1 ? "#d9f4e9" : theme.rowSelected
+                                color: progress === 1 ? theme.completedFill : theme.rowSelected
                             }
                             RoLabel {
                                 x: 6; width: parent.width - countText.width - 20

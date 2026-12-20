@@ -1,3 +1,4 @@
+#include "core/SourceTextCodec.h"
 #include "UIPetEggListWnd.h"
 #include "UiSkin.h"
 #include "UIWindowMgr.h"
@@ -19,20 +20,8 @@
 namespace {
 std::string Utf8(const std::string& text)
 {
-#if RO_PLATFORM_WINDOWS
-    const UINT page=g_codePage>0?static_cast<UINT>(g_codePage):CP_ACP;
-    if(!text.empty() && page!=CP_UTF8){
-        const int n=MultiByteToWideChar(page,0,text.data(),static_cast<int>(text.size()),nullptr,0);
-        if(n>0){
-            std::wstring wide(n,L'\0');MultiByteToWideChar(page,0,text.data(),static_cast<int>(text.size()),wide.data(),n);
-            const int size=WideCharToMultiByte(CP_UTF8,0,wide.data(),n,nullptr,0,nullptr,nullptr);
-            std::string out(size,'\0');
-            if(size)WideCharToMultiByte(CP_UTF8,0,wide.data(),n,out.data(),size,nullptr,nullptr);
-            return out;
-        }
-    }
-#endif
-    return text;
+    const int encoding = g_codePage > 0 ? g_codePage : ro::SelectedSourceTextCodePage();
+    return ro::DecodeSourceText(text, encoding).value_or(text);
 }
 void Text(HDC dc,RECT rect,const std::string& text,unsigned rgb=0)
 {

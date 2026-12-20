@@ -90,12 +90,14 @@ void CheckItemCategoryUi(QGuiApplication& app,QQuickView& view,QtUiState* uiStat
     auto nativeIdSet=[](const auto& display) {std::multiset<unsigned int> ids;for(const auto& slot:display.displaySlots)if(slot.occupied)ids.insert(slot.itemId);return ids;};
     auto expectedIds=[&](int tab,bool all=false) {std::multiset<unsigned int> ids;for(const auto& f:fixtures)if(all||expectedTab(f.wireType)==tab)ids.insert(static_cast<unsigned int>(f.id));return ids;};
     auto expectedIndices=[&](int tab) {std::multiset<unsigned int> ids;for(const auto& f:fixtures)if(expectedTab(f.wireType)==tab)ids.insert(static_cast<unsigned int>(f.index));return ids;};
+#if RO_PLATFORM_WINDOWS
     auto renderNative=[&](auto& wnd,const QString& path) {
         ArgbDibSurface surface;Require(surface.EnsureSize(Width,Height),"item category native DIB failed");
         std::fill_n(surface.GetPixels(),Width*Height,0xff181b20u);wnd.DrawNativeToHdc(surface.GetDC());
         const QImage image=QImage(reinterpret_cast<uchar*>(surface.GetPixels()),Width,Height,Width*4,QImage::Format_RGB32).copy();
         Require(image.save(path),"save native item category frame failed");
     };
+#endif
     QJsonArray outcomes;
     for(int tab=0;tab<3;++tab) {
         chooseNativeTab(inventory,tab);chooseNativeTab(storage,tab);
@@ -134,8 +136,10 @@ void CheckItemCategoryUi(QGuiApplication& app,QQuickView& view,QtUiState* uiStat
         }
         Require(qtStorageIds==expectedIds(tab),"Qt storage category slots differ from source sets");
         Require(view.grabWindow().save(output+QString("/item-category-qt-tab-%1.png").arg(tab)),"save Qt item category frame failed");
+#if RO_PLATFORM_WINDOWS
         renderNative(inventory,output+QString("/item-category-native-inventory-tab-%1.png").arg(tab));
         renderNative(storage,output+QString("/item-category-native-storage-tab-%1.png").arg(tab));
+#endif
         QJsonArray indices;for(const auto index:expectedIndices(tab))indices.push_back(int(index));
         outcomes.push_back(QJsonObject{{"tab",tab},{"inventory_count",invRows.size()},{"expected_indices",indices},{"qml_action","PASS"},{"native_inventory","PASS"},{"native_storage","PASS"}});
     }

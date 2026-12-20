@@ -1,4 +1,5 @@
 #include "TipOfTheDay.h"
+#include "core/ClientLanguage.h"
 #include "File.h"
 #include "Globals.h"
 #include "SettingsIni.h"
@@ -25,11 +26,7 @@ std::string SourceTipLanguageFolder(u16 userLanguageId)
 
 bool CTipOfTheDay::Load()
 {
-#if RO_PLATFORM_WINDOWS
-    return Load(GetUserDefaultLangID());
-#else
-    return Load(9);
-#endif
+    return Load(ro::UserLanguage());
 }
 
 bool CTipOfTheDay::Load(u16 userLanguageId)

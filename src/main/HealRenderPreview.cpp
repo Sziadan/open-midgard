@@ -52,6 +52,17 @@
 #include "DebugLog.h"
 #include <windows.h>
 #include <zlib.h>
+#if !RO_PLATFORM_WINDOWS
+#include "qtui/QtPointerMessages.h"
+#include "qtui/QtPlatformWindow.h"
+#include <QKeyEvent>
+namespace {
+constexpr UINT WM_CHAR = 0x102, WM_KEYDOWN = 0x100;
+constexpr LPARAM MAKELPARAM(int x, int y) { return (x & 0xffff) | ((y & 0xffffu) << 16); }
+constexpr WPARAM MAKEWPARAM(int x, int y) { return MAKELPARAM(x, y); }
+void SendMessageW(HWND window, UINT msg, WPARAM w, LPARAM l) { WindowProc(window, msg, w, l); }
+}
+#endif
 #if RO_ENABLE_QT6_UI
 #include "ui/UISkillListWnd.h"
 #include "qtui/QtUiStateAdapter.h"
@@ -822,8 +833,10 @@ void RunHealRenderPreview()
                 }
             }
             if (std::getenv("RO_HEAL_PREVIEW_MONSTER")) {
+#if RO_PLATFORM_WINDOWS
                 DbgLog("[MonsterPreview] proprietaryRuntimeLoaded=%d\n",
                     (GetModuleHandleA("granny2.dll") || GetModuleHandleA("granny2_x64.dll"))?1:0);
+#endif
                 RECT bounds{};const bool rendered=GetGr2MonsterBounds(monster.m_gid,&bounds);
                 CGameActor* picked=nullptr;
                 const bool pick=rendered && g_world.FindHoveredActorScreen(view,0,(bounds.left+bounds.right)/2,(bounds.top+bounds.bottom)/2,&picked,nullptr,nullptr,false);
@@ -1006,7 +1019,6 @@ void RunHealRenderPreview()
                             hoverPoints.push_back({skills->m_x + 8 + x, skills->m_y + 50 + y});
                     }
                     DbgLog("[ChatPreview] hoverPoints=%d\n", int(hoverPoints.size()));
-#if RO_PLATFORM_WINDOWS
                     // Exercise the same native message bridge as gameplay. Calling
                     // OnMouseHover alone bypasses Qt input routing completely.
                     if (!hoverPoints.empty()) {
@@ -1020,7 +1032,6 @@ void RunHealRenderPreview()
                         DbgLog("[ChatPreview] pointerRouteUs=%.3f samples=%d\n",
                             std::chrono::duration<double, std::micro>(elapsed).count() / samples, samples);
                     }
-#endif
                 }
 #endif
                 for (int i = 0; rendered && i < 333; ++i) {
@@ -1035,7 +1046,12 @@ void RunHealRenderPreview()
                 }
             }
             const bool typed=chat->GetInputText()==u8"åäö Привет 日本語 ö";
-            DbgLog("[ChatPreview] nativeUnicode=%d rendered=%d typed=%d sceneDirty=%d settledDirty=%d\n",IsWindowUnicode(g_hMainWnd)?1:0,rendered?1:0,typed?1:0,dirty?1:0,QtUiRuntimeNeedsRender()?1:0);
+#if RO_PLATFORM_WINDOWS
+            const int previewUnicode = IsWindowUnicode(g_hMainWnd) ? 1 : 0;
+#else
+            const int previewUnicode = 1;
+#endif
+            DbgLog("[ChatPreview] nativeUnicode=%d rendered=%d typed=%d sceneDirty=%d settledDirty=%d\n",previewUnicode,rendered?1:0,typed?1:0,dirty?1:0,QtUiRuntimeNeedsRender()?1:0);
             if(rendered)if(RPFace* face=g_renderer.BorrowNullRP()) {
                 face->primType=D3DPT_TRIANGLESTRIP;face->verts=face->m_verts;face->numVerts=4;face->indices=nullptr;face->numIndices=0;
                 face->tex=&chatTexture;face->mtPreset=0;face->cullMode=D3DCULL_NONE;
@@ -1577,7 +1593,10 @@ void RunHealRenderPreview()
                 if(!savedMembers.empty())for(int i=0;i<35;++i){auto member=savedMembers[0];member.character=1000+i;g_session.m_guildWindow.members.push_back(member);}
                 click("guildTab1");render();bool scrolled=false;
                 if(auto* scroll=item("guildScroll")) {
-                    auto p=point(scroll);POINT screen{p.x(),p.y()};ClientToScreen(g_hMainWnd,&screen);
+                    auto p=point(scroll);POINT screen{p.x(),p.y()};
+#if RO_PLATFORM_WINDOWS
+                    ClientToScreen(g_hMainWnd,&screen);
+#endif
                     HandleQtUiRuntimeWindowMessage(WM_MOUSEWHEEL,MAKEWPARAM(0,static_cast<WORD>(-1200)),MAKELPARAM(screen.x,screen.y));
                     for(int frame=0;frame<12;++frame)render();
                     scrolled=scroll->property("contentY").toReal()>0;
@@ -1715,8 +1734,15 @@ void RunHealRenderPreview()
                 guild->SetShow(1);render();click("guildNoticeSubject");
                 const bool escaped=HandleQtUiRuntimeWindowMessage(WM_KEYDOWN,VK_ESCAPE,0) && !guild->m_show;
                 guild->SetShow(1);render();click("guildNoticeSubject");
+#if RO_PLATFORM_WINDOWS
                 BYTE savedKeys[256]{},altKeys[256]{};GetKeyboardState(savedKeys);std::memcpy(altKeys,savedKeys,256);altKeys[VK_MENU]=0x80;SetKeyboardState(altKeys);
                 SendMessageW(g_hMainWnd,WM_SYSKEYDOWN,'G',0);SetKeyboardState(savedKeys);
+#else
+                QKeyEvent altG(QEvent::KeyPress, Qt::Key_G, Qt::AltModifier);
+                QCoreApplication::sendEvent(RoQtGetQWindow(g_hMainWnd), &altG);
+                QKeyEvent release(QEvent::KeyRelease, Qt::Key_G, Qt::NoModifier);
+                QCoreApplication::sendEvent(RoQtGetQWindow(g_hMainWnd), &release);
+#endif
                 const bool altShortcut=!guild->m_show;
                 const bool title=item("guildWindowTitle") && item("guildWindowTitle")->property("text").toString()=="Guild";
                 DbgLog("[GuildInputPreview] tabs=%d drag=%d unicodeEdit=%d wheel=%d close=%d title=%d escape=%d altShortcut=%d\n",tabs,dragged,edited,scrolled,closed,title,escaped,altShortcut);

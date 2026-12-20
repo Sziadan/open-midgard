@@ -2,8 +2,20 @@
     <qresource prefix="/qtui">
         <file alias="fonts/NotoSans.ttf">../../third_party/fonts/NotoSans.ttf</file>
         <file alias="fonts/NotoSansJP.ttf">../../third_party/fonts/NotoSansJP.ttf</file>
+        <file>qml/RoRowRepeater.qml</file>
+        <file>qml/RoTooltip.qml</file>
+        <file>qml/RoItemPanelBody.qml</file>
+        <file>qml/RoCaret.qml</file>
+        <file>qml/RoNameField.qml</file>
+        <file>qml/RoCompanionStats.qml</file>
+        <file>qml/RoPetStats.qml</file>
+        <file>qml/RoDraftField.qml</file>
+        <file>qml/RoAuction.qml</file>
+        <file>qml/RoProhibitionHistory.qml</file>
+        <file>qml/RoGroundPrompt.qml</file>
         <file>qml/RoChatContent.qml</file>
         <file>qml/RoChatTranscript.qml</file>
+        <file>qml/RoChatHistoryLine.qml</file>
         <file>qml/RoSourceScrollBar.qml</file>
     <file>qml/RoChatRoom.qml</file>
     <file>qml/RoWhisperWindows.qml</file>
@@ -29,7 +41,7 @@
         <file>qml/RoCommercePanel.qml</file>
         <file>qml/RoSkillTree.qml</file>
         <file>data/skill_tree_catalog.json</file>
-        <file>qml/SpikeOverlay.qml</file>
+        <file>qml/RoGameDialog.qml</file>
         <file>qml/RoTheme.qml</file>
         <file>qml/RoLabel.qml</file>
         <file>qml/RoWindowTitle.qml</file>

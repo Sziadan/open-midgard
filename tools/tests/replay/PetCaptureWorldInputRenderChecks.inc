@@ -309,6 +309,7 @@
             WindowProc(g_hMainWnd, WM_LBUTTONUP, modifiers, MAKELPARAM(clickX, clickY));
         };
         const auto clickActorWithKey = [&](int key, WPARAM modifier) {
+#if RO_PLATFORM_WINDOWS
             std::array<BYTE, 256> saved{};
             Require(GetKeyboardState(saved.data()), "could not read keyboard state for NPC click");
             auto pressed = saved;
@@ -316,6 +317,11 @@
             Require(SetKeyboardState(pressed.data()), "could not set keyboard state for NPC click");
             clickActor(modifier);
             Require(SetKeyboardState(saved.data()), "could not restore keyboard state after NPC click");
+#else
+            ReplayModifier(key, true);
+            clickActor(modifier);
+            ReplayModifier(key, false);
+#endif
         };
         const auto receiveFrame = [&](auto& frame) {
             for (size_t offset = 0; offset < frame.size();) {

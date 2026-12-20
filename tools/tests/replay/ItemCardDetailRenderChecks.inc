@@ -308,6 +308,7 @@ void CheckItemCardDetailChild(QGuiApplication& app,QQuickView& view,QtUiState* u
         ItemCardDetailRequire(lastRect.left()>=-4&&lastRect.top()>=-4&&lastRect.right()<=view.width()+4&&lastRect.bottom()<=view.height()+4,
             "card tooltip exceeded the viewport clamp");
         ItemCardDetailRequire(view.grabWindow().save(output+"/item-card-detail-hover-layers.qml.png"),"save card tooltip layering frame failed");
+#if RO_PLATFORM_WINDOWS
         ArgbDibSurface surface;
         ItemCardDetailRequire(surface.EnsureSize(1280,720),"card detail native canvas failed");
         std::fill_n(surface.GetPixels(),1280*720,0xff181b20u);
@@ -322,6 +323,7 @@ void CheckItemCardDetailChild(QGuiApplication& app,QQuickView& view,QtUiState* u
             "native card tooltip flattened or clipped its second wrapped line");
         ItemCardDetailRequire(nativeImage.save(output+"/item-card-detail-hover.native.png"),"save native card detail frame failed");
         nativeCard->Move(cardX,cardY);
+#endif
 
         // Native and Qt hover paths must both publish a tooltip; the QML path
         // checks the actual delegated text and root-level viewport clamp.

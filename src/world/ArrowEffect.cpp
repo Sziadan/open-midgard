@@ -1,5 +1,6 @@
 // Ref CArrowEffect — Ref/Skill.cpp:235, OnProcess :492, SendMsg :1797.
 // Sprite names are the cp949 strings at the byte_725* addresses in HighPriest.exe.
+#include "core/AnimationTiming.h"
 #include "GameActor.h"
 
 #include "gamemode/GameMode.h"
@@ -342,10 +343,11 @@ u8 CArrowEffect::OnProcess()
 
     flightFrames = elapsed - m_hideTime;
     m_curAction = m_baseAction;
-    ++m_process;
+    // Ref Skill.cpp advances the sprite after eight visible flight steps.
+    m_process = 1 + static_cast<int>(flightFrames);
     LoadSpriteResources();
     if (m_process > 8 && m_actRes != nullptr) {
-        ++m_curMotion;
+        m_curMotion = m_process - 8;
         const int motionCount = m_actRes->GetMotionCount(m_curAction);
         if (motionCount > 0 && m_curMotion >= motionCount) {
             m_curMotion = motionCount - 1;

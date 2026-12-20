@@ -2,7 +2,10 @@
 #include "UIItemCollectionWnd.h"
 
 #include "UIWindowMgr.h"
+#include "UiScale.h"
 #include "item/Item.h"
+#include "main/WinMain.h"
+#include "qtui/QtUiRuntime.h"
 
 #include <algorithm>
 
@@ -14,6 +17,17 @@ constexpr int kCloseButtonSize = 12;
 constexpr int kPadding = 8;
 constexpr int kWindowWidth = kDefaultPreviewWidth + kPadding * 2;
 constexpr int kWindowHeight = kDefaultPreviewHeight + kTitleBarHeight + kPadding * 2;
+
+// Each integer step keeps the card at exactly 3:4, including on small screens.
+constexpr int CardPreviewPercent(int clientWidth, int clientHeight)
+{
+    return std::clamp((std::min)((clientWidth - 2 * kPadding) / 3,
+                                (clientHeight - kTitleBarHeight - 2 * kPadding) / 4), 1, 100);
+}
+static_assert(CardPreviewPercent(kWindowWidth, kWindowHeight) == 100);
+static_assert(CardPreviewPercent(1920, 1080) == 100);
+static_assert(CardPreviewPercent(640, 360) == 81);
+static_assert(CardPreviewPercent(256, 480) == 80);
 
 bool IsInsideRect(const RECT& rect, int x, int y)
 {
@@ -62,8 +76,10 @@ void UIItemCollectionWnd::OnDraw()
     shopui::DrawWindowTextRect(hdc, closeRect, "X", RGB(0, 0, 0), DT_CENTER | DT_VCENTER | DT_SINGLELINE);
 
     const RECT previewRect = shopui::MakeRect(m_x + kPadding, m_y + kTitleBarHeight + kPadding, m_w - (kPadding * 2), m_h - kTitleBarHeight - (kPadding * 2));
-    shopui::FillRectColor(hdc, previewRect, RGB(245, 242, 234));
-    shopui::FrameRectColor(hdc, previewRect, RGB(166, 159, 145));
+    if (!m_mainUsesIllust) {
+        shopui::FillRectColor(hdc, previewRect, RGB(245, 242, 234));
+        shopui::FrameRectColor(hdc, previewRect, RGB(166, 159, 145));
+    }
     if (m_mainBitmap.IsValid()) {
         shopui::DrawBitmapPixelsTransparent(hdc, m_mainBitmap, previewRect);
     }
@@ -121,9 +137,7 @@ void UIItemCollectionWnd::SetItemInfo(const ITEM_INFO& item, int preferredX, int
     m_item = item;
     m_hasItem = item.GetItemId() != 0;
     RefreshBitmaps();
-    const int previewWidth = m_mainBitmap.IsValid() ? m_mainBitmap.width : kDefaultPreviewWidth;
-    const int previewHeight = m_mainBitmap.IsValid() ? m_mainBitmap.height : kDefaultPreviewHeight;
-    Resize(previewWidth + kPadding * 2, previewHeight + kTitleBarHeight + kPadding * 2);
+    FitPreviewToClient();
 
     int nextX = m_x;
     int nextY = m_y;
@@ -136,6 +150,35 @@ void UIItemCollectionWnd::SetItemInfo(const ITEM_INFO& item, int preferredX, int
 
     SetShow(m_hasItem && m_mainBitmap.IsValid() ? 1 : 0);
     Invalidate();
+}
+
+void UIItemCollectionWnd::FitPreviewToClient()
+{
+    if (!m_mainUsesIllust && m_mainBitmap.IsValid()) {
+        Resize(m_mainBitmap.width + 2 * kPadding, m_mainBitmap.height + kTitleBarHeight + 2 * kPadding);
+        return;
+    }
+
+    int percent = 100;
+    RECT client{};
+    if (g_hMainWnd && GetClientRect(g_hMainWnd, &client) && client.right > 0 && client.bottom > 0) {
+        const int scale = IsQtUiRuntimeEnabled() ? GetConfiguredUiScalePercent() : 100;
+        percent = CardPreviewPercent(client.right * 100 / scale, client.bottom * 100 / scale);
+    }
+    Resize(kDefaultPreviewWidth * percent / 100 + 2 * kPadding,
+           kDefaultPreviewHeight * percent / 100 + kTitleBarHeight + 2 * kPadding);
+}
+
+void UIItemCollectionWnd::OnProcess()
+{
+    if (!m_show || !m_mainUsesIllust) return;
+    const int oldWidth = m_w;
+    const int oldHeight = m_h;
+    FitPreviewToClient();
+    if (oldWidth == m_w && oldHeight == m_h) return;
+    int x = m_x, y = m_y;
+    g_windowMgr.ClampWindowToClient(&x, &y, m_w, m_h);
+    Move(x, y);
 }
 
 bool UIItemCollectionWnd::GetDisplayDataForQt(DisplayData* outData) const

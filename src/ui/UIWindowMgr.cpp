@@ -1448,7 +1448,7 @@ void UIWindowMgr::ShowChatWindow(bool show)
     if(!show)m_chatWnd->StoreInfo();
 }
 
-void UIWindowMgr::EnsureChatWindowVisible()
+void UIWindowMgr::PrepareChatWindow()
 {
     if (!m_chatWnd) {
         m_chatWnd = new UINewChatWnd();
@@ -1461,8 +1461,13 @@ void UIWindowMgr::EnsureChatWindowVisible()
             m_chatActiveInputField,
             m_chatScrollLineOffset,
             m_chatWhisperTargetWireName);
+        m_chatWnd->SetShow(0);
     }
+}
 
+void UIWindowMgr::EnsureChatWindowVisible()
+{
+    PrepareChatWindow();
     RaiseWindow(m_chatWnd);
     m_chatWndShow=1;
     m_chatWnd->SetShow(1);
@@ -2938,16 +2943,17 @@ bool UIWindowMgr::BuildGroundSkillPromptOverlay(ArgbDibSurface& surface, RECT cl
     bounds = {};
     auto* focused = GetFocusedGroundSkillText();
     const bool hasPopup = focused && focused->HasImePopup();
-    auto* history = includeNativeHistory ? m_prohibitionHistoryWnd : nullptr;
+    auto* history = includeNativeHistory && !IsQtUiRuntimeEnabled() ? m_prohibitionHistoryWnd : nullptr;
     RECT historyFrame{};
     if (history && history->m_show) {
         historyFrame = {history->m_x, history->m_y, history->m_x + history->m_w, history->m_y + history->m_h};
     }
     RECT visibleHistory{};
     IntersectRect(&visibleHistory, &historyFrame, &client);
+    const bool nativeFrames = !includeNativeHistory || !IsQtUiRuntimeEnabled();
     if (hasPopup) {
         bounds = client;
-    } else {
+    } else if (nativeFrames) {
         for (const auto* prompt : m_groundSkillTextWindows) {
             if (!prompt || !prompt->m_show) continue;
             const RECT frame{prompt->m_x,prompt->m_y,prompt->m_x+prompt->m_w,prompt->m_y+prompt->m_h};
@@ -2978,7 +2984,7 @@ bool UIWindowMgr::BuildGroundSkillPromptOverlay(ArgbDibSurface& surface, RECT cl
             for (int x = 0; x < visibleHistory.right - visibleHistory.left; ++x) row[x] |= 0xff000000u;
         }
     }
-    for (auto* child : m_children) {
+    if (nativeFrames) for (auto* child : m_children) {
         auto* prompt = dynamic_cast<UIGroundSkillTextWnd*>(child);
         if (prompt && prompt->m_show && !prompt->DrawFrameToOverlay(dc, {bounds.left,bounds.top}, tick))
             return false;
@@ -3546,6 +3552,8 @@ void UIWindowMgr::OnLBtnDown(int x, int y)
         // Ground prompts handle their own focus transition.
         if (hit->CanReceiveKeyInput() && !GroundSkillTextOwner(hit)) {
             m_editWindow = hit;
+            if (m_chatWnd && topLevel != m_chatWnd && dynamic_cast<UIEditCtrl*>(hit))
+                m_chatWnd->ClearInputFocus();
         }
         hit->OnLBtnDown(x, y);
         if (g_hMainWnd && m_captureWindow == hit && (hit == m_chatWnd || hit == m_subChatWndST || hit == m_subChatWndBT || hit == m_subChatMiniWnd || hit == m_battleMsgOptionWnd || hit == m_chatRoomWnd || hit == m_chatRoomPasswordWnd || hit==m_chatRoomMakeWnd || hit==m_chatRoomChangeWnd || hit==m_roomMessageBox || hit==m_chatRoomMenuWnd || hit==m_autoMessageWnd || IsWhisperPreferenceInputWindow(hit) || dynamic_cast<UIWhisperWnd*>(hit)))
@@ -3985,8 +3993,10 @@ UINpcInputWnd* UIWindowMgr::GetFocusedNpcStringInput() const
 
 UIEditCtrl* UIWindowMgr::GetFocusedCompanionNameEdit() const
 {
-    if (!m_editWindow || !m_homunInfoWnd || !m_homunInfoWnd->m_show
-        || (m_modalWindow && m_modalWindow->m_show)) return nullptr;
+    if (!m_editWindow || (m_modalWindow && m_modalWindow->m_show)) return nullptr;
+    if (m_petInfoWnd && m_petInfoWnd->m_show && m_petInfoWnd->GetNameEdit() == m_editWindow)
+        return m_petInfoWnd->GetNameEdit();
+    if (!m_homunInfoWnd || !m_homunInfoWnd->m_show) return nullptr;
     auto* edit = m_homunInfoWnd->GetNameEdit();
     return edit == m_editWindow ? edit : nullptr;
 }
@@ -4275,6 +4285,38 @@ void UIWindowMgr::CloseSourceCombo()
     }
 }
 
+// A lost grab or focus change can leave pressed buttons and drag operations
+// waiting for a release that will never arrive.
+void UIWindowMgr::CancelPointerCapture()
+{
+    contextMenuInput::ConsumeRelease();
+    CancelSourceComboCapture();
+    const auto cancel = [](auto* window) {
+        if (window) window->CancelPointerCapture();
+    };
+    cancel(m_sayDialogWnd);
+    cancel(m_questWnd);
+    cancel(m_chatWnd);
+    cancel(m_chatRoomWnd);
+    cancel(m_autoMessageWnd);
+    cancel(m_friendOptionWnd);
+    cancel(dynamic_cast<UITipOfTheDayWnd*>(m_tipOfTheDayWnd));
+    cancel(dynamic_cast<UICommandListWnd*>(m_commandListWnd));
+    cancel(m_petInfoWnd);
+    cancel(m_petEggListWnd);
+    if (m_messengerGroupWnd) m_messengerGroupWnd->CancelSourcePointerCapture();
+    for (const auto& entry : m_whisperWindows) cancel(entry.second);
+    cancel(m_chatRoomMakeWnd);
+    cancel(m_chatRoomChangeWnd);
+    cancel(m_roomMessageBox);
+    cancel(m_chatRoomPasswordWnd);
+    cancel(m_subChatWndST);
+    cancel(m_subChatWndBT);
+    cancel(m_battleMsgOptionWnd);
+    if (m_captureWindow == m_subChatMiniWnd || m_captureWindow == m_chatRoomMenuWnd)
+        m_captureWindow = nullptr;
+}
+
 void UIWindowMgr::CancelSourceComboCapture()
 {
     if (auto* combo = dynamic_cast<UISourceCombo*>(GetSourceComboOwner())) {
@@ -4411,8 +4453,15 @@ bool UIWindowMgr::OnQtKeyDown(int virtualKey, bool isAltDown, bool isCtrlDown, b
         }
     }
 
-    if (auto* edit = GetFocusedCompanionNameEdit(); edit && virtualKey == VK_BACK) {
-        edit->OnKeyDown(virtualKey);
+    // Qt forwards only printable characters. Native Windows already sends WM_CHAR for Backspace.
+    if (virtualKey == VK_BACK && m_loginWnd && m_loginWnd->HandleQtBackspace()) {
+        return true;
+    }
+
+    if (auto* edit = GetFocusedCompanionNameEdit()) {
+        if (virtualKey == VK_BACK) edit->OnChar('\b');
+        else if (virtualKey == VK_RETURN || virtualKey == VK_ESCAPE) OnKeyDown(virtualKey);
+        else return false;
         return true;
     }
 
@@ -4496,7 +4545,15 @@ void UIWindowMgr::OnKeyDown(int virtualKey)
         }
         return;
     }
-    if (GetFocusedCompanionNameEdit()) return; // The native character event owns text and Backspace.
+    if (auto* edit = GetFocusedCompanionNameEdit()) {
+        if (virtualKey == VK_RETURN) edit->OnKeyDown(virtualKey);
+        if (virtualKey == VK_ESCAPE) {
+            if (m_petInfoWnd && edit == m_petInfoWnd->GetNameEdit()) m_petInfoWnd->RefreshReceivedName();
+            else if (m_homunInfoWnd) m_homunInfoWnd->RefreshReceivedName();
+            m_editWindow = nullptr;
+        }
+        return; // The native character event owns text and Backspace.
+    }
     if(m_petInfoWnd && m_editWindow){
         for(auto* focus=m_editWindow;focus;focus=focus->m_parent)if(focus==m_petInfoWnd){m_editWindow->OnKeyDown(virtualKey);return;}
     }

@@ -20,6 +20,7 @@
 #include "ui/UIItemSellWnd.h"
 #include "ui/UINpcInputWnd.h"
 #include "main/WinMain.h"
+#include "ReplayPlatform.h"
 #include "network/Connection.h"
 #include "render/Renderer.h"
 #include "ui/UIItemInfoWnd.h"
@@ -27,6 +28,7 @@
 #include "ui/UINewChatWnd.h"
 #include "ui/UIChatRoomSettingsWnd.h"
 #include "ui/UICommandListWnd.h"
+#include "ui/UIPetInfoWnd.h"
 #include "ui/UIAutoMessageWnd.h"
 #include "ui/UICompanionStatusWnd.h"
 #include "ui/UIGuildWnd.h"
@@ -40,6 +42,7 @@
 #include "ui/UIStorageWnd.h"
 #include "ui/UIShopCommon.h"
 #include "ui/UIWindowMgr.h"
+#include "ui/UIGroundSkillTextWnd.h"
 #include "ui/UIRechargeGage.h"
 #include "qtui/QtUiRuntime.h"
 #include "qtui/QtChatInput.h"
@@ -114,7 +117,7 @@ public:
             if (size) *size=image.size();
             return image;
         }
-        if (m_cutin && (id == "cutin" || id.startsWith("cutin?"))) {
+        if (m_cutin && (id == "cutin" || id.startsWith("cutin?") || id.startsWith("pettaming?"))) {
             return m_cutin->requestImage(id, size, requestedSize);
         }
         if(obtainIcons&&id.startsWith("item/")) {
@@ -418,7 +421,7 @@ int main(int argc,char** argv) {
         if(itemDetailGeometryChild || itemCardDetailChild || inventoryShowChild)view.resize(1280,720);
         if(inventoryMutations || itemObtain || itemUseFeedback || recoveryDelta || chatState || broadcastNotice)view.resize(1280,720);
         view.rootContext()->setContextProperty("uiState",adapter.stateObject());
-        auto* fixtureImages = new FixtureImages(itemObtain);
+        auto* fixtureImages = new FixtureImages(itemObtain, petOnly ? CreateQtUiImageProvider() : nullptr);
         fixtureImages->testWallpaper = loginProviderOnly;
         view.engine()->addImageProvider("openmidgard",fixtureImages);
         QObject::connect(view.engine(),&QQmlEngine::warnings,[&](const QList<QQmlError>& list){errors+=int(list.size());for(const auto& e:list)std::cerr<<e.toString().toStdString()<<'\n';});
@@ -639,11 +642,11 @@ int main(int argc,char** argv) {
             Require(errors==0,"NPC progress rendering emitted QML errors");
             QFile file(output+"/npc-progress-render-results.json");
             Require(file.open(QIODevice::WriteOnly),"NPC progress render results open failed");
-            file.write(QJsonDocument(QJsonObject{{"native_half_fill_background_edge",true},
+            file.write(QJsonDocument(QJsonObject{{"native_half_fill_background_edge",bool(RO_PLATFORM_WINDOWS)},
                 {"qt_half_fill_background",true},{"cancel_hidden",true},{"qml_errors",errors},{"outcome","PASS"}}).toJson());
             view.hide();g_windowMgr.RemoveAllWindows();g_windowMgr.m_itemWnd=nullptr;g_windowMgr.m_storageWnd=nullptr;
             SkillPacketReplayAccess::SetCurrent(nullptr);mode.m_world=nullptr;mode.m_view=nullptr;
-            std::cout<<"PASS NPC progress native and Qt rendering\n";return 0;
+            std::cout<<"PASS NPC progress rendering\n";return 0;
         }
         if(itemTabsStartupChild || itemGeometryChild || itemDetailGeometryChild || itemCardDetailChild || inventoryShowChild) {
             Require(argc>3,"inventory tab persistence child stage missing");
@@ -692,6 +695,109 @@ int main(int argc,char** argv) {
             view.hide();g_windowMgr.RemoveAllWindows();g_windowMgr.m_itemWnd=nullptr;g_windowMgr.m_storageWnd=nullptr;
             SkillPacketReplayAccess::SetCurrent(nullptr);mode.m_world=nullptr;mode.m_view=nullptr;
             std::cout<<"PASS NPC shop detail snapshot rendering\n";return 0;
+        }
+        // Exercise the real Qt layer independently of the paired Windows GDI captures.
+        if (tipOnly || commandOnly || petOnly || chatState) {
+            inventory.SetShow(0);
+            storage.SetShow(0);
+            ro::commerce::state.cart.visible = false;
+            const auto priorPet = g_session.m_petStatus;
+            if (petOnly) {
+                g_session.m_petStatus.valid = true;
+                g_session.m_petStatus.job = 1011;
+                g_session.m_petStatus.name = "Poring";
+                g_session.m_petStatus.level = 17;
+            }
+            const auto refresh = [&] {
+                Require(adapter.syncGameplay(mode, RenderBackendType::LegacyDirect3D7,
+                    RenderBackendType::LegacyDirect3D7, -1, -1), "panel sync failed");
+                adapter.syncChat();
+                Frames(app, view);
+            };
+            const auto open = [&]() -> UIWindow* {
+                if (chatState) {
+                    g_windowMgr.EnsureChatWindowVisible();
+                    g_windowMgr.PushChatEvent("Shared chat replay", 0x20ff20, 0);
+                    return g_windowMgr.m_chatWnd;
+                }
+                return g_windowMgr.MakeWindow(commandOnly ? UIWindowMgr::WID_COMMANDLISTWND :
+                    petOnly ? UIWindowMgr::WID_PETINFOWND : UIWindowMgr::WID_TIPOFTHEDAYWND);
+            };
+            const char* object = commandOnly ? "sourceCommandList" : petOnly ? "sourcePetInfo" :
+                chatState ? "chatWindowPanel" : "sourceTip";
+            auto* owner = open();
+            Require(owner && owner->m_show, "panel controller failed to open");
+            if (petOnly) {
+                auto* edit = g_windowMgr.m_petInfoWnd->GetNameEdit();
+                g_windowMgr.m_editWindow = edit;
+                g_windowMgr.OnChar('x');
+                Require(g_windowMgr.OnQtKeyDown(VK_BACK, false, false, false)
+                    && std::string(edit->GetText()) == "Poring", "pet edit did not erase exactly once");
+                Require(g_windowMgr.OnQtKeyDown(VK_RETURN, false, false, false)
+                    && g_windowMgr.m_modalWindow, "pet Enter skipped rename confirmation");
+                g_windowMgr.OnKeyDown(VK_ESCAPE);
+                Require(!g_windowMgr.m_modalWindow && !g_session.m_petStatus.modified, "pet cancellation failed");
+                g_windowMgr.m_editWindow = edit;
+            } else if (commandOnly) {
+                auto* commands = static_cast<UICommandListWnd*>(owner);
+                auto* tab = commands->GetTab();
+                const auto service = g_serviceType;
+                g_serviceType = ServiceBrazil;
+                tab->m_state = 2;
+                const auto rows = commands->GetVisibleRows();
+                g_serviceType = service;
+                tab->m_state = 0;
+                Require(rows.size() > 3 && rows[3].caption == u8"Configuração", "Brazilian caption decoding failed");
+            } else if (tipOnly) {
+                auto* viewer = static_cast<UITipOfTheDayWnd*>(owner)->GetViewer();
+                viewer->SetLines("Tips", std::vector<std::string>(50, "Shared tip text"), 65001);
+                viewer->OnWheel(-120);
+                Require(viewer->GetOffset() > 0, "tip scrolling failed");
+                viewer->OnWheel(120);
+                Require(viewer->GetOffset() == 0, "tip scrolling failed to return");
+            } else {
+                g_windowMgr.PushChatEvent("Second shared message", 0x20ff20, 0);
+                refresh();
+                Require(g_windowMgr.m_chatWnd == owner, "chat append replaced the panel");
+            }
+            for (const int percent : {100, 125, 150}) {
+                SetRuntimeUiScalePercent(percent);
+                state->setUiScale(GetConfiguredUiScaleFactor());
+                owner->Move(40, 50);
+                refresh();
+                auto* panel = Find(view.rootObject(), object);
+                Require(panel && panel->isVisible() && panel->width() > 0 && panel->height() > 0,
+                        "Qt panel missing or empty");
+                const auto bounds = panel->mapRectToScene(panel->boundingRect()).toAlignedRect();
+                const auto image = view.grabWindow();
+                Require(image.rect().intersects(bounds) && image.save(output + QString("/panel-%1.png").arg(percent)),
+                        "could not capture visible panel");
+                if (!chatState) {
+                    owner->Move(80, 90);
+                    refresh();
+                    auto* moved = Find(view.rootObject(), object);
+                    Require(moved && moved->isVisible() && moved->mapRectToScene(moved->boundingRect()).toAlignedRect() != bounds,
+                            "panel did not follow its controller");
+                }
+            }
+            g_windowMgr.DeleteWindow(owner);
+            refresh();
+            auto* closed = Find(view.rootObject(), object);
+            Require(!closed || !closed->isVisible(), "closed panel still rendered");
+            g_session.m_petStatus = priorPet;
+            SetRuntimeUiScalePercent(100);
+            Require(errors == 0, "panel replay emitted QML errors");
+#if !RO_PLATFORM_WINDOWS
+            view.hide();
+            g_windowMgr.RemoveAllWindows();
+            g_windowMgr.m_itemWnd = nullptr;
+            g_windowMgr.m_storageWnd = nullptr;
+            SkillPacketReplayAccess::SetCurrent(nullptr);
+            mode.m_world = nullptr;
+            mode.m_view = nullptr;
+            std::cout << "PASS Qt panel interactions at 100%, 125% and 150% UI scale\n";
+            return 0;
+#endif
         }
         if(tipOnly) {
             CheckTipWindowUi(app,view,state,mode,adapter,output);
@@ -900,10 +1006,14 @@ int main(int argc,char** argv) {
             Require(invRows[0].toMap().value("nameColor").toString()==colour && cartRows[0].toMap().value("nameColor").toString()==colour,
                 "production inventory/cart row lost the source-defined name colour");
             const QPoint invPoint=Hover(inventory);
+#if RO_PLATFORM_WINDOWS
             auto native=Native(inventory,expected);Require(native.save(output+"/"+name+"-native-inventory.png"),"save native item failed");
+#endif
             inventory.OnMouseMove(-100,-100);
             const QPoint storagePoint=Hover(storage);
+#if RO_PLATFORM_WINDOWS
             native=Native(storage,expected);Require(native.save(output+"/"+name+"-native-storage.png"),"save native storage failed");
+#endif
             Require(adapter.syncGameplay(mode,RenderBackendType::LegacyDirect3D7,RenderBackendType::LegacyDirect3D7,storagePoint.x(),storagePoint.y()),"real gameplay adapter failed");
             bool anchorFound=false;
             for(const auto& value:state->anchors()) {

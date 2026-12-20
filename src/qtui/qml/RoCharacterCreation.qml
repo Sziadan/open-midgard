@@ -3,7 +3,6 @@ import QtQuick
 RoFrame {
     id: panel
     RoTheme { id: theme }
-    property bool caretVisible: false
     readonly property var stats: uiState.makeCharStats || []
     readonly property var names: ["Strength", "Agility", "Vitality", "Intelligence", "Dexterity", "Luck"]
     readonly property var opposite: [3, 5, 4, 0, 2, 1]
@@ -44,7 +43,7 @@ RoFrame {
         x: 62; y: 244; width: 100; height: 18
         editing: uiState.makeCharNameFocused
         RoFieldText {
-            text: uiState.makeCharName + (parent.editing && panel.caretVisible ? "|" : "")
+            text: uiState.makeCharName
         }
     }
 
@@ -109,10 +108,12 @@ RoFrame {
             font.pixelSize: 13; font.bold: true
         }
         Repeater {
-            model: uiState.makeCharStatFields
+            id: statFields
+            readonly property var entries: uiState.makeCharStatFields || []
+            model: entries.length
             Rectangle {
-                required property var modelData
                 required property int index
+                readonly property var modelData: statFields.entries[index] ?? ({})
                 x: 8; y: 31 + 27 * index; width: 154; height: 24; radius: theme.buttonRadius
                 color: panel.raised === index ? theme.rowSelected
                     : panel.raised >= 0 && panel.opposite[panel.raised] === index ? theme.buttonPressed

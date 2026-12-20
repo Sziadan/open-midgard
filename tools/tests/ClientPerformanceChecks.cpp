@@ -3,9 +3,13 @@
 #undef NDEBUG // Keep verification enabled in release test builds.
 #endif
 #include "core/WorkerPool.h"
+#include "core/MapDirectoryCache.h"
+#include <chrono>
 #include "core/FrameTimes.h"
 #include "render3d/TextureCopy.h"
 #include "render3d/MapMipmaps.h"
+#include "render3d/ZoomDetail.h"
+#include "render3d/SsaoActorTiles.h"
 #include "ui/ItemGridOrder.h"
 #include "world/ActorSpriteDepth.h"
 #include "world/MapVisibilityGrid.h"
@@ -19,6 +23,24 @@
 
 struct Matrix { float m[4][3]; };
 struct Object { float x, y, z, radius; };
+
+static void checkSsaoActorTiles() {
+    ro::ssao::ActorTiles tiles;
+    for (auto row : tiles.rows) assert(row == 0);
+
+    // A small actor on a tile boundary must protect taps on both sides.
+    tiles.include(959, 539, 961, 541, 1920, 1080, 2880, 1620);
+    assert(tiles.rows[7] == 0x18000u && tiles.rows[8] == 0x18000u);
+    assert(tiles.rows[6] == 0 && tiles.rows[9] == 0);
+    // At half scale a tap 25 scene pixels away spans 50 logical pixels.
+    tiles.include(100, 100, 101, 101, 1920, 1080, 960, 540);
+    assert((tiles.rows[0] & 7u) == 7u && (tiles.rows[2] & 7u) == 7u);
+    assert(tiles.rows[7] == 0x18000u);
+    tiles.include(-10, 1070, 1930, 1090, 1920, 1080, 1920, 1080);
+    assert(tiles.rows[15] == 0xffffffffu);
+    tiles.include(0, 0, 0, 0, 1920, 1080, 0, 0);
+    for (auto row : tiles.rows) assert(row == 0xffffffffu);
+}
 
 static void checkWorkers() {
     auto& pool = ro::WorkerPool::instance();
@@ -222,6 +244,28 @@ static void checkTextureCopies() {
         std::fill_n(dst, 264, 0xdeadbeefu);
         for (unsigned i = 0; i < n; ++i)
             src[i+1] = i % 2 ? random() : ((i & 255) << 24) | 0x00ff00ffu;
+        for (auto threshold : {0u, 1u, 128u, 208u, 255u, 256u}) {
+            for (unsigned base = 0; base < n; base += 32) {
+                unsigned expected = 0;
+                const auto bits = std::min(32u, n - base);
+                for (unsigned i = 0; i < bits; ++i)
+                    if ((src[base + 1 + i] >> 24) >= threshold) expected |= 1u << i;
+                assert(ro::texture::coverageWord(src + base + 1, bits, threshold) == expected);
+            }
+        }
+        // Vary the split across both sides of the base/mip boundary.
+        for (bool skip : {false, true}) {
+            const int base = int(n * 3 / 4);
+            for (int split = 0; split <= int(n); ++split) {
+                ro::texture::copyMapRange(dst+3, src+1, base, src+1+base, skip, 0, split);
+                ro::texture::copyMapRange(dst+3, src+1, base, src+1+base, skip, split, int(n));
+                for (int i = 0; i < int(n); ++i) {
+                    const unsigned pixel = src[i+1];
+                    const bool keyed = !skip && i < base && (pixel & 0x00ffffffu) == 0x00ff00ffu;
+                    assert(dst[i+3] == (keyed ? 0u : pixel));
+                }
+            }
+        }
         ro::texture::copyKeyed(dst+3, src+1, n);
         for (unsigned i = 0; i < n; ++i) {
             const unsigned p = src[i+1];
@@ -259,12 +303,76 @@ static void checkActorFeet() {
     assert(low.atActorCorner(center + 100) == ActorSpriteDepth(low.baseOow, 5));
 }
 
+static void checkMapDirectoryCache() {
+    namespace fs = std::filesystem;
+    const auto root = fs::temp_directory_path() /
+        ("midgard-dir-" + std::to_string(std::chrono::steady_clock::now().time_since_epoch().count()));
+    assert(fs::create_directory(root));
+    assert(fs::create_directory(root / "Texture"));
+    ro::MapDirectoryCache::Snapshot snapshot;
+    assert(!ro::MapDirectoryCache::active());
+    {
+        ro::MapDirectoryCache cache(&snapshot);
+        assert(cache.lookup(root, "tExTure") == fs::path("Texture"));
+        assert(!cache.lookup(root, "model"));
+        assert(fs::create_directory(root / "MODEL"));
+        {
+            ro::MapDirectoryCache nested;
+            assert(ro::MapDirectoryCache::active() == &nested);
+            assert(nested.lookup(root, "model") == fs::path("MODEL"));
+        }
+        assert(ro::MapDirectoryCache::active() == &cache);
+        assert(!cache.lookup(root, "model"));
+    }
+    assert(!ro::MapDirectoryCache::active());
+    {
+        ro::MapDirectoryCache resumed(&snapshot);
+        assert(resumed.lookup(root, "texture") == fs::path("Texture"));
+        assert(!resumed.lookup(root, "model"));
+    }
+    assert(!ro::MapDirectoryCache::active());
+    assert(fs::remove(root / "Texture"));
+    assert(fs::remove(root / "MODEL"));
+    assert(fs::remove(root));
+}
+
 int main() {
+    checkMapDirectoryCache();
+    {
+        using namespace ro::zoom;
+        assert(detail(150) == 0 && detail(500) == 0 && detail(600) == 0.5f);
+        assert(detail(700) == 1 && detail(800) == 1);
+        assert(bias(1, 0) == 0 && bias(1, steps) == -0.24f);
+        unsigned last = 0;
+        for (int distance = 150; distance <= 700; ++distance) {
+            const auto step = bucket(detail(float(distance)));
+            assert(step <= steps && step >= last && step - last <= 1);
+            assert(bias(1, step) <= bias(1, last));
+            assert(bias(0, step) == 0.45f && bias(2, step) == -0.45f);
+            last = step;
+        }
+    }
     checkActorFeet();
     checkTextureCopies();
     {
         const unsigned keyed[] = {0xffff00ff, 0xff228844, 0, 0xff228844};
         assert(ro::mips::build(keyed, 2, 2, 2, true) == std::vector<unsigned>{0x80228844});
+        // Check the packed opaque average against per-channel arithmetic,
+        // including channel carries, padding, and keyed opaque magenta.
+        std::mt19937 rng(37);
+        for (int i = 0; i < 2048; ++i) {
+            unsigned block[6];
+            for (auto& pixel : block) pixel = 0xff000000u | rng();
+            unsigned expected = 0xff000000u;
+            for (unsigned shift : {0u, 8u, 16u}) {
+                unsigned sum = 2;
+                for (int j : {0, 1, 3, 4}) sum += (block[j] >> shift) & 255u;
+                expected |= (sum / 4) << shift;
+            }
+            assert(ro::mips::build(block, 2, 2, 3, false).front() == expected);
+        }
+        const unsigned masked[] = {0xffff00ff, 0xff228844, 0xff228844, 0xff228844};
+        assert(ro::mips::build(masked, 2, 2, 2, true).front() == 0xbf228844);
         for (unsigned w = 1; w <= 35; ++w) for (unsigned h = 1; h <= 35; ++h) {
             std::vector<unsigned> flat((w+1)*h, 0xffabcdef);
             for (unsigned y = 0; y < h; ++y) flat[y*(w+1)+w] = 0;
@@ -273,9 +381,11 @@ int main() {
             for (unsigned i = 1; i < ro::mips::levels(w,h); ++i)
                 pixels += (std::max)(1u,w>>i) * (std::max)(1u,h>>i);
             assert(chain.size() == pixels);
+            assert(ro::mips::pixelCount(w, h) == pixels);
             for (auto color : chain) assert(color == 0xffabcdef);
         }
     }
+    checkSsaoActorTiles();
     checkModelAnimation();
     checkStatusLookup();
     checkItemOrder();

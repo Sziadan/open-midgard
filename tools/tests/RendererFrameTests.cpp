@@ -13,7 +13,13 @@
 
 struct Device {
     bool ready = true;
-    bool BeginScene() { return ready; }
+    bool prepared = false;
+    bool beganPrepared = false;
+    bool BeginScene() {
+        beganPrepared = prepared;
+        prepared = false;
+        return ready;
+    }
     void EndScene() {}
 };
 struct CRenderer {
@@ -28,7 +34,8 @@ struct CRenderer {
     int m_waterFaces = 3, m_shadowFaces = 4;
     int drawnAuras = 0;
     void ApplyFogState() {}
-    void FlushRenderList() {
+    int PrepareRenderList() { m_renderDevice->prepared = true; return 0; }
+    void FlushRenderList(int) {
         drawnAuras += static_cast<int>(m_rpAlphaOPSortedList.size());
         DiscardRenderList();
     }
@@ -99,6 +106,7 @@ int main()
     renderer.m_rpAlphaOPSortedList.push_back(1);
     device.ready = true;
     check(renderer.DrawScene(), "next frame draws successfully");
+    check(device.beganPrepared, "render lists are prepared before the device wait");
     check(renderer.drawnAuras == 1, "next frame draws one aura rather than a doubled additive flash");
     renderer.m_renderDevice = nullptr;
     renderer.m_rpAlphaOPSortedList.push_back(1);

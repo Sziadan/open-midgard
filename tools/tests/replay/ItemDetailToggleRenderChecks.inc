@@ -33,11 +33,15 @@ void CheckItemDetailToggleUi(QGuiApplication& app,QQuickView& view,QtUiState* ui
         const auto rect=name->mapRectToScene(name->boundingRect()).toAlignedRect().intersected(qt.rect());
         Require(PixelsNear(qt,rect,identified?0xff25313cu:0xff526885u)>5,"actual Qt detail name paint is obscured");
         Require(qt.save(output+"/"+stem+"-qt.png"),"save Qt item detail frame failed");
+#if RO_PLATFORM_WINDOWS
         UIItemInfoWnd* detail=g_windowMgr.m_itemInfoWnd;Require(detail,"item detail disappeared before native capture");
         ArgbDibSurface surface;Require(surface.EnsureSize(Width,Height),"item detail native surface failed");
         std::fill_n(surface.GetPixels(),Width*Height,0xff181b20u);detail->DrawNativeToHdc(surface.GetDC());
         const QImage image=QImage(reinterpret_cast<uchar*>(surface.GetPixels()),Width,Height,Width*4,QImage::Format_RGB32).copy();
         Require(image.save(output+"/"+stem+"-native.png"),"save native item detail frame failed");renderedFrames+=2;
+#else
+        ++renderedFrames;
+#endif
     };
     const auto rightClick=[&](const QString& objectName,unsigned int expectedId,const char* label) {
         QQuickItem* target=Find(view.rootObject(),objectName);Require(target&&target->isVisible(),"item detail QML target missing or hidden");

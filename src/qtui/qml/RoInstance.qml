@@ -26,10 +26,12 @@ Item {
             elide: Text.ElideRight
             font.pixelSize: 12
         }
-        Repeater {
-            model: window.dungeon.details || []
+        RoRowRepeater {
+            id: instanceLines
+            sourceRows: window.dungeon.details || []
             delegate: RoLabel {
-                required property string modelData
+                required property int rowIndex
+                readonly property string modelData: instanceLines.rows[rowIndex] ?? ""
                 width: parent.width
                 text: modelData
                 textFormat: Text.PlainText

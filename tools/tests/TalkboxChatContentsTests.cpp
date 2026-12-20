@@ -60,6 +60,8 @@ u32 ReadLE32(const u8* data)
         | (static_cast<u32>(data[3]) << 24);
 }
 
+void DbgLog(const char*, ...) {}
+
 #include "TalkboxChatContentsBody.inc"
 
 int main()

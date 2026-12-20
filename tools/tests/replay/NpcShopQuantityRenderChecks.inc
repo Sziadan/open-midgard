@@ -31,14 +31,32 @@ void CheckNpcShopQuantityUi(QGuiApplication& app,QQuickView& view,QtUiState* sta
         &&state->npcInputVisible()&&g_session.m_shopDealRows.empty(),"stackable delay-consume did not open its count prompt");
     Require(!state->npcInputLabel().isEmpty()&&state->npcInputPlaceholder()=="amount","actual Qt quantity prompt is missing its label/placeholder");
     save("npc-delay-consume-prompt");
-    input->GetEditCtrl()->SetText("3");Require(input->HandleKeyDown(VK_RETURN),"native count confirmation was not handled");sync();
+    const LPARAM field = MAKELPARAM(WORD(input->m_x + 48), WORD(input->m_y + 36));
+    WindowProc(nullptr, WM_LBUTTONDOWN, MK_LBUTTON, field);
+    WindowProc(nullptr, WM_LBUTTONUP, 0, field);
+    Require(g_windowMgr.m_editWindow == input->GetEditCtrl(), "amount field lost focus on click");
+    // A forced sync alone would mask edits that leave the cached overlay stale.
+    input->m_isDirty = 0;
+    g_windowMgr.OnChar('2');
+    Require(input->m_isDirty, "typing did not invalidate the amount prompt");
+    sync();
+    auto* value = Find(view.rootObject(), "npcInputValue");
+    Require(value && value->property("text").toString() == "2", "typed amount was not displayed");
+    input->m_isDirty = 0;
+    Require(input->HandleKeyDown(VK_BACK) && input->m_isDirty, "Backspace did not refresh the amount");
+    g_windowMgr.OnChar('3');
+    sync();
+    Require(value->property("text").toString() == "3", "corrected amount was not displayed");
+    Require(input->HandleKeyDown(VK_RETURN),"native count confirmation was not handled");sync();
     Require(!state->npcInputVisible()&&g_session.m_shopDealRows.size()==1
         &&g_session.m_shopDealRows[0].quantity==3&&g_session.m_shopDealRows[0].itemInfo.m_num==3,"typed count did not reach production deal adjustment");
     save("npc-delay-consume-selected");
+#if RO_PLATFORM_WINDOWS
     ArgbDibSurface surface;Require(surface.EnsureSize(Width,Height),"NPC quantity native surface failed");
     std::fill_n(surface.GetPixels(),Width*Height,0xff181b20u);g_windowMgr.m_itemPurchaseWnd->DrawNativeToHdc(surface.GetDC());
     const QImage native=QImage(reinterpret_cast<uchar*>(surface.GetPixels()),Width,Height,Width*4,QImage::Format_RGB32).copy();
     Require(native.save(output+"/npc-delay-consume-selected-native.png"),"NPC quantity native frame save failed");++frames;
+#endif
     cases.push_back(QJsonObject{{"case","delay-consume native double-click, visible Qt count prompt and typed quantity"},{"outcome","PASS"}});
 
     doubleClick();Require(state->npcInputVisible(),"replacement fixture count prompt did not reopen");

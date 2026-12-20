@@ -1,3 +1,4 @@
+#include "../../src/core/AnimationTiming.h"
 #include <cassert>
 #include <iostream>
 using u8=unsigned char;

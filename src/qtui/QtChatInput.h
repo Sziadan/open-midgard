@@ -3,6 +3,7 @@
 #include <QChar>
 #include <QMetaObject>
 #include <QPointer>
+class QEvent;
 class QQuickWindow;
 class QQuickItem;
 
@@ -15,6 +16,7 @@ public:
     QtChatInput(const QtChatInput&) = delete;
     QtChatInput& operator=(const QtChatInput&) = delete;
     void setScene(QQuickWindow* window,QQuickItem* root);
+    bool handlePanelEditorEvent(QEvent* event);
     bool pointerCaptured() const {return m_pointerWindow != nullptr;}
     bool handleScroll(RoNativeWindowHandle window, RoWindowMessage message, RoWindowWParam wParam,
         RoWindowLParam lParam, const char* viewportName);

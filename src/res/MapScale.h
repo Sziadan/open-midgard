@@ -1,5 +1,6 @@
 #pragma once
 #include "MapPixelTypes.h"
+#include <functional>
 #include "render3d/GraphicsSettings.h"
 
 class CTexture;
@@ -7,6 +8,8 @@ namespace ro::maptex {
 struct Prepared {
     Pixels source;
     Result scaled;
+    Pixels mips;
+    Pixels coverage;
     unsigned factor = 1;
     TextureUpscaleAlgorithm algorithm{};
     Hit hit = Hit::Miss;
@@ -20,7 +23,9 @@ struct PackedAtlas {
     Result restore(size_t count) const;
 };
 void FilterBillboard(Prepared& job, int width, int height, bool foreground = false);
-Result PrepareLightmap(const Pixels& pixels, int edge, unsigned factor);
+Result PrepareLightmap(const Pixels& pixels, int edge, unsigned factor, Hit& hit);
+bool GroundColor(const unsigned char* data, unsigned length, unsigned& color, Hit& hit,
+                 const std::function<bool(unsigned&)>& decode);
 void UploadLightmap(CTexture& tex, const Pixels& pixels, int edge);
 void StartCache();
 void ReportCache();

@@ -125,8 +125,10 @@ void CheckInventoryShowChild(QGuiApplication& app,QQuickView& view,QtUiState* st
         "actual QML restored inventory row is absent or has the wrong identity");
     InventoryShowRequire(view.grabWindow().save(output+"/inventory-show-restored.qml.png"),"save restored inventory show frame failed");
     Hover(*restored);
+#if RO_PLATFORM_WINDOWS
     const auto nativeImage=Native(*restored,0xffffffffu,1280,720);
     InventoryShowRequire(nativeImage.save(output+"/inventory-show-restored.native.png"),"save native restored inventory frame failed");
+#endif
 
     // Repeated teardown/recreation is stable, and an explicit close clears the
     // remembered bit so the next basic-info window does not reopen inventory.

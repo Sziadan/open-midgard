@@ -71,11 +71,15 @@ void CheckSpecialItemNames(QGuiApplication& app,QQuickView& view,QtUiState* stat
         if(!inventory.GetHoveredItemForQt(&native) || QString::fromStdString(native.text)!=expectedHover)
             throw std::runtime_error(std::string("special native hover mismatch: ")+test.id);
         const bool representative=QString(test.id)=="three-stars" || QString(test.id)=="created-potion" || QString(test.id)=="named-pet-intimacy";
+#if RO_PLATFORM_WINDOWS
         if(representative)Require(Native(inventory,0xffffffffu).save(output+"/"+prefix+"-native-inventory.png"),"save special native frame failed");
+#endif
         inventory.OnMouseMove(-100,-100);
         const auto storagePoint=Hover(storage);
         Require(storage.GetHoveredItemForQt(&native) && QString::fromStdString(native.text)==expectedHover,"special native storage name mismatch");
+#if RO_PLATFORM_WINDOWS
         if(representative)Require(Native(storage,0xffffffffu).save(output+"/"+prefix+"-native-storage.png"),"save special native storage frame failed");
+#endif
         Require(adapter.syncGameplay(mode,RenderBackendType::LegacyDirect3D7,RenderBackendType::LegacyDirect3D7,storagePoint.x(),storagePoint.y()),"special storage adapter failed");
         Frames(app,view);auto* label=Find(view.rootObject(),"hoverPlayerName");
         Require(label && label->isVisible() && label->property("text").toString()==expectedHover,"actual Qt special storage name mismatch");
@@ -102,7 +106,9 @@ void CheckSpecialItemNames(QGuiApplication& app,QQuickView& view,QtUiState* stat
     struct DetachDetail { ~DetachDetail(){g_windowMgr.m_itemInfoWnd=nullptr;} } detachDetail;
     g_windowMgr.m_itemInfoWnd=&pendingDetail;pendingDetail.m_isDirty=0;
     Hover(inventory);
+#if RO_PLATFORM_WINDOWS
     Require(Native(inventory,0xffffffffu).save(output+"/producer-pending-native-inventory.png"),"save pending producer native frame failed");
+#endif
     auto* pendingTile=Find(view.rootObject(),"commerceTile_cart_3");Require(pendingTile,"pending producer tile missing");
     Mouse(app,view,pendingTile->mapToScene(QPointF(pendingTile->width()/2,pendingTile->height()/2)));
     inventory.m_isDirty=0;storage.m_isDirty=0;
@@ -117,7 +123,9 @@ void CheckSpecialItemNames(QGuiApplication& app,QQuickView& view,QtUiState* stat
     shopui::ItemHoverInfo arrived;
     Require(inventory.GetHoveredItemForQt(&arrived) && arrived.text=="Maker's Knife [4]: 1 ea",
         "native stationary hover did not update on producer reply");
+#if RO_PLATFORM_WINDOWS
     Require(Native(inventory,0xffffffffu).save(output+"/producer-arrived-native-inventory.png"),"save arrived producer native frame failed");
+#endif
     inventory.OnMouseMove(-100,-100);
     PopulateCommerceUi(state,mode,false);Frames(app,view);
     auto* currentName=Find(view.rootObject(),"commerceItemTooltipText");

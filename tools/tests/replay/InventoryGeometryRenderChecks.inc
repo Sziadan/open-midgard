@@ -82,8 +82,10 @@ void CheckInventoryGeometryChild(QGuiApplication& app,QQuickView& view,QtUiState
         InventoryGeometryRequire(display.currentTab==0,"cold inventory native projection has wrong tab");
         InventoryGeometryCheckQml(view,0,120,280,102);
         InventoryGeometryRequire(view.grabWindow().save(output+"/inventory-geometry-default.qml.png"),"save default inventory QML frame failed");
+#if RO_PLATFORM_WINDOWS
         Hover(inventory);const QImage native=Native(inventory,0xffffffffu);
         InventoryGeometryRequire(native.save(output+"/inventory-geometry-default.native.png"),"save default native inventory frame failed");
+#endif
     } else if(stage=="warm") {
         InventoryGeometryAssert(inventory,744,514,280,134,134,134,1,
             "warm inventory geometry record did not restore as a whole");
@@ -92,8 +94,10 @@ void CheckInventoryGeometryChild(QGuiApplication& app,QQuickView& view,QtUiState
             "warm inventory native projection differs from restored record");
         InventoryGeometryCheckQml(view,744,514,280,134);
         InventoryGeometryRequire(view.grabWindow().save(output+"/inventory-geometry-warm.qml.png"),"save warm inventory QML frame failed");
+#if RO_PLATFORM_WINDOWS
         Hover(inventory);const QImage native=Native(inventory,0xffffffffu,1280,720);
         InventoryGeometryRequire(native.save(output+"/inventory-geometry-warm.native.png"),"save warm native inventory frame failed");
+#endif
     } else if(stage=="small") {
         InventoryGeometryAssert(inventory,360,346,280,134,134,134,1,
             "smaller viewport did not clamp saved inventory placement");
@@ -255,7 +259,9 @@ void CheckInventoryGeometryChild(QGuiApplication& app,QQuickView& view,QtUiState
         InventoryGeometryCheckQml(view,inventory.m_x,inventory.m_y,312,198);
         InventoryGeometryRequire(view.grabWindow().save(output+"/inventory-geometry-resized.qml.png"),"save resized inventory QML frame failed");
         Hover(inventory);
+#if RO_PLATFORM_WINDOWS
         InventoryGeometryRequire(Native(inventory,0xffffffffu,1280,720).save(output+"/inventory-geometry-resized.native.png"),"save resized inventory native frame failed");
+#endif
 
         UIItemWnd* original=g_windowMgr.m_itemWnd;g_windowMgr.m_itemWnd=nullptr;
         auto* owned=static_cast<UIItemWnd*>(g_windowMgr.MakeWindow(UIWindowMgr::WID_ITEMWND));

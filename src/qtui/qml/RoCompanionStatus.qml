@@ -21,13 +21,20 @@ Item {
         return theme.experience
     }
 
-    RoFrame { anchors.fill: parent }
+    RoFrame { anchors.fill: parent; titleLabel: caption }
+    RoWindowTitle { id: caption; text: window.status.title || "" }
+    RoCompanionStats {
+        x: 5; y: 23; width: 87; height: 144
+        entries: window.status.stats || []
+    }
 
     Repeater {
-        model: window.status.gauges
+        id: statusGauges
+        readonly property var entries: window.status.gauges || []
+        model: entries.length
         delegate: RoGauge {
-            required property var modelData
             required property int index
+            readonly property var modelData: statusGauges.entries[index] ?? ({})
             x: modelData.x
             y: modelData.y
             width: modelData.width
@@ -40,18 +47,18 @@ Item {
     }
 
     Repeater {
-        model: window.status.texts
+        id: statusTexts
+        readonly property var entries: window.status.texts || []
+        model: entries.length
         delegate: RoLabel {
-            required property var modelData
+            required property int index
+            readonly property var modelData: statusTexts.entries[index] ?? ({})
             x: modelData.x
             y: modelData.y
             width: modelData.width
             text: modelData.text
             textFormat: Text.PlainText
-            color: modelData.y < 16 ? theme.titleText : theme.ink
-            font.family: theme.fontFamily
-            font.pixelSize: modelData.y < 16 ? theme.titleSize : 12
-            font.weight: modelData.y < 16 ? Font.DemiBold : Font.Normal
+            color: modelData.rightAligned ? theme.ink : theme.muted
             fontSizeMode: Text.HorizontalFit
             minimumPixelSize: 10
             elide: Text.ElideRight
@@ -86,18 +93,5 @@ Item {
         }
     }
 
-    RoField {
-        readonly property var edit: window.status.nameEdit
-        visible: edit.visible || false
-        x: edit.x || 0
-        y: edit.y || 0
-        width: edit.width || 0
-        height: edit.height || 0
-        editing: !!edit.focused
-        clip: true
-        RoFieldText {
-            text: parent.edit.text || ""
-            elide: parent.editing ? Text.ElideLeft : Text.ElideRight
-        }
-    }
+    RoNameField { edit: window.status.nameEdit || ({}) }
 }

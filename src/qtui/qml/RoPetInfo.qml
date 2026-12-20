@@ -11,7 +11,9 @@ Item {
     z: petData.layer || 0
     visible: petData.visible || false
     RoTheme { id: theme }
-    RoFrame { anchors.fill: parent }
+    readonly property var fields: petData.fields || ({})
+    RoFrame { anchors.fill: parent; titleLabel: caption }
+    RoWindowTitle { id: caption; text: pet.fields.title || "Pet" }
     RoDropDown {
         objectName: "petCommandSelector"
         readonly property var button: (pet.petData.buttons || []).find(b => b.id === 202) || ({})
@@ -25,32 +27,10 @@ Item {
         enabled: button.enabled !== false
     }
 
-    Repeater {
-        model: pet.petData.texts || []
-        delegate: RoLabel {
-            required property var modelData
-            required property int index
-            readonly property var nextText: (pet.petData.texts || [])[index+1]
-            visible: modelData.text !== "< Command >" && !(nextText && nextText.text===modelData.text && nextText.x===modelData.x+1 && nextText.y===modelData.y)
-            // Legacy status values left no gutter after longer captions.
-            x: {
-                if (modelData.x === 145) return 156
-                if (modelData.y === 24 && modelData.x === 135) return 135 + theme.textInset
-                if (modelData.y === 24 && modelData.x === 100) return 96
-                return modelData.x
-            }
-            y: modelData.y
-            width: Math.max(0, pet.width-x-(modelData.y<17?26:8))
-            elide: Text.ElideRight
-            text: modelData.text || ""
-            z: 5
-            color: modelData.y < 17 ? theme.titleText : theme.ink
-            font.family: theme.fontFamily
-            font.pixelSize: 12
-            font.weight: modelData.y < 17 ? Font.DemiBold : Font.Normal
-            textFormat: Text.PlainText
-            renderType: Text.NativeRendering
-        }
+    RoPetStats {
+        x: 96; y: 24
+        width: parent.width - x - 10
+        fields: pet.fields
     }
 
     Item {
@@ -79,26 +59,7 @@ Item {
         }
     }
 
-    RoField {
-        visible: pet.petData.edit ? pet.petData.edit.visible : false
-        z: 7
-        x: pet.petData.edit ? pet.petData.edit.x : 0
-        y: pet.petData.edit ? pet.petData.edit.y : 0
-        width: pet.petData.edit ? pet.petData.edit.width : 0
-        height: pet.petData.edit ? pet.petData.edit.height : 0
-        editing: !!(pet.petData.edit || {}).focused
-        clip: true
-        RoFieldText {
-            id: editText
-            text: pet.petData.edit ? (pet.petData.edit.text || "") : ""
-            color: theme.ink
-            font.family: theme.fontFamily
-            font.pixelSize: 12
-            textFormat: Text.PlainText
-            renderType: Text.NativeRendering
-        }
-        Rectangle { x: editText.x + Math.min(editText.width, editText.implicitWidth); y: 2; width: 1; height: parent.height - 4; color: theme.ink; visible: pet.petData.edit ? pet.petData.edit.focused : false }
-    }
+    RoNameField { z: 7; edit: pet.petData.edit || ({}) }
 
     RoMenuSurface {
         id: commands

@@ -35,6 +35,7 @@ public:
     ~UIItemCollectionWnd() override = default;
 
     void OnDraw() override;
+    void OnProcess() override;
     void OnLBtnDown(int x, int y) override;
     void OnLBtnUp(int x, int y) override;
     void OnMouseMove(int x, int y) override;
@@ -48,6 +49,7 @@ private:
     RECT GetCloseButtonRect() const;
     void UpdateInteraction(int x, int y);
     void RefreshBitmaps();
+    void FitPreviewToClient();
 
     ITEM_INFO m_item;
     bool m_hasItem;

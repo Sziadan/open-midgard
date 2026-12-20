@@ -1,3 +1,4 @@
+#include "core/AnimationTiming.h"
 #include "View.h"
 
 #include "render/Prim.h"
@@ -22,7 +23,6 @@ constexpr float kWheelDistancePerNotch = -60.0f;
 // for longitude (shortest arc), latitude, and distance. The decompile copies
 // look-at from dest in one shot; we also damp m_cur.at with the same 0.1 so
 // the chase pivot eases when the player starts/stops (one damping constant).
-constexpr float kRefInterpolateViewFactor = 0.1f;
 constexpr float kNearPlane = 10.0f;
 constexpr float kGroundSubmitNearPlane = 80.0f;
 constexpr DWORD kHoverReuseMs = 33;
@@ -464,7 +464,6 @@ CView::CView()
       m_hoverCacheResolved(false),
       m_hoverCacheHasCell(false),
       m_isQuake(false),
-      m_quakeStepPending(false),
       m_quakeStartTick(0),
       m_quakeTime(0),
       m_sideQuake(0.0f),
@@ -760,12 +759,14 @@ void CView::ClampCameraState(CameraState* state) const
     state->longitude = ClampLongitude(state->longitude);
 }
 
-void CView::InterpolateViewInfo()
+void CView::InterpolateViewInfo(u32 now)
 {
     const double perfStartMs = IsMovePerfActive(m_world) ? QpcNowMs() : 0.0;
     const bool wrapLongitude = !m_constraints.lockLongitude
         && (!m_constraints.constrainLongitude || (m_constraints.maxLongitude - m_constraints.minLongitude) >= 360.0f);
 
+    const float blend = ro::animation::cameraBlend(now - m_lastViewTick);
+    m_lastViewTick = now;
     if (!m_initialized) {
         ClampCameraState(&m_dest);
         m_cur = m_dest;
@@ -790,7 +791,7 @@ void CView::InterpolateViewInfo()
     }
 
     // Ref applies the same 0.1 factor to longitude delta, latitude, and distance.
-    m_cur.longitude += deltaLongitude * kRefInterpolateViewFactor;
+    m_cur.longitude += deltaLongitude * blend;
     if (wrapLongitude) {
         WrapLongitude0To360InPlace(&m_cur.longitude);
     } else {
@@ -800,12 +801,12 @@ void CView::InterpolateViewInfo()
     if (g_session.m_isFixedCamera) {
         m_cur.at = m_dest.at;
     } else {
-        m_cur.at.x += (m_dest.at.x - m_cur.at.x) * kRefInterpolateViewFactor;
-        m_cur.at.y += (m_dest.at.y - m_cur.at.y) * kRefInterpolateViewFactor;
-        m_cur.at.z += (m_dest.at.z - m_cur.at.z) * kRefInterpolateViewFactor;
+        m_cur.at.x += (m_dest.at.x - m_cur.at.x) * blend;
+        m_cur.at.y += (m_dest.at.y - m_cur.at.y) * blend;
+        m_cur.at.z += (m_dest.at.z - m_cur.at.z) * blend;
     }
-    m_cur.latitude += (m_dest.latitude - m_cur.latitude) * kRefInterpolateViewFactor;
-    m_cur.distance += (m_dest.distance - m_cur.distance) * kRefInterpolateViewFactor;
+    m_cur.latitude += (m_dest.latitude - m_cur.latitude) * blend;
+    m_cur.distance += (m_dest.distance - m_cur.distance) * blend;
     ClampCameraState(&m_cur);
     if (perfStartMs != 0.0) {
         g_viewMovePerfStats.interpolateMs += QpcNowMs() - perfStartMs;
@@ -867,6 +868,7 @@ void CView::SetQuake(bool isQuake, int type, float sideQuake, float frontQuake, 
 {
     m_isQuake = isQuake;
     m_quakeStartTick = GetTickCount();
+    m_nextQuakeStep = 0;
     m_sideQuake = sideQuake;
     m_frontQuake = frontQuake;
     m_latitudeQuake = latitudeQuake;
@@ -891,17 +893,22 @@ void CView::ProcessQuake()
     if (!m_isQuake) {
         return;
     }
-    if (GetTickCount() >= m_quakeStartTick + m_quakeTime) {
+    const u32 elapsed = m_lastViewTick - m_quakeStartTick;
+    if (elapsed >= m_quakeTime) {
         m_isQuake = false;
         m_cur.at = m_dest.at;
         m_cur.distance = m_dest.distance;
         m_cur.latitude = m_dest.latitude;
         return;
     }
-    if (!m_quakeStepPending) {
-        return;
+    const u32 step = elapsed / ro::animation::tickMs;
+    if (step < m_nextQuakeStep) return;
+    if ((step - m_nextQuakeStep) % 2) {
+        m_sideQuake = -m_sideQuake;
+        m_frontQuake = -m_frontQuake;
+        m_latitudeQuake = -m_latitudeQuake;
     }
-    m_quakeStepPending = false;
+    m_nextQuakeStep = step + 1;
 
     // Ref snaps the look-at to the destination every view update, then adds
     // one shake sample. Doing the same here keeps the offset from stacking
@@ -923,8 +930,13 @@ void CView::ProcessQuake()
 
 void CView::OnCalcViewInfo()
 {
+    OnCalcViewInfoAt(GetTickCount());
+}
+
+void CView::OnCalcViewInfoAt(u32 now)
+{
     m_dest.at = ResolveTargetPosition();
-    InterpolateViewInfo();
+    InterpolateViewInfo(now);
     ProcessQuake();
     BuildViewMatrix();
     ++m_viewRevision;
@@ -951,7 +963,6 @@ void CView::OnCalcViewInfo()
 
 void CView::OnRender()
 {
-    m_quakeStepPending = true;
     if (!m_world || !m_world->m_ground) {
         return;
     }

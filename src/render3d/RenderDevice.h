@@ -1,6 +1,7 @@
 #pragma once
 
 #include <cstdint>
+#include <vector>
 
 #if RO_PLATFORM_WINDOWS
 #include <winsock2.h>
@@ -76,6 +77,12 @@ public:
         int pixelFormat, unsigned int* outSurfaceWidth, unsigned int* outSurfaceHeight) = 0;
     virtual bool UpdateTextureResource(CTexture* texture, int x, int y, int w, int h,
         const unsigned int* data, bool skipColorKey, int pitch) = 0;
+    // Complete static map uploads may supply the same packed mip chain that
+    // Vulkan would otherwise generate synchronously on the render thread.
+    virtual bool UpdateMapTextureResource(CTexture* texture, int w, int h, const unsigned* data,
+        bool skipColorKey, const std::vector<unsigned>&) {
+        return UpdateTextureResource(texture, 0, 0, w, h, data, skipColorKey, w * sizeof(unsigned));
+    }
     virtual bool GetQtUiRenderTargetInfo(QtUiRenderTargetInfo* outInfo) const = 0;
     virtual bool GetQtUiTextureTargetInfo(const CTexture* texture, QtUiRenderTargetInfo* outInfo) const = 0;
 };

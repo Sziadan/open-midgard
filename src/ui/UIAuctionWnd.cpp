@@ -122,6 +122,72 @@ void UIAuctionWnd::OnProcess()
     }
 }
 
+std::string UIAuctionWnd::StatusText(const CGameMode& mode) const
+{
+    const auto& search = mode.m_auctionSearch;
+    std::string status = m_status;
+    if (m_replyOverdue) status = "No auction reply yet. Re-enter the world to refresh.";
+    else if (search.awaitingReply || mode.m_auctionStaging.pendingIndex
+        || mode.m_auctionTransaction != CGameMode::AuctionTransaction::None) status = "Waiting for the auction server.";
+    else if (m_sell && mode.m_auctionStaging.stagedItemId) {
+        status = "Staged: " + g_ttemmgr.GetDisplayName(mode.m_auctionStaging.stagedItemId, true);
+    } else if (!m_sell && status.empty() && search.pages) {
+        status = "Page " + std::to_string(search.query.page) + " / " + std::to_string(search.pages);
+    }
+    return status;
+}
+
+#if RO_ENABLE_QT6_UI
+QVariantMap UIAuctionWnd::QtDisplayData()
+{
+    const auto* mode = g_modeMgr.GetCurrentGameMode();
+    if (!mode) return {};
+    const auto& search = mode->m_auctionSearch;
+    using Kind = CGameMode::AuctionSearchKind;
+    const auto kind = search.query.kind;
+    const Action tab = m_sell ? Action::Sell : kind == Kind::OwnSales ? Action::Sales
+                     : kind == Kind::OwnBids ? Action::Bids : Action::Browse;
+    QVariantList controls, fields, rows;
+    for (const auto& control : kControls) {
+        const auto action = control.action;
+        if (!IsVisible(action)) continue;
+        const auto& r = control.bounds;
+        const bool category = action >= Action::Armor && action <= Action::Etc;
+        const bool selected = action == tab || (category &&
+            static_cast<int>(action) - static_cast<int>(Action::Armor) == static_cast<int>(kind));
+        controls.append(QVariantMap{
+            {"x", int(r.left)}, {"y", int(r.top)}, {"w", int(r.right-r.left)}, {"h", int(r.bottom-r.top)},
+            {"label", QString::fromLatin1(control.label)}, {"pressed", action == m_pressed},
+            {"tab", action == Action::Browse || action == Action::Sales || action == Action::Bids || action == Action::Sell},
+            {"close", action == Action::Close}, {"selected", selected},
+            {"primary", action == Action::Search || action == Action::Bid || action == Action::Register}});
+    }
+    for (auto* edit : {m_query, m_price, m_startPrice, m_buyNow, m_hours}) {
+        if (!edit->m_show) continue;
+        fields.append(QVariantMap{{"x",edit->m_x-m_x},{"y",edit->m_y-m_y},{"w",edit->m_w},{"h",edit->m_h},
+            {"focused",g_windowMgr.m_editWindow == edit},{"text",QString::fromStdString(DisplayName(edit->GetText()))}});
+    }
+    if (m_sell) {
+        for (const auto* item : InventoryPage()) {
+            rows.append(QVariantMap{{"id",int(item->GetItemId())},{"identified",true},
+                {"name",QString::fromStdString(item->GetDisplayName())},{"amount",int(item->m_num)},
+                {"selected",item->m_itemIndex == m_inventoryIndex}});
+        }
+    } else {
+        for (size_t i = 0; i < std::min(search.rows.size(), kRows); ++i) {
+            const auto& row = search.rows[i];
+            rows.append(QVariantMap{{"id",int(row.itemId)},{"identified",row.identified},
+                {"name",QString::fromStdString(g_ttemmgr.GetDisplayName(row.itemId, row.identified))},
+                {"seller",QString::fromStdString(DisplayName(row.seller))},{"amount",int(row.amount)},
+                {"price",row.price},{"buyNow",row.buyNow},{"selected",row.auctionId == m_quote.auctionId}});
+        }
+    }
+    return {{"x",m_x},{"y",m_y},{"w",m_w},{"h",m_h},{"selling",m_sell},
+        {"controls",controls},{"fields",fields},{"rows",rows},{"rowTop",kRowTop},{"rowHeight",kRowHeight},
+        {"capacity",int(kRows)},{"waiting",search.awaitingReply},{"status",QString::fromStdString(StatusText(*mode))}};
+}
+#endif
+
 void UIAuctionWnd::OnDraw()
 {
     auto* mode = g_modeMgr.GetCurrentGameMode();
@@ -176,17 +242,7 @@ void UIAuctionWnd::OnDraw()
         }
         label({93,205,111,225}, "Bid");
     }
-    std::string status = m_status;
-    if (m_replyOverdue) status = "No auction reply yet. Re-enter the world to refresh.";
-    else if (search.awaitingReply || mode->m_auctionStaging.pendingIndex
-        || mode->m_auctionTransaction != CGameMode::AuctionTransaction::None) status = "Waiting for the auction server.";
-    else if (m_sell && mode->m_auctionStaging.stagedItemId) {
-        status = "Staged: " + g_ttemmgr.GetDisplayName(mode->m_auctionStaging.stagedItemId, true);
-    } else if (!m_sell && status.empty() && search.pages) {
-        status = "Page " + std::to_string(search.query.page) + " / " + std::to_string(search.pages);
-    }
-    label({8,232,472,255}, status);
-    // This window stays in the native overlay when the Qt runtime is active.
+    label({8,232,472,255}, StatusText(*mode));
     for (auto* edit : {m_query, m_price, m_startPrice, m_buyNow, m_hours}) {
         edit->DrawNativeToHdc(dc);
     }

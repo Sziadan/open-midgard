@@ -80,13 +80,15 @@ RoFrame {
             valueText: (panel.info.sp || 0) + " / " + (panel.info.maxSp || 0)
         }
         Repeater {
-            model: [
+            id: experienceRows
+            readonly property var entries: [
                 { label: "Base Lv. " + (panel.info.level || 0), value: panel.info.expPercent || 0, ink: theme.experience },
                 { label: "Job Lv. " + (panel.info.jobLevel || 0), value: panel.info.jobExpPercent || 0, ink: theme.jobExperience }
             ]
+            model: entries.length
             delegate: Item {
                 required property int index
-                required property var modelData
+                readonly property var modelData: experienceRows.entries[index] ?? ({})
                 x: 12; y: 118 + index * 22; width: 208; height: 19
                 RoLabel {
                     text: modelData.label

@@ -90,7 +90,9 @@ void CheckTipWindowUi(QGuiApplication& app,QQuickView& view,QtUiState* state,
     Require(tip->m_x==blankX+5 && tip->m_y==blankY+5,"source Tip blank-frame hit did not drag outside titlebar");
     SetRuntimeUiScalePercent(125);capture("tip-125",true);
     POINT wheelPoint{UiScaleLogicalToRawCoordinate(viewer->m_x + 60), UiScaleLogicalToRawCoordinate(viewer->m_y + 20)};
+#if RO_PLATFORM_WINDOWS
     Require(ClientToScreen(g_hMainWnd, &wheelPoint) != FALSE, "Tip wheel screen coordinates unavailable");
+#endif
     const int beforeWheel = viewer->GetOffset();
     WindowProc(g_hMainWnd, WM_MOUSEWHEEL, MAKEWPARAM(0, WHEEL_DELTA),
         MAKELPARAM(wheelPoint.x, wheelPoint.y));

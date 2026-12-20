@@ -1,4 +1,5 @@
 #include "res/CharacterReadAhead.h"
+#include "UIFrontEdit.h"
 #include "UIMakeCharWnd.h"
 #include "MakeCharLayout.h"
 
@@ -997,7 +998,7 @@ void UIMakeCharWnd::OnCreate(int cx, int cy)
         Create(576, 342);
 
         // Name edit at Ref position (62, 244)
-        m_nameEditCtrl = new UIEditCtrl();
+        m_nameEditCtrl = new UIFrontEdit();
         m_nameEditCtrl->Create(100, 18);
         m_nameEditCtrl->m_maxchar = 24;
         m_nameEditCtrl->SetFrameColor(242, 242, 242);
@@ -1076,12 +1077,10 @@ void UIMakeCharWnd::OnProcess()
     if (m_lastPreviewAdvanceTick == 0) {
         m_lastPreviewAdvanceTick = now;
     }
-    if (now - m_lastPreviewAdvanceTick >= kPreviewFrameIntervalMs) {
-        ++m_preview.curAction;
-        if (m_preview.curAction >= m_preview.baseAction + 8) {
-            m_preview.curAction = m_preview.baseAction;
-        }
-        m_lastPreviewAdvanceTick = now;
+    const DWORD steps = (now - m_lastPreviewAdvanceTick) / kPreviewFrameIntervalMs;
+    if (steps) {
+        m_preview.curAction = m_preview.baseAction + (m_preview.curAction - m_preview.baseAction + steps) % 8;
+        m_lastPreviewAdvanceTick += steps * kPreviewFrameIntervalMs;
         previewFrameChanged = true;
     }
     ++m_stateCnt;

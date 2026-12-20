@@ -119,12 +119,13 @@ u32 CGameMode::GetSourceChatTick() const
 
 u16 CGameMode::GetSourceChatLanguageId() const
 {
-    u16 language=0;
-    if(m_sourceChatInputServices && m_sourceChatInputServices->languageId)language=m_sourceChatInputServices->languageId();
-#if RO_PLATFORM_WINDOWS
-    else language=static_cast<u16>(reinterpret_cast<std::uintptr_t>(GetKeyboardLayout(0)));
+    if (m_sourceChatInputServices && m_sourceChatInputServices->languageId)
+        return m_sourceChatInputServices->languageId();
+#if RO_ENABLE_QT6_UI
+    return ro::desktop::InputLanguage();
+#else
+    return static_cast<u16>(reinterpret_cast<std::uintptr_t>(GetKeyboardLayout(0)));
 #endif
-    return language;
 }
 
 std::string CGameMode::GetSourceChatCharset() const

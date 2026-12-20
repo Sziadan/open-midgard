@@ -5,12 +5,14 @@ Item {
     RoTheme { id: theme }
     property var titleItems: []
     property var passwordData: ({})
-    Repeater {
-        model: entries.titleItems
+    RoRowRepeater {
+        id: roomTitles
+        sourceRows: entries.titleItems || []
         delegate: Item {
             parent: entries.parent
-            required property var modelData
+            required property int rowIndex
             required property int index
+            readonly property var modelData: roomTitles.rows[rowIndex] ?? ({})
             objectName: "sourceChatRoomWorldTitle"+index
             x: modelData.x; y: modelData.y; width: modelData.width; height: modelData.height
             z: modelData.layer; visible: modelData.visible; clip: true
@@ -37,6 +39,7 @@ Item {
             text: entries.passwordData.prompt || ""; color: theme.ink; font.pixelSize: 12; font.family: theme.fontFamily; textFormat: Text.PlainText
         }
         RoField {
+            editing: !!entries.passwordData.focused
             x: 15; y: 22; width: 90; height: 16; clip: true
             RoFieldText {
                 objectName: "sourceChatRoomPasswordMask"

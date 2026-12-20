@@ -15,9 +15,12 @@ Item {
         scale: forms.parent.scale; transformOrigin: Item.TopLeft
         z: 100+(forms.menu.layer || 0); visible: forms.menu.visible || false
         Repeater {
-            model: forms.menu.rows || []
+            id: menuRows
+            readonly property var entries: forms.menu.rows || []
+            model: entries.length
             delegate: RoMenuRow {
-                required property var modelData; required property int index
+                required property int index
+                readonly property var modelData: menuRows.entries[index] ?? ({})
                 x: forms.menu.padding === undefined ? theme.menuPadding : forms.menu.padding
                 y: x + index * height
                 width: actorMenu.width - 2*x
@@ -64,9 +67,10 @@ Item {
                 text: field.value
                 color: field.editing && field.selected ? theme.selectionText : theme.ink
             }
-            Rectangle {
+            RoCaret {
                 objectName: field.objectName + "Caret"
-                visible: field.editing
+                active: field.editing
+                value: content.text
                 x: content.x + content.width + 1
                 anchors.verticalCenter: parent.verticalCenter
                 width: 1; height: 15; color: theme.ink
@@ -222,10 +226,12 @@ Item {
                 readonly property int popupShown: (form.modelData.popupRows || []).length
                 readonly property bool scrollable: popupCount > popupShown
                 Repeater {
-                    model: form.modelData.popupRows
+                    id: popupRows
+                    readonly property var entries: form.modelData.popupRows || []
+                    model: entries.length
                     delegate: RoMenuRow {
-                        required property var modelData
                         required property int index
+                        readonly property var modelData: popupRows.entries[index] ?? ""
                         x: 1; y: index * 16
                         width: popup.width - 2 - (popup.scrollable ? 12 : 0)
                         height: 16

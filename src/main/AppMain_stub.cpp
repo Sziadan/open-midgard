@@ -1,4 +1,9 @@
 #include "WinMain.h"
+#include "ClientPreferences.h"
+#include "ClientStartup.h"
+#include "PosixCrashReport.h"
+#include "world/Gr2Monster.h"
+#include "qtui/QtDesktopDialogs.h"
 
 #include "DebugLog.h"
 #include "audio/Audio.h"
@@ -13,17 +18,21 @@
 #include "lua/LuaBridge.h"
 #include "network/Connection.h"
 #include "qtui/QtPlatformWindow.h"
+#include "qtui/QtPointerMessages.h"
 #include "qtui/QtUiRuntime.h"
+#include "ui/UiScale.h"
 #include "render/Prim.h"
 #include "render/Renderer.h"
 #include "render3d/GraphicsSettings.h"
 #include "render3d/RenderDevice.h"
+#include "render3d/QtVulkanShutdown.h"
 #include "res/ActRes.h"
 #include "res/Bitmap.h"
 #include "res/EzEffectRes.h"
 #include "res/GndRes.h"
 #include "res/ImfRes.h"
 #include "res/ModelRes.h"
+#include "res/MapScale.h"
 #include "res/PaletteRes.h"
 #include "res/Sprite.h"
 #include "res/WorldRes.h"
@@ -55,13 +64,6 @@
 
 namespace {
 
-constexpr unsigned int WM_MOUSEMOVE = 0x0200u;
-constexpr unsigned int WM_LBUTTONDOWN = 0x0201u;
-constexpr unsigned int WM_LBUTTONUP = 0x0202u;
-constexpr unsigned int WM_LBUTTONDBLCLK = 0x0203u;
-constexpr unsigned int WM_RBUTTONDOWN = 0x0204u;
-constexpr unsigned int WM_RBUTTONUP = 0x0205u;
-constexpr unsigned int WM_MOUSEWHEEL = 0x020Au;
 constexpr unsigned int WM_CHAR = 0x0102u;
 constexpr unsigned int WM_KEYDOWN = 0x0100u;
 constexpr unsigned int WM_SYSKEYDOWN = 0x0104u;
@@ -70,11 +72,6 @@ constexpr unsigned int WM_CLOSE = 0x0010u;
 
 constexpr std::uintptr_t WA_INACTIVE = 0u;
 
-RenderBackendType g_activeRenderBackend = RenderBackendType::LegacyDirect3D7;
-std::string g_windowTitleStatusSuffix;
-int g_windowTitleFps = -1;
-DWORD g_windowTitleFpsTick = 0;
-unsigned int g_windowTitleFrameCount = 0;
 std::vector<std::string> g_launchArguments;
 
 int GetLParamX(LPARAM lParam)
@@ -184,15 +181,15 @@ std::filesystem::path ResolveRuntimeRoot()
 {
     std::vector<std::filesystem::path> candidates;
 
-#ifdef RO_DEV_DEPLOY_DIR
-    AppendSearchCandidates(&candidates, std::filesystem::path(RO_DEV_DEPLOY_DIR));
-#endif
-
     if (const char* overrideRoot = std::getenv("OPEN_MIDGARD_DATA_DIR")) {
         if (*overrideRoot) {
             AppendSearchCandidates(&candidates, std::filesystem::path(overrideRoot));
         }
     }
+
+#ifdef RO_DEV_DEPLOY_DIR
+    AppendSearchCandidates(&candidates, std::filesystem::path(RO_DEV_DEPLOY_DIR));
+#endif
 
     std::error_code ec;
     AppendSearchCandidates(&candidates, std::filesystem::current_path(ec));
@@ -235,98 +232,6 @@ WindowMode GetStartupWindowMode()
     return GetEffectiveWindowModeForBackend(GetRequestedRenderBackend(), GetCachedGraphicsSettings().windowMode);
 }
 
-void ApplyMainWindowTitle()
-{
-    if (!g_hMainWnd) {
-        return;
-    }
-
-    std::string title = WINDOW_NAME;
-    if (!g_windowTitleStatusSuffix.empty()) {
-        title += " - ";
-        title += g_windowTitleStatusSuffix;
-    }
-    title += " [";
-    title += GetRenderBackendName(g_activeRenderBackend);
-    title += "]";
-    if (g_windowTitleFps >= 0) {
-        char fpsText[32] = {};
-        std::snprintf(fpsText, sizeof(fpsText), " - %d FPS", g_windowTitleFps);
-        title += fpsText;
-    }
-    RoQtSetWindowTitle(g_hMainWnd, title.c_str());
-}
-
-bool InitClientSystems()
-{
-    g_resMgr.RegisterType("gat", "", new C3dAttr());
-    g_resMgr.RegisterType("gnd", "", new CGndRes());
-    g_resMgr.RegisterType("bmp", "", new CBitmapRes());
-    g_resMgr.RegisterType("jpg", "", new CBitmapRes());
-    g_resMgr.RegisterType("jpeg", "", new CBitmapRes());
-    g_resMgr.RegisterType("tga", "", new CBitmapRes());
-    g_resMgr.RegisterType("rsm", "", new C3dModelRes());
-    g_resMgr.RegisterType("spr", "data\\sprite\\", new CSprRes());
-    g_resMgr.RegisterType("act", "data\\sprite\\", new CActRes());
-    g_resMgr.RegisterType("str", "data\\texture\\effect\\", new CEZeffectRes());
-    g_resMgr.RegisterType("pal", "", new CPaletteRes());
-    g_resMgr.RegisterType("imf", "", new CImfRes());
-    g_resMgr.RegisterType("rsw", "", new C3dWorldRes());
-    g_resMgr.RegisterType("wav", "data\\wav\\", new CWave());
-
-    if (!CAudio::GetInstance()->Init()) {
-        return false;
-    }
-    ApplySavedAudioSettings();
-
-    if (!g_windowMgr.Init()) {
-        std::fputs("UI system initialization failed.\n", stderr);
-        return false;
-    }
-
-    if (!g_buabridge.Initialize()) {
-        std::fputs("Lua runtime initialization failed.\n", stderr);
-        return false;
-    }
-
-    const char* const kBootstrapLuaScripts[] = {
-        "lua files\\datainfo\\enumvar.lub",
-        "lua files\\datainfo\\weapontable.lub",
-        "lua files\\admin\\pcidentity.lub",
-        "lua files\\admin\\pcjobname.lub",
-        "lua files\\datainfo\\pcjobnamegender.lub",
-        "lua files\\datainfo\\jobname.lub",
-    };
-    for (const char* scriptPath : kBootstrapLuaScripts) {
-        if (!g_buabridge.LoadRagnarokScriptOnce(scriptPath)) {
-            DbgError("[Lua] Bootstrap preload failed for '%s': %s\n",
-                scriptPath,
-                g_buabridge.GetLastError().c_str());
-        }
-    }
-
-    DbgLog("[Render] Requested backend is '%s'.\n", GetRenderBackendName(GetRequestedRenderBackend()));
-
-    RenderBackendBootstrapResult renderBootstrap{};
-    if (!GetRenderDevice().Initialize(g_hMainWnd, &renderBootstrap)) {
-        std::fputs("3D device initialization failed. The game will exit.\n", stderr);
-        return false;
-    }
-
-    g_activeRenderBackend = renderBootstrap.backend;
-    DbgLog("[Render] Active backend confirmed as '%s'.\n", GetRenderBackendName(g_activeRenderBackend));
-    g_windowTitleFps = -1;
-    g_windowTitleFpsTick = 0;
-    g_windowTitleFrameCount = 0;
-    RefreshMainWindowTitle();
-
-    GetRenderDevice().RefreshRenderSize();
-    g_renderer.Init();
-    g_renderer.SetSize(GetRenderDevice().GetRenderWidth(), GetRenderDevice().GetRenderHeight());
-    InitializeQtUiRuntime(g_hMainWnd);
-    return true;
-}
-
 } // namespace
 
 void ErrorMsg(const char* msg)
@@ -334,6 +239,7 @@ void ErrorMsg(const char* msg)
     if (msg && *msg) {
         std::fputs(msg, stderr);
         std::fputc('\n', stderr);
+        ro::desktop::Error(msg);
     }
 }
 
@@ -362,11 +268,12 @@ int g_readFolderFirst = 0;
 bool InitApp(HINSTANCE, int)
 {
     ApplyConfiguredWindowSize();
-    const bool fullscreen = GetStartupWindowMode() == WindowMode::Fullscreen;
+    const bool fullscreen = GetStartupWindowMode() != WindowMode::Windowed;
     if (!RoQtCreateMainWindow(WINDOW_NAME, WINDOW_WIDTH, WINDOW_HEIGHT, fullscreen, WindowProc, &g_hMainWnd)) {
         return false;
     }
 
+    ro::desktop::InitializeLanguage();
     RoQtShowWindow(g_hMainWnd);
     const std::string cwd = std::filesystem::current_path().string();
     std::snprintf(g_baseDir3, sizeof(g_baseDir3), "%s", cwd.c_str());
@@ -379,6 +286,7 @@ int ReadRegistry()
 {
     EnsureOpenMidgardIniDefaults();
     ConfigureDebugLoggingFromIni();
+    ro::LoadClientPreferences();
     ApplyConfiguredWindowSize();
     (void)GetConfiguredRenderBackend();
     return 1;
@@ -386,15 +294,19 @@ int ReadRegistry()
 
 LRESULT CALLBACK WindowProc(HWND, UINT msg, WPARAM wParam, LPARAM lParam)
 {
+    // Native UI uses logical coordinates. The world and Qt scene use raw pixels.
+    const int x = GetLParamX(lParam);
+    const int y = GetLParamY(lParam);
     switch (msg)
     {
     case WM_MOUSEMOVE:
     case WM_LBUTTONDOWN:
     case WM_LBUTTONUP:
+    case WM_LBUTTONDBLCLK:
     case WM_RBUTTONDOWN:
     case WM_RBUTTONUP:
     case WM_MOUSEWHEEL:
-        UpdateModeCursorClientPos(GetLParamX(lParam), GetLParamY(lParam));
+        UpdateModeCursorClientPos(x, y);
         break;
     default:
         break;
@@ -415,87 +327,32 @@ LRESULT CALLBACK WindowProc(HWND, UINT msg, WPARAM wParam, LPARAM lParam)
         return 0;
 
     case WM_LBUTTONDOWN:
-    {
-        const int x = GetLParamX(lParam);
-        const int y = GetLParamY(lParam);
-        const bool uiHit = g_windowMgr.HasWindowAtPoint(x, y);
-        UpdateModeCursorClientPos(x, y);
-        g_windowMgr.OnLBtnDown(x, y);
-        if (!uiHit) {
-            g_modeMgr.SendMsg(CGameMode::GameMsg_LButtonDown, x, y);
-        }
+        ro::DispatchClientPointer(ro::PointerAction::LeftDown, x, y);
         return 0;
-    }
 
     case WM_LBUTTONUP:
-    {
-        const int x = GetLParamX(lParam);
-        const int y = GetLParamY(lParam);
-        const bool uiCaptured = (g_windowMgr.m_captureWindow != nullptr);
-        const bool uiHit = g_windowMgr.HasWindowAtPoint(x, y);
-        UpdateModeCursorClientPos(x, y);
-        g_windowMgr.OnLBtnUp(x, y);
-        if (!uiCaptured && !uiHit) {
-            g_modeMgr.SendMsg(CGameMode::GameMsg_LButtonUp, x, y);
-        }
+        ro::DispatchClientPointer(ro::PointerAction::LeftUp, x, y);
         return 0;
-    }
 
     case WM_LBUTTONDBLCLK:
-        g_windowMgr.OnLBtnDblClk(GetLParamX(lParam), GetLParamY(lParam));
+        ro::DispatchClientPointer(ro::PointerAction::DoubleClick, x, y);
         return 0;
 
     case WM_RBUTTONDOWN:
-    {
-        const int x = GetLParamX(lParam);
-        const int y = GetLParamY(lParam);
-        UpdateModeCursorClientPos(x, y);
-        const bool uiHit = g_windowMgr.HasWindowAtPoint(x, y);
-        g_windowMgr.OnRBtnDown(x, y);
-        if (!uiHit) {
-            g_modeMgr.SendMsg(CGameMode::GameMsg_RButtonDown, x, y);
-        }
+        ro::DispatchClientPointer(ro::PointerAction::RightDown, x, y);
         return 0;
-    }
 
     case WM_RBUTTONUP:
-    {
-        const int x = GetLParamX(lParam);
-        const int y = GetLParamY(lParam);
-        UpdateModeCursorClientPos(x, y);
-        const bool uiHit = g_windowMgr.HasWindowAtPoint(x, y);
-        const bool captured = g_windowMgr.m_captureWindow != nullptr;
-        g_windowMgr.OnRBtnUp(x, y);
-        if (!captured && !uiHit) {
-            g_modeMgr.SendMsg(CGameMode::GameMsg_RButtonUp, x, y);
-        }
+        ro::DispatchClientPointer(ro::PointerAction::RightUp, x, y);
         return 0;
-    }
 
     case WM_MOUSEMOVE:
-    {
-        const int x = GetLParamX(lParam);
-        const int y = GetLParamY(lParam);
-        const bool uiCaptured = (g_windowMgr.m_captureWindow != nullptr);
-        UpdateModeCursorClientPos(x, y);
-        g_windowMgr.OnMouseMove(x, y);
-        if (!uiCaptured && !g_windowMgr.HasWindowAtPoint(x, y)) {
-            g_modeMgr.SendMsg(CGameMode::GameMsg_MouseMove, x, y);
-        }
+        ro::DispatchClientPointer(ro::PointerAction::Move, x, y);
         return 0;
-    }
 
     case WM_MOUSEWHEEL:
-    {
-        const int x = GetLParamX(lParam);
-        const int y = GetLParamY(lParam);
-        const int delta = GetWheelDeltaWParam(wParam);
-        UpdateModeCursorClientPos(x, y);
-        if (!g_windowMgr.OnWheel(x, y, delta)) {
-            g_modeMgr.SendMsg(CGameMode::GameMsg_MouseWheel, delta, 0);
-        }
+        ro::DispatchClientPointer(ro::PointerAction::Wheel, x, y, GetWheelDeltaWParam(wParam));
         return 0;
-    }
 
     case WM_CHAR:
         g_windowMgr.OnChar(static_cast<char>(wParam));
@@ -528,41 +385,6 @@ void SetWindowActiveMode(int active)
 bool GetWindowActiveMode()
 {
     return g_isAppActive;
-}
-
-void RefreshMainWindowTitle(const char* status)
-{
-    if (status && *status) {
-        g_windowTitleStatusSuffix = status;
-    } else {
-        g_windowTitleStatusSuffix.clear();
-    }
-    ApplyMainWindowTitle();
-}
-
-void RecordMainWindowFrame()
-{
-    const DWORD now = GetTickCount();
-    if (g_windowTitleFpsTick == 0) {
-        g_windowTitleFpsTick = now;
-        g_windowTitleFrameCount = 0;
-    }
-
-    ++g_windowTitleFrameCount;
-    const DWORD elapsed = now - g_windowTitleFpsTick;
-    if (elapsed < 1000) {
-        return;
-    }
-
-    g_windowTitleFps = static_cast<int>((static_cast<unsigned long long>(g_windowTitleFrameCount) * 1000ull + (elapsed / 2ull)) / elapsed);
-    g_windowTitleFpsTick = now;
-    g_windowTitleFrameCount = 0;
-    ApplyMainWindowTitle();
-}
-
-RenderBackendType GetActiveRenderBackend()
-{
-    return g_activeRenderBackend;
 }
 
 bool RelaunchCurrentApplication()
@@ -626,6 +448,7 @@ bool SearchProcessInNT()
 }
 
 #if !defined(RO_APP_MAIN_LIBRARY)
+
 int main(int argc, char** argv)
 {
 #if RO_PLATFORM_MACOS
@@ -650,7 +473,7 @@ int main(int argc, char** argv)
         return instance.supportedExtensions().contains("VK_EXT_metal_surface") ? 0 : 1;
     }
 #endif
-#if RO_PLATFORM_LINUX && RO_ENABLE_QT6_UI
+#if RO_ENABLE_QT6_UI
     if (argc == 2 && std::strcmp(argv[1], "--check-qt-package") == 0)
         return CheckQtPackage();
 #endif
@@ -662,8 +485,13 @@ int main(int argc, char** argv)
         }
     }
 
-    ApplyRuntimeRoot(ResolveRuntimeRoot());
+    bool benchmark = false;
+#if RO_ENABLE_QT6_UI
+    benchmark = argc == 2 && std::strcmp(argv[1], "--benchmark-prontera") == 0;
+#endif
+    ApplyRuntimeRoot(benchmark ? std::filesystem::current_path() : ResolveRuntimeRoot());
 
+    ro::crash::Install();
     ResetTimer();
     CreateTrigonometricTable();
     DebugLogBatch logBatch;
@@ -674,38 +502,69 @@ int main(int argc, char** argv)
     }
 
     if (!CDllMgr::LoadAll()) {
-        std::fputs(CDllMgr::GetLastLoadReport().c_str(), stderr);
+        ErrorMsg(CDllMgr::GetLastLoadReport().c_str());
     } else if (!CDllMgr::GetLastLoadReport().empty()) {
         DbgLog("%s", CDllMgr::GetLastLoadReport().c_str());
     }
 
-    g_fileMgr.AddPak("data.grf");
-    g_fileMgr.AddPak("data_hp.grf");
-    g_fileMgr.AddPak("event.grf");
-    g_fileMgr.AddPak("fdata.grf");
+    ro::RegisterClientArchives(std::find(g_launchArguments.begin(), g_launchArguments.end(), "/pc") != g_launchArguments.end());
 
     if (!CConnection::Startup()) {
+        ErrorMsg("Network initialization failed.");
         return 1;
     }
 
-    if (!InitClientSystems()) {
+    if (!ro::InitClientSystems()) {
         CConnection::Cleanup();
         return 1;
     }
 
     InitTimer(60);
     RoQtFocusWindow(g_hMainWnd);
-    g_modeMgr.Run(0, "");
+    int result = 0;
+#if RO_ENABLE_QT6_UI
+    if (benchmark) {
+        if (!ro::RunPronteraBenchmark()) result = 1;
+    } else
+#endif
+    {
+        PreloadGr2Monsters();
+        if (std::getenv("RO_HEAL_PREVIEW_OUT")) {
+            extern void RunHealRenderPreview();
+            RunHealRenderPreview();
+        } else {
+            g_modeMgr.Run(0, "");
+        }
+    }
 
+    const auto shutdownStart = GetTickCount();
+    auto previous = shutdownStart;
+    auto completed = [&](const char* stage) {
+        const auto now = GetTickCount();
+        DbgAlways("[Shutdown] %s took %u ms, elapsed %u ms\n", stage,
+            static_cast<unsigned>(now - previous), static_cast<unsigned>(now - shutdownStart));
+        previous = now;
+    };
+    DbgAlways("[Shutdown] Main loop stopped\n");
     CConnection::Cleanup();
     g_windowMgr.Reset();
+    if (!benchmark && !std::getenv("RO_HEAL_PREVIEW_OUT")) ro::SaveClientPreferences();
+    ClearGr2Monsters();
     g_buabridge.Shutdown();
+    completed("Network, windows and Lua");
     GetRenderDevice().Shutdown();
+    completed("Renderer");
     ShutdownQtUiRuntime();
+    completed("Qt overlay");
     CAudio::GetInstance()->Shutdown();
-    // Qt owns the surface, so avoid calling GetRenderDevice().Shutdown();
+    completed("Audio");
     RoQtDestroyMainWindow(g_hMainWnd);
     g_hMainWnd = nullptr;
-    return 0;
+    completed("Native window");
+    FinishQtVulkanShutdown();
+    completed("Shared Vulkan device and instance");
+    ro::maptex::FinishCache();
+    completed("Map cache");
+    return result;
 }
 #endif

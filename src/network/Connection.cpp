@@ -11,6 +11,7 @@
 
 #if !RO_PLATFORM_WINDOWS
 #include <fcntl.h>
+#include <netinet/tcp.h>
 #endif
 
 #if RO_PLATFORM_WINDOWS
@@ -302,6 +303,14 @@ bool CConnection::Connect(const char* ip, int port)
     m_socket = socket(AF_INET, SOCK_STREAM, IPPROTO_TCP);
     if (m_socket == INVALID_SOCKET) {
         return fail("socket() failed", GetLastSocketErrorCode());
+    }
+
+    // Small gameplay messages, including the first time sync, should not
+    // wait for an earlier TCP acknowledgement. Keep the socket on failure.
+    const int noDelay = 1;
+    if (setsockopt(m_socket, IPPROTO_TCP, TCP_NODELAY,
+            reinterpret_cast<const char*>(&noDelay), sizeof(noDelay)) != 0) {
+        DbgLog("[Net] TCP_NODELAY unavailable error=%d\n", GetLastSocketErrorCode());
     }
 
     m_addr.sin_family = AF_INET;

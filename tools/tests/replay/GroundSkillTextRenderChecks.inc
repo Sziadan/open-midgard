@@ -58,6 +58,8 @@
                 Require(window->m_trans == 254, "frame alpha did not advance by one after 16 ms");
                 draw(captureTick + 32);
                 Require(window->m_trans == 252, "frame alpha did not apply elapsed time at each source draw");
+                draw(captureTick + 32);
+                Require(window->m_trans == 252, "repeat draw advanced opacity twice");
                 draw(captureTick + 6400);
                 Require(window->m_trans == 128, "frame alpha did not clamp to the drag target");
                 const auto blended = [](unsigned source) {

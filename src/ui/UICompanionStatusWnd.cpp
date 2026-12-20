@@ -1,3 +1,4 @@
+#include "CompanionNameEdit.h"
 #include "UICompanionStatusWnd.h"
 #include "UiSkin.h"
 
@@ -81,26 +82,6 @@ std::string PromptText(int id, const char* fallback)
     return text;
 }
 
-class CompanionNameEdit final : public UIEditCtrl {
-public:
-    void OnChar(char c) override
-    {
-        if (c != '\b') {
-            UIEditCtrl::OnChar(c);
-        } else if (!m_text.empty()) {
-            const int codePage = ro::SelectedSourceTextCodePage();
-            do {
-                m_text.pop_back();
-            } while (!m_text.empty() && !ro::DecodeSourceText(m_text, codePage));
-            Invalidate();
-        }
-    }
-
-    void OnKeyDown(int key) override
-    {
-        if (key == VK_BACK) OnChar('\b');
-    }
-};
 
 } // namespace
 
@@ -127,7 +108,7 @@ UICompanionStatusWnd::UICompanionStatusWnd(int windowId)
         addAction(kHomunculusSkills, "btn_skill", 232, 44, "Skills");
         addAction(kFeed, "btn_feed", 210, 155, "Feed");
         addAction(kRename, "btn_rewrite", 232, 21, "Rename");
-        m_nameEdit = new CompanionNameEdit;
+        m_nameEdit = new UICompanionNameEdit;
         m_nameEdit->Create(80, 16);
         m_nameEdit->Move(135, 24);
         m_nameEdit->m_maxchar = 50;
@@ -168,8 +149,8 @@ void UICompanionStatusWnd::RefreshReceivedName()
 UICompanionStatusWnd::Display UICompanionStatusWnd::GetDisplay() const
 {
     Display display;
-    const auto addText = [&](int x, int y, int width, std::string value, bool rightAligned = false) {
-        display.text.push_back({x, y, width, std::move(value), rightAligned});
+    const auto addText = [&](int x, int y, int width, std::string value, bool rightAligned = false, Text::Role role = Text::Role::Body) {
+        display.text.push_back({x, y, width, std::move(value), rightAligned, role});
     };
     const auto addGauge = [&](int x, int y, int width, int height, int value, int maxValue, COLORREF color) {
         const int filled = maxValue > 0
@@ -189,11 +170,11 @@ UICompanionStatusWnd::Display UICompanionStatusWnd::GetDisplay() const
     };
     for (std::size_t i = 0; i < labels.size(); ++i) {
         const int y = 24 + static_cast<int>(i) * 18;
-        addText(8, y, 34, labels[i]);
-        addText(43, y, 44, std::to_string(values[i]), true);
+        addText(8, y, 34, labels[i], false, Text::Role::Stat);
+        addText(43, y, 44, std::to_string(values[i]), true, Text::Role::Value);
     }
 
-    addText(5, 2, 246, homunculusWindow ? "Homunculus" : MercenaryTitle(mercenary.job));
+    addText(5, 2, 246, homunculusWindow ? "Homunculus" : MercenaryTitle(mercenary.job), false, Text::Role::Title);
     addText(100, 24, 34, "Name");
     if (!GetNameEdit())
         addText(135, 24, 137, DisplayName(homunculusWindow ? homunculus.name : mercenary.name));

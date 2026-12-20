@@ -1,3 +1,4 @@
+#include "render3d/TextureCopy.h"
 #include "MapScale.h"
 #include "MapPixelCache.h"
 #include "../DebugLog.h"
@@ -884,14 +885,7 @@ void CTexture::SetCoverageMask(const unsigned int* pixels, int width, int height
     m_maskWidth = width;
     m_maskHeight = height;
     const size_t count = static_cast<size_t>(width) * height;
-    m_coverageMask.resize((count + 31) / 32);
-    for (size_t start = 0; start < count; start += 32) {
-        const size_t bits = (std::min)(size_t{32}, count - start);
-        unsigned word = 0;
-        for (size_t bit = 0; bit < bits; ++bit)
-            word |= static_cast<unsigned>((pixels[start + bit] >> 24) >= threshold) << bit;
-        m_coverageMask[start / 32] = word;
-    }
+    ro::texture::buildCoverage(m_coverageMask, pixels, count, threshold);
 }
 
 bool CTexture::CoversUV(float u, float v) const {
@@ -973,9 +967,12 @@ void CTexture::ClearSurface(RECT* r, unsigned int col) { CSurface::ClearSurface(
 void CTexture::DrawSurface(int x, int y, int w, int h, unsigned int flags) { CSurface::DrawSurface(x, y, w, h, flags); }
 void CTexture::DrawSurfaceStretch(int x, int y, int w, int h) { CSurface::DrawSurfaceStretch(x, y, w, h); }
 static void UploadPixels(CTexture& tex, int scaledX, int scaledY, int scaledW, int scaledH,
-    const unsigned int* uploadData, bool b, int uploadPitch)
+    const unsigned int* uploadData, bool b, int uploadPitch, const std::vector<unsigned>* mips = nullptr)
 {
-    if (!GetRenderDevice().UpdateTextureResource(&tex, scaledX, scaledY, scaledW, scaledH, uploadData, b, uploadPitch)) {
+    const bool uploaded = mips && !mips->empty()
+        ? GetRenderDevice().UpdateMapTextureResource(&tex, scaledW, scaledH, uploadData, b, *mips)
+        : GetRenderDevice().UpdateTextureResource(&tex, scaledX, scaledY, scaledW, scaledH, uploadData, b, uploadPitch);
+    if (!uploaded) {
         return;
     }
     const unsigned int contentRight = static_cast<unsigned int>((std::max)(0, scaledX + scaledW));
@@ -1024,10 +1021,40 @@ void FilterBillboard(Prepared& job, int width, int height, bool foreground)
     job.filterMs = std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - start).count();
 }
 
-Result PrepareLightmap(const Pixels& pixels, int edge, unsigned factor)
+// Keep derived terrain data out of the texture cache's eviction budget.
+static Cache* activeTerrain = nullptr;
+static Cache& TerrainCache()
 {
-    // Same bilinear path and color-key handling as CTexture::Update.
-    return ScaledPixels(pixels.data(), edge, edge, edge * 4, factor, "__lightmap_atlas_", true);
+    static Cache cache(GetOpenMidgardIniPath().parent_path() / "cache" / "terrain",
+                       32u << 20, 16u << 20, true, 4);
+    return cache;
+}
+
+bool GroundColor(const unsigned char* data, unsigned length, unsigned& color, Hit& hit,
+                 const std::function<bool(unsigned&)>& decode)
+{
+    const Key key{Key::sample, length, 0, 0, 0, 0};
+    hit = Hit::Miss;
+    if (!key.valid()) return decode(color);
+    Pixels source(key.input(), 0);
+    std::memcpy(source.data(), data, length);
+    auto result = TerrainCache().get(key, source, hit, [&]() -> Result {
+        if (!decode(color)) return {};
+        return std::make_shared<Pixels>(1, color);
+    });
+    if (!result) return false;
+    color = result->front();
+    return true;
+}
+
+Result PrepareLightmap(const Pixels& pixels, int edge, unsigned factor, Hit& hit)
+{
+    // Atlas scaling is always bilinear. Rebuild the per-cell metadata from
+    // the map and reuse only identical, losslessly stored atlas pixels.
+    const Key key{Key::lightmap, unsigned(edge), unsigned(edge), factor, 0, 0};
+    return TerrainCache().get(key, pixels, hit, [&] {
+        return ScaledPixels(pixels.data(), edge, edge, edge * 4, factor, "__lightmap_atlas_", true, TextureUpscaleAlgorithm::Automatic);
+    });
 }
 
 void UploadLightmap(CTexture& tex, const Pixels& pixels, int edge)
@@ -1054,11 +1081,13 @@ static Cache& MapCache()
 
 void StartCache()
 {
+    activeTerrain = &TerrainCache();
     if (GetCachedGraphicsSettings().mapFactor() > 1) activeMapCache = &MapCache();
 }
 
 void FinishCache()
 {
+    if (activeTerrain) activeTerrain->finishWrites();
     if (!activeMapCache) return;
     activeMapCache->finishWrites();
     if (DebugLogEnabled(DebugLogPerformance)) {
@@ -1107,7 +1136,7 @@ bool Upload(CTexture& tex, const Prepared& job, int width, int height, bool mask
     if (!job.scaled || tex.m_upscaleFactor != job.factor
         || (tex.m_mapSurface ? GetCachedGraphicsSettings().mapFilter() : GetCachedGraphicsSettings().textureUpscaleAlgorithm) != job.algorithm) return false;
     const int w = width * job.factor, h = height * job.factor;
-    UploadPixels(tex, 0, 0, w, h, job.scaled->data(), masked, w * 4);
+    UploadPixels(tex, 0, 0, w, h, job.scaled->data(), masked, w * 4, &job.mips);
     return true;
 }
 } // namespace ro::maptex

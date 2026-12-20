@@ -17,10 +17,12 @@ Item {
     RoTheme { id: theme }
     RoFrame { anchors.fill: parent; titleLabel: windowCaption }
     RoLabel { id: windowCaption; x: 16; y: 1; width: Math.max(0,parent.width - 32); height: 15; role: "title"; text: eggList.eggData.title || "" }
-    Repeater {
-        model: eggList.eggData.rows || []
+    RoRowRepeater {
+        id: eggRows
+        sourceRows: eggList.eggData.rows || []
         delegate: Item {
-            required property var modelData
+            required property int rowIndex
+            readonly property var modelData: eggRows.rows[rowIndex] ?? ({})
             objectName: "sourcePetEggRow" + modelData.index
             x: 0; y: modelData.y; width: eggList.width; height: 32
 

@@ -18,8 +18,8 @@ Item {
 
     function resetSelection() {
         if (anchorRow < 0) return
-        for (let i = 0; i < rows.count; ++i) {
-            const row = rows.itemAt(i)
+        for (let i = 0; i < chatRows.count; ++i) {
+            const row = chatRows.itemAt(i)
             if (row) row.deselect()
         }
         anchorRow = endRow = -1
@@ -43,7 +43,7 @@ Item {
         const p = mapFromItem(null, sx, sy)
         if (!visible || !contains(p)) return false
         const index = Math.max(0, Math.floor((p.y - 3) / pitch))
-        const row = rows.itemAt(index)
+        const row = chatRows.itemAt(index)
         if (!row) return false
         originalRows = entries
         anchorRow = endRow = index
@@ -51,18 +51,18 @@ Item {
         return true
     }
     function extendSelection(sx, sy) {
-        if (anchorRow < 0 || !rows.count) return
+        if (anchorRow < 0 || !chatRows.count) return
         const p = mapFromItem(null, sx, sy)
-        const index = Math.max(0, Math.min(rows.count - 1, Math.floor((p.y - 3) / pitch)))
-        const row = rows.itemAt(index)
+        const index = Math.max(0, Math.min(chatRows.count - 1, Math.floor((p.y - 3) / pitch)))
+        const row = chatRows.itemAt(index)
         if (!row) return
-        const column = p.y < 0 ? 0 : p.y >= 3 + rows.count * pitch ? row.length
+        const column = p.y < 0 ? 0 : p.y >= 3 + chatRows.count * pitch ? row.length
             : row.positionAt(p.x - row.x, 0)
         const forward = index > anchorRow || (index === anchorRow && column >= anchorColumn)
         const first = Math.min(anchorRow, index), last = Math.max(anchorRow, index)
         const lines = []
         for (let i = Math.min(first, endRow); i <= Math.max(last, endRow); ++i) {
-            const item = rows.itemAt(i)
+            const item = chatRows.itemAt(i)
             if (i < first || i > last) {
                 item.deselect()
                 continue
@@ -76,14 +76,14 @@ Item {
         selection = lines.join("\n")
     }
 
-    Repeater {
-        id: rows
-        model: transcript.entries.length
+    RoRowRepeater {
+        id: chatRows
+        sourceRows: transcript.entries
         delegate: TextEdit {
-            required property int index
-            readonly property var entry: transcript.entries[index] || ({})
-            objectName: transcript.rowPrefix + index
-            x: theme.textInset; y: index * transcript.pitch + 3
+            required property int rowIndex
+            readonly property var entry: chatRows.rows[rowIndex] || ({})
+            objectName: transcript.rowPrefix + rowIndex
+            x: theme.textInset; y: rowIndex * transcript.pitch + 3
             width: Math.max(0, transcript.width - 2 * x); height: 18
             text: entry.text || ""; color: entry.color || theme.ink
             font.family: theme.fontFamily; font.pixelSize: transcript.fontPixelSize

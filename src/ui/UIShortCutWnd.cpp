@@ -663,7 +663,15 @@ void UIShortCutWnd::ReleaseAssets()
 
 void UIShortCutWnd::UpdateHoverSlot(int globalX, int globalY)
 {
-    const int newHoverSlot = GetSlotAtGlobalPoint(globalX, globalY);
+    // Match the visible icon, including its bottom edge. Keep the more
+    // forgiving click/drop targets independent of hover.
+    const int columnX = globalX - m_x - kSlotLeft;
+    const int rowY = globalY - m_y - kSlotTop;
+    const bool onIcon = columnX >= 0 && columnX < kShortcutSlotsPerPage * kSlotStride
+        && rowY >= 0 && rowY < m_visibleRowCount * kShortcutRowHeight
+        && columnX % kSlotStride < kSlotSize && rowY % kShortcutRowHeight < kSlotSize;
+    const int newHoverSlot = onIcon
+        ? rowY / kShortcutRowHeight * kShortcutSlotsPerPage + columnX / kSlotStride : -1;
     if (m_hoverSlot != newHoverSlot) {
         m_hoverSlot = newHoverSlot;
         Invalidate();

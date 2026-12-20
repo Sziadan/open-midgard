@@ -9,4 +9,12 @@ RoLabel {
     verticalAlignment: Text.AlignVCenter
     elide: Text.ElideLeft
     clip: true
+    property bool showCaret: !!parent && !!parent.editing
+    RoCaret {
+        active: parent.showCaret
+        value: parent.text
+        x: Math.max(0, Math.min(parent.width - width, parent.paintedWidth + 1))
+        height: Math.min(15, parent.height - 2)
+        anchors.verticalCenter: parent.verticalCenter
+    }
 }

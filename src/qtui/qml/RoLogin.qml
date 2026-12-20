@@ -51,30 +51,31 @@ RoFrame {
     }
 
     Repeater {
-        model: [
-            { name: "loginAccount", rect: panel.account, label: "Account ID", value: panel.accountId, focused: !panel.passwordFocused },
-            { name: "loginPassword", rect: panel.password, label: "Password", value: panel.passwordMask.replace(/\*/g, "\u2022"), focused: panel.passwordFocused }
-        ]
+        model: 2
         delegate: Item {
-            required property var modelData
-            x: modelData.rect.x || 0; y: modelData.rect.y || 0
-            width: modelData.rect.width || 0; height: modelData.rect.height || 0
-            objectName: modelData.name
+            id: loginField
+            required property int index
+            readonly property bool password: index === 1
+            readonly property var bounds: password ? panel.password : panel.account
+            x: bounds.x || 0; y: bounds.y || 0
+            width: bounds.width || 0; height: bounds.height || 0
+            objectName: password ? "loginPassword" : "loginAccount"
             RoLabel {
                 y: -18; width: parent.width
-                text: modelData.label
+                text: loginField.password ? "Password" : "Account ID"
                 color: theme.muted
                 font.family: theme.fontFamily; font.pixelSize: 11; font.weight: Font.DemiBold
             }
-            RoField { anchors.fill: parent; editing: modelData.focused; emphasize: true }
-            RoLabel {
-                anchors.fill: parent; anchors.leftMargin: 10; anchors.rightMargin: 10
-                text: modelData.value + (modelData.focused && panel.caretVisible ? "|" : "")
-                textFormat: Text.PlainText
-                color: theme.ink
-                font.family: theme.fontFamily; font.pixelSize: 13
-                verticalAlignment: Text.AlignVCenter
-                elide: Text.ElideLeft
+            RoField {
+                anchors.fill: parent
+                editing: loginField.password === panel.passwordFocused
+                emphasize: true
+                RoFieldText {
+                    x: 10
+                    text: loginField.password ? panel.passwordMask.replace(/\*/g, "\u2022") : panel.accountId
+                    font.pixelSize: 13
+                    showCaret: parent.editing && panel.caretVisible
+                }
             }
         }
     }

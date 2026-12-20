@@ -1,3 +1,4 @@
+#include "../../src/core/AnimationTiming.h"
 #include "../../src/world/MapAssets.h"
 #include <algorithm>
 #include <stdexcept>

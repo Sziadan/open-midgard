@@ -36,6 +36,24 @@ void CheckTalkboxRender(QGuiApplication& app, const QString& output)
             RenderBackendType::LegacyDirect3D7, -1, -1), "talkbox Qt state sync failed");
         Frames(app, view);
     };
+    for (int id : {UIWindowMgr::WID_TALKBOXTRAPINPUTWND, UIWindowMgr::WID_GRAFFISTRBOXWND}) {
+        UIGroundSkillTextWnd prompt(id);
+        auto data = prompt.QtDisplayData();
+        data.insert("layer", 1);
+        state->setGroundPrompts({data});
+        Frames(app, view);
+        QPointer<QQuickItem> panel = Find(view.rootObject(), "groundSkillPrompt");
+        Require(panel, "ground prompt missing");
+        for (const auto* draft : {"T", "Te", "T", ""}) {
+            data.insert("text", QString::fromLatin1(draft));
+            state->setGroundPrompts({data});
+            app.processEvents();
+            Require(panel && panel == Find(view.rootObject(), "groundSkillPrompt"),
+                "editing rebuilt the prompt and title ornament");
+        }
+        state->setGroundPrompts({});
+        Frames(app, view);
+    }
     constexpr u32 aid = 0x1234abcdu;
     const auto message = [](std::string_view wireText) {
         Require(wireText.size() <= 80, "talkbox fixture exceeds the selected field");
@@ -68,11 +86,10 @@ void CheckTalkboxRender(QGuiApplication& app, const QString& output)
     sync();
     Require(state->anchors().empty() && world.m_skillList.empty(), "missing talkbox unit created a label or actor");
 
-    auto* unit = new CSkill;
-    unit->m_aid = aid;
-    unit->m_isVisible = 1;
-    unit->m_pos = {0, 0, 100};
-    world.m_skillList.push_back(unit);
+    Dispatch(mode, {0x1f, 0x01, 0xcd, 0xab, 0x34, 0x12, 1, 0, 0, 0, 10, 0, 20, 0, 153, 1});
+    auto* unit = world.GetSkillByAID(aid);
+    Require(unit && unit->m_job == 153 && unit->m_isVisible, "Talkie Box placement failed");
+    unit->m_pos = {0, 0, 100}; // Center the real packet unit in the test projection.
     Dispatch(mode, firstFrame);
     const u32 firstDeadline = unit->m_chatTick;
     // A triggered Talkie Box sends the text before its used-trap look.

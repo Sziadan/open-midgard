@@ -1,6 +1,5 @@
 #include "UIPetTamingDeceiveWnd.h"
 #include "UIWindowMgr.h"
-#include "UIChatRoomEntry.h"
 #include "core/Globals.h"
 #include "gamemode/Mode.h"
 #include "network/Connection.h"
@@ -77,24 +76,54 @@ void UIPetTamingDeceiveWnd::PrepareArtwork(int frame)
             if(index)m_artwork.pixels[static_cast<std::size_t>(y)*m_w+x]=spr->m_pal[index]|0xff000000u;
         }
     }
-    m_uri=ChatRoomBitmapUri(m_artwork);
+    // Only the pose key crosses into QML. The synchronous image provider
+    // snapshots these pixels before the next game frame can overwrite them.
+    m_uri = "image://openmidgard/pettaming?action=" + std::to_string(m_action)
+        + "&frame=" + std::to_string(frame);
 }
 
 void UIPetTamingDeceiveWnd::PrepareDrawFrame()
 {
-    if(!m_show)return;
-    const auto frame=m_motionTick/m_delay;
-    // Keep the source empty boundary frame: draw before checking count.
-    PrepareArtwork(static_cast<int>((std::min)(frame,std::int64_t((std::numeric_limits<int>::max)()))));
-    auto* act=g_resMgr.GetAs<CActRes>("SlotMachine.act");
-    const int count=act?act->GetMotionCount(m_action):0;
-    if(frame!=m_destination || m_delay>m_maxDelay)++m_motionTick;
-    if(frame>=count){
-        m_motionTick=0;
-        // Signed overflow in the original is undefined. Saturate only that
-        // unsafe boundary; normal resource/frame sequencing remains exact.
-        if(m_destination!=-1 && m_delay<(std::numeric_limits<int>::max)())++m_delay;
+    PrepareDrawFrameAt(timeGetTime());
+}
+
+void UIPetTamingDeceiveWnd::PrepareDrawFrameAt(u32 now)
+{
+    if (!m_show) return;
+    constexpr u32 stepMs = 24;
+    if (!m_clockStarted) {
+        m_lastStepMs = now;
+        m_clockStarted = true;
     }
+
+    // Preserve fractional steps between draws, including across timer rollover.
+    const u32 steps = static_cast<u32>(now - m_lastStepMs) / stepMs;
+    m_lastStepMs += steps * stepMs;
+    if (!steps && m_artAction == m_action && m_artFrame == m_motionTick / m_delay) return;
+
+    auto* act = g_resMgr.GetAs<CActRes>("SlotMachine.act");
+    const int count = act ? act->GetMotionCount(m_action) : 0;
+    if (count <= 0) return;
+
+    // The extra wrap tick holds the last pose. Skip whole idle cycles after
+    // a slow draw, but never skip past the selected result while catching up.
+    if (m_destination == -1) {
+        m_motionTick = (m_motionTick + steps) % (std::int64_t(count) * m_delay + 1);
+    } else {
+        for (u32 i = 0; i < steps; ++i) {
+            const auto frame = m_motionTick / m_delay;
+            if (frame == m_destination && m_delay <= m_maxDelay) break;
+            if (frame >= count) {
+                m_motionTick = 0;
+                if (m_delay < (std::numeric_limits<int>::max)()) ++m_delay;
+            } else {
+                ++m_motionTick;
+            }
+        }
+    }
+
+    const auto frame = m_motionTick / m_delay;
+    PrepareArtwork(frame < count ? static_cast<int>(frame) : count - 1);
 }
 
 void UIPetTamingDeceiveWnd::OnDraw()
