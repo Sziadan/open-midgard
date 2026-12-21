@@ -8,7 +8,7 @@
 #include <cstdarg>
 #include <cstring>
 #include <mutex>
-#if RO_PLATFORM_WINDOWS
+#if defined(_WIN32) || RO_PLATFORM_WINDOWS
 #include <share.h>
 #include <direct.h>
 #else
@@ -81,7 +81,7 @@ public:
         FILE* file = active ? active->file : nullptr;
         if (!file) {
             const auto openLog = [path]() {
-#if RO_PLATFORM_WINDOWS
+#if defined(_WIN32) || RO_PLATFORM_WINDOWS
                 // Keep the log readable during the session.
                 return _fsopen(path, "a", _SH_DENYWR);
 #else
@@ -90,7 +90,7 @@ public:
             };
             file = openLog();
             if (!file && errno == ENOENT) {
-#if RO_PLATFORM_WINDOWS
+#if defined(_WIN32) || RO_PLATFORM_WINDOWS
                 _mkdir("log");
 #else
                 mkdir("log", 0755);
