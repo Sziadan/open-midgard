@@ -2,6 +2,7 @@
 
 #include "core/File.h"
 #include "item/Item.h"
+#include "item/MissingItemIcon.h"
 #include "render/DC.h"
 #include "res/Bitmap.h"
 
@@ -502,27 +503,6 @@ inline std::vector<std::string> BuildItemCollectionCandidates(const ITEM_INFO& i
     return out;
 }
 
-inline bool TryLoadItemIconPixels(const ITEM_INFO& item, BitmapPixels* outBitmap)
-{
-    if (!outBitmap) {
-        return false;
-    }
-
-    outBitmap->Clear();
-    for (const std::string& candidate : BuildItemIconCandidates(item)) {
-        if (!g_fileMgr.IsDataExist(candidate.c_str())) {
-            continue;
-        }
-
-        *outBitmap = LoadBitmapPixelsFromGameData(candidate, true);
-        if (outBitmap->IsValid()) {
-            return true;
-        }
-    }
-
-    return false;
-}
-
 inline bool TryLoadItemCollectionPixels(const ITEM_INFO& item, BitmapPixels* outBitmap)
 {
     if (!outBitmap) {
@@ -542,6 +522,38 @@ inline bool TryLoadItemCollectionPixels(const ITEM_INFO& item, BitmapPixels* out
     }
 
     return false;
+}
+
+inline bool TryLoadItemIconPixels(const ITEM_INFO& item, BitmapPixels* outBitmap, bool tryCollection = false)
+{
+    if (!outBitmap) {
+        return false;
+    }
+
+    outBitmap->Clear();
+    if (!item.GetItemId()) return false;
+    for (const std::string& candidate : BuildItemIconCandidates(item)) {
+        if (!g_fileMgr.IsDataExist(candidate.c_str())) {
+            continue;
+        }
+
+        *outBitmap = LoadBitmapPixelsFromGameData(candidate, true);
+        if (outBitmap->IsValid() && std::any_of(outBitmap->pixels.begin(), outBitmap->pixels.end(),
+                [](unsigned int pixel) { return pixel >> 24; })) {
+            return true;
+        }
+    }
+
+    if (tryCollection && TryLoadItemCollectionPixels(item, outBitmap)) return true;
+
+    const auto* icon = ro::item::MissingItemIconPixels();
+    if (!icon) {
+        outBitmap->Clear();
+        return false;
+    }
+    outBitmap->width = outBitmap->height = ro::item::MissingItemSize;
+    outBitmap->pixels.assign(icon, icon + outBitmap->width * outBitmap->height);
+    return true;
 }
 
 inline std::vector<std::string> BuildCardIllustCandidates(const ITEM_INFO& item)

@@ -247,15 +247,7 @@ const shopui::BitmapPixels* UIItemShopWnd::GetItemIcon(const ITEM_INFO& item)
     }
 
     shopui::BitmapPixels bitmap;
-    for (const std::string& candidate : shopui::BuildItemIconCandidates(item)) {
-        if (!g_fileMgr.IsDataExist(candidate.c_str())) {
-            continue;
-        }
-        bitmap = shopui::LoadBitmapPixelsFromGameData(candidate, true);
-        if (bitmap.IsValid()) {
-            break;
-        }
-    }
+    shopui::TryLoadItemIconPixels(item, &bitmap);
 
     auto inserted = m_iconCache.emplace(itemId, std::move(bitmap));
     return inserted.first->second.IsValid() ? &inserted.first->second : nullptr;

@@ -464,6 +464,7 @@ public:
 
 private:
     friend class UIWindow;
+    bool m_loadingWallpaperSelected = false;
     UIWindow* MakeWindowImpl(int windowId);
     void RefreshFrameSnapPeer(const UIWindow* window);
     class RemoteEquipmentSnapFrame : public UIWindow {

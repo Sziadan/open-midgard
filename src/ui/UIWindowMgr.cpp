@@ -2831,6 +2831,7 @@ void UIWindowMgr::Reset() {
     }
     ReleaseComposeSurface();
     m_loadedWallpaperPath.clear();
+    m_loadingWallpaperSelected = false;
 }
 
 void UIWindowMgr::OnProcess() {
@@ -3300,6 +3301,7 @@ void UIWindowMgr::DrawWallpaperToDC(HDC targetDC, int width, int height) {
 }
 
 void UIWindowMgr::SetWallpaper(CBitmapRes* bitmap) {
+    m_loadingWallpaperSelected = false;
     if (!bitmap || !bitmap->m_data || bitmap->m_width <= 0 || bitmap->m_height <= 0) {
         DbgLog("[SetWallpaper] Called with null/empty bitmap, clearing surface\n");
         if (m_wallpaperSurface) {
@@ -3396,8 +3398,11 @@ bool UIWindowMgr::SetWallpaperFromGameData(const std::string& wallpaperName) {
 
 void UIWindowMgr::ShowLoadingScreen(const std::string& message, float progress)
 {
-    if (!IsLoadingScreenVisible(*this)) {
+    // Map teardown removes the progress window, but the wallpaper survives
+    // until HideLoadingScreen clears it or another mode replaces it.
+    if (!m_loadingWallpaperSelected) {
         SetWallpaperFromGameData(ChooseLoadingScreen());
+        m_loadingWallpaperSelected = true;
     }
 
     UILoadingWnd* loadingWnd = m_loadingWnd ? m_loadingWnd : static_cast<UILoadingWnd*>(MakeWindow(WID_LOADINGWND));

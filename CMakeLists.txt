@@ -212,7 +212,7 @@ else()
 endif()
 set_target_properties(open_midgard PROPERTIES OUTPUT_NAME "open-midgard")
 
-# Both platform assets are exports of the Windows resource OpenMidgard_Icon.ico.
+# The Windows ICO, Linux PNG and macOS ICNS are exports of assets/open-midgard.svg.
 if(RO_PLATFORM_LINUX AND RO_ENABLE_QT6_UI)
     # Keep the window icon available even when only the executable is copied.
     qt6_add_resources(open_midgard "midgard_icon"

@@ -37,6 +37,7 @@
 #include "res/ImfRes.h"
 #include "res/PaletteRes.h"
 #include "item/Item.h"
+#include "item/MissingItemIcon.h"
 #include "lua/LuaBridge.h"
 #include "main/WinMain.h"
 #include "session/Session.h"
@@ -8411,8 +8412,19 @@ bool ResolveItemSpritePaths(const std::string& resourceName, std::string* outAct
     return false;
 }
 
+// -1 means invalidated. Missing sprites share one static billboard.
+constexpr int kMissingItemMotion = -2;
+
+bool HasMissingItemSprite(const CItem& item)
+{
+    return item.m_cachedBillboardMotion == kMissingItemMotion
+        && item.m_resourceGeneration == g_resMgr.UnloadGeneration()
+        && item.m_resolvedName == item.m_resourceName;
+}
+
 bool ResolveItemResources(CItem& item)
 {
+    if (HasMissingItemSprite(item)) return false;
     if (item.m_resourceGeneration == g_resMgr.UnloadGeneration()
         && !item.m_resolvedName.empty() && item.m_resolvedName == item.m_resourceName
         && item.m_actRes && item.m_sprRes) {
@@ -8457,32 +8469,31 @@ bool ResolveItemResources(CItem& item)
 
 bool EnsureItemBillboardTexture(CItem& item)
 {
-    if (!ResolveItemResources(item)) {
-        ReleaseItemBillboardTexture(item);
-        item.m_cachedBillboardMotion = -1;
-        return false;
-    }
+    if (!item.m_itemId) return false;
 
     const bool isVulkanBackend = GetRenderDevice().GetBackendType() == RenderBackendType::Vulkan;
-
-    const int motionCount = item.m_actRes->GetMotionCount(0);
-    if (motionCount <= 0) {
-        ReleaseItemBillboardTexture(item);
-        item.m_cachedBillboardMotion = -1;
-        return false;
-    }
-
+    const int motionCount = ResolveItemResources(item) ? item.m_actRes->GetMotionCount(0) : 0;
     int motion = item.m_curMotion;
-    if (motion < 0 || motion >= motionCount) {
+    if (motion < 0 || motion >= motionCount) motion = 0;
+    const CMotion* spriteMotion = motionCount > 0 ? item.m_actRes->GetMotion(0, motion) : nullptr;
+    if (!spriteMotion && motion != 0) {
         motion = 0;
+        spriteMotion = item.m_actRes->GetMotion(0, motion);
+    }
+    if (!spriteMotion) {
+        motion = kMissingItemMotion;
+        item.m_resourceGeneration = g_resMgr.UnloadGeneration();
+        item.m_resolvedName = item.m_resourceName;
     }
 
     if (item.m_billboardTexture && item.m_cachedBillboardMotion == motion) {
         return true;
     }
 
+    const auto sharedKey = spriteMotion
+        ? SharedItemBillboardKey{ item.m_itemId, item.m_identified, motion }
+        : SharedItemBillboardKey{ 0, 0, kMissingItemMotion };
     if (isVulkanBackend) {
-        const SharedItemBillboardKey sharedKey{ item.m_itemId, item.m_identified, motion };
         const auto& sharedCache = GetSharedItemBillboardCache();
         const auto sharedIt = sharedCache.find(sharedKey);
         if (sharedIt != sharedCache.end() && sharedIt->second.texture) {
@@ -8501,23 +8512,26 @@ bool EnsureItemBillboardTexture(CItem& item)
         }
     }
 
-    const CMotion* spriteMotion = item.m_actRes->GetMotion(0, motion);
-    if (!spriteMotion) {
-        spriteMotion = item.m_actRes->GetMotion(0, 0);
-        motion = 0;
-    }
-    if (!spriteMotion) {
-        ReleaseItemBillboardTexture(item);
-        item.m_cachedBillboardMotion = -1;
-        return false;
-    }
-
     BillboardComposeSurface composeSurface(kItemBillboardComposeWidth, kItemBillboardComposeHeight);
-    composeSurface.BltSprite(kItemBillboardAnchorX,
-        kItemBillboardAnchorY,
-        item.m_sprRes,
-        const_cast<CMotion*>(spriteMotion),
-        item.m_sprRes->m_pal);
+    if (spriteMotion) {
+        composeSurface.BltSprite(kItemBillboardAnchorX, kItemBillboardAnchorY,
+            item.m_sprRes, spriteMotion, item.m_sprRes->m_pal);
+    } else {
+        // Keep normal projection, drop animation and mouse picking for unknown items.
+        const auto* icon = ro::item::MissingItemIconPixels();
+        if (!icon) {
+            ReleaseItemBillboardTexture(item);
+            item.m_cachedBillboardMotion = -1;
+            return false;
+        }
+        constexpr int size = ro::item::MissingItemSize;
+        constexpr int left = kItemBillboardAnchorX - size / 2;
+        constexpr int top = kItemBillboardAnchorY - size;
+        for (int y = 0; y < size; ++y) {
+            std::copy_n(icon + y * size, size,
+                composeSurface.GetImageData() + (top + y) * kItemBillboardComposeWidth + left);
+        }
+    }
 
     tagRECT opaqueBounds{};
     if (!FindOpaqueBounds(composeSurface.GetImageData(),
@@ -8529,7 +8543,8 @@ bool EnsureItemBillboardTexture(CItem& item)
         return false;
     }
 
-    auto* pixels = composeSurface.PrepareUpload(opaqueBounds);
+    // The PNG decoder already returns straight alpha.
+    auto* pixels = spriteMotion ? composeSurface.PrepareUpload(opaqueBounds) : composeSurface.GetImageData();
 
     if (!item.m_billboardTexture
         || !item.m_billboardTextureOwned
@@ -8570,7 +8585,7 @@ bool EnsureItemBillboardTexture(CItem& item)
         value.height = item.m_billboardTextureHeight;
         value.anchorX = item.m_billboardAnchorX;
         value.anchorY = item.m_billboardAnchorY;
-        GetSharedItemBillboardCache()[SharedItemBillboardKey{ item.m_itemId, item.m_identified, motion }] = value;
+        GetSharedItemBillboardCache()[sharedKey] = value;
         item.m_billboardTextureOwned = 0;
     }
 
@@ -8581,6 +8596,7 @@ bool EnsureItemBillboardTexture(CItem& item)
 
 void CItem::StageGroundSpriteFiles() const
 {
+    if (HasMissingItemSprite(*this)) return;
     if (m_resourceGeneration != g_resMgr.UnloadGeneration() || !m_actRes || !m_sprRes ||
         m_resolvedName != m_resourceName)
         StageGroundItemFiles(m_resourceName);

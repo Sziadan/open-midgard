@@ -1,4 +1,6 @@
 #include "core/Globals.h"
+#include "core/ClientInfoLocale.h"
+#include "core/File.h"
 #include "core/AnimationTiming.h"
 #include "world/RagEffect.h"
 #include "gamemode/GameMode.h"
@@ -6,6 +8,7 @@
 #include "main/WinMain.h"
 #include "qtui/QtPlatformWindow.h"
 #include "render/Renderer.h"
+#include "render3d/RenderDevice.h"
 #include "res/Texture.h"
 #include "session/Session.h"
 #include "ui/UIWindowMgr.h"
@@ -14,6 +17,7 @@
 #include "ui/UIAuctionWnd.h"
 #include "ui/UIFrontEdit.h"
 #include "ui/UILoginWnd.h"
+#include "ui/UILoadingWnd.h"
 #include "ui/UIGroundSkillTextWnd.h"
 #include "ui/UIPetTamingDeceiveWnd.h"
 #include "qtui/QtUiRuntime.h"
@@ -25,6 +29,7 @@
 #include <QTemporaryDir>
 #include <filesystem>
 #include <fstream>
+#include <memory>
 #include <QQuickView>
 #include <QPointer>
 #include <QQuickItem>
@@ -729,6 +734,107 @@ void CheckTamingSpin()
     }
 }
 
+void CheckMissingItemSprite()
+{
+    ITEM_INFO item{};
+    shopui::BitmapPixels icon;
+    Require(!shopui::TryLoadItemIconPixels(item, &icon), "empty inventory slot gained an icon");
+    item.SetItemId(65534);
+    item.m_isIdentified = 1;
+    Require(item.GetDisplayName() == std::to_string(item.GetItemId()),
+            "an item with no name should display its numeric ID");
+    int byteCount = 0;
+    std::unique_ptr<unsigned char[]> png(g_fileMgr.GetData(ro::item::MissingItemPath, &byteCount));
+    Require(png && byteCount > 0, "missing item PNG absent from data_hp.grf");
+    const auto expected = QImage::fromData(png.get(), byteCount).convertToFormat(QImage::Format_ARGB32);
+    Require(expected.size() == QSize(24, 24) && shopui::TryLoadItemIconPixels(item, &icon)
+            && icon.IsValid() && icon.width == 24 && icon.height == 24
+            && QImage(reinterpret_cast<const uchar*>(icon.pixels.data()), icon.width, icon.height,
+                      QImage::Format_ARGB32) == expected,
+            "missing item did not get the archived question mark");
+    std::unique_ptr<QQuickImageProvider> provider(CreateQtUiImageProvider());
+    const auto image = provider->requestImage("item/65534?identified=1", nullptr, {});
+    Require(!image.isNull() && image.pixelColor(image.width() / 2, image.height() / 2).alpha(),
+            "Qt inventory fallback is blank");
+}
+
+// Run with --ground-items on a desktop with Vulkan. The offscreen Qt test
+// backend has no render device for world textures.
+void CheckMissingGroundItem()
+{
+    Require(RoQtCreateMainWindow("Ground item replay", 800, 600, false, WindowProc, &g_hMainWnd),
+            "ground item host creation failed");
+    struct Cleanup {
+        ~Cleanup() {
+            GetRenderDevice().Shutdown();
+            RoQtDestroyMainWindow(g_hMainWnd);
+            g_hMainWnd = nullptr;
+        }
+    } cleanup;
+    QCoreApplication::processEvents();
+    RenderBackendBootstrapResult backend{};
+    Require(GetRenderDevice().Initialize(g_hMainWnd, &backend), "ground item render device unavailable");
+
+    CWorld world;
+    auto* drop = new CItem();
+    world.m_itemList.push_back(drop);
+    drop->m_aid = 123;
+    drop->m_itemId = 65534;
+    drop->m_identified = 1;
+    drop->m_isVisible = 1;
+    drop->m_pos = {0, 0, 0};
+    matrix view{};
+    view.m[3][2] = 100.0f;
+    g_renderer.SetSize(800, 600);
+    for (const char* resource : {"", "nonexistent_item_sprite"}) {
+        drop->m_resourceName = resource;
+        drop->InvalidateBillboard();
+        int x = 0, y = 0;
+        Require(world.GetGroundItemScreenMarker(view, drop->m_aid, &x, &y),
+                "missing ground item has no visible marker");
+        auto* texture = drop->m_billboardTexture;
+        CItem* hovered = nullptr;
+        Require(world.FindHoveredGroundItemScreen(view, x, y + 10, &hovered, nullptr, nullptr)
+                && hovered == drop && texture && drop->m_billboardTexture == texture,
+                "ground item fallback lost its hover or texture");
+    }
+}
+
+void MountClientArchive()
+{
+    const auto root = std::filesystem::absolute(__FILE__).parent_path().parent_path().parent_path();
+    const auto cwd = std::filesystem::current_path();
+    std::filesystem::current_path(root / "assets");
+    g_fileMgr.AddPak("data_hp.grf");
+    std::filesystem::current_path(cwd);
+}
+
+void CheckMapLoadingWallpaper()
+{
+    const auto& screens = GetLoadingScreenList();
+    Require(screens.size() >= 2, "loading screen rotation unavailable");
+    // Ordered mode makes a second selection observable even if random picks repeat.
+    Require(!ToggleRandomLoadingScreens(), "expected random loading screens by default");
+    for (const auto& expected : screens) {
+        g_windowMgr.ShowLoadingScreen("Loading new map...", 0.01f);
+        const auto* surface = g_windowMgr.m_wallpaperSurface;
+        Require(surface && g_windowMgr.m_loadedWallpaperPath == expected, "unexpected loading image");
+        g_windowMgr.ShowLoadingScreen("Loading new map...", 0.01f);
+        g_windowMgr.RemoveAllWindows(true); // outgoing map
+        g_windowMgr.RemoveAllWindows(true); // incoming map
+        g_windowMgr.ShowLoadingScreen("Preparing loading screen...", 0.02f);
+        Require(g_windowMgr.m_loadingWnd && g_windowMgr.m_loadingWnd->GetProgress() == 0.02f,
+                "loading window did not resume progress");
+        Require(g_windowMgr.m_wallpaperSurface == surface && g_windowMgr.m_loadedWallpaperPath == expected,
+                "loading wallpaper changed during map teardown");
+        g_windowMgr.HideLoadingScreen();
+        Require(!g_windowMgr.m_wallpaperSurface && g_windowMgr.m_loadedWallpaperPath.empty(),
+                "loading wallpaper survived the transition");
+    }
+    ToggleRandomLoadingScreens();
+    g_windowMgr.RemoveAllWindows();
+}
+
 } // namespace
 
 int main(int argc, char** argv)
@@ -744,12 +850,20 @@ int main(int argc, char** argv)
     }
     Q_INIT_RESOURCE(QtUiSpikeAssets);
     try {
+        if (app.arguments().contains("--ground-items")) {
+            MountClientArchive();
+            CheckMissingGroundItem();
+            return 0;
+        }
         QtInputMessageReplay();
         QtCompanionModifierReplay();
         CheckCardIllustrationEdges();
         CheckChatRoomDescenders();
         CheckAnimationTiming();
         CheckTamingSpin();
+        MountClientArchive();
+        CheckMapLoadingWallpaper();
+        CheckMissingItemSprite();
     } catch (const std::exception& error) {
         std::cerr << error.what() << '\n';
         return 1;

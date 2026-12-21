@@ -625,9 +625,7 @@ void UIItemInfoWnd::RefreshPreviewAndSlots()
 
         m_slotItemIds[static_cast<size_t>(slotIndex)] = cardId;
         const ITEM_INFO slotItem=BuildSlottedCardInfo(cardId);
-        if (!shopui::TryLoadItemIconPixels(slotItem, &m_slotBitmaps[static_cast<size_t>(slotIndex)])) {
-            shopui::TryLoadItemCollectionPixels(slotItem, &m_slotBitmaps[static_cast<size_t>(slotIndex)]);
-        }
+        shopui::TryLoadItemIconPixels(slotItem, &m_slotBitmaps[static_cast<size_t>(slotIndex)], true);
     }
 }
 

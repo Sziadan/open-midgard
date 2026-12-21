@@ -209,7 +209,7 @@ The **Experimental macOS client** workflow runs independently of the Windows and
 
 Provide a compatible runtime data directory containing the required GRF files or extracted `data/` files, together with the server connection configuration such as `data/clientinfo.xml`.
 
-All three release packages include `data_hp.grf` with the Open Midgard login background and four loading screens. Keep it alongside `data.grf` in your runtime data directory, including when you set `OPEN_MIDGARD_DATA_DIR` on Linux or macOS. For a source build, copy it from [assets/data_hp.grf](assets/data_hp.grf).
+All three release packages include `data_hp.grf` with the Open Midgard login background, four loading screens, and the missing-item icon (`data\texture\openmidgard\missing_item.png`). Keep it alongside `data.grf` in your runtime data directory, including when you set `OPEN_MIDGARD_DATA_DIR` on Linux or macOS. For a source build, copy it from [assets/data_hp.grf](assets/data_hp.grf).
 
 On Windows, the client resolves relative asset paths from the executable's directory. Place the built executable and its deployed runtime dependencies in your client data installation, keeping `qt.conf` and the deployed Qt directories together.
 
