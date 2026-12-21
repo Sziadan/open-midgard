@@ -50,12 +50,15 @@ RoFrame {
             onTapped: editor.forceActiveFocus(Qt.MouseFocusReason)
         }
         cursorVisible: activeFocus && !readOnly
-        cursorDelegate: RoCaret {
-            objectName: editor.objectName + "Caret"
-            width: 2
-            active: editor.activeFocus && !editor.readOnly
-            position: editor.cursorPosition
-            value: editor.text
+        // Older Qt 6 runtimes need an explicit Component inside an inline type.
+        cursorDelegate: Component {
+            RoCaret {
+                objectName: editor.objectName + "Caret"
+                width: 2
+                active: editor.activeFocus && !editor.readOnly
+                position: editor.cursorPosition
+                value: editor.text
+            }
         }
     }
 
