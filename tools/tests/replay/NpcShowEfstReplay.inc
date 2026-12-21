@@ -416,6 +416,20 @@ void NpcShowEfstReplay()
     RequireActorEffectCount(pc, 617, 0, "PC OPT3 mask clear retained effect 617");
     RequireActorEffectCount(pc, 656, 0, "PC OPTION mask end incorrectly launched non-PC terminal 656");
 
+    // A cast can arrive on either side of the buff icon update.
+    pc.BeginMagicPowerVisual();
+    RequireActorEffectCount(pc, 382, 1, "Mystical Amplification cast omitted the weapon flash");
+    SendShowEfstStatus(pc, 113, true);
+    RequireActorEffectCount(pc, 382, 1, "Magic Power icon stacked a second weapon flash");
+    SendShowEfstStatus(pc, 113, false);
+    RequireActorEffectCount(pc, 382, 0, "Magic Power end retained the cast effect");
+    SendShowEfstStatus(pc, 113, true);
+    pc.SendMsg(&pc, 109, 382, 0, 0);
+    pc.BeginMagicPowerVisual();
+    RequireActorEffectCount(pc, 382, 1, "Magic Power cast after icon lost the weapon flash");
+    SendShowEfstStatus(pc, 113, false);
+    RequireActorEffectCount(pc, 382, 0, "Magic Power cast after icon survived dispel");
+
     // Status-110 icons overlap these OPT3-owned effects. Release the snapshot
     // first and require each icon claim (including status 86's extra 166) to
     // survive until its own status end.

@@ -12,6 +12,7 @@ std::string ChatRoomBitmapUri(const shopui::BitmapPixels& bitmap);
 // teardown path. This keeps bulk UI deletion and actor deletion independent.
 class UIChatRoomTitle : public UIWindow {
 public:
+    bool UsesHandCursor(int, int) const override { return true; }
     explicit UIChatRoomTitle(CGameActor* owner);
     ~UIChatRoomTitle() override;
     ro::chat::RoomInfo m_roomInfo;

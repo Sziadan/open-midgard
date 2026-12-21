@@ -882,7 +882,7 @@ void UIStorageWnd::OnLBtnDown(int x, int y)
         return;
     }
 
-    if (x >= m_x && x < m_x + kTabWidth && y >= m_y + kGridTop && y < m_y + kGridTop + kTabHeight) {
+    if (IsTabPoint(x, y)) {
         SetCurrentTab(GetTabAtPoint(x, y));
         return;
     }
@@ -1439,6 +1439,11 @@ void UIStorageWnd::UpdateHoveredItem(int globalX, int globalY)
             return;
         }
     }
+}
+
+bool UIStorageWnd::IsTabPoint(int x, int y) const
+{
+    return x >= m_x && x < m_x + kTabWidth && y >= m_y + kGridTop && y < m_y + kGridTop + kTabHeight;
 }
 
 int UIStorageWnd::GetTabAtPoint(int globalX, int globalY) const

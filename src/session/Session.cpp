@@ -739,47 +739,10 @@ std::string ResolvePlayerResourceJobToken(int job)
         return std::string(GetJobToken(0));
     }
 
-    auto tryResolveClassicTransBodyToken = [&](bool secondStage) -> std::string {
-        const int baseJob = (job > 3950) ? (job - 3950) : job;
-        if (const char* baseToken = FindExactJobToken(baseJob)) {
-            return secondStage ? (std::string(baseToken) + "_h") : std::string(baseToken);
-        }
-        return std::string();
-    };
-
-    switch (job) {
-    case 4001: // NOVICE_H
-    case 4002: // SWORDMAN_H
-    case 4003: // MAGICIAN_H
-    case 4004: // ARCHER_H
-    case 4005: // ACOLYTE_H
-    case 4006: // MERCHANT_H
-    case 4007: // THIEF_H
-        if (std::string token = tryResolveClassicTransBodyToken(false); !token.empty()) {
-            return token;
-        }
-        break;
-    case 4008: // KNIGHT_H
-    case 4009: // PRIEST_H
-    case 4010: // WIZARD_H
-    case 4011: // BLACKSMITH_H
-    case 4012: // HUNTER_H
-    case 4013: // ASSASSIN_H
-    case 4014: // CHICKEN_H
-    case 4015: // CRUSADER_H
-    case 4016: // MONK_H
-    case 4017: // SAGE_H
-    case 4018: // ROGUE_H
-    case 4019: // ALCHEMIST_H
-    case 4020: // BARD_H
-    case 4021: // DANCER_H
-    case 4022: // CHICKEN2_H
-        if (std::string token = tryResolveClassicTransBodyToken(true); !token.empty()) {
-            return token;
-        }
-        break;
-    default:
-        break;
+    // Ref's body table aliases slots 51..57 to jobs 0..6. Our token
+    // table is keyed by base job, so resolve these before the generic _H suffix.
+    if (job >= 4001 && job <= 4007) {
+        return GetJobToken(job - 4001);
     }
 
     if (const char* token = FindExactJobToken(job)) {

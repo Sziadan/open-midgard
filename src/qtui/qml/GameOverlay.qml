@@ -242,14 +242,25 @@ Item {
     // Keep a single painted crest outside the changing nameplate delegates.
     // Moving the target only translates the cached canvas.
     Item {
+        id: targetCrest
         objectName: "attackTargetMarker"
         readonly property var point: uiState.targetMarker
         visible: !!point
         enabled: false
         width: 40; height: 26
         x: point ? root.clampOverlayX(point.x - width / 2, width) : 0
-        y: point ? root.clampOverlayY(point.y - height - 4, height) : 0
+        y: point ? root.clampOverlayY(point.y - height - 4 - lift, height) : 0
         z: 1999
+
+        // Match the native arrow's four-pixel sway without animating the actor
+        // anchor or restarting the cycle when a moving target changes position.
+        property real lift: 0
+        SequentialAnimation on lift {
+            running: targetCrest.visible
+            loops: Animation.Infinite
+            NumberAnimation { from: 0; to: 4; duration: 700; easing.type: Easing.InOutSine }
+            NumberAnimation { from: 4; to: 0; duration: 700; easing.type: Easing.InOutSine }
+        }
 
         Canvas {
             width: parent.width * 2; height: parent.height * 2
@@ -354,7 +365,7 @@ Item {
             property int emblemSlot: emblemExtent > 0 ? emblemExtent + 6 : 0
             property int bubblePaddingX: modelData.showBubble === false ? 0 : (modelData.paddingX || 12)
             property int bubblePaddingY: modelData.showBubble === false ? 0 : (modelData.paddingY || 8)
-            property int maxTextWidth: isUiTooltip
+            property int maxTextWidth: wrapText
                 ? Math.max(1, Math.min(modelData.maxTextWidth || root.width, root.width - bubblePaddingX - 16))
                 : (modelData.maxTextWidth || 0)
             property bool wrapText: isUiTooltip || modelData.wrap === true
@@ -511,28 +522,84 @@ Item {
         id: notificationRows
         sourceRows: uiState.notifications || []
 
-        delegate: RoFrame {
+        delegate: Rectangle {
+            id: badge
             required property int rowIndex
             readonly property var modelData: notificationRows.rows[rowIndex] ?? ({})
-            showTitle: false
+            readonly property bool job: !!modelData.job
             x: modelData.x
             y: modelData.y
             width: modelData.width
             height: modelData.height
-
-            Rectangle {
-                width: 3
-                height: parent.height
-                color: modelData.accent
+            z: 2100
+            radius: 12
+            border.color: "#ffe196"
+            gradient: Gradient {
+                GradientStop { position: 0; color: badge.job ? "#7050ab" : "#3168a8" }
+                GradientStop { position: 1; color: badge.job ? "#352760" : "#162f60" }
             }
-
-            RoLabel {
-                anchors.centerIn: parent
-                text: modelData.title
-                color: theme.ink
-                font.family: theme.fontFamily
-                font.pixelSize: 18
-                font.bold: true
+            Rectangle {
+                anchors.fill: parent
+                anchors.margins: 2
+                radius: 10
+                color: "transparent"
+                border.color: "#47ffffff"
+            }
+            // Draw the emblems at double resolution for 100–200% UI scaling.
+            Canvas {
+                readonly property bool skillBadge: badge.job
+                onSkillBadgeChanged: requestPaint()
+                x: 4; y: 3; width: 72; height: 72
+                scale: 0.5
+                transformOrigin: Item.TopLeft
+                onPaint: {
+                    const c = getContext("2d")
+                    c.reset()
+                    c.scale(2, 2)
+                    function polygon(color, points) {
+                        c.fillStyle = color
+                        c.beginPath()
+                        c.moveTo(points[0], points[1])
+                        for (let i = 2; i < points.length; i += 2)
+                            c.lineTo(points[i], points[i+1])
+                        c.closePath()
+                        c.fill()
+                    }
+                    c.fillStyle = "#4807193a"
+                    c.beginPath()
+                    c.arc(18,18,16,0,Math.PI*2)
+                    c.fill()
+                    if (badge.job) {
+                        // Open spellbook with a four-point star.
+                        polygon("#dcad60", [5,14,18,18,31,14,31,27,22,28,18,31,14,28,5,27])
+                        polygon("#fffaea", [6,12,13,13,17,16,17,28,13,25,6,24])
+                        polygon("#d7ceff", [30,12,23,13,19,16,19,28,23,25,30,24])
+                        polygon("#ffe28d", [18,3,20,8,25,9,20,11,18,16,16,11,11,9,16,8])
+                    } else {
+                        // Winged rank insignia.
+                        for (let side = 0; side < 2; ++side) {
+                            c.save()
+                            if (side) { c.translate(36,0); c.scale(-1,1) }
+                            polygon("#f4fcff", [1,11,12,14,15,20,7,18])
+                            polygon("#96d9ff", [6,19,14,21,16,26,10,24])
+                            c.restore()
+                        }
+                        polygon("#ffd06d", [18,4,27,15,21,13,21,26,18,31,15,26,15,13,9,15])
+                        polygon("#fff7ce", [18,5,18,27,16,25,16,12,11,14])
+                    }
+                }
+            }
+            Text {
+                x: 41; y: 5
+                text: badge.job ? "JOB UP" : "BASE UP"
+                font { family: theme.fontFamily; pixelSize: 10; bold: true; letterSpacing: 0.6 }
+                color: "#ffe39b"
+            }
+            Text {
+                x: 41; y: 17
+                text: badge.job ? "Skills" : "Status"
+                font { family: theme.fontFamily; pixelSize: 14; bold: true }
+                color: "white"
             }
         }
     }
@@ -2486,30 +2553,23 @@ Item {
             smooth: uiState.smoothSprites
             source: root.itemIconSource(itemObtain.noticeData.itemId || 0, !!itemObtain.noticeData.identified)
         }
-        Repeater {
-            id: noticeRuns
-            readonly property var entries: itemObtain.noticeData.runs || []
-            model: entries.length
-            Item {
-                required property int index
-                readonly property var modelData: noticeRuns.entries[index] ?? ({})
-                x: modelData.x; y: modelData.y
-                // Rasterize at the scaled pixel size, then undo the popup's
-                // transform so the glyphs are not a stretched 12px bitmap.
-                RoLabel {
-                    objectName: "itemObtainTextRun"
-                    text: modelData.text
-                    color: modelData.color
-                    textFormat: Text.PlainText
-                    font.family: theme.fontFamily
-                    font.pixelSize: Math.max(12, Math.round(12 * root.uiScale))
-                    font.weight: Font.Medium
-                    font.hintingPreference: Font.PreferNoHinting
-                    renderType: Text.CurveRendering
-                    scale: root.uiScale > 0 ? 1 / root.uiScale : 1
-                    transformOrigin: Item.TopLeft
-                }
-            }
+        RoLabel {
+            objectName: "itemObtainText"
+            x: 41; width: Math.max(0, itemObtain.width - x - 8)
+            anchors.verticalCenter: parent.verticalCenter
+            lineHeightMode: Text.FixedHeight
+            lineHeight: 14
+            text: itemObtain.noticeData.styledText || ""
+            textFormat: Text.StyledText
+            color: "black"
+            font.pixelSize: 12
+            font.weight: Font.Medium
+            font.hintingPreference: Font.PreferNoHinting
+            renderType: Text.CurveRendering
+            verticalAlignment: Text.AlignVCenter
+            wrapMode: Text.Wrap
+            maximumLineCount: 2
+            elide: Text.ElideRight
         }
     }
 
@@ -3817,10 +3877,36 @@ Item {
     RoTipOfTheDay { parent: uiLayer; tipData: (uiState.chatWindowUi || {}).tip || ({}) }
     RoCommandList { parent: uiLayer; commandData: (uiState.chatWindowUi || {}).commandList || ({}) }
     RoSourceHelpBalloon { parent: uiLayer; helpData: (uiState.chatWindowUi || {}).sourceHelp || ({}) }
-    RoSourceHelpBalloon {
+    Rectangle {
+        id: broadcastNotice
         parent: uiLayer
         objectName: "sourceBroadcastNotice"
-        helpData: (uiState.chatWindowUi || {}).sourceBroadcast || ({})
+        readonly property var notice: (uiState.chatWindowUi || {}).sourceBroadcast || ({})
+        visible: !!notice.visible && broadcastText.text.length > 0
+        z: notice.layer || 0
+        anchors.horizontalCenter: parent.horizontalCenter
+        y: notice.y || 0
+        width: Math.min(Math.max(0, parent.width - 24), Math.ceil(broadcastText.implicitWidth) + 24)
+        height: Math.ceil(broadcastText.implicitHeight) + 12
+        radius: 5
+        // Some servers send dark custom lettering instead of the usual yellow.
+        readonly property color ink: notice.fontColor || "#ffff00"
+        color: (0.299 * ink.r + 0.587 * ink.g + 0.114 * ink.b) >= 0.5
+            ? "#cc242424" : "#d9eeeeee"
+
+        RoLabel {
+            id: broadcastText
+            objectName: "broadcastText"
+            anchors.centerIn: parent
+            width: Math.max(0, parent.width - 24)
+            text: (broadcastNotice.notice.lines || []).join("\n")
+            textFormat: Text.PlainText
+            wrapMode: Text.Wrap
+            horizontalAlignment: Text.AlignHCenter
+            color: broadcastNotice.ink
+            font.pixelSize: broadcastNotice.notice.fontPixels || 12
+            font.weight: Font.DemiBold
+        }
     }
     RoFriendOptions { parent: uiLayer; optionData: (uiState.chatWindowUi || {}).friendOptions || ({}) }
 

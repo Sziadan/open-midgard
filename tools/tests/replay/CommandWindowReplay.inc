@@ -26,6 +26,8 @@
         auto rows=window->GetVisibleRows();Require(rows.size()==16 && rows[0].x==25 && rows[1].x==130 && rows[0].textOffset==25
             && rows[0].hasIndicator && rows[0].on,"command toggle rows/first matching status join changed");
         window->OnMouseHover(window->m_x+50,window->m_y+22);
+        Require(g_windowMgr.UsesHandCursorAt(window->m_x+50,window->m_y+22),
+            "command row lost hand cursor during frame refresh");
         Require(window->GetCurrentItem()==0 && mode.GetCursorAction()==2 && mode.GetHelpBalloon()
             && mode.GetHelpBalloon()->GetLines().front()=="HELP-787","command hover did not reach real mode help owner");
         g_windowMgr.OnMouseMove(window->m_x+150,window->m_y+22);Require(window->GetCurrentItem()==1,"moving within the same command owner did not update row hover");

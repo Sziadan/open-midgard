@@ -42,7 +42,7 @@ with tempfile.TemporaryDirectory(prefix="open-midgard-qt-") as directory:
             if status or not frame.is_file():
                 raise RuntimeError(f"Chat preview failed with exit code {status}")
         # The preview switches to its asset directory before initializing Qt.
-        log = (assets / f"debug_hp_{child.pid}.log").read_text(errors="replace")
+        log = (assets / f"log/debug_midgard_{child.pid}.log").read_text(errors="replace")
         if "rendered=1 typed=1" not in log.split("[ChatPreview]")[-1]:
             raise RuntimeError("Qt rendering or Unicode input failed")
         if args.window == "skills" and not re.search(r"hoverPoints=(?:[2-9]|[1-9]\d+)\b", log):

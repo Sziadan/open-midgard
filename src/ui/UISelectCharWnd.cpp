@@ -1070,6 +1070,19 @@ bool UISelectCharWnd::HandleQtMouseDown(int x, int y)
     return true;
 }
 
+bool UISelectCharWnd::UsesHandCursor(int x, int y) const
+{
+    if (HitSlot(x, y) >= 0 || (GetPageCount() > 1 && (HitPrevPageButton(x, y) || HitNextPageButton(x, y))))
+        return true;
+    for (int i = 0; i < GetQtActionButtonCount(); ++i) {
+        QtButtonDisplay button{};
+        if (GetQtActionButtonDisplayForQt(i, &button) && button.visible
+            && x >= button.x && x < button.x + button.width && y >= button.y && y < button.y + button.height)
+            return true;
+    }
+    return false;
+}
+
 bool UISelectCharWnd::HandleQtDoubleClick(int x, int y)
 {
     if (!HandleQtMouseDown(x, y)) {

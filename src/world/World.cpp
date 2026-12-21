@@ -2931,11 +2931,24 @@ bool RenderCachedBillboard(const CWorld::BillboardScreenEntry& entry, bool local
 
     face->alphaSortKey = entry.depthKey;
 
+    // Ref/Pc.cpp:7363-7374 alternates an extra RF_EFFECT draw of layer 5.
+    // Tick at the reference display cadence, independent of render FPS.
+    const bool weaponVisible = (actor->m_BodyLight & actor->m_cachedLightMask & 4)
+        && actor->m_lightLayerTextures[CPc::weaponLayer];
+    if (weaponVisible) {
+        actor->m_BodyFlag ^= actor->m_weaponFlashClock.advance(now) & 1u;
+    } else {
+        actor->m_weaponFlashClock = {};
+        actor->m_BodyFlag = 0;
+    }
+    const bool flashWeapon = weaponVisible && actor->m_BodyFlag == 0;
     // Ref/Pc.cpp:7376-7408 expands each eligible sprite layer 0..4 for
     // m_BodyLight bit 0x8 and suppresses this pass for bits 0x10000/0x20000.
-    if ((actor->m_BodyLight & 8) == 8
+    const bool showAura = (actor->m_BodyLight & actor->m_cachedLightMask & 8) == 8
         && (actor->m_BodyLight & 0x10000) != 0x10000
-        && (actor->m_BodyLight & 0x20000) != 0x20000) {
+        && (actor->m_BodyLight & 0x20000) != 0x20000;
+    if (!showAura) actor->m_auraClock.pause(actor->m_BodySin);
+    if (showAura || flashWeapon) {
         float cameraDistance = 0.0f;
         if (CGameMode* mode = g_modeMgr.GetCurrentGameMode()) {
             if (mode->m_view != nullptr) {
@@ -2943,20 +2956,22 @@ bool RenderCachedBillboard(const CWorld::BillboardScreenEntry& entry, bool local
             }
         }
         if (cameraDistance > 0.0f) {
-            actor->m_auraClock.begin(now, actor->m_BodySin);
+            if (showAura) actor->m_auraClock.begin(now, actor->m_BodySin);
             const tagRECT& actorBounds = actor->m_billboardOpaqueBounds;
             const float actorWidth = static_cast<float>((std::max<LONG>)(1, actorBounds.right - actorBounds.left));
             const float actorHeight = static_cast<float>((std::max<LONG>)(1, actorBounds.bottom - actorBounds.top));
-            for (int layer = 0; layer < 5; ++layer) {
-                CTexture* texture = actor->m_assumptioAuraTextures[layer];
-                const tagRECT& bounds = actor->m_assumptioAuraBounds[layer];
+            for (int layer = 0; layer < CPc::lightLayerCount; ++layer) {
+                const bool weapon = layer == CPc::weaponLayer;
+                if (weapon ? !flashWeapon : !showAura) continue;
+                CTexture* texture = actor->m_lightLayerTextures[layer];
+                const tagRECT& bounds = actor->m_lightLayerBounds[layer];
                 if (!texture || bounds.right <= bounds.left || bounds.bottom <= bounds.top) {
                     continue;
                 }
 
                 // Ref/Pc.cpp:7376-7408 advances the pulse once per eligible layer.
-                const float pulse = g_sinTable[actor->m_auraClock.nextLayer(actor->m_BodySin)];
-                const float expansion = 400.0f / cameraDistance * (pulse * 1.5f + 5.0f);
+                const float pulse = weapon ? 0.0f : g_sinTable[actor->m_auraClock.nextLayer(actor->m_BodySin)];
+                const float expansion = weapon ? 0.0f : 400.0f / cameraDistance * (pulse * 1.5f + 5.0f);
 
                 const float leftRatio = (static_cast<float>(bounds.left) - static_cast<float>(actorBounds.left)) / actorWidth;
                 const float rightRatio = (static_cast<float>(bounds.right) - static_cast<float>(actorBounds.left)) / actorWidth;
@@ -2995,42 +3010,40 @@ bool RenderCachedBillboard(const CWorld::BillboardScreenEntry& entry, bool local
                     aura->alphaSortKey = entry.depthKey;
                     const float widthScale = texture->m_w > 0 && texture->m_surfaceUpdateWidth > 0
                         ? static_cast<float>(texture->m_surfaceUpdateWidth) / static_cast<float>(texture->m_w)
-                            / static_cast<float>((std::max)(1, actor->m_assumptioAuraWidth))
+                            / static_cast<float>((std::max)(1, actor->m_lightLayerWidth))
                         : 0.0f;
                     const float heightScale = texture->m_h > 0 && texture->m_surfaceUpdateHeight > 0
                         ? static_cast<float>(texture->m_surfaceUpdateHeight) / static_cast<float>(texture->m_h)
-                            / static_cast<float>((std::max)(1, actor->m_assumptioAuraHeight))
+                            / static_cast<float>((std::max)(1, actor->m_lightLayerHeight))
                         : 0.0f;
                     const float u[4] = { bounds.left * widthScale, bounds.right * widthScale, bounds.left * widthScale, bounds.right * widthScale };
                     const float v[4] = { bounds.top * heightScale, bounds.top * heightScale, bounds.bottom * heightScale, bounds.bottom * heightScale };
                     // TEST_BODY_BEGIN assumptio_vertices
                     // Soften only Assumptio's additive light. Preserve the actor's
                     // tint, alpha coverage and depth through the whole pulse.
-                    constexpr float glowIntensity = 0.90f;
+                    const float glowIntensity = weapon ? 1.0f : 0.90f;
                     const auto auraColor = ro::actor::ApplyLightIntensity(
                         billboardColor, glowIntensity, glowIntensity, glowIntensity);
+                    const float screenHeight = entry.renderY[2] - entry.renderY[0];
+                    // Separate quads can round in opposite directions both in
+                    // clip space and on the rasterizer's subpixel grid. Allow
+                    // four depth steps near Z=1 plus one subpixel of slope.
+                    const float slope = std::fabs(screenHeight) > 0.0001f
+                        ? std::fabs((entry.renderZ[2] - entry.renderZ[0]) / screenHeight) : 0.0f;
+                    const float depthAllowance = (std::min)(0.0000009f, 4.0f * 0x1p-24f + slope / 256.0f);
                     for (int index = 0; index < 4; ++index) {
                         tlvertex3d& auraVert = aura->m_verts[index];
                         const float layerX = (index % 2) ? rightRatio : leftRatio;
                         const float layerY = (index < 2) ? topRatio : bottomRatio;
                         auraVert.x = x[index] + ((index % 2) ? expansion : -expansion);
                         auraVert.y = y[index] + ((index < 2) ? -expansion : expansion);
-                        // This backend has a single cached billboard depth for
-                        // the player layers. Match that depth exactly so the
-                        // aura passes LEQUAL over its own sprite while still
-                        // failing against nearer scene depth.
-                        // Expansion changes screen Y: evaluate the player's
-                        // depth plane at the expanded position, rather than
-                        // stretching its depth gradient with the aura texture.
-                        const float screenHeight = entry.renderY[2] - entry.renderY[0];
+                        // Follow the actor's depth plane at the expanded Y.
                         const float depthY = std::fabs(screenHeight) > 0.0001f
                             ? (auraVert.y - entry.renderY[0]) / screenHeight : layerY;
                         auraVert.oow = interpolate(entry.renderOow[0], entry.renderOow[1], entry.renderOow[2], entry.renderOow[3], layerX, depthY);
                         const float playerDepth = (std::max)(0.0f,
                             interpolate(entry.renderZ[0], entry.renderZ[1], entry.renderZ[2], entry.renderZ[3], layerX, depthY));
-                        // One representable step avoids equality roundoff on
-                        // the player's own pixels without a scene-scale bias.
-                        auraVert.z = std::nextafter(playerDepth, 0.0f);
+                        auraVert.z = (std::max)(0.0f, playerDepth - depthAllowance);
                         auraVert.color = auraColor;
                         auraVert.specular = 0xFF000000u;
                         auraVert.tu = u[index];
@@ -3045,8 +3058,6 @@ bool RenderCachedBillboard(const CWorld::BillboardScreenEntry& entry, bool local
                 }
             }
         }
-    } else {
-        actor->m_auraClock.pause(actor->m_BodySin);
     }
 
     // RF_SPRITE (RF_ALPHA | RF_DEPTHWRITE). The body is drawn into the depth
@@ -3219,6 +3230,7 @@ bool BuildBillboardRenderEntry(CPc* actor,
     outEntry->labelY = renderMaxY;
     outEntry->baseX = projectedBase.x;
     outEntry->baseY = projectedBase.y;
+    outEntry->baseOow = projectedBase.oow;
     // Hover uses exactly these projected bounds, including the
     // feet. Texture coordinates and per-corner depth are draw-only work.
     if (boundsOnly) return true;
@@ -3253,7 +3265,6 @@ bool BuildBillboardRenderEntry(CPc* actor,
     outEntry->renderV[3] = v1;
 
     outEntry->baseZ = spriteDepth.at(projectedBase.y);
-    outEntry->baseOow = projectedBase.oow;
     return true;
 }
 
@@ -5632,7 +5643,8 @@ void C3dGround::RenderAttrTile(const matrix& viewMatrix, int attrX, int attrY, u
     g_renderer.AddRP(face, 1);
 }
 
-void C3dGround::RenderGroundTile(const matrix& viewMatrix, int attrX, int attrY, u32 color, CTexture* texture, const vector2d uv[4]) const
+void C3dGround::RenderGroundTile(const matrix& viewMatrix, int attrX, int attrY, u32 color, CTexture* texture,
+    const vector2d uv[4], bool groundDecal) const
 {
     if (!m_attr || !texture || !uv || texture->m_w == 0 || texture->m_h == 0) {
         return;
@@ -5718,7 +5730,7 @@ void C3dGround::RenderGroundTile(const matrix& viewMatrix, int attrX, int attrY,
         verts[i].tu = uAdjust * uv[i].x;
         verts[i].tv = vAdjust * uv[i].y;
     }
-    g_renderer.AddRP(face, 1);
+    g_renderer.AddRP(face, groundDecal ? kGroundDecalFlag : 1);
 }
 
 namespace {
@@ -6518,7 +6530,7 @@ void CWorld::UpdateBillboardActorFingerprint()
         mix(static_cast<u64>(a->m_gid));
         mix(static_cast<u64>(static_cast<u32>(a->m_isMoving)));
         mix(static_cast<u64>(static_cast<u32>(a->m_curAction)));
-        const auto scaleFlags = a->m_BodyLight & 0x410;
+        const auto scaleFlags = a->m_BodyLight & 0x41C;
         if (scaleFlags) {
             mix(scaleFlags);
             mix((scaleFlags & 0x10) ? a->m_BodySin3 : 0);
@@ -8259,20 +8271,21 @@ bool CWorld::FindHoveredActorScreen(const matrix& viewMatrix,
 }
 
 bool CWorld::ResolveCursorSnap(const matrix& viewMatrix, float cameraLongitude,
-    int screenX, int screenY, ro::cursor::SnapActor actorKind, bool allowItems, int* outX, int* outY) const
+    int screenX, int screenY, ro::cursor::SnapActor actorKind, bool allowItems,
+    ro::cursor::ActorSnapAnchor& anchor, int* outX, int* outY) const
 {
     using ro::cursor::SnapActor;
     if (!outX || !outY || (actorKind == SnapActor::None && !allowItems)) return false;
     CGameActor* actor = nullptr;
     if (FindHoveredActorScreen(viewMatrix, cameraLongitude, screenX, screenY, &actor, nullptr, nullptr)) {
         if (actorKind == SnapActor::None || !actor) return false;
+        if (actorKind == SnapActor::Monster && ro::cursor::IsPetActor(*actor)) return false;
         const int job = actor->m_job;
         // These companion jobs always produce class-4 picks in the reference.
         if (actorKind == SnapActor::Companion ? job <= 6000 || job >= 6048 : job <= 1000 || job >= 1986) return false;
         for (const auto& entry : m_billboardFrameEntries) {
             if (entry.actor != actor) continue;
-            *outX = static_cast<int>((entry.left + entry.right) * 0.5f);
-            *outY = static_cast<int>((entry.top + entry.bottom) * 0.5f);
+            entry.PlaceCursor(viewMatrix, anchor, *outX, *outY);
             return true;
         }
         return false;
@@ -8281,9 +8294,33 @@ bool CWorld::ResolveCursorSnap(const matrix& viewMatrix, float cameraLongitude,
     if (!allowItems || !FindHoveredGroundItemScreen(viewMatrix, screenX, screenY, &item, nullptr, nullptr)) return false;
     RECT rect{};
     if (!GetGroundItemScreenRect(viewMatrix, *item, &rect, nullptr, nullptr, nullptr, nullptr)) return false;
+    anchor = {};
     *outX = static_cast<int>((rect.left + rect.right) / 2);
     *outY = static_cast<int>((rect.top + rect.bottom) / 2);
     return true;
+}
+
+void CWorld::BillboardScreenEntry::PlaceCursor(const matrix& view, ro::cursor::ActorSnapAnchor& anchor,
+    int& x, int& y) const
+{
+    // Reuse the initial center while it still lies on the picked sprite.
+    // Reacquire on a target change or a pose that leaves the anchor outside.
+    const float ratio = anchor.depthScale > 0 ? baseOow / anchor.depthScale : 0;
+    const float px = baseX + anchor.offsetX * ratio;
+    const float py = baseY + anchor.offsetY * ratio;
+    if (!anchor.gid || anchor.gid != actor->m_gid || ratio <= 0
+        || px < left || px > right || py < top || py > bottom) {
+        anchor = {actor->m_gid, (left + right) * 0.5f - baseX,
+            (top + bottom) * 0.5f - baseY, baseOow};
+    }
+
+    // Picking quantizes actor and camera motion. Project just this actor at
+    // draw precision, without rebuilding the billboard or changing the hit.
+    tlvertex3d current{};
+    const bool live = anchor.depthScale > 0 && ProjectPoint(g_renderer, view, actor->m_pos, &current);
+    const float scale = live ? current.oow / anchor.depthScale : 1.0f;
+    x = static_cast<int>((live ? current.x : baseX) + anchor.offsetX * scale);
+    y = static_cast<int>((live ? current.y : baseY) + anchor.offsetY * scale);
 }
 
 bool CWorld::FindHoveredSkillScreen(const matrix& viewMatrix,

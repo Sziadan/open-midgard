@@ -6,6 +6,7 @@ using msgparam_t=std::intptr_t;
 struct CGameActor {int m_isSitting=0,m_baseAction=0,m_curAction=0;} player;
 struct World {CGameActor* m_player=&player;} world;
 struct CGameMode {
+    void StopAutoFollow() {}
     World* m_world=&world;
     struct GroundWalk {};
     std::optional<GroundWalk> m_groundWalk;

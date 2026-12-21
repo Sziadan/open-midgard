@@ -60,6 +60,7 @@ struct GraphicsSettings {
     int gammaPercent = 100;
     int contrast = 100;
     int vibrancy = 0;
+    int damageNumberTheme = 0;
 
     int mapFactor() const { return mapUpscale ? mapUpscale : textureUpscaleFactor; }
     TextureUpscaleAlgorithm mapFilter() const {
@@ -91,6 +92,7 @@ inline constexpr GraphicsControl graphicsControls[] = {
     {"GammaPercent", &GraphicsSettings::gammaPercent, 70, 150, 5, false},
     {"Contrast", &GraphicsSettings::contrast, 75, 125, 5, false},
     {"Vibrancy", &GraphicsSettings::vibrancy, 0, 100, 5, false},
+    {"DamageNumberTheme", &GraphicsSettings::damageNumberTheme, 0, 1, 1, false},
 };
 
 GraphicsSettings LoadGraphicsSettings();

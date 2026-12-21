@@ -1,4 +1,5 @@
 #include "CursorRenderer.h"
+#include "CursorPlayback.h"
 
 #include "DebugLog.h"
 #include "GameMode.h"
@@ -794,9 +795,7 @@ const CMotion* ResolveCursorMotion(CActRes* actRes, int action, u32 elapsed, u32
         token = static_cast<u32>(action & 0xFFFF);
         return nullptr;
     }
-    const float stateTicks = static_cast<float>(elapsed) * 0.041666668f;
-    const float motionDelay = (std::max)(0.0001f, actRes->GetDelay(action));
-    const int motionIndex = static_cast<int>(stateTicks / motionDelay) % motionCount;
+    const int motionIndex = ro::cursor::motionIndex(static_cast<CursorAction>(action), elapsed, motionCount);
     token = (static_cast<u32>(action & 0xFFFF) << 16) | static_cast<u32>(motionIndex & 0xFFFF);
     return actRes->GetMotion(action, motionIndex);
 }
@@ -806,7 +805,7 @@ bool DrawResolvedCursorActionAt(HDC hdc, int x, int y, int cursorActNum, u32 mou
     CActRes* actRes = cache.resolved ? g_resMgr.GetAs<CActRes>(cache.actName.c_str()) : nullptr;
     CSprRes* sprRes = cache.resolved ? g_resMgr.GetAs<CSprRes>(cache.sprName.c_str()) : nullptr;
     u32 token;
-    const auto* motion = ResolveCursorMotion(actRes, cursorActNum, GetTickCount() - mouseAnimStartTick, token);
+    const auto* motion = ResolveCursorMotion(actRes, cursorActNum, ModeCursorElapsed(cursorActNum, mouseAnimStartTick), token);
     return motion && sprRes && DrawCursorMotionToHdc(hdc, x, y, sprRes, motion, sprRes->m_pal, 0xFAFFFFFFu);
 }
 
@@ -888,6 +887,18 @@ bool DrawModeCursorFrameToArgb(unsigned int* dest, int destW, int destH, int x, 
     return drewCustomCursor;
 }
 
+static ro::cursor::ButtonClock cursorButton;
+
+void UpdateModeCursorLeftButton(bool down)
+{
+    cursorButton.update(down, GetTickCount());
+}
+
+u32 ModeCursorElapsed(int action, u32 start)
+{
+    return cursorButton.elapsed(static_cast<CursorAction>(action), start, GetTickCount());
+}
+
 void UpdateModeCursorClientPos(int x, int y)
 {
     s_cachedClientCursorPos.x = x;
@@ -929,7 +940,7 @@ bool GetModeCursorDrawBounds(int cursorActNum, u32 mouseAnimStartTick, RECT* out
     // must describe the same motion, even on a frame transition.
     CSprRes* spr = s_cache.resolved ? g_resMgr.GetAs<CSprRes>(s_cache.sprName.c_str()) : nullptr;
     CActRes* act = s_cache.resolved ? g_resMgr.GetAs<CActRes>(s_cache.actName.c_str()) : nullptr;
-    frame.elapsed = GetTickCount() - mouseAnimStartTick;
+    frame.elapsed = ModeCursorElapsed(cursorActNum, mouseAnimStartTick);
     const auto measure = [&](int action, RECT& bounds, u32& token) {
         const auto* motion = ResolveCursorMotion(act, action, frame.elapsed, token);
         return motion && ComputeCursorMotionBounds(spr, motion, &bounds);

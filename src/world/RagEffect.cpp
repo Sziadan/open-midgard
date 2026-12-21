@@ -2299,7 +2299,7 @@ void RenderReferenceTexture(const CEffectPrim& prim, const matrix& view)
 }
 
 // Ref/RagEffectPrim.cpp:2610-2715 (0x644B20), ColdHit's two screen triangles.
-void RenderReferenceScreenQuad(const CEffectPrim& prim)
+void RenderReferenceScreenQuad(const CEffectPrim& prim, const vector3d& screen)
 {
     if (prim.m_curMotion < 0 || prim.m_curMotion >= static_cast<int>(prim.m_texture.size())) return;
     CTexture* texture = prim.m_texture[static_cast<size_t>(prim.m_curMotion)];
@@ -2322,8 +2322,8 @@ void RenderReferenceScreenQuad(const CEffectPrim& prim)
         for (int i = 0; i < 3; ++i) {
             const double x = local[side][i][0], y = local[side][i][1];
             tlvertex3d& vertex = face->m_verts[i];
-            vertex.x = static_cast<float>(x*cosine-y*sine+prim.m_pos.x);
-            vertex.y = static_cast<float>(y*cosine+x*sine+prim.m_pos.y);
+            vertex.x = static_cast<float>(x*cosine-y*sine+screen.x);
+            vertex.y = static_cast<float>(y*cosine+x*sine+screen.y);
             vertex.z = 0.000001f; vertex.oow = 0.99999899f;
             vertex.color = i == 1 ? 0xFFFFFFFFu : prim.m_argb;
             vertex.specular = 0xFF000000u;
@@ -2336,12 +2336,12 @@ void RenderReferenceScreenQuad(const CEffectPrim& prim)
 
 // Ref/RagEffectPrim.cpp:2722-2850 (0x644DD0), centered/bottom-pivot
 // screen triangles with integer-degree roll; no world projection/scaling.
-void RenderReferenceScreenTexture(const CEffectPrim& prim)
+void RenderReferenceScreenTexture(const CEffectPrim& prim, const vector3d& screen)
 {
     if (prim.m_curMotion < 0 || prim.m_curMotion >= static_cast<int>(prim.m_texture.size())) return;
     CTexture* texture = prim.m_texture[static_cast<size_t>(prim.m_curMotion)];
     if (!texture || texture == &CTexMgr::s_dummy_texture) return;
-    const float x = prim.m_pos.x, y = prim.m_pos.y, w = prim.m_widthSize, h = prim.m_heightSize;
+    const float x = screen.x, y = screen.y, w = prim.m_widthSize, h = prim.m_heightSize;
     const float sine = GetSin(static_cast<int>(prim.m_roll));
     const double cosine = GetCos(static_cast<int>(prim.m_roll));
     const double top = (prim.m_pattern & 1) != 0 ? static_cast<double>(h) * -2.0 : -static_cast<double>(h);
@@ -2414,7 +2414,7 @@ void RenderReferenceQuadHorn(const CEffectPrim& prim, const matrix& view)
 }
 
 // Ref/RagEffectPrim.cpp:2551-2603 (0x6450D0), original screen ray triangle.
-void RenderReferenceFlash(const CEffectPrim& prim)
+void RenderReferenceFlash(const CEffectPrim& prim, const vector3d& screen)
 {
     CTexture* texture = prim.m_texture.empty() ? nullptr : prim.m_texture[0];
     if (!texture || texture == &CTexMgr::s_dummy_texture) return;
@@ -2422,12 +2422,12 @@ void RenderReferenceFlash(const CEffectPrim& prim)
     const int second = static_cast<int>(static_cast<double>(prim.m_arcAngle)+prim.m_longitude);
     const float cosine1 = GetCos(first), sine1 = GetSin(first), cosine2 = GetCos(second);
     const double sine2 = GetSin(second);
-    const float x[3] = {prim.m_pos.x,
-        static_cast<float>(static_cast<double>(cosine1)*prim.m_heightSize+prim.m_pos.x),
-        static_cast<float>(static_cast<double>(cosine2)*prim.m_heightSize+prim.m_pos.x)};
-    const float y[3] = {prim.m_pos.y,
-        static_cast<float>(prim.m_pos.y-static_cast<double>(sine1)*prim.m_heightSize),
-        static_cast<float>(prim.m_pos.y-sine2*prim.m_heightSize)};
+    const float x[3] = {screen.x,
+        static_cast<float>(static_cast<double>(cosine1)*prim.m_heightSize+screen.x),
+        static_cast<float>(static_cast<double>(cosine2)*prim.m_heightSize+screen.x)};
+    const float y[3] = {screen.y,
+        static_cast<float>(screen.y-static_cast<double>(sine1)*prim.m_heightSize),
+        static_cast<float>(screen.y-sine2*prim.m_heightSize)};
     const float uv[3][2] = {{0.5f,0},{1,1},{0,1}};
     RPFace* face = g_renderer.BorrowNullRP();
     if (!face) return;
@@ -2519,7 +2519,7 @@ void RenderReference3DTextureBillboard(const CEffectPrim& prim, const matrix& vi
 }
 
 // Ref/RagEffectPrim.cpp:2342-2544 (0x645520), original screen annulus.
-void RenderReferenceScreenCircle(const CEffectPrim& prim)
+void RenderReferenceScreenCircle(const CEffectPrim& prim, const vector3d& screen)
 {
     CTexture* texture = prim.m_texture.empty() ? nullptr : prim.m_texture[0];
     if (!texture || texture == &CTexMgr::s_dummy_texture) return;
@@ -2534,20 +2534,20 @@ void RenderReferenceScreenCircle(const CEffectPrim& prim)
         const float sine1 = g_sinTable[first], cosine2 = g_cosTable[second], sine2 = g_sinTable[second];
         const float innerX = static_cast<float>(cosine1*inner), innerY = sine1*inner;
         const float x[6] = {
-            static_cast<float>(cosine1*inner+prim.m_pos.x),
-            static_cast<float>(static_cast<double>(cosine2)*prim.m_radius+prim.m_pos.x),
-            static_cast<float>(cosine1*prim.m_radius+prim.m_pos.x),
-            innerX+prim.m_pos.x,
-            static_cast<float>(static_cast<double>(cosine2)*inner+prim.m_pos.x),
-            static_cast<float>(static_cast<double>(cosine2)*prim.m_radius+prim.m_pos.x)
+            static_cast<float>(cosine1*inner+screen.x),
+            static_cast<float>(static_cast<double>(cosine2)*prim.m_radius+screen.x),
+            static_cast<float>(cosine1*prim.m_radius+screen.x),
+            innerX+screen.x,
+            static_cast<float>(static_cast<double>(cosine2)*inner+screen.x),
+            static_cast<float>(static_cast<double>(cosine2)*prim.m_radius+screen.x)
         };
         const float y[6] = {
-            prim.m_pos.y-innerY,
-            static_cast<float>(prim.m_pos.y-static_cast<double>(sine2)*prim.m_radius),
-            static_cast<float>(prim.m_pos.y-static_cast<double>(sine1)*prim.m_radius),
-            prim.m_pos.y-innerY,
-            static_cast<float>(prim.m_pos.y-static_cast<double>(sine2)*inner),
-            static_cast<float>(prim.m_pos.y-static_cast<double>(sine2)*prim.m_radius)
+            screen.y-innerY,
+            static_cast<float>(screen.y-static_cast<double>(sine2)*prim.m_radius),
+            static_cast<float>(screen.y-static_cast<double>(sine1)*prim.m_radius),
+            screen.y-innerY,
+            static_cast<float>(screen.y-static_cast<double>(sine2)*inner),
+            static_cast<float>(screen.y-static_cast<double>(sine2)*prim.m_radius)
         };
         const float nextU = u+0.25f;
         const float uv[6][2] = {{u,1},{nextU,0},{u,0},{u,1},{nextU,1},{nextU,0}};
@@ -12954,6 +12954,50 @@ u8 CEffectPrim::OnProcess()
     }
     return 1;
 }
+// Only refresh primitives whose update handlers explicitly follow their
+// actor. Preserve simulated positions for projectiles, trails and emitters.
+class PrimitiveDrawAnchor {
+public:
+    explicit PrimitiveDrawAnchor(CEffectPrim& prim)
+    {
+        if (!prim.m_master) return;
+        bool useBase = false;
+        switch (prim.m_type) {
+        case PP_HEAL: case PP_3DCASTING_4: case PP_3DCASTING_5:
+            useBase = true; // Includes the effect's authored displacement.
+            break;
+        case PP_MAPMAGICZONE:
+            switch (prim.m_master->GetEffectType()) {
+            case 650: case 651: case 687: case 688: break;
+            default: return;
+            }
+            break;
+        case PP_MAPPILLAR:
+            if (prim.UsesLegacyBandPayload()) return;
+            break;
+        case PP_3DCASTING: case PP_3DCASTING_2: case PP_GI_1:
+        case PP_GI_2: case PP_GI_4: case PP_GI_EXPLOSION:
+        case PP_ACIDDEMON: case PP_FLOWERCAST: case PP_HEAL_LOW:
+        case PP_HALFSPHERE: case PP_ATTACKENERGY: case PP_ATTACKENERGY2:
+        case PP_3DAURA: case PP_3DAURA_2: case PP_GUMGANG: case PP_DOUBLEGUMGANG:
+        case PP_BOTTOM: case PP_BOTTOMOUT: case PP_GI_5: case PP_SAINTWING:
+        case PP_EFFECTTEXTURE: case PP_EFFECTTEXTURE_ANI: case PP_SPHEREWIND: case PP_MAGNUM2:
+            break;
+        default: return;
+        }
+        if (const auto* actor = prim.m_master->MovingActorAnchor()) {
+            position = &prim.m_pos;
+            saved = *position;
+            *position = useBase ? prim.m_master->ResolveBasePosition() : actor->m_pos;
+        }
+    }
+
+    ~PrimitiveDrawAnchor() { if (position) *position = saved; }
+
+private:
+    vector3d* position = nullptr;
+    vector3d saved{};
+};
 // TEST_BODY_END primitive_lifecycle_family
 
 bool CEffectPrim::ProcessPrimitiveFrame()
@@ -13551,6 +13595,7 @@ void RenderChookGi(CEffectPrim& prim, const matrix& viewMatrix)
 
 void CEffectPrim::Render(matrix* viewMatrix)
 {
+    const PrimitiveDrawAnchor drawAnchor(*this);
     const bool level99GroundRing = m_type == PP_3DAURA && m_master != nullptr
         && (m_master->GetEffectType() == 201 || m_master->GetEffectType() == 398 || m_master->GetEffectType() == 680);
     const GroundVisualDepthScope groundDepth(
@@ -13584,13 +13629,13 @@ void CEffectPrim::Render(matrix* viewMatrix)
         return;
     }
     if (UsesReferenceScreenCircle()) {
-        RenderReferenceScreenCircle(*this);
+        RenderReferenceScreenCircle(*this, m_master->ParticleDrawPosition(m_pos, *viewMatrix));
         return;
     }
     // The canonical CEffectPrim::Render switch routes both flash primitive
     // types to the same triangle geometry, independent of parent effect ID.
     if (m_type == PP_2DFLASH || m_type == PP_3DFLASH) {
-        RenderReferenceFlash(*this);
+        RenderReferenceFlash(*this, m_master->ParticleDrawPosition(m_pos, *viewMatrix));
         return;
     }
     if (m_type == PP_3DLINE) {
@@ -13651,19 +13696,20 @@ void CEffectPrim::Render(matrix* viewMatrix)
     }
     // PE/Ref Render dispatches PP_2DTEXTUREORBIT through Render2DTexture too.
     if (m_type == PP_2DTEXTUREORBIT) {
-        RenderReferenceScreenTexture(*this);
+        RenderReferenceScreenTexture(*this, m_master->ParticleDrawPosition(m_pos, *viewMatrix));
         return;
     }
     if (m_type == PP_2DTEXTURE && (m_pattern & 4) != 0) {
-        RenderReferenceScreenTexture(*this);
+        // Absolute screen coordinates, including status icons.
+        RenderReferenceScreenTexture(*this, m_pos);
         return;
     }
     if (UsesReferenceScreenTexture()) {
-        RenderReferenceScreenTexture(*this);
+        RenderReferenceScreenTexture(*this, m_master->ParticleDrawPosition(m_pos, *viewMatrix));
         return;
     }
     if (UsesReferenceScreenQuad()) {
-        RenderReferenceScreenQuad(*this);
+        RenderReferenceScreenQuad(*this, (m_pattern & 4) ? m_pos : m_master->ParticleDrawPosition(m_pos, *viewMatrix));
         return;
     }
     if (UsesReferenceCircle()) {
@@ -14389,6 +14435,37 @@ void CRagEffect::LoadEzEffect(const char* fName)
 // Ref/Renderer.cpp:7067-7084 (0x413130). The STR path projects without
 // the reconstructed billboard near-plane/depth clamping. z carries reciprocal depth.
 // TEST_BODY_BEGIN str_process_family
+const CRenderObject* CRagEffect::MovingActorAnchor() const
+{
+    // Ground skill units are CGameActors too. Their clips keep the world
+    // position sampled by the effect, even if the caster walks away.
+    if (!m_masterIsActor || m_ownsMaster) return nullptr;
+    const auto* master = ResolveCurrentMaster();
+    return dynamic_cast<const CSkill*>(master) ? nullptr : master;
+}
+
+void CRagEffect::SetParticleAnchor(const vector3d& point, const matrix& view)
+{
+    tlvertex3d projected{};
+    ProjectReferenceEffectVertex(point, view, projected);
+    m_tlvertX = projected.x;
+    m_tlvertY = projected.y;
+    m_hasParticleAnchor = true;
+}
+
+vector3d CRagEffect::ParticleDrawPosition(const vector3d& position, const matrix& view) const
+{
+    if (!m_hasParticleAnchor) return position;
+    // The animation tick has already applied the particle's orbit, motion
+    // and pivot. Translate only its parent anchor for this camera sample.
+    tlvertex3d projected{};
+    ProjectReferenceEffectVertex(ActorPosition(), view, projected);
+    const float dx = projected.x - m_tlvertX;
+    const float dy = projected.y - m_tlvertY;
+    if (!std::isfinite(dx) || !std::isfinite(dy)) return position;
+    return {position.x + dx, position.y + dy, position.z};
+}
+
 vector3d ProjectStrPoint(const vector3d& point, const matrix& view, int screenX, int screenY)
 {
     const double reciprocal = 1.0 / (static_cast<double>(view.m[2][2]) * point.z
@@ -14611,7 +14688,7 @@ bool CRagEffect::ProcessEffectSprite(int spriteVariant)
     int callerWaveFrame = -1;
     bool callerWaveAtOrigin = false;
     switch (m_type) {
-    case 584: callerWave = "effect\\"; callerWaveFrame = 5; break;
+    case 584: callerWave = "effect\\\xC7\xAE\xB9\xF6\xBD\xBA\xC5\xCD.wav"; callerWaveFrame = 5; break;
     case 630: callerWave = "effect\\\xB1\xD7\xB8\xB2\xC0\xDA\xBA\xA3\xB1\xE2.wav"; callerWaveFrame = 0; break;
     case 632: callerWave = "effect\\\xBE\xC8\xB0\xB3\xBA\xA3\xB1\xE2.wav"; callerWaveFrame = 0; break;
     case 633: callerWave = "effect\\\xC0\xCF\xBC\xB6.wav"; callerWaveFrame = 0; break;
@@ -14819,8 +14896,7 @@ bool CRagEffect::ProcessClipWaveStrEffect()
     case 204: case 205: case 206: case 207: case 210:
         wave = "_heal_effect.wav"; yOffset = -80.0f; copyMasterPosition = true; break;
     case 208: case 209: case 211:
-        // PE case208/209/211 passes the literal "effect\\" resource name.
-        wave = "effect\\"; yOffset = -80.0f; copyMasterPosition = true; break;
+        wave = "effect\\\xC8\xED\xB1\xE2.wav"; yOffset = -80.0f; copyMasterPosition = true; break;
     case 234: wave = "effect\\sage_spell breake.wav"; copyMasterPosition = true; break;
     case 245: wave = "effect\\cru_holy cross.wav"; playAtOrigin = true; break;
     case 255: case 256: case 257: case 258:
@@ -14850,11 +14926,9 @@ bool CRagEffect::ProcessClipWaveStrEffect()
 // Ref/RagEffect.cpp:9725-9862 (0x5F1420). Preserve Ref's independent
 // pixel-ratio projection, conditional corner/UV order and byte color conversion.
 // TEST_BODY_BEGIN str_render_family
-void CRagEffect::RenderAniClip(int, const KAC_LAYER& layer, const KAC_XFORMDATA& xform, matrix* viewMatrix)
+void CRagEffect::RenderAniClip(const KAC_LAYER& layer, const KAC_XFORMDATA& xform, const vector3d& screen)
 {
-    if (!viewMatrix) return;
-    const vector3d projected = ProjectStrPoint(m_effectPos, *viewMatrix, g_renderer.m_xoffset, g_renderer.m_yoffset);
-    const float pixelRatio = static_cast<float>(static_cast<double>(projected.z) * g_renderer.m_hpc * static_cast<double>(0.14285715f));
+    const float pixelRatio = static_cast<float>(static_cast<double>(screen.z) * g_renderer.m_hpc * static_cast<double>(0.14285715f));
     RPFace* face = g_renderer.BorrowNullRP();
     if (!face) return;
     face->primType = D3DPT_TRIANGLESTRIP;
@@ -14904,12 +14978,12 @@ void CRagEffect::RenderAniClip(int, const KAC_LAYER& layer, const KAC_XFORMDATA&
         vert.tu = static_cast<float>(uScale * vert.tu);
         vert.tv = vScale * vert.tv;
         const double vx = vert.x, vy = vert.y;
-        vert.x = static_cast<float>((vx * cosine - vy * sine + xform.x - 320.0) * pixelRatio + m_tlvertX);
-        vert.y = static_cast<float>((vy * cosine + vx * sine + xform.y - 240.0) * pixelRatio + m_tlvertY);
+        vert.x = static_cast<float>((vx * cosine - vy * sine + xform.x - 320.0) * pixelRatio + screen.x);
+        vert.y = static_cast<float>((vy * cosine + vx * sine + xform.y - 240.0) * pixelRatio + screen.y);
         vert.color = color;
         vert.specular = 0xFFFFFFFFu;
         vert.z = 0.00003102122f;
-        vert.oow = projected.z;
+        vert.oow = screen.z;
     }
     face->tex = texture;
     face->srcAlphaMode = static_cast<D3DBLEND>(xform.srcalpha);
@@ -14922,6 +14996,7 @@ void CRagEffect::RenderAniClip(int, const KAC_LAYER& layer, const KAC_XFORMDATA&
 void CRagEffect::Init(CRenderObject* master, int effectId, const vector3d& deltaPos)
 {
     m_master = master;
+    m_hasParticleAnchor = false;
     m_ownsMaster = false;
     if (const CGameActor* actorMaster = dynamic_cast<const CGameActor*>(master)) {
         m_masterIsActor = true;
@@ -16030,9 +16105,7 @@ void CRagEffect::SpawnIncAgility()
     CGameMode* mode = g_modeMgr.GetCurrentGameMode();
     if (!master || !mode || !mode->m_view) return;
     const bool dex = m_type == 43;
-    tlvertex3d projected{};
-    ProjectReferenceEffectVertex(master->m_pos,mode->m_view->GetViewMatrix(),projected);
-    m_tlvertX = projected.x; m_tlvertY = projected.y;
+    SetParticleAnchor(master->m_pos, mode->m_view->GetViewMatrix());
     m_effectPos = master->m_pos;
     if (m_stateCnt == 0) {
         if (mode->m_world && mode->m_world->m_player) {
@@ -16084,9 +16157,7 @@ void CRagEffect::SpawnDecAgility()
     CRenderObject* master = ResolveCurrentMaster();
     CGameMode* mode = g_modeMgr.GetCurrentGameMode();
     if (!master || !mode || !mode->m_view) return;
-    tlvertex3d projected{};
-    ProjectReferenceEffectVertex(master->m_pos,mode->m_view->GetViewMatrix(),projected);
-    m_tlvertX = projected.x; m_tlvertY = projected.y;
+    SetParticleAnchor(master->m_pos, mode->m_view->GetViewMatrix());
     m_effectPos = master->m_pos;
     if (m_stateCnt == 0) {
         if (mode->m_world && mode->m_world->m_player) {
@@ -16358,10 +16429,7 @@ void CRagEffect::SpawnSummonSlave()
 {
     CGameMode* mode = g_modeMgr.GetCurrentGameMode();
     CRenderObject* master = ResolveCurrentMaster();
-    tlvertex3d projected{};
-    ProjectReferenceEffectVertex(master->m_pos, mode->m_view->GetViewMatrix(), projected);
-    m_tlvertX = projected.x;
-    m_tlvertY = projected.y;
+    SetParticleAnchor(master->m_pos, mode->m_view->GetViewMatrix());
     if (m_stateCnt == 0) {
         for (int i = 0; i < 20; ++i) {
             CEffectPrim* prim = LaunchEffectPrim(PP_2DFLASH, vector3d{});
@@ -16747,9 +16815,7 @@ void CRagEffect::ApplySight(float initialAlpha, bool includeShadow)
     m_effectPos = master->m_pos;
     CGameMode* mode = g_modeMgr.GetCurrentGameMode();
     if (!mode || !mode->m_view) return;
-    tlvertex3d projected{};
-    ProjectReferenceEffectVertex(master->m_pos, mode->m_view->GetViewMatrix(), projected);
-    m_tlvertX = projected.x; m_tlvertY = projected.y;
+    SetParticleAnchor(master->m_pos, mode->m_view->GetViewMatrix());
     if (m_stateCnt % 2 != 0) return;
     const int angle = static_cast<int>(static_cast<double>(m_stateCnt) * -5.0);
     const float sine = GetSin(angle), cosine = GetCos(angle);
@@ -16785,10 +16851,7 @@ void CRagEffect::ApplySightrasher()
 {
     CGameMode* mode = g_modeMgr.GetCurrentGameMode();
     m_effectPos = m_master->m_pos;
-    tlvertex3d projected{};
-    ProjectReferenceEffectVertex(m_master->m_pos, mode->m_view->GetViewMatrix(), projected);
-    m_tlvertX = projected.x;
-    m_tlvertY = projected.y;
+    SetParticleAnchor(m_master->m_pos, mode->m_view->GetViewMatrix());
 
     if (m_stateCnt == 0) {
         m_master->SendMsg(nullptr, 109, 22, 0, 0);
@@ -17145,9 +17208,7 @@ void CRagEffect::SpawnSandWind()
     CRenderObject* master = ResolveCurrentMaster();
     CGameMode* mode = g_modeMgr.GetCurrentGameMode();
     if (!master || !mode || !mode->m_view) return;
-    tlvertex3d projected{};
-    ProjectReferenceEffectVertex(master->m_pos, mode->m_view->GetViewMatrix(), projected);
-    m_tlvertX = projected.x; m_tlvertY = projected.y;
+    SetParticleAnchor(master->m_pos, mode->m_view->GetViewMatrix());
     if (m_stateCnt >= 60 || m_stateCnt % 2 != 0) return;
     CEffectPrim* prim = LaunchEffectPrim(PP_2DTEXTURE, vector3d{});
     prim->m_pattern = 8;
@@ -17358,9 +17419,7 @@ void CRagEffect::SpawnHit2(int option)
     CRenderObject* master = ResolveCurrentMaster();
     CGameMode* mode = g_modeMgr.GetCurrentGameMode();
     if (!master || !mode || !mode->m_view) return;
-    tlvertex3d projected{};
-    ProjectReferenceEffectVertex(master->m_pos, mode->m_view->GetViewMatrix(), projected);
-    m_tlvertX = projected.x; m_tlvertY = projected.y;
+    SetParticleAnchor(master->m_pos, mode->m_view->GetViewMatrix());
     if (m_stateCnt != 0) return;
     if (mode->m_world && mode->m_world->m_player) {
         const vector3d& listener = mode->m_world->m_player->m_pos;
@@ -17408,9 +17467,7 @@ void CRagEffect::SpawnNapalmBeat()
     CRenderObject* master = ResolveCurrentMaster();
     CGameMode* mode = g_modeMgr.GetCurrentGameMode();
     if (!master || !mode || !mode->m_view) return;
-    tlvertex3d projected{};
-    ProjectReferenceEffectVertex(master->m_pos,mode->m_view->GetViewMatrix(),projected);
-    m_tlvertX = projected.x; m_tlvertY = projected.y;
+    SetParticleAnchor(master->m_pos, mode->m_view->GetViewMatrix());
     // Ref retains this comparison against the remainder, not an equality gate.
     if (!(m_stateCnt < 15 && m_stateCnt >= m_stateCnt % 5)) return;
     if (m_stateCnt == 0 && mode->m_world && mode->m_world->m_player) {
@@ -17497,9 +17554,7 @@ void CRagEffect::SpawnHit4()
     CRenderObject* master = ResolveCurrentMaster();
     CGameMode* mode = g_modeMgr.GetCurrentGameMode();
     if (!master || !mode || !mode->m_view) return;
-    tlvertex3d projected{};
-    ProjectReferenceEffectVertex(master->m_pos,mode->m_view->GetViewMatrix(),projected);
-    m_tlvertX = projected.x; m_tlvertY = projected.y;
+    SetParticleAnchor(master->m_pos, mode->m_view->GetViewMatrix());
     if (m_stateCnt != 0) return;
     if (mode->m_world && mode->m_world->m_player) {
         const vector3d& listener = mode->m_world->m_player->m_pos;
@@ -17531,9 +17586,7 @@ void CRagEffect::SpawnCrossLensHit(bool compact)
     CRenderObject* master = ResolveCurrentMaster();
     CGameMode* mode = g_modeMgr.GetCurrentGameMode();
     if (!master || !mode || !mode->m_view) return;
-    tlvertex3d projected{};
-    ProjectReferenceEffectVertex(master->m_pos,mode->m_view->GetViewMatrix(),projected);
-    m_tlvertX = projected.x; m_tlvertY = projected.y;
+    SetParticleAnchor(master->m_pos, mode->m_view->GetViewMatrix());
     if (m_stateCnt != 0) return;
     if (mode->m_world && mode->m_world->m_player) {
         const vector3d& listener = mode->m_world->m_player->m_pos;
@@ -17833,7 +17886,7 @@ bool CRagEffect::ProcessPortalWind389()
     CRenderObject* master = ResolveCurrentMaster();
     if (m_stateCnt == 0) {
         // Ref/dhxj/RagEffect.cpp:4472-4480 (EF_PORTAL4); canonical PE symbol aEffect_66 is truncated.
-        TryPlayEffectWaveAt(m_effectPos, "effect\\windwalk.wav");
+        TryPlayEffectWaveAt(m_effectPos, "effect\\\xC0\xA9\xB5\xE5\xBF\xF6\xC5\xA9.wav");
     }
     if (master != nullptr && m_stateCnt >= 5 && m_stateCnt <= 25) {
         if ((master->m_BodyLight & 1) != 1) {
@@ -18006,10 +18059,7 @@ bool CRagEffect::ProcessCartBoost456()
         return true;
     }
 
-    tlvertex3d projected{};
-    ProjectReferenceEffectVertex(master->m_pos, mode->m_view->GetViewMatrix(), projected);
-    m_tlvertX = projected.x;
-    m_tlvertY = projected.y;
+    SetParticleAnchor(master->m_pos, mode->m_view->GetViewMatrix());
     m_effectPos = master->m_pos;
 
     if (m_stateCnt == 0 && mode->m_world != nullptr && mode->m_world->m_player != nullptr) {
@@ -18115,10 +18165,7 @@ bool CRagEffect::ProcessEndure11()
     if (master == nullptr || mode == nullptr || mode->m_view == nullptr) {
         return true;
     }
-    tlvertex3d projected{};
-    ProjectReferenceEffectVertex(master->m_pos, mode->m_view->GetViewMatrix(), projected);
-    m_tlvertX = projected.x;
-    m_tlvertY = projected.y;
+    SetParticleAnchor(master->m_pos, mode->m_view->GetViewMatrix());
 
     if (m_stateCnt == 0) {
         if (mode->m_world != nullptr && mode->m_world->m_player != nullptr) {
@@ -18177,10 +18224,7 @@ bool CRagEffect::ProcessSoulStrike15(int variant)
     if (mode == nullptr || mode->m_view == nullptr || master == nullptr) {
         return true;
     }
-    tlvertex3d projected{};
-    ProjectReferenceEffectVertex(master->m_pos, mode->m_view->GetViewMatrix(), projected);
-    m_tlvertX = projected.x;
-    m_tlvertY = projected.y;
+    SetParticleAnchor(master->m_pos, mode->m_view->GetViewMatrix());
 
     int start = variant;
     int step = variant;
@@ -18410,10 +18454,7 @@ bool CRagEffect::ProcessFlasher99()
         PlayWave("effect\\hunter_flasher.wav", m_effectPos.x - listener.x, 0.0f,
             m_effectPos.z - listener.z, 250, 40, 1.0f);
     }
-    tlvertex3d projected{};
-    ProjectReferenceEffectVertex(master->m_pos, mode->m_view->GetViewMatrix(), projected);
-    m_tlvertX = projected.x;
-    m_tlvertY = projected.y;
+    SetParticleAnchor(master->m_pos, mode->m_view->GetViewMatrix());
     if (m_stateCnt != 0) {
         return true;
     }
@@ -19586,7 +19627,7 @@ bool CRagEffect::ProcessGumGangEffect()
     m_effectPos = origin;
     m_cachedPos = origin;
     if (m_type == 254 && m_stateCnt == 0) {
-        TryPlaySingleEffectWave(m_effectPos, "effect\\mon_맹룡과강.wav", 0.0f, true);
+        TryPlaySingleEffectWave(m_effectPos, "effect\\mon_\xB1\xDD\xB0\xAD\xBA\xD2\xB1\xAB.wav", 0.0f, true);
     }
     const EFFECTPRIMID primitiveType = doubleGumGang ? PP_DOUBLEGUMGANG : PP_GUMGANG;
     if (m_stateCnt != 0) {
@@ -19646,7 +19687,7 @@ bool CRagEffect::ProcessGumGangEffect()
     return true;
 }
 
-// Ref/RagEffect2.cpp BASH3D callers; canonical OnProcess3 cases 377/386/399/400.
+// Ref/RagEffect2.cpp BASH3D callers; OnProcess2 case 366 and OnProcess3 cases 377/386/399/400.
 bool CRagEffect::ProcessBash3DEffect()
 {
     const char* wave = nullptr;
@@ -19654,14 +19695,16 @@ bool CRagEffect::ProcessBash3DEffect()
     int giCount = 0;
     char variant = 0;
     switch (m_type) {
+    case 366:
+        wave = "effect\\\xBC\xBC\xC5\xA9\xB8\xAE\xC6\xC4\xC0\xCC\xBD\xBA.wav"; waveState = 22; giCount = 5; break;
     case 377:
-        wave = "effect\\mon_맹룡과강.wav"; waveState = 5; giCount = 8; variant = 2; break;
+        wave = "effect\\mon_\xB8\xCD\xB7\xE6\xB0\xFA\xB0\xAD.wav"; waveState = 5; giCount = 8; variant = 2; break;
     case 386:
         wave = "effect\\hunter_detecting.wav"; giCount = 12; variant = 3; break;
     case 399:
-        wave = "effect\\헤드 크러쉬.wav"; giCount = 6; variant = 4; break;
+        wave = "effect\\\xC7\xEC\xB5\xE5 \xC5\xA9\xB7\xAF\xBD\xAC.wav"; giCount = 6; variant = 4; break;
     case 400:
-        wave = "effect\\비트 조인트.wav"; waveState = 22; giCount = 6; variant = 5; break;
+        wave = "effect\\\xBA\xF1\xC6\xAE \xC1\xB6\xC0\xCE\xC6\xAE.wav"; waveState = 22; giCount = 6; variant = 5; break;
     default:
         return false;
     }
@@ -20583,80 +20626,6 @@ bool CRagEffect::ProcessShieldBoomerangEffects()
     return true;
 }
 
-// Ref/RagEffect2.cpp:31100-31194; canonical launcher functions at 0x62DF70/0x62E180.
-void CRagEffect::SpawnRgCoin(const char* textureName, float size, u8 colorMode)
-{
-    if (m_stateCnt != 0) return;
-    CRenderObject* master = ResolveCurrentMaster();
-    if (master == nullptr) return;
-    m_effectPos = master->m_pos;
-    m_cachedPos = m_effectPos;
-    CEffectPrim* prim = LaunchEffectPrim(PP_INTIMIDATE, vector3d{});
-    if (prim == nullptr) return;
-    prim->m_renderFlag = 5;
-    prim->m_duration = m_duration;
-    prim->m_texture.push_back(g_texMgr.GetTexture(textureName, false));
-    m_effectPos.y -= 12.0f;
-    for (size_t lane = 0; lane < 4; ++lane) {
-        EffectGi& gi = prim->m_gi[lane];
-        gi.life = 1;
-        gi.vecBPreX = m_deltaPos.x;
-        gi.arcBaselineY = m_deltaPos.y;
-        gi.vecBPreZ = m_deltaPos.z;
-        gi.process = -18 - rand() % 30;
-        gi.distance = 12.0f;
-        gi.riseAngle = static_cast<short>(rand() % 360);
-        gi.fullDisplayAngle = static_cast<short>(rand() % 360);
-        gi.rotStart = static_cast<short>(rand() % 360);
-        const float radius = static_cast<float>(rand() % 360);
-        if (lane + 1 < 4) {
-            EffectGi& shifted = prim->m_gi[lane + 1];
-            shifted.height[1] = radius;
-            shifted.height[0] = size;
-            shifted.fullDisplayAngle = 0;
-            shifted.flag[0] = colorMode;
-        }
-    }
-}
-
-bool CRagEffect::ProcessRgCoinEffects()
-{
-    CRenderObject* master = ResolveCurrentMaster();
-    if (master == nullptr) return true;
-    if (m_type == 274) {
-        if (m_stateCnt == 0) {
-            m_effectPos = master->m_pos;
-            m_cachedPos = m_effectPos;
-            CGameMode* mode = g_modeMgr.GetCurrentGameMode();
-            if (mode && mode->m_world && mode->m_world->m_player) {
-                const vector3d& listener = mode->m_world->m_player->m_pos;
-                PlayWave("effect\\rog_steal coin.wav", m_effectPos.x - listener.x, 0.0f,
-                    m_effectPos.z - listener.z, 250, 40, 1.0f);
-            }
-        }
-        for (int call = 0; call < 30; ++call) {
-            SpawnRgCoin("effect\\coin_a.bmp", 3.5f, 1);
-        }
-        return true;
-    }
-
-    if (m_stateCnt == 1 || m_stateCnt == 11 || m_stateCnt == 21 || m_stateCnt == 31) {
-        m_effectPos = master->m_pos;
-        m_cachedPos = m_effectPos;
-        CGameMode* mode = g_modeMgr.GetCurrentGameMode();
-        if (mode && mode->m_world && mode->m_world->m_player) {
-            const vector3d& listener = mode->m_world->m_player->m_pos;
-            PlayWave("effect\\", m_effectPos.x - listener.x, 0.0f,
-                m_effectPos.z - listener.z, 250, 40, 1.0f);
-        }
-    }
-    for (int repeat = 0; repeat < 4; ++repeat) {
-        SpawnRgCoin("effect\\shield.bmp", 5.0f, 2);
-        SpawnRgCoin("effect\\sword.bmp", 9.0f, 2);
-    }
-    return true;
-}
-
 // Ref/RagEffect2.cpp:27064-27184; canonical launcher functions at 0x62D930/0x62DBC0.
 void CRagEffect::SpawnGrandCross(int variant)
 {
@@ -20817,7 +20786,7 @@ bool CRagEffect::ProcessLineLinkEffects()
         CGameMode* mode = g_modeMgr.GetCurrentGameMode();
         if (mode && mode->m_world && mode->m_world->m_player) {
             const vector3d& listener = mode->m_world->m_player->m_pos;
-            PlayWave("effect\\", m_effectPos.x - listener.x, 0.0f,
+            PlayWave("effect\\\xBC\xD2\xBF\xEF \xC3\xBC\xC0\xCE\xC1\xF6.wav", m_effectPos.x - listener.x, 0.0f,
                 m_effectPos.z - listener.z, 250, 40, 1.0f);
         }
     }
@@ -20928,7 +20897,7 @@ bool CRagEffect::ProcessTripleAttackEffects()
         CGameMode* mode = g_modeMgr.GetCurrentGameMode();
         if (mode && mode->m_world && mode->m_world->m_player) {
             const vector3d& listener = mode->m_world->m_player->m_pos;
-            PlayWave("effect\\", m_effectPos.x - listener.x, 0.0f,
+            PlayWave(m_type == 388 ? "effect\\\xBB\xFE\xC7\xC1\xBD\xB4\xC6\xC3.wav" : "effect\\\xBE\xD6\xB7\xCE\xBF\xEC \xB9\xDF\xC4\xAD.wav", m_effectPos.x - listener.x, 0.0f,
                 m_effectPos.z - listener.z, 250, 40, 1.0f);
         }
     }
@@ -21224,7 +21193,7 @@ bool CRagEffect::ProcessEffect365()
         CGameMode* mode = g_modeMgr.GetCurrentGameMode();
         CRenderObject* player = mode != nullptr && mode->m_world != nullptr ? mode->m_world->m_player : nullptr;
         if (player != nullptr) {
-            PlayWave("effect\\", m_effectPos.x - player->m_pos.x, 0.0f,
+            PlayWave("effect\\\xC7\xC1\xB7\xB9\xBC\xC5.wav", m_effectPos.x - player->m_pos.x, 0.0f,
                 m_effectPos.z - player->m_pos.z, 250, 40, 1.0f);
         }
     }
@@ -21317,6 +21286,9 @@ bool CRagEffect::ProcessLandProtector(int variant)
 
     CEffectPrim* prim = LaunchEffectPrim(PP_LANDPROTECTOR, vector3d{});
     prim->m_renderFlag = 5;
+    // Ref Bottom_LandProtector profile 1 is the floor glyph. Spider Web
+    // and the two transfer effects share the primitive but keep their pass.
+    if (variant == 1) prim->m_renderFlag |= kGroundDecalFlag;
     prim->m_duration = m_duration;
     const char* textureName = variant == 1 ? "effect\\aaa copy.bmp"
         : variant == 2 ? "effect\\spiderweb.tga"
@@ -21615,7 +21587,7 @@ bool CRagEffect::ProcessTanji(bool tanji2)
 
     if (!tanji2) {
         TryPlaySingleEffectWave(m_effectPos,
-            "effect\\mon_\\xC5\\xBA\\xC1\\xF6\\xBD\\xC5\\xC5\\xEB.wav", 0.0f, true);
+            "effect\\mon_\xC5\xBA\xC1\xF6\xBD\xC5\xC5\xEB.wav", 0.0f, true);
     }
     CEffectPrim* prim = LaunchEffectPrim(tanji2 ? PP_TANJI2 : PP_SHIELDBOOMERANG, vector3d{});
     if (prim == nullptr) return true;
@@ -22434,7 +22406,7 @@ bool CRagEffect::ProcessParticleTimeEffects()
         CGameMode* mode = g_modeMgr.GetCurrentGameMode();
         CGameActor* player = mode != nullptr && mode->m_world != nullptr ? mode->m_world->m_player : nullptr;
         if (player != nullptr) {
-            PlayWave("effect\\T_", m_effectPos.x - player->m_pos.x, 0.0f,
+            PlayWave("effect\\T_\xB5\xFB\xB5\xED\xC7\xD1\xB8\xB6\xB9\xFD.wav", m_effectPos.x - player->m_pos.x, 0.0f,
                 m_effectPos.z - player->m_pos.z, 250, 40, 1.0f);
         }
     }
@@ -22962,7 +22934,7 @@ bool CRagEffect::ProcessSoulBreaker2Effect()
         CGameMode* mode = g_modeMgr.GetCurrentGameMode();
         CGameActor* player = mode != nullptr && mode->m_world != nullptr ? mode->m_world->m_player : nullptr;
         if (player != nullptr) {
-            PlayWave("effect\\", m_effectPos.x - player->m_pos.x, 0.0f,
+            PlayWave("effect\\\xB8\xDE\xC5\xD7\xBF\xC0 \xBE\xEE\xBD\xE4\xC6\xAE.wav", m_effectPos.x - player->m_pos.x, 0.0f,
                 m_effectPos.z - player->m_pos.z, 250, 40, 1.0f);
         }
     }
@@ -23017,7 +22989,7 @@ bool CRagEffect::ProcessSoulBreaker361Effect()
         CGameMode* mode = g_modeMgr.GetCurrentGameMode();
         CRenderObject* player = mode != nullptr && mode->m_world != nullptr ? mode->m_world->m_player : nullptr;
         if (player != nullptr) {
-            PlayWave("effect\\", m_effectPos.x - player->m_pos.x, 0.0f,
+            PlayWave("effect\\\xB1\xE2\xB0\xF8\xC6\xF7.wav", m_effectPos.x - player->m_pos.x, 0.0f,
                 m_effectPos.z - player->m_pos.z, 250, 40, 1.0f);
         }
     }
@@ -23158,8 +23130,8 @@ bool CRagEffect::ProcessTier3StrEffect()
         waveFrame = 0; wave = "_heal_effect.wav"; break;
     case 608: waveFrame = 45; wave = "_heal_effect.wav"; break;
     case 609: waveFrame = 50; wave = "caramel_die.wav"; break;
-    case 635: waveFrame = 0; wave = "effect\\"; propagateStrResult = false; break;
-    case 636: waveFrame = 0; wave = "effect\\"; propagateStrResult = false; break;
+    case 635: waveFrame = 0; wave = "effect\\\xC6\xF8\xBF\xB0\xB7\xE6.wav"; propagateStrResult = false; break;
+    case 636: waveFrame = 0; wave = "effect\\\xBA\xF9\xC1\xA4\xB6\xF4.wav"; propagateStrResult = false; break;
     case 668: waveFrame = 1; wave = "effect\\dragonfear.wav"; propagateStrResult = false; break;
     case 669: waveFrame = 1; wave = "effect\\wideb.wav"; propagateStrResult = false; break;
     case 677: waveFrame = 1; wave = "effect\\wideb.wav"; propagateStrResult = false; break;
@@ -25333,9 +25305,7 @@ void CRagEffect::ApplyHasteUp()
     }
     CRenderObject* master = ResolveCurrentMaster();
     if (!master || !mode || !mode->m_view) return;
-    tlvertex3d projected{};
-    ProjectReferenceEffectVertex(master->m_pos,mode->m_view->GetViewMatrix(),projected);
-    m_tlvertX = projected.x; m_tlvertY = projected.y;
+    SetParticleAnchor(master->m_pos, mode->m_view->GetViewMatrix());
     if (m_stateCnt != 0) return;
     for (int i = 0; i < 20; ++i) {
         CEffectPrim* prim = LaunchEffectPrim(PP_2DFLASH,vector3d{});
@@ -25468,9 +25438,7 @@ void CRagEffect::ApplyOverThrust()
     }
     CRenderObject* master = ResolveCurrentMaster();
     if (!master || !mode || !mode->m_view) return;
-    tlvertex3d projected{};
-    ProjectReferenceEffectVertex(master->m_pos,mode->m_view->GetViewMatrix(),projected);
-    m_tlvertX = projected.x; m_tlvertY = projected.y;
+    SetParticleAnchor(master->m_pos, mode->m_view->GetViewMatrix());
     if (m_stateCnt != 0) return;
     m_duration = 9999;
     if (mode->m_world && mode->m_world->m_player) {
@@ -25543,9 +25511,7 @@ void CRagEffect::ApplySonicBlow()
     CRenderObject* master = ResolveCurrentMaster();
     CGameMode* mode = g_modeMgr.GetCurrentGameMode();
     if (!master || !mode || !mode->m_view) return;
-    tlvertex3d projected{};
-    ProjectReferenceEffectVertex(master->m_pos,mode->m_view->GetViewMatrix(),projected);
-    m_tlvertX = projected.x; m_tlvertY = projected.y;
+    SetParticleAnchor(master->m_pos, mode->m_view->GetViewMatrix());
     if (m_stateCnt != 0) return;
     if (mode->m_world && mode->m_world->m_player) {
         const vector3d& listener = mode->m_world->m_player->m_pos;
@@ -25603,9 +25569,7 @@ void CRagEffect::ApplyBash()
     CRenderObject* master = ResolveCurrentMaster();
     CGameMode* mode = g_modeMgr.GetCurrentGameMode();
     if (!master || !mode || !mode->m_view) return;
-    tlvertex3d projected{};
-    ProjectReferenceEffectVertex(master->m_pos,mode->m_view->GetViewMatrix(),projected);
-    m_tlvertX = projected.x; m_tlvertY = projected.y;
+    SetParticleAnchor(master->m_pos, mode->m_view->GetViewMatrix());
     if (m_stateCnt != 0) return;
     if (mode->m_world && mode->m_world->m_player) {
         const vector3d& listener = mode->m_world->m_player->m_pos;
@@ -25641,9 +25605,7 @@ bool CRagEffect::ProcessSignum()
     CRenderObject* master = ResolveCurrentMaster();
     CGameMode* mode = g_modeMgr.GetCurrentGameMode();
     if (!master || !mode || !mode->m_view) return false;
-    tlvertex3d projected{};
-    ProjectReferenceEffectVertex(master->m_pos,mode->m_view->GetViewMatrix(),projected);
-    m_tlvertX = projected.x; m_tlvertY = projected.y;
+    SetParticleAnchor(master->m_pos, mode->m_view->GetViewMatrix());
     if (m_stateCnt == 30) {
         if (mode->m_world && mode->m_world->m_player) {
             const vector3d& listener = mode->m_world->m_player->m_pos;
@@ -25765,9 +25727,7 @@ void CRagEffect::SpawnFireSplashHit()
     CRenderObject* master = ResolveCurrentMaster();
     CGameMode* mode = g_modeMgr.GetCurrentGameMode();
     if (!master || !mode || !mode->m_view) return;
-    tlvertex3d projected{};
-    ProjectReferenceEffectVertex(master->m_pos,mode->m_view->GetViewMatrix(),projected);
-    m_tlvertX = projected.x; m_tlvertY = projected.y;
+    SetParticleAnchor(master->m_pos, mode->m_view->GetViewMatrix());
     const int angle = rand() % 360;
     if (m_stateCnt != 0) return;
     CEffectPrim* prim = LaunchEffectPrim(PP_2DTEXTURE,vector3d{});
@@ -25849,9 +25809,7 @@ void CRagEffect::SpawnColdHit()
     CRenderObject* master = ResolveCurrentMaster();
     CGameMode* mode = g_modeMgr.GetCurrentGameMode();
     if (!master || !mode || !mode->m_view) return;
-    tlvertex3d projected{};
-    ProjectReferenceEffectVertex(master->m_pos,mode->m_view->GetViewMatrix(),projected);
-    m_tlvertX = projected.x; m_tlvertY = projected.y;
+    SetParticleAnchor(master->m_pos, mode->m_view->GetViewMatrix());
     if (m_stateCnt == 0 || m_stateCnt == 7) {
         CEffectPrim* prim = LaunchEffectPrim(PP_2DTEXTURE,vector3d{});
         prim->m_duration = 25; prim->m_speed = 0.85000002f;
@@ -26281,7 +26239,7 @@ void CRagEffect::ApplyStin4()
         CGameMode* mode = g_modeMgr.GetCurrentGameMode();
         if (mode && mode->m_world && mode->m_world->m_player) {
             const vector3d& listener = mode->m_world->m_player->m_pos;
-            PlayWave("effect\\stin4.wav", m_effectPos.x-listener.x, 0.0f,
+            PlayWave("effect\\\xC7\xB3\xC0\xCE.wav", m_effectPos.x-listener.x, 0.0f,
                 m_effectPos.z-listener.z, 250, 40, 1.0f);
         }
     }
@@ -26363,7 +26321,7 @@ void CRagEffect::ApplyStin5()
         CGameMode* mode = g_modeMgr.GetCurrentGameMode();
         if (mode && mode->m_world && mode->m_world->m_player) {
             const vector3d& listener = mode->m_world->m_player->m_pos;
-            PlayWave("effect\\stin5.wav", m_effectPos.x-listener.x, 0.0f,
+            PlayWave("effect\\t_\xB9\xD9\xB6\xF7\xB9\xE6\xC3\xE2.wav", m_effectPos.x-listener.x, 0.0f,
                 m_effectPos.z-listener.z, 250, 40, 1.0f);
         }
     }
@@ -26427,47 +26385,87 @@ void CRagEffect::ApplyRgCoin3()
             CGameMode* mode = g_modeMgr.GetCurrentGameMode();
             if (mode && mode->m_world && mode->m_world->m_player) {
                 const vector3d& listener = mode->m_world->m_player->m_pos;
-                PlayWave("effect\\disarm.wav", m_effectPos.x-listener.x, 0.0f,
+                PlayWave("effect\\\xB5\xF0\xBD\xBA\xBE\xCF.wav", m_effectPos.x-listener.x, 0.0f,
                     m_effectPos.z-listener.z, 250, 40, 1.0f);
             }
         }
     }
-    SpawnRgCoin2("UserInterface\\item\\gold_lux.bmp", 5.0f);
-    SpawnRgCoin2("UserInterface\\item\\deogaeriseun.bmp", 5.0f);
-    SpawnRgCoin2("UserInterface\\item\\double_shotgun.bmp", 5.0f);
-    SpawnRgCoin2("UserInterface\\item\\deoseukeu.bmp", 5.0f);
+    SpawnRgCoin("UserInterface\\item\\gold_lux.bmp", 5.0f, 2);
+    SpawnRgCoin("UserInterface\\item\\deogaeriseun.bmp", 5.0f, 2);
+    SpawnRgCoin("UserInterface\\item\\double_shotgun.bmp", 5.0f, 2);
+    SpawnRgCoin("UserInterface\\item\\deoseukeu.bmp", 5.0f, 2);
 }
 
-void CRagEffect::SpawnRgCoin2(const char* textureName, float size)
+// Ref/RagEffect2.cpp:31100-31194; canonical launcher functions at 0x62DF70/0x62E180.
+void CRagEffect::SpawnRgCoin(const char* textureName, float size, u8 colorMode)
 {
     if (m_stateCnt != 0) return;
     CRenderObject* master = ResolveCurrentMaster();
     if (master == nullptr) return;
     m_effectPos = master->m_pos;
+    if (m_type != 627) m_cachedPos = m_effectPos;
     CEffectPrim* prim = LaunchEffectPrim(PP_INTIMIDATE, vector3d{});
     if (prim == nullptr) return;
     prim->m_renderFlag = 5;
     prim->m_duration = m_duration;
     prim->m_texture.push_back(g_texMgr.GetTexture(textureName, false));
-    // Ref shifts the parent after launch captured the primitive origin.
     m_effectPos.y -= 12.0f;
-    for (int lane = 0; lane < 4; ++lane) {
-        EffectGi& gi = prim->m_gi[static_cast<size_t>(lane)];
+    // Ref/dhxj/RagEffect2.cpp RG_COIN and RG_COIN2. Each particle owns
+    // its speed, radius and rotation. RenderIntimidate reads vecB_now (spark).
+    for (EffectGi& gi : prim->m_gi) {
         gi.life = 1;
-        gi.vecBPreX = m_deltaPos.x;
-        gi.arcBaselineY = m_deltaPos.y;
-        gi.vecBPreZ = m_deltaPos.z;
+        gi.sparkX = m_deltaPos.x;
+        gi.sparkY = m_deltaPos.y;
+        gi.sparkZ = m_deltaPos.z;
         gi.process = -18 - rand() % 30;
         gi.distance = 12.0f;
-        gi.height[0] = 1.0f;
+        gi.height[0] = colorMode == 1 ? 1.5f : 1.0f;
         gi.riseAngle = static_cast<short>(rand() % 360);
         gi.fullDisplayAngle = static_cast<short>(rand() % 360);
         gi.rotStart = static_cast<short>(rand() % 360);
         gi.height[2] = static_cast<float>(rand() % 360);
         gi.height[1] = size;
         gi.alphaB = 0;
-        gi.flag[0] = 2;
+        gi.flag[0] = colorMode;
     }
+}
+
+bool CRagEffect::ProcessRgCoinEffects()
+{
+    CRenderObject* master = ResolveCurrentMaster();
+    if (master == nullptr) return true;
+    if (m_type == 274) {
+        if (m_stateCnt == 0) {
+            m_effectPos = master->m_pos;
+            m_cachedPos = m_effectPos;
+            CGameMode* mode = g_modeMgr.GetCurrentGameMode();
+            if (mode && mode->m_world && mode->m_world->m_player) {
+                const vector3d& listener = mode->m_world->m_player->m_pos;
+                PlayWave("effect\\rog_steal coin.wav", m_effectPos.x - listener.x, 0.0f,
+                    m_effectPos.z - listener.z, 250, 40, 1.0f);
+            }
+        }
+        for (int call = 0; call < 30; ++call) {
+            SpawnRgCoin("effect\\coin_a.bmp", 3.5f, 1);
+        }
+        return true;
+    }
+
+    if (m_stateCnt == 1 || m_stateCnt == 11 || m_stateCnt == 21 || m_stateCnt == 31) {
+        m_effectPos = master->m_pos;
+        m_cachedPos = m_effectPos;
+        CGameMode* mode = g_modeMgr.GetCurrentGameMode();
+        if (mode && mode->m_world && mode->m_world->m_player) {
+            const vector3d& listener = mode->m_world->m_player->m_pos;
+            PlayWave("effect\\\xBA\xB9\xC8\xA3\xB0\xDD.wav", m_effectPos.x - listener.x, 0.0f,
+                m_effectPos.z - listener.z, 250, 40, 1.0f);
+        }
+    }
+    for (int repeat = 0; repeat < 4; ++repeat) {
+        SpawnRgCoin("effect\\shield.bmp", 5.0f, 2);
+        SpawnRgCoin("effect\\sword.bmp", 9.0f, 2);
+    }
+    return true;
 }
 
 // TEST_BODY_END rg_coin3_emitter_family
@@ -26480,7 +26478,7 @@ void CRagEffect::ApplyBash3D5()
             CGameMode* mode = g_modeMgr.GetCurrentGameMode();
             if (mode && mode->m_world && mode->m_world->m_player) {
                 const vector3d& listener = mode->m_world->m_player->m_pos;
-                PlayWave("effect\\bash3d5.wav", m_effectPos.x-listener.x, 0.0f,
+                PlayWave("effect\\\xB4\xF5\xBD\xBA\xC6\xAE\xBC\xA6.wav", m_effectPos.x-listener.x, 0.0f,
                     m_effectPos.z-listener.z, 250, 40, 1.0f);
             }
         }
@@ -26724,7 +26722,7 @@ bool CRagEffect::ProcessHealBlue()
                 wavePos.y = mode->m_world->m_player->m_pos.y - 80.0f;
             }
         }
-        TryPlayEffectWaveAt(wavePos, "effect\\");
+        TryPlayEffectWaveAt(wavePos, "effect\\\xC8\xED\xB1\xE2.wav");
     }
     ApplyHeal2("effect\\ring_blue.tga", 2);
     return true;
@@ -26969,7 +26967,7 @@ void CRagEffect::ApplyHealTime(int variant)
         if (gameMode != nullptr && gameMode->m_world != nullptr && gameMode->m_world->m_player != nullptr) {
             soundPos.y = gameMode->m_world->m_player->m_pos.y + (variant != 0 ? -80.0f : -40.0f);
         }
-        TryPlayEffectWaveAt(soundPos, variant != 0 ? "effect\\\xC8\xED\xB1\xE2.wav" : "effect\\_heal_effect.wav");
+        TryPlayEffectWaveAt(soundPos, variant != 0 ? "effect\\\xC8\xED\xB1\xE2.wav" : "_heal_effect.wav");
     }
     if (m_stateCnt > 20 || (m_stateCnt % 4) != 0) {
         return;
@@ -27552,7 +27550,8 @@ u8 CRagEffect::OnProcess()
             && !dynamic_cast<CSkill*>(master));
     }
     if (!ticks) return 1;
-    if (master->m_BeZero == 1) {
+    // Ref keeps shared light intact when only an always-running effect ticks.
+    if (master->m_BeZero == 1 && (ro::animation::actorTicks > 0 || g_isSkipFrame > 0)) {
         master->m_BodyLight = 0;
         master->m_BeZero = 0;
     }
@@ -28240,7 +28239,7 @@ bool CRagEffect::ProcessEffectFrameLegacy()
                     wavePos.y = mode->m_world->m_player->m_pos.y;
                 }
             }
-            TryPlayEffectWaveAt(wavePos, "effect\\chemical4.wav");
+            TryPlayEffectWaveAt(wavePos, "effect\\\xC7\xC7\xBE\xEE\xBD\xCC\xBC\xA6.wav");
         }
         const short slashTime = static_cast<short>(m_type == 512 ? 10 : (m_type == 623 ? 20 : 0));
         for (int repeat = 0; repeat < 4; ++repeat) {
@@ -28506,10 +28505,21 @@ void CRagEffect::SendMsg(CGameObject* sender, int msg, msgparam_t par1, msgparam
 void CRagEffect::Render(matrix* viewMatrix)
 {
     if (!viewMatrix || !m_aniClips) return;
+    // ProcessEZ2STR samples the master, except when ProcessTargetPositionStr
+    // substitutes the packet's target for effect 185. Follow the same actor
+    // at draw time without advancing the clip or changing its scale/OOW.
+    const auto* actor = m_type == 185 ? nullptr : MovingActorAnchor();
+    const vector3d& anchor = actor ? actor->m_pos : m_strAnchorPosition;
+    vector3d screen = ProjectStrPoint(anchor, *viewMatrix,
+        g_renderer.m_halfWidth, g_renderer.m_halfHeight);
+    screen.x += m_strScreenOffset.x;
+    screen.y += m_strScreenOffset.y;
+    screen.z = ProjectStrPoint(m_effectPos, *viewMatrix, g_renderer.m_xoffset, g_renderer.m_yoffset).z;
+    if (!std::isfinite(screen.x) || !std::isfinite(screen.y) || !std::isfinite(screen.z)) return;
     for (int layer = 1; layer < m_aniClips->cLayer && layer < static_cast<int>(m_isLayerDrawn.size()); ++layer) {
         if (m_isLayerDrawn[static_cast<size_t>(layer)]) {
-            RenderAniClip(layer, m_aniClips->aLayer[static_cast<size_t>(layer)],
-                m_actXformData[static_cast<size_t>(layer)], viewMatrix);
+            RenderAniClip(m_aniClips->aLayer[static_cast<size_t>(layer)],
+                m_actXformData[static_cast<size_t>(layer)], screen);
         }
     }
 }
@@ -28592,10 +28602,7 @@ void CRagEffect::SpawnTurnUndead()
             m_effectPos.z - listener.z, 250, 40, 1.0f);
     }
     if (mode && mode->m_view) {
-        tlvertex3d projected{};
-        ProjectReferenceEffectVertex(master->m_pos, mode->m_view->GetViewMatrix(), projected);
-        m_tlvertX = projected.x;
-        m_tlvertY = projected.y;
+        SetParticleAnchor(master->m_pos, mode->m_view->GetViewMatrix());
     }
     if (m_stateCnt == 0) {
         CEffectPrim* circle = LaunchEffectPrim(PP_2DCIRCLE, vector3d{});
@@ -28941,7 +28948,7 @@ bool CRagEffect::ProcessStripEquipment269To272()
         CRenderObject* master=ResolveCurrentMaster();
         if (master != nullptr) {
             m_effectPos=master->m_pos;
-            TryPlaySingleEffectWave(m_effectPos,"effect\\",0.0f,true);
+            TryPlaySingleEffectWave(m_effectPos,"effect\\\xBA\xB9\xC8\xA3\xB0\xDD.wav",0.0f,true);
         }
     }
     return ProcessEZ2STR(0.0f,-80.0f,0.0f);
@@ -29007,7 +29014,7 @@ bool CRagEffect::ProcessEffect380()
         CGameMode* mode = g_modeMgr.GetCurrentGameMode();
         if (mode && mode->m_world && mode->m_world->m_player) {
             const vector3d& listener = mode->m_world->m_player->m_pos;
-            PlayWave("effect\\", m_effectPos.x - listener.x, 0.0f, m_effectPos.z - listener.z,
+            PlayWave("effect\\\xB8\xC5\xC1\xF7 \xC5\xA9\xB7\xA1\xBD\xAC.wav", m_effectPos.x - listener.x, 0.0f, m_effectPos.z - listener.z,
                 250, 40, 1.0f);
         }
     }
@@ -29058,7 +29065,7 @@ bool CRagEffect::ProcessEffect413()
         CGameMode* mode = g_modeMgr.GetCurrentGameMode();
         if (mode && mode->m_world && mode->m_world->m_player) {
             const vector3d& listener = mode->m_world->m_player->m_pos;
-            PlayWave("effect\\T_", m_effectPos.x - listener.x, 0.0f,
+            PlayWave("effect\\T_\xB3\xBB\xB7\xC1\xC2\xEF\xB1\xE2.wav", m_effectPos.x - listener.x, 0.0f,
                 m_effectPos.z - listener.z, 250, 40, 1.0f);
         }
     }
@@ -29081,7 +29088,7 @@ bool CRagEffect::ProcessEffect445()
         CGameMode* mode = g_modeMgr.GetCurrentGameMode();
         if (mode && mode->m_world && mode->m_world->m_player) {
             const vector3d& listener = mode->m_world->m_player->m_pos;
-            PlayWave("effect\\T_", m_effectPos.x - listener.x, 0.0f,
+            PlayWave("effect\\T_\xC8\xB8\xC7\xC7" "2.wav", m_effectPos.x - listener.x, 0.0f,
                 m_effectPos.z - listener.z, 250, 40, 1.0f);
         }
     }
@@ -29103,7 +29110,7 @@ bool CRagEffect::ProcessEffect457()
         CGameMode* mode = g_modeMgr.GetCurrentGameMode();
         if (mode && mode->m_world && mode->m_world->m_player) {
             const vector3d& listener = mode->m_world->m_player->m_pos;
-            PlayWave("effect\\T_", m_effectPos.x - listener.x, 0.0f,
+            PlayWave("effect\\T_\xB3\xAF\xB6\xF3\xC2\xF7\xB1\xE2.wav", m_effectPos.x - listener.x, 0.0f,
                 m_effectPos.z - listener.z, 250, 40, 1.0f);
         }
         master->m_stateId = 27;
@@ -29125,7 +29132,7 @@ bool CRagEffect::ProcessEffect466()
         CGameMode* mode = g_modeMgr.GetCurrentGameMode();
         if (mode && mode->m_world && mode->m_world->m_player) {
             const vector3d& listener = mode->m_world->m_player->m_pos;
-            PlayWave("effect\\T_", m_effectPos.x - listener.x, 0.0f,
+            PlayWave("effect\\T_\xB5\xB9\xB7\xC1\xC2\xF7\xB1\xE2.wav", m_effectPos.x - listener.x, 0.0f,
                 m_effectPos.z - listener.z, 250, 40, 1.0f);
         }
     }

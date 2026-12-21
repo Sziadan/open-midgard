@@ -14,6 +14,7 @@ struct SourceComboDisplay {
 
 class UISourceCombo final : public UIWindow {
 public:
+    bool UsesHandCursor(int, int) const override { return true; }
     using SelectRow = std::function<void(int, const std::string&)>;
     using DrawLabel = void (*)(HDC, const RECT&, const std::string&);
 

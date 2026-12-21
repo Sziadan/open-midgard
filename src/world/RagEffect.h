@@ -410,6 +410,8 @@ public:
     int GetStateCount() const { return m_stateCnt; }
     int GetDuration() const { return m_duration; }
     void AddDuration(int frames) { m_duration += frames; }
+    void SetParticleAnchor(const vector3d& point, const matrix& view);
+    vector3d ParticleDrawPosition(const vector3d& position, const matrix& view) const;
     vector3d ScreenPosition() const { return {m_tlvertX,m_tlvertY,m_tlvertZ}; }
     const vector3d& TargetPosition() const { return m_deltaPos; }
     void SetGroundHitFlag() { m_flag = 1; }
@@ -422,6 +424,7 @@ public:
     void SendMsg(CGameObject*, int, msgparam_t, msgparam_t, msgparam_t) override;
 
     vector3d ResolveBasePosition() const;
+    const CRenderObject* MovingActorAnchor() const;
     vector3d ActorPosition() const;
     float ResolveBaseRotation() const;
     bool ResolveCullSphere(vector3d* outCenter, float* outRadius) const;
@@ -489,7 +492,6 @@ private:
     void ApplyStin5();
     void SpawnStin5(const char* textureName);
     void ApplyRgCoin3();
-    void SpawnRgCoin2(const char* textureName, float size);
     void ApplyBash3D5();
     void SpawnChookgi(char variant);
     void ApplyEarthSpike(char variant);
@@ -707,7 +709,7 @@ private:
     void ApplyActorLight();
     void ApplyEffectTexture(const char* textureName, int variant);
     void LaunchParticleUp(const vector3d& origin, float sizeBase, float speedBase, bool secondTexture, u8 switchTexture);
-    void RenderAniClip(int layerIndex, const KAC_LAYER& layer, const KAC_XFORMDATA& xform, matrix* viewMatrix);
+    void RenderAniClip(const KAC_LAYER& layer, const KAC_XFORMDATA& xform, const vector3d& screen);
     CRenderObject* ResolveCurrentMaster() const;
     CAbleToMakeEffect* ResolveCurrentEffectOwner() const;
 
@@ -847,6 +849,7 @@ private:
     float m_latitude;
     float m_longitude;
     float m_roty;
+    bool m_hasParticleAnchor = false;
     float m_tlvertX;
     float m_tlvertY;
     float m_tlvertZ;

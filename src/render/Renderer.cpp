@@ -997,6 +997,7 @@ void CRenderer::DiscardRenderList()
     m_actorSprites.clear();
     m_mapFaces.clear();
     m_rpFaceList.clear();
+    m_groundDecals.clear();
     m_rpLMGroundList.clear();
     m_rpLMLightList.clear();
     m_rpRawList.clear();
@@ -1071,6 +1072,10 @@ void CRenderer::Flip(bool vertSync) {
 void CRenderer::AddRP(RPFace* face, int renderFlag) {
     if (face) {
         ApplyFogToVertices(face->verts, face->numVerts, m_isFoggy, m_fogPara);
+    }
+    if (face && (renderFlag & kGroundDecalFlag)) {
+        m_groundDecals.push_back({0.0f, face, face->srcAlphaMode, face->destAlphaMode});
+        return;
     }
     if (renderFlag & 1) { // Alpha
         float sortKey = face->alphaSortKey;
@@ -1885,6 +1890,26 @@ void CRenderer::FlushRenderList(const PreparedRenderList& lists) {
     m_renderDevice->SetRenderState(D3DRENDERSTATE_DESTBLEND, D3DBLEND_INVSRCALPHA);
     m_renderDevice->SetRenderState(D3DRENDERSTATE_ALPHATESTENABLE, FALSE);
     m_renderDevice->SetRenderState(D3DRENDERSTATE_COLORKEYENABLE, FALSE);
+    // Keep floor clearance over biased model floors, but never let that
+    // clearance put a decal over the feet of a sprite. Test against the map
+    // without writing depth, then let the actor pass draw over the result.
+    if (!m_groundDecals.empty()) {
+        m_renderDevice->SetRenderState(D3DRENDERSTATE_ZENABLE, D3DZB_TRUE);
+        m_renderDevice->SetRenderState(D3DRENDERSTATE_ZWRITEENABLE, FALSE);
+        m_renderDevice->SetRenderState(D3DRENDERSTATE_ZFUNC, D3DCMP_LESSEQUAL);
+        for (size_t i = 0; i < m_groundDecals.size();) {
+            const auto& decal = m_groundDecals[i];
+            SetMultiTextureMode(decal.face->mtPreset);
+            m_renderDevice->SetRenderState(D3DRENDERSTATE_DESTBLEND, decal.destBlend);
+            if (m_isFoggy) m_renderDevice->SetRenderState(D3DRENDERSTATE_FOGCOLOR,
+                decal.destBlend == D3DBLEND_ONE ? 0u : m_fogPara.color);
+            SetTexture(decal.face->tex);
+            i = DrawSceneRun(*m_renderDevice, m_groundDecals, i, batch);
+            ++blendedDraws;
+        }
+        SetMultiTextureMode(0);
+        if (m_isFoggy) m_renderDevice->SetRenderState(D3DRENDERSTATE_FOGCOLOR, m_fogPara.color);
+    }
     FlushEffectDepthLists();
     const auto depthDone = profile ? Clock::now() : Clock::time_point{};
     // The actor-bound Assumptio AlphaOP faces share this depth-sorted scene
@@ -2030,6 +2055,7 @@ void CRenderer::FlushRenderList(const PreparedRenderList& lists) {
             m_renderDevice->SetRenderState(D3DRENDERSTATE_FOGENABLE, TRUE);
         }
         m_rpFaceList.clear();
+        m_groundDecals.clear();
         m_rpLMGroundList.clear();
         m_rpLMLightList.clear();
         m_rpRawList.clear();
@@ -2147,6 +2173,7 @@ void CRenderer::FlushRenderList(const PreparedRenderList& lists) {
     }
     // 6. Clear lists for next frame
     m_rpFaceList.clear();
+    m_groundDecals.clear();
     m_rpLMGroundList.clear();
     m_rpLMLightList.clear();
     m_rpRawList.clear();

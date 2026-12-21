@@ -394,6 +394,7 @@ public:
     // Skill 361 lands the persistent outline. Servers often skip 0x028A for
     // monsters, so this claim lasts the pre-renewal duration (20s per level)
     // and is OR'd into the OPT3 Assumptio bit. Status 110 does not start it.
+    void BeginMagicPowerVisual();
     void BeginLocalAssumptioAura(int skillLevel);
     CMsgEffect* SpawnMsgSprite(int processType, const char* spritePath, const char* actPath, int action, float zoom);
     void DeleteMatchingEffect(CMsgEffect* effect);
@@ -405,6 +406,7 @@ public:
 private:
     u32 m_showEfst = 0;
     u32 m_visibleShowEfst = 0;
+    std::optional<u32> m_magicPowerUntil;
     u32 m_localAssumptioUntil = 0;
     std::vector<int> m_showEfstIconClaims;
     struct ShowEfstInstance {
@@ -566,12 +568,17 @@ public:
     int m_billboardAnchorY;
     tagRECT m_billboardOpaqueBounds;
     ro::visual::AuraClock m_auraClock;
-    CTexture* m_assumptioAuraTextures[5]{};
-    tagRECT m_assumptioAuraBounds[5]{};
-    int m_assumptioAuraWidth = 0;
-    int m_assumptioAuraHeight = 0;
-    int m_assumptioAuraBodyAction = -1;
-    int m_assumptioAuraHeadMotion = -1;
+    ro::visual::FrameClock m_weaponFlashClock;
+    // Ref PC layers 0..4 are Assumptio, 5 is the main weapon.
+    static constexpr int weaponLayer = 5;
+    static constexpr int lightLayerCount = weaponLayer + 1;
+    int m_cachedLightMask = 0;
+    CTexture* m_lightLayerTextures[lightLayerCount]{};
+    tagRECT m_lightLayerBounds[lightLayerCount]{};
+    int m_lightLayerWidth = 0;
+    int m_lightLayerHeight = 0;
+    int m_lightLayerBodyAction = -1;
+    int m_lightLayerHeadMotion = -1;
     int m_cachedBillboardBodyAction;
     int m_cachedBillboardHeadMotion;
     int m_cachedBillboardJob;

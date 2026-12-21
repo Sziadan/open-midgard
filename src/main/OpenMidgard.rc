@@ -1,1 +1,5 @@
 101 ICON "../../OpenMidgard_Icon.ico"
+
+#ifdef RO_EMBED_RUNTIME_MANIFEST
+1 24 "OpenMidgard.manifest"
+#endif

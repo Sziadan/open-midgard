@@ -241,6 +241,8 @@ void SubmitWorldTeiRect(const vector3d& a,const vector3d& b,const vector3d& c,co
 #include "HermodeRendererBody.inc"
 vector3d AddVec3(const vector3d& a,const vector3d& b){return {a.x+b.x,a.y+b.y,a.z+b.z};}
 constexpr float kSubmitNearPlane=80.0f,kNearPlane=10.0f;
+#include "world/ActorSpriteDepth.h"
+thread_local float g_groundVisualDepthScale=1.0f;
 thread_local float g_groundVisualDepthBias=0.0f;
 thread_local float g_groundVisualDepthOffset=0.0f;
 #include "ProjectPointBody.inc"
@@ -1106,7 +1108,7 @@ int main() {
     {
         CEffectPrim ring;ring.m_pos={100,200,900};ring.m_radius=20;ring.m_size=5;ring.m_arcAngle=90;ring.m_argb=0xF7FFFFFF;
         ring.m_texture={&g_texMgr.texture};ring.m_renderFlag=0x205;
-        auto renderRing=[&](){g_renderer.m_rpAlphaList.clear();g_renderer.m_rpAlphaOPList.clear();g_renderer.m_rpAlphaNoDepthList.clear();RenderReferenceScreenCircle(ring);};
+        auto renderRing=[&](){g_renderer.m_rpAlphaList.clear();g_renderer.m_rpAlphaOPList.clear();g_renderer.m_rpAlphaNoDepthList.clear();RenderReferenceScreenCircle(ring,ring.m_pos);};
         renderRing();auto* a=g_renderer.m_rpAlphaList[0].second;auto* b=g_renderer.m_rpAlphaList[1].second;
         check(g_renderer.m_rpAlphaList.size()==8,"OverThrust screen circle submits two triangles per source wedge");
         check(near(a->m_verts[0].x,115)&&near(a->m_verts[0].y,200)&&near(a->m_verts[1].x,100)&&near(a->m_verts[1].y,180)
@@ -1137,7 +1139,7 @@ int main() {
     {
         CEffectPrim flash;flash.m_pos={100,200,900};flash.m_longitude=90.9f;flash.m_arcAngle=10.2f;flash.m_heightSize=30;
         flash.m_texture={&g_texMgr.texture};flash.m_argb=0xFEFFFFFF;flash.m_renderFlag=0x205;
-        auto renderFlash=[&](){g_renderer.m_rpAlphaList.clear();g_renderer.m_rpAlphaOPList.clear();g_renderer.m_rpAlphaNoDepthList.clear();RenderReferenceFlash(flash);};
+        auto renderFlash=[&](){g_renderer.m_rpAlphaList.clear();g_renderer.m_rpAlphaOPList.clear();g_renderer.m_rpAlphaNoDepthList.clear();RenderReferenceFlash(flash,flash.m_pos);};
         renderFlash();auto* face=g_renderer.m_rpAlphaList[0].second;
         check(g_renderer.m_rpAlphaList.size()==1&&face->m_verts[0].x==100&&face->m_verts[0].y==200,
             "HasteUp flash emits one triangle at exact screen anchor without half-pixel shift");
@@ -1339,7 +1341,7 @@ int main() {
         CTexture secondTexture;CEffectPrim sand;sand.m_pos={100,200,900};sand.m_widthSize=30;sand.m_heightSize=30;sand.m_argb=0x80FFFFFF;
         sand.m_texture={&g_texMgr.texture,&secondTexture};sand.m_curMotion=1;sand.m_renderFlag=0x205;
         auto renderSand=[&](){g_renderer.m_rpAlphaList.clear();g_renderer.m_rpAlphaOPList.clear();g_renderer.m_rpAlphaNoDepthList.clear();
-            RenderReferenceScreenTexture(sand);};
+            RenderReferenceScreenTexture(sand,sand.m_pos);};
         renderSand();check(g_renderer.m_rpAlphaList.size()==2,"SandWind submits exactly two screen triangles");
         auto* first=g_renderer.m_rpAlphaList[0].second;auto* second=g_renderer.m_rpAlphaList[1].second;
         check(first->m_verts[0].x==69.5f&&first->m_verts[0].y==229.5f&&first->m_verts[1].x==69.5f&&first->m_verts[1].y==169.5f
@@ -1358,7 +1360,7 @@ int main() {
     {
         CEffectPrim hit;hit.m_pos={100,200,900};hit.m_widthSize=10;hit.m_heightSize=20;hit.m_pattern=1;hit.m_argb=0x1F7878FF;
         hit.m_texture={&g_texMgr.texture};
-        auto renderHit=[&](){g_renderer.m_rpAlphaList.clear();RenderReferenceScreenTexture(hit);};
+        auto renderHit=[&](){g_renderer.m_rpAlphaList.clear();RenderReferenceScreenTexture(hit,hit.m_pos);};
         renderHit();auto* first=g_renderer.m_rpAlphaList[0].second;
         check(g_renderer.m_rpAlphaList.size()==2&&first->m_verts[0].x==89.5f&&first->m_verts[0].y==199.5f
             &&first->m_verts[1].x==89.5f&&first->m_verts[1].y==159.5f&&first->m_verts[2].x==109.5f&&first->m_verts[2].y==199.5f,
@@ -1373,7 +1375,7 @@ int main() {
     }
     {
         CEffectPrim hit;hit.m_pos={100,200,900};hit.m_widthSize=10;hit.m_heightSize=20;hit.m_pattern=0;hit.m_roll=90;
-        hit.m_argb=0xFEFFFFFF;hit.m_texture={&g_texMgr.texture};g_renderer.m_rpAlphaList.clear();RenderReferenceScreenTexture(hit);
+        hit.m_argb=0xFEFFFFFF;hit.m_texture={&g_texMgr.texture};g_renderer.m_rpAlphaList.clear();RenderReferenceScreenTexture(hit,hit.m_pos);
         auto* face=g_renderer.m_rpAlphaList[0].second;
         check(near(face->m_verts[0].x,79.5f)&&near(face->m_verts[0].y,189.5f)&&near(face->m_verts[1].x,119.5f)
             &&near(face->m_verts[1].y,189.5f)&&near(face->m_verts[2].x,79.5f)&&near(face->m_verts[2].y,209.5f),
@@ -1384,19 +1386,19 @@ int main() {
         CTexture firstTexture,secondTexture;CEffectPrim napalm;napalm.m_pos={100,200,900};
         napalm.m_widthSize=20;napalm.m_heightSize=20;napalm.m_argb=0x19FFFFFF;
         napalm.m_texture={&firstTexture,&secondTexture};napalm.m_curMotion=1;
-        g_renderer.m_rpAlphaList.clear();RenderReferenceScreenTexture(napalm);auto* face=g_renderer.m_rpAlphaList[0].second;
+        g_renderer.m_rpAlphaList.clear();RenderReferenceScreenTexture(napalm,napalm.m_pos);auto* face=g_renderer.m_rpAlphaList[0].second;
         check(g_renderer.m_rpAlphaList.size()==2&&face->tex==&secondTexture&&face->m_verts[0].color==0x19FFFFFF,
             "Napalm screen renderer selects advanced animation texture and packed rising alpha");
         check(near(face->m_verts[0].x,79.5f)&&near(face->m_verts[0].y,219.5f)&&near(face->m_verts[1].y,179.5f)&&near(face->m_verts[2].x,119.5f)
             &&near(face->m_verts[2].y,219.5f),"Napalm centered square uses original unscaled screen half extents");
-        napalm.m_curMotion=2;g_renderer.m_rpAlphaList.clear();RenderReferenceScreenTexture(napalm);
+        napalm.m_curMotion=2;g_renderer.m_rpAlphaList.clear();RenderReferenceScreenTexture(napalm,napalm.m_pos);
         check(g_renderer.m_rpAlphaList.empty(),"Napalm exhausted animation does not substitute a texture or glow");
     }
     {
         CTexture firstTexture,secondTexture;CEffectPrim orbit;
         orbit.m_type=PP_2DTEXTUREORBIT;orbit.m_pos={140,260,0};orbit.m_widthSize=18;orbit.m_heightSize=24;
         orbit.m_argb=0xA0C0E0FF;orbit.m_texture={&firstTexture,&secondTexture};orbit.m_curMotion=1;orbit.m_roll=35.8f;
-        g_renderer.m_rpAlphaList.clear();RenderReferenceScreenTexture(orbit);
+        g_renderer.m_rpAlphaList.clear();RenderReferenceScreenTexture(orbit,orbit.m_pos);
         check(g_renderer.m_rpAlphaList.size()==2&&g_renderer.m_rpAlphaList[0].second->tex==&secondTexture
             &&g_renderer.m_rpAlphaList[0].second->m_verts[0].color==0xA0C0E0FF,
             "2D texture orbit uses shared screen renderer with current-motion texture and stored color");
@@ -1409,7 +1411,7 @@ int main() {
         nonselected.m_type=PP_2DTEXTURE;nonselected.m_pos={140,260,0};
         nonselected.m_widthSize=18;nonselected.m_heightSize=24;nonselected.m_argb=0xA0C0E0FF;
         nonselected.m_texture={&texture};nonselected.m_pattern=0;nonselected.m_roll=0;
-        g_renderer.m_rpAlphaList.clear();RenderReferenceScreenTexture(nonselected);
+        g_renderer.m_rpAlphaList.clear();RenderReferenceScreenTexture(nonselected,nonselected.m_pos);
         auto* face=g_renderer.m_rpAlphaList.empty()?nullptr:g_renderer.m_rpAlphaList[0].second;
         check(g_renderer.m_rpAlphaList.size()==2&&face&&face->tex==&texture
             &&near(face->m_verts[0].z,0.000001f)&&near(face->m_verts[0].oow,0.99999899f)
@@ -1610,7 +1612,7 @@ int main() {
     {
         CEffectPrim shard;CTexture secondTexture;shard.m_texture={&g_texMgr.texture,&secondTexture};shard.m_curMotion=1;
         shard.m_pos={100,200,900};shard.m_widthSize=10;shard.m_heightSize=120;shard.m_roll=0;shard.m_argb=0xC8123456;shard.m_renderFlag=0x205;
-        auto renderShard=[&](){g_renderer.m_rpAlphaList.clear();g_renderer.m_rpAlphaOPList.clear();g_renderer.m_rpAlphaNoDepthList.clear();RenderReferenceScreenQuad(shard);};
+        auto renderShard=[&](){g_renderer.m_rpAlphaList.clear();g_renderer.m_rpAlphaOPList.clear();g_renderer.m_rpAlphaNoDepthList.clear();RenderReferenceScreenQuad(shard,shard.m_pos);};
         renderShard();check(g_renderer.m_rpAlphaList.size()==2,"ColdHit screen quad emits exactly two source shard triangles");
         auto* first=g_renderer.m_rpAlphaList[0].second;auto* second=g_renderer.m_rpAlphaList[1].second;
         check(first->m_verts[0].x==95&&first->m_verts[0].y==190&&first->m_verts[1].x==100&&first->m_verts[1].y==260

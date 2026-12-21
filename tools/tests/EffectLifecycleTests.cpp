@@ -1,4 +1,5 @@
 #include "../../src/core/AnimationTiming.h"
+#include "../../src/core/Timer.h"
 #include "../../src/world/MapAssets.h"
 #include <algorithm>
 #include <stdexcept>
@@ -197,7 +198,7 @@ struct CAbleToMakeEffect : CRenderObject {
     CRagEffect* LaunchEffect(int, vector3d, float);
     int launches = 0;
 };
-struct CSkill : CGameObject {};
+struct CSkill : CRenderObject {};
 struct SilentAttr {
     float height=1000,lastX=0,lastZ=0;int calls=0;
     float GetHeight(float x,float z){++calls;lastX=x;lastZ=z;return height;}
@@ -532,7 +533,7 @@ struct CRagEffect : CGameObject {
     bool ProcessEZ2STR(float x = 0.0f, float y = -80.0f, float z = 0.0f);
     bool ProcessStrTerminalEffect();
     bool ProcessTargetPositionStr();
-    void RenderAniClip(int,const KAC_LAYER&,const KAC_XFORMDATA&,matrix*);
+    void RenderAniClip(const KAC_LAYER&,const KAC_XFORMDATA&,const vector3d&);
     void Render(matrix*);
     std::list<CEffectPrim*> m_primList;
     bool active = true, spawn = false;
@@ -573,7 +574,8 @@ struct CRagEffect : CGameObject {
     void ApplyAttackEnergy(const char* textureName);
     void ApplyDefender(const char* textureName);
     void ApplyExit2(const char* textureName);
-    void SpawnRgCoin2(const char*,float);
+    void SpawnRgCoin(const char*,float,u8);
+    bool ProcessRgCoinEffects();
     void ApplyBash3D5();
     void SpawnChookgi(char);
     void SpawnLineLink(int);
@@ -696,6 +698,7 @@ struct CRagEffect : CGameObject {
     bool ApplyJobLvUp50_2(short);
     void ProcessJobLvUp50_2();
     ~CRagEffect() override;
+    const CRenderObject* MovingActorAnchor() const;
     CRenderObject* ResolveCurrentMaster() const { return m_master; }
     bool ProcessTripleAttackEffects();
     void SpawnTripleAttack(int variant);
@@ -830,6 +833,10 @@ struct CRagEffect : CGameObject {
     void ClearPrims();
     void AbsorbPrimDelta(const vector3d& delta){m_deltaPos=delta;}
     void SetGroundHitFlag(){m_flag=1;}
+    bool m_hasParticleAnchor = false;
+    void SetParticleAnchor(const vector3d&, const matrix&);
+    vector3d ParticleDrawPosition(const vector3d&, const matrix&) const;
+    vector3d ActorPosition() const { return m_master ? m_master->m_pos : m_cachedPos; }
     vector3d ScreenPosition() const{return {m_tlvertX,m_tlvertY,m_tlvertZ};}
     float ResolveBaseRotation() const { return m_master->m_roty; }
     const vector3d& TargetPosition() const{return m_deltaPos;}
@@ -880,6 +887,7 @@ constexpr int kSightRelaunchTicks=270, kRuwachRelaunchTicks=200;
 struct CGameActor : CAbleToMakeEffect {
     int m_effectState=0, m_effectLaunchCnt=0;
     u32 m_effectLaunchStep=0;
+    std::optional<u32> m_magicPowerUntil;
     u32 m_localAssumptioUntil=0;
     void RefreshShowEfstVisuals(bool = false) {}
     void ProcessEffectState();
@@ -4344,11 +4352,11 @@ int main()
         for (size_t lane=1;lane<4;++lane) shakeOk=shakeOk&&shake->m_gi[lane].unused0==0;
         check(pressureOk&&shakeOk,"effect365 exact Pressure and GroundShake primitive payloads");
         effect.m_stateCnt=3; effect.ProcessEffect365();
-        check(waveCalls.size()==1&&waveCalls[0].name=="effect\\"&&waveCalls[0].x==390
+        check(waveCalls.size()==1&&waveCalls[0].name=="effect\\\xC7\xC1\xB7\xB9\xBC\xC5.wav"&&waveCalls[0].x==390
             &&waveCalls[0].y==0&&waveCalls[0].z==580&&waveCalls[0].volume==250
             &&waveCalls[0].range==40&&waveCalls[0].frequency==1&&effect.m_effectPos.x==400
             &&effect.m_primList.size()==2&&rngDraws==drawBase+1,
-            "effect365 state3 copies position and plays only the proven prefix without respawning");
+            "effect365 state3 copies position and plays the Pressure cue without respawning");
         g_world.m_player=oldPlayer;
     }
     {
@@ -4746,7 +4754,7 @@ int main()
             const float horizontal=std::sqrt(10.0f*10.0f+56.0f*56.0f);
             const EffectGi* gi=prim?&prim->m_gi[0]:nullptr;
             const bool waveOk=tanji2 ? waveCalls.empty() : waveCalls.size()==1
-                &&waveCalls[0].name=="effect\\mon_\\xC5\\xBA\\xC1\\xF6\\xBD\\xC5\\xC5\\xEB.wav"
+                &&waveCalls[0].name=="effect\\mon_\xC5\xBA\xC1\xF6\xBD\xC5\xC5\xEB.wav"
                 &&waveCalls[0].x==2&&waveCalls[0].y==0&&waveCalls[0].z==3
                 &&waveCalls[0].volume==250&&waveCalls[0].range==40&&waveCalls[0].frequency==1;
             check(prim&&prim->m_type==(tanji2?PP_TANJI2:PP_SHIELDBOOMERANG)
@@ -5352,11 +5360,11 @@ int main()
         check(effect.m_primList.size()==1&&rngDraws==drawBase+4&&waveCalls.empty(),
             "effect361 state1 follows the master without another primitive or sound");
         actor.m_pos={410,510,610}; effect.m_stateCnt=20; effect.ProcessSoulBreaker361Effect();
-        check(waveCalls.size()==1&&waveCalls[0].name=="effect\\"&&waveCalls[0].x==400
+        check(waveCalls.size()==1&&waveCalls[0].name=="effect\\\xB1\xE2\xB0\xF8\xC6\xF7.wav"&&waveCalls[0].x==400
             &&waveCalls[0].y==0&&waveCalls[0].z==590&&waveCalls[0].volume==250
             &&waveCalls[0].range==40&&waveCalls[0].frequency==1&&effect.m_effectPos.x==410
             &&effect.m_effectPos.y==510&&effect.m_effectPos.z==610&&rngDraws==drawBase+4,
-            "effect361 state20 copies master position and preserves only the proven audio prefix");
+            "effect361 state20 copies master position and plays the verified Soul Breaker sound");
         g_world.m_player=oldPlayer;
     }
     {
@@ -5556,6 +5564,18 @@ int main()
             &&waveCalls[0].x==100&&waveCalls[0].y==0&&waveCalls[0].z==100
             &&waveCalls[0].volume==250&&waveCalls[0].range==40&&waveCalls[0].frequency==1,
             "effect329 plays exact hit2/hit4/hit2 waves at states10/20/30 relative to listener X/Z");
+        for (const auto& cue : std::array<std::pair<int, const char*>, 2>{{
+                {388, "effect\\\xBB\xFE\xC7\xC1\xBD\xB4\xC6\xC3.wav"}, {393, "effect\\\xBE\xD6\xB7\xCE\xBF\xEC \xB9\xDF\xC4\xAD.wav"}}}) {
+            effect.m_type = cue.first;
+            waveCalls.clear();
+            effect.m_stateCnt = 29;
+            effect.ProcessTripleAttackEffects();
+            check(waveCalls.empty(), "ranged attack sound waits for frame 30");
+            effect.m_stateCnt = 30;
+            effect.ProcessTripleAttackEffects();
+            check(waveCalls.size() == 1 && waveCalls[0].name == cue.second,
+                "Sharp Shooting and Arrow Vulcan use distinct Ref sounds");
+        }
         effect.ClearPrims(); g_world.UpdateGameObjects(); rngValues.clear(); rngCursor=0;
         g_world.m_player=oldPlayer;
     }
@@ -5639,7 +5659,7 @@ int main()
                 &&gi.rotStart==0&&gi.riseAngle==lane&&gi.height[1]==1.5f&&gi.flag[0]==0&&gi.flag[3]==1;}
         }
         check(lanes&&effect.m_primList.size()==5&&rngCursor==40&&waveCalls.size()==1
-            &&waveCalls[0].name=="effect\\stin5.wav"&&waveCalls[0].x==25&&waveCalls[0].z==42,
+            &&waveCalls[0].name=="effect\\t_\xB9\xD9\xB6\xF7\xB9\xE6\xC3\xE2.wav"&&waveCalls[0].x==25&&waveCalls[0].z==42,
             "STIN5 states zero through four emit exact offset lane profiles, consume eight draws each, and play once at state one");
         effect.ClearPrims();g_world.UpdateGameObjects();actor.m_pos={70,80,90};effect.m_stateCnt=5;waveCalls.clear();
         effect.ApplyStin5();
@@ -5687,7 +5707,7 @@ int main()
         effect.ApplyStin4();
         check(effect.m_effectPos.x==30&&effect.m_effectPos.y==40&&effect.m_effectPos.z==50
             &&effect.m_primList.empty()&&rngCursor==0&&waveCalls.size()==1
-            &&waveCalls[0].name=="effect\\stin4.wav"&&waveCalls[0].x==25&&waveCalls[0].z==42,
+            &&waveCalls[0].name=="effect\\\xC7\xB3\xC0\xCE.wav"&&waveCalls[0].x==25&&waveCalls[0].z==42,
             "STIN4 canonical default count plays frame-zero sound without emitting children");
         effect.m_count=1;effect.ApplyStin4();
         check(effect.m_primList.size()==1&&rngCursor==8&&waveCalls.size()==2,
@@ -7532,10 +7552,10 @@ int main()
             effect.m_stateCnt=6;
             check(!effect.ProcessStripEquipment269To272()&&effect.m_effectPos.x==15&&effect.m_effectPos.y==20
                 &&effect.m_effectPos.z==35&&waveCalls.size()==beforeWaves+1
-                &&waveCalls.back().name=="effect\\"&&waveCalls.back().x==12
+                &&waveCalls.back().name=="effect\\\xBA\xB9\xC8\xA3\xB0\xDD.wav"&&waveCalls.back().x==12
                 &&waveCalls.back().y==0&&waveCalls.back().z==30&&waveCalls.back().volume==250
                 &&waveCalls.back().range==40&&waveCalls.back().frequency==1,
-                "Strip equipment copies master and plays its verified state6 wave prefix");
+                "Strip equipment copies master and plays its verified state6 wave");
             check(effect.m_primList.empty(),"Strip equipment does not emit particles");
             effect.ClearPrims();g_world.UpdateGameObjects();
         }
@@ -7556,10 +7576,10 @@ int main()
                 "Potion STR group does not repeat its source wave after frame zero");
             effect.m_stateCnt=0;
             check(!effect.ProcessClipWaveStrEffect()&&effect.m_effectPos.x==15&&effect.m_effectPos.y==20
-                &&effect.m_effectPos.z==35&&waveCalls.size()==1&&waveCalls.back().name=="effect\\"
+                &&effect.m_effectPos.z==35&&waveCalls.size()==1&&waveCalls.back().name=="effect\\\xC8\xED\xB1\xE2.wav"
                 &&waveCalls.back().x==12&&waveCalls.back().y==-80&&waveCalls.back().z==30
                 &&waveCalls.back().volume==250&&waveCalls.back().range==40&&waveCalls.back().frequency==1,
-                "Potion STR group copies master and plays the exact PE effect-prefix cue at frame zero");
+                "Potion STR group copies master and plays the exact PE sound at frame zero");
             effect.m_stateCnt=1;
             check(!effect.ProcessClipWaveStrEffect()&&waveCalls.size()==1,
                 "Potion STR group emits its source wave only once");
@@ -8037,6 +8057,38 @@ int main()
             "zero-duration primitive dispatches at frame zero then expires");
     }
     {
+        CRagEffect effect;
+        effect.m_master = &actor;
+        effect.m_masterIsActor = true;
+        effect.m_deltaPos = {3,4,5};
+        actor.m_pos = {11,12,13};
+        CEffectPrim prim;
+        prim.m_master = &effect;
+        prim.m_pos = {1,2,3};
+        for (auto type : {PP_HEAL, PP_3DCASTING_2, PP_GI_1, PP_GUMGANG, PP_3DAURA,
+                          PP_HEAL_LOW, PP_ATTACKENERGY, PP_FLOWERCAST, PP_BOTTOM, PP_SAINTWING,
+                          PP_EFFECTTEXTURE_ANI, PP_MAGNUM2, PP_3DPARTICLESPLINE}) {
+            prim.m_type = type;
+            {
+                const PrimitiveDrawAnchor draw(prim);
+                const float expected = type == PP_HEAL ? 14 : type == PP_3DPARTICLESPLINE ? 1 : 11;
+                check(prim.m_pos.x == expected, "3D actor anchors preserve offsets and exclude projectile paths");
+            }
+            check(prim.m_pos.x == 1 && prim.m_pos.y == 2 && prim.m_pos.z == 3,
+                "rendering leaves the primitive simulation position intact");
+        }
+        CSkill unit;
+        unit.m_pos = {77,88,99};
+        effect.m_master = &unit;
+        prim.m_type = PP_3DAURA;
+        {
+            const PrimitiveDrawAnchor draw(prim);
+            check(prim.m_pos.x == 1, "ground unit keeps its simulated origin even with an actor-like primitive");
+        }
+        prim.m_master = nullptr;
+        effect.m_master = nullptr;
+    }
+    {
         KAC_XFORMDATA target, delta;
         target.x = 1; delta.x = 2;
         target.us2 = 3; delta.us2 = 4;
@@ -8127,9 +8179,7 @@ int main()
     {
         auto close = [](float a,float b) { return std::abs(a-b) < 0.0001f; };
         CRagEffect effect;
-        effect.m_effectPos = {0,0,1};
-        effect.m_tlvertX = 100; effect.m_tlvertY = 200;
-        matrix view; MatrixIdentity(view);
+        const vector3d screen{100,200,1};
         KAC_LAYER layer; layer.cTex = 1;
         KAC_XFORMDATA xf;
         xf.x = 320; xf.y = 240; xf.u = 0.5f; xf.us = 0.25f; xf.v = 0.2f; xf.vs = 0.4f;
@@ -8143,7 +8193,7 @@ int main()
                     xf.ax[k] = static_cast<float>(flipX ? 40-10*k : 10+10*k);
                     xf.ay[k] = static_cast<float>(flipY ? 400-100*k : 100+100*k);
                 }
-                effect.RenderAniClip(1,layer,xf,&view);
+                effect.RenderAniClip(layer,xf,screen);
                 bool vertices = true;
                 for (int k=0;k<4;++k) {
                     const auto& v = g_renderer.face.m_verts[k];
@@ -8160,19 +8210,19 @@ int main()
             && g_renderer.face.mtPreset == 9 && g_renderer.lastFlags == 5 && g_renderer.face.numVerts == 4,
             "STR submits original blend values and preset without destination-alpha rewriting");
         xf.aniframe = 99;
-        effect.RenderAniClip(1,layer,xf,&view);
+        effect.RenderAniClip(layer,xf,screen);
         check(lastTextureFrame == 99, "STR texture lookup retains upper frame index instead of clamping to layer texture count");
         xf.aniframe = -2;
-        effect.RenderAniClip(1,layer,xf,&view);
+        effect.RenderAniClip(layer,xf,screen);
         check(lastTextureFrame == 0, "STR texture lookup clamps only nonpositive frame to zero");
         const int before = g_renderer.submissions;
         xf.srcalpha = xf.destalpha = 0;
-        effect.RenderAniClip(1,layer,xf,&view);
+        effect.RenderAniClip(layer,xf,screen);
         check(g_renderer.submissions == before+1 && g_renderer.face.srcAlphaMode == 0 && g_renderer.face.destAlphaMode == 0,
             "STR zero-blend key is submitted immediately without invented key-age suppression");
         for (int k=0;k<4;++k) { xf.ax[k] = static_cast<float>(10+10*k); xf.ay[k] = static_cast<float>(100+100*k); }
         xf.rz = 256;
-        effect.RenderAniClip(1,layer,xf,&view);
+        effect.RenderAniClip(layer,xf,screen);
         check(std::abs(g_renderer.face.m_verts[1].x) < 0.001f && std::abs(g_renderer.face.m_verts[1].y-210) < 0.001f,
             "STR quad rotation uses reference 1024-unit angular conversion");
     }
@@ -8194,10 +8244,55 @@ int main()
         check(effect.ProcessEZ2STR() && effect.m_tlvertX == 507 && effect.m_tlvertY == 334 && effect.m_tlvertZ < 0,
             "STR processing projection uses half-screen offsets and unclamped device depth");
         matrix renderView; MatrixIdentity(renderView); renderView.m[3][0] = 100; renderView.m[3][2] = 1;
-        effect.RenderAniClip(1,clip.aLayer[1],effect.m_actXformData[1],&renderView);
-        check(g_renderer.face.m_verts[0].x == 527 && g_renderer.face.m_verts[0].y == 534
-            && g_renderer.face.m_verts[0].oow == 0.5f && effect.m_tlvertX == 507,
-            "STR render uses saved screen anchor while pixel ratio and reciprocal depth use persistent effect position and render view");
+        // A ground STR such as Magnus can be drawn repeatedly between ticks.
+        // Its saved anchor is independent of the caster and of the depth used
+        // for the original STR scale. Pan in fractional steps without ticking.
+        const int state = effect.m_stateCnt;
+        actor.m_pos = {90,90,90};
+        bool followsCamera = true;
+        for (int frame = 0; frame < 60; ++frame) {
+            renderView.m[3][0] = 100.0f + frame * 0.125f;
+            renderView.m[3][1] = -frame * 0.0625f;
+            effect.Render(&renderView);
+            const auto anchor = ProjectStrPoint({2,4,2},renderView,500,400);
+            const auto& vertex = g_renderer.face.m_verts[0];
+            followsCamera = followsCamera && std::abs(vertex.x - (anchor.x + 20)) < 0.0001f
+                && std::abs(vertex.y - (anchor.y - 80 + 200)) < 0.0001f && vertex.oow == 0.5f;
+        }
+        check(followsCamera && effect.m_stateCnt == state && effect.m_tlvertX == 507,
+            "STR tracks camera between animation ticks without moving the cast anchor or advancing the clip");
+        // Pan with the actor between STR ticks. Test caster and target
+        // spells, including Gloria, Impositio Manus and Kyrie Eleison.
+        effect.m_masterIsActor = true;
+        for (int id : {75, 76, 84, 85, 88, 112, 191, 235}) {
+            effect.m_type = id;
+            bool followsActor = true;
+            for (int frame = 0; frame < 60; ++frame) {
+                actor.m_pos = {2 + frame * 0.125f, 4 - frame * 0.0625f, 2};
+                renderView.m[3][0] = 100.0f - frame * 0.125f;
+                renderView.m[3][1] = frame * 0.0625f;
+                effect.Render(&renderView);
+                const auto& vertex = g_renderer.face.m_verts[0];
+                followsActor = followsActor && std::abs(vertex.x - 758.0f) < 0.0001f
+                    && std::abs(vertex.y - (520.0f + 28.0f / 3.0f)) < 0.0001f;
+            }
+            check(followsActor && effect.m_stateCnt == state && effect.m_strAnchorPosition.x == 2,
+                "actor-bound STR follows motion without advancing animation or rewriting the tick anchor");
+        }
+        effect.m_type = 185;
+        effect.Render(&renderView);
+        const auto fixed = ProjectStrPoint({2,4,2},renderView,500,400);
+        check(std::abs(g_renderer.face.m_verts[0].x - (fixed.x + 20)) < 0.0001f,
+            "effect 185 retains the temporary packet target during movement");
+        CSkill ground;
+        ground.m_pos = {90,90,90};
+        effect.m_master = &ground;
+        effect.m_type = 113;
+        effect.Render(&renderView);
+        check(std::abs(g_renderer.face.m_verts[0].x - (fixed.x + 20)) < 0.0001f,
+            "ground skill STR retains its captured anchor");
+        effect.m_master = &actor;
+        actor.m_pos = {2,4,2};
         const auto negative = ProjectStrPoint({2,3,-1},testView.view,3,4);
         check(negative.x == -11 && negative.y == -17 && negative.z == -1,
             "STR projection preserves negative reciprocal depth without billboard clipping");
@@ -8205,7 +8300,7 @@ int main()
     }
     {
         CRagEffect effect;
-        effect.m_effectPos = {0,0,1};
+        effect.m_strAnchorPosition = effect.m_effectPos = {0,0,1};
         auto clipStorage = std::make_unique<KANICLIP>();
         KANICLIP& clip = *clipStorage; clip.cLayer = 3;
         effect.m_aniClips = &clip;
@@ -8946,7 +9041,7 @@ int main()
         const int beforeMessages=gameMode.messages;
         effect.m_stateCnt=25;effect.ProcessEffect380();
         check(effect.m_effectPos.x==15&&effect.m_effectPos.y==25&&effect.m_effectPos.z==35
-            &&waveCalls.size()==1&&waveCalls[0].name=="effect\\"
+            &&waveCalls.size()==1&&waveCalls[0].name=="effect\\\xB8\xC5\xC1\xF7 \xC5\xA9\xB7\xA1\xBD\xAC.wav"
             &&waveCalls[0].x==12&&waveCalls[0].y==0&&waveCalls[0].z==30
             &&waveCalls[0].volume==250&&waveCalls[0].range==40&&waveCalls[0].frequency==1
             &&rngDraws==beforeRng&&gameMode.messages==beforeMessages,
@@ -9008,7 +9103,7 @@ int main()
             "Effect413 has no sound or body light before its active windows");
         effect.m_stateCnt=5;effect.ProcessEffect413();
         check(effect.m_effectPos.x==15&&effect.m_effectPos.y==25&&effect.m_effectPos.z==35
-            &&waveCalls.size()==1&&waveCalls[0].name=="effect\\T_"
+            &&waveCalls.size()==1&&waveCalls[0].name=="effect\\T_\xB3\xBB\xB7\xC1\xC2\xEF\xB1\xE2.wav"
             &&waveCalls[0].x==12&&waveCalls[0].y==0&&waveCalls[0].z==30
             &&waveCalls[0].volume==250&&waveCalls[0].range==40&&waveCalls[0].frequency==1
             &&master.m_BodyLight==0,
@@ -9042,7 +9137,7 @@ int main()
             "Effect445 is idle before its audio and body light windows");
         effect.m_stateCnt=30;effect.ProcessEffect445();
         check(effect.m_effectPos.x==15&&effect.m_effectPos.y==25&&effect.m_effectPos.z==35
-            &&waveCalls.size()==1&&waveCalls[0].name=="effect\\T_"
+            &&waveCalls.size()==1&&waveCalls[0].name=="effect\\T_\xC8\xB8\xC7\xC7" "2.wav"
             &&waveCalls[0].x==12&&waveCalls[0].y==0&&waveCalls[0].z==30
             &&waveCalls[0].volume==250&&waveCalls[0].range==40&&waveCalls[0].frequency==1
             &&master.m_BodyLight==0,
@@ -9073,7 +9168,7 @@ int main()
             "Effect457 waits until state5 for audio and forced motion");
         effect.m_stateCnt=5;effect.ProcessEffect457();
         check(effect.m_effectPos.x==15&&effect.m_effectPos.y==25&&effect.m_effectPos.z==35
-            &&waveCalls.size()==1&&waveCalls[0].name=="effect\\T_"
+            &&waveCalls.size()==1&&waveCalls[0].name=="effect\\T_\xB3\xAF\xB6\xF3\xC2\xF7\xB1\xE2.wav"
             &&waveCalls[0].x==12&&waveCalls[0].y==0&&waveCalls[0].z==30
             &&waveCalls[0].volume==250&&waveCalls[0].range==40&&waveCalls[0].frequency==1
             &&master.m_stateId==27&&master.forceAnimationCalls==1
@@ -9202,7 +9297,7 @@ int main()
         const int beforeRng=rngDraws;waveCalls.clear();
         effect.m_stateCnt=5;effect.ProcessEffect466();
         check(effect.m_effectPos.x==15&&effect.m_effectPos.y==25&&effect.m_effectPos.z==35
-            &&waveCalls.size()==1&&waveCalls[0].name=="effect\\T_"
+            &&waveCalls.size()==1&&waveCalls[0].name=="effect\\T_\xB5\xB9\xB7\xC1\xC2\xF7\xB1\xE2.wav"
             &&waveCalls[0].x==12&&waveCalls[0].y==0&&waveCalls[0].z==30
             &&waveCalls[0].volume==250&&waveCalls[0].range==40&&waveCalls[0].frequency==1
             &&master.m_BodyLight==0&&master.m_BodyTime==0,
@@ -10530,6 +10625,26 @@ int main()
         ray->m_alphaDelta=1;const double angular=static_cast<double>(ray->m_longAccel)+ray->m_longSpeed;ray->OnProcess();
         check(ray->m_longitude==static_cast<float>(angular+359)&&ray->m_heightSize==63.9f&&ray->m_alpha==20&&ray->m_argb==0x14FFFFFF
             &&ray->m_pos.y==effect.m_tlvertY-40,"Bash ray integrates source angular drag growth and alpha at projected anchor");
+        const vector3d tickPos = disc->m_pos;
+        matrix movingView = testView.view;
+        bool follows = true;
+        for (int frame = 0; frame < 60; ++frame) {
+            movingView.m[3][0] += 0.125f;
+            movingView.m[3][1] -= 0.0625f;
+            movingView.m[3][2] += 0.25f;
+            tlvertex3d current{};
+            ProjectReferenceEffectVertex(actor.m_pos, movingView, current);
+            for (auto* particle : {disc, ray}) {
+                const auto drawn = effect.ParticleDrawPosition(particle->m_pos, movingView);
+                follows = follows && std::abs(drawn.x-current.x)<0.0001f
+                    && std::abs(drawn.y-(current.y-40))<0.0001f;
+            }
+        }
+        check(follows && disc->m_pos.x==tickPos.x && disc->m_pos.y==tickPos.y,
+            "Bash disc and rays follow camera pans and zoom without accumulating drift between ticks");
+        const auto unanchored = CRagEffect{}.ParticleDrawPosition(tickPos, movingView);
+        check(unanchored.x==tickPos.x && unanchored.y==tickPos.y,
+            "particles without a world anchor preserve absolute coordinates");
         for(int frame=1;frame<30;++frame)disc->OnProcess();disc->OnProcess();
         check(disc->m_alphaSpeed==-17&&disc->m_alpha==153&&disc->m_radius==100&&disc->m_size==100,
             "Bash disc clamps source alpha at one-seventy before ten-frame fade beginning thirty");
@@ -12534,14 +12649,14 @@ int main()
         CRenderObject master,listener;master.m_pos={31,41,51};listener.m_pos={1,900,11};
         auto* oldPlayer=g_world.m_player;g_world.m_player=&listener;
         const int draws=rngDraws;
-        for (const auto& variant : std::array<std::pair<int,const char*>,2>{{{635,"effect\\"},{636,"effect\\"}}}) {
+        for (const auto& variant : std::array<std::pair<int,const char*>,2>{{{635,"effect\\\xC6\xF8\xBF\xB0\xB7\xE6.wav"},{636,"effect\\\xBA\xF9\xC1\xA4\xB6\xF4.wav"}}}) {
             CRagEffect effect;effect.m_type=variant.first;effect.m_master=&master;effect.m_effectPos={7,8,9};
             effect.m_iCurLayer=1;effect.m_cEndLayer=1;waveCalls.clear();effect.m_stateCnt=0;
             check(effect.ProcessTier3StrEffect()&&effect.m_effectPos.x==31&&effect.m_effectPos.y==41
                 &&effect.m_effectPos.z==51&&waveCalls.size()==1&&waveCalls[0].name==variant.second
                 &&waveCalls[0].x==30&&waveCalls[0].y==0&&waveCalls[0].z==40
                 &&waveCalls[0].volume==250&&waveCalls[0].range==40&&waveCalls[0].frequency==1,
-                "effects635/636 copy position, emit the available frame-zero effect prefix, and ignore STR completion");
+                "effects635/636 copy position, emit the frame-zero sound, and ignore STR completion");
             effect.m_stateCnt=1;
             check(effect.ProcessTier3StrEffect()&&waveCalls.size()==1&&rngDraws==draws,
                 "effects635/636 do not repeat their cue and remain active after STR completion");
@@ -13159,7 +13274,7 @@ int main()
         CRenderObject listener;listener.m_pos={10,900,20};
         CRenderObject* oldPlayer=g_world.m_player;g_world.m_player=&listener;
         CRagEffect cue;cue.m_type=584;cue.m_duration=83;cue.m_master=&master;cue.m_effectPos={1,2,3};
-        const std::string unresolvedPrefix="effect\\";
+        const std::string fullBusterWave="effect\\\xC7\xAE\xB9\xF6\xBD\xBA\xC5\xCD.wav";
         master.m_pos={100,200,300};cue.m_stateCnt=4;
         check(cue.ProcessEffectSpriteProduction(8)&&cue.m_primList.empty()
             &&g_resMgr.requests.empty()&&waveCalls.empty()&&cue.m_effectPos.x==100
@@ -13167,16 +13282,16 @@ int main()
             "effect584 state4 refreshes caller origin without cue, particle, resources or RNG");
         master.m_pos={110,210,310};cue.m_stateCnt=5;
         check(cue.ProcessEffectSpriteProduction(8)&&cue.m_primList.empty()
-            &&g_resMgr.requests.empty()&&waveCalls.size()==1&&waveCalls[0].name==unresolvedPrefix
+            &&g_resMgr.requests.empty()&&waveCalls.size()==1&&waveCalls[0].name==fullBusterWave
             &&waveCalls[0].x==100&&waveCalls[0].y==0&&waveCalls[0].z==290
             &&waveCalls[0].volume==250&&waveCalls[0].range==40&&waveCalls[0].frequency==1
             &&cue.m_effectPos.x==110&&cue.m_effectPos.y==210&&cue.m_effectPos.z==310
             &&rngDraws==draws&&rngCursor==0,
-            "effect584 state5 dispatches only the exact unresolved PE prefix at listener-relative coordinates");
+            "effect584 state5 dispatches the Full Buster cue at listener-relative coordinates");
         master.m_pos={120,220,320};cue.m_stateCnt=6;
         check(cue.ProcessEffectSpriteProduction(8)&&cue.m_primList.empty()
             &&g_resMgr.requests.empty()&&waveCalls.size()==1&&rngDraws==draws&&rngCursor==0,
-            "effect584 state6 does not repeat prefix cue or spawn variant8");
+            "effect584 state6 does not repeat the Full Buster cue or spawn variant8");
         master.m_pos={130,230,330};cue.m_stateCnt=1;
         check(cue.ProcessEffectSpriteProduction(8)&&cue.m_effectPos.x==130&&cue.m_effectPos.y==230
             &&cue.m_effectPos.z==330&&cue.m_primList.empty()&&g_resMgr.requests.empty()
@@ -13582,6 +13697,40 @@ int main()
             "damage-number effects652-654 have no RNG side effects");
         g_world.m_player=oldPlayer;
     }
+    for (int id : {495, 274}) {
+        CRenderObject actor;
+        actor.m_pos = {123, 45, 678};
+        auto storage = std::make_unique<CRagEffect>();
+        auto& effect = *storage;
+        effect.m_master = &actor;
+        effect.m_type = id;
+        effect.m_duration = 300;
+        effect.m_stateCnt = 0;
+        effect.m_deltaPos = {111, 22, 333};
+        const bool strip = id == 495;
+        const size_t count = strip ? 8 : 30;
+        rngValues.assign(count * 20, 359);
+        rngCursor = 0;
+        g_texMgr.requests.clear();
+        check(effect.ProcessRgCoinEffects() && effect.m_primList.size() == count
+            && rngCursor == count * 20, "Full Strip and Steal Coin spawn four particles per primitive");
+        size_t index = 0;
+        for (auto* prim : effect.m_primList) {
+            const bool sword = index % 2 != 0;
+            const float size = strip ? (sword ? 9.0f : 5.0f) : 3.5f;
+            const char* texture = strip ? (sword ? "effect\\sword.bmp" : "effect\\shield.bmp") : "effect\\coin_a.bmp";
+            check(index < g_texMgr.requests.size() && g_texMgr.requests[index] == texture, "RG_COIN texture order");
+            for (const auto& gi : prim->m_gi) {
+                check(gi.life == 1 && gi.height[0] == (strip ? 1.0f : 1.5f)
+                    && gi.height[1] == size && gi.height[2] == 359 && gi.alphaB == 0
+                    && gi.flag[0] == (strip ? 2 : 1) && gi.sparkX == 111 && gi.sparkY == 22 && gi.sparkZ == 333,
+                    "RG_COIN keeps the target, speed and radius independent of rotation on all four particles");
+            }
+            ++index;
+        }
+        effect.ClearPrims();
+        g_world.UpdateGameObjects();
+    }
     {
         CRenderObject actor, listener; actor.m_pos={30,40,50}; listener.m_pos={5,300,8};
         auto storage=std::make_unique<CRagEffect>(); auto& effect=*storage;
@@ -13600,7 +13749,7 @@ int main()
                 &&prim->m_texture.size()==1&&prim->m_pos.x==30&&prim->m_pos.y==40&&prim->m_pos.z==50;
             for(const auto& gi:prim->m_gi){lanes=lanes&&gi.life==1&&gi.process==-18&&gi.distance==12&&gi.height[0]==1
                 &&gi.riseAngle==0&&gi.fullDisplayAngle==0&&gi.rotStart==0&&gi.height[2]==0&&gi.height[1]==5
-                &&gi.alphaB==0&&gi.flag[0]==2&&gi.vecBPreX==1&&gi.arcBaselineY==2&&gi.vecBPreZ==3;}
+                &&gi.alphaB==0&&gi.flag[0]==2&&gi.sparkX==1&&gi.sparkY==2&&gi.sparkZ==3;}
             ++index;
         }
         check(prims&&lanes&&effect.m_effectPos.x==30&&effect.m_effectPos.y==28&&effect.m_effectPos.z==50,
@@ -13609,7 +13758,7 @@ int main()
         actor.m_pos={70,80,90};effect.m_stateCnt=21;waveCalls.clear();g_texMgr.requests.clear();
         const int laterDraws=rngDraws;const size_t laterPrims=effect.m_primList.size();
         effect.ApplyRgCoin3();
-        check(waveCalls.size()==1&&waveCalls[0].name=="effect\\disarm.wav"&&waveCalls[0].x==65&&waveCalls[0].y==0
+        check(waveCalls.size()==1&&waveCalls[0].name=="effect\\\xB5\xF0\xBD\xBA\xBE\xCF.wav"&&waveCalls[0].x==65&&waveCalls[0].y==0
             &&waveCalls[0].z==82&&waveCalls[0].volume==250&&waveCalls[0].range==40&&waveCalls[0].frequency==1,
             "RgCoin3 state twenty-one refreshes master position and plays exact player-relative disarm wave");
         check(effect.m_effectPos.x==70&&effect.m_effectPos.y==80&&effect.m_effectPos.z==90&&effect.m_primList.size()==laterPrims
@@ -13624,7 +13773,7 @@ int main()
         rngValues.clear();for(int draw=0;draw<24;++draw)rngValues.push_back(draw);rngCursor=0;
         const int draws=rngDraws;effect.ApplyBash3D5();
         check(effect.m_primList.size()==6&&rngDraws==draws+24&&rngCursor==24,"Bash3D5 state zero creates six ordered BASH3D children with four draws per child");
-        bool audio=waveCalls.size()==1&&waveCalls[0].name=="effect\\bash3d5.wav"&&waveCalls[0].x==25&&waveCalls[0].y==0
+        bool audio=waveCalls.size()==1&&waveCalls[0].name=="effect\\\xB4\xF5\xBD\xBA\xC6\xAE\xBC\xA6.wav"&&waveCalls[0].x==25&&waveCalls[0].y==0
             &&waveCalls[0].z==42&&waveCalls[0].frameRng==draws&&waveCalls[0].volume==250&&waveCalls[0].range==40&&waveCalls[0].frequency==1;
         check(audio,"Bash3D5 state zero refreshes origin and plays exact player-relative wave before child RNG");
         bool children=g_texMgr.requests.size()==6;int childIndex=0;
@@ -14146,7 +14295,7 @@ int main()
             &&healBlue.m_effectPos.x==31&&healBlue.m_effectPos.y==51&&healBlue.m_effectPos.z==71
             &&g_texMgr.requests==std::vector<std::string>{"effect\\ring_blue.tga"}
             &&bands&&rngDraws==draws+2&&rngCursor==2&&healBlue.particleUpCalls==0
-            &&waveCalls.size()==1&&waveCalls[0].name=="effect\\"
+            &&waveCalls.size()==1&&waveCalls[0].name=="effect\\\xC8\xED\xB1\xE2.wav"
             &&waveCalls[0].x==20&&waveCalls[0].y==-80&&waveCalls[0].z==50
             &&waveCalls[0].volume==250&&waveCalls[0].range==40&&waveCalls[0].frequency==1,
             "HealBlue effect253 plays its exact executable wave and emits the source variant-two blue heal ring");
@@ -14677,6 +14826,25 @@ int main()
         check(actor.m_BodyLight==0&&actor.m_BeZero==0&&actor.m_effectLaunchCnt==36000
             &&actor.m_effectList.empty(),"ProcessEffectState resets body light on skipped frame and sets empty-state counter to 36000");
 
+        // A world step can land between the 24 ms animation ticks. The
+        // local player also gets a second ProcessState after the actor pass.
+        actor.m_BeZero=1;actor.m_BodyLight=8;
+        BeginEffectStateLogicStep();
+        {
+            ro::animation::ActorPass noAnimation(0);
+            actor.ProcessEffectState();
+        }
+        actor.ProcessEffectState();
+        check(actor.m_BodyLight==8 && actor.m_BeZero==1,
+            "a world-only step must not blink off Assumptio between animation ticks");
+        {
+            ro::animation::ActorPass animation(1);
+            BeginEffectStateLogicStep();
+            actor.ProcessEffectState();
+        }
+        check(actor.m_BodyLight==0 && actor.m_BeZero==0,
+            "expired light must clear on the next animation tick");
+
         actor.m_BeZero=1;actor.m_BodyLight=55;g_isSkipFrame=0;
         actor.m_effectState=kEffectStateSightMask;actor.m_effectLaunchCnt=269;
         actor.ProcessEffectState();
@@ -15198,7 +15366,7 @@ int main()
         soul.m_stateCnt=0;
         check(soul.ProcessSoulBreaker2Effect(),"effect409 SoulBreaker2 handler is active");
         bool payload=soul.m_primList.size()==8&&waveCalls.size()==1
-            &&waveCalls[0].name=="effect\\"&&waveCalls[0].x==90
+            &&waveCalls[0].name=="effect\\\xB8\xDE\xC5\xD7\xBF\xC0 \xBE\xEE\xBD\xE4\xC6\xAE.wav"&&waveCalls[0].x==90
             &&waveCalls[0].y==0&&waveCalls[0].z==280&&waveCalls[0].volume==250
             &&waveCalls[0].range==40&&waveCalls[0].frequency==1.0f
             &&waveCalls[0].frameRng==oldRandomDraws&&rngDraws==oldRandomDraws+40
@@ -15221,7 +15389,7 @@ int main()
             }
             ++index;
         }
-        check(payload,"effect409 plays its literal prefix before eight ordered primitives with exact lanes, tint and RNG");
+        check(payload,"effect409 plays Meteor Assault before eight ordered primitives with exact lanes, tint and RNG");
 
         master.m_pos={110,210,310};soul.m_stateCnt=1;
         const int laterDraws=rngDraws;const size_t laterTextures=g_texMgr.requests.size();
@@ -16033,7 +16201,7 @@ int main()
             &&prim->m_pos.x==100&&prim->m_pos.y==200&&prim->m_pos.z==300
             &&g_texMgr.requests==expectedTextures&&rngDraws==draws+48&&rngCursor==48,
             "effect254 emits one four-band GumGang with ordered assets and 48 controlled draws");
-        check(waveCalls.size()==1&&waveCalls[0].name.find("effect\\mon_")==0
+        check(waveCalls.size()==1&&waveCalls[0].name=="effect\\mon_\xB1\xDD\xB0\xAD\xBA\xD2\xB1\xAB.wav"
             &&waveCalls[0].name.size()>=4&&waveCalls[0].name.substr(waveCalls[0].name.size()-4)==".wav"
             &&waveCalls[0].x==90&&waveCalls[0].y==0&&waveCalls[0].z==270
             &&waveCalls[0].volume==250&&waveCalls[0].range==40&&waveCalls[0].frequency==1,

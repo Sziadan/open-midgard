@@ -12,6 +12,7 @@ class UISourceCombo;
 
 class UILoginWnd : public UIFrameWnd {
 public:
+    bool UsesHandCursor(int x, int y) const override;
     struct QtButtonDisplay {
         int id = 0;
         int x = 0;

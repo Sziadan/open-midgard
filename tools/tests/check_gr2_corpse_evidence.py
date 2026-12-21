@@ -53,7 +53,7 @@ def main():
             # Inputs are skinned mesh coordinates, already covered by the
             # independent SDK pose/texture goldens. Recompute the corpse-only
             # source transform, projection/depth and view-normal shade here.
-            log = (directory / 'stage' / f"debug_hp_{run['pid']}.log").read_text(encoding='cp1252')
+            log = (directory / 'stage' / f"log/debug_midgard_{run['pid']}.log").read_text(encoding='cp1252')
             lines = [line for line in log.splitlines() if '[Gr2CorpseVertex]' in line]
             assert lines, scene
             fields = dict(re.findall(r'(\w+)=([^ ]+)', lines[-1]))

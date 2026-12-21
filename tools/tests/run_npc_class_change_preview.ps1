@@ -83,7 +83,7 @@ foreach ($name in $environmentNames) {
     $savedEnvironment[$name] = [Environment]::GetEnvironmentVariable($name,'Process')
 }
 $capture = Join-Path $fixtureRoot 'npc-class-change.bmp'
-$logPattern = Join-Path $stage 'debug_hp_*.log'
+$logPattern = Join-Path $stage 'log/debug_midgard_*.log'
 if (Test-Path -LiteralPath $capture) { Remove-Item -LiteralPath $capture -Force }
 Get-ChildItem -Path $logPattern -ErrorAction SilentlyContinue | Remove-Item -Force
 $executableHash = (Get-FileHash -LiteralPath $executable -Algorithm SHA256).Hash
@@ -100,7 +100,7 @@ try {
         throw 'Native NPC class-change preview timed out.'
     }
     if ($process.ExitCode -ne 0 -or -not (Test-Path -LiteralPath $capture -PathType Leaf)) {
-        throw "Native NPC class-change preview failed (exit $($process.ExitCode)); inspect $stage\debug_hp_*.log"
+        throw "Native NPC class-change preview failed (exit $($process.ExitCode)); inspect $stage\log/debug_midgard_*.log"
     }
     if ((Get-Item -LiteralPath $capture).LastWriteTimeUtc -lt $started.AddSeconds(-1)) {
         throw 'Native NPC class-change preview did not produce a fresh capture.'

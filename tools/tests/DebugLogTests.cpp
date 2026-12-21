@@ -60,7 +60,7 @@ int main(int argc, char** argv)
     ConfigureDebugLoggingFromIni();
     DbgLog("[Other] enabled info\n");
 
-    const auto logPath = directory / ("debug_hp_" + std::to_string(GetCurrentProcessId()) + ".log");
+    const auto logPath = directory / ("log/debug_midgard_" + std::to_string(GetCurrentProcessId()) + ".log");
     std::ifstream log(logPath);
     const std::string contents{std::istreambuf_iterator<char>(log), std::istreambuf_iterator<char>()};
     assert(contents.find("hidden") == std::string::npos);
@@ -76,5 +76,6 @@ int main(int argc, char** argv)
     std::filesystem::remove(directory / "open-midgard.ini");
     std::filesystem::remove(directory / "open-midgard.ini.lock");
     std::filesystem::remove(logPath);
+    std::filesystem::remove(directory / "log");
     std::filesystem::remove(directory);
 }

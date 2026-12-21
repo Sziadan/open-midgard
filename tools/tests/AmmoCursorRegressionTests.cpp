@@ -163,7 +163,10 @@ bool SKILL_INFO::IsGoodSkillForActor(int) { return false; }
 CGameActor* MirrorLocalDisguiseSkillPose(CGameMode&, const CGameActor*, u32){return nullptr;}
 #include "InstantCastBody.inc"
 struct EquipSlotDefLocal {int wearMask,iconX,iconY;};
-struct UIEquipWnd {std::vector<const ITEM_INFO*> BuildSlotAssignments()const;};
+struct UIEquipWnd {
+    static std::vector<const ITEM_INFO*> AssignSlots(const std::vector<const ITEM_INFO*>& equipped);
+    std::vector<const ITEM_INFO*> BuildSlotAssignments()const;
+};
 #include "AmmoSlotBodies.inc"
 namespace inventory_refresh {
 struct CSession {

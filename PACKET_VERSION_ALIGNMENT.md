@@ -100,7 +100,7 @@ Runtime send-profile support:
 - version-sensitive gameplay packets are migrating behind semantic builders in `src/network/MapSendProfile.*` so `GameMode.cpp` no longer needs to branch on raw packet layouts inline
 
 Current validation aid:
-- `src/network/Connection.cpp` now logs the first 24 receive packets on each fresh connection so map-server handshake acceptance and returned packet family can be confirmed from `debug_hp_<pid>.log`
+- `src/network/Connection.cpp` now logs the first 24 receive packets on each fresh connection so map-server handshake acceptance and returned packet family can be confirmed from `log/debug_midgard_<pid>.log`
 
 ## First Implementation Order
 

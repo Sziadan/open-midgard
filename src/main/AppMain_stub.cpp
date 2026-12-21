@@ -294,6 +294,8 @@ int ReadRegistry()
 
 LRESULT CALLBACK WindowProc(HWND, UINT msg, WPARAM wParam, LPARAM lParam)
 {
+    if (msg == WM_LBUTTONDOWN || msg == WM_LBUTTONDBLCLK) UpdateModeCursorLeftButton(true);
+    if (msg == WM_LBUTTONUP || msg == WM_CANCELMODE) UpdateModeCursorLeftButton(false);
     // Native UI uses logical coordinates. The world and Qt scene use raw pixels.
     const int x = GetLParamX(lParam);
     const int y = GetLParamY(lParam);

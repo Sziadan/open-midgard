@@ -21,6 +21,7 @@ public:
     void SetItem(const ITEM_INFO& item,u32 now);
     void RefreshContent();
     void ProcessAtTick(u32 now);
+    const std::vector<ItemTextSegment>& GetTextSegments() const { return m_segments; }
     u32 GetMadeTick() const { return m_madeTick; }
     const ITEM_INFO& GetItemSnapshot() const { return m_item; }
     bool GetDisplayDataForQt(DisplayData* data) const;

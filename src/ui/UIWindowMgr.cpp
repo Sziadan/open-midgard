@@ -508,7 +508,7 @@ bool CompositeMenuCursorIntoArgbBuffer(unsigned int* pixels, int width, int heig
         return false;
     }
 
-    return DrawModeCursorFrameToArgb(pixels, width, height, cursorPos.x, cursorPos.y, cursorActNum, GetTickCount() - mouseAnimStartTick);
+    return DrawModeCursorFrameToArgb(pixels, width, height, cursorPos.x, cursorPos.y, cursorActNum, ModeCursorElapsed(cursorActNum, mouseAnimStartTick));
 }
 
 void AddUniqueCandidate(std::vector<std::string>& out, const std::string& raw)
@@ -1740,7 +1740,14 @@ bool UIWindowMgr::OpenChatRoomMake(bool toggle)
 UIWindow* UIWindowMgr::MakeWindow(int windowId)
 {
     auto* window = MakeWindowImpl(windowId);
-    if (window && window->m_show) PublishFrameSnapPeer(window);
+    if (window && window->m_show) {
+        PublishFrameSnapPeer(window);
+        // Shortcuts, Basic Info and the badges all open these windows here.
+        if (windowId == WID_STATUSWND && m_notifyLevelUpWnd)
+            DeleteWindow(m_notifyLevelUpWnd);
+        if (windowId == WID_SKILLLISTWND && m_notifyJobLevelUpWnd)
+            DeleteWindow(m_notifyJobLevelUpWnd);
+    }
     return window;
 }
 
@@ -3860,6 +3867,12 @@ UIWindow* UIWindowMgr::HitTestWindow(int x, int y) const
     }
 
     return nullptr;
+}
+
+bool UIWindowMgr::UsesHandCursorAt(int x, int y) const
+{
+    const auto* hit = HitTestWindow(x, y);
+    return hit && (!m_captureWindow || hit == m_captureWindow) && hit->UsesHandCursor(x, y);
 }
 
 bool UIWindowMgr::HasWindowAtPoint(int x, int y) const

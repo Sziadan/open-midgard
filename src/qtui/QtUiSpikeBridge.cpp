@@ -1383,6 +1383,38 @@ public:
                 if(m_stateAdapter)m_stateAdapter->syncChat();return true;
             }
         }
+        // Level badges render above gameplay windows, including chat. Own the
+        // full gesture so releasing outside a badge cannot trigger a world click.
+        const bool baseBadge = m_menuPointerCaptureTarget == MenuPointerCaptureTarget::NotifyLevelUp;
+        if (baseBadge || m_menuPointerCaptureTarget == MenuPointerCaptureTarget::NotifyJobLevelUp) {
+            if (msg == WM_LBUTTONUP || msg == WM_CANCELMODE || msg == WM_CAPTURECHANGED) {
+                m_menuPointerCaptureTarget = MenuPointerCaptureTarget::None;
+                if (msg == WM_LBUTTONUP) {
+                    ReleaseCapture();
+                    auto* badge = baseBadge ? g_windowMgr.m_notifyLevelUpWnd : g_windowMgr.m_notifyJobLevelUpWnd;
+                    if (badge && !HasFrontMenuUiVisible() && !g_windowMgr.HasGameplayInputModal())
+                        badge->HandleQtMouseUp(pointerX, pointerY);
+                    return true;
+                }
+            } else if (pointerMessage) return true;
+        }
+        if ((msg == WM_LBUTTONDOWN || msg == WM_LBUTTONDBLCLK)
+            && !HasFrontMenuUiVisible() && !g_windowMgr.HasGameplayInputModal()
+            && !g_windowMgr.m_captureWindow && !m_chatInput.pointerCaptured()
+            && (!g_windowMgr.m_chatWnd || !g_windowMgr.m_chatWnd->IsQtPointerCaptured())
+            && !g_windowMgr.HasNativePopupAtPoint(pointerX, pointerY)) {
+            auto* base = g_windowMgr.m_notifyLevelUpWnd;
+            auto* job = g_windowMgr.m_notifyJobLevelUpWnd;
+            if (base && base->HandleQtMouseDown(pointerX, pointerY))
+                m_menuPointerCaptureTarget = MenuPointerCaptureTarget::NotifyLevelUp;
+            else if (job && job->HandleQtMouseDown(pointerX, pointerY))
+                m_menuPointerCaptureTarget = MenuPointerCaptureTarget::NotifyJobLevelUp;
+            if (m_menuPointerCaptureTarget == MenuPointerCaptureTarget::NotifyLevelUp
+                || m_menuPointerCaptureTarget == MenuPointerCaptureTarget::NotifyJobLevelUp) {
+                SetCapture(reinterpret_cast<HWND>(m_mainWindow));
+                return true;
+            }
+        }
         // Resolve the front native owner independently of chat keyboard focus.
         // Its description child and scrollbar share one scaled Qt viewport.
         if (pointerMessage && !g_windowMgr.m_captureWindow
@@ -1567,22 +1599,6 @@ public:
                 m_menuPointerCaptureTarget = MenuPointerCaptureTarget::Login;
                 return true;
             }
-            if (g_windowMgr.m_notifyLevelUpWnd
-                && g_windowMgr.m_notifyLevelUpWnd->m_show != 0
-                && g_windowMgr.m_notifyLevelUpWnd->HandleQtMouseDown(
-                    GetUiLogicalX(lParam),
-                    GetUiLogicalY(lParam))) {
-                m_menuPointerCaptureTarget = MenuPointerCaptureTarget::NotifyLevelUp;
-                return true;
-            }
-            if (g_windowMgr.m_notifyJobLevelUpWnd
-                && g_windowMgr.m_notifyJobLevelUpWnd->m_show != 0
-                && g_windowMgr.m_notifyJobLevelUpWnd->HandleQtMouseDown(
-                    GetUiLogicalX(lParam),
-                    GetUiLogicalY(lParam))) {
-                m_menuPointerCaptureTarget = MenuPointerCaptureTarget::NotifyJobLevelUp;
-                return true;
-            }
             if (!HasFrontMenuUiVisible() && !(productionConfirmation && nativePopup)
                 && g_windowMgr.m_chatWnd
                 && g_windowMgr.m_chatWnd->m_show != 0) {
@@ -1620,26 +1636,6 @@ public:
                     && g_windowMgr.m_selectCharWnd->HandleQtMouseUp(
                         GetUiLogicalX(lParam),
                         GetUiLogicalY(lParam))) {
-                }
-                m_menuPointerCaptureTarget = MenuPointerCaptureTarget::None;
-                return true;
-            }
-            if (m_menuPointerCaptureTarget == MenuPointerCaptureTarget::NotifyLevelUp) {
-                if (g_windowMgr.m_notifyLevelUpWnd
-                    && g_windowMgr.m_notifyLevelUpWnd->m_show != 0) {
-                    g_windowMgr.m_notifyLevelUpWnd->HandleQtMouseUp(
-                        GetUiLogicalX(lParam),
-                        GetUiLogicalY(lParam));
-                }
-                m_menuPointerCaptureTarget = MenuPointerCaptureTarget::None;
-                return true;
-            }
-            if (m_menuPointerCaptureTarget == MenuPointerCaptureTarget::NotifyJobLevelUp) {
-                if (g_windowMgr.m_notifyJobLevelUpWnd
-                    && g_windowMgr.m_notifyJobLevelUpWnd->m_show != 0) {
-                    g_windowMgr.m_notifyJobLevelUpWnd->HandleQtMouseUp(
-                        GetUiLogicalX(lParam),
-                        GetUiLogicalY(lParam));
                 }
                 m_menuPointerCaptureTarget = MenuPointerCaptureTarget::None;
                 return true;

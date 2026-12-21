@@ -5,8 +5,36 @@
 
 #include <algorithm>
 #include <cstring>
+#include <string_view>
 
 namespace {
+
+// The legacy particle1 glow has a faint black frame that becomes a visible
+// square under source-alpha blending. Leave custom artwork alone unless the
+// entire perimeter matches the low-opacity black edge.
+void ClearParticleFrame(const char* path, SprImg& image)
+{
+    constexpr int size = 64;
+    if (!path || image.width != size || image.height != size) return;
+    const std::string_view name(path);
+    const auto slash = name.find_last_of("/\\");
+    const char* file = slash == name.npos ? path : path + slash + 1;
+    if (_stricmp(file, "particle1.spr") != 0) return;
+
+    auto& pixels = image.rgba;
+    const auto isFrame = [](unsigned int pixel) {
+        return (pixel & 0x00ffffffu) == 0 && (pixel >> 24) <= 30;
+    };
+    constexpr int last = size - 1;
+    for (int i = 0; i < size; ++i) {
+        if (!isFrame(pixels[i]) || !isFrame(pixels[last * size + i])
+            || !isFrame(pixels[i * size]) || !isFrame(pixels[i * size + last])) return;
+    }
+    for (int i = 0; i < size; ++i) {
+        pixels[i] = pixels[last * size + i] = 0;
+        pixels[i * size] = pixels[i * size + last] = 0;
+    }
+}
 
 template <typename T>
 bool ReadValue(const unsigned char*& cursor, const unsigned char* end, T& out)
@@ -247,6 +275,7 @@ bool CSprRes::LoadFromBuffer(const char* fName, const unsigned char* buffer, int
             }
         }
 
+        ClearParticleFrame(fName, *image);
         m_sprites[1].push_back(image);
     }
 

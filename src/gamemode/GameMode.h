@@ -4,6 +4,7 @@
 #include "core/Globals.h"
 #include "core/GuildState.h"
 #include "Mode.h"
+#include "world/CursorSnap.h"
 #include "audio/Audio.h"
 #include <array>
 #include <map>
@@ -101,7 +102,8 @@ class CGameMode : public CMode {
 public:
     // Character IDs (item producer/creator), distinct from visible actor IDs.
     std::string ResolveCharacterName(u32 characterId);
-    bool ResolveCursorDrawPosition(int rawX, int rawY, int* drawX, int* drawY) const;
+    bool ResolveCursorDrawPosition(int rawX, int rawY, int* drawX, int* drawY);
+    ro::cursor::ActorSnapAnchor m_cursorAnchor;
     bool m_hasCursorSnap = false;
     int m_cursorSnapRawX = 0, m_cursorSnapRawY = 0;
     int m_cursorSnapDrawX = 0, m_cursorSnapDrawY = 0;
@@ -373,6 +375,9 @@ public:
     void SetSourceChatInputServices(const SourceChatInputServices* services) { m_sourceChatInputServices=services; }
     const SourceChatInputServices* m_sourceChatInputServices=nullptr;
     std::array<u8,6> m_SiyeonStatus{};
+    // Ref's slash-command order is STR, AGI, LUK, INT, VIT, DEX.
+    static constexpr std::array<u16,6> kAutoStatIds{13,14,18,16,15,17};
+    void AutoStatusUp();
 
     bool ToggleSourceChatAutoSave();
     // Selected PE ProcessTalkType table; secondary dhxj header is shifted.
@@ -549,6 +554,17 @@ public:
         int waypointX = -1, waypointY = -1;
     };
     std::optional<GroundWalk> m_groundWalk;
+    struct AutoFollow {
+        u32 gid = 0;
+        std::optional<u32> lastUpdate;
+        std::optional<u32> missingSince;
+    } m_autoFollow;
+    u32 MarkerTargetGid() const { return m_autoFollow.gid ? m_autoFollow.gid : m_lastLockOnMonGid; }
+    void StopAutoFollow() {
+        if (!m_autoFollow.gid) return;
+        m_autoFollow = {};
+        m_groundWalk.reset();
+    }
     u32 m_lastMoveRequestTick;
     u32 m_lastAttackRequestTick;
     std::optional<std::array<int, 10>> m_expectedDisguiseActionCopy;
@@ -562,12 +578,15 @@ public:
     u32 m_lastPickupRequestTick;
     u32 m_lastAttackChaseHintTick;
     u32 m_attackChaseTargetGid;
+    // A long approach belongs to the clicked actor, never to a fixed ground goal.
+    u32 m_attackApproachGid = 0;
     int m_attackChaseTargetCellX;
     int m_attackChaseTargetCellY;
     int m_attackChaseSourceCellX;
     int m_attackChaseSourceCellY;
     int m_attackChaseRange;
     int m_hasAttackChaseHint;
+    std::optional<CellPos> m_skillWaypoint;
     u32 m_skillChaseTargetGid;
     u32 m_lastSkillChaseRequestTick;
     int m_skillChaseSkillId;

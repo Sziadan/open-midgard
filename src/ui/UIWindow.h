@@ -72,6 +72,8 @@ public:
     virtual void OnMouseMove(int x, int y);
     virtual void OnMouseHover(int x, int y);
     virtual void OnMouseShape(int x, int y);
+    // Presentation only. Queries must not dispatch clicks or mutate hover state.
+    virtual bool UsesHandCursor(int, int) const { return false; }
     virtual void OnLBtnUp(int x, int y);
     virtual void OnRBtnDown(int x, int y);
     virtual void OnRBtnUp(int x, int y);
@@ -121,6 +123,7 @@ public:
 class UIButton : public UIWindow {
 public:
     UIButton();
+    bool UsesHandCursor(int, int) const override { return !m_isDisabled; }
 
     void SetToolTip(const char* text);
     void OnDraw() override;
@@ -187,6 +190,7 @@ protected:
 class UICheckBox : public UIWindow {
 public:
     UICheckBox();
+    bool UsesHandCursor(int, int) const override { return true; }
     ~UICheckBox() override;
 
     void SetBitmap(const char* onBitmap, const char* offBitmap);

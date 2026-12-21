@@ -1,6 +1,7 @@
 #include "qtui/QtDesktopDialogs.h"
 #include <winsock2.h>
 #include "CursorRenderer.h"
+#include "ui/UiScale.h"
 #include "LoginMode.h"
 #include "Commerce.h"
 #include "ui/UIWindowMgr.h"
@@ -1577,6 +1578,14 @@ void CLoginMode::OnUpdate() {
 
     MainLoopWatchdogSetStage("Login:UIWindowMgr::OnProcess");
     g_windowMgr.OnProcess();
+    POINT cursor{};
+    if (GetModeCursorClientPos(&cursor)) {
+        const bool scaled = IsQtUiRuntimeEnabled();
+        const bool hand = g_windowMgr.UsesHandCursorAt(
+            scaled ? UiScaleRawToLogicalCoordinate(cursor.x) : cursor.x,
+            scaled ? UiScaleRawToLogicalCoordinate(cursor.y) : cursor.y);
+        SetCursorAction(hand ? CursorAction::UiHand : CursorAction::Arrow);
+    }
     const bool hasLegacyDevice = GetRenderDevice().GetLegacyDevice() != nullptr;
     if (!hasLegacyDevice) {
         MainLoopWatchdogSetStage("Login:Clear");

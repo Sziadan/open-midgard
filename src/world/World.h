@@ -152,7 +152,8 @@ public:
     // Ref C3dGround15::GetBrightObjVal. Missing cells contribute no extra light.
     void GetBrightObjColor(float worldX, float worldZ, int& red, int& green, int& blue) const;
     void RenderAttrTile(const matrix& viewMatrix, int attrX, int attrY, u32 color) const;
-    void RenderGroundTile(const matrix& viewMatrix, int attrX, int attrY, u32 color, CTexture* texture, const vector2d uv[4]) const;
+    void RenderGroundTile(const matrix& viewMatrix, int attrX, int attrY, u32 color, CTexture* texture,
+        const vector2d uv[4], bool groundDecal = false) const;
     void FlushGround(const matrix& viewMatrix);
 
     C3dAttr* m_attr;
@@ -235,6 +236,7 @@ public:
         float baseY;
         float baseZ;
         float baseOow;
+        void PlaceCursor(const matrix& view, ro::cursor::ActorSnapAnchor& anchor, int& x, int& y) const;
     };
 
     CMode* m_curMode;
@@ -394,7 +396,8 @@ public:
         int* outLabelY,
         bool includeLocalPlayer = false) const;
     bool ResolveCursorSnap(const matrix& viewMatrix, float cameraLongitude,
-        int screenX, int screenY, ro::cursor::SnapActor actorKind, bool allowItems, int* outX, int* outY) const;
+        int screenX, int screenY, ro::cursor::SnapActor actorKind, bool allowItems,
+        ro::cursor::ActorSnapAnchor& anchor, int* outX, int* outY) const;
     bool FindHoveredSkillScreen(const matrix& viewMatrix,
         int screenX,
         int screenY,

@@ -22,6 +22,8 @@ std::string ResolveTexturePath(const char* name);
 // Actor, item, arrow, and floating-text sprites. Ground and effects stay on mode 0.
 constexpr int kSpriteTextureMode = 4;
 constexpr int kClampedGroundTextureMode = 5;
+// Client-only queue selector for translucent markings under actor sprites.
+constexpr int kGroundDecalFlag = 0x40000000;
 
 struct tlvertex3d {
     float x, y, z;
@@ -252,6 +254,7 @@ public:
         D3DBLEND destBlend;
     };
 
+    std::vector<BlendedFaceEntry> m_groundDecals;
     std::vector<BlendedFaceEntry> m_blendedFaces;
     std::vector<BlendedFaceEntry> m_alphaOpFaces;
     size_t m_waterFaces = 0, m_shadowFaces = 0;

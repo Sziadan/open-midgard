@@ -7,6 +7,7 @@
 class UICommandListWnd;
 class UICommandListTab : public UIWindow {
 public:
+    bool UsesHandCursor(int, int) const override { return true; }
     explicit UICommandListTab(const std::string& skin);
     void RefreshSkin(const std::string& skin);
     const shopui::BitmapPixels& GetBitmap() const;
@@ -44,6 +45,7 @@ struct CommandListFramePiece {
 };
 class UICommandListWnd : public UIFrameWnd {
 public:
+    bool UsesHandCursor(int x, int y) const override { return GetCurItem(x - m_x, y - m_y) >= 0; }
     UICommandListWnd();
     void RefreshSkin(const std::string& skin);
     UICommandListTab* GetTab() const {return m_tab;}

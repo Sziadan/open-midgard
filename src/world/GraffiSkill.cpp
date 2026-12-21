@@ -13,7 +13,9 @@
 
 namespace {
 
-constexpr int kGraffitiSize = 384;
+// Ref lays out the glyphs against a 512-pixel boundary. Modern textures
+// can be exactly 384 wide, which would discard columns 13 through 15.
+constexpr int kGraffitiSize = 512;
 constexpr int kGraffitiSpan = 18;
 constexpr char kAlphabetPath[] = "effect\\alpabet.bmp";
 
@@ -37,7 +39,8 @@ int GlyphWidth(unsigned char ch, int& glyph, bool& draw)
         return 16;
     }
     if (ch == '!') {
-        glyph = 54;
+        // The shipped alpabet.bmp has '!' in slot 52. Ref's 54 is '0'.
+        glyph = 52;
         return 16;
     }
     glyph = 99;
@@ -110,6 +113,7 @@ void CGraffiSkill::OnInit()
     const int fontW = (font != nullptr) ? font->m_width : 0;
     const int fontH = (font != nullptr) ? font->m_height : 0;
 
+    if (!fontPixels || fontW <= 0 || fontH <= 0) return;
     std::vector<u32> pixels(static_cast<size_t>(kGraffitiSize) * kGraffitiSize, 0u);
     for (int index = 0; index < length; ++index) {
         const unsigned char ch = static_cast<unsigned char>(m_strMsg[index]);
@@ -121,7 +125,7 @@ void CGraffiSkill::OnInit()
                     projected += 32;
                 }
             }
-            if (projected >= 512) {
+            if (projected >= kGraffitiSize) {
                 m_offsX = 0;
                 m_offsY += 36;
             }
@@ -130,7 +134,7 @@ void CGraffiSkill::OnInit()
         int glyph = 99;
         bool draw = false;
         const int width = GlyphWidth(ch, glyph, draw);
-        if (m_offsX + width >= 512) {
+        if (m_offsX + width >= kGraffitiSize) {
             m_offsX = 0;
             m_offsY += 36;
         }
@@ -194,7 +198,7 @@ void CGraffiSkill::Render(matrix* viewMatrix)
                 originY + row,
                 0xFFFFFFFFu,
                 m_tex,
-                uv);
+                uv, true);
         }
     }
 }

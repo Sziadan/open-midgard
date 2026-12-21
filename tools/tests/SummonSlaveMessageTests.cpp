@@ -32,6 +32,12 @@ struct CRagEffect {
     CRenderObject* master=nullptr;
     int m_stateCnt=0;
     float m_tlvertX=0,m_tlvertY=0;
+    void SetParticleAnchor(vector3d point, int view) {
+        tlvertex3d projected{};
+        ProjectReferenceEffectVertex(point, view, projected);
+        m_tlvertX = projected.x;
+        m_tlvertY = projected.y;
+    }
     std::vector<Prim> particles;
     CRenderObject* ResolveCurrentMaster() { return master; }
     Prim* LaunchEffectPrim(int type, vector3d) {

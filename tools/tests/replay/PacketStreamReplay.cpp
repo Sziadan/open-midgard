@@ -18,6 +18,7 @@
 #include "gamemode/LoginMode.h"
 #include "ui/UISelectServerWnd.h"
 #include "ui/UIWaitWnd.h"
+#include "gamemode/CursorPlayback.h"
 #include "gamemode/Mode.h"
 #include "item/Item.h"
 #include "pathfinder/PathFinder.h"
@@ -75,6 +76,8 @@
 #include "ui/UISourceCombo.h"
 #include "ui/UIMinimapWnd.h"
 #include "ui/UIStatusWnd.h"
+#include "ui/UISkillListWnd.h"
+#include "ui/UINotifyLevelUpWnd.h"
 #include "ui/UISkillSelectWnd.h"
 #include "ui/UIMonsterInfoWnd.h"
 #include "world/GameActor.h"
@@ -6395,6 +6398,8 @@ void LockedAttackStopProductionReplay(bool packetVer22 = false)
     const std::vector<u8> attack = packetVer22
         ? std::vector<u8>{0x90, 0x01, 0, 0, 0, 0x44, 0x33, 0x22, 0x11, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0x07}
         : std::vector<u8>{0x37, 0x04, 0x44, 0x33, 0x22, 0x11, 0x07};
+    auto single = attack;
+    single.back() = 0;
     std::vector<u8> stopThenAttack{0x18, 0x01};
     stopThenAttack.insert(stopThenAttack.end(), attack.begin(), attack.end());
     const auto matchesAttack = [&](std::vector<u8> captured, bool stopped) {
@@ -6403,14 +6408,14 @@ void LockedAttackStopProductionReplay(bool packetVer22 = false)
             std::fill_n(captured.begin() + offset + 2, 3, 0);
             std::fill_n(captured.begin() + offset + 9, 9, 0);
         }
-        return captured == (stopped ? stopThenAttack : attack);
+        return captured == (stopped ? stopThenAttack : single) && bool(mode.m_isCtrlLock) == stopped;
     };
     Require(ReplayTryRequestAttackOnActor(mode, &target, false, true, true)
             && ReplayTryRequestAttackOnActor(mode, &target, true, false, true)
             && SelectSocket(peer.peer.value, true, false, std::chrono::milliseconds(30)) == 0,
         "companion modifier or ineligible attack emitted a player attack");
     Require(ReplayTryRequestAttackOnActor(mode, &target, false, false, false)
-            && matchesAttack(peer.ReceiveExact(attack.size()), false), "ordinary click changed the attack frame");
+            && matchesAttack(peer.ReceiveExact(attack.size()), false), "ordinary click did not send a single swing");
     Require(ReplayTryRequestAttackOnActor(mode, &target, false, false, true)
             && matchesAttack(peer.ReceiveExact(stopThenAttack.size()), true)
             && mode.m_lastLockOnMonGid == target.m_gid, "Ctrl repeat did not stop before attacking");
@@ -8750,11 +8755,41 @@ void PartyMarkerGameModeExitReplay()
 }
 
 bool ReplaySendMapMoveRequestPacket(int dstX, int dstY);
+bool ReplayBeginAutoFollow(CGameMode& mode, CGameActor* actor);
 void ReplayPumpHeldMoveAt(CGameMode& mode, u32 now);
 void ReplayPumpSkillChaseAt(CGameMode& mode, u32 now);
 bool ReplayRequestUseInventoryItem(u16 itemIndex);
 bool ReplaySendUseSkillToIdPacket(u16 skillId, u16 skillLevel, u32 targetGid);
 bool ReplaySendTakeItemRequestPacket(u32 objectAid);
+
+void CheckCursorPlayback()
+{
+    using ro::cursor::motionIndex;
+    Require(motionIndex(CursorAction::Arrow, 96 * 11, 11) == 0
+        && motionIndex(CursorAction::Talk, 96 * 9, 9) == 8,
+        "arrow should loop and talk should hold the last frame");
+    Require(motionIndex(CursorAction::Attack, 479, 2) == 0
+        && motionIndex(CursorAction::Attack, 480, 2) == 1
+        && motionIndex(CursorAction::Portal, 240, 10) == 1
+        && motionIndex(CursorAction::SkillTarget, 144, 20) == 1
+        && motionIndex(CursorAction::SkillTargetAlt, 144, 20) == 2,
+        "combat, portal or skill cursor cadence changed");
+    ro::cursor::ButtonClock clock;
+    clock.update(true, 1000);
+    clock.update(true, 1010);
+    Require(clock.elapsed(CursorAction::Item, 100, 1024) == 24
+        && clock.elapsed(CursorAction::UiHand, 1016, 1024) == 8
+        && motionIndex(CursorAction::Item, 72, 3) == 2
+        && motionIndex(CursorAction::UiHand, 288, 3) == 2,
+        "hand should close once from press or entry into a new action");
+    clock.update(false, 1050);
+    Require(clock.elapsed(CursorAction::Item, 100, 1060) == 0
+        && clock.elapsed(CursorAction::Talk, 100, 1060) == 960,
+        "release should reset only the hand cursors");
+    clock.update(true, 0xfffffff0u);
+    Require(clock.elapsed(CursorAction::Item, 0xffffff00u, 8) == 24,
+        "cursor clock failed across tick rollover");
+}
 
 void MapMovementProductionSendReplay(bool legacy = false)
 {
@@ -8817,6 +8852,7 @@ void MapMovementProductionSendReplay(bool legacy = false)
         && SelectSocket(peer.peer.value, true, false, std::chrono::milliseconds(25)) == 0,
         "production movement frame differed from the registered layout");
 
+    CheckCursorPlayback();
     // Start at the held-input pump, which owns path validation and destination deduplication.
     connection->Disconnect();
     player.m_isWaitingMoveAck = 0;
@@ -8927,6 +8963,70 @@ void MapMovementProductionSendReplay(bool legacy = false)
         ReplayPumpHeldMoveAt(mode, 11001);
         expectNoWalk();
         Require(!mode.m_groundWalk, "unacknowledged waypoint retried after release");
+        player.m_isWaitingMoveAck = 0;
+        CGameActor leader;
+        leader.m_gid = 0x77001234;
+        leader.m_isVisible = 1;
+        leader.m_isPc = 0;
+        Require(!ReplayBeginAutoFollow(mode, &leader) && !ReplayBeginAutoFollow(mode, &player),
+            "follow accepted a non-player or the local character");
+        leader.m_isPc = 1;
+        leader.m_moveDestX = 25;
+        leader.m_moveDestY = 20;
+        mode.m_runtimeActors[leader.m_gid] = &leader;
+        mode.m_actorPosList[leader.m_gid] = CellPos{25, 20};
+        Require(ReplayBeginAutoFollow(mode, &leader) && mode.MarkerTargetGid() == leader.m_gid
+            && !mode.m_lastLockOnMonGid, "follow did not create an independent player marker");
+        ReplayPumpHeldMoveAt(mode, 12000);
+        expectWalk(26, 20);
+        acknowledge(26, 20);
+        leader.m_moveDestX = 28;
+        mode.m_actorPosList[leader.m_gid] = CellPos{28, 20};
+        ReplayPumpHeldMoveAt(mode, 13000);
+        expectNoWalk();
+        ReplayPumpHeldMoveAt(mode, 13001);
+        expectWalk(29, 20);
+        acknowledge(29, 20);
+        mode.m_runtimeActors.erase(leader.m_gid);
+        ReplayPumpHeldMoveAt(mode, 14000);
+        ReplayPumpHeldMoveAt(mode, 24000);
+        Require(mode.MarkerTargetGid()==leader.m_gid, "follow expired too soon");
+        mode.m_runtimeActors[leader.m_gid] = &leader;
+        ReplayPumpHeldMoveAt(mode, 24001);
+        Require(!mode.m_autoFollow.missingSince, "follow failed to reacquire the player");
+        mode.m_runtimeActors.erase(leader.m_gid);
+        ReplayPumpHeldMoveAt(mode, 24002);
+        ReplayPumpHeldMoveAt(mode, 34003);
+        Require(!mode.MarkerTargetGid() && !mode.m_groundWalk, "missing player left active follow");
+        expectNoWalk();
+        mode.m_actorPosList.erase(leader.m_gid);
+        player.m_isMoving = 0;
+
+        // Start facing south, with the NPC directly behind us. The same turn
+        // as a Shift-click must be sent before contact, without a walk packet.
+        const auto savedDir = g_session.m_playerDir;
+        g_session.SetPlayerPosDir(20, 20, 4);
+        player.m_roty = 0;
+        CGameActor npc;
+        npc.m_gid = 0x11223344;
+        npc.m_isPc = 0;
+        npc.m_objectType = 6;
+        mode.GetClientCoor(20, 23, npc.m_pos.x, npc.m_pos.z);
+        mode.m_runtimeActors[npc.m_gid] = &npc;
+        Require(mode.SendMsg(CGameMode::GameMsg_RequestNpcContact, npc.m_gid, 0, 0),
+            "NPC interaction failed");
+        const auto turn = heldPeer.ReceiveExact(legacy ? 5 : 11);
+        Require(turn[0] == profile.changeDir && turn[1] == 0 && turn.back() == 0
+            && player.m_roty == 180 && g_session.m_playerDir == 0,
+            "NPC contact did not turn the player toward the NPC");
+        const std::vector<u8> contact{0x90,0,0x44,0x33,0x22,0x11,1};
+        Require(heldPeer.ReceiveExact(7) == contact, "NPC contact did not follow turn");
+        mode.GetClientCoor(20, 20, npc.m_pos.x, npc.m_pos.z);
+        Require(mode.SendMsg(CGameMode::GameMsg_RequestNpcContact, npc.m_gid, 0, 0)
+            && heldPeer.ReceiveExact(7) == contact, "same-cell NPC contact blocked or turned");
+        expectNoWalk();
+        mode.m_runtimeActors.erase(npc.m_gid);
+        g_session.SetPlayerPosDir(20, 20, savedDir);
         player.m_moveDestX = player.m_moveDestY = -1;
         mode.SendMsg(CGameMode::GameMsg_LButtonUp, 0, 0, 0);
         connection->Disconnect();
@@ -8944,8 +9044,8 @@ void MapMovementProductionSendReplay(bool legacy = false)
     mode.m_runtimeActors.emplace(target.m_gid, &target);
     player.m_proceedType.type = 3;
     player.m_proceedTargetGid = target.m_gid;
-    player.m_skillId = 28;
-    player.m_skillUseLevel = 1;
+    player.m_skillId = 5; // Bash
+    player.m_skillUseLevel = 3;
     player.m_skillAttackRange = 5;
     mode.SynchronizePlayerSkillProceed(&player, false);
 
@@ -8970,6 +9070,38 @@ void MapMovementProductionSendReplay(bool legacy = false)
         && std::equal(firstApproach.begin() + destinationOffset, firstApproach.end(),
             retriedApproach.begin() + destinationOffset),
         "expired movement acknowledgment did not retry the same destination");
+
+    const auto walkedTo = [&](const std::vector<u8>& frame, int tile) {
+        const auto* dst = frame.data() + destinationOffset;
+        return frame[0] == opcode && frame[1] == 0
+            && ((dst[0] << 2) | (dst[1] >> 6)) == tile
+            && (((dst[1] & 63) << 4) | (dst[2] >> 4)) == tile;
+    };
+    Require(walkedTo(firstApproach, 32) && player.m_destCellX == -1 && player.m_destCellZ == -1,
+        "distant skill must start with a short walk without arming the cast destination");
+    player.m_isWaitingMoveAck = 0;
+    player.m_isMoving = 1;
+    player.m_moveDestX = g_session.m_playerPosX = 32;
+    player.m_moveDestY = g_session.m_playerPosY = 32;
+    mode.GetClientCoor(42, 42, target.m_pos.x, target.m_pos.z);
+    ReplayPumpSkillChaseAt(mode, firstAttempt + 1100u);
+    Require(SelectSocket(retryPeer.peer.value, true, false, std::chrono::milliseconds(20)) == 0,
+        "skill advanced on destination acknowledgment before the player reached the waypoint");
+    mode.GetClientCoor(32, 32, player.m_pos.x, player.m_pos.z);
+    player.m_isMoving = 0;
+    ReplayPumpSkillChaseAt(mode, firstAttempt + 2400u);
+    Require(walkedTo(retryPeer.ReceiveExact(frameSize), 40) && mode.m_hasSkillChase
+        && player.m_destCellX == 40 && player.m_destCellZ == 40,
+        "skill did not replan the final approach to the moving target");
+    player.m_isWaitingMoveAck = 0;
+    mode.GetClientCoor(40, 40, player.m_pos.x, player.m_pos.z);
+    ReplayPumpSkillChaseAt(mode, firstAttempt + 3600u);
+    ReplayPumpSkillChaseAt(mode, firstAttempt + 3610u);
+    const std::vector<u8> cast{static_cast<u8>(profile.useSkillToId), static_cast<u8>(profile.useSkillToId >> 8),
+        3, 0, 5, 0, 1, 0, 0, 0x77};
+    Require(retryPeer.ReceiveExact(cast.size()) == cast && !mode.m_hasSkillChase && !mode.m_skillWaypoint
+        && SelectSocket(retryPeer.peer.value, true, false, std::chrono::milliseconds(20)) == 0,
+        "skill did not cast exactly once at the selected level on the original target");
 
     connection->Disconnect();
     std::cout << "{\"case_id\":\"map_movement_production_send\",\"contract_id\":\"PK46.02\",\"fixture_id\":\""
@@ -9498,6 +9630,87 @@ void NpcCloseDialogProductionSendReplay()
 }
 
 bool ReplayRequestIncreaseStatus(u16 statusId);
+
+void LevelUpControlsReplay()
+{
+    SetCase("level_up_controls", "PK46.02", "level-up-controls", "stat slash commands and level badges");
+    auto* connection = CRagConnection::instance();
+    connection->Disconnect();
+    LoopbackPeer peer(*connection);
+    CGameMode mode;
+    CWorld world;
+    CPlayer player;
+    world.m_player = &player;
+    mode.m_world = &world;
+    const int points = g_session.GetStatusPoints();
+    g_session.SetStatusPoints(1000);
+    const auto submit = [&](const char* command) {
+        Require(mode.SendMsg(CGameMode::GameMsg_SubmitChat, reinterpret_cast<msgparam_t>(command),
+            reinterpret_cast<msgparam_t>(""), 0) != 0, "stat command was not handled");
+    };
+    submit("/agi+ 50");
+    mode.m_isPlayerDead = true;
+    mode.AutoStatusUp();
+    Require(mode.m_SiyeonStatus[1] == 50, "dead character consumed stat requests");
+    mode.m_isPlayerDead = false;
+    std::vector<u8> expected;
+    for (int i = 0; i < 50; ++i) {
+        mode.AutoStatusUp();
+        expected.insert(expected.end(), {0xbb,0,14,0,1});
+    }
+    Require(peer.ReceiveExact(expected.size()) == expected && !mode.m_SiyeonStatus[1]
+        && g_session.GetStatusPoints() == 1000, "AGI command changed local points or sent wrong count");
+    for (const char* command : {"/str+ 1","/agi+ 1","/luk+ 1","/int+ 1","/vit+ 1","/dex+ 1"}) submit(command);
+    mode.AutoStatusUp();
+    expected.clear();
+    for (u8 id : {13,14,18,16,15,17}) expected.insert(expected.end(), {0xbb,0,id,0,1});
+    Require(peer.ReceiveExact(expected.size()) == expected, "stat command IDs/order differ from Ref");
+    TestConnection input;
+    CGameModePacketRouter router;
+    RegisterDefaultGameModePacketHandlers(router);
+    submit("/vit+ 4");
+    submit("/agi+ 3");
+    Require(input.QueueBytes({0xbc,0,15,0,0,0})
+        && ProcessGameModePacketLoop(mode,input,router,1).packetsDispatched == 1
+        && !mode.m_SiyeonStatus[4] && mode.m_SiyeonStatus[1] == 3,
+        "server rejection should cancel only the affected stat");
+    submit("/agi+ 4");
+    g_session.SetStatusPoints(0);
+    mode.AutoStatusUp();
+    Require(!mode.m_SiyeonStatus[1] && SelectSocket(peer.peer.value,true,false,std::chrono::milliseconds(50)) == 0,
+        "unaffordable increase queued or sent");
+    g_session.SetStatusPoints(points);
+    mode.m_world = nullptr;
+    world.m_player = nullptr;
+    connection->Disconnect();
+
+    auto* status = static_cast<UIStatusWnd*>(g_windowMgr.MakeWindow(UIWindowMgr::WID_STATUSWND));
+    if (!status->IsMiniMode()) status->SendMsg(nullptr,6,136,0,0);
+    auto* base = static_cast<UINotifyLevelUpWnd*>(g_windowMgr.MakeWindow(UIWindowMgr::WID_NOTIFYLEVELUPWND));
+    auto* job = static_cast<UINotifyJobLevelUpWnd*>(g_windowMgr.MakeWindow(UIWindowMgr::WID_NOTIFYJOBLEVELUPWND));
+    Require(!base->HandleQtMouseUp(base->m_x-1,base->m_y), "outside release accepted");
+    Require(base->HandleQtMouseUp(base->m_x,base->m_y) && !g_windowMgr.m_notifyLevelUpWnd
+        && g_windowMgr.m_notifyJobLevelUpWnd == job && status->m_show && !status->IsMiniMode()
+        && g_windowMgr.m_children.back() == status, "base badge did not restore and raise Status");
+    Require(job->HandleQtMouseUp(job->m_x,job->m_y) && !g_windowMgr.m_notifyJobLevelUpWnd
+        && g_windowMgr.m_skillListWnd && g_windowMgr.m_skillListWnd->m_show
+        && g_windowMgr.m_children.back() == g_windowMgr.m_skillListWnd, "job badge did not open Skills");
+    g_windowMgr.ToggleWindow(UIWindowMgr::WID_SKILLLISTWND);
+    g_windowMgr.ToggleWindow(UIWindowMgr::WID_STATUSWND);
+    g_windowMgr.MakeWindow(UIWindowMgr::WID_NOTIFYLEVELUPWND);
+    g_windowMgr.MakeWindow(UIWindowMgr::WID_NOTIFYJOBLEVELUPWND);
+    Require(g_windowMgr.ToggleWindow(UIWindowMgr::WID_SKILLLISTWND)
+        && !g_windowMgr.m_notifyJobLevelUpWnd && g_windowMgr.m_notifyLevelUpWnd,
+        "Skills shortcut did not dismiss only the job badge");
+    g_windowMgr.MakeWindow(UIWindowMgr::WID_NOTIFYJOBLEVELUPWND);
+    Require(g_windowMgr.ToggleWindow(UIWindowMgr::WID_STATUSWND)
+        && !g_windowMgr.m_notifyLevelUpWnd && g_windowMgr.m_notifyJobLevelUpWnd,
+        "Status shortcut did not dismiss only the base badge");
+    Require(g_windowMgr.MakeWindow(UIWindowMgr::WID_SKILLLISTWND) && !g_windowMgr.m_notifyJobLevelUpWnd,
+        "opening Skills directly left the job badge visible");
+    g_windowMgr.DeleteWindow(g_windowMgr.m_skillListWnd);
+    g_windowMgr.DeleteWindow(status);
+}
 
 void StatusIncreaseProductionSendReplay()
 {
@@ -12286,6 +12499,7 @@ void AttackChaseProductionReplay()
     target.m_isVisible = 1;
     mode.m_runtimeActors.emplace(targetGid, &target);
     mode.m_lastLockOnMonGid = targetGid;
+    mode.m_isCtrlLock = 1;
 
     const auto savedX = g_session.m_playerPosX;
     const auto savedY = g_session.m_playerPosY;
@@ -12364,6 +12578,20 @@ void AttackChaseProductionReplay()
     Require(peer.ReceiveExact(expectedAttack.size()) == expectedAttack,
         "attack did not resume when the corrected tiles were in range");
 
+    mode.m_isCtrlLock = 0;
+    dispatch(correction);
+    mode.m_lastAttackRequestTick = 0;
+    mode.UpdateAttackChase();
+    auto single = expectedAttack;
+    single.back() = 0;
+    Require(peer.ReceiveExact(single.size()) == single && !mode.m_hasAttackChaseHint,
+        "an unlocked chase must resume with exactly one swing");
+    mode.m_lastAttackRequestTick = GetTickCount() - 1500u;
+    mode.UpdateAttackChase();
+    Require(SelectSocket(peer.peer.value, true, false, std::chrono::milliseconds(50)) == 0,
+        "single swing retried without another distance rejection");
+    mode.m_isCtrlLock = 1;
+
     correction[10] = 2;
     mode.m_mapLoadingStage = CGameMode::MapLoading_AwaitActors;
     dispatch(correction);
@@ -12387,6 +12615,97 @@ void AttackChaseProductionReplay()
     Require(diagonalMove[0] == 0xa7 && diagonalMove[1] == 0
         && mode.m_lastMoveRequestCellX == 6 && mode.m_lastMoveRequestCellY == 5,
         "0139 treated the rejected diagonal as in range or chose another rejected square corner");
+
+    // At 24-cell visibility a monster can be farther away than the server's
+    // walk limit. Drive the real click and movement senders without a server.
+    CMode* const previousMode = SkillPacketReplayAccess::Current();
+    const auto previousType = SkillPacketReplayAccess::CurrentType();
+    SkillPacketReplayAccess::SetCurrent(&mode);
+    const int savedNoCtrl = g_session.m_isNoCtrl;
+    g_session.m_isNoCtrl = 0;
+    attr.m_width = attr.m_height = 64;
+    attr.m_cells.resize(64 * 64);
+    target.m_job = 1002;
+    target.m_isMoving = 0;
+    mode.m_attackChaseRange = 1;
+    const auto place = [&](CGameActor& actor, int x, int y) {
+        mode.GetClientCoor(x, y, actor.m_pos.x, actor.m_pos.z);
+    };
+    const auto arrive = [&](int x, int y) {
+        player.m_isWaitingMoveAck = player.m_isMoving = 0;
+        place(player, x, y);
+        g_session.SetPlayerPosDir(x, y, 3);
+        mode.m_lastMoveRequestTick = GetTickCount() - 1500u;
+    };
+    const auto expectLeg = [&](int x, int y) {
+        mode.UpdateAttackChase();
+        const auto frame = peer.ReceiveExact(8);
+        Require(frame[0] == 0xa7 && frame[1] == 0 && ((frame[5] << 2) | (frame[6] >> 6)) == x
+            && (((frame[6] & 63) << 4) | (frame[7] >> 4)) == y && player.m_isWaitingMoveAck,
+            "wrong waypoint for an out-of-range monster");
+    };
+    const auto expectQuiet = [&] {
+        mode.UpdateAttackChase();
+        Require(SelectSocket(peer.peer.value,true,false,std::chrono::milliseconds(25)) == 0,
+            "unexpected attack or move during pursuit");
+    };
+    arrive(20,20);
+    place(target,44,20);
+    Require(ReplayTryRequestAttackOnActor(mode,&target,false,false,false), "distant click rejected");
+    expectLeg(32,20);
+    expectQuiet();
+    player.m_isWaitingMoveAck = 0;
+    player.m_isMoving = 1;
+    g_session.SetPlayerPosDir(32,20,3);
+    mode.m_lastMoveRequestTick = GetTickCount() - 1500u;
+    expectQuiet(); // Acknowledgment alone isn't arrival.
+    place(target,46,20);
+    arrive(32,20);
+    expectLeg(45,20);
+    arrive(45,20);
+    mode.UpdateAttackChase();
+    Require(peer.ReceiveExact(single.size()) == single, "waypoint chase lost single-swing mode");
+    expectQuiet();
+
+    arrive(20,20);
+    place(target,20,44);
+    Require(ReplayTryRequestAttackOnActor(mode,&target,false,false,true)
+        && peer.ReceiveExact(2) == std::vector<u8>{0x18,1}, "Ctrl chase omitted stop");
+    expectLeg(20,32);
+    arrive(20,32);
+    place(target,20,33);
+    mode.UpdateAttackChase();
+    Require(peer.ReceiveExact(expectedAttack.size()) == expectedAttack,
+        "approaching enemy did not resume continuous attack");
+
+    arrive(20,20);
+    place(target,44,20);
+    ReplayTryRequestAttackOnActor(mode,&target,false,false,false);
+    expectLeg(32,20);
+    CGameActor replacement;
+    replacement.m_gid = targetGid + 1;
+    replacement.m_job = 1002;
+    replacement.m_isVisible = 1;
+    mode.m_runtimeActors.emplace(replacement.m_gid, &replacement);
+    place(replacement,20,44);
+    ReplayTryRequestAttackOnActor(mode,&replacement,false,false,false);
+    expectQuiet();
+    player.m_isWaitingMoveAck = 0;
+    player.m_isMoving = 1;
+    g_session.SetPlayerPosDir(32,20,3);
+    expectLeg(20,32);
+    Require(mode.MarkerTargetGid() == replacement.m_gid, "replacement chase kept old target");
+    mode.m_runtimeActors.erase(replacement.m_gid);
+    expectQuiet();
+    arrive(20,20);
+    ReplayTryRequestAttackOnActor(mode,&target,false,false,false);
+    expectLeg(32,20);
+    arrive(32,20);
+    target.m_isVisible = 0;
+    expectQuiet();
+    Require(!mode.MarkerTargetGid(), "lost target left a pending approach");
+    g_session.m_isNoCtrl = savedNoCtrl;
+    SkillPacketReplayAccess::Restore(previousMode, previousType);
     connection->Disconnect();
     g_session.SetPlayerPosDir(savedX, savedY, savedDir);
     g_world.m_actorList.remove(&player);
@@ -17850,6 +18169,13 @@ int main(int argc,char** argv){try{
         CConnection::Cleanup();
         return 0;
     }
+    if (argc > 1 && std::string_view(argv[1]) == "--combat-send-23") {
+        LockedAttackStopProductionReplay();
+        AttackChaseProductionReplay();
+        SkillTargetProductionSendReplay();
+        CConnection::Cleanup();
+        return 0;
+    }
     if (argc > 1 && std::string_view(argv[1]) == "--combat-send-22") {
         LockedAttackStopProductionReplay(true);
         SkillTargetProductionSendReplay(true);
@@ -17863,6 +18189,11 @@ int main(int argc,char** argv){try{
     }
     if (argc > 1 && std::string_view(argv[1]) == "--legacy-item-drop") {
         DropItemProductionReplay(true);
+        CConnection::Cleanup();
+        return 0;
+    }
+    if (argc > 1 && std::string_view(argv[1]) == "--movement-only") {
+        MapMovementProductionSendReplay();
         CConnection::Cleanup();
         return 0;
     }
@@ -18021,6 +18352,7 @@ int main(int argc,char** argv){try{
     }
     if(argc>1 && std::string(argv[1])=="--npc-progress-only") { NpcProgressReplay();CConnection::Cleanup();return 0; }
     if(argc>1 && std::string(argv[1])=="--npc-show-efst-only") { NpcShowEfstReplay();CConnection::Cleanup();return 0; }
+    if(argc>1 && std::string(argv[1])=="--level-up-controls") {LevelUpControlsReplay();CConnection::Cleanup();return 0;}
     if(argc>1 && std::string(argv[1])=="--status-summary-0214-only") { StatusSummary214Replay();CConnection::Cleanup();return 0; }
     if(argc>1 && std::string(argv[1])=="--status-resource-widths-only") { StatusResourceWidthsReplay();CConnection::Cleanup();return 0; }
     if(argc>1 && std::string(argv[1])=="--player-skill-list-only") { PlayerSkillListSnapshotReplay();CConnection::Cleanup();return 0; }

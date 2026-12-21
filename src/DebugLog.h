@@ -1,14 +1,18 @@
 #pragma once
-// Writes to a per-process log file in the working directory.
+// Writes to a per-process log file under log/ in the working directory.
 #include "platform/WindowsCompat.h"
 #include <atomic>
 #include <charconv>
+#include <cerrno>
 #include <cstdio>
 #include <cstdarg>
 #include <cstring>
 #include <mutex>
 #if RO_PLATFORM_WINDOWS
 #include <share.h>
+#include <direct.h>
+#else
+#include <sys/stat.h>
 #endif
 
 enum DebugLogFlag : unsigned int {
@@ -76,13 +80,24 @@ public:
         std::lock_guard<std::mutex> guard(lock);
         FILE* file = active ? active->file : nullptr;
         if (!file) {
+            const auto openLog = [path]() {
 #if RO_PLATFORM_WINDOWS
-            // Keep the log readable during the session, including after an urgent flush.
-            file = _fsopen(path, "a", _SH_DENYWR);
-            if (!file) return;
+                // Keep the log readable during the session.
+                return _fsopen(path, "a", _SH_DENYWR);
 #else
-            if (fopen_s(&file, path, "a") != 0 || !file) return;
+                return std::fopen(path, "a");
 #endif
+            };
+            file = openLog();
+            if (!file && errno == ENOENT) {
+#if RO_PLATFORM_WINDOWS
+                _mkdir("log");
+#else
+                mkdir("log", 0755);
+#endif
+                file = openLog();
+            }
+            if (!file) return;
             if (active) {
                 active->file = file;
                 std::setvbuf(file, nullptr, _IOFBF, 32768);
@@ -113,7 +128,7 @@ inline void DbgLogWrite(const char* fmt, va_list args, bool urgent = false)
         size_t length = 0;
         LogIdentity() {
             const auto pid = static_cast<unsigned long>(GetCurrentProcessId());
-            _snprintf_s(path, sizeof(path), _TRUNCATE, "debug_hp_%lu.log", pid);
+            _snprintf_s(path, sizeof(path), _TRUNCATE, "log/debug_midgard_%lu.log", pid);
             _snprintf_s(prefix, sizeof(prefix), _TRUNCATE, "[pid:%lu t:", pid);
             length = std::strlen(prefix);
         }

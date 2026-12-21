@@ -82,7 +82,7 @@ void ApplyUseSkillEffects(CGameMode& mode, CGameActor* source, CGameActor* targe
                                             }
                                             LaunchOn(source, 368);
                                             mode.SendMsg(135, 0, 0, 0);
-                                            PlayUseSkillWave("_stonecurse.wav", 0.0, 0.0, 0.0);
+                                            PlayUseSkillWave("effect\\\xB9\xF6\xBC\xAD\xC5\xA9.wav", 0.0, 0.0, 0.0);
                                         }
                                         break;
                                     case 0x201B:
@@ -127,7 +127,7 @@ void ApplyUseSkillEffects(CGameMode& mode, CGameActor* source, CGameActor* targe
                                     {
                                         if ( v54 == 1 )
                                         {
-                                            PlayUseSkillWave("effect\\mon_\xC6\xF8\xB1\xE2.wav", 0.0, 0.0, 0.0);
+                                            PlayUseSkillWave("effect\\h_defence.wav", 0.0, 0.0, 0.0);
                                             if (source != nullptr)
                                             {
                                                 LaunchOn(source, 569);
@@ -140,7 +140,7 @@ void ApplyUseSkillEffects(CGameMode& mode, CGameActor* source, CGameActor* targe
                                     }
                                     else
                                     {
-                                        PlayUseSkillWave("effect\\mon_\xB8\xCD\xB7\xE6\xB0\xFA\xB0\xAD.wav", 0.0, 0.0, 0.0);
+                                        PlayUseSkillWave("effect\\h_castling.wav", 0.0, 0.0, 0.0);
                                         if (source != nullptr)
                                         {
                                             LaunchOn(source, 570);
@@ -236,7 +236,7 @@ void ApplyUseSkillEffects(CGameMode& mode, CGameActor* source, CGameActor* targe
                         else if ( v14 == 1013 )
                         {
                             if (source != nullptr)
-                                PlayUseSkillWave("effect\\\xBC\xAE\xBE\xE7\xC0\xC7 \xBE\xEE\xBD\xD8\xBD\xC5.wav", 0.0, 0.0, 0.0);
+                                PlayUseSkillWave("effect\\ef_entry.wav", 0.0, 0.0, 0.0);
                         }
                         else if ( skillId > 0x2B4u )
                         {
@@ -257,7 +257,7 @@ void ApplyUseSkillEffects(CGameMode& mode, CGameActor* source, CGameActor* targe
                                                     if (source != nullptr) {
                                                         source->SendMsg(source, 21, 30, 0, 0);
                                                     }
-                                                    PlayUseSkillWave("effect\\\xBA\xEA\xB6\xF3\xB1\xE2\xC0\xC7 \xBD\xC3.wav", 0.0, 0.0, 0.0);
+                                                    PlayUseSkillWave("effect\\vallentine.wav", 0.0, 0.0, 0.0);
                                                     v29 = LaunchOn(source, 607);
                                                     if ( v29 )
                                                     {
@@ -275,7 +275,7 @@ void ApplyUseSkillEffects(CGameMode& mode, CGameActor* source, CGameActor* targe
                                         if (target != nullptr)
                                         {
                                             source->SetForceAnimation(96, 4, 5, 96, 4, 1, 0x708, 1);
-                                            PlayUseSkillWave("effect\\\xC0\xCC\xB5\xD0\xC0\xC7 \xBB\xE7\xB0\xFA.wav", 0.0, 0.0, 0.0);
+                                            PlayUseSkillWave("amon_ra_die01.wav", 0.0, 0.0, 0.0);
                                             v43 = LaunchOn(source, 606);
                                             if ( v43 )
                                             {
@@ -313,7 +313,7 @@ void ApplyUseSkillEffects(CGameMode& mode, CGameActor* source, CGameActor* targe
                             else if ( v14 == 695 )
                             {
                                 if (source != nullptr)
-                                    PlayUseSkillWave("effect\\\xC8\xEF\xBE\xF3\xB0\xC5\xB8\xB2.wav", 0.0, 0.0, 0.0);
+                                    PlayUseSkillWave("dream_device_edq.wav", 0.0, 0.0, 0.0);
                             }
                             else
                             {
@@ -334,7 +334,7 @@ void ApplyUseSkillEffects(CGameMode& mode, CGameActor* source, CGameActor* targe
                         else if ( v14 == 692 )
                         {
                             if (source != nullptr)
-                                PlayUseSkillWave("effect\\\xB3\xAA\xB8\xA6\xC0\xD8\xC1\xF6\xB8\xBB\xBE\xC6\xBF\xE4.wav", 0.0, 0.0, 0.0);
+                                PlayUseSkillWave("effect\\2008cat.wav", 0.0, 0.0, 0.0);
                         }
                         else
                         {
@@ -433,20 +433,20 @@ void ApplyUseSkillEffects(CGameMode& mode, CGameActor* source, CGameActor* targe
                                 {
                                     LaunchOn(source, 500);
                                 }
-                                PlayUseSkillWave("effect\\\xB4\xE7\xBD\xC5\xC0\xBB \xC0\xA7\xC7\xD1 \xBC\xAD\xBA\xF1\xBD\xBA.wav", 0.0, 0.0, 0.0);
+                                PlayUseSkillWave("effect\\ac_concentration.wav", 0.0, 0.0, 0.0);
                                 return;
                             case 0x1E8:
-                                PlayUseSkillWave("effect\\\xC0\xDA\xC0\xE5\xB0\xA1.wav", 0.0, 0.0, 0.0);
+                                PlayUseSkillWave("effect\\\xC7\xEC\xB8\xA3\xB8\xF0\xB5\xE5\xC0\xC7 \xC1\xF6\xC6\xCE\xC0\xCC.wav", 0.0, 0.0, 0.0);
                                 return;
                             case 0x1E9:
                                 if (target != nullptr)
                                 {
-                                    PlayUseSkillWave("effect\\\xBF\xB5\xBF\xF8\xC0\xC7 \xC8\xA5\xB5\xB7.wav", 0.0, 0.0, 0.0);
+                                    PlayUseSkillWave("effect\\priest_slowpoison.wav", 0.0, 0.0, 0.0);
                                     LaunchOn(target, 500);
                                 }
                                 return;
                             case 0x1ED:
-                                PlayUseSkillWave("effect\\\xC0\xFC\xC0\xE5\xC0\xC7.wav", 0.0, -100.0, 0.0);
+                                PlayUseSkillWave("effect\\T_\xC7\xC7\xB8\xB5.wav", 0.0, -100.0, 0.0);
                                 return;
                             case 0x1EE:
                                 goto L_159405;
@@ -461,7 +461,7 @@ void ApplyUseSkillEffects(CGameMode& mode, CGameActor* source, CGameActor* targe
                                 }
                                 return;
                             case 0x1F4:
-                                PlayUseSkillWave("effect\\\xB4\xCF\xBA\xA7\xB7\xEE\xB0\xD5\xC0\xC7 \xB9\xDD\xC1\xF6.wav", 0.0, 0.0, 0.0);
+                                PlayUseSkillWave("effect\\\xC7\xC3\xB8\xB3.wav", 0.0, 0.0, 0.0);
                                 return;
                             case 0x1F8:
                                 if (source != nullptr)
@@ -481,7 +481,7 @@ void ApplyUseSkillEffects(CGameMode& mode, CGameActor* source, CGameActor* targe
                                 }
                                 return;
                             case 0x1FC:
-                                PlayUseSkillWave("effect\\\xBD\xC9\xBF\xAC\xBC\xD3\xC0\xB8\xB7\xCE.wav", 0.0, 0.0, 0.0);
+                                PlayUseSkillWave("effect\\\xC5\xA9\xB7\xA1\xC4\xBF.wav", 0.0, 0.0, 0.0);
                                 return;
                             case 0x201:
                                 if (target != nullptr)
@@ -505,7 +505,7 @@ void ApplyUseSkillEffects(CGameMode& mode, CGameActor* source, CGameActor* targe
                                 }
                                 break;
                             case 0x20F:
-                                PlayUseSkillWave("effect\\\xBA\xD2\xBB\xE7\xBD\xC5.wav", 0.0, 0.0, 0.0);
+                                PlayUseSkillWave("effect\\\xB4\xD9\xB4\xD9\xB9\xCC\xB5\xDA\xC1\xFD\xB1\xE2.wav", 0.0, 0.0, 0.0);
                                 break;
                                 return;
                         }
@@ -529,7 +529,7 @@ void ApplyUseSkillEffects(CGameMode& mode, CGameActor* source, CGameActor* targe
                         case 0x15D:
                             if (source != nullptr)
                             {
-                                PlayUseSkillWave("effect\\\xB1\xE8\xBC\xAD\xB9\xE6\xB5\xB7.wav", 0.0, 0.0, 0.0);
+                                PlayUseSkillWave("effect\\mon_\xC6\xF8\xB1\xE2.wav", 0.0, 0.0, 0.0);
                                 LaunchOn(source, 455);
                             }
                             return;
@@ -549,7 +549,7 @@ void ApplyUseSkillEffects(CGameMode& mode, CGameActor* source, CGameActor* targe
                                 }
                                 LaunchOn(source, 474);
                                 source->SetForceAnimation(32, 0, 5, 32, 5, 1, 0x3E8, 0);
-                                PlayUseSkillWave("effect\\\xB7\xCE\xC5\xB0.wav", 0.0, 0.0, 0.0);
+                                PlayUseSkillWave("effect\\\xBF\xC0\xB6\xF3 \xBA\xED\xB7\xB9\xC0\xCC\xB5\xE5.wav", 0.0, 0.0, 0.0);
                             }
                             return;
                         case 0x164:
@@ -588,7 +588,7 @@ void ApplyUseSkillEffects(CGameMode& mode, CGameActor* source, CGameActor* targe
                             if (target != nullptr) {
                                 target->SendMsg(target, 109, 382, 0, 0);
                             }
-                            LaunchOn(target, 382);
+                            target->BeginMagicPowerVisual();
                             break;
                         case 0x175:
                             if (source != nullptr)
@@ -664,7 +664,7 @@ void ApplyUseSkillEffects(CGameMode& mode, CGameActor* source, CGameActor* targe
                             {
                                 LaunchOn(source, 394);
                             }
-                            PlayUseSkillWave("effect\\\xC7\xE0\xBF\xEE\xC0\xC7.wav", 0.0, 0.0, 0.0);
+                            PlayUseSkillWave("effect\\\xB4\xDE\xBA\xFB.wav", 0.0, 0.0, 0.0);
                             return;
                         case 0x18C:
                             if (source != nullptr && target != nullptr)
@@ -720,12 +720,12 @@ void ApplyUseSkillEffects(CGameMode& mode, CGameActor* source, CGameActor* targe
                             }
                             return;
                         case 0x1A4:
-                            PlayUseSkillWave("effect\\\xBF\xC0\xB6\xF3 \xBA\xED\xB7\xB9\xC0\xCC\xB5\xE5.wav", 0.0, -150.0, 0.0);
+                            PlayUseSkillWave("effect\\T_\xB3\xAB\xB9\xFD.wav", 0.0, -150.0, 0.0);
                             return;
                         case 0x1A9:
                             if (source != nullptr)
                             {
-                                PlayUseSkillWave("effect\\mon_\xC6\xF8\xB1\xE2.wav", 0.0, 0.0, 0.0);
+                                PlayUseSkillWave("effect\\T_\xB9\xD9\xB6\xF7\xB9\xE6\xC3\xE2.wav", 0.0, 0.0, 0.0);
                                 while ( EffectExists(source, 461) )
                                     if (source != nullptr) {
                                         source->SendMsg(source, 109, 461, 0, 0);
@@ -779,7 +779,7 @@ void ApplyUseSkillEffects(CGameMode& mode, CGameActor* source, CGameActor* targe
                         case 0x1B2:
                             if (target != nullptr)
                             {
-                                PlayUseSkillWave("effect\\\xB8\xB6\xB9\xFD\xB7\xC2 \xC1\xF5\xC6\xF8.wav", 0.0, 0.0, 0.0);
+                                PlayUseSkillWave("effect\\T_\xB5\xEE\xB7\xCF.wav", 0.0, 0.0, 0.0);
                                 if (target != nullptr) {
                                     target->SendMsg(target, 109, 543, 0, 0);
                                 }
@@ -789,7 +789,7 @@ void ApplyUseSkillEffects(CGameMode& mode, CGameActor* source, CGameActor* targe
                         case 0x1BC:
                             if (source != nullptr)
                             {
-                                PlayUseSkillWave("effect\\\xB4\xDE\xBA\xFB.wav", 0.0, 0.0, 0.0);
+                                PlayUseSkillWave("effect\\T_\xBA\xAF\xBD\xC5.wav", 0.0, 0.0, 0.0);
                                 mode.SendMsg(135, 0, 0, 0);
                             }
                             return;
@@ -836,7 +836,7 @@ void ApplyUseSkillEffects(CGameMode& mode, CGameActor* source, CGameActor* targe
                         case 0x1CE:
                             if (target != nullptr)
                             {
-                                PlayUseSkillWave("effect\\T_\xB3\xAB\xB9\xFD.wav", 0.0, 0.0, 0.0);
+                                PlayUseSkillWave("effect\\priest_resurrection.wav", 0.0, 0.0, 0.0);
                                 LaunchOn(target, 543);
                                 LaunchOn(target, 590);
                             }
@@ -844,21 +844,21 @@ void ApplyUseSkillEffects(CGameMode& mode, CGameActor* source, CGameActor* targe
                         case 0x1CF:
                             if (target != nullptr)
                             {
-                                PlayUseSkillWave("effect\\T_\xB9\xD9\xB6\xF7\xB9\xE6\xC3\xE2.wav", 0.0, 0.0, 0.0);
+                                PlayUseSkillWave("effect\\T_\xBA\xB8\xC1\xB6\xB8\xB6\xB9\xFD.wav", 0.0, 0.0, 0.0);
                                 LaunchOn(target, 543);
                             }
                             return;
                         case 0x1D0:
                             if (target != nullptr)
                             {
-                                PlayUseSkillWave("effect\\T_\xBA\xAF\xBD\xC5.wav", 0.0, 0.0, 0.0);
+                                PlayUseSkillWave("effect\\T_\xC4\xA1\xC0\xD7.wav", 0.0, 0.0, 0.0);
                                 LaunchOn(target, 542);
                             }
                             return;
                         case 0x1D1:
                             if (target != nullptr)
                             {
-                                PlayUseSkillWave("effect\\T_\xB5\xEE\xB7\xCF.wav", 0.0, 0.0, 0.0);
+                                PlayUseSkillWave("effect\\T_\xB8\xB6\xB9\xFD\xB9\xDD\xBB\xE7.wav", 0.0, 0.0, 0.0);
                                 if (target != nullptr) {
                                     target->SendMsg(target, 109, 419, 0, 0);
                                 }
@@ -927,7 +927,7 @@ void ApplyUseSkillEffects(CGameMode& mode, CGameActor* source, CGameActor* targe
                             break;
                             return;
                     }
-                    PlayUseSkillWave("effect\\priest_resurrection.wav", 0.0, 0.0, 0.0);
+                    PlayUseSkillWave("effect\\\xB8\xB6\xB9\xFD\xB7\xC2 \xC1\xF5\xC6\xF8.wav", 0.0, 0.0, 0.0);
                 }
             }
             else if ( (unsigned short)v14 == 343 )
@@ -970,7 +970,7 @@ void ApplyUseSkillEffects(CGameMode& mode, CGameActor* source, CGameActor* targe
                         if ( target && v14 == 16 )
                         {
                             LaunchOn(target, 23);
-                            PlayUseSkillWaveAt(target != nullptr ? target->m_pos : vector3d{}, "effect\\T_\xBA\xB8\xC1\xB6\xB8\xB6\xB9\xFD.wav");
+                            PlayUseSkillWaveAt(target != nullptr ? target->m_pos : vector3d{}, "_stonecurse.wav");
                         }
                         return;
                     case 0x1C:
@@ -1390,7 +1390,7 @@ void ApplyUseSkillEffects(CGameMode& mode, CGameActor* source, CGameActor* targe
                     case 0x10C:
                         if (source != nullptr)
                         {
-                            PlayUseSkillWave("effect\\T_\xC4\xA1\xC0\xD7.wav", 0.0, 0.0, 0.0);
+                            PlayUseSkillWave("effect\\mon_\xB8\xCD\xB7\xE6\xB0\xFA\xB0\xAD.wav", 0.0, 0.0, 0.0);
                             mode.SendMsg(135, 0, 0, 0);
                             if (source != nullptr) {
                                 source->SendMsg(source, 109, 254, 0, 0);
@@ -1446,28 +1446,28 @@ void ApplyUseSkillEffects(CGameMode& mode, CGameActor* source, CGameActor* targe
                         }
                         break;
                     case 0x132:
-                        PlayUseSkillWave("effect\\\xC7\xEC\xB8\xA3\xB8\xF0\xB5\xE5\xC0\xC7 \xC1\xF6\xC6\xCE\xC0\xCC.wav", 0.0, 0.0, 0.0);
+                        PlayUseSkillWave("effect\\\xC0\xDA\xC0\xE5\xB0\xA1.wav", 0.0, 0.0, 0.0);
                         break;
                     case 0x133:
-                        PlayUseSkillWave("effect\\priest_slowpoison.wav", 0.0, 0.0, 0.0);
+                        PlayUseSkillWave("effect\\\xB1\xE8\xBC\xAD\xB9\xE6\xB5\xB7.wav", 0.0, 0.0, 0.0);
                         break;
                     case 0x134:
-                        PlayUseSkillWave("effect\\ac_concentration.wav", 0.0, 0.0, 0.0);
+                        PlayUseSkillWave("effect\\\xBF\xB5\xBF\xF8\xC0\xC7 \xC8\xA5\xB5\xB7.wav", 0.0, 0.0, 0.0);
                         break;
                     case 0x135:
-                        PlayUseSkillWave("effect\\T_\xC7\xC7\xB8\xB5.wav", 0.0, 0.0, 0.0);
+                        PlayUseSkillWave("effect\\\xC0\xFC\xC0\xE5\xC0\xC7.wav", 0.0, 0.0, 0.0);
                         break;
                     case 0x136:
-                        PlayUseSkillWave("effect\\\xB4\xD9\xB4\xD9\xB9\xCC\xB5\xDA\xC1\xFD\xB1\xE2.wav", 0.0, 0.0, 0.0);
+                        PlayUseSkillWave("effect\\\xB4\xCF\xBA\xA7\xB7\xEE\xB0\xD5\xC0\xC7 \xB9\xDD\xC1\xF6.wav", 0.0, 0.0, 0.0);
                         break;
                     case 0x137:
-                        PlayUseSkillWave("effect\\\xC5\xA9\xB7\xA1\xC4\xBF.wav", 0.0, 0.0, 0.0);
+                        PlayUseSkillWave("effect\\\xB7\xCE\xC5\xB0.wav", 0.0, 0.0, 0.0);
                         break;
                     case 0x138:
-                        PlayUseSkillWave("effect\\\xC7\xC3\xB8\xB3.wav", 0.0, 0.0, 0.0);
+                        PlayUseSkillWave("effect\\\xBD\xC9\xBF\xAC\xBC\xD3\xC0\xB8\xB7\xCE.wav", 0.0, 0.0, 0.0);
                         break;
                     case 0x139:
-                        PlayUseSkillWave("effect\\2008cat.wav", 0.0, 0.0, 0.0);
+                        PlayUseSkillWave("effect\\\xBA\xD2\xBB\xE7\xBD\xC5.wav", 0.0, 0.0, 0.0);
                         break;
                     case 0x13E:
                         if (source != nullptr)
@@ -1480,13 +1480,13 @@ void ApplyUseSkillEffects(CGameMode& mode, CGameActor* source, CGameActor* targe
                         }
                         break;
                     case 0x140:
-                        PlayUseSkillWave("dream_device_edq.wav", 0.0, 0.0, 0.0);
+                        PlayUseSkillWave("effect\\\xBC\xAE\xBE\xE7\xC0\xC7 \xBE\xEE\xBD\xD8\xBD\xC5.wav", 0.0, 0.0, 0.0);
                         break;
                     case 0x141:
-                        PlayUseSkillWave("effect\\vallentine.wav", 0.0, 0.0, 0.0);
+                        PlayUseSkillWave("effect\\\xBA\xEA\xB6\xF3\xB1\xE2\xC0\xC7 \xBD\xC3.wav", 0.0, 0.0, 0.0);
                         break;
                     case 0x142:
-                        PlayUseSkillWave("amon_ra_die01.wav", 0.0, 0.0, 0.0);
+                        PlayUseSkillWave("effect\\\xC0\xCC\xB5\xD0\xC0\xC7 \xBB\xE7\xB0\xFA.wav", 0.0, 0.0, 0.0);
                         break;
                     case 0x146:
                         if (source != nullptr)
@@ -1499,16 +1499,16 @@ void ApplyUseSkillEffects(CGameMode& mode, CGameActor* source, CGameActor* targe
                         }
                         break;
                     case 0x147:
-                        PlayUseSkillWave("effect\\ef_entry.wav", 0.0, 0.0, 0.0);
+                        PlayUseSkillWave("effect\\\xC8\xEF\xBE\xF3\xB0\xC5\xB8\xB2.wav", 0.0, 0.0, 0.0);
                         break;
                     case 0x148:
-                        PlayUseSkillWave("effect\\h_defence.wav", 0.0, 0.0, 0.0);
+                        PlayUseSkillWave("effect\\\xB3\xAA\xB8\xA6\xC0\xD8\xC1\xF6\xB8\xBB\xBE\xC6\xBF\xE4.wav", 0.0, 0.0, 0.0);
                         break;
                     case 0x149:
-                        PlayUseSkillWave("effect\\h_castling.wav", 0.0, 0.0, 0.0);
+                        PlayUseSkillWave("effect\\\xC7\xE0\xBF\xEE\xC0\xC7.wav", 0.0, 0.0, 0.0);
                         break;
                     case 0x14A:
-                        PlayUseSkillWave("effect\\\xB9\xF6\xBC\xAD\xC5\xA9.wav", 0.0, 0.0, 0.0);
+                        PlayUseSkillWave("effect\\\xB4\xE7\xBD\xC5\xC0\xBB \xC0\xA7\xC7\xD1 \xBC\xAD\xBA\xF1\xBD\xBA.wav", 0.0, 0.0, 0.0);
                         break;
                     case 0x14F:
                         if (target != nullptr)

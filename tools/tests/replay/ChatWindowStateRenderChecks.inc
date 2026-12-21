@@ -228,6 +228,23 @@ void CheckActorWorldLabels(QGuiApplication& app, QQuickView& view, QtUiState* st
     mode.m_lastLockOnMonGid = 0;
     refresh();
     Require(!marker->isVisible(), "clearing the lock left the attack marker visible");
+
+    mode.m_autoFollow.gid = speaker.m_gid;
+    refresh();
+    Require(marker->isVisible(), "following a player did not show the target marker");
+    qreal low = marker->y(), high = low;
+    QElapsedTimer cycle;
+    cycle.start();
+    while (cycle.elapsed() < 1500) {
+        Frames(app, view);
+        low = std::min(low, marker->y());
+        high = std::max(high, marker->y());
+        Require(marker->x() == bounds.x(), "target bounce shifted the marker horizontally");
+    }
+    Require(high - low > 3.5 && high - low <= 4.01, "target bounce missing or outside its four-pixel range");
+    mode.StopAutoFollow();
+    refresh();
+    Require(!marker->isVisible(), "stopping follow left the marker visible");
 }
 
 void CheckBroadcastNoticeUi(QGuiApplication& app, QQuickView& view, QtUiState* state,
@@ -262,6 +279,27 @@ void CheckBroadcastNoticeUi(QGuiApplication& app, QQuickView& view, QtUiState* s
         }
     }
     Require(coloredPixels > 10, "formatted broadcast notice did not paint colored text");
+    Require(notice->property("color").value<QColor>().lightness() > 200,
+        "dark custom broadcast text needs a light backdrop");
+
+    mode.ShowBroadcastNotice("Welcome to Midgard!", 0xffff00, 12, timeGetTime());
+    adapter.syncChat();
+    Frames(app, view);
+    const auto backdrop = notice->property("color").value<QColor>();
+    auto* label = Find(notice, "broadcastText");
+    Require(label && label->property("color").value<QColor>() == QColor(Qt::yellow)
+        && backdrop.lightness() < 65 && backdrop.alpha() >= 180 && backdrop.alpha() < 255,
+        "yellow GM message missing its translucent dark background");
+    Require(label->x() >= 11 && label->y() >= 5
+        && qAbs(notice->x() + notice->width()/2 - view.width()/2) <= 1,
+        "broadcast notice lost its padding or centering");
+    const auto shortHeight = notice->height();
+    mode.ShowBroadcastNotice(std::string(160, 'W'), 0xffff00, 24, timeGetTime());
+    adapter.syncChat();
+    Frames(app, view);
+    Require(notice->height() > shortHeight && notice->width() <= view.width()-24
+        && label->property("contentWidth").toReal() <= label->width()+1,
+        "long broadcast did not wrap inside the subtitle background");
     mode.UpdateBroadcastNotice(mode.m_broadcastNoticeTick + 20001u);
     adapter.syncChat();
     Frames(app, view);

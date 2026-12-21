@@ -54,6 +54,12 @@ struct StepResult {
 };
 
 struct WorldClock {
+    struct ActorWorld {
+        CRagEffect* effect = nullptr;
+        void UpdateActors() {
+            if (effect) assert(effect->OnProcess());
+        }
+    } world;
     DWORD m_worldProcessTick = 0;
     float m_worldProcessCarryMs = 0;
     std::uint32_t m_animationCarryMs = 0;
@@ -67,7 +73,9 @@ struct WorldClock {
 
     StepResult Update()
     {
+        auto* m_world = &world;
 #include "WorldClockUpdate.inc"
+        for (int step = 0; step < actorSteps; ++step) updateActors(step);
         return {worldStepCount, actorSteps, worldStepClamped};
     }
 };
@@ -129,26 +137,24 @@ int main(int argc, char** argv)
     clock.Init();
     clock.Update();
     CRagEffect fastEffect;
+    clock.world.effect = &fastEffect;
     for (int elapsed = 0; elapsed < 1000; elapsed += 5) {
         now += 5;
-        result = clock.Update();
-        for (int step = 0; step < result.actorSteps; ++step) {
-            assert(fastEffect.OnProcess());
-        }
+        clock.Update();
     }
-    assert(fastEffect.m_stateCnt == 62);
+    // Effect playback stays at 24 ms even with a 16 ms world clock.
+    assert(fastEffect.m_stateCnt == 41);
+    clock.world.effect = nullptr;
 
     assert(SaveSettingsIniInt("Debug", "ExperimentalWorldTick16", 0));
     clock.Init();
     assert(clock.m_worldProcessTickMs == 24.0f);
     assert(clock.Update().logicSteps == 1);
     CRagEffect defaultEffect;
+    clock.world.effect = &defaultEffect;
     for (int elapsed = 0; elapsed < 1000; elapsed += 5) {
         now += 5;
-        result = clock.Update();
-        for (int step = 0; step < result.actorSteps; ++step) {
-            assert(defaultEffect.OnProcess());
-        }
+        clock.Update();
     }
     assert(defaultEffect.m_stateCnt == 41);
 

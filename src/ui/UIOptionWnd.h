@@ -17,6 +17,7 @@ bool IsOptionFogEnabled();
 
 class UIOptionWnd : public UIFrameWnd {
 public:
+    bool UsesHandCursor(int x, int y) const override;
     struct DisplayButton {
         int x = 0;
         int y = 0;
@@ -167,7 +168,7 @@ private:
         GraphicsRow_Sharpness, GraphicsRow_Sharpening, GraphicsRow_AoQuality,
         GraphicsRow_AoStrength, GraphicsRow_FogStrength, GraphicsRow_Opacity,
         GraphicsRow_Shadows, GraphicsRow_Bloom, GraphicsRow_Gamma,
-        GraphicsRow_Contrast, GraphicsRow_Vibrancy,
+        GraphicsRow_Contrast, GraphicsRow_Vibrancy, GraphicsRow_DamageNumberTheme,
     };
 
     struct ResolutionEntry {

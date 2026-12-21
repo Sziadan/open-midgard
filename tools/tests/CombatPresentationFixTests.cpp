@@ -1,4 +1,5 @@
 #include "core/Timer.h"
+#include "world/DamageBurst.h"
 #include "item/ItemTab.h"
 #include "ui/ItemGridOrder.h"
 #include <algorithm>
@@ -33,7 +34,6 @@ struct CMsgEffect {
 };
 int ResolveMsgSpriteMotionCountForEffect(const CMsgEffect&,int) { return 9; }
 struct QueuedMsgSpriteEffectDraw {
-    int criticalTextWidth=0;
     bool useReferencePixelRatio=false,usePerspectiveScale=false,bypassZoomClamp=false,anchorAboveHead=false;
     float referencePixelRatio=1,pixelsPerTile=0,desiredWorldWidthCells=0,zoom=1;
 };
@@ -49,14 +49,25 @@ void check() {
     assert(!bird.m_isDisappear && bird.m_pos.x==start.x+4 && bird.m_pos.y==start.y+2);
     while(bird.m_falconStateCnt<25) bird.ProcessFalcon();
     assert(!bird.m_isDisappear);bird.ProcessFalcon();assert(bird.m_isDisappear);
-    QueuedMsgSpriteEffectDraw burst;
-    for (float zoom : {1.0f, 2.0f, 3.0f}) {
-        burst.zoom=zoom;
-        burst.criticalTextWidth=static_cast<int>(140*zoom);
-        const float heightScale=ResolveQueuedMsgSpriteScale(burst,72);
-        const float widthScale=MsgSpriteScaleX(burst,72,heightScale);
-        assert(heightScale>zoom && widthScale<2.5f*heightScale);
-        assert(72*(widthScale-2*heightScale/3)>burst.criticalTextWidth);
+    // Check the shared red and blue outline at both ends of each zoom animation.
+    using namespace ro::burst;
+    for (float zoom : {1.0f, 1.8f, 2.0f, 3.0f}) {
+        for (int digits = 1; digits <= 6; ++digits) {
+            const int width = digits * int(std::lround(12 * (1.8f + zoom))) - 2 * (digits - 1);
+            const auto half = halfSize(width, zoom);
+            assert(half.x * 2 > width && half.y >= 30 * zoom);
+            Point vertices[vertexCount]{};
+            build(half, [&](int i, Point inner, Point edge, Point outer) {
+                vertices[1 + i] = inner;
+                vertices[1 + count + i] = edge;
+                vertices[1 + 2 * count + i] = outer;
+            });
+            constexpr auto indices = makeIndices();
+            for (size_t i = 0; i < indices.size(); i += 3) {
+                const auto a = vertices[indices[i]], b = vertices[indices[i+1]], c = vertices[indices[i+2]];
+                assert((b.x-a.x)*(c.y-a.y) > (b.y-a.y)*(c.x-a.x));
+            }
+        }
     }
     QueuedMsgSpriteEffectDraw draw;draw.useReferencePixelRatio=true;
     for(float ratio:{0.1f,0.5f,1.0f,2.0f,4.0f}) {

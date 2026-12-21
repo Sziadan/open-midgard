@@ -799,6 +799,7 @@ std::vector<UIOptionWnd::GraphicsRowId> UIOptionWnd::GetVisibleGraphicsRows() co
             rows.push_back(GraphicsRow_Shadows);
             rows.push_back(GraphicsRow_Opacity);
             rows.push_back(GraphicsRow_FogStrength);
+            rows.push_back(GraphicsRow_DamageNumberTheme);
             return rows;
         }
         if (m_graphicsPage == 3 && vulkan)
@@ -1251,7 +1252,7 @@ RECT UIOptionWnd::GetRowRect(int rowIndex) const
 {
     RECT contentRect = GetContentRect();
     if (IsQtUiRuntimeEnabled()) {
-        const int pitch = m_graphicsPage == 1 ? 21 : 25;
+        const int pitch = m_graphicsPage == 1 ? 21 : (m_graphicsPage == 2 ? 23 : 25);
         const int top = contentRect.top + 37 + rowIndex * pitch;
         return {contentRect.left + 6, top, contentRect.right - 6, top + pitch - 1};
     }
@@ -1662,6 +1663,7 @@ std::string UIOptionWnd::GetGraphicsRowValue(GraphicsRowId rowId) const
         case GraphicsRow_Bloom: return strengths[value];
         case GraphicsRow_AoQuality: return levels[value];
         case GraphicsRow_Shadows: return shadows[value];
+        case GraphicsRow_DamageNumberTheme: return value ? "Modern" : "Legacy";
         default: return std::to_string(value) + "%";
         }
     }
@@ -1961,6 +1963,50 @@ void UIOptionWnd::OnDraw()
 
     DrawChildrenToHdc(hdc);
     ReleaseDrawTarget(hdc);
+}
+
+bool UIOptionWnd::UsesHandCursor(int x, int y) const
+{
+    const auto hit = [x, y](RECT r) { return PointInRectXY(r, x, y); };
+    if (hit(GetCloseButtonRect()) || hit(GetMiniButtonRect())) return true;
+    if (m_collapsed) return false;
+    for (int i = 0; i < TabId_Count; ++i)
+        if (hit(GetTabRect(i))) return true;
+    if (hit(GetRestartButtonRect()) && HasPendingGraphicsRestart()) return true;
+    if (m_activeTab == TabId_Game) {
+        for (int i = 0; i < 4; ++i) {
+            RECT toggle = GetGameToggleRect(i);
+            if (IsQtUiRuntimeEnabled()) toggle.right = GetContentRect().right - 16;
+            if (hit(toggle)) return true;
+        }
+        return hit(GetApplyButtonRect()) && HasPendingUiScaleApply();
+    }
+    if (m_activeTab == TabId_Audio) {
+        for (int i = 0; i < 2; ++i) {
+            RECT toggle = GetAudioToggleRect(i);
+            if (IsQtUiRuntimeEnabled()) toggle.right += 42;
+            if (hit(toggle)) return true;
+        }
+        return false;
+    }
+    if (m_activeTab == TabId_Keybindings) {
+        for (int i = 0; i < 3; ++i)
+            if (hit(GetKeybindingBarRect(i))) return true;
+        for (int i = 0; i < 9; ++i)
+            if (hit(GetShortcutBindingRect(9 * m_keybindingBar + i))) return true;
+    }
+    if (m_activeTab != TabId_Graphics) return false;
+    if (!IsQtUiRuntimeEnabled() || m_graphicsPage == 2) {
+        RECT toggle = GetFogToggleRect();
+        toggle.right += 72;
+        if (hit(toggle)) return true;
+    }
+    if (IsQtUiRuntimeEnabled()) {
+        const auto area = GetContentRect();
+        if (hit({area.left + 6, area.top + 6, area.right - 6, area.top + 30})) return true;
+        if (m_graphicsPage && hit({area.left + 8, area.bottom - 22, area.left + 118, area.bottom - 4})) return true;
+    }
+    return m_graphicsHover >= 0 && hit(GetRowRect(m_graphicsHover));
 }
 
 void UIOptionWnd::OnLBtnDown(int x, int y)
@@ -2647,7 +2693,8 @@ bool UIOptionWnd::GetDisplayDataForQt(DisplayData* outData) const
                 static constexpr const char* labels[] = {
                     "Map upscale", "Map algorithm", "Map mipmaps", "Map sharpness",
                     "Sharpening", "SSAO quality", "SSAO strength", "Fog strength",
-                    "Object opacity", "Actor shadows", "Bloom", "Gamma", "Contrast", "Vibrancy"
+                    "Object opacity", "Actor shadows", "Bloom", "Gamma", "Contrast", "Vibrancy",
+                    "Damage numbers"
                 };
                 static constexpr const char* help[] = {
                     "Map textures only. Higher scales use more memory. Restart required.",
@@ -2663,11 +2710,12 @@ bool UIOptionWnd::GetDisplayDataForQt(DisplayData* outData) const
                     "Adds a soft glow to bright scenery and effects. Moderate GPU cost.",
                     "Lift or darken midtones. 100% preserves the original image.",
                     "Adjust the difference between light and dark areas.",
-                    "Boost muted colors while protecting already vivid tones."
+                    "Boost muted colors while protecting already vivid tones.",
+                    "Choose original sprites or smooth, outlined text for damage numbers and Miss."
                 };
                 static_assert(std::size(labels) == std::size(graphicsControls) &&
                     std::size(help) == std::size(labels) &&
-                    GraphicsRow_Vibrancy - GraphicsRow_MapUpscale + 1 == std::size(labels));
+                    GraphicsRow_DamageNumberTheme - GraphicsRow_MapUpscale + 1 == std::size(labels));
                 if (int(index) == m_graphicsHover) {
                     switch (rows[index]) {
                     case GraphicsRow_RenderScale: data.graphicsHelp = "Higher scales improve detail at a higher GPU cost."; break;

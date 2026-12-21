@@ -1,6 +1,8 @@
 #include "UINotifyLevelUpWnd.h"
 
-#include "UIBasicInfoWnd.h"
+#include "UIStatusWnd.h"
+#include "UINewChatWnd.h"
+#include "UiScale.h"
 #include "UIShopCommon.h"
 #include "UIWindowMgr.h"
 #include "core/File.h"
@@ -14,9 +16,7 @@
 namespace {
 
 constexpr int kNotifyButtonId = 126;
-constexpr int kNotifyMarginLeft = 0;
-constexpr int kNotifyMarginRight = 0;
-constexpr int kNotifyMarginBottom = 0;
+constexpr int kBadgeInset = 8;
 
 std::string ToLowerAscii(std::string value)
 {
@@ -103,20 +103,6 @@ std::string ResolveUiAssetPath(const char* fileName)
     return NormalizeSlash(fileName ? fileName : "");
 }
 
-SIZE ResolveNotifyButtonSize()
-{
-    static bool s_resolved = false;
-    static SIZE s_size{ 1, 1 };
-    if (!s_resolved) {
-        s_resolved = true;
-        const shopui::BitmapPixels bitmap = shopui::LoadBitmapPixelsFromGameData(ResolveUiAssetPath("lv_up_off.bmp"), true);
-        if (bitmap.IsValid()) {
-            s_size.cx = (std::max)(1, bitmap.width);
-            s_size.cy = (std::max)(1, bitmap.height);
-        }
-    }
-    return s_size;
-}
 
 }
 
@@ -171,8 +157,7 @@ void UINotifyLevelUpWnd::OnCreate(int x, int y)
     m_controlsCreated = true;
 
     if (IsQtUiRuntimeEnabled()) {
-        const SIZE buttonSize = ResolveNotifyButtonSize();
-        Resize(buttonSize.cx, buttonSize.cy);
+        Resize(106, 42);
         UpdateAnchor();
         return;
     }
@@ -242,12 +227,14 @@ msgresult_t UINotifyLevelUpWnd::SendMsg(UIWindow* sender, int msg, msgparam_t wp
         return UIFrameWnd::SendMsg(sender, msg, wparam, lparam, extra);
     }
 
-    if (auto* basicInfo = static_cast<UIBasicInfoWnd*>(g_windowMgr.MakeWindow(UIWindowMgr::WID_BASICINFOWND))) {
-        basicInfo->SendMsg(this, 6, 134, 0, 0);
-        basicInfo->Invalidate();
+    const bool job = IsJobLevelNotice();
+    // Opening the target consumes this badge. Only use the target from here.
+    auto* target = g_windowMgr.MakeWindow(job ? UIWindowMgr::WID_SKILLLISTWND : UIWindowMgr::WID_STATUSWND);
+    if (!target) return 0;
+    if (!job && static_cast<UIStatusWnd*>(target)->IsMiniMode()) {
+        target->SendMsg(nullptr, 6, 136, 0, 0);
     }
-
-    g_windowMgr.DeleteWindow(this);
+    g_windowMgr.RaiseWindow(target);
     return 0;
 }
 
@@ -265,25 +252,20 @@ void UINotifyLevelUpWnd::EnsureCreated()
 
 void UINotifyLevelUpWnd::UpdateAnchor()
 {
-    if (!g_hMainWnd) {
-        return;
+    const bool qt = IsQtUiRuntimeEnabled();
+    RECT clientRect{0, 0, WINDOW_WIDTH, WINDOW_HEIGHT};
+    if (g_hMainWnd) GetClientRect(g_hMainWnd, &clientRect);
+    const int width = qt ? UiScaleRawToLogicalCoordinate(clientRect.right) : clientRect.right;
+    const int height = qt ? UiScaleRawToLogicalCoordinate(clientRect.bottom) : clientRect.bottom;
+    const int inset = qt ? kBadgeInset : 0;
+    int x = IsJobLevelNotice() ? inset : width - m_w - inset;
+    int y = height - m_h - inset;
+    // Keep the bottom corner accessible without obscuring the chat input.
+    const auto* chat = g_windowMgr.m_chatWnd;
+    if (qt && chat && chat->m_show && x < chat->m_x + chat->m_w && x + m_w > chat->m_x
+        && y < chat->m_y + chat->m_h && y + m_h > chat->m_y && chat->m_y >= m_h + inset) {
+        y = chat->m_y - m_h - inset;
     }
-
-    RECT clientRect{};
-    GetClientRect(g_hMainWnd, &clientRect);
-    const int clientWidth = clientRect.right - clientRect.left;
-    const int clientHeight = clientRect.bottom - clientRect.top;
-    if (clientWidth <= 0 || clientHeight <= 0) {
-        return;
-    }
-
-    int x = 0;
-    if (GetTargetWindowId() == UIWindowMgr::WID_NOTIFYJOBLEVELUPWND) {
-        x = kNotifyMarginLeft;
-    } else {
-        x = clientWidth - m_w - kNotifyMarginRight;
-    }
-    int y = clientHeight - m_h - kNotifyMarginBottom;
 
     x = (std::max)(0, x);
     y = (std::max)(0, y);

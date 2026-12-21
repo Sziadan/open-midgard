@@ -1,5 +1,7 @@
 #include "core/AnimationTiming.h"
 #include "MsgEffect.h"
+#include "DamageBurst.h"
+#include <deque>
 #include "OverheadEffect.h"
 #include "ActorSpriteDepth.h"
 
@@ -19,6 +21,8 @@
 #include "res/Sprite.h"
 #include "res/Res.h"
 #include "session/Session.h"
+#include "render3d/GraphicsSettings.h"
+#include "DamageDigits.h"
 
 #include <algorithm>
 #include <array>
@@ -61,6 +65,7 @@ bool ShouldTraceAttachedCartEffect(const CMsgEffect& effect)
 }
 
 struct QueuedMsgEffectDraw {
+    CTexture* modernDigits = nullptr;
     int screenX = 0;
     int screenY = 0;
     int digit = 0;
@@ -80,7 +85,9 @@ struct QueuedMsgSpriteEffectDraw {
     u32 colorArgb = 0xFFFFFFFFu;
     int alpha = 255;
     float zoom = 1.0f;
-    int criticalTextWidth = 0;
+    int damageTextWidth = 0;
+    CTexture* modernMiss = nullptr;
+    bool skillBurst = false;
     float alphaSortBase = 1.7f;
     float projectedZ = 0.0f;
     float projectedOow = 1.0f;
@@ -435,12 +442,56 @@ float ResolveProjectedTilePixels(const matrix& viewMatrix, const vector3d& origi
     return maxDistance;
 }
 
-// Keep the outer thirds proportional to the burst height. Only the
-// center strip needs to stretch to fit the digits plus padding.
-float MsgSpriteScaleX(const QueuedMsgSpriteEffectDraw& draw, int nativeWidth, float scale)
+// Faces hold vertex pointers until the overlay pass. Keep each mesh stable
+// when another hit is queued and reuse the storage across frames.
+std::deque<std::array<tlvertex3d, ro::burst::vertexCount>> burstMeshes;
+size_t usedBurstMeshes = 0;
+
+bool QueueDamageBurst(const QueuedMsgSpriteEffectDraw& draw)
 {
-    if (!draw.criticalTextWidth) return scale;
-    return (std::max)(scale, 0.76f * scale + static_cast<float>(draw.criticalTextWidth) / nativeWidth);
+    using namespace ro::burst;
+    if (draw.alpha <= 0) return false;
+    static auto indices = makeIndices();
+    auto* face = g_renderer.BorrowNullRP();
+    if (!face) return false;
+    if (usedBurstMeshes == burstMeshes.size()) burstMeshes.emplace_back();
+    auto& vertices = burstMeshes[usedBurstMeshes++];
+    const auto half = halfSize(draw.damageTextWidth, draw.zoom);
+    const auto alpha = static_cast<u32>(draw.alpha) << 24;
+    const auto vertex = [&](float x, float y, u32 color) -> tlvertex3d {
+        return {draw.screenX + x, draw.screenY + y, 0, 1, color, 0xff000000u, 0, 0};
+    };
+    const u32 rim = draw.skillBurst ? 0x275db6u : 0x9c202bu;
+    // Interpolate one vertical gradient across the whole fan, including the
+    // center, so the individual triangles don't show through during a fade.
+    const auto fill = [&](float y) {
+        const float t = 0.5f + 0.5f * y / half.y;
+        const auto channel = [t](float top, float bottom) {
+            return static_cast<u32>(top + (bottom - top) * t + 0.5f);
+        };
+        return alpha | (draw.skillBurst
+            ? (channel(207, 84) << 16) | (channel(241, 161) << 8) | channel(255, 249)
+            : (channel(255, 223) << 16) | (channel(143, 48) << 8) | channel(78, 42));
+    };
+    vertices[0] = vertex(0, 0, fill(0));
+    build(half, [&](int i, Point inner, Point edge, Point outer) {
+        vertices[1 + i] = vertex(inner.x, inner.y, fill(inner.y));
+        vertices[1 + count + i] = vertex(edge.x, edge.y, alpha | rim);
+        vertices[1 + 2 * count + i] = vertex(outer.x, outer.y, rim);
+    });
+    face->primType = D3DPT_TRIANGLELIST;
+    face->verts = vertices.data();
+    face->numVerts = vertexCount;
+    face->indices = indices.data();
+    face->numIndices = static_cast<int>(indices.size());
+    face->tex = nullptr;
+    face->mtPreset = 0;
+    face->cullMode = D3DCULL_NONE;
+    face->srcAlphaMode = D3DBLEND_SRCALPHA;
+    face->destAlphaMode = D3DBLEND_INVSRCALPHA;
+    face->alphaSortKey = draw.alphaSortBase;
+    g_renderer.AddRP(face, 1 | 8);
+    return true;
 }
 
 float ResolveQueuedMsgSpriteScale(const QueuedMsgSpriteEffectDraw& draw, int referenceWidth)
@@ -449,13 +500,6 @@ float ResolveQueuedMsgSpriteScale(const QueuedMsgSpriteEffectDraw& draw, int ref
     if (draw.usePerspectiveScale && draw.pixelsPerTile > 0.0f && referenceWidth > 0) {
         const float desiredWidthPixels = draw.pixelsPerTile * (std::max)(0.5f, draw.desiredWorldWidthCells);
         return (std::max)(0.2f, desiredWidthPixels / static_cast<float>(referenceWidth));
-    }
-
-    if (draw.criticalTextWidth && referenceWidth > 0) {
-        // Grow the height by a third of the extra width the text needs.
-        // This keeps the spikes prominent even after the initial pop.
-        const float extra = static_cast<float>(draw.criticalTextWidth) / referenceWidth - 0.24f * draw.zoom;
-        return draw.zoom + (std::max)(0.0f, extra) / 3.0f;
     }
 
     if (draw.bypassZoomClamp) {
@@ -565,16 +609,23 @@ struct DamageDigitLayout {
     int digits[6] = {};
     int digitWidths[6] = {};
     int totalWidth = 0;
-    static constexpr int digitGap = -2;
+    int digitGap = -2;
+    CTexture* modernDigits = nullptr;
 };
 
 DamageDigitLayout LayoutDamageDigits(int value, float zoom)
 {
     DamageDigitLayout layout{};
+    if (GetCachedGraphicsSettings().damageNumberTheme == 1) {
+        layout.modernDigits = ro::digits::atlas();
+        if (layout.modernDigits) layout.digitGap = 0;
+    }
     layout.digitCount = CountDamageDigits(value);
     for (int i = 0; i < layout.digitCount; ++i) {
         layout.digits[i] = ResolveDigitAtIndex(value, layout.digitCount - 1 - i);
-        layout.digitWidths[i] = ResolveDigitOutputWidth(layout.digits[i], zoom);
+        layout.digitWidths[i] = layout.modernDigits
+            ? ro::digits::width(ro::digits::height(ResolveDigitScale(zoom)))
+            : ResolveDigitOutputWidth(layout.digits[i], zoom);
         layout.totalWidth += layout.digitWidths[i];
     }
     layout.totalWidth += layout.digitGap * (layout.digitCount - 1);
@@ -756,8 +807,62 @@ u32 BuildDigitClipColor(const QueuedMsgEffectDraw& draw, const CSprClip& clip)
         | clipBlue;
 }
 
+bool QueueDigitQuad(CTexture* texture, float drawLeft, float drawTop, float drawRight, float drawBottom,
+    float u0, float v0, float u1, float v1, u32 color, float clipSortOffset)
+{
+    if (!(color >> 24)) return false;
+    RPFace* face = g_renderer.BorrowNullRP();
+    if (!face) return false;
+
+    face->primType = D3DPT_TRIANGLESTRIP;
+    face->verts = face->m_verts;
+    face->numVerts = 4;
+    face->indices = nullptr;
+    face->numIndices = 0;
+    face->tex = texture;
+    face->mtPreset = kSpriteTextureMode;
+    face->cullMode = D3DCULL_NONE;
+    face->srcAlphaMode = D3DBLEND_SRCALPHA;
+    face->destAlphaMode = D3DBLEND_INVSRCALPHA;
+    face->alphaSortKey = 1.7f + clipSortOffset;
+
+    face->m_verts[0] = { drawLeft,  drawTop,    0.0f, 1.0f, color, 0xFF000000u, u0, v0 };
+    face->m_verts[1] = { drawRight, drawTop,    0.0f, 1.0f, color, 0xFF000000u, u1, v0 };
+    face->m_verts[2] = { drawLeft,  drawBottom, 0.0f, 1.0f, color, 0xFF000000u, u0, v1 };
+    face->m_verts[3] = { drawRight, drawBottom, 0.0f, 1.0f, color, 0xFF000000u, u1, v1 };
+    g_renderer.AddRP(face, 1 | 8);
+    return true;
+}
+
+RECT ModernDigitRect(const QueuedMsgEffectDraw& draw)
+{
+    const int h = ro::digits::height(ResolveDigitScale(draw.zoom));
+    const int w = ro::digits::width(h);
+    const int x = draw.screenX + ResolveDigitShiftPixels(draw) - w / 2;
+    const int y = draw.screenY - h / 2;
+    return {x, y, x + w, y + h};
+}
+
+bool QueueCombatText(CTexture* texture, const RECT& rect, float u, float v, int opacity, u32 tint)
+{
+    const int w = rect.right - rect.left;
+    const int h = rect.bottom - rect.top;
+    const float x = OverlayScreenEdge(rect.left);
+    const float y = OverlayScreenEdge(rect.top);
+    const u32 alpha = std::clamp(opacity, 0, 255) * (tint >> 24) / 255u;
+    return QueueDigitQuad(texture, x, y, x + w, y + h, u / texture->m_w, v / texture->m_h,
+        (u + w) / texture->m_w, (v + h) / texture->m_h,
+        (alpha << 24) | (tint & 0xFFFFFFu), 0.0f);
+}
+
 bool QueueDigitSpriteQuad(const QueuedMsgEffectDraw& draw)
 {
+    if (draw.modernDigits) {
+        const RECT rect = ModernDigitRect(draw);
+        return QueueCombatText(draw.modernDigits, rect, draw.digit * ro::digits::cellWidth,
+            ro::digits::rowTop(rect.bottom - rect.top), draw.alpha, draw.colorArgb);
+    }
+
     CSprRes* sprite = GetDamageCountSprite();
     CActRes* act = GetDamageCountAct();
     if (!sprite || !act) {
@@ -813,34 +918,12 @@ bool QueueDigitSpriteQuad(const QueuedMsgEffectDraw& draw)
                 / static_cast<float>(texture->m_h)
             : 1.0f;
 
-        RPFace* face = g_renderer.BorrowNullRP();
-        if (!face) {
-            continue;
-        }
-
         const bool flipX = (clip.flags & 1) != 0;
-        const u32 color = BuildDigitClipColor(draw, clip);
-        if (((color >> 24) & 0xFFu) == 0u) {
+        if (!QueueDigitQuad(texture, drawLeft, drawTop, drawRight, drawBottom,
+                flipX ? maxU : 0.0f, 0.0f, flipX ? 0.0f : maxU, maxV,
+                BuildDigitClipColor(draw, clip), clipSortOffset)) {
             continue;
         }
-
-        face->primType = D3DPT_TRIANGLESTRIP;
-        face->verts = face->m_verts;
-        face->numVerts = 4;
-        face->indices = nullptr;
-        face->numIndices = 0;
-        face->tex = texture;
-        face->mtPreset = kSpriteTextureMode;
-        face->cullMode = D3DCULL_NONE;
-        face->srcAlphaMode = D3DBLEND_SRCALPHA;
-        face->destAlphaMode = D3DBLEND_INVSRCALPHA;
-        face->alphaSortKey = 1.7f + clipSortOffset;
-
-        face->m_verts[0] = { drawLeft,  drawTop,    0.0f, 1.0f, color, 0xFF000000u, flipX ? maxU : 0.0f, 0.0f };
-        face->m_verts[1] = { drawRight, drawTop,    0.0f, 1.0f, color, 0xFF000000u, flipX ? 0.0f : maxU, 0.0f };
-        face->m_verts[2] = { drawLeft,  drawBottom, 0.0f, 1.0f, color, 0xFF000000u, flipX ? maxU : 0.0f, maxV };
-        face->m_verts[3] = { drawRight, drawBottom, 0.0f, 1.0f, color, 0xFF000000u, flipX ? 0.0f : maxU, maxV };
-        g_renderer.AddRP(face, 1 | 8);
         clipSortOffset += 0.0001f;
         queuedAny = true;
     }
@@ -852,6 +935,12 @@ bool GetDigitDrawBounds(const QueuedMsgEffectDraw& draw, RECT* outRect)
 {
     if (!outRect) {
         return false;
+    }
+
+    if (draw.modernDigits) {
+        *outRect = ModernDigitRect(draw);
+        InflateRect(outRect, 1, 1);
+        return true;
     }
 
     RECT clipBox{};
@@ -1025,8 +1114,18 @@ bool ResolveOverheadSpriteLayout(const QueuedMsgSpriteEffectDraw& draw, CSprRes*
     return true;
 }
 
+RECT ModernMissRect(const QueuedMsgSpriteEffectDraw& draw)
+{
+    const int x = draw.screenX - ro::digits::missWidth / 2;
+    const int y = draw.screenY - ro::digits::missHeight / 2;
+    return {x, y, x + ro::digits::missWidth, y + ro::digits::missHeight};
+}
+
 bool QueueMsgSpriteQuad(const QueuedMsgSpriteEffectDraw& draw)
 {
+    if (draw.modernMiss)
+        return QueueCombatText(draw.modernMiss, ModernMissRect(draw), 0, ro::digits::missTop, draw.alpha, draw.colorArgb);
+    if (draw.damageTextWidth) return QueueDamageBurst(draw);
     CSprRes* sprite = nullptr;
     CActRes* act = nullptr;
     if (!ResolveMsgSpriteResources(draw.spritePath, draw.actPath, &sprite, &act)) {
@@ -1055,8 +1154,7 @@ bool QueueMsgSpriteQuad(const QueuedMsgSpriteEffectDraw& draw)
     const int nativeHeight = (std::max)(1, static_cast<int>(clipBox.bottom - clipBox.top));
     const int referenceWidth = (std::max)(1, static_cast<int>(referenceClipBox.right - referenceClipBox.left));
     const float scale = ResolveQueuedMsgSpriteScale(draw, referenceWidth);
-    const float scaleX = MsgSpriteScaleX(draw, nativeWidth, scale);
-    const int outWidth = (std::max)(1, static_cast<int>(std::lround(static_cast<float>(nativeWidth) * scaleX)));
+    const int outWidth = (std::max)(1, static_cast<int>(std::lround(static_cast<float>(nativeWidth) * scale)));
     const int outHeight = (std::max)(1, static_cast<int>(std::lround(static_cast<float>(nativeHeight) * scale)));
     float originX = OverlayScreenEdge(draw.useReferencePixelRatio
         ? static_cast<int>(std::lround(draw.screenX + clipBox.left * scale)) : draw.screenX - outWidth / 2);
@@ -1081,9 +1179,9 @@ bool QueueMsgSpriteQuad(const QueuedMsgSpriteEffectDraw& draw)
             continue;
         }
 
-        const float drawLeft = originX + static_cast<float>(clip.x - clipBox.left) * scaleX;
+        const float drawLeft = originX + static_cast<float>(clip.x - clipBox.left) * scale;
         const float drawTop = originY + static_cast<float>(clip.y - clipBox.top) * scale;
-        const float drawRight = drawLeft + static_cast<float>(image->width) * scaleX;
+        const float drawRight = drawLeft + static_cast<float>(image->width) * scale;
         const float drawBottom = drawTop + static_cast<float>(image->height) * scale;
 
         const float maxU = texture->m_w != 0
@@ -1101,55 +1199,44 @@ bool QueueMsgSpriteQuad(const QueuedMsgSpriteEffectDraw& draw)
             continue;
         }
 
-        auto queueStrip = [&](float left, float right, float u0, float u1) {
-            RPFace* face = g_renderer.BorrowNullRP();
-            if (!face) return;
-            face->primType = D3DPT_TRIANGLESTRIP;
-            face->verts = face->m_verts;
-            face->numVerts = 4;
-            face->indices = nullptr;
-            face->numIndices = 0;
-            face->tex = texture;
-            face->mtPreset = kSpriteTextureMode;
-            face->cullMode = D3DCULL_NONE;
-            face->srcAlphaMode = D3DBLEND_SRCALPHA;
-            face->destAlphaMode = D3DBLEND_INVSRCALPHA;
-            const float depth = draw.useProjectedDepth ? draw.projectedZ - kAttachedActorSpriteDepthBias : 0.0f;
-            const float oow = draw.useProjectedDepth ? draw.projectedOow : 1.0f;
-            face->alphaSortKey = draw.alphaSortBase + clipSortOffset;
+        const float u0 = flipX ? maxU : 0.0f;
+        const float u1 = flipX ? 0.0f : maxU;
+        RPFace* face = g_renderer.BorrowNullRP();
+        if (!face) continue;
+        face->primType = D3DPT_TRIANGLESTRIP;
+        face->verts = face->m_verts;
+        face->numVerts = 4;
+        face->indices = nullptr;
+        face->numIndices = 0;
+        face->tex = texture;
+        face->mtPreset = kSpriteTextureMode;
+        face->cullMode = D3DCULL_NONE;
+        face->srcAlphaMode = D3DBLEND_SRCALPHA;
+        face->destAlphaMode = D3DBLEND_INVSRCALPHA;
+        const float depth = draw.useProjectedDepth ? draw.projectedZ - kAttachedActorSpriteDepthBias : 0.0f;
+        const float oow = draw.useProjectedDepth ? draw.projectedOow : 1.0f;
+        face->alphaSortKey = draw.alphaSortBase + clipSortOffset;
 
-            face->m_verts[0] = { left,  drawTop,    depth, oow, color, 0xFF000000u, u0, 0.0f };
-            face->m_verts[1] = { right, drawTop,    depth, oow, color, 0xFF000000u, u1, 0.0f };
-            face->m_verts[2] = { left,  drawBottom, depth, oow, color, 0xFF000000u, u0, maxV };
-            face->m_verts[3] = { right, drawBottom, depth, oow, color, 0xFF000000u, u1, maxV };
-            if (draw.anchorAboveHead) {
-                const auto points=OverheadClipPoints(clip,*image);
-                for (int index=0;index<4;++index) {
-                    face->m_verts[index].x=originX+points[index].x*scale;
-                    face->m_verts[index].y=originY+points[index].y*scale;
-                }
+        face->m_verts[0] = { drawLeft,  drawTop,    depth, oow, color, 0xFF000000u, u0, 0.0f };
+        face->m_verts[1] = { drawRight, drawTop,    depth, oow, color, 0xFF000000u, u1, 0.0f };
+        face->m_verts[2] = { drawLeft,  drawBottom, depth, oow, color, 0xFF000000u, u0, maxV };
+        face->m_verts[3] = { drawRight, drawBottom, depth, oow, color, 0xFF000000u, u1, maxV };
+        if (draw.anchorAboveHead) {
+            const auto points=OverheadClipPoints(clip,*image);
+            for (int index=0;index<4;++index) {
+                face->m_verts[index].x=originX+points[index].x*scale;
+                face->m_verts[index].y=originY+points[index].y*scale;
             }
-            if (draw.useOwnerDepth) {
-                for (int index = 0; index < 4; ++index) {
-                    auto& vertex = face->m_verts[index];
-                    vertex.z = SampleActorShellDepth(vertex.y, draw.ownerTopY, draw.ownerBottomY,
-                        draw.ownerTopZ, draw.ownerBottomZ);
-                }
-            }
-            g_renderer.AddRP(face, draw.useProjectedDepth ? 1 : (1 | 8));
-            queuedAny = true;
-        };
-        const float uLeft = flipX ? maxU : 0.0f;
-        const float uRight = flipX ? 0.0f : maxU;
-        if (draw.criticalTextWidth && scaleX > scale && motion->sprClips.size() == 1) {
-            const float cap = image->width * scale / 3.0f;
-            const float du = (uRight - uLeft) / 3.0f;
-            queueStrip(drawLeft, drawLeft + cap, uLeft, uLeft + du);
-            queueStrip(drawLeft + cap, drawRight - cap, uLeft + du, uRight - du);
-            queueStrip(drawRight - cap, drawRight, uRight - du, uRight);
-        } else {
-            queueStrip(drawLeft, drawRight, uLeft, uRight);
         }
+        if (draw.useOwnerDepth) {
+            for (int index = 0; index < 4; ++index) {
+                auto& vertex = face->m_verts[index];
+                vertex.z = SampleActorShellDepth(vertex.y, draw.ownerTopY, draw.ownerBottomY,
+                    draw.ownerTopZ, draw.ownerBottomZ);
+            }
+        }
+        g_renderer.AddRP(face, draw.useProjectedDepth ? 1 : (1 | 8));
+        queuedAny = true;
         if (!draw.useOwnerDepth) {
             clipSortOffset += 0.0001f;
         }
@@ -1163,6 +1250,19 @@ bool GetMsgSpriteDrawBounds(const QueuedMsgSpriteEffectDraw& draw, RECT* outRect
 {
     if (!outRect) {
         return false;
+    }
+
+    if (draw.modernMiss) {
+        *outRect = ModernMissRect(draw);
+        InflateRect(outRect, 1, 1);
+        return true;
+    }
+    if (draw.damageTextWidth) {
+        const auto half = ro::burst::halfSize(draw.damageTextWidth, draw.zoom);
+        const int x = static_cast<int>(std::ceil(half.x)) + 2;
+        const int y = static_cast<int>(std::ceil(half.y)) + 2;
+        *outRect = {draw.screenX - x, draw.screenY - y, draw.screenX + x, draw.screenY + y};
+        return true;
     }
 
     CSprRes* sprite = nullptr;
@@ -1184,12 +1284,11 @@ bool GetMsgSpriteDrawBounds(const QueuedMsgSpriteEffectDraw& draw, RECT* outRect
     const int nativeHeight = (std::max)(1, static_cast<int>(clipBox.bottom - clipBox.top));
     const int referenceWidth = (std::max)(1, static_cast<int>(referenceClipBox.right - referenceClipBox.left));
     const float scale = ResolveQueuedMsgSpriteScale(draw, referenceWidth);
-    const float scaleX = MsgSpriteScaleX(draw, nativeWidth, scale);
     if (draw.anchorAboveHead) {
         float originX=0,originY=0;
         return ResolveOverheadSpriteLayout(draw,sprite,act,scale,&originX,&originY,outRect);
     }
-    const int outWidth = (std::max)(1, static_cast<int>(std::lround(static_cast<float>(nativeWidth) * scaleX)));
+    const int outWidth = (std::max)(1, static_cast<int>(std::lround(static_cast<float>(nativeWidth) * scale)));
     const int outHeight = (std::max)(1, static_cast<int>(std::lround(static_cast<float>(nativeHeight) * scale)));
     const int originX = draw.useReferencePixelRatio ? static_cast<int>(std::lround(draw.screenX + clipBox.left * scale)) : draw.screenX - outWidth / 2;
     const int originY = draw.anchorAboveHead ? OverheadIconTop(draw.screenY, outHeight) : (draw.useReferencePixelRatio ? static_cast<int>(std::lround(draw.screenY + clipBox.top * scale)) : draw.screenY - outHeight / 2);
@@ -2122,8 +2221,9 @@ u8 CMsgEffect::OnProcess()
         m_alpha = (std::max)(0, static_cast<int>(255.0f - stateCount * 3.45f));
 
         const int motionCount = ResolveMsgSpriteMotionCount(m_spriteActionIndex);
+        // ACT events are optional for the procedural critical burst.
         if (motionCount <= 0) {
-            m_isDisappear = 1;
+            if (stateCount >= 70.0f) m_isDisappear = 1;
             break;
         }
 
@@ -2228,7 +2328,6 @@ u8 CMsgEffect::OnProcess()
             ? m_masterActor->m_zoom : (m_orgZoom > 0.0f ? m_orgZoom : 1.0f);
         break;
     case 6:
-    case 25:
         if (m_masterActor) {
             m_pos.x = m_masterActor->m_pos.x;
             m_pos.z = m_masterActor->m_pos.z;
@@ -2431,12 +2530,14 @@ void CMsgEffect::Render(matrix* viewMatrix)
         draw.colorArgb = m_colorArgb;
         draw.alpha = m_alpha;
         draw.zoom = m_zoom;
+        if (m_msgEffectType == kMissMsgEffectType && GetCachedGraphicsSettings().damageNumberTheme == 1)
+            draw.modernMiss = ro::digits::atlas();
         if (m_msgEffectType == kCriticalMsgEffectType) {
             // Ref/Skill.cpp: the burst shrinks 3 -> 1 at 0.144 per tick,
             // digits 5 -> 1.3 at 0.24. Their starting ratio remains a safe
             // upper bound when the burst reaches its minimum first.
             const auto digits = LayoutDamageDigits(m_numberValue, m_zoom * (5.0f / 3.0f));
-            draw.criticalTextWidth = digits.totalWidth;
+            draw.damageTextWidth = digits.totalWidth;
         }
         if (!worldEmotion && m_masterActor && IsOverheadMsgEffect(m_msgEffectType)) {
             int headX=0, headTop=0;
@@ -2482,12 +2583,24 @@ void CMsgEffect::Render(matrix* viewMatrix)
     }
 
     const auto layout = LayoutDamageDigits(m_numberValue, m_zoom);
+    if (m_msgEffectType == 22 && m_spriteActionIndex == kDamageBurstAction) {
+        QueuedMsgSpriteEffectDraw burst{};
+        burst.screenX = static_cast<int>(std::lround(projected.x));
+        burst.screenY = static_cast<int>(std::lround(projected.y));
+        burst.skillBurst = true;
+        burst.alpha = m_alpha;
+        burst.zoom = (std::max)(1.0f, m_zoom * (3.0f / 5.0f));
+        burst.damageTextWidth = layout.totalWidth;
+        burst.alphaSortBase = 1.6f;
+        g_queuedMsgSpriteEffects.push_back(burst);
+    }
     int currentLeft = -layout.totalWidth / 2;
     for (int index = 0; index < layout.digitCount; ++index) {
         QueuedMsgEffectDraw draw{};
         draw.screenX = static_cast<int>(std::lround(projected.x));
         draw.screenY = static_cast<int>(std::lround(projected.y));
         draw.digit = layout.digits[index];
+        draw.modernDigits = layout.modernDigits;
         draw.colorArgb = m_colorArgb;
         draw.alpha = m_alpha;
         draw.zoom = m_zoom;
@@ -2594,6 +2707,7 @@ bool GetQueuedMsgEffectsBounds(RECT* outRect)
 
 void ClearQueuedMsgEffects()
 {
+    usedBurstMeshes = 0;
     g_queuedMsgEffects.clear();
     g_queuedMsgSpriteEffects.clear();
 }

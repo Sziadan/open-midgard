@@ -20,7 +20,7 @@ for order in ('guild-first', 'name-first'):
     with (output / 'stderr.log').open('w') as errors:
         process = subprocess.Popen([str(executable)], env=environment, stderr=errors)
         assert process.wait(timeout=40) == 0
-    filename = f'debug_hp_{process.pid}.log'
+    filename = f'log/debug_midgard_{process.pid}.log'
     candidates = (Path(environment['RO_HEAL_PREVIEW_ASSETS']) / filename, executable.parent / filename)
     log = max((path for path in candidates if path.exists()), key=lambda path: path.stat().st_mtime_ns).read_text(errors='replace')
     marker = log.rfind('[Build] marker=')

@@ -3,6 +3,8 @@
 #include "GameActor.h"
 #include "World.h"
 
+inline constexpr int kDamageBurstAction = 2;
+
 inline vector3d EmotionWorldPosition(const CGameActor& actor)
 {
     vector3d position = actor.m_pos;

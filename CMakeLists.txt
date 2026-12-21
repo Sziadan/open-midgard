@@ -206,6 +206,22 @@ add_subdirectory(src/main)
 set(RO_APP_MAIN_SOURCE src/main/WinMain.cpp)
 if(WIN32)
     add_executable(open_midgard WIN32 ${RO_APP_MAIN_SOURCE} src/main/OpenMidgard.rc)
+    if(RO_ENABLE_QT6_UI)
+        if(CMAKE_SIZEOF_VOID_P EQUAL 8)
+            set(RO_QT_RUNTIME_ARCH amd64)
+        else()
+            set(RO_QT_RUNTIME_ARCH x86)
+        endif()
+        set(_manifest "${CMAKE_CURRENT_BINARY_DIR}/OpenMidgard.manifest")
+        configure_file(src/main/OpenMidgard.manifest.in "${_manifest}" @ONLY)
+        if(MSVC)
+            target_sources(open_midgard PRIVATE "${_manifest}")
+        else()
+            target_compile_definitions(open_midgard PRIVATE RO_EMBED_RUNTIME_MANIFEST=1)
+            target_include_directories(open_midgard PRIVATE "${CMAKE_CURRENT_BINARY_DIR}")
+            set_property(SOURCE src/main/OpenMidgard.rc APPEND PROPERTY OBJECT_DEPENDS "${_manifest}")
+        endif()
+    endif()
 else()
     set(RO_APP_MAIN_SOURCE src/main/AppMain_stub.cpp)
     add_executable(open_midgard ${RO_APP_MAIN_SOURCE})
@@ -294,9 +310,14 @@ if(DEFINED DX7_INCLUDE)
     target_link_directories(open_midgard PRIVATE ${DX7_LIBDIR})
 endif()
 
+set(_lz4_dir ".")
+if(WIN32)
+    set(_lz4_dir "licenses")
+endif()
 add_custom_command(TARGET open_midgard POST_BUILD
+    COMMAND ${CMAKE_COMMAND} -E make_directory "$<TARGET_FILE_DIR:open_midgard>/${_lz4_dir}"
     COMMAND ${CMAKE_COMMAND} -E copy_if_different "${map_lz4_SOURCE_DIR}/lib/LICENSE"
-            "$<TARGET_FILE_DIR:open_midgard>/LICENSE-lz4.txt")
+            "$<TARGET_FILE_DIR:open_midgard>/${_lz4_dir}/LICENSE-lz4.txt")
 ro_add_qt_runtime_deploy(open_midgard "$<TARGET_FILE_DIR:open_midgard>")
 
 if(RO_ENABLE_DEV_DEPLOY)
@@ -305,8 +326,9 @@ if(RO_ENABLE_DEV_DEPLOY)
                 "-DRO_SRC=$<TARGET_FILE:open_midgard>"
                 "-DRO_DST=${RO_DEV_DEPLOY_DIR}/$<TARGET_FILE_NAME:open_midgard>"
                 -P "${CMAKE_CURRENT_SOURCE_DIR}/cmake/BestEffortCopy.cmake"
+        COMMAND ${CMAKE_COMMAND} -E make_directory "${RO_DEV_DEPLOY_DIR}/${_lz4_dir}"
         COMMAND ${CMAKE_COMMAND} -E copy_if_different "${map_lz4_SOURCE_DIR}/lib/LICENSE"
-                "${RO_DEV_DEPLOY_DIR}/LICENSE-lz4.txt"
+                "${RO_DEV_DEPLOY_DIR}/${_lz4_dir}/LICENSE-lz4.txt"
         COMMENT "Copying executable to ${RO_DEV_DEPLOY_DIR}"
         VERBATIM
     )
@@ -484,6 +506,9 @@ if(RO_BUILD_PACKET_REPLAY_TESTS)
     add_test(NAME packet_status_resource_widths_checks COMMAND packet_stream_replay_checks --status-resource-widths-only)
     add_test(NAME packet_player_skill_list_snapshot_checks COMMAND packet_stream_replay_checks --player-skill-list-only)
     add_test(NAME packet_status_summary_0214_checks COMMAND packet_stream_replay_checks --status-summary-0214-only)
+    add_test(NAME packet_level_up_controls_checks COMMAND packet_stream_replay_checks --level-up-controls)
+    set_tests_properties(packet_level_up_controls_checks PROPERTIES TIMEOUT 30
+        ENVIRONMENT "OPEN_MIDGARD_DATA_DIR=${CMAKE_CURRENT_BINARY_DIR}/packet-level-up-settings")
     add_test(NAME packet_actor_resource_ordering_checks COMMAND packet_stream_replay_checks --actor-resource-ordering-only)
     add_test(NAME packet_notify_effect_019b_checks COMMAND packet_stream_replay_checks --notify-effect-only)
     add_test(NAME packet_devotion_01cf_checks COMMAND packet_stream_replay_checks --devotion-only)
@@ -596,6 +621,11 @@ if(RO_BUILD_PACKET_REPLAY_TESTS)
     add_test(NAME packet_pet_status_22_checks COMMAND packet_stream_replay_checks --pet-status-22)
     set_tests_properties(packet_pet_status_22_checks PROPERTIES TIMEOUT 30
         ENVIRONMENT "OPEN_MIDGARD_DATA_DIR=${item_use_22_settings}")
+    file(GENERATE OUTPUT "${CMAKE_CURRENT_BINARY_DIR}/packet-combat-23/open-midgard.ini"
+        CONTENT "[Packets]\nMapSendProfile=packetver23\n")
+    add_test(NAME packet_combat_send_23_checks COMMAND packet_stream_replay_checks --combat-send-23)
+    set_tests_properties(packet_combat_send_23_checks PROPERTIES TIMEOUT 30
+        ENVIRONMENT "OPEN_MIDGARD_DATA_DIR=${CMAKE_CURRENT_BINARY_DIR}/packet-combat-23")
     add_test(NAME packet_combat_send_22_checks COMMAND packet_stream_replay_checks --combat-send-22)
     set_tests_properties(packet_combat_send_22_checks PROPERTIES TIMEOUT 30
         ENVIRONMENT "OPEN_MIDGARD_DATA_DIR=${item_use_22_settings}")

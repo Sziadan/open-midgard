@@ -14,6 +14,7 @@ class QImage;
 
 class UISelectCharWnd : public UIFrameWnd {
 public:
+    bool UsesHandCursor(int x, int y) const override;
     struct VisibleSlotDisplay {
         bool occupied = false;
         bool selected = false;

@@ -64,7 +64,7 @@ case 362: return ProcessLevel99_3Effect();
 case 363: return ProcessVallentine(0);
 case 364: return ProcessVallentine(1);
 case 365: return ProcessEffect365();
-case 366: for (int lane = 0; lane < 5; ++lane) SpawnBash3D("effect\\alpha_center.tga", static_cast<char>(lane), 0); return true;
+case 366: return ProcessBash3DEffect();
 case 367: ApplyAuraBladeCasting(); return true;
 case 368: ApplyBodyLight368(); return true;
 case 369: return OnProcess2Legacy();

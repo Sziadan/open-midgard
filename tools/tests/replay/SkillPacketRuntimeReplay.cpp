@@ -199,6 +199,35 @@ void ReplayGroundScopeRender()
         && std::fabs(secondFrameFirstFace->second->verts[0].tu) > 1.0e-5f,
         "scope rotation must advance UVs after a reference frame elapses");
 
+    Require(g_renderer.m_groundDecals.empty(), "targeting scope was moved into the decal pass");
+    const vector2d uv[4] = {{0, 0}, {1, 0}, {0, 1}, {1, 1}};
+    ground.RenderGroundTile(view, 10, 10, 0xffffffffu, &texture, uv, true);
+    Require(g_renderer.m_groundDecals.size() == 1
+        && g_renderer.m_groundDecals.front().destBlend == D3DBLEND_INVSRCALPHA,
+        "Graffiti tile must use normal alpha under actors");
+
+    CTexture glyph;
+    CRagEffect protector;
+    protector.InitAtWorldPosition(242, {});
+    const auto oldObjects = world.m_gameObjectList.size();
+    const int oldSkipFrame = g_isSkipFrame;
+    g_isSkipFrame = 1;
+    protector.OnProcess();
+    g_isSkipFrame = oldSkipFrame;
+    Require(world.m_gameObjectList.size() == oldObjects + 1, "Land Protector primitive missing");
+    auto* prim = dynamic_cast<CEffectPrim*>(world.m_gameObjectList.back());
+    Require(prim && prim->m_type == PP_LANDPROTECTOR, "unexpected Land Protector primitive");
+    prim->m_texture = {&glyph}; // A real texture handle without depending on installed map assets.
+    prim->Render(&view);
+    Require(g_renderer.m_groundDecals.size() == 3 && g_renderer.m_rpAlphaOPList.empty()
+        && g_renderer.m_groundDecals[1].destBlend == D3DBLEND_ONE
+        && g_renderer.m_groundDecals[2].face->tex == &glyph,
+        "Land Protector must submit both additive triangles before sprites");
+    g_renderer.m_groundDecals.clear();
+    protector.DiscardPrimitive(prim);
+    world.m_gameObjectList.pop_back();
+    delete prim;
+
     g_renderer.m_rpAlphaList.resize(oldFaceCount);
     g_renderer.m_rpNullFaceListIter = g_renderer.m_rpNullFaceList.begin();
     if (oldTextureEntry == g_texMgr.m_texTable.end()) {
@@ -679,7 +708,7 @@ void ReplayScenario(const std::string& path)
             "source/self WBA delivery elapsed time outside polling-step window");
     }
 
-    const std::string logPath = "debug_hp_" + std::to_string(GetCurrentProcessId()) + ".log";
+    const std::string logPath = "log/debug_midgard_" + std::to_string(GetCurrentProcessId()) + ".log";
     std::ifstream runtimeLog(logPath);
     Require(static_cast<bool>(runtimeLog), "production runtime log was not created");
     std::string logLine;
@@ -861,7 +890,7 @@ void ReplaySkillCastCancel(const std::string& path)
         && fixture.source.m_effectList.empty(),
         "cast-cancel packet did not clear both attached skill effects");
 
-    std::ifstream runtimeLog("debug_hp_" + std::to_string(GetCurrentProcessId()) + ".log");
+    std::ifstream runtimeLog("log/debug_midgard_" + std::to_string(GetCurrentProcessId()) + ".log");
     Require(static_cast<bool>(runtimeLog), "production runtime log was not created for cast cancel");
     std::vector<int> actorMessages;
     std::string logLine;
@@ -936,7 +965,7 @@ void ReplaySkillFailAck(const std::string& path)
         0xCA, 0xCB, 0x328, 0xDB, 0xE9, 0xEF, 0xF6, 0xF7, 0x244, 0x11D,
         0xA0, 0xD6, 0xCD, 0xCF, 0x17F, 0x518, 0x518, 0xCC, -1, -1
     };
-    std::ifstream runtimeLog("debug_hp_" + std::to_string(GetCurrentProcessId()) + ".log");
+    std::ifstream runtimeLog("log/debug_midgard_" + std::to_string(GetCurrentProcessId()) + ".log");
     Require(static_cast<bool>(runtimeLog), "production runtime log was not created for 0x0110 replay");
     std::vector<int> actualNoticeIds;
     std::string logLine;
@@ -1166,7 +1195,7 @@ void ReplaySkillDamageExtendedExtra(const std::string& path)
         [expectedEffect](const CRagEffect* effect) {
             return effect != nullptr && effect->GetEffectType() == expectedEffect;
         });
-    std::ifstream runtimeLog("debug_hp_" + std::to_string(GetCurrentProcessId()) + ".log");
+    std::ifstream runtimeLog("log/debug_midgard_" + std::to_string(GetCurrentProcessId()) + ".log");
     Require(static_cast<bool>(runtimeLog), "production runtime log was not created for extended skill damage");
     const std::string expectedLaunch = "[REPLAY] LaunchEffect id=" + std::to_string(expectedEffect) + " actor=2";
     std::string logLine;
@@ -1439,7 +1468,7 @@ void ReplayGroundSkillWave(const std::string& path)
     Require(router.Dispatch(fixture.mode, {0x0117, 19, oversized.data()}), "oversized ground-skill route missing");
     Require(router.Dispatch(fixture.mode, packet), "default client router did not dispatch ground-skill wave packet");
 
-    std::ifstream runtimeLog("debug_hp_" + std::to_string(GetCurrentProcessId()) + ".log");
+    std::ifstream runtimeLog("log/debug_midgard_" + std::to_string(GetCurrentProcessId()) + ".log");
     Require(static_cast<bool>(runtimeLog), "production runtime log was not created for ground-skill wave");
     const std::string expectedTrace = "[REPLAY] PlayWave name='" + expectedWave + "' relative=(0.000,0.000,0.000)";
     std::string logLine;
@@ -1586,7 +1615,7 @@ void ReplayLordOfVermilion(const std::string& path)
         "production packet reader rejected Lord of Vermilion packet");
     Require(router.Dispatch(fixture.mode, packet), "default client router did not dispatch Lord of Vermilion packet");
 
-    std::ifstream runtimeLog("debug_hp_" + std::to_string(GetCurrentProcessId()) + ".log");
+    std::ifstream runtimeLog("log/debug_midgard_" + std::to_string(GetCurrentProcessId()) + ".log");
     Require(static_cast<bool>(runtimeLog), "production runtime log was not created for Lord of Vermilion");
     const float expectedX = (10.0f - 16.0f) * 5.0f + 2.5f;
     const float expectedZ = (20.0f - 16.0f) * 5.0f + 2.5f;
@@ -1681,7 +1710,7 @@ void ReplaySkillCastAck(const std::string& path)
         && !fixture.target.m_magicTargetEffect, "oversized 0x013E started cast motion or effects");
     Require(router.Dispatch(fixture.mode, packet), "default client router did not dispatch skill cast acknowledgement");
 
-    std::ifstream runtimeLog("debug_hp_" + std::to_string(GetCurrentProcessId()) + ".log");
+    std::ifstream runtimeLog("log/debug_midgard_" + std::to_string(GetCurrentProcessId()) + ".log");
     Require(static_cast<bool>(runtimeLog), "production runtime log was not created for skill cast acknowledgement");
     bool sourceState = false;
     bool sourceBeginEffect = false;
@@ -1803,7 +1832,7 @@ void ReplayPk23RemoteCastCancel(const std::string& path)
     Require(remoteCaster->m_stateId == 1 && remoteCaster->m_isMotionFreezed == 1 && remoteCaster->m_effectList.empty()
         && fixture.source.m_stateId == 0 && fixture.source.m_effectList.empty(),
         "noncasting remote cancellation changed actor state or local player effects");
-    std::ifstream runtimeLog("debug_hp_" + std::to_string(GetCurrentProcessId()) + ".log");
+    std::ifstream runtimeLog("log/debug_midgard_" + std::to_string(GetCurrentProcessId()) + ".log");
     Require(static_cast<bool>(runtimeLog), "runtime log unavailable for PK23.03 remote cancel");
     std::vector<int> messages;
     std::string line;
@@ -1977,7 +2006,7 @@ void ReplaySkillUnitLifecycle(const std::string& path)
         }
     }
 
-    std::ifstream runtimeLog("debug_hp_" + std::to_string(GetCurrentProcessId()) + ".log");
+    std::ifstream runtimeLog("log/debug_midgard_" + std::to_string(GetCurrentProcessId()) + ".log");
     Require(static_cast<bool>(runtimeLog), "production runtime log was not created for Firewall unit lifecycle");
     std::string logLine;
     bool foundExpectedWave = unitJob != 127;
@@ -2456,7 +2485,7 @@ void ReplayLandMineTriggerLifecycle(const std::string& path)
         }
     }
 
-    std::ifstream runtimeLog("debug_hp_" + std::to_string(GetCurrentProcessId()) + ".log");
+    std::ifstream runtimeLog("log/debug_midgard_" + std::to_string(GetCurrentProcessId()) + ".log");
     Require(static_cast<bool>(runtimeLog), "production runtime log was not created for Land Mine trigger");
     std::string logLine;
     while (std::getline(runtimeLog, logLine)) {
@@ -2583,7 +2612,7 @@ void ReplaySavedEffectTrapTriggerLifecycle(const std::string& path, int trapJob,
         }
     }
 
-    std::ifstream runtimeLog("debug_hp_" + std::to_string(GetCurrentProcessId()) + ".log");
+    std::ifstream runtimeLog("log/debug_midgard_" + std::to_string(GetCurrentProcessId()) + ".log");
     Require(static_cast<bool>(runtimeLog), "production runtime log was not created for " + trapName + " trigger");
     std::string logLine;
     while (std::getline(runtimeLog, logLine)) {
@@ -2655,7 +2684,7 @@ void ReplayFlasherTriggerLifecycle(const std::string& path)
         }
     }
 
-    std::ifstream runtimeLog("debug_hp_" + std::to_string(GetCurrentProcessId()) + ".log");
+    std::ifstream runtimeLog("log/debug_midgard_" + std::to_string(GetCurrentProcessId()) + ".log");
     Require(static_cast<bool>(runtimeLog), "production runtime log was not created for Flasher trigger");
     std::string logLine;
     while (std::getline(runtimeLog, logLine)) {
@@ -2831,7 +2860,7 @@ void ReplayShockwaveTrapTriggerLifecycle(const std::string& path)
         }
     }
 
-    std::ifstream runtimeLog("debug_hp_" + std::to_string(GetCurrentProcessId()) + ".log");
+    std::ifstream runtimeLog("log/debug_midgard_" + std::to_string(GetCurrentProcessId()) + ".log");
     Require(static_cast<bool>(runtimeLog), "production runtime log was not created for Shockwave Trap trigger");
     std::string logLine;
     int shockwaveEntryEffectCount = 0;
@@ -2963,7 +2992,7 @@ void ReplayVenomDustTriggerLifecycle(const std::string& path)
         }
     }
 
-    std::ifstream runtimeLog("debug_hp_" + std::to_string(GetCurrentProcessId()) + ".log");
+    std::ifstream runtimeLog("log/debug_midgard_" + std::to_string(GetCurrentProcessId()) + ".log");
     Require(static_cast<bool>(runtimeLog), "production runtime log was not created for Venom Dust trigger");
     bool sawEffect171 = false;
     std::string logLine;
@@ -3065,7 +3094,7 @@ void ReplayWarpUnitLifecycle(const std::string& path)
         }
     }
 
-    std::ifstream runtimeLog("debug_hp_" + std::to_string(GetCurrentProcessId()) + ".log");
+    std::ifstream runtimeLog("log/debug_midgard_" + std::to_string(GetCurrentProcessId()) + ".log");
     Require(static_cast<bool>(runtimeLog), "production runtime log was not created for Warp lifecycle");
     bool waitingLoop = false;
     bool activeLoop = false;
@@ -3234,7 +3263,8 @@ int main(int argc, char** argv)
         const bool castAnnouncementReplay = argc == 3 && std::string(argv[1]) == "--cast-announcements";
         Require(argc == 2 || trapModelResourceReplay || castAnnouncementReplay,
             "expected one replay scenario path or a fixture command");
-        const std::string runtimeLogPath = "debug_hp_" + std::to_string(GetCurrentProcessId()) + ".log";
+        std::filesystem::create_directory("log");
+        const std::string runtimeLogPath = "log/debug_midgard_" + std::to_string(GetCurrentProcessId()) + ".log";
         std::ofstream freshRuntimeLog(runtimeLogPath, std::ios::trunc);
         Require(static_cast<bool>(freshRuntimeLog), "could not reset per-run production runtime log");
         freshRuntimeLog.close();

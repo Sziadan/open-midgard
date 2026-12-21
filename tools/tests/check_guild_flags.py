@@ -33,7 +33,7 @@ for case,job in [('blank',722),('owned',722),('guardian',1286),('lever',111)]:
     with (target/'stderr.log').open('w') as errors:
         process=subprocess.Popen([str(exe)],env=env,stderr=errors)
         assert process.wait(timeout=40)==0
-    log=(exe.parent/f'debug_hp_{process.pid}.log').read_text(errors='replace')
+    log=(exe.parent/f'log/debug_midgard_{process.pid}.log').read_text(errors='replace')
     log=log[log.rfind('[Build] marker='):]
     (target/'client.log').write_text(log)
     if case=='lever':assert '[HiddenNpcPreview] pick=1 picked=17 sprite=0' in log,log[-4000:]

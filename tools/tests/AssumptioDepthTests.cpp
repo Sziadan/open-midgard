@@ -24,6 +24,7 @@ int main()
     const float x[4] = {100.25f, 140.75f, 100.25f, 140.75f};
     const float y[4] = {200.0f, 200.0f, 300.0f, 300.0f};
     const float u[4] = {0, 1, 0, 1}, v[4] = {0, 0, 1, 1};
+    bool weapon = false;
     float expansion = 5.5f;
     const unsigned int billboardColor = 0x80ffc864u;
 
@@ -91,6 +92,9 @@ int main()
     // The body and expanded glow are rasterized as separate triangles. Sweep
     // pulse sizes and subpixel projections to catch self-depth flicker even
     // with an unchanged pose. Compare against the body's submitted Z values.
+    // Model VSMainTL's clip-space Z round trip and independent 1/256-pixel
+    // raster snapping of the two triangles' Y endpoints.
+    const auto rasterY = [](float y) { return std::round(y * 256.f) / 256.f; };
     int rejectedOwnPixels = 0;
     for (int frame = 0; frame < 1000; ++frame) {
         expansion = 3.5f + static_cast<float>(frame % 181) / 60.0f;
@@ -99,13 +103,19 @@ int main()
         entry.renderZ[0] = entry.renderZ[1] = 0.96f + (frame % 89) * 0.0001f;
         entry.renderZ[2] = entry.renderZ[3] = entry.renderZ[0] + 0.00317f;
         buildVertices();
-        const float bodyTop = entry.renderZ[0];
-        const float bodyBottom = entry.renderZ[2];
+        const float clipW = 250.0f + (frame % 569);
+        const auto rasterZ = [clipW](float z) { return (z * clipW) / clipW; };
+        const float bodyTop = rasterZ(entry.renderZ[0]);
+        const float bodyBottom = rasterZ(entry.renderZ[2]);
+        const auto fraction = [&](float y, float top, float bottom) {
+            return (y - rasterY(top)) / (rasterY(bottom) - rasterY(top));
+        };
         for (int sample = 0; sample <= 100; ++sample) {
             const float screenY = face.m_verts[0].y + (face.m_verts[2].y - face.m_verts[0].y) * sample / 100.0f;
-            const float auraT = (screenY - face.m_verts[0].y) / (face.m_verts[2].y - face.m_verts[0].y);
-            const float bodyT = (screenY - entry.renderY[0]) / (entry.renderY[2] - entry.renderY[0]);
-            const float auraDepth = face.m_verts[0].z + (face.m_verts[2].z - face.m_verts[0].z) * auraT;
+            const float auraT = fraction(screenY, face.m_verts[0].y, face.m_verts[2].y);
+            const float bodyT = fraction(screenY, entry.renderY[0], entry.renderY[2]);
+            const float auraTop = rasterZ(face.m_verts[0].z);
+            const float auraDepth = auraTop + (rasterZ(face.m_verts[2].z) - auraTop) * auraT;
             const float bodyDepth = bodyTop + (bodyBottom - bodyTop) * bodyT;
             if (auraDepth > bodyDepth) ++rejectedOwnPixels;
             check(auraDepth > bodyDepth - 0.000001f, "self-depth allowance stays below scene-scale bias");
@@ -113,5 +123,13 @@ int main()
     }
     if (rejectedOwnPixels) std::fprintf(stderr, "Rejected %d own-player samples\n", rejectedOwnPixels);
     check(rejectedOwnPixels == 0, "pulse/projection changes do not intermittently reject aura on own sprite");
+    weapon = true;
+    expansion = 0.0f;
+    buildVertices();
+    for (int i = 0; i < 4; ++i) {
+        const auto& vertex = face.m_verts[i];
+        check(vertex.x == x[i] && vertex.y == y[i] && vertex.color == billboardColor,
+            "Mystical Amplification draws the weapon at original size and tint");
+    }
     return failures ? 1 : 0;
 }

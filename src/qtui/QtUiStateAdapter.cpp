@@ -1500,10 +1500,7 @@ void PopulateNotificationState(QtUiState* state)
         entry.insert(QStringLiteral("y"), notice->m_y);
         entry.insert(QStringLiteral("width"), notice->m_w);
         entry.insert(QStringLiteral("height"), notice->m_h);
-        entry.insert(QStringLiteral("title"),
-            notice->IsJobLevelNotice() ? QStringLiteral("Job Level Up") : QStringLiteral("Level Up"));
-        entry.insert(QStringLiteral("accent"),
-            notice->IsJobLevelNotice() ? QStringLiteral("#4f8bd6") : QStringLiteral("#7ca93d"));
+        entry.insert(QStringLiteral("job"), notice->IsJobLevelNotice());
         notifications.push_back(entry);
     }
 
@@ -3722,6 +3719,18 @@ void PopulateItemInfoState(QtUiState* state, const WindowLayers& layers)
         for(const auto& run:display.runs)runs.push_back(QVariantMap{{"text",ToQString(run.text)},
             {"x",run.x},{"y",run.y},{"width",run.width},{"colorARGB",run.color},
             {"color",QColor::fromRgba(run.color)}});
+        // The native runs may be split per character or already truncated.
+        // Let Qt shape and wrap the complete message in the actual display font.
+        QString styled;
+        for (const auto& segment : obtain->GetTextSegments()) {
+            const QString text = ToQString(segment.text).toHtmlEscaped();
+            if (segment.color == 0xff000000u)
+                styled += text;
+            else
+                styled += QStringLiteral("<font color=\"%1\">%2</font>")
+                    .arg(QColor::fromRgba(segment.color).name(), text);
+        }
+        data.insert("styledText", styled);
         data.insert("runs",runs);state->setItemObtainData(data);
     } else state->setItemObtainData(QVariantMap{});
 }
@@ -4784,7 +4793,8 @@ QVariantMap MakeSpeechBubbleAnchor(const QString& text,
 QVariantMap MakeSkillTalkboxAnchor(const QString& text, int centerX, int bottomY)
 {
     QVariantMap anchor = MakeSpeechBubbleAnchor(text, centerX, bottomY);
-    anchor.insert(QStringLiteral("background"), QStringLiteral("#00000000"));
+    // Keep the trap's pink lettering readable even over bright terrain.
+    anchor.insert(QStringLiteral("background"), QStringLiteral("#ed20202c"));
     anchor.insert(QStringLiteral("foreground"), QStringLiteral("#ff8080"));
     anchor.insert(QStringLiteral("maxTextWidth"), 490);
     return anchor;
@@ -5517,7 +5527,7 @@ bool QtUiStateAdapter::syncGameplay(CGameMode& mode,
                 &labelY, true);
         detail(31);
         if (actorHit) {
-            if (!hoveredActor || hoveredActor->m_gid != mode.m_lastLockOnMonGid) {
+            if (!hoveredActor || hoveredActor->m_gid != mode.MarkerTargetGid()) {
                 int anchorX = labelX;
                 int anchorY = labelY + kQtActorLabelVerticalOffset;
                 if (hoveredActor == mode.m_world->m_player || hoveredActor->m_gid == g_session.m_gid) {
@@ -5554,8 +5564,8 @@ bool QtUiStateAdapter::syncGameplay(CGameMode& mode,
         }
 
         detail(32);
-        if (mode.m_lastLockOnMonGid != 0) {
-            const auto actorIt = mode.m_runtimeActors.find(mode.m_lastLockOnMonGid);
+        if (mode.MarkerTargetGid() != 0) {
+            const auto actorIt = mode.m_runtimeActors.find(mode.MarkerTargetGid());
             if (actorIt != mode.m_runtimeActors.end() && actorIt->second && actorIt->second->m_isVisible) {
                 int topY = 0;
                 if (mode.m_world->ProjectKnownActorMarker(viewMatrix,
@@ -5565,8 +5575,9 @@ bool QtUiStateAdapter::syncGameplay(CGameMode& mode,
                         &topY,
                         &labelY, &m_rows->lockAnchor)) {
                     const QString lockLabel = ResolveActorLabel(m_rows->lockText, mode, actorIt->second);
-                    if (!lockLabel.isEmpty()) {
+                    if (mode.m_autoFollow.gid || !lockLabel.isEmpty())
                         targetMarker = QPoint(labelX, topY);
+                    if (!lockLabel.isEmpty()) {
                         anchors.push_back(MakeActorNameplate(m_rows->lockName, mode, actorIt->second, lockLabel,
                             labelX, labelY + kQtActorLabelVerticalOffset));
                     }

@@ -474,6 +474,8 @@ LRESULT CALLBACK WindowProc(HWND hwnd, UINT msg, WPARAM wParam, LPARAM lParam)
         // The Qt window bridge can report capture acquisition as a notification to the same HWND.
         return 0;
     }
+    if (msg == WM_LBUTTONDOWN || msg == WM_LBUTTONDBLCLK) UpdateModeCursorLeftButton(true);
+    if (msg == WM_LBUTTONUP || msg == WM_CANCELMODE || msg == WM_KILLFOCUS) UpdateModeCursorLeftButton(false);
     if((msg==WM_LBUTTONUP || msg==WM_RBUTTONUP) && contextMenuInput::ConsumeRelease())return 0;
     if((msg==WM_LBUTTONDOWN || msg==WM_RBUTTONDOWN || msg==WM_LBUTTONDBLCLK)
         && contextMenuInput::DismissOutside(UiScaleRawToLogicalCoordinate(GET_X_LPARAM(lParam)),

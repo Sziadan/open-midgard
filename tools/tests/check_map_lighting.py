@@ -36,7 +36,7 @@ if args.gpu:
             assert process.wait(timeout=30)==0,("fixture exit",backend)
         # The client logs relative to its working directory, which changes
         # when the preview opens the asset folder. PIDs can also be reused.
-        name = f"debug_hp_{process.pid}.log"
+        name = f"log/debug_midgard_{process.pid}.log"
         paths = [folder / name for folder in (executable.parent, Path(env["RO_HEAL_PREVIEW_ASSETS"]), root)]
         log = max((p for p in paths if p.exists()), key=lambda p: p.stat().st_mtime_ns).read_text(errors="replace")
         (output/"client.log").write_text(log)

@@ -19,6 +19,7 @@ class QImage;
 
 class UIMakeCharWnd : public UIFrameWnd {
 public:
+    bool UsesHandCursor(int x, int y) const override { return HitQtButton(x, y, nullptr); }
     struct MakeCharDisplay {
         std::string name;
         bool nameFocused = false;

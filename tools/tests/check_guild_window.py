@@ -88,7 +88,7 @@ for backend in (3,):
                     captured = exchange.result()
             else:
                 p=subprocess.Popen([str(exe)],env=env,stderr=err);assert p.wait(timeout=40)==0
-        log=(assets/f'debug_hp_{p.pid}.log').read_text(errors='replace')
+        log=(assets/f'log/debug_midgard_{p.pid}.log').read_text(errors='replace')
         # Debug logs append when Windows reuses a process id. Check this run.
         marker=log.rfind('[Build] marker=')
         if marker>=0:log=log[marker:]

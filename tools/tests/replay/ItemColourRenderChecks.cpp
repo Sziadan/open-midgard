@@ -69,6 +69,7 @@
 #include <QEnterEvent>
 #include <QThread>
 #include <QPainter>
+#include <QTextDocumentFragment>
 #include <QJsonDocument>
 #include <QJsonArray>
 #include <QJsonObject>

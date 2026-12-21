@@ -310,6 +310,7 @@ public:
     bool SetShortcutKeyBinding(int slotIndex, const ShortcutKeyBinding& binding);
     bool IsCapturingShortcutKeyBinding() const;
     bool HasWindowAtPoint(int x, int y) const;
+    bool UsesHandCursorAt(int x, int y) const;
     bool IsQtChatPointerTarget(int x, int y) const;
     void SyncCommerceWindows(bool suppressed);
     UIWindow* QtPanelAt(int x, int y) const;

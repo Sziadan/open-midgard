@@ -38,7 +38,7 @@ int main(int argc, char** argv)
         std::this_thread::sleep_for(std::chrono::milliseconds(10));
     }
 
-    const std::string logName = "debug_hp_" + std::to_string(GetCurrentProcessId()) + ".log";
+    const std::string logName = "log/debug_midgard_" + std::to_string(GetCurrentProcessId()) + ".log";
     std::ifstream log(directory / logName);
     const std::string contents{std::istreambuf_iterator<char>(log), std::istreambuf_iterator<char>()};
     const bool logged = contents.find("[AssetLoadPerf] category=test name='ini-setting'") != std::string::npos;
@@ -49,5 +49,6 @@ int main(int argc, char** argv)
     std::filesystem::remove(iniPath);
     std::filesystem::remove(directory / "open-midgard.ini.lock");
     std::filesystem::remove(directory / logName);
+    std::filesystem::remove(directory / "log");
     std::filesystem::remove(directory);
 }

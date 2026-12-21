@@ -18,6 +18,7 @@ struct PLAYER_SKILL_INFO;
 
 class UISkillListWnd : public UIFrameWnd {
 public:
+    bool UsesHandCursor(int x, int y) const override { return HitTestBottomButton(x, y) >= 0; }
     struct QtButtonDisplay {
         int id = 0;
         int x = 0;

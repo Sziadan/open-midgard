@@ -13,6 +13,7 @@
 #include "ActorTint.h"
 #include "BillboardWarmup.h"
 #include "core/WorkerPool.h"
+#include "core/AnimationTiming.h"
 #include "res/MapScale.h"
 #include <chrono>
 #include "Emotion.h"
@@ -912,7 +913,7 @@ void SpawnCriticalEffect(CGameActor& actor)
     effect->m_zoom = 3.0f;
     effect->m_orgZoom = 3.0f;
     effect->m_colorArgb = 0xFFFFFFFFu;
-    effect->m_spriteActionIndex = 2;
+    effect->m_spriteActionIndex = kDamageBurstAction;
     effect->m_spriteMotionIndex = 0;
     effect->SendMsg(&actor, 50, 0, 0, 0);
 
@@ -1387,7 +1388,7 @@ bool DrawPcBillboard(BillboardComposeSurface& bitmap,
     int* outSex,
     int* outBodyPalette,
     int* outHeadPalette,
-    std::array<BillboardComposeSurface*, 5>* auraLayers = nullptr);
+    std::array<BillboardComposeSurface*, CPc::lightLayerCount>* auraLayers = nullptr);
 
 struct SharedPlayerBillboardStripKey {
     int job = 0;
@@ -1639,13 +1640,14 @@ void ReleaseActorBillboardTexture(CPc& actor)
     }
     actor.m_billboardTexture = nullptr;
     actor.m_billboardTextureOwned = 0;
-    for (CTexture*& texture : actor.m_assumptioAuraTextures) {
+    for (CTexture*& texture : actor.m_lightLayerTextures) {
         delete texture;
         texture = nullptr;
     }
-    std::fill(std::begin(actor.m_assumptioAuraBounds), std::end(actor.m_assumptioAuraBounds), tagRECT{});
-    actor.m_assumptioAuraWidth = 0;
-    actor.m_assumptioAuraHeight = 0;
+    std::fill(std::begin(actor.m_lightLayerBounds), std::end(actor.m_lightLayerBounds), tagRECT{});
+    actor.m_cachedLightMask = 0;
+    actor.m_lightLayerWidth = 0;
+    actor.m_lightLayerHeight = 0;
 }
 
 } // namespace
@@ -3081,7 +3083,7 @@ bool DrawPcBillboard(BillboardComposeSurface& bitmap,
     int* outSex,
     int* outBodyPalette,
     int* outHeadPalette,
-    std::array<BillboardComposeSurface*, 5>* auraLayers)
+    std::array<BillboardComposeSurface*, CPc::lightLayerCount>* auraLayers)
 {
     char bodyAct[260] = {};
     char bodySpr[260] = {};
@@ -3352,6 +3354,10 @@ bool DrawPcBillboard(BillboardComposeSurface& bitmap,
             break;
         case 5:
             weaponOk |= DrawPlayerOverlayMotion(bitmap, drawX, drawY, 5, curAction, curMotion, bodyActName, weaponActNameResolved, weaponSprNameResolved, imfPath);
+            if (weaponOk && auraLayers && (*auraLayers)[CPc::weaponLayer]) {
+                DrawPlayerOverlayMotion(*(*auraLayers)[CPc::weaponLayer], drawX, drawY, 5, curAction, curMotion,
+                    bodyActName, weaponActNameResolved, weaponSprNameResolved, imfPath);
+            }
             break;
         case 6:
             weaponLayer6Ok |= DrawPlayerOverlayMotion(bitmap, drawX, drawY, 6, curAction, curMotion, bodyActName, weaponLayer6ActNameResolved, weaponLayer6SprNameResolved, imfPath);
@@ -5855,7 +5861,11 @@ void BeginEffectStateLogicStep()
 }
 
 void CGameActor::ProcessEffectState() {
-    if (g_isSkipFrame > 0 && m_BeZero == 1) {
+    // Light is rebuilt by effects on the animation clock. A world-only
+    // update, or the extra local-player pose refresh after it, must keep it.
+    const int ticks = ro::animation::actorTicks;
+    if (m_BeZero == 1 && (ticks > 0
+        || (ticks < 0 && g_isSkipFrame > 0 && m_effectLaunchStep != g_effectLogicStep))) {
         m_BodyLight = 0;
         m_BeZero = 0;
     }
@@ -5871,6 +5881,10 @@ void CGameActor::ProcessEffectState() {
     }
     m_effectLaunchStep = g_effectLogicStep;
 
+    if (m_magicPowerUntil && ro::timer::TickDelta(timeGetTime(), *m_magicPowerUntil) >= 0) {
+        m_magicPowerUntil.reset();
+        RefreshShowEfstVisuals();
+    }
     if (m_localAssumptioUntil != 0 && timeGetTime() >= m_localAssumptioUntil) {
         m_localAssumptioUntil = 0;
         RefreshShowEfstVisuals();
@@ -6049,6 +6063,14 @@ void CGameActor::BeginLocalAssumptioAura(int skillLevel)
     RefreshShowEfstVisuals();
 }
 
+void CGameActor::BeginMagicPowerVisual()
+{
+    // A cast can precede status 113, or be the only notification for a
+    // remote player. Bound that fallback to HW_MAGICPOWER's 30 s duration.
+    m_magicPowerUntil = timeGetTime() + 30000u;
+    RefreshShowEfstVisuals();
+}
+
 void CGameActor::SetShowEfst(u32 opt3)
 {
     // Remote actors may only send OPT3. Once the server has confirmed
@@ -6056,6 +6078,7 @@ void CGameActor::SetShowEfst(u32 opt3)
     if ((m_showEfst & 0x800u) && !(opt3 & 0x800u)) {
         m_localAssumptioUntil = 0;
     }
+    if ((m_showEfst & 0x100u) && !(opt3 & 0x100u)) m_magicPowerUntil.reset();
     m_showEfst = opt3;
     if ((m_effectState & (kEffectStateHidingMask | kEffectStateBurrowMask)) != 0) {
         // The original hidden snapshot removes one instance of each effect.
@@ -6135,7 +6158,7 @@ void CGameActor::RefreshShowEfstVisuals(bool status655Ending)
         if (opt3 & 0x20000u) request(586);
         if (opt3 & 0x10000u) request(655);
         if (opt3 & 0x40u) request(474);
-        if (opt3 & 0x100u) request(382);
+        if ((opt3 & 0x100u) || m_magicPowerUntil) request(382);
         if (opt3 & 0x80u) request(368);
         if (opt3 & 0x200u) request(394);
         if (opt3 & 0x400u) request(396);
@@ -6346,9 +6369,12 @@ void CGameActor::SendMsg(CGameObject* src, int msg, msgparam_t par1, msgparam_t 
             case 87:
             case 97:
             case 107:
-            case 113:
             case 122:
             case 123:
+                updateVisualClaim();
+                return;
+            case 113:
+                m_magicPowerUntil.reset();
                 updateVisualClaim();
                 return;
             case 29:
@@ -7085,11 +7111,12 @@ void CGameActor::SendMsg(CGameObject* src, int msg, msgparam_t par1, msgparam_t 
         }
         return;
     case 132:
-        SpawnMsgSprite(25,
-            "\xC0\xCC\xC6\xD1\xC6\xAE\\bluemsg.spr",
-            "\xC0\xCC\xC6\xD1\xC6\xAE\\msg.act",
-            2,
-            1.0f);
+        // A skill burst belongs to the cumulative number. Keeping both on
+        // one effect also removes the old burst when the total is replaced.
+        if (auto* total = m_lastDamageNumberEffect; total && total->m_msgEffectType == 22) {
+            total->m_spriteActionIndex = kDamageBurstAction;
+            m_lastDamageNumberEffect = nullptr;
+        }
         return;
     case 51:
         SpawnCartEffect(*this, static_cast<int>(par1));
@@ -9196,15 +9223,16 @@ void CPc::ReplaceNpcClass(int job)
 
 void CPc::InvalidateBillboard()
 {
-    for (CTexture*& texture : m_assumptioAuraTextures) {
+    for (CTexture*& texture : m_lightLayerTextures) {
         delete texture;
         texture = nullptr;
     }
-    std::fill(std::begin(m_assumptioAuraBounds), std::end(m_assumptioAuraBounds), tagRECT{});
-    m_assumptioAuraWidth = 0;
-    m_assumptioAuraHeight = 0;
-    m_assumptioAuraBodyAction = -1;
-    m_assumptioAuraHeadMotion = -1;
+    std::fill(std::begin(m_lightLayerBounds), std::end(m_lightLayerBounds), tagRECT{});
+    m_cachedLightMask = 0;
+    m_lightLayerWidth = 0;
+    m_lightLayerHeight = 0;
+    m_lightLayerBodyAction = -1;
+    m_lightLayerHeadMotion = -1;
     m_cachedBillboardBodyAction = -1;
     m_cachedBillboardHeadMotion = -1;
     m_cachedBillboardJob = -1;
@@ -9342,6 +9370,8 @@ bool CPc::EnsureBillboardTexture(float cameraLongitude)
 
     const bool isPlayerStyleActor = m_isPc != 0;
     const bool usePlayerStyleBillboard = isPlayerStyleActor;
+    const bool wantsWeaponFlash = usePlayerStyleBillboard && (m_BodyLight & 4);
+    const int lightMask = (wantsAssumptioAura ? 8 : 0) | (wantsWeaponFlash ? 4 : 0);
     const int displayJob = ResolveDisplayJob(*this);
     const int sex = m_sex != 0 ? 1 : 0;
     const bool seated = m_isSitting != 0 || m_stateId == 6;
@@ -9443,11 +9473,12 @@ bool CPc::EnsureBillboardTexture(float cameraLongitude)
         && m_cachedBillboardHeadPalette == (usePlayerStyleBillboard ? m_headPalette : 0)
         && m_cachedBillboardWeapon == (usePlayerStyleBillboard ? m_weapon : 0)
         && m_cachedBillboardShield == (usePlayerStyleBillboard ? m_shield : 0)
-        && (!wantsAssumptioAura || (m_assumptioAuraBodyAction == bodyAction
-            && m_assumptioAuraHeadMotion == headMotion
-            && m_assumptioAuraWidth == m_billboardTextureWidth
-            && m_assumptioAuraHeight == m_billboardTextureHeight
-            && m_assumptioAuraTextures[0] != nullptr))) {
+        && m_cachedLightMask == lightMask
+        && (!lightMask || (m_lightLayerBodyAction == bodyAction
+            && m_lightLayerHeadMotion == headMotion
+            && m_lightLayerWidth == m_billboardTextureWidth
+            && m_lightLayerHeight == m_billboardTextureHeight
+            && (!wantsAssumptioAura || m_lightLayerTextures[0] != nullptr)))) {
         billboardFrameSource = "local";
         if (isLocalPlayer && DebugLogEnabled(DebugLogActors)) {
             static std::map<u32, u32> loggedBillboardCacheHits;
@@ -9520,7 +9551,7 @@ bool CPc::EnsureBillboardTexture(float cameraLongitude)
         }
     }
 
-    if (isVulkanBackend && !wantsAssumptioAura && usePlayerStyleBillboard) {
+    if (isVulkanBackend && !lightMask && usePlayerStyleBillboard) {
         SharedPlayerBillboardKey sharedKey = sharedPlayerKey;
         sharedKey.action = bodyAction;
         sharedKey.motion = headMotion;
@@ -9582,10 +9613,11 @@ bool CPc::EnsureBillboardTexture(float cameraLongitude)
     int resolvedSex = -1;
     int resolvedBodyPalette = -1;
     int resolvedHeadPalette = -1;
-    std::array<std::unique_ptr<BillboardComposeSurface>, 5> auraSurfaces{};
-    std::array<BillboardComposeSurface*, 5> auraSurfacePointers{};
-    if (wantsAssumptioAura && usePlayerStyleBillboard) {
+    std::array<std::unique_ptr<BillboardComposeSurface>, CPc::lightLayerCount> auraSurfaces{};
+    std::array<BillboardComposeSurface*, CPc::lightLayerCount> auraSurfacePointers{};
+    if (lightMask && usePlayerStyleBillboard) {
         for (size_t layer = 0; layer < auraSurfaces.size(); ++layer) {
+            if (layer == weaponLayer ? !wantsWeaponFlash : !wantsAssumptioAura) continue;
             auraSurfaces[layer] = std::make_unique<BillboardComposeSurface>(composeWidth, composeHeight);
             auraSurfacePointers[layer] = auraSurfaces[layer].get();
         }
@@ -9603,7 +9635,7 @@ bool CPc::EnsureBillboardTexture(float cameraLongitude)
             &resolvedSex,
             &resolvedBodyPalette,
             &resolvedHeadPalette,
-            wantsAssumptioAura && usePlayerStyleBillboard ? &auraSurfacePointers : nullptr)
+            lightMask && usePlayerStyleBillboard ? &auraSurfacePointers : nullptr)
         : DrawNonPcBillboard(composeSurface,
             *this,
             composeAnchorX,
@@ -9665,8 +9697,9 @@ bool CPc::EnsureBillboardTexture(float cameraLongitude)
 
     // Replacing an unowned shared billboard calls ReleaseActorBillboardTexture,
     // which frees these aura textures. Upload only after that release.
-    const auto uploadAssumptioAura = [&]() {
-        if (!wantsAssumptioAura) {
+    const auto uploadLightLayers = [&]() {
+        m_cachedLightMask = lightMask;
+        if (!lightMask) {
             return;
         }
         for (size_t layer = 0; layer < auraSurfaces.size(); ++layer) {
@@ -9676,33 +9709,43 @@ bool CPc::EnsureBillboardTexture(float cameraLongitude)
             const bool hasLayer = useBody || (auraSurfaces[layer]
                 && FindOpaqueBounds(auraSurfaces[layer]->GetImageData(), composeWidth, composeHeight, &bounds));
             if (!hasLayer) {
-                delete m_assumptioAuraTextures[layer];
-                m_assumptioAuraTextures[layer] = nullptr;
-                m_assumptioAuraBounds[layer] = tagRECT{};
+                delete m_lightLayerTextures[layer];
+                m_lightLayerTextures[layer] = nullptr;
+                m_lightLayerBounds[layer] = tagRECT{};
                 continue;
             }
-            if (!m_assumptioAuraTextures[layer]
-                || m_assumptioAuraWidth != composeWidth
-                || m_assumptioAuraHeight != composeHeight) {
-                delete m_assumptioAuraTextures[layer];
-                m_assumptioAuraTextures[layer] = new CTexture();
-                if (!m_assumptioAuraTextures[layer]
-                    || !m_assumptioAuraTextures[layer]->Create(composeWidth, composeHeight, PF_A8R8G8B8)) {
-                    delete m_assumptioAuraTextures[layer];
-                    m_assumptioAuraTextures[layer] = nullptr;
+            if (!m_lightLayerTextures[layer]
+                || m_lightLayerWidth != composeWidth
+                || m_lightLayerHeight != composeHeight) {
+                delete m_lightLayerTextures[layer];
+                m_lightLayerTextures[layer] = new CTexture();
+                if (!m_lightLayerTextures[layer]
+                    || !m_lightLayerTextures[layer]->Create(composeWidth, composeHeight, PF_A8R8G8B8)) {
+                    delete m_lightLayerTextures[layer];
+                    m_lightLayerTextures[layer] = nullptr;
                     continue;
                 }
             }
-            SetTextureDebugName(m_assumptioAuraTextures[layer], "__world_sprite__aura");
+            SetTextureDebugName(m_lightLayerTextures[layer], "__world_sprite__aura");
             auto* auraPixels = useBody ? pixels : auraSurfaces[layer]->PrepareUpload(bounds);
-            m_assumptioAuraTextures[layer]->Update(0, 0, composeWidth, composeHeight,
+            if (layer == weaponLayer) {
+                // Ref draws in IMF layer order. Suppress weapon pixels covered
+                // by the body, shield or headgear in the finished sprite.
+                for (int y = bounds.top; y < bounds.bottom; ++y) {
+                    for (int x = bounds.left; x < bounds.right; ++x) {
+                        const int i = y * composeWidth + x;
+                        if (pixels[i] != auraPixels[i]) auraPixels[i] = 0;
+                    }
+                }
+            }
+            m_lightLayerTextures[layer]->Update(0, 0, composeWidth, composeHeight,
                 auraPixels, true, composeWidth * static_cast<int>(sizeof(unsigned int)));
-            m_assumptioAuraBounds[layer] = bounds;
+            m_lightLayerBounds[layer] = bounds;
         }
-        m_assumptioAuraWidth = composeWidth;
-        m_assumptioAuraHeight = composeHeight;
-        m_assumptioAuraBodyAction = bodyAction;
-        m_assumptioAuraHeadMotion = headMotion;
+        m_lightLayerWidth = composeWidth;
+        m_lightLayerHeight = composeHeight;
+        m_lightLayerBodyAction = bodyAction;
+        m_lightLayerHeadMotion = headMotion;
     };
 
     if (isVulkanBackend) {
@@ -9714,7 +9757,7 @@ bool CPc::EnsureBillboardTexture(float cameraLongitude)
             s_vulkanBillboardUploadsThisTick = 0;
         }
         if (s_vulkanBillboardUploadsThisTick >= 4u && !isTransientBillboard) {
-            uploadAssumptioAura();
+            if (!wantsWeaponFlash) uploadLightLayers();
             return m_billboardTexture != nullptr;
         }
         ++s_vulkanBillboardUploadsThisTick;
@@ -9754,7 +9797,7 @@ bool CPc::EnsureBillboardTexture(float cameraLongitude)
         pixels,
         true,
         composeWidth * static_cast<int>(sizeof(unsigned int)));
-    uploadAssumptioAura();
+    uploadLightLayers();
 
     m_billboardAnchorX = composeAnchorX;
     m_billboardAnchorY = composeAnchorY;
@@ -9782,7 +9825,7 @@ bool CPc::EnsureBillboardTexture(float cameraLongitude)
         m_billboardTextureOwned = 0;
     }
 
-    if (isVulkanBackend && !wantsAssumptioAura && usePlayerStyleBillboard && m_billboardTexture) {
+    if (isVulkanBackend && !lightMask && usePlayerStyleBillboard && m_billboardTexture) {
         SharedPlayerBillboardValue value{};
         value.texture = m_billboardTexture;
         value.opaqueBounds = opaqueBounds;

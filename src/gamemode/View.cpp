@@ -867,7 +867,7 @@ u64 CView::BillboardFrameCacheSnapTag() const
 void CView::SetQuake(bool isQuake, int type, float sideQuake, float frontQuake, float latitudeQuake)
 {
     m_isQuake = isQuake;
-    m_quakeStartTick = GetTickCount();
+    m_quakeStartTick = timeGetTime();
     m_nextQuakeStep = 0;
     m_sideQuake = sideQuake;
     m_frontQuake = frontQuake;
@@ -930,7 +930,9 @@ void CView::ProcessQuake()
 
 void CView::OnCalcViewInfo()
 {
-    OnCalcViewInfoAt(GetTickCount());
+    // Match the movement clock in CSession::GetServerTime. On Windows,
+    // GetTickCount can hold the camera still for several rendered frames.
+    OnCalcViewInfoAt(timeGetTime());
 }
 
 void CView::OnCalcViewInfoAt(u32 now)

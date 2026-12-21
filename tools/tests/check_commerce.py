@@ -22,7 +22,7 @@ if not (mail_only or storage_transfer_only or party_hp_only or trade_activation_
 from PIL import Image, ImageStat
 client=Path(os.environ.get('RO_COMMERCE_TEST_EXE', root/'build-mingw-preset/open-midgard.exe')).resolve()
 def client_log(pid):
-    candidates=[folder/f'debug_hp_{pid}.log' for folder in (root,client.parent,Path('D:/Spel/OldRO'))]
+    candidates=[folder/f'log/debug_midgard_{pid}.log' for folder in (root,client.parent,Path('D:/Spel/OldRO'))]
     files=sorted((p for p in candidates if p.exists()),key=lambda p:p.stat().st_mtime)
     assert files,('Missing client log',pid)
     log='\n'.join(p.read_text(errors='replace') for p in files)

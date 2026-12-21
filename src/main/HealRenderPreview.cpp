@@ -904,11 +904,18 @@ void RunHealRenderPreview()
             }
         }
         const char* criticalDamage = std::getenv("RO_HEAL_PREVIEW_CRITICAL_DAMAGE");
+        const char* skillDamage = std::getenv("RO_HEAL_PREVIEW_SKILL_DAMAGE");
+        if (skillDamage) {
+            player.SendMsg(&player, 88, std::atoi(skillDamage), -1, 22);
+            player.SendMsg(&player, 132, 0, 0, 0);
+        }
         if (criticalDamage) {
             player.SendMsg(&player, 88, std::atoi(criticalDamage), -256, 16);
             player.SendMsg(&player, 92, 0, 0, 0);
         }
-        if (criticalDamage || std::getenv("RO_HEAL_PREVIEW_EMOTION") || std::getenv("RO_HEAL_PREVIEW_STATUS")) {
+        const bool miss = std::getenv("RO_HEAL_PREVIEW_MISS") != nullptr;
+        if (miss) player.SendMsg(&player, 89, 0, 0, 0);
+        if (miss || criticalDamage || skillDamage || std::getenv("RO_HEAL_PREVIEW_EMOTION") || std::getenv("RO_HEAL_PREVIEW_STATUS")) {
             for (CGameObject* object : g_world.m_gameObjectList) {
                 if (auto* message=dynamic_cast<CMsgEffect*>(object)) {
                     bool alive=true;

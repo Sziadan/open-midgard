@@ -119,8 +119,11 @@ function(ro_add_qt_runtime_deploy target output_dir)
         message(FATAL_ERROR "Cannot deploy Qt runtime because windeployqt was not found.")
     endif()
 
+    set_property(TARGET ${target} APPEND PROPERTY LINK_DEPENDS
+        "${CMAKE_SOURCE_DIR}/cmake/DeployQtRuntime.cmake")
     add_custom_command(TARGET ${target} POST_BUILD
         COMMAND ${CMAKE_COMMAND}
+            "-DQT_DEPLOY_ARCH=${RO_QT_RUNTIME_ARCH}"
             "-DQT_DEPLOY_TARGET_FILE=$<TARGET_FILE:${target}>"
             "-DQT_DEPLOY_OUTPUT_DIR=${output_dir}"
             "-DQT_DEPLOY_WINDEPLOYQT=${RO_QT_WINDEPLOYQT_EXECUTABLE}"

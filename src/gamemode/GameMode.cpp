@@ -96,6 +96,7 @@
 #include "world/RagEffect.h"
 #include "world/3dActor.h"
 #include "world/World.h"
+#include "world/SkillCursorSnap.h"
 #include "world/GroundProjection.h"
 #include "world/Weather.h"
 #include "world/Emotion.h"
@@ -658,7 +659,6 @@ bool QueuePlayerVitalsOverlayQuad(CGameMode& mode);
 bool QueueOwnedCompanionVitalsOverlayQuads(CGameMode& mode);
 bool IsMapLoadingActive(const CGameMode& mode);
 bool IsMonsterLikeHoverActor(const CGameActor* actor);
-bool IsWalkableAttrCell(const CGameMode& mode, int tileX, int tileY);
 bool IsAttackTargetWithinRange(CGameMode& mode, const CGameActor& target, int attackRange);
 bool IsServerCellWithinSkillRangeOfActor(const CGameMode& mode, const CGameActor& target, int skillRange);
 bool SendUseSkillToIdPacket(u16 skillId, u16 skillLevel, u32 targetGid);
@@ -1052,7 +1052,7 @@ std::uint64_t ComputeGameplayOverlayStateToken(
                 &hoveredLabelX,
                 &hoveredLabelY)
                 && hoveredActor
-                && hoveredActor->m_gid != mode.m_lastLockOnMonGid) {
+                && hoveredActor->m_gid != mode.MarkerTargetGid()) {
                 HashTokenValue(&hash, static_cast<std::uint64_t>(hoveredActor->m_gid));
                 HashTokenValue(&hash, static_cast<std::uint64_t>(static_cast<std::uint32_t>(hoveredLabelX)));
                 HashTokenValue(&hash, static_cast<std::uint64_t>(static_cast<std::uint32_t>(hoveredLabelY)));
@@ -1061,7 +1061,7 @@ std::uint64_t ComputeGameplayOverlayStateToken(
         }
     }
 
-    HashTokenValue(&hash, static_cast<std::uint64_t>(mode.m_lastLockOnMonGid));
+    HashTokenValue(&hash, static_cast<std::uint64_t>(mode.MarkerTargetGid()));
     return hash;
 }
 
@@ -1675,14 +1675,14 @@ bool QueueLockedTargetOverlayQuad(CGameMode& mode)
     if (IsQtUiRuntimeEnabled()) {
         return false;
     }
-    if (!g_hMainWnd || !mode.m_world || !mode.m_view || mode.m_lastLockOnMonGid == 0) {
+    if (!g_hMainWnd || !mode.m_world || !mode.m_view || mode.MarkerTargetGid() == 0) {
         return false;
     }
 
     RECT clientRect{};
     GetClientRect(g_hMainWnd, &clientRect);
 
-    auto actorIt = mode.m_runtimeActors.find(mode.m_lastLockOnMonGid);
+    auto actorIt = mode.m_runtimeActors.find(mode.MarkerTargetGid());
     if (actorIt == mode.m_runtimeActors.end() || !actorIt->second || !actorIt->second->m_isVisible) {
         return false;
     }
@@ -1691,7 +1691,7 @@ bool QueueLockedTargetOverlayQuad(CGameMode& mode)
     int labelY = 0;
     if (!mode.m_world->GetActorScreenMarker(mode.m_view->GetViewMatrix(),
         mode.m_view->GetCameraLongitude(),
-        mode.m_lastLockOnMonGid,
+        mode.MarkerTargetGid(),
         &centerX,
         nullptr,
         &labelY)) {
@@ -2150,7 +2150,7 @@ bool QueueHoverLabelsOverlayQuad(CGameMode& mode)
                 &labelX,
                 &labelY)
             || !hoveredActor
-            || hoveredActor->m_gid == mode.m_lastLockOnMonGid) {
+            || hoveredActor->m_gid == mode.MarkerTargetGid()) {
             return false;
         }
 
@@ -3391,9 +3391,7 @@ void SendActorNameRequest(CGameMode& mode, u32 gid)
 
 bool IsPetActor(const CGameActor* actor)
 {
-    // Pets share the wild monster's job. Older packets can mark them through head type alone.
-    return actor && !actor->m_isPc && (actor->m_objectType == 7
-        || (actor->m_objectType != 9 && actor->m_job > 1000 && actor->m_job < 4000 && actor->m_headType == 100));
+    return actor && ro::cursor::IsPetActor(*actor);
 }
 
 bool IsMonsterLikeHoverActor(const CGameActor* actor)
@@ -3662,11 +3660,108 @@ bool TrySelectPcTargetFromScreenPoint(CGameMode& mode, int screenX, int screenY)
     return true;
 }
 
+bool ShouldUseTurnOnlyGroundClick(const CGameMode& mode);
+bool IsPcAttackEligibleForMap(const CGameMode& mode, const CGameActor& target, bool baseEligible);
+bool IsMonsterAttackEligibleForMap(const CGameMode& mode, const CGameActor& target, bool baseEligible);
+
+// These predicates are shared with click handling. Hover must never initiate
+// a chase, change the selected target, or send a command.
+bool CanTargetActorSkill(const CGameMode& mode, const CGameActor& target,
+    PetCaptureActorKind kind, bool shift, bool alt)
+{
+    const int id = mode.m_skillUseInfo.id;
+    if (SKILL_INFO::IsMercenarySkill(id))
+        return CanTargetMercenaryActorSkill(mode, target, kind, id, shift);
+    if (id >= 8000 && id < 8017)
+        return kind == PetCaptureActorKind::Monster || kind == PetCaptureActorKind::Pc;
+
+    const bool good = SKILL_INFO::IsGoodSkillForActor(id);
+    const bool all = mode.m_skillUseInfo.useType == 4;
+    switch (kind) {
+    case PetCaptureActorKind::Monster:
+        return IsMonsterAttackEligibleForMap(mode, target, good ? shift : !shift) && !alt;
+    case PetCaptureActorKind::Pc:
+        return ((&target != mode.m_world->m_player && target.m_gid != g_session.m_aid) || all)
+            && IsPcAttackEligibleForMap(mode, target, good ? !shift : shift);
+    case PetCaptureActorKind::Homun:
+        return id == 231 || ((mode.m_world->m_isPKZone || mode.m_world->m_isSiegeMode)
+            && target.m_gid != g_session.m_homunGID);
+    case PetCaptureActorKind::Companion:
+        return ((good ? !shift : shift) || target.m_pkState || mode.m_world->m_isPKZone || mode.m_world->m_isSiegeMode)
+            && (target.m_gid != g_session.m_merGID || all);
+    default:
+        return false;
+    }
+}
+
+bool CanTargetSkillUnit(const CGameMode& mode, const CSkill& unit)
+{
+    const int id = mode.m_skillUseInfo.id;
+    if (id == SKILL_INFO::kMercenaryRemoveTrapSkill)
+        return mode.m_skillUseInfo.useType == 5 && unit.m_aid && unit.m_serverOwnedUnit && unit.m_isVisible;
+    const bool special = unit.m_job == 141 || unit.m_job == 143 || unit.m_job == 152;
+    return special ? !(id >= 215 && id <= 218) : mode.m_skillUseInfo.useType == 5;
+}
+
+// FindHoveredActorScreen populates the frame cache before this lookup.
+const CWorld::BillboardScreenEntry* FindSkillSnap(const CGameMode& mode, int x, int y, const CGameActor* direct)
+{
+    const bool pitcher = mode.m_skillUseInfo.id == 231;
+    if ((!g_session.m_monsterSnapOnSkill && !pitcher) || mode.m_dragType || mode.m_isLeftButtonHeld
+        || mode.m_canRotateView || mode.m_mapLoadingStage != CGameMode::MapLoading_None) return nullptr;
+
+    const bool shift = IsSourceModifierDown(VK_SHIFT);
+    const bool alt = IsSourceModifierDown(VK_MENU);
+    return ro::cursor::SkillSnapEntry(mode.m_world->m_billboardFrameEntries, direct, x, y,
+        g_renderer.m_screenXFactor, [&](const CGameActor& target) {
+            if (!target.m_isVisible || !target.m_gid || (!target.m_isPc && target.m_stateId == 3)
+                || (target.IsNpcActor() && !target.m_isVisibleBody)) return false;
+            const auto kind = ClassifyPetCaptureActor(&target);
+            if (pitcher && kind != PetCaptureActorKind::Homun && kind != PetCaptureActorKind::Companion) return false;
+            return CanTargetActorSkill(mode, target, kind, shift, alt);
+        });
+}
+
+CSkill* PickPendingSkillUnit(const CGameMode& mode, int x, int y)
+{
+    const int id = mode.m_skillUseInfo.id;
+    if ((id >= 8000 && id < 8017)
+        || (SKILL_INFO::IsMercenarySkill(id) && id != SKILL_INFO::kMercenaryRemoveTrapSkill)) return nullptr;
+    CSkill* unit = nullptr;
+    return mode.m_world->FindHoveredSkillScreen(mode.m_view->GetViewMatrix(), x, y, &unit) ? unit : nullptr;
+}
+
+CursorAction PendingSkillCursor(const CGameMode& mode, const CGameActor* actor)
+{
+    const int id = mode.m_skillUseInfo.id;
+    const bool companion = (id >= 8000 && id < 8017) || SKILL_INFO::IsMercenarySkill(id);
+    if (const auto* unit = PickPendingSkillUnit(mode, mode.m_oldMouseX, mode.m_oldMouseY))
+        return CanTargetSkillUnit(mode, *unit) ? CursorAction::SkillTargetAlt : CursorAction::Forbidden;
+    if (mode.m_skillUseInfo.useType == 5) return CursorAction::Forbidden;
+    // The frame's snap pass has already checked nearby targets for this pointer.
+    if (!actor) return mode.m_hasCursorSnap ? CursorAction::SkillTargetAlt : CursorAction::SkillTarget;
+    const auto kind = ClassifyPetCaptureActor(actor);
+    if (!companion && kind == PetCaptureActorKind::Npc) {
+        const auto* player = mode.m_world->m_player;
+        return player && (player->m_stateId == 0 || player->m_stateId == 6)
+            ? CursorAction::Talk : CursorAction::Forbidden;
+    }
+    return CanTargetActorSkill(mode, *actor, kind, IsSourceModifierDown(VK_SHIFT), IsSourceModifierDown(VK_MENU))
+        ? CursorAction::SkillTargetAlt : CursorAction::Forbidden;
+}
+
+bool CanAttackPlayer(const CGameMode& mode, const CGameActor& actor, bool shift, bool alt)
+{
+    return !alt && &actor != mode.m_world->m_player && actor.m_gid != g_session.m_aid && actor.m_stateId != 3
+        && (g_session.m_isNoShift == 1 || IsPcAttackEligibleForMap(mode, actor, shift));
+}
+
 void UpdateGameplayCursor(CGameMode& mode)
 {
     if (mode.m_canRotateView) {
         mode.UpdateHoveredWhisperName(nullptr);
-        SetModeCursorAction(mode, CursorAction::CameraPan);
+        const bool modified = IsSourceModifierDown(VK_SHIFT) || IsSourceModifierDown(VK_MENU);
+        SetModeCursorAction(mode, modified ? CursorAction::Arrow : CursorAction::CameraPan);
         return;
     }
 
@@ -3678,7 +3773,11 @@ void UpdateGameplayCursor(CGameMode& mode)
 
     if (IsWorldHoverBlockedByUi(mode.m_oldMouseX, mode.m_oldMouseY)) {
         mode.UpdateHoveredWhisperName(nullptr);
-        SetModeCursorAction(mode, CursorAction::Arrow);
+        const bool scaled = IsQtUiRuntimeEnabled();
+        const bool hand = g_windowMgr.UsesHandCursorAt(
+            scaled ? UiScaleRawToLogicalCoordinate(mode.m_oldMouseX) : mode.m_oldMouseX,
+            scaled ? UiScaleRawToLogicalCoordinate(mode.m_oldMouseY) : mode.m_oldMouseY);
+        SetModeCursorAction(mode, hand ? CursorAction::UiHand : CursorAction::Arrow);
         return;
     }
 
@@ -3705,46 +3804,9 @@ void UpdateGameplayCursor(CGameMode& mode)
             SetModeCursorAction(mode, hasHoverAttrCell ? CursorAction::SkillTarget : CursorAction::Forbidden);
             return;
         case ShortcutSkillUseMode::ActorTarget:
-            if (!hasHoveredActor || !hoveredActor) {
-                SetModeCursorAction(mode, CursorAction::SkillTarget);
-                return;
-            }
-            if(mode.m_skillUseInfo.useType==2 || mode.m_skillUseInfo.useType==4){
-                const auto kind=ClassifyPetCaptureActor(hoveredActor);
-                const bool shift = IsSourceModifierDown(VK_SHIFT);
-                const int skillId = mode.m_skillUseInfo.id;
-                if (SKILL_INFO::IsMercenarySkill(skillId)) {
-                    const bool eligible = CanTargetMercenaryActorSkill(mode, *hoveredActor, kind, skillId, shift);
-                    SetModeCursorAction(mode, eligible ? CursorAction::SkillTargetAlt : CursorAction::Forbidden);
-                    return;
-                }
-                const bool good=SKILL_INFO::IsGoodSkillForActor(skillId);
-                const bool pcTarget=(good?!shift:shift) || g_session.m_isNoShift==1
-                    || hoveredActor->m_pkState || mode.m_world->m_isPKZone;
-                const bool monsterTarget=(good?shift:!shift) || g_session.m_isNoShift==1;
-                SetModeCursorAction(mode,kind==PetCaptureActorKind::Monster?(monsterTarget?CursorAction::SkillTargetAlt:CursorAction::SkillTarget)
-                    :kind==PetCaptureActorKind::Npc?CursorAction::Talk
-                    :kind==PetCaptureActorKind::Pc?(pcTarget?CursorAction::SkillTargetAlt:CursorAction::SkillTarget)
-                    :hoveredActor->m_job==45?CursorAction::Portal:CursorAction::Arrow);
-            }else if (!IsNpcLikeHoverActor(hoveredActor)) {
-                SetModeCursorAction(mode, CursorAction::SkillTargetAlt);
-            } else {
-                SetModeCursorAction(mode, CursorAction::Forbidden);
-            }
+        case ShortcutSkillUseMode::SkillTarget:
+            SetModeCursorAction(mode, PendingSkillCursor(mode, hasHoveredActor ? hoveredActor : nullptr));
             return;
-        case ShortcutSkillUseMode::SkillTarget: {
-            CSkill* hoveredSkill = nullptr;
-            if (mode.m_world->FindHoveredSkillScreen(mode.m_view->GetViewMatrix(),
-                mode.m_oldMouseX,
-                mode.m_oldMouseY,
-                &hoveredSkill)
-                && hoveredSkill) {
-                SetModeCursorAction(mode, CursorAction::SkillTargetAlt);
-            } else {
-                SetModeCursorAction(mode, CursorAction::Forbidden);
-            }
-            return;
-        }
         case ShortcutSkillUseMode::ImmediateSelf:
         case ShortcutSkillUseMode::CartSelect:
             break;
@@ -3767,17 +3829,24 @@ void UpdateGameplayCursor(CGameMode& mode)
             SetModeCursorAction(mode, CursorAction::Portal);
             return;
         }
-        if (hasHoverAttrCell && !IsWalkableAttrCell(mode, hoverAttrX, hoverAttrY)) {
-            SetModeCursorAction(mode, CursorAction::Forbidden);
-            return;
-        }
+        // Ref indicates blocked terrain by hiding the tile highlight.
         SetModeCursorAction(mode, CursorAction::Arrow);
         return;
     }
 
-    if (IsMonsterLikeHoverActor(hoveredActor)) {
-        SetModeCursorAction(mode, CursorAction::Attack);
-        return;
+    if (IsMonsterLikeHoverActor(hoveredActor) || IsPcLikeHoverActor(hoveredActor)) {
+        const bool alt = IsSourceModifierDown(VK_MENU);
+        const bool shift = IsSourceModifierDown(VK_SHIFT);
+        const bool attack = !mode.m_isPlayerDead && !mode.m_isOnQuest && hoveredActor->m_gid
+            && !ShouldUseTurnOnlyGroundClick(mode)
+            && (IsPcLikeHoverActor(hoveredActor)
+                ? CanAttackPlayer(mode, *hoveredActor, shift, alt)
+                    && ro::stats::SourceWeightPercent(g_session.m_weight, g_session.m_maxWeight) < 90
+                : !alt && IsMonsterAttackEligibleForMap(mode, *hoveredActor, !shift));
+        if (attack || IsMonsterLikeHoverActor(hoveredActor)) {
+            SetModeCursorAction(mode, attack ? CursorAction::Attack : CursorAction::Arrow);
+            return;
+        }
     }
 
     if (IsNpcLikeHoverActor(hoveredActor)) {
@@ -4161,7 +4230,7 @@ void DrawHoveredActorName(CGameMode& mode, HDC hdc)
         return;
     }
 
-    if (hoveredActor && hoveredActor->m_gid == mode.m_lastLockOnMonGid) {
+    if (hoveredActor && hoveredActor->m_gid == mode.MarkerTargetGid()) {
         return;
     }
 
@@ -4180,11 +4249,11 @@ void DrawHoveredActorName(CGameMode& mode, HDC hdc)
 
 void DrawLockedTargetName(CGameMode& mode, HDC hdc)
 {
-    if (!hdc || !mode.m_world || !mode.m_view || mode.m_lastLockOnMonGid == 0) {
+    if (!hdc || !mode.m_world || !mode.m_view || mode.MarkerTargetGid() == 0) {
         return;
     }
 
-    const auto actorIt = mode.m_runtimeActors.find(mode.m_lastLockOnMonGid);
+    const auto actorIt = mode.m_runtimeActors.find(mode.MarkerTargetGid());
     if (actorIt == mode.m_runtimeActors.end() || !actorIt->second || !actorIt->second->m_isVisible) {
         return;
     }
@@ -4194,7 +4263,7 @@ void DrawLockedTargetName(CGameMode& mode, HDC hdc)
     int labelY = 0;
     if (!mode.m_world->GetActorScreenMarker(mode.m_view->GetViewMatrix(),
         mode.m_view->GetCameraLongitude(),
-        mode.m_lastLockOnMonGid,
+        mode.MarkerTargetGid(),
         &labelX,
         &topY,
         &labelY)) {
@@ -4257,11 +4326,11 @@ void DrawFallbackLockedTargetArrow(HDC hdc, int centerX, int tipY)
 
 void DrawLockedTargetArrow(CGameMode& mode, HDC hdc)
 {
-    if (!hdc || !mode.m_world || !mode.m_view || mode.m_lastLockOnMonGid == 0) {
+    if (!hdc || !mode.m_world || !mode.m_view || mode.MarkerTargetGid() == 0) {
         return;
     }
 
-    const auto actorIt = mode.m_runtimeActors.find(mode.m_lastLockOnMonGid);
+    const auto actorIt = mode.m_runtimeActors.find(mode.MarkerTargetGid());
     if (actorIt == mode.m_runtimeActors.end() || !actorIt->second || !actorIt->second->m_isVisible) {
         return;
     }
@@ -4270,7 +4339,7 @@ void DrawLockedTargetArrow(CGameMode& mode, HDC hdc)
     int labelY = 0;
     if (!mode.m_world->GetActorScreenMarker(mode.m_view->GetViewMatrix(),
         mode.m_view->GetCameraLongitude(),
-        mode.m_lastLockOnMonGid,
+        mode.MarkerTargetGid(),
         &centerX,
         nullptr,
         &labelY)) {
@@ -5247,6 +5316,7 @@ bool ResolveMoveSourceTile(const CGameMode& mode, int* outTileX, int* outTileY);
 
 void ClearAttackChaseHint(CGameMode& mode)
 {
+    mode.m_attackApproachGid = 0;
     mode.m_lastAttackChaseHintTick = 0;
     mode.m_attackChaseTargetGid = 0;
     mode.m_attackChaseTargetCellX = -1;
@@ -5264,6 +5334,7 @@ void ClearSkillChase(CGameMode& mode)
             player->m_proceedType.type=0;player->m_isAttackRequest=0;
         }
     }
+    mode.m_skillWaypoint.reset();
     mode.m_skillChaseTargetGid = 0;
     mode.m_lastSkillChaseRequestTick = 0;
     mode.m_skillChaseSkillId = 0;
@@ -6048,6 +6119,7 @@ bool TryRequestChangeDirFromScreenPoint(CGameMode& mode, int screenX, int screen
 
 constexpr u8 kActionRequestSitDown = 0x02;
 constexpr u8 kActionRequestStandUp = 0x03;
+constexpr u8 kActionRequestSingleAttack = 0x00;
 constexpr u8 kActionRequestContinuousAttack = 0x07;
 
 bool SendAttackRequestPacket(u32 targetGid, u8 action)
@@ -6559,25 +6631,20 @@ bool TryRequestPendingSkillFromScreenPoint(CGameMode& mode, int screenX, int scr
     }
 
     if(mode.m_skillUseInfo.useType!=0 && mode.m_skillUseInfo.useType!=1){
-        CSkill* unit=nullptr;
-        if(mode.m_world->FindHoveredSkillScreen(mode.m_view->GetViewMatrix(),screenX,screenY,&unit) && unit){
-            const int id=mode.m_skillUseInfo.id;
-            if (id == SKILL_INFO::kMercenaryRemoveTrapSkill) {
+        if (auto* unit = PickPendingSkillUnit(mode, screenX, screenY)) {
+            if (mode.m_skillUseInfo.id == SKILL_INFO::kMercenaryRemoveTrapSkill)
                 return RequestPendingMercenaryTrap(mode, *unit, IsSourceModifierDown(VK_SHIFT));
-            }
-            if (!(id >= 8000 && id < 8017) && !SKILL_INFO::IsMercenarySkill(id)) {
-                const bool special=unit->m_job==141 || unit->m_job==143 || unit->m_job==152;
-                if((special && !(id>=215 && id<=218)) || (!special && mode.m_skillUseInfo.useType==5)){
-                    mode.m_world->m_player->SendMsg(nullptr,103,unit->m_aid,reinterpret_cast<msgparam_t>(&mode.m_skillUseInfo),0);
-                    return true;
-                }
-                return false;
-            }
+            if (!CanTargetSkillUnit(mode, *unit)) return false;
+            mode.m_world->m_player->SendMsg(nullptr,103,unit->m_aid,reinterpret_cast<msgparam_t>(&mode.m_skillUseInfo),0);
+            return true;
         }
         if(mode.m_skillUseInfo.useType==2 || mode.m_skillUseInfo.useType==4){
             CGameActor* actor=nullptr;
-            if(mode.m_world->FindHoveredActorScreen(mode.m_view->GetViewMatrix(),mode.m_view->GetCameraLongitude(),
-                screenX,screenY,&actor,nullptr,nullptr,true))
+            if (!mode.m_world->FindHoveredActorScreen(mode.m_view->GetViewMatrix(), mode.m_view->GetCameraLongitude(),
+                    screenX, screenY, &actor, nullptr, nullptr, true)) {
+                if (const auto* snap = FindSkillSnap(mode, screenX, screenY, nullptr)) actor = snap->actor;
+            }
+            if (actor)
                 return TryRequestSourceSkillOnActor(mode, actor, IsSourceModifierDown(VK_SHIFT),
                     IsSourceModifierDown(VK_MENU), IsSourceModifierDown(VK_CONTROL));
         }
@@ -7595,6 +7662,20 @@ bool RequestDisbandParty()
     return RequestLeaveParty() || sentAny;
 }
 
+bool StartNpcConversation(CGameMode& mode, u32 npcId, const CGameActor* npc)
+{
+    if (!npcId || mode.m_isPlayerDead) return false;
+
+    // Ref Do_ContactNpc turns before contact. Use the NPC's feet, not the
+    // ground under the cursor, which can be several tiles behind the sprite.
+    int x, y;
+    if (IsNpcLikeHoverActor(npc) && WorldToAttrCell(mode.m_world, npc->m_pos.x, npc->m_pos.z, &x, &y))
+        TryRequestChangeDirToCell(mode, x, y);
+
+    // A missing position or a same-cell NPC must not block the conversation.
+    return RequestNpcContact(npcId);
+}
+
 bool TryRequestNpcTalkFromScreenPoint(CGameMode& mode, int screenX, int screenY)
 {
     if (!mode.m_world || !mode.m_view || mode.m_canRotateView) {
@@ -7616,7 +7697,7 @@ bool TryRequestNpcTalkFromScreenPoint(CGameMode& mode, int screenX, int screenY)
         return false;
     }
 
-    if (!RequestNpcContact(hoveredActor->m_gid)) {
+    if (!StartNpcConversation(mode, hoveredActor->m_gid, hoveredActor)) {
         return false;
     }
 
@@ -7678,9 +7759,7 @@ bool TryRequestSourceSkillOnActor(CGameMode& mode,CGameActor* target,bool shift,
     const bool homunculusSkill = skillId >= 8000 && skillId < 8017;
     const bool mercenarySkill = SKILL_INFO::IsMercenarySkill(skillId);
     if (homunculusSkill || mercenarySkill) {
-        const bool eligible = mercenarySkill ? CanTargetMercenaryActorSkill(mode, *target, kind, skillId, shift)
-            : kind == PetCaptureActorKind::Monster || kind == PetCaptureActorKind::Pc;
-        if (eligible) {
+        if (CanTargetActorSkill(mode, *target, kind, shift, alt)) {
             companion_ai::Msg2Ai command;
             command.command = companion_ai::SKILL_OBJECT_CMD;
             command.skillId = skillId;
@@ -7695,23 +7774,7 @@ bool TryRequestSourceSkillOnActor(CGameMode& mode,CGameActor* target,bool shift,
         if(player->m_stateId!=0 && player->m_stateId!=6)return false;
         TurnPlayerTowardCaptureNpc(mode,*target);RequestNpcContact(target->m_gid);return true;
     }
-    const bool good = SKILL_INFO::IsGoodSkillForActor(skillId);
-    const bool all=mode.m_skillUseInfo.useType==4;
-    bool eligible=false;
-    switch(kind){
-    case PetCaptureActorKind::Monster:eligible=IsMonsterAttackEligibleForMap(mode,*target,good?shift:!shift) && !alt;break;
-    case PetCaptureActorKind::Pc:
-        eligible=((target!=player && target->m_gid!=g_session.m_aid) || all)
-            && IsPcAttackEligibleForMap(mode,*target,good?!shift:shift);break;
-    case PetCaptureActorKind::Homun:
-        eligible=mode.m_skillUseInfo.id==231 || ((mode.m_world->m_isPKZone || mode.m_world->m_isSiegeMode)
-            && target->m_gid!=g_session.m_homunGID);break;
-    case PetCaptureActorKind::Companion:
-        eligible=((good?!shift:shift) || target->m_pkState || mode.m_world->m_isPKZone || mode.m_world->m_isSiegeMode)
-            && (target->m_gid!=g_session.m_merGID || all);break;
-    default:break;
-    }
-    if(!eligible)return false;
+    if (!CanTargetActorSkill(mode, *target, kind, shift, alt)) return false;
     const bool ordinaryActor=kind==PetCaptureActorKind::Monster || kind==PetCaptureActorKind::Pc;
     if(ordinaryActor)mode.m_isCtrlLock=!mode.m_world->m_isSiegeMode && (control || g_session.m_isNoCtrl==1);
     else if(kind==PetCaptureActorKind::Homun)mode.m_isCtrlLock=0;
@@ -7737,24 +7800,31 @@ bool TryRequestPetCaptureOnActor(CGameMode& mode,CGameActor* target,bool shift,b
     return TryRequestSourceSkillOnActor(mode,target,shift,alt,control);
 }
 
+bool BlockOverweightPlayerAction()
+{
+    if (ro::stats::SourceWeightPercent(g_session.m_weight, g_session.m_maxWeight) >= 90) {
+        ro::UiMessageStrings table;
+        table.Load();
+        const auto notice = table.Get(307, "You cannot attack while overweight.");
+        g_windowMgr.SendMsg(3, 0, 0, 0);
+        g_windowMgr.SendMsg(1, reinterpret_cast<msgparam_t>(notice.c_str()), 255, 0, 0);
+        return true;
+    }
+    return false;
+}
+
+bool NeedsAttackApproach(const CGameMode& mode, const CGameActor& actor);
+
 bool TryRequestAttackOnActor(CGameMode& mode, CGameActor* actor, bool shift, bool alt, bool control)
 {
     if (!mode.m_world || !actor || !actor->m_gid) {
         return false;
     }
     if (IsPcLikeHoverActor(actor)) {
-        if (alt || actor == mode.m_world->m_player || actor->m_gid == g_session.m_aid || actor->m_stateId == 3
-            || (g_session.m_isNoShift != 1 && !IsPcAttackEligibleForMap(mode, *actor, shift))) {
+        if (!CanAttackPlayer(mode, *actor, shift, alt)) {
             return false;
         }
-        if (ro::stats::SourceWeightPercent(g_session.m_weight, g_session.m_maxWeight) >= 90) {
-            ro::UiMessageStrings table;
-            table.Load();
-            const auto notice = table.Get(307, "You cannot attack while overweight.");
-            g_windowMgr.SendMsg(3, 0, 0, 0);
-            g_windowMgr.SendMsg(1, reinterpret_cast<msgparam_t>(notice.c_str()), 255, 0, 0);
-            return true;
-        }
+        if (BlockOverweightPlayerAction()) return true;
     } else {
         if (!IsMonsterLikeHoverActor(actor)) return false;
         if (alt || !IsMonsterAttackEligibleForMap(mode, *actor, !shift)) return true;
@@ -7771,10 +7841,12 @@ bool TryRequestAttackOnActor(CGameMode& mode, CGameActor* actor, bool shift, boo
         mode.m_lastAttackRequestTick = 0;
         ClearAttackChaseHint(mode);
     }
-    if (!SendAttackRequestPacket(actor->m_gid, kActionRequestContinuousAttack)) {
+    const bool approach = NeedsAttackApproach(mode, *actor);
+    if (!approach && !SendAttackRequestPacket(actor->m_gid, locked ? kActionRequestContinuousAttack : kActionRequestSingleAttack)) {
         return true;
     }
 
+    mode.m_isCtrlLock = locked;
     mode.m_lastMonGid = actor->m_gid;
     mode.m_lastLockOnMonGid = actor->m_gid;
     mode.m_isAutoMoveClickOn = 0;
@@ -7786,8 +7858,9 @@ bool TryRequestAttackOnActor(CGameMode& mode, CGameActor* actor, bool shift, boo
     mode.m_heldMoveTargetCellY = -1;
     mode.m_hasHeldMoveTarget = 0;
     mode.m_lastMoveRequestTick = 0;
-    mode.m_lastAttackRequestTick = 0;
+    mode.m_lastAttackRequestTick = approach ? 0 : GetTickCount();
     ClearAttackChaseHint(mode);
+    if (approach) mode.m_attackApproachGid = actor->m_gid;
     ClearSkillChase(mode);
     return true;
 }
@@ -7914,6 +7987,35 @@ bool ClearGroundWalkLine(const CWorld& world, int x, int y, int endX, int endY)
     return true;
 }
 
+constexpr int kClearWalkLimit = 17, kObstructedWalkLimit = 14, kWalkLegSteps = 12;
+
+bool NeedsAttackApproach(const CGameMode& mode, const CGameActor& actor)
+{
+    const auto* player = mode.m_world ? mode.m_world->m_player : nullptr;
+    int sx, sy, tx, ty;
+    if (!player || !mode.m_view || actor.m_isPc || actor.IsNpcActor()
+        || !WorldToAttrCell(mode.m_world, player->m_pos.x, player->m_pos.z, &sx, &sy)
+        || !WorldToAttrCell(mode.m_world, actor.m_pos.x, actor.m_pos.z, &tx, &ty)
+        || IsWithinBasicAttackRange(sx, sy, tx, ty, mode.m_attackChaseRange)) return false;
+    // A wall can prevent rAthena from sending the usual 0139 distance hint.
+    const int distance = (std::max)(std::abs(tx - sx), std::abs(ty - sy));
+    return distance > kClearWalkLimit || (distance > kObstructedWalkLimit
+        && !ClearGroundWalkLine(*mode.m_world, sx, sy, tx, ty));
+}
+
+std::optional<PathCell> NextWalkCell(CWorld& world, int x, int y, int goalX, int goalY, u32 now)
+{
+    g_pathFinder.SetMap(&world);
+    CPathInfo path;
+    if (!g_pathFinder.FindPath(now, x, y, 8, 8, goalX, goalY, 150, &path) || path.m_cells.size() < 2)
+        return std::nullopt;
+    // Leave two steps of margin for movement while the next packet travels.
+    const size_t steps = path.m_cells.size() - 1;
+    const bool split = steps > kClearWalkLimit || (steps > kObstructedWalkLimit
+        && !ClearGroundWalkLine(world, x, y, goalX, goalY));
+    return path.m_cells[split ? kWalkLegSteps : steps];
+}
+
 void PumpHeldMoveRequest(CGameMode& mode, u32 now = GetTickCount())
 {
     auto& walk = mode.m_groundWalk;
@@ -7974,25 +8076,95 @@ void PumpHeldMoveRequest(CGameMode& mode, u32 now = GetTickCount())
         }
     }
 
-    g_pathFinder.SetMap(mode.m_world);
-    CPathInfo path;
-    if (!g_pathFinder.FindPath(now, x, y, 8, 8, goalX, goalY, 150, &path) || path.m_cells.size() < 2) {
-        walk.reset();
+    const auto next = NextWalkCell(*mode.m_world, x, y, goalX, goalY, now);
+    walk.reset();
+    if (!next || !SendMoveRequestPacket(next->x, next->y, now)) return;
+    mode.m_lastMoveRequestCellX = next->x;
+    mode.m_lastMoveRequestCellY = next->y;
+    mode.m_lastMoveRequestTick = now;
+    if (next->x != goalX || next->y != goalY)
+        walk = CGameMode::GroundWalk{goalX, goalY, next->x, next->y};
+}
+
+bool BeginAutoFollow(CGameMode& mode, CGameActor* actor)
+{
+    if (!mode.m_world || !mode.m_world->m_player || mode.m_isPlayerDead || mode.m_isLeftButtonHeld
+        || !IsPcLikeHoverActor(actor) || !actor->m_isVisible || !actor->m_gid
+        || actor == mode.m_world->m_player || actor->m_gid == g_session.m_aid || actor->m_gid == g_session.m_gid)
+        return false;
+    if (BlockOverweightPlayerAction()) return true;
+
+    ClearPickupIntent(mode);
+    ClearAttackChaseHint(mode);
+    mode.m_lastMonGid = mode.m_lastLockOnMonGid = 0;
+    mode.m_isAutoMoveClickOn = mode.m_hasHeldMoveTarget = 0;
+    mode.m_groundWalk.reset();
+    mode.m_autoFollow = {};
+    mode.m_autoFollow.gid = actor->m_gid;
+    return true;
+}
+
+// Ref GetClosestValidCell searches from the destination back toward the player.
+bool ResolveFollowCell(CGameMode& mode, int sx, int sy, int& x, int& y)
+{
+    const int dx = sx - x, dy = sy - y;
+    const int steps = (std::max)(std::abs(dx), std::abs(dy));
+    constexpr int offsets[][2] = {{0,0},{1,0},{1,1},{1,-1},{-1,0},{-1,1},{-1,-1},{0,1},{0,-1}};
+    for (int i = 0; i < steps; ++i) {
+        for (const auto& offset : offsets) {
+            const int cx = x + i * dx / steps + offset[0];
+            const int cy = y + i * dy / steps + offset[1];
+            if (cx == sx && cy == sy) return false;
+            if (IsValidMoveCell(mode, sx, sy, 8, 8, cx, cy)) {
+                x = cx;
+                y = cy;
+                return true;
+            }
+        }
+    }
+    return false;
+}
+
+void PumpAutoFollow(CGameMode& mode, u32 now)
+{
+    auto& follow = mode.m_autoFollow;
+    if (!follow.gid) return;
+    auto* player = mode.m_world ? mode.m_world->m_player : nullptr;
+    if (!player || mode.m_isPlayerDead || mode.m_isLeftButtonHeld || mode.m_lastLockOnMonGid
+        || mode.m_hasSkillChase || mode.m_mapLoadingStage != CGameMode::MapLoading_None) {
+        mode.StopAutoFollow();
         return;
     }
-    // Preserve single requests within the server's normal walking limits.
-    // Leave two steps of margin for movement while the next packet travels.
-    constexpr size_t clearLimit = 17, obstructedLimit = 14, legLength = 12;
-    const size_t steps = path.m_cells.size() - 1;
-    const bool split = steps > clearLimit || (steps > obstructedLimit
-        && !ClearGroundWalkLine(*mode.m_world, x, y, goalX, goalY));
-    const auto& next = path.m_cells[split ? legLength : steps];
-    walk.reset();
-    if (!SendMoveRequestPacket(next.x, next.y, now)) return;
-    mode.m_lastMoveRequestCellX = next.x;
-    mode.m_lastMoveRequestCellY = next.y;
-    mode.m_lastMoveRequestTick = now;
-    if (split) walk = CGameMode::GroundWalk{goalX, goalY, next.x, next.y};
+    const auto it = mode.m_runtimeActors.find(follow.gid);
+    const auto* actor = it == mode.m_runtimeActors.end() ? nullptr : it->second;
+    if (!IsPcLikeHoverActor(actor) || !actor->m_isVisible) {
+        mode.m_groundWalk.reset();
+        if (!follow.missingSince) follow.missingSince = now;
+        else if (now - *follow.missingSince > 10000u) mode.StopAutoFollow();
+        return;
+    }
+    follow.missingSince.reset();
+    if (mode.m_isOnQuest || g_windowMgr.HasActiveNpcDialog() || !mode.m_world->m_attr) return;
+    const bool turnOnly = player->m_isSitting || g_windowMgr.m_chatRoomWnd;
+    if (turnOnly) mode.m_groundWalk.reset();
+    if (follow.lastUpdate && now - *follow.lastUpdate <= 1000u) return;
+    follow.lastUpdate = now;
+    int x = actor->m_moveDestX, y = actor->m_moveDestY;
+    if (turnOnly) {
+        TryRequestChangeDirToCell(mode, x, y);
+        return;
+    }
+    int sx, sy;
+    if (!WorldToAttrCell(mode.m_world, player->m_pos.x, player->m_pos.z, &sx, &sy)
+        || !ResolveFollowCell(mode, sx, sy, x, y)) {
+        mode.m_groundWalk.reset();
+        return;
+    }
+    // Preserve an in-flight waypoint until the leader's destination changes.
+    if (mode.m_groundWalk && mode.m_groundWalk->goalX == x && mode.m_groundWalk->goalY == y) return;
+    if (!player->m_isMoving && !player->HasPendingMoveAck(now))
+        mode.m_lastMoveRequestCellX = mode.m_lastMoveRequestCellY = -1;
+    mode.m_groundWalk = CGameMode::GroundWalk{x, y};
 }
 
 bool SkillApproachNeedsMove(const CPlayer& player, int tileX, int tileY, u32 now)
@@ -8002,6 +8174,30 @@ bool SkillApproachNeedsMove(const CPlayer& player, int tileX, int tileY, u32 now
     }
     // A destination with an expired acknowledgment can be retried.
     return player.m_isWaitingMoveAck || player.m_destCellX != tileX || player.m_destCellZ != tileY;
+}
+
+// Only a successful final leg may set m_destCell, which also authorizes
+// casting on arrival. The skill and its live target stay in the proceed state.
+bool SendFinalSkillLeg(CGameMode& mode, int x, int y, int goalX, int goalY, u32 now)
+{
+    auto& player = *mode.m_world->m_player;
+    const auto& waypoint = mode.m_skillWaypoint;
+    if (waypoint && !player.m_isWaitingMoveAck && player.m_isMoving
+        && (std::abs(x - waypoint->x) > 1 || std::abs(y - waypoint->y) > 1))
+        return false;
+
+    // Keep the original request for special destinations without a local path.
+    const auto next = NextWalkCell(*mode.m_world, x, y, goalX, goalY, now);
+    if (next && (next->x != goalX || next->y != goalY)) {
+        if (SendMoveRequestPacket(next->x, next->y, now)) {
+            mode.m_skillWaypoint = CellPos{next->x, next->y};
+            player.m_destCellX = player.m_destCellZ = -1;
+        }
+        return false;
+    }
+    if (!SendMoveRequestPacket(goalX, goalY, now)) return false;
+    mode.m_skillWaypoint.reset();
+    return true;
 }
 
 void PumpSkillChaseRequest(CGameMode& mode, u32 now)
@@ -8095,7 +8291,7 @@ void PumpSkillChaseRequest(CGameMode& mode, u32 now)
             return;
         }
 
-        if (SendMoveRequestPacket(approachTileX, approachTileY, now)) {
+        if (SendFinalSkillLeg(mode, sourceTileX, sourceTileY, approachTileX, approachTileY, now)) {
             player->m_destCellX = approachTileX;
             player->m_destCellZ = approachTileY;
         }
@@ -8201,7 +8397,7 @@ void PumpSkillChaseRequest(CGameMode& mode, u32 now)
             return;
         }
 
-        if (SendMoveRequestPacket(approachTileX, approachTileY, now)) {
+        if (SendFinalSkillLeg(mode, sourceTileX, sourceTileY, approachTileX, approachTileY, now)) {
             player->m_destCellX = approachTileX;
             player->m_destCellZ = approachTileY;
         }
@@ -8355,7 +8551,7 @@ void PumpSkillChaseRequest(CGameMode& mode, u32 now)
         }
     }
 
-    if (SendMoveRequestPacket(moveTileX, moveTileY, now)) {
+    if (SendFinalSkillLeg(mode, sourceTileX, sourceTileY, moveTileX, moveTileY, now)) {
         player->m_destCellX = chaseTileX;
         player->m_destCellZ = chaseTileY;
     }
@@ -8363,6 +8559,7 @@ void PumpSkillChaseRequest(CGameMode& mode, u32 now)
 
 void PumpAttackChaseRequest(CGameMode& mode)
 {
+    if (mode.m_attackApproachGid != mode.m_lastLockOnMonGid) mode.m_attackApproachGid = 0;
     if (!mode.m_world || !mode.m_world->m_player || mode.m_lastLockOnMonGid == 0) {
         return;
     }
@@ -8384,19 +8581,91 @@ void PumpAttackChaseRequest(CGameMode& mode)
     }
 
     CGameActor* target = targetIt->second;
+    const u32 now = GetTickCount();
+    const int attackRange = (std::max)(1, mode.m_attackChaseRange);
+    if (mode.m_attackApproachGid) {
+        const auto cancel = [&] {
+            mode.m_lastMonGid = mode.m_lastLockOnMonGid = 0;
+            mode.m_lastAttackRequestTick = 0;
+            ClearAttackChaseHint(mode);
+        };
+        const auto& player = *mode.m_world->m_player;
+        if (!target->m_isVisible || target->m_stateId == 3 || mode.m_isPlayerDead || mode.m_isOnQuest
+            || mode.m_mapLoadingStage != CGameMode::MapLoading_None || g_windowMgr.HasActiveNpcDialog()
+            || !mode.m_view || mode.m_groundWalk) {
+            cancel();
+            return;
+        }
+        if (mode.m_canRotateView || LocalPlayerHasPendingMoveAck(mode, now)) return;
+        int sx, sy, tx, ty;
+        if (!WorldToAttrCell(mode.m_world, player.m_pos.x, player.m_pos.z, &sx, &sy)
+            || !WorldToAttrCell(mode.m_world, target->m_pos.x, target->m_pos.z, &tx, &ty)) {
+            cancel();
+            return;
+        }
+        // 0087 puts the destination in the session before the actor arrives.
+        // Never swing from that future cell or interrupt a leg with attack retries.
+        if (IsWithinBasicAttackRange(sx, sy, tx, ty, attackRange)) {
+            if (!SendAttackRequestPacket(target->m_gid,
+                    mode.m_isCtrlLock ? kActionRequestContinuousAttack : kActionRequestSingleAttack)) {
+                cancel();
+                return;
+            }
+            ClearAttackChaseHint(mode);
+            mode.m_lastAttackRequestTick = now;
+            return;
+        }
+        if (mode.m_lastMoveRequestCellX >= 0) {
+            const int dx = mode.m_lastMoveRequestCellX, dy = mode.m_lastMoveRequestCellY;
+            if (player.m_isWaitingMoveAck || g_session.m_playerPosX != dx || g_session.m_playerPosY != dy) {
+                cancel();
+                return;
+            }
+            const int remaining = (std::max)(std::abs(dx - sx), std::abs(dy - sy));
+            if (remaining && !player.m_isMoving) {
+                cancel();
+                return;
+            }
+            if (remaining > 1 || (remaining && IsWithinBasicAttackRange(dx, dy, tx, ty, attackRange))
+                || now - mode.m_lastMoveRequestTick < kHeldMoveRequestIntervalMs) return;
+        }
+        int goalX, goalY;
+        if (!ResolveAttackChaseCell(mode, sx, sy, tx, ty, attackRange, target->m_gid, &goalX, &goalY)) {
+            cancel();
+            return;
+        }
+        const auto next = NextWalkCell(*mode.m_world, sx, sy, goalX, goalY, now);
+        if (!next || !SendMoveRequestPacket(next->x, next->y, now)) {
+            cancel();
+            return;
+        }
+        mode.m_lastMoveRequestCellX = next->x;
+        mode.m_lastMoveRequestCellY = next->y;
+        mode.m_lastMoveRequestTick = now;
+        return;
+    }
     if (!target->m_isVisible) {
         return;
     }
 
-    const u32 now = GetTickCount();
-    const int attackRange = (std::max)(1, mode.m_attackChaseRange);
+    // A single swing may chase only after the server explicitly rejects it
+    // for distance (0139). Silence, including an attack delay, is not a retry.
+    if (!mode.m_isCtrlLock && (!mode.m_hasAttackChaseHint || mode.m_attackChaseTargetGid != target->m_gid)) {
+        if (now - mode.m_lastAttackRequestTick >= 3000u) {
+            mode.m_lastMonGid = mode.m_lastLockOnMonGid = 0;
+            ClearAttackChaseHint(mode);
+        }
+        return;
+    }
     if (IsAttackTargetWithinRange(mode, *target, attackRange)) {
         if (mode.m_lastAttackRequestTick != 0 && now - mode.m_lastAttackRequestTick < kAttackRetryIntervalMs) {
             return;
         }
 
-        if (SendAttackRequestPacket(target->m_gid, kActionRequestContinuousAttack)) {
+        if (SendAttackRequestPacket(target->m_gid,
+                mode.m_isCtrlLock ? kActionRequestContinuousAttack : kActionRequestSingleAttack)) {
             mode.m_lastAttackRequestTick = now;
+            if (!mode.m_isCtrlLock) ClearAttackChaseHint(mode);
         }
         return;
     }
@@ -8407,7 +8676,7 @@ void PumpAttackChaseRequest(CGameMode& mode)
         return;
     }
 
-    if (mode.m_lastAttackRequestTick == 0 || now - mode.m_lastAttackRequestTick >= kAttackRetryIntervalMs) {
+    if (mode.m_isCtrlLock && (mode.m_lastAttackRequestTick == 0 || now - mode.m_lastAttackRequestTick >= kAttackRetryIntervalMs)) {
         if (SendAttackRequestPacket(target->m_gid, kActionRequestContinuousAttack)) {
             mode.m_lastAttackRequestTick = now;
         }
@@ -8447,13 +8716,13 @@ void PumpAttackChaseRequest(CGameMode& mode)
         return;
     }
 
-    if (TryRequestMoveToCell(mode,
-        sourceTileX,
-        sourceTileY,
-        chaseTileX,
-        chaseTileY,
-        true)) {
+    if (!mode.m_view || mode.m_canRotateView || LocalPlayerHasPendingMoveAck(mode, now)) return;
+    const auto next = NextWalkCell(*mode.m_world, sourceTileX, sourceTileY, chaseTileX, chaseTileY, now);
+    if (next && SendMoveRequestPacket(next->x, next->y, now)) {
+        mode.m_lastMoveRequestCellX = next->x;
+        mode.m_lastMoveRequestCellY = next->y;
         mode.m_lastMoveRequestTick = now;
+        if (next->x != chaseTileX || next->y != chaseTileY) mode.m_attackApproachGid = target->m_gid;
     }
 }
 
@@ -11269,6 +11538,9 @@ void CGameMode::SynchronizePlayerSkillProceed(CPlayer* player,bool retire)
 {
     if(!m_world || m_world->m_player!=player || !player)return;
     if(player->m_proceedType.type==3){
+        if (m_hasGroundSkillChase || m_hasTouchSkillChase || m_skillChaseTargetGid != player->m_proceedTargetGid
+            || m_skillChaseSkillId != player->m_skillId)
+            m_skillWaypoint.reset();
         if(m_skillChaseTargetGid!=player->m_proceedTargetGid || m_skillChaseSkillId!=player->m_skillId)
             m_lastSkillChaseRequestTick=0;
         m_skillChaseTargetGid=player->m_proceedTargetGid;m_skillChaseSkillId=player->m_skillId;
@@ -11276,10 +11548,15 @@ void CGameMode::SynchronizePlayerSkillProceed(CPlayer* player,bool retire)
         m_hasSkillChase=1;m_hasGroundSkillChase=0;m_hasTouchSkillChase=0;
         m_lastMonGid=0;m_lastLockOnMonGid=0;ClearAttackChaseHint(*this);ClearPickupIntent(*this);
     }else if(player->m_proceedType.type==4){
+        if (!m_hasGroundSkillChase || m_groundSkillCellX != player->m_gSkillDx || m_groundSkillCellY != player->m_gSkillDy
+            || m_groundSkillId != player->m_skillId)
+            m_skillWaypoint.reset();
         m_groundSkillCellX=player->m_gSkillDx;m_groundSkillCellY=player->m_gSkillDy;
         m_groundSkillId=player->m_skillId;m_groundSkillLevel=player->m_skillUseLevel;m_groundSkillRange=player->m_skillAttackRange;
         m_hasSkillChase=1;m_hasGroundSkillChase=1;m_hasTouchSkillChase=0;
     }else if(player->m_proceedType.type==6){
+        if (!m_hasTouchSkillChase || m_touchSkillTargetAid != player->m_proceedTargetGid || m_touchSkillId != player->m_skillId)
+            m_skillWaypoint.reset();
         m_touchSkillTargetAid=player->m_proceedTargetGid;m_touchSkillId=player->m_skillId;
         m_touchSkillLevel=player->m_skillUseLevel;m_touchSkillRange=player->m_skillAttackRange;
         m_hasSkillChase=1;m_hasTouchSkillChase=1;m_hasGroundSkillChase=0;
@@ -11355,8 +11632,10 @@ bool ReplaySendMapMoveRequestPacket(int dstX, int dstY)
     return SendMoveRequestPacket(dstX, dstY);
 }
 
+bool ReplayBeginAutoFollow(CGameMode& mode, CGameActor* actor) { return BeginAutoFollow(mode, actor); }
 void ReplayPumpHeldMoveAt(CGameMode& mode, u32 now)
 {
+    PumpAutoFollow(mode, now);
     PumpHeldMoveRequest(mode, now);
 }
 bool ReplayRequestUseInventoryItem(u16 itemIndex)
@@ -11627,27 +11906,28 @@ bool CGameMode::SendAutoSpellSelection(u32 skillId, const std::vector<unsigned i
     return sent;
 }
 
-bool CGameMode::ResolveCursorDrawPosition(int rawX, int rawY, int* drawX, int* drawY) const
+bool CGameMode::ResolveCursorDrawPosition(int rawX, int rawY, int* drawX, int* drawY)
 {
     if (!m_world || !m_view || m_mapLoadingStage != MapLoading_None
         || m_canRotateView || m_isLeftButtonHeld || m_dragType != 0
         || IsWorldHoverBlockedByUi(rawX, rawY)) return false;
-    const bool pendingSkill = HasPendingSkillUse(*this);
-    const auto skillId = static_cast<u16>(m_skillUseInfo.id & 0xFFFF);
-    if (pendingSkill) {
-        const auto useMode = ResolveShortcutSkillUseMode(skillId);
-        if (useMode != ShortcutSkillUseMode::ActorTarget) return false;
+    if (HasPendingSkillUse(*this)) {
+        if (ResolvePendingSkillUseMode(*this) != ShortcutSkillUseMode::ActorTarget
+            || (!g_session.m_monsterSnapOnSkill && m_skillUseInfo.id != 231)) return false;
+        if (PickPendingSkillUnit(*this, rawX, rawY)) return false;
+        CGameActor* actor = nullptr;
+        m_world->FindHoveredActorScreen(m_view->GetViewMatrix(), m_view->GetCameraLongitude(),
+            rawX, rawY, &actor, nullptr, nullptr, true);
+        const auto* entry = FindSkillSnap(*this, rawX, rawY, actor);
+        if (!entry || !drawX || !drawY) return false;
+        entry->PlaceCursor(m_view->GetViewMatrix(), m_cursorAnchor, *drawX, *drawY);
+        return true;
     }
-    // Ref ProcessMouseSnap changes the drawn cursor only. Never feed this
-    // coordinate back into physical mouse movement, ground aiming or UI input.
     using ro::cursor::SnapActor;
-    if (pendingSkill && skillId == 231) {
-        return m_world->ResolveCursorSnap(m_view->GetViewMatrix(), m_view->GetCameraLongitude(),
-            rawX, rawY, SnapActor::Companion, false, drawX, drawY);
-    }
-    const bool allowMonsters = pendingSkill ? g_session.m_monsterSnapOnSkill : g_session.m_monsterSnapOnAttack;
+    const bool allowMonsters = g_session.m_monsterSnapOnAttack;
     return m_world->ResolveCursorSnap(m_view->GetViewMatrix(), m_view->GetCameraLongitude(),
-        rawX, rawY, allowMonsters ? SnapActor::Monster : SnapActor::None, g_session.m_isItemSnap, drawX, drawY);
+        rawX, rawY, allowMonsters ? SnapActor::Monster : SnapActor::None, g_session.m_isItemSnap,
+        m_cursorAnchor, drawX, drawY);
 }
 
 std::string CGameMode::ResolveCharacterName(u32 characterId)
@@ -11883,6 +12163,8 @@ void ro::StageNextMap(const char* worldName)
 }
 
 void CGameMode::OnInit(const char* worldName) {
+    m_cursorAnchor = {};
+    m_hasCursorSnap = false;
     ro::StageNextMap(worldName);
     m_copyHoveredPlayerName = false;
     m_copiedHoverGid = 0;
@@ -11966,6 +12248,7 @@ void CGameMode::OnInit(const char* worldName) {
     m_canRotateView = 0;
     m_sentLoadEndAck = 0;
     m_isLeftButtonHeld = 0;
+    StopAutoFollow();
     m_groundWalk.reset();
     m_lastMoveRequestCellX = -1;
     m_lastMoveRequestCellY = -1;
@@ -12241,7 +12524,26 @@ void CGameMode::UpdateFriendInvitation()
     g_windowMgr.m_editWindow = nullptr;
 }
 
+void CGameMode::AutoStatusUp()
+{
+    if (m_isPlayerDead || !m_world || !m_world->m_player) return;
+    const int costs[] = {g_session.m_standardStr, g_session.m_standardAgi, g_session.m_standardLuk,
+        g_session.m_standardInt, g_session.m_standardVit, g_session.m_standardDex};
+    // As in Ref, send one single-stat request per active command per frame.
+    // The server alone changes the stat, remaining points and next cost.
+    for (size_t i = 0; i < m_SiyeonStatus.size(); ++i) {
+        auto& remaining = m_SiyeonStatus[i];
+        if (!remaining) continue;
+        if (costs[i] <= 0 || costs[i] > g_session.GetStatusPoints() || !RequestIncreaseStatus(kAutoStatIds[i])) {
+            remaining = 0;
+        } else {
+            --remaining;
+        }
+    }
+}
+
 void CGameMode::OnExit() {
+    m_SiyeonStatus.fill(0);
     AssetReadAhead::resetVisualReads();
     g_windowMgr.DeleteWindow(g_windowMgr.m_prohibitionHistoryWnd);
     if (g_modeMgr.GetRequestedModeType() != 1) {
@@ -12293,6 +12595,7 @@ void CGameMode::OnExit() {
     m_mousePointer = nullptr;
     m_sentLoadEndAck = 0;
     m_isLeftButtonHeld = 0;
+    StopAutoFollow();
     m_groundWalk.reset();
     m_lastMoveRequestCellX = -1;
     m_lastMoveRequestCellY = -1;
@@ -13083,6 +13386,8 @@ void CGameMode::OnUpdate() {
     PumpSkillChaseRequest(*this, GetTickCount());
     UpdateAttackChase();
     PumpPendingPickupRequest(*this);
+    PumpAutoFollow(*this, GetTickCount());
+    AutoStatusUp();
     PumpHeldMoveRequest(*this);
     const DWORD heldMoveEnd = GetTickCount();
 
@@ -13145,6 +13450,7 @@ void CGameMode::OnUpdate() {
         hoverUpdateEnd = GetTickCount();
     }
 
+    if (!m_hasCursorSnap) m_cursorAnchor = {};
     const bool shouldRefreshGameplayCursor = !playerMovingForHover
         || needsPreciseHover
         || refreshedHoverThisFrame;
@@ -13893,6 +14199,7 @@ msgresult_t CGameMode::SendMsg(int msg, msgparam_t wparam, msgparam_t lparam, ms
         UpdateShowImageInfo(*this, reinterpret_cast<const char*>(wparam), static_cast<int>(lparam));
         return 0;
     case GameMsg_LButtonDown: {
+        StopAutoFollow();
         m_groundWalk.reset();
         const int mouseX = static_cast<int>(wparam);
         const int mouseY = static_cast<int>(lparam);
@@ -14014,8 +14321,11 @@ msgresult_t CGameMode::SendMsg(int msg, msgparam_t wparam, msgparam_t lparam, ms
         m_heldMoveTargetCellY = -1;
         m_hasHeldMoveTarget = 0;
         m_lastMoveRequestTick = 0;
-        m_lastAttackRequestTick = 0;
-        ClearAttackChaseHint(*this);
+        // An out-of-range reply can arrive before button release.
+        if (!m_lastLockOnMonGid) {
+            m_lastAttackRequestTick = 0;
+            ClearAttackChaseHint(*this);
+        }
         return 1;
 
     case GameMsg_MouseMove: {
@@ -14056,6 +14366,16 @@ msgresult_t CGameMode::SendMsg(int msg, msgparam_t wparam, msgparam_t lparam, ms
             // Suppress context-menu opening on release just as for a consumed camera drag.
             m_rButtonDragged = 1;
             return 1;
+        }
+        if (IsSourceModifierDown(VK_SHIFT) && m_world && m_view) {
+            CGameActor* actor = nullptr;
+            if (m_world->FindHoveredActorScreen(m_view->GetViewMatrix(), m_view->GetCameraLongitude(),
+                    mouseX, mouseY, &actor, nullptr, nullptr) && BeginAutoFollow(*this, actor)) {
+                m_canRotateView = 0;
+                m_lastRButtonClickTick = 0;
+                m_rButtonDragged = 1; // Consume release even if Shift was released first.
+                return 1;
+            }
         }
         const u32 now = GetTickCount();
 #if !RO_PLATFORM_WINDOWS
@@ -14151,8 +14471,11 @@ msgresult_t CGameMode::SendMsg(int msg, msgparam_t wparam, msgparam_t lparam, ms
     case GameMsg_RequestIncreaseStatus:
         return RequestIncreaseStatus(static_cast<u16>(wparam)) ? 1 : 0;
 
-    case GameMsg_RequestNpcContact:
-        return !m_isPlayerDead && RequestNpcContact(static_cast<u32>(wparam)) ? 1 : 0;
+    case GameMsg_RequestNpcContact: {
+        const auto npcId = static_cast<u32>(wparam);
+        const auto it = m_runtimeActors.find(npcId);
+        return StartNpcConversation(*this, npcId, it == m_runtimeActors.end() ? nullptr : it->second) ? 1 : 0;
+    }
 
     case GameMsg_RequestNpcSelectMenu:
         return RequestNpcMenuSelection(static_cast<u32>(wparam), static_cast<u8>(lparam)) ? 1 : 0;

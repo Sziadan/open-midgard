@@ -14,6 +14,7 @@ struct ITEM_INFO;
 
 class UIStorageWnd : public UIFrameWnd {
 public:
+    bool UsesHandCursor(int x, int y) const override { return IsTabPoint(x, y); }
     struct QtButtonDisplay {
         int id = 0;
         int x = 0;
@@ -101,6 +102,7 @@ private:
     void SetCurrentTab(int tabIndex);
     void RefreshVisibleItemsForInteractionState();
     void UpdateHoveredItem(int globalX, int globalY);
+    bool IsTabPoint(int x, int y) const;
     int GetTabAtPoint(int globalX, int globalY) const;
     int GetItemColumns() const;
     int GetItemRows() const;

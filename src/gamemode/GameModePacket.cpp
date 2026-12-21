@@ -3914,11 +3914,14 @@ void HandleInitialStatusSummary(CGameMode& mode, const PacketView& packet)
 
 void HandleStatusChangeAck(CGameMode& mode, const PacketView& packet)
 {
-    if (!packet.data || packet.packetLength != 6 || packet.data[4] != 1) {
+    if (!packet.data || packet.packetLength != 6) return;
+    const u32 statusType = ReadLE16(packet.data + 2);
+    if (packet.data[4] != 1) {
+        for (size_t i = 0; i < mode.kAutoStatIds.size(); ++i) {
+            if (mode.kAutoStatIds[i] == statusType) mode.m_SiyeonStatus[i] = 0;
+        }
         return;
     }
-
-    const u32 statusType = ReadLE16(packet.data + 2);
     const u32 value = static_cast<u32>(packet.data[5]);
 
     if (ApplyCombatStatusParamToSession(statusType, static_cast<int>(value), true)) {
@@ -4823,6 +4826,7 @@ void PrepareSameMapWarpReuse(CGameMode& mode)
     mode.m_lastPcGid = g_session.m_gid;
     mode.m_lastMonGid = 0;
     mode.m_lastLockOnMonGid = 0;
+    mode.StopAutoFollow();
     mode.m_lastMoveRequestCellX = -1;
     mode.m_lastMoveRequestCellY = -1;
     mode.m_heldMoveTargetCellX = -1;
@@ -5295,6 +5299,12 @@ void HandleActorActionNotify(CGameMode& mode, const PacketView& packet)
         return;
     }
     if (actor != nullptr) {
+        if (actor == player && !mode.m_isCtrlLock && SessionIsAttack(action)
+            && targetGid && targetGid == mode.m_lastLockOnMonGid) {
+            mode.m_lastMonGid = mode.m_lastLockOnMonGid = 0;
+            mode.m_hasAttackChaseHint = 0;
+            mode.m_lastAttackRequestTick = 0;
+        }
         if (disguiseCopy && expectedDisguiseCopy == actionBlock) {
             return;
         }
@@ -11899,6 +11909,7 @@ void HandleActorVanish(CGameMode& mode, const PacketView& packet)
                 mode.RetireMercenaryContract();
                 g_session.m_elementalStatus = {};
                 mode.m_isOnQuest = 1;
+                mode.StopAutoFollow();
                 mode.m_groundWalk.reset();
                 mode.m_isPlayerDead = 1;
                 for (auto it = mode.m_compassPosList.begin(); it != mode.m_compassPosList.end();) {

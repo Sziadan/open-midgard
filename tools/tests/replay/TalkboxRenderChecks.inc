@@ -19,7 +19,7 @@ void CheckTalkboxRender(QGuiApplication& app, const QString& output)
     state->setUiScale(1.0);
     int warnings = 0;
     QQuickView view;
-    view.setColor(QColor("#181b20"));
+    view.setColor(Qt::white); // Bright terrain must not wash out the trap text.
     view.setResizeMode(QQuickView::SizeRootObjectToView);
     view.resize(800, 600);
     view.rootContext()->setContextProperty("uiState", state);
@@ -73,7 +73,7 @@ void CheckTalkboxRender(QGuiApplication& app, const QString& output)
         const auto label = anchors.front().toMap();
         Require(label.value("text").toString() == expected
                 && label.value("foreground").toString() == "#ff8080"
-                && label.value("background").toString() == "#00000000"
+                && label.value("background").toString() == "#ed20202c"
                 && label.value("centerX").toInt() == 400 && label.value("bottomY").toInt() == 163,
             "talkbox text, color, or screen anchor differs");
     };
@@ -100,16 +100,18 @@ void CheckTalkboxRender(QGuiApplication& app, const QString& output)
     expectLabel("Mind the trap");
     const QImage shot = view.grabWindow();
     int pinkPixels = 0;
+    int darkPixels = 0;
     for (int y = 133; y < 163; ++y) {
         for (int x = 320; x < 480; ++x) {
             const auto pixel = shot.pixelColor(x, y);
+            if (pixel.red() < 65 && pixel.green() < 65 && pixel.blue() < 80) ++darkPixels;
             if (pixel.red() > 225 && pixel.green() > 110 && pixel.green() < 160
                 && pixel.blue() > 110 && pixel.blue() < 160) {
                 ++pinkPixels;
             }
         }
     }
-    Require(pinkPixels > 20 && shot.save(output + "/talkbox-present.png"), "talkbox text did not render");
+    Require(pinkPixels > 20 && darkPixels > 800 && shot.save(output + "/talkbox-present.png"), "talkbox text did not render");
     Dispatch(mode, message(""));
     Require(unit->GetChatBubbleText() == "Mind the trap" && unit->m_chatTick == firstDeadline,
         "an empty talkbox refreshed or cleared the active label");
@@ -123,6 +125,16 @@ void CheckTalkboxRender(QGuiApplication& app, const QString& output)
         "talkbox lifetime differs from five seconds");
     sync();
     expectLabel(QString::fromStdString(full));
+    view.resize(320, 600);
+    Frames(app, view);
+    auto* label = Find(view.rootObject(), "hoverPlayerName");
+    Require(label && label->property("lineCount").toInt() > 1
+            && label->mapToScene(QPointF(0, 0)).x() >= 0
+            && label->mapToScene(QPointF(label->width(), 0)).x() <= view.width()
+            && label->mapToScene(QPointF(0, 0)).y() >= 0
+            && view.grabWindow().save(output + "/talkbox-wrapped.png"),
+        "full-length Talkie Box did not wrap inside a narrow viewport");
+    view.resize(800, 600);
     unit->m_chatTick = GetTickCount() - 1;
     sync();
     Require(state->anchors().empty(), "expired talkbox remained visible");

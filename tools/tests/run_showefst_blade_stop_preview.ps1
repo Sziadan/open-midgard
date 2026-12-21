@@ -71,7 +71,7 @@ if ($PcDataGrf) {
     $PcDataGrf = (Get-Item -LiteralPath $PcDataGrf -ErrorAction Stop).FullName
     $scenarioNames += 'blade-pc-pose'
 }
-$logPattern = Join-Path $stage 'debug_hp_*.log'
+$logPattern = Join-Path $stage 'log/debug_midgard_*.log'
 try {
     $env:OPEN_MIDGARD_DATA_DIR = $settings
     $env:OPEN_MIDGARD_RENDER_BACKEND = 'vulkan'
@@ -96,7 +96,7 @@ try {
             throw "Native blade-stop preview '$scenario' timed out."
         }
         if ($process.ExitCode -ne 0 -or -not (Test-Path -LiteralPath $capture -PathType Leaf)) {
-            throw "Native blade-stop preview '$scenario' failed (exit $($process.ExitCode)); inspect $stage\debug_hp_*.log"
+            throw "Native blade-stop preview '$scenario' failed (exit $($process.ExitCode)); inspect $stage\log/debug_midgard_*.log"
         }
         if ((Get-Item -LiteralPath $capture).LastWriteTimeUtc -lt $started.AddSeconds(-1)) {
             throw "Native blade-stop preview '$scenario' did not produce a fresh capture."

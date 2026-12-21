@@ -59,13 +59,12 @@ void CheckItemObtainUi(QGuiApplication& app,QQuickView& view,QtUiState* state,CG
         Require(data.value("x").toInt()==expectedX&&data.value("y").toInt()==expectedY,
             "item-obtain popup origin differs from native logical geometry");
         auto* qml=Find(view.rootObject(),"itemObtainWindow");Require(qml&&qml->isVisible(),"actual Qt item-obtain window missing");
-        QString expectedRuns;for(const auto& v:runs)expectedRuns+=v.toMap().value("text").toString();
-        QString qtText;int qtRuns=0;std::function<void(QQuickItem*)> collectRuns=[&](QQuickItem* item) {
-            if(item->objectName()=="itemObtainTextRun"&&item->isVisible()) {qtText+=item->property("text").toString();++qtRuns;}
-            for(auto* child:item->childItems())collectRuns(child);
-        };collectRuns(qml);
-        if(qtRuns==0||qtText!=expectedRuns)std::cerr<<"RUNS expected="<<expectedRuns.toStdString()<<" actual="<<qtText.toStdString()<<" count="<<qtRuns<<"\n";
-        Require(qtRuns>0&&qtText==expectedRuns,"Qt item-obtain colored runs differ from native display data");
+        auto* pickupLabel=Find(qml,"itemObtainText");
+        Require(pickupLabel&&pickupLabel->isVisible(),"missing single shaped item notification label");
+        const auto plain=QTextDocumentFragment::fromHtml(pickupLabel->property("text").toString()).toPlainText();
+        Require(plain==data.value("text").toString(),"Qt item notification dropped or changed text");
+        Require(pickupLabel->property("lineCount").toInt()<=2 && pickupLabel->x()+pickupLabel->width()<=qml->width()-8,
+            "item notification exceeded its text area");
         auto* icon=Find(qml,"itemObtainIcon");Require(icon&&icon->isVisible(),"actual Qt item-obtain icon missing");
         Require(qRound(icon->x())==13&&qRound(icon->y())==5&&qRound(icon->width())==24&&qRound(icon->height())==24,
             "item-obtain icon rectangle differs from source local geometry");
@@ -181,10 +180,26 @@ void CheckItemObtainUi(QGuiApplication& app,QQuickView& view,QtUiState* state,CG
     Require(qAbs(scaled->mapToScene(QPointF(0,0)).x()-412*1.25)<1&&qAbs(scaled->mapToScene(QPointF(0,0)).y()-51*1.25)<1,
         "125% Qt item-obtain geometry did not scale native logical origin");
     Require(notice->m_x==412&&notice->m_y==51&&!notice->ShouldDoHitTest(),"scaled native geometry/hit-test contract differs");
+    auto* label=Find(scaled,"itemObtainText");
+    Require(label && label->property("text").toString()=="Knife - 3 obtained."
+        && label->property("lineCount").toInt()==1 && !label->property("truncated").toBool(),
+        "short pickup should be a complete single line at 125%");
     const QImage scaledFrame=view.grabWindow();
     Require(scaledFrame.pixelColor(546,85)==QColor("#dc781e"),"125% icon pixels absent at source-scaled scene origin");
     Require(scaledFrame.save(output+"/item-obtain-125-qt.png"),"save scaled popup failed");++frames;
     cases.push_back(QJsonObject{{"case","100/125 percent popup origin respects logical UI scaling"},{"outcome","PASS"}});
+
+    // Reproduce the short pickup that was previously laid out one character at a time.
+    auto stone=state->itemObtainData();
+    stone.insert("width",196);
+    stone.insert("styledText","Stone Arrow - 1 obtained.");
+    state->setItemObtainData(stone);
+    Frames(app,view);
+    Require(label->property("text").toString()=="Stone Arrow - 1 obtained."
+        && label->property("lineCount").toInt()==1 && !label->property("truncated").toBool(),
+        "Stone Arrow pickup should fit on one shaped line at 125%");
+    Require(view.grabWindow().save(output+"/stone-arrow-125-qt.png"),"save Stone Arrow popup failed");
+    ++frames;
 
     SetRuntimeUiScalePercent(100);
     g_windowMgr.DeleteWindow(notice);

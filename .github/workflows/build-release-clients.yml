@@ -104,9 +104,11 @@ jobs:
           $stagingDir = Join-Path $env:RUNNER_TEMP $assetName
           $zipPath = Join-Path $env:RUNNER_TEMP "$assetName.zip"
 
-          foreach ($required in @("open-midgard.exe", "qt.conf", "Qt6Core.dll", "Qt6Quick.dll",
-              "libgcc_s_seh-1.dll", "libstdc++-6.dll", "libwinpthread-1.dll",
-              "thirdparty/qt/platforms/qwindows.dll", "thirdparty/qt/qml/QtQuick/qmldir", "licenses/qt")) {
+          foreach ($required in @("open-midgard.exe", "qt.conf", "thirdparty/thirdparty.manifest",
+              "thirdparty/Qt6Core.dll", "thirdparty/Qt6Quick.dll", "thirdparty/libgcc_s_seh-1.dll",
+              "thirdparty/libstdc++-6.dll", "thirdparty/libwinpthread-1.dll",
+              "thirdparty/qt/platforms/qwindows.dll", "thirdparty/qt/qml/QtQuick/qmldir",
+              "licenses/qt", "licenses/LICENSE-lz4.txt")) {
             if (-not (Test-Path -LiteralPath (Join-Path $buildDir $required))) {
               throw "Release runtime is incomplete: $required"
             }
@@ -119,12 +121,18 @@ jobs:
           # The MinGW client uses Vulkan or the Qt raster backend. Neither uses
           # Qt's optional OpenGL software driver or the D3D12 shader compiler.
           $excluded = @("opengl32sw.dll", "dxcompiler.dll", "dxil.dll")
-          Get-ChildItem -Path $buildDir -Filter "*.dll" -File |
-            Where-Object { $_.Name -notin $excluded } | Copy-Item -Destination $stagingDir
-
-          if (Test-Path (Join-Path $buildDir "qt.conf")) {
-            Copy-Item (Join-Path $buildDir "qt.conf") $stagingDir
+          # Copy only this build's dependencies and keep the assembly in sync.
+          $runtime = New-Item -ItemType Directory -Path "$stagingDir/thirdparty"
+          [xml]$manifest = Get-Content -Raw -LiteralPath "$buildDir/thirdparty/thirdparty.manifest"
+          foreach ($file in @($manifest.assembly.file)) {
+            if ($file.name -in $excluded) {
+              [void]$manifest.DocumentElement.RemoveChild($file)
+            } else {
+              Copy-Item -LiteralPath "$buildDir/thirdparty/$($file.name)" -Destination $runtime.FullName
+            }
           }
+          $manifest.Save("$stagingDir/thirdparty/thirdparty.manifest")
+          Copy-Item -LiteralPath "$buildDir/qt.conf" -Destination $stagingDir
 
           Copy-Item -LiteralPath (Join-Path $buildDir "licenses") -Destination $stagingDir -Recurse
           # Keep QML debugging and profiling tools in developer builds only.
@@ -140,6 +148,14 @@ jobs:
         run: |
           $testDir = Join-Path $env:RUNNER_TEMP "windows-package-check"
           Expand-Archive -LiteralPath "$env:RUNNER_TEMP/open-midgard-windows-qt-x64.zip" -DestinationPath $testDir
+          if (Get-ChildItem -LiteralPath $testDir -File -Filter "*.dll") {
+            throw "Windows runtime DLLs must be under thirdparty/"
+          }
+          [xml]$manifest = Get-Content -Raw -LiteralPath "$testDir/thirdparty/thirdparty.manifest"
+          $shipped = Get-ChildItem -LiteralPath "$testDir/thirdparty" -Filter "*.dll" -File
+          if (Compare-Object @($manifest.assembly.file.name) @($shipped.Name)) {
+            throw "Packaged Windows DLLs do not match the assembly manifest"
+          }
           if ((Get-FileHash "$testDir/data_hp.grf").Hash -ne (Get-FileHash "assets/data_hp.grf").Hash) {
             throw "Windows package has missing or incorrect Open Midgard artwork"
           }

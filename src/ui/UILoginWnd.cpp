@@ -595,6 +595,17 @@ bool UILoginWnd::GetQtButtonDisplayForQt(int index, QtButtonDisplay* outButton) 
     return true;
 }
 
+bool UILoginWnd::UsesHandCursor(int x, int y) const
+{
+    x -= m_x;
+    y -= m_y;
+    const auto layout = GetQtLayout();
+    if (GetProviderButton().Contains(x, y) || layout.remember.Contains(x, y)) return true;
+    for (const auto& button : layout.buttons)
+        if (button.rect.Contains(x, y)) return true;
+    return false;
+}
+
 loginLayout::Rect UILoginWnd::GetProviderButton() const
 {
     const auto* mode = g_modeMgr.GetCurrentLoginMode();

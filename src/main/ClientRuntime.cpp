@@ -127,6 +127,8 @@ void ro::DispatchClientPointer(PointerAction action, int x, int y, int delta)
     switch (action) {
     case PointerAction::LeftDown:
     {
+        // Ref cancels follow even when a window consumes the click.
+        if (auto* mode = g_modeMgr.GetCurrentGameMode()) mode->StopAutoFollow();
         const bool uiHit = g_windowMgr.HasWindowAtPoint(uiX, uiY);
         g_windowMgr.OnLBtnDown(uiX, uiY);
         if (!uiHit) {
